@@ -185,6 +185,18 @@ namespace OurWorld.Core
         }
 
         /// <summary>
+        /// True when a pre-rendered ambient voice clip exists for this exact line in the current language.
+        /// Used by NpcDialogueBrain to favour voiced lines so NPCs are actually heard. Allocation-free.
+        /// </summary>
+        public static bool HasAmbientVoice(string text)
+        {
+            if (!Enabled || string.IsNullOrEmpty(text)) return false;
+            VoiceoverManager inst = EnsureInstance();
+            inst.EnsureManifestLoaded(GetCurrentLanguage());
+            return inst._ambientByText.ContainsKey(text.Trim());
+        }
+
+        /// <summary>
         /// Plays an announcer/gameplay callout clip (e.g., Shooting Range commands) by clip ID.
         /// </summary>
         public static void PlayCallout(string clipId, float minCooldownSeconds = 0.5f, float volume = 0.92f)

@@ -56,6 +56,7 @@ namespace OurWorld.World
         private int _trunkColliders;
         private int _skippedCovered;
         private readonly List<string> _skippedBigNames = new List<string>(24);
+        private readonly List<Vector3> _doorPoints = new List<Vector3>(128);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Instance = null;
@@ -103,6 +104,7 @@ namespace OurWorld.World
         public void CoverHierarchy(Transform root)
         {
             if (root == null) return;
+            CollectDoorPoints();
             MeshRenderer[] rends = root.GetComponentsInChildren<MeshRenderer>(false);
             for (int i = 0; i < rends.Length; i++) TryCover(rends[i]);
         }
@@ -110,6 +112,7 @@ namespace OurWorld.World
         private IEnumerator SweepRoutine()
         {
             int before = _meshColliders + _boxColliders + _trunkColliders;
+            CollectDoorPoints();
             MeshRenderer[] rends = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude);
             float frameStart = Time.realtimeSinceStartup;
 
@@ -214,6 +217,14 @@ namespace OurWorld.World
                 }
             }
 
+            // A box is a solid block: never let one swallow a doorway (whole enterable house shell imported as one
+            // non-readable mesh, or a step/frame piece sitting in the opening) — the player could not get inside.
+            if (BlocksADoor(wb))
+            {
+                if (_skippedBigNames.Count < 20) _skippedBigNames.Add(n + " (kapı)");
+                return;
+            }
+
             Bounds lb = mesh.bounds;
             BoxCollider bc = go.AddComponent<BoxCollider>();
             bc.center = lb.center;
@@ -278,6 +289,34 @@ namespace OurWorld.World
                 }
             }
             if (goName.StartsWith("StreetDecals_Cell", StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        private void CollectDoorPoints()
+        {
+            _doorPoints.Clear();
+            DoorInteractable[] doors = FindObjectsByType<DoorInteractable>(FindObjectsInactive.Include);
+            for (int i = 0; i < doors.Length; i++)
+            {
+                if (doors[i] != null) _doorPoints.Add(doors[i].transform.position);
+            }
+            InteractableTrigger[] triggers = FindObjectsByType<InteractableTrigger>(FindObjectsInactive.Include);
+            for (int i = 0; i < triggers.Length; i++)
+            {
+                InteractableTrigger t = triggers[i];
+                if (t != null && t.Kind == InteractableKind.Door) _doorPoints.Add(t.transform.position);
+            }
+        }
+
+        private bool BlocksADoor(Bounds wb)
+        {
+            if (_doorPoints.Count == 0) return false;
+            wb.Expand(new Vector3(0.9f, 0.3f, 0.9f));
+            for (int i = 0; i < _doorPoints.Count; i++)
+            {
+                Vector3 p = _doorPoints[i];
+                if (wb.Contains(p) || wb.Contains(p + Vector3.up * 1.0f)) return true;
+            }
             return false;
         }
 

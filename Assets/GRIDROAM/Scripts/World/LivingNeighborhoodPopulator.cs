@@ -680,11 +680,11 @@ namespace OurWorld.World
             npc.PauseTimer = Mathf.Max(npc.PauseTimer, 1.3f);
             npc.Humanoid.PlayStartled(0.65f, playerPos);
 
-            bool en = LocalizationService.IsEnglish;
-            string[] tr = { "Hop, önüne baksana komşu!", "Pardon?! Biraz yavaş ol!", "Az kalsın deviriyordun!" };
-            string[] enL = { "Whoa, watch it neighbor!", "Easy there, slow down!", "Hey, careful!" };
-            string line = en ? enL[UnityEngine.Random.Range(0, enL.Length)] : tr[UnityEngine.Random.Range(0, tr.Length)];
-            NpcSpeechBubbleManager.Say(npc.Root.transform, npc.DisplayName, line, 2.4f, NpcBubbleMood.Alert, 2.08f);
+            NpcDialogueBrain.NoteHostility(npc.Root.transform);
+            if (NpcDialogueBrain.TryPickAmbient(npc.Root.transform, NpcAmbientKind.BumpedByPlayer, LocalizationService.IsEnglish, out string line))
+            {
+                NpcSpeechBubbleManager.Say(npc.Root.transform, npc.DisplayName, line, 2.4f, NpcBubbleMood.Alert, 2.08f);
+            }
         }
 
         public void OnLivingNpcHitByVehicle(int idx, Vector3 carPos, Vector3 carVelocity, float speedKmh)
@@ -757,9 +757,11 @@ namespace OurWorld.World
 
             npc.StumbleVel = pushDir * 3.8f;
             npc.Humanoid.PlayHitReact();
-            bool en = LocalizationService.IsEnglish;
-            string line = en ? "Ow!! Why did you throw that at me?!" : "Ah!! Niye eşya fırlatıyorsun kafama?!";
-            NpcSpeechBubbleManager.Say(npc.Root.transform, npc.DisplayName, line, 2.8f, NpcBubbleMood.Alert, 2.08f);
+            NpcDialogueBrain.NoteHostility(npc.Root.transform);
+            if (NpcDialogueBrain.TryPickAmbient(npc.Root.transform, NpcAmbientKind.HitByProp, LocalizationService.IsEnglish, out string line))
+            {
+                NpcSpeechBubbleManager.Say(npc.Root.transform, npc.DisplayName, line, 2.8f, NpcBubbleMood.Alert, 2.08f);
+            }
             NeighborhoodConsequenceSystem.EnsureInstance().ReportOffense(
                 NeighborhoodOffenseKind.AssaultCitizen,
                 npc.Root.transform.position,
@@ -1959,11 +1961,18 @@ namespace OurWorld.World
                 // Friendly reactive neighborhood greetings when player walks close!
                 if (distSq < 9.5f * 9.5f && _globalBubbleCooldown <= 0f && Time.time >= npc.NextGreetingAllowed)
                 {
-                    npc.NextGreetingAllowed = Time.time + UnityEngine.Random.Range(18f, 30f);
-                    _globalBubbleCooldown = 5.2f;
-                    string line = ChooseReactiveLine(npc);
-                    NpcSpeechBubbleManager.Say(npc.Root.transform, npc.DisplayName, line, 3.6f, NpcBubbleMood.Friendly, 2.08f);
-                    if (npc.Role != NpcRole.SeatedTeaGuest) npc.Humanoid.PlayWave();
+                    if (TryChooseReactiveLine(npc, out string line, out NpcBubbleMood lineMood))
+                    {
+                        npc.NextGreetingAllowed = Time.time + UnityEngine.Random.Range(18f, 30f);
+                        _globalBubbleCooldown = 5.2f;
+                        NpcSpeechBubbleManager.Say(npc.Root.transform, npc.DisplayName, line, 3.6f, lineMood, 2.08f);
+                        if (npc.Role != NpcRole.SeatedTeaGuest && lineMood != NpcBubbleMood.Alert) npc.Humanoid.PlayWave();
+                    }
+                    else
+                    {
+                        // Another NPC right next to this one is mid-sentence — don't talk over them.
+                        npc.NextGreetingAllowed = Time.time + UnityEngine.Random.Range(2.5f, 4.5f);
+                    }
                 }
             }
         }
@@ -1982,50 +1991,46 @@ namespace OurWorld.World
             }
         }
 
-        private static string ChooseReactiveLine(LivingNpc npc)
+        private static NpcSpeakerRole DialogueRoleOf(LivingNpc npc)
+        {
+            switch (npc.Role)
+            {
+                case NpcRole.Jogger: return NpcSpeakerRole.Jogger;
+                case NpcRole.Spectator: return NpcSpeakerRole.Spectator;
+                case NpcRole.Vendor: return NpcSpeakerRole.Vendor;
+                case NpcRole.SeatedTeaGuest: return NpcSpeakerRole.TeaGuest;
+                default: return NpcDialogueBrain.RoleFromLabel(npc.DisplayName);
+            }
+        }
+
+        private static bool TryChooseReactiveLine(LivingNpc npc, out string line, out NpcBubbleMood mood)
         {
             bool isEn = LocalizationService.IsEnglish;
+            Transform tr = npc.Root.transform;
 
-            // 1. Live player context awareness (carrying prop, rain-soaked, low health, sunglasses/cap, new car!)
-            if (UnityEngine.Random.value < 0.48f &&
-                NpcSmartNavigation.TryGetPlayerContextRemark(isEn, out string ctxLine, out _))
-            {
-                return ctxLine;
-            }
-
-            // 2. React dynamically to rain
-            if (NeighborhoodWeatherSystem.Instance != null &&
-                NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.SummerShower &&
-                UnityEngine.Random.value < 0.60f)
-            {
-                return isEn ? "Sudden Istanbul shower! Better grab an umbrella!" : "İstanbul yaz yağmuru bastırdı, ıslanma komşu!";
-            }
-
-            // 3. React dynamically to player's sports trophies or time of day!
+            // Occasional shout-out about Deniz's sports trophies (TR only, never repeated by the same NPC).
             SaveData save = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            if (save != null && UnityEngine.Random.value < 0.35f)
+            if (!isEn && save != null && UnityEngine.Random.value < 0.12f &&
+                (npc.Role == NpcRole.Spectator || npc.Role == NpcRole.Jogger || UnityEngine.Random.value < 0.4f))
             {
+                string trophy = null;
                 if (save.footballWins > 0 && UnityEngine.Random.value < 0.5f)
-                    return $"Halı sahada {save.footballWins} galibiyet almışsın, helal olsun!";
-                if (save.swimWins > 0 && UnityEngine.Random.value < 0.5f)
-                    return "Havuzda 50 metreyi fırtına gibi yüzmüşsün!";
-                if (save.tennisWins > 0)
-                    return $"Tenis kortunda {save.bestTennisServeKmh} km/s servis konuşuluyor!";
+                    trophy = $"Halı sahada {save.footballWins} galibiyet almışsın, helal olsun!";
+                else if (save.swimWins > 0 && UnityEngine.Random.value < 0.5f)
+                    trophy = "Havuzda 50 metreyi fırtına gibi yüzmüşsün!";
+                else if (save.tennisWins > 0)
+                    trophy = $"Tenis kortunda {save.bestTennisServeKmh} km/s servis konuşuluyor!";
+                if (trophy != null && !NpcDialogueBrain.WasRecentlySaidBy(tr, trophy))
+                {
+                    line = trophy;
+                    mood = NpcBubbleMood.Friendly;
+                    return true;
+                }
             }
 
-            float hr = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 11f;
-            if ((hr >= 19.5f || hr < 5.5f) && UnityEngine.Random.value < 0.35f)
-            {
-                return isEn
-                    ? "Good evening neighbor, Hamidiye glows beautifully under the night lights!"
-                    : "İyi akşamlar komşu, ışıklar yanınca mahalle bir başka güzel!";
-            }
-
-            if (npc.Lines != null && npc.Lines.Length > 0)
-            {
-                return npc.Lines[UnityEngine.Random.Range(0, npc.Lines.Length)];
-            }
-            return isEn ? "Hello neighbor!" : "Merhaba komşu!";
+            // Context-aware, memory-aware pick: time, weather, player state, role, place, acquaintance + personal lines.
+            return NpcDialogueBrain.TryPickGreeting(tr, DialogueRoleOf(npc), isEn,
+                npc.Lines, null, 0, out line, out mood);
         }
 
         private void UpdatePigeonFlocks(float dt, Vector3 playerPos, bool playerFast)
@@ -2679,7 +2684,8 @@ namespace OurWorld.World
                         : npc.Role == NpcRole.SeatedTeaGuest ? "Tea Garden Guest"
                         : "Hamidiye Neighbor";
                     SmartNpcInteractionPanel.EnsureInstance().OpenForLivingNpc(
-                        npc.Root.transform, npc.Humanoid, npc.DisplayName, roleTr, roleEn, npc.Lines, playerPos);
+                        npc.Root.transform, npc.Humanoid, npc.DisplayName, roleTr, roleEn, npc.Lines, playerPos,
+                        null, DialogueRoleOf(npc));
                     return;
                 }
             }

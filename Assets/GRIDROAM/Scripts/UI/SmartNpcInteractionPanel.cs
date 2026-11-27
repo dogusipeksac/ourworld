@@ -173,7 +173,8 @@ namespace OurWorld.UI
         private string _activeName = string.Empty;
         private string _activeRole = string.Empty;
         private string[] _activeLivingLines;
-        private int _livingLineCursor;
+        private string[] _activeLivingLinesEn;
+        private NpcSpeakerRole _activeLivingRole;
         private int _directionCursor;
         private DynamicActionMode _currentDynamicMode;
         private int _openedFrame = -1;
@@ -240,13 +241,10 @@ namespace OurWorld.UI
             _activeName = citizen.CitizenName;
             _activeRole = citizen.CitizenRole;
             _activeLivingLines = null;
+            _activeLivingLinesEn = null;
 
-            bool isEn = IsEnglish;
-            string opening = citizen.HasGrudge
-                ? (isEn
-                    ? "Hey! I haven't forgotten what you did earlier... What do you want?"
-                    : "Hey! Az önce yaptığını unutmadım... Ne istiyorsun?")
-                : citizen.GetSmartGreetingLine(isEn);
+            // Memory-aware opening (grudge, acquaintance, time, weather, player state, role & place).
+            string opening = citizen.GetSmartGreetingLine(IsEnglish);
 
             RecordUniqueNpcChatForDailyQuest(_activeName);
             ShowPanel(opening);
@@ -259,7 +257,9 @@ namespace OurWorld.UI
             string roleLabelTr,
             string roleLabelEn,
             string[] lines,
-            Vector3 playerPos)
+            Vector3 playerPos,
+            string[] linesEn = null,
+            NpcSpeakerRole dialogueRole = NpcSpeakerRole.Generic)
         {
             if (npcTransform == null) return;
             if (MissionManager.Instance != null && MissionManager.Instance.IsDialoguePlaying) return;
@@ -270,6 +270,10 @@ namespace OurWorld.UI
             _activeName = string.IsNullOrEmpty(displayName) ? (IsEnglish ? "Neighbor" : "Mahalleli") : displayName;
             _activeRole = IsEnglish ? roleLabelEn : roleLabelTr;
             _activeLivingLines = lines;
+            _activeLivingLinesEn = linesEn;
+            _activeLivingRole = dialogueRole != NpcSpeakerRole.Generic
+                ? dialogueRole
+                : NpcDialogueBrain.RoleFromLabel(roleLabelTr);
 
             Vector3 toP = playerPos - npcTransform.position;
             toP.y = 0f;
@@ -312,7 +316,8 @@ namespace OurWorld.UI
             if (withWave)
             {
                 bool isEn = IsEnglish;
-                string bye = isEn ? "See you around, Deniz!" : "Görüşürüz Deniz, kendine iyi bak!";
+                Transform byeSpeaker = _activeCitizen != null ? _activeCitizen.transform : _activeLivingTransform;
+                string bye = NpcDialogueBrain.PickFarewell(byeSpeaker, isEn, GetCurrentFriendshipTier());
                 if (_activeCitizen != null)
                 {
                     _activeCitizen.TriggerFriendlyEmote(celebrate: false);
@@ -658,6 +663,7 @@ namespace OurWorld.UI
                     SaveManager.Instance?.AddMoney(reward);
                     NeighborhoodReputation.AddReputation(15, isEn ? $"Neighbor Favor (+{reward} ₺)" : $"Komşu Selamı (+{reward} ₺)");
                     AddCurrentNpcFriendship(25);
+                    NpcDialogueBrain.NoteKindness(_activeCitizen != null ? _activeCitizen.transform : _activeLivingTransform);
                     GameFeelAudio.PlayCoinChime();
                     Vector3 burstPos = _activeCitizen != null
                         ? _activeCitizen.transform.position
@@ -682,6 +688,7 @@ namespace OurWorld.UI
                     SaveManager.Instance?.AddMoney(reward);
                     NeighborhoodReputation.AddReputation(12, isEn ? $"Neighbor Errand (+{reward} ₺)" : $"Komşu İyiliği (+{reward} ₺)");
                     AddCurrentNpcFriendship(25);
+                    NpcDialogueBrain.NoteKindness(_activeCitizen != null ? _activeCitizen.transform : _activeLivingTransform);
                     GameFeelAudio.PlayCoinChime();
                     _activeCitizen?.TriggerFriendlyEmote(celebrate: true);
 
@@ -809,59 +816,26 @@ namespace OurWorld.UI
 
         private string BuildLivingNpcSmartGreeting(bool isEn)
         {
-            if (NeighborhoodWeatherSystem.Instance != null &&
-                NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.SummerShower)
-            {
-                return isEn
-                    ? "What a sudden Istanbul shower! Good thing Hamidiye's tea houses are always warm."
-                    : "Ne güzel İstanbul yaz yağmuru bastırdı! Çay ocakları şimdi sıcacıktır.";
-            }
-
-            float h = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 12f;
-            int tier = GetCurrentFriendshipTier();
-            if (tier >= 2)
-            {
-                return isEn
-                    ? $"Hey my good friend Deniz! Always brightens my day seeing you in Hamidiye."
-                    : $"Vay canım komşum Deniz! Seni mahallede görünce günüm güzelleşiyor.";
-            }
-
-            if (isEn)
-            {
-                return h < 11.5f
-                    ? "Good morning Deniz! Have you tried the fresh pastry on Havadis Street yet?"
-                    : h < 17.5f
-                        ? "Hello neighbor! Hamidiye feels bigger and livelier every single day."
-                        : "Lovely evening in Sultanbeyli! The street lamps on Kadife and Havadis Streets look cozy.";
-            }
-
-            return h < 11.5f
-                ? "Günaydın Deniz! Yeni açılan Havadis Sokağı'ndaki taş fırına uğradın mı?"
-                : h < 17.5f
-                    ? "Selam komşu! Hem Havadis Sokağı hem Kadife Sokağı eklenince mahallemiz iyice şenlendi."
-                    : "İyi akşamlar Deniz! Sokak lambaları yanınca Kadife Sokağı ve Selman Sokağı harika görünüyor.";
+            return NpcDialogueBrain.PickOpening(_activeLivingTransform, _activeLivingRole, isEn,
+                _activeLivingLines, LivingPersonalEn(), GetCurrentFriendshipTier(), false);
         }
 
         private string GetNextLivingChatLine(bool isEn)
         {
-            if (!isEn && _activeLivingLines != null && _activeLivingLines.Length > 0)
-            {
-                string line = _activeLivingLines[_livingLineCursor % _activeLivingLines.Length];
-                _livingLineCursor++;
-                return line;
-            }
-
-            string[] enPool =
-            {
-                "Havadis Street to the north has an amazing stone bakery and cozy enterable homes!",
-                "Kadife Street down south has a classic Turkish tea house and a flower stand.",
-                "Every home's entrance hallway on Selman Street was tidied up — so much more spacious now!",
-                "If you need directions anywhere in Hamidiye, just ask and I'll pin it on your compass."
-            };
-            string enLine = enPool[_livingLineCursor % enPool.Length];
-            _livingLineCursor++;
-            return enLine;
+            return NpcDialogueBrain.PickChatLine(_activeLivingTransform, _activeLivingRole, isEn,
+                _activeLivingLines, LivingPersonalEn());
         }
+
+        private string[] LivingPersonalEn() =>
+            _activeLivingLinesEn != null && _activeLivingLinesEn.Length > 0 ? _activeLivingLinesEn : DefaultLivingLinesEn;
+
+        private static readonly string[] DefaultLivingLinesEn =
+        {
+            "Havadis Street to the north has an amazing stone bakery and cozy enterable homes!",
+            "Kadife Street down south has a classic Turkish tea house and a flower stand.",
+            "Every home's entrance hallway on Selman Street was tidied up — so much more spacious now!",
+            "If you need directions anywhere in Hamidiye, just ask and I'll pin it on your compass."
+        };
 
         private int GetCurrentFriendshipTier()
         {

@@ -297,53 +297,27 @@ namespace OurWorld.World
             {
                 _greetCooldown = 14f;
                 if (_humanoid != null) _humanoid.PlayWave();
-                string callout = isEn
-                    ? "Deniz! Over here — let's talk!"
-                    : "Deniz! Buraya gel, seni bekliyordum!";
+                if (!NpcDialogueBrain.TryPickAmbient(transform, NpcAmbientKind.MissionBeckon, isEn, out string callout))
+                {
+                    callout = isEn ? "Deniz! Over here — let's talk!" : "Deniz! Buraya gel, seni bekliyordum!";
+                }
                 NpcSpeechBubbleManager.Say(transform, speakerName, callout, 3.8f, NpcBubbleMood.Mission);
             }
             else if (dist <= 5.8f)
             {
-                _greetCooldown = 26f;
-                if (_humanoid != null) _humanoid.PlayWave();
-
-                // Smart situational remark when Deniz is carrying props, soaked, low health, wearing accessories, etc.
-                if (UnityEngine.Random.value < 0.55f &&
-                    NpcSmartNavigation.TryGetPlayerContextRemark(isEn, out string ctxRemark, out NpcBubbleMood ctxMood))
+                // Story NPCs already know Deniz → start at familiarity tier 1; the brain handles time, weather,
+                // player state (driving / wanted / hurt / soaked…), place, acquaintance memory and no-repeat.
+                if (NpcDialogueBrain.TryPickGreeting(transform, NpcDialogueBrain.RoleFromLabel(speakerName), isEn, null, null, 1,
+                        out string greet, out NpcBubbleMood greetMood))
                 {
-                    NpcSpeechBubbleManager.Say(transform, speakerName, ctxRemark, 3.4f, ctxMood);
-                    return;
-                }
-
-                // Weather commentary during Istanbul summer showers
-                if (NeighborhoodWeatherSystem.Instance != null &&
-                    NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.SummerShower &&
-                    UnityEngine.Random.value < 0.65f)
-                {
-                    string rainGreet = isEn
-                        ? "Quite the Istanbul shower today, Deniz! Step inside out of the rain!"
-                        : "Yağmur güzel yağıyor Deniz! Islanma, gel şöyle çatı altına!";
-                    NpcSpeechBubbleManager.Say(transform, speakerName, rainGreet, 3.3f, NpcBubbleMood.Weather);
-                    return;
-                }
-
-                float h = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 12f;
-                string greet;
-                if (isEn)
-                {
-                    greet = h < 11.5f ? "Good morning, Deniz!"
-                          : h < 17.5f ? "Good to see you around, Deniz!"
-                          : h < 20.5f ? "Lovely evening in Hamidiye, Deniz."
-                          : "Out late tonight, Deniz? Stay safe!";
+                    _greetCooldown = 26f;
+                    if (_humanoid != null && greetMood != NpcBubbleMood.Alert) _humanoid.PlayWave();
+                    NpcSpeechBubbleManager.Say(transform, speakerName, greet, 3.3f, greetMood);
                 }
                 else
                 {
-                    greet = h < 11.5f ? "Günaydın Deniz, hayırlı sabahlar!"
-                          : h < 17.5f ? "Selam Deniz, mahallede her şey yolunda mı?"
-                          : h < 20.5f ? "İyi akşamlar Deniz, gün batımı harika!"
-                          : "İyi geceler Deniz, geç saate kalmışsın!";
+                    _greetCooldown = 3f; // someone nearby is talking — retry shortly
                 }
-                NpcSpeechBubbleManager.Say(transform, speakerName, greet, 3.2f, NpcBubbleMood.Friendly);
             }
         }
 

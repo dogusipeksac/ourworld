@@ -81,11 +81,14 @@ namespace OurWorld.World
             float headHeight = 2.15f)
         {
             if (speaker == null || string.IsNullOrWhiteSpace(text)) return;
+            // Shared dialogue memory: drop same-NPC repeats and nearby crowd echoes of the same line.
+            if (NpcDialogueBrain.ShouldSuppress(speaker, text, mood)) return;
             if (Instance == null)
             {
                 Bootstrap();
                 if (Instance == null) return;
             }
+            NpcDialogueBrain.RecordSpoken(speaker, text);
             Instance.ShowSpeech(speaker, speakerName, text, duration, mood, headHeight);
         }
 

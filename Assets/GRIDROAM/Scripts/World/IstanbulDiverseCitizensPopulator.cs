@@ -1437,6 +1437,25 @@ namespace OurWorld.World
             c.Humanoid?.SetLocomotion(0f, true, 0f);
         }
 
+        private static NpcSpeakerRole DialogueRoleOf(DiverseCitizen c)
+        {
+            switch (c.Archetype)
+            {
+                case CitizenArchetype.ChildPlay:
+                case CitizenArchetype.ChildWithParent: return NpcSpeakerRole.Child;
+                case CitizenArchetype.Mother:
+                case CitizenArchetype.Father: return NpcSpeakerRole.Parent;
+                case CitizenArchetype.ElderMan:
+                case CitizenArchetype.ElderWoman: return NpcSpeakerRole.Elder;
+                case CitizenArchetype.Student: return NpcSpeakerRole.Student;
+                case CitizenArchetype.Sweeper: return NpcSpeakerRole.Sweeper;
+                case CitizenArchetype.Courier: return NpcSpeakerRole.Courier;
+                case CitizenArchetype.Zabita: return NpcSpeakerRole.Authority;
+                case CitizenArchetype.Worker: return NpcSpeakerRole.Worker;
+                default: return NpcSpeakerRole.Generic;
+            }
+        }
+
         private void UpdateProximityRealism(DiverseCitizen c, float dt, Vector3 focusPos, float distSq, bool en)
         {
             if (distSq < 9.5f * 9.5f)
@@ -1445,22 +1464,15 @@ namespace OurWorld.World
 
                 if (distSq < 5.5f * 5.5f && c.GreetingCooldown <= 0f && _globalBubbleCooldown <= 0f)
                 {
+                    // Context + memory aware: time, weather, player state, archetype, place, acquaintance, own lines.
+                    if (!NpcDialogueBrain.TryPickGreeting(c.Root.transform, DialogueRoleOf(c), en, c.LinesTr, c.LinesEn, 0,
+                            out string line, out NpcBubbleMood mood))
+                    {
+                        c.GreetingCooldown = UnityEngine.Random.Range(2.5f, 4.5f); // neighbour mid-sentence → retry soon
+                        return;
+                    }
                     c.GreetingCooldown = UnityEngine.Random.Range(16f, 28f);
                     _globalBubbleCooldown = 4.2f;
-
-                    string line;
-                    NpcBubbleMood mood = NpcBubbleMood.Friendly;
-                    if (NpcSmartNavigation.TryGetPlayerContextRemark(en, out string ctxLine, out NpcBubbleMood ctxMood)
-                        && !c.IsChild && UnityEngine.Random.value < 0.45f)
-                    {
-                        line = ctxLine;
-                        mood = ctxMood;
-                    }
-                    else
-                    {
-                        string[] pool = en ? c.LinesEn : c.LinesTr;
-                        line = pool[UnityEngine.Random.Range(0, pool.Length)];
-                    }
 
                     NpcSpeechBubbleManager.Say(c.Root.transform, c.DisplayName, line, 3.2f, mood, c.BubbleHeight);
                     c.Humanoid?.SetTalking(true, 2.8f);
@@ -1570,7 +1582,7 @@ namespace OurWorld.World
                 c.PauseTimer = Mathf.Max(c.PauseTimer, 5.0f);
                 SmartNpcInteractionPanel.EnsureInstance().OpenForLivingNpc(
                     c.Root.transform, c.Humanoid, c.DisplayName, c.RoleTr, c.RoleEn,
-                    en ? c.LinesEn : c.LinesTr, playerPos);
+                    c.LinesTr, playerPos, c.LinesEn, DialogueRoleOf(c));
                 return;
             }
         }
@@ -1764,11 +1776,14 @@ namespace OurWorld.World
             c.Humanoid?.PlayStartled(0.60f, playerPos);
 
             bool en = LocalizationService.IsEnglish;
-            string line = c.IsChild
-                ? (en ? "Oops! Watch out!" : "Ayy, az kalsın çarpışıyorduk!")
-                : (c.IsAuthority
-                    ? (en ? "Easy citizen, watch your step." : "Yavaş ol komşu, dikkat et.")
-                    : (en ? "Whoa, careful!" : "Hop, pardon komşu!"));
+            NpcDialogueBrain.NoteHostility(c.Root.transform);
+            string line;
+            if (c.IsChild)
+                line = en ? "Oops! Watch out!" : "Ayy, az kalsın çarpışıyorduk!";
+            else if (c.IsAuthority)
+                line = en ? "Easy citizen, watch your step." : "Yavaş ol komşu, dikkat et.";
+            else if (!NpcDialogueBrain.TryPickAmbient(c.Root.transform, NpcAmbientKind.BumpedByPlayer, en, out line))
+                line = en ? "Whoa, careful!" : "Hop, pardon komşu!";
             NpcSpeechBubbleManager.Say(c.Root.transform, c.DisplayName, line, 2.2f, NpcBubbleMood.Alert, c.BubbleHeight);
         }
 

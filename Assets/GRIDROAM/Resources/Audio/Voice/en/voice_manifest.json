@@ -552,6 +552,2854 @@
       "elderFemaleClipId": "amb_road_1_f",
       "maleClipId": "amb_road_1_m",
       "elderMaleClipId": "amb_road_1_m"
+    },
+    {
+      "text": "Morning Deniz, you're up early!",
+      "clipId": "amb_nb_f4a5f2a1ba_f",
+      "femaleClipId": "amb_nb_f4a5f2a1ba_f",
+      "elderFemaleClipId": "amb_nb_f4a5f2a1ba_f",
+      "maleClipId": "amb_nb_f4a5f2a1ba_m",
+      "elderMaleClipId": "amb_nb_f4a5f2a1ba_m"
+    },
+    {
+      "text": "Good morning neighbor, had your tea yet?",
+      "clipId": "amb_nb_133cfd8d75_m",
+      "femaleClipId": "amb_nb_133cfd8d75_f",
+      "elderFemaleClipId": "amb_nb_133cfd8d75_f",
+      "maleClipId": "amb_nb_133cfd8d75_m",
+      "elderMaleClipId": "amb_nb_133cfd8d75_m"
+    },
+    {
+      "text": "Seeing you first thing in the morning — nice!",
+      "clipId": "amb_nb_14ba7158b4_f",
+      "femaleClipId": "amb_nb_14ba7158b4_f",
+      "elderFemaleClipId": "amb_nb_14ba7158b4_f",
+      "maleClipId": "amb_nb_14ba7158b4_m",
+      "elderMaleClipId": "amb_nb_14ba7158b4_m"
+    },
+    {
+      "text": "Morning! Smell that fresh bread from the bakery?",
+      "clipId": "amb_nb_3bd04df9a6_f",
+      "femaleClipId": "amb_nb_3bd04df9a6_f",
+      "elderFemaleClipId": "amb_nb_3bd04df9a6_f",
+      "maleClipId": "amb_nb_3bd04df9a6_m",
+      "elderMaleClipId": "amb_nb_3bd04df9a6_m"
+    },
+    {
+      "text": "May your morning be blessed, Deniz!",
+      "clipId": "amb_nb_8fb3fd16c3_m",
+      "femaleClipId": "amb_nb_8fb3fd16c3_f",
+      "elderFemaleClipId": "amb_nb_8fb3fd16c3_f",
+      "maleClipId": "amb_nb_8fb3fd16c3_m",
+      "elderMaleClipId": "amb_nb_8fb3fd16c3_m"
+    },
+    {
+      "text": "Out on the road early — good luck today!",
+      "clipId": "amb_nb_cd4ef67774_f",
+      "femaleClipId": "amb_nb_cd4ef67774_f",
+      "elderFemaleClipId": "amb_nb_cd4ef67774_f",
+      "maleClipId": "amb_nb_cd4ef67774_m",
+      "elderMaleClipId": "amb_nb_cd4ef67774_m"
+    },
+    {
+      "text": "Good afternoon, Deniz!",
+      "clipId": "amb_nb_d4a4827866_f",
+      "femaleClipId": "amb_nb_d4a4827866_f",
+      "elderFemaleClipId": "amb_nb_d4a4827866_f",
+      "maleClipId": "amb_nb_d4a4827866_m",
+      "elderMaleClipId": "amb_nb_d4a4827866_m"
+    },
+    {
+      "text": "Where are you off to in the midday heat?",
+      "clipId": "amb_nb_45d9fa3242_f",
+      "femaleClipId": "amb_nb_45d9fa3242_f",
+      "elderFemaleClipId": "amb_nb_45d9fa3242_f",
+      "maleClipId": "amb_nb_45d9fa3242_m",
+      "elderMaleClipId": "amb_nb_45d9fa3242_m"
+    },
+    {
+      "text": "Had your lunch yet, neighbor?",
+      "clipId": "amb_nb_7d77242ffd_m",
+      "femaleClipId": "amb_nb_7d77242ffd_f",
+      "elderFemaleClipId": "amb_nb_7d77242ffd_f",
+      "maleClipId": "amb_nb_7d77242ffd_m",
+      "elderMaleClipId": "amb_nb_7d77242ffd_m"
+    },
+    {
+      "text": "Noon prayer's called, shopkeepers are taking a breather.",
+      "clipId": "amb_nb_127cb1339a_f",
+      "femaleClipId": "amb_nb_127cb1339a_f",
+      "elderFemaleClipId": "amb_nb_127cb1339a_f",
+      "maleClipId": "amb_nb_127cb1339a_m",
+      "elderMaleClipId": "amb_nb_127cb1339a_m"
+    },
+    {
+      "text": "Half the day's gone already — keep it up!",
+      "clipId": "amb_nb_6e97a4bc5e_f",
+      "femaleClipId": "amb_nb_6e97a4bc5e_f",
+      "elderFemaleClipId": "amb_nb_6e97a4bc5e_f",
+      "maleClipId": "amb_nb_6e97a4bc5e_m",
+      "elderMaleClipId": "amb_nb_6e97a4bc5e_m"
+    },
+    {
+      "text": "Good day Deniz, everything going well?",
+      "clipId": "amb_nb_f5ca45971f_m",
+      "femaleClipId": "amb_nb_f5ca45971f_f",
+      "elderFemaleClipId": "amb_nb_f5ca45971f_f",
+      "maleClipId": "amb_nb_f5ca45971f_m",
+      "elderMaleClipId": "amb_nb_f5ca45971f_m"
+    },
+    {
+      "text": "Have a good day, neighbor!",
+      "clipId": "amb_nb_17e7a1dbb9_m",
+      "femaleClipId": "amb_nb_17e7a1dbb9_f",
+      "elderFemaleClipId": "amb_nb_17e7a1dbb9_f",
+      "maleClipId": "amb_nb_17e7a1dbb9_m",
+      "elderMaleClipId": "amb_nb_17e7a1dbb9_m"
+    },
+    {
+      "text": "Afternoon tea time, just so you know!",
+      "clipId": "amb_nb_09cfb6069a_f",
+      "femaleClipId": "amb_nb_09cfb6069a_f",
+      "elderFemaleClipId": "amb_nb_09cfb6069a_f",
+      "maleClipId": "amb_nb_09cfb6069a_m",
+      "elderMaleClipId": "amb_nb_09cfb6069a_m"
+    },
+    {
+      "text": "Hi Deniz, the neighborhood's buzzing today.",
+      "clipId": "amb_nb_b51c5edcb6_f",
+      "femaleClipId": "amb_nb_b51c5edcb6_f",
+      "elderFemaleClipId": "amb_nb_b51c5edcb6_f",
+      "maleClipId": "amb_nb_b51c5edcb6_m",
+      "elderMaleClipId": "amb_nb_b51c5edcb6_m"
+    },
+    {
+      "text": "Hey there, how's the day treating you?",
+      "clipId": "amb_nb_a4241dd631_m",
+      "femaleClipId": "amb_nb_a4241dd631_f",
+      "elderFemaleClipId": "amb_nb_a4241dd631_f",
+      "maleClipId": "amb_nb_a4241dd631_m",
+      "elderMaleClipId": "amb_nb_a4241dd631_m"
+    },
+    {
+      "text": "Good evening, Deniz!",
+      "clipId": "amb_nb_9b01d5416e_f",
+      "femaleClipId": "amb_nb_9b01d5416e_f",
+      "elderFemaleClipId": "amb_nb_9b01d5416e_f",
+      "maleClipId": "amb_nb_9b01d5416e_m",
+      "elderMaleClipId": "amb_nb_9b01d5416e_m"
+    },
+    {
+      "text": "The evening breeze is here — lovely, isn't it?",
+      "clipId": "amb_nb_6f2e989909_m",
+      "femaleClipId": "amb_nb_6f2e989909_f",
+      "elderFemaleClipId": "amb_nb_6f2e989909_f",
+      "maleClipId": "amb_nb_6f2e989909_m",
+      "elderMaleClipId": "amb_nb_6f2e989909_m"
+    },
+    {
+      "text": "Evening neighbor, heading home?",
+      "clipId": "amb_nb_693c13f96e_f",
+      "femaleClipId": "amb_nb_693c13f96e_f",
+      "elderFemaleClipId": "amb_nb_693c13f96e_f",
+      "maleClipId": "amb_nb_693c13f96e_m",
+      "elderMaleClipId": "amb_nb_693c13f96e_m"
+    },
+    {
+      "text": "Dinner smells are drifting down the whole street!",
+      "clipId": "amb_nb_65bbd844cc_f",
+      "femaleClipId": "amb_nb_65bbd844cc_f",
+      "elderFemaleClipId": "amb_nb_65bbd844cc_f",
+      "maleClipId": "amb_nb_65bbd844cc_m",
+      "elderMaleClipId": "amb_nb_65bbd844cc_m"
+    },
+    {
+      "text": "Don't miss the sunset, the sky's on fire!",
+      "clipId": "amb_nb_d8567b8274_f",
+      "femaleClipId": "amb_nb_d8567b8274_f",
+      "elderFemaleClipId": "amb_nb_d8567b8274_f",
+      "maleClipId": "amb_nb_d8567b8274_m",
+      "elderMaleClipId": "amb_nb_d8567b8274_m"
+    },
+    {
+      "text": "Good night, Deniz!",
+      "clipId": "amb_nb_9c4498146b_m",
+      "femaleClipId": "amb_nb_9c4498146b_f",
+      "elderFemaleClipId": "amb_nb_9c4498146b_f",
+      "maleClipId": "amb_nb_9c4498146b_m",
+      "elderMaleClipId": "amb_nb_9c4498146b_m"
+    },
+    {
+      "text": "It's late, neighbor — you look tired.",
+      "clipId": "amb_nb_89d33e97aa_f",
+      "femaleClipId": "amb_nb_89d33e97aa_f",
+      "elderFemaleClipId": "amb_nb_89d33e97aa_f",
+      "maleClipId": "amb_nb_89d33e97aa_m",
+      "elderMaleClipId": "amb_nb_89d33e97aa_m"
+    },
+    {
+      "text": "The neighborhood's gone quiet and you're still up.",
+      "clipId": "amb_nb_105da99a74_f",
+      "femaleClipId": "amb_nb_105da99a74_f",
+      "elderFemaleClipId": "amb_nb_105da99a74_f",
+      "maleClipId": "amb_nb_105da99a74_m",
+      "elderMaleClipId": "amb_nb_105da99a74_m"
+    },
+    {
+      "text": "Good night — hope home isn't far.",
+      "clipId": "amb_nb_ea3222eed3_m",
+      "femaleClipId": "amb_nb_ea3222eed3_f",
+      "elderFemaleClipId": "amb_nb_ea3222eed3_f",
+      "maleClipId": "amb_nb_ea3222eed3_m",
+      "elderMaleClipId": "amb_nb_ea3222eed3_m"
+    },
+    {
+      "text": "Can't sleep at this hour, Deniz?",
+      "clipId": "amb_nb_5a7f4af009_m",
+      "femaleClipId": "amb_nb_5a7f4af009_f",
+      "elderFemaleClipId": "amb_nb_5a7f4af009_f",
+      "maleClipId": "amb_nb_5a7f4af009_m",
+      "elderMaleClipId": "amb_nb_5a7f4af009_m"
+    },
+    {
+      "text": "Streets are empty at midnight, be careful.",
+      "clipId": "amb_nb_5dedade729_m",
+      "femaleClipId": "amb_nb_5dedade729_f",
+      "elderFemaleClipId": "amb_nb_5dedade729_f",
+      "maleClipId": "amb_nb_5dedade729_m",
+      "elderMaleClipId": "amb_nb_5dedade729_m"
+    },
+    {
+      "text": "Even the early bakers aren't up yet!",
+      "clipId": "amb_nb_38da0981f4_f",
+      "femaleClipId": "amb_nb_38da0981f4_f",
+      "elderFemaleClipId": "amb_nb_38da0981f4_f",
+      "maleClipId": "amb_nb_38da0981f4_m",
+      "elderMaleClipId": "amb_nb_38da0981f4_m"
+    },
+    {
+      "text": "What are you doing out at this hour, neighbor?",
+      "clipId": "amb_nb_35a11aa38e_f",
+      "femaleClipId": "amb_nb_35a11aa38e_f",
+      "elderFemaleClipId": "amb_nb_35a11aa38e_f",
+      "maleClipId": "amb_nb_35a11aa38e_m",
+      "elderMaleClipId": "amb_nb_35a11aa38e_m"
+    },
+    {
+      "text": "Blessed Friday, Deniz!",
+      "clipId": "amb_nb_4f23c9e1d8_f",
+      "femaleClipId": "amb_nb_4f23c9e1d8_f",
+      "elderFemaleClipId": "amb_nb_4f23c9e1d8_f",
+      "maleClipId": "amb_nb_4f23c9e1d8_m",
+      "elderMaleClipId": "amb_nb_4f23c9e1d8_m"
+    },
+    {
+      "text": "Going to make it to Friday prayers?",
+      "clipId": "amb_nb_61c8cc96b9_m",
+      "femaleClipId": "amb_nb_61c8cc96b9_f",
+      "elderFemaleClipId": "amb_nb_61c8cc96b9_f",
+      "maleClipId": "amb_nb_61c8cc96b9_m",
+      "elderMaleClipId": "amb_nb_61c8cc96b9_m"
+    },
+    {
+      "text": "Happy Friday, neighbor — may it be fruitful.",
+      "clipId": "amb_nb_df7ad7f2bb_m",
+      "femaleClipId": "amb_nb_df7ad7f2bb_f",
+      "elderFemaleClipId": "amb_nb_df7ad7f2bb_f",
+      "maleClipId": "amb_nb_df7ad7f2bb_m",
+      "elderMaleClipId": "amb_nb_df7ad7f2bb_m"
+    },
+    {
+      "text": "The neighborhood just feels different on Fridays.",
+      "clipId": "amb_nb_740adeb35d_m",
+      "femaleClipId": "amb_nb_740adeb35d_f",
+      "elderFemaleClipId": "amb_nb_740adeb35d_f",
+      "maleClipId": "amb_nb_740adeb35d_m",
+      "elderMaleClipId": "amb_nb_740adeb35d_m"
+    },
+    {
+      "text": "Not a day to go out without an umbrella!",
+      "clipId": "amb_nb_65ec87d305_m",
+      "femaleClipId": "amb_nb_65ec87d305_f",
+      "elderFemaleClipId": "amb_nb_65ec87d305_f",
+      "maleClipId": "amb_nb_65ec87d305_m",
+      "elderMaleClipId": "amb_nb_65ec87d305_m"
+    },
+    {
+      "text": "Rain brings blessings — and soaks you too!",
+      "clipId": "amb_nb_7fe40882d3_m",
+      "femaleClipId": "amb_nb_7fe40882d3_f",
+      "elderFemaleClipId": "amb_nb_7fe40882d3_f",
+      "maleClipId": "amb_nb_7fe40882d3_m",
+      "elderMaleClipId": "amb_nb_7fe40882d3_m"
+    },
+    {
+      "text": "Come under the awning, neighbor, don't get drenched!",
+      "clipId": "amb_nb_dd6e44c7b2_f",
+      "femaleClipId": "amb_nb_dd6e44c7b2_f",
+      "elderFemaleClipId": "amb_nb_dd6e44c7b2_f",
+      "maleClipId": "amb_nb_dd6e44c7b2_m",
+      "elderMaleClipId": "amb_nb_dd6e44c7b2_m"
+    },
+    {
+      "text": "The earth smells amazing, this rain was needed.",
+      "clipId": "amb_nb_a1b7682163_m",
+      "femaleClipId": "amb_nb_a1b7682163_f",
+      "elderFemaleClipId": "amb_nb_a1b7682163_f",
+      "maleClipId": "amb_nb_a1b7682163_m",
+      "elderMaleClipId": "amb_nb_a1b7682163_m"
+    },
+    {
+      "text": "Roads are slippery, careful Deniz!",
+      "clipId": "amb_nb_41e52d1ddc_f",
+      "femaleClipId": "amb_nb_41e52d1ddc_f",
+      "elderFemaleClipId": "amb_nb_41e52d1ddc_f",
+      "maleClipId": "amb_nb_41e52d1ddc_m",
+      "elderMaleClipId": "amb_nb_41e52d1ddc_m"
+    },
+    {
+      "text": "Wind and rain together — my umbrella flipped inside out!",
+      "clipId": "amb_nb_5c2060b9b1_m",
+      "femaleClipId": "amb_nb_5c2060b9b1_f",
+      "elderFemaleClipId": "amb_nb_5c2060b9b1_f",
+      "maleClipId": "amb_nb_5c2060b9b1_m",
+      "elderMaleClipId": "amb_nb_5c2060b9b1_m"
+    },
+    {
+      "text": "It's overcast, looks like rain.",
+      "clipId": "amb_nb_c362bcce76_f",
+      "femaleClipId": "amb_nb_c362bcce76_f",
+      "elderFemaleClipId": "amb_nb_c362bcce76_f",
+      "maleClipId": "amb_nb_c362bcce76_m",
+      "elderMaleClipId": "amb_nb_c362bcce76_m"
+    },
+    {
+      "text": "Clouds are gathering, better bring the laundry in.",
+      "clipId": "amb_nb_9a4d9e1a57_m",
+      "femaleClipId": "amb_nb_9a4d9e1a57_f",
+      "elderFemaleClipId": "amb_nb_9a4d9e1a57_f",
+      "maleClipId": "amb_nb_9a4d9e1a57_m",
+      "elderMaleClipId": "amb_nb_9a4d9e1a57_m"
+    },
+    {
+      "text": "The sun's playing hard to get today.",
+      "clipId": "amb_nb_fc1bc84889_m",
+      "femaleClipId": "amb_nb_fc1bc84889_f",
+      "elderFemaleClipId": "amb_nb_fc1bc84889_f",
+      "maleClipId": "amb_nb_fc1bc84889_m",
+      "elderMaleClipId": "amb_nb_fc1bc84889_m"
+    },
+    {
+      "text": "Chilly wind today, don't catch a cold.",
+      "clipId": "amb_nb_254110e524_f",
+      "femaleClipId": "amb_nb_254110e524_f",
+      "elderFemaleClipId": "amb_nb_254110e524_f",
+      "maleClipId": "amb_nb_254110e524_m",
+      "elderMaleClipId": "amb_nb_254110e524_m"
+    },
+    {
+      "text": "Sun's right overhead, stick to the shade Deniz!",
+      "clipId": "amb_nb_4084c947c3_m",
+      "femaleClipId": "amb_nb_4084c947c3_f",
+      "elderFemaleClipId": "amb_nb_4084c947c3_f",
+      "maleClipId": "amb_nb_4084c947c3_m",
+      "elderMaleClipId": "amb_nb_4084c947c3_m"
+    },
+    {
+      "text": "A cold ayran would hit the spot in this heat.",
+      "clipId": "amb_nb_c8eb7b665a_f",
+      "femaleClipId": "amb_nb_c8eb7b665a_f",
+      "elderFemaleClipId": "amb_nb_c8eb7b665a_f",
+      "maleClipId": "amb_nb_c8eb7b665a_m",
+      "elderMaleClipId": "amb_nb_c8eb7b665a_m"
+    },
+    {
+      "text": "It's hot — don't forget to drink water!",
+      "clipId": "amb_nb_3aab018570_f",
+      "femaleClipId": "amb_nb_3aab018570_f",
+      "elderFemaleClipId": "amb_nb_3aab018570_f",
+      "maleClipId": "amb_nb_3aab018570_m",
+      "elderMaleClipId": "amb_nb_3aab018570_m"
+    },
+    {
+      "text": "Generous sun today, wear a hat.",
+      "clipId": "amb_nb_c0cd4f2eae_f",
+      "femaleClipId": "amb_nb_c0cd4f2eae_f",
+      "elderFemaleClipId": "amb_nb_c0cd4f2eae_f",
+      "maleClipId": "amb_nb_c0cd4f2eae_m",
+      "elderMaleClipId": "amb_nb_c0cd4f2eae_m"
+    },
+    {
+      "text": "You're soaked, Deniz — you need a towel!",
+      "clipId": "amb_nb_068b051a5f_m",
+      "femaleClipId": "amb_nb_068b051a5f_f",
+      "elderFemaleClipId": "amb_nb_068b051a5f_f",
+      "maleClipId": "amb_nb_068b051a5f_m",
+      "elderMaleClipId": "amb_nb_068b051a5f_m"
+    },
+    {
+      "text": "You're dripping wet, dry off quick!",
+      "clipId": "amb_nb_558e5c322b_m",
+      "femaleClipId": "amb_nb_558e5c322b_f",
+      "elderFemaleClipId": "amb_nb_558e5c322b_f",
+      "maleClipId": "amb_nb_558e5c322b_m",
+      "elderMaleClipId": "amb_nb_558e5c322b_m"
+    },
+    {
+      "text": "Walk around like that and you'll get sick!",
+      "clipId": "amb_nb_3f4eb9ddf8_f",
+      "femaleClipId": "amb_nb_3f4eb9ddf8_f",
+      "elderFemaleClipId": "amb_nb_3f4eb9ddf8_f",
+      "maleClipId": "amb_nb_3f4eb9ddf8_m",
+      "elderMaleClipId": "amb_nb_3f4eb9ddf8_m"
+    },
+    {
+      "text": "Deniz, are you okay? You look pale!",
+      "clipId": "amb_nb_84440ba8af_m",
+      "femaleClipId": "amb_nb_84440ba8af_f",
+      "elderFemaleClipId": "amb_nb_84440ba8af_f",
+      "maleClipId": "amb_nb_84440ba8af_m",
+      "elderMaleClipId": "amb_nb_84440ba8af_m"
+    },
+    {
+      "text": "You're hurt — you should stop by the clinic.",
+      "clipId": "amb_nb_5d19db4015_m",
+      "femaleClipId": "amb_nb_5d19db4015_f",
+      "elderFemaleClipId": "amb_nb_5d19db4015_f",
+      "maleClipId": "amb_nb_5d19db4015_m",
+      "elderMaleClipId": "amb_nb_5d19db4015_m"
+    },
+    {
+      "text": "Sit down and rest, kiddo, you look worn out.",
+      "clipId": "amb_nb_1be4947292_f",
+      "femaleClipId": "amb_nb_1be4947292_f",
+      "elderFemaleClipId": "amb_nb_1be4947292_f",
+      "maleClipId": "amb_nb_1be4947292_m",
+      "elderMaleClipId": "amb_nb_1be4947292_m"
+    },
+    {
+      "text": "Go to the pharmacy and get that patched up.",
+      "clipId": "amb_nb_cd4fd60e25_m",
+      "femaleClipId": "amb_nb_cd4fd60e25_f",
+      "elderFemaleClipId": "amb_nb_cd4fd60e25_f",
+      "maleClipId": "amb_nb_cd4fd60e25_m",
+      "elderMaleClipId": "amb_nb_cd4fd60e25_m"
+    },
+    {
+      "text": "Municipal security is on edge today, stay cool Deniz.",
+      "clipId": "amb_nb_32eb6e6a90_f",
+      "femaleClipId": "amb_nb_32eb6e6a90_f",
+      "elderFemaleClipId": "amb_nb_32eb6e6a90_f",
+      "maleClipId": "amb_nb_32eb6e6a90_m",
+      "elderMaleClipId": "amb_nb_32eb6e6a90_m"
+    },
+    {
+      "text": "There's tension around here, stay out of trouble.",
+      "clipId": "amb_nb_82f7329a6d_m",
+      "femaleClipId": "amb_nb_82f7329a6d_f",
+      "elderFemaleClipId": "amb_nb_82f7329a6d_f",
+      "maleClipId": "amb_nb_82f7329a6d_m",
+      "elderMaleClipId": "amb_nb_82f7329a6d_m"
+    },
+    {
+      "text": "Slow down a little, everyone's talking about you.",
+      "clipId": "amb_nb_a8d64a5590_f",
+      "femaleClipId": "amb_nb_a8d64a5590_f",
+      "elderFemaleClipId": "amb_nb_a8d64a5590_f",
+      "maleClipId": "amb_nb_a8d64a5590_m",
+      "elderMaleClipId": "amb_nb_a8d64a5590_m"
+    },
+    {
+      "text": "Please Deniz, don't stir things up!",
+      "clipId": "amb_nb_659c85cb95_m",
+      "femaleClipId": "amb_nb_659c85cb95_f",
+      "elderFemaleClipId": "amb_nb_659c85cb95_f",
+      "maleClipId": "amb_nb_659c85cb95_m",
+      "elderMaleClipId": "amb_nb_659c85cb95_m"
+    },
+    {
+      "text": "The police are looking for you, Deniz — what did you do?!",
+      "clipId": "amb_nb_01895852b4_f",
+      "femaleClipId": "amb_nb_01895852b4_f",
+      "elderFemaleClipId": "amb_nb_01895852b4_f",
+      "maleClipId": "amb_nb_01895852b4_m",
+      "elderMaleClipId": "amb_nb_01895852b4_m"
+    },
+    {
+      "text": "I heard sirens — are they for you?",
+      "clipId": "amb_nb_9bae4fa6e6_f",
+      "femaleClipId": "amb_nb_9bae4fa6e6_f",
+      "elderFemaleClipId": "amb_nb_9bae4fa6e6_f",
+      "maleClipId": "amb_nb_9bae4fa6e6_m",
+      "elderMaleClipId": "amb_nb_9bae4fa6e6_m"
+    },
+    {
+      "text": "I didn't see anything, go on!",
+      "clipId": "amb_nb_62db37a490_f",
+      "femaleClipId": "amb_nb_62db37a490_f",
+      "elderFemaleClipId": "amb_nb_62db37a490_f",
+      "maleClipId": "amb_nb_62db37a490_m",
+      "elderMaleClipId": "amb_nb_62db37a490_m"
+    },
+    {
+      "text": "I'm staying out of this, the cops are after you!",
+      "clipId": "amb_nb_cd6a9cfa26_f",
+      "femaleClipId": "amb_nb_cd6a9cfa26_f",
+      "elderFemaleClipId": "amb_nb_cd6a9cfa26_f",
+      "maleClipId": "amb_nb_cd6a9cfa26_m",
+      "elderMaleClipId": "amb_nb_cd6a9cfa26_m"
+    },
+    {
+      "text": "Take the back street, the avenue's full of cops!",
+      "clipId": "amb_nb_11ce4416f2_f",
+      "femaleClipId": "amb_nb_11ce4416f2_f",
+      "elderFemaleClipId": "amb_nb_11ce4416f2_f",
+      "maleClipId": "amb_nb_11ce4416f2_m",
+      "elderMaleClipId": "amb_nb_11ce4416f2_m"
+    },
+    {
+      "text": "Police everywhere — hide, Deniz!",
+      "clipId": "amb_nb_e8aa9a652b_m",
+      "femaleClipId": "amb_nb_e8aa9a652b_f",
+      "elderFemaleClipId": "amb_nb_e8aa9a652b_f",
+      "maleClipId": "amb_nb_e8aa9a652b_m",
+      "elderMaleClipId": "amb_nb_e8aa9a652b_m"
+    },
+    {
+      "text": "Every unit's looking for you, what did you do?!",
+      "clipId": "amb_nb_e8fed4534f_m",
+      "femaleClipId": "amb_nb_e8fed4534f_f",
+      "elderFemaleClipId": "amb_nb_e8fed4534f_f",
+      "maleClipId": "amb_nb_e8fed4534f_m",
+      "elderMaleClipId": "amb_nb_e8fed4534f_m"
+    },
+    {
+      "text": "I'm locking my door, stay away from me!",
+      "clipId": "amb_nb_ad2d9d6981_m",
+      "femaleClipId": "amb_nb_ad2d9d6981_f",
+      "elderFemaleClipId": "amb_nb_ad2d9d6981_f",
+      "maleClipId": "amb_nb_ad2d9d6981_m",
+      "elderMaleClipId": "amb_nb_ad2d9d6981_m"
+    },
+    {
+      "text": "They're even talking about you on the news!",
+      "clipId": "amb_nb_e4278dbc95_m",
+      "femaleClipId": "amb_nb_e4278dbc95_f",
+      "elderFemaleClipId": "amb_nb_e4278dbc95_f",
+      "maleClipId": "amb_nb_e4278dbc95_m",
+      "elderMaleClipId": "amb_nb_e4278dbc95_m"
+    },
+    {
+      "text": "Hold it right there, the police want you!",
+      "clipId": "amb_nb_a36c825231_m",
+      "femaleClipId": "amb_nb_a36c825231_f",
+      "elderFemaleClipId": "amb_nb_a36c825231_f",
+      "maleClipId": "amb_nb_a36c825231_m",
+      "elderMaleClipId": "amb_nb_a36c825231_m"
+    },
+    {
+      "text": "I'm reporting you in — don't run!",
+      "clipId": "amb_nb_ddf94280b3_m",
+      "femaleClipId": "amb_nb_ddf94280b3_f",
+      "elderFemaleClipId": "amb_nb_ddf94280b3_f",
+      "maleClipId": "amb_nb_ddf94280b3_m",
+      "elderMaleClipId": "amb_nb_ddf94280b3_m"
+    },
+    {
+      "text": "May I see your ID?",
+      "clipId": "amb_nb_13000016bf_m",
+      "femaleClipId": "amb_nb_13000016bf_f",
+      "elderFemaleClipId": "amb_nb_13000016bf_f",
+      "maleClipId": "amb_nb_13000016bf_m",
+      "elderMaleClipId": "amb_nb_13000016bf_m"
+    },
+    {
+      "text": "Drive slow, Deniz, kids are playing!",
+      "clipId": "amb_nb_bd9e06ec9b_m",
+      "femaleClipId": "amb_nb_bd9e06ec9b_f",
+      "elderFemaleClipId": "amb_nb_bd9e06ec9b_f",
+      "maleClipId": "amb_nb_bd9e06ec9b_m",
+      "elderMaleClipId": "amb_nb_bd9e06ec9b_m"
+    },
+    {
+      "text": "I can hear your car from way over here!",
+      "clipId": "amb_nb_88cf0494ef_m",
+      "femaleClipId": "amb_nb_88cf0494ef_f",
+      "elderFemaleClipId": "amb_nb_88cf0494ef_f",
+      "maleClipId": "amb_nb_88cf0494ef_m",
+      "elderMaleClipId": "amb_nb_88cf0494ef_m"
+    },
+    {
+      "text": "Fuel's pricey, go easy on it!",
+      "clipId": "amb_nb_6a6d0dd246_f",
+      "femaleClipId": "amb_nb_6a6d0dd246_f",
+      "elderFemaleClipId": "amb_nb_6a6d0dd246_f",
+      "maleClipId": "amb_nb_6a6d0dd246_m",
+      "elderMaleClipId": "amb_nb_6a6d0dd246_m"
+    },
+    {
+      "text": "Is your seatbelt on? Let me see!",
+      "clipId": "amb_nb_bd17c7eca4_f",
+      "femaleClipId": "amb_nb_bd17c7eca4_f",
+      "elderFemaleClipId": "amb_nb_bd17c7eca4_f",
+      "maleClipId": "amb_nb_bd17c7eca4_m",
+      "elderMaleClipId": "amb_nb_bd17c7eca4_m"
+    },
+    {
+      "text": "Good luck finding parking on this street!",
+      "clipId": "amb_nb_7990af90d3_m",
+      "femaleClipId": "amb_nb_7990af90d3_f",
+      "elderFemaleClipId": "amb_nb_7990af90d3_f",
+      "maleClipId": "amb_nb_7990af90d3_m",
+      "elderMaleClipId": "amb_nb_7990af90d3_m"
+    },
+    {
+      "text": "Cycling's healthy — pedal power!",
+      "clipId": "amb_nb_b3944d3702_f",
+      "femaleClipId": "amb_nb_b3944d3702_f",
+      "elderFemaleClipId": "amb_nb_b3944d3702_f",
+      "maleClipId": "amb_nb_b3944d3702_m",
+      "elderMaleClipId": "amb_nb_b3944d3702_m"
+    },
+    {
+      "text": "Ring your bell, you're sneaking up on people!",
+      "clipId": "amb_nb_5ab050d669_m",
+      "femaleClipId": "amb_nb_5ab050d669_f",
+      "elderFemaleClipId": "amb_nb_5ab050d669_f",
+      "maleClipId": "amb_nb_5ab050d669_m",
+      "elderMaleClipId": "amb_nb_5ab050d669_m"
+    },
+    {
+      "text": "Don't wear yourself out on the hills, Deniz!",
+      "clipId": "amb_nb_3bebb2b66e_f",
+      "femaleClipId": "amb_nb_3bebb2b66e_f",
+      "elderFemaleClipId": "amb_nb_3bebb2b66e_f",
+      "maleClipId": "amb_nb_3bebb2b66e_m",
+      "elderMaleClipId": "amb_nb_3bebb2b66e_m"
+    },
+    {
+      "text": "That engine is shaking the whole street!",
+      "clipId": "amb_nb_afcf81d44d_m",
+      "femaleClipId": "amb_nb_afcf81d44d_f",
+      "elderFemaleClipId": "amb_nb_afcf81d44d_f",
+      "maleClipId": "amb_nb_afcf81d44d_m",
+      "elderMaleClipId": "amb_nb_afcf81d44d_m"
+    },
+    {
+      "text": "Wear a helmet, Deniz, no joke!",
+      "clipId": "amb_nb_4d18c666df_m",
+      "femaleClipId": "amb_nb_4d18c666df_f",
+      "elderFemaleClipId": "amb_nb_4d18c666df_f",
+      "maleClipId": "amb_nb_4d18c666df_m",
+      "elderMaleClipId": "amb_nb_4d18c666df_m"
+    },
+    {
+      "text": "Take it slow on the side streets with that bike!",
+      "clipId": "amb_nb_3660a4b42a_f",
+      "femaleClipId": "amb_nb_3660a4b42a_f",
+      "elderFemaleClipId": "amb_nb_3660a4b42a_f",
+      "maleClipId": "amb_nb_3660a4b42a_m",
+      "elderMaleClipId": "amb_nb_3660a4b42a_m"
+    },
+    {
+      "text": "Where are you running off to?",
+      "clipId": "amb_nb_64ba74ebc1_m",
+      "femaleClipId": "amb_nb_64ba74ebc1_f",
+      "elderFemaleClipId": "amb_nb_64ba74ebc1_f",
+      "maleClipId": "amb_nb_64ba74ebc1_m",
+      "elderMaleClipId": "amb_nb_64ba74ebc1_m"
+    },
+    {
+      "text": "What's the rush, is something on fire?",
+      "clipId": "amb_nb_e7ca10060a_f",
+      "femaleClipId": "amb_nb_e7ca10060a_f",
+      "elderFemaleClipId": "amb_nb_e7ca10060a_f",
+      "maleClipId": "amb_nb_e7ca10060a_m",
+      "elderMaleClipId": "amb_nb_e7ca10060a_m"
+    },
+    {
+      "text": "Slow down, you'll trip, Deniz!",
+      "clipId": "amb_nb_fbb55ef596_f",
+      "femaleClipId": "amb_nb_fbb55ef596_f",
+      "elderFemaleClipId": "amb_nb_fbb55ef596_f",
+      "maleClipId": "amb_nb_fbb55ef596_m",
+      "elderMaleClipId": "amb_nb_fbb55ef596_m"
+    },
+    {
+      "text": "Late for the bus?",
+      "clipId": "amb_nb_0286ee068d_m",
+      "femaleClipId": "amb_nb_0286ee068d_f",
+      "elderFemaleClipId": "amb_nb_0286ee068d_f",
+      "maleClipId": "amb_nb_0286ee068d_m",
+      "elderMaleClipId": "amb_nb_0286ee068d_m"
+    },
+    {
+      "text": "Working out? Good for you!",
+      "clipId": "amb_nb_2a6bba334a_f",
+      "femaleClipId": "amb_nb_2a6bba334a_f",
+      "elderFemaleClipId": "amb_nb_2a6bba334a_f",
+      "maleClipId": "amb_nb_2a6bba334a_m",
+      "elderMaleClipId": "amb_nb_2a6bba334a_m"
+    },
+    {
+      "text": "Business must be good, you're all smiles!",
+      "clipId": "amb_nb_5bef745e4d_m",
+      "femaleClipId": "amb_nb_5bef745e4d_f",
+      "elderFemaleClipId": "amb_nb_5bef745e4d_f",
+      "maleClipId": "amb_nb_5bef745e4d_m",
+      "elderMaleClipId": "amb_nb_5bef745e4d_m"
+    },
+    {
+      "text": "Looks like your pockets are full — tea's on you!",
+      "clipId": "amb_nb_811bb8c763_m",
+      "femaleClipId": "amb_nb_811bb8c763_f",
+      "elderFemaleClipId": "amb_nb_811bb8c763_f",
+      "maleClipId": "amb_nb_811bb8c763_m",
+      "elderMaleClipId": "amb_nb_811bb8c763_m"
+    },
+    {
+      "text": "May your earnings be blessed, Deniz!",
+      "clipId": "amb_nb_b9b5240d67_m",
+      "femaleClipId": "amb_nb_b9b5240d67_f",
+      "elderFemaleClipId": "amb_nb_b9b5240d67_f",
+      "maleClipId": "amb_nb_b9b5240d67_m",
+      "elderMaleClipId": "amb_nb_b9b5240d67_m"
+    },
+    {
+      "text": "Short on cash? Ask the shopkeepers for work.",
+      "clipId": "amb_nb_a99361089a_f",
+      "femaleClipId": "amb_nb_a99361089a_f",
+      "elderFemaleClipId": "amb_nb_a99361089a_f",
+      "maleClipId": "amb_nb_a99361089a_m",
+      "elderMaleClipId": "amb_nb_a99361089a_m"
+    },
+    {
+      "text": "Money tight? The garage is looking for help.",
+      "clipId": "amb_nb_b70e3712b7_m",
+      "femaleClipId": "amb_nb_b70e3712b7_f",
+      "elderFemaleClipId": "amb_nb_b70e3712b7_f",
+      "maleClipId": "amb_nb_b70e3712b7_m",
+      "elderMaleClipId": "amb_nb_b70e3712b7_m"
+    },
+    {
+      "text": "End of the month, huh? We're all in the same boat.",
+      "clipId": "amb_nb_c8574b117a_f",
+      "femaleClipId": "amb_nb_c8574b117a_f",
+      "elderFemaleClipId": "amb_nb_c8574b117a_f",
+      "maleClipId": "amb_nb_c8574b117a_m",
+      "elderMaleClipId": "amb_nb_c8574b117a_m"
+    },
+    {
+      "text": "Hello neighbor, what brings you around here?",
+      "clipId": "amb_nb_2ad128246a_f",
+      "femaleClipId": "amb_nb_2ad128246a_f",
+      "elderFemaleClipId": "amb_nb_2ad128246a_f",
+      "maleClipId": "amb_nb_2ad128246a_m",
+      "elderMaleClipId": "amb_nb_2ad128246a_m"
+    },
+    {
+      "text": "Hi, I live on this street too.",
+      "clipId": "amb_nb_fe1a909abc_f",
+      "femaleClipId": "amb_nb_fe1a909abc_f",
+      "elderFemaleClipId": "amb_nb_fe1a909abc_f",
+      "maleClipId": "amb_nb_fe1a909abc_m",
+      "elderMaleClipId": "amb_nb_fe1a909abc_m"
+    },
+    {
+      "text": "Welcome — getting used to Hamidiye?",
+      "clipId": "amb_nb_57454688a8_f",
+      "femaleClipId": "amb_nb_57454688a8_f",
+      "elderFemaleClipId": "amb_nb_57454688a8_f",
+      "maleClipId": "amb_nb_57454688a8_m",
+      "elderMaleClipId": "amb_nb_57454688a8_m"
+    },
+    {
+      "text": "First time I've seen you — nice to meet you!",
+      "clipId": "amb_nb_fe7a747cf3_m",
+      "femaleClipId": "amb_nb_fe7a747cf3_f",
+      "elderFemaleClipId": "amb_nb_fe7a747cf3_f",
+      "maleClipId": "amb_nb_fe7a747cf3_m",
+      "elderMaleClipId": "amb_nb_fe7a747cf3_m"
+    },
+    {
+      "text": "I know you — you were here the other day!",
+      "clipId": "amb_nb_31f16ca4b0_f",
+      "femaleClipId": "amb_nb_31f16ca4b0_f",
+      "elderFemaleClipId": "amb_nb_31f16ca4b0_f",
+      "maleClipId": "amb_nb_31f16ca4b0_m",
+      "elderMaleClipId": "amb_nb_31f16ca4b0_m"
+    },
+    {
+      "text": "Oh, we meet again, Deniz!",
+      "clipId": "amb_nb_3152cb0601_m",
+      "femaleClipId": "amb_nb_3152cb0601_f",
+      "elderFemaleClipId": "amb_nb_3152cb0601_f",
+      "maleClipId": "amb_nb_3152cb0601_m",
+      "elderMaleClipId": "amb_nb_3152cb0601_m"
+    },
+    {
+      "text": "Your face looks familiar — Deniz, right?",
+      "clipId": "amb_nb_c0c574b2ff_m",
+      "femaleClipId": "amb_nb_c0c574b2ff_f",
+      "elderFemaleClipId": "amb_nb_c0c574b2ff_f",
+      "maleClipId": "amb_nb_c0c574b2ff_m",
+      "elderMaleClipId": "amb_nb_c0c574b2ff_m"
+    },
+    {
+      "text": "Hi! You're Deniz from No:48, aren't you?",
+      "clipId": "amb_nb_2dd8f09921_m",
+      "femaleClipId": "amb_nb_2dd8f09921_f",
+      "elderFemaleClipId": "amb_nb_2dd8f09921_f",
+      "maleClipId": "amb_nb_2dd8f09921_m",
+      "elderMaleClipId": "amb_nb_2dd8f09921_m"
+    },
+    {
+      "text": "Deniz! We see each other every day now.",
+      "clipId": "amb_nb_58e0cb1fd1_m",
+      "femaleClipId": "amb_nb_58e0cb1fd1_f",
+      "elderFemaleClipId": "amb_nb_58e0cb1fd1_f",
+      "maleClipId": "amb_nb_58e0cb1fd1_m",
+      "elderMaleClipId": "amb_nb_58e0cb1fd1_m"
+    },
+    {
+      "text": "Hey there, how are you doing today?",
+      "clipId": "amb_nb_449425a312_f",
+      "femaleClipId": "amb_nb_449425a312_f",
+      "elderFemaleClipId": "amb_nb_449425a312_f",
+      "maleClipId": "amb_nb_449425a312_m",
+      "elderMaleClipId": "amb_nb_449425a312_m"
+    },
+    {
+      "text": "Glad to see you, what's new?",
+      "clipId": "amb_nb_c6285475cd_m",
+      "femaleClipId": "amb_nb_c6285475cd_f",
+      "elderFemaleClipId": "amb_nb_c6285475cd_f",
+      "maleClipId": "amb_nb_c6285475cd_m",
+      "elderMaleClipId": "amb_nb_c6285475cd_m"
+    },
+    {
+      "text": "Hey neighbor, I owe you a tea.",
+      "clipId": "amb_nb_06410e0ae7_m",
+      "femaleClipId": "amb_nb_06410e0ae7_f",
+      "elderFemaleClipId": "amb_nb_06410e0ae7_f",
+      "maleClipId": "amb_nb_06410e0ae7_m",
+      "elderMaleClipId": "amb_nb_06410e0ae7_m"
+    },
+    {
+      "text": "Deniz, my dear! Come sit, let's chat a bit.",
+      "clipId": "amb_nb_1d5328ce21_m",
+      "femaleClipId": "amb_nb_1d5328ce21_f",
+      "elderFemaleClipId": "amb_nb_1d5328ce21_f",
+      "maleClipId": "amb_nb_1d5328ce21_m",
+      "elderMaleClipId": "amb_nb_1d5328ce21_m"
+    },
+    {
+      "text": "My friend! I was just looking out for you.",
+      "clipId": "amb_nb_fc164a7620_f",
+      "femaleClipId": "amb_nb_fc164a7620_f",
+      "elderFemaleClipId": "amb_nb_fc164a7620_f",
+      "maleClipId": "amb_nb_fc164a7620_m",
+      "elderMaleClipId": "amb_nb_fc164a7620_m"
+    },
+    {
+      "text": "Deniz is here — the neighborhood lights up!",
+      "clipId": "amb_nb_c49dffd9a5_m",
+      "femaleClipId": "amb_nb_c49dffd9a5_f",
+      "elderFemaleClipId": "amb_nb_c49dffd9a5_f",
+      "maleClipId": "amb_nb_c49dffd9a5_m",
+      "elderMaleClipId": "amb_nb_c49dffd9a5_m"
+    },
+    {
+      "text": "I've got something to tell you, good timing!",
+      "clipId": "amb_nb_a1e499c40e_f",
+      "femaleClipId": "amb_nb_a1e499c40e_f",
+      "elderFemaleClipId": "amb_nb_a1e499c40e_f",
+      "maleClipId": "amb_nb_a1e499c40e_m",
+      "elderMaleClipId": "amb_nb_a1e499c40e_m"
+    },
+    {
+      "text": "You again? How many times today!",
+      "clipId": "amb_nb_d8ac73ebe3_m",
+      "femaleClipId": "amb_nb_d8ac73ebe3_f",
+      "elderFemaleClipId": "amb_nb_d8ac73ebe3_f",
+      "maleClipId": "amb_nb_d8ac73ebe3_m",
+      "elderMaleClipId": "amb_nb_d8ac73ebe3_m"
+    },
+    {
+      "text": "Just saw you — doing laps of the neighborhood?",
+      "clipId": "amb_nb_2237ce3bf5_m",
+      "femaleClipId": "amb_nb_2237ce3bf5_f",
+      "elderFemaleClipId": "amb_nb_2237ce3bf5_f",
+      "maleClipId": "amb_nb_2237ce3bf5_m",
+      "elderMaleClipId": "amb_nb_2237ce3bf5_m"
+    },
+    {
+      "text": "Round and round and back here again, Deniz.",
+      "clipId": "amb_nb_6060799ad5_m",
+      "femaleClipId": "amb_nb_6060799ad5_f",
+      "elderFemaleClipId": "amb_nb_6060799ad5_f",
+      "maleClipId": "amb_nb_6060799ad5_m",
+      "elderMaleClipId": "amb_nb_6060799ad5_m"
+    },
+    {
+      "text": "Forget something? You're back already.",
+      "clipId": "amb_nb_85f6248831_m",
+      "femaleClipId": "amb_nb_85f6248831_f",
+      "elderFemaleClipId": "amb_nb_85f6248831_f",
+      "maleClipId": "amb_nb_85f6248831_m",
+      "elderMaleClipId": "amb_nb_85f6248831_m"
+    },
+    {
+      "text": "Deniz! Where have you been hiding?",
+      "clipId": "amb_nb_9f69c806ce_f",
+      "femaleClipId": "amb_nb_9f69c806ce_f",
+      "elderFemaleClipId": "amb_nb_9f69c806ce_f",
+      "maleClipId": "amb_nb_9f69c806ce_m",
+      "elderMaleClipId": "amb_nb_9f69c806ce_m"
+    },
+    {
+      "text": "It's been ages, we missed you!",
+      "clipId": "amb_nb_2f1fd2f494_f",
+      "femaleClipId": "amb_nb_2f1fd2f494_f",
+      "elderFemaleClipId": "amb_nb_2f1fd2f494_f",
+      "maleClipId": "amb_nb_2f1fd2f494_m",
+      "elderMaleClipId": "amb_nb_2f1fd2f494_m"
+    },
+    {
+      "text": "You vanished — I was asking about you!",
+      "clipId": "amb_nb_8889aab185_m",
+      "femaleClipId": "amb_nb_8889aab185_f",
+      "elderFemaleClipId": "amb_nb_8889aab185_f",
+      "maleClipId": "amb_nb_8889aab185_m",
+      "elderMaleClipId": "amb_nb_8889aab185_m"
+    },
+    {
+      "text": "Stay away from me! I haven't forgotten what you just did.",
+      "clipId": "amb_nb_4406774463_m",
+      "femaleClipId": "amb_nb_4406774463_f",
+      "elderFemaleClipId": "amb_nb_4406774463_f",
+      "maleClipId": "amb_nb_4406774463_m",
+      "elderMaleClipId": "amb_nb_4406774463_m"
+    },
+    {
+      "text": "You shoved me a minute ago, I haven't forgotten!",
+      "clipId": "amb_nb_31da1c0b3a_f",
+      "femaleClipId": "amb_nb_31da1c0b3a_f",
+      "elderFemaleClipId": "amb_nb_31da1c0b3a_f",
+      "maleClipId": "amb_nb_31da1c0b3a_m",
+      "elderMaleClipId": "amb_nb_31da1c0b3a_m"
+    },
+    {
+      "text": "Aren't you the one who ran into me? Stay back!",
+      "clipId": "amb_nb_8ce6a5cdb3_m",
+      "femaleClipId": "amb_nb_8ce6a5cdb3_f",
+      "elderFemaleClipId": "amb_nb_8ce6a5cdb3_f",
+      "maleClipId": "amb_nb_8ce6a5cdb3_m",
+      "elderMaleClipId": "amb_nb_8ce6a5cdb3_m"
+    },
+    {
+      "text": "Careful this time, you hurt me last time.",
+      "clipId": "amb_nb_bf0f62d5f9_m",
+      "femaleClipId": "amb_nb_bf0f62d5f9_f",
+      "elderFemaleClipId": "amb_nb_bf0f62d5f9_f",
+      "maleClipId": "amb_nb_bf0f62d5f9_m",
+      "elderMaleClipId": "amb_nb_bf0f62d5f9_m"
+    },
+    {
+      "text": "You again! At least slow down this time.",
+      "clipId": "amb_nb_f9ea5bdcb6_f",
+      "femaleClipId": "amb_nb_f9ea5bdcb6_f",
+      "elderFemaleClipId": "amb_nb_f9ea5bdcb6_f",
+      "maleClipId": "amb_nb_f9ea5bdcb6_m",
+      "elderMaleClipId": "amb_nb_f9ea5bdcb6_m"
+    },
+    {
+      "text": "I've let go of how rude you were last time.",
+      "clipId": "amb_nb_136be8a21f_m",
+      "femaleClipId": "amb_nb_136be8a21f_f",
+      "elderFemaleClipId": "amb_nb_136be8a21f_f",
+      "maleClipId": "amb_nb_136be8a21f_m",
+      "elderMaleClipId": "amb_nb_136be8a21f_m"
+    },
+    {
+      "text": "Water under the bridge, right Deniz?",
+      "clipId": "amb_nb_23cb01f129_m",
+      "femaleClipId": "amb_nb_23cb01f129_f",
+      "elderFemaleClipId": "amb_nb_23cb01f129_f",
+      "maleClipId": "amb_nb_23cb01f129_m",
+      "elderMaleClipId": "amb_nb_23cb01f129_m"
+    },
+    {
+      "text": "I haven't forgotten your kindness last time!",
+      "clipId": "amb_nb_c1ae524541_m",
+      "femaleClipId": "amb_nb_c1ae524541_f",
+      "elderFemaleClipId": "amb_nb_c1ae524541_f",
+      "maleClipId": "amb_nb_c1ae524541_m",
+      "elderMaleClipId": "amb_nb_c1ae524541_m"
+    },
+    {
+      "text": "Neighbors like you are hard to find, Deniz.",
+      "clipId": "amb_nb_a1bb412477_m",
+      "femaleClipId": "amb_nb_a1bb412477_f",
+      "elderFemaleClipId": "amb_nb_a1bb412477_f",
+      "maleClipId": "amb_nb_a1bb412477_m",
+      "elderMaleClipId": "amb_nb_a1bb412477_m"
+    },
+    {
+      "text": "I told everyone how you helped me!",
+      "clipId": "amb_nb_4a1cd38f7b_m",
+      "femaleClipId": "amb_nb_4a1cd38f7b_f",
+      "elderFemaleClipId": "amb_nb_4a1cd38f7b_f",
+      "maleClipId": "amb_nb_4a1cd38f7b_m",
+      "elderMaleClipId": "amb_nb_4a1cd38f7b_m"
+    },
+    {
+      "text": "On foot today? Where's the car?",
+      "clipId": "amb_nb_7fda2d55ad_m",
+      "femaleClipId": "amb_nb_7fda2d55ad_f",
+      "elderFemaleClipId": "amb_nb_7fda2d55ad_f",
+      "maleClipId": "amb_nb_7fda2d55ad_m",
+      "elderMaleClipId": "amb_nb_7fda2d55ad_m"
+    },
+    {
+      "text": "Last time you were zooming past in a car!",
+      "clipId": "amb_nb_5980ac2fbb_m",
+      "femaleClipId": "amb_nb_5980ac2fbb_f",
+      "elderFemaleClipId": "amb_nb_5980ac2fbb_f",
+      "maleClipId": "amb_nb_5980ac2fbb_m",
+      "elderMaleClipId": "amb_nb_5980ac2fbb_m"
+    },
+    {
+      "text": "Walking's good — saves fuel too!",
+      "clipId": "amb_nb_e0f5722c65_m",
+      "femaleClipId": "amb_nb_e0f5722c65_f",
+      "elderFemaleClipId": "amb_nb_e0f5722c65_f",
+      "maleClipId": "amb_nb_e0f5722c65_m",
+      "elderMaleClipId": "amb_nb_e0f5722c65_m"
+    },
+    {
+      "text": "You were on foot last time — driving today?",
+      "clipId": "amb_nb_ca47b8c97c_f",
+      "femaleClipId": "amb_nb_ca47b8c97c_f",
+      "elderFemaleClipId": "amb_nb_ca47b8c97c_f",
+      "maleClipId": "amb_nb_ca47b8c97c_m",
+      "elderMaleClipId": "amb_nb_ca47b8c97c_m"
+    },
+    {
+      "text": "Whoa, behind the wheel this time!",
+      "clipId": "amb_nb_9fb7237986_f",
+      "femaleClipId": "amb_nb_9fb7237986_f",
+      "elderFemaleClipId": "amb_nb_9fb7237986_f",
+      "maleClipId": "amb_nb_9fb7237986_m",
+      "elderMaleClipId": "amb_nb_9fb7237986_m"
+    },
+    {
+      "text": "Here comes the pride of the neighborhood!",
+      "clipId": "amb_nb_8f01a1fce4_f",
+      "femaleClipId": "amb_nb_8f01a1fce4_f",
+      "elderFemaleClipId": "amb_nb_8f01a1fce4_f",
+      "maleClipId": "amb_nb_8f01a1fce4_m",
+      "elderMaleClipId": "amb_nb_8f01a1fce4_m"
+    },
+    {
+      "text": "Everyone's talking about you, Deniz!",
+      "clipId": "amb_nb_9271144645_m",
+      "femaleClipId": "amb_nb_9271144645_f",
+      "elderFemaleClipId": "amb_nb_9271144645_f",
+      "maleClipId": "amb_nb_9271144645_m",
+      "elderMaleClipId": "amb_nb_9271144645_m"
+    },
+    {
+      "text": "Can we take a photo? You're famous now!",
+      "clipId": "amb_nb_6b8bd82c3a_f",
+      "femaleClipId": "amb_nb_6b8bd82c3a_f",
+      "elderFemaleClipId": "amb_nb_6b8bd82c3a_f",
+      "maleClipId": "amb_nb_6b8bd82c3a_m",
+      "elderMaleClipId": "amb_nb_6b8bd82c3a_m"
+    },
+    {
+      "text": "You've got a good name around here, Deniz.",
+      "clipId": "amb_nb_8eb9282432_f",
+      "femaleClipId": "amb_nb_8eb9282432_f",
+      "elderFemaleClipId": "amb_nb_8eb9282432_f",
+      "maleClipId": "amb_nb_8eb9282432_m",
+      "elderMaleClipId": "amb_nb_8eb9282432_m"
+    },
+    {
+      "text": "The shopkeepers always speak well of you.",
+      "clipId": "amb_nb_6d044cf266_f",
+      "femaleClipId": "amb_nb_6d044cf266_f",
+      "elderFemaleClipId": "amb_nb_6d044cf266_f",
+      "maleClipId": "amb_nb_6d044cf266_m",
+      "elderMaleClipId": "amb_nb_6d044cf266_m"
+    },
+    {
+      "text": "It's very late, go home kiddo.",
+      "clipId": "amb_nb_bea28a5f78_f",
+      "femaleClipId": "amb_nb_bea28a5f78_f",
+      "elderFemaleClipId": "amb_nb_bea28a5f78_f",
+      "maleClipId": "amb_nb_bea28a5f78_m",
+      "elderMaleClipId": "amb_nb_bea28a5f78_m"
+    },
+    {
+      "text": "Don't stay out on the street this late, it's not safe.",
+      "clipId": "amb_nb_ec5e6805fd_m",
+      "femaleClipId": "amb_nb_ec5e6805fd_f",
+      "elderFemaleClipId": "amb_nb_ec5e6805fd_f",
+      "maleClipId": "amb_nb_ec5e6805fd_m",
+      "elderMaleClipId": "amb_nb_ec5e6805fd_m"
+    },
+    {
+      "text": "Get some sleep Deniz, tomorrow's a long day.",
+      "clipId": "amb_nb_60e529fcd8_f",
+      "femaleClipId": "amb_nb_60e529fcd8_f",
+      "elderFemaleClipId": "amb_nb_60e529fcd8_f",
+      "maleClipId": "amb_nb_60e529fcd8_m",
+      "elderMaleClipId": "amb_nb_60e529fcd8_m"
+    },
+    {
+      "text": "Selman's market raised prices again, heard?",
+      "clipId": "amb_nb_b1202add1a_f",
+      "femaleClipId": "amb_nb_b1202add1a_f",
+      "elderFemaleClipId": "amb_nb_b1202add1a_f",
+      "maleClipId": "amb_nb_b1202add1a_m",
+      "elderMaleClipId": "amb_nb_b1202add1a_m"
+    },
+    {
+      "text": "The neighbor's son got into university, wonderful!",
+      "clipId": "amb_nb_a92ca1406f_m",
+      "femaleClipId": "amb_nb_a92ca1406f_f",
+      "elderFemaleClipId": "amb_nb_a92ca1406f_f",
+      "maleClipId": "amb_nb_a92ca1406f_m",
+      "elderMaleClipId": "amb_nb_a92ca1406f_m"
+    },
+    {
+      "text": "Water cut tomorrow — fill up your jugs.",
+      "clipId": "amb_nb_46237bea51_m",
+      "femaleClipId": "amb_nb_46237bea51_f",
+      "elderFemaleClipId": "amb_nb_46237bea51_f",
+      "maleClipId": "amb_nb_46237bea51_m",
+      "elderMaleClipId": "amb_nb_46237bea51_m"
+    },
+    {
+      "text": "The municipality is finally fixing the sidewalks.",
+      "clipId": "amb_nb_0973f12cc9_m",
+      "femaleClipId": "amb_nb_0973f12cc9_f",
+      "elderFemaleClipId": "amb_nb_0973f12cc9_f",
+      "maleClipId": "amb_nb_0973f12cc9_m",
+      "elderMaleClipId": "amb_nb_0973f12cc9_m"
+    },
+    {
+      "text": "The market's on Saturday — tomatoes are cheap, I hear.",
+      "clipId": "amb_nb_34f6a65164_f",
+      "femaleClipId": "amb_nb_34f6a65164_f",
+      "elderFemaleClipId": "amb_nb_34f6a65164_f",
+      "maleClipId": "amb_nb_34f6a65164_m",
+      "elderMaleClipId": "amb_nb_34f6a65164_m"
+    },
+    {
+      "text": "Buses are late again, I'm out of patience.",
+      "clipId": "amb_nb_d1b39801a2_f",
+      "femaleClipId": "amb_nb_d1b39801a2_f",
+      "elderFemaleClipId": "amb_nb_d1b39801a2_f",
+      "maleClipId": "amb_nb_d1b39801a2_m",
+      "elderMaleClipId": "amb_nb_d1b39801a2_m"
+    },
+    {
+      "text": "I left food on the corner for the cats.",
+      "clipId": "amb_nb_ffa3c0c22a_f",
+      "femaleClipId": "amb_nb_ffa3c0c22a_f",
+      "elderFemaleClipId": "amb_nb_ffa3c0c22a_f",
+      "maleClipId": "amb_nb_ffa3c0c22a_m",
+      "elderMaleClipId": "amb_nb_ffa3c0c22a_m"
+    },
+    {
+      "text": "A new neighbor's moving in across the street.",
+      "clipId": "amb_nb_f8eac10d52_f",
+      "femaleClipId": "amb_nb_f8eac10d52_f",
+      "elderFemaleClipId": "amb_nb_f8eac10d52_f",
+      "maleClipId": "amb_nb_f8eac10d52_m",
+      "elderMaleClipId": "amb_nb_f8eac10d52_m"
+    },
+    {
+      "text": "Match tonight, we're watching at the café.",
+      "clipId": "amb_nb_38a65dd7f5_m",
+      "femaleClipId": "amb_nb_38a65dd7f5_f",
+      "elderFemaleClipId": "amb_nb_38a65dd7f5_f",
+      "maleClipId": "amb_nb_38a65dd7f5_m",
+      "elderMaleClipId": "amb_nb_38a65dd7f5_m"
+    },
+    {
+      "text": "My grandkid's visiting this week, the house is lively.",
+      "clipId": "amb_nb_49a36697d2_f",
+      "femaleClipId": "amb_nb_49a36697d2_f",
+      "elderFemaleClipId": "amb_nb_49a36697d2_f",
+      "maleClipId": "amb_nb_49a36697d2_m",
+      "elderMaleClipId": "amb_nb_49a36697d2_m"
+    },
+    {
+      "text": "Internet's slow again, couldn't watch my show.",
+      "clipId": "amb_nb_f1fd399a7e_f",
+      "femaleClipId": "amb_nb_f1fd399a7e_f",
+      "elderFemaleClipId": "amb_nb_f1fd399a7e_f",
+      "maleClipId": "amb_nb_f1fd399a7e_m",
+      "elderMaleClipId": "amb_nb_f1fd399a7e_m"
+    },
+    {
+      "text": "Hey! I haven't forgotten what you did... What do you want?",
+      "clipId": "amb_nb_ba834c9932_f",
+      "femaleClipId": "amb_nb_ba834c9932_f",
+      "elderFemaleClipId": "amb_nb_ba834c9932_f",
+      "maleClipId": "amb_nb_ba834c9932_m",
+      "elderMaleClipId": "amb_nb_ba834c9932_m"
+    },
+    {
+      "text": "I'm in no mood to talk, you hurt me.",
+      "clipId": "amb_nb_66766063d6_f",
+      "femaleClipId": "amb_nb_66766063d6_f",
+      "elderFemaleClipId": "amb_nb_66766063d6_f",
+      "maleClipId": "amb_nb_66766063d6_m",
+      "elderMaleClipId": "amb_nb_66766063d6_m"
+    },
+    {
+      "text": "Apologize first, then we'll talk.",
+      "clipId": "amb_nb_8bc2df15d2_f",
+      "femaleClipId": "amb_nb_8bc2df15d2_f",
+      "elderFemaleClipId": "amb_nb_8bc2df15d2_f",
+      "maleClipId": "amb_nb_8bc2df15d2_m",
+      "elderMaleClipId": "amb_nb_8bc2df15d2_m"
+    },
+    {
+      "text": "In my day this was all fields, kiddo.",
+      "clipId": "amb_nb_8060b8a192_f",
+      "femaleClipId": "amb_nb_8060b8a192_f",
+      "elderFemaleClipId": "amb_nb_8060b8a192_f",
+      "maleClipId": "amb_nb_8060b8a192_m",
+      "elderMaleClipId": "amb_nb_8060b8a192_m"
+    },
+    {
+      "text": "My knees ache — rain must be coming.",
+      "clipId": "amb_nb_345240b6f9_m",
+      "femaleClipId": "amb_nb_345240b6f9_f",
+      "elderFemaleClipId": "amb_nb_345240b6f9_f",
+      "maleClipId": "amb_nb_345240b6f9_m",
+      "elderMaleClipId": "amb_nb_345240b6f9_m"
+    },
+    {
+      "text": "Young folks are glued to phones, nobody says hello.",
+      "clipId": "amb_nb_fa8bb1a481_m",
+      "femaleClipId": "amb_nb_fa8bb1a481_f",
+      "elderFemaleClipId": "amb_nb_fa8bb1a481_f",
+      "maleClipId": "amb_nb_fa8bb1a481_m",
+      "elderMaleClipId": "amb_nb_fa8bb1a481_m"
+    },
+    {
+      "text": "God bless you, kiddo — you're like my grandchild.",
+      "clipId": "amb_nb_848a782dea_f",
+      "femaleClipId": "amb_nb_848a782dea_f",
+      "elderFemaleClipId": "amb_nb_848a782dea_f",
+      "maleClipId": "amb_nb_848a782dea_m",
+      "elderMaleClipId": "amb_nb_848a782dea_m"
+    },
+    {
+      "text": "Once upon a time everyone on this street knew each other.",
+      "clipId": "amb_nb_e2c240acff_m",
+      "femaleClipId": "amb_nb_e2c240acff_f",
+      "elderFemaleClipId": "amb_nb_e2c240acff_f",
+      "maleClipId": "amb_nb_e2c240acff_m",
+      "elderMaleClipId": "amb_nb_e2c240acff_m"
+    },
+    {
+      "text": "Prayer time's close, I'd better get to the mosque.",
+      "clipId": "amb_nb_7d07d01730_f",
+      "femaleClipId": "amb_nb_7d07d01730_f",
+      "elderFemaleClipId": "amb_nb_7d07d01730_f",
+      "maleClipId": "amb_nb_7d07d01730_m",
+      "elderMaleClipId": "amb_nb_7d07d01730_m"
+    },
+    {
+      "text": "Should be in bed by now, kiddo.",
+      "clipId": "amb_nb_53090cd76a_f",
+      "femaleClipId": "amb_nb_53090cd76a_f",
+      "elderFemaleClipId": "amb_nb_53090cd76a_f",
+      "maleClipId": "amb_nb_53090cd76a_m",
+      "elderMaleClipId": "amb_nb_53090cd76a_m"
+    },
+    {
+      "text": "The night chill gets into my bones.",
+      "clipId": "amb_nb_5ae817404f_m",
+      "femaleClipId": "amb_nb_5ae817404f_f",
+      "elderFemaleClipId": "amb_nb_5ae817404f_f",
+      "maleClipId": "amb_nb_5ae817404f_m",
+      "elderMaleClipId": "amb_nb_5ae817404f_m"
+    },
+    {
+      "text": "Couldn't sleep, thought I'd get some air.",
+      "clipId": "amb_nb_9d0b445f7d_m",
+      "femaleClipId": "amb_nb_9d0b445f7d_f",
+      "elderFemaleClipId": "amb_nb_9d0b445f7d_f",
+      "maleClipId": "amb_nb_9d0b445f7d_m",
+      "elderMaleClipId": "amb_nb_9d0b445f7d_m"
+    },
+    {
+      "text": "Wanna play ball?",
+      "clipId": "amb_nb_1745140b1a_f",
+      "femaleClipId": "amb_nb_1745140b1a_f",
+      "elderFemaleClipId": "amb_nb_1745140b1a_f",
+      "maleClipId": "amb_nb_1745140b1a_m",
+      "elderMaleClipId": "amb_nb_1745140b1a_m"
+    },
+    {
+      "text": "Look what I found, a shiny stone!",
+      "clipId": "amb_nb_2b461b7e85_m",
+      "femaleClipId": "amb_nb_2b461b7e85_f",
+      "elderFemaleClipId": "amb_nb_2b461b7e85_f",
+      "maleClipId": "amb_nb_2b461b7e85_m",
+      "elderMaleClipId": "amb_nb_2b461b7e85_m"
+    },
+    {
+      "text": "My mom's getting me ice cream!",
+      "clipId": "amb_nb_43cedc54c1_m",
+      "femaleClipId": "amb_nb_43cedc54c1_f",
+      "elderFemaleClipId": "amb_nb_43cedc54c1_f",
+      "maleClipId": "amb_nb_43cedc54c1_m",
+      "elderMaleClipId": "amb_nb_43cedc54c1_m"
+    },
+    {
+      "text": "No school tomorrow, yaaay!",
+      "clipId": "amb_nb_6141abf429_m",
+      "femaleClipId": "amb_nb_6141abf429_f",
+      "elderFemaleClipId": "amb_nb_6141abf429_f",
+      "maleClipId": "amb_nb_6141abf429_m",
+      "elderMaleClipId": "amb_nb_6141abf429_m"
+    },
+    {
+      "text": "We're playing hide and seek — you didn't see me, okay?",
+      "clipId": "amb_nb_bafa0b22ae_f",
+      "femaleClipId": "amb_nb_bafa0b22ae_f",
+      "elderFemaleClipId": "amb_nb_bafa0b22ae_f",
+      "maleClipId": "amb_nb_bafa0b22ae_m",
+      "elderMaleClipId": "amb_nb_bafa0b22ae_m"
+    },
+    {
+      "text": "When I grow up I'm gonna be a footballer!",
+      "clipId": "amb_nb_31a0d2b5e5_m",
+      "femaleClipId": "amb_nb_31a0d2b5e5_f",
+      "elderFemaleClipId": "amb_nb_31a0d2b5e5_f",
+      "maleClipId": "amb_nb_31a0d2b5e5_m",
+      "elderMaleClipId": "amb_nb_31a0d2b5e5_m"
+    },
+    {
+      "text": "Mom's calling me home, gotta go!",
+      "clipId": "amb_nb_dcdd4988e7_m",
+      "femaleClipId": "amb_nb_dcdd4988e7_f",
+      "elderFemaleClipId": "amb_nb_dcdd4988e7_f",
+      "maleClipId": "amb_nb_dcdd4988e7_m",
+      "elderMaleClipId": "amb_nb_dcdd4988e7_m"
+    },
+    {
+      "text": "I'm a little scared of the dark...",
+      "clipId": "amb_nb_b2e799d340_f",
+      "femaleClipId": "amb_nb_b2e799d340_f",
+      "elderFemaleClipId": "amb_nb_b2e799d340_f",
+      "maleClipId": "amb_nb_b2e799d340_m",
+      "elderMaleClipId": "amb_nb_b2e799d340_m"
+    },
+    {
+      "text": "My dad's coming to pick me up.",
+      "clipId": "amb_nb_1d99cdd6f3_m",
+      "femaleClipId": "amb_nb_1d99cdd6f3_f",
+      "elderFemaleClipId": "amb_nb_1d99cdd6f3_f",
+      "maleClipId": "amb_nb_1d99cdd6f3_m",
+      "elderMaleClipId": "amb_nb_1d99cdd6f3_m"
+    },
+    {
+      "text": "Exam tomorrow and I haven't studied at all!",
+      "clipId": "amb_nb_a274c9164c_f",
+      "femaleClipId": "amb_nb_a274c9164c_f",
+      "elderFemaleClipId": "amb_nb_a274c9164c_f",
+      "maleClipId": "amb_nb_a274c9164c_m",
+      "elderMaleClipId": "amb_nb_a274c9164c_m"
+    },
+    {
+      "text": "School's out, time to chill.",
+      "clipId": "amb_nb_68ea01ad28_f",
+      "femaleClipId": "amb_nb_68ea01ad28_f",
+      "elderFemaleClipId": "amb_nb_68ea01ad28_f",
+      "maleClipId": "amb_nb_68ea01ad28_m",
+      "elderMaleClipId": "amb_nb_68ea01ad28_m"
+    },
+    {
+      "text": "Gotta make it before the library closes.",
+      "clipId": "amb_nb_7d8cc607a7_m",
+      "femaleClipId": "amb_nb_7d8cc607a7_f",
+      "elderFemaleClipId": "amb_nb_7d8cc607a7_f",
+      "maleClipId": "amb_nb_7d8cc607a7_m",
+      "elderMaleClipId": "amb_nb_7d8cc607a7_m"
+    },
+    {
+      "text": "Allowance is gone, rough end of the month.",
+      "clipId": "amb_nb_78f4c648e0_f",
+      "femaleClipId": "amb_nb_78f4c648e0_f",
+      "elderFemaleClipId": "amb_nb_78f4c648e0_f",
+      "maleClipId": "amb_nb_78f4c648e0_m",
+      "elderMaleClipId": "amb_nb_78f4c648e0_m"
+    },
+    {
+      "text": "I need to pick up the kids, I'm late!",
+      "clipId": "amb_nb_4398f27651_m",
+      "femaleClipId": "amb_nb_4398f27651_f",
+      "elderFemaleClipId": "amb_nb_4398f27651_f",
+      "maleClipId": "amb_nb_4398f27651_m",
+      "elderMaleClipId": "amb_nb_4398f27651_m"
+    },
+    {
+      "text": "The homework never ends, I'm tired too.",
+      "clipId": "amb_nb_3c0d1e64fd_m",
+      "femaleClipId": "amb_nb_3c0d1e64fd_f",
+      "elderFemaleClipId": "amb_nb_3c0d1e64fd_f",
+      "maleClipId": "amb_nb_3c0d1e64fd_m",
+      "elderMaleClipId": "amb_nb_3c0d1e64fd_m"
+    },
+    {
+      "text": "Grabbing veggies at the market, then rushing home.",
+      "clipId": "amb_nb_5e7b017730_f",
+      "femaleClipId": "amb_nb_5e7b017730_f",
+      "elderFemaleClipId": "amb_nb_5e7b017730_f",
+      "maleClipId": "amb_nb_5e7b017730_m",
+      "elderMaleClipId": "amb_nb_5e7b017730_m"
+    },
+    {
+      "text": "The kids are at the park, I'm keeping an eye on them.",
+      "clipId": "amb_nb_7f22b38709_m",
+      "femaleClipId": "amb_nb_7f22b38709_f",
+      "elderFemaleClipId": "amb_nb_7f22b38709_f",
+      "maleClipId": "amb_nb_7f22b38709_m",
+      "elderMaleClipId": "amb_nb_7f22b38709_m"
+    },
+    {
+      "text": "This shift never ends — hang in there, us.",
+      "clipId": "amb_nb_8e89bf616b_m",
+      "femaleClipId": "amb_nb_8e89bf616b_f",
+      "elderFemaleClipId": "amb_nb_8e89bf616b_f",
+      "maleClipId": "amb_nb_8e89bf616b_m",
+      "elderMaleClipId": "amb_nb_8e89bf616b_m"
+    },
+    {
+      "text": "Lots of work at the site, it has to be done by evening.",
+      "clipId": "amb_nb_7fe76b0dc5_m",
+      "femaleClipId": "amb_nb_7fe76b0dc5_f",
+      "elderFemaleClipId": "amb_nb_7fe76b0dc5_f",
+      "maleClipId": "amb_nb_7fe76b0dc5_m",
+      "elderMaleClipId": "amb_nb_7fe76b0dc5_m"
+    },
+    {
+      "text": "Don't we deserve a tea break?",
+      "clipId": "amb_nb_e3bc87cbd9_m",
+      "femaleClipId": "amb_nb_e3bc87cbd9_f",
+      "elderFemaleClipId": "amb_nb_e3bc87cbd9_f",
+      "maleClipId": "amb_nb_e3bc87cbd9_m",
+      "elderMaleClipId": "amb_nb_e3bc87cbd9_m"
+    },
+    {
+      "text": "The boss let us go early today, thank God.",
+      "clipId": "amb_nb_24ef3cc4ad_m",
+      "femaleClipId": "amb_nb_24ef3cc4ad_f",
+      "elderFemaleClipId": "amb_nb_24ef3cc4ad_f",
+      "maleClipId": "amb_nb_24ef3cc4ad_m",
+      "elderMaleClipId": "amb_nb_24ef3cc4ad_m"
+    },
+    {
+      "text": "Delivering a package, sorry, I'm in a hurry!",
+      "clipId": "amb_nb_bf5758b935_m",
+      "femaleClipId": "amb_nb_bf5758b935_f",
+      "elderFemaleClipId": "amb_nb_bf5758b935_f",
+      "maleClipId": "amb_nb_bf5758b935_m",
+      "elderMaleClipId": "amb_nb_bf5758b935_m"
+    },
+    {
+      "text": "Wrong address on this one, searching street by street.",
+      "clipId": "amb_nb_55a5240c4d_m",
+      "femaleClipId": "amb_nb_55a5240c4d_f",
+      "elderFemaleClipId": "amb_nb_55a5240c4d_f",
+      "maleClipId": "amb_nb_55a5240c4d_m",
+      "elderMaleClipId": "amb_nb_55a5240c4d_m"
+    },
+    {
+      "text": "Forty packages today, my feet are done.",
+      "clipId": "amb_nb_4881af1440_f",
+      "femaleClipId": "amb_nb_4881af1440_f",
+      "elderFemaleClipId": "amb_nb_4881af1440_f",
+      "maleClipId": "amb_nb_4881af1440_m",
+      "elderMaleClipId": "amb_nb_4881af1440_m"
+    },
+    {
+      "text": "Hardly anyone tips, oh well!",
+      "clipId": "amb_nb_4c77e8904e_f",
+      "femaleClipId": "amb_nb_4c77e8904e_f",
+      "elderFemaleClipId": "amb_nb_4c77e8904e_f",
+      "maleClipId": "amb_nb_4c77e8904e_m",
+      "elderMaleClipId": "amb_nb_4c77e8904e_m"
+    },
+    {
+      "text": "Come on in, Deniz, it's all fresh!",
+      "clipId": "amb_nb_6c33a25b7c_f",
+      "femaleClipId": "amb_nb_6c33a25b7c_f",
+      "elderFemaleClipId": "amb_nb_6c33a25b7c_f",
+      "maleClipId": "amb_nb_6c33a25b7c_m",
+      "elderMaleClipId": "amb_nb_6c33a25b7c_m"
+    },
+    {
+      "text": "Slow sales today — want anything?",
+      "clipId": "amb_nb_99076fd895_m",
+      "femaleClipId": "amb_nb_99076fd895_f",
+      "elderFemaleClipId": "amb_nb_99076fd895_f",
+      "maleClipId": "amb_nb_99076fd895_m",
+      "elderMaleClipId": "amb_nb_99076fd895_m"
+    },
+    {
+      "text": "Special discount for you, you're a neighbor!",
+      "clipId": "amb_nb_dfe8b6a0f5_m",
+      "femaleClipId": "amb_nb_dfe8b6a0f5_f",
+      "elderFemaleClipId": "amb_nb_dfe8b6a0f5_f",
+      "maleClipId": "amb_nb_dfe8b6a0f5_m",
+      "elderMaleClipId": "amb_nb_dfe8b6a0f5_m"
+    },
+    {
+      "text": "Haven't made a sale yet — bring me luck!",
+      "clipId": "amb_nb_d1e9bf5929_m",
+      "femaleClipId": "amb_nb_d1e9bf5929_f",
+      "elderFemaleClipId": "amb_nb_d1e9bf5929_f",
+      "maleClipId": "amb_nb_d1e9bf5929_m",
+      "elderMaleClipId": "amb_nb_d1e9bf5929_m"
+    },
+    {
+      "text": "New stock just arrived, have the first look!",
+      "clipId": "amb_nb_ea98ffc895_m",
+      "femaleClipId": "amb_nb_ea98ffc895_f",
+      "elderFemaleClipId": "amb_nb_ea98ffc895_f",
+      "maleClipId": "amb_nb_ea98ffc895_m",
+      "elderMaleClipId": "amb_nb_ea98ffc895_m"
+    },
+    {
+      "text": "Let's keep the sidewalk clear, please.",
+      "clipId": "amb_nb_17da32c4da_f",
+      "femaleClipId": "amb_nb_17da32c4da_f",
+      "elderFemaleClipId": "amb_nb_17da32c4da_f",
+      "maleClipId": "amb_nb_17da32c4da_m",
+      "elderMaleClipId": "amb_nb_17da32c4da_m"
+    },
+    {
+      "text": "Order in the neighborhood is our job.",
+      "clipId": "amb_nb_b27d7bfdc1_m",
+      "femaleClipId": "amb_nb_b27d7bfdc1_f",
+      "elderFemaleClipId": "amb_nb_b27d7bfdc1_f",
+      "maleClipId": "amb_nb_b27d7bfdc1_m",
+      "elderMaleClipId": "amb_nb_b27d7bfdc1_m"
+    },
+    {
+      "text": "If there's any trouble, let us know.",
+      "clipId": "amb_nb_5fce177eb2_f",
+      "femaleClipId": "amb_nb_5fce177eb2_f",
+      "elderFemaleClipId": "amb_nb_5fce177eb2_f",
+      "maleClipId": "amb_nb_5fce177eb2_m",
+      "elderMaleClipId": "amb_nb_5fce177eb2_m"
+    },
+    {
+      "text": "We're keeping an eye on street vendors.",
+      "clipId": "amb_nb_8f43f673bc_f",
+      "femaleClipId": "amb_nb_8f43f673bc_f",
+      "elderFemaleClipId": "amb_nb_8f43f673bc_f",
+      "maleClipId": "amb_nb_8f43f673bc_m",
+      "elderMaleClipId": "amb_nb_8f43f673bc_m"
+    },
+    {
+      "text": "Clean streets, happy people.",
+      "clipId": "amb_nb_3244d4acc6_f",
+      "femaleClipId": "amb_nb_3244d4acc6_f",
+      "elderFemaleClipId": "amb_nb_3244d4acc6_f",
+      "maleClipId": "amb_nb_3244d4acc6_m",
+      "elderMaleClipId": "amb_nb_3244d4acc6_m"
+    },
+    {
+      "text": "No littering, right Deniz?",
+      "clipId": "amb_nb_4873fdd58b_m",
+      "femaleClipId": "amb_nb_4873fdd58b_f",
+      "elderFemaleClipId": "amb_nb_4873fdd58b_f",
+      "maleClipId": "amb_nb_4873fdd58b_m",
+      "elderMaleClipId": "amb_nb_4873fdd58b_m"
+    },
+    {
+      "text": "Sweeping since morning, the leaves never end.",
+      "clipId": "amb_nb_1113a94b52_f",
+      "femaleClipId": "amb_nb_1113a94b52_f",
+      "elderFemaleClipId": "amb_nb_1113a94b52_f",
+      "maleClipId": "amb_nb_1113a94b52_m",
+      "elderMaleClipId": "amb_nb_1113a94b52_m"
+    },
+    {
+      "text": "Clean street, happy neighborhood!",
+      "clipId": "amb_nb_b33779c39c_f",
+      "femaleClipId": "amb_nb_b33779c39c_f",
+      "elderFemaleClipId": "amb_nb_b33779c39c_f",
+      "maleClipId": "amb_nb_b33779c39c_m",
+      "elderMaleClipId": "amb_nb_b33779c39c_m"
+    },
+    {
+      "text": "Keep running — though I'm out of breath!",
+      "clipId": "amb_nb_8cc1cc7a33_m",
+      "femaleClipId": "amb_nb_8cc1cc7a33_f",
+      "elderFemaleClipId": "amb_nb_8cc1cc7a33_f",
+      "maleClipId": "amb_nb_8cc1cc7a33_m",
+      "elderMaleClipId": "amb_nb_8cc1cc7a33_m"
+    },
+    {
+      "text": "Five kilometers is today's goal!",
+      "clipId": "amb_nb_ead1791dc5_m",
+      "femaleClipId": "amb_nb_ead1791dc5_f",
+      "elderFemaleClipId": "amb_nb_ead1791dc5_f",
+      "maleClipId": "amb_nb_ead1791dc5_m",
+      "elderMaleClipId": "amb_nb_ead1791dc5_m"
+    },
+    {
+      "text": "Nothing beats a morning run!",
+      "clipId": "amb_nb_69d802e297_m",
+      "femaleClipId": "amb_nb_69d802e297_f",
+      "elderFemaleClipId": "amb_nb_69d802e297_f",
+      "maleClipId": "amb_nb_69d802e297_m",
+      "elderMaleClipId": "amb_nb_69d802e297_m"
+    },
+    {
+      "text": "Join me, let's run together!",
+      "clipId": "amb_nb_ceeb8df7b5_m",
+      "femaleClipId": "amb_nb_ceeb8df7b5_f",
+      "elderFemaleClipId": "amb_nb_ceeb8df7b5_f",
+      "maleClipId": "amb_nb_ceeb8df7b5_m",
+      "elderMaleClipId": "amb_nb_ceeb8df7b5_m"
+    },
+    {
+      "text": "The match is heating up, don't miss it!",
+      "clipId": "amb_nb_e3cf2cacc4_f",
+      "femaleClipId": "amb_nb_e3cf2cacc4_f",
+      "elderFemaleClipId": "amb_nb_e3cf2cacc4_f",
+      "maleClipId": "amb_nb_e3cf2cacc4_m",
+      "elderMaleClipId": "amb_nb_e3cf2cacc4_m"
+    },
+    {
+      "text": "The ref got it wrong again!",
+      "clipId": "amb_nb_6be8f24654_f",
+      "femaleClipId": "amb_nb_6be8f24654_f",
+      "elderFemaleClipId": "amb_nb_6be8f24654_f",
+      "maleClipId": "amb_nb_6be8f24654_m",
+      "elderMaleClipId": "amb_nb_6be8f24654_m"
+    },
+    {
+      "text": "Our team's playing great today!",
+      "clipId": "amb_nb_a457fd59ef_m",
+      "femaleClipId": "amb_nb_a457fd59ef_f",
+      "elderFemaleClipId": "amb_nb_a457fd59ef_f",
+      "maleClipId": "amb_nb_a457fd59ef_m",
+      "elderMaleClipId": "amb_nb_a457fd59ef_m"
+    },
+    {
+      "text": "A goal's coming, I can feel it!",
+      "clipId": "amb_nb_1f3875bc13_m",
+      "femaleClipId": "amb_nb_1f3875bc13_f",
+      "elderFemaleClipId": "amb_nb_1f3875bc13_f",
+      "maleClipId": "amb_nb_1f3875bc13_m",
+      "elderMaleClipId": "amb_nb_1f3875bc13_m"
+    },
+    {
+      "text": "Come have a tea, it just finished steeping.",
+      "clipId": "amb_nb_5a88457f13_m",
+      "femaleClipId": "amb_nb_5a88457f13_f",
+      "elderFemaleClipId": "amb_nb_5a88457f13_f",
+      "maleClipId": "amb_nb_5a88457f13_m",
+      "elderMaleClipId": "amb_nb_5a88457f13_m"
+    },
+    {
+      "text": "Up for a game of backgammon?",
+      "clipId": "amb_nb_7f5be4c2db_m",
+      "femaleClipId": "amb_nb_7f5be4c2db_f",
+      "elderFemaleClipId": "amb_nb_7f5be4c2db_f",
+      "maleClipId": "amb_nb_7f5be4c2db_m",
+      "elderMaleClipId": "amb_nb_7f5be4c2db_m"
+    },
+    {
+      "text": "The second glass of tea is always better.",
+      "clipId": "amb_nb_b22b54120d_m",
+      "femaleClipId": "amb_nb_b22b54120d_f",
+      "elderFemaleClipId": "amb_nb_b22b54120d_f",
+      "maleClipId": "amb_nb_b22b54120d_m",
+      "elderMaleClipId": "amb_nb_b22b54120d_m"
+    },
+    {
+      "text": "Good conversation today, sit a while.",
+      "clipId": "amb_nb_8d344ed1b5_m",
+      "femaleClipId": "amb_nb_8d344ed1b5_f",
+      "elderFemaleClipId": "amb_nb_8d344ed1b5_f",
+      "maleClipId": "amb_nb_8d344ed1b5_m",
+      "elderMaleClipId": "amb_nb_8d344ed1b5_m"
+    },
+    {
+      "text": "The market's almost out of fresh bread!",
+      "clipId": "amb_nb_5d08058026_f",
+      "femaleClipId": "amb_nb_5d08058026_f",
+      "elderFemaleClipId": "amb_nb_5d08058026_f",
+      "maleClipId": "amb_nb_5d08058026_m",
+      "elderMaleClipId": "amb_nb_5d08058026_m"
+    },
+    {
+      "text": "The greengrocer has cheap cherries today.",
+      "clipId": "amb_nb_10c5f7b50c_f",
+      "femaleClipId": "amb_nb_10c5f7b50c_f",
+      "elderFemaleClipId": "amb_nb_10c5f7b50c_f",
+      "maleClipId": "amb_nb_10c5f7b50c_m",
+      "elderMaleClipId": "amb_nb_10c5f7b50c_m"
+    },
+    {
+      "text": "Fresh milk just came in at Selman Market.",
+      "clipId": "amb_nb_11884bf90b_m",
+      "femaleClipId": "amb_nb_11884bf90b_f",
+      "elderFemaleClipId": "amb_nb_11884bf90b_f",
+      "maleClipId": "amb_nb_11884bf90b_m",
+      "elderMaleClipId": "amb_nb_11884bf90b_m"
+    },
+    {
+      "text": "The grocer pulled out the tab book again.",
+      "clipId": "amb_nb_d2aa5081dd_m",
+      "femaleClipId": "amb_nb_d2aa5081dd_f",
+      "elderFemaleClipId": "amb_nb_d2aa5081dd_f",
+      "maleClipId": "amb_nb_d2aa5081dd_m",
+      "elderMaleClipId": "amb_nb_d2aa5081dd_m"
+    },
+    {
+      "text": "The stone oven's pastries are legendary!",
+      "clipId": "amb_nb_5def0ec998_f",
+      "femaleClipId": "amb_nb_5def0ec998_f",
+      "elderFemaleClipId": "amb_nb_5def0ec998_f",
+      "maleClipId": "amb_nb_5def0ec998_m",
+      "elderMaleClipId": "amb_nb_5def0ec998_m"
+    },
+    {
+      "text": "Simits just came out, piping hot!",
+      "clipId": "amb_nb_5970c4b763_m",
+      "femaleClipId": "amb_nb_5970c4b763_f",
+      "elderFemaleClipId": "amb_nb_5970c4b763_f",
+      "maleClipId": "amb_nb_5970c4b763_m",
+      "elderMaleClipId": "amb_nb_5970c4b763_m"
+    },
+    {
+      "text": "You can't walk past the bakery without buying something.",
+      "clipId": "amb_nb_9ec0d1556c_f",
+      "femaleClipId": "amb_nb_9ec0d1556c_f",
+      "elderFemaleClipId": "amb_nb_9ec0d1556c_f",
+      "maleClipId": "amb_nb_9ec0d1556c_m",
+      "elderMaleClipId": "amb_nb_9ec0d1556c_m"
+    },
+    {
+      "text": "The okey tables at the tea house are always full.",
+      "clipId": "amb_nb_e88b77fd0f_m",
+      "femaleClipId": "amb_nb_e88b77fd0f_f",
+      "elderFemaleClipId": "amb_nb_e88b77fd0f_f",
+      "maleClipId": "amb_nb_e88b77fd0f_m",
+      "elderMaleClipId": "amb_nb_e88b77fd0f_m"
+    },
+    {
+      "text": "Fresh tea, nice and strong.",
+      "clipId": "amb_nb_3bfe48513e_f",
+      "femaleClipId": "amb_nb_3bfe48513e_f",
+      "elderFemaleClipId": "amb_nb_3bfe48513e_f",
+      "maleClipId": "amb_nb_3bfe48513e_m",
+      "elderMaleClipId": "amb_nb_3bfe48513e_m"
+    },
+    {
+      "text": "Time just flies in here.",
+      "clipId": "amb_nb_192ce6fd7d_m",
+      "femaleClipId": "amb_nb_192ce6fd7d_f",
+      "elderFemaleClipId": "amb_nb_192ce6fd7d_f",
+      "maleClipId": "amb_nb_192ce6fd7d_m",
+      "elderMaleClipId": "amb_nb_192ce6fd7d_m"
+    },
+    {
+      "text": "Big sale at the mall, it's packed!",
+      "clipId": "amb_nb_91cbe57c02_f",
+      "femaleClipId": "amb_nb_91cbe57c02_f",
+      "elderFemaleClipId": "amb_nb_91cbe57c02_f",
+      "maleClipId": "amb_nb_91cbe57c02_m",
+      "elderMaleClipId": "amb_nb_91cbe57c02_m"
+    },
+    {
+      "text": "A new movie's showing at the cinema.",
+      "clipId": "amb_nb_13f5d0a21d_m",
+      "femaleClipId": "amb_nb_13f5d0a21d_f",
+      "elderFemaleClipId": "amb_nb_13f5d0a21d_f",
+      "maleClipId": "amb_nb_13f5d0a21d_m",
+      "elderMaleClipId": "amb_nb_13f5d0a21d_m"
+    },
+    {
+      "text": "The escalator's broken again.",
+      "clipId": "amb_nb_58c225d76a_f",
+      "femaleClipId": "amb_nb_58c225d76a_f",
+      "elderFemaleClipId": "amb_nb_58c225d76a_f",
+      "maleClipId": "amb_nb_58c225d76a_m",
+      "elderMaleClipId": "amb_nb_58c225d76a_m"
+    },
+    {
+      "text": "Everything's pricey, but the AC is nice.",
+      "clipId": "amb_nb_58677cf62b_m",
+      "femaleClipId": "amb_nb_58677cf62b_f",
+      "elderFemaleClipId": "amb_nb_58677cf62b_f",
+      "maleClipId": "amb_nb_58677cf62b_m",
+      "elderMaleClipId": "amb_nb_58677cf62b_m"
+    },
+    {
+      "text": "The Clock Tower chimed right on time again.",
+      "clipId": "amb_nb_1ff6aeaf3b_m",
+      "femaleClipId": "amb_nb_1ff6aeaf3b_f",
+      "elderFemaleClipId": "amb_nb_1ff6aeaf3b_f",
+      "maleClipId": "amb_nb_1ff6aeaf3b_m",
+      "elderMaleClipId": "amb_nb_1ff6aeaf3b_m"
+    },
+    {
+      "text": "Lots of pigeons in the plaza today!",
+      "clipId": "amb_nb_3b16947556_f",
+      "femaleClipId": "amb_nb_3b16947556_f",
+      "elderFemaleClipId": "amb_nb_3b16947556_f",
+      "maleClipId": "amb_nb_3b16947556_m",
+      "elderMaleClipId": "amb_nb_3b16947556_m"
+    },
+    {
+      "text": "This place is the heart of the neighborhood.",
+      "clipId": "amb_nb_c93dd88c99_m",
+      "femaleClipId": "amb_nb_c93dd88c99_f",
+      "elderFemaleClipId": "amb_nb_c93dd88c99_f",
+      "maleClipId": "amb_nb_c93dd88c99_m",
+      "elderMaleClipId": "amb_nb_c93dd88c99_m"
+    },
+    {
+      "text": "The fishing uncles showed up early again.",
+      "clipId": "amb_nb_2bb54da994_f",
+      "femaleClipId": "amb_nb_2bb54da994_f",
+      "elderFemaleClipId": "amb_nb_2bb54da994_f",
+      "maleClipId": "amb_nb_2bb54da994_m",
+      "elderMaleClipId": "amb_nb_2bb54da994_m"
+    },
+    {
+      "text": "This view really lifts your spirits.",
+      "clipId": "amb_nb_049695514f_m",
+      "femaleClipId": "amb_nb_049695514f_f",
+      "elderFemaleClipId": "amb_nb_049695514f_f",
+      "maleClipId": "amb_nb_049695514f_m",
+      "elderMaleClipId": "amb_nb_049695514f_m"
+    },
+    {
+      "text": "I fed the ducks, they're adorable.",
+      "clipId": "amb_nb_168112b566_f",
+      "femaleClipId": "amb_nb_168112b566_f",
+      "elderFemaleClipId": "amb_nb_168112b566_f",
+      "maleClipId": "amb_nb_168112b566_m",
+      "elderMaleClipId": "amb_nb_168112b566_m"
+    },
+    {
+      "text": "Fierce match on the pitch today!",
+      "clipId": "amb_nb_ccd10a56aa_f",
+      "femaleClipId": "amb_nb_ccd10a56aa_f",
+      "elderFemaleClipId": "amb_nb_ccd10a56aa_f",
+      "maleClipId": "amb_nb_ccd10a56aa_m",
+      "elderMaleClipId": "amb_nb_ccd10a56aa_m"
+    },
+    {
+      "text": "The pool water's perfect for a swim.",
+      "clipId": "amb_nb_bb3ec8ca8c_f",
+      "femaleClipId": "amb_nb_bb3ec8ca8c_f",
+      "elderFemaleClipId": "amb_nb_bb3ec8ca8c_f",
+      "maleClipId": "amb_nb_bb3ec8ca8c_m",
+      "elderMaleClipId": "amb_nb_bb3ec8ca8c_m"
+    },
+    {
+      "text": "The hoop's taken again, we're waiting our turn.",
+      "clipId": "amb_nb_967c3a26b5_m",
+      "femaleClipId": "amb_nb_967c3a26b5_f",
+      "elderFemaleClipId": "amb_nb_967c3a26b5_f",
+      "maleClipId": "amb_nb_967c3a26b5_m",
+      "elderMaleClipId": "amb_nb_967c3a26b5_m"
+    },
+    {
+      "text": "That farm smell — real village vibes!",
+      "clipId": "amb_nb_378478b6d5_m",
+      "femaleClipId": "amb_nb_378478b6d5_f",
+      "elderFemaleClipId": "amb_nb_378478b6d5_f",
+      "maleClipId": "amb_nb_378478b6d5_m",
+      "elderMaleClipId": "amb_nb_378478b6d5_m"
+    },
+    {
+      "text": "The cows are restless today, rain's coming.",
+      "clipId": "amb_nb_53a7b30cdf_m",
+      "femaleClipId": "amb_nb_53a7b30cdf_f",
+      "elderFemaleClipId": "amb_nb_53a7b30cdf_f",
+      "maleClipId": "amb_nb_53a7b30cdf_m",
+      "elderMaleClipId": "amb_nb_53a7b30cdf_m"
+    },
+    {
+      "text": "If you need fresh eggs, the farm has them.",
+      "clipId": "amb_nb_790d678ab8_f",
+      "femaleClipId": "amb_nb_790d678ab8_f",
+      "elderFemaleClipId": "amb_nb_790d678ab8_f",
+      "maleClipId": "amb_nb_790d678ab8_m",
+      "elderMaleClipId": "amb_nb_790d678ab8_m"
+    },
+    {
+      "text": "The mechanic's listening to an engine, sounds bad.",
+      "clipId": "amb_nb_a3a6b6a19b_m",
+      "femaleClipId": "amb_nb_a3a6b6a19b_f",
+      "elderFemaleClipId": "amb_nb_a3a6b6a19b_f",
+      "maleClipId": "amb_nb_a3a6b6a19b_m",
+      "elderMaleClipId": "amb_nb_a3a6b6a19b_m"
+    },
+    {
+      "text": "Your tires look a little low.",
+      "clipId": "amb_nb_1e03bf39bc_f",
+      "femaleClipId": "amb_nb_1e03bf39bc_f",
+      "elderFemaleClipId": "amb_nb_1e03bf39bc_f",
+      "maleClipId": "amb_nb_1e03bf39bc_m",
+      "elderMaleClipId": "amb_nb_1e03bf39bc_m"
+    },
+    {
+      "text": "The garage always smells of motor oil.",
+      "clipId": "amb_nb_ea22fbc672_f",
+      "femaleClipId": "amb_nb_ea22fbc672_f",
+      "elderFemaleClipId": "amb_nb_ea22fbc672_f",
+      "maleClipId": "amb_nb_ea22fbc672_m",
+      "elderMaleClipId": "amb_nb_ea22fbc672_m"
+    },
+    {
+      "text": "The pine shade here is lovely.",
+      "clipId": "amb_nb_a5d9362370_f",
+      "femaleClipId": "amb_nb_a5d9362370_f",
+      "elderFemaleClipId": "amb_nb_a5d9362370_f",
+      "maleClipId": "amb_nb_a5d9362370_m",
+      "elderMaleClipId": "amb_nb_a5d9362370_m"
+    },
+    {
+      "text": "The benches are full, everyone's outside.",
+      "clipId": "amb_nb_9081ea5e03_m",
+      "femaleClipId": "amb_nb_9081ea5e03_f",
+      "elderFemaleClipId": "amb_nb_9081ea5e03_f",
+      "maleClipId": "amb_nb_9081ea5e03_m",
+      "elderMaleClipId": "amb_nb_9081ea5e03_m"
+    },
+    {
+      "text": "Kids on the swings, what a lively scene.",
+      "clipId": "amb_nb_0a87a07ea2_f",
+      "femaleClipId": "amb_nb_0a87a07ea2_f",
+      "elderFemaleClipId": "amb_nb_0a87a07ea2_f",
+      "maleClipId": "amb_nb_0a87a07ea2_m",
+      "elderMaleClipId": "amb_nb_0a87a07ea2_m"
+    },
+    {
+      "text": "Heard? The muhtar is starting a new project.",
+      "clipId": "amb_nb_1db254e97b_m",
+      "femaleClipId": "amb_nb_1db254e97b_f",
+      "elderFemaleClipId": "amb_nb_1db254e97b_f",
+      "maleClipId": "amb_nb_1db254e97b_m",
+      "elderMaleClipId": "amb_nb_1db254e97b_m"
+    },
+    {
+      "text": "The neighbors across are having a wedding, we're all invited.",
+      "clipId": "amb_nb_ba2373507f_m",
+      "femaleClipId": "amb_nb_ba2373507f_f",
+      "elderFemaleClipId": "amb_nb_ba2373507f_f",
+      "maleClipId": "amb_nb_ba2373507f_m",
+      "elderMaleClipId": "amb_nb_ba2373507f_m"
+    },
+    {
+      "text": "They say Kaya Holding is eyeing the land again.",
+      "clipId": "amb_nb_4715c2b6f2_f",
+      "femaleClipId": "amb_nb_4715c2b6f2_f",
+      "elderFemaleClipId": "amb_nb_4715c2b6f2_f",
+      "maleClipId": "amb_nb_4715c2b6f2_m",
+      "elderMaleClipId": "amb_nb_4715c2b6f2_m"
+    },
+    {
+      "text": "Sadık renovated the tea house, we should go.",
+      "clipId": "amb_nb_2592af55fd_m",
+      "femaleClipId": "amb_nb_2592af55fd_f",
+      "elderFemaleClipId": "amb_nb_2592af55fd_f",
+      "maleClipId": "amb_nb_2592af55fd_m",
+      "elderMaleClipId": "amb_nb_2592af55fd_m"
+    },
+    {
+      "text": "Master Hasan's apprentice got his license, he's cruising the block.",
+      "clipId": "amb_nb_7f18877263_m",
+      "femaleClipId": "amb_nb_7f18877263_f",
+      "elderFemaleClipId": "amb_nb_7f18877263_f",
+      "maleClipId": "amb_nb_7f18877263_m",
+      "elderMaleClipId": "amb_nb_7f18877263_m"
+    },
+    {
+      "text": "Take a walk down Kadife Street at dusk, so peaceful.",
+      "clipId": "amb_nb_46fe6145cb_m",
+      "femaleClipId": "amb_nb_46fe6145cb_f",
+      "elderFemaleClipId": "amb_nb_46fe6145cb_f",
+      "maleClipId": "amb_nb_46fe6145cb_m",
+      "elderMaleClipId": "amb_nb_46fe6145cb_m"
+    },
+    {
+      "text": "The garage is hiring, ask if you like.",
+      "clipId": "amb_nb_476ec60064_f",
+      "femaleClipId": "amb_nb_476ec60064_f",
+      "elderFemaleClipId": "amb_nb_476ec60064_f",
+      "maleClipId": "amb_nb_476ec60064_m",
+      "elderMaleClipId": "amb_nb_476ec60064_m"
+    },
+    {
+      "text": "Watch the sunset at the lake, you won't regret it.",
+      "clipId": "amb_nb_b731b8825b_m",
+      "femaleClipId": "amb_nb_b731b8825b_f",
+      "elderFemaleClipId": "amb_nb_b731b8825b_f",
+      "maleClipId": "amb_nb_b731b8825b_m",
+      "elderMaleClipId": "amb_nb_b731b8825b_m"
+    },
+    {
+      "text": "If you're hungry, go to the stone bakery on Havadis.",
+      "clipId": "amb_nb_3c280df53d_m",
+      "femaleClipId": "amb_nb_3c280df53d_f",
+      "elderFemaleClipId": "amb_nb_3c280df53d_f",
+      "maleClipId": "amb_nb_3c280df53d_m",
+      "elderMaleClipId": "amb_nb_3c280df53d_m"
+    },
+    {
+      "text": "The top floor of Atlas Mall is quieter, FYI.",
+      "clipId": "amb_nb_c1196c035d_m",
+      "femaleClipId": "amb_nb_c1196c035d_f",
+      "elderFemaleClipId": "amb_nb_c1196c035d_f",
+      "maleClipId": "amb_nb_c1196c035d_m",
+      "elderMaleClipId": "amb_nb_c1196c035d_m"
+    },
+    {
+      "text": "Talking with you always does me good, Deniz.",
+      "clipId": "amb_nb_a138de9dd9_m",
+      "femaleClipId": "amb_nb_a138de9dd9_f",
+      "elderFemaleClipId": "amb_nb_a138de9dd9_f",
+      "maleClipId": "amb_nb_a138de9dd9_m",
+      "elderMaleClipId": "amb_nb_a138de9dd9_m"
+    },
+    {
+      "text": "Come over for dinner one day, we'll make sarma.",
+      "clipId": "amb_nb_f7c2a47bfd_m",
+      "femaleClipId": "amb_nb_f7c2a47bfd_f",
+      "elderFemaleClipId": "amb_nb_f7c2a47bfd_f",
+      "maleClipId": "amb_nb_f7c2a47bfd_m",
+      "elderMaleClipId": "amb_nb_f7c2a47bfd_m"
+    },
+    {
+      "text": "I'm lucky to have a neighbor like you.",
+      "clipId": "amb_nb_cee611c5e2_f",
+      "femaleClipId": "amb_nb_cee611c5e2_f",
+      "elderFemaleClipId": "amb_nb_cee611c5e2_f",
+      "maleClipId": "amb_nb_cee611c5e2_m",
+      "elderMaleClipId": "amb_nb_cee611c5e2_m"
+    },
+    {
+      "text": "If you ever have a problem, come to me, okay?",
+      "clipId": "amb_nb_d02e107703_m",
+      "femaleClipId": "amb_nb_d02e107703_f",
+      "elderFemaleClipId": "amb_nb_d02e107703_f",
+      "maleClipId": "amb_nb_d02e107703_m",
+      "elderMaleClipId": "amb_nb_d02e107703_m"
+    },
+    {
+      "text": "See you, Deniz, take care!",
+      "clipId": "amb_nb_235b469519_m",
+      "femaleClipId": "amb_nb_235b469519_f",
+      "elderFemaleClipId": "amb_nb_235b469519_f",
+      "maleClipId": "amb_nb_235b469519_m",
+      "elderMaleClipId": "amb_nb_235b469519_m"
+    },
+    {
+      "text": "Alright, take it easy neighbor!",
+      "clipId": "amb_nb_2bdf333394_f",
+      "femaleClipId": "amb_nb_2bdf333394_f",
+      "elderFemaleClipId": "amb_nb_2bdf333394_f",
+      "maleClipId": "amb_nb_2bdf333394_m",
+      "elderMaleClipId": "amb_nb_2bdf333394_m"
+    },
+    {
+      "text": "Safe travels!",
+      "clipId": "amb_nb_5a1c1338cf_m",
+      "femaleClipId": "amb_nb_5a1c1338cf_f",
+      "elderFemaleClipId": "amb_nb_5a1c1338cf_f",
+      "maleClipId": "amb_nb_5a1c1338cf_m",
+      "elderMaleClipId": "amb_nb_5a1c1338cf_m"
+    },
+    {
+      "text": "Good luck, catch you later!",
+      "clipId": "amb_nb_60bea9419f_m",
+      "femaleClipId": "amb_nb_60bea9419f_f",
+      "elderFemaleClipId": "amb_nb_60bea9419f_f",
+      "maleClipId": "amb_nb_60bea9419f_m",
+      "elderMaleClipId": "amb_nb_60bea9419f_m"
+    },
+    {
+      "text": "Bye now, say hi to everyone at home!",
+      "clipId": "amb_nb_f73d8d8975_m",
+      "femaleClipId": "amb_nb_f73d8d8975_f",
+      "elderFemaleClipId": "amb_nb_f73d8d8975_f",
+      "maleClipId": "amb_nb_f73d8d8975_m",
+      "elderMaleClipId": "amb_nb_f73d8d8975_m"
+    },
+    {
+      "text": "Come back soon, I'll be waiting!",
+      "clipId": "amb_nb_554d946807_m",
+      "femaleClipId": "amb_nb_554d946807_f",
+      "elderFemaleClipId": "amb_nb_554d946807_f",
+      "maleClipId": "amb_nb_554d946807_m",
+      "elderMaleClipId": "amb_nb_554d946807_m"
+    },
+    {
+      "text": "It was good to see you, my friend!",
+      "clipId": "amb_nb_ab741b1143_m",
+      "femaleClipId": "amb_nb_ab741b1143_f",
+      "elderFemaleClipId": "amb_nb_ab741b1143_f",
+      "maleClipId": "amb_nb_ab741b1143_m",
+      "elderMaleClipId": "amb_nb_ab741b1143_m"
+    },
+    {
+      "text": "Don't be a stranger, Deniz!",
+      "clipId": "amb_nb_f4e20a0bf7_m",
+      "femaleClipId": "amb_nb_f4e20a0bf7_f",
+      "elderFemaleClipId": "amb_nb_f4e20a0bf7_f",
+      "maleClipId": "amb_nb_f4e20a0bf7_m",
+      "elderMaleClipId": "amb_nb_f4e20a0bf7_m"
+    },
+    {
+      "text": "Good night, sweet dreams!",
+      "clipId": "amb_nb_f8497c5efd_m",
+      "femaleClipId": "amb_nb_f8497c5efd_f",
+      "elderFemaleClipId": "amb_nb_f8497c5efd_f",
+      "maleClipId": "amb_nb_f8497c5efd_m",
+      "elderMaleClipId": "amb_nb_f8497c5efd_m"
+    },
+    {
+      "text": "It's late, get home safe!",
+      "clipId": "amb_nb_fc1423988f_m",
+      "femaleClipId": "amb_nb_fc1423988f_f",
+      "elderFemaleClipId": "amb_nb_fc1423988f_f",
+      "maleClipId": "amb_nb_fc1423988f_m",
+      "elderMaleClipId": "amb_nb_fc1423988f_m"
+    },
+    {
+      "text": "Don't forget your umbrella!",
+      "clipId": "amb_nb_1bec93f01a_f",
+      "femaleClipId": "amb_nb_1bec93f01a_f",
+      "elderFemaleClipId": "amb_nb_1bec93f01a_f",
+      "maleClipId": "amb_nb_1bec93f01a_m",
+      "elderMaleClipId": "amb_nb_1bec93f01a_m"
+    },
+    {
+      "text": "Maybe wait till the rain lets up.",
+      "clipId": "amb_nb_0393a08014_f",
+      "femaleClipId": "amb_nb_0393a08014_f",
+      "elderFemaleClipId": "amb_nb_0393a08014_f",
+      "maleClipId": "amb_nb_0393a08014_m",
+      "elderMaleClipId": "amb_nb_0393a08014_m"
+    },
+    {
+      "text": "Oh no, my laundry's still on the balcony!",
+      "clipId": "amb_nb_501f97334a_f",
+      "femaleClipId": "amb_nb_501f97334a_f",
+      "elderFemaleClipId": "amb_nb_501f97334a_f",
+      "maleClipId": "amb_nb_501f97334a_m",
+      "elderMaleClipId": "amb_nb_501f97334a_m"
+    },
+    {
+      "text": "Run, here comes the downpour!",
+      "clipId": "amb_nb_8893058278_f",
+      "femaleClipId": "amb_nb_8893058278_f",
+      "elderFemaleClipId": "amb_nb_8893058278_f",
+      "maleClipId": "amb_nb_8893058278_m",
+      "elderMaleClipId": "amb_nb_8893058278_m"
+    },
+    {
+      "text": "Let's get under that awning!",
+      "clipId": "amb_nb_c581342403_m",
+      "femaleClipId": "amb_nb_c581342403_f",
+      "elderFemaleClipId": "amb_nb_c581342403_f",
+      "maleClipId": "amb_nb_c581342403_m",
+      "elderMaleClipId": "amb_nb_c581342403_m"
+    },
+    {
+      "text": "The forecast said sunny, didn't it!",
+      "clipId": "amb_nb_b9238612e6_f",
+      "femaleClipId": "amb_nb_b9238612e6_f",
+      "elderFemaleClipId": "amb_nb_b9238612e6_f",
+      "maleClipId": "amb_nb_b9238612e6_m",
+      "elderMaleClipId": "amb_nb_b9238612e6_m"
+    },
+    {
+      "text": "I'll be soaked by the time I get home.",
+      "clipId": "amb_nb_2f5ccd09e8_f",
+      "femaleClipId": "amb_nb_2f5ccd09e8_f",
+      "elderFemaleClipId": "amb_nb_2f5ccd09e8_f",
+      "maleClipId": "amb_nb_2f5ccd09e8_m",
+      "elderMaleClipId": "amb_nb_2f5ccd09e8_m"
+    },
+    {
+      "text": "Got a message, let me check...",
+      "clipId": "amb_nb_f302cb880a_f",
+      "femaleClipId": "amb_nb_f302cb880a_f",
+      "elderFemaleClipId": "amb_nb_f302cb880a_f",
+      "maleClipId": "amb_nb_f302cb880a_m",
+      "elderMaleClipId": "amb_nb_f302cb880a_m"
+    },
+    {
+      "text": "What does the forecast say?",
+      "clipId": "amb_nb_2ca50645c9_m",
+      "femaleClipId": "amb_nb_2ca50645c9_f",
+      "elderFemaleClipId": "amb_nb_2ca50645c9_f",
+      "maleClipId": "amb_nb_2ca50645c9_m",
+      "elderMaleClipId": "amb_nb_2ca50645c9_m"
+    },
+    {
+      "text": "What time is it, can't be late.",
+      "clipId": "amb_nb_442ec1e016_f",
+      "femaleClipId": "amb_nb_442ec1e016_f",
+      "elderFemaleClipId": "amb_nb_442ec1e016_f",
+      "maleClipId": "amb_nb_442ec1e016_m",
+      "elderMaleClipId": "amb_nb_442ec1e016_m"
+    },
+    {
+      "text": "Mom called, let me call her back.",
+      "clipId": "amb_nb_949c755028_f",
+      "femaleClipId": "amb_nb_949c755028_f",
+      "elderFemaleClipId": "amb_nb_949c755028_f",
+      "maleClipId": "amb_nb_949c755028_m",
+      "elderMaleClipId": "amb_nb_949c755028_m"
+    },
+    {
+      "text": "How many minutes till the bus, I wonder?",
+      "clipId": "amb_nb_7ce30dd6a0_f",
+      "femaleClipId": "amb_nb_7ce30dd6a0_f",
+      "elderFemaleClipId": "amb_nb_7ce30dd6a0_f",
+      "maleClipId": "amb_nb_7ce30dd6a0_m",
+      "elderMaleClipId": "amb_nb_7ce30dd6a0_m"
+    },
+    {
+      "text": "Tons of messages piled up in the group chat.",
+      "clipId": "amb_nb_a37c0fba16_f",
+      "femaleClipId": "amb_nb_a37c0fba16_f",
+      "elderFemaleClipId": "amb_nb_a37c0fba16_f",
+      "maleClipId": "amb_nb_a37c0fba16_m",
+      "elderMaleClipId": "amb_nb_a37c0fba16_m"
+    },
+    {
+      "text": "My battery's almost dead, ugh!",
+      "clipId": "amb_nb_98be03ff2d_m",
+      "femaleClipId": "amb_nb_98be03ff2d_f",
+      "elderFemaleClipId": "amb_nb_98be03ff2d_f",
+      "maleClipId": "amb_nb_98be03ff2d_m",
+      "elderMaleClipId": "amb_nb_98be03ff2d_m"
+    },
+    {
+      "text": "Let me check the match score.",
+      "clipId": "amb_nb_e785ddbce2_f",
+      "femaleClipId": "amb_nb_e785ddbce2_f",
+      "elderFemaleClipId": "amb_nb_e785ddbce2_f",
+      "maleClipId": "amb_nb_e785ddbce2_m",
+      "elderMaleClipId": "amb_nb_e785ddbce2_m"
+    },
+    {
+      "text": "Whoa, watch it neighbor!",
+      "clipId": "amb_nb_da0a3ff35d_m",
+      "femaleClipId": "amb_nb_da0a3ff35d_f",
+      "elderFemaleClipId": "amb_nb_da0a3ff35d_f",
+      "maleClipId": "amb_nb_da0a3ff35d_m",
+      "elderMaleClipId": "amb_nb_da0a3ff35d_m"
+    },
+    {
+      "text": "Excuse me?! Slow down a bit!",
+      "clipId": "amb_nb_6cdfc5420f_m",
+      "femaleClipId": "amb_nb_6cdfc5420f_f",
+      "elderFemaleClipId": "amb_nb_6cdfc5420f_f",
+      "maleClipId": "amb_nb_6cdfc5420f_m",
+      "elderMaleClipId": "amb_nb_6cdfc5420f_m"
+    },
+    {
+      "text": "You nearly knocked me over!",
+      "clipId": "amb_nb_949c8fb0e3_m",
+      "femaleClipId": "amb_nb_949c8fb0e3_f",
+      "elderFemaleClipId": "amb_nb_949c8fb0e3_f",
+      "maleClipId": "amb_nb_949c8fb0e3_m",
+      "elderMaleClipId": "amb_nb_949c8fb0e3_m"
+    },
+    {
+      "text": "What's the rush, buddy?",
+      "clipId": "amb_nb_5c0b532905_m",
+      "femaleClipId": "amb_nb_5c0b532905_f",
+      "elderFemaleClipId": "amb_nb_5c0b532905_f",
+      "maleClipId": "amb_nb_5c0b532905_m",
+      "elderMaleClipId": "amb_nb_5c0b532905_m"
+    },
+    {
+      "text": "Keep your eyes open!",
+      "clipId": "amb_nb_23cb996fdf_m",
+      "femaleClipId": "amb_nb_23cb996fdf_f",
+      "elderFemaleClipId": "amb_nb_23cb996fdf_f",
+      "maleClipId": "amb_nb_23cb996fdf_m",
+      "elderMaleClipId": "amb_nb_23cb996fdf_m"
+    },
+    {
+      "text": "Ow, you stepped on my foot!",
+      "clipId": "amb_nb_c9bf3ca472_f",
+      "femaleClipId": "amb_nb_c9bf3ca472_f",
+      "elderFemaleClipId": "amb_nb_c9bf3ca472_f",
+      "maleClipId": "amb_nb_c9bf3ca472_m",
+      "elderMaleClipId": "amb_nb_c9bf3ca472_m"
+    },
+    {
+      "text": "Not even a sorry?",
+      "clipId": "amb_nb_74055ddce8_f",
+      "femaleClipId": "amb_nb_74055ddce8_f",
+      "elderFemaleClipId": "amb_nb_74055ddce8_f",
+      "maleClipId": "amb_nb_74055ddce8_m",
+      "elderMaleClipId": "amb_nb_74055ddce8_m"
+    },
+    {
+      "text": "Ow!! Why did you throw that at me?!",
+      "clipId": "amb_nb_3498303953_m",
+      "femaleClipId": "amb_nb_3498303953_f",
+      "elderFemaleClipId": "amb_nb_3498303953_f",
+      "maleClipId": "amb_nb_3498303953_m",
+      "elderMaleClipId": "amb_nb_3498303953_m"
+    },
+    {
+      "text": "Ouch! What kind of joke is that?!",
+      "clipId": "amb_nb_330d9d78b8_f",
+      "femaleClipId": "amb_nb_330d9d78b8_f",
+      "elderFemaleClipId": "amb_nb_330d9d78b8_f",
+      "maleClipId": "amb_nb_330d9d78b8_m",
+      "elderMaleClipId": "amb_nb_330d9d78b8_m"
+    },
+    {
+      "text": "My head! Are you crazy?!",
+      "clipId": "amb_nb_d235535e1c_f",
+      "femaleClipId": "amb_nb_d235535e1c_f",
+      "elderFemaleClipId": "amb_nb_d235535e1c_f",
+      "maleClipId": "amb_nb_d235535e1c_m",
+      "elderMaleClipId": "amb_nb_d235535e1c_m"
+    },
+    {
+      "text": "Do that again and I'm calling the police!",
+      "clipId": "amb_nb_e97a2979f2_f",
+      "femaleClipId": "amb_nb_e97a2979f2_f",
+      "elderFemaleClipId": "amb_nb_e97a2979f2_f",
+      "maleClipId": "amb_nb_e97a2979f2_m",
+      "elderMaleClipId": "amb_nb_e97a2979f2_m"
+    },
+    {
+      "text": "Hey sweetie, are you hungry?",
+      "clipId": "amb_nb_31ba7cdfb6_f",
+      "femaleClipId": "amb_nb_31ba7cdfb6_f",
+      "elderFemaleClipId": "amb_nb_31ba7cdfb6_f",
+      "maleClipId": "amb_nb_31ba7cdfb6_m",
+      "elderMaleClipId": "amb_nb_31ba7cdfb6_m"
+    },
+    {
+      "text": "This cat's here every day, I named it Tabby.",
+      "clipId": "amb_nb_7070a0cf3d_m",
+      "femaleClipId": "amb_nb_7070a0cf3d_f",
+      "elderFemaleClipId": "amb_nb_7070a0cf3d_f",
+      "maleClipId": "amb_nb_7070a0cf3d_m",
+      "elderMaleClipId": "amb_nb_7070a0cf3d_m"
+    },
+    {
+      "text": "Come here, fluffball, let me pet you.",
+      "clipId": "amb_nb_2aa17ca87c_f",
+      "femaleClipId": "amb_nb_2aa17ca87c_f",
+      "elderFemaleClipId": "amb_nb_2aa17ca87c_f",
+      "maleClipId": "amb_nb_2aa17ca87c_m",
+      "elderMaleClipId": "amb_nb_2aa17ca87c_m"
+    },
+    {
+      "text": "Great match going on over there!",
+      "clipId": "amb_nb_9cd36252f5_m",
+      "femaleClipId": "amb_nb_9cd36252f5_f",
+      "elderFemaleClipId": "amb_nb_9cd36252f5_f",
+      "maleClipId": "amb_nb_9cd36252f5_m",
+      "elderMaleClipId": "amb_nb_9cd36252f5_m"
+    },
+    {
+      "text": "Look at that pass, totally pro!",
+      "clipId": "amb_nb_79f1b09c3d_m",
+      "femaleClipId": "amb_nb_79f1b09c3d_f",
+      "elderFemaleClipId": "amb_nb_79f1b09c3d_f",
+      "maleClipId": "amb_nb_79f1b09c3d_m",
+      "elderMaleClipId": "amb_nb_79f1b09c3d_m"
+    },
+    {
+      "text": "The young ones are playing great!",
+      "clipId": "amb_nb_f2b6cc6e73_m",
+      "femaleClipId": "amb_nb_f2b6cc6e73_f",
+      "elderFemaleClipId": "amb_nb_f2b6cc6e73_f",
+      "maleClipId": "amb_nb_f2b6cc6e73_m",
+      "elderMaleClipId": "amb_nb_f2b6cc6e73_m"
+    },
+    {
+      "text": "Let me watch a bit, it's getting intense.",
+      "clipId": "amb_nb_36342860b8_f",
+      "femaleClipId": "amb_nb_36342860b8_f",
+      "elderFemaleClipId": "amb_nb_36342860b8_f",
+      "maleClipId": "amb_nb_36342860b8_m",
+      "elderMaleClipId": "amb_nb_36342860b8_m"
+    },
+    {
+      "text": "Deniz, glad you're here! We need to talk.",
+      "clipId": "amb_nb_5f474602e5_m",
+      "femaleClipId": "amb_nb_5f474602e5_f",
+      "elderFemaleClipId": "amb_nb_5f474602e5_f",
+      "maleClipId": "amb_nb_5f474602e5_m",
+      "elderMaleClipId": "amb_nb_5f474602e5_m"
+    },
+    {
+      "text": "Hey Deniz! I've got something important to tell you.",
+      "clipId": "amb_nb_8145994da9_m",
+      "femaleClipId": "amb_nb_8145994da9_f",
+      "elderFemaleClipId": "amb_nb_8145994da9_f",
+      "maleClipId": "amb_nb_8145994da9_m",
+      "elderMaleClipId": "amb_nb_8145994da9_m"
+    },
+    {
+      "text": "Deniz, got a minute? Come here.",
+      "clipId": "amb_nb_ae21d6e12c_f",
+      "femaleClipId": "amb_nb_ae21d6e12c_f",
+      "elderFemaleClipId": "amb_nb_ae21d6e12c_f",
+      "maleClipId": "amb_nb_ae21d6e12c_m",
+      "elderMaleClipId": "amb_nb_ae21d6e12c_m"
+    },
+    {
+      "text": "Awesome, let's stroll through Hamidiye together!",
+      "clipId": "amb_nb_24ccbb9901_m",
+      "femaleClipId": "amb_nb_24ccbb9901_f",
+      "elderFemaleClipId": "amb_nb_24ccbb9901_f",
+      "maleClipId": "amb_nb_24ccbb9901_m",
+      "elderMaleClipId": "amb_nb_24ccbb9901_m"
+    },
+    {
+      "text": "Let's walk, we can chat on the way.",
+      "clipId": "amb_nb_0e503ac31a_f",
+      "femaleClipId": "amb_nb_0e503ac31a_f",
+      "elderFemaleClipId": "amb_nb_0e503ac31a_f",
+      "maleClipId": "amb_nb_0e503ac31a_m",
+      "elderMaleClipId": "amb_nb_0e503ac31a_m"
+    },
+    {
+      "text": "Okay, let me show you around the neighborhood!",
+      "clipId": "amb_nb_d8e1f7c485_m",
+      "femaleClipId": "amb_nb_d8e1f7c485_f",
+      "elderFemaleClipId": "amb_nb_d8e1f7c485_f",
+      "maleClipId": "amb_nb_d8e1f7c485_m",
+      "elderMaleClipId": "amb_nb_d8e1f7c485_m"
+    },
+    {
+      "text": "Great walk! Catch you later, Deniz!",
+      "clipId": "amb_nb_bf7a9a4021_m",
+      "femaleClipId": "amb_nb_bf7a9a4021_f",
+      "elderFemaleClipId": "amb_nb_bf7a9a4021_f",
+      "maleClipId": "amb_nb_bf7a9a4021_m",
+      "elderMaleClipId": "amb_nb_bf7a9a4021_m"
+    },
+    {
+      "text": "Nice walk, my legs feel great!",
+      "clipId": "amb_nb_33ecb86061_m",
+      "femaleClipId": "amb_nb_33ecb86061_f",
+      "elderFemaleClipId": "amb_nb_33ecb86061_f",
+      "maleClipId": "amb_nb_33ecb86061_m",
+      "elderMaleClipId": "amb_nb_33ecb86061_m"
+    },
+    {
+      "text": "That stroll did me good, thanks Deniz.",
+      "clipId": "amb_nb_0f67858d60_f",
+      "femaleClipId": "amb_nb_0f67858d60_f",
+      "elderFemaleClipId": "amb_nb_0f67858d60_f",
+      "maleClipId": "amb_nb_0f67858d60_m",
+      "elderMaleClipId": "amb_nb_0f67858d60_m"
+    },
+    {
+      "text": "Rent went up again, did you hear?",
+      "clipId": "amb_nb_29530bff90_f",
+      "femaleClipId": "amb_nb_29530bff90_f",
+      "elderFemaleClipId": "amb_nb_29530bff90_f",
+      "maleClipId": "amb_nb_29530bff90_m",
+      "elderMaleClipId": "amb_nb_29530bff90_m"
+    },
+    {
+      "text": "Oh I heard, the landlord was at my door already.",
+      "clipId": "amb_nb_9e7667410b_m",
+      "femaleClipId": "amb_nb_9e7667410b_f",
+      "elderFemaleClipId": "amb_nb_9e7667410b_f",
+      "maleClipId": "amb_nb_9e7667410b_m",
+      "elderMaleClipId": "amb_nb_9e7667410b_m"
+    },
+    {
+      "text": "Big match tonight, where are we watching?",
+      "clipId": "amb_nb_10787f1102_f",
+      "femaleClipId": "amb_nb_10787f1102_f",
+      "elderFemaleClipId": "amb_nb_10787f1102_f",
+      "maleClipId": "amb_nb_10787f1102_m",
+      "elderMaleClipId": "amb_nb_10787f1102_m"
+    },
+    {
+      "text": "Sadık set up a big screen at the tea house!",
+      "clipId": "amb_nb_bf4af2c385_m",
+      "femaleClipId": "amb_nb_bf4af2c385_f",
+      "elderFemaleClipId": "amb_nb_bf4af2c385_f",
+      "maleClipId": "amb_nb_bf4af2c385_m",
+      "elderMaleClipId": "amb_nb_bf4af2c385_m"
+    },
+    {
+      "text": "The muhtar says a new park is coming.",
+      "clipId": "amb_nb_b054a5dc81_m",
+      "femaleClipId": "amb_nb_b054a5dc81_f",
+      "elderFemaleClipId": "amb_nb_b054a5dc81_f",
+      "maleClipId": "amb_nb_b054a5dc81_m",
+      "elderMaleClipId": "amb_nb_b054a5dc81_m"
+    },
+    {
+      "text": "Hope it's not just talk, the kids need it.",
+      "clipId": "amb_nb_e00690a5a5_m",
+      "femaleClipId": "amb_nb_e00690a5a5_f",
+      "elderFemaleClipId": "amb_nb_e00690a5a5_f",
+      "maleClipId": "amb_nb_e00690a5a5_m",
+      "elderMaleClipId": "amb_nb_e00690a5a5_m"
+    },
+    {
+      "text": "Did your son find a job?",
+      "clipId": "amb_nb_f1a574a626_f",
+      "femaleClipId": "amb_nb_f1a574a626_f",
+      "elderFemaleClipId": "amb_nb_f1a574a626_f",
+      "maleClipId": "amb_nb_f1a574a626_m",
+      "elderMaleClipId": "amb_nb_f1a574a626_m"
+    },
+    {
+      "text": "He did, thank God — apprentice at the auto shop.",
+      "clipId": "amb_nb_3d646e6282_f",
+      "femaleClipId": "amb_nb_3d646e6282_f",
+      "elderFemaleClipId": "amb_nb_3d646e6282_f",
+      "maleClipId": "amb_nb_3d646e6282_m",
+      "elderMaleClipId": "amb_nb_3d646e6282_m"
+    },
+    {
+      "text": "Our street lamp is out again.",
+      "clipId": "amb_nb_b76f7dff50_f",
+      "femaleClipId": "amb_nb_b76f7dff50_f",
+      "elderFemaleClipId": "amb_nb_b76f7dff50_f",
+      "maleClipId": "amb_nb_b76f7dff50_m",
+      "elderMaleClipId": "amb_nb_b76f7dff50_m"
+    },
+    {
+      "text": "I called the municipality, they'll come tomorrow.",
+      "clipId": "amb_nb_18e7b2692e_f",
+      "femaleClipId": "amb_nb_18e7b2692e_f",
+      "elderFemaleClipId": "amb_nb_18e7b2692e_f",
+      "maleClipId": "amb_nb_18e7b2692e_m",
+      "elderMaleClipId": "amb_nb_18e7b2692e_m"
+    },
+    {
+      "text": "How much were tomatoes at the bazaar?",
+      "clipId": "amb_nb_e18ceb5b5d_m",
+      "femaleClipId": "amb_nb_e18ceb5b5d_f",
+      "elderFemaleClipId": "amb_nb_e18ceb5b5d_f",
+      "maleClipId": "amb_nb_e18ceb5b5d_m",
+      "elderMaleClipId": "amb_nb_e18ceb5b5d_m"
+    },
+    {
+      "text": "Painfully pricey, peppers too.",
+      "clipId": "amb_nb_2937a38b8b_m",
+      "femaleClipId": "amb_nb_2937a38b8b_f",
+      "elderFemaleClipId": "amb_nb_2937a38b8b_f",
+      "maleClipId": "amb_nb_2937a38b8b_m",
+      "elderMaleClipId": "amb_nb_2937a38b8b_m"
+    },
+    {
+      "text": "Kaya Holding is buying up land again.",
+      "clipId": "amb_nb_06e78bd16e_f",
+      "femaleClipId": "amb_nb_06e78bd16e_f",
+      "elderFemaleClipId": "amb_nb_06e78bd16e_f",
+      "maleClipId": "amb_nb_06e78bd16e_m",
+      "elderMaleClipId": "amb_nb_06e78bd16e_m"
+    },
+    {
+      "text": "We won't sell this neighborhood, everyone's standing firm!",
+      "clipId": "amb_nb_08d20bd907_m",
+      "femaleClipId": "amb_nb_08d20bd907_f",
+      "elderFemaleClipId": "amb_nb_08d20bd907_f",
+      "maleClipId": "amb_nb_08d20bd907_m",
+      "elderMaleClipId": "amb_nb_08d20bd907_m"
+    },
+    {
+      "text": "Who leaves food for the cats every day?",
+      "clipId": "amb_nb_c7b3b563b3_m",
+      "femaleClipId": "amb_nb_c7b3b563b3_f",
+      "elderFemaleClipId": "amb_nb_c7b3b563b3_f",
+      "maleClipId": "amb_nb_c7b3b563b3_m",
+      "elderMaleClipId": "amb_nb_c7b3b563b3_m"
+    },
+    {
+      "text": "The lady upstairs, bless her.",
+      "clipId": "amb_nb_e15af3b1ac_f",
+      "femaleClipId": "amb_nb_e15af3b1ac_f",
+      "elderFemaleClipId": "amb_nb_e15af3b1ac_f",
+      "maleClipId": "amb_nb_e15af3b1ac_m",
+      "elderMaleClipId": "amb_nb_e15af3b1ac_m"
+    },
+    {
+      "text": "The bus was twenty minutes late again.",
+      "clipId": "amb_nb_3f82281fab_m",
+      "femaleClipId": "amb_nb_3f82281fab_f",
+      "elderFemaleClipId": "amb_nb_3f82281fab_f",
+      "maleClipId": "amb_nb_3f82281fab_m",
+      "elderMaleClipId": "amb_nb_3f82281fab_m"
+    },
+    {
+      "text": "I walked instead — faster anyway.",
+      "clipId": "amb_nb_725f7d88d0_f",
+      "femaleClipId": "amb_nb_725f7d88d0_f",
+      "elderFemaleClipId": "amb_nb_725f7d88d0_f",
+      "maleClipId": "amb_nb_725f7d88d0_m",
+      "elderMaleClipId": "amb_nb_725f7d88d0_m"
+    },
+    {
+      "text": "When are the grandkids coming?",
+      "clipId": "amb_nb_86f270a417_m",
+      "femaleClipId": "amb_nb_86f270a417_f",
+      "elderFemaleClipId": "amb_nb_86f270a417_f",
+      "maleClipId": "amb_nb_86f270a417_m",
+      "elderMaleClipId": "amb_nb_86f270a417_m"
+    },
+    {
+      "text": "For the holiday — I'm already getting ready.",
+      "clipId": "amb_nb_14a1ca7308_f",
+      "femaleClipId": "amb_nb_14a1ca7308_f",
+      "elderFemaleClipId": "amb_nb_14a1ca7308_f",
+      "maleClipId": "amb_nb_14a1ca7308_m",
+      "elderMaleClipId": "amb_nb_14a1ca7308_m"
+    },
+    {
+      "text": "Water's cut off tomorrow, apparently.",
+      "clipId": "amb_nb_89c49c6d5e_f",
+      "femaleClipId": "amb_nb_89c49c6d5e_f",
+      "elderFemaleClipId": "amb_nb_89c49c6d5e_f",
+      "maleClipId": "amb_nb_89c49c6d5e_m",
+      "elderMaleClipId": "amb_nb_89c49c6d5e_m"
+    },
+    {
+      "text": "Oh no, let me fill up the jugs.",
+      "clipId": "amb_nb_024c1f9706_f",
+      "femaleClipId": "amb_nb_024c1f9706_f",
+      "elderFemaleClipId": "amb_nb_024c1f9706_f",
+      "maleClipId": "amb_nb_024c1f9706_m",
+      "elderMaleClipId": "amb_nb_024c1f9706_m"
+    },
+    {
+      "text": "I saw, the truck's been unloading all morning.",
+      "clipId": "amb_nb_473c26a68e_f",
+      "femaleClipId": "amb_nb_473c26a68e_f",
+      "elderFemaleClipId": "amb_nb_473c26a68e_f",
+      "maleClipId": "amb_nb_473c26a68e_m",
+      "elderMaleClipId": "amb_nb_473c26a68e_m"
+    },
+    {
+      "text": "Master Hasan fixed up the transformer again.",
+      "clipId": "amb_nb_4ad77304f4_f",
+      "femaleClipId": "amb_nb_4ad77304f4_f",
+      "elderFemaleClipId": "amb_nb_4ad77304f4_f",
+      "maleClipId": "amb_nb_4ad77304f4_m",
+      "elderMaleClipId": "amb_nb_4ad77304f4_m"
+    },
+    {
+      "text": "No more power cuts, good on him.",
+      "clipId": "amb_nb_f8603f321e_f",
+      "femaleClipId": "amb_nb_f8603f321e_f",
+      "elderFemaleClipId": "amb_nb_f8603f321e_f",
+      "maleClipId": "amb_nb_f8603f321e_m",
+      "elderMaleClipId": "amb_nb_f8603f321e_m"
+    },
+    {
+      "text": "Have you seen Deniz today?",
+      "clipId": "amb_nb_4c62aa48de_f",
+      "femaleClipId": "amb_nb_4c62aa48de_f",
+      "elderFemaleClipId": "amb_nb_4c62aa48de_f",
+      "maleClipId": "amb_nb_4c62aa48de_m",
+      "elderMaleClipId": "amb_nb_4c62aa48de_m"
+    },
+    {
+      "text": "Yeah, running around helping the neighborhood again.",
+      "clipId": "amb_nb_7abcd27680_f",
+      "femaleClipId": "amb_nb_7abcd27680_f",
+      "elderFemaleClipId": "amb_nb_7abcd27680_f",
+      "maleClipId": "amb_nb_7abcd27680_m",
+      "elderMaleClipId": "amb_nb_7abcd27680_m"
+    },
+    {
+      "text": "Morning! Got bread yet?",
+      "clipId": "amb_nb_ad7b8c2051_m",
+      "femaleClipId": "amb_nb_ad7b8c2051_f",
+      "elderFemaleClipId": "amb_nb_ad7b8c2051_f",
+      "maleClipId": "amb_nb_ad7b8c2051_m",
+      "elderMaleClipId": "amb_nb_ad7b8c2051_m"
+    },
+    {
+      "text": "Yep, straight out of the oven.",
+      "clipId": "amb_nb_a057d19e0c_f",
+      "femaleClipId": "amb_nb_a057d19e0c_f",
+      "elderFemaleClipId": "amb_nb_a057d19e0c_f",
+      "maleClipId": "amb_nb_a057d19e0c_m",
+      "elderMaleClipId": "amb_nb_a057d19e0c_m"
+    },
+    {
+      "text": "Traffic's already started this early.",
+      "clipId": "amb_nb_d5a321f497_m",
+      "femaleClipId": "amb_nb_d5a321f497_f",
+      "elderFemaleClipId": "amb_nb_d5a321f497_f",
+      "maleClipId": "amb_nb_d5a321f497_m",
+      "elderMaleClipId": "amb_nb_d5a321f497_m"
+    },
+    {
+      "text": "Everyone's rushing to work.",
+      "clipId": "amb_nb_cc7cb2256b_m",
+      "femaleClipId": "amb_nb_cc7cb2256b_f",
+      "elderFemaleClipId": "amb_nb_cc7cb2256b_f",
+      "maleClipId": "amb_nb_cc7cb2256b_m",
+      "elderMaleClipId": "amb_nb_cc7cb2256b_m"
+    },
+    {
+      "text": "What did you make for breakfast?",
+      "clipId": "amb_nb_c20c3c180c_f",
+      "femaleClipId": "amb_nb_c20c3c180c_f",
+      "elderFemaleClipId": "amb_nb_c20c3c180c_f",
+      "maleClipId": "amb_nb_c20c3c180c_m",
+      "elderMaleClipId": "amb_nb_c20c3c180c_m"
+    },
+    {
+      "text": "Menemen — turned out great.",
+      "clipId": "amb_nb_0b73a6492c_f",
+      "femaleClipId": "amb_nb_0b73a6492c_f",
+      "elderFemaleClipId": "amb_nb_0b73a6492c_f",
+      "maleClipId": "amb_nb_0b73a6492c_m",
+      "elderMaleClipId": "amb_nb_0b73a6492c_m"
+    },
+    {
+      "text": "What are you cooking tonight?",
+      "clipId": "amb_nb_59d7491f09_m",
+      "femaleClipId": "amb_nb_59d7491f09_f",
+      "elderFemaleClipId": "amb_nb_59d7491f09_f",
+      "maleClipId": "amb_nb_59d7491f09_m",
+      "elderMaleClipId": "amb_nb_59d7491f09_m"
+    },
+    {
+      "text": "Beans and rice, the classic!",
+      "clipId": "amb_nb_daf487d54d_m",
+      "femaleClipId": "amb_nb_daf487d54d_f",
+      "elderFemaleClipId": "amb_nb_daf487d54d_f",
+      "maleClipId": "amb_nb_daf487d54d_m",
+      "elderMaleClipId": "amb_nb_daf487d54d_m"
+    },
+    {
+      "text": "Wasn't the sunset gorgeous today?",
+      "clipId": "amb_nb_4ee01a99bf_m",
+      "femaleClipId": "amb_nb_4ee01a99bf_f",
+      "elderFemaleClipId": "amb_nb_4ee01a99bf_f",
+      "maleClipId": "amb_nb_4ee01a99bf_m",
+      "elderMaleClipId": "amb_nb_4ee01a99bf_m"
+    },
+    {
+      "text": "Watched it from the balcony, the sky was crimson.",
+      "clipId": "amb_nb_69808cf7e2_f",
+      "femaleClipId": "amb_nb_69808cf7e2_f",
+      "elderFemaleClipId": "amb_nb_69808cf7e2_f",
+      "maleClipId": "amb_nb_69808cf7e2_m",
+      "elderMaleClipId": "amb_nb_69808cf7e2_m"
+    },
+    {
+      "text": "Long day, wasn't it?",
+      "clipId": "amb_nb_0d2166e888_f",
+      "femaleClipId": "amb_nb_0d2166e888_f",
+      "elderFemaleClipId": "amb_nb_0d2166e888_f",
+      "maleClipId": "amb_nb_0d2166e888_m",
+      "elderMaleClipId": "amb_nb_0d2166e888_m"
+    },
+    {
+      "text": "Tell me about it, I'm going home to lie down.",
+      "clipId": "amb_nb_df76b7f829_m",
+      "femaleClipId": "amb_nb_df76b7f829_f",
+      "elderFemaleClipId": "amb_nb_df76b7f829_f",
+      "maleClipId": "amb_nb_df76b7f829_m",
+      "elderMaleClipId": "amb_nb_df76b7f829_m"
+    },
+    {
+      "text": "Blessed Friday, neighbor.",
+      "clipId": "amb_nb_a0744794c6_f",
+      "femaleClipId": "amb_nb_a0744794c6_f",
+      "elderFemaleClipId": "amb_nb_a0744794c6_f",
+      "maleClipId": "amb_nb_a0744794c6_m",
+      "elderMaleClipId": "amb_nb_a0744794c6_m"
+    },
+    {
+      "text": "To all of us — see you at the mosque.",
+      "clipId": "amb_nb_a1faccb909_m",
+      "femaleClipId": "amb_nb_a1faccb909_f",
+      "elderFemaleClipId": "amb_nb_a1faccb909_f",
+      "maleClipId": "amb_nb_a1faccb909_m",
+      "elderMaleClipId": "amb_nb_a1faccb909_m"
+    },
+    {
+      "text": "This heat just won't quit.",
+      "clipId": "amb_nb_0c27bf997d_m",
+      "femaleClipId": "amb_nb_0c27bf997d_f",
+      "elderFemaleClipId": "amb_nb_0c27bf997d_f",
+      "maleClipId": "amb_nb_0c27bf997d_m",
+      "elderMaleClipId": "amb_nb_0c27bf997d_m"
+    },
+    {
+      "text": "A house without AC is an oven.",
+      "clipId": "amb_nb_6097c600a3_m",
+      "femaleClipId": "amb_nb_6097c600a3_f",
+      "elderFemaleClipId": "amb_nb_6097c600a3_f",
+      "maleClipId": "amb_nb_6097c600a3_m",
+      "elderMaleClipId": "amb_nb_6097c600a3_m"
+    },
+    {
+      "text": "Is the ice-cream man here today?",
+      "clipId": "amb_nb_7c00439c76_f",
+      "femaleClipId": "amb_nb_7c00439c76_f",
+      "elderFemaleClipId": "amb_nb_7c00439c76_f",
+      "maleClipId": "amb_nb_7c00439c76_m",
+      "elderMaleClipId": "amb_nb_7c00439c76_m"
+    },
+    {
+      "text": "On the corner — long line, but worth it!",
+      "clipId": "amb_nb_3298719cde_f",
+      "femaleClipId": "amb_nb_3298719cde_f",
+      "elderFemaleClipId": "amb_nb_3298719cde_f",
+      "maleClipId": "amb_nb_3298719cde_m",
+      "elderMaleClipId": "amb_nb_3298719cde_m"
+    },
+    {
+      "text": "It's clouding over, rain's coming I think.",
+      "clipId": "amb_nb_df9cf2136a_f",
+      "femaleClipId": "amb_nb_df9cf2136a_f",
+      "elderFemaleClipId": "amb_nb_df9cf2136a_f",
+      "maleClipId": "amb_nb_df9cf2136a_m",
+      "elderMaleClipId": "amb_nb_df9cf2136a_m"
+    },
+    {
+      "text": "I'd better bring the laundry in.",
+      "clipId": "amb_nb_c1bbf6b074_f",
+      "femaleClipId": "amb_nb_c1bbf6b074_f",
+      "elderFemaleClipId": "amb_nb_c1bbf6b074_f",
+      "maleClipId": "amb_nb_c1bbf6b074_m",
+      "elderMaleClipId": "amb_nb_c1bbf6b074_m"
     }
   ]
 }

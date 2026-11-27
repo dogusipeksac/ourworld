@@ -114,7 +114,6 @@ namespace OurWorld.World
 
         private int _waypointIndex;
         private int _waypointStep = 1;
-        private int _chatCursor;
         private float _idleTimer;
         private float _midWalkIdleCooldown = 12f;
         private float _currentSpeed;
@@ -233,6 +232,24 @@ namespace OurWorld.World
         public bool IsFollowingPlayer => _followPlayerTimer > 0f;
         public bool CanWalkWithPlayer => waypoints != null && waypoints.Length >= 2;
         public int FriendshipPoints => _friendshipPoints;
+
+        private NpcSpeakerRole _dialogueRole;
+        private bool _dialogueRoleResolved;
+        public NpcSpeakerRole DialogueRole
+        {
+            get
+            {
+                if (!_dialogueRoleResolved)
+                {
+                    _dialogueRoleResolved = true;
+                    _dialogueRole = NpcDialogueBrain.RoleFromLabel(citizenRole, !string.IsNullOrEmpty(vendorShopId));
+                    if (_dialogueRole == NpcSpeakerRole.Generic) _dialogueRole = NpcDialogueBrain.RoleFromLabel(citizenName);
+                }
+                return _dialogueRole;
+            }
+        }
+
+        private string[] PersonalLinesTr => (chatLines != null && chatLines.Length > 0) ? chatLines : DefaultChatLinesTr;
         public int FriendshipTier => _friendshipPoints >= 60 ? 3 : (_friendshipPoints >= 30 ? 2 : (_friendshipPoints >= 10 ? 1 : 0));
         public bool IsBusyOrPanicking =>
             _occupiedSeat != null || _knockdownTimer > 0f || _isAirborne || _fleeTimer > 0f ||
@@ -290,10 +307,10 @@ namespace OurWorld.World
             _lastFollowStreet = _cachedStreetTracker != null ? _cachedStreetTracker.CurrentStreetName : string.Empty;
 
             if (humanoid != null) humanoid.PlayWave();
-            string msg = IsEnglish
-                ? "Awesome, let's stroll through Hamidiye together!"
-                : "Harika, hadi mahalleyi beraber turlayalım!";
-            NpcSpeechBubbleManager.Say(transform, citizenName, msg, 3.4f, NpcBubbleMood.Friendly);
+            if (NpcDialogueBrain.TryPickAmbient(transform, NpcAmbientKind.WalkStart, IsEnglish, out string msg))
+            {
+                NpcSpeechBubbleManager.Say(transform, citizenName, msg, 3.4f, NpcBubbleMood.Friendly);
+            }
         }
 
         public void StopFollowingPlayer(bool sayGoodbye = true)
@@ -304,10 +321,10 @@ namespace OurWorld.World
             if (sayGoodbye)
             {
                 if (humanoid != null) humanoid.PlayWave();
-                string msg = IsEnglish
-                    ? "Great walk! Catch you later, Deniz!"
-                    : "Çok keyifli yürüyüştü Deniz, görüşürüz!";
-                NpcSpeechBubbleManager.Say(transform, citizenName, msg, 3.2f, NpcBubbleMood.Friendly);
+                if (NpcDialogueBrain.TryPickAmbient(transform, NpcAmbientKind.WalkEnd, IsEnglish, out string msg))
+                {
+                    NpcSpeechBubbleManager.Say(transform, citizenName, msg, 3.2f, NpcBubbleMood.Friendly);
+                }
             }
         }
 
@@ -321,22 +338,20 @@ namespace OurWorld.World
 
         public string GetSmartGreetingLine(bool isEn)
         {
-            return BuildSmartContextualDialogue(isEn);
+            string story = TryBuildStoryContextLine(isEn);
+            if (story != null)
+            {
+                NpcDialogueBrain.NoteChat(transform);
+                NpcDialogueBrain.Remember(transform, story);
+                return story;
+            }
+            return NpcDialogueBrain.PickOpening(transform, DialogueRole, isEn, PersonalLinesTr, DefaultChatLinesEn, FriendshipTier, HasGrudge);
         }
 
         public string GetNextPersonalChatLine(bool isEn)
         {
             _timesTalked++;
-            if (isEn)
-            {
-                string line = DefaultChatLinesEn[_chatCursor % DefaultChatLinesEn.Length];
-                _chatCursor++;
-                return line;
-            }
-            string[] pool = (chatLines != null && chatLines.Length > 0) ? chatLines : DefaultChatLinesTr;
-            string trLine = pool[_chatCursor % pool.Length];
-            _chatCursor++;
-            return trLine;
+            return NpcDialogueBrain.PickChatLine(transform, DialogueRole, isEn, PersonalLinesTr, DefaultChatLinesEn);
         }
 
         private static bool IsEnglish =>
@@ -349,6 +364,7 @@ namespace OurWorld.World
             chatLines = lines;
             isBrave = brave;
             vendorShopId = shopId ?? string.Empty;
+            _dialogueRoleResolved = false;
         }
 
         public void TalkToPlayer(Vector3 playerWorldPos)
@@ -422,16 +438,29 @@ namespace OurWorld.World
 
         private string BuildSmartContextualDialogue(bool isEn)
         {
-            // 1. Weather commentary during rain!
-            if (NeighborhoodWeatherSystem.Instance != null &&
-                NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.SummerShower)
+            string story = TryBuildStoryContextLine(isEn);
+            if (story != null)
             {
-                return isEn
-                    ? "Classic Istanbul summer shower! Hope you don't catch a cold, Deniz."
-                    : "Tam İstanbul yaz yağmuru bastırdı! Islanma komşu, hemen bir saçağa geç.";
+                NpcDialogueBrain.Remember(transform, story);
+                return story;
             }
+            // Weather, time, player state, role, place, acquaintance and personal lines — all memory-aware.
+            return NpcDialogueBrain.PickOpening(transform, DialogueRole, isEn, PersonalLinesTr, DefaultChatLinesEn, FriendshipTier, HasGrudge);
+        }
 
-            // 2. Story / Legacy Choice reactivity on repeat talk or 35% chance
+        /// <summary>
+        /// Story / legacy-choice / active-mission / reputation callouts. Returns null when none applies
+        /// or when this citizen already said it recently (so it doesn't loop on every greeting).
+        /// </summary>
+        private string TryBuildStoryContextLine(bool isEn)
+        {
+            string line = BuildStoryContextCandidate(isEn);
+            if (line == null || NpcDialogueBrain.WasRecentlySaidBy(transform, line)) return null;
+            return line;
+        }
+
+        private string BuildStoryContextCandidate(bool isEn)
+        {
             SaveData save = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
             if (_timesTalked >= 2 || Random.value < 0.45f)
             {
@@ -488,34 +517,8 @@ namespace OurWorld.World
                         : $"Vay, {rankTitle} Deniz gelmiş! Bütün Hamidiye seninle gurur duyuyor!";
                 }
 
-                // Time-of-day contextual line
-                float h = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 12f;
-                if (h >= 20.5f || h < 5.5f)
-                {
-                    return isEn
-                        ? "Quiet night in Sultanbeyli. The street lamps along Selman Street look cozy."
-                        : "Sultanbeyli'de sakin bir gece. Sokak lambalarının altında mahalle pek huzurlu.";
-                }
-                if (h >= 17.5f && h < 20.5f)
-                {
-                    return isEn
-                        ? "Golden hour hits the mosque domes and balconies just right this evening."
-                        : "Gün batımı Hz. Osman Camii'nin kubbelerine ve balkonlara ne güzel vuruyor!";
-                }
             }
-
-            // 3. Citizen's personal line pool (fall back to EN defaults if English mode)
-            if (isEn)
-            {
-                string line = DefaultChatLinesEn[_chatCursor % DefaultChatLinesEn.Length];
-                _chatCursor++;
-                return line;
-            }
-
-            string[] pool = (chatLines != null && chatLines.Length > 0) ? chatLines : DefaultChatLinesTr;
-            string trLine = pool[_chatCursor % pool.Length];
-            _chatCursor++;
-            return trLine;
+            return null;
         }
 
         private float _bumpCooldown;
@@ -540,23 +543,11 @@ namespace OurWorld.World
             BeginSmoothFace(-away);
             humanoid?.PlayStartled(0.68f, playerPos);
 
-            bool en = IsEnglish;
-            string[] trLines =
+            NpcDialogueBrain.NoteHostility(transform);
+            if (NpcDialogueBrain.TryPickAmbient(transform, NpcAmbientKind.BumpedByPlayer, IsEnglish, out string line))
             {
-                "Önüne baksana kardeşim!",
-                "Pardon?! Biraz dikkat etsene!",
-                "Yavaş ol, çarpıyordun!",
-                "Hop! Nereye bu acele?"
-            };
-            string[] enLines =
-            {
-                "Hey, watch where you're going!",
-                "Whoa, easy there!",
-                "Excuse me?! Slow down a bit!",
-                "Careful, almost knocked me over!"
-            };
-            string line = en ? enLines[Random.Range(0, enLines.Length)] : trLines[Random.Range(0, trLines.Length)];
-            NpcSpeechBubbleManager.Say(transform, citizenName, line, 2.5f, NpcBubbleMood.Alert, 2.2f);
+                NpcSpeechBubbleManager.Say(transform, citizenName, line, 2.5f, NpcBubbleMood.Alert, 2.2f);
+            }
         }
 
         public void OnPunchedByPlayer(Vector3 attackerPos, Vector3 punchDir, int comboStep = 1)
@@ -568,6 +559,7 @@ namespace OurWorld.World
             ClearDualHandPose();
             _watchTimer = 0f;
             _grudgeTimer = 60f;
+            NpcDialogueBrain.NoteHostility(transform);
 
             Vector3 knockDir = punchDir;
             knockDir.y = 0f;
@@ -724,6 +716,7 @@ namespace OurWorld.World
             _watchTimer = 0f;
             _confrontTimer = 0f;
             _grudgeTimer = 75f;
+            NpcDialogueBrain.NoteHostility(transform);
 
             Vector3 impactDir = carVelocity;
             impactDir.y = 0f;
@@ -1851,27 +1844,30 @@ namespace OurWorld.World
             if (IsRaining() && _rainSpeechCooldown <= 0f && playerDistSq <= 18f * 18f && Random.value < 0.16f)
             {
                 _rainSpeechCooldown = Random.Range(28f, 45f);
-                string rainLine = isEn ? "Whoa, sudden rain! Better hurry!" : "Eyvah yağmur bastırdı, şemsiye de yok!";
-                NpcSpeechBubbleManager.Say(transform, citizenName, rainLine, 3.0f, NpcBubbleMood.Weather);
-                return;
+                if (NpcDialogueBrain.TryPickAmbient(transform, NpcAmbientKind.RainReaction, isEn, out string rainLine))
+                {
+                    NpcSpeechBubbleManager.Say(transform, citizenName, rainLine, 3.0f, NpcBubbleMood.Weather);
+                    return;
+                }
             }
 
             // 2. Spontaneous Reputation / Player-Context / Time Greeting to Player passing close by!
             if (_playerGreetCooldown <= 0f && _grudgeTimer <= 0f && playerDistSq <= 6.8f * 6.8f)
             {
                 _playerGreetCooldown = Random.Range(22f, 38f);
-                if (Random.value < 0.52f)
+                // Familiar faces greet more often than strangers.
+                float greetChance = 0.45f + 0.12f * Mathf.Max(FriendshipTier, NpcDialogueBrain.GetFamiliarityTier(transform));
+                if (Random.value < greetChance)
                 {
-                    if (humanoid != null) humanoid.PlayWave();
-                    if (Random.value < 0.55f &&
-                        NpcSmartNavigation.TryGetPlayerContextRemark(isEn, out string ctxLine, out NpcBubbleMood ctxMood))
+                    if (NpcDialogueBrain.TryPickGreeting(transform, DialogueRole, isEn, PersonalLinesTr, DefaultChatLinesEn,
+                            FriendshipTier, out string greet, out NpcBubbleMood greetMood))
                     {
-                        NpcSpeechBubbleManager.Say(transform, citizenName, ctxLine, 3.3f, ctxMood);
+                        if (humanoid != null && greetMood != NpcBubbleMood.Alert) humanoid.PlayWave();
+                        NpcSpeechBubbleManager.Say(transform, citizenName, greet, 3.3f, greetMood);
                         return;
                     }
-                    string greet = BuildPassingGreeting(isEn);
-                    NpcSpeechBubbleManager.Say(transform, citizenName, greet, 3.2f, NpcBubbleMood.Friendly);
-                    return;
+                    // A neighbour is talking right now — try again shortly instead of talking over them.
+                    _playerGreetCooldown = Random.Range(2.5f, 4.5f);
                 }
             }
 
@@ -1908,8 +1904,10 @@ namespace OurWorld.World
                         _watchingCat = false;
                         _brainState = CitizenBrainState.WatchingInterest;
                         if (humanoid != null) humanoid.PlayWave();
-                        string watchMsg = isEn ? "Great match going on over there!" : "Saha bugün çok heyecanlı, güzel maç!";
-                        NpcSpeechBubbleManager.Say(transform, citizenName, watchMsg, 3.2f, NpcBubbleMood.Weather);
+                        if (NpcDialogueBrain.TryPickAmbient(transform, NpcAmbientKind.WatchSport, isEn, out string watchMsg))
+                        {
+                            NpcSpeechBubbleManager.Say(transform, citizenName, watchMsg, 3.2f, NpcBubbleMood.Weather);
+                        }
                         return;
                     }
                 }
@@ -1923,8 +1921,10 @@ namespace OurWorld.World
                     _watchTimer = Random.Range(3.6f, 5.2f);
                     _watchingCat = true;
                     _brainState = CitizenBrainState.WatchingInterest;
-                    string catMsg = isEn ? "Aww, pspsps! Cute little kitty!" : "Pisi pisi, gel bakalım ne tatlısın sen!";
-                    NpcSpeechBubbleManager.Say(transform, citizenName, catMsg, 3.2f, NpcBubbleMood.Weather);
+                    if (NpcDialogueBrain.TryPickAmbient(transform, NpcAmbientKind.PetCat, isEn, out string catMsg))
+                    {
+                        NpcSpeechBubbleManager.Say(transform, citizenName, catMsg, 3.2f, NpcBubbleMood.Weather);
+                    }
                     return;
                 }
             }
@@ -1939,7 +1939,11 @@ namespace OurWorld.World
                     _activityLookTarget = facePt;
                     _activityTimer = Random.Range(3.4f, 5.2f);
                     _brainState = CitizenBrainState.DailyActivity;
-                    NpcSpeechBubbleManager.Say(transform, citizenName, isEn ? enLine : trLine, 3.0f, NpcBubbleMood.Friendly);
+                    string spotLine = isEn ? enLine : trLine;
+                    if (!NpcDialogueBrain.WasRecentlySaidBy(transform, spotLine))
+                    {
+                        NpcSpeechBubbleManager.Say(transform, citizenName, spotLine, 3.0f, NpcBubbleMood.Friendly);
+                    }
                 }
                 else
                 {
@@ -1947,35 +1951,13 @@ namespace OurWorld.World
                     _activityLookTarget = transform.position + transform.forward * 2f;
                     _activityTimer = Random.Range(3.0f, 4.6f);
                     _brainState = CitizenBrainState.DailyActivity;
-                    if (Random.value < 0.55f)
+                    if (Random.value < 0.55f &&
+                        NpcDialogueBrain.TryPickAmbient(transform, NpcAmbientKind.PhoneCheck, isEn, out string pLine))
                     {
-                        string[] phoneTr = { "Bir mesaj gelmiş, bakalım...", "Hava durumu ne diyor acaba?", "Saat kaç olmuş, geç kalmayayım." };
-                        string[] phoneEn = { "Got a message, let me check...", "Checking the weather forecast...", "Better check the time." };
-                        string pLine = isEn ? phoneEn[Random.Range(0, phoneEn.Length)] : phoneTr[Random.Range(0, phoneTr.Length)];
                         NpcSpeechBubbleManager.Say(transform, citizenName, pLine, 2.8f, NpcBubbleMood.Friendly);
                     }
                 }
             }
-        }
-
-        private string BuildPassingGreeting(bool isEn)
-        {
-            int rank = NeighborhoodReputation.CurrentRankIndex;
-            if (rank >= 3)
-            {
-                return isEn ? "Hey legend! Proud of you, Deniz!" : "Selam efsane! Hamidiye seninle gurur duyuyor!";
-            }
-            if (rank >= 1)
-            {
-                return isEn ? "Hey Deniz, good to see you!" : "Selam Deniz, kolay gelsin komşu!";
-            }
-
-            float h = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 12f;
-            if (isEn)
-            {
-                return h < 11.5f ? "Good morning, neighbor!" : (h < 18f ? "Lovely day in Hamidiye!" : "Good evening, neighbor!");
-            }
-            return h < 11.5f ? "Günaydın komşu!" : (h < 18f ? "Hayırlı günler komşu!" : "İyi akşamlar komşu!");
         }
 
         private void StartNeighborConversation(TownPedestrian other)
@@ -1992,10 +1974,13 @@ namespace OurWorld.World
             _currentSpeed = 0f;
             other._currentSpeed = 0f;
 
-            var conv = NeighborConversations[Random.Range(0, NeighborConversations.Length)];
             bool isEn = IsEnglish;
-            string lineA = isEn ? conv.aEn : conv.aTr;
-            string lineB = isEn ? conv.bEn : conv.bTr;
+            if (!NpcDialogueBrain.TryPickConversation(transform, isEn, NeighborConversations, out string lineA, out string lineB))
+            {
+                var conv = NeighborConversations[Random.Range(0, NeighborConversations.Length)];
+                lineA = isEn ? conv.aEn : conv.aTr;
+                lineB = isEn ? conv.bEn : conv.bTr;
+            }
 
             if (humanoid != null) humanoid.SetTalking(true, 3.0f);
             NpcSpeechBubbleManager.Say(transform, citizenName, lineA, 3.0f, NpcBubbleMood.Friendly);
