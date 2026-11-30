@@ -534,8 +534,37 @@ namespace OurWorld.Editor
             // Wire FirebaseCore + FirebaseCrashlytics via Swift Package Manager helper if available
             // (GoogleService-Info.plist is already added cleanly to mainTarget above via PBXProject.AddFile)
             TryAttachFirebaseSpm(report.summary.outputPath, null);
+            StripStrayGameAssemblyCrashlyticsRunPhase(pbxPath);
 
             Debug.Log("[OurWorld iOS Postprocess] Configured Info.plist, GoogleService-Info.plist, -ObjC, dSYM upload phase, and FirebaseCrashlytics SPM.");
+        }
+
+        /// <summary>
+        /// xcode_spm_setup can attach an extra Crashlytics/run shell phase onto the static GameAssembly target,
+        /// which has no GoogleService-Info.plist and fails xcodebuild archive. Keep only our Unity-iPhone dSYM phase.
+        /// </summary>
+        private static void StripStrayGameAssemblyCrashlyticsRunPhase(string pbxPath)
+        {
+            if (string.IsNullOrEmpty(pbxPath) || !File.Exists(pbxPath)) return;
+            try
+            {
+                string txt = File.ReadAllText(pbxPath);
+                var phaseMatch = System.Text.RegularExpressions.Regex.Match(
+                    txt,
+                    @"([A-F0-9]{24})\s*/\* ShellScript \*/\s*=\s*\{\s*isa\s*=\s*PBXShellScriptBuildPhase;[^}]*?Crashlytics/run[^}]*?\};",
+                    System.Text.RegularExpressions.RegexOptions.Singleline);
+                if (!phaseMatch.Success) return;
+
+                string guid = phaseMatch.Groups[1].Value;
+                txt = System.Text.RegularExpressions.Regex.Replace(txt, @"\r?\n\t+" + guid + @"\s*/\* ShellScript \*/,", string.Empty);
+                txt = txt.Replace(phaseMatch.Value, string.Empty);
+                File.WriteAllText(pbxPath, txt);
+                Debug.Log($"[OurWorld iOS Postprocess] Stripped stray GameAssembly Crashlytics/run script phase ({guid}).");
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[OurWorld iOS Postprocess] Failed stripping stray Crashlytics/run phase: {ex.Message}");
+            }
         }
 
         private static void TryAttachFirebaseSpm(string xcodeOutputDir, string plistPath)
