@@ -57,6 +57,7 @@ namespace OurWorld.World
 
         private int _currentZoneIndex = -1;
         private string _currentStreet = string.Empty;
+        private string _lastDynamicStreet = string.Empty;
         private float _checkTimer;
         private float _lastAnnounceTime = -99f;
 
@@ -146,11 +147,32 @@ namespace OurWorld.World
 
             if (bestIndex < 0)
             {
+                // Fallback to the complete 1:1 Google Maps Hamidiye Mahallesi street network (all ~139 real streets!)
+                if (HamidiyeFullStreetNetworkBuilder.Instance != null &&
+                    HamidiyeFullStreetNetworkBuilder.Instance.TryResolveStreetName(p, out string realStreet) &&
+                    !string.IsNullOrEmpty(realStreet))
+                {
+                    _currentZoneIndex = 900;
+                    _currentStreet = realStreet;
+                    if (realStreet != _lastDynamicStreet)
+                    {
+                        bool hadPrev = !string.IsNullOrEmpty(_lastDynamicStreet);
+                        _lastDynamicStreet = realStreet;
+                        CrashlyticsService.SetKey("current_street", realStreet);
+                        if (hadPrev && Time.time - _lastAnnounceTime >= 2.2f)
+                        {
+                            _lastAnnounceTime = Time.time;
+                            string prefix = isEn ? "Hamidiye District" : "Hamidiye Mahallesi";
+                            mode.RaiseStatusMessage($"{prefix} · {realStreet}");
+                        }
+                    }
+                }
                 return;
             }
 
             StreetZone best = Zones[bestIndex];
             string display = isEn ? best.DisplayNameEn : best.DisplayNameTr;
+            _lastDynamicStreet = string.Empty;
 
             if (bestIndex == _currentZoneIndex)
             {

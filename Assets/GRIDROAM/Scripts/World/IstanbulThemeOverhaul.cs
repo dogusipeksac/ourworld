@@ -40,6 +40,7 @@ namespace OurWorld.World
             Grass,
             Plaster,
             Cobblestone,
+            SidewalkKilit,
             Asphalt,
             Sand,
             RoofTiles,
@@ -114,6 +115,7 @@ namespace OurWorld.World
 
             LoadPolyHavenTextures();
             UpgradeWorldSurfaceMaterials();
+            RegisterHamidiyeNetworkWettableMaterials();
             BuildIstanbulStreetscapeHeroProps();
             BuildRainPuddles();
             ConfigureAtmosphericDepth();
@@ -175,10 +177,44 @@ namespace OurWorld.World
             LoadSet(SurfaceClass.Grass, "ph_grass");
             LoadSet(SurfaceClass.Plaster, "ph_plaster");
             LoadSet(SurfaceClass.Cobblestone, "ph_cobblestone");
-            LoadSet(SurfaceClass.Asphalt, "ph_asphalt");
+            LoadSet(SurfaceClass.SidewalkKilit, "hamidiye_kilitparke_red");
+            if (!_textures.ContainsKey(SurfaceClass.SidewalkKilit))
+            {
+                LoadSet(SurfaceClass.SidewalkKilit, "ph_cobblestone");
+            }
+            // Prefer photo-matched Sultanbeyli Hamidiye sun-baked asphalt so core & outer streets blend seamlessly!
+            LoadSet(SurfaceClass.Asphalt, "hamidiye_asphalt");
+            if (!_textures.ContainsKey(SurfaceClass.Asphalt))
+            {
+                LoadSet(SurfaceClass.Asphalt, "ph_asphalt");
+            }
             LoadSet(SurfaceClass.Sand, "ph_sand");
             LoadSet(SurfaceClass.RoofTiles, "ph_rooftiles");
             LoadSet(SurfaceClass.WoodPlanks, "ph_woodplanks");
+        }
+
+        private void RegisterHamidiyeNetworkWettableMaterials()
+        {
+            HamidiyeFullStreetNetworkBuilder net = HamidiyeFullStreetNetworkBuilder.Instance;
+            if (net == null) return;
+            RegisterWettable(net.RoadAsphaltMaterial, 0.86f, 0.70f);
+            RegisterWettable(net.RoadSidewalkConcreteMaterial, 0.78f, 0.76f);
+            RegisterWettable(net.RoadSidewalkKilitMaterial, 0.82f, 0.74f);
+        }
+
+        private void RegisterWettable(Material m, float wetSmooth, float wetDarken)
+        {
+            if (m == null) return;
+            Color dryCol = m.HasProperty(BaseColorId) ? m.GetColor(BaseColorId) : (m.HasProperty(ColorId) ? m.GetColor(ColorId) : Color.white);
+            float drySmooth = m.HasProperty(SmoothnessId) ? m.GetFloat(SmoothnessId) : 0.16f;
+            _wettableMats.Add(new WettableMatEntry
+            {
+                Mat = m,
+                DryColor = dryCol,
+                DrySmoothness = drySmooth,
+                WetSmoothness = wetSmooth,
+                WetDarkenMul = wetDarken
+            });
         }
 
         private void LoadSet(SurfaceClass sc, string prefix)
@@ -275,6 +311,9 @@ namespace OurWorld.World
             {
                 string pn = p.name;
                 if (pn.StartsWith("OW_", StringComparison.Ordinal) ||
+                    pn.StartsWith("HamChunk_", StringComparison.Ordinal) ||
+                    pn.StartsWith("OurWorld_HamidiyeFullStreetNetwork", StringComparison.Ordinal) ||
+                    pn.StartsWith("Hamidiye_GoogleMaps_Landmarks", StringComparison.Ordinal) ||
                     pn.IndexOf("Player", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     pn.IndexOf("NPC", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     pn.IndexOf("Pedestrian", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -328,11 +367,17 @@ namespace OurWorld.World
                 return SurfaceClass.Asphalt;
             }
 
-            // Cobblestone plazas, kilit parke sidewalks, walkways & historic stone fortresses
-            if (combined.Contains("parke") || combined.Contains("sidewalk") || combined.Contains("plaza") ||
-                combined.Contains("promenade") || combined.Contains("walkway") || combined.Contains("cobble") ||
-                combined.Contains("travertine") || combined.Contains("pavement") || combined.Contains("stonepath") ||
-                combined.Contains("fortress") || combined.Contains("castlewall") || combined.Contains("watchtower"))
+            // Street sidewalks & Turkish kilit parke walkways use photo-matched red-grey Kilit Taşı
+            if (combined.Contains("parke") || combined.Contains("sidewalk") || combined.Contains("kilit"))
+            {
+                return SurfaceClass.SidewalkKilit;
+            }
+
+            // Stone plazas, promenades & historic stone fortresses keep classic grey cobblestone
+            if (combined.Contains("plaza") || combined.Contains("promenade") || combined.Contains("walkway") ||
+                combined.Contains("cobble") || combined.Contains("travertine") || combined.Contains("pavement") ||
+                combined.Contains("stonepath") || combined.Contains("fortress") || combined.Contains("castlewall") ||
+                combined.Contains("watchtower"))
             {
                 return SurfaceClass.Cobblestone;
             }
@@ -375,6 +420,7 @@ namespace OurWorld.World
             {
                 SurfaceClass.Grass => 7.5f,
                 SurfaceClass.Asphalt => 5.5f,
+                SurfaceClass.SidewalkKilit => 2.5f,
                 SurfaceClass.Cobblestone => 3.2f,
                 SurfaceClass.Sand => 4.2f,
                 SurfaceClass.RoofTiles => 3.0f,
@@ -429,11 +475,8 @@ namespace OurWorld.World
                     Mathf.Clamp01(orig.g * 1.22f + 0.14f),
                     Mathf.Clamp01(orig.b * 1.18f + 0.12f),
                     1f),
-                SurfaceClass.Asphalt => new Color(
-                    Mathf.Clamp01(orig.r * 1.32f + 0.16f),
-                    Mathf.Clamp01(orig.g * 1.32f + 0.16f),
-                    Mathf.Clamp01(orig.b * 1.35f + 0.18f),
-                    1f),
+                SurfaceClass.SidewalkKilit => new Color(0.96f, 0.94f, 0.93f, 1f),
+                SurfaceClass.Asphalt => new Color(0.90f, 0.89f, 0.87f, 1f),
                 SurfaceClass.Sand => new Color(1.0f, 0.96f, 0.88f, 1f),
                 SurfaceClass.RoofTiles => new Color(
                     Mathf.Clamp01(orig.r * 1.22f + 0.12f),
@@ -476,24 +519,25 @@ namespace OurWorld.World
                 }
             }
 
-            float drySmooth = cls == SurfaceClass.Asphalt ? 0.24f : (cls == SurfaceClass.Cobblestone ? 0.28f : 0.16f);
+            float drySmooth = cls == SurfaceClass.Asphalt ? 0.18f : (cls == SurfaceClass.Cobblestone || cls == SurfaceClass.SidewalkKilit ? 0.22f : 0.16f);
             if (m.HasProperty(SmoothnessId))
             {
                 m.SetFloat(SmoothnessId, drySmooth);
             }
 
-            if (cls == SurfaceClass.Asphalt || cls == SurfaceClass.Cobblestone ||
+            if (cls == SurfaceClass.Asphalt || cls == SurfaceClass.Cobblestone || cls == SurfaceClass.SidewalkKilit ||
                 cls == SurfaceClass.WoodPlanks || cls == SurfaceClass.RoofTiles || cls == SurfaceClass.Sand)
             {
                 float wetSmooth = cls switch
                 {
                     SurfaceClass.Asphalt => 0.86f,
                     SurfaceClass.Cobblestone => 0.82f,
+                    SurfaceClass.SidewalkKilit => 0.82f,
                     SurfaceClass.WoodPlanks => 0.72f,
                     SurfaceClass.RoofTiles => 0.68f,
                     _ => 0.44f
                 };
-                float wetDarken = cls == SurfaceClass.Asphalt ? 0.70f : (cls == SurfaceClass.Cobblestone ? 0.75f : 0.80f);
+                float wetDarken = cls == SurfaceClass.Asphalt ? 0.70f : (cls == SurfaceClass.Cobblestone || cls == SurfaceClass.SidewalkKilit ? 0.74f : 0.80f);
                 _wettableMats.Add(new WettableMatEntry
                 {
                     Mat = m,

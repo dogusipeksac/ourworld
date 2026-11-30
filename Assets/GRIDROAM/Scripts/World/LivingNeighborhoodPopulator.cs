@@ -303,59 +303,59 @@ namespace OurWorld.World
 
             int idx = 0;
 
-            // A. 38 Strolling Sidewalk, Avenue, Plaza, Sports, Park, Lake & Farm NPCs spread across ALL 10 streets!
+            // A. 36 Wide-Spread Sidewalk, Avenue, Plaza, Sports, Park, Lake, Farm & Outer Hamidiye Strollers!
+            // Spread across longer multi-block routes so citizens feel naturally distributed across the whole world.
             Vector3[][] strollRoutes =
             {
-                // Selman Sokağı (balanced 2 local strollers on true open sidewalks outside house walls!)
-                new[] { new Vector3(-34f, 0.06f, 4.5f), new Vector3(38f, 0.06f, 4.5f) },
-                new[] { new Vector3(28f, 0.06f, -4.5f), new Vector3(-30f, 0.06f, -4.5f) },
-                // Fatih Bulvarı · Saat Kulesi Meydanı (North Main Boulevard)
-                new[] { new Vector3(-68f, 0.06f, 132.4f), new Vector3(58f, 0.06f, 132.4f) },
-                new[] { new Vector3(44f, 0.06f, 142.8f), new Vector3(-46f, 0.06f, 142.8f) },
-                // Atatürk Caddesi (Pine-lined Avenue)
-                new[] { new Vector3(-64f, 0.06f, 90.2f), new Vector3(62f, 0.06f, 90.2f) },
-                new[] { new Vector3(54f, 0.06f, 101.6f), new Vector3(-48f, 0.06f, 101.6f) },
-                // Mürşit Caddesi & Hamidiye Parkı Tea Garden Loop
-                new[] { new Vector3(-44f, 0.06f, 51.2f), new Vector3(52f, 0.06f, 51.2f) },
+                // Selman Sokağı (wide full-street walk instead of short central bunching!)
+                new[] { new Vector3(-76f, 0.06f, 4.5f), new Vector3(84f, 0.06f, 4.5f) },
+                new[] { new Vector3(78f, 0.06f, -4.5f), new Vector3(-74f, 0.06f, -4.5f) },
+                // Fatih Bulvarı · Saat Kulesi Meydanı (full width -138..+140!)
+                new[] { new Vector3(-136f, 0.06f, 132.4f), new Vector3(136f, 0.06f, 132.4f) },
+                new[] { new Vector3(124f, 0.06f, 152.0f), new Vector3(-124f, 0.06f, 152.0f) },
+                // Atatürk Caddesi (wide TEM pine avenue!)
+                new[] { new Vector3(-134f, 0.06f, 90.2f), new Vector3(132f, 0.06f, 90.2f) },
+                new[] { new Vector3(118f, 0.06f, 101.6f), new Vector3(-118f, 0.06f, 101.6f) },
+                // Mürşit Caddesi & Hamidiye Parkı Tea Garden Loop (wide -132..+132!)
+                new[] { new Vector3(-132f, 0.06f, 51.2f), new Vector3(132f, 0.06f, 51.2f) },
                 new[] { new Vector3(-30f, 0.06f, 62f), new Vector3(-8f, 0.06f, 62f), new Vector3(-8f, 0.06f, 76f), new Vector3(-30f, 0.06f, 76f) },
-                // Petrol Yolu Caddesi (South Commercial Strip)
-                new[] { new Vector3(-66f, 0.06f, -71.8f), new Vector3(64f, 0.06f, -71.8f) },
-                new[] { new Vector3(52f, 0.06f, -84.2f), new Vector3(-56f, 0.06f, -84.2f) },
-                // Aziziye Caddesi · İTO İlkokulu
-                new[] { new Vector3(-62f, 0.06f, -119.5f), new Vector3(56f, 0.06f, -119.5f) },
-                new[] { new Vector3(42f, 0.06f, -108.5f), new Vector3(-48f, 0.06f, -108.5f) },
-                // Zübeyde Hanım Caddesi (Pine Blue-Balcony Houses)
-                new[] { new Vector3(-58f, 0.06f, -151.2f), new Vector3(60f, 0.06f, -151.2f) },
-                new[] { new Vector3(46f, 0.06f, -140.5f), new Vector3(-44f, 0.06f, -140.5f) },
-                // 53 Eyyubi & Seyyid Kutup North-South Avenues
-                new[] { new Vector3(-153.2f, 0.06f, -78f), new Vector3(-153.2f, 0.06f, 68f) },
-                new[] { new Vector3(-90.2f, 0.06f, -64f), new Vector3(-90.2f, 0.06f, 84f) },
-                new[] { new Vector3(93.2f, 0.06f, -92f), new Vector3(93.2f, 0.06f, 64f) },
-                // Sports Complex lively walkway (Tennis -> Football -> Pool -> Basketball -> Volleyball)
-                new[] { new Vector3(-46f, 0.06f, -24.5f), new Vector3(62f, 0.06f, -24.5f) },
-                new[] { new Vector3(58f, 0.06f, -23.0f), new Vector3(-40f, 0.06f, -23.0f) },
-                // Mosque Courtyard & Fountain Plaza (stays south of No:81S walls!)
+                // Petrol Yolu Caddesi (full wide commercial strip -138..+138!)
+                new[] { new Vector3(-138f, 0.06f, -71.8f), new Vector3(138f, 0.06f, -71.8f) },
+                new[] { new Vector3(128f, 0.06f, -84.2f), new Vector3(-128f, 0.06f, -84.2f) },
+                // Aziziye Caddesi · İTO İlkokulu (-134..+134!)
+                new[] { new Vector3(-134f, 0.06f, -119.5f), new Vector3(132f, 0.06f, -119.5f) },
+                new[] { new Vector3(118f, 0.06f, -108.5f), new Vector3(-118f, 0.06f, -108.5f) },
+                // Zübeyde Hanım Caddesi (wide residential avenue -134..+134!)
+                new[] { new Vector3(-134f, 0.06f, -151.2f), new Vector3(134f, 0.06f, -151.2f) },
+                new[] { new Vector3(122f, 0.06f, -140.5f), new Vector3(-122f, 0.06f, -140.5f) },
+                // 53 Eyyubi, Seyyid Kutup & Abdülkadir Udeh Full North-South Arterials (-175..+175!)
+                new[] { new Vector3(-153.2f, 0.06f, -172f), new Vector3(-153.2f, 0.06f, 172f) },
+                new[] { new Vector3(-90.2f, 0.06f, -168f), new Vector3(-90.2f, 0.06f, 172f) },
+                new[] { new Vector3(93.2f, 0.06f, -172f), new Vector3(93.2f, 0.06f, 172f) },
+                // Sports Complex & Mosque Courtyard Walkway
+                new[] { new Vector3(-52f, 0.06f, -24.5f), new Vector3(84f, 0.06f, -24.5f) },
+                new[] { new Vector3(82f, 0.06f, -22.5f), new Vector3(-48f, 0.06f, -22.5f) },
                 new[] { new Vector3(44f, 0.06f, -19.5f), new Vector3(72f, 0.06f, -19.5f), new Vector3(72f, 0.06f, -24.5f), new Vector3(44f, 0.06f, -24.5f) },
                 new[] { new Vector3(50f, 0.06f, -18.0f), new Vector3(66f, 0.06f, -18.0f) },
                 // Lake Boulevard & Sultanbeyli Göleti Promenade (strollers + joggers!)
                 new[] { new Vector3(-118f, 0.06f, 5.2f), new Vector3(-164f, 0.06f, 5.2f) },
-                new[] { new Vector3(-165f, 0.06f, -16f), new Vector3(-165f, 0.06f, 16f) },
-                new[] { new Vector3(-163f, 0.06f, 14f), new Vector3(-163f, 0.06f, -14f) },
+                new[] { new Vector3(-165f, 0.06f, -28f), new Vector3(-165f, 0.06f, 28f) },
+                new[] { new Vector3(-163f, 0.06f, 24f), new Vector3(-163f, 0.06f, -24f) },
                 new[] { new Vector3(-168f, 0.06f, -2f), new Vector3(-181f, 0.44f, -0.8f) },
-                // Aydos Farm Country Road & Farmyard
-                new[] { new Vector3(118f, 0.06f, 4.2f), new Vector3(156f, 0.06f, 4.2f) },
-                new[] { new Vector3(154f, 0.06f, -6f), new Vector3(178f, 0.06f, -6f), new Vector3(178f, 0.06f, 10f), new Vector3(154f, 0.06f, 10f) },
-                new[] { new Vector3(162f, 0.06f, -12f), new Vector3(176f, 0.06f, -12f) },
-                // Havadis Sokağı (Z = +186) lively sidewalk strollers & joggers!
-                new[] { new Vector3(-72f, 0.06f, 180.5f), new Vector3(28f, 0.06f, 180.5f) },
-                new[] { new Vector3(68f, 0.06f, 189.4f), new Vector3(-42f, 0.06f, 189.4f) },
-                new[] { new Vector3(-120f, 0.06f, 180.5f), new Vector3(-44f, 0.06f, 180.5f) },
-                new[] { new Vector3(14f, 0.06f, 189.4f), new Vector3(92f, 0.06f, 189.4f) },
-                // Kadife Sokağı (Z = -186) lively sidewalk strollers & joggers!
-                new[] { new Vector3(-68f, 0.06f, -180.5f), new Vector3(34f, 0.06f, -180.5f) },
-                new[] { new Vector3(72f, 0.06f, -189.4f), new Vector3(-38f, 0.06f, -189.4f) },
-                new[] { new Vector3(-124f, 0.06f, -189.4f), new Vector3(-46f, 0.06f, -189.4f) },
-                new[] { new Vector3(18f, 0.06f, -180.5f), new Vector3(92f, 0.06f, -180.5f) }
+                // Aydos Farm Country Road & Wide Farmyard
+                new[] { new Vector3(118f, 0.06f, 4.2f), new Vector3(166f, 0.06f, 4.2f) },
+                new[] { new Vector3(154f, 0.06f, -14f), new Vector3(198f, 0.06f, -14f), new Vector3(198f, 0.06f, 18f), new Vector3(154f, 0.06f, 18f) },
+                new[] { new Vector3(162f, 0.06f, -22f), new Vector3(212f, 0.06f, -22f) },
+                // Havadis Sokağı (Z = +186) full-span strollers & joggers (-136..+136!)
+                new[] { new Vector3(-136f, 0.06f, 180.5f), new Vector3(-10f, 0.06f, 180.5f) },
+                new[] { new Vector3(136f, 0.06f, 191.2f), new Vector3(-12f, 0.06f, 191.2f) },
+                new[] { new Vector3(-128f, 0.06f, 191.2f), new Vector3(44f, 0.06f, 191.2f) },
+                new[] { new Vector3(-24f, 0.06f, 180.5f), new Vector3(136f, 0.06f, 180.5f) },
+                // Kadife Sokağı (Z = -186) full-span strollers & joggers (-136..+136!)
+                new[] { new Vector3(-136f, 0.06f, -180.5f), new Vector3(-10f, 0.06f, -180.5f) },
+                new[] { new Vector3(136f, 0.06f, -191.2f), new Vector3(-12f, 0.06f, -191.2f) },
+                new[] { new Vector3(-128f, 0.06f, -191.2f), new Vector3(44f, 0.06f, -191.2f) },
+                new[] { new Vector3(-24f, 0.06f, -180.5f), new Vector3(136f, 0.06f, -180.5f) }
             };
 
             for (int r = 0; r < strollRoutes.Length; r++)

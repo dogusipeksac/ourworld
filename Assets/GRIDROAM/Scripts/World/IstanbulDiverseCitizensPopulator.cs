@@ -698,6 +698,215 @@ namespace OurWorld.World
                     WorkerLinesTr, WorkerLinesEn,
                     accessoryVariant: k);
             }
+
+            // -----------------------------------------------------------------
+            // 9. WIDE-AREA 1:1 GOOGLE MAPS HAMİDİYE MAHALLESİ CITIZENS (63 sectors!)
+            // Distributes diverse residents, elders, students, couriers, sweepers & families
+            // smoothly across the entire 1.5 km x 1.4 km real Hamidiye street grid!
+            // -----------------------------------------------------------------
+            PopulateHamidiyeFullStreetsCitizens(root, template, ref idSeq, lowTier);
+        }
+
+        private void PopulateHamidiyeFullStreetsCitizens(Transform root, ProceduralHumanoid template, ref int idSeq, bool lowTier)
+        {
+            HamidiyeFullStreetNetworkBuilder net = HamidiyeFullStreetNetworkBuilder.Instance;
+            if (net == null) return;
+
+            IReadOnlyList<HamidiyeFullStreetNetworkBuilder.CitizenRouteDto> routes = net.CitizenRoutes;
+            if (routes == null || routes.Count == 0) return;
+
+            string[] wideMaleNames =
+            {
+                "Hasan Abi", "Veli Amca", "Osman", "Tuncay", "Cemal", "Fikret", "Kerim", "Suat",
+                "Levent", "Kamil", "Adem", "Serdar", "Yalçın", "Bülent", "Ferhat", "Gökhan",
+                "İlhan", "Mesut", "Nuri Amca", "Rıza Bey", "Selami", "Tahir", "Uğur", "Zafer"
+            };
+            string[] wideFemaleNames =
+            {
+                "Ayten Hanım", "Meral Abla", "Sevgi", "Esra", "Nurten Teyze", "Sibel", "Pınar", "Gülcan",
+                "Figen", "Hülya", "Nalan", "Özlem", "Şule", "Tülay", "Ümmühan Teyze", "Yasemin",
+                "Aysel Hanım", "Canan", "Dilek", "Ebru", "Gönül", "Hatice Hanım", "Melek", "Reyhan"
+            };
+            string[] wideKidNames = { "Eymen", "Miray", "Alparslan", "Asel", "Ömer Asaf", "Zümra" };
+
+            int step = lowTier ? 2 : 1;
+            int maleIdx = 0;
+            int femaleIdx = 0;
+            int kidIdx = 0;
+
+            for (int i = 0; i < routes.Count; i += step)
+            {
+                HamidiyeFullStreetNetworkBuilder.CitizenRouteDto r = routes[i];
+                Vector3 a = new Vector3(r.ax, 0.06f, r.az);
+                Vector3 b = new Vector3(r.bx, 0.06f, r.bz);
+                Vector3[] path = { a, b };
+                string st = string.IsNullOrEmpty(r.street) ? "Hamidiye" : r.street;
+
+                // Rotate rich Istanbul neighborhood demographics across every outer sector
+                int slot = i % 10;
+                CitizenArchetype arch;
+                string dispName;
+                string roleTr;
+                string roleEn;
+                float speed;
+                string[] linesTr;
+                string[] linesEn;
+
+                if (slot == 0 || slot == 5)
+                {
+                    arch = CitizenArchetype.Mother;
+                    dispName = wideFemaleNames[femaleIdx++ % wideFemaleNames.Length];
+                    roleTr = "Hamidiye Sakini";
+                    roleEn = "Hamidiye Resident";
+                    speed = UnityEngine.Random.Range(1.42f, 1.72f);
+                    linesTr = new[]
+                    {
+                        $"{st} tarafı bugün çok sakin ve güzel!",
+                        "Mahallemiz büyüdükçe yürüyüş yapacak sokaklarımız da arttı.",
+                        "Hayırlı günler komşu, alışverişten dönüyorum."
+                    };
+                    linesEn = new[]
+                    {
+                        $"{st} is so peaceful and sunny today!",
+                        "So many lovely neighborhood streets to stroll around now.",
+                        "Good day neighbor, heading home from shopping."
+                    };
+                }
+                else if (slot == 1 || slot == 6)
+                {
+                    arch = CitizenArchetype.Father;
+                    dispName = wideMaleNames[maleIdx++ % wideMaleNames.Length];
+                    roleTr = "Mahalle Komşusu";
+                    roleEn = "Local Neighbor";
+                    speed = UnityEngine.Random.Range(1.52f, 1.85f);
+                    linesTr = new[]
+                    {
+                        $"Selamlar komşu! {st} civarında hava mis gibi.",
+                        "Hamidiye'nin her sokağını ezbere bilirim, aradığın yer varsa sor!",
+                        "Akşam üstü Petrol Yolu'ndan yürüyüp çay içeceğiz."
+                    };
+                    linesEn = new[]
+                    {
+                        $"Hey neighbor! Great breeze down along {st}.",
+                        "I know every street in Hamidiye by heart!",
+                        "Taking an evening walk toward Petrol Yolu for tea."
+                    };
+                }
+                else if (slot == 2)
+                {
+                    arch = CitizenArchetype.ElderMan;
+                    dispName = wideMaleNames[maleIdx++ % wideMaleNames.Length];
+                    roleTr = "Mahalle Büyüğü";
+                    roleEn = "Neighborhood Elder";
+                    speed = UnityEngine.Random.Range(1.08f, 1.26f);
+                    linesTr = new[]
+                    {
+                        $"Hoş geldin evladım, {st} bizim eski mahallemizdir.",
+                        "Hacı Ömer Camii'nden geliyorum, Allah sağlık sıhhat versin.",
+                        "Eskiden buralar hep bahçeydi, şimdi ne güzel sokaklar oldu."
+                    };
+                    linesEn = ElderLinesEn;
+                }
+                else if (slot == 3)
+                {
+                    arch = CitizenArchetype.Student;
+                    dispName = (i % 2 == 0) ? wideFemaleNames[femaleIdx++ % wideFemaleNames.Length] : wideMaleNames[maleIdx++ % wideMaleNames.Length];
+                    roleTr = "Öğrenci";
+                    roleEn = "Student";
+                    speed = UnityEngine.Random.Range(1.85f, 2.15f);
+                    linesTr = new[]
+                    {
+                        $"{st} üzerinden kütüphaneye geçiyorum, sınavlar yaklaşıyor!",
+                        "Sultanbeyli Halk Kütüphanesi'nde ders çalışmak çok rahat.",
+                        "Mevlana Ortaokulu tarafında arkadaşlar bekliyor!"
+                    };
+                    linesEn = StudentLinesEn;
+                }
+                else if (slot == 4)
+                {
+                    arch = CitizenArchetype.ElderWoman;
+                    dispName = wideFemaleNames[femaleIdx++ % wideFemaleNames.Length];
+                    roleTr = "Mahalle Teyzesi";
+                    roleEn = "Elder Neighbor";
+                    speed = UnityEngine.Random.Range(1.06f, 1.24f);
+                    linesTr = new[]
+                    {
+                        $"Kolay gelsin yavrum, {st} çok temiz olmuş maşallah.",
+                        "Komşuya uğradım, şimdi eve dönüyorum.",
+                        "Akşam serinliğinde sokakta yürümek iyi geliyor."
+                    };
+                    linesEn = ElderLinesEn;
+                }
+                else if (slot == 7)
+                {
+                    arch = CitizenArchetype.Courier;
+                    dispName = "Kurye " + wideMaleNames[maleIdx++ % wideMaleNames.Length].Split(' ')[0];
+                    roleTr = "Mahalle Kuryesi";
+                    roleEn = "Local Courier";
+                    speed = 2.38f;
+                    linesTr = new[] { $"{st} teslimatına yetişiyorum, kolay gelsin!", "Hamidiye'nin her sokağına sıcak sipariş götürüyoruz!" };
+                    linesEn = CourierLinesEn;
+                }
+                else if (slot == 8)
+                {
+                    arch = CitizenArchetype.Sweeper;
+                    dispName = wideMaleNames[maleIdx++ % wideMaleNames.Length];
+                    roleTr = "Temizlik Görevlisi";
+                    roleEn = "Street Sweeper";
+                    speed = 1.30f;
+                    linesTr = new[] { $"{st} kaldırımlarını tertemiz yaptık komşu!", "Hamidiye pırıl pırıl!" };
+                    linesEn = SweeperLinesEn;
+                }
+                else
+                {
+                    arch = CitizenArchetype.Zabita;
+                    dispName = "Zabıta " + wideMaleNames[maleIdx++ % wideMaleNames.Length].Split(' ')[0];
+                    roleTr = "Belediye Zabıtası";
+                    roleEn = "Municipal Officer";
+                    speed = 1.58f;
+                    linesTr = new[] { $"{st} bölgesinde devriyedeyiz, her şey yolunda.", "Hayırlı günler komşu!" };
+                    linesEn = ZabitaLinesEn;
+                }
+
+                SpawnCitizen(root, template, idSeq++, dispName, roleTr, roleEn, arch, path, speed, linesTr, linesEn, accessoryVariant: i);
+            }
+
+            // Extra neighborhood life right at the 5 real Google Maps Hamidiye landmarks (Mevlana School, Hacı Ömer Mosque, Library, Cafe!)
+            IReadOnlyList<HamidiyeFullStreetNetworkBuilder.LandmarkDto> lms = net.Landmarks;
+            if (lms != null)
+            {
+                for (int i = 0; i < lms.Count; i++)
+                {
+                    HamidiyeFullStreetNetworkBuilder.LandmarkDto lm = lms[i];
+                    Vector3 p0 = new Vector3(lm.x - 9f, 0.08f, lm.z + 10.5f);
+                    Vector3 p1 = new Vector3(lm.x + 9f, 0.08f, lm.z + 10.5f);
+                    if (lm.kind == "school")
+                    {
+                        SpawnCitizen(root, template, idSeq++, wideKidNames[kidIdx++ % wideKidNames.Length], "Öğrenci Çocuk", "School Kid",
+                            CitizenArchetype.ChildPlay, new[] { p0, p1 }, 2.55f, KidLinesTr, KidLinesEn, accessoryVariant: 1);
+                        if (!lowTier)
+                        {
+                            SpawnCitizen(root, template, idSeq++, wideKidNames[kidIdx++ % wideKidNames.Length], "Öğrenci Çocuk", "School Kid",
+                                CitizenArchetype.ChildPlay, new[] { p1, p0 }, 2.45f, KidLinesTr, KidLinesEn, accessoryVariant: 0);
+                        }
+                    }
+                    else if (lm.kind == "mosque")
+                    {
+                        SpawnCitizen(root, template, idSeq++, "Hacı Mustafa Amca", "Cami Cemaati", "Mosque Elder",
+                            CitizenArchetype.ElderMan, new[] { p0, p1 }, 1.15f, ElderLinesTr, ElderLinesEn, accessoryVariant: 2);
+                    }
+                    else if (lm.kind == "library")
+                    {
+                        SpawnCitizen(root, template, idSeq++, "Seda", "Kütüphane Okuru", "Library Student",
+                            CitizenArchetype.Student, new[] { p0, p1 }, 1.82f, StudentLinesTr, StudentLinesEn, accessoryVariant: 3);
+                    }
+                    else if (lm.kind == "cafe")
+                    {
+                        SpawnCitizen(root, template, idSeq++, "Berna", "Mahalle Sakini", "Cafe Visitor",
+                            CitizenArchetype.Mother, new[] { p0, p1 }, 1.50f, ParentLinesTr, ParentLinesEn, accessoryVariant: 1);
+                    }
+                }
+            }
         }
 
         // =====================================================================
@@ -1136,8 +1345,8 @@ namespace OurWorld.World
             bool en = LocalizationService.IsEnglish;
 
             _lodFrameBucket = (_lodFrameBucket + 1) & 3;
-            const float cullDistSq = 98f * 98f;
-            const float nearDistSq = 44f * 44f;
+            const float cullDistSq = 114f * 114f;
+            const float nearDistSq = 46f * 46f;
 
             for (int i = 0; i < _citizens.Count; i++)
             {
