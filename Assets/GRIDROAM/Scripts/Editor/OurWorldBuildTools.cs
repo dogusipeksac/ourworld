@@ -551,7 +551,7 @@ namespace OurWorld.Editor
                 string txt = File.ReadAllText(pbxPath);
                 var phaseMatch = System.Text.RegularExpressions.Regex.Match(
                     txt,
-                    @"([A-F0-9]{24})\s*/\* ShellScript \*/\s*=\s*\{\s*isa\s*=\s*PBXShellScriptBuildPhase;[^}]*?Crashlytics/run[^}]*?\};",
+                    @"([A-F0-9]{24})\s*/\* [^*]+ \*/\s*=\s*\{\s*isa\s*=\s*PBXShellScriptBuildPhase;(?:(?!\r?\n\t\t\};).)*?Crashlytics/run(?:(?!\r?\n\t\t\};).)*?\r?\n\t\t\};",
                     System.Text.RegularExpressions.RegexOptions.Singleline);
                 if (!phaseMatch.Success) return;
 
