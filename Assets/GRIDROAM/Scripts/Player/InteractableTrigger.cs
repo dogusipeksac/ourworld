@@ -41,7 +41,8 @@ namespace OurWorld.Player
         HomeDecorBoard,
         HomeMangal,
         FarmMachine,
-        FarmOrderBoard
+        FarmOrderBoard,
+        HouseLoot
     }
 
     /// <summary>

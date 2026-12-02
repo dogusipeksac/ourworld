@@ -164,6 +164,8 @@ namespace OurWorld.Core
             {
                 Data.farmPlots = new List<FarmPlotSaveEntry>();
             }
+            if (Data.houseLoot == null) Data.houseLoot = new List<HouseLootSaveEntry>();
+            Data.houseLoot.RemoveAll(e => e == null || string.IsNullOrEmpty(e.stashId));
             if (Data.farmMachineJobs == null) Data.farmMachineJobs = new List<FarmMachineJobSaveEntry>();
             if (Data.farmOrders == null) Data.farmOrders = new List<FarmOrderSaveEntry>();
             for (int i = 0; i < Data.farmOrders.Count; i++)

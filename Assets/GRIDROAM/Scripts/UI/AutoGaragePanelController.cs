@@ -323,8 +323,43 @@ namespace OurWorld.UI
 
         private void HandleRepairStepClicked()
         {
-            if (AutoGarageWorkshopManager.Instance == null) return;
-            AutoGarageWorkshopManager.Instance.AdvanceRepairStep(out bool completed, out string msg);
+            AutoGarageWorkshopManager ws = AutoGarageWorkshopManager.Instance;
+            if (ws == null) return;
+            if (!ws.HasActiveCustomer)
+            {
+                ws.AdvanceRepairStep(out _, out string waitMsg);
+                if (_footerText != null) _footerText.text = waitMsg;
+                return;
+            }
+            // Hands-on repair: diagnosis + a skill mini-game for each step.
+            RepairMiniGamePanel.EnsureInstance().Begin(ws.ActiveOrder, ws.CurrentStepIndex, OnRepairStepPlayed);
+        }
+
+        private void OnRepairStepPlayed(float quality)
+        {
+            AutoGarageWorkshopManager ws = AutoGarageWorkshopManager.Instance;
+            if (ws == null) return;
+            CustomerRepairOrder order = ws.ActiveOrder;
+            ws.AdvanceRepairStep(out bool completed, out string msg);
+            if (completed)
+            {
+                float avg = RepairMiniGamePanel.ConsumeAverageQuality();
+                bool en = IsEn;
+                if (avg >= 0.8f)
+                {
+                    int tip = Mathf.RoundToInt(order.RewardTl * (avg - 0.6f));
+                    SaveManager.Instance?.AddMoney(tip);
+                    SaveManager.Instance?.Save();
+                    NeighborhoodReputation.AddReputation(4);
+                    msg += en ? $"  Master work — tip +{tip} ₺!" : $"  Usta işi — bahşiş +{tip} ₺!";
+                }
+                else if (avg < 0.45f)
+                {
+                    NeighborhoodReputation.DeductReputation(3);
+                    msg += en ? "  The customer isn't happy with the sloppy job." : "  Müşteri özensiz işten memnun kalmadı.";
+                }
+                PlayerModeController.Instance?.RaiseStatusMessage(msg);
+            }
             if (_footerText != null) _footerText.text = msg;
             RefreshAll();
 

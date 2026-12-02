@@ -201,6 +201,8 @@ namespace OurWorld.Player
             {
                 case InteractableKind.Door:
                 {
+                    LockedHouseDoor lockedDoor = target.GetComponentInParent<LockedHouseDoor>();
+                    if (lockedDoor != null && lockedDoor.HandleInteract(this)) return true;
                     DoorInteractable door = target.GetComponentInParent<DoorInteractable>();
                     door?.Toggle(ActiveWorldPosition, footController != null ? footController.Humanoid : null);
                     return true;
@@ -379,6 +381,13 @@ namespace OurWorld.Player
                 case InteractableKind.FarmBoard:
                     FarmPanelController.EnsureInstance().Open();
                     return true;
+
+                case InteractableKind.HouseLoot:
+                {
+                    HouseLootStash stash = target.GetComponentInParent<HouseLootStash>();
+                    stash?.Interact(this);
+                    return true;
+                }
 
                 case InteractableKind.FarmMachine:
                 case InteractableKind.FarmOrderBoard:

@@ -28,6 +28,24 @@ namespace OurWorld.World
 
         public bool IsOpen => _isOpen;
 
+        /// <summary>Locked doors never auto-open and ignore Toggle (see <see cref="LockedHouseDoor"/>).</summary>
+        public bool IsLocked { get; set; }
+
+        /// <summary>Opens the door regardless of the lock (knock answered / door kicked in).</summary>
+        public void ForceOpen(Vector3 interactorWorldPos)
+        {
+            _autoOpened = false;
+            _manualCooldown = 1.0f;
+            SetOpenState(true, interactorWorldPos);
+        }
+
+        /// <summary>Closes the door (used when a house is locked up again).</summary>
+        public void ForceClose()
+        {
+            _autoOpened = false;
+            if (_isOpen) SetOpenState(false, transform.position);
+        }
+
         public void Configure(Transform pivot, Transform panel, float angleDeg = 106f, float durationSec = 0.35f)
         {
             doorPivot = pivot;
@@ -79,6 +97,8 @@ namespace OurWorld.World
                 _manualCooldown -= Time.deltaTime;
                 return;
             }
+
+            if (IsLocked) return;
 
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null || mode.CurrentMode != ControlMode.OnFoot)
@@ -139,6 +159,7 @@ namespace OurWorld.World
 
         public void Toggle(Vector3 interactorWorldPos, ProceduralHumanoid interactor = null)
         {
+            if (IsLocked) return;
             _autoOpened = false;
             _manualCooldown = 2.0f;
             EnsureInitialized();

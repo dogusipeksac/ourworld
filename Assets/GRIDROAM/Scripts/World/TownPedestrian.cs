@@ -8,6 +8,17 @@ using UnityEngine;
 
 namespace OurWorld.World
 {
+    /// <summary>Hand pose used while a citizen performs a job micro-action.</summary>
+    public enum CitizenWorkPose
+    {
+        None = 0,
+        Phone = 1,
+        Sweep = 2,
+        Hammer = 3,
+        Carry = 4,
+        Arrange = 5
+    }
+
     public enum CitizenBrainState
     {
         Patrol = 0,
@@ -200,6 +211,7 @@ namespace OurWorld.World
         private float _activityCooldown;
         private Vector3 _activityLookTarget;
         private bool _activityCheckingPhone;
+        private CitizenWorkPose _activityWorkPose;
         private TownPedestrian _helpingVictim;
         private float _helpTimer;
         private float _eventReactCooldown;
@@ -227,6 +239,34 @@ namespace OurWorld.World
         public CitizenBrainState CurrentBrainState => _brainState;
         public string CitizenName => citizenName;
         public string CitizenRole => citizenRole;
+
+        /// <summary>Occupation label assigned by <see cref="CitizenLifeManager"/> (empty until assigned).</summary>
+        public string Occupation { get; set; } = string.Empty;
+
+        /// <summary>True while the citizen is just walking its route and can be given a job micro-action.</summary>
+        public bool CanBeginWorkActivity =>
+            isActiveAndEnabled && _activityTimer <= 0f && _occupiedSeat == null && !_isAirborne && _helpTimer <= 0f &&
+            (_brainState == CitizenBrainState.Patrol || _brainState == CitizenBrainState.DailyActivity);
+
+        /// <summary>
+        /// Stops on the route for a short job action (sweeping, hammering, carrying, arranging goods, phone call)
+        /// facing <paramref name="lookTarget"/>, optionally saying a line. Driven by <see cref="CitizenLifeManager"/>.
+        /// </summary>
+        public bool BeginWorkActivity(Vector3 lookTarget, float duration, CitizenWorkPose pose, string line)
+        {
+            if (!CanBeginWorkActivity || IsRaining()) return false;
+            _activityCheckingPhone = pose == CitizenWorkPose.Phone;
+            _activityWorkPose = pose;
+            _activityLookTarget = lookTarget;
+            _activityTimer = Mathf.Max(1.5f, duration);
+            _activityCooldown = Mathf.Max(_activityCooldown, duration + 12f);
+            _brainState = CitizenBrainState.DailyActivity;
+            if (!string.IsNullOrEmpty(line) && !NpcDialogueBrain.WasRecentlySaidBy(transform, line))
+            {
+                NpcSpeechBubbleManager.Say(transform, citizenName, line, Mathf.Min(3.4f, duration), NpcBubbleMood.Friendly);
+            }
+            return true;
+        }
         public string VendorShopId => vendorShopId;
         public bool HasGrudge => _grudgeTimer > 0f;
         public bool IsFollowingPlayer => _followPlayerTimer > 0f;
@@ -1763,6 +1803,7 @@ namespace OurWorld.World
             if (IsRaining() || _activityTimer <= 0f)
             {
                 _activityTimer = 0f;
+                _activityWorkPose = CitizenWorkPose.None;
                 ClearDualHandPose();
                 _brainState = CitizenBrainState.Patrol;
                 return;
@@ -1781,7 +1822,11 @@ namespace OurWorld.World
             if (humanoid != null)
             {
                 humanoid.SetLocomotion(turning ? 0.45f : 0f, true, 0f);
-                if (_activityCheckingPhone)
+                if (_activityWorkPose != CitizenWorkPose.None && _activityWorkPose != CitizenWorkPose.Phone)
+                {
+                    ApplyWorkPose();
+                }
+                else if (_activityCheckingPhone)
                 {
                     // Realistic smartphone-checking posture: right hand raised in front of chest, head glancing down!
                     Vector3 phonePos = transform.position + transform.forward * 0.34f + transform.right * 0.08f + Vector3.up * 1.18f;
@@ -1791,6 +1836,56 @@ namespace OurWorld.World
                 else
                 {
                     humanoid.SetLookAtPoint(true, _activityLookTarget);
+                }
+            }
+        }
+
+        private void ApplyWorkPose()
+        {
+            Vector3 fwd = transform.forward;
+            Vector3 right = transform.right;
+            Vector3 root = transform.position;
+            float t = Time.time;
+            switch (_activityWorkPose)
+            {
+                case CitizenWorkPose.Sweep:
+                {
+                    // Both hands low on an imaginary broom, swinging side to side.
+                    float sw = Mathf.Sin(t * 3.4f) * 0.28f;
+                    Vector3 l = root + fwd * 0.38f + right * (sw - 0.10f) + Vector3.up * 0.95f;
+                    Vector3 r = root + fwd * 0.48f + right * (sw * 1.4f + 0.12f) + Vector3.up * 0.62f;
+                    humanoid.SetDualHandAction(true, l, r, 0.8f, 0.8f, 14f, 18f, 0.04f);
+                    humanoid.SetLookAtPoint(true, root + fwd * 1.3f + right * sw);
+                    break;
+                }
+                case CitizenWorkPose.Hammer:
+                {
+                    // Left hand holds the work, right hand hammers up and down.
+                    float k = Mathf.Abs(Mathf.Sin(t * 5.2f));
+                    Vector3 l = root + fwd * 0.50f - right * 0.10f + Vector3.up * 1.05f;
+                    Vector3 r = root + fwd * 0.46f + right * 0.14f + Vector3.up * (1.05f + k * 0.38f);
+                    humanoid.SetDualHandAction(true, l, r, 0.75f, 0.9f, 8f, 12f, 0f);
+                    humanoid.SetLookAtPoint(true, l);
+                    break;
+                }
+                case CitizenWorkPose.Carry:
+                {
+                    // Carrying a crate / bags in front of the chest.
+                    Vector3 l = root + fwd * 0.36f - right * 0.18f + Vector3.up * 1.08f;
+                    Vector3 r = root + fwd * 0.36f + right * 0.18f + Vector3.up * 1.08f;
+                    humanoid.SetDualHandAction(true, l, r, 0.85f, 0.85f, -4f, 0f, 0f);
+                    humanoid.SetLookAtPoint(true, _activityLookTarget);
+                    break;
+                }
+                case CitizenWorkPose.Arrange:
+                {
+                    // Reaching out to a shelf / counter / tray and adjusting things.
+                    float k = Mathf.Sin(t * 2.2f);
+                    Vector3 l = root + fwd * 0.55f - right * (0.20f + k * 0.06f) + Vector3.up * 1.15f;
+                    Vector3 r = root + fwd * 0.58f + right * (0.20f - k * 0.06f) + Vector3.up * (1.20f + k * 0.08f);
+                    humanoid.SetDualHandAction(true, l, r, 0.7f, 0.8f, 10f, 8f, 0f);
+                    humanoid.SetLookAtPoint(true, root + fwd * 0.8f + Vector3.up * 1.1f);
+                    break;
                 }
             }
         }

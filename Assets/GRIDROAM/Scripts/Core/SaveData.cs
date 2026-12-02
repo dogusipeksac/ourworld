@@ -12,6 +12,14 @@ namespace OurWorld.Core
         public float b = 1f;
     }
 
+    /// <summary>When a house stash was last searched (real time) so it refills only after a cooldown.</summary>
+    [Serializable]
+    public class HouseLootSaveEntry
+    {
+        public string stashId = string.Empty;
+        public long lastLootUtc;
+    }
+
     [Serializable]
     public class FarmPlotSaveEntry
     {
@@ -150,6 +158,11 @@ namespace OurWorld.Core
         public List<FarmOrderSaveEntry> farmOrders = new List<FarmOrderSaveEntry>();
         public int totalFarmOrdersDelivered;
         public int totalFarmGoodsProduced;
+
+        // Locked houses / break-ins
+        public List<HouseLootSaveEntry> houseLoot = new List<HouseLootSaveEntry>();
+        public int totalBreakIns;
+        public int totalLootMoney;
 
         // Phase 2: No:73 Auto Repair Workshop & Car Modification
         public int carPaintIndex = -1;
