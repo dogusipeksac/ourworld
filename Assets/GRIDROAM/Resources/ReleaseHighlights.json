@@ -1,9 +1,31 @@
 {
-  "version": "1.0.10",
-  "buildCode": 10,
-  "headerTr": "YENİ SÜRÜM · v1.0.10",
-  "headerEn": "WHAT'S NEW · v1.0.10",
+  "version": "1.0.13",
+  "buildCode": 13,
+  "headerTr": "YENİ SÜRÜM · v1.0.13",
+  "headerEn": "WHAT'S NEW · v1.0.13",
   "items": [
+    {
+      "id": "realistic_jobs_and_feel",
+      "category": "mechanic",
+      "requestedBy": "Simülasyon & Mahalle Severler",
+      "titleTr": "Gerçekçi İş Mekanikleri, Fiziksel Animasyonlar & Hissiyat!",
+      "titleEn": "Realistic Job Mechanics, Physical Work Motions & Tactile Feel!",
+      "descriptionTr": "Pizza teslimatında 92°C sıcaklık takibi, bagaj kasası ve zile basıp elden teslim bahşişi; Takside kapıya yürüyen 3D kabin içi yolcu ve % Konfor; No:73 Oto Tamir'de havalı somun sökme tabancası, kıvılcım ve sprey boya; ruloyla duvar boyama ve maşayla sokak temizliği eklendi!",
+      "descriptionEn": "Pizza delivery now tracks 92°C heat, trunk cargo & doorbell handoff tips; Taxi features real walk-up boarding, 3D seated cabin passengers & % Comfort; No:73 Garage adds pneumatic wrench bursts, sparks & spray paint; plus wall-roller painting & litter tongs!",
+      "tagsTr": [ "92°C Sıcak Pizza", "Kabin İçi Taksi Yolcusu", "Fiziksel Ustalık & Sesler" ],
+      "tagsEn": [ "92°C Hot Pizza", "3D Seated Passenger", "Tactile Work & Foley" ]
+    },
+    {
+      "id": "sultanbeyli_act2_stories",
+      "category": "world",
+      "requestedBy": "Hikâye & Esnaf Kültürü Tutkunları",
+      "titleTr": "Yeni Sultanbeyli Mahalle Hikâyeleri & Doğal Karakter Hareketleri",
+      "titleEn": "New Neighborhood Story Arcs & Lifelike Character Motion",
+      "descriptionTr": "Taş Fırın Sabahı, Fatih Bulvarı Yol Yardım Ustası ve Mahalle Esnaf Defteri görev zincirleri eklendi! Elde koli taşıma ağırlığı, araç kapısı süspansiyon esnemesi, esnaf selamlaşmaları, temiz sürüş ustalığı bonusu ve yenilenen akıcı karakter animasyonlarıyla sokaklar çok daha canlı.",
+      "descriptionEn": "Experience 3 new grounded story arcs: Stone Bakery Dawn, Boulevard Roadside Assist & Tradesman's Ledger! Weighted crate carrying, car door suspension jolt, face-to-face greetings, +15% clean-driving bonus & natural motion bring every street to life.",
+      "tagsTr": [ "3 Yeni Esnaf Hikâyesi", "Koli Taşıma & Süspansiyon", "+%15 Temiz Sürüş" ],
+      "tagsEn": [ "3 New Story Arcs", "Weighted Carry & Jolt", "+15% Clean Driving" ]
+    },
     {
       "id": "atlas_avm_5floors",
       "category": "world",
@@ -14,28 +36,6 @@
       "descriptionEn": "Explore 5 levels via glass panoramic elevator & escalators: 5M Market, StarBean Coffee, Atlas Waikiki (8 jacket styles), TeknoCell, 6-restaurant Food Court, live CineAtlas Movie Theater, JoyPark Arcade & Ennjoy Rooftop Cafe!",
       "tagsTr": [ "18 Gerçek Mağaza", "CineAtlas Sinema", "Panoramik Asansör" ],
       "tagsEn": [ "18 Walk-In Stores", "CineAtlas Theater", "Glass Elevator" ]
-    },
-    {
-      "id": "expanded_streets_smart_npcs",
-      "category": "mechanic",
-      "requestedBy": "Keşif & Mahalle Severler",
-      "titleTr": "2 Yeni Gerçek Sokak, Zeki NPC'ler & Genişleyen Keşif",
-      "titleEn": "2 New Real Streets, Smart NPCs & Map-Wide Discovery",
-      "descriptionTr": "Havadis ve Kadife Sokakları haritaya eklendi, tüm ev girişleri ferahlatıldı. Artık her sokaktaki komşuyla sohbet edebilir, yol tarifi alıp haritada işaretletebilir, mini iyilik yapıp birlikte yürüyebilirsin!",
-      "descriptionEn": "Havadis and Kadife Streets expand the map with cleared home doorways. Chat with any neighbor, ask for pinned directions, run mini favors, or invite them to stroll with you!",
-      "tagsTr": [ "Havadis & Kadife Sk.", "Etkileşimli Zeki NPC", "Harita Geneli Görevler" ],
-      "tagsEn": [ "Havadis & Kadife St.", "Interactive Smart NPCs", "Map-Wide Missions" ]
-    },
-    {
-      "id": "map_wide_vehicles_and_ui",
-      "category": "update",
-      "requestedBy": "Arayüz & Sürüş Tutkunları",
-      "titleTr": "Haritaya Yayılan Araçlar & Yenilenen Flagship Arayüz",
-      "titleEn": "Map-Wide Vehicles & Unified Flagship UI",
-      "descriptionTr": "Görevler, taksi durakları, 7 bisiklet, 5 motosiklet, arabalar ve 15 altın hatıra tüm mahalleye dağıtıldı. HUD, telefon rehberi, minimap ve tüm paneller yeni gece arduvazı & turkuaz tasarımla yenilendi.",
-      "descriptionEn": "Missions, taxi stops, 7 bicycles, 5 motorcycles, cars & 15 golden memories now span the entire district. HUD, phone guide, minimap, and all overlays share the sleek night-slate & turquoise UI.",
-      "tagsTr": [ "7 Bisiklet · 5 Motor", "15 Hatıra & Bölge", "Yeni Flagship HUD" ],
-      "tagsEn": [ "7 Bikes · 5 Motorcycles", "15 Memories & Landmarks", "New Flagship HUD" ]
     },
     {
       "id": "your_name_next",

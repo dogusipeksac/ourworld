@@ -147,7 +147,7 @@ namespace OurWorld.World
 
             _lastOffenseTime = Time.time;
             _heatScore = Mathf.Clamp(_heatScore + heatDelta, 0f, 8f);
-            PoliceWantedSystem.Instance?.AddCrimeHeat(heatDelta, worldPos, targetLabel);
+            PoliceWantedSystem.EnsureInstance()?.AddCrimeHeat(heatDelta, worldPos, targetLabel);
 
             if (repPenalty > 0)
             {

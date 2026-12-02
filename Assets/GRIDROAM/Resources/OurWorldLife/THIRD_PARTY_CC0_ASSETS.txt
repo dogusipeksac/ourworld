@@ -25,6 +25,11 @@ Our World — Commercial-Safe 3D Models & Skeletal Animations Manifest
    Customized, decimated for mobile, grounded & URP-normalized in Blender 5.3.0:
    - OW_ParkBench.fbx         <- Poly Haven painted_wooden_bench_1k.gltf (decimated mobile park bench)
    - OW_IstanbulLantern.fbx   <- Poly Haven Lantern_01_1k.gltf (brass street/plaza lantern + warm glass core)
+   - OW_MossyRockCluster.fbx  <- Poly Haven rock_moss_set_01_1k.gltf (3 scanned rocks, decimated to ~2.3k tris; ph_rock_moss_* textures)
+   - OW_StreetUtilityBox.fbx  <- Poly Haven utility_box_02_1k.gltf (decimated to 2.6k tris, repainted grey with Turkish TEHLİKE sticker; ph_utility_box_* textures)
+   - OW_MonoblocChair.fbx     <- Poly Haven plastic_monobloc_chair_01_1k.gltf (1.2k tris; ph_monobloc_chair_* textures)
+   - OW_PlasticCrate.fbx      <- Poly Haven plastic_crate_02_1k.gltf (1.4k tris; ph_plastic_crate_* textures)
+   - OW_TrashBag.fbx          <- Poly Haven trashbag_1k.gltf (1.1k tris; ph_trashbag_* textures)
    - Resources/OurWorldTheme/Textures/ph_* (1K Albedo + NormalGL PBR sets):
      clay_plaster, cobblestone_02, asphalt_02, grass_ground, coast_sand_02, clay_roof_tiles_02, oak_wood_planks
 
@@ -36,3 +41,12 @@ Our World — Commercial-Safe 3D Models & Skeletal Animations Manifest
    - OW_FarmGoat.fbx          <- Original sculpted Horned Anatolian Farm Goat + 8-bone Armature (Idle, Walk, Eating, Happy)
    - OW_SimitCart.fbx, OW_TeaGardenSet.fbx, OW_IstanbulFountain.fbx, OW_PlaneTree.fbx, OW_CypressTree.fbx,
      OW_ShopAwning.fbx, OW_FlowerPlanter.fbx, OW_DivingBoard.fbx <- Original Blender 5.3.0 Istanbul Mahalle & Sports Props
+
+5. Adobe Mixamo (https://www.mixamo.com — royalty-free for personal, commercial and non-profit projects
+   per Adobe's Mixamo FAQ/terms; raw files may not be redistributed or resold as standalone assets)
+   - Art/Mixamo/Remy.fbx (player "Deniz" rig, FBX for Unity, T-pose, Humanoid)
+   - Art/Mixamo/Remy@Idle, @Walking (in place), @Running (in place), @Jump (in place), @Punching,
+     @CrouchedWalking (in place), @DiveRoll — wired by MixamoCharacterImporterTool into Mixamo_Deniz_Controller
+   - Art/Mixamo/NPC/<Baris|Emre|Selim|Kaan|Ayla|Defne|Elif>/ — Mixamo characters (Ch01, Ch23, Ch33, Ch08 Adam, Ch27, Ch37, Ch02 Sophie)
+     decimated to ~12-14k tris in Blender 5.3.0 with 1K/512 textures; prefabs in Resources/OurWorldCharacters/Mixamo
+   - Art/Mixamo/NPC/Anims/Npc@Talking, @Waving, @HitReaction, @Terrified, @SittingIdle (Without Skin)

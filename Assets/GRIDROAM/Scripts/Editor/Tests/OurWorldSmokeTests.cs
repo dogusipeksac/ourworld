@@ -359,6 +359,35 @@ namespace OurWorld.Editor.Tests
         }
 
         [Test]
+        public void SultanbeyliGtaLoop_SaveQuotaAndPoliceConfig_AreValid()
+        {
+            Assert.IsTrue(OurWorld.World.PoliceWantedSystem.PoliceSystemEnabled, "Mobile PoliceWantedSystem must be enabled");
+            Assert.AreEqual(3, OurWorld.World.PoliceWantedSystem.MaxWantedStars, "Compact mobile Wanted Stars should be capped at 3");
+            Assert.AreEqual(3, SultanbeyliGtaChainController.ChainMissionIds.Length, "Sultanbeyli GTA chain must expose 3 missions");
+            Assert.AreEqual(6, SultanbeyliGtaChainController.AllStoryChainIds.Length, "Sultanbeyli extended realistic story chain must expose 6 missions (Act I + Act II)");
+            Assert.AreEqual(3, OurWorld.Jobs.JobManager.MaxShiftsPerJobInWindow);
+            Assert.AreEqual(600, OurWorld.Jobs.JobManager.MaxSideJobCashInWindowTl);
+
+            SaveData src = new SaveData
+            {
+                sultanbeyliChainInitialized = true,
+                savedInFreeRoam = false,
+                savedActiveMissionId = SultanbeyliGtaChainController.Mission2Id,
+                sideJobWindowStartPlaySec = 120f,
+                sideJobWindowEarnedTl = 410,
+                taxiShiftsInWindow = 2
+            };
+            string json = JsonUtility.ToJson(src);
+            SaveData dst = JsonUtility.FromJson<SaveData>(json);
+            Assert.IsNotNull(dst);
+            Assert.IsTrue(dst.sultanbeyliChainInitialized);
+            Assert.IsFalse(dst.savedInFreeRoam);
+            Assert.AreEqual(SultanbeyliGtaChainController.Mission2Id, dst.savedActiveMissionId);
+            Assert.AreEqual(410, dst.sideJobWindowEarnedTl);
+            Assert.AreEqual(2, dst.taxiShiftsInWindow);
+        }
+
+        [Test]
         public void MainScene_HasCoreSystems_AndZeroMissingScripts()
         {
             Assert.Greater(EditorBuildSettings.scenes.Length, 0, "Build Settings must have at least one scene");

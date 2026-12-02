@@ -342,15 +342,19 @@ namespace OurWorld.World
             if (template == null) return;
             if (_rivalTop == null)
             {
-                _rivalTop = Instantiate(template, transform);
+                Color c1 = new Color(0.92f, 0.30f, 0.22f);
+                _rivalTop = ProceduralHumanoid.CloneVisible(template, transform);
                 _rivalTop.name = "SwimRival_Lane1";
-                TintRival(_rivalTop, new Color(0.92f, 0.30f, 0.22f));
+                TintRival(_rivalTop, c1);
+                MixamoNpcSkin.TryAttach(_rivalTop, CharacterArchetype.SportyYouth, c1, leatherCoat: false, tintStrength: 0.85f);
             }
             if (_rivalBot == null)
             {
-                _rivalBot = Instantiate(template, transform);
+                Color c2 = new Color(0.96f, 0.72f, 0.14f);
+                _rivalBot = ProceduralHumanoid.CloneVisible(template, transform);
                 _rivalBot.name = "SwimRival_Lane3";
-                TintRival(_rivalBot, new Color(0.96f, 0.72f, 0.14f));
+                TintRival(_rivalBot, c2);
+                MixamoNpcSkin.TryAttach(_rivalBot, CharacterArchetype.SportyYouth, c2, leatherCoat: false, tintStrength: 0.85f);
             }
             _rivalTop.gameObject.SetActive(true);
             _rivalBot.gameObject.SetActive(true);

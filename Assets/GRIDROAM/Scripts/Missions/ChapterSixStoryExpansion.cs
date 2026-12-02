@@ -307,7 +307,7 @@ namespace OurWorld.Missions
 
         private Transform SpawnStoryNpc(string anchorId, string objName, string promptTr, string promptEn, ProceduralHumanoid template, Vector3 pos, float yaw, Color shirtColor)
         {
-            ProceduralHumanoid hum = Instantiate(template, transform);
+            ProceduralHumanoid hum = ProceduralHumanoid.CloneVisible(template, transform);
             hum.name = objName;
             hum.transform.position = pos;
             hum.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
@@ -332,6 +332,7 @@ namespace OurWorld.Missions
                     }
                 }
             }
+            MixamoNpcSkin.TryAttach(hum, CharacterArchetype.CasualMale, shirtColor, leatherCoat: false, tintStrength: 0.72f);
 
             hum.gameObject.AddComponent<WorldAnchor>().Configure(anchorId, 3.4f, new Vector3(0f, 2.25f, 0f));
             InteractableTrigger trig = hum.gameObject.AddComponent<InteractableTrigger>();

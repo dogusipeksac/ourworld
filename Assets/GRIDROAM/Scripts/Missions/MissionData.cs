@@ -68,8 +68,11 @@ namespace OurWorld.Missions
         public float setTimeOfDayHours = -1f;
 
         [Header("GTA Action Step Settings (Chapter 7-8)")]
-        [Tooltip("For EvadePolice steps: Wanted Star level (1-5) triggered when the step starts.")]
+        [Tooltip("For EvadePolice steps: Wanted Star level (1-3) triggered when the step starts.")]
         public int wantedStarsToTrigger = 0;
+
+        [Tooltip("If true, player cannot complete this delivery/arrival zone while Police Wanted Level > 0.")]
+        public bool requiresClearWanted = false;
 
         [Tooltip("For DefeatHostiles steps: number of gang hostiles to knock out.")]
         public int hostileCount = 0;

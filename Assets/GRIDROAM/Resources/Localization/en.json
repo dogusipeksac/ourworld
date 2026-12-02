@@ -643,11 +643,11 @@
     },
     {
       "key": "ui.hud.freeroam_objective",
-      "value": "Explore Europe & Asia, drive across the Bosphorus Bridge, or swim to Maiden's Tower!"
+      "value": "Explore all 7 districts, take ★ street missions, work realistic local jobs, or climb Aydos Castle!"
     },
     {
       "key": "ui.hud.keys_locked",
-      "value": "Locked — Get the keys from Marco at the garage."
+      "value": "Locked — Get the keys from Master Kemal at Auto Repair No:73."
     },
     {
       "key": "ui.hud.mission_complete",
@@ -719,7 +719,7 @@
     },
     {
       "key": "ui.mailbox.inspect",
-      "value": "Cinarli Town Post — A few letters and postcards inside."
+      "value": "Hamidiye District Post — A water bill and a warm postcard from neighbors inside."
     },
     {
       "key": "ui.fuel.stop_first",
@@ -747,15 +747,15 @@
     },
     {
       "key": "ui.shop.cafe_title",
-      "value": "Cinar Café"
+      "value": "Mürşit Tea & Café"
     },
     {
       "key": "ui.shop.market_title",
-      "value": "Town Market"
+      "value": "Selman Market No:58"
     },
     {
       "key": "ui.shop.pizza_title",
-      "value": "Cinarli Pizza"
+      "value": "Hamidiye Hot Pizza"
     },
     {
       "key": "ui.shop.status_line",
@@ -799,35 +799,35 @@
     },
     {
       "key": "job.pizza.loc",
-      "value": "Main Street · PİZZA"
+      "value": "Fatih Blvd · PİZZA"
     },
     {
       "key": "job.taxi.loc",
-      "value": "Town Square Rank"
+      "value": "Clock Tower Taxi Rank"
     },
     {
       "key": "job.cleanup.loc",
-      "value": "Clock Tower Plaza"
+      "value": "Fatih Blvd · Clock Tower"
     },
     {
       "key": "job.paint.loc",
-      "value": "Residential Quarter Entrance"
+      "value": "Selman Street Entrance"
     },
     {
       "key": "job.pizza.desc",
-      "value": "Main Street Pizzeria · Deliver hot pizzas by car (40 ₺ + time bonus)"
+      "value": "Hot Pizza Courier · Keep it piping hot, ring the doorbell on foot (+doorstep tip)"
     },
     {
       "key": "job.taxi.desc",
-      "value": "Town Square Rank · Pick up passengers and drive safely (distance + bonus)"
+      "value": "Sultanbeyli Taxi · Seat passengers up front and drive smoothly (+comfort tip)"
     },
     {
       "key": "job.cleanup.desc",
-      "value": "Clock Tower · Collect 10 litter items on foot (5 ₺ per item)"
+      "value": "Municipal Cleanup · Grab 10 street litter items with tongs & sack (5 ₺ per item)"
     },
     {
       "key": "job.paint.desc",
-      "value": "Residential Quarter · Paint the requested house colour (60 ₺)"
+      "value": "Exterior House Painter · Dip your roller & paint the requested facade (60 ₺)"
     },
     {
       "key": "job.blocked_by_mission",
@@ -951,7 +951,7 @@
     },
     {
       "key": "ui.phone.title",
-      "value": "Town Guide"
+      "value": "Sultanbeyli Guide"
     },
     {
       "key": "ui.phone.tab_map",
@@ -2155,19 +2155,19 @@
     },
     {
       "key": "ui.menu.play_new",
-      "value": "ENTER HAMIDIYE"
+      "value": "START GAME"
     },
     {
       "key": "ui.menu.play_continue",
-      "value": "CONTINUE"
+      "value": "START GAME"
     },
     {
       "key": "ui.menu.play_resume",
-      "value": "RESUME"
+      "value": "RESUME GAME"
     },
     {
       "key": "ui.menu.play_new_sub",
-      "value": "Selman Street No:48 · New Life"
+      "value": "Sultanbeyli Open World · Play Now"
     },
     {
       "key": "ui.menu.nav_districts",

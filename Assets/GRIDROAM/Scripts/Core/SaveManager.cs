@@ -108,7 +108,12 @@ namespace OurWorld.Core
             }
             else
             {
-                Data = new SaveData();
+                Data = new SaveData
+                {
+                    sultanbeyliChainInitialized = true,
+                    savedInFreeRoam = true,
+                    hasVehicleKeys = true
+                };
             }
 
             LastMoneyDelta = 0;
@@ -178,6 +183,17 @@ namespace OurWorld.Core
             if (Data.dailyQuestDate == null)
             {
                 Data.dailyQuestDate = string.Empty;
+            }
+            if (Data.savedActiveMissionId == null)
+            {
+                Data.savedActiveMissionId = string.Empty;
+            }
+            if (!Data.sultanbeyliChainInitialized)
+            {
+                Data.sultanbeyliChainInitialized = true;
+                Data.savedInFreeRoam = true;
+                Data.savedActiveMissionId = string.Empty;
+                Data.hasVehicleKeys = true;
             }
             if (Data.backpackItems == null)
             {
@@ -447,7 +463,12 @@ namespace OurWorld.Core
 
         public void ResetSave()
         {
-            Data = new SaveData();
+            Data = new SaveData
+            {
+                sultanbeyliChainInitialized = true,
+                savedInFreeRoam = true,
+                hasVehicleKeys = true
+            };
             Data.ownedVehicleIds.Add("car_classic_sedan");
             OurWorld.World.ShootingRangeStore.ResetAll();
             LastMoneyDelta = 0;

@@ -849,6 +849,39 @@ namespace OurWorld.World
             }
         }
 
+        private void Start()
+        {
+            if (humanoid == null) return;
+
+            // Scene-baked adult citizens (Selman Sokağı, Meydan, Bulvar, Esnaf) automatically receive Mixamo skins too!
+            if (humanoid.GetComponent<MixamoNpcSkin>() == null && humanoid.transform.lossyScale.y >= 0.86f)
+            {
+                string nm = (citizenName ?? gameObject.name).ToLowerInvariant();
+                bool isFemale = nm.Contains("ayşe") || nm.Contains("fatma") || nm.Contains("zeynep") || nm.Contains("elif") ||
+                                nm.Contains("hatice") || nm.Contains("emine") || nm.Contains("merve") || nm.Contains("selin") ||
+                                nm.Contains("teyze") || nm.Contains("abla") || nm.Contains("hanım") || nm.Contains("nene") ||
+                                nm.Contains("defne") || nm.Contains("büşra") || nm.Contains("esra") || nm.Contains("sevgi");
+                bool isElder = nm.Contains("amca") || nm.Contains("teyze") || nm.Contains("dede") || nm.Contains("nene") || nm.Contains("hacı");
+                bool isVendor = !string.IsNullOrEmpty(vendorShopId) || nm.Contains("usta") || nm.Contains("esnaf") || nm.Contains("bakkal");
+
+                CharacterArchetype arch = isFemale
+                    ? (isElder ? CharacterArchetype.ElderFemale : CharacterArchetype.CasualFemale)
+                    : (isElder ? CharacterArchetype.ElderMale : (isVendor ? CharacterArchetype.Shopkeeper : CharacterArchetype.CasualMale));
+
+                MixamoNpcSkin.TryAttach(humanoid, arch, Color.white, leatherCoat: false, tintStrength: 0f);
+            }
+
+            // Guarantee non-Mixamo fallback / child humanoids never stay invisible!
+            if (humanoid.GetComponent<MixamoNpcSkin>() == null)
+            {
+                Renderer[] rends = humanoid.GetComponentsInChildren<Renderer>(true);
+                for (int i = 0; i < rends.Length; i++)
+                {
+                    if (rends[i] != null) rends[i].enabled = true;
+                }
+            }
+        }
+
         private void OnEnable()
         {
             if (!ActiveCitizens.Contains(this)) ActiveCitizens.Add(this);

@@ -505,12 +505,15 @@ namespace OurWorld.UI
         private Sprite _pillOutlineSprite;
         private Sprite _leftVignetteSprite;
         private Sprite _bottomVignetteSprite;
+        private Sprite _topVignetteSprite;
+        private Sprite _radialBackdropSprite;
         private Sprite _iconPlaySprite;
         private Sprite _iconPinSprite;
         private Sprite _iconSlidersSprite;
         private Sprite _iconSparkleSprite;
         private Sprite _iconMapSprite;
         private Sprite _iconMenuBarsSprite;
+        private Sprite _iconGlobeLangSprite;
         private Sprite _brandIconSprite;
         private bool _brandIconCreatedAtRuntime;
         private Font _uiFont;
@@ -524,14 +527,32 @@ namespace OurWorld.UI
         private GameObject _canvasObj;
         private Canvas _menuCanvas;
         private CanvasGroup _menuCanvasGroup;
+        private RectTransform _safeAreaRect;
+        private Vector2 _lastSafeRectSize = new Vector2(-1f, -1f);
         private RectTransform _leftRailRect;
+        private VerticalLayoutGroup _leftColumnLayout;
+        private LayoutElement _brandHeaderLayout;
+        private RectTransform _eyebrowRowRect;
+        private LayoutElement _playCardLayout;
+        private LayoutElement _navDistrictsLayout;
+        private LayoutElement _navSportsLayout;
+        private LayoutElement _navSettingsLayout;
+        private LayoutElement _utilityRowLayout;
         private GameObject _rightInfoRoot;
         private CanvasGroup _rightInfoGroup;
+        private RectTransform _topVistaCardRect;
+        private RectTransform _bottomProfileCardRect;
+        private GridLayoutGroup _statGridLayout;
         private GameObject _drawerHost;
+        private RectTransform _drawerHostRect;
         private CanvasGroup _drawerGroup;
+        private GridLayoutGroup _districtsGridLayout;
+        private GridLayoutGroup _sportsGridLayout;
         private GameObject _districtsPanel;
         private GameObject _settingsPanel;
         private GameObject _sportsPanel;
+        private UnityEngine.UI.Image _vistaFlashScrim;
+        private float _vistaFlashAlpha;
 
         // Left rail widgets
         private UnityEngine.UI.Text _eyebrowText;
@@ -542,30 +563,42 @@ namespace OurWorld.UI
         private UnityEngine.UI.Button _primaryPlayBtn;
         private UnityEngine.UI.Text _primaryPlayLabel;
         private UnityEngine.UI.Text _primaryPlaySubLabel;
+        private UnityEngine.UI.Text _primaryPlayChipLabel;
+        private UnityEngine.UI.Text _sectionLabelText;
         private UnityEngine.UI.Button _navDistrictsBtn;
         private UnityEngine.UI.Image _navDistrictsBg;
+        private UnityEngine.UI.Image _navDistrictsRim;
         private UnityEngine.UI.Text _navDistrictsLabel;
+        private UnityEngine.UI.Text _navDistrictsSubLabel;
         private UnityEngine.UI.Button _navSportsBtn;
         private UnityEngine.UI.Image _navSportsBg;
+        private UnityEngine.UI.Image _navSportsRim;
         private UnityEngine.UI.Text _navSportsLabel;
+        private UnityEngine.UI.Text _navSportsSubLabel;
         private UnityEngine.UI.Button _navSettingsBtn;
         private UnityEngine.UI.Image _navSettingsBg;
+        private UnityEngine.UI.Image _navSettingsRim;
         private UnityEngine.UI.Text _navSettingsLabel;
+        private UnityEngine.UI.Text _navSettingsSubLabel;
         private UnityEngine.UI.Button _navWhatsNewBtn;
         private UnityEngine.UI.Text _navWhatsNewLabel;
         private UnityEngine.UI.Button _navGuideBtn;
+        private UnityEngine.UI.Image _navGuideIcon;
         private UnityEngine.UI.Text _navGuideLabel;
         private UnityEngine.UI.Text _footerText;
 
         // Top-right vista & weather pill
         private UnityEngine.UI.Text _liveClockText;
         private UnityEngine.UI.Text _liveWeatherText;
+        private UnityEngine.UI.Text _vistaEyebrowText;
         private UnityEngine.UI.Text _vistaNameText;
+        private UnityEngine.UI.Image _vistaProgressFill;
 
         // Bottom-right world profile card
         private UnityEngine.UI.Text _profileHeaderText;
         private UnityEngine.UI.Text _rankBadgeText;
         private UnityEngine.UI.Image _rankProgressFill;
+        private UnityEngine.UI.Text _activeMissionBannerText;
         private UnityEngine.UI.Text _statCashLabel;
         private UnityEngine.UI.Text _statCashValue;
         private UnityEngine.UI.Text _statMissionsLabel;
@@ -609,7 +642,9 @@ namespace OurWorld.UI
         private UnityEngine.UI.Text _gfxMedText;
         private UnityEngine.UI.Text _setLangCaption;
         private UnityEngine.UI.Image _langTrBg;
+        private UnityEngine.UI.Text _langTrText;
         private UnityEngine.UI.Image _langEnBg;
+        private UnityEngine.UI.Text _langEnText;
         private UnityEngine.UI.Text _setAudioCaption;
         private UnityEngine.UI.Slider _volumeSlider;
         private UnityEngine.UI.Text _volumeValueText;
@@ -732,7 +767,7 @@ namespace OurWorld.UI
                 tabletLayout.ApplyResponsiveLayout(force: true);
             }
 
-            OpenMenu(asPauseMenu: false, instant: true);
+            OpenMenu(asPauseMenu: false, instant: false);
         }
 
         private void OnDestroy()
@@ -753,18 +788,22 @@ namespace OurWorld.UI
             ReleaseGameplayLock();
             if (_cameraRig != null) _cameraRig.ExternalCameraControl = false;
 
+            // Additional segment label references for high-contrast active text states
             DestroySpriteAndTex(_roundedCardSprite);
             DestroySpriteAndTex(_roundedOutlineSprite);
             DestroySpriteAndTex(_pillSprite);
             DestroySpriteAndTex(_pillOutlineSprite);
             DestroySpriteAndTex(_leftVignetteSprite);
             DestroySpriteAndTex(_bottomVignetteSprite);
+            DestroySpriteAndTex(_topVignetteSprite);
+            DestroySpriteAndTex(_radialBackdropSprite);
             DestroySpriteAndTex(_iconPlaySprite);
             DestroySpriteAndTex(_iconPinSprite);
             DestroySpriteAndTex(_iconSlidersSprite);
             DestroySpriteAndTex(_iconSparkleSprite);
             DestroySpriteAndTex(_iconMapSprite);
             DestroySpriteAndTex(_iconMenuBarsSprite);
+            DestroySpriteAndTex(_iconGlobeLangSprite);
             DestroySpriteAndTex(_ctaGradientSprite);
             DestroySpriteAndTex(_shineBandSprite);
             if (_brandIconCreatedAtRuntime && _brandIconSprite != null) Destroy(_brandIconSprite);
@@ -792,18 +831,45 @@ namespace OurWorld.UI
             float dt = Time.unscaledDeltaTime;
             if (dt <= 0f || dt > 0.25f) dt = 0.016f;
 
+            if (_safeAreaRect != null)
+            {
+                Vector2 curSafe = _safeAreaRect.rect.size;
+                if (curSafe.x > 100f && curSafe.y > 100f &&
+                    (Mathf.Abs(curSafe.x - _lastSafeRectSize.x) > 1f || Mathf.Abs(curSafe.y - _lastSafeRectSize.y) > 1f))
+                {
+                    ApplyMenuResponsiveLayout();
+                }
+            }
+
+            if (_vistaFlashScrim != null && _vistaFlashAlpha > 0.002f)
+            {
+                _vistaFlashAlpha = Mathf.Max(0f, _vistaFlashAlpha - dt * 3.8f);
+                _vistaFlashScrim.color = new Color(0.016f, 0.028f, 0.056f, _vistaFlashAlpha);
+                if (_vistaFlashAlpha <= 0.002f) _vistaFlashScrim.gameObject.SetActive(false);
+            }
+
             _orbitClock += dt;
 
-            if (!_usingCustomPreview && !_usingPlayerOrbitVista && ActiveDrawer == MenuDrawer.None)
+            bool autoTourActive = !_usingCustomPreview && !_usingPlayerOrbitVista && ActiveDrawer == MenuDrawer.None;
+            if (autoTourActive)
             {
                 _vistaTimer += dt;
+                if (_vistaProgressFill != null)
+                {
+                    _vistaProgressFill.fillAmount = Mathf.Clamp01(_vistaTimer / 12f);
+                }
                 if (_vistaTimer >= 12f)
                 {
                     _vistaTimer = 0f;
                     _currentVistaIndex = (_currentVistaIndex + 1) % ScenicVistas.Length;
+                    TriggerVistaCrossFade();
                     UpdateVistaLabel();
                     SnapCameraToActiveVista();
                 }
+            }
+            else if (_vistaProgressFill != null)
+            {
+                _vistaProgressFill.fillAmount = 1f;
             }
 
             UpdateScenicCamera(dt);
@@ -986,6 +1052,8 @@ namespace OurWorld.UI
             RefreshDistrictCards();
             RefreshSportCards();
             UpdateNavHighlight();
+            ApplyMenuResponsiveLayout();
+            SnapCameraToActiveVista();
 
             if (instant)
             {
@@ -993,7 +1061,6 @@ namespace OurWorld.UI
                 _menuCanvasGroup.interactable = true;
                 _menuCanvasGroup.blocksRaycasts = true;
                 if (_leftRailRect != null) _leftRailRect.anchoredPosition = Vector2.zero;
-                SnapCameraToActiveVista();
             }
             else
             {

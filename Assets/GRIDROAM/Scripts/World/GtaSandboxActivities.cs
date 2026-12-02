@@ -570,7 +570,7 @@ namespace OurWorld.World
                 if (Physics.CheckCapsule(cand + Vector3.up * 0.45f, cand + Vector3.up * 1.65f, 0.45f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
 
-                ProceduralHumanoid hum = Instantiate(template, transform);
+                ProceduralHumanoid hum = ProceduralHumanoid.CloneVisible(template, transform);
                 hum.name = "GTA_PurseSnatcher";
                 hum.transform.position = cand;
                 Collider[] cols = hum.GetComponentsInChildren<Collider>(true);

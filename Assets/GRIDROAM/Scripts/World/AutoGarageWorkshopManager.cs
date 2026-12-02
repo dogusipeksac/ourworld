@@ -160,8 +160,22 @@ namespace OurWorld.World
             Color fxCol = _activeOrder.RepairType == GarageRepairType.BodyworkAndPaint
                 ? _activeOrder.CarColor
                 : new Color(1.0f, 0.78f, 0.24f);
-            GameFeelAudio.PlayUiClick();
-            GameFeelAudio.SpawnBurst(fxPos, fxCol, count: 14, spread: 0.75f);
+            if (_activeOrder.RepairType == GarageRepairType.BodyworkAndPaint)
+            {
+                GameFeelAudio.PlaySprayPaintHiss();
+                GameFeelAudio.SpawnBurst(fxPos, fxCol, count: 16, spread: 0.85f);
+            }
+            else if (_activeOrder.RepairType == GarageRepairType.EngineOilService && _currentStepIndex == 3)
+            {
+                GameFeelAudio.PlayWaterSplash();
+                GameFeelAudio.PlayImpactWrenchBurst();
+                VisualEffectsManager.SpawnCombatImpact(fxPos, Vector3.up, heavy: false, fxCol);
+            }
+            else
+            {
+                GameFeelAudio.PlayImpactWrenchBurst();
+                VisualEffectsManager.SpawnCombatImpact(fxPos, Vector3.up, heavy: false, fxCol);
+            }
 
             int totalSteps = _activeOrder.StepLabelsTr.Length;
             if (_currentStepIndex < totalSteps)
@@ -188,6 +202,12 @@ namespace OurWorld.World
             NeighborhoodReputation.AddReputation(12, IsEn ? "Auto Repair" : "Oto Tamir");
             GameFeelAudio.PlayCoinChime();
             GameFeelAudio.SpawnBurst(LiftBayWorldPos + Vector3.up * 1.4f, new Color(0.24f, 0.90f, 0.72f), count: 22, spread: 0.95f);
+            VisualEffectsManager.SpawnFloatingText(
+                LiftBayWorldPos + Vector3.up * 2.1f,
+                $"+{earned} ₺",
+                new Color(1.0f, 0.86f, 0.28f),
+                scale: 1.18f,
+                duration: 1.35f);
 
             string thanks = IsEn
                 ? $"Runs like brand new! Thanks mechanic! (+{earned} ₺)"

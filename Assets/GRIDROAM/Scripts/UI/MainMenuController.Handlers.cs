@@ -26,6 +26,7 @@ namespace OurWorld.UI
             GameFeelAudio.PlayUiClick();
             _selectedSportIndex = index;
             RefreshSportCards();
+            TriggerVistaCrossFade();
             PreviewSelectedSport(snapCamera: true);
         }
 
@@ -48,6 +49,7 @@ namespace OurWorld.UI
             GameFeelAudio.PlayUiClick();
             _selectedDistrictIndex = index;
             RefreshDistrictCards();
+            TriggerVistaCrossFade();
             PreviewSelectedDistrict(snapCamera: true);
         }
 
@@ -77,7 +79,20 @@ namespace OurWorld.UI
             RefreshLocalizedText();
             RefreshSettingsUiState();
             RefreshDistrictCards();
+            RefreshSportCards();
             RefreshWorldSnapshot();
+        }
+
+        private void HandleUtilitySecondaryClicked()
+        {
+            if (IsPauseMode)
+            {
+                HandleOpenTownGuide();
+                return;
+            }
+
+            string nextLang = IsEnglish() ? "tr" : "en";
+            ApplyLanguage(nextLang);
         }
 
         private void HandleVolumeSliderChanged(float value)
@@ -164,7 +179,6 @@ namespace OurWorld.UI
                 SaveManager.Instance.ResetSave();
             }
 
-            // Immediately sync live character cosmetics, personal sedan tuning & audio ambience to fresh save state
             if (PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.FootController?.ApplySavedAppearance();
@@ -213,7 +227,7 @@ namespace OurWorld.UI
             _settingsPanel.SetActive(drawer == MenuDrawer.Settings);
             _drawerHost.SetActive(showDrawer);
             _drawerGroup.alpha = showDrawer ? 1f : 0f;
-            ((RectTransform)_drawerHost.transform).anchoredPosition = new Vector2(-48f, 0f);
+            ((RectTransform)_drawerHost.transform).anchoredPosition = new Vector2(-36f, 0f);
             if (_rightInfoRoot != null)
             {
                 _rightInfoRoot.SetActive(!showDrawer);
@@ -238,7 +252,7 @@ namespace OurWorld.UI
             }
 
             RectTransform drt = (RectTransform)_drawerHost.transform;
-            const float duration = 0.20f;
+            const float duration = 0.22f;
             float elapsed = 0f;
             while (elapsed < duration)
             {
@@ -247,13 +261,13 @@ namespace OurWorld.UI
                 if (showDrawer)
                 {
                     _drawerGroup.alpha = k;
-                    drt.anchoredPosition = new Vector2(Mathf.Lerp(-16f, -48f, k), 0f);
+                    drt.anchoredPosition = new Vector2(Mathf.Lerp(-8f, -36f, k), 0f);
                     if (_rightInfoGroup != null) _rightInfoGroup.alpha = 1f - k;
                 }
                 else
                 {
                     _drawerGroup.alpha = 1f - k;
-                    drt.anchoredPosition = new Vector2(Mathf.Lerp(-48f, -16f, k), 0f);
+                    drt.anchoredPosition = new Vector2(Mathf.Lerp(-36f, -8f, k), 0f);
                     if (_rightInfoGroup != null) _rightInfoGroup.alpha = k;
                 }
                 yield return null;
@@ -265,6 +279,8 @@ namespace OurWorld.UI
 
         public void RefreshLocalizedText()
         {
+            bool isEn = IsEnglish();
+
             if (_eyebrowText != null) _eyebrowText.text = Tr("ui.menu.eyebrow", "İSTANBUL  ·  SULTANBEYLİ  ·  HAMİDİYE");
             if (_brandTitleText != null) _brandTitleText.text = Tr("ui.menu.title", "BİZİM DÜNYAMIZ");
             if (_brandSubtitleText != null) _brandSubtitleText.text = Tr("ui.menu.subtitle", "Yaşayan Açık Dünya · Mahalle Yaşamı");
@@ -278,22 +294,84 @@ namespace OurWorld.UI
                 if (IsPauseMode)
                     _primaryPlayLabel.text = Tr("ui.menu.play_resume", "OYUNA DÖN");
                 else if (hasProgress)
-                    _primaryPlayLabel.text = Tr("ui.menu.play_continue", "DEVAM ET");
+                    _primaryPlayLabel.text = Tr("ui.menu.play_continue", "OYUNA BAŞLA");
                 else
-                    _primaryPlayLabel.text = Tr("ui.menu.play_new", "MAHALLEYE GİR");
+                    _primaryPlayLabel.text = Tr("ui.menu.play_new", "OYUNA BAŞLA");
+            }
+            if (_primaryPlayChipLabel != null)
+            {
+                _primaryPlayChipLabel.text = IsPauseMode
+                    ? (isEn ? "RESUME ›" : "DÖN ›")
+                    : (isEn ? "PLAY ›" : "BAŞLA ›");
             }
 
-            if (_navSportsLabel != null) _navSportsLabel.text = Tr("ui.menu.nav_sports", "Spor & Mini Oyunlar");
+            if (_sectionLabelText != null)
+            {
+                _sectionLabelText.text = isEn ? "EXPLORE & MANAGE" : "MENÜ SEÇENEKLERİ";
+            }
+
             if (_navDistrictsLabel != null)
             {
                 _navDistrictsLabel.text = IsPauseMode
                     ? Tr("ui.menu.nav_fast_travel", "Bölgeye Işınlan")
                     : Tr("ui.menu.nav_districts", "Bölge Seç & Başla");
             }
+            if (_navDistrictsSubLabel != null)
+            {
+                _navDistrictsSubLabel.text = IsPauseMode
+                    ? (isEn ? "Preview 18 neighborhoods live & teleport instantly" : "18 mahalleyi canlı incele ve anında ışınlan")
+                    : (isEn ? "Preview 18 neighborhoods live & choose start spot" : "18 mahalle ve meydanı canlı kamerayla seç");
+            }
+
+            if (_navSportsLabel != null) _navSportsLabel.text = Tr("ui.menu.nav_sports", "Spor & Mini Oyunlar");
+            if (_navSportsSubLabel != null)
+            {
+                _navSportsSubLabel.text = isEn
+                    ? "Football, tennis, basketball, swim race & range"
+                    : "Futbol, tenis, basketbol, yüzme ve poligon";
+            }
+
             if (_navSettingsLabel != null) _navSettingsLabel.text = Tr("ui.menu.nav_settings", "Ayarlar & Dünya");
-            if (_navWhatsNewLabel != null) _navWhatsNewLabel.text = Tr("ui.menu.nav_whatsnew", "Yenilikler & Topluluk");
-            if (_navGuideLabel != null) _navGuideLabel.text = Tr("ui.menu.nav_guide", "Mahalle Rehberi & Harita");
-            if (_navGuideBtn != null) _navGuideBtn.gameObject.SetActive(IsPauseMode);
+            if (_navSettingsSubLabel != null)
+            {
+                _navSettingsSubLabel.text = isEn
+                    ? "Graphics, audio, controls, time of day & weather"
+                    : "Grafik, ses, kontroller, saat ve hava durumu";
+            }
+
+            if (_navWhatsNewLabel != null)
+            {
+                _navWhatsNewLabel.text = isEn ? "What's New" : "Yenilikler";
+            }
+            if (_navGuideBtn != null)
+            {
+                _navGuideBtn.gameObject.SetActive(true);
+                if (IsPauseMode)
+                {
+                    if (_navGuideIcon != null)
+                    {
+                        _navGuideIcon.sprite = _iconMapSprite;
+                        _navGuideIcon.color = AccentMint;
+                    }
+                    if (_navGuideLabel != null) _navGuideLabel.text = isEn ? "Map & Guide" : "Harita & Rehber";
+                }
+                else
+                {
+                    if (_navGuideIcon != null)
+                    {
+                        _navGuideIcon.sprite = _iconGlobeLangSprite;
+                        _navGuideIcon.color = AccentTeal;
+                    }
+                    if (_navGuideLabel != null) _navGuideLabel.text = isEn ? "Language: EN" : "Dil: Türkçe";
+                }
+            }
+
+            if (_vistaEyebrowText != null)
+            {
+                _vistaEyebrowText.text = _usingCustomPreview
+                    ? (isEn ? "SELECTED PREVIEW" : "SEÇİLİ ÖNİZLEME")
+                    : (isEn ? "LIVE CAMERA" : "CANLI KAMERA");
+            }
 
             if (_districtsHeaderText != null) _districtsHeaderText.text = Tr("ui.menu.districts_title", "BAŞLANGIÇ BÖLGESİ");
             if (_districtsHintText != null) _districtsHintText.text = Tr("ui.menu.districts_hint", "Bir mahalleye dokun, canlı kameradan incele ve oradan başla.");
@@ -338,11 +416,19 @@ namespace OurWorld.UI
 
             if (_hudMenuButtonLabel != null) _hudMenuButtonLabel.text = Tr("ui.menu.hud_btn", "Menü");
 
+            if (_footerText != null)
+            {
+                string version = string.IsNullOrEmpty(Application.version) ? "1.0.0" : Application.version;
+                string subtitle = isEn ? "Our World · Istanbul" : "Bizim Dünyamız · İstanbul";
+                _footerText.text = $"GRIDROAM · {subtitle}   ·   v{version}";
+            }
+
             UpdateVistaLabel();
         }
 
         public void RefreshWorldSnapshot()
         {
+            bool isEn = IsEnglish();
             SaveData data = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
             int cash = data != null ? data.money : 250;
             int missionsDone = data != null && data.completedMissionIds != null ? data.completedMissionIds.Count : 0;
@@ -369,7 +455,7 @@ namespace OurWorld.UI
 
             if (_primaryPlaySubLabel != null)
             {
-                if (HasReturningProgress() || IsPauseMode)
+                if (IsPauseMode)
                 {
                     StreetNameTracker street = FindAnyObjectByType<StreetNameTracker>();
                     string loc = (street != null && !string.IsNullOrEmpty(street.CurrentStreetName))
@@ -377,9 +463,43 @@ namespace OurWorld.UI
                         : "Selman Sokağı";
                     _primaryPlaySubLabel.text = $"{loc}  ·  ₺ {cash}";
                 }
+                else if (HasReturningProgress())
+                {
+                    StreetNameTracker street = FindAnyObjectByType<StreetNameTracker>();
+                    string loc = (street != null && !string.IsNullOrEmpty(street.CurrentStreetName))
+                        ? street.CurrentStreetName
+                        : "Selman Sokağı";
+                    string prefix = isEn ? "Continue" : "Kaldığın Yerden";
+                    _primaryPlaySubLabel.text = $"{prefix} · {loc} · ₺ {cash}";
+                }
                 else
                 {
-                    _primaryPlaySubLabel.text = Tr("ui.menu.play_new_sub", "Selman Sokağı No:48 · Yeni Hayat");
+                    _primaryPlaySubLabel.text = Tr("ui.menu.play_new_sub", "Sultanbeyli Açık Dünya · Hemen Başla");
+                }
+            }
+
+            if (_activeMissionBannerText != null)
+            {
+                MissionManager mm = MissionManager.Instance;
+                if (mm != null && mm.ActiveMission != null && !mm.IsInFreeRoam)
+                {
+                    string activeTitle = LocalizationService.Tr(mm.ActiveMission.titleKey, mm.ActiveMission.missionId);
+                    _activeMissionBannerText.text = isEn
+                        ? $"▶  Active: {activeTitle}"
+                        : $"▶  Aktif Görev: {activeTitle}";
+                }
+                else if (SultanbeyliGtaChainController.TryGetAvailableMissionMarker(
+                             out _, out string mTr, out string mEn, out _, out _, out int reward))
+                {
+                    _activeMissionBannerText.text = isEn
+                        ? $"★  Next: {mEn} (+{reward} ₺)"
+                        : $"★  Sıradaki: {mTr} (+{reward} ₺)";
+                }
+                else
+                {
+                    _activeMissionBannerText.text = isEn
+                        ? "✓  Sultanbeyli Free Roam · All Neighborhoods Open"
+                        : "✓  Sultanbeyli Serbest Dolaşım · Tüm Bölgeler Açık";
                 }
             }
 
@@ -417,8 +537,19 @@ namespace OurWorld.UI
                 bool selected = i == _selectedDistrictIndex;
                 bool isDiscovered = discovered != null && discovered.Contains(d.LandmarkId);
 
-                _districtCardBgs[i].color = selected ? CardSelected : CardSurface;
-                _districtCardBorders[i].color = selected ? BorderActive : BorderSubtle;
+                Color targetBg = selected ? CardSelected : CardSurface;
+                Color targetRim = selected ? BorderActive : BorderSubtle;
+                _districtCardBgs[i].color = targetBg;
+                _districtCardBorders[i].color = targetRim;
+
+                UiButtonFeedback fb = _districtCardBgs[i].GetComponent<UiButtonFeedback>();
+                if (fb != null)
+                {
+                    UnityEngine.UI.Button b = _districtCardBgs[i].GetComponent<UnityEngine.UI.Button>();
+                    fb.Configure(b, _districtCardBgs[i]);
+                    fb.UpdateRimBaseColor(targetRim);
+                }
+
                 _districtTitleTexts[i].text = isEn ? d.NameEn : d.NameTr;
                 _districtTagTexts[i].text = isEn ? d.TagEn : d.TagTr;
 
@@ -445,12 +576,12 @@ namespace OurWorld.UI
             GraphicsTier tier = GraphicsProfileManager.Instance != null
                 ? GraphicsProfileManager.Instance.CurrentTier
                 : GraphicsTier.Medium;
-            SetSegColor(_gfxLowBg, tier == GraphicsTier.Low);
-            SetSegColor(_gfxMedBg, tier == GraphicsTier.Medium);
+            SetSegState(_gfxLowBg, _gfxLowText, tier == GraphicsTier.Low);
+            SetSegState(_gfxMedBg, _gfxMedText, tier == GraphicsTier.Medium);
 
             bool isEn = IsEnglish();
-            SetSegColor(_langTrBg, !isEn);
-            SetSegColor(_langEnBg, isEn);
+            SetSegState(_langTrBg, _langTrText, !isEn);
+            SetSegState(_langEnBg, _langEnText, isEn);
 
             if (_volumeSlider != null) _volumeSlider.SetValueWithoutNotify(AudioListener.volume);
             if (_volumeValueText != null) _volumeValueText.text = $"{Mathf.RoundToInt(AudioListener.volume * 100f)}%";
@@ -459,27 +590,27 @@ namespace OurWorld.UI
             if (_musicValueText != null) _musicValueText.text = $"{Mathf.RoundToInt(TurkishCarRadio.MusicVolume * 100f)}%";
 
             bool voiceOn = VoiceoverManager.Enabled;
-            SetSegColor(_voiceOffBg, !voiceOn);
-            SetSegColor(_voiceOnBg, voiceOn);
+            SetSegState(_voiceOffBg, _voiceOffText, !voiceOn);
+            SetSegState(_voiceOnBg, _voiceOnText, voiceOn);
 
             float sens = InputHub.Instance != null ? InputHub.Instance.SensitivityMultiplier : 1f;
-            SetSegColor(_sensLowBg, sens < 0.85f);
-            SetSegColor(_sensMidBg, sens >= 0.85f && sens <= 1.20f);
-            SetSegColor(_sensHighBg, sens > 1.20f);
+            SetSegState(_sensLowBg, _sensLowText, sens < 0.85f);
+            SetSegState(_sensMidBg, _sensMidText, sens >= 0.85f && sens <= 1.20f);
+            SetSegState(_sensHighBg, _sensHighText, sens > 1.20f);
 
             bool invY = InputHub.Instance != null && InputHub.Instance.InvertY;
-            SetSegColor(_invertYOffBg, !invY);
-            SetSegColor(_invertYOnBg, invY);
+            SetSegState(_invertYOffBg, _invertYOffText, !invY);
+            SetSegState(_invertYOnBg, _invertYOnText, invY);
 
             bool largeSub = GameHUDController.LargeSubtitles;
-            SetSegColor(_subNormBg, !largeSub);
-            SetSegColor(_subLargeBg, largeSub);
+            SetSegState(_subNormBg, _subNormText, !largeSub);
+            SetSegState(_subLargeBg, _subLargeText, largeSub);
 
             float hour = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 9f;
             int activeTimeIdx = hour < 11.5f ? 0 : (hour < 16.5f ? 1 : (hour < 20.0f ? 2 : 3));
             for (int i = 0; i < 4; i++)
             {
-                SetSegColor(_timeChipBgs[i], i == activeTimeIdx);
+                SetSegState(_timeChipBgs[i], _timeChipTexts[i], i == activeTimeIdx);
             }
 
             int activeWeatherIdx = NeighborhoodWeatherSystem.Instance != null ? (int)NeighborhoodWeatherSystem.Instance.CurrentWeather : 0;
@@ -488,12 +619,12 @@ namespace OurWorld.UI
             for (int i = 0; i < 3; i++)
             {
                 if (_weatherChipTexts[i] != null) _weatherChipTexts[i].text = wLabels[i];
-                SetSegColor(_weatherChipBgs[i], i == activeWeatherIdx);
+                SetSegState(_weatherChipBgs[i], _weatherChipTexts[i], i == activeWeatherIdx);
             }
 
             bool fpsOn = _hud != null && _hud.IsTelemetryVisible;
-            SetSegColor(_fpsOffBg, !fpsOn);
-            SetSegColor(_fpsOnBg, fpsOn);
+            SetSegState(_fpsOffBg, _fpsOffText, !fpsOn);
+            SetSegState(_fpsOnBg, _fpsOnText, fpsOn);
         }
 
         private void RefreshSportCards()
@@ -503,8 +634,19 @@ namespace OurWorld.UI
             {
                 SportQuickOption opt = QuickSports[i];
                 bool selected = i == _selectedSportIndex;
-                _sportCardBgs[i].color = selected ? CardSelected : CardSurface;
-                _sportCardBorders[i].color = selected ? BorderActive : BorderSubtle;
+                Color targetBg = selected ? CardSelected : CardSurface;
+                Color targetRim = selected ? BorderActive : BorderSubtle;
+                _sportCardBgs[i].color = targetBg;
+                _sportCardBorders[i].color = targetRim;
+
+                UiButtonFeedback fb = _sportCardBgs[i].GetComponent<UiButtonFeedback>();
+                if (fb != null)
+                {
+                    UnityEngine.UI.Button b = _sportCardBgs[i].GetComponent<UnityEngine.UI.Button>();
+                    fb.Configure(b, _sportCardBgs[i]);
+                    fb.UpdateRimBaseColor(targetRim);
+                }
+
                 _sportTitleTexts[i].text = isEn ? opt.NameEn : opt.NameTr;
                 _sportTagTexts[i].text = isEn ? opt.TagEn : opt.TagTr;
                 _sportBadgeTexts[i].text = isEn ? opt.BadgeEn : opt.BadgeTr;
@@ -521,26 +663,44 @@ namespace OurWorld.UI
 
         private void UpdateNavHighlight()
         {
-            UpdateNavBg(_navSportsBtn, _navSportsBg, ActiveDrawer == MenuDrawer.Sports);
-            UpdateNavBg(_navDistrictsBtn, _navDistrictsBg, ActiveDrawer == MenuDrawer.Districts);
-            UpdateNavBg(_navSettingsBtn, _navSettingsBg, ActiveDrawer == MenuDrawer.Settings);
+            UpdateNavCardState(_navDistrictsBtn, _navDistrictsBg, _navDistrictsRim, ActiveDrawer == MenuDrawer.Districts);
+            UpdateNavCardState(_navSportsBtn, _navSportsBg, _navSportsRim, ActiveDrawer == MenuDrawer.Sports);
+            UpdateNavCardState(_navSettingsBtn, _navSettingsBg, _navSettingsRim, ActiveDrawer == MenuDrawer.Settings);
         }
 
-        private static void UpdateNavBg(UnityEngine.UI.Button btn, UnityEngine.UI.Image bg, bool active)
+        private static void UpdateNavCardState(
+            UnityEngine.UI.Button btn,
+            UnityEngine.UI.Image bg,
+            UnityEngine.UI.Image rim,
+            bool active)
         {
             if (bg == null) return;
-            bg.color = active ? CardSelected : PanelGlass;
+            Color targetBg = active ? CardSelected : PanelGlass;
+            Color targetRim = active ? BorderActive : BorderSubtle;
+            bg.color = targetBg;
+            if (rim != null) rim.color = targetRim;
+
             if (btn != null)
             {
                 UiButtonFeedback fb = btn.GetComponent<UiButtonFeedback>();
-                if (fb != null) fb.Configure(btn, bg);
+                if (fb != null)
+                {
+                    fb.Configure(btn, bg);
+                    fb.UpdateRimBaseColor(targetRim);
+                }
             }
         }
 
         private void UpdateVistaLabel()
         {
-            if (_vistaNameText == null) return;
             bool isEn = IsEnglish();
+            if (_vistaEyebrowText != null)
+            {
+                _vistaEyebrowText.text = _usingCustomPreview
+                    ? (isEn ? "SELECTED PREVIEW" : "SEÇİLİ ÖNİZLEME")
+                    : (isEn ? "LIVE CAMERA" : "CANLI KAMERA");
+            }
+            if (_vistaNameText == null) return;
             if (_usingCustomPreview)
             {
                 _vistaNameText.text = isEn ? _customPreviewNameEn : _customPreviewNameTr;
@@ -555,11 +715,22 @@ namespace OurWorld.UI
             _vistaNameText.text = isEn ? v.NameEn : v.NameTr;
         }
 
-        private static void SetSegColor(UnityEngine.UI.Image bg, bool active)
+        private static void SetSegState(UnityEngine.UI.Image bg, UnityEngine.UI.Text txt, bool active)
         {
             if (bg != null)
             {
-                bg.color = active ? AccentTealDark : SegInactive;
+                Color target = active ? AccentTeal : SegInactive;
+                bg.color = target;
+                UiButtonFeedback fb = bg.GetComponent<UiButtonFeedback>();
+                if (fb != null)
+                {
+                    UnityEngine.UI.Button b = bg.GetComponent<UnityEngine.UI.Button>();
+                    fb.Configure(b, bg);
+                }
+            }
+            if (txt != null)
+            {
+                txt.color = active ? OurWorldUiKit.InkDark : TextSecondary;
             }
         }
 
@@ -580,6 +751,5 @@ namespace OurWorld.UI
         }
 
         private static string Tr(string key, string fallback) => LocalizationService.Tr(key, fallback);
-
     }
 }

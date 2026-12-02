@@ -370,13 +370,17 @@ namespace OurWorld.World
 
             // Use the existing jointed player art with distinct shirts for both neighborhood tennis NPCs
             // so two NPCs rally autonomously whenever the player isn't playing!
-            ProceduralHumanoid opponent = Instantiate(playerModel, court);
+            Color oppCol = new Color(0.22f, 0.42f, 0.55f);
+            ProceduralHumanoid opponent = ProceduralHumanoid.CloneVisible(playerModel, court);
             opponent.name = "Mahalle Tenis Rakibi";
-            ApplyNpcShirtColor(opponent, steel.shader, "Opponent Blue Sports Shirt", new Color(0.22f, 0.42f, 0.55f));
+            ApplyNpcShirtColor(opponent, steel.shader, "Opponent Blue Sports Shirt", oppCol);
+            MixamoNpcSkin.TryAttach(opponent, CharacterArchetype.SportyYouth, oppCol, leatherCoat: false, tintStrength: 0.85f);
 
-            ProceduralHumanoid ambientPlayer = Instantiate(playerModel, court);
+            Color ambCol = new Color(0.68f, 0.24f, 0.20f);
+            ProceduralHumanoid ambientPlayer = ProceduralHumanoid.CloneVisible(playerModel, court);
             ambientPlayer.name = "Mahalle Tenis Oyuncusu";
-            ApplyNpcShirtColor(ambientPlayer, steel.shader, "Ambient Crimson Sports Shirt", new Color(0.68f, 0.24f, 0.20f));
+            ApplyNpcShirtColor(ambientPlayer, steel.shader, "Ambient Crimson Sports Shirt", ambCol);
+            MixamoNpcSkin.TryAttach(ambientPlayer, CharacterArchetype.SportyYouth, ambCol, leatherCoat: false, tintStrength: 0.85f);
 
             MeshParts racketParts = new MeshParts(this);
             racketParts.Ring(steel, 0.125f, 0.158f, 0.012f, 22, Quaternion.identity, new Vector3(0f, 0.48f, 0f));

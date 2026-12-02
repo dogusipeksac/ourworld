@@ -42,6 +42,14 @@ namespace OurWorld.Core
         private AudioClip _reloadClickClip;
         private AudioClip _emptyClickClip;
         private AudioClip _rangeBuzzerClip;
+        private AudioClip _carDoorOpenCloseClip;
+        private AudioClip _carDoorCloseClip;
+        private AudioClip _doorbellClip;
+        private AudioClip _paintRollerClip;
+        private AudioClip _impactWrenchClip;
+        private AudioClip _sprayPaintClip;
+        private AudioClip _trashBagClip;
+        private AudioClip _heavyCrateClip;
         private Coroutine _hitstopRoutine;
         private Material _burstMat;
         private float _lastHornTime = -99f;
@@ -102,6 +110,14 @@ namespace OurWorld.Core
             _reloadClickClip = BuildReloadClickClip(sr);
             _emptyClickClip = BuildEmptyClickClip(sr);
             _rangeBuzzerClip = BuildRangeBuzzerClip(sr);
+            _carDoorOpenCloseClip = BuildCarDoorOpenCloseClip(sr);
+            _carDoorCloseClip = BuildCarDoorCloseClip(sr);
+            _doorbellClip = BuildDoorbellClip(sr);
+            _paintRollerClip = BuildPaintRollerClip(sr);
+            _impactWrenchClip = BuildImpactWrenchClip(sr);
+            _sprayPaintClip = BuildSprayPaintClip(sr);
+            _trashBagClip = BuildTrashBagClip(sr);
+            _heavyCrateClip = BuildHeavyCrateClip(sr);
 
             Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
             if (urpLit == null) urpLit = Shader.Find("Sprites/Default");
@@ -141,6 +157,14 @@ namespace OurWorld.Core
             if (_reloadClickClip != null) Destroy(_reloadClickClip);
             if (_emptyClickClip != null) Destroy(_emptyClickClip);
             if (_rangeBuzzerClip != null) Destroy(_rangeBuzzerClip);
+            if (_carDoorOpenCloseClip != null) Destroy(_carDoorOpenCloseClip);
+            if (_carDoorCloseClip != null) Destroy(_carDoorCloseClip);
+            if (_doorbellClip != null) Destroy(_doorbellClip);
+            if (_paintRollerClip != null) Destroy(_paintRollerClip);
+            if (_impactWrenchClip != null) Destroy(_impactWrenchClip);
+            if (_sprayPaintClip != null) Destroy(_sprayPaintClip);
+            if (_trashBagClip != null) Destroy(_trashBagClip);
+            if (_heavyCrateClip != null) Destroy(_heavyCrateClip);
             if (_hitstopRoutine != null)
             {
                 StopCoroutine(_hitstopRoutine);
@@ -333,6 +357,54 @@ namespace OurWorld.Core
         {
             GameFeelAudio inst = EnsureInstance();
             inst.PlayOneShotPitched(inst._rangeBuzzerClip, 0.38f, 0.99f, 1.01f);
+        }
+
+        public static void PlayCarDoorOpenAndClose()
+        {
+            GameFeelAudio inst = EnsureInstance();
+            inst.PlayOneShotPitched(inst._carDoorOpenCloseClip, 0.42f, 0.96f, 1.04f);
+        }
+
+        public static void PlayCarDoorClose()
+        {
+            GameFeelAudio inst = EnsureInstance();
+            inst.PlayOneShotPitched(inst._carDoorCloseClip, 0.40f, 0.95f, 1.05f);
+        }
+
+        public static void PlayDoorbellChime()
+        {
+            GameFeelAudio inst = EnsureInstance();
+            inst.PlayOneShotPitched(inst._doorbellClip, 0.34f, 0.99f, 1.02f);
+        }
+
+        public static void PlayPaintRollerStroke()
+        {
+            GameFeelAudio inst = EnsureInstance();
+            inst.PlayOneShotPitched(inst._paintRollerClip, 0.30f, 0.92f, 1.10f);
+        }
+
+        public static void PlayImpactWrenchBurst()
+        {
+            GameFeelAudio inst = EnsureInstance();
+            inst.PlayOneShotPitched(inst._impactWrenchClip, 0.44f, 0.94f, 1.06f);
+        }
+
+        public static void PlaySprayPaintHiss()
+        {
+            GameFeelAudio inst = EnsureInstance();
+            inst.PlayOneShotPitched(inst._sprayPaintClip, 0.28f, 0.95f, 1.08f);
+        }
+
+        public static void PlayTrashBagRustle()
+        {
+            GameFeelAudio inst = EnsureInstance();
+            inst.PlayOneShotPitched(inst._trashBagClip, 0.34f, 0.90f, 1.12f);
+        }
+
+        public static void PlayHeavyCrateThud()
+        {
+            GameFeelAudio inst = EnsureInstance();
+            inst.PlayOneShotPitched(inst._heavyCrateClip, 0.42f, 0.92f, 1.06f);
         }
 
         public static void TriggerHitstop(float unscaledSeconds = 0.042f, float slowScale = 0.08f)
@@ -990,6 +1062,221 @@ namespace OurWorld.Core
             }
             ApplyFade(data, sr, 4f);
             AudioClip clip = AudioClip.Create("SFX_RangeBuzzer", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildCarDoorOpenCloseClip(int sr)
+        {
+            int len = Mathf.RoundToInt(sr * 0.44f);
+            float[] data = new float[len];
+            System.Random rng = new System.Random(9201);
+            double ph1 = 0.0, ph2 = 0.0;
+            float lp = 0f;
+            for (int i = 0; i < len; i++)
+            {
+                float sec = i / (float)sr;
+                float s = 0f;
+                // 0.00 - 0.06s: crisp metallic handle unlatch click
+                if (sec < 0.06f)
+                {
+                    float u = sec / 0.06f;
+                    ph1 += (2.0 * Math.PI * (u < 0.35f ? 1420.0 : 920.0)) / sr;
+                    float clickEnv = Mathf.Exp(-u * 14f);
+                    s += ((float)Math.Sin(ph1) * 0.52f + (float)(rng.NextDouble() * 2.0 - 1.0) * 0.32f) * clickEnv * 0.65f;
+                }
+                // 0.19 - 0.42s: heavy damped car-door rubber seal thud ("tok!")
+                if (sec >= 0.19f)
+                {
+                    float u = (sec - 0.19f) / 0.25f;
+                    float thudFreq = Mathf.Lerp(118f, 42f, Mathf.Clamp01(u * 2.1f));
+                    ph2 += (2.0 * Math.PI * thudFreq) / sr;
+                    float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                    lp += 0.14f * (white - lp);
+                    float thudEnv = Mathf.Exp(-u * 11.5f);
+                    float latchSnap = Mathf.Exp(-Mathf.Abs(u - 0.04f) * 85f) * 0.36f;
+                    s += ((float)Math.Sin(ph2) * 0.78f + lp * 0.42f + white * latchSnap) * thudEnv * 0.92f;
+                }
+                data[i] = Mathf.Clamp(s, -0.92f, 0.92f);
+            }
+            ApplyFade(data, sr, 5f);
+            AudioClip clip = AudioClip.Create("SFX_CarDoorOpenClose", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildCarDoorCloseClip(int sr)
+        {
+            int len = Mathf.RoundToInt(sr * 0.24f);
+            float[] data = new float[len];
+            System.Random rng = new System.Random(9202);
+            double ph = 0.0;
+            float lp = 0f;
+            for (int i = 0; i < len; i++)
+            {
+                float u = i / (float)len;
+                float thudFreq = Mathf.Lerp(122f, 40f, Mathf.Clamp01(u * 2.2f));
+                ph += (2.0 * Math.PI * thudFreq) / sr;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += 0.15f * (white - lp);
+                float env = Mathf.Exp(-u * 11f);
+                float latch = Mathf.Exp(-Mathf.Abs(u - 0.05f) * 80f) * 0.34f;
+                data[i] = Mathf.Clamp(((float)Math.Sin(ph) * 0.76f + lp * 0.44f + white * latch) * env * 0.90f, -0.92f, 0.92f);
+            }
+            ApplyFade(data, sr, 5f);
+            AudioClip clip = AudioClip.Create("SFX_CarDoorClose", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildDoorbellClip(int sr)
+        {
+            int len = Mathf.RoundToInt(sr * 0.56f);
+            float[] data = new float[len];
+            double ph1 = 0.0, ph2 = 0.0;
+            for (int i = 0; i < len; i++)
+            {
+                float sec = i / (float)sr;
+                float s = 0f;
+                // Ding (E5 = 659.25 Hz)
+                ph1 += (2.0 * Math.PI * 659.25) / sr;
+                float env1 = Mathf.Exp(-sec * 6.2f);
+                s += ((float)Math.Sin(ph1) * 0.75f + (float)Math.Sin(ph1 * 2.0) * 0.20f) * env1 * 0.52f;
+                // Dong (C5 = 523.25 Hz) starting at 0.20s
+                if (sec >= 0.20f)
+                {
+                    float t2 = sec - 0.20f;
+                    ph2 += (2.0 * Math.PI * 523.25) / sr;
+                    float env2 = Mathf.Exp(-t2 * 5.2f);
+                    s += ((float)Math.Sin(ph2) * 0.80f + (float)Math.Sin(ph2 * 2.0) * 0.18f) * env2 * 0.56f;
+                }
+                data[i] = Mathf.Clamp(s, -0.90f, 0.90f);
+            }
+            ApplyFade(data, sr, 5f);
+            AudioClip clip = AudioClip.Create("SFX_DoorbellChime", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildPaintRollerClip(int sr)
+        {
+            int len = Mathf.RoundToInt(sr * 0.36f);
+            float[] data = new float[len];
+            System.Random rng = new System.Random(9204);
+            float lp1 = 0f, lp2 = 0f;
+            for (int i = 0; i < len; i++)
+            {
+                float u = i / (float)len;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp1 += 0.22f * (white - lp1);
+                lp2 += 0.05f * (lp1 - lp2);
+                float bristle = (lp1 - lp2 * 0.65f) * (0.72f + 0.28f * Mathf.Sin(u * 48f));
+                float env = Mathf.Sin(u * Mathf.PI);
+                data[i] = Mathf.Clamp(bristle * env * 0.86f, -0.88f, 0.88f);
+            }
+            ApplyFade(data, sr, 5f);
+            AudioClip clip = AudioClip.Create("SFX_PaintRoller", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildImpactWrenchClip(int sr)
+        {
+            int len = Mathf.RoundToInt(sr * 0.34f);
+            float[] data = new float[len];
+            System.Random rng = new System.Random(9205);
+            double ph = 0.0;
+            float airLp = 0f;
+            for (int i = 0; i < len; i++)
+            {
+                float sec = i / (float)sr;
+                float u = i / (float)len;
+                // 5 rapid pneumatic hammer impacts ("trrr-tak!")
+                float hammerPhase = (sec * 24f) % 1f;
+                float hammerEnv = sec < 0.24f ? Mathf.Exp(-hammerPhase * 7.5f) : 0f;
+                ph += (2.0 * Math.PI * (340.0 + hammerEnv * 520.0)) / sr;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                airLp += 0.32f * (white - airLp);
+                float airExhaust = sec >= 0.22f ? Mathf.Exp(-(sec - 0.22f) * 18f) * airLp * 0.55f : airLp * 0.22f;
+                float s = ((float)Math.Sin(ph) * 0.58f + white * 0.36f) * hammerEnv + airExhaust;
+                float env = u < 0.90f ? 1f : Mathf.InverseLerp(1f, 0.90f, u);
+                data[i] = Mathf.Clamp(s * env * 0.78f, -0.92f, 0.92f);
+            }
+            ApplyFade(data, sr, 5f);
+            AudioClip clip = AudioClip.Create("SFX_ImpactWrench", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildSprayPaintClip(int sr)
+        {
+            int len = Mathf.RoundToInt(sr * 0.38f);
+            float[] data = new float[len];
+            System.Random rng = new System.Random(9206);
+            float lp = 0f;
+            for (int i = 0; i < len; i++)
+            {
+                float u = i / (float)len;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += 0.14f * (white - lp);
+                float highHiss = white - lp * 0.88f;
+                float env = Mathf.Sin(Mathf.Clamp01(u / 0.12f) * Mathf.PI * 0.5f) * Mathf.Sin(Mathf.Clamp01((1f - u) / 0.18f) * Mathf.PI * 0.5f);
+                data[i] = Mathf.Clamp(highHiss * env * 0.55f, -0.85f, 0.85f);
+            }
+            ApplyFade(data, sr, 5f);
+            AudioClip clip = AudioClip.Create("SFX_SprayPaint", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildTrashBagClip(int sr)
+        {
+            int len = Mathf.RoundToInt(sr * 0.22f);
+            float[] data = new float[len];
+            System.Random rng = new System.Random(9207);
+            float lp = 0f;
+            double ph = 0.0;
+            for (int i = 0; i < len; i++)
+            {
+                float u = i / (float)len;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += 0.18f * (white - lp);
+                float crinkle = (white - lp) * (0.55f + 0.45f * Mathf.Sin(u * 62f));
+                ph += (2.0 * Math.PI * Mathf.Lerp(260f, 140f, u)) / sr;
+                float dropThump = u > 0.35f ? (float)Math.Sin(ph) * Mathf.Exp(-(u - 0.35f) * 14f) * 0.45f : 0f;
+                float env = Mathf.Exp(-u * 4.2f);
+                data[i] = Mathf.Clamp((crinkle * 0.68f + dropThump) * env * 0.85f, -0.90f, 0.90f);
+            }
+            ApplyFade(data, sr, 5f);
+            AudioClip clip = AudioClip.Create("SFX_TrashBagRustle", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildHeavyCrateThud(int sr) => BuildHeavyCrateClip(sr);
+
+        private static AudioClip BuildHeavyCrateClip(int sr)
+        {
+            int len = Mathf.RoundToInt(sr * 0.28f);
+            float[] data = new float[len];
+            System.Random rng = new System.Random(9208);
+            double ph1 = 0.0, ph2 = 0.0;
+            float lp = 0f;
+            for (int i = 0; i < len; i++)
+            {
+                float u = i / (float)len;
+                float f1 = Mathf.Lerp(135f, 48f, Mathf.Clamp01(u * 2.4f));
+                ph1 += (2.0 * Math.PI * f1) / sr;
+                ph2 += (2.0 * Math.PI * 290.0) / sr;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += 0.20f * (white - lp);
+                float woodRes = (float)Math.Sin(ph2) * Mathf.Exp(-u * 18f) * 0.28f;
+                float rattle = u > 0.28f ? lp * Mathf.Exp(-(u - 0.28f) * 16f) * 0.36f : 0f;
+                float env = Mathf.Exp(-u * 9.5f);
+                data[i] = Mathf.Clamp(((float)Math.Sin(ph1) * 0.72f + lp * 0.34f + woodRes) * env + rattle, -0.92f, 0.92f);
+            }
+            ApplyFade(data, sr, 5f);
+            AudioClip clip = AudioClip.Create("SFX_HeavyCrateThud", len, 1, sr, false);
             clip.SetData(data, 0);
             return clip;
         }

@@ -179,6 +179,7 @@ namespace OurWorld.Player
             {
                 humanoid = proceduralHumanoid;
             }
+            EnsureMixamoPoseRetargeter();
         }
 
         private void Awake()
@@ -194,7 +195,21 @@ namespace OurWorld.Player
                 humanoid = GetComponentInChildren<ProceduralHumanoid>();
             }
 
+            EnsureMixamoPoseRetargeter();
             EnsureFootstepAudio();
+        }
+
+        private void EnsureMixamoPoseRetargeter()
+        {
+            if (Application.isPlaying && characterAnimator != null && characterAnimator.isHuman && humanoid != null)
+            {
+                MixamoPoseRetargeter.Attach(
+                    characterAnimator.gameObject,
+                    humanoid,
+                    characterAnimator,
+                    visualRoot != null ? visualRoot : characterAnimator.transform,
+                    animatorHandlesCrouchAndRoll: true);
+            }
         }
 
         private void OnEnable()
@@ -432,20 +447,20 @@ namespace OurWorld.Player
 
         public void ApplyJacketColor(int colorIndex)
         {
-            ApplyMaterialTint("MAT_Char_Shirt", JacketColors[Mathf.Clamp(colorIndex, 0, JacketColors.Length - 1)]);
+            ApplyMaterialTint("MAT_Char_Shirt", "Top", JacketColors[Mathf.Clamp(colorIndex, 0, JacketColors.Length - 1)]);
         }
 
         public void ApplyPantsColor(int colorIndex)
         {
-            ApplyMaterialTint("MAT_Char_Pants", PantsColors[Mathf.Clamp(colorIndex, 0, PantsColors.Length - 1)]);
+            ApplyMaterialTint("MAT_Char_Pants", "Bottom", PantsColors[Mathf.Clamp(colorIndex, 0, PantsColors.Length - 1)]);
         }
 
         public void ApplyHairColor(int colorIndex)
         {
-            ApplyMaterialTint("MAT_Char_Hair", HairColors[Mathf.Clamp(colorIndex, 0, HairColors.Length - 1)]);
+            ApplyMaterialTint("MAT_Char_Hair", "Hair", HairColors[Mathf.Clamp(colorIndex, 0, HairColors.Length - 1)]);
         }
 
-        private void ApplyMaterialTint(string materialToken, Color col)
+        private void ApplyMaterialTint(string materialToken, string mixamoToken, Color col)
         {
             if (visualRoot == null) return;
             Renderer[] renderers = visualRoot.GetComponentsInChildren<Renderer>(true);
@@ -457,11 +472,19 @@ namespace OurWorld.Player
                 bool changed = false;
                 for (int m = 0; m < mats.Length; m++)
                 {
-                    if (mats[m] != null && mats[m].name.Contains(materialToken))
+                    if (mats[m] == null) continue;
+                    string mn = mats[m].name;
+                    bool isProc = mn.Contains(materialToken);
+                    bool isMix = !isProc && !string.IsNullOrEmpty(mixamoToken) &&
+                                 (mn.IndexOf(mixamoToken, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                  r.name.IndexOf(mixamoToken, StringComparison.OrdinalIgnoreCase) >= 0);
+                    if (isProc || isMix)
                     {
+                        // On textured Mixamo garments, blend toward white slightly so fabric detail stays crisp!
+                        Color applied = isMix ? Color.Lerp(Color.white, col, 0.72f) : col;
                         if (mats[m].HasProperty(BaseColorId))
                         {
-                            mats[m].SetColor(BaseColorId, col);
+                            mats[m].SetColor(BaseColorId, applied);
                             changed = true;
                         }
                     }
@@ -472,7 +495,14 @@ namespace OurWorld.Player
 
         public void ApplyHeadAccessories(bool showSunglasses, bool showCap)
         {
-            Transform headTf = humanoid != null ? humanoid.HeadPivot : null;
+            Transform headTf = null;
+            // Mixamo / humanoid-avatar rig: mount accessories on the real head bone
+            if (characterAnimator != null && characterAnimator.isHuman && characterAnimator.avatar != null)
+            {
+                headTf = characterAnimator.GetBoneTransform(HumanBodyBones.Head);
+            }
+            if (headTf == null && humanoid != null && humanoid.gameObject.activeInHierarchy) headTf = humanoid.HeadPivot;
+            if (headTf == null && humanoid != null) headTf = humanoid.HeadPivot;
             if (headTf == null && visualRoot != null)
             {
                 foreach (Transform t in visualRoot.GetComponentsInChildren<Transform>(true))
@@ -1543,8 +1573,11 @@ namespace OurWorld.Player
             if (Time.time - _lastFootstepSfxTime >= 0.23f)
             {
                 _lastFootstepSfxTime = Time.time;
-                float vol = Mathf.Lerp(0.055f, 0.125f, Mathf.Clamp01(runBlend)) * volMult * (_isCrouching ? 0.35f : 1.0f);
-                _footstepAudio.pitch = pitchBase * UnityEngine.Random.Range(0.92f, 1.08f);
+                bool carryingLoad = CarryableProp.IsHoldingProp || (OurWorld.Jobs.JobManager.Instance != null && OurWorld.Jobs.JobManager.Instance.IsCarryingPizzaOnFoot);
+                float loadVolMult = carryingLoad ? 1.18f : 1.0f;
+                float loadPitchMult = carryingLoad ? 0.92f : 1.0f;
+                float vol = Mathf.Lerp(0.055f, 0.125f, Mathf.Clamp01(runBlend)) * volMult * loadVolMult * (_isCrouching ? 0.35f : 1.0f);
+                _footstepAudio.pitch = pitchBase * loadPitchMult * UnityEngine.Random.Range(0.92f, 1.08f);
                 _footstepAudio.PlayOneShot(clip, vol);
             }
 
@@ -2149,8 +2182,11 @@ namespace OurWorld.Player
             bool isTired = PlayerNeedsController.Instance != null && PlayerNeedsController.Instance.IsTired;
             bool isStarving = PlayerNeedsController.Instance != null && PlayerNeedsController.Instance.IsStarving;
             bool hasShoes = SaveManager.Instance != null && SaveManager.Instance.Data != null && SaveManager.Instance.Data.hasRunningShoes;
+            bool carryingHeavyLoad = CarryableProp.IsHoldingProp;
+            bool carryingPizzaBox = OurWorld.Jobs.JobManager.Instance != null && OurWorld.Jobs.JobManager.Instance.IsCarryingPizzaOnFoot;
+            float carryLoadMult = carryingHeavyLoad ? 0.88f : (carryingPizzaBox ? 0.94f : 1f);
             float baseRun = hasShoes ? (runSpeed * 1.22f) : runSpeed;
-            float fatigueMult = (isTired ? 0.75f : 1f) * (isStarving ? 0.80f : 1f) * (_rainWetness01 > 0.75f ? 0.92f : 1f);
+            float fatigueMult = (isTired ? 0.75f : 1f) * (isStarving ? 0.80f : 1f) * (_rainWetness01 > 0.75f ? 0.92f : 1f) * carryLoadMult;
             float effectiveRunSpeed = baseRun * fatigueMult;
             // Sprinting automatically stands you up out of Stealth Crouch
             if (_isCrouching && sprint && inputMag > 0.25f)

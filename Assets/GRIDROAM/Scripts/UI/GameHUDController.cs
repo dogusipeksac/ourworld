@@ -130,6 +130,7 @@ namespace OurWorld.UI
         private Button _backpackHudButton;
         private Image _backpackHudBg;
         private Text _backpackHudLabel;
+        private Text _failExitFreeRoamLabel;
         private Image _damageVignetteImage;
         private Texture2D _damageVignetteTex;
         private Sprite _damageVignetteSprite;
@@ -451,7 +452,14 @@ namespace OurWorld.UI
             {
                 cancelJobButton.onClick.AddListener(() =>
                 {
-                    if (JobManager.Instance != null) JobManager.Instance.CancelActiveJob(silent: false);
+                    if (JobManager.Instance != null && JobManager.Instance.HasActiveJob)
+                    {
+                        JobManager.Instance.CancelActiveJob(silent: false);
+                    }
+                    else if (MissionManager.Instance != null && MissionManager.Instance.ActiveMission != null && !MissionManager.Instance.IsInFreeRoam)
+                    {
+                        MissionManager.Instance.CancelActiveMission(notifyToast: true);
+                    }
                 });
             }
 
@@ -470,6 +478,35 @@ namespace OurWorld.UI
                     AnimateOverlayPanel(failedPanel, opening: false, ref _failAnimRoutine);
                     if (MissionManager.Instance != null) MissionManager.Instance.RetryCurrentMission();
                 });
+
+                if (failedPanel != null && failedPanel.transform.Find("Btn_FailExitFreeRoam") == null)
+                {
+                    OurWorldUiKit.EnsureInitialized();
+                    Button exitFreeBtn = OurWorldUiKit.CreatePillButton(
+                        "Btn_FailExitFreeRoam",
+                        retryButton.transform.parent,
+                        LocalizationService.IsEnglish ? "Free Roam (Cancel)" : "Serbest Dolaş (İptal)",
+                        20,
+                        OurWorldUiKit.SurfaceBg,
+                        OurWorldUiKit.TextPrimary,
+                        OurWorldUiKit.BorderSubtle,
+                        out _failExitFreeRoamLabel,
+                        () =>
+                        {
+                            AnimateOverlayPanel(failedPanel, opening: false, ref _failAnimRoutine);
+                            MissionManager.Instance?.CancelActiveMission(notifyToast: true);
+                        });
+                    RectTransform retryRt = retryButton.GetComponent<RectTransform>();
+                    RectTransform exitRt = (RectTransform)exitFreeBtn.transform;
+                    if (retryRt != null)
+                    {
+                        exitRt.anchorMin = retryRt.anchorMin;
+                        exitRt.anchorMax = retryRt.anchorMax;
+                        exitRt.pivot = retryRt.pivot;
+                        exitRt.sizeDelta = new Vector2(Mathf.Max(220f, retryRt.sizeDelta.x), Mathf.Max(46f, retryRt.sizeDelta.y * 0.88f));
+                        exitRt.anchoredPosition = retryRt.anchoredPosition + new Vector2(0f, -(retryRt.sizeDelta.y + 12f));
+                    }
+                }
             }
 
             if (graphicsTierButton != null)
@@ -731,6 +768,11 @@ namespace OurWorld.UI
                     : rawPhone;
             }
             if (cancelJobButtonLabel != null) cancelJobButtonLabel.text = LocalizationService.Tr("ui.btn.cancel", "İptal");
+            if (_failExitFreeRoamLabel != null)
+            {
+                _failExitFreeRoamLabel.text = LocalizationService.IsEnglish ? "Free Roam (Cancel)" : "Serbest Dolaş (İptal)";
+            }
+            RefreshCancelButtonState();
             if (tiredBadgeText != null) tiredBadgeText.text = LocalizationService.Tr("ui.needs.tired_badge", "Yorgun");
 
             if (GraphicsProfileManager.Instance != null)
@@ -1320,12 +1362,31 @@ namespace OurWorld.UI
                 }
             }
 
-            if (cancelJobButton != null)
+            RefreshCancelButtonState();
+            _objectiveUnchangedSeconds = 0f;
+        }
+
+        private void RefreshCancelButtonState()
+        {
+            if (cancelJobButton == null) return;
+            JobManager jm = JobManager.Instance;
+            bool hasJob = jm != null && jm.HasActiveJob && !string.IsNullOrEmpty(jm.CurrentJobHudText);
+            MissionManager mm = MissionManager.Instance;
+            bool hasActiveMission = !hasJob && mm != null && mm.ActiveMission != null && !mm.IsInFreeRoam && !mm.IsFailed;
+            bool showCancel = hasJob || hasActiveMission;
+
+            if (cancelJobButton.gameObject.activeSelf != showCancel)
             {
-                cancelJobButton.gameObject.SetActive(hasJob);
+                cancelJobButton.gameObject.SetActive(showCancel);
             }
 
-            _objectiveUnchangedSeconds = 0f;
+            if (showCancel && cancelJobButtonLabel != null)
+            {
+                bool en = LocalizationService.IsEnglish;
+                cancelJobButtonLabel.text = hasJob
+                    ? (en ? "Cancel Job" : "İşi İptal")
+                    : (en ? "Cancel" : "Görevi İptal");
+            }
         }
 
         private static bool RidingMotorcycle => PlayerModeController.Instance?.CurrentBicycle?.IsMotorcycle == true;
@@ -1368,7 +1429,7 @@ namespace OurWorld.UI
                     LocalizationService.Tr("ui.btn.exit_car", "İn");
             }
             if (sprintButton != null) sprintButton.gameObject.SetActive(!tennis);
-            if (_backpackHudButton != null) _backpackHudButton.gameObject.SetActive(!inMatchSport);
+            if (_backpackHudButton != null) _backpackHudButton.gameObject.SetActive(!driving && !cycling && !inMatchSport);
 
             CacheSportActionButtons();
             if (_jumpBtnObject != null)
@@ -1654,6 +1715,11 @@ namespace OurWorld.UI
 
             ControlMode mode = PlayerModeController.Instance != null
                 ? PlayerModeController.Instance.CurrentMode : ControlMode.OnFoot;
+            if (mode == ControlMode.Driving || mode == ControlMode.Cycling)
+            {
+                _interactDesiredVisible = false;
+                return;
+            }
             if (mode == ControlMode.Seated || mode == ControlMode.Tennis || mode == ControlMode.ArenaSport)
             {
                 _interactDesiredVisible = true;
@@ -1699,11 +1765,26 @@ namespace OurWorld.UI
             if (failedPanel != null) failedPanel.SetActive(false);
             if (tailWarningContainer != null) tailWarningContainer.SetActive(false);
             _objectiveUnchangedSeconds = 0f;
+            RefreshCancelButtonState();
 
             if (mission == null || step == null)
             {
-                if (missionTitleText != null) missionTitleText.text = LocalizationService.Tr("ui.hud.freeroam_title", "Serbest Dolaşım");
-                if (missionObjectiveText != null) missionObjectiveText.text = LocalizationService.Tr("ui.hud.freeroam_objective");
+                bool en = LocalizationService.IsEnglish;
+                if (SultanbeyliGtaChainController.TryGetAvailableMissionMarker(
+                        out _, out string mTr, out string mEn, out string pTr, out string pEn, out int reward))
+                {
+                    if (missionTitleText != null)
+                        missionTitleText.text = en ? "Sultanbeyli · Free Roam" : "Sultanbeyli · Serbest Dolaşım";
+                    if (missionObjectiveText != null)
+                        missionObjectiveText.text = en
+                            ? $"★ {mEn} (+{reward} ₺) — Go to {pEn} marker or roam freely"
+                            : $"★ {mTr} (+{reward} ₺) — {pTr} ★ noktasına git veya serbest dolaş";
+                }
+                else
+                {
+                    if (missionTitleText != null) missionTitleText.text = LocalizationService.Tr("ui.hud.freeroam_title", "Sultanbeyli · Serbest Dolaşım");
+                    if (missionObjectiveText != null) missionObjectiveText.text = LocalizationService.Tr("ui.hud.freeroam_objective");
+                }
                 return;
             }
 
@@ -1767,6 +1848,7 @@ namespace OurWorld.UI
 
         private void HandleMissionFailed(string reason)
         {
+            RefreshCancelButtonState();
             if (failedReasonText != null) failedReasonText.text = reason;
             AnimateOverlayPanel(failedPanel, opening: true, ref _failAnimRoutine);
         }

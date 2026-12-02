@@ -17,14 +17,17 @@ namespace OurWorld.UI
     public sealed partial class MainMenuController
     {
         // =====================================================================
-        // INLINE OPEN-WORLD DRAWERS (DISTRICTS + SETTINGS)
+        // INLINE OPEN-WORLD DRAWERS (DISTRICTS + SPORTS + SETTINGS)
         // =====================================================================
 
         private void BuildDrawerHost(Transform parent)
         {
             _drawerHost = CreateRoundedPanel("RightDrawerHost", parent, _roundedCardSprite,
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-48f, 0f), new Vector2(724f, 780f), PanelDark, addBorder: true);
+                new Vector2(-36f, 0f), new Vector2(724f, 780f), PanelDark, addBorder: true);
+            _drawerHostRect = (RectTransform)_drawerHost.transform;
+            OurWorldUiKit.AddCardDropShadow(_drawerHostRect, spread: 28f, offsetY: -12f, alpha: 0.56f);
+            OurWorldUiKit.AddSoftTopGlow(_drawerHostRect, AccentTeal, heightPx: 64f, alpha: 0.12f);
             AddTopAccentStrip(_drawerHost.transform, AccentTeal);
             _drawerGroup = _drawerHost.AddComponent<CanvasGroup>();
 
@@ -40,11 +43,18 @@ namespace OurWorld.UI
             _sportsPanel.transform.SetParent(parent, false);
             StretchFull((RectTransform)_sportsPanel.transform, 0f, 0f);
 
-            _sportsHeaderText = CreateText("Header", _sportsPanel.transform, "SPOR & MİNİ OYUNLAR", 28, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
-            PlaceTopLeft(_sportsHeaderText.rectTransform, 32f, -26f, 560f, 38f);
+            _sportsHeaderText = CreateText("Header", _sportsPanel.transform, "SPOR & MİNİ OYUNLAR", 26, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
+            OurWorldUiKit.UseDisplayFont(_sportsHeaderText);
+            PlaceTopLeft(_sportsHeaderText.rectTransform, 30f, -24f, 540f, 36f);
 
-            _sportsHintText = CreateText("Hint", _sportsPanel.transform, "İstediğin zaman bir spor seç, canlı sahayı gör ve hemen maça başla!", 17, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
-            PlaceTopLeft(_sportsHintText.rectTransform, 32f, -68f, 640f, 28f);
+            _sportsHintText = CreateText("Hint", _sportsPanel.transform, "İstediğin zaman bir spor seç, canlı sahayı gör ve hemen maça başla!", 16, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
+            RectTransform shRt = _sportsHintText.rectTransform;
+            shRt.anchorMin = new Vector2(0f, 1f);
+            shRt.anchorMax = new Vector2(1f, 1f);
+            shRt.pivot = new Vector2(0.5f, 1f);
+            shRt.offsetMin = new Vector2(30f, -94f);
+            shRt.offsetMax = new Vector2(-84f, -64f);
+            FitSingleLineText(_sportsHintText, 12);
 
             CreateDrawerCloseButton(_sportsPanel.transform);
 
@@ -53,14 +63,14 @@ namespace OurWorld.UI
             RectTransform grt = (RectTransform)gridGo.transform;
             grt.anchorMin = Vector2.zero;
             grt.anchorMax = Vector2.one;
-            grt.offsetMin = new Vector2(30f, 118f);
-            grt.offsetMax = new Vector2(-30f, -118f);
+            grt.offsetMin = new Vector2(30f, 108f);
+            grt.offsetMax = new Vector2(-30f, -106f);
 
-            GridLayoutGroup glg = gridGo.AddComponent<GridLayoutGroup>();
-            glg.cellSize = new Vector2(322f, 168f);
-            glg.spacing = new Vector2(18f, 14f);
-            glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            glg.constraintCount = 2;
+            _sportsGridLayout = gridGo.AddComponent<GridLayoutGroup>();
+            _sportsGridLayout.cellSize = new Vector2(322f, 162f);
+            _sportsGridLayout.spacing = new Vector2(18f, 14f);
+            _sportsGridLayout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            _sportsGridLayout.constraintCount = 2;
 
             for (int i = 0; i < QuickSports.Length; i++)
             {
@@ -75,22 +85,39 @@ namespace OurWorld.UI
                 UnityEngine.UI.Image border = AddOutlineOverlay(card.transform, BorderSubtle);
                 UnityEngine.UI.Button btn = card.AddComponent<UnityEngine.UI.Button>();
                 btn.targetGraphic = bg;
+                btn.transition = Selectable.Transition.None;
                 btn.onClick.AddListener(() => SelectSportCard(idx));
+
+                UiButtonFeedback fb = card.AddComponent<UiButtonFeedback>();
+                fb.Configure(btn, bg);
+                fb.SetHoverScale(1.018f, 0.96f);
+                fb.ConfigureHoverAccent(null, 0f, rimGraphic: border,
+                    rimHoverColor: new Color(AccentMint.r, AccentMint.g, AccentMint.b, 0.72f));
 
                 GameObject badgeGo = CreateRoundedPanel("RewardBadge", card.transform, _pillSprite,
                     new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(16f, -14f), new Vector2(196f, 32f),
+                    new Vector2(14f, -12f), new Vector2(188f, 30f),
                     BadgeFoundBg, addBorder: false);
-                UnityEngine.UI.Text badgeLbl = CreateText("BadgeLabel", badgeGo.transform, opt.BadgeTr, 16, FontStyle.Bold, AccentMint, TextAnchor.MiddleCenter);
+                UnityEngine.UI.Text badgeLbl = CreateText("BadgeLabel", badgeGo.transform, opt.BadgeTr, 14, FontStyle.Bold, AccentMint, TextAnchor.MiddleCenter);
                 StretchFull(badgeLbl.rectTransform, 6f, 0f);
 
-                UnityEngine.UI.Text title = CreateText("Title", card.transform, opt.NameTr, 22, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
-                PlaceTopLeft(title.rectTransform, 16f, -54f, 290f, 32f);
+                UnityEngine.UI.Text title = CreateText("Title", card.transform, opt.NameTr, 20, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
+                RectTransform tRt = title.rectTransform;
+                tRt.anchorMin = new Vector2(0f, 1f);
+                tRt.anchorMax = new Vector2(1f, 1f);
+                tRt.pivot = new Vector2(0.5f, 1f);
+                tRt.offsetMin = new Vector2(14f, -78f);
+                tRt.offsetMax = new Vector2(-14f, -48f);
+                FitSingleLineText(title, 13);
 
-                UnityEngine.UI.Text tag = CreateText("Tag", card.transform, opt.TagTr, 15, FontStyle.Normal, TextSecondary, TextAnchor.UpperLeft);
-                PlaceTopLeft(tag.rectTransform, 16f, -92f, 290f, 68f);
+                UnityEngine.UI.Text tag = CreateText("Tag", card.transform, opt.TagTr, 14, FontStyle.Normal, TextSecondary, TextAnchor.UpperLeft);
+                RectTransform tagRt = tag.rectTransform;
+                tagRt.anchorMin = Vector2.zero;
+                tagRt.anchorMax = Vector2.one;
+                tagRt.offsetMin = new Vector2(14f, 10f);
+                tagRt.offsetMax = new Vector2(-14f, -82f);
                 tag.horizontalOverflow = HorizontalWrapMode.Wrap;
-                tag.lineSpacing = 1.20f;
+                tag.lineSpacing = 1.15f;
 
                 _sportCardBgs.Add(bg);
                 _sportCardBorders.Add(border);
@@ -99,19 +126,23 @@ namespace OurWorld.UI
                 _sportBadgeTexts.Add(badgeLbl);
             }
 
-            GameObject playBtnGo = CreateRoundedPanel("Btn_StartSelectedSport", _sportsPanel.transform, _roundedCardSprite,
+            GameObject playBtnGo = CreateRoundedPanel("Btn_StartSelectedSport", _sportsPanel.transform, _ctaGradientSprite,
                 new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 26f), new Vector2(-60f, 68f), AccentTeal, addBorder: false);
-            AddOutlineOverlay(playBtnGo.transform, new Color(0.72f, 0.99f, 0.95f, 0.50f));
+                new Vector2(0f, 24f), new Vector2(-60f, 64f), Color.white, addBorder: false);
+            UnityEngine.UI.Image sRim = AddOutlineOverlay(playBtnGo.transform, new Color(1f, 0.95f, 0.78f, 0.78f));
             UnityEngine.UI.Image sImg = playBtnGo.GetComponent<UnityEngine.UI.Image>();
             sImg.raycastTarget = true;
             _startSportBtn = playBtnGo.AddComponent<UnityEngine.UI.Button>();
             _startSportBtn.targetGraphic = sImg;
+            _startSportBtn.transition = Selectable.Transition.None;
             _startSportBtn.onClick.AddListener(() => EnterWorldAndStartSport(_selectedSportIndex));
             UiButtonFeedback sFb = playBtnGo.AddComponent<UiButtonFeedback>();
             sFb.Configure(_startSportBtn, sImg);
+            sFb.SetHoverScale(1.02f, 0.96f);
+            sFb.ConfigureHoverAccent(null, 0f, rimGraphic: sRim, rimHoverColor: Color.white);
 
-            _startSportBtnLabel = CreateText("Label", playBtnGo.transform, "▶   MAÇA BAŞLA", 22, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, addShadow: true);
+            _startSportBtnLabel = CreateText("Label", playBtnGo.transform, "▶   MAÇA BAŞLA", 21, FontStyle.Bold, CtaInk, TextAnchor.MiddleCenter);
+            OurWorldUiKit.UseDisplayFont(_startSportBtnLabel);
             StretchFull(_startSportBtnLabel.rectTransform, 16f, 0f);
         }
 
@@ -121,22 +152,28 @@ namespace OurWorld.UI
             _districtsPanel.transform.SetParent(parent, false);
             StretchFull((RectTransform)_districtsPanel.transform, 0f, 0f);
 
-            _districtsHeaderText = CreateText("Header", _districtsPanel.transform, "BAŞLANGIÇ BÖLGESİ", 28, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
-            PlaceTopLeft(_districtsHeaderText.rectTransform, 32f, -26f, 560f, 38f);
+            _districtsHeaderText = CreateText("Header", _districtsPanel.transform, "BAŞLANGIÇ BÖLGESİ", 26, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
+            OurWorldUiKit.UseDisplayFont(_districtsHeaderText);
+            PlaceTopLeft(_districtsHeaderText.rectTransform, 30f, -24f, 540f, 36f);
 
-            _districtsHintText = CreateText("Hint", _districtsPanel.transform, "Bir mahalleye dokun, canlı kameradan incele ve oradan başla.", 17, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
-            PlaceTopLeft(_districtsHintText.rectTransform, 32f, -68f, 640f, 28f);
+            _districtsHintText = CreateText("Hint", _districtsPanel.transform, "Bir mahalleye dokun, canlı kameradan incele ve oradan başla.", 16, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
+            RectTransform dhRt = _districtsHintText.rectTransform;
+            dhRt.anchorMin = new Vector2(0f, 1f);
+            dhRt.anchorMax = new Vector2(1f, 1f);
+            dhRt.pivot = new Vector2(0.5f, 1f);
+            dhRt.offsetMin = new Vector2(30f, -94f);
+            dhRt.offsetMax = new Vector2(-84f, -64f);
+            FitSingleLineText(_districtsHintText, 12);
 
             CreateDrawerCloseButton(_districtsPanel.transform);
 
-            // Smooth vertical ScrollRect so all 11+ District cards (including Atlas AVM) scroll cleanly with zero overflow!
             GameObject dScrollGo = new GameObject("DistrictsScroll", typeof(RectTransform));
             dScrollGo.transform.SetParent(_districtsPanel.transform, false);
             RectTransform dScRt = (RectTransform)dScrollGo.transform;
             dScRt.anchorMin = Vector2.zero;
             dScRt.anchorMax = Vector2.one;
-            dScRt.offsetMin = new Vector2(26f, 108f);
-            dScRt.offsetMax = new Vector2(-26f, -106f);
+            dScRt.offsetMin = new Vector2(26f, 104f);
+            dScRt.offsetMax = new Vector2(-26f, -104f);
             UnityEngine.UI.Image dScImg = dScrollGo.AddComponent<UnityEngine.UI.Image>();
             dScImg.color = new Color(0f, 0f, 0f, 0f);
             dScImg.raycastTarget = true;
@@ -163,12 +200,12 @@ namespace OurWorld.UI
             grt.sizeDelta = new Vector2(0f, 680f);
             dSr.content = grt;
 
-            GridLayoutGroup glg = gridGo.AddComponent<GridLayoutGroup>();
-            glg.cellSize = new Vector2(322f, 102f);
-            glg.spacing = new Vector2(18f, 10f);
-            glg.padding = new RectOffset(4, 4, 2, 12);
-            glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            glg.constraintCount = 2;
+            _districtsGridLayout = gridGo.AddComponent<GridLayoutGroup>();
+            _districtsGridLayout.cellSize = new Vector2(322f, 104f);
+            _districtsGridLayout.spacing = new Vector2(18f, 10f);
+            _districtsGridLayout.padding = new RectOffset(4, 4, 2, 12);
+            _districtsGridLayout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            _districtsGridLayout.constraintCount = 2;
 
             ContentSizeFitter dCsf = gridGo.AddComponent<ContentSizeFitter>();
             dCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -186,21 +223,39 @@ namespace OurWorld.UI
 
                 UnityEngine.UI.Button btn = card.AddComponent<UnityEngine.UI.Button>();
                 btn.targetGraphic = bg;
+                btn.transition = Selectable.Transition.None;
                 btn.onClick.AddListener(() => SelectDistrictCard(idx));
+
+                UiButtonFeedback fb = card.AddComponent<UiButtonFeedback>();
+                fb.Configure(btn, bg);
+                fb.SetHoverScale(1.018f, 0.96f);
+                fb.ConfigureHoverAccent(null, 0f, rimGraphic: border,
+                    rimHoverColor: new Color(AccentTeal.r, AccentTeal.g, AccentTeal.b, 0.72f));
 
                 GameObject badgeGo = CreateRoundedPanel("StatusBadge", card.transform, _pillSprite,
                     new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(16f, -12f), new Vector2(142f, 26f),
+                    new Vector2(14f, -10f), new Vector2(138f, 24f),
                     BadgeExploreBg, addBorder: false);
-                UnityEngine.UI.Text badgeLbl = CreateText("BadgeLabel", badgeGo.transform, "•  KEŞFET", 14, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
+                UnityEngine.UI.Text badgeLbl = CreateText("BadgeLabel", badgeGo.transform, "•  KEŞFET", 13, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
                 StretchFull(badgeLbl.rectTransform, 6f, 0f);
 
-                UnityEngine.UI.Text title = CreateText("Title", card.transform, Districts[i].NameTr, 20, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
-                PlaceTopLeft(title.rectTransform, 16f, -44f, 290f, 28f);
+                UnityEngine.UI.Text title = CreateText("Title", card.transform, Districts[i].NameTr, 18, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
+                RectTransform tRt = title.rectTransform;
+                tRt.anchorMin = new Vector2(0f, 1f);
+                tRt.anchorMax = new Vector2(1f, 1f);
+                tRt.pivot = new Vector2(0.5f, 1f);
+                tRt.offsetMin = new Vector2(14f, -66f);
+                tRt.offsetMax = new Vector2(-12f, -38f);
+                FitSingleLineText(title, 13);
 
-                UnityEngine.UI.Text tag = CreateText("Tag", card.transform, Districts[i].TagTr, 14, FontStyle.Normal, TextSecondary, TextAnchor.UpperLeft);
-                PlaceTopLeft(tag.rectTransform, 16f, -75f, 290f, 44f);
+                UnityEngine.UI.Text tag = CreateText("Tag", card.transform, Districts[i].TagTr, 13, FontStyle.Normal, TextSecondary, TextAnchor.UpperLeft);
+                RectTransform tagRt = tag.rectTransform;
+                tagRt.anchorMin = Vector2.zero;
+                tagRt.anchorMax = Vector2.one;
+                tagRt.offsetMin = new Vector2(14f, 8f);
+                tagRt.offsetMax = new Vector2(-12f, -68f);
                 tag.horizontalOverflow = HorizontalWrapMode.Wrap;
+                tag.verticalOverflow = VerticalWrapMode.Truncate;
 
                 _districtCardBgs.Add(bg);
                 _districtCardBorders.Add(border);
@@ -210,19 +265,23 @@ namespace OurWorld.UI
                 _districtBadgeBgs.Add(badgeGo.GetComponent<UnityEngine.UI.Image>());
             }
 
-            GameObject spawnBtnGo = CreateRoundedPanel("Btn_SpawnSelectedDistrict", _districtsPanel.transform, _roundedCardSprite,
+            GameObject spawnBtnGo = CreateRoundedPanel("Btn_SpawnSelectedDistrict", _districtsPanel.transform, _ctaGradientSprite,
                 new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 26f), new Vector2(-60f, 68f), AccentTeal, addBorder: false);
-            AddOutlineOverlay(spawnBtnGo.transform, new Color(0.72f, 0.99f, 0.95f, 0.50f));
+                new Vector2(0f, 24f), new Vector2(-60f, 64f), Color.white, addBorder: false);
+            UnityEngine.UI.Image sRim = AddOutlineOverlay(spawnBtnGo.transform, new Color(1f, 0.95f, 0.78f, 0.78f));
             UnityEngine.UI.Image sImg = spawnBtnGo.GetComponent<UnityEngine.UI.Image>();
             sImg.raycastTarget = true;
             _spawnDistrictBtn = spawnBtnGo.AddComponent<UnityEngine.UI.Button>();
             _spawnDistrictBtn.targetGraphic = sImg;
+            _spawnDistrictBtn.transition = Selectable.Transition.None;
             _spawnDistrictBtn.onClick.AddListener(() => EnterWorldAtDistrict(_selectedDistrictIndex));
             UiButtonFeedback sFb = spawnBtnGo.AddComponent<UiButtonFeedback>();
             sFb.Configure(_spawnDistrictBtn, sImg);
+            sFb.SetHoverScale(1.02f, 0.96f);
+            sFb.ConfigureHoverAccent(null, 0f, rimGraphic: sRim, rimHoverColor: Color.white);
 
-            _spawnDistrictBtnLabel = CreateText("Label", spawnBtnGo.transform, "▶   BURADA BAŞLA", 22, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, addShadow: true);
+            _spawnDistrictBtnLabel = CreateText("Label", spawnBtnGo.transform, "▶   BURADA BAŞLA", 21, FontStyle.Bold, CtaInk, TextAnchor.MiddleCenter);
+            OurWorldUiKit.UseDisplayFont(_spawnDistrictBtnLabel);
             StretchFull(_spawnDistrictBtnLabel.rectTransform, 16f, 0f);
         }
 
@@ -232,19 +291,19 @@ namespace OurWorld.UI
             _settingsPanel.transform.SetParent(parent, false);
             StretchFull((RectTransform)_settingsPanel.transform, 0f, 0f);
 
-            _settingsHeaderText = CreateText("Header", _settingsPanel.transform, "AYARLAR & ATMOSFER", 28, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
-            PlaceTopLeft(_settingsHeaderText.rectTransform, 32f, -26f, 560f, 38f);
+            _settingsHeaderText = CreateText("Header", _settingsPanel.transform, "AYARLAR & ATMOSFER", 26, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
+            OurWorldUiKit.UseDisplayFont(_settingsHeaderText);
+            PlaceTopLeft(_settingsHeaderText.rectTransform, 30f, -24f, 540f, 36f);
 
             CreateDrawerCloseButton(_settingsPanel.transform);
 
-            // Smooth vertical ScrollRect so all 10 settings rows fit comfortably on every phone & tablet screen
             GameObject scrollGo = new GameObject("SettingsScroll", typeof(RectTransform));
             scrollGo.transform.SetParent(_settingsPanel.transform, false);
             RectTransform scRt = (RectTransform)scrollGo.transform;
             scRt.anchorMin = Vector2.zero;
             scRt.anchorMax = Vector2.one;
             scRt.offsetMin = new Vector2(26f, 22f);
-            scRt.offsetMax = new Vector2(-26f, -84f);
+            scRt.offsetMax = new Vector2(-26f, -82f);
             UnityEngine.UI.Image scImg = scrollGo.AddComponent<UnityEngine.UI.Image>();
             scImg.color = new Color(0f, 0f, 0f, 0f);
             scImg.raycastTarget = true;
@@ -282,8 +341,8 @@ namespace OurWorld.UI
             csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             // 1. Graphics Quality Row
-            GameObject gfxRow = CreateSettingRow(listGo.transform, "Row_Graphics", 66f, out _setGfxCaption, "Grafik Kalitesi");
-            GameObject gfxSegs = CreateRightSegmentContainer(gfxRow.transform, 290f);
+            GameObject gfxRow = CreateSettingRow(listGo.transform, "Row_Graphics", 64f, out _setGfxCaption, "Grafik Kalitesi");
+            GameObject gfxSegs = CreateRightSegmentContainer(gfxRow.transform, 276f);
             (_gfxLowBg, _gfxLowText) = CreateSegmentButton(gfxSegs.transform, "Btn_GfxLow", "Düşük", () =>
             {
                 GameFeelAudio.PlayUiClick();
@@ -298,52 +357,52 @@ namespace OurWorld.UI
             });
 
             // 2. Language Row
-            GameObject langRow = CreateSettingRow(listGo.transform, "Row_Language", 66f, out _setLangCaption, "Dil");
-            GameObject langSegs = CreateRightSegmentContainer(langRow.transform, 290f);
-            (_langTrBg, _) = CreateSegmentButton(langSegs.transform, "Btn_LangTR", "Türkçe", () => ApplyLanguage("tr"));
-            (_langEnBg, _) = CreateSegmentButton(langSegs.transform, "Btn_LangEN", "English", () => ApplyLanguage("en"));
+            GameObject langRow = CreateSettingRow(listGo.transform, "Row_Language", 64f, out _setLangCaption, "Dil");
+            GameObject langSegs = CreateRightSegmentContainer(langRow.transform, 276f);
+            (_langTrBg, _langTrText) = CreateSegmentButton(langSegs.transform, "Btn_LangTR", "Türkçe", () => ApplyLanguage("tr"));
+            (_langEnBg, _langEnText) = CreateSegmentButton(langSegs.transform, "Btn_LangEN", "English", () => ApplyLanguage("en"));
 
             // 3. Audio Volume Row
-            GameObject volRow = CreateSettingRow(listGo.transform, "Row_Audio", 66f, out _setAudioCaption, "Ses Seviyesi");
+            GameObject volRow = CreateSettingRow(listGo.transform, "Row_Audio", 64f, out _setAudioCaption, "Ses Seviyesi");
             BuildPercentSlider(volRow.transform, "VolumeSlider", AudioListener.volume, out _volumeSlider, out _volumeValueText, HandleVolumeSliderChanged);
 
             // 3b. Music & Radio Volume Row
-            GameObject musicRow = CreateSettingRow(listGo.transform, "Row_Music", 66f, out _setMusicCaption, "Müzik & Radyo");
+            GameObject musicRow = CreateSettingRow(listGo.transform, "Row_Music", 64f, out _setMusicCaption, "Müzik & Radyo");
             BuildPercentSlider(musicRow.transform, "MusicSlider", TurkishCarRadio.MusicVolume, out _musicSlider, out _musicValueText, HandleMusicSliderChanged);
 
             // 4. Voiceover Row
-            GameObject voiceRow = CreateSettingRow(listGo.transform, "Row_Voiceover", 66f, out _setVoiceCaption, "Seslendirme");
-            GameObject voiceSegs = CreateRightSegmentContainer(voiceRow.transform, 250f);
+            GameObject voiceRow = CreateSettingRow(listGo.transform, "Row_Voiceover", 64f, out _setVoiceCaption, "Seslendirme");
+            GameObject voiceSegs = CreateRightSegmentContainer(voiceRow.transform, 248f);
             (_voiceOffBg, _voiceOffText) = CreateSegmentButton(voiceSegs.transform, "Btn_VoiceOff", "Kapalı", () => SetVoiceoverEnabled(false));
             (_voiceOnBg, _voiceOnText) = CreateSegmentButton(voiceSegs.transform, "Btn_VoiceOn", "Açık", () => SetVoiceoverEnabled(true));
 
             // 5. Camera Sensitivity Row
-            GameObject sensRow = CreateSettingRow(listGo.transform, "Row_Sensitivity", 66f, out _setSensCaption, "Kamera Hassasiyeti");
-            GameObject sensSegs = CreateRightSegmentContainer(sensRow.transform, 356f);
+            GameObject sensRow = CreateSettingRow(listGo.transform, "Row_Sensitivity", 64f, out _setSensCaption, "Kamera Hassasiyeti");
+            GameObject sensSegs = CreateRightSegmentContainer(sensRow.transform, 336f);
             (_sensLowBg, _sensLowText) = CreateSegmentButton(sensSegs.transform, "Btn_SensLow", "Yavaş", () => ApplySensitivity(0.70f));
             (_sensMidBg, _sensMidText) = CreateSegmentButton(sensSegs.transform, "Btn_SensMid", "Normal", () => ApplySensitivity(1.00f));
             (_sensHighBg, _sensHighText) = CreateSegmentButton(sensSegs.transform, "Btn_SensHigh", "Hızlı", () => ApplySensitivity(1.40f));
 
             // 6. Camera Y Axis (Invert Y) Row
-            GameObject invYRow = CreateSettingRow(listGo.transform, "Row_InvertY", 66f, out _setInvertYCaption, "Kamera Y Ekseni");
-            GameObject invYSegs = CreateRightSegmentContainer(invYRow.transform, 250f);
+            GameObject invYRow = CreateSettingRow(listGo.transform, "Row_InvertY", 64f, out _setInvertYCaption, "Kamera Y Ekseni");
+            GameObject invYSegs = CreateRightSegmentContainer(invYRow.transform, 248f);
             (_invertYOffBg, _invertYOffText) = CreateSegmentButton(invYSegs.transform, "Btn_InvertYOff", "Normal", () => SetInvertY(false));
             (_invertYOnBg, _invertYOnText) = CreateSegmentButton(invYSegs.transform, "Btn_InvertYOn", "Ters", () => SetInvertY(true));
 
             // 7. Subtitle Size Row
-            GameObject subRow = CreateSettingRow(listGo.transform, "Row_Subtitles", 66f, out _setSubtitleCaption, "Altyazı Boyutu");
-            GameObject subSegs = CreateRightSegmentContainer(subRow.transform, 250f);
+            GameObject subRow = CreateSettingRow(listGo.transform, "Row_Subtitles", 64f, out _setSubtitleCaption, "Altyazı Boyutu");
+            GameObject subSegs = CreateRightSegmentContainer(subRow.transform, 248f);
             (_subNormBg, _subNormText) = CreateSegmentButton(subSegs.transform, "Btn_SubNorm", "Normal", () => SetLargeSubtitles(false));
             (_subLargeBg, _subLargeText) = CreateSegmentButton(subSegs.transform, "Btn_SubLarge", "Büyük", () => SetLargeSubtitles(true));
 
-            // 6. Time of Day Live Preview Row
+            // 8. Time of Day Live Preview Row
             GameObject timeRow = CreateRoundedPanel("Row_TimeOfDay", listGo.transform, _roundedCardSprite,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(0f, 102f), CardSurface, addBorder: true);
-            timeRow.AddComponent<LayoutElement>().preferredHeight = 102f;
+                Vector2.zero, new Vector2(0f, 100f), CardSurface, addBorder: true);
+            timeRow.AddComponent<LayoutElement>().preferredHeight = 100f;
 
-            _setTimeCaption = CreateText("Caption", timeRow.transform, "Günün Saati (Canlı Önizleme)", 18, FontStyle.Bold, TextSecondary, TextAnchor.MiddleLeft);
-            PlaceTopLeft(_setTimeCaption.rectTransform, 20f, -10f, 520f, 26f);
+            _setTimeCaption = CreateText("Caption", timeRow.transform, "Günün Saati (Canlı Önizleme)", 17, FontStyle.Bold, TextSecondary, TextAnchor.MiddleLeft);
+            PlaceTopLeft(_setTimeCaption.rectTransform, 20f, -10f, 480f, 24f);
 
             GameObject timeGrid = new GameObject("TimeChips", typeof(RectTransform));
             timeGrid.transform.SetParent(timeRow.transform, false);
@@ -370,14 +429,14 @@ namespace OurWorld.UI
                     () => SetPreviewTimePreset(presetHour));
             }
 
-            // 6b. Weather Live Preview Row (Sunny / Overcast / Summer Shower)
+            // 9. Weather Live Preview Row (Sunny / Overcast / Summer Shower)
             GameObject weatherRow = CreateRoundedPanel("Row_Weather", listGo.transform, _roundedCardSprite,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(0f, 98f), CardSurface, addBorder: true);
             weatherRow.AddComponent<LayoutElement>().preferredHeight = 98f;
 
-            _setWeatherCaption = CreateText("Caption", weatherRow.transform, "Hava Durumu (Canlı)", 18, FontStyle.Bold, TextSecondary, TextAnchor.MiddleLeft);
-            PlaceTopLeft(_setWeatherCaption.rectTransform, 20f, -10f, 520f, 26f);
+            _setWeatherCaption = CreateText("Caption", weatherRow.transform, "Hava Durumu (Canlı)", 17, FontStyle.Bold, TextSecondary, TextAnchor.MiddleLeft);
+            PlaceTopLeft(_setWeatherCaption.rectTransform, 20f, -10f, 480f, 24f);
 
             GameObject weatherGrid = new GameObject("WeatherChips", typeof(RectTransform));
             weatherGrid.transform.SetParent(weatherRow.transform, false);
@@ -409,13 +468,13 @@ namespace OurWorld.UI
                     });
             }
 
-            // 7. FPS Telemetry Row
+            // 10. FPS Telemetry Row
             GameObject fpsRow = CreateSettingRow(listGo.transform, "Row_FPS", 64f, out _setFpsCaption, "FPS Göstergesi");
-            GameObject fpsSegs = CreateRightSegmentContainer(fpsRow.transform, 250f);
+            GameObject fpsSegs = CreateRightSegmentContainer(fpsRow.transform, 248f);
             (_fpsOffBg, _fpsOffText) = CreateSegmentButton(fpsSegs.transform, "Btn_FpsOff", "Kapalı", () => SetTelemetry(false));
             (_fpsOnBg, _fpsOnText) = CreateSegmentButton(fpsSegs.transform, "Btn_FpsOn", "Açık", () => SetTelemetry(true));
 
-            // 8. Safe 2-Step Reset Save / New Game Row
+            // 11. Safe 2-Step Reset Save / New Game Row
             GameObject resetContainer = new GameObject("Row_ResetSave", typeof(RectTransform));
             resetContainer.transform.SetParent(listGo.transform, false);
             resetContainer.AddComponent<LayoutElement>().preferredHeight = 58f;
@@ -429,12 +488,15 @@ namespace OurWorld.UI
             riImg.raycastTarget = true;
             UnityEngine.UI.Button riBtn = _resetInitialRow.AddComponent<UnityEngine.UI.Button>();
             riBtn.targetGraphic = riImg;
+            riBtn.transition = Selectable.Transition.None;
             riBtn.onClick.AddListener(() =>
             {
                 GameFeelAudio.PlayUiClick();
                 ResetConfirmRowVisibility(confirming: true);
             });
-            _resetInitialLabel = CreateText("Label", _resetInitialRow.transform, "Yeni Oyun (Kaydı Sıfırla)", 19, FontStyle.Bold, new Color(1f, 0.82f, 0.82f, 1f), TextAnchor.MiddleCenter);
+            UiButtonFeedback riFb = _resetInitialRow.AddComponent<UiButtonFeedback>();
+            riFb.Configure(riBtn, riImg);
+            _resetInitialLabel = CreateText("Label", _resetInitialRow.transform, "Yeni Oyun (Kaydı Sıfırla)", 18, FontStyle.Bold, new Color(1f, 0.84f, 0.84f, 1f), TextAnchor.MiddleCenter);
             StretchFull(_resetInitialLabel.rectTransform, 12f, 0f);
 
             _resetConfirmRow = new GameObject("ResetConfirmRow", typeof(RectTransform));
@@ -453,8 +515,11 @@ namespace OurWorld.UI
             cImg.raycastTarget = true;
             UnityEngine.UI.Button cBtn = confirmBtnGo.AddComponent<UnityEngine.UI.Button>();
             cBtn.targetGraphic = cImg;
+            cBtn.transition = Selectable.Transition.None;
             cBtn.onClick.AddListener(HandleConfirmResetSave);
-            _resetConfirmLabel = CreateText("Label", confirmBtnGo.transform, "EMİN MİSİN? SIFIRLA", 19, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            UiButtonFeedback cFb = confirmBtnGo.AddComponent<UiButtonFeedback>();
+            cFb.Configure(cBtn, cImg);
+            _resetConfirmLabel = CreateText("Label", confirmBtnGo.transform, "EMİN MİSİN? SIFIRLA", 18, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
             StretchFull(_resetConfirmLabel.rectTransform, 8f, 0f);
 
             GameObject cancelBtnGo = CreateRoundedPanel("Btn_CancelReset", _resetConfirmRow.transform, _roundedCardSprite,
@@ -463,12 +528,15 @@ namespace OurWorld.UI
             xImg.raycastTarget = true;
             UnityEngine.UI.Button xBtn = cancelBtnGo.AddComponent<UnityEngine.UI.Button>();
             xBtn.targetGraphic = xImg;
+            xBtn.transition = Selectable.Transition.None;
             xBtn.onClick.AddListener(() =>
             {
                 GameFeelAudio.PlayUiClick();
                 ResetConfirmRowVisibility(confirming: false);
             });
-            _resetCancelLabel = CreateText("Label", cancelBtnGo.transform, "Vazgeç", 19, FontStyle.Bold, TextPrimary, TextAnchor.MiddleCenter);
+            UiButtonFeedback xFb = cancelBtnGo.AddComponent<UiButtonFeedback>();
+            xFb.Configure(xBtn, xImg);
+            _resetCancelLabel = CreateText("Label", cancelBtnGo.transform, "Vazgeç", 18, FontStyle.Bold, TextPrimary, TextAnchor.MiddleCenter);
             StretchFull(_resetCancelLabel.rectTransform, 8f, 0f);
 
             _resetConfirmRow.SetActive(false);
@@ -481,12 +549,13 @@ namespace OurWorld.UI
                 Vector2.zero, new Vector2(0f, height), CardSurface, addBorder: true);
             row.AddComponent<LayoutElement>().preferredHeight = height;
 
-            captionOut = CreateText("Caption", row.transform, defaultCaption, 19, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
+            captionOut = CreateText("Caption", row.transform, defaultCaption, 18, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
             RectTransform crt = captionOut.rectTransform;
             crt.anchorMin = new Vector2(0f, 0f);
-            crt.anchorMax = new Vector2(0.48f, 1f);
+            crt.anchorMax = new Vector2(0.46f, 1f);
             crt.offsetMin = new Vector2(20f, 0f);
             crt.offsetMax = Vector2.zero;
+            FitSingleLineText(captionOut, 13);
             return row;
         }
 
@@ -498,8 +567,8 @@ namespace OurWorld.UI
             srt.anchorMin = new Vector2(1f, 0.5f);
             srt.anchorMax = new Vector2(1f, 0.5f);
             srt.pivot = new Vector2(1f, 0.5f);
-            srt.anchoredPosition = new Vector2(-18f, 0f);
-            srt.sizeDelta = new Vector2(width, 46f);
+            srt.anchoredPosition = new Vector2(-16f, 0f);
+            srt.sizeDelta = new Vector2(width, 44f);
 
             HorizontalLayoutGroup hlg = seg.AddComponent<HorizontalLayoutGroup>();
             hlg.spacing = 8f;
@@ -516,13 +585,19 @@ namespace OurWorld.UI
             GameObject go = CreateRoundedPanel(name, parent, _pillSprite,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, SegInactive, addBorder: false);
+            AddOutlineOverlay(go.transform, new Color(1f, 1f, 1f, 0.09f), _pillOutlineSprite);
             UnityEngine.UI.Image img = go.GetComponent<UnityEngine.UI.Image>();
             img.raycastTarget = true;
             UnityEngine.UI.Button btn = go.AddComponent<UnityEngine.UI.Button>();
             btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.None;
             btn.onClick.AddListener(() => onClick?.Invoke());
 
-            UnityEngine.UI.Text txt = CreateText("Label", go.transform, label, 17, FontStyle.Bold, TextPrimary, TextAnchor.MiddleCenter);
+            UiButtonFeedback fb = go.AddComponent<UiButtonFeedback>();
+            fb.Configure(btn, img);
+            fb.SetHoverScale(1.03f, 0.94f);
+
+            UnityEngine.UI.Text txt = CreateText("Label", go.transform, label, 16, FontStyle.Bold, TextSecondary, TextAnchor.MiddleCenter);
             StretchFull(txt.rectTransform, 6f, 0f);
             return (img, txt);
         }
@@ -541,10 +616,9 @@ namespace OurWorld.UI
             srt.anchorMin = new Vector2(1f, 0.5f);
             srt.anchorMax = new Vector2(1f, 0.5f);
             srt.pivot = new Vector2(1f, 0.5f);
-            srt.anchoredPosition = new Vector2(-92f, 0f);
-            srt.sizeDelta = new Vector2(236f, 36f);
+            srt.anchoredPosition = new Vector2(-88f, 0f);
+            srt.sizeDelta = new Vector2(228f, 36f);
 
-            // Track background
             CreateRoundedPanel("Background", sliderGo.transform, _pillSprite,
                 new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(0f, 10f), new Color(1f, 1f, 1f, 0.16f), addBorder: false);
@@ -562,7 +636,6 @@ namespace OurWorld.UI
                 Vector2.zero, Vector2.zero, AccentTeal, addBorder: false);
             StretchFull((RectTransform)fillGo.transform, 0f, 0f);
 
-            // Constrain Handle Slide Area height strictly to 26px so Unity Slider's vertical stretch produces a crisp 26x26 circle
             GameObject handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
             handleArea.transform.SetParent(sliderGo.transform, false);
             RectTransform hart = (RectTransform)handleArea.transform;
@@ -588,12 +661,12 @@ namespace OurWorld.UI
             sliderOut.SetValueWithoutNotify(initialValue);
             sliderOut.onValueChanged.AddListener(onChanged);
 
-            valueTextOut = CreateText($"{sliderName}Pct", rowParent, $"{Mathf.RoundToInt(initialValue * 100f)}%", 18, FontStyle.Bold, AccentTeal, TextAnchor.MiddleRight);
+            valueTextOut = CreateText($"{sliderName}Pct", rowParent, $"{Mathf.RoundToInt(initialValue * 100f)}%", 17, FontStyle.Bold, AccentTeal, TextAnchor.MiddleRight);
             RectTransform vrt = valueTextOut.rectTransform;
             vrt.anchorMin = new Vector2(1f, 0.5f);
             vrt.anchorMax = new Vector2(1f, 0.5f);
             vrt.pivot = new Vector2(1f, 0.5f);
-            vrt.anchoredPosition = new Vector2(-20f, 0f);
+            vrt.anchoredPosition = new Vector2(-18f, 0f);
             vrt.sizeDelta = new Vector2(64f, 32f);
         }
 
@@ -601,18 +674,19 @@ namespace OurWorld.UI
         {
             GameObject closeGo = CreateRoundedPanel("Btn_CloseDrawer", drawerRoot, _pillSprite,
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-24f, -22f), new Vector2(44f, 44f), CardSurface, addBorder: true);
+                new Vector2(-24f, -20f), new Vector2(44f, 44f), CardSurface, addBorder: true);
             UnityEngine.UI.Image img = closeGo.GetComponent<UnityEngine.UI.Image>();
             img.raycastTarget = true;
             UnityEngine.UI.Button btn = closeGo.AddComponent<UnityEngine.UI.Button>();
             btn.targetGraphic = img;
+            btn.transition = Selectable.Transition.None;
             btn.onClick.AddListener(() => OpenDrawer(MenuDrawer.None));
             UiButtonFeedback fb = closeGo.AddComponent<UiButtonFeedback>();
             fb.Configure(btn, img);
+            fb.SetHoverScale(1.06f, 0.92f);
 
             UnityEngine.UI.Text xTxt = CreateText("X", closeGo.transform, "✕", 20, FontStyle.Bold, TextSecondary, TextAnchor.MiddleCenter);
             StretchFull(xTxt.rectTransform, 0f, 0f);
         }
-
     }
 }

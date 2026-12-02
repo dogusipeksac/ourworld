@@ -724,6 +724,10 @@ namespace OurWorld.Player
         private void Start()
         {
             InitializeRuntime();
+            if (Application.isPlaying)
+            {
+                MixamoNpcSkin.AutoAttachFromExistingRig(this);
+            }
             if (isSitting)
             {
                 ApplySittingPoseImmediate();

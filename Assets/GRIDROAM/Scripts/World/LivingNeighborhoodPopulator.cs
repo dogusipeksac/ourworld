@@ -581,7 +581,7 @@ namespace OurWorld.World
 
             ProceduralHumanoid hum = RealisticCharacterFactory.BuildCharacter(
                 parent, meshArch, template, shirtCol, pantsCol, hairCol, skinCol, height: 1.78f);
-            if (hum == null) hum = Instantiate(template, parent);
+            if (hum == null) hum = ProceduralHumanoid.CloneVisible(template, parent);
             hum.name = $"LivingNPC_{index:00}_{role}";
             Vector3 startPos = route[0];
             if (route.Length > 1)

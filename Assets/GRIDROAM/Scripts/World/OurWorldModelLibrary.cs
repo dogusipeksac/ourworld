@@ -316,6 +316,18 @@ namespace OurWorld.World
             if (rawMatName.StartsWith("GlassClear", StringComparison.OrdinalIgnoreCase))
                 return GetOrCreateTransparentGlassMaterial("SimitGlassClear", new Color(0.84f, 0.93f, 0.96f, 0.28f), smoothness: 0.96f, metallic: 0.08f);
 
+            // Poly Haven CC0 scanned mossy rocks (rock_moss_set_01) — real photogrammetry albedo + normal
+            if (rawMatName.StartsWith("PH_RockMoss", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreatePbrSurfaceMaterial("PhRockMoss", "ph_rock_moss_albedo", "ph_rock_moss_normal", Color.white, 0.12f, 1.0f, Vector2.one);
+            if (rawMatName.StartsWith("PH_MonoblocChair", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreatePbrSurfaceMaterial("PhMonoblocChair", "ph_monobloc_chair_albedo", "ph_monobloc_chair_normal", Color.white, 0.38f, 1.0f, Vector2.one);
+            if (rawMatName.StartsWith("PH_PlasticCrate", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreatePbrSurfaceMaterial("PhPlasticCrate", "ph_plastic_crate_albedo", "ph_plastic_crate_normal", Color.white, 0.34f, 1.0f, Vector2.one);
+            if (rawMatName.StartsWith("PH_TrashBag", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreatePbrSurfaceMaterial("PhTrashBag", "ph_trashbag_albedo", "ph_trashbag_normal", Color.white, 0.55f, 1.0f, Vector2.one);
+            if (rawMatName.StartsWith("PH_UtilityBox", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreatePbrSurfaceMaterial("PhUtilityBox", "ph_utility_box_albedo", "ph_utility_box_normal", Color.white, 0.30f, 1.0f, Vector2.one, metallic: 0.25f);
+
             if (rawMatName.StartsWith("CastleStoneWall", StringComparison.OrdinalIgnoreCase))
                 return GetOrCreatePbrSurfaceMaterial("CastleStoneWall", "ph_cobblestone_albedo", "ph_cobblestone_normal", new Color(0.84f, 0.78f, 0.68f), 0.16f, 1.30f, new Vector2(0.85f, 0.85f));
             if (rawMatName.StartsWith("CastleStoneDark", StringComparison.OrdinalIgnoreCase))

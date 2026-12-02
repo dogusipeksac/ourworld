@@ -85,6 +85,8 @@ namespace OurWorld.UI
         private Text _fastTravelLabel;
         private Button _callCarBtn;
         private Text _callCarLabel;
+        private RectTransform _mapChainMissionPin;
+        private Text _mapChainMissionPinLabel;
         private Text _statsDailyBtnLabel;
         private Text _statsStyleBtnLabel;
         private Text _statsCh78BtnLabel;
@@ -606,6 +608,27 @@ namespace OurWorld.UI
                 var pin = _mapLandmarkPins[i];
                 if (pin.rt != null) pin.rt.anchoredPosition = WorldToViewportAnchored(pin.pos);
             }
+
+            if (_mapChainMissionPin != null)
+            {
+                if (SultanbeyliGtaChainController.TryGetAvailableMissionMarker(
+                        out Vector3 mPos, out _, out _, out _, out _, out int mReward))
+                {
+                    if (!_mapChainMissionPin.gameObject.activeSelf) _mapChainMissionPin.gameObject.SetActive(true);
+                    _mapChainMissionPin.anchoredPosition = WorldToViewportAnchored(mPos);
+                    if (_mapChainMissionPinLabel != null)
+                    {
+                        bool en = LocalizationService.IsEnglish;
+                        _mapChainMissionPinLabel.text = en ? $"★ Mission (+{mReward} ₺)" : $"★ Görev (+{mReward} ₺)";
+                    }
+                    float s = 1f + Mathf.Sin(Time.unscaledTime * 5f) * 0.08f;
+                    _mapChainMissionPin.localScale = new Vector3(s, s, 1f);
+                }
+                else if (_mapChainMissionPin.gameObject.activeSelf)
+                {
+                    _mapChainMissionPin.gameObject.SetActive(false);
+                }
+            }
         }
 
         private void BuildMapLandmarkPinsAndFastTravel()
@@ -653,6 +676,34 @@ namespace OurWorld.UI
                 pinLbl.rectTransform.offsetMax = new Vector2(-6f, 0f);
                 _mapLandmarkPins.Add((prt, pinLbl, lm.tr, lm.en, lm.pos));
             }
+
+            // Live clickable Sultanbeyli GTA Mission Contact Pin on the Map!
+            Button missionPinBtn = OurWorldUiKit.CreatePillButton(
+                "MapPin_SultanbeyliMission",
+                mapViewportRect,
+                "★ Görev",
+                14,
+                new Color(0.24f, 0.16f, 0.04f, 0.96f),
+                OurWorldUiKit.AccentGold,
+                OurWorldUiKit.AccentGold,
+                out _mapChainMissionPinLabel,
+                () =>
+                {
+                    if (SultanbeyliGtaChainController.TryGetAvailableMissionMarker(
+                            out Vector3 mPos, out string mTr, out string mEn, out _, out _, out _))
+                    {
+                        SetCustomWaypoint(mPos, LocalizationService.IsEnglish ? mEn : mTr);
+                        GameFeelAudio.PlayUiClick();
+                        Close();
+                    }
+                });
+            _mapChainMissionPin = (RectTransform)missionPinBtn.transform;
+            _mapChainMissionPin.anchorMin = new Vector2(0.5f, 0.5f);
+            _mapChainMissionPin.anchorMax = new Vector2(0.5f, 0.5f);
+            _mapChainMissionPin.pivot = new Vector2(0.5f, 0.5f);
+            _mapChainMissionPin.sizeDelta = new Vector2(138f, 28f);
+            _mapChainMissionPin.SetAsLastSibling();
+            _mapChainMissionPin.gameObject.SetActive(false);
 
             // Bottom utility bar on Map tab: Fast Travel (Taxi 25 TL) + Summon Personal Car (Valet 15 TL)
             GameObject actionBar = new GameObject("MapTravelValetBar", typeof(RectTransform));

@@ -1,0 +1,432 @@
+using System.Collections.Generic;
+using OurWorld.World;
+using UnityEngine;
+
+namespace OurWorld.Player
+{
+    /// <summary>
+    /// Dresses EVERY non-player ProceduralHumanoid in the game (citizens, static shopkeepers, mechanics,
+    /// referees, spectators, athletes, police, guards, range instructors, story bosses & children) in a
+    /// skinned Mixamo character so zero legacy procedural/plastic character meshes ever appear on screen.
+    ///
+    /// Uses distance-based Animator throttling (>72 m pauses Animator evaluation while keeping the mesh visible)
+    /// so dressing 200+ characters across the city preserves 60 FPS mobile performance.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class MixamoNpcSkin : MonoBehaviour
+    {
+        public const string ResourceFolder = "OurWorldCharacters/Mixamo/";
+        private const float ActiveAnimDistSq = 72f * 72f;
+
+        /// <summary>Global switch.</summary>
+        public static bool Enabled = true;
+
+        private static readonly Dictionary<CharacterArchetype, int> RoundRobin = new Dictionary<CharacterArchetype, int>();
+        private static readonly Dictionary<string, GameObject> PrefabCache = new Dictionary<string, GameObject>();
+
+        private static readonly int SpeedId = Animator.StringToHash("Speed");
+        private static readonly int TalkingId = Animator.StringToHash("Talking");
+        private static readonly int StartledId = Animator.StringToHash("Startled");
+        private static readonly int WaveId = Animator.StringToHash("Wave");
+        private static readonly int HitReactId = Animator.StringToHash("HitReact");
+        private static readonly int PunchId = Animator.StringToHash("Punch");
+        private static readonly int LocomotionState = Animator.StringToHash("Locomotion");
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        private ProceduralHumanoid _hum;
+        private GameObject _skin;
+        private Animator _anim;
+        private MixamoPoseRetargeter _retargeter;
+        private Renderer[] _bodyRenderers;      // legacy procedural/Blender body built by factory (always hidden)
+        private Renderer[] _skinRenderers;
+        private readonly List<Renderer> _hiddenBodyExtras = new List<Renderer>();
+        private bool _started;
+        private bool _showingSkin;
+        private bool _secondAdoptDone;
+        private float _spawnTime;
+        private bool _wasWaving, _wasHit, _wasPunch;
+        private float _smoothedSpeed;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            RoundRobin.Clear();
+            PrefabCache.Clear();
+        }
+
+        private static string[] KeysFor(CharacterArchetype a)
+        {
+            switch (a)
+            {
+                case CharacterArchetype.CasualMale:   return new[] { "Baris", "Emre", "Kaan" };
+                case CharacterArchetype.Worker:       return new[] { "Baris", "Kaan", "Emre" };
+                case CharacterArchetype.SportyYouth:  return new[] { "Kaan", "Baris", "Emre", "Elif" };
+                case CharacterArchetype.Shopkeeper:   return new[] { "Selim", "Emre", "Baris" };
+                case CharacterArchetype.ElderMale:    return new[] { "Selim" };
+                case CharacterArchetype.CasualFemale: return new[] { "Elif", "Defne", "Ayla" };
+                case CharacterArchetype.ElderFemale:  return new[] { "Ayla", "Defne" };
+                case CharacterArchetype.BossKuzgun:   return new[] { "Selim", "Emre" };
+                case CharacterArchetype.Child:        return new[] { "Kaan", "Elif", "Defne" };
+                default:                              return new[] { "Baris", "Emre", "Kaan" };
+            }
+        }
+
+        /// <summary>
+        /// Universal catch-all invoked from ProceduralHumanoid.Start() for any scene-baked or runtime NPC
+        /// that wasn't already dressed by RealisticCharacterFactory / sports builders.
+        /// </summary>
+        public static MixamoNpcSkin AutoAttachFromExistingRig(ProceduralHumanoid hum)
+        {
+            if (!Enabled || hum == null) return null;
+            MixamoNpcSkin existing = hum.GetComponent<MixamoNpcSkin>();
+            if (existing != null) return existing;
+
+            // Never attach NPC skin onto the Player's own hidden ProceduralHumanoid rig!
+            if (hum.GetComponentInParent<PlayerFootController>() != null) return null;
+
+            TownPedestrian ped = hum.GetComponentInParent<TownPedestrian>();
+            string combined = (hum.name + " " +
+                               (hum.transform.parent != null ? hum.transform.parent.name : string.Empty) + " " +
+                               (ped != null ? ped.CitizenName : string.Empty)).ToLowerInvariant();
+
+            bool isChild = hum.transform.lossyScale.y < 0.85f || combined.Contains("child") || combined.Contains("çocuk") || combined.Contains("ogrenci");
+            bool isFemale = combined.Contains("female") || combined.Contains("ayşe") || combined.Contains("ayse") ||
+                            combined.Contains("fatma") || combined.Contains("zeynep") || combined.Contains("elif") ||
+                            combined.Contains("hatice") || combined.Contains("emine") || combined.Contains("merve") ||
+                            combined.Contains("selin") || combined.Contains("teyze") || combined.Contains("abla") ||
+                            combined.Contains("hanım") || combined.Contains("hanim") || combined.Contains("nene") ||
+                            combined.Contains("defne") || combined.Contains("büşra") || combined.Contains("esra") ||
+                            combined.Contains("sevgi") || combined.Contains("kız") || combined.Contains("kadin") || combined.Contains("kadın");
+            bool isElder = combined.Contains("amca") || combined.Contains("teyze") || combined.Contains("dede") ||
+                           combined.Contains("nene") || combined.Contains("hacı") || combined.Contains("elder") || combined.Contains("muhtar") || combined.Contains("imam");
+            bool isBoss = combined.Contains("kuzgun") || combined.Contains("boss");
+            bool isSport = combined.Contains("hakem") || combined.Contains("izleyici") || combined.Contains("taraftar") ||
+                           combined.Contains("cankurtaran") || combined.Contains("spor") || combined.Contains("koşu");
+            bool isShop = combined.Contains("esnaf") || combined.Contains("bakkal") || combined.Contains("market") ||
+                          combined.Contains("eczac") || combined.Contains("berber") || combined.Contains("manager") ||
+                          combined.Contains("kasiyer") || combined.Contains("simit") || combined.Contains("çay") ||
+                          combined.Contains("vendor") || combined.Contains("shop");
+            bool isWorker = combined.Contains("usta") || combined.Contains("worker") || combined.Contains("polis") ||
+                            combined.Contains("guard") || combined.Contains("güvenlik") || combined.Contains("teknisyen") ||
+                            combined.Contains("inşaat") || combined.Contains("instructor") || combined.Contains("çiftçi");
+
+            CharacterArchetype arch;
+            if (isChild) arch = CharacterArchetype.Child;
+            else if (isBoss) arch = CharacterArchetype.BossKuzgun;
+            else if (isFemale) arch = isElder ? CharacterArchetype.ElderFemale : CharacterArchetype.CasualFemale;
+            else if (isElder) arch = CharacterArchetype.ElderMale;
+            else if (isSport) arch = CharacterArchetype.SportyYouth;
+            else if (isShop) arch = CharacterArchetype.Shopkeeper;
+            else if (isWorker) arch = CharacterArchetype.Worker;
+            else arch = CharacterArchetype.CasualMale;
+
+            Color shirtCol = ExtractExistingShirtColor(hum, out bool hasCustomColor);
+            float tint = isBoss ? 0.85f : (hasCustomColor && (isWorker || isSport) ? 0.65f : 0f);
+            if (isBoss) shirtCol = new Color(0.12f, 0.13f, 0.16f);
+
+            return TryAttach(hum, arch, shirtCol, leatherCoat: isBoss, tintStrength: tint);
+        }
+
+        private static Color ExtractExistingShirtColor(ProceduralHumanoid hum, out bool found)
+        {
+            found = false;
+            Transform spine = hum.SpinePivot;
+            if (spine == null) return Color.white;
+            Renderer[] rs = spine.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rs.Length; i++)
+            {
+                if (rs[i] == null || rs[i].sharedMaterial == null) continue;
+                Material m = rs[i].sharedMaterial;
+                if (m.HasProperty(BaseColorId)) { found = true; return m.GetColor(BaseColorId); }
+                if (m.HasProperty(ColorId)) { found = true; return m.GetColor(ColorId); }
+            }
+            return Color.white;
+        }
+
+        /// <summary>Attaches a Mixamo body + live pose retargeter to any citizen/NPC/athlete.</summary>
+        public static MixamoNpcSkin TryAttach(ProceduralHumanoid hum, CharacterArchetype archetype, Color shirtColor, bool leatherCoat, float tintStrength = -1f)
+        {
+            if (!Enabled || hum == null) return null;
+            if (hum.GetComponentInParent<PlayerFootController>() != null) return null;
+
+            MixamoNpcSkin existing = hum.GetComponent<MixamoNpcSkin>();
+            if (existing != null) return existing;
+
+            string[] keys = KeysFor(archetype);
+            if (keys == null || keys.Length == 0) return null;
+
+            RoundRobin.TryGetValue(archetype, out int rr);
+            RoundRobin[archetype] = rr + 1;
+            string key = keys[rr % keys.Length];
+
+            if (!PrefabCache.TryGetValue(key, out GameObject prefab))
+            {
+                prefab = Resources.Load<GameObject>(ResourceFolder + "NPC_" + key);
+                PrefabCache[key] = prefab;
+            }
+            if (prefab == null) return null;
+
+            Renderer[] body = hum.GetComponentsInChildren<Renderer>(true);
+            GameObject skin = Instantiate(prefab, hum.transform, false);
+            skin.name = "MixamoSkin_" + key;
+            skin.transform.localPosition = Vector3.zero;
+            skin.transform.localRotation = Quaternion.identity;
+            skin.transform.localScale = Vector3.one;
+
+            Animator anim = skin.GetComponentInChildren<Animator>(true);
+            MixamoPoseRetargeter retargeter = null;
+
+            // Attach MixamoPoseRetargeter immediately while the newly instantiated Mixamo rig is in pure T-Pose!
+            if (anim != null && anim.isHuman)
+            {
+                retargeter = MixamoPoseRetargeter.Attach(skin, hum, anim, skin.transform, animatorHandlesCrouchAndRoll: false);
+            }
+
+            MixamoNpcSkin s = hum.gameObject.AddComponent<MixamoNpcSkin>();
+            s._hum = hum;
+            s._skin = skin;
+            s._anim = anim;
+            s._retargeter = retargeter;
+            s._bodyRenderers = body;
+            s._skinRenderers = skin.GetComponentsInChildren<Renderer>(true);
+
+            Color effectiveTintCol = leatherCoat && tintStrength < 0f ? new Color(0.15f, 0.16f, 0.19f) : shirtColor;
+            float autoTint = tintStrength >= 0f
+                ? tintStrength
+                : (leatherCoat || archetype == CharacterArchetype.BossKuzgun ? 0.85f
+                    : (archetype == CharacterArchetype.Worker || archetype == CharacterArchetype.SportyYouth ? 0.78f : 0f));
+            if (autoTint > 0.01f)
+            {
+                s.TintTopGarment(effectiveTintCol, autoTint);
+            }
+
+            s.ApplyVisibility(true, force: true);
+            return s;
+        }
+
+        public void TintTopGarment(Color c, float strength = 0.82f)
+        {
+            if (_skinRenderers == null) return;
+            MaterialPropertyBlock mpb = new MaterialPropertyBlock();
+            Color tint = Color.Lerp(Color.white, c, Mathf.Clamp01(strength));
+            bool matchedSpecific = false;
+            for (int i = 0; i < _skinRenderers.Length; i++)
+            {
+                Renderer r = _skinRenderers[i];
+                if (r == null) continue;
+                string n = r.name;
+                if (n.EndsWith("Shirt") || n.EndsWith("Hoodie") || n.EndsWith("Suit") || n.EndsWith("Top"))
+                {
+                    r.GetPropertyBlock(mpb);
+                    mpb.SetColor(BaseColorId, tint);
+                    r.SetPropertyBlock(mpb);
+                    matchedSpecific = true;
+                }
+            }
+            if (!matchedSpecific)
+            {
+                for (int i = 0; i < _skinRenderers.Length; i++)
+                {
+                    Renderer r = _skinRenderers[i];
+                    if (r == null || r.name.EndsWith("Hair") || r.name.EndsWith("Beard") || r.name.EndsWith("Body")) continue;
+                    r.GetPropertyBlock(mpb);
+                    mpb.SetColor(BaseColorId, tint);
+                    r.SetPropertyBlock(mpb);
+                }
+            }
+        }
+
+        private void Start()
+        {
+            _spawnTime = Time.time;
+            if (_anim != null)
+            {
+                _anim.Update(0f);
+                _anim.Play(LocomotionState, 0, Random.value); // de-sync idle breathing between citizens
+            }
+            AdoptLateAccessories();
+            _started = true;
+        }
+
+        /// <summary>
+        /// Adopts props attached after the build:
+        /// - Legacy caps/visors that were part of old worker outfits are hidden unless they are police/hijab accessories.
+        /// - Hand-held props (brooms, canes, shopping bags, rackets) move onto Mixamo's Left/RightHand bone and stay visible.
+        /// - Body-hugging procedural extras stay hidden on the procedural rig.
+        /// </summary>
+        private void AdoptLateAccessories()
+        {
+            if (_hum == null || _bodyRenderers == null || _skinRenderers == null) return;
+
+            HashSet<Renderer> known = new HashSet<Renderer>(_bodyRenderers);
+            for (int i = 0; i < _skinRenderers.Length; i++) known.Add(_skinRenderers[i]);
+            for (int i = 0; i < _hiddenBodyExtras.Count; i++) if (_hiddenBodyExtras[i] != null) known.Add(_hiddenBodyExtras[i]);
+
+            Transform procHead = _hum.HeadPivot;
+            Transform procLArm = _hum.LeftElbowPivot;
+            Transform procRArm = _hum.RightElbowPivot;
+
+            Transform mixHead = _anim != null && _anim.isHuman ? _anim.GetBoneTransform(HumanBodyBones.Head) : null;
+            Transform mixLHand = _anim != null && _anim.isHuman ? _anim.GetBoneTransform(HumanBodyBones.LeftHand) : null;
+            Transform mixRHand = _anim != null && _anim.isHuman ? _anim.GetBoneTransform(HumanBodyBones.RightHand) : null;
+            Transform mixTop = mixHead != null ? FindChild(mixHead, "HeadTop_End") : null;
+            float procTop = procHead != null ? HeadTopY(procHead, known) : 0f;
+
+            Renderer[] all = GetComponentsInChildren<Renderer>(true);
+            HashSet<Transform> moved = new HashSet<Transform>();
+            Transform activeRacket = _hum.ActiveTennisRacket;
+            for (int i = 0; i < all.Length; i++)
+            {
+                Renderer r = all[i];
+                if (r == null || known.Contains(r)) continue;
+
+                // Dynamic tennis rackets are positioned directly into Mixamo's RightHand by MixamoPoseRetargeter — never re-parent or hide!
+                if (activeRacket != null && (r.transform == activeRacket || r.transform.IsChildOf(activeRacket)))
+                {
+                    r.enabled = true;
+                    continue;
+                }
+
+                // 1. Legacy procedural primitive caps/head-parts built for old capsule heads -> keep hidden so Mixamo's 3D hair stays clean!
+                Transform rootUnderHead = procHead != null ? TopChildUnder(r.transform, procHead) : null;
+                if (rootUnderHead != null)
+                {
+                    _hiddenBodyExtras.Add(r);
+                    continue;
+                }
+
+                // 2. Left-hand props (shopping bags, baskets) -> Mixamo LeftHand bone
+                Transform rootUnderLArm = procLArm != null ? TopChildUnder(r.transform, procLArm) : null;
+                if (rootUnderLArm != null && mixLHand != null && !ContainsAny(rootUnderLArm, known))
+                {
+                    if (moved.Add(rootUnderLArm))
+                    {
+                        Vector3 procPalm = procLArm.TransformPoint(new Vector3(0f, -0.29f, 0f));
+                        rootUnderLArm.position += mixLHand.position - procPalm;
+                        rootUnderLArm.SetParent(mixLHand, true);
+                    }
+                    r.enabled = true;
+                    continue;
+                }
+
+                // 3. Right-hand props (street brooms, walking canes, trays, rackets) -> Mixamo RightHand bone
+                Transform rootUnderRArm = procRArm != null ? TopChildUnder(r.transform, procRArm) : null;
+                if (rootUnderRArm != null && mixRHand != null && !ContainsAny(rootUnderRArm, known))
+                {
+                    if (moved.Add(rootUnderRArm))
+                    {
+                        Vector3 procPalm = procRArm.TransformPoint(new Vector3(0f, -0.29f, 0f));
+                        rootUnderRArm.position += mixRHand.position - procPalm;
+                        rootUnderRArm.SetParent(mixRHand, true);
+                    }
+                    r.enabled = true;
+                    continue;
+                }
+
+                _hiddenBodyExtras.Add(r);
+            }
+            ApplyVisibility(true, force: true);
+        }
+
+        private static float HeadTopY(Transform head, HashSet<Renderer> bodyRenderers)
+        {
+            float top = head.position.y;
+            Renderer[] rs = head.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rs.Length; i++)
+                if (bodyRenderers.Contains(rs[i])) top = Mathf.Max(top, rs[i].bounds.max.y);
+            return top;
+        }
+
+        private static bool ContainsAny(Transform t, HashSet<Renderer> set)
+        {
+            Renderer[] rs = t.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rs.Length; i++) if (set.Contains(rs[i])) return true;
+            return false;
+        }
+
+        private static Transform TopChildUnder(Transform t, Transform ancestor)
+        {
+            Transform cur = t;
+            while (cur != null && cur.parent != ancestor) cur = cur.parent;
+            return cur;
+        }
+
+        private static Transform FindChild(Transform t, string suffix)
+        {
+            if (t.name.EndsWith(suffix)) return t;
+            for (int i = 0; i < t.childCount; i++)
+            {
+                Transform f = FindChild(t.GetChild(i), suffix);
+                if (f != null) return f;
+            }
+            return null;
+        }
+
+        private void ApplyVisibility(bool showSkin, bool force = false)
+        {
+            if (!force && showSkin == _showingSkin) return;
+            _showingSkin = showSkin;
+            if (_bodyRenderers != null)
+            {
+                for (int i = 0; i < _bodyRenderers.Length; i++)
+                    if (_bodyRenderers[i] != null) _bodyRenderers[i].enabled = !showSkin;
+            }
+            for (int i = 0; i < _hiddenBodyExtras.Count; i++)
+            {
+                if (_hiddenBodyExtras[i] != null) _hiddenBodyExtras[i].enabled = !showSkin;
+            }
+            if (_skinRenderers != null)
+            {
+                for (int i = 0; i < _skinRenderers.Length; i++)
+                    if (_skinRenderers[i] != null) _skinRenderers[i].enabled = showSkin;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (!_started || _hum == null || _anim == null) return;
+
+            if (!_secondAdoptDone && Time.time - _spawnTime > 0.35f)
+            {
+                _secondAdoptDone = true;
+                AdoptLateAccessories();
+            }
+
+            if (!_showingSkin) ApplyVisibility(true);
+
+            // Distance-throttle Animator evaluation beyond 72m while keeping the Mixamo mesh visible!
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode != null)
+            {
+                Vector3 fp = mode.ActiveWorldPosition;
+                Vector3 mp = transform.position;
+                float dx = mp.x - fp.x;
+                float dz = mp.z - fp.z;
+                bool near = (dx * dx + dz * dz) <= ActiveAnimDistSq;
+                if (_anim.enabled != near) _anim.enabled = near;
+                if (_retargeter != null && _retargeter.enabled != near) _retargeter.enabled = near;
+                if (!near) return;
+            }
+
+            bool retargetingUpper = _hum.NeedsProceduralRetarget(animatorHandlesCrouchAndRoll: false);
+            bool retargetingLegs = retargetingUpper && _hum.NeedsLowerBodyProceduralRetarget(animatorHandlesCrouchAndRoll: false);
+            float scale = Mathf.Max(0.25f, transform.lossyScale.y);
+            float speed = retargetingLegs ? 0f : (_hum.BridgeSpeed / scale);
+            _smoothedSpeed = Mathf.MoveTowards(_smoothedSpeed, speed, Time.deltaTime * 6f);
+            _anim.SetFloat(SpeedId, _smoothedSpeed);
+            _anim.speed = _smoothedSpeed > 3.8f ? Mathf.Min(1.6f, _smoothedSpeed / 3.8f) : 1f;
+
+            _anim.SetBool(TalkingId, !retargetingUpper && _hum.BridgeTalking && _smoothedSpeed < 0.35f);
+            _anim.SetBool(StartledId, !retargetingUpper && _hum.BridgeStartled);
+
+            bool waving = !retargetingUpper && _hum.BridgeWaving;
+            bool hit = !retargetingUpper && _hum.BridgeHitReact;
+            bool punch = !retargetingUpper && _hum.BridgePunch;
+            if (waving && !_wasWaving) _anim.SetTrigger(WaveId);
+            if (hit && !_wasHit) _anim.SetTrigger(HitReactId);
+            if (punch && !_wasPunch) _anim.SetTrigger(PunchId);
+            _wasWaving = waving; _wasHit = hit; _wasPunch = punch;
+        }
+    }
+}

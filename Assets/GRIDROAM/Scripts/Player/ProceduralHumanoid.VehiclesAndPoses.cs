@@ -475,10 +475,23 @@ namespace OurWorld.Player
             _motorcyclePose = true;
         }
 
+        public Transform ActiveTennisRacket => _tennisRacket;
+
         public void SetTennisRacket(Transform racket)
         {
             _tennisRacket = rElbow != null ? racket : null;
-            if (_tennisRacket != null) _tennisRacket.SetParent(rElbow, false);
+            if (_tennisRacket != null)
+            {
+                _tennisRacket.SetParent(rElbow, false);
+                _tennisRacket.localPosition = Vector3.zero;
+                _tennisRacket.localRotation = Quaternion.identity;
+                _tennisRacket.localScale = Vector3.one;
+                Renderer[] rs = _tennisRacket.GetComponentsInChildren<Renderer>(true);
+                for (int i = 0; i < rs.Length; i++)
+                {
+                    if (rs[i] != null) rs[i].enabled = true;
+                }
+            }
             ClearTennisSwing();
             _tennisLeftHand = null;
         }

@@ -24,8 +24,17 @@ namespace OurWorld.UI
             _vistaTimer = 0f;
             int len = ScenicVistas.Length;
             _currentVistaIndex = (_currentVistaIndex + direction + len) % len;
+            TriggerVistaCrossFade();
             UpdateVistaLabel();
             SnapCameraToActiveVista();
+        }
+
+        private void TriggerVistaCrossFade()
+        {
+            if (_vistaFlashScrim == null) return;
+            _vistaFlashAlpha = 0.28f;
+            _vistaFlashScrim.color = new Color(0.016f, 0.028f, 0.056f, _vistaFlashAlpha);
+            _vistaFlashScrim.gameObject.SetActive(true);
         }
 
         public void SelectVista(int index, bool instant = false)
@@ -175,26 +184,32 @@ namespace OurWorld.UI
             _menuCanvasGroup.interactable = false;
             _menuCanvasGroup.blocksRaycasts = true;
 
-            const float duration = 0.24f;
+            const float duration = 0.28f;
             float elapsed = 0f;
             while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
-                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+                float u = Mathf.Clamp01(elapsed / duration);
+                float k = 1f - Mathf.Pow(1f - u, 3f); // Smooth cubic-out deceleration
                 _menuCanvasGroup.alpha = k;
                 if (_leftRailRect != null)
                 {
-                    _leftRailRect.anchoredPosition = new Vector2(Mathf.Lerp(-36f, 0f, k), 0f);
+                    _leftRailRect.anchoredPosition = new Vector2(Mathf.Lerp(-28f, 0f, k), 0f);
+                }
+                if (_rightInfoGroup != null && ActiveDrawer == MenuDrawer.None)
+                {
+                    _rightInfoGroup.alpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - 0.10f) / 0.90f));
                 }
                 if (_brandLogoRect != null)
                 {
-                    float s = Mathf.Lerp(0.92f, 1f, k);
+                    float s = Mathf.Lerp(0.95f, 1f, k);
                     _brandLogoRect.localScale = new Vector3(s, s, 1f);
                 }
                 yield return null;
             }
 
             if (_brandLogoRect != null) _brandLogoRect.localScale = Vector3.one;
+            if (_rightInfoGroup != null && ActiveDrawer == MenuDrawer.None) _rightInfoGroup.alpha = 1f;
             _menuCanvasGroup.alpha = 1f;
             _menuCanvasGroup.interactable = true;
             if (_leftRailRect != null) _leftRailRect.anchoredPosition = Vector2.zero;

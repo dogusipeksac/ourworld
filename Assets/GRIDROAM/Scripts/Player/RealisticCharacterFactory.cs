@@ -220,11 +220,35 @@ namespace OurWorld.Player
             bool goldAccents = false,
             Color? backpackOrBeltColor = null)
         {
+            bool narrowFrame = archetype == CharacterArchetype.CasualFemale
+                            || archetype == CharacterArchetype.Child
+                            || archetype == CharacterArchetype.ElderFemale;
+            float shldrX = narrowFrame ? 0.174f : (archetype == CharacterArchetype.BossKuzgun ? 0.212f : 0.200f);
+            float hipX = narrowFrame ? 0.102f : 0.106f;
+
+            // When Mixamo skins are active, build ONLY the lightweight 14-pivot skeleton (zero legacy Blender meshes instantiated!)
+            // and mount the Mixamo character directly.
+            if (MixamoNpcSkin.Enabled)
+            {
+                ProceduralHumanoid mixHum = ProceduralHumanoid.BuildWithCustomParts(
+                    parent,
+                    mountPart: null,
+                    height: height,
+                    shoulderX: shldrX,
+                    hipX: hipX,
+                    shoulderY: 0.382f);
+                if (MixamoNpcSkin.TryAttach(mixHum, archetype, shirtColor, leatherCoat) != null)
+                {
+                    return mixHum;
+                }
+                UnityEngine.Object.Destroy(mixHum.gameObject);
+            }
+
             EnsurePbrTemplateMaterialsHarvested(fallbackTemplate);
             Dictionary<string, Transform> partMap = GetOrLoadPartMap(archetype);
             if (partMap == null || partMap.Count == 0)
             {
-                return fallbackTemplate != null ? UnityEngine.Object.Instantiate(fallbackTemplate, parent) : null;
+                return ProceduralHumanoid.CloneVisible(fallbackTemplate, parent);
             }
 
             Material shirtMat = GetTintedPbrMaterial("CharShirt", shirtColor, leatherCoat ? 0.56f : (float?)null, leatherCoat ? 0.08f : (float?)null);
@@ -240,12 +264,6 @@ namespace OurWorld.Player
             Material beltMat = backpackOrBeltColor.HasValue
                 ? GetTintedPbrMaterial("CharBelt", backpackOrBeltColor.Value, 0.34f)
                 : (BaseTemplateMats.TryGetValue("CharBelt", out Material blt) ? blt : GetTintedPbrMaterial("CharBelt", new Color(0.18f, 0.11f, 0.07f), 0.45f));
-
-            bool narrowFrame = archetype == CharacterArchetype.CasualFemale
-                            || archetype == CharacterArchetype.Child
-                            || archetype == CharacterArchetype.ElderFemale;
-            float shldrX = narrowFrame ? 0.174f : (archetype == CharacterArchetype.BossKuzgun ? 0.212f : 0.200f);
-            float hipX = narrowFrame ? 0.102f : 0.106f;
 
             ProceduralHumanoid hum = ProceduralHumanoid.BuildWithCustomParts(
                 parent,
@@ -285,6 +303,7 @@ namespace OurWorld.Player
                 hipX: hipX,
                 shoulderY: 0.382f);
 
+            MixamoNpcSkin.TryAttach(hum, archetype, shirtColor, leatherCoat);
             return hum;
         }
     }

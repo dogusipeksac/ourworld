@@ -50,7 +50,12 @@ namespace OurWorld.Missions
         private TailWarningState _tailWarningState = TailWarningState.None;
         private float _swimStepTimer;
         private float _stealthWarnCooldown;
+        private float _wantedWarnCooldown;
         private bool _evadeStepArmed;
+        private bool _stepInteractionAnimating;
+        private int _missionHardCollisions;
+        private bool _missionHadVehicleDeliveryStep;
+        private SedanVehicleController _trackedMissionVehicle;
 
         // Dialogue state
         private DialogueData _activeDialogue;
@@ -89,7 +94,10 @@ namespace OurWorld.Missions
         public event Action<DialogueData> OnDialogueChoicesShown;
         public event Action OnDialogueClosed;
         public event Action<string> OnMissionCompletedBanner;
+        public event Action<MissionData> OnMissionCompleted;
         public event Action<string> OnMissionFailed;
+        public event Action<MissionData> OnMissionCancelled;
+        public event Action<MissionData> OnMissionRetried;
         public event Action OnEnteredFreeRoam;
         public event Action<TailWarningState, float> OnTailStatusChanged;
 
@@ -143,6 +151,11 @@ namespace OurWorld.Missions
 
         private void OnDestroy()
         {
+            if (_trackedMissionVehicle != null)
+            {
+                _trackedMissionVehicle.OnCollisionImpulse -= HandleMissionVehicleCollision;
+                _trackedMissionVehicle = null;
+            }
             SportMatchEvents.OnMatchFinished -= HandleSportMatchFinished;
 
             if (PlayerModeController.Instance != null)
@@ -168,30 +181,33 @@ namespace OurWorld.Missions
             }
 
             SaveData save = SaveManager.Instance != null ? SaveManager.Instance.Data : new SaveData();
-            MissionData nextMission = null;
 
-            if (!string.IsNullOrEmpty(save.nextMissionId))
-            {
-                nextMission = missionCatalog.GetById(save.nextMissionId);
-                if (nextMission != null && save.completedMissionIds.Contains(nextMission.missionId))
-                {
-                    nextMission = null;
-                }
-            }
-
-            if (nextMission == null)
-            {
-                nextMission = missionCatalog.GetFirstUncompleted(save.completedMissionIds);
-            }
-
-            if (nextMission != null)
-            {
-                StartMission(nextMission);
-            }
-            else
+            // GTA-style Free-Roam default: if player was roaming freely (or starting fresh in Sultanbeyli),
+            // let them roam & pick up missions from street/map markers instead of force-locking a mission!
+            if (save.savedInFreeRoam)
             {
                 EnterFreeRoam();
+                return;
             }
+
+            MissionData activeSaved = !string.IsNullOrEmpty(save.savedActiveMissionId)
+                ? missionCatalog.GetById(save.savedActiveMissionId)
+                : null;
+            if (activeSaved != null && !save.completedMissionIds.Contains(activeSaved.missionId))
+            {
+                StartMission(activeSaved);
+                return;
+            }
+
+            // If savedActiveMissionId belongs to a runtime mission installer (e.g. sb01..sb03) that installs 1 frame later,
+            // stay cleanly in Free Roam for this frame without overwriting savedActiveMissionId!
+            if (!string.IsNullOrEmpty(save.savedActiveMissionId))
+            {
+                EnterFreeRoam(preservePendingSavedMission: true);
+                return;
+            }
+
+            EnterFreeRoam();
         }
 
         public void StartMission(MissionData mission)
@@ -210,7 +226,17 @@ namespace OurWorld.Missions
             _isInFreeRoam = false;
             _hasActiveTimer = false;
             _evadeStepArmed = false;
+            _stepInteractionAnimating = false;
+            _missionHardCollisions = 0;
+            _missionHadVehicleDeliveryStep = false;
             _tailWarningState = TailWarningState.None;
+
+            if (SaveManager.Instance != null && SaveManager.Instance.Data != null)
+            {
+                SaveManager.Instance.Data.savedInFreeRoam = false;
+                SaveManager.Instance.Data.savedActiveMissionId = mission.missionId;
+                SaveManager.Instance.Save();
+            }
 
             AdvanceToNextStep();
         }
@@ -249,8 +275,9 @@ namespace OurWorld.Missions
             FailActiveMission("ch78.fail.ko");
         }
 
-        public void EnterFreeRoam()
+        public void EnterFreeRoam(bool preservePendingSavedMission = false)
         {
+            StopAllCoroutines();
             ChapterSevenEightStoryExpansion.Instance?.ClearActiveHostiles();
             _activeMission = null;
             _currentStepIndex = -1;
@@ -259,7 +286,22 @@ namespace OurWorld.Missions
             _isInFreeRoam = true;
             _hasActiveTimer = false;
             _evadeStepArmed = false;
+            _stepInteractionAnimating = false;
+            _missionHardCollisions = 0;
+            _missionHadVehicleDeliveryStep = false;
             _tailWarningState = TailWarningState.None;
+
+            if (PlayerModeController.Instance != null)
+            {
+                PlayerModeController.Instance.SetDialogueActive(false);
+            }
+
+            if (!preservePendingSavedMission && SaveManager.Instance != null && SaveManager.Instance.Data != null)
+            {
+                SaveManager.Instance.Data.savedInFreeRoam = true;
+                SaveManager.Instance.Data.savedActiveMissionId = string.Empty;
+                SaveManager.Instance.Save();
+            }
 
             if (objectiveBeacon != null)
             {
@@ -268,6 +310,37 @@ namespace OurWorld.Missions
 
             OnEnteredFreeRoam?.Invoke();
             OnObjectiveChanged?.Invoke(null, null);
+        }
+
+        public void CancelActiveMission(bool notifyToast = true)
+        {
+            if (_activeMission == null && !_isFailed)
+            {
+                return;
+            }
+
+            MissionData cancelled = _activeMission;
+            _isFailed = false;
+            CloseDialogueImmediate();
+            ChapterSevenEightStoryExpansion.Instance?.ClearActiveHostiles();
+            PoliceWantedSystem.Instance?.ClearWantedQuietly();
+
+            OnMissionCancelled?.Invoke(cancelled);
+            EnterFreeRoam();
+
+            if (notifyToast && PlayerModeController.Instance != null)
+            {
+                bool en = LocalizationService.IsEnglish;
+                PlayerModeController.Instance.RaiseStatusMessage(en
+                    ? "Mission cancelled — you can start it again anytime at its map marker."
+                    : "Görev iptal edildi — Haritadaki ★ görev noktasından istediğin zaman tekrar alabilirsin.");
+            }
+        }
+
+        public void FailActiveMissionFromExternal(string reasonKey)
+        {
+            if (_activeMission == null || _isInFreeRoam || _isFailed) return;
+            FailActiveMission(reasonKey);
         }
 
         public void RetryCurrentMission()
@@ -282,6 +355,7 @@ namespace OurWorld.Missions
             CloseDialogueImmediate();
             ChapterSevenEightStoryExpansion.Instance?.ClearActiveHostiles();
             PoliceWantedSystem.Instance?.ClearWantedQuietly();
+            OnMissionRetried?.Invoke(missionToRetry);
 
             // Reset player & vehicle to safe retry anchors.
             PlayerModeController mode = PlayerModeController.Instance;
@@ -388,6 +462,11 @@ namespace OurWorld.Missions
                 _remainingTime = step.timeLimitSeconds;
             }
 
+            if (step.stepType == MissionStepType.DeliverToZone && step.requiresVehicle)
+            {
+                _missionHadVehicleDeliveryStep = true;
+            }
+
             // GTA Action Step Initialization (Police Pursuit / Gang Ambush)
             if (step.stepType == MissionStepType.EvadePolice)
             {
@@ -490,10 +569,23 @@ namespace OurWorld.Missions
 
             if (step.stepType == MissionStepType.ReachLocation || step.stepType == MissionStepType.DeliverToZone)
             {
+                if (_wantedWarnCooldown > 0f) _wantedWarnCooldown -= Time.deltaTime;
                 bool modeMatches = (!step.requiresVehicle || mode.IsDriving) && (!step.requiresOnFoot || !mode.IsDriving);
                 float radius = step.triggerRadius > 0f ? step.triggerRadius : _currentTargetAnchor.DefaultRadius;
                 if (modeMatches && dist <= radius)
                 {
+                    if (step.requiresClearWanted && PoliceWantedSystem.Instance != null && PoliceWantedSystem.Instance.IsWanted)
+                    {
+                        if (_wantedWarnCooldown <= 0f)
+                        {
+                            _wantedWarnCooldown = 3.0f;
+                            bool enW = LocalizationService.IsEnglish;
+                            mode.RaiseStatusMessage(enW
+                                ? "🚨 Lose the police first! Hide out of sight in a side street before completing delivery!"
+                                : "🚨 Polis peşindeyken teslimat yapamazsın! Önce ara sokakta saklanıp takibi atlat!");
+                        }
+                        return;
+                    }
                     CompleteCurrentStep(step);
                 }
             }
@@ -602,10 +694,12 @@ namespace OurWorld.Missions
             }
         }
 
+        public void TryTriggerStepInteraction(InteractableTrigger trigger) => HandleInteracted(trigger);
+
         private void HandleInteracted(InteractableTrigger trigger)
         {
             MissionStepData step = CurrentStep;
-            if (step == null || _isFailed || IsDialoguePlaying || trigger == null)
+            if (step == null || _isFailed || IsDialoguePlaying || _stepInteractionAnimating || trigger == null)
             {
                 return;
             }
@@ -621,28 +715,99 @@ namespace OurWorld.Missions
 
             if (step.stepType == MissionStepType.TalkToNpc || step.stepType == MissionStepType.InspectTarget)
             {
-                // Hide picked-up mission packages when collected
-                if (trigger.Kind == InteractableKind.PickupPackage ||
-                    string.Equals(trigger.InteractableId, "tail_dropped_package", StringComparison.OrdinalIgnoreCase))
+                string choiceToRecord = isSecondaryMatch ? step.secondaryChoiceId : step.primaryChoiceId;
+                DialogueData chosenDialogue = (isSecondaryMatch && step.secondaryDialogueAsset != null)
+                    ? step.secondaryDialogueAsset
+                    : step.dialogueAsset;
+
+                PlayerModeController mode = PlayerModeController.Instance;
+                bool canPlayPhysicalAction =
+                    step.stepType == MissionStepType.InspectTarget &&
+                    mode != null &&
+                    mode.CurrentMode == ControlMode.OnFoot &&
+                    mode.FootController != null &&
+                    mode.FootController.Humanoid != null &&
+                    !mode.FootController.IsSwimming;
+
+                if (step.stepType == MissionStepType.TalkToNpc && mode != null && mode.FootController != null)
+                {
+                    StageFaceToFaceNpcGreeting(mode.FootController, trigger.transform);
+                }
+
+                bool hidePackage = trigger.Kind == InteractableKind.PickupPackage ||
+                                   string.Equals(trigger.InteractableId, "tail_dropped_package", StringComparison.OrdinalIgnoreCase);
+
+                if (canPlayPhysicalAction)
+                {
+                    _stepInteractionAnimating = true;
+                    string idLow = (trigger.InteractableId ?? string.Empty).ToLowerInvariant();
+                    PlayerActionKind actionKind = PlayerActionKind.InspectReach;
+                    if (idLow.Contains("repair") || idLow.Contains("stalled") || idLow.Contains("sabote"))
+                    {
+                        actionKind = PlayerActionKind.GarageMechanicWork;
+                    }
+                    else if (hidePackage || idLow.Contains("crate") || idLow.Contains("parcel") ||
+                             idLow.Contains("bag") || idLow.Contains("box") || idLow.Contains("chest") ||
+                             idLow.Contains("tray") || idLow.Contains("part"))
+                    {
+                        actionKind = PlayerActionKind.LoadHeavyCargo;
+                    }
+
+                    PlayerActionAnimator.Play(
+                        mode,
+                        trigger.transform,
+                        actionKind,
+                        onClimax: () =>
+                        {
+                            if (hidePackage && trigger != null)
+                            {
+                                trigger.gameObject.SetActive(false);
+                            }
+                        },
+                        onFinished: () =>
+                        {
+                            _stepInteractionAnimating = false;
+                            if (_isFailed || _activeMission == null || CurrentStep != step) return;
+                            if (SaveManager.Instance != null && !string.IsNullOrEmpty(choiceToRecord))
+                            {
+                                SaveManager.Instance.Data.lastEndingChoice = choiceToRecord;
+                                SaveManager.Instance.Save();
+                            }
+                            CompleteCurrentStepWithDialogue(step, chosenDialogue);
+                        });
+                    return;
+                }
+
+                if (hidePackage)
                 {
                     trigger.gameObject.SetActive(false);
                 }
 
-                if (SaveManager.Instance != null)
+                if (SaveManager.Instance != null && !string.IsNullOrEmpty(choiceToRecord))
                 {
-                    string choiceToRecord = isSecondaryMatch ? step.secondaryChoiceId : step.primaryChoiceId;
-                    if (!string.IsNullOrEmpty(choiceToRecord))
-                    {
-                        SaveManager.Instance.Data.lastEndingChoice = choiceToRecord;
-                        SaveManager.Instance.Save();
-                    }
+                    SaveManager.Instance.Data.lastEndingChoice = choiceToRecord;
+                    SaveManager.Instance.Save();
                 }
 
-                DialogueData chosenDialogue = (isSecondaryMatch && step.secondaryDialogueAsset != null)
-                    ? step.secondaryDialogueAsset
-                    : step.dialogueAsset;
                 CompleteCurrentStepWithDialogue(step, chosenDialogue);
             }
+        }
+
+        private static void StageFaceToFaceNpcGreeting(PlayerFootController foot, Transform npcTransform)
+        {
+            if (foot == null || npcTransform == null) return;
+            Vector3 toNpc = npcTransform.position - foot.transform.position;
+            toNpc.y = 0f;
+            if (toNpc.sqrMagnitude > 0.04f)
+            {
+                foot.transform.rotation = Quaternion.LookRotation(toNpc.normalized, Vector3.up);
+                if (!npcTransform.gameObject.isStatic)
+                {
+                    npcTransform.rotation = Quaternion.LookRotation((-toNpc).normalized, Vector3.up);
+                }
+            }
+            ProceduralHumanoid npcHum = npcTransform.GetComponentInChildren<ProceduralHumanoid>();
+            npcHum?.PlayWave();
         }
 
         public void NotifyTailTargetArrived()
@@ -663,6 +828,13 @@ namespace OurWorld.Missions
 
         private void HandleEnteredVehicle(SedanVehicleController sedan)
         {
+            if (_trackedMissionVehicle != sedan)
+            {
+                if (_trackedMissionVehicle != null) _trackedMissionVehicle.OnCollisionImpulse -= HandleMissionVehicleCollision;
+                _trackedMissionVehicle = sedan;
+                if (_trackedMissionVehicle != null) _trackedMissionVehicle.OnCollisionImpulse += HandleMissionVehicleCollision;
+            }
+
             MissionStepData step = CurrentStep;
             if (step == null || _isFailed || IsDialoguePlaying)
             {
@@ -672,6 +844,16 @@ namespace OurWorld.Missions
             if (step.stepType == MissionStepType.EnterVehicle)
             {
                 CompleteCurrentStep(step);
+            }
+        }
+
+        private void HandleMissionVehicleCollision(SedanVehicleController veh, float impulse)
+        {
+            if (_activeMission == null || _isInFreeRoam || _isFailed || impulse < 6500f) return;
+            _missionHardCollisions++;
+            if (_missionHadVehicleDeliveryStep || (CurrentStep != null && CurrentStep.requiresVehicle))
+            {
+                GameFeelAudio.PlayHeavyCrateThud();
             }
         }
 
@@ -716,32 +898,65 @@ namespace OurWorld.Missions
             MissionData finished = _activeMission;
             _hasActiveTimer = false;
             _tailWarningState = TailWarningState.None;
+            PoliceWantedSystem.Instance?.ClearWantedQuietly();
 
             if (objectiveBeacon != null)
             {
                 objectiveBeacon.SetVisible(false);
             }
 
+            int awardedMoney = 0;
+            int cleanBonus = 0;
             if (SaveManager.Instance != null)
             {
-                if (finished.rewardMoney > 0)
+                bool alreadyCompleted = SaveManager.Instance.IsMissionCompleted(finished.missionId);
+                if (finished.rewardMoney > 0 && !alreadyCompleted)
                 {
-                    SaveManager.Instance.AddMoney(finished.rewardMoney);
+                    if (_missionHadVehicleDeliveryStep && _missionHardCollisions == 0)
+                    {
+                        cleanBonus = Mathf.Max(25, Mathf.RoundToInt(finished.rewardMoney * 0.15f));
+                    }
+                    awardedMoney = finished.rewardMoney + cleanBonus;
+                    SaveManager.Instance.AddMoney(awardedMoney);
                 }
                 if (finished.missionId == "m14_hamidiye_zaferi" || finished.missionId == "m20_bizim_dunyamiz_mirasi")
                 {
                     SaveManager.Instance.Data.chapterThreeCompleted = true;
                 }
+                if (SaveManager.Instance.Data != null)
+                {
+                    SaveManager.Instance.Data.savedInFreeRoam = !finished.autoStartNextMission || string.IsNullOrEmpty(finished.nextMissionId);
+                    SaveManager.Instance.Data.savedActiveMissionId = string.Empty;
+                }
                 SaveManager.Instance.MarkMissionCompleted(finished.missionId, finished.nextMissionId);
             }
 
+            if (awardedMoney > 0 && PlayerModeController.Instance != null)
+            {
+                string cashLabel = cleanBonus > 0
+                    ? (LocalizationService.IsEnglish ? $"+{awardedMoney} ₺ (Clean Run!)" : $"+{awardedMoney} ₺ (Hasarsız!)")
+                    : $"+{awardedMoney} ₺";
+                VisualEffectsManager.SpawnFloatingText(
+                    PlayerModeController.Instance.ActiveWorldPosition + Vector3.up * 2.0f,
+                    cashLabel,
+                    new Color(1.0f, 0.86f, 0.24f),
+                    scale: 1.25f,
+                    duration: 1.55f);
+            }
+
             // Award Neighborhood Reputation XP & celebratory feedback
-            bool isGrandFinale = finished.missionId == "m20_bizim_dunyamiz_mirasi";
+            bool isGrandFinale = finished.missionId == "m20_bizim_dunyamiz_mirasi" ||
+                                 finished.missionId == "sb03_komsuyu_yetistir" ||
+                                 finished.missionId == "sb06_esnaf_defteri";
             bool isChapterMilestone = isGrandFinale ||
+                                      finished.missionId == "sb01_esnaf_sevkiyat" ||
+                                      finished.missionId == "sb02_kayip_emanet" ||
+                                      finished.missionId == "sb04_tas_firin_sabahi" ||
+                                      finished.missionId == "sb05_yol_yardim_ustasi" ||
                                       finished.missionId == "m14_hamidiye_zaferi" ||
                                       finished.missionId == "m16_buyuk_spor_kupasi" ||
                                       finished.missionId == "m18_sekiz_cadde_rallisi";
-            int repReward = isGrandFinale ? 350 : (isChapterMilestone ? 150 : 75);
+            int repReward = isGrandFinale ? 180 : (isChapterMilestone ? 110 : 75);
             NeighborhoodReputation.AddReputation(repReward);
             if (isChapterMilestone)
             {
@@ -751,11 +966,12 @@ namespace OurWorld.Missions
                     GameFeelAudio.SpawnBurst(
                         PlayerModeController.Instance.ActiveWorldPosition + Vector3.up * 1.6f,
                         new Color(1.0f, 0.85f, 0.22f),
-                        count: isGrandFinale ? 32 : 20,
-                        spread: isGrandFinale ? 1.4f : 1.0f);
+                        count: isGrandFinale ? 28 : 18,
+                        spread: isGrandFinale ? 1.3f : 1.0f);
                 }
             }
 
+            OnMissionCompleted?.Invoke(finished);
             string title = LocalizationService.Tr(finished.titleKey, finished.missionId);
             OnMissionCompletedBanner?.Invoke(title);
 
@@ -788,6 +1004,7 @@ namespace OurWorld.Missions
             _hasActiveTimer = false;
             _evadeStepArmed = false;
             ChapterSevenEightStoryExpansion.Instance?.ClearActiveHostiles();
+            PoliceWantedSystem.Instance?.ClearWantedQuietly();
             if (objectiveBeacon != null)
             {
                 objectiveBeacon.SetVisible(false);

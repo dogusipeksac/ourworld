@@ -122,6 +122,7 @@ namespace OurWorld.Vehicle
         private float _waterFloodTimer;
         private float _wetSprayTimer;
         private float _driverCrashHurtCooldown;
+        private float _lastRecklessHitTime = -99f;
         private EngineAudio _engineAudio;
         private float _surfaceSampleTimer;
         private float _skidMarkTimer;
@@ -174,6 +175,10 @@ namespace OurWorld.Vehicle
         private bool _baseBodyScaleCached;
         private GameObject _spoilerObj;
         private GameObject _roofRackObj;
+        private GameObject _seatedPassengerObj;
+        private ProceduralHumanoid _seatedPassengerHumanoid;
+        private GameObject _trunkCargoObj;
+        private readonly List<Material> _passengerAndCargoMats = new List<Material>(6);
 
         public static readonly Color[] TuningPaintColors =
         {
@@ -602,6 +607,11 @@ namespace OurWorld.Vehicle
             {
                 DayNightCycle.Instance.OnNightStateChanged -= HandleNightStateChanged;
             }
+            for (int i = 0; i < _passengerAndCargoMats.Count; i++)
+            {
+                if (_passengerAndCargoMats[i] != null) Destroy(_passengerAndCargoMats[i]);
+            }
+            _passengerAndCargoMats.Clear();
         }
 
         private void HandleNightStateChanged(bool _)
@@ -649,6 +659,26 @@ namespace OurWorld.Vehicle
                 if (otherCar != null && otherCar != this && relSpeed >= 3.2f)
                 {
                     otherCar.NotifyRammed(1.6f);
+
+                    // Reckless high-speed hit-and-run on neighborhood vehicles triggers rule-violation heat!
+                    if (_isPlayerDriving && relSpeed >= 10.2f && Time.time - _lastRecklessHitTime >= 4.5f)
+                    {
+                        _lastRecklessHitTime = Time.time;
+                        bool inMissionOrJob = (OurWorld.Missions.MissionManager.Instance != null &&
+                                               OurWorld.Missions.MissionManager.Instance.ActiveMission != null &&
+                                               !OurWorld.Missions.MissionManager.Instance.IsInFreeRoam) ||
+                                              (OurWorld.Jobs.JobManager.Instance != null &&
+                                               OurWorld.Jobs.JobManager.Instance.HasActiveJob);
+                        float heat = inMissionOrJob ? 1.15f : 0.70f;
+                        bool en = OurWorld.Core.LocalizationService.IsEnglish;
+                        NeighborhoodConsequenceSystem.EnsureInstance().ReportOffense(
+                            NeighborhoodOffenseKind.TrafficViolation,
+                            contact.point,
+                            en ? "Reckless Crash" : "Trafikte Çarpma",
+                            repPenalty: 6,
+                            immediateFineTl: 0,
+                            heatDelta: heat);
+                    }
                 }
             }
 
@@ -969,6 +999,160 @@ namespace OurWorld.Vehicle
         public void SetInputLocked(bool locked)
         {
             _inputLocked = locked;
+        }
+
+        /// <summary>
+        /// Applies a tactile chassis suspension roll & pitch dip when a door opens/closes and a person enters or exits.
+        /// </summary>
+        public void TriggerDoorSuspensionJolt(bool leftSide = true, float strength = 1f)
+        {
+            float s = Mathf.Clamp(strength, 0.3f, 1.8f);
+            _bodyRoll = Mathf.Clamp(_bodyRoll + (leftSide ? 2.25f : -2.25f) * s, -7.5f, 7.5f);
+            _shiftPitchKick = Mathf.Clamp(_shiftPitchKick - 0.68f * s, -3.5f, 3.5f);
+        }
+
+        /// <summary>
+        /// Shows or hides a real 3D seated passenger in the front-right cabin seat (for Taxi rides & Neighbor Escort missions).
+        /// </summary>
+        public void SetPassengerSeated(bool seated, Color? shirtTint = null)
+        {
+            if (!seated)
+            {
+                if (_seatedPassengerObj != null && _seatedPassengerObj.activeSelf)
+                {
+                    _seatedPassengerObj.SetActive(false);
+                    TriggerDoorSuspensionJolt(leftSide: false, strength: 0.75f);
+                }
+                return;
+            }
+
+            Transform parentRoot = bodyVisualRoot != null ? bodyVisualRoot : transform;
+            if (_seatedPassengerObj == null)
+            {
+                Vector3 passengerLocalPos = new Vector3(0.38f, 0.36f, 0.04f);
+                Quaternion passengerLocalRot = Quaternion.identity;
+                if (seatedDriverObject != null)
+                {
+                    Vector3 drvLocal = seatedDriverObject.transform.localPosition;
+                    passengerLocalPos = new Vector3(Mathf.Max(0.34f, Mathf.Abs(drvLocal.x)), drvLocal.y, drvLocal.z);
+                    passengerLocalRot = seatedDriverObject.transform.localRotation;
+                }
+
+                if (seatedDriverObject != null)
+                {
+                    _seatedPassengerObj = Instantiate(seatedDriverObject, parentRoot);
+                    _seatedPassengerObj.name = "SeatedPassengerRoot";
+                    _seatedPassengerObj.transform.localPosition = passengerLocalPos;
+                    _seatedPassengerObj.transform.localRotation = passengerLocalRot;
+                    _seatedPassengerHumanoid = _seatedPassengerObj.GetComponentInChildren<ProceduralHumanoid>(true);
+                }
+                else
+                {
+                    _seatedPassengerObj = new GameObject("SeatedPassengerRoot");
+                    _seatedPassengerObj.transform.SetParent(parentRoot, false);
+                    _seatedPassengerObj.transform.localPosition = passengerLocalPos;
+                    Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Sprites/Default");
+                    Material skin = new Material(lit);
+                    Material shirt = new Material(lit);
+                    Material pants = new Material(lit);
+                    if (skin.HasProperty("_BaseColor")) skin.SetColor("_BaseColor", new Color(0.86f, 0.69f, 0.56f));
+                    if (shirt.HasProperty("_BaseColor")) shirt.SetColor("_BaseColor", shirtTint ?? new Color(0.22f, 0.44f, 0.68f));
+                    if (pants.HasProperty("_BaseColor")) pants.SetColor("_BaseColor", new Color(0.16f, 0.18f, 0.22f));
+                    _passengerAndCargoMats.Add(skin);
+                    _passengerAndCargoMats.Add(shirt);
+                    _passengerAndCargoMats.Add(pants);
+                    _seatedPassengerHumanoid = ProceduralHumanoid.Build(_seatedPassengerObj.transform, skin, shirt, pants, pants, skin, 1.72f);
+                }
+
+                Collider[] cols = _seatedPassengerObj.GetComponentsInChildren<Collider>(true);
+                for (int i = 0; i < cols.Length; i++) Destroy(cols[i]);
+            }
+
+            if (shirtTint.HasValue && _seatedPassengerObj != null)
+            {
+                if (_mpb == null) _mpb = new MaterialPropertyBlock();
+                Renderer[] rends = _seatedPassengerObj.GetComponentsInChildren<Renderer>(true);
+                for (int i = 0; i < rends.Length; i++)
+                {
+                    Renderer r = rends[i];
+                    if (r == null) continue;
+                    string n = r.gameObject.name;
+                    if (n.IndexOf("Torso", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        n.IndexOf("UpperArm", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        n.IndexOf("Shirt", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        n.IndexOf("Tops", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        r.GetPropertyBlock(_mpb);
+                        _mpb.SetColor("_BaseColor", shirtTint.Value);
+                        r.SetPropertyBlock(_mpb);
+                    }
+                }
+            }
+
+            _seatedPassengerObj.SetActive(true);
+            _seatedPassengerHumanoid?.SetSitting(true, driving: false);
+            TriggerDoorSuspensionJolt(leftSide: false, strength: 0.95f);
+        }
+
+        /// <summary>
+        /// Displays or clears strapped cargo crates / delivery boxes on the vehicle's rear deck during active delivery tasks.
+        /// </summary>
+        public void SetTrunkCargoLoaded(bool loaded)
+        {
+            if (!loaded)
+            {
+                if (_trunkCargoObj != null && _trunkCargoObj.activeSelf)
+                {
+                    _trunkCargoObj.SetActive(false);
+                }
+                return;
+            }
+
+            Transform parentRoot = bodyVisualRoot != null ? bodyVisualRoot : transform;
+            if (_trunkCargoObj == null)
+            {
+                _trunkCargoObj = new GameObject("LoadedTrunkCargoVisual");
+                _trunkCargoObj.transform.SetParent(parentRoot, false);
+                _trunkCargoObj.transform.localPosition = new Vector3(0f, 0.92f, -1.62f);
+
+                Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Sprites/Default");
+                Material woodMat = new Material(lit);
+                Material strapMat = new Material(lit);
+                Material warmBoxMat = new Material(lit);
+                if (woodMat.HasProperty("_BaseColor")) woodMat.SetColor("_BaseColor", new Color(0.68f, 0.48f, 0.26f));
+                if (strapMat.HasProperty("_BaseColor")) strapMat.SetColor("_BaseColor", new Color(0.14f, 0.48f, 0.74f));
+                if (warmBoxMat.HasProperty("_BaseColor")) warmBoxMat.SetColor("_BaseColor", new Color(0.84f, 0.22f, 0.18f));
+                _passengerAndCargoMats.Add(woodMat);
+                _passengerAndCargoMats.Add(strapMat);
+                _passengerAndCargoMats.Add(warmBoxMat);
+
+                BuildCargoPart("CrateL", PrimitiveType.Cube, _trunkCargoObj.transform, new Vector3(-0.22f, 0.12f, 0f), new Vector3(0.38f, 0.22f, 0.34f), woodMat);
+                BuildCargoPart("CrateR", PrimitiveType.Cube, _trunkCargoObj.transform, new Vector3( 0.22f, 0.10f, 0.02f), new Vector3(0.36f, 0.18f, 0.34f), warmBoxMat);
+                BuildCargoPart("Strap", PrimitiveType.Cube, _trunkCargoObj.transform, new Vector3(0f, 0.13f, 0f), new Vector3(0.84f, 0.24f, 0.035f), strapMat);
+            }
+
+            if (!_trunkCargoObj.activeSelf)
+            {
+                _trunkCargoObj.SetActive(true);
+                _shiftPitchKick = Mathf.Clamp(_shiftPitchKick - 0.85f, -3.5f, 3.5f);
+            }
+        }
+
+        private static void BuildCargoPart(string name, PrimitiveType type, Transform parent, Vector3 localPos, Vector3 localScale, Material mat)
+        {
+            GameObject p = GameObject.CreatePrimitive(type);
+            p.name = name;
+            p.transform.SetParent(parent, false);
+            p.transform.localPosition = localPos;
+            p.transform.localScale = localScale;
+            Collider c = p.GetComponent<Collider>();
+            if (c != null) Destroy(c);
+            Renderer r = p.GetComponent<Renderer>();
+            if (r != null)
+            {
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
         }
 
         public Vector3 GetSafeExitPosition(float playerRadius = 0.42f, float playerHeight = 1.8f)

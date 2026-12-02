@@ -25,11 +25,11 @@ namespace OurWorld.World
     public sealed class PoliceWantedSystem : MonoBehaviour
     {
         /// <summary>
-        /// Master switch for the Police Wanted pursuit system. Currently disabled per user preference
-        /// so street combat focuses cleanly on knocking out NPCs ("Bayıltma") without police chases.
-        /// Flip to true anytime to re-enable the full 1-5 Star Turkish Police Interceptor system.
+        /// Master switch for the compact Sultanbeyli mobile Police Wanted pursuit system (1..3 Stars,
+        /// max 1-2 cruisers & 1-2 officers, line-of-sight alley evasion, and No:73 Pay'n'Spray).
         /// </summary>
-        public static readonly bool PoliceSystemEnabled = false;
+        public static readonly bool PoliceSystemEnabled = true;
+        public const int MaxWantedStars = 3;
 
         public static PoliceWantedSystem Instance { get; private set; }
 
@@ -177,13 +177,11 @@ namespace OurWorld.World
         public void AddCrimeHeat(float heatDelta, Vector3 crimePos, string reasonLabel = null)
         {
             if (!PoliceSystemEnabled || _isBustingRoutine) return;
-            _heatAccum = Mathf.Clamp(_heatAccum + Mathf.Max(0.2f, heatDelta), 0f, 16f);
+            _heatAccum = Mathf.Clamp(_heatAccum + Mathf.Max(0.2f, heatDelta), 0f, 8f);
 
-            int targetStars = _heatAccum >= 11.5f ? 5
-                : _heatAccum >= 8.2f ? 4
-                : _heatAccum >= 5.2f ? 3
-                : _heatAccum >= 2.8f ? 2
-                : (_heatAccum >= 1.15f ? 1 : 0);
+            int targetStars = _heatAccum >= 4.6f ? 3
+                : _heatAccum >= 2.4f ? 2
+                : (_heatAccum >= 1.0f ? 1 : 0);
 
             if (targetStars > _wantedLevel)
             {
@@ -200,7 +198,7 @@ namespace OurWorld.World
         public void SetWantedLevel(int stars, bool announce = true)
         {
             if (!PoliceSystemEnabled) stars = 0;
-            stars = Mathf.Clamp(stars, 0, 5);
+            stars = Mathf.Clamp(stars, 0, MaxWantedStars);
             int prev = _wantedLevel;
             _wantedLevel = stars;
 
@@ -215,7 +213,7 @@ namespace OurWorld.World
                 return;
             }
 
-            _evadeDuration = 12f + stars * 2.8f;
+            _evadeDuration = 9f + stars * 2.0f;
             _evadeTimer = 0f;
             _inPoliceSight = true;
             WasLastClearByBusted = false;
@@ -361,14 +359,14 @@ namespace OurWorld.World
             _strobeClock += dt * 7.5f;
             bool redPhase = Mathf.FloorToInt(_strobeClock) % 2 == 0;
 
-            // 1. Maintain target number of cruisers based on Wanted Stars & graphics tier
+            // 1. Maintain strictly bounded mobile cruiser count (max 1 on Low / 1★, max 2 on Med 2-3★)
             _spawnCheckTimer -= dt;
             if (_spawnCheckTimer <= 0f)
             {
-                _spawnCheckTimer = 2.4f;
+                _spawnCheckTimer = 2.6f;
                 bool lowTier = GraphicsProfileManager.Instance != null &&
                                GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
-                int desiredCruisers = _wantedLevel >= 4 ? (lowTier ? 2 : 3) : (_wantedLevel >= 2 ? 2 : 1);
+                int desiredCruisers = lowTier ? 1 : (_wantedLevel >= 2 ? 2 : 1);
                 if (_cruisers.Count < desiredCruisers)
                 {
                     TrySpawnPoliceCruiser(playerPos);
@@ -385,7 +383,7 @@ namespace OurWorld.World
             if (_sightCheckTimer <= 0f)
             {
                 _sightCheckTimer = 0.45f;
-                float detectDist = playerCrouching ? 24f : (playerDriving ? 56f : 44f);
+                float detectDist = playerCrouching ? 20f : (playerDriving ? 48f : 38f);
                 _inPoliceSight = CheckAnyPoliceSeesPlayer(playerPos, detectDist);
             }
 
@@ -488,12 +486,14 @@ namespace OurWorld.World
                 Vector3 pos = tr.position;
                 _radarBlips.Add(pos);
 
-                // Animate flashing Red/Blue strobe roof bar!
+                // Animate flashing Red/Blue strobe roof bar (skip PointLight on Low tier for mobile GPU budget)
+                bool lowTier = GraphicsProfileManager.Instance != null &&
+                               GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
                 if (c.RedStrobe != null) c.RedStrobe.sharedMaterial = redPhase ? _redLitMat : _redDimMat;
                 if (c.BlueStrobe != null) c.BlueStrobe.sharedMaterial = redPhase ? _blueDimMat : _blueLitMat;
                 if (c.StrobeLight != null)
                 {
-                    bool near = (pos - playerPos).sqrMagnitude < 65f * 65f;
+                    bool near = !lowTier && (pos - playerPos).sqrMagnitude < 52f * 52f;
                     c.StrobeLight.enabled = near;
                     if (near) c.StrobeLight.color = redPhase ? new Color(1.0f, 0.14f, 0.14f) : new Color(0.14f, 0.45f, 1.0f);
                 }
@@ -517,12 +517,13 @@ namespace OurWorld.World
 
                 if (c.RamCooldown > 0f) c.RamCooldown -= dt;
 
-                // Stop close to on-foot player & deploy chasing officer!
+                // Stop close to on-foot player & deploy chasing officer (strictly max 1 on Low, max 2 on Med)!
                 float desiredStopDist = playerDriving ? 6.2f : 11.5f;
                 Vector3 toTarget = playerPos - pos;
                 toTarget.y = 0f;
 
-                if (dist <= desiredStopDist + 3.5f && !playerDriving && !c.OfficerDeployed && _officers.Count < 3)
+                int maxOfficers = lowTier ? 1 : 2;
+                if (dist <= desiredStopDist + 3.5f && !playerDriving && !c.OfficerDeployed && _officers.Count < maxOfficers)
                 {
                     c.OfficerDeployed = true;
                     SpawnFootOfficer(pos + tr.right * 2.2f);
@@ -813,7 +814,7 @@ namespace OurWorld.World
             ProceduralHumanoid template = PlayerModeController.Instance?.FootController?.Humanoid;
             if (template == null) return;
 
-            ProceduralHumanoid hum = Instantiate(template, transform);
+            ProceduralHumanoid hum = ProceduralHumanoid.CloneVisible(template, transform);
             hum.name = $"PoliceOfficer_{_officers.Count + 1:00}";
             hum.transform.position = spawnPos;
             hum.transform.localScale = Vector3.one * 1.03f;
@@ -849,6 +850,7 @@ namespace OurWorld.World
                 CreateCarPart("PolisCap", hum.HeadPivot, new Vector3(0f, 0.19f, 0.01f), new Vector3(0.25f, 0.09f, 0.27f), _officerUniformMat);
                 CreateCarPart("PolisBadge", hum.HeadPivot, new Vector3(0f, 0.21f, 0.14f), new Vector3(0.05f, 0.05f, 0.02f), _goldBadgeMat);
             }
+            MixamoNpcSkin.TryAttach(hum, CharacterArchetype.Worker, new Color(0.09f, 0.16f, 0.34f), leatherCoat: false, tintStrength: 0.88f);
 
             bool en = LocalizationService.IsEnglish;
             NpcSpeechBubbleManager.Say(hum.transform, en ? "Police Officer" : "Polis Memuru",
@@ -1003,27 +1005,35 @@ namespace OurWorld.World
                 if (deduct > 0) sm.TrySpend(deduct);
             }
 
-            // Release outside Abdurrahmangazi / Kent Meydanı or Hamidiye Plaza cleanly!
+            // Release right in core Sultanbeyli (Fatih Bulvarı · Saat Kulesi Polis Noktası) cleanly!
             WasLastClearByBusted = true;
             SetWantedLevel(0, announce: false);
             NeighborhoodConsequenceSystem.CoolDownHeatOnRecovery();
             TownPedestrian.CalmAllAngryCitizens();
             LivingNeighborhoodPopulator.CalmAllAngryNpcs();
             IstanbulDiverseCitizensPopulator.CalmAllHostileCitizens();
+            OurWorld.Jobs.JobManager.Instance?.CancelActiveJob(silent: true);
 
             if (mode != null)
             {
                 if (mode.CurrentMode != ControlMode.OnFoot) mode.SetOnFootMode(snapCamera: true);
-                mode.FootController?.TeleportTo(new Vector3(172f, 0.14f, 184f), Quaternion.Euler(0f, 180f, 0f));
+                mode.FootController?.TeleportTo(new Vector3(-6.0f, 0.14f, 128.0f), Quaternion.Euler(0f, 180f, 0f));
                 PlayerNeedsController.Instance?.RestoreHealth(100f);
                 mode.SetModalLock(this, false);
                 mode.RaiseStatusMessage(en
-                    ? $"🚓 Released from Sultanbeyli Police Station (-{bailFine} ₺ bail)."
-                    : $"🚓 Sultanbeyli Polis Merkezi'nden serbest bırakıldın (-{bailFine} ₺ kefalet).");
+                    ? $"🚓 Released from Sultanbeyli Police Point (-{bailFine} ₺ bail)."
+                    : $"🚓 Sultanbeyli Polis Noktası'ndan serbest bırakıldın (-{bailFine} ₺ kefalet).");
             }
 
             if (_bustedBanner != null) _bustedBanner.SetActive(false);
             _isBustingRoutine = false;
+
+            // If an active story mission was running, fail it cleanly so mission state/beacons stay consistent!
+            var mm = OurWorld.Missions.MissionManager.Instance;
+            if (mm != null && mm.ActiveMission != null && !mm.IsInFreeRoam && !mm.IsFailed)
+            {
+                mm.FailActiveMissionFromExternal("ch78.fail.busted");
+            }
         }
 
         private void DespawnAllUnits()
@@ -1068,7 +1078,7 @@ namespace OurWorld.World
             rt.sizeDelta = new Vector2(268f, 92f);
             _hudRoot.GetComponent<Image>().color = new Color(0.05f, 0.08f, 0.13f, 0.84f);
 
-            // 5 Stars Row
+            // Compact 3-Star Row (centered cleanly inside WantedStarsPanel)
             for (int i = 0; i < 5; i++)
             {
                 GameObject sGo = new GameObject($"Star_{i}", typeof(RectTransform), typeof(Text));
@@ -1077,14 +1087,15 @@ namespace OurWorld.World
                 srt.anchorMin = new Vector2(0f, 1f);
                 srt.anchorMax = new Vector2(0f, 1f);
                 srt.pivot = new Vector2(0f, 1f);
-                srt.anchoredPosition = new Vector2(16f + i * 48f, -6f);
-                srt.sizeDelta = new Vector2(46f, 48f);
+                srt.anchoredPosition = new Vector2(52f + i * 56f, -6f);
+                srt.sizeDelta = new Vector2(50f, 48f);
                 Text t = sGo.GetComponent<Text>();
                 t.font = OurWorldUiKit.DefaultFont;
                 t.text = "★";
                 t.fontSize = 40;
                 t.alignment = TextAnchor.MiddleCenter;
                 t.color = new Color(1f, 1f, 1f, 0.22f);
+                sGo.SetActive(i < MaxWantedStars);
                 _starTexts[i] = t;
             }
 

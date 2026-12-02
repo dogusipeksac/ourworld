@@ -523,7 +523,7 @@ namespace OurWorld.World
                         : new Vector3(xOff, 0.48f,  0.52f);
                     float footFloorY = upperTier ? footrestTopWorldY : slabTopWorldY;
 
-                    ProceduralHumanoid fan = Instantiate(template, bleacher);
+                    ProceduralHumanoid fan = ProceduralHumanoid.CloneVisible(template, bleacher);
                     fan.name = $"SportSpectator_{sportKind}_{i + 1}";
                     fan.transform.localPosition = seatLocal;
                     fan.transform.localRotation = Quaternion.identity;
@@ -531,6 +531,8 @@ namespace OurWorld.World
                         ? shirtColors[i]
                         : new Color(0.28f, 0.48f, 0.68f);
                     ApplyNpcShirtColor(fan, shader, $"SpectatorShirt_{sportKind}_{i}", shirt);
+                    CharacterArchetype fanArch = (i % 2 == 0) ? CharacterArchetype.CasualFemale : CharacterArchetype.CasualMale;
+                    MixamoNpcSkin.TryAttach(fan, fanArch, shirt, leatherCoat: false, tintStrength: 0.70f);
                     _atmosphere.RegisterSpectator(fan, spectatorNames[i], sportKind, watchBall, courtWorldCenter, seated: true, seatFloorY: footFloorY);
                 }
             }

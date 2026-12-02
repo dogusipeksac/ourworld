@@ -27,7 +27,12 @@ namespace OurWorld.Player
         ShearSheep = 14,
         GrillMangal = 15,
         CollectEgg = 16,
-        FeedAndPetAnimal = 17
+        FeedAndPetAnimal = 17,
+        PaintHouseWall = 18,
+        DeliverDoorstep = 19,
+        LoadHeavyCargo = 20,
+        QuickGrabLitter = 21,
+        GarageMechanicWork = 22
     }
 
     /// <summary>
@@ -58,6 +63,7 @@ namespace OurWorld.Player
         private readonly List<GameObject> _extraProps = new List<GameObject>(8);
         private Quaternion _heldPropLocalRot = Quaternion.identity;
         private Quaternion _heldLeftPropLocalRot = Quaternion.identity;
+        private Color _activeCustomTint = new Color(0.95f, 0.89f, 0.78f, 1f);
         private bool _holdingModalLock;
         // Gameplay callbacks of the running action. Kept so an external cancel (another action/consume
         // starting, explicit CancelActive) still applies the outcome exactly once instead of dropping it.
@@ -86,7 +92,8 @@ namespace OurWorld.Player
             Action onClimax = null,
             Action onFinished = null,
             string startStatus = null,
-            Action<float> onProgress = null)
+            Action<float> onProgress = null,
+            Color? customTint = null)
         {
             if (mode == null || mode.FootController == null || mode.CurrentMode != ControlMode.OnFoot)
             {
@@ -107,6 +114,10 @@ namespace OurWorld.Player
             if (anim == null)
             {
                 anim = foot.gameObject.AddComponent<PlayerActionAnimator>();
+            }
+            if (customTint.HasValue)
+            {
+                anim._activeCustomTint = customTint.Value;
             }
             anim.StartAction(mode, foot, target, kind, onClimax, onFinished, startStatus, onProgress);
         }
@@ -212,7 +223,7 @@ namespace OurWorld.Player
                 yield break;
             }
 
-            bool lockMovement = kind != PlayerActionKind.WakeStretch;
+            bool lockMovement = kind != PlayerActionKind.WakeStretch && kind != PlayerActionKind.QuickGrabLitter;
             if (lockMovement)
             {
                 mode.SetModalLock(this, true);
@@ -226,7 +237,7 @@ namespace OurWorld.Player
 
             // Step 1: Smoothly approach the exact anatomical working spot (animal flank for MilkCow/ShearSheep,
             // exact ground egg for CollectEgg, or front stand distance for home/farm props!)
-            if (target != null && kind != PlayerActionKind.WakeStretch)
+            if (target != null && kind != PlayerActionKind.WakeStretch && kind != PlayerActionKind.QuickGrabLitter)
             {
                 bool flankWork = kind == PlayerActionKind.MilkCow || kind == PlayerActionKind.ShearSheep;
                 bool homeRoutine = IsHomeRoutine(kind);
@@ -416,6 +427,21 @@ namespace OurWorld.Player
                 case PlayerActionKind.FeedAndPetAnimal:
                     yield return RunFeedAndPetAnimal(mode, hum, target, triggerClimax, onProgress);
                     break;
+                case PlayerActionKind.PaintHouseWall:
+                    yield return RunPaintHouseWall(mode, hum, target, triggerClimax);
+                    break;
+                case PlayerActionKind.DeliverDoorstep:
+                    yield return RunDeliverDoorstep(mode, hum, target, triggerClimax);
+                    break;
+                case PlayerActionKind.LoadHeavyCargo:
+                    yield return RunLoadHeavyCargo(mode, hum, target, triggerClimax);
+                    break;
+                case PlayerActionKind.QuickGrabLitter:
+                    yield return RunQuickGrabLitter(mode, hum, target, triggerClimax);
+                    break;
+                case PlayerActionKind.GarageMechanicWork:
+                    yield return RunGarageMechanicWork(mode, hum, target, triggerClimax);
+                    break;
             }
 
             // Guarantee gameplay outcome always completes even if animation ended early
@@ -561,6 +587,14 @@ namespace OurWorld.Player
                     return 1.32f;
                 case PlayerActionKind.GrillMangal:
                     return 1.05f;
+                case PlayerActionKind.PaintHouseWall:
+                    return 1.15f;
+                case PlayerActionKind.DeliverDoorstep:
+                    return 1.05f;
+                case PlayerActionKind.LoadHeavyCargo:
+                    return 0.78f;
+                case PlayerActionKind.GarageMechanicWork:
+                    return 1.25f;
                 default:
                     return 0.85f;
             }

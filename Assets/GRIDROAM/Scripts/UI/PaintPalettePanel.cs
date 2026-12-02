@@ -225,12 +225,29 @@ namespace OurWorld.UI
             }
 
             Color chosen = swatchColors[index];
-            if (_targetHouse != null)
-            {
-                _targetHouse.ApplyColor(chosen);
-            }
-
+            PaintableHouse house = _targetHouse;
             Close();
+
+            if (house != null)
+            {
+                PlayerModeController mode = PlayerModeController.Instance;
+                if (mode != null && mode.CurrentMode == ControlMode.OnFoot && mode.FootController != null && mode.FootController.Humanoid != null)
+                {
+                    PlayerActionAnimator.Play(
+                        mode,
+                        house.transform,
+                        PlayerActionKind.PaintHouseWall,
+                        onClimax: () =>
+                        {
+                            if (house != null) house.ApplyColor(chosen);
+                        },
+                        customTint: chosen);
+                }
+                else
+                {
+                    house.ApplyColor(chosen);
+                }
+            }
         }
 
         private void Update()

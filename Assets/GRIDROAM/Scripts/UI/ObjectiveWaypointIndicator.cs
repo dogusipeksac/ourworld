@@ -47,6 +47,21 @@ namespace OurWorld.UI
                 return true;
             }
 
+            MissionManager mm = MissionManager.Instance;
+            if (mm != null && mm.ActiveMission != null && !mm.IsInFreeRoam && !mm.IsFailed)
+            {
+                if (mm.CurrentStep != null && mm.CurrentStep.stepType == MissionStepType.EvadePolice)
+                {
+                    return false;
+                }
+                if (mm.CurrentTargetAnchor != null)
+                {
+                    worldTarget = mm.CurrentTargetAnchor.transform.position;
+                    isSideOrCustomTarget = false;
+                    return true;
+                }
+            }
+
             if (PhonePanelController.Instance != null && PhonePanelController.Instance.HasCustomWaypoint)
             {
                 worldTarget = PhonePanelController.Instance.CustomWaypointPosition;
@@ -54,10 +69,10 @@ namespace OurWorld.UI
                 return true;
             }
 
-            MissionManager mm = MissionManager.Instance;
-            if (mm != null && mm.CurrentTargetAnchor != null && !mm.IsInFreeRoam && !mm.IsFailed)
+            // In Free Roam: point 1-to-1 to the available Sultanbeyli GTA mission start marker on the street!
+            if (SultanbeyliGtaChainController.TryGetAvailableMissionMarker(out Vector3 markerPos, out _, out _, out _, out _, out _))
             {
-                worldTarget = mm.CurrentTargetAnchor.transform.position;
+                worldTarget = markerPos;
                 isSideOrCustomTarget = false;
                 return true;
             }

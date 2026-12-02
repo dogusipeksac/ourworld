@@ -15,7 +15,7 @@ APP_ID = ENV.fetch("ASC_APP_ID", "6838324963")
 KEY_ID = ENV.fetch("ASC_KEY_ID")
 ISSUER_ID = ENV.fetch("ASC_ISSUER_ID")
 KEY_PATH = ENV.fetch("ASC_KEY_PATH")
-VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.11")
+VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.13")
 BUILD_NUM = ENV["IOS_BUILD_NUMBER"]
 ATTACH_BUILD = ARGV.include?("--attach-build")
 SKIP_SCREENSHOTS = ARGV.include?("--skip-screenshots")
@@ -273,17 +273,15 @@ desc_en = <<~TEXT.strip
 TEXT
 
 whats_new_tr = <<~WN.strip
-  • YENİ: Baştan Aşağı 3D Görsel & Gerçekçilik Güncellemesi! Tüm karakterler doğal insan oranları, detaylı yüzler, parmaklı eller ve katmanlı kıyafetlerle yenilendi; 4 yeni mahalle sakini arketipi (esnaf, yaşlı amca/teyze, sportif genç) eklendi.
-  • YENİ: Tüm Hayvanlar & Araçlar Yenilendi! İnek, koyun, keçi, köpek, kedi, tavuk, ördek, kuğu, güvercin ve balıklar doğal anatomi ve PBR tüy/yün/pul dokularıyla; bisiklet, motosiklet, traktör ve otomobiller detaylı 3D gövde ve tekerleklerle güncellendi.
-  • YENİ: Hamidiye Binaları, Şehir Hatları Vapuru, İstiklal Tramvayı, 6 Sultanbeyli Mahallesi, Aydos Kalesi, M5 Metro, yeni çalı/kaya doğa detayları, URP yumuşak gölgeler ve 1. Şahıs kokpit kamerası!
-  • İyileştirme: Yürürken oluşan fazla rüzgar/ayak sesi azaltıldı, daha doğal ve keyifli bir atmosfer sağlandı.
+  • YENİ: Gerçekçi İş Mekanikleri & Fiziksel İş Animasyonları! Pizza teslimatında 92°C sıcaklık takibi, bagaj kasası ve zile basıp elden teslim bahşişi; Takside kapıya yürüyüp koltuğa oturan 3D yolcu ve % Konfor; No:73 Oto Tamir'de havalı somun tabancası, kıvılcım ve sprey boya; ruloyla duvar boyama ve maşayla sokak temizliği eklendi.
+  • YENİ: 3 Sultanbeyli Esnaf & Mahalle Hikâyesi! Taş Fırın Sabahı, Fatih Bulvarı Yol Yardım Ustası ve Mahalle Esnaf Defteri görevleriyle mahalle yaşamı derinleşti; +%15 temiz sürüş ustalığı bonusu ve esnaf selamlaşmaları eklendi.
+  • YENİ: Doğal Karakter Hareketleri, PBR Dokular & Süspansiyon Hissiyatı! Elde koli taşırken hissedilen ağırlık, araca biniş/inişte kapı sesi ve süspansiyon esnemesi, yenilenen karakter animasyonları ve kilit parke/cephe PBR dokuları.
 WN
 
 whats_new_en = <<~WN.strip
-  • NEW: Complete 3D Stylized-Realism Visual Overhaul! Every human character & NPC has been resculpted with natural anatomy, expressive faces, detailed hands & layered garments, plus 4 brand-new neighborhood citizen archetypes.
-  • NEW: Upgraded Animals & Vehicles! All 11 animals (cows, sheep, goats, dogs, cats, chickens, ducks, swans, pigeons & fish) feature smooth anatomy and PBR wool/fur/feather/scale materials; bicycles, motorcycles, tractors & cars now sport sculpted 3D silhouettes.
-  • NEW: Detailed Hamidiye Avenue buildings, classic Bosphorus Ferry & İstiklal Tram, 6 Sultanbeyli districts, Aydos Castle, M5 Metro, organic shrubs & mossy rocks, URP soft shadows & 1st-Person Cockpit camera!
-  • Polish: Tamed walking wind & footstep ambience for a cleaner, more immersive open-world stroll.
+  • NEW: Realistic Job Mechanics & Physical Work Choreographies! Pizza delivery now tracks 92°C heat, trunk cargo & on-foot doorbell handoff tips; Taxi adds walk-up boarding, 3D seated cabin passengers & % Comfort; No:73 Auto Garage features pneumatic wrench bursts, sparks & spray paint; plus wall-roller house painting & litter tongs.
+  • NEW: 3 Grounded Neighborhood Story Arcs! Experience Stone Bakery Dawn, Boulevard Roadside Assist & Tradesman's Ledger with face-to-face greetings and a +15% clean-driving craftsmanship bonus.
+  • NEW: Lifelike Character Motion, PBR Street Materials & Tactile Feel! Weighted crate carrying, car door foley & suspension dip on entry/exit, natural character animations, and weathered facade & interlocking paver PBR textures.
 WN
 
 version_locs = {
@@ -524,8 +522,8 @@ if ATTACH_BUILD
     bbl_map = {}
     (bbl["data"] || []).each { |l| bbl_map[l.dig("attributes", "locale")] = l["id"] }
     what_to_test = {
-      "tr" => "v#{VERSION_STR} Build #{BUILD_NUM || '11'}: Komple 3D stilize gerçekçilik yükseltmesi (9 karakter, 11 hayvan, yeni bisiklet/motosiklet/traktör/araba, Hamidiye binaları, Boğaz Vapuru & İstiklal Tramvayı, PBR dokular, URP yumuşak gölgeler, 1. Şahıs kokpit kamerası ve azaltılmış yürüme sesi).",
-      "en-US" => "v#{VERSION_STR} Build #{BUILD_NUM || '11'}: Complete 3D stylized-realism visual overhaul (9 characters, 11 animals, sculpted bikes/motorcycles/tractor/cars, articulated Hamidiye avenues, Bosphorus Ferry & İstiklal Tram, PBR textures, URP soft shadows, 1st-Person cockpit camera & cleaner walking audio)."
+      "tr" => "v#{VERSION_STR} Build #{BUILD_NUM || '13'}: Gerçekçi iş mekanikleri (92°C sıcak pizza & zile basıp elden teslim, 3D kabin içi taksi yolcusu & % Konfor, No:73 havalı anahtar/sprey boya, rulo duvar boyama, maşayla temizlik), 3 yeni Sultanbeyli mahalle hikâyesi, elde ağırlık/araç süspansiyon hissiyatı ve doğal karakter animasyonları.",
+      "en-US" => "v#{VERSION_STR} Build #{BUILD_NUM || '13'}: Realistic job mechanics (92°C pizza heat & doorbell handoff, 3D seated taxi passenger & % Comfort, No:73 pneumatic wrench/spray paint, wall-roller painting, litter tongs), 3 new neighborhood story arcs, weighted carry/door suspension feel & natural character motion."
     }
     what_to_test.each do |loc, text|
       if bbl_map[loc]

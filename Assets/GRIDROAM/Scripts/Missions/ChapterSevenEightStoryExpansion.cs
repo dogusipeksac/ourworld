@@ -524,7 +524,7 @@ namespace OurWorld.Missions
                 template, shirtCol, pantsCol, hairCol, skinCol,
                 height: 1.78f,
                 leatherCoat: isGangLt);
-            if (hum == null) hum = Instantiate(template, parent);
+            if (hum == null) hum = ProceduralHumanoid.CloneVisible(template, parent);
             hum.name = $"StoryNPC_Ch78_{anchorId}";
             hum.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
 
@@ -600,6 +600,7 @@ namespace OurWorld.Missions
             if (template == null) return;
 
             bool hasBoss = string.Equals(anchorId, "m31_ambush_kuzgun_boss", StringComparison.OrdinalIgnoreCase);
+            bool isLoanShark = string.Equals(missionId, "sb06_esnaf_defteri", StringComparison.OrdinalIgnoreCase);
             bool en = LocalizationService.IsEnglish;
 
             for (int i = 0; i < count; i++)
@@ -610,7 +611,9 @@ namespace OurWorld.Missions
 
                 // Boss "Kuzgun" Bora uses his bespoke sculpted Blender BossKuzgun trenchcoat + beard + gold aviators rig!
                 CharacterArchetype enemyArch = isBoss ? CharacterArchetype.BossKuzgun : CharacterArchetype.CasualMale;
-                Color coatCol = isBoss ? new Color(0.09f, 0.10f, 0.13f) : new Color(0.56f, 0.11f, 0.14f);
+                Color coatCol = isBoss
+                    ? new Color(0.09f, 0.10f, 0.13f)
+                    : (isLoanShark ? new Color(0.18f, 0.20f, 0.24f) : new Color(0.56f, 0.11f, 0.14f));
                 Color pantsCol = new Color(0.09f, 0.10f, 0.13f);
                 Color hairCol = isBoss ? new Color(0.06f, 0.06f, 0.07f) : RealisticCharacterFactory.DiverseHairPalette[i % 3];
                 Color skinCol = RealisticCharacterFactory.DiverseSkinPalette[(i + 1) % RealisticCharacterFactory.DiverseSkinPalette.Length];
@@ -620,7 +623,7 @@ namespace OurWorld.Missions
                     height: 1.78f,
                     leatherCoat: true,
                     goldAccents: isBoss);
-                if (hum == null) hum = Instantiate(template, transform);
+                if (hum == null) hum = ProceduralHumanoid.CloneVisible(template, transform);
                 hum.name = $"StoryHostile_{i:00}_{(isBoss ? "KuzgunBoss" : "Gang")}";
                 hum.transform.position = spawnPos;
                 hum.transform.localScale = Vector3.one * (isBoss ? 1.08f : 1.01f);
@@ -635,7 +638,9 @@ namespace OurWorld.Missions
 
                 string label = isBoss
                     ? (en ? "BOSS: Kuzgun Bora" : "BOSS: Kuzgun Bora")
-                    : (en ? $"Kuzgun Thug #{i + 1}" : $"Kuzgun Çetesi #{i + 1}");
+                    : (isLoanShark
+                        ? (en ? $"Vural's Collector #{i + 1}" : $"Tahsildar Koruma #{i + 1}")
+                        : (en ? $"Kuzgun Thug #{i + 1}" : $"Kuzgun Çetesi #{i + 1}"));
 
                 float maxHp = isBoss ? 175f : 95f;
                 _activeHostiles.Add(new MissionHostile
@@ -651,9 +656,13 @@ namespace OurWorld.Missions
                 });
             }
 
-            PlayerModeController.Instance?.RaiseStatusMessage(en
-                ? $"⚔️ AMBUSH! Knock out all {count} Kuzgun enemies! (Press X to Dodge Roll!)"
-                : $"⚔️ PUSU! {count} Kuzgun adamının tamamını bayılt! (Takla için X / Eğil için C!)");
+            PlayerModeController.Instance?.RaiseStatusMessage(isLoanShark
+                ? (en
+                    ? $"⚔️ STAND YOUR GROUND! Knock out Vural's {count} collectors! (Press X to Dodge Roll!)"
+                    : $"⚔️ DEFTERİ KORU! Vural'ın {count} tahsildarını bayılt! (Takla için X / Eğil için C!)")
+                : (en
+                    ? $"⚔️ AMBUSH! Knock out all {count} Kuzgun enemies! (Press X to Dodge Roll!)"
+                    : $"⚔️ PUSU! {count} Kuzgun adamının tamamını bayılt! (Takla için X / Eğil için C!)"));
         }
 
         public void ClearActiveHostiles()

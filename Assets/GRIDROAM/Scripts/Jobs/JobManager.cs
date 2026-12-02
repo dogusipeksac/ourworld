@@ -196,9 +196,26 @@ namespace OurWorld.Jobs
         private int _pizzaChainIndex;
         private PaintableHouse _pizzaTargetHouse;
         private float _lastPizzaRewardTime = -99f;
+        private float _pizzaTempCelsius = 92f;
+        private int _pizzaIntegrityPct = 100;
+        private bool _pizzaHandoffBusy;
+        private GameObject _pizzaCustomerObj;
+        private ProceduralHumanoid _pizzaCustomerHumanoid;
+        private GameObject _carriedPizzaBoxVisual;
+        private SedanVehicleController _cargoTaggedVehicle;
+        private float _pizzaWaveTimer;
+        private float _pizzaSteamTimer;
 
         // Taxi state
         private bool _taxiPassengerAboard;
+        private bool _taxiBoardingBusy;
+        private Coroutine _taxiBoardRoutine;
+        private SedanVehicleController _taxiSeatedVehicle;
+        private Color _taxiPassengerShirtColor = new Color(0.20f, 0.46f, 0.68f);
+        private string _taxiPassengerName = "Yolcu";
+        private int _taxiComfortPct = 100;
+        private bool _taxiMidRideComplimentDone;
+        private float _taxiRideElapsed;
         private Vector3 _taxiPickupPos;
         private TaxiDestination _taxiCurrentDest;
         private int _taxiHardCollisions;
@@ -208,12 +225,20 @@ namespace OurWorld.Jobs
         // Street Cleanup state
         private readonly List<LitterPickup> _spawnedLitter = new List<LitterPickup>();
         private readonly HashSet<LitterPickup> _awardedLitter = new HashSet<LitterPickup>();
+        private Material _litterGroundRingMat;
+        private Material _litterTrashSackMat;
         private int _litterCollected;
         private int _litterTotal;
 
         // House Painting state
         private PaintableHouse _targetPaintHouse;
         private int _targetPaintSwatchIndex = -1;
+
+        // Anti-Infinite-Farming Quota Constants (persisted across sessions via SaveData)
+        public const float SideJobQuotaWindowPlaySec = 480f; // 8 min active play window
+        public const int MaxShiftsPerJobInWindow = 3;
+        public const int MaxSideJobCashInWindowTl = 600;
+        private bool _currentShiftCountedInQuota;
 
         public JobType ActiveJob => _activeJob;
         public bool HasActiveJob => _activeJob != JobType.None;
@@ -224,6 +249,12 @@ namespace OurWorld.Jobs
         public Vector3 ActiveWaypointPosition => _jobWaypointPos;
         public PaintableHouse TargetPaintHouse => _activeJob == JobType.HousePainting ? _targetPaintHouse : null;
         public int TargetPaintSwatchIndex => _activeJob == JobType.HousePainting ? _targetPaintSwatchIndex : -1;
+        public bool IsCarryingPizzaOnFoot =>
+            _activeJob == JobType.PizzaDelivery &&
+            !_pizzaHandoffBusy &&
+            PlayerModeController.Instance != null &&
+            PlayerModeController.Instance.CurrentMode == ControlMode.OnFoot &&
+            !CarryableProp.IsHoldingProp;
 
         public event Action OnJobStateChanged;
 
@@ -311,10 +342,19 @@ namespace OurWorld.Jobs
         }
 
         private Material _taxiPassengerMat;
+        private Material _pizzaCustomerMat;
+        private Material _pizzaBoxMat;
+        private Material _pizzaStripeMat;
 
         private void OnDestroy()
         {
             if (_taxiPassengerMat != null) Destroy(_taxiPassengerMat);
+            if (_pizzaCustomerMat != null) Destroy(_pizzaCustomerMat);
+            if (_pizzaBoxMat != null) Destroy(_pizzaBoxMat);
+            if (_pizzaStripeMat != null) Destroy(_pizzaStripeMat);
+            if (_litterGroundRingMat != null) Destroy(_litterGroundRingMat);
+            if (_litterTrashSackMat != null) Destroy(_litterTrashSackMat);
+            if (_carriedPizzaBoxVisual != null) Destroy(_carriedPizzaBoxVisual);
             if (PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.OnEnteredVehicle -= SubscribeVehicle;
@@ -448,9 +488,12 @@ namespace OurWorld.Jobs
             if (type == JobType.None) return false;
 
             MissionManager mm = MissionManager.Instance;
-            if (mm != null && (mm.IsFailed || mm.IsDialoguePlaying || mm.HasActiveTimer))
+            if (mm != null && (!mm.IsInFreeRoam || mm.IsFailed || mm.IsDialoguePlaying))
             {
-                NotifyToast(LocalizationService.Tr("job.blocked_by_mission", "Önce aktif süreli hikaye görevini tamamla."));
+                bool enM = LocalizationService.IsEnglish;
+                NotifyToast(enM
+                    ? "Finish or cancel your active story mission before starting a side job."
+                    : LocalizationService.Tr("job.blocked_by_mission", "Önce aktif hikâye görevini tamamla veya iptal et."));
                 return false;
             }
 
@@ -470,10 +513,27 @@ namespace OurWorld.Jobs
                 return false;
             }
 
+            // Anti-Infinite-Farming Quota Check
+            if (!CanStartSideJobWithinQuota(type, out int waitSeconds, out bool totalCapHit))
+            {
+                bool enQ = LocalizationService.IsEnglish;
+                int mins = Mathf.Max(1, Mathf.CeilToInt(waitSeconds / 60f));
+                NotifyToast(totalCapHit
+                    ? (enQ
+                        ? $"Side-job shift cap reached (600 ₺ limit)! Try story missions or come back in ~{mins} min."
+                        : $"Yan iş kazanç kotası doldu (600 ₺ sınırı)! Mahalle görevlerine katıl veya ~{mins} dk sonra tekrar gel.")
+                    : (enQ
+                        ? $"All {MaxShiftsPerJobInWindow} shifts for this job are done for now! New shift opens in ~{mins} min."
+                        : $"Bu iş için {MaxShiftsPerJobInWindow}/{MaxShiftsPerJobInWindow} vardiya hakkın doldu! Yeni vardiya ~{mins} dk sonra açılır."));
+                return false;
+            }
+
             if (HasActiveJob)
             {
                 CancelActiveJob(silent: true);
             }
+
+            _currentShiftCountedInQuota = false;
 
             switch (type)
             {
@@ -494,6 +554,11 @@ namespace OurWorld.Jobs
         {
             if (!HasActiveJob) return;
 
+            if (_taxiBoardRoutine != null)
+            {
+                StopCoroutine(_taxiBoardRoutine);
+                _taxiBoardRoutine = null;
+            }
             CleanupJobVisuals();
             _activeJob = JobType.None;
             _currentJobHudText = string.Empty;
@@ -501,9 +566,11 @@ namespace OurWorld.Jobs
             _jobRemainingTime = 0f;
             _hasJobWaypoint = false;
             _pizzaTargetHouse = null;
+            _pizzaHandoffBusy = false;
             _targetPaintHouse = null;
             _targetPaintSwatchIndex = -1;
             _taxiPassengerAboard = false;
+            _taxiBoardingBusy = false;
 
             if (!silent)
             {
@@ -523,6 +590,24 @@ namespace OurWorld.Jobs
             {
                 taxiPassengerObject.SetActive(false);
             }
+            if (_pizzaCustomerObj != null)
+            {
+                _pizzaCustomerObj.SetActive(false);
+            }
+            if (_carriedPizzaBoxVisual != null)
+            {
+                _carriedPizzaBoxVisual.SetActive(false);
+            }
+            if (_cargoTaggedVehicle != null)
+            {
+                _cargoTaggedVehicle.SetTrunkCargoLoaded(false);
+                _cargoTaggedVehicle = null;
+            }
+            if (_taxiSeatedVehicle != null)
+            {
+                _taxiSeatedVehicle.SetPassengerSeated(false);
+                _taxiSeatedVehicle = null;
+            }
             for (int i = 0; i < _spawnedLitter.Count; i++)
             {
                 if (_spawnedLitter[i] != null)
@@ -535,7 +620,7 @@ namespace OurWorld.Jobs
         }
 
         // =====================================================================
-        // A) PIZZA DELIVERY
+        // A) PIZZA DELIVERY (WITH TEMPERATURE, INTEGRITY, PORCH CUSTOMER & DOORBELL HANDOFF)
         // =====================================================================
 
         private bool BeginPizzaDeliveryJob()
@@ -548,9 +633,14 @@ namespace OurWorld.Jobs
 
             _activeJob = JobType.PizzaDelivery;
             _pizzaChainIndex = 1;
+            _pizzaHandoffBusy = false;
             PickNextPizzaHouse(null);
             PlayBlip();
-            NotifyToast(LocalizationService.Tr("job.pizza.started", "Pizza Teslimatı başladı! Herhangi bir araçla adrese götür."));
+            GameFeelAudio.PlayHeavyCrateThud();
+            bool en = LocalizationService.IsEnglish;
+            NotifyToast(en
+                ? "Hot Pizza Shift started (92°C)! Deliver by car, or step out and ring the doorbell on foot for a +15 ₺ tip!"
+                : "Sıcak Pizza Vardiyası başladı (92°C)! Araçla götür; kapıya yaya teslim edip zili çalarsan +15 ₺ bahşiş alırsın!");
             OnJobStateChanged?.Invoke();
             return true;
         }
@@ -576,7 +666,6 @@ namespace OurWorld.Jobs
                         bestDistSq = dSq;
                         bestFallback = candidate;
                     }
-                    // Encourage exploring different avenues (>= 65 m away from previous stop/player)
                     if (dSq >= 4225f)
                     {
                         chosen = candidate;
@@ -588,10 +677,122 @@ namespace OurWorld.Jobs
             }
 
             _pizzaTargetHouse = chosen;
+            _pizzaTempCelsius = 92f;
+            _pizzaIntegrityPct = 100;
             _hasJobTimer = true;
             _jobRemainingTime = 115f;
+
+            SpawnOrMovePizzaCustomer(_pizzaTargetHouse.FrontDoorWorldPosition);
             SetJobWaypoint(_pizzaTargetHouse.FrontDoorWorldPosition, 5.5f);
             RefreshJobHudText();
+        }
+
+        private void SpawnOrMovePizzaCustomer(Vector3 doorWorldPos)
+        {
+            if (_pizzaCustomerObj == null)
+            {
+                _pizzaCustomerObj = new GameObject("PizzaPorchCustomer_Runtime");
+                _pizzaCustomerObj.transform.SetParent(transform, false);
+                Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Sprites/Default");
+                _pizzaCustomerMat = new Material(lit);
+                if (_pizzaCustomerMat.HasProperty("_BaseColor"))
+                {
+                    _pizzaCustomerMat.SetColor("_BaseColor", new Color(0.76f, 0.36f, 0.22f));
+                }
+                ProceduralHumanoid tpl = PlayerModeController.Instance?.FootController?.Humanoid;
+                if (tpl != null)
+                {
+                    _pizzaCustomerHumanoid = RealisticCharacterFactory.BuildCharacter(
+                        _pizzaCustomerObj.transform,
+                        CharacterArchetype.CasualMale,
+                        tpl,
+                        new Color(0.74f, 0.34f, 0.20f),
+                        new Color(0.18f, 0.22f, 0.28f),
+                        RealisticCharacterFactory.DiverseHairPalette[1],
+                        RealisticCharacterFactory.DiverseSkinPalette[0],
+                        height: 1.74f);
+                }
+                if (_pizzaCustomerHumanoid == null)
+                {
+                    _pizzaCustomerHumanoid = ProceduralHumanoid.Build(
+                        _pizzaCustomerObj.transform, _pizzaCustomerMat, _pizzaCustomerMat, _pizzaCustomerMat, _pizzaCustomerMat, _pizzaCustomerMat, 1.74f);
+                }
+            }
+
+            Vector3 porchStand = doorWorldPos;
+            if (Physics.Raycast(porchStand + Vector3.up * 1.4f, Vector3.down, out RaycastHit hit, 3.0f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                porchStand.y = hit.point.y + 0.03f;
+            }
+            _pizzaCustomerObj.transform.SetPositionAndRotation(porchStand, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
+            _pizzaCustomerObj.SetActive(true);
+            _pizzaCustomerHumanoid?.SetLocomotion(0f, true, 0f);
+            _pizzaWaveTimer = 1.6f;
+        }
+
+        private void SyncPizzaCarryAndVehicleCargo(PlayerModeController mode, float dt)
+        {
+            bool showOnFootBox = IsCarryingPizzaOnFoot && !PlayerActionAnimator.IsBusyOn(mode);
+            if (showOnFootBox && mode.FootController != null && mode.FootController.Humanoid != null && mode.FootController.Humanoid.LeftForearm != null)
+            {
+                if (_carriedPizzaBoxVisual == null)
+                {
+                    _carriedPizzaBoxVisual = BuildCarriedPizzaBoxVisual();
+                }
+                if (!_carriedPizzaBoxVisual.activeSelf) _carriedPizzaBoxVisual.SetActive(true);
+                Transform lArm = mode.FootController.Humanoid.LeftForearm;
+                Transform fTr = mode.FootController.transform;
+                _carriedPizzaBoxVisual.transform.position = fTr.position + fTr.forward * 0.34f - fTr.right * 0.14f + Vector3.up * 1.04f;
+                _carriedPizzaBoxVisual.transform.rotation = fTr.rotation;
+
+                if (_pizzaTempCelsius >= 68f)
+                {
+                    _pizzaSteamTimer -= dt;
+                    if (_pizzaSteamTimer <= 0f)
+                    {
+                        _pizzaSteamTimer = 1.25f;
+                        VisualEffectsManager.SpawnFootDust(_carriedPizzaBoxVisual.transform.position + Vector3.up * 0.08f, heavyLanding: false, tintOverride: new Color(0.98f, 0.96f, 0.92f, 1f));
+                    }
+                }
+            }
+            else if (_carriedPizzaBoxVisual != null && _carriedPizzaBoxVisual.activeSelf)
+            {
+                _carriedPizzaBoxVisual.SetActive(false);
+            }
+
+            SedanVehicleController activeCar = mode.IsDriving ? mode.CurrentVehicle : null;
+            if (_cargoTaggedVehicle != activeCar)
+            {
+                if (_cargoTaggedVehicle != null) _cargoTaggedVehicle.SetTrunkCargoLoaded(false);
+                _cargoTaggedVehicle = activeCar;
+                if (_cargoTaggedVehicle != null) _cargoTaggedVehicle.SetTrunkCargoLoaded(true);
+            }
+        }
+
+        private GameObject BuildCarriedPizzaBoxVisual()
+        {
+            GameObject root = new GameObject("PlayerCarriedPizzaBox");
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Sprites/Default");
+            _pizzaBoxMat = new Material(lit);
+            _pizzaStripeMat = new Material(lit);
+            if (_pizzaBoxMat.HasProperty("_BaseColor")) _pizzaBoxMat.SetColor("_BaseColor", new Color(0.93f, 0.83f, 0.67f));
+            if (_pizzaStripeMat.HasProperty("_BaseColor")) _pizzaStripeMat.SetColor("_BaseColor", new Color(0.84f, 0.18f, 0.15f));
+
+            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.transform.SetParent(root.transform, false);
+            box.transform.localScale = new Vector3(0.36f, 0.055f, 0.36f);
+            Destroy(box.GetComponent<Collider>());
+            Renderer br = box.GetComponent<Renderer>();
+            if (br != null) { br.sharedMaterial = _pizzaBoxMat; br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+
+            GameObject stripe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            stripe.transform.SetParent(root.transform, false);
+            stripe.transform.localPosition = new Vector3(0f, 0.030f, 0f);
+            stripe.transform.localScale = new Vector3(0.28f, 0.008f, 0.12f);
+            Destroy(stripe.GetComponent<Collider>());
+            Renderer sr = stripe.GetComponent<Renderer>();
+            if (sr != null) { sr.sharedMaterial = _pizzaStripeMat; sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            return root;
         }
 
         private void UpdatePizzaJob()
@@ -605,69 +806,156 @@ namespace OurWorld.Jobs
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return;
 
+            float dt = Time.deltaTime;
+            _pizzaTempCelsius = Mathf.Max(42f, _pizzaTempCelsius - dt * 0.25f);
+            SyncPizzaCarryAndVehicleCargo(mode, dt);
+
+            if (_pizzaCustomerObj != null && _pizzaCustomerObj.activeSelf)
+            {
+                Vector3 toPlayer = mode.ActiveWorldPosition - _pizzaCustomerObj.transform.position;
+                toPlayer.y = 0f;
+                if (toPlayer.sqrMagnitude > 0.2f)
+                {
+                    _pizzaCustomerObj.transform.rotation = Quaternion.Slerp(
+                        _pizzaCustomerObj.transform.rotation,
+                        Quaternion.LookRotation(toPlayer.normalized, Vector3.up),
+                        dt * 5f);
+                }
+                _pizzaWaveTimer -= dt;
+                if (_pizzaWaveTimer <= 0f && toPlayer.sqrMagnitude <= 400f)
+                {
+                    _pizzaWaveTimer = 2.8f;
+                    _pizzaCustomerHumanoid?.PlayWave();
+                }
+            }
+
             RefreshJobHudText();
 
-            if (Time.time - _lastPizzaRewardTime < 0.8f) return;
+            if (_pizzaHandoffBusy || Time.time - _lastPizzaRewardTime < 0.8f) return;
 
-            // Accept delivery when stopped cleanly by vehicle near the street front OR walking right up to the front door
-            bool delivered = false;
+            bool deliveredByCar = false;
+            bool deliveredOnFoot = false;
             if (mode.IsDriving && mode.CurrentVehicle != null)
             {
                 Vector3 diff = mode.CurrentVehicle.transform.position - _pizzaTargetHouse.FrontDoorWorldPosition;
                 diff.y = 0f;
-                delivered = diff.magnitude <= 6.5f && mode.CurrentVehicle.SpeedKmh < 5.5f;
+                deliveredByCar = diff.magnitude <= 6.5f && mode.CurrentVehicle.SpeedKmh < 5.5f;
             }
             else if (mode.CurrentMode == ControlMode.OnFoot)
             {
                 Vector3 diff = mode.ActiveWorldPosition - _pizzaTargetHouse.FrontDoorWorldPosition;
                 diff.y = 0f;
-                delivered = diff.magnitude <= 3.6f;
+                deliveredOnFoot = diff.magnitude <= 3.8f;
             }
 
-            if (delivered)
+            if (deliveredOnFoot)
             {
-                _lastPizzaRewardTime = Time.time;
-                int timeBonus = Mathf.Clamp(Mathf.RoundToInt(_jobRemainingTime * 0.35f), 0, 30);
-                int reward = Mathf.RoundToInt((40 + timeBonus) * NeighborhoodReputation.GetJobRewardMultiplier());
+                _pizzaHandoffBusy = true;
+                if (_carriedPizzaBoxVisual != null) _carriedPizzaBoxVisual.SetActive(false);
+                Transform targetTf = _pizzaCustomerObj != null ? _pizzaCustomerObj.transform : _pizzaTargetHouse.transform;
+                PlayerActionAnimator.Play(
+                    mode,
+                    targetTf,
+                    PlayerActionKind.DeliverDoorstep,
+                    onClimax: () => CompleteSinglePizzaDelivery(doorstepHandoff: true),
+                    onFinished: () => { _pizzaHandoffBusy = false; });
+            }
+            else if (deliveredByCar)
+            {
+                CompleteSinglePizzaDelivery(doorstepHandoff: false);
+            }
+        }
 
-                if (SaveManager.Instance != null)
-                {
-                    SaveManager.Instance.Data.deliveriesDone++;
-                    SaveManager.Instance.AddMoney(reward);
-                }
-                NeighborhoodReputation.AddReputation(12);
+        private void CompleteSinglePizzaDelivery(bool doorstepHandoff)
+        {
+            if (_activeJob != JobType.PizzaDelivery || _pizzaTargetHouse == null) return;
 
-                PlayBlip();
-                GameFeelAudio.PlayCoinChime();
+            _lastPizzaRewardTime = Time.time;
+            bool isHot = _pizzaTempCelsius >= 68f;
+            int tempBonus = isHot ? 12 : (_pizzaTempCelsius >= 56f ? 5 : 0);
+            int doorstepTip = doorstepHandoff ? 15 : 0;
+            int timeBonus = Mathf.Clamp(Mathf.RoundToInt(_jobRemainingTime * 0.25f), 0, 22);
+            float integrityMult = Mathf.Lerp(0.55f, 1.0f, _pizzaIntegrityPct / 100f);
+            int rawReward = Mathf.RoundToInt(((38 + timeBonus + tempBonus + doorstepTip) * integrityMult) * NeighborhoodReputation.GetJobRewardMultiplier());
+            int reward = AwardSideJobCashCapped(JobType.PizzaDelivery, rawReward);
 
-                if (_pizzaChainIndex < MaxPizzaChain)
-                {
-                    string deliveredFmt = LocalizationService.Tr("job.pizza.delivered", "Pizza teslim edildi! +{0} ₺ ({1}/{2})");
-                    NotifyToast(string.Format(deliveredFmt, reward, _pizzaChainIndex, MaxPizzaChain));
-                    _pizzaChainIndex++;
-                    PickNextPizzaHouse(_pizzaTargetHouse);
-                    OnJobStateChanged?.Invoke();
-                }
-                else
-                {
-                    string allFmt = LocalizationService.Tr("job.pizza.all_done", "5/5 Pizza vardiyası tamamlandı! +{0} ₺");
-                    NotifyToast(string.Format(allFmt, reward));
-                    GameFeelAudio.PlayMilestoneFanfare();
-                    FinishActiveJobCleanly();
-                }
+            if (SaveManager.Instance != null)
+            {
+                SaveManager.Instance.Data.deliveriesDone++;
+            }
+            NeighborhoodReputation.AddReputation(doorstepHandoff ? 16 : 12);
+
+            PlayBlip();
+            GameFeelAudio.PlayCoinChime();
+
+            Vector3 popPos = _pizzaTargetHouse.FrontDoorWorldPosition + Vector3.up * 1.95f;
+            VisualEffectsManager.SpawnFloatingText(popPos, $"+{reward} ₺", new Color(1.0f, 0.86f, 0.26f), scale: 1.15f, duration: 1.25f);
+
+            if (_pizzaCustomerObj != null)
+            {
+                bool en = LocalizationService.IsEnglish;
+                string custLine = doorstepHandoff
+                    ? (isHot
+                        ? (en ? "Piping hot right to the door! Here's a tip for you!" : "Ooo dumanı üstünde, kapıya kadar zahmet ettin! Al bu da bahşişin!")
+                        : (en ? "Thanks for bringing it right to the door!" : "Ayağına sağlık kardeşim, kapıya kadar getirdin!"))
+                    : (_pizzaIntegrityPct < 75
+                        ? (en ? "Box looks a bit shaken, drive easy next time!" : "Kutu biraz sarsılmış ama yine de sağ olasın!")
+                        : (en ? "Smells amazing, thank you!" : "Mis gibi kokuyor, ellerine sağlık!"));
+                NpcSpeechBubbleManager.Say(_pizzaCustomerObj.transform, en ? "Neighbor" : "Komşu", custLine, 3.4f, NpcBubbleMood.Friendly, 2.05f);
+            }
+
+            if (_pizzaChainIndex < MaxPizzaChain)
+            {
+                string deliveredFmt = LocalizationService.Tr("job.pizza.delivered", "Pizza teslim edildi! +{0} ₺ ({1}/{2})");
+                string tipSuffix = doorstepHandoff
+                    ? (LocalizationService.IsEnglish ? " [Doorstep Tip!]" : " [Kapı Bahşişli!]")
+                    : string.Empty;
+                NotifyToast(string.Format(deliveredFmt, reward, _pizzaChainIndex, MaxPizzaChain) + tipSuffix);
+                _pizzaChainIndex++;
+                PickNextPizzaHouse(_pizzaTargetHouse);
+                OnJobStateChanged?.Invoke();
+            }
+            else
+            {
+                string allFmt = LocalizationService.Tr("job.pizza.all_done", "5/5 Pizza vardiyası tamamlandı! +{0} ₺");
+                NotifyToast(string.Format(allFmt, reward));
+                GameFeelAudio.PlayMilestoneFanfare();
+                FinishActiveJobCleanly();
             }
         }
 
         // =====================================================================
-        // B) TAXI
+        // B) TAXI (WITH PHYSICAL BOARDING, SEATED CABIN PASSENGER & COMFORT)
         // =====================================================================
+
+        private static readonly string[] TaxiPassengerNamesTr =
+        {
+            "Emine Teyze", "Kadir Abi", "Merve Hanım", "Tarık Bey", "Sinan Usta", "Zehra Abla"
+        };
+        private static readonly Color[] TaxiPassengerShirts =
+        {
+            new Color(0.62f, 0.24f, 0.38f),
+            new Color(0.18f, 0.44f, 0.68f),
+            new Color(0.16f, 0.54f, 0.46f),
+            new Color(0.78f, 0.54f, 0.18f),
+            new Color(0.32f, 0.36f, 0.44f),
+            new Color(0.54f, 0.22f, 0.20f)
+        };
 
         private bool BeginTaxiJob()
         {
             _activeJob = JobType.Taxi;
             _taxiPassengerAboard = false;
+            _taxiBoardingBusy = false;
             _taxiHardCollisions = 0;
+            _taxiComfortPct = 100;
+            _taxiMidRideComplimentDone = false;
+            _taxiRideElapsed = 0f;
             _hasJobTimer = false;
+
+            int personaIdx = UnityEngine.Random.Range(0, TaxiPassengerNamesTr.Length);
+            _taxiPassengerName = TaxiPassengerNamesTr[personaIdx];
+            _taxiPassengerShirtColor = TaxiPassengerShirts[personaIdx];
 
             Vector3 playerPos = PlayerModeController.Instance != null
                 ? PlayerModeController.Instance.ActiveWorldPosition
@@ -686,6 +974,10 @@ namespace OurWorld.Jobs
 
             _taxiPickupPos = pickup;
             EnsureTaxiPassengerInstance();
+            if (_taxiPassengerMat != null && _taxiPassengerMat.HasProperty("_BaseColor"))
+            {
+                _taxiPassengerMat.SetColor("_BaseColor", _taxiPassengerShirtColor);
+            }
             if (taxiPassengerObject != null)
             {
                 taxiPassengerObject.transform.SetPositionAndRotation(pickup, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
@@ -693,6 +985,7 @@ namespace OurWorld.Jobs
             }
             if (taxiPassengerHumanoid != null)
             {
+                taxiPassengerHumanoid.SetLocomotion(0f, true, 0f);
                 taxiPassengerHumanoid.PlayWave();
             }
             _taxiWaveTimer = 2.0f;
@@ -720,13 +1013,33 @@ namespace OurWorld.Jobs
 
         private void HandleVehicleCollisionImpulse(SedanVehicleController veh, float impulse)
         {
-            if (_activeJob != JobType.Taxi || !_taxiPassengerAboard) return;
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null || !mode.IsDriving || mode.CurrentVehicle != veh) return;
+
+            if (_activeJob == JobType.PizzaDelivery && impulse > 5800f)
+            {
+                _pizzaIntegrityPct = Mathf.Max(40, _pizzaIntegrityPct - 15);
+                GameFeelAudio.PlayHeavyCrateThud();
+                bool enP = LocalizationService.IsEnglish;
+                NotifyToast(enP
+                    ? $"Pizza box jostled in crash! (Condition: {_pizzaIntegrityPct}%)"
+                    : $"Sert darbe! Bagajdaki pizza kutusu sarsıldı (Sağlamlık: %{_pizzaIntegrityPct})");
+                RefreshJobHudText();
+                OnJobStateChanged?.Invoke();
+                return;
+            }
+
+            if (_activeJob != JobType.Taxi || !_taxiPassengerAboard) return;
 
             if (impulse > 6000f)
             {
                 _taxiHardCollisions++;
+                _taxiComfortPct = Mathf.Max(25, _taxiComfortPct - 15);
+                bool en = LocalizationService.IsEnglish;
+                string panicLine = _taxiHardCollisions == 1
+                    ? (en ? "Whoa easy driver, watch the traffic!" : "Aman usta yavaş, yüreğim ağzıma geldi!")
+                    : (en ? "Careful!! My bags just flew off the seat!" : "Dikkat et kaptan, koltuktaki poşetler devrildi!");
+                NpcSpeechBubbleManager.Say(veh.transform, _taxiPassengerName, panicLine, 3.2f, NpcBubbleMood.Alert, 1.85f);
                 NotifyToast(LocalizationService.Tr("job.taxi.collision", "Sert çarpışma! Yolcu sarsıldı (-%10 ücret)"));
                 RefreshJobHudText();
                 OnJobStateChanged?.Invoke();
@@ -740,6 +1053,8 @@ namespace OurWorld.Jobs
 
             if (!_taxiPassengerAboard)
             {
+                if (_taxiBoardingBusy) return;
+
                 if (taxiPassengerObject != null && taxiPassengerObject.activeSelf)
                 {
                     Vector3 toCar = mode.ActiveWorldPosition - taxiPassengerObject.transform.position;
@@ -786,39 +1101,35 @@ namespace OurWorld.Jobs
                     diff.y = 0f;
                     if (!carUnusable && diff.magnitude <= 6.5f && car.SpeedKmh < 5.5f)
                     {
-                        _taxiPassengerAboard = true;
-                        _taxiHardCollisions = 0;
-                        if (taxiPassengerObject != null)
-                        {
-                            taxiPassengerObject.SetActive(false);
-                        }
-
-                        // Pick destination sufficiently far from pickup (>= 35 m along Selman Sokağı)
-                        TaxiDestination bestDest = TaxiDestinations[0];
-                        int startIdx = UnityEngine.Random.Range(0, TaxiDestinations.Length);
-                        for (int i = 0; i < TaxiDestinations.Length; i++)
-                        {
-                            TaxiDestination cand = TaxiDestinations[(startIdx + i) % TaxiDestinations.Length];
-                            if ((cand.WorldPos - _taxiPickupPos).sqrMagnitude > 1225f)
-                            {
-                                bestDest = cand;
-                                break;
-                            }
-                        }
-
-                        _taxiCurrentDest = bestDest;
-                        SetJobWaypoint(_taxiCurrentDest.WorldPos, 6.0f);
-                        RefreshJobHudText();
-                        PlayBlip();
-                        string destName = LocalizationService.Tr(_taxiCurrentDest.NameKey, _taxiCurrentDest.FallbackTr);
-                        string aboardFmt = LocalizationService.Tr("job.taxi.picked_up", "Yolcu bindi! Hedef: {0}");
-                        NotifyToast(string.Format(aboardFmt, destName));
-                        OnJobStateChanged?.Invoke();
+                        _taxiBoardRoutine = StartCoroutine(BoardTaxiPassengerRoutine(car));
                     }
                 }
             }
             else
             {
+                // Keep seated passenger synced if player switched vehicles mid-trip
+                SedanVehicleController currentCar = mode.IsDriving ? mode.CurrentVehicle : null;
+                if (currentCar != null && _taxiSeatedVehicle != currentCar)
+                {
+                    if (_taxiSeatedVehicle != null) _taxiSeatedVehicle.SetPassengerSeated(false);
+                    _taxiSeatedVehicle = currentCar;
+                    _taxiSeatedVehicle.SetPassengerSeated(true, _taxiPassengerShirtColor);
+                }
+
+                _taxiRideElapsed += dt;
+                if (!_taxiMidRideComplimentDone && _taxiRideElapsed >= 9.0f && _taxiHardCollisions == 0 && currentCar != null && currentCar.SpeedKmh >= 38f)
+                {
+                    _taxiMidRideComplimentDone = true;
+                    bool en = LocalizationService.IsEnglish;
+                    NpcSpeechBubbleManager.Say(
+                        currentCar.transform,
+                        _taxiPassengerName,
+                        en ? "Smooth driving! You really know Sultanbeyli's streets." : "Maşallah usta, araba yağ gibi akıyor, şoförlüğün on numaraymış!",
+                        3.5f,
+                        NpcBubbleMood.Friendly,
+                        1.85f);
+                }
+
                 RefreshJobHudText();
 
                 if (mode.IsDriving && mode.CurrentVehicle != null)
@@ -827,30 +1138,52 @@ namespace OurWorld.Jobs
                     diff.y = 0f;
                     if (diff.magnitude <= 6.5f && mode.CurrentVehicle.SpeedKmh < 5.0f)
                     {
+                        SedanVehicleController dropCar = mode.CurrentVehicle;
                         float tripDist = Vector3.Distance(_taxiPickupPos, _taxiCurrentDest.WorldPos) * 1.25f;
-                        int baseFare = Mathf.Max(12, Mathf.RoundToInt(tripDist / 10f));
+                        int baseFare = Mathf.Max(14, Mathf.RoundToInt(tripDist / 9.5f));
                         int finalFare;
                         if (_taxiHardCollisions == 0)
                         {
-                            finalFare = baseFare + 12; // Clean driving bonus
+                            finalFare = baseFare + 16; // Smooth comfort tip!
                         }
                         else
                         {
-                            float mult = Mathf.Max(0.2f, 1f - 0.10f * _taxiHardCollisions);
-                            finalFare = Mathf.Max(5, Mathf.RoundToInt(baseFare * mult));
+                            float mult = Mathf.Max(0.25f, 1f - 0.10f * _taxiHardCollisions);
+                            finalFare = Mathf.Max(6, Mathf.RoundToInt(baseFare * mult));
                         }
 
                         finalFare = Mathf.RoundToInt(finalFare * NeighborhoodReputation.GetJobRewardMultiplier());
+                        finalFare = AwardSideJobCashCapped(JobType.Taxi, finalFare);
 
                         if (SaveManager.Instance != null)
                         {
                             SaveManager.Instance.Data.taxiFaresDone++;
-                            SaveManager.Instance.AddMoney(finalFare);
                         }
                         NeighborhoodReputation.AddReputation(18);
 
-                        PlayBlip();
-                        StartCoroutine(ShowDropoffPassengerBriefRoutine(mode.CurrentVehicle.GetSafeExitPosition()));
+                        GameFeelAudio.PlayCarDoorOpenAndClose();
+                        GameFeelAudio.PlayCoinChime();
+                        dropCar.SetPassengerSeated(false);
+                        _taxiSeatedVehicle = null;
+
+                        Vector3 exitSidewalk = dropCar.transform.position + dropCar.transform.right * 1.85f;
+                        if (Physics.Raycast(exitSidewalk + Vector3.up * 1.5f, Vector3.down, out RaycastHit gHit, 3.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                        {
+                            exitSidewalk.y = gHit.point.y + 0.04f;
+                        }
+                        else
+                        {
+                            exitSidewalk = dropCar.GetSafeExitPosition();
+                        }
+
+                        VisualEffectsManager.SpawnFloatingText(
+                            dropCar.transform.position + Vector3.up * 1.95f,
+                            $"+{finalFare} ₺",
+                            new Color(1.0f, 0.86f, 0.26f),
+                            scale: 1.18f,
+                            duration: 1.35f);
+
+                        StartCoroutine(ShowDropoffPassengerBriefRoutine(exitSidewalk, dropCar.transform.right, _taxiHardCollisions == 0));
 
                         string fareFmt = _taxiHardCollisions == 0
                             ? LocalizationService.Tr("job.taxi.done_bonus", "Yolcu indirildi! Temiz sürüş bonusu ile +{0} ₺")
@@ -862,16 +1195,125 @@ namespace OurWorld.Jobs
             }
         }
 
-        private IEnumerator ShowDropoffPassengerBriefRoutine(Vector3 sidewalkPos)
+        private IEnumerator BoardTaxiPassengerRoutine(SedanVehicleController car)
+        {
+            _taxiBoardingBusy = true;
+
+            // Pick destination sufficiently far from pickup
+            TaxiDestination bestDest = TaxiDestinations[0];
+            int startIdx = UnityEngine.Random.Range(0, TaxiDestinations.Length);
+            for (int i = 0; i < TaxiDestinations.Length; i++)
+            {
+                TaxiDestination cand = TaxiDestinations[(startIdx + i) % TaxiDestinations.Length];
+                if ((cand.WorldPos - _taxiPickupPos).sqrMagnitude > 1225f)
+                {
+                    bestDest = cand;
+                    break;
+                }
+            }
+            _taxiCurrentDest = bestDest;
+            string destName = LocalizationService.Tr(_taxiCurrentDest.NameKey, _taxiCurrentDest.FallbackTr);
+
+            // Physical walk toward the passenger door (~0.75 s max so it feels crisp & alive!)
+            if (taxiPassengerObject != null && taxiPassengerObject.activeSelf && car != null)
+            {
+                float walkTimer = 0f;
+                while (walkTimer < 0.78f && _activeJob == JobType.Taxi && car != null)
+                {
+                    walkTimer += Time.deltaTime;
+                    Vector3 doorWorld = car.transform.position + car.transform.right * 1.38f;
+                    doorWorld.y = taxiPassengerObject.transform.position.y;
+                    Vector3 delta = doorWorld - taxiPassengerObject.transform.position;
+                    delta.y = 0f;
+                    float rem = delta.magnitude;
+                    if (rem <= 0.35f) break;
+
+                    Vector3 dir = delta / rem;
+                    taxiPassengerObject.transform.rotation = Quaternion.Slerp(
+                        taxiPassengerObject.transform.rotation,
+                        Quaternion.LookRotation(dir, Vector3.up),
+                        Time.deltaTime * 12f);
+                    float stepSpd = Mathf.Min(3.4f, rem * 4.6f);
+                    taxiPassengerObject.transform.position += dir * (stepSpd * Time.deltaTime);
+                    taxiPassengerHumanoid?.SetLocomotion(stepSpd, true, 0f, dir);
+                    yield return null;
+                }
+                taxiPassengerHumanoid?.SetLocomotion(0f, true, 0f);
+            }
+
+            if (_activeJob != JobType.Taxi)
+            {
+                _taxiBoardingBusy = false;
+                _taxiBoardRoutine = null;
+                yield break;
+            }
+
+            if (taxiPassengerObject != null)
+            {
+                taxiPassengerObject.SetActive(false);
+            }
+
+            GameFeelAudio.PlayCarDoorOpenAndClose();
+            if (car != null)
+            {
+                _taxiSeatedVehicle = car;
+                car.SetPassengerSeated(true, _taxiPassengerShirtColor);
+                bool en = LocalizationService.IsEnglish;
+                string greet = en
+                    ? $"Hello driver! To {destName}, please."
+                    : $"Selam usta! {destName} tarafına geçelim lütfen.";
+                NpcSpeechBubbleManager.Say(car.transform, _taxiPassengerName, greet, 3.6f, NpcBubbleMood.Friendly, 1.85f);
+            }
+
+            _taxiPassengerAboard = true;
+            _taxiBoardingBusy = false;
+            _taxiBoardRoutine = null;
+            _taxiHardCollisions = 0;
+            _taxiComfortPct = 100;
+            _taxiRideElapsed = 0f;
+            _taxiMidRideComplimentDone = false;
+
+            SetJobWaypoint(_taxiCurrentDest.WorldPos, 6.0f);
+            RefreshJobHudText();
+            PlayBlip();
+            string aboardFmt = LocalizationService.Tr("job.taxi.picked_up", "Yolcu bindi! Hedef: {0}");
+            NotifyToast(string.Format(aboardFmt, destName));
+            OnJobStateChanged?.Invoke();
+        }
+
+        private IEnumerator ShowDropoffPassengerBriefRoutine(Vector3 sidewalkPos, Vector3 walkAwayDir, bool cleanRide)
         {
             if (taxiPassengerObject == null) yield break;
-            taxiPassengerObject.transform.position = sidewalkPos;
+            Vector3 flatAway = new Vector3(walkAwayDir.x, 0f, walkAwayDir.z);
+            if (flatAway.sqrMagnitude < 0.01f) flatAway = Vector3.right;
+            flatAway.Normalize();
+
+            taxiPassengerObject.transform.SetPositionAndRotation(sidewalkPos, Quaternion.LookRotation(flatAway, Vector3.up));
             taxiPassengerObject.SetActive(true);
-            if (taxiPassengerHumanoid != null)
+
+            bool en = LocalizationService.IsEnglish;
+            string thanks = cleanRide
+                ? (en ? "Have a blessed shift driver, thank you!" : "Hayırlı işler usta, eline koluna sağlık!")
+                : (en ? "Made it in one piece, thanks!" : "Neyse sağ salim vardık, kolay gelsin!");
+            NpcSpeechBubbleManager.Say(taxiPassengerObject.transform, _taxiPassengerName, thanks, 3.2f, NpcBubbleMood.Friendly, 2.05f);
+
+            // Walk 2 natural steps onto the sidewalk, then turn & wave goodbye!
+            float t = 0f;
+            while (t < 0.65f && _activeJob != JobType.Taxi && taxiPassengerObject != null)
             {
-                taxiPassengerHumanoid.PlayWave();
+                t += Time.deltaTime;
+                taxiPassengerObject.transform.position += flatAway * (1.55f * Time.deltaTime);
+                taxiPassengerHumanoid?.SetLocomotion(1.55f, true, 0f, flatAway);
+                yield return null;
             }
-            yield return new WaitForSeconds(2.5f);
+            if (_activeJob != JobType.Taxi && taxiPassengerObject != null)
+            {
+                taxiPassengerObject.transform.rotation = Quaternion.LookRotation(-flatAway, Vector3.up);
+                taxiPassengerHumanoid?.SetLocomotion(0f, true, 0f);
+                taxiPassengerHumanoid?.PlayWave();
+            }
+
+            yield return new WaitForSeconds(2.1f);
             if (_activeJob != JobType.Taxi && taxiPassengerObject != null)
             {
                 taxiPassengerObject.SetActive(false);
@@ -879,7 +1321,7 @@ namespace OurWorld.Jobs
         }
 
         // =====================================================================
-        // C) STREET CLEANUP
+        // C) STREET CLEANUP (GROUNDED REALISTIC SIDEWALK LITTER + TONGS & SACK)
         // =====================================================================
 
         private bool BeginStreetCleanupJob()
@@ -897,11 +1339,15 @@ namespace OurWorld.Jobs
 
             _litterTotal = activePoints.Length;
             _hasJobTimer = true;
-            _jobRemainingTime = 240f; // 4 minutes to travel & clean the rotating district
+            _jobRemainingTime = 240f;
 
             for (int i = 0; i < activePoints.Length; i++)
             {
                 Vector3 pos = activePoints[i] + new Vector3(UnityEngine.Random.Range(-0.8f, 0.8f), 0f, UnityEngine.Random.Range(-0.8f, 0.8f));
+                if (Physics.Raycast(pos + Vector3.up * 1.5f, Vector3.down, out RaycastHit gHit, 3.0f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    pos.y = gHit.point.y + 0.01f;
+                }
                 LitterPickup item = CreateLitterItem(pos, i);
                 _spawnedLitter.Add(item);
             }
@@ -921,40 +1367,99 @@ namespace OurWorld.Jobs
             root.transform.position = worldPos;
             root.transform.rotation = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f);
 
-            bool isCan = (index % 2 == 1);
-            GameObject meshObj = GameObject.CreatePrimitive(isCan ? PrimitiveType.Cylinder : PrimitiveType.Cube);
-            meshObj.name = "Visual";
-            meshObj.transform.SetParent(root.transform, false);
-            meshObj.transform.localPosition = new Vector3(0f, 0.14f, 0f);
-            meshObj.transform.localRotation = Quaternion.Euler(isCan ? 72f : 14f, 25f, isCan ? 18f : -12f);
-            meshObj.transform.localScale = isCan
-                ? new Vector3(0.20f, 0.16f, 0.20f)
-                : new Vector3(0.32f, 0.22f, 0.28f);
-            Destroy(meshObj.GetComponent<Collider>());
-
-            Renderer r = meshObj.GetComponent<Renderer>();
-            if (r != null)
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Sprites/Default");
+            if (_litterGroundRingMat == null && lit != null)
             {
-                Material chosenMat = isCan ? litterCanMaterial : litterBoxMaterial;
-                if (chosenMat != null)
+                _litterGroundRingMat = new Material(lit);
+                Color ringCol = new Color(0.18f, 0.86f, 0.72f, 1f);
+                if (_litterGroundRingMat.HasProperty("_BaseColor")) _litterGroundRingMat.SetColor("_BaseColor", ringCol);
+                if (_litterGroundRingMat.HasProperty("_EmissionColor"))
                 {
-                    r.sharedMaterial = chosenMat;
+                    _litterGroundRingMat.EnableKeyword("_EMISSION");
+                    _litterGroundRingMat.SetColor("_EmissionColor", ringCol * 1.25f);
                 }
+            }
+            if (_litterTrashSackMat == null && lit != null)
+            {
+                _litterTrashSackMat = new Material(lit);
+                if (_litterTrashSackMat.HasProperty("_BaseColor")) _litterTrashSackMat.SetColor("_BaseColor", new Color(0.12f, 0.14f, 0.17f));
+                if (_litterTrashSackMat.HasProperty("_Smoothness")) _litterTrashSackMat.SetFloat("_Smoothness", 0.58f);
+            }
+
+            int variant = index % 3;
+            GameObject modelTrash = variant == 0
+                ? OurWorldModelLibrary.InstantiateModel("OW_TrashBag", root.transform, Vector3.zero, Quaternion.identity, Vector3.one * 0.68f, removeColliders: true)
+                : null;
+
+            if (modelTrash == null)
+            {
+                if (variant == 0)
+                {
+                    // Realistic knotted black sidewalk trash pouch resting flush on pavement
+                    GameObject pouch = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    pouch.name = "TrashPouch";
+                    pouch.transform.SetParent(root.transform, false);
+                    pouch.transform.localPosition = new Vector3(0f, 0.11f, 0f);
+                    pouch.transform.localScale = new Vector3(0.28f, 0.22f, 0.26f);
+                    Destroy(pouch.GetComponent<Collider>());
+                    Renderer pr = pouch.GetComponent<Renderer>();
+                    if (pr != null && _litterTrashSackMat != null) pr.sharedMaterial = _litterTrashSackMat;
+                }
+                else if (variant == 1)
+                {
+                    // Crushed beverage can lying naturally on its side on pavement
+                    GameObject can = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    can.name = "CrushedCan";
+                    can.transform.SetParent(root.transform, false);
+                    can.transform.localPosition = new Vector3(0f, 0.055f, 0f);
+                    can.transform.localRotation = Quaternion.Euler(88f, 18f, 12f);
+                    can.transform.localScale = new Vector3(0.11f, 0.11f, 0.085f);
+                    Destroy(can.GetComponent<Collider>());
+                    Renderer cr = can.GetComponent<Renderer>();
+                    if (cr != null && litterCanMaterial != null) cr.sharedMaterial = litterCanMaterial;
+                }
+                else
+                {
+                    // Flattened cardboard takeout carton resting flat on pavement
+                    GameObject carton = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    carton.name = "FlattenedCarton";
+                    carton.transform.SetParent(root.transform, false);
+                    carton.transform.localPosition = new Vector3(0f, 0.045f, 0f);
+                    carton.transform.localRotation = Quaternion.Euler(3f, 24f, -4f);
+                    carton.transform.localScale = new Vector3(0.30f, 0.075f, 0.24f);
+                    Destroy(carton.GetComponent<Collider>());
+                    Renderer bxr = carton.GetComponent<Renderer>();
+                    if (bxr != null && litterBoxMaterial != null) bxr.sharedMaterial = litterBoxMaterial;
+                }
+            }
+
+            // Subtle flat pavement ring so grounded realistic trash stays readable from down the street
+            GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ring.name = "GroundMarkerDisc";
+            ring.transform.SetParent(root.transform, false);
+            ring.transform.localPosition = new Vector3(0f, 0.012f, 0f);
+            ring.transform.localScale = new Vector3(0.62f, 0.012f, 0.62f);
+            Destroy(ring.GetComponent<Collider>());
+            Renderer rr = ring.GetComponent<Renderer>();
+            if (rr != null)
+            {
+                if (_litterGroundRingMat != null) rr.sharedMaterial = _litterGroundRingMat;
+                rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
             SphereCollider sc = root.AddComponent<SphereCollider>();
             sc.isTrigger = true;
-            sc.radius = 1.15f;
+            sc.radius = 1.20f;
 
             LitterPickup pickup = root.AddComponent<LitterPickup>();
-            pickup.Initialize(this);
+            pickup.Initialize(this, ring.transform);
             return pickup;
         }
 
         public void NotifyLitterCollected(LitterPickup pickup)
         {
             if (_activeJob != JobType.StreetCleanup || pickup == null) return;
-            if (!_awardedLitter.Add(pickup)) return; // Strict single-reward guard
+            if (!_awardedLitter.Add(pickup)) return;
 
             _litterCollected++;
             PlayBlip();
@@ -963,11 +1468,21 @@ namespace OurWorld.Jobs
             if (SaveManager.Instance != null)
             {
                 SaveManager.Instance.Data.litterCollectedCount++;
-                SaveManager.Instance.AddMoney(5);
+            }
+            int granted = AwardSideJobCashCapped(JobType.StreetCleanup, 5);
+            if (granted > 0)
+            {
+                VisualEffectsManager.SpawnFloatingText(
+                    pickup.transform.position + Vector3.up * 0.85f,
+                    $"+{granted} ₺",
+                    new Color(0.24f, 0.94f, 0.76f),
+                    scale: 0.95f,
+                    duration: 0.95f);
             }
 
             if (_litterCollected >= _litterTotal)
             {
+                NeighborhoodReputation.AddReputation(15);
                 NotifyToast(LocalizationService.Tr("job.cleanup.done", "Sokaklar tertemiz! 10/10 çöp toplandı."));
                 GameFeelAudio.PlayMilestoneFanfare();
                 FinishActiveJobCleanly();
@@ -1070,12 +1585,28 @@ namespace OurWorld.Jobs
                 Color expected = swatches[_targetPaintSwatchIndex];
                 if (ColorsApproxEqual(appliedColor, expected))
                 {
-                    if (SaveManager.Instance != null)
-                    {
-                        SaveManager.Instance.AddMoney(60);
-                    }
+                    int granted = AwardSideJobCashCapped(JobType.HousePainting, 60);
+                    NeighborhoodReputation.AddReputation(15);
                     PlayBlip();
-                    NotifyToast(LocalizationService.Tr("job.paint.done", "Harika işçilik! Ev istenen renge boyandı (+60 ₺)"));
+                    GameFeelAudio.PlayCoinChime();
+                    VisualEffectsManager.SpawnFloatingText(
+                        house.FrontDoorWorldPosition + Vector3.up * 2.1f,
+                        $"+{granted} ₺",
+                        new Color(1.0f, 0.86f, 0.26f),
+                        scale: 1.18f,
+                        duration: 1.35f);
+                    bool en = LocalizationService.IsEnglish;
+                    NpcSpeechBubbleManager.Say(
+                        house.transform,
+                        en ? "Homeowner" : "Ev Sahibi",
+                        en ? "Gorgeous brushwork! The whole facade shines now!" : "Ellerine kollarına sağlık usta, evin cephesi resmen yenilendi!",
+                        3.8f,
+                        NpcBubbleMood.Friendly,
+                        2.6f);
+                    string paintFmt = en
+                        ? "Great paintwork! House painted in requested color (+{0} ₺)"
+                        : "Harika işçilik! Ev istenen renge boyandı (+{0} ₺)";
+                    NotifyToast(string.Format(paintFmt, granted));
                     FinishActiveJobCleanly();
                 }
                 else
@@ -1142,6 +1673,11 @@ namespace OurWorld.Jobs
 
         private void FinishActiveJobCleanly(bool keepPassengerBrief = false)
         {
+            if (_taxiBoardRoutine != null)
+            {
+                StopCoroutine(_taxiBoardRoutine);
+                _taxiBoardRoutine = null;
+            }
             if (jobBeacon != null)
             {
                 jobBeacon.SetVisible(false);
@@ -1149,6 +1685,24 @@ namespace OurWorld.Jobs
             if (!keepPassengerBrief && taxiPassengerObject != null)
             {
                 taxiPassengerObject.SetActive(false);
+            }
+            if (_pizzaCustomerObj != null)
+            {
+                _pizzaCustomerObj.SetActive(false);
+            }
+            if (_carriedPizzaBoxVisual != null)
+            {
+                _carriedPizzaBoxVisual.SetActive(false);
+            }
+            if (_cargoTaggedVehicle != null)
+            {
+                _cargoTaggedVehicle.SetTrunkCargoLoaded(false);
+                _cargoTaggedVehicle = null;
+            }
+            if (_taxiSeatedVehicle != null)
+            {
+                _taxiSeatedVehicle.SetPassengerSeated(false);
+                _taxiSeatedVehicle = null;
             }
             for (int i = 0; i < _spawnedLitter.Count; i++)
             {
@@ -1166,9 +1720,11 @@ namespace OurWorld.Jobs
             _jobRemainingTime = 0f;
             _hasJobWaypoint = false;
             _pizzaTargetHouse = null;
+            _pizzaHandoffBusy = false;
             _targetPaintHouse = null;
             _targetPaintSwatchIndex = -1;
             _taxiPassengerAboard = false;
+            _taxiBoardingBusy = false;
 
             OnJobStateChanged?.Invoke();
         }
@@ -1177,16 +1733,19 @@ namespace OurWorld.Jobs
         {
             PlayerModeController mode = PlayerModeController.Instance;
             bool inCar = mode != null && mode.IsDriving;
+            bool en = LocalizationService.IsEnglish;
 
             switch (_activeJob)
             {
                 case JobType.PizzaDelivery:
                 {
                     string houseName = _pizzaTargetHouse != null ? _pizzaTargetHouse.DisplayName : "";
+                    int deg = Mathf.RoundToInt(_pizzaTempCelsius);
                     string fmt = inCar
                         ? LocalizationService.Tr("job.hud.pizza_drive", "İŞ: Pizza ({0}/{1}) — {2} kapısında dur")
                         : LocalizationService.Tr("job.hud.pizza_enter_car", "İŞ: Pizza ({0}/{1}) — Bir arabaya bin ({2})");
-                    _currentJobHudText = string.Format(fmt, _pizzaChainIndex, MaxPizzaChain, houseName);
+                    string tempBadge = en ? $" [{deg}°C]" : $" [{deg}°C]";
+                    _currentJobHudText = string.Format(fmt, _pizzaChainIndex, MaxPizzaChain, houseName) + tempBadge;
                     break;
                 }
                 case JobType.Taxi:
@@ -1201,7 +1760,8 @@ namespace OurWorld.Jobs
                     {
                         string dest = LocalizationService.Tr(_taxiCurrentDest.NameKey, _taxiCurrentDest.FallbackTr);
                         string fmt = LocalizationService.Tr("job.hud.taxi_dropoff", "İŞ: Taksi — Yolcuyu {0} noktasına bırak");
-                        _currentJobHudText = string.Format(fmt, dest);
+                        string comfortTag = en ? $" [Comfort {_taxiComfortPct}%]" : $" [Konfor %{_taxiComfortPct}]";
+                        _currentJobHudText = string.Format(fmt, dest) + comfortTag;
                     }
                     break;
                 }
@@ -1223,6 +1783,112 @@ namespace OurWorld.Jobs
                     _currentJobHudText = string.Empty;
                     break;
             }
+        }
+
+        // =====================================================================
+        // ANTI-INFINITE-MONEY QUOTA WINDOW (PERSISTED IN SAVEDATA)
+        // =====================================================================
+        private static void EnsureQuotaWindowCurrent(SaveData d)
+        {
+            if (d == null) return;
+            if (d.sideJobWindowStartPlaySec < 0f ||
+                (d.totalPlayTimeSeconds - d.sideJobWindowStartPlaySec) >= SideJobQuotaWindowPlaySec)
+            {
+                d.sideJobWindowStartPlaySec = d.totalPlayTimeSeconds;
+                d.sideJobWindowEarnedTl = 0;
+                d.pizzaShiftsInWindow = 0;
+                d.taxiShiftsInWindow = 0;
+                d.cleanupShiftsInWindow = 0;
+                d.paintShiftsInWindow = 0;
+            }
+        }
+
+        private static int GetShiftsForJob(SaveData d, JobType type)
+        {
+            if (d == null) return 0;
+            switch (type)
+            {
+                case JobType.PizzaDelivery:  return d.pizzaShiftsInWindow;
+                case JobType.Taxi:           return d.taxiShiftsInWindow;
+                case JobType.StreetCleanup:  return d.cleanupShiftsInWindow;
+                case JobType.HousePainting:  return d.paintShiftsInWindow;
+                default:                     return 0;
+            }
+        }
+
+        private static void IncrementShiftsForJob(SaveData d, JobType type)
+        {
+            if (d == null) return;
+            switch (type)
+            {
+                case JobType.PizzaDelivery:  d.pizzaShiftsInWindow++; break;
+                case JobType.Taxi:           d.taxiShiftsInWindow++; break;
+                case JobType.StreetCleanup:  d.cleanupShiftsInWindow++; break;
+                case JobType.HousePainting:  d.paintShiftsInWindow++; break;
+            }
+        }
+
+        private static bool CanStartSideJobWithinQuota(JobType type, out int waitSeconds, out bool totalCapHit)
+        {
+            waitSeconds = 0;
+            totalCapHit = false;
+            SaveManager sm = SaveManager.Instance;
+            if (sm == null || sm.Data == null) return true;
+
+            SaveData d = sm.Data;
+            EnsureQuotaWindowCurrent(d);
+
+            float elapsed = Mathf.Max(0f, d.totalPlayTimeSeconds - d.sideJobWindowStartPlaySec);
+            int remainingSec = Mathf.Max(15, Mathf.CeilToInt(SideJobQuotaWindowPlaySec - elapsed));
+
+            if (d.sideJobWindowEarnedTl >= MaxSideJobCashInWindowTl)
+            {
+                waitSeconds = remainingSec;
+                totalCapHit = true;
+                return false;
+            }
+
+            if (GetShiftsForJob(d, type) >= MaxShiftsPerJobInWindow)
+            {
+                waitSeconds = remainingSec;
+                return false;
+            }
+
+            return true;
+        }
+
+        private int AwardSideJobCashCapped(JobType type, int rawAmount)
+        {
+            if (rawAmount <= 0) return 0;
+            SaveManager sm = SaveManager.Instance;
+            if (sm == null || sm.Data == null) return rawAmount;
+
+            SaveData d = sm.Data;
+            EnsureQuotaWindowCurrent(d);
+
+            if (!_currentShiftCountedInQuota)
+            {
+                _currentShiftCountedInQuota = true;
+                IncrementShiftsForJob(d, type);
+            }
+
+            int shiftIdx = GetShiftsForJob(d, type); // 1, 2, or 3
+            float dimMult = shiftIdx >= MaxShiftsPerJobInWindow ? 0.65f : 1.0f;
+            int scaled = Mathf.Max(1, Mathf.RoundToInt(rawAmount * dimMult));
+            int headroom = Mathf.Max(0, MaxSideJobCashInWindowTl - d.sideJobWindowEarnedTl);
+            int granted = Mathf.Min(scaled, headroom);
+
+            if (granted > 0)
+            {
+                d.sideJobWindowEarnedTl += granted;
+                sm.AddMoney(granted);
+            }
+            else
+            {
+                sm.Save();
+            }
+
+            return granted;
         }
 
         private static void NotifyToast(string msg)

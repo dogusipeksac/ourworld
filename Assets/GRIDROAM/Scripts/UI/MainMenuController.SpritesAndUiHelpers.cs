@@ -26,17 +26,23 @@ namespace OurWorld.UI
             _pillSprite = CreateRoundedRectSprite(96, 48, 23, outlineOnly: false, outlineThickness: 0f);
             _pillOutlineSprite = CreateRoundedRectSprite(96, 48, 23, outlineOnly: true, outlineThickness: 2.0f);
 
-            _leftVignetteSprite = CreateHorizontalGradientSprite(192,
-                new Color(0.020f, 0.034f, 0.066f, 0.92f),
-                new Color(0.020f, 0.034f, 0.066f, 0.56f),
-                new Color(0.020f, 0.034f, 0.066f, 0.0f));
+            // Deep cinematic Istanbul night-slate scrims for high text contrast over sunlit & sunset 3D vistas
+            _leftVignetteSprite = CreateHorizontalGradientSprite(256,
+                new Color(0.016f, 0.028f, 0.056f, 0.95f),
+                new Color(0.018f, 0.032f, 0.064f, 0.68f),
+                new Color(0.018f, 0.032f, 0.064f, 0.0f));
             _bottomVignetteSprite = CreateVerticalGradientSprite(96,
-                new Color(0.020f, 0.034f, 0.066f, 0.70f),
-                new Color(0.020f, 0.034f, 0.066f, 0.0f));
+                new Color(0.016f, 0.028f, 0.056f, 0.78f),
+                new Color(0.016f, 0.028f, 0.056f, 0.0f));
+            _topVignetteSprite = CreateVerticalGradientSprite(96,
+                new Color(0.016f, 0.028f, 0.056f, 0.0f),
+                new Color(0.016f, 0.028f, 0.056f, 0.50f));
+            _radialBackdropSprite = CreateRadialSoftGlowSprite(128,
+                new Color(0.020f, 0.034f, 0.068f, 0.68f));
 
-            // Hero CTA: warm amber → sunset orange, lighter top edge
-            _ctaGradientSprite = CreateRoundedGradientSprite(256, 96, 22,
-                new Color(1.00f, 0.80f, 0.30f, 1f), new Color(0.98f, 0.55f, 0.13f, 1f), topLighten: 0.22f);
+            // Hero CTA: rich warm golden-amber → vibrant sunset amber, specular top edge
+            _ctaGradientSprite = CreateRoundedGradientSprite(256, 104, 22,
+                new Color(1.00f, 0.83f, 0.30f, 1f), new Color(0.96f, 0.56f, 0.12f, 1f), topLighten: 0.25f);
             _shineBandSprite = CreateHorizontalGradientSprite(64,
                 new Color(1f, 1f, 1f, 0f), new Color(1f, 1f, 1f, 1f), new Color(1f, 1f, 1f, 0f));
 
@@ -47,6 +53,7 @@ namespace OurWorld.UI
             _iconSparkleSprite = CreateVectorIconSprite(64, SampleSparkleStar);
             _iconMapSprite = CreateVectorIconSprite(64, SampleMapGrid);
             _iconMenuBarsSprite = CreateVectorIconSprite(64, SampleHamburgerBars);
+            _iconGlobeLangSprite = CreateVectorIconSprite(64, SampleGlobeIcon);
 
             _brandIconSprite = Resources.Load<Sprite>("UI/Icons/ourworld_menu_icon");
             _brandIconCreatedAtRuntime = false;
@@ -63,6 +70,30 @@ namespace OurWorld.UI
                     _brandIconCreatedAtRuntime = true;
                 }
             }
+        }
+
+        private static Sprite CreateRadialSoftGlowSprite(int size, Color centerColor)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            Color[] pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                float ny = ((y + 0.5f) / size) * 2f - 1f;
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = ((x + 0.5f) / size) * 2f - 1f;
+                    float d = Mathf.Clamp01(Mathf.Sqrt(nx * nx + ny * ny));
+                    float falloff = 1f - Mathf.SmoothStep(0.05f, 1.0f, d);
+                    pixels[y * size + x] = new Color(centerColor.r, centerColor.g, centerColor.b, centerColor.a * falloff * falloff);
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         }
 
         private static Sprite CreateVectorIconSprite(int size, Func<float, float, float> alphaFn)
@@ -112,7 +143,6 @@ namespace OurWorld.UI
 
         private static float SampleMapPin(float x, float y)
         {
-            // Teardrop location pin with crisp inner circular cutout
             Vector2 headCenter = new Vector2(0f, 0.24f);
             float dCircle = (new Vector2(x, y) - headCenter).magnitude - 0.44f;
             float tipT = Mathf.Clamp01((0.24f - y) / 0.96f);
@@ -127,7 +157,6 @@ namespace OurWorld.UI
 
         private static float SampleSlidersIcon(float x, float y)
         {
-            // 3 horizontal equalizer/setting bars with circular knobs
             Vector2 p = new Vector2(x, y);
             float d = 1f;
             float[] ys = { 0.48f, 0.0f, -0.48f };
@@ -143,7 +172,6 @@ namespace OurWorld.UI
 
         private static float SampleSparkleStar(float x, float y)
         {
-            // Crisp 4-point star sparkle + secondary small accent star
             float ax = Mathf.Abs(x);
             float ay = Mathf.Abs(y);
             float star = Mathf.Pow(ax, 0.62f) + Mathf.Pow(ay, 0.62f) - 0.74f;
@@ -153,7 +181,6 @@ namespace OurWorld.UI
 
         private static float SampleMapGrid(float x, float y)
         {
-            // Clean folded 3-panel map / compass grid icon
             Vector2 p = new Vector2(x, y);
             float d = 1f;
             d = Mathf.Min(d, SdSegment(p, new Vector2(-0.66f, -0.50f), new Vector2(-0.66f, 0.56f)) - 0.065f);
@@ -176,6 +203,20 @@ namespace OurWorld.UI
             d = Mathf.Min(d, SdSegment(p, new Vector2(-0.68f, 0.0f), new Vector2(0.68f, 0.0f)) - 0.095f);
             d = Mathf.Min(d, SdSegment(p, new Vector2(-0.68f, -0.48f), new Vector2(0.40f, -0.48f)) - 0.095f);
             return SmoothEdge(d);
+        }
+
+        private static float SampleGlobeIcon(float x, float y)
+        {
+            // Stroked meridian globe icon for quick language switching
+            float r = Mathf.Sqrt(x * x + y * y);
+            if (r > 0.78f) return 0f;
+            float outerRing = Mathf.Abs(r - 0.68f) - 0.055f;
+            float equator = Mathf.Abs(y) - 0.05f;
+            float meridian = Mathf.Abs(Mathf.Sqrt((x * 1.85f) * (x * 1.85f) + y * y) - 0.68f) - 0.055f;
+            float vAxis = Mathf.Abs(x) - 0.045f;
+            float d = Mathf.Min(Mathf.Min(outerRing, equator), Mathf.Min(meridian, vAxis));
+            float insideMask = SmoothEdge(r - 0.71f);
+            return SmoothEdge(d) * insideMask;
         }
 
         private static Sprite CreateRoundedRectSprite(int w, int h, int radius, bool outlineOnly, float outlineThickness)
@@ -244,7 +285,7 @@ namespace OurWorld.UI
                 float v = (y + 0.5f) / h; // 0 bottom → 1 top
                 float py = Mathf.Abs(y + 0.5f - halfH) - by;
                 float lighten = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, v)) * topLighten;
-                float darken = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.30f, 0f, v)) * 0.12f;
+                float darken = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.30f, 0f, v)) * 0.14f;
                 for (int x = 0; x < w; x++)
                 {
                     float u = (x + 0.5f) / w;
@@ -307,7 +348,7 @@ namespace OurWorld.UI
             return Sprite.Create(tex, new Rect(0, 0, 2, height), new Vector2(0.5f, 0.5f), 100f);
         }
 
-        private static void CreateCenteredIcon(string name, Transform parent, Sprite sprite, float sizePx, Color color)
+        private static UnityEngine.UI.Image CreateCenteredIcon(string name, Transform parent, Sprite sprite, float sizePx, Color color)
         {
             GameObject go = new GameObject(name, typeof(RectTransform), typeof(UnityEngine.UI.Image));
             go.transform.SetParent(parent, false);
@@ -322,6 +363,7 @@ namespace OurWorld.UI
             img.color = color;
             img.preserveAspect = true;
             img.raycastTarget = false;
+            return img;
         }
 
         private void AddTopAccentStrip(Transform parent, Color accent)
@@ -398,7 +440,7 @@ namespace OurWorld.UI
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
-            OurWorldUiKit.UpgradeFont(t); // real Bold cut instead of synthesized bold
+            OurWorldUiKit.UpgradeFont(t);
 
             if (addShadow)
             {
@@ -408,6 +450,16 @@ namespace OurWorld.UI
             }
 
             return t;
+        }
+
+        private static void FitSingleLineText(UnityEngine.UI.Text t, int minFontSize = 11)
+        {
+            if (t == null) return;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = minFontSize;
+            t.resizeTextMaxSize = t.fontSize;
         }
 
         private static void PlaceTopLeft(RectTransform rt, float x, float y, float w, float h)

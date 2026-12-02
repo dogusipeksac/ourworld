@@ -184,5 +184,18 @@ namespace OurWorld.Core
         public float bestSpeedTrapKmh;
         public int pursuitsEscapedCount;
         public int streetCrimesStoppedCount;
+
+        // Sultanbeyli GTA Loop & Active Mission Persistence
+        public bool sultanbeyliChainInitialized;
+        public bool savedInFreeRoam = true;
+        public string savedActiveMissionId = string.Empty;
+
+        // Repeatable Side-Job Anti-Infinite-Farming Quota Window
+        public float sideJobWindowStartPlaySec = -999f;
+        public int sideJobWindowEarnedTl;
+        public int pizzaShiftsInWindow;
+        public int taxiShiftsInWindow;
+        public int cleanupShiftsInWindow;
+        public int paintShiftsInWindow;
     }
 }

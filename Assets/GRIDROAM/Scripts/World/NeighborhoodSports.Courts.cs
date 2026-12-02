@@ -721,9 +721,10 @@ namespace OurWorld.World
             ProceduralHumanoid[] team = new ProceduralHumanoid[count];
             for (int i = 0; i < count; i++)
             {
-                ProceduralHumanoid npc = Instantiate(template, parent);
+                ProceduralHumanoid npc = ProceduralHumanoid.CloneVisible(template, parent);
                 npc.name = $"{prefix}_{i + 1}";
                 ApplyNpcShirtColor(npc, shader, $"{prefix}_Jersey_{i}", jerseyColor);
+                MixamoNpcSkin.TryAttach(npc, CharacterArchetype.SportyYouth, jerseyColor, leatherCoat: false, tintStrength: 0.88f);
                 team[i] = npc;
             }
             return team;

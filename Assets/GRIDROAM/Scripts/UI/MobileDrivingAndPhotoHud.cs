@@ -27,6 +27,7 @@ namespace OurWorld.UI
         private Text _footCrouchLabel;
         private Text _footDodgeLabel;
         private Text _footCamLabel;
+        private GameObject _photoBtnObject;
         private Text _photoBtnLabel;
         private GameObject _photoExitOverlay;
         private Text _photoExitLabel;
@@ -98,6 +99,17 @@ namespace OurWorld.UI
 
         private void Update()
         {
+            if (_photoBtnObject != null)
+            {
+                PlayerModeController pm = PlayerModeController.Instance;
+                bool wanted = OurWorld.World.PoliceWantedSystem.Instance != null && OurWorld.World.PoliceWantedSystem.Instance.IsWanted;
+                bool showPhotoBtn = !_inPhotoMode && !wanted && pm != null && pm.CurrentMode == ControlMode.OnFoot;
+                if (_photoBtnObject.activeSelf != showPhotoBtn)
+                {
+                    _photoBtnObject.SetActive(showPhotoBtn);
+                }
+            }
+
             if (!_inPhotoMode) return;
 
             bool modalOpened = MainMenuController.IsMenuActive ||
@@ -216,6 +228,7 @@ namespace OurWorld.UI
 
             Button photoBtn = OurWorldUiKit.CreatePillButton("Btn_PhotoMode", safeArea, "Foto", 21,
                 OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _photoBtnLabel, EnterPhotoMode);
+            _photoBtnObject = photoBtn.gameObject;
             RectTransform prt = (RectTransform)photoBtn.transform;
             prt.anchorMin = new Vector2(1f, 1f);
             prt.anchorMax = new Vector2(1f, 1f);

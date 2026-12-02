@@ -1,5 +1,4 @@
-Bizim Dünyamız (Our World) v1.0.11 · Build 11 (Komple 3D Görsel Gerçekçilik Güncellemesi)
-• Baştan Aşağı 3D Karakter & NPC Yenilemesi: Tüm 5 ana karakter doğal insan anatomisi, yüz hatları, 5 parmaklı eller ve katmanlı kıyafetlerle yenilendi; 4 yeni mahalle sakini arketipi (esnaf, yaşlı amca/teyze, sportif genç) eklendi.
-• Tüm Hayvanlar & Araçlar Yenilendi: 11 hayvan (inek, koyun, keçi, köpekler, kedi, tavuk, güvercin, ördek, kuğu, balık) doğal anatomi + PBR yün/tüy/pul materyalleriyle; bisiklet, motosiklet, traktör ve otomobiller detaylı 3D modellerle güncellendi.
-• Mimari, Doğa & Işıklandırma: Hamidiye binaları, Boğaz Vapuru, İstiklal Tramvayı, 6 Sultanbeyli mahallesi, Aydos Kalesi, M5 Metro, yeni çalı/kaya doğa detayları, URP yumuşak gölgeler ve 1. Şahıs kokpit kamerası.
-• Ses İyileştirmesi: Yürürken oluşan aşırı rüzgar ve ayak sesi dengelendi.
+Bizim Dünyamız (Our World) v1.0.13 · Build 13 (Gerçekçi İş Mekanikleri, Yeni Hikâyeler & Doğal Hareket Güncellemesi)
+• Gerçekçi İş Mekanikleri & Fiziksel Animasyonlar: Pizza teslimatında 92°C sıcaklık takibi, bagaj kasası ve zile basıp elden teslim bahşişi; Takside kapıya yürüyüp ön koltuğa oturan 3D yolcu ve % Konfor; No:73 Oto Tamir'de havalı somun sökme tabancası, kıvılcım ve sprey boya; ruloyla duvar boyama ve maşayla sokak temizliği.
+• 3 Yeni Sultanbeyli Mahalle Hikâyesi: Taş Fırın Sabahı, Fatih Bulvarı Yol Yardım Ustası ve Mahalle Esnaf Defteri görev zincirleri, yüz yüze esnaf selamlaşmaları ve +%15 temiz sürüş ustalığı bonusu.
+• Fiziksel Ağırlık, Araç Hissiyatı & PBR Dokular: Elde yük taşırken adım ağırlığı, araca biniş/inişte kapı sesi ve süspansiyon esnemesi, akıcı karakter animasyonları ve yenilenen kilit parke/cephe PBR dokuları.

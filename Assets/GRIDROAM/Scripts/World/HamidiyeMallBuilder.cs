@@ -625,7 +625,7 @@ namespace OurWorld.World
 
             int idNum = _npcSerial++;
             string npcId = $"mall_npc_{idNum:00}";
-            ProceduralHumanoid hum = Instantiate(tpl, parent);
+            ProceduralHumanoid hum = ProceduralHumanoid.CloneVisible(tpl, parent);
             hum.name = $"MallNPC_{idNum:00}_{displayName}";
             hum.transform.localPosition = localPos;
             hum.transform.localRotation = Quaternion.Euler(0f, localYaw, 0f);
@@ -651,6 +651,8 @@ namespace OurWorld.World
                     }
                 }
             }
+            CharacterArchetype mallArch = (idNum % 2 == 0) ? CharacterArchetype.CasualFemale : CharacterArchetype.CasualMale;
+            MixamoNpcSkin.TryAttach(hum, mallArch, shirtColor, leatherCoat: false, tintStrength: 0.65f);
 
             InteractableTrigger trig = hum.gameObject.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.TownCitizen, npcId, "ui.btn.chat", 2.75f);

@@ -324,9 +324,19 @@ namespace OurWorld.UI
         private void HandleRepairStepClicked()
         {
             if (AutoGarageWorkshopManager.Instance == null) return;
-            AutoGarageWorkshopManager.Instance.AdvanceRepairStep(out _, out string msg);
+            AutoGarageWorkshopManager.Instance.AdvanceRepairStep(out bool completed, out string msg);
             if (_footerText != null) _footerText.text = msg;
             RefreshAll();
+
+            if (completed)
+            {
+                PlayerModeController mode = PlayerModeController.Instance;
+                if (mode != null && mode.CurrentMode == ControlMode.OnFoot && mode.FootController != null)
+                {
+                    Close();
+                    PlayerActionAnimator.Play(mode, AutoGarageWorkshopManager.Instance.transform, PlayerActionKind.GarageMechanicWork);
+                }
+            }
         }
 
         private void BuyPaint(int idx)
@@ -337,6 +347,7 @@ namespace OurWorld.UI
             if (!SaveManager.Instance.TrySpend(65)) { SetFooter(IsEn ? "Need 65 ₺ for custom paint." : "Boya için 65 ₺ gerekiyor."); return; }
             d.carPaintIndex = idx;
             SaveManager.Instance.Save();
+            GameFeelAudio.PlaySprayPaintHiss();
             ApplyTuningLive();
             PoliceWantedSystem.Instance?.ClearWantedFromRespray();
             SetFooter(IsEn ? $"Painted your Sedan {PaintNamesEn[idx]}!" : $"Aracın {PaintNamesTr[idx]} metalik boyayla boyandı!");
@@ -351,6 +362,7 @@ namespace OurWorld.UI
             if (!SaveManager.Instance.TrySpend(55)) { SetFooter(IsEn ? "Need 55 ₺ for alloy rims." : "Jant seti için 55 ₺ gerekiyor."); return; }
             d.carRimIndex = idx;
             SaveManager.Instance.Save();
+            GameFeelAudio.PlayImpactWrenchBurst();
             ApplyTuningLive();
             SetFooter(IsEn ? $"Installed {RimNamesEn[idx]}!" : $"{RimNamesTr[idx]} takıldı!");
             RefreshAll();

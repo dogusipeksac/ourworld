@@ -959,7 +959,7 @@ namespace OurWorld.World
                 height: 1.78f,
                 goldAccents: arch == CitizenArchetype.Zabita,
                 backpackOrBeltColor: packCol);
-            if (hum == null) hum = Instantiate(template, parent);
+            if (hum == null) hum = ProceduralHumanoid.CloneVisible(template, parent);
             hum.name = $"DiverseCitizen_{serial:00}_{arch}_{displayName}";
 
             Vector3 startPos = route[0];

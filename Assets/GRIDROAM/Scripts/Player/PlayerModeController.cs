@@ -871,6 +871,12 @@ namespace OurWorld.Player
 
             _currentVehicle.SetPlayerDriving(true);
             _currentVehicle.SetInputLocked(IsModalLocked);
+            if (!snapCamera)
+            {
+                GameFeelAudio.PlayCarDoorOpenAndClose();
+                _currentVehicle.TriggerDoorSuspensionJolt(leftSide: true, strength: 1.0f);
+                cameraRig?.AddLandingDip(0.18f);
+            }
 
             if (cameraRig != null)
             {
@@ -931,6 +937,12 @@ namespace OurWorld.Player
             if (highSpeedBailOut)
             {
                 footController.TriggerVehicleBailOut(carVel, exitSpeedKmh);
+            }
+            else
+            {
+                GameFeelAudio.PlayCarDoorClose();
+                activeVeh.TriggerDoorSuspensionJolt(leftSide: true, strength: 0.82f);
+                cameraRig?.AddLandingDip(0.14f);
             }
         }
 
@@ -1168,6 +1180,12 @@ namespace OurWorld.Player
 
             _currentVehicle.SetPlayerDriving(true);
             _currentVehicle.SetInputLocked(IsModalLocked);
+            if (!snapCamera)
+            {
+                GameFeelAudio.PlayCarDoorOpenAndClose();
+                _currentVehicle.TriggerDoorSuspensionJolt(leftSide: true, strength: 1.0f);
+                cameraRig?.AddLandingDip(0.18f);
+            }
 
             if (cameraRig != null)
             {

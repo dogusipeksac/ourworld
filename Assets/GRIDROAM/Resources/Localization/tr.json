@@ -643,11 +643,11 @@
     },
     {
       "key": "ui.hud.freeroam_objective",
-      "value": "Avrupa ve Anadolu Yakası'nı keşfet, Boğaziçi Köprüsü'nden geç, Kız Kulesi'ne yüz!"
+      "value": "7 mahalleyi keşfet, ★ sokak görevlerini al, esnaf işlerinde çalış veya Aydos Kalesi'ne çık!"
     },
     {
       "key": "ui.hud.keys_locked",
-      "value": "Kilitli — Tamirhanedeki usta Marco'dan anahtarı al."
+      "value": "Kilitli — No:73 Oto Tamir'deki Usta Kemal'den anahtarı al."
     },
     {
       "key": "ui.hud.mission_complete",
@@ -719,7 +719,7 @@
     },
     {
       "key": "ui.mailbox.inspect",
-      "value": "Çınarlı Kasabası Postası — Kutuda birkaç mektup ve kartpostal var."
+      "value": "Hamidiye Mahallesi Postası — Kutuda su faturası ve komşulardan bir tebrik kartı var."
     },
     {
       "key": "ui.fuel.stop_first",
@@ -747,15 +747,15 @@
     },
     {
       "key": "ui.shop.cafe_title",
-      "value": "Çınar Kafe"
+      "value": "Mürşit Çay & Kafe"
     },
     {
       "key": "ui.shop.market_title",
-      "value": "Kasaba Market"
+      "value": "Selman Bakkal No:58"
     },
     {
       "key": "ui.shop.pizza_title",
-      "value": "Çınarlı Pizza"
+      "value": "Hamidiye Sıcak Pizza"
     },
     {
       "key": "ui.shop.status_line",
@@ -799,35 +799,35 @@
     },
     {
       "key": "job.pizza.loc",
-      "value": "Ana Cadde · PİZZA"
+      "value": "Fatih Bulvarı · PİZZA"
     },
     {
       "key": "job.taxi.loc",
-      "value": "Kasaba Meydanı Durağı"
+      "value": "Saat Kulesi Taksi Durağı"
     },
     {
       "key": "job.cleanup.loc",
-      "value": "Saat Kulesi Önü"
+      "value": "Fatih Bulvarı · Saat Kulesi"
     },
     {
       "key": "job.paint.loc",
-      "value": "Konut Mahallesi Girişi"
+      "value": "Selman Sokağı Girişi"
     },
     {
       "key": "job.pizza.desc",
-      "value": "Ana Cadde PİZZA · Araçla evlere sıcak teslimat (40 ₺ + süre bonusu)"
+      "value": "Sıcak Pizza Kuryeliği · Soğutmadan götür, kapıda zili çalıp yaya teslim et (+bahşiş)"
     },
     {
       "key": "job.taxi.desc",
-      "value": "Meydan Taksi Durağı · Yolcuyu al ve hedefe bırak (mesafe + temiz sürüş)"
+      "value": "Sultanbeyli Taksi · Yolcuyu ön koltuğa al, sarsmadan hedefe ulaştır (konfor bonusu)"
     },
     {
       "key": "job.cleanup.desc",
-      "value": "Saat Kulesi Önü · Yaya olarak 10 çöp topla (parça başı 5 ₺)"
+      "value": "Belediye Sokak Temizliği · Kıskaç ve çöp torbasıyla 10 çöpü topla (parça başı 5 ₺)"
     },
     {
       "key": "job.paint.desc",
-      "value": "Konut Mahallesi Girişi · İstenen evi seçilen renge boya (60 ₺)"
+      "value": "Dış Cephe Boyacılığı · Rulo ve boya kovasıyla istenen evi boya (60 ₺)"
     },
     {
       "key": "job.blocked_by_mission",
@@ -951,7 +951,7 @@
     },
     {
       "key": "ui.phone.title",
-      "value": "Kasaba Rehberi"
+      "value": "Sultanbeyli Rehberi"
     },
     {
       "key": "ui.phone.tab_map",
@@ -2155,11 +2155,11 @@
     },
     {
       "key": "ui.menu.play_new",
-      "value": "MAHALLEYE GİR"
+      "value": "OYUNA BAŞLA"
     },
     {
       "key": "ui.menu.play_continue",
-      "value": "DEVAM ET"
+      "value": "OYUNA BAŞLA"
     },
     {
       "key": "ui.menu.play_resume",
@@ -2167,7 +2167,7 @@
     },
     {
       "key": "ui.menu.play_new_sub",
-      "value": "Selman Sokağı No:48 · Yeni Hayat"
+      "value": "Sultanbeyli Açık Dünya · Hemen Başla"
     },
     {
       "key": "ui.menu.nav_districts",

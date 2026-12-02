@@ -553,6 +553,8 @@ namespace OurWorld.World
             public readonly List<BuildingDto> Buildings = new List<BuildingDto>(32);
             public readonly List<StreetSignDto> Signs = new List<StreetSignDto>(8);
             public readonly List<Vector3> TreeSpots = new List<Vector3>(12);
+            public readonly List<Pose> UtilityBoxSpots = new List<Pose>(4);
+            public readonly List<KeyValuePair<string, Pose>> ClutterSpots = new List<KeyValuePair<string, Pose>>(16);
             public int IettShelterCount;
 
             public ChunkBuilderData(int cx, int cz)
@@ -780,6 +782,8 @@ namespace OurWorld.World
                         {
                             Vector3 swPos = new Vector3(mx, 0.046f, mz) + right * (side * swOff);
                             ch.SidewalkKilitRed.AddBoxUV(swPos, new Vector3(swWidth, 0.092f, swLen), rot, 0.42f, 0.42f, 0.42f);
+                            TryAddUtilityBox(ch, segStart, dir, right, len, s.width * 0.5f + 0.09f + swWidth - 0.34f, side, i, 0.092f);
+                            TryAddStreetClutter(ch, segStart, dir, right, len, s.width * 0.5f + 0.09f, swWidth, side, i, 0.092f, allowTeaSet: true);
 
                             Vector3 cPos = new Vector3(mx, 0.056f, mz) + right * (side * curbOff);
                             ch.Curb.AddBox(cPos, new Vector3(0.18f, 0.112f, swLen), rot, uvScale: 0.35f);
@@ -833,6 +837,8 @@ namespace OurWorld.World
                         {
                             Vector3 swPos = new Vector3(mx, 0.044f, mz) + right * (side * swOff);
                             ch.SidewalkKilitRed.AddBoxUV(swPos, new Vector3(swWidth, 0.088f, swLen), rot, 0.44f, 0.44f, 0.44f);
+                            TryAddUtilityBox(ch, segStart, dir, right, len, s.width * 0.5f + 0.09f + swWidth - 0.32f, side, i, 0.088f);
+                            TryAddStreetClutter(ch, segStart, dir, right, len, s.width * 0.5f + 0.09f, swWidth, side, i, 0.088f, allowTeaSet: false);
 
                             Vector3 cPos = new Vector3(mx, 0.054f, mz) + right * (side * curbOff);
                             ch.Curb.AddBox(cPos, new Vector3(0.16f, 0.108f, swLen), rot, uvScale: 0.35f);
@@ -1019,6 +1025,20 @@ namespace OurWorld.World
                     BuildRedIstanbulStreetSign(cGo.transform, ch.Signs[si]);
                 }
 
+                // Scanned Poly Haven street electrical cabinets (AYEDAŞ-style grey pano, Turkish TEHLİKE sticker)
+                for (int ui = 0; ui < ch.UtilityBoxSpots.Count; ui++)
+                {
+                    Pose up = ch.UtilityBoxSpots[ui];
+                    OurWorldModelLibrary.InstantiateModel("OW_StreetUtilityBox", cGo.transform, up.position, up.rotation, Vector3.one, removeColliders: true);
+                }
+
+                // Everyday sidewalk life: çay ocağı monobloc chairs around an upturned crate, greengrocer crate stacks, bin bags by the pano
+                for (int ci = 0; ci < ch.ClutterSpots.Count; ci++)
+                {
+                    KeyValuePair<string, Pose> cs = ch.ClutterSpots[ci];
+                    OurWorldModelLibrary.InstantiateModel(cs.Key, cGo.transform, cs.Value.position, cs.Value.rotation, Vector3.one, removeColliders: true);
+                }
+
                 // Sculpted Botanical Roadside Trees (reusing our alpha-clipped Phase 3/4 Blender trees!)
                 for (int ti = 0; ti < ch.TreeSpots.Count; ti++)
                 {
@@ -1033,6 +1053,88 @@ namespace OurWorld.World
 
                 Vector3 chunkCenter = new Vector3((ch.Cx + 0.5f) * ChunkSize, 0f, (ch.Cz + 0.5f) * ChunkSize);
                 _chunks.Add(new ChunkEntry { Root = cGo, Center = chunkCenter, Active = true });
+            }
+        }
+
+        /// <summary>
+        /// Queues a realistic street electrical cabinet at the back edge of a sidewalk, door facing the road.
+        /// Deterministic per segment/side and capped per chunk to stay cheap on mobile.
+        /// </summary>
+        private static void TryAddUtilityBox(ChunkBuilderData ch, Vector3 segStart, Vector3 dir, Vector3 right,
+            float len, float latOffset, int side, int segIndex, float sidewalkTop)
+        {
+            const int MaxPerChunk = 3;
+            if (len < 30f || ch.UtilityBoxSpots.Count >= MaxPerChunk) return;
+            if ((segIndex * 7 + (side > 0 ? 3 : 0)) % 9 != 0) return;
+            float along = len * (side > 0 ? 0.36f : 0.62f);
+            Vector3 pos = segStart + dir * along + right * (side * latOffset);
+            pos.y = sidewalkTop;
+            Vector3 face = -right * side;   // doors toward the road
+            face.y = 0f;
+            if (face.sqrMagnitude < 1e-4f) return;
+            // Poly Haven exports keep the model's front on local -Z
+            ch.UtilityBoxSpots.Add(new Pose(pos, Quaternion.LookRotation(-face.normalized, Vector3.up)));
+        }
+
+        /// <summary>
+        /// Deterministic sidewalk clutter per segment side (max 14 props per chunk):
+        /// bin bags beside the electrical pano or at the curb, a tea-house set (two monobloc chairs + crate table)
+        /// against the building line on wide collector sidewalks, and small greengrocer crate stacks.
+        /// </summary>
+        private static void TryAddStreetClutter(ChunkBuilderData ch, Vector3 segStart, Vector3 dir, Vector3 right,
+            float len, float curbLat, float swWidth, int side, int segIndex, float sidewalkTop, bool allowTeaSet)
+        {
+            const int MaxPerChunk = 14;
+            if (len < 20f || ch.ClutterSpots.Count >= MaxPerChunk - 3) return;
+            int h = segIndex * 13 + (side > 0 ? 5 : 0);
+            Vector3 inward = -right * side; inward.y = 0f;
+            Vector3 flatDir = dir; flatDir.y = 0f;
+            if (inward.sqrMagnitude < 1e-4f || flatDir.sqrMagnitude < 1e-4f) return;
+            inward.Normalize(); flatDir.Normalize();
+            float buildingLat = curbLat + swWidth - 0.42f;
+
+            void Put(string model, float along, float lat, float yawDeg)
+            {
+                Vector3 p = segStart + dir * along + right * (side * lat);
+                p.y = sidewalkTop;
+                Quaternion r = Quaternion.AngleAxis(yawDeg, Vector3.up) * Quaternion.LookRotation(-inward, Vector3.up); // front (-Z) toward the road
+                ch.ClutterSpots.Add(new KeyValuePair<string, Pose>(model, new Pose(p, r)));
+            }
+
+            // Bin bags next to this side's utility box (same rule as TryAddUtilityBox) or occasionally at the curb
+            bool hasBox = len >= 30f && (segIndex * 7 + (side > 0 ? 3 : 0)) % 9 == 0;
+            if (hasBox)
+            {
+                float boxAlong = len * (side > 0 ? 0.36f : 0.62f);
+                Put("OW_TrashBag", boxAlong + 0.72f, buildingLat + 0.08f, 35f);
+                Put("OW_TrashBag", boxAlong + 1.12f, buildingLat - 0.05f, -60f);
+            }
+            else if (h % 11 == 4)
+            {
+                float a = len * 0.48f;
+                Put("OW_TrashBag", a, curbLat + 0.36f, 20f);
+                Put("OW_TrashBag", a + 0.42f, curbLat + 0.40f, 140f);
+            }
+
+            // Tea-house set on wide sidewalks: crate as table, chairs either side facing it
+            if (allowTeaSet && len >= 24f && h % 13 == 7)
+            {
+                float a = len * 0.52f;
+                float lat = buildingLat - 0.22f;
+                Put("OW_PlasticCrate", a, lat, 0f);
+                Put("OW_MonoblocChair", a - 0.68f, lat, side > 0 ? 90f : -90f);
+                Put("OW_MonoblocChair", a + 0.68f, lat, side > 0 ? -90f : 90f);
+            }
+            // Greengrocer crate stack against the building line
+            else if (h % 10 == 2)
+            {
+                float a = len * 0.27f;
+                Put("OW_PlasticCrate", a, buildingLat + 0.12f, 0f);
+                Put("OW_PlasticCrate", a + 0.53f, buildingLat + 0.12f, 0f);
+                Vector3 top = segStart + dir * (a + 0.26f) + right * (side * (buildingLat + 0.12f));
+                top.y = sidewalkTop + 0.26f;
+                ch.ClutterSpots.Add(new KeyValuePair<string, Pose>("OW_PlasticCrate",
+                    new Pose(top, Quaternion.AngleAxis(8f, Vector3.up) * Quaternion.LookRotation(-inward, Vector3.up))));
             }
         }
 
