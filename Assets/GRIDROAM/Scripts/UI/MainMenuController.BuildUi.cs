@@ -450,7 +450,7 @@ namespace OurWorld.UI
             (_navSportsBtn, _navSportsBg, _navSportsRim, _navSportsLabel, _navSportsSubLabel, _navSportsLayout) =
                 CreateMenuNavCard(
                     "Btn_Sports", colGo.transform, sportsTrophyIcon, AccentMint,
-                    "Spor & Mini Oyunlar", "Futbol, tenis, basketbol, yüzme ve poligon",
+                    "Spor & Mini Oyunlar", "Futbol, tenis, basketbol, yüzme ve 4v4 arena",
                     () => OpenDrawer(MenuDrawer.Sports));
 
             (_navSettingsBtn, _navSettingsBg, _navSettingsRim, _navSettingsLabel, _navSettingsSubLabel, _navSettingsLayout) =

@@ -589,5 +589,50 @@ namespace OurWorld.Editor.Tests
                 UnityEngine.Object.DestroyImmediate(tempApplier);
             }
         }
+
+        [Test]
+        public void TacticalArena4v4_MapGraphSpawnsAndPoligonReplacement_AreValid()
+        {
+            // Verify old ShootingRangeInstaller no longer auto-bootstraps onto the world map
+            var bootstrapMethod = typeof(OurWorld.World.ShootingRangeInstaller).GetMethod(
+                "Bootstrap",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            Assert.IsNotNull(bootstrapMethod);
+            Assert.IsEmpty(
+                bootstrapMethod.GetCustomAttributes(typeof(RuntimeInitializeOnLoadMethodAttribute), false),
+                "ShootingRangeInstaller.Bootstrap must not auto-spawn the old shooting range");
+
+            // Verify 4v4 Tactical Arena spawns, elevated Site A ramps, 6-weapon CS catalog, bombsites, and connected 3-lane bot path graph
+            Assert.AreEqual(6, OurWorld.World.TacticalWeaponCatalog.All.Length, "Tactical CS arsenal must expose 6 distinct weapons");
+            Assert.AreEqual(4, OurWorld.World.TacticalArenaMap.BlueSpawns.Length, "Blue team must have 4 spawns (Player + 3 Ally Bots)");
+            Assert.AreEqual(4, OurWorld.World.TacticalArenaMap.RedSpawns.Length, "Red team must have 4 spawns (4 Enemy Bots)");
+            Assert.AreEqual("A", OurWorld.World.TacticalArenaMap.GetBombsiteAtLocal(OurWorld.World.TacticalArenaMap.SiteACenterLocal));
+            Assert.AreEqual("B", OurWorld.World.TacticalArenaMap.GetBombsiteAtLocal(OurWorld.World.TacticalArenaMap.SiteBCenterLocal));
+            Assert.IsNull(OurWorld.World.TacticalArenaMap.GetBombsiteAtLocal(Vector3.zero));
+            Assert.AreEqual(OurWorld.World.TacticalArenaMap.SiteAHeight, OurWorld.World.TacticalArenaMap.SampleFloorLocalY(OurWorld.World.TacticalArenaMap.SiteACenterLocal), 0.01f);
+            Assert.Greater(OurWorld.World.TacticalArenaMap.SampleFloorLocalY(new Vector3(-20f, 0f, 1.5f)), 0.3f, "Site A south ramp must rise smoothly");
+
+            GameObject tempRoot = new GameObject("TempTacticalArenaTest");
+            try
+            {
+                OurWorld.World.TacticalArenaMap.Build(tempRoot.transform);
+                Assert.IsNotNull(OurWorld.World.TacticalArenaMap.Nodes);
+                Assert.AreEqual(21, OurWorld.World.TacticalArenaMap.Nodes.Length, "3 lanes x 7 rows = 21 tactical navigation nodes");
+
+                int blueNode = OurWorld.World.TacticalArenaMap.NearestNode(OurWorld.World.TacticalArenaMap.BlueSpawns[0]);
+                int siteANode = OurWorld.World.TacticalArenaMap.NearestNode(OurWorld.World.TacticalArenaMap.SiteACenterLocal);
+                int siteBNode = OurWorld.World.TacticalArenaMap.NearestNode(OurWorld.World.TacticalArenaMap.SiteBCenterLocal);
+                int redNode = OurWorld.World.TacticalArenaMap.NearestNode(OurWorld.World.TacticalArenaMap.RedSpawns[0]);
+
+                Assert.Greater(OurWorld.World.TacticalArenaMap.Path(blueNode, siteANode).Count, 0, "Bots must have a valid path from Blue Spawn to Site A");
+                Assert.Greater(OurWorld.World.TacticalArenaMap.Path(blueNode, siteBNode).Count, 0, "Bots must have a valid path from Blue Spawn to Site B");
+                Assert.Greater(OurWorld.World.TacticalArenaMap.Path(redNode, siteANode).Count, 0, "Red Bots must have a valid path to Site A for defuse");
+                Assert.Greater(OurWorld.World.TacticalArenaMap.Path(redNode, siteBNode).Count, 0, "Red Bots must have a valid path to Site B for defuse");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(tempRoot);
+            }
+        }
     }
 }

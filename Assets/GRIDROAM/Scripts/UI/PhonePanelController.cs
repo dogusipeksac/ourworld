@@ -221,12 +221,29 @@ namespace OurWorld.UI
             if (jobSelectButtons != null)
             {
                 JobType[] types = { JobType.PizzaDelivery, JobType.Taxi, JobType.StreetCleanup, JobType.HousePainting };
+                OurWorldIconId[] jobIcons =
+                {
+                    OurWorldIconId.FoodBurger,
+                    OurWorldIconId.GarageTurbo,
+                    OurWorldIconId.FarmBasket,
+                    OurWorldIconId.GarageWrench
+                };
                 for (int i = 0; i < jobSelectButtons.Length && i < types.Length; i++)
                 {
                     JobType captured = types[i];
                     if (jobSelectButtons[i] != null)
                     {
                         jobSelectButtons[i].onClick.AddListener(() => PinJobLocation(captured));
+                        OurWorldItemIcons.AttachLeftIconBadge(jobSelectButtons[i].transform,
+                            OurWorldItemIcons.Get(jobIcons[i]), 38f, 10f, new Color(0.96f, 0.78f, 0.28f, 0.42f));
+                        Text jLbl = jobSelectButtons[i].GetComponentInChildren<Text>(true);
+                        if (jLbl != null)
+                        {
+                            jLbl.alignment = TextAnchor.MiddleLeft;
+                            RectTransform jrt = jLbl.rectTransform;
+                            jrt.offsetMin = new Vector2(56f, jrt.offsetMin.y);
+                            jrt.offsetMax = new Vector2(-10f, jrt.offsetMax.y);
+                        }
                     }
                 }
             }
@@ -646,7 +663,7 @@ namespace OurWorld.UI
                 ("Saat Kulesi","Clock Tower",  new Vector3(   0f, 0.2f, 136f), new Color(0.96f, 0.56f, 0.28f)),
                 ("Havadis Sk.","Havadis St.",  new Vector3( -16f, 0.2f, 186f), new Color(0.14f, 0.78f, 0.70f)),
                 ("Kadife Sk.", "Kadife St.",   new Vector3( -12f, 0.2f,-186f), new Color(0.14f, 0.78f, 0.70f)),
-                ("Poligon",    "Range",        new Vector3(  92f, 0.2f,-214f), new Color(0.96f, 0.68f, 0.20f)),
+                ("4v4 Arena",  "4v4 Arena",    new Vector3(  96f, 0.2f,-206f), new Color(0.96f, 0.44f, 0.20f)),
                 ("Spor",       "Sports",       new Vector3( -14f, 0.2f, -29f), new Color(0.92f, 0.44f, 0.36f)),
                 ("Evim No:48", "Home No:48",   new Vector3( -62f, 0.2f,   4f), new Color(0.82f, 0.88f, 0.96f)),
                 ("Kent Meyd.", "City Square",  new Vector3( 172f, 0.2f, 184f), new Color(0.26f, 0.72f, 0.98f)),
@@ -905,9 +922,9 @@ namespace OurWorld.UI
             {
                 probe = new Vector3(-115f, 0.25f, 54.5f); // Hamidiye Oto Galeri Delivery Bay
             }
-            else if (probe.x >= 66f && probe.x <= 138f && probe.z >= -342f && probe.z <= -216f)
+            else if (probe.x >= 62f && probe.x <= 130f && probe.z >= -270f && probe.z <= -211f)
             {
-                probe = new Vector3(92f, 0.22f, -210f); // Aydos Shooting Range Parking Pad
+                probe = new Vector3(96f, 0.22f, -206f); // 4v4 Tactical Arena Entrance Plaza
             }
             else if (probe.x >= 244f && probe.x <= 284f && probe.z >= -138f && probe.z <= -98f)
             {

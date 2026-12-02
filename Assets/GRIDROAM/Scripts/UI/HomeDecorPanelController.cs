@@ -151,7 +151,16 @@ namespace OurWorld.UI
             OurWorldUiKit.AddDividerLine(card.transform, new Vector2(0f, 1f), new Vector2(1f, 1f),
                 new Vector2(36f, -88f), new Vector2(-36f, -86.5f));
 
-            // 2 columns x 3 rows grid of 6 real Blender furniture/property upgrades!
+            // 2 columns x 3 rows grid of 6 real Blender furniture/property upgrades — each with illustrated icon!
+            OurWorldIconId[] decorIcons =
+            {
+                OurWorldIconId.DecorSofa,
+                OurWorldIconId.DecorTv,
+                OurWorldIconId.DecorAquarium,
+                OurWorldIconId.DecorBookshelf,
+                OurWorldIconId.DecorRug,
+                OurWorldIconId.DecorMangal
+            };
             for (int i = 0; i < 6; i++)
             {
                 int idx = i;
@@ -164,6 +173,9 @@ namespace OurWorld.UI
                     new Vector2(x, y), new Vector2(604f, 194f), OurWorldUiKit.SurfaceBg, OurWorldUiKit.SubCardSprite);
                 OurWorldUiKit.AddHairlineBorder(itemCard.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
                 _cardBgs[i] = itemCard.GetComponent<Image>();
+
+                OurWorldItemIcons.AttachLeftIconBadge(itemCard.transform, OurWorldItemIcons.Get(decorIcons[i]),
+                    108f, 16f, new Color(AccentTeal.r, AccentTeal.g, AccentTeal.b, 0.36f));
 
                 Button btn = itemCard.AddComponent<Button>();
                 btn.targetGraphic = _cardBgs[i];
@@ -180,17 +192,17 @@ namespace OurWorld.UI
                 });
 
                 _cardTitles[i] = CreateText("Title", itemCard.transform, new Vector2(0f, 1f), new Vector2(1f, 1f),
-                    new Vector2(22f, -16f), new Vector2(-44f, 38f), 23, FontStyle.Bold, TextLight, TextAnchor.MiddleLeft);
+                    new Vector2(138f, -16f), new Vector2(-156f, 38f), 22, FontStyle.Bold, TextLight, TextAnchor.MiddleLeft);
                 _cardTitles[i].rectTransform.pivot = new Vector2(0f, 1f);
 
                 _cardDescs[i] = CreateText("Desc", itemCard.transform, new Vector2(0f, 1f), new Vector2(1f, 1f),
-                    new Vector2(22f, -58f), new Vector2(-44f, 68f), 17, FontStyle.Normal, TextMuted, TextAnchor.UpperLeft);
+                    new Vector2(138f, -58f), new Vector2(-156f, 68f), 16, FontStyle.Normal, TextMuted, TextAnchor.UpperLeft);
                 _cardDescs[i].rectTransform.pivot = new Vector2(0f, 1f);
                 _cardDescs[i].horizontalOverflow = HorizontalWrapMode.Wrap;
-                _cardDescs[i].lineSpacing = 1.24f;
+                _cardDescs[i].lineSpacing = 1.22f;
 
                 GameObject pill = CreateRect("PricePill", itemCard.transform, new Vector2(0f, 0f), new Vector2(0f, 0f),
-                    new Vector2(22f, 16f), new Vector2(236f, 42f), AccentTeal, OurWorldUiKit.PillSprite);
+                    new Vector2(138f, 16f), new Vector2(236f, 42f), AccentTeal, OurWorldUiKit.PillSprite);
                 ((RectTransform)pill.transform).pivot = new Vector2(0f, 0f);
                 _cardPriceLabels[i] = CreateText("PriceTxt", pill.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 19, FontStyle.Bold, OurWorldUiKit.InkDark, TextAnchor.MiddleCenter);
             }

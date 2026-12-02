@@ -1,41 +1,41 @@
 {
-  "version": "1.0.13",
-  "buildCode": 13,
-  "headerTr": "YENİ SÜRÜM · v1.0.13",
-  "headerEn": "WHAT'S NEW · v1.0.13",
+  "version": "1.0.14",
+  "buildCode": 14,
+  "headerTr": "YENİ SÜRÜM · v1.0.14",
+  "headerEn": "WHAT'S NEW · v1.0.14",
   "items": [
     {
-      "id": "realistic_jobs_and_feel",
+      "id": "tactical_arena_4v4",
       "category": "mechanic",
-      "requestedBy": "Simülasyon & Mahalle Severler",
-      "titleTr": "Gerçekçi İş Mekanikleri, Fiziksel Animasyonlar & Hissiyat!",
-      "titleEn": "Realistic Job Mechanics, Physical Work Motions & Tactile Feel!",
-      "descriptionTr": "Pizza teslimatında 92°C sıcaklık takibi, bagaj kasası ve zile basıp elden teslim bahşişi; Takside kapıya yürüyen 3D kabin içi yolcu ve % Konfor; No:73 Oto Tamir'de havalı somun sökme tabancası, kıvılcım ve sprey boya; ruloyla duvar boyama ve maşayla sokak temizliği eklendi!",
-      "descriptionEn": "Pizza delivery now tracks 92°C heat, trunk cargo & doorbell handoff tips; Taxi features real walk-up boarding, 3D seated cabin passengers & % Comfort; No:73 Garage adds pneumatic wrench bursts, sparks & spray paint; plus wall-roller painting & litter tongs!",
-      "tagsTr": [ "92°C Sıcak Pizza", "Kabin İçi Taksi Yolcusu", "Fiziksel Ustalık & Sesler" ],
-      "tagsEn": [ "92°C Hot Pizza", "3D Seated Passenger", "Tactile Work & Foley" ]
+      "requestedBy": "Aksiyon & Rekabet Severler",
+      "titleTr": "YENİ: 4v4 Taktik Arena (CS Tarzı FPS/TPS Maçlar!)",
+      "titleEn": "NEW: 4v4 Tactical Arena (CS-Style FPS/TPS Matches!)",
+      "descriptionTr": "Sen + 3 dost bot vs 4 düşman bota karşı 9 turluk taktik arena! 6 silah (USP 9mm, Nova 12G, MP7, AK-47, M4A1-S, AWP 8x dürbün), HE/Sis/Flaş bombaları, A/B bomba kurma & çözme, çok katlı arena, FPS/TPS geçişi, eğilme, zıplama ve gerçekçi silah tutuş animasyonları.",
+      "descriptionEn": "Team up with 3 ally bots vs 4 enemy bots in 9-round tactical matches! 6 weapons (USP 9mm, Nova 12G, MP7, AK-47, M4A1-S, AWP 8x scope), HE/Smoke/Flash grenades, Site A/B C4 plant & defuse, multi-level arena, FPS/TPS toggle, crouch, jump & lifelike weapon hold animations.",
+      "tagsTr": [ "4v4 Bot Takımları", "6 Silah · 3 Bomba", "FPS / TPS & A/B Site" ],
+      "tagsEn": [ "4v4 Bot Squads", "6 Weapons · 3 Grenades", "FPS / TPS & Site A/B" ]
     },
     {
-      "id": "sultanbeyli_act2_stories",
-      "category": "world",
-      "requestedBy": "Hikâye & Esnaf Kültürü Tutkunları",
-      "titleTr": "Yeni Sultanbeyli Mahalle Hikâyeleri & Doğal Karakter Hareketleri",
-      "titleEn": "New Neighborhood Story Arcs & Lifelike Character Motion",
-      "descriptionTr": "Taş Fırın Sabahı, Fatih Bulvarı Yol Yardım Ustası ve Mahalle Esnaf Defteri görev zincirleri eklendi! Elde koli taşıma ağırlığı, araç kapısı süspansiyon esnemesi, esnaf selamlaşmaları, temiz sürüş ustalığı bonusu ve yenilenen akıcı karakter animasyonlarıyla sokaklar çok daha canlı.",
-      "descriptionEn": "Experience 3 new grounded story arcs: Stone Bakery Dawn, Boulevard Roadside Assist & Tradesman's Ledger! Weighted crate carrying, car door suspension jolt, face-to-face greetings, +15% clean-driving bonus & natural motion bring every street to life.",
-      "tagsTr": [ "3 Yeni Esnaf Hikâyesi", "Koli Taşıma & Süspansiyon", "+%15 Temiz Sürüş" ],
-      "tagsEn": [ "3 New Story Arcs", "Weighted Carry & Jolt", "+15% Clean Driving" ]
-    },
-    {
-      "id": "atlas_avm_5floors",
-      "category": "world",
+      "id": "universal_item_icons",
+      "category": "ui",
       "requestedBy": "OurWorld Topluluğu",
-      "titleTr": "5 Katlı Hamidiye Atlas AVM · 18 Gerçek Mağaza!",
-      "titleEn": "5-Level Hamidiye Atlas Mall · 18 Walk-In Stores!",
-      "descriptionTr": "Panoramik cam asansör ve yürüyen merdivenlerle 5 katı gez: 5M Atlas Market, StarBean Coffee, Kahve Diyarı, Atlas Waikiki (8 ceket stili), TeknoCell, 6 restoranlı Yemek Katı, CineAtlas canlı sinema gösterimi, JoyPark arcade ve Ennjoy çatı teras kafe!",
-      "descriptionEn": "Explore 5 levels via glass panoramic elevator & escalators: 5M Market, StarBean Coffee, Atlas Waikiki (8 jacket styles), TeknoCell, 6-restaurant Food Court, live CineAtlas Movie Theater, JoyPark Arcade & Ennjoy Rooftop Cafe!",
-      "tagsTr": [ "18 Gerçek Mağaza", "CineAtlas Sinema", "Panoramik Asansör" ],
-      "tagsEn": [ "18 Walk-In Stores", "CineAtlas Theater", "Glass Elevator" ]
+      "titleTr": "Her Ekranda Çizimli Eşya, Silah & Araç İkonları!",
+      "titleEn": "Illustrated Weapon, Vehicle & Item Icons Everywhere!",
+      "descriptionTr": "Silah satın alma menüsü, aktif silah HUD göstergesi, Oto Galeri araç silüetleri, Garaj modifiye parçaları, Ev Dekorasyonu, Çiftlik & Atölye, AVM mağazaları, Sırt Çantası, Berber & Stil ve Günlük Görev kartlarının tamamına özel çizimli ikonlar eklendi!",
+      "descriptionEn": "Added crisp illustrated icons across the Tactical Buy Menu, active weapon HUD, Auto Gallery vehicle profiles, Garage parts, Home Decor, Farm & Workshop, Mall stores, Backpack, Barber & Style, Sports, and Daily Quests!",
+      "tagsTr": [ "Silah & Araç Çizimleri", "Tüm Mağaza & Paneller", "Sıfır Düz Yazı Kartı" ],
+      "tagsEn": [ "Weapon & Car Profiles", "Every Shop & Panel", "Zero Plain-Text Cards" ]
+    },
+    {
+      "id": "living_farm_and_neighborhood",
+      "category": "world",
+      "requestedBy": "Simülasyon & Yaşam Tutkunları",
+      "titleTr": "Gerçek Zamanlı Çiftlik Atölyesi, Tamir Mini Oyunları & Yaşayan Mahalle",
+      "titleEn": "Real-Time Farm Workshop, Repair Mini-Games & Living Streets",
+      "descriptionTr": "Gerçek saatle büyüyen ekinler, Mandıra & Salça/Reçel üretim kazanları, sipariş panosu, el becerisi isteyen oto tamir mini oyunları, meslek saatlerine göre yaşayan mahalle sakinleri ve 5 katlı Hamidiye Atlas AVM.",
+      "descriptionEn": "Real-time crops, Dairy & Preserve production stations, village order board, hands-on auto repair mini-games, daily citizen routines, and the 5-level Hamidiye Atlas Mall.",
+      "tagsTr": [ "Mandıra & Siparişler", "Oto Tamir Mini Oyunları", "5 Katlı Atlas AVM" ],
+      "tagsEn": [ "Dairy & Order Board", "Repair Mini-Games", "5-Level Atlas Mall" ]
     },
     {
       "id": "your_name_next",

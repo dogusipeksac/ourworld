@@ -25,6 +25,8 @@ namespace OurWorld.UI
         [SerializeField] private Button closeButton;
         [SerializeField] private Text closeLabel;
 
+        private readonly Image[] _itemIcons = new Image[5];
+
         private enum ShopOfferKind
         {
             Energy,
@@ -458,6 +460,27 @@ namespace OurWorld.UI
                     if (itemButtons != null && i < itemButtons.Length && itemButtons[i] != null)
                     {
                         itemButtons[i].interactable = !alreadyOwned && money >= off.Price;
+                        Sprite iconSprite = OurWorldItemIcons.GetForText(off.LabelTr);
+                        if (i < _itemIcons.Length)
+                        {
+                            if (_itemIcons[i] == null)
+                            {
+                                _itemIcons[i] = OurWorldItemIcons.AttachLeftIconBadge(
+                                    itemButtons[i].transform, iconSprite, 44f, 10f,
+                                    new Color(0.96f, 0.78f, 0.28f, 0.42f));
+                                if (itemLabels[i] != null)
+                                {
+                                    itemLabels[i].alignment = TextAnchor.MiddleLeft;
+                                    RectTransform lrt = itemLabels[i].rectTransform;
+                                    lrt.offsetMin = new Vector2(64f, lrt.offsetMin.y);
+                                    lrt.offsetMax = new Vector2(-12f, lrt.offsetMax.y);
+                                }
+                            }
+                            else
+                            {
+                                _itemIcons[i].sprite = iconSprite;
+                            }
+                        }
                     }
                 }
             }

@@ -327,8 +327,8 @@ namespace OurWorld.UI
             if (_navSportsSubLabel != null)
             {
                 _navSportsSubLabel.text = isEn
-                    ? "Football, tennis, basketball, swim race & range"
-                    : "Futbol, tenis, basketbol, yüzme ve poligon";
+                    ? "Football, tennis, basketball, swim race & 4v4 arena"
+                    : "Futbol, tenis, basketbol, yüzme ve 4v4 arena";
             }
 
             if (_navSettingsLabel != null) _navSettingsLabel.text = Tr("ui.menu.nav_settings", "Ayarlar & Dünya");

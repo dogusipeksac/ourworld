@@ -2639,7 +2639,7 @@
     },
     {
       "key": "sports.shooting.controls",
-      "value": "Drag/Mouse: Aim · Left Click/F: Fire · Right Click/Space: ADS/Scope · R: Reload · 1-4: Weapon · Shift: Hold Breath · E: Exit"
+      "value": "WASD: Move · Shift: Sprint · C: Crouch · Space: Jump · V: FPS/TPS · G/H/T: HE/Smoke/Flash · R: Reload · 1-6: Gun · B: Buy · F: C4 · Tab: Score"
     },
     {
       "key": "sports.tennis.title",

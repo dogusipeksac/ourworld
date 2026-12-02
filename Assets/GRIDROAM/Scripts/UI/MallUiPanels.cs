@@ -374,6 +374,14 @@ namespace OurWorld.UI
             vlg.childForceExpandHeight = true;
 
             string[] names = isEn ? FloorNamesEn : FloorNamesTr;
+            OurWorldIconId[] floorIcons =
+            {
+                OurWorldIconId.GenericBag,
+                OurWorldIconId.StyleJacket,
+                OurWorldIconId.FoodBurger,
+                OurWorldIconId.ShopTicket,
+                OurWorldIconId.DecorMangal
+            };
             for (int f = 4; f >= 0; f--)
             {
                 int floorIndex = f;
@@ -385,15 +393,16 @@ namespace OurWorld.UI
                     ? (isEn ? $"●  {names[floorIndex]}  (Here)" : $"●  {names[floorIndex]}  (Buradasın)")
                     : $"▲  {names[floorIndex]}";
 
-                OurWorldUiKit.CreatePillButton(
+                Button fBtn = OurWorldUiKit.CreatePillButton(
                     $"FloorBtn_{floorIndex}", _contentRoot, label, 20, bg, txtCol, border, out Text lbl, () =>
                     {
                         Close();
                         onFloorSelected?.Invoke(floorIndex);
                     });
+                OurWorldItemIcons.AttachLeftIconBadge(fBtn.transform, OurWorldItemIcons.Get(floorIcons[floorIndex]), 44f, 14f, border);
                 lbl.alignment = TextAnchor.MiddleLeft;
                 RectTransform lRt = lbl.rectTransform;
-                lRt.offsetMin = new Vector2(24f, 4f);
+                lRt.offsetMin = new Vector2(70f, 4f);
                 lRt.offsetMax = new Vector2(-24f, -4f);
             }
 
@@ -434,17 +443,11 @@ namespace OurWorld.UI
                     OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite,
                         alreadyOwned ? OurWorldUiKit.AccentTeal : OurWorldUiKit.BorderSubtle);
 
-                    // Left color accent badge
-                    GameObject sw = new GameObject("Badge", typeof(RectTransform), typeof(Image));
-                    sw.transform.SetParent(row.transform, false);
-                    RectTransform swRt = (RectTransform)sw.transform;
-                    swRt.anchorMin = new Vector2(0f, 0.5f);
-                    swRt.anchorMax = new Vector2(0f, 0.5f);
-                    swRt.pivot = new Vector2(0f, 0.5f);
-                    swRt.anchoredPosition = new Vector2(16f, 0f);
-                    swRt.sizeDelta = new Vector2(14f, 76f);
-                    OurWorldUiKit.ApplyRounded(sw.GetComponent<Image>(), OurWorldUiKit.PillSprite,
-                        item.SwatchColor.a > 0.05f ? item.SwatchColor : catalog.AccentColor);
+                    // Illustrated item icon badge on the left
+                    Color itemAccent = item.SwatchColor.a > 0.05f ? item.SwatchColor : catalog.AccentColor;
+                    Sprite itemIcon = OurWorldItemIcons.GetForText($"{item.SpecialUpgradeId} {item.NameTr} {item.NameEn} {catalog.ShopId}");
+                    OurWorldItemIcons.AttachLeftIconBadge(row.transform, itemIcon, 74f, 14f,
+                        new Color(itemAccent.r, itemAccent.g, itemAccent.b, 0.55f));
 
                     string name = isEn ? item.NameEn : item.NameTr;
                     string desc = isEn ? item.DescEn : item.DescTr;
@@ -455,8 +458,8 @@ namespace OurWorld.UI
 
                     Text t = OurWorldUiKit.CreateStretchText(
                         "Label", row.transform,
-                        $"<b>{name}</b>\n<size=16><color=#B8CBD9>{desc}</color></size>\n<size=18><color=#{hexCol}><b>{priceTag}</b></color></size>",
-                        21, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, 44f, 8f);
+                        $"<b>{name}</b>\n<size=15><color=#B8CBD9>{desc}</color></size>\n<size=18><color=#{hexCol}><b>{priceTag}</b></color></size>",
+                        20, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, 100f, 8f);
                     t.supportRichText = true;
 
                     Button btn = row.AddComponent<Button>();
@@ -606,19 +609,8 @@ namespace OurWorld.UI
                 OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite,
                     active ? OurWorldUiKit.AccentTeal : OurWorldUiKit.BorderSubtle);
 
-                GameObject sw = new GameObject("Swatch", typeof(RectTransform), typeof(Image));
-                sw.transform.SetParent(row.transform, false);
-                RectTransform swRt = (RectTransform)sw.transform;
-                swRt.anchorMin = new Vector2(0f, 0.5f);
-                swRt.anchorMax = new Vector2(0f, 0.5f);
-                swRt.pivot = new Vector2(0f, 0.5f);
-                swRt.anchoredPosition = new Vector2(18f, 0f);
-                swRt.sizeDelta = new Vector2(54f, 54f);
-                Image swImg = sw.GetComponent<Image>();
-                swImg.sprite = OurWorldUiKit.CircleSprite;
-                swImg.color = swatch;
-                swImg.raycastTarget = false;
-                OurWorldUiKit.AddHairlineBorder(sw.transform, OurWorldUiKit.CircleOutlineSprite, new Color(1f, 1f, 1f, 0.45f));
+                Image jacketIc = OurWorldItemIcons.AttachLeftIconBadge(row.transform, OurWorldItemIcons.Get(OurWorldIconId.StyleJacket), 64f, 14f, swatch);
+                jacketIc.color = Color.Lerp(swatch, Color.white, 0.22f);
 
                 string title = idx < names.Length ? names[idx] : $"Stil #{idx + 1}";
                 string tag = active
@@ -628,7 +620,7 @@ namespace OurWorld.UI
                 Text t = OurWorldUiKit.CreateStretchText(
                     "Label", row.transform,
                     $"{title}\n<size=17><color=#{(active ? "24C7B3" : "F7BF3D")}>{tag}</color></size>",
-                    22, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, 88f, 8f);
+                    21, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, 92f, 8f);
                 t.supportRichText = true;
 
                 Button btn = row.AddComponent<Button>();
@@ -715,8 +707,8 @@ namespace OurWorld.UI
             {
                 int movieIdx = i;
                 int price = movies[i].price;
-                OurWorldUiKit.CreatePillButton(
-                    $"MovieBtn_{i}", _contentRoot, isEn ? movies[i].en : movies[i].tr, 21,
+                Button mBtn = OurWorldUiKit.CreatePillButton(
+                    $"MovieBtn_{i}", _contentRoot, isEn ? movies[i].en : movies[i].tr, 20,
                     OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentGold, out Text lbl, () =>
                     {
                         SaveManager sm = SaveManager.Instance;
@@ -731,9 +723,10 @@ namespace OurWorld.UI
                         Close();
                         onWatchMovie?.Invoke(movieIdx);
                     });
+                OurWorldItemIcons.AttachLeftIconBadge(mBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.ShopTicket), 56f, 16f, OurWorldUiKit.AccentGold);
                 lbl.alignment = TextAnchor.MiddleLeft;
-                lbl.rectTransform.offsetMin = new Vector2(26f, 4f);
-                lbl.rectTransform.offsetMax = new Vector2(-26f, -4f);
+                lbl.rectTransform.offsetMin = new Vector2(84f, 4f);
+                lbl.rectTransform.offsetMax = new Vector2(-24f, -4f);
             }
 
             OpenModal();

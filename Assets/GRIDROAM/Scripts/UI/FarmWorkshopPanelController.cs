@@ -219,10 +219,18 @@ namespace OurWorld.UI
                 new Vector2(36f, y), new Vector2(588f, 278f), OurWorldUiKit.SurfaceBg, OurWorldUiKit.SubCardSprite);
             OurWorldUiKit.AddHairlineBorder(box.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
 
+            OurWorldIconId machIconId = kind == FarmMachineKind.Dairy ? OurWorldIconId.FarmDairy : OurWorldIconId.FarmJar;
+            Image mBadge = OurWorldItemIcons.AttachLeftIconBadge(box.transform, OurWorldItemIcons.Get(machIconId), 68f, 16f,
+                new Color(AccentTeal.r, AccentTeal.g, AccentTeal.b, 0.38f));
+            RectTransform mBadgeRoot = (RectTransform)mBadge.transform.parent;
+            mBadgeRoot.anchorMin = mBadgeRoot.anchorMax = new Vector2(0f, 1f);
+            mBadgeRoot.pivot = new Vector2(0f, 1f);
+            mBadgeRoot.anchoredPosition = new Vector2(16f, -16f);
+
             ui.Name = CreateText("Name", box.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(20f, -12f), new Vector2(548f, 36f), 25, FontStyle.Bold, TextLight, TextAnchor.MiddleLeft);
+                new Vector2(96f, -12f), new Vector2(472f, 36f), 24, FontStyle.Bold, TextLight, TextAnchor.MiddleLeft);
             ui.Status = CreateText("Status", box.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(20f, -50f), new Vector2(548f, 58f), 19, FontStyle.Normal, TextMuted, TextAnchor.UpperLeft);
+                new Vector2(96f, -50f), new Vector2(472f, 58f), 18, FontStyle.Normal, TextMuted, TextAnchor.UpperLeft);
 
             FarmProductionManager.RecipesFor(kind, _recipeBuffer);
             for (int r = 0; r < 2; r++)
@@ -230,7 +238,10 @@ namespace OurWorld.UI
                 int idx = r;
                 ui.RecipeOutputs[r] = r < _recipeBuffer.Count ? _recipeBuffer[r].Output : FarmItem.Yogurt;
                 ui.RecipeBtns[r] = CreateButton($"Recipe_{r}", box.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(16f + r * 188f, -118f), new Vector2(178f, 146f), CardBg, "", 18, out ui.RecipeLabels[r]);
+                    new Vector2(16f + r * 188f, -118f), new Vector2(178f, 146f), CardBg, "", 15, out ui.RecipeLabels[r]);
+                Sprite recSprite = OurWorldItemIcons.GetForText(FarmItems.Name(ui.RecipeOutputs[r], false));
+                OurWorldItemIcons.AttachTopIcon(ui.RecipeBtns[r].transform, recSprite, new Vector2(42f, 42f), 6f);
+                ui.RecipeLabels[r].rectTransform.offsetMax = new Vector2(-8f, -48f);
                 ui.RecipeBtns[r].onClick.AddListener(() =>
                 {
                     FarmProductionManager.TryStart(ui.RecipeOutputs[idx], out string msg);
@@ -239,7 +250,9 @@ namespace OurWorld.UI
             }
 
             ui.ActionBtn = CreateButton("Action", box.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(392f, -118f), new Vector2(180f, 146f), AccentTeal, "", 20, out ui.ActionLabel);
+                new Vector2(392f, -118f), new Vector2(180f, 146f), AccentTeal, "", 18, out ui.ActionLabel);
+            OurWorldItemIcons.AttachTopIcon(ui.ActionBtn.transform, OurWorldItemIcons.Get(machIconId), new Vector2(46f, 46f), 8f);
+            ui.ActionLabel.rectTransform.offsetMax = new Vector2(-8f, -54f);
             ui.ActionBtn.onClick.AddListener(() =>
             {
                 string msg;
@@ -258,8 +271,11 @@ namespace OurWorld.UI
             OurWorldUiKit.AddHairlineBorder(box.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
             ui.Bg = box.GetComponent<Image>();
 
+            OurWorldItemIcons.AttachLeftIconBadge(box.transform, OurWorldItemIcons.Get(OurWorldIconId.FarmBasket), 68f, 14f,
+                new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.36f));
+
             ui.Body = CreateText("Body", box.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(18f, -12f), new Vector2(392f, 158f), 19, FontStyle.Normal, TextLight, TextAnchor.UpperLeft);
+                new Vector2(92f, -12f), new Vector2(320f, 158f), 18, FontStyle.Normal, TextLight, TextAnchor.UpperLeft);
             ui.Body.supportRichText = true;
             ui.Body.lineSpacing = 1.12f;
 

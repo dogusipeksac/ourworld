@@ -458,24 +458,23 @@ namespace OurWorld.UI
 
             Color accent = GetCategoryColor(item);
 
-            // Colored left category pill strip
-            GameObject bar = new GameObject("AccentBar", typeof(RectTransform), typeof(Image));
-            bar.transform.SetParent(card.transform, false);
-            SetAnchoredRect((RectTransform)bar.transform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(10f, 14f), new Vector2(18f, -14f));
-            OurWorldUiKit.ApplyRounded(bar.GetComponent<Image>(), OurWorldUiKit.PillSprite, accent);
+            // Illustrated item icon badge on the left of the card
+            Sprite itemSprite = OurWorldItemIcons.GetForText($"{item.ItemId} {item.NameTr} {item.NameEn}");
+            OurWorldItemIcons.AttachLeftIconBadge(card.transform, itemSprite, 70f, 14f,
+                new Color(accent.r, accent.g, accent.b, 0.55f));
 
             // Item name + quantity
             string title = en ? item.NameEn : item.NameTr;
             string farmSuffix = item.IsFromFarm ? (en ? " · Farm" : " · Çiftlik") : string.Empty;
-            Text nameTxt = CreateText("Name", card.transform, font, $"{title}  ×{item.Count}", 19, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
-            SetAnchoredRect(nameTxt.rectTransform, new Vector2(0f, 0.50f), new Vector2(1f, 1f), new Vector2(28f, 0f), new Vector2(-124f, -6f));
+            Text nameTxt = CreateText("Name", card.transform, font, $"{title}  ×{item.Count}", 18, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+            SetAnchoredRect(nameTxt.rectTransform, new Vector2(0f, 0.50f), new Vector2(1f, 1f), new Vector2(96f, 0f), new Vector2(-120f, -6f));
 
             // Exact stat benefits
             string statStr = en
                 ? $"+{Mathf.RoundToInt(item.HungerRestore)} Food · +{Mathf.RoundToInt(item.EnergyRestore)} Energy · +{Mathf.RoundToInt(item.HealthRestore)} HP{farmSuffix}"
                 : $"+{Mathf.RoundToInt(item.HungerRestore)} Tokluk · +{Mathf.RoundToInt(item.EnergyRestore)} Enerji · +{Mathf.RoundToInt(item.HealthRestore)} Can{farmSuffix}";
-            Text statTxt = CreateText("Stats", card.transform, font, statStr, 14, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
-            SetAnchoredRect(statTxt.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.50f), new Vector2(28f, 8f), new Vector2(-124f, 2f));
+            Text statTxt = CreateText("Stats", card.transform, font, statStr, 13, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
+            SetAnchoredRect(statTxt.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.50f), new Vector2(96f, 8f), new Vector2(-120f, 2f));
 
             bool isDrink = item.ConsumeKind == ConsumeAnimKind.DrinkWater || item.ConsumeKind == ConsumeAnimKind.DrinkHotCup;
             string btnLabel = isDrink ? (en ? "Drink" : "İç") : (en ? "Eat" : "Ye");

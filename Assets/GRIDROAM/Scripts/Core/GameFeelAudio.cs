@@ -50,6 +50,8 @@ namespace OurWorld.Core
         private AudioClip _sprayPaintClip;
         private AudioClip _trashBagClip;
         private AudioClip _heavyCrateClip;
+        private AudioClip _bombBeepClip;
+        private AudioClip _bombExplosionClip;
         private Coroutine _hitstopRoutine;
         private Material _burstMat;
         private float _lastHornTime = -99f;
@@ -118,6 +120,8 @@ namespace OurWorld.Core
             _sprayPaintClip = BuildSprayPaintClip(sr);
             _trashBagClip = BuildTrashBagClip(sr);
             _heavyCrateClip = BuildHeavyCrateClip(sr);
+            _bombBeepClip = BuildBombBeepClip(sr);
+            _bombExplosionClip = BuildBombExplosionClip(sr);
 
             Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
             if (urpLit == null) urpLit = Shader.Find("Sprites/Default");
@@ -165,6 +169,8 @@ namespace OurWorld.Core
             if (_sprayPaintClip != null) Destroy(_sprayPaintClip);
             if (_trashBagClip != null) Destroy(_trashBagClip);
             if (_heavyCrateClip != null) Destroy(_heavyCrateClip);
+            if (_bombBeepClip != null) Destroy(_bombBeepClip);
+            if (_bombExplosionClip != null) Destroy(_bombExplosionClip);
             if (_hitstopRoutine != null)
             {
                 StopCoroutine(_hitstopRoutine);
@@ -299,26 +305,67 @@ namespace OurWorld.Core
 
         public static void PlayGunshotPistol(bool suppressed = false)
         {
+            PlayGunshotPistolScaled(1f, suppressed);
+        }
+
+        public static void PlayGunshotPistolScaled(float volumeScale, bool suppressed = false)
+        {
             GameFeelAudio inst = EnsureInstance();
-            inst.PlayOneShotPitched(suppressed ? inst._gunSuppressedClip : inst._gunPistolClip, suppressed ? 0.36f : 0.56f, 0.96f, 1.05f);
+            float v = Mathf.Clamp01(volumeScale) * (suppressed ? 0.36f : 0.56f);
+            if (v < 0.02f) return;
+            inst.PlayOneShotPitched(suppressed ? inst._gunSuppressedClip : inst._gunPistolClip, v, 0.96f, 1.05f);
         }
 
         public static void PlayGunshotShotgun()
         {
+            PlayGunshotShotgunScaled(1f);
+        }
+
+        public static void PlayGunshotShotgunScaled(float volumeScale)
+        {
             GameFeelAudio inst = EnsureInstance();
-            inst.PlayOneShotPitched(inst._gunShotgunClip, 0.66f, 0.94f, 1.04f);
+            float v = Mathf.Clamp01(volumeScale) * 0.66f;
+            if (v < 0.02f) return;
+            inst.PlayOneShotPitched(inst._gunShotgunClip, v, 0.94f, 1.04f);
         }
 
         public static void PlayGunshotCarbine(bool muzzleBrake = false)
         {
+            PlayGunshotCarbineScaled(1f, muzzleBrake);
+        }
+
+        public static void PlayGunshotCarbineScaled(float volumeScale, bool muzzleBrake = false)
+        {
             GameFeelAudio inst = EnsureInstance();
-            inst.PlayOneShotPitched(inst._gunCarbineClip, muzzleBrake ? 0.52f : 0.58f, 0.95f, 1.06f);
+            float v = Mathf.Clamp01(volumeScale) * (muzzleBrake ? 0.52f : 0.58f);
+            if (v < 0.02f) return;
+            inst.PlayOneShotPitched(inst._gunCarbineClip, v, 0.95f, 1.06f);
         }
 
         public static void PlayGunshotSniper()
         {
+            PlayGunshotSniperScaled(1f);
+        }
+
+        public static void PlayGunshotSniperScaled(float volumeScale)
+        {
             GameFeelAudio inst = EnsureInstance();
-            inst.PlayOneShotPitched(inst._gunSniperClip, 0.70f, 0.96f, 1.03f);
+            float v = Mathf.Clamp01(volumeScale) * 0.70f;
+            if (v < 0.02f) return;
+            inst.PlayOneShotPitched(inst._gunSniperClip, v, 0.96f, 1.03f);
+        }
+
+        public static void PlayBombBeep(float pitch = 1.0f, float volume = 0.42f)
+        {
+            GameFeelAudio inst = EnsureInstance();
+            float p = Mathf.Clamp(pitch, 0.75f, 1.55f);
+            inst.PlayOneShotPitched(inst._bombBeepClip, Mathf.Clamp01(volume), p, p);
+        }
+
+        public static void PlayBombExplosion()
+        {
+            GameFeelAudio inst = EnsureInstance();
+            inst.PlayOneShotPitched(inst._bombExplosionClip, 0.78f, 0.94f, 1.04f);
         }
 
         public static void PlaySteelPlatePing(int combo = 1)
@@ -1277,6 +1324,52 @@ namespace OurWorld.Core
             }
             ApplyFade(data, sr, 5f);
             AudioClip clip = AudioClip.Create("SFX_HeavyCrateThud", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildBombBeepClip(int sr)
+        {
+            int len = Mathf.RoundToInt(sr * 0.085f);
+            float[] data = new float[len];
+            double ph1 = 0.0, ph2 = 0.0;
+            for (int i = 0; i < len; i++)
+            {
+                float u = i / (float)len;
+                ph1 += (2.0 * Math.PI * 2480.0) / sr;
+                ph2 += (2.0 * Math.PI * 4960.0) / sr;
+                float env = Mathf.Sin(Mathf.Clamp01(u) * Mathf.PI);
+                env = Mathf.Pow(Mathf.Max(0f, env), 0.45f);
+                data[i] = Mathf.Clamp(((float)Math.Sin(ph1) * 0.75f + (float)Math.Sin(ph2) * 0.18f) * env * 0.72f, -0.90f, 0.90f);
+            }
+            ApplyFade(data, sr, 4f);
+            AudioClip clip = AudioClip.Create("SFX_BombBeep", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildBombExplosionClip(int sr)
+        {
+            int len = Mathf.RoundToInt(sr * 1.15f);
+            float[] data = new float[len];
+            System.Random rng = new System.Random(9209);
+            double phSub = 0.0;
+            float lp1 = 0f, lp2 = 0f;
+            for (int i = 0; i < len; i++)
+            {
+                float u = i / (float)len;
+                float fSub = Mathf.Lerp(95f, 26f, Mathf.Clamp01(u * 1.8f));
+                phSub += (2.0 * Math.PI * fSub) / sr;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp1 += 0.08f * (white - lp1);
+                lp2 += 0.24f * (white - lp2);
+                float crack = Mathf.Exp(-u * 26f) * lp2 * 0.85f;
+                float boom = (float)Math.Sin(phSub) * Mathf.Exp(-u * 3.8f) * 0.78f;
+                float rumble = lp1 * Mathf.Exp(-u * 2.4f) * 0.92f;
+                data[i] = Mathf.Clamp((crack + boom + rumble) * 0.95f, -0.96f, 0.96f);
+            }
+            ApplyFade(data, sr, 6f);
+            AudioClip clip = AudioClip.Create("SFX_BombExplosion", len, 1, sr, false);
             clip.SetData(data, 0);
             return clip;
         }

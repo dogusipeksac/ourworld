@@ -245,8 +245,9 @@ namespace OurWorld.UI
             _progressFillImg = barFill.GetComponent<Image>();
 
             _repairActionBtn = CreateButton("BtnRepairStep", _repairTabRoot.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 48f), new Vector2(780f, 140f), AccentAmber, "", 27, out _repairActionLabel);
+                new Vector2(0f, 48f), new Vector2(780f, 140f), AccentAmber, "", 26, out _repairActionLabel);
             _repairActionLabel.color = OurWorldUiKit.InkDark;
+            AttachButtonLeftIcon(_repairActionBtn, _repairActionLabel, OurWorldIconId.GarageWrench, 74f, new Color(0f, 0f, 0f, 0.25f));
             ((RectTransform)_repairActionBtn.transform).pivot = new Vector2(0.5f, 0f);
             _repairActionBtn.onClick.AddListener(HandleRepairStepClicked);
 
@@ -281,7 +282,8 @@ namespace OurWorld.UI
             {
                 int idx = i;
                 Button rb = CreateButton($"Rim_{i}", _modTabRoot.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(i * 314f, -186f), new Vector2(300f, 74f), CardBg, RimNamesTr[i], 20, out Text rLbl);
+                    new Vector2(i * 314f, -186f), new Vector2(300f, 74f), CardBg, RimNamesTr[i], 18, out Text rLbl);
+                AttachButtonLeftIcon(rb, rLbl, OurWorldIconId.GarageRim, 48f, new Color(AccentTeal.r, AccentTeal.g, AccentTeal.b, 0.38f));
                 _rimBtns[i] = rb.GetComponent<Image>();
                 _rimLabels[i] = rLbl;
                 rb.onClick.AddListener(() => BuyRim(idx));
@@ -291,27 +293,33 @@ namespace OurWorld.UI
                 new Vector2(0f, -284f), new Vector2(1200f, 32f), 20, FontStyle.Bold, AccentAmber, TextAnchor.MiddleLeft);
 
             Button bSpoil = CreateButton("BtnSpoiler", _modTabRoot.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, -324f), new Vector2(404f, 118f), CardBg, "", 20, out _spoilerBtnText);
+                new Vector2(0f, -324f), new Vector2(404f, 118f), CardBg, "", 19, out _spoilerBtnText);
+            AttachButtonLeftIcon(bSpoil, _spoilerBtnText, OurWorldIconId.GarageSpoiler, 68f, new Color(AccentAmber.r, AccentAmber.g, AccentAmber.b, 0.36f));
             bSpoil.onClick.AddListener(BuySpoiler);
 
             Button bRack = CreateButton("BtnRoofRack", _modTabRoot.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(422f, -324f), new Vector2(404f, 118f), CardBg, "", 20, out _roofRackBtnText);
+                new Vector2(422f, -324f), new Vector2(404f, 118f), CardBg, "", 19, out _roofRackBtnText);
+            AttachButtonLeftIcon(bRack, _roofRackBtnText, OurWorldIconId.GarageRoofRack, 68f, new Color(AccentAmber.r, AccentAmber.g, AccentAmber.b, 0.36f));
             bRack.onClick.AddListener(BuyRoofRack);
 
             Button bHead = CreateButton("BtnHeadlight", _modTabRoot.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(844f, -324f), new Vector2(404f, 118f), CardBg, "", 20, out _headlightBtnText);
+                new Vector2(844f, -324f), new Vector2(404f, 118f), CardBg, "", 19, out _headlightBtnText);
+            AttachButtonLeftIcon(bHead, _headlightBtnText, OurWorldIconId.GarageHeadlight, 68f, new Color(AccentTeal.r, AccentTeal.g, AccentTeal.b, 0.40f));
             bHead.onClick.AddListener(CycleHeadlightKit);
 
             Button bTurbo = CreateButton("BtnTurbo", _modTabRoot.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, -456f), new Vector2(404f, 118f), CardBg, "", 20, out _turboBtnText);
+                new Vector2(0f, -456f), new Vector2(404f, 118f), CardBg, "", 19, out _turboBtnText);
+            AttachButtonLeftIcon(bTurbo, _turboBtnText, OurWorldIconId.GarageTurbo, 68f, new Color(AccentAmber.r, AccentAmber.g, AccentAmber.b, 0.42f));
             bTurbo.onClick.AddListener(BuyTurbo);
 
             Button bSusp = CreateButton("BtnSusp", _modTabRoot.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(422f, -456f), new Vector2(404f, 118f), CardBg, "", 20, out _suspBtnText);
+                new Vector2(422f, -456f), new Vector2(404f, 118f), CardBg, "", 19, out _suspBtnText);
+            AttachButtonLeftIcon(bSusp, _suspBtnText, OurWorldIconId.GarageSuspension, 68f, new Color(AccentTeal.r, AccentTeal.g, AccentTeal.b, 0.40f));
             bSusp.onClick.AddListener(BuySuspension);
 
             Button bNitro = CreateButton("BtnNitro", _modTabRoot.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(844f, -456f), new Vector2(404f, 118f), CardBg, "", 20, out _nitroBtnText);
+                new Vector2(844f, -456f), new Vector2(404f, 118f), CardBg, "", 19, out _nitroBtnText);
+            AttachButtonLeftIcon(bNitro, _nitroBtnText, OurWorldIconId.GarageNitro, 68f, new Color(0.28f, 0.72f, 1f, 0.45f));
             bNitro.onClick.AddListener(BuyNitro);
 
             _footerText = CreateText("Footer", card.transform, new Vector2(0f, 0f), new Vector2(1f, 0f),
@@ -652,6 +660,17 @@ namespace OurWorld.UI
             txt.raycastTarget = false;
             outText = txt;
             return btn;
+        }
+
+        private static void AttachButtonLeftIcon(Button btn, Text lbl, OurWorldIconId iconId, float iconSize, Color borderColor)
+        {
+            OurWorldItemIcons.AttachLeftIconBadge(btn.transform, OurWorldItemIcons.Get(iconId), iconSize, 14f, borderColor);
+            if (lbl != null)
+            {
+                lbl.alignment = TextAnchor.MiddleLeft;
+                lbl.rectTransform.offsetMin = new Vector2(iconSize + 26f, 8f);
+                lbl.rectTransform.offsetMax = new Vector2(-12f, -8f);
+            }
         }
     }
 }

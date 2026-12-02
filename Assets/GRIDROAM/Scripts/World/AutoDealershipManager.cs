@@ -624,16 +624,20 @@ namespace OurWorld.World
                 OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite,
                     active ? OurWorldUiKit.AccentTeal : OurWorldUiKit.BorderSubtle);
 
-                // Left metallic color stripe
-                GameObject sw = new GameObject("Swatch", typeof(RectTransform), typeof(Image));
-                sw.transform.SetParent(row.transform, false);
-                RectTransform swRt = (RectTransform)sw.transform;
-                swRt.anchorMin = new Vector2(0f, 0.5f);
-                swRt.anchorMax = new Vector2(0f, 0.5f);
-                swRt.pivot = new Vector2(0f, 0.5f);
-                swRt.anchoredPosition = new Vector2(16f, 0f);
-                swRt.sizeDelta = new Vector2(18f, 78f);
-                OurWorldUiKit.ApplyRounded(sw.GetComponent<Image>(), OurWorldUiKit.PillSprite, car.DisplayColor);
+                // Left illustrated car silhouette badge tinted in showroom paint!
+                OurWorldIconId carIcon = i switch
+                {
+                    0 => OurWorldIconId.CarSedan,
+                    1 => OurWorldIconId.CarSuv,
+                    2 => OurWorldIconId.CarPickup,
+                    3 => OurWorldIconId.CarCoupe,
+                    _ => OurWorldIconId.CarSupercar
+                };
+                Image carImg = OurWorldItemIcons.AttachLeftIconBadge(row.transform, OurWorldItemIcons.Get(carIcon), 84f, 14f,
+                    new Color(car.DisplayColor.r, car.DisplayColor.g, car.DisplayColor.b, 0.72f));
+                RectTransform carBox = (RectTransform)carImg.transform.parent;
+                carBox.sizeDelta = new Vector2(138f, 80f);
+                carImg.color = Color.Lerp(car.DisplayColor, Color.white, 0.25f);
 
                 string title = en ? car.NameEn : car.NameTr;
                 string spec = en ? car.SpecEn : car.SpecTr;
@@ -643,12 +647,12 @@ namespace OurWorld.World
 
                 Text info = OurWorldUiKit.CreateText("Info", row.transform,
                     $"<b>{title}</b>\n<size=15><color=#B8CBD9>{spec}</color></size>\n<size=14><color=#24C7B3>{bars}</color></size>",
-                    21, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+                    20, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
                 info.supportRichText = true;
                 RectTransform irt = info.rectTransform;
                 irt.anchorMin = new Vector2(0f, 0f);
                 irt.anchorMax = new Vector2(0.70f, 1f);
-                irt.offsetMin = new Vector2(48f, 6f);
+                irt.offsetMin = new Vector2(166f, 6f);
                 irt.offsetMax = new Vector2(-10f, -6f);
 
                 string btnText = active

@@ -2639,7 +2639,7 @@
     },
     {
       "key": "sports.shooting.controls",
-      "value": "Sürükle/Fare: Nişan Al · Sol Tık/F: Ateş Et · Sağ Tık/Boşluk: Nişan/Dürbün · R: Şarjör · 1-4: Silah · Shift: Nefes Tut · E: Çıkış"
+      "value": "WASD: Yürü · Shift: Koş · C: Eğil · Space: Zıpla · V: FPS/TPS · G/H/T: HE/Sis/Flaş · R: Şarjör · 1-6: Silah · B: Al · F: C4 · Tab: Skor"
     },
     {
       "key": "sports.tennis.title",

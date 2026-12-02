@@ -406,7 +406,7 @@ namespace OurWorld.Player
             ("No:48 Selman Sokağı · Benim Evim",    "No:48 Selman St · My Home",         new Vector3( -62.0f, 0.12f,    4.5f),   0f),
             ("Hamidiye Atlas AVM · 5 Katlı",        "Hamidiye Atlas Mall · 5 Levels",    new Vector3(-116.0f, 0.12f,  -58.0f),   0f),
             ("Hamidiye Oto Galeri & Garaj",         "Hamidiye Auto Gallery",             new Vector3(-115.0f, 0.12f,   52.5f),   0f),
-            ("Aydos Atış Poligonu",                 "Aydos Shooting Range",              new Vector3(  92.0f, 0.14f, -214.0f), 180f),
+            ("Taktik Arena 4v4 · CS Maçı",          "Tactical Arena 4v4 · Match",        new Vector3(  96.0f, 0.14f, -206.0f), 180f),
             ("Aydos Yeşil Vadi · Çiftlik & Bostan", "Aydos Green Valley · Farm",         new Vector3( 136.0f, 0.12f,    0.0f),  90f),
             ("Sultanbeyli Göleti & Balıkçılık",     "Sultanbeyli Lake & Fishing",        new Vector3(-164.0f, 0.12f,    0.0f), -90f),
             ("Aydos Tazyikli Oto Yıkama",           "Aydos Pressure Car Wash",           new Vector3( 124.0f, 0.12f,   -4.5f), 180f),

@@ -274,20 +274,25 @@ namespace OurWorld.UI
             OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite,
                 q.ReadyToClaim ? OurWorldUiKit.AccentGold : OurWorldUiKit.BorderSubtle);
 
+            OurWorldIconId qIconId = OurWorldItemIcons.ResolveIconIdForText($"{q.TitleTr} {q.DescTr}");
+            if (qIconId == OurWorldIconId.GenericBag) qIconId = OurWorldIconId.TrophyStar;
+            OurWorldItemIcons.AttachLeftIconBadge(row.transform, OurWorldItemIcons.Get(qIconId), 68f, 16f,
+                q.ReadyToClaim ? OurWorldUiKit.AccentGold : OurWorldUiKit.BorderSubtle);
+
             string title = en ? q.TitleEn : q.TitleTr;
             string desc = en ? q.DescEn : q.DescTr;
             Text info = OurWorldUiKit.CreateText("Info", row.transform,
                 $"<b>{title}</b>   <color=#F7BF3D>+{q.RewardCash} ₺ · +{q.RewardXp} XP</color>\n<size=16><color=#B8CBD9>{desc}</color></size>",
-                21, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.UpperLeft);
+                20, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.UpperLeft);
             info.supportRichText = true;
             RectTransform irt = info.rectTransform;
             irt.anchorMin = new Vector2(0f, 0.34f);
             irt.anchorMax = new Vector2(0.70f, 1f);
-            irt.offsetMin = new Vector2(22f, 0f);
+            irt.offsetMin = new Vector2(96f, 0f);
             irt.offsetMax = new Vector2(-10f, -14f);
 
             // Progress bar
-            BuildProgressBar(row.transform, q.Current, q.Target, q.Claimed || q.ReadyToClaim ? OurWorldUiKit.AccentGold : OurWorldUiKit.AccentTeal, 0.68f);
+            BuildProgressBar(row.transform, q.Current, q.Target, q.Claimed || q.ReadyToClaim ? OurWorldUiKit.AccentGold : OurWorldUiKit.AccentTeal, 0.68f, 96f);
 
             // Right status / claim button
             int idx = q.Index;
@@ -329,6 +334,10 @@ namespace OurWorld.UI
             OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite,
                 a.Unlocked ? OurWorldUiKit.AccentTeal : OurWorldUiKit.BorderSubtle);
 
+            Image achIc = OurWorldItemIcons.AttachLeftIconBadge(row.transform, OurWorldItemIcons.Get(OurWorldIconId.TrophyStar), 56f, 14f,
+                a.Unlocked ? OurWorldUiKit.AccentGold : OurWorldUiKit.BorderSubtle);
+            achIc.color = a.Unlocked ? Color.white : new Color(0.55f, 0.62f, 0.72f, 0.75f);
+
             string icon = a.Unlocked ? "★" : "☆";
             string colHex = a.Unlocked ? "24C7B3" : "8A9EB0";
             string title = en ? a.TitleEn : a.TitleTr;
@@ -341,10 +350,10 @@ namespace OurWorld.UI
             RectTransform irt = info.rectTransform;
             irt.anchorMin = new Vector2(0f, 0.36f);
             irt.anchorMax = new Vector2(0.76f, 1f);
-            irt.offsetMin = new Vector2(20f, 0f);
+            irt.offsetMin = new Vector2(82f, 0f);
             irt.offsetMax = new Vector2(-10f, -10f);
 
-            BuildProgressBar(row.transform, a.Current, a.Target, a.Unlocked ? OurWorldUiKit.AccentTeal : OurWorldUiKit.AccentSky, 0.72f);
+            BuildProgressBar(row.transform, a.Current, a.Target, a.Unlocked ? OurWorldUiKit.AccentTeal : OurWorldUiKit.AccentSky, 0.72f, 82f);
 
             Text badge = OurWorldUiKit.CreateText("Badge", row.transform,
                 a.Unlocked ? (en ? "UNLOCKED ✓" : "AÇILDI ✓") : $"{a.Current}/{a.Target}",
@@ -357,7 +366,7 @@ namespace OurWorld.UI
             brt.sizeDelta = new Vector2(160f, 36f);
         }
 
-        private static void BuildProgressBar(Transform parent, int cur, int target, Color fillCol, float maxAnchorX)
+        private static void BuildProgressBar(Transform parent, int cur, int target, Color fillCol, float maxAnchorX, float leftOffset = 22f)
         {
             GameObject bg = new GameObject("ProgBg", typeof(RectTransform), typeof(Image));
             bg.transform.SetParent(parent, false);
@@ -365,7 +374,7 @@ namespace OurWorld.UI
             bgrt.anchorMin = new Vector2(0f, 0f);
             bgrt.anchorMax = new Vector2(maxAnchorX, 0f);
             bgrt.pivot = new Vector2(0f, 0f);
-            bgrt.offsetMin = new Vector2(22f, 14f);
+            bgrt.offsetMin = new Vector2(leftOffset, 14f);
             bgrt.offsetMax = new Vector2(-12f, 24f);
             OurWorldUiKit.ApplyRounded(bg.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(1f, 1f, 1f, 0.12f));
 

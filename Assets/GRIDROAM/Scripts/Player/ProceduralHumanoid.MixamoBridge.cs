@@ -38,6 +38,28 @@ namespace OurWorld.Player
         /// <summary>Mocap one-shot clip player on this character's Mixamo skin (null without a skin).</summary>
         public MixamoActionClipPlayer ActionClips { get; set; }
 
+        /// <summary>Active firearm transform driven directly by MixamoPoseRetargeter's 2-bone weapon IK in LateUpdate.</summary>
+        public Transform ActiveWeaponTransform { get; set; }
+        public Vector3 ActiveWeaponGripOffset { get; set; }
+        public Vector3 ActiveWeaponGripEuler { get; set; }
+        public float WeaponForegripForward { get; set; } = 0.30f;
+        /// <summary>0 = crisp tactical aim, 1 = sprinting low-ready weapon carry with rhythmic stride bob.</summary>
+        public float WeaponRunBlend { get; set; }
+
+        public bool WeaponAimActive => _weaponAimActive;
+        public float WeaponAimBlend => _weaponAimBlend;
+        public bool WeaponIsLongGun => _weaponIsLongGun;
+        public float WeaponAimPitchDeg => _weaponAimPitchDeg;
+        public float WeaponRecoilKick => _weaponRecoilKick;
+        public float WeaponReloadPhase => _weaponReloadPhase;
+        public int WeaponReloadStyle => _weaponReloadStyle;
+
+        public void SetWeaponGripWorldPose(Vector3 pos, Quaternion rot)
+        {
+            WeaponGripWorldPos = pos;
+            WeaponGripWorldRot = rot;
+        }
+
         /// <summary>True while a mocap action clip poses the Mixamo body (head-look IK should stay off).</summary>
         public bool MocapActionPlaying => ActionClips != null && ActionClips.IsPlaying;
 

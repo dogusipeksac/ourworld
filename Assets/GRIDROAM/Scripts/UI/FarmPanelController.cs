@@ -177,12 +177,20 @@ namespace OurWorld.UI
             _seedHeaderText = CreateText("SeedHeader", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(36f, -104f), new Vector2(1200f, 36f), 22, FontStyle.Bold, AccentTeal, TextAnchor.MiddleLeft);
 
+            OurWorldIconId[] seedIcons =
+            {
+                OurWorldIconId.FarmSunflower,
+                OurWorldIconId.FarmTomato,
+                OurWorldIconId.FarmPepper,
+                OurWorldIconId.FarmStrawberry
+            };
             for (int i = 0; i < 4; i++)
             {
                 int seedIdx = i;
                 float bx = 36f + i * 304f;
                 Button b = CreateButton($"SeedBtn_{i}", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(bx, -148f), new Vector2(288f, 124f), CardBg, "", 20, out Text lbl);
+                    new Vector2(bx, -148f), new Vector2(288f, 124f), CardBg, "", 16, out Text lbl);
+                AttachButtonLeftIcon(b, lbl, seedIcons[i], 60f, new Color(AccentTeal.r, AccentTeal.g, AccentTeal.b, 0.35f));
                 _seedBtnBgs[i] = b.GetComponent<Image>();
                 _seedBtnLabels[i] = lbl;
                 b.onClick.AddListener(() =>
@@ -209,7 +217,8 @@ namespace OurWorld.UI
             irt.offsetMax = new Vector2(-22f, -10f);
 
             Button sellBtn = CreateButton("BtnSellAll", card.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-36f, -340f), new Vector2(336f, 152f), AccentTeal, "", 24, out _sellBtnText);
+                new Vector2(-36f, -340f), new Vector2(336f, 152f), AccentTeal, "", 21, out _sellBtnText);
+            AttachButtonLeftIcon(sellBtn, _sellBtnText, OurWorldIconId.FarmBasket, 72f, new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.50f));
             sellBtn.onClick.AddListener(() =>
             {
                 Vector3 pos = PlayerModeController.Instance != null ? PlayerModeController.Instance.ActiveWorldPosition : Vector3.zero;
@@ -229,7 +238,8 @@ namespace OurWorld.UI
                 new Vector2(36f, -518f), new Vector2(1200f, 36f), 22, FontStyle.Bold, AccentTeal, TextAnchor.MiddleLeft);
 
             Button bChick = CreateButton("BtnBuyChicken", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(36f, -562f), new Vector2(288f, 148f), CardBg, "", 20, out _chickenBtnText);
+                new Vector2(36f, -562f), new Vector2(288f, 148f), CardBg, "", 16, out _chickenBtnText);
+            AttachButtonLeftIcon(bChick, _chickenBtnText, OurWorldIconId.FarmChicken, 62f, new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.36f));
             bChick.onClick.AddListener(() =>
             {
                 FarmEconomyManager.TryBuyExtraAnimal(FarmAnimalKind.Chicken, out string msg);
@@ -237,7 +247,8 @@ namespace OurWorld.UI
             });
 
             Button bSheep = CreateButton("BtnBuySheep", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(340f, -562f), new Vector2(288f, 148f), CardBg, "", 20, out _sheepBtnText);
+                new Vector2(340f, -562f), new Vector2(288f, 148f), CardBg, "", 16, out _sheepBtnText);
+            AttachButtonLeftIcon(bSheep, _sheepBtnText, OurWorldIconId.FarmSheep, 62f, new Color(AccentTeal.r, AccentTeal.g, AccentTeal.b, 0.36f));
             bSheep.onClick.AddListener(() =>
             {
                 FarmEconomyManager.TryBuyExtraAnimal(FarmAnimalKind.Sheep, out string msg);
@@ -245,7 +256,8 @@ namespace OurWorld.UI
             });
 
             Button bCow = CreateButton("BtnBuyCow", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(644f, -562f), new Vector2(288f, 148f), CardBg, "", 20, out _cowBtnText);
+                new Vector2(644f, -562f), new Vector2(288f, 148f), CardBg, "", 16, out _cowBtnText);
+            AttachButtonLeftIcon(bCow, _cowBtnText, OurWorldIconId.FarmCow, 62f, new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.36f));
             bCow.onClick.AddListener(() =>
             {
                 FarmEconomyManager.TryBuyExtraAnimal(FarmAnimalKind.Cow, out string msg);
@@ -253,7 +265,8 @@ namespace OurWorld.UI
             });
 
             Button bSprink = CreateButton("BtnBuySprinkler", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(948f, -562f), new Vector2(296f, 148f), CardBg, "", 20, out _sprinklerBtnText);
+                new Vector2(948f, -562f), new Vector2(296f, 148f), CardBg, "", 16, out _sprinklerBtnText);
+            AttachButtonLeftIcon(bSprink, _sprinklerBtnText, OurWorldIconId.FarmSprinkler, 62f, new Color(AccentTeal.r, AccentTeal.g, AccentTeal.b, 0.42f));
             bSprink.onClick.AddListener(() =>
             {
                 FarmEconomyManager.TryBuyAutoSprinkler(out string msg);
@@ -408,6 +421,17 @@ namespace OurWorld.UI
             txt.raycastTarget = false;
             outText = txt;
             return btn;
+        }
+
+        private static void AttachButtonLeftIcon(Button btn, Text lbl, OurWorldIconId iconId, float iconSize, Color borderColor)
+        {
+            OurWorldItemIcons.AttachLeftIconBadge(btn.transform, OurWorldItemIcons.Get(iconId), iconSize, 12f, borderColor);
+            if (lbl != null)
+            {
+                lbl.alignment = TextAnchor.MiddleLeft;
+                lbl.rectTransform.offsetMin = new Vector2(iconSize + 22f, 8f);
+                lbl.rectTransform.offsetMax = new Vector2(-10f, -8f);
+            }
         }
     }
 }

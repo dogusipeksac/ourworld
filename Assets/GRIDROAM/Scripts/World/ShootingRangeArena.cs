@@ -98,13 +98,11 @@ namespace OurWorld.World
         private Transform _instructorHead;
         private ProceduralHumanoid _instructorHum;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        // Replaced on the world map by the 4v4 CS-style Tactical Arena (TacticalArenaInstaller).
+        // Kept non-bootstrapped so ShootingWeaponId / WeaponSpec / LiveShootingRange.Weapons remain available.
         private static void Bootstrap()
         {
-            if (Instance != null) return;
-            if (FindAnyObjectByType<PlayerModeController>() == null) return;
-            GameObject go = new GameObject("OurWorld_AydosShootingRange");
-            go.AddComponent<ShootingRangeInstaller>();
+            return;
         }
 
         private void Awake()

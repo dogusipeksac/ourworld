@@ -159,6 +159,7 @@ namespace OurWorld.Player
         private bool _isVisualHiddenForFirstPerson;
 
         public Transform VisualRoot => visualRoot;
+        public Animator CharacterAnimator => characterAnimator;
         public ProceduralHumanoid Humanoid => humanoid;
         public float CurrentSpeed => _currentSpeed;
         public bool IsSwimming => _isSwimming;
@@ -1764,7 +1765,16 @@ namespace OurWorld.Player
                 _movementEnabled = false;
                 _controller.enabled = false;
                 enabled = false;
-                if (_cameraRig != null) _cameraRig.SetSprintMotion(0f);
+                if (_cameraRig != null)
+                {
+                    _cameraRig.SetSprintMotion(0f);
+                    _cameraRig.SetFootStrideMotion(0f, false);
+                }
+                if (characterAnimator != null)
+                {
+                    characterAnimator.speed = 1f;
+                    characterAnimator.SetFloat(SpeedHash, 0f);
+                }
                 if (humanoid != null)
                 {
                     humanoid.SetLookAtPoint(false, Vector3.zero);
@@ -1773,8 +1783,42 @@ namespace OurWorld.Player
             }
             else
             {
+                if (characterAnimator != null)
+                {
+                    characterAnimator.speed = 1f;
+                    characterAnimator.SetFloat(SpeedHash, 0f);
+                }
                 _controller.enabled = true;
                 enabled = true;
+            }
+        }
+
+        /// <summary>
+        /// Drives the visible Mixamo character's walk/jog/sprint legs and camera stride bob while an external
+        /// gameplay controller (such as the 4v4 Tactical Arena) owns planar movement in seated mode.
+        /// </summary>
+        public void SetExternalLocomotionVisual(float speedMs, bool grounded = true, bool sprinting = false)
+        {
+            if (characterAnimator != null)
+            {
+                // Mixamo_Deniz_Controller BlendTree thresholds: 0 = Idle, 0.5 = Walk, 1.0 = Run/Sprint
+                float animNormSpeed = speedMs < 0.12f
+                    ? 0f
+                    : (speedMs <= 2.8f
+                        ? Mathf.Lerp(0.18f, 0.54f, Mathf.InverseLerp(0.12f, 2.8f, speedMs))
+                        : Mathf.Lerp(0.56f, 1.0f, Mathf.InverseLerp(2.8f, 5.2f, speedMs)));
+                characterAnimator.SetFloat(SpeedHash, animNormSpeed, 0.06f, Time.deltaTime);
+                characterAnimator.SetBool(GroundedHash, grounded);
+                TrySetMixamoAnimatorBool(CrouchingHash, false);
+                TrySetMixamoAnimatorBool(SwimmingHash, false);
+                characterAnimator.speed = speedMs > 4.6f ? Mathf.Min(1.36f, speedMs / 4.6f) : 1f;
+            }
+
+            if (_cameraRig != null)
+            {
+                float sprintMotion = (grounded && sprinting) ? Mathf.InverseLerp(4.2f, 6.6f, speedMs) : 0f;
+                _cameraRig.SetSprintMotion(sprintMotion);
+                _cameraRig.SetFootStrideMotion(grounded ? speedMs : 0f, false);
             }
         }
 

@@ -212,6 +212,14 @@ namespace OurWorld.Player
                 ApplyBone(_hips, mixRot, qHipsProc, _qHips, wLower);
             }
 
+            // Direct analytical 2-bone Mixamo Weapon Hold IK (runs over Mixamo's live walking/sprinting legs!)
+            if (wLower <= 0.05f && _hum.WeaponAimBlend > 0.01f && _rUArm != null && _rLArm != null && _rHand != null && _lUArm != null && _lLArm != null && _lHand != null)
+            {
+                float weaponW = Mathf.Clamp01(wUpper * _hum.WeaponAimBlend);
+                ApplyDirectMixamoWeaponHold(mixRot, weaponW);
+                return;
+            }
+
             // 2. Curved multi-segment spine (splits ProceduralHumanoid's Spine bend smoothly across Spine + Chest + UpperChest)
             Quaternion qSpineFull = _hum.SpinePivot != null ? humInv * _hum.SpinePivot.rotation : qHipsProc;
             if (_chest != null)
@@ -277,6 +285,182 @@ namespace OurWorld.Player
                 Vector3 palmCenter = _rHand.position + handDir * (0.055f * _mixRoot.lossyScale.y);
                 Vector3 racketUp = racket.up;
                 racket.position = palmCenter - racketUp * (0.09f * _hum.transform.lossyScale.y);
+            }
+        }
+
+        private void ApplyDirectMixamoWeaponHold(Quaternion mixRot, float weight)
+        {
+            bool isLong = _hum.WeaponIsLongGun;
+            float longW = isLong ? 1f : 0f;
+            float runW = Mathf.Clamp01(_hum.WeaponRunBlend);
+            float recoil = Mathf.Clamp01(_hum.WeaponRecoilKick);
+            float reload = Mathf.Clamp01(_hum.WeaponReloadPhase);
+            float reloadDip = reload > 0.005f ? Mathf.Sin(reload * Mathf.PI) : 0f;
+            float pitchDeg = Mathf.Clamp(_hum.WeaponAimPitchDeg, -42f, 42f);
+
+            // 1. Stabilize Spine / Chest / UpperChest over Mixamo's running legs so the weapon never twists off-target!
+            float torsoYaw = Mathf.Lerp(-6f, -16f, longW) - runW * 5f;
+            float torsoPitch = 4f + runW * 7f - recoil * 3f + Mathf.Clamp(pitchDeg * 0.25f, -10f, 10f);
+            Quaternion qTorso = Quaternion.Euler(torsoPitch, torsoYaw, 0f);
+            if (_chest != null)
+            {
+                ApplyBone(_spine, mixRot, Quaternion.Slerp(Quaternion.identity, qTorso, 0.45f), _qSpine, weight);
+                if (_upperChest != null)
+                {
+                    ApplyBone(_chest, mixRot, Quaternion.Slerp(Quaternion.identity, qTorso, 0.78f), _qChest, weight);
+                    ApplyBone(_upperChest, mixRot, qTorso, _qUpperChest, weight);
+                }
+                else
+                {
+                    ApplyBone(_chest, mixRot, qTorso, _qChest, weight);
+                }
+            }
+            else
+            {
+                ApplyBone(_spine, mixRot, qTorso, _qSpine, weight);
+            }
+
+            // Keep neck & head aligned downrange tracking vertical aim pitch
+            Quaternion qHeadAim = Quaternion.Euler(Mathf.Clamp(pitchDeg * 0.55f, -22f, 22f), 0f, Mathf.Lerp(0f, 4f, longW) * (1f - runW));
+            ApplyBone(_neck, mixRot, Quaternion.Slerp(qTorso, qHeadAim, 0.55f), _qNeck, weight);
+            ApplyBone(_head, mixRot, qHeadAim, _qHead, weight);
+
+            // 2. Compute crisp weapon orientation (tactical low-ready cant + stride bob while sprinting, snaps straight on fire/ADS)
+            float bobPhase = Time.time * 10.5f;
+            float bobX = Mathf.Cos(bobPhase) * 0.022f * runW;
+            float bobY = Mathf.Sin(bobPhase * 2f) * 0.018f * runW;
+            float recoilPitch = recoil * Mathf.Lerp(10.5f, 7.2f, longW);
+
+            float cantPitch = runW * (isLong ? 11f : 13f);
+            float cantYaw = -runW * (isLong ? 24f : 10f);
+            float cantRoll = runW * (isLong ? 11f : 4f);
+
+            Quaternion aimRot = mixRot * Quaternion.Euler(
+                pitchDeg - recoilPitch + reloadDip * 18f + cantPitch,
+                cantYaw,
+                reloadDip * -16f + cantRoll);
+
+            Vector3 aimFwd = aimRot * Vector3.forward;
+            Vector3 aimRight = aimRot * Vector3.right;
+            Vector3 aimUp = aimRot * Vector3.up;
+
+            // 3. Measure Mixamo's REAL live shoulder positions & bone lengths after torso stabilization (scale-invariant!)
+            Vector3 rShPos = _rUArm.position;
+            Vector3 lShPos = _lUArm.position;
+            Vector3 shMid = (rShPos + lShPos) * 0.5f;
+            float rL1 = Mathf.Max(0.14f, Vector3.Distance(rShPos, _rLArm.position));
+            float rL2 = Mathf.Max(0.14f, Vector3.Distance(_rLArm.position, _rHand.position));
+            float lL1 = Mathf.Max(0.14f, Vector3.Distance(lShPos, _lLArm.position));
+            float lL2 = Mathf.Max(0.14f, Vector3.Distance(_lLArm.position, _lHand.position));
+            float armReach = Mathf.Max(0.42f, rL1 + rL2);
+
+            // Long gun: grip sits directly in front of right shoulder pocket so buttstock nests against chest cleanly.
+            // Pistol: extended two-handed stance centered cleanly in front of chest.
+            Vector3 gripLong = rShPos
+                + aimFwd * (armReach * 0.52f - recoil * 0.042f)
+                - aimRight * (armReach * 0.14f)
+                - aimUp * (armReach * 0.14f);
+            Vector3 gripPistol = shMid
+                + aimFwd * (armReach * 0.76f - recoil * 0.045f)
+                + aimRight * (armReach * 0.04f)
+                - aimUp * (armReach * 0.05f);
+
+            Vector3 gripPos = Vector3.Lerp(gripPistol, gripLong, longW)
+                + aimRight * bobX
+                + aimUp * (bobY - reloadDip * 0.08f);
+
+            // Foregrip / support hand target
+            float foreFwd = isLong ? Mathf.Clamp(_hum.WeaponForegripForward, 0.22f, 0.36f) : 0f;
+            Vector3 leftGripTarget = isLong
+                ? gripPos + aimFwd * foreFwd + aimUp * 0.015f - aimRight * 0.018f
+                : gripPos - aimFwd * 0.016f - aimRight * 0.026f - aimUp * 0.022f;
+
+            if (reload > 0.02f)
+            {
+                float pull = Mathf.Sin(Mathf.Clamp01(reload * 1.45f) * Mathf.PI);
+                leftGripTarget = gripPos + aimFwd * (isLong ? 0.12f : 0.01f)
+                    - aimUp * (0.06f + pull * 0.30f)
+                    - aimRight * (0.04f + pull * 0.08f);
+            }
+
+            // Offset targets from palm center back to wrist joint so Mixamo's fingers wrap directly onto the grip & foregrip!
+            float wristBack = 0.052f * Mathf.Max(0.6f, _mixRoot.lossyScale.y);
+            Vector3 rWristTarget = gripPos - aimFwd * wristBack;
+            Vector3 lWristTarget = isLong
+                ? leftGripTarget - aimRight * (wristBack * 0.55f) - aimUp * (wristBack * 0.70f)
+                : leftGripTarget - aimFwd * wristBack;
+
+            // 4. Solve exact analytical 2-bone IK directly on Mixamo's real Right & Left arm chains
+            SolveMixamoTwoBoneIk(_rUArm, _rLArm, _rHand, rL1, rL2, rWristTarget, aimRight * 0.76f - aimUp * 0.65f, weight);
+            SolveMixamoTwoBoneIk(_lUArm, _lLArm, _lHand, lL1, lL2, lWristTarget, -aimRight * 0.45f - aimUp * 0.89f, weight);
+
+            // Zero-twist calibrated wrist orientation (thumb-up pistol grip on right hand; palm-under rifle cradle / cup on left hand)
+            Quaternion rHandTarget = aimRot * Quaternion.Euler(-90f, 0f, 0f) * _qRHand;
+            _rHand.rotation = weight >= 0.999f ? rHandTarget : Quaternion.Slerp(_rHand.rotation, rHandTarget, weight);
+            Quaternion lHandLocal = isLong ? Quaternion.Euler(-90f, 18f, -55f) : Quaternion.Euler(-90f, 0f, 0f);
+            Quaternion lHandTarget = aimRot * lHandLocal * _qLHand;
+            _lHand.rotation = weight >= 0.999f ? lHandTarget : Quaternion.Slerp(_lHand.rotation, lHandTarget, weight);
+
+            // 5. Anchor 3D weapon directly into the solved Right Hand palm in this exact LateUpdate frame (zero lag!)
+            Vector3 solvedGripPos = Vector3.Lerp(gripPos, _rHand.position + aimFwd * wristBack, 0.85f);
+            _hum.SetWeaponGripWorldPose(solvedGripPos, aimRot);
+
+            Transform weaponTf = _hum.ActiveWeaponTransform;
+            if (weaponTf != null && weaponTf.gameObject.activeInHierarchy)
+            {
+                Quaternion finalGunRot = aimRot * Quaternion.Euler(_hum.ActiveWeaponGripEuler);
+                weaponTf.SetPositionAndRotation(solvedGripPos + finalGunRot * _hum.ActiveWeaponGripOffset, finalGunRot);
+            }
+        }
+
+        private static void SolveMixamoTwoBoneIk(
+            Transform upper, Transform mid, Transform end,
+            float len1, float len2,
+            Vector3 targetPos, Vector3 poleDir, float weight)
+        {
+            if (upper == null || mid == null || end == null || weight <= 0.001f) return;
+
+            Quaternion origUpper = upper.rotation;
+            Quaternion origMid = mid.rotation;
+
+            Vector3 upperPos = upper.position;
+            Vector3 toTarget = targetPos - upperPos;
+            float rawDist = toTarget.magnitude;
+            if (rawDist < 1e-4f) return;
+
+            float minDist = Mathf.Abs(len1 - len2) + 0.015f;
+            float maxDist = (len1 + len2) * 0.992f;
+            float dist = Mathf.Clamp(rawDist, minDist, maxDist);
+            Vector3 dir = toTarget / rawDist;
+
+            float cosA = Mathf.Clamp((len1 * len1 + dist * dist - len2 * len2) / (2f * len1 * dist), -1f, 1f);
+            float sinA = Mathf.Sqrt(Mathf.Max(0f, 1f - cosA * cosA));
+
+            Vector3 bend = poleDir - dir * Vector3.Dot(poleDir, dir);
+            if (bend.sqrMagnitude < 1e-4f) bend = Vector3.Cross(dir, Vector3.up);
+            if (bend.sqrMagnitude < 1e-4f) bend = Vector3.right;
+            bend.Normalize();
+
+            Vector3 elbowPos = upperPos + dir * (len1 * cosA) + bend * (len1 * sinA);
+            Vector3 desiredUpperDir = (elbowPos - upperPos).normalized;
+            Vector3 desiredLowerDir = (targetPos - elbowPos).normalized;
+
+            Vector3 curUpperDir = mid.position - upper.position;
+            if (curUpperDir.sqrMagnitude > 1e-6f)
+            {
+                upper.rotation = Quaternion.FromToRotation(curUpperDir.normalized, desiredUpperDir) * upper.rotation;
+            }
+
+            Vector3 curLowerDir = end.position - mid.position;
+            if (curLowerDir.sqrMagnitude > 1e-6f)
+            {
+                mid.rotation = Quaternion.FromToRotation(curLowerDir.normalized, desiredLowerDir) * mid.rotation;
+            }
+
+            if (weight < 0.999f)
+            {
+                upper.rotation = Quaternion.Slerp(origUpper, upper.rotation, weight);
+                mid.rotation = Quaternion.Slerp(origMid, mid.rotation, weight);
             }
         }
 

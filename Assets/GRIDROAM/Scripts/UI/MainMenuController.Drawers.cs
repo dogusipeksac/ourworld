@@ -101,13 +101,30 @@ namespace OurWorld.UI
                 UnityEngine.UI.Text badgeLbl = CreateText("BadgeLabel", badgeGo.transform, opt.BadgeTr, 14, FontStyle.Bold, AccentMint, TextAnchor.MiddleCenter);
                 StretchFull(badgeLbl.rectTransform, 6f, 0f);
 
+                OurWorldIconId[] sportIcons =
+                {
+                    OurWorldIconId.SportTennis,
+                    OurWorldIconId.SportFootball,
+                    OurWorldIconId.SportBasketball,
+                    OurWorldIconId.SportVolleyball,
+                    OurWorldIconId.SportSwimming,
+                    OurWorldIconId.WeaponAk
+                };
+                OurWorldIconId spIconId = idx < sportIcons.Length ? sportIcons[idx] : OurWorldIconId.TrophyStar;
+                UnityEngine.UI.Image spIc = OurWorldItemIcons.AttachLeftIconBadge(card.transform, OurWorldItemIcons.Get(spIconId), 54f, 0f,
+                    new Color(AccentMint.r, AccentMint.g, AccentMint.b, 0.42f));
+                RectTransform spBox = (RectTransform)spIc.transform.parent;
+                spBox.anchorMin = spBox.anchorMax = new Vector2(1f, 1f);
+                spBox.pivot = new Vector2(1f, 1f);
+                spBox.anchoredPosition = new Vector2(-12f, -10f);
+
                 UnityEngine.UI.Text title = CreateText("Title", card.transform, opt.NameTr, 20, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
                 RectTransform tRt = title.rectTransform;
                 tRt.anchorMin = new Vector2(0f, 1f);
                 tRt.anchorMax = new Vector2(1f, 1f);
                 tRt.pivot = new Vector2(0.5f, 1f);
                 tRt.offsetMin = new Vector2(14f, -78f);
-                tRt.offsetMax = new Vector2(-14f, -48f);
+                tRt.offsetMax = new Vector2(-74f, -48f);
                 FitSingleLineText(title, 13);
 
                 UnityEngine.UI.Text tag = CreateText("Tag", card.transform, opt.TagTr, 14, FontStyle.Normal, TextSecondary, TextAnchor.UpperLeft);
@@ -239,13 +256,21 @@ namespace OurWorld.UI
                 UnityEngine.UI.Text badgeLbl = CreateText("BadgeLabel", badgeGo.transform, "•  KEŞFET", 13, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
                 StretchFull(badgeLbl.rectTransform, 6f, 0f);
 
+                Sprite distSprite = OurWorldItemIcons.GetForText($"{Districts[i].NameTr} {Districts[i].TagTr}");
+                UnityEngine.UI.Image distIc = OurWorldItemIcons.AttachLeftIconBadge(card.transform, distSprite, 44f, 0f,
+                    new Color(AccentTeal.r, AccentTeal.g, AccentTeal.b, 0.36f));
+                RectTransform distBox = (RectTransform)distIc.transform.parent;
+                distBox.anchorMin = distBox.anchorMax = new Vector2(1f, 1f);
+                distBox.pivot = new Vector2(1f, 1f);
+                distBox.anchoredPosition = new Vector2(-10f, -8f);
+
                 UnityEngine.UI.Text title = CreateText("Title", card.transform, Districts[i].NameTr, 18, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
                 RectTransform tRt = title.rectTransform;
                 tRt.anchorMin = new Vector2(0f, 1f);
                 tRt.anchorMax = new Vector2(1f, 1f);
                 tRt.pivot = new Vector2(0.5f, 1f);
                 tRt.offsetMin = new Vector2(14f, -66f);
-                tRt.offsetMax = new Vector2(-12f, -38f);
+                tRt.offsetMax = new Vector2(-62f, -38f);
                 FitSingleLineText(title, 13);
 
                 UnityEngine.UI.Text tag = CreateText("Tag", card.transform, Districts[i].TagTr, 13, FontStyle.Normal, TextSecondary, TextAnchor.UpperLeft);

@@ -328,7 +328,8 @@ namespace OurWorld.UI
                 i => PlayerFootController.GetHairColor(i),
                 i => en ? HairNamesEn[i] : HairNamesTr[i],
                 d != null ? d.playerHairColorIndex : 0,
-                idx => ApplyHairChoice(idx, en));
+                idx => ApplyHairChoice(idx, en),
+                OurWorldIconId.StyleHair);
 
             // 2. 3D Accessories (Sunglasses & Street Cap)
             AddSectionHeader(en ? "3D HEAD ACCESSORIES" : "3D AKSESUARLAR (GÖZLÜK & ŞAPKA)", OurWorldUiKit.AccentTeal);
@@ -340,7 +341,8 @@ namespace OurWorld.UI
                 i => PlayerFootController.GetPantsColor(i),
                 i => en ? PantsNamesEn[i] : PantsNamesTr[i],
                 d != null ? d.playerPantsColorIndex : 0,
-                idx => ApplyPantsChoice(idx, en));
+                idx => ApplyPantsChoice(idx, en),
+                OurWorldIconId.StylePants);
 
             // 4. Jacket Style (Free wardrobe swap)
             AddSectionHeader(en ? "JACKET STYLE (FREE)" : "CEKET STİLİ (ÜCRETSİZ)", OurWorldUiKit.AccentCoral);
@@ -348,7 +350,8 @@ namespace OurWorld.UI
                 i => PlayerFootController.GetJacketColor(i),
                 i => en ? JacketNamesEn[i] : JacketNamesTr[i],
                 d != null ? d.playerJacketColorIndex : 0,
-                idx => ApplyJacketChoice(idx, en));
+                idx => ApplyJacketChoice(idx, en),
+                OurWorldIconId.StyleJacket);
         }
 
         private void AddSectionHeader(string text, Color accent)
@@ -360,7 +363,7 @@ namespace OurWorld.UI
             t.raycastTarget = false;
         }
 
-        private void AddColorGrid(int count, System.Func<int, Color> colorFn, System.Func<int, string> nameFn, int activeIdx, System.Action<int> onPick)
+        private void AddColorGrid(int count, System.Func<int, Color> colorFn, System.Func<int, string> nameFn, int activeIdx, System.Action<int> onPick, OurWorldIconId swatchIcon)
         {
             int rows = Mathf.CeilToInt(count / 3f);
             GameObject gridGo = new GameObject("Grid", typeof(RectTransform));
@@ -385,21 +388,14 @@ namespace OurWorld.UI
                 OurWorldUiKit.AddHairlineBorder(item.transform, OurWorldUiKit.SubCardOutlineSprite,
                     selected ? OurWorldUiKit.AccentTeal : OurWorldUiKit.BorderSubtle);
 
-                GameObject sw = new GameObject("Swatch", typeof(RectTransform), typeof(Image));
-                sw.transform.SetParent(item.transform, false);
-                RectTransform swRt = (RectTransform)sw.transform;
-                swRt.anchorMin = new Vector2(0f, 0.5f);
-                swRt.anchorMax = new Vector2(0f, 0.5f);
-                swRt.pivot = new Vector2(0f, 0.5f);
-                swRt.anchoredPosition = new Vector2(12f, 0f);
-                swRt.sizeDelta = new Vector2(30f, 30f);
-                OurWorldUiKit.ApplyRounded(sw.GetComponent<Image>(), OurWorldUiKit.CircleSprite, colorFn(i));
-                OurWorldUiKit.AddHairlineBorder(sw.transform, OurWorldUiKit.CircleOutlineSprite, Color.white * 0.45f);
+                Color swCol = colorFn(i);
+                Image swIc = OurWorldItemIcons.AttachLeftIconBadge(item.transform, OurWorldItemIcons.Get(swatchIcon), 42f, 10f, swCol);
+                swIc.color = Color.Lerp(swCol, Color.white, 0.20f);
 
                 Text lbl = OurWorldUiKit.CreateStretchText("Label", item.transform,
                     selected ? $"{nameFn(i)} ✓" : nameFn(i),
                     17, FontStyle.Bold, selected ? OurWorldUiKit.AccentTeal : OurWorldUiKit.TextPrimary,
-                    TextAnchor.MiddleLeft, 52f, 4f);
+                    TextAnchor.MiddleLeft, 60f, 4f);
                 lbl.raycastTarget = false;
 
                 Button btn = item.AddComponent<Button>();
@@ -429,10 +425,14 @@ namespace OurWorld.UI
                 ? (en ? "3D Sunglasses · Buy (60 ₺)" : "3D Güneş Gözlüğü · Satın Al (60 ₺)")
                 : (eqGlass ? (en ? "3D Sunglasses · WEARING ✓" : "3D Güneş Gözlüğü · TAKILI ✓") : (en ? "3D Sunglasses · Equip" : "3D Güneş Gözlüğü · Tak"));
 
-            OurWorldUiKit.CreatePillButton("Btn_Sunglasses", row.transform, glassTxt, 17,
+            Button glassBtn = OurWorldUiKit.CreatePillButton("Btn_Sunglasses", row.transform, glassTxt, 17,
                 eqGlass ? OurWorldUiKit.AccentTeal : OurWorldUiKit.SurfaceBg,
                 eqGlass ? OurWorldUiKit.InkDark : OurWorldUiKit.TextPrimary,
-                eqGlass ? Color.clear : OurWorldUiKit.BorderSubtle, out _, () => ToggleOrBuyAccessory(isSunglasses: true, en));
+                eqGlass ? Color.clear : OurWorldUiKit.BorderSubtle, out Text glassLbl, () => ToggleOrBuyAccessory(isSunglasses: true, en));
+            OurWorldItemIcons.AttachLeftIconBadge(glassBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.StyleSunglasses), 48f, 12f, OurWorldUiKit.AccentTeal);
+            glassLbl.alignment = TextAnchor.MiddleLeft;
+            glassLbl.rectTransform.offsetMin = new Vector2(70f, 4f);
+            glassLbl.rectTransform.offsetMax = new Vector2(-12f, -4f);
 
             bool ownsCap = d != null && d.ownsStreetCap;
             bool eqCap = ownsCap && d.equipStreetCap;
@@ -440,10 +440,14 @@ namespace OurWorld.UI
                 ? (en ? "3D Street Cap · Buy (45 ₺)" : "3D Sokak Şapkası · Satın Al (45 ₺)")
                 : (eqCap ? (en ? "3D Street Cap · WEARING ✓" : "3D Sokak Şapkası · TAKILI ✓") : (en ? "3D Street Cap · Equip" : "3D Sokak Şapkası · Tak"));
 
-            OurWorldUiKit.CreatePillButton("Btn_StreetCap", row.transform, capTxt, 17,
+            Button capBtn = OurWorldUiKit.CreatePillButton("Btn_StreetCap", row.transform, capTxt, 17,
                 eqCap ? OurWorldUiKit.AccentTeal : OurWorldUiKit.SurfaceBg,
                 eqCap ? OurWorldUiKit.InkDark : OurWorldUiKit.TextPrimary,
-                eqCap ? Color.clear : OurWorldUiKit.BorderSubtle, out _, () => ToggleOrBuyAccessory(isSunglasses: false, en));
+                eqCap ? Color.clear : OurWorldUiKit.BorderSubtle, out Text capLbl, () => ToggleOrBuyAccessory(isSunglasses: false, en));
+            OurWorldItemIcons.AttachLeftIconBadge(capBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.StyleCap), 48f, 12f, OurWorldUiKit.AccentGold);
+            capLbl.alignment = TextAnchor.MiddleLeft;
+            capLbl.rectTransform.offsetMin = new Vector2(70f, 4f);
+            capLbl.rectTransform.offsetMax = new Vector2(-12f, -4f);
         }
 
         private void ApplyHairChoice(int idx, bool en)

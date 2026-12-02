@@ -380,8 +380,8 @@ namespace OurWorld.UI
                 }
                 case 5:
                 {
-                    LiveShootingRange range = ShootingRangeInstaller.ActiveRange ?? FindAnyObjectByType<LiveShootingRange>();
-                    if (range != null) mode.StartArenaSport(range, sport.ExitPos, exitRot);
+                    TacticalArenaMatch tactical = TacticalArenaInstaller.ActiveMatch ?? FindAnyObjectByType<TacticalArenaMatch>();
+                    if (tactical != null) mode.StartArenaSport(tactical, sport.ExitPos, exitRot);
                     break;
                 }
             }

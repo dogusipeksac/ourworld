@@ -478,16 +478,16 @@ namespace OurWorld.UI
             },
             new SportQuickOption
             {
-                BadgeTr = "4 SİLAH · +120 ₺",
-                BadgeEn = "4 GUNS  · +120 ₺",
-                NameTr = "Atış Poligonu",
-                NameEn = "Shooting Range",
-                TagTr = "Tabanca · Pompalı · Karabin · Sniper\nHedef · IPSC · Trap · 100m",
-                TagEn = "Pistol · Shotgun · Carbine · Sniper\nBullseye · IPSC · Trap · 100m",
-                ExitPos = new Vector3(92.0f, 0.14f, -216.5f),
-                ExitYaw = 180f,
-                PreviewCamPos = new Vector3(80.0f, 5.4f, -204.0f),
-                PreviewLookAt = new Vector3(92.0f, 2.0f, -240.0f)
+                BadgeTr = "4v4  ·  +600 ₺",
+                BadgeEn = "4v4  ·  +600 ₺",
+                NameTr = "Taktik Arena 4v4",
+                NameEn = "Tactical Arena 4v4",
+                TagTr = "Sen + 3 Dost Bot vs 4 Düşman Bot\nBomba A/B · Satın Alma · 9 Tur",
+                TagEn = "You + 3 Ally Bots vs 4 Enemy Bots\nSite A/B · Buy Menu · 9 Rounds",
+                ExitPos = new Vector3(96.0f, 0.14f, -206.0f),
+                ExitYaw = 0f,
+                PreviewCamPos = new Vector3(84.0f, 11.5f, -205.0f),
+                PreviewLookAt = new Vector3(96.0f, 1.8f, -240.0f)
             }
         };
 
@@ -955,6 +955,11 @@ namespace OurWorld.UI
             if (PaintPalettePanel.Instance != null && PaintPalettePanel.Instance.IsOpen)
             {
                 PaintPalettePanel.Instance.Close();
+                return;
+            }
+            if (TacticalArenaHud.Instance != null && TacticalArenaHud.Instance.BuyMenuOpen)
+            {
+                TacticalArenaHud.Instance.SetBuyMenu(false);
                 return;
             }
             if (ShootingRangeHud.Instance != null && ShootingRangeHud.Instance.IsArmoryOpen)

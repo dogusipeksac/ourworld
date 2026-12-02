@@ -15,7 +15,7 @@ APP_ID = ENV.fetch("ASC_APP_ID", "6838324963")
 KEY_ID = ENV.fetch("ASC_KEY_ID")
 ISSUER_ID = ENV.fetch("ASC_ISSUER_ID")
 KEY_PATH = ENV.fetch("ASC_KEY_PATH")
-VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.13")
+VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.14")
 BUILD_NUM = ENV["IOS_BUILD_NUMBER"]
 ATTACH_BUILD = ARGV.include?("--attach-build")
 SKIP_SCREENSHOTS = ARGV.include?("--skip-screenshots")
@@ -273,15 +273,15 @@ desc_en = <<~TEXT.strip
 TEXT
 
 whats_new_tr = <<~WN.strip
-  • YENİ: Gerçekçi İş Mekanikleri & Fiziksel İş Animasyonları! Pizza teslimatında 92°C sıcaklık takibi, bagaj kasası ve zile basıp elden teslim bahşişi; Takside kapıya yürüyüp koltuğa oturan 3D yolcu ve % Konfor; No:73 Oto Tamir'de havalı somun tabancası, kıvılcım ve sprey boya; ruloyla duvar boyama ve maşayla sokak temizliği eklendi.
-  • YENİ: 3 Sultanbeyli Esnaf & Mahalle Hikâyesi! Taş Fırın Sabahı, Fatih Bulvarı Yol Yardım Ustası ve Mahalle Esnaf Defteri görevleriyle mahalle yaşamı derinleşti; +%15 temiz sürüş ustalığı bonusu ve esnaf selamlaşmaları eklendi.
-  • YENİ: Doğal Karakter Hareketleri, PBR Dokular & Süspansiyon Hissiyatı! Elde koli taşırken hissedilen ağırlık, araca biniş/inişte kapı sesi ve süspansiyon esnemesi, yenilenen karakter animasyonları ve kilit parke/cephe PBR dokuları.
+  • YENİ: 4v4 Taktik Arena (CS Tarzı FPS/TPS Maçlar)! Sen + 3 dost bot vs 4 düşman bota karşı 9 turluk A/B bomba maçları; 6 silah (USP 9mm, Nova 12G, MP7, AK-47, M4A1-S, AWP 8x dürbün), HE/Sis/Flaş bombaları, çok katlı arena, FPS/TPS geçişi, eğilme, zıplama ve gerçekçi silah tutuşu.
+  • YENİ: Evrensel Çizimli İkonlar! Silah satın alma menüsü, aktif silah HUD göstergesi, Oto Galeri araç silüetleri, Garaj parçaları, Ev Dekorasyonu, Çiftlik & Atölye, AVM mağazaları, Sırt Çantası, Berber & Stil ve Günlük Görev kartlarının tamamı çizimli ikonlarla yenilendi.
+  • YENİ: Gerçek Zamanlı Çiftlik Atölyesi & Yaşayan Mahalle! Gerçek saatle büyüyen ekinler, Mandıra & Salça/Reçel kazanları, sipariş panosu, el becerili oto tamir mini oyunları ve yaşayan mahalle sakinleri.
 WN
 
 whats_new_en = <<~WN.strip
-  • NEW: Realistic Job Mechanics & Physical Work Choreographies! Pizza delivery now tracks 92°C heat, trunk cargo & on-foot doorbell handoff tips; Taxi adds walk-up boarding, 3D seated cabin passengers & % Comfort; No:73 Auto Garage features pneumatic wrench bursts, sparks & spray paint; plus wall-roller house painting & litter tongs.
-  • NEW: 3 Grounded Neighborhood Story Arcs! Experience Stone Bakery Dawn, Boulevard Roadside Assist & Tradesman's Ledger with face-to-face greetings and a +15% clean-driving craftsmanship bonus.
-  • NEW: Lifelike Character Motion, PBR Street Materials & Tactile Feel! Weighted crate carrying, car door foley & suspension dip on entry/exit, natural character animations, and weathered facade & interlocking paver PBR textures.
+  • NEW: 4v4 Tactical Arena (CS-Style FPS/TPS Matches)! Team up with 3 ally bots vs 4 enemy bots across 9 rounds with Site A/B C4 plant & defuse, 6 weapons (USP 9mm, Nova 12G, MP7, AK-47, M4A1-S, AWP 8x scope), HE/Smoke/Flash grenades, multi-level compound, FPS/TPS toggle, crouch, jump & lifelike weapon animations.
+  • NEW: Illustrated Icons Everywhere! Added custom illustrated icons to the Tactical Buy Menu, active weapon HUD, Auto Gallery vehicle profiles, Garage mods, Home Decor, Farm & Workshop, Mall stores, Backpack, Barber & Style, Sports, and Daily Quests.
+  • NEW: Real-Time Farm Workshop & Living Neighborhood! Wall-clock crops, Dairy & Preserve crafting stations, village order board, hands-on auto repair mini-games, and daily citizen routines.
 WN
 
 version_locs = {
@@ -338,7 +338,7 @@ review_notes = <<~NOTES.strip
   How to review:
   1. Launch the app. The living open-world Main Menu opens over a live 3D camera tour of the neighborhood — tap "Mahalleye Gir / Enter Neighborhood" (or pick any District / Sport directly).
   2. Use the left virtual joystick to walk, drag the right side of the screen to orbit the camera, and tap Sprint/Jump/Interact buttons on the right.
-  3. Follow the 32-mission story tracker or explore freely: drive cars/bikes/motorcycles, farm & raise animals at Aydos Farm, repair & tune cars at No:73 Auto Garage, fish at Sultanbeyli Lake, jump anytime into playable Tennis, 3v3 Football, 2v2 Basketball, 2v2 Volleyball, 50m Swimming/Diving, or the 4-mode Aydos Shooting Range (sporting target/clay pigeon shooting only — weapons are strictly scoped to the range with zero NPC or animal targeting).
+  3. Follow the 32-mission story tracker or explore freely: drive cars/bikes/motorcycles, farm & raise animals at Aydos Farm, repair & tune cars at No:73 Auto Garage, fish at Sultanbeyli Lake, jump anytime into playable Tennis, 3v3 Football, 2v2 Basketball, 2v2 Volleyball, 50m Swimming/Diving, or the 4v4 Tactical Arena (closed arena bot-vs-bot cartoon/fantasy tactical match — weapons are strictly scoped inside the walled arena with zero open-world NPC or animal targeting).
   4. Open Menu -> Settings & World to switch language (Turkish with 10 voices / English with 6 voices), graphics tier, voiceover toggle, Invert Y, large subtitles, or Day/Evening/Night time.
   5. No ads, no IAP, no user accounts, no direct user-to-user messaging. The optional Phone -> Ideas tab is a moderated developer feedback box. Firebase Crashlytics is used for crash diagnostics only (no Analytics / no IDFA / no tracking).
 NOTES
@@ -522,8 +522,8 @@ if ATTACH_BUILD
     bbl_map = {}
     (bbl["data"] || []).each { |l| bbl_map[l.dig("attributes", "locale")] = l["id"] }
     what_to_test = {
-      "tr" => "v#{VERSION_STR} Build #{BUILD_NUM || '13'}: Gerçekçi iş mekanikleri (92°C sıcak pizza & zile basıp elden teslim, 3D kabin içi taksi yolcusu & % Konfor, No:73 havalı anahtar/sprey boya, rulo duvar boyama, maşayla temizlik), 3 yeni Sultanbeyli mahalle hikâyesi, elde ağırlık/araç süspansiyon hissiyatı ve doğal karakter animasyonları.",
-      "en-US" => "v#{VERSION_STR} Build #{BUILD_NUM || '13'}: Realistic job mechanics (92°C pizza heat & doorbell handoff, 3D seated taxi passenger & % Comfort, No:73 pneumatic wrench/spray paint, wall-roller painting, litter tongs), 3 new neighborhood story arcs, weighted carry/door suspension feel & natural character motion."
+      "tr" => "v#{VERSION_STR} Build #{BUILD_NUM || '14'}: 4v4 Taktik Arena (CS tarzı FPS/TPS maçlar, 6 silah, HE/Sis/Flaş, A/B C4), tüm silah/araç/mağaza/çiftlik/çanta ekranlarında çizimli ikonlar, gerçek zamanlı çiftlik atölyesi ve tamir mini oyunları.",
+      "en-US" => "v#{VERSION_STR} Build #{BUILD_NUM || '14'}: 4v4 Tactical Arena (CS-style FPS/TPS matches, 6 weapons, HE/Smoke/Flash, Site A/B C4), illustrated icons across all weapon/vehicle/shop/farm/backpack UI panels, real-time farm workshop & repair mini-games."
     }
     what_to_test.each do |loc, text|
       if bbl_map[loc]
