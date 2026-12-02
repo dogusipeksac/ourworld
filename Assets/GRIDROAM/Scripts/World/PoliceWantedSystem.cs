@@ -28,7 +28,9 @@ namespace OurWorld.World
         /// Master switch for the compact Sultanbeyli mobile Police Wanted pursuit system (1..3 Stars,
         /// max 1-2 cruisers & 1-2 officers, line-of-sight alley evasion, and No:73 Pay'n'Spray).
         /// </summary>
-        public static readonly bool PoliceSystemEnabled = true;
+        // Temporarily OFF: wanted stars/sirens were announced but pursuit units never reached the player.
+        // While false, EvadePolice mission steps complete instantly. Set back to true to restore police pursuits.
+        public static readonly bool PoliceSystemEnabled = false;
         public const int MaxWantedStars = 3;
 
         public static PoliceWantedSystem Instance { get; private set; }

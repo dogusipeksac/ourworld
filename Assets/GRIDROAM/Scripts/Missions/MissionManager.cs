@@ -540,7 +540,7 @@ namespace OurWorld.Missions
                         FailActiveMission("ch78.fail.busted");
                         return;
                     }
-                    GameFeelAudio.PlayMilestoneFanfare();
+                    if (PoliceWantedSystem.PoliceSystemEnabled) GameFeelAudio.PlayMilestoneFanfare();
                     CompleteCurrentStep(step);
                 }
                 return;

@@ -361,7 +361,7 @@ namespace OurWorld.Editor.Tests
         [Test]
         public void SultanbeyliGtaLoop_SaveQuotaAndPoliceConfig_AreValid()
         {
-            Assert.IsTrue(OurWorld.World.PoliceWantedSystem.PoliceSystemEnabled, "Mobile PoliceWantedSystem must be enabled");
+            Assert.IsFalse(OurWorld.World.PoliceWantedSystem.PoliceSystemEnabled, "Police pursuits are temporarily disabled");
             Assert.AreEqual(3, OurWorld.World.PoliceWantedSystem.MaxWantedStars, "Compact mobile Wanted Stars should be capped at 3");
             Assert.AreEqual(3, SultanbeyliGtaChainController.ChainMissionIds.Length, "Sultanbeyli GTA chain must expose 3 missions");
             Assert.AreEqual(6, SultanbeyliGtaChainController.AllStoryChainIds.Length, "Sultanbeyli extended realistic story chain must expose 6 missions (Act I + Act II)");
