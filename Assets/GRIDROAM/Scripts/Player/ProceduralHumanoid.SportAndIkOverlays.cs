@@ -193,10 +193,13 @@ namespace OurWorld.Player
                     float strikeBlend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.24f) / 0.16f));
                     float cock = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(sn / 0.26f)) * (1f - strikeBlend);
                     float whip = Mathf.Sin(Mathf.Clamp01((sn - 0.22f) / 0.78f) * Mathf.PI);
+                    // Torso stays over the ball at contact (knee over the ball), only easing back slightly in the follow-through
+                    float followBack = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.55f) / 0.30f));
                     p.targetHipsPos.y -= 0.06f * env;
-                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, Mathf.Lerp(8f, -16f, strikeBlend), env);
-                    p.targetSpineRot.y += 22f * cock - 28f * whip;
-                    p.targetSpineRot.z += -12f * whip;
+                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, Mathf.Lerp(Mathf.Lerp(4f, 12f, strikeBlend), -5f, followBack), env);
+                    p.targetSpineRot.y += 18f * cock - 22f * whip;
+                    p.targetSpineRot.z += -7f * whip;
+                    p.targetHeadRot.x = Mathf.Lerp(p.targetHeadRot.x, 18f, env * (1f - followBack));
                     // Planted left leg bends naturally, right leg cocks far back then whips through ball
                     p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(-18f, 0f, -6f), env);
                     p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(24f, 0f, 0f), env);
@@ -316,18 +319,28 @@ namespace OurWorld.Player
                 }
                 case SportAnimKind.SoccerSlideTackle:
                 {
-                    // Low turf-skimming slide tackle: hips drop low, lead leg spears straight forward, rear knee tucks!
-                    float slide = Mathf.Sin(Mathf.Clamp01(sn / 0.85f) * Mathf.PI);
-                    p.targetHipsPos.y -= 0.54f * slide;
-                    p.targetHipsRot.x = Mathf.Lerp(p.targetHipsRot.x, -42f, slide);
-                    p.targetHipsRot.z = Mathf.Lerp(p.targetHipsRot.z, -24f * _sportAnimSide, slide);
-                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 18f, slide);
-                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(-72f, 0f, 8f), slide);
-                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(8f, 0f, 0f), slide);
-                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(-28f, -20f, -18f), slide);
-                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(92f, 0f, 0f), slide);
-                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(24f, 0f, -54f), slide);
-                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(-36f, 0f, 44f), slide);
+                    // Real grass slide tackle: drop quickly onto the outside of the trailing (left) hip & thigh, slide with the
+                    // lead leg skimming just above the turf, trailing knee folded flat underneath, support hand brushing the
+                    // grass behind, torso leaning back; then a short push back up.
+                    float down = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(sn / 0.18f));
+                    float up = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.74f) / 0.26f));
+                    float slide = down * (1f - up);
+                    float side = _sportAnimSide;
+                    p.targetHipsPos.y = Mathf.Lerp(p.targetHipsPos.y, 0.20f, slide);
+                    p.targetHipsRot.x = Mathf.Lerp(p.targetHipsRot.x, -34f, slide);
+                    p.targetHipsRot.z = Mathf.Lerp(p.targetHipsRot.z, 30f * side, slide);
+                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 6f, slide);
+                    p.targetSpineRot.z = Mathf.Lerp(p.targetSpineRot.z, -14f * side, slide);
+                    p.targetHeadRot.x = Mathf.Lerp(p.targetHeadRot.x, 22f, slide);
+                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(-58f, 0f, 4f), slide);
+                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(6f, 0f, 0f), slide);
+                    p.targetRAnkleRot = Vector3.Lerp(p.targetRAnkleRot, new Vector3(-12f, 0f, 0f), slide);
+                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(-36f, -28f, -34f), slide);
+                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(104f, 0f, 0f), slide);
+                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(34f, 0f, -38f), slide);
+                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(-12f, 0f, 0f), slide);
+                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(-52f, 0f, 48f), slide);
+                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(-24f, 0f, 0f), slide);
                     break;
                 }
                 case SportAnimKind.SoccerFeint:
@@ -346,12 +359,18 @@ namespace OurWorld.Player
                 }
                 case SportAnimKind.GoalkeeperDive:
                 {
-                    // Full horizontal diving stretch toward shot corner (sideSign = +1 right, -1 left)
-                    float dive = Mathf.Sin(sn * Mathf.PI);
+                    // Goalkeeper dive (sideSign = +1 right, -1 left): low side push-off -> horizontal flight with both hands
+                    // stretched to the corner -> lands on the side on the grass -> quick recovery to the feet.
                     float s = _sportAnimSide;
-                    p.targetHipsPos.y += (0.20f * Mathf.Sin(Mathf.Clamp01(sn * 1.4f) * Mathf.PI) - 0.34f * Mathf.Clamp01(sn * 1.15f)) * dive;
-                    p.targetHipsPos.x += s * 0.52f * dive;
-                    p.targetHipsRot.z = Mathf.Lerp(p.targetHipsRot.z, -82f * s, dive);
+                    float launch = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(sn / 0.22f));
+                    float recover = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.78f) / 0.22f));
+                    float dive = launch * (1f - recover);
+                    float flight = Mathf.Sin(Mathf.Clamp01((sn - 0.08f) / 0.52f) * Mathf.PI);
+                    float landed = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.46f) / 0.22f));
+                    float hipsY = Mathf.Lerp(0.72f + 0.22f * flight, 0.24f, landed);
+                    p.targetHipsPos.y = Mathf.Lerp(p.targetHipsPos.y, hipsY, dive);
+                    p.targetHipsPos.x += s * 0.55f * dive;
+                    p.targetHipsRot.z = Mathf.Lerp(p.targetHipsRot.z, -84f * s, dive);
                     p.targetSpineRot.z = Mathf.Lerp(p.targetSpineRot.z, -10f * s, dive);
                     p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(-164f, 0f, -14f), dive);
                     p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(-164f, 0f, 14f), dive);
@@ -462,10 +481,15 @@ namespace OurWorld.Player
 
             bool snappyAction = _landSquatTimer >= 0f || p.carrying || p.petting || _carryThrowTimer >= 0f ||
                                 _punchTimer >= 0f || _hitReactTimer >= 0f || _vaultTimer >= 0f || _sportAnimTimer >= 0f;
-            float damp = _isLyingDown ? 5.5f : (_prayerStage > 0 ? 6.5f : (snappyAction ? 26f : (_grounded ? 15f : 11f)));
+            // Full 360° spins (dodge roll, swim flip turn) must follow the timeline exactly: exponential smoothing
+            // lags a fast-spinning target and left the body leaning back/upside-down when the roll ended.
+            bool spinAction = _dodgeRollTimer >= 0f ||
+                              (_sportAnimTimer >= 0f && _sportAnimKind == SportAnimKind.SwimFlipTurn);
+            float damp = _isLyingDown ? 5.5f : (_prayerStage > 0 ? 6.5f : (spinAction ? 34f : (snappyAction ? 26f : (_grounded ? 15f : 11f))));
             _baseHipsLocalPos = Vector3.Lerp(_baseHipsLocalPos, p.targetHipsPos, 1f - Mathf.Exp(-damp * p.dt));
             hips.localPosition = _baseHipsLocalPos;
-            SmoothRotate(hips, p.targetHipsRot, damp, p.dt);
+            if (spinAction) hips.localRotation = Quaternion.Euler(p.targetHipsRot);
+            else SmoothRotate(hips, p.targetHipsRot, damp, p.dt);
             SmoothRotate(spine, p.targetSpineRot, damp, p.dt);
             SmoothRotate(neck, p.targetNeckRot, damp, p.dt);
             SmoothRotate(head, p.targetHeadRot, _isLyingDown ? 4.5f : (_prayerStage > 0 ? 6.0f : 9f), p.dt);
@@ -525,7 +549,7 @@ namespace OurWorld.Player
                                    _sportAnimKind == SportAnimKind.VictoryJump);
             bool tennisJumpServe = p.tennisStance && _tennisServing && p.swingTime >= -0.22f && p.swingTime <= 0.22f;
 
-            float footPlantWeight = _knockdownTimer >= 0f ? p.knockdownFootBlend : 1f;
+            float footPlantWeight = _knockdownTimer >= 0f ? p.knockdownFootBlend : DodgeRollFootPlantWeight();
             // Keep feet cleanly planted during jabs/hooks (zero leg-snap pop!), and smoothly blend out ONLY for the front push kick
             if (_punchTimer >= 0f && _combatMoveIndex == 2)
             {
@@ -568,20 +592,24 @@ namespace OurWorld.Player
 
                 if (_prayerStage == 5 && head != null)
                 {
-                    // İftitah Tekbiri: both hands raised respectfully beside the ears
-                    leftWorld = head.position - transform.right * 0.21f + transform.forward * 0.09f + transform.up * 0.04f;
-                    rightWorld = head.position + transform.right * 0.21f + transform.forward * 0.09f + transform.up * 0.04f;
-                    leftPole = -transform.right - transform.up * 0.5f;
-                    rightPole = transform.right - transform.up * 0.5f;
+                    // İftitah Tekbiri: hands raised so the thumbs reach the earlobes, palms toward the Kıble,
+                    // elbows hanging down & slightly forward (not flared out to the sides)
+                    float s = transform.lossyScale.y;
+                    leftWorld = head.position + (-transform.right * 0.15f + transform.forward * 0.07f + transform.up * 0.06f) * s;
+                    rightWorld = head.position + (transform.right * 0.15f + transform.forward * 0.07f + transform.up * 0.06f) * s;
+                    leftPole = -transform.right * 0.45f - transform.up + transform.forward * 0.35f;
+                    rightPole = transform.right * 0.45f - transform.up + transform.forward * 0.35f;
                     hasTargets = true;
                 }
                 else if (_prayerStage == 1 && spine != null)
                 {
-                    // Kıyam: right hand folded cleanly over left hand at navel/abdomen
-                    leftWorld = spine.position + transform.forward * 0.165f + transform.up * 0.075f - transform.right * 0.01f;
-                    rightWorld = spine.position + transform.forward * 0.185f + transform.up * 0.085f + transform.right * 0.01f;
-                    leftPole = -transform.right - transform.up * 0.35f;
-                    rightPole = transform.right - transform.up * 0.35f;
+                    // Kıyam (Hanefî): hands joined just below the navel, right hand over the left wrist,
+                    // forearms close to the belly with relaxed elbows at the sides
+                    float s = transform.lossyScale.y;
+                    leftWorld = spine.position + (transform.forward * 0.155f - transform.up * 0.035f - transform.right * 0.012f) * s;
+                    rightWorld = spine.position + (transform.forward * 0.175f - transform.up * 0.02f + transform.right * 0.02f) * s;
+                    leftPole = -transform.right * 0.5f - transform.up - transform.forward * 0.25f;
+                    rightPole = transform.right * 0.5f - transform.up - transform.forward * 0.25f;
                     hasTargets = true;
                 }
                 else if (_prayerStage == 2 && lKnee != null && rKnee != null)
@@ -593,11 +621,12 @@ namespace OurWorld.Player
                 }
                 else if (_prayerStage == 3)
                 {
-                    // Secde: both palms placed flat on the carpet right beside the head, elbows lifted outward
-                    leftWorld = transform.TransformPoint(new Vector3(-0.23f, 0.045f, 0.36f));
-                    rightWorld = transform.TransformPoint(new Vector3(0.23f, 0.045f, 0.36f));
-                    leftPole = -transform.right + transform.up * 0.45f;
-                    rightPole = transform.right + transform.up * 0.45f;
+                    // Secde: both palms flat on the carpet at ear level beside the head (fingers toward the Kıble),
+                    // elbows lifted off the floor and held away from the sides
+                    leftWorld = transform.TransformPoint(new Vector3(-0.21f, 0.04f, 0.60f));
+                    rightWorld = transform.TransformPoint(new Vector3(0.21f, 0.04f, 0.60f));
+                    leftPole = -transform.right + transform.up * 0.9f - transform.forward * 0.2f;
+                    rightPole = transform.right + transform.up * 0.9f - transform.forward * 0.2f;
                     hasTargets = true;
                 }
                 else if (_prayerStage == 4 && lKnee != null && rKnee != null)

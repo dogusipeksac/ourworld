@@ -369,12 +369,14 @@ namespace OurWorld.World
                 {
                     leftStand.y = gHit.point.y + 0.015f;
                 }
-                Vector3 leftPeg = _visual.TransformPoint(new Vector3(-0.25f, 0.31f, -0.10f));
+                // Footpegs & rubber grips measured from OW_Motorcycle.fbx (pegs at ±0.20..0.27, y 0.34, z -0.12;
+                // grips centred at fork-local ±0.35, 0.695, -0.345).
+                Vector3 leftPeg = _visual.TransformPoint(new Vector3(-0.235f, 0.355f, -0.12f));
                 _rider.Humanoid.SetMotorcyclePose(
                     Vector3.Lerp(leftStand, leftPeg, footPeg),
-                    _visual.TransformPoint(new Vector3(0.25f, 0.31f, -0.10f)),
-                    _fork.TransformPoint(new Vector3(-0.33f, 0.70f, -0.38f)),
-                    _fork.TransformPoint(new Vector3(0.33f, 0.70f, -0.38f)), mount, footPeg, _smoothedSteer, _accelLean);
+                    _visual.TransformPoint(new Vector3(0.235f, 0.355f, -0.12f)),
+                    _fork.TransformPoint(new Vector3(-0.35f, 0.695f, -0.345f)),
+                    _fork.TransformPoint(new Vector3(0.35f, 0.695f, -0.345f)), mount, footPeg, _smoothedSteer, _accelLean);
             }
             else
             {

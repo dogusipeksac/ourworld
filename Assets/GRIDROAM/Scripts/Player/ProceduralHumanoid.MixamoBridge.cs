@@ -70,7 +70,10 @@ namespace OurWorld.Player
             if (_hasDualAction && Mathf.Abs(_dualHipsDrop) > 0.04f) return true;
             if (_isLyingDown || _lyingBlend > 0.02f || _knockdownTimer >= 0f || _vaultTimer >= 0f) return true;
             if (_isSprintSliding || _slideBlend > 0.02f) return true;
-            if (!animatorHandlesCrouchAndRoll && (_isCrouching || _crouchBlend > 0.02f || _dodgeRollTimer >= 0f)) return true;
+            // The dodge roll is always procedural: Mixamo's DiveRoll clip lasts ~3.9 s (with baked root travel) while the
+            // gameplay roll lasts ~0.5 s, so the clip kept rolling/sliding after the player had already stood up.
+            if (_dodgeRollTimer >= 0f) return true;
+            if (!animatorHandlesCrouchAndRoll && (_isCrouching || _crouchBlend > 0.02f)) return true;
             return false;
         }
 

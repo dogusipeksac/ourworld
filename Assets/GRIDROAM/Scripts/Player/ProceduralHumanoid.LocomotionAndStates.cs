@@ -791,22 +791,50 @@ namespace OurWorld.Player
 
         private void ApplyDodgeRollPose(ref FramePose p)
         {
+            // Real forward (parkour) roll: drop into a crouch & reach the hands to the ground -> tuck chin and knees ->
+            // roll diagonally over the shoulder/back (fast mid-section) -> come up on both feet in a crouch -> stand.
             float u = Mathf.Clamp01(_dodgeRollTimer / Mathf.Max(0.25f, _dodgeRollDuration));
-            float env = Mathf.Sin(u * Mathf.PI);
-            float spinPitch = u * 360f;
+            float spinN = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 0.80f, u));
+            float crouchIn = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.16f, u));
+            float standUp = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.80f, 1f, u));
+            float tuck = crouchIn * (1f - standUp);
+            float ballPhase = Mathf.Sin(spinN * Mathf.PI); // 0 at crouch, 1 fully curled on the back
+            float reach = Mathf.Clamp01(1f - spinN * 2.2f); // hands to the ground only at the very start
+
             p.knockdownFootBlend = 0f;
-            p.targetHipsPos = new Vector3(0f, Mathf.Lerp(hipsBaseY, 0.36f, env), 0.14f * env);
-            p.targetHipsRot = new Vector3(spinPitch, 0f, 12f * env);
-            p.targetSpineRot = new Vector3(44f * env, 0f, 0f);
-            p.targetHeadRot = new Vector3(32f * env, 0f, 0f);
-            p.targetLShoulderRot = new Vector3(-68f * env, 0f, -18f * env);
-            p.targetRShoulderRot = new Vector3(-68f * env, 0f,  18f * env);
-            p.targetLElbowRot = new Vector3(-88f * env, 0f, 0f);
-            p.targetRElbowRot = new Vector3(-88f * env, 0f, 0f);
-            p.targetLHipRot = new Vector3(-92f * env, 0f, -6f);
-            p.targetRHipRot = new Vector3(-92f * env, 0f,  6f);
-            p.targetLKneeRot = new Vector3(112f * env, 0f, 0f);
-            p.targetRKneeRot = new Vector3(112f * env, 0f, 0f);
+            float crouchY = Mathf.Lerp(0.60f, 0.42f, ballPhase);
+            p.targetHipsPos = new Vector3(0f, Mathf.Lerp(hipsBaseY, crouchY, tuck), 0.10f * ballPhase);
+            p.targetHipsRot = new Vector3(spinN * 360f, 0f, 14f * ballPhase);
+            p.targetSpineRot = new Vector3(Mathf.Lerp(30f, 48f, ballPhase) * tuck, 0f, -8f * ballPhase);
+            p.targetNeckRot = new Vector3(24f * tuck, 0f, 0f);
+            p.targetHeadRot = new Vector3(28f * tuck, 0f, 0f);
+
+            Vector3 reachSh = new Vector3(-62f, 0f, -14f);
+            Vector3 hugSh = new Vector3(-48f, 0f, -22f);
+            p.targetLShoulderRot = Vector3.Lerp(Vector3.zero, Vector3.Lerp(hugSh, reachSh, reach), tuck);
+            p.targetRShoulderRot = Vector3.Lerp(Vector3.zero, Vector3.Lerp(new Vector3(hugSh.x, 0f, -hugSh.z), new Vector3(reachSh.x, 0f, -reachSh.z), reach), tuck);
+            float elbow = Mathf.Lerp(-96f, -24f, reach) * tuck;
+            p.targetLElbowRot = new Vector3(elbow, 0f, 0f);
+            p.targetRElbowRot = new Vector3(elbow, 0f, 0f);
+
+            float hipFlex = Mathf.Lerp(-70f, -112f, ballPhase) * tuck;
+            float kneeFlex = Mathf.Lerp(100f, 132f, ballPhase) * tuck;
+            p.targetLHipRot = new Vector3(hipFlex, 0f, -7f);
+            p.targetRHipRot = new Vector3(hipFlex, 0f, 7f);
+            p.targetLKneeRot = new Vector3(kneeFlex, 0f, 0f);
+            p.targetRKneeRot = new Vector3(kneeFlex, 0f, 0f);
+            p.targetLAnkleRot = new Vector3(-18f * tuck, 0f, 0f);
+            p.targetRAnkleRot = new Vector3(-18f * tuck, 0f, 0f);
+        }
+
+        /// <summary>Foot-plant weight during a dodge roll: planted while crouching in/out, free while rolling over the back.</summary>
+        private float DodgeRollFootPlantWeight()
+        {
+            if (_dodgeRollTimer < 0f) return 1f;
+            float u = Mathf.Clamp01(_dodgeRollTimer / Mathf.Max(0.25f, _dodgeRollDuration));
+            float off = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.08f, 0.18f, u));
+            float on = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.70f, 0.84f, u));
+            return Mathf.Clamp01(1f - off + on);
         }
 
         private void ApplySprintSlidePose(ref FramePose p)
@@ -984,41 +1012,45 @@ namespace OurWorld.Player
             }
             else if (_prayerStage == 3)
             {
-                // Secde: exact 7-point prostration — knees (y≈0.058), toes, forehead (y≈0.03), and both palms (via IK) resting cleanly on the carpet!
-                p.targetHipsPos = new Vector3(0f, 0.45f, -0.14f);
+                // Secde (7 organ): knees stay on the same carpet spot as in Celse (z≈0.19), thighs near-vertical so the hips
+                // stay high, both feet upright with heels raised and toes bent toward the Kıble, forehead + nose on the
+                // carpet between the palms (palms at ear level via IK, elbows lifted off the floor & away from the sides).
+                p.targetHipsPos = new Vector3(0f, 0.49f, 0.08f);
                 p.targetHipsRot = new Vector3(62f, 0f, 0f);
-                p.targetSpineRot = new Vector3(64f, 0f, 0f);
+                p.targetSpineRot = new Vector3(72f, 0f, 0f);
                 p.targetNeckRot = new Vector3(-10f, 0f, 0f);
                 p.targetHeadRot = new Vector3(-12f, 0f, 0f);
                 p.targetLShoulderRot = new Vector3(-105f, 0f, -18f);
                 p.targetRShoulderRot = new Vector3(-105f, 0f, 18f);
                 p.targetLElbowRot = new Vector3(-55f, 0f, 0f);
                 p.targetRElbowRot = new Vector3(-55f, 0f, 0f);
-                p.targetLHipRot = new Vector3(-92f, 0f, -5f);
-                p.targetRHipRot = new Vector3(-92f, 0f, 5f);
-                p.targetLKneeRot = new Vector3(122f, 0f, 0f);
-                p.targetRKneeRot = new Vector3(122f, 0f, 0f);
-                p.targetLAnkleRot = new Vector3(-62f, 0f, 0f);
-                p.targetRAnkleRot = new Vector3(-62f, 0f, 0f);
+                p.targetLHipRot = new Vector3(-77f, 0f, -4f);
+                p.targetRHipRot = new Vector3(-77f, 0f, 4f);
+                p.targetLKneeRot = new Vector3(119f, 0f, 0f);
+                p.targetRKneeRot = new Vector3(119f, 0f, 0f);
+                p.targetLAnkleRot = new Vector3(-34f, 0f, 0f);
+                p.targetRAnkleRot = new Vector3(-34f, 0f, 0f);
             }
             else
             {
-                // Oturuş / Celse / Tahiyyat & Selam: kneeling back on heels with knees & shins flat on carpet (y≈0.059), upright torso, palms on thighs via IK
-                p.targetHipsPos = new Vector3(0f, 0.24f, -0.18f);
+                // Oturuş / Celse / Ka'de (Tahiyyat) & Selam — Hanefî "iftiraş": sitting on the LEFT foot laid flat under the
+                // buttocks, RIGHT foot upright with heel raised and toes bent toward the Kıble, upright torso, palms on the
+                // thighs with fingertips at the knee caps (IK). Selam turns the head until the gaze reaches the shoulder.
+                p.targetHipsPos = new Vector3(0f, 0.30f, -0.18f);
                 p.targetHipsRot = new Vector3(8f, 0f, 0f);
-                p.targetSpineRot = new Vector3(-5f + p.idleChestPitch * 0.3f, 0f, 0f);
-                p.targetNeckRot = new Vector3(5f, _prayerSelamYaw * 0.38f, 0f);
-                p.targetHeadRot = new Vector3(9f, _prayerSelamYaw * 0.62f, 0f);
+                p.targetSpineRot = new Vector3(-6f + p.idleChestPitch * 0.3f, 0f, 0f);
+                p.targetNeckRot = new Vector3(6f, _prayerSelamYaw * 0.40f, 0f);
+                p.targetHeadRot = new Vector3(10f, _prayerSelamYaw * 0.60f, 0f);
                 p.targetLShoulderRot = new Vector3(-28f, 0f, -6f);
                 p.targetRShoulderRot = new Vector3(-28f, 0f, 6f);
                 p.targetLElbowRot = new Vector3(-24f, 0f, 0f);
                 p.targetRElbowRot = new Vector3(-24f, 0f, 0f);
-                p.targetLHipRot = new Vector3(-76f, 0f, -5f);
-                p.targetRHipRot = new Vector3(-76f, 0f, 5f);
-                p.targetLKneeRot = new Vector3(158f, 0f, 0f);
-                p.targetRKneeRot = new Vector3(158f, 0f, 0f);
-                p.targetLAnkleRot = new Vector3(56f, 0f, 0f);
-                p.targetRAnkleRot = new Vector3(56f, 0f, 0f);
+                p.targetLHipRot = new Vector3(-67f, 0f, -5f);
+                p.targetRHipRot = new Vector3(-67f, 0f, 5f);
+                p.targetLKneeRot = new Vector3(149f, 0f, 0f);
+                p.targetRKneeRot = new Vector3(162f, 0f, 0f);
+                p.targetLAnkleRot = new Vector3(90f, -12f, 0f);
+                p.targetRAnkleRot = new Vector3(-34f, 0f, 0f);
             }
         }
 

@@ -646,7 +646,7 @@ namespace OurWorld.Player
             hips.localPosition = Vector3.Lerp(hips.localPosition, targetHipsPos, 1f - Mathf.Exp(-18f * dt));
             SmoothRotate(hips, new Vector3(0f, 0f, -_cycleSmoothedSteer * (_motorcyclePose ? 4f : 3f) * mount), 14f, dt);
 
-            float lean = ((_motorcyclePose ? 19f : 31f) + _cycleSmoothedAccel * (_motorcyclePose ? 8.5f : 5.5f) + breath) * mount;
+            float lean = ((_motorcyclePose ? 24f : 31f) + _cycleSmoothedAccel * (_motorcyclePose ? 8.5f : 5.5f) + breath) * mount;
             SmoothRotate(spine, new Vector3(lean, _cycleSmoothedSteer * 7f * mount, -_cycleSmoothedSteer * 4.5f * mount), 12f, dt);
             SmoothRotate(neck, new Vector3(-lean * 0.65f, _cycleSmoothedSteer * 5f * mount, 0f), 12f, dt);
             SmoothRotate(head, new Vector3((-7f - _cycleSmoothedAccel * 2.5f) * mount, _cycleSmoothedSteer * 18f * mount, _cycleSmoothedSteer * 4f * mount), 10f, dt);

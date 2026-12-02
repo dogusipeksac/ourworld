@@ -37,7 +37,6 @@ namespace OurWorld.Player
         private static readonly int CrouchingHash = Animator.StringToHash("IsCrouching");
         private static readonly int SwimmingHash = Animator.StringToHash("IsSwimming");
         private static readonly int PunchTrigHash = Animator.StringToHash("Punch");
-        private static readonly int DodgeRollTrigHash = Animator.StringToHash("DodgeRoll");
         private static readonly int JumpTrigHash = Animator.StringToHash("Jump");
         private static readonly int HitReactTrigHash = Animator.StringToHash("HitReact");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -400,8 +399,8 @@ namespace OurWorld.Player
             _sprintSlideTimer = 0f;
             humanoid?.SetSprintSlide(false);
             transform.rotation = Quaternion.LookRotation(rollDir, Vector3.up);
+            // Procedural roll is retargeted onto the Mixamo skin (the long DiveRoll mocap clip no longer fits the 0.48 s dodge).
             humanoid?.PlayDodgeRoll(0.48f);
-            TryTriggerMixamoAnimator(DodgeRollTrigHash);
 
             SampleGroundSurface();
             VisualEffectsManager.SpawnFootDust(transform.position, heavyLanding: false, tintOverride: GetSurfaceDustTint(_groundSurface));

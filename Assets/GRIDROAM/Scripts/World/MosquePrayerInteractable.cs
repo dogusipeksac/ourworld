@@ -16,7 +16,7 @@ namespace OurWorld.World
     /// Interactive mosque experience for Hz. Osman Camii (Sultanbeyli · Hamidiye):
     /// - SadirvanAbdest: take ablution at the octagonal marble courtyard fountain (+15 Energy).
     /// - PrayerSaf: align on the emerald saf carpet facing the Mihrab (Kıble) and perform an
-    ///   animated Salah (Namaz) sequence (Kıyam -> Rükû -> Secde -> Oturuş -> Secde -> Tahiyyat & Selam),
+    ///   animated 2-rekat Salah (Namaz): Tekbir -> Kıyam -> Rükû -> Kavme -> Secde -> Celse -> Secde (x2 rekat) -> Ka'de (Tahiyyat) -> Selam,
     ///   restoring full Energy (100%) on completion. Pressing E or Esc cancels cleanly at any time.
     /// </summary>
     public class MosquePrayerInteractable : MonoBehaviour
@@ -222,68 +222,77 @@ namespace OurWorld.World
 
             bool en = LocalizationService.IsEnglish;
 
-            // 1. İftitah Tekbiri (Raising hands respectfully beside ears)
+            // Full 2-rekat Salah (e.g. Sabah farzı), in the exact order of the fiqh books:
+            // Tekbir -> Kıyam -> Rükû -> Kavme -> Secde -> Celse -> Secde -> (stand) Kıyam -> Rükû -> Kavme ->
+            // Secde -> Celse -> Secde -> Ka'de-i ahîre (Tahiyyat, Salli, Bârik, Rabbenâ) -> Selam sağa -> Selam sola.
             if (humanoid != null) humanoid.SetPrayerPose(5, 0f);
             GameFeelAudio.PlayPrayerChime();
-            string tekbirMsg = _hasAbdest
+            mode.RaiseStatusMessage(_hasAbdest
                 ? (en ? "Allahu Akbar · Opening Takbir... (Cancel: E / Esc)" : "Allâhu Ekber · İftitah Tekbiri... (İptal: E / Esc)")
-                : (en ? "Allahu Akbar · Opening Takbir (You can also take ablution at the courtyard fountain)" : "Allâhu Ekber · İftitah Tekbiri (İstersen avludaki şadırvandan abdest alabilirsin)");
-            mode.RaiseStatusMessage(tekbirMsg);
-            yield return new WaitForSeconds(1.25f);
+                : (en ? "Allahu Akbar · Opening Takbir (You can also take ablution at the courtyard fountain)" : "Allâhu Ekber · İftitah Tekbiri (İstersen avludaki şadırvandan abdest alabilirsin)"));
+            yield return new WaitForSeconds(1.5f);
 
-            // 2. Kıyam (Standing upright with right hand folded over left over abdomen)
-            if (humanoid != null) humanoid.SetPrayerPose(1, 0f);
-            mode.RaiseStatusMessage(en ? "Qiyam · Reciting Al-Fatiha..." : "Kıyam · Sübhâneke ve Fâtiha okunuyor...");
-            yield return new WaitForSeconds(2.3f);
+            for (int rekat = 1; rekat <= 2; rekat++)
+            {
+                if (humanoid != null) humanoid.SetPrayerPose(1, 0f);
+                mode.RaiseStatusMessage(rekat == 1
+                    ? (en ? "1st Rak'ah · Qiyam: Subhanaka, A'udhu-Basmala, Al-Fatiha & a surah..." : "1. Rekat · Kıyam: Sübhâneke, Eûzü-Besmele, Fâtiha ve zamm-ı sûre...")
+                    : (en ? "2nd Rak'ah · Qiyam: Basmala, Al-Fatiha & a surah..." : "2. Rekat · Kıyam: Besmele, Fâtiha ve zamm-ı sûre..."));
+                yield return new WaitForSeconds(rekat == 1 ? 3.2f : 2.6f);
 
-            // 3. Rükû (Crisp 90° flat back bow, both palms grasping knees)
-            if (humanoid != null) humanoid.SetPrayerPose(2, 0f);
-            mode.RaiseStatusMessage(en ? "Ruku · Bowing in reverence..." : "Rükû · Sübhâne Rabbiye'l-azîm...");
-            yield return new WaitForSeconds(2.1f);
+                if (humanoid != null) humanoid.SetPrayerPose(2, 0f);
+                mode.RaiseStatusMessage(en ? "Allahu Akbar · Ruku: Subhana Rabbiyal Azim (x3)" : "Allâhu Ekber · Rükû: Sübhâne Rabbiye'l-azîm (3 kez)");
+                yield return new WaitForSeconds(2.4f);
 
-            // 4. Kavme (Upright rise from Rükû with arms relaxed cleanly at sides)
-            if (humanoid != null) humanoid.SetPrayerPose(6, 0f);
-            mode.RaiseStatusMessage(en ? "Qawmah · Rising upright..." : "Semiallâhu limen hamideh · Rabbenâ leke'l-hamd...");
-            yield return new WaitForSeconds(1.2f);
+                if (humanoid != null) humanoid.SetPrayerPose(6, 0f);
+                mode.RaiseStatusMessage(en ? "Sami'Allahu liman hamidah · Rabbana lakal hamd" : "Semiallâhu limen hamideh · Rabbenâ leke'l-hamd (Kavme)");
+                yield return new WaitForSeconds(1.3f);
 
-            // 4b. Smooth knee-first descent before prostration (prevents stiff dive straight from standing to carpet)
+                // Going down to Secde knees-first (knees -> hands -> forehead) instead of diving straight from standing
+                if (humanoid != null) humanoid.SetPrayerPose(4, 0f);
+                yield return new WaitForSeconds(0.45f);
+
+                for (int secde = 1; secde <= 2; secde++)
+                {
+                    if (humanoid != null) humanoid.SetPrayerPose(3, 0f);
+                    mode.RaiseStatusMessage(secde == 1
+                        ? (en ? "Allahu Akbar · Sujud: Subhana Rabbiyal A'la (x3)" : "Allâhu Ekber · Secde: Sübhâne Rabbiye'l-a'lâ (3 kez)")
+                        : (en ? "Allahu Akbar · Second Sujud: Subhana Rabbiyal A'la (x3)" : "Allâhu Ekber · İkinci Secde: Sübhâne Rabbiye'l-a'lâ (3 kez)"));
+                    yield return new WaitForSeconds(2.5f);
+
+                    if (secde == 1)
+                    {
+                        if (humanoid != null) humanoid.SetPrayerPose(4, 0f);
+                        mode.RaiseStatusMessage(en ? "Allahu Akbar · Jalsa: sitting briefly between the two prostrations" : "Allâhu Ekber · Celse: iki secde arası oturuş");
+                        yield return new WaitForSeconds(1.3f);
+                    }
+                }
+
+                if (rekat == 1)
+                {
+                    mode.RaiseStatusMessage(en ? "Allahu Akbar · Rising for the 2nd rak'ah..." : "Allâhu Ekber · İkinci rekata kalkılıyor...");
+                }
+            }
+
+            // Ka'de-i ahîre: Tahiyyat, Salli-Bârik, Rabbenâ duaları
             if (humanoid != null) humanoid.SetPrayerPose(4, 0f);
-            yield return new WaitForSeconds(0.42f);
+            mode.RaiseStatusMessage(en ? "Final sitting · At-Tahiyyat, Salawat & Rabbana du'as..." : "Ka'de-i ahîre · Ettehiyyâtü, Allâhümme salli-bârik, Rabbenâ âtinâ...");
+            yield return new WaitForSeconds(3.4f);
 
-            // 5. First Secde (7-point prostration: forehead, palms, knees & toes on carpet)
-            if (humanoid != null) humanoid.SetPrayerPose(3, 0f);
-            mode.RaiseStatusMessage(en ? "Sujud · Prostration..." : "Secde · Sübhâne Rabbiye'l-a'lâ...");
-            yield return new WaitForSeconds(2.2f);
-
-            // 6. Celse (Calm kneeling sit back on heels between secdes)
-            if (humanoid != null) humanoid.SetPrayerPose(4, 0f);
-            mode.RaiseStatusMessage(en ? "Jalsa · Brief pause seated..." : "Celse · İki secde arası oturuş...");
-            yield return new WaitForSeconds(1.1f);
-
-            // 7. Second Secde
-            if (humanoid != null) humanoid.SetPrayerPose(3, 0f);
-            mode.RaiseStatusMessage(en ? "Second Sujud · Prostration..." : "İkinci Secde · Sübhâne Rabbiye'l-a'lâ...");
-            yield return new WaitForSeconds(2.2f);
-
-            // 8. Ka'de / Tahiyyat (Seated prayer, palms on thighs)
-            if (humanoid != null) humanoid.SetPrayerPose(4, 0f);
-            mode.RaiseStatusMessage(en ? "Tashahhud · Seated supplication..." : "Tahiyyat · Ettehiyyâtü lillâhi ve's-salevâtü ve't-tayyibât...");
-            yield return new WaitForSeconds(2.0f);
-
-            // 9. Selam to the right, then to the left
-            if (humanoid != null) humanoid.SetPrayerPose(4, 64f);
+            // Selam: first to the right, then to the left (gaze to the shoulder)
+            if (humanoid != null) humanoid.SetPrayerPose(4, 70f);
             mode.RaiseStatusMessage(en ? "Assalamu Alaikum wa Rahmatullah (Right)..." : "Esselâmü aleyküm ve rahmetullah (Sağa selam)...");
-            yield return new WaitForSeconds(1.2f);
+            yield return new WaitForSeconds(1.3f);
 
-            if (humanoid != null) humanoid.SetPrayerPose(4, -64f);
+            if (humanoid != null) humanoid.SetPrayerPose(4, -70f);
             mode.RaiseStatusMessage(en ? "Assalamu Alaikum wa Rahmatullah (Left)..." : "Esselâmü aleyküm ve rahmetullah (Sola selam)...");
-            yield return new WaitForSeconds(1.2f);
+            yield return new WaitForSeconds(1.3f);
 
             // Return head forward and stand up calmly before giving movement back
             if (humanoid != null) humanoid.SetPrayerPose(4, 0f);
-            yield return new WaitForSeconds(0.28f);
+            yield return new WaitForSeconds(0.45f);
             if (humanoid != null) humanoid.SetPrayerPose(6, 0f);
-            yield return new WaitForSeconds(0.48f);
+            yield return new WaitForSeconds(0.8f);
 
             // Complete cleanly & restore full Energy
             if (humanoid != null) humanoid.SetPrayerPose(0, 0f);

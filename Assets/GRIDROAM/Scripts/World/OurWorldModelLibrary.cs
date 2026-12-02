@@ -45,6 +45,33 @@ namespace OurWorld.World
             SharedSpecialMats.Clear();
         }
 
+        /// <summary>
+        /// Multi-part vehicle FBX files exported from Blender with axis_forward='Z' declare FrontAxisSign=-1, so
+        /// Unity's importer spins every top-level part 180° around Y (front ends up at -Z). The gameplay code
+        /// (rider seat/grips/pegs, steering fork, wheel spin, police livery) assumes the authored +Z front, so the
+        /// conversion is baked back out of the direct children here. Single-mesh FBX roots are unaffected because
+        /// InstantiateModel already overwrites the root rotation.
+        /// </summary>
+        private static readonly HashSet<string> FrontAxisFlippedModels = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "OW_Motorcycle",
+            "OW_Bicycle",
+            "OW_CustomerCar",
+            "OW_FarmTractor"
+        };
+
+        private static void UndoFbxFrontAxisFlip(string modelName, Transform root)
+        {
+            if (root == null || !FrontAxisFlippedModels.Contains(modelName)) return;
+            Quaternion undo = Quaternion.Euler(0f, 180f, 0f);
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform c = root.GetChild(i);
+                c.localPosition = undo * c.localPosition;
+                c.localRotation = undo * c.localRotation;
+            }
+        }
+
         public static GameObject InstantiateModel(
             string modelName,
             Transform parent,
@@ -71,6 +98,7 @@ namespace OurWorld.World
             inst.transform.localPosition = localPos;
             inst.transform.localRotation = localRot;
             inst.transform.localScale = localScale ?? Vector3.one;
+            UndoFbxFrontAxisFlip(modelName, inst.transform);
 
             if (removeColliders)
             {

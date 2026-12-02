@@ -798,10 +798,15 @@ namespace OurWorld.Player
 
         private void LateUpdate()
         {
+            TickPose(Time.deltaTime);
+        }
+
+        /// <summary>Advances the procedural pose by <paramref name="dt"/> seconds (LateUpdate, or editor pose previews).</summary>
+        public void TickPose(float dt)
+        {
             if (hips == null) return;
             if (!_initialized) InitializeRuntime();
 
-            float dt = Time.deltaTime;
             if (dt <= 0.00001f) return;
 
             if (_cycling)

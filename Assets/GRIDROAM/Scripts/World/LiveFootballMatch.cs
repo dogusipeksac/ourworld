@@ -1124,7 +1124,7 @@ namespace OurWorld.World
                             // League-scaled goalkeeper read accuracy
                             float maxDiveReach = 1.15f + _leagueTier * 0.34f;
                             _blueGkDiveTargetX = Mathf.Clamp(gkX + Mathf.Clamp(deltaX, -maxDiveReach, maxDiveReach), -GoalHalfW + 0.25f, GoalHalfW - 0.25f);
-                            _blue[0].PlaySportAnim(SportAnimKind.GoalkeeperDive, 0.62f, deltaX >= 0f ? -1f : 1f);
+                            _blue[0].PlaySportAnim(SportAnimKind.GoalkeeperDive, 0.95f, deltaX >= 0f ? -1f : 1f);
                         }
                     }
                 }
@@ -1146,7 +1146,7 @@ namespace OurWorld.World
                             _redGkDiving = true;
                             _redGkDiveTimer = 0.64f;
                             _redGkDiveTargetX = Mathf.Clamp(gkX + Mathf.Clamp(deltaX, -1.55f, 1.55f), -GoalHalfW + 0.25f, GoalHalfW - 0.25f);
-                            _red[0].PlaySportAnim(SportAnimKind.GoalkeeperDive, 0.62f, deltaX >= 0f ? 1f : -1f);
+                            _red[0].PlaySportAnim(SportAnimKind.GoalkeeperDive, 0.95f, deltaX >= 0f ? 1f : -1f);
                         }
                     }
                 }
