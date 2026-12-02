@@ -52,6 +52,7 @@ namespace OurWorld.Player
             MixamoPoseRetargeter r = host.GetComponent<MixamoPoseRetargeter>();
             if (r == null) r = host.AddComponent<MixamoPoseRetargeter>();
             r.Initialize(hum, anim, mixRoot != null ? mixRoot : anim.transform, animatorHandlesCrouchAndRoll);
+            hum.ActionClips = MixamoActionClipPlayer.Attach(host, anim);
             return r;
         }
 
@@ -187,7 +188,7 @@ namespace OurWorld.Player
             if (_upperBlend <= 0.001f && _lowerBlend <= 0.001f)
             {
                 // Subtle natural head-look IK on top of Mixamo Idle/Walk clips when looking at nearby NPCs/shops
-                float lookW = Mathf.Clamp01(_hum.LookIkWeight) * 0.65f;
+                float lookW = _hum.MocapActionPlaying ? 0f : Mathf.Clamp01(_hum.LookIkWeight) * 0.65f;
                 if (lookW > 0.01f && _head != null && _hum.HeadPivot != null)
                 {
                     Quaternion headTarget = mixRot * (humInv * _hum.HeadPivot.rotation) * _qHead;

@@ -35,6 +35,12 @@ namespace OurWorld.Player
         public float HipsRestLocalY => hipsBaseY;
         public float LookIkWeight => _lookWeight;
 
+        /// <summary>Mocap one-shot clip player on this character's Mixamo skin (null without a skin).</summary>
+        public MixamoActionClipPlayer ActionClips { get; set; }
+
+        /// <summary>True while a mocap action clip poses the Mixamo body (head-look IK should stay off).</summary>
+        public bool MocapActionPlaying => ActionClips != null && ActionClips.IsPlaying;
+
         public MixamoBridgeMode GetMixamoBridgeMode()
         {
             return NeedsProceduralRetarget(animatorHandlesCrouchAndRoll: false)
@@ -64,7 +70,7 @@ namespace OurWorld.Player
             if (isSitting || isDrivingSeat || _autoSeatActive || _seatAmount > 0.02f || _seatedCheerTimer >= 0f) return true;
             if (_isSwimming || _cycling || _motorcyclePose) return true;
             if (_prayerStage != 0 || _prayerHandFade > 0.02f) return true;
-            if (_sportAnimTimer >= 0f || _tennisRacket != null) return true;
+            if ((_sportAnimTimer >= 0f && !_sportClipActive) || _tennisRacket != null) return true;
             if (_petFadeBlend > 0.02f || _kneelBlend > 0.02f) return true;
             if (CarryableProp.CurrentlyHeld != null && CarryableProp.CurrentlyHeld.UsesRig(this) && CarryableProp.CurrentlyHeld.PickupCrouch > 0.05f) return true;
             if (_hasDualAction && Mathf.Abs(_dualHipsDrop) > 0.04f) return true;
@@ -72,7 +78,8 @@ namespace OurWorld.Player
             if (_isSprintSliding || _slideBlend > 0.02f) return true;
             // The dodge roll is always procedural: Mixamo's DiveRoll clip lasts ~3.9 s (with baked root travel) while the
             // gameplay roll lasts ~0.5 s, so the clip kept rolling/sliding after the player had already stood up.
-            if (_dodgeRollTimer >= 0f) return true;
+            // A downloaded mocap roll clip (MixamoActionClipLibrary "DodgeRoll") is fitted to the gameplay duration instead.
+            if (_dodgeRollTimer >= 0f && !_rollClipActive) return true;
             if (!animatorHandlesCrouchAndRoll && (_isCrouching || _crouchBlend > 0.02f)) return true;
             return false;
         }

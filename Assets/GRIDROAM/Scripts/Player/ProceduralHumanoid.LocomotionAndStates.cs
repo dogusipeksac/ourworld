@@ -192,6 +192,7 @@ namespace OurWorld.Player
                 if (_dodgeRollTimer >= _dodgeRollDuration)
                 {
                     _dodgeRollTimer = -1f;
+                    _rollClipActive = false;
                 }
             }
 
@@ -205,6 +206,7 @@ namespace OurWorld.Player
                 {
                     _sportAnimTimer = -1f;
                     _sportAnimKind = SportAnimKind.None;
+                    _sportClipActive = false;
                 }
             }
         }

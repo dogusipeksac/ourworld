@@ -127,6 +127,8 @@ namespace OurWorld.Player
         private float _sportAnimTimer = -1f;
         private float _sportAnimDuration = 0.55f;
         private float _sportAnimSide = 1f;
+        private bool _sportClipActive;   // a Mixamo mocap clip shows this sport action instead of the procedural pose
+        private bool _rollClipActive;    // a Mixamo mocap clip shows the dodge roll
 
         private float _phase;
         private int _lastStepCount;
@@ -382,6 +384,8 @@ namespace OurWorld.Player
             {
                 _sportAnimKind = SportAnimKind.None;
                 _sportAnimTimer = -1f;
+                if (_sportClipActive && ActionClips != null) ActionClips.Stop();
+                _sportClipActive = false;
                 return;
             }
             _sportAnimKind = kind;
@@ -389,6 +393,8 @@ namespace OurWorld.Player
             _sportAnimTimer = 0f;
             _sportAnimSide = sideSign < 0f ? -1f : 1f;
             _waveTimer = -1f;
+            _sportClipActive = ActionClips != null && ActionClips.TryPlay(kind.ToString(), _sportAnimDuration, _sportAnimSide);
+            if (!_sportClipActive) StopMocapAction();
         }
 
         public void PlayHitReact()
@@ -430,6 +436,16 @@ namespace OurWorld.Player
             _dodgeRollTimer = 0f;
             _waveTimer = -1f;
             _punchTimer = -1f;
+            _rollClipActive = ActionClips != null && ActionClips.TryPlay(MixamoActionClipLibrary.RollKey, _dodgeRollDuration);
+            if (!_rollClipActive) StopMocapAction();
+        }
+
+        /// <summary>A procedural action without its own clip fades out whatever mocap clip was still playing.</summary>
+        private void StopMocapAction()
+        {
+            if (ActionClips != null && ActionClips.IsPlaying) ActionClips.Stop();
+            _sportClipActive = false;
+            _rollClipActive = false;
         }
 
         public void PlayLanding()
