@@ -364,7 +364,8 @@ namespace OurWorld.Player
 
                 case InteractableKind.FarmMarket:
                 {
-                    if (FarmEconomyManager.GetTotalProduceCount() > 0)
+                    // Basket items an order needs: open the panel instead of selling them at market price
+                    if (FarmEconomyManager.GetTotalProduceCount() > 0 && !FarmOrderManager.BasketHasOrderItems())
                     {
                         FarmEconomyManager.SellAllProduce(target.transform.position);
                     }
@@ -378,6 +379,15 @@ namespace OurWorld.Player
                 case InteractableKind.FarmBoard:
                     FarmPanelController.EnsureInstance().Open();
                     return true;
+
+                case InteractableKind.FarmMachine:
+                case InteractableKind.FarmOrderBoard:
+                {
+                    FarmMachineStation station = target.GetComponentInParent<FarmMachineStation>();
+                    if (station != null) station.Interact(this);
+                    else FarmWorkshopPanelController.EnsureInstance().Open(FarmWorkshopPanelController.Focus.Production);
+                    return true;
+                }
 
                 case InteractableKind.GarageRepairBay:
                     AutoGaragePanelController.EnsureInstance().Open(initialTab: 0);

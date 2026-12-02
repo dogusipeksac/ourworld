@@ -164,6 +164,16 @@ namespace OurWorld.Core
             {
                 Data.farmPlots = new List<FarmPlotSaveEntry>();
             }
+            if (Data.farmMachineJobs == null) Data.farmMachineJobs = new List<FarmMachineJobSaveEntry>();
+            if (Data.farmOrders == null) Data.farmOrders = new List<FarmOrderSaveEntry>();
+            for (int i = 0; i < Data.farmOrders.Count; i++)
+            {
+                FarmOrderSaveEntry o = Data.farmOrders[i];
+                if (o == null) { Data.farmOrders[i] = new FarmOrderSaveEntry(); continue; }
+                if (o.items == null) o.items = new List<int>();
+                if (o.counts == null) o.counts = new List<int>();
+                if (o.customerId == null) o.customerId = string.Empty;
+            }
             if (Data.bestFishName == null)
             {
                 Data.bestFishName = string.Empty;

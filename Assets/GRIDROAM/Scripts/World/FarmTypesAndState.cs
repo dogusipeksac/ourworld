@@ -61,8 +61,8 @@ namespace OurWorld.World
                 NameTr = "Domates",
                 NameEn = "Tomato",
                 SeedCost = 10,
-                SellPrice = 42,
-                GrowSeconds = 36f,
+                SellPrice = 55,
+                GrowSeconds = 180f,
                 FruitColor = new Color(0.92f, 0.18f, 0.14f)
             },
             new FarmCropSpec
@@ -71,8 +71,8 @@ namespace OurWorld.World
                 NameTr = "Biber",
                 NameEn = "Pepper",
                 SeedCost = 15,
-                SellPrice = 58,
-                GrowSeconds = 44f,
+                SellPrice = 75,
+                GrowSeconds = 300f,
                 FruitColor = new Color(0.24f, 0.78f, 0.22f)
             },
             new FarmCropSpec
@@ -81,8 +81,8 @@ namespace OurWorld.World
                 NameTr = "Çilek",
                 NameEn = "Strawberry",
                 SeedCost = 25,
-                SellPrice = 88,
-                GrowSeconds = 56f,
+                SellPrice = 120,
+                GrowSeconds = 600f,
                 FruitColor = new Color(0.95f, 0.16f, 0.36f)
             },
             new FarmCropSpec
@@ -91,13 +91,29 @@ namespace OurWorld.World
                 NameTr = "Ayçiçeği",
                 NameEn = "Sunflower",
                 SeedCost = 35,
-                SellPrice = 125,
-                GrowSeconds = 68f,
+                SellPrice = 190,
+                GrowSeconds = 1200f,
                 FruitColor = new Color(0.99f, 0.80f, 0.14f)
             }
         };
 
         public static event Action OnFarmDataChanged;
+
+        /// <summary>Lets the production & order managers notify farm UI/world listeners.</summary>
+        public static void RaiseFarmDataChanged() => OnFarmDataChanged?.Invoke();
+
+        /// <summary>"3 dk" / "1 sa 20 dk" style duration label.</summary>
+        public static string FormatDuration(double seconds, bool en)
+        {
+            int s = Mathf.Max(0, Mathf.CeilToInt((float)seconds));
+            if (s < 60) return en ? $"{s}s" : $"{s} sn";
+            int m = s / 60;
+            int sec = s % 60;
+            if (m < 60) return sec > 0 && m < 10 ? (en ? $"{m}m {sec}s" : $"{m} dk {sec} sn") : (en ? $"{m} min" : $"{m} dk");
+            int h = m / 60;
+            m %= 60;
+            return en ? $"{h}h {m}m" : $"{h} sa {m} dk";
+        }
         public static event Action<FarmAnimalKind> OnExtraAnimalPurchased;
         public static event Action OnAutoSprinklerUnlocked;
 
@@ -200,7 +216,8 @@ namespace OurWorld.World
             SaveData d = Data;
             if (d == null) return 0;
             return d.invTomatoes + d.invPeppers + d.invStrawberries + d.invSunflowers +
-                   d.invEggs + d.invMilk + d.invWool + d.invFishCount;
+                   d.invEggs + d.invMilk + d.invWool + d.invFishCount +
+                   d.invYogurt + d.invCheese + d.invTomatoPaste + d.invJam;
         }
 
         public static int GetTotalProduceValue()
@@ -214,7 +231,11 @@ namespace OurWorld.World
                    d.invEggs * EggSellPrice +
                    d.invMilk * MilkSellPrice +
                    d.invWool * WoolSellPrice +
-                   d.invFishTotalValue;
+                   d.invFishTotalValue +
+                   d.invYogurt * FarmItems.SellPrice(FarmItem.Yogurt) +
+                   d.invCheese * FarmItems.SellPrice(FarmItem.Cheese) +
+                   d.invTomatoPaste * FarmItems.SellPrice(FarmItem.TomatoPaste) +
+                   d.invJam * FarmItems.SellPrice(FarmItem.Jam);
         }
 
         public static void AddCaughtFish(string fishName, int sellValue)
@@ -261,6 +282,10 @@ namespace OurWorld.World
             d.invWool = 0;
             d.invFishCount = 0;
             d.invFishTotalValue = 0;
+            d.invYogurt = 0;
+            d.invCheese = 0;
+            d.invTomatoPaste = 0;
+            d.invJam = 0;
 
             SaveManager.Instance.AddMoney(earned);
             NeighborhoodReputation.AddReputation(Mathf.Clamp(count * 3, 5, 25),

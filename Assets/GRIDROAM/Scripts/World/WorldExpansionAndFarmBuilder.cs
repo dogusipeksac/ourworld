@@ -968,6 +968,12 @@ namespace OurWorld.World
             BuildVillageMarketStand(_farmRoot, new Vector3(146f, 0f, -5.8f));
             BuildFarmManagementBoard(_farmRoot, new Vector3(146f, 0f, 5.8f));
 
+            // Farm workshop on the south edge of the courtyard (fronts face the courtyard, +Z):
+            // order board beside the market stand, then the paste & jam kettle and the dairy
+            BuildFarmOrderBoard(_farmRoot, new Vector3(151.5f, 0f, -5.9f));
+            BuildFarmKettle(_farmRoot, new Vector3(157.5f, 0f, -5.5f));
+            BuildFarmDairy(_farmRoot, new Vector3(164f, 0f, -5.5f));
+
             // --- 12 RAISED FARM PLOTS (2 rows x 6 beds, x = 152..177, z = +11.5 & +17.5) ---
             int plotIdx = 1;
             for (int row = 0; row < 2; row++)
@@ -1123,6 +1129,103 @@ namespace OurWorld.World
             InteractableTrigger trig = board.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.FarmBoard, "aydos_farm_board", "ui.btn.talk", 3.4f);
             trig.SetCustomPrompt("Tohum & Çiftlik Yönetimi", "Seeds & Farm Management");
+        }
+
+        // --- FARM WORKSHOP: built in local space with the front at local -Z, then turned 180° to face the courtyard ---
+
+        private Transform BeginWorkshopObject(Transform parent, string name, Vector3 pos)
+        {
+            Transform t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            t.SetPositionAndRotation(pos, Quaternion.Euler(0f, 180f, 0f));
+            return t;
+        }
+
+        private TextMesh CreateWorkshopLabel(Transform root, Vector3 localPos, float charSize, Color col)
+        {
+            GameObject go = new GameObject("StatusLabel");
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = localPos;
+            TextMesh tm = go.AddComponent<TextMesh>();
+            tm.characterSize = charSize;
+            tm.fontSize = 40;
+            tm.fontStyle = FontStyle.Bold;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.color = col;
+            return tm;
+        }
+
+        private GameObject CreateReadyGlow(Transform root, Vector3 localPos)
+        {
+            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Sprites/Default");
+            Material m = MakeMat(unlit, "MAT_FarmReadyGlow", new Color(1f, 0.84f, 0.30f), 0f);
+            GameObject g = CreateSphere("ReadyGlow", root, localPos, Vector3.one * 0.30f, m);
+            g.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            g.SetActive(false);
+            return g;
+        }
+
+        private void FinishWorkshopObject(Transform root, InteractableKind kind, string id, bool isOrderBoard, FarmMachineKind machine, TextMesh label, GameObject glow)
+        {
+            InteractableTrigger trig = root.gameObject.AddComponent<InteractableTrigger>();
+            trig.Configure(kind, id, "ui.btn.talk", 3.2f);
+            FarmMachineStation st = root.gameObject.AddComponent<FarmMachineStation>();
+            st.Initialize(isOrderBoard, machine, trig, label, glow);
+        }
+
+        private void BuildFarmOrderBoard(Transform parent, Vector3 pos)
+        {
+            Transform b = BeginWorkshopObject(parent, "FarmOrderBoard", pos);
+            CreateBox("PostL", b, new Vector3(-1.2f, 1.2f, 0f), new Vector3(0.16f, 2.4f, 0.16f), _woodTimberMat, collider: true);
+            CreateBox("PostR", b, new Vector3( 1.2f, 1.2f, 0f), new Vector3(0.16f, 2.4f, 0.16f), _woodTimberMat, collider: true);
+            CreateBox("Cork", b, new Vector3(0f, 1.55f, 0f), new Vector3(2.3f, 1.3f, 0.10f), _woodLightMat, collider: false);
+            CreateBox("Roof", b, new Vector3(0f, 2.45f, 0f), new Vector3(2.8f, 0.16f, 0.70f), _roofTileMat, collider: false);
+            // Pinned paper order notes
+            CreateBox("NoteA", b, new Vector3(-0.72f, 1.42f, -0.065f), new Vector3(0.42f, 0.52f, 0.01f), _whiteTrimMat, collider: false);
+            CreateBox("NoteB", b, new Vector3( 0.00f, 1.36f, -0.065f), new Vector3(0.42f, 0.52f, 0.01f), _whiteTrimMat, collider: false);
+            CreateBox("NoteC", b, new Vector3( 0.72f, 1.44f, -0.065f), new Vector3(0.42f, 0.52f, 0.01f), _whiteTrimMat, collider: false);
+            TextMesh label = CreateWorkshopLabel(b, new Vector3(0f, 2.0f, -0.08f), 0.040f, new Color(0.14f, 0.22f, 0.12f));
+            GameObject glow = CreateReadyGlow(b, new Vector3(0f, 2.85f, 0f));
+            FinishWorkshopObject(b, InteractableKind.FarmOrderBoard, "aydos_farm_orders", true, FarmMachineKind.Dairy, label, glow);
+        }
+
+        private void BuildFarmKettle(Transform parent, Vector3 pos)
+        {
+            Transform k = BeginWorkshopObject(parent, "FarmPasteJamKettle", pos);
+            // Stone hearth with a big copper cauldron, wood pile and a little awning
+            CreateBox("Hearth", k, new Vector3(0f, 0.38f, 0f), new Vector3(1.6f, 0.76f, 1.4f), _stonePathMat, collider: true);
+            Material copper = MakeMat(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"), "MAT_FarmCopper", new Color(0.78f, 0.42f, 0.20f), 0.72f);
+            CreateCylinder("Cauldron", k, new Vector3(0f, 1.02f, 0f), new Vector3(1.05f, 0.30f, 1.05f), copper, collider: false);
+            CreateCylinder("Paste", k, new Vector3(0f, 1.33f, 0f), new Vector3(0.92f, 0.02f, 0.92f), _flowerRedMat, collider: false);
+            CreateBox("FireGlow", k, new Vector3(0f, 0.35f, -0.71f), new Vector3(0.7f, 0.32f, 0.02f), _tractorRedMat, collider: false);
+            CreateCylinder("LogA", k, new Vector3(-1.05f, 0.12f, -0.2f), new Vector3(0.16f, 0.45f, 0.16f), _woodTimberMat, collider: false).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            CreateCylinder("LogB", k, new Vector3(-1.05f, 0.30f, 0.1f), new Vector3(0.16f, 0.45f, 0.16f), _woodTimberMat, collider: false).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            CreateBox("PostL", k, new Vector3(-1.0f, 1.3f, 0.75f), new Vector3(0.12f, 2.6f, 0.12f), _woodTimberMat, collider: false);
+            CreateBox("PostR", k, new Vector3( 1.0f, 1.3f, 0.75f), new Vector3(0.12f, 2.6f, 0.12f), _woodTimberMat, collider: false);
+            CreateBox("Awning", k, new Vector3(0f, 2.62f, 0.25f), new Vector3(2.4f, 0.10f, 1.4f), _barnRedMat, collider: false).transform.localRotation = Quaternion.Euler(-12f, 0f, 0f);
+            CreateBox("Jars", k, new Vector3(1.05f, 0.92f, 0f), new Vector3(0.36f, 0.30f, 0.36f), _flowerRedMat, collider: false);
+            TextMesh label = CreateWorkshopLabel(k, new Vector3(0f, 2.15f, -0.2f), 0.036f, new Color(1f, 0.93f, 0.70f));
+            GameObject glow = CreateReadyGlow(k, new Vector3(0f, 2.95f, 0f));
+            FinishWorkshopObject(k, InteractableKind.FarmMachine, "aydos_farm_kettle", false, FarmMachineKind.Kettle, label, glow);
+        }
+
+        private void BuildFarmDairy(Transform parent, Vector3 pos)
+        {
+            Transform d = BeginWorkshopObject(parent, "FarmDairy", pos);
+            // Small white-washed dairy hut with steel milk churns and a cheese shelf
+            CreateBox("Hut", d, new Vector3(0f, 1.05f, 0.35f), new Vector3(2.4f, 2.1f, 1.3f), _whiteTrimMat, collider: true);
+            CreateBox("Roof", d, new Vector3(0f, 2.22f, 0.25f), new Vector3(2.8f, 0.18f, 1.8f), _roofTileMat, collider: false);
+            CreateBox("Counter", d, new Vector3(0f, 0.5f, -0.55f), new Vector3(2.4f, 1.0f, 0.5f), _woodLightMat, collider: true);
+            CreateBox("Window", d, new Vector3(0f, 1.45f, -0.31f), new Vector3(1.6f, 0.8f, 0.02f), _darkMetalMat, collider: false);
+            Material steel = MakeMat(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"), "MAT_FarmSteel", new Color(0.78f, 0.80f, 0.83f), 0.80f);
+            CreateCylinder("ChurnA", d, new Vector3(-1.5f, 0.42f, -0.3f), new Vector3(0.38f, 0.42f, 0.38f), steel, collider: false);
+            CreateCylinder("ChurnB", d, new Vector3(-1.5f, 0.42f, 0.25f), new Vector3(0.38f, 0.42f, 0.38f), steel, collider: false);
+            CreateCylinder("CheeseWheel", d, new Vector3(0.6f, 1.08f, -0.55f), new Vector3(0.40f, 0.08f, 0.40f), _hayGoldMat, collider: false);
+            CreateCylinder("YogurtPot", d, new Vector3(-0.4f, 1.10f, -0.55f), new Vector3(0.30f, 0.10f, 0.30f), _whiteTrimMat, collider: false);
+            TextMesh label = CreateWorkshopLabel(d, new Vector3(0f, 2.7f, -0.7f), 0.036f, new Color(0.18f, 0.30f, 0.55f));
+            GameObject glow = CreateReadyGlow(d, new Vector3(0f, 3.35f, 0.2f));
+            FinishWorkshopObject(d, InteractableKind.FarmMachine, "aydos_farm_dairy", false, FarmMachineKind.Dairy, label, glow);
         }
 
         private void BuildChickenCoopAndPasture(Transform parent)

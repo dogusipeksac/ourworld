@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using OurWorld.Core;
 using OurWorld.Player;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Random = UnityEngine.Random;
 
 namespace OurWorld.World
 {
@@ -46,6 +48,13 @@ namespace OurWorld.World
         private float _saveSyncTimer;
         private float _promptRefreshTimer;
         private float _swayPhase;
+        private long _lastTickUtc;   // wall clock of the last growth step: crops keep growing while the game is closed
+        private int _tendCount;
+
+        /// <summary>Hand-tending can speed a crop up at most this many times (so the real-time wait still matters).</summary>
+        public const int MaxTendsPerCrop = 2;
+        private const float TendBoost = 0.10f;
+        private const double MaxCatchUpSeconds = 7 * 24 * 3600.0;
 
         private static Material _stemMat;
         private static Material _leafMat;
@@ -129,6 +138,38 @@ namespace OurWorld.World
             _crop = (FarmCropType)Mathf.Clamp(entry.cropType, 0, 4);
             _growthProgress = Mathf.Clamp01(entry.growthProgress);
             _isWatered = entry.isWatered;
+            _tendCount = Mathf.Max(0, entry.tendCount);
+
+            long now = DateTime.UtcNow.Ticks;
+            if (_crop != FarmCropType.None && entry.lastTickUtc > 0)
+            {
+                // Offline catch-up: the crop kept growing in real time while the game was closed
+                if (!_isWatered && FarmEconomyManager.Data != null && FarmEconomyManager.Data.hasAutoSprinkler) _isWatered = true;
+                AdvanceGrowth((now - entry.lastTickUtc) / (double)TimeSpan.TicksPerSecond, raining: false);
+            }
+            _lastTickUtc = now;
+        }
+
+        private void AdvanceGrowth(double seconds, bool raining)
+        {
+            if (_crop == FarmCropType.None || _growthProgress >= 1f || seconds <= 0.0) return;
+            seconds = Math.Min(seconds, MaxCatchUpSeconds);
+            FarmCropSpec spec = FarmEconomyManager.GetCropSpec(_crop);
+            // Watered crops grow at full speed (1.35x in refreshing rain); dry crops crawl at 0.18x
+            double speedMult = _isWatered ? (raining ? 1.35 : 1.0) : 0.18;
+            _growthProgress = Mathf.Clamp01(_growthProgress + (float)(seconds * speedMult / Math.Max(8.0, spec.GrowSeconds)));
+        }
+
+        /// <summary>Real-time seconds until ripe at the current watering state.</summary>
+        public double SecondsUntilRipe
+        {
+            get
+            {
+                if (_crop == FarmCropType.None || _growthProgress >= 0.999f) return 0.0;
+                FarmCropSpec spec = FarmEconomyManager.GetCropSpec(_crop);
+                double speedMult = _isWatered ? 1.0 : 0.18;
+                return (1.0 - _growthProgress) * Math.Max(8.0, spec.GrowSeconds) / speedMult;
+            }
         }
 
         private void SaveToEntry(bool persistDisk)
@@ -137,6 +178,8 @@ namespace OurWorld.World
             entry.cropType = (int)_crop;
             entry.growthProgress = _growthProgress;
             entry.isWatered = _isWatered;
+            entry.tendCount = _tendCount;
+            entry.lastTickUtc = _lastTickUtc > 0 ? _lastTickUtc : DateTime.UtcNow.Ticks;
             if (persistDisk && SaveManager.Instance != null)
             {
                 SaveManager.Instance.Save();
@@ -161,12 +204,15 @@ namespace OurWorld.World
                     RefreshPrompt();
                 }
 
+                // Wall-clock growth (also covers time spent in the background on mobile)
+                long nowTicks = DateTime.UtcNow.Ticks;
+                double realElapsed = _lastTickUtc > 0 ? (nowTicks - _lastTickUtc) / (double)TimeSpan.TicksPerSecond : dt;
+                _lastTickUtc = nowTicks;
+
                 if (_growthProgress < 1f)
                 {
                     FarmCropSpec spec = FarmEconomyManager.GetCropSpec(_crop);
-                    // Watered crops grow at full speed (and 1.35x faster in refreshing rain!); dry crops grow slowly at 0.18x
-                    float speedMult = _isWatered ? (raining ? 1.35f : 1.0f) : 0.18f;
-                    _growthProgress = Mathf.Clamp01(_growthProgress + (dt * speedMult) / Mathf.Max(8f, spec.GrowSeconds));
+                    AdvanceGrowth(realElapsed, raining);
 
                     int desiredStage = ComputeVisualStage();
                     if (desiredStage != _builtVisualStage)
@@ -238,6 +284,8 @@ namespace OurWorld.World
 
                         _crop = spec.Type;
                         _growthProgress = 0.04f;
+                        _tendCount = 0;
+                        _lastTickUtc = DateTime.UtcNow.Ticks;
                         bool autoWater = (FarmEconomyManager.Data != null && FarmEconomyManager.Data.hasAutoSprinkler) ||
                                          (NeighborhoodWeatherSystem.Instance != null &&
                                           NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.SummerShower);
@@ -274,6 +322,7 @@ namespace OurWorld.World
                         _crop = FarmCropType.None;
                         _growthProgress = 0f;
                         _isWatered = false;
+                        _tendCount = 0;
 
                         SaveToEntry(persistDisk: false);
                         FarmEconomyManager.AddCropHarvest(harvested, yieldCount);
@@ -315,15 +364,24 @@ namespace OurWorld.World
                 return;
             }
 
-            // 4. Growing & watered -> Gentle tend (+14% growth boost on climax!)
+            // 4. Growing & watered -> Gentle tend (+10% growth, at most MaxTendsPerCrop times per crop)
             string tendName = FarmEconomyManager.GetCropName(_crop);
+            if (_tendCount >= MaxTendsPerCrop)
+            {
+                string left = FarmEconomyManager.FormatDuration(SecondsUntilRipe, IsEn);
+                mode.RaiseStatusMessage(IsEn
+                    ? $"{tendName} is well cared for — ripe in {left}. Crops keep growing even when the game is closed."
+                    : $"{tendName} bakımlı — {left} sonra hasada hazır. Oyun kapalıyken de büyümeye devam eder.");
+                return;
+            }
             PlayerActionAnimator.Play(
                 mode,
                 transform,
                 PlayerActionKind.FarmPlantAndDig,
                 onClimax: () =>
                 {
-                    _growthProgress = Mathf.Min(1f, _growthProgress + 0.14f);
+                    _growthProgress = Mathf.Min(1f, _growthProgress + TendBoost);
+                    _tendCount++;
                     SaveToEntry(persistDisk: false);
                     RefreshSoilAndVisuals(force: false);
                     RefreshPrompt();
@@ -505,7 +563,10 @@ namespace OurWorld.World
             {
                 int pct = Mathf.RoundToInt(_growthProgress * 100f);
                 string name = FarmEconomyManager.GetCropName(_crop);
-                _trigger.SetCustomPrompt(isEn ? $"Tend {name} ({pct}%)" : $"{name} Bakımı (%{pct})");
+                string left = FarmEconomyManager.FormatDuration(SecondsUntilRipe, isEn);
+                _trigger.SetCustomPrompt(_tendCount < MaxTendsPerCrop
+                    ? (isEn ? $"Tend {name} ({pct}% · {left})" : $"{name} Bakımı (%{pct} · {left})")
+                    : (isEn ? $"{name} growing · {left}" : $"{name} büyüyor · {left}"));
             }
         }
 

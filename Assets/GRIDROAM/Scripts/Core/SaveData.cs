@@ -19,6 +19,28 @@ namespace OurWorld.Core
         public int cropType;
         public float growthProgress;
         public bool isWatered;
+        public long lastTickUtc;   // DateTime.UtcNow.Ticks of the last growth update (crops grow while the game is closed)
+        public int tendCount;      // hand-tend boosts used on the current crop (capped)
+    }
+
+    /// <summary>One queued production job on a farm machine (finishes at a wall-clock time, works offline).</summary>
+    [Serializable]
+    public class FarmMachineJobSaveEntry
+    {
+        public int machine;        // FarmMachineKind
+        public int output;         // FarmItem
+        public long finishUtc;     // DateTime.UtcNow.Ticks when the product is ready
+    }
+
+    /// <summary>One slot on the farm order board.</summary>
+    [Serializable]
+    public class FarmOrderSaveEntry
+    {
+        public string customerId = string.Empty;
+        public List<int> items = new List<int>();   // FarmItem
+        public List<int> counts = new List<int>();
+        public int reward;
+        public long readyAtUtc;    // empty slot: a new order arrives at this time
     }
 
     [Serializable]
@@ -116,6 +138,18 @@ namespace OurWorld.Core
         public bool hasAutoSprinkler;
         public int totalCropsHarvested;
         public int totalAnimalProductsCollected;
+
+        // Farm Phase 1b: processing machines (Mandıra, Salça & Reçel Kazanı) + order board
+        public int invYogurt;
+        public int invCheese;
+        public int invTomatoPaste;
+        public int invJam;
+        public bool hasDairyMachine;
+        public bool hasKettleMachine;
+        public List<FarmMachineJobSaveEntry> farmMachineJobs = new List<FarmMachineJobSaveEntry>();
+        public List<FarmOrderSaveEntry> farmOrders = new List<FarmOrderSaveEntry>();
+        public int totalFarmOrdersDelivered;
+        public int totalFarmGoodsProduced;
 
         // Phase 2: No:73 Auto Repair Workshop & Car Modification
         public int carPaintIndex = -1;

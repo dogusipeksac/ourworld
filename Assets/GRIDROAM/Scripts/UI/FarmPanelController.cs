@@ -296,8 +296,8 @@ namespace OurWorld.UI
                 string nm = en ? c.NameEn : c.NameTr;
                 string badge = active ? (en ? " [SELECTED]" : " [SEÇİLİ]") : "";
                 _seedBtnLabels[i].text = en
-                    ? $"{nm}{badge}\nSeed: {c.SeedCost} ₺  •  Sell: {c.SellPrice} ₺\nGrows in {c.GrowSeconds:0}s"
-                    : $"{nm}{badge}\nTohum: {c.SeedCost} ₺  •  Satış: {c.SellPrice} ₺\nBüyüme: {c.GrowSeconds:0} sn";
+                    ? $"{nm}{badge}\nSeed: {c.SeedCost} ₺  •  Sell: {c.SellPrice} ₺\nGrows in {FarmEconomyManager.FormatDuration(c.GrowSeconds, true)} (real time)"
+                    : $"{nm}{badge}\nTohum: {c.SeedCost} ₺  •  Satış: {c.SellPrice} ₺\nBüyüme: {FarmEconomyManager.FormatDuration(c.GrowSeconds, false)} (gerçek zaman)";
             }
 
             if (d != null)
@@ -305,11 +305,16 @@ namespace OurWorld.UI
                 string fishPart = d.invFishCount > 0
                     ? (en ? $"   •   Lake Fish: {d.invFishCount} ({d.invFishTotalValue} ₺)" : $"   •   Gölet Balığı: {d.invFishCount} ({d.invFishTotalValue} ₺)")
                     : string.Empty;
+                string goodsLine = (d.invYogurt + d.invCheese + d.invTomatoPaste + d.invJam) > 0
+                    ? (en ? $"\nYogurt: {d.invYogurt}   •   Cheese: {d.invCheese}   •   Tomato Paste: {d.invTomatoPaste}   •   Jam: {d.invJam}"
+                          : $"\nYoğurt: {d.invYogurt}   •   Peynir: {d.invCheese}   •   Salça: {d.invTomatoPaste}   •   Reçel: {d.invJam}")
+                    : string.Empty;
                 _invSummaryText.text = en
                     ? $"Tomatoes: {d.invTomatoes}   •   Peppers: {d.invPeppers}   •   Strawberries: {d.invStrawberries}   •   Sunflowers: {d.invSunflowers}\n" +
                       $"Eggs: {d.invEggs} ({FarmEconomyManager.EggSellPrice} ₺)   •   Milk: {d.invMilk} ({FarmEconomyManager.MilkSellPrice} ₺)   •   Wool: {d.invWool} ({FarmEconomyManager.WoolSellPrice} ₺){fishPart}"
                     : $"Domates: {d.invTomatoes}   •   Biber: {d.invPeppers}   •   Çilek: {d.invStrawberries}   •   Ayçiçeği: {d.invSunflowers}\n" +
                       $"Yumurta: {d.invEggs} ({FarmEconomyManager.EggSellPrice} ₺)   •   Süt: {d.invMilk} ({FarmEconomyManager.MilkSellPrice} ₺)   •   Yün: {d.invWool} ({FarmEconomyManager.WoolSellPrice} ₺){fishPart}";
+                _invSummaryText.text += goodsLine;
 
                 int count = FarmEconomyManager.GetTotalProduceCount();
                 int estVal = Mathf.RoundToInt(FarmEconomyManager.GetTotalProduceValue() * NeighborhoodReputation.GetJobRewardMultiplier());

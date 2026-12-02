@@ -39,7 +39,9 @@ namespace OurWorld.Player
         FishingPier,
         CarWashStation,
         HomeDecorBoard,
-        HomeMangal
+        HomeMangal,
+        FarmMachine,
+        FarmOrderBoard
     }
 
     /// <summary>
