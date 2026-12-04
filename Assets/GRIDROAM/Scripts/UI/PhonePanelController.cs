@@ -746,6 +746,17 @@ namespace OurWorld.UI
             _callCarBtn = OurWorldUiKit.CreatePillButton("Btn_CallMyCar", actionBar.transform,
                 "Arabamı Çağır · Vale (15 ₺)", 16, OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle,
                 out _callCarLabel, HandleCallPersonalCar);
+
+            Button hubMapBtn = OurWorldUiKit.CreatePillButton("Btn_OpenWorldHubMap", actionBar.transform,
+                LocalizationService.IsEnglish ? "Open World Hub" : "Şehir Merkezi", 16,
+                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () =>
+                {
+                    Close();
+                    OpenWorldSandboxHubPanel.OpenToTab(0);
+                });
+            OurWorldItemIcons.AttachLeftIconBadge(hubMapBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.RaceFlag), 30f, 6f, new Color(0f, 0f, 0f, 0.25f));
+            Text hml = hubMapBtn.GetComponentInChildren<Text>();
+            if (hml != null) hml.rectTransform.offsetMin = new Vector2(40f, 2f);
         }
 
         private void BuildStatsQuickActions()
@@ -790,6 +801,14 @@ namespace OurWorld.UI
             OurWorldUiKit.CreatePillButton("Btn_LaunchCh78Story", bar.transform,
                 "🔥 Bölüm 7: Aydos'un Gölgesi", 16, new Color(0.68f, 0.14f, 0.18f, 0.96f), OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentGold,
                 out _statsCh78BtnLabel, HandleLaunchChapterSevenEight);
+
+            OurWorldUiKit.CreatePillButton("Btn_OpenSandboxHubStats", bar.transform,
+                LocalizationService.IsEnglish ? "🌍 Open World Hub" : "🌍 Şehir & Aktiviteler", 16,
+                OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _, () =>
+                {
+                    Close();
+                    OpenWorldSandboxHubPanel.OpenToTab(0);
+                });
         }
 
         private void HandleLaunchChapterSevenEight()

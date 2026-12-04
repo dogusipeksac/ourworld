@@ -244,5 +244,43 @@ namespace OurWorld.Core
         public int taxiShiftsInWindow;
         public int cleanupShiftsInWindow;
         public int paintShiftsInWindow;
+
+        // Open-World Expansion: Transit (Dolmuş & M5 Metro), Night Races/Drift & Lake Boating
+        public int dolmusPassengersCarried;
+        public int dolmusTripsDone;
+        public int metroRidesCount;
+        public int nightRacesWon;
+        public float bestDriftScore;
+        public int boatRacesWon;
+        public bool discoveredLakeIsland;
+
+        // Open-World Expansion: Player-Owned Businesses (Cafe, Dönerci, Car Wash)
+        public List<string> ownedBusinessIds = new List<string>();
+        public List<int> businessLevels = new List<int>();
+        public List<int> businessStaffCounts = new List<int>();
+        public long lastBusinessIncomeUtc;
+        public int businessPendingCash;
+        public int totalBusinessServed;
+
+        // Open-World Expansion: Real Estate Portfolio (Lake Cabin, Aydos Villa, Atlas Residence)
+        public List<string> ownedPropertyIds = new List<string>();
+        public List<bool> propertyRentedFlags = new List<bool>();
+        public List<int> propertyDecorTiers = new List<int>();
+        public long lastRentCollectUtc;
+        public int totalRentCollected;
+
+        // Open-World Expansion: Social Contacts, Squad Invites & Adopted Pet Companion
+        public List<string> friendContactIds = new List<string>();
+        public List<int> friendPoints = new List<int>();
+        public string activeArenaAllyName = string.Empty;
+        public bool hasAdoptedPet;
+        public string petKind = string.Empty; // "dog" or "cat"
+        public string petName = string.Empty;
+        public bool petHasDoghouse;
+        public int petAffection;
+
+        // Open-World Expansion: Parkour Courses & Photography Quests
+        public List<string> completedParkourIds = new List<string>();
+        public List<string> completedPhotoQuestIds = new List<string>();
     }
 }

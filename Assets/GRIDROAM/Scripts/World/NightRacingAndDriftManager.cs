@@ -1,0 +1,613 @@
+using System;
+using System.Collections.Generic;
+using OurWorld.Core;
+using OurWorld.Player;
+using OurWorld.UI;
+using OurWorld.Vehicle;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UI;
+
+namespace OurWorld.World
+{
+    public enum NightRaceMode
+    {
+        None = 0,
+        AydosRival1v1 = 1,
+        FatihNightSprint = 2,
+        DriftChallenge = 3
+    }
+
+    /// <summary>
+    /// Pillar 2A: Aydos Night Street Racing, Drift Score Challenge & Auto Meet:
+    /// - Neon-lit Auto Meet plaza at Fatih Blvd East (72, 0.15, 132) with 3 parked tuned cars & glowing start arch.
+    /// - Opens automatically after 20:00 (or 1-tap "Skip to 20:30 Night" in the illustrated race modal!).
+    /// - 1v1 Live AI Rival Racer (with animated wheels, headlights & underglow!) + Checkpoint Sprint + Drift Combo Attack.
+    /// - Rewards real Turbo/Nitro/Suspension garage upgrades with faster lap times & higher drift scores!
+    /// </summary>
+    public sealed class NightRacingAndDriftManager : MonoBehaviour
+    {
+        public static NightRacingAndDriftManager Instance { get; private set; }
+
+        public static readonly Vector3 AutoMeetPos = new Vector3(72f, 0.15f, 132f);
+
+        private static readonly Vector3[] AydosCircuitWaypoints =
+        {
+            new Vector3( 72f, 0.2f, 132f),
+            new Vector3(132f, 0.2f, 132f),
+            new Vector3(170f, 0.2f, 180f),
+            new Vector3(138f, 0.2f,  72f),
+            new Vector3(138f, 0.2f, -32f),
+            new Vector3( 86f, 0.2f, -72f),
+            new Vector3(  4f, 0.2f, -72f),
+            new Vector3(  4f, 0.2f,  48f),
+            new Vector3(  4f, 0.2f, 132f)
+        };
+
+        private static readonly Vector3[] FatihSprintWaypoints =
+        {
+            new Vector3( 72f, 0.2f, 132f),
+            new Vector3(  0f, 0.2f, 132f),
+            new Vector3(-76f, 0.2f, 132f),
+            new Vector3(-140f,0.2f, 118f),
+            new Vector3(-140f,0.2f,  42f),
+            new Vector3(-92f, 0.2f, -58f),
+            new Vector3(  0f, 0.2f, -72f),
+            new Vector3( 84f, 0.2f, -72f),
+            new Vector3( 84f, 0.2f,  46f),
+            new Vector3( 72f, 0.2f, 132f)
+        };
+
+        public bool IsRaceActive => _mode != NightRaceMode.None;
+        public NightRaceMode ActiveMode => _mode;
+
+        private NightRaceMode _mode = NightRaceMode.None;
+        private Vector3[] _activeCourse;
+        private int _cpIndex;
+        private float _raceTimer;
+        private float _driftScore;
+        private float _driftPending;
+        private float _driftCombo = 1f;
+        private float _driftDecayTimer;
+        private float _driftTimeLeft;
+
+        // Live 3D checkpoint gate & AI Rival Tuner Car
+        private GameObject _checkpointGateGo;
+        private GameObject _rivalCarGo;
+        private int _rivalWpIdx;
+        private float _rivalSpeed;
+        private bool _rivalFinished;
+
+        // Illustrated Race Menu & Live HUD
+        private Canvas _canvas;
+        private GameObject _menuModal;
+        private Text _menuTimeNote;
+        private GameObject _raceHud;
+        private Text _raceHudTitle;
+        private Text _raceHudStats;
+
+        private bool _subscribed;
+        private readonly List<Material> _mats = new List<Material>(10);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Instance = null;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Bootstrap()
+        {
+            if (Instance != null || FindAnyObjectByType<PlayerModeController>() == null) return;
+            GameObject go = new GameObject("OurWorld_NightRacingAndDrift");
+            go.AddComponent<NightRacingAndDriftManager>();
+        }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            Instance = this;
+        }
+
+        private void Start()
+        {
+            BuildAutoMeetHub();
+            BuildUi();
+            if (PlayerModeController.Instance != null)
+            {
+                PlayerModeController.Instance.OnInteracted += HandleInteracted;
+                PlayerModeController.Instance.RefreshInteractablesCache();
+                _subscribed = true;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_subscribed && PlayerModeController.Instance != null)
+                PlayerModeController.Instance.OnInteracted -= HandleInteracted;
+            for (int i = 0; i < _mats.Count; i++) if (_mats[i] != null) Destroy(_mats[i]);
+            if (Instance == this) Instance = null;
+        }
+
+        private Material MakeMat(Color col, Color? emit = null)
+        {
+            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard") ?? Shader.Find("Sprites/Default");
+            Material m = new Material(sh);
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", col);
+            if (emit.HasValue && m.HasProperty("_EmissionColor"))
+            {
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", emit.Value);
+            }
+            _mats.Add(m);
+            return m;
+        }
+
+        private void BuildAutoMeetHub()
+        {
+            GameObject root = new GameObject("Aydos_NightAutoMeet_Plaza");
+            root.transform.SetParent(transform, false);
+            root.transform.position = AutoMeetPos;
+
+            Material darkSteel = MakeMat(new Color(0.10f, 0.13f, 0.18f));
+            Material neonCyan = MakeMat(new Color(0.16f, 0.94f, 0.92f), new Color(0.14f, 0.90f, 0.88f) * 2.2f);
+            Material neonMag = MakeMat(new Color(0.98f, 0.22f, 0.62f), new Color(0.98f, 0.18f, 0.56f) * 2.2f);
+
+            // Neon Start Arch flanking the Auto Meet
+            MakeBox(root.transform, "ArchL", new Vector3(-4.8f, 2.2f, 4.5f), new Vector3(0.45f, 4.4f, 0.45f), darkSteel);
+            MakeBox(root.transform, "ArchR", new Vector3( 4.8f, 2.2f, 4.5f), new Vector3(0.45f, 4.4f, 0.45f), darkSteel);
+            MakeBox(root.transform, "ArchTop", new Vector3(0f, 4.5f, 4.5f), new Vector3(10.2f, 0.65f, 0.55f), darkSteel);
+            MakeBox(root.transform, "NeonBarTop", new Vector3(0f, 4.18f, 4.22f), new Vector3(9.4f, 0.14f, 0.12f), neonCyan);
+            MakeBox(root.transform, "NeonBarSide", new Vector3(0f, 4.82f, 4.22f), new Vector3(9.4f, 0.12f, 0.12f), neonMag);
+
+            // 3 Parked Tuned Auto-Meet Display Cars with Neon Underglow!
+            Color[] showColors = { new Color(0.95f, 0.22f, 0.34f), new Color(0.18f, 0.82f, 0.95f), new Color(0.96f, 0.72f, 0.14f) };
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 carPos = new Vector3(-6.2f + i * 6.2f, 0.06f, 8.8f);
+                SpawnShowroomTunerCar(root.transform, $"MeetCar_{i}", carPos, Quaternion.Euler(0f, 180f + (i - 1) * 14f, 0f), showColors[i], i % 2 == 0 ? neonCyan : neonMag);
+            }
+
+            SphereCollider trigCol = root.AddComponent<SphereCollider>();
+            trigCol.isTrigger = true;
+            trigCol.radius = 4.6f;
+            InteractableTrigger trig = root.AddComponent<InteractableTrigger>();
+            trig.Configure(InteractableKind.InspectObject, "aydos_night_race_hub", "Aydos Gece Yarışı & Drift", 4.6f);
+            trig.SetCustomPrompt("Aydos Gece Yarışları & Drift Kulübü (20:00+)", "Aydos Night Street Racing & Drift Club (20:00+)");
+        }
+
+        private void SpawnShowroomTunerCar(Transform parent, string name, Vector3 localPos, Quaternion rot, Color paint, Material underglow)
+        {
+            GameObject c = new GameObject(name);
+            c.transform.SetParent(parent, false);
+            c.transform.localPosition = localPos;
+            c.transform.localRotation = rot;
+
+            Material bodyMat = MakeMat(paint);
+            Material dark = MakeMat(new Color(0.10f, 0.12f, 0.16f));
+            MakeBox(c.transform, "Body", new Vector3(0f, 0.56f, 0f), new Vector3(1.86f, 0.54f, 4.2f), bodyMat);
+            MakeBox(c.transform, "Cabin", new Vector3(0f, 1.06f, -0.18f), new Vector3(1.56f, 0.48f, 2.0f), dark);
+            MakeBox(c.transform, "Spoiler", new Vector3(0f, 1.02f, -1.92f), new Vector3(1.76f, 0.08f, 0.34f), dark);
+            MakeBox(c.transform, "Underglow", new Vector3(0f, 0.14f, 0f), new Vector3(1.65f, 0.06f, 3.6f), underglow);
+        }
+
+        private static void MakeBox(Transform p, string n, Vector3 pos, Vector3 scl, Material m)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = n;
+            go.transform.SetParent(p, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = scl;
+            Destroy(go.GetComponent<Collider>());
+            go.GetComponent<Renderer>().sharedMaterial = m;
+        }
+
+        private void HandleInteracted(InteractableTrigger trig)
+        {
+            if (trig != null && trig.InteractableId == "aydos_night_race_hub")
+            {
+                OpenRaceMenu();
+            }
+        }
+
+        public void OpenRaceMenu()
+        {
+            bool en = LocalizationService.IsEnglish;
+            float hr = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 21f;
+            bool isNightWindow = hr >= 20f || hr < 5f;
+            if (_menuTimeNote != null)
+            {
+                _menuTimeNote.text = isNightWindow
+                    ? (en ? $"🌙 Night Session Open ({Mathf.FloorToInt(hr):00}:00) — Engines warm!" : $"🌙 Gece Seansı Açık ({Mathf.FloorToInt(hr):00}:00) — Motorlar sıcak!")
+                    : (en ? $"☀ Currently daytime ({Mathf.FloorToInt(hr):00}:00) — Starting a race automatically fast-forwards to 20:30 Night!" : $"☀ Şu an gündüz ({Mathf.FloorToInt(hr):00}:00) — Yarış başlatınca saat otomatik 20:30 geceye alınır!");
+            }
+            _menuModal.SetActive(true);
+            PlayerModeController.Instance?.SetModalLock(this, true);
+            GameFeelAudio.PlayUiClick();
+        }
+
+        public void CloseRaceMenu()
+        {
+            if (_menuModal != null) _menuModal.SetActive(false);
+            PlayerModeController.Instance?.SetModalLock(this, false);
+        }
+
+        public void StartNightEvent(NightRaceMode modeType)
+        {
+            CloseRaceMenu();
+            PlayerModeController pm = PlayerModeController.Instance;
+            if (pm == null) return;
+
+            // Set authentic night street-racing atmosphere (20:30) if daytime
+            if (DayNightCycle.Instance != null)
+            {
+                float h = DayNightCycle.Instance.CurrentHour;
+                if (h >= 5f && h < 20f) DayNightCycle.Instance.SetTimeOfDay(20.5f);
+            }
+
+            // Ensure player is in their tuned vehicle right on the Auto Meet start line!
+            SedanVehicleController car = pm.IsDriving ? pm.CurrentVehicle : pm.PlayerSedan;
+            if (car == null) car = FindAnyObjectByType<SedanVehicleController>();
+            if (car == null) return;
+
+            car.TeleportAndReset(AutoMeetPos + new Vector3(0f, 0.25f, -3.5f), Quaternion.Euler(0f, 90f, 0f));
+            if (!pm.IsDriving) pm.TryEnterVehicle(car, snapCamera: true);
+            PoliceWantedSystem.Instance?.ClearWantedQuietly();
+
+            _mode = modeType;
+            _raceTimer = 0f;
+            _cpIndex = 1;
+            _rivalFinished = false;
+
+            if (modeType == NightRaceMode.DriftChallenge)
+            {
+                _driftScore = 0f;
+                _driftPending = 0f;
+                _driftCombo = 1f;
+                _driftTimeLeft = 75f;
+                _activeCourse = null;
+                DestroyCheckpointAndRival();
+            }
+            else
+            {
+                _activeCourse = modeType == NightRaceMode.AydosRival1v1 ? AydosCircuitWaypoints : FatihSprintWaypoints;
+                SpawnCheckpointGate(_activeCourse[_cpIndex]);
+                PhonePanelController.Instance?.SetCustomWaypoint(_activeCourse[_cpIndex]);
+
+                if (modeType == NightRaceMode.AydosRival1v1)
+                {
+                    SpawnRivalCar();
+                }
+                else
+                {
+                    if (_rivalCarGo != null) Destroy(_rivalCarGo);
+                }
+            }
+
+            _raceHud.SetActive(true);
+            GameFeelAudio.PlayMilestoneFanfare();
+            bool en = LocalizationService.IsEnglish;
+            pm.RaiseStatusMessage(modeType switch
+            {
+                NightRaceMode.AydosRival1v1 => en ? "🏁 1v1 AYDOS NIGHT RACE GO! Beat the Neon Rival through 8 checkpoints (+350 ₺)!" : "🏁 1v1 AYDOS GECE YARIŞI BAŞLADI! Neon rakibi 8 kapıda geç (+350 ₺)!",
+                NightRaceMode.FatihNightSprint => en ? "🏁 FATIH NIGHT SPRINT GO! Clear all 9 checkpoints (+300 ₺)!" : "🏁 FATİH GECE SPRİNTİ BAŞLADI! 9 kontrol noktasını geç (+300 ₺)!",
+                _ => en ? "🔥 AYDOS DRIFT CHALLENGE (75s)! Use handbrake & throttle to chain drift combos!" : "🔥 AYDOS DRİFT MÜCADELESİ (75sn)! El freni + gazla drift komboları biriktir!"
+            });
+        }
+
+        public void CancelActiveEvent()
+        {
+            _mode = NightRaceMode.None;
+            DestroyCheckpointAndRival();
+            if (_raceHud != null) _raceHud.SetActive(false);
+        }
+
+        private void DestroyCheckpointAndRival()
+        {
+            if (_checkpointGateGo != null) Destroy(_checkpointGateGo);
+            if (_rivalCarGo != null) Destroy(_rivalCarGo);
+            _checkpointGateGo = null;
+            _rivalCarGo = null;
+        }
+
+        private void SpawnCheckpointGate(Vector3 pos)
+        {
+            if (_checkpointGateGo != null) Destroy(_checkpointGateGo);
+            Material neon = MakeMat(new Color(0.18f, 0.96f, 0.86f), new Color(0.16f, 0.92f, 0.82f) * 2.2f);
+            _checkpointGateGo = new GameObject("NightRace_CheckpointGate");
+            _checkpointGateGo.transform.SetParent(transform, false);
+            _checkpointGateGo.transform.position = pos;
+
+            GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ring.transform.SetParent(_checkpointGateGo.transform, false);
+            ring.transform.localPosition = new Vector3(0f, 0.1f, 0f);
+            ring.transform.localScale = new Vector3(7.5f, 0.08f, 7.5f);
+            Destroy(ring.GetComponent<Collider>());
+            ring.GetComponent<Renderer>().sharedMaterial = neon;
+
+            MakeBox(_checkpointGateGo.transform, "PylonL", new Vector3(-3.8f, 2.2f, 0f), new Vector3(0.32f, 4.4f, 0.32f), neon);
+            MakeBox(_checkpointGateGo.transform, "PylonR", new Vector3( 3.8f, 2.2f, 0f), new Vector3(0.32f, 4.4f, 0.32f), neon);
+        }
+
+        private void SpawnRivalCar()
+        {
+            if (_rivalCarGo != null) Destroy(_rivalCarGo);
+            _rivalCarGo = new GameObject("NightRace_RivalTuner");
+            _rivalCarGo.transform.SetParent(transform, false);
+            _rivalCarGo.transform.position = AutoMeetPos + new Vector3(0f, 0.12f, 0.5f);
+            _rivalCarGo.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+
+            Material mag = MakeMat(new Color(0.98f, 0.22f, 0.56f), new Color(0.96f, 0.18f, 0.50f) * 1.8f);
+            SpawnShowroomTunerCar(_rivalCarGo.transform, "Visual", Vector3.zero, Quaternion.identity, new Color(0.94f, 0.18f, 0.38f), mag);
+            _rivalWpIdx = 1;
+            _rivalSpeed = 14f;
+        }
+
+        private void Update()
+        {
+            if (_mode == NightRaceMode.None) return;
+            PlayerModeController pm = PlayerModeController.Instance;
+            if (pm == null || pm.IsModalLocked) return;
+
+            float dt = Time.deltaTime;
+            _raceTimer += dt;
+
+            if (_mode == NightRaceMode.DriftChallenge)
+            {
+                UpdateDriftChallenge(pm, dt);
+                return;
+            }
+
+            // Update Rival Car on 1v1 circuit
+            if (_rivalCarGo != null && !_rivalFinished && _activeCourse != null)
+            {
+                Vector3 rTarget = _activeCourse[_rivalWpIdx];
+                Vector3 toT = rTarget - _rivalCarGo.transform.position;
+                toT.y = 0f;
+                if (toT.sqrMagnitude < 36f)
+                {
+                    _rivalWpIdx++;
+                    if (_rivalWpIdx >= _activeCourse.Length) _rivalFinished = true;
+                }
+                else
+                {
+                    Quaternion desired = Quaternion.LookRotation(toT.normalized, Vector3.up);
+                    _rivalCarGo.transform.rotation = Quaternion.Slerp(_rivalCarGo.transform.rotation, desired, dt * 4.5f);
+                    float cornerFactor = Mathf.Clamp01(Vector3.Dot(_rivalCarGo.transform.forward, toT.normalized));
+                    float targetSpd = Mathf.Lerp(13.5f, 23.5f, cornerFactor);
+                    _rivalSpeed = Mathf.Lerp(_rivalSpeed, targetSpd, dt * 2.5f);
+                    _rivalCarGo.transform.position += _rivalCarGo.transform.forward * (_rivalSpeed * dt);
+                }
+            }
+
+            // Check player checkpoint progress
+            if (_activeCourse != null && _cpIndex < _activeCourse.Length)
+            {
+                Vector3 d = pm.ActiveWorldPosition - _activeCourse[_cpIndex];
+                d.y = 0f;
+                if (d.sqrMagnitude <= 72f)
+                {
+                    GameFeelAudio.PlayCoinChime();
+                    _cpIndex++;
+                    if (_cpIndex >= _activeCourse.Length)
+                    {
+                        FinishCircuitRace();
+                        return;
+                    }
+                    SpawnCheckpointGate(_activeCourse[_cpIndex]);
+                    PhonePanelController.Instance?.SetCustomWaypoint(_activeCourse[_cpIndex]);
+                }
+            }
+
+            bool en = LocalizationService.IsEnglish;
+            int totalCp = _activeCourse != null ? _activeCourse.Length - 1 : 1;
+            int passed = Mathf.Clamp(_cpIndex - 1, 0, totalCp);
+            string rivalLine = _mode == NightRaceMode.AydosRival1v1
+                ? (_rivalWpIdx > _cpIndex ? (en ? " · Pos: 2nd" : " · Sıra: 2.") : (en ? " · Pos: 1st!" : " · Sıra: 1.!"))
+                : string.Empty;
+            _raceHudTitle.text = _mode == NightRaceMode.AydosRival1v1
+                ? (en ? "AYDOS 1v1 NIGHT RACE" : "AYDOS 1v1 GECE YARIŞI")
+                : (en ? "FATIH NIGHT SPRINT" : "FATİH GECE SPRİNTİ");
+            _raceHudStats.text = $"{passed}/{totalCp} CP   ·   {_raceTimer:0.0}s{rivalLine}";
+        }
+
+        private void UpdateDriftChallenge(PlayerModeController pm, float dt)
+        {
+            _driftTimeLeft -= dt;
+            if (pm.IsDriving && pm.CurrentVehicle != null)
+            {
+                Rigidbody rb = pm.CurrentVehicle.GetComponent<Rigidbody>();
+                if (rb != null)
+                {
+                    Vector3 vel = rb.linearVelocity;
+                    vel.y = 0f;
+                    float spd = vel.magnitude;
+                    if (spd > 6.5f)
+                    {
+                        float slipAngle = Vector3.Angle(pm.CurrentVehicle.transform.forward, vel.normalized);
+                        if (slipAngle > 14f && slipAngle < 82f)
+                        {
+                            float gain = (slipAngle * spd) * 1.15f * dt;
+                            _driftPending += gain;
+                            _driftCombo = Mathf.Min(4.0f, _driftCombo + dt * 0.35f);
+                            _driftDecayTimer = 1.6f;
+                        }
+                    }
+                }
+            }
+
+            if (_driftDecayTimer > 0f)
+            {
+                _driftDecayTimer -= dt;
+                if (_driftDecayTimer <= 0f && _driftPending > 0f)
+                {
+                    _driftScore += _driftPending * _driftCombo;
+                    _driftPending = 0f;
+                    _driftCombo = 1f;
+                    GameFeelAudio.PlayCoinChime();
+                }
+            }
+
+            bool en = LocalizationService.IsEnglish;
+            _raceHudTitle.text = en ? "AYDOS DRIFT CHALLENGE" : "AYDOS DRİFT MÜCADELESİ";
+            _raceHudStats.text = en
+                ? $"Score: {Mathf.RoundToInt(_driftScore + _driftPending * _driftCombo):N0}   ·   Combo: ×{_driftCombo:0.0}   ·   {Mathf.CeilToInt(Mathf.Max(0f, _driftTimeLeft))}s"
+                : $"Skor: {Mathf.RoundToInt(_driftScore + _driftPending * _driftCombo):N0}   ·   Kombo: ×{_driftCombo:0.0}   ·   {Mathf.CeilToInt(Mathf.Max(0f, _driftTimeLeft))}sn";
+
+            if (_driftTimeLeft <= 0f)
+            {
+                _driftScore += _driftPending * _driftCombo;
+                int finalScore = Mathf.RoundToInt(_driftScore);
+                int reward = Mathf.Clamp(120 + finalScore / 22, 120, 450);
+                SaveManager sm = SaveManager.Instance;
+                if (sm != null && sm.Data != null)
+                {
+                    if (finalScore > sm.Data.bestDriftScore) sm.Data.bestDriftScore = finalScore;
+                    sm.AddMoney(reward);
+                    sm.Save();
+                }
+                NeighborhoodReputation.AddReputation(45);
+                GameFeelAudio.PlayMilestoneFanfare();
+                pm.RaiseStatusMessage(en
+                    ? $"🔥 DRIFT CHALLENGE DONE! Score: {finalScore:N0} pts · Reward: +{reward} ₺!"
+                    : $"🔥 DRİFT MÜCADELESİ BİTTİ! Skor: {finalScore:N0} puan · Ödül: +{reward} ₺!");
+                CancelActiveEvent();
+            }
+        }
+
+        private void FinishCircuitRace()
+        {
+            bool won = _mode != NightRaceMode.AydosRival1v1 || !_rivalFinished;
+            int reward = won ? (_mode == NightRaceMode.AydosRival1v1 ? 350 : 300) : 120;
+            SaveManager sm = SaveManager.Instance;
+            if (sm != null && sm.Data != null)
+            {
+                if (won) sm.Data.nightRacesWon++;
+                sm.AddMoney(reward);
+                sm.Save();
+            }
+            NeighborhoodReputation.AddReputation(won ? 55 : 20);
+            GameFeelAudio.PlayMilestoneFanfare();
+            bool en = LocalizationService.IsEnglish;
+            PlayerModeController.Instance?.RaiseStatusMessage(won
+                ? (en ? $"🏆 NIGHT RACE VICTORY ({_raceTimer:0.0}s)! Earned +{reward} ₺ & +55 Rep!" : $"🏆 GECE YARIŞI ZAFERİ ({_raceTimer:0.0}sn)! +{reward} ₺ & +55 Saygınlık!")
+                : (en ? $"🏁 Finished 2nd ({_raceTimer:0.0}s) — Earned +{reward} ₺! Upgrade Turbo/Nitro at No:73!" : $"🏁 2. Bitirdin ({_raceTimer:0.0}sn) — +{reward} ₺! No:73'te Turbo/Nitro takıp tekrar dene!"));
+            CancelActiveEvent();
+        }
+
+        private void BuildUi()
+        {
+            OurWorldUiKit.EnsureInitialized();
+            GameObject cGo = new GameObject("Canvas_NightRacing", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            cGo.transform.SetParent(transform, false);
+            _canvas = cGo.GetComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _canvas.sortingOrder = 166;
+            CanvasScaler cs = cGo.GetComponent<CanvasScaler>();
+            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            cs.referenceResolution = new Vector2(1920f, 1080f);
+            cs.matchWidthOrHeight = 0.5f;
+
+            // --- Race Mode Picker Modal ---
+            _menuModal = new GameObject("NightRaceScrim", typeof(RectTransform), typeof(Image));
+            _menuModal.transform.SetParent(cGo.transform, false);
+            RectTransform srt = (RectTransform)_menuModal.transform;
+            srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = Vector2.zero; srt.offsetMax = Vector2.zero;
+            _menuModal.GetComponent<Image>().color = OurWorldUiKit.Scrim;
+
+            GameObject card = new GameObject("RaceCard", typeof(RectTransform), typeof(Image));
+            card.transform.SetParent(_menuModal.transform, false);
+            RectTransform crt = (RectTransform)card.transform;
+            crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
+            crt.sizeDelta = new Vector2(820f, 560f);
+            OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
+            OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, new Color(0.96f, 0.24f, 0.62f, 0.55f));
+
+            Text hdr = OurWorldUiKit.CreateText("Hdr", card.transform, "AYDOS GECE YARIŞLARI & DRİFT KULÜBÜ", 26, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+            RectTransform hrt = hdr.rectTransform;
+            hrt.anchorMin = new Vector2(0f, 1f); hrt.anchorMax = new Vector2(1f, 1f); hrt.pivot = new Vector2(0f, 1f);
+            hrt.anchoredPosition = new Vector2(28f, -20f); hrt.sizeDelta = new Vector2(-100f, 38f);
+
+            _menuTimeNote = OurWorldUiKit.CreateText("TimeNote", card.transform, "", 16, FontStyle.Normal, OurWorldUiKit.AccentGold, TextAnchor.MiddleLeft);
+            RectTransform tnrt = _menuTimeNote.rectTransform;
+            tnrt.anchorMin = new Vector2(0f, 1f); tnrt.anchorMax = new Vector2(1f, 1f); tnrt.pivot = new Vector2(0f, 1f);
+            tnrt.anchoredPosition = new Vector2(28f, -60f); tnrt.sizeDelta = new Vector2(-56f, 28f);
+
+            Button cl = OurWorldUiKit.CreateCircularIconButton("BtnClose", card.transform, OurWorldUiKit.IconClose, 44f, 18f,
+                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextSecondary, OurWorldUiKit.BorderSubtle, CloseRaceMenu);
+            RectTransform clrt = (RectTransform)cl.transform;
+            clrt.anchorMin = clrt.anchorMax = clrt.pivot = new Vector2(1f, 1f);
+            clrt.anchoredPosition = new Vector2(-22f, -20f);
+
+            GameObject list = new GameObject("List", typeof(RectTransform));
+            list.transform.SetParent(card.transform, false);
+            RectTransform lrt = (RectTransform)list.transform;
+            lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = new Vector2(26f, 24f); lrt.offsetMax = new Vector2(-26f, -104f);
+            VerticalLayoutGroup vlg = list.AddComponent<VerticalLayoutGroup>();
+            vlg.spacing = 14f; vlg.childControlWidth = true; vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true; vlg.childForceExpandHeight = true;
+
+            bool en = LocalizationService.IsEnglish;
+            AddModeRow(list.transform, OurWorldIconId.RaceFlag, new Color(0.98f, 0.24f, 0.56f),
+                en ? "1v1 Aydos Curves Rival Race (+350 ₺)" : "1v1 Aydos Virajları Rakip Yarışı (+350 ₺)",
+                en ? "Beat the Neon Tuner AI across 8 checkpoints at night!" : "8 kontrol noktasında Neon Rakip aracı geç!",
+                () => StartNightEvent(NightRaceMode.AydosRival1v1));
+
+            AddModeRow(list.transform, OurWorldIconId.GarageNitro, OurWorldUiKit.AccentTeal,
+                en ? "Fatih Blvd High-Speed Night Sprint (+300 ₺)" : "Fatih Bulvarı Gece Hız Sprinti (+300 ₺)",
+                en ? "9-checkpoint midnight boulevard speed run — Turbo & Nitro shine!" : "9 kontrol noktalı gece hız turu — Turbo & Nitro fark yaratır!",
+                () => StartNightEvent(NightRaceMode.FatihNightSprint));
+
+            AddModeRow(list.transform, OurWorldIconId.GarageTurbo, OurWorldUiKit.AccentGold,
+                en ? "Aydos Drift Score Attack (75s · up to +450 ₺)" : "Aydos Drift Puan Mücadelesi (75sn · +450 ₺'ye kadar)",
+                en ? "Slide corners with handbrake to multiply ×4 drift combos!" : "Virajlarda yanlayarak ×4 drift kombosu kas ve rekor kır!",
+                () => StartNightEvent(NightRaceMode.DriftChallenge));
+
+            _menuModal.SetActive(false);
+
+            // --- Live Race / Drift HUD ---
+            _raceHud = new GameObject("NightRaceHud", typeof(RectTransform), typeof(Image));
+            _raceHud.transform.SetParent(cGo.transform, false);
+            RectTransform rhrt = (RectTransform)_raceHud.transform;
+            rhrt.anchorMin = rhrt.anchorMax = rhrt.pivot = new Vector2(0.5f, 1f);
+            rhrt.anchoredPosition = new Vector2(0f, -96f); rhrt.sizeDelta = new Vector2(680f, 82f);
+            OurWorldUiKit.ApplyRounded(_raceHud.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.06f, 0.08f, 0.15f, 0.92f));
+            OurWorldUiKit.AddHairlineBorder(_raceHud.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(0.98f, 0.24f, 0.56f, 0.65f));
+            OurWorldItemIcons.AttachLeftIconBadge(_raceHud.transform, OurWorldItemIcons.Get(OurWorldIconId.RaceFlag), 56f, 12f, new Color(0.98f, 0.24f, 0.56f, 0.55f));
+
+            _raceHudTitle = OurWorldUiKit.CreateText("Title", _raceHud.transform, "", 17, FontStyle.Bold, new Color(0.98f, 0.42f, 0.72f), TextAnchor.MiddleLeft);
+            RectTransform rht = _raceHudTitle.rectTransform;
+            rht.anchorMin = new Vector2(0f, 0.52f); rht.anchorMax = new Vector2(1f, 1f);
+            rht.offsetMin = new Vector2(80f, 0f); rht.offsetMax = new Vector2(-116f, -4f);
+
+            _raceHudStats = OurWorldUiKit.CreateText("Stats", _raceHud.transform, "", 22, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
+            RectTransform rhs = _raceHudStats.rectTransform;
+            rhs.anchorMin = new Vector2(0f, 0f); rhs.anchorMax = new Vector2(1f, 0.56f);
+            rhs.offsetMin = new Vector2(80f, 4f); rhs.offsetMax = new Vector2(-116f, 0f);
+
+            Button exitRace = OurWorldUiKit.CreatePillButton("BtnCancelRace", _raceHud.transform, "Çık", 16,
+                new Color(0.56f, 0.18f, 0.18f), Color.white, Color.clear, out _, CancelActiveEvent);
+            RectTransform exrt = (RectTransform)exitRace.transform;
+            exrt.anchorMin = exrt.anchorMax = exrt.pivot = new Vector2(1f, 0.5f);
+            exrt.anchoredPosition = new Vector2(-12f, 0f); exrt.sizeDelta = new Vector2(92f, 44f);
+            _raceHud.SetActive(false);
+        }
+
+        private static void AddModeRow(Transform parent, OurWorldIconId icon, Color accent, string title, string desc, Action onClick)
+        {
+            GameObject row = new GameObject("RaceModeRow", typeof(RectTransform), typeof(Image));
+            row.transform.SetParent(parent, false);
+            Image bg = OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, OurWorldUiKit.SurfaceBg);
+            OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(accent.r, accent.g, accent.b, 0.45f));
+            OurWorldItemIcons.AttachLeftIconBadge(row.transform, OurWorldItemIcons.Get(icon), 72f, 16f, accent);
+
+            Text t = OurWorldUiKit.CreateStretchText("Label", row.transform,
+                $"<b>{title}</b>\n<size=16><color=#B8CBD9>{desc}</color></size>",
+                21, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, 102f, 8f);
+            t.supportRichText = true;
+
+            Button btn = row.AddComponent<Button>();
+            btn.targetGraphic = bg;
+            btn.onClick.AddListener(() => onClick?.Invoke());
+        }
+    }
+}

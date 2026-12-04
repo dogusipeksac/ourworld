@@ -361,7 +361,7 @@ namespace OurWorld.Editor.Tests
         [Test]
         public void SultanbeyliGtaLoop_SaveQuotaAndPoliceConfig_AreValid()
         {
-            Assert.IsFalse(OurWorld.World.PoliceWantedSystem.PoliceSystemEnabled, "Police pursuits are temporarily disabled");
+            Assert.IsTrue(OurWorld.World.PoliceWantedSystem.PoliceSystemEnabled, "Soft Wanted Traffic Patrol must be enabled");
             Assert.AreEqual(3, OurWorld.World.PoliceWantedSystem.MaxWantedStars, "Compact mobile Wanted Stars should be capped at 3");
             Assert.AreEqual(3, SultanbeyliGtaChainController.ChainMissionIds.Length, "Sultanbeyli GTA chain must expose 3 missions");
             Assert.AreEqual(6, SultanbeyliGtaChainController.AllStoryChainIds.Length, "Sultanbeyli extended realistic story chain must expose 6 missions (Act I + Act II)");
@@ -633,6 +633,74 @@ namespace OurWorld.Editor.Tests
             {
                 UnityEngine.Object.DestroyImmediate(tempRoot);
             }
+        }
+
+        [Test]
+        public void OpenWorldExpansion5Pillars_CatalogsIconsAndPersistence_AreValid()
+        {
+            // 1. Every illustrated icon enum value generates a crisp non-null Sprite
+            foreach (OurWorldIconId iconId in Enum.GetValues(typeof(OurWorldIconId)))
+            {
+                Sprite sp = OurWorldItemIcons.Get(iconId);
+                Assert.IsNotNull(sp, $"Icon sprite for {iconId} must not be null");
+                Assert.Greater(sp.rect.width, 32f, $"Icon sprite {iconId} must have valid width");
+            }
+
+            // 2. Pillar 1: Soft Wanted Patrol enabled + 4 working M5 Metro stations
+            Assert.IsTrue(OurWorld.World.PoliceWantedSystem.PoliceSystemEnabled, "Soft Wanted Patrol system must be enabled");
+            Assert.AreEqual(4, OurWorld.World.TransitAndDolmusManager.MetroStations.Length, "M5 Metro must have 4 active stations");
+
+            // 3. Pillar 3: 3 Businesses + 3 Buyable Real Estate properties
+            Assert.AreEqual(3, OurWorld.World.PlayerBusinessEmpireManager.Catalog.Length, "Player Business catalog must have 3 businesses");
+            Assert.AreEqual(3, OurWorld.World.RealEstatePortfolioManager.Catalog.Length, "Real Estate portfolio must have 3 properties");
+
+            // 4. Pillar 4: 6 persistent social contacts
+            Assert.AreEqual(6, OurWorld.World.SocialContactsAndSquadManager.Contacts.Length, "Social contacts must have 6 neighbors");
+
+            // 5. Pillar 5: 20/20 hidden memories (unique IDs + bilingual captions), 3 parkours, 8 photo quests
+            Assert.AreEqual(20, OurWorld.World.NeighborhoodCollectibleManager.TotalCount, "Neighborhood memories must contain 20 hidden treasures");
+            HashSet<string> memIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var mem in OurWorld.World.NeighborhoodCollectibleManager.Memories)
+            {
+                Assert.IsTrue(memIds.Add(mem.Id), $"Duplicate memory ID: {mem.Id}");
+                Assert.IsFalse(string.IsNullOrWhiteSpace(mem.CaptionTr));
+                Assert.IsFalse(string.IsNullOrWhiteSpace(mem.CaptionEn));
+            }
+            Assert.AreEqual(3, OurWorld.World.ParkourAndPhotoQuestManager.ParkourCourses.Length, "Must have 3 Parkour courses");
+            Assert.AreEqual(8, OurWorld.World.ParkourAndPhotoQuestManager.PhotoQuests.Length, "Must have 8 Photo Quests");
+
+            // 6. SaveData JSON round-trip persistence for all new expansion fields
+            SaveData sample = new SaveData
+            {
+                dolmusPassengersCarried = 14,
+                metroRidesCount = 3,
+                nightRacesWon = 2,
+                bestDriftScore = 4250f,
+                boatRacesWon = 1,
+                discoveredLakeIsland = true,
+                hasAdoptedPet = true,
+                petKind = "dog",
+                petName = "Pati",
+                petHasDoghouse = true,
+                activeArenaAllyName = "Mert"
+            };
+            sample.ownedBusinessIds.Add("biz_cafe");
+            sample.ownedPropertyIds.Add("prop_aydos_villa");
+            sample.completedParkourIds.Add("pk_aydos_castle");
+            sample.completedPhotoQuestIds.Add("photo_clocktower");
+
+            string json = JsonUtility.ToJson(sample);
+            SaveData restored = JsonUtility.FromJson<SaveData>(json);
+            Assert.IsNotNull(restored);
+            Assert.AreEqual(14, restored.dolmusPassengersCarried);
+            Assert.AreEqual(4250f, restored.bestDriftScore, 0.01f);
+            Assert.IsTrue(restored.discoveredLakeIsland);
+            Assert.AreEqual("Pati", restored.petName);
+            Assert.AreEqual("Mert", restored.activeArenaAllyName);
+            Assert.IsTrue(restored.ownedBusinessIds.Contains("biz_cafe"));
+            Assert.IsTrue(restored.ownedPropertyIds.Contains("prop_aydos_villa"));
+            Assert.IsTrue(restored.completedParkourIds.Contains("pk_aydos_castle"));
+            Assert.IsTrue(restored.completedPhotoQuestIds.Contains("photo_clocktower"));
         }
     }
 }

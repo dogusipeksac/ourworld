@@ -1,41 +1,41 @@
 {
-  "version": "1.0.14",
-  "buildCode": 14,
-  "headerTr": "YENİ SÜRÜM · v1.0.14",
-  "headerEn": "WHAT'S NEW · v1.0.14",
+  "version": "1.0.15",
+  "buildCode": 15,
+  "headerTr": "DEV AÇIK DÜNYA GÜNCELLEMESİ · v1.0.15",
+  "headerEn": "MEGA OPEN-WORLD UPDATE · v1.0.15",
   "items": [
     {
-      "id": "tactical_arena_4v4",
-      "category": "mechanic",
-      "requestedBy": "Aksiyon & Rekabet Severler",
-      "titleTr": "YENİ: 4v4 Taktik Arena (CS Tarzı FPS/TPS Maçlar!)",
-      "titleEn": "NEW: 4v4 Tactical Arena (CS-Style FPS/TPS Matches!)",
-      "descriptionTr": "Sen + 3 dost bot vs 4 düşman bota karşı 9 turluk taktik arena! 6 silah (USP 9mm, Nova 12G, MP7, AK-47, M4A1-S, AWP 8x dürbün), HE/Sis/Flaş bombaları, A/B bomba kurma & çözme, çok katlı arena, FPS/TPS geçişi, eğilme, zıplama ve gerçekçi silah tutuş animasyonları.",
-      "descriptionEn": "Team up with 3 ally bots vs 4 enemy bots in 9-round tactical matches! 6 weapons (USP 9mm, Nova 12G, MP7, AK-47, M4A1-S, AWP 8x scope), HE/Smoke/Flash grenades, Site A/B C4 plant & defuse, multi-level arena, FPS/TPS toggle, crouch, jump & lifelike weapon hold animations.",
-      "tagsTr": [ "4v4 Bot Takımları", "6 Silah · 3 Bomba", "FPS / TPS & A/B Site" ],
-      "tagsEn": [ "4v4 Bot Squads", "6 Weapons · 3 Grenades", "FPS / TPS & Site A/B" ]
-    },
-    {
-      "id": "universal_item_icons",
-      "category": "ui",
-      "requestedBy": "OurWorld Topluluğu",
-      "titleTr": "Her Ekranda Çizimli Eşya, Silah & Araç İkonları!",
-      "titleEn": "Illustrated Weapon, Vehicle & Item Icons Everywhere!",
-      "descriptionTr": "Silah satın alma menüsü, aktif silah HUD göstergesi, Oto Galeri araç silüetleri, Garaj modifiye parçaları, Ev Dekorasyonu, Çiftlik & Atölye, AVM mağazaları, Sırt Çantası, Berber & Stil ve Günlük Görev kartlarının tamamına özel çizimli ikonlar eklendi!",
-      "descriptionEn": "Added crisp illustrated icons across the Tactical Buy Menu, active weapon HUD, Auto Gallery vehicle profiles, Garage parts, Home Decor, Farm & Workshop, Mall stores, Backpack, Barber & Style, Sports, and Daily Quests!",
-      "tagsTr": [ "Silah & Araç Çizimleri", "Tüm Mağaza & Paneller", "Sıfır Düz Yazı Kartı" ],
-      "tagsEn": [ "Weapon & Car Profiles", "Every Shop & Panel", "Zero Plain-Text Cards" ]
-    },
-    {
-      "id": "living_farm_and_neighborhood",
+      "id": "living_city_transit_patrol",
       "category": "world",
-      "requestedBy": "Simülasyon & Yaşam Tutkunları",
-      "titleTr": "Gerçek Zamanlı Çiftlik Atölyesi, Tamir Mini Oyunları & Yaşayan Mahalle",
-      "titleEn": "Real-Time Farm Workshop, Repair Mini-Games & Living Streets",
-      "descriptionTr": "Gerçek saatle büyüyen ekinler, Mandıra & Salça/Reçel üretim kazanları, sipariş panosu, el becerisi isteyen oto tamir mini oyunları, meslek saatlerine göre yaşayan mahalle sakinleri ve 5 katlı Hamidiye Atlas AVM.",
-      "descriptionEn": "Real-time crops, Dairy & Preserve production stations, village order board, hands-on auto repair mini-games, daily citizen routines, and the 5-level Hamidiye Atlas Mall.",
-      "tagsTr": [ "Mandıra & Siparişler", "Oto Tamir Mini Oyunları", "5 Katlı Atlas AVM" ],
-      "tagsEn": [ "Dairy & Order Board", "Repair Mini-Games", "5-Level Atlas Mall" ]
+      "requestedBy": "Açık Dünya & Şehir Severler",
+      "titleTr": "Yaşayan Şehir: Dinamik Olaylar, Devriye, M5 Metro & Dolmuş!",
+      "titleEn": "Living City: Street Events, Patrol, M5 Metro & Dolmuş!",
+      "descriptionTr": "Yolda kalan sürücüye akü yardımı, kaçan kedi kurtarma, pazarda %50 indirim saati, acil eczane kuryesi ve sokak müzisyeni! Trafik devriyesi & hız radarı, çalışan 4 istasyonlu M5 Metro ve para üstü vermeli İstanbul Dolmuş şoförlüğü eklendi.",
+      "descriptionEn": "6 live street events (stranded car jump-start, lost cat rescue, 50% flash sale, urgent pharmacy & busker), active traffic patrol & speed radars with Pay Fine option, working 4-station M5 Metro & Istanbul Dolmuş driver shift with change-giving!",
+      "tagsTr": [ "M5 Metro & Dolmuş", "6 Dinamik Olay", "Trafik Devriyesi" ],
+      "tagsEn": [ "M5 Metro & Dolmuş", "6 Street Events", "Traffic Patrol" ]
+    },
+    {
+      "id": "night_races_and_lake_boat",
+      "category": "mechanic",
+      "requestedBy": "Yarış & Keşif Tutkunları",
+      "titleTr": "Aydos Gece Yarışları, Drift & Sultanbeyli Göleti Teknesi!",
+      "titleEn": "Aydos Night Racing, Drift & Sultanbeyli Lake Speedboat!",
+      "descriptionTr": "20:00+ Neon Oto Buluşması'nda 1v1 rakip yarışı, Fatih Gece Sprinti ve ×4 kombolu Drift Mücadelesi! Sultanbeyli Göleti'nde sürat teknesiyle açıl, Gizli Çam Adası hazinesini bul ve 8 şamandıralı su parkurunda yarış.",
+      "descriptionEn": "Join the 20:00+ Neon Auto Meet for 1v1 AI rival races, midnight sprint & ×4 Drift Score Attacks! Rent a Speedboat on Sultanbeyli Lake, discover the Hidden Pine Island chest, and race the 8-buoy water slalom.",
+      "tagsTr": [ "1v1 Gece Yarışı & Drift", "Gölet Sürat Teknesi", "Gizli Ada Hazinesi" ],
+      "tagsEn": [ "1v1 Race & Drift", "Lake Speedboat", "Hidden Island" ]
+    },
+    {
+      "id": "business_realestate_social_pet",
+      "category": "world",
+      "requestedBy": "OurWorld Topluluğu",
+      "titleTr": "Kendi Dükkanın, Villa Emlak, Komşu Dostluğu & Evcil Hayvan!",
+      "titleEn": "Own Businesses, Luxury Villas, Neighbor Squads & Pet Companion!",
+      "descriptionTr": "Kafe, Dönerci ve Oto Yıkama işlet, eleman al ve pasif gelir topla; Gölet Ahşap Evi, Atlas Rezidans & Aydos Villası satın alıp kiraya ver! Pati veya Pamuk'u sahiplenip arabanda gezdir & top oyna; komşularını 4v4 Taktik Arena takımına davet et!",
+      "descriptionEn": "Buy & run a Cafe, Döner Shop & Car Wash with hired staff; own & rent out a Lake Cabin, Atlas Residence & Aydos Villa! Adopt a Dog or Cat that rides in your car & plays fetch, and invite befriended neighbors to your 4v4 Tactical Arena squad!",
+      "tagsTr": [ "3 İşletme · 3 Villa", "Evcil Köpek / Kedi", "3 Parkur · 8 Foto Görevi" ],
+      "tagsEn": [ "3 Shops · 3 Homes", "Pet Dog / Cat", "3 Parkours · 8 Photo Quests" ]
     },
     {
       "id": "your_name_next",

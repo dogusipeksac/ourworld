@@ -15,7 +15,7 @@ APP_ID = ENV.fetch("ASC_APP_ID", "6838324963")
 KEY_ID = ENV.fetch("ASC_KEY_ID")
 ISSUER_ID = ENV.fetch("ASC_ISSUER_ID")
 KEY_PATH = ENV.fetch("ASC_KEY_PATH")
-VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.14")
+VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.15")
 BUILD_NUM = ENV["IOS_BUILD_NUMBER"]
 ATTACH_BUILD = ARGV.include?("--attach-build")
 SKIP_SCREENSHOTS = ARGV.include?("--skip-screenshots")
@@ -273,15 +273,15 @@ desc_en = <<~TEXT.strip
 TEXT
 
 whats_new_tr = <<~WN.strip
-  • YENİ: 4v4 Taktik Arena (CS Tarzı FPS/TPS Maçlar)! Sen + 3 dost bot vs 4 düşman bota karşı 9 turluk A/B bomba maçları; 6 silah (USP 9mm, Nova 12G, MP7, AK-47, M4A1-S, AWP 8x dürbün), HE/Sis/Flaş bombaları, çok katlı arena, FPS/TPS geçişi, eğilme, zıplama ve gerçekçi silah tutuşu.
-  • YENİ: Evrensel Çizimli İkonlar! Silah satın alma menüsü, aktif silah HUD göstergesi, Oto Galeri araç silüetleri, Garaj parçaları, Ev Dekorasyonu, Çiftlik & Atölye, AVM mağazaları, Sırt Çantası, Berber & Stil ve Günlük Görev kartlarının tamamı çizimli ikonlarla yenilendi.
-  • YENİ: Gerçek Zamanlı Çiftlik Atölyesi & Yaşayan Mahalle! Gerçek saatle büyüyen ekinler, Mandıra & Salça/Reçel kazanları, sipariş panosu, el becerili oto tamir mini oyunları ve yaşayan mahalle sakinleri.
+  • YENİ: Yaşayan Şehir, M5 Metro & İstanbul Dolmuş Şoförlüğü! 6 dinamik sokak olayı (yolda kalan sürücüye akü yardımı, kaçan kedi kurtarma, %50 pazar indirimi, acil eczane, sokak müzisyeni), aktif trafik devriyesi & hız radarı, çalışan 4 istasyonlu M5 Metro ve para üstü vermeli Dolmuş hattı!
+  • YENİ: Aydos Gece Yarışları, Drift & Gölet Sürat Teknesi! 20:00+ Neon Oto Buluşması'nda 1v1 rakip yarışı, gece sprinti ve ×4 kombolu Drift Mücadelesi; Sultanbeyli Göleti'nde tekne sürüşü, Gizli Ada hazinesi ve su parkuru!
+  • YENİ: Kendi İşini Kur, Villa Emlak, Evcil Hayvan, Parkur & Fotoğrafçılık! Kafe/Dönerci/Oto Yıkama işlet, 3 yeni ev/villa al & kiraya ver, arabaya binip top getiren köpek/kedi sahiplen, komşularını 4v4 takımına davet et, 3 parkuru ve 8 fotoğraf görevini tamamla!
 WN
 
 whats_new_en = <<~WN.strip
-  • NEW: 4v4 Tactical Arena (CS-Style FPS/TPS Matches)! Team up with 3 ally bots vs 4 enemy bots across 9 rounds with Site A/B C4 plant & defuse, 6 weapons (USP 9mm, Nova 12G, MP7, AK-47, M4A1-S, AWP 8x scope), HE/Smoke/Flash grenades, multi-level compound, FPS/TPS toggle, crouch, jump & lifelike weapon animations.
-  • NEW: Illustrated Icons Everywhere! Added custom illustrated icons to the Tactical Buy Menu, active weapon HUD, Auto Gallery vehicle profiles, Garage mods, Home Decor, Farm & Workshop, Mall stores, Backpack, Barber & Style, Sports, and Daily Quests.
-  • NEW: Real-Time Farm Workshop & Living Neighborhood! Wall-clock crops, Dairy & Preserve crafting stations, village order board, hands-on auto repair mini-games, and daily citizen routines.
+  • NEW: Living City, M5 Metro & Istanbul Dolmuş! 6 dynamic street events (stranded car jump-start, lost cat rescue, 50% flash sale, urgent pharmacy, street busker), active traffic patrol & speed radars with Pay Fine, working 4-station M5 Metro & Istanbul Dolmuş driver shift!
+  • NEW: Aydos Night Racing, Drift & Lake Speedboat! 20:00+ Neon Auto Meet with 1v1 AI rival races, midnight sprint & ×4 Drift Score Attack, plus Sultanbeyli Lake speedboat cruising, Hidden Island chest & 8-buoy water slalom!
+  • NEW: Businesses, Villas, Pet Companion, Parkour & Photography! Run a Cafe/Döner/Car Wash with hired staff, buy & rent out 3 homes/villas, adopt a Dog or Cat that rides in your car & plays fetch, invite neighbors to your 4v4 squad, and conquer 3 parkours, 8 photo quests & 20 hidden memories!
 WN
 
 version_locs = {
@@ -522,8 +522,8 @@ if ATTACH_BUILD
     bbl_map = {}
     (bbl["data"] || []).each { |l| bbl_map[l.dig("attributes", "locale")] = l["id"] }
     what_to_test = {
-      "tr" => "v#{VERSION_STR} Build #{BUILD_NUM || '14'}: 4v4 Taktik Arena (CS tarzı FPS/TPS maçlar, 6 silah, HE/Sis/Flaş, A/B C4), tüm silah/araç/mağaza/çiftlik/çanta ekranlarında çizimli ikonlar, gerçek zamanlı çiftlik atölyesi ve tamir mini oyunları.",
-      "en-US" => "v#{VERSION_STR} Build #{BUILD_NUM || '14'}: 4v4 Tactical Arena (CS-style FPS/TPS matches, 6 weapons, HE/Smoke/Flash, Site A/B C4), illustrated icons across all weapon/vehicle/shop/farm/backpack UI panels, real-time farm workshop & repair mini-games."
+      "tr" => "v#{VERSION_STR} Build #{BUILD_NUM || '15'}: Dev Açık Dünya Güncellemesi — 6 dinamik sokak olayı, trafik devriyesi/hız radarı, çalışan M5 Metro & Dolmuş, Aydos Gece Yarışları & Drift, Gölet Teknesi & Gizli Ada, 3 işletme, 3 villa/ev, komşu buluşmaları & evcil köpek/kedi, 3 parkur & 8 fotoğraf görevi!",
+      "en-US" => "v#{VERSION_STR} Build #{BUILD_NUM || '15'}: Mega Open-World Update — 6 street events, traffic patrol/speed radars, working M5 Metro & Dolmuş, Aydos Night Racing & Drift, Lake Speedboat & Hidden Island, 3 businesses, 3 homes/villas, neighbor squads & pet dog/cat, 3 parkours & 8 photo quests!"
     }
     what_to_test.each do |loc, text|
       if bbl_map[loc]

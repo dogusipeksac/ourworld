@@ -29,8 +29,11 @@ namespace OurWorld.UI
         private Text _footCamLabel;
         private GameObject _photoBtnObject;
         private Text _photoBtnLabel;
+        private GameObject _cityHubBtnObject;
+        private Text _cityHubBtnLabel;
         private GameObject _photoExitOverlay;
         private Text _photoExitLabel;
+        private Text _photoSnapLabel;
         private bool _inPhotoMode;
         private ThirdPersonCameraRig _camRig;
 
@@ -107,6 +110,11 @@ namespace OurWorld.UI
                 if (_photoBtnObject.activeSelf != showPhotoBtn)
                 {
                     _photoBtnObject.SetActive(showPhotoBtn);
+                }
+                if (_cityHubBtnObject != null)
+                {
+                    bool showHub = !_inPhotoMode && pm != null && !pm.IsModalLocked && !MainMenuController.IsMenuActive;
+                    if (_cityHubBtnObject.activeSelf != showHub) _cityHubBtnObject.SetActive(showHub);
                 }
             }
 
@@ -236,6 +244,22 @@ namespace OurWorld.UI
             prt.anchoredPosition = new Vector2(-24f, -194f);
             prt.sizeDelta = new Vector2(144f, 60f);
 
+            // 1-Tap Illustrated "Şehir / City Hub" button beside Photo Mode!
+            Button hubBtn = OurWorldUiKit.CreatePillButton("Btn_OpenWorldCityHub", hudRoot, "Şehir", 19,
+                OurWorldUiKit.SurfaceActive, OurWorldUiKit.AccentGold, OurWorldUiKit.AccentTeal, out _cityHubBtnLabel, () =>
+                {
+                    OpenWorldSandboxHubPanel.OpenToTab(0);
+                });
+            OurWorldItemIcons.AttachLeftIconBadge(hubBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.RaceFlag), 36f, 8f, OurWorldUiKit.AccentTeal);
+            _cityHubBtnLabel.rectTransform.offsetMin = new Vector2(48f, 2f);
+            _cityHubBtnObject = hubBtn.gameObject;
+            RectTransform hrt = (RectTransform)hubBtn.transform;
+            hrt.anchorMin = new Vector2(1f, 1f);
+            hrt.anchorMax = new Vector2(1f, 1f);
+            hrt.pivot = new Vector2(1f, 1f);
+            hrt.anchoredPosition = new Vector2(-178f, -194f);
+            hrt.sizeDelta = new Vector2(148f, 60f);
+
             // Dedicated minimal exit button on its own overlay canvas so it stays visible while HUD is hidden!
             GameObject cGo = new GameObject("PhotoModeExitCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             cGo.transform.SetParent(transform, false);
@@ -256,9 +280,26 @@ namespace OurWorld.UI
             ert.anchoredPosition = new Vector2(-28f, -24f);
             ert.sizeDelta = new Vector2(316f, 62f);
 
+            // Illustrated Camera Shutter Button for Photography Quests!
+            Button snapBtn = OurWorldUiKit.CreatePillButton("Btn_SnapPhotoQuest", cGo.transform, "Fotoğraf Çek", 22,
+                OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _photoSnapLabel, () =>
+                {
+                    OurWorld.World.ParkourAndPhotoQuestManager.Instance?.CapturePhotoQuestShot();
+                });
+            OurWorldItemIcons.AttachLeftIconBadge(snapBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.CameraPhoto), 44f, 10f, new Color(0f, 0f, 0f, 0.25f));
+            _photoSnapLabel.rectTransform.offsetMin = new Vector2(60f, 4f);
+            RectTransform snrt = (RectTransform)snapBtn.transform;
+            snrt.anchorMin = new Vector2(0.5f, 0f);
+            snrt.anchorMax = new Vector2(0.5f, 0f);
+            snrt.pivot = new Vector2(0.5f, 0f);
+            snrt.anchoredPosition = new Vector2(0f, 36f);
+            snrt.sizeDelta = new Vector2(276f, 66f);
+
             _photoExitOverlay = cGo;
             _photoExitOverlay.SetActive(false);
         }
+
+        public void OpenPhotoModePublic() => EnterPhotoMode();
 
         private void EnterPhotoMode()
         {
@@ -298,7 +339,9 @@ namespace OurWorld.UI
             if (_footDodgeLabel != null) _footDodgeLabel.text = isEn ? "Dodge Roll" : "Takla";
             if (_footCamLabel != null) _footCamLabel.text = camBtnText;
             if (_photoBtnLabel != null) _photoBtnLabel.text = isEn ? "Photo" : "Foto";
+            if (_cityHubBtnLabel != null) _cityHubBtnLabel.text = isEn ? "City" : "Şehir";
             if (_photoExitLabel != null) _photoExitLabel.text = isEn ? "✕ Exit Photo Mode" : "✕ Fotoğraf Modundan Çık";
+            if (_photoSnapLabel != null) _photoSnapLabel.text = isEn ? "Snap Photo" : "Fotoğraf Çek";
         }
 
         private static Transform FindDescendant(Transform root, string name)

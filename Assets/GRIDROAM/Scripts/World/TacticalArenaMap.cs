@@ -308,7 +308,11 @@ namespace OurWorld.World
             go.transform.localPosition = localCenter;
             go.transform.localRotation = (yawDeg != 0f || pitchDeg != 0f) ? Quaternion.Euler(pitchDeg, yawDeg, 0f) : Quaternion.identity;
             go.transform.localScale = size;
-            if (!collider) Object.Destroy(go.GetComponent<Collider>());
+            if (!collider)
+            {
+                Collider col = go.GetComponent<Collider>();
+                if (col != null) { if (Application.isPlaying) Object.Destroy(col); else Object.DestroyImmediate(col); }
+            }
             MeshRenderer mr = go.GetComponent<MeshRenderer>();
             if (mr != null && mat != null) mr.sharedMaterial = mat;
             return go;
@@ -321,7 +325,11 @@ namespace OurWorld.World
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localCenter;
             go.transform.localScale = scale;
-            if (!collider) Object.Destroy(go.GetComponent<Collider>());
+            if (!collider)
+            {
+                Collider col = go.GetComponent<Collider>();
+                if (col != null) { if (Application.isPlaying) Object.Destroy(col); else Object.DestroyImmediate(col); }
+            }
             MeshRenderer mr = go.GetComponent<MeshRenderer>();
             if (mr != null && mat != null) mr.sharedMaterial = mat;
             return go;

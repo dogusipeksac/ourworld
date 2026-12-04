@@ -1,4 +1,5 @@
-Bizim Dünyamız (Our World) v1.0.14 · Build 14 (4v4 Taktik Arena, Çizimli İkonlar & Yaşayan Çiftlik Güncellemesi)
-• YENİ 4v4 Taktik Arena (CS Tarzı FPS/TPS Maçlar): Sen + 3 dost bot vs 4 düşman bota karşı 9 turluk A/B bomba maçları! 6 silah (USP 9mm, Nova 12G, MP7, AK-47, M4A1-S, AWP 8x dürbün), HE/Sis/Flaş el bombaları, çok katlı harita, FPS/TPS geçişi, eğilme, zıplama ve gerçekçi silah tutuşu.
-• Evrensel Çizimli İkonlar: Silah satın alma menüsü, aktif silah HUD göstergesi, Oto Galeri araç silüetleri, Garaj parçaları, Ev Dekorasyonu, Çiftlik & Atölye, AVM mağazaları, Sırt Çantası, Berber & Stil ve Görev panellerinin tamamı çizimli ikonlarla yenilendi.
-• Gerçek Zamanlı Çiftlik Atölyesi & Yaşayan Mahalle: Gerçek saatle büyüyen ekinler, Mandıra & Salça/Reçel üretimi, köy sipariş panosu, el becerili oto tamir mini oyunları ve yaşayan mahalle sakinleri.
+Bizim Dünyamız (Our World) v1.0.15 · Build 15 (Dev Açık Dünya Genişlemesi: Yaşayan Şehir, Gece Yarışları, Tekne, İşletme, Emlak, Sosyal & Evcil Hayvan, Parkur & Fotoğrafçılık)
+• Yaşayan Şehir & Ulaşım: 6 dinamik sokak olayı (akü yardımı, kaçan kedi, %50 pazar indirimi, acil eczane, sokak müzisyeni), aktif trafik devriyesi & hız radarı (Cezayı Öde seçeneğiyle), çalışan 4 istasyonlu M5 Metro ve para üstü vermeli İstanbul Dolmuş şoförlüğü.
+• Gece Yarışları & Gölet Teknesi: 20:00+ Neon Oto Buluşması, 1v1 rakip yarışı, Fatih Gece Sprinti ve ×4 kombolu Drift Mücadelesi; Sultanbeyli Göleti'nde sürat teknesi, Gizli Çam Adası hazinesi ve 8 şamandıralı su parkuru.
+• Kendi İşletmen & Emlak İmparatorluğu: Kafe, Dönerci ve Oto Yıkama satın alıp işletme + çalışan alımı & pasif gelir; Gölet Ahşap Evi, Atlas Rezidans ve Aydos Villası satın alma, dekore etme & kiraya verme.
+• Sosyal Hayat, Evcil Hayvan & Keşif: 6 komşuyla kahve buluşması, kalıcı dükkan indirimleri ve 4v4 Taktik Arena'ya davet; arabaya binen & top getiren evcil köpek/kedi + bahçe kulübesi; 20/20 gizli hatıra, 3 parkur ve 8 fotoğrafçılık görevi!

@@ -85,7 +85,20 @@ namespace OurWorld.UI
         CarSuv,
         CarPickup,
         CarCoupe,
-        CarSupercar
+        CarSupercar,
+        // Open-World Sandbox Systems
+        PoliceBadge,
+        MinibusDolmus,
+        MetroTrain,
+        RaceFlag,
+        Speedboat,
+        BusinessShop,
+        RealEstateVilla,
+        PetDog,
+        PetCat,
+        CameraPhoto,
+        ParkourBoot,
+        FriendsHeart
     }
 
     /// <summary>
@@ -217,6 +230,30 @@ namespace OurWorld.UI
             if (s.Contains("taktik") || s.Contains("arena") || s.Contains("4v4") || s.Contains("çatışma")) return OurWorldIconId.WeaponAk;
             if (s.Contains("görev") || s.Contains("başarım") || s.Contains("xp") || s.Contains("saygınlık") || s.Contains("quest") || s.Contains("taksi") || s.Contains("taxi"))
                 return OurWorldIconId.TrophyStar;
+            if (s.Contains("polis") || s.Contains("zabıta") || s.Contains("devriye") || s.Contains("wanted") || s.Contains("ceza"))
+                return OurWorldIconId.PoliceBadge;
+            if (s.Contains("dolmuş") || s.Contains("minibüs") || s.Contains("dolmus") || s.Contains("minibus"))
+                return OurWorldIconId.MinibusDolmus;
+            if (s.Contains("metro") || s.Contains("m5") || s.Contains("istasyon") || s.Contains("tren"))
+                return OurWorldIconId.MetroTrain;
+            if (s.Contains("yarış") || s.Contains("drift") || s.Contains("race") || s.Contains("sprint"))
+                return OurWorldIconId.RaceFlag;
+            if (s.Contains("tekne") || s.Contains("sandal") || s.Contains("boat") || s.Contains("ada") || s.Contains("island"))
+                return OurWorldIconId.Speedboat;
+            if (s.Contains("dükkan") || s.Contains("işletme") || s.Contains("kafe") || s.Contains("döner") || s.Contains("yıkama") || s.Contains("business"))
+                return OurWorldIconId.BusinessShop;
+            if (s.Contains("villa") || s.Contains("emlak") || s.Contains("rezidans") || s.Contains("kira") || s.Contains("ahşap ev") || s.Contains("cabin"))
+                return OurWorldIconId.RealEstateVilla;
+            if (s.Contains("köpek") || s.Contains("dog") || s.Contains("kulübe") || s.Contains("pati"))
+                return OurWorldIconId.PetDog;
+            if (s.Contains("kedi") || s.Contains("cat") || s.Contains("pamuk"))
+                return OurWorldIconId.PetCat;
+            if (s.Contains("foto") || s.Contains("kamera") || s.Contains("photo") || s.Contains("camera"))
+                return OurWorldIconId.CameraPhoto;
+            if (s.Contains("parkur") || s.Contains("tırman") || s.Contains("çatı") || s.Contains("parkour"))
+                return OurWorldIconId.ParkourBoot;
+            if (s.Contains("dost") || s.Contains("komşu") || s.Contains("buluş") || s.Contains("rehber") || s.Contains("friend"))
+                return OurWorldIconId.FriendsHeart;
 
             // Home Decor
             if (s.Contains("koltuk") || s.Contains("sofa") || s.Contains("kanepe")) return OurWorldIconId.DecorSofa;
@@ -1042,6 +1079,106 @@ namespace OurWorld.UI
                     c.Rect(12, 46, 42, 58, steelDark, 2); // GT wing
                     c.Circle(52, 24, 16, steelDark); c.Circle(52, 24, 9, teal);
                     c.Circle(146, 24, 16, steelDark); c.Circle(146, 24, 9, teal);
+                    break;
+
+                // ======================== OPEN-WORLD SANDBOX ICONS ========================
+                case OurWorldIconId.PoliceBadge:
+                    c.Rect(22, 34, 74, 78, sky, 10);
+                    c.Tri(new Vector2(22, 38), new Vector2(74, 38), new Vector2(48, 12), sky);
+                    c.Circle(48, 52, 14, gold);
+                    c.Circle(48, 52, 6, cream);
+                    break;
+
+                case OurWorldIconId.MinibusDolmus:
+                    c.Rect(12, 26, 84, 68, cream, 9);
+                    c.Rect(12, 26, 84, 44, sky, 4);
+                    c.Rect(20, 48, 42, 62, steelDark, 3);
+                    c.Rect(46, 48, 76, 62, steelDark, 3);
+                    c.Circle(28, 24, 9, steelDark); c.Circle(28, 24, 4, steel);
+                    c.Circle(68, 24, 9, steelDark); c.Circle(68, 24, 4, steel);
+                    c.Rect(34, 68, 62, 76, gold, 3);
+                    break;
+
+                case OurWorldIconId.MetroTrain:
+                    c.Rect(20, 22, 76, 82, red, 12);
+                    c.Rect(28, 46, 68, 72, sky, 6);
+                    c.Circle(32, 32, 5, gold);
+                    c.Circle(64, 32, 5, gold);
+                    c.Capsule(24, 14, 72, 14, 3, steel);
+                    break;
+
+                case OurWorldIconId.RaceFlag:
+                    c.Rect(18, 14, 24, 82, steel, 2);
+                    c.Rect(24, 46, 78, 80, cream, 3);
+                    c.Rect(24, 63, 42, 80, steelDark, 0);
+                    c.Rect(60, 63, 78, 80, steelDark, 0);
+                    c.Rect(42, 46, 60, 63, steelDark, 0);
+                    break;
+
+                case OurWorldIconId.Speedboat:
+                    c.Capsule(10, 24, 86, 24, 5, sky);
+                    c.Tri(new Vector2(14, 34), new Vector2(84, 34), new Vector2(72, 24), cream);
+                    c.Tri(new Vector2(14, 34), new Vector2(72, 24), new Vector2(24, 24), cream);
+                    c.Rect(22, 34, 66, 46, teal, 4);
+                    c.Tri(new Vector2(36, 46), new Vector2(54, 62), new Vector2(68, 46), sky);
+                    break;
+
+                case OurWorldIconId.BusinessShop:
+                    c.Rect(16, 16, 80, 62, cream, 5);
+                    c.Rect(12, 56, 84, 76, orange, 6);
+                    c.Rect(24, 56, 38, 76, cream, 0);
+                    c.Rect(58, 56, 72, 76, cream, 0);
+                    c.Rect(26, 28, 52, 50, sky, 3);
+                    c.Rect(58, 16, 72, 48, wood, 2);
+                    break;
+
+                case OurWorldIconId.RealEstateVilla:
+                    c.Rect(16, 16, 80, 56, cream, 4);
+                    c.Tri(new Vector2(10, 54), new Vector2(48, 84), new Vector2(86, 54), red);
+                    c.Rect(40, 16, 56, 42, wood, 3);
+                    c.Rect(22, 32, 34, 46, sky, 2);
+                    c.Rect(62, 32, 74, 46, sky, 2);
+                    break;
+
+                case OurWorldIconId.PetDog:
+                    c.Circle(48, 46, 24, wood);
+                    c.Capsule(24, 60, 18, 36, 7, woodDark);
+                    c.Capsule(72, 60, 78, 36, 7, woodDark);
+                    c.Circle(48, 38, 11, cream);
+                    c.Circle(48, 42, 4, steelDark);
+                    c.Circle(38, 54, 4, steelDark);
+                    c.Circle(58, 54, 4, steelDark);
+                    break;
+
+                case OurWorldIconId.PetCat:
+                    c.Circle(48, 44, 22, orange);
+                    c.Tri(new Vector2(26, 54), new Vector2(30, 80), new Vector2(44, 62), orange);
+                    c.Tri(new Vector2(70, 54), new Vector2(66, 80), new Vector2(52, 62), orange);
+                    c.Circle(40, 48, 4, green);
+                    c.Circle(56, 48, 4, green);
+                    c.Circle(48, 40, 3, pink);
+                    break;
+
+                case OurWorldIconId.CameraPhoto:
+                    c.Rect(14, 22, 82, 66, steelDark, 9);
+                    c.Rect(34, 64, 62, 76, steelDark, 4);
+                    c.Circle(48, 44, 16, steel);
+                    c.Circle(48, 44, 10, sky);
+                    c.Circle(72, 58, 4, gold);
+                    break;
+
+                case OurWorldIconId.ParkourBoot:
+                    c.Capsule(22, 22, 76, 74, 6, teal);
+                    c.Circle(68, 72, 10, gold);
+                    c.Rect(14, 16, 48, 28, orange, 5);
+                    c.Rect(46, 36, 82, 48, orange, 5);
+                    break;
+
+                case OurWorldIconId.FriendsHeart:
+                    c.Circle(36, 56, 17, pink);
+                    c.Circle(60, 56, 17, pink);
+                    c.Tri(new Vector2(20, 50), new Vector2(76, 50), new Vector2(48, 18), pink);
+                    c.Circle(48, 52, 7, cream);
                     break;
 
                 default: // GenericBag

@@ -846,6 +846,7 @@ namespace OurWorld.UI
 
         private void AddCurrentNpcFriendship(int delta)
         {
+            SocialContactsAndSquadManager.AddPointsByNameMatch(_activeName, delta);
             if (_activeCitizen != null)
             {
                 _activeCitizen.AddFriendship(delta);

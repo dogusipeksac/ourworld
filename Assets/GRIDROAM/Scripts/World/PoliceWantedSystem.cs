@@ -25,12 +25,10 @@ namespace OurWorld.World
     public sealed class PoliceWantedSystem : MonoBehaviour
     {
         /// <summary>
-        /// Master switch for the compact Sultanbeyli mobile Police Wanted pursuit system (1..3 Stars,
-        /// max 1-2 cruisers & 1-2 officers, line-of-sight alley evasion, and No:73 Pay'n'Spray).
+        /// Master switch for the compact Sultanbeyli mobile Soft Wanted & Traffic Patrol system
+        /// (1..3 Stars, road-aligned cruisers & officers, alley evasion, No:73 Pay'n'Spray, and Pay Fine).
         /// </summary>
-        // Temporarily OFF: wanted stars/sirens were announced but pursuit units never reached the player.
-        // While false, EvadePolice mission steps complete instantly. Set back to true to restore police pursuits.
-        public static readonly bool PoliceSystemEnabled = false;
+        public static readonly bool PoliceSystemEnabled = true;
         public const int MaxWantedStars = 3;
 
         public static PoliceWantedSystem Instance { get; private set; }
@@ -46,6 +44,7 @@ namespace OurWorld.World
             public AudioSource SirenSource;
             public float Speed;
             public float StuckTimer;
+            public float TotalStuckSeconds;
             public float ReverseTimer;
             public float RamCooldown;
             public Vector3 LastPos;
@@ -112,6 +111,11 @@ namespace OurWorld.World
         private Text _bustedBannerTitle;
         private Text _bustedBannerSub;
         private CanvasGroup _bustedBannerGroup;
+        private Button _payFineBtn;
+        private Text _payFineLabel;
+        private float _speedRadarCooldown;
+
+        public int CurrentFineAmount => Mathf.Max(0, _wantedLevel * 75);
 
         public int WantedLevel => _wantedLevel;
         public bool IsWanted => _wantedLevel > 0;
@@ -251,6 +255,31 @@ namespace OurWorld.World
             SetWantedLevel(0, announce: false);
         }
 
+        /// <summary>Soft Wanted peaceful option: pay the municipal/traffic fine to clear stars immediately.</summary>
+        public bool TryPayFineToClear()
+        {
+            if (_wantedLevel <= 0 || _isBustingRoutine) return false;
+            bool en = LocalizationService.IsEnglish;
+            int fine = CurrentFineAmount;
+            SaveManager sm = SaveManager.Instance;
+            if (sm != null && !sm.TrySpend(fine))
+            {
+                GameFeelAudio.PlayUiClick();
+                PlayerModeController.Instance?.RaiseStatusMessage(en
+                    ? $"Need {fine} ₺ to pay the patrol fine — hide in alleys to evade instead!"
+                    : $"Devriye cezasını ödemek için {fine} ₺ gerekli — bunun yerine ara sokaklara saklan!");
+                return false;
+            }
+            int cleared = _wantedLevel;
+            SetWantedLevel(0, announce: false);
+            NeighborhoodConsequenceSystem.CoolDownHeatOnRecovery();
+            GameFeelAudio.PlayCoinChime();
+            PlayerModeController.Instance?.RaiseStatusMessage(en
+                ? $"✓ Paid {fine} ₺ traffic/patrol fine — {cleared}-Star Wanted Level cleared!"
+                : $"✓ {fine} ₺ devriye cezası ödendi — {cleared} yıldızlı arama silindi!");
+            return true;
+        }
+
         public bool TriggerBustedIfWanted()
         {
             if (_wantedLevel <= 0 || _isBustingRoutine) return false;
@@ -336,6 +365,28 @@ namespace OurWorld.World
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
+
+            // Downtown Speed Radar / Traffic Patrol enforcement (respects active Night Races & modals!)
+            if (_speedRadarCooldown > 0f) _speedRadarCooldown -= dt;
+            if (_wantedLevel == 0 && !_isBustingRoutine && _speedRadarCooldown <= 0f)
+            {
+                PlayerModeController pm = PlayerModeController.Instance;
+                bool inRace = NightRacingAndDriftManager.Instance != null && NightRacingAndDriftManager.Instance.IsRaceActive;
+                if (pm != null && pm.IsDriving && pm.CurrentVehicle != null && !pm.IsModalLocked && !MainMenuController.IsMenuActive && !inRace)
+                {
+                    Vector3 vp = pm.CurrentVehicle.transform.position;
+                    bool inTownZone = Mathf.Abs(vp.x) < 145f && Mathf.Abs(vp.z) < 165f;
+                    if (inTownZone && pm.CurrentVehicle.SpeedKmh >= 88f)
+                    {
+                        _speedRadarCooldown = 48f;
+                        bool en = LocalizationService.IsEnglish;
+                        pm.RaiseStatusMessage(en
+                            ? "📸 SPEED RADAR FLASH! Exceeded 85 km/h in downtown Sultanbeyli — Traffic Patrol alerted!"
+                            : "📸 HIZ RADARI ÇAKTI! Şehir içinde 85 km/s aşıldı — Trafik devriyesi peşinde!");
+                        AddCrimeHeat(1.15f, vp, en ? "Speed Radar" : "Hız Radarı");
+                    }
+                }
+            }
 
             if (_wantedLevel <= 0 || _isBustingRoutine)
             {
@@ -604,13 +655,25 @@ namespace OurWorld.World
                     }
                 }
 
-                // Stuck check -> short reverse & steer out
+                // Stuck check -> short reverse & steer out; if trapped behind blocks > 5.5s, recycle cleanly so pursuit always reaches player!
                 c.StuckTimer += dt;
-                if (c.StuckTimer >= 2.2f)
+                if (c.StuckTimer >= 2.0f)
                 {
-                    if ((tr.position - c.LastPos).sqrMagnitude < 1.2f && dist > desiredStopDist + 2f)
+                    if ((tr.position - c.LastPos).sqrMagnitude < 1.5f && dist > desiredStopDist + 2f)
                     {
                         c.ReverseTimer = 1.15f;
+                        c.TotalStuckSeconds += 2.0f;
+                        if (c.TotalStuckSeconds >= 5.5f && dist > 18f)
+                        {
+                            Destroy(c.Root);
+                            _cruisers.RemoveAt(i);
+                            _spawnCheckTimer = 0.25f;
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        c.TotalStuckSeconds = 0f;
                     }
                     c.LastPos = tr.position;
                     c.StuckTimer = 0f;
@@ -643,17 +706,21 @@ namespace OurWorld.World
 
         private void TrySpawnPoliceCruiser(Vector3 playerPos)
         {
-            for (int attempt = 0; attempt < 10; attempt++)
+            // Prefer open cardinal avenue corridors (N/S/E/W + diagonals) at 24..38m so pursuit units always reach the player!
+            float[] preferredAngles = { 0f, 90f, 180f, 270f, 45f, 135f, 225f, 315f };
+            for (int attempt = 0; attempt < 16; attempt++)
             {
-                float ang = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-                float dist = UnityEngine.Random.Range(38f, 58f);
+                float ang = attempt < preferredAngles.Length
+                    ? (preferredAngles[(attempt + UnityEngine.Random.Range(0, 4)) % preferredAngles.Length] * Mathf.Deg2Rad)
+                    : UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+                float dist = UnityEngine.Random.Range(24f, 38f);
                 Vector3 cand = new Vector3(
                     Mathf.Clamp(playerPos.x + Mathf.Cos(ang) * dist, -400f, 400f),
                     0.08f,
                     Mathf.Clamp(playerPos.z + Mathf.Sin(ang) * dist, -400f, 400f));
 
                 // Avoid spawning inside Sultanbeyli Lake
-                if (cand.x >= -226f && cand.x <= -168f && cand.z >= -26f && cand.z <= 26f) continue;
+                if (cand.x >= -228f && cand.x <= -168f && cand.z >= -24f && cand.z <= 24f) continue;
 
                 if (Physics.Raycast(cand + Vector3.up * 16f, Vector3.down, out RaycastHit gHit, 22f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
@@ -667,6 +734,13 @@ namespace OurWorld.World
                 Quaternion rot = facePlayer.sqrMagnitude > 0.1f ? Quaternion.LookRotation(facePlayer.normalized, Vector3.up) : Quaternion.identity;
 
                 if (Physics.CheckBox(cand + Vector3.up * 1.15f, new Vector3(1.15f, 0.75f, 2.35f), rot,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    continue;
+                }
+
+                // Prefer spots with at least 8m clear corridor toward player so cruiser never spawns trapped in a backyard
+                if (attempt < 10 && Physics.SphereCast(cand + Vector3.up * 1.0f, 0.85f, facePlayer.normalized, out _, 8.0f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
                     continue;
@@ -1059,7 +1133,7 @@ namespace OurWorld.World
         // =====================================================================
         private void BuildWantedHud()
         {
-            GameObject canvasGo = new GameObject("GTA6_WantedHudCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            GameObject canvasGo = new GameObject("GTA6_WantedHudCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasGo.transform.SetParent(transform, false);
             Canvas c = canvasGo.GetComponent<Canvas>();
             c.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -1077,8 +1151,9 @@ namespace OurWorld.World
             rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(1f, 1f);
             rt.anchoredPosition = new Vector2(-28f, -268f);
-            rt.sizeDelta = new Vector2(268f, 92f);
-            _hudRoot.GetComponent<Image>().color = new Color(0.05f, 0.08f, 0.13f, 0.84f);
+            rt.sizeDelta = new Vector2(276f, 138f);
+            OurWorldUiKit.ApplyRounded(_hudRoot.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.05f, 0.08f, 0.14f, 0.90f));
+            OurWorldUiKit.AddHairlineBorder(_hudRoot.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(0.28f, 0.64f, 1f, 0.45f));
 
             // Compact 3-Star Row (centered cleanly inside WantedStarsPanel)
             for (int i = 0; i < 5; i++)
@@ -1105,14 +1180,14 @@ namespace OurWorld.World
             GameObject stGo = new GameObject("WantedStatus", typeof(RectTransform), typeof(Text));
             stGo.transform.SetParent(_hudRoot.transform, false);
             RectTransform strt = (RectTransform)stGo.transform;
-            strt.anchorMin = new Vector2(0f, 0f);
-            strt.anchorMax = new Vector2(1f, 0f);
-            strt.pivot = new Vector2(0.5f, 0f);
-            strt.anchoredPosition = new Vector2(0f, 18f);
-            strt.sizeDelta = new Vector2(-16f, 26f);
+            strt.anchorMin = new Vector2(0f, 1f);
+            strt.anchorMax = new Vector2(1f, 1f);
+            strt.pivot = new Vector2(0.5f, 1f);
+            strt.anchoredPosition = new Vector2(0f, -52f);
+            strt.sizeDelta = new Vector2(-16f, 24f);
             _statusBadgeText = stGo.GetComponent<Text>();
             _statusBadgeText.font = OurWorldUiKit.DefaultFont;
-            _statusBadgeText.fontSize = 16;
+            _statusBadgeText.fontSize = 15;
             _statusBadgeText.fontStyle = FontStyle.Bold;
             _statusBadgeText.alignment = TextAnchor.MiddleCenter;
             _statusBadgeText.color = Color.white;
@@ -1121,10 +1196,10 @@ namespace OurWorld.World
             _evadeBarBg = new GameObject("EvadeBarBg", typeof(RectTransform), typeof(Image));
             _evadeBarBg.transform.SetParent(_hudRoot.transform, false);
             RectTransform ebrt = (RectTransform)_evadeBarBg.transform;
-            ebrt.anchorMin = new Vector2(0f, 0f);
-            ebrt.anchorMax = new Vector2(1f, 0f);
-            ebrt.pivot = new Vector2(0.5f, 0f);
-            ebrt.anchoredPosition = new Vector2(0f, 6f);
+            ebrt.anchorMin = new Vector2(0f, 1f);
+            ebrt.anchorMax = new Vector2(1f, 1f);
+            ebrt.pivot = new Vector2(0.5f, 1f);
+            ebrt.anchoredPosition = new Vector2(0f, -79f);
             ebrt.sizeDelta = new Vector2(-24f, 8f);
             _evadeBarBg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.16f);
 
@@ -1137,6 +1212,18 @@ namespace OurWorld.World
             frt.offsetMax = Vector2.zero;
             _evadeBarFill = fillGo.GetComponent<Image>();
             _evadeBarFill.color = new Color(0.24f, 0.88f, 0.96f, 1f);
+
+            // Soft Wanted "Pay Fine" Button right inside the Wanted HUD!
+            _payFineBtn = OurWorldUiKit.CreatePillButton("Btn_PayPatrolFine", _hudRoot.transform, "Cezayı Öde · 75 ₺", 15,
+                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _payFineLabel, () => TryPayFineToClear());
+            RectTransform pfrt = (RectTransform)_payFineBtn.transform;
+            pfrt.anchorMin = new Vector2(0.5f, 0f);
+            pfrt.anchorMax = new Vector2(0.5f, 0f);
+            pfrt.pivot = new Vector2(0.5f, 0f);
+            pfrt.anchoredPosition = new Vector2(0f, 10f);
+            pfrt.sizeDelta = new Vector2(246f, 34f);
+            OurWorldItemIcons.AttachLeftIconBadge(_payFineBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.PoliceBadge), 26f, 6f, new Color(0f, 0f, 0f, 0.25f));
+            _payFineLabel.rectTransform.offsetMin = new Vector2(36f, 2f);
 
             // Center-Bottom Bust Warning Meter ("YAKALANIYORSUN!")
             _bustBarBg = new GameObject("BustWarningBar", typeof(RectTransform), typeof(Image));
@@ -1253,6 +1340,10 @@ namespace OurWorld.World
                     ? (en ? "POLICE PURSUIT!" : "POLİS TAKİBİNDE!")
                     : (en ? "EVADING · STAY HIDDEN" : "İZİ KAYBETTİR · SAKLAN");
                 _statusBadgeText.color = _inPoliceSight ? activeCol : new Color(0.32f, 0.92f, 0.96f, 1f);
+            }
+            if (_payFineLabel != null)
+            {
+                _payFineLabel.text = en ? $"Pay Fine · {CurrentFineAmount} ₺" : $"Cezayı Öde · {CurrentFineAmount} ₺";
             }
 
             if (_evadeBarBg != null && _evadeBarFill != null)

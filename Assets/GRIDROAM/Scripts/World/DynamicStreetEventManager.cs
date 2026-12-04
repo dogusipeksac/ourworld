@@ -2,90 +2,180 @@ using OurWorld.Core;
 using OurWorld.Jobs;
 using OurWorld.Missions;
 using OurWorld.Player;
+using OurWorld.UI;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace OurWorld.World
 {
+    public enum StreetEventKind
+    {
+        StrandedDriver = 0,     // Yolda kalan sürücüye akü/çekici yardımı
+        LostCatRescue = 1,      // Kaçan kediyi yakala -> sahibine götür
+        MarketFlashSale = 2,    // Pazarda anlık %50 indirim saati + sepet
+        UrgentPharmacy = 3,     // Acil eczane / kurye teslimatı (süreli)
+        StreetMusician = 4,     // Sokak müzisyeni performansı (enerji + moral)
+        DroppedGrocery = 5      // Komşunun düşen pazar poşeti
+    }
+
     /// <summary>
-    /// Spawns unscripted, optional neighborhood micro-events while exploring Hamidiye Mahallesi
-    /// (dropped grocery bag, hungry stray cat needing food, lost courier parcel) so the open world
-    /// always feels alive with small moments of kindness and extra rewards.
+    /// Living-city dynamic street events across all Sultanbeyli & Hamidiye avenues:
+    /// - Stranded motorist battery jump-start (smoking hood + flashing hazards)
+    /// - Escaped stray cat pickup & two-stage return to owner's doorstep
+    /// - Market flash-sale hour (active 50% store discount buff + fresh bag)
+    /// - Urgent pharmacy medicine courier delivery (two-stage timed run)
+    /// - Street musician live acoustic performance (music burst + energy/rep boost)
+    /// - Dropped neighborhood grocery help.
     /// </summary>
     public sealed class DynamicStreetEventManager : MonoBehaviour
     {
+        public static DynamicStreetEventManager Instance { get; private set; }
+
         private static readonly Vector3[] SafeSidewalkSpots =
         {
-            new Vector3(-52.0f, 0.08f,   4.9f), // Selman No:52
-            new Vector3( 36.0f, 0.08f,   4.9f), // Selman No:66
-            new Vector3( 76.0f, 0.08f,  -4.9f), // Selman No:81S
-            new Vector3( 82.0f, 0.08f, -26.5f), // Hz. Osman Camii
-            new Vector3( 16.0f, 1.40f, -33.5f), // Swimming Pool Deck
-            new Vector3( -6.0f, 0.08f, 131.5f), // Fatih Saat Kulesi
-            new Vector3( 34.0f, 0.08f, 131.5f), // Fatih East
-            new Vector3( 12.0f, 0.08f,  89.6f), // Atatürk Cd.
-            new Vector3( -8.0f, 0.08f,  51.4f), // Mürşit Cd.
-            new Vector3(-153.2f,0.08f,  -8.0f), // Eyyubi Cd.
-            new Vector3(-90.2f, 0.08f,  42.0f), // Seyyid Kutup Cd.
-            new Vector3( -8.0f, 0.08f, -71.5f), // Petrol Yolu Cd.
-            new Vector3(-22.0f, 0.08f,-119.6f), // Aziziye School
-            new Vector3(  8.0f, 0.08f,-151.4f), // Zübeyde Hanım Cd.
-            new Vector3(-18.0f, 0.08f, 180.8f), // Havadis Sokağı · Taş Fırın
-            new Vector3( 36.0f, 0.08f, 191.2f), // Havadis Sokağı · Doğu
-            new Vector3(-14.0f, 0.08f,-180.8f), // Kadife Sokağı · Kıraathane
-            new Vector3( 34.0f, 0.08f,-191.2f), // Kadife Sokağı · Doğu
-            new Vector3(-116.0f,0.08f, -58.0f), // Hamidiye Atlas AVM · Ön Meydan
-            new Vector3(-164.0f,0.08f,   6.0f), // Sultanbeyli Göleti İskelesi
-            new Vector3( 150.0f,0.08f,   4.2f), // Aydos Yeşil Vadi · Çiftlik
-            new Vector3( 176.0f,0.12f, 184.0f), // Abdurrahmangazi Kent Meydanı
-            new Vector3( -12.0f,0.12f, 268.0f), // Mehmet Akif M5 Metro
-            new Vector3(-178.0f,0.12f, 190.0f), // Hasanpaşa Millet Parkı
-            new Vector3(-186.0f,0.12f,-176.0f), // Battalgazi Semt Pazarı
-            new Vector3( -48.0f,0.12f,-270.0f), // Mimar Sinan Kültür Parkı
-            new Vector3( 234.0f,0.12f,-142.0f)  // Turgut Reis · Aydos Kalesi
+            new Vector3(-52.0f, 0.08f,   4.9f),
+            new Vector3( 36.0f, 0.08f,   4.9f),
+            new Vector3( 76.0f, 0.08f,  -4.9f),
+            new Vector3( 82.0f, 0.08f, -26.5f),
+            new Vector3( -6.0f, 0.08f, 131.5f),
+            new Vector3( 34.0f, 0.08f, 131.5f),
+            new Vector3( 12.0f, 0.08f,  89.6f),
+            new Vector3( -8.0f, 0.08f,  51.4f),
+            new Vector3(-153.2f,0.08f,  -8.0f),
+            new Vector3(-90.2f, 0.08f,  42.0f),
+            new Vector3( -8.0f, 0.08f, -71.5f),
+            new Vector3(-22.0f, 0.08f,-119.6f),
+            new Vector3(  8.0f, 0.08f,-151.4f),
+            new Vector3(-18.0f, 0.08f, 180.8f),
+            new Vector3( 36.0f, 0.08f, 191.2f),
+            new Vector3(-14.0f, 0.08f,-180.8f),
+            new Vector3( 34.0f, 0.08f,-191.2f),
+            new Vector3(-116.0f,0.08f, -58.0f),
+            new Vector3(-164.0f,0.08f,   6.0f),
+            new Vector3( 150.0f,0.08f,   4.2f),
+            new Vector3( 176.0f,0.12f, 184.0f),
+            new Vector3( -12.0f,0.12f, 268.0f),
+            new Vector3(-178.0f,0.12f, 190.0f),
+            new Vector3(-186.0f,0.12f,-176.0f),
+            new Vector3( -48.0f,0.12f,-270.0f),
+            new Vector3( 234.0f,0.12f,-142.0f)
         };
 
-        private float _cooldown = 55f;
+        private float _cooldown = 38f;
         private GameObject _activeEventGo;
         private Transform _activeRingTransform;
+        private Renderer _hazardRenderer;
         private Vector3 _activeEventPos;
+        private Vector3 _deliveryTargetPos;
+        private bool _inDeliveryStage;
         private float _activeTimeLeft;
-        private int _activeKind; // 0 = grocery, 1 = cat food, 2 = courier parcel
+        private StreetEventKind _activeKind;
         private int _activeReward;
+        private float _fxTimer;
+        private float _flashSaleRemaining;
+
         private Material _ringMat;
+        private Material _deliveryRingMat;
         private Material _propMat;
+        private Material _carBodyMat;
+        private Material _hazardOnMat;
+        private Material _hazardOffMat;
+        private Material _medMat;
+
+        public bool HasActiveEvent => _activeEventGo != null;
+        public StreetEventKind ActiveKind => _activeKind;
+        public Vector3 ActiveEventTargetPos => _inDeliveryStage ? _deliveryTargetPos : _activeEventPos;
+        public float ActiveTimeRemaining => _activeTimeLeft;
+        public bool IsFlashSaleActive => _flashSaleRemaining > 0f;
+        public float FlashSaleRemaining => _flashSaleRemaining;
+        public static float GetMarketDiscountMultiplier() =>
+            Instance != null && Instance.IsFlashSaleActive ? 0.5f : 1.0f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Instance = null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
             if (FindAnyObjectByType<PlayerModeController>() == null) return;
-            if (FindAnyObjectByType<DynamicStreetEventManager>() != null) return;
+            if (Instance != null) return;
             GameObject go = new GameObject("Hamidiye_DynamicStreetEvents");
             go.AddComponent<DynamicStreetEventManager>();
         }
 
         private void Awake()
         {
-            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Simple Lit") ?? Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            _ringMat = new Material(sh);
-            if (_ringMat.HasProperty("_BaseColor")) _ringMat.SetColor("_BaseColor", new Color(0.22f, 0.90f, 0.85f));
-            if (_ringMat.HasProperty("_EmissionColor"))
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            Instance = this;
+
+            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard") ?? Shader.Find("Sprites/Default");
+            _ringMat = MakeMat(sh, new Color(0.20f, 0.90f, 0.84f), new Color(0.16f, 0.82f, 0.78f) * 0.9f);
+            _deliveryRingMat = MakeMat(sh, new Color(1.0f, 0.78f, 0.20f), new Color(1.0f, 0.70f, 0.14f) * 1.1f);
+            _propMat = MakeMat(sh, new Color(0.92f, 0.56f, 0.20f));
+            _carBodyMat = MakeMat(sh, new Color(0.76f, 0.22f, 0.24f));
+            _hazardOnMat = MakeMat(sh, new Color(1.0f, 0.66f, 0.08f), new Color(1.0f, 0.55f, 0.05f) * 2.2f);
+            _hazardOffMat = MakeMat(sh, new Color(0.32f, 0.20f, 0.08f));
+            _medMat = MakeMat(sh, new Color(0.96f, 0.96f, 0.98f), new Color(0.92f, 0.16f, 0.18f) * 0.45f);
+        }
+
+        private static Material MakeMat(Shader sh, Color col, Color? emissive = null)
+        {
+            Material m = new Material(sh);
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", col);
+            if (emissive.HasValue && m.HasProperty("_EmissionColor"))
             {
-                _ringMat.EnableKeyword("_EMISSION");
-                _ringMat.SetColor("_EmissionColor", new Color(0.18f, 0.82f, 0.78f) * 0.9f);
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", emissive.Value);
             }
-            _propMat = new Material(sh);
-            if (_propMat.HasProperty("_BaseColor")) _propMat.SetColor("_BaseColor", new Color(0.92f, 0.56f, 0.20f));
+            return m;
         }
 
         private void OnDestroy()
         {
             if (_ringMat != null) Destroy(_ringMat);
+            if (_deliveryRingMat != null) Destroy(_deliveryRingMat);
             if (_propMat != null) Destroy(_propMat);
+            if (_carBodyMat != null) Destroy(_carBodyMat);
+            if (_hazardOnMat != null) Destroy(_hazardOnMat);
+            if (_hazardOffMat != null) Destroy(_hazardOffMat);
+            if (_medMat != null) Destroy(_medMat);
+            if (Instance == this) Instance = null;
+        }
+
+        public string GetActiveEventTitle(bool en)
+        {
+            if (!HasActiveEvent) return en ? "No active street event" : "Aktif sokak olayı yok";
+            return _activeKind switch
+            {
+                StreetEventKind.StrandedDriver => en ? "Stranded Motorist (Battery/Tow Help)" : "Yolda Kalan Sürücü (Akü/Çekici Yardımı)",
+                StreetEventKind.LostCatRescue => _inDeliveryStage
+                    ? (en ? "Return Lost Cat to Owner" : "Kaçan Kediyi Sahibine Teslim Et")
+                    : (en ? "Lost Cat Nearby (Rescue!)" : "Kaçan Kedi Yakında (Kurtar!)"),
+                StreetEventKind.MarketFlashSale => en ? "Market 50% Flash Sale Hour!" : "Pazarda Anlık %50 İndirim Saati!",
+                StreetEventKind.UrgentPharmacy => _inDeliveryStage
+                    ? (en ? "Deliver Urgent Medicine!" : "Acil İlacı Adrese Teslim Et!")
+                    : (en ? "Urgent Pharmacy Pickup!" : "Acil Eczane Kuryesi Bekleniyor!"),
+                StreetEventKind.StreetMusician => en ? "Street Musician Performance" : "Sokak Müzisyeni Canlı Performansı",
+                _ => en ? "Neighbor Dropped Grocery Bag" : "Komşunun Pazar Poşeti Düştü"
+            };
+        }
+
+        public bool ForceSpawnEventNearPlayer(StreetEventKind? forcedKind = null)
+        {
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode == null) return false;
+            ClearActiveEvent();
+            return TrySpawnNearbyEvent(mode.ActiveWorldPosition, forcedKind, allowAnyDistance: true);
         }
 
         private void Update()
         {
+            if (_flashSaleRemaining > 0f)
+            {
+                _flashSaleRemaining = Mathf.Max(0f, _flashSaleRemaining - Time.deltaTime);
+            }
+
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null || mode.IsModalLocked) return;
 
@@ -93,35 +183,59 @@ namespace OurWorld.World
             {
                 _activeTimeLeft -= Time.deltaTime;
                 float pulse = 1.0f + Mathf.Sin(Time.time * 4.5f) * 0.14f;
-                if (_activeRingTransform != null) _activeRingTransform.localScale = new Vector3(1.55f * pulse, 0.02f, 1.55f * pulse);
-
-                Vector3 diff = mode.ActiveWorldPosition - _activeEventPos;
-                diff.y = 0f;
-                if (diff.sqrMagnitude <= (mode.IsDriving ? 12.25f : 5.76f))
+                if (_activeRingTransform != null)
                 {
-                    CompleteEvent();
+                    _activeRingTransform.localScale = new Vector3(1.75f * pulse, 0.025f, 1.75f * pulse);
+                }
+
+                if (_hazardRenderer != null)
+                {
+                    bool blink = (Mathf.FloorToInt(Time.time * 3.5f) % 2) == 0;
+                    _hazardRenderer.sharedMaterial = blink ? _hazardOnMat : _hazardOffMat;
+                }
+
+                _fxTimer -= Time.deltaTime;
+                if (_fxTimer <= 0f)
+                {
+                    _fxTimer = _activeKind == StreetEventKind.StreetMusician ? 0.9f : 1.3f;
+                    if (_activeKind == StreetEventKind.StrandedDriver)
+                    {
+                        GameFeelAudio.SpawnBurst(_activeEventPos + new Vector3(0f, 1.15f, 0.9f), new Color(0.75f, 0.78f, 0.82f), 4, 0.35f);
+                    }
+                    else if (_activeKind == StreetEventKind.StreetMusician)
+                    {
+                        GameFeelAudio.SpawnBurst(_activeEventPos + Vector3.up * 1.65f, new Color(0.98f, 0.80f, 0.24f), 5, 0.55f);
+                    }
+                }
+
+                Vector3 targetPos = ActiveEventTargetPos;
+                Vector3 diff = mode.ActiveWorldPosition - targetPos;
+                diff.y = 0f;
+                float reachSq = mode.IsDriving ? 14.5f : 6.25f;
+                if (diff.sqrMagnitude <= reachSq)
+                {
+                    HandleReachedEventPoint();
                     return;
                 }
 
                 if (_activeTimeLeft <= 0f)
                 {
                     ClearActiveEvent();
-                    _cooldown = Random.Range(75f, 115f);
+                    _cooldown = Random.Range(65f, 100f);
                 }
                 return;
             }
 
-            // Don't interrupt active story dialogues or active side jobs
             if (MissionManager.Instance != null && MissionManager.Instance.IsDialoguePlaying) return;
             if (JobManager.Instance != null && JobManager.Instance.HasActiveJob) return;
 
             _cooldown -= Time.deltaTime;
             if (_cooldown > 0f) return;
 
-            TrySpawnNearbyEvent(mode.ActiveWorldPosition);
+            TrySpawnNearbyEvent(mode.ActiveWorldPosition, null, allowAnyDistance: false);
         }
 
-        private void TrySpawnNearbyEvent(Vector3 playerPos)
+        private bool TrySpawnNearbyEvent(Vector3 playerPos, StreetEventKind? forcedKind, bool allowAnyDistance)
         {
             Vector3 bestSpot = Vector3.zero;
             float bestDist = float.MaxValue;
@@ -130,7 +244,8 @@ namespace OurWorld.World
             for (int i = 0; i < SafeSidewalkSpots.Length; i++)
             {
                 float d = Vector3.Distance(playerPos, SafeSidewalkSpots[i]);
-                if (d >= 18f && d <= 68f && d < bestDist)
+                float maxD = allowAnyDistance ? 450f : 78f;
+                if (d >= 16f && d <= maxD && d < bestDist)
                 {
                     bestDist = d;
                     bestSpot = SafeSidewalkSpots[i];
@@ -140,91 +255,265 @@ namespace OurWorld.World
 
             if (!found)
             {
-                _cooldown = 25f;
-                return;
+                _cooldown = 22f;
+                return false;
             }
 
-            _activeKind = Random.Range(0, 3);
-            _activeReward = _activeKind == 2 ? 85 : (_activeKind == 0 ? 65 : 55);
+            _activeKind = forcedKind ?? (StreetEventKind)Random.Range(0, 6);
+            _inDeliveryStage = false;
             _activeEventPos = bestSpot;
-            _activeTimeLeft = 65f;
+            _activeTimeLeft = 75f;
+            _activeReward = _activeKind switch
+            {
+                StreetEventKind.StrandedDriver => 125,
+                StreetEventKind.LostCatRescue => 135,
+                StreetEventKind.MarketFlashSale => 90,
+                StreetEventKind.UrgentPharmacy => 155,
+                StreetEventKind.StreetMusician => 45,
+                _ => 75
+            };
+
+            BuildEventVisual(bestSpot, isDeliveryRing: false);
+
+            bool en = LocalizationService.IsEnglish;
+            string msg = _activeKind switch
+            {
+                StreetEventKind.StrandedDriver => en
+                    ? "🚗 Street Event: Stranded motorist nearby with smoke & hazards! Give a battery jump (+125 ₺)."
+                    : "🚗 Sokak Olayı: Yakında yolda kalmış bir sürücü var! Akü takviyesi & çekici yardımı yap (+125 ₺).",
+                StreetEventKind.LostCatRescue => en
+                    ? "🐱 Street Event: A runaway house cat was spotted nearby! Rescue and return it (+135 ₺)."
+                    : "🐱 Sokak Olayı: Kaçan bir ev kedisi yakında görüldü! Yakalayıp sahibine götür (+135 ₺).",
+                StreetEventKind.MarketFlashSale => en
+                    ? "🏷️ Flash Sale Hour! Visit the glowing market stall for 2-min 50% off + fresh bag!"
+                    : "🏷️ Pazarda Anlık İndirim Saati! Parlayan tezgâha uğra: 2 dk %50 indirim + taze sepet!",
+                StreetEventKind.UrgentPharmacy => en
+                    ? "💊 Urgent Pharmacy Courier: Pick up the emergency medicine nearby for a timed bonus (+155 ₺)!"
+                    : "💊 Acil Eczane Kuryesi: Yakındaki acil ilacı alıp adrese yetiştir (+155 ₺)!",
+                StreetEventKind.StreetMusician => en
+                    ? "🎸 Street Musician live nearby! Drop by to enjoy the music (+30 Energy & +25 Rep)."
+                    : "🎸 Yakında sokak müzisyeni çalıyor! Dinlemek ve bahşiş için uğra (+30 Enerji & +25 Saygınlık).",
+                _ => en
+                    ? "🛍️ Neighborhood Event: A neighbor dropped a grocery bag nearby! Help out (+75 ₺)."
+                    : "🛍️ Mahalle Olayı: Yakında bir komşunun pazar poşeti düştü! Yardım et (+75 ₺)."
+            };
+
+            PlayerModeController.Instance?.RaiseStatusMessage(msg);
+            PhonePanelController.Instance?.SetCustomWaypoint(bestSpot);
+            return true;
+        }
+
+        private void BuildEventVisual(Vector3 pos, bool isDeliveryRing)
+        {
+            if (_activeEventGo != null) Destroy(_activeEventGo);
+            _hazardRenderer = null;
 
             _activeEventGo = new GameObject("DynamicStreetEvent_Active");
             _activeEventGo.transform.SetParent(transform, false);
-            _activeEventGo.transform.position = bestSpot;
+            _activeEventGo.transform.position = pos;
 
             GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             ring.name = "EventRing";
             ring.transform.SetParent(_activeEventGo.transform, false);
-            ring.transform.localPosition = new Vector3(0f, 0.04f, 0f);
-            ring.transform.localScale = new Vector3(1.55f, 0.02f, 1.55f);
+            ring.transform.localPosition = new Vector3(0f, 0.05f, 0f);
+            ring.transform.localScale = new Vector3(1.75f, 0.025f, 1.75f);
             _activeRingTransform = ring.transform;
             Destroy(ring.GetComponent<Collider>());
             Renderer rr = ring.GetComponent<Renderer>();
-            if (rr != null) { rr.sharedMaterial = _ringMat; rr.shadowCastingMode = ShadowCastingMode.Off; }
+            if (rr != null) { rr.sharedMaterial = isDeliveryRing ? _deliveryRingMat : _ringMat; rr.shadowCastingMode = ShadowCastingMode.Off; }
 
-            GameObject prop = GameObject.CreatePrimitive(_activeKind == 1 ? PrimitiveType.Cylinder : PrimitiveType.Cube);
-            prop.name = "EventProp";
-            prop.transform.SetParent(_activeEventGo.transform, false);
-            prop.transform.localPosition = new Vector3(0f, 0.24f, 0f);
-            prop.transform.localScale = _activeKind == 1 ? new Vector3(0.36f, 0.12f, 0.36f) : new Vector3(0.42f, 0.34f, 0.32f);
-            Destroy(prop.GetComponent<Collider>());
-            Renderer pr = prop.GetComponent<Renderer>();
-            if (pr != null) { pr.sharedMaterial = _propMat; pr.shadowCastingMode = ShadowCastingMode.Off; }
-
-            bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-            string announcement = _activeKind switch
+            if (isDeliveryRing)
             {
-                0 => isEn ? "Neighborhood Event: A neighbor dropped a grocery bag nearby! Help out for +65 ₺." : "Mahalle Olayı: Yakında bir komşunun pazar poşeti düştü! Yardım et (+65 ₺).",
-                1 => isEn ? "Neighborhood Event: A stray cat needs food nearby! Visit the glowing bowl (+55 ₺)." : "Mahalle Olayı: Yakında bir sokak kedisi mama bekliyor! Parlayan kaba uğra (+55 ₺).",
-                _ => isEn ? "Neighborhood Event: A courier dropped a parcel nearby! Recover it (+85 ₺)." : "Mahalle Olayı: Yakında bir kurye paketi düştü! Teslim al (+85 ₺)."
-            };
-            if (PlayerModeController.Instance != null)
-            {
-                PlayerModeController.Instance.RaiseStatusMessage(announcement);
+                // Tall golden beacon pillar for drop-off point
+                GameObject beacon = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                beacon.transform.SetParent(_activeEventGo.transform, false);
+                beacon.transform.localPosition = new Vector3(0f, 1.4f, 0f);
+                beacon.transform.localScale = new Vector3(0.26f, 1.4f, 0.26f);
+                Destroy(beacon.GetComponent<Collider>());
+                beacon.GetComponent<Renderer>().sharedMaterial = _deliveryRingMat;
+                return;
             }
-            GameFeelAudio.PlayUiClick();
+
+            switch (_activeKind)
+            {
+                case StreetEventKind.StrandedDriver:
+                    // Stranded car with raised hood & blinking amber hazard light!
+                    GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    body.transform.SetParent(_activeEventGo.transform, false);
+                    body.transform.localPosition = new Vector3(0f, 0.56f, 0f);
+                    body.transform.localScale = new Vector3(1.75f, 0.62f, 3.65f);
+                    Destroy(body.GetComponent<Collider>());
+                    body.GetComponent<Renderer>().sharedMaterial = _carBodyMat;
+
+                    GameObject hood = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    hood.transform.SetParent(_activeEventGo.transform, false);
+                    hood.transform.localPosition = new Vector3(0f, 1.05f, 1.15f);
+                    hood.transform.localRotation = Quaternion.Euler(-38f, 0f, 0f);
+                    hood.transform.localScale = new Vector3(1.55f, 0.08f, 1.15f);
+                    Destroy(hood.GetComponent<Collider>());
+                    hood.GetComponent<Renderer>().sharedMaterial = _carBodyMat;
+
+                    GameObject haz = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    haz.transform.SetParent(_activeEventGo.transform, false);
+                    haz.transform.localPosition = new Vector3(0f, 0.65f, 1.86f);
+                    haz.transform.localScale = new Vector3(1.45f, 0.16f, 0.10f);
+                    Destroy(haz.GetComponent<Collider>());
+                    _hazardRenderer = haz.GetComponent<Renderer>();
+                    _hazardRenderer.sharedMaterial = _hazardOnMat;
+                    break;
+
+                case StreetEventKind.LostCatRescue:
+                    GameObject cat = OurWorldModelLibrary.InstantiateModel("OW_StreetCat", _activeEventGo.transform, Vector3.zero, Quaternion.identity, Vector3.one * 1.15f, removeColliders: true);
+                    if (cat == null)
+                    {
+                        GameObject fallback = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                        fallback.transform.SetParent(_activeEventGo.transform, false);
+                        fallback.transform.localPosition = new Vector3(0f, 0.25f, 0f);
+                        fallback.transform.localScale = new Vector3(0.42f, 0.34f, 0.56f);
+                        Destroy(fallback.GetComponent<Collider>());
+                        fallback.GetComponent<Renderer>().sharedMaterial = _propMat;
+                    }
+                    break;
+
+                case StreetEventKind.UrgentPharmacy:
+                    GameObject medBox = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    medBox.transform.SetParent(_activeEventGo.transform, false);
+                    medBox.transform.localPosition = new Vector3(0f, 0.34f, 0f);
+                    medBox.transform.localScale = new Vector3(0.56f, 0.42f, 0.40f);
+                    Destroy(medBox.GetComponent<Collider>());
+                    medBox.GetComponent<Renderer>().sharedMaterial = _medMat;
+                    break;
+
+                case StreetEventKind.StreetMusician:
+                    // Acoustic guitar stand & tip case
+                    GameObject amp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    amp.transform.SetParent(_activeEventGo.transform, false);
+                    amp.transform.localPosition = new Vector3(0f, 0.36f, 0f);
+                    amp.transform.localScale = new Vector3(0.55f, 0.68f, 0.38f);
+                    Destroy(amp.GetComponent<Collider>());
+                    amp.GetComponent<Renderer>().sharedMaterial = _propMat;
+
+                    GameObject guitar = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    guitar.transform.SetParent(_activeEventGo.transform, false);
+                    guitar.transform.localPosition = new Vector3(0.45f, 0.68f, 0f);
+                    guitar.transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
+                    guitar.transform.localScale = new Vector3(0.28f, 0.52f, 0.14f);
+                    Destroy(guitar.GetComponent<Collider>());
+                    guitar.GetComponent<Renderer>().sharedMaterial = _deliveryRingMat;
+                    break;
+
+                default:
+                    GameObject prop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    prop.transform.SetParent(_activeEventGo.transform, false);
+                    prop.transform.localPosition = new Vector3(0f, 0.26f, 0f);
+                    prop.transform.localScale = new Vector3(0.48f, 0.38f, 0.38f);
+                    Destroy(prop.GetComponent<Collider>());
+                    prop.GetComponent<Renderer>().sharedMaterial = _propMat;
+                    break;
+            }
+        }
+
+        private void HandleReachedEventPoint()
+        {
+            bool en = LocalizationService.IsEnglish;
+
+            // Two-stage events: Lost Cat Rescue & Urgent Pharmacy require delivering to a nearby house!
+            if (!_inDeliveryStage && (_activeKind == StreetEventKind.LostCatRescue || _activeKind == StreetEventKind.UrgentPharmacy))
+            {
+                _inDeliveryStage = true;
+                _activeTimeLeft = 75f;
+                _deliveryTargetPos = PickDeliverySpot(_activeEventPos);
+                BuildEventVisual(_deliveryTargetPos, isDeliveryRing: true);
+                GameFeelAudio.PlayUiClick();
+                GameFeelAudio.SpawnBurst(_activeEventPos + Vector3.up * 0.5f, new Color(1.0f, 0.80f, 0.22f), 12, 0.55f);
+                PhonePanelController.Instance?.SetCustomWaypoint(_deliveryTargetPos);
+
+                string stageMsg = _activeKind == StreetEventKind.LostCatRescue
+                    ? (en ? "🐱 Cat rescued safely! Bring it to the golden owner doorstep beacon!" : "🐱 Kaçan kediyi yakaladın! Şimdi altın işaretteki sahibinin kapısına götür!")
+                    : (en ? "💊 Urgent medicine picked up! Rush it to the golden doorstep beacon!" : "💊 Acil ilaç alındı! Altın işaretteki adrese hemen yetiştir!");
+                PlayerModeController.Instance?.RaiseStatusMessage(stageMsg);
+                return;
+            }
+
+            CompleteEvent();
+        }
+
+        private static Vector3 PickDeliverySpot(Vector3 from)
+        {
+            Vector3 best = SafeSidewalkSpots[0];
+            float bestScore = float.MaxValue;
+            for (int i = 0; i < SafeSidewalkSpots.Length; i++)
+            {
+                float d = Vector3.Distance(from, SafeSidewalkSpots[i]);
+                if (d >= 36f && d <= 95f)
+                {
+                    float score = Mathf.Abs(d - 55f);
+                    if (score < bestScore) { bestScore = score; best = SafeSidewalkSpots[i]; }
+                }
+            }
+            return best;
         }
 
         private void CompleteEvent()
         {
-            Vector3 burstPos = _activeEventPos;
-            int reward = _activeReward;
-            int kind = _activeKind;
+            Vector3 burstPos = ActiveEventTargetPos;
             ClearActiveEvent();
-            _cooldown = Random.Range(95f, 140f);
+            _cooldown = Random.Range(68f, 105f);
 
-            if (SaveManager.Instance != null && SaveManager.Instance.Data != null)
+            SaveManager sm = SaveManager.Instance;
+            if (sm != null && sm.Data != null)
             {
-                SaveManager.Instance.Data.streetEventsHelpedCount++;
-                SaveManager.Instance.AddMoney(reward);
+                sm.Data.streetEventsHelpedCount++;
+                sm.AddMoney(_activeReward);
+                sm.Save();
             }
 
-            bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-            string doneMsg = kind switch
+            if (_activeKind == StreetEventKind.MarketFlashSale)
             {
-                0 => isEn ? $"Returned the grocery bag! Neighbor thanks you (+{reward} ₺)" : $"Pazar poşetini komşuya ulaştırdın! (+{reward} ₺)",
-                1 => isEn ? $"Fed the street cat! Purring happily (+{reward} ₺)" : $"Sokak kedisinin karnı doydu! (+{reward} ₺)",
-                _ => isEn ? $"Returned the express parcel! (+{reward} ₺)" : $"Düşen kargo paketini sahibine ulaştırdın! (+{reward} ₺)"
-            };
-
-            if (PlayerModeController.Instance != null)
-            {
-                PlayerModeController.Instance.RaiseStatusMessage(doneMsg);
+                _flashSaleRemaining = 120f;
+                PlayerBackpackInventory.EnsureInstance()?.AddItem("flash_fruit_bag", "İndirim Meyve Sepeti", "Flash Sale Fruit Bag", 1, 24f, 22f, 10f, ConsumeAnimKind.EatFood, ShopPropVisual.FreshFruit);
             }
-            GameFeelAudio.PlayCoinChime();
-            GameFeelAudio.SpawnBurst(burstPos + Vector3.up * 0.5f, new Color(0.28f, 0.92f, 0.85f), count: 12, spread: 0.65f);
+            else if (_activeKind == StreetEventKind.StreetMusician)
+            {
+                PlayerNeedsController.Instance?.RestoreEnergy(30f);
+            }
+
             NeighborhoodReputation.AddReputation(25);
-            NpcWorldAwareness.NotifyGoodDeed(burstPos, "street_event");
+            GameFeelAudio.PlayMilestoneFanfare();
+            GameFeelAudio.SpawnBurst(burstPos + Vector3.up * 0.45f, new Color(0.24f, 0.92f, 0.82f), count: 16, spread: 0.72f);
+
+            bool en = LocalizationService.IsEnglish;
+            string thanks = _activeKind switch
+            {
+                StreetEventKind.StrandedDriver => en
+                    ? $"🔧 Car battery jump-started! Grateful driver paid +{_activeReward} ₺ & +25 Rep!"
+                    : $"🔧 Akü takviyesi başarılı! Sürücü teşekkür edip +{_activeReward} ₺ & +25 Saygınlık verdi!",
+                StreetEventKind.LostCatRescue => en
+                    ? $"🐱 Cat reunited with its owner! Earned +{_activeReward} ₺ & +25 Rep!"
+                    : $"🐱 Kedi sahibine kavuştu! +{_activeReward} ₺ ödül & +25 Saygınlık kazandın!",
+                StreetEventKind.MarketFlashSale => en
+                    ? $"🏷️ Flash Sale claimed! 50% Market Discount active (2 min) + Fruit Bag +{_activeReward} ₺!"
+                    : $"🏷️ İndirim saati aktif! 2 dk boyunca pazar %50 indirimli + Meyve Sepeti +{_activeReward} ₺!",
+                StreetEventKind.UrgentPharmacy => en
+                    ? $"💊 Urgent medicine delivered on time! +{_activeReward} ₺ & +25 Rep!"
+                    : $"💊 Acil ilaç zamanında ulaştırıldı! +{_activeReward} ₺ & +25 Saygınlık!",
+                StreetEventKind.StreetMusician => en
+                    ? $"🎸 Wonderful Istanbul street acoustic set! +30 Energy, +{_activeReward} ₺ & +25 Rep!"
+                    : $"🎸 Harika sokak müziği performansı! +30 Enerji, +{_activeReward} ₺ & +25 Saygınlık!",
+                _ => en
+                    ? $"🛍️ Helped a neighbor! +{_activeReward} ₺ & +25 Rep!"
+                    : $"🛍️ Komşuya yardım ettin! +{_activeReward} ₺ & +25 Saygınlık!"
+            };
+            PlayerModeController.Instance?.RaiseStatusMessage(thanks);
         }
 
         private void ClearActiveEvent()
         {
-            if (_activeEventGo != null)
-            {
-                Destroy(_activeEventGo);
-                _activeEventGo = null;
-            }
+            if (_activeEventGo != null) Destroy(_activeEventGo);
+            _activeEventGo = null;
+            _activeRingTransform = null;
+            _hazardRenderer = null;
+            _inDeliveryStage = false;
         }
     }
 }

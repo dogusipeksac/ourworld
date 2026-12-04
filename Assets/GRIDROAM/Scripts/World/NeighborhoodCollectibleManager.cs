@@ -37,7 +37,12 @@ namespace OurWorld.World
             new MemoryDef { Id = "mem_12_zubeyde",    Position = new Vector3(  4.5f, 0.95f, -152.0f),CaptionTr = "2024 · Zübeyde Hanım: Mavi balkonlu evler ve çamlar — Hamidiye'nin huzuru.", CaptionEn = "2024 · Zübeyde Hanım: Sky-blue balconies and pines — peace of Hamidiye." },
             new MemoryDef { Id = "mem_13_golet",      Position = new Vector3(-175.0f,1.25f,   0.0f), CaptionTr = "2025 · Sultanbeyli Göleti: Gün batımında iskeleden kuğuları izlemek paha biçilmez.", CaptionEn = "2025 · Sultanbeyli Lake: Watching swans from the wooden pier at sunset is priceless." },
             new MemoryDef { Id = "mem_14_ciftlik",    Position = new Vector3( 166.0f,0.95f,  -4.0f), CaptionTr = "2026 · Aydos Çiftliği: Rüzgâr değirmeninin sesi ve taze bostan kokusu ruhu dinlendirir.", CaptionEn = "2026 · Aydos Farm: The turning windmill and fresh garden scent soothe the soul." },
-            new MemoryDef { Id = "mem_15_avm_teras",  Position = new Vector3(-116.0f,19.35f,-46.5f), CaptionTr = "2026 · Atlas AVM Çatı Terası: 5. kattan bütün Hamidiye ve Aydos sırtları ayaklarının altında!", CaptionEn = "2026 · Atlas Mall Rooftop: From the 5th level, all of Hamidiye and the Aydos hills stretch below!" }
+            new MemoryDef { Id = "mem_15_avm_teras",  Position = new Vector3(-116.0f,19.35f,-46.5f), CaptionTr = "2026 · Atlas AVM Çatı Terası: 5. kattan bütün Hamidiye ve Aydos sırtları ayaklarının altında!", CaptionEn = "2026 · Atlas Mall Rooftop: From the 5th level, all of Hamidiye and the Aydos hills stretch below!" },
+            new MemoryDef { Id = "mem_16_lake_island",Position = new Vector3(-214.0f,1.05f,   8.5f), CaptionTr = "Gizli Gölet Adası: Çam gölgesindeki tekne sığınağı — gölün en sakin köşesi.", CaptionEn = "Hidden Lake Island: A quiet pine-shaded cove right in the heart of Sultanbeyli Lake." },
+            new MemoryDef { Id = "mem_17_aydos_kale", Position = new Vector3( 244.0f,1.25f,-132.0f), CaptionTr = "Tarihi Aydos Kalesi: Yüzyıllardır İstanbul'un doğusuna bakan kadim taş burçlar.", CaptionEn = "Historic Aydos Castle: Ancient stone battlements watching over eastern Istanbul for centuries." },
+            new MemoryDef { Id = "mem_18_meydan",     Position = new Vector3( 178.0f,1.05f, 192.0f), CaptionTr = "Abdurrahmangazi Kent Meydanı: Akşam fıskiye ışıkları altında komşular buluşur.", CaptionEn = "Abdurrahmangazi Square: Neighbors gather under the glowing fountain lights every evening." },
+            new MemoryDef { Id = "mem_19_pazar",      Position = new Vector3(-184.0f,1.05f,-182.0f), CaptionTr = "Battalgazi Semt Pazarı: Renkli tenteler altında taze meyve ve sıcak esnaf sohbeti.", CaptionEn = "Battalgazi Open Market: Colorful awnings, fresh produce, and friendly merchant banter." },
+            new MemoryDef { Id = "mem_20_cesme",      Position = new Vector3( -52.0f,1.05f,-278.0f), CaptionTr = "Mimar Sinan Tarihi Çeşmesi: Yaz sıcağında buz gibi suyuyla yolculara nefes olur.", CaptionEn = "Mimar Sinan Historic Fountain: Ice-cold spring water refreshing travelers on warm summer days." }
         };
 
         public static int TotalCount => Memories.Length;
@@ -204,7 +209,7 @@ namespace OurWorld.World
                 bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
                 string caption = isEn ? item.Def.CaptionEn : item.Def.CaptionTr;
                 string header = allDone
-                    ? (isEn ? $"ALL 12 MEMORIES COLLECTED! (+1600 ₺)\n{caption}" : $"12/12 HAMİDİYE HATIRASI TAMAMLANDI! (+1600 ₺)\n{caption}")
+                    ? (isEn ? $"ALL {TotalCount}/{TotalCount} MEMORIES COLLECTED! (+1600 ₺)\n{caption}" : $"{TotalCount}/{TotalCount} MAHALLE HATIRASI TAMAMLANDI! (+1600 ₺)\n{caption}")
                     : (isEn ? $"Memory {sm.Data.collectedMemoryIds.Count}/{TotalCount} (+100 ₺): {caption}" : $"Hatıra {sm.Data.collectedMemoryIds.Count}/{TotalCount} (+100 ₺): {caption}");
 
                 if (PlayerModeController.Instance != null)

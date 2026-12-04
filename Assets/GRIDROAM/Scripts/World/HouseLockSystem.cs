@@ -476,6 +476,7 @@ namespace OurWorld.World
                 msg += en ? " The residents woke up!" : " Ev halkı uyandı!";
             }
             NeighborhoodReputation.DeductReputation(penalty);
+            PoliceWantedSystem.EnsureInstance()?.AddCrimeHeat(witness != null ? 2.0f : 1.35f, transform.position, DisplayName);
             mode.RaiseStatusMessage(msg);
             RefreshPrompt();
         }

@@ -33,6 +33,7 @@ namespace OurWorld.World
     /// </summary>
     public sealed class TacticalArenaMatch : MonoBehaviour, IPlayableSportArena
     {
+        public static TacticalArenaMatch Instance { get; private set; }
         public enum Phase { Idle, Buy, Live, RoundEnd, MatchOver }
 
         public const int RoundsToWin = 5;
@@ -206,8 +207,9 @@ namespace OurWorld.World
         public Vector3 PlayerLocalPos => _player != null ? transform.InverseTransformPoint(_player.transform.position) : Vector3.zero;
         public float PlayerYawDeg => _cam != null ? _cam.Yaw : (_player != null ? _player.transform.eulerAngles.y : 0f);
 
+        private void Awake() => Instance = this;
         private void OnDisable() => ResetSafetyState();
-        private void OnDestroy() => ResetSafetyState();
+        private void OnDestroy() { ResetSafetyState(); if (Instance == this) Instance = null; }
 
         private void ResetSafetyState()
         {
@@ -465,9 +467,11 @@ namespace OurWorld.World
                 Health = 100f,
                 Weapon = TacticalWeaponId.Pistol9mm
             });
+            string invitedFriend = SocialContactsAndSquadManager.GetActiveArenaAllyName();
             for (int i = 0; i < 3; i++)
             {
-                _roster.Add(new TacticalCombatantStats { Name = AllyNames[i], Team = TacticalTeam.Blue, Alive = true, Health = 100f });
+                string allyName = (i == 0 && !string.IsNullOrEmpty(invitedFriend)) ? invitedFriend : AllyNames[i];
+                _roster.Add(new TacticalCombatantStats { Name = allyName, Team = TacticalTeam.Blue, Alive = true, Health = 100f });
             }
             for (int i = 0; i < 4; i++)
             {
@@ -532,8 +536,9 @@ namespace OurWorld.World
             for (int i = 0; i < 3; i++)
             {
                 TacticalWeaponId w = PickBotWeaponForRound(RoundNumber, i, isSniperSlot: i == 1);
+                string allyName = (1 + i < _roster.Count) ? _roster[1 + i].Name : AllyNames[i];
                 TacticalBot ally = TacticalBot.Spawn(
-                    this, 1 + i, AllyNames[i], TacticalTeam.Blue, allyRoles[i],
+                    this, 1 + i, allyName, TacticalTeam.Blue, allyRoles[i],
                     W(TacticalArenaMap.BlueSpawns[1 + i]), transform.rotation, w, botsHaveArmor, botsHaveHelmet);
                 _bots.Add(ally);
                 _roster[1 + i].Alive = true;

@@ -300,7 +300,10 @@ namespace OurWorld.UI
                 return;
             }
 
-            if (!SaveManager.Instance.TrySpend(offer.Price))
+            float disc = OurWorld.World.DynamicStreetEventManager.GetMarketDiscountMultiplier()
+                         * OurWorld.World.SocialContactsAndSquadManager.GetActiveShopDiscountMultiplier();
+            int finalPrice = Mathf.Max(1, Mathf.RoundToInt(offer.Price * disc));
+            if (!SaveManager.Instance.TrySpend(finalPrice))
             {
                 if (PlayerModeController.Instance != null)
                 {
