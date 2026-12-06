@@ -30,7 +30,7 @@ namespace OurWorld.Core
         [SerializeField] private float lowRenderScale = 0.75f;
         [SerializeField] private float lowShadowDistance = 26f;
         [SerializeField] private float mediumRenderScale = 0.98f;
-        [SerializeField] private float mediumShadowDistance = 92f;
+        [SerializeField] private float mediumShadowDistance = 45f; // the main scene serializes 45
 
         public GraphicsTier CurrentTier { get; private set; } = GraphicsTier.Medium;
         public event Action<GraphicsTier> OnTierChanged;

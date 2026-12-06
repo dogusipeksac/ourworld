@@ -61,14 +61,14 @@ Update/LateUpdate/FixedUpdate gövdeleri tarandı: `Find*`/`GetComponent` çağr
 Boot sonrası kırılım ölçümü ilk tahminleri düzeltti:
 - **Işıklar sorun değil:** 210 Light'ın yalnızca 57'si açık, gölgeli tek ışık güneş (gece aydınlatma sistemi zaten yönetiyor).
 - **Animator'lar zaten doğru:** 199'unun tamamı `CullUpdateTransforms` (görünmeyince güncellenmiyor).
-- **Asıl yükler:** 13.600 renderer'ın **9.509'u gölge atıyor** (orta ayarda gölge mesafesi 92 m); 1.576 runtime materyalin yalnızca 805'i farklı.
+- **Asıl yükler:** 13.600 renderer'ın **9.509'u gölge atıyor** (gölge mesafesi: düşük 26 m, orta 45 m — sahnede kayıtlı değer; koddaki 92 m varsayılanı kullanılmıyordu, 45'e eşitlendi); 1.576 runtime materyalin yalnızca 805'i farklı.
 
 Yapılanlar:
 - **Materyal kopyaları** (`OurWorldModelLibrary.TintMaterialByKeyword`): `r.materials` renderer'ın tüm materyallerini kopyalıyordu (61 krom, 41 lastik kopyası). Artık yalnızca boyanan slot kopyalanıyor ve aynı renk tonları tek materyali paylaşıyor. Runtime materyal: **1.576 → 1.212** (−%23). Testle korunuyor.
 - **Küçük detay gölgeleri** (`MobileShadowCasterOptimizer`): açılıştan 5 sn sonra, kareye yayarak, 60 cm'den küçük ya da 5 cm'den ince (yol çizgisi, kilim) statik mesh'lerin gölgesini kapatıyor. Karakterler, Animator'lı, Rigidbody'li objeler hariç. Sonuç: **701 renderer** — beklenenden az, çünkü gölge atanların çoğu daha büyük; eşik görsel risk olmasın diye yükseltilmedi.
 
 ### Kalan en büyük riskler (öncelik sırasıyla)
-1. **Gölge çizimi (~8.800 gölge atan renderer):** Cihazda GPU-bound çıkarsa ilk kol: düşük ayarda gölge mesafesini (26 m) koru, orta ayarı 92 → ~50 m'ye indirmeyi dene; ya da fasad detaylarının (`FacadeDetailDresser`, `--- WORLD_ENVIRONMENT ---` altındaki 7.200 renderer) gölgesini kapat. Görsel karar gerektirdiği için yapılmadı.
+1. **Gölge çizimi (~8.800 gölge atan renderer):** Gölge mesafesi zaten 26 m / 45 m; yalnızca bu mesafe içindekiler gölge geçişinde çiziliyor. Cihazda GPU-bound çıkarsa sonraki kol: fasad detaylarının (`FacadeDetailDresser`, `--- WORLD_ENVIRONMENT ---` altındaki 7.200 renderer) gölgesini kapat. Görsel karar gerektirdiği için yapılmadı.
 2. **Renderer sayısı (~13.600) / draw call:** SRP Batcher aynı shader'ı topluyor ama 13k obje yine de culling ve gölge maliyeti. Öneri: builder'larda statik parçaları `StaticBatchingUtility.Combine` ya da mesh birleştirme ile azaltmak, uzak fasad detaylarına `LODGroup`.
 3. **Kalan materyal kopyaları (~400):** karakter kıyafetleri (`MAT_Char_* (Instance)`) ve builder'ların `new Material(lit)` ile renk başına tekrar ürettikleri (321 adet isimsiz URP/Lit). Builder'lara ortak renk-materyal önbelleği eklemek düşük riskli ama dosya dosya yapılmalı (sonradan materyali değiştiren kod olmadığı tek tek doğrulanmalı).
 4. **Collider sayısı (6.600, 2.518'i convex olmayan MeshCollider):** `UniversalColliderCoverage` ulaşılamayan dekorlara da collider ekliyor olabilir; fizik sorgu maliyeti.
