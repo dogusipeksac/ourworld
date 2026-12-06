@@ -123,6 +123,17 @@ namespace OurWorld.Core
 
         public int PendingCount => _queue.items.Count;
 
+        // ---- Shared Firebase REST auth (reused by CloudSaveService) ----
+        internal string FirebaseProjectId => _config != null ? _config.projectId : null;
+        internal string CurrentIdToken => _idToken;
+        internal string CurrentUid => PlayerPrefs.GetString(PrefUid, string.Empty);
+        internal IEnumerator EnsureAuthRoutine()
+        {
+            if (!IsConfigured) yield break;
+            yield return EnsureAuth();
+        }
+        internal void InvalidateIdToken() => _idToken = null;
+
         public string SavedSenderName
         {
             get => PlayerPrefs.GetString(PrefSenderName, "Oyuncu");

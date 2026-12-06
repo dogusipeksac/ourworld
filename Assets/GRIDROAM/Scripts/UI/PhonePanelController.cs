@@ -90,6 +90,7 @@ namespace OurWorld.UI
         private Text _statsDailyBtnLabel;
         private Text _statsStyleBtnLabel;
         private Text _statsCh78BtnLabel;
+        private Text _statsCloudBtnLabel;
 
         private static readonly Color ActiveTabColor = OurWorldUiKit.AccentTeal;
         private static readonly Color InactiveTabColor = OurWorldUiKit.SurfaceBg;
@@ -812,6 +813,15 @@ namespace OurWorld.UI
                     Close();
                     OpenWorldSandboxHubPanel.OpenToTab(0);
                 });
+
+            OurWorldUiKit.CreatePillButton("Btn_OpenCloudBackup", bar.transform,
+                LocalizationService.IsEnglish ? "Cloud Backup" : "Bulut Yedek", 16,
+                OurWorldUiKit.AccentSky, OurWorldUiKit.InkDark, Color.clear, out _statsCloudBtnLabel, () =>
+                {
+                    GameFeelAudio.PlayUiClick();
+                    Close();
+                    CloudBackupOverlay.EnsureInstance().Open();
+                });
         }
 
         private void HandleLaunchChapterSevenEight()
@@ -1253,6 +1263,17 @@ namespace OurWorld.UI
             if (_statsCh78BtnLabel != null)
             {
                 _statsCh78BtnLabel.text = isEn ? "🔥 Ch.7-8: Aydos Shadow" : "🔥 Bölüm 7-8: Aydos'un Gölgesi";
+            }
+            if (_statsCloudBtnLabel != null)
+            {
+                CloudSaveService cloud = CloudSaveService.Instance;
+                string mark = cloud == null ? string.Empty
+                    : cloud.CurrentState == CloudSaveService.State.AwaitingDecision
+                      || cloud.CurrentState == CloudSaveService.State.ProgressRegressed
+                      || cloud.CodeNeedsAttention ? " !"
+                    : cloud.CurrentState == CloudSaveService.State.Synced ? " ✓"
+                    : string.Empty;
+                _statsCloudBtnLabel.text = (isEn ? "Cloud Backup" : "Bulut Yedek") + mark;
             }
         }
 

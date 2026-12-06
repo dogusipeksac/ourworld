@@ -328,6 +328,37 @@ namespace OurWorld.Core
             }
         }
 
+        /// <summary>
+        /// Replaces the whole save with an externally supplied SaveData JSON (cloud restore).
+        /// Writes it to disk without capturing the current scene state. Returns false if the JSON is unusable.
+        /// Raises OnSaveLoaded so listening systems re-read the new data.
+        /// </summary>
+        public bool ReplaceWithExternalJson(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json) || !json.TrimStart().StartsWith("{")) return false;
+            SaveData parsed;
+            try
+            {
+                parsed = JsonUtility.FromJson<SaveData>(json);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[SaveManager] External save JSON invalid: {ex.Message}");
+                return false;
+            }
+            if (parsed == null) return false;
+
+            Data = parsed;
+            SanitizeAndMigrateLoadedData();
+            LastMoneyDelta = 0;
+            _suppressSceneCapture = true;
+            Save();
+            _suppressSceneCapture = false;
+            OnMoneyChanged?.Invoke(Data.money);
+            OnSaveLoaded?.Invoke(Data);
+            return true;
+        }
+
         public void AddMoney(int amount)
         {
             if (amount <= 0)
