@@ -47,6 +47,10 @@ namespace OurWorld.UI
         private Image _wantedRimGlow;
         private readonly List<Vector3> _hostilePosScratch = new List<Vector3>(8);
         private bool _radarOverlaysBuilt;
+        private Image[] _activityBlips;
+        private Text[] _activityGlyphs;
+        private readonly List<OurWorld.World.ActivitySpot> _activityScratch = new List<OurWorld.World.ActivitySpot>(64);
+        private float _nextActivitySort;
 
         public void Configure(
             RectTransform rotator,
@@ -147,6 +151,72 @@ namespace OurWorld.UI
             bGo.SetActive(false);
         }
 
+        /// <summary>Up to 6 nearest money-making activities shown as small colour-coded radar badges (inside the radar only).</summary>
+        private void UpdateActivityBlips(Vector3 playerPos, float camYaw)
+        {
+            if (waypointDotRect == null || waypointDotRect.parent == null) return;
+            if (_activityBlips == null)
+            {
+                _activityBlips = new Image[6];
+                _activityGlyphs = new Text[6];
+                Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                for (int i = 0; i < _activityBlips.Length; i++)
+                {
+                    GameObject go = new GameObject($"Radar_ActivityBlip_{i}", typeof(RectTransform), typeof(Image));
+                    go.transform.SetParent(waypointDotRect.parent, false);
+                    go.transform.SetSiblingIndex(waypointDotRect.GetSiblingIndex());
+                    RectTransform rt = (RectTransform)go.transform;
+                    rt.sizeDelta = new Vector2(13f, 13f);
+                    Image img = go.GetComponent<Image>();
+                    img.raycastTarget = false;
+                    if (OurWorldUiKit.CircleSprite != null) img.sprite = OurWorldUiKit.CircleSprite;
+                    GameObject tg = new GameObject("Glyph", typeof(RectTransform), typeof(Text));
+                    tg.transform.SetParent(go.transform, false);
+                    RectTransform trt = (RectTransform)tg.transform;
+                    trt.anchorMin = Vector2.zero;
+                    trt.anchorMax = Vector2.one;
+                    trt.offsetMin = trt.offsetMax = Vector2.zero;
+                    Text t = tg.GetComponent<Text>();
+                    t.font = font;
+                    t.fontSize = 9;
+                    t.fontStyle = FontStyle.Bold;
+                    t.alignment = TextAnchor.MiddleCenter;
+                    t.color = new Color(0.04f, 0.06f, 0.1f, 1f);
+                    t.raycastTarget = false;
+                    _activityBlips[i] = img;
+                    _activityGlyphs[i] = t;
+                    go.SetActive(false);
+                }
+            }
+
+            if (Time.unscaledTime >= _nextActivitySort)
+            {
+                _nextActivitySort = Time.unscaledTime + 1.5f;
+                _activityScratch.Clear();
+                _activityScratch.AddRange(OurWorld.World.ActivityDirectory.SortedByDistance(playerPos));
+            }
+
+            float radiusM = _currentDynamicSpan * 0.5f * (rimClampRadiusPx / (rotatorPixelSize * 0.5f));
+            int shown = 0;
+            for (int i = 0; i < _activityScratch.Count && shown < _activityBlips.Length; i++)
+            {
+                OurWorld.World.ActivitySpot spot = _activityScratch[i];
+                float dx = spot.Position.x - playerPos.x;
+                float dz = spot.Position.z - playerPos.z;
+                if (dx * dx + dz * dz > radiusM * radiusM) break;
+                Image b = _activityBlips[shown];
+                b.color = OurWorld.World.ActivityDirectory.CategoryColor(spot.Category);
+                _activityGlyphs[shown].text = OurWorld.World.ActivityDirectory.CategoryGlyph(spot.Category);
+                b.rectTransform.anchoredPosition = ProjectRadarOffset(spot.Position, playerPos, camYaw, _currentDynamicSpan);
+                if (!b.gameObject.activeSelf) b.gameObject.SetActive(true);
+                shown++;
+            }
+            for (int i = shown; i < _activityBlips.Length; i++)
+            {
+                if (_activityBlips[i].gameObject.activeSelf) _activityBlips[i].gameObject.SetActive(false);
+            }
+        }
+
         private Vector2 ProjectRadarOffset(Vector3 targetPos, Vector3 playerPos, float camYaw, float activeSpan)
         {
             float dx = targetPos.x - playerPos.x;
@@ -223,6 +293,8 @@ namespace OurWorld.UI
                     waypointDotRect.gameObject.SetActive(false);
                 }
             }
+
+            UpdateActivityBlips(playerPos, camYaw);
 
             // Update GTA 6 Police Pursuit Blips & Flashing Rim Tint
             PoliceWantedSystem police = PoliceWantedSystem.Instance;

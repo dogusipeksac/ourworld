@@ -123,7 +123,14 @@ namespace OurWorld.World
                     float a = (i / (float)steps) * Mathf.PI * 2f + r * 0.37f;
                     Vector3 c = origin + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
                     if (!Physics.Raycast(c + Vector3.up * 25f, Vector3.down, out RaycastHit hit, 60f, ~0, QueryTriggerInteraction.Ignore)) continue;
-                    if (hit.normal.y < 0.96f || Mathf.Abs(hit.point.y - origin.y) > 1.6f) continue;
+                    if (hit.normal.y < 0.96f || Mathf.Abs(hit.point.y - origin.y) > 0.6f) continue;
+                    // Keep clear of other interaction points (sport arenas, job boards, doors...) so prompts never overlap.
+                    bool nearOther = false;
+                    foreach (Collider tc in Physics.OverlapSphere(hit.point, 4.5f, ~0, QueryTriggerInteraction.Collide))
+                    {
+                        if (tc != null && tc.GetComponentInParent<InteractableTrigger>() != null) { nearOther = true; break; }
+                    }
+                    if (nearOther) continue;
                     bool tooClose = false;
                     foreach (Vector3 u in used) if ((u - hit.point).sqrMagnitude < 49f) { tooClose = true; break; }
                     if (tooClose) continue;

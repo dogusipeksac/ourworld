@@ -20,7 +20,7 @@ namespace OurWorld.UI
     /// - STATS tab: Money, Energy, Pizza Deliveries, Taxi Fares, Houses Painted, Litter Collected, Play Time
     /// Locks player movement while open and animates open/close with 0.2 s CanvasGroup fade + scale (unscaled time).
     /// </summary>
-    public class PhonePanelController : MonoBehaviour
+    public partial class PhonePanelController : MonoBehaviour
     {
         public static PhonePanelController Instance { get; private set; }
 
@@ -190,6 +190,7 @@ namespace OurWorld.UI
             if (tabStatsButton != null) tabStatsButton.onClick.AddListener(() => SelectTab(2));
             BuildFeedbackTab();
             BuildMapLandmarkPinsAndFastTravel();
+            BuildActivityLayer();
             BuildStatsQuickActions();
             if (closeButton != null) closeButton.onClick.AddListener(Close);
             if (languageButton != null)
@@ -334,6 +335,7 @@ namespace OurWorld.UI
         public void Close()
         {
             if (panelRoot == null || !panelRoot.activeSelf) return;
+            if (_activitySheet != null) _activitySheet.SetActive(false);
 
             if (PlayerModeController.Instance != null)
             {
@@ -526,6 +528,7 @@ namespace OurWorld.UI
 
         private void UpdateMapMarkers()
         {
+            UpdateActivityPins();
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null && mapPlayerArrow != null)
             {
@@ -1130,6 +1133,7 @@ namespace OurWorld.UI
 
             RefreshJobsTab();
             RefreshStatsTab();
+            RefreshActivityTexts();
             if (_activeTabIndex == 0)
             {
                 UpdateMapMarkers();
