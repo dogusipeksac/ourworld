@@ -282,5 +282,9 @@ namespace OurWorld.Core
         // Open-World Expansion: Parkour Courses & Photography Quests
         public List<string> completedParkourIds = new List<string>();
         public List<string> completedPhotoQuestIds = new List<string>();
+
+        // Economy: big goals ladder & permanent neighborhood investments (ProgressionGoals)
+        public List<string> claimedGoalIds = new List<string>();
+        public List<string> ownedInvestmentIds = new List<string>();
     }
 }

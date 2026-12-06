@@ -282,7 +282,7 @@ namespace OurWorld.World
     /// <summary>World station for a street gig: cooldown between shifts, opens the gig panel and pays out.</summary>
     public sealed class StreetGigStation : MonoBehaviour
     {
-        public const float RestockSeconds = 75f;
+        public const float RestockSeconds = 90f;
 
         public StreetGigKind Kind { get; private set; }
         private float _readyAt;
@@ -311,7 +311,7 @@ namespace OurWorld.World
             }
             _player = mode;
             mode.FootController?.Humanoid?.PlayWave();
-            panel.Begin(Kind, StreetHustleSystem.StreakMultiplier, transform, OnShiftFinished);
+            panel.Begin(Kind, StreetHustleSystem.StreakMultiplier, transform, OnShiftFinished, ProgressionGoals.GigPayScale(Kind));
         }
 
         private void OnShiftFinished(int earned, float quality)

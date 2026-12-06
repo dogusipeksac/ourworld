@@ -1860,6 +1860,7 @@ namespace OurWorld.Jobs
         private int AwardSideJobCashCapped(JobType type, int rawAmount)
         {
             if (rawAmount <= 0) return 0;
+            rawAmount = Mathf.Max(1, Mathf.RoundToInt(rawAmount * OurWorld.World.ProgressionGoals.JobPayMult));
             SaveManager sm = SaveManager.Instance;
             if (sm == null || sm.Data == null) return rawAmount;
 

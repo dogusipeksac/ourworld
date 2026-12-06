@@ -296,7 +296,7 @@ namespace OurWorld.World
             if (!IsOwned(idx)) return 0;
             int lv = GetLevel(idx);
             int staff = GetStaffCount(idx);
-            return Mathf.RoundToInt(Catalog[idx].BaseIncomePerHour * (0.65f + lv * 0.35f) * (1f + staff * 0.45f));
+            return Mathf.RoundToInt(Catalog[idx].BaseIncomePerHour * (0.65f + lv * 0.35f) * (1f + staff * 0.45f) * ProgressionGoals.BusinessIncomeMult);
         }
 
         public static int GetTotalHourlyPassiveIncome()

@@ -153,6 +153,7 @@ namespace OurWorld.UI
             }
         }
 
+        public RectTransform MoneyPillRect => moneyPillRect;
         public bool IsTelemetryVisible => telemetryPanel != null && telemetryPanel.activeSelf;
 
         public void SetLargeSubtitles(bool large)

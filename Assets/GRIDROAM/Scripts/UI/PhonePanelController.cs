@@ -337,6 +337,7 @@ namespace OurWorld.UI
         {
             if (panelRoot == null || !panelRoot.activeSelf) return;
             if (_activitySheet != null) _activitySheet.SetActive(false);
+            if (_goalsSheet != null) _goalsSheet.SetActive(false);
 
             if (PlayerModeController.Instance != null)
             {

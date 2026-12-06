@@ -63,6 +63,7 @@ namespace OurWorld.UI
         private Action<int, float> _onFinish;
         private float _timeLeft;
         private float _rawEarned;
+        private float _payScale = 1f;
         private bool _ended;
         private float _closeAt = -1f;
         private readonly List<GameObject> _spawned = new List<GameObject>();
@@ -129,9 +130,10 @@ namespace OurWorld.UI
 
         // ================================================================= entry / exit
 
-        public void Begin(StreetGigKind kind, float streakMult, Transform station, Action<int, float> onFinish)
+        public void Begin(StreetGigKind kind, float streakMult, Transform station, Action<int, float> onFinish, float payScale = 1f)
         {
             ClearSpawned();
+            _payScale = Mathf.Max(0.05f, payScale);
             _kind = kind;
             _streak = Mathf.Max(1f, streakMult);
             _station = station;
@@ -321,7 +323,7 @@ namespace OurWorld.UI
                 float speed = _patience / _patienceMax;
                 int tip = speed > 0.55f ? Mathf.RoundToInt(basePrice * 0.35f) : (speed > 0.3f ? Mathf.RoundToInt(basePrice * 0.12f) : 0);
                 float pay = basePrice * mult + tip;
-                _rawEarned += pay;
+                _rawEarned += pay * _payScale;
                 _served++;
                 GameFeelAudio.PlayCoinChime();
                 Flash(tip > 0
@@ -448,7 +450,7 @@ namespace OurWorld.UI
                 best.Judged = true;
                 _perfect++;
                 _crowd = Mathf.Clamp01(_crowd + 0.06f);
-                _rawEarned += 5f * crowdMult;
+                _rawEarned += 5f * crowdMult * _payScale;
                 PlayTone(lane, 1f);
                 Flash(IsEn ? "PERFECT!" : "MÜKEMMEL!", Good);
                 Destroy(best.Rt.gameObject);
@@ -458,7 +460,7 @@ namespace OurWorld.UI
                 best.Judged = true;
                 _goodHits++;
                 _crowd = Mathf.Clamp01(_crowd + 0.03f);
-                _rawEarned += 2.5f * crowdMult;
+                _rawEarned += 2.5f * crowdMult * _payScale;
                 PlayTone(lane, 0.7f);
                 Flash(IsEn ? "Good" : "İyi", Amber);
                 Destroy(best.Rt.gameObject);

@@ -46,7 +46,7 @@ namespace OurWorld.UI
             RectTransform brt = (RectTransform)bar.transform;
             brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0f, 1f);
             brt.anchoredPosition = new Vector2(18f, -12f);
-            brt.sizeDelta = new Vector2(430f, 40f);
+            brt.sizeDelta = new Vector2(620f, 40f);
             HorizontalLayoutGroup hlg = bar.AddComponent<HorizontalLayoutGroup>();
             hlg.spacing = 10f;
             hlg.childControlWidth = hlg.childControlHeight = true;
@@ -66,6 +66,7 @@ namespace OurWorld.UI
                     if (_activityPinLayer != null) _activityPinLayer.gameObject.SetActive(_activityPinsVisible);
                     RefreshActivityTexts();
                 });
+            BuildGoalsUi(bar.transform);
             bar.transform.SetAsLastSibling();
 
             BuildActivitySheet();
@@ -118,6 +119,7 @@ namespace OurWorld.UI
             if (_activityListBtnLabel != null) _activityListBtnLabel.text = en ? "₺ Make Money" : "₺ Para Kazan";
             if (_activityToggleLabel != null)
                 _activityToggleLabel.text = en ? (_activityPinsVisible ? "Pins: On" : "Pins: Off") : (_activityPinsVisible ? "Pinler: Açık" : "Pinler: Kapalı");
+            RefreshGoalsTexts();
             if (_activitySheetTitle != null) _activitySheetTitle.text = en ? "MONEY-MAKING ACTIVITIES" : "PARA KAZANMA FIRSATLARI";
             foreach (var c in _activityChips)
             {
@@ -206,6 +208,7 @@ namespace OurWorld.UI
         private void OpenActivitySheet()
         {
             if (_activitySheet == null) return;
+            if (_goalsSheet != null) _goalsSheet.SetActive(false);
             ActivityDirectory.Invalidate();
             _activitySheet.SetActive(true);
             _activitySheet.transform.SetAsLastSibling();

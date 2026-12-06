@@ -140,9 +140,9 @@ namespace OurWorld.World
                         StreetGigStation st = t.GetComponentInParent<StreetGigStation>();
                         if (st == null) break;
                         if (st.Kind == StreetGigKind.SimitStand)
-                            Add("gig_simit", "Simit Tezgahı", "Simit Stand", "250-500 ₺ / 45 sn vardiya", "250-500 ₺ / 45 s shift", ActivityCategory.StreetGig, p);
+                            Add("gig_simit", "Simit Tezgahı", "Simit Stand", "150-300 ₺ / 45 sn vardiya", "150-300 ₺ / 45 s shift", ActivityCategory.StreetGig, p);
                         else
-                            Add("gig_busk", "Sokak Müzisyeni", "Street Busking", "150-400 ₺ bahşiş / şarkı", "150-400 ₺ tips / song", ActivityCategory.StreetGig, p);
+                            Add("gig_busk", "Sokak Müzisyeni", "Street Busking", "90-240 ₺ bahşiş / şarkı", "90-240 ₺ tips / song", ActivityCategory.StreetGig, p);
                         break;
                     }
                     case InteractableKind.SportsArena:
