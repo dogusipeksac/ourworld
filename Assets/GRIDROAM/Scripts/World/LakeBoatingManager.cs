@@ -193,6 +193,7 @@ namespace OurWorld.World
                 Destroy(chest.GetComponent<Collider>());
                 chest.GetComponent<Renderer>().sharedMaterial = gold;
             }
+            WorldPlacementValidator.AuditBuilt("LakeBoatDock", dock.transform); WorldPlacementValidator.AuditBuilt("LakeHiddenIsland", island.transform);
         }
 
         private Transform BuildBoatMesh(Transform parent, string name, Vector3 pos, Material hull, Material stripe, Material wood)

@@ -19,6 +19,12 @@ namespace OurWorld.World
         // Cleared flat zone formerly reserved for the shooting range (X:64..140, Z:-342..-200)
         public static readonly Vector3 ArenaCenter = new Vector3(96.0f, 0.0f, -240.0f);
 
+        /// <summary>Half extents of the walled compound (62x52) plus the north gatehouse/crates (to local z +29), 8 m tall.</summary>
+        public static readonly Vector3 FootprintHalfExtents = new Vector3(31.5f, 4f, 29.5f);
+
+        /// <summary>Outcome of the last placement validation (tests / debug).</summary>
+        public static PlacementReport LastPlacement { get; private set; }
+
         private TacticalArenaMatch _match;
         private Vector3 _walkInGateCenterWorld;
         private float _walkInCooldownUntil;
@@ -52,8 +58,15 @@ namespace OurWorld.World
             yield return null;
             yield return null;
 
-            float groundY = SampleGroundY(ArenaCenter);
-            transform.position = new Vector3(ArenaCenter.x, groundY + 0.04f, ArenaCenter.z);
+            // Validate the 62x52 compound + north gatehouse footprint against the player spawn and solid world
+            // geometry (an arena once got built inside a sand set and the player could not enter it).
+            Vector3 site = WorldPlacementValidator.ResolveSite(
+                "TacticalArena4v4", ArenaCenter, FootprintHalfExtents, Quaternion.identity,
+                searchRadius: 64f, step: 8f, out PlacementReport placement,
+                ignoreRoot: transform, protectedPoint: WorldPlacementValidator.CurrentPlayerPosition(),
+                maxGroundDelta: 2.5f, groundSampler: SampleGroundY);
+            LastPlacement = placement;
+            transform.position = new Vector3(site.x, site.y + 0.04f, site.z);
             transform.rotation = Quaternion.identity;
 
             _match = gameObject.AddComponent<TacticalArenaMatch>();

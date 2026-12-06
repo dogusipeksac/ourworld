@@ -812,9 +812,52 @@ namespace OurWorld.Player
             }
         }
 
+        // ---- Mobile pose LOD: NPC rigs far from the camera re-pose at a lower rate. The skipped frames' time is
+        // accumulated and handed to the next tick, so walk cycles / action timers keep their real-time speed.
+        public const float PoseLodNearDistance = 30f;
+        public const float PoseLodFarDistance = 70f;
+
+        /// <summary>Forces a full-rate pose every frame (the player's rig always is; cutscenes/close-ups may set it).</summary>
+        public bool AlwaysFullRatePose { get; set; }
+
+        private int _poseLodPhase = -1;
+        private float _poseLodDtAccum;
+        private int _isPlayerRig = -1;
+
+        /// <summary>1 = every frame, 2 = every other frame (mid distance), 4 = every 4th frame (far).</summary>
+        public static int PoseTickIntervalForDistance(float distance)
+        {
+            if (distance < PoseLodNearDistance) return 1;
+            return distance < PoseLodFarDistance ? 2 : 4;
+        }
+
+        private int CurrentPoseTickInterval()
+        {
+            if (AlwaysFullRatePose) return 1;
+            if (_isPlayerRig < 0) _isPlayerRig = GetComponentInParent<PlayerFootController>() != null ? 1 : 0;
+            if (_isPlayerRig == 1) return 1;
+            Camera cam = Camera.main;
+            if (cam == null) return 1;
+            return PoseTickIntervalForDistance(Vector3.Distance(cam.transform.position, transform.position));
+        }
+
         private void LateUpdate()
         {
-            TickPose(Time.deltaTime);
+            float dt = Time.deltaTime;
+            int interval = CurrentPoseTickInterval();
+            if (interval > 1)
+            {
+                _poseLodDtAccum += dt;
+                if (_poseLodPhase < 0) _poseLodPhase = (GetHashCode() & 0x7fffffff) % 4; // spread NPCs across frames
+                if ((Time.frameCount + _poseLodPhase) % interval != 0) return;
+                dt = _poseLodDtAccum;
+            }
+            else if (_poseLodDtAccum > 0f)
+            {
+                dt += _poseLodDtAccum;
+            }
+            _poseLodDtAccum = 0f;
+            TickPose(Mathf.Min(dt, 0.25f));
         }
 
         /// <summary>Advances the procedural pose by <paramref name="dt"/> seconds (LateUpdate, or editor pose previews).</summary>

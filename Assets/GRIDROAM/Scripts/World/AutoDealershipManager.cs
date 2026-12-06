@@ -45,6 +45,19 @@ namespace OurWorld.World
             public int AccelRating; // 1..10
         }
 
+        /// <summary>Catalog price of a car id (0 if unknown / starter).</summary>
+        public static int GetCarPrice(string id)
+        {
+            foreach (DealershipCarDef c in Catalog) if (c.Id == id) return c.Price;
+            return 0;
+        }
+
+        /// <summary>Number of cars in the dealership that cost money (excludes the free starter).</summary>
+        public static int PaidCarCount
+        {
+            get { int n = 0; foreach (DealershipCarDef c in Catalog) if (c.Price > 0) n++; return n; }
+        }
+
         private static readonly DealershipCarDef[] Catalog =
         {
             new DealershipCarDef
@@ -367,6 +380,7 @@ namespace OurWorld.World
             l.shadows = LightShadows.None;
 
             PlayerModeController.Instance?.RefreshInteractablesCache();
+            WorldPlacementValidator.AuditBuilt("AutoDealership", root.transform);
         }
 
         private static void BuildStylizedShowroomCar(Transform parent, DealershipCarDef car, Shader sh, Material glass, Material chrome, Material tire, Material headGlow)

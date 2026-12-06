@@ -413,6 +413,7 @@ namespace OurWorld.World
             InteractableTrigger trig = stand.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.HomeDecorBoard, "no48_home_decor_board", "ui.btn.talk", 3.4f);
             trig.SetCustomPrompt(IsEn ? "Home Decor & Upgrades · No:48" : "Ev Dekorasyonu & Emlak · No:48");
+            WorldPlacementValidator.AuditBuilt("HomeDecorCatalogBoard", stand.transform);
         }
     }
 }

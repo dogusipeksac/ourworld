@@ -223,6 +223,7 @@ namespace OurWorld.World
             bowl.transform.localScale = new Vector3(0.36f, 0.08f, 0.36f);
             Destroy(bowl.GetComponent<Collider>());
             bowl.GetComponent<Renderer>().sharedMaterial = bowlMat;
+            WorldPlacementValidator.AuditBuilt("PetDoghouse", _doghouseGo.transform);
         }
 
         private static GameObject MakeBox(Transform p, string n, Vector3 pos, Vector3 scl, Material m, bool col)

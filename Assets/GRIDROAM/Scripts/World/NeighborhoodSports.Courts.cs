@@ -546,6 +546,7 @@ namespace OurWorld.World
             Child(court, "BasketballCenterTrigger", Vector3.zero).gameObject
                 .AddComponent<InteractableTrigger>()
                 .Configure(InteractableKind.SportsArena, "hamidiye_basketball_center", "ui.btn.play_basketball", 7.4f);
+            WorldPlacementValidator.AuditBuilt("BasketballCourt", court);
         }
 
         // =====================================================================
@@ -703,6 +704,7 @@ namespace OurWorld.World
             Child(court, "VolleyballCenterTrigger", Vector3.zero).gameObject
                 .AddComponent<InteractableTrigger>()
                 .Configure(InteractableKind.SportsArena, "hamidiye_volleyball_center", "ui.btn.play_volleyball", 6.6f);
+            WorldPlacementValidator.AuditBuilt("VolleyballCourt", court);
         }
 
         private static Vector3 pitchPosWorld(Transform t, Vector3 localPos)

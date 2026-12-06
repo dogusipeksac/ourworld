@@ -172,6 +172,7 @@ namespace OurWorld.World
             InteractableTrigger trig = root.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, "aydos_night_race_hub", "Aydos Gece Yarışı & Drift", 4.6f);
             trig.SetCustomPrompt("Aydos Gece Yarışları & Drift Kulübü (20:00+)", "Aydos Night Street Racing & Drift Club (20:00+)");
+            WorldPlacementValidator.AuditBuilt("NightAutoMeet", root.transform);
         }
 
         private void SpawnShowroomTunerCar(Transform parent, string name, Vector3 localPos, Quaternion rot, Color paint, Material underglow)

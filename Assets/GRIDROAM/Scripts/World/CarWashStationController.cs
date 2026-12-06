@@ -241,6 +241,7 @@ namespace OurWorld.World
             {
                 NeighborhoodNightLighting.Instance.RegisterDynamicOutdoorLight(nl);
             }
+            WorldPlacementValidator.AuditBuilt("CarWashStation", root);
         }
 
         private static GameObject CreateBox(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat, bool collider)

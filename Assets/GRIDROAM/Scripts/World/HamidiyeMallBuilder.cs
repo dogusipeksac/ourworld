@@ -122,6 +122,7 @@ namespace OurWorld.World
             {
                 PlayerModeController.Instance.RefreshInteractablesCache();
             }
+            WorldPlacementValidator.AuditBuilt("HamidiyeMall", transform);
         }
 
         private static void ClearConflictingLegacyBlocks()

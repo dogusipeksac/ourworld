@@ -745,6 +745,7 @@ namespace OurWorld.World
             InteractableTrigger trig = stand.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.FishingPier, "sultanbeyli_lake_fishing_pier", "ui.btn.talk", 3.8f);
             trig.SetCustomPrompt(IsEn ? "Go Fishing · Lake Pier" : "Balık Tut · Gölet İskelesi");
+            WorldPlacementValidator.AuditBuilt("FishingPier", stand.transform);
         }
 
         private void BuildFishingHud()

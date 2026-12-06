@@ -411,6 +411,7 @@ namespace OurWorld.World
             AudioClip bounce = BuildBallSound("Court bounce", 155f, 86f, 0.12f);
             court.gameObject.AddComponent<TennisCourt>().Configure(
                 ball, ballShadow, opponent, opponentRacket, playerRacket, marker, ballSound, hit, bounce, ambientPlayer, tennisScoreboard);
+            WorldPlacementValidator.AuditBuilt("TennisCourt", court);
         }
 
         private void ApplyNpcShirtColor(ProceduralHumanoid npc, Shader shader, string matName, Color shirtColor)

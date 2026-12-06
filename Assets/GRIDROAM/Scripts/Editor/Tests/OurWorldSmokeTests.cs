@@ -305,8 +305,17 @@ namespace OurWorld.Editor.Tests
             string gradlePath = Path.Combine(Application.dataPath, "Plugins/Android/launcherTemplate.gradle");
             Assert.IsTrue(File.Exists(gradlePath));
             string gradle = File.ReadAllText(gradlePath);
-            Assert.IsFalse(gradle.Contains("firebase-analytics"),
-                "Android launcherTemplate.gradle must not bundle firebase-analytics (conflicts with no-ADID privacy policy)");
+            if (gradle.Contains("firebase-analytics"))
+            {
+                // Analytics is allowed only while the Gradle postprocessor strips AD_ID and disables ADID / ad personalization.
+                string buildTools = File.ReadAllText(Path.Combine(Application.dataPath, "GRIDROAM/Scripts/Editor/OurWorldBuildTools.cs"));
+                Assert.IsTrue(buildTools.Contains("google_analytics_adid_collection_enabled\", \"false\""),
+                    "firebase-analytics requires OurWorldAndroidPostprocess to disable ADID collection");
+                Assert.IsTrue(buildTools.Contains("google_analytics_default_allow_ad_personalization_signals\", \"false\""),
+                    "firebase-analytics requires ad personalization signals to be disabled");
+                Assert.IsTrue(buildTools.Contains("com.google.android.gms.permission.AD_ID"),
+                    "firebase-analytics requires the AD_ID permission to be removed");
+            }
             Assert.IsTrue(gradle.Contains("firebase-crashlytics-ndk"),
                 "Android launcherTemplate.gradle should keep firebase-crashlytics-ndk");
 

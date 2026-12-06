@@ -414,6 +414,7 @@ namespace OurWorld.World
             anchorGo.transform.SetParent(root.transform, false);
             anchorGo.transform.localPosition = new Vector3(0f, 0.1f, 3.0f);
             anchorGo.AddComponent<WorldAnchor>().Configure("sport_shooting_range", 6f, new Vector3(0f, 3.2f, 0f));
+            WorldPlacementValidator.AuditBuilt("ShootingRange", root.transform);
         }
 
         private void SpawnInstructorNpc(Transform root)

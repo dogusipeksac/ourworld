@@ -170,6 +170,7 @@ namespace OurWorld.World
             diveTrig.SetCustomPrompt(
                 "Tramplenden Akrobatik Dalış Yap! (Jüri Puanlı)",
                 "Acrobatic Springboard Dive! (Judged Score)");
+            WorldPlacementValidator.AuditBuilt("SwimRaceArena", raceRoot.transform); WorldPlacementValidator.AuditBuilt("DivingBoard", diveRoot.transform);
         }
 
         private void BuildLakeSwimmableZoneAndPearls()
