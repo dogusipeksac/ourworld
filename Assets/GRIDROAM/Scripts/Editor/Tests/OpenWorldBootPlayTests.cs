@@ -41,7 +41,7 @@ namespace OurWorld.Editor.Tests
         };
 
         private static int Count<T>() where T : UnityEngine.Object =>
-            UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Length;
+            UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Exclude).Length;
 
         [Test]
         public void ProceduralHumanoid_PoseLod_ThrottlesOnlyDistantRigs()
@@ -50,6 +50,44 @@ namespace OurWorld.Editor.Tests
             Assert.AreEqual(1, ProceduralHumanoid.PoseTickIntervalForDistance(ProceduralHumanoid.PoseLodNearDistance - 0.1f));
             Assert.AreEqual(2, ProceduralHumanoid.PoseTickIntervalForDistance(ProceduralHumanoid.PoseLodNearDistance + 0.1f));
             Assert.AreEqual(4, ProceduralHumanoid.PoseTickIntervalForDistance(ProceduralHumanoid.PoseLodFarDistance + 1f));
+        }
+
+        [Test]
+        public void MobileShadowRule_DropsOnlySmallOrFlatMeshes()
+        {
+            Assert.IsTrue(MobileShadowCasterOptimizer.IsShadowNegligible(new Vector3(0.3f, 0.4f, 0.2f)), "small prop");
+            Assert.IsTrue(MobileShadowCasterOptimizer.IsShadowNegligible(new Vector3(6f, 0.02f, 0.3f)), "flat road stripe");
+            Assert.IsFalse(MobileShadowCasterOptimizer.IsShadowNegligible(new Vector3(0.5f, 1.8f, 0.5f)), "person-sized");
+            Assert.IsFalse(MobileShadowCasterOptimizer.IsShadowNegligible(new Vector3(4f, 3f, 0.2f)), "wall");
+        }
+
+        [Test]
+        public void TintMaterialByKeyword_SharesIdenticalTints_AndLeavesOtherSlotsShared()
+        {
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+            Material paint = new Material(lit) { name = "MAT_BikePaint" };
+            Material chrome = new Material(lit) { name = "MAT_Chrome" };
+            GameObject a = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            GameObject b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                a.GetComponent<Renderer>().sharedMaterials = new[] { paint, chrome };
+                b.GetComponent<Renderer>().sharedMaterials = new[] { paint, chrome };
+                OurWorldModelLibrary.TintMaterialByKeyword(a, "BikePaint", Color.red);
+                OurWorldModelLibrary.TintMaterialByKeyword(b, "BikePaint", Color.red);
+                Material[] ma = a.GetComponent<Renderer>().sharedMaterials;
+                Material[] mb = b.GetComponent<Renderer>().sharedMaterials;
+                Assert.AreNotSame(paint, ma[0], "tinted slot gets a copy");
+                Assert.AreSame(ma[0], mb[0], "identical tints share one material");
+                Assert.AreEqual(Color.red, ma[0].GetColor("_BaseColor"));
+                Assert.AreSame(chrome, ma[1], "untouched slots stay shared");
+                Assert.AreEqual(Color.white, paint.GetColor("_BaseColor"), "source material is not mutated");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(a);
+                UnityEngine.Object.DestroyImmediate(b);
+            }
         }
 
         [UnityTest, Timeout(420000)]
@@ -101,10 +139,12 @@ namespace OurWorld.Editor.Tests
             TestContext.WriteLine($"Arena placement: {TacticalArenaInstaller.LastPlacement}; spawn guard moved player: {PlayerSpawnGuard.LastCheckBlocked}");
             foreach (string w in WorldPlacementValidator.Warnings) TestContext.WriteLine(w);
 
+            Assert.Greater(MobileShadowCasterOptimizer.LastDisabledCount, 0, "Mobile shadow optimizer should have run during boot");
+
             // Mobile cost census (informational; see Docs/TEKNIK_BORC_RAPORU.md).
             TestContext.WriteLine("[PerfCensus] " +
                 $"humanoidRigs={Count<ProceduralHumanoid>()} pedestrians={Count<TownPedestrian>()} " +
-                $"renderers={Count<Renderer>()} colliders={Count<Collider>()} lights={Count<Light>()} " +
+                $"renderers={Count<Renderer>()} shadowOffByOptimizer={MobileShadowCasterOptimizer.LastDisabledCount} colliders={Count<Collider>()} lights={Count<Light>()} " +
                 $"audioSources={Count<AudioSource>()} animators={Count<Animator>()} rigidbodies={Count<Rigidbody>()} " +
                 $"materialsLoaded={Resources.FindObjectsOfTypeAll<Material>().Length} meshesLoaded={Resources.FindObjectsOfTypeAll<Mesh>().Length}");
 

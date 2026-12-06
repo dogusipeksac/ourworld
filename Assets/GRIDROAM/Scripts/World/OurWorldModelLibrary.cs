@@ -133,7 +133,9 @@ namespace OurWorld.World
             {
                 Renderer r = renderers[i];
                 if (r == null) continue;
-                Material[] mats = r.materials;
+                // sharedMaterials + a (source, colour) cache: only the matching slot gets a tinted copy and identical
+                // tints are shared. (r.materials used to clone every slot: 60+ chrome / 40+ tyre copies per boot.)
+                Material[] mats = r.sharedMaterials;
                 bool changed = false;
                 for (int m = 0; m < mats.Length; m++)
                 {
@@ -142,13 +144,34 @@ namespace OurWorld.World
                     if (string.IsNullOrEmpty(materialNameContains) ||
                         mat.name.IndexOf(materialNameContains, StringComparison.OrdinalIgnoreCase) >= 0)
                     {
-                        if (mat.HasProperty(BaseColorId)) mat.SetColor(BaseColorId, color);
-                        if (mat.HasProperty(ColorId)) mat.SetColor(ColorId, color);
+                        mats[m] = GetTintedMaterial(mat, color);
                         changed = true;
                     }
                 }
-                if (changed) r.materials = mats;
+                if (changed) r.sharedMaterials = mats;
             }
+        }
+
+        private static readonly Dictionary<(int, Color32), Material> TintCache = new Dictionary<(int, Color32), Material>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetTintCache()
+        {
+            TintCache.Clear();
+        }
+
+        /// <summary>Shared tinted copy of <paramref name="source"/> (never mutate the result; it is shared).</summary>
+        public static Material GetTintedMaterial(Material source, Color color)
+        {
+            if (source == null) return null;
+            // Re-tinting an already tinted copy: key on the copy's own id is fine, copies are never mutated.
+            var key = (source.GetHashCode(), (Color32)color); // Object hash = instance id
+            if (TintCache.TryGetValue(key, out Material cached) && cached != null) return cached;
+            Material tinted = new Material(source) { name = source.name + " (Tint)" };
+            if (tinted.HasProperty(BaseColorId)) tinted.SetColor(BaseColorId, color);
+            if (tinted.HasProperty(ColorId)) tinted.SetColor(ColorId, color);
+            TintCache[key] = tinted;
+            return tinted;
         }
 
         // =====================================================================

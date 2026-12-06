@@ -1,7 +1,7 @@
 # GRIDROAM — Teknik Borç Raporu (Aralık 2026)
 
 Kapsam: (1) açık dünya sistemleri için test, (2) runtime dünya yerleşiminin güvenliği, (3) mobil performans.
-Doğrulama: Unity 6000.4.4f1 batchmode, `-runTests -testPlatform EditMode` → **35/35 yeşil**, derleme hatasız.
+Doğrulama: Unity 6000.4.4f1 batchmode, `-runTests -testPlatform EditMode` → **37/37 yeşil**, derleme hatasız.
 
 ## 1. Testler
 
@@ -57,12 +57,22 @@ Açılışta ölçülen tek seferlik maliyetler: `FacadeDetailDresser` ~1,1 sn (
 ### Taranan ama sorun olmayanlar
 Update/LateUpdate/FixedUpdate gövdeleri tarandı: `Find*`/`GetComponent` çağrılarının hepsi null-kontrollü önbellek (ilk karede bir kez). `TownPedestrian` beyni zaten 48 m ötesinde kısılıyor ve 0.28–0.44 sn'de bir düşünüyor. `Camera.main` Unity 6'da önbellekli.
 
+### Ayrıntılı ölçüm (2. tur) ve yapılan ek iyileştirmeler
+Boot sonrası kırılım ölçümü ilk tahminleri düzeltti:
+- **Işıklar sorun değil:** 210 Light'ın yalnızca 57'si açık, gölgeli tek ışık güneş (gece aydınlatma sistemi zaten yönetiyor).
+- **Animator'lar zaten doğru:** 199'unun tamamı `CullUpdateTransforms` (görünmeyince güncellenmiyor).
+- **Asıl yükler:** 13.600 renderer'ın **9.509'u gölge atıyor** (orta ayarda gölge mesafesi 92 m); 1.576 runtime materyalin yalnızca 805'i farklı.
+
+Yapılanlar:
+- **Materyal kopyaları** (`OurWorldModelLibrary.TintMaterialByKeyword`): `r.materials` renderer'ın tüm materyallerini kopyalıyordu (61 krom, 41 lastik kopyası). Artık yalnızca boyanan slot kopyalanıyor ve aynı renk tonları tek materyali paylaşıyor. Runtime materyal: **1.576 → 1.212** (−%23). Testle korunuyor.
+- **Küçük detay gölgeleri** (`MobileShadowCasterOptimizer`): açılıştan 5 sn sonra, kareye yayarak, 60 cm'den küçük ya da 5 cm'den ince (yol çizgisi, kilim) statik mesh'lerin gölgesini kapatıyor. Karakterler, Animator'lı, Rigidbody'li objeler hariç. Sonuç: **701 renderer** — beklenenden az, çünkü gölge atanların çoğu daha büyük; eşik görsel risk olmasın diye yükseltilmedi.
+
 ### Kalan en büyük riskler (öncelik sırasıyla)
-1. **Draw call / renderer sayısı (~13.600)** ve **1.900 materyal**: runtime'da üretilen primitive'ler ve materyaller SRP Batcher'ı ve instancing'i bölüyor. Öneri: builder'larda renk başına tek paylaşılan materyal (cache), statik parçalar için `StaticBatchingUtility.Combine(root)` ya da mesh birleştirme, uzak fasad detayları için `LODGroup`/mesafe kapatma.
-2. **210 Light**: URP mobilde nesne başına ışık limiti ve gece aydınlatması. Öneri: gece lambalarını emisyon + az sayıda gerçek ışık, uzaktakileri kapatma; gölgesi açık ışıkları sayıp sınırlama.
-3. **199 Animator**: `MixamoPoseRetargeter` `CullCompletely`'yi `CullUpdateTransforms`'a çeviriyor; uzak/görünmeyen NPC'lerde Animator'ı tamamen kapatmak ek kazanç verir.
-4. **Collider sayısı (6.600)**: `UniversalColliderCoverage` uzak/ulaşılmaz dekor parçalarına da collider ekliyor olabilir; fizik broadphase ve sorgu maliyeti.
-5. **Dev dosyalar** (`LiveFootballMatch` ~1.700, `LocomotionAndStates` ~1.500 satır): doğrudan çalışma zamanı maliyeti değil, bakım riski; maç sistemleri sadece maç aktifken çalışıyor mu cihaz profilinde teyit edilmeli.
+1. **Gölge çizimi (~8.800 gölge atan renderer):** Cihazda GPU-bound çıkarsa ilk kol: düşük ayarda gölge mesafesini (26 m) koru, orta ayarı 92 → ~50 m'ye indirmeyi dene; ya da fasad detaylarının (`FacadeDetailDresser`, `--- WORLD_ENVIRONMENT ---` altındaki 7.200 renderer) gölgesini kapat. Görsel karar gerektirdiği için yapılmadı.
+2. **Renderer sayısı (~13.600) / draw call:** SRP Batcher aynı shader'ı topluyor ama 13k obje yine de culling ve gölge maliyeti. Öneri: builder'larda statik parçaları `StaticBatchingUtility.Combine` ya da mesh birleştirme ile azaltmak, uzak fasad detaylarına `LODGroup`.
+3. **Kalan materyal kopyaları (~400):** karakter kıyafetleri (`MAT_Char_* (Instance)`) ve builder'ların `new Material(lit)` ile renk başına tekrar ürettikleri (321 adet isimsiz URP/Lit). Builder'lara ortak renk-materyal önbelleği eklemek düşük riskli ama dosya dosya yapılmalı (sonradan materyali değiştiren kod olmadığı tek tek doğrulanmalı).
+4. **Collider sayısı (6.600, 2.518'i convex olmayan MeshCollider):** `UniversalColliderCoverage` ulaşılamayan dekorlara da collider ekliyor olabilir; fizik sorgu maliyeti.
+5. **Dev dosyalar** (`LiveFootballMatch` ~1.700, `LocomotionAndStates` ~1.500 satır): bakım riski; maç sistemleri sadece maç aktifken çalışıyor mu cihaz profilinde teyit edilmeli.
 
 ### Cihazda profil alma adımları
 1. Build Settings → *Development Build* + *Autoconnect Profiler* (+ iOS'ta *Script Debugging* kapalı) ile cihaza kur.
