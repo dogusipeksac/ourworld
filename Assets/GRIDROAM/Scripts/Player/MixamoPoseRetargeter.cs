@@ -179,8 +179,9 @@ namespace OurWorld.Player
             bool wantUpper = _hum.NeedsProceduralRetarget(_animatorHandlesCrouchAndRoll);
             bool wantLower = wantUpper && _hum.NeedsLowerBodyProceduralRetarget(_animatorHandlesCrouchAndRoll);
             float dt = Time.deltaTime;
-            _upperBlend = Mathf.MoveTowards(_upperBlend, wantUpper ? 1f : 0f, dt * (wantUpper ? 11.5f : 7.5f));
-            _lowerBlend = Mathf.MoveTowards(_lowerBlend, wantLower ? 1f : 0f, dt * (wantLower ? 11.5f : 7.5f));
+            float inRate = _hum.ProceduralSportActionPlaying ? 30f : 11.5f;
+            _upperBlend = Mathf.MoveTowards(_upperBlend, wantUpper ? 1f : 0f, dt * (wantUpper ? inRate : 7.5f));
+            _lowerBlend = Mathf.MoveTowards(_lowerBlend, wantLower ? 1f : 0f, dt * (wantLower ? inRate : 7.5f));
 
             Quaternion humInv = Quaternion.Inverse(_hum.transform.rotation);
             Quaternion mixRot = _mixRoot.rotation;

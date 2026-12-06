@@ -236,8 +236,8 @@ namespace OurWorld.Jobs
 
         // Anti-Infinite-Farming Quota Constants (persisted across sessions via SaveData)
         public const float SideJobQuotaWindowPlaySec = 480f; // 8 min active play window
-        public const int MaxShiftsPerJobInWindow = 3;
-        public const int MaxSideJobCashInWindowTl = 600;
+        public const int MaxShiftsPerJobInWindow = 4;
+        public const int MaxSideJobCashInWindowTl = 1500;
         private bool _currentShiftCountedInQuota;
 
         public JobType ActiveJob => _activeJob;
@@ -520,8 +520,8 @@ namespace OurWorld.Jobs
                 int mins = Mathf.Max(1, Mathf.CeilToInt(waitSeconds / 60f));
                 NotifyToast(totalCapHit
                     ? (enQ
-                        ? $"Side-job shift cap reached (600 ₺ limit)! Try story missions or come back in ~{mins} min."
-                        : $"Yan iş kazanç kotası doldu (600 ₺ sınırı)! Mahalle görevlerine katıl veya ~{mins} dk sonra tekrar gel.")
+                        ? $"Side-job shift cap reached ({MaxSideJobCashInWindowTl} ₺ limit)! Try story missions or come back in ~{mins} min."
+                        : $"Yan iş kazanç kotası doldu ({MaxSideJobCashInWindowTl} ₺ sınırı)! Mahalle görevlerine katıl veya ~{mins} dk sonra tekrar gel.")
                     : (enQ
                         ? $"All {MaxShiftsPerJobInWindow} shifts for this job are done for now! New shift opens in ~{mins} min."
                         : $"Bu iş için {MaxShiftsPerJobInWindow}/{MaxShiftsPerJobInWindow} vardiya hakkın doldu! Yeni vardiya ~{mins} dk sonra açılır."));

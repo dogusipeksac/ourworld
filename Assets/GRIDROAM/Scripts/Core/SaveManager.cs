@@ -337,6 +337,9 @@ namespace OurWorld.Core
 
             Data.money += amount;
             LastMoneyDelta = amount;
+            AnalyticsService.LogEvent("earn_virtual_currency",
+                ("virtual_currency_name", "TL"), ("value", amount),
+                ("screen_name", ScreenTimeTracker.Instance != null ? ScreenTimeTracker.Instance.CurrentScreen : "unknown"));
             OnMoneyChanged?.Invoke(Data.money);
             Save();
 
@@ -368,6 +371,9 @@ namespace OurWorld.Core
 
             Data.money -= cost;
             LastMoneyDelta = -cost;
+            AnalyticsService.LogEvent("spend_virtual_currency",
+                ("virtual_currency_name", "TL"), ("value", cost),
+                ("item_name", ScreenTimeTracker.Instance != null ? ScreenTimeTracker.Instance.CurrentScreen : "unknown"));
             OnMoneyChanged?.Invoke(Data.money);
             Save();
             return true;

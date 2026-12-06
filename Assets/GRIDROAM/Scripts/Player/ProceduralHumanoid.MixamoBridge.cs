@@ -87,6 +87,10 @@ namespace OurWorld.Player
         /// Standing upper-body actions (walking while carrying a box, eating simit/drinking tea, aiming weapons) keep
         /// Mixamo's mocap locomotion on the legs while layering procedural IK onto Spine + Arms + Head!
         /// </summary>
+        /// <summary>A procedural (non-mocap) sport action is playing: retargeters should blend in almost instantly
+        /// so the short anticipation phase of a kick/shot is not swallowed by the cross-fade.</summary>
+        public bool ProceduralSportActionPlaying => _sportAnimTimer >= 0f && !_sportClipActive;
+
         public bool NeedsLowerBodyProceduralRetarget(bool animatorHandlesCrouchAndRoll)
         {
             if (isSitting || isDrivingSeat || _autoSeatActive || _seatAmount > 0.02f || _seatedCheerTimer >= 0f) return true;

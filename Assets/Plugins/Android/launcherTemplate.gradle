@@ -8,9 +8,11 @@ apply from: '../shared/common.gradle'
 dependencies {
     implementation project(':unityLibrary')
 
-    // Firebase BoM + Crashlytics NDK (captures Unity IL2CPP native & C# bridged crashes; no Analytics/ADID SDK)
+    // Firebase BoM + Crashlytics NDK (captures Unity IL2CPP native & C# bridged crashes) + Analytics
+    // (screen time / economy events; Advertising ID collection disabled in the manifest by OurWorldAndroidPostprocess)
     implementation platform('com.google.firebase:firebase-bom:35.2.0')
     implementation 'com.google.firebase:firebase-crashlytics-ndk'
+    implementation 'com.google.firebase:firebase-analytics'
 }
 
 android {

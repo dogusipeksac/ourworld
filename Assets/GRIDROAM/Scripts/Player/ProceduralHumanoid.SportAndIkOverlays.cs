@@ -180,6 +180,42 @@ namespace OurWorld.Player
             }
         }
 
+        /// <summary>Smoothstep 0..1 between a and b.</summary>
+        private static float Seg(float x, float a, float b)
+        {
+            return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((x - a) / Mathf.Max(1e-4f, b - a)));
+        }
+
+        /// <summary>Jump arc: 0 outside [a,b], sine hump inside.</summary>
+        private static float Arc(float x, float a, float b)
+        {
+            if (x <= a || x >= b) return 0f;
+            return Mathf.Sin((x - a) / (b - a) * Mathf.PI);
+        }
+
+        /// <summary>
+        /// Keyframe track: Catmull-Rom style cubic Hermite through 4-6 (time, value) keys (times ascending in 0..1,
+        /// unused trailing keys left at t=2). Tangents come from neighbouring keys so motion flows through poses
+        /// instead of stopping at each one; ends are held flat.
+        /// </summary>
+        private static float Trk(float x, float t0, float v0, float t1, float v1, float t2, float v2, float t3, float v3,
+                                 float t4 = 2f, float v4 = 0f, float t5 = 2f, float v5 = 0f)
+        {
+            Span<float> T = stackalloc float[6] { t0, t1, t2, t3, t4, t5 };
+            Span<float> V = stackalloc float[6] { v0, v1, v2, v3, v4, v5 };
+            int n = t4 > 1.5f ? 4 : (t5 > 1.5f ? 5 : 6);
+            if (x <= T[0]) return V[0];
+            if (x >= T[n - 1]) return V[n - 1];
+            int i = 0;
+            while (i < n - 2 && x > T[i + 1]) i++;
+            float h = Mathf.Max(1e-4f, T[i + 1] - T[i]);
+            float u = (x - T[i]) / h;
+            float m0 = i == 0 ? 0f : (V[i + 1] - V[i - 1]) / (T[i + 1] - T[i - 1]) * h;
+            float m1 = i + 1 >= n - 1 ? 0f : (V[i + 2] - V[i]) / (T[i + 2] - T[i]) * h;
+            float u2 = u * u, u3 = u2 * u;
+            return (2f * u3 - 3f * u2 + 1f) * V[i] + (u3 - 2f * u2 + u) * m0 + (-2f * u3 + 3f * u2) * V[i + 1] + (u3 - u2) * m1;
+        }
+
         private void ApplySportAnimOverlay(ref FramePose p)
         {
             float sn = Mathf.Clamp01(_sportAnimTimer / Mathf.Max(0.1f, _sportAnimDuration));
@@ -189,132 +225,164 @@ namespace OurWorld.Player
             {
                 case SportAnimKind.SoccerKick:
                 {
-                    // Authentic windup -> explosive right-foot strike -> follow-through (continuous curves, zero snap)
-                    float strikeBlend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.24f) / 0.16f));
-                    float cock = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(sn / 0.26f)) * (1f - strikeBlend);
-                    float whip = Mathf.Sin(Mathf.Clamp01((sn - 0.22f) / 0.78f) * Mathf.PI);
-                    // Torso stays over the ball at contact (knee over the ball), only easing back slightly in the follow-through
-                    float followBack = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.55f) / 0.30f));
-                    p.targetHipsPos.y -= 0.06f * env;
-                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, Mathf.Lerp(Mathf.Lerp(4f, 12f, strikeBlend), -5f, followBack), env);
-                    p.targetSpineRot.y += 18f * cock - 22f * whip;
-                    p.targetSpineRot.z += -7f * whip;
-                    p.targetHeadRot.x = Mathf.Lerp(p.targetHeadRot.x, 18f, env * (1f - followBack));
-                    // Planted left leg bends naturally, right leg cocks far back then whips through ball
-                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(-18f, 0f, -6f), env);
-                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(24f, 0f, 0f), env);
-                    float kickHip = Mathf.Lerp(46f * cock, -78f, whip);
-                    float kneeExtend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.34f) / 0.26f));
-                    float kickKnee = Mathf.Lerp(Mathf.Lerp(14f, 76f, cock), Mathf.Lerp(76f, 12f, kneeExtend), strikeBlend);
-                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(kickHip, 0f, 8f), env);
-                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(kickKnee, 0f, 0f), env);
-                    p.targetRAnkleRot = Vector3.Lerp(p.targetRAnkleRot, new Vector3(28f, 0f, 0f), whip);
-                    // Counter-balancing arms spread athletically
-                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(-48f, 0f, -42f), env);
-                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(-36f, 0f, 0f), env);
-                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(32f, 0f, 34f), env);
-                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(-28f, 0f, 0f), env);
+                    // Plant -> back-swing (heel to hip) -> hip-led whip through the ball (knee snaps straight just after
+                    // the thigh) -> high follow-through rising onto the plant toe -> settle. Contralateral arm balance.
+                    float w = Trk(sn, 0f, 0f, 0.07f, 1f, 0.84f, 1f, 1f, 0f);
+                    float rHip = Trk(sn, 0f, 0f, 0.20f, 38f, 0.36f, -60f, 0.55f, -84f, 0.80f, -22f, 1f, 0f);
+                    float rKnee = Trk(sn, 0f, 10f, 0.20f, 94f, 0.30f, 62f, 0.40f, 8f, 0.62f, 18f, 1f, 10f);
+                    float rAnkle = Trk(sn, 0f, 0f, 0.22f, 12f, 0.36f, 36f, 0.62f, 20f, 1f, 0f);
+                    float lHip = Trk(sn, 0f, 0f, 0.20f, -16f, 0.40f, -6f, 0.62f, 8f, 1f, 0f);
+                    float lKnee = Trk(sn, 0f, 8f, 0.20f, 28f, 0.40f, 22f, 0.62f, 6f, 1f, 8f);
+                    float drop = Trk(sn, 0f, 0f, 0.20f, 0.075f, 0.40f, 0.045f, 0.62f, -0.01f, 1f, 0f);
+                    p.targetHipsPos.y -= drop * w;
+                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, Trk(sn, 0f, 4f, 0.20f, -5f, 0.36f, 13f, 0.62f, 2f, 1f, 4f), w);
+                    p.targetSpineRot.y += Trk(sn, 0f, 0f, 0.20f, 20f, 0.38f, -14f, 0.62f, -24f, 1f, 0f) * w;
+                    p.targetSpineRot.z += Trk(sn, 0f, 0f, 0.20f, -7f, 0.40f, -10f, 0.70f, -4f, 1f, 0f) * w;
+                    p.targetHeadRot.x = Mathf.Lerp(p.targetHeadRot.x, Trk(sn, 0f, 6f, 0.20f, 22f, 0.40f, 26f, 0.66f, 8f, 1f, 0f), w);
+                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(rHip, 0f, 6f), w);
+                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(rKnee, 0f, 0f), w);
+                    p.targetRAnkleRot = Vector3.Lerp(p.targetRAnkleRot, new Vector3(rAnkle, 0f, 0f), w);
+                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(lHip, 0f, -5f), w);
+                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(lKnee, 0f, 0f), w);
+                    p.targetLAnkleRot = Vector3.Lerp(p.targetLAnkleRot, new Vector3(Trk(sn, 0f, 0f, 0.40f, 0f, 0.60f, 18f, 1f, 0f), 0f, 0f), w);
+                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(Trk(sn, 0f, -10f, 0.20f, -30f, 0.38f, -64f, 0.62f, -46f, 1f, -10f), 0f, -52f), w);
+                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(-30f, 0f, 0f), w);
+                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(Trk(sn, 0f, 0f, 0.20f, -22f, 0.38f, 36f, 0.62f, 26f, 1f, 0f), 0f, 36f), w);
+                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(-26f, 0f, 0f), w);
                     break;
                 }
                 case SportAnimKind.SoccerSteal:
                 {
-                    // Low forward poke-tackle lunge
-                    p.targetHipsPos.y -= 0.14f * env;
-                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 22f, env);
-                    p.targetSpineRot.y += -24f * env;
-                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(-62f, 0f, 10f), env);
-                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(14f, 0f, 0f), env);
-                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(26f, 0f, -6f), env);
-                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(32f, 0f, 0f), env);
-                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(-28f, 0f, -46f), env);
-                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(24f, 0f, 40f), env);
+                    // Low poke-tackle lunge: drop the hips, drive the right foot in to toe the ball away, recover
+                    float w = Trk(sn, 0f, 0f, 0.08f, 1f, 0.82f, 1f, 1f, 0f);
+                    float lunge = Trk(sn, 0f, 0f, 0.30f, 1f, 0.60f, 1f, 1f, 0f);
+                    p.targetHipsPos.y -= 0.16f * lunge * w;
+                    p.targetHipsPos.z += 0.10f * lunge * w;
+                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 8f + 20f * lunge, w);
+                    p.targetSpineRot.y += -18f * lunge * w;
+                    p.targetHeadRot.x = Mathf.Lerp(p.targetHeadRot.x, 24f * lunge, w);
+                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(Trk(sn, 0f, 0f, 0.18f, -22f, 0.38f, -60f, 0.60f, -50f, 1f, 0f), -10f * lunge, 8f), w);
+                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(Trk(sn, 0f, 10f, 0.18f, 44f, 0.38f, 8f, 0.60f, 12f, 1f, 10f), 0f, 0f), w);
+                    p.targetRAnkleRot = Vector3.Lerp(p.targetRAnkleRot, new Vector3(-12f * lunge, 0f, 0f), w);
+                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(22f * lunge, 0f, -6f), w);
+                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(12f + 44f * lunge, 0f, 0f), w);
+                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(-38f * lunge, 0f, -42f), w);
+                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(-34f, 0f, 0f), w);
+                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(22f * lunge, 0f, 42f), w);
+                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(-30f, 0f, 0f), w);
                     break;
                 }
                 case SportAnimKind.BasketballJumpShot:
                 {
-                    // Squat -> explosive 0.56 m jump -> high 2-hand overhead shot release & smooth wrist extension
-                    float dip = sn < 0.24f ? Mathf.Sin((sn / 0.24f) * Mathf.PI) : 0f;
-                    float air = sn >= 0.16f ? Mathf.Sin(Mathf.Clamp01((sn - 0.16f) / 0.84f) * Mathf.PI) : 0f;
-                    float riseBlend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.14f) / 0.16f));
-                    float release = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.20f) / 0.26f)) *
-                                    (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.80f) / 0.20f)));
-                    float shootExtend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.34f) / 0.20f));
-                    p.targetHipsPos.y += air * 0.56f - dip * 0.14f;
-                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, Mathf.Lerp(14f, -10f, riseBlend), Mathf.Max(dip, air));
-                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(-18f * air + 16f * dip, 0f, -5f), Mathf.Max(dip, air));
-                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(-14f * air + 16f * dip, 0f, 5f), Mathf.Max(dip, air));
-                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(26f * air + 36f * dip, 0f, 0f), Mathf.Max(dip, air));
-                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(22f * air + 36f * dip, 0f, 0f), Mathf.Max(dip, air));
-                    // Right shooting arm extends straight overhead, left guide hand supports cleanly
-                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(-164f, 0f, 12f), release);
-                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(Mathf.Lerp(-54f, -10f, shootExtend), 0f, 0f), release);
-                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(-146f, 14f, -12f), release);
-                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(Mathf.Lerp(-44f, -26f, shootExtend), 0f, 0f), release);
+                    // Gather & dip (ball to chest) -> leg drive -> ball to set point above the forehead -> elbow snaps
+                    // straight at the apex (release) -> follow-through hold -> soft knee-bend landing.
+                    float w = Trk(sn, 0f, 0f, 0.06f, 1f, 0.88f, 1f, 1f, 0f);
+                    float crouch = Trk(sn, 0f, 0f, 0.16f, 1f, 0.26f, 0.15f, 0.32f, 0f, 0.86f, 0f, 0.94f, 0.6f) * (1f - Seg(sn, 0.94f, 1f));
+                    float air = Arc(sn, 0.26f, 0.88f);
+                    p.targetHipsPos.y += (air * 0.40f - crouch * 0.16f) * w;
+                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 16f * crouch - 5f * air, w);
+                    p.targetHeadRot.x = Mathf.Lerp(p.targetHeadRot.x, Trk(sn, 0f, 4f, 0.30f, -14f, 0.62f, -16f, 1f, 0f), w);
+                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(-38f * crouch - 10f * air, 0f, -6f), w);
+                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(-38f * crouch - 6f * air, 0f, 6f), w);
+                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(64f * crouch + 18f * air, 0f, 0f), w);
+                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(64f * crouch + 12f * air, 0f, 0f), w);
+                    p.targetLAnkleRot = Vector3.Lerp(p.targetLAnkleRot, new Vector3(-16f * crouch + 30f * air, 0f, 0f), w);
+                    p.targetRAnkleRot = Vector3.Lerp(p.targetRAnkleRot, new Vector3(-16f * crouch + 30f * air, 0f, 0f), w);
+                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(Trk(sn, 0f, -42f, 0.16f, -58f, 0.34f, -132f, 0.55f, -164f, 0.78f, -152f, 1f, -42f), 0f, 10f), w);
+                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(Trk(sn, 0f, -84f, 0.16f, -92f, 0.36f, -112f, 0.52f, -10f, 0.78f, -14f, 1f, -60f), 0f, 0f), w);
+                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(Trk(sn, 0f, -42f, 0.16f, -56f, 0.34f, -124f, 0.52f, -130f, 0.78f, -92f, 1f, -40f), 18f, -22f), w);
+                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(Trk(sn, 0f, -84f, 0.34f, -100f, 0.52f, -72f, 1f, -60f), 0f, 0f), w);
                     break;
                 }
                 case SportAnimKind.BasketballPass:
                 {
-                    // Snappy two-hand chest pass push with smooth elbow extension
-                    float pushExtend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.22f) / 0.24f));
-                    p.targetHipsPos.y -= 0.06f * env;
-                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 14f, env);
-                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(-84f, 16f, -8f), env);
-                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(-84f, -16f, 8f), env);
-                    float passElbow = Mathf.Lerp(-74f, -8f, pushExtend);
-                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(passElbow, 0f, 0f), env);
-                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(passElbow, 0f, 0f), env);
+                    // Ball pulled to the chest -> step into the pass with the left foot -> two-hand push with full elbow
+                    // extension and thumbs-down finish -> recover.
+                    float w = Trk(sn, 0f, 0f, 0.08f, 1f, 0.84f, 1f, 1f, 0f);
+                    float load = Trk(sn, 0f, 0f, 0.25f, 1f, 0.42f, 0.3f, 1f, 0f);
+                    float push = Trk(sn, 0f, 0f, 0.25f, 0f, 0.45f, 1f, 0.70f, 1f, 1f, 0f);
+                    p.targetHipsPos.y -= (0.05f * load + 0.05f * push) * w;
+                    p.targetHipsPos.z += 0.06f * push * w;
+                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 6f + 12f * push - 4f * load, w);
+                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(Trk(sn, 0f, 0f, 0.25f, -10f, 0.45f, -30f, 0.75f, -24f, 1f, 0f), 0f, -4f), w);
+                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(Trk(sn, 0f, 8f, 0.25f, 22f, 0.45f, 28f, 1f, 8f), 0f, 0f), w);
+                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(18f * push, 0f, 4f), w);
+                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(10f + 22f * load + 8f * push, 0f, 0f), w);
+                    float sh = Mathf.Lerp(-46f, -86f, push);
+                    float el = Mathf.Lerp(-104f, -6f, push);
+                    float spread = Mathf.Lerp(24f, 6f, push);
+                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(sh, spread, -8f), w);
+                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(sh, -spread, 8f), w);
+                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(el, 0f, 0f), w);
+                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(el, 0f, 0f), w);
                     break;
                 }
                 case SportAnimKind.VolleyballBump:
                 {
-                    // Deep athletic knee crouch -> smooth upward forearm dig platform!
-                    float lift = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.25f) / 0.45f));
-                    p.targetHipsPos.y -= Mathf.Lerp(0.18f, 0.04f, lift) * env;
-                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, Mathf.Lerp(26f, 10f, lift), env);
-                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(-28f, 0f, -10f), env);
-                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(-28f, 0f, 10f), env);
-                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(48f, 0f, 0f), env);
-                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(48f, 0f, 0f), env);
-                    float armPitch = Mathf.Lerp(-52f, -94f, lift);
-                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(armPitch, 24f, -4f), env);
-                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(armPitch, -24f, 4f), env);
-                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(-6f, 0f, 0f), env);
-                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(-6f, 0f, 0f), env);
+                    // Low athletic ready stance, straight-arm platform in front, legs (not arms) lift the ball
+                    float w = Trk(sn, 0f, 0f, 0.07f, 1f, 0.85f, 1f, 1f, 0f);
+                    float lift = Trk(sn, 0f, 0f, 0.30f, 0f, 0.55f, 1f, 0.75f, 1f, 1f, 0f);
+                    float crouch = 1f - 0.65f * lift;
+                    p.targetHipsPos.y -= 0.20f * crouch * w;
+                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 8f + 26f * crouch, w);
+                    p.targetHeadRot.x = Mathf.Lerp(p.targetHeadRot.x, Mathf.Lerp(-6f, -18f, lift), w);
+                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(-6f - 34f * crouch, 0f, -12f), w);
+                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(-6f - 34f * crouch, 0f, 12f), w);
+                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(8f + 60f * crouch, 0f, 0f), w);
+                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(8f + 60f * crouch, 0f, 0f), w);
+                    p.targetLAnkleRot = Vector3.Lerp(p.targetLAnkleRot, new Vector3(-16f * crouch, 0f, 0f), w);
+                    p.targetRAnkleRot = Vector3.Lerp(p.targetRAnkleRot, new Vector3(-16f * crouch, 0f, 0f), w);
+                    float armPitch = Mathf.Lerp(-72f, -90f, lift);
+                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(armPitch, 22f, -6f), w);
+                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(armPitch, -22f, 6f), w);
+                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(-3f, 0f, 0f), w);
+                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(-3f, 0f, 0f), w);
                     break;
                 }
                 case SportAnimKind.VolleyballSpike:
                 {
-                    // Explosive 0.66 m airborne leap -> arched back cock -> smooth overhead spike whip!
-                    float air = Mathf.Sin(sn * Mathf.PI);
-                    float swingBlend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.34f) / 0.18f));
-                    float cock = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(sn / 0.34f)) * (1f - swingBlend);
-                    float slam = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.36f) / 0.24f)) *
-                                 (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.78f) / 0.22f)));
-                    p.targetHipsPos.y += air * 0.66f;
-                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, Mathf.Lerp(-20f, 16f, swingBlend), air);
-                    p.targetSpineRot.y += 28f * cock - 34f * slam;
-                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(-22f, 0f, -5f), air);
-                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(-18f, 0f, 5f), air);
-                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(58f, 0f, 0f), air);
-                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(64f, 0f, 0f), air);
-                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(Mathf.Lerp(-145f, -40f, swingBlend), 0f, -24f), air);
-                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(-18f, 0f, 0f), air);
-                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(Mathf.Lerp(-172f, -48f, slam), -14f, 22f), air);
-                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(Mathf.Lerp(-78f, -12f, swingBlend), 0f, 0f), air);
+                    // Penultimate crouch with both arms swung back -> double-arm lift into the jump -> bow-and-arrow cock
+                    // (arched back, hitting elbow high & back) -> snap: trunk crunch + arm whip -> knees-soft landing.
+                    float w = Trk(sn, 0f, 0f, 0.05f, 1f, 0.90f, 1f, 1f, 0f);
+                    float crouch = Trk(sn, 0f, 0f, 0.14f, 1f, 0.24f, 0f, 0.86f, 0f, 0.94f, 0.55f) * (1f - Seg(sn, 0.94f, 1f));
+                    float air = Arc(sn, 0.22f, 0.88f);
+                    p.targetHipsPos.y += (air * 0.52f - crouch * 0.18f) * w;
+                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, Trk(sn, 0f, 10f, 0.14f, 26f, 0.32f, -6f, 0.48f, -22f, 0.60f, 22f, 1f, 4f), w);
+                    p.targetSpineRot.y += Trk(sn, 0f, 0f, 0.30f, 0f, 0.48f, 28f, 0.60f, -30f, 0.80f, -14f, 1f, 0f) * w;
+                    p.targetHeadRot.x = Mathf.Lerp(p.targetHeadRot.x, Trk(sn, 0f, 6f, 0.30f, -20f, 0.50f, -24f, 0.62f, 10f, 1f, 0f), w);
+                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(-36f * crouch - 26f * air, 0f, -6f), w);
+                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(-36f * crouch - 8f * air, 0f, 6f), w);
+                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(62f * crouch + 30f * air, 0f, 0f), w);
+                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(62f * crouch + 50f * air, 0f, 0f), w);
+                    p.targetLAnkleRot = Vector3.Lerp(p.targetLAnkleRot, new Vector3(-14f * crouch + 26f * air, 0f, 0f), w);
+                    p.targetRAnkleRot = Vector3.Lerp(p.targetRAnkleRot, new Vector3(-14f * crouch + 26f * air, 0f, 0f), w);
+                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(Trk(sn, 0f, -20f, 0.14f, 44f, 0.32f, -150f, 0.48f, -170f, 0.62f, -60f, 1f, -10f), -10f, 18f), w);
+                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(Trk(sn, 0f, -20f, 0.14f, -10f, 0.32f, -60f, 0.48f, -112f, 0.58f, -10f, 1f, -20f), 0f, 0f), w);
+                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(Trk(sn, 0f, -20f, 0.14f, 44f, 0.32f, -160f, 0.48f, -150f, 0.62f, -40f, 1f, -10f), 0f, -20f), w);
+                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(Trk(sn, 0f, -20f, 0.32f, -14f, 0.48f, -30f, 0.62f, -60f, 1f, -20f), 0f, 0f), w);
                     break;
                 }
                 case SportAnimKind.VictoryJump:
                 {
-                    // Joyful celebration hop with both fists pumped skyward!
-                    float hop = Mathf.Sin(sn * Mathf.PI);
-                    p.targetHipsPos.y += hop * 0.40f;
-                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, -10f, hop);
-                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(38f, 0f, 0f), hop);
-                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(38f, 0f, 0f), hop);
-                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(-156f, 0f, -34f), hop);
-                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(-156f, 0f, 34f), hop);
-                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(-26f, 0f, 0f), hop);
-                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(-26f, 0f, 0f), hop);
+                    // Load (arms swing back) -> explosive tuck jump with both fists punched to the sky -> bouncy landing
+                    float w = Trk(sn, 0f, 0f, 0.06f, 1f, 0.88f, 1f, 1f, 0f);
+                    float crouch = Trk(sn, 0f, 0f, 0.14f, 1f, 0.24f, 0f, 0.84f, 0f, 0.93f, 0.6f) * (1f - Seg(sn, 0.93f, 1f));
+                    float air = Arc(sn, 0.22f, 0.86f);
+                    p.targetHipsPos.y += (air * 0.34f - crouch * 0.14f) * w;
+                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 16f * crouch - 12f * air, w);
+                    p.targetHeadRot.x = Mathf.Lerp(p.targetHeadRot.x, -16f * air, w);
+                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(-30f * crouch - 28f * air, 0f, -6f), w);
+                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(-30f * crouch - 22f * air, 0f, 6f), w);
+                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(50f * crouch + 56f * air, 0f, 0f), w);
+                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(50f * crouch + 48f * air, 0f, 0f), w);
+                    p.targetLAnkleRot = Vector3.Lerp(p.targetLAnkleRot, new Vector3(-12f * crouch + 28f * air, 0f, 0f), w);
+                    p.targetRAnkleRot = Vector3.Lerp(p.targetRAnkleRot, new Vector3(-12f * crouch + 28f * air, 0f, 0f), w);
+                    float arm = Trk(sn, 0f, 0f, 0.14f, 32f, 0.32f, -162f, 0.70f, -166f, 1f, -10f);
+                    float elbow = Trk(sn, 0f, -20f, 0.32f, -52f, 0.60f, -30f, 1f, -10f);
+                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(arm, 0f, -26f), w);
+                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(arm, 0f, 26f), w);
+                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(elbow, 0f, 0f), w);
+                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(elbow, 0f, 0f), w);
                     break;
                 }
                 case SportAnimKind.SoccerSlideTackle:
@@ -345,16 +413,36 @@ namespace OurWorld.Player
                 }
                 case SportAnimKind.SoccerFeint:
                 {
-                    // Crisp step-over body feint: quick shoulder drop to one side then explosive push opposite!
-                    float sway = Mathf.Sin(sn * TwoPi) * _sportAnimSide;
-                    p.targetHipsPos.y -= 0.14f * env;
-                    p.targetHipsPos.x += sway * 0.16f;
-                    p.targetSpineRot.z += -24f * sway;
-                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 18f, env);
-                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(-30f, 0f, -38f), env);
-                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(-30f, 0f, 38f), env);
-                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(36f, 0f, 0f), env);
-                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(36f, 0f, 0f), env);
+                    // Step-over: the lead leg circles over the ball (in -> out), shoulders drop to that side selling the
+                    // fake, then the body explodes the opposite way.
+                    float s = _sportAnimSide;
+                    float w = Trk(sn, 0f, 0f, 0.08f, 1f, 0.85f, 1f, 1f, 0f);
+                    float shift = Trk(sn, 0f, 0f, 0.35f, 1f, 0.55f, 1f, 0.85f, -0.6f, 1f, 0f) * s;
+                    p.targetHipsPos.y -= 0.12f * w;
+                    p.targetHipsPos.x += 0.18f * shift * w;
+                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 16f, w);
+                    p.targetSpineRot.z += -20f * shift * w;
+                    p.targetSpineRot.y += 14f * shift * w;
+                    p.targetHeadRot.x = Mathf.Lerp(p.targetHeadRot.x, 14f, w);
+                    float stepHip = Trk(sn, 0f, 0f, 0.18f, -58f, 0.38f, -26f, 0.60f, 0f, 1f, 0f);
+                    float stepAbd = Trk(sn, 0f, 0f, 0.18f, -14f, 0.36f, 22f, 0.55f, 10f, 1f, 0f);
+                    float stepKnee = Trk(sn, 0f, 10f, 0.18f, 82f, 0.38f, 36f, 0.60f, 14f, 1f, 10f);
+                    if (s >= 0f)
+                    {
+                        p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(stepHip, 0f, stepAbd), w);
+                        p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(stepKnee, 0f, 0f), w);
+                        p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(34f, 0f, 0f), w);
+                    }
+                    else
+                    {
+                        p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(stepHip, 0f, -stepAbd), w);
+                        p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(stepKnee, 0f, 0f), w);
+                        p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(34f, 0f, 0f), w);
+                    }
+                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(-24f, 0f, -44f + 14f * shift), w);
+                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(-24f, 0f, 44f + 14f * shift), w);
+                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(-30f, 0f, 0f), w);
+                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(-30f, 0f, 0f), w);
                     break;
                 }
                 case SportAnimKind.GoalkeeperDive:
@@ -384,16 +472,25 @@ namespace OurWorld.Player
                 }
                 case SportAnimKind.VolleyballBlock:
                 {
-                    // Vertical 0.72 m roof-block leap with both hands forming a solid net wall overhead!
-                    float air = Mathf.Sin(sn * Mathf.PI);
-                    p.targetHipsPos.y += air * 0.72f;
-                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 8f, air);
-                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(-172f, 8f, -6f), air);
-                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(-172f, -8f, 6f), air);
-                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(-4f, 0f, 0f), air);
-                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(-4f, 0f, 0f), air);
-                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(26f, 0f, 0f), air);
-                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(26f, 0f, 0f), air);
+                    // Hands-up ready -> quick dip -> vertical jump, hands press forward over the net -> soft landing
+                    float w = Trk(sn, 0f, 0f, 0.06f, 1f, 0.88f, 1f, 1f, 0f);
+                    float crouch = Trk(sn, 0f, 0f, 0.12f, 1f, 0.22f, 0f, 0.86f, 0f, 0.94f, 0.5f) * (1f - Seg(sn, 0.94f, 1f));
+                    float air = Arc(sn, 0.20f, 0.88f);
+                    p.targetHipsPos.y += (air * 0.46f - crouch * 0.15f) * w;
+                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 6f + 10f * crouch, w);
+                    p.targetHeadRot.x = Mathf.Lerp(p.targetHeadRot.x, -8f, w);
+                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(-30f * crouch - 6f * air, 0f, -6f), w);
+                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(-30f * crouch - 6f * air, 0f, 6f), w);
+                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(54f * crouch + 18f * air, 0f, 0f), w);
+                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(54f * crouch + 18f * air, 0f, 0f), w);
+                    p.targetLAnkleRot = Vector3.Lerp(p.targetLAnkleRot, new Vector3(-12f * crouch + 24f * air, 0f, 0f), w);
+                    p.targetRAnkleRot = Vector3.Lerp(p.targetRAnkleRot, new Vector3(-12f * crouch + 24f * air, 0f, 0f), w);
+                    float arm = Trk(sn, 0f, -60f, 0.12f, -70f, 0.30f, -162f, 0.55f, -150f, 0.80f, -150f, 1f, -60f);
+                    float elbow = Trk(sn, 0f, -90f, 0.12f, -96f, 0.30f, -12f, 0.80f, -10f, 1f, -80f);
+                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(arm, 10f, -8f), w);
+                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(arm, -10f, 8f), w);
+                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(elbow, 0f, 0f), w);
+                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(elbow, 0f, 0f), w);
                     break;
                 }
                 case SportAnimKind.VolleyballDiveSave:
@@ -415,15 +512,23 @@ namespace OurWorld.Player
                 }
                 case SportAnimKind.VolleyballTip:
                 {
-                    // Nimble jump + delicate fingertip dink/plase push right over the opponent's block!
-                    float air = Mathf.Sin(sn * Mathf.PI);
-                    p.targetHipsPos.y += air * 0.44f;
-                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, -6f, air);
-                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(-148f, -10f, 14f), air);
-                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(-22f, 0f, 0f), air);
-                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(-76f, 0f, -24f), air);
-                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(34f, 0f, 0f), air);
-                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(40f, 0f, 0f), air);
+                    // Spike approach sold to the block, then a soft fingertip dink over it at the apex
+                    float w = Trk(sn, 0f, 0f, 0.06f, 1f, 0.88f, 1f, 1f, 0f);
+                    float crouch = Trk(sn, 0f, 0f, 0.12f, 1f, 0.22f, 0f, 0.86f, 0f, 0.94f, 0.5f) * (1f - Seg(sn, 0.94f, 1f));
+                    float air = Arc(sn, 0.20f, 0.88f);
+                    p.targetHipsPos.y += (air * 0.40f - crouch * 0.15f) * w;
+                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 12f * crouch - 6f * air, w);
+                    p.targetHeadRot.x = Mathf.Lerp(p.targetHeadRot.x, -18f * air, w);
+                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(-30f * crouch - 14f * air, 0f, -6f), w);
+                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(-30f * crouch - 6f * air, 0f, 6f), w);
+                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(56f * crouch + 26f * air, 0f, 0f), w);
+                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(56f * crouch + 36f * air, 0f, 0f), w);
+                    p.targetLAnkleRot = Vector3.Lerp(p.targetLAnkleRot, new Vector3(-12f * crouch + 24f * air, 0f, 0f), w);
+                    p.targetRAnkleRot = Vector3.Lerp(p.targetRAnkleRot, new Vector3(-12f * crouch + 24f * air, 0f, 0f), w);
+                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(Trk(sn, 0f, -30f, 0.12f, 22f, 0.32f, -150f, 0.55f, -158f, 0.75f, -140f, 1f, -20f), -10f, 14f), w);
+                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(Trk(sn, 0f, -30f, 0.32f, -52f, 0.50f, -40f, 0.60f, -14f, 1f, -20f), 0f, 0f), w);
+                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(Trk(sn, 0f, -30f, 0.12f, 22f, 0.32f, -112f, 0.60f, -70f, 1f, -20f), 0f, -22f), w);
+                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(-30f, 0f, 0f), w);
                     break;
                 }
                 case SportAnimKind.SwimDiveStart:
@@ -540,6 +645,7 @@ namespace OurWorld.Player
                                    _sportAnimKind == SportAnimKind.SoccerFeint ||
                                    _sportAnimKind == SportAnimKind.GoalkeeperDive ||
                                    _sportAnimKind == SportAnimKind.BasketballJumpShot ||
+                                   _sportAnimKind == SportAnimKind.BasketballPass ||
                                    _sportAnimKind == SportAnimKind.VolleyballSpike ||
                                    _sportAnimKind == SportAnimKind.VolleyballBlock ||
                                    _sportAnimKind == SportAnimKind.VolleyballDiveSave ||

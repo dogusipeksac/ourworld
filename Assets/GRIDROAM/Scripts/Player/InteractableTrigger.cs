@@ -42,7 +42,8 @@ namespace OurWorld.Player
         HomeMangal,
         FarmMachine,
         FarmOrderBoard,
-        HouseLoot
+        HouseLoot,
+        StreetGig
     }
 
     /// <summary>

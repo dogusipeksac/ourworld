@@ -365,8 +365,8 @@ namespace OurWorld.Editor.Tests
             Assert.AreEqual(3, OurWorld.World.PoliceWantedSystem.MaxWantedStars, "Compact mobile Wanted Stars should be capped at 3");
             Assert.AreEqual(3, SultanbeyliGtaChainController.ChainMissionIds.Length, "Sultanbeyli GTA chain must expose 3 missions");
             Assert.AreEqual(6, SultanbeyliGtaChainController.AllStoryChainIds.Length, "Sultanbeyli extended realistic story chain must expose 6 missions (Act I + Act II)");
-            Assert.AreEqual(3, OurWorld.Jobs.JobManager.MaxShiftsPerJobInWindow);
-            Assert.AreEqual(600, OurWorld.Jobs.JobManager.MaxSideJobCashInWindowTl);
+            Assert.AreEqual(4, OurWorld.Jobs.JobManager.MaxShiftsPerJobInWindow);
+            Assert.AreEqual(1500, OurWorld.Jobs.JobManager.MaxSideJobCashInWindowTl);
 
             SaveData src = new SaveData
             {

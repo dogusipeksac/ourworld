@@ -382,6 +382,13 @@ namespace OurWorld.Player
                     FarmPanelController.EnsureInstance().Open();
                     return true;
 
+                case InteractableKind.StreetGig:
+                {
+                    StreetGigStation gig = target.GetComponentInParent<StreetGigStation>();
+                    gig?.Interact(this);
+                    return true;
+                }
+
                 case InteractableKind.HouseLoot:
                 {
                     HouseLootStash stash = target.GetComponentInParent<HouseLootStash>();

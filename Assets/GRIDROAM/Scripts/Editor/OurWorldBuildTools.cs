@@ -81,7 +81,7 @@ namespace OurWorld.Editor
                 warn.Add("Firebase iOS config (Assets/GoogleService-Info.plist) eksik!");
 
             if (File.Exists("Assets/Plugins/Android/launcherTemplate.gradle") && File.Exists("Assets/Plugins/iOS/OurWorldCrashlytics.mm"))
-                ok.Add("Firebase Crashlytics (Android NDK Gradle + iOS SPM/ObjC++ + C# köprüsü): Hazır.");
+                ok.Add("Firebase Crashlytics + Analytics (Android Gradle + iOS SPM/ObjC++ + C# köprüsü, ADID kapalı): Hazır.");
             else
                 warn.Add("Firebase Crashlytics native köprü dosyaları eksik!");
 
@@ -442,6 +442,58 @@ namespace OurWorld.Editor
                 File.Copy(src, dst, overwrite: true);
                 Debug.Log($"[OurWorld Android Postprocess] Copied google-services.json -> {dst}");
             }
+
+            DisableAnalyticsAdId(Path.Combine(unityLibraryPath, "src", "main", "AndroidManifest.xml"));
+        }
+
+        /// <summary>
+        /// Firebase Analytics without Advertising ID: removes the AD_ID permission merged in by play-services-measurement
+        /// and turns off ADID collection / ad personalization signals.
+        /// </summary>
+        private static void DisableAnalyticsAdId(string manifestPath)
+        {
+            if (!File.Exists(manifestPath)) return;
+            const string androidNs = "http://schemas.android.com/apk/res/android";
+            const string toolsNs = "http://schemas.android.com/tools";
+            System.Xml.XmlDocument doc = new System.Xml.XmlDocument();
+            doc.Load(manifestPath);
+            System.Xml.XmlElement manifest = doc.DocumentElement;
+            if (manifest == null) return;
+            if (!manifest.HasAttribute("xmlns:tools")) manifest.SetAttribute("xmlns:tools", toolsNs);
+
+            bool hasPerm = false;
+            foreach (System.Xml.XmlNode n in manifest.SelectNodes("uses-permission"))
+            {
+                if (n is System.Xml.XmlElement e && e.GetAttribute("name", androidNs) == "com.google.android.gms.permission.AD_ID") hasPerm = true;
+            }
+            if (!hasPerm)
+            {
+                System.Xml.XmlElement perm = doc.CreateElement("uses-permission");
+                perm.SetAttribute("name", androidNs, "com.google.android.gms.permission.AD_ID");
+                perm.SetAttribute("node", toolsNs, "remove");
+                manifest.AppendChild(perm);
+            }
+
+            System.Xml.XmlElement app = manifest.SelectSingleNode("application") as System.Xml.XmlElement;
+            if (app != null)
+            {
+                AddMeta(doc, app, androidNs, "google_analytics_adid_collection_enabled", "false");
+                AddMeta(doc, app, androidNs, "google_analytics_default_allow_ad_personalization_signals", "false");
+            }
+            doc.Save(manifestPath);
+            Debug.Log("[OurWorld Android Postprocess] Firebase Analytics: AD_ID permission removed, ADID collection disabled.");
+        }
+
+        private static void AddMeta(System.Xml.XmlDocument doc, System.Xml.XmlElement app, string androidNs, string name, string value)
+        {
+            foreach (System.Xml.XmlNode n in app.SelectNodes("meta-data"))
+            {
+                if (n is System.Xml.XmlElement e && e.GetAttribute("name", androidNs) == name) return;
+            }
+            System.Xml.XmlElement meta = doc.CreateElement("meta-data");
+            meta.SetAttribute("name", androidNs, name);
+            meta.SetAttribute("value", androidNs, value);
+            app.AppendChild(meta);
         }
     }
 #endif
@@ -449,7 +501,7 @@ namespace OurWorld.Editor
 #if UNITY_EDITOR_OSX
     /// <summary>
     /// Automatically configures exported iOS Xcode Info.plist, GoogleService-Info.plist,
-    /// Firebase Crashlytics SPM dependencies (FirebaseCore, FirebaseCrashlytics — no Analytics/ADID),
+    /// Firebase SPM dependencies (FirebaseCore, FirebaseCrashlytics, FirebaseAnalytics — ADID collection disabled),
     /// -ObjC linker flags, DWARF with dSYM, and the Crashlytics dSYM upload Run Script phase.
     /// </summary>
     public class OurWorldIosPostprocess : IPostprocessBuildWithReport
@@ -480,6 +532,9 @@ namespace OurWorld.Editor
             root.SetString("CFBundleDisplayName", "Our World");
             root.SetBoolean("ITSAppUsesNonExemptEncryption", false);
             root.SetBoolean("UIRequiresFullScreen", true);
+            // Firebase Analytics without IDFA / ad personalization (no ATT prompt needed, NSPrivacyTracking stays false)
+            root.SetBoolean("GOOGLE_ANALYTICS_ADID_COLLECTION_ENABLED", false);
+            root.SetBoolean("GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS", false);
 
             plist.WriteToFile(plistPath);
 
@@ -580,7 +635,7 @@ namespace OurWorld.Editor
             }
 
             string plistArg = !string.IsNullOrEmpty(plistPath) ? $" --plist \"{plistPath}\"" : string.Empty;
-            string args = $"run --package-path \"{spmToolDir}\" xcode_spm_setup \"{xcodeProj}\" {FirebaseIosSdkUrl} {FirebaseIosSdkVersion}{plistArg} FirebaseCore FirebaseCrashlytics";
+            string args = $"run --package-path \"{spmToolDir}\" xcode_spm_setup \"{xcodeProj}\" {FirebaseIosSdkUrl} {FirebaseIosSdkVersion}{plistArg} FirebaseCore FirebaseCrashlytics FirebaseAnalytics";
 
             try
             {

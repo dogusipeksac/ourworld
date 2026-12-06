@@ -583,6 +583,7 @@ namespace OurWorld.Player
                                     trigger.Kind != InteractableKind.FarmMachine &&
                                     trigger.Kind != InteractableKind.FarmOrderBoard &&
                                     trigger.Kind != InteractableKind.HouseLoot &&
+                                    trigger.Kind != InteractableKind.StreetGig &&
                                     trigger.Kind != InteractableKind.GarageRepairBay &&
                                     trigger.Kind != InteractableKind.GarageModBoard &&
                                     trigger.Kind != InteractableKind.FishingPier &&
