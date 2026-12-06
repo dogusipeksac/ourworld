@@ -245,7 +245,7 @@ namespace OurWorld.UI
             prt.sizeDelta = new Vector2(144f, 60f);
 
             // 1-Tap Illustrated "Şehir / City Hub" button beside Photo Mode!
-            Button hubBtn = OurWorldUiKit.CreatePillButton("Btn_OpenWorldCityHub", hudRoot, "Şehir", 19,
+            Button hubBtn = OurWorldUiKit.CreatePillButton("Btn_OpenWorldCityHub", safeArea, "Şehir", 19,
                 OurWorldUiKit.SurfaceActive, OurWorldUiKit.AccentGold, OurWorldUiKit.AccentTeal, out _cityHubBtnLabel, () =>
                 {
                     OpenWorldSandboxHubPanel.OpenToTab(0);

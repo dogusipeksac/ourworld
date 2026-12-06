@@ -123,6 +123,9 @@ namespace OurWorld.World
         {
             _teal = tealTeam;
             _burgundy = burgundyTeam;
+            // Court athletes always use the speed-locked procedural gait (see ProceduralHumanoid.SportLocomotion).
+            ProceduralHumanoid.SetSportMatchRigs(_teal, sportLocomotion: true, fullRatePose: false);
+            ProceduralHumanoid.SetSportMatchRigs(_burgundy, sportLocomotion: true, fullRatePose: false);
             _ball = ball;
             _ballShadow = shadow;
             _scoreboard = scoreboard;
@@ -276,6 +279,9 @@ namespace OurWorld.World
             }
 
             player.SetSeatedState(true);
+            if (player.Humanoid != null) player.Humanoid.SportLocomotion = true;
+            ProceduralHumanoid.SetSportMatchRigs(_teal, sportLocomotion: true, fullRatePose: true);
+            ProceduralHumanoid.SetSportMatchRigs(_burgundy, sportLocomotion: true, fullRatePose: true);
             _cameraRig = FindAnyObjectByType<ThirdPersonCameraRig>();
             if (_cameraRig != null)
             {
@@ -305,9 +311,12 @@ namespace OurWorld.World
                 _player.Humanoid?.SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f);
                 _player.Humanoid?.SetLookAtPoint(false, Vector3.zero);
                 _player.Humanoid?.SetLocomotion(0f, true, 0f);
+                if (_player.Humanoid != null) _player.Humanoid.SportLocomotion = false;
                 _player.SetSeatedState(false);
             }
             _player = null;
+            ProceduralHumanoid.SetSportMatchRigs(_teal, sportLocomotion: true, fullRatePose: false);
+            ProceduralHumanoid.SetSportMatchRigs(_burgundy, sportLocomotion: true, fullRatePose: false);
             _matchOver = false;
             _awaitingPlayerServe = false;
             _isChargingServe = false;
@@ -650,8 +659,12 @@ namespace OurWorld.World
             if (_ballTrail != null) { _ballTrail.Clear(); _ballTrail.emitting = false; }
 
             _teal[0].transform.localPosition = new Vector3(-1.6f, 0f, -2.3f);
+
+            _teal[0].SportCourtVelocity = Vector3.zero;
             _burgundy[0].transform.localPosition = new Vector3(1.5f, 0f, 2.2f);
+            _burgundy[0].SportCourtVelocity = Vector3.zero;
             _burgundy[1].transform.localPosition = new Vector3(-1.5f, 0f, 5.4f);
+            _burgundy[1].SportCourtVelocity = Vector3.zero;
 
             _playerLocalPos = new Vector3(0.4f, 0f, -6.2f);
             _player.TeleportTo(transform.TransformPoint(_playerLocalPos), transform.rotation);
@@ -733,9 +746,13 @@ namespace OurWorld.World
         private void StartServe(int servingTeam)
         {
             _teal[0].transform.localPosition = new Vector3(-1.6f, 0f, -2.4f);
+            _teal[0].SportCourtVelocity = Vector3.zero;
             _teal[1].transform.localPosition = new Vector3(1.6f, 0f, -5.6f);
+            _teal[1].SportCourtVelocity = Vector3.zero;
             _burgundy[0].transform.localPosition = new Vector3(1.6f, 0f, 2.4f);
+            _burgundy[0].SportCourtVelocity = Vector3.zero;
             _burgundy[1].transform.localPosition = new Vector3(-1.6f, 0f, 5.6f);
+            _burgundy[1].SportCourtVelocity = Vector3.zero;
 
             ProceduralHumanoid server = (servingTeam == 0 ? _teal : _burgundy)[1];
             server.PlaySportAnim(SportAnimKind.VolleyballSpike, 0.60f);
@@ -835,10 +852,13 @@ namespace OurWorld.World
                 }
                 else if (Mathf.Abs(input.x) > 0.1f)
                 {
+                    float prevServeX = _playerLocalPos.x;
                     _playerLocalPos.x = Mathf.Clamp(_playerLocalPos.x + input.x * 3.1f * dt, -2.9f, 2.9f);
                     _aimTargetLocal.x = Mathf.Clamp(_playerLocalPos.x * 0.9f, -3.4f, 3.4f);
                     _player.TeleportTo(transform.TransformPoint(_playerLocalPos), transform.rotation);
-                    _player.Humanoid?.SetLocomotion(Mathf.Abs(input.x) * 2.5f, true, 0f, transform.right * Mathf.Sign(input.x), sampleGround: false);
+                    // Feed the real shuffle speed (was a fixed 2.5 m/s vs 3.1 m/s travel, and kept stepping at the clamp).
+                    float serveShuffleSpd = Mathf.Abs(_playerLocalPos.x - prevServeX) / Mathf.Max(0.0001f, dt);
+                    _player.Humanoid?.SetLocomotion(serveShuffleSpd, true, 0f, transform.right * Mathf.Sign(input.x), sampleGround: false);
                 }
                 else
                 {
@@ -1415,20 +1435,13 @@ namespace OurWorld.World
         {
             localTarget.x = Mathf.Clamp(localTarget.x, -HalfW + 0.5f, HalfW - 0.5f);
             localTarget.z = Mathf.Clamp(localTarget.z, -HalfL + 0.6f, HalfL - 0.6f);
-            Vector3 pos = hum.transform.localPosition;
-            Vector3 delta = localTarget - pos;
-            delta.y = 0f;
-            float dist = delta.magnitude;
-            float spd = 0f;
+            Vector3 pos = hum.SteerCourtMove(hum.transform.localPosition, localTarget, maxSpeed, 4.6f, dt,
+                out float spd, out Vector3 moveDir);
             Vector3 wDir = hum.transform.forward;
-
-            if (dist > 0.14f)
+            if (spd > 0.01f)
             {
-                spd = Mathf.Min(maxSpeed, dist * 4.6f);
-                Vector3 dir = delta / dist;
-                pos += dir * (spd * dt);
                 hum.transform.localPosition = pos;
-                wDir = transform.TransformDirection(dir);
+                wDir = transform.TransformDirection(moveDir);
             }
 
             Quaternion faceNet = Quaternion.LookRotation(new Vector3(0f, 0f, netDirZ), Vector3.up);
@@ -1443,6 +1456,7 @@ namespace OurWorld.World
             {
                 if (team[i] != null && team[i].gameObject.activeSelf)
                 {
+                    team[i].SportCourtVelocity = Vector3.zero;
                     team[i].SetLocomotion(0f, true, 0f, team[i].transform.forward, sampleGround: false);
                 }
             }

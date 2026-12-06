@@ -31,6 +31,9 @@ namespace OurWorld.Player
         /// <summary>True while a clip is visible (including its fade-out).</summary>
         public bool IsPlaying => _playing;
 
+        /// <summary>Current visible weight of the clip over the Animator's own controller (0 when idle).</summary>
+        public float Weight => _playing ? _weight : 0f;
+
         public static MixamoActionClipPlayer Attach(GameObject host, Animator anim)
         {
             if (host == null || anim == null || !anim.isHuman) return null;

@@ -823,6 +823,15 @@ namespace OurWorld.UI
                     Close();
                     CloudBackupOverlay.EnsureInstance().Open();
                 });
+
+            OurWorldUiKit.CreatePillButton("Btn_OpenVipStoreStats", bar.transform,
+                LocalizationService.IsEnglish ? "★ VIP Store" : "★ VIP Mağaza", 16,
+                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () =>
+                {
+                    GameFeelAudio.PlayUiClick();
+                    Close();
+                    PremiumStorePanel.OpenStore();
+                });
         }
 
         private void HandleLaunchChapterSevenEight()

@@ -15,7 +15,7 @@ APP_ID = ENV.fetch("ASC_APP_ID", "6838324963")
 KEY_ID = ENV.fetch("ASC_KEY_ID")
 ISSUER_ID = ENV.fetch("ASC_ISSUER_ID")
 KEY_PATH = ENV.fetch("ASC_KEY_PATH")
-VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.15")
+VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.18")
 BUILD_NUM = ENV["IOS_BUILD_NUMBER"]
 ATTACH_BUILD = ARGV.include?("--attach-build")
 SKIP_SCREENSHOTS = ARGV.include?("--skip-screenshots")
@@ -243,51 +243,51 @@ vloc_map = {}
 (vlocs["data"] || []).each { |l| vloc_map[l.dig("attributes", "locale")] = l["id"] }
 
 desc_tr = <<~TEXT.strip
-  Bizim Dünyamız (Our World), oyuncuların fikirleriyle birlikte büyüyen, capcanlı bir 3D açık dünya yaşam, çiftlik, oto tamir, sürüş, spor ve atış poligonu oyunudur!
+  Bizim Dünyamız (Our World), oyuncuların fikirleriyle birlikte büyüyen, capcanlı bir 3D açık dünya yaşam, çiftlik, oto tamir, sürüş, spor ve 4v4 taktik arena oyunudur!
 
-  Hamidiye Mahallesi'nin samimi sokaklarından Aydos Yeşil Vadi Çiftliği'ne, Sultanbeyli Göleti'ne ve Aydos Atış Poligonu'na uzanan özgür dünyaya adım at. Yaya olarak mahalleni gez, tarlanı ekip biç, hayvanlarını besle, oto tamirhanende araçları lifte kaldırıp tamir et, gölette balık tut, evini dekore et ve 5 farklı sporda maça çık!
+  Hamidiye Mahallesi'nin samimi sokaklarından Aydos Yeşil Vadi Çiftliği'ne, Sultanbeyli Göleti'ne ve 4v4 Taktik Arena'ya uzanan özgür dünyaya adım at. Yaya olarak mahalleni gez, tarlanı ekip biç, kendi dükkanını işlet, villa satın al, oto tamirhanende araçları modifiye et, gölette sürat teknesiyle açıl, evcil köpek/kedi sahiplen ve 5 farklı sporda maça çık!
 
   ÖNE ÇIKAN ÖZELLİKLER:
-  • Geniş Yaşayan 3D Açık Dünya: Selman Sokağı, Fatih Bulvarı Saat Kulesi, Aydos Çiftliği & Bostanı, Sultanbeyli Göleti, Hz. Osman Camii, Çay Bahçesi, Açık Yüzme Havuzu ve 8 ana cadde.
-  • Tarım, Hayvancılık & Köy Pazarı: 16 bostan tarlasında ayçiçeği, domates, biber ve çilek yetiştir; inek sağ, koyun kırp, kümesten yumurta topla ve Köy Pazarı'nda sat.
-  • No:73 Oto Tamir, Modifiye & Oto Yıkama: Müşteri araçlarını hidrolik lifte kaldırıp lastik, motor ve kaporta tamiratı yap; kendi aracına metalik boya, jant, GT rüzgarlık, tavan bagajı, turbo ve nitro yükseltmeleri tak.
-  • Gölet Balıkçılığı & Ev Dekorasyonu: Sultanbeyli Göleti iskelesinden 5 farklı balık türü yakala; No:48 evini koltuk takımı, akvaryum ve bahçe mangalıyla yenile.
-  • 6 Bölümlük 32 Hikâye Görevi + 5 Oynanabilir Spor + Atış Poligonu: 1v1 Tenis, 3v3 Halı Saha Futbolu, 2v2 Basketbol, 2v2 Voleybol, 50m Yüzme & Tramplen Dalışı ve 4 silahlı / 4 modlu Aydos Atış Poligonu; Taksi, Pizza, Temizlik ve Ev Boyama yan işleriyle kazan.
-  • 10 Türkçe & 6 İngilizce Seslendirme: Yaşa ve cinsiyete uygun konuşan komşular, gerçekçi animasyonlar, araba/bisiklet/motosiklet sürüşü ve akşam 18:30'dan itibaren yanan sokak lambaları.
-  • Reklamsız & Çevrimdışı Oynanabilir: İnternet bağlantısı gerekmeden dilediğin yerde oyna; oyun içi Öneri sekmesinden fikrini yaz, sıradaki güncellemeleri birlikte şekillendirelim!
+  • Geniş Yaşayan 3D Açık Dünya: 8 ana cadde, 5 katlı Hamidiye Atlas AVM, çalışan 4 istasyonlu M5 Metro, para üstü vermeli İstanbul Dolmuş hattı, dinamik sokak olayları, trafik devriyesi, gece yarışları & drift.
+  • CS:GO Hissiyatlı 4v4 Taktik Arena (FPS & TPS): Eldivenli 1. şahıs eller, 3 aşamalı şarjör & silah inceleme animasyonları, öğrenilebilir sprey kontrolü, dinamik nişangah, 6 silah, C4 kurma/çözme, sis/flaş/HE bombaları ve akıllı botlar.
+  • 5 Canlı Spor Mini Oyunu: Akıcı koşu ve şut animasyonlarıyla 2v2 Basketbol, 3v3 Halı Saha Futbolu, 2v2 Voleybol, 1v1 Tenis ve 50m Yüzme & Tramplen Dalışı.
+  • Kendi İşletmen, Villa Emlak, Tarım & Oto Tamir: Kafe, Dönerci ve Oto Yıkama aç; Gölet Evi, Rezidans ve Aydos Villası satın al; Aydos Çiftliği'nde üretim yap; No:73 Garaj'da aracını boya, turbo ve nitro tak.
+  • Evcil Hayvan & Komşu Dostlukları: Arabana binip top getiren köpek/kedi sahiplen; komşularla arkadaş ol ve 4v4 takımına davet et; bulut yedeğiyle kaydını güvende tut.
+  • Reklamsız & Çevrimdışı Oynanabilir: Sıfır zorunlu reklam; oynanış dengesini bozmayan isteğe bağlı kalıcı VIP kozmetik paketleri (4v4 Silah Skinleri, Lüks Garaj & Altın Yat, VIP Evcil Hayvan Aksesuarları).
 TEXT
 
 desc_en = <<~TEXT.strip
-  Our World is a vibrant, living 3D open-world life, farming, auto-repair, driving, sports, and shooting range game built to grow together with its community!
+  Our World is a vibrant, living 3D open-world life, farming, auto-repair, driving, sports, and 4v4 tactical arena game built to grow together with its community!
 
-  Explore a sprawling handcrafted neighborhood stretching from 8 bustling avenues to Aydos Green Valley Farm, Sultanbeyli Lake, and Aydos Shooting Range. Plant & harvest crops, raise cows, sheep, and chickens, repair & tune cars on a hydraulic garage lift, fish off the lakeside pier, decorate your home, and jump into 5 playable sports anytime!
+  Explore a sprawling handcrafted neighborhood stretching from 8 bustling avenues and 5-level Atlas Mall to Aydos Farm Valley, Sultanbeyli Lake, and the 4v4 Tactical Arena. Run your own shops, own luxury villas, race at midnight, cruise the lake by speedboat, adopt a pet companion, and jump into 5 playable sports anytime!
 
   KEY FEATURES:
-  • Living 3D Open World: Roam 8 connected avenues, Aydos Farm Valley, Sultanbeyli Lake & Pine Grove, Clock Tower Plaza, swimmable pool, tea garden, and enterable interiors.
-  • Farming, Livestock & Village Market: Grow sunflowers, tomatoes, peppers, and strawberries across 16 beds; milk cows, shear sheep, collect eggs, and sell fresh harvest at the village stand.
-  • No:73 Auto Garage, Tuning & Car Wash: Raise customer cars on a hydraulic lift for 3-step repairs, customize your car with metallic paints, rims, GT spoiler, roof rack, turbo & nitro upgrades, and visit the drive-through car wash.
-  • Lake Fishing & Home Decor: Cast off Sultanbeyli Lake Pier to catch 5 fish species, upgrade your No:48 home with luxury furniture & aquarium, and grill on your backyard mangal.
-  • 6-Chapter Story (32 Missions) + 5 Playable Sports + Shooting Range: Jump anytime into 1v1 Clay Tennis, 3v3 Football, 2v2 Basketball, 2v2 Volleyball, 50m Swimming & Acrobatic Diving, and 4-weapon / 4-mode Aydos Shooting Range, plus Taxi, Pizza, Cleanup & Painting jobs.
-  • Expressive Multi-Voice Audio (EN & TR): 6 English and 10 Turkish voices for talking neighbors & range callouts, lifelike animations, multi-vehicle driving, and glowing streetlamps & headlights after dusk.
-  • Ad-Free & Offline Playable: Enjoy the entire neighborhood offline with zero ads or paywalls, and share feature ideas via the in-game Suggestions tab!
+  • Living 3D Open World: 8 avenues, Atlas Mall, working 4-station M5 Metro, Istanbul Dolmuş driver shifts, 6 dynamic street events, traffic patrols, midnight races & drift attacks.
+  • CS:GO-Style 4v4 Tactical Arena (FPS & TPS): Gloved 1st-person hands, 3-stage tactical reloads & weapon inspect, first-shot accuracy, learnable spray patterns, dynamic enemy crosshair, 6 weapons, C4 plant/defuse, utility grenades & smart crouch-peeking bots.
+  • 5 Live Sport Mini-Games: Smooth footwork & animations across 2v2 Basketball, 3v3 Football, 2v2 Volleyball, 1v1 Tennis, and 50m Swimming & Acrobatic Diving.
+  • Businesses, Villas, Farming & Auto Garage: Run a Cafe, Döner Shop & Car Wash; own & rent out 3 homes/villas; farm & craft goods; repair & tune cars on a hydraulic lift.
+  • Pet Companion, Neighbor Squads & Cloud Backup: Adopt a Dog or Cat that rides in your car & plays fetch, invite friends to your 4v4 squad, and back up progress with a recovery code.
+  • Ad-Free & Offline Playable: Zero forced ads, plus optional permanent VIP cosmetic packs (4v4 Tactical Weapon Skins, Luxury Garage & Golden Yacht, VIP Pet Accessories) with zero pay-to-win.
 TEXT
 
 whats_new_tr = <<~WN.strip
-  • YENİ: Yaşayan Şehir, M5 Metro & İstanbul Dolmuş Şoförlüğü! 6 dinamik sokak olayı (yolda kalan sürücüye akü yardımı, kaçan kedi kurtarma, %50 pazar indirimi, acil eczane, sokak müzisyeni), aktif trafik devriyesi & hız radarı, çalışan 4 istasyonlu M5 Metro ve para üstü vermeli Dolmuş hattı!
-  • YENİ: Aydos Gece Yarışları, Drift & Gölet Sürat Teknesi! 20:00+ Neon Oto Buluşması'nda 1v1 rakip yarışı, gece sprinti ve ×4 kombolu Drift Mücadelesi; Sultanbeyli Göleti'nde tekne sürüşü, Gizli Ada hazinesi ve su parkuru!
-  • YENİ: Kendi İşini Kur, Villa Emlak, Evcil Hayvan, Parkur & Fotoğrafçılık! Kafe/Dönerci/Oto Yıkama işlet, 3 yeni ev/villa al & kiraya ver, arabaya binip top getiren köpek/kedi sahiplen, komşularını 4v4 takımına davet et, 3 parkuru ve 8 fotoğraf görevini tamamla!
+  • YENİ CS:GO Hissiyatlı 4v4 Taktik Arena: Eldivenli 1. şahıs taktik kollar, silah çekme, 3 aşamalı şarjör değiştirme ve silah inceleme (F) animasyonları! İlk mermi isabeti, öğrenilebilir sprey kontrolü, yumuşak geri tepme toparlanması, düşmanda kırmızıya dönen dinamik nişangah, 3B mermi delikleri ve çömelerek çatışan/şarjör değiştiren botlar!
+  • YENİ Akıcı Spor Koşu Animasyonları: Basketbol, Futbol, Voleybol ve Tenis maçlarında ayak kayması giderildi, şut/pas sonrası koşuya geçişler yumuşatıldı ve NPC dönüşleri ivmelendirildi.
+  • YENİ VIP Kozmetik & Lüks Mağaza (İsteğe Bağlı, Kalıcı): 4v4 Taktik Arena için 4 özel silah skini, Aracın için VIP metalik boyalar + neon alt aydınlatma + ücretsiz Altın Yat ve Evcil Hayvanın için 3B Altın Taç, Papyon & Kraliyet Kulübesi!
+  • Bulut Kayıt Yedeği, İlerleme Hedefleri & Mobil İyileştirmeler: Kurtarma kodlu bulut yedeği, aktivite rehberi, HUD düzenlemeleri ve performans optimizasyonları.
 WN
 
 whats_new_en = <<~WN.strip
-  • NEW: Living City, M5 Metro & Istanbul Dolmuş! 6 dynamic street events (stranded car jump-start, lost cat rescue, 50% flash sale, urgent pharmacy, street busker), active traffic patrol & speed radars with Pay Fine, working 4-station M5 Metro & Istanbul Dolmuş driver shift!
-  • NEW: Aydos Night Racing, Drift & Lake Speedboat! 20:00+ Neon Auto Meet with 1v1 AI rival races, midnight sprint & ×4 Drift Score Attack, plus Sultanbeyli Lake speedboat cruising, Hidden Island chest & 8-buoy water slalom!
-  • NEW: Businesses, Villas, Pet Companion, Parkour & Photography! Run a Cafe/Döner/Car Wash with hired staff, buy & rent out 3 homes/villas, adopt a Dog or Cat that rides in your car & plays fetch, invite neighbors to your 4v4 squad, and conquer 3 parkours, 8 photo quests & 20 hidden memories!
+  • NEW CS:GO-Style 4v4 Tactical Arena: Gloved 1st-person hands, snappy weapon draw, 3-stage tactical reload & weapon inspect (F)! Crisp first-shot accuracy, learnable spray pattern, smooth recoil recovery, enemy-red dynamic crosshair, 3D bullet holes & crouch-peeking/reloading bots!
+  • NEW Smooth Sport Running Animations: Eliminated foot sliding across Basketball, Football, Volleyball & Tennis, smoothed shot/pass-to-run transitions, and added natural NPC acceleration/braking.
+  • NEW VIP Cosmetic & Luxury Store (Optional Permanent Packs): Unlock 4 luxury 4v4 weapon skins, mirror-gloss VIP car finishes + neon underglow + free Golden Yacht on Sultanbeyli Lake, and 3D Golden Crown, Bowtie & Royal Pet House for your pet!
+  • Cloud Save Backup, Progression Goals & Mobile Polish: Recovery-code cloud backup, activity directory, HUD layout fixes & mobile performance optimizations.
 WN
 
 version_locs = {
   "tr" => {
     whatsNew: whats_new_tr,
-    promotionalText: "YENİ 5 katlı Hamidiye Atlas AVM (18 mağaza, sinema, yemek katı), Havadis & Kadife Sokakları, zeki NPC'ler, 32 hikâye görevi ve 5 spor tek açık dünyada!",
+    promotionalText: "YENİ CS:GO hissiyatlı 4v4 Taktik Arena, akıcı spor koşu animasyonları, VIP Kozmetik Mağaza ve Bulut Yedek — reklamsız açık dünya!",
     description: desc_tr,
     keywords: "sürüş,tamir,balık,tenis,futbol,basketbol,voleybol,yüzme,simülasyon,şehir,mahalle,çevrimdışı,offline",
     supportUrl: "https://dogusipeksac.com",
@@ -295,7 +295,7 @@ version_locs = {
   },
   "en-US" => {
     whatsNew: whats_new_en,
-    promotionalText: "NEW 5-level Atlas Mall (18 stores, cinema, food court), 2 new streets, smart NPCs, 32 missions, Aydos Farm, Garage & 5 live sports — ad-free & offline!",
+    promotionalText: "NEW CS:GO-style 4v4 Tactical Arena, smooth sport animations, optional VIP Cosmetic Store & Cloud Backup — ad-free open world!",
     description: desc_en,
     keywords: "sandbox,garage,car,fishing,tennis,football,basketball,volleyball,swimming,shooting,town,city,offline",
     supportUrl: "https://dogusipeksac.com",
@@ -303,7 +303,7 @@ version_locs = {
   },
   "en-GB" => {
     whatsNew: whats_new_en,
-    promotionalText: "NEW 5-level Atlas Mall (18 stores, cinema, food court), 2 new streets, smart NPCs, 32 missions, Aydos Farm, Garage & 5 live sports — ad-free & offline!",
+    promotionalText: "NEW CS:GO-style 4v4 Tactical Arena, smooth sport animations, optional VIP Cosmetic Store & Cloud Backup — ad-free open world!",
     description: desc_en,
     keywords: "istanbul,motor,bisiklet,taksi,pizza,soccer,diving,range,target,crops,market,decor,story,rpg,quest",
     supportUrl: "https://dogusipeksac.com",
@@ -333,14 +333,19 @@ end
 
 # 4. Update App Store Review Detail
 review_notes = <<~NOTES.strip
-  Our World (Bizim Dünyamız) is an offline-playable, ad-free 3D open-world neighborhood life, farming, auto-repair, driving, and sports game. No account, login, or in-app purchases are required.
+  Our World (Bizim Dünyamız) is an offline-playable, ad-free 3D open-world neighborhood life, farming, auto-repair, driving, sports, and 4v4 tactical arena game. No account or login is required.
 
   How to review:
-  1. Launch the app. The living open-world Main Menu opens over a live 3D camera tour of the neighborhood — tap "Mahalleye Gir / Enter Neighborhood" (or pick any District / Sport directly).
-  2. Use the left virtual joystick to walk, drag the right side of the screen to orbit the camera, and tap Sprint/Jump/Interact buttons on the right.
-  3. Follow the 32-mission story tracker or explore freely: drive cars/bikes/motorcycles, farm & raise animals at Aydos Farm, repair & tune cars at No:73 Auto Garage, fish at Sultanbeyli Lake, jump anytime into playable Tennis, 3v3 Football, 2v2 Basketball, 2v2 Volleyball, 50m Swimming/Diving, or the 4v4 Tactical Arena (closed arena bot-vs-bot cartoon/fantasy tactical match — weapons are strictly scoped inside the walled arena with zero open-world NPC or animal targeting).
-  4. Open Menu -> Settings & World to switch language (Turkish with 10 voices / English with 6 voices), graphics tier, voiceover toggle, Invert Y, large subtitles, or Day/Evening/Night time.
-  5. No ads, no IAP, no user accounts, no direct user-to-user messaging. The optional Phone -> Ideas tab is a moderated developer feedback box. Firebase Crashlytics is used for crash diagnostics only (no Analytics / no IDFA / no tracking).
+  1. Launch the app and tap "Mahalleye Gir / Enter Neighborhood" from the live 3D Main Menu.
+  2. Walk/drive freely, play Basketball, Football, Volleyball, Tennis, Swimming/Diving, or enter the walled 4v4 Tactical Arena (cartoon/fantasy closed-arena bot match with zero open-world targeting).
+  3. How to test the 3 new optional Non-Consumable In-App Purchases (purely cosmetic/luxury):
+     - Open Phone (bottom-left) -> Stats tab -> tap "★ VIP Mağaza / ★ VIP Store" (also accessible from the top-right "Şehir / Hub" button -> "★ VIP Mağaza", or inside 4v4 Tactical Arena Buy Menu -> "★ VIP Silah Skinleri").
+     - The 3 Non-Consumable products are:
+       (a) com.dogusipeksac.ourworld.tactical_weapon_skins (4 luxury weapon finishes for 4v4 Tactical Arena)
+       (b) com.dogusipeksac.ourworld.luxury_garage_boat (3 VIP metallic car finishes + neon underglow + free Golden Yacht on Sultanbeyli Lake)
+       (c) com.dogusipeksac.ourworld.vip_pet_accessories (3D Golden Crown, Gold Collar & Bowtie, Royal Doghouse roof & Golden Fetch Ball for adopted pets)
+     - A "Satın Alımları Geri Yükle / Restore Purchases" button is permanently available in the bottom-right of the VIP Store panel.
+  4. No ads, no user accounts, no direct user-to-user messaging. Firebase Crashlytics & anonymous Cloud Backup recovery code only; no IDFA or cross-app tracking.
 NOTES
 
 _, rev_get = api_req("GET", "https://api.appstoreconnect.apple.com/v1/appStoreVersions/#{ver_id}/appStoreReviewDetail")
@@ -522,8 +527,8 @@ if ATTACH_BUILD
     bbl_map = {}
     (bbl["data"] || []).each { |l| bbl_map[l.dig("attributes", "locale")] = l["id"] }
     what_to_test = {
-      "tr" => "v#{VERSION_STR} Build #{BUILD_NUM || '15'}: Dev Açık Dünya Güncellemesi — 6 dinamik sokak olayı, trafik devriyesi/hız radarı, çalışan M5 Metro & Dolmuş, Aydos Gece Yarışları & Drift, Gölet Teknesi & Gizli Ada, 3 işletme, 3 villa/ev, komşu buluşmaları & evcil köpek/kedi, 3 parkur & 8 fotoğraf görevi!",
-      "en-US" => "v#{VERSION_STR} Build #{BUILD_NUM || '15'}: Mega Open-World Update — 6 street events, traffic patrol/speed radars, working M5 Metro & Dolmuş, Aydos Night Racing & Drift, Lake Speedboat & Hidden Island, 3 businesses, 3 homes/villas, neighbor squads & pet dog/cat, 3 parkours & 8 photo quests!"
+      "tr" => "v#{VERSION_STR} Build #{BUILD_NUM || '18'}: CS:GO hissiyatlı 4v4 Taktik Arena (1. şahıs eller, 3 aşamalı şarjör, silah inceleme F, sprey kontrolü, dinamik nişangah), ayak kaymasız spor koşu animasyonları, 3 kalıcı VIP Kozmetik & Lüks IAP paketi (Restore destekli) ve Bulut Kayıt Yedeği!",
+      "en-US" => "v#{VERSION_STR} Build #{BUILD_NUM || '18'}: CS:GO-style 4v4 Tactical Arena (gloved FPS hands, 3-stage reload, weapon inspect F, spray control, dynamic crosshair), reworked sport running animations, 3 permanent VIP Cosmetic & Luxury IAP packs (with Restore Purchases) & Cloud Save Backup!"
     }
     what_to_test.each do |loc, text|
       if bbl_map[loc]
@@ -564,6 +569,27 @@ if ATTACH_BUILD
           }
         })
         if check!("Add AppStoreVersion to ReviewSubmission", c_item, r_item)
+          # Also submit all READY_TO_SUBMIT Non-Consumable IAPs alongside this App Store version
+          _, iap_list = api_req("GET", "https://api.appstoreconnect.apple.com/v1/apps/#{APP_ID}/inAppPurchasesV2?limit=50")
+          (iap_list["data"] || []).each do |iap|
+            iap_id = iap["id"]
+            iap_pid = iap.dig("attributes", "productId")
+            iap_state = iap.dig("attributes", "state")
+            if iap_state == "READY_TO_SUBMIT"
+              c_isub, r_isub = api_req("POST", "https://api.appstoreconnect.apple.com/v1/inAppPurchaseSubmissions", {
+                data: {
+                  type: "inAppPurchaseSubmissions",
+                  relationships: {
+                    inAppPurchaseV2: { data: { type: "inAppPurchases", id: iap_id } }
+                  }
+                }
+              })
+              check!("Submit IAP #{iap_pid} (#{iap_id}) with v#{VERSION_STR}", c_isub, r_isub)
+            else
+              puts "[IAP] #{iap_pid} (#{iap_id}) state=#{iap_state}"
+            end
+          end
+
           c_fin, r_fin = api_req("PATCH", "https://api.appstoreconnect.apple.com/v1/reviewSubmissions/#{sub_id}", {
             data: { type: "reviewSubmissions", id: sub_id, attributes: { submitted: true } }
           })

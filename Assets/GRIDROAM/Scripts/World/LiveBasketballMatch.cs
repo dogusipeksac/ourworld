@@ -98,6 +98,9 @@ namespace OurWorld.World
         {
             _gold = goldTeam;
             _navy = navyTeam;
+            // Court athletes always use the speed-locked procedural gait (see ProceduralHumanoid.SportLocomotion).
+            ProceduralHumanoid.SetSportMatchRigs(_gold, sportLocomotion: true, fullRatePose: false);
+            ProceduralHumanoid.SetSportMatchRigs(_navy, sportLocomotion: true, fullRatePose: false);
             _ball = ball;
             _ballShadow = shadow;
             _scoreboard = scoreboard;
@@ -155,12 +158,16 @@ namespace OurWorld.World
             if (_gold != null && _gold.Length >= 2)
             {
                 _gold[0].transform.localPosition = new Vector3(-2.0f, 0f, -2.0f);
+                _gold[0].SportCourtVelocity = Vector3.zero;
                 _gold[1].transform.localPosition = new Vector3(2.8f, 0f, 2.0f);
+                _gold[1].SportCourtVelocity = Vector3.zero;
             }
             if (_navy != null && _navy.Length >= 2)
             {
                 _navy[0].transform.localPosition = new Vector3(-1.4f, 0f, 2.8f);
+                _navy[0].SportCourtVelocity = Vector3.zero;
                 _navy[1].transform.localPosition = new Vector3(2.2f, 0f, 4.6f);
+                _navy[1].SportCourtVelocity = Vector3.zero;
             }
 
             _offenseTeam = offenseTeam;
@@ -204,6 +211,9 @@ namespace OurWorld.World
             }
 
             player.SetSeatedState(true);
+            if (player.Humanoid != null) player.Humanoid.SportLocomotion = true;
+            ProceduralHumanoid.SetSportMatchRigs(_gold, sportLocomotion: true, fullRatePose: true);
+            ProceduralHumanoid.SetSportMatchRigs(_navy, sportLocomotion: true, fullRatePose: true);
             _cameraRig = FindAnyObjectByType<ThirdPersonCameraRig>();
             if (_cameraRig != null)
             {
@@ -228,9 +238,12 @@ namespace OurWorld.World
                 _player.Humanoid?.SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f, 0f, 0f, 0f);
                 _player.Humanoid?.SetLookAtPoint(false, Vector3.zero);
                 _player.Humanoid?.SetLocomotion(0f, true, 0f);
+                if (_player.Humanoid != null) _player.Humanoid.SportLocomotion = false;
                 _player.SetSeatedState(false);
             }
             _player = null;
+            ProceduralHumanoid.SetSportMatchRigs(_gold, sportLocomotion: true, fullRatePose: false);
+            ProceduralHumanoid.SetSportMatchRigs(_navy, sportLocomotion: true, fullRatePose: false);
             _matchOver = false;
             _isChargingShot = false;
             _shotCharge = 0f;
@@ -826,14 +839,26 @@ namespace OurWorld.World
             if (speed > 0.05f)
             {
                 localDir.Normalize();
+                Vector3 prevLocalPos = _playerLocalPos;
                 _playerLocalPos += localDir * (speed * dt);
                 _playerLocalPos.x = Mathf.Clamp(_playerLocalPos.x, -HalfW + 0.65f, HalfW - 0.65f);
                 _playerLocalPos.z = Mathf.Clamp(_playerLocalPos.z, -HalfL + 0.85f, HalfL - 0.85f);
-                worldDir = transform.TransformDirection(localDir);
+                // Legs follow the distance actually covered: pushing into the sideline must not run in place.
+                Vector3 actualMove = _playerLocalPos - prevLocalPos;
+                speed = Mathf.Min(speed, actualMove.magnitude / Mathf.Max(0.0001f, dt));
+                worldDir = actualMove.sqrMagnitude > 1e-6f ? transform.TransformDirection(actualMove.normalized) : transform.TransformDirection(localDir);
             }
 
             // Face basket when holding ball, or face movement/ball otherwise
-            Vector3 facePoint = PlayerHasBall ? new Vector3(0f, 0f, RimZ) : (speed > 0.2f ? _playerLocalPos + localDir * 2f : _ballPos);
+            // Dribbling keeps the rim in view, but a hard run away from it turns the body into the run (a 5 m/s
+            // backpedal read as the player sliding backwards); a slow back-dribble still faces the rim.
+            Vector3 rimLocal = new Vector3(0f, 0f, RimZ);
+            Vector3 toRim = rimLocal - _playerLocalPos;
+            toRim.y = 0f;
+            bool runningAwayFromRim = speed > 2.4f && toRim.sqrMagnitude > 0.01f && Vector3.Dot(localDir, toRim.normalized) < -0.3f;
+            Vector3 facePoint = PlayerHasBall && !runningAwayFromRim
+                ? rimLocal
+                : (speed > 0.2f ? _playerLocalPos + localDir * 2f : _ballPos);
             Vector3 look = facePoint - _playerLocalPos;
             look.y = 0f;
             if (look.sqrMagnitude > 0.02f)
@@ -885,9 +910,15 @@ namespace OurWorld.World
             for (int i = 0; i < 2; i++)
             {
                 if (_gold[i] != null && _gold[i].gameObject.activeSelf)
+                {
+                    _gold[i].SportCourtVelocity = Vector3.zero;
                     _gold[i].SetLocomotion(0f, true, 0f, _gold[i].transform.forward, sampleGround: false);
+                }
                 if (_navy[i] != null && _navy[i].gameObject.activeSelf)
+                {
+                    _navy[i].SportCourtVelocity = Vector3.zero;
                     _navy[i].SetLocomotion(0f, true, 0f, _navy[i].transform.forward, sampleGround: false);
+                }
             }
         }
 
@@ -895,24 +926,23 @@ namespace OurWorld.World
         {
             localTarget.x = Mathf.Clamp(localTarget.x, -HalfW + 0.8f, HalfW - 0.8f);
             localTarget.z = Mathf.Clamp(localTarget.z, -HalfL + 0.9f, HalfL - 0.9f);
-            Vector3 pos = hum.transform.localPosition;
-            Vector3 delta = localTarget - pos;
-            delta.y = 0f;
-            float dist = delta.magnitude;
-            float spd = 0f;
+            Vector3 pos = hum.SteerCourtMove(hum.transform.localPosition, localTarget, maxSpeed, 4.2f, dt,
+                out float spd, out Vector3 moveDir);
             Vector3 wDir = hum.transform.forward;
-
-            if (dist > 0.14f)
+            if (spd > 0.01f)
             {
-                spd = Mathf.Min(maxSpeed, dist * 4.2f);
-                Vector3 dir = delta / dist;
-                pos += dir * (spd * dt);
                 hum.transform.localPosition = pos;
-                wDir = transform.TransformDirection(dir);
+                wDir = transform.TransformDirection(moveDir);
             }
 
             Vector3 look = faceTarget - pos;
             look.y = 0f;
+            // Defenders shuffle/backpedal while facing their man, but a fast recovery run away from the face target
+            // turns into a real forward run instead of a high-speed moonwalk.
+            if (spd > 2.2f && look.sqrMagnitude > 0.01f && Vector3.Dot(moveDir, look.normalized) < -0.35f)
+            {
+                look = moveDir;
+            }
             if (look.sqrMagnitude > 0.01f)
             {
                 hum.transform.localRotation = Quaternion.Slerp(

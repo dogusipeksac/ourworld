@@ -22,6 +22,7 @@ namespace OurWorld.World
 
         private Transform _petRoot;
         private SkeletalClipPlayer _skel;
+        private GameObject _vipAccessoriesRoot;
         private GameObject _doghouseGo;
         private GameObject _fetchBallGo;
         private Vector3 _ballPos;
@@ -35,6 +36,7 @@ namespace OurWorld.World
         public string PetKind => SaveManager.Instance != null && SaveManager.Instance.Data != null ? SaveManager.Instance.Data.petKind : string.Empty;
         public bool HasDoghouse => SaveManager.Instance != null && SaveManager.Instance.Data != null && SaveManager.Instance.Data.petHasDoghouse;
         public int Affection => SaveManager.Instance != null && SaveManager.Instance.Data != null ? SaveManager.Instance.Data.petAffection : 0;
+        public static bool HasVipAccessories => SaveManager.Instance != null && SaveManager.Instance.Data != null && SaveManager.Instance.Data.ownsIapVipPetAccessories;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Instance = null;
@@ -144,9 +146,11 @@ namespace OurWorld.World
             if (_fetchBallGo != null) Destroy(_fetchBallGo);
             _fetchBallGo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             _fetchBallGo.name = "PetFetchTennisBall";
-            _fetchBallGo.transform.localScale = Vector3.one * 0.22f;
+            _fetchBallGo.transform.localScale = Vector3.one * (HasVipAccessories ? 0.25f : 0.22f);
             Destroy(_fetchBallGo.GetComponent<Collider>());
-            _fetchBallGo.GetComponent<Renderer>().sharedMaterial = MakeMat(new Color(0.78f, 0.98f, 0.18f), new Color(0.68f, 0.90f, 0.12f) * 1.1f);
+            _fetchBallGo.GetComponent<Renderer>().sharedMaterial = HasVipAccessories
+                ? MakeMat(new Color(1.00f, 0.84f, 0.22f), new Color(1.00f, 0.78f, 0.16f) * 1.45f)
+                : MakeMat(new Color(0.78f, 0.98f, 0.18f), new Color(0.68f, 0.90f, 0.12f) * 1.1f);
 
             _ballPos = ft.position + Vector3.up * 1.35f + ft.forward * 0.8f;
             _ballVel = ft.forward * 11.5f + Vector3.up * 4.8f;
@@ -198,6 +202,82 @@ namespace OurWorld.World
             collar.transform.localScale = new Vector3(0.24f, 0.04f, 0.24f);
             Destroy(collar.GetComponent<Collider>());
             collar.GetComponent<Renderer>().sharedMaterial = MakeMat(new Color(0.18f, 0.88f, 0.82f), new Color(0.14f, 0.80f, 0.74f) * 0.8f);
+
+            RefreshVipAccessories();
+        }
+
+        public void RefreshVipAccessories()
+        {
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            bool vip = d != null && d.ownsIapVipPetAccessories;
+
+            if (_petRoot != null)
+            {
+                if (_vipAccessoriesRoot != null) Destroy(_vipAccessoriesRoot);
+                if (vip && (d.equipVipPetCrown || d.equipVipPetCollarBowtie))
+                {
+                    _vipAccessoriesRoot = new GameObject("VipPetAccessoriesRoot");
+                    _vipAccessoriesRoot.transform.SetParent(_petRoot, false);
+
+                    Material goldMat = MakeMat(new Color(1.00f, 0.82f, 0.22f), new Color(0.45f, 0.32f, 0.05f));
+                    Material rubyMat = MakeMat(new Color(0.92f, 0.16f, 0.28f), new Color(0.48f, 0.06f, 0.12f));
+                    bool isCat = PetKind == "cat";
+
+                    if (d.equipVipPetCrown)
+                    {
+                        float headY = isCat ? 0.58f : 0.78f;
+                        float headZ = isCat ? 0.28f : 0.38f;
+                        GameObject band = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                        band.name = "VipCrownBand";
+                        Destroy(band.GetComponent<Collider>());
+                        band.transform.SetParent(_vipAccessoriesRoot.transform, false);
+                        band.transform.localPosition = new Vector3(0f, headY, headZ);
+                        band.transform.localScale = new Vector3(0.16f, 0.04f, 0.16f);
+                        band.GetComponent<Renderer>().sharedMaterial = goldMat;
+
+                        for (int p = -1; p <= 1; p++)
+                        {
+                            GameObject jewel = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                            jewel.name = "VipCrownJewel_" + p;
+                            Destroy(jewel.GetComponent<Collider>());
+                            jewel.transform.SetParent(_vipAccessoriesRoot.transform, false);
+                            jewel.transform.localPosition = new Vector3(p * 0.055f, headY + 0.06f, headZ + (p == 0 ? 0.04f : -0.02f));
+                            jewel.transform.localScale = Vector3.one * (p == 0 ? 0.055f : 0.042f);
+                            jewel.GetComponent<Renderer>().sharedMaterial = p == 0 ? rubyMat : goldMat;
+                        }
+                    }
+
+                    if (d.equipVipPetCollarBowtie)
+                    {
+                        float neckY = isCat ? 0.35f : 0.49f;
+                        GameObject goldRing = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                        goldRing.name = "VipGoldCollar";
+                        Destroy(goldRing.GetComponent<Collider>());
+                        goldRing.transform.SetParent(_vipAccessoriesRoot.transform, false);
+                        goldRing.transform.localPosition = new Vector3(0f, neckY, 0.23f);
+                        goldRing.transform.localScale = new Vector3(0.265f, 0.05f, 0.265f);
+                        goldRing.GetComponent<Renderer>().sharedMaterial = goldMat;
+
+                        for (int s = -1; s <= 1; s += 2)
+                        {
+                            GameObject wing = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                            wing.name = s < 0 ? "VipBowtieL" : "VipBowtieR";
+                            Destroy(wing.GetComponent<Collider>());
+                            wing.transform.SetParent(_vipAccessoriesRoot.transform, false);
+                            wing.transform.localPosition = new Vector3(s * 0.055f, neckY - 0.02f, 0.36f);
+                            wing.transform.localRotation = Quaternion.Euler(0f, 0f, s * 16f);
+                            wing.transform.localScale = new Vector3(0.09f, 0.065f, 0.04f);
+                            wing.GetComponent<Renderer>().sharedMaterial = rubyMat;
+                        }
+                    }
+                }
+            }
+
+            if (HasDoghouse)
+            {
+                if (_doghouseGo != null) { Destroy(_doghouseGo); _doghouseGo = null; }
+                BuildDoghouseVisual();
+            }
         }
 
         private void BuildDoghouseVisual()
@@ -207,15 +287,20 @@ namespace OurWorld.World
             _doghouseGo.transform.SetParent(transform, false);
             _doghouseGo.transform.position = DoghousePos;
 
-            Material wood = MakeMat(new Color(0.62f, 0.40f, 0.22f));
-            Material roofRed = MakeMat(new Color(0.82f, 0.22f, 0.18f));
+            bool vip = HasVipAccessories;
+            Material wood = MakeMat(vip ? new Color(0.95f, 0.92f, 0.86f) : new Color(0.62f, 0.40f, 0.22f));
+            Material roofMat = vip
+                ? MakeMat(new Color(0.98f, 0.78f, 0.20f), new Color(0.32f, 0.22f, 0.03f))
+                : MakeMat(new Color(0.82f, 0.22f, 0.18f));
             Material dark = MakeMat(new Color(0.10f, 0.08f, 0.08f));
-            Material bowlMat = MakeMat(new Color(0.20f, 0.78f, 0.86f));
+            Material bowlMat = vip
+                ? MakeMat(new Color(1.00f, 0.84f, 0.24f), new Color(0.35f, 0.24f, 0.04f))
+                : MakeMat(new Color(0.20f, 0.78f, 0.86f));
 
             MakeBox(_doghouseGo.transform, "Cabin", new Vector3(0f, 0.48f, 0f), new Vector3(1.1f, 0.92f, 1.25f), wood, true);
             MakeBox(_doghouseGo.transform, "Doorway", new Vector3(0f, 0.36f, 0.63f), new Vector3(0.48f, 0.62f, 0.06f), dark, false);
-            MakeBox(_doghouseGo.transform, "RoofL", new Vector3(-0.34f, 1.06f, 0f), new Vector3(0.84f, 0.10f, 1.45f), roofRed, false).transform.localRotation = Quaternion.Euler(0f, 0f, 28f);
-            MakeBox(_doghouseGo.transform, "RoofR", new Vector3( 0.34f, 1.06f, 0f), new Vector3(0.84f, 0.10f, 1.45f), roofRed, false).transform.localRotation = Quaternion.Euler(0f, 0f, -28f);
+            MakeBox(_doghouseGo.transform, "RoofL", new Vector3(-0.34f, 1.06f, 0f), new Vector3(0.84f, 0.10f, 1.45f), roofMat, false).transform.localRotation = Quaternion.Euler(0f, 0f, 28f);
+            MakeBox(_doghouseGo.transform, "RoofR", new Vector3( 0.34f, 1.06f, 0f), new Vector3(0.84f, 0.10f, 1.45f), roofMat, false).transform.localRotation = Quaternion.Euler(0f, 0f, -28f);
 
             GameObject bowl = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             bowl.transform.SetParent(_doghouseGo.transform, false);

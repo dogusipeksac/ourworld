@@ -711,5 +711,43 @@ namespace OurWorld.Editor.Tests
             Assert.IsTrue(restored.completedParkourIds.Contains("pk_aydos_castle"));
             Assert.IsTrue(restored.completedPhotoQuestIds.Contains("photo_clocktower"));
         }
+
+        [Test]
+        public void PremiumCosmeticIap_CatalogAndPersistence_AreValid()
+        {
+            var defs = OurWorldIapCatalog.BuildProductDefinitions();
+            Assert.AreEqual(3, defs.Count, "Expected exactly 3 Non-Consumable cosmetic/luxury packs");
+            for (int i = 0; i < defs.Count; i++)
+            {
+                Assert.AreEqual(UnityEngine.Purchasing.ProductType.NonConsumable, defs[i].type);
+                Assert.IsNotNull(OurWorldIapCatalog.Find(defs[i].id));
+            }
+            Assert.IsNotNull(OurWorldIapCatalog.Find(OurWorldIapCatalog.TacticalWeaponSkinsId));
+            Assert.IsNotNull(OurWorldIapCatalog.Find(OurWorldIapCatalog.LuxuryGarageBoatId));
+            Assert.IsNotNull(OurWorldIapCatalog.Find(OurWorldIapCatalog.VipPetAccessoriesId));
+            Assert.AreEqual(5, OurWorld.World.TacticalWeaponCatalog.SkinNamesTr.Length);
+            Assert.AreEqual(5, OurWorld.World.TacticalWeaponCatalog.SkinNamesEn.Length);
+
+            SaveData sample = new SaveData
+            {
+                ownsIapTacticalWeaponSkins = true,
+                equippedTacticalWeaponSkin = 2,
+                ownsIapLuxuryGarageBoat = true,
+                equippedVipCarFinish = 1,
+                equipVipYachtTrim = true,
+                ownsIapVipPetAccessories = true,
+                equipVipPetCrown = true,
+                equipVipPetCollarBowtie = true
+            };
+            sample.processedIapOrderIds.Add("tx_test_001");
+            SaveData restored = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(sample));
+            Assert.IsTrue(restored.ownsIapTacticalWeaponSkins);
+            Assert.AreEqual(2, restored.equippedTacticalWeaponSkin);
+            Assert.IsTrue(restored.ownsIapLuxuryGarageBoat);
+            Assert.AreEqual(1, restored.equippedVipCarFinish);
+            Assert.IsTrue(restored.equipVipYachtTrim);
+            Assert.IsTrue(restored.ownsIapVipPetAccessories);
+            Assert.IsTrue(restored.processedIapOrderIds.Contains("tx_test_001"));
+        }
     }
 }

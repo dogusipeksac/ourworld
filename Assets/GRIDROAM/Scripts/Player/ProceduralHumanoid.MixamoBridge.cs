@@ -70,8 +70,57 @@ namespace OurWorld.Player
                 : MixamoBridgeMode.Locomotion;
         }
 
+        /// <summary>
+        /// Live sport matches (basketball, football, volleyball, tennis…) set this on every participant: the whole
+        /// Mixamo body then follows the procedural rig, whose gait is phase-locked to the real court speed and handles
+        /// strafing/backpedalling. Mixamo's Animator only knows forward idle/walk/run, so on a court it slid sideways
+        /// (or, for the seated match player whose Animator speed is 0, glided in Idle) and popped between
+        /// Animator legs and procedural legs on every shot/pass. Mocap sport clips still show through while they play.
+        /// </summary>
+        public bool SportLocomotion { get; set; }
+
+        /// <summary>Court-local planar velocity kept by live match movers so AI athletes accelerate, curve and brake
+        /// instead of snapping to a new heading/speed each frame (state only; the rig itself never reads it).</summary>
+        public Vector3 SportCourtVelocity { get; set; }
+
+        /// <summary>
+        /// Acceleration-limited step toward <paramref name="localTarget"/> for match AI (court-local space).
+        /// Returns the new local position; <paramref name="speed"/>/<paramref name="localDir"/> describe the real motion.
+        /// </summary>
+        public Vector3 SteerCourtMove(Vector3 localPos, Vector3 localTarget, float maxSpeed, float approachGain,
+            float dt, out float speed, out Vector3 localDir)
+        {
+            Vector3 delta = localTarget - localPos;
+            delta.y = 0f;
+            float dist = delta.magnitude;
+            Vector3 desired = dist > 0.14f ? delta * (Mathf.Min(maxSpeed, dist * approachGain) / dist) : Vector3.zero;
+            Vector3 vel = SportCourtVelocity;
+            vel.y = 0f;
+            // Brake/cut harder than we accelerate, like a real athlete planting a foot.
+            float accel = Vector3.Dot(desired, vel) < 0f || desired.sqrMagnitude < vel.sqrMagnitude ? 22f : 13f;
+            vel = Vector3.MoveTowards(vel, desired, accel * Mathf.Max(0f, dt));
+            if (vel.sqrMagnitude < 0.0004f && desired.sqrMagnitude < 0.0001f) vel = Vector3.zero;
+            SportCourtVelocity = vel;
+            speed = vel.magnitude;
+            localDir = speed > 0.0001f ? vel / speed : Vector3.zero;
+            return localPos + vel * dt;
+        }
+
+        /// <summary>Marks match athletes: sport locomotion on/off and (while the player watches/plays) full-rate posing.</summary>
+        public static void SetSportMatchRigs(ProceduralHumanoid[] team, bool sportLocomotion, bool fullRatePose)
+        {
+            if (team == null) return;
+            for (int i = 0; i < team.Length; i++)
+            {
+                if (team[i] == null) continue;
+                team[i].SportLocomotion = sportLocomotion;
+                team[i].AlwaysFullRatePose = fullRatePose;
+            }
+        }
+
         public bool NeedsProceduralRetarget(bool animatorHandlesCrouchAndRoll)
         {
+            if (SportLocomotion && !MocapActionPlaying) return true;
             if (NeedsLowerBodyProceduralRetarget(animatorHandlesCrouchAndRoll)) return true;
             if (_hasDualAction || _dualLeftWeight > 0.02f || _dualRightWeight > 0.02f) return true;
             if (_carryLoadBlend > 0.02f || _carryReleaseTimer >= 0f || _carryThrowTimer >= 0f) return true;
@@ -93,6 +142,7 @@ namespace OurWorld.Player
 
         public bool NeedsLowerBodyProceduralRetarget(bool animatorHandlesCrouchAndRoll)
         {
+            if (SportLocomotion && !MocapActionPlaying) return true;
             if (isSitting || isDrivingSeat || _autoSeatActive || _seatAmount > 0.02f || _seatedCheerTimer >= 0f) return true;
             if (_isSwimming || _cycling || _motorcyclePose) return true;
             if (_prayerStage != 0 || _prayerHandFade > 0.02f) return true;

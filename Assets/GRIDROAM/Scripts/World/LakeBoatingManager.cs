@@ -39,6 +39,10 @@ namespace OurWorld.World
 
         public bool IsBoating => _isBoating;
 
+        public static bool HasVipYacht =>
+            SaveManager.Instance != null && SaveManager.Instance.Data != null &&
+            SaveManager.Instance.Data.ownsIapLuxuryGarageBoat && SaveManager.Instance.Data.equipVipYachtTrim;
+
         private bool _isBoating;
         private bool _isSpeedboat;
         private float _boatSpeed;
@@ -136,8 +140,8 @@ namespace OurWorld.World
             deck.transform.localScale = new Vector3(4.6f, 0.16f, 2.4f);
             deck.GetComponent<Renderer>().sharedMaterial = wood;
 
-            // Moored Speedboat Visual
-            _dockVisualBoat = BuildBoatMesh(transform, "Moored_LakeSpeedboat", new Vector3(-184.5f, 0.10f, -5.2f), whiteHull, tealStripe, wood);
+            // Moored Speedboat Visual (upgrades to VIP Golden Yacht when Luxury Garage & Yacht Pack is owned)
+            RebuildDockBoatVisual();
 
             SphereCollider trigCol = dock.AddComponent<SphereCollider>();
             trigCol.isTrigger = true;
@@ -196,7 +200,27 @@ namespace OurWorld.World
             WorldPlacementValidator.AuditBuilt("LakeBoatDock", dock.transform); WorldPlacementValidator.AuditBuilt("LakeHiddenIsland", island.transform);
         }
 
-        private Transform BuildBoatMesh(Transform parent, string name, Vector3 pos, Material hull, Material stripe, Material wood)
+        public void RefreshVipYachtVisuals()
+        {
+            RebuildDockBoatVisual();
+        }
+
+        private void RebuildDockBoatVisual()
+        {
+            bool wasHidden = _dockVisualBoat != null && !_dockVisualBoat.gameObject.activeSelf;
+            if (_dockVisualBoat != null) Destroy(_dockVisualBoat.gameObject);
+            bool vip = HasVipYacht;
+            Material hull = MakeMat(vip ? new Color(0.99f, 0.98f, 0.95f) : new Color(0.96f, 0.97f, 0.99f));
+            Material stripe = vip
+                ? MakeMat(new Color(0.96f, 0.78f, 0.22f), new Color(0.35f, 0.24f, 0.04f))
+                : MakeMat(new Color(0.12f, 0.72f, 0.78f));
+            Material deckWood = MakeMat(vip ? new Color(0.46f, 0.22f, 0.10f) : new Color(0.56f, 0.36f, 0.20f));
+            _dockVisualBoat = BuildBoatMesh(transform, vip ? "Moored_VipGoldenYacht" : "Moored_LakeSpeedboat",
+                new Vector3(-184.5f, 0.10f, -5.2f), hull, stripe, deckWood, vipTrim: vip);
+            if (wasHidden && _dockVisualBoat != null) _dockVisualBoat.gameObject.SetActive(false);
+        }
+
+        private Transform BuildBoatMesh(Transform parent, string name, Vector3 pos, Material hull, Material stripe, Material wood, bool vipTrim = false)
         {
             GameObject b = new GameObject(name);
             b.transform.SetParent(parent, false);
@@ -205,22 +229,22 @@ namespace OurWorld.World
             GameObject mainHull = GameObject.CreatePrimitive(PrimitiveType.Cube);
             mainHull.transform.SetParent(b.transform, false);
             mainHull.transform.localPosition = new Vector3(0f, 0.24f, 0f);
-            mainHull.transform.localScale = new Vector3(1.75f, 0.46f, 4.1f);
+            mainHull.transform.localScale = new Vector3(vipTrim ? 1.92f : 1.75f, 0.46f, vipTrim ? 4.45f : 4.1f);
             Destroy(mainHull.GetComponent<Collider>());
             mainHull.GetComponent<Renderer>().sharedMaterial = hull;
 
             GameObject bow = GameObject.CreatePrimitive(PrimitiveType.Cube);
             bow.transform.SetParent(b.transform, false);
-            bow.transform.localPosition = new Vector3(0f, 0.28f, 2.15f);
+            bow.transform.localPosition = new Vector3(0f, 0.28f, vipTrim ? 2.32f : 2.15f);
             bow.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-            bow.transform.localScale = new Vector3(1.22f, 0.42f, 1.22f);
+            bow.transform.localScale = new Vector3(vipTrim ? 1.34f : 1.22f, 0.42f, vipTrim ? 1.34f : 1.22f);
             Destroy(bow.GetComponent<Collider>());
             bow.GetComponent<Renderer>().sharedMaterial = hull;
 
             GameObject trim = GameObject.CreatePrimitive(PrimitiveType.Cube);
             trim.transform.SetParent(b.transform, false);
             trim.transform.localPosition = new Vector3(0f, 0.46f, 0.1f);
-            trim.transform.localScale = new Vector3(1.82f, 0.12f, 3.85f);
+            trim.transform.localScale = new Vector3(vipTrim ? 1.98f : 1.82f, 0.12f, vipTrim ? 4.20f : 3.85f);
             Destroy(trim.GetComponent<Collider>());
             trim.GetComponent<Renderer>().sharedMaterial = stripe;
 
@@ -230,6 +254,28 @@ namespace OurWorld.World
             seat.transform.localScale = new Vector3(1.42f, 0.18f, 0.52f);
             Destroy(seat.GetComponent<Collider>());
             seat.GetComponent<Renderer>().sharedMaterial = wood;
+
+            if (vipTrim)
+            {
+                // VIP Yacht Windshield Arch + Glowing Cyan Stern Beacon
+                Material glass = MakeMat(new Color(0.14f, 0.72f, 0.92f), new Color(0.06f, 0.34f, 0.48f));
+                GameObject shield = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                shield.name = "VipYachtWindshield";
+                shield.transform.SetParent(b.transform, false);
+                shield.transform.localPosition = new Vector3(0f, 0.72f, 0.85f);
+                shield.transform.localRotation = Quaternion.Euler(-26f, 0f, 0f);
+                shield.transform.localScale = new Vector3(1.54f, 0.36f, 0.08f);
+                Destroy(shield.GetComponent<Collider>());
+                shield.GetComponent<Renderer>().sharedMaterial = glass;
+
+                GameObject beacon = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                beacon.name = "VipYachtBeacon";
+                beacon.transform.SetParent(b.transform, false);
+                beacon.transform.localPosition = new Vector3(0f, 0.92f, -1.95f);
+                beacon.transform.localScale = Vector3.one * 0.22f;
+                Destroy(beacon.GetComponent<Collider>());
+                beacon.GetComponent<Renderer>().sharedMaterial = MakeMat(new Color(1f, 0.86f, 0.28f), new Color(1f, 0.82f, 0.20f) * 1.6f);
+            }
 
             return b.transform;
         }
@@ -249,9 +295,10 @@ namespace OurWorld.World
             if (pm == null || pm.FootController == null) return;
 
             bool en = LocalizationService.IsEnglish;
-            bool freeWithCabin = SaveManager.Instance != null && SaveManager.Instance.Data != null &&
+            bool vipYacht = HasVipYacht;
+            bool freeWithCabin = vipYacht || (SaveManager.Instance != null && SaveManager.Instance.Data != null &&
                                  SaveManager.Instance.Data.ownedPropertyIds != null &&
-                                 SaveManager.Instance.Data.ownedPropertyIds.Contains("prop_lake_cabin");
+                                 SaveManager.Instance.Data.ownedPropertyIds.Contains("prop_lake_cabin"));
             const int rentFee = 30;
             if (!freeWithCabin && SaveManager.Instance != null && !SaveManager.Instance.TrySpend(rentFee))
             {
@@ -261,16 +308,20 @@ namespace OurWorld.World
 
             if (pm.IsDriving) pm.TryExitVehicle();
             _isBoating = true;
-            _isSpeedboat = speedboat;
+            _isSpeedboat = speedboat || vipYacht;
             _boatSpeed = 0f;
             _boatYaw = -90f;
             _slalomActive = false;
 
             if (_dockVisualBoat != null) _dockVisualBoat.gameObject.SetActive(false);
-            _boatRoot = BuildBoatMesh(transform, "ActivePlayerBoat", new Vector3(-185f, 0.10f, -5.0f),
-                MakeMat(new Color(0.97f, 0.98f, 1f)),
-                MakeMat(speedboat ? new Color(0.96f, 0.34f, 0.18f) : new Color(0.14f, 0.74f, 0.78f)),
-                MakeMat(new Color(0.56f, 0.36f, 0.20f)));
+            _boatRoot = BuildBoatMesh(transform, vipYacht ? "ActiveVipGoldenYacht" : "ActivePlayerBoat",
+                new Vector3(-185f, 0.10f, -5.0f),
+                MakeMat(vipYacht ? new Color(0.99f, 0.98f, 0.94f) : new Color(0.97f, 0.98f, 1f)),
+                vipYacht
+                    ? MakeMat(new Color(0.96f, 0.78f, 0.22f), new Color(0.35f, 0.24f, 0.04f))
+                    : MakeMat(speedboat ? new Color(0.96f, 0.34f, 0.18f) : new Color(0.14f, 0.74f, 0.78f)),
+                MakeMat(vipYacht ? new Color(0.46f, 0.22f, 0.10f) : new Color(0.56f, 0.36f, 0.20f)),
+                vipTrim: vipYacht);
             _boatRoot.rotation = Quaternion.Euler(0f, _boatYaw, 0f);
 
             pm.FootController.SetSeatedState(true);
@@ -344,7 +395,7 @@ namespace OurWorld.World
                 if (Keyboard.current.escapeKey.wasPressedThisFrame) { ExitBoatToPier(); return; }
             }
 
-            float maxSpd = _isSpeedboat ? 14.5f : 7.5f;
+            float maxSpd = _isSpeedboat ? (HasVipYacht ? 16.7f : 14.5f) : 7.5f;
             float targetSpd = move.y * maxSpd;
             _boatSpeed = Mathf.Lerp(_boatSpeed, targetSpd, 1f - Mathf.Exp(-3.2f * dt));
             float turnRate = _isSpeedboat ? 96f : 72f;

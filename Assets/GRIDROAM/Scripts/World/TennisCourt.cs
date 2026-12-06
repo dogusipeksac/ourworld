@@ -331,6 +331,9 @@ namespace OurWorld.World
             player.Humanoid?.SetTennisRacket(_playerRacket);
             _opponent.gameObject.SetActive(true);
             _opponent.SetTennisRacket(_opponentRacket);
+            if (player.Humanoid != null) player.Humanoid.SportLocomotion = true;
+            _opponent.SportLocomotion = true;
+            _opponent.AlwaysFullRatePose = true;
 
             _cameraRig = FindAnyObjectByType<ThirdPersonCameraRig>();
             if (_cameraRig != null)
@@ -367,7 +370,12 @@ namespace OurWorld.World
                 _player.Humanoid?.SetLookAtPoint(false, Vector3.zero);
                 _player.Humanoid?.SetTennisLeftHand(null);
                 _player.Humanoid?.SetTennisRacket(null);
+                if (_player.Humanoid != null) _player.Humanoid.SportLocomotion = false;
                 _player.SetSeatedState(false);
+            }
+            if (_opponent != null)
+            {
+                _opponent.AlwaysFullRatePose = false;
             }
             _player = null;
             _isChargingServe = false;
@@ -395,6 +403,10 @@ namespace OurWorld.World
             _earlyBufferQueued = false;
             _ambientPlayer.gameObject.SetActive(true);
             _opponent.gameObject.SetActive(true);
+            _ambientPlayer.SportLocomotion = true;
+            _ambientPlayer.AlwaysFullRatePose = false;
+            _opponent.SportLocomotion = true;
+            _opponent.AlwaysFullRatePose = false;
             _playerRacket.SetParent(transform, false);
             _playerRacket.gameObject.SetActive(true);
             _ambientPlayer.SetTennisRacket(_playerRacket);
@@ -911,6 +923,8 @@ namespace OurWorld.World
             _phase = Phase.Point;
             _looseBallTime = Mathf.Min(_elapsed, _flight.Duration);
             _elapsed = 0f;
+            _ambientPlayer.SportCourtVelocity = Vector3.zero;
+            _opponent.SportCourtVelocity = Vector3.zero;
             _ambientPlayer.SetLocomotion(0f, true, 0f);
             _opponent.SetLocomotion(0f, true, 0f);
         }
@@ -926,10 +940,12 @@ namespace OurWorld.World
 
             float serveX = Random.Range(-1.1f, 1.1f);
             _opponent.transform.SetLocalPositionAndRotation(new Vector3(-serveX * 0.5f, CourtSurface, -PlayerBaseline), Quaternion.Euler(0f, 180f, 0f));
+            _opponent.SportCourtVelocity = Vector3.zero;
             _opponent.SetLocomotion(0f, true, 0f);
             _opponent.ClearTennisSwing();
 
             _ambientPlayer.transform.SetLocalPositionAndRotation(new Vector3(serveX, CourtSurface, PlayerBaseline), Quaternion.identity);
+            _ambientPlayer.SportCourtVelocity = Vector3.zero;
             _ambientPlayer.SetLocomotion(0f, true, 0f);
             _ambientPlayer.ClearTennisSwing();
 
@@ -1022,13 +1038,14 @@ namespace OurWorld.World
 
                 // Player has full 2D court movement (lateral assist + manual forward/back net rush!)
                 Vector2 mv = InputHub.Instance != null ? InputHub.Instance.MoveInput : Vector2.zero;
+                float desiredZ = _playerZ;
                 if (Mathf.Abs(mv.y) > 0.14f)
                 {
-                    _playerZ = Mathf.Clamp(_playerZ + mv.y * 5.2f * dt, PlayerBaseline - 0.35f, -2.5f);
+                    desiredZ = Mathf.Clamp(_playerZ + mv.y * 5.2f * dt, PlayerBaseline - 0.35f, -2.5f);
                 }
                 else if (Mathf.Abs(_playerZ - _flight.End.z) > 0.35f)
                 {
-                    _playerZ = Mathf.MoveTowards(_playerZ, Mathf.Clamp(_flight.End.z, PlayerBaseline, -3.0f), 4.2f * dt);
+                    desiredZ = Mathf.MoveTowards(_playerZ, Mathf.Clamp(_flight.End.z, PlayerBaseline, -3.0f), 4.2f * dt);
                 }
 
                 float desiredX = Mathf.Abs(mv.x) > 0.18f
@@ -1036,7 +1053,7 @@ namespace OurWorld.World
                     : targetX;
                 // Gentle magnetic assist toward incoming ball X so mobile play feels crisp & fair!
                 float blendedTargetX = Mathf.Lerp(desiredX, targetX, 0.58f);
-                float gap = MovePlayer(blendedTargetX, _playerZ, 7.6f, dt);
+                float gap = MovePlayer(blendedTargetX, desiredZ, 7.6f, dt);
 
                 if (Mathf.Abs(mv.x) >= 0.14f) _queuedAim = Mathf.Clamp(mv.x, -1f, 1f);
                 UpdateAimReticle(show: true, targetZ: _queuedShotKind == ShotKind.DropShot ? 3.1f : 10.1f);
@@ -1074,13 +1091,13 @@ namespace OurWorld.World
             Vector2 mv2 = InputHub.Instance != null ? InputHub.Instance.MoveInput : Vector2.zero;
             if (mv2.sqrMagnitude > 0.04f)
             {
-                _playerZ = Mathf.Clamp(_playerZ + mv2.y * 4.8f * dt, PlayerBaseline - 0.35f, -2.5f);
+                float nextZ = Mathf.Clamp(_playerZ + mv2.y * 4.8f * dt, PlayerBaseline - 0.35f, -2.5f);
                 float nextX = Mathf.Clamp(PlayerX + mv2.x * 5.2f * dt, -HalfWidth, HalfWidth);
-                MovePlayer(nextX, _playerZ, 5.4f, dt);
+                MovePlayer(nextX, nextZ, 5.4f, dt);
             }
             else
             {
-                MovePlayer(0f, Mathf.MoveTowards(_playerZ, PlayerBaseline, 2.2f * dt), _elapsed > 0.28f ? 2.65f : 0f, dt);
+                MovePlayer(0f, PlayerBaseline, _elapsed > 0.28f ? 2.65f : 0f, dt);
             }
 
             // Opponent physically sprints in 2D (X & Z!) at league-scaled speed — Drop Shots & Lobs genuinely beat them!
@@ -1267,6 +1284,7 @@ namespace OurWorld.World
             if (_readyMarker != null) _readyMarker.gameObject.SetActive(false);
             HudRevision++;
             _player.Humanoid?.SetLocomotion(0f, true, 0f);
+            _opponent.SportCourtVelocity = Vector3.zero;
             _opponent.SetLocomotion(0f, true, 0f);
 
             if (playerWon)
@@ -1341,6 +1359,7 @@ namespace OurWorld.World
             HudRevision++;
 
             _opponent.transform.SetLocalPositionAndRotation(new Vector3(0f, CourtSurface, _opponentZ), Quaternion.Euler(0f, 180f, 0f));
+            _opponent.SportCourtVelocity = Vector3.zero;
             _opponent.SetLocomotion(0f, true, 0f);
             _opponent.ClearTennisSwing();
             SetPlayerPosition(0f, _playerZ);
@@ -1381,17 +1400,17 @@ namespace OurWorld.World
 
         private float MovePlayer(float targetX, float targetZ, float speed, float dt)
         {
-            float x = PlayerX;
-            float nextX = Mathf.MoveTowards(x, targetX, speed * dt);
-            float nextZ = Mathf.MoveTowards(_playerZ, targetZ, speed * dt);
-            float dx = nextX - x;
-            float dz = nextZ - _playerZ;
-            _playerZ = nextZ;
-            if (Mathf.Abs(dx) > 0.0001f || Mathf.Abs(dz) > 0.0001f) SetPlayerPosition(nextX, nextZ);
+            Vector2 cur = new Vector2(PlayerX, _playerZ);
+            Vector2 tgt = new Vector2(targetX, targetZ);
+            Vector2 next = speed > 0f ? Vector2.MoveTowards(cur, tgt, speed * dt) : cur;
+            float dx = next.x - cur.x;
+            float dz = next.y - cur.y;
+            _playerZ = next.y;
+            if (Mathf.Abs(dx) > 0.0001f || Mathf.Abs(dz) > 0.0001f) SetPlayerPosition(next.x, next.y);
             Vector3 moveVec = transform.right * dx + transform.forward * dz;
             float spd = dt > 0.0001f ? moveVec.magnitude / dt : 0f;
             _player.Humanoid?.SetLocomotion(spd, true, 0f, spd > 0.05f ? moveVec.normalized : transform.forward);
-            return Mathf.Abs(targetX - nextX);
+            return Mathf.Abs(targetX - next.x);
         }
 
         private float MoveNpc(ProceduralHumanoid npc, float targetX, float targetZ, float speed)
@@ -1402,22 +1421,24 @@ namespace OurWorld.World
                 ? Mathf.Clamp(targetZ, -HalfLength + 0.5f, -1.5f)
                 : Mathf.Clamp(targetZ, 1.5f, HalfLength - 0.5f);
             Vector3 target = new Vector3(targetX, CourtSurface, clampedZ);
-            Vector3 delta = target - pos;
-            delta.y = 0f;
-            float dist = delta.magnitude;
             float dt = Mathf.Max(0.001f, Time.deltaTime);
-            if (speed > 0f && dist > 0.02f)
+            // Smooth acceleration/braking via SteerCourtMove so tennis NPCs plant and cut instead of snapping speed.
+            Vector3 nextPos = speed > 0f
+                ? npc.SteerCourtMove(pos, target, speed, 8.0f, dt, out float spd, out Vector3 moveDir)
+                : npc.SteerCourtMove(pos, pos, 0f, 8.0f, dt, out spd, out moveDir);
+            nextPos.y = CourtSurface;
+            if (spd > 0.01f)
             {
-                float step = Mathf.Min(dist, speed * dt);
-                Vector3 dir = delta / dist;
-                pos += dir * step;
-                pos.y = CourtSurface;
-                npc.transform.localPosition = pos;
-                npc.SetLocomotion(step / dt, true, 0f, transform.TransformDirection(dir));
-                return dist - step;
+                npc.transform.localPosition = nextPos;
+                npc.SetLocomotion(spd, true, 0f, transform.TransformDirection(moveDir));
             }
-            npc.SetLocomotion(0f, true, 0f);
-            return dist;
+            else
+            {
+                npc.SetLocomotion(0f, true, 0f, npc.transform.forward);
+            }
+            Vector3 rem = target - nextPos;
+            rem.y = 0f;
+            return rem.magnitude;
         }
 
         private void SetPlayerPosition(float x, float z)

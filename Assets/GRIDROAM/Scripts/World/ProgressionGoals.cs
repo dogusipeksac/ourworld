@@ -279,18 +279,96 @@ namespace OurWorld.World
             Instance = this;
         }
 
+        private float _nextLayout;
+
         private void Update()
         {
-            if (Time.unscaledTime < _nextCheck) return;
-            _nextCheck = Time.unscaledTime + 1.5f;
+            // Visibility every frame (a menu / modal must hide the card immediately, not on the next data tick).
+            bool allowed = CardAllowedNow();
+            if (!allowed) SetCardVisible(false);
+
+            if (Time.unscaledTime >= _nextCheck)
+            {
+                _nextCheck = Time.unscaledTime + 1.5f;
+                PlayerModeController mode = PlayerModeController.Instance;
+                if (mode == null || SaveManager.Instance == null) { SetCardVisible(false); return; }
+
+                ProgressionGoals.GoalDef done = ProgressionGoals.CheckAndClaimOne();
+                if (done != null) Celebrate(mode, done);
+
+                EnsureCard();
+                RefreshCard(allowed);
+                _nextLayout = 0f;
+            }
+
+            // Re-place under the top-right HUD cluster (buttons appear/move with modes & responsive layout).
+            if (_card != null && _card.gameObject.activeSelf && Time.unscaledTime >= _nextLayout)
+            {
+                _nextLayout = Time.unscaledTime + 0.25f;
+                if (!PlaceBelowTopRightCluster()) SetCardVisible(false);
+            }
+        }
+
+        private bool CardAllowedNow()
+        {
+            if (MainMenuController.IsMenuActive) return false;
+            if (PhonePanelController.Instance != null && PhonePanelController.Instance.IsOpen) return false;
+            if (StreetGigPanel.Instance != null && StreetGigPanel.Instance.IsOpen) return false;
             PlayerModeController mode = PlayerModeController.Instance;
-            if (mode == null || SaveManager.Instance == null) { SetCardVisible(false); return; }
+            if (mode != null && (mode.IsModalLocked || mode.CurrentMode != ControlMode.OnFoot)) return false;
+            if (_hud == null || _hud.MoneyPillRect == null || !_hud.MoneyPillRect.gameObject.activeInHierarchy) return false;
+            return EffectiveAlpha(_hud.MoneyPillRect) > 0.5f; // HUD faded out (menu, photo mode, cutscene...)
+        }
 
-            ProgressionGoals.GoalDef done = ProgressionGoals.CheckAndClaimOne();
-            if (done != null) Celebrate(mode, done);
+        private static float EffectiveAlpha(Transform t)
+        {
+            float a = 1f;
+            for (Transform p = t; p != null; p = p.parent)
+            {
+                CanvasGroup cg = p.GetComponent<CanvasGroup>();
+                if (cg == null) continue;
+                a *= cg.alpha;
+                if (cg.ignoreParentGroups) break;
+            }
+            return a;
+        }
 
-            EnsureCard();
-            RefreshCard();
+        private static readonly Vector3[] Corners = new Vector3[4];
+
+        /// <summary>
+        /// Puts the card right-aligned directly below the lowest visible widget of the top-right HUD column
+        /// (status card, Menü / Çanta, Foto / Şehir...). Returns false when there is no room above mid-screen.
+        /// </summary>
+        private bool PlaceBelowTopRightCluster()
+        {
+            RectTransform parent = _card.parent as RectTransform;
+            if (parent == null) return false;
+            Rect pr = parent.rect;
+            const float margin = 24f, gap = 8f;
+            float w = _card.sizeDelta.x, h = _card.sizeDelta.y;
+            float right = pr.xMax - margin, left = right - w;
+            float top = pr.yMax - margin;
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                RectTransform sib = parent.GetChild(i) as RectTransform;
+                if (sib == null || sib == _card || !sib.gameObject.activeInHierarchy) continue;
+                if (sib.name.StartsWith("HudScrim")) continue;
+                Graphic g = sib.GetComponent<Graphic>();
+                if (g == null || !g.enabled || g.color.a <= 0.01f || EffectiveAlpha(sib) <= 0.01f) continue;
+                sib.GetWorldCorners(Corners);
+                Vector3 bl = parent.InverseTransformPoint(Corners[0]);
+                Vector3 tr = parent.InverseTransformPoint(Corners[2]);
+                if (tr.x - bl.x > pr.width * 0.6f) continue;          // full-width banners / panels
+                if (bl.y < pr.center.y) continue;                     // only the top half of the screen
+                if (tr.x <= left || bl.x >= right) continue;          // not in this column
+                top = Mathf.Min(top, bl.y - gap);
+            }
+            if (top - h < pr.center.y) return false;
+            _card.anchorMin = _card.anchorMax = new Vector2(1f, 1f);
+            _card.pivot = new Vector2(1f, 1f);
+            Vector2 target = new Vector2(-margin, top - pr.yMax);
+            if ((_card.anchoredPosition - target).sqrMagnitude > 0.25f) _card.anchoredPosition = target;
+            return true;
         }
 
         private static void Celebrate(PlayerModeController mode, ProgressionGoals.GoalDef g)
@@ -313,6 +391,7 @@ namespace OurWorld.World
 
             GameObject go = new GameObject("NextGoalCard", typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(pill.parent, false);
+            go.transform.SetSiblingIndex(pill.GetSiblingIndex() + 1);
             _card = (RectTransform)go.transform;
             _card.anchorMin = pill.anchorMin;
             _card.anchorMax = pill.anchorMax;
@@ -354,15 +433,11 @@ namespace OurWorld.World
             Fit((RectTransform)fill.transform, Vector2.zero, new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
         }
 
-        private void RefreshCard()
+        private void RefreshCard(bool allowed)
         {
             if (_card == null) return;
             ProgressionGoals.GoalDef g = ProgressionGoals.NextGoal();
-            bool hudVisible = _hud != null && _hud.MoneyPillRect != null && _hud.MoneyPillRect.gameObject.activeInHierarchy;
-            bool modal = (PhonePanelController.Instance != null && PhonePanelController.Instance.IsOpen)
-                         || (StreetGigPanel.Instance != null && StreetGigPanel.Instance.IsOpen)
-                         || (MainMenuController.Instance != null && MainMenuController.Instance.IsOpen);
-            SetCardVisible(g != null && hudVisible && !modal);
+            SetCardVisible(g != null && allowed);
             if (g == null || !_card.gameObject.activeSelf) return;
             bool en = LocalizationService.IsEnglish;
             float p = ProgressionGoals.Progress01(g);

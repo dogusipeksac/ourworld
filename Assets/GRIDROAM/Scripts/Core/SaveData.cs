@@ -286,5 +286,16 @@ namespace OurWorld.Core
         // Economy: big goals ladder & permanent neighborhood investments (ProgressionGoals)
         public List<string> claimedGoalIds = new List<string>();
         public List<string> ownedInvestmentIds = new List<string>();
+
+        // Premium Cosmetic & Luxury Non-Consumable IAP Entitlements (Unity IAP v5 / StoreKit 2 + Cloud Save synced)
+        public bool ownsIapTacticalWeaponSkins;
+        public int equippedTacticalWeaponSkin; // 0=Standard, 1=Gold Sovereign, 2=Cyber Neon, 3=Carbon Emerald, 4=Crimson Dragon
+        public bool ownsIapLuxuryGarageBoat;
+        public int equippedVipCarFinish;       // 0=Standard, 1=Gold Chrome, 2=Midnight Pearl, 3=Emerald Gloss
+        public bool equipVipYachtTrim = true;
+        public bool ownsIapVipPetAccessories;
+        public bool equipVipPetCrown = true;
+        public bool equipVipPetCollarBowtie = true;
+        public List<string> processedIapOrderIds = new List<string>();
     }
 }

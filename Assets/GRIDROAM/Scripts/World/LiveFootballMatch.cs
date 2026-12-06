@@ -130,6 +130,9 @@ namespace OurWorld.World
         {
             _red = redTeam;
             _blue = blueTeam;
+            // Court athletes always use the speed-locked procedural gait (see ProceduralHumanoid.SportLocomotion).
+            ProceduralHumanoid.SetSportMatchRigs(_red, sportLocomotion: true, fullRatePose: false);
+            ProceduralHumanoid.SetSportMatchRigs(_blue, sportLocomotion: true, fullRatePose: false);
             _ball = ball;
             _ballShadow = shadow;
             _scoreboard = scoreboard;
@@ -282,6 +285,9 @@ namespace OurWorld.World
             }
 
             player.SetSeatedState(true);
+            if (player.Humanoid != null) player.Humanoid.SportLocomotion = true;
+            ProceduralHumanoid.SetSportMatchRigs(_red, sportLocomotion: true, fullRatePose: true);
+            ProceduralHumanoid.SetSportMatchRigs(_blue, sportLocomotion: true, fullRatePose: true);
             _cameraRig = FindAnyObjectByType<ThirdPersonCameraRig>();
             if (_cameraRig != null)
             {
@@ -309,9 +315,12 @@ namespace OurWorld.World
             {
                 _player.Humanoid?.SetLookAtPoint(false, Vector3.zero);
                 _player.Humanoid?.SetLocomotion(0f, true, 0f);
+                if (_player.Humanoid != null) _player.Humanoid.SportLocomotion = false;
                 _player.SetSeatedState(false);
             }
             _player = null;
+            ProceduralHumanoid.SetSportMatchRigs(_red, sportLocomotion: true, fullRatePose: false);
+            ProceduralHumanoid.SetSportMatchRigs(_blue, sportLocomotion: true, fullRatePose: false);
             _matchOver = false;
             _isChargingShot = false;
             _isChargingPass = false;
@@ -839,11 +848,13 @@ namespace OurWorld.World
                 if (_red != null && i < _red.Length && _red[i] != null)
                 {
                     _red[i].transform.localPosition = _redHome[i];
+                    _red[i].SportCourtVelocity = Vector3.zero;
                     _red[i].transform.localRotation = Quaternion.identity;
                 }
                 if (_blue != null && i < _blue.Length && _blue[i] != null)
                 {
                     _blue[i].transform.localPosition = _blueHome[i];
+                    _blue[i].SportCourtVelocity = Vector3.zero;
                     _blue[i].transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 }
             }
@@ -1459,12 +1470,18 @@ namespace OurWorld.World
             if (speed > 0.05f)
             {
                 localDir.Normalize();
+                Vector3 prevLocalPos = _playerLocalPos;
                 _playerLocalPos += localDir * (speed * dt);
                 _playerLocalPos.x = Mathf.Clamp(_playerLocalPos.x, -HalfW + 0.65f, HalfW - 0.65f);
                 _playerLocalPos.z = Mathf.Clamp(_playerLocalPos.z, -HalfL + 0.95f, HalfL - 0.95f);
-                Quaternion targetRot = Quaternion.LookRotation(localDir, Vector3.up);
+                // Legs follow the distance actually covered: pushing into the touchline must not run in place.
+                Vector3 actualMove = _playerLocalPos - prevLocalPos;
+                speed = Mathf.Min(speed, actualMove.magnitude / Mathf.Max(0.0001f, dt));
+                _playerMoveSpeed = speed;
+                Vector3 moveDir = actualMove.sqrMagnitude > 1e-6f ? actualMove.normalized : localDir;
+                Quaternion targetRot = Quaternion.LookRotation(moveDir, Vector3.up);
                 _playerLocalRot = Quaternion.Slerp(_playerLocalRot, targetRot, 1f - Mathf.Exp(-12f * dt));
-                worldDir = transform.TransformDirection(localDir);
+                worldDir = transform.TransformDirection(moveDir);
             }
             else
             {
@@ -1618,6 +1635,7 @@ namespace OurWorld.World
                 p.x = Mathf.MoveTowards(p.x, diveTargetX, (maxSpeed + 3.2f) * dt);
                 p.z = lineZ;
                 gk.transform.localPosition = p;
+                gk.SportCourtVelocity = Vector3.zero;
                 gk.SetLocomotion(0f, true, 0f, gk.transform.forward, sampleGround: false);
                 if (_ball != null) gk.SetLookAtPoint(true, _ball.position);
                 return;
@@ -1628,34 +1646,25 @@ namespace OurWorld.World
 
         private void MoveNpc(ProceduralHumanoid hum, Vector3 localTarget, float maxSpeed, float dt, Vector3? facePoint = null)
         {
-            Vector3 pos = hum.transform.localPosition;
-            Vector3 delta = localTarget - pos;
-            delta.y = 0f;
-            float dist = delta.magnitude;
-            float speed = 0f;
+            Vector3 pos = hum.SteerCourtMove(hum.transform.localPosition, localTarget, maxSpeed, 4.5f, dt,
+                out float speed, out Vector3 dir);
             Vector3 worldDir = hum.transform.forward;
-
-            if (dist > 0.14f)
+            if (speed > 0.01f)
             {
-                speed = Mathf.Min(maxSpeed, dist * 4.5f);
-                Vector3 dir = delta / dist;
-                pos += dir * (speed * dt);
                 hum.transform.localPosition = pos;
                 worldDir = transform.TransformDirection(dir);
-                Quaternion rot = Quaternion.LookRotation(dir, Vector3.up);
-                hum.transform.localRotation = Quaternion.Slerp(hum.transform.localRotation, rot, 1f - Mathf.Exp(-10f * dt));
             }
-            else if (facePoint.HasValue)
+
+            // Field players run where they go; a keeper (face point) side-shuffles square to the ball and only turns
+            // into a real run when sprinting across the box.
+            Vector3 look = (facePoint.HasValue && speed < 3.2f) ? facePoint.Value - pos : (speed > 0.01f ? dir : Vector3.zero);
+            look.y = 0f;
+            if (look.sqrMagnitude > 0.01f)
             {
-                Vector3 look = facePoint.Value - pos;
-                look.y = 0f;
-                if (look.sqrMagnitude > 0.01f)
-                {
-                    hum.transform.localRotation = Quaternion.Slerp(
-                        hum.transform.localRotation,
-                        Quaternion.LookRotation(look.normalized, Vector3.up),
-                        1f - Mathf.Exp(-8f * dt));
-                }
+                hum.transform.localRotation = Quaternion.Slerp(
+                    hum.transform.localRotation,
+                    Quaternion.LookRotation(look.normalized, Vector3.up),
+                    1f - Mathf.Exp(-(facePoint.HasValue ? 8f : 10f) * dt));
             }
 
             hum.SetLocomotion(speed, true, 0f, worldDir, sampleGround: false);
@@ -1668,6 +1677,7 @@ namespace OurWorld.World
             {
                 if (team[i] != null && team[i].gameObject.activeSelf)
                 {
+                    team[i].SportCourtVelocity = Vector3.zero;
                     team[i].SetLocomotion(0f, true, 0f, team[i].transform.forward, sampleGround: false);
                 }
             }

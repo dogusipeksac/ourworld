@@ -182,6 +182,14 @@ namespace OurWorld.Player
             float inRate = _hum.ProceduralSportActionPlaying ? 30f : 11.5f;
             _upperBlend = Mathf.MoveTowards(_upperBlend, wantUpper ? 1f : 0f, dt * (wantUpper ? inRate : 7.5f));
             _lowerBlend = Mathf.MoveTowards(_lowerBlend, wantLower ? 1f : 0f, dt * (wantLower ? inRate : 7.5f));
+            if (_hum.SportLocomotion && !wantLower && _hum.ActionClips != null && _hum.ActionClips.IsPlaying)
+            {
+                // Sport match: cross-fade the procedural court gait directly against the mocap clip's own fade so a
+                // shot/kick clip flows back into the running legs instead of dipping through Animator idle/forward-run.
+                float procW = 1f - Mathf.Clamp01(_hum.ActionClips.Weight);
+                _upperBlend = Mathf.Max(procW, wantUpper ? _upperBlend : 0f);
+                _lowerBlend = procW;
+            }
 
             Quaternion humInv = Quaternion.Inverse(_hum.transform.rotation);
             Quaternion mixRot = _mixRoot.rotation;
@@ -213,9 +221,18 @@ namespace OurWorld.Player
                 ApplyBone(_hips, mixRot, qHipsProc, _qHips, wLower);
             }
 
-            // Direct analytical 2-bone Mixamo Weapon Hold IK (runs over Mixamo's live walking/sprinting legs!)
-            if (wLower <= 0.05f && _hum.WeaponAimBlend > 0.01f && _rUArm != null && _rLArm != null && _rHand != null && _lUArm != null && _lLArm != null && _lHand != null)
+            // Direct analytical 2-bone Mixamo Weapon Hold IK (runs over BOTH standing Mixamo legs AND crouched procedural legs!)
+            if (_hum.WeaponAimBlend > 0.01f && _rUArm != null && _rLArm != null && _rHand != null && _lUArm != null && _lLArm != null && _lHand != null)
             {
+                if (wLower > 0.001f)
+                {
+                    if (_hum.LeftHipPivot != null) ApplyBone(_lULeg, mixRot, humInv * _hum.LeftHipPivot.rotation, _qLULeg, wLower);
+                    if (_hum.LeftKneePivot != null) ApplyBone(_lLLeg, mixRot, humInv * _hum.LeftKneePivot.rotation, _qLLLeg, wLower);
+                    if (_hum.LeftAnklePivot != null) ApplyBone(_lFoot, mixRot, humInv * _hum.LeftAnklePivot.rotation, _qLFoot, wLower);
+                    if (_hum.RightHipPivot != null) ApplyBone(_rULeg, mixRot, humInv * _hum.RightHipPivot.rotation, _qRULeg, wLower);
+                    if (_hum.RightKneePivot != null) ApplyBone(_rLLeg, mixRot, humInv * _hum.RightKneePivot.rotation, _qRLLeg, wLower);
+                    if (_hum.RightAnklePivot != null) ApplyBone(_rFoot, mixRot, humInv * _hum.RightAnklePivot.rotation, _qRFoot, wLower);
+                }
                 float weaponW = Mathf.Clamp01(wUpper * _hum.WeaponAimBlend);
                 ApplyDirectMixamoWeaponHold(mixRot, weaponW);
                 return;

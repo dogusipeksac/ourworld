@@ -271,9 +271,15 @@ namespace OurWorld.Core
             Data.missionSedanFuel = Mathf.Clamp01(Data.missionSedanFuel);
             Data.savedVehicleFuel = Mathf.Clamp01(Data.savedVehicleFuel);
             Data.totalPlayTimeSeconds = Mathf.Max(0f, Data.totalPlayTimeSeconds);
+            if (Data.processedIapOrderIds == null) Data.processedIapOrderIds = new List<string>();
+            Data.equippedTacticalWeaponSkin = Mathf.Clamp(Data.equippedTacticalWeaponSkin, 0, 4);
+            Data.equippedVipCarFinish = Mathf.Clamp(Data.equippedVipCarFinish, 0, 3);
         }
 
-        public void Save()
+        public void Save() => TrySave();
+
+        /// <summary>Atomic save returning true only when the save file was successfully persisted.</summary>
+        public bool TrySave()
         {
             try
             {
@@ -287,7 +293,7 @@ namespace OurWorld.Core
                 if (string.IsNullOrWhiteSpace(json))
                 {
                     Debug.LogError("[SaveManager] Refused to write empty save payload.");
-                    return;
+                    return false;
                 }
 
                 string dir = Path.GetDirectoryName(SavePath);
@@ -321,10 +327,12 @@ namespace OurWorld.Core
                 }
 
                 OnSaveUpdated?.Invoke(Data);
+                return true;
             }
             catch (Exception ex)
             {
                 Debug.LogError($"[SaveManager] Failed to save progress atomically: {ex.Message}");
+                return false;
             }
         }
 

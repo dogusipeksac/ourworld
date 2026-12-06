@@ -663,9 +663,15 @@ namespace OurWorld.Player
                 float kickEnv = Mathf.Sin(kickNorm * Mathf.PI);
                 footPlantWeight *= Mathf.Clamp01(1f - kickEnv * 1.45f);
             }
+            // Kicks/jump shots/spikes free the legs from the gait IK. Releasing/re-engaging that IK in a single frame
+            // snapped the legs from the action pose straight onto the running stride when the action ended (the
+            // "stuck then pop" on every shot/pass -> run). Fade it: out fast as the action starts, back in over ~0.2 s.
+            bool sportFeetFree = sportAirOrKick || tennisJumpServe;
+            _sportFeetFreeBlend = Mathf.MoveTowards(_sportFeetFreeBlend, sportFeetFree ? 1f : 0f,
+                p.dt * (sportFeetFree ? 20f : 5f));
+            footPlantWeight *= 1f - Mathf.SmoothStep(0f, 1f, _sportFeetFreeBlend);
             if (_grounded && !_isSwimming && !_isLyingDown && _prayerStage == 0 && _vaultTimer < 0f &&
                 footPlantWeight > 0.005f &&
-                !sportAirOrKick && !tennisJumpServe &&
                 lAnkle != null && rAnkle != null)
             {
                 bool stationaryGround = _speedMs < 0.015f && p.absYawRate < 0.25f && _turnInPlaceWeight < 0.01f;
@@ -677,6 +683,8 @@ namespace OurWorld.Player
                 _smoothedPelvisDrop = Mathf.Lerp(_smoothedPelvisDrop, 0f, 1f - Mathf.Exp(-10f * p.dt));
             }
         }
+
+        private float _sportFeetFreeBlend;
 
         private void ApplyPostTransformHandIk(ref FramePose p)
         {

@@ -140,6 +140,8 @@ namespace OurWorld.World
         public bool HasSecondaryAction => _player != null && !_dead && CurrentPhase == Phase.Live;
         public Vector3 ReturnPosition => _returnPos;
         public Quaternion ReturnRotation => _returnRot;
+        public bool CrosshairOnEnemy { get; private set; }
+        public float ReloadProgress01 => _reloadTimer > 0f && _reloadDuration > 0.01f ? Mathf.Clamp01(1f - _reloadTimer / _reloadDuration) : 0f;
 
         // ---- Internals
         private PlayerFootController _player;
@@ -178,6 +180,7 @@ namespace OurWorld.World
         private float _jumpVelY;
         private float _moveSpeedNow;
         private Vector3 _moveVel;
+        private float _lastStrafeInput;
         private float _weaponRunBlend;
         private bool _wasSprintingVisual;
         private bool _playerHasRetargeter;
@@ -185,6 +188,15 @@ namespace OurWorld.World
         private float _playerPlantTimer;
         private TacticalBot _spectateBot;
         private float _footstepAccum;
+
+        // CS:GO Spray pattern, smooth recoil recovery & pooled bullet holes
+        private int _sprayShotCount;
+        private float _timeSinceLastShot = 99f;
+        private float _pendingRecoilPitch;
+        private float _pendingRecoilYaw;
+        private Material _bulletHoleMat;
+        private readonly List<GameObject> _bulletHoles = new List<GameObject>(32);
+        private int _bulletHoleCursor;
 
         private GameObject _bombObj;
         private MeshRenderer _bombLedRenderer;
@@ -255,6 +267,11 @@ namespace OurWorld.World
             DestroyGuns();
             foreach (var t in _tracers) if (t.lr != null) Destroy(t.lr.gameObject);
             _tracers.Clear();
+            ClearBulletHoles();
+            CrosshairOnEnemy = false;
+            _pendingRecoilPitch = 0f;
+            _pendingRecoilYaw = 0f;
+            _sprayShotCount = 0;
 
             if (_cam != null)
             {
@@ -268,6 +285,7 @@ namespace OurWorld.World
                 {
                     _player.Humanoid.ActiveWeaponTransform = null;
                     _player.Humanoid.WeaponRunBlend = 0f;
+                    _player.Humanoid.SetCrouch(false);
                     _player.Humanoid.SetWeaponAimPose(false, false, 0f, 0f, 0f);
                 }
                 _player.SetExternalLocomotionVisual(0f, true, false);
@@ -1057,8 +1075,40 @@ namespace OurWorld.World
             if (_fireCooldown > 0f) _fireCooldown -= dt;
             if (StreakBannerTimer > 0f) StreakBannerTimer -= dt;
             if (RadioBannerTimer > 0f) RadioBannerTimer -= dt;
-            _recoil01 = Mathf.MoveTowards(_recoil01, 0f, dt * 6f);
-            _bloom = Mathf.MoveTowards(_bloom, 0f, dt * 4.5f);
+            _timeSinceLastShot += dt;
+            if (_timeSinceLastShot > 0.36f) _sprayShotCount = 0;
+            _recoil01 = Mathf.MoveTowards(_recoil01, 0f, dt * 6.5f);
+            float bloomDecay = _crouching ? 6.8f : (_moveSpeedNow < 0.4f ? 5.8f : 4.2f);
+            _bloom = Mathf.MoveTowards(_bloom, 0f, dt * bloomDecay);
+
+            // Smooth CS:GO camera recoil recovery after burst stops + subtle AWP scope breath sway
+            if (_cam != null && !_dead && CurrentPhase == Phase.Live)
+            {
+                if (_timeSinceLastShot > 0.10f && (Mathf.Abs(_pendingRecoilPitch) > 0.01f || Mathf.Abs(_pendingRecoilYaw) > 0.01f))
+                {
+                    float recFactor = 1f - Mathf.Exp(-7.5f * dt);
+                    float dp = _pendingRecoilPitch * recFactor;
+                    float dy = _pendingRecoilYaw * recFactor;
+                    _pendingRecoilPitch -= dp;
+                    _pendingRecoilYaw -= dy;
+                    _cam.AddAimDelta(-dy, dp);
+                }
+
+                if (IsSniperScoped)
+                {
+                    float swayAmp = _crouching ? 0.05f : (_moveSpeedNow > 0.4f ? 0.35f : 0.14f);
+                    _cam.SetAimSway(Mathf.Sin(Time.time * 1.9f) * swayAmp, Mathf.Cos(Time.time * 1.4f) * swayAmp * 1.2f);
+                }
+                else
+                {
+                    _cam.SetAimSway(0f, 0f);
+                }
+                UpdateCrosshairEnemyCheck();
+            }
+            else
+            {
+                CrosshairOnEnemy = false;
+            }
 
             if (_reloadTimer > 0f)
             {
@@ -1181,9 +1231,10 @@ namespace OurWorld.World
                 if (kb.gKey.wasPressedThisFrame) ThrowGrenade(TacticalGrenadeType.He);
                 if (kb.hKey.wasPressedThisFrame) ThrowGrenade(TacticalGrenadeType.Smoke);
                 if (kb.tKey.wasPressedThisFrame) ThrowGrenade(TacticalGrenadeType.Flash);
-                if (kb.fKey.wasPressedThisFrame && CurrentPhase == Phase.Live && !_dead && !BombPlanted && !string.IsNullOrEmpty(PlayerCurrentSite))
+                if (kb.fKey.wasPressedThisFrame && CurrentPhase == Phase.Live && !_dead)
                 {
-                    TogglePlayerPlant();
+                    if (!BombPlanted && !string.IsNullOrEmpty(PlayerCurrentSite)) TogglePlayerPlant();
+                    else TriggerWeaponInspect();
                 }
                 if (_hud != null) _hud.SetScoreboardHeld(kb.tabKey.isPressed);
 
@@ -1203,6 +1254,7 @@ namespace OurWorld.World
             InputHub input = InputHub.Instance;
             Vector2 mv = input != null ? input.MoveInput : Vector2.zero;
             if (mv.sqrMagnitude > 1f) mv.Normalize();
+            _lastStrafeInput = mv.x;
             bool hasInput = mv.sqrMagnitude > 0.01f;
             bool sprintHeld = input != null && input.SprintHeld && !_ads && !_crouching && !_playerPlanting;
             bool isSprinting = sprintHeld && hasInput && mv.y > -0.15f;
@@ -1229,8 +1281,10 @@ namespace OurWorld.World
                 _jumpOffsetY += _jumpVelY * dt;
                 if (_jumpOffsetY <= 0f)
                 {
+                    float impact = Mathf.Clamp01(Mathf.Abs(_jumpVelY) / 9f);
                     _jumpOffsetY = 0f;
                     _jumpVelY = 0f;
+                    _fpsViewmodel?.TriggerLandingDip(impact);
                 }
             }
 
@@ -1320,12 +1374,14 @@ namespace OurWorld.World
             if (_fpsViewmodel != null)
             {
                 Vector2 lookDelta = InputHub.Instance != null ? InputHub.Instance.LookDelta : Vector2.zero;
-                _fpsViewmodel.UpdateViewmodel(dt, speed, isSprinting, _ads && !IsSniperScoped, reload01, lookDelta);
+                _fpsViewmodel.UpdateViewmodel(dt, speed, isSprinting, _ads && !IsSniperScoped, reload01, lookDelta,
+                    strafeInput: _lastStrafeInput, isCrouching: _crouching, jumpVelY: _jumpVelY);
             }
 
             if (hum == null || _dead) return;
 
             TacticalWeaponDef def = TacticalWeaponCatalog.All[(int)Weapon];
+            hum.SetCrouch(_crouching);
             hum.SetLocomotion(speed, _jumpOffsetY <= 0.04f, _jumpVelY, travelDir);
             hum.SetWeaponAimPose(CurrentPhase != Phase.MatchOver, def.IsLongGun, _cam != null ? _cam.Pitch : 0f, _recoil01, reload01);
 
@@ -1384,6 +1440,7 @@ namespace OurWorld.World
 
             // 1. 3rd-Person Mixamo-anchored gun
             _tpsGun = TacticalWeaponCatalog.InstantiateConfiguredWeapon(id, transform, def.Scale);
+            TacticalWeaponCatalog.ApplyEquippedPlayerSkin(_tpsGun);
             _tpsMuzzle = _tpsGun != null ? OurWorldModelLibrary.FindPart(_tpsGun.transform, "Part_Muzzle") : null;
             if (_player != null && _player.Humanoid != null && _tpsGun != null)
             {
@@ -1406,6 +1463,33 @@ namespace OurWorld.World
                 _fpsViewmodel.Equip(id, Camera.main.transform, _tracerMat);
             }
             SyncPerspectiveVisuals();
+        }
+
+        public void RefreshPlayerWeaponSkinLive()
+        {
+            if (_player == null || CurrentPhase == Phase.Idle) return;
+            EquipGuns(Weapon);
+            HudRevision++;
+        }
+
+        public void CycleEquippedWeaponSkin()
+        {
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            if (d == null) return;
+            if (!d.ownsIapTacticalWeaponSkins)
+            {
+                Banner = L("Özel Silah Skinleri için VIP Mağaza'yı aç!", "Unlock Tactical Weapon Skins in VIP Store!");
+                HudRevision++;
+                return;
+            }
+            d.equippedTacticalWeaponSkin = (d.equippedTacticalWeaponSkin + 1) % TacticalWeaponCatalog.SkinNamesTr.Length;
+            SaveManager.Instance.TrySave();
+            RefreshPlayerWeaponSkinLive();
+            string skinNm = LocalizationService.IsEnglish
+                ? TacticalWeaponCatalog.SkinNamesEn[d.equippedTacticalWeaponSkin]
+                : TacticalWeaponCatalog.SkinNamesTr[d.equippedTacticalWeaponSkin];
+            Banner = L($"Silah Skini: {skinNm}", $"Weapon Skin: {skinNm}");
+            HudRevision++;
         }
 
         private void DestroyGuns()
@@ -1437,6 +1521,126 @@ namespace OurWorld.World
             HudRevision++;
         }
 
+        public void TriggerWeaponInspect()
+        {
+            if (_dead || _reloadTimer > 0f || _ads || CurrentPhase == Phase.MatchOver) return;
+            _fpsViewmodel?.TriggerInspect();
+        }
+
+        private void UpdateCrosshairEnemyCheck()
+        {
+            CrosshairOnEnemy = false;
+            if (_cam == null || _bots.Count == 0) return;
+            Ray aim = _cam.GetAimRay();
+            float skip = IsFirstPerson ? 0.15f : 1.5f;
+            if (Physics.Raycast(aim.origin + aim.direction * skip, aim.direction, out RaycastHit hit, 75f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                TacticalBot b = hit.collider != null ? hit.collider.GetComponentInParent<TacticalBot>() : null;
+                if (b != null && b.Alive && b.Team == TacticalTeam.Red)
+                {
+                    CrosshairOnEnemy = true;
+                    return;
+                }
+            }
+            // Tight cone highlight for mobile readability (1.3 deg)
+            float cosThresh = Mathf.Cos(1.3f * Mathf.Deg2Rad);
+            for (int i = 0; i < _bots.Count; i++)
+            {
+                TacticalBot b = _bots[i];
+                if (b == null || !b.Alive || b.Team != TacticalTeam.Red) continue;
+                Vector3 toChest = b.ChestWorld - aim.origin;
+                float dist = toChest.magnitude;
+                if (dist < 1f || dist > 65f) continue;
+                if (Vector3.Dot(aim.direction, toChest / dist) >= cosThresh &&
+                    !TacticalSmokeCloud.BlocksLineOfSight(aim.origin, b.ChestWorld))
+                {
+                    CrosshairOnEnemy = true;
+                    return;
+                }
+            }
+        }
+
+        private Vector3 ApplySubtleAimAssist(Ray aim, bool ads, bool crouching)
+        {
+            // Subtle mobile-friendly aim magnetism inside a tight cone (never overrides intentional aim)
+            float coneDeg = (ads || crouching) ? 2.05f : 1.45f;
+            float bestDot = Mathf.Cos(coneDeg * Mathf.Deg2Rad);
+            Vector3 bestTarget = Vector3.zero;
+            bool found = false;
+
+            for (int i = 0; i < _bots.Count; i++)
+            {
+                TacticalBot b = _bots[i];
+                if (b == null || !b.Alive || b.Team != TacticalTeam.Red) continue;
+                Vector3 headPt = b.transform.position + Vector3.up * 1.60f;
+                Vector3 chestPt = b.ChestWorld;
+                for (int k = 0; k < 2; k++)
+                {
+                    Vector3 pt = k == 0 ? headPt : chestPt;
+                    Vector3 to = pt - aim.origin;
+                    float dist = to.magnitude;
+                    if (dist < 1.2f || dist > 65f) continue;
+                    Vector3 nd = to / dist;
+                    float dot = Vector3.Dot(aim.direction, nd);
+                    if (dot > bestDot && !TacticalSmokeCloud.BlocksLineOfSight(aim.origin, pt))
+                    {
+                        bestDot = dot;
+                        bestTarget = nd;
+                        found = true;
+                    }
+                }
+            }
+
+            if (!found) return aim.direction;
+            float pull = (ads || crouching) ? 0.44f : 0.34f;
+            return Vector3.Slerp(aim.direction, bestTarget, pull).normalized;
+        }
+
+        private void SpawnBulletHole(Vector3 point, Vector3 normal)
+        {
+            if (_bulletHoleMat == null)
+            {
+                _bulletHoleMat = TacticalArenaMap.Mat(new Color(0.06f, 0.06f, 0.07f), 0.1f, 0f);
+            }
+            const int MaxHoles = 28;
+            GameObject hole;
+            if (_bulletHoles.Count < MaxHoles)
+            {
+                hole = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                hole.name = "BulletHole";
+                Destroy(hole.GetComponent<Collider>());
+                hole.transform.SetParent(transform, true);
+                hole.transform.localScale = Vector3.one * 0.11f;
+                Renderer r = hole.GetComponent<Renderer>();
+                if (r != null)
+                {
+                    r.sharedMaterial = _bulletHoleMat;
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    r.receiveShadows = false;
+                }
+                _bulletHoles.Add(hole);
+            }
+            else
+            {
+                hole = _bulletHoles[_bulletHoleCursor % MaxHoles];
+                _bulletHoleCursor++;
+                if (hole == null) return;
+                hole.SetActive(true);
+            }
+            hole.transform.position = point + normal * 0.012f;
+            hole.transform.rotation = Quaternion.LookRotation(-normal, Vector3.up) * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+        }
+
+        private void ClearBulletHoles()
+        {
+            for (int i = 0; i < _bulletHoles.Count; i++)
+            {
+                if (_bulletHoles[i] != null) Destroy(_bulletHoles[i]);
+            }
+            _bulletHoles.Clear();
+            _bulletHoleCursor = 0;
+        }
+
         private void TryFire()
         {
             if (_dead || _fireCooldown > 0f || _reloadTimer > 0f || _cam == null) return;
@@ -1452,6 +1656,8 @@ namespace OurWorld.World
             _fireCooldown = def.FireInterval;
             _recoil01 = 1f;
             _weaponRunBlend = 0f;
+            _sprayShotCount++;
+            _timeSinceLastShot = 0f;
             if (_player.Humanoid != null) _player.Humanoid.WeaponRunBlend = 0f;
 
             switch (Weapon)
@@ -1484,19 +1690,27 @@ namespace OurWorld.World
                 }
             }
 
-            float spread = (_ads ? def.AdsSpreadDeg : def.HipSpreadDeg) + _bloom * 0.25f;
-            if (_crouching) spread *= 0.55f; // Classic CS:GO crouch precision!
-            if (_moveSpeedNow > 0.6f) spread *= (_crouching ? 1.35f : 2.0f);
+            // Classic CS:GO first-shot accuracy when stationary/counter-strafed + crouch bonus
+            bool stationary = _moveSpeedNow < 0.45f && _jumpOffsetY <= 0.05f;
+            float baseSpread = _ads ? def.AdsSpreadDeg : def.HipSpreadDeg;
+            if (_sprayShotCount == 1 && stationary && !def.UsesScope)
+            {
+                baseSpread *= 0.35f; // Razor-sharp CS:GO first-bullet tap accuracy!
+            }
+            float spread = baseSpread + _bloom * 0.24f;
+            if (_crouching) spread *= 0.52f;
+            if (_moveSpeedNow > 0.6f) spread *= (_crouching ? 1.30f : 1.95f);
             if (_jumpOffsetY > 0.05f) spread *= 3.0f;
-            if (def.UsesScope && !_ads) spread = Mathf.Max(spread, 3.8f);
+            if (def.UsesScope && !_ads) spread = Mathf.Max(spread, 3.6f);
 
             Ray aim = _cam.GetAimRay();
+            Vector3 assistedDir = def.Pellets == 1 ? ApplySubtleAimAssist(aim, _ads, _crouching) : aim.direction;
             int pellets = Mathf.Max(1, def.Pellets);
             bool anyHit = false, anyHead = false;
 
             for (int p = 0; p < pellets; p++)
             {
-                Vector3 dir = aim.direction;
+                Vector3 dir = assistedDir;
                 if (spread > 0.01f)
                 {
                     dir = Quaternion.AngleAxis(Random.Range(-spread, spread), _cam.transform.right) *
@@ -1523,21 +1737,22 @@ namespace OurWorld.World
 
                         hitSomething = true;
                         SpawnTracerLine(muzzle, hit.point, isBlueTeam: true);
-                        bool head = hit.point.y - bot.transform.position.y > 1.44f;
+                        bool head = hit.point.y - bot.transform.position.y > (bot.IsCrouching ? 1.12f : 1.42f);
                         float dmg = def.Damage;
                         float d = hit.distance;
-                        if (d > 26f && !def.UsesScope) dmg *= Mathf.Max(0.55f, 1f - (d - 26f) * 0.006f);
+                        if (d > 26f && !def.UsesScope) dmg *= Mathf.Max(0.58f, 1f - (d - 26f) * 0.0055f);
                         anyHit = true;
                         anyHead |= head;
                         bot.MarkSpotted(2.5f);
                         bot.TakeDamage(dmg, head, _player.transform.position, attackerBot: null, fromPlayer: true);
-                        GameFeelAudio.SpawnBurst(hit.point, new Color(0.88f, 0.14f, 0.12f), 6, 0.25f);
+                        GameFeelAudio.SpawnBurst(hit.point, head ? new Color(1.0f, 0.84f, 0.22f) : new Color(0.88f, 0.14f, 0.12f), head ? 10 : 6, head ? 0.34f : 0.24f);
                         break;
                     }
 
                     hitSomething = true;
                     SpawnTracerLine(muzzle, hit.point, isBlueTeam: true);
-                    GameFeelAudio.SpawnBurst(hit.point, new Color(0.90f, 0.82f, 0.62f), 5, 0.22f);
+                    SpawnBulletHole(hit.point, hit.normal);
+                    GameFeelAudio.SpawnBurst(hit.point, new Color(0.95f, 0.84f, 0.56f), 6, 0.24f);
                     break;
                 }
 
@@ -1551,10 +1766,19 @@ namespace OurWorld.World
                 else GameFeelAudio.PlayBulletImpactPaper(false);
             }
 
-            float kick = def.RecoilPitch * (_ads ? 0.72f : 1f) * (_crouching ? 0.75f : 1f);
-            _cam.ApplyAimKick(kick, Random.Range(-def.RecoilYaw, def.RecoilYaw));
-            _cam.AddShake(0.018f * def.RecoilPitch, 0.075f);
-            _bloom = Mathf.Min(6f, _bloom + def.RecoilPitch * 0.44f);
+            // Learnable CS:GO 7-shaped spray pattern (vertical climb first 4 shots -> right drift -> left sweep)
+            float kickPitch = def.RecoilPitch * (_ads ? 0.68f : 1f) * (_crouching ? 0.70f : 1f);
+            float sprayBiasYaw = 0f;
+            if (def.IsFullAuto && _sprayShotCount > 3)
+            {
+                sprayBiasYaw = _sprayShotCount <= 8 ? def.RecoilYaw * 0.85f : -def.RecoilYaw * 0.95f;
+            }
+            float kickYaw = sprayBiasYaw + Random.Range(-def.RecoilYaw * 0.45f, def.RecoilYaw * 0.45f);
+            _cam.ApplyAimKick(kickPitch, kickYaw);
+            _pendingRecoilPitch = Mathf.Clamp(_pendingRecoilPitch + kickPitch * 0.72f, 0f, 12f);
+            _pendingRecoilYaw = Mathf.Clamp(_pendingRecoilYaw + kickYaw * 0.60f, -6f, 6f);
+            _cam.AddShake(0.016f * def.RecoilPitch, 0.07f);
+            _bloom = Mathf.Min(5.5f, _bloom + def.RecoilPitch * 0.42f);
             if (_mag[wi] == 0) StartReload();
         }
 

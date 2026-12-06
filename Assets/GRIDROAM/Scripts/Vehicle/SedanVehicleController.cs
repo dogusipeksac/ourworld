@@ -175,6 +175,7 @@ namespace OurWorld.Vehicle
         private bool _baseBodyScaleCached;
         private GameObject _spoilerObj;
         private GameObject _roofRackObj;
+        private GameObject _vipLuxuryTrimRoot;
         private GameObject _seatedPassengerObj;
         private ProceduralHumanoid _seatedPassengerHumanoid;
         private GameObject _trunkCargoObj;
@@ -404,10 +405,30 @@ namespace OurWorld.Vehicle
                 _nitroCharge = Mathf.Max(_nitroCharge, 1.0f);
             }
 
-            // 1. Live Metallic Body Paint
-            if (bodyVisualRoot != null && data.carPaintIndex >= 0 && data.carPaintIndex < TuningPaintColors.Length)
+            // 1. Live Metallic Body Paint (or VIP Luxury Mirror-Gloss Finish when Luxury Garage Pack is owned)
+            bool useVipPaint = data.ownsIapLuxuryGarageBoat && data.equippedVipCarFinish > 0;
+            bool useStandardPaint = !useVipPaint && data.carPaintIndex >= 0 && data.carPaintIndex < TuningPaintColors.Length;
+            if (bodyVisualRoot != null && (useVipPaint || useStandardPaint))
             {
-                Color paint = TuningPaintColors[data.carPaintIndex];
+                Color paint;
+                float metallic = 0.22f;
+                float smoothness = 0.84f;
+                if (useVipPaint)
+                {
+                    metallic = 0.88f;
+                    smoothness = 0.94f;
+                    paint = data.equippedVipCarFinish switch
+                    {
+                        1 => new Color(0.96f, 0.78f, 0.24f), // Gold Chrome
+                        2 => new Color(0.24f, 0.12f, 0.44f), // Midnight Pearl Violet
+                        _ => new Color(0.08f, 0.56f, 0.38f)  // Emerald Gloss
+                    };
+                }
+                else
+                {
+                    paint = TuningPaintColors[data.carPaintIndex];
+                }
+
                 Renderer[] renderers = bodyVisualRoot.GetComponentsInChildren<Renderer>(true);
                 for (int i = 0; i < renderers.Length; i++)
                 {
@@ -422,6 +443,7 @@ namespace OurWorld.Vehicle
                         n.IndexOf("Wheel", StringComparison.OrdinalIgnoreCase) >= 0 ||
                         n.IndexOf("Spoiler", StringComparison.OrdinalIgnoreCase) >= 0 ||
                         n.IndexOf("RoofRack", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        n.IndexOf("VipLuxury", StringComparison.OrdinalIgnoreCase) >= 0 ||
                         n.IndexOf("Driver", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         continue;
@@ -441,7 +463,8 @@ namespace OurWorld.Vehicle
                         {
                             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", paint);
                             if (mat.HasProperty("_Color")) mat.SetColor("_Color", paint);
-                            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.84f);
+                            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
+                            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
                             UrpRealismLightingOverhaul.EnableClearcoatOnMaterial(mat);
                             changed = true;
                         }
@@ -501,6 +524,60 @@ namespace OurWorld.Vehicle
             else if (_roofRackObj != null)
             {
                 _roofRackObj.SetActive(false);
+            }
+
+            // 5. VIP Luxury Garage Neon Underglow & Golden Crest (Non-Consumable Luxury Garage & Yacht Pack)
+            if (useVipPaint)
+            {
+                if (_vipLuxuryTrimRoot != null) Destroy(_vipLuxuryTrimRoot);
+                _vipLuxuryTrimRoot = new GameObject("VipLuxuryTrimRoot");
+                _vipLuxuryTrimRoot.transform.SetParent(attachRoot, false);
+
+                Color neonCol = data.equippedVipCarFinish switch
+                {
+                    1 => new Color(1.00f, 0.80f, 0.18f),
+                    2 => new Color(0.76f, 0.28f, 1.00f),
+                    _ => new Color(0.14f, 0.96f, 0.72f)
+                };
+                Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                Material neonMat = new Material(sh);
+                if (neonMat.HasProperty("_BaseColor")) neonMat.SetColor("_BaseColor", neonCol);
+                if (neonMat.HasProperty("_EmissionColor"))
+                {
+                    neonMat.EnableKeyword("_EMISSION");
+                    neonMat.SetColor("_EmissionColor", neonCol * 2.2f);
+                }
+
+                // Side neon skirts under chassis
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    GameObject strip = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    strip.name = side < 0 ? "VipLuxuryUnderglowL" : "VipLuxuryUnderglowR";
+                    Destroy(strip.GetComponent<Collider>());
+                    strip.transform.SetParent(_vipLuxuryTrimRoot.transform, false);
+                    strip.transform.localPosition = new Vector3(side * 0.86f, 0.16f, 0f);
+                    strip.transform.localScale = new Vector3(0.06f, 0.05f, 2.75f);
+                    Renderer sr = strip.GetComponent<Renderer>();
+                    if (sr != null)
+                    {
+                        sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                        sr.sharedMaterial = neonMat;
+                    }
+                }
+
+                // Golden hood star crest
+                GameObject crest = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                crest.name = "VipLuxuryHoodCrest";
+                Destroy(crest.GetComponent<Collider>());
+                crest.transform.SetParent(_vipLuxuryTrimRoot.transform, false);
+                crest.transform.localPosition = new Vector3(0f, 0.86f, 1.98f);
+                crest.transform.localScale = new Vector3(0.12f, 0.06f, 0.12f);
+                Renderer cr = crest.GetComponent<Renderer>();
+                if (cr != null) cr.sharedMaterial = neonMat;
+            }
+            else if (_vipLuxuryTrimRoot != null)
+            {
+                _vipLuxuryTrimRoot.SetActive(false);
             }
         }
 

@@ -40,8 +40,13 @@ namespace OurWorld.UI
         // Crosshair, Sniper Scope, Hitmarker, Damage Flash & Directional Arc
         private GameObject _crosshairRoot;
         private RectTransform _chTop, _chBottom, _chLeft, _chRight;
+        private readonly Image[] _chImgs = new Image[5];
+        private float _smoothedChGap = 10f;
+        private GameObject _reloadBarRoot;
+        private Image _reloadBarFill;
         private GameObject _scopeRoot;
         private Text _hitmarker;
+        private float _hitMaxDur = 0.16f;
         private Image _damageFlash;
         private RectTransform _damageArcPivot;
         private Image _damageArcImg;
@@ -86,6 +91,7 @@ namespace OurWorld.UI
         private Text _buyMoney;
         private readonly Text[] _buyWeaponLabels = new Text[6];
         private readonly Text[] _buyGearLabels = new Text[5];
+        private Text _buySkinBtnLabel;
 
         // Scoreboard & End Panel
         private GameObject _scoreboardPanel;
@@ -131,11 +137,13 @@ namespace OurWorld.UI
 
         public void ShowHitmarker(bool head)
         {
-            _hitTimer = head ? 0.24f : 0.16f;
+            _hitMaxDur = head ? 0.28f : 0.18f;
+            _hitTimer = _hitMaxDur;
             if (_hitmarker != null)
             {
-                _hitmarker.color = head ? new Color(1f, 0.22f, 0.22f) : Color.white;
-                _hitmarker.fontSize = head ? 58 : 48;
+                _hitmarker.color = head ? new Color(1f, 0.24f, 0.18f) : Color.white;
+                _hitmarker.fontSize = head ? 62 : 48;
+                _hitmarker.rectTransform.localScale = Vector3.one * (head ? 1.38f : 1.18f);
             }
         }
 
@@ -158,6 +166,15 @@ namespace OurWorld.UI
             if (_damageArcTimer > 0f) _damageArcTimer -= dt;
 
             _hitmarker.enabled = _hitTimer > 0f;
+            if (_hitTimer > 0f && _hitmarker != null)
+            {
+                float u = Mathf.Clamp01(_hitTimer / Mathf.Max(0.01f, _hitMaxDur));
+                float sc = Mathf.Lerp(0.88f, 1.30f, u);
+                _hitmarker.rectTransform.localScale = Vector3.one * sc;
+                Color hc = _hitmarker.color;
+                hc.a = Mathf.Clamp01(u * 2.2f);
+                _hitmarker.color = hc;
+            }
             _damageFlash.color = new Color(0.85f, 0.04f, 0.04f, Mathf.Clamp01(_damageTimer / 0.35f) * 0.38f);
             if (_damageArcImg != null)
             {
@@ -204,11 +221,27 @@ namespace OurWorld.UI
 
             if (showCross)
             {
-                float gap = Mathf.Lerp(8f, 28f, _match.CrosshairSpread01);
-                _chTop.anchoredPosition = new Vector2(0f, gap);
-                _chBottom.anchoredPosition = new Vector2(0f, -gap);
-                _chLeft.anchoredPosition = new Vector2(-gap, 0f);
-                _chRight.anchoredPosition = new Vector2(gap, 0f);
+                float targetGap = Mathf.Lerp(7f, 29f, _match.CrosshairSpread01);
+                _smoothedChGap = Mathf.Lerp(_smoothedChGap, targetGap, 1f - Mathf.Exp(-22f * Time.unscaledDeltaTime));
+                _chTop.anchoredPosition = new Vector2(0f, _smoothedChGap);
+                _chBottom.anchoredPosition = new Vector2(0f, -_smoothedChGap);
+                _chLeft.anchoredPosition = new Vector2(-_smoothedChGap, 0f);
+                _chRight.anchoredPosition = new Vector2(_smoothedChGap, 0f);
+
+                Color chCol = _match.CrosshairOnEnemy
+                    ? new Color(1.00f, 0.24f, 0.22f, 0.98f)
+                    : new Color(0.28f, 1.00f, 0.44f, 0.95f);
+                for (int i = 0; i < _chImgs.Length; i++)
+                {
+                    if (_chImgs[i] != null) _chImgs[i].color = chCol;
+                }
+            }
+
+            if (_reloadBarRoot != null)
+            {
+                bool showRel = liveAlive && _match.IsReloading;
+                if (_reloadBarRoot.activeSelf != showRel) _reloadBarRoot.SetActive(showRel);
+                if (showRel && _reloadBarFill != null) _reloadBarFill.fillAmount = _match.ReloadProgress01;
             }
         }
 
@@ -400,6 +433,21 @@ namespace OurWorld.UI
                 UpdateGrenadeBuyLabel(2, L("HE El Bombası", "HE Frag"), TacticalGrenadeType.He, m);
                 UpdateGrenadeBuyLabel(3, L("Sis Bombası", "Smoke"), TacticalGrenadeType.Smoke, m);
                 UpdateGrenadeBuyLabel(4, L("Flaş Bombası", "Flashbang"), TacticalGrenadeType.Flash, m);
+
+                if (_buySkinBtnLabel != null)
+                {
+                    SaveData sd = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+                    if (sd != null && sd.ownsIapTacticalWeaponSkins)
+                    {
+                        int sk = Mathf.Clamp(sd.equippedTacticalWeaponSkin, 0, TacticalWeaponCatalog.SkinNamesTr.Length - 1);
+                        string skName = LocalizationService.IsEnglish ? TacticalWeaponCatalog.SkinNamesEn[sk] : TacticalWeaponCatalog.SkinNamesTr[sk];
+                        _buySkinBtnLabel.text = L($"★ SKİN: {skName}", $"★ SKIN: {skName}");
+                    }
+                    else
+                    {
+                        _buySkinBtnLabel.text = L("★ VIP SİLAH SKİNLERİ", "★ VIP WEAPON SKINS");
+                    }
+                }
             }
 
             if (_scoreboardPanel.activeSelf) RefreshScoreboardText(_scoreboardText, includeReward: false);
@@ -592,6 +640,7 @@ namespace OurWorld.UI
             AttachCompactSideIcon(relBtn, OurWorldItemIcons.Get(OurWorldIconId.ActionReload), new Vector2(36f, 36f));
 
             Btn("BtnScore", _root.transform, new Vector2(1f, 0.5f), new Vector2(-110f, -18f), new Vector2(190f, 58f), L("SKOR (4v4)", "SCORE"), () => { _scoreboardToggled = !_scoreboardToggled; });
+            Btn("BtnInspect", _root.transform, new Vector2(1f, 0.5f), new Vector2(-110f, -84f), new Vector2(190f, 54f), L("İNCELE (F)", "INSPECT (F)"), () => _match?.TriggerWeaponInspect(), new Color(0.20f, 0.26f, 0.36f, 0.88f));
 
             BuildBuyPanel();
             BuildScoreboardPanel();
@@ -690,16 +739,34 @@ namespace OurWorld.UI
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = Vector2.zero;
 
-            Color chCol = new Color(0.45f, 1.0f, 0.62f, 0.95f);
-            _chTop = Rect("ChT", rt, new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(3f, 12f), chCol).rectTransform;
-            _chBottom = Rect("ChB", rt, new Vector2(0.5f, 0.5f), new Vector2(0f, -12f), new Vector2(3f, 12f), chCol).rectTransform;
-            _chLeft = Rect("ChL", rt, new Vector2(0.5f, 0.5f), new Vector2(-12f, 0f), new Vector2(12f, 3f), chCol).rectTransform;
-            _chRight = Rect("ChR", rt, new Vector2(0.5f, 0.5f), new Vector2(12f, 0f), new Vector2(12f, 3f), chCol).rectTransform;
-            Rect("ChDot", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(3f, 3f), chCol).raycastTarget = false;
-            _chTop.GetComponent<Image>().raycastTarget = false;
-            _chBottom.GetComponent<Image>().raycastTarget = false;
-            _chLeft.GetComponent<Image>().raycastTarget = false;
-            _chRight.GetComponent<Image>().raycastTarget = false;
+            Color chCol = new Color(0.28f, 1.00f, 0.44f, 0.95f);
+            Image iT = Rect("ChT", rt, new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(3f, 12f), chCol);
+            Image iB = Rect("ChB", rt, new Vector2(0.5f, 0.5f), new Vector2(0f, -12f), new Vector2(3f, 12f), chCol);
+            Image iL = Rect("ChL", rt, new Vector2(0.5f, 0.5f), new Vector2(-12f, 0f), new Vector2(12f, 3f), chCol);
+            Image iR = Rect("ChR", rt, new Vector2(0.5f, 0.5f), new Vector2(12f, 0f), new Vector2(12f, 3f), chCol);
+            Image iD = Rect("ChDot", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(3f, 3f), chCol);
+            _chTop = iT.rectTransform;
+            _chBottom = iB.rectTransform;
+            _chLeft = iL.rectTransform;
+            _chRight = iR.rectTransform;
+            _chImgs[0] = iT; _chImgs[1] = iB; _chImgs[2] = iL; _chImgs[3] = iR; _chImgs[4] = iD;
+            for (int i = 0; i < _chImgs.Length; i++)
+            {
+                _chImgs[i].raycastTarget = false;
+                Outline o = _chImgs[i].gameObject.AddComponent<Outline>();
+                o.effectColor = new Color(0f, 0f, 0f, 0.85f);
+                o.effectDistance = new Vector2(1f, -1f);
+            }
+
+            // Sleek CS:GO under-crosshair reload progress bar
+            Image relBg = Rect("CrosshairReloadBg", _root.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -52f), new Vector2(116f, 8f), new Color(0.05f, 0.07f, 0.11f, 0.86f));
+            relBg.raycastTarget = false;
+            _reloadBarRoot = relBg.gameObject;
+            _reloadBarFill = Rect("Fill", relBg.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(110f, 4f), new Color(1.0f, 0.82f, 0.22f, 0.96f));
+            _reloadBarFill.type = Image.Type.Filled;
+            _reloadBarFill.fillMethod = Image.FillMethod.Horizontal;
+            _reloadBarFill.raycastTarget = false;
+            _reloadBarRoot.SetActive(false);
         }
 
         private void BuildSniperScopeOverlay()
@@ -771,12 +838,30 @@ namespace OurWorld.UI
                 _buyGearLabels[i].rectTransform.sizeDelta = new Vector2(182f, 56f);
             }
 
-            // Bottom Auto-Buy + Ready Buttons
-            Btn("BtnAutoBuy", buy.transform, new Vector2(0.5f, 0.5f), new Vector2(-215f, -290f), new Vector2(360f, 68f),
-                L("⚡ OTOMATİK FULL AL", "⚡ AUTO FULL-BUY"),
+            // Bottom Auto-Buy + VIP Weapon Skin + Ready Buttons
+            Btn("BtnAutoBuy", buy.transform, new Vector2(0.5f, 0.5f), new Vector2(-335f, -290f), new Vector2(290f, 68f),
+                L("⚡ OTOMATİK AL", "⚡ AUTO FULL-BUY"),
                 () => _match?.AutoBuyBestLoadout(), new Color(0.68f, 0.42f, 0.12f, 0.96f));
-            Btn("BtnBuyReady", buy.transform, new Vector2(0.5f, 0.5f), new Vector2(215f, -290f), new Vector2(400f, 68f),
-                L("▶ HAZIR · MAÇI BAŞLAT", "▶ READY · START ROUND"),
+            Button skinBtn = Btn("BtnWeaponSkin", buy.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -290f), new Vector2(330f, 68f),
+                L("★ VIP SİLAH SKİNLERİ", "★ VIP WEAPON SKINS"),
+                () =>
+                {
+                    SaveData sd = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+                    if (sd != null && sd.ownsIapTacticalWeaponSkins)
+                    {
+                        _match?.CycleEquippedWeaponSkin();
+                        _lastRev = -1;
+                        Refresh();
+                    }
+                    else
+                    {
+                        PremiumStorePanel.OpenStore();
+                    }
+                }, new Color(0.52f, 0.34f, 0.08f, 0.96f));
+            _buySkinBtnLabel = skinBtn.GetComponentInChildren<Text>();
+            if (_buySkinBtnLabel != null) _buySkinBtnLabel.fontSize = 18;
+            Btn("BtnBuyReady", buy.transform, new Vector2(0.5f, 0.5f), new Vector2(335f, -290f), new Vector2(300f, 68f),
+                L("▶ MAÇI BAŞLAT", "▶ START ROUND"),
                 () => _match?.SkipBuyPhase(), new Color(0.14f, 0.58f, 0.30f, 0.96f));
 
             _buyPanel.SetActive(false);

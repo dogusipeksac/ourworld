@@ -66,6 +66,12 @@ namespace OurWorld.World
         private float _runBlend;
         private float _radioCooldown;
         private bool _hasRetargeter;
+        private bool _engageCrouch;
+        private float _botRecoil;
+        private float _flinchTimer;
+        private int _magLeft;
+        private float _reloadTimer;
+        private float _reloadDuration;
 
         private bool _targetIsPlayer;
         private TacticalBot _targetBot;
@@ -81,6 +87,7 @@ namespace OurWorld.World
         public TacticalWeaponId Weapon => _weapon;
         public bool Alive => _state != AiState.Dead;
         public bool IsBlinded => _blindTimer > 0f && Alive;
+        public bool IsCrouching => _engageCrouch && _state == AiState.Engage && Alive;
         public float Health => _health;
         public string DisplayName { get; private set; }
         public int RosterIndex { get; private set; }
@@ -90,8 +97,8 @@ namespace OurWorld.World
             ? Mathf.Clamp01(_objectiveTimer / TacticalArenaMatch.DefuseDuration)
             : (_state == AiState.PlantBomb ? Mathf.Clamp01(_objectiveTimer / TacticalArenaMatch.PlantDuration) : 0f);
         public bool IsRadarVisible => _team == TacticalTeam.Blue || _spottedTimer > 0f || _fireRevealTimer > 0f;
-        public Vector3 ChestWorld => transform.position + Vector3.up * 1.28f;
-        public Vector3 EyeWorld => transform.position + Vector3.up * 1.54f;
+        public Vector3 ChestWorld => transform.position + Vector3.up * (IsCrouching ? 0.96f : 1.28f);
+        public Vector3 EyeWorld => transform.position + Vector3.up * (IsCrouching ? 1.18f : 1.54f);
 
         public static TacticalBot Spawn(
             TacticalArenaMatch match,
@@ -179,6 +186,7 @@ namespace OurWorld.World
             bot._moveSpeed = weapon == TacticalWeaponId.SniperAwp
                 ? Random.Range(3.1f, 3.5f)
                 : Random.Range(3.5f, 4.2f) * def.MoveSpeedMult;
+            bot._magLeft = def.MagSize;
             bot._sightTimer = Random.Range(0.02f, 0.16f);
             bot.PickInitialRolePath();
             return bot;
@@ -310,6 +318,7 @@ namespace OurWorld.World
             {
                 _objectiveTimer = 0f;
             }
+            _flinchTimer = headshot ? 0.24f : 0.14f;
 
             _lastSeenWorld = fromWorld;
             if (_state != AiState.Engage && _blindTimer <= 0f)
@@ -341,6 +350,7 @@ namespace OurWorld.World
             {
                 _hum.ActiveWeaponTransform = null;
                 _hum.WeaponRunBlend = 0f;
+                _hum.SetCrouch(false);
                 _hum.SetWeaponAimPose(false, false, 0f, 0f, 0f);
                 _hum.PlayKnockdown(99f);
             }
@@ -364,6 +374,13 @@ namespace OurWorld.World
             if (_fireRevealTimer > 0f) _fireRevealTimer -= dt;
             if (_blindTimer > 0f) _blindTimer -= dt;
             if (_radioCooldown > 0f) _radioCooldown -= dt;
+            if (_flinchTimer > 0f) _flinchTimer = Mathf.Max(0f, _flinchTimer - dt);
+            _botRecoil = Mathf.MoveTowards(_botRecoil, 0f, dt * 6.5f);
+            if (_reloadTimer > 0f)
+            {
+                _reloadTimer -= dt;
+                if (_reloadTimer <= 0f) _magLeft = TacticalWeaponCatalog.All[(int)_weapon].MagSize;
+            }
 
             if (_allyBadge != null && Camera.main != null)
             {
@@ -669,9 +686,12 @@ namespace OurWorld.World
             if (_strafeTimer <= 0f)
             {
                 _strafeTimer = Random.Range(0.55f, 1.35f);
-                _strafeDir = Random.value < 0.35f ? 0f : (Random.value < 0.5f ? -1f : 1f);
+                _engageCrouch = Random.value < 0.36f;
+                _strafeDir = _engageCrouch ? 0f : (Random.value < 0.30f ? 0f : (Random.value < 0.5f ? -1f : 1f));
             }
-            Vector3 strafe = transform.right * _strafeDir * 1.85f * dt;
+            Vector3 prevPos = transform.position;
+            float strafeSpeedMax = _engageCrouch ? 0f : 1.85f;
+            Vector3 strafe = transform.right * _strafeDir * strafeSpeedMax * dt;
             if (strafe.sqrMagnitude > 0f && !Physics.Raycast(transform.position + Vector3.up * 0.9f, transform.right * _strafeDir, 0.8f, ~0, QueryTriggerInteraction.Ignore))
             {
                 Vector3 np = transform.position + strafe;
@@ -682,10 +702,23 @@ namespace OurWorld.World
                     transform.position = _match.transform.TransformPoint(l);
                 }
             }
-            Pose(_strafeDir != 0f ? 1.85f : 0f, transform.right * _strafeDir, true, targetChest);
+            Vector3 moved = transform.position - prevPos;
+            moved.y = 0f;
+            float strafeSpeed = dt > 0.0001f ? moved.magnitude / dt : 0f;
+            Pose(strafeSpeed, strafeSpeed > 0.05f ? moved.normalized : transform.forward, true, targetChest);
 
+            if (_reloadTimer > 0f) return;
             if (_reaction > 0f) { _reaction -= dt; return; }
             if (_burstPause > 0f) { _burstPause -= dt; return; }
+
+            if (_magLeft <= 0)
+            {
+                TacticalWeaponDef rDef = TacticalWeaponCatalog.All[(int)_weapon];
+                _reloadDuration = rDef.ReloadTime;
+                _reloadTimer = rDef.ReloadTime;
+                _engageCrouch = true;
+                return;
+            }
 
             if (_burstLeft <= 0)
             {
@@ -704,6 +737,8 @@ namespace OurWorld.World
 
             TacticalWeaponDef def = TacticalWeaponCatalog.All[(int)_weapon];
             _shotTimer = Mathf.Max(0.11f, def.FireInterval * 1.35f);
+            _magLeft--;
+            _botRecoil = 1f;
             _burstLeft--;
             if (_burstLeft <= 0)
             {
@@ -780,16 +815,20 @@ namespace OurWorld.World
         private void Pose(float speed, Vector3 dir, bool aiming, Vector3 aimWorldTarget)
         {
             if (_hum == null) return;
+            bool crouchNow = _engageCrouch && aiming && speed < 0.25f;
+            _hum.SetCrouch(crouchNow);
             _hum.SetLocomotion(speed, true, 0f, dir);
             TacticalWeaponDef def = TacticalWeaponCatalog.All[(int)_weapon];
             float pitch = 0f;
             if (aiming && aimWorldTarget.sqrMagnitude > 0.01f)
             {
-                Vector3 d = aimWorldTarget - (transform.position + Vector3.up * 1.5f);
+                Vector3 d = aimWorldTarget - (transform.position + Vector3.up * (crouchNow ? 1.15f : 1.5f));
                 pitch = -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
             }
-            _hum.SetWeaponAimPose(true, def.IsLongGun, pitch, 0f, 0f);
-            float targetRun = (!aiming && speed > 2.2f) ? 0.65f : 0f;
+            if (_flinchTimer > 0f) pitch -= Mathf.Sin((_flinchTimer / 0.20f) * Mathf.PI) * 14f;
+            float reload01 = _reloadTimer > 0f && _reloadDuration > 0.01f ? Mathf.Clamp01(1f - _reloadTimer / _reloadDuration) : 0f;
+            _hum.SetWeaponAimPose(true, def.IsLongGun, pitch, _botRecoil, reload01);
+            float targetRun = (!aiming && speed > 2.2f && _reloadTimer <= 0f) ? 0.65f : 0f;
             _runBlend = Mathf.MoveTowards(_runBlend, targetRun, Time.deltaTime * (targetRun < _runBlend ? 14f : 6f));
             _hum.WeaponRunBlend = _runBlend;
 

@@ -336,9 +336,16 @@ namespace OurWorld.Player
             _gaitWeight = Mathf.MoveTowards(_gaitWeight, p.moveBlend, 9f * p.dt);
             p.tennisStance = _tennisRacket != null;
             p.stance = p.tennisStance ? 0.54f : Mathf.Lerp(0.61f, 0.44f, p.runBlend);
-            float dirStrideScale = Mathf.Lerp(1f, 0.50f, lateralMag) * (p.fwdDot < 0f ? Mathf.Lerp(1f, 0.72f, -p.fwdDot) : 1f);
+            // Side-shuffles / backpedals take shorter steps than a forward run, but not so short that a court defender's
+            // legs blur at 10+ steps/s (0.50 lateral scale doubled the cadence of every basketball/volleyball shuffle).
+            float dirStrideScale = Mathf.Lerp(1f, 0.66f, lateralMag) * (p.fwdDot < 0f ? Mathf.Lerp(1f, 0.80f, -p.fwdDot) : 1f);
             float carryStrideScale = Mathf.Lerp(1f, 0.78f, _carryLoadBlend);
-            float baseStride = (p.tennisStance ? 1.12f : Mathf.Lerp(1.22f, 1.72f, p.runBlend)) * dirStrideScale * carryStrideScale;
+            // Real runners lengthen their stride (not just cadence) above jogging speed: past RunSpeedRef grow the cycle
+            // toward 2.3 m at 7 m/s so a football sprint (6+ m/s) reads as long bounding strides instead of leg churn.
+            float sprintStride = Mathf.Lerp(1.72f, 2.30f, Mathf.InverseLerp(RunSpeedRef, 7f, _speedMs));
+            float baseStride = (p.tennisStance
+                ? Mathf.Lerp(1.12f, 1.46f, Mathf.InverseLerp(WalkSpeedRef, 5.5f, _speedMs))
+                : Mathf.Lerp(1.22f, sprintStride, p.runBlend)) * dirStrideScale * carryStrideScale;
             p.strideLength = baseStride * Mathf.Max(0.28f, _gaitWeight);
 
             // Advance gait phase by distance travelled & fire footstep contact events

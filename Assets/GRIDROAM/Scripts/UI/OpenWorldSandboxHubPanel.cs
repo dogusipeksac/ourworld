@@ -145,7 +145,18 @@ namespace OurWorld.UI
             _balanceText = OurWorldUiKit.CreateText("Balance", card.transform, "₺ 0", 24, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleRight);
             RectTransform brt = _balanceText.rectTransform;
             brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(1f, 1f);
-            brt.anchoredPosition = new Vector2(-92f, -24f); brt.sizeDelta = new Vector2(210f, 38f);
+            brt.anchoredPosition = new Vector2(-286f, -24f); brt.sizeDelta = new Vector2(190f, 38f);
+
+            Button vipBtn = OurWorldUiKit.CreatePillButton("BtnOpenVipStore", card.transform,
+                LocalizationService.IsEnglish ? "★ VIP Store" : "★ VIP Mağaza", 16,
+                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () =>
+                {
+                    Close();
+                    PremiumStorePanel.OpenStore();
+                });
+            RectTransform vrt = (RectTransform)vipBtn.transform;
+            vrt.anchorMin = vrt.anchorMax = vrt.pivot = new Vector2(1f, 1f);
+            vrt.anchoredPosition = new Vector2(-88f, -20f); vrt.sizeDelta = new Vector2(182f, 44f);
 
             Button closeBtn = OurWorldUiKit.CreateCircularIconButton("BtnClose", card.transform, OurWorldUiKit.IconClose, 46f, 18f,
                 OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextSecondary, OurWorldUiKit.BorderSubtle, Close);
