@@ -374,7 +374,11 @@ namespace OurWorld.UI
                 _openAnimT = Mathf.MoveTowards(_openAnimT, 1f, Time.unscaledDeltaTime * 5.8f);
                 float ease = 1f - Mathf.Pow(1f - _openAnimT, 3f);
                 if (_canvasGroup != null) _canvasGroup.alpha = ease;
-                if (_cardShellRect != null) _cardShellRect.localScale = Vector3.one * Mathf.Lerp(0.94f, 1f, ease);
+                if (_cardShellRect != null)
+                {
+                    float fit = ResponsiveTabletLayout.ComputeModalFitScale(_cardShellRect);
+                    _cardShellRect.localScale = Vector3.one * (Mathf.Lerp(0.94f, 1f, ease) * fit);
+                }
             }
 
             if (Time.frameCount == _openedFrame) return;

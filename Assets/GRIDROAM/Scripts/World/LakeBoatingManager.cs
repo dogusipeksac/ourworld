@@ -528,35 +528,34 @@ namespace OurWorld.World
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _canvas.sortingOrder = 167;
             CanvasScaler cs = cGo.GetComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
+            RectTransform boatSafe = OurWorldUiKit.EnsureSafeAreaContainer(cGo.transform);
 
             _boatHud = new GameObject("BoatHudBar", typeof(RectTransform), typeof(Image));
-            _boatHud.transform.SetParent(cGo.transform, false);
+            _boatHud.transform.SetParent(boatSafe, false);
             RectTransform rt = (RectTransform)_boatHud.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -96f); rt.sizeDelta = new Vector2(820f, 82f);
+            rt.anchoredPosition = new Vector2(0f, -78f); rt.sizeDelta = new Vector2(620f, 78f);
             OurWorldUiKit.ApplyRounded(_boatHud.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.05f, 0.11f, 0.18f, 0.92f));
             OurWorldUiKit.AddHairlineBorder(_boatHud.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.AccentTeal);
-            OurWorldItemIcons.AttachLeftIconBadge(_boatHud.transform, OurWorldItemIcons.Get(OurWorldIconId.Speedboat), 56f, 12f, OurWorldUiKit.AccentTeal);
+            OurWorldItemIcons.AttachLeftIconBadge(_boatHud.transform, OurWorldItemIcons.Get(OurWorldIconId.Speedboat), 54f, 10f, OurWorldUiKit.AccentTeal);
 
-            _boatHudText = OurWorldUiKit.CreateStretchText("BoatTxt", _boatHud.transform, "", 18, FontStyle.Normal, Color.white, TextAnchor.MiddleLeft, 80f, 6f);
+            _boatHudText = OurWorldUiKit.CreateStretchText("BoatTxt", _boatHud.transform, "", 18, FontStyle.Normal, Color.white, TextAnchor.MiddleLeft, 76f, 6f);
             _boatHudText.supportRichText = true;
-            _boatHudText.rectTransform.offsetMax = new Vector2(-285f, -6f);
+            _boatHudText.rectTransform.offsetMax = new Vector2(-296f, -6f);
 
             bool en = LocalizationService.IsEnglish;
-            _slalomBtn = OurWorldUiKit.CreatePillButton("BtnSlalom", _boatHud.transform, en ? "Buoy Race" : "Su Parkuru", 16,
+            _slalomBtn = OurWorldUiKit.CreatePillButton("BtnSlalom", _boatHud.transform, en ? "Buoy Race" : "Su Parkuru", 17,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _slalomBtnLabel, StartBuoySlalomRace);
             RectTransform slrt = (RectTransform)_slalomBtn.transform;
             slrt.anchorMin = slrt.anchorMax = slrt.pivot = new Vector2(1f, 0.5f);
-            slrt.anchoredPosition = new Vector2(-132f, 0f); slrt.sizeDelta = new Vector2(138f, 46f);
+            slrt.anchoredPosition = new Vector2(-142f, 0f); slrt.sizeDelta = new Vector2(146f, 52f);
 
-            Button exitBtn = OurWorldUiKit.CreatePillButton("BtnDock", _boatHud.transform, en ? "Dock" : "İskeleye İn", 16,
+            Button exitBtn = OurWorldUiKit.CreatePillButton("BtnDock", _boatHud.transform, en ? "Dock" : "İskeleye İn", 17,
                 new Color(0.56f, 0.18f, 0.18f), Color.white, Color.clear, out _, ExitBoatToPier);
             RectTransform exrt = (RectTransform)exitBtn.transform;
             exrt.anchorMin = exrt.anchorMax = exrt.pivot = new Vector2(1f, 0.5f);
-            exrt.anchoredPosition = new Vector2(-12f, 0f); exrt.sizeDelta = new Vector2(112f, 46f);
+            exrt.anchoredPosition = new Vector2(-12f, 0f); exrt.sizeDelta = new Vector2(122f, 52f);
             _boatHud.SetActive(false);
         }
     }

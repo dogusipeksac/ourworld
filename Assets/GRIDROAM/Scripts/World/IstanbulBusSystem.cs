@@ -805,9 +805,8 @@ namespace OurWorld.World
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _canvas.sortingOrder = 166;
             CanvasScaler cs = cGo.GetComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
+            RectTransform busSafe = OurWorldUiKit.EnsureSafeAreaContainer(cGo.transform);
 
             // 1. Boarding Choice Modal (Ride as Passenger vs Drive as İETT Driver)
             _choiceModal = new GameObject("IETT_ChoiceModal", typeof(RectTransform), typeof(Image));
@@ -817,11 +816,13 @@ namespace OurWorld.World
             mrt.offsetMin = mrt.offsetMax = Vector2.zero;
             _choiceModal.GetComponent<Image>().color = OurWorldUiKit.Scrim;
 
+            RectTransform modalSafe = OurWorldUiKit.EnsureSafeAreaContainer(_choiceModal.transform);
             GameObject card = new GameObject("Card", typeof(RectTransform), typeof(Image));
-            card.transform.SetParent(_choiceModal.transform, false);
+            card.transform.SetParent(modalSafe, false);
             RectTransform crt = (RectTransform)card.transform;
             crt.anchorMin = crt.anchorMax = new Vector2(0.5f, 0.5f);
             crt.sizeDelta = new Vector2(780f, 470f);
+            ResponsiveTabletLayout.FitModalToSafeArea(crt);
             OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
             OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.AccentGold);
             OurWorldUiKit.AddSoftTopGlow(card.transform, OurWorldUiKit.AccentGold, 150f, 0.16f);
@@ -882,14 +883,14 @@ namespace OurWorld.World
 
             _choiceModal.SetActive(false);
 
-            // 2. Active On-Bus Top-Center HUD Bar
+            // 2. Active On-Bus Top-Center HUD Bar (positioned cleanly below WaypointIndicator inside SafeArea!)
             _busHud = new GameObject("IETT_ActiveHud", typeof(RectTransform), typeof(Image));
-            _busHud.transform.SetParent(cGo.transform, false);
+            _busHud.transform.SetParent(busSafe, false);
             RectTransform hrt = (RectTransform)_busHud.transform;
             hrt.anchorMin = hrt.anchorMax = new Vector2(0.5f, 1f);
             hrt.pivot = new Vector2(0.5f, 1f);
-            hrt.anchoredPosition = new Vector2(0f, -18f);
-            hrt.sizeDelta = new Vector2(820f, 68f);
+            hrt.anchoredPosition = new Vector2(0f, -78f);
+            hrt.sizeDelta = new Vector2(680f, 70f);
             OurWorldUiKit.ApplyRounded(_busHud.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.06f, 0.09f, 0.14f, 0.94f));
             OurWorldUiKit.AddHairlineBorder(_busHud.transform, OurWorldUiKit.PillOutlineSprite, OurWorldUiKit.AccentGold);
 
@@ -915,10 +916,10 @@ namespace OurWorld.World
             RectTransform art = (RectTransform)_busActionBtn.transform;
             art.anchorMin = art.anchorMax = new Vector2(1f, 0.5f);
             art.pivot = new Vector2(1f, 0.5f);
-            art.anchoredPosition = new Vector2(-176f, 0f);
-            art.sizeDelta = new Vector2(142f, 44f);
+            art.anchoredPosition = new Vector2(-170f, 0f);
+            art.sizeDelta = new Vector2(142f, 52f);
 
-            _busExitBtn = OurWorldUiKit.CreatePillButton("Btn_BusExit", _busHud.transform, "Otobüsten İn", 16,
+            _busExitBtn = OurWorldUiKit.CreatePillButton("Btn_BusExit", _busHud.transform, "Otobüsten İn", 17,
                 OurWorldUiKit.AccentCoral, OurWorldUiKit.InkDark, Color.clear, out _busExitBtnLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
@@ -927,8 +928,8 @@ namespace OurWorld.World
             RectTransform ert = (RectTransform)_busExitBtn.transform;
             ert.anchorMin = ert.anchorMax = new Vector2(1f, 0.5f);
             ert.pivot = new Vector2(1f, 0.5f);
-            ert.anchoredPosition = new Vector2(-18f, 0f);
-            ert.sizeDelta = new Vector2(146f, 44f);
+            ert.anchoredPosition = new Vector2(-14f, 0f);
+            ert.sizeDelta = new Vector2(146f, 52f);
 
             _busHud.SetActive(false);
         }

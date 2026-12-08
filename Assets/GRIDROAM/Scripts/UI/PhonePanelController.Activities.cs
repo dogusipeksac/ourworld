@@ -40,25 +40,25 @@ namespace OurWorld.UI
             _activityPinLayer.anchorMax = Vector2.one;
             _activityPinLayer.offsetMin = _activityPinLayer.offsetMax = Vector2.zero;
 
-            // Top-left pill row over the map: "₺ Para Kazan" list + pin toggle
+            // Top-left toolbar cleanly ABOVE MapViewportFrame (zero overlap with map canvas or pins!)
             GameObject bar = new GameObject("ActivityMapBar", typeof(RectTransform));
             bar.transform.SetParent(mapTabRoot.transform, false);
             RectTransform brt = (RectTransform)bar.transform;
             brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0f, 1f);
-            brt.anchoredPosition = new Vector2(18f, -12f);
-            brt.sizeDelta = new Vector2(620f, 40f);
+            brt.anchoredPosition = new Vector2(8f, -4f);
+            brt.sizeDelta = new Vector2(692f, 52f);
             HorizontalLayoutGroup hlg = bar.AddComponent<HorizontalLayoutGroup>();
             hlg.spacing = 10f;
             hlg.childControlWidth = hlg.childControlHeight = true;
             hlg.childForceExpandWidth = hlg.childForceExpandHeight = true;
 
-            OurWorldUiKit.CreatePillButton("Btn_ActivityList", bar.transform, "₺ Para Kazan", 16,
+            OurWorldUiKit.CreatePillButton("Btn_ActivityList", bar.transform, "₺ Para Kazan", 18,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _activityListBtnLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
                     OpenActivitySheet();
                 });
-            OurWorldUiKit.CreatePillButton("Btn_ActivityToggle", bar.transform, "Pinler: Açık", 15,
+            OurWorldUiKit.CreatePillButton("Btn_ActivityToggle", bar.transform, "Pinler: Açık", 17,
                 OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _activityToggleLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
@@ -94,7 +94,7 @@ namespace OurWorld.UI
                 lbl.rectTransform.offsetMin = lbl.rectTransform.offsetMax = Vector2.zero;
                 RectTransform rt = (RectTransform)b.transform;
                 rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.sizeDelta = new Vector2(24f, 24f);
+                rt.sizeDelta = new Vector2(30f, 30f);
                 _activityPins.Add((rt, s));
             }
         }
@@ -148,17 +148,17 @@ namespace OurWorld.UI
             _activitySheetTitle = OurWorldUiKit.CreateText("Title", _activitySheet.transform, "PARA KAZANMA FIRSATLARI", 26, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleLeft);
             Place(_activitySheetTitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -64f), new Vector2(-180f, -12f));
 
-            Button close = OurWorldUiKit.CreatePillButton("Close", _activitySheet.transform, "✕", 22, OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () =>
+            Button close = OurWorldUiKit.CreatePillButton("Close", _activitySheet.transform, "✕", 24, OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () =>
             {
                 GameFeelAudio.PlayUiClick();
                 _activitySheet.SetActive(false);
             });
-            Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-76f, -60f), new Vector2(-20f, -16f));
+            Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-78f, -68f), new Vector2(-18f, -12f));
 
-            // Category chips
+            // Category chips (generous 50px tall mobile touch pills!)
             GameObject chips = new GameObject("Chips", typeof(RectTransform));
             chips.transform.SetParent(_activitySheet.transform, false);
-            Place((RectTransform)chips.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -112f), new Vector2(-24f, -72f));
+            Place((RectTransform)chips.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(24f, -126f), new Vector2(-24f, -76f));
             HorizontalLayoutGroup hlg = chips.AddComponent<HorizontalLayoutGroup>();
             hlg.spacing = 8f;
             hlg.childControlWidth = hlg.childControlHeight = true;
@@ -166,7 +166,7 @@ namespace OurWorld.UI
             for (int c = -1; c <= (int)ActivityCategory.Farm; c++)
             {
                 int cat = c;
-                Button b = OurWorldUiKit.CreatePillButton("Chip" + c, chips.transform, "", 14, OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out Text lbl, () =>
+                Button b = OurWorldUiKit.CreatePillButton("Chip" + c, chips.transform, "", 16, OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out Text lbl, () =>
                 {
                     GameFeelAudio.PlayUiClick();
                     _activityFilter = cat;
@@ -179,7 +179,7 @@ namespace OurWorld.UI
             // Scroll list
             GameObject scrollGo = new GameObject("Scroll", typeof(RectTransform), typeof(Image), typeof(ScrollRect), typeof(RectMask2D));
             scrollGo.transform.SetParent(_activitySheet.transform, false);
-            Place((RectTransform)scrollGo.transform, Vector2.zero, Vector2.one, new Vector2(24f, 20f), new Vector2(-24f, -124f));
+            Place((RectTransform)scrollGo.transform, Vector2.zero, Vector2.one, new Vector2(24f, 20f), new Vector2(-24f, -138f));
             scrollGo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.18f);
             _activityScroll = scrollGo.GetComponent<ScrollRect>();
             _activityScroll.horizontal = false;

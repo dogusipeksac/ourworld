@@ -651,12 +651,11 @@ namespace OurWorld.World
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _canvas.sortingOrder = 169;
             CanvasScaler cs = cGo.GetComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
+            RectTransform ttSafe = OurWorldUiKit.EnsureSafeAreaContainer(cGo.transform);
 
             _hudRoot = new GameObject("PingPongHudRoot", typeof(RectTransform));
-            _hudRoot.transform.SetParent(cGo.transform, false);
+            _hudRoot.transform.SetParent(ttSafe, false);
             RectTransform rootRt = (RectTransform)_hudRoot.transform;
             rootRt.anchorMin = Vector2.zero; rootRt.anchorMax = Vector2.one;
             rootRt.offsetMin = rootRt.offsetMax = Vector2.zero;
@@ -667,8 +666,8 @@ namespace OurWorld.World
             RectTransform trt = (RectTransform)topBar.transform;
             trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 1f);
             trt.pivot = new Vector2(0.5f, 1f);
-            trt.anchoredPosition = new Vector2(0f, -18f);
-            trt.sizeDelta = new Vector2(620f, 84f);
+            trt.anchoredPosition = new Vector2(0f, -14f);
+            trt.sizeDelta = new Vector2(560f, 84f);
             OurWorldUiKit.ApplyRounded(topBar.GetComponent<Image>(), OurWorldUiKit.CardSprite, new Color(0.06f, 0.09f, 0.14f, 0.94f));
             OurWorldUiKit.AddHairlineBorder(topBar.transform, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.AccentTeal);
 
@@ -692,7 +691,7 @@ namespace OurWorld.World
             srt.sizeDelta = new Vector2(248f, 72f);
 
             // Top-Right Exit Match Button
-            Button exitBtn = OurWorldUiKit.CreatePillButton("Btn_PingPongExit", _hudRoot.transform, "Masadan Ayrıl", 18,
+            Button exitBtn = OurWorldUiKit.CreatePillButton("Btn_PingPongExit", _hudRoot.transform, "Masadan Ayrıl", 19,
                 OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () =>
                 {
                     GameFeelAudio.PlayUiClick();
@@ -701,8 +700,8 @@ namespace OurWorld.World
             RectTransform ert = (RectTransform)exitBtn.transform;
             ert.anchorMin = ert.anchorMax = new Vector2(1f, 1f);
             ert.pivot = new Vector2(1f, 1f);
-            ert.anchoredPosition = new Vector2(-28f, -22f);
-            ert.sizeDelta = new Vector2(180f, 50f);
+            ert.anchoredPosition = new Vector2(-24f, -18f);
+            ert.sizeDelta = new Vector2(196f, 58f);
 
             _hudRoot.SetActive(false);
         }

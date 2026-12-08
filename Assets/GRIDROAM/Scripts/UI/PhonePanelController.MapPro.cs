@@ -120,17 +120,17 @@ namespace OurWorld.UI
                 _mapProGpsSegments[i] = img;
             }
 
-            // 5. Polish existing landmark pins into sleek, compact non-cluttering pills
+            // 5. Polish existing landmark pins into readable, tappable mobile pills
             for (int i = 0; i < _mapLandmarkPins.Count; i++)
             {
                 var pin = _mapLandmarkPins[i];
                 if (pin.rt != null)
                 {
-                    pin.rt.sizeDelta = new Vector2(88f, 20f);
+                    pin.rt.sizeDelta = new Vector2(104f, 26f);
                 }
                 if (pin.lbl != null)
                 {
-                    pin.lbl.fontSize = 11;
+                    pin.lbl.fontSize = 13;
                     pin.lbl.fontStyle = FontStyle.Bold;
                 }
             }
@@ -204,41 +204,41 @@ namespace OurWorld.UI
         {
             Transform frameParent = mapViewportRect.parent != null ? mapViewportRect.parent : mapTabRoot.transform;
 
-            // Bottom-Right vertical Zoom + Recenter stack
+            // Bottom-Right vertical Zoom + Recenter stack — generous 58x56px mobile tap targets!
             GameObject zoomStack = new GameObject("MapPro_ZoomControls", typeof(RectTransform), typeof(VerticalLayoutGroup));
             zoomStack.transform.SetParent(frameParent, false);
             RectTransform zrt = (RectTransform)zoomStack.transform;
             zrt.anchorMin = zrt.anchorMax = new Vector2(1f, 0f);
             zrt.pivot = new Vector2(1f, 0f);
-            zrt.anchoredPosition = new Vector2(-18f, 18f);
-            zrt.sizeDelta = new Vector2(46f, 198f);
+            zrt.anchoredPosition = new Vector2(-14f, 14f);
+            zrt.sizeDelta = new Vector2(58f, 244f);
             VerticalLayoutGroup vlg = zoomStack.GetComponent<VerticalLayoutGroup>();
             vlg.spacing = 6f;
             vlg.childControlWidth = vlg.childControlHeight = true;
             vlg.childForceExpandWidth = vlg.childForceExpandHeight = true;
 
-            OurWorldUiKit.CreatePillButton("Btn_ZoomIn", zoomStack.transform, "+", 24,
+            OurWorldUiKit.CreatePillButton("Btn_ZoomIn", zoomStack.transform, "+", 26,
                 new Color(0.06f, 0.09f, 0.14f, 0.94f), OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () =>
                 {
                     GameFeelAudio.PlayUiClick();
                     AdjustMapZoom(0.45f);
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_ZoomOut", zoomStack.transform, "−", 24,
+            OurWorldUiKit.CreatePillButton("Btn_ZoomOut", zoomStack.transform, "−", 26,
                 new Color(0.06f, 0.09f, 0.14f, 0.94f), OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () =>
                 {
                     GameFeelAudio.PlayUiClick();
                     AdjustMapZoom(-0.45f);
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_RecenterPlayer", zoomStack.transform, "◎", 22,
+            OurWorldUiKit.CreatePillButton("Btn_RecenterPlayer", zoomStack.transform, "◎", 24,
                 new Color(0.08f, 0.24f, 0.26f, 0.96f), OurWorldUiKit.AccentTeal, OurWorldUiKit.AccentTeal, out _, () =>
                 {
                     GameFeelAudio.PlayUiClick();
                     RecenterMapOnPlayer(zoom: 1.85f, instant: false);
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_ToggleCars", zoomStack.transform, "🚗", 18,
+            OurWorldUiKit.CreatePillButton("Btn_ToggleCars", zoomStack.transform, "🚗", 20,
                 new Color(0.06f, 0.09f, 0.14f, 0.94f), OurWorldUiKit.AccentSky, OurWorldUiKit.BorderSubtle, out _carsToggleLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
@@ -250,19 +250,19 @@ namespace OurWorld.UI
                     UpdateMapMarkers();
                 });
 
-            // Bottom-Left Zoom & Scale indicator badge (non-interactive)
+            // Bottom-Left Zoom & Scale indicator badge (non-interactive, 100% clear of MapTravelValetBar!)
             GameObject scalePill = new GameObject("MapPro_ScaleBadge", typeof(RectTransform), typeof(Image));
             scalePill.transform.SetParent(frameParent, false);
             RectTransform srt = (RectTransform)scalePill.transform;
             srt.anchorMin = srt.anchorMax = new Vector2(0f, 0f);
             srt.pivot = new Vector2(0f, 0f);
-            srt.anchoredPosition = new Vector2(18f, 18f);
-            srt.sizeDelta = new Vector2(188f, 28f);
+            srt.anchoredPosition = new Vector2(14f, 14f);
+            srt.sizeDelta = new Vector2(214f, 34f);
             Image sImg = scalePill.GetComponent<Image>();
-            OurWorldUiKit.ApplyRounded(sImg, OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.13f, 0.88f));
+            OurWorldUiKit.ApplyRounded(sImg, OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.13f, 0.90f));
             sImg.raycastTarget = false;
             OurWorldUiKit.AddHairlineBorder(scalePill.transform, OurWorldUiKit.PillOutlineSprite, OurWorldUiKit.BorderSubtle);
-            _mapZoomBadgeLabel = OurWorldUiKit.CreateStretchText("Label", scalePill.transform, "1.3x · Sultanbeyli", 13,
+            _mapZoomBadgeLabel = OurWorldUiKit.CreateStretchText("Label", scalePill.transform, "1.3x · Sultanbeyli", 14,
                 FontStyle.Bold, OurWorldUiKit.TextSecondary, TextAnchor.MiddleCenter);
             _mapZoomBadgeLabel.raycastTarget = false;
         }
@@ -364,7 +364,7 @@ namespace OurWorld.UI
                 GameObject row = new GameObject($"QuickRegionRow_{i}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
                 row.transform.SetParent(_quickRegionsContent, false);
                 OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.09f, 0.13f, 0.19f, 0.90f));
-                row.GetComponent<LayoutElement>().preferredHeight = 38f;
+                row.GetComponent<LayoutElement>().preferredHeight = 50f;
 
                 Button rowBtn = row.GetComponent<Button>();
                 rowBtn.onClick.AddListener(() =>

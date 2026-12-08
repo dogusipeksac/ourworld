@@ -158,9 +158,7 @@ namespace OurWorld.UI
             c.sortingOrder = 192;
 
             CanvasScaler cs = _canvasObj.AddComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
             _canvasObj.AddComponent<GraphicRaycaster>();
 
             OurWorldUiKit.EnsureInitialized();
@@ -173,8 +171,11 @@ namespace OurWorld.UI
             rootRt.offsetMax = Vector2.zero;
             _panelRoot.GetComponent<Image>().color = OurWorldUiKit.Scrim;
 
-            GameObject card = CreateRect("Card", _panelRoot.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            RectTransform safeHost = OurWorldUiKit.EnsureSafeAreaContainer(_panelRoot.transform);
+
+            GameObject card = CreateRect("Card", safeHost, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(1320f, 840f), OurWorldUiKit.CardBg, OurWorldUiKit.CardSprite);
+            ResponsiveTabletLayout.FitModalToSafeArea((RectTransform)card.transform);
             OurWorldUiKit.AddCardDropShadow(card.transform, spread: 28f, offsetY: -12f, alpha: 0.60f);
             OurWorldUiKit.AddSoftTopGlow(card.transform, AccentAmber, heightPx: 140f, alpha: 0.14f);
             OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, new Color(AccentAmber.r, AccentAmber.g, AccentAmber.b, 0.34f));

@@ -1306,8 +1306,8 @@ namespace OurWorld.UI
                 brt.anchorMin = new Vector2(1f, 1f);
                 brt.anchorMax = new Vector2(1f, 1f);
                 brt.pivot = new Vector2(1f, 1f);
-                brt.anchoredPosition = new Vector2(-210f, -114f);
-                brt.sizeDelta = new Vector2(150f, 70f);
+                brt.anchoredPosition = new Vector2(-194f, -116f);
+                brt.sizeDelta = new Vector2(162f, 62f);
                 RefreshBackpackHudButton();
             }
 
@@ -1932,6 +1932,7 @@ namespace OurWorld.UI
             bannerText.text = message;
             CanvasGroup cg = EnsureCanvasGroup(bannerPanel);
             RectTransform rt = bannerPanel.GetComponent<RectTransform>();
+            float fit = ResponsiveTabletLayout.ComputeModalFitScale(rt);
             bannerPanel.SetActive(true);
 
             float t = 0f;
@@ -1940,11 +1941,11 @@ namespace OurWorld.UI
                 t += Time.unscaledDeltaTime;
                 float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.2f));
                 cg.alpha = k;
-                if (rt != null) rt.localScale = Vector3.Lerp(Vector3.one * 0.94f, Vector3.one, k);
+                if (rt != null) rt.localScale = Vector3.one * (Mathf.Lerp(0.94f, 1f, k) * fit);
                 yield return null;
             }
             cg.alpha = 1f;
-            if (rt != null) rt.localScale = Vector3.one;
+            if (rt != null) rt.localScale = Vector3.one * fit;
 
             yield return new WaitForSecondsRealtime(2.2f);
 
@@ -1954,7 +1955,7 @@ namespace OurWorld.UI
                 t += Time.unscaledDeltaTime;
                 float k = Mathf.SmoothStep(1f, 0f, Mathf.Clamp01(t / 0.2f));
                 cg.alpha = k;
-                if (rt != null) rt.localScale = Vector3.Lerp(Vector3.one * 0.94f, Vector3.one, k);
+                if (rt != null) rt.localScale = Vector3.one * (Mathf.Lerp(0.94f, 1f, k) * fit);
                 yield return null;
             }
             bannerPanel.SetActive(false);
@@ -1971,6 +1972,7 @@ namespace OurWorld.UI
         {
             CanvasGroup cg = EnsureCanvasGroup(panel);
             RectTransform rt = panel.GetComponent<RectTransform>();
+            float fit = ResponsiveTabletLayout.ComputeModalFitScale(rt);
 
             if (opening)
             {
@@ -1981,8 +1983,8 @@ namespace OurWorld.UI
             const float duration = 0.20f;
             float startAlpha = cg.alpha;
             float endAlpha = opening ? 1f : 0f;
-            Vector3 startScale = opening ? Vector3.one * 0.94f : Vector3.one;
-            Vector3 endScale = opening ? Vector3.one : Vector3.one * 0.94f;
+            Vector3 startScale = Vector3.one * ((opening ? 0.94f : 1f) * fit);
+            Vector3 endScale = Vector3.one * ((opening ? 1f : 0.94f) * fit);
 
             float elapsed = 0f;
             while (elapsed < duration)
@@ -1995,7 +1997,7 @@ namespace OurWorld.UI
             }
 
             cg.alpha = endAlpha;
-            if (rt != null) rt.localScale = opening ? Vector3.one : endScale;
+            if (rt != null) rt.localScale = opening ? Vector3.one * fit : endScale;
             if (!opening)
             {
                 panel.SetActive(false);

@@ -1,5 +1,6 @@
-Bizim Dünyamız (Our World) v1.0.19 · Build 19 (Topluluk Güncellemesi: Yeni Harita, 131S İETT Otobüsü, Mahalle Çeteleri & Masa Tenisi)
+Bizim Dünyamız (Our World) v1.0.20 · Build 20 (Mobil Arayüz Yenilemesi + Yeni Harita, 131S İETT Otobüsü, Mahalle Çeteleri & Masa Tenisi)
+• YENİ Mobil Responsive Arayüz & Sıfır Çakışma: Tüm iPhone (çentik/Safe Area dahil) ve iPad ekranlarında üst üste binen HUD, harita, istatistik, sürüş, Şehir Merkezi ve 4v4 Arena panelleri tamamen düzeltildi; küçük butonlar mobil dokunma standartlarına büyütüldü!
 • YENİ GTA Tarzı Kartografik Harita & GPS Rota (ahmet'in isteği): 7 mahallenin tamamı, Gölet, Çiftlik ve M5 Metro hattını gösteren yüksek çözünürlüklü koyu harita! Minimap'e tek dokunuşla açılan yakınlaştırmalı/kaydırmalı tam harita, yol takip eden canlı GPS rota çizgisi, Kuzey (N) pusulası ve Hızlı Bölgeler rehberi.
 • YENİ 131S İETT Belediye Otobüsü (Ali Buğra'nın isteği): Mahallede sürekli ring atan sarı İETT otobüsü ve 6 camlı durak! İstanbulkart ile yolcu olarak gez veya direksiyona geçip duraklardan yolcu toplayarak +55–85 ₺/durak kazan.
-• YENİ Açık Dünya Mahalle Çeteleri & Bölge Savaşları (İG Dunuzixqw'nun isteği): 4 rakip Sultanbeyli çetesine (Kuzgunlar, Kurtlar, Gölge, Demir Yumruk) meydan oku; 2 dalgalı Boss savaşını kazanıp bölgeleri ele geçir, haritada rengini zümrüte çevir ve pasif gelir topla!
-• YENİ Parkta Masa Tenisi (Ping-Pong) + Remote Config & Analytics İyileştirmeleri: Hamidiye Parkı'nda Altın Smash'li 7 sayılık masa tenisi maçları (+95 ₺) ve kararlılık iyileştirmeleri.
+• YENİ Açık Dünya Mahalle Çeteleri & Bölge Savaşları (İG Dunuzixqw'nun isteği): 4 rakip Sultanbeyli çetesine meydan oku; 2 dalgalı Boss savaşını kazanıp bölgeleri ele geçir, haritada rengini zümrüte çevir ve pasif gelir topla!
+• YENİ Parkta Masa Tenisi (Ping-Pong) + Remote Config & Analytics: Hamidiye Parkı'nda Altın Smash'li 7 sayılık masa tenisi maçları (+95 ₺) ve kararlılık iyileştirmeleri.

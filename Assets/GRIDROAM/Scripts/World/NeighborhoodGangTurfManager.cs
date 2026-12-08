@@ -872,17 +872,16 @@ namespace OurWorld.World
             _hudCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _hudCanvas.sortingOrder = 147;
             CanvasScaler cs = cGo.GetComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
+            RectTransform gangSafe = OurWorldUiKit.EnsureSafeAreaContainer(cGo.transform);
 
             _hudPanel = new GameObject("TurfWarBarPanel", typeof(RectTransform), typeof(Image));
-            _hudPanel.transform.SetParent(cGo.transform, false);
+            _hudPanel.transform.SetParent(gangSafe, false);
             RectTransform rt = (RectTransform)_hudPanel.transform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -108f);
-            rt.sizeDelta = new Vector2(468f, 68f);
+            rt.anchoredPosition = new Vector2(0f, -144f);
+            rt.sizeDelta = new Vector2(440f, 68f);
             _hudBorder = _hudPanel.GetComponent<Image>();
             _hudBorder.color = new Color(0.92f, 0.24f, 0.24f, 0.94f);
             _hudBorder.raycastTarget = false;

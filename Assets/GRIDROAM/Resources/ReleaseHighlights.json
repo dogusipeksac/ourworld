@@ -1,9 +1,20 @@
 {
-  "version": "1.0.19",
-  "buildCode": 19,
-  "headerTr": "TOPLULUK GÜNCELLEMESİ: YENİ HARİTA, 131S OTOBÜS, ÇETELER & MASA TENİSİ · v1.0.19",
-  "headerEn": "COMMUNITY UPDATE: NEW MAP, 131S BUS, GANG TURFS & PING-PONG · v1.0.19",
+  "version": "1.0.20",
+  "buildCode": 20,
+  "headerTr": "MOBİL ARAYÜZ YENİLEMESİ + HARİTA, 131S OTOBÜS, ÇETELER & MASA TENİSİ · v1.0.20",
+  "headerEn": "MOBILE UI OVERHAUL + MAP, 131S BUS, GANG TURFS & PING-PONG · v1.0.20",
   "items": [
+    {
+      "id": "mobile_ui_responsive_overhaul",
+      "category": "visual",
+      "requestedBy": "Topluluk",
+      "titleTr": "Tamamen Yenilenen Mobil Responsive Arayüz & Sıfır Çakışma!",
+      "titleEn": "Complete Mobile-Responsive UI Overhaul & Zero Overlaps!",
+      "descriptionTr": "Tüm iPhone ve iPad ekranlarında üst üste binen HUD ve menüler tamamen ayrıldı! Çentik (Dynamic Island/Safe Area) uyumu, büyütülmüş dokunmatik butonlar, temiz Harita/İstatistik düzeni, sürüş kısayolları ve 4v4 Arena ergonomisi ile çok daha rahat bir mobil deneyim.",
+      "descriptionEn": "Every HUD widget, phone map/stats panel, Open World Hub, VIP Store, and 4v4 Arena screen has been re-engineered for phones & tablets! Full Safe Area support, larger ergonomic touch buttons, and zero overlapping panels.",
+      "tagsTr": [ "Sıfır Çakışma", "Büyük Mobil Butonlar", "Çentik & iPad Uyumu" ],
+      "tagsEn": [ "Zero Overlaps", "Larger Touch Buttons", "Safe Area & iPad Ready" ]
+    },
     {
       "id": "cartographic_map_overhaul",
       "category": "visual",

@@ -344,7 +344,7 @@ namespace OurWorld.World
             RectTransform parent = _card.parent as RectTransform;
             if (parent == null) return false;
             Rect pr = parent.rect;
-            const float margin = 24f, gap = 8f;
+            const float margin = 20f, gap = 8f;
             float w = _card.sizeDelta.x, h = _card.sizeDelta.y;
             float right = pr.xMax - margin, left = right - w;
             float top = pr.yMax - margin;
@@ -393,17 +393,17 @@ namespace OurWorld.World
             go.transform.SetParent(pill.parent, false);
             go.transform.SetSiblingIndex(pill.GetSiblingIndex() + 1);
             _card = (RectTransform)go.transform;
-            _card.anchorMin = pill.anchorMin;
-            _card.anchorMax = pill.anchorMax;
-            _card.pivot = pill.pivot;
-            float w = Mathf.Max(240f, pill.rect.width + 40f);
-            _card.sizeDelta = new Vector2(w, 54f);
-            // Directly below the money pill, aligned by its pivot side
-            _card.anchoredPosition = pill.anchoredPosition + new Vector2(0f, -(pill.rect.height * (pill.pivot.y) + 8f + 54f * (1f - pill.pivot.y)));
+            _card.anchorMin = new Vector2(1f, 1f);
+            _card.anchorMax = new Vector2(1f, 1f);
+            _card.pivot = new Vector2(1f, 1f);
+            _card.sizeDelta = new Vector2(336f, 56f);
+            // Strictly stacked below StatusCard (-14..-108), Menu/Bag (-116..-178), and CityHub/Photo (-186..-244)
+            _card.anchoredPosition = new Vector2(-20f, -252f);
             Image bg = go.GetComponent<Image>();
             bg.sprite = OurWorldUiKit.SubCardSprite;
             bg.type = Image.Type.Sliced;
-            bg.color = new Color(0.06f, 0.08f, 0.12f, 0.78f);
+            bg.color = new Color(0.06f, 0.08f, 0.12f, 0.84f);
+            OurWorldUiKit.AddHairlineBorder(go.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(OurWorldUiKit.AccentGold.r, OurWorldUiKit.AccentGold.g, OurWorldUiKit.AccentGold.b, 0.28f));
             go.GetComponent<Button>().onClick.AddListener(() =>
             {
                 GameFeelAudio.PlayUiClick();
@@ -411,11 +411,17 @@ namespace OurWorld.World
                 if (phone != null) phone.OpenGoalsSheet();
             });
 
-            _title = OurWorldUiKit.CreateText("Title", go.transform, "", 14, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.UpperLeft);
-            Fit(_title.rectTransform, new Vector2(0f, 0.45f), new Vector2(1f, 1f), new Vector2(10f, 0f), new Vector2(-8f, -5f));
-            _title.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _value = OurWorldUiKit.CreateText("Value", go.transform, "", 12, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleRight);
-            Fit(_value.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.45f), new Vector2(10f, 3f), new Vector2(-10f, 0f));
+            _title = OurWorldUiKit.CreateText("Title", go.transform, "", 15, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleLeft);
+            Fit(_title.rectTransform, new Vector2(0f, 0.48f), new Vector2(1f, 1f), new Vector2(12f, 0f), new Vector2(-10f, -4f));
+            _title.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _title.resizeTextForBestFit = true;
+            _title.resizeTextMinSize = 11;
+            _title.resizeTextMaxSize = 15;
+            _value = OurWorldUiKit.CreateText("Value", go.transform, "", 13, FontStyle.Bold, OurWorldUiKit.TextSecondary, TextAnchor.MiddleRight);
+            Fit(_value.rectTransform, new Vector2(0.54f, 0f), new Vector2(1f, 0.48f), new Vector2(4f, 3f), new Vector2(-10f, 0f));
+            _value.resizeTextForBestFit = true;
+            _value.resizeTextMinSize = 10;
+            _value.resizeTextMaxSize = 13;
 
             GameObject track = new GameObject("Track", typeof(RectTransform), typeof(Image));
             track.transform.SetParent(go.transform, false);
@@ -423,7 +429,7 @@ namespace OurWorld.World
             ti.sprite = OurWorldUiKit.PillSprite;
             ti.type = Image.Type.Sliced;
             ti.color = new Color(1f, 1f, 1f, 0.12f);
-            Fit((RectTransform)track.transform, new Vector2(0f, 0f), new Vector2(0.58f, 0.45f), new Vector2(10f, 9f), new Vector2(0f, -5f));
+            Fit((RectTransform)track.transform, new Vector2(0f, 0f), new Vector2(0.53f, 0.46f), new Vector2(12f, 9f), new Vector2(0f, -5f));
             GameObject fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             fill.transform.SetParent(track.transform, false);
             _fill = fill.GetComponent<Image>();
@@ -436,8 +442,9 @@ namespace OurWorld.World
         private void RefreshCard(bool allowed)
         {
             if (_card == null) return;
+            bool wanted = PoliceWantedSystem.Instance != null && PoliceWantedSystem.Instance.IsWanted;
             ProgressionGoals.GoalDef g = ProgressionGoals.NextGoal();
-            SetCardVisible(g != null && allowed);
+            SetCardVisible(g != null && allowed && !wanted);
             if (g == null || !_card.gameObject.activeSelf) return;
             bool en = LocalizationService.IsEnglish;
             float p = ProgressionGoals.Progress01(g);

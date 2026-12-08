@@ -1139,23 +1139,22 @@ namespace OurWorld.World
             c.renderMode = RenderMode.ScreenSpaceOverlay;
             c.sortingOrder = 148;
             CanvasScaler cs = canvasGo.GetComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
+            RectTransform wantedSafe = OurWorldUiKit.EnsureSafeAreaContainer(canvasGo.transform);
 
-            // Top-Right Wanted Stars Pill (positioned cleanly below HUD top-right buttons)
+            // Top-Right Wanted Stars Pill (occupies the dedicated Row-3 slot at y=-252 below CityHub/Photo; NextGoalCard yields cleanly!)
             _hudRoot = new GameObject("WantedStarsPanel", typeof(RectTransform), typeof(Image));
-            _hudRoot.transform.SetParent(canvasGo.transform, false);
+            _hudRoot.transform.SetParent(wantedSafe, false);
             RectTransform rt = (RectTransform)_hudRoot.transform;
             rt.anchorMin = new Vector2(1f, 1f);
             rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(1f, 1f);
-            rt.anchoredPosition = new Vector2(-28f, -268f);
-            rt.sizeDelta = new Vector2(276f, 138f);
-            OurWorldUiKit.ApplyRounded(_hudRoot.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.05f, 0.08f, 0.14f, 0.90f));
+            rt.anchoredPosition = new Vector2(-20f, -252f);
+            rt.sizeDelta = new Vector2(336f, 146f);
+            OurWorldUiKit.ApplyRounded(_hudRoot.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.05f, 0.08f, 0.14f, 0.92f));
             OurWorldUiKit.AddHairlineBorder(_hudRoot.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(0.28f, 0.64f, 1f, 0.45f));
 
-            // Compact 3-Star Row (centered cleanly inside WantedStarsPanel)
+            // Compact 3-Star Row (centered cleanly inside 336px WantedStarsPanel)
             for (int i = 0; i < 5; i++)
             {
                 GameObject sGo = new GameObject($"Star_{i}", typeof(RectTransform), typeof(Text));
@@ -1164,12 +1163,12 @@ namespace OurWorld.World
                 srt.anchorMin = new Vector2(0f, 1f);
                 srt.anchorMax = new Vector2(0f, 1f);
                 srt.pivot = new Vector2(0f, 1f);
-                srt.anchoredPosition = new Vector2(52f + i * 56f, -6f);
-                srt.sizeDelta = new Vector2(50f, 48f);
+                srt.anchoredPosition = new Vector2(74f + i * 68f, -6f);
+                srt.sizeDelta = new Vector2(52f, 46f);
                 Text t = sGo.GetComponent<Text>();
                 t.font = OurWorldUiKit.DefaultFont;
                 t.text = "★";
-                t.fontSize = 40;
+                t.fontSize = 38;
                 t.alignment = TextAnchor.MiddleCenter;
                 t.color = new Color(1f, 1f, 1f, 0.22f);
                 sGo.SetActive(i < MaxWantedStars);
@@ -1183,7 +1182,7 @@ namespace OurWorld.World
             strt.anchorMin = new Vector2(0f, 1f);
             strt.anchorMax = new Vector2(1f, 1f);
             strt.pivot = new Vector2(0.5f, 1f);
-            strt.anchoredPosition = new Vector2(0f, -52f);
+            strt.anchoredPosition = new Vector2(0f, -50f);
             strt.sizeDelta = new Vector2(-16f, 24f);
             _statusBadgeText = stGo.GetComponent<Text>();
             _statusBadgeText.font = OurWorldUiKit.DefaultFont;
@@ -1199,7 +1198,7 @@ namespace OurWorld.World
             ebrt.anchorMin = new Vector2(0f, 1f);
             ebrt.anchorMax = new Vector2(1f, 1f);
             ebrt.pivot = new Vector2(0.5f, 1f);
-            ebrt.anchoredPosition = new Vector2(0f, -79f);
+            ebrt.anchoredPosition = new Vector2(0f, -76f);
             ebrt.sizeDelta = new Vector2(-24f, 8f);
             _evadeBarBg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.16f);
 
@@ -1213,21 +1212,21 @@ namespace OurWorld.World
             _evadeBarFill = fillGo.GetComponent<Image>();
             _evadeBarFill.color = new Color(0.24f, 0.88f, 0.96f, 1f);
 
-            // Soft Wanted "Pay Fine" Button right inside the Wanted HUD!
-            _payFineBtn = OurWorldUiKit.CreatePillButton("Btn_PayPatrolFine", _hudRoot.transform, "Cezayı Öde · 75 ₺", 15,
+            // Soft Wanted "Pay Fine" Button right inside the Wanted HUD — generous 48px mobile tap target!
+            _payFineBtn = OurWorldUiKit.CreatePillButton("Btn_PayPatrolFine", _hudRoot.transform, "Cezayı Öde · 75 ₺", 17,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _payFineLabel, () => TryPayFineToClear());
             RectTransform pfrt = (RectTransform)_payFineBtn.transform;
             pfrt.anchorMin = new Vector2(0.5f, 0f);
             pfrt.anchorMax = new Vector2(0.5f, 0f);
             pfrt.pivot = new Vector2(0.5f, 0f);
             pfrt.anchoredPosition = new Vector2(0f, 10f);
-            pfrt.sizeDelta = new Vector2(246f, 34f);
-            OurWorldItemIcons.AttachLeftIconBadge(_payFineBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.PoliceBadge), 26f, 6f, new Color(0f, 0f, 0f, 0.25f));
-            _payFineLabel.rectTransform.offsetMin = new Vector2(36f, 2f);
+            pfrt.sizeDelta = new Vector2(304f, 48f);
+            OurWorldItemIcons.AttachLeftIconBadge(_payFineBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.PoliceBadge), 30f, 8f, new Color(0f, 0f, 0f, 0.25f));
+            _payFineLabel.rectTransform.offsetMin = new Vector2(44f, 2f);
 
             // Center-Bottom Bust Warning Meter ("YAKALANIYORSUN!")
             _bustBarBg = new GameObject("BustWarningBar", typeof(RectTransform), typeof(Image));
-            _bustBarBg.transform.SetParent(canvasGo.transform, false);
+            _bustBarBg.transform.SetParent(wantedSafe, false);
             RectTransform brt = (RectTransform)_bustBarBg.transform;
             brt.anchorMin = new Vector2(0.5f, 0.25f);
             brt.anchorMax = new Vector2(0.5f, 0.25f);

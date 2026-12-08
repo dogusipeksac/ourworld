@@ -15,7 +15,7 @@ APP_ID = ENV.fetch("ASC_APP_ID", "6838324963")
 KEY_ID = ENV.fetch("ASC_KEY_ID")
 ISSUER_ID = ENV.fetch("ASC_ISSUER_ID")
 KEY_PATH = ENV.fetch("ASC_KEY_PATH")
-VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.19")
+VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.20")
 BUILD_NUM = ENV["IOS_BUILD_NUMBER"]
 ATTACH_BUILD = ARGV.include?("--attach-build")
 SKIP_SCREENSHOTS = ARGV.include?("--skip-screenshots")
@@ -271,17 +271,17 @@ desc_en = <<~TEXT.strip
 TEXT
 
 whats_new_tr = <<~WN.strip
-  • YENİ GTA Tarzı Kartografik Harita & GPS Rota (ahmet'in isteği): 7 mahallenin tamamını, Gölet, Çiftlik ve M5 Metro hattını gösteren yüksek çözünürlüklü koyu harita! Minimap'e dokunarak açılan yakınlaştırmalı/kaydırmalı tam harita, yol takip eden canlı GPS rota çizgisi, Kuzey (N) pusulası ve Hızlı Bölgeler listesi.
-  • YENİ 131S İETT Belediye Otobüsü (Ali Buğra'nın isteği): Mahallede sürekli turlayan sarı İETT otobüsü ve 6 camlı durak! İstanbulkart ile yolcu olarak gez ya da direksiyona geçip duraklardan yolcu toplayarak +55–85 ₺/durak kazan.
-  • YENİ Açık Dünya Mahalle Çeteleri & Bölge Savaşları (İG Dunuzixqw'nun isteği): 4 rakip çeteye meydan oku, 2 dalgalı Boss savaşını kazanıp bölgeleri ele geçir ve saatlik pasif gelir topla!
-  • YENİ Parkta Masa Tenisi (Ping-Pong): Hamidiye Parkı'nda Altın Smash'li 7 sayılık 1v1 masa tenisi maçları (+95 ₺) ve performans/analitik iyileştirmeleri.
+  • YENİ Mobil Responsive Arayüz & Sıfır Çakışma: Tüm iPhone (çentik/Safe Area dahil) ve iPad ekranlarında üst üste binen HUD, harita, istatistik, sürüş, Şehir Merkezi ve 4v4 Arena panelleri tamamen düzeltildi; küçük butonlar mobil dokunma standartlarına büyütüldü!
+  • YENİ GTA Tarzı Kartografik Harita & GPS Rota: 7 mahallenin tamamını, Gölet, Çiftlik ve M5 Metro hattını gösteren yüksek çözünürlüklü koyu harita, zoom/kaydırma, canlı GPS rota çizgisi ve Hızlı Bölgeler listesi.
+  • YENİ 131S İETT Belediye Otobüsü: 6 camlı İETT durağı ve mahallede turlayan sarı belediye otobüsü — yolcu ol veya direksiyona geçip +55–85 ₺/durak kazan!
+  • YENİ Mahalle Çeteleri & Bölge Savaşları + Parkta Masa Tenisi: 4 rakip çeteye karşı 2 dalgalı Boss savaşları, Hamidiye Parkı'nda Altın Smash'li masa tenisi (+95 ₺) ve analitik iyileştirmeleri.
 WN
 
 whats_new_en = <<~WN.strip
-  • NEW Dark Cartographic Map & Street GPS Routing (Community Request): Full 7-district Sultanbeyli map with Sultanbeyli Lake, Aydos Farm, and M5 Metro! Tap the minimap for interactive Zoom/Pan, road-following GPS route lines, orbiting North compass & Quick Regions directory.
-  • NEW 131S Istanbul İETT Municipal City Bus (Community Request): An iconic yellow city bus cruising 6 glass bus shelters! Hop on as a passenger or drive the bus yourself to earn +55–85 ₺ per stop.
-  • NEW Open-World Neighborhood Gangs & Turf Wars (Community Request): Challenge 4 rival crews across Sultanbeyli in 2-wave Boss turf wars, flip territories to your crew on the map & collect hourly tribute!
-  • NEW Outdoor Park Table Tennis (Ping-Pong): First-to-7 matches with Golden Smash winners (+95 ₺) at Hamidiye Park, plus stability & analytics upgrades.
+  • NEW Mobile-Responsive UI Overhaul & Zero Overlaps: Re-engineered HUD, Phone Map & Stats, Driving controls, Open World Hub, VIP Store & 4v4 Arena for every iPhone (with full Notch/Safe Area fit) and iPad, with larger ergonomic mobile touch buttons!
+  • NEW Dark Cartographic Map & Street GPS Routing: Full 7-district Sultanbeyli map with Zoom/Pan, road-following GPS route lines, orbiting North compass & Quick Regions directory.
+  • NEW 131S Istanbul İETT Municipal City Bus: Iconic yellow city bus cruising 6 glass shelters — ride as a passenger or drive to earn +55–85 ₺ per stop.
+  • NEW Open-World Gang Turf Wars & Park Table Tennis: Challenge 4 rival crews in 2-wave Boss wars, play first-to-7 ping-pong (+95 ₺) at Hamidiye Park, plus stability & analytics upgrades.
 WN
 
 version_locs = {

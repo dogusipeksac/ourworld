@@ -196,9 +196,7 @@ namespace OurWorld.UI
             _canvas.sortingOrder = 196;
 
             CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(scaler);
             gameObject.AddComponent<GraphicRaycaster>();
 
             _root = new GameObject("Scrim", typeof(RectTransform), typeof(Image));
@@ -210,13 +208,16 @@ namespace OurWorld.UI
             scRt.offsetMax = Vector2.zero;
             _root.GetComponent<Image>().color = OurWorldUiKit.Scrim;
 
+            RectTransform safeHost = OurWorldUiKit.EnsureSafeAreaContainer(_root.transform);
+
             GameObject card = new GameObject("Card", typeof(RectTransform), typeof(Image));
-            card.transform.SetParent(_root.transform, false);
+            card.transform.SetParent(safeHost, false);
             RectTransform crt = (RectTransform)card.transform;
             crt.anchorMin = new Vector2(0.5f, 0.5f);
             crt.anchorMax = new Vector2(0.5f, 0.5f);
             crt.pivot = new Vector2(0.5f, 0.5f);
             crt.sizeDelta = new Vector2(940f, 700f);
+            ResponsiveTabletLayout.FitModalToSafeArea(crt);
 
             OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
             OurWorldUiKit.AddCardDropShadow(card.transform, 28f, -12f, 0.58f);

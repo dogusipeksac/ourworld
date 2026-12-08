@@ -365,22 +365,42 @@ namespace OurWorld.UI
             _tabFeedbackLabel = clone.GetComponentInChildren<Text>(true);
 
             Button[] row = { tabMapButton, tabJobsButton, tabStatsButton, _tabFeedbackButton };
-            const float width = 140f;
-            const float spacing = 150f;
+            const float width = 138f;
+            const float spacing = 146f;
             for (int i = 0; i < row.Length; i++)
             {
                 if (row[i] == null) continue;
                 RectTransform rt = (RectTransform)row[i].transform;
-                rt.sizeDelta = new Vector2(width, rt.sizeDelta.y);
-                rt.anchoredPosition = new Vector2((i - 1.5f) * spacing, rt.anchoredPosition.y);
+                rt.sizeDelta = new Vector2(width, Mathf.Max(54f, rt.sizeDelta.y));
+                rt.anchoredPosition = new Vector2((i - 1.5f) * spacing - 16f, rt.anchoredPosition.y);
+                Text t = row[i].GetComponentInChildren<Text>(true);
+                if (t != null)
+                {
+                    t.resizeTextForBestFit = true;
+                    t.resizeTextMinSize = 15;
+                    t.resizeTextMaxSize = Mathf.Max(20, t.fontSize);
+                }
+            }
+
+            if (languageButton != null)
+            {
+                RectTransform lrt = (RectTransform)languageButton.transform;
+                lrt.sizeDelta = new Vector2(142f, Mathf.Max(54f, lrt.sizeDelta.y));
+                lrt.anchoredPosition = new Vector2(-182f, lrt.anchoredPosition.y);
+            }
+            if (closeButton != null)
+            {
+                RectTransform crt = (RectTransform)closeButton.transform;
+                crt.sizeDelta = new Vector2(146f, Mathf.Max(54f, crt.sizeDelta.y));
+                crt.anchoredPosition = new Vector2(-24f, crt.anchoredPosition.y);
             }
 
             if (headerTitleText != null)
             {
                 RectTransform hrt = headerTitleText.rectTransform;
-                hrt.sizeDelta = new Vector2(Mathf.Min(hrt.sizeDelta.x, 290f), hrt.sizeDelta.y);
+                hrt.sizeDelta = new Vector2(Mathf.Min(hrt.sizeDelta.x, 260f), hrt.sizeDelta.y);
                 headerTitleText.resizeTextForBestFit = true;
-                headerTitleText.resizeTextMinSize = 20;
+                headerTitleText.resizeTextMinSize = 18;
                 headerTitleText.resizeTextMaxSize = headerTitleText.fontSize;
             }
 
@@ -735,41 +755,57 @@ namespace OurWorld.UI
             _mapChainMissionPin.SetAsLastSibling();
             _mapChainMissionPin.gameObject.SetActive(false);
 
-            // Bottom utility bar on Map tab: Fast Travel (Taxi 25 TL) + Summon Personal Car (Valet 15 TL)
+            // Reframe MapViewportFrame cleanly BETWEEN Top ActivityMapBar (52px) and Bottom MapTravelValetBar (54px) -> ZERO overlap!
+            if (mapViewportRect != null && mapViewportRect.parent is RectTransform mapFrameRt && mapFrameRt.name == "MapViewportFrame")
+            {
+                mapFrameRt.anchorMin = new Vector2(0f, 0f);
+                mapFrameRt.anchorMax = new Vector2(0f, 1f);
+                mapFrameRt.pivot = new Vector2(0f, 0.5f);
+                mapFrameRt.offsetMin = new Vector2(8f, 66f);
+                mapFrameRt.offsetMax = new Vector2(700f, -64f);
+
+                mapViewportRect.anchorMin = Vector2.zero;
+                mapViewportRect.anchorMax = Vector2.one;
+                mapViewportRect.pivot = new Vector2(0.5f, 0.5f);
+                mapViewportRect.offsetMin = new Vector2(8f, 8f);
+                mapViewportRect.offsetMax = new Vector2(-8f, -8f);
+            }
+
+            // Bottom utility bar on Map tab: sits cleanly OUTSIDE & BELOW MapViewportFrame (zero overlap with ScaleBadge or ZoomControls!)
             GameObject actionBar = new GameObject("MapTravelValetBar", typeof(RectTransform));
             actionBar.transform.SetParent(mapTabRoot.transform, false);
             RectTransform art = (RectTransform)actionBar.transform;
             art.anchorMin = new Vector2(0f, 0f);
-            art.anchorMax = new Vector2(0.68f, 0f);
+            art.anchorMax = new Vector2(0f, 0f);
             art.pivot = new Vector2(0f, 0f);
-            art.anchoredPosition = new Vector2(18f, 14f);
-            art.sizeDelta = new Vector2(-18f, 44f);
+            art.anchoredPosition = new Vector2(8f, 4f);
+            art.sizeDelta = new Vector2(692f, 54f);
 
             HorizontalLayoutGroup hlg = actionBar.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 12f;
+            hlg.spacing = 10f;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = true;
             hlg.childForceExpandHeight = true;
 
             _fastTravelBtn = OurWorldUiKit.CreatePillButton("Btn_FastTravelTaxi", actionBar.transform,
-                "Taksiyle Git (25 ₺)", 16, OurWorldUiKit.SurfaceActive, OurWorldUiKit.AccentGold, OurWorldUiKit.AccentTeal,
+                "Taksiyle Git (25 ₺)", 17, OurWorldUiKit.SurfaceActive, OurWorldUiKit.AccentGold, OurWorldUiKit.AccentTeal,
                 out _fastTravelLabel, HandleFastTravelToWaypoint);
 
             _callCarBtn = OurWorldUiKit.CreatePillButton("Btn_CallMyCar", actionBar.transform,
-                "Arabamı Çağır · Vale (15 ₺)", 16, OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle,
+                "Arabamı Çağır · Vale (15 ₺)", 17, OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle,
                 out _callCarLabel, HandleCallPersonalCar);
 
             Button hubMapBtn = OurWorldUiKit.CreatePillButton("Btn_OpenWorldHubMap", actionBar.transform,
-                LocalizationService.IsEnglish ? "Open World Hub" : "Şehir Merkezi", 16,
+                LocalizationService.IsEnglish ? "Open World Hub" : "Şehir Merkezi", 17,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () =>
                 {
                     Close();
                     OpenWorldSandboxHubPanel.OpenToTab(0);
                 });
-            OurWorldItemIcons.AttachLeftIconBadge(hubMapBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.RaceFlag), 30f, 6f, new Color(0f, 0f, 0f, 0.25f));
+            OurWorldItemIcons.AttachLeftIconBadge(hubMapBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.RaceFlag), 32f, 8f, new Color(0f, 0f, 0f, 0.25f));
             Text hml = hubMapBtn.GetComponentInChildren<Text>();
-            if (hml != null) hml.rectTransform.offsetMin = new Vector2(40f, 2f);
+            if (hml != null) hml.rectTransform.offsetMin = new Vector2(46f, 2f);
         }
 
         private void BuildStatsQuickActions()
@@ -777,24 +813,39 @@ namespace OurWorld.UI
             if (statsTabRoot == null) return;
             OurWorldUiKit.EnsureInitialized();
 
-            GameObject bar = new GameObject("StatsQuickActionsBar", typeof(RectTransform));
-            bar.transform.SetParent(statsTabRoot.transform, false);
-            RectTransform brt = (RectTransform)bar.transform;
-            brt.anchorMin = new Vector2(0f, 0f);
-            brt.anchorMax = new Vector2(1f, 0f);
+            // Compact the 7 stat rows neatly so the 2x3 quick-action button grid has plenty of breathing room below!
+            for (int i = 1; i <= 7; i++)
+            {
+                Transform rowTf = statsTabRoot.transform.Find($"StatRow_{i}");
+                if (rowTf is RectTransform rrt)
+                {
+                    rrt.anchoredPosition = new Vector2(0f, -8f - (i - 1) * 68f);
+                    rrt.sizeDelta = new Vector2(1100f, 60f);
+                }
+            }
+
+            // 2-Row x 3-Column Mobile-Ergonomic Grid (each button ~358x62px -> ZERO squished text!)
+            GameObject grid = new GameObject("StatsQuickActionsBar", typeof(RectTransform));
+            grid.transform.SetParent(statsTabRoot.transform, false);
+            RectTransform brt = (RectTransform)grid.transform;
+            brt.anchorMin = new Vector2(0.5f, 0f);
+            brt.anchorMax = new Vector2(0.5f, 0f);
             brt.pivot = new Vector2(0.5f, 0f);
-            brt.anchoredPosition = new Vector2(0f, 14f);
-            brt.sizeDelta = new Vector2(-48f, 48f);
+            brt.anchoredPosition = new Vector2(0f, 10f);
+            brt.sizeDelta = new Vector2(1100f, 136f);
 
-            HorizontalLayoutGroup hlg = bar.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 14f;
-            hlg.childControlWidth = true;
-            hlg.childControlHeight = true;
-            hlg.childForceExpandWidth = true;
-            hlg.childForceExpandHeight = true;
+            VerticalLayoutGroup vlg = grid.AddComponent<VerticalLayoutGroup>();
+            vlg.spacing = 12f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = true;
 
-            OurWorldUiKit.CreatePillButton("Btn_OpenDailyQuests", bar.transform,
-                "★ Günlük Görevler & Başarımlar", 17, OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear,
+            Transform row1 = CreateStatsActionRow("StatsActionRow_1", grid.transform);
+            Transform row2 = CreateStatsActionRow("StatsActionRow_2", grid.transform);
+
+            OurWorldUiKit.CreatePillButton("Btn_OpenDailyQuests", row1,
+                "★ Günlük Görevler & Başarımlar", 19, OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear,
                 out _statsDailyBtnLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
@@ -802,8 +853,8 @@ namespace OurWorld.UI
                     DailyQuestsOverlay.EnsureInstance().Show(0);
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_OpenStyleStudio", bar.transform,
-                "Stil & Aksesuarlar (Gözlük/Şapka)", 16, OurWorldUiKit.SurfaceActive, OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentTeal,
+            OurWorldUiKit.CreatePillButton("Btn_OpenStyleStudio", row1,
+                "Stil & Aksesuarlar", 19, OurWorldUiKit.SurfaceActive, OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentTeal,
                 out _statsStyleBtnLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
@@ -811,20 +862,20 @@ namespace OurWorld.UI
                     BarberAndStylePanel.Instance?.Show();
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_LaunchCh78Story", bar.transform,
-                "🔥 Bölüm 7: Aydos'un Gölgesi", 16, new Color(0.68f, 0.14f, 0.18f, 0.96f), OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentGold,
+            OurWorldUiKit.CreatePillButton("Btn_LaunchCh78Story", row1,
+                "🔥 Bölüm 7-8: Aydos'un Gölgesi", 19, new Color(0.68f, 0.14f, 0.18f, 0.96f), OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentGold,
                 out _statsCh78BtnLabel, HandleLaunchChapterSevenEight);
 
-            OurWorldUiKit.CreatePillButton("Btn_OpenSandboxHubStats", bar.transform,
-                LocalizationService.IsEnglish ? "🌍 Open World Hub" : "🌍 Şehir & Aktiviteler", 16,
+            OurWorldUiKit.CreatePillButton("Btn_OpenSandboxHubStats", row2,
+                LocalizationService.IsEnglish ? "🌍 Open World Hub" : "🌍 Şehir & Aktiviteler", 19,
                 OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _, () =>
                 {
                     Close();
                     OpenWorldSandboxHubPanel.OpenToTab(0);
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_OpenCloudBackup", bar.transform,
-                LocalizationService.IsEnglish ? "Cloud Backup" : "Bulut Yedek", 16,
+            OurWorldUiKit.CreatePillButton("Btn_OpenCloudBackup", row2,
+                LocalizationService.IsEnglish ? "Cloud Backup" : "Bulut Yedek", 19,
                 OurWorldUiKit.AccentSky, OurWorldUiKit.InkDark, Color.clear, out _statsCloudBtnLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
@@ -832,14 +883,27 @@ namespace OurWorld.UI
                     CloudBackupOverlay.EnsureInstance().Open();
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_OpenVipStoreStats", bar.transform,
-                LocalizationService.IsEnglish ? "★ VIP Store" : "★ VIP Mağaza", 16,
+            OurWorldUiKit.CreatePillButton("Btn_OpenVipStoreStats", row2,
+                LocalizationService.IsEnglish ? "★ VIP Store" : "★ VIP Mağaza", 19,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () =>
                 {
                     GameFeelAudio.PlayUiClick();
                     Close();
                     PremiumStorePanel.OpenStore();
                 });
+        }
+
+        private static Transform CreateStatsActionRow(string name, Transform parent)
+        {
+            GameObject row = new GameObject(name, typeof(RectTransform));
+            row.transform.SetParent(parent, false);
+            HorizontalLayoutGroup hlg = row.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 14f;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = true;
+            hlg.childForceExpandHeight = true;
+            return row.transform;
         }
 
         private void HandleLaunchChapterSevenEight()
@@ -1323,10 +1387,11 @@ namespace OurWorld.UI
             }
 
             const float duration = 0.20f;
+            float fit = ResponsiveTabletLayout.ComputeModalFitScale(rt);
             float startAlpha = canvasGroup != null ? canvasGroup.alpha : (opening ? 0f : 1f);
             float endAlpha = opening ? 1f : 0f;
-            Vector3 startScale = opening ? Vector3.one * 0.95f : Vector3.one;
-            Vector3 endScale = opening ? Vector3.one : Vector3.one * 0.95f;
+            Vector3 startScale = Vector3.one * ((opening ? 0.95f : 1f) * fit);
+            Vector3 endScale = Vector3.one * ((opening ? 1f : 0.95f) * fit);
 
             if (opening && canvasGroup != null)
             {
@@ -1359,7 +1424,7 @@ namespace OurWorld.UI
             }
             if (rt != null)
             {
-                rt.localScale = opening ? Vector3.one : endScale;
+                rt.localScale = opening ? Vector3.one * fit : endScale;
             }
             if (!opening)
             {

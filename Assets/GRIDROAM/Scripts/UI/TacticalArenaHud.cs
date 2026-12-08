@@ -522,9 +522,7 @@ namespace OurWorld.UI
             c.renderMode = RenderMode.ScreenSpaceOverlay;
             c.sortingOrder = 180;
             CanvasScaler cs = _root.AddComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
             _root.AddComponent<GraphicRaycaster>();
 
             _damageFlash = Rect("DamageFlash", _root.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000f, 3000f), new Color(0, 0, 0, 0));
@@ -533,17 +531,19 @@ namespace OurWorld.UI
             BuildSniperScopeOverlay();
             BuildDynamicCrosshair();
             BuildDirectionalDamageArc();
-            BuildTopScorebar();
-            BuildTacticalRadar();
 
-            _banner = Txt("Banner", _root.transform, new Vector2(0f, 240f), new Vector2(1280f, 54f), 30, Color.white, TextAnchor.MiddleCenter);
+            RectTransform safe = OurWorldUiKit.EnsureSafeAreaContainer(_root.transform);
+            BuildTopScorebar(safe);
+            BuildTacticalRadar(safe);
+
+            _banner = Txt("Banner", safe, new Vector2(0f, 240f), new Vector2(1280f, 54f), 30, Color.white, TextAnchor.MiddleCenter);
             _banner.fontStyle = FontStyle.Bold;
 
-            _streakTxt = Txt("StreakBanner", _root.transform, new Vector2(0f, 165f), new Vector2(900f, 64f), 42, new Color(1f, 0.84f, 0.22f), TextAnchor.MiddleCenter);
+            _streakTxt = Txt("StreakBanner", safe, new Vector2(0f, 165f), new Vector2(900f, 64f), 42, new Color(1f, 0.84f, 0.22f), TextAnchor.MiddleCenter);
             _streakTxt.fontStyle = FontStyle.Bold;
             _streakTxt.enabled = false;
 
-            _radioTxt = Txt("RadioBanner", _root.transform, new Vector2(24f, -242f), new Vector2(520f, 44f), 21, new Color(0.58f, 0.92f, 1f), TextAnchor.MiddleLeft, new Vector2(0f, 1f));
+            _radioTxt = Txt("RadioBanner", safe, new Vector2(24f, -242f), new Vector2(520f, 44f), 21, new Color(0.58f, 0.92f, 1f), TextAnchor.MiddleLeft, new Vector2(0f, 1f));
             _radioTxt.supportRichText = true;
             _radioTxt.enabled = false;
 
@@ -551,59 +551,59 @@ namespace OurWorld.UI
             _hitmarker.text = "✕";
             _hitmarker.enabled = false;
 
-            // Vitals (Bottom-Left above joystick) & Ammo (Bottom-Right above Fire/ADS)
-            Image vitBg = Rect("VitalsBg", _root.transform, new Vector2(0f, 0f), new Vector2(190f, 300f), new Vector2(340f, 92f), new Color(0.05f, 0.08f, 0.14f, 0.80f));
+            // Vitals (Bottom-Left above joystick) & Ammo (Bottom-Right cleanly below Right Action Strip)
+            Image vitBg = Rect("VitalsBg", safe, new Vector2(0f, 0f), new Vector2(186f, 278f), new Vector2(332f, 86f), new Color(0.05f, 0.08f, 0.14f, 0.80f));
             vitBg.raycastTarget = false;
-            _vitals = Txt("Vitals", vitBg.transform, Vector2.zero, new Vector2(316f, 82f), 27, Color.white, TextAnchor.MiddleLeft);
+            _vitals = Txt("Vitals", vitBg.transform, Vector2.zero, new Vector2(312f, 78f), 26, Color.white, TextAnchor.MiddleLeft);
             _vitals.supportRichText = true;
 
-            Image ammoBg = Rect("AmmoBg", _root.transform, new Vector2(1f, 0f), new Vector2(-255f, 325f), new Vector2(430f, 98f), new Color(0.05f, 0.08f, 0.14f, 0.84f));
+            Image ammoBg = Rect("AmmoBg", safe, new Vector2(1f, 0f), new Vector2(-216f, 246f), new Vector2(396f, 88f), new Color(0.05f, 0.08f, 0.14f, 0.84f));
             ammoBg.raycastTarget = false;
-            Image wHolder = Rect("WeaponPreviewBox", ammoBg.transform, new Vector2(0f, 0.5f), new Vector2(92f, 0f), new Vector2(160f, 78f), new Color(0.09f, 0.13f, 0.22f, 0.90f));
+            Image wHolder = Rect("WeaponPreviewBox", ammoBg.transform, new Vector2(0f, 0.5f), new Vector2(84f, 0f), new Vector2(144f, 70f), new Color(0.09f, 0.13f, 0.22f, 0.90f));
             wHolder.raycastTarget = false;
-            _activeWeaponIcon = CreateIconImage("WeaponPreviewIcon", wHolder.transform, OurWorldItemIcons.Get(OurWorldIconId.WeaponPistol), Vector2.zero, new Vector2(148f, 68f));
-            _ammo = Txt("Ammo", ammoBg.transform, new Vector2(-16f, 0f), new Vector2(236f, 84f), 24, Color.white, TextAnchor.MiddleRight, new Vector2(1f, 0.5f));
+            _activeWeaponIcon = CreateIconImage("WeaponPreviewIcon", wHolder.transform, OurWorldItemIcons.Get(OurWorldIconId.WeaponPistol), Vector2.zero, new Vector2(134f, 62f));
+            _ammo = Txt("Ammo", ammoBg.transform, new Vector2(-14f, 0f), new Vector2(220f, 78f), 24, Color.white, TextAnchor.MiddleRight, new Vector2(1f, 0.5f));
 
-            // Kill Feed (Top-Right)
-            _feed = Txt("Feed", _root.transform, new Vector2(-26f, -24f), new Vector2(540f, 210f), 22, Color.white, TextAnchor.UpperRight, new Vector2(1f, 1f));
+            // Kill Feed (Top-Right, compact width so it NEVER touches TopBar4v4!)
+            _feed = Txt("Feed", safe, new Vector2(-20f, -14f), new Vector2(360f, 160f), 20, Color.white, TextAnchor.UpperRight, new Vector2(1f, 1f));
             _feed.supportRichText = true;
 
-            // Utility & Stance Belt (Bottom-Center: HE, Smoke, Flash, FPS/TPS, Crouch, Jump) — with illustrated icons!
+            // Utility & Stance Belt (Symmetrically centered at Bottom-Center — ZERO overlap with Joystick or Ammo!)
             for (int i = 0; i < 3; i++)
             {
                 TacticalGrenadeType gt = (TacticalGrenadeType)i;
-                Button nb = Btn("BtnNade" + i, _root.transform, new Vector2(0.5f, 0f), new Vector2(-250f + i * 116f, 60f), new Vector2(106f, 86f), string.Empty, () => _match?.ThrowGrenade(gt));
-                OurWorldItemIcons.AttachTopIcon(nb.transform, OurWorldItemIcons.GetForGrenade(gt), new Vector2(36f, 36f), 5f);
+                Button nb = Btn("BtnNade" + i, safe, new Vector2(0.5f, 0f), new Vector2(-265f + i * 106f, 54f), new Vector2(98f, 84f), string.Empty, () => _match?.ThrowGrenade(gt));
+                OurWorldItemIcons.AttachTopIcon(nb.transform, OurWorldItemIcons.GetForGrenade(gt), new Vector2(34f, 34f), 5f);
                 _nadeBtnLabels[i] = nb.GetComponentInChildren<Text>();
                 _nadeBtnLabels[i].fontSize = 14;
                 _nadeBtnLabels[i].rectTransform.anchoredPosition = new Vector2(0f, -21f);
-                _nadeBtnLabels[i].rectTransform.sizeDelta = new Vector2(98f, 38f);
+                _nadeBtnLabels[i].rectTransform.sizeDelta = new Vector2(92f, 36f);
                 _nadeBtnBgs[i] = nb.GetComponent<Image>();
             }
-            Button camBtn = Btn("BtnCamMode", _root.transform, new Vector2(0.5f, 0f), new Vector2(104f, 60f), new Vector2(118f, 86f), "FPS (V)", () => _match?.ToggleCameraPerspective(), new Color(0.16f, 0.36f, 0.56f, 0.94f));
-            OurWorldItemIcons.AttachTopIcon(camBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.CamFps), new Vector2(38f, 38f), 5f);
+            Button camBtn = Btn("BtnCamMode", safe, new Vector2(0.5f, 0f), new Vector2(53f, 54f), new Vector2(102f, 84f), "FPS (V)", () => _match?.ToggleCameraPerspective(), new Color(0.16f, 0.36f, 0.56f, 0.94f));
+            OurWorldItemIcons.AttachTopIcon(camBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.CamFps), new Vector2(34f, 34f), 5f);
             _camToggleLabel = camBtn.GetComponentInChildren<Text>();
-            _camToggleLabel.fontSize = 16;
-            _camToggleLabel.rectTransform.anchoredPosition = new Vector2(0f, -23f);
-            _camToggleLabel.rectTransform.sizeDelta = new Vector2(108f, 34f);
+            _camToggleLabel.fontSize = 15;
+            _camToggleLabel.rectTransform.anchoredPosition = new Vector2(0f, -22f);
+            _camToggleLabel.rectTransform.sizeDelta = new Vector2(94f, 34f);
 
-            Button crBtn = Btn("BtnCrouch", _root.transform, new Vector2(0.5f, 0f), new Vector2(230f, 60f), new Vector2(118f, 86f), L("EĞİL (C)", "CROUCH"), () => _match?.ToggleCrouch());
-            OurWorldItemIcons.AttachTopIcon(crBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.StanceCrouch), new Vector2(38f, 38f), 5f);
+            Button crBtn = Btn("BtnCrouch", safe, new Vector2(0.5f, 0f), new Vector2(161f, 54f), new Vector2(102f, 84f), L("EĞİL (C)", "CROUCH"), () => _match?.ToggleCrouch());
+            OurWorldItemIcons.AttachTopIcon(crBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.StanceCrouch), new Vector2(34f, 34f), 5f);
             _crouchBtnLabel = crBtn.GetComponentInChildren<Text>();
             _crouchBtnLabel.fontSize = 15;
-            _crouchBtnLabel.rectTransform.anchoredPosition = new Vector2(0f, -23f);
-            _crouchBtnLabel.rectTransform.sizeDelta = new Vector2(108f, 34f);
+            _crouchBtnLabel.rectTransform.anchoredPosition = new Vector2(0f, -22f);
+            _crouchBtnLabel.rectTransform.sizeDelta = new Vector2(94f, 34f);
             _crouchBtnBg = crBtn.GetComponent<Image>();
 
-            Button jmpBtn = Btn("BtnJump", _root.transform, new Vector2(0.5f, 0f), new Vector2(354f, 60f), new Vector2(112f, 86f), L("ZIPLA", "JUMP"), () => _match?.TriggerJump());
-            OurWorldItemIcons.AttachTopIcon(jmpBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.ActionJump), new Vector2(38f, 38f), 5f);
+            Button jmpBtn = Btn("BtnJump", safe, new Vector2(0.5f, 0f), new Vector2(267f, 54f), new Vector2(98f, 84f), L("ZIPLA", "JUMP"), () => _match?.TriggerJump());
+            OurWorldItemIcons.AttachTopIcon(jmpBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.ActionJump), new Vector2(34f, 34f), 5f);
             Text jmpTxt = jmpBtn.GetComponentInChildren<Text>();
-            jmpTxt.fontSize = 16;
-            jmpTxt.rectTransform.anchoredPosition = new Vector2(0f, -23f);
-            jmpTxt.rectTransform.sizeDelta = new Vector2(104f, 34f);
+            jmpTxt.fontSize = 15;
+            jmpTxt.rectTransform.anchoredPosition = new Vector2(0f, -22f);
+            jmpTxt.rectTransform.sizeDelta = new Vector2(90f, 34f);
 
             // Objective Progress Bar (Plant / Defuse)
-            Image objBg = Rect("ObjectiveBarBg", _root.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -155f), new Vector2(460f, 44f), new Color(0.06f, 0.08f, 0.13f, 0.90f));
+            Image objBg = Rect("ObjectiveBarBg", safe, new Vector2(0.5f, 0.5f), new Vector2(0f, -155f), new Vector2(460f, 44f), new Color(0.06f, 0.08f, 0.13f, 0.90f));
             objBg.raycastTarget = false;
             _objBarRoot = objBg.gameObject;
             _objBarFill = Rect("Fill", objBg.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(448f, 32f), new Color(1f, 0.72f, 0.16f));
@@ -615,32 +615,32 @@ namespace OurWorld.UI
             _objBarRoot.SetActive(false);
 
             // Spectator Overlay Bar
-            Image specBg = Rect("SpectatorBar", _root.transform, new Vector2(0.5f, 0f), new Vector2(0f, 132f), new Vector2(760f, 74f), new Color(0.05f, 0.09f, 0.16f, 0.92f));
+            Image specBg = Rect("SpectatorBar", safe, new Vector2(0.5f, 0f), new Vector2(0f, 132f), new Vector2(760f, 74f), new Color(0.05f, 0.09f, 0.16f, 0.92f));
             _specRoot = specBg.gameObject;
             _specLabel = Txt("SpecLbl", specBg.transform, new Vector2(-145f, 0f), new Vector2(420f, 52f), 24, new Color(0.45f, 0.88f, 1f), TextAnchor.MiddleLeft);
-            Btn("BtnSpecNext", specBg.transform, new Vector2(0.5f, 0.5f), new Vector2(145f, 0f), new Vector2(150f, 50f), L("DEĞİŞTİR", "NEXT"), () => _match?.CycleSpectateTarget(), new Color(0.16f, 0.32f, 0.52f, 0.95f));
-            Button spBtn = Btn("BtnSpecFast", specBg.transform, new Vector2(0.5f, 0.5f), new Vector2(305f, 0f), new Vector2(150f, 50f), L("2x HIZLANDIR", "2x SPEED"), () => _match?.ToggleFastForwardSpectate(), new Color(0.58f, 0.34f, 0.12f, 0.95f));
+            Btn("BtnSpecNext", specBg.transform, new Vector2(0.5f, 0.5f), new Vector2(145f, 0f), new Vector2(150f, 52f), L("DEĞİŞTİR", "NEXT"), () => _match?.CycleSpectateTarget(), new Color(0.16f, 0.32f, 0.52f, 0.95f));
+            Button spBtn = Btn("BtnSpecFast", specBg.transform, new Vector2(0.5f, 0.5f), new Vector2(305f, 0f), new Vector2(150f, 52f), L("2x HIZLANDIR", "2x SPEED"), () => _match?.ToggleFastForwardSpectate(), new Color(0.58f, 0.34f, 0.12f, 0.95f));
             _specSpeedBtnLabel = spBtn.GetComponentInChildren<Text>();
             _specRoot.SetActive(false);
 
-            // Right-Side Action Strip (with crisp tactical icons)
-            _readyBtn = Btn("BtnReady", _root.transform, new Vector2(1f, 0.5f), new Vector2(-110f, 290f), new Vector2(190f, 66f), L("HAZIR!", "READY!"), () => _match?.SkipBuyPhase(), new Color(0.14f, 0.56f, 0.30f, 0.95f));
-            _buyToggleBtn = Btn("BtnBuy", _root.transform, new Vector2(1f, 0.5f), new Vector2(-110f, 214f), new Vector2(190f, 66f), L("SATIN AL", "BUY"), () => SetBuyMenu(!BuyMenuOpen), new Color(0.68f, 0.44f, 0.12f, 0.95f));
+            // Right-Side Action Strip — anchored to Top-Right below Kill Feed so it NEVER collides with bottom-right AmmoBg!
+            _readyBtn = Btn("BtnReady", safe, new Vector2(1f, 1f), new Vector2(-108f, -158f), new Vector2(188f, 60f), L("HAZIR!", "READY!"), () => _match?.SkipBuyPhase(), new Color(0.14f, 0.56f, 0.30f, 0.95f));
+            _buyToggleBtn = Btn("BtnBuy", safe, new Vector2(1f, 1f), new Vector2(-108f, -226f), new Vector2(188f, 60f), L("SATIN AL", "BUY"), () => SetBuyMenu(!BuyMenuOpen), new Color(0.68f, 0.44f, 0.12f, 0.95f));
             AttachCompactSideIcon(_buyToggleBtn, OurWorldItemIcons.Get(OurWorldIconId.WeaponAk), new Vector2(48f, 28f));
 
-            _plantBtn = Btn("BtnPlant", _root.transform, new Vector2(1f, 0.5f), new Vector2(-110f, 214f), new Vector2(190f, 70f), L("C4 KUR", "PLANT C4"), () => _match?.TogglePlayerPlant(), new Color(0.84f, 0.38f, 0.10f, 0.96f));
-            AttachCompactSideIcon(_plantBtn, OurWorldItemIcons.Get(OurWorldIconId.BombC4), new Vector2(38f, 38f));
+            _plantBtn = Btn("BtnPlant", safe, new Vector2(1f, 1f), new Vector2(-108f, -226f), new Vector2(188f, 62f), L("C4 KUR", "PLANT C4"), () => _match?.TogglePlayerPlant(), new Color(0.84f, 0.38f, 0.10f, 0.96f));
+            AttachCompactSideIcon(_plantBtn, OurWorldItemIcons.Get(OurWorldIconId.BombC4), new Vector2(36f, 36f));
             _plantBtnLabel = _plantBtn.GetComponentInChildren<Text>();
             _plantBtn.gameObject.SetActive(false);
 
-            Button wpnBtn = Btn("BtnWeapon", _root.transform, new Vector2(1f, 0.5f), new Vector2(-110f, 132f), new Vector2(190f, 66f), L("SİLAH (Q)", "WEAPON"), () => _match?.CycleWeapon());
+            Button wpnBtn = Btn("BtnWeapon", safe, new Vector2(1f, 1f), new Vector2(-108f, -294f), new Vector2(188f, 60f), L("SİLAH (Q)", "WEAPON"), () => _match?.CycleWeapon());
             _btnWeaponIcon = AttachCompactSideIcon(wpnBtn, OurWorldItemIcons.Get(OurWorldIconId.WeaponPistol), new Vector2(50f, 28f));
 
-            Button relBtn = Btn("BtnReload", _root.transform, new Vector2(1f, 0.5f), new Vector2(-110f, 56f), new Vector2(190f, 66f), L("DOLDUR (R)", "RELOAD"), () => _match?.StartReload());
+            Button relBtn = Btn("BtnReload", safe, new Vector2(1f, 1f), new Vector2(-108f, -362f), new Vector2(188f, 60f), L("DOLDUR (R)", "RELOAD"), () => _match?.StartReload());
             AttachCompactSideIcon(relBtn, OurWorldItemIcons.Get(OurWorldIconId.ActionReload), new Vector2(36f, 36f));
 
-            Btn("BtnScore", _root.transform, new Vector2(1f, 0.5f), new Vector2(-110f, -18f), new Vector2(190f, 58f), L("SKOR (4v4)", "SCORE"), () => { _scoreboardToggled = !_scoreboardToggled; });
-            Btn("BtnInspect", _root.transform, new Vector2(1f, 0.5f), new Vector2(-110f, -84f), new Vector2(190f, 54f), L("İNCELE (F)", "INSPECT (F)"), () => _match?.TriggerWeaponInspect(), new Color(0.20f, 0.26f, 0.36f, 0.88f));
+            Btn("BtnScore", safe, new Vector2(1f, 1f), new Vector2(-108f, -428f), new Vector2(188f, 56f), L("SKOR (4v4)", "SCORE"), () => { _scoreboardToggled = !_scoreboardToggled; });
+            Btn("BtnInspect", safe, new Vector2(1f, 1f), new Vector2(-108f, -492f), new Vector2(188f, 54f), L("İNCELE (F)", "INSPECT (F)"), () => _match?.TriggerWeaponInspect(), new Color(0.20f, 0.26f, 0.36f, 0.88f));
 
             BuildBuyPanel();
             BuildScoreboardPanel();
@@ -659,37 +659,37 @@ namespace OurWorld.UI
             _damageArcImg.raycastTarget = false;
         }
 
-        private void BuildTopScorebar()
+        private void BuildTopScorebar(Transform parent)
         {
-            Image bar = Rect("TopBar4v4", _root.transform, new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(840f, 88f), new Color(0.05f, 0.08f, 0.14f, 0.88f));
+            Image bar = Rect("TopBar4v4", parent, new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(780f, 84f), new Color(0.05f, 0.08f, 0.14f, 0.88f));
             bar.raycastTarget = false;
 
-            Rect("BlueAccent", bar.transform, new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(8f, 88f), new Color(0.20f, 0.66f, 1.0f)).raycastTarget = false;
-            Text bTag = Txt("BlueTag", bar.transform, new Vector2(-280f, 22f), new Vector2(210f, 28f), 20, new Color(0.45f, 0.85f, 1.0f), TextAnchor.MiddleCenter);
+            Rect("BlueAccent", bar.transform, new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(8f, 84f), new Color(0.20f, 0.66f, 1.0f)).raycastTarget = false;
+            Text bTag = Txt("BlueTag", bar.transform, new Vector2(-262f, 22f), new Vector2(200f, 28f), 19, new Color(0.45f, 0.85f, 1.0f), TextAnchor.MiddleCenter);
             bTag.text = L("MAVİ TİM (4)", "BLUE TEAM (4)");
             for (int i = 0; i < 4; i++)
-                _bluePips[i] = Txt("BPip" + i, bar.transform, new Vector2(-340f + i * 40f, -14f), new Vector2(36f, 36f), 28, new Color(0.30f, 0.80f, 1f), TextAnchor.MiddleCenter);
-            _blueScoreTxt = Txt("BlueScore", bar.transform, new Vector2(-145f, 0f), new Vector2(72f, 66f), 46, new Color(0.38f, 0.84f, 1.0f), TextAnchor.MiddleCenter);
+                _bluePips[i] = Txt("BPip" + i, bar.transform, new Vector2(-320f + i * 38f, -14f), new Vector2(34f, 34f), 26, new Color(0.30f, 0.80f, 1f), TextAnchor.MiddleCenter);
+            _blueScoreTxt = Txt("BlueScore", bar.transform, new Vector2(-138f, 0f), new Vector2(70f, 64f), 44, new Color(0.38f, 0.84f, 1.0f), TextAnchor.MiddleCenter);
             _blueScoreTxt.fontStyle = FontStyle.Bold;
 
-            _timerBg = Rect("TimerBox", bar.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(210f, 76f), new Color(0.08f, 0.12f, 0.20f, 0.95f));
+            _timerBg = Rect("TimerBox", bar.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(198f, 72f), new Color(0.08f, 0.12f, 0.20f, 0.95f));
             _timerBg.raycastTarget = false;
-            _timerTxt = Txt("Timer", _timerBg.transform, new Vector2(0f, 12f), new Vector2(204f, 40f), 30, Color.white, TextAnchor.MiddleCenter);
+            _timerTxt = Txt("Timer", _timerBg.transform, new Vector2(0f, 12f), new Vector2(194f, 38f), 28, Color.white, TextAnchor.MiddleCenter);
             _timerTxt.fontStyle = FontStyle.Bold;
-            _roundSubTxt = Txt("RoundSub", _timerBg.transform, new Vector2(0f, -22f), new Vector2(204f, 26f), 17, new Color(0.86f, 0.90f, 0.96f), TextAnchor.MiddleCenter);
+            _roundSubTxt = Txt("RoundSub", _timerBg.transform, new Vector2(0f, -20f), new Vector2(194f, 24f), 16, new Color(0.86f, 0.90f, 0.96f), TextAnchor.MiddleCenter);
 
-            Rect("RedAccent", bar.transform, new Vector2(1f, 0.5f), new Vector2(-4f, 0f), new Vector2(8f, 88f), new Color(0.95f, 0.26f, 0.24f)).raycastTarget = false;
-            _redScoreTxt = Txt("RedScore", bar.transform, new Vector2(145f, 0f), new Vector2(72f, 66f), 46, new Color(1.0f, 0.38f, 0.36f), TextAnchor.MiddleCenter);
+            Rect("RedAccent", bar.transform, new Vector2(1f, 0.5f), new Vector2(-4f, 0f), new Vector2(8f, 84f), new Color(0.95f, 0.26f, 0.24f)).raycastTarget = false;
+            _redScoreTxt = Txt("RedScore", bar.transform, new Vector2(138f, 0f), new Vector2(70f, 64f), 44, new Color(1.0f, 0.38f, 0.36f), TextAnchor.MiddleCenter);
             _redScoreTxt.fontStyle = FontStyle.Bold;
-            Text rTag = Txt("RedTag", bar.transform, new Vector2(280f, 22f), new Vector2(210f, 28f), 20, new Color(1.0f, 0.48f, 0.45f), TextAnchor.MiddleCenter);
+            Text rTag = Txt("RedTag", bar.transform, new Vector2(262f, 22f), new Vector2(200f, 28f), 19, new Color(1.0f, 0.48f, 0.45f), TextAnchor.MiddleCenter);
             rTag.text = L("KIRMIZI TİM (4)", "RED TEAM (4)");
             for (int i = 0; i < 4; i++)
-                _redPips[i] = Txt("RPip" + i, bar.transform, new Vector2(220f + i * 40f, -14f), new Vector2(36f, 36f), 28, new Color(1.0f, 0.34f, 0.32f), TextAnchor.MiddleCenter);
+                _redPips[i] = Txt("RPip" + i, bar.transform, new Vector2(206f + i * 38f, -14f), new Vector2(34f, 34f), 26, new Color(1.0f, 0.34f, 0.32f), TextAnchor.MiddleCenter);
         }
 
-        private void BuildTacticalRadar()
+        private void BuildTacticalRadar(Transform parent)
         {
-            Image bg = Rect("TacticalRadar", _root.transform, new Vector2(0f, 1f), new Vector2(130f, -112f), new Vector2(RadarW, RadarH), new Color(0.05f, 0.08f, 0.13f, 0.85f));
+            Image bg = Rect("TacticalRadar", parent, new Vector2(0f, 1f), new Vector2(130f, -112f), new Vector2(RadarW, RadarH), new Color(0.05f, 0.08f, 0.13f, 0.85f));
             bg.raycastTarget = false;
 
             Color wallCol = new Color(0.42f, 0.48f, 0.56f, 0.72f);
@@ -725,7 +725,7 @@ namespace OurWorld.UI
             _radarPlayerDot = pDot.rectTransform;
 
             // Zone Callout Pill directly below the radar!
-            Image zBg = Rect("ZoneCalloutBg", _root.transform, new Vector2(0f, 1f), new Vector2(130f, -214f), new Vector2(RadarW, 30f), new Color(0.05f, 0.08f, 0.14f, 0.88f));
+            Image zBg = Rect("ZoneCalloutBg", parent, new Vector2(0f, 1f), new Vector2(130f, -214f), new Vector2(RadarW, 30f), new Color(0.05f, 0.08f, 0.14f, 0.88f));
             zBg.raycastTarget = false;
             _zoneTxt = Txt("ZoneTxt", zBg.transform, Vector2.zero, new Vector2(RadarW - 8f, 26f), 16, new Color(1f, 0.86f, 0.38f), TextAnchor.MiddleCenter);
             _zoneTxt.fontStyle = FontStyle.Bold;

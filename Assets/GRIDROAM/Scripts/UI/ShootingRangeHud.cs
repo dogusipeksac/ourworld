@@ -365,17 +365,17 @@ namespace OurWorld.UI
             _canvas.sortingOrder = 45;
 
             CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(scaler);
             canvasGo.AddComponent<GraphicRaycaster>();
 
             BuildSniperScopeOverlay(canvasGo.transform);
             BuildCrosshairAndHitmarker(canvasGo.transform);
-            BuildTargetCard(canvasGo.transform);
-            BuildModeAndActionStrip(canvasGo.transform);
-            BuildBottomWeaponStrip(canvasGo.transform);
-            BuildArmoryDrawer(canvasGo.transform);
+
+            RectTransform rangeSafe = OurWorldUiKit.EnsureSafeAreaContainer(canvasGo.transform);
+            BuildTargetCard(rangeSafe);
+            BuildModeAndActionStrip(rangeSafe);
+            BuildBottomWeaponStrip(rangeSafe);
+            BuildArmoryDrawer(rangeSafe);
         }
 
         private void BuildSniperScopeOverlay(Transform parent)
@@ -597,10 +597,10 @@ namespace OurWorld.UI
             _pullClayLabel = pullBtn.GetComponentInChildren<Text>();
             _pullClayBtnGo.SetActive(false);
 
-            // Contextual Hold Breath button (visible when ADS with Sniper/Carbine)
+            // Contextual Hold Breath button (visible when ADS with Sniper/Carbine — clear of TrapPullBtn!)
             Button breathBtn = MakeButton("HoldBreathBtn", parent,
                 new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(288f, -242f), new Vector2(180f, 54f),
+                new Vector2(326f, -242f), new Vector2(180f, 56f),
                 L("NEFES TUT", "HOLD BREATH"), 19, new Color(0.10f, 0.24f, 0.36f, 0.90f), Color.white,
                 () => _range?.ToggleBreathHold());
             _breathBtnGo = breathBtn.gameObject;

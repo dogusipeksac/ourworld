@@ -503,9 +503,8 @@ namespace OurWorld.World
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _canvas.sortingOrder = 166;
             CanvasScaler cs = cGo.GetComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
+            RectTransform raceSafe = OurWorldUiKit.EnsureSafeAreaContainer(cGo.transform);
 
             // --- Race Mode Picker Modal ---
             _menuModal = new GameObject("NightRaceScrim", typeof(RectTransform), typeof(Image));
@@ -514,11 +513,13 @@ namespace OurWorld.World
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = Vector2.zero; srt.offsetMax = Vector2.zero;
             _menuModal.GetComponent<Image>().color = OurWorldUiKit.Scrim;
 
+            RectTransform modalSafe = OurWorldUiKit.EnsureSafeAreaContainer(_menuModal.transform);
             GameObject card = new GameObject("RaceCard", typeof(RectTransform), typeof(Image));
-            card.transform.SetParent(_menuModal.transform, false);
+            card.transform.SetParent(modalSafe, false);
             RectTransform crt = (RectTransform)card.transform;
             crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
             crt.sizeDelta = new Vector2(820f, 560f);
+            ResponsiveTabletLayout.FitModalToSafeArea(crt);
             OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
             OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, new Color(0.96f, 0.24f, 0.62f, 0.55f));
 
@@ -567,29 +568,29 @@ namespace OurWorld.World
 
             // --- Live Race / Drift HUD ---
             _raceHud = new GameObject("NightRaceHud", typeof(RectTransform), typeof(Image));
-            _raceHud.transform.SetParent(cGo.transform, false);
+            _raceHud.transform.SetParent(raceSafe, false);
             RectTransform rhrt = (RectTransform)_raceHud.transform;
             rhrt.anchorMin = rhrt.anchorMax = rhrt.pivot = new Vector2(0.5f, 1f);
-            rhrt.anchoredPosition = new Vector2(0f, -96f); rhrt.sizeDelta = new Vector2(680f, 82f);
+            rhrt.anchoredPosition = new Vector2(0f, -78f); rhrt.sizeDelta = new Vector2(600f, 80f);
             OurWorldUiKit.ApplyRounded(_raceHud.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.06f, 0.08f, 0.15f, 0.92f));
             OurWorldUiKit.AddHairlineBorder(_raceHud.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(0.98f, 0.24f, 0.56f, 0.65f));
-            OurWorldItemIcons.AttachLeftIconBadge(_raceHud.transform, OurWorldItemIcons.Get(OurWorldIconId.RaceFlag), 56f, 12f, new Color(0.98f, 0.24f, 0.56f, 0.55f));
+            OurWorldItemIcons.AttachLeftIconBadge(_raceHud.transform, OurWorldItemIcons.Get(OurWorldIconId.RaceFlag), 54f, 12f, new Color(0.98f, 0.24f, 0.56f, 0.55f));
 
             _raceHudTitle = OurWorldUiKit.CreateText("Title", _raceHud.transform, "", 17, FontStyle.Bold, new Color(0.98f, 0.42f, 0.72f), TextAnchor.MiddleLeft);
             RectTransform rht = _raceHudTitle.rectTransform;
             rht.anchorMin = new Vector2(0f, 0.52f); rht.anchorMax = new Vector2(1f, 1f);
-            rht.offsetMin = new Vector2(80f, 0f); rht.offsetMax = new Vector2(-116f, -4f);
+            rht.offsetMin = new Vector2(78f, 0f); rht.offsetMax = new Vector2(-128f, -4f);
 
             _raceHudStats = OurWorldUiKit.CreateText("Stats", _raceHud.transform, "", 22, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
             RectTransform rhs = _raceHudStats.rectTransform;
             rhs.anchorMin = new Vector2(0f, 0f); rhs.anchorMax = new Vector2(1f, 0.56f);
-            rhs.offsetMin = new Vector2(80f, 4f); rhs.offsetMax = new Vector2(-116f, 0f);
+            rhs.offsetMin = new Vector2(78f, 4f); rhs.offsetMax = new Vector2(-128f, 0f);
 
-            Button exitRace = OurWorldUiKit.CreatePillButton("BtnCancelRace", _raceHud.transform, "Çık", 16,
+            Button exitRace = OurWorldUiKit.CreatePillButton("BtnCancelRace", _raceHud.transform, "Çık", 18,
                 new Color(0.56f, 0.18f, 0.18f), Color.white, Color.clear, out _, CancelActiveEvent);
             RectTransform exrt = (RectTransform)exitRace.transform;
             exrt.anchorMin = exrt.anchorMax = exrt.pivot = new Vector2(1f, 0.5f);
-            exrt.anchoredPosition = new Vector2(-12f, 0f); exrt.sizeDelta = new Vector2(92f, 44f);
+            exrt.anchoredPosition = new Vector2(-12f, 0f); exrt.sizeDelta = new Vector2(108f, 52f);
             _raceHud.SetActive(false);
         }
 

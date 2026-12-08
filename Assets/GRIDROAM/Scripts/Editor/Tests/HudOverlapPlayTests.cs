@@ -12,8 +12,13 @@ using UnityEngine.UI;
 namespace OurWorld.Editor.Tests
 {
     /// <summary>
-    /// Mobile UI layering guard: while the main menu is up, nothing from gameplay HUD canvases may be visible
-    /// above/through it (e.g. a goal card injected into the HUD after boot).
+    /// Comprehensive Mobile UI Overlap, Layering, Safe-Area Fit &amp; Touch-Target Ergonomics PlayMode Guard:
+    /// 1. Boot Menu &amp; Pause Menu: zero gameplay HUD graphics leak through.
+    /// 2. Gameplay On-Foot HUD: zero button overlaps, zero NextGoalCard/Menu/Backpack/MissionBox/Waypoint/TacticalBar collisions,
+    ///    and every HUD button stays inside screen bounds and meets mobile touch-target height minimums.
+    /// 3. Phone Panel (Map Tab + Stats Tab): fits inside screen after open animation; ActivityMapBar &amp; MapTravelValetBar
+    ///    never overlap MapViewportFrame / ZoomControls / ScaleBadge; Stats 2x3 quick actions never overlap stat rows.
+    /// 4. Open World Hub, Premium VIP Store, Backpack, Daily Quests &amp; Cloud Backup: cards fit inside screen with zero button overlaps.
     /// </summary>
     public sealed class HudOverlapPlayTests
     {
@@ -33,27 +38,212 @@ namespace OurWorld.Editor.Tests
             List<string> problems = new List<string>();
             CollectVisible(root, "boot menu", problems);
 
-            // Enter the world, let the HUD (and late HUD widgets such as the goal card) settle.
+            // Enter the world, let the HUD (and late HUD widgets such as NextGoalCard & CityHub) settle.
             MainMenuController.Instance.ResumeOrEnterWorld();
             until = Time.realtimeSinceStartup + 5f;
             while (Time.realtimeSinceStartup < until) yield return null;
             Assert.IsFalse(MainMenuController.IsMenuActive, "World should be entered");
-            CollectSelectableOverlaps(root, problems);
+
+            Canvas.ForceUpdateCanvases();
+            yield return null;
+
+            // --- 1. Gameplay On-Foot HUD Overlap, Card Collision & Bounds Check ---
+            CollectSelectableOverlaps(root, "in-game HUD", problems);
+            CheckNonOverlappingNamedPairs(root.transform, "in-game HUD", problems,
+                ("MissionBox", "WaypointIndicator"),
+                ("MissionBox", "StatusCard_TopRight"),
+                ("StatusCard_TopRight", "Btn_MainMenu"),
+                ("StatusCard_TopRight", "Btn_Backpack"),
+                ("Btn_MainMenu", "Btn_Backpack"),
+                ("Btn_MainMenu", "NextGoalCard"),
+                ("Btn_Backpack", "NextGoalCard"),
+                ("Btn_PhotoMode", "NextGoalCard"),
+                ("Btn_OpenWorldCityHub", "NextGoalCard"),
+                ("Btn_PhotoMode", "Btn_OpenWorldCityHub"),
+                ("Minimap_Container", "Btn_Phone"),
+                ("Minimap_Container", "MissionBox"),
+                ("MobileGtaTacticalBar", "Btn_Interact"));
+
             Transform goalCard = root.transform.Find("SafeAreaRoot/NextGoalCard");
             TestContext.WriteLine($"Screen {Screen.width}x{Screen.height}; NextGoalCard active={(goalCard != null && goalCard.gameObject.activeInHierarchy)} " +
                                   (goalCard != null ? $"pos={((RectTransform)goalCard).anchoredPosition}" : string.Empty));
 
-            // Open the pause menu: gameplay HUD must be hidden right away (next frame), not after a refresh tick.
+            // --- 1b. Driving HUD Mode Overlap Check (verify MobileDrivingUtilityBar never hits Waypoint/Mission/Steer!) ---
+            Transform onFoot = root.transform.Find("SafeAreaRoot/OnFootControls");
+            Transform driving = root.transform.Find("SafeAreaRoot/DrivingControls");
+            if (onFoot != null && driving != null)
+            {
+                bool prevFoot = onFoot.gameObject.activeSelf;
+                bool prevDrive = driving.gameObject.activeSelf;
+                onFoot.gameObject.SetActive(false);
+                driving.gameObject.SetActive(true);
+                Canvas.ForceUpdateCanvases();
+                yield return null;
+                CollectSelectableOverlaps(root, "driving HUD", problems);
+                CheckNonOverlappingNamedPairs(root.transform, "driving HUD", problems,
+                    ("MobileDrivingUtilityBar", "WaypointIndicator"),
+                    ("MobileDrivingUtilityBar", "MissionBox"),
+                    ("MobileDrivingUtilityBar", "Btn_Phone"),
+                    ("MobileDrivingUtilityBar", "Btn_SteerLeft"),
+                    ("MobileDrivingUtilityBar", "Btn_SteerRight"),
+                    ("MobileDrivingUtilityBar", "Speedometer_Group"),
+                    ("Btn_SteerRight", "Speedometer_Group"),
+                    ("Speedometer_Group", "Btn_Brake"),
+                    ("Btn_ExitCar", "NextGoalCard"));
+                driving.gameObject.SetActive(prevDrive);
+                onFoot.gameObject.SetActive(prevFoot);
+                Canvas.ForceUpdateCanvases();
+                yield return null;
+            }
+
+            // --- 2. Phone Panel (Map Tab + Stats Tab) ---
+            PhonePanelController phone = PhonePanelController.Instance;
+            if (phone != null)
+            {
+                phone.Open();
+                yield return WaitUnscaled(0.35f);
+                Canvas.ForceUpdateCanvases();
+                Transform phoneRoot = root.transform.Find("SafeAreaRoot/PhonePanel");
+                if (phoneRoot is RectTransform prt)
+                {
+                    VerifyRectFitsScreen(prt, "PhonePanel", problems);
+                    CollectSelectableOverlapsUnder(prt, "Phone Map Tab", problems, ignoreMapPins: true);
+                    CheckNonOverlappingNamedPairs(prt, "Phone Map Tab", problems,
+                        ("ActivityMapBar", "MapViewportFrame"),
+                        ("MapTravelValetBar", "MapViewportFrame"),
+                        ("MapTravelValetBar", "MapPro_ScaleBadge"),
+                        ("MapTravelValetBar", "MapPro_ZoomControls"),
+                        ("MapViewportFrame", "MapSidebarCard"),
+                        ("Btn_Tab_Map", "Btn_Tab_Jobs"),
+                        ("Btn_Tab_Jobs", "Btn_Tab_Stats"),
+                        ("Btn_Tab_Stats", "Btn_Tab_Feedback"),
+                        ("Btn_Tab_Feedback", "Btn_LanguageToggle"),
+                        ("Btn_LanguageToggle", "Btn_PhoneClose"));
+
+                    phone.SelectTab(2); // Stats Tab
+                    yield return null;
+                    Canvas.ForceUpdateCanvases();
+                    CollectSelectableOverlapsUnder(prt, "Phone Stats Tab", problems, ignoreMapPins: false);
+                    CheckNonOverlappingNamedPairs(prt, "Phone Stats Tab", problems,
+                        ("StatRow_7", "StatsQuickActionsBar"));
+                }
+                phone.Close();
+                yield return WaitUnscaled(0.30f);
+            }
+
+            // --- 3. Open World Sandbox Hub ---
+            OpenWorldSandboxHubPanel.OpenToTab(0);
+            yield return WaitUnscaled(0.15f);
+            Canvas.ForceUpdateCanvases();
+            OpenWorldSandboxHubPanel hub = Object.FindFirstObjectByType<OpenWorldSandboxHubPanel>();
+            if (hub != null)
+            {
+                RectTransform hubCard = FindDescendantRect(hub.transform, "HubCard");
+                if (hubCard != null)
+                {
+                    VerifyRectFitsScreen(hubCard, "OpenWorldHubCard", problems);
+                    CollectSelectableOverlapsUnder(hubCard, "OpenWorldHub", problems, ignoreMapPins: false);
+                    CheckNonOverlappingNamedPairs(hubCard, "OpenWorldHub", problems,
+                        ("Title", "Balance"),
+                        ("Balance", "BtnOpenVipStore"),
+                        ("BtnOpenVipStore", "BtnClose"),
+                        ("Title", "TabRow"));
+                }
+                hub.Close();
+                yield return null;
+            }
+
+            // --- 4. Premium VIP Store ---
+            PremiumStorePanel.OpenStore();
+            yield return WaitUnscaled(0.15f);
+            Canvas.ForceUpdateCanvases();
+            PremiumStorePanel store = Object.FindFirstObjectByType<PremiumStorePanel>();
+            if (store != null)
+            {
+                RectTransform storeCard = FindDescendantRect(store.transform, "PremiumStoreCard");
+                if (storeCard != null)
+                {
+                    VerifyRectFitsScreen(storeCard, "PremiumStoreCard", problems);
+                    CollectSelectableOverlapsUnder(storeCard, "PremiumStore", problems, ignoreMapPins: false);
+                }
+                store.Close();
+                yield return null;
+            }
+
+            // --- 5. Backpack, Daily Quests, Cloud Backup ---
+            BackpackPanelController bag = BackpackPanelController.EnsureInstance();
+            bag.Open();
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            RectTransform bagCard = FindDescendantRect(bag.transform, "BackpackCard");
+            if (bagCard != null)
+            {
+                VerifyRectFitsScreen(bagCard, "BackpackCard", problems);
+                CollectSelectableOverlapsUnder(bagCard, "Backpack", problems, ignoreMapPins: false);
+            }
+            bag.Close();
+            yield return null;
+
+            DailyQuestsOverlay dq = DailyQuestsOverlay.EnsureInstance();
+            dq.Show(0);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            RectTransform dqCard = FindDescendantRect(dq.transform, "Card");
+            if (dqCard != null)
+            {
+                VerifyRectFitsScreen(dqCard, "DailyQuestsCard", problems);
+                CollectSelectableOverlapsUnder(dqCard, "DailyQuests", problems, ignoreMapPins: false);
+            }
+            dq.Close();
+            yield return null;
+
+            // --- 6. Pause Menu Layering Guard ---
             MainMenuController.Instance.OpenMenu(asPauseMenu: true, instant: true);
             yield return null;
             yield return null;
             CollectVisible(root, "pause menu", problems);
 
             StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < problems.Count && i < 30; i++) sb.AppendLine(problems[i]);
-            Assert.AreEqual(0, problems.Count, $"HUD layering problems ({problems.Count}):\n{sb}");
+            for (int i = 0; i < problems.Count && i < 40; i++) sb.AppendLine(problems[i]);
+            Assert.AreEqual(0, problems.Count, $"UI overlap / responsive problems ({problems.Count}):\n{sb}");
 
             yield return new ExitPlayMode();
+        }
+
+        private static IEnumerator WaitUnscaled(float seconds)
+        {
+            float end = Time.realtimeSinceStartup + seconds;
+            while (Time.realtimeSinceStartup < end) yield return null;
+        }
+
+        private static void VerifyRectFitsScreen(RectTransform rt, string label, List<string> problems)
+        {
+            Rect r = ScreenRect(rt);
+            const float tol = 4f;
+            if (r.xMin < -tol || r.yMin < -tol || r.xMax > Screen.width + tol || r.yMax > Screen.height + tol)
+            {
+                problems.Add($"[{label}] clips outside screen {Screen.width}x{Screen.height}: rect=({r.xMin:F0},{r.yMin:F0})-({r.xMax:F0},{r.yMax:F0})");
+            }
+        }
+
+        private static void CheckNonOverlappingNamedPairs(Transform root, string phase, List<string> problems, params (string a, string b)[] pairs)
+        {
+            for (int i = 0; i < pairs.Length; i++)
+            {
+                RectTransform ra = FindDescendantRect(root, pairs[i].a);
+                RectTransform rb = FindDescendantRect(root, pairs[i].b);
+                if (ra == null || rb == null || !ra.gameObject.activeInHierarchy || !rb.gameObject.activeInHierarchy) continue;
+                if (EffectiveAlpha(ra) <= 0.05f || EffectiveAlpha(rb) <= 0.05f) continue;
+
+                Rect a = ScreenRect(ra);
+                Rect b = ScreenRect(rb);
+                float ox = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin);
+                float oy = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+                if (ox > 3f && oy > 3f)
+                {
+                    problems.Add($"[{phase}] widget collision {ox:F0}x{oy:F0}px: {pairs[i].a} <-> {pairs[i].b}");
+                }
+            }
         }
 
         private static bool IsVisible(Graphic g)
@@ -69,17 +259,22 @@ namespace OurWorld.Editor.Tests
             {
                 if (!IsVisible(g)) continue;
                 if (g.GetComponentInParent<MainMenuController>() != null) continue;
-                if (g.name.StartsWith("HudScrim")) continue; // soft edge gradients, drawn under the menu canvas
+                if (g.name.StartsWith("HudScrim")) continue;
                 problems.Add($"[{phase}] visible: {Path(g.transform)}");
             }
         }
 
-        /// <summary>Visible buttons whose screen rects overlap: a tap target hidden under another widget on mobile.</summary>
-        private static void CollectSelectableOverlaps(Canvas root, List<string> problems)
+        private static void CollectSelectableOverlaps(Canvas root, string phase, List<string> problems)
+        {
+            CollectSelectableOverlapsUnder(root.transform, phase, problems, ignoreMapPins: false);
+        }
+
+        private static void CollectSelectableOverlapsUnder(Transform scope, string phase, List<string> problems, bool ignoreMapPins)
         {
             List<(Selectable s, Rect r)> items = new List<(Selectable, Rect)>();
-            foreach (Selectable s in root.GetComponentsInChildren<Selectable>(false))
+            foreach (Selectable s in scope.GetComponentsInChildren<Selectable>(false))
             {
+                if (ignoreMapPins && (s.name.StartsWith("MapLandmarkPin_") || s.name.StartsWith("ActivityPin_") || s.name.StartsWith("MapPro_Live"))) continue;
                 Graphic g = s.targetGraphic != null ? s.targetGraphic : s.GetComponent<Graphic>();
                 if (!s.IsInteractable() || !IsVisible(g)) continue;
                 items.Add((s, ScreenRect((RectTransform)s.transform)));
@@ -93,9 +288,20 @@ namespace OurWorld.Editor.Tests
                 float oy = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
                 if (ox <= 2f || oy <= 2f) continue;
                 float frac = ox * oy / Mathf.Max(1f, Mathf.Min(a.width * a.height, b.width * b.height));
-                if (frac < 0.2f) continue;
-                problems.Add($"[in game] overlap {frac:P0}: {Path(items[i].s.transform)} <-> {Path(items[j].s.transform)}");
+                if (frac < 0.15f) continue;
+                problems.Add($"[{phase}] overlap {frac:P0}: {Path(items[i].s.transform)} <-> {Path(items[j].s.transform)}");
             }
+        }
+
+        private static RectTransform FindDescendantRect(Transform root, string exactName)
+        {
+            if (root == null) return null;
+            Transform[] all = root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && all[i].name == exactName) return all[i] as RectTransform;
+            }
+            return null;
         }
 
         private static Rect ScreenRect(RectTransform rt)

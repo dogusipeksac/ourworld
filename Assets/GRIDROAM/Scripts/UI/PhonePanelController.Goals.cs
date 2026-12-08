@@ -24,7 +24,7 @@ namespace OurWorld.UI
         {
             if (mapBar != null)
             {
-                OurWorldUiKit.CreatePillButton("Btn_Goals", mapBar, "★ Hedefler", 16,
+                OurWorldUiKit.CreatePillButton("Btn_Goals", mapBar, "★ Hedefler", 18,
                     OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _goalsBtnLabel, () =>
                     {
                         GameFeelAudio.PlayUiClick();
@@ -45,12 +45,12 @@ namespace OurWorld.UI
             _goalsNetWorth = OurWorldUiKit.CreateText("NetWorth", _goalsSheet.transform, "", 17, FontStyle.Bold, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
             Place(_goalsNetWorth.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -100f), new Vector2(-24f, -66f));
 
-            Button close = OurWorldUiKit.CreatePillButton("Close", _goalsSheet.transform, "✕", 22, OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () =>
+            Button close = OurWorldUiKit.CreatePillButton("Close", _goalsSheet.transform, "✕", 24, OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () =>
             {
                 GameFeelAudio.PlayUiClick();
                 _goalsSheet.SetActive(false);
             });
-            Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-76f, -60f), new Vector2(-20f, -16f));
+            Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-78f, -68f), new Vector2(-18f, -12f));
 
             GameObject scrollGo = new GameObject("Scroll", typeof(RectTransform), typeof(Image), typeof(ScrollRect), typeof(RectMask2D));
             scrollGo.transform.SetParent(_goalsSheet.transform, false);

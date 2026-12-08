@@ -508,9 +508,8 @@ namespace OurWorld.World
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _canvas.sortingOrder = 172;
             CanvasScaler cs = cGo.GetComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
+            RectTransform pkSafe = OurWorldUiKit.EnsureSafeAreaContainer(cGo.transform);
 
             // Camera White Shutter Flash
             GameObject fl = new GameObject("ShutterFlash", typeof(RectTransform), typeof(Image));
@@ -523,30 +522,30 @@ namespace OurWorld.World
 
             // Parkour Live HUD
             _pkHud = new GameObject("ParkourHud", typeof(RectTransform), typeof(Image));
-            _pkHud.transform.SetParent(cGo.transform, false);
+            _pkHud.transform.SetParent(pkSafe, false);
             RectTransform rt = (RectTransform)_pkHud.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -96f); rt.sizeDelta = new Vector2(760f, 80f);
+            rt.anchoredPosition = new Vector2(0f, -78f); rt.sizeDelta = new Vector2(640f, 80f);
             OurWorldUiKit.ApplyRounded(_pkHud.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.05f, 0.09f, 0.16f, 0.92f));
             OurWorldUiKit.AddHairlineBorder(_pkHud.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.AccentGold);
             OurWorldItemIcons.AttachLeftIconBadge(_pkHud.transform, OurWorldItemIcons.Get(OurWorldIconId.ParkourBoot), 54f, 12f, OurWorldUiKit.AccentGold);
 
             _pkHudText = OurWorldUiKit.CreateStretchText("PkTxt", _pkHud.transform, "", 18, FontStyle.Normal, Color.white, TextAnchor.MiddleLeft, 78f, 6f);
             _pkHudText.supportRichText = true;
-            _pkHudText.rectTransform.offsetMax = new Vector2(-248f, -6f);
+            _pkHudText.rectTransform.offsetMax = new Vector2(-264f, -6f);
 
             bool en = LocalizationService.IsEnglish;
-            Button retry = OurWorldUiKit.CreatePillButton("BtnPkRespawn", _pkHud.transform, en ? "Checkpoint" : "Son Pad", 15,
+            Button retry = OurWorldUiKit.CreatePillButton("BtnPkRespawn", _pkHud.transform, en ? "Checkpoint" : "Son Pad", 16,
                 OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _, RespawnAtLastParkourPad);
             RectTransform rrt = (RectTransform)retry.transform;
             rrt.anchorMin = rrt.anchorMax = rrt.pivot = new Vector2(1f, 0.5f);
-            rrt.anchoredPosition = new Vector2(-114f, 0f); rrt.sizeDelta = new Vector2(124f, 44f);
+            rrt.anchoredPosition = new Vector2(-124f, 0f); rrt.sizeDelta = new Vector2(130f, 52f);
 
-            Button stop = OurWorldUiKit.CreatePillButton("BtnPkStop", _pkHud.transform, en ? "Exit" : "Çık", 15,
+            Button stop = OurWorldUiKit.CreatePillButton("BtnPkStop", _pkHud.transform, en ? "Exit" : "Çık", 16,
                 new Color(0.56f, 0.18f, 0.18f), Color.white, Color.clear, out _, CancelParkour);
             RectTransform strt = (RectTransform)stop.transform;
             strt.anchorMin = strt.anchorMax = strt.pivot = new Vector2(1f, 0.5f);
-            strt.anchoredPosition = new Vector2(-12f, 0f); strt.sizeDelta = new Vector2(92f, 44f);
+            strt.anchoredPosition = new Vector2(-12f, 0f); strt.sizeDelta = new Vector2(102f, 52f);
             _pkHud.SetActive(false);
         }
     }

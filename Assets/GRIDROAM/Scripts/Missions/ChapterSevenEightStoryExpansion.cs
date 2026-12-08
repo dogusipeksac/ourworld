@@ -709,18 +709,17 @@ namespace OurWorld.Missions
             c.renderMode = RenderMode.ScreenSpaceOverlay;
             c.sortingOrder = 146;
             CanvasScaler cs = cGo.GetComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
+            RectTransform bossSafe = OurWorldUiKit.EnsureSafeAreaContainer(cGo.transform);
 
             _combatHudPanel = new GameObject("BossCombatBarPanel", typeof(RectTransform), typeof(Image));
-            _combatHudPanel.transform.SetParent(cGo.transform, false);
+            _combatHudPanel.transform.SetParent(bossSafe, false);
             RectTransform rt = (RectTransform)_combatHudPanel.transform;
             rt.anchorMin = new Vector2(0.5f, 1f);
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -108f);
-            rt.sizeDelta = new Vector2(448f, 68f);
+            rt.anchoredPosition = new Vector2(0f, -144f);
+            rt.sizeDelta = new Vector2(440f, 68f);
             _combatHudBorder = _combatHudPanel.GetComponent<Image>();
             _combatHudBorder.color = new Color(0.95f, 0.24f, 0.24f, 0.92f);
             _combatHudBorder.raycastTarget = false;

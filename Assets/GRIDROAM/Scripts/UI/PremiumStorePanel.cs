@@ -171,9 +171,7 @@ namespace OurWorld.UI
             c.renderMode = RenderMode.ScreenSpaceOverlay;
             c.sortingOrder = 215;
             CanvasScaler cs = cGo.GetComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
 
             _root = new GameObject("PremiumStoreScrim", typeof(RectTransform), typeof(Image));
             _root.transform.SetParent(cGo.transform, false);
@@ -181,11 +179,14 @@ namespace OurWorld.UI
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = Vector2.zero; srt.offsetMax = Vector2.zero;
             _root.GetComponent<Image>().color = OurWorldUiKit.Scrim;
 
+            RectTransform safeHost = OurWorldUiKit.EnsureSafeAreaContainer(_root.transform);
+
             GameObject card = new GameObject("PremiumStoreCard", typeof(RectTransform), typeof(Image));
-            card.transform.SetParent(_root.transform, false);
+            card.transform.SetParent(safeHost, false);
             RectTransform crt = (RectTransform)card.transform;
             crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
             crt.sizeDelta = new Vector2(1380f, 840f);
+            ResponsiveTabletLayout.FitModalToSafeArea(crt);
             OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
             OurWorldUiKit.AddCardDropShadow(card.transform, 28f, -12f, 0.65f);
             OurWorldUiKit.AddSoftTopGlow(card.transform, OurWorldUiKit.AccentGold, 160f, 0.20f);

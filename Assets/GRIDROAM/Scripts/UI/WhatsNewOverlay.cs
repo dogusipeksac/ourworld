@@ -591,7 +591,11 @@ namespace OurWorld.UI
                 _openAnimT = Mathf.MoveTowards(_openAnimT, 1f, dt * 5.2f);
                 float ease = 1f - Mathf.Pow(1f - _openAnimT, 3f);
                 if (_rootGroup != null) _rootGroup.alpha = ease;
-                if (_cardShellRect != null) _cardShellRect.localScale = Vector3.one * Mathf.Lerp(0.94f, 1f, ease);
+                if (_cardShellRect != null)
+                {
+                    float fit = ResponsiveTabletLayout.ComputeModalFitScale(_cardShellRect);
+                    _cardShellRect.localScale = Vector3.one * (Mathf.Lerp(0.94f, 1f, ease) * fit);
+                }
             }
 
             // Smooth spring-back animation for horizontal slide transition

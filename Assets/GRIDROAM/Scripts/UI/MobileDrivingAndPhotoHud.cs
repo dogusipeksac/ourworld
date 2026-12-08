@@ -139,20 +139,21 @@ namespace OurWorld.UI
             GameObject bar = new GameObject("MobileDrivingUtilityBar", typeof(RectTransform));
             bar.transform.SetParent(drivingRoot, false);
             RectTransform rt = (RectTransform)bar.transform;
-            rt.anchorMin = new Vector2(0.5f, 1f);
-            rt.anchorMax = new Vector2(0.5f, 1f);
-            rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -20f);
-            rt.sizeDelta = new Vector2(680f, 68f);
+            // Positioned cleanly above Left Steering buttons (zero overlap with Top-Center Waypoint / Mission / Race HUD!)
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(0f, 0f);
+            rt.pivot = new Vector2(0f, 0f);
+            rt.anchoredPosition = new Vector2(30f, 240f);
+            rt.sizeDelta = new Vector2(426f, 58f);
 
             HorizontalLayoutGroup hlg = bar.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 12f;
+            hlg.spacing = 8f;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = true;
             hlg.childForceExpandHeight = true;
 
-            OurWorldUiKit.CreatePillButton("Btn_CarHorn", bar.transform, "Korna", 21,
+            OurWorldUiKit.CreatePillButton("Btn_CarHorn", bar.transform, "Korna", 18,
                 OurWorldUiKit.SurfaceBg, OurWorldUiKit.AccentGold, OurWorldUiKit.BorderSubtle, out _hornLabel, () =>
                 {
                     PlayerModeController mode = PlayerModeController.Instance;
@@ -162,7 +163,7 @@ namespace OurWorld.UI
                     }
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_CarRadio", bar.transform, "FM Radyo", 21,
+            OurWorldUiKit.CreatePillButton("Btn_CarRadio", bar.transform, "Radyo", 18,
                 OurWorldUiKit.SurfaceBg, OurWorldUiKit.AccentTeal, OurWorldUiKit.BorderSubtle, out _radioLabel, () =>
                 {
                     PlayerModeController mode = PlayerModeController.Instance;
@@ -172,7 +173,7 @@ namespace OurWorld.UI
                     }
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_CarLights", bar.transform, "Farlar", 21,
+            OurWorldUiKit.CreatePillButton("Btn_CarLights", bar.transform, "Far", 18,
                 OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _lightsLabel, () =>
                 {
                     PlayerModeController mode = PlayerModeController.Instance;
@@ -182,7 +183,7 @@ namespace OurWorld.UI
                     }
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_DriveCam", bar.transform, "Kamera", 21,
+            OurWorldUiKit.CreatePillButton("Btn_DriveCam", bar.transform, "Kam", 18,
                 OurWorldUiKit.SurfaceBg, new Color(0.54f, 0.88f, 1.0f), OurWorldUiKit.BorderSubtle, out _driveCamLabel, () =>
                 {
                     OurWorld.Input.InputHub.Instance?.TriggerTouchCycleCamera();
@@ -201,11 +202,11 @@ namespace OurWorld.UI
             rt.anchorMin = new Vector2(0.5f, 0f);
             rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.anchoredPosition = new Vector2(0f, 22f);
-            rt.sizeDelta = new Vector2(440f, 58f);
+            rt.anchoredPosition = new Vector2(0f, 18f);
+            rt.sizeDelta = new Vector2(456f, 62f);
 
             HorizontalLayoutGroup hlg = bar.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 12f;
+            hlg.spacing = 10f;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = true;
@@ -234,15 +235,15 @@ namespace OurWorld.UI
         {
             Transform safeArea = hudRoot.Find("SafeAreaRoot") ?? hudRoot;
 
-            Button photoBtn = OurWorldUiKit.CreatePillButton("Btn_PhotoMode", safeArea, "Foto", 21,
+            Button photoBtn = OurWorldUiKit.CreatePillButton("Btn_PhotoMode", safeArea, "Foto", 20,
                 OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _photoBtnLabel, EnterPhotoMode);
             _photoBtnObject = photoBtn.gameObject;
             RectTransform prt = (RectTransform)photoBtn.transform;
             prt.anchorMin = new Vector2(1f, 1f);
             prt.anchorMax = new Vector2(1f, 1f);
             prt.pivot = new Vector2(1f, 1f);
-            prt.anchoredPosition = new Vector2(-24f, -194f);
-            prt.sizeDelta = new Vector2(144f, 60f);
+            prt.anchoredPosition = new Vector2(-20f, -186f);
+            prt.sizeDelta = new Vector2(164f, 58f);
 
             // 1-Tap Illustrated "Şehir / City Hub" button beside Photo Mode!
             Button hubBtn = OurWorldUiKit.CreatePillButton("Btn_OpenWorldCityHub", safeArea, "Şehir", 19,
@@ -257,31 +258,30 @@ namespace OurWorld.UI
             hrt.anchorMin = new Vector2(1f, 1f);
             hrt.anchorMax = new Vector2(1f, 1f);
             hrt.pivot = new Vector2(1f, 1f);
-            hrt.anchoredPosition = new Vector2(-178f, -194f);
-            hrt.sizeDelta = new Vector2(148f, 60f);
+            hrt.anchoredPosition = new Vector2(-194f, -186f);
+            hrt.sizeDelta = new Vector2(162f, 58f);
 
-            // Dedicated minimal exit button on its own overlay canvas so it stays visible while HUD is hidden!
+            // Dedicated minimal exit button on its own safe-area overlay canvas so it stays visible while HUD is hidden!
             GameObject cGo = new GameObject("PhotoModeExitCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             cGo.transform.SetParent(transform, false);
             Canvas c = cGo.GetComponent<Canvas>();
             c.renderMode = RenderMode.ScreenSpaceOverlay;
             c.sortingOrder = 165;
             CanvasScaler cs = cGo.GetComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
+            RectTransform photoSafe = OurWorldUiKit.EnsureSafeAreaContainer(cGo.transform);
 
-            Button exitBtn = OurWorldUiKit.CreatePillButton("Btn_ExitPhotoMode", cGo.transform, "✕ Fotoğraf Modundan Çık", 22,
+            Button exitBtn = OurWorldUiKit.CreatePillButton("Btn_ExitPhotoMode", photoSafe, "✕ Fotoğraf Modundan Çık", 22,
                 new Color(0.06f, 0.09f, 0.14f, 0.78f), OurWorldUiKit.AccentGold, OurWorldUiKit.BorderSubtle, out _photoExitLabel, () => ExitPhotoMode(true));
             RectTransform ert = (RectTransform)exitBtn.transform;
             ert.anchorMin = new Vector2(1f, 1f);
             ert.anchorMax = new Vector2(1f, 1f);
             ert.pivot = new Vector2(1f, 1f);
-            ert.anchoredPosition = new Vector2(-28f, -24f);
+            ert.anchoredPosition = new Vector2(-24f, -20f);
             ert.sizeDelta = new Vector2(316f, 62f);
 
             // Illustrated Camera Shutter Button for Photography Quests!
-            Button snapBtn = OurWorldUiKit.CreatePillButton("Btn_SnapPhotoQuest", cGo.transform, "Fotoğraf Çek", 22,
+            Button snapBtn = OurWorldUiKit.CreatePillButton("Btn_SnapPhotoQuest", photoSafe, "Fotoğraf Çek", 22,
                 OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _photoSnapLabel, () =>
                 {
                     OurWorld.World.ParkourAndPhotoQuestManager.Instance?.CapturePhotoQuestShot();
@@ -292,7 +292,7 @@ namespace OurWorld.UI
             snrt.anchorMin = new Vector2(0.5f, 0f);
             snrt.anchorMax = new Vector2(0.5f, 0f);
             snrt.pivot = new Vector2(0.5f, 0f);
-            snrt.anchoredPosition = new Vector2(0f, 36f);
+            snrt.anchoredPosition = new Vector2(0f, 28f);
             snrt.sizeDelta = new Vector2(276f, 66f);
 
             _photoExitOverlay = cGo;

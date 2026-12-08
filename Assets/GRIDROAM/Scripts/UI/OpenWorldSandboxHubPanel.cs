@@ -117,9 +117,7 @@ namespace OurWorld.UI
             c.renderMode = RenderMode.ScreenSpaceOverlay;
             c.sortingOrder = 160;
             CanvasScaler cs = cGo.GetComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
 
             _root = new GameObject("HubScrim", typeof(RectTransform), typeof(Image));
             _root.transform.SetParent(cGo.transform, false);
@@ -127,28 +125,34 @@ namespace OurWorld.UI
             srt.anchorMin = Vector2.zero; srt.anchorMax = Vector2.one; srt.offsetMin = Vector2.zero; srt.offsetMax = Vector2.zero;
             _root.GetComponent<Image>().color = OurWorldUiKit.Scrim;
 
+            RectTransform safeHost = OurWorldUiKit.EnsureSafeAreaContainer(_root.transform);
+
             GameObject card = new GameObject("HubCard", typeof(RectTransform), typeof(Image));
-            card.transform.SetParent(_root.transform, false);
+            card.transform.SetParent(safeHost, false);
             RectTransform crt = (RectTransform)card.transform;
             crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
             crt.sizeDelta = new Vector2(1380f, 860f);
+            ResponsiveTabletLayout.FitModalToSafeArea(crt);
             OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
             OurWorldUiKit.AddCardDropShadow(card.transform, 28f, -12f, 0.60f);
             OurWorldUiKit.AddSoftTopGlow(card.transform, OurWorldUiKit.AccentTeal, 150f, 0.16f);
             OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, new Color(0.18f, 0.86f, 0.80f, 0.42f));
 
-            _titleText = OurWorldUiKit.CreateText("Title", card.transform, "SULTANBEYLİ AÇIK DÜNYA MERKEZİ", 29, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+            _titleText = OurWorldUiKit.CreateText("Title", card.transform, "SULTANBEYLİ AÇIK DÜNYA MERKEZİ", 28, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+            _titleText.resizeTextForBestFit = true;
+            _titleText.resizeTextMinSize = 18;
+            _titleText.resizeTextMaxSize = 28;
             RectTransform trt = _titleText.rectTransform;
             trt.anchorMin = new Vector2(0f, 1f); trt.anchorMax = new Vector2(1f, 1f); trt.pivot = new Vector2(0f, 1f);
-            trt.anchoredPosition = new Vector2(32f, -20f); trt.sizeDelta = new Vector2(-340f, 44f);
+            trt.anchoredPosition = new Vector2(32f, -20f); trt.sizeDelta = new Vector2(-548f, 48f);
 
             _balanceText = OurWorldUiKit.CreateText("Balance", card.transform, "₺ 0", 24, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleRight);
             RectTransform brt = _balanceText.rectTransform;
             brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(1f, 1f);
-            brt.anchoredPosition = new Vector2(-286f, -24f); brt.sizeDelta = new Vector2(190f, 38f);
+            brt.anchoredPosition = new Vector2(-308f, -22f); brt.sizeDelta = new Vector2(190f, 44f);
 
             Button vipBtn = OurWorldUiKit.CreatePillButton("BtnOpenVipStore", card.transform,
-                LocalizationService.IsEnglish ? "★ VIP Store" : "★ VIP Mağaza", 16,
+                LocalizationService.IsEnglish ? "★ VIP Store" : "★ VIP Mağaza", 18,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () =>
                 {
                     Close();
@@ -156,20 +160,20 @@ namespace OurWorld.UI
                 });
             RectTransform vrt = (RectTransform)vipBtn.transform;
             vrt.anchorMin = vrt.anchorMax = vrt.pivot = new Vector2(1f, 1f);
-            vrt.anchoredPosition = new Vector2(-88f, -20f); vrt.sizeDelta = new Vector2(182f, 44f);
+            vrt.anchoredPosition = new Vector2(-94f, -18f); vrt.sizeDelta = new Vector2(196f, 52f);
 
-            Button closeBtn = OurWorldUiKit.CreateCircularIconButton("BtnClose", card.transform, OurWorldUiKit.IconClose, 46f, 18f,
+            Button closeBtn = OurWorldUiKit.CreateCircularIconButton("BtnClose", card.transform, OurWorldUiKit.IconClose, 54f, 20f,
                 OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextSecondary, OurWorldUiKit.BorderSubtle, Close);
             RectTransform clrt = (RectTransform)closeBtn.transform;
             clrt.anchorMin = clrt.anchorMax = clrt.pivot = new Vector2(1f, 1f);
-            clrt.anchoredPosition = new Vector2(-26f, -20f);
+            clrt.anchoredPosition = new Vector2(-24f, -18f);
 
-            // 6 Illustrated Top Tabs
+            // 6 Illustrated Top Tabs (tall 58px mobile touch targets)
             GameObject tabRow = new GameObject("TabRow", typeof(RectTransform));
             tabRow.transform.SetParent(card.transform, false);
             RectTransform tabRt = (RectTransform)tabRow.transform;
             tabRt.anchorMin = new Vector2(0f, 1f); tabRt.anchorMax = new Vector2(1f, 1f); tabRt.pivot = new Vector2(0.5f, 1f);
-            tabRt.anchoredPosition = new Vector2(0f, -78f); tabRt.sizeDelta = new Vector2(-60f, 54f);
+            tabRt.anchoredPosition = new Vector2(0f, -82f); tabRt.sizeDelta = new Vector2(-60f, 58f);
             HorizontalLayoutGroup thlg = tabRow.AddComponent<HorizontalLayoutGroup>();
             thlg.spacing = 10f; thlg.childControlWidth = true; thlg.childControlHeight = true;
             thlg.childForceExpandWidth = true; thlg.childForceExpandHeight = true;
@@ -623,7 +627,7 @@ namespace OurWorld.UI
         {
             GameObject row = new GameObject("HubRow", typeof(RectTransform), typeof(Image));
             row.transform.SetParent(_content, false);
-            row.AddComponent<LayoutElement>().preferredHeight = 96f;
+            row.AddComponent<LayoutElement>().preferredHeight = 104f;
             OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, OurWorldUiKit.SurfaceBg);
             OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(accent.r, accent.g, accent.b, 0.42f));
 
@@ -633,13 +637,13 @@ namespace OurWorld.UI
                 $"<b>{title}</b>\n<size=15><color=#B8CBD9>{desc}</color></size>",
                 19, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, 94f, 6f);
             t.supportRichText = true;
-            t.rectTransform.offsetMax = new Vector2(-224f, -6f);
+            t.rectTransform.offsetMax = new Vector2(-236f, -6f);
 
             Color ink = (btnColor == OurWorldUiKit.AccentGold || btnColor == OurWorldUiKit.AccentTeal) ? OurWorldUiKit.InkDark : Color.white;
-            Button btn = OurWorldUiKit.CreatePillButton("BtnAct", row.transform, btnText, 17, btnColor, ink, Color.clear, out _, () => onClick?.Invoke());
+            Button btn = OurWorldUiKit.CreatePillButton("BtnAct", row.transform, btnText, 18, btnColor, ink, Color.clear, out _, () => onClick?.Invoke());
             RectTransform brt = (RectTransform)btn.transform;
             brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(1f, 0.5f);
-            brt.anchoredPosition = new Vector2(-14f, 0f); brt.sizeDelta = new Vector2(196f, 48f);
+            brt.anchoredPosition = new Vector2(-14f, 0f); brt.sizeDelta = new Vector2(208f, 54f);
         }
 
         private void AddDualActionCard(OurWorldIconId icon, Color accent, string title, string desc,
@@ -647,7 +651,7 @@ namespace OurWorld.UI
         {
             GameObject row = new GameObject("HubDualRow", typeof(RectTransform), typeof(Image));
             row.transform.SetParent(_content, false);
-            row.AddComponent<LayoutElement>().preferredHeight = 98f;
+            row.AddComponent<LayoutElement>().preferredHeight = 106f;
             OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, OurWorldUiKit.SurfaceBg);
             OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(accent.r, accent.g, accent.b, 0.42f));
 
@@ -657,19 +661,19 @@ namespace OurWorld.UI
                 $"<b>{title}</b>\n<size=14><color=#B8CBD9>{desc}</color></size>",
                 18, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, 94f, 6f);
             t.supportRichText = true;
-            t.rectTransform.offsetMax = new Vector2(-360f, -6f);
+            t.rectTransform.offsetMax = new Vector2(-384f, -6f);
 
             Color ink1 = (btn1Col == OurWorldUiKit.AccentGold || btn1Col == OurWorldUiKit.AccentTeal) ? OurWorldUiKit.InkDark : Color.white;
-            Button b1 = OurWorldUiKit.CreatePillButton("Btn1", row.transform, btn1Text, 15, btn1Col, ink1, Color.clear, out _, () => onBtn1?.Invoke());
+            Button b1 = OurWorldUiKit.CreatePillButton("Btn1", row.transform, btn1Text, 16, btn1Col, ink1, Color.clear, out _, () => onBtn1?.Invoke());
             RectTransform b1rt = (RectTransform)b1.transform;
             b1rt.anchorMin = b1rt.anchorMax = b1rt.pivot = new Vector2(1f, 0.5f);
-            b1rt.anchoredPosition = new Vector2(-182f, 0f); b1rt.sizeDelta = new Vector2(158f, 48f);
+            b1rt.anchoredPosition = new Vector2(-196f, 0f); b1rt.sizeDelta = new Vector2(170f, 54f);
 
             Color ink2 = (btn2Col == OurWorldUiKit.AccentGold || btn2Col == OurWorldUiKit.AccentTeal) ? OurWorldUiKit.InkDark : Color.white;
-            Button b2 = OurWorldUiKit.CreatePillButton("Btn2", row.transform, btn2Text, 15, btn2Col, ink2, Color.clear, out _, () => onBtn2?.Invoke());
+            Button b2 = OurWorldUiKit.CreatePillButton("Btn2", row.transform, btn2Text, 16, btn2Col, ink2, Color.clear, out _, () => onBtn2?.Invoke());
             RectTransform b2rt = (RectTransform)b2.transform;
             b2rt.anchorMin = b2rt.anchorMax = b2rt.pivot = new Vector2(1f, 0.5f);
-            b2rt.anchoredPosition = new Vector2(-14f, 0f); b2rt.sizeDelta = new Vector2(158f, 48f);
+            b2rt.anchoredPosition = new Vector2(-14f, 0f); b2rt.sizeDelta = new Vector2(170f, 54f);
         }
     }
 }

@@ -199,10 +199,7 @@ namespace OurWorld.UI
             c.renderMode = RenderMode.ScreenSpaceOverlay;
             c.sortingOrder = 235;
             CanvasScaler cs = canvasGo.GetComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            cs.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(cs);
 
             _rootObj = canvasGo;
 
@@ -217,14 +214,17 @@ namespace OurWorld.UI
             scrim.GetComponent<Image>().color = new Color(0.02f, 0.035f, 0.065f, 0.72f);
             scrim.GetComponent<Button>().onClick.AddListener(Close);
 
+            RectTransform safeHost = OurWorldUiKit.EnsureSafeAreaContainer(canvasGo.transform);
+
             // Main Glassmorphic Backpack Card (940 x 680)
             GameObject card = new GameObject("BackpackCard", typeof(RectTransform), typeof(Image));
-            card.transform.SetParent(canvasGo.transform, false);
+            card.transform.SetParent(safeHost, false);
             RectTransform crt = (RectTransform)card.transform;
             crt.anchorMin = new Vector2(0.5f, 0.5f);
             crt.anchorMax = new Vector2(0.5f, 0.5f);
             crt.pivot = new Vector2(0.5f, 0.5f);
             crt.sizeDelta = new Vector2(940f, 680f);
+            ResponsiveTabletLayout.FitModalToSafeArea(crt);
             OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
             OurWorldUiKit.AddCardDropShadow(crt, spread: 28f, offsetY: -12f, alpha: 0.62f);
             OurWorldUiKit.AddSoftTopGlow(crt, OurWorldUiKit.AccentGold, heightPx: 145f, alpha: 0.14f);

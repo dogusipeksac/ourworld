@@ -322,17 +322,20 @@ namespace OurWorld.UI
             Action onClick)
         {
             EnsureInitialized();
+            // Mobile ergonomic touch floor: circular icon buttons (close, prev/next) stay >= 52px
+            float safeDiameter = Mathf.Max(52f, diameter);
+            float safeIconSize = diameter > 1f ? iconSize * (safeDiameter / diameter) : iconSize;
             GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
             RectTransform rt = (RectTransform)go.transform;
-            rt.sizeDelta = new Vector2(diameter, diameter);
+            rt.sizeDelta = new Vector2(safeDiameter, safeDiameter);
 
             Image bg = go.GetComponent<Image>();
             bg.sprite = CircleSprite;
             bg.color = bgColor;
 
             AddHairlineBorder(go.transform, CircleOutlineSprite, borderColor);
-            AddIcon("Icon", go.transform, icon, iconSize, iconColor);
+            AddIcon("Icon", go.transform, icon, safeIconSize, iconColor);
 
             Button btn = go.AddComponent<Button>();
             btn.targetGraphic = bg;
@@ -368,8 +371,50 @@ namespace OurWorld.UI
             fb.Configure(btn, bg);
             if (onClick != null) btn.onClick.AddListener(() => onClick());
 
-            outLabel = CreateStretchText("Label", go.transform, label, fontSize, FontStyle.Bold, textColor, TextAnchor.MiddleCenter, 18f, 4f);
+            outLabel = CreateStretchText("Label", go.transform, label, fontSize, FontStyle.Bold, textColor, TextAnchor.MiddleCenter, 14f, 4f);
+            outLabel.resizeTextForBestFit = true;
+            outLabel.resizeTextMaxSize = Mathf.Max(12, fontSize);
+            outLabel.resizeTextMinSize = Mathf.Clamp(fontSize - 5, 11, outLabel.resizeTextMaxSize);
             return btn;
+        }
+
+        /// <summary>
+        /// Ensures a full-stretch SafeAreaFitter child exists on a runtime Canvas so HUD bars and modal cards
+        /// never clip under iPhone Dynamic Island / Notch or bottom Home Indicator, while full-bleed dark scrims stay edge-to-edge.
+        /// </summary>
+        public static RectTransform EnsureSafeAreaContainer(Transform parent, string containerName = "SafeAreaRoot")
+        {
+            if (parent == null) return null;
+            Transform existing = parent.Find(containerName);
+            if (existing != null)
+            {
+                if (existing.GetComponent<SafeAreaFitter>() == null)
+                {
+                    existing.gameObject.AddComponent<SafeAreaFitter>();
+                }
+                return existing as RectTransform;
+            }
+
+            GameObject safeGo = new GameObject(containerName, typeof(RectTransform));
+            safeGo.transform.SetParent(parent, false);
+            RectTransform rt = (RectTransform)safeGo.transform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            safeGo.AddComponent<SafeAreaFitter>();
+            return rt;
+        }
+
+        /// <summary>
+        /// Configures a runtime overlay CanvasScaler to immediately match the active mobile/tablet responsive profile.
+        /// </summary>
+        public static void ApplyResponsiveScaler(CanvasScaler scaler)
+        {
+            if (scaler == null) return;
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            ResponsiveTabletLayout.SyncScalerNow(scaler);
         }
 
         public static Text CreateText(

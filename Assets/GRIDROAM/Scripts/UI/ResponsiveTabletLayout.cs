@@ -5,13 +5,12 @@ using UnityEngine.UI;
 namespace OurWorld.UI
 {
     /// <summary>
-    /// Ensures ergonomic, mobile-standard touch control sizes across phones (16:9 / 19.5:9 / 20:9 iPhone & Android)
+    /// Live Mobile & Tablet Responsive Layout Director across phones (16:9 / 19.5:9 / 20:9 iPhone & Android)
     /// and tablets (4:3 iPad / 16:10 Android tablets / foldables) at runtime with zero scene rebuild required.
-    /// - Uses phone-first CanvasScaler reference scaling (~1613x907 height-weighted on phones) so thumb targets
-    ///   hit authentic mobile gaming standards (20-24mm joystick, 12-15mm action buttons, 6-7mm interact/menu pills)
-    /// - Avoids macOS/Windows Editor DPI misclassification when simulating iPhone resolutions in Game View
-    /// - Enlarges and cleanly aligns the movement joystick, on-foot action arc, car steering/pedals/utility bar,
-    ///   interact pill, phone guide, menu, backpack, and photo buttons with zero overlap.
+    /// - Keeps ALL runtime-spawned overlay CanvasScalers synced to one cohesive mobile/tablet scaling profile.
+    /// - Locks every gameplay HUD quadrant (Top-Left, Top-Center, Top-Right, Bottom-Left/Center/Right) into
+    ///   mathematically non-overlapping coordinates even on tightest notched iPhones (1613x853 safe area) and iPads.
+    /// - Auto-fits ALL centered modal cards inside the live Safe Area so no panel ever clips under a notch or home bar.
     /// </summary>
     public sealed class ResponsiveTabletLayout : MonoBehaviour
     {
@@ -21,18 +20,28 @@ namespace OurWorld.UI
         private CanvasScaler _hudScaler;
         private GameHUDController _hudController;
         private RectTransform _safeRoot;
+        private RectTransform _minimapFrame;
         private RectTransform _missionBox;
+        private RectTransform _waypointBox;
+        private RectTransform _timerBox;
+        private RectTransform _tailBox;
         private RectTransform _interactBtn;
+        private RectTransform _statusToast;
+        private RectTransform _editorHint;
         private RectTransform _speedGroup;
         private RectTransform _joyZone;
         private RectTransform _camZone;
         private RectTransform _phonePanel;
         private RectTransform _phoneBtn;
         private RectTransform _statusCard;
+        private RectTransform _tiredBadge;
         private RectTransform _mainMenuBtn;
         private RectTransform _backpackBtn;
         private RectTransform _photoBtn;
+        private RectTransform _cityHubBtn;
+        private RectTransform _nextGoalCard;
         private RectTransform _drivingUtilBar;
+        private RectTransform _onFootTacticalBar;
         private RectTransform _backpackCard;
 
         // Touch control RectTransforms resized for real mobile ergonomics
@@ -58,8 +67,18 @@ namespace OurWorld.UI
         private int _lastW = -1;
         private int _lastH = -1;
         private float _lastDpi = -1f;
+        private Rect _lastSafeArea;
+        private float _nextRuntimeCanvasSweepAt;
+        private int _lastScalerCount = -1;
 
         public static bool IsTabletLayoutActive { get; private set; }
+        public static float CurrentRefWidth { get; private set; } = BaseRefWidth;
+        public static float CurrentRefHeight { get; private set; } = BaseRefHeight;
+        public static float CurrentMatch { get; private set; } = 0.5f;
+        public static float EffectiveCanvasWidth { get; private set; } = BaseRefWidth;
+        public static float EffectiveCanvasHeight { get; private set; } = BaseRefHeight;
+        public static float EffectiveSafeWidth { get; private set; } = BaseRefWidth;
+        public static float EffectiveSafeHeight { get; private set; } = BaseRefHeight;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoAttach()
@@ -80,8 +99,9 @@ namespace OurWorld.UI
         private void Awake()
         {
             CacheReferences();
+            ComputeCurrentProfile();
             // Apply ergonomic touch sizes in Awake so HudIconSkin.Start() & GameHUDController.Start() see final sizes
-            ApplyMobileTouchControlErgonomics(tabletMode: false);
+            ApplyMobileTouchControlErgonomics(IsTabletLayoutActive);
         }
 
         private void Start()
@@ -93,19 +113,90 @@ namespace OurWorld.UI
 
         private IEnumerator LateReapplyRuntimeControlsRoutine()
         {
-            // Wait 2 frames so MainMenuController, MobileDrivingAndPhotoHud & BackpackPanelController finish spawning HUD buttons
-            yield return null;
-            yield return null;
+            // Wait a few frames so MainMenuController, MobileDrivingAndPhotoHud, ProgressionGoals & Backpack finish spawning
+            for (int i = 0; i < 4; i++) yield return null;
+            CacheReferences();
+            ApplyResponsiveLayout(force: true);
+            yield return new WaitForSecondsRealtime(0.75f);
             CacheReferences();
             ApplyResponsiveLayout(force: true);
         }
 
         private void Update()
         {
-            if (Screen.width != _lastW || Screen.height != _lastH || !Mathf.Approximately(Screen.dpi, _lastDpi))
+            Rect sa = Screen.safeArea;
+            if (Screen.width != _lastW || Screen.height != _lastH || !Mathf.Approximately(Screen.dpi, _lastDpi) || sa != _lastSafeArea)
             {
                 ApplyResponsiveLayout(force: false);
+                return;
             }
+
+            if (Time.unscaledTime >= _nextRuntimeCanvasSweepAt)
+            {
+                _nextRuntimeCanvasSweepAt = Time.unscaledTime + 0.55f;
+                SweepLateRuntimeCanvasesAndWidgets();
+            }
+        }
+
+        private void SweepLateRuntimeCanvasesAndWidgets()
+        {
+            // Catch late-injected HUD widgets (e.g. NextGoalCard, Btn_OpenWorldCityHub, MobileGtaTacticalBar)
+            Transform scope = _safeRoot != null ? _safeRoot : (_hudScaler != null ? _hudScaler.transform : null);
+            bool needHudFix = false;
+            if (scope != null)
+            {
+                if (_cityHubBtn == null) { _cityHubBtn = FindChildRect(scope, "Btn_OpenWorldCityHub"); needHudFix |= _cityHubBtn != null; }
+                if (_photoBtn == null) { _photoBtn = FindChildRect(scope, "Btn_PhotoMode"); needHudFix |= _photoBtn != null; }
+                if (_nextGoalCard == null) { _nextGoalCard = FindChildRect(scope, "NextGoalCard"); needHudFix |= _nextGoalCard != null; }
+                if (_drivingUtilBar == null) { _drivingUtilBar = FindChildRect(scope, "MobileDrivingUtilityBar"); needHudFix |= _drivingUtilBar != null; }
+                if (_onFootTacticalBar == null) { _onFootTacticalBar = FindChildRect(scope, "MobileGtaTacticalBar"); needHudFix |= _onFootTacticalBar != null; }
+            }
+            if (needHudFix)
+            {
+                ApplyMobileTouchControlErgonomics(IsTabletLayoutActive);
+            }
+
+            CanvasScaler[] scalers = FindObjectsByType<CanvasScaler>(FindObjectsInactive.Include);
+            if (scalers.Length != _lastScalerCount)
+            {
+                _lastScalerCount = scalers.Length;
+                ApplyToAllCanvasScalers(scalers, CurrentRefWidth, CurrentRefHeight, CurrentMatch);
+                FitAllRuntimeModalCards(scalers);
+            }
+        }
+
+        /// <summary>Immediately syncs a newly spawned CanvasScaler to the active responsive mobile/tablet profile.</summary>
+        public static void SyncScalerNow(CanvasScaler sc)
+        {
+            if (sc == null) return;
+            ComputeCurrentProfile();
+            ApplySingleScaler(sc, CurrentRefWidth, CurrentRefHeight, CurrentMatch);
+        }
+
+        /// <summary>
+        /// Computes the exact scale factor needed so a centered modal RectTransform fits cleanly inside
+        /// the live Safe Area on phones and tablets without clipping edges, notches, or home bars.
+        /// Callers animating modal open scales MUST multiply by this instead of resetting to Vector3.one.
+        /// </summary>
+        public static float ComputeModalFitScale(RectTransform panel, float padX = 44f, float padY = 40f)
+        {
+            if (panel == null) return 1f;
+            ComputeCurrentProfile();
+            Vector2 panelSize = panel.sizeDelta;
+            if (panelSize.x <= 120f || panelSize.y <= 120f) return 1f;
+            float availW = Mathf.Max(480f, EffectiveSafeWidth - padX);
+            float availH = Mathf.Max(360f, EffectiveSafeHeight - padY);
+            float fitX = availW / panelSize.x;
+            float fitY = availH / panelSize.y;
+            return Mathf.Clamp(Mathf.Min(fitX, fitY), 0.56f, 1.0f);
+        }
+
+        /// <summary>Applies safe-area modal fit scaling immediately to a centered modal card.</summary>
+        public static void FitModalToSafeArea(RectTransform panel, float padX = 44f, float padY = 40f)
+        {
+            if (panel == null) return;
+            float s = ComputeModalFitScale(panel, padX, padY);
+            panel.localScale = Vector3.one * s;
         }
 
         private void CacheReferences()
@@ -130,18 +221,28 @@ namespace OurWorld.UI
             if (_safeRoot == null) _safeRoot = FindChildRect(root, "SafeAreaRoot");
             Transform scope = _safeRoot != null ? _safeRoot : root;
 
+            if (_minimapFrame == null) _minimapFrame = FindChildRect(scope, "Minimap_Container");
             if (_missionBox == null) _missionBox = FindChildRect(scope, "MissionBox");
+            if (_waypointBox == null) _waypointBox = FindChildRect(scope, "WaypointIndicator");
+            if (_timerBox == null) _timerBox = FindChildRect(scope, "TimerBox");
+            if (_tailBox == null) _tailBox = FindChildRect(scope, "TailWarningBox");
             if (_interactBtn == null) _interactBtn = FindChildRect(scope, "Btn_Interact");
+            if (_statusToast == null) _statusToast = FindChildRect(scope, "StatusToast");
+            if (_editorHint == null) _editorHint = FindChildRect(scope, "EditorControlsHint");
             if (_speedGroup == null) _speedGroup = FindChildRect(scope, "Speedometer_Group");
             if (_joyZone == null) _joyZone = FindChildRect(scope, "JoystickTouchZone");
             if (_camZone == null) _camZone = FindChildRect(scope, "CameraTouchZone");
             if (_phonePanel == null) _phonePanel = FindChildRect(scope, "PhonePanel");
             if (_phoneBtn == null) _phoneBtn = FindChildRect(scope, "Btn_Phone");
             if (_statusCard == null) _statusCard = FindChildRect(scope, "StatusCard_TopRight");
+            if (_tiredBadge == null) _tiredBadge = FindChildRect(scope, "TiredBadge");
             if (_mainMenuBtn == null) _mainMenuBtn = FindChildRect(scope, "Btn_MainMenu");
             if (_backpackBtn == null) _backpackBtn = FindChildRect(scope, "Btn_Backpack");
             if (_photoBtn == null) _photoBtn = FindChildRect(scope, "Btn_PhotoMode");
+            if (_cityHubBtn == null) _cityHubBtn = FindChildRect(scope, "Btn_OpenWorldCityHub");
+            if (_nextGoalCard == null) _nextGoalCard = FindChildRect(scope, "NextGoalCard");
             if (_drivingUtilBar == null) _drivingUtilBar = FindChildRect(scope, "MobileDrivingUtilityBar");
+            if (_onFootTacticalBar == null) _onFootTacticalBar = FindChildRect(scope, "MobileGtaTacticalBar");
 
             if (_backpackCard == null && BackpackPanelController.Instance != null)
             {
@@ -176,22 +277,13 @@ namespace OurWorld.UI
             }
         }
 
-        public void ApplyResponsiveLayout(bool force)
+        private static void ComputeCurrentProfile()
         {
             int w = Screen.width;
             int h = Screen.height;
             if (w <= 0 || h <= 0) return;
-            if (!force && w == _lastW && h == _lastH && Mathf.Approximately(Screen.dpi, _lastDpi)) return;
-
-            _lastW = w;
-            _lastH = h;
-            _lastDpi = Screen.dpi;
-
-            CacheReferences();
 
             float aspect = (float)w / h;
-            // Only trust Screen.dpi for physical tablet detection on real mobile hardware —
-            // in macOS/Windows Editor Game View, Screen.dpi is the host monitor's DPI, which would falsely flag iPhone 12 Pro as a 19" tablet!
             bool trustPhysicalDpi = Application.isMobilePlatform && !Application.isEditor;
             float dpi = (trustPhysicalDpi && Screen.dpi >= 72f && Screen.dpi <= 700f) ? Screen.dpi : 0f;
             float diagInches = dpi > 0f ? Mathf.Sqrt(w * w + h * h) / dpi : 0f;
@@ -201,7 +293,6 @@ namespace OurWorld.UI
             bool tabletMode = isPhysicalTablet || isTabletAspect;
             IsTabletLayoutActive = tabletMode;
 
-            // Phone-first mobile gaming standard scale vs ergonomic tablet scale
             float targetRefW;
             float targetRefH;
             float match;
@@ -223,36 +314,16 @@ namespace OurWorld.UI
             }
             else
             {
-                // Phones (16:9 / 19.5:9 / 20:9): lower reference resolution + height-weighted match=0.88
-                // brings touch controls directly into GTA / PUBG / Genshin mobile thumb-size standards!
                 float phoneRefScale = (trustPhysicalDpi && diagInches >= 6.45f) ? 0.88f : 0.84f;
                 targetRefW = BaseRefWidth * phoneRefScale;
                 targetRefH = BaseRefHeight * phoneRefScale;
                 match = 0.88f;
             }
 
-            ApplyToAllCanvasScalers(targetRefW, targetRefH, match);
-            ApplyMobileTouchControlErgonomics(tabletMode);
+            CurrentRefWidth = targetRefW;
+            CurrentRefHeight = targetRefH;
+            CurrentMatch = match;
 
-            if (tabletMode)
-            {
-                if (_missionBox != null)
-                {
-                    float maxMissionW = aspect < 1.25f ? 430f : (aspect < 1.45f ? 490f : _origMissionSize.x);
-                    _missionBox.sizeDelta = new Vector2(Mathf.Min(_origMissionSize.x, maxMissionW), _origMissionSize.y);
-                }
-
-                if (_joyZone != null) _joyZone.anchorMax = new Vector2(0.38f, 0.64f);
-                if (_camZone != null) _camZone.anchorMin = new Vector2(0.38f, 0f);
-            }
-            else
-            {
-                if (_missionBox != null) _missionBox.sizeDelta = _origMissionSize;
-                if (_joyZone != null) _joyZone.anchorMax = new Vector2(0.45f, 0.72f);
-                if (_camZone != null) _camZone.anchorMin = new Vector2(0.45f, 0f);
-            }
-
-            // Guarantee modal panels fit cleanly inside any aspect ratio (compact phones, 4:3 iPad & Split-Screen)
             float effW = targetRefW;
             float effH = targetRefW / Mathf.Max(0.5f, aspect);
             if (match > 0.01f)
@@ -263,28 +334,206 @@ namespace OurWorld.UI
                 effW = w / Mathf.Max(0.01f, scale);
                 effH = h / Mathf.Max(0.01f, scale);
             }
-            FitModalToCanvas(_phonePanel, effW, effH);
-            FitModalToCanvas(_backpackCard, effW, effH);
+
+            EffectiveCanvasWidth = effW;
+            EffectiveCanvasHeight = effH;
+
+            Rect sa = Screen.safeArea;
+            float safeWFrac = (sa.width > 1f && w > 0) ? Mathf.Clamp(sa.width / w, 0.72f, 1f) : 1f;
+            float safeHFrac = (sa.height > 1f && h > 0) ? Mathf.Clamp(sa.height / h, 0.78f, 1f) : 1f;
+            EffectiveSafeWidth = effW * safeWFrac;
+            EffectiveSafeHeight = effH * safeHFrac;
         }
 
-        private static void FitModalToCanvas(RectTransform panel, float effW, float effH)
+        public void ApplyResponsiveLayout(bool force)
         {
-            if (panel == null) return;
-            Vector2 panelSize = panel.sizeDelta;
-            if (panelSize.x <= 100f || panelSize.y <= 100f) return;
-            float fitX = (effW - 56f) / panelSize.x;
-            float fitY = (effH - 56f) / panelSize.y;
-            float fitScale = Mathf.Clamp(Mathf.Min(fitX, fitY), 0.62f, 1.0f);
-            panel.localScale = Vector3.one * fitScale;
+            int w = Screen.width;
+            int h = Screen.height;
+            if (w <= 0 || h <= 0) return;
+            Rect sa = Screen.safeArea;
+            if (!force && w == _lastW && h == _lastH && Mathf.Approximately(Screen.dpi, _lastDpi) && sa == _lastSafeArea) return;
+
+            _lastW = w;
+            _lastH = h;
+            _lastDpi = Screen.dpi;
+            _lastSafeArea = sa;
+
+            CacheReferences();
+            ComputeCurrentProfile();
+
+            bool tabletMode = IsTabletLayoutActive;
+            CanvasScaler[] scalers = FindObjectsByType<CanvasScaler>(FindObjectsInactive.Include);
+            _lastScalerCount = scalers.Length;
+            ApplyToAllCanvasScalers(scalers, CurrentRefWidth, CurrentRefHeight, CurrentMatch);
+            ApplyMobileTouchControlErgonomics(tabletMode);
+            ApplyTopQuadrantResponsiveWidths(tabletMode);
+            FitAllRuntimeModalCards(scalers);
+        }
+
+        private void ApplyTopQuadrantResponsiveWidths(bool tabletMode)
+        {
+            float safeW = EffectiveSafeWidth;
+
+            // Keep MissionBox cleanly separated from Top-Center WaypointIndicator (width 200) on every aspect ratio!
+            if (_missionBox != null)
+            {
+                float maxSafeRight = (safeW * 0.5f) - 126f; // leave 26px+ gap to center WaypointIndicator half-width (100)
+                float missionLeft = 198f;
+                float allowedW = Mathf.Clamp(maxSafeRight - missionLeft, 340f, tabletMode ? 500f : 470f);
+                float missionH = tabletMode ? 140f : 134f;
+                _missionBox.anchoredPosition = new Vector2(missionLeft, -14f);
+                _missionBox.sizeDelta = new Vector2(allowedW, missionH);
+
+                // Keep internal texts and Cancel button neatly bounded inside the resized MissionBox!
+                RectTransform titleRt = FindChildRect(_missionBox, "MissionTitle");
+                if (titleRt != null)
+                {
+                    titleRt.anchoredPosition = new Vector2(18f, -10f);
+                    titleRt.sizeDelta = new Vector2(allowedW - 34f, 32f);
+                    Text t = titleRt.GetComponent<Text>();
+                    if (t != null)
+                    {
+                        t.resizeTextForBestFit = true;
+                        t.resizeTextMinSize = 15;
+                        t.resizeTextMaxSize = 23;
+                    }
+                }
+                RectTransform objRt = FindChildRect(_missionBox, "MissionObjective");
+                if (objRt != null)
+                {
+                    objRt.anchoredPosition = new Vector2(18f, -44f);
+                    objRt.sizeDelta = new Vector2(allowedW - 34f, 48f);
+                    Text t = objRt.GetComponent<Text>();
+                    if (t != null)
+                    {
+                        t.resizeTextForBestFit = true;
+                        t.resizeTextMinSize = 14;
+                        t.resizeTextMaxSize = 19;
+                    }
+                }
+                RectTransform jobRt = FindChildRect(_missionBox, "JobObjective");
+                if (jobRt != null)
+                {
+                    jobRt.anchoredPosition = new Vector2(18f, -96f);
+                    jobRt.sizeDelta = new Vector2(allowedW - 134f, 28f);
+                    Text t = jobRt.GetComponent<Text>();
+                    if (t != null)
+                    {
+                        t.resizeTextForBestFit = true;
+                        t.resizeTextMinSize = 14;
+                        t.resizeTextMaxSize = 18;
+                    }
+                }
+                RectTransform cancelRt = FindChildRect(_missionBox, "Btn_CancelJob");
+                if (cancelRt != null)
+                {
+                    cancelRt.anchoredPosition = new Vector2(-12f, 8f);
+                    cancelRt.sizeDelta = new Vector2(104f, 44f);
+                }
+            }
+
+            if (_minimapFrame != null)
+            {
+                _minimapFrame.anchoredPosition = new Vector2(20f, -14f);
+                _minimapFrame.sizeDelta = new Vector2(164f, 164f);
+            }
+
+            if (_waypointBox != null)
+            {
+                _waypointBox.anchoredPosition = new Vector2(0f, -14f);
+                _waypointBox.sizeDelta = new Vector2(200f, 56f);
+            }
+            if (_timerBox != null)
+            {
+                _timerBox.anchoredPosition = new Vector2(0f, -78f);
+                _timerBox.sizeDelta = new Vector2(168f, 48f);
+            }
+            if (_tailBox != null)
+            {
+                float maxTailW = Mathf.Clamp(safeW - 1100f, 320f, 400f);
+                _tailBox.anchoredPosition = new Vector2(0f, -134f);
+                _tailBox.sizeDelta = new Vector2(maxTailW, 46f);
+            }
+
+            if (tabletMode)
+            {
+                if (_joyZone != null) _joyZone.anchorMax = new Vector2(0.38f, 0.64f);
+                if (_camZone != null) _camZone.anchorMin = new Vector2(0.38f, 0f);
+            }
+            else
+            {
+                if (_joyZone != null) _joyZone.anchorMax = new Vector2(0.42f, 0.68f);
+                if (_camZone != null) _camZone.anchorMin = new Vector2(0.42f, 0f);
+            }
+        }
+
+        private void FitAllRuntimeModalCards(CanvasScaler[] scalers)
+        {
+            FitModalToSafeArea(_phonePanel);
+            FitModalToSafeArea(_backpackCard);
+
+            Transform scope = _safeRoot != null ? _safeRoot : (_hudScaler != null ? _hudScaler.transform : null);
+            if (scope != null)
+            {
+                FitModalToSafeArea(FindChildRect(scope, "DialoguePanel"), 40f, 24f);
+                FitModalToSafeArea(FindChildRect(scope, "MissionFailedPanel"));
+                FitModalToSafeArea(FindChildRect(scope, "MissionCompleteBanner"));
+                FitModalToSafeArea(FindChildRect(scope, "PaintPalettePanel"));
+                FitModalToSafeArea(FindChildRect(scope, "ShopCounterPanel"));
+            }
+
+            // Automatically fit EVERY centered modal card across all lazily-spawned runtime canvases!
+            if (scalers == null) return;
+            for (int i = 0; i < scalers.Length; i++)
+            {
+                CanvasScaler sc = scalers[i];
+                if (sc == null || sc == _hudScaler) continue;
+                string cn = sc.gameObject.name;
+                if (cn.Contains("MainMenu") || cn.Contains("SpeechBubble")) continue;
+
+                FitCenteredCardsUnder(sc.transform, depth: 0);
+            }
+        }
+
+        private static void FitCenteredCardsUnder(Transform parent, int depth)
+        {
+            if (parent == null || depth > 3) return;
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                Transform ch = parent.GetChild(i);
+                if (ch == null) continue;
+                RectTransform rt = ch as RectTransform;
+                if (rt != null)
+                {
+                    bool isCenteredCard =
+                        Mathf.Abs(rt.anchorMin.x - 0.5f) < 0.01f &&
+                        Mathf.Abs(rt.anchorMax.x - 0.5f) < 0.01f &&
+                        Mathf.Abs(rt.anchorMin.y - 0.5f) < 0.01f &&
+                        Mathf.Abs(rt.anchorMax.y - 0.5f) < 0.01f &&
+                        rt.sizeDelta.x >= 520f &&
+                        rt.sizeDelta.y >= 300f &&
+                        rt.sizeDelta.x <= 1800f &&
+                        rt.sizeDelta.y <= 1050f;
+
+                    string n = ch.name;
+                    bool excluded = n.Contains("DamageFlash") || n.Contains("Scope") || n.Contains("Scrim") || n.Contains("Vignette");
+                    if (isCenteredCard && !excluded)
+                    {
+                        FitModalToSafeArea(rt);
+                        continue;
+                    }
+                }
+                FitCenteredCardsUnder(ch, depth + 1);
+            }
         }
 
         private void ApplyMobileTouchControlErgonomics(bool tabletMode)
         {
-            // 1. Movement Virtual Joystick — mobile-standard 316px base / 130px knob on phones (20-24mm physical!)
-            float joySize = tabletMode ? 284f : 316f;
-            float knobSize = tabletMode ? 116f : 130f;
-            float joyRange = tabletMode ? 96f : 106f;
-            Vector2 joyRestPos = tabletMode ? new Vector2(198f, 186f) : new Vector2(212f, 198f);
+            // 1. Movement Virtual Joystick — generous mobile thumb size, clear of tactical bar
+            float joySize = tabletMode ? 276f : 300f;
+            float knobSize = tabletMode ? 114f : 124f;
+            float joyRange = tabletMode ? 94f : 102f;
+            Vector2 joyRestPos = tabletMode ? new Vector2(192f, 182f) : new Vector2(204f, 188f);
             if (_joyBg != null)
             {
                 _joyBg.sizeDelta = new Vector2(joySize, joySize);
@@ -294,59 +543,74 @@ namespace OurWorld.UI
             if (_joyHandle != null) _joyHandle.sizeDelta = new Vector2(knobSize, knobSize);
             if (_virtualJoystick != null) _virtualJoystick.ConfigureSizing(joyRange, joyRestPos);
 
-            // 2. On-Foot Right-Thumb Action Arc (Sprint / Attack / Jump) — 12-15mm phone-standard targets!
+            // 2. On-Foot Right-Thumb Action Arc (Sprint / Attack / Jump) — huge targets, clears Top-Right stack with 140px+ gap
             if (_sprintBtn != null)
             {
-                _sprintBtn.anchoredPosition = tabletMode ? new Vector2(-42f, 46f) : new Vector2(-36f, 42f);
-                _sprintBtn.sizeDelta = tabletMode ? new Vector2(168f, 168f) : new Vector2(188f, 188f);
+                _sprintBtn.anchoredPosition = tabletMode ? new Vector2(-36f, 38f) : new Vector2(-32f, 36f);
+                _sprintBtn.sizeDelta = tabletMode ? new Vector2(166f, 166f) : new Vector2(176f, 176f);
             }
             if (_jumpBtn != null)
             {
-                _jumpBtn.anchoredPosition = tabletMode ? new Vector2(-52f, 238f) : new Vector2(-44f, 254f);
-                _jumpBtn.sizeDelta = tabletMode ? new Vector2(152f, 152f) : new Vector2(176f, 176f);
+                _jumpBtn.anchoredPosition = tabletMode ? new Vector2(-42f, 224f) : new Vector2(-38f, 232f);
+                _jumpBtn.sizeDelta = tabletMode ? new Vector2(150f, 150f) : new Vector2(162f, 162f);
             }
             if (_attackBtn != null)
             {
-                _attackBtn.anchoredPosition = tabletMode ? new Vector2(-234f, 54f) : new Vector2(-248f, 50f);
-                _attackBtn.sizeDelta = tabletMode ? new Vector2(154f, 154f) : new Vector2(188f, 188f);
+                _attackBtn.anchoredPosition = tabletMode ? new Vector2(-224f, 46f) : new Vector2(-232f, 44f);
+                _attackBtn.sizeDelta = tabletMode ? new Vector2(152f, 152f) : new Vector2(172f, 172f);
             }
 
-            // 3. Driving Controls — large racing-game thumb steering & pedals
+            // 3. On-Foot Center-Bottom Tactical Bar (Crouch/Slide, Dodge Roll, Camera) — cleanly below Btn_Interact!
+            if (_onFootTacticalBar != null)
+            {
+                _onFootTacticalBar.anchorMin = new Vector2(0.5f, 0f);
+                _onFootTacticalBar.anchorMax = new Vector2(0.5f, 0f);
+                _onFootTacticalBar.pivot = new Vector2(0.5f, 0f);
+                _onFootTacticalBar.anchoredPosition = new Vector2(0f, 18f);
+                _onFootTacticalBar.sizeDelta = new Vector2(456f, 62f);
+            }
+
+            // 4. Driving Controls — large racing-game thumb steering & pedals
             if (_steerLeftBtn != null)
             {
-                _steerLeftBtn.anchoredPosition = tabletMode ? new Vector2(38f, 48f) : new Vector2(34f, 44f);
-                _steerLeftBtn.sizeDelta = tabletMode ? new Vector2(196f, 178f) : new Vector2(216f, 196f);
+                _steerLeftBtn.anchoredPosition = tabletMode ? new Vector2(34f, 42f) : new Vector2(30f, 38f);
+                _steerLeftBtn.sizeDelta = tabletMode ? new Vector2(192f, 174f) : new Vector2(204f, 186f);
             }
             if (_steerRightBtn != null)
             {
-                _steerRightBtn.anchoredPosition = tabletMode ? new Vector2(258f, 48f) : new Vector2(272f, 44f);
-                _steerRightBtn.sizeDelta = tabletMode ? new Vector2(196f, 178f) : new Vector2(216f, 196f);
+                _steerRightBtn.anchoredPosition = tabletMode ? new Vector2(246f, 42f) : new Vector2(252f, 38f);
+                _steerRightBtn.sizeDelta = tabletMode ? new Vector2(192f, 174f) : new Vector2(204f, 186f);
             }
             if (_gasBtn != null)
             {
-                _gasBtn.anchoredPosition = tabletMode ? new Vector2(-38f, 48f) : new Vector2(-34f, 44f);
-                _gasBtn.sizeDelta = tabletMode ? new Vector2(180f, 228f) : new Vector2(198f, 248f);
+                _gasBtn.anchoredPosition = tabletMode ? new Vector2(-34f, 42f) : new Vector2(-30f, 38f);
+                _gasBtn.sizeDelta = tabletMode ? new Vector2(178f, 220f) : new Vector2(188f, 236f);
             }
             if (_brakeBtn != null)
             {
-                _brakeBtn.anchoredPosition = tabletMode ? new Vector2(-242f, 48f) : new Vector2(-254f, 44f);
-                _brakeBtn.sizeDelta = tabletMode ? new Vector2(176f, 178f) : new Vector2(192f, 196f);
+                _brakeBtn.anchoredPosition = tabletMode ? new Vector2(-232f, 42f) : new Vector2(-238f, 38f);
+                _brakeBtn.sizeDelta = tabletMode ? new Vector2(174f, 174f) : new Vector2(184f, 186f);
             }
             if (_handbrakeBtn != null)
             {
-                _handbrakeBtn.anchoredPosition = tabletMode ? new Vector2(-242f, 248f) : new Vector2(-254f, 260f);
-                _handbrakeBtn.sizeDelta = tabletMode ? new Vector2(176f, 84f) : new Vector2(192f, 94f);
+                _handbrakeBtn.anchoredPosition = tabletMode ? new Vector2(-232f, 232f) : new Vector2(-238f, 240f);
+                _handbrakeBtn.sizeDelta = tabletMode ? new Vector2(174f, 84f) : new Vector2(184f, 88f);
             }
             if (_exitCarBtn != null)
             {
-                _exitCarBtn.anchoredPosition = tabletMode ? new Vector2(-38f, 298f) : new Vector2(-34f, 312f);
-                _exitCarBtn.sizeDelta = tabletMode ? new Vector2(180f, 84f) : new Vector2(198f, 94f);
+                _exitCarBtn.anchoredPosition = tabletMode ? new Vector2(-34f, 278f) : new Vector2(-30f, 290f);
+                _exitCarBtn.sizeDelta = tabletMode ? new Vector2(178f, 84f) : new Vector2(188f, 88f);
             }
 
+            // Place Driving Utility Bar (Horn, FM Radio, Lights, Cam) cleanly above Left Steering buttons!
+            // Zero overlap with Top-Center WaypointIndicator, MissionBox, Race/Bus HUDs, or Btn_Phone!
             if (_drivingUtilBar != null)
             {
-                _drivingUtilBar.anchoredPosition = new Vector2(0f, -20f);
-                _drivingUtilBar.sizeDelta = tabletMode ? new Vector2(490f, 60f) : new Vector2(540f, 68f);
+                _drivingUtilBar.anchorMin = new Vector2(0f, 0f);
+                _drivingUtilBar.anchorMax = new Vector2(0f, 0f);
+                _drivingUtilBar.pivot = new Vector2(0f, 0f);
+                _drivingUtilBar.anchoredPosition = tabletMode ? new Vector2(34f, 232f) : new Vector2(30f, 240f);
+                _drivingUtilBar.sizeDelta = tabletMode ? new Vector2(404f, 56f) : new Vector2(426f, 58f);
             }
 
             // Center speedometer cleanly between left steer arrows and right pedals
@@ -356,81 +620,127 @@ namespace OurWorld.UI
                 float height = _origSpeedOffsetMax.y - _origSpeedOffsetMin.y;
                 if (halfW < 40f) halfW = 82f;
                 if (height < 80f) height = 186f;
-                _speedGroup.offsetMin = new Vector2(-halfW, 40f);
-                _speedGroup.offsetMax = new Vector2(halfW, 40f + height);
+                _speedGroup.offsetMin = new Vector2(-halfW, 30f);
+                _speedGroup.offsetMax = new Vector2(halfW, 30f + height);
             }
 
-            // 4. Shared Interact Pill — tall, unmistakable mobile thumb pill centered between left/right clusters
+            // 5. Shared Interact Pill — sits cleanly ABOVE MobileGtaTacticalBar (y=18..80) with 14px gap!
             if (_interactBtn != null)
             {
-                float baseY = tabletMode ? 86f : 80f;
-                float minW = tabletMode ? 340f : 364f;
-                float pillH = tabletMode ? 86f : 94f;
+                float baseY = 94f;
+                float minW = tabletMode ? 336f : 352f;
+                float pillH = tabletMode ? 80f : 84f;
                 _interactBtn.anchoredPosition = new Vector2(0f, baseY);
                 _interactBtn.sizeDelta = new Vector2(Mathf.Max(_interactBtn.sizeDelta.x, minW), pillH);
                 Text lbl = _interactBtn.GetComponentInChildren<Text>(true);
-                if (lbl != null) lbl.fontSize = tabletMode ? 26 : 28;
+                if (lbl != null)
+                {
+                    lbl.fontSize = tabletMode ? 24 : 26;
+                    lbl.resizeTextForBestFit = true;
+                    lbl.resizeTextMinSize = 18;
+                    lbl.resizeTextMaxSize = lbl.fontSize;
+                }
                 if (_hudController != null) _hudController.SetInteractBaseY(baseY);
             }
 
-            // 5. Top-Left Phone / Town Guide button — generous phone tap target
-            if (_phoneBtn != null)
+            if (_statusToast != null)
             {
-                _phoneBtn.anchoredPosition = new Vector2(24f, -206f);
-                _phoneBtn.sizeDelta = tabletMode ? new Vector2(198f, 66f) : new Vector2(214f, 72f);
-                Text pLbl = _phoneBtn.GetComponentInChildren<Text>(true);
-                if (pLbl != null) pLbl.fontSize = tabletMode ? 22 : 24;
+                _statusToast.anchoredPosition = new Vector2(0f, 192f);
+                _statusToast.sizeDelta = new Vector2(Mathf.Min(740f, EffectiveSafeWidth - 160f), 44f);
             }
 
-            // 6. Top-Right Utility Cluster (StatusCard + Menu + Backpack + Photo) — ZERO overlap, roomy mobile hitboxes!
+            if (_editorHint != null)
+            {
+                // Keep keyboard hint out of the way of touch tactical buttons
+                _editorHint.gameObject.SetActive(!Application.isMobilePlatform && _onFootTacticalBar == null);
+            }
+
+            // 6. Top-Left Phone / Town Guide button — clear below Minimap + StreetPill
+            if (_phoneBtn != null)
+            {
+                _phoneBtn.anchoredPosition = new Vector2(20f, -196f);
+                _phoneBtn.sizeDelta = tabletMode ? new Vector2(192f, 64f) : new Vector2(202f, 68f);
+                Text pLbl = _phoneBtn.GetComponentInChildren<Text>(true);
+                if (pLbl != null) pLbl.fontSize = tabletMode ? 21 : 23;
+            }
+
+            // 7. Top-Right Utility Cluster — Strictly Stacked with ZERO Overlap:
+            //    Row 0 (y=-14..-108):  StatusCard_TopRight (336x94)  [TiredBadge left at -366]
+            //    Row 1 (y=-116..-178): Btn_Backpack (-194, 162x62) | Btn_MainMenu (-20, 164x62)
+            //    Row 2 (y=-186..-244): Btn_OpenWorldCityHub (-194, 162x58) | Btn_PhotoMode (-20, 164x58)
+            //    Row 3 (y=-252..-308): NextGoalCard (-20, 336x56)  [or WantedStarsPanel when Wanted!]
             if (_statusCard != null)
             {
-                _statusCard.anchoredPosition = new Vector2(-24f, -14f);
-                _statusCard.sizeDelta = new Vector2(336f, 92f);
+                _statusCard.anchoredPosition = new Vector2(-20f, -14f);
+                _statusCard.sizeDelta = new Vector2(336f, 94f);
+            }
+            if (_tiredBadge != null)
+            {
+                _tiredBadge.anchoredPosition = new Vector2(-366f, -20f);
+                _tiredBadge.sizeDelta = new Vector2(110f, 42f);
             }
             if (_mainMenuBtn != null)
             {
-                _mainMenuBtn.anchoredPosition = new Vector2(-24f, -114f);
-                _mainMenuBtn.sizeDelta = tabletMode ? new Vector2(174f, 64f) : new Vector2(176f, 70f);
+                _mainMenuBtn.anchoredPosition = new Vector2(-20f, -116f);
+                _mainMenuBtn.sizeDelta = new Vector2(164f, 62f);
                 Text mLbl = _mainMenuBtn.GetComponentInChildren<Text>(true);
-                if (mLbl != null) mLbl.fontSize = tabletMode ? 22 : 24;
+                if (mLbl != null) mLbl.fontSize = 22;
             }
             if (_backpackBtn != null)
             {
-                _backpackBtn.anchoredPosition = new Vector2(-210f, -114f);
-                _backpackBtn.sizeDelta = tabletMode ? new Vector2(148f, 64f) : new Vector2(150f, 70f);
+                _backpackBtn.anchoredPosition = new Vector2(-194f, -116f);
+                _backpackBtn.sizeDelta = new Vector2(162f, 62f);
                 Text bLbl = _backpackBtn.GetComponentInChildren<Text>(true);
-                if (bLbl != null) bLbl.fontSize = tabletMode ? 20 : 22;
+                if (bLbl != null) bLbl.fontSize = 21;
             }
             if (_photoBtn != null)
             {
-                _photoBtn.anchoredPosition = new Vector2(-24f, tabletMode ? -188f : -194f);
-                _photoBtn.sizeDelta = tabletMode ? new Vector2(138f, 54f) : new Vector2(144f, 60f);
+                _photoBtn.anchoredPosition = new Vector2(-20f, -186f);
+                _photoBtn.sizeDelta = new Vector2(164f, 58f);
                 Text phLbl = _photoBtn.GetComponentInChildren<Text>(true);
-                if (phLbl != null) phLbl.fontSize = tabletMode ? 19 : 21;
+                if (phLbl != null) phLbl.fontSize = 20;
+            }
+            if (_cityHubBtn != null)
+            {
+                _cityHubBtn.anchoredPosition = new Vector2(-194f, -186f);
+                _cityHubBtn.sizeDelta = new Vector2(162f, 58f);
+                Text chLbl = _cityHubBtn.GetComponentInChildren<Text>(true);
+                if (chLbl != null) chLbl.fontSize = 19;
+            }
+            if (_nextGoalCard != null)
+            {
+                _nextGoalCard.anchorMin = new Vector2(1f, 1f);
+                _nextGoalCard.anchorMax = new Vector2(1f, 1f);
+                _nextGoalCard.pivot = new Vector2(1f, 1f);
+                _nextGoalCard.anchoredPosition = new Vector2(-20f, -252f);
+                _nextGoalCard.sizeDelta = new Vector2(336f, 56f);
             }
         }
 
-        private static void ApplyToAllCanvasScalers(float refW, float refH, float match)
+        private static void ApplyToAllCanvasScalers(CanvasScaler[] scalers, float refW, float refH, float match)
         {
-            CanvasScaler[] scalers = FindObjectsByType<CanvasScaler>(FindObjectsInactive.Include);
+            if (scalers == null) return;
             for (int i = 0; i < scalers.Length; i++)
             {
-                CanvasScaler sc = scalers[i];
-                if (sc == null || sc.uiScaleMode != CanvasScaler.ScaleMode.ScaleWithScreenSize) continue;
-
-                bool is720pOverlay = sc.gameObject.name.Contains("StoryIntro");
-                if (is720pOverlay)
-                {
-                    float ratio = refW / BaseRefWidth;
-                    sc.referenceResolution = new Vector2(1280f * ratio, 720f * ratio);
-                }
-                else
-                {
-                    sc.referenceResolution = new Vector2(refW, refH);
-                }
-                sc.matchWidthOrHeight = match;
+                ApplySingleScaler(scalers[i], refW, refH, match);
             }
+        }
+
+        private static void ApplySingleScaler(CanvasScaler sc, float refW, float refH, float match)
+        {
+            if (sc == null || sc.uiScaleMode != CanvasScaler.ScaleMode.ScaleWithScreenSize) return;
+
+            bool is720pOverlay = sc.gameObject.name.Contains("StoryIntro");
+            if (is720pOverlay)
+            {
+                float ratio = refW / BaseRefWidth;
+                sc.referenceResolution = new Vector2(1280f * ratio, 720f * ratio);
+            }
+            else
+            {
+                sc.referenceResolution = new Vector2(refW, refH);
+            }
+            sc.matchWidthOrHeight = match;
         }
 
         private static RectTransform FindChildRect(Transform root, string exactName)
