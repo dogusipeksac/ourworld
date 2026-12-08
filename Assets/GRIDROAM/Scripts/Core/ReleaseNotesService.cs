@@ -100,8 +100,16 @@ namespace OurWorld.Core
             if (_autoShowChecked) yield break;
             _autoShowChecked = true;
 
-            // Give startup & Remote Config update check a short head start so gates never overlap
-            yield return new WaitForSecondsRealtime(1.6f);
+            // Wait briefly for the initial Remote Config check (up to 3s) so Force/Soft Update always wins over What's New
+            float rcWait = 0f;
+            while (AppUpdateService.Instance != null && !AppUpdateService.Instance.HasCompletedInitialCheck && rcWait < 3.0f)
+            {
+                rcWait += 0.15f;
+                yield return new WaitForSecondsRealtime(0.15f);
+            }
+
+            // Give startup & UI transitions a short head start so gates never overlap
+            yield return new WaitForSecondsRealtime(0.5f);
 
             string seen = PlayerPrefs.GetString(PrefSeenVersionKey, string.Empty);
             if (seen == VersionKey)

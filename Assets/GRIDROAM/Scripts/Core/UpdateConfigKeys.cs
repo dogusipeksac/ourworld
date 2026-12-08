@@ -6,8 +6,8 @@ using UnityEngine;
 namespace OurWorld.Core
 {
     /// <summary>
-    /// Firebase Remote Config parameter keys — identical schema to Kube 2026 & Daily Hydrate.
-    /// Supports Maintenance mode, Force Update, and Soft Update independently for Android & iOS.
+    /// Firebase Remote Config parameter keys — identical 22-key schema to Kube 2026 &amp; Daily Hydrate.
+    /// Supports Maintenance mode, Force Update, and Soft Update independently for Android &amp; iOS.
     /// </summary>
     public static class UpdateConfigKeys
     {
@@ -40,6 +40,36 @@ namespace OurWorld.Core
 
         public const string DefaultAndroidStoreUrl = "https://play.google.com/store/apps/details?id=com.dogusipeksac.ourworld";
         public const string DefaultIosStoreUrl = "https://apps.apple.com/app/id6838324963";
+
+        /// <summary>Baseline in-app defaults matching remote_config.json (Kube 2026 RemoteConfigKeys.Defaults parity).</summary>
+        public static Dictionary<string, string> Defaults()
+        {
+            return new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                { MaintenanceAndroidEnabled, "false" },
+                { MaintenanceIosEnabled, "false" },
+                { AndroidLatest, "0" },
+                { AndroidMin, "0" },
+                { AndroidForce, "false" },
+                { AndroidStoreUrl, DefaultAndroidStoreUrl },
+                { IosLatest, "0" },
+                { IosMin, "0" },
+                { IosForce, "false" },
+                { IosStoreUrl, DefaultIosStoreUrl },
+                { TitleTr, "Yeni sürüm hazır" },
+                { TitleEn, "Update available" },
+                { MessageTr, "OurWorld için yeni bir sürüm yayınlandı. Oyuncuların istediği yenilikler için hemen güncelleyin." },
+                { MessageEn, "A new version of OurWorld is available. Update now for the latest community improvements." },
+                { ConfirmTr, "Güncelle" },
+                { ConfirmEn, "Update" },
+                { CancelTr, "Sonra" },
+                { CancelEn, "Later" },
+                { MaintTitleTr, "Bakım çalışması" },
+                { MaintTitleEn, "Maintenance" },
+                { MaintMessageTr, "OurWorld kısa süreli bakımda. Lütfen birkaç dakika sonra tekrar deneyin." },
+                { MaintMessageEn, "OurWorld is temporarily under maintenance. Please try again in a few minutes." }
+            };
+        }
     }
 
     public sealed class UpdateInfo
@@ -72,7 +102,11 @@ namespace OurWorld.Core
 
     /// <summary>
     /// Evaluates Remote Config entries into Maintenance / Force Update / Soft Update / None decisions.
-    /// Identical decision tree to Kube 2026's UpdateRuntime.
+    /// Identical decision tree to Kube 2026's UpdateRuntime:
+    /// 1) maintenance_*_enabled == true -> Maintenance Gate (blocking, non-dismissible)
+    /// 2) latest &gt; currentVersionCode -&gt; Update Gate
+    /// 3) force_update == true &amp;&amp; currentVersionCode &lt; minRequired -&gt; Force Update (no Later button)
+    /// 4) Otherwise -&gt; Soft Update (Update + Later)
     /// </summary>
     public static class UpdateDecisionRuntime
     {
@@ -99,6 +133,8 @@ namespace OurWorld.Core
         private static string _maintTitleEn = string.Empty;
         private static string _maintMessageTr = string.Empty;
         private static string _maintMessageEn = string.Empty;
+
+        public static bool HasAppliedEntries { get; private set; }
 
         public static void ApplyEntries(Dictionary<string, string> entries)
         {
@@ -134,6 +170,8 @@ namespace OurWorld.Core
             _maintTitleEn = GetStr(entries, UpdateConfigKeys.MaintTitleEn);
             _maintMessageTr = GetStr(entries, UpdateConfigKeys.MaintMessageTr);
             _maintMessageEn = GetStr(entries, UpdateConfigKeys.MaintMessageEn);
+
+            HasAppliedEntries = true;
         }
 
         public static void Clear()
@@ -144,15 +182,25 @@ namespace OurWorld.Core
             _titleTr = _titleEn = _messageTr = _messageEn = string.Empty;
             _confirmTr = _confirmEn = _cancelTr = _cancelEn = string.Empty;
             _maintTitleTr = _maintTitleEn = _maintMessageTr = _maintMessageEn = string.Empty;
+            HasAppliedEntries = false;
         }
 
-        public static UpdateInfo BuildUpdateInfo(int currentVersionCode, string languageCode)
+        public static UpdateInfo BuildUpdateInfo(int currentVersionCode, string languageCode) =>
+            BuildUpdateInfo(currentVersionCode, languageCode, UseIosRemoteKeys);
+
+        public static UpdateInfo BuildUpdateInfo(int currentVersionCode, string languageCode, bool useIosPlatform)
         {
             bool isTr = string.IsNullOrEmpty(languageCode) ||
                         languageCode.StartsWith("tr", StringComparison.OrdinalIgnoreCase);
 
-            if (PlatformMaintenance)
+            bool maintenance = useIosPlatform ? _maintenanceIos : _maintenanceAndroid;
+            long latest = useIosPlatform ? _iosLatest : _androidLatest;
+            long minRequired = useIosPlatform ? _iosMin : _androidMin;
+            bool forceFlag = useIosPlatform ? _iosForce : _androidForce;
+
+            if (maintenance)
             {
+                Debug.Log($"[OurWorld Update] Maintenance active — platform={(useIosPlatform ? "ios" : "android")} current={currentVersionCode}");
                 return new UpdateInfo
                 {
                     LatestVersionCode = -1,
@@ -172,16 +220,19 @@ namespace OurWorld.Core
                 };
             }
 
-            long latest = PlatformLatest;
-            long minRequired = PlatformMin;
-            bool forceFlag = PlatformForce;
-
             if (latest <= 0 || latest <= currentVersionCode)
             {
+                Debug.Log(
+                    $"[OurWorld Update] No update — platform={(useIosPlatform ? "ios" : "android")} " +
+                    $"current={currentVersionCode} latest={latest} min={minRequired} forceFlag={forceFlag} maint=false");
                 return null;
             }
 
             bool isForce = forceFlag && currentVersionCode < minRequired;
+
+            Debug.Log(
+                $"[OurWorld Update] Decision — platform={(useIosPlatform ? "ios" : "android")} " +
+                $"current={currentVersionCode} latest={latest} min={minRequired} force={isForce}");
 
             return new UpdateInfo
             {
@@ -216,11 +267,6 @@ namespace OurWorld.Core
             false;
 #endif
 
-        private static bool PlatformMaintenance => UseIosRemoteKeys ? _maintenanceIos : _maintenanceAndroid;
-        private static long PlatformLatest => UseIosRemoteKeys ? _iosLatest : _androidLatest;
-        private static long PlatformMin => UseIosRemoteKeys ? _iosMin : _androidMin;
-        private static bool PlatformForce => UseIosRemoteKeys ? _iosForce : _androidForce;
-
         private static string ResolveAndroidStore() =>
             !string.IsNullOrEmpty(_androidStoreUrl)
                 ? _androidStoreUrl
@@ -241,13 +287,18 @@ namespace OurWorld.Core
         {
             if (!d.TryGetValue(key, out string v) || string.IsNullOrWhiteSpace(v)) return false;
             string s = v.Trim().ToLowerInvariant();
-            return s == "true" || s == "1" || s == "yes";
+            if (bool.TryParse(s, out bool parsed)) return parsed;
+            if (long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out long n)) return n != 0;
+            return s == "yes" || s == "on";
         }
 
         private static long GetLong(Dictionary<string, string> d, string key)
         {
             if (!d.TryGetValue(key, out string v) || string.IsNullOrWhiteSpace(v)) return 0;
-            return long.TryParse(v.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long n) ? n : 0;
+            string s = v.Trim();
+            if (long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out long n)) return n;
+            if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double dbl)) return (long)dbl;
+            return 0;
         }
     }
 }

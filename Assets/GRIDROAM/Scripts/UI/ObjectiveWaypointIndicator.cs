@@ -47,6 +47,13 @@ namespace OurWorld.UI
                 return true;
             }
 
+            if (OurWorld.World.IstanbulBusSystem.Instance != null && OurWorld.World.IstanbulBusSystem.Instance.HasDriverWaypoint)
+            {
+                worldTarget = OurWorld.World.IstanbulBusSystem.Instance.ActiveDriverStopPosition;
+                isSideOrCustomTarget = true;
+                return true;
+            }
+
             MissionManager mm = MissionManager.Instance;
             if (mm != null && mm.ActiveMission != null && !mm.IsInFreeRoam && !mm.IsFailed)
             {

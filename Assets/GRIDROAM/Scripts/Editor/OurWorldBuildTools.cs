@@ -586,12 +586,136 @@ namespace OurWorld.Editor
                 pbx.WriteToFile(pbxPath);
             }
 
-            // Wire FirebaseCore + FirebaseCrashlytics via Swift Package Manager helper if available
+            // Wire FirebaseCore + FirebaseCrashlytics + FirebaseAnalytics via Swift Package Manager helper
             // (GoogleService-Info.plist is already added cleanly to mainTarget above via PBXProject.AddFile)
             TryAttachFirebaseSpm(report.summary.outputPath, null);
             StripStrayGameAssemblyCrashlyticsRunPhase(pbxPath);
+            EnsureFirebaseSpmOnMainAppTarget(pbxPath);
 
-            Debug.Log("[OurWorld iOS Postprocess] Configured Info.plist, GoogleService-Info.plist, -ObjC, dSYM upload phase, and FirebaseCrashlytics SPM.");
+            Debug.Log("[OurWorld iOS Postprocess] Configured Info.plist, GoogleService-Info.plist, -ObjC, dSYM upload phase, and FirebaseCore/Crashlytics/Analytics SPM on Unity-iPhone.");
+        }
+
+        /// <summary>
+        /// xcode_spm_setup picks `pbxproj.nativeTargets.first`, which in Unity exports is often `Unity-iPhone Tests`
+        /// instead of `Unity-iPhone`! This deterministically moves FirebaseCore, FirebaseCrashlytics &amp; FirebaseAnalytics
+        /// packageProductDependencies + Frameworks build-phase entries onto the real `Unity-iPhone` main app target.
+        /// </summary>
+        private static void EnsureFirebaseSpmOnMainAppTarget(string pbxPath)
+        {
+            if (string.IsNullOrEmpty(pbxPath) || !File.Exists(pbxPath)) return;
+            try
+            {
+                string txt = File.ReadAllText(pbxPath);
+                string[] wantedProducts = { "FirebaseCore", "FirebaseCrashlytics", "FirebaseAnalytics" };
+                var prodDeps = new List<(string guid, string name)>();
+                var buildFiles = new List<(string guid, string name)>();
+
+                foreach (string prod in wantedProducts)
+                {
+                    // Find clean (non-TEMP) XCSwiftPackageProductDependency GUID
+                    var pm = System.Text.RegularExpressions.Regex.Match(
+                        txt,
+                        @"([A-F0-9]{24})\s*/\*\s*" + prod + @"\s*\*/\s*=\s*\{\s*isa\s*=\s*XCSwiftPackageProductDependency;",
+                        System.Text.RegularExpressions.RegexOptions.Singleline);
+                    if (!pm.Success) continue;
+                    string prodGuid = pm.Groups[1].Value;
+                    prodDeps.Add((prodGuid, prod));
+
+                    // Find matching PBXBuildFile referencing this productRef
+                    var bfm = System.Text.RegularExpressions.Regex.Match(
+                        txt,
+                        @"([A-F0-9]{24})\s*/\*\s*" + prod + @" in Frameworks\s*\*/\s*=\s*\{isa = PBXBuildFile;\s*productRef = " + prodGuid + @"\s*/\*\s*" + prod + @"\s*\*/;\s*\};");
+                    if (bfm.Success)
+                    {
+                        buildFiles.Add((bfm.Groups[1].Value, prod));
+                    }
+                }
+
+                if (prodDeps.Count == 0 || buildFiles.Count == 0)
+                {
+                    Debug.LogWarning("[OurWorld iOS Postprocess] Could not locate Firebase SPM products to attach to Unity-iPhone.");
+                    return;
+                }
+
+                // 1. Remove any Firebase packageProductDependencies / Frameworks lines from all targets first
+                foreach (var p in prodDeps)
+                {
+                    txt = System.Text.RegularExpressions.Regex.Replace(
+                        txt, @"\r?\n\t+" + p.guid + @"\s*/\*\s*" + p.name + @"\s*\*/,", string.Empty);
+                }
+                foreach (string prod in wantedProducts)
+                {
+                    txt = System.Text.RegularExpressions.Regex.Replace(
+                        txt, @"\r?\n\t+[A-F0-9]{24}\s*/\*\s*" + prod + @" in Frameworks\s*\*/,", string.Empty);
+                }
+
+                // 2. Locate Unity-iPhone native target & its Frameworks build phase
+                var mainTargetMatch = System.Text.RegularExpressions.Regex.Match(
+                    txt,
+                    @"([A-F0-9]{24})\s*/\* Unity-iPhone \*/\s*=\s*\{\s*isa = PBXNativeTarget;.*?\n\t\t\};",
+                    System.Text.RegularExpressions.RegexOptions.Singleline);
+                if (!mainTargetMatch.Success)
+                {
+                    Debug.LogWarning("[OurWorld iOS Postprocess] Unity-iPhone target not found in project.pbxproj.");
+                    return;
+                }
+
+                string mainTargetBlock = mainTargetMatch.Value;
+                var fwPhaseIdMatch = System.Text.RegularExpressions.Regex.Match(
+                    mainTargetBlock, @"([A-F0-9]{24})\s*/\* Frameworks \*/");
+                if (!fwPhaseIdMatch.Success) return;
+                string mainFwPhaseGuid = fwPhaseIdMatch.Groups[1].Value;
+
+                // Build packageProductDependencies list for Unity-iPhone
+                var depSb = new System.Text.StringBuilder();
+                depSb.Append("\t\t\tpackageProductDependencies = (\n");
+                foreach (var p in prodDeps)
+                {
+                    depSb.Append($"\t\t\t\t{p.guid} /* {p.name} */,\n");
+                }
+                depSb.Append("\t\t\t);\n");
+
+                string updatedMainTarget;
+                if (mainTargetBlock.Contains("packageProductDependencies = ("))
+                {
+                    updatedMainTarget = System.Text.RegularExpressions.Regex.Replace(
+                        mainTargetBlock,
+                        @"\t+packageProductDependencies = \(.*?\);\r?\n",
+                        depSb.ToString(),
+                        System.Text.RegularExpressions.RegexOptions.Singleline);
+                }
+                else
+                {
+                    updatedMainTarget = mainTargetBlock.Replace(
+                        "\t\t\tproductName =",
+                        depSb.ToString() + "\t\t\tproductName =");
+                }
+                txt = txt.Replace(mainTargetBlock, updatedMainTarget);
+
+                // 3. Add all 3 Firebase Frameworks entries to Unity-iPhone's Frameworks phase
+                var fwBlockMatch = System.Text.RegularExpressions.Regex.Match(
+                    txt,
+                    mainFwPhaseGuid + @"\s*/\* Frameworks \*/\s*=\s*\{.*?\n\t\t\};",
+                    System.Text.RegularExpressions.RegexOptions.Singleline);
+                if (fwBlockMatch.Success)
+                {
+                    string fwBlock = fwBlockMatch.Value;
+                    var fwInsert = new System.Text.StringBuilder();
+                    foreach (var bf in buildFiles)
+                    {
+                        fwInsert.Append($"\n\t\t\t\t{bf.guid} /* {bf.name} in Frameworks */,");
+                    }
+                    string updatedFwBlock = fwBlock.Replace("files = (", "files = (" + fwInsert);
+                    txt = txt.Replace(fwBlock, updatedFwBlock);
+                }
+
+                File.WriteAllText(pbxPath, txt);
+                Debug.Log($"[OurWorld iOS Postprocess] Verified & linked {prodDeps.Count} Firebase SPM products ({string.Join(", ", wantedProducts)}) onto Unity-iPhone main target.");
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[OurWorld iOS Postprocess] Failed moving Firebase SPM products to Unity-iPhone: {ex.Message}");
+            }
         }
 
         /// <summary>

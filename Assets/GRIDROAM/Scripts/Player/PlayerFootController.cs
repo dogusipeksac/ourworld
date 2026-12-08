@@ -881,6 +881,11 @@ namespace OurWorld.Player
                 hitLiving = ChapterSevenEightStoryExpansion.Instance.TryReceivePlayerPunch(
                     strikeCenter, radius, transform.position, transform.forward, step);
             }
+            if (!hitLiving && NeighborhoodGangTurfManager.Instance != null)
+            {
+                hitLiving = NeighborhoodGangTurfManager.Instance.TryReceivePlayerPunch(
+                    strikeCenter, radius, transform.position, transform.forward, step);
+            }
             if (!hitLiving)
             {
                 hitLiving = StreetCatController.TryReceivePlayerPunch(

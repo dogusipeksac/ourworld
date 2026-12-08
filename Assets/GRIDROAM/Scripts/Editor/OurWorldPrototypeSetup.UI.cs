@@ -155,91 +155,13 @@ namespace OurWorld.Editor
         }
 
         /// <summary>
-        /// E5: Renders the entire 3D town from a top-down orthographic camera at edit time into
-        /// Assets/GRIDROAM/Art/Generated/TownMap.png (covering [-200..180] x [-65..315], 380m x 380m square).
+        /// Bakes OurWorld's full 760m x 760m dark-slate Sultanbeyli cartographic map
+        /// into Assets/GRIDROAM/Art/Generated/TownMap.png and Resources/Maps/OurWorldCartographicMap.png.
         /// </summary>
         private static Texture2D RenderAndSaveTownMapTexture(Light sunLight)
         {
-            if (!Directory.Exists(GeneratedArtDir))
-            {
-                Directory.CreateDirectory(GeneratedArtDir);
-            }
-
-            string mapPath = $"{GeneratedArtDir}/TownMap.png";
-            const int mapRes = 1024;
-
-            bool prevFog = RenderSettings.fog;
-            Quaternion prevSunRot = sunLight != null ? sunLight.transform.rotation : Quaternion.identity;
-            float prevSunInt = sunLight != null ? sunLight.intensity : 1.8f;
-            Color prevSunCol = sunLight != null ? sunLight.color : Color.white;
-
-            RenderSettings.fog = false;
-            if (sunLight != null)
-            {
-                sunLight.transform.rotation = Quaternion.Euler(74f, -32f, 0f);
-                sunLight.intensity = 1.95f;
-                sunLight.color = new Color(1.0f, 0.97f, 0.92f);
-            }
-
-            GameObject camGo = new GameObject("Temp_TownMapOrthoCamera");
-            Camera orthoCam = camGo.AddComponent<Camera>();
-            UniversalAdditionalCameraData uacd = camGo.AddComponent<UniversalAdditionalCameraData>();
-            uacd.renderPostProcessing = false;
-            uacd.renderShadows = false;
-
-            float centerX = (MinimapController.MapWorldMinX + MinimapController.MapWorldMaxX) * 0.5f; // -10
-            float centerZ = (MinimapController.MapWorldMinZ + MinimapController.MapWorldMaxZ) * 0.5f; // +125
-
-            camGo.transform.position = new Vector3(centerX, 240f, centerZ);
-            camGo.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-
-            orthoCam.orthographic = true;
-            orthoCam.orthographicSize = MinimapController.MapWorldSpan * 0.5f; // 190 m
-            orthoCam.aspect = 1.0f;
-            orthoCam.nearClipPlane = 1.0f;
-            orthoCam.farClipPlane = 300f;
-            orthoCam.clearFlags = CameraClearFlags.SolidColor;
-            orthoCam.backgroundColor = new Color(0.20f, 0.29f, 0.18f, 1f);
-
-            RenderTexture rt = RenderTexture.GetTemporary(mapRes, mapRes, 24, RenderTextureFormat.ARGB32);
-            orthoCam.targetTexture = rt;
-            orthoCam.Render();
-
-            RenderTexture prevActive = RenderTexture.active;
-            RenderTexture.active = rt;
-
-            Texture2D tex = new Texture2D(mapRes, mapRes, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, mapRes, mapRes), 0, 0);
-            tex.Apply();
-
-            RenderTexture.active = prevActive;
-            orthoCam.targetTexture = null;
-            RenderTexture.ReleaseTemporary(rt);
-            Object.DestroyImmediate(camGo);
-
-            RenderSettings.fog = prevFog;
-            if (sunLight != null)
-            {
-                sunLight.transform.rotation = prevSunRot;
-                sunLight.intensity = prevSunInt;
-                sunLight.color = prevSunCol;
-            }
-
-            File.WriteAllBytes(mapPath, tex.EncodeToPNG());
-            Object.DestroyImmediate(tex);
-
-            AssetDatabase.ImportAsset(mapPath, ImportAssetOptions.ForceUpdate);
-            TextureImporter importer = AssetImporter.GetAtPath(mapPath) as TextureImporter;
-            if (importer != null)
-            {
-                importer.textureType = TextureImporterType.Default;
-                importer.mipmapEnabled = false;
-                importer.wrapMode = TextureWrapMode.Clamp;
-                importer.maxTextureSize = 1024;
-                importer.SaveAndReimport();
-            }
-
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(mapPath);
+            CartographicMapBaker.BakeCartographicMap();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(CartographicMapBaker.GeneratedTownMapPath);
         }
 
         private static void BuildHudCanvas(

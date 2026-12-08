@@ -1,52 +1,52 @@
 {
-  "version": "1.0.18",
-  "buildCode": 18,
-  "headerTr": "CS:GO 4v4, SPOR ANİMASYONLARI & VIP MAĞAZA · v1.0.18",
-  "headerEn": "CS:GO 4v4, SPORT ANIMATIONS & VIP STORE · v1.0.18",
+  "version": "1.0.19",
+  "buildCode": 19,
+  "headerTr": "TOPLULUK GÜNCELLEMESİ: YENİ HARİTA, 131S OTOBÜS, ÇETELER & MASA TENİSİ · v1.0.19",
+  "headerEn": "COMMUNITY UPDATE: NEW MAP, 131S BUS, GANG TURFS & PING-PONG · v1.0.19",
   "items": [
     {
-      "id": "csgo_tactical_arena_overhaul",
-      "category": "mechanic",
-      "requestedBy": "4v4 Taktik Arena Oyuncuları",
-      "titleTr": "CS:GO Hissiyatlı 4v4 Taktik Arena: Yeni Eller, Nişan & Sprey!",
-      "titleEn": "CS:GO-Style 4v4 Tactical Arena: New Hands, Aim & Spray!",
-      "descriptionTr": "Eldivenli 1. şahıs taktik kollar, silah çekme, 3 aşamalı şarjör değiştirme ve silah inceleme (F) animasyonları! İlk mermi isabeti, öğrenilebilir sprey kontrolü, düşmanda kırmızıya dönen nişangah, 3B mermi delikleri ve çömelerek çatışan botlar eklendi.",
-      "descriptionEn": "Tactical gloved 1st-person hands, snappy weapon draw, 3-stage reload & weapon inspect (F)! Crisp first-shot accuracy, learnable spray pattern, enemy-red dynamic crosshair, 3D bullet holes, and crouch-peeking/reloading bots.",
-      "tagsTr": [ "1. Şahıs Taktik Eller", "Sprey & Nişan", "İnceleme (F)" ],
-      "tagsEn": [ "FPS Tactical Hands", "Spray & Aim", "Inspect (F)" ]
-    },
-    {
-      "id": "sport_locomotion_overhaul",
+      "id": "cartographic_map_overhaul",
       "category": "visual",
-      "requestedBy": "Spor Mini Oyunları Topluluğu",
-      "titleTr": "Basketbol, Futbol, Voleybol & Teniste Akıcı Koşu Animasyonları!",
-      "titleEn": "Smooth Running & Footwork Across All Sport Mini-Games!",
-      "descriptionTr": "Tüm maçlarda karakterlerin ayak kayması giderildi, şut/pas sonrası koşuya geçişler yumuşatıldı ve rakip NPC'ler ivmeli dönüşlerle çok daha gerçekçi hareket ediyor.",
-      "descriptionEn": "Eliminated foot sliding across Basketball, Football, Volleyball & Tennis, smoothed shot/pass-to-run transitions, and added natural acceleration/braking for all court athletes.",
-      "tagsTr": [ "Sıfır Ayak Kayması", "Akıcı Şut→Koşu", "4 Spor Maçı" ],
-      "tagsEn": [ "Zero Foot Slide", "Smooth Transitions", "4 Sports" ]
+      "requestedBy": "ahmet",
+      "titleTr": "Yepyeni GTA Tarzı Kartografik Harita, Zoom/Kaydırma & GPS Rota Çizgisi!",
+      "titleEn": "All-New Dark Cartographic Map, Zoom/Pan & Street GPS Route Line!",
+      "descriptionTr": "7 mahallenin tamamı, Sultanbeyli Göleti, Aydos Çiftliği, M5 Metro hattı ve tüm sokaklar yüksek çözünürlüklü koyu kartografik haritada! Minimap'e dokunarak tam haritayı aç, yakınlaştır/kaydır, Hızlı Bölgeler'den tek tıkla GPS rotası çiz.",
+      "descriptionEn": "All 7 districts, Sultanbeyli Lake, Aydos Farm, M5 Metro line, and real streets rendered in crisp dark cartography! Tap the minimap to open the full zoom/pan map with road-following GPS routes and quick-jump regions.",
+      "tagsTr": [ "7 Mahalle Tam Harita", "Zoom & Kaydırma", "GPS Rota Çizgisi" ],
+      "tagsEn": [ "Full 7-District Map", "Zoom & Pan", "GPS Route Line" ]
     },
     {
-      "id": "vip_cosmetic_luxury_store",
+      "id": "istanbul_iett_bus_131s",
       "category": "world",
-      "requestedBy": "OurWorld VIP Koleksiyonu",
-      "titleTr": "Yeni VIP Kozmetik & Lüks Mağaza + Bulut Kayıt Yedeği!",
-      "titleEn": "New VIP Cosmetic & Luxury Store + Cloud Save Backup!",
-      "descriptionTr": "Telefon → İstatistikler → VIP Mağaza'dan 4v4 Özel Silah Skinleri, Lüks Garaj & Altın Yat Paketi ve VIP Evcil Hayvan Aksesuarları açılabilir! Ayrıca kurtarma kodlu bulut kaydı ve hedef rehberi eklendi.",
-      "descriptionEn": "Visit Phone -> Stats -> VIP Store for optional permanent 4v4 Tactical Weapon Skins, Luxury Garage & Golden Yacht Pack, and VIP Pet Accessories! Plus recovery-code Cloud Backup and Progression Goals.",
-      "tagsTr": [ "4v4 Silah Skinleri", "Lüks Garaj & Yat", "VIP Evcil Hayvan" ],
-      "tagsEn": [ "4v4 Weapon Skins", "Luxury Garage & Yacht", "VIP Pet Pack" ]
+      "requestedBy": "Ali Buğra",
+      "titleTr": "Mahallemizde 131S İETT Belediye Otobüsü (Bin veya Şoför Ol)!",
+      "titleEn": "131S Istanbul İETT Municipal City Bus (Ride or Drive)!",
+      "descriptionTr": "6 camlı İETT durağı ve mahallede sürekli ring atan ikonik sarı İETT otobüsü eklendi! İstanbulkart (10 ₺) ile yolcu olarak gez ya da direksiyona geçip duraklardan yolcu toplayarak +55–85 ₺/durak kazan!",
+      "descriptionEn": "6 glass İETT bus shelters and an iconic yellow city bus cruising the main avenues! Hop on as a passenger (10 ₺) or take the wheel as an İETT driver to open doors at stops and earn +55–85 ₺ per stop.",
+      "tagsTr": [ "131S Ring Hattı", "6 İETT Durağı", "Yolcu & Şoför Modu" ],
+      "tagsEn": [ "131S Ring Line", "6 Bus Shelters", "Passenger & Driver" ]
     },
     {
-      "id": "your_name_next",
-      "category": "community",
-      "requestedBy": "Sıradaki İsim SEN Olabilirsin",
-      "titleTr": "Fikrini Paylaş, Yeni Sürümde İsmin Yer Alsın!",
-      "titleEn": "Share Your Idea, Get Credited Next Update!",
-      "descriptionTr": "Telefonundaki Öneri sekmesinden oyunda görmek istediğin özelliği ve takma adını yaz. Eklediğimiz her özellikte isteyen oyuncunun adı burada görünür.",
-      "descriptionEn": "Open the Ideas tab in your Phone and tell us what you want built next. Every shipped community feature credits the player right on this screen.",
-      "tagsTr": [ "Canlı Topluluk Panosu", "Doğrudan Geliştiriciye", "İsminle Öne Çık" ],
-      "tagsEn": [ "Live Community Board", "Direct to Developer", "Featured Credit" ]
+      "id": "open_world_gang_turfs",
+      "category": "mechanic",
+      "requestedBy": "İG Dunuzixqw",
+      "titleTr": "Açık Dünya Mahalle Çeteleri & Bölge Savaşları (4 Rakip Çete)!",
+      "titleEn": "Open-World Neighborhood Gangs & Turf Wars (4 Rival Crews)!",
+      "descriptionTr": "Kuzgunlar, Mimar Sinan Kurtları, Metro Gölge ve Aydos Demir Yumruk bölgelerine meydan oku! 2 dalgalı bölge savaşında lideri yen, bayrağı zümrüte çevir, kendi mahalle ekibini kur ve saatlik pasif gelir topla!",
+      "descriptionEn": "Challenge 4 rival Sultanbeyli gangs across the city! Defeat 2-wave turf wars & gang bosses to flip territories to your crew, spawn friendly guards, earn instant bounties, and collect hourly tribute.",
+      "tagsTr": [ "4 Rakip Çete", "2 Dalgalı Boss Savaşı", "Pasif Bölge Geliri" ],
+      "tagsEn": [ "4 Rival Gangs", "2-Wave Boss Wars", "Hourly Tribute" ]
+    },
+    {
+      "id": "park_table_tennis",
+      "category": "mechanic",
+      "requestedBy": "Topluluk Oyuncusu",
+      "titleTr": "Hamidiye Parkı'nda Açık Hava Masa Tenisi (Ping-Pong)!",
+      "titleEn": "Outdoor Park Table Tennis (Ping-Pong) Mini-Game!",
+      "descriptionTr": "Hamidiye Çay Bahçesi & Parkı'na 3B masa tenisi masası eklendi! A/D veya joystick ile konumlan, zamanlamayı tutturup Altın Smash çak, 7 sayılık maçı kazanıp +95 ₺ ödül al.",
+      "descriptionEn": "A brand-new 3D outdoor ping-pong table at Hamidiye Park! Position with A/D or joystick, time your Golden Smash winners, and win first-to-7 matches for +95 ₺.",
+      "tagsTr": [ "7 Sayılık Maç", "Altın Smash", "Gerçekçi Tik-Tak Ses" ],
+      "tagsEn": [ "First to 7", "Golden Smash", "Crisp Ping-Pong Audio" ]
     }
   ]
 }

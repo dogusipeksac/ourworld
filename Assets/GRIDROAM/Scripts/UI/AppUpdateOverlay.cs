@@ -33,6 +33,8 @@ namespace OurWorld.UI
             GameObject canvasGo = new GameObject(info.IsMaintenance ? "OurWorld_MaintenanceGate" : "OurWorld_UpdateGate");
             UnityEngine.Object.DontDestroyOnLoad(canvasGo);
             _activeCanvas = canvasGo;
+            AppUpdateOverlayGuard guard = canvasGo.AddComponent<AppUpdateOverlayGuard>();
+            guard.Configure(ModalLockToken, info.ForceUpdate || info.IsMaintenance);
 
             Canvas canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -229,6 +231,44 @@ namespace OurWorld.UI
             rt.pivot = new Vector2(0.5f, 0f);
             rt.anchoredPosition = new Vector2(0f, bottomOffset);
             rt.sizeDelta = new Vector2(width, height);
+        }
+
+        /// <summary>
+        /// Keeps gameplay modal lock asserted if PlayerModeController initializes after the overlay opens.
+        /// </summary>
+        private sealed class AppUpdateOverlayGuard : MonoBehaviour
+        {
+            private object _lockToken;
+            private bool _lockedController;
+            private bool _isBlocking;
+
+            public void Configure(object lockToken, bool isBlocking)
+            {
+                _lockToken = lockToken;
+                _isBlocking = isBlocking;
+                TryApplyLock();
+            }
+
+            private void Update()
+            {
+                if (!_lockedController)
+                {
+                    TryApplyLock();
+                }
+
+                // Force Update & Maintenance are strictly non-dismissible.
+                if (_isBlocking && PlayerModeController.Instance != null)
+                {
+                    PlayerModeController.Instance.SetModalLock(_lockToken, true);
+                }
+            }
+
+            private void TryApplyLock()
+            {
+                if (_lockToken == null || PlayerModeController.Instance == null) return;
+                PlayerModeController.Instance.SetModalLock(_lockToken, true);
+                _lockedController = true;
+            }
         }
     }
 }

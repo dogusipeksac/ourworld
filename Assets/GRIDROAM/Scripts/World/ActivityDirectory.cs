@@ -177,6 +177,18 @@ namespace OurWorld.World
             }
             Add("ch_night_race", "Gece Yarışı & Drift", "Night Racing & Drift", "120-450 ₺ / yarış", "120-450 ₺ / race", ActivityCategory.Challenge, NightRacingAndDriftManager.AutoMeetPos);
             Add("ch_boating", "Gölet Tekne Turu", "Lake Boating", "250-350 ₺ ödül", "250-350 ₺ rewards", ActivityCategory.Challenge, LakeBoatingManager.BoatDockPos);
+            Add("sport_table_tennis", "Masa Tenisi (Ping-Pong)", "Table Tennis (Ping-Pong)", "Galibiyet 95+ ₺ · Smash +10 ₺", "Win 95+ ₺ · Smash +10 ₺", ActivityCategory.Sport, TableTennisMiniGame.TableCenter);
+            Add("job_iett_bus", "131S İETT Otobüs Şoförlüğü", "131S İETT City Bus Shift", "55-85 ₺ / durak · 6 durak", "55-85 ₺ / stop · 6 stops", ActivityCategory.Job, IstanbulBusSystem.Stops[0].ShelterPos);
+            foreach (NeighborhoodGangTurfManager.GangTurfDef gt in NeighborhoodGangTurfManager.Turfs)
+            {
+                bool cap = NeighborhoodGangTurfManager.IsTurfCaptured(gt.Id);
+                Add(gt.Id,
+                    cap ? $"Bölgen: {gt.DistrictTr}" : $"Çete: {gt.GangNameTr}",
+                    cap ? $"Your Turf: {gt.DistrictEn}" : $"Gang: {gt.GangNameEn}",
+                    cap ? $"Saatte {gt.HourlyTributeTl} ₺ gelir · savun" : $"Ele geçir: +{gt.CaptureRewardTl} ₺ + {gt.HourlyTributeTl} ₺/sa",
+                    cap ? $"{gt.HourlyTributeTl} ₺/h tribute · defend" : $"Capture: +{gt.CaptureRewardTl} ₺ + {gt.HourlyTributeTl} ₺/h",
+                    ActivityCategory.Challenge, gt.Center);
+            }
             foreach (ParkourAndPhotoQuestManager.ParkourCourseDef c in ParkourAndPhotoQuestManager.ParkourCourses)
             {
                 Add("ch_parkour_" + c.NameEn, c.NameTr, c.NameEn, $"İlk seferde {c.RewardTl} ₺", $"{c.RewardTl} ₺ first clear", ActivityCategory.Challenge, c.StartPos);

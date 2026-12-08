@@ -32,8 +32,8 @@
       "valueType": "STRING"
     },
     "update_ios_latest_version_code": {
-      "defaultValue": { "value": "10" },
-      "description": "App Store'daki en güncel iOS buildNumber",
+      "defaultValue": { "value": "18" },
+      "description": "App Store'daki en güncel iOS buildNumber (CFBundleVersion)",
       "valueType": "NUMBER"
     },
     "update_ios_min_required_version_code": {

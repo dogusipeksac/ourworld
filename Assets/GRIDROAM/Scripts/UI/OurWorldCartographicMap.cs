@@ -1,0 +1,525 @@
+using System;
+using UnityEngine;
+
+namespace OurWorld.UI
+{
+    /// <summary>
+    /// Procedural dark-slate cartographic renderer for Sultanbeyli &amp; Hamidiye Mahallesi (GTA V / Apple Maps Dark style).
+    /// Covers the entire 760m x 760m open world (all 7 districts, Sultanbeyli Lake, Aydos Farm, 4v4 Arena, M5 Metro,
+    /// core Hamidiye avenues, and all real Google Maps streets/buildings from HamidiyeGoogleMapsLayout.json).
+    /// </summary>
+    public static class OurWorldCartographicMap
+    {
+        public const float WorldMinX = -380f;
+        public const float WorldMaxX =  380f;
+        public const float WorldMinZ = -380f;
+        public const float WorldMaxZ =  380f;
+        public const float WorldSpan =  760f;
+        public const int TextureSize = 1024;
+
+        private static Texture2D _cachedTexture;
+
+        // Palette — Istanbul Night Slate Cartography
+        private static readonly Color32 ColLandBase       = new Color32(18, 26, 36, 255);
+        private static readonly Color32 ColLandOuter      = new Color32(14, 21, 30, 255);
+        private static readonly Color32 ColUrbanBlock     = new Color32(23, 33, 46, 255);
+        private static readonly Color32 ColParkFill       = new Color32(24, 56, 44, 255);
+        private static readonly Color32 ColParkBorder     = new Color32(36, 82, 64, 255);
+        private static readonly Color32 ColFarmFill       = new Color32(30, 62, 42, 255);
+        private static readonly Color32 ColFarmStrip      = new Color32(42, 74, 46, 255);
+        private static readonly Color32 ColWaterDeep      = new Color32(18, 86, 124, 255);
+        private static readonly Color32 ColWaterShallow   = new Color32(28, 122, 166, 255);
+        private static readonly Color32 ColWaterRim       = new Color32(58, 174, 216, 255);
+        private static readonly Color32 ColPoolWater      = new Color32(46, 186, 224, 255);
+        private static readonly Color32 ColPlaza          = new Color32(42, 52, 66, 255);
+        private static readonly Color32 ColRoadCasing     = new Color32(11, 16, 24, 255);
+        private static readonly Color32 ColRoadLocal      = new Color32(48, 63, 82, 255);
+        private static readonly Color32 ColRoadMajor      = new Color32(72, 92, 116, 255);
+        private static readonly Color32 ColRoadBlvd       = new Color32(88, 108, 134, 255);
+        private static readonly Color32 ColRoadCenterDash = new Color32(158, 174, 194, 255);
+        private static readonly Color32 ColBlvdGoldDash   = new Color32(226, 184, 86, 255);
+        private static readonly Color32 ColMetroLine      = new Color32(218, 56, 68, 255);
+        private static readonly Color32 ColBuildingShadow = new Color32(12, 18, 26, 255);
+        private static readonly Color32 ColBuildingFill   = new Color32(36, 49, 66, 255);
+        private static readonly Color32 ColBuildingRoof   = new Color32(48, 65, 86, 255);
+        private static readonly Color32 ColLandmarkGold   = new Color32(168, 132, 56, 255);
+        private static readonly Color32 ColLandmarkTeal   = new Color32(44, 148, 142, 255);
+        private static readonly Color32 ColLandmarkCoral  = new Color32(182, 82, 58, 255);
+        private static readonly Color32 ColLandmarkStone  = new Color32(126, 114, 96, 255);
+        private static readonly Color32 ColLandmarkIvory  = new Color32(186, 198, 214, 255);
+        private static readonly Color32 ColSportPitch     = new Color32(32, 102, 66, 255);
+        private static readonly Color32 ColTennisCourt    = new Color32(142, 74, 56, 255);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatic()
+        {
+            _cachedTexture = null;
+        }
+
+        public static Vector2 WorldToNormalizedUv(Vector3 worldPos)
+        {
+            float u = (worldPos.x - WorldMinX) / WorldSpan;
+            float v = (worldPos.z - WorldMinZ) / WorldSpan;
+            return new Vector2(u, v);
+        }
+
+        public static Vector3 NormalizedUvToWorld(float u, float v)
+        {
+            return new Vector3(WorldMinX + u * WorldSpan, 0.2f, WorldMinZ + v * WorldSpan);
+        }
+
+        public static Texture2D GetOrBuildTexture()
+        {
+            if (_cachedTexture != null) return _cachedTexture;
+
+            // Prefer pre-baked crisp cartographic asset in Resources if present, else synthesize cleanly on-device (< 40ms).
+            Texture2D prebaked = Resources.Load<Texture2D>("Maps/OurWorldCartographicMap");
+            if (prebaked != null)
+            {
+                _cachedTexture = prebaked;
+                return _cachedTexture;
+            }
+
+            _cachedTexture = BuildTexture(TextureSize);
+            return _cachedTexture;
+        }
+
+        public static Texture2D BuildTexture(int size = TextureSize)
+        {
+            Color32[] px = new Color32[size * size];
+
+            // 1. Base slate terrain with subtle radial depth & grid contour lines
+            float half = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                float dy = (y - half) / half;
+                bool majorGridY = (y % 64) == 0;
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - half) / half;
+                    float r = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy));
+                    Color32 c = Lerp32(ColLandBase, ColLandOuter, r * 0.85f);
+                    if (majorGridY || (x % 64) == 0)
+                    {
+                        c = Blend32(c, new Color32(34, 48, 66, 48));
+                    }
+                    px[y * size + x] = c;
+                }
+            }
+
+            // 2. Urban neighborhood blocks (Hamidiye core + 6 outer districts)
+            FillRectWorld(px, size, -155f, -195f, 155f, 195f, ColUrbanBlock);
+            FillDiscWorld(px, size,  180f,  195f, 66f, ColUrbanBlock); // Abdurrahmangazi
+            FillDiscWorld(px, size,   -6f,  285f, 68f, ColUrbanBlock); // Mehmet Akif M5
+            FillDiscWorld(px, size, -185f,  195f, 66f, ColUrbanBlock); // Hasanpaşa
+            FillDiscWorld(px, size, -185f, -185f, 66f, ColUrbanBlock); // Battalgazi
+            FillDiscWorld(px, size,  -52f, -282f, 66f, ColUrbanBlock); // Mimar Sinan
+            FillDiscWorld(px, size,  238f, -138f, 70f, ColUrbanBlock); // Turgut Reis / Aydos Castle
+
+            // 3. Parks, Green Valleys, Farm & Sports Complex
+            // Sultanbeyli Göleti surrounding grove
+            FillEllipseWorld(px, size, -198f, 0f, 62f, 72f, ColParkBorder);
+            FillEllipseWorld(px, size, -198f, 0f, 58f, 68f, ColParkFill);
+
+            // Aydos Green Valley & Farm (East)
+            FillRectWorld(px, size, 130f, -58f, 246f, 58f, ColParkBorder);
+            FillRectWorld(px, size, 133f, -55f, 243f, 55f, ColFarmFill);
+            for (float fz = -44f; fz <= 44f; fz += 11f)
+            {
+                FillRectWorld(px, size, 152f, fz, 232f, fz + 4.5f, ColFarmStrip);
+            }
+
+            // Hasanpaşa Millet Parkı
+            FillDiscWorld(px, size, -185f, 195f, 52f, ColParkBorder);
+            FillDiscWorld(px, size, -185f, 195f, 49f, ColParkFill);
+
+            // Mimar Sinan Kültür Parkı
+            FillDiscWorld(px, size, -52f, -282f, 52f, ColParkBorder);
+            FillDiscWorld(px, size, -52f, -282f, 49f, ColParkFill);
+
+            // Turgut Reis Aydos Hill Pine Grove
+            FillDiscWorld(px, size, 238f, -138f, 56f, ColParkBorder);
+            FillDiscWorld(px, size, 238f, -138f, 52f, ColParkFill);
+
+            // Hamidiye Çay Bahçesi & Park
+            FillRectWorld(px, size, -35f, 56f, -5f, 84f, ColParkBorder);
+            FillRectWorld(px, size, -33f, 58f, -7f, 82f, ColParkFill);
+
+            // Sports Complex (Football pitch + Tennis court)
+            FillRectWorld(px, size, -52f, -58f, -30f, -8f, ColParkBorder);
+            FillRectWorld(px, size, -49f, -27f, -33f, -10f, ColSportPitch);
+            FillRectWorld(px, size, -49f, -55f, -33f, -31f, ColTennisCourt);
+
+            // Plazas (Kent Meydanı, Saat Kulesi Meydanı, Semt Pazarı)
+            FillRectWorld(px, size, 153f, 180f, 207f, 216f, ColPlaza);  // Abdurrahmangazi Kent Meydanı
+            FillRectWorld(px, size, -28f, 126f, 28f, 154f, ColPlaza);   // Fatih Saat Kulesi Meydanı
+            FillRectWorld(px, size, -208f, -204f, -152f, -164f, ColPlaza); // Battalgazi Semt Pazarı
+
+            // 4. Water Features — Sultanbeyli Lake + Hidden Island + Pier + Swimming Pool + Fountains
+            FillEllipseWorld(px, size, -196f, 0f, 34f, 49f, ColWaterRim);
+            FillEllipseWorld(px, size, -196f, 0f, 31.5f, 46.5f, ColWaterShallow);
+            FillEllipseWorld(px, size, -196f, 0f, 23f, 35f, ColWaterDeep);
+            // Hidden island in lake center
+            FillEllipseWorld(px, size, -197f, 2f, 8.5f, 9.5f, ColParkFill);
+            FillEllipseWorld(px, size, -197f, 2f, 6.0f, 6.8f, ColFarmStrip);
+            // Lake wooden pier (East shore)
+            FillRectWorld(px, size, -172f, -4f, -158f, 4f, ColLandmarkStone);
+
+            // Hamidiye Swimming Pool
+            FillRectWorld(px, size, 4f, -50f, 28f, -29f, ColPlaza);
+            FillRectWorld(px, size, 7f, -47f, 25f, -32f, ColPoolWater);
+
+            // Kent Meydanı & Saat Kulesi Fountains
+            FillDiscWorld(px, size, 180f, 196f, 5.2f, ColPoolWater);
+            FillDiscWorld(px, size, 0f, 136f, 4.5f, ColLandmarkGold);
+
+            // 5. Real Google Maps Hamidiye Streets & Buildings from JSON (Layer A)
+            LayoutDto layout = LoadHamidiyeLayout();
+            if (layout != null && layout.segments != null)
+            {
+                // Draw casings first so intersections merge seamlessly like real vector maps!
+                for (int i = 0; i < layout.segments.Length; i++)
+                {
+                    SegDto s = layout.segments[i];
+                    if (!SegmentNearWorld(s.x0, s.z0, s.x1, s.z1)) continue;
+                    float w = Mathf.Clamp(s.width, 5.5f, 13f);
+                    DrawRoadLineWorld(px, size, s.x0, s.z0, s.x1, s.z1, w + 2.6f, ColRoadCasing);
+                }
+                for (int i = 0; i < layout.segments.Length; i++)
+                {
+                    SegDto s = layout.segments[i];
+                    if (!SegmentNearWorld(s.x0, s.z0, s.x1, s.z1)) continue;
+                    bool major = s.isMajor || s.roadType == 0;
+                    float w = Mathf.Clamp(s.width, 5.5f, 12.5f);
+                    DrawRoadLineWorld(px, size, s.x0, s.z0, s.x1, s.z1, w, major ? ColRoadMajor : ColRoadLocal);
+                }
+            }
+
+            // 6. Core Hamidiye Grid + 10 Connecting Sultanbeyli Boulevards (Layer B & C)
+            RoadDef[] coreRoads = BuildCoreAndDistrictRoads();
+            // Pass 1: Dark road casings
+            for (int i = 0; i < coreRoads.Length; i++)
+            {
+                RoadDef r = coreRoads[i];
+                DrawRoadLineWorld(px, size, r.Ax, r.Az, r.Bx, r.Bz, r.Width + 3.2f, ColRoadCasing);
+            }
+            // Pass 2: Road surface fills
+            for (int i = 0; i < coreRoads.Length; i++)
+            {
+                RoadDef r = coreRoads[i];
+                Color32 fill = r.Tier == 2 ? ColRoadBlvd : (r.Tier == 1 ? ColRoadMajor : ColRoadLocal);
+                DrawRoadLineWorld(px, size, r.Ax, r.Az, r.Bx, r.Bz, r.Width, fill);
+            }
+            // Pass 3: Subtle center-line dashes on boulevards & major roads
+            for (int i = 0; i < coreRoads.Length; i++)
+            {
+                RoadDef r = coreRoads[i];
+                if (r.Tier >= 1)
+                {
+                    DrawDashedLineWorld(px, size, r.Ax, r.Az, r.Bx, r.Bz,
+                        r.Tier == 2 ? 1.5f : 1.1f,
+                        r.Tier == 2 ? ColBlvdGoldDash : ColRoadCenterDash,
+                        dashLen: 9f, gapLen: 7f);
+                }
+            }
+
+            // 7. M5 Metro Line (Istanbul Crimson dashed rail linking Hasanpaşa -> Mehmet Akif -> Kent Meydanı)
+            DrawDashedLineWorld(px, size, -174f, 188f, -6f, 266f, 2.4f, ColMetroLine, dashLen: 10f, gapLen: 6f);
+            DrawDashedLineWorld(px, size, -6f, 266f, 172f, 184f, 2.4f, ColMetroLine, dashLen: 10f, gapLen: 6f);
+            // Metro station dots
+            DrawMetroStationWorld(px, size, -174f, 188f);
+            DrawMetroStationWorld(px, size,   -6f, 266f);
+            DrawMetroStationWorld(px, size,  172f, 184f);
+
+            // 8. Architectural Building Footprints from HamidiyeGoogleMapsLayout.json
+            if (layout != null && layout.buildings != null)
+            {
+                for (int i = 0; i < layout.buildings.Length; i++)
+                {
+                    BldgDto b = layout.buildings[i];
+                    if (b.x < WorldMinX - 20f || b.x > WorldMaxX + 20f || b.z < WorldMinZ - 20f || b.z > WorldMaxZ + 20f)
+                        continue;
+                    DrawBuildingWorld(px, size, b.x, b.z, Mathf.Clamp(b.w, 6f, 24f), Mathf.Clamp(b.d, 6f, 24f), ColBuildingFill, ColBuildingRoof);
+                }
+            }
+
+            // 9. Hero Landmarks & District Buildings (visually recognizable silhouettes!)
+            // Atlas AVM (large amber commercial mall)
+            DrawBuildingWorld(px, size, -116f, -42f, 36f, 44f, ColLandmarkGold, new Color32(204, 166, 78, 255));
+            // Oto Galeri (teal showroom)
+            DrawBuildingWorld(px, size, -115f, 56f, 28f, 22f, ColLandmarkTeal, new Color32(72, 188, 180, 255));
+            // Home No:48 (bright ivory home)
+            DrawBuildingWorld(px, size, -62f, 4f, 15f, 13f, ColLandmarkIvory, new Color32(226, 234, 246, 255));
+            // Hz. Osman Camii (mosque + dome)
+            DrawBuildingWorld(px, size, 81f, -37f, 22f, 22f, ColPlaza, ColBuildingRoof);
+            FillDiscWorld(px, size, 81f, -37f, 7.5f, ColLandmarkTeal);
+            // 4v4 Tactical Arena (tactical coral compound)
+            DrawBuildingWorld(px, size, 96f, -206f, 44f, 36f, ColLandmarkCoral, new Color32(216, 108, 76, 255));
+            // Sultanbeyli Belediyesi Civic Hall
+            DrawBuildingWorld(px, size, 180f, 224f, 32f, 18f, ColLandmarkTeal, ColLandmarkIvory);
+            // Abdurrahmangazi Merkez Camii
+            DrawBuildingWorld(px, size, 218f, 198f, 22f, 22f, ColPlaza, ColBuildingRoof);
+            FillDiscWorld(px, size, 218f, 198f, 7.5f, ColLandmarkTeal);
+            // Aydos Castle Fortress (stone ring + central keep!)
+            FillDiscWorld(px, size, 238f, -138f, 26f, ColLandmarkStone);
+            FillDiscWorld(px, size, 238f, -138f, 19f, ColUrbanBlock);
+            DrawBuildingWorld(px, size, 238f, -138f, 14f, 14f, ColLandmarkGold, ColLandmarkIvory);
+            // Battalgazi Semt Pazarı stalls
+            for (float mx = -196f; mx <= -160f; mx += 12f)
+            {
+                DrawBuildingWorld(px, size, mx, -176f, 8f, 12f, ColLandmarkGold, ColLandmarkCoral);
+            }
+            // Aydos Farm Barn
+            DrawBuildingWorld(px, size, 148f, 0f, 18f, 14f, ColLandmarkCoral, ColLandmarkGold);
+
+            // Core residential block silhouettes along Selman / Mürşit / Atatürk / Petrol Yolu
+            float[] coreBlockZ = { 162f, 114f, 68f, 22f, -26f, -96f, -130f, -166f };
+            float[] coreBlockX = { -118f, -64f, -22f, 26f, 68f, 122f };
+            for (int iz = 0; iz < coreBlockZ.Length; iz++)
+            {
+                for (int ix = 0; ix < coreBlockX.Length; ix++)
+                {
+                    float bx = coreBlockX[ix];
+                    float bz = coreBlockZ[iz];
+                    // Skip parks, mall, gallery, pool, mosque, home footprints
+                    if (bx < -92f && bz > -72f && bz < 72f) continue;
+                    if (bx > -56f && bx < -26f && bz > -60f && bz < -4f) continue;
+                    if (bx > -38f && bx < -4f && bz > 54f && bz < 86f) continue;
+                    if (bx > 0f && bx < 34f && bz > -54f && bz < -24f) continue;
+                    if (bx > 64f && bx < 96f && bz > -56f && bz < -18f) continue;
+                    if (Mathf.Abs(bx - (-62f)) < 14f && Mathf.Abs(bz - 4f) < 14f) continue;
+                    DrawBuildingWorld(px, size, bx, bz, 16f, 12f, ColBuildingFill, ColBuildingRoof);
+                }
+            }
+
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, mipChain: true)
+            {
+                name = "OurWorld_CartographicMap",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                anisoLevel = 4
+            };
+            tex.SetPixels32(px);
+            tex.Apply(updateMipmaps: true, makeNoLongerReadable: false);
+            return tex;
+        }
+
+        private struct RoadDef
+        {
+            public float Ax, Az, Bx, Bz, Width;
+            public int Tier; // 0=local, 1=major, 2=boulevard
+        }
+
+        private static RoadDef[] BuildCoreAndDistrictRoads()
+        {
+            return new[]
+            {
+                // Core East-West Avenues
+                new RoadDef { Ax = -168f, Az =  186f, Bx =  162f, Bz =  186f, Width = 10.5f, Tier = 1 }, // Havadis Sk.
+                new RoadDef { Ax = -182f, Az =  136f, Bx =  176f, Bz =  136f, Width = 14.5f, Tier = 2 }, // Fatih Bulvarı
+                new RoadDef { Ax = -172f, Az =   97f, Bx =  166f, Bz =   97f, Width = 10.5f, Tier = 1 }, // Atatürk Cd.
+                new RoadDef { Ax = -168f, Az =   46f, Bx =  162f, Bz =   46f, Width =  9.5f, Tier = 1 }, // Mürşit Cd.
+                new RoadDef { Ax = -160f, Az =    0f, Bx =  146f, Bz =    0f, Width = 10.0f, Tier = 2 }, // Selman Sk. + Lake/Farm axis
+                new RoadDef { Ax = -168f, Az =  -78f, Bx =  162f, Bz =  -78f, Width = 11.5f, Tier = 2 }, // Petrol Yolu Cd.
+                new RoadDef { Ax = -168f, Az = -114f, Bx =  162f, Bz = -114f, Width =  9.5f, Tier = 1 }, // Aziziye Cd.
+                new RoadDef { Ax = -168f, Az = -146f, Bx =  162f, Bz = -146f, Width =  9.5f, Tier = 1 }, // Zübeyde Hanım Cd.
+                new RoadDef { Ax = -168f, Az = -186f, Bx =  162f, Bz = -186f, Width = 10.5f, Tier = 1 }, // Kadife Sk.
+
+                // Core North-South Avenues
+                new RoadDef { Ax = -148f, Az = -194f, Bx = -148f, Bz =  194f, Width = 10.5f, Tier = 1 }, // Eyyubi Cd.
+                new RoadDef { Ax =  -85f, Az = -194f, Bx =  -85f, Bz =  194f, Width = 11.5f, Tier = 2 }, // Seyyid Kutup Cd.
+                new RoadDef { Ax =    0f, Az = -186f, Bx =    0f, Bz =  186f, Width =  8.5f, Tier = 0 }, // Central Connector
+                new RoadDef { Ax =   99f, Az = -212f, Bx =   99f, Bz =  194f, Width = 11.5f, Tier = 2 }, // Abdülkadir Udeh Cd. + 4v4 Arena
+
+                // 10 Sultanbeyli Connecting Boulevards (exact SultanbeyliDistrictsBuilder coords!)
+                new RoadDef { Ax =   -6f, Az =  186f, Bx =   -6f, Bz =  292f, Width = 12.5f, Tier = 2 }, // Fatih Blv. North -> M5 Metro
+                new RoadDef { Ax =   60f, Az =  186f, Bx =  226f, Bz =  186f, Width = 11.5f, Tier = 2 }, // Havadis -> Abdurrahmangazi
+                new RoadDef { Ax =  138f, Az =   46f, Bx =  138f, Bz =  186f, Width = 10.5f, Tier = 1 }, // Çiftlik -> Abdurrahmangazi
+                new RoadDef { Ax = -225f, Az =  186f, Bx =  -64f, Bz =  186f, Width = 11.5f, Tier = 2 }, // Havadis -> Hasanpaşa
+                new RoadDef { Ax = -142f, Az =   44f, Bx = -142f, Bz =  186f, Width = 10.0f, Tier = 1 }, // NW Ave
+                new RoadDef { Ax = -142f, Az = -186f, Bx = -142f, Bz =  -44f, Width = 10.0f, Tier = 1 }, // SW Ave
+                new RoadDef { Ax = -225f, Az = -186f, Bx =  -64f, Bz = -186f, Width = 11.5f, Tier = 2 }, // Kadife -> Bosna Blv. / Battalgazi
+                new RoadDef { Ax =  -52f, Az = -292f, Bx =  -52f, Bz = -186f, Width = 11.0f, Tier = 2 }, // Kadife -> Mimar Sinan
+                new RoadDef { Ax =  214f, Az = -164f, Bx =  214f, Bz =  -42f, Width = 11.0f, Tier = 1 }, // Çiftlik -> Turgut Reis
+                new RoadDef { Ax =  146f, Az = -148f, Bx =  244f, Bz = -148f, Width = 11.0f, Tier = 2 }, // Demokrasi -> Aydos Castle
+                new RoadDef { Ax =  134f, Az =  174f, Bx =  226f, Bz =  174f, Width = 10.5f, Tier = 1 }, // Abdurrahmangazi Main
+                new RoadDef { Ax =  -52f, Az =  266f, Bx =   46f, Bz =  266f, Width = 10.5f, Tier = 1 }, // Mehmet Akif Metro Plaza Ave
+                new RoadDef { Ax =  -96f, Az = -268f, Bx =   -8f, Bz = -268f, Width = 10.0f, Tier = 1 }, // Mimar Sinan Park Ave
+            };
+        }
+
+        // ---- Lightweight JSON loader for HamidiyeGoogleMapsLayout ----
+        [Serializable] private sealed class SegDto { public float x0, z0, x1, z1, width; public bool isMajor; public int roadType; }
+        [Serializable] private sealed class BldgDto { public float x, z, w, d; }
+        [Serializable] private sealed class LayoutDto { public SegDto[] segments; public BldgDto[] buildings; }
+
+        private static LayoutDto LoadHamidiyeLayout()
+        {
+            TextAsset asset = Resources.Load<TextAsset>("Maps/HamidiyeGoogleMapsLayout");
+            if (asset == null || string.IsNullOrEmpty(asset.text)) return null;
+            try
+            {
+                return JsonUtility.FromJson<LayoutDto>(asset.text);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static bool SegmentNearWorld(float x0, float z0, float x1, float z1)
+        {
+            float pad = 25f;
+            if (Mathf.Max(x0, x1) < WorldMinX - pad || Mathf.Min(x0, x1) > WorldMaxX + pad) return false;
+            if (Mathf.Max(z0, z1) < WorldMinZ - pad || Mathf.Min(z0, z1) > WorldMaxZ + pad) return false;
+            return true;
+        }
+
+        // ---- Crisp Raster Primitives ----
+        private static float WxToPx(float wx, int size) => (wx - WorldMinX) / WorldSpan * (size - 1);
+        private static float WzToPx(float wz, int size) => (wz - WorldMinZ) / WorldSpan * (size - 1);
+
+        private static void DrawMetroStationWorld(Color32[] px, int size, float wx, float wz)
+        {
+            FillDiscWorld(px, size, wx, wz, 7.2f, ColMetroLine);
+            FillDiscWorld(px, size, wx, wz, 4.0f, new Color32(242, 246, 252, 255));
+        }
+
+        private static void DrawBuildingWorld(Color32[] px, int size, float cx, float cz, float w, float d, Color32 fill, Color32 roof)
+        {
+            float hw = w * 0.5f;
+            float hd = d * 0.5f;
+            // Subtle SE drop shadow
+            FillRectWorld(px, size, cx - hw + 1.8f, cz - hd - 1.8f, cx + hw + 1.8f, cz + hd - 1.8f, ColBuildingShadow);
+            FillRectWorld(px, size, cx - hw, cz - hd, cx + hw, cz + hd, fill);
+            if (w > 6f && d > 6f)
+            {
+                FillRectWorld(px, size, cx - hw + 1.6f, cz - hd + 1.6f, cx + hw - 1.6f, cz + hd - 1.6f, roof);
+            }
+        }
+
+        private static void FillRectWorld(Color32[] px, int size, float minX, float minZ, float maxX, float maxZ, Color32 col)
+        {
+            int x0 = Mathf.Clamp(Mathf.FloorToInt(WxToPx(minX, size)), 0, size - 1);
+            int x1 = Mathf.Clamp(Mathf.CeilToInt(WxToPx(maxX, size)), 0, size - 1);
+            int y0 = Mathf.Clamp(Mathf.FloorToInt(WzToPx(minZ, size)), 0, size - 1);
+            int y1 = Mathf.Clamp(Mathf.CeilToInt(WzToPx(maxZ, size)), 0, size - 1);
+            for (int y = y0; y <= y1; y++)
+            {
+                int row = y * size;
+                for (int x = x0; x <= x1; x++) px[row + x] = col;
+            }
+        }
+
+        private static void FillDiscWorld(Color32[] px, int size, float cx, float cz, float radiusM, Color32 col)
+        {
+            FillEllipseWorld(px, size, cx, cz, radiusM, radiusM, col);
+        }
+
+        private static void FillEllipseWorld(Color32[] px, int size, float cx, float cz, float rxM, float rzM, Color32 col)
+        {
+            float pcx = WxToPx(cx, size);
+            float pcy = WzToPx(cz, size);
+            float prx = rxM / WorldSpan * size;
+            float pry = rzM / WorldSpan * size;
+            if (prx < 0.5f || pry < 0.5f) return;
+
+            int x0 = Mathf.Clamp(Mathf.FloorToInt(pcx - prx - 1f), 0, size - 1);
+            int x1 = Mathf.Clamp(Mathf.CeilToInt(pcx + prx + 1f), 0, size - 1);
+            int y0 = Mathf.Clamp(Mathf.FloorToInt(pcy - pry - 1f), 0, size - 1);
+            int y1 = Mathf.Clamp(Mathf.CeilToInt(pcy + pry + 1f), 0, size - 1);
+            float invRx = 1f / prx;
+            float invRy = 1f / pry;
+
+            for (int y = y0; y <= y1; y++)
+            {
+                float ny = (y - pcy) * invRy;
+                float ny2 = ny * ny;
+                int row = y * size;
+                for (int x = x0; x <= x1; x++)
+                {
+                    float nx = (x - pcx) * invRx;
+                    if (nx * nx + ny2 <= 1f)
+                    {
+                        px[row + x] = col;
+                    }
+                }
+            }
+        }
+
+        private static void DrawRoadLineWorld(Color32[] px, int size, float ax, float az, float bx, float bz, float widthM, Color32 col)
+        {
+            float x0 = WxToPx(ax, size);
+            float y0 = WzToPx(az, size);
+            float x1 = WxToPx(bx, size);
+            float y1 = WzToPx(bz, size);
+            float r = Mathf.Max(0.8f, widthM * 0.5f / WorldSpan * size);
+
+            int minX = Mathf.Clamp(Mathf.FloorToInt(Mathf.Min(x0, x1) - r - 1f), 0, size - 1);
+            int maxX = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(x0, x1) + r + 1f), 0, size - 1);
+            int minY = Mathf.Clamp(Mathf.FloorToInt(Mathf.Min(y0, y1) - r - 1f), 0, size - 1);
+            int maxY = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(y0, y1) + r + 1f), 0, size - 1);
+
+            float dx = x1 - x0;
+            float dy = y1 - y0;
+            float lenSq = dx * dx + dy * dy;
+            float rSq = r * r;
+
+            for (int y = minY; y <= maxY; y++)
+            {
+                int row = y * size;
+                for (int x = minX; x <= maxX; x++)
+                {
+                    float t = lenSq > 0.0001f ? Mathf.Clamp01(((x - x0) * dx + (y - y0) * dy) / lenSq) : 0f;
+                    float cx = x0 + dx * t;
+                    float cy = y0 + dy * t;
+                    float ddx = x - cx;
+                    float ddy = y - cy;
+                    if (ddx * ddx + ddy * ddy <= rSq)
+                    {
+                        px[row + x] = col;
+                    }
+                }
+            }
+        }
+
+        private static void DrawDashedLineWorld(
+            Color32[] px, int size,
+            float ax, float az, float bx, float bz,
+            float widthM, Color32 col, float dashLen, float gapLen)
+        {
+            float dx = bx - ax;
+            float dz = bz - az;
+            float dist = Mathf.Sqrt(dx * dx + dz * dz);
+            if (dist < 1f) return;
+            float ux = dx / dist;
+            float uz = dz / dist;
+            float step = dashLen + gapLen;
+            for (float d = 0f; d < dist; d += step)
+            {
+                float end = Mathf.Min(d + dashLen, dist);
+                DrawRoadLineWorld(px, size, ax + ux * d, az + uz * d, ax + ux * end, az + uz * end, widthM, col);
+            }
+        }
+
+        private static Color32 Lerp32(Color32 a, Color32 b, float t)
+        {
+            return new Color32(
+                (byte)Mathf.RoundToInt(Mathf.Lerp(a.r, b.r, t)),
+                (byte)Mathf.RoundToInt(Mathf.Lerp(a.g, b.g, t)),
+                (byte)Mathf.RoundToInt(Mathf.Lerp(a.b, b.b, t)),
+                255);
+        }
+
+        private static Color32 Blend32(Color32 dst, Color32 src)
+        {
+            float a = src.a / 255f;
+            float ia = 1f - a;
+            return new Color32(
+                (byte)Mathf.RoundToInt(src.r * a + dst.r * ia),
+                (byte)Mathf.RoundToInt(src.g * a + dst.g * ia),
+                (byte)Mathf.RoundToInt(src.b * a + dst.b * ia),
+                255);
+        }
+    }
+}

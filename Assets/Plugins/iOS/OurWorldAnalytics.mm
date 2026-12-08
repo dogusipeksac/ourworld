@@ -29,10 +29,14 @@ void OurWorld_AnalyticsInit(void) {
     SEL sel = NSSelectorFromString(@"setAnalyticsCollectionEnabled:");
     if (cls != Nil && [cls respondsToSelector:sel]) {
         ((void (*)(id, SEL, BOOL))objc_msgSend)(cls, sel, YES);
+        NSLog(@"[OurWorld Analytics] FIRAnalytics initialized and enabled.");
+    } else {
+        NSLog(@"[OurWorld Analytics] WARNING: FIRAnalytics class not linked in binary!");
     }
 }
 
 void OurWorld_AnalyticsLogEvent(const char* name, const char* paramsJson) {
+    OurWorldAnalyticsEnsureApp();
     Class cls = NSClassFromString(@"FIRAnalytics");
     SEL sel = NSSelectorFromString(@"logEventWithName:parameters:");
     if (cls == Nil || ![cls respondsToSelector:sel]) return;

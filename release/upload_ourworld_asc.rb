@@ -15,7 +15,7 @@ APP_ID = ENV.fetch("ASC_APP_ID", "6838324963")
 KEY_ID = ENV.fetch("ASC_KEY_ID")
 ISSUER_ID = ENV.fetch("ASC_ISSUER_ID")
 KEY_PATH = ENV.fetch("ASC_KEY_PATH")
-VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.18")
+VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.19")
 BUILD_NUM = ENV["IOS_BUILD_NUMBER"]
 ATTACH_BUILD = ARGV.include?("--attach-build")
 SKIP_SCREENSHOTS = ARGV.include?("--skip-screenshots")
@@ -271,41 +271,41 @@ desc_en = <<~TEXT.strip
 TEXT
 
 whats_new_tr = <<~WN.strip
-  • YENİ CS:GO Hissiyatlı 4v4 Taktik Arena: Eldivenli 1. şahıs taktik kollar, silah çekme, 3 aşamalı şarjör değiştirme ve silah inceleme (F) animasyonları! İlk mermi isabeti, öğrenilebilir sprey kontrolü, yumuşak geri tepme toparlanması, düşmanda kırmızıya dönen dinamik nişangah, 3B mermi delikleri ve çömelerek çatışan/şarjör değiştiren botlar!
-  • YENİ Akıcı Spor Koşu Animasyonları: Basketbol, Futbol, Voleybol ve Tenis maçlarında ayak kayması giderildi, şut/pas sonrası koşuya geçişler yumuşatıldı ve NPC dönüşleri ivmelendirildi.
-  • YENİ VIP Kozmetik & Lüks Mağaza (İsteğe Bağlı, Kalıcı): 4v4 Taktik Arena için 4 özel silah skini, Aracın için VIP metalik boyalar + neon alt aydınlatma + ücretsiz Altın Yat ve Evcil Hayvanın için 3B Altın Taç, Papyon & Kraliyet Kulübesi!
-  • Bulut Kayıt Yedeği, İlerleme Hedefleri & Mobil İyileştirmeler: Kurtarma kodlu bulut yedeği, aktivite rehberi, HUD düzenlemeleri ve performans optimizasyonları.
+  • YENİ GTA Tarzı Kartografik Harita & GPS Rota (ahmet'in isteği): 7 mahallenin tamamını, Gölet, Çiftlik ve M5 Metro hattını gösteren yüksek çözünürlüklü koyu harita! Minimap'e dokunarak açılan yakınlaştırmalı/kaydırmalı tam harita, yol takip eden canlı GPS rota çizgisi, Kuzey (N) pusulası ve Hızlı Bölgeler listesi.
+  • YENİ 131S İETT Belediye Otobüsü (Ali Buğra'nın isteği): Mahallede sürekli turlayan sarı İETT otobüsü ve 6 camlı durak! İstanbulkart ile yolcu olarak gez ya da direksiyona geçip duraklardan yolcu toplayarak +55–85 ₺/durak kazan.
+  • YENİ Açık Dünya Mahalle Çeteleri & Bölge Savaşları (İG Dunuzixqw'nun isteği): 4 rakip çeteye meydan oku, 2 dalgalı Boss savaşını kazanıp bölgeleri ele geçir ve saatlik pasif gelir topla!
+  • YENİ Parkta Masa Tenisi (Ping-Pong): Hamidiye Parkı'nda Altın Smash'li 7 sayılık 1v1 masa tenisi maçları (+95 ₺) ve performans/analitik iyileştirmeleri.
 WN
 
 whats_new_en = <<~WN.strip
-  • NEW CS:GO-Style 4v4 Tactical Arena: Gloved 1st-person hands, snappy weapon draw, 3-stage tactical reload & weapon inspect (F)! Crisp first-shot accuracy, learnable spray pattern, smooth recoil recovery, enemy-red dynamic crosshair, 3D bullet holes & crouch-peeking/reloading bots!
-  • NEW Smooth Sport Running Animations: Eliminated foot sliding across Basketball, Football, Volleyball & Tennis, smoothed shot/pass-to-run transitions, and added natural NPC acceleration/braking.
-  • NEW VIP Cosmetic & Luxury Store (Optional Permanent Packs): Unlock 4 luxury 4v4 weapon skins, mirror-gloss VIP car finishes + neon underglow + free Golden Yacht on Sultanbeyli Lake, and 3D Golden Crown, Bowtie & Royal Pet House for your pet!
-  • Cloud Save Backup, Progression Goals & Mobile Polish: Recovery-code cloud backup, activity directory, HUD layout fixes & mobile performance optimizations.
+  • NEW Dark Cartographic Map & Street GPS Routing (Community Request): Full 7-district Sultanbeyli map with Sultanbeyli Lake, Aydos Farm, and M5 Metro! Tap the minimap for interactive Zoom/Pan, road-following GPS route lines, orbiting North compass & Quick Regions directory.
+  • NEW 131S Istanbul İETT Municipal City Bus (Community Request): An iconic yellow city bus cruising 6 glass bus shelters! Hop on as a passenger or drive the bus yourself to earn +55–85 ₺ per stop.
+  • NEW Open-World Neighborhood Gangs & Turf Wars (Community Request): Challenge 4 rival crews across Sultanbeyli in 2-wave Boss turf wars, flip territories to your crew on the map & collect hourly tribute!
+  • NEW Outdoor Park Table Tennis (Ping-Pong): First-to-7 matches with Golden Smash winners (+95 ₺) at Hamidiye Park, plus stability & analytics upgrades.
 WN
 
 version_locs = {
   "tr" => {
     whatsNew: whats_new_tr,
-    promotionalText: "YENİ CS:GO hissiyatlı 4v4 Taktik Arena, akıcı spor koşu animasyonları, VIP Kozmetik Mağaza ve Bulut Yedek — reklamsız açık dünya!",
+    promotionalText: "YENİ Kartografik Harita & GPS, 131S İETT Otobüsü, Mahalle Çeteleri ve Masa Tenisi — oyuncuların istekleriyle büyüyen reklamsız açık dünya!",
     description: desc_tr,
-    keywords: "sürüş,tamir,balık,tenis,futbol,basketbol,voleybol,yüzme,simülasyon,şehir,mahalle,çevrimdışı,offline",
+    keywords: "sürüş,otobüs,harita,tenis,futbol,basketbol,çete,simülasyon,şehir,mahalle,çevrimdışı,offline",
     supportUrl: "https://dogusipeksac.com",
     marketingUrl: "https://dogusipeksac.com"
   },
   "en-US" => {
     whatsNew: whats_new_en,
-    promotionalText: "NEW CS:GO-style 4v4 Tactical Arena, smooth sport animations, optional VIP Cosmetic Store & Cloud Backup — ad-free open world!",
+    promotionalText: "NEW Dark Cartographic Map & GPS, 131S City Bus, Neighborhood Gang Turfs & Park Table Tennis — ad-free open world!",
     description: desc_en,
-    keywords: "sandbox,garage,car,fishing,tennis,football,basketball,volleyball,swimming,shooting,town,city,offline",
+    keywords: "sandbox,bus,city,gang,pingpong,garage,car,fishing,tennis,football,basketball,town,offline",
     supportUrl: "https://dogusipeksac.com",
     marketingUrl: "https://dogusipeksac.com"
   },
   "en-GB" => {
     whatsNew: whats_new_en,
-    promotionalText: "NEW CS:GO-style 4v4 Tactical Arena, smooth sport animations, optional VIP Cosmetic Store & Cloud Backup — ad-free open world!",
+    promotionalText: "NEW Dark Cartographic Map & GPS, 131S City Bus, Neighborhood Gang Turfs & Park Table Tennis — ad-free open world!",
     description: desc_en,
-    keywords: "istanbul,motor,bisiklet,taksi,pizza,soccer,diving,range,target,crops,market,decor,story,rpg,quest",
+    keywords: "istanbul,bus,metro,taxi,pizza,soccer,diving,pingpong,crops,market,decor,story,rpg,quest",
     supportUrl: "https://dogusipeksac.com",
     marketingUrl: "https://dogusipeksac.com"
   }

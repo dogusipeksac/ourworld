@@ -24,9 +24,9 @@ namespace OurWorld.UI
     {
         public static PhonePanelController Instance { get; private set; }
 
-        public const float ViewWorldMinX = -230f;
-        public const float ViewWorldMinZ = -223f;
-        public const float ViewWorldSpan = 450f;
+        public const float ViewWorldMinX = OurWorldCartographicMap.WorldMinX;
+        public const float ViewWorldMinZ = OurWorldCartographicMap.WorldMinZ;
+        public const float ViewWorldSpan = OurWorldCartographicMap.WorldSpan;
 
         [Header("Root & Tabs")]
         [SerializeField] private GameObject panelRoot;
@@ -191,6 +191,7 @@ namespace OurWorld.UI
             if (tabStatsButton != null) tabStatsButton.onClick.AddListener(() => SelectTab(2));
             BuildFeedbackTab();
             BuildMapLandmarkPinsAndFastTravel();
+            InitMapProSystem();
             BuildActivityLayer();
             BuildStatsQuickActions();
             if (closeButton != null) closeButton.onClick.AddListener(Close);
@@ -433,6 +434,7 @@ namespace OurWorld.UI
         public void SetCustomWaypoint(Vector3 worldPos, string label = null)
         {
             HasCustomWaypoint = true;
+            _customWaypointLabel = label ?? string.Empty;
             CustomWaypointPosition = new Vector3(
                 Mathf.Clamp(worldPos.x, -415f, 415f),
                 0.2f,
@@ -453,6 +455,7 @@ namespace OurWorld.UI
         public void ClearCustomWaypoint()
         {
             HasCustomWaypoint = false;
+            _customWaypointLabel = string.Empty;
             if (clearWaypointButton != null)
             {
                 clearWaypointButton.interactable = false;
@@ -487,11 +490,14 @@ namespace OurWorld.UI
 
         private Vector2 WorldToViewportAnchored(Vector3 worldPos, string markerDebugName = null)
         {
+            if (_mapProBuilt)
+            {
+                return WorldToMapProViewportAnchored(worldPos);
+            }
             if (mapViewportRect == null) return Vector2.zero;
             Rect r = mapViewportRect.rect;
             float rawNx = (worldPos.x - ViewWorldMinX) / ViewWorldSpan;
             float rawNy = (worldPos.z - ViewWorldMinZ) / ViewWorldSpan;
-            // Outer Sultanbeyli districts clamp neatly to the corresponding compass rim of the Hamidiye map view
             float nx = Mathf.Clamp(rawNx, 0.04f, 0.96f);
             float ny = Mathf.Clamp(rawNy, 0.04f, 0.96f);
             return new Vector2((nx - 0.5f) * r.width, (ny - 0.5f) * r.height);
@@ -530,6 +536,7 @@ namespace OurWorld.UI
 
         private void UpdateMapMarkers()
         {
+            TickMapProFrame();
             UpdateActivityPins();
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null && mapPlayerArrow != null)
@@ -686,7 +693,8 @@ namespace OurWorld.UI
                     $"MapLandmarkPin_{i}", mapViewportRect, lm.tr, 13,
                     new Color(0.05f, 0.08f, 0.13f, 0.90f), lm.col, lm.col, out Text pinLbl, () =>
                     {
-                        SetCustomWaypoint(lm.pos);
+                        SetCustomWaypoint(lm.pos, LocalizationService.IsEnglish ? lm.en : lm.tr);
+                        FocusMapOnWorldPoint(lm.pos, zoom: 2.0f);
                         GameFeelAudio.PlayUiClick();
                     });
                 RectTransform prt = (RectTransform)pinBtn.transform;
@@ -1146,9 +1154,9 @@ namespace OurWorld.UI
             if (_callCarLabel != null) _callCarLabel.text = isEnMap ? "Call My Car · Valet (15 ₺)" : "Arabamı Çağır · Vale (15 ₺)";
             if (mapLegendText != null)
             {
-                mapLegendText.text = LocalizationService.Tr(
-                    "ui.phone.legend",
-                    "▲ Konumun\n● Sürülebilir Araçlar\n★ Ek İş Başlangıç Noktaları\n⛽ Sahil Akaryakıt İstasyonu\n◎ Aktif Hedef / Rota");
+                mapLegendText.text = isEnMap
+                    ? "▲ You   ◎ GPS Target   ★ Mission   ● Cars   ━ M5 Metro"
+                    : "▲ Sen   ◎ GPS Hedef   ★ Görev   ● Araçlar   ━ M5 Metro";
             }
 
             RefreshJobsTab();

@@ -1,15 +1,23 @@
 using System;
+#if UNITY_IOS && !UNITY_EDITOR
+using System.Runtime.InteropServices;
+#endif
 using UnityEngine;
 
 namespace OurWorld.Core
 {
     /// <summary>
     /// Platform build versionCode (Android) / CFBundleVersion (iOS) — matches Kube 2026 AppVersionCode.
-    /// Reads Android's live PackageInfo versionCode on device, or Resources/OurWorldBuildInfo.txt on iOS/Editor.
+    /// Reads Android's live PackageInfo versionCode, iOS's live CFBundleVersion, or Resources/OurWorldBuildInfo.txt in Editor.
     /// </summary>
     public static class AppVersionCode
     {
         private const string ResourcePath = "OurWorldBuildInfo";
+
+#if UNITY_IOS && !UNITY_EDITOR
+        [DllImport("__Internal")]
+        private static extern int OurWorld_GetIosBuildNumber();
+#endif
 
         public static int Current
         {
@@ -18,6 +26,9 @@ namespace OurWorld.Core
 #if UNITY_ANDROID && !UNITY_EDITOR
                 int android = ReadAndroidVersionCode();
                 if (android > 0) return android;
+#elif UNITY_IOS && !UNITY_EDITOR
+                int ios = ReadIosBuildNumber();
+                if (ios > 0) return ios;
 #endif
                 return ReadFromResources();
             }
@@ -62,6 +73,21 @@ namespace OurWorld.Core
             int patch = parts.Length > 2 && int.TryParse(parts[2], out int c) ? c : 0;
             return major * 10000 + minor * 100 + patch;
         }
+
+#if UNITY_IOS && !UNITY_EDITOR
+        private static int ReadIosBuildNumber()
+        {
+            try
+            {
+                return OurWorld_GetIosBuildNumber();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[OurWorld] iOS CFBundleVersion okunamadı: {e.Message}");
+                return 0;
+            }
+        }
+#endif
 
 #if UNITY_ANDROID && !UNITY_EDITOR
         private static int ReadAndroidVersionCode()
