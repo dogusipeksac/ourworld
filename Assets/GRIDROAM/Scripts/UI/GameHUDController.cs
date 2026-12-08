@@ -103,6 +103,7 @@ namespace OurWorld.UI
         private Coroutine _bannerRoutine;
         private Coroutine _moneyPopRoutine;
         private Coroutine _dlgAnimRoutine;
+        private GameObject _dlgChoiceRow;
         private Coroutine _failAnimRoutine;
         private Coroutine _hudFadeRoutine;
         private CanvasGroup _hudRootGroup;
@@ -561,6 +562,7 @@ namespace OurWorld.UI
             {
                 MissionManager.Instance.OnObjectiveChanged += HandleObjectiveChanged;
                 MissionManager.Instance.OnDialogueLineShown += HandleDialogueLineShown;
+                MissionManager.Instance.OnDialogueChoicesShown += HandleDialogueChoicesShown;
                 MissionManager.Instance.OnDialogueClosed += HandleDialogueClosed;
                 MissionManager.Instance.OnMissionCompletedBanner += HandleMissionCompletedBanner;
                 MissionManager.Instance.OnMissionFailed += HandleMissionFailed;
@@ -622,6 +624,7 @@ namespace OurWorld.UI
             {
                 MissionManager.Instance.OnObjectiveChanged -= HandleObjectiveChanged;
                 MissionManager.Instance.OnDialogueLineShown -= HandleDialogueLineShown;
+                MissionManager.Instance.OnDialogueChoicesShown -= HandleDialogueChoicesShown;
                 MissionManager.Instance.OnDialogueClosed -= HandleDialogueClosed;
                 MissionManager.Instance.OnMissionCompletedBanner -= HandleMissionCompletedBanner;
                 MissionManager.Instance.OnMissionFailed -= HandleMissionFailed;
@@ -1914,6 +1917,7 @@ namespace OurWorld.UI
 
         private void HandleDialogueLineShown(string speaker, string body)
         {
+            ClearDialogueChoices();
             ApplySubtitleSize();
             if (dialogueSpeakerText != null) dialogueSpeakerText.text = speaker;
             if (dialogueBodyText != null) dialogueBodyText.text = body;
@@ -1923,8 +1927,73 @@ namespace OurWorld.UI
             }
         }
 
+        // Story dialogues that end in a decision (Ch.6 finale, Ch.8 finale, GTA chain M4/M6) wait for
+        // MissionManager.SelectDialogueChoice — without these buttons the player was soft-locked in the dialogue.
+        private void HandleDialogueChoicesShown(DialogueData data)
+        {
+            ClearDialogueChoices();
+            if (data == null || data.choices == null || data.choices.Count == 0 || dialoguePanel == null) return;
+
+            if (!dialoguePanel.activeSelf) AnimateOverlayPanel(dialoguePanel, opening: true, ref _dlgAnimRoutine);
+            if (dialogueContinueButton != null) dialogueContinueButton.gameObject.SetActive(false);
+
+            Transform host = dialogueContinueButton != null ? dialogueContinueButton.transform.parent : dialoguePanel.transform;
+            _dlgChoiceRow = new GameObject("DialogueChoiceRow", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            _dlgChoiceRow.transform.SetParent(host, false);
+            RectTransform rowRt = (RectTransform)_dlgChoiceRow.transform;
+            if (dialogueContinueButton != null)
+            {
+                RectTransform contRt = (RectTransform)dialogueContinueButton.transform;
+                rowRt.anchorMin = contRt.anchorMin;
+                rowRt.anchorMax = contRt.anchorMax;
+                rowRt.pivot = contRt.pivot;
+                rowRt.anchoredPosition = contRt.anchoredPosition;
+            }
+            else
+            {
+                rowRt.anchorMin = rowRt.anchorMax = rowRt.pivot = new Vector2(0.5f, 0f);
+                rowRt.anchoredPosition = new Vector2(0f, 16f);
+            }
+            rowRt.sizeDelta = new Vector2(560f, 64f * data.choices.Count);
+            VerticalLayoutGroup vl = _dlgChoiceRow.GetComponent<VerticalLayoutGroup>();
+            vl.spacing = 8f;
+            vl.childAlignment = TextAnchor.LowerCenter;
+            vl.childControlWidth = vl.childControlHeight = true;
+            vl.childForceExpandWidth = true;
+            vl.childForceExpandHeight = false;
+
+            for (int i = 0; i < data.choices.Count; i++)
+            {
+                DialogueChoice choice = data.choices[i];
+                string label = LocalizationService.Tr(choice.labelKey, choice.labelKey);
+                Button b = OurWorldUiKit.CreatePillButton(
+                    "DialogueChoice_" + (i + 1), _dlgChoiceRow.transform, $"{i + 1}. {label}", 20,
+                    i == 0 ? OurWorldUiKit.SurfaceActive : OurWorldUiKit.SurfaceBg,
+                    OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _,
+                    () =>
+                    {
+                        ClearDialogueChoices();
+                        MissionManager.Instance?.SelectDialogueChoice(choice);
+                    });
+                LayoutElement le = b.gameObject.GetComponent<LayoutElement>() ?? b.gameObject.AddComponent<LayoutElement>();
+                le.minHeight = le.preferredHeight = 56f;
+            }
+        }
+
+        private void ClearDialogueChoices()
+        {
+            if (_dlgChoiceRow != null)
+            {
+                Destroy(_dlgChoiceRow);
+                _dlgChoiceRow = null;
+            }
+            if (dialogueContinueButton != null && !dialogueContinueButton.gameObject.activeSelf)
+                dialogueContinueButton.gameObject.SetActive(true);
+        }
+
         private void HandleDialogueClosed()
         {
+            ClearDialogueChoices();
             if (dialoguePanel != null && dialoguePanel.activeSelf)
             {
                 AnimateOverlayPanel(dialoguePanel, opening: false, ref _dlgAnimRoutine);

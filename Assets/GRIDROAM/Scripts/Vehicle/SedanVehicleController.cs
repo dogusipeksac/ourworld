@@ -938,12 +938,13 @@ namespace OurWorld.Vehicle
                     Vector3 swPos = steeringWheelTransform.localPosition;
                     GameObject dashGlow = GameObject.CreatePrimitive(PrimitiveType.Quad);
                     dashGlow.name = "Cockpit_GaugeGlow";
+                    Collider dc = dashGlow.GetComponent<Collider>();
+                    if (dc != null) DestroyImmediate(dc); // before parenting under the dynamic Rigidbody (deferred Destroy logs a concave-MeshCollider error)
                     dashGlow.transform.SetParent(bodyVisualRoot, false);
                     dashGlow.transform.localPosition = new Vector3(swPos.x, swPos.y + 0.055f, swPos.z + 0.22f);
                     dashGlow.transform.localRotation = Quaternion.Euler(10f, 180f, 0f);
                     dashGlow.transform.localScale = new Vector3(0.26f, 0.072f, 1f);
-                    Collider dc = dashGlow.GetComponent<Collider>();
-                    if (dc != null) Destroy(dc);
+
                     Renderer dr = dashGlow.GetComponent<Renderer>();
                     if (dr != null)
                     {
@@ -953,12 +954,13 @@ namespace OurWorld.Vehicle
 
                     GameObject navGlow = GameObject.CreatePrimitive(PrimitiveType.Quad);
                     navGlow.name = "Cockpit_NavGlow";
+                    Collider nc = navGlow.GetComponent<Collider>();
+                    if (nc != null) DestroyImmediate(nc); // before parenting under the dynamic Rigidbody (deferred Destroy logs a concave-MeshCollider error)
                     navGlow.transform.SetParent(bodyVisualRoot, false);
                     navGlow.transform.localPosition = new Vector3(0.02f, swPos.y + 0.055f, swPos.z + 0.21f);
                     navGlow.transform.localRotation = Quaternion.Euler(8f, 180f, 0f);
                     navGlow.transform.localScale = new Vector3(0.19f, 0.105f, 1f);
-                    Collider nc = navGlow.GetComponent<Collider>();
-                    if (nc != null) Destroy(nc);
+
                     Renderer nr = navGlow.GetComponent<Renderer>();
                     if (nr != null)
                     {

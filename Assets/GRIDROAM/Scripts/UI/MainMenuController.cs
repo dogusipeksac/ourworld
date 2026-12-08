@@ -967,9 +967,101 @@ namespace OurWorld.UI
                 ShootingRangeHud.Instance.CloseArmory();
                 return;
             }
-            if (PlayerModeController.Instance != null && PlayerModeController.Instance.IsModalLocked) return;
+            if (LakeBoatingManager.Instance != null && LakeBoatingManager.Instance.IsBoating)
+            {
+                LakeBoatingManager.Instance.ExitBoatToPier();
+                return;
+            }
+            if (MosquePrayerInteractable.IsPlayerPraying)
+            {
+                MosquePrayerInteractable.CancelActivePrayerIfAny();
+                return;
+            }
+            if (IstanbulBusSystem.Instance != null && IstanbulBusSystem.Instance.IsPlayerOnBus &&
+                (PlayerModeController.Instance == null || !PlayerModeController.Instance.IsModalLocked))
+            {
+                IstanbulBusSystem.Instance.ExitBus();
+                return;
+            }
+            if (LakeFishingController.Instance != null && LakeFishingController.Instance.IsFishing)
+            {
+                LakeFishingController.Instance.StopFishing();
+                return;
+            }
+            MissionManager mm = MissionManager.Instance;
+            if (mm != null && mm.IsFailed)
+            {
+                // Back on the "Mission failed" card = "Free Roam (Cancel)" (same as its button, which also closes the card)
+                GameObject failExit = GameObject.Find("Btn_FailExitFreeRoam");
+                Button failBtn = failExit != null ? failExit.GetComponent<Button>() : null;
+                if (failBtn != null && failBtn.isActiveAndEnabled) failBtn.onClick.Invoke();
+                else mm.CancelActiveMission(notifyToast: true);
+                return;
+            }
+            if (mm != null && mm.IsDialoguePlaying)
+            {
+                InputHub.Instance?.TriggerTouchContinueDialogue();
+                return;
+            }
+            if (PlayerModeController.Instance != null && PlayerModeController.Instance.IsModalLocked)
+            {
+                // Any other modal (bus choice, ATM, NPC chat, shops...): Back presses its topmost visible dismiss button.
+                TryInvokeTopmostDismissButton();
+                return;
+            }
 
             OpenMenu(asPauseMenu: true, instant: false);
+        }
+
+        private static readonly string[] DismissButtonWords = { "close", "cancel", "exit", "back", "kapat", "vazgec", "vazgeç", "leave" };
+
+        private bool TryInvokeTopmostDismissButton()
+        {
+            // 1) Prefer a dismiss button that belongs to the component holding the modal lock.
+            PlayerModeController pmc = PlayerModeController.Instance;
+            if (pmc != null)
+            {
+                foreach (object owner in new List<object>(pmc.ActiveModalLocks))
+                {
+                    if (!(owner is Component comp) || comp == null) continue;
+                    Button own = FindDismissButton(comp.GetComponentsInChildren<Button>(false));
+                    if (own != null)
+                    {
+                        own.onClick.Invoke();
+                        return true;
+                    }
+                }
+            }
+
+            // 2) Otherwise the dismiss button on the top-most canvas.
+            Button best = FindDismissButton(FindObjectsByType<Button>(FindObjectsInactive.Exclude, FindObjectsSortMode.None));
+            if (best == null) return false;
+            best.onClick.Invoke();
+            return true;
+        }
+
+        private Button FindDismissButton(Button[] candidates)
+        {
+            Button best = null;
+            int bestOrder = int.MinValue;
+            foreach (Button b in candidates)
+            {
+                if (b == null || !b.isActiveAndEnabled || !b.interactable) continue;
+                if (_canvasObj != null && b.transform.IsChildOf(_canvasObj.transform)) continue;
+                string n = b.name.ToLowerInvariant();
+                if (n.Contains("mainmenu")) continue;
+                bool match = false;
+                for (int i = 0; i < DismissButtonWords.Length && !match; i++) match = n.Contains(DismissButtonWords[i]);
+                if (!match) continue;
+                Canvas c = b.GetComponentInParent<Canvas>();
+                int order = c != null ? c.rootCanvas.sortingOrder : 0;
+                if (order > bestOrder)
+                {
+                    bestOrder = order;
+                    best = b;
+                }
+            }
+            return best;
         }
 
         private void HandleLanguageChanged(string _)

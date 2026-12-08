@@ -65,6 +65,7 @@ namespace OurWorld.Player
         public bool IsDriving => CurrentMode == ControlMode.Driving;
         public bool IsSeated => CurrentMode == ControlMode.Seated;
         public bool IsModalLocked => _dialogueActive || _modalLocks.Count > 0;
+        public IEnumerable<object> ActiveModalLocks => _modalLocks;
         public bool HasVehicleKeys => SaveManager.Instance != null && SaveManager.Instance.Data.hasVehicleKeys;
         public PlayerFootController FootController => footController;
         public SedanVehicleController PlayerSedan => playerSedan;
