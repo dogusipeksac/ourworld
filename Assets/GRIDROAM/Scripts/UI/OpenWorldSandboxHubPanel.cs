@@ -250,7 +250,7 @@ namespace OurWorld.UI
         {
             bool en = LocalizationService.IsEnglish;
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            _titleText.text = en ? "SULTANBEYLİ OPEN-WORLD SANDBOX HUB  (Key: O)" : "SULTANBEYLİ AÇIK DÜNYA MERKEZİ  (Tuş: O)";
+            _titleText.text = en ? "SULTANBEYLİ CITY HUB" : "SULTANBEYLİ ŞEHİR MERKEZİ";
             _balanceText.text = $"₺ {(d != null ? d.money : 0)}";
 
             string[] namesTr = { "Olay & Ulaşım", "Yarış & Tekne", "İşletmeler", "Emlak", "Sosyal & Evcil", "Keşif & Foto" };

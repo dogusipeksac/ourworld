@@ -106,14 +106,15 @@ namespace OurWorld.UI
             {
                 PlayerModeController pm = PlayerModeController.Instance;
                 bool wanted = OurWorld.World.PoliceWantedSystem.Instance != null && OurWorld.World.PoliceWantedSystem.Instance.IsWanted;
-                bool showPhotoBtn = !_inPhotoMode && !wanted && pm != null && pm.CurrentMode == ControlMode.OnFoot;
+                bool inSport = pm != null && (pm.CurrentMode == ControlMode.ArenaSport || pm.CurrentMode == ControlMode.Tennis);
+                bool showPhotoBtn = !_inPhotoMode && !wanted && !inSport && pm != null && pm.CurrentMode == ControlMode.OnFoot;
                 if (_photoBtnObject.activeSelf != showPhotoBtn)
                 {
                     _photoBtnObject.SetActive(showPhotoBtn);
                 }
                 if (_cityHubBtnObject != null)
                 {
-                    bool showHub = !_inPhotoMode && pm != null && !pm.IsModalLocked && !MainMenuController.IsMenuActive;
+                    bool showHub = !_inPhotoMode && !inSport && pm != null && !pm.IsModalLocked && !MainMenuController.IsMenuActive;
                     if (_cityHubBtnObject.activeSelf != showHub) _cityHubBtnObject.SetActive(showHub);
                 }
             }
@@ -143,18 +144,20 @@ namespace OurWorld.UI
             rt.anchorMin = new Vector2(0f, 0f);
             rt.anchorMax = new Vector2(0f, 0f);
             rt.pivot = new Vector2(0f, 0f);
-            rt.anchoredPosition = new Vector2(30f, 240f);
-            rt.sizeDelta = new Vector2(426f, 58f);
+            rt.anchoredPosition = new Vector2(30f, 232f);
+            rt.sizeDelta = new Vector2(368f, 48f);
 
             HorizontalLayoutGroup hlg = bar.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 8f;
+            hlg.spacing = 6f;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = true;
             hlg.childForceExpandHeight = true;
 
-            OurWorldUiKit.CreatePillButton("Btn_CarHorn", bar.transform, "Korna", 18,
-                OurWorldUiKit.SurfaceBg, OurWorldUiKit.AccentGold, OurWorldUiKit.BorderSubtle, out _hornLabel, () =>
+            Color softPillBg = new Color(0.055f, 0.082f, 0.130f, 0.72f);
+
+            OurWorldUiKit.CreatePillButton("Btn_CarHorn", bar.transform, "Korna", 16,
+                softPillBg, OurWorldUiKit.AccentGold, OurWorldUiKit.BorderSubtle, out _hornLabel, () =>
                 {
                     PlayerModeController mode = PlayerModeController.Instance;
                     if (mode != null && mode.IsDriving && mode.CurrentVehicle != null)
@@ -163,8 +166,8 @@ namespace OurWorld.UI
                     }
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_CarRadio", bar.transform, "Radyo", 18,
-                OurWorldUiKit.SurfaceBg, OurWorldUiKit.AccentTeal, OurWorldUiKit.BorderSubtle, out _radioLabel, () =>
+            OurWorldUiKit.CreatePillButton("Btn_CarRadio", bar.transform, "Radyo", 16,
+                softPillBg, OurWorldUiKit.AccentTeal, OurWorldUiKit.BorderSubtle, out _radioLabel, () =>
                 {
                     PlayerModeController mode = PlayerModeController.Instance;
                     if (mode != null && mode.IsDriving && mode.CurrentVehicle != null)
@@ -173,8 +176,8 @@ namespace OurWorld.UI
                     }
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_CarLights", bar.transform, "Far", 18,
-                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _lightsLabel, () =>
+            OurWorldUiKit.CreatePillButton("Btn_CarLights", bar.transform, "Far", 16,
+                softPillBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _lightsLabel, () =>
                 {
                     PlayerModeController mode = PlayerModeController.Instance;
                     if (mode != null && mode.IsDriving && mode.CurrentVehicle != null)
@@ -183,8 +186,8 @@ namespace OurWorld.UI
                     }
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_DriveCam", bar.transform, "Kam", 18,
-                OurWorldUiKit.SurfaceBg, new Color(0.54f, 0.88f, 1.0f), OurWorldUiKit.BorderSubtle, out _driveCamLabel, () =>
+            OurWorldUiKit.CreatePillButton("Btn_DriveCam", bar.transform, "Kam", 16,
+                softPillBg, new Color(0.54f, 0.88f, 1.0f), OurWorldUiKit.BorderSubtle, out _driveCamLabel, () =>
                 {
                     OurWorld.Input.InputHub.Instance?.TriggerTouchCycleCamera();
                 });
@@ -202,30 +205,32 @@ namespace OurWorld.UI
             rt.anchorMin = new Vector2(0.5f, 0f);
             rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.anchoredPosition = new Vector2(0f, 18f);
-            rt.sizeDelta = new Vector2(456f, 62f);
+            rt.anchoredPosition = new Vector2(0f, 14f);
+            rt.sizeDelta = new Vector2(306f, 44f);
 
             HorizontalLayoutGroup hlg = bar.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 10f;
+            hlg.spacing = 8f;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = true;
             hlg.childForceExpandHeight = true;
 
-            OurWorldUiKit.CreatePillButton("Btn_CrouchSlide", bar.transform, "Eğil / Kay", 20,
-                OurWorldUiKit.SurfaceBg, OurWorldUiKit.AccentTeal, OurWorldUiKit.BorderSubtle, out _footCrouchLabel, () =>
+            Color calmTacticalBg = new Color(0.055f, 0.082f, 0.130f, 0.68f);
+
+            OurWorldUiKit.CreatePillButton("Btn_CrouchSlide", bar.transform, "Eğil", 15,
+                calmTacticalBg, OurWorldUiKit.AccentTeal, OurWorldUiKit.BorderSubtle, out _footCrouchLabel, () =>
                 {
                     OurWorld.Input.InputHub.Instance?.TriggerTouchCrouchSlide();
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_DodgeRoll", bar.transform, "Takla", 20,
-                OurWorldUiKit.SurfaceBg, OurWorldUiKit.AccentGold, OurWorldUiKit.BorderSubtle, out _footDodgeLabel, () =>
+            OurWorldUiKit.CreatePillButton("Btn_DodgeRoll", bar.transform, "Takla", 15,
+                calmTacticalBg, OurWorldUiKit.AccentGold, OurWorldUiKit.BorderSubtle, out _footDodgeLabel, () =>
                 {
                     OurWorld.Input.InputHub.Instance?.TriggerTouchDodgeRoll();
                 });
 
-            OurWorldUiKit.CreatePillButton("Btn_FootCam", bar.transform, "Kamera", 20,
-                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _footCamLabel, () =>
+            OurWorldUiKit.CreatePillButton("Btn_FootCam", bar.transform, "Kam", 15,
+                calmTacticalBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _footCamLabel, () =>
                 {
                     OurWorld.Input.InputHub.Instance?.TriggerTouchCycleCamera();
                 });
@@ -234,32 +239,33 @@ namespace OurWorld.UI
         private void BuildPhotoModeControls(Transform hudRoot)
         {
             Transform safeArea = hudRoot.Find("SafeAreaRoot") ?? hudRoot;
+            Color toolbarPillBg = new Color(0.055f, 0.082f, 0.130f, 0.86f);
 
-            Button photoBtn = OurWorldUiKit.CreatePillButton("Btn_PhotoMode", safeArea, "Foto", 20,
-                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _photoBtnLabel, EnterPhotoMode);
+            Button photoBtn = OurWorldUiKit.CreatePillButton("Btn_PhotoMode", safeArea, "Foto", 15,
+                toolbarPillBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _photoBtnLabel, EnterPhotoMode);
             _photoBtnObject = photoBtn.gameObject;
             RectTransform prt = (RectTransform)photoBtn.transform;
             prt.anchorMin = new Vector2(1f, 1f);
             prt.anchorMax = new Vector2(1f, 1f);
             prt.pivot = new Vector2(1f, 1f);
-            prt.anchoredPosition = new Vector2(-20f, -186f);
-            prt.sizeDelta = new Vector2(164f, 58f);
+            prt.anchoredPosition = new Vector2(-254f, -100f);
+            prt.sizeDelta = new Vector2(72f, 46f);
 
-            // 1-Tap Illustrated "Şehir / City Hub" button beside Photo Mode!
-            Button hubBtn = OurWorldUiKit.CreatePillButton("Btn_OpenWorldCityHub", safeArea, "Şehir", 19,
-                OurWorldUiKit.SurfaceActive, OurWorldUiKit.AccentGold, OurWorldUiKit.AccentTeal, out _cityHubBtnLabel, () =>
+            // Compact 1-Tap "Şehir / City" chip in the single Top-Right 4-Chip Toolbar!
+            Button hubBtn = OurWorldUiKit.CreatePillButton("Btn_OpenWorldCityHub", safeArea, "Şehir", 15,
+                toolbarPillBg, OurWorldUiKit.AccentGold,
+                new Color(OurWorldUiKit.AccentTeal.r, OurWorldUiKit.AccentTeal.g, OurWorldUiKit.AccentTeal.b, 0.40f),
+                out _cityHubBtnLabel, () =>
                 {
                     OpenWorldSandboxHubPanel.OpenToTab(0);
                 });
-            OurWorldItemIcons.AttachLeftIconBadge(hubBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.RaceFlag), 36f, 8f, OurWorldUiKit.AccentTeal);
-            _cityHubBtnLabel.rectTransform.offsetMin = new Vector2(48f, 2f);
             _cityHubBtnObject = hubBtn.gameObject;
             RectTransform hrt = (RectTransform)hubBtn.transform;
             hrt.anchorMin = new Vector2(1f, 1f);
             hrt.anchorMax = new Vector2(1f, 1f);
             hrt.pivot = new Vector2(1f, 1f);
-            hrt.anchoredPosition = new Vector2(-194f, -186f);
-            hrt.sizeDelta = new Vector2(162f, 58f);
+            hrt.anchoredPosition = new Vector2(-175f, -100f);
+            hrt.sizeDelta = new Vector2(72f, 46f);
 
             // Dedicated minimal exit button on its own safe-area overlay canvas so it stays visible while HUD is hidden!
             GameObject cGo = new GameObject("PhotoModeExitCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -328,19 +334,19 @@ namespace OurWorld.UI
         {
             bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
             if (_hornLabel != null) _hornLabel.text = isEn ? "Horn" : "Korna";
-            if (_radioLabel != null) _radioLabel.text = isEn ? "FM Radio" : "FM Radyo";
-            if (_lightsLabel != null) _lightsLabel.text = isEn ? "Lights" : "Farlar";
+            if (_radioLabel != null) _radioLabel.text = isEn ? "Radio" : "Radyo";
+            if (_lightsLabel != null) _lightsLabel.text = isEn ? "Lights" : "Far";
             bool fp = _camRig != null && _camRig.IsFirstPerson;
             string camBtnText = fp
-                ? (isEn ? "1st Person" : "1. Şahıs")
-                : (isEn ? "3rd Person" : "3. Şahıs");
+                ? (isEn ? "FPS" : "1Ş")
+                : (isEn ? "Cam" : "Kam");
             if (_driveCamLabel != null) _driveCamLabel.text = camBtnText;
-            if (_footCrouchLabel != null) _footCrouchLabel.text = isEn ? "Crouch/Slide" : "Eğil / Kay";
-            if (_footDodgeLabel != null) _footDodgeLabel.text = isEn ? "Dodge Roll" : "Takla";
+            if (_footCrouchLabel != null) _footCrouchLabel.text = isEn ? "Crouch" : "Eğil";
+            if (_footDodgeLabel != null) _footDodgeLabel.text = isEn ? "Roll" : "Takla";
             if (_footCamLabel != null) _footCamLabel.text = camBtnText;
             if (_photoBtnLabel != null) _photoBtnLabel.text = isEn ? "Photo" : "Foto";
             if (_cityHubBtnLabel != null) _cityHubBtnLabel.text = isEn ? "City" : "Şehir";
-            if (_photoExitLabel != null) _photoExitLabel.text = isEn ? "✕ Exit Photo Mode" : "✕ Fotoğraf Modundan Çık";
+            if (_photoExitLabel != null) _photoExitLabel.text = isEn ? "✕ Exit Photo" : "✕ Çık";
             if (_photoSnapLabel != null) _photoSnapLabel.text = isEn ? "Snap Photo" : "Fotoğraf Çek";
         }
 

@@ -280,6 +280,10 @@ namespace OurWorld.World
         }
 
         private float _nextLayout;
+        private string _lastShownGoalId;
+        private int _lastShownGoalCur = -1;
+        private float _showCardUntil = -1f;
+        private bool _wasAllowed;
 
         private void Update()
         {
@@ -344,7 +348,7 @@ namespace OurWorld.World
             RectTransform parent = _card.parent as RectTransform;
             if (parent == null) return false;
             Rect pr = parent.rect;
-            const float margin = 20f, gap = 8f;
+            const float margin = 18f, gap = 8f;
             float w = _card.sizeDelta.x, h = _card.sizeDelta.y;
             float right = pr.xMax - margin, left = right - w;
             float top = pr.yMax - margin;
@@ -396,13 +400,13 @@ namespace OurWorld.World
             _card.anchorMin = new Vector2(1f, 1f);
             _card.anchorMax = new Vector2(1f, 1f);
             _card.pivot = new Vector2(1f, 1f);
-            _card.sizeDelta = new Vector2(336f, 56f);
-            // Strictly stacked below StatusCard (-14..-108), Menu/Bag (-116..-178), and CityHub/Photo (-186..-244)
-            _card.anchoredPosition = new Vector2(-20f, -252f);
+            _card.sizeDelta = new Vector2(308f, 48f);
+            // Aligned flush under StatusCard (-14..-94) and the single Top-Right 4-Chip Toolbar (-100..-146)
+            _card.anchoredPosition = new Vector2(-18f, -154f);
             Image bg = go.GetComponent<Image>();
             bg.sprite = OurWorldUiKit.SubCardSprite;
             bg.type = Image.Type.Sliced;
-            bg.color = new Color(0.06f, 0.08f, 0.12f, 0.84f);
+            bg.color = new Color(0.055f, 0.082f, 0.130f, 0.80f);
             OurWorldUiKit.AddHairlineBorder(go.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(OurWorldUiKit.AccentGold.r, OurWorldUiKit.AccentGold.g, OurWorldUiKit.AccentGold.b, 0.28f));
             go.GetComponent<Button>().onClick.AddListener(() =>
             {
@@ -444,12 +448,32 @@ namespace OurWorld.World
             if (_card == null) return;
             bool wanted = PoliceWantedSystem.Instance != null && PoliceWantedSystem.Instance.IsWanted;
             ProgressionGoals.GoalDef g = ProgressionGoals.NextGoal();
-            SetCardVisible(g != null && allowed && !wanted);
-            if (g == null || !_card.gameObject.activeSelf) return;
+            if (!allowed || wanted || g == null)
+            {
+                _wasAllowed = allowed;
+                SetCardVisible(false);
+                return;
+            }
+
+            int cur = Mathf.Min(g.Current(), g.Target);
+            bool newlyAllowed = allowed && !_wasAllowed;
+            _wasAllowed = allowed;
+
+            // Show NextGoalCard non-intrusively for 8s on world entry or whenever goal progress changes, then auto-hide!
+            if (newlyAllowed || g.Id != _lastShownGoalId || cur != _lastShownGoalCur)
+            {
+                _lastShownGoalId = g.Id;
+                _lastShownGoalCur = cur;
+                _showCardUntil = Time.unscaledTime + 8.0f;
+            }
+
+            bool showNow = Time.unscaledTime <= _showCardUntil;
+            SetCardVisible(showNow);
+            if (!showNow || !_card.gameObject.activeSelf) return;
+
             bool en = LocalizationService.IsEnglish;
             float p = ProgressionGoals.Progress01(g);
-            _title.text = (en ? "★ Next: " : "★ Hedef: ") + g.Name;
-            int cur = Mathf.Min(g.Current(), g.Target);
+            _title.text = (en ? "★ Goal: " : "★ Hedef: ") + g.Name;
             _value.text = $"{ProgressionGoals.FormatValue(g, cur)} / {ProgressionGoals.FormatValue(g, g.Target)}" + (g.Reward > 0 ? $" · +{g.Reward}₺" : string.Empty);
             RectTransform frt = _fill.rectTransform;
             frt.anchorMax = new Vector2(Mathf.Max(0.04f, p), 1f);

@@ -281,7 +281,7 @@ namespace OurWorld.UI
         {
             bool isEn = IsEnglish();
 
-            if (_eyebrowText != null) _eyebrowText.text = Tr("ui.menu.eyebrow", "İSTANBUL  ·  SULTANBEYLİ  ·  HAMİDİYE");
+            if (_eyebrowText != null) _eyebrowText.text = isEn ? "SULTANBEYLİ · ISTANBUL" : "SULTANBEYLİ · İSTANBUL";
             if (_brandTitleText != null) _brandTitleText.text = Tr("ui.menu.title", "BİZİM DÜNYAMIZ");
             if (_brandSubtitleText != null) _brandSubtitleText.text = Tr("ui.menu.subtitle", "Yaşayan Açık Dünya · Mahalle Yaşamı");
             ApplyBrandLogoForLanguage();
@@ -300,43 +300,24 @@ namespace OurWorld.UI
             }
             if (_primaryPlayChipLabel != null)
             {
-                _primaryPlayChipLabel.text = IsPauseMode
-                    ? (isEn ? "RESUME ›" : "DÖN ›")
-                    : (isEn ? "PLAY ›" : "BAŞLA ›");
-            }
-
-            if (_sectionLabelText != null)
-            {
-                _sectionLabelText.text = isEn ? "EXPLORE & MANAGE" : "MENÜ SEÇENEKLERİ";
+                _primaryPlayChipLabel.text = "›";
             }
 
             if (_navDistrictsLabel != null)
             {
                 _navDistrictsLabel.text = IsPauseMode
-                    ? Tr("ui.menu.nav_fast_travel", "Bölgeye Işınlan")
-                    : Tr("ui.menu.nav_districts", "Bölge Seç & Başla");
-            }
-            if (_navDistrictsSubLabel != null)
-            {
-                _navDistrictsSubLabel.text = IsPauseMode
-                    ? (isEn ? "Preview 18 neighborhoods live & teleport instantly" : "18 mahalleyi canlı incele ve anında ışınlan")
-                    : (isEn ? "Preview 18 neighborhoods live & choose start spot" : "18 mahalle ve meydanı canlı kamerayla seç");
+                    ? (isEn ? "Fast Travel" : "Bölgeye Işınlan")
+                    : (isEn ? "Districts" : "Bölge Seç");
             }
 
-            if (_navSportsLabel != null) _navSportsLabel.text = Tr("ui.menu.nav_sports", "Spor & Mini Oyunlar");
-            if (_navSportsSubLabel != null)
+            if (_navSportsLabel != null)
             {
-                _navSportsSubLabel.text = isEn
-                    ? "Football, tennis, basketball, swim race & 4v4 arena"
-                    : "Futbol, tenis, basketbol, yüzme ve 4v4 arena";
+                _navSportsLabel.text = isEn ? "Sports & Arena" : "Spor & Arena";
             }
 
-            if (_navSettingsLabel != null) _navSettingsLabel.text = Tr("ui.menu.nav_settings", "Ayarlar & Dünya");
-            if (_navSettingsSubLabel != null)
+            if (_navSettingsLabel != null)
             {
-                _navSettingsSubLabel.text = isEn
-                    ? "Graphics, audio, controls, time of day & weather"
-                    : "Grafik, ses, kontroller, saat ve hava durumu";
+                _navSettingsLabel.text = isEn ? "Settings" : "Ayarlar";
             }
 
             if (_navWhatsNewLabel != null)
@@ -353,7 +334,7 @@ namespace OurWorld.UI
                         _navGuideIcon.sprite = _iconMapSprite;
                         _navGuideIcon.color = AccentMint;
                     }
-                    if (_navGuideLabel != null) _navGuideLabel.text = isEn ? "Map & Guide" : "Harita & Rehber";
+                    if (_navGuideLabel != null) _navGuideLabel.text = isEn ? "Map" : "Harita";
                 }
                 else
                 {
@@ -362,7 +343,7 @@ namespace OurWorld.UI
                         _navGuideIcon.sprite = _iconGlobeLangSprite;
                         _navGuideIcon.color = AccentTeal;
                     }
-                    if (_navGuideLabel != null) _navGuideLabel.text = isEn ? "Language: EN" : "Dil: Türkçe";
+                    if (_navGuideLabel != null) _navGuideLabel.text = isEn ? "English" : "Türkçe";
                 }
             }
 
@@ -419,8 +400,7 @@ namespace OurWorld.UI
             if (_footerText != null)
             {
                 string version = string.IsNullOrEmpty(Application.version) ? "1.0.0" : Application.version;
-                string subtitle = isEn ? "Our World · Istanbul" : "Bizim Dünyamız · İstanbul";
-                _footerText.text = $"GRIDROAM · {subtitle}   ·   v{version}";
+                _footerText.text = $"v{version}";
             }
 
             UpdateVistaLabel();

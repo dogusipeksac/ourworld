@@ -23,8 +23,8 @@ namespace OurWorld.World
         public static NpcSpeechBubbleManager Instance { get; private set; }
         public int ActiveSpeechCount => _speeches.Count;
 
-        private const int MaxBubbles = 4;
-        private const float MaxVisibleDistance = 24f;
+        private const int MaxBubbles = 2;
+        private const float MaxVisibleDistance = 16f;
 
         private sealed class ActiveSpeech
         {
@@ -56,7 +56,7 @@ namespace OurWorld.World
         private Font _font;
         private Sprite _roundedSprite;
 
-        private static readonly Color BgColor = new Color(0.055f, 0.088f, 0.135f, 0.92f);
+        private static readonly Color BgColor = new Color(0.050f, 0.082f, 0.128f, 0.84f);
         private static readonly Color BorderColor = new Color(1f, 1f, 1f, 0.16f);
         private static readonly Color MoodFriendly = new Color(0.20f, 0.80f, 0.72f, 1f);
         private static readonly Color MoodMission = new Color(0.98f, 0.76f, 0.28f, 1f);
@@ -140,9 +140,10 @@ namespace OurWorld.World
 
         private void BuildCanvasAndPool()
         {
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (_font == null) _font = Font.CreateDynamicFontFromOSFont("Arial", 18);
-            _roundedSprite = BuildRoundedPillSprite(32, 9);
+            OurWorldUiKit.EnsureInitialized();
+            _font = OurWorldUiKit.BodyFont != null ? OurWorldUiKit.BodyFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (_font == null) _font = Font.CreateDynamicFontFromOSFont("Arial", 16);
+            _roundedSprite = BuildRoundedPillSprite(32, 11);
 
             int uiLayer = LayerMask.NameToLayer("UI");
             if (uiLayer < 0) uiLayer = 5;
@@ -207,7 +208,7 @@ namespace OurWorld.World
             cg.blocksRaycasts = false;
             cg.alpha = 0f;
 
-            // Crisp top mood accent bar (inset nicely within rounded corners)
+            // Subtle top mood accent line
             GameObject barObj = new GameObject("AccentBar", typeof(RectTransform), typeof(Image));
             barObj.layer = uiLayer;
             barObj.transform.SetParent(root.transform, false);
@@ -216,7 +217,7 @@ namespace OurWorld.World
             brt.anchorMax = new Vector2(1f, 1f);
             brt.pivot = new Vector2(0.5f, 1f);
             brt.anchoredPosition = new Vector2(0f, -2f);
-            brt.sizeDelta = new Vector2(-20f, 4f);
+            brt.sizeDelta = new Vector2(-22f, 2.5f);
             Image barImg = barObj.GetComponent<Image>();
             barImg.color = MoodFriendly;
             barImg.raycastTarget = false;
@@ -229,11 +230,11 @@ namespace OurWorld.World
             nrt.anchorMin = new Vector2(0f, 1f);
             nrt.anchorMax = new Vector2(1f, 1f);
             nrt.pivot = new Vector2(0.5f, 1f);
-            nrt.anchoredPosition = new Vector2(0f, -8f);
-            nrt.sizeDelta = new Vector2(-28f, 22f);
+            nrt.anchoredPosition = new Vector2(0f, -6f);
+            nrt.sizeDelta = new Vector2(-24f, 18f);
             Text nameTxt = nameObj.GetComponent<Text>();
             nameTxt.font = _font;
-            nameTxt.fontSize = 16;
+            nameTxt.fontSize = 13;
             nameTxt.fontStyle = FontStyle.Bold;
             nameTxt.color = MoodFriendly;
             nameTxt.alignment = TextAnchor.MiddleLeft;
@@ -246,11 +247,11 @@ namespace OurWorld.World
             RectTransform trt = (RectTransform)bodyObj.transform;
             trt.anchorMin = Vector2.zero;
             trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(14f, 8f);
-            trt.offsetMax = new Vector2(-14f, -30f);
+            trt.offsetMin = new Vector2(12f, 6f);
+            trt.offsetMax = new Vector2(-12f, -24f);
             Text bodyTxt = bodyObj.GetComponent<Text>();
             bodyTxt.font = _font;
-            bodyTxt.fontSize = 19;
+            bodyTxt.fontSize = 15;
             bodyTxt.fontStyle = FontStyle.Normal;
             bodyTxt.color = new Color(0.96f, 0.98f, 1f, 1f);
             bodyTxt.alignment = TextAnchor.UpperLeft;
@@ -389,10 +390,10 @@ namespace OurWorld.World
                 slot.NameText.text = sp.SpeakerName;
                 slot.BodyText.text = sp.Text;
 
-                // Auto-size pill cleanly for single-line vs two-line text
-                int charLen = sp.Text.Length;
-                float width = Mathf.Clamp(168f + charLen * 8.4f, 244f, 440f);
-                float height = charLen > 45 ? 96f : 72f;
+                // Compact auto-sized pill for calm, unobtrusive street ambiance
+                int charLen = Mathf.Max(sp.Text.Length, sp.SpeakerName != null ? sp.SpeakerName.Length : 0);
+                float width = Mathf.Clamp(116f + charLen * 6.8f, 156f, 320f);
+                float height = sp.Text.Length > 42 ? 74f : 56f;
                 slot.Rect.sizeDelta = new Vector2(width, height);
 
                 float scale = Mathf.Lerp(1.0f, 0.80f, Mathf.InverseLerp(4f, MaxVisibleDistance, dist));

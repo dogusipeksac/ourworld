@@ -10,8 +10,9 @@ namespace OurWorld.UI
     /// to InputHub with full multi-touch press-and-hold support (instant tap + hold-to-charge release).
     /// </summary>
     [RequireComponent(typeof(Button))]
-    public class TouchAttackButtonBinder : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+    public class TouchAttackButtonBinder : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
+        private const float ReferenceDpi = 326f;
         private int _activePointerId = int.MinValue;
 
         public void OnPointerDown(PointerEventData eventData)
@@ -21,6 +22,17 @@ namespace OurWorld.UI
             if (InputHub.Instance != null)
             {
                 InputHub.Instance.SetTouchAttackHeld(true);
+            }
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (eventData.pointerId != _activePointerId) return;
+            if (InputHub.Instance != null)
+            {
+                float dpi = Screen.dpi > 10f ? Screen.dpi : ReferenceDpi;
+                float dpiScale = Mathf.Clamp(ReferenceDpi / dpi, 0.55f, 1.45f);
+                InputHub.Instance.AddTouchLookDelta(eventData.delta * dpiScale);
             }
         }
 

@@ -374,36 +374,23 @@ namespace OurWorld.UI
         {
             float safeW = EffectiveSafeWidth;
 
-            // Keep MissionBox cleanly separated from Top-Center WaypointIndicator (width 200) on every aspect ratio!
+            // Keep MissionBox slim, minimal & cleanly separated from Top-Center WaypointIndicator (width 176)!
             if (_missionBox != null)
             {
-                float maxSafeRight = (safeW * 0.5f) - 126f; // leave 26px+ gap to center WaypointIndicator half-width (100)
-                float missionLeft = 198f;
-                float allowedW = Mathf.Clamp(maxSafeRight - missionLeft, 340f, tabletMode ? 500f : 470f);
-                float missionH = tabletMode ? 140f : 134f;
+                float maxSafeRight = (safeW * 0.5f) - 108f;
+                float missionLeft = 182f;
+                float allowedW = Mathf.Clamp(maxSafeRight - missionLeft, 296f, tabletMode ? 396f : 368f);
+                float missionH = tabletMode ? 108f : 104f;
                 _missionBox.anchoredPosition = new Vector2(missionLeft, -14f);
                 _missionBox.sizeDelta = new Vector2(allowedW, missionH);
 
-                // Keep internal texts and Cancel button neatly bounded inside the resized MissionBox!
+                // Keep internal texts and Cancel button neatly bounded inside the compact MissionBox!
                 RectTransform titleRt = FindChildRect(_missionBox, "MissionTitle");
                 if (titleRt != null)
                 {
-                    titleRt.anchoredPosition = new Vector2(18f, -10f);
-                    titleRt.sizeDelta = new Vector2(allowedW - 34f, 32f);
+                    titleRt.anchoredPosition = new Vector2(16f, -8f);
+                    titleRt.sizeDelta = new Vector2(allowedW - 114f, 26f);
                     Text t = titleRt.GetComponent<Text>();
-                    if (t != null)
-                    {
-                        t.resizeTextForBestFit = true;
-                        t.resizeTextMinSize = 15;
-                        t.resizeTextMaxSize = 23;
-                    }
-                }
-                RectTransform objRt = FindChildRect(_missionBox, "MissionObjective");
-                if (objRt != null)
-                {
-                    objRt.anchoredPosition = new Vector2(18f, -44f);
-                    objRt.sizeDelta = new Vector2(allowedW - 34f, 48f);
-                    Text t = objRt.GetComponent<Text>();
                     if (t != null)
                     {
                         t.resizeTextForBestFit = true;
@@ -411,48 +398,61 @@ namespace OurWorld.UI
                         t.resizeTextMaxSize = 19;
                     }
                 }
+                RectTransform objRt = FindChildRect(_missionBox, "MissionObjective");
+                if (objRt != null)
+                {
+                    objRt.anchoredPosition = new Vector2(16f, -36f);
+                    objRt.sizeDelta = new Vector2(allowedW - 114f, 40f);
+                    Text t = objRt.GetComponent<Text>();
+                    if (t != null)
+                    {
+                        t.resizeTextForBestFit = true;
+                        t.resizeTextMinSize = 13;
+                        t.resizeTextMaxSize = 16;
+                    }
+                }
                 RectTransform jobRt = FindChildRect(_missionBox, "JobObjective");
                 if (jobRt != null)
                 {
-                    jobRt.anchoredPosition = new Vector2(18f, -96f);
-                    jobRt.sizeDelta = new Vector2(allowedW - 134f, 28f);
+                    jobRt.anchoredPosition = new Vector2(16f, -78f);
+                    jobRt.sizeDelta = new Vector2(allowedW - 114f, 22f);
                     Text t = jobRt.GetComponent<Text>();
                     if (t != null)
                     {
                         t.resizeTextForBestFit = true;
-                        t.resizeTextMinSize = 14;
-                        t.resizeTextMaxSize = 18;
+                        t.resizeTextMinSize = 12;
+                        t.resizeTextMaxSize = 15;
                     }
                 }
                 RectTransform cancelRt = FindChildRect(_missionBox, "Btn_CancelJob");
                 if (cancelRt != null)
                 {
-                    cancelRt.anchoredPosition = new Vector2(-12f, 8f);
-                    cancelRt.sizeDelta = new Vector2(104f, 44f);
+                    cancelRt.anchoredPosition = new Vector2(-10f, 8f);
+                    cancelRt.sizeDelta = new Vector2(92f, 38f);
                 }
             }
 
             if (_minimapFrame != null)
             {
-                _minimapFrame.anchoredPosition = new Vector2(20f, -14f);
-                _minimapFrame.sizeDelta = new Vector2(164f, 164f);
+                _minimapFrame.anchoredPosition = new Vector2(18f, -14f);
+                _minimapFrame.sizeDelta = new Vector2(152f, 152f);
             }
 
             if (_waypointBox != null)
             {
                 _waypointBox.anchoredPosition = new Vector2(0f, -14f);
-                _waypointBox.sizeDelta = new Vector2(200f, 56f);
+                _waypointBox.sizeDelta = new Vector2(176f, 48f);
             }
             if (_timerBox != null)
             {
-                _timerBox.anchoredPosition = new Vector2(0f, -78f);
-                _timerBox.sizeDelta = new Vector2(168f, 48f);
+                _timerBox.anchoredPosition = new Vector2(0f, -70f);
+                _timerBox.sizeDelta = new Vector2(156f, 44f);
             }
             if (_tailBox != null)
             {
-                float maxTailW = Mathf.Clamp(safeW - 1100f, 320f, 400f);
-                _tailBox.anchoredPosition = new Vector2(0f, -134f);
-                _tailBox.sizeDelta = new Vector2(maxTailW, 46f);
+                float maxTailW = Mathf.Clamp(safeW - 1100f, 300f, 380f);
+                _tailBox.anchoredPosition = new Vector2(0f, -122f);
+                _tailBox.sizeDelta = new Vector2(maxTailW, 44f);
             }
 
             if (tabletMode)
@@ -529,11 +529,11 @@ namespace OurWorld.UI
 
         private void ApplyMobileTouchControlErgonomics(bool tabletMode)
         {
-            // 1. Movement Virtual Joystick — generous mobile thumb size, clear of tactical bar
-            float joySize = tabletMode ? 276f : 300f;
-            float knobSize = tabletMode ? 114f : 124f;
-            float joyRange = tabletMode ? 94f : 102f;
-            Vector2 joyRestPos = tabletMode ? new Vector2(192f, 182f) : new Vector2(204f, 188f);
+            // 1. Movement Virtual Joystick — sleek ergonomic thumb size with breathable street view
+            float joySize = tabletMode ? 248f : 264f;
+            float knobSize = tabletMode ? 102f : 108f;
+            float joyRange = tabletMode ? 84f : 90f;
+            Vector2 joyRestPos = tabletMode ? new Vector2(174f, 166f) : new Vector2(182f, 172f);
             if (_joyBg != null)
             {
                 _joyBg.sizeDelta = new Vector2(joySize, joySize);
@@ -543,31 +543,31 @@ namespace OurWorld.UI
             if (_joyHandle != null) _joyHandle.sizeDelta = new Vector2(knobSize, knobSize);
             if (_virtualJoystick != null) _virtualJoystick.ConfigureSizing(joyRange, joyRestPos);
 
-            // 2. On-Foot Right-Thumb Action Arc (Sprint / Attack / Jump) — huge targets, clears Top-Right stack with 140px+ gap
+            // 2. On-Foot Right-Thumb Action Arc (Sprint / Attack / Jump) — refined, unobtrusive glass circles
             if (_sprintBtn != null)
             {
-                _sprintBtn.anchoredPosition = tabletMode ? new Vector2(-36f, 38f) : new Vector2(-32f, 36f);
-                _sprintBtn.sizeDelta = tabletMode ? new Vector2(166f, 166f) : new Vector2(176f, 176f);
+                _sprintBtn.anchoredPosition = tabletMode ? new Vector2(-32f, 34f) : new Vector2(-28f, 32f);
+                _sprintBtn.sizeDelta = tabletMode ? new Vector2(142f, 142f) : new Vector2(150f, 150f);
             }
             if (_jumpBtn != null)
             {
-                _jumpBtn.anchoredPosition = tabletMode ? new Vector2(-42f, 224f) : new Vector2(-38f, 232f);
-                _jumpBtn.sizeDelta = tabletMode ? new Vector2(150f, 150f) : new Vector2(162f, 162f);
+                _jumpBtn.anchoredPosition = tabletMode ? new Vector2(-38f, 192f) : new Vector2(-34f, 198f);
+                _jumpBtn.sizeDelta = tabletMode ? new Vector2(128f, 128f) : new Vector2(136f, 136f);
             }
             if (_attackBtn != null)
             {
-                _attackBtn.anchoredPosition = tabletMode ? new Vector2(-224f, 46f) : new Vector2(-232f, 44f);
-                _attackBtn.sizeDelta = tabletMode ? new Vector2(152f, 152f) : new Vector2(172f, 172f);
+                _attackBtn.anchoredPosition = tabletMode ? new Vector2(-190f, 40f) : new Vector2(-194f, 38f);
+                _attackBtn.sizeDelta = tabletMode ? new Vector2(132f, 132f) : new Vector2(142f, 142f);
             }
 
-            // 3. On-Foot Center-Bottom Tactical Bar (Crouch/Slide, Dodge Roll, Camera) — cleanly below Btn_Interact!
+            // 3. On-Foot Center-Bottom Tactical Bar (Eğil, Takla, Kam) — sleek low-profile strip below Btn_Interact!
             if (_onFootTacticalBar != null)
             {
                 _onFootTacticalBar.anchorMin = new Vector2(0.5f, 0f);
                 _onFootTacticalBar.anchorMax = new Vector2(0.5f, 0f);
                 _onFootTacticalBar.pivot = new Vector2(0.5f, 0f);
-                _onFootTacticalBar.anchoredPosition = new Vector2(0f, 18f);
-                _onFootTacticalBar.sizeDelta = new Vector2(456f, 62f);
+                _onFootTacticalBar.anchoredPosition = new Vector2(0f, 14f);
+                _onFootTacticalBar.sizeDelta = new Vector2(306f, 44f);
             }
 
             // 4. Driving Controls — large racing-game thumb steering & pedals
@@ -602,15 +602,14 @@ namespace OurWorld.UI
                 _exitCarBtn.sizeDelta = tabletMode ? new Vector2(178f, 84f) : new Vector2(188f, 88f);
             }
 
-            // Place Driving Utility Bar (Horn, FM Radio, Lights, Cam) cleanly above Left Steering buttons!
-            // Zero overlap with Top-Center WaypointIndicator, MissionBox, Race/Bus HUDs, or Btn_Phone!
+            // Place Driving Utility Bar (Korna, Radyo, Far, Kam) cleanly above Left Steering buttons!
             if (_drivingUtilBar != null)
             {
                 _drivingUtilBar.anchorMin = new Vector2(0f, 0f);
                 _drivingUtilBar.anchorMax = new Vector2(0f, 0f);
                 _drivingUtilBar.pivot = new Vector2(0f, 0f);
-                _drivingUtilBar.anchoredPosition = tabletMode ? new Vector2(34f, 232f) : new Vector2(30f, 240f);
-                _drivingUtilBar.sizeDelta = tabletMode ? new Vector2(404f, 56f) : new Vector2(426f, 58f);
+                _drivingUtilBar.anchoredPosition = tabletMode ? new Vector2(34f, 226f) : new Vector2(30f, 232f);
+                _drivingUtilBar.sizeDelta = tabletMode ? new Vector2(356f, 46f) : new Vector2(368f, 48f);
             }
 
             // Center speedometer cleanly between left steer arrows and right pedals
@@ -624,20 +623,20 @@ namespace OurWorld.UI
                 _speedGroup.offsetMax = new Vector2(halfW, 30f + height);
             }
 
-            // 5. Shared Interact Pill — sits cleanly ABOVE MobileGtaTacticalBar (y=18..80) with 14px gap!
+            // 5. Shared Interact Pill ("Kedi Sev", "Konuş", "Otur") — sleek auto-hugged compact dark-glass pill!
             if (_interactBtn != null)
             {
-                float baseY = 94f;
-                float minW = tabletMode ? 336f : 352f;
-                float pillH = tabletMode ? 80f : 84f;
+                float baseY = 70f;
+                float pillH = tabletMode ? 52f : 54f;
+                float curW = _interactBtn.sizeDelta.x > 40f ? _interactBtn.sizeDelta.x : 186f;
                 _interactBtn.anchoredPosition = new Vector2(0f, baseY);
-                _interactBtn.sizeDelta = new Vector2(Mathf.Max(_interactBtn.sizeDelta.x, minW), pillH);
+                _interactBtn.sizeDelta = new Vector2(Mathf.Clamp(curW, 162f, 316f), pillH);
                 Text lbl = _interactBtn.GetComponentInChildren<Text>(true);
                 if (lbl != null)
                 {
-                    lbl.fontSize = tabletMode ? 24 : 26;
+                    lbl.fontSize = tabletMode ? 18 : 19;
                     lbl.resizeTextForBestFit = true;
-                    lbl.resizeTextMinSize = 18;
+                    lbl.resizeTextMinSize = 14;
                     lbl.resizeTextMaxSize = lbl.fontSize;
                 }
                 if (_hudController != null) _hudController.SetInteractBaseY(baseY);
@@ -645,75 +644,102 @@ namespace OurWorld.UI
 
             if (_statusToast != null)
             {
-                _statusToast.anchoredPosition = new Vector2(0f, 192f);
-                _statusToast.sizeDelta = new Vector2(Mathf.Min(740f, EffectiveSafeWidth - 160f), 44f);
+                _statusToast.anchoredPosition = new Vector2(0f, 138f);
+                _statusToast.sizeDelta = new Vector2(Mathf.Min(680f, EffectiveSafeWidth - 160f), 40f);
             }
 
             if (_editorHint != null)
             {
-                // Keep keyboard hint out of the way of touch tactical buttons
-                _editorHint.gameObject.SetActive(!Application.isMobilePlatform && _onFootTacticalBar == null);
+                // Keep bottom keyboard hint hidden so gameplay screen stays clean and minimal
+                _editorHint.gameObject.SetActive(false);
             }
 
-            // 6. Top-Left Phone / Town Guide button — clear below Minimap + StreetPill
+            // 6. Top-Left Phone / Town Guide button — sleek compact pill flush under 152px Minimap
             if (_phoneBtn != null)
             {
-                _phoneBtn.anchoredPosition = new Vector2(20f, -196f);
-                _phoneBtn.sizeDelta = tabletMode ? new Vector2(192f, 64f) : new Vector2(202f, 68f);
+                _phoneBtn.anchoredPosition = new Vector2(18f, -178f);
+                _phoneBtn.sizeDelta = new Vector2(152f, 48f);
                 Text pLbl = _phoneBtn.GetComponentInChildren<Text>(true);
-                if (pLbl != null) pLbl.fontSize = tabletMode ? 21 : 23;
+                if (pLbl != null) pLbl.fontSize = 17;
             }
 
-            // 7. Top-Right Utility Cluster — Strictly Stacked with ZERO Overlap:
-            //    Row 0 (y=-14..-108):  StatusCard_TopRight (336x94)  [TiredBadge left at -366]
-            //    Row 1 (y=-116..-178): Btn_Backpack (-194, 162x62) | Btn_MainMenu (-20, 164x62)
-            //    Row 2 (y=-186..-244): Btn_OpenWorldCityHub (-194, 162x58) | Btn_PhotoMode (-20, 164x58)
-            //    Row 3 (y=-252..-308): NextGoalCard (-20, 336x56)  [or WantedStarsPanel when Wanted!]
+            // 7. Top-Right Utility Cluster — Slim StatusCard + Single Unified 4-Chip Toolbar:
+            //    Row 0 (y=-14..-94):   StatusCard_TopRight (308x80)  [TiredBadge left at -334]
+            //    Row 1 (y=-100..-146): Foto (-254, 72x46) | Şehir (-175, 72x46) | Çanta (-96, 73x46) | Menü (-18, 72x46)
+            //    Row 2 (y=-154..-202): NextGoalCard (-18, 308x48) — auto-hides after brief milestone glance!
             if (_statusCard != null)
             {
-                _statusCard.anchoredPosition = new Vector2(-20f, -14f);
-                _statusCard.sizeDelta = new Vector2(336f, 94f);
+                _statusCard.anchoredPosition = new Vector2(-18f, -14f);
+                _statusCard.sizeDelta = new Vector2(308f, 80f);
+
+                RectTransform clkRt = FindChildRect(_statusCard, "ClockText");
+                if (clkRt != null)
+                {
+                    Text ct = clkRt.GetComponent<Text>();
+                    if (ct != null) { ct.resizeTextForBestFit = true; ct.resizeTextMinSize = 14; ct.resizeTextMaxSize = 20; }
+                }
+                RectTransform monRt = FindChildRect(_statusCard, "MoneyText");
+                if (monRt != null)
+                {
+                    Text mt = monRt.GetComponent<Text>();
+                    if (mt != null) { mt.resizeTextForBestFit = true; mt.resizeTextMinSize = 15; mt.resizeTextMaxSize = 21; }
+                }
             }
             if (_tiredBadge != null)
             {
-                _tiredBadge.anchoredPosition = new Vector2(-366f, -20f);
-                _tiredBadge.sizeDelta = new Vector2(110f, 42f);
+                _tiredBadge.anchoredPosition = new Vector2(-334f, -18f);
+                _tiredBadge.sizeDelta = new Vector2(96f, 38f);
             }
             if (_mainMenuBtn != null)
             {
-                _mainMenuBtn.anchoredPosition = new Vector2(-20f, -116f);
-                _mainMenuBtn.sizeDelta = new Vector2(164f, 62f);
+                _mainMenuBtn.anchoredPosition = new Vector2(-18f, -100f);
+                _mainMenuBtn.sizeDelta = new Vector2(72f, 46f);
+                RectTransform mIcon = FindChildRect(_mainMenuBtn, "MenuIcon");
+                if (mIcon != null)
+                {
+                    mIcon.anchoredPosition = new Vector2(9f, 0f);
+                    mIcon.sizeDelta = new Vector2(14f, 14f);
+                }
                 Text mLbl = _mainMenuBtn.GetComponentInChildren<Text>(true);
-                if (mLbl != null) mLbl.fontSize = 22;
+                if (mLbl != null)
+                {
+                    mLbl.fontSize = 15;
+                    mLbl.alignment = TextAnchor.MiddleCenter;
+                    mLbl.rectTransform.offsetMin = new Vector2(mIcon != null ? 24f : 4f, 2f);
+                    mLbl.rectTransform.offsetMax = new Vector2(-4f, -2f);
+                    mLbl.resizeTextForBestFit = true;
+                    mLbl.resizeTextMinSize = 11;
+                    mLbl.resizeTextMaxSize = 15;
+                }
             }
             if (_backpackBtn != null)
             {
-                _backpackBtn.anchoredPosition = new Vector2(-194f, -116f);
-                _backpackBtn.sizeDelta = new Vector2(162f, 62f);
+                _backpackBtn.anchoredPosition = new Vector2(-96f, -100f);
+                _backpackBtn.sizeDelta = new Vector2(73f, 46f);
                 Text bLbl = _backpackBtn.GetComponentInChildren<Text>(true);
-                if (bLbl != null) bLbl.fontSize = 21;
-            }
-            if (_photoBtn != null)
-            {
-                _photoBtn.anchoredPosition = new Vector2(-20f, -186f);
-                _photoBtn.sizeDelta = new Vector2(164f, 58f);
-                Text phLbl = _photoBtn.GetComponentInChildren<Text>(true);
-                if (phLbl != null) phLbl.fontSize = 20;
+                if (bLbl != null) { bLbl.fontSize = 15; bLbl.resizeTextMaxSize = 15; }
             }
             if (_cityHubBtn != null)
             {
-                _cityHubBtn.anchoredPosition = new Vector2(-194f, -186f);
-                _cityHubBtn.sizeDelta = new Vector2(162f, 58f);
+                _cityHubBtn.anchoredPosition = new Vector2(-175f, -100f);
+                _cityHubBtn.sizeDelta = new Vector2(72f, 46f);
                 Text chLbl = _cityHubBtn.GetComponentInChildren<Text>(true);
-                if (chLbl != null) chLbl.fontSize = 19;
+                if (chLbl != null) { chLbl.fontSize = 15; chLbl.resizeTextMaxSize = 15; }
+            }
+            if (_photoBtn != null)
+            {
+                _photoBtn.anchoredPosition = new Vector2(-254f, -100f);
+                _photoBtn.sizeDelta = new Vector2(72f, 46f);
+                Text phLbl = _photoBtn.GetComponentInChildren<Text>(true);
+                if (phLbl != null) { phLbl.fontSize = 15; phLbl.resizeTextMaxSize = 15; }
             }
             if (_nextGoalCard != null)
             {
                 _nextGoalCard.anchorMin = new Vector2(1f, 1f);
                 _nextGoalCard.anchorMax = new Vector2(1f, 1f);
                 _nextGoalCard.pivot = new Vector2(1f, 1f);
-                _nextGoalCard.anchoredPosition = new Vector2(-20f, -252f);
-                _nextGoalCard.sizeDelta = new Vector2(336f, 56f);
+                _nextGoalCard.anchoredPosition = new Vector2(-18f, -154f);
+                _nextGoalCard.sizeDelta = new Vector2(308f, 48f);
             }
         }
 

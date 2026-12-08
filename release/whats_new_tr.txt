@@ -1,6 +1,4 @@
-Bizim Dünyamız (Our World) v1.0.20 · Build 20 (Mobil Arayüz Yenilemesi + Yeni Harita, 131S İETT Otobüsü, Mahalle Çeteleri & Masa Tenisi)
-• YENİ Mobil Responsive Arayüz & Sıfır Çakışma: Tüm iPhone (çentik/Safe Area dahil) ve iPad ekranlarında üst üste binen HUD, harita, istatistik, sürüş, Şehir Merkezi ve 4v4 Arena panelleri tamamen düzeltildi; küçük butonlar mobil dokunma standartlarına büyütüldü!
-• YENİ GTA Tarzı Kartografik Harita & GPS Rota (ahmet'in isteği): 7 mahallenin tamamı, Gölet, Çiftlik ve M5 Metro hattını gösteren yüksek çözünürlüklü koyu harita! Minimap'e tek dokunuşla açılan yakınlaştırmalı/kaydırmalı tam harita, yol takip eden canlı GPS rota çizgisi, Kuzey (N) pusulası ve Hızlı Bölgeler rehberi.
-• YENİ 131S İETT Belediye Otobüsü (Ali Buğra'nın isteği): Mahallede sürekli ring atan sarı İETT otobüsü ve 6 camlı durak! İstanbulkart ile yolcu olarak gez veya direksiyona geçip duraklardan yolcu toplayarak +55–85 ₺/durak kazan.
-• YENİ Açık Dünya Mahalle Çeteleri & Bölge Savaşları (İG Dunuzixqw'nun isteği): 4 rakip Sultanbeyli çetesine meydan oku; 2 dalgalı Boss savaşını kazanıp bölgeleri ele geçir, haritada rengini zümrüte çevir ve pasif gelir topla!
-• YENİ Parkta Masa Tenisi (Ping-Pong) + Remote Config & Analytics: Hamidiye Parkı'nda Altın Smash'li 7 sayılık masa tenisi maçları (+95 ₺) ve kararlılık iyileştirmeleri.
+Bizim Dünyamız (Our World) v1.0.21 · Build 21 (Sadeleştirilmiş Modern Arayüz & Yenilenen 4v4 Taktik Arena)
+• YENİ Sade & Ferah Arayüz: Ana menü kalabalıktan arındırılarak canlı 3D mahalle manzarasını öne çıkaracak şekilde sadeleştirildi; etkileşim ("Kedi Sev", "Konuş", "Bin") butonu zarif koyu-cam hap tasarıma geçirildi; oyun içi sağ üst araçlar tek satırda toplandı.
+• YENİ 4v4 Taktik Arena Mobil Oynanış & HUD: Açık dünya HUD öğeleri arenadan tamamen izole edildi; nişan hedefteyken Otomatik Ateş (Oto: Açık), ateş butonunu sürükleyerek nişan alma, yapışkan nişan yardımı ve yenilenen tam ekran Satın Alma menüsü eklendi.
+• GTA Tarzı Kartografik Harita, 131S İETT Belediye Otobüsü, Mahalle Çeteleri ve Parkta Masa Tenisi geliştirmeleri.

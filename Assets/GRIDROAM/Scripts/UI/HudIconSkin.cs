@@ -167,8 +167,35 @@ namespace OurWorld.UI
                 }
                 case Layout.Leading:
                 {
-                    float iconSize = Mathf.Min(size.y * 0.58f, 52f);
-                    float pad = Mathf.Max(10f, size.y * 0.18f);
+                    bool isInteract = e.button == "Btn_Interact";
+                    bool isPhone = e.button == "Btn_Phone";
+                    if (isInteract || isPhone)
+                    {
+                        img.color = OurWorldUiKit.AccentTeal;
+                        float compactIcon = isInteract ? 22f : 20f;
+                        float compactPad = isInteract ? 15f : 12f;
+                        irt.anchorMin = new Vector2(0f, 0.5f);
+                        irt.anchorMax = new Vector2(0f, 0.5f);
+                        irt.pivot = new Vector2(0f, 0.5f);
+                        irt.anchoredPosition = new Vector2(compactPad, 0f);
+                        irt.sizeDelta = new Vector2(compactIcon, compactIcon);
+                        if (label != null)
+                        {
+                            RectTransform lrt = label.rectTransform;
+                            lrt.anchorMin = Vector2.zero;
+                            lrt.anchorMax = Vector2.one;
+                            lrt.offsetMin = new Vector2(compactPad + compactIcon + 7f, 3f);
+                            lrt.offsetMax = new Vector2(-14f, -3f);
+                            label.alignment = TextAnchor.MiddleCenter;
+                            label.resizeTextForBestFit = true;
+                            label.resizeTextMinSize = 14;
+                            label.resizeTextMaxSize = isInteract ? 19 : 17;
+                        }
+                        break;
+                    }
+
+                    float iconSize = Mathf.Min(size.y * 0.54f, 44f);
+                    float pad = Mathf.Max(10f, size.y * 0.16f);
                     irt.anchorMin = new Vector2(0f, 0.5f);
                     irt.anchorMax = new Vector2(0f, 0.5f);
                     irt.pivot = new Vector2(0f, 0.5f);
@@ -179,8 +206,8 @@ namespace OurWorld.UI
                         RectTransform lrt = label.rectTransform;
                         lrt.offsetMin = new Vector2(lrt.offsetMin.x + pad + iconSize * 0.85f, lrt.offsetMin.y);
                         label.resizeTextForBestFit = true;
-                        label.resizeTextMinSize = 18;
-                        label.resizeTextMaxSize = Mathf.Max(28, label.fontSize);
+                        label.resizeTextMinSize = 16;
+                        label.resizeTextMaxSize = Mathf.Max(24, label.fontSize);
                     }
                     break;
                 }

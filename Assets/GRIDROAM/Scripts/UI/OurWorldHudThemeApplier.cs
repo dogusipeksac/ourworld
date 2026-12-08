@@ -75,8 +75,11 @@ namespace OurWorld.UI
             StylePillControl(FindChild(root, "Btn_ResetSave"), OurWorldUiKit.SurfaceBg, OurWorldUiKit.BorderSubtle, OurWorldUiKit.TextPrimary);
             StylePillControl(FindChild(root, "TelemetryPanel"), OurWorldUiKit.CardBg, OurWorldUiKit.BorderSubtle, null);
 
-            // 4. SHARED INTERACT PILL & STATUS TOAST
-            StylePillControl(FindChild(root, "Btn_Interact"), OurWorldUiKit.AccentTeal, new Color(1f, 1f, 1f, 0.28f), OurWorldUiKit.InkDark, addShadow: true);
+            // 4. SHARED INTERACT PILL & STATUS TOAST (sleek compact dark-glass floating pill instead of giant solid teal block)
+            StylePillControl(FindChild(root, "Btn_Interact"),
+                new Color(0.055f, 0.088f, 0.140f, 0.90f),
+                new Color(OurWorldUiKit.AccentTeal.r, OurWorldUiKit.AccentTeal.g, OurWorldUiKit.AccentTeal.b, 0.56f),
+                OurWorldUiKit.TextPrimary, addShadow: true);
             Transform toastTf = FindChild(root, "StatusToast");
             if (toastTf != null)
             {
@@ -89,10 +92,19 @@ namespace OurWorld.UI
                 }
             }
 
-            // 5. TOUCH CONTROLS & SPEEDOMETER
-            StyleCircularControl(FindChild(root, "Btn_Sprint"), OurWorldUiKit.SurfaceBg, OurWorldUiKit.BorderSubtle, OurWorldUiKit.TextPrimary);
-            StyleCircularControl(FindChild(root, "Btn_Attack"), new Color(0.56f, 0.19f, 0.20f, 0.90f), new Color(OurWorldUiKit.AccentCoral.r, OurWorldUiKit.AccentCoral.g, OurWorldUiKit.AccentCoral.b, 0.45f), OurWorldUiKit.TextPrimary);
-            StyleCircularControl(FindChild(root, "Btn_Jump"), OurWorldUiKit.AccentTeal, new Color(1f, 1f, 1f, 0.28f), OurWorldUiKit.InkDark);
+            // 5. TOUCH CONTROLS & SPEEDOMETER (calmer translucent glass opacity so the 3D world breathes)
+            StyleCircularControl(FindChild(root, "Btn_Sprint"),
+                new Color(0.08f, 0.12f, 0.18f, 0.74f),
+                OurWorldUiKit.BorderSubtle,
+                OurWorldUiKit.TextPrimary);
+            StyleCircularControl(FindChild(root, "Btn_Attack"),
+                new Color(0.46f, 0.16f, 0.18f, 0.76f),
+                new Color(OurWorldUiKit.AccentCoral.r, OurWorldUiKit.AccentCoral.g, OurWorldUiKit.AccentCoral.b, 0.42f),
+                OurWorldUiKit.TextPrimary);
+            StyleCircularControl(FindChild(root, "Btn_Jump"),
+                new Color(0.09f, 0.24f, 0.27f, 0.78f),
+                new Color(OurWorldUiKit.AccentTeal.r, OurWorldUiKit.AccentTeal.g, OurWorldUiKit.AccentTeal.b, 0.50f),
+                OurWorldUiKit.TextPrimary);
 
             StyleSubCardControl(FindChild(root, "Btn_SteerLeft"), OurWorldUiKit.SurfaceBg, OurWorldUiKit.BorderSubtle, OurWorldUiKit.TextPrimary);
             StyleSubCardControl(FindChild(root, "Btn_SteerRight"), OurWorldUiKit.SurfaceBg, OurWorldUiKit.BorderSubtle, OurWorldUiKit.TextPrimary);
@@ -209,10 +221,10 @@ namespace OurWorld.UI
             if (root == null || root.Find("HudScrim_Top") != null) return;
             Color ink = new Color(0.012f, 0.024f, 0.05f, 1f);
 
-            Image top = CreateScrim(root, "HudScrim_Top", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), 190f,
-                new Color(ink.r, ink.g, ink.b, 0.42f), flip: false);
-            Image bottom = CreateScrim(root, "HudScrim_Bottom", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), 230f,
-                new Color(ink.r, ink.g, ink.b, 0.36f), flip: true);
+            Image top = CreateScrim(root, "HudScrim_Top", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), 130f,
+                new Color(ink.r, ink.g, ink.b, 0.28f), flip: false);
+            Image bottom = CreateScrim(root, "HudScrim_Bottom", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), 150f,
+                new Color(ink.r, ink.g, ink.b, 0.24f), flip: true);
             bottom.transform.SetAsFirstSibling();
             top.transform.SetAsFirstSibling();
         }

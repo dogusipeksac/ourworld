@@ -1,28 +1,94 @@
 using System.Collections.Generic;
 using System.Text;
 using OurWorld.Core;
+using OurWorld.Input;
 using OurWorld.World;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace OurWorld.UI
 {
     /// <summary>
-    /// Flagship CS:GO-style 4v4 Tactical Arena HUD:
-    /// - Top 4v4 scorebar + live team pips + pulsing C4 countdown
-    /// - Live corner Tactical Radar + Zone Callout + Ally Radio Feed
-    /// - Dynamic crosshair + Sniper 8x Scope + Hitmarker + Directional Damage Arc + Kill Streak Banner
-    /// - Utility Belt (HE / Smoke / Flash + FPS/TPS + Crouch + Jump)
-    /// - 11-item CS Buy Menu (6 Weapons + Armor + 3 Grenades + Auto-Buy + Ready)
-    /// - Teammate Spectator bar, TAB 8-player scoreboard & Match Over board.
+    /// Pro Mobile FPS Touch Fire Button:
+    /// - Press &amp; hold fires continuously (full-auto AND semi-auto weapons on mobile).
+    /// - Dragging your thumb WHILE holding Fire smoothly rotates the aim camera (COD Mobile / PUBG style!)
+    ///   so tracking moving enemies while shooting feels effortless.
+    /// </summary>
+    internal sealed class TacticalFireDragHandler : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
+    {
+        private const float ReferenceDpi = 326f;
+        private TacticalArenaMatch _match;
+        private Image _bg;
+        private Color _baseColor;
+        private Color _pressedColor;
+        private int _pointerId = int.MinValue;
+
+        public void Configure(TacticalArenaMatch match, Image bg, Color baseColor, Color pressedColor)
+        {
+            _match = match;
+            _bg = bg;
+            _baseColor = baseColor;
+            _pressedColor = pressedColor;
+        }
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (_pointerId != int.MinValue) return;
+            _pointerId = eventData.pointerId;
+            if (_bg != null) _bg.color = _pressedColor;
+            transform.localScale = Vector3.one * 0.94f;
+            _match?.SetTouchFireHeld(true);
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (eventData.pointerId != _pointerId) return;
+            if (InputHub.Instance != null)
+            {
+                float dpi = Screen.dpi > 10f ? Screen.dpi : ReferenceDpi;
+                float dpiScale = Mathf.Clamp(ReferenceDpi / dpi, 0.55f, 1.45f);
+                InputHub.Instance.AddTouchLookDelta(eventData.delta * dpiScale);
+            }
+        }
+
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            if (eventData.pointerId != _pointerId) return;
+            Release();
+        }
+
+        private void OnDisable() => Release();
+        private void OnApplicationFocus(bool hasFocus) { if (!hasFocus) Release(); }
+        private void OnApplicationPause(bool pauseStatus) { if (pauseStatus) Release(); }
+
+        private void Release()
+        {
+            if (_pointerId == int.MinValue) return;
+            _pointerId = int.MinValue;
+            if (_bg != null) _bg.color = _baseColor;
+            transform.localScale = Vector3.one;
+            _match?.SetTouchFireHeld(false);
+        }
+    }
+
+    /// <summary>
+    /// Flagship Mobile-First 4v4 Tactical Arena HUD (OurWorldUiKit glassmorphism + COD Mobile thumb ergonomics):
+    /// - Dedicated clean HUD (all Open-World HUD clutter is isolated &amp; hidden while inside the arena).
+    /// - Top-Left: Sleek rounded Tactical Radar + Zone Callout + Ally Radio pill.
+    /// - Top-Center: Glass 4v4 Scorebar with Sora display scores, team pips &amp; pulsing C4 timer.
+    /// - Top-Right: Compact 1-row utility bar (Auto-Fire toggle, FPS/TPS, Scoreboard, Exit) + 3-line Kill Feed.
+    /// - Bottom-Center: Unified Vitals + Tappable Weapon/Ammo Switcher + 3 Grenade mini-pills (clear of Joystick &amp; Fire arc).
+    /// - Bottom-Right: Pro mobile FPS thumb arc (Drag-to-Aim FIRE, ADS/Scope, Reload, Jump, Crouch) leaving 60%+ screen wide open for aiming.
+    /// - Full-scrim Buy Menu, Scoreboard &amp; Match Over modals auto-fitted to Safe Area.
     /// </summary>
     public sealed class TacticalArenaHud : MonoBehaviour
     {
         public static TacticalArenaHud Instance { get; private set; }
 
         private TacticalArenaMatch _match;
-        private Font _font;
         private GameObject _root;
+        private RectTransform _safeRoot;
 
         // Top 4v4 scorebar
         private Text _blueScoreTxt;
@@ -34,6 +100,7 @@ namespace OurWorld.UI
         private readonly Text[] _redPips = new Text[4];
         private Text _banner;
         private Text _streakTxt;
+        private GameObject _radioRoot;
         private Text _radioTxt;
         private Text _zoneTxt;
 
@@ -51,16 +118,16 @@ namespace OurWorld.UI
         private RectTransform _damageArcPivot;
         private Image _damageArcImg;
 
-        // Vitals, Ammo, Feed
+        // Bottom Unified Dock (Vitals, Tappable Weapon/Ammo, Grenades)
+        private GameObject _liveControlsGroup;
         private Text _vitals;
         private Text _ammo;
         private Image _activeWeaponIcon;
-        private Image _btnWeaponIcon;
         private Text _feed;
 
-        // Tactical Radar (62x52m -> 208x174px)
-        private const float RadarW = 208f;
-        private const float RadarH = 174f;
+        // Tactical Radar (62x52m -> 168x136px)
+        private const float RadarW = 168f;
+        private const float RadarH = 136f;
         private RectTransform _radarPlayerDot;
         private RectTransform _radarBombDot;
         private readonly List<Image> _radarBotDots = new List<Image>(8);
@@ -75,30 +142,37 @@ namespace OurWorld.UI
         private Text _specLabel;
         private Text _specSpeedBtnLabel;
 
-        // Right-Side & Utility Action Buttons
-        private Button _buyToggleBtn;
-        private Button _readyBtn;
+        // Action & Utility Buttons
+        private GameObject _buyQuickBar;
         private Button _plantBtn;
         private Text _plantBtnLabel;
         private Text _camToggleLabel;
+        private Text _autoFireLabel;
+        private Image _autoFireBg;
+        private Text _adsBtnLabel;
+        private Image _adsBtnBg;
         private Text _crouchBtnLabel;
         private Image _crouchBtnBg;
+        private Text _fireBtnLabel;
         private readonly Text[] _nadeBtnLabels = new Text[3];
         private readonly Image[] _nadeBtnBgs = new Image[3];
 
-        // Buy Menu (6 weapons + 2 armor + 3 grenades = 11 cards)
-        private GameObject _buyPanel;
+        // Buy Menu, Scoreboard & End Modals (each with dark backdrop scrim)
+        private GameObject _buyModalRoot;
+        private RectTransform _buyCardRect;
         private Text _buyMoney;
         private readonly Text[] _buyWeaponLabels = new Text[6];
         private readonly Text[] _buyGearLabels = new Text[5];
         private Text _buySkinBtnLabel;
 
-        // Scoreboard & End Panel
-        private GameObject _scoreboardPanel;
+        private GameObject _scoreboardModalRoot;
+        private RectTransform _scoreboardCardRect;
         private Text _scoreboardText;
         private bool _scoreboardHeld;
         private bool _scoreboardToggled;
-        private GameObject _endPanel;
+
+        private GameObject _endModalRoot;
+        private RectTransform _endCardRect;
         private Text _endHeader;
         private Text _endBody;
 
@@ -108,7 +182,7 @@ namespace OurWorld.UI
         private int _lastRev = -1;
         private readonly StringBuilder _sb = new StringBuilder(512);
 
-        public bool BuyMenuOpen => _buyPanel != null && _buyPanel.activeSelf;
+        public bool BuyMenuOpen => _buyModalRoot != null && _buyModalRoot.activeSelf;
         private static string L(string tr, string en) => LocalizationService.IsEnglish ? en : tr;
 
         private void Awake() => Instance = this;
@@ -128,12 +202,34 @@ namespace OurWorld.UI
                 SetBuyMenu(false);
                 _scoreboardHeld = false;
                 _scoreboardToggled = false;
-                if (_scoreboardPanel != null) _scoreboardPanel.SetActive(false);
+                if (_scoreboardModalRoot != null) _scoreboardModalRoot.SetActive(false);
+            }
+            else if (_root != null)
+            {
+                CanvasScaler cs = _root.GetComponent<CanvasScaler>();
+                if (cs != null) OurWorldUiKit.ApplyResponsiveScaler(cs);
+                FitModals();
             }
         }
 
-        public void SetBuyMenu(bool open) { if (_buyPanel != null) _buyPanel.SetActive(open); }
+        public void SetBuyMenu(bool open)
+        {
+            if (_buyModalRoot != null)
+            {
+                _buyModalRoot.SetActive(open);
+                if (open) FitModals();
+            }
+            _lastRev = -1;
+        }
+
         public void SetScoreboardHeld(bool held) => _scoreboardHeld = held;
+
+        private void FitModals()
+        {
+            if (_buyCardRect != null) ResponsiveTabletLayout.FitModalToSafeArea(_buyCardRect);
+            if (_scoreboardCardRect != null) ResponsiveTabletLayout.FitModalToSafeArea(_scoreboardCardRect);
+            if (_endCardRect != null) ResponsiveTabletLayout.FitModalToSafeArea(_endCardRect);
+        }
 
         public void ShowHitmarker(bool head)
         {
@@ -141,8 +237,8 @@ namespace OurWorld.UI
             _hitTimer = _hitMaxDur;
             if (_hitmarker != null)
             {
-                _hitmarker.color = head ? new Color(1f, 0.24f, 0.18f) : Color.white;
-                _hitmarker.fontSize = head ? 62 : 48;
+                _hitmarker.color = head ? new Color(1f, 0.26f, 0.20f) : Color.white;
+                _hitmarker.fontSize = head ? 60 : 46;
                 _hitmarker.rectTransform.localScale = Vector3.one * (head ? 1.38f : 1.18f);
             }
         }
@@ -169,16 +265,16 @@ namespace OurWorld.UI
             if (_hitTimer > 0f && _hitmarker != null)
             {
                 float u = Mathf.Clamp01(_hitTimer / Mathf.Max(0.01f, _hitMaxDur));
-                float sc = Mathf.Lerp(0.88f, 1.30f, u);
+                float sc = Mathf.Lerp(0.88f, 1.28f, u);
                 _hitmarker.rectTransform.localScale = Vector3.one * sc;
                 Color hc = _hitmarker.color;
                 hc.a = Mathf.Clamp01(u * 2.2f);
                 _hitmarker.color = hc;
             }
-            _damageFlash.color = new Color(0.85f, 0.04f, 0.04f, Mathf.Clamp01(_damageTimer / 0.35f) * 0.38f);
+            _damageFlash.color = new Color(0.85f, 0.04f, 0.04f, Mathf.Clamp01(_damageTimer / 0.35f) * 0.34f);
             if (_damageArcImg != null)
             {
-                _damageArcImg.color = new Color(1f, 0.16f, 0.14f, Mathf.Clamp01(_damageArcTimer / 0.85f) * 0.90f);
+                _damageArcImg.color = new Color(1f, 0.18f, 0.15f, Mathf.Clamp01(_damageArcTimer / 0.85f) * 0.90f);
             }
 
             if (_streakTxt != null)
@@ -188,10 +284,10 @@ namespace OurWorld.UI
                 if (showStreak) _streakTxt.text = _match.StreakBanner;
             }
 
-            if (_radioTxt != null)
+            if (_radioRoot != null && _radioTxt != null)
             {
-                bool showRadio = _match.RadioBannerTimer > 0f && !string.IsNullOrEmpty(_match.RadioBanner);
-                _radioTxt.enabled = showRadio;
+                bool showRadio = _match.RadioBannerTimer > 0f && !string.IsNullOrEmpty(_match.RadioBanner) && !BuyMenuOpen;
+                if (_radioRoot.activeSelf != showRadio) _radioRoot.SetActive(showRadio);
                 if (showRadio) _radioTxt.text = _match.RadioBanner;
             }
 
@@ -199,10 +295,14 @@ namespace OurWorld.UI
             UpdateRadar();
 
             bool showBoard = (_scoreboardHeld || _scoreboardToggled) && _match.CurrentPhase != TacticalArenaMatch.Phase.MatchOver;
-            if (_scoreboardPanel.activeSelf != showBoard)
+            if (_scoreboardModalRoot.activeSelf != showBoard)
             {
-                _scoreboardPanel.SetActive(showBoard);
-                if (showBoard) RefreshScoreboardText(_scoreboardText, includeReward: false);
+                _scoreboardModalRoot.SetActive(showBoard);
+                if (showBoard)
+                {
+                    FitModals();
+                    RefreshScoreboardText(_scoreboardText, includeReward: false);
+                }
             }
 
             if (_lastRev == _match.HudRevision) return;
@@ -212,8 +312,8 @@ namespace OurWorld.UI
 
         private void UpdateCrosshairAndScope()
         {
-            bool liveAlive = _match.CurrentPhase == TacticalArenaMatch.Phase.Live && _match.PlayerAlive;
-            bool scoped = _match.IsSniperScoped;
+            bool liveAlive = _match.CurrentPhase == TacticalArenaMatch.Phase.Live && _match.PlayerAlive && !BuyMenuOpen;
+            bool scoped = _match.IsSniperScoped && !BuyMenuOpen;
 
             if (_scopeRoot != null && _scopeRoot.activeSelf != scoped) _scopeRoot.SetActive(scoped);
             bool showCross = liveAlive && !scoped;
@@ -221,7 +321,7 @@ namespace OurWorld.UI
 
             if (showCross)
             {
-                float targetGap = Mathf.Lerp(7f, 29f, _match.CrosshairSpread01);
+                float targetGap = Mathf.Lerp(7f, 26f, _match.CrosshairSpread01);
                 _smoothedChGap = Mathf.Lerp(_smoothedChGap, targetGap, 1f - Mathf.Exp(-22f * Time.unscaledDeltaTime));
                 _chTop.anchoredPosition = new Vector2(0f, _smoothedChGap);
                 _chBottom.anchoredPosition = new Vector2(0f, -_smoothedChGap);
@@ -230,7 +330,7 @@ namespace OurWorld.UI
 
                 Color chCol = _match.CrosshairOnEnemy
                     ? new Color(1.00f, 0.24f, 0.22f, 0.98f)
-                    : new Color(0.28f, 1.00f, 0.44f, 0.95f);
+                    : new Color(0.28f, 1.00f, 0.56f, 0.95f);
                 for (int i = 0; i < _chImgs.Length; i++)
                 {
                     if (_chImgs[i] != null) _chImgs[i].color = chCol;
@@ -251,9 +351,9 @@ namespace OurWorld.UI
 
             Vector2 ToRadar(Vector3 localPos)
             {
-                float nx = Mathf.Clamp(localPos.x / TacticalArenaMap.HalfWidth, -0.96f, 0.96f);
-                float nz = Mathf.Clamp(localPos.z / TacticalArenaMap.HalfDepth, -0.96f, 0.96f);
-                return new Vector2(nx * (RadarW * 0.46f), nz * (RadarH * 0.46f));
+                float nx = Mathf.Clamp(localPos.x / TacticalArenaMap.HalfWidth, -0.94f, 0.94f);
+                float nz = Mathf.Clamp(localPos.z / TacticalArenaMap.HalfDepth, -0.94f, 0.94f);
+                return new Vector2(nx * (RadarW * 0.45f), nz * (RadarH * 0.45f));
             }
 
             _radarPlayerDot.gameObject.SetActive(_match.PlayerAlive);
@@ -286,7 +386,7 @@ namespace OurWorld.UI
                 Vector3 loc = _match.transform.InverseTransformPoint(b.transform.position);
                 dot.rectTransform.anchoredPosition = ToRadar(loc);
                 dot.color = b.Team == TacticalTeam.Blue
-                    ? new Color(0.28f, 0.78f, 1.0f, 1f)
+                    ? new Color(0.28f, 0.80f, 1.0f, 1f)
                     : new Color(1.0f, 0.28f, 0.26f, 1f);
             }
         }
@@ -304,76 +404,121 @@ namespace OurWorld.UI
                 bool bAlive = i < roster.Count && roster[i].Alive;
                 _bluePips[i].text = bAlive ? "●" : "✕";
                 _bluePips[i].color = bAlive
-                    ? (i == 0 ? new Color(1f, 0.90f, 0.35f) : new Color(0.30f, 0.80f, 1.0f))
-                    : new Color(0.35f, 0.42f, 0.50f, 0.65f);
+                    ? (i == 0 ? OurWorldUiKit.AccentGold : OurWorldUiKit.AccentSky)
+                    : new Color(0.45f, 0.52f, 0.62f, 0.45f);
 
                 int rIdx = 4 + i;
                 bool rAlive = rIdx < roster.Count && roster[rIdx].Alive;
                 _redPips[i].text = rAlive ? "●" : "✕";
-                _redPips[i].color = rAlive ? new Color(1.0f, 0.34f, 0.32f) : new Color(0.42f, 0.34f, 0.34f, 0.65f);
+                _redPips[i].color = rAlive ? OurWorldUiKit.AccentCoral : new Color(0.55f, 0.40f, 0.40f, 0.45f);
             }
 
             if (m.CurrentPhase == TacticalArenaMatch.Phase.MatchOver)
             {
-                _timerTxt.text = L("MAÇ BİTTİ", "MATCH OVER");
-                _timerBg.color = new Color(0.10f, 0.14f, 0.22f, 0.92f);
-                _roundSubTxt.text = $"{L("Tur", "Round")} {m.RoundNumber}/{TacticalArenaMatch.MaxRounds}";
+                _timerTxt.text = L("MAÇ BİTTİ", "OVER");
+                _timerBg.color = new Color(0.10f, 0.14f, 0.22f, 0.96f);
+                _roundSubTxt.text = $"{L("Tur", "Rnd")} {m.RoundNumber}/{TacticalArenaMatch.MaxRounds}";
             }
             else if (m.BombPlanted)
             {
                 int bt = Mathf.CeilToInt(Mathf.Max(0f, m.BombTimer));
-                _timerTxt.text = $"C4 · {m.BombSiteLabel} · 0:{bt:00}";
+                _timerTxt.text = $"C4 · 0:{bt:00}";
                 bool blink = (Mathf.FloorToInt(Time.unscaledTime * 4f) % 2) == 0;
-                _timerBg.color = blink ? new Color(0.75f, 0.12f, 0.10f, 0.95f) : new Color(0.42f, 0.08f, 0.08f, 0.92f);
-                _roundSubTxt.text = m.AnyEnemyDefusing ? L("DÜŞMAN ÇÖZÜYOR!", "ENEMY DEFUSING!") : L("C4 KORU!", "DEFEND C4!");
+                _timerBg.color = blink ? new Color(0.76f, 0.14f, 0.12f, 0.96f) : new Color(0.42f, 0.08f, 0.10f, 0.96f);
+                _roundSubTxt.text = m.AnyEnemyDefusing ? L("ÇÖZÜLÜYOR!", "DEFUSING!") : $"{m.BombSiteLabel} · {L("C4 KORU", "DEFEND")}";
             }
             else
             {
                 int t = Mathf.CeilToInt(Mathf.Max(0f, m.PhaseTimer));
                 _timerTxt.text = $"{t / 60}:{t % 60:00}";
                 _timerBg.color = m.CurrentPhase == TacticalArenaMatch.Phase.Buy
-                    ? new Color(0.12f, 0.34f, 0.22f, 0.92f)
-                    : new Color(0.07f, 0.10f, 0.16f, 0.92f);
+                    ? new Color(0.10f, 0.34f, 0.28f, 0.96f)
+                    : new Color(0.08f, 0.12f, 0.20f, 0.96f);
                 string phaseLbl = m.CurrentPhase switch
                 {
-                    TacticalArenaMatch.Phase.Buy => L("SATIN ALMA", "BUY PHASE"),
-                    TacticalArenaMatch.Phase.Live => $"4v4 · {m.BlueAliveCount} vs {m.RedAliveCount}",
-                    TacticalArenaMatch.Phase.RoundEnd => L("TUR SONU", "ROUND OVER"),
+                    TacticalArenaMatch.Phase.Buy => L("HAZIRLIK", "BUY"),
+                    TacticalArenaMatch.Phase.Live => $"{m.BlueAliveCount}v{m.RedAliveCount}",
+                    TacticalArenaMatch.Phase.RoundEnd => L("TUR SONU", "END"),
                     _ => string.Empty
                 };
-                _roundSubTxt.text = $"{L("Tur", "Rnd")} {m.RoundNumber}/{TacticalArenaMatch.MaxRounds} · {phaseLbl}";
+                _roundSubTxt.text = $"{L("Tur", "R")}{m.RoundNumber}/{TacticalArenaMatch.MaxRounds} · {phaseLbl}";
             }
 
-            _banner.text = m.Banner ?? string.Empty;
+            if (_banner != null)
+            {
+                _banner.text = BuyMenuOpen ? string.Empty : (m.Banner ?? string.Empty);
+            }
 
-            string armorStr = m.HasArmor
-                ? (m.HasHelmet ? L("  🛡 ZIRH+KASK", "  🛡 ARMOR+HELM") : L("  🛡 ZIRH", "  🛡 ARMOR"))
-                : string.Empty;
-            _vitals.text = $"♥ {Mathf.CeilToInt(m.Health)}{armorStr}\n<color=#FFD85A>₺ {m.Money}</color>";
+            // Vitals
+            int hp = Mathf.CeilToInt(m.Health);
+            string hpCol = hp <= 30 ? "#FF5A52" : (hp <= 60 ? "#FFD24A" : "#3AE8B8");
+            string armorStr = m.HasArmor ? (m.HasHelmet ? " 🛡+" : " 🛡") : string.Empty;
+            _vitals.text = $"<color={hpCol}>♥ {hp}</color>{armorStr}   <color=#F8C13C>₺{m.Money}</color>";
 
+            // Weapon & Ammo Card
             TacticalWeaponDef wDef = TacticalWeaponCatalog.All[(int)m.Weapon];
             Sprite wSprite = OurWorldItemIcons.GetForTacticalWeapon(m.Weapon);
             if (_activeWeaponIcon != null) _activeWeaponIcon.sprite = wSprite;
-            if (_btnWeaponIcon != null) _btnWeaponIcon.sprite = wSprite;
-            _ammo.text = (LocalizationService.IsEnglish ? wDef.NameEn : wDef.NameTr) + "\n" +
-                         (m.IsReloading ? L("DOLDURULUYOR…", "RELOADING…") : $"{m.Ammo} / {m.MaxAmmo}");
-            _feed.text = string.Join("\n", m.KillFeed);
+            string ammoCol = m.Ammo <= Mathf.Max(2, m.MaxAmmo / 4) ? "#FF6860" : "#FFFFFF";
+            _ammo.text = $"<size=13><color=#A9BDD0>{(LocalizationService.IsEnglish ? wDef.NameEn : wDef.NameTr)}</color></size>\n" +
+                         (m.IsReloading
+                             ? $"<color=#FFD24A>{L("DOLDUR…", "RELOAD…")}</color>"
+                             : $"<color={ammoCol}>{m.Ammo}</color><size=14><color=#8BA2B8>/{m.MaxAmmo}</color></size>");
 
-            // Utility & Stance Belt
-            if (_camToggleLabel != null) _camToggleLabel.text = m.IsFirstPerson ? "FPS (V)" : "TPS (V)";
-            if (_crouchBtnLabel != null) _crouchBtnLabel.text = m.IsCrouching ? L("EĞİK (C)", "CROUCHED") : L("EĞİL (C)", "CROUCH");
-            if (_crouchBtnBg != null) _crouchBtnBg.color = m.IsCrouching ? new Color(0.76f, 0.44f, 0.12f, 0.95f) : new Color(0.14f, 0.20f, 0.30f, 0.90f);
+            // Compact 3-line Kill Feed
+            if (_feed != null)
+            {
+                int start = Mathf.Max(0, m.KillFeed.Count - 3);
+                _sb.Clear();
+                for (int i = start; i < m.KillFeed.Count; i++)
+                {
+                    if (i > start) _sb.Append('\n');
+                    _sb.Append(m.KillFeed[i]);
+                }
+                _feed.text = _sb.ToString();
+            }
 
-            string[] nNames = { L("HE (G)", "HE (G)"), L("SİS (H)", "SMK (H)"), L("FLAŞ (T)", "FLS (T)") };
+            // Top-Right Utility Badges
+            if (_camToggleLabel != null) _camToggleLabel.text = m.IsFirstPerson ? "FPS" : "TPS";
+            if (_autoFireLabel != null)
+            {
+                _autoFireLabel.text = m.AutoFireEnabled ? L("Oto: Açık", "Auto: On") : L("Oto: Kapalı", "Auto: Off");
+                _autoFireLabel.color = m.AutoFireEnabled ? OurWorldUiKit.InkDark : OurWorldUiKit.TextSecondary;
+            }
+            if (_autoFireBg != null)
+            {
+                _autoFireBg.color = m.AutoFireEnabled ? OurWorldUiKit.AccentTeal : OurWorldUiKit.SurfaceBg;
+            }
+
+            // Right-Thumb Combat Controls (only during active live/buy gameplay when not dead)
+            bool showCombat = m.CurrentPhase == TacticalArenaMatch.Phase.Live && m.PlayerAlive;
+            if (_liveControlsGroup != null && _liveControlsGroup.activeSelf != showCombat)
+            {
+                _liveControlsGroup.SetActive(showCombat);
+            }
+            if (showCombat)
+            {
+                if (_adsBtnLabel != null) _adsBtnLabel.text = wDef.UsesScope ? L("DÜRBÜN", "SCOPE") : L("NİŞAN", "AIM");
+                if (_adsBtnBg != null) _adsBtnBg.color = m.IsAds ? OurWorldUiKit.AccentTeal : OurWorldUiKit.SurfaceBg;
+                if (_adsBtnLabel != null) _adsBtnLabel.color = m.IsAds ? OurWorldUiKit.InkDark : OurWorldUiKit.TextPrimary;
+
+                if (_crouchBtnLabel != null) _crouchBtnLabel.text = m.IsCrouching ? L("EĞİK", "LOW") : L("EĞİL", "CROUCH");
+                if (_crouchBtnBg != null) _crouchBtnBg.color = m.IsCrouching ? OurWorldUiKit.AccentGold : OurWorldUiKit.SurfaceBg;
+                if (_crouchBtnLabel != null) _crouchBtnLabel.color = m.IsCrouching ? OurWorldUiKit.InkDark : OurWorldUiKit.TextPrimary;
+
+                if (_fireBtnLabel != null) _fireBtnLabel.text = L("ATEŞ", "FIRE");
+            }
+
+            string[] nShort = { "HE", L("SİS", "SMK"), L("FLŞ", "FLS") };
             for (int i = 0; i < 3; i++)
             {
                 int cnt = m.GetGrenadeCount((TacticalGrenadeType)i);
-                if (_nadeBtnLabels[i] != null) _nadeBtnLabels[i].text = $"{nNames[i]}\n×{cnt}";
+                if (_nadeBtnLabels[i] != null) _nadeBtnLabels[i].text = $"{nShort[i]} ×{cnt}";
                 if (_nadeBtnBgs[i] != null)
                 {
                     _nadeBtnBgs[i].color = cnt > 0
-                        ? new Color(0.18f, 0.34f, 0.48f, 0.94f)
-                        : new Color(0.10f, 0.12f, 0.16f, 0.65f);
+                        ? new Color(0.11f, 0.21f, 0.30f, 0.94f)
+                        : new Color(0.07f, 0.09f, 0.13f, 0.55f);
                 }
             }
 
@@ -384,10 +529,10 @@ namespace OurWorld.UI
             {
                 float prog = m.PlayerPlanting ? m.PlayerPlantProgress01 : m.EnemyDefuseProgress01;
                 _objBarFill.fillAmount = prog;
-                _objBarFill.color = m.PlayerPlanting ? new Color(1f, 0.72f, 0.16f) : new Color(1f, 0.26f, 0.24f);
+                _objBarFill.color = m.PlayerPlanting ? OurWorldUiKit.AccentGold : OurWorldUiKit.AccentCoral;
                 _objBarLabel.text = m.PlayerPlanting
-                    ? L($"C4 KURULUYOR ({m.PlayerCurrentSite} BÖLGESİ)…", $"PLANTING C4 (SITE {m.PlayerCurrentSite})…")
-                    : L("DÜŞMAN BOMBAYI ÇÖZÜYOR!", "ENEMY IS DEFUSING C4!");
+                    ? L($"C4 KURULUYOR ({m.PlayerCurrentSite})…", $"PLANTING C4 ({m.PlayerCurrentSite})…")
+                    : L("DÜŞMAN BOMBAYI ÇÖZÜYOR!", "ENEMY DEFUSING C4!");
             }
 
             // Spectator Overlay
@@ -396,43 +541,42 @@ namespace OurWorld.UI
             if (specActive && m.SpectatingBot != null)
             {
                 _specLabel.text = L(
-                    $"İZLENİYOR: {m.SpectatingBot.DisplayName}  (HP {Mathf.CeilToInt(m.SpectatingBot.Health)})",
-                    $"SPECTATING: {m.SpectatingBot.DisplayName}  (HP {Mathf.CeilToInt(m.SpectatingBot.Health)})");
-                _specSpeedBtnLabel.text = m.FastForwardSpectate ? L("1x NORMAL", "1x NORMAL") : L("2x HIZLANDIR", "2x SPEED");
+                    $"İZLENİYOR: {m.SpectatingBot.DisplayName} (♥ {Mathf.CeilToInt(m.SpectatingBot.Health)})",
+                    $"SPECTATING: {m.SpectatingBot.DisplayName} (♥ {Mathf.CeilToInt(m.SpectatingBot.Health)})");
+                _specSpeedBtnLabel.text = m.FastForwardSpectate ? "1x" : "2x";
             }
 
             bool canBuy = m.CanBuy;
-            _buyToggleBtn.gameObject.SetActive(canBuy);
-            _readyBtn.gameObject.SetActive(canBuy);
+            if (_buyQuickBar != null) _buyQuickBar.SetActive(canBuy && !BuyMenuOpen);
             if (!canBuy && BuyMenuOpen) SetBuyMenu(false);
 
-            bool canPlant = m.CurrentPhase == TacticalArenaMatch.Phase.Live && m.PlayerAlive && !m.BombPlanted && !string.IsNullOrEmpty(m.PlayerCurrentSite);
+            bool canPlant = showCombat && !m.BombPlanted && !string.IsNullOrEmpty(m.PlayerCurrentSite);
             _plantBtn.gameObject.SetActive(canPlant);
             if (canPlant)
             {
-                _plantBtnLabel.text = m.PlayerPlanting ? L("İPTAL", "CANCEL") : L($"C4 KUR ({m.PlayerCurrentSite})", $"PLANT ({m.PlayerCurrentSite})");
+                _plantBtnLabel.text = m.PlayerPlanting ? L("✕ İPTAL", "✕ CANCEL") : L($"💣 C4 KUR ({m.PlayerCurrentSite})", $"💣 PLANT ({m.PlayerCurrentSite})");
             }
 
-            // Buy Menu Refresh (6 weapons + 5 armor/grenade cards)
+            // Buy Menu Refresh
             if (BuyMenuOpen)
             {
-                _buyMoney.text = L($"Bakiye: ₺ {m.Money}   (1-6: Silah · Space: Başlat)", $"Cash: ₺ {m.Money}   (1-6: Weapon · Space: Start)");
+                _buyMoney.text = L($"Bakiye: ₺ {m.Money}", $"Cash: ₺ {m.Money}");
                 for (int i = 0; i < 6; i++)
                 {
                     TacticalWeaponDef d = TacticalWeaponCatalog.All[i];
                     string nm = LocalizationService.IsEnglish ? d.NameEn : d.NameTr;
                     string tg = LocalizationService.IsEnglish ? d.TagEn : d.TagTr;
                     bool owned = m.OwnsWeapon(i);
-                    string priceStr = owned ? L("SENDE", "OWNED") : (d.Price == 0 ? L("BEDAVA", "FREE") : $"₺ {d.Price}");
-                    _buyWeaponLabels[i].text = $"{i + 1}. {nm}\n<size=14>{tg}</size>\n{priceStr}";
-                    _buyWeaponLabels[i].color = owned ? new Color(0.45f, 0.98f, 0.62f) : (d.Price > m.Money ? new Color(1f, 0.48f, 0.44f) : Color.white);
+                    string priceStr = owned ? L("SENDE ✓", "OWNED ✓") : (d.Price == 0 ? L("BEDAVA", "FREE") : $"₺ {d.Price}");
+                    _buyWeaponLabels[i].text = $"<b>{nm}</b>\n<size=14><color=#B6C7D8>{tg}</color></size>\n{priceStr}";
+                    _buyWeaponLabels[i].color = owned ? OurWorldUiKit.AccentTeal : (d.Price > m.Money ? OurWorldUiKit.AccentCoral : OurWorldUiKit.TextPrimary);
                 }
 
                 UpdateGearLabel(0, L("Çelik Yelek", "Kevlar Vest"), TacticalArenaMatch.ArmorPrice, m.HasArmor, m.Money);
-                UpdateGearLabel(1, L("Yelek + Kask", "Vest + Helmet"), m.HasArmor ? (TacticalArenaMatch.HelmetPrice - TacticalArenaMatch.ArmorPrice) : TacticalArenaMatch.HelmetPrice, m.HasHelmet, m.Money);
-                UpdateGrenadeBuyLabel(2, L("HE El Bombası", "HE Frag"), TacticalGrenadeType.He, m);
-                UpdateGrenadeBuyLabel(3, L("Sis Bombası", "Smoke"), TacticalGrenadeType.Smoke, m);
-                UpdateGrenadeBuyLabel(4, L("Flaş Bombası", "Flashbang"), TacticalGrenadeType.Flash, m);
+                UpdateGearLabel(1, L("Yelek + Kask", "Vest + Helm"), m.HasArmor ? (TacticalArenaMatch.HelmetPrice - TacticalArenaMatch.ArmorPrice) : TacticalArenaMatch.HelmetPrice, m.HasHelmet, m.Money);
+                UpdateGrenadeBuyLabel(2, L("HE Bomba", "HE Frag"), TacticalGrenadeType.He, m);
+                UpdateGrenadeBuyLabel(3, L("Sis", "Smoke"), TacticalGrenadeType.Smoke, m);
+                UpdateGrenadeBuyLabel(4, L("Flaş", "Flash"), TacticalGrenadeType.Flash, m);
 
                 if (_buySkinBtnLabel != null)
                 {
@@ -450,31 +594,35 @@ namespace OurWorld.UI
                 }
             }
 
-            if (_scoreboardPanel.activeSelf) RefreshScoreboardText(_scoreboardText, includeReward: false);
+            if (_scoreboardModalRoot.activeSelf) RefreshScoreboardText(_scoreboardText, includeReward: false);
 
             bool over = m.CurrentPhase == TacticalArenaMatch.Phase.MatchOver;
-            _endPanel.SetActive(over);
+            if (_endModalRoot.activeSelf != over)
+            {
+                _endModalRoot.SetActive(over);
+                if (over) FitModals();
+            }
             if (over)
             {
-                _endHeader.text = (m.PlayerWonMatch ? L("4v4 MAÇI KAZANDIN!", "4v4 MATCH VICTORY!") : L("4v4 MAÇI KAYBETTİN", "4v4 MATCH DEFEAT"))
-                    + $"   ·   {L("MAVİ", "BLUE")} {m.BlueRounds} – {m.RedRounds} {L("KIRMIZI", "RED")}";
-                _endHeader.color = m.PlayerWonMatch ? new Color(0.42f, 0.96f, 0.68f) : new Color(1.0f, 0.44f, 0.40f);
+                _endHeader.text = (m.PlayerWonMatch ? L("4v4 MAÇI KAZANDIN!", "4v4 VICTORY!") : L("4v4 MAÇI KAYBETTİN", "4v4 DEFEAT"))
+                    + $"  ·  {m.BlueRounds} – {m.RedRounds}";
+                _endHeader.color = m.PlayerWonMatch ? OurWorldUiKit.AccentTeal : OurWorldUiKit.AccentCoral;
                 RefreshScoreboardText(_endBody, includeReward: true);
             }
         }
 
         private void UpdateGearLabel(int idx, string name, int price, bool owned, int money)
         {
-            _buyGearLabels[idx].text = $"{name}\n" + (owned ? L("SENDE", "OWNED") : $"₺ {price}");
-            _buyGearLabels[idx].color = owned ? new Color(0.45f, 0.98f, 0.62f) : (price > money ? new Color(1f, 0.48f, 0.44f) : Color.white);
+            _buyGearLabels[idx].text = $"<b>{name}</b>\n" + (owned ? L("SENDE ✓", "OWNED ✓") : $"₺ {price}");
+            _buyGearLabels[idx].color = owned ? OurWorldUiKit.AccentTeal : (price > money ? OurWorldUiKit.AccentCoral : OurWorldUiKit.TextPrimary);
         }
 
         private void UpdateGrenadeBuyLabel(int idx, string name, TacticalGrenadeType type, TacticalArenaMatch m)
         {
             int cnt = m.GetGrenadeCount(type);
             int price = TacticalWeaponCatalog.GrenadePrice[(int)type];
-            _buyGearLabels[idx].text = $"{name} (×{cnt}/2)\n" + (cnt >= 2 ? L("DOLU", "MAX") : $"₺ {price}");
-            _buyGearLabels[idx].color = cnt >= 2 ? new Color(0.45f, 0.98f, 0.62f) : (price > m.Money ? new Color(1f, 0.48f, 0.44f) : Color.white);
+            _buyGearLabels[idx].text = $"<b>{name} (×{cnt}/2)</b>\n" + (cnt >= 2 ? L("DOLU ✓", "MAX ✓") : $"₺ {price}");
+            _buyGearLabels[idx].color = cnt >= 2 ? OurWorldUiKit.AccentTeal : (price > m.Money ? OurWorldUiKit.AccentCoral : OurWorldUiKit.TextPrimary);
         }
 
         private void RefreshScoreboardText(Text target, bool includeReward)
@@ -483,7 +631,7 @@ namespace OurWorld.UI
             _sb.Clear();
             IReadOnlyList<TacticalCombatantStats> r = _match.Roster;
 
-            _sb.AppendLine($"<color=#5CC8FF><b>{L("MAVİ TİM (4)", "BLUE TEAM (4)")} — {_match.BlueRounds}</b></color>     {L("Öldürme / Ölüm / Kafa", "Kills / Deaths / HS")}");
+            _sb.AppendLine($"<color=#3DB4FA><b>{L("MAVİ TİM (4)", "BLUE TEAM (4)")} — {_match.BlueRounds}</b></color>     {L("Öldürme / Ölüm / Kafa", "Kills / Deaths / HS")}");
             for (int i = 0; i < r.Count; i++)
             {
                 if (r[i].Team != TacticalTeam.Blue) continue;
@@ -493,7 +641,7 @@ namespace OurWorld.UI
             }
 
             _sb.AppendLine();
-            _sb.AppendLine($"<color=#FF6868><b>{L("KIRMIZI TİM (4)", "RED TEAM (4)")} — {_match.RedRounds}</b></color>");
+            _sb.AppendLine($"<color=#F57056><b>{L("KIRMIZI TİM (4)", "RED TEAM (4)")} — {_match.RedRounds}</b></color>");
             for (int i = 0; i < r.Count; i++)
             {
                 if (r[i].Team != TacticalTeam.Red) continue;
@@ -504,17 +652,18 @@ namespace OurWorld.UI
             if (includeReward)
             {
                 _sb.AppendLine();
-                _sb.Append($"<color=#FFD85A><b>{L("MAÇ ÖDÜLÜ", "MATCH REWARD")}: +{_match.LastReward} ₺</b></color>");
+                _sb.Append($"<color=#F8C13C><b>{L("MAÇ ÖDÜLÜ", "MATCH REWARD")}: +{_match.LastReward} ₺</b></color>");
             }
 
             target.text = _sb.ToString();
         }
 
-        // ================================================================ UI Builder
+        // ================================================================ Flagship Mobile UI Builder
 
         private void Build()
         {
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            OurWorldUiKit.EnsureInitialized();
+
             _root = new GameObject("Canvas_TacticalArenaHud");
             _root.transform.SetParent(transform, false);
             _root.layer = LayerMask.NameToLayer("UI");
@@ -525,126 +674,398 @@ namespace OurWorld.UI
             OurWorldUiKit.ApplyResponsiveScaler(cs);
             _root.AddComponent<GraphicRaycaster>();
 
-            _damageFlash = Rect("DamageFlash", _root.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000f, 3000f), new Color(0, 0, 0, 0));
+            _damageFlash = CreateRawBox("DamageFlash", _root.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000f, 3000f), Color.clear);
             _damageFlash.raycastTarget = false;
 
             BuildSniperScopeOverlay();
             BuildDynamicCrosshair();
             BuildDirectionalDamageArc();
 
-            RectTransform safe = OurWorldUiKit.EnsureSafeAreaContainer(_root.transform);
-            BuildTopScorebar(safe);
-            BuildTacticalRadar(safe);
+            _safeRoot = OurWorldUiKit.EnsureSafeAreaContainer(_root.transform);
 
-            _banner = Txt("Banner", safe, new Vector2(0f, 240f), new Vector2(1280f, 54f), 30, Color.white, TextAnchor.MiddleCenter);
-            _banner.fontStyle = FontStyle.Bold;
+            BuildTopScorebar(_safeRoot);
+            BuildTacticalRadar(_safeRoot);
+            BuildTopRightUtilityBar(_safeRoot);
+            BuildBottomUnifiedDock(_safeRoot);
+            BuildRightThumbCombatArc(_safeRoot);
+            BuildContextualBars(_safeRoot);
 
-            _streakTxt = Txt("StreakBanner", safe, new Vector2(0f, 165f), new Vector2(900f, 64f), 42, new Color(1f, 0.84f, 0.22f), TextAnchor.MiddleCenter);
-            _streakTxt.fontStyle = FontStyle.Bold;
+            BuildBuyModal(_root.transform);
+            BuildScoreboardModal(_root.transform);
+            BuildEndModal(_root.transform);
+            FitModals();
+        }
+
+        private void BuildTopScorebar(Transform parent)
+        {
+            GameObject bar = new GameObject("TopBar4v4", typeof(RectTransform), typeof(Image));
+            bar.transform.SetParent(parent, false);
+            RectTransform rt = (RectTransform)bar.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -12f);
+            rt.sizeDelta = new Vector2(540f, 68f);
+            Image bg = OurWorldUiKit.ApplyRounded(bar.GetComponent<Image>(), OurWorldUiKit.CardSprite, new Color(0.055f, 0.082f, 0.135f, 0.88f));
+            bg.raycastTarget = false;
+            OurWorldUiKit.AddCardDropShadow(bar.transform, 16f, -6f, 0.48f);
+            OurWorldUiKit.AddHairlineBorder(bar.transform, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.BorderSubtle);
+
+            // Blue side
+            Image bAcc = CreateRawBox("BlueAccent", bar.transform, new Vector2(0f, 0.5f), new Vector2(8f, 0f), new Vector2(5f, 44f), OurWorldUiKit.AccentSky);
+            bAcc.raycastTarget = false;
+            _blueScoreTxt = CreateHudText("BlueScore", bar.transform, new Vector2(-118f, 0f), new Vector2(58f, 52f), 36, OurWorldUiKit.AccentSky, TextAnchor.MiddleCenter, displayFont: true);
+            for (int i = 0; i < 4; i++)
+            {
+                _bluePips[i] = CreateHudText("BPip" + i, bar.transform, new Vector2(-240f + i * 24f, 0f), new Vector2(24f, 28f), 18, OurWorldUiKit.AccentSky, TextAnchor.MiddleCenter);
+            }
+
+            // Center Timer Pill
+            GameObject tBox = new GameObject("TimerBox", typeof(RectTransform), typeof(Image));
+            tBox.transform.SetParent(bar.transform, false);
+            RectTransform trt = (RectTransform)tBox.transform;
+            trt.anchorMin = trt.anchorMax = trt.pivot = new Vector2(0.5f, 0.5f);
+            trt.sizeDelta = new Vector2(166f, 56f);
+            _timerBg = OurWorldUiKit.ApplyRounded(tBox.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.08f, 0.12f, 0.20f, 0.96f));
+            _timerBg.raycastTarget = false;
+            OurWorldUiKit.AddHairlineBorder(tBox.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
+
+            _timerTxt = CreateHudText("Timer", tBox.transform, new Vector2(0f, 10f), new Vector2(158f, 30f), 24, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter, displayFont: true);
+            _roundSubTxt = CreateHudText("RoundSub", tBox.transform, new Vector2(0f, -15f), new Vector2(158f, 20f), 13, OurWorldUiKit.TextSecondary, TextAnchor.MiddleCenter);
+
+            // Red side
+            Image rAcc = CreateRawBox("RedAccent", bar.transform, new Vector2(1f, 0.5f), new Vector2(-8f, 0f), new Vector2(5f, 44f), OurWorldUiKit.AccentCoral);
+            rAcc.raycastTarget = false;
+            _redScoreTxt = CreateHudText("RedScore", bar.transform, new Vector2(118f, 0f), new Vector2(58f, 52f), 36, OurWorldUiKit.AccentCoral, TextAnchor.MiddleCenter, displayFont: true);
+            for (int i = 0; i < 4; i++)
+            {
+                _redPips[i] = CreateHudText("RPip" + i, bar.transform, new Vector2(168f + i * 24f, 0f), new Vector2(24f, 28f), 18, OurWorldUiKit.AccentCoral, TextAnchor.MiddleCenter);
+            }
+
+            // Banners cleanly below scorebar (non-blocking)
+            _banner = CreateHudText("Banner", parent, new Vector2(0f, -100f), new Vector2(760f, 36f), 20, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter, anchor: new Vector2(0.5f, 1f));
+            _streakTxt = CreateHudText("StreakBanner", parent, new Vector2(0f, -142f), new Vector2(680f, 44f), 32, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter, anchor: new Vector2(0.5f, 1f), displayFont: true);
             _streakTxt.enabled = false;
+        }
 
-            _radioTxt = Txt("RadioBanner", safe, new Vector2(24f, -242f), new Vector2(520f, 44f), 21, new Color(0.58f, 0.92f, 1f), TextAnchor.MiddleLeft, new Vector2(0f, 1f));
+        private void BuildTacticalRadar(Transform parent)
+        {
+            GameObject bgGo = new GameObject("TacticalRadar", typeof(RectTransform), typeof(Image));
+            bgGo.transform.SetParent(parent, false);
+            RectTransform rt = (RectTransform)bgGo.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(100f, -80f);
+            rt.sizeDelta = new Vector2(RadarW, RadarH);
+            Image bg = OurWorldUiKit.ApplyRounded(bgGo.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.05f, 0.08f, 0.13f, 0.86f));
+            bg.raycastTarget = false;
+            OurWorldUiKit.AddCardDropShadow(bgGo.transform, 14f, -6f, 0.44f);
+            OurWorldUiKit.AddHairlineBorder(bgGo.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(OurWorldUiKit.AccentTeal.r, OurWorldUiKit.AccentTeal.g, OurWorldUiKit.AccentTeal.b, 0.35f));
+
+            Color wallCol = new Color(0.45f, 0.54f, 0.65f, 0.65f);
+            float sx = RadarW / (TacticalArenaMap.HalfWidth * 2f);
+            float sz = RadarH / (TacticalArenaMap.HalfDepth * 2f);
+            CreateRawBox("RWallL1", bgGo.transform, new Vector2(0.5f, 0.5f), new Vector2(-10.5f * sx, -7.8f * sz), new Vector2(3.5f, 8.4f * sz), wallCol).raycastTarget = false;
+            CreateRawBox("RWallL2", bgGo.transform, new Vector2(0.5f, 0.5f), new Vector2(-10.5f * sx,  7.8f * sz), new Vector2(3.5f, 8.4f * sz), wallCol).raycastTarget = false;
+            CreateRawBox("RWallR1", bgGo.transform, new Vector2(0.5f, 0.5f), new Vector2( 10.5f * sx, -7.8f * sz), new Vector2(3.5f, 8.4f * sz), wallCol).raycastTarget = false;
+            CreateRawBox("RWallR2", bgGo.transform, new Vector2(0.5f, 0.5f), new Vector2( 10.5f * sx,  7.8f * sz), new Vector2(3.5f, 8.4f * sz), wallCol).raycastTarget = false;
+            CreateRawBox("RMidDoor", bgGo.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20f, 3f), new Color(0.75f, 0.62f, 0.42f, 0.7f)).raycastTarget = false;
+
+            Text siteA = CreateHudText("SiteA", bgGo.transform, new Vector2(-20f * sx, 9f * sz), new Vector2(22f, 22f), 15, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter, displayFont: true);
+            siteA.text = "A";
+            Text siteB = CreateHudText("SiteB", bgGo.transform, new Vector2(20f * sx, 9f * sz), new Vector2(22f, 22f), 15, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter, displayFont: true);
+            siteB.text = "B";
+
+            _radarBotDots.Clear();
+            for (int i = 0; i < 8; i++)
+            {
+                Image dot = CreateRawBox("BotDot" + i, bgGo.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(9f, 9f), Color.white);
+                dot.sprite = OurWorldUiKit.CircleSprite;
+                dot.raycastTarget = false;
+                dot.gameObject.SetActive(false);
+                _radarBotDots.Add(dot);
+            }
+
+            Image bDot = CreateRawBox("BombDot", bgGo.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(12f, 12f), OurWorldUiKit.AccentGold);
+            bDot.sprite = OurWorldUiKit.CircleSprite;
+            bDot.raycastTarget = false;
+            bDot.gameObject.SetActive(false);
+            _radarBombDot = bDot.rectTransform;
+
+            Image pDot = CreateRawBox("PlayerDot", bgGo.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(11f, 11f), OurWorldUiKit.AccentTeal);
+            pDot.sprite = OurWorldUiKit.CircleSprite;
+            pDot.raycastTarget = false;
+            _radarPlayerDot = pDot.rectTransform;
+
+            // Zone Callout Pill neatly below radar
+            GameObject zGo = new GameObject("ZoneCalloutBg", typeof(RectTransform), typeof(Image));
+            zGo.transform.SetParent(parent, false);
+            RectTransform zrt = (RectTransform)zGo.transform;
+            zrt.anchorMin = zrt.anchorMax = new Vector2(0f, 1f);
+            zrt.pivot = new Vector2(0.5f, 0.5f);
+            zrt.anchoredPosition = new Vector2(100f, -166f);
+            zrt.sizeDelta = new Vector2(RadarW, 28f);
+            Image zImg = OurWorldUiKit.ApplyRounded(zGo.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.14f, 0.88f));
+            zImg.raycastTarget = false;
+            OurWorldUiKit.AddHairlineBorder(zGo.transform, OurWorldUiKit.PillOutlineSprite, OurWorldUiKit.BorderSubtle);
+            _zoneTxt = OurWorldUiKit.CreateStretchText("ZoneTxt", zGo.transform, "", 13, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter, 8f, 2f);
+
+            // Ally Radio Callout pill cleanly underneath
+            _radioRoot = new GameObject("RadioBanner", typeof(RectTransform), typeof(Image));
+            _radioRoot.transform.SetParent(parent, false);
+            RectTransform rrt = (RectTransform)_radioRoot.transform;
+            rrt.anchorMin = rrt.anchorMax = rrt.pivot = new Vector2(0f, 1f);
+            rrt.anchoredPosition = new Vector2(16f, -188f);
+            rrt.sizeDelta = new Vector2(360f, 34f);
+            Image rImg = OurWorldUiKit.ApplyRounded(_radioRoot.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.05f, 0.09f, 0.15f, 0.84f));
+            rImg.raycastTarget = false;
+            _radioTxt = OurWorldUiKit.CreateStretchText("RadioText", _radioRoot.transform, "", 14, FontStyle.Normal, OurWorldUiKit.AccentSky, TextAnchor.MiddleLeft, 14f, 2f);
             _radioTxt.supportRichText = true;
-            _radioTxt.enabled = false;
+            _radioRoot.SetActive(false);
+        }
 
-            _hitmarker = Txt("Hit", _root.transform, Vector2.zero, new Vector2(90f, 90f), 48, Color.white, TextAnchor.MiddleCenter);
-            _hitmarker.text = "✕";
-            _hitmarker.enabled = false;
+        private void BuildTopRightUtilityBar(Transform parent)
+        {
+            // Single sleek, non-overlapping top-right utility pill row (Auto-Fire, FPS/TPS, Score, Exit)
+            GameObject bar = new GameObject("TopRightUtilityRow", typeof(RectTransform));
+            bar.transform.SetParent(parent, false);
+            RectTransform brt = (RectTransform)bar.transform;
+            brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(1f, 1f);
+            brt.anchoredPosition = new Vector2(-16f, -12f);
+            brt.sizeDelta = new Vector2(404f, 50f);
 
-            // Vitals (Bottom-Left above joystick) & Ammo (Bottom-Right cleanly below Right Action Strip)
-            Image vitBg = Rect("VitalsBg", safe, new Vector2(0f, 0f), new Vector2(186f, 278f), new Vector2(332f, 86f), new Color(0.05f, 0.08f, 0.14f, 0.80f));
-            vitBg.raycastTarget = false;
-            _vitals = Txt("Vitals", vitBg.transform, Vector2.zero, new Vector2(312f, 78f), 26, Color.white, TextAnchor.MiddleLeft);
-            _vitals.supportRichText = true;
+            HorizontalLayoutGroup hlg = bar.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 8f;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = true;
+            hlg.childForceExpandHeight = true;
 
-            Image ammoBg = Rect("AmmoBg", safe, new Vector2(1f, 0f), new Vector2(-216f, 246f), new Vector2(396f, 88f), new Color(0.05f, 0.08f, 0.14f, 0.84f));
-            ammoBg.raycastTarget = false;
-            Image wHolder = Rect("WeaponPreviewBox", ammoBg.transform, new Vector2(0f, 0.5f), new Vector2(84f, 0f), new Vector2(144f, 70f), new Color(0.09f, 0.13f, 0.22f, 0.90f));
-            wHolder.raycastTarget = false;
-            _activeWeaponIcon = CreateIconImage("WeaponPreviewIcon", wHolder.transform, OurWorldItemIcons.Get(OurWorldIconId.WeaponPistol), Vector2.zero, new Vector2(134f, 62f));
-            _ammo = Txt("Ammo", ammoBg.transform, new Vector2(-14f, 0f), new Vector2(220f, 78f), 24, Color.white, TextAnchor.MiddleRight, new Vector2(1f, 0.5f));
+            Button autoBtn = OurWorldUiKit.CreatePillButton("BtnAutoFire", bar.transform, L("Oto: Açık", "Auto: On"), 15,
+                OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, OurWorldUiKit.BorderSubtle, out _autoFireLabel, () => _match?.ToggleAutoFire());
+            _autoFireBg = autoBtn.GetComponent<Image>();
 
-            // Kill Feed (Top-Right, compact width so it NEVER touches TopBar4v4!)
-            _feed = Txt("Feed", safe, new Vector2(-20f, -14f), new Vector2(360f, 160f), 20, Color.white, TextAnchor.UpperRight, new Vector2(1f, 1f));
+            OurWorldUiKit.CreatePillButton("BtnCamMode", bar.transform, "FPS", 16,
+                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _camToggleLabel, () => _match?.ToggleCameraPerspective());
+
+            OurWorldUiKit.CreatePillButton("BtnScore", bar.transform, L("Skor", "Score"), 16,
+                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () => { _scoreboardToggled = !_scoreboardToggled; });
+
+            OurWorldUiKit.CreatePillButton("BtnExitArenaTop", bar.transform, L("✕ Çık", "✕ Exit"), 16,
+                new Color(0.46f, 0.14f, 0.16f, 0.94f), OurWorldUiKit.TextPrimary, new Color(OurWorldUiKit.AccentCoral.r, OurWorldUiKit.AccentCoral.g, OurWorldUiKit.AccentCoral.b, 0.45f),
+                out _, () => _match?.RequestExitArena());
+
+            // Compact non-blocking 3-line Kill Feed below top-right utility row
+            _feed = CreateHudText("Feed", parent, new Vector2(-18f, -72f), new Vector2(360f, 96f), 17, OurWorldUiKit.TextPrimary, TextAnchor.UpperRight, anchor: new Vector2(1f, 1f));
             _feed.supportRichText = true;
+            _feed.lineSpacing = 1.15f;
+        }
 
-            // Utility & Stance Belt (Symmetrically centered at Bottom-Center — ZERO overlap with Joystick or Ammo!)
+        private void BuildBottomUnifiedDock(Transform parent)
+        {
+            // Sleek centered bottom tactical bar: [Vitals ♥/🛡/₺] + [Tappable Weapon/Ammo] + [HE / Sis / Flaş]
+            // 100% clear of Left Virtual Joystick and Right Fire/ADS Thumb Arc!
+            GameObject dock = new GameObject("BottomTacticalDock", typeof(RectTransform));
+            dock.transform.SetParent(parent, false);
+            RectTransform drt = (RectTransform)dock.transform;
+            drt.anchorMin = drt.anchorMax = new Vector2(0.5f, 0f);
+            drt.pivot = new Vector2(0.5f, 0f);
+            drt.anchoredPosition = new Vector2(0f, 14f);
+            drt.sizeDelta = new Vector2(686f, 64f);
+
+            HorizontalLayoutGroup hlg = dock.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 10f;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = true;
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+
+            // 1. Vitals Card (HP + Armor + Cash)
+            GameObject vit = new GameObject("VitalsBg", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            vit.transform.SetParent(dock.transform, false);
+            vit.GetComponent<LayoutElement>().preferredWidth = 206f;
+            ((RectTransform)vit.transform).sizeDelta = new Vector2(206f, 64f);
+            Image vitImg = OurWorldUiKit.ApplyRounded(vit.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.055f, 0.082f, 0.135f, 0.88f));
+            vitImg.raycastTarget = false;
+            OurWorldUiKit.AddHairlineBorder(vit.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
+            _vitals = OurWorldUiKit.CreateStretchText("Vitals", vit.transform, "♥ 100 · ₺1200", 20, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter, 10f, 4f);
+            _vitals.supportRichText = true;
+            _vitals.resizeTextForBestFit = true;
+            _vitals.resizeTextMinSize = 15;
+            _vitals.resizeTextMaxSize = 20;
+
+            // 2. Tappable Weapon & Ammo Card (Tap to cycle weapon!)
+            GameObject ammo = new GameObject("AmmoBg", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            ammo.transform.SetParent(dock.transform, false);
+            ammo.GetComponent<LayoutElement>().preferredWidth = 248f;
+            ((RectTransform)ammo.transform).sizeDelta = new Vector2(248f, 64f);
+            Image ammoImg = OurWorldUiKit.ApplyRounded(ammo.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.075f, 0.112f, 0.180f, 0.92f));
+            OurWorldUiKit.AddHairlineBorder(ammo.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(OurWorldUiKit.AccentTeal.r, OurWorldUiKit.AccentTeal.g, OurWorldUiKit.AccentTeal.b, 0.36f));
+            Button wpnCycleBtn = ammo.GetComponent<Button>();
+            wpnCycleBtn.targetGraphic = ammoImg;
+            wpnCycleBtn.onClick.AddListener(() => { GameFeelAudio.PlayUiClick(); _match?.CycleWeapon(); });
+            ammo.AddComponent<UiButtonFeedback>().Configure(wpnCycleBtn, ammoImg);
+
+            _activeWeaponIcon = CreateIconImage("WeaponPreviewIcon", ammo.transform, OurWorldItemIcons.Get(OurWorldIconId.WeaponPistol), new Vector2(-60f, 0f), new Vector2(104f, 46f));
+            _ammo = OurWorldUiKit.CreateStretchText("Ammo", ammo.transform, "24/24", 21, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleRight, 12f, 4f);
+            _ammo.rectTransform.offsetMin = new Vector2(114f, 4f);
+            _ammo.supportRichText = true;
+
+            // 3. Compact 3 Grenade Pills (HE / Smoke / Flash)
             for (int i = 0; i < 3; i++)
             {
                 TacticalGrenadeType gt = (TacticalGrenadeType)i;
-                Button nb = Btn("BtnNade" + i, safe, new Vector2(0.5f, 0f), new Vector2(-265f + i * 106f, 54f), new Vector2(98f, 84f), string.Empty, () => _match?.ThrowGrenade(gt));
-                OurWorldItemIcons.AttachTopIcon(nb.transform, OurWorldItemIcons.GetForGrenade(gt), new Vector2(34f, 34f), 5f);
-                _nadeBtnLabels[i] = nb.GetComponentInChildren<Text>();
-                _nadeBtnLabels[i].fontSize = 14;
-                _nadeBtnLabels[i].rectTransform.anchoredPosition = new Vector2(0f, -21f);
-                _nadeBtnLabels[i].rectTransform.sizeDelta = new Vector2(92f, 36f);
+                Button nb = OurWorldUiKit.CreatePillButton("BtnNade" + i, dock.transform, "HE ×1", 13,
+                    OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _nadeBtnLabels[i], () =>
+                    {
+                        GameFeelAudio.PlayUiClick();
+                        _match?.ThrowGrenade(gt);
+                    });
+                nb.gameObject.AddComponent<LayoutElement>().preferredWidth = 66f;
+                ((RectTransform)nb.transform).sizeDelta = new Vector2(66f, 64f);
+                OurWorldItemIcons.AttachTopIcon(nb.transform, OurWorldItemIcons.GetForGrenade(gt), new Vector2(28f, 28f), 5f);
+                _nadeBtnLabels[i].rectTransform.offsetMin = new Vector2(4f, 4f);
+                _nadeBtnLabels[i].rectTransform.offsetMax = new Vector2(-4f, -34f);
                 _nadeBtnBgs[i] = nb.GetComponent<Image>();
             }
-            Button camBtn = Btn("BtnCamMode", safe, new Vector2(0.5f, 0f), new Vector2(53f, 54f), new Vector2(102f, 84f), "FPS (V)", () => _match?.ToggleCameraPerspective(), new Color(0.16f, 0.36f, 0.56f, 0.94f));
-            OurWorldItemIcons.AttachTopIcon(camBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.CamFps), new Vector2(34f, 34f), 5f);
-            _camToggleLabel = camBtn.GetComponentInChildren<Text>();
-            _camToggleLabel.fontSize = 15;
-            _camToggleLabel.rectTransform.anchoredPosition = new Vector2(0f, -22f);
-            _camToggleLabel.rectTransform.sizeDelta = new Vector2(94f, 34f);
+        }
 
-            Button crBtn = Btn("BtnCrouch", safe, new Vector2(0.5f, 0f), new Vector2(161f, 54f), new Vector2(102f, 84f), L("EĞİL (C)", "CROUCH"), () => _match?.ToggleCrouch());
-            OurWorldItemIcons.AttachTopIcon(crBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.StanceCrouch), new Vector2(34f, 34f), 5f);
-            _crouchBtnLabel = crBtn.GetComponentInChildren<Text>();
-            _crouchBtnLabel.fontSize = 15;
-            _crouchBtnLabel.rectTransform.anchoredPosition = new Vector2(0f, -22f);
-            _crouchBtnLabel.rectTransform.sizeDelta = new Vector2(94f, 34f);
-            _crouchBtnBg = crBtn.GetComponent<Image>();
+        private void BuildRightThumbCombatArc(Transform parent)
+        {
+            _liveControlsGroup = new GameObject("CombatThumbArc", typeof(RectTransform));
+            _liveControlsGroup.transform.SetParent(parent, false);
+            RectTransform groupRt = (RectTransform)_liveControlsGroup.transform;
+            groupRt.anchorMin = Vector2.zero;
+            groupRt.anchorMax = Vector2.one;
+            groupRt.offsetMin = groupRt.offsetMax = Vector2.zero;
 
-            Button jmpBtn = Btn("BtnJump", safe, new Vector2(0.5f, 0f), new Vector2(267f, 54f), new Vector2(98f, 84f), L("ZIPLA", "JUMP"), () => _match?.TriggerJump());
-            OurWorldItemIcons.AttachTopIcon(jmpBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.ActionJump), new Vector2(34f, 34f), 5f);
-            Text jmpTxt = jmpBtn.GetComponentInChildren<Text>();
-            jmpTxt.fontSize = 15;
-            jmpTxt.rectTransform.anchoredPosition = new Vector2(0f, -22f);
-            jmpTxt.rectTransform.sizeDelta = new Vector2(90f, 34f);
+            // 1. Primary HUGE Drag-to-Aim FIRE Circle Button (168x168 bottom-right!)
+            GameObject fireGo = new GameObject("BtnFire", typeof(RectTransform), typeof(Image));
+            fireGo.transform.SetParent(_liveControlsGroup.transform, false);
+            RectTransform frt = (RectTransform)fireGo.transform;
+            frt.anchorMin = frt.anchorMax = new Vector2(1f, 0f);
+            frt.pivot = new Vector2(1f, 0f);
+            frt.anchoredPosition = new Vector2(-28f, 34f);
+            frt.sizeDelta = new Vector2(168f, 168f);
+            Color fireBase = new Color(0.86f, 0.24f, 0.20f, 0.90f);
+            Color firePressed = new Color(1.00f, 0.36f, 0.26f, 0.98f);
+            Image fireBg = OurWorldUiKit.ApplyRounded(fireGo.GetComponent<Image>(), OurWorldUiKit.CircleSprite, fireBase);
+            OurWorldUiKit.AddCardDropShadow(fireGo.transform, 18f, -6f, 0.50f);
+            OurWorldUiKit.AddHairlineBorder(fireGo.transform, OurWorldUiKit.CircleOutlineSprite, new Color(1f, 0.84f, 0.72f, 0.65f));
+            _fireBtnLabel = OurWorldUiKit.CreateStretchText("Label", fireGo.transform, L("ATEŞ", "FIRE"), 28, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, 10f, 10f);
+            OurWorldUiKit.UseDisplayFont(_fireBtnLabel);
+            fireGo.AddComponent<TacticalFireDragHandler>().Configure(_match, fireBg, fireBase, firePressed);
+
+            // 2. ADS / Sniper Scope Button (112x112 left of Fire)
+            Button adsBtn = CreateCircleCombatBtn("BtnAds", _liveControlsGroup.transform, new Vector2(-214f, 44f), 112f, L("NİŞAN", "AIM"), 18,
+                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, new Color(OurWorldUiKit.AccentTeal.r, OurWorldUiKit.AccentTeal.g, OurWorldUiKit.AccentTeal.b, 0.45f),
+                out _adsBtnLabel, out _adsBtnBg, () => _match?.TriggerSecondaryAction());
+
+            // 3. Reload Button (88x88 above ADS)
+            Button relBtn = CreateCircleCombatBtn("BtnReload", _liveControlsGroup.transform, new Vector2(-226f, 174f), 88f, L("DOLDUR", "RELOAD"), 13,
+                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle,
+                out Text relLbl, out _, () => _match?.StartReload());
+            OurWorldItemIcons.AttachTopIcon(relBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.ActionReload), new Vector2(30f, 30f), 10f);
+            relLbl.rectTransform.offsetMax = new Vector2(-6f, -38f);
+
+            // 4. Jump Button (92x92 above Fire)
+            Button jmpBtn = CreateCircleCombatBtn("BtnJump", _liveControlsGroup.transform, new Vector2(-34f, 224f), 92f, L("ZIPLA", "JUMP"), 14,
+                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle,
+                out Text jmpLbl, out _, () => _match?.TriggerJump());
+            OurWorldItemIcons.AttachTopIcon(jmpBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.ActionJump), new Vector2(30f, 30f), 10f);
+            jmpLbl.rectTransform.offsetMax = new Vector2(-6f, -40f);
+
+            // 5. Crouch Button (88x88 between Jump & Reload)
+            Button crBtn = CreateCircleCombatBtn("BtnCrouch", _liveControlsGroup.transform, new Vector2(-138f, 238f), 88f, L("EĞİL", "CROUCH"), 13,
+                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle,
+                out _crouchBtnLabel, out _crouchBtnBg, () => _match?.ToggleCrouch());
+            OurWorldItemIcons.AttachTopIcon(crBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.StanceCrouch), new Vector2(28f, 28f), 10f);
+            _crouchBtnLabel.rectTransform.offsetMax = new Vector2(-6f, -38f);
+        }
+
+        private void BuildContextualBars(Transform parent)
+        {
+            // Buy-phase Quick Action Row (Buy Menu + Ready!) — ONLY shown during Buy phase when Buy Menu is closed
+            _buyQuickBar = new GameObject("BuyQuickBar", typeof(RectTransform));
+            _buyQuickBar.transform.SetParent(parent, false);
+            RectTransform bqrt = (RectTransform)_buyQuickBar.transform;
+            bqrt.anchorMin = bqrt.anchorMax = new Vector2(0.5f, 1f);
+            bqrt.pivot = new Vector2(0.5f, 1f);
+            bqrt.anchoredPosition = new Vector2(0f, -92f);
+            bqrt.sizeDelta = new Vector2(360f, 56f);
+            HorizontalLayoutGroup bqh = _buyQuickBar.AddComponent<HorizontalLayoutGroup>();
+            bqh.spacing = 12f;
+            bqh.childControlWidth = bqh.childControlHeight = true;
+            bqh.childForceExpandWidth = bqh.childForceExpandHeight = true;
+
+            OurWorldUiKit.CreatePillButton("BtnBuy", _buyQuickBar.transform, L("🛒 SATIN AL", "🛒 BUY"), 18,
+                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () => SetBuyMenu(true));
+            OurWorldUiKit.CreatePillButton("BtnReady", _buyQuickBar.transform, L("▶ HAZIR!", "▶ READY!"), 18,
+                OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _, () => _match?.SkipBuyPhase());
+
+            // C4 Plant Contextual Button (above bottom dock, ONLY visible while on bombsite)
+            _plantBtn = OurWorldUiKit.CreatePillButton("BtnPlant", parent, L("💣 C4 KUR", "💣 PLANT C4"), 20,
+                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _plantBtnLabel, () => _match?.TogglePlayerPlant());
+            RectTransform prt = (RectTransform)_plantBtn.transform;
+            prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0f);
+            prt.pivot = new Vector2(0.5f, 0f);
+            prt.anchoredPosition = new Vector2(0f, 92f);
+            prt.sizeDelta = new Vector2(226f, 58f);
+            _plantBtn.gameObject.SetActive(false);
 
             // Objective Progress Bar (Plant / Defuse)
-            Image objBg = Rect("ObjectiveBarBg", safe, new Vector2(0.5f, 0.5f), new Vector2(0f, -155f), new Vector2(460f, 44f), new Color(0.06f, 0.08f, 0.13f, 0.90f));
-            objBg.raycastTarget = false;
-            _objBarRoot = objBg.gameObject;
-            _objBarFill = Rect("Fill", objBg.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(448f, 32f), new Color(1f, 0.72f, 0.16f));
+            GameObject objBg = new GameObject("ObjectiveBarBg", typeof(RectTransform), typeof(Image));
+            objBg.transform.SetParent(parent, false);
+            RectTransform ort = (RectTransform)objBg.transform;
+            ort.anchorMin = ort.anchorMax = ort.pivot = new Vector2(0.5f, 0.5f);
+            ort.anchoredPosition = new Vector2(0f, -135f);
+            ort.sizeDelta = new Vector2(420f, 42f);
+            Image obImg = OurWorldUiKit.ApplyRounded(objBg.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.13f, 0.92f));
+            obImg.raycastTarget = false;
+            OurWorldUiKit.AddHairlineBorder(objBg.transform, OurWorldUiKit.PillOutlineSprite, OurWorldUiKit.AccentGold);
+            _objBarRoot = objBg;
+
+            GameObject fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+            fillGo.transform.SetParent(objBg.transform, false);
+            RectTransform frt = (RectTransform)fillGo.transform;
+            frt.anchorMin = Vector2.zero; frt.anchorMax = Vector2.one;
+            frt.offsetMin = new Vector2(5f, 5f); frt.offsetMax = new Vector2(-5f, -5f);
+            _objBarFill = OurWorldUiKit.ApplyRounded(fillGo.GetComponent<Image>(), OurWorldUiKit.PillSprite, OurWorldUiKit.AccentGold);
             _objBarFill.type = Image.Type.Filled;
             _objBarFill.fillMethod = Image.FillMethod.Horizontal;
             _objBarFill.raycastTarget = false;
-            _objBarLabel = Txt("ObjLbl", objBg.transform, Vector2.zero, new Vector2(440f, 34f), 22, Color.white, TextAnchor.MiddleCenter);
-            _objBarLabel.fontStyle = FontStyle.Bold;
+            _objBarLabel = OurWorldUiKit.CreateStretchText("ObjLbl", objBg.transform, "", 18, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
             _objBarRoot.SetActive(false);
 
             // Spectator Overlay Bar
-            Image specBg = Rect("SpectatorBar", safe, new Vector2(0.5f, 0f), new Vector2(0f, 132f), new Vector2(760f, 74f), new Color(0.05f, 0.09f, 0.16f, 0.92f));
-            _specRoot = specBg.gameObject;
-            _specLabel = Txt("SpecLbl", specBg.transform, new Vector2(-145f, 0f), new Vector2(420f, 52f), 24, new Color(0.45f, 0.88f, 1f), TextAnchor.MiddleLeft);
-            Btn("BtnSpecNext", specBg.transform, new Vector2(0.5f, 0.5f), new Vector2(145f, 0f), new Vector2(150f, 52f), L("DEĞİŞTİR", "NEXT"), () => _match?.CycleSpectateTarget(), new Color(0.16f, 0.32f, 0.52f, 0.95f));
-            Button spBtn = Btn("BtnSpecFast", specBg.transform, new Vector2(0.5f, 0.5f), new Vector2(305f, 0f), new Vector2(150f, 52f), L("2x HIZLANDIR", "2x SPEED"), () => _match?.ToggleFastForwardSpectate(), new Color(0.58f, 0.34f, 0.12f, 0.95f));
-            _specSpeedBtnLabel = spBtn.GetComponentInChildren<Text>();
+            GameObject specBg = new GameObject("SpectatorBar", typeof(RectTransform), typeof(Image));
+            specBg.transform.SetParent(parent, false);
+            RectTransform srt = (RectTransform)specBg.transform;
+            srt.anchorMin = srt.anchorMax = new Vector2(0.5f, 0f);
+            srt.pivot = new Vector2(0.5f, 0f);
+            srt.anchoredPosition = new Vector2(0f, 92f);
+            srt.sizeDelta = new Vector2(660f, 66f);
+            OurWorldUiKit.ApplyRounded(specBg.GetComponent<Image>(), OurWorldUiKit.CardSprite, new Color(0.055f, 0.085f, 0.145f, 0.94f));
+            OurWorldUiKit.AddHairlineBorder(specBg.transform, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.AccentSky);
+            _specRoot = specBg;
+
+            _specLabel = OurWorldUiKit.CreateStretchText("SpecLbl", specBg.transform, "", 19, FontStyle.Bold, OurWorldUiKit.AccentSky, TextAnchor.MiddleLeft, 22f, 4f);
+            _specLabel.rectTransform.offsetMax = new Vector2(-264f, -4f);
+
+            Button nextBtn = OurWorldUiKit.CreatePillButton("BtnSpecNext", specBg.transform, L("DEĞİŞTİR", "NEXT"), 16,
+                OurWorldUiKit.SurfaceActive, OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentTeal, out _, () => _match?.CycleSpectateTarget());
+            RectTransform nrt = (RectTransform)nextBtn.transform;
+            nrt.anchorMin = nrt.anchorMax = nrt.pivot = new Vector2(1f, 0.5f);
+            nrt.anchoredPosition = new Vector2(-128f, 0f);
+            nrt.sizeDelta = new Vector2(130f, 48f);
+
+            Button spBtn = OurWorldUiKit.CreatePillButton("BtnSpecFast", specBg.transform, "2x", 16,
+                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _specSpeedBtnLabel, () => _match?.ToggleFastForwardSpectate());
+            RectTransform sprt = (RectTransform)spBtn.transform;
+            sprt.anchorMin = sprt.anchorMax = sprt.pivot = new Vector2(1f, 0.5f);
+            sprt.anchoredPosition = new Vector2(-14f, 0f);
+            sprt.sizeDelta = new Vector2(104f, 48f);
             _specRoot.SetActive(false);
-
-            // Right-Side Action Strip — anchored to Top-Right below Kill Feed so it NEVER collides with bottom-right AmmoBg!
-            _readyBtn = Btn("BtnReady", safe, new Vector2(1f, 1f), new Vector2(-108f, -158f), new Vector2(188f, 60f), L("HAZIR!", "READY!"), () => _match?.SkipBuyPhase(), new Color(0.14f, 0.56f, 0.30f, 0.95f));
-            _buyToggleBtn = Btn("BtnBuy", safe, new Vector2(1f, 1f), new Vector2(-108f, -226f), new Vector2(188f, 60f), L("SATIN AL", "BUY"), () => SetBuyMenu(!BuyMenuOpen), new Color(0.68f, 0.44f, 0.12f, 0.95f));
-            AttachCompactSideIcon(_buyToggleBtn, OurWorldItemIcons.Get(OurWorldIconId.WeaponAk), new Vector2(48f, 28f));
-
-            _plantBtn = Btn("BtnPlant", safe, new Vector2(1f, 1f), new Vector2(-108f, -226f), new Vector2(188f, 62f), L("C4 KUR", "PLANT C4"), () => _match?.TogglePlayerPlant(), new Color(0.84f, 0.38f, 0.10f, 0.96f));
-            AttachCompactSideIcon(_plantBtn, OurWorldItemIcons.Get(OurWorldIconId.BombC4), new Vector2(36f, 36f));
-            _plantBtnLabel = _plantBtn.GetComponentInChildren<Text>();
-            _plantBtn.gameObject.SetActive(false);
-
-            Button wpnBtn = Btn("BtnWeapon", safe, new Vector2(1f, 1f), new Vector2(-108f, -294f), new Vector2(188f, 60f), L("SİLAH (Q)", "WEAPON"), () => _match?.CycleWeapon());
-            _btnWeaponIcon = AttachCompactSideIcon(wpnBtn, OurWorldItemIcons.Get(OurWorldIconId.WeaponPistol), new Vector2(50f, 28f));
-
-            Button relBtn = Btn("BtnReload", safe, new Vector2(1f, 1f), new Vector2(-108f, -362f), new Vector2(188f, 60f), L("DOLDUR (R)", "RELOAD"), () => _match?.StartReload());
-            AttachCompactSideIcon(relBtn, OurWorldItemIcons.Get(OurWorldIconId.ActionReload), new Vector2(36f, 36f));
-
-            Btn("BtnScore", safe, new Vector2(1f, 1f), new Vector2(-108f, -428f), new Vector2(188f, 56f), L("SKOR (4v4)", "SCORE"), () => { _scoreboardToggled = !_scoreboardToggled; });
-            Btn("BtnInspect", safe, new Vector2(1f, 1f), new Vector2(-108f, -492f), new Vector2(188f, 54f), L("İNCELE (F)", "INSPECT (F)"), () => _match?.TriggerWeaponInspect(), new Color(0.20f, 0.26f, 0.36f, 0.88f));
-
-            BuildBuyPanel();
-            BuildScoreboardPanel();
-            BuildEndPanel();
         }
 
         private void BuildDirectionalDamageArc()
@@ -655,80 +1076,9 @@ namespace OurWorld.UI
             _damageArcPivot.anchorMin = _damageArcPivot.anchorMax = new Vector2(0.5f, 0.5f);
             _damageArcPivot.anchoredPosition = Vector2.zero;
 
-            _damageArcImg = Rect("ArcBar", _damageArcPivot, new Vector2(0.5f, 0.5f), new Vector2(0f, 128f), new Vector2(96f, 16f), new Color(1f, 0.15f, 0.12f, 0f));
+            _damageArcImg = CreateRawBox("ArcBar", _damageArcPivot, new Vector2(0.5f, 0.5f), new Vector2(0f, 118f), new Vector2(92f, 12f), new Color(1f, 0.16f, 0.14f, 0f));
+            _damageArcImg.sprite = OurWorldUiKit.PillSprite;
             _damageArcImg.raycastTarget = false;
-        }
-
-        private void BuildTopScorebar(Transform parent)
-        {
-            Image bar = Rect("TopBar4v4", parent, new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(780f, 84f), new Color(0.05f, 0.08f, 0.14f, 0.88f));
-            bar.raycastTarget = false;
-
-            Rect("BlueAccent", bar.transform, new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(8f, 84f), new Color(0.20f, 0.66f, 1.0f)).raycastTarget = false;
-            Text bTag = Txt("BlueTag", bar.transform, new Vector2(-262f, 22f), new Vector2(200f, 28f), 19, new Color(0.45f, 0.85f, 1.0f), TextAnchor.MiddleCenter);
-            bTag.text = L("MAVİ TİM (4)", "BLUE TEAM (4)");
-            for (int i = 0; i < 4; i++)
-                _bluePips[i] = Txt("BPip" + i, bar.transform, new Vector2(-320f + i * 38f, -14f), new Vector2(34f, 34f), 26, new Color(0.30f, 0.80f, 1f), TextAnchor.MiddleCenter);
-            _blueScoreTxt = Txt("BlueScore", bar.transform, new Vector2(-138f, 0f), new Vector2(70f, 64f), 44, new Color(0.38f, 0.84f, 1.0f), TextAnchor.MiddleCenter);
-            _blueScoreTxt.fontStyle = FontStyle.Bold;
-
-            _timerBg = Rect("TimerBox", bar.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(198f, 72f), new Color(0.08f, 0.12f, 0.20f, 0.95f));
-            _timerBg.raycastTarget = false;
-            _timerTxt = Txt("Timer", _timerBg.transform, new Vector2(0f, 12f), new Vector2(194f, 38f), 28, Color.white, TextAnchor.MiddleCenter);
-            _timerTxt.fontStyle = FontStyle.Bold;
-            _roundSubTxt = Txt("RoundSub", _timerBg.transform, new Vector2(0f, -20f), new Vector2(194f, 24f), 16, new Color(0.86f, 0.90f, 0.96f), TextAnchor.MiddleCenter);
-
-            Rect("RedAccent", bar.transform, new Vector2(1f, 0.5f), new Vector2(-4f, 0f), new Vector2(8f, 84f), new Color(0.95f, 0.26f, 0.24f)).raycastTarget = false;
-            _redScoreTxt = Txt("RedScore", bar.transform, new Vector2(138f, 0f), new Vector2(70f, 64f), 44, new Color(1.0f, 0.38f, 0.36f), TextAnchor.MiddleCenter);
-            _redScoreTxt.fontStyle = FontStyle.Bold;
-            Text rTag = Txt("RedTag", bar.transform, new Vector2(262f, 22f), new Vector2(200f, 28f), 19, new Color(1.0f, 0.48f, 0.45f), TextAnchor.MiddleCenter);
-            rTag.text = L("KIRMIZI TİM (4)", "RED TEAM (4)");
-            for (int i = 0; i < 4; i++)
-                _redPips[i] = Txt("RPip" + i, bar.transform, new Vector2(206f + i * 38f, -14f), new Vector2(34f, 34f), 26, new Color(1.0f, 0.34f, 0.32f), TextAnchor.MiddleCenter);
-        }
-
-        private void BuildTacticalRadar(Transform parent)
-        {
-            Image bg = Rect("TacticalRadar", parent, new Vector2(0f, 1f), new Vector2(130f, -112f), new Vector2(RadarW, RadarH), new Color(0.05f, 0.08f, 0.13f, 0.85f));
-            bg.raycastTarget = false;
-
-            Color wallCol = new Color(0.42f, 0.48f, 0.56f, 0.72f);
-            float sx = RadarW / (TacticalArenaMap.HalfWidth * 2f);
-            float sz = RadarH / (TacticalArenaMap.HalfDepth * 2f);
-            Rect("RWallL1", bg.transform, new Vector2(0.5f, 0.5f), new Vector2(-10.5f * sx, -7.8f * sz), new Vector2(4f, 8.4f * sz), wallCol).raycastTarget = false;
-            Rect("RWallL2", bg.transform, new Vector2(0.5f, 0.5f), new Vector2(-10.5f * sx,  7.8f * sz), new Vector2(4f, 8.4f * sz), wallCol).raycastTarget = false;
-            Rect("RWallR1", bg.transform, new Vector2(0.5f, 0.5f), new Vector2( 10.5f * sx, -7.8f * sz), new Vector2(4f, 8.4f * sz), wallCol).raycastTarget = false;
-            Rect("RWallR2", bg.transform, new Vector2(0.5f, 0.5f), new Vector2( 10.5f * sx,  7.8f * sz), new Vector2(4f, 8.4f * sz), wallCol).raycastTarget = false;
-            Rect("RMidDoor", bg.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24f, 3f), new Color(0.65f, 0.55f, 0.40f, 0.7f)).raycastTarget = false;
-
-            Text siteA = Txt("SiteA", bg.transform, new Vector2(-20f * sx, 9f * sz), new Vector2(26f, 26f), 19, new Color(1f, 0.82f, 0.22f), TextAnchor.MiddleCenter);
-            siteA.text = "A"; siteA.fontStyle = FontStyle.Bold;
-            Text siteB = Txt("SiteB", bg.transform, new Vector2(20f * sx, 9f * sz), new Vector2(26f, 26f), 19, new Color(1f, 0.82f, 0.22f), TextAnchor.MiddleCenter);
-            siteB.text = "B"; siteB.fontStyle = FontStyle.Bold;
-
-            _radarBotDots.Clear();
-            for (int i = 0; i < 8; i++)
-            {
-                Image dot = Rect("BotDot" + i, bg.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10f, 10f), Color.white);
-                dot.raycastTarget = false;
-                dot.gameObject.SetActive(false);
-                _radarBotDots.Add(dot);
-            }
-
-            Image bDot = Rect("BombDot", bg.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(14f, 14f), new Color(1f, 0.58f, 0.12f));
-            bDot.raycastTarget = false;
-            bDot.gameObject.SetActive(false);
-            _radarBombDot = bDot.rectTransform;
-
-            Image pDot = Rect("PlayerDot", bg.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(12f, 12f), new Color(1f, 0.94f, 0.35f));
-            pDot.raycastTarget = false;
-            _radarPlayerDot = pDot.rectTransform;
-
-            // Zone Callout Pill directly below the radar!
-            Image zBg = Rect("ZoneCalloutBg", parent, new Vector2(0f, 1f), new Vector2(130f, -214f), new Vector2(RadarW, 30f), new Color(0.05f, 0.08f, 0.14f, 0.88f));
-            zBg.raycastTarget = false;
-            _zoneTxt = Txt("ZoneTxt", zBg.transform, Vector2.zero, new Vector2(RadarW - 8f, 26f), 16, new Color(1f, 0.86f, 0.38f), TextAnchor.MiddleCenter);
-            _zoneTxt.fontStyle = FontStyle.Bold;
         }
 
         private void BuildDynamicCrosshair()
@@ -739,12 +1089,12 @@ namespace OurWorld.UI
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = Vector2.zero;
 
-            Color chCol = new Color(0.28f, 1.00f, 0.44f, 0.95f);
-            Image iT = Rect("ChT", rt, new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(3f, 12f), chCol);
-            Image iB = Rect("ChB", rt, new Vector2(0.5f, 0.5f), new Vector2(0f, -12f), new Vector2(3f, 12f), chCol);
-            Image iL = Rect("ChL", rt, new Vector2(0.5f, 0.5f), new Vector2(-12f, 0f), new Vector2(12f, 3f), chCol);
-            Image iR = Rect("ChR", rt, new Vector2(0.5f, 0.5f), new Vector2(12f, 0f), new Vector2(12f, 3f), chCol);
-            Image iD = Rect("ChDot", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(3f, 3f), chCol);
+            Color chCol = new Color(0.28f, 1.00f, 0.56f, 0.95f);
+            Image iT = CreateRawBox("ChT", rt, new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(3f, 11f), chCol);
+            Image iB = CreateRawBox("ChB", rt, new Vector2(0.5f, 0.5f), new Vector2(0f, -12f), new Vector2(3f, 11f), chCol);
+            Image iL = CreateRawBox("ChL", rt, new Vector2(0.5f, 0.5f), new Vector2(-12f, 0f), new Vector2(11f, 3f), chCol);
+            Image iR = CreateRawBox("ChR", rt, new Vector2(0.5f, 0.5f), new Vector2(12f, 0f), new Vector2(11f, 3f), chCol);
+            Image iD = CreateRawBox("ChDot", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(3.5f, 3.5f), chCol);
             _chTop = iT.rectTransform;
             _chBottom = iB.rectTransform;
             _chLeft = iL.rectTransform;
@@ -758,11 +1108,15 @@ namespace OurWorld.UI
                 o.effectDistance = new Vector2(1f, -1f);
             }
 
-            // Sleek CS:GO under-crosshair reload progress bar
-            Image relBg = Rect("CrosshairReloadBg", _root.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -52f), new Vector2(116f, 8f), new Color(0.05f, 0.07f, 0.11f, 0.86f));
+            _hitmarker = CreateHudText("Hit", _root.transform, Vector2.zero, new Vector2(84f, 84f), 46, Color.white, TextAnchor.MiddleCenter);
+            _hitmarker.text = "✕";
+            _hitmarker.enabled = false;
+
+            Image relBg = CreateRawBox("CrosshairReloadBg", _root.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -48f), new Vector2(114f, 8f), new Color(0.05f, 0.07f, 0.11f, 0.86f));
+            relBg.sprite = OurWorldUiKit.PillSprite;
             relBg.raycastTarget = false;
             _reloadBarRoot = relBg.gameObject;
-            _reloadBarFill = Rect("Fill", relBg.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(110f, 4f), new Color(1.0f, 0.82f, 0.22f, 0.96f));
+            _reloadBarFill = CreateRawBox("Fill", relBg.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(108f, 4f), OurWorldUiKit.AccentGold);
             _reloadBarFill.type = Image.Type.Filled;
             _reloadBarFill.fillMethod = Image.FillMethod.Horizontal;
             _reloadBarFill.raycastTarget = false;
@@ -780,71 +1134,87 @@ namespace OurWorld.UI
             rt.offsetMax = Vector2.zero;
 
             Color mask = new Color(0.01f, 0.02f, 0.03f, 0.92f);
-            Rect("MaskL", rt, new Vector2(0f, 0.5f), new Vector2(260f, 0f), new Vector2(520f, 1200f), mask).raycastTarget = false;
-            Rect("MaskR", rt, new Vector2(1f, 0.5f), new Vector2(-260f, 0f), new Vector2(520f, 1200f), mask).raycastTarget = false;
-            Rect("MaskT", rt, new Vector2(0.5f, 1f), new Vector2(0f, -65f), new Vector2(1200f, 130f), mask).raycastTarget = false;
-            Rect("MaskB", rt, new Vector2(0.5f, 0f), new Vector2(0f, 65f), new Vector2(1200f, 130f), mask).raycastTarget = false;
+            CreateRawBox("MaskL", rt, new Vector2(0f, 0.5f), new Vector2(260f, 0f), new Vector2(520f, 1200f), mask).raycastTarget = false;
+            CreateRawBox("MaskR", rt, new Vector2(1f, 0.5f), new Vector2(-260f, 0f), new Vector2(520f, 1200f), mask).raycastTarget = false;
+            CreateRawBox("MaskT", rt, new Vector2(0.5f, 1f), new Vector2(0f, -65f), new Vector2(1200f, 130f), mask).raycastTarget = false;
+            CreateRawBox("MaskB", rt, new Vector2(0.5f, 0f), new Vector2(0f, 65f), new Vector2(1200f, 130f), mask).raycastTarget = false;
 
             Color lineCol = new Color(0.05f, 0.06f, 0.08f, 0.95f);
-            Rect("ScopeH", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1000f, 2f), lineCol).raycastTarget = false;
-            Rect("ScopeV", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2f, 900f), lineCol).raycastTarget = false;
-            Rect("ScopeRedDot", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(6f, 6f), new Color(1f, 0.16f, 0.14f, 0.95f)).raycastTarget = false;
+            CreateRawBox("ScopeH", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1000f, 2f), lineCol).raycastTarget = false;
+            CreateRawBox("ScopeV", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2f, 900f), lineCol).raycastTarget = false;
+            CreateRawBox("ScopeRedDot", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(6f, 6f), new Color(1f, 0.16f, 0.14f, 0.95f)).raycastTarget = false;
             _scopeRoot.SetActive(false);
         }
 
-        private void BuildBuyPanel()
+        private void BuildBuyModal(Transform canvasRoot)
         {
-            Image buy = Rect("BuyPanel", _root.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -8f), new Vector2(1080f, 736f), new Color(0.05f, 0.08f, 0.14f, 0.96f));
-            _buyPanel = buy.gameObject;
-            _buyMoney = Txt("Money", buy.transform, new Vector2(0f, 330f), new Vector2(1020f, 46f), 27, new Color(1f, 0.85f, 0.35f), TextAnchor.MiddleCenter);
+            _buyModalRoot = CreateModalScrim("BuyModalScrim", canvasRoot);
+            RectTransform modalSafe = OurWorldUiKit.EnsureSafeAreaContainer(_buyModalRoot.transform);
 
-            // 6 Weapons (2 rows × 3 columns) — each with a crisp wide illustrated weapon silhouette!
+            GameObject card = CreateGlassModalCard("BuyPanel", modalSafe, new Vector2(1060f, 710f), OurWorldUiKit.AccentGold);
+            _buyCardRect = (RectTransform)card.transform;
+
+            Text hdr = OurWorldUiKit.CreateText("BuyTitle", card.transform, L("4v4 CEPHANELİK & SATIN ALMA", "4v4 LOADOUT & BUY MENU"), 26, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+            OurWorldUiKit.UseDisplayFont(hdr);
+            RectTransform hrt = hdr.rectTransform;
+            hrt.anchorMin = new Vector2(0f, 1f); hrt.anchorMax = new Vector2(1f, 1f); hrt.pivot = new Vector2(0f, 1f);
+            hrt.anchoredPosition = new Vector2(30f, -18f); hrt.sizeDelta = new Vector2(-360f, 44f);
+
+            _buyMoney = OurWorldUiKit.CreateText("Money", card.transform, "₺ 1200", 24, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleRight);
+            OurWorldUiKit.UseDisplayFont(_buyMoney);
+            RectTransform mrt = _buyMoney.rectTransform;
+            mrt.anchorMin = mrt.anchorMax = mrt.pivot = new Vector2(1f, 1f);
+            mrt.anchoredPosition = new Vector2(-94f, -20f); mrt.sizeDelta = new Vector2(220f, 40f);
+
+            Button closeBtn = OurWorldUiKit.CreateCircularIconButton("BtnCloseBuy", card.transform, OurWorldUiKit.IconClose, 52f, 20f,
+                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextSecondary, OurWorldUiKit.BorderSubtle, () => SetBuyMenu(false));
+            RectTransform crt = (RectTransform)closeBtn.transform;
+            crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(1f, 1f);
+            crt.anchoredPosition = new Vector2(-22f, -16f);
+
+            // 6 Weapons (2 rows x 3 columns)
             for (int i = 0; i < 6; i++)
             {
                 int wIdx = i;
-                Vector2 pos = new Vector2(-340f + (i % 3) * 340f, 204f - (i / 3) * 176f);
-                Button b = Btn("BuyW" + i, buy.transform, new Vector2(0.5f, 0.5f), pos, new Vector2(318f, 160f), string.Empty, () => _match?.BuyWeapon(wIdx));
-                OurWorldItemIcons.AttachTopIcon(b.transform, OurWorldItemIcons.GetForTacticalWeapon((TacticalWeaponId)i), new Vector2(184f, 76f), 7f);
-                _buyWeaponLabels[i] = b.GetComponentInChildren<Text>();
-                _buyWeaponLabels[i].fontSize = 19;
+                Vector2 pos = new Vector2(-334f + (i % 3) * 334f, 174f - (i / 3) * 164f);
+                Button b = CreateSubCardButton("BuyW" + i, card.transform, pos, new Vector2(314f, 150f), OurWorldUiKit.SurfaceBg, () => _match?.BuyWeapon(wIdx));
+                OurWorldItemIcons.AttachTopIcon(b.transform, OurWorldItemIcons.GetForTacticalWeapon((TacticalWeaponId)i), new Vector2(174f, 68f), 8f);
+                _buyWeaponLabels[i] = OurWorldUiKit.CreateStretchText("Label", b.transform, "", 18, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.LowerCenter, 10f, 8f);
                 _buyWeaponLabels[i].supportRichText = true;
-                _buyWeaponLabels[i].rectTransform.anchoredPosition = new Vector2(0f, -38f);
-                _buyWeaponLabels[i].rectTransform.sizeDelta = new Vector2(302f, 74f);
             }
 
-            // 5 Gear & Utility Cards (1 row × 5 columns: Vest, Helmet, HE, Smoke, Flash) — each with an illustrated icon!
-            OurWorldIconId[] gearIcons =
-            {
-                OurWorldIconId.ArmorVest,
-                OurWorldIconId.ArmorHelmet,
-                OurWorldIconId.GrenadeHe,
-                OurWorldIconId.GrenadeSmoke,
-                OurWorldIconId.GrenadeFlash
-            };
+            // 5 Gear & Utility Cards (1 row x 5 columns)
+            OurWorldIconId[] gearIcons = { OurWorldIconId.ArmorVest, OurWorldIconId.ArmorHelmet, OurWorldIconId.GrenadeHe, OurWorldIconId.GrenadeSmoke, OurWorldIconId.GrenadeFlash };
             for (int i = 0; i < 5; i++)
             {
                 int gIdx = i;
-                Vector2 pos = new Vector2(-416f + i * 208f, -142f);
-                Button b = Btn("BuyG" + i, buy.transform, new Vector2(0.5f, 0.5f), pos, new Vector2(194f, 134f), string.Empty, () =>
+                Vector2 pos = new Vector2(-404f + i * 202f, -152f);
+                Button b = CreateSubCardButton("BuyG" + i, card.transform, pos, new Vector2(190f, 122f), new Color(0.09f, 0.15f, 0.23f, 0.96f), () =>
                 {
                     if (gIdx == 0) _match?.BuyArmor(false);
                     else if (gIdx == 1) _match?.BuyArmor(true);
                     else _match?.BuyGrenade((TacticalGrenadeType)(gIdx - 2));
-                }, new Color(0.14f, 0.24f, 0.36f, 0.94f));
-                OurWorldItemIcons.AttachTopIcon(b.transform, OurWorldItemIcons.Get(gearIcons[i]), new Vector2(56f, 56f), 8f);
-                _buyGearLabels[i] = b.GetComponentInChildren<Text>();
-                _buyGearLabels[i].fontSize = 16;
-                _buyGearLabels[i].rectTransform.anchoredPosition = new Vector2(0f, -34f);
-                _buyGearLabels[i].rectTransform.sizeDelta = new Vector2(182f, 56f);
+                });
+                OurWorldItemIcons.AttachTopIcon(b.transform, OurWorldItemIcons.Get(gearIcons[i]), new Vector2(48f, 48f), 8f);
+                _buyGearLabels[i] = OurWorldUiKit.CreateStretchText("Label", b.transform, "", 15, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.LowerCenter, 8f, 8f);
+                _buyGearLabels[i].supportRichText = true;
             }
 
-            // Bottom Auto-Buy + VIP Weapon Skin + Ready Buttons
-            Btn("BtnAutoBuy", buy.transform, new Vector2(0.5f, 0.5f), new Vector2(-335f, -290f), new Vector2(290f, 68f),
-                L("⚡ OTOMATİK AL", "⚡ AUTO FULL-BUY"),
-                () => _match?.AutoBuyBestLoadout(), new Color(0.68f, 0.42f, 0.12f, 0.96f));
-            Button skinBtn = Btn("BtnWeaponSkin", buy.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -290f), new Vector2(330f, 68f),
-                L("★ VIP SİLAH SKİNLERİ", "★ VIP WEAPON SKINS"),
-                () =>
+            // Bottom Action Row (Auto Full-Buy, VIP Skins, Start Round!)
+            GameObject footRow = new GameObject("BuyFooterRow", typeof(RectTransform));
+            footRow.transform.SetParent(card.transform, false);
+            RectTransform frt = (RectTransform)footRow.transform;
+            frt.anchorMin = new Vector2(0f, 0f); frt.anchorMax = new Vector2(1f, 0f); frt.pivot = new Vector2(0.5f, 0f);
+            frt.anchoredPosition = new Vector2(0f, 22f); frt.sizeDelta = new Vector2(-60f, 64f);
+            HorizontalLayoutGroup fh = footRow.AddComponent<HorizontalLayoutGroup>();
+            fh.spacing = 16f; fh.childControlWidth = fh.childControlHeight = true;
+            fh.childForceExpandWidth = fh.childForceExpandHeight = true;
+
+            OurWorldUiKit.CreatePillButton("BtnAutoBuy", footRow.transform, L("⚡ OTOMATİK AL", "⚡ AUTO FULL-BUY"), 19,
+                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () => _match?.AutoBuyBestLoadout());
+
+            OurWorldUiKit.CreatePillButton("BtnWeaponSkin", footRow.transform, L("★ VIP SİLAH SKİNLERİ", "★ VIP WEAPON SKINS"), 18,
+                OurWorldUiKit.SurfaceActive, OurWorldUiKit.AccentGold, OurWorldUiKit.AccentGold, out _buySkinBtnLabel, () =>
                 {
                     SaveData sd = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
                     if (sd != null && sd.ownsIapTacticalWeaponSkins)
@@ -857,39 +1227,140 @@ namespace OurWorld.UI
                     {
                         PremiumStorePanel.OpenStore();
                     }
-                }, new Color(0.52f, 0.34f, 0.08f, 0.96f));
-            _buySkinBtnLabel = skinBtn.GetComponentInChildren<Text>();
-            if (_buySkinBtnLabel != null) _buySkinBtnLabel.fontSize = 18;
-            Btn("BtnBuyReady", buy.transform, new Vector2(0.5f, 0.5f), new Vector2(335f, -290f), new Vector2(300f, 68f),
-                L("▶ MAÇI BAŞLAT", "▶ START ROUND"),
-                () => _match?.SkipBuyPhase(), new Color(0.14f, 0.58f, 0.30f, 0.96f));
+                });
 
-            _buyPanel.SetActive(false);
+            OurWorldUiKit.CreatePillButton("BtnBuyReady", footRow.transform, L("▶ MAÇI BAŞLAT", "▶ START ROUND"), 20,
+                OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _, () => _match?.SkipBuyPhase());
+
+            _buyModalRoot.SetActive(false);
         }
 
-        private void BuildScoreboardPanel()
+        private void BuildScoreboardModal(Transform canvasRoot)
         {
-            Image sb = Rect("ScoreboardPanel", _root.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 540f), new Color(0.04f, 0.07f, 0.12f, 0.94f));
-            _scoreboardPanel = sb.gameObject;
-            _scoreboardText = Txt("SbText", sb.transform, Vector2.zero, new Vector2(760f, 480f), 25, Color.white, TextAnchor.UpperLeft);
+            _scoreboardModalRoot = CreateModalScrim("ScoreboardScrim", canvasRoot);
+            RectTransform modalSafe = OurWorldUiKit.EnsureSafeAreaContainer(_scoreboardModalRoot.transform);
+            GameObject card = CreateGlassModalCard("ScoreboardPanel", modalSafe, new Vector2(820f, 540f), OurWorldUiKit.AccentSky);
+            _scoreboardCardRect = (RectTransform)card.transform;
+
+            Button cl = OurWorldUiKit.CreateCircularIconButton("BtnCloseScore", card.transform, OurWorldUiKit.IconClose, 52f, 20f,
+                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextSecondary, OurWorldUiKit.BorderSubtle, () => { _scoreboardToggled = false; _scoreboardHeld = false; });
+            RectTransform clrt = (RectTransform)cl.transform;
+            clrt.anchorMin = clrt.anchorMax = clrt.pivot = new Vector2(1f, 1f);
+            clrt.anchoredPosition = new Vector2(-20f, -18f);
+
+            _scoreboardText = OurWorldUiKit.CreateStretchText("SbText", card.transform, "", 23, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.UpperLeft, 34f, 28f);
             _scoreboardText.supportRichText = true;
-            _scoreboardPanel.SetActive(false);
+            _scoreboardText.lineSpacing = 1.24f;
+            _scoreboardModalRoot.SetActive(false);
         }
 
-        private void BuildEndPanel()
+        private void BuildEndModal(Transform canvasRoot)
         {
-            Image end = Rect("EndPanel", _root.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(920f, 640f), new Color(0.04f, 0.06f, 0.11f, 0.96f));
-            _endPanel = end.gameObject;
-            _endHeader = Txt("EndHeader", end.transform, new Vector2(0f, 266f), new Vector2(860f, 56f), 34, Color.white, TextAnchor.MiddleCenter);
-            _endHeader.fontStyle = FontStyle.Bold;
-            _endBody = Txt("EndBody", end.transform, new Vector2(0f, 18f), new Vector2(840f, 420f), 25, Color.white, TextAnchor.UpperLeft);
+            _endModalRoot = CreateModalScrim("EndScrim", canvasRoot);
+            RectTransform modalSafe = OurWorldUiKit.EnsureSafeAreaContainer(_endModalRoot.transform);
+            GameObject card = CreateGlassModalCard("EndPanel", modalSafe, new Vector2(880f, 620f), OurWorldUiKit.AccentGold);
+            _endCardRect = (RectTransform)card.transform;
+
+            _endHeader = OurWorldUiKit.CreateText("EndHeader", card.transform, "", 32, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter);
+            OurWorldUiKit.UseDisplayFont(_endHeader);
+            RectTransform hrt = _endHeader.rectTransform;
+            hrt.anchorMin = new Vector2(0f, 1f); hrt.anchorMax = new Vector2(1f, 1f); hrt.pivot = new Vector2(0.5f, 1f);
+            hrt.anchoredPosition = new Vector2(0f, -24f); hrt.sizeDelta = new Vector2(-60f, 52f);
+
+            _endBody = OurWorldUiKit.CreateStretchText("EndBody", card.transform, "", 22, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.UpperLeft, 38f, 108f);
+            _endBody.rectTransform.offsetMax = new Vector2(-38f, -92f);
             _endBody.supportRichText = true;
-            Btn("BtnRematch", end.transform, new Vector2(0.5f, 0.5f), new Vector2(-180f, -250f), new Vector2(310f, 76f), L("TEKRAR OYNA", "PLAY AGAIN"), () => _match?.StartMatch(), new Color(0.14f, 0.56f, 0.32f, 0.96f));
-            Btn("BtnExitArena", end.transform, new Vector2(0.5f, 0.5f), new Vector2(180f, -250f), new Vector2(310f, 76f), L("ARENADAN ÇIK", "EXIT ARENA"), () => _match?.RequestExitArena(), new Color(0.56f, 0.18f, 0.18f, 0.96f));
-            _endPanel.SetActive(false);
+            _endBody.lineSpacing = 1.22f;
+
+            GameObject footRow = new GameObject("EndFooter", typeof(RectTransform));
+            footRow.transform.SetParent(card.transform, false);
+            RectTransform frt = (RectTransform)footRow.transform;
+            frt.anchorMin = new Vector2(0f, 0f); frt.anchorMax = new Vector2(1f, 0f); frt.pivot = new Vector2(0.5f, 0f);
+            frt.anchoredPosition = new Vector2(0f, 24f); frt.sizeDelta = new Vector2(-80f, 66f);
+            HorizontalLayoutGroup hlg = footRow.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 20f; hlg.childControlWidth = hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = hlg.childForceExpandHeight = true;
+
+            OurWorldUiKit.CreatePillButton("BtnRematch", footRow.transform, L("▶ TEKRAR OYNA", "▶ PLAY AGAIN"), 22,
+                OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _, () => _match?.StartMatch());
+            OurWorldUiKit.CreatePillButton("BtnExitArena", footRow.transform, L("ARENADAN ÇIK", "EXIT ARENA"), 22,
+                OurWorldUiKit.AccentRed, OurWorldUiKit.TextPrimary, Color.clear, out _, () => _match?.RequestExitArena());
+
+            _endModalRoot.SetActive(false);
         }
 
-        private Image Rect(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, Color col)
+        // ================================================================ Flagship Helpers
+
+        private static GameObject CreateModalScrim(string name, Transform parent)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = (RectTransform)go.transform;
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            go.GetComponent<Image>().color = OurWorldUiKit.Scrim;
+            return go;
+        }
+
+        private static GameObject CreateGlassModalCard(string name, Transform parent, Vector2 size, Color glowAccent)
+        {
+            GameObject card = new GameObject(name, typeof(RectTransform), typeof(Image));
+            card.transform.SetParent(parent, false);
+            RectTransform rt = (RectTransform)card.transform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = size;
+            OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
+            OurWorldUiKit.AddCardDropShadow(card.transform, 28f, -12f, 0.62f);
+            OurWorldUiKit.AddSoftTopGlow(card.transform, glowAccent, 140f, 0.16f);
+            OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, new Color(glowAccent.r, glowAccent.g, glowAccent.b, 0.42f));
+            return card;
+        }
+
+        private static Button CreateSubCardButton(string name, Transform parent, Vector2 pos, Vector2 size, Color bgCol, UnityEngine.Events.UnityAction onClick)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            Image bg = OurWorldUiKit.ApplyRounded(go.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, bgCol);
+            OurWorldUiKit.AddHairlineBorder(go.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
+            Button btn = go.AddComponent<Button>();
+            btn.targetGraphic = bg;
+            btn.onClick.AddListener(() => { GameFeelAudio.PlayUiClick(); onClick?.Invoke(); });
+            go.AddComponent<UiButtonFeedback>().Configure(btn, bg);
+            return btn;
+        }
+
+        private static Button CreateCircleCombatBtn(string name, Transform parent, Vector2 bottomRightPos, float diameter,
+            string label, int fontSize, Color bgCol, Color textCol, Color borderCol,
+            out Text outLabel, out Image outBg, UnityEngine.Events.UnityAction onClick)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(1f, 0f);
+            rt.anchoredPosition = bottomRightPos;
+            rt.sizeDelta = new Vector2(diameter, diameter);
+            outBg = OurWorldUiKit.ApplyRounded(go.GetComponent<Image>(), OurWorldUiKit.CircleSprite, bgCol);
+            OurWorldUiKit.AddCardDropShadow(go.transform, 14f, -5f, 0.42f);
+            OurWorldUiKit.AddHairlineBorder(go.transform, OurWorldUiKit.CircleOutlineSprite, borderCol);
+
+            Button btn = go.AddComponent<Button>();
+            btn.targetGraphic = outBg;
+            btn.onClick.AddListener(() => { GameFeelAudio.PlayUiClick(); onClick?.Invoke(); });
+            go.AddComponent<UiButtonFeedback>().Configure(btn, outBg);
+
+            outLabel = OurWorldUiKit.CreateStretchText("Label", go.transform, label, fontSize, FontStyle.Bold, textCol, TextAnchor.MiddleCenter, 6f, 6f);
+            outLabel.resizeTextForBestFit = true;
+            outLabel.resizeTextMinSize = 11;
+            outLabel.resizeTextMaxSize = fontSize;
+            return btn;
+        }
+
+        private static Image CreateRawBox(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, Color col)
         {
             GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
@@ -903,7 +1374,7 @@ namespace OurWorld.UI
             return img;
         }
 
-        private Text Txt(string name, Transform parent, Vector2 pos, Vector2 size, int fs, Color col, TextAnchor align, Vector2? anchor = null)
+        private static Text CreateHudText(string name, Transform parent, Vector2 pos, Vector2 size, int fs, Color col, TextAnchor align, Vector2? anchor = null, bool displayFont = false)
         {
             GameObject go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
@@ -914,30 +1385,18 @@ namespace OurWorld.UI
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
             Text t = go.GetComponent<Text>();
-            t.font = _font;
+            t.font = displayFont ? OurWorldUiKit.DisplayFont : OurWorldUiKit.BodyBoldFont;
             t.fontSize = fs;
             t.color = col;
             t.alignment = align;
             t.raycastTarget = false;
-            Outline o = go.AddComponent<Outline>();
-            o.effectColor = new Color(0f, 0f, 0f, 0.72f);
+            Shadow sh = go.AddComponent<Shadow>();
+            sh.effectColor = new Color(0f, 0f, 0f, 0.72f);
+            sh.effectDistance = new Vector2(0f, -1.5f);
             return t;
         }
 
-        private Button Btn(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, string label, UnityEngine.Events.UnityAction onClick, Color? bgCol = null)
-        {
-            Image img = Rect(name, parent, anchor, pos, size, bgCol ?? new Color(0.15f, 0.22f, 0.34f, 0.92f));
-            Button b = img.gameObject.AddComponent<Button>();
-            b.targetGraphic = img;
-            b.onClick.AddListener(onClick);
-            b.onClick.AddListener(GameFeelAudio.PlayUiClick);
-            Text t = Txt("Label", img.transform, Vector2.zero, size - new Vector2(12f, 8f), 22, Color.white, TextAnchor.MiddleCenter);
-            t.fontStyle = FontStyle.Bold;
-            t.text = label;
-            return b;
-        }
-
-        private Image CreateIconImage(string name, Transform parent, Sprite sprite, Vector2 pos, Vector2 size)
+        private static Image CreateIconImage(string name, Transform parent, Sprite sprite, Vector2 pos, Vector2 size)
         {
             GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
@@ -952,23 +1411,6 @@ namespace OurWorld.UI
             img.preserveAspect = true;
             img.raycastTarget = false;
             return img;
-        }
-
-        private Image AttachCompactSideIcon(Button btn, Sprite sprite, Vector2 iconSize)
-        {
-            RectTransform brt = (RectTransform)btn.transform;
-            float halfW = brt.sizeDelta.x * 0.5f;
-            Image ic = CreateIconImage("SideIcon", btn.transform, sprite, new Vector2(-halfW + 10f + iconSize.x * 0.5f, 0f), iconSize);
-            Text lbl = btn.GetComponentInChildren<Text>();
-            if (lbl != null)
-            {
-                float shift = (iconSize.x + 14f) * 0.5f;
-                lbl.fontSize = 18;
-                lbl.alignment = TextAnchor.MiddleLeft;
-                lbl.rectTransform.anchoredPosition = new Vector2(shift + 4f, 0f);
-                lbl.rectTransform.sizeDelta = new Vector2(brt.sizeDelta.x - iconSize.x - 24f, brt.sizeDelta.y - 8f);
-            }
-            return ic;
         }
     }
 }

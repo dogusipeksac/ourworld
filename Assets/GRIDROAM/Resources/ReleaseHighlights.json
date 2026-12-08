@@ -1,19 +1,19 @@
 {
-  "version": "1.0.20",
-  "buildCode": 20,
-  "headerTr": "MOBİL ARAYÜZ YENİLEMESİ + HARİTA, 131S OTOBÜS, ÇETELER & MASA TENİSİ · v1.0.20",
-  "headerEn": "MOBILE UI OVERHAUL + MAP, 131S BUS, GANG TURFS & PING-PONG · v1.0.20",
+  "version": "1.0.21",
+  "buildCode": 21,
+  "headerTr": "SADE & MODERN ARAYÜZ + YENİLENEN 4V4 TAKTİK ARENA · v1.0.21",
+  "headerEn": "MINIMALIST UI & REDESIGNED 4V4 TACTICAL ARENA · v1.0.21",
   "items": [
     {
-      "id": "mobile_ui_responsive_overhaul",
+      "id": "minimalist_ui_and_tactical_arena_v21",
       "category": "visual",
       "requestedBy": "Topluluk",
-      "titleTr": "Tamamen Yenilenen Mobil Responsive Arayüz & Sıfır Çakışma!",
-      "titleEn": "Complete Mobile-Responsive UI Overhaul & Zero Overlaps!",
-      "descriptionTr": "Tüm iPhone ve iPad ekranlarında üst üste binen HUD ve menüler tamamen ayrıldı! Çentik (Dynamic Island/Safe Area) uyumu, büyütülmüş dokunmatik butonlar, temiz Harita/İstatistik düzeni, sürüş kısayolları ve 4v4 Arena ergonomisi ile çok daha rahat bir mobil deneyim.",
-      "descriptionEn": "Every HUD widget, phone map/stats panel, Open World Hub, VIP Store, and 4v4 Arena screen has been re-engineered for phones & tablets! Full Safe Area support, larger ergonomic touch buttons, and zero overlapping panels.",
-      "tagsTr": [ "Sıfır Çakışma", "Büyük Mobil Butonlar", "Çentik & iPad Uyumu" ],
-      "tagsEn": [ "Zero Overlaps", "Larger Touch Buttons", "Safe Area & iPad Ready" ]
+      "titleTr": "Sadeleştirilmiş Modern Menü, Zarif Etkileşim Butonu & Yenilenen 4v4 Arena!",
+      "titleEn": "Decluttered Modern Menu, Sleek Interact Pill & Rebuilt 4v4 Tactical Arena!",
+      "descriptionTr": "Ana menü %75 açık canlı mahalle manzarası ve tek satırlı sade butonlarla ferahlatıldı! Kedi sevme/etkileşim butonu zarif cam hap tasarıma geçirildi, oyun içi HUD tek sıra kompakt araç çubuğunda toplandı ve 4v4 Taktik Arena'ya sürükleyerek ateş etme + otomatik ateş eklendi.",
+      "descriptionEn": "A calmer, minimalist Main Menu showcasing 75%+ live 3D neighborhood vistas, a sleek compact dark-glass interact pill, a unified single-row HUD utility bar, and a completely rebuilt 4v4 Tactical Arena HUD with mobile Auto-Fire and drag-to-aim firing!",
+      "tagsTr": [ "Sade Menü & HUD", "Zarif Etkileşim Hapı", "4v4 Oto-Ateş & Yeni HUD" ],
+      "tagsEn": [ "Minimal Menu & HUD", "Sleek Interact Pill", "4v4 Auto-Fire & New HUD" ]
     },
     {
       "id": "cartographic_map_overhaul",

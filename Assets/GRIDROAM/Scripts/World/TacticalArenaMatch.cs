@@ -69,12 +69,13 @@ namespace OurWorld.World
         public bool IsAds => _ads;
         public bool IsFirstPerson { get; private set; } = true;
         public bool IsCrouching => _crouching;
+        public bool AutoFireEnabled { get; private set; }
         public bool IsSniperScoped => _ads && TacticalWeaponCatalog.All[(int)Weapon].UsesScope && CurrentPhase == Phase.Live && !_dead;
         public float CrosshairSpread01 => Mathf.Clamp01(
-            (_bloom * 0.16f)
-            + (_moveSpeedNow > 0.6f ? (_crouching ? 0.12f : 0.36f) : 0f)
-            + (_jumpOffsetY > 0.05f ? 0.55f : 0f)
-            - (_ads ? 0.32f : 0f)
+            (_bloom * 0.14f)
+            + (_moveSpeedNow > 0.6f ? (_crouching ? 0.10f : 0.24f) : 0f)
+            + (_jumpOffsetY > 0.05f ? 0.45f : 0f)
+            - (_ads ? 0.34f : 0f)
             - (_crouching ? 0.14f : 0f));
 
         public int Kills { get; private set; }
@@ -232,10 +233,41 @@ namespace OurWorld.World
 
         // ================================================================ IPlayableSportArena
 
+        private bool _wasCrosshairOnEnemy;
+        private bool _touchFireHeld;
+        private const string PrefAutoFireKey = "ow_tactical_autofire";
+
+        public void SetTouchFireHeld(bool held)
+        {
+            _touchFireHeld = held;
+            if (held && CurrentPhase == Phase.Live && !_dead)
+            {
+                CancelPlayerPlant();
+                TryFire();
+            }
+        }
+
+        public void ToggleAutoFire()
+        {
+            AutoFireEnabled = !AutoFireEnabled;
+            PlayerPrefs.SetInt(PrefAutoFireKey, AutoFireEnabled ? 1 : 0);
+            PlayerPrefs.Save();
+            GameFeelAudio.PlayUiClick();
+            Banner = AutoFireEnabled
+                ? L("OTO ATEŞ: AÇIK (Nişangah düşmana gelince ateş eder)", "AUTO-FIRE: ON (Fires automatically on enemy aim)")
+                : L("OTO ATEŞ: KAPALI (Manuel ateş)", "AUTO-FIRE: OFF (Manual fire)");
+            HudRevision++;
+        }
+
         public void BeginPlayerMatch(PlayerFootController player)
         {
             _player = player;
             _playerHasRetargeter = _player.GetComponentInChildren<MixamoPoseRetargeter>(true) != null;
+            // Default Auto-Fire ON on mobile touchscreens for effortless 2-thumb FPS play; toggleable anytime in top-right HUD!
+            int defaultAuto = Application.isMobilePlatform ? 1 : 0;
+            AutoFireEnabled = PlayerPrefs.GetInt(PrefAutoFireKey, defaultAuto) != 0;
+            _touchFireHeld = false;
+            _wasCrosshairOnEnemy = false;
             _moveVel = Vector3.zero;
             _moveSpeedNow = 0f;
             _weaponRunBlend = 0f;
@@ -1158,8 +1190,11 @@ namespace OurWorld.World
                         }
                         else
                         {
+                            bool buyOpen = _hud != null && _hud.BuyMenuOpen;
                             InputHub input = InputHub.Instance;
-                            if (input != null && input.AttackHeld && TacticalWeaponCatalog.All[(int)Weapon].IsFullAuto)
+                            bool heldFire = _touchFireHeld || (input != null && input.AttackHeld);
+                            bool autoFire = AutoFireEnabled && CrosshairOnEnemy && !buyOpen;
+                            if (!buyOpen && (heldFire || autoFire))
                             {
                                 TryFire();
                             }
@@ -1256,7 +1291,8 @@ namespace OurWorld.World
             if (mv.sqrMagnitude > 1f) mv.Normalize();
             _lastStrafeInput = mv.x;
             bool hasInput = mv.sqrMagnitude > 0.01f;
-            bool sprintHeld = input != null && input.SprintHeld && !_ads && !_crouching && !_playerPlanting;
+            bool autoMobileSprint = mv.y > 0.84f && _timeSinceLastShot > 0.35f && !_ads && !_crouching && !_playerPlanting;
+            bool sprintHeld = ((input != null && input.SprintHeld) || autoMobileSprint) && !_ads && !_crouching && !_playerPlanting;
             bool isSprinting = sprintHeld && hasInput && mv.y > -0.15f;
 
             float wMult = TacticalWeaponCatalog.All[(int)Weapon].MoveSpeedMult;
@@ -1415,7 +1451,9 @@ namespace OurWorld.World
             if (IsFirstPerson || sniperScope)
             {
                 float fov = sniperScope ? def.AdsFov : (ads ? def.AdsFov : (_wasSprintingVisual ? 72f : 66f));
-                float sens = ads ? def.AdsSensScale : 0.88f;
+                float baseSens = ads ? def.AdsSensScale : 0.88f;
+                // Gentle sticky aim slowdown when crosshair rests on an enemy so touch aiming feels locked-in!
+                float sens = CrosshairOnEnemy ? baseSens * 0.58f : baseSens;
                 _cam.SetAimCameraOverride(true, new Vector3(0f, eyeY, 0f), 0.02f, fov, sens,
                     minPitch: -68f, maxPitch: 68f, yawCenterDeg: 0f, yawMaxHalfArcDeg: 180f);
             }
@@ -1424,7 +1462,8 @@ namespace OurWorld.World
                 float fov = ads ? def.AdsFov + 5f : (_wasSprintingVisual ? 65f : 60f);
                 float dist = ads ? 1.15f : 2.35f;
                 Vector3 shoulder = new Vector3(ads ? 0.42f : 0.56f, eyeY - 0.04f, 0f);
-                float sens = ads ? Mathf.Max(0.26f, def.AdsSensScale + 0.08f) : 0.85f;
+                float baseSens = ads ? Mathf.Max(0.26f, def.AdsSensScale + 0.08f) : 0.85f;
+                float sens = CrosshairOnEnemy ? baseSens * 0.58f : baseSens;
                 _cam.SetAimCameraOverride(true, shoulder, dist, fov, sens,
                     minPitch: -45f, maxPitch: 45f, yawCenterDeg: 0f, yawMaxHalfArcDeg: 180f);
             }
@@ -1539,31 +1578,39 @@ namespace OurWorld.World
                 if (b != null && b.Alive && b.Team == TacticalTeam.Red)
                 {
                     CrosshairOnEnemy = true;
-                    return;
                 }
             }
-            // Tight cone highlight for mobile readability (1.3 deg)
-            float cosThresh = Mathf.Cos(1.3f * Mathf.Deg2Rad);
-            for (int i = 0; i < _bots.Count; i++)
+            // Responsive mobile target cone (2.4 deg) + live sticky-aim camera sync
+            if (!CrosshairOnEnemy)
             {
-                TacticalBot b = _bots[i];
-                if (b == null || !b.Alive || b.Team != TacticalTeam.Red) continue;
-                Vector3 toChest = b.ChestWorld - aim.origin;
-                float dist = toChest.magnitude;
-                if (dist < 1f || dist > 65f) continue;
-                if (Vector3.Dot(aim.direction, toChest / dist) >= cosThresh &&
-                    !TacticalSmokeCloud.BlocksLineOfSight(aim.origin, b.ChestWorld))
+                float cosThresh = Mathf.Cos(2.4f * Mathf.Deg2Rad);
+                for (int i = 0; i < _bots.Count; i++)
                 {
-                    CrosshairOnEnemy = true;
-                    return;
+                    TacticalBot b = _bots[i];
+                    if (b == null || !b.Alive || b.Team != TacticalTeam.Red) continue;
+                    Vector3 toChest = b.ChestWorld - aim.origin;
+                    float dist = toChest.magnitude;
+                    if (dist < 1f || dist > 65f) continue;
+                    if (Vector3.Dot(aim.direction, toChest / dist) >= cosThresh &&
+                        !TacticalSmokeCloud.BlocksLineOfSight(aim.origin, b.ChestWorld))
+                    {
+                        CrosshairOnEnemy = true;
+                        break;
+                    }
                 }
+            }
+
+            if (CrosshairOnEnemy != _wasCrosshairOnEnemy)
+            {
+                _wasCrosshairOnEnemy = CrosshairOnEnemy;
+                ApplyCamera();
             }
         }
 
         private Vector3 ApplySubtleAimAssist(Ray aim, bool ads, bool crouching)
         {
-            // Subtle mobile-friendly aim magnetism inside a tight cone (never overrides intentional aim)
-            float coneDeg = (ads || crouching) ? 2.05f : 1.45f;
+            // Comfortable COD-Mobile style aim magnetism so touch aiming feels crisp and rewarding
+            float coneDeg = (ads || crouching) ? 4.2f : 3.2f;
             float bestDot = Mathf.Cos(coneDeg * Mathf.Deg2Rad);
             Vector3 bestTarget = Vector3.zero;
             bool found = false;
@@ -1572,7 +1619,7 @@ namespace OurWorld.World
             {
                 TacticalBot b = _bots[i];
                 if (b == null || !b.Alive || b.Team != TacticalTeam.Red) continue;
-                Vector3 headPt = b.transform.position + Vector3.up * 1.60f;
+                Vector3 headPt = b.transform.position + Vector3.up * 1.56f;
                 Vector3 chestPt = b.ChestWorld;
                 for (int k = 0; k < 2; k++)
                 {
@@ -1592,7 +1639,7 @@ namespace OurWorld.World
             }
 
             if (!found) return aim.direction;
-            float pull = (ads || crouching) ? 0.44f : 0.34f;
+            float pull = (ads || crouching) ? 0.64f : 0.52f;
             return Vector3.Slerp(aim.direction, bestTarget, pull).normalized;
         }
 
@@ -1697,11 +1744,11 @@ namespace OurWorld.World
             {
                 baseSpread *= 0.35f; // Razor-sharp CS:GO first-bullet tap accuracy!
             }
-            float spread = baseSpread + _bloom * 0.24f;
-            if (_crouching) spread *= 0.52f;
-            if (_moveSpeedNow > 0.6f) spread *= (_crouching ? 1.30f : 1.95f);
-            if (_jumpOffsetY > 0.05f) spread *= 3.0f;
-            if (def.UsesScope && !_ads) spread = Mathf.Max(spread, 3.6f);
+            float spread = baseSpread + _bloom * 0.20f;
+            if (_crouching) spread *= 0.50f;
+            if (_moveSpeedNow > 0.6f) spread *= (_crouching ? 1.15f : 1.35f);
+            if (_jumpOffsetY > 0.05f) spread *= 2.4f;
+            if (def.UsesScope && !_ads) spread = Mathf.Max(spread, 2.8f);
 
             Ray aim = _cam.GetAimRay();
             Vector3 assistedDir = def.Pellets == 1 ? ApplySubtleAimAssist(aim, _ads, _crouching) : aim.direction;
@@ -1766,8 +1813,9 @@ namespace OurWorld.World
                 else GameFeelAudio.PlayBulletImpactPaper(false);
             }
 
-            // Learnable CS:GO 7-shaped spray pattern (vertical climb first 4 shots -> right drift -> left sweep)
-            float kickPitch = def.RecoilPitch * (_ads ? 0.68f : 1f) * (_crouching ? 0.70f : 1f);
+            // Learnable CS:GO 7-shaped spray pattern with mobile-comfortable recoil damping
+            float mobileRecoilMult = Application.isMobilePlatform ? 0.65f : 0.85f;
+            float kickPitch = def.RecoilPitch * mobileRecoilMult * (_ads ? 0.65f : 1f) * (_crouching ? 0.68f : 1f);
             float sprayBiasYaw = 0f;
             if (def.IsFullAuto && _sprayShotCount > 3)
             {

@@ -758,15 +758,13 @@ namespace OurWorld.UI
             if (retryButtonLabel != null) retryButtonLabel.text = LocalizationService.Tr("ui.btn.retry", "Tekrar Dene");
             if (resetSaveLabel != null) resetSaveLabel.text = LocalizationService.Tr("ui.btn.reset_save", "Sıfırla");
             if (sprintButtonLabel != null) sprintButtonLabel.text = LocalizationService.Tr("ui.btn.sprint", "Koş");
-            if (_hungerLabelText != null) _hungerLabelText.text = LocalizationService.IsEnglish ? "Food" : "Tok";
+            if (_hungerLabelText != null) _hungerLabelText.text = "●";
             RefreshBackpackHudButton();
             if (handbrakeLabel != null) handbrakeLabel.text = LocalizationService.Tr("ui.btn.handbrake", "El Freni");
             if (phoneButtonLabel != null)
             {
-                string rawPhone = LocalizationService.Tr("ui.btn.phone", "Rehber (M)");
-                phoneButtonLabel.text = Application.isMobilePlatform
-                    ? rawPhone.Replace(" (M)", string.Empty)
-                    : rawPhone;
+                string rawPhone = LocalizationService.Tr("ui.btn.phone", "Rehber");
+                phoneButtonLabel.text = rawPhone.Replace(" (M)", string.Empty);
             }
             if (cancelJobButtonLabel != null) cancelJobButtonLabel.text = LocalizationService.Tr("ui.btn.cancel", "İptal");
             if (_failExitFreeRoamLabel != null)
@@ -912,7 +910,7 @@ namespace OurWorld.UI
                     }
                     UpdateSportMeterVisuals(court.GetHudMeterState());
                 }
-                else if (player.CurrentArenaSport != null)
+                else if (player.CurrentArenaSport != null && !(player.CurrentArenaSport is TacticalArenaMatch))
                 {
                     IPlayableSportArena arena = player.CurrentArenaSport;
                     if (_tennisHudRevision != arena.HudRevision)
@@ -937,7 +935,7 @@ namespace OurWorld.UI
                         ShowPrimaryBar = player.FootController.IsUnderwater || player.FootController.SwimOxygen01 < 0.99f,
                         PrimaryFill01 = player.FootController.SwimOxygen01,
                         PrimaryColor = lowOxy ? DangerRedColor : new Color(0.24f, 0.88f, 0.98f),
-                        PrimaryLabel = lowOxy ? "NEFES AZALIYOR · YÜZEYE ÇIK!" : "OKSİJEN (Dalış: Atla Basılı Tut · Stil: Vur)",
+                        PrimaryLabel = lowOxy ? "NEFES AZALIYOR · YÜZEYE ÇIK!" : "OKSİJEN",
                         ShowSweetSpot = false,
                         ShowStaminaBar = false
                     };
@@ -1015,7 +1013,10 @@ namespace OurWorld.UI
                 _objectiveUnchangedSeconds += dt;
             }
 
-            float targetAlpha = _objectiveUnchangedSeconds >= 10f ? 0.50f : 1.0f;
+            bool inFreeRoam = MissionManager.Instance == null || MissionManager.Instance.IsInFreeRoam;
+            float idleThreshold = inFreeRoam ? 6f : 10f;
+            float idleAlpha = inFreeRoam ? 0.36f : 0.55f;
+            float targetAlpha = _objectiveUnchangedSeconds >= idleThreshold ? idleAlpha : 1.0f;
             objectiveCardCanvasGroup.alpha = Mathf.Lerp(objectiveCardCanvasGroup.alpha, targetAlpha, 1f - Mathf.Exp(-4f * dt));
         }
 
@@ -1101,7 +1102,7 @@ namespace OurWorld.UI
             }
             if (_healthLabelText != null)
             {
-                _healthLabelText.text = $"♥ {Mathf.CeilToInt(_currentHealth)}";
+                _healthLabelText.text = "♥";
             }
             if (delta < -0.5f)
             {
@@ -1130,19 +1131,19 @@ namespace OurWorld.UI
             int count = PlayerBackpackInventory.Instance != null ? PlayerBackpackInventory.Instance.TotalItemCount : 0;
             bool hungryWithFood = _currentHunger < 35f && count > 0;
             string prefix = en ? "Bag" : "Çanta";
-            _backpackHudLabel.text = count > 0 ? $"{prefix} ({count})" : prefix;
+            _backpackHudLabel.text = count > 0 ? $"{prefix}·{count}" : prefix;
             _backpackHudLabel.color = hungryWithFood ? new Color(1.0f, 0.86f, 0.32f, 1f) : OurWorldUiKit.TextPrimary;
             if (_backpackHudBg != null)
             {
                 _backpackHudBg.color = hungryWithFood
                     ? new Color(0.24f, 0.15f, 0.05f, 0.94f)
-                    : new Color(0.055f, 0.082f, 0.130f, 0.92f);
+                    : new Color(0.055f, 0.082f, 0.130f, 0.86f);
             }
         }
 
         private void BuildRuntimeHealthAndDamageHud()
         {
-            // 1. Add sleek crimson Health Bar + amber Hunger (Tokluk) Bar right above Energy bar inside StatusCard_TopRight
+            // 1. Add sleek minimal crimson Health Bar + amber Hunger Bar above Energy bar inside compact StatusCard_TopRight
             if (energyFillImage != null && energyFillImage.transform.parent != null)
             {
                 RectTransform energyTrackRt = energyFillImage.transform.parent.GetComponent<RectTransform>();
@@ -1152,36 +1153,36 @@ namespace OurWorld.UI
                     RectTransform cardRt = statusCard.GetComponent<RectTransform>();
                     if (cardRt != null)
                     {
-                        cardRt.anchoredPosition = new Vector2(-24f, -14f);
-                        cardRt.sizeDelta = new Vector2(336f, 92f);
+                        cardRt.anchoredPosition = new Vector2(-18f, -14f);
+                        cardRt.sizeDelta = new Vector2(308f, 80f);
                     }
 
-                    // Stack all 3 compact horizontal bars neatly: Energy (y=6), Hunger/Tokluk (y=18), Health (y=30)
-                    energyTrackRt.anchoredPosition = new Vector2(58f, 6f);
-                    energyTrackRt.sizeDelta = new Vector2(260f, 8f);
+                    // Stack all 3 slim horizontal micro-bars cleanly: Energy (y=7), Hunger (y=17), Health (y=27)
+                    energyTrackRt.anchoredPosition = new Vector2(36f, 7f);
+                    energyTrackRt.sizeDelta = new Vector2(256f, 5.5f);
 
                     Font uiFont = moneyText != null ? moneyText.font : OurWorldUiKit.DefaultFont;
                     Image energyTrackImg = energyTrackRt.GetComponent<Image>();
 
-                    // Subtle "⚡" tag left of Energy bar
+                    // Minimal "⚡" glyph left of Energy bar
                     GameObject enLblGo = new GameObject("EnergyIconLabel", typeof(RectTransform), typeof(Text));
                     enLblGo.transform.SetParent(statusCard, false);
                     RectTransform enLblRt = enLblGo.GetComponent<RectTransform>();
                     enLblRt.anchorMin = Vector2.zero;
                     enLblRt.anchorMax = Vector2.zero;
                     enLblRt.pivot = Vector2.zero;
-                    enLblRt.anchoredPosition = new Vector2(18f, 2f);
-                    enLblRt.sizeDelta = new Vector2(36f, 15f);
+                    enLblRt.anchoredPosition = new Vector2(16f, 3f);
+                    enLblRt.sizeDelta = new Vector2(18f, 13f);
                     Text enTxt = enLblGo.GetComponent<Text>();
                     enTxt.font = uiFont;
                     enTxt.text = "⚡";
-                    enTxt.fontSize = 11;
+                    enTxt.fontSize = 10;
                     enTxt.fontStyle = FontStyle.Bold;
-                    enTxt.alignment = TextAnchor.MiddleLeft;
+                    enTxt.alignment = TextAnchor.MiddleCenter;
                     enTxt.color = AccentTealColor;
                     enTxt.raycastTarget = false;
 
-                    // Compact "Tok" / "Food" label + warm-amber Hunger Track
+                    // Minimal "●" glyph + warm-amber Hunger Track
                     GameObject huLblGo = new GameObject("HungerLabel", typeof(RectTransform), typeof(Text));
                     huLblGo.transform.SetParent(statusCard, false);
                     RectTransform huLblRt = huLblGo.GetComponent<RectTransform>();
@@ -1189,13 +1190,13 @@ namespace OurWorld.UI
                     huLblRt.anchorMax = Vector2.zero;
                     huLblRt.pivot = Vector2.zero;
                     huLblRt.anchoredPosition = new Vector2(16f, 13f);
-                    huLblRt.sizeDelta = new Vector2(38f, 15f);
+                    huLblRt.sizeDelta = new Vector2(18f, 13f);
                     _hungerLabelText = huLblGo.GetComponent<Text>();
                     _hungerLabelText.font = uiFont;
-                    _hungerLabelText.text = LocalizationService.IsEnglish ? "Food" : "Tok";
-                    _hungerLabelText.fontSize = 11;
+                    _hungerLabelText.text = "●";
+                    _hungerLabelText.fontSize = 10;
                     _hungerLabelText.fontStyle = FontStyle.Bold;
-                    _hungerLabelText.alignment = TextAnchor.MiddleLeft;
+                    _hungerLabelText.alignment = TextAnchor.MiddleCenter;
                     _hungerLabelText.color = new Color(0.98f, 0.72f, 0.24f, 1f);
                     _hungerLabelText.raycastTarget = false;
 
@@ -1205,15 +1206,15 @@ namespace OurWorld.UI
                     huTrackRt.anchorMin = Vector2.zero;
                     huTrackRt.anchorMax = Vector2.zero;
                     huTrackRt.pivot = Vector2.zero;
-                    huTrackRt.anchoredPosition = new Vector2(58f, 18f);
-                    huTrackRt.sizeDelta = new Vector2(260f, 8f);
+                    huTrackRt.anchoredPosition = new Vector2(36f, 17f);
+                    huTrackRt.sizeDelta = new Vector2(256f, 5.5f);
                     Image huTrackImg = huTrack.GetComponent<Image>();
                     if (energyTrackImg != null)
                     {
                         huTrackImg.sprite = energyTrackImg.sprite;
                         huTrackImg.type = energyTrackImg.type;
                     }
-                    huTrackImg.color = new Color(1f, 1f, 1f, 0.14f);
+                    huTrackImg.color = new Color(1f, 1f, 1f, 0.13f);
                     huTrackImg.raycastTarget = false;
 
                     GameObject huFill = new GameObject("HungerFill", typeof(RectTransform), typeof(Image));
@@ -1232,21 +1233,21 @@ namespace OurWorld.UI
                     _hungerFillImage.color = new Color(0.98f, 0.68f, 0.18f, 1f);
                     _hungerFillImage.raycastTarget = false;
 
-                    // Compact "♥ 100" label left of Health bar
+                    // Minimal "♥" glyph left of Health bar
                     GameObject hpLblGo = new GameObject("HealthLabel", typeof(RectTransform), typeof(Text));
                     hpLblGo.transform.SetParent(statusCard, false);
                     RectTransform hpLblRt = hpLblGo.GetComponent<RectTransform>();
                     hpLblRt.anchorMin = Vector2.zero;
                     hpLblRt.anchorMax = Vector2.zero;
                     hpLblRt.pivot = Vector2.zero;
-                    hpLblRt.anchoredPosition = new Vector2(16f, 24f);
-                    hpLblRt.sizeDelta = new Vector2(38f, 16f);
+                    hpLblRt.anchoredPosition = new Vector2(16f, 23f);
+                    hpLblRt.sizeDelta = new Vector2(18f, 14f);
                     _healthLabelText = hpLblGo.GetComponent<Text>();
                     _healthLabelText.font = uiFont;
-                    _healthLabelText.text = "♥ 100";
+                    _healthLabelText.text = "♥";
                     _healthLabelText.fontSize = 11;
                     _healthLabelText.fontStyle = FontStyle.Bold;
-                    _healthLabelText.alignment = TextAnchor.MiddleLeft;
+                    _healthLabelText.alignment = TextAnchor.MiddleCenter;
                     _healthLabelText.color = new Color(0.98f, 0.36f, 0.38f, 1f);
                     _healthLabelText.raycastTarget = false;
 
@@ -1257,15 +1258,15 @@ namespace OurWorld.UI
                     hpTrackRt.anchorMin = Vector2.zero;
                     hpTrackRt.anchorMax = Vector2.zero;
                     hpTrackRt.pivot = Vector2.zero;
-                    hpTrackRt.anchoredPosition = new Vector2(58f, 30f);
-                    hpTrackRt.sizeDelta = new Vector2(260f, 9f);
+                    hpTrackRt.anchoredPosition = new Vector2(36f, 27f);
+                    hpTrackRt.sizeDelta = new Vector2(256f, 6f);
                     Image hpTrackImg = hpTrack.GetComponent<Image>();
                     if (energyTrackImg != null)
                     {
                         hpTrackImg.sprite = energyTrackImg.sprite;
                         hpTrackImg.type = energyTrackImg.type;
                     }
-                    hpTrackImg.color = new Color(1f, 1f, 1f, 0.14f);
+                    hpTrackImg.color = new Color(1f, 1f, 1f, 0.13f);
                     hpTrackImg.raycastTarget = false;
 
                     // HealthFill (crimson horizontal fill)
@@ -1287,7 +1288,7 @@ namespace OurWorld.UI
                 }
             }
 
-            // 1b. 1-Tap Backpack ("Çanta") HUD Button aligned cleanly right next to "Menü" under StatusCard_TopRight!
+            // 1b. Compact 1-Tap Backpack ("Çanta") Pill in the unified Top-Right 4-Chip Toolbar!
             Transform safeArea = transform.Find("SafeAreaRoot") ?? transform;
             if (safeArea != null && safeArea.Find("Btn_Backpack") == null)
             {
@@ -1295,8 +1296,8 @@ namespace OurWorld.UI
                     "Btn_Backpack",
                     safeArea,
                     LocalizationService.IsEnglish ? "Bag" : "Çanta",
-                    22,
-                    new Color(0.055f, 0.082f, 0.130f, 0.92f),
+                    15,
+                    new Color(0.055f, 0.082f, 0.130f, 0.86f),
                     OurWorldUiKit.TextPrimary,
                     OurWorldUiKit.BorderSubtle,
                     out _backpackHudLabel,
@@ -1306,8 +1307,8 @@ namespace OurWorld.UI
                 brt.anchorMin = new Vector2(1f, 1f);
                 brt.anchorMax = new Vector2(1f, 1f);
                 brt.pivot = new Vector2(1f, 1f);
-                brt.anchoredPosition = new Vector2(-194f, -116f);
-                brt.sizeDelta = new Vector2(162f, 62f);
+                brt.anchoredPosition = new Vector2(-96f, -100f);
+                brt.sizeDelta = new Vector2(73f, 46f);
                 RefreshBackpackHudButton();
             }
 
@@ -1411,12 +1412,87 @@ namespace OurWorld.UI
             }
         }
 
+        private static bool IsInTacticalArena()
+        {
+            PlayerModeController pm = PlayerModeController.Instance;
+            return pm != null && pm.CurrentMode == ControlMode.ArenaSport && pm.CurrentArenaSport is TacticalArenaMatch;
+        }
+
+        private bool _tacticalArenaHudIsolated;
+        private readonly System.Collections.Generic.List<(GameObject go, bool prevActive)> _tacticalHiddenOpenWorldObjs
+            = new System.Collections.Generic.List<(GameObject, bool)>(16);
+
+        private void SetTacticalArenaOpenWorldIsolation(bool isolate)
+        {
+            if (_tacticalArenaHudIsolated == isolate) return;
+            _tacticalArenaHudIsolated = isolate;
+
+            Transform safeArea = transform.Find("SafeAreaRoot") ?? transform;
+            if (isolate)
+            {
+                _tacticalHiddenOpenWorldObjs.Clear();
+                string[] openWorldHudNames =
+                {
+                    "Minimap_Container",
+                    "Btn_Phone",
+                    "MissionBox",
+                    "WaypointIndicator",
+                    "TimerBox",
+                    "TailWarningBox",
+                    "StatusCard_TopRight",
+                    "TiredBadge",
+                    "Btn_MainMenu",
+                    "Btn_Backpack",
+                    "Btn_PhotoMode",
+                    "Btn_OpenWorldCityHub",
+                    "NextGoalCard",
+                    "EditorControlsHint"
+                };
+                for (int i = 0; i < openWorldHudNames.Length; i++)
+                {
+                    Transform tf = safeArea.Find(openWorldHudNames[i]);
+                    if (tf == null) continue;
+                    _tacticalHiddenOpenWorldObjs.Add((tf.gameObject, tf.gameObject.activeSelf));
+                    tf.gameObject.SetActive(false);
+                }
+
+                // Inside OnFootControls keep ONLY JoystickTouchZone active — TacticalArenaHud provides dedicated drag-to-aim Fire/ADS/Crouch/Jump/Reload!
+                if (onFootControlsRoot != null)
+                {
+                    string[] footHide = { "Btn_Sprint", "Btn_Attack", "Btn_Jump", "MobileGtaTacticalBar" };
+                    for (int i = 0; i < footHide.Length; i++)
+                    {
+                        Transform tf = onFootControlsRoot.transform.Find(footHide[i]);
+                        if (tf == null) continue;
+                        _tacticalHiddenOpenWorldObjs.Add((tf.gameObject, tf.gameObject.activeSelf));
+                        tf.gameObject.SetActive(false);
+                    }
+                }
+
+                if (interactButton != null)
+                {
+                    _interactDesiredVisible = false;
+                    interactButton.gameObject.SetActive(false);
+                }
+            }
+            else
+            {
+                for (int i = 0; i < _tacticalHiddenOpenWorldObjs.Count; i++)
+                {
+                    var entry = _tacticalHiddenOpenWorldObjs[i];
+                    if (entry.go != null) entry.go.SetActive(entry.prevActive);
+                }
+                _tacticalHiddenOpenWorldObjs.Clear();
+            }
+        }
+
         private void HandleModeChanged(ControlMode mode)
         {
             bool driving = mode == ControlMode.Driving;
             bool cycling = mode == ControlMode.Cycling;
             bool tennis = mode == ControlMode.Tennis;
             bool arenaSport = mode == ControlMode.ArenaSport;
+            bool inTacticalArena = IsInTacticalArena();
             bool inMatchSport = tennis || arenaSport;
 
             if (onFootControlsRoot != null) onFootControlsRoot.SetActive(!driving && !cycling);
@@ -1429,14 +1505,15 @@ namespace OurWorld.UI
                 exitCarLabel.text = cycling ? LocalizationService.Tr(RidingMotorcycle ? "ui.btn.exit_motorcycle" : "ui.btn.exit_bike") :
                     LocalizationService.Tr("ui.btn.exit_car", "İn");
             }
-            if (sprintButton != null) sprintButton.gameObject.SetActive(!tennis);
+            if (sprintButton != null) sprintButton.gameObject.SetActive(!tennis && !inTacticalArena);
             if (_backpackHudButton != null) _backpackHudButton.gameObject.SetActive(!driving && !cycling && !inMatchSport);
 
             CacheSportActionButtons();
             if (_jumpBtnObject != null)
             {
-                bool showJump = (tennis && (PlayerModeController.Instance?.CurrentTennisCourt?.HasSecondaryAction ?? false))
-                    || (!tennis && (!arenaSport || (PlayerModeController.Instance?.CurrentArenaSport?.HasSecondaryAction ?? false)));
+                bool showJump = !inTacticalArena && (
+                    (tennis && (PlayerModeController.Instance?.CurrentTennisCourt?.HasSecondaryAction ?? false))
+                    || (!tennis && (!arenaSport || (PlayerModeController.Instance?.CurrentArenaSport?.HasSecondaryAction ?? false))));
                 _jumpBtnObject.SetActive(showJump);
             }
 
@@ -1446,7 +1523,9 @@ namespace OurWorld.UI
                 if (_jumpBtnLabel != null) _jumpBtnLabel.text = LocalizationService.Tr("ui.btn.jump", "Atla");
             }
 
-            SetTennisScoreVisible(inMatchSport);
+            // Tactical Arena has its own dedicated flagship 4v4 HUD — hide ALL open-world HUD & TennisScore clutter!
+            SetTacticalArenaOpenWorldIsolation(inTacticalArena);
+            SetTennisScoreVisible(inMatchSport && !inTacticalArena);
 
             if (PlayerModeController.Instance != null)
             {
@@ -1710,13 +1789,33 @@ namespace OurWorld.UI
             UpdateInteractPromptLabel(trigger);
         }
 
+        private static string StripKeyboardPrefix(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return string.Empty;
+            if (s.StartsWith("E · ")) s = s.Substring(4);
+            else if (s.StartsWith("[E] ")) s = s.Substring(4);
+            return s.Trim();
+        }
+
+        private void FitInteractPillWidth()
+        {
+            if (_interactRect == null || interactButtonLabel == null) return;
+            string clean = StripKeyboardPrefix(interactButtonLabel.text);
+            if (interactButtonLabel.text != clean) interactButtonLabel.text = clean;
+            float textW = interactButtonLabel.preferredWidth;
+            if (textW < 24f) textW = clean.Length * 10.5f;
+            float desiredW = Mathf.Clamp(textW + 68f, 162f, 316f);
+            float pillH = ResponsiveTabletLayout.IsTabletLayoutActive ? 52f : 54f;
+            _interactRect.sizeDelta = new Vector2(desiredW, pillH);
+        }
+
         private void UpdateInteractPromptLabel(InteractableTrigger trigger)
         {
             if (interactButton == null) return;
 
             ControlMode mode = PlayerModeController.Instance != null
                 ? PlayerModeController.Instance.CurrentMode : ControlMode.OnFoot;
-            if (mode == ControlMode.Driving || mode == ControlMode.Cycling)
+            if (mode == ControlMode.Driving || mode == ControlMode.Cycling || IsInTacticalArena())
             {
                 _interactDesiredVisible = false;
                 return;
@@ -1730,14 +1829,8 @@ namespace OurWorld.UI
                     string key = mode == ControlMode.Tennis
                         ? "ui.btn.leave_tennis"
                         : (mode == ControlMode.ArenaSport ? "ui.btn.leave_sport" : "ui.btn.stand");
-                    string localized = LocalizationService.Tr(key);
-                    interactButtonLabel.text = Application.isMobilePlatform ? localized : $"E · {localized}";
-                    if (_interactRect != null)
-                    {
-                        float minW = ResponsiveTabletLayout.IsTabletLayoutActive ? 340f : 364f;
-                        float desiredW = Mathf.Clamp(interactButtonLabel.text.Length * 16f + 86f, minW, 560f);
-                        _interactRect.sizeDelta = new Vector2(desiredW, _interactRect.sizeDelta.y);
-                    }
+                    interactButtonLabel.text = StripKeyboardPrefix(LocalizationService.Tr(key));
+                    FitInteractPillWidth();
                 }
                 return;
             }
@@ -1749,15 +1842,14 @@ namespace OurWorld.UI
                 if (!interactButton.gameObject.activeSelf) interactButton.gameObject.SetActive(true);
                 if (interactButtonLabel != null)
                 {
-                    string prompt = trigger.GetLocalizedPrompt();
-                    interactButtonLabel.text = Application.isMobilePlatform ? prompt : $"E · {prompt}";
-                    if (_interactRect != null)
-                    {
-                        float minW = ResponsiveTabletLayout.IsTabletLayoutActive ? 340f : 364f;
-                        float desiredW = Mathf.Clamp(interactButtonLabel.text.Length * 16f + 86f, minW, 560f);
-                        _interactRect.sizeDelta = new Vector2(desiredW, _interactRect.sizeDelta.y);
-                    }
+                    interactButtonLabel.text = StripKeyboardPrefix(trigger.GetLocalizedPrompt());
+                    FitInteractPillWidth();
                 }
+            }
+            else if (interactButtonLabel != null)
+            {
+                interactButtonLabel.text = StripKeyboardPrefix(interactButtonLabel.text);
+                FitInteractPillWidth();
             }
         }
 
@@ -1772,19 +1864,19 @@ namespace OurWorld.UI
             {
                 bool en = LocalizationService.IsEnglish;
                 if (SultanbeyliGtaChainController.TryGetAvailableMissionMarker(
-                        out _, out string mTr, out string mEn, out string pTr, out string pEn, out int reward))
+                        out _, out string mTr, out string mEn, out _, out _, out int reward))
                 {
                     if (missionTitleText != null)
-                        missionTitleText.text = en ? "Sultanbeyli · Free Roam" : "Sultanbeyli · Serbest Dolaşım";
+                        missionTitleText.text = en ? "Free Roam" : "Serbest Dolaşım";
                     if (missionObjectiveText != null)
                         missionObjectiveText.text = en
-                            ? $"★ {mEn} (+{reward} ₺) — Go to {pEn} marker or roam freely"
-                            : $"★ {mTr} (+{reward} ₺) — {pTr} ★ noktasına git veya serbest dolaş";
+                            ? $"★ {mEn} (+{reward} ₺)"
+                            : $"★ {mTr} (+{reward} ₺)";
                 }
                 else
                 {
-                    if (missionTitleText != null) missionTitleText.text = LocalizationService.Tr("ui.hud.freeroam_title", "Sultanbeyli · Serbest Dolaşım");
-                    if (missionObjectiveText != null) missionObjectiveText.text = LocalizationService.Tr("ui.hud.freeroam_objective");
+                    if (missionTitleText != null) missionTitleText.text = en ? "Free Roam" : "Serbest Dolaşım";
+                    if (missionObjectiveText != null) missionObjectiveText.text = en ? "Explore the neighborhood" : "Mahalleyi keşfet";
                 }
                 return;
             }

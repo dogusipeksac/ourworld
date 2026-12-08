@@ -38,6 +38,18 @@ namespace OurWorld.Editor.Tests
             List<string> problems = new List<string>();
             CollectVisible(root, "boot menu", problems);
 
+            // Verify Main Menu minimalism: heavy BottomRight_WorldProfileCard stays hidden & TopRight_LiveVistaCard stays compact!
+            RectTransform menuProfileCard = FindDescendantRect(MainMenuController.Instance.transform, "BottomRight_WorldProfileCard");
+            if (menuProfileCard != null && menuProfileCard.gameObject.activeInHierarchy)
+            {
+                problems.Add("[boot menu] BottomRight_WorldProfileCard should stay hidden for decluttered main menu");
+            }
+            RectTransform menuVistaCard = FindDescendantRect(MainMenuController.Instance.transform, "TopRight_LiveVistaCard");
+            if (menuVistaCard != null && menuVistaCard.sizeDelta.y > 58f)
+            {
+                problems.Add($"[boot menu] TopRight_LiveVistaCard too tall ({menuVistaCard.sizeDelta.y:F0}px > 58px)");
+            }
+
             // Enter the world, let the HUD (and late HUD widgets such as NextGoalCard & CityHub) settle.
             MainMenuController.Instance.ResumeOrEnterWorld();
             until = Time.realtimeSinceStartup + 5f;
@@ -47,22 +59,39 @@ namespace OurWorld.Editor.Tests
             Canvas.ForceUpdateCanvases();
             yield return null;
 
-            // --- 1. Gameplay On-Foot HUD Overlap, Card Collision & Bounds Check ---
+            // --- 1. Gameplay On-Foot HUD Overlap, Card Collision, Compact Interact Pill & Bounds Check ---
             CollectSelectableOverlaps(root, "in-game HUD", problems);
             CheckNonOverlappingNamedPairs(root.transform, "in-game HUD", problems,
                 ("MissionBox", "WaypointIndicator"),
                 ("MissionBox", "StatusCard_TopRight"),
                 ("StatusCard_TopRight", "Btn_MainMenu"),
                 ("StatusCard_TopRight", "Btn_Backpack"),
+                ("StatusCard_TopRight", "Btn_OpenWorldCityHub"),
+                ("StatusCard_TopRight", "Btn_PhotoMode"),
                 ("Btn_MainMenu", "Btn_Backpack"),
+                ("Btn_Backpack", "Btn_OpenWorldCityHub"),
+                ("Btn_PhotoMode", "Btn_OpenWorldCityHub"),
                 ("Btn_MainMenu", "NextGoalCard"),
                 ("Btn_Backpack", "NextGoalCard"),
                 ("Btn_PhotoMode", "NextGoalCard"),
                 ("Btn_OpenWorldCityHub", "NextGoalCard"),
-                ("Btn_PhotoMode", "Btn_OpenWorldCityHub"),
                 ("Minimap_Container", "Btn_Phone"),
                 ("Minimap_Container", "MissionBox"),
                 ("MobileGtaTacticalBar", "Btn_Interact"));
+
+            RectTransform interactRt = FindDescendantRect(root.transform, "Btn_Interact");
+            if (interactRt != null)
+            {
+                if (interactRt.sizeDelta.x > 320f || interactRt.sizeDelta.y > 58f)
+                {
+                    problems.Add($"[in-game HUD] Btn_Interact oversized ({interactRt.sizeDelta.x:F0}x{interactRt.sizeDelta.y:F0}px; expected <=320x58px)");
+                }
+                Text interactTxt = interactRt.GetComponentInChildren<Text>(true);
+                if (interactTxt != null && interactTxt.text != null && interactTxt.text.StartsWith("E · "))
+                {
+                    problems.Add($"[in-game HUD] Btn_Interact still contains keyboard prefix: '{interactTxt.text}'");
+                }
+            }
 
             Transform goalCard = root.transform.Find("SafeAreaRoot/NextGoalCard");
             TestContext.WriteLine($"Screen {Screen.width}x{Screen.height}; NextGoalCard active={(goalCard != null && goalCard.gameObject.activeInHierarchy)} " +
@@ -196,6 +225,78 @@ namespace OurWorld.Editor.Tests
             }
             dq.Close();
             yield return null;
+
+            // --- 5b. 4v4 Tactical Arena HUD Isolation, Zero Overlaps & Buy Modal Fit ---
+            OurWorld.World.TacticalArenaMatch tactical = Object.FindFirstObjectByType<OurWorld.World.TacticalArenaMatch>();
+            OurWorld.Player.PlayerModeController pmc = OurWorld.Player.PlayerModeController.Instance;
+            if (tactical != null && pmc != null)
+            {
+                pmc.StartArenaSport(tactical);
+                yield return WaitUnscaled(0.25f);
+                Canvas.ForceUpdateCanvases();
+
+                // Verify NO open-world HUD clutter leaks into Tactical Arena!
+                string[] mustBeHiddenInArena =
+                {
+                    "SafeAreaRoot/Minimap_Container",
+                    "SafeAreaRoot/MissionBox",
+                    "SafeAreaRoot/StatusCard_TopRight",
+                    "SafeAreaRoot/Btn_MainMenu",
+                    "SafeAreaRoot/Btn_OpenWorldCityHub",
+                    "SafeAreaRoot/NextGoalCard",
+                    "SafeAreaRoot/Btn_Interact",
+                    "SafeAreaRoot/TennisScore",
+                    "SafeAreaRoot/OnFootControls/MobileGtaTacticalBar",
+                    "SafeAreaRoot/OnFootControls/Btn_Attack",
+                    "SafeAreaRoot/OnFootControls/Btn_Jump",
+                    "SafeAreaRoot/OnFootControls/Btn_Sprint"
+                };
+                for (int i = 0; i < mustBeHiddenInArena.Length; i++)
+                {
+                    Transform tf = root.transform.Find(mustBeHiddenInArena[i]);
+                    if (tf != null && tf.gameObject.activeInHierarchy)
+                    {
+                        problems.Add($"[TacticalArena] open-world widget still visible: {mustBeHiddenInArena[i]}");
+                    }
+                }
+
+                TacticalArenaHud arenaHud = TacticalArenaHud.Instance;
+                if (arenaHud != null)
+                {
+                    RectTransform buyPanel = FindDescendantRect(arenaHud.transform, "BuyPanel");
+                    if (buyPanel != null && buyPanel.gameObject.activeInHierarchy)
+                    {
+                        VerifyRectFitsScreen(buyPanel, "TacticalBuyPanel", problems);
+                        CollectSelectableOverlapsUnder(buyPanel, "TacticalBuyPanel", problems, ignoreMapPins: false);
+                    }
+
+                    // Enter Live combat phase and check all live Tactical Arena HUD controls!
+                    tactical.SkipBuyPhase();
+                    yield return WaitUnscaled(0.20f);
+                    Canvas.ForceUpdateCanvases();
+
+                    Transform arenaSafe = arenaHud.transform.Find("Canvas_TacticalArenaHud/SafeAreaRoot");
+                    if (arenaSafe != null)
+                    {
+                        CollectSelectableOverlapsUnder(arenaSafe, "TacticalArena Live HUD", problems, ignoreMapPins: false);
+                        CheckNonOverlappingNamedPairs(arenaSafe, "TacticalArena Live HUD", problems,
+                            ("TacticalRadar", "TopBar4v4"),
+                            ("TopBar4v4", "TopRightUtilityRow"),
+                            ("BottomTacticalDock", "BtnFire"),
+                            ("BottomTacticalDock", "BtnAds"),
+                            ("BtnFire", "BtnAds"),
+                            ("BtnFire", "BtnJump"),
+                            ("BtnAds", "BtnReload"),
+                            ("BtnJump", "BtnCrouch"),
+                            ("BtnCrouch", "BtnReload"),
+                            ("TopRightUtilityRow", "BtnJump"));
+                    }
+                }
+
+                tactical.RequestExitArena();
+                yield return WaitUnscaled(0.20f);
+                Canvas.ForceUpdateCanvases();
+            }
 
             // --- 6. Pause Menu Layering Guard ---
             MainMenuController.Instance.OpenMenu(asPauseMenu: true, instant: true);
