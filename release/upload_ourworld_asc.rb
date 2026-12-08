@@ -271,16 +271,16 @@ desc_en = <<~TEXT.strip
 TEXT
 
 whats_new_tr = <<~WN.strip
-  • YENİ Mobil Responsive Arayüz & Sıfır Çakışma: Tüm iPhone (çentik/Safe Area dahil) ve iPad ekranlarında üst üste binen HUD, harita, istatistik, sürüş, Şehir Merkezi ve 4v4 Arena panelleri tamamen düzeltildi; küçük butonlar mobil dokunma standartlarına büyütüldü!
-  • YENİ GTA Tarzı Kartografik Harita & GPS Rota: 7 mahallenin tamamını, Gölet, Çiftlik ve M5 Metro hattını gösteren yüksek çözünürlüklü koyu harita, zoom/kaydırma, canlı GPS rota çizgisi ve Hızlı Bölgeler listesi.
-  • YENİ 131S İETT Belediye Otobüsü: 6 camlı İETT durağı ve mahallede turlayan sarı belediye otobüsü — yolcu ol veya direksiyona geçip +55–85 ₺/durak kazan!
-  • YENİ Mahalle Çeteleri & Bölge Savaşları + Parkta Masa Tenisi: 4 rakip çeteye karşı 2 dalgalı Boss savaşları, Hamidiye Parkı'nda Altın Smash'li masa tenisi (+95 ₺) ve analitik iyileştirmeleri.
+  • YENİ Sade & Modern Mobil Arayüz: Ana menü kalabalıktan arındırılıp canlı 3D mahalle manzarası öne çıkarıldı; etkileşim ("Kedi Sev", "Konuş", "Bin") butonu zarif koyu-cam hap tasarıma geçirildi; sağ üst HUD tek satırda toplandı ve çentik/iPad uyumu tamamlandı!
+  • YENİ 4v4 Taktik Arena Mobil Oynanış & HUD: Açık dünya HUD öğeleri arenadan tamamen ayrıldı; nişan hedefteyken Otomatik Ateş, ateş butonunu sürükleyerek nişan alma, yapışkan nişan yardımı ve yenilenen tam ekran Satın Alma menüsü eklendi!
+  • YENİ GTA Tarzı Kartografik Harita & 131S İETT Otobüsü: 7 mahallelik koyu harita, zoom/kaydırma, yol takip eden canlı GPS rota çizgisi ve 6 camlı duraklı sarı İETT otobüsü (yolcu ol veya şoförlük yap).
+  • YENİ Mahalle Çeteleri & Parkta Masa Tenisi: 4 rakip çeteye karşı 2 dalgalı Boss savaşları, Hamidiye Parkı'nda Altın Smash'li masa tenisi (+95 ₺) ve kararlılık/analitik iyileştirmeleri.
 WN
 
 whats_new_en = <<~WN.strip
-  • NEW Mobile-Responsive UI Overhaul & Zero Overlaps: Re-engineered HUD, Phone Map & Stats, Driving controls, Open World Hub, VIP Store & 4v4 Arena for every iPhone (with full Notch/Safe Area fit) and iPad, with larger ergonomic mobile touch buttons!
-  • NEW Dark Cartographic Map & Street GPS Routing: Full 7-district Sultanbeyli map with Zoom/Pan, road-following GPS route lines, orbiting North compass & Quick Regions directory.
-  • NEW 131S Istanbul İETT Municipal City Bus: Iconic yellow city bus cruising 6 glass shelters — ride as a passenger or drive to earn +55–85 ₺ per stop.
+  • NEW Minimalist Mobile UI & Sleek Interact Pill: A cleaner Main Menu showcasing 75%+ live 3D neighborhood vistas, a compact dark-glass interact pill, a unified single-row HUD utility bar, and full Notch/Safe Area & iPad responsiveness!
+  • NEW 4v4 Tactical Arena Mobile HUD & Auto-Fire: Cleanly isolated arena HUD, mobile Auto-Fire on target, drag-to-aim firing, sticky aim assist, and a redesigned full-screen Buy Menu!
+  • NEW Dark Cartographic Map & 131S Istanbul City Bus: Full 7-district Sultanbeyli map with Zoom/Pan & road-following GPS routes, plus the yellow 131S İETT city bus across 6 glass shelters.
   • NEW Open-World Gang Turf Wars & Park Table Tennis: Challenge 4 rival crews in 2-wave Boss wars, play first-to-7 ping-pong (+95 ₺) at Hamidiye Park, plus stability & analytics upgrades.
 WN
 
