@@ -211,7 +211,7 @@ namespace OurWorld.UI
             zrt.anchorMin = zrt.anchorMax = new Vector2(1f, 0f);
             zrt.pivot = new Vector2(1f, 0f);
             zrt.anchoredPosition = new Vector2(-14f, 14f);
-            zrt.sizeDelta = new Vector2(58f, 244f);
+            zrt.sizeDelta = new Vector2(58f, 306f);
             VerticalLayoutGroup vlg = zoomStack.GetComponent<VerticalLayoutGroup>();
             vlg.spacing = 6f;
             vlg.childControlWidth = vlg.childControlHeight = true;
@@ -236,6 +236,19 @@ namespace OurWorld.UI
                 {
                     GameFeelAudio.PlayUiClick();
                     RecenterMapOnPlayer(zoom: 1.85f, instant: false);
+                });
+
+            // One tap: GPS route to the nearest place that repairs the car (garage / ATM / car wash)
+            OurWorldUiKit.CreatePillButton("Btn_NearestRepair", zoomStack.transform, "🔧", 22,
+                new Color(0.26f, 0.14f, 0.04f, 0.96f), new Color(0.98f, 0.62f, 0.24f), new Color(0.98f, 0.62f, 0.24f), out _, () =>
+                {
+                    GameFeelAudio.PlayUiClick();
+                    if (RepairServiceLocator.Instance != null && RepairServiceLocator.Instance.RouteToNearest())
+                    {
+                        PlayerModeController m = PlayerModeController.Instance;
+                        if (m != null && RepairServiceLocator.Instance.TryGetNearest(m.ActiveWorldPosition, out var spot))
+                            FocusMapOnWorldPoint(spot.Position, zoom: 2.0f);
+                    }
                 });
 
             OurWorldUiKit.CreatePillButton("Btn_ToggleCars", zoomStack.transform, "🚗", 20,

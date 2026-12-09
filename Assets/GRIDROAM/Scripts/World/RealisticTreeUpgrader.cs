@@ -350,7 +350,7 @@ namespace OurWorld.World
                 Transform p = cur.parent;
                 if (p.GetComponent<Collider>() != null ||
                     string.Equals(cur.name, "BlenderPlaneTreeMesh", StringComparison.OrdinalIgnoreCase) ||
-                    p.name.IndexOf("Tree", StringComparison.OrdinalIgnoreCase) >= 0)
+                    IsTreeName(p.name))
                 {
                     cur = p;
                     if (cur.GetComponent<Collider>() != null)
@@ -364,6 +364,18 @@ namespace OurWorld.World
                 }
             }
             return cur;
+        }
+
+        /// <summary>
+        /// "Tree" as a word in an object name. A plain substring test also matched "S-tree-t" — e.g.
+        /// "Istanbul_Streetscape_Props" — which made the whole street-props group count as one tree: every bench,
+        /// planter and cart under it lost its renderer while keeping its collider (invisible obstacles on the road).
+        /// </summary>
+        private static bool IsTreeName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            string n = name.Replace("Street", "", StringComparison.OrdinalIgnoreCase);
+            return n.IndexOf("Tree", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private static void AddRootIfNotNested(Transform candidate, HashSet<Transform> unique, List<Transform> list)
@@ -389,6 +401,13 @@ namespace OurWorld.World
                     return;
                 }
             }
+
+            // A group holding several props (or an already registered tree) is a container, not a tree.
+            foreach (Transform registered in unique)
+            {
+                if (registered != null && registered.IsChildOf(candidate)) return;
+            }
+            if (candidate.GetComponentsInChildren<Collider>(true).Length > 3) return;
 
             unique.Add(candidate);
             list.Add(candidate);

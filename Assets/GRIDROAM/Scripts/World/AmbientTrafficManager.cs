@@ -27,6 +27,8 @@ namespace OurWorld.World
         [Header("Pooled Prefab")]
         [SerializeField] private GameObject trafficVehiclePrefab;
         [SerializeField] private GameObject drivableReplacementPrefab;
+        /// <summary>The WheelCollider drivable car used for hijacks; other systems (valet) spawn customer cars from it.</summary>
+        public GameObject DrivableCarPrefab => drivableReplacementPrefab;
         [SerializeField] private int poolPrewarmCount = 8;
 
         [Header("Density & Distance Culling")]

@@ -703,7 +703,12 @@ namespace OurWorld.UI
                 ("Hasanpaşa",  "Hasanpaşa",    new Vector3(-174f, 0.2f, 188f), new Color(0.32f, 0.86f, 0.56f)),
                 ("Semt Pazarı","Bazaar",       new Vector3(-176f, 0.2f,-174f), new Color(0.98f, 0.64f, 0.22f)),
                 ("Mimar Sinan","Mimar Sinan",  new Vector3( -52f, 0.2f,-268f), new Color(0.72f, 0.56f, 0.96f)),
-                ("Aydos Kale", "Aydos Castle", new Vector3( 236f, 0.2f,-138f), new Color(0.92f, 0.80f, 0.42f))
+                ("Aydos Kale", "Aydos Castle", new Vector3( 236f, 0.2f,-138f), new Color(0.92f, 0.80f, 0.42f)),
+                // Car services — always visible so a damaged car is never a scavenger hunt
+                ("🔧 Tamirci", "🔧 Repair",    RepairServiceLocator.GaragePosition,     new Color(0.98f, 0.56f, 0.20f)),
+                ("🏧 ATM",     "🏧 ATM",       new Vector3(  10.8f, 0.2f,  4.2f),     new Color(0.40f, 0.86f, 0.46f)),
+                ("🧽 Yıkama",  "🧽 Car Wash",  CarWashStationController.StationWorldPos, new Color(0.36f, 0.78f, 0.98f)),
+                ("🅿️ Vale",    "🅿️ Valet",     ValetParkingJob.StandPosition,           new Color(0.98f, 0.84f, 0.30f))
             };
 
             for (int i = 0; i < landmarks.Length; i++)

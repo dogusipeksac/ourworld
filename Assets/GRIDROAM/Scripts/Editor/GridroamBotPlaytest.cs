@@ -89,7 +89,8 @@ namespace OurWorld.EditorTools
             _deadline = EditorApplication.timeSinceStartup + double.Parse(Arg("-botSeconds", "900"));
             OurWorld.Core.SaveManager.SuppressPersistence = true;
             _stack.Clear();
-            _stack.Push(SessionState.GetString(ModeKey, "explore") == "missions" ? PlayMissions() : Play());
+            string botMode = SessionState.GetString(ModeKey, "explore");
+            _stack.Push(botMode == "missions" ? PlayMissions() : botMode == "colliders" ? ScanInvisibleColliders() : botMode == "valet" ? PlayValet() : Play());
             EditorApplication.update += Step;
         }
 

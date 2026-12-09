@@ -90,7 +90,8 @@ namespace OurWorld.World
             else
             {
                 _pendingTargetCar = ResolveServiceVehicle(mode);
-                string carLabel = _pendingTargetCar != null ? _pendingTargetCar.gameObject.name : (isEn ? "No car nearby" : "Araç bulunamadı");
+                string carLabel = _pendingTargetCar == null ? (isEn ? "No car nearby" : "Araç bulunamadı")
+                    : (_pendingTargetCar == mode.PlayerSedan ? (isEn ? "Your car" : "Aracın") : (isEn ? "Nearby car" : "Yakındaki araç"));
                 mode.RaiseStatusMessage(isEn
                     ? $"{bankName} (Stipend: {remain}s) · '{carLabel}' Repair+Fuel (45 ₺) — Interact again to confirm."
                     : $"{bankName} (Gelir: {remain} sn) · '{carLabel}' Tamir+Yakıt (45 ₺) — Onay için tekrar E bas.");
@@ -137,7 +138,7 @@ namespace OurWorld.World
             if (dmg != null) dmg.RepairFull();
             GameFeelAudio.PlayMilestoneFanfare();
             GameFeelAudio.SpawnBurst(targetCar.transform.position + Vector3.up * 1.2f, new Color(0.32f, 0.88f, 1.0f), count: 12, spread: 0.7f);
-            mode.RaiseStatusMessage(isEn ? $"{bankName}: '{targetCar.gameObject.name}' fully repaired & 100% fuel! (-45 ₺)" : $"{bankName}: '{targetCar.gameObject.name}' tamamen onarıldı & yakıt %100! (-45 ₺)");
+            mode.RaiseStatusMessage(isEn ? $"{bankName}: {(targetCar == mode.PlayerSedan ? "Your car" : "Car")} fully repaired & 100% fuel! (-45 ₺)" : $"{bankName}: {(targetCar == mode.PlayerSedan ? "Aracın" : "Araç")} tamamen onarıldı & yakıt %100! (-45 ₺)");
         }
 
         private SedanVehicleController ResolveServiceVehicle(PlayerModeController mode)
