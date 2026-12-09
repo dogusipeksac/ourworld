@@ -341,6 +341,13 @@ namespace OurWorld.World
             {
                 Renderer rend = rends[r];
                 if (rend == null) continue;
+                // Never treat drivers / passengers / NPCs inside vehicle hierarchies as car paint ("MX_Kaan_Body" contains "Body").
+                if (rend is SkinnedMeshRenderer ||
+                    rend.GetComponentInParent<ProceduralHumanoid>(true) != null ||
+                    rend.GetComponentInParent<MixamoNpcSkin>(true) != null)
+                {
+                    continue;
+                }
                 rend.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
 
                 Material[] mats = rend.sharedMaterials;
@@ -396,13 +403,13 @@ namespace OurWorld.World
                     }
                     else if (isChromeOrRim)
                     {
-                        if (mat.HasProperty(MetallicId)) mat.SetFloat(MetallicId, 0.90f);
-                        if (mat.HasProperty(SmoothnessId)) mat.SetFloat(SmoothnessId, 0.88f);
-                        mat.DisableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+                        mats[m] = GetRuntimeVariant(mat, ChromeVariants, ApplyChromeLook);
+                        arrayModified |= mats[m] != mat;
                     }
                     else if (isPaint)
                     {
-                        EnableClearcoatOnMaterial(mat);
+                        mats[m] = GetRuntimeVariant(mat, ClearcoatVariants, EnableClearcoatOnMaterial);
+                        arrayModified |= mats[m] != mat;
                     }
                 }
 
@@ -411,6 +418,38 @@ namespace OurWorld.World
                     rend.sharedMaterials = mats;
                 }
             }
+        }
+
+        // Shared runtime copies (one per source material, so batching is kept) — the project's .mat assets are never
+        // written to; editing them in place leaked clearcoat/metallic into the files every time Play Mode ran.
+        private static readonly Dictionary<Material, Material> ClearcoatVariants = new Dictionary<Material, Material>();
+        private static readonly Dictionary<Material, Material> ChromeVariants = new Dictionary<Material, Material>();
+        private static readonly HashSet<Material> RuntimeVariants = new HashSet<Material>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetMaterialVariantCache()
+        {
+            ClearcoatVariants.Clear();
+            ChromeVariants.Clear();
+            RuntimeVariants.Clear();
+        }
+
+        private static Material GetRuntimeVariant(Material source, Dictionary<Material, Material> cache, Action<Material> configure)
+        {
+            if (source == null || RuntimeVariants.Contains(source)) return source;
+            if (cache.TryGetValue(source, out Material variant) && variant != null) return variant;
+            variant = new Material(source) { name = source.name + " (Runtime)" };
+            configure(variant);
+            cache[source] = variant;
+            RuntimeVariants.Add(variant);
+            return variant;
+        }
+
+        private static void ApplyChromeLook(Material mat)
+        {
+            if (mat.HasProperty(MetallicId)) mat.SetFloat(MetallicId, 0.90f);
+            if (mat.HasProperty(SmoothnessId)) mat.SetFloat(SmoothnessId, 0.88f);
+            mat.DisableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
         }
 
         public static void EnableClearcoatOnMaterial(Material mat)
