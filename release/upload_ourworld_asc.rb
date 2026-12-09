@@ -15,7 +15,7 @@ APP_ID = ENV.fetch("ASC_APP_ID", "6838324963")
 KEY_ID = ENV.fetch("ASC_KEY_ID")
 ISSUER_ID = ENV.fetch("ASC_ISSUER_ID")
 KEY_PATH = ENV.fetch("ASC_KEY_PATH")
-VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.21")
+VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.22")
 BUILD_NUM = ENV["IOS_BUILD_NUMBER"]
 ATTACH_BUILD = ARGV.include?("--attach-build")
 SKIP_SCREENSHOTS = ARGV.include?("--skip-screenshots")
@@ -271,17 +271,17 @@ desc_en = <<~TEXT.strip
 TEXT
 
 whats_new_tr = <<~WN.strip
-  • YENİ Sade & Modern Mobil Arayüz: Ana menü kalabalıktan arındırılıp canlı 3D mahalle manzarası öne çıkarıldı; etkileşim ("Kedi Sev", "Konuş", "Bin") butonu zarif koyu-cam hap tasarıma geçirildi; sağ üst HUD tek satırda toplandı ve çentik/iPad uyumu tamamlandı!
-  • YENİ 4v4 Taktik Arena Mobil Oynanış & HUD: Açık dünya HUD öğeleri arenadan tamamen ayrıldı; nişan hedefteyken Otomatik Ateş, ateş butonunu sürükleyerek nişan alma, yapışkan nişan yardımı ve yenilenen tam ekran Satın Alma menüsü eklendi!
-  • YENİ GTA Tarzı Kartografik Harita & 131S İETT Otobüsü: 7 mahallelik koyu harita, zoom/kaydırma, yol takip eden canlı GPS rota çizgisi ve 6 camlı duraklı sarı İETT otobüsü (yolcu ol veya şoförlük yap).
-  • YENİ Mahalle Çeteleri & Parkta Masa Tenisi: 4 rakip çeteye karşı 2 dalgalı Boss savaşları, Hamidiye Parkı'nda Altın Smash'li masa tenisi (+95 ₺) ve kararlılık/analitik iyileştirmeleri.
+  • YENİ Hikâye Diyalog Seçimleri & Görev Akışı Düzeltmeleri: Bölüm finallerindeki diyalog karar ekranı eklendi; konuşma/inceleme görev hedeflerinin engellenmesi, telefonla araç çağırma ve görev tekrarı ışınlanmaları tamamen düzeltildi.
+  • YENİ Polis Takibinden Gizlenme & Dengeli Çete Çatışmaları: Polis devriyesi artık görüşten çıktığında son görüldüğün noktayı arar; hikâye çatışmalarında yumruklar doğrudan çete üyelerine yönelir ve arka arkaya pusularda can dengesi korunur.
+  • Görsel & Kararlılık İyileştirmeleri: Sürücü ve NPC karakterlerindeki istenmeyen parlama giderildi, araç içi gösterge fiziği ve gece aydınlatma kararlılığı iyileştirildi.
+  • Sadeleştirilmiş Modern Arayüz, Zarif Etkileşim Butonu ve 4v4 Taktik Arena Otomatik Ateş geliştirmeleri.
 WN
 
 whats_new_en = <<~WN.strip
-  • NEW Minimalist Mobile UI & Sleek Interact Pill: A cleaner Main Menu showcasing 75%+ live 3D neighborhood vistas, a compact dark-glass interact pill, a unified single-row HUD utility bar, and full Notch/Safe Area & iPad responsiveness!
-  • NEW 4v4 Tactical Arena Mobile HUD & Auto-Fire: Cleanly isolated arena HUD, mobile Auto-Fire on target, drag-to-aim firing, sticky aim assist, and a redesigned full-screen Buy Menu!
-  • NEW Dark Cartographic Map & 131S Istanbul City Bus: Full 7-district Sultanbeyli map with Zoom/Pan & road-following GPS routes, plus the yellow 131S İETT city bus across 6 glass shelters.
-  • NEW Open-World Gang Turf Wars & Park Table Tennis: Challenge 4 rival crews in 2-wave Boss wars, play first-to-7 ping-pong (+95 ₺) at Hamidiye Park, plus stability & analytics upgrades.
+  • NEW Story Dialogue Choices & Mission Flow Fixes: Added interactive choice buttons for story finale dialogues, fixed blocked talk/inspect targets, and fixed vehicle teleport resets when calling your car or retrying missions.
+  • NEW Smarter Police Stealth & Balanced Gang Combat: Patrol officers now search your last seen location when you hide out of sight; story combat punches prioritize gang thugs cleanly and ambush pacing is balanced.
+  • Visual & Stability Fixes: Fixed unwanted glossy shading on drivers/NPCs inside vehicles, cleaned up cockpit collider warnings, and improved night lighting & modal back-button handling.
+  • Includes our Minimalist Mobile UI, Sleek Interact Pill, and 4v4 Tactical Arena Auto-Fire upgrades.
 WN
 
 version_locs = {

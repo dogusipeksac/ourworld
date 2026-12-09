@@ -1,4 +1,4 @@
-Bizim Dünyamız (Our World) v1.0.21 · Build 21 (Sadeleştirilmiş Modern Arayüz & Yenilenen 4v4 Taktik Arena)
-• YENİ Sade & Ferah Arayüz: Ana menü kalabalıktan arındırılarak canlı 3D mahalle manzarasını öne çıkaracak şekilde sadeleştirildi; etkileşim ("Kedi Sev", "Konuş", "Bin") butonu zarif koyu-cam hap tasarıma geçirildi; oyun içi sağ üst araçlar tek satırda toplandı.
-• YENİ 4v4 Taktik Arena Mobil Oynanış & HUD: Açık dünya HUD öğeleri arenadan tamamen izole edildi; nişan hedefteyken Otomatik Ateş (Oto: Açık), ateş butonunu sürükleyerek nişan alma, yapışkan nişan yardımı ve yenilenen tam ekran Satın Alma menüsü eklendi.
-• GTA Tarzı Kartografik Harita, 131S İETT Belediye Otobüsü, Mahalle Çeteleri ve Parkta Masa Tenisi geliştirmeleri.
+Bizim Dünyamız (Our World) v1.0.22 · Build 22 (Hikâye Görevleri, Diyalog Seçimleri & Kararlılık Güncellemesi)
+• YENİ Hikâye Diyalog Seçimleri & Görev Akışı Düzeltmeleri: Bölüm finallerindeki diyalog karar ekranı eklendi; konuşma/inceleme görev hedeflerinin engellenmesi, telefonla araç çağırma ve görev tekrarı ışınlanmaları tamamen düzeltildi.
+• YENİ Polis Takibinden Gizlenme & Dengeli Çete Çatışmaları: Polis devriyesi artık görüşten çıktığında son görüldüğün noktayı arar; hikâye çatışmalarında yumruklar doğrudan çete üyelerine yönelir ve arka arkaya pusularda can dengesi korunur.
+• Görsel & Kararlılık İyileştirmeleri: Sürücü ve NPC karakterlerindeki istenmeyen parlama giderildi, araç içi gösterge fiziği ve gece aydınlatma kararlılığı iyileştirildi.

@@ -1,19 +1,19 @@
 {
-  "version": "1.0.21",
-  "buildCode": 21,
-  "headerTr": "SADE & MODERN ARAYÜZ + YENİLENEN 4V4 TAKTİK ARENA · v1.0.21",
-  "headerEn": "MINIMALIST UI & REDESIGNED 4V4 TACTICAL ARENA · v1.0.21",
+  "version": "1.0.22",
+  "buildCode": 22,
+  "headerTr": "HİKÂYE GÖREVLERİ, DİYALOG SEÇİMLERİ & KARARLILIK GÜNCELLEMESİ · v1.0.22",
+  "headerEn": "STORY MISSIONS, DIALOGUE CHOICES & STABILITY UPDATE · v1.0.22",
   "items": [
     {
-      "id": "minimalist_ui_and_tactical_arena_v21",
-      "category": "visual",
+      "id": "story_missions_stability_v22",
+      "category": "mechanic",
       "requestedBy": "Topluluk",
-      "titleTr": "Sadeleştirilmiş Modern Menü, Zarif Etkileşim Butonu & Yenilenen 4v4 Arena!",
-      "titleEn": "Decluttered Modern Menu, Sleek Interact Pill & Rebuilt 4v4 Tactical Arena!",
-      "descriptionTr": "Ana menü %75 açık canlı mahalle manzarası ve tek satırlı sade butonlarla ferahlatıldı! Kedi sevme/etkileşim butonu zarif cam hap tasarıma geçirildi, oyun içi HUD tek sıra kompakt araç çubuğunda toplandı ve 4v4 Taktik Arena'ya sürükleyerek ateş etme + otomatik ateş eklendi.",
-      "descriptionEn": "A calmer, minimalist Main Menu showcasing 75%+ live 3D neighborhood vistas, a sleek compact dark-glass interact pill, a unified single-row HUD utility bar, and a completely rebuilt 4v4 Tactical Arena HUD with mobile Auto-Fire and drag-to-aim firing!",
-      "tagsTr": [ "Sade Menü & HUD", "Zarif Etkileşim Hapı", "4v4 Oto-Ateş & Yeni HUD" ],
-      "tagsEn": [ "Minimal Menu & HUD", "Sleek Interact Pill", "4v4 Auto-Fire & New HUD" ]
+      "titleTr": "Hikâye Diyalog Seçim Butonları, Görev Akışı & Polis Gizlenme İyileştirmeleri!",
+      "titleEn": "Story Dialogue Choice UI, Mission Flow & Stealth Polish!",
+      "descriptionTr": "Final ve hikâye diyaloglarındaki seçim ekranları eklendi; telefonla araç çağırma/görev yeniden başlatma ışınlanması, polis takibinden ara sokakta saklanma, çete çatışmalarında hedef önceliği ile araç/karakter materyal parlaması düzeltildi.",
+      "descriptionEn": "Added interactive dialogue choice buttons for story finales, fixed vehicle teleporting on car call & mission retries, improved police line-of-sight stealth, balanced gang combat targeting, and fixed vehicle/NPC material shading.",
+      "tagsTr": [ "Diyalog Seçimleri", "Görev & Polis Düzeltmeleri", "Görsel & Performans" ],
+      "tagsEn": [ "Dialogue Choices", "Mission & Stealth Fixes", "Visuals & Stability" ]
     },
     {
       "id": "cartographic_map_overhaul",
