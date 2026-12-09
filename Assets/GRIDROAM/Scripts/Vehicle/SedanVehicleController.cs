@@ -1286,7 +1286,12 @@ namespace OurWorld.Vehicle
             if (_rb == null) _rb = GetComponent<Rigidbody>();
             _rb.linearVelocity = Vector3.zero;
             _rb.angularVelocity = Vector3.zero;
+            // With interpolation on, the next physics step writes the old body pose back onto the transform,
+            // so the rigidbody itself has to be moved as well or the car snaps back to where it was.
+            _rb.position = position;
+            _rb.rotation = rotation;
             transform.SetPositionAndRotation(position, rotation);
+            Physics.SyncTransforms();
             _currentSteerAngle = 0f;
             _prevVelocity = Vector3.zero;
             _bodyPitch = 0f;

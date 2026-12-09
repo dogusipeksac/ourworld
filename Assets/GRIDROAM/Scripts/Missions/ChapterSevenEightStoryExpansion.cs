@@ -594,6 +594,11 @@ namespace OurWorld.Missions
             _activeEncounterAnchorId = anchorId;
             _encounterActive = true;
 
+            // Adrenaline: back-to-back ambushes in one mission would otherwise start the second fight half-dead
+            // (health only regenerates ~1.35/s). Top the player up to a fighting minimum at every ambush.
+            PlayerNeedsController needs = PlayerNeedsController.Instance;
+            if (needs != null && needs.Health < 75f) needs.SetHealth(75f, 75f - needs.Health);
+
             WorldAnchor anchor = WorldAnchorRegistry.Get(anchorId);
             Vector3 center = anchor != null ? anchor.transform.position : (PlayerModeController.Instance != null ? PlayerModeController.Instance.ActiveWorldPosition + Vector3.forward * 8f : Vector3.zero);
             ProceduralHumanoid template = PlayerModeController.Instance?.FootController?.Humanoid;
@@ -973,6 +978,21 @@ namespace OurWorld.Missions
             bool inCar = mode.IsDriving && mode.CurrentVehicle != null;
             float carSpeed = inCar ? mode.CurrentVehicle.SpeedKmh : 0f;
 
+            // Fairness: only the two thugs closest to the player may close in and punch at a time. The rest
+            // circle at a distance and step in when a slot frees up, so 3-4 attackers can't stun-lock the player.
+            MissionHostile slotA = null, slotB = null;
+            float slotADist = float.MaxValue, slotBDist = float.MaxValue;
+            for (int i = 0; i < _activeHostiles.Count; i++)
+            {
+                MissionHostile c = _activeHostiles[i];
+                if (c == null || c.Root == null || c.Defeated) continue;
+                Vector3 d = pPos - c.Root.transform.position;
+                d.y = 0f;
+                float sq = d.sqrMagnitude;
+                if (sq < slotADist) { slotB = slotA; slotBDist = slotADist; slotA = c; slotADist = sq; }
+                else if (sq < slotBDist) { slotB = c; slotBDist = sq; }
+            }
+
             for (int i = 0; i < _activeHostiles.Count; i++)
             {
                 MissionHostile h = _activeHostiles[i];
@@ -1029,6 +1049,24 @@ namespace OurWorld.Missions
                     {
                         PlayerNeedsController.Instance?.TakeDamage(h.IsBoss ? 16f : 11f, tr.position, h.DisplayName, heavyHit: h.IsBoss);
                     }
+                    continue;
+                }
+
+                bool hasAttackSlot = h == slotA || h == slotB;
+                if (!hasAttackSlot)
+                {
+                    // Waiting thug: hold ~3.5 m away, side-stepping around the player, never punching.
+                    float hold = 3.5f;
+                    Vector3 side = Vector3.Cross(Vector3.up, dir) * ((i % 2 == 0) ? 1f : -1f);
+                    Vector3 want = side * 0.6f + dir * Mathf.Clamp(dist - hold, -1f, 1f);
+                    float spd = want.sqrMagnitude > 0.04f ? 2.2f : 0f;
+                    if (spd > 0f)
+                    {
+                        Vector3 steerW = NpcSmartNavigation.ComputeSmartSteering(tr, want.normalized, 1.8f, 0.30f, avoidPlayer: true);
+                        Vector3 wRef = steerW;
+                        NpcSmartNavigation.MoveActorSafely(tr, h.Rb, steerW * (spd * dt), ref wRef, false, 0.30f);
+                    }
+                    h.Humanoid?.SetLocomotion(spd, true, 0f, want.sqrMagnitude > 0.01f ? want.normalized : dir);
                     continue;
                 }
 

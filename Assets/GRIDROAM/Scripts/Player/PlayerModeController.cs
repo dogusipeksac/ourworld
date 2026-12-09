@@ -546,6 +546,7 @@ namespace OurWorld.Player
 
             InteractableTrigger best = null;
             float bestScore = float.MaxValue;
+            OurWorld.Missions.MissionManager missionMgr = OurWorld.Missions.MissionManager.Instance;
             InteractableTrigger bestLook4m = null;
             float bestLookDistSq = 16.0f; // 4.0 m squared
 
@@ -570,6 +571,9 @@ namespace OurWorld.Player
                 float radius = trigger.InteractionRadius;
                 if (distSq <= radius * radius)
                 {
+                    // The current mission objective must always be usable: an NPC or prop standing on top of it
+                    // must neither hide it (LOS) nor steal the prompt.
+                    bool isMissionTarget = missionMgr != null && missionMgr.IsCurrentStepInteractTarget(trigger);
                     // Prevent selecting triggers behind solid walls (except doors, vehicles & outdoor sports arenas)
                     bool checkLos = trigger.Kind != InteractableKind.Door &&
                                     trigger.Kind != InteractableKind.PlayerVehicle &&
@@ -591,7 +595,7 @@ namespace OurWorld.Player
                                     trigger.Kind != InteractableKind.CarWashStation &&
                                     trigger.Kind != InteractableKind.HomeDecorBoard &&
                                     trigger.Kind != InteractableKind.HomeMangal;
-                    if (checkLos && distSq > 0.45f)
+                    if (checkLos && !isMissionTarget && distSq > 0.45f)
                     {
                         float probeUp = trigger.Kind == InteractableKind.ShopItem ? 0.12f : 0.85f;
                         Vector3 trigProbe = trigPos + Vector3.up * probeUp;
@@ -619,7 +623,7 @@ namespace OurWorld.Player
                         float weight = trigger.Kind == InteractableKind.ShopItem ? 0.85f : 0.55f;
                         facingBonus = (1f - dot) * weight;
                     }
-                    float score = Mathf.Sqrt(distSq) + facingBonus;
+                    float score = Mathf.Sqrt(distSq) + facingBonus - (isMissionTarget ? 1.5f : 0f);
                     if (score < bestScore)
                     {
                         best = trigger;

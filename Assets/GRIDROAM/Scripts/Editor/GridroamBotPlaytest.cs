@@ -24,9 +24,10 @@ namespace OurWorld.EditorTools
     /// Optional: -botSeconds 600  -botMaxInteractables 400
     /// </summary>
     [InitializeOnLoad]
-    public static class GridroamBotPlaytest
+    public static partial class GridroamBotPlaytest
     {
         private const string FlagKey = "GridroamBotPlaytest.Run";
+        private const string ModeKey = "GridroamBotPlaytest.Mode";
         private const string ScenePath = "Assets/GRIDROAM/Scenes/GRIDROAM_GarageHarbor_Test.unity";
 
         private sealed class Issue
@@ -47,14 +48,22 @@ namespace OurWorld.EditorTools
         {
             if (SessionState.GetBool(FlagKey, false))
             {
+                // Bot runs never write the developer's save file or upload to the cloud.
+                OurWorld.Core.SaveManager.SuppressPersistence = true;
                 EditorApplication.playModeStateChanged += OnPlay;
                 Application.logMessageReceived += OnLog;
             }
         }
 
         [MenuItem("GRIDROAM/Debug/Run Bot Playtest")]
-        public static void RunBatch()
+        public static void RunBatch() => Launch(Arg("-botMode", "explore"));
+
+        [MenuItem("GRIDROAM/Debug/Run Mission Bot")]
+        public static void RunMissionsBatch() => Launch("missions");
+
+        private static void Launch(string mode)
         {
+            SessionState.SetString(ModeKey, mode);
             SessionState.SetBool(FlagKey, true);
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             EditorApplication.playModeStateChanged -= OnPlay;
@@ -78,7 +87,9 @@ namespace OurWorld.EditorTools
             Application.logMessageReceived -= OnLog;
             Application.logMessageReceived += OnLog;
             _deadline = EditorApplication.timeSinceStartup + double.Parse(Arg("-botSeconds", "900"));
-            _stack.Clear(); _stack.Push(Play());
+            OurWorld.Core.SaveManager.SuppressPersistence = true;
+            _stack.Clear();
+            _stack.Push(SessionState.GetString(ModeKey, "explore") == "missions" ? PlayMissions() : Play());
             EditorApplication.update += Step;
         }
 
@@ -487,7 +498,8 @@ namespace OurWorld.EditorTools
                 sb.AppendLine(i.Message.Length > 600 ? i.Message.Substring(0, 600) : i.Message);
                 sb.AppendLine(string.Join("\n", (i.Stack ?? "").Split('\n').Take(10)));
             }
-            string path = Path.Combine(Directory.GetCurrentDirectory(), "Logs", "BotPlaytestReport.txt");
+            string path = Path.Combine(Directory.GetCurrentDirectory(), "Logs",
+                SessionState.GetString(ModeKey, "explore") == "missions" ? "BotMissionReport.txt" : "BotPlaytestReport.txt");
             File.WriteAllText(path, sb.ToString());
             Debug.Log("[Bot] report written: " + path);
             if (Application.isBatchMode) EditorApplication.Exit(Issues.Count == 0 ? 0 : 3);

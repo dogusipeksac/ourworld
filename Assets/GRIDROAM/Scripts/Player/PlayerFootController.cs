@@ -851,7 +851,14 @@ namespace OurWorld.Player
             }
 
             bool hitLiving = false;
-            if (hitPed != null)
+            // Mission gang thugs come first: a bystander or officer standing near a thug must not absorb the
+            // punch (and earn the player a fine / wanted star) in the middle of a story fight.
+            if (ChapterSevenEightStoryExpansion.Instance != null)
+            {
+                hitLiving = ChapterSevenEightStoryExpansion.Instance.TryReceivePlayerPunch(
+                    strikeCenter, radius, transform.position, transform.forward, step);
+            }
+            if (!hitLiving && hitPed != null)
             {
                 hitPed.OnPunchedByPlayer(transform.position, transform.forward, step);
                 hitLiving = true;
@@ -874,11 +881,6 @@ namespace OurWorld.Player
             if (!hitLiving && GtaSandboxActivities.Instance != null)
             {
                 hitLiving = GtaSandboxActivities.Instance.TryReceivePlayerPunch(
-                    strikeCenter, radius, transform.position, transform.forward, step);
-            }
-            if (!hitLiving && ChapterSevenEightStoryExpansion.Instance != null)
-            {
-                hitLiving = ChapterSevenEightStoryExpansion.Instance.TryReceivePlayerPunch(
                     strikeCenter, radius, transform.position, transform.forward, step);
             }
             if (!hitLiving && NeighborhoodGangTurfManager.Instance != null)

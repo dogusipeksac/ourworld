@@ -696,6 +696,17 @@ namespace OurWorld.Missions
 
         public void TryTriggerStepInteraction(InteractableTrigger trigger) => HandleInteracted(trigger);
 
+        /// <summary>True when this interactable is what the current Talk/Inspect step asks the player to use.</summary>
+        public bool IsCurrentStepInteractTarget(InteractableTrigger trigger)
+        {
+            MissionStepData step = CurrentStep;
+            if (step == null || _isFailed || trigger == null || string.IsNullOrEmpty(trigger.InteractableId)) return false;
+            if (step.stepType != MissionStepType.TalkToNpc && step.stepType != MissionStepType.InspectTarget) return false;
+            return string.Equals(trigger.InteractableId, step.targetAnchorId, StringComparison.OrdinalIgnoreCase) ||
+                   (!string.IsNullOrEmpty(step.secondaryTargetAnchorId) &&
+                    string.Equals(trigger.InteractableId, step.secondaryTargetAnchorId, StringComparison.OrdinalIgnoreCase));
+        }
+
         private void HandleInteracted(InteractableTrigger trigger)
         {
             MissionStepData step = CurrentStep;

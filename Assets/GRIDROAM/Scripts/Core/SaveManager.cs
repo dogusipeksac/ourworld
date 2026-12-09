@@ -14,6 +14,12 @@ namespace OurWorld.Core
     {
         public static SaveManager Instance { get; private set; }
 
+        /// <summary>
+        /// Test hook (editor bot playtests): when true, progress is kept in memory only — nothing is written to disk
+        /// and CloudSaveService does not upload, so automated runs never touch the developer's real save.
+        /// </summary>
+        public static bool SuppressPersistence { get; set; }
+
         [SerializeField] private string saveFileName = "ourworld_save.json";
         [SerializeField] private float autoSaveIntervalSeconds = 60f;
 
@@ -281,6 +287,7 @@ namespace OurWorld.Core
         /// <summary>Atomic save returning true only when the save file was successfully persisted.</summary>
         public bool TrySave()
         {
+            if (SuppressPersistence) return true;
             try
             {
                 if (!_suppressSceneCapture)
@@ -530,6 +537,7 @@ namespace OurWorld.Core
             OurWorld.World.ShootingRangeStore.ResetAll();
             LastMoneyDelta = 0;
 
+            if (!SuppressPersistence)
             try
             {
                 if (File.Exists(SavePath)) File.Delete(SavePath);

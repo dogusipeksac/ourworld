@@ -90,6 +90,10 @@ namespace OurWorld.World
         private int _wantedLevel;
         private float _heatAccum;
         private float _evadeTimer;
+        // Where police last saw the player. While the player is out of sight, units search there instead of
+        // homing in on the player's true position — otherwise hiding could never work.
+        private Vector3 _lastSeenPos;
+        private Vector3 _chasePos;
         private float _evadeDuration = 15f;
         private bool _inPoliceSight;
         private float _bustProgress;
@@ -412,6 +416,9 @@ namespace OurWorld.World
             _strobeClock += dt * 7.5f;
             bool redPhase = Mathf.FloorToInt(_strobeClock) % 2 == 0;
 
+            if (_inPoliceSight) _lastSeenPos = playerPos;
+            _chasePos = _inPoliceSight ? playerPos : _lastSeenPos;
+
             // 1. Maintain strictly bounded mobile cruiser count (max 1 on Low / 1★, max 2 on Med 2-3★)
             _spawnCheckTimer -= dt;
             if (_spawnCheckTimer <= 0f)
@@ -422,7 +429,7 @@ namespace OurWorld.World
                 int desiredCruisers = lowTier ? 1 : (_wantedLevel >= 2 ? 2 : 1);
                 if (_cruisers.Count < desiredCruisers)
                 {
-                    TrySpawnPoliceCruiser(playerPos);
+                    TrySpawnPoliceCruiser(_chasePos);
                 }
             }
 
@@ -572,11 +579,12 @@ namespace OurWorld.World
 
                 // Stop close to on-foot player & deploy chasing officer (strictly max 1 on Low, max 2 on Med)!
                 float desiredStopDist = playerDriving ? 6.2f : 11.5f;
-                Vector3 toTarget = playerPos - pos;
+                Vector3 toTarget = _chasePos - pos;
                 toTarget.y = 0f;
+                float chaseDist = toTarget.magnitude;
 
                 int maxOfficers = lowTier ? 1 : 2;
-                if (dist <= desiredStopDist + 3.5f && !playerDriving && !c.OfficerDeployed && _officers.Count < maxOfficers)
+                if (chaseDist <= desiredStopDist + 3.5f && !playerDriving && !c.OfficerDeployed && _officers.Count < maxOfficers)
                 {
                     c.OfficerDeployed = true;
                     SpawnFootOfficer(pos + tr.right * 2.2f);
@@ -589,7 +597,7 @@ namespace OurWorld.World
                     c.Speed = Mathf.Lerp(c.Speed, -5.5f, 1f - Mathf.Exp(-5f * dt));
                     tr.Rotate(0f, (i % 2 == 0 ? 55f : -55f) * dt, 0f);
                 }
-                else if (dist <= desiredStopDist)
+                else if (chaseDist <= desiredStopDist)
                 {
                     c.Speed = Mathf.Lerp(c.Speed, 0f, 1f - Mathf.Exp(-6.5f * dt));
                 }
@@ -602,7 +610,7 @@ namespace OurWorld.World
                     float turnRate = Mathf.Lerp(3.2f, 5.2f, Mathf.Clamp01(c.Speed / 12f));
                     tr.rotation = Quaternion.Slerp(tr.rotation, targetRot, 1f - Mathf.Exp(-turnRate * dt));
 
-                    float targetSpd = dist < 16f ? Mathf.Min(maxSpeed, 11.5f) : maxSpeed;
+                    float targetSpd = chaseDist < 16f ? Mathf.Min(maxSpeed, 11.5f) : maxSpeed;
                     c.Speed = Mathf.Lerp(c.Speed, targetSpd, 1f - Mathf.Exp(-2.4f * dt));
                 }
 
@@ -990,17 +998,20 @@ namespace OurWorld.World
                     o.StumbleVel = Vector3.MoveTowards(o.StumbleVel, Vector3.zero, 11f * dt);
                 }
 
-                Vector3 toP = playerPos - pos;
+                Vector3 toP = _chasePos - pos;
                 toP.y = 0f;
                 float flatDist = toP.magnitude;
                 Vector3 dir = flatDist > 0.05f ? toP / flatDist : tr.forward;
+                Vector3 toRealPlayer = playerPos - pos;
+                toRealPlayer.y = 0f;
+                float realFlatDist = toRealPlayer.magnitude;
                 tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-12f * dt));
 
                 if (o.PendingPunchTimer > 0f)
                 {
                     o.PendingPunchTimer -= dt;
                     o.Humanoid?.SetLocomotion(0f, true, 0f);
-                    if (o.PendingPunchTimer <= 0f && flatDist <= 2.0f && !playerDriving)
+                    if (o.PendingPunchTimer <= 0f && realFlatDist <= 2.0f && !playerDriving)
                     {
                         bool en = LocalizationService.IsEnglish;
                         PlayerNeedsController.Instance?.TakeDamage(14f, pos, en ? "Police Officer" : "Polis Memuru", heavyHit: true);
@@ -1019,7 +1030,7 @@ namespace OurWorld.World
                 else
                 {
                     o.Humanoid?.SetLocomotion(0f, true, 0f);
-                    if (!playerDriving)
+                    if (!playerDriving && realFlatDist <= 1.9f)
                     {
                         anyCloseBuster = true;
                         if (_wantedLevel >= 2 && o.PunchCooldown <= 0f)

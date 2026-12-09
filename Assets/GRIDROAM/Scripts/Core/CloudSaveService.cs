@@ -563,6 +563,11 @@ namespace OurWorld.Core
 
         private bool CanTalkToCloud(out string why)
         {
+            if (SaveManager.SuppressPersistence)
+            {
+                why = "persistence suppressed (bot playtest)";
+                return false;
+            }
             if (!IsConfigured)
             {
                 why = LocalizationService.Bi("Bulut yedeği bu sürümde ayarlı değil.", "Cloud backup is not configured in this build.");
