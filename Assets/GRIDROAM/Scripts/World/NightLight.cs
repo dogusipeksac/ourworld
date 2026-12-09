@@ -149,17 +149,22 @@ namespace OurWorld.World
                     Renderer r = emissiveRenderers[i];
                     if (r == null) continue;
 
-                    // Ensure URP Lit materials have _EMISSION keyword enabled so MPB _EmissionColor renders!
+                    // URP Lit only renders the MPB _EmissionColor when _EMISSION is on. Never flip it on the shared
+                    // material: that is the .mat asset itself and the editor would save the change. Swap in a cached
+                    // runtime copy with the keyword enabled instead (one copy per source material).
                     if (isNight)
                     {
                         Material[] mats = r.sharedMaterials;
+                        bool swapped = false;
                         for (int m = 0; m < mats.Length; m++)
                         {
                             if (mats[m] != null && !mats[m].IsKeywordEnabled("_EMISSION"))
                             {
-                                mats[m].EnableKeyword("_EMISSION");
+                                mats[m] = GetEmissiveVariant(mats[m]);
+                                swapped = true;
                             }
                         }
+                        if (swapped) r.sharedMaterials = mats;
                     }
 
                     r.GetPropertyBlock(_mpb);
@@ -171,6 +176,21 @@ namespace OurWorld.World
                     r.SetPropertyBlock(_mpb);
                 }
             }
+        }
+
+        private static readonly System.Collections.Generic.Dictionary<Material, Material> EmissiveVariants =
+            new System.Collections.Generic.Dictionary<Material, Material>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetEmissiveVariants() => EmissiveVariants.Clear();
+
+        private static Material GetEmissiveVariant(Material source)
+        {
+            if (EmissiveVariants.TryGetValue(source, out Material v) && v != null) return v;
+            v = new Material(source) { name = source.name + "_NightEmissive" };
+            v.EnableKeyword("_EMISSION");
+            EmissiveVariants[source] = v;
+            return v;
         }
     }
 }
