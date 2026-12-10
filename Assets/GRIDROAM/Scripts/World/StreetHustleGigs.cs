@@ -299,7 +299,11 @@ namespace OurWorld.World
             if (mode == null) return;
             bool en = LocalizationService.IsEnglish;
             StreetGigPanel panel = StreetGigPanel.EnsureInstance();
-            if (panel.IsOpen) return;
+            if (panel.IsOpen)
+            {
+                mode.RaiseStatusMessage(en ? "Finish (or close) the gig you're on first." : "Önce açık olan işi bitir ya da kapat.");
+                return;
+            }
             float wait = _readyAt - Time.time;
             if (wait > 0f)
             {

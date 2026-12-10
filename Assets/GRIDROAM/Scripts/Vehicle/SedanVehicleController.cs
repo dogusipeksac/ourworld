@@ -1075,6 +1075,35 @@ namespace OurWorld.Vehicle
             }
         }
 
+        /// <summary>
+        /// Nearest spot to <paramref name="preferred"/> where a car body fits. Fixed teleport spots can end up under
+        /// runtime props (the night-race start sat on a street lamp, impaling the car so the race could not be driven).
+        /// </summary>
+        public static Vector3 FindClearSpot(SedanVehicleController car, Vector3 preferred, Quaternion rot)
+        {
+            Vector3[] offsets =
+            {
+                Vector3.zero, new Vector3(0f, 0f, 3.5f), new Vector3(0f, 0f, 6.5f), new Vector3(-6f, 0f, 3.5f), new Vector3(-6f, 0f, 0f),
+                new Vector3(6f, 0f, 3.5f), new Vector3(-10f, 0f, 3.5f), new Vector3(0f, 0f, -3f), new Vector3(10f, 0f, 3.5f),
+            };
+            var half = new Vector3(1.15f, 0.65f, 2.5f);
+            foreach (Vector3 off in offsets)
+            {
+                Vector3 p = preferred + off;
+                Collider[] hits = Physics.OverlapBox(p + Vector3.up * 0.85f, half, rot, ~0, QueryTriggerInteraction.Ignore);
+                bool blocked = false;
+                foreach (Collider c in hits)
+                {
+                    if (c == null || (car != null && c.transform.IsChildOf(car.transform))) continue;
+                    if (c.bounds.size.x > 60f || c.bounds.size.z > 60f) continue; // ground / road slabs
+                    blocked = true;
+                    break;
+                }
+                if (!blocked) return p;
+            }
+            return preferred;
+        }
+
         public void SetInputLocked(bool locked)
         {
             _inputLocked = locked;

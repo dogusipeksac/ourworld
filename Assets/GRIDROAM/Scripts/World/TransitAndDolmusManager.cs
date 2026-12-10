@@ -385,7 +385,7 @@ namespace OurWorld.World
 
             if (!mode.IsDriving)
             {
-                car.TeleportAndReset(new Vector3(14f, 0.25f, 122f), Quaternion.Euler(0f, 180f, 0f));
+                car.TeleportAndReset(SedanVehicleController.FindClearSpot(car, new Vector3(14f, 0.25f, 122f), Quaternion.Euler(0f, 180f, 0f)), Quaternion.Euler(0f, 180f, 0f));
                 mode.TryEnterVehicle(car, snapCamera: true);
             }
 

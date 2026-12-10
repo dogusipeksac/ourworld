@@ -1797,6 +1797,9 @@ namespace OurWorld.Player
                 }
                 _controller.enabled = true;
                 enabled = true;
+                // Standing up must give control back: the seated branch turns movement off, and callers like the
+                // lake boat never turned it on again (player frozen on the pier after a boat ride).
+                _movementEnabled = true;
             }
         }
 

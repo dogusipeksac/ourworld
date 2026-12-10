@@ -1,4 +1,5 @@
 using System.Collections;
+using OurWorld.Core;
 using OurWorld.Player;
 using UnityEngine;
 
@@ -157,9 +158,20 @@ namespace OurWorld.World
             return handle;
         }
 
+        private static float _lockedMsgAt;
+
         public void Toggle(Vector3 interactorWorldPos, ProceduralHumanoid interactor = null)
         {
-            if (IsLocked) return;
+            if (IsLocked)
+            {
+                // A locked door used to ignore the press entirely, so the prompt looked broken.
+                if (Time.unscaledTime > _lockedMsgAt && PlayerModeController.Instance != null)
+                {
+                    _lockedMsgAt = Time.unscaledTime + 1.5f;
+                    PlayerModeController.Instance.RaiseStatusMessage(LocalizationService.IsEnglish ? "🔒 This door is locked." : "🔒 Bu kapı kilitli.");
+                }
+                return;
+            }
             _autoOpened = false;
             _manualCooldown = 2.0f;
             EnsureInitialized();

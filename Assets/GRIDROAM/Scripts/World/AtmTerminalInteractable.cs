@@ -75,8 +75,23 @@ namespace OurWorld.World
 
             // 3. First press during cooldown: preview service, exact cost, and exact target vehicle (no money deducted yet!)
             int remain = Mathf.CeilToInt(IncomeCooldownSeconds - elapsedSinceClaim);
-            _pendingService = _nextServicePreview;
-            _nextServicePreview = (_nextServicePreview + 1) % 2;
+            // A damaged / thirsty car nearby means the player came for repairs: offer that first. The old strict
+            // alternation made "press twice" buy cat food half the time instead of fixing the car.
+            SedanVehicleController needy = ResolveServiceVehicle(mode);
+            VehicleDamageSystem needyDmg = needy != null ? needy.GetComponent<VehicleDamageSystem>() : null;
+            bool carNeedsService = needy != null && ((needyDmg != null && needyDmg.HealthNormalized < 0.98f) || needy.Fuel < 0.9f);
+            if (carNeedsService && _lastPreviewWasRepairAt < Time.time - ConfirmWindowSeconds - 0.5f)
+            {
+                _pendingService = 1;
+                _nextServicePreview = 0;
+                _lastPreviewWasRepairAt = Time.time;
+            }
+            else
+            {
+                _pendingService = _nextServicePreview;
+                _nextServicePreview = (_nextServicePreview + 1) % 2;
+                if (_pendingService == 1) _lastPreviewWasRepairAt = Time.time;
+            }
             _pendingConfirmExpiresAt = Time.time + ConfirmWindowSeconds;
             GameFeelAudio.PlayUiClick();
             bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
@@ -97,6 +112,8 @@ namespace OurWorld.World
                     : $"{bankName} (Gelir: {remain} sn) · '{carLabel}' Tamir+Yakıt (45 ₺) — Onay için tekrar E bas.");
             }
         }
+
+        private float _lastPreviewWasRepairAt = -100f;
 
         private void ExecutePaidService(PlayerModeController mode, SaveData data, int serviceIdx, SedanVehicleController targetCar)
         {
@@ -144,6 +161,10 @@ namespace OurWorld.World
         private SedanVehicleController ResolveServiceVehicle(PlayerModeController mode)
         {
             if (mode.CurrentVehicle != null) return mode.CurrentVehicle;
+            // The player's own car first: "nearest car" used to pick a parked stranger's car next to the ATM, charging
+            // 45 ₺ to repair it while the player's broken car stayed broken.
+            if (mode.PlayerSedan != null && (mode.PlayerSedan.transform.position - transform.position).sqrMagnitude < 40f * 40f)
+                return mode.PlayerSedan;
 
             SedanVehicleController[] allCars = FindObjectsByType<SedanVehicleController>(FindObjectsInactive.Exclude);
             SedanVehicleController nearest = null;

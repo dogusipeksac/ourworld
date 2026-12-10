@@ -179,6 +179,12 @@ namespace OurWorld.UI
             _root.SetActive(false);
         }
 
+        /// <summary>Android Back / Esc: end the shift (earnings kept) and close.</summary>
+        public void QuitIfOpen()
+        {
+            if (IsOpen) Quit();
+        }
+
         private void Quit()
         {
             GameFeelAudio.PlayUiClick();

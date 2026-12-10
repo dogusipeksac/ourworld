@@ -731,7 +731,7 @@ namespace OurWorld.World
                 carCtrl.ApplyTuningFromSave(d);
                 carCtrl.SetFuel(1.0f);
                 carCtrl.SparklePolishClean();
-                carCtrl.TeleportAndReset(DeliveryBayPos, Quaternion.Euler(0f, 180f, 0f));
+                carCtrl.TeleportAndReset(SedanVehicleController.FindClearSpot(carCtrl, DeliveryBayPos, Quaternion.Euler(0f, 180f, 0f)), Quaternion.Euler(0f, 180f, 0f));
                 GameFeelAudio.SpawnBurst(DeliveryBayPos + Vector3.up * 1.4f, car.DisplayColor, 18, 0.9f);
             }
 

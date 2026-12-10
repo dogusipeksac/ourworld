@@ -503,6 +503,16 @@ namespace OurWorld.World
             RefreshBusHud();
         }
 
+        private void LeaveBusQuietly(PlayerModeController pm)
+        {
+            CurrentMode = BusPlayerMode.None;
+            _doorsCommandOpen = true;
+            _dwellTimer = 2.4f;
+            if (_driverStopBeacon != null) { Destroy(_driverStopBeacon); _driverStopBeacon = null; }
+            if (_busHud != null) _busHud.SetActive(false);
+            if (pm != null && pm.FootController != null && pm.CurrentMode == ControlMode.OnFoot) pm.FootController.SetMovementEnabled(true);
+        }
+
         public void ExitBus()
         {
             if (!IsPlayerOnBus) return;
@@ -634,6 +644,13 @@ namespace OurWorld.World
                         ? new Vector3(-0.72f, 1.15f, 3.85f)
                         : new Vector3(0.45f, 1.15f, 0.8f);
                     Vector3 worldSeat = _busRoot.TransformPoint(seatLocal);
+                    // Another system moved the player away (fast travel, parkour, race start, respawn...): the ride is
+                    // over. Without this the bus yanked the player back every frame with movement still disabled.
+                    if ((pm.FootController.transform.position - worldSeat).sqrMagnitude > 12f * 12f || pm.CurrentMode != ControlMode.OnFoot)
+                    {
+                        LeaveBusQuietly(pm);
+                        return;
+                    }
                     pm.FootController.TeleportTo(worldSeat, Quaternion.Euler(0f, _busYaw, 0f));
 
                     if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !pm.IsModalLocked)

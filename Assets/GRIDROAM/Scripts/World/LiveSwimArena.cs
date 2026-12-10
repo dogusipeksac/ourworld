@@ -1078,6 +1078,8 @@ namespace OurWorld.World
             }
         }
 
+        private static readonly List<float> _recentDiveTimes = new List<float>();
+
         private void CompleteDiveSplash()
         {
             _stage = DiveStage.SplashScored;
@@ -1091,7 +1093,13 @@ namespace OurWorld.World
             GameFeelAudio.SpawnBurst(_entryWorldPos + Vector3.up * 0.65f, new Color(0.84f, 0.98f, 1.0f), count: 24, spread: 0.95f);
             _cameraRig?.AddShake(0.16f, 0.22f);
 
-            int cash = Mathf.RoundToInt(_juryScore * 7f);
+            // Diminishing returns for back-to-back dives: unlimited 35–70 ₺ every few seconds paid ~900 ₺ a minute,
+            // far above every job in town. Full pay for the first dives, then it tapers (resets after a 3 min break).
+            float now = Time.time;
+            _recentDiveTimes.RemoveAll(t => now - t > 180f);
+            _recentDiveTimes.Add(now);
+            float taper = 1f / (1f + Mathf.Max(0, _recentDiveTimes.Count - 3) * 0.6f);
+            int cash = Mathf.Max(3, Mathf.RoundToInt(_juryScore * 7f * taper));
             SaveManager.Instance?.AddMoney(cash);
             if (_juryScore >= 8.5f)
             {

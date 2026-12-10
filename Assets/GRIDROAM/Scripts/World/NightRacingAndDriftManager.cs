@@ -249,7 +249,20 @@ namespace OurWorld.World
             if (car == null) car = FindAnyObjectByType<SedanVehicleController>();
             if (car == null) return;
 
-            car.TeleportAndReset(AutoMeetPos + new Vector3(0f, 0.25f, -3.5f), Quaternion.Euler(0f, 90f, 0f));
+            // A stalled car (engine at 0 hp) cannot move: starting the event anyway left the player sitting on the
+            // start line until the timer ran out. Send them to a repair instead.
+            VehicleDamageSystem dmg = car.GetComponent<VehicleDamageSystem>();
+            if (dmg != null && dmg.IsStalled)
+            {
+                bool enS = LocalizationService.IsEnglish;
+                pm.RaiseStatusMessage(enS
+                    ? "🔧 Your car's engine is dead — repair it first (No:73 Garage is free, ATMs 45 ₺), then come back to race!"
+                    : "🔧 Arabanın motoru çalışmıyor — önce tamir ettir (No:73 Tamirhane ücretsiz, ATM 45 ₺), sonra yarışa gel!");
+                return;
+            }
+
+            Quaternion startRot = Quaternion.Euler(0f, 90f, 0f);
+            car.TeleportAndReset(SedanVehicleController.FindClearSpot(car, AutoMeetPos + new Vector3(0f, 0.25f, -3.5f), startRot), startRot);
             if (!pm.IsDriving) pm.TryEnterVehicle(car, snapCamera: true);
             PoliceWantedSystem.Instance?.ClearWantedQuietly();
 
@@ -269,7 +282,7 @@ namespace OurWorld.World
             }
             else
             {
-                _activeCourse = modeType == NightRaceMode.AydosRival1v1 ? AydosCircuitWaypoints : FatihSprintWaypoints;
+                _activeCourse = ClearCourse(modeType == NightRaceMode.AydosRival1v1 ? AydosCircuitWaypoints : FatihSprintWaypoints, car);
                 SpawnCheckpointGate(_activeCourse[_cpIndex]);
                 PhonePanelController.Instance?.SetCustomWaypoint(_activeCourse[_cpIndex]);
 
@@ -292,6 +305,25 @@ namespace OurWorld.World
                 NightRaceMode.FatihNightSprint => en ? "🏁 FATIH NIGHT SPRINT GO! Clear all 9 checkpoints (+300 ₺)!" : "🏁 FATİH GECE SPRİNTİ BAŞLADI! 9 kontrol noktasını geç (+300 ₺)!",
                 _ => en ? "🔥 AYDOS DRIFT CHALLENGE (75s)! Use handbrake & throttle to chain drift combos!" : "🔥 AYDOS DRİFT MÜCADELESİ (75sn)! El freni + gazla drift komboları biriktir!"
             });
+        }
+
+        /// <summary>
+        /// Checkpoints are fixed points, but buildings are placed at runtime: Fatih sprint checkpoint 3 (-140, 118)
+        /// sat inside an apartment block, so the sprint could never be finished. Shift any covered checkpoint to the
+        /// nearest spot a car fits.
+        /// </summary>
+        private static Vector3[] ClearCourse(Vector3[] course, SedanVehicleController car)
+        {
+            var result = new Vector3[course.Length];
+            for (int i = 0; i < course.Length; i++)
+            {
+                Vector3 next = course[(i + 1) % course.Length];
+                Vector3 dir = next - course[i];
+                dir.y = 0f;
+                Quaternion rot = dir.sqrMagnitude > 0.01f ? Quaternion.LookRotation(dir) : Quaternion.identity;
+                result[i] = i == 0 ? course[i] : SedanVehicleController.FindClearSpot(car, course[i], rot);
+            }
+            return result;
         }
 
         public void CancelActiveEvent()
@@ -457,19 +489,29 @@ namespace OurWorld.World
             {
                 _driftScore += _driftPending * _driftCombo;
                 int finalScore = Mathf.RoundToInt(_driftScore);
-                int reward = Mathf.Clamp(120 + finalScore / 22, 120, 450);
+                // Reward follows the score: a run without a single drift used to pay the 120 ₺ floor for free.
+                int reward = finalScore < 400 ? 0 : Mathf.Clamp(60 + finalScore / 22, 80, 450);
                 SaveManager sm = SaveManager.Instance;
                 if (sm != null && sm.Data != null)
                 {
                     if (finalScore > sm.Data.bestDriftScore) sm.Data.bestDriftScore = finalScore;
-                    sm.AddMoney(reward);
+                    if (reward > 0) sm.AddMoney(reward);
                     sm.Save();
                 }
-                NeighborhoodReputation.AddReputation(45);
-                GameFeelAudio.PlayMilestoneFanfare();
-                pm.RaiseStatusMessage(en
-                    ? $"🔥 DRIFT CHALLENGE DONE! Score: {finalScore:N0} pts · Reward: +{reward} ₺!"
-                    : $"🔥 DRİFT MÜCADELESİ BİTTİ! Skor: {finalScore:N0} puan · Ödül: +{reward} ₺!");
+                if (reward > 0)
+                {
+                    NeighborhoodReputation.AddReputation(45);
+                    GameFeelAudio.PlayMilestoneFanfare();
+                    pm.RaiseStatusMessage(en
+                        ? $"🔥 DRIFT CHALLENGE DONE! Score: {finalScore:N0} pts · Reward: +{reward} ₺!"
+                        : $"🔥 DRİFT MÜCADELESİ BİTTİ! Skor: {finalScore:N0} puan · Ödül: +{reward} ₺!");
+                }
+                else
+                {
+                    pm.RaiseStatusMessage(en
+                        ? $"🔥 Drift challenge over: {finalScore:N0} pts — need 400+ for a reward. Hold handbrake in corners to chain drifts!"
+                        : $"🔥 Drift mücadelesi bitti: {finalScore:N0} puan — ödül için en az 400 puan gerek. Virajda el frenini tutup drift zincirle!");
+                }
                 CancelActiveEvent();
             }
         }

@@ -901,6 +901,17 @@ namespace OurWorld.UI
             }
 
             // Android Back / Escape closes the topmost open modal panel cleanly before toggling Pause Menu
+            // Prayer: the hint says "Cancel: E / Esc" — on phones Back must cancel it too instead of opening pause.
+            if (StreetGigPanel.Instance != null && StreetGigPanel.Instance.IsOpen)
+            {
+                StreetGigPanel.Instance.QuitIfOpen();
+                return;
+            }
+            if (OurWorld.World.MosquePrayerInteractable.IsPlayerPraying)
+            {
+                OurWorld.World.MosquePrayerInteractable.CancelActivePrayerIfAny();
+                return;
+            }
             if (MobileDrivingAndPhotoHud.Instance != null && MobileDrivingAndPhotoHud.Instance.IsPhotoModeActive)
             {
                 MobileDrivingAndPhotoHud.Instance.ExitPhotoMode(restoreHud: true);
