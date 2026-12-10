@@ -307,6 +307,12 @@ namespace OurWorld.UI
                 wanted ? OurWorldUiKit.AccentGold : OurWorldUiKit.SurfaceSoft, () =>
                 {
                     if (wanted && pol.TryPayFineToClear()) RefreshView();
+                    else if (!wanted)
+                    {
+                        // "Clean ✓" looked like a button but did nothing when tapped.
+                        GameFeelAudio.PlayUiClick();
+                        PlayerModeController.Instance?.RaiseStatusMessage(en ? "✓ Your record is clean — no fines to pay." : "✓ Sicilin temiz — ödenecek ceza yok.");
+                    }
                 });
 
             AddCard(OurWorldIconId.MetroTrain, new Color(0.88f, 0.22f, 0.24f),

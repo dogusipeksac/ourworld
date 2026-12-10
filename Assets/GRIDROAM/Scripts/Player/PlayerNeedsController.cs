@@ -690,7 +690,12 @@ namespace OurWorld.Player
 
         public void TrySleepInBed(Transform bedTransform = null)
         {
-            if (_isBusy) return;
+            if (_isBusy)
+            {
+                // Used to return silently, so the bed looked broken while another routine (recovery, refuel) ran.
+                OnNeedsMessage?.Invoke(LocalizationService.IsEnglish ? "You can't sleep right now — finish what you're doing first." : "Şu an uyuyamazsın — önce yaptığın işi bitir.");
+                return;
+            }
             StartCoroutine(SleepRoutine(bedTransform));
         }
 

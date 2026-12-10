@@ -51,7 +51,7 @@ namespace OurWorld.Missions
         };
 
         // Verified open sidewalk & road coordinates inside Sultanbeyli / Hamidiye Mahallesi
-        private static readonly Vector3 MuratNpcPos       = new Vector3( 10.2f, 0.08f,    4.7f); // Selman Bakkal No:58 sidewalk
+        private static readonly Vector3 MuratNpcPos       = new Vector3(  5.4f, 0.08f,    4.6f); // Selman Bakkal No:58 sidewalk, clear of the ATM (10.8,5.35) and pizza job board (9,5) — he blocked their prompts
         private static readonly Vector3 SalihNpcPos       = new Vector3( 14.0f, 0.08f,   51.2f); // Mürşit Cd. Çay Köşesi sidewalk
         private static readonly Vector3 SerhatNpcPos      = new Vector3( 28.5f, 0.08f,    4.7f); // Oto Tamir No:73 sidewalk
         private static readonly Vector3 YakupNpcPos       = new Vector3(-20.0f, 0.08f,  180.8f); // Havadis Sokağı · Taş Fırın sidewalk

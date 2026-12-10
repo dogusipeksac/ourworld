@@ -161,6 +161,7 @@ namespace OurWorld.EditorTools
         {
             if (WhatsNewOverlay.IsShowing) { WhatsNewOverlay.Hide(); yield return 0.3f; }
             OurWorld.World.CarryableProp.DropHeldPropIfAny();
+            if (StreetGigPanel.Instance != null && StreetGigPanel.Instance.IsOpen) { StreetGigPanel.Instance.QuitIfOpen(); yield return 0.3f; }
             if (OurWorld.World.MosquePrayerInteractable.IsPlayerPraying) { InvokePrivate(MainMenuController.Instance, "HandleEscapePressed"); yield return 0.5f; }
             if (AppUpdateOverlay.IsShowing) { Note("AppUpdateOverlay was showing (hidden by bot)"); AppUpdateOverlay.Hide(); yield return 0.3f; }
             for (int i = 0; i < 8; i++)

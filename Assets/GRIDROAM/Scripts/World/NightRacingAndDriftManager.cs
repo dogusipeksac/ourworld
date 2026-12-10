@@ -31,31 +31,33 @@ namespace OurWorld.World
 
         public static readonly Vector3 AutoMeetPos = new Vector3(72f, 0.15f, 132f);
 
+        // z=135 is the middle of Fatih Bulvarı (shop fronts at 130.3, median at 139.3). The old z=132 line ran along the
+        // south kerb, straight into the street lamp at (72,128) and the FATİH BULVARI signs at (92,132) and (-76,132).
         private static readonly Vector3[] AydosCircuitWaypoints =
         {
-            new Vector3( 72f, 0.2f, 132f),
-            new Vector3(132f, 0.2f, 132f),
+            new Vector3( 72f, 0.2f, 135f),
+            new Vector3(132f, 0.2f, 135f),
             new Vector3(170f, 0.2f, 180f),
             new Vector3(138f, 0.2f,  72f),
             new Vector3(138f, 0.2f, -32f),
             new Vector3( 86f, 0.2f, -72f),
             new Vector3(  4f, 0.2f, -72f),
             new Vector3(  4f, 0.2f,  48f),
-            new Vector3(  4f, 0.2f, 132f)
+            new Vector3(  4f, 0.2f, 135f)
         };
 
         private static readonly Vector3[] FatihSprintWaypoints =
         {
-            new Vector3( 72f, 0.2f, 132f),
-            new Vector3(  0f, 0.2f, 132f),
-            new Vector3(-76f, 0.2f, 132f),
+            new Vector3( 72f, 0.2f, 135f),
+            new Vector3(  0f, 0.2f, 135f),
+            new Vector3(-76f, 0.2f, 135f),
             new Vector3(-140f,0.2f, 118f),
             new Vector3(-140f,0.2f,  42f),
             new Vector3(-92f, 0.2f, -58f),
             new Vector3(  0f, 0.2f, -72f),
             new Vector3( 84f, 0.2f, -72f),
             new Vector3( 84f, 0.2f,  46f),
-            new Vector3( 72f, 0.2f, 132f)
+            new Vector3( 72f, 0.2f, 135f)
         };
 
         public bool IsRaceActive => _mode != NightRaceMode.None;
@@ -262,7 +264,7 @@ namespace OurWorld.World
             }
 
             Quaternion startRot = Quaternion.Euler(0f, 90f, 0f);
-            car.TeleportAndReset(SedanVehicleController.FindClearSpot(car, AutoMeetPos + new Vector3(0f, 0.25f, -3.5f), startRot), startRot);
+            car.TeleportAndReset(SedanVehicleController.FindClearSpot(car, AutoMeetPos + new Vector3(0f, 0.25f, 2.5f), startRot), startRot);
             if (!pm.IsDriving) pm.TryEnterVehicle(car, snapCamera: true);
             PoliceWantedSystem.Instance?.ClearWantedQuietly();
 
@@ -365,7 +367,7 @@ namespace OurWorld.World
             if (_rivalCarGo != null) Destroy(_rivalCarGo);
             _rivalCarGo = new GameObject("NightRace_RivalTuner");
             _rivalCarGo.transform.SetParent(transform, false);
-            _rivalCarGo.transform.position = AutoMeetPos + new Vector3(0f, 0.12f, 0.5f);
+            _rivalCarGo.transform.position = AutoMeetPos + new Vector3(-6f, 0.12f, 5.5f);
             _rivalCarGo.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
 
             Material mag = MakeMat(new Color(0.98f, 0.22f, 0.56f), new Color(0.96f, 0.18f, 0.50f) * 1.8f);

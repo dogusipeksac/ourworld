@@ -51,7 +51,10 @@ namespace OurWorld.EditorTools
         {
             var sb = new StringBuilder();
             foreach (Text t in UnityEngine.Object.FindObjectsByType<Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
-                if (t.isActiveAndEnabled && t.text != null && t.text.Length < 60 && t.text.IndexOf(':') < 0) sb.Append(t.text).Append('|');
+                if (t.isActiveAndEnabled && t.text != null && t.text.Length < 60 && t.text.IndexOf(':') < 0) sb.Append(t.text).Append('|').Append(ColorUtility.ToHtmlStringRGB(t.color));
+            // selected-state highlights (segment buttons, toggles) only change colours
+            foreach (Image im in UnityEngine.Object.FindObjectsByType<Image>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (im.isActiveAndEnabled && im.GetComponentInParent<Button>() != null) sb.Append(ColorUtility.ToHtmlStringRGBA(im.color));
             return sb.Length + ":" + sb.ToString().GetHashCode();
         }
 
@@ -166,6 +169,9 @@ namespace OurWorld.EditorTools
             Note($"[{rootName}] clicked {clicks} buttons, {launched} launched an activity, discovered {order.Count}");
             if (dead.Count > 0) Bug($"{rootName}: {dead.Count} button(s) do nothing visible: {string.Join(" · ", dead.Take(15))}");
             yield return CloseEverything();
+            yield return 1f;
+            if (Mode.IsModalLocked)
+                Bug($"{rootName}: input still locked after closing every menu — holders: {string.Join(", ", Mode.ActiveModalLocks.Select(o => o?.GetType().Name ?? "null"))}");
         }
 
         // ================================================================== COMPETITIONS
@@ -263,16 +269,34 @@ namespace OurWorld.EditorTools
                     // donuts with handbrake until the timer ends
                     double until = EditorApplication.timeSinceStartup + 90;
                     int i = 0;
+                    float maxSlip = 0f, maxSpd = 0f, slipAtSpeed = 0f;
+                    Rigidbody crb = car.GetComponent<Rigidbody>();
                     while (nr.IsRaceActive && EditorApplication.timeSinceStartup < until)
                     {
                         // build speed, then flick into a handbrake slide
-                        int ph = i % 45;
-                        Hub.SetTouchGas(true);
-                        Hub.SetTouchSteerLeft(ph >= 25);
-                        Hub.SetTouchHandbrake(ph >= 25 && ph < 33);
+                        // ~6 s straight to build speed, then a handbrake flick into a held slide with throttle
+                        int ph = i % 100;
+                        Hub.SetTouchGas(ph < 60 || ph >= 68);
+                        Hub.SetTouchSteerLeft(ph >= 58);
+                        Hub.SetTouchHandbrake(ph >= 58 && ph < 68);
                         i++;
                         yield return 0.1f;
+                        if (crb != null)
+                        {
+                            Vector3 v = Flat(crb.linearVelocity);
+                            float spd = v.magnitude;
+                            maxSpd = Mathf.Max(maxSpd, spd);
+                            if (spd > 1f)
+                            {
+                                float slip = Vector3.Angle(Flat(car.transform.forward), v.normalized);
+                                if (slip < 90f) maxSlip = Mathf.Max(maxSlip, slip);
+                                if (spd > 6.5f && slip < 82f) slipAtSpeed = Mathf.Max(slipAtSpeed, slip);
+                            }
+                            if (i % 10 == 0 && i <= 200)
+                                Note($"drift t={i / 10}s pos={car.transform.position:F0} kmh={car.SpeedKmh:F0} gear={car.CurrentGear} rbSpd={spd:F1} slip={(spd > 1f ? Vector3.Angle(Flat(car.transform.forward), v.normalized) : 0f):F0} hb={Hub.HandbrakeHeld} thr={Hub.DriveThrottle:F1} steer={Hub.DriveSteer:F1} touching={string.Join("|", Physics.OverlapBox(car.transform.position + Vector3.up * 0.8f, new Vector3(1.3f, 0.6f, 2.7f), car.transform.rotation, ~0, QueryTriggerInteraction.Ignore).Where(c => !c.transform.IsChildOf(car.transform) && c.bounds.size.x < 60f).Select(c => c.name).Take(3))}");
+                        }
                     }
+                    Note($"drift telemetry: max speed {maxSpd:F1} m/s, max slip {maxSlip:F0}°, max slip above 6.5 m/s {slipAtSpeed:F0}° (scores when >14°), drift score {Priv(nr, "_driftScore")}");
                     Hub.ClearDrivingTouchInputs();
                     Hub.SetTouchHandbrake(false);
                     if (nr.IsRaceActive) { Bug("drift challenge still running after 90 s (75 s timer)"); nr.CancelActiveEvent(); }

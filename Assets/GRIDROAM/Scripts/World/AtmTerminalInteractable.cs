@@ -44,6 +44,19 @@ namespace OurWorld.World
                 _pendingService = -1;
                 data.lastAtmClaimPlayTimeSeconds = data.totalPlayTimeSeconds;
                 bool isEnAtm = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
+                // Came here to fix the car? Withdrawing the stipend used to eat that press (and the keypad animation
+                // swallowed the next ones), so a repair took 3-4 presses. Queue the repair so the next press confirms it.
+                SedanVehicleController incomeNeedy = ResolveServiceVehicle(mode);
+                VehicleDamageSystem incomeNeedyDmg = incomeNeedy != null ? incomeNeedy.GetComponent<VehicleDamageSystem>() : null;
+                bool queueRepair = incomeNeedy != null && ((incomeNeedyDmg != null && incomeNeedyDmg.HealthNormalized < 0.98f) || incomeNeedy.Fuel < 0.9f);
+                if (queueRepair)
+                {
+                    _pendingService = 1;
+                    _pendingTargetCar = incomeNeedy;
+                    _pendingConfirmExpiresAt = Time.time + ConfirmWindowSeconds + 3f; // + keypad animation
+                    _lastPreviewWasRepairAt = Time.time;
+                    _nextServicePreview = 0;
+                }
                 PlayerActionAnimator.Play(mode, transform, PlayerActionKind.AtmKeypad, onClimax: () =>
                 {
                     if (SaveManager.Instance == null || SaveManager.Instance.Data == null) return;
@@ -53,6 +66,10 @@ namespace OurWorld.World
                     mode.RaiseStatusMessage(isEnAtm
                         ? $"{bankName}: Daily neighborhood stipend withdrawn! (+75 ₺ · Balance: {SaveManager.Instance.Data.money} ₺)"
                         : $"{bankName}: Günlük mahalle geliri çekildi! (+75 ₺ · Bakiye: {SaveManager.Instance.Data.money} ₺)");
+                    if (queueRepair)
+                        mode.RaiseStatusMessage(isEnAtm
+                            ? $"{bankName}: Your car needs service — press again to Repair+Fuel (45 ₺)."
+                            : $"{bankName}: Aracın bakım istiyor — Tamir+Yakıt için tekrar bas (45 ₺).");
                 }, startStatus: isEnAtm ? $"{bankName}: Entering PIN, dispensing cash..." : $"{bankName}: Şifre giriliyor, nakit hazırlanıyor...");
                 return;
             }

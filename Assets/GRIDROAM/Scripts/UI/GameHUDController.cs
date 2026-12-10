@@ -144,6 +144,8 @@ namespace OurWorld.UI
         private int _baseDialogueBodySize;
         private int _baseToastSize;
 
+        private const string PrefTelemetryKey = "ow_telemetry_visible";
+
         public static bool LargeSubtitles
         {
             get => PlayerPrefs.GetInt(PrefLargeSubtitlesKey, 0) != 0;
@@ -194,6 +196,8 @@ namespace OurWorld.UI
             {
                 telemetryPanel.SetActive(visible);
             }
+            PlayerPrefs.SetInt(PrefTelemetryKey, visible ? 1 : 0);
+            PlayerPrefs.Save();
         }
 
         public void SetLegacyTopRightUtilityVisible(bool visible)
@@ -704,7 +708,8 @@ namespace OurWorld.UI
             if (tailWarningContainer != null) tailWarningContainer.SetActive(false);
             if (statusToastText != null) statusToastText.gameObject.SetActive(false);
             if (moneyDeltaPopText != null) moneyDeltaPopText.gameObject.SetActive(false);
-            if (telemetryPanel != null) telemetryPanel.SetActive(false);
+            // The FPS panel setting used to be forgotten on every restart; it is now remembered.
+            if (telemetryPanel != null) telemetryPanel.SetActive(PlayerPrefs.GetInt(PrefTelemetryKey, 0) != 0);
 
             if (SaveManager.Instance != null && moneyText != null)
             {
@@ -1498,6 +1503,11 @@ namespace OurWorld.UI
             bool inTacticalArena = IsInTacticalArena();
             bool inMatchSport = tennis || arenaSport;
 
+            // Isolation must run BEFORE the per-mode button visibility below. It used to run after: entering the 4v4
+            // arena it saved Sprint/Jump as "already hidden" (this method had just hidden them), so leaving the
+            // arena restored them hidden and the sprint button was gone for the rest of the session.
+            SetTacticalArenaOpenWorldIsolation(inTacticalArena);
+
             if (onFootControlsRoot != null) onFootControlsRoot.SetActive(!driving && !cycling);
             if (drivingControlsRoot != null) drivingControlsRoot.SetActive(driving || cycling);
             if (gearText != null) gearText.gameObject.SetActive(!cycling);
@@ -1526,8 +1536,7 @@ namespace OurWorld.UI
                 if (_jumpBtnLabel != null) _jumpBtnLabel.text = LocalizationService.Tr("ui.btn.jump", "Atla");
             }
 
-            // Tactical Arena has its own dedicated flagship 4v4 HUD — hide ALL open-world HUD & TennisScore clutter!
-            SetTacticalArenaOpenWorldIsolation(inTacticalArena);
+            // Tactical Arena has its own dedicated flagship 4v4 HUD — open-world HUD isolation ran at the top.
             SetTennisScoreVisible(inMatchSport && !inTacticalArena);
 
             if (PlayerModeController.Instance != null)

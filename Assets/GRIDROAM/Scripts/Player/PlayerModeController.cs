@@ -620,7 +620,9 @@ namespace OurWorld.Player
                     if (flatDir.sqrMagnitude > 0.04f)
                     {
                         float dot = Vector3.Dot(playerFwd, flatDir.normalized);
-                        float weight = trigger.Kind == InteractableKind.ShopItem ? 0.85f : 0.55f;
+                        // Facing must win over a slightly closer neighbour: with 0.55 an NPC standing beside a vending
+                        // machine / shelf item / sink always took the prompt, so those objects could never be used.
+                        float weight = trigger.Kind == InteractableKind.ShopItem ? 1.4f : 1.1f;
                         facingBonus = (1f - dot) * weight;
                     }
                     float score = Mathf.Sqrt(distSq) + facingBonus - (isMissionTarget ? 1.5f : 0f);

@@ -261,6 +261,17 @@ namespace OurWorld.EditorTools
                 if (Equals(Priv(Mode.FootController, "_movementEnabled"), false)) { Bug($"{what}: movement still disabled 10s after closing (" + PlayerDiag(Mode.ActiveWorldPosition) + ")"); Mode.FootController.SetMovementEnabled(true); }
             }
             if (Mathf.Abs(Time.timeScale - 1f) > 0.01f && !MainMenuController.IsMenuActive) Bug($"{what}: timeScale={Time.timeScale:F2} after closing");
+            // on-foot HUD buttons must come back (4v4 arena used to leave Sprint/Jump hidden for good)
+            yield return 0.3f;
+            var hud = UnityEngine.Object.FindAnyObjectByType<GameHUDController>();
+            Transform foot = hud != null ? Priv(hud, "onFootControlsRoot") is GameObject g ? g.transform : null : null;
+            if (foot != null && Mode.CurrentMode == ControlMode.OnFoot)
+            {
+                var missing = new[] { "Btn_Sprint", "Btn_Attack", "Btn_Jump" }
+                    .Where(n => { Transform t = foot.Find(n); return t != null && !t.gameObject.activeInHierarchy; }).ToList();
+                if (!foot.gameObject.activeInHierarchy) missing.Insert(0, "OnFootControls");
+                if (missing.Count > 0) Bug($"{what}: on-foot buttons still hidden afterwards: {string.Join(", ", missing)}");
+            }
         }
 
         // ------------------------------------------------------------------ 1. every kind
@@ -285,6 +296,7 @@ namespace OurWorld.EditorTools
             foreach (InteractableTrigger t in picks)
             {
                 if (t == null || !t.isActiveAndEnabled) continue;
+                if (t.Kind == InteractableKind.FuelPump) continue; // used from the car only (tested in services)
                 string label = $"{t.Kind} '{t.InteractableId}' ({t.name}) @ {t.transform.position:F0}";
                 _context = "kind " + label;
                 yield return CloseEverything();
@@ -429,9 +441,10 @@ namespace OurWorld.EditorTools
                     Vector3 approach = SedanVehicleController.FindClearSpot(car, Ground(spot.Position) + Vector3.up * 0.3f, Quaternion.identity);
                     car.TeleportAndReset(approach, Quaternion.identity);
                     yield return 1f;
-                    // roll in slowly
-                    Hub.SetTouchGas(true);
-                    double until = EditorApplication.timeSinceStartup + 5;
+                    // roll in slowly (only the garage repairs a car that drives in; elsewhere the car is parked)
+                    bool driveIn = spot.Position == RepairServiceLocator.GaragePosition;
+                    Hub.SetTouchGas(driveIn);
+                    double until = EditorApplication.timeSinceStartup + (driveIn ? 5 : 0);
                     while (EditorApplication.timeSinceStartup < until && Vector3.Distance(Flat(car.transform.position), Flat(spot.Position)) > 2.5f) yield return 0.1f;
                     Hub.ClearDrivingTouchInputs();
                     Hub.SetTouchBrake(true);
@@ -458,16 +471,32 @@ namespace OurWorld.EditorTools
                             if (Mode.NearestInteractable != null) { Hub.TriggerTouchInteract(); yield return 3f; }
                         }
                     }
-                    if (dmg.HealthNormalized < 0.5f && !Mode.IsDriving)
+                    if (dmg.HealthNormalized < 0.5f)
                     {
-                        // walk up to the terminal itself (ATMs sit on shop facades the car cannot reach)
-                        yield return WalkInto(spot.Position);
-                        Mode.RefreshInteractablesCache();
-                        yield return 0.5f;
-                        for (int press = 0; press < 2 && dmg.HealthNormalized < 0.5f; press++)
+                        // a player parks next to the terminal, gets out and uses it on foot (ATMs sit on shop facades)
+                        if (Mode.IsDriving) { Mode.TryExitVehicle(); yield return 1.2f; }
+                        InteractableTrigger term = UnityEngine.Object.FindObjectsByType<InteractableTrigger>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+                            .Where(t => t.Kind == InteractableKind.AtmTerminal || t.Kind == InteractableKind.CarWashStation)
+                            .OrderBy(t => Vector3.Distance(t.transform.position, spot.Position)).FirstOrDefault();
+                        if (term != null && Vector3.Distance(term.transform.position, spot.Position) < 12f)
                         {
-                            if (Mode.NearestInteractable != null) { Hub.TriggerTouchInteract(); yield return 2.5f; }
+                            float r = Mathf.Min(1.3f, term.InteractionRadius * 0.55f);
+                            foreach (Vector3 side in new[] { term.transform.forward, -term.transform.forward, term.transform.right, -term.transform.right })
+                            {
+                                Vector3 sd = Flat(side).normalized;
+                                Mode.FootController.TeleportTo(Ground(term.transform.position + sd * r), Quaternion.LookRotation(-sd));
+                                yield return 0.6f;
+                                if (Mode.NearestInteractable == term) break;
+                            }
+                            if (Mode.NearestInteractable == term)
+                            {
+                                // ATM: first press previews the service, second press within 6 s confirms it
+                                for (int press = 0; press < 4 && dmg.HealthNormalized < 0.5f; press++) { Hub.TriggerTouchInteract(); yield return 2.6f; }
+                                if (dmg.HealthNormalized < 0.5f) yield return 6f; // car wash runs a short sequence
+                            }
+                            else Note($"repair at {spot.NameTr}: no prompt at the terminal (nearest={Mode.NearestInteractable?.InteractableId ?? "none"})");
                         }
+                        else Note($"repair at {spot.NameTr}: no terminal within 12 m of the map pin");
                     }
                     Note($"repair at {spot.NameTr}: car hp → {dmg.HealthNormalized:F2}, money 500 → {SaveManager.Instance.Data.money} (advertised {spot.Price}), car stopped at {car.transform.position:F1} ({Vector3.Distance(Flat(car.transform.position), Flat(spot.Position)):F1} m from pin), last msg: {_statusLog.LastOrDefault()}");
                     if (dmg.HealthNormalized < 0.5f) Bug($"{spot.NameTr} (advertised as repair on the map) did not repair the car at {spot.Position:F0}. nearest prompt={Mode.NearestInteractable?.InteractableId ?? "none"}");
@@ -739,13 +768,23 @@ namespace OurWorld.EditorTools
                                 .FirstOrDefault(c => !c.transform.IsChildOf(car.transform));
                             string what = hit == null ? "nothing in front" :
                                 $"{HierPath(hit.transform, 3)} visible={(hit.GetComponentInChildren<Renderer>() != null && hit.GetComponentInChildren<Renderer>().enabled)}";
-                            string under = Physics.Raycast(car.transform.position + Vector3.up * 1.5f, Vector3.down, out RaycastHit uh, 4f, ~0, QueryTriggerInteraction.Ignore)
-                                ? $"{HierPath(uh.collider.transform, 3)} y={uh.point.y:F2}" : "nothing";
+                            RaycastHit uh = Physics.RaycastAll(car.transform.position + Vector3.up * 3f, Vector3.down, 6f, ~0, QueryTriggerInteraction.Ignore)
+                                .Where(h => !h.collider.transform.IsChildOf(car.transform)).OrderBy(h => h.distance).FirstOrDefault();
+                            string under = uh.collider != null ? $"{HierPath(uh.collider.transform, 3)} y={uh.point.y:F2}" : "nothing";
+                            var dmgSys = car.GetComponent<VehicleDamageSystem>();
+                            bool stalled = dmgSys != null && dmgSys.IsStalled;
+                            string carState = $"hp={(dmgSys != null ? dmgSys.HealthNormalized : -1):F2} fuel={car.Fuel:F2} stalled={stalled} driving={Mode.IsDriving} modal={Mode.IsModalLocked}";
                             var touching = Physics.OverlapBox(car.transform.position + Vector3.up * 0.6f, new Vector3(1.1f, 0.5f, 2.4f), car.transform.rotation, ~0, QueryTriggerInteraction.Ignore)
                                 .Where(c => !c.transform.IsChildOf(car.transform)).Select(c => HierPath(c.transform, 2)).Distinct().Take(4);
-                            if (touching.Any(n => n.Contains("Traffic")) || what.Contains("Traffic") || what.Contains("Car"))
+                            if (stalled || car.Fuel <= 0.01f)
+                            {
+                                Note($"info: bot's car {(stalled ? "engine wrecked" : "out of fuel")} at {car.transform.position:F1} — repairing/refuelling to continue ({carState})");
+                                dmgSys?.RepairFull();
+                                car.SetFuel(1f);
+                            }
+                            else if (touching.Any(n => n.Contains("Traffic")) || what.Contains("Traffic") || what.Contains("Car"))
                                 Note($"info: stuck behind/on traffic at {car.transform.position:F1}");
-                            else Bug($"car stuck with full gas at {car.transform.position:F1} tilt={Vector3.Angle(car.transform.up, Vector3.up):F0}° (wp {i}) — ahead: {what}; under: {under}; touching: {string.Join(" | ", touching)}");
+                            else Bug($"car stuck with full gas at {car.transform.position:F1} tilt={Vector3.Angle(car.transform.up, Vector3.up):F0}° (wp {i}) — ahead: {what}; under: {under}; {carState}; touching: {string.Join(" | ", touching)}");
                             // reverse out, then hop to the waypoint
                             Hub.ClearDrivingTouchInputs();
                             break;
