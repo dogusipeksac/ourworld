@@ -15,7 +15,7 @@ APP_ID = ENV.fetch("ASC_APP_ID", "6838324963")
 KEY_ID = ENV.fetch("ASC_KEY_ID")
 ISSUER_ID = ENV.fetch("ASC_ISSUER_ID")
 KEY_PATH = ENV.fetch("ASC_KEY_PATH")
-VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.22")
+VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.23")
 BUILD_NUM = ENV["IOS_BUILD_NUMBER"]
 ATTACH_BUILD = ARGV.include?("--attach-build")
 SKIP_SCREENSHOTS = ARGV.include?("--skip-screenshots")
@@ -271,17 +271,17 @@ desc_en = <<~TEXT.strip
 TEXT
 
 whats_new_tr = <<~WN.strip
-  • YENİ Hikâye Diyalog Seçimleri & Görev Akışı Düzeltmeleri: Bölüm finallerindeki diyalog karar ekranı eklendi; konuşma/inceleme görev hedeflerinin engellenmesi, telefonla araç çağırma ve görev tekrarı ışınlanmaları tamamen düzeltildi.
-  • YENİ Polis Takibinden Gizlenme & Dengeli Çete Çatışmaları: Polis devriyesi artık görüşten çıktığında son görüldüğün noktayı arar; hikâye çatışmalarında yumruklar doğrudan çete üyelerine yönelir ve arka arkaya pusularda can dengesi korunur.
-  • Görsel & Kararlılık İyileştirmeleri: Sürücü ve NPC karakterlerindeki istenmeyen parlama giderildi, araç içi gösterge fiziği ve gece aydınlatma kararlılığı iyileştirildi.
-  • Sadeleştirilmiş Modern Arayüz, Zarif Etkileşim Butonu ve 4v4 Taktik Arena Otomatik Ateş geliştirmeleri.
+  • Düzeltme: 4v4 Taktik Arena maçından sonra kaybolan Koşma ve Zıplama butonları artık geri geliyor.
+  • ATM'den Tamir + Yakıt: Harçlığı çektikten sonra aracın bakım istiyorsa tek dokunuşla tamir ve yakıt alabilirsin.
+  • Gece Yarışları: Fatih Bulvarı parkuru direk ve tabelalardan arındırıldı, başlangıç ve rakip konumu düzeltildi; drift ödülleri dengelendi.
+  • Etkileşim İyileştirmeleri: Baktığın nesne önceliklendiriliyor, Murat artık ATM ve pizza panosunun önünü kapatmıyor, telemetri paneli tercihi hatırlanıyor ve çeşitli kararlılık düzeltmeleri.
 WN
 
 whats_new_en = <<~WN.strip
-  • NEW Story Dialogue Choices & Mission Flow Fixes: Added interactive choice buttons for story finale dialogues, fixed blocked talk/inspect targets, and fixed vehicle teleport resets when calling your car or retrying missions.
-  • NEW Smarter Police Stealth & Balanced Gang Combat: Patrol officers now search your last seen location when you hide out of sight; story combat punches prioritize gang thugs cleanly and ambush pacing is balanced.
-  • Visual & Stability Fixes: Fixed unwanted glossy shading on drivers/NPCs inside vehicles, cleaned up cockpit collider warnings, and improved night lighting & modal back-button handling.
-  • Includes our Minimalist Mobile UI, Sleek Interact Pill, and 4v4 Tactical Arena Auto-Fire upgrades.
+  • Fix: Sprint and Jump buttons now come back after a 4v4 Tactical Arena match.
+  • ATM Repair + Fuel: After withdrawing your stipend, get your car repaired and refueled with one more tap.
+  • Night Races: The Fatih Boulevard course no longer clips lamps and signs, start and rival positions are fixed, and drift rewards are balanced.
+  • Interaction Polish: The object you face is prioritized, Murat no longer blocks the ATM and pizza board, the telemetry panel remembers its setting, plus stability fixes.
 WN
 
 version_locs = {

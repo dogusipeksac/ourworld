@@ -1,4 +1,4 @@
-Bizim Dünyamız (Our World) v1.0.22 · Build 22 (Hikâye Görevleri, Diyalog Seçimleri & Kararlılık Güncellemesi)
-• YENİ Hikâye Diyalog Seçimleri & Görev Akışı Düzeltmeleri: Bölüm finallerindeki diyalog karar ekranı eklendi; konuşma/inceleme görev hedeflerinin engellenmesi, telefonla araç çağırma ve görev tekrarı ışınlanmaları tamamen düzeltildi.
-• YENİ Polis Takibinden Gizlenme & Dengeli Çete Çatışmaları: Polis devriyesi artık görüşten çıktığında son görüldüğün noktayı arar; hikâye çatışmalarında yumruklar doğrudan çete üyelerine yönelir ve arka arkaya pusularda can dengesi korunur.
-• Görsel & Kararlılık İyileştirmeleri: Sürücü ve NPC karakterlerindeki istenmeyen parlama giderildi, araç içi gösterge fiziği ve gece aydınlatma kararlılığı iyileştirildi.
+Bizim Dünyamız (Our World) v1.0.23 · Build 23 (Arena Butonları, ATM Tamiri & Gece Yarışı Düzeltmeleri)
+• Düzeltme: 4v4 Taktik Arena maçından sonra kaybolan Koşma ve Zıplama butonları artık geri geliyor.
+• ATM'den Tamir + Yakıt: Harçlığı çektikten sonra aracın bakım istiyorsa tek dokunuşla tamir ve yakıt alabilirsin.
+• Gece Yarışları & Etkileşim: Fatih parkuru düzeltildi, drift ödülleri dengelendi, baktığın nesne önceliklendiriliyor ve çeşitli kararlılık düzeltmeleri.

@@ -1,9 +1,20 @@
 {
-  "version": "1.0.22",
-  "buildCode": 22,
-  "headerTr": "HİKÂYE GÖREVLERİ, DİYALOG SEÇİMLERİ & KARARLILIK GÜNCELLEMESİ · v1.0.22",
-  "headerEn": "STORY MISSIONS, DIALOGUE CHOICES & STABILITY UPDATE · v1.0.22",
+  "version": "1.0.23",
+  "buildCode": 23,
+  "headerTr": "ARENA BUTONLARI, ATM TAMİRİ & GECE YARIŞI DÜZELTMELERİ · v1.0.23",
+  "headerEn": "ARENA CONTROLS, ATM REPAIR & NIGHT RACE FIXES · v1.0.23",
   "items": [
+    {
+      "id": "arena_controls_atm_races_v23",
+      "category": "mechanic",
+      "requestedBy": "Topluluk",
+      "titleTr": "Arena Sonrası Butonlar, ATM'den Tamir & Gece Yarışı Düzeltmeleri!",
+      "titleEn": "Post-Arena Controls, ATM Repair & Night Race Fixes!",
+      "descriptionTr": "4v4 Taktik Arena sonrasında kaybolan Koşma/Zıplama butonları düzeltildi; ATM'den harçlık sonrası tek dokunuşla tamir + yakıt eklendi; Fatih gece yarışı parkuru, drift ödülleri ve etkileşim önceliği iyileştirildi.",
+      "descriptionEn": "Fixed Sprint/Jump buttons disappearing after the 4v4 Tactical Arena, added one-tap repair + fuel at ATMs after your stipend, and improved the Fatih night race course, drift rewards and interaction targeting.",
+      "tagsTr": [ "Arena Butonları", "ATM Tamir + Yakıt", "Gece Yarışı" ],
+      "tagsEn": [ "Arena Controls", "ATM Repair + Fuel", "Night Races" ]
+    },
     {
       "id": "story_missions_stability_v22",
       "category": "mechanic",
