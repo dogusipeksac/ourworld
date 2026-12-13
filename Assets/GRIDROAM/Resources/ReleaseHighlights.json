@@ -1,8 +1,8 @@
 {
-  "version": "1.0.25",
-  "buildCode": 25,
-  "headerTr": "ATLAS AVM 2.0, CANLI TAKSİ/İETT, BALIKÇI & DEV DÜZELTMELER · v1.0.25",
-  "headerEn": "ATLAS MALL 2.0, LIVE TAXI/BUS, FISHMONGER & MAJOR FIXES · v1.0.25",
+  "version": "1.0.26",
+  "buildCode": 26,
+  "headerTr": "ATLAS AVM 2.0, CANLI TAKSİ/İETT, BALIKÇI & DEV DÜZELTMELER · v1.0.26",
+  "headerEn": "ATLAS MALL 2.0, LIVE TAXI/BUS, FISHMONGER & MAJOR FIXES · v1.0.26",
   "items": [
     {
       "id": "atlas_mall_fitting_food_b1_v24",

@@ -271,6 +271,7 @@ desc_en = <<~TEXT.strip
 TEXT
 
 whats_new_tr = <<~WN.strip
+  • Kritik Düzeltmeler: Atlas AVM önündeki Vale işi/masası yeniden aktif edildi; spor arenalarında (futbol, basketbol, voleybol, tenis, yüzme, 4v4 arena) kaybolan koşma ve yönlendirme (joystick) kontrolleri geri getirildi.
   • Atlas AVM 2.0: Gerçekçi iç mimari, 3D soyunma kabini ve 360° aynada kıyafet deneme/satın alma, en üst katta panoramik yemek terası (sipariş ver, tepsini al, masaya oturup ye!), genişletilmiş ön+arka otopark ve rampayla inilen B1 kapalı yeraltı otoparkı + asansör bağlantısı.
   • Canlı Ulaşım & Oto Galeri: 1. şahıs kokpitli 131S İETT otobüs simülatörü (yolcu binişi ve İstanbulkart sesi), şehirde canlı dolaşan Sarı İstanbul Taksisi (binip şoför ol!), 360° incelemeli ve kaza cezalı test sürüşlü 3D Oto Galeri.
   • Balıkçı Dükkanı, Derin Gölet & 2 Katlı Evler: Gölette tuttuğun balıkları Sultanbeyli Balıkçısı'na teslim et, NPC müşteriler aldıkça +%35 kârla kazan! 3.5 m derin gölet, sualtı balıkları ve 2 katlı girilebilir evler eklendi.
@@ -279,6 +280,7 @@ whats_new_tr = <<~WN.strip
 WN
 
 whats_new_en = <<~WN.strip
+  • Critical Fixes: Restored the Atlas Mall Valet desk & parking job; restored missing sprint and movement joystick controls across all sports arenas (football, basketball, volleyball, tennis, swimming, 4v4 arena).
   • Atlas Mall 2.0: Realistic interior, 3D fitting room with 360° mirror try-on, rooftop food court (order, grab your tray & dine at a table), expanded open parking + B1 underground garage with ramp & elevator.
   • Live Transit & Dealership: 1st-person 131S city bus simulator with boarding passengers, live Yellow Istanbul Taxi you can drive, and 3D Car Dealership with 360° inspection & test drives.
   • Fishmonger Shop, Deeper Lake & 2-Story Houses: Deliver your lake catch to the Fishmonger counter and earn +35% profit as NPCs buy it; deeper 3.5m lake with underwater fish & walkable 2-story houses.

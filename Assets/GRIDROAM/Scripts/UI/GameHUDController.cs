@@ -968,7 +968,9 @@ namespace OurWorld.UI
             if (onFootControlsRoot != null)
             {
                 PlayerModeController pm = PlayerModeController.Instance;
-                bool wantOnFoot = !onBus && pm != null && pm.CurrentMode == ControlMode.OnFoot;
+                bool wantOnFoot = !onBus && pm != null &&
+                                  pm.CurrentMode != ControlMode.Driving &&
+                                  pm.CurrentMode != ControlMode.Cycling;
                 if (onFootControlsRoot.activeSelf != wantOnFoot) onFootControlsRoot.SetActive(wantOnFoot);
             }
             if (onBus && interactButton != null && interactButton.gameObject.activeSelf)

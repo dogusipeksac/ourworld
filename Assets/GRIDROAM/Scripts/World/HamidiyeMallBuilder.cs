@@ -144,6 +144,7 @@ namespace OurWorld.World
             {
                 Transform t = all[i];
                 if (t == null || !t.gameObject.activeInHierarchy || t.IsChildOf(transform)) continue;
+                if (ValetParkingJob.Instance != null && t.IsChildOf(ValetParkingJob.Instance.transform)) continue;
 
                 Vector3 p = t.position;
                 bool inRearLot  = p.x >= -141.5f && p.x <= -90.5f && p.z >= -18.5f && p.z <= -4.8f;
@@ -153,6 +154,7 @@ namespace OurWorld.World
                 if (!inRearLot && !inWestLane && !inFrontLot && !inEastRamp) continue;
 
                 string n = t.name.ToLowerInvariant();
+                if (n.Contains("valet")) continue;
                 if (n.Contains("tree") || n.Contains("pine") || n.Contains("cypress") || n.Contains("plane") ||
                     n.Contains("blossom") || n.Contains("bush") || n.Contains("shrub") || n.Contains("lamp") || n.Contains("pole") ||
                     n.Contains("apt") || n.Contains("house") || n.Contains("block") || n.Contains("bldg") ||
