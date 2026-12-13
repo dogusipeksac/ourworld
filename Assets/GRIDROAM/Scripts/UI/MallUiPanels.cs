@@ -358,15 +358,16 @@ namespace OurWorld.UI
             ClearContent();
             RefreshBalanceBadge();
             bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-            _card.sizeDelta = new Vector2(900f, 620f);
+            _card.sizeDelta = new Vector2(900f, 690f);
             SetTopAccent(OurWorldUiKit.AccentTeal);
             _titleText.text = isEn ? "Atlaspark Mall · Panoramic Elevator" : "Hamidiye Atlas AVM · Panoramik Asansör";
+            string curLabel = currentFloor < 0 ? "B1" : currentFloor.ToString();
             _subtitleText.text = isEn
-                ? $"Current level: Floor {currentFloor} — Select your destination"
-                : $"Bulunduğun kat: {currentFloor}. Kat — Gitmek istediğin katı seç";
+                ? $"Current level: Floor {curLabel} — Select your destination"
+                : $"Bulunduğun kat: {curLabel}. Kat — Gitmek istediğin katı seç";
 
             VerticalLayoutGroup vlg = _contentRoot.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 12f;
+            vlg.spacing = 10f;
             vlg.childAlignment = TextAnchor.UpperCenter;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
@@ -382,16 +383,19 @@ namespace OurWorld.UI
                 OurWorldIconId.ShopTicket,
                 OurWorldIconId.DecorMangal
             };
-            for (int f = 4; f >= 0; f--)
+            for (int f = 4; f >= -1; f--)
             {
                 int floorIndex = f;
                 bool isCurrent = floorIndex == currentFloor;
                 Color bg = isCurrent ? OurWorldUiKit.SurfaceActive : OurWorldUiKit.SurfaceBg;
                 Color border = isCurrent ? OurWorldUiKit.AccentTeal : OurWorldUiKit.BorderSubtle;
                 Color txtCol = isCurrent ? OurWorldUiKit.AccentGold : OurWorldUiKit.TextPrimary;
+                string floorName = floorIndex < 0
+                    ? (isEn ? "B1 — Underground Covered Parking Garage" : "B1 — Kapalı Yeraltı Otoparkı")
+                    : names[floorIndex];
                 string label = isCurrent
-                    ? (isEn ? $"●  {names[floorIndex]}  (Here)" : $"●  {names[floorIndex]}  (Buradasın)")
-                    : $"▲  {names[floorIndex]}";
+                    ? (isEn ? $"●  {floorName}  (Here)" : $"●  {floorName}  (Buradasın)")
+                    : (floorIndex < 0 ? $"▼  {floorName}" : $"▲  {floorName}");
 
                 Button fBtn = OurWorldUiKit.CreatePillButton(
                     $"FloorBtn_{floorIndex}", _contentRoot, label, 20, bg, txtCol, border, out Text lbl, () =>
@@ -399,7 +403,8 @@ namespace OurWorld.UI
                         Close();
                         onFloorSelected?.Invoke(floorIndex);
                     });
-                OurWorldItemIcons.AttachLeftIconBadge(fBtn.transform, OurWorldItemIcons.Get(floorIcons[floorIndex]), 44f, 14f, border);
+                OurWorldIconId ic = floorIndex < 0 ? OurWorldIconId.CarSedan : floorIcons[floorIndex];
+                OurWorldItemIcons.AttachLeftIconBadge(fBtn.transform, OurWorldItemIcons.Get(ic), 44f, 14f, border);
                 lbl.alignment = TextAnchor.MiddleLeft;
                 RectTransform lRt = lbl.rectTransform;
                 lRt.offsetMin = new Vector2(70f, 4f);

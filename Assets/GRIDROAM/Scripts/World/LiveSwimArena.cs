@@ -180,7 +180,7 @@ namespace OurWorld.World
             lakeZoneGo.transform.SetParent(transform, false);
             lakeZoneGo.transform.position = LakeCenter;
             WaterZone lakeWz = lakeZoneGo.AddComponent<WaterZone>();
-            lakeWz.Configure(new Vector3(0f, -0.8f, 0f), new Vector3(48f, 2.4f, 36f), surfaceY: 0.08f, floorY: -1.70f);
+            lakeWz.Configure(new Vector3(0f, -1.65f, 0f), new Vector3(48f, 4.4f, 36f), surfaceY: 0.08f, floorY: -3.50f);
 
             // Spawn 6 shimmering collectible Underwater Pearls (4 in Sultanbeyli Lake, 2 on Hamidiye Pool floor!)
             Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
@@ -526,13 +526,13 @@ namespace OurWorld.World
             }
             else if (_phase == RacePhase.Swimming)
             {
-                bool sweet = _rhythmCursor >= 0.66f && _rhythmCursor <= 0.92f;
+                bool sweet = _rhythmCursor >= 0.56f && _rhythmCursor <= 0.92f;
                 state.ShowPrimaryBar = true;
                 state.PrimaryFill01 = _rhythmCursor;
                 state.PrimaryColor = sweet ? new Color(1.0f, 0.84f, 0.20f) : new Color(0.24f, 0.88f, 0.96f);
                 state.PrimaryLabel = sweet ? L("ALTIN KULAÇ!", "GOLD STROKE!") : L("KULAÇ RİTMİ", "STROKE RHYTHM");
                 state.ShowSweetSpot = true;
-                state.SweetSpotMin01 = 0.66f;
+                state.SweetSpotMin01 = 0.56f;
                 state.SweetSpotMax01 = 0.92f;
             }
 
@@ -594,8 +594,8 @@ namespace OurWorld.World
 
             if (_phase == RacePhase.Swimming)
             {
-                bool golden = _rhythmCursor >= 0.66f && _rhythmCursor <= 0.92f;
-                float stamCost = _breaststroke ? 4.5f : 7.5f;
+                bool golden = _rhythmCursor >= 0.56f && _rhythmCursor <= 0.92f;
+                float stamCost = _breaststroke ? 4.0f : 6.8f;
                 if (golden && _stamina >= 6f)
                 {
                     _strokeCombo++;
@@ -734,17 +734,17 @@ namespace OurWorld.World
             }
 
             // Swimming & Wall Flip Turn phase
-            float oscSpeed = _breaststroke ? 1.15f : 1.48f;
+            float oscSpeed = _breaststroke ? 1.05f : 1.28f;
             _rhythmCursor += _rhythmDir * dt * oscSpeed;
             if (_rhythmCursor >= 1f) { _rhythmCursor = 1f; _rhythmDir = -1f; }
             else if (_rhythmCursor <= 0.04f) { _rhythmCursor = 0.04f; _rhythmDir = 1f; }
 
             // Passive stamina recovery (faster in Breaststroke!)
-            _stamina = Mathf.Min(100f, _stamina + (_breaststroke ? 15f : 7.5f) * dt);
+            _stamina = Mathf.Min(100f, _stamina + (_breaststroke ? 17f : 8.5f) * dt);
 
-            float cruise = _breaststroke ? 2.65f : 2.95f;
-            if (_stamina < 12f) cruise *= 0.75f;
-            _playerSpeed = Mathf.MoveTowards(_playerSpeed, cruise, 2.2f * dt);
+            float cruise = _breaststroke ? 2.75f : 3.05f;
+            if (_stamina < 12f) cruise *= 0.78f;
+            _playerSpeed = Mathf.MoveTowards(_playerSpeed, cruise, 2.0f * dt);
 
             _playerX += _playerDir * _playerSpeed * dt;
             float targetYaw = _playerDir > 0 ? 90f : -90f;
@@ -753,15 +753,16 @@ namespace OurWorld.World
             _player.Humanoid?.SetSwimming(true, _playerSpeed, _breaststroke);
 
             _splashTimer -= dt;
-            if (_splashTimer <= 0f && _playerSpeed > 2.4f)
+            if (_splashTimer <= 0f && _playerSpeed > 2.2f)
             {
-                _splashTimer = 0.24f;
-                GameFeelAudio.SpawnBurst(_player.transform.position + Vector3.up * 0.65f, new Color(0.76f, 0.96f, 1.0f), count: 4, spread: 0.30f);
+                _splashTimer = _playerSpeed > 4.2f ? 0.16f : 0.24f;
+                Vector3 wakePos = _player.transform.position - _player.transform.forward * 0.65f + Vector3.up * 0.58f;
+                GameFeelAudio.SpawnBurst(wakePos, new Color(0.78f, 0.97f, 1.0f), count: _playerSpeed > 4.2f ? 6 : 4, spread: 0.34f);
             }
 
-            // Detect approaching East / West pool wall -> Flip Turn Window!
+            // Detect approaching East / West pool wall -> generous Flip Turn Window!
             float distToWall = _playerDir > 0 ? (LaneMaxX - _playerX) : (_playerX - LaneMinX);
-            if (_playerLap < TotalLaps - 1 && distToWall <= 1.65f && _phase != RacePhase.FlipWindow)
+            if (_playerLap < TotalLaps - 1 && distToWall <= 2.35f && _phase != RacePhase.FlipWindow)
             {
                 _phase = RacePhase.FlipWindow;
                 _flipBonusClaimed = false;
@@ -787,8 +788,8 @@ namespace OurWorld.World
 
         private void UpdateRivals(float dt)
         {
-            float baseSpd1 = 3.15f + _leagueTier * 0.42f;
-            float baseSpd2 = 3.38f + _leagueTier * 0.46f;
+            float baseSpd1 = 2.95f + _leagueTier * 0.44f;
+            float baseSpd2 = 3.18f + _leagueTier * 0.48f;
             StepRival(_rivalTop, ref _rivalTopX, ref _rivalTopYaw, ref _rivalTopLap, ref _rivalTopDir, ref _rivalTopDone, 2.55f, baseSpd1, dt);
             StepRival(_rivalBot, ref _rivalBotX, ref _rivalBotYaw, ref _rivalBotLap, ref _rivalBotDir, ref _rivalBotDone, -2.55f, baseSpd2, dt);
         }

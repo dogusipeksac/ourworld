@@ -34,12 +34,12 @@ namespace OurWorld.World
 
         private static readonly StuntRampDef[] StuntRamps =
         {
-            new StuntRampDef { Id = "sj_fatih",        NameTr = "Fatih Bulvarı Atlayışı",       NameEn = "Fatih Blvd Leap",         Pos = new Vector3( -32f, 0.04f,  136f), Yaw =  90f },
+            new StuntRampDef { Id = "sj_fatih",        NameTr = "Fatih Bulvarı Atlayışı",       NameEn = "Fatih Blvd Leap",         Pos = new Vector3(  44f, 0.04f,  136f), Yaw =  90f },
             new StuntRampDef { Id = "sj_petrolyolu",   NameTr = "Petrol Yolu Rampa Atlayışı",   NameEn = "Petrol Yolu Jump",        Pos = new Vector3( -34f, 0.04f,  -78f), Yaw =  90f },
             new StuntRampDef { Id = "sj_ciftlik",      NameTr = "Aydos Çiftlik Vadisi",         NameEn = "Aydos Farm Valley Jump",  Pos = new Vector3( 138f, 0.04f,   82f), Yaw =   0f },
             new StuntRampDef { Id = "sj_golet",        NameTr = "Sultanbeyli Göleti Yolu",      NameEn = "Sultanbeyli Lake Launch", Pos = new Vector3(-142f, 0.04f,   74f), Yaw =   0f },
             new StuntRampDef { Id = "sj_abdurrahman",  NameTr = "Abdurrahmangazi Bulvarı",      NameEn = "Abdurrahmangazi Jump",    Pos = new Vector3( 116f, 0.04f,  186f), Yaw =  90f },
-            new StuntRampDef { Id = "sj_mehmetakif",   NameTr = "Mehmet Akif M5 Rampası",       NameEn = "Mehmet Akif Metro Leap",  Pos = new Vector3(  -6f, 0.04f,  218f), Yaw =   0f },
+            new StuntRampDef { Id = "sj_mehmetakif",   NameTr = "Mehmet Akif Bulvar Rampası",   NameEn = "Mehmet Akif Blvd Leap",   Pos = new Vector3(  52f, 0.04f,  186f), Yaw =  90f },
             new StuntRampDef { Id = "sj_hasanpasa",    NameTr = "Hasanpaşa Bulvar Atlayışı",    NameEn = "Hasanpaşa Blvd Jump",     Pos = new Vector3(-106f, 0.04f,  186f), Yaw = -90f },
             new StuntRampDef { Id = "sj_battalgazi",   NameTr = "Bosna Bulvarı Stunt",          NameEn = "Bosna Blvd Stunt",        Pos = new Vector3(-114f, 0.04f, -186f), Yaw = -90f },
             new StuntRampDef { Id = "sj_mimarsinan",   NameTr = "Mimar Sinan Cadde Atlayışı",   NameEn = "Mimar Sinan Leap",        Pos = new Vector3( -52f, 0.04f, -214f), Yaw = 180f },

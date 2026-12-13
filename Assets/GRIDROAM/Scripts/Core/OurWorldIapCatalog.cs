@@ -27,6 +27,13 @@ namespace OurWorld.Core
         public const string LuxuryGarageBoatId = "com.dogusipeksac.ourworld.luxury_garage_boat";
         public const string VipPetAccessoriesId = "com.dogusipeksac.ourworld.vip_pet_accessories";
 
+        // Optional Consumable Developer Support / Tip Jar Tiers (10, 50, 100, 200, 500 TL)
+        public const string SupportDev10Id  = "com.dogusipeksac.ourworld.support_dev_10";
+        public const string SupportDev50Id  = "com.dogusipeksac.ourworld.support_dev_50";
+        public const string SupportDev100Id = "com.dogusipeksac.ourworld.support_dev_100";
+        public const string SupportDev200Id = "com.dogusipeksac.ourworld.support_dev_200";
+        public const string SupportDev500Id = "com.dogusipeksac.ourworld.support_dev_500";
+
         public static readonly OurWorldIapProductSpec[] All =
         {
             new OurWorldIapProductSpec
@@ -67,12 +74,102 @@ namespace OurWorld.Core
             }
         };
 
+        public static readonly OurWorldIapProductSpec[] DeveloperSupportTiers =
+        {
+            new OurWorldIapProductSpec
+            {
+                ProductId = SupportDev10Id,
+                Type = ProductType.Consumable,
+                TitleTr = "Çay Ismarla (10 ₺)",
+                TitleEn = "Buy a Tea (₺10)",
+                DescTr = "Geliştiriciye 10 ₺ gönüllü destek.",
+                DescEn = "Optional ₺10 developer support tip.",
+                FallbackPriceTr = "₺10",
+                FallbackPriceEn = "$0.49",
+                AccentColor = new Color(0.28f, 0.86f, 0.72f)
+            },
+            new OurWorldIapProductSpec
+            {
+                ProductId = SupportDev50Id,
+                Type = ProductType.Consumable,
+                TitleTr = "Kahve Ismarla (50 ₺)",
+                TitleEn = "Buy a Coffee (₺50)",
+                DescTr = "Geliştiriciye 50 ₺ gönüllü destek.",
+                DescEn = "Optional ₺50 developer support tip.",
+                FallbackPriceTr = "₺50",
+                FallbackPriceEn = "$1.49",
+                AccentColor = new Color(0.24f, 0.78f, 0.96f)
+            },
+            new OurWorldIapProductSpec
+            {
+                ProductId = SupportDev100Id,
+                Type = ProductType.Consumable,
+                TitleTr = "Geliştiriciye Destek (100 ₺)",
+                TitleEn = "Support Dev (₺100)",
+                DescTr = "Geliştiriciye 100 ₺ gönüllü destek.",
+                DescEn = "Optional ₺100 developer support tip.",
+                FallbackPriceTr = "₺100",
+                FallbackPriceEn = "$2.99",
+                AccentColor = new Color(0.98f, 0.76f, 0.22f)
+            },
+            new OurWorldIapProductSpec
+            {
+                ProductId = SupportDev200Id,
+                Type = ProductType.Consumable,
+                TitleTr = "Büyük Destek (200 ₺)",
+                TitleEn = "Big Support (₺200)",
+                DescTr = "Geliştiriciye 200 ₺ gönüllü destek.",
+                DescEn = "Optional ₺200 developer support tip.",
+                FallbackPriceTr = "₺200",
+                FallbackPriceEn = "$5.99",
+                AccentColor = new Color(0.98f, 0.52f, 0.24f)
+            },
+            new OurWorldIapProductSpec
+            {
+                ProductId = SupportDev500Id,
+                Type = ProductType.Consumable,
+                TitleTr = "Efsane Destekçi (500 ₺)",
+                TitleEn = "Legendary Tip (₺500)",
+                DescTr = "Geliştiriciye 500 ₺ gönüllü destek.",
+                DescEn = "Optional ₺500 developer support tip.",
+                FallbackPriceTr = "₺500",
+                FallbackPriceEn = "$14.99",
+                AccentColor = new Color(0.96f, 0.34f, 0.56f)
+            }
+        };
+
+        public static bool IsDeveloperSupport(string productId)
+        {
+            return productId == SupportDev10Id ||
+                   productId == SupportDev50Id ||
+                   productId == SupportDev100Id ||
+                   productId == SupportDev200Id ||
+                   productId == SupportDev500Id;
+        }
+
+        public static int GetDeveloperSupportTlAmount(string productId)
+        {
+            return productId switch
+            {
+                SupportDev10Id => 10,
+                SupportDev50Id => 50,
+                SupportDev100Id => 100,
+                SupportDev200Id => 200,
+                SupportDev500Id => 500,
+                _ => 0
+            };
+        }
+
         public static List<ProductDefinition> BuildProductDefinitions()
         {
-            var list = new List<ProductDefinition>(All.Length);
+            var list = new List<ProductDefinition>(All.Length + DeveloperSupportTiers.Length);
             for (int i = 0; i < All.Length; i++)
             {
                 list.Add(new ProductDefinition(All[i].ProductId, All[i].Type));
+            }
+            for (int i = 0; i < DeveloperSupportTiers.Length; i++)
+            {
+                list.Add(new ProductDefinition(DeveloperSupportTiers[i].ProductId, DeveloperSupportTiers[i].Type));
             }
             return list;
         }
@@ -83,6 +180,10 @@ namespace OurWorld.Core
             for (int i = 0; i < All.Length; i++)
             {
                 if (All[i].ProductId == productId) return All[i];
+            }
+            for (int i = 0; i < DeveloperSupportTiers.Length; i++)
+            {
+                if (DeveloperSupportTiers[i].ProductId == productId) return DeveloperSupportTiers[i];
             }
             return null;
         }

@@ -23,6 +23,7 @@ namespace OurWorld.UI
         [SerializeField] private float pressedScale = 0.95f;
 
         private Color _baseColor = Color.white;
+        private Color _lastAppliedColor = Color.white;
         private bool _colorCached;
         private bool _isHovered;
         private bool _isPressed;
@@ -42,8 +43,17 @@ namespace OurWorld.UI
             if (targetGraphic != null)
             {
                 _baseColor = targetGraphic.color;
+                _lastAppliedColor = _baseColor;
                 _colorCached = true;
             }
+        }
+
+        public void SetBaseColor(Color c)
+        {
+            _baseColor = c;
+            _lastAppliedColor = c;
+            _colorCached = true;
+            if (targetGraphic != null) targetGraphic.color = c;
         }
 
         public void SetHoverScale(float hover, float pressed = 0.96f)
@@ -93,6 +103,7 @@ namespace OurWorld.UI
             if (targetGraphic != null && !_colorCached)
             {
                 _baseColor = targetGraphic.color;
+                _lastAppliedColor = _baseColor;
                 _colorCached = true;
             }
         }
@@ -155,6 +166,18 @@ namespace OurWorld.UI
 
             if (targetGraphic != null && _colorCached)
             {
+                // If an external UI script (such as a tab switcher) updated targetGraphic.color,
+                // adopt that new color as the button's base color instead of overwriting it back!
+                Color cur = targetGraphic.color;
+                if (Mathf.Abs(cur.r - _lastAppliedColor.r) > 0.005f ||
+                    Mathf.Abs(cur.g - _lastAppliedColor.g) > 0.005f ||
+                    Mathf.Abs(cur.b - _lastAppliedColor.b) > 0.005f ||
+                    Mathf.Abs(cur.a - _lastAppliedColor.a) > 0.005f)
+                {
+                    _baseColor = cur;
+                    _lastAppliedColor = cur;
+                }
+
                 Color desired = _baseColor;
                 if (!interactable)
                 {
@@ -171,7 +194,9 @@ namespace OurWorld.UI
                     desired.a = Mathf.Min(1f, _baseColor.a + 0.06f);
                 }
 
-                targetGraphic.color = Color.Lerp(targetGraphic.color, desired, blend);
+                Color nextCol = Color.Lerp(targetGraphic.color, desired, blend);
+                targetGraphic.color = nextCol;
+                _lastAppliedColor = nextCol;
             }
 
             if (_slideTarget != null)

@@ -179,7 +179,7 @@ namespace OurWorld.Player
             bool wantUpper = _hum.NeedsProceduralRetarget(_animatorHandlesCrouchAndRoll);
             bool wantLower = wantUpper && _hum.NeedsLowerBodyProceduralRetarget(_animatorHandlesCrouchAndRoll);
             float dt = Time.deltaTime;
-            float inRate = _hum.ProceduralSportActionPlaying ? 30f : 11.5f;
+            float inRate = (_hum.ProceduralSportActionPlaying || _hum.IsMovingPunchRetargeting) ? 30f : 11.5f;
             _upperBlend = Mathf.MoveTowards(_upperBlend, wantUpper ? 1f : 0f, dt * (wantUpper ? inRate : 7.5f));
             _lowerBlend = Mathf.MoveTowards(_lowerBlend, wantLower ? 1f : 0f, dt * (wantLower ? inRate : 7.5f));
             if (_hum.SportLocomotion && !wantLower && _hum.ActionClips != null && _hum.ActionClips.IsPlaying)

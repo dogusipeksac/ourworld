@@ -144,30 +144,32 @@ namespace OurWorld.UI
             if (string.IsNullOrEmpty(idOrName)) return OurWorldIconId.GenericBag;
             string s = idOrName.ToLowerInvariant();
 
-            // Weapons & Tactical
+            // Weapons & Tactical (use exact weapon codes so Turkish words like "sıcak", "paket", "ayakkabı", "tesisat" never match!)
             if (s.Contains("awp") || s.Contains("sniper") || s.Contains("keskin")) return OurWorldIconId.WeaponAwp;
-            if (s.Contains("m4") || s.Contains("susturucu")) return OurWorldIconId.WeaponM4S;
-            if (s.Contains("ak") || s.Contains("tüfek") || s.Contains("rifle") || s.Contains("karabin")) return OurWorldIconId.WeaponAk;
+            if (s.Contains("m4a1") || s.Contains("m4a4") || s.Contains("susturucu")) return OurWorldIconId.WeaponM4S;
+            if (s.Contains("ak-47") || s.Contains("ak47") || s.Contains("ak_47") || s.Contains("tüfek") || s.Contains("rifle") || s.Contains("karabin")) return OurWorldIconId.WeaponAk;
             if (s.Contains("mp7") || s.Contains("smg")) return OurWorldIconId.WeaponSmg;
             if (s.Contains("pompal") || s.Contains("shotgun") || s.Contains("nova")) return OurWorldIconId.WeaponShotgun;
             if (s.Contains("tabanca") || s.Contains("pistol") || s.Contains("usp")) return OurWorldIconId.WeaponPistol;
             if (s.Contains("kask") || s.Contains("helmet")) return OurWorldIconId.ArmorHelmet;
             if (s.Contains("yelek") || s.Contains("zırh") || s.Contains("armor") || s.Contains("kevlar")) return OurWorldIconId.ArmorVest;
-            if (s.Contains("sis") || s.Contains("smoke")) return OurWorldIconId.GrenadeSmoke;
+            if (s.Contains("sis bomba") || s.Contains("smoke")) return OurWorldIconId.GrenadeSmoke;
             if (s.Contains("flaş") || s.Contains("flash")) return OurWorldIconId.GrenadeFlash;
             if (s.Contains("c4")) return OurWorldIconId.BombC4;
             if (s.Contains("bomba") || s.Contains("frag") || s.Contains("grenade")) return OurWorldIconId.GrenadeHe;
 
             // Food & Drinks
+            if (s.Contains("simit") || s.Contains("poğaça") || s.Contains("pogaca") || s.Contains("börek") || s.Contains("ekmek") || s.Contains("bakery") || s.Contains("fırın") || s.Contains("açma"))
+                return OurWorldIconId.FoodSimit;
+            if (s.Contains("ayran"))
+                return OurWorldIconId.FarmDairy;
             if (s.Contains("kahve") || s.Contains("coffee") || s.Contains("latte") || s.Contains("espresso") || s.Contains("çay") || s.Contains("tea") || s.Contains("mocha") || s.Contains("salep"))
                 return OurWorldIconId.FoodCoffee;
-            if (s.Contains("su") || s.Contains("water") || s.Contains("ayran") || s.Contains("gazoz") || s.Contains("kola") || s.Contains("limonata") || s.Contains("soda") || s.Contains("meyve suyu") || s.Contains("drink") || s.Contains("juice"))
+            if (s.Contains("soğuk su") || s.Contains("water") || s.Contains("gazoz") || s.Contains("kola") || s.Contains("limonata") || s.Contains("soda") || s.Contains("meyve suyu") || s.Contains("drink") || s.Contains("juice"))
                 return OurWorldIconId.FoodDrink;
-            if (s.Contains("simit") || s.Contains("poğaça") || s.Contains("börek") || s.Contains("ekmek") || s.Contains("bakery") || s.Contains("fırın") || s.Contains("açma"))
-                return OurWorldIconId.FoodSimit;
             if (s.Contains("pasta") || s.Contains("baklava") || s.Contains("tatlı") || s.Contains("dondurma") || s.Contains("cookie") || s.Contains("kurabiye") || s.Contains("cake") || s.Contains("waffle") || s.Contains("dessert") || s.Contains("çikolata"))
                 return OurWorldIconId.FoodDessert;
-            if (s.Contains("burger") || s.Contains("tost") || s.Contains("toast") || s.Contains("döner") || s.Contains("pizza") || s.Contains("kebap") || s.Contains("lahmacun") || s.Contains("sandviç") || s.Contains("sandwich") || s.Contains("köfte") || s.Contains("iskender") || s.Contains("wrap") || s.Contains("menü") || s.Contains("pide") || s.Contains("yemek") || s.Contains("zeytin") || s.Contains("sucuk") || s.Contains("bar"))
+            if (s.Contains("burger") || s.Contains("tost") || s.Contains("toast") || s.Contains("döner") || s.Contains("pizza") || s.Contains("kebap") || s.Contains("lahmacun") || s.Contains("sandviç") || s.Contains("sandwich") || s.Contains("köfte") || s.Contains("iskender") || s.Contains("wrap") || s.Contains("menü") || s.Contains("pide") || s.Contains("yemek") || s.Contains("zeytin") || s.Contains("sucuk"))
                 return OurWorldIconId.FoodBurger;
             if (s.Contains("çilek") || s.Contains("strawb")) return OurWorldIconId.FarmStrawberry;
             if (s.Contains("domates") || s.Contains("tomato") || s.Contains("salça") || s.Contains("paste")) return OurWorldIconId.FarmTomato;

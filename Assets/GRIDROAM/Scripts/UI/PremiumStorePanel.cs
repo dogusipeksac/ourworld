@@ -33,6 +33,11 @@ namespace OurWorld.UI
         private readonly Button[] _styleBtns = new Button[3];
         private readonly Text[] _styleBtnLabels = new Text[3];
 
+        private Text _supportTitleText;
+        private readonly Button[] _supportBtns = new Button[5];
+        private readonly Image[] _supportBtnBgs = new Image[5];
+        private readonly Text[] _supportBtnLabels = new Text[5];
+
         private bool _isOpen;
         private bool _subscribed;
 
@@ -134,8 +139,16 @@ namespace OurWorld.UI
         {
             OurWorldIapProductSpec spec = OurWorldIapCatalog.Find(productId);
             string nm = spec != null ? (IsEn ? spec.TitleEn : spec.TitleTr) : productId;
-            SetStatus(L($"★ Satın alma tamamlandı! {nm} kalıcı olarak açıldı.", $"★ Purchase complete! {nm} permanently unlocked."),
-                OurWorldUiKit.AccentTeal);
+            if (OurWorldIapCatalog.IsDeveloperSupport(productId))
+            {
+                SetStatus(L($"❤ Desteğin için çok teşekkürler! ({nm})", $"❤ Thank you so much for your support! ({nm})"),
+                    OurWorldUiKit.AccentGold);
+            }
+            else
+            {
+                SetStatus(L($"★ Satın alma tamamlandı! {nm} kalıcı olarak açıldı.", $"★ Purchase complete! {nm} permanently unlocked."),
+                    OurWorldUiKit.AccentTeal);
+            }
             RefreshView();
         }
 
@@ -220,7 +233,7 @@ namespace OurWorld.UI
             row.transform.SetParent(card.transform, false);
             RectTransform rrt = (RectTransform)row.transform;
             rrt.anchorMin = new Vector2(0f, 0f); rrt.anchorMax = new Vector2(1f, 1f);
-            rrt.offsetMin = new Vector2(32f, 114f); rrt.offsetMax = new Vector2(-32f, -112f);
+            rrt.offsetMin = new Vector2(32f, 224f); rrt.offsetMax = new Vector2(-32f, -106f);
             HorizontalLayoutGroup hlg = row.AddComponent<HorizontalLayoutGroup>();
             hlg.spacing = 22f; hlg.childControlWidth = true; hlg.childControlHeight = true;
             hlg.childForceExpandWidth = true; hlg.childForceExpandHeight = true;
@@ -267,6 +280,40 @@ namespace OurWorld.UI
                 bbRt.anchoredPosition = new Vector2(0f, 22f); bbRt.sizeDelta = new Vector2(-40f, 60f);
             }
 
+            // Optional Developer Support / Tip Jar Strip (10 ₺ · 50 ₺ · 100 ₺ · 200 ₺ · 500 ₺)
+            GameObject supCard = new GameObject("DeveloperSupportStrip", typeof(RectTransform), typeof(Image));
+            supCard.transform.SetParent(card.transform, false);
+            RectTransform supRt = (RectTransform)supCard.transform;
+            supRt.anchorMin = new Vector2(0f, 0f); supRt.anchorMax = new Vector2(1f, 0f); supRt.pivot = new Vector2(0.5f, 0f);
+            supRt.anchoredPosition = new Vector2(0f, 94f);
+            supRt.sizeDelta = new Vector2(-64f, 114f);
+            OurWorldUiKit.ApplyRounded(supCard.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.10f, 0.12f, 0.18f, 0.96f));
+            OurWorldUiKit.AddHairlineBorder(supCard.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(0.96f, 0.42f, 0.56f, 0.48f));
+
+            _supportTitleText = OurWorldUiKit.CreateText("SupportTitle", supCard.transform, "", 18, FontStyle.Bold, new Color(1.0f, 0.78f, 0.84f), TextAnchor.MiddleLeft);
+            RectTransform stitleRt = _supportTitleText.rectTransform;
+            stitleRt.anchorMin = new Vector2(0f, 1f); stitleRt.anchorMax = new Vector2(1f, 1f); stitleRt.pivot = new Vector2(0.5f, 1f);
+            stitleRt.anchoredPosition = new Vector2(0f, -8f); stitleRt.sizeDelta = new Vector2(-32f, 30f);
+
+            GameObject supRow = new GameObject("SupportBtnRow", typeof(RectTransform));
+            supRow.transform.SetParent(supCard.transform, false);
+            RectTransform srRt = (RectTransform)supRow.transform;
+            srRt.anchorMin = new Vector2(0f, 0f); srRt.anchorMax = new Vector2(1f, 0f); srRt.pivot = new Vector2(0.5f, 0f);
+            srRt.anchoredPosition = new Vector2(0f, 14f); srRt.sizeDelta = new Vector2(-32f, 54f);
+            HorizontalLayoutGroup shlg = supRow.AddComponent<HorizontalLayoutGroup>();
+            shlg.spacing = 14f; shlg.childControlWidth = true; shlg.childControlHeight = true;
+            shlg.childForceExpandWidth = true; shlg.childForceExpandHeight = true;
+
+            for (int s = 0; s < OurWorldIapCatalog.DeveloperSupportTiers.Length && s < _supportBtns.Length; s++)
+            {
+                int tierIdx = s;
+                OurWorldIapProductSpec tSpec = OurWorldIapCatalog.DeveloperSupportTiers[s];
+                _supportBtns[s] = OurWorldUiKit.CreatePillButton($"BtnSupportDev_{s}", supRow.transform, "", 19,
+                    tSpec.AccentColor, OurWorldUiKit.InkDark, Color.clear, out _supportBtnLabels[s],
+                    () => HandleSupportBuyClicked(tierIdx));
+                _supportBtnBgs[s] = _supportBtns[s].GetComponent<Image>();
+            }
+
             // Bottom Footer: Live Store Status + Mandatory iOS Restore Purchases Button
             _statusText = OurWorldUiKit.CreateText("Status", card.transform, "", 17, FontStyle.Bold, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
             RectTransform footRt = _statusText.rectTransform;
@@ -293,6 +340,16 @@ namespace OurWorld.UI
             }
             EnsureIapManagerSubscribed();
             SetStatus(L("Mağaza ödeme penceresi açılıyor...", "Opening store checkout..."), OurWorldUiKit.AccentGold);
+            OurWorldIapManager.Instance?.Buy(productId);
+            RefreshView();
+        }
+
+        private void HandleSupportBuyClicked(int tierIdx)
+        {
+            if (tierIdx < 0 || tierIdx >= OurWorldIapCatalog.DeveloperSupportTiers.Length) return;
+            string productId = OurWorldIapCatalog.DeveloperSupportTiers[tierIdx].ProductId;
+            EnsureIapManagerSubscribed();
+            SetStatus(L("Destek ödeme penceresi açılıyor...", "Opening support checkout..."), OurWorldUiKit.AccentGold);
             OurWorldIapManager.Instance?.Buy(productId);
             RefreshView();
         }
@@ -441,6 +498,43 @@ namespace OurWorld.UI
                         _buyBtns[i].interactable = true;
                         _buyBtnBgs[i].color = spec.AccentColor;
                     }
+                }
+            }
+
+            // Refresh Developer Support Tip Jar Strip (10 / 50 / 100 / 200 / 500 TL)
+            if (_supportTitleText != null)
+            {
+                int supCount = d != null ? d.devSupportCount : 0;
+                _supportTitleText.text = supCount > 0
+                    ? L($"❤ Geliştiriciye Destek Ol (Gönüllü Bağış) · Desteklerin: {supCount} ❤",
+                        $"❤ Support the Developer (Optional Tip Jar) · Your Tips: {supCount} ❤")
+                    : L("❤ Geliştiriciye Destek Ol — İstersen yeni güncellemeler için gönüllü bağış yapabilirsin:",
+                        "❤ Support the Developer — Optional tip jar to help fund new updates:");
+            }
+            for (int s = 0; s < OurWorldIapCatalog.DeveloperSupportTiers.Length && s < _supportBtns.Length; s++)
+            {
+                OurWorldIapProductSpec tSpec = OurWorldIapCatalog.DeveloperSupportTiers[s];
+                bool avail = iap != null && iap.IsProductAvailable(tSpec.ProductId);
+                string price = iap != null
+                    ? iap.GetLocalizedPrice(tSpec.ProductId)
+                    : (IsEn ? tSpec.FallbackPriceEn : tSpec.FallbackPriceTr);
+                if (busy)
+                {
+                    _supportBtnLabels[s].text = "...";
+                    _supportBtns[s].interactable = false;
+                    _supportBtnBgs[s].color = OurWorldUiKit.SurfaceBg;
+                }
+                else if (storeReady && iap.IsProductsLoaded && !avail)
+                {
+                    _supportBtnLabels[s].text = $"{price}";
+                    _supportBtns[s].interactable = false;
+                    _supportBtnBgs[s].color = OurWorldUiKit.SurfaceBg;
+                }
+                else
+                {
+                    _supportBtnLabels[s].text = $"❤ {price}";
+                    _supportBtns[s].interactable = true;
+                    _supportBtnBgs[s].color = tSpec.AccentColor;
                 }
             }
         }

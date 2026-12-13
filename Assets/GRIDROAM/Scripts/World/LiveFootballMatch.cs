@@ -419,8 +419,8 @@ namespace OurWorld.World
 
             if (_isChargingShot)
             {
-                bool inSweet = _shotCharge >= 0.52f && _shotCharge <= 0.86f;
-                bool over = _shotCharge > 0.90f;
+                bool inSweet = _shotCharge >= 0.46f && _shotCharge <= 0.88f;
+                bool over = _shotCharge > 0.94f;
                 state.ShowPrimaryBar = true;
                 state.PrimaryFill01 = _shotCharge;
                 state.PrimaryColor = over
@@ -428,8 +428,8 @@ namespace OurWorld.World
                     : (inSweet ? new Color(1.0f, 0.84f, 0.20f) : new Color(0.24f, 0.90f, 0.72f));
                 state.PrimaryLabel = over ? SportLoc.L("AŞIRI GÜÇ!", "OVERCHARGED!") : (inSweet ? SportLoc.L("ALTIN FALSO!", "GOLDEN CURVE!") : SportLoc.L("ŞUT GÜCÜ", "SHOT POWER"));
                 state.ShowSweetSpot = true;
-                state.SweetSpotMin01 = 0.52f;
-                state.SweetSpotMax01 = 0.86f;
+                state.SweetSpotMin01 = 0.46f;
+                state.SweetSpotMax01 = 0.88f;
             }
             else if (_isChargingPass)
             {
@@ -573,8 +573,8 @@ namespace OurWorld.World
                 QueueSyncedKick(
                     vel: new Vector3(delta.x / t, loft, delta.z / t),
                     curve: Vector3.zero,
-                    delay: 0.14f,
-                    actionTimer: 0.20f,
+                    delay: 0.08f,
+                    actionTimer: 0.16f,
                     soundVol: isThroughBall ? 0.52f : 0.40f,
                     alwaysHear: true);
                 _wallPassRunTimer = 2.6f; // Teammate sprints into attack channel for 1-2 return!
@@ -645,9 +645,9 @@ namespace OurWorld.World
             float aimInput = InputHub.Instance != null ? InputHub.Instance.MoveInput.x : 0f;
             float gkX = (_blue != null && _blue.Length > 0 && _blue[0] != null) ? _blue[0].transform.localPosition.x : 0f;
 
-            bool isPlacedLow = !isVolley && charge < 0.26f;
-            bool isGoldenCurve = isVolley || (charge >= 0.52f && charge <= 0.86f);
-            bool isOvercharged = !isVolley && charge > 0.90f;
+            bool isPlacedLow = !isVolley && charge < 0.24f;
+            bool isGoldenCurve = isVolley || (charge >= 0.46f && charge <= 0.88f);
+            bool isOvercharged = !isVolley && charge > 0.94f;
 
             float aimX = Mathf.Abs(aimInput) >= 0.14f
                 ? Mathf.Clamp(aimInput, -1f, 1f) * (GoalHalfW - 0.14f)

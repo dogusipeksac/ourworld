@@ -25,6 +25,37 @@ namespace OurWorld.World
             bankName = displayName;
         }
 
+        private void Start()
+        {
+            OrientScreenTowardNearestRoad();
+        }
+
+        /// <summary>
+        /// Ensures street ATMs always face their screen (-local Z on Istanbul_ATM.fbx) toward the adjacent asphalt road,
+        /// never backward into the grass!
+        /// </summary>
+        private void OrientScreenTowardNearestRoad()
+        {
+            if (name.IndexOf("Mall", System.StringComparison.OrdinalIgnoreCase) >= 0) return;
+
+            Vector3 origin = transform.position + Vector3.up * 1.5f;
+            Vector3[] dirs = { Vector3.forward, Vector3.back, Vector3.right, Vector3.left };
+            for (int i = 0; i < dirs.Length; i++)
+            {
+                Vector3 probe = origin + dirs[i] * 3.8f;
+                if (Physics.Raycast(probe, Vector3.down, out RaycastHit hit, 5f, ~0, QueryTriggerInteraction.Ignore) && hit.collider != null)
+                {
+                    string cn = hit.collider.name.ToLowerInvariant();
+                    if (cn.Contains("asphalt") || cn.Contains("road") || cn.Contains("street") || cn.Contains("avenue"))
+                    {
+                        // Istanbul_ATM.fbx front screen faces local -Z, so align -forward with road direction!
+                        transform.rotation = Quaternion.LookRotation(-dirs[i], Vector3.up);
+                        return;
+                    }
+                }
+            }
+        }
+
         public void Use(PlayerModeController mode)
         {
             if (mode == null || SaveManager.Instance == null || SaveManager.Instance.Data == null) return;

@@ -1359,7 +1359,7 @@ namespace OurWorld.World
 
                 // Shared courtyard apron (red-grey Kilit Parke for mosque, concrete slab for civic/school/cafe)
                 Material yardMat = lm.kind == "mosque" ? _sidewalkKilitRedMat : _sidewalkConcreteMat;
-                CreateLmBox(root.transform, "Courtyard", new Vector3(0f, 0.06f, 0f), new Vector3(26f, 0.12f, 22f), yardMat, solid: false);
+                CreateLmBox(root.transform, "Courtyard", new Vector3(0f, 0.074f, 0f), new Vector3(26f, 0.12f, 22f), yardMat, solid: false);
 
                 if (lm.kind == "mosque")
                 {

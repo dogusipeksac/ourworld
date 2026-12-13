@@ -60,23 +60,30 @@ namespace OurWorld.World
             }
         }
 
+        private float GetFloorY(int floorId)
+        {
+            if (floorId < 0) return -4.6f;
+            return FloorHeights[Mathf.Clamp(floorId, 0, FloorHeights.Length - 1)];
+        }
+
         public void OpenFloorSelector(int calledFromFloor)
         {
             if (_isMoving) return;
-            int floor = Mathf.Clamp(calledFromFloor, 0, FloorHeights.Length - 1);
+            int floor = Mathf.Clamp(calledFromFloor, -1, FloorHeights.Length - 1);
             MallUiPanels.EnsureInstance().ShowElevatorModal(floor, target => TravelToFloor(floor, target));
         }
 
         public void TravelToFloor(int startFloor, int targetFloor)
         {
             if (_isMoving) return;
-            targetFloor = Mathf.Clamp(targetFloor, 0, FloorHeights.Length - 1);
+            targetFloor = Mathf.Clamp(targetFloor, -1, FloorHeights.Length - 1);
             if (targetFloor == startFloor && _currentFloor == targetFloor)
             {
                 bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
+                string fl = targetFloor < 0 ? "B1" : targetFloor.ToString();
                 PlayerModeController.Instance?.RaiseStatusMessage(isEn
-                    ? $"You are already on Floor {targetFloor}."
-                    : $"Zaten {targetFloor}. kattasın.");
+                    ? $"You are already on Floor {fl}."
+                    : $"Zaten {fl}. kattasın.");
                 return;
             }
             StartCoroutine(ElevatorRideRoutine(startFloor, targetFloor));
@@ -99,8 +106,8 @@ namespace OurWorld.World
 
             GameFeelAudio.PlayUiClick();
 
-            float startY = FloorHeights[Mathf.Clamp(startFloor, 0, FloorHeights.Length - 1)];
-            float endY = FloorHeights[targetFloor];
+            float startY = GetFloorY(startFloor);
+            float endY = GetFloorY(targetFloor);
             float distFloors = Mathf.Abs(targetFloor - startFloor);
             float duration = Mathf.Clamp(0.65f + distFloors * 0.45f, 0.75f, 2.35f);
 
@@ -146,9 +153,12 @@ namespace OurWorld.World
             GameFeelAudio.PlayCoinChime();
 
             bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-            string[] trNames = { "Zemin Kat (Market & Kafeler)", "1. Kat (Moda & Teknoloji)", "2. Kat (Yemek Katı)", "3. Kat (CineAtlas & JoyPark)", "4. Kat (Ennjoy Teras Kafe)" };
-            string[] enNames = { "Ground Floor (Market & Cafes)", "1st Floor (Fashion & Tech)", "2nd Floor (Food Court)", "3rd Floor (CineAtlas & JoyPark)", "4th Floor (Rooftop Lounge)" };
-            mode?.RaiseStatusMessage(isEn ? $"Arrived: {enNames[targetFloor]}" : $"Ulaşıldı: {trNames[targetFloor]}");
+            string[] trNames = { "Zemin Kat (Market & Kafeler)", "1. Kat (Moda, Kabin & Teknoloji)", "2. Kat (Yemek Katı)", "3. Kat (CineAtlas & JoyPark)", "4. Kat (Teras Yemek Katı & Kafe)" };
+            string[] enNames = { "Ground Floor (Market & Cafes)", "1st Floor (Fashion, Fitting & Tech)", "2nd Floor (Food Court)", "3rd Floor (CineAtlas & JoyPark)", "4th Floor (Rooftop Food Court & Cafe)" };
+            string arrived = targetFloor < 0
+                ? (isEn ? "B1 Underground Parking Garage" : "B1 Kapalı Otopark")
+                : (isEn ? enNames[targetFloor] : trNames[targetFloor]);
+            mode?.RaiseStatusMessage(isEn ? $"Arrived: {arrived}" : $"Ulaşıldı: {arrived}");
 
             _isMoving = false;
         }
@@ -641,7 +651,7 @@ namespace OurWorld.World
             float dz = p.z - MallCenter.z;
             float distSq = dx * dx + dz * dz;
 
-            bool insideMall = Mathf.Abs(dx) < 17.5f && Mathf.Abs(dz) < 16.5f && p.y >= -0.5f && p.y < 23.0f;
+            bool insideMall = Mathf.Abs(dx) < 24.0f && Mathf.Abs(dz) < 22.0f && p.y >= -6.5f && p.y < 23.0f;
             TurkishCarRadio.SetMallAmbienceActive(insideMall);
 
             float thresh = _interiorActive ? (InteriorActiveRadius + 8f) : InteriorActiveRadius;
@@ -661,6 +671,18 @@ namespace OurWorld.World
 
             PlayerModeController mode = PlayerModeController.Instance;
             bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
+
+            // 0. Interactive 3D Fitting Rooms (Try on clothes in front of the mirror!)
+            if (id.StartsWith("mall_fitting_", System.StringComparison.Ordinal))
+            {
+                if (MallFittingRoomSystem.EnsureInstance().TryHandleInteract(id)) return;
+            }
+
+            // 0b. Top-Floor & Food-Court Restaurant Order Counters (Order -> Tray -> Sit & Eat!)
+            if (id.StartsWith("mall_order_", System.StringComparison.Ordinal))
+            {
+                if (MallFoodCourtDiningSystem.EnsureInstance().TryHandleInteract(trig)) return;
+            }
 
             // 1. Panoramic Elevator Call Buttons
             if (id.StartsWith("mall_elevator_", System.StringComparison.Ordinal))

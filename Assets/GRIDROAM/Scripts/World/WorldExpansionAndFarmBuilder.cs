@@ -849,15 +849,18 @@ namespace OurWorld.World
             Transform envRoot = new GameObject("ValleyGroundAndAydosHills").transform;
             envRoot.SetParent(transform, false);
 
-            // Walkable lush valley ground split into 4 slabs (2148x2000m) leaving an open 48x36m swimming basin
-            // directly under Sultanbeyli Lake (X:-222..-174, Z:-18..+18) so players can genuinely swim & dive,
-            // while supporting the complete 1:1 Google Maps Hamidiye Mahallesi (1.5 km x 1.4 km) & all 6 districts!
+            // Walkable lush valley ground split cleanly around BOTH Sultanbeyli Lake (X:-222..-174, Z:-18..+18)
+            // AND Atlas AVM's B1 Underground Parking Garage & Ramp cutout (X:-135..-90, Z:-52..-12) so cars drive
+            // smoothly down into the B1 basement garage with zero ground-plane collision or grass clipping!
             (string name, Vector3 pos, Vector3 size)[] valleySlabs =
             {
-                ("ExpandedValleyFloor_East",  new Vector3( 426f, -0.545f, -100f), new Vector3(1200f, 1.0f, 2000f)),
-                ("ExpandedValleyFloor_West",  new Vector3(-672f, -0.545f, -100f), new Vector3( 900f, 1.0f, 2000f)),
-                ("ExpandedValleyFloor_North", new Vector3(-198f, -0.545f,  459f), new Vector3(  48f, 1.0f,  882f)),
-                ("ExpandedValleyFloor_South", new Vector3(-198f, -0.545f, -559f), new Vector3(  48f, 1.0f, 1082f))
+                ("ExpandedValleyFloor_EastFar",   new Vector3( 468.0f, -0.545f, -100f), new Vector3(1116f, 1.0f, 2000f)),
+                ("ExpandedValleyFloor_MallWest",  new Vector3(-154.5f, -0.545f, -100f), new Vector3(  39f, 1.0f, 2000f)),
+                ("ExpandedValleyFloor_MallNorth", new Vector3(-112.5f, -0.545f,  444f), new Vector3(  45f, 1.0f,  912f)),
+                ("ExpandedValleyFloor_MallSouth", new Vector3(-112.5f, -0.545f, -576f), new Vector3(  45f, 1.0f, 1048f)),
+                ("ExpandedValleyFloor_West",      new Vector3(-672.0f, -0.545f, -100f), new Vector3( 900f, 1.0f, 2000f)),
+                ("ExpandedValleyFloor_North",     new Vector3(-198.0f, -0.545f,  459f), new Vector3(  48f, 1.0f,  882f)),
+                ("ExpandedValleyFloor_South",     new Vector3(-198.0f, -0.545f, -559f), new Vector3(  48f, 1.0f, 1082f))
             };
             for (int s = 0; s < valleySlabs.Length; s++)
             {
@@ -978,7 +981,7 @@ namespace OurWorld.World
 
             // Cute cherry-blossom tree + flowerbed + cozy warm garden lantern framing Deniz's home garden
             SpawnBlossomTree(homeRoot, new Vector3(-59.2f, 0f, 13.8f), 0.92f);
-            SpawnFlowerBed(homeRoot, new Vector3(-53.2f, 0.02f, 6.1f), 0f);
+            SpawnFlowerBed(homeRoot, new Vector3(-55.2f, 0.02f, 14.4f), 0f);
             SpawnFarmLantern(homeRoot, new Vector3(-52.4f, 0f, 12.8f));
         }
 
@@ -1062,6 +1065,10 @@ namespace OurWorld.World
             // --- COZY FARM TEA GAZEBO & VINTAGE TRACTOR DECOR ---
             BuildGazebo(_farmRoot, new Vector3(172f, 0f, -5.0f));
             BuildFarmTractorDecor(_farmRoot, new Vector3(179f, 0f, 3.8f), 210f);
+
+            // Handcrafted Anatolian farmstead scenery (LakeScenery-grade batched timber fences, grain silo,
+            // hay wagon, dry-stone walls, irrigation pipes, hay bales, stepping stones & wildflower meadow!)
+            _farmRoot.gameObject.AddComponent<FarmScenery>().Build();
 
             // Warm farmyard lanterns illuminating courtyard, crop plots, barn/cow pasture, chicken coop, sheep pen & windmill!
             SpawnFarmLantern(_farmRoot, new Vector3(144f, 0f,  4.2f));
@@ -1667,12 +1674,25 @@ namespace OurWorld.World
             CreateBox("LakeBoulevard", lakeRoot, new Vector3(-138f, 0.02f, 0f), new Vector3(56f, 0.04f, 8.6f), _roadCountryMat, collider: false);
             CreateBox("LakePromenade", lakeRoot, new Vector3(-168f, 0.025f, 0f), new Vector3(8.5f, 0.05f, 38f), _stonePathMat, collider: false);
 
-            // Gentle sandy underwater shore slopes around all 4 edges so players can wade/swim straight back onto land anywhere!
-            CreateBox("LakeBankRamp_East",  lakeRoot, new Vector3(-176.5f, -0.95f,   0f), new Vector3(5.8f, 0.24f, 36f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
-            CreateBox("LakeBankRamp_West",  lakeRoot, new Vector3(-219.5f, -0.95f,   0f), new Vector3(5.8f, 0.24f, 36f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
-            CreateBox("LakeBankRamp_North", lakeRoot, new Vector3(-198.0f, -0.95f,  15.5f), new Vector3(48f, 0.24f, 5.8f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(-18f, 0f, 0f);
-            CreateBox("LakeBankRamp_South", lakeRoot, new Vector3(-198.0f, -0.95f, -15.5f), new Vector3(48f, 0.24f, 5.8f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(18f, 0f, 0f);
+            // Gentle sandy underwater shore slopes around all 4 edges leading down to the deep -3.50m lakebed!
+            CreateBox("LakeBankRamp_East",  lakeRoot, new Vector3(-177.8f, -1.72f,   0f), new Vector3(10.2f, 0.24f, 38f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(0f, 0f, 20f);
+            CreateBox("LakeBankRamp_West",  lakeRoot, new Vector3(-218.2f, -1.72f,   0f), new Vector3(10.2f, 0.24f, 38f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(0f, 0f, -20f);
+            CreateBox("LakeBankRamp_North", lakeRoot, new Vector3(-198.0f, -1.72f,  14.2f), new Vector3(50f, 0.24f, 10.2f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(-20f, 0f, 0f);
+            CreateBox("LakeBankRamp_South", lakeRoot, new Vector3(-198.0f, -1.72f, -14.2f), new Vector3(50f, 0.24f, 10.2f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(20f, 0f, 0f);
+            // Deep sandy lakebed floor at y = -3.50m so players can dive underwater & swim among the fish schools!
+            CreateBox("LakeDeepBedFloor",   lakeRoot, new Vector3(-198.0f, -3.62f,   0f), new Vector3(54f, 0.24f, 42f), _sandShoreMat, collider: true);
             lakeRoot.gameObject.AddComponent<LakeScenery>().Build();
+            lakeRoot.gameObject.AddComponent<LakeFishSchool>();
+            FishmongerShopSystem.EnsureInstance();
+            IstanbulLivingTaxiSystem.EnsureInstance();
+            MultiStoryHouseInteriorSystem.EnsureInstance();
+            // Register real deep swimmable WaterZone matching the -3.50m lakebed & LakeWater surface (y=+0.08m)
+            WaterZone lakeWaterZone = lakeRoot.gameObject.AddComponent<WaterZone>();
+            lakeWaterZone.Configure(
+                center: new Vector3(-198f, -1.65f, 0f),
+                size: new Vector3(52f, 4.4f, 40f),
+                surfaceY: 0.08f,
+                floorY: -3.50f);
             SpawnPineTree(lakeRoot, new Vector3(-215.4f,.48f,9.4f), 1.24f);
             SpawnPineTree(lakeRoot, new Vector3(-214.1f,.48f,10.3f), .74f);
 
@@ -2004,15 +2024,31 @@ namespace OurWorld.World
 
         private void RedistributeClusteredSelmanCars()
         {
-            // Move excess parked cars that were clustered right around No:48 / Selman St.
-            // out to outer exploration districts (Lake, Farm, Park, Aziziye) so PlayerSedan stays at home
-            // while players discover vehicles everywhere across the expanded map!
+            // 1. Move Selman_FuelPump off the middle of Seyyid Kutup Ave (was at x=-84.5, z=12.0 right in the lane!)
+            //    onto the east sidewalk fuel bay (x=-79.4, z=13.0) so traffic & buses pass freely!
+            GameObject selmanPump = GameObject.Find("Selman_FuelPump");
+            if (selmanPump != null)
+            {
+                Vector3 p = selmanPump.transform.position;
+                if (p.x < -81.0f && p.x > -88.5f)
+                {
+                    selmanPump.transform.SetPositionAndRotation(new Vector3(-79.4f, 0.04f, 13.0f), Quaternion.Euler(0f, -90f, 0f));
+                }
+            }
+
+            // 1b. Open up No:48 Hero House driveway & front doorway (x: -64.0..-59.5, z: 4.5..7.4)
+            //     so parked cars drive cleanly out onto Selman Sokağı with zero fences/planters/signs blocking!
+            ClearNo48DrivewayAndDoorway();
+
+            // 2. Relocate all static parked cars cleanly onto sidewalk/curbside parking bays (never blocking road lanes!)
             (string carName, Vector3 targetPos, float yaw)[] relocations =
             {
-                ("Car_No50_RedVanHatch",      new Vector3(-156.5f, 0.25f,   5.2f), 180f), // Sultanbeyli Göleti İskelesi
-                ("Car_No52_WhiteDeliveryVan", new Vector3( 144.0f, 0.25f,  -4.4f),  90f), // Aydos Çiftliği Girişi
-                ("Car_No58_MPV",              new Vector3( -32.0f, 0.25f,  43.2f),  90f), // Hamidiye Parkı · Mürşit Cd.
-                ("Car_No48_DrivewayPickup",   new Vector3( -22.0f, 0.25f, -112.0f), 90f)  // Aziziye Cd. · İlkokul Önü
+                ("Car_No50_RedVanHatch",      new Vector3(-156.5f, 0.25f,    7.8f), 180f), // Sultanbeyli Göleti İskelesi kenarı
+                ("Car_No52_WhiteDeliveryVan", new Vector3( 144.0f, 0.25f,   -5.2f),  90f), // Aydos Çiftliği Girişi kenarı
+                ("Car_No58_MPV",              new Vector3( -32.0f, 0.25f,   38.6f),  90f), // Hamidiye Parkı · Mürşit Cd. sağ cep
+                ("Car_No48_DrivewayPickup",   new Vector3( -22.0f, 0.25f, -115.2f),  90f), // Aziziye Cd. · İlkokul Önü kenar cebi
+                ("Car_No66S_HafsaHatchback",  new Vector3(  41.0f, 0.25f,   -4.5f), 270f), // Selman Sk. güney kaldırım cebi
+                ("Car_No81S_DarkBlueSedan",   new Vector3(  71.5f, 0.25f,   -4.5f), 270f)  // Selman Sk. doğu kaldırım cebi
             };
 
             for (int i = 0; i < relocations.Length; i++)
@@ -2020,8 +2056,6 @@ namespace OurWorld.World
                 var rel = relocations[i];
                 GameObject car = GameObject.Find(rel.carName);
                 if (car == null) continue;
-                // Only relocate if still sitting near Selman corridor (avoids overriding already-moved scene builds)
-                if (Mathf.Abs(car.transform.position.z) > 22f || Mathf.Abs(car.transform.position.x) > 100f) continue;
 
                 Quaternion rot = Quaternion.Euler(0f, rel.yaw, 0f);
                 Rigidbody rb = car.GetComponent<Rigidbody>();
@@ -2033,6 +2067,43 @@ namespace OurWorld.World
                     rb.rotation = rot;
                 }
                 car.transform.SetPositionAndRotation(rel.targetPos, rot);
+            }
+        }
+
+        private static void ClearNo48DrivewayAndDoorway()
+        {
+            // Clear any front-fence / gate / planter obstacles sitting across No:48's car driveway exit (x: -64.0..-59.5, z: 4.6..7.2)
+            GameObject house48 = GameObject.Find("Selman_No48_HeroHouse");
+            if (house48 != null)
+            {
+                Transform[] children = house48.GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < children.Length; i++)
+                {
+                    Transform t = children[i];
+                    if (t == null || t == house48.transform) continue;
+                    string n = t.name.ToLowerInvariant();
+                    if (n.Contains("fence") || n.Contains("gate") || n.Contains("rail") || n.Contains("bar") || n.Contains("iron"))
+                    {
+                        Vector3 wp = t.position;
+                        if (wp.x >= -64.5f && wp.x <= -58.8f && wp.z >= 4.4f && wp.z <= 7.6f)
+                        {
+                            t.gameObject.SetActive(false);
+                        }
+                    }
+                }
+            }
+
+            // Also move any stray ScenicFlowerBed or collider blocking the No:48 driveway mouth out of the way
+            Collider[] blockingCols = Physics.OverlapBox(new Vector3(-61.4f, 1.0f, 5.9f), new Vector3(2.2f, 1.2f, 1.3f));
+            for (int i = 0; i < blockingCols.Length; i++)
+            {
+                Collider c = blockingCols[i];
+                if (c == null || c.isTrigger) continue;
+                string n = c.name.ToLowerInvariant();
+                if (n.Contains("fence") || n.Contains("gate") || n.Contains("planter") || n.Contains("flower"))
+                {
+                    c.gameObject.SetActive(false);
+                }
             }
         }
 

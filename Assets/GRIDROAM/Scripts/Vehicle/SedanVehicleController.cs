@@ -267,6 +267,11 @@ namespace OurWorld.Vehicle
         public bool IsRoadWet { get; private set; }
         public float Dirtiness01 => _dirtiness01;
         public bool HazardLightsActive => _manualSignalState == 2 || IsAutoEmergencyHazards();
+        // Valet controls combine brake and reverse. A braking press must not become a
+        // direction change while the driver is lining up. Release and press again to reverse.
+        public bool HoldBrakeUntilRelease { get; set; }
+        private bool _stopForward, _stopReverse;
+
         public float SpeedKmh => _rb != null ? _rb.linearVelocity.magnitude * 3.6f : 0f;
         public float ForwardSpeedMs => _rb != null ? Vector3.Dot(_rb.linearVelocity, transform.forward) : 0f;
         public Transform BodyVisualRoot => bodyVisualRoot;
@@ -1760,7 +1765,8 @@ namespace OurWorld.Vehicle
 
         private void FixedUpdate()
         {
-            if (transform.position.y < -3.5f)
+            // Allow driving cleanly inside Atlas AVM's B1 Underground Covered Parking Garage (y = -4.60m)!
+            if (transform.position.y < -9.5f)
             {
                 Vector3 safePos = new Vector3(
                     Mathf.Clamp(transform.position.x, -416f, 416f),
@@ -1861,6 +1867,11 @@ namespace OurWorld.Vehicle
             float effectiveThrottle = 0f;
             float serviceBrake = 0f;
             bool parked = !_isPlayerDriving || _inputLocked;
+            if (HoldBrakeUntilRelease)
+            {
+                _stopForward = !parked && brakeInput > .01f && throttleInput <= .01f && (_stopForward || forwardMs > .6f);
+                _stopReverse = !parked && throttleInput > .01f && (_stopReverse || forwardMs < -.6f);
+            }
 
             if (parked)
             {
@@ -1872,7 +1883,7 @@ namespace OurWorld.Vehicle
             {
                 if (throttleInput > 0.01f)
                 {
-                    if (forwardMs < -0.6f)
+                    if (forwardMs < -0.6f || (HoldBrakeUntilRelease && _stopReverse))
                     {
                         serviceBrake = throttleInput;
                         IsBraking = true;
@@ -1888,7 +1899,7 @@ namespace OurWorld.Vehicle
                 }
                 else if (brakeInput > 0.01f)
                 {
-                    if (forwardMs > 0.6f)
+                    if (forwardMs > 0.6f || (HoldBrakeUntilRelease && _stopForward))
                     {
                         serviceBrake = brakeInput;
                         IsBraking = true;

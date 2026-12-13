@@ -20,7 +20,7 @@ namespace OurWorld.World
         private const float HalfW = 4.2f;
         private const float HalfL = 7.6f;
         private const int PointsToWin = 5;
-        private const float PlayerHitWindow = 0.72f;
+        private const float PlayerHitWindow = 0.82f;
 
         private ProceduralHumanoid[] _teal;
         private ProceduralHumanoid[] _burgundy;
@@ -423,8 +423,8 @@ namespace OurWorld.World
 
             if (_isChargingServe)
             {
-                bool sweet = _serveCharge >= 0.58f && _serveCharge <= 0.86f;
-                bool over = _serveCharge > 0.92f;
+                bool sweet = _serveCharge >= 0.50f && _serveCharge <= 0.88f;
+                bool over = _serveCharge > 0.94f;
                 state.ShowPrimaryBar = true;
                 state.PrimaryFill01 = _serveCharge;
                 state.PrimaryColor = over
@@ -432,13 +432,13 @@ namespace OurWorld.World
                     : (sweet ? new Color(1.0f, 0.84f, 0.20f) : new Color(0.24f, 0.92f, 0.78f));
                 state.PrimaryLabel = over ? SportLoc.L("FİLE RİSKİ!", "NET RISK!") : (sweet ? SportLoc.L("ALTIN ACE SERVİS!", "GOLDEN ACE SERVE!") : SportLoc.L("SERVİS GÜCÜ", "SERVE POWER"));
                 state.ShowSweetSpot = true;
-                state.SweetSpotMin01 = 0.58f;
-                state.SweetSpotMax01 = 0.86f;
+                state.SweetSpotMin01 = 0.50f;
+                state.SweetSpotMax01 = 0.88f;
             }
             else if (_player != null && !_matchOver && _pauseTimer <= 0f && !_awaitingPlayerServe && _targetTeam == 0 && _targetIdx == 1)
             {
                 float progress = Mathf.Clamp01(_flightElapsed / Mathf.Max(0.25f, _flightDuration));
-                bool inGold = progress >= 0.72f && progress <= 0.94f;
+                bool inGold = progress >= 0.66f && progress <= 0.95f;
                 state.ShowPrimaryBar = true;
                 state.PrimaryFill01 = progress;
                 state.PrimaryColor = _playerHitQueued
@@ -446,8 +446,8 @@ namespace OurWorld.World
                     : (inGold ? new Color(1.0f, 0.84f, 0.20f) : new Color(0.24f, 0.92f, 0.70f));
                 state.PrimaryLabel = _touchStep >= 1 ? SportLoc.L("SMAÇ / PLASE ZAMANI", "SPIKE / TIP TIMING") : SportLoc.L("MANŞET ZAMANI", "BUMP TIMING");
                 state.ShowSweetSpot = true;
-                state.SweetSpotMin01 = 0.72f;
-                state.SweetSpotMax01 = 0.94f;
+                state.SweetSpotMin01 = 0.66f;
+                state.SweetSpotMax01 = 0.95f;
             }
             else if (CanPlayerNetBlock)
             {
@@ -691,8 +691,8 @@ namespace OurWorld.World
         {
             _playerServeTossing = false;
             _npcSwingTriggered = false;
-            bool isGoldenAceServe = charge >= 0.58f && charge <= 0.86f;
-            bool isOvercharged = charge > 0.92f;
+            bool isGoldenAceServe = charge >= 0.50f && charge <= 0.88f;
+            bool isOvercharged = charge > 0.94f;
 
             PlayHit(isGoldenAceServe ? 0.72f : 0.52f, alwaysHear: true);
 

@@ -107,12 +107,56 @@ namespace OurWorld.World
         {
             EnsureMaterials();
             List<Vector3> used = new List<Vector3>();
-            if (FindSite(origin, used, out Vector3 simitPos)) { used.Add(simitPos); BuildSimitStand(simitPos, origin); }
-            if (FindSite(origin, used, out Vector3 buskPos)) { used.Add(buskPos); BuildBuskingSpot(buskPos, origin); }
-            Debug.Log($"[StreetHustle] Installed {Stations.Count} street gig stations near spawn.");
+
+            // Prefer curated sidewalk / plaza spots clearly OFF the asphalt road (|z| >= 5.3m on Selman St.)
+            Vector3 preferredSimit = new Vector3(-47.5f, 0.05f, 5.5f);
+            Vector3 preferredBusk  = new Vector3(-40.5f, 0.05f, -5.8f);
+
+            if (TryValidateSidewalkSpot(preferredSimit, out Vector3 simitPos) || FindSite(origin, used, out simitPos))
+            {
+                used.Add(simitPos);
+                BuildSimitStand(simitPos, origin);
+            }
+            if (TryValidateSidewalkSpot(preferredBusk, out Vector3 buskPos) || FindSite(origin, used, out buskPos))
+            {
+                used.Add(buskPos);
+                BuildBuskingSpot(buskPos, origin);
+            }
+            Debug.Log($"[StreetHustle] Installed {Stations.Count} street gig stations on sidewalks (clear of asphalt roads).");
         }
 
-        /// <summary>Flat, free ground 7..24 m from the spawn (rings of candidates), not closer than 7 m to an already used site.</summary>
+        private static bool IsOnAsphaltRoad(Vector3 p, Collider hitCol)
+        {
+            if (hitCol != null)
+            {
+                string n = hitCol.name.ToLowerInvariant();
+                if (n.Contains("asphalt") || n.Contains("road") || n.Contains("street") ||
+                    n.Contains("lane") || n.Contains("driveway") || n.Contains("crossing"))
+                {
+                    return true;
+                }
+            }
+            // Explicit main road corridors: Selman Sk. (z≈0), Seyyid Kutup Cd. (x≈-85), Mürşit Cd. (z≈44), Petrol Yolu (z≈-64)
+            if (Mathf.Abs(p.z) < 4.5f) return true;
+            if (Mathf.Abs(p.x + 85f) < 4.8f) return true;
+            if (Mathf.Abs(p.z - 44f) < 4.5f) return true;
+            if (Mathf.Abs(p.z + 64f) < 4.5f) return true;
+            return false;
+        }
+
+        private static bool TryValidateSidewalkSpot(Vector3 candidate, out Vector3 site)
+        {
+            if (Physics.Raycast(candidate + Vector3.up * 15f, Vector3.down, out RaycastHit hit, 30f, ~0, QueryTriggerInteraction.Ignore)
+                && hit.normal.y >= 0.94f && !IsOnAsphaltRoad(hit.point, hit.collider))
+            {
+                site = hit.point;
+                return true;
+            }
+            site = default;
+            return false;
+        }
+
+        /// <summary>Flat, free sidewalk/plaza ground 7..24 m from the spawn (never on asphalt roads!).</summary>
         private static bool FindSite(Vector3 origin, List<Vector3> used, out Vector3 site)
         {
             for (float r = 7f; r <= 24f; r += 2.5f)
@@ -124,6 +168,7 @@ namespace OurWorld.World
                     Vector3 c = origin + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
                     if (!Physics.Raycast(c + Vector3.up * 25f, Vector3.down, out RaycastHit hit, 60f, ~0, QueryTriggerInteraction.Ignore)) continue;
                     if (hit.normal.y < 0.96f || Mathf.Abs(hit.point.y - origin.y) > 0.6f) continue;
+                    if (IsOnAsphaltRoad(hit.point, hit.collider)) continue;
                     // Keep clear of other interaction points (sport arenas, job boards, doors...) so prompts never overlap.
                     bool nearOther = false;
                     foreach (Collider tc in Physics.OverlapSphere(hit.point, 4.5f, ~0, QueryTriggerInteraction.Collide))
@@ -241,25 +286,66 @@ namespace OurWorld.World
         {
             GameObject root = Root("StreetGig_SimitStand", pos, face);
             Transform t = root.transform;
-            // Classic red Istanbul simit cart: red body, glass display case with simits, two wheels, push handle.
-            Part(t, PrimitiveType.Cube, new Vector3(0f, 0.62f, 0f), new Vector3(1.5f, 0.55f, 0.8f), _red);
-            Part(t, PrimitiveType.Cube, new Vector3(0f, 0.92f, 0f), new Vector3(1.56f, 0.05f, 0.86f), _cream);
-            Part(t, PrimitiveType.Cube, new Vector3(0f, 1.17f, 0f), new Vector3(1.36f, 0.46f, 0.66f), _glass);
-            Part(t, PrimitiveType.Cube, new Vector3(0f, 1.42f, 0f), new Vector3(1.46f, 0.05f, 0.74f), _red);
-            for (int i = 0; i < 6; i++)
+            // Prefer real sculpted Blender OW_SimitCart FBX over primitive cubes!
+            GameObject fbxCart = OurWorldModelLibrary.InstantiateModel("OW_SimitCart", t, Vector3.zero, Quaternion.identity, Vector3.one * 1.05f, removeColliders: true);
+            if (fbxCart == null)
             {
-                float x = -0.48f + (i % 3) * 0.48f;
-                float z = i < 3 ? -0.12f : 0.14f;
-                Part(t, PrimitiveType.Cylinder, new Vector3(x, 1.0f + (i < 3 ? 0f : 0.05f), z), new Vector3(0.26f, 0.025f, 0.26f), _brown);
+                Part(t, PrimitiveType.Cube, new Vector3(0f, 0.62f, 0f), new Vector3(1.5f, 0.55f, 0.8f), _red);
+                Part(t, PrimitiveType.Cube, new Vector3(0f, 0.92f, 0f), new Vector3(1.56f, 0.05f, 0.86f), _cream);
+                Part(t, PrimitiveType.Cube, new Vector3(0f, 1.17f, 0f), new Vector3(1.36f, 0.46f, 0.66f), _glass);
+                Part(t, PrimitiveType.Cube, new Vector3(0f, 1.42f, 0f), new Vector3(1.46f, 0.05f, 0.74f), _red);
             }
-            Part(t, PrimitiveType.Cylinder, new Vector3(-0.55f, 0.24f, 0.42f), new Vector3(0.44f, 0.04f, 0.44f), _dark, new Vector3(90f, 0f, 0f));
-            Part(t, PrimitiveType.Cylinder, new Vector3(0.55f, 0.24f, 0.42f), new Vector3(0.44f, 0.04f, 0.44f), _dark, new Vector3(90f, 0f, 0f));
-            Part(t, PrimitiveType.Cylinder, new Vector3(0f, 0.85f, -0.62f), new Vector3(0.04f, 0.75f, 0.04f), _metal, new Vector3(0f, 0f, 90f));
-            // Çay tray & stool
-            Part(t, PrimitiveType.Cylinder, new Vector3(0.95f, 0.45f, 0.1f), new Vector3(0.36f, 0.45f, 0.36f), _wood);
-            Part(t, PrimitiveType.Cylinder, new Vector3(0.95f, 0.93f, 0.1f), new Vector3(0.09f, 0.06f, 0.09f), _glass);
-            Sign(t, new Vector3(0f, 2.05f, 0f), "SİMİT • ÇAY\n<size=40>Tezgaha geç, para kazan!</size>", new Color(1f, 0.86f, 0.3f), 0.05f);
-            AddTrigger(root, StreetGigKind.SimitStand, "Simit tezgahında çalış (₺)", "Work the simit stand (₺)");
+            // Cool Ayran & Çay side table beside the simit cart
+            Part(t, PrimitiveType.Cylinder, new Vector3(1.05f, 0.45f, 0.1f), new Vector3(0.42f, 0.45f, 0.42f), _wood);
+            Part(t, PrimitiveType.Cylinder, new Vector3(0.98f, 0.95f, 0.05f), new Vector3(0.10f, 0.07f, 0.10f), _cream);
+            Part(t, PrimitiveType.Cylinder, new Vector3(1.14f, 0.95f, 0.14f), new Vector3(0.09f, 0.06f, 0.09f), _glass);
+            Sign(t, new Vector3(0f, 2.25f, 0f), "SİMİT • AYRAN • ÇAY\n<size=40>Tezgaha geç, müşterilere sat!</size>", new Color(1f, 0.86f, 0.3f), 0.05f);
+            AddTrigger(root, StreetGigKind.SimitStand, "Simit & Ayran tezgahında çalış (₺)", "Work the Simit & Ayran stand (₺)");
+
+            // Spawn 3 living customer NPCs browsing & queuing at the Simit & Ayran stand!
+            SpawnCrowdNpcs(t, isSimit: true);
+        }
+
+        private static void SpawnCrowdNpcs(Transform standRoot, bool isSimit)
+        {
+            ProceduralHumanoid template = PlayerModeController.Instance?.FootController?.Humanoid;
+            if (template == null) return;
+
+            bool lowTier = GraphicsProfileManager.Instance != null &&
+                           GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
+            Vector3[] offsets = isSimit
+                ? new[] { new Vector3(-1.35f, 0f, 1.45f), new Vector3(0.45f, 0f, 1.85f), new Vector3(1.65f, 0f, 1.20f) }
+                : new[] { new Vector3(-1.55f, 0f, 1.75f), new Vector3(1.45f, 0f, 1.65f) };
+            int count = lowTier ? Mathf.Min(2, offsets.Length) : offsets.Length;
+
+            Color[] shirts =
+            {
+                new Color(0.18f, 0.44f, 0.68f),
+                new Color(0.74f, 0.24f, 0.26f),
+                new Color(0.24f, 0.56f, 0.36f)
+            };
+            CharacterArchetype[] archs = { CharacterArchetype.CasualMale, CharacterArchetype.CasualFemale, CharacterArchetype.SportyYouth };
+
+            for (int i = 0; i < count; i++)
+            {
+                ProceduralHumanoid hum = ProceduralHumanoid.CloneVisible(template, standRoot);
+                hum.name = isSimit ? $"SimitCustomer_{i + 1}" : $"BuskAudience_{i + 1}";
+                hum.transform.localPosition = offsets[i];
+                Vector3 toStand = -offsets[i];
+                toStand.y = 0f;
+                if (toStand.sqrMagnitude > 0.01f) hum.transform.localRotation = Quaternion.LookRotation(toStand.normalized, Vector3.up);
+                Collider[] cols = hum.GetComponentsInChildren<Collider>(true);
+                for (int c = 0; c < cols.Length; c++) Object.Destroy(cols[c]);
+                CapsuleCollider cap = hum.gameObject.AddComponent<CapsuleCollider>();
+                cap.radius = 0.28f;
+                cap.height = 1.74f;
+                cap.center = new Vector3(0f, 0.87f, 0f);
+                WorldPhysicsSolidifier.EnsureKinematicRigidbody(hum.gameObject);
+                MixamoNpcSkin.TryAttach(hum, archs[i % archs.Length], shirts[i % shirts.Length], leatherCoat: false, tintStrength: 0.78f);
+
+                var chatter = hum.gameObject.AddComponent<StreetGigCrowdNpc>();
+                chatter.Configure(isSimit, i);
+            }
         }
 
         private static void BuildBuskingSpot(Vector3 pos, Vector3 face)
@@ -276,6 +362,7 @@ namespace OurWorld.World
             Part(t, PrimitiveType.Cube, new Vector3(0.8f, 0.55f, -0.2f), new Vector3(0.05f, 1.1f, 0.05f), _wood);
             Sign(t, new Vector3(0f, 1.9f, 0f), "SOKAK MÜZİSYENİ\n<size=40>Bağlama çal, şapka dolsun!</size>", new Color(0.55f, 0.95f, 1f), 0.05f);
             AddTrigger(root, StreetGigKind.Busking, "Bağlama çal (bahşiş topla)", "Busk with the bağlama (tips)");
+            SpawnCrowdNpcs(t, isSimit: false);
         }
     }
 
@@ -287,6 +374,13 @@ namespace OurWorld.World
         public StreetGigKind Kind { get; private set; }
         private float _readyAt;
         private PlayerModeController _player;
+
+        // Live 3D Simit Stand interactive counter state
+        private StreetGigCrowdNpc[] _crowd;
+        private int _activeCustomerIdx = -1;
+        private Transform _trayRoot;
+        private readonly List<GameObject> _trayProps = new List<GameObject>(16);
+        private static Material _matSimit, _matTea, _matAyran, _matCheese;
 
         public void Initialize(StreetGigKind kind)
         {
@@ -318,8 +412,191 @@ namespace OurWorld.World
             panel.Begin(Kind, StreetHustleSystem.StreakMultiplier, transform, OnShiftFinished, ProgressionGoals.GigPayScale(Kind));
         }
 
+        public void BeginSimitShift(PlayerModeController mode)
+        {
+            _player = mode ?? PlayerModeController.Instance;
+            _crowd = GetComponentsInChildren<StreetGigCrowdNpc>(true);
+            for (int i = 0; i < _crowd.Length; i++)
+            {
+                if (_crowd[i] != null) _crowd[i].SetShiftMode(true);
+            }
+            // Place Deniz right behind the simit cart facing the street & approaching customers
+            if (_player != null && _player.FootController != null)
+            {
+                Vector3 behindPos = transform.TransformPoint(new Vector3(0f, 0f, -1.02f));
+                behindPos.y = transform.position.y;
+                CharacterController cc = _player.FootController.GetComponent<CharacterController>();
+                if (cc != null) cc.enabled = false;
+                _player.FootController.transform.position = behindPos;
+                _player.FootController.transform.rotation = Quaternion.LookRotation(transform.forward, Vector3.up);
+                if (cc != null) cc.enabled = true;
+            }
+            EnsureTrayRoot();
+            ClearTrayProps();
+        }
+
+        public void SummonSimitCustomer(string customerName, string orderSpokenLine)
+        {
+            if (_crowd == null || _crowd.Length == 0) _crowd = GetComponentsInChildren<StreetGigCrowdNpc>(true);
+            if (_crowd == null || _crowd.Length == 0) return;
+
+            // Send previous customer walking off down the sidewalk
+            if (_activeCustomerIdx >= 0 && _activeCustomerIdx < _crowd.Length && _crowd[_activeCustomerIdx] != null)
+            {
+                float exitSide = (_activeCustomerIdx % 2 == 0) ? -3.4f : 3.4f;
+                _crowd[_activeCustomerIdx].WalkTo(new Vector3(exitSide, 0f, 2.4f), new Vector3(exitSide * 1.4f, 0f, 3.2f));
+            }
+
+            _activeCustomerIdx = (_activeCustomerIdx + 1) % _crowd.Length;
+            StreetGigCrowdNpc npc = _crowd[_activeCustomerIdx];
+            if (npc == null) return;
+
+            // Start from sidewalk approach and walk right up to the front of the cart
+            float enterSide = (_activeCustomerIdx % 2 == 0) ? 2.6f : -2.6f;
+            npc.TeleportLocal(new Vector3(enterSide, 0f, 3.3f));
+            npc.WalkTo(new Vector3(0f, 0f, 1.42f), new Vector3(0f, 0f, -0.4f));
+
+            // 3D speech bubble right over the approaching customer's head!
+            NpcSpeechBubbleManager.Say(npc.transform, customerName, orderSpokenLine, 6.5f, NpcBubbleMood.Friendly, 2.08f);
+        }
+
+        public void UpdateSimitTray3D(int[] trayCounts)
+        {
+            if (trayCounts == null) return;
+            EnsureTrayRoot();
+            ClearTrayProps();
+            EnsureTrayMaterials();
+
+            // Deniz reaches to place the item onto the cart counter
+            if (_trayRoot != null)
+                _player?.FootController?.Humanoid?.PlayDoorReach(_trayRoot, 0.30f);
+
+            int slot = 0;
+            for (int kind = 0; kind < 4 && kind < trayCounts.Length; kind++)
+            {
+                int count = Mathf.Min(trayCounts[kind], 5);
+                for (int n = 0; n < count; n++)
+                {
+                    float x = -0.34f + (slot % 4) * 0.22f;
+                    float z = -0.10f + (slot / 4) * 0.18f;
+                    GameObject prop;
+                    if (kind == 0) // Crispy Simit ring
+                    {
+                        prop = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                        prop.transform.SetParent(_trayRoot, false);
+                        prop.transform.localPosition = new Vector3(x, 0.03f, z);
+                        prop.transform.localScale = new Vector3(0.16f, 0.028f, 0.16f);
+                        prop.GetComponent<Renderer>().sharedMaterial = _matSimit;
+                    }
+                    else if (kind == 1) // Tulip Tea Glass
+                    {
+                        prop = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                        prop.transform.SetParent(_trayRoot, false);
+                        prop.transform.localPosition = new Vector3(x, 0.065f, z);
+                        prop.transform.localScale = new Vector3(0.075f, 0.065f, 0.075f);
+                        prop.GetComponent<Renderer>().sharedMaterial = _matTea;
+                    }
+                    else if (kind == 2) // Cold Ayran Cup
+                    {
+                        prop = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                        prop.transform.SetParent(_trayRoot, false);
+                        prop.transform.localPosition = new Vector3(x, 0.075f, z);
+                        prop.transform.localScale = new Vector3(0.092f, 0.075f, 0.092f);
+                        prop.GetComponent<Renderer>().sharedMaterial = _matAyran;
+                    }
+                    else // White Cheese Triangle/Block
+                    {
+                        prop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        prop.transform.SetParent(_trayRoot, false);
+                        prop.transform.localPosition = new Vector3(x, 0.035f, z);
+                        prop.transform.localScale = new Vector3(0.11f, 0.055f, 0.09f);
+                        prop.GetComponent<Renderer>().sharedMaterial = _matCheese;
+                    }
+                    Collider col = prop.GetComponent<Collider>();
+                    if (col != null) Destroy(col);
+                    _trayProps.Add(prop);
+                    slot++;
+                }
+            }
+        }
+
+        public void CompleteSimitHandover(bool success, int earnedTl, string customerName, string reactionLine)
+        {
+            Vector3 handoverWorld = transform.TransformPoint(new Vector3(0f, 1.15f, 0.65f));
+            if (_trayRoot != null)
+                _player?.FootController?.Humanoid?.PlayDoorReach(_trayRoot, 0.42f);
+
+            if (success)
+            {
+                GameFeelAudio.SpawnBurst(handoverWorld, new Color(1.0f, 0.86f, 0.26f), count: 14, spread: 0.55f);
+                VisualEffectsManager.SpawnFloatingText(handoverWorld + Vector3.up * 0.55f, $"+{earnedTl} ₺", new Color(1.0f, 0.88f, 0.28f), scale: 1.08f, duration: 1.15f);
+            }
+            else
+            {
+                GameFeelAudio.SpawnBurst(handoverWorld, new Color(0.92f, 0.30f, 0.26f), count: 8, spread: 0.45f);
+            }
+
+            if (_crowd != null && _activeCustomerIdx >= 0 && _activeCustomerIdx < _crowd.Length && _crowd[_activeCustomerIdx] != null)
+            {
+                StreetGigCrowdNpc npc = _crowd[_activeCustomerIdx];
+                NpcSpeechBubbleManager.Say(npc.transform, customerName, reactionLine, 2.6f, success ? NpcBubbleMood.Friendly : NpcBubbleMood.Alert, 2.08f);
+                if (success) npc.PlayThankYouWave();
+            }
+            ClearTrayProps();
+        }
+
+        public void EndSimitShift()
+        {
+            ClearTrayProps();
+            if (_crowd != null)
+            {
+                for (int i = 0; i < _crowd.Length; i++)
+                {
+                    if (_crowd[i] != null) _crowd[i].SetShiftMode(false);
+                }
+            }
+            _activeCustomerIdx = -1;
+        }
+
+        private void EnsureTrayRoot()
+        {
+            if (_trayRoot != null) return;
+            GameObject go = new GameObject("SimitServingTray3D");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = new Vector3(0f, 1.04f, 0.24f);
+            _trayRoot = go.transform;
+        }
+
+        private void ClearTrayProps()
+        {
+            for (int i = 0; i < _trayProps.Count; i++)
+            {
+                if (_trayProps[i] != null) Destroy(_trayProps[i]);
+            }
+            _trayProps.Clear();
+        }
+
+        private static void EnsureTrayMaterials()
+        {
+            if (_matSimit != null) return;
+            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Material Make(Color c, float smooth)
+            {
+                Material m = new Material(sh);
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+                m.color = c;
+                if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+                return m;
+            }
+            _matSimit = Make(new Color(0.84f, 0.52f, 0.16f), 0.22f);
+            _matTea = Make(new Color(0.68f, 0.14f, 0.08f), 0.82f);
+            _matAyran = Make(new Color(0.95f, 0.97f, 0.99f), 0.45f);
+            _matCheese = Make(new Color(0.98f, 0.95f, 0.82f), 0.18f);
+        }
+
         private void OnShiftFinished(int earned, float quality)
         {
+            if (Kind == StreetGigKind.SimitStand) EndSimitShift();
             _readyAt = Time.time + RestockSeconds;
             bool en = LocalizationService.IsEnglish;
             bool good = earned > 0 && quality >= 0.5f;
@@ -354,6 +631,166 @@ namespace OurWorld.World
             Vector3 d = transform.position - cam.transform.position;
             d.y = 0f;
             if (d.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(d.normalized, Vector3.up);
+        }
+    }
+
+    internal sealed class StreetGigCrowdNpc : MonoBehaviour
+    {
+        private bool _isSimit;
+        private int _index;
+        private float _chatTimer;
+        private float _cullTimer;
+        private Transform _skinChild;
+        private ProceduralHumanoid _humanoid;
+        private Vector3 _homeLocalPos;
+        private Quaternion _homeLocalRot;
+        private bool _shiftMode;
+        private bool _hasWalkTarget;
+        private Vector3 _walkTargetLocal;
+        private Vector3 _faceTargetLocal;
+
+        private static readonly string[] SimitLinesTr =
+        {
+            "Usta bir çıtır simit, bir de soğuk ayran alayım!",
+            "Sıcak simit kokusu ta caddeden geliyor!",
+            "Ayranlar buz gibi, ellerine sağlık!"
+        };
+        private static readonly string[] SimitLinesEn =
+        {
+            "One crispy simit and a cold ayran please!",
+            "That fresh sesame simit smells amazing!",
+            "Ice cold ayran and warm simit — perfect!"
+        };
+        private static readonly string[] BuskLinesTr =
+        {
+            "Harika çalıyorsun, bir türkü daha!",
+            "Mahalle şenlendi vallahi, bravo!"
+        };
+        private static readonly string[] BuskLinesEn =
+        {
+            "Awesome music, play another tune!",
+            "You brought the whole street to life!"
+        };
+
+        public void Configure(bool isSimit, int index)
+        {
+            _isSimit = isSimit;
+            _index = index;
+            _chatTimer = 6f + index * 5.5f;
+            _humanoid = GetComponent<ProceduralHumanoid>();
+            // Find the MixamoSkin child (never toggle all Renderer[] which would un-hide the blue procedural body!)
+            for (int c = 0; c < transform.childCount; c++)
+            {
+                Transform ch = transform.GetChild(c);
+                if (ch.name.StartsWith("MixamoSkin_", System.StringComparison.Ordinal))
+                {
+                    _skinChild = ch;
+                    break;
+                }
+            }
+            // If spawned over lake water, pull gently onto dry land beside the stand
+            if (WaterZone.TrySampleWater(transform.position, out _, out _))
+            {
+                transform.localPosition = new Vector3(0.4f + index * 0.85f, 0f, -1.25f);
+            }
+            _homeLocalPos = transform.localPosition;
+            _homeLocalRot = transform.localRotation;
+        }
+
+        public void SetShiftMode(bool active)
+        {
+            _shiftMode = active;
+            if (!active)
+            {
+                _hasWalkTarget = true;
+                _walkTargetLocal = _homeLocalPos;
+                _faceTargetLocal = Vector3.zero;
+            }
+        }
+
+        public void TeleportLocal(Vector3 localPos)
+        {
+            transform.localPosition = localPos;
+        }
+
+        public void WalkTo(Vector3 targetLocal, Vector3 faceLocal)
+        {
+            _walkTargetLocal = targetLocal;
+            _faceTargetLocal = faceLocal;
+            _hasWalkTarget = true;
+        }
+
+        public void PlayThankYouWave()
+        {
+            _humanoid?.PlayWave();
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode == null) return;
+
+            if (_hasWalkTarget)
+            {
+                Vector3 to = _walkTargetLocal - transform.localPosition;
+                to.y = 0f;
+                float dist = to.magnitude;
+                if (dist > 0.12f)
+                {
+                    Vector3 dir = to / dist;
+                    float step = Mathf.Min(dist, 2.35f * dt);
+                    transform.localPosition += dir * step;
+                    Quaternion want = Quaternion.LookRotation(dir, Vector3.up);
+                    transform.localRotation = Quaternion.Slerp(transform.localRotation, want, dt * 8f);
+                    _humanoid?.SetLocomotion(2.35f, true, 0f);
+                    _humanoid?.TickPose(dt);
+                }
+                else
+                {
+                    transform.localPosition = _walkTargetLocal;
+                    Vector3 face = _faceTargetLocal - transform.localPosition;
+                    face.y = 0f;
+                    if (face.sqrMagnitude > 0.01f)
+                    {
+                        transform.localRotation = Quaternion.Slerp(transform.localRotation, Quaternion.LookRotation(face.normalized, Vector3.up), dt * 9f);
+                    }
+                    _humanoid?.SetLocomotion(0f, true, 0f);
+                    _humanoid?.TickPose(dt);
+                    if (!_shiftMode && (transform.localPosition - _homeLocalPos).sqrMagnitude < 0.04f)
+                    {
+                        _hasWalkTarget = false;
+                    }
+                }
+            }
+
+            _cullTimer -= dt;
+            if (_cullTimer <= 0f)
+            {
+                _cullTimer = 0.7f;
+                bool show = _shiftMode || (transform.position - mode.ActiveWorldPosition).sqrMagnitude <= 44f * 44f;
+                if (_skinChild != null && _skinChild.gameObject.activeSelf != show)
+                {
+                    _skinChild.gameObject.SetActive(show);
+                }
+            }
+
+            if (_shiftMode) return;
+
+            _chatTimer -= dt;
+            if (_chatTimer <= 0f)
+            {
+                _chatTimer = UnityEngine.Random.Range(16f, 25f);
+                if ((transform.position - mode.ActiveWorldPosition).sqrMagnitude <= 12f * 12f)
+                {
+                    bool en = LocalizationService.IsEnglish;
+                    string[] pool = _isSimit ? (en ? SimitLinesEn : SimitLinesTr) : (en ? BuskLinesEn : BuskLinesTr);
+                    string who = _isSimit ? (en ? "Customer" : "Müşteri") : (en ? "Listener" : "Dinleyici");
+                    NpcSpeechBubbleManager.Say(transform, who, pool[(_index + UnityEngine.Random.Range(0, pool.Length)) % pool.Length], 3.2f, NpcBubbleMood.Friendly, 2.05f);
+                }
+            }
         }
     }
 }

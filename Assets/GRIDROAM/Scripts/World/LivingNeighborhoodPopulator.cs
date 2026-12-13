@@ -413,10 +413,10 @@ namespace OurWorld.World
             (Vector3 pos, float yaw, string name, string[] lines)[] vendors =
             {
                 (new Vector3(-12.0f, 0.16f, 134.5f), 180f, "Saat Kulesi Simitçisi", new[] { "Saat Kulesi meydanında taze çıtır simit var!", "Sabah simidi 10 TL, susamlı çıtır!" }),
-                (new Vector3(-24.3f, 0.06f, -21.8f), -60f, "Simitçi Kemal", new[] { "Maç arası sıcak simit al, enerjin dolsun!", "Halı sahada gol atan simidi kapar!" }),
+                (new Vector3(-23.7f, 0.06f, -21.8f), -60f, "Simitçi Kemal", new[] { "Maç arası sıcak simit al, enerjin dolsun!", "Halı sahada gol atan simidi kapar!" }),
                 (new Vector3(-22.4f, 0.06f,  69.2f),  90f, "Park Çaycısı", new[] { "Hamidiye Parkı'nda tavşan kanı çaylar taze!", "Buyur otur komşu, çayın hemen geliyor!" }),
-                (new Vector3(-164.0f, 0.06f, -5.2f), -90f, "Gölet Simitçisi", new[] { "Gölet manzarasında sıcak simit gibisi yok!", "Kuğular da simit kokusuna geliyor!" }),
-                (new Vector3( 36.0f, 0.06f, -71.8f), 180f, "Petrol Yolu Kestanecisi", new[] { "Közde sıcak kestane, akşam serinliğinde birebir!", "Petrol Yolu'ndan geçerken uğra komşu!" }),
+                (new Vector3(-163.3f, 0.06f, -5.2f), -90f, "Gölet Simitçisi", new[] { "Gölet manzarasında sıcak simit gibisi yok!", "Kuğular da simit kokusuna geliyor!" }),
+                (new Vector3( 33.2f, 0.06f, -71.8f), 180f, "Petrol Yolu Kestanecisi", new[] { "Közde sıcak kestane, akşam serinliğinde birebir!", "Petrol Yolu'ndan geçerken uğra komşu!" }),
                 (new Vector3(-10.0f, 0.06f,-119.5f), 180f, "Okul Önü Simitçisi", new[] { "Teneffüs zili çaldı, taze açma ve simit hazır!", "Aziziye'nin en çıtır simidi burada!" })
             };
             for (int v = 0; v < vendors.Length; v++)
@@ -434,10 +434,10 @@ namespace OurWorld.World
                 (new Vector3(-18.0f,   0.06f,   71.4f),  -90f, true),  // Hamidiye Parkı
                 (new Vector3(  8.0f,   0.16f,  134.8f),  180f, true),  // Fatih Saat Kulesi
                 (new Vector3( 10.2f,   0.16f,  135.4f),  180f, true),  // Fatih Saat Kulesi (clear of flowerbed)
-                (new Vector3( -1.62f,  0.04f,  -23.50f), -90f, false), // Spor Kompleksi OW_TeaGardenSet #1 right chair (yaw=0)
-                (new Vector3(  3.04f,  0.04f,  -23.77f), -72f, false), // Spor Kompleksi OW_TeaGardenSet #2 right chair (yaw=18)
-                (new Vector3(-164.42f, 0.05f,    8.08f),-175f, false), // Sultanbeyli Göleti OW_TeaGardenSet #1 right chair (yaw=-85)
-                (new Vector3(-164.58f, 0.05f,   12.28f), 175f, false), // Sultanbeyli Göleti OW_TeaGardenSet #2 right chair (yaw=-95)
+                (new Vector3( -2.20f,  0.04f,  -23.50f), -90f, true),  // Spor Kompleksi Havuz Önü (kendi ahşap sandalyesiyle!)
+                (new Vector3(  3.10f,  0.04f,  -23.77f), -72f, true),  // Spor Kompleksi Havuz Önü (kendi ahşap sandalyesiyle!)
+                (new Vector3(-164.42f, 0.05f,    8.08f),-175f, true),  // Sultanbeyli Göleti (kendi ahşap sandalyesiyle!)
+                (new Vector3(-164.58f, 0.05f,   12.28f), 175f, true),  // Sultanbeyli Göleti (kendi ahşap sandalyesiyle!)
                 (new Vector3( 49.2f,   0.06f,  -15.0f),  -90f, true),  // Hz. Osman Camii
                 (new Vector3( 168.0f,  0.06f,    5.5f),  180f, true),  // Aydos Çiftliği
                 (new Vector3(-21.5f,   0.04f, -181.55f),   0f, true),  // Kadife Kıraathanesi Table 1 (faces +Z table at -180.5)
@@ -481,6 +481,24 @@ namespace OurWorld.World
                 }
                 guestA.Partner = best;
             }
+        }
+
+        private static Vector3 NudgeClearOfSolidProps(Vector3 pos)
+        {
+            if (!Physics.CheckCapsule(pos + Vector3.up * 0.45f, pos + Vector3.up * 1.55f, 0.34f, ~0, QueryTriggerInteraction.Ignore))
+                return pos;
+
+            for (float r = 1.25f; r <= 2.4f; r += 0.55f)
+            {
+                for (int k = 0; k < 8; k++)
+                {
+                    float ang = k * (Mathf.PI * 0.25f);
+                    Vector3 cand = pos + new Vector3(Mathf.Cos(ang) * r, 0f, Mathf.Sin(ang) * r);
+                    if (!Physics.CheckCapsule(cand + Vector3.up * 0.45f, cand + Vector3.up * 1.55f, 0.34f, ~0, QueryTriggerInteraction.Ignore))
+                        return cand;
+                }
+            }
+            return pos;
         }
 
         private Material _teaChairWoodMat;
@@ -593,6 +611,11 @@ namespace OurWorld.World
                 // Spread NPCs cleanly along their route so they never clump at spawn!
                 float u = (index * 0.37f) % 1f;
                 startPos = Vector3.Lerp(route[0], route[1], u);
+            }
+            // Prevent any standing/walking NPC or street vendor from ever spawning INSIDE a simit cart, vending machine, or prop!
+            if (role != NpcRole.SeatedTeaGuest)
+            {
+                startPos = NudgeClearOfSolidProps(startPos);
             }
             hum.transform.position = startPos;
             hum.transform.rotation = Quaternion.Euler(0f, baseYaw, 0f);

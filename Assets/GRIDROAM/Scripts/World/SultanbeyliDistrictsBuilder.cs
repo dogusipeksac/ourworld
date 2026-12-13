@@ -463,7 +463,7 @@ namespace OurWorld.World
 
             // Main Boulevard & Central Pedestrian Kent Meydanı Plaza
             BuildRoadSegment(d, "Road_Abdurrahman_Main", new Vector3(180f, 0f, 174f), 10.5f, 92f, alongZ: false);
-            BuildSlab(d, "Abdurrahman_KentMeydani_Plaza", new Vector3(180f, 0.05f, 198f), new Vector3(54f, 0.10f, 36f), _plazaTravertineMat, solid: true);
+            BuildSlab(d, "Abdurrahman_KentMeydani_Plaza", new Vector3(180f, 0.068f, 198f), new Vector3(54f, 0.10f, 36f), _plazaTravertineMat, solid: true);
 
             // Illuminated Central Tiered Marble Fountain at (180, 196)
             BuildPlazaFountain(d, new Vector3(180f, 0.10f, 196f), radius: 4.4f);
@@ -518,7 +518,7 @@ namespace OurWorld.World
 
             // Erdoğan Caddesi East-West Commercial Avenue + North Spine
             BuildRoadSegment(d, "Road_ErdoganCd_Main", new Vector3(-6f, 0f, 276f), 11.0f, 108f, alongZ: false);
-            BuildSlab(d, "MehmetAkif_Metro_Plaza", new Vector3(-6f, 0.05f, 258f), new Vector3(38f, 0.10f, 18f), _plazaTravertineMat, solid: true);
+            BuildSlab(d, "MehmetAkif_Metro_Plaza", new Vector3(-6f, 0.068f, 258f), new Vector3(38f, 0.10f, 18f), _plazaTravertineMat, solid: true);
             BuildSlab(d, "ErdoganCd_Sidewalk_North", new Vector3(-6f, 0.05f, 284f), new Vector3(106f, 0.10f, 5.5f), _sidewalkMat, solid: true);
             BuildSlab(d, "ErdoganCd_Sidewalk_South", new Vector3(-6f, 0.05f, 268f), new Vector3(106f, 0.10f, 5.5f), _sidewalkMat, solid: true);
 
@@ -569,7 +569,7 @@ namespace OurWorld.World
             BuildWelcomeArch(d, new Vector3(-148f, 0f, 186f), -90f, "HASANPAŞA MAH.", "MİLLET PARKI & M5 METRO", _canopyPalette[3]);
 
             BuildRoadSegment(d, "Road_HasanpasaBlvd", new Vector3(-185f, 0f, 184f), 10.5f, 92f, alongZ: false);
-            BuildSlab(d, "Hasanpasa_Metro_Plaza", new Vector3(-158f, 0.05f, 174f), new Vector3(24f, 0.10f, 16f), _plazaTravertineMat, solid: true);
+            BuildSlab(d, "Hasanpasa_Metro_Plaza", new Vector3(-158f, 0.068f, 174f), new Vector3(24f, 0.10f, 16f), _plazaTravertineMat, solid: true);
 
             // Second M5 Metro Station (Hasanpaşa)
             BuildMetroStationEntrance(d, new Vector3(-158f, 0.10f, 171f), 0f, "M5 HASANPAŞA İSTASYONU");
@@ -623,7 +623,7 @@ namespace OurWorld.World
             BuildWelcomeArch(d, new Vector3(-148f, 0f, -186f), -90f, "BATTALGAZİ MAH.", "BOSNA BULVARI & SEMT PAZARI", _canopyPalette[1]);
 
             BuildRoadSegment(d, "Road_BosnaBlvd_Main", new Vector3(-185f, 0f, -170f), 11.0f, 92f, alongZ: false);
-            BuildSlab(d, "Battalgazi_Pazar_Plaza", new Vector3(-186f, 0.05f, -186f), new Vector3(44f, 0.10f, 22f), _sidewalkMat, solid: true);
+            BuildSlab(d, "Battalgazi_Pazar_Plaza", new Vector3(-186f, 0.068f, -186f), new Vector3(44f, 0.10f, 22f), _sidewalkMat, solid: true);
 
             // Vibrant Battalgazi Semt Pazarı — 8 Colorful Striped Canopies with Produce Crates!
             for (int row = 0; row < 2; row++)
@@ -874,13 +874,13 @@ namespace OurWorld.World
             BuildSlab(castle.transform, "AydosHill_Terrace1_Grass", new Vector3(0f, 0.8f, 0f), new Vector3(36f, 1.6f, 32f), _parkGrassMat, solid: true);
             BuildSlab(castle.transform, "AydosHill_Terrace2_Stone", new Vector3(0f, 2.2f, 0f), new Vector3(26f, 1.6f, 24f), _stoneFortressMat, solid: true);
 
-            // Smooth walkable stone approach ramp from West side (X=-23..X=-12, Y=0 -> Y=3.0m)
+            // Smooth walkable stone approach ramp from West side (X=-25.5..X=-10.3, Y=0 -> Y=3.15m directly onto courtyard!)
             GameObject ramp = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ramp.name = "Aydos_Castle_WalkRamp";
             ramp.transform.SetParent(castle.transform, false);
-            ramp.transform.localPosition = new Vector3(-18.5f, 1.40f, 0f);
-            ramp.transform.localRotation = Quaternion.Euler(0f, 0f, 14.5f);
-            ramp.transform.localScale = new Vector3(13.5f, 0.45f, 5.2f);
+            ramp.transform.localPosition = new Vector3(-17.8f, 1.48f, 0f);
+            ramp.transform.localRotation = Quaternion.Euler(0f, 0f, 12.2f);
+            ramp.transform.localScale = new Vector3(15.6f, 0.45f, 5.4f);
             SetupMeshMat(ramp, GetWorldTiledMaterial(_stoneDarkMat, ramp.transform.localScale), castShadows: false);
 
             // 2. Fortress Courtyard Floor at Y = 3.0m
@@ -1671,6 +1671,8 @@ namespace OurWorld.World
             BuildSignTextMesh(board.transform, new Vector3(0f, -0.26f, -0.14f), Quaternion.identity, line2, 0.07f, 30, new Color(0.96f, 0.90f, 0.65f));
         }
 
+        private static Material _sharedDistrictLetteringMat;
+
         private static void BuildSignTextMesh(Transform parent, Vector3 localPos, Quaternion rot, string text, float charSize, int fontSize, Color col)
         {
             GameObject go = new GameObject("SignText");
@@ -1685,6 +1687,22 @@ namespace OurWorld.World
             tm.alignment = TextAlignment.Center;
             tm.fontStyle = FontStyle.Bold;
             tm.color = col;
+
+            // Use depth-tested, backface-culled AtlasLettering shader so back-side arch text never bleeds through!
+            if (_sharedDistrictLetteringMat == null)
+            {
+                Shader ls = Resources.Load<Shader>("AtlasLettering");
+                if (ls != null && tm.font != null && tm.font.material != null)
+                {
+                    _sharedDistrictLetteringMat = new Material(ls) { name = "MAT_DistrictLettering" };
+                    _sharedDistrictLetteringMat.mainTexture = tm.font.material.mainTexture;
+                }
+            }
+            if (_sharedDistrictLetteringMat != null)
+            {
+                MeshRenderer mr = tm.GetComponent<MeshRenderer>();
+                if (mr != null) mr.sharedMaterial = _sharedDistrictLetteringMat;
+            }
         }
 
         private static InteractableTrigger BuildInvisibleInteractPoint(

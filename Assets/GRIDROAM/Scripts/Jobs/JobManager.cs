@@ -610,6 +610,7 @@ namespace OurWorld.Jobs
                 _taxiSeatedVehicle.SetPassengerSeated(false);
                 _taxiSeatedVehicle = null;
             }
+            OurWorld.World.IstanbulLivingTaxiSystem.Instance?.OnPlayerEndedTaxiJob();
             for (int i = 0; i < _spawnedLitter.Count; i++)
             {
                 if (_spawnedLitter[i] != null)
@@ -993,6 +994,7 @@ namespace OurWorld.Jobs
             _taxiWaveTimer = 2.0f;
 
             SetJobWaypoint(pickup, 5.5f);
+            OurWorld.World.IstanbulLivingTaxiSystem.EnsureInstance().OnPlayerStartedTaxiJob();
             RefreshJobHudText();
             PlayBlip();
             NotifyToast(LocalizationService.Tr("job.taxi.started", "Taksi çağrısı alındı! Bekleyen yolcuya sür."));
@@ -1706,6 +1708,7 @@ namespace OurWorld.Jobs
                 _taxiSeatedVehicle.SetPassengerSeated(false);
                 _taxiSeatedVehicle = null;
             }
+            OurWorld.World.IstanbulLivingTaxiSystem.Instance?.OnPlayerEndedTaxiJob();
             for (int i = 0; i < _spawnedLitter.Count; i++)
             {
                 if (_spawnedLitter[i] != null)

@@ -168,7 +168,60 @@ namespace OurWorld.World
                     SetPart("Part_Bipod", true);
                     break;
             }
+
+            // Apply realistic brushed gunmetal PBR normal map & authentic per-weapon material contrast (AK walnut wood, matte polymer, anodized steel!)
+            ApplyRealisticBaseWeaponFinish(gun, id);
             return gun;
+        }
+
+        private static Texture2D _gunmetalNormal;
+        private static void ApplyRealisticBaseWeaponFinish(GameObject gun, TacticalWeaponId id)
+        {
+            if (gun == null) return;
+            if (_gunmetalNormal == null) _gunmetalNormal = Resources.Load<Texture2D>("OurWorldTheme/Textures/metal_brushed_normal");
+
+            Renderer[] rends = gun.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rends.Length; i++)
+            {
+                Renderer r = rends[i];
+                if (r == null) continue;
+                string pn = r.gameObject.name;
+                if (pn.IndexOf("Hand", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    pn.IndexOf("Glove", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    pn.IndexOf("Arm", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+
+                Material m = r.material;
+                if (m == null) continue;
+
+                bool isWoodPart = id == TacticalWeaponId.RifleAk &&
+                    (pn.IndexOf("Stock", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     pn.IndexOf("Handguard", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     pn.IndexOf("Grip", System.StringComparison.OrdinalIgnoreCase) >= 0);
+                bool isOpticLens = pn.IndexOf("Optic", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                   pn.IndexOf("Scope", System.StringComparison.OrdinalIgnoreCase) >= 0;
+
+                if (isWoodPart)
+                {
+                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(0.42f, 0.22f, 0.11f));
+                    if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.05f);
+                    if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.38f);
+                }
+                else
+                {
+                    Color steel = id == TacticalWeaponId.SniperAwp
+                        ? new Color(0.18f, 0.24f, 0.18f) // Olive military AWP chassis
+                        : (id == TacticalWeaponId.CarbineM4S ? new Color(0.13f, 0.14f, 0.16f) : new Color(0.16f, 0.17f, 0.19f));
+                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", steel);
+                    if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", isOpticLens ? 0.55f : 0.78f);
+                    if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", isOpticLens ? 0.82f : 0.58f);
+                    if (_gunmetalNormal != null && m.HasProperty("_BumpMap"))
+                    {
+                        m.EnableKeyword("_NORMALMAP");
+                        m.SetTexture("_BumpMap", _gunmetalNormal);
+                        if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", 0.55f);
+                    }
+                }
+            }
         }
 
         public static readonly string[] SkinNamesTr =

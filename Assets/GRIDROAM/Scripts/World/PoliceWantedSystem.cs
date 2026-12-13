@@ -223,11 +223,22 @@ namespace OurWorld.World
                 return;
             }
 
-            _evadeDuration = 9f + stars * 2.0f;
+            _evadeDuration = 10f + stars * 2.5f;
             _evadeTimer = 0f;
             _inPoliceSight = true;
-            if (prev <= 0) _spawnCheckTimer = 0.25f;
+            if (PlayerModeController.Instance != null)
+            {
+                _lastSeenPos = PlayerModeController.Instance.ActiveWorldPosition;
+                _chasePos = _lastSeenPos;
+            }
+            if (prev <= 0) _spawnCheckTimer = 0.10f;
             WasLastClearByBusted = false;
+
+            // Immediately dispatch a real 155 POLİS cruiser so police visibly arrive right away!
+            if (_cruisers.Count == 0 && PlayerModeController.Instance != null)
+            {
+                TrySpawnPoliceCruiser(_lastSeenPos);
+            }
 
             if (announce && stars > prev)
             {
@@ -464,13 +475,20 @@ namespace OurWorld.World
             UpdateCruisers(dt, playerPos, playerDriving, redPhase);
             UpdateOfficers(dt, playerPos, playerDriving);
 
-            // 3. Evaluate Line-of-Sight & Evasion!
+            // 3. Evaluate Line-of-Sight & Evasion! (Never allow passive evasion before at least 1 real police unit is on scene!)
             _sightCheckTimer -= dt;
             if (_sightCheckTimer <= 0f)
             {
                 _sightCheckTimer = 0.45f;
-                float detectDist = playerCrouching ? 20f : (playerDriving ? 48f : 38f);
-                _inPoliceSight = CheckAnyPoliceSeesPlayer(playerPos, detectDist);
+                if (_cruisers.Count == 0 && _officers.Count == 0)
+                {
+                    _inPoliceSight = true;
+                }
+                else
+                {
+                    float detectDist = playerCrouching ? 20f : (playerDriving ? 48f : 40f);
+                    _inPoliceSight = CheckAnyPoliceSeesPlayer(playerPos, detectDist);
+                }
             }
 
             if (_inPoliceSight)
@@ -740,14 +758,14 @@ namespace OurWorld.World
 
         private void TrySpawnPoliceCruiser(Vector3 playerPos)
         {
-            // Prefer open cardinal avenue corridors (N/S/E/W + diagonals) at 18..34m so pursuit units ALWAYS arrive quickly!
+            // Prefer open road corridors at 15..28m so the 155 POLİS cruiser ALWAYS arrives visibly within seconds!
             float[] preferredAngles = { 0f, 90f, 180f, 270f, 45f, 135f, 225f, 315f };
-            for (int attempt = 0; attempt < 22; attempt++)
+            for (int attempt = 0; attempt < 28; attempt++)
             {
                 float ang = attempt < preferredAngles.Length
                     ? (preferredAngles[(attempt + UnityEngine.Random.Range(0, 4)) % preferredAngles.Length] * Mathf.Deg2Rad)
                     : UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-                float dist = UnityEngine.Random.Range(18f, 34f);
+                float dist = attempt < 18 ? UnityEngine.Random.Range(15f, 28f) : UnityEngine.Random.Range(11f, 20f);
                 Vector3 cand = new Vector3(
                     Mathf.Clamp(playerPos.x + Mathf.Cos(ang) * dist, -400f, 400f),
                     0.08f,
@@ -759,7 +777,7 @@ namespace OurWorld.World
                 if (Physics.Raycast(cand + Vector3.up * 16f, Vector3.down, out RaycastHit gHit, 22f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
-                    if (gHit.point.y > 1.5f || gHit.normal.y < 0.78f) continue;
+                    if (gHit.point.y > 1.8f || gHit.normal.y < 0.75f) continue;
                     cand.y = gHit.point.y + 0.04f;
                 }
 
@@ -767,14 +785,15 @@ namespace OurWorld.World
                 facePlayer.y = 0f;
                 Quaternion rot = facePlayer.sqrMagnitude > 0.1f ? Quaternion.LookRotation(facePlayer.normalized, Vector3.up) : Quaternion.identity;
 
-                if (Physics.CheckBox(cand + Vector3.up * 1.15f, new Vector3(1.10f, 0.72f, 2.25f), rot,
+                Vector3 boxHalf = attempt < 18 ? new Vector3(1.05f, 0.70f, 2.15f) : new Vector3(0.85f, 0.62f, 1.75f);
+                if (Physics.CheckBox(cand + Vector3.up * 1.15f, boxHalf, rot,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
                     continue;
                 }
 
-                // Prefer clear corridor on first 10 attempts; relax afterwards so tight streets never block police arrival
-                if (attempt < 10 && Physics.SphereCast(cand + Vector3.up * 1.0f, 0.85f, facePlayer.normalized, out _, 7.0f,
+                // Prefer clear corridor on first 8 attempts; relax afterwards so tight streets never block police arrival
+                if (attempt < 8 && Physics.SphereCast(cand + Vector3.up * 1.0f, 0.80f, facePlayer.normalized, out _, 6.0f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
                     continue;
@@ -782,6 +801,12 @@ namespace OurWorld.World
 
                 BuildPoliceCruiserObject(cand, rot);
                 return;
+            }
+
+            // Ultimate indoor/tight-alley fallback: dispatch a foot officer right nearby so police ALWAYS confront the player!
+            if (_officers.Count == 0)
+            {
+                TrySpawnFootOfficerNearby(playerPos);
             }
         }
 
@@ -885,10 +910,12 @@ namespace OurWorld.World
                 }
             }
 
-            // Roof Flashing Red/Blue Lightbar!
+            // Roof Flashing Red/Blue Lightbar + Crisp "POLİS 155" side lettering!
             CreateCarPart("LightbarBase", root.transform, new Vector3(0f, 1.54f, -0.15f), new Vector3(1.22f, 0.08f, 0.28f), _wheelDarkMat);
             Renderer redR = CreateCarPart("StrobeRed", root.transform, new Vector3(-0.34f, 1.62f, -0.15f), new Vector3(0.46f, 0.14f, 0.24f), _redLitMat);
             Renderer blueR = CreateCarPart("StrobeBlue", root.transform, new Vector3( 0.34f, 1.62f, -0.15f), new Vector3(0.46f, 0.14f, 0.24f), _blueLitMat);
+            AddPoliceLabel(root.transform, "PolisLabel_L", new Vector3(-0.985f, 0.64f, 0.05f), Quaternion.Euler(0f, 90f, 0f));
+            AddPoliceLabel(root.transform, "PolisLabel_R", new Vector3( 0.985f, 0.64f, 0.05f), Quaternion.Euler(0f, -90f, 0f));
 
             GameObject lightGo = new GameObject("StrobePointLight");
             lightGo.transform.SetParent(root.transform, false);
@@ -924,6 +951,22 @@ namespace OurWorld.World
             });
         }
 
+        private static void AddPoliceLabel(Transform parent, string name, Vector3 localPos, Quaternion localRot)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot;
+            TextMesh tm = go.AddComponent<TextMesh>();
+            tm.text = "POLİS 155";
+            tm.fontSize = 36;
+            tm.characterSize = 0.052f;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.fontStyle = FontStyle.Bold;
+            tm.color = Color.white;
+        }
+
         private static Renderer CreateCarPart(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat)
         {
             GameObject p = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -951,6 +994,7 @@ namespace OurWorld.World
             if (template == null) return;
 
             ProceduralHumanoid hum = ProceduralHumanoid.CloneVisible(template, transform);
+            hum.gameObject.SetActive(true);
             hum.name = $"PoliceOfficer_{_officers.Count + 1:00}";
             hum.transform.position = spawnPos;
             hum.transform.localScale = Vector3.one * 1.03f;
@@ -964,31 +1008,53 @@ namespace OurWorld.World
             cap.center = new Vector3(0f, 0.88f, 0f);
             Rigidbody rb = WorldPhysicsSolidifier.EnsureKinematicRigidbody(hum.gameObject);
 
-            // Style in crisp Turkish Police Navy Uniform + Peaked Cap + Badge
-            Renderer[] rends = hum.GetComponentsInChildren<Renderer>(true);
-            for (int r = 0; r < rends.Length; r++)
+            // Attach Mixamo 3D rig FIRST in deep Turkish Emniyet Police Navy uniform!
+            MixamoNpcSkin skin = MixamoNpcSkin.TryAttach(hum, CharacterArchetype.Worker, new Color(0.05f, 0.10f, 0.24f), leatherCoat: false, tintStrength: 0.96f);
+
+            // Attach unmistakable Istanbul Police 155 tactical gear directly onto the Mixamo bones
+            // (Peaked Officer Kep Cap + Gold Badge, Reflective POLİS Tactical Vest, Shoulder Beacon & Baton in RightHand!)
+            Animator mixAnim = skin != null ? skin.GetComponentInChildren<Animator>(true) : null;
+            Transform headBone = (mixAnim != null && mixAnim.isHuman) ? mixAnim.GetBoneTransform(HumanBodyBones.Head) : hum.HeadPivot;
+            Transform chestBone = (mixAnim != null && mixAnim.isHuman)
+                ? (mixAnim.GetBoneTransform(HumanBodyBones.UpperChest) ?? mixAnim.GetBoneTransform(HumanBodyBones.Chest))
+                : hum.SpinePivot;
+            Transform rHandBone = (mixAnim != null && mixAnim.isHuman) ? mixAnim.GetBoneTransform(HumanBodyBones.RightHand) : hum.RightElbowPivot;
+
+            if (headBone != null)
             {
-                Material[] ms = rends[r].sharedMaterials;
-                bool changed = false;
-                for (int m = 0; m < ms.Length; m++)
-                {
-                    if (ms[m] != null && (ms[m].name.Contains("MAT_Char_Shirt") || ms[m].name.Contains("MAT_Char_Pants")))
-                    {
-                        ms[m] = _officerUniformMat;
-                        changed = true;
-                    }
-                }
-                if (changed) rends[r].sharedMaterials = ms;
+                GameObject capRoot = new GameObject("PoliceGear_Cap");
+                capRoot.transform.SetParent(headBone, false);
+                capRoot.transform.localPosition = new Vector3(0f, 0.145f, 0.01f);
+                // Peaked Navy Police Kep Cap + Shiny Black Visor + Reflective Band + Gold Emniyet Emblem
+                CreateCarPart("PoliceGear_CapCrown", capRoot.transform, new Vector3(0f, 0.045f, -0.01f), new Vector3(0.22f, 0.085f, 0.23f), _officerUniformMat);
+                CreateCarPart("PoliceGear_CapBand", capRoot.transform, new Vector3(0f, 0.015f, -0.01f), new Vector3(0.226f, 0.022f, 0.236f), _stripeBlueMat);
+                CreateCarPart("PoliceGear_CapVisor", capRoot.transform, new Vector3(0f, 0.00f, 0.125f), new Vector3(0.19f, 0.018f, 0.11f), _wheelDarkMat);
+                CreateCarPart("PoliceGear_CapBadge", capRoot.transform, new Vector3(0f, 0.050f, 0.112f), new Vector3(0.048f, 0.048f, 0.016f), _goldBadgeMat);
             }
 
-            if (hum.HeadPivot != null)
+            if (chestBone != null)
             {
-                CreateCarPart("PolisCap", hum.HeadPivot, new Vector3(0f, 0.19f, 0.01f), new Vector3(0.25f, 0.09f, 0.27f), _officerUniformMat);
-                CreateCarPart("PolisBadge", hum.HeadPivot, new Vector3(0f, 0.21f, 0.14f), new Vector3(0.05f, 0.05f, 0.02f), _goldBadgeMat);
+                GameObject vestRoot = new GameObject("PoliceGear_Vest");
+                vestRoot.transform.SetParent(chestBone, false);
+                vestRoot.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+                // Tactical Police Vest + Reflective Stripes + Gold Chest Badge + Shoulder Beacon + Crisp "POLİS" Text!
+                CreateCarPart("PoliceGear_VestCore", vestRoot.transform, Vector3.zero, new Vector3(0.36f, 0.34f, 0.25f), _officerUniformMat);
+                CreateCarPart("PoliceGear_StripeF", vestRoot.transform, new Vector3(0f, -0.06f, 0.130f), new Vector3(0.35f, 0.045f, 0.012f), _blueLitMat);
+                CreateCarPart("PoliceGear_StripeB", vestRoot.transform, new Vector3(0f, -0.06f, -0.130f), new Vector3(0.35f, 0.045f, 0.012f), _blueLitMat);
+                CreateCarPart("PoliceGear_GoldStar", vestRoot.transform, new Vector3(-0.09f, 0.07f, 0.132f), new Vector3(0.055f, 0.055f, 0.014f), _goldBadgeMat);
+                CreateCarPart("PoliceGear_Beacon", vestRoot.transform, new Vector3(0.14f, 0.15f, 0.06f), new Vector3(0.045f, 0.045f, 0.045f), _redLitMat);
+                AddPolicePatchText(vestRoot.transform, "PoliceGear_TxtBack", "POLİS", new Vector3(0f, 0.06f, -0.136f), Quaternion.identity, 0.022f);
+                AddPolicePatchText(vestRoot.transform, "PoliceGear_TxtFront", "POLİS", new Vector3(0.05f, 0.06f, 0.136f), Quaternion.Euler(0f, 180f, 0f), 0.016f);
             }
-            // Visible Police Baton (Cop) held by the officer during pursuit & melee strikes
-            CreateCarPart("PolisCop", hum.transform, new Vector3(0.32f, 0.92f, 0.26f), new Vector3(0.055f, 0.055f, 0.52f), _wheelDarkMat);
-            MixamoNpcSkin.TryAttach(hum, CharacterArchetype.Worker, new Color(0.09f, 0.16f, 0.34f), leatherCoat: false, tintStrength: 0.88f);
+
+            if (rHandBone != null)
+            {
+                GameObject batonRoot = new GameObject("PoliceGear_Baton");
+                batonRoot.transform.SetParent(rHandBone, false);
+                batonRoot.transform.localPosition = new Vector3(0f, 0.02f, 0.18f);
+                CreateCarPart("PoliceGear_BatonShaft", batonRoot.transform, Vector3.zero, new Vector3(0.036f, 0.036f, 0.48f), _wheelDarkMat);
+                CreateCarPart("PoliceGear_BatonRing", batonRoot.transform, new Vector3(0f, 0f, -0.14f), new Vector3(0.044f, 0.044f, 0.04f), _blueLitMat);
+            }
 
             bool en = LocalizationService.IsEnglish;
             NpcSpeechBubbleManager.Say(hum.transform, en ? "Police Officer" : "Polis Memuru",
@@ -1003,6 +1069,29 @@ namespace OurWorld.World
             });
         }
 
+        private static void AddPolicePatchText(Transform parent, string name, string text, Vector3 localPos, Quaternion localRot, float charSize)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot;
+            TextMesh tm = go.AddComponent<TextMesh>();
+            Font f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (f != null)
+            {
+                tm.font = f;
+                MeshRenderer mr = go.GetComponent<MeshRenderer>();
+                if (mr != null) mr.sharedMaterial = f.material;
+            }
+            tm.text = text;
+            tm.fontSize = 48;
+            tm.fontStyle = FontStyle.Bold;
+            tm.characterSize = charSize;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.color = Color.white;
+        }
+
         private void UpdateOfficers(float dt, Vector3 playerPos, bool playerDriving)
         {
             bool anyCloseBuster = false;
@@ -1015,6 +1104,7 @@ namespace OurWorld.World
                     _officers.RemoveAt(i);
                     continue;
                 }
+                if (!o.Root.activeSelf) o.Root.SetActive(true);
 
                 Transform tr = o.Root.transform;
                 Vector3 pos = tr.position;
@@ -1065,10 +1155,10 @@ namespace OurWorld.World
                 {
                     o.PendingPunchTimer -= dt;
                     o.Humanoid?.SetLocomotion(0f, true, 0f);
-                    if (o.PendingPunchTimer <= 0f && realFlatDist <= 2.35f && !playerDriving)
+                    if (o.PendingPunchTimer <= 0f && realFlatDist <= 2.45f && !playerDriving)
                     {
                         bool en = LocalizationService.IsEnglish;
-                        float batonDmg = 14f + _wantedLevel * 4f; // 1★=18, 2★=22, 3★=26 dmg
+                        float batonDmg = 18f + _wantedLevel * 4f; // 1★=22, 2★=26, 3★=30 dmg
                         PlayerNeedsController.Instance?.TakeDamage(batonDmg, pos, en ? "Police Officer" : "Polis Memuru", heavyHit: true);
                         GameFeelAudio.SpawnBurst(playerPos + Vector3.up * 1.25f, new Color(0.24f, 0.62f, 1.0f), count: 8, spread: 0.42f);
                     }
@@ -1077,7 +1167,7 @@ namespace OurWorld.World
 
                 if (flatDist > 1.65f)
                 {
-                    float chaseSpd = 4.75f + _wantedLevel * 0.22f;
+                    float chaseSpd = 5.15f + _wantedLevel * 0.25f;
                     Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, dir, 2.0f, 0.30f, avoidPlayer: false);
                     Vector3 pRef = steer;
                     NpcSmartNavigation.MoveActorSafely(tr, o.Rb, steer * (chaseSpd * dt), ref pRef, false, 0.30f);
@@ -1086,15 +1176,15 @@ namespace OurWorld.World
                 else
                 {
                     o.Humanoid?.SetLocomotion(0f, true, 0f);
-                    if (!playerDriving && realFlatDist <= 2.15f)
+                    if (!playerDriving && realFlatDist <= 2.25f)
                     {
                         // Officers actively strike with baton at ALL wanted levels (1★-3★) to knock out & arrest the suspect!
                         if (o.PunchCooldown <= 0f)
                         {
-                            o.PunchCooldown = 1.15f;
-                            o.PendingPunchTimer = 0.22f;
+                            o.PunchCooldown = 1.05f;
+                            o.PendingPunchTimer = 0.20f;
                             o.Humanoid?.PlayPunch();
-                            if (UnityEngine.Random.value < 0.35f)
+                            if (UnityEngine.Random.value < 0.40f)
                             {
                                 bool en = LocalizationService.IsEnglish;
                                 NpcSpeechBubbleManager.Say(tr, en ? "Police Officer" : "Polis Memuru",

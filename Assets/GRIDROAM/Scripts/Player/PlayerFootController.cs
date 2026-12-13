@@ -709,19 +709,32 @@ namespace OurWorld.Player
                 }
             }
 
+            float planarSpd = _planarVelocity.magnitude;
+            bool isRunningStrike = planarSpd > 0.65f;
+
             int step = _comboResetTimer > 0f ? _comboStep : 0;
+            if (isRunningStrike && step == 2) step = 0; // Running strikes stay snappy upper-body jabs/crosses
             _comboStep = (step + 1) % 3;
             _comboResetTimer = 1.25f;
             _punchCooldown = step == 2 ? 0.56f : (step == 1 ? 0.36f : 0.28f);
 
             if (humanoid != null)
             {
-                humanoid.PlayCombatMove(step);
+                humanoid.PlayCombatMove(step, movingUpperBodyOnly: isRunningStrike);
             }
-            TryTriggerMixamoAnimator(PunchTrigHash);
 
-            // Natural forward weight transfer during strike
-            _combatLungeVelocity = transform.forward * (step == 2 ? 3.8f : (step == 1 ? 2.6f : 1.9f));
+            if (isRunningStrike)
+            {
+                // Running punch: keep Mixamo's mocap legs running naturally (do NOT trigger full-body standing Punch clip
+                // which freezes legs while sliding!) and add only a subtle forward strike impulse.
+                _combatLungeVelocity = transform.forward * 0.75f;
+            }
+            else
+            {
+                // Stationary punch: trigger full-body Mixamo combat stance & controlled forward weight transfer.
+                TryTriggerMixamoAnimator(PunchTrigHash);
+                _combatLungeVelocity = transform.forward * (step == 2 ? 2.4f : (step == 1 ? 1.8f : 1.3f));
+            }
 
             if (_footstepAudio != null && _sharedPunchWhooshClip != null)
             {
@@ -1847,7 +1860,8 @@ namespace OurWorld.Player
             }
 
             // Safety net: never allow falling below Bosphorus seabed (-3.5m)
-            if (transform.position.y < -3.5f)
+            // Allow walking cleanly inside Atlas AVM's B1 Underground Parking Garage (y = -4.60m) & deep lake (-3.50m)!
+            if (transform.position.y < -9.5f)
             {
                 Vector3 safePos = new Vector3(
                     Mathf.Clamp(transform.position.x, -416f, 416f),

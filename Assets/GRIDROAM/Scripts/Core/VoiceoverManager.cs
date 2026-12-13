@@ -322,6 +322,23 @@ namespace OurWorld.Core
 
         private static SpeakerVoiceBand ClassifySpeakerVoice(string speakerName, Transform speaker)
         {
+            // 1. Ground truth: match the actual visible 3D Mixamo character model!
+            // Prevents male 3D NPCs from ever playing female voices (and vice versa).
+            if (speaker != null)
+            {
+                OurWorld.Player.MixamoNpcSkin skin = speaker.GetComponentInParent<OurWorld.Player.MixamoNpcSkin>()
+                    ?? speaker.GetComponentInChildren<OurWorld.Player.MixamoNpcSkin>();
+                if (skin != null)
+                {
+                    if (skin.IsFemaleModel)
+                    {
+                        return skin.IsElderModel ? SpeakerVoiceBand.ElderFemale : SpeakerVoiceBand.YoungFemale;
+                    }
+                    return skin.IsElderModel ? SpeakerVoiceBand.ElderMale : SpeakerVoiceBand.YoungMale;
+                }
+            }
+
+            // 2. Fallback to speaker name tokens when no 3D MixamoNpcSkin is attached
             if (!string.IsNullOrEmpty(speakerName))
             {
                 string low = speakerName.Replace('İ', 'i').Replace('I', 'ı').ToLowerInvariant();
@@ -335,16 +352,14 @@ namespace OurWorld.Core
             {
                 string goLow = speaker.name.ToLowerInvariant();
                 if (goLow.Contains("female") || goLow.Contains("ayse") || goLow.Contains("elif") ||
-                    goLow.Contains("selin") || goLow.Contains("defne") || goLow.Contains("pharmacist"))
+                    goLow.Contains("selin") || goLow.Contains("defne") || goLow.Contains("ayla") ||
+                    goLow.Contains("pharmacist"))
                 {
-                    return goLow.Contains("elder") || goLow.Contains("ayse")
+                    return goLow.Contains("elder") || goLow.Contains("ayse") || goLow.Contains("ayla")
                         ? SpeakerVoiceBand.ElderFemale
                         : SpeakerVoiceBand.YoungFemale;
                 }
-
-                // Deterministic gender/age variety for unnamed crowd/spectator NPCs so each individual stays consistent
-                int hash = speaker.GetHashCode() & 0x7FFFFFFF;
-                return (hash % 2 == 0) ? SpeakerVoiceBand.YoungFemale : SpeakerVoiceBand.YoungMale;
+                return SpeakerVoiceBand.YoungMale;
             }
 
             return SpeakerVoiceBand.Unknown;

@@ -1,74 +1,63 @@
 {
-  "version": "1.0.23",
-  "buildCode": 23,
-  "headerTr": "ARENA BUTONLARI, ATM TAMİRİ & GECE YARIŞI DÜZELTMELERİ · v1.0.23",
-  "headerEn": "ARENA CONTROLS, ATM REPAIR & NIGHT RACE FIXES · v1.0.23",
+  "version": "1.0.24",
+  "buildCode": 24,
+  "headerTr": "ATLAS AVM 2.0, CANLI TAKSİ/İETT, BALIKÇI & DEV DÜZELTMELER · v1.0.24",
+  "headerEn": "ATLAS MALL 2.0, LIVE TAXI/BUS, FISHMONGER & MAJOR FIXES · v1.0.24",
   "items": [
     {
-      "id": "arena_controls_atm_races_v23",
-      "category": "mechanic",
-      "requestedBy": "Topluluk",
-      "titleTr": "Arena Sonrası Butonlar, ATM'den Tamir & Gece Yarışı Düzeltmeleri!",
-      "titleEn": "Post-Arena Controls, ATM Repair & Night Race Fixes!",
-      "descriptionTr": "4v4 Taktik Arena sonrasında kaybolan Koşma/Zıplama butonları düzeltildi; ATM'den harçlık sonrası tek dokunuşla tamir + yakıt eklendi; Fatih gece yarışı parkuru, drift ödülleri ve etkileşim önceliği iyileştirildi.",
-      "descriptionEn": "Fixed Sprint/Jump buttons disappearing after the 4v4 Tactical Arena, added one-tap repair + fuel at ATMs after your stipend, and improved the Fatih night race course, drift rewards and interaction targeting.",
-      "tagsTr": [ "Arena Butonları", "ATM Tamir + Yakıt", "Gece Yarışı" ],
-      "tagsEn": [ "Arena Controls", "ATM Repair + Fuel", "Night Races" ]
-    },
-    {
-      "id": "story_missions_stability_v22",
-      "category": "mechanic",
-      "requestedBy": "Topluluk",
-      "titleTr": "Hikâye Diyalog Seçim Butonları, Görev Akışı & Polis Gizlenme İyileştirmeleri!",
-      "titleEn": "Story Dialogue Choice UI, Mission Flow & Stealth Polish!",
-      "descriptionTr": "Final ve hikâye diyaloglarındaki seçim ekranları eklendi; telefonla araç çağırma/görev yeniden başlatma ışınlanması, polis takibinden ara sokakta saklanma, çete çatışmalarında hedef önceliği ile araç/karakter materyal parlaması düzeltildi.",
-      "descriptionEn": "Added interactive dialogue choice buttons for story finales, fixed vehicle teleporting on car call & mission retries, improved police line-of-sight stealth, balanced gang combat targeting, and fixed vehicle/NPC material shading.",
-      "tagsTr": [ "Diyalog Seçimleri", "Görev & Polis Düzeltmeleri", "Görsel & Performans" ],
-      "tagsEn": [ "Dialogue Choices", "Mission & Stealth Fixes", "Visuals & Stability" ]
-    },
-    {
-      "id": "cartographic_map_overhaul",
-      "category": "visual",
-      "requestedBy": "ahmet",
-      "titleTr": "Yepyeni GTA Tarzı Kartografik Harita, Zoom/Kaydırma & GPS Rota Çizgisi!",
-      "titleEn": "All-New Dark Cartographic Map, Zoom/Pan & Street GPS Route Line!",
-      "descriptionTr": "7 mahallenin tamamı, Sultanbeyli Göleti, Aydos Çiftliği, M5 Metro hattı ve tüm sokaklar yüksek çözünürlüklü koyu kartografik haritada! Minimap'e dokunarak tam haritayı aç, yakınlaştır/kaydır, Hızlı Bölgeler'den tek tıkla GPS rotası çiz.",
-      "descriptionEn": "All 7 districts, Sultanbeyli Lake, Aydos Farm, M5 Metro line, and real streets rendered in crisp dark cartography! Tap the minimap to open the full zoom/pan map with road-following GPS routes and quick-jump regions.",
-      "tagsTr": [ "7 Mahalle Tam Harita", "Zoom & Kaydırma", "GPS Rota Çizgisi" ],
-      "tagsEn": [ "Full 7-District Map", "Zoom & Pan", "GPS Route Line" ]
-    },
-    {
-      "id": "istanbul_iett_bus_131s",
+      "id": "atlas_mall_fitting_food_b1_v24",
       "category": "world",
-      "requestedBy": "Ali Buğra",
-      "titleTr": "Mahallemizde 131S İETT Belediye Otobüsü (Bin veya Şoför Ol)!",
-      "titleEn": "131S Istanbul İETT Municipal City Bus (Ride or Drive)!",
-      "descriptionTr": "6 camlı İETT durağı ve mahallede sürekli ring atan ikonik sarı İETT otobüsü eklendi! İstanbulkart (10 ₺) ile yolcu olarak gez ya da direksiyona geçip duraklardan yolcu toplayarak +55–85 ₺/durak kazan!",
-      "descriptionEn": "6 glass İETT bus shelters and an iconic yellow city bus cruising the main avenues! Hop on as a passenger (10 ₺) or take the wheel as an İETT driver to open doors at stops and earn +55–85 ₺ per stop.",
-      "tagsTr": [ "131S Ring Hattı", "6 İETT Durağı", "Yolcu & Şoför Modu" ],
-      "tagsEn": [ "131S Ring Line", "6 Bus Shelters", "Passenger & Driver" ]
+      "requestedBy": "Topluluk",
+      "titleTr": "Atlas AVM 2.0: Soyunma Kabini, Panoramik Yemek Katı & B1 Kapalı Otopark!",
+      "titleEn": "Atlas Mall 2.0: Fitting Rooms, Rooftop Food Court & B1 Underground Garage!",
+      "descriptionTr": "AVM içi mermer, pirinç ve 3 katlı avizeyle yenilendi! Mağazalarda soyunma kabinine girip 360° aynada kıyafet dene ve beğenirsen al. 4. kat yemek terasında sipariş verip tepsinle masaya oturarak ye; arabanı geniş arka otoparka veya rampadan inip B1 kapalı yeraltı otoparkına park et!",
+      "descriptionEn": "Redesigned mall interior with marble, brass trims & a 3-tier chandelier! Step into 3D fitting rooms to spin 360° in the mirror and buy outfits, order food on the 4th-floor rooftop terrace and eat at tables, or drive down the ramp into the B1 covered underground garage!",
+      "tagsTr": [ "Soyunma Kabini & Ayna", "Teras Yemek Katı", "B1 Kapalı Otopark" ],
+      "tagsEn": [ "3D Fitting Room", "Rooftop Food Court", "B1 Underground Garage" ]
     },
     {
-      "id": "open_world_gang_turfs",
+      "id": "live_bus_taxi_dealership_v24",
       "category": "mechanic",
-      "requestedBy": "İG Dunuzixqw",
-      "titleTr": "Açık Dünya Mahalle Çeteleri & Bölge Savaşları (4 Rakip Çete)!",
-      "titleEn": "Open-World Neighborhood Gangs & Turf Wars (4 Rival Crews)!",
-      "descriptionTr": "Kuzgunlar, Mimar Sinan Kurtları, Metro Gölge ve Aydos Demir Yumruk bölgelerine meydan oku! 2 dalgalı bölge savaşında lideri yen, bayrağı zümrüte çevir, kendi mahalle ekibini kur ve saatlik pasif gelir topla!",
-      "descriptionEn": "Challenge 4 rival Sultanbeyli gangs across the city! Defeat 2-wave turf wars & gang bosses to flip territories to your crew, spawn friendly guards, earn instant bounties, and collect hourly tribute.",
-      "tagsTr": [ "4 Rakip Çete", "2 Dalgalı Boss Savaşı", "Pasif Bölge Geliri" ],
-      "tagsEn": [ "4 Rival Gangs", "2-Wave Boss Wars", "Hourly Tribute" ]
+      "requestedBy": "Topluluk",
+      "titleTr": "1. Şahıs İETT Otobüs, Canlı Sarı Taksi, 3D Oto Galeri & Detaylı Modifiye!",
+      "titleEn": "1st-Person İETT Bus, Live Yellow Taxi, 3D Dealership & Tuning 2.0!",
+      "descriptionTr": "131S İETT otobüsünü 1. şahıs kokpitten sür, yolcular İstanbulkart basarak binsin! Şehirde dolaşan canlı Sarı Taksiye (34 TKS 131) binip şoför ol. 3D Oto Galeride araçları 360° incele, kaza cezalı test sürüşüne çık; atölyede interaktif 3D tamir ve Stage 1–3 modifiye yap!",
+      "descriptionEn": "Drive the 131S İETT bus from a 1st-person cockpit while passengers tap Istanbulkart! Hop into the roaming Yellow Taxi (34 TKS 131) for taxi shifts, inspect & test-drive cars in the 3D dealership with crash fines, and enjoy hands-on 3D repair + Stage 1–3 tuning!",
+      "tagsTr": [ "1. Şahıs İETT Otobüs", "Canlı Sarı Taksi", "3D Galeri & Modifiye" ],
+      "tagsEn": [ "1st-Person Bus", "Live Yellow Taxi", "3D Dealership & Tuning" ]
     },
     {
-      "id": "park_table_tennis",
+      "id": "fishmonger_deep_lake_2story_v24",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Sultanbeyli Balıkçısı, Derin Gölet Sualtı Balıkları & 2 Katlı Evler!",
+      "titleEn": "Sultanbeyli Fishmonger, Deep Lake Underwater Fish & 2-Story Houses!",
+      "descriptionTr": "Gölet iskelesinde tuttuğun balıkları Sultanbeyli Balıkçısı'nın buzlu 3D tezgahına ver; mahalleli müşteriler gelip satın alsın, +%35 kârla paranı kasadan topla! Gölet 3.5 m derinleştirilip sualtı balıkları ve gerçekçi yüzme eklendi. Dışarıdan 2 katlı görünen tüm girilebilir evlere ahşap merdiven ve 2. kat eklendi!",
+      "descriptionEn": "Deliver caught fish to the iced 3D counter at Sultanbeyli Fishmonger—live NPC customers buy them for +35% retail profit! Sultanbeyli Lake now features 3.5m depth, 3D underwater fish schools & realistic underwater fog, plus all 2-story walk-in houses now have stairs & furnished 2nd floors!",
+      "tagsTr": [ "Balıkçı Dükkanı", "Derin Gölet & Yüzme", "2 Katlı Evler" ],
+      "tagsEn": [ "Fishmonger Shop", "Deep Lake & Fish", "2-Story Interiors" ]
+    },
+    {
+      "id": "tactical_arena_police_sports_v24",
       "category": "mechanic",
-      "requestedBy": "Topluluk Oyuncusu",
-      "titleTr": "Hamidiye Parkı'nda Açık Hava Masa Tenisi (Ping-Pong)!",
-      "titleEn": "Outdoor Park Table Tennis (Ping-Pong) Mini-Game!",
-      "descriptionTr": "Hamidiye Çay Bahçesi & Parkı'na 3B masa tenisi masası eklendi! A/D veya joystick ile konumlan, zamanlamayı tutturup Altın Smash çak, 7 sayılık maçı kazanıp +95 ₺ ödül al.",
-      "descriptionEn": "A brand-new 3D outdoor ping-pong table at Hamidiye Park! Position with A/D or joystick, time your Golden Smash winners, and win first-to-7 matches for +95 ₺.",
-      "tagsTr": [ "7 Sayılık Maç", "Altın Smash", "Gerçekçi Tik-Tak Ses" ],
-      "tagsEn": [ "First to 7", "Golden Smash", "Crisp Ping-Pong Audio" ]
+      "requestedBy": "Topluluk",
+      "titleTr": "4v4 CS Tarzı Arena 2.0, Gerçek Polis Üniforması & 5 Spor İyileştirmesi!",
+      "titleEn": "4v4 Tactical Arena 2.0, Police Uniforms & 5-Sport Polish!",
+      "descriptionTr": "4v4 Arena 1.34× büyütülüp PBR dokularla yenilendi; elde silah skinleri, duvar arkası ateş engeli ve haritada aktif hücum/strafe yapan botlar eklendi. Polis memurları artık kep, POLİS yeleği ve coplarıyla görünür halde takip edip hapse atar. Futbol, basketbol (smaç!), yüzme, voleybol ve tenis geliştirildi!",
+      "descriptionEn": "Expanded 4v4 Arena by 1.34× with full PBR textures, visible weapon skins, anti-wallbang checks, and aggressively flanking/strafing bots. Fixed invisible police—officers now chase in full Istanbul Police gear & baton. Upgraded Football, Basketball (auto-dunk!), Swimming, Volleyball & Tennis!",
+      "tagsTr": [ "4v4 Aktif Botlar", "Polis & Hapishane", "5 Spor & Simitçi 3D" ],
+      "tagsEn": [ "4v4 Active Bots", "Police & Prison", "5 Sports & 3D Stands" ]
+    },
+    {
+      "id": "city_cleanup_polish_60fps_v24",
+      "category": "visual",
+      "requestedBy": "Topluluk",
+      "titleTr": "Kapsamlı Şehir Temizliği, Hata Düzeltmeleri & 60 FPS Mobil Performans!",
+      "titleEn": "Major City Cleanup, Bug Fixes & 60 FPS Mobile Optimization!",
+      "descriptionTr": "Yol ortasındaki benzin pompası, sokak müzisyeni ve park araçları kenara alındı; No:48 garaj çıkışı, otopark içi ağaçlar/rampalar ve stunt atlayış yolları temizlendi. Havada oturan NPC'ler, hatalı park bankları, ters ATM'ler, çakışan tabelalar, iç içe NPC'ler, yanlış çanta ikonları ve Z-fighting zeminler düzeltildi!",
+      "descriptionEn": "Moved roadside fuel pump, busker & parked cars out of traffic lanes; cleared No:48 driveway, mall parking trees & stunt ramp run-ups. Fixed floating seated NPCs, workbench-shaped park benches, backward ATMs, bleed-through signs, overlapping NPCs, wrong backpack icons & ground Z-fighting!",
+      "tagsTr": [ "Yol & Otopark Temizliği", "NPC & Bank Düzeltmesi", "60 FPS Optimizasyon" ],
+      "tagsEn": [ "Road & Parking Cleanup", "NPC & Bench Fixes", "60 FPS Performance" ]
     }
   ]
 }

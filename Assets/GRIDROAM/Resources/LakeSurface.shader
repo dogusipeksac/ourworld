@@ -6,6 +6,7 @@ Shader "GRIDROAM/LakeSurface"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent-10" }
         Pass
         {
+            Cull Off
             ZWrite Off
             Blend SrcAlpha OneMinusSrcAlpha
             HLSLPROGRAM

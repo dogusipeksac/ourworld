@@ -41,6 +41,22 @@ namespace OurWorld.UI
         private Button _repairActionBtn;
         private Text _repairActionLabel;
 
+        // Live 3D Hands-On Repair HUD (transparent world view + tactile timing gauge)
+        private GameObject _liveRepairRoot;
+        private Text _liveStepTitleText;
+        private Text _liveStepSubText;
+        private Text _liveFeedbackText;
+        private Text _liveActionBtnText;
+        private RectTransform _liveGaugeTrack;
+        private RectTransform _liveNeedleRt;
+        private Image _liveNeedleImg;
+        private bool _liveRepairMode;
+        private float _needlePhase;
+        private float _needlePos01;
+        private float _liveAutoCloseAt = -1f;
+        private const float SweetMin = 0.50f;
+        private const float SweetMax = 0.82f;
+
         // Tab 1: Visual Mod Widgets
         // Tab 1: Visual Mod Widgets
         private Text _lblPaintHeader;
@@ -122,13 +138,20 @@ namespace OurWorld.UI
             if (_panelRoot == null) BuildUi();
             _activeTab = Mathf.Clamp(initialTab, 0, 2);
             IsOpen = true;
-            _panelRoot.SetActive(true);
             if (_footerText != null) _footerText.text = string.Empty;
             PlayerModeController.Instance?.SetModalLock(this, true);
+
+            // When interacting directly with the Repair Lift and a customer car is waiting,
+            // jump straight into Live 3D Hands-On Repair Mode instead of a dark text box!
             if (_activeTab == 0 && AutoGarageWorkshopManager.Instance != null && AutoGarageWorkshopManager.Instance.HasActiveCustomer)
             {
-                AutoGarageWorkshopManager.Instance.SetLiftRaised(true);
+                EnterLiveRepairMode();
+                GameFeelAudio.PlayUiClick();
+                return;
             }
+
+            ExitLiveRepairMode(keepOpen: true);
+            _panelRoot.SetActive(true);
             SelectTab(_activeTab);
             GameFeelAudio.PlayUiClick();
         }
@@ -137,9 +160,62 @@ namespace OurWorld.UI
         {
             if (!IsOpen) return;
             IsOpen = false;
+            ExitLiveRepairMode(keepOpen: false);
             if (_panelRoot != null) _panelRoot.SetActive(false);
             PlayerModeController.Instance?.SetModalLock(this, false);
             GameFeelAudio.PlayUiClick();
+        }
+
+        private void EnterLiveRepairMode()
+        {
+            _liveRepairMode = true;
+            _liveAutoCloseAt = -1f;
+            _needlePhase = 0f;
+            if (_panelRoot != null) _panelRoot.SetActive(false);
+            if (_liveRepairRoot != null) _liveRepairRoot.SetActive(true);
+            AutoGarageWorkshopManager.Instance?.SetHandsOnMode(true);
+            RefreshLiveRepairHud();
+        }
+
+        private void ExitLiveRepairMode(bool keepOpen)
+        {
+            _liveRepairMode = false;
+            _liveAutoCloseAt = -1f;
+            if (_liveRepairRoot != null) _liveRepairRoot.SetActive(false);
+            AutoGarageWorkshopManager.Instance?.SetHandsOnMode(false);
+            if (keepOpen && _panelRoot != null) _panelRoot.SetActive(true);
+        }
+
+        private void Update()
+        {
+            if (!_liveRepairMode) return;
+
+            if (_liveAutoCloseAt > 0f)
+            {
+                if (Time.unscaledTime >= _liveAutoCloseAt)
+                {
+                    Close();
+                }
+                return;
+            }
+
+            float speed = 1.65f;
+            AutoGarageWorkshopManager mgr = AutoGarageWorkshopManager.Instance;
+            if (mgr != null) speed += mgr.CurrentStepIndex * 0.28f;
+            _needlePhase += Time.unscaledDeltaTime * speed;
+            _needlePos01 = Mathf.PingPong(_needlePhase, 1f);
+
+            if (_liveGaugeTrack != null && _liveNeedleRt != null)
+            {
+                float w = _liveGaugeTrack.rect.width > 10f ? _liveGaugeTrack.rect.width : 640f;
+                _liveNeedleRt.anchoredPosition = new Vector2((_needlePos01 - 0.5f) * w, 0f);
+                if (_liveNeedleImg != null)
+                {
+                    bool inGreen = _needlePos01 >= SweetMin && _needlePos01 <= SweetMax;
+                    bool inAmber = _needlePos01 >= 0.32f && _needlePos01 <= 0.92f;
+                    _liveNeedleImg.color = inGreen ? new Color(0.24f, 1.0f, 0.56f) : (inAmber ? AccentAmber : AccentRed);
+                }
+            }
         }
 
         private void SelectTab(int tab)
@@ -230,6 +306,144 @@ namespace OurWorld.UI
             _footerText.rectTransform.anchoredPosition = new Vector2(0f, 18f);
 
             _panelRoot.SetActive(false);
+            BuildLiveRepairHud();
+        }
+
+        private void BuildLiveRepairHud()
+        {
+            _liveRepairRoot = new GameObject("LiveRepairHudRoot", typeof(RectTransform));
+            _liveRepairRoot.transform.SetParent(_canvasObj.transform, false);
+            RectTransform rt = (RectTransform)_liveRepairRoot.transform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            RectTransform safe = OurWorldUiKit.EnsureSafeAreaContainer(_liveRepairRoot.transform);
+            // Compact bottom dock leaving upper 75% completely open to watch the 3D car, lift, sparks & customer!
+            GameObject dock = CreateRect("LiveRepairDock", safe, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 20f), new Vector2(1140f, 224f), new Color(0.07f, 0.10f, 0.16f, 0.90f), OurWorldUiKit.CardSprite);
+            ((RectTransform)dock.transform).pivot = new Vector2(0.5f, 0f);
+            OurWorldUiKit.AddHairlineBorder(dock.transform, OurWorldUiKit.CardOutlineSprite, new Color(AccentAmber.r, AccentAmber.g, AccentAmber.b, 0.45f));
+
+            _liveStepTitleText = CreateText("LiveTitle", dock.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(28f, -14f), new Vector2(780f, 36f), 22, FontStyle.Bold, AccentAmber, TextAnchor.MiddleLeft);
+            _liveStepSubText = CreateText("LiveSub", dock.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(28f, -48f), new Vector2(780f, 32f), 19, FontStyle.Normal, TextLight, TextAnchor.MiddleLeft);
+
+            // Quick switch to Modifiye modal or Exit
+            Button modBtn = CreateButton("BtnOpenModFromLive", dock.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-280f, -18f), new Vector2(146f, 44f), CardBg, IsEn ? "Tuning" : "Modifiye", 17, out _);
+            modBtn.onClick.AddListener(() =>
+            {
+                GameFeelAudio.PlayUiClick();
+                ExitLiveRepairMode(keepOpen: true);
+                SelectTab(1);
+            });
+            Button closeBtn = CreateButton("BtnCloseLive", dock.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-124f, -18f), new Vector2(102f, 44f), new Color(0.24f, 0.28f, 0.36f), IsEn ? "Exit" : "Çık", 17, out _);
+            closeBtn.onClick.AddListener(Close);
+
+            // Precision Torque / Paint / Oil Skill Gauge
+            GameObject track = CreateRect("GaugeTrack", dock.transform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(28f, 52f), new Vector2(700f, 46f), new Color(0.14f, 0.17f, 0.24f, 1f), OurWorldUiKit.SubCardSprite);
+            ((RectTransform)track.transform).pivot = new Vector2(0f, 0f);
+            _liveGaugeTrack = (RectTransform)track.transform;
+
+            // Amber acceptable zone (0.32..0.92)
+            GameObject amberZone = CreateRect("AmberZone", track.transform, new Vector2(0.32f, 0f), new Vector2(0.92f, 1f),
+                Vector2.zero, Vector2.zero, new Color(AccentAmber.r, AccentAmber.g, AccentAmber.b, 0.26f), null);
+            ((RectTransform)amberZone.transform).offsetMin = Vector2.zero;
+            ((RectTransform)amberZone.transform).offsetMax = Vector2.zero;
+
+            // Glowing Emerald Green Sweet Spot (0.50..0.82)
+            GameObject greenZone = CreateRect("GreenSweetSpot", track.transform, new Vector2(SweetMin, 0f), new Vector2(SweetMax, 1f),
+                Vector2.zero, Vector2.zero, new Color(0.14f, 0.86f, 0.50f, 0.62f), null);
+            ((RectTransform)greenZone.transform).offsetMin = Vector2.zero;
+            ((RectTransform)greenZone.transform).offsetMax = Vector2.zero;
+
+            // Moving Needle
+            GameObject needle = CreateRect("GaugeNeedle", track.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(14f, 56f), TextLight, null);
+            _liveNeedleRt = (RectTransform)needle.transform;
+            _liveNeedleImg = needle.GetComponent<Image>();
+
+            _liveFeedbackText = CreateText("LiveFeedback", dock.transform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(28f, 12f), new Vector2(700f, 32f), 17, FontStyle.Bold, AccentTeal, TextAnchor.MiddleLeft);
+            ((RectTransform)_liveFeedbackText.transform).pivot = new Vector2(0f, 0f);
+
+            // Big Tactile Action Button on right
+            Button actBtn = CreateButton("BtnLiveTorque", dock.transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-366f, 18f), new Vector2(342f, 118f), AccentAmber, "", 22, out _liveActionBtnText);
+            ((RectTransform)actBtn.transform).pivot = new Vector2(0f, 0f);
+            _liveActionBtnText.color = OurWorldUiKit.InkDark;
+            actBtn.onClick.AddListener(HandleLiveRepairTrigger);
+
+            _liveRepairRoot.SetActive(false);
+        }
+
+        private void RefreshLiveRepairHud()
+        {
+            AutoGarageWorkshopManager mgr = AutoGarageWorkshopManager.Instance;
+            if (mgr == null || !mgr.HasActiveCustomer) return;
+            bool en = IsEn;
+            CustomerRepairOrder o = mgr.ActiveOrder;
+            int step = mgr.CurrentStepIndex;
+            int total = o.StepLabelsTr.Length;
+            _liveStepTitleText.text = $"{o.CustomerName} · {(en ? o.CarNameEn : o.CarNameTr)}  ({step}/{total})";
+            _liveStepSubText.text = step < total ? (en ? o.StepLabelsEn[step] : o.StepLabelsTr[step]) : string.Empty;
+            if (_liveFeedbackText.text == string.Empty)
+            {
+                _liveFeedbackText.text = en
+                    ? "Tap in the GREEN zone for Perfect Craftsmanship (+10% tip)!"
+                    : "YEŞİL bölgede bas → Mükemmel İşçilik (+%10 bahşiş)!";
+                _liveFeedbackText.color = AccentTeal;
+            }
+            if (o.RepairType == GarageRepairType.TireChange)
+                _liveActionBtnText.text = en ? "TORQUE WRENCH!" : "ANAHTARLA SIK!";
+            else if (o.RepairType == GarageRepairType.EngineOilService)
+                _liveActionBtnText.text = en ? "SERVICE ENGINE!" : "MOTOR BAKIMI!";
+            else
+                _liveActionBtnText.text = en ? "SPRAY / BUFF!" : "BOYA / DÜZELT!";
+        }
+
+        private void HandleLiveRepairTrigger()
+        {
+            if (!_liveRepairMode || _liveAutoCloseAt > 0f) return;
+            AutoGarageWorkshopManager mgr = AutoGarageWorkshopManager.Instance;
+            if (mgr == null || !mgr.HasActiveCustomer) return;
+
+            bool en = IsEn;
+            bool inGreen = _needlePos01 >= SweetMin && _needlePos01 <= SweetMax;
+            bool inAmber = _needlePos01 >= 0.32f && _needlePos01 <= 0.92f;
+
+            if (!inAmber)
+            {
+                mgr.PlayWrenchSlipFeedback();
+                _liveFeedbackText.text = en
+                    ? "Wrench slipped! Hit inside the green/amber zone!"
+                    : "Anahtar kaydı! Yeşil bölgede tekrar bas!";
+                _liveFeedbackText.color = AccentRed;
+                return;
+            }
+
+            if (mgr.AdvanceRepairStep(out bool completed, out string msg, perfectCraft: inGreen))
+            {
+                _liveFeedbackText.text = inGreen
+                    ? (en ? $"PERFECT! {msg}" : $"MÜKEMMEL! {msg}")
+                    : msg;
+                _liveFeedbackText.color = inGreen ? new Color(0.28f, 0.98f, 0.62f) : AccentAmber;
+                if (completed)
+                {
+                    _liveStepSubText.text = en ? "Repair Complete! Lowering hydraulic lift..." : "Tamir Tamamlandı! Hidrolik lift indiriliyor...";
+                    _liveActionBtnText.text = en ? "DONE!" : "TAMAMLANDI!";
+                    _liveAutoCloseAt = Time.unscaledTime + 1.65f;
+                }
+                else
+                {
+                    RefreshLiveRepairHud();
+                }
+            }
         }
 
         private GameObject CreateTabRoot(Transform card, string name, int idx)
@@ -417,12 +631,9 @@ namespace OurWorld.UI
 
         private void HandleRepairStepClicked()
         {
-            if (AutoGarageWorkshopManager.Instance == null) return;
-            if (AutoGarageWorkshopManager.Instance.AdvanceRepairStep(out _, out string msg))
-            {
-                SetFooter(msg);
-                RefreshAll();
-            }
+            if (AutoGarageWorkshopManager.Instance == null || !AutoGarageWorkshopManager.Instance.HasActiveCustomer) return;
+            GameFeelAudio.PlayUiClick();
+            EnterLiveRepairMode();
         }
 
         private void ApplyPaint(int idx)

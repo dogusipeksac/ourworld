@@ -49,10 +49,15 @@ namespace OurWorld.World
         private readonly List<Material> _ownedMats = new List<Material>(14);
 
         private GameObject _compoundRoot;
+        private GameObject _staticBatchRoot;
+        private Light _cellLight;
         private GameObject _cellDoorObj;
         private Vector3 _cellDoorClosedLocalPos;
         private Vector3 _cellDoorOpenLocalPos;
         private GameObject _wardenObj;
+        private ProceduralHumanoid _wardenHumanoid;
+        private float _wardenPatrolPhase;
+        private float _farCullCheckTimer;
 
         // Sentence State
         private bool _isInPrison;
@@ -84,14 +89,20 @@ namespace OurWorld.World
 
         // Materials
         private Material _concreteMat;
+        private Material _plasterMat;
         private Material _wallDarkMat;
         private Material _ironBarMat;
         private Material _yardAsphaltMat;
+        private Material _courtPaintMat;
         private Material _accentBlueMat;
+        private Material _glassMat;
+        private Material _warmLightMat;
         private Material _beaconCyanMat;
         private Material _woodMat;
         private Material _trashMat;
         private Material _mattressMat;
+        private Material _blanketMat;
+        private Material _steelMat;
         private Material _redBeaconMat;
 
         public bool IsInPrison => _isInPrison;
@@ -374,13 +385,40 @@ namespace OurWorld.World
 
         private void Update()
         {
-            if (!_isInPrison) return;
-
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
-            if (_escapeToastCooldown > 0f) _escapeToastCooldown -= dt;
 
             PlayerModeController mode = PlayerModeController.Instance;
+
+            // Mobile performance: when player is NOT in prison, cull the entire prison compound & cell light beyond 115m (0 draw calls, 0 lights!)
+            if (!_isInPrison)
+            {
+                _farCullCheckTimer -= dt;
+                if (_farCullCheckTimer <= 0f && mode != null && _compoundRoot != null)
+                {
+                    _farCullCheckTimer = 0.65f;
+                    float sqDist = (mode.ActiveWorldPosition - CompoundCenter).sqrMagnitude;
+                    bool shouldShow = sqDist <= 115f * 115f;
+                    if (_compoundRoot.activeSelf != shouldShow) _compoundRoot.SetActive(shouldShow);
+                    if (_cellLight != null)
+                    {
+                        bool lowTier = GraphicsProfileManager.Instance != null &&
+                                       GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
+                        _cellLight.enabled = shouldShow && !lowTier && sqDist <= 28f * 28f;
+                    }
+                }
+                return;
+            }
+
+            if (_compoundRoot != null && !_compoundRoot.activeSelf) _compoundRoot.SetActive(true);
+            if (_cellLight != null)
+            {
+                bool lowTier = GraphicsProfileManager.Instance != null &&
+                               GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
+                _cellLight.enabled = !lowTier;
+            }
+
+            if (_escapeToastCooldown > 0f) _escapeToastCooldown -= dt;
             if (mode == null || MainMenuController.IsMenuActive) return;
 
             // Keep HUD hidden in photo mode or main menu
@@ -417,7 +455,25 @@ namespace OurWorld.World
                 return;
             }
 
-            // 2. Pulse glowing chore beacons in the courtyard
+            // 2. Patrol Prison Warden smoothly along the courtyard walkway + pulse glowing chore beacons
+            if (_wardenObj != null)
+            {
+                _wardenPatrolPhase += dt * 0.42f;
+                float targetZ = Mathf.Sin(_wardenPatrolPhase) * 4.8f;
+                Vector3 wp = _wardenObj.transform.localPosition;
+                float dz = targetZ - wp.z;
+                wp.z = targetZ;
+                _wardenObj.transform.localPosition = wp;
+                if (Mathf.Abs(dz) > 0.001f)
+                {
+                    _wardenObj.transform.localRotation = Quaternion.Slerp(
+                        _wardenObj.transform.localRotation,
+                        Quaternion.LookRotation(dz > 0f ? Vector3.forward : Vector3.back, Vector3.up),
+                        1f - Mathf.Exp(-6f * dt));
+                    _wardenHumanoid?.SetLocomotion(1.45f, true, 0f);
+                }
+            }
+
             if (_communityServiceUnlocked)
             {
                 float pulse = 0.85f + 0.25f * Mathf.Sin(Time.time * 4.2f);
@@ -513,59 +569,134 @@ namespace OurWorld.World
             _compoundRoot.transform.position = CompoundCenter;
             Transform root = _compoundRoot.transform;
 
-            // 1. Concrete yard floor + driveway connecting east gate (x=+14) to Turgut Reis Road (x=+48 local -> 214 world)
-            Box("Prison_YardSlab", root, new Vector3(0f, 0.04f, 0f), new Vector3(28.5f, 0.12f, 26.5f), _yardAsphaltMat, solid: true);
-            Box("Prison_Driveway", root, new Vector3(31f, 0.025f, 0f), new Vector3(36f, 0.06f, 7.5f), _yardAsphaltMat, solid: false);
+            // Static container for all non-moving architecture so StaticBatchingUtility merges ~120 cubes into ~8 draw calls!
+            _staticBatchRoot = new GameObject("Prison_StaticArchitecture");
+            _staticBatchRoot.transform.SetParent(root, false);
+            Transform sRoot = _staticBatchRoot.transform;
 
-            // 2. High 4.2m Concrete Perimeter Walls + Barbed Rail (strict physical containment!)
-            Box("PerimeterWall_N", root, new Vector3(0f, 2.1f,  13.0f), new Vector3(28.4f, 4.2f, 0.55f), _concreteMat, solid: true);
-            Box("PerimeterWall_S", root, new Vector3(0f, 2.1f, -13.0f), new Vector3(28.4f, 4.2f, 0.55f), _concreteMat, solid: true);
-            Box("PerimeterWall_W", root, new Vector3(-14.0f, 2.1f, 0f), new Vector3(0.55f, 4.2f, 26.4f), _concreteMat, solid: true);
-            // East wall with locked heavy steel gate in center
-            Box("PerimeterWall_E_N", root, new Vector3(14.0f, 2.1f,  8.5f), new Vector3(0.55f, 4.2f, 9.5f), _concreteMat, solid: true);
-            Box("PerimeterWall_E_S", root, new Vector3(14.0f, 2.1f, -8.5f), new Vector3(0.55f, 4.2f, 9.5f), _concreteMat, solid: true);
-            Box("FrontGate_Lintel",  root, new Vector3(14.0f, 4.0f, 0f),    new Vector3(0.85f, 1.0f, 8.2f), _wallDarkMat, solid: true);
-            Box("FrontGate_Locked",  root, new Vector3(14.0f, 1.75f, 0f),   new Vector3(0.24f, 3.5f, 7.6f), _ironBarMat, solid: true);
-            // Red security beacon above gate
-            Box("FrontGate_Beacon",  root, new Vector3(14.4f, 4.65f, 0f),   new Vector3(0.32f, 0.32f, 0.32f), _redBeaconMat, solid: false);
+            // 1. Textured Concrete/Asphalt Yard Slab + Driveway connecting East Gate to Turgut Reis Road (x=+48 local)
+            Box("Prison_YardSlab", sRoot, new Vector3(0f, 0.04f, 0f), new Vector3(28.5f, 0.12f, 26.5f), _yardAsphaltMat, solid: true);
+            Box("Prison_Driveway", sRoot, new Vector3(31f, 0.025f, 0f), new Vector3(36f, 0.06f, 7.5f), _yardAsphaltMat, solid: false);
+            // Concrete courtyard walkway apron in front of cell block
+            Box("CellBlock_Apron", sRoot, new Vector3(-3.6f, 0.09f, 0f), new Vector3(3.2f, 0.06f, 12.6f), _concreteMat, solid: false);
 
-            // Razor wire top steel rail along all 4 perimeter walls
-            Box("TopRail_N", root, new Vector3(0f, 4.35f,  13.0f), new Vector3(28.4f, 0.14f, 0.18f), _ironBarMat, solid: false);
-            Box("TopRail_S", root, new Vector3(0f, 4.35f, -13.0f), new Vector3(28.4f, 0.14f, 0.18f), _ironBarMat, solid: false);
-            Box("TopRail_W", root, new Vector3(-14.0f, 4.35f, 0f), new Vector3(0.18f, 0.14f, 26.4f), _ironBarMat, solid: false);
+            // 2. Architectural 4.2m Reinforced Concrete Perimeter Walls + Pilasters + Coping + Angled Barbed Wire
+            Box("PerimeterWall_N", sRoot, new Vector3(0f, 2.1f,  13.0f), new Vector3(28.4f, 4.2f, 0.55f), _concreteMat, solid: true);
+            Box("PerimeterWall_S", sRoot, new Vector3(0f, 2.1f, -13.0f), new Vector3(28.4f, 4.2f, 0.55f), _concreteMat, solid: true);
+            Box("PerimeterWall_W", sRoot, new Vector3(-14.0f, 2.1f, 0f), new Vector3(0.55f, 4.2f, 26.4f), _concreteMat, solid: true);
+            // Wall coping caps & structural pilasters along N/S/W walls
+            Box("WallCap_N", sRoot, new Vector3(0f, 4.26f,  13.0f), new Vector3(28.6f, 0.16f, 0.72f), _wallDarkMat, solid: false);
+            Box("WallCap_S", sRoot, new Vector3(0f, 4.26f, -13.0f), new Vector3(28.6f, 0.16f, 0.72f), _wallDarkMat, solid: false);
+            Box("WallCap_W", sRoot, new Vector3(-14.0f, 4.26f, 0f), new Vector3(0.72f, 0.16f, 26.6f), _wallDarkMat, solid: false);
+            for (int px = -10; px <= 10; px += 5)
+            {
+                Box($"Pilaster_N_{px}", sRoot, new Vector3(px, 2.1f,  12.68f), new Vector3(0.42f, 4.2f, 0.28f), _wallDarkMat, solid: false);
+                Box($"Pilaster_S_{px}", sRoot, new Vector3(px, 2.1f, -12.68f), new Vector3(0.42f, 4.2f, 0.28f), _wallDarkMat, solid: false);
+            }
+            for (int pz = -8; pz <= 8; pz += 4)
+            {
+                Box($"Pilaster_W_{pz}", sRoot, new Vector3(-13.68f, 2.1f, pz), new Vector3(0.28f, 4.2f, 0.42f), _wallDarkMat, solid: false);
+            }
+            // Barbed-wire double top rails & angled support arms
+            Box("TopWire_N1", sRoot, new Vector3(0f, 4.58f,  12.82f), new Vector3(28.4f, 0.06f, 0.06f), _ironBarMat, solid: false);
+            Box("TopWire_N2", sRoot, new Vector3(0f, 4.82f,  12.68f), new Vector3(28.4f, 0.06f, 0.06f), _ironBarMat, solid: false);
+            Box("TopWire_S1", sRoot, new Vector3(0f, 4.58f, -12.82f), new Vector3(28.4f, 0.06f, 0.06f), _ironBarMat, solid: false);
+            Box("TopWire_S2", sRoot, new Vector3(0f, 4.82f, -12.68f), new Vector3(28.4f, 0.06f, 0.06f), _ironBarMat, solid: false);
+            Box("TopWire_W1", sRoot, new Vector3(-13.82f, 4.58f, 0f), new Vector3(0.06f, 0.06f, 26.4f), _ironBarMat, solid: false);
+            Box("TopWire_W2", sRoot, new Vector3(-13.68f, 4.82f, 0f), new Vector3(0.06f, 0.06f, 26.4f), _ironBarMat, solid: false);
 
-            // 4 Corner Watchtowers
+            // East Wall + Slatted Steel Security Gate + Guard Booth
+            Box("PerimeterWall_E_N", sRoot, new Vector3(14.0f, 2.1f,  8.5f), new Vector3(0.55f, 4.2f, 9.5f), _concreteMat, solid: true);
+            Box("PerimeterWall_E_S", sRoot, new Vector3(14.0f, 2.1f, -8.5f), new Vector3(0.55f, 4.2f, 9.5f), _concreteMat, solid: true);
+            Box("GatePier_N",        sRoot, new Vector3(14.0f, 2.5f,  4.0f), new Vector3(0.95f, 5.0f, 0.95f), _wallDarkMat, solid: true);
+            Box("GatePier_S",        sRoot, new Vector3(14.0f, 2.5f, -4.0f), new Vector3(0.95f, 5.0f, 0.95f), _wallDarkMat, solid: true);
+            Box("FrontGate_Lintel",  sRoot, new Vector3(14.0f, 4.35f, 0f),   new Vector3(0.95f, 1.1f, 8.9f), _wallDarkMat, solid: true);
+            // Heavy vertical steel-slatted double security gate (looks like real prison bars, not a solid cube!)
+            Box("FrontGate_Col",     sRoot, new Vector3(14.0f, 1.85f, 0f),   new Vector3(0.24f, 3.7f, 7.6f), _ironBarMat, solid: true, visible: false);
+            Box("FrontGate_RailTop", sRoot, new Vector3(14.0f, 3.55f, 0f),   new Vector3(0.14f, 0.14f, 7.5f), _ironBarMat, solid: false);
+            Box("FrontGate_RailMid", sRoot, new Vector3(14.0f, 1.85f, 0f),   new Vector3(0.14f, 0.14f, 7.5f), _ironBarMat, solid: false);
+            Box("FrontGate_RailBot", sRoot, new Vector3(14.0f, 0.25f, 0f),   new Vector3(0.14f, 0.16f, 7.5f), _ironBarMat, solid: false);
+            for (int gb = -10; gb <= 10; gb++)
+            {
+                Box($"GateBar_{gb}", sRoot, new Vector3(14.0f, 1.90f, gb * 0.35f), new Vector3(0.08f, 3.45f, 0.08f), _ironBarMat, solid: false);
+            }
+            Box("FrontGate_Beacon",  sRoot, new Vector3(14.52f, 5.08f, 0f),  new Vector3(0.30f, 0.30f, 0.30f), _redBeaconMat, solid: false);
+
+            // Security Guard Booth inside the South-East gate
+            Transform booth = new GameObject("Gate_SecurityBooth").transform;
+            booth.SetParent(sRoot, false);
+            booth.localPosition = new Vector3(11.6f, 0.10f, -5.8f);
+            Box("BoothBase",  booth, new Vector3(0f, 0.55f, 0f), new Vector3(2.4f, 1.1f, 2.2f), _concreteMat, solid: true);
+            Box("BoothGlass", booth, new Vector3(0f, 1.65f, 0f), new Vector3(2.25f, 1.05f, 2.05f), _glassMat, solid: false);
+            Box("BoothRoof",  booth, new Vector3(0f, 2.35f, 0f), new Vector3(2.75f, 0.24f, 2.55f), _accentBlueMat, solid: false);
+            Box("BoothLamp",  booth, new Vector3(0f, 2.18f, 0f), new Vector3(0.65f, 0.08f, 0.65f), _warmLightMat, solid: false);
+
+            // 4 Detailed Corner Watchtowers with glass cabins, catwalk rails & warm interior light
             Vector3[] towers = { new(-13.4f, 0f, 12.4f), new(13.4f, 0f, 12.4f), new(-13.4f, 0f, -12.4f), new(13.4f, 0f, -12.4f) };
             for (int t = 0; t < towers.Length; t++)
             {
                 Transform tw = new GameObject($"WatchTower_{t}").transform;
-                tw.SetParent(root, false);
+                tw.SetParent(sRoot, false);
                 tw.localPosition = towers[t];
-                Box("TowerShaft", tw, new Vector3(0f, 3.2f, 0f), new Vector3(2.2f, 6.4f, 2.2f), _wallDarkMat, solid: true);
-                Box("TowerCab",   tw, new Vector3(0f, 6.8f, 0f), new Vector3(2.8f, 1.4f, 2.8f), _concreteMat, solid: false);
-                Box("TowerRoof",  tw, new Vector3(0f, 7.65f, 0f), new Vector3(3.1f, 0.25f, 3.1f), _accentBlueMat, solid: false);
+                Box("TowerBase",    tw, new Vector3(0f, 0.45f, 0f), new Vector3(2.6f, 0.9f, 2.6f), _wallDarkMat, solid: true);
+                Box("TowerShaft",   tw, new Vector3(0f, 3.55f, 0f), new Vector3(2.0f, 5.6f, 2.0f), _concreteMat, solid: true);
+                Box("TowerDeck",    tw, new Vector3(0f, 6.45f, 0f), new Vector3(3.3f, 0.22f, 3.3f), _wallDarkMat, solid: false);
+                Box("TowerRail",    tw, new Vector3(0f, 6.95f, 0f), new Vector3(3.25f, 0.10f, 3.25f), _ironBarMat, solid: false);
+                Box("TowerCabBase", tw, new Vector3(0f, 6.95f, 0f), new Vector3(2.4f, 0.85f, 2.4f), _concreteMat, solid: false);
+                Box("TowerGlass",   tw, new Vector3(0f, 7.70f, 0f), new Vector3(2.25f, 0.72f, 2.25f), _glassMat, solid: false);
+                Box("TowerGlow",    tw, new Vector3(0f, 7.98f, 0f), new Vector3(1.10f, 0.10f, 1.10f), _warmLightMat, solid: false);
+                Box("TowerRoof",    tw, new Vector3(0f, 8.22f, 0f), new Vector3(3.2f, 0.28f, 3.2f), _accentBlueMat, solid: false);
             }
 
-            // Overhead Sign on Front Gate ("SULTANBEYLİ CEZAEVİ")
-            BuildGateSign(root, new Vector3(14.55f, 4.10f, 0f));
+            // Overhead Entrance Sign ("SULTANBEYLİ CEZAEVİ")
+            BuildGateSign(root, new Vector3(14.55f, 4.38f, 0f));
 
-            // 3. West Holding Cell Block (x = -12.8 .. -5.0, z = -4.2 .. +4.2)
-            Box("CellFloor",    root, new Vector3(-8.9f, 0.09f, 0f),    new Vector3(7.8f, 0.10f, 8.6f), _concreteMat, solid: true);
-            Box("CellRoof",     root, new Vector3(-8.9f, 3.55f, 0f),    new Vector3(8.2f, 0.30f, 9.0f), _wallDarkMat, solid: true);
-            Box("CellWall_N",   root, new Vector3(-8.9f, 1.80f,  4.2f), new Vector3(7.8f, 3.4f, 0.35f), _concreteMat, solid: true);
-            Box("CellWall_S",   root, new Vector3(-8.9f, 1.80f, -4.2f), new Vector3(7.8f, 3.4f, 0.35f), _concreteMat, solid: true);
-            Box("CellWall_W",   root, new Vector3(-12.7f, 1.80f, 0f),   new Vector3(0.35f, 3.4f, 8.6f), _concreteMat, solid: true);
+            // Parked 155 POLİS Escort Cruiser outside the main gate (real Blender OW_CustomerCar!)
+            GameObject escortCar = OurWorldModelLibrary.InstantiateModel("OW_CustomerCar", root, new Vector3(19.5f, 0.08f, -5.8f), Quaternion.Euler(0f, 15f, 0f), Vector3.one, removeColliders: true);
+            if (escortCar != null)
+            {
+                escortCar.name = "Prison_EscortPoliceCar";
+                WorldPhysicsSolidifier.EnsureBoxCollider(escortCar, new Vector3(0f, 0.72f, 0f), new Vector3(1.9f, 1.32f, 4.3f));
+                Box("EscortLightbar", escortCar.transform, new Vector3(0f, 1.56f, -0.15f), new Vector3(1.18f, 0.12f, 0.26f), _accentBlueMat, solid: false);
+            }
+
+            // 3. Detailed West Holding Cell Block ("A BLOK · KOĞUŞ 04")
+            Box("CellFloor",       sRoot, new Vector3(-8.9f, 0.09f, 0f),    new Vector3(7.8f, 0.10f, 8.6f), _concreteMat, solid: true);
+            Box("CellRoof",        sRoot, new Vector3(-8.9f, 3.60f, 0f),    new Vector3(8.4f, 0.34f, 9.2f), _wallDarkMat, solid: true);
+            Box("CellRoofTrim",    sRoot, new Vector3(-8.9f, 3.82f, 0f),    new Vector3(8.6f, 0.12f, 9.4f), _accentBlueMat, solid: false);
+            Box("CellCanopy",      sRoot, new Vector3(-4.1f, 3.40f, 0f),    new Vector3(2.2f, 0.14f, 9.0f), _wallDarkMat, solid: false);
+            Box("CellWall_N",      sRoot, new Vector3(-8.9f, 1.80f,  4.2f), new Vector3(7.8f, 3.4f, 0.35f), _plasterMat, solid: true);
+            Box("CellWall_S",      sRoot, new Vector3(-8.9f, 1.80f, -4.2f), new Vector3(7.8f, 3.4f, 0.35f), _plasterMat, solid: true);
+            Box("CellWall_W",      sRoot, new Vector3(-12.7f, 1.80f, 0f),   new Vector3(0.35f, 3.4f, 8.6f), _plasterMat, solid: true);
+            // Barred high rear cell window & caged warm ceiling light inside the cell
+            Box("CellWindowFrame", sRoot, new Vector3(-12.50f, 2.55f, 0f),  new Vector3(0.10f, 0.78f, 1.85f), _ironBarMat, solid: false);
+            Box("CellWindowGlass", sRoot, new Vector3(-12.48f, 2.55f, 0f),  new Vector3(0.06f, 0.64f, 1.70f), _glassMat, solid: false);
+            Box("CellCeilingLamp", sRoot, new Vector3(-8.8f, 3.38f, 0f),    new Vector3(0.95f, 0.10f, 0.36f), _warmLightMat, solid: false);
+            // Warm cell interior light (disabled on Low tier and whenever player is >28m away!)
+            GameObject cellLightGo = new GameObject("CellInteriorLight");
+            cellLightGo.transform.SetParent(root, false);
+            cellLightGo.transform.localPosition = new Vector3(-8.6f, 3.15f, 0f);
+            _cellLight = cellLightGo.AddComponent<Light>();
+            _cellLight.type = LightType.Point;
+            _cellLight.color = new Color(1.0f, 0.90f, 0.74f);
+            _cellLight.range = 10f;
+            _cellLight.intensity = 3.2f;
+            _cellLight.shadows = LightShadows.None;
+            _cellLight.enabled = false;
+
+            // Cell block plaque ("KOĞUŞ 04") above iron bars
+            BuildSmallSign(root, "KOĞUŞ 04 · A BLOK", new Vector3(-4.88f, 3.18f, 0f), Quaternion.Euler(0f, -90f, 0f));
 
             // Front Cell Iron Bars (left & right fixed bar sections + sliding center bar door)
+            Box("CellHeaderBar", sRoot, new Vector3(-5.05f, 3.32f, 0f), new Vector3(0.24f, 0.24f, 8.4f), _ironBarMat, solid: false);
             for (int b = -4; b <= 4; b++)
             {
                 float bz = b * 0.88f;
-                if (Mathf.Abs(bz) < 1.15f) continue; // center doorway gap
-                Box($"CellBar_{b}", root, new Vector3(-5.05f, 1.75f, bz), new Vector3(0.08f, 3.35f, 0.08f), _ironBarMat, solid: false);
+                if (Mathf.Abs(bz) < 1.15f) continue;
+                Box($"CellBar_{b}", sRoot, new Vector3(-5.05f, 1.72f, bz), new Vector3(0.075f, 3.30f, 0.075f), _ironBarMat, solid: false);
             }
-            // Invisible solid colliders for left/right bar grilles
-            Box("CellBarsCol_N", root, new Vector3(-5.05f, 1.75f,  2.65f), new Vector3(0.22f, 3.4f, 2.9f), _ironBarMat, solid: true, visible: false);
-            Box("CellBarsCol_S", root, new Vector3(-5.05f, 1.75f, -2.65f), new Vector3(0.22f, 3.4f, 2.9f), _ironBarMat, solid: true, visible: false);
+            Box("CellBarsCol_N", sRoot, new Vector3(-5.05f, 1.75f,  2.65f), new Vector3(0.22f, 3.4f, 2.9f), _ironBarMat, solid: true, visible: false);
+            Box("CellBarsCol_S", sRoot, new Vector3(-5.05f, 1.75f, -2.65f), new Vector3(0.22f, 3.4f, 2.9f), _ironBarMat, solid: true, visible: false);
 
             // Sliding Iron Bar Cell Door (opens when Community Service starts!)
             _cellDoorObj = new GameObject("PrisonCell_SlidingDoor");
@@ -575,6 +706,7 @@ namespace OurWorld.World
             _cellDoorObj.transform.localPosition = _cellDoorClosedLocalPos;
             Box("DoorFrameTop", _cellDoorObj.transform, new Vector3(0f, 3.20f, 0f), new Vector3(0.14f, 0.14f, 2.30f), _ironBarMat, solid: false);
             Box("DoorFrameMid", _cellDoorObj.transform, new Vector3(0f, 1.55f, 0f), new Vector3(0.14f, 0.12f, 2.30f), _ironBarMat, solid: false);
+            Box("DoorLockBox",  _cellDoorObj.transform, new Vector3(0.06f, 1.32f, -0.95f), new Vector3(0.16f, 0.28f, 0.20f), _wallDarkMat, solid: false);
             for (int db = -2; db <= 2; db++)
             {
                 Box($"DoorBar_{db}", _cellDoorObj.transform, new Vector3(0f, 1.65f, db * 0.45f), new Vector3(0.07f, 3.15f, 0.07f), _ironBarMat, solid: false);
@@ -583,20 +715,69 @@ namespace OurWorld.World
             doorCol.center = new Vector3(0f, 1.65f, 0f);
             doorCol.size = new Vector3(0.24f, 3.3f, 2.30f);
 
-            // Cell Interior Furniture: Bunk Bed + Steel Sink/Bench
-            Box("BunkFrame",   root, new Vector3(-11.2f, 0.35f,  2.4f), new Vector3(2.1f, 0.14f, 1.05f), _ironBarMat, solid: true);
-            Box("BunkMattress",root, new Vector3(-11.2f, 0.50f,  2.4f), new Vector3(1.98f, 0.16f, 0.94f), _mattressMat, solid: false);
-            Box("CellBench",   root, new Vector3(-11.2f, 0.36f, -2.4f), new Vector3(1.8f, 0.45f, 0.58f), _woodMat, solid: true);
+            // Detailed Cell Interior Furniture: Two-Tier Metal Bunk Bed + Pillow & Blanket + Stainless Sink/Toilet + Table
+            Box("BunkFrameBot",  sRoot, new Vector3(-11.2f, 0.42f, 2.85f), new Vector3(2.15f, 0.10f, 1.05f), _ironBarMat, solid: true);
+            Box("BunkMatBot",    sRoot, new Vector3(-11.2f, 0.56f, 2.85f), new Vector3(2.02f, 0.18f, 0.94f), _mattressMat, solid: false);
+            Box("BunkPillowBot", sRoot, new Vector3(-11.9f, 0.70f, 2.85f), new Vector3(0.42f, 0.12f, 0.68f), _mattressMat, solid: false);
+            Box("BunkBlanket",   sRoot, new Vector3(-10.8f, 0.68f, 2.85f), new Vector3(1.15f, 0.08f, 0.92f), _blanketMat, solid: false);
+            Box("BunkFrameTop",  sRoot, new Vector3(-11.2f, 1.65f, 2.85f), new Vector3(2.15f, 0.10f, 1.05f), _ironBarMat, solid: false);
+            Box("BunkMatTop",    sRoot, new Vector3(-11.2f, 1.79f, 2.85f), new Vector3(2.02f, 0.16f, 0.94f), _mattressMat, solid: false);
+            Box("BunkPost1",     sRoot, new Vector3(-12.22f, 1.05f, 3.32f), new Vector3(0.08f, 2.10f, 0.08f), _ironBarMat, solid: false);
+            Box("BunkPost2",     sRoot, new Vector3(-10.18f, 1.05f, 3.32f), new Vector3(0.08f, 2.10f, 0.08f), _ironBarMat, solid: false);
+            Box("BunkPost3",     sRoot, new Vector3(-12.22f, 1.05f, 2.38f), new Vector3(0.08f, 2.10f, 0.08f), _ironBarMat, solid: false);
+            Box("BunkPost4",     sRoot, new Vector3(-10.18f, 1.05f, 2.38f), new Vector3(0.08f, 2.10f, 0.08f), _ironBarMat, solid: false);
+            Box("SteelToiletBase", sRoot, new Vector3(-11.95f, 0.28f, -2.95f), new Vector3(0.65f, 0.48f, 0.56f), _steelMat, solid: true);
+            Box("SteelSinkUnit",   sRoot, new Vector3(-12.10f, 0.88f, -1.90f), new Vector3(0.50f, 0.22f, 0.62f), _steelMat, solid: true);
+            Box("SteelMirror",     sRoot, new Vector3(-12.48f, 1.52f, -1.90f), new Vector3(0.04f, 0.52f, 0.42f), _steelMat, solid: false);
+            Box("CellDeskTop",   sRoot, new Vector3(-7.6f, 0.78f, -3.55f), new Vector3(1.45f, 0.08f, 0.68f), _woodMat, solid: true);
+            Box("CellDeskLegL",  sRoot, new Vector3(-8.2f, 0.40f, -3.55f), new Vector3(0.08f, 0.76f, 0.58f), _ironBarMat, solid: false);
+            Box("CellDeskLegR",  sRoot, new Vector3(-7.0f, 0.40f, -3.55f), new Vector3(0.08f, 0.76f, 0.58f), _ironBarMat, solid: false);
+            Box("CellStool",     sRoot, new Vector3(-7.6f, 0.28f, -2.75f), new Vector3(0.44f, 0.46f, 0.44f), _woodMat, solid: true);
+            Box("WallShelf",     sRoot, new Vector3(-7.6f, 1.72f, -3.92f), new Vector3(1.30f, 0.06f, 0.28f), _woodMat, solid: false);
 
-            // 4. Courtyard Community Service Workstations (5 physical stations inside the fenced yard!)
+            // 4. Lively Prison Courtyard Features: Basketball Half-Court + Pull-Up Fitness Bar + Drinking Fountain
+            Box("YardCourtFloor", sRoot, new Vector3(6.8f, 0.11f, 6.2f), new Vector3(9.2f, 0.02f, 8.2f), _courtPaintMat, solid: false);
+            Box("HoopPole",       sRoot, new Vector3(11.4f, 1.75f, 6.2f), new Vector3(0.16f, 3.4f, 0.16f), _ironBarMat, solid: true);
+            Box("HoopBackboard",  sRoot, new Vector3(11.0f, 3.15f, 6.2f), new Vector3(0.10f, 1.15f, 1.65f), _mattressMat, solid: false);
+            Box("HoopRim",        sRoot, new Vector3(10.65f, 2.82f, 6.2f), new Vector3(0.56f, 0.06f, 0.56f), _redBeaconMat, solid: false);
+            Box("FitPostL", sRoot, new Vector3(-1.4f, 1.25f, -7.8f), new Vector3(0.10f, 2.4f, 0.10f), _ironBarMat, solid: true);
+            Box("FitPostR", sRoot, new Vector3( 0.8f, 1.25f, -7.8f), new Vector3(0.10f, 2.4f, 0.10f), _ironBarMat, solid: true);
+            Box("FitTopBar",sRoot, new Vector3(-0.3f, 2.38f, -7.8f), new Vector3(2.35f, 0.08f, 0.08f), _steelMat, solid: false);
+            Box("FountainBase", sRoot, new Vector3(-1.2f, 0.48f, 8.8f), new Vector3(1.1f, 0.92f, 0.85f), _concreteMat, solid: true);
+            Box("FountainBasin",sRoot, new Vector3(-1.2f, 0.96f, 8.8f), new Vector3(0.95f, 0.14f, 0.70f), _steelMat, solid: false);
+
+            // Combine all static prison architecture into minimal GPU draw calls!
+            StaticBatchingUtility.Combine(_staticBatchRoot);
+
+            // 5. Courtyard Community Service Workstations (5 physical stations inside the fenced yard!)
             AddChoreStation(root, "yard_trash_1", "Avlu Çöpünü Süpür", "Sweep Yard Litter", new Vector3(1.8f, 0.12f, 6.2f), isTrash: true);
-            AddChoreStation(root, "yard_trash_2", "Kuzey Köşeyi Temizle", "Clean North Corner", new Vector3(7.6f, 0.12f, 7.5f), isTrash: true);
+            AddChoreStation(root, "yard_trash_2", "Kuzey Köşeyi Temizle", "Clean North Corner", new Vector3(4.5f, 0.12f, 10.2f), isTrash: true);
             AddChoreStation(root, "yard_crates",  "Malzeme Kolilerini İstifle", "Stack Supply Crates", new Vector3(8.5f, 0.12f, -5.8f), isCrate: true);
-            AddChoreStation(root, "yard_wall",    "Avlu Duvarını Temizle", "Scrub Yard Wall", new Vector3(1.5f, 0.12f, -11.4f), isWall: true);
-            AddChoreStation(root, "yard_bench",   "Avlu Bankını Onar", "Repair Yard Bench", new Vector3(6.2f, 0.12f, 0.4f), isBench: true);
+            AddChoreStation(root, "yard_wall",    "Avlu Duvarını Temizle", "Scrub Yard Wall", new Vector3(2.2f, 0.12f, -11.4f), isWall: true);
+            AddChoreStation(root, "yard_bench",   "Avlu Bankını Onar", "Repair Yard Bench", new Vector3(5.6f, 0.12f, -0.4f), isBench: true);
 
-            // 5. Uniformed Prison Warden NPC standing outside cell door
+            // 6. Uniformed Patrolling Prison Warden NPC
             StartCoroutine(SpawnPrisonWardenDelayed(root));
+        }
+
+        private void BuildSmallSign(Transform root, string text, Vector3 localPos, Quaternion localRot)
+        {
+            GameObject signGo = new GameObject($"Sign_{text}");
+            signGo.transform.SetParent(root, false);
+            signGo.transform.localPosition = localPos;
+            signGo.transform.localRotation = localRot;
+            Box("Board", signGo.transform, Vector3.zero, new Vector3(3.2f, 0.46f, 0.08f), _accentBlueMat, solid: false);
+            GameObject tGo = new GameObject("Text");
+            tGo.transform.SetParent(signGo.transform, false);
+            tGo.transform.localPosition = new Vector3(0f, 0f, -0.06f);
+            TextMesh tm = tGo.AddComponent<TextMesh>();
+            tm.text = text;
+            tm.fontSize = 36;
+            tm.characterSize = 0.055f;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.fontStyle = FontStyle.Bold;
+            tm.color = Color.white;
         }
 
         private void AddChoreStation(Transform root, string id, string tr, string en, Vector3 localPos,
@@ -679,6 +860,7 @@ namespace OurWorld.World
 
             MixamoNpcSkin.TryAttach(hum, CharacterArchetype.Worker, new Color(0.08f, 0.14f, 0.28f), leatherCoat: false, tintStrength: 0.90f);
             _wardenObj = hum.gameObject;
+            _wardenHumanoid = hum;
         }
 
         private void BuildGateSign(Transform root, Vector3 localPos)
@@ -953,20 +1135,52 @@ namespace OurWorld.World
             return m;
         }
 
+        private Material MakeTexMat(Shader sh, Color col, string albedoRes, string normalRes, Vector2 tiling, float smooth = 0.25f, float metal = 0f, Color? emission = null)
+        {
+            Material m = MakeMat(sh, col, smooth, metal, emission);
+            if (!string.IsNullOrEmpty(albedoRes))
+            {
+                Texture2D alb = Resources.Load<Texture2D>($"OurWorldTheme/Textures/{albedoRes}");
+                if (alb != null)
+                {
+                    if (m.HasProperty("_BaseMap")) { m.SetTexture("_BaseMap", alb); m.SetTextureScale("_BaseMap", tiling); }
+                    if (m.HasProperty("_MainTex")) { m.SetTexture("_MainTex", alb); m.SetTextureScale("_MainTex", tiling); }
+                }
+            }
+            if (!string.IsNullOrEmpty(normalRes))
+            {
+                Texture2D nrm = Resources.Load<Texture2D>($"OurWorldTheme/Textures/{normalRes}");
+                if (nrm != null && m.HasProperty("_BumpMap"))
+                {
+                    m.EnableKeyword("_NORMALMAP");
+                    m.SetTexture("_BumpMap", nrm);
+                    m.SetTextureScale("_BumpMap", tiling);
+                    if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", 0.75f);
+                }
+            }
+            return m;
+        }
+
         private void BuildMaterials()
         {
             Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard") ?? Shader.Find("Sprites/Default");
             if (lit == null) return;
-            _concreteMat = MakeMat(lit, new Color(0.64f, 0.65f, 0.67f), 0.18f);
-            _wallDarkMat = MakeMat(lit, new Color(0.28f, 0.30f, 0.34f), 0.22f);
-            _ironBarMat = MakeMat(lit, new Color(0.14f, 0.16f, 0.19f), 0.58f, 0.72f);
-            _yardAsphaltMat = MakeMat(lit, new Color(0.32f, 0.34f, 0.36f), 0.15f);
-            _accentBlueMat = MakeMat(lit, new Color(0.10f, 0.24f, 0.48f), 0.35f);
-            _beaconCyanMat = MakeMat(lit, new Color(0.18f, 0.90f, 0.88f, 0.72f), 0.65f, 0f, new Color(0.18f, 0.90f, 0.88f) * 2.2f);
-            _woodMat = MakeMat(lit, new Color(0.54f, 0.38f, 0.22f), 0.20f);
-            _trashMat = MakeMat(lit, new Color(0.20f, 0.24f, 0.20f), 0.15f);
-            _mattressMat = MakeMat(lit, new Color(0.76f, 0.78f, 0.82f), 0.10f);
-            _redBeaconMat = MakeMat(lit, new Color(0.98f, 0.18f, 0.16f), 0.75f, 0f, new Color(1.0f, 0.16f, 0.14f) * 3.0f);
+            _concreteMat    = MakeTexMat(lit, new Color(0.76f, 0.77f, 0.79f), "hamidiye_concrete_slab_albedo", "hamidiye_concrete_slab_normal", new Vector2(3f, 2f), 0.22f);
+            _plasterMat     = MakeTexMat(lit, new Color(0.84f, 0.83f, 0.80f), "facade_plaster_weathered_albedo", "ph_plaster_normal", new Vector2(2f, 2f), 0.16f);
+            _wallDarkMat    = MakeTexMat(lit, new Color(0.32f, 0.35f, 0.40f), "hamidiye_concrete_slab_albedo", "hamidiye_concrete_slab_normal", new Vector2(2f, 1f), 0.28f);
+            _ironBarMat     = MakeTexMat(lit, new Color(0.16f, 0.19f, 0.23f), null, "metal_brushed_normal", Vector2.one, 0.62f, 0.78f);
+            _steelMat       = MakeTexMat(lit, new Color(0.76f, 0.80f, 0.84f), null, "metal_brushed_normal", Vector2.one, 0.82f, 0.88f);
+            _yardAsphaltMat = MakeTexMat(lit, new Color(0.42f, 0.44f, 0.47f), "hamidiye_asphalt_albedo", "hamidiye_asphalt_normal", new Vector2(6f, 6f), 0.18f);
+            _courtPaintMat  = MakeTexMat(lit, new Color(0.24f, 0.44f, 0.52f), "hamidiye_concrete_slab_albedo", null, new Vector2(3f, 3f), 0.24f);
+            _accentBlueMat  = MakeMat(lit, new Color(0.10f, 0.24f, 0.48f), 0.38f, 0.15f);
+            _glassMat       = MakeMat(lit, new Color(0.18f, 0.28f, 0.38f), 0.92f, 0.25f);
+            _warmLightMat   = MakeMat(lit, new Color(1.0f, 0.92f, 0.74f), 0.80f, 0f, new Color(1.0f, 0.88f, 0.65f) * 2.4f);
+            _beaconCyanMat  = MakeMat(lit, new Color(0.18f, 0.90f, 0.88f, 0.72f), 0.65f, 0f, new Color(0.18f, 0.90f, 0.88f) * 2.2f);
+            _woodMat        = MakeTexMat(lit, new Color(0.68f, 0.50f, 0.34f), "wood_oak_albedo", "wood_oak_normal", new Vector2(1.5f, 1.5f), 0.28f);
+            _trashMat       = MakeTexMat(lit, new Color(0.26f, 0.30f, 0.28f), "ph_trashbag_albedo", "ph_trashbag_normal", Vector2.one, 0.22f);
+            _mattressMat    = MakeTexMat(lit, new Color(0.86f, 0.87f, 0.89f), "fabric_linen_albedo", "fabric_linen_normal", new Vector2(2f, 2f), 0.12f);
+            _blanketMat     = MakeTexMat(lit, new Color(0.16f, 0.26f, 0.44f), "fabric_linen_albedo", "fabric_linen_normal", new Vector2(2f, 2f), 0.14f);
+            _redBeaconMat   = MakeMat(lit, new Color(0.98f, 0.18f, 0.16f), 0.75f, 0f, new Color(1.0f, 0.16f, 0.14f) * 3.0f);
         }
     }
 }

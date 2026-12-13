@@ -218,8 +218,9 @@ namespace OurWorld.Core
             string txId = pendingOrder.Info != null ? pendingOrder.Info.TransactionID : string.Empty;
 
             // Duplicate grant prevention: skip re-granting if order ID already recorded, still confirm to clear queue
+            bool isSupportTip = OurWorldIapCatalog.IsDeveloperSupport(productId);
             bool alreadyProcessed = IsOrderAlreadyProcessed(txId);
-            bool alreadyOwned = IsOwned(productId);
+            bool alreadyOwned = !isSupportTip && IsOwned(productId);
             if (!alreadyProcessed && !alreadyOwned)
             {
                 ApplyEntitlementInSave(productId, txId);
@@ -245,7 +246,9 @@ namespace OurWorld.Core
             bool en = LocalizationService.IsEnglish;
             OurWorldIapProductSpec spec = OurWorldIapCatalog.Find(productId);
             string title = spec != null ? (en ? spec.TitleEn : spec.TitleTr) : productId;
-            LastStatusMessage = en ? $"Unlocked: {title}!" : $"Açıldı: {title}!";
+            LastStatusMessage = isSupportTip
+                ? (en ? $"❤ Thank you for supporting the developer ({title})!" : $"❤ Desteğin için çok teşekkürler ({title})!")
+                : (en ? $"Unlocked: {title}!" : $"Açıldı: {title}!");
             GameFeelAudio.PlayMilestoneFanfare();
             PlayerModeController.Instance?.RaiseStatusMessage(LastStatusMessage);
             OnEntitlementsChanged?.Invoke();
@@ -368,7 +371,7 @@ namespace OurWorld.Core
         {
             bool en = LocalizationService.IsEnglish;
             if (string.IsNullOrEmpty(productId)) return;
-            if (IsOwned(productId))
+            if (!OurWorldIapCatalog.IsDeveloperSupport(productId) && IsOwned(productId))
             {
                 LastStatusMessage = en ? "Already owned!" : "Bu pakete zaten sahipsin!";
                 OnEntitlementsChanged?.Invoke();
@@ -463,6 +466,12 @@ namespace OurWorld.Core
                 d.ownsIapVipPetAccessories = true;
                 d.equipVipPetCrown = true;
                 d.equipVipPetCollarBowtie = true;
+                changed = true;
+            }
+            else if (OurWorldIapCatalog.IsDeveloperSupport(productId))
+            {
+                d.devSupportCount++;
+                d.devSupportTotalTl += OurWorldIapCatalog.GetDeveloperSupportTlAmount(productId);
                 changed = true;
             }
 

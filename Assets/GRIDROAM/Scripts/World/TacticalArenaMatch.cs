@@ -36,14 +36,14 @@ namespace OurWorld.World
         public static TacticalArenaMatch Instance { get; private set; }
         public enum Phase { Idle, Buy, Live, RoundEnd, MatchOver }
 
-        public const int RoundsToWin = 5;
-        public const int MaxRounds = 9;
-        public const float BuyTime = 12f;
-        public const float LiveTime = 95f;
+        public const int RoundsToWin = 7;
+        public const int MaxRounds = 13;
+        public const float BuyTime = 10f;
+        public const float LiveTime = 115f;
         public const float RoundEndTime = 4f;
         public const float PlantDuration = 2.8f;
         public const float DefuseDuration = 4.5f;
-        public const float BombFuseTime = 30f;
+        public const float BombFuseTime = 35f;
 
         public const int ArmorPrice = 650;
         public const int HelmetPrice = 1000;
@@ -1793,8 +1793,9 @@ namespace OurWorld.World
                           Quaternion.AngleAxis(Random.Range(-spread, spread), Vector3.up) * dir;
                 }
 
-                float skip = IsFirstPerson ? 0.15f : Mathf.Max(0f, Vector3.Dot(_player.transform.position + Vector3.up * 1.4f - aim.origin, dir));
+                float skip = IsFirstPerson ? 0.02f : Mathf.Max(0f, Vector3.Dot(_player.transform.position + Vector3.up * 1.4f - aim.origin, dir));
                 Vector3 origin = aim.origin + dir * skip;
+                Vector3 playerEye = _player.transform.position + Vector3.up * (_crouching ? 1.05f : 1.52f);
 
                 RaycastHit[] hits = Physics.RaycastAll(origin, dir, 120f, ~0, QueryTriggerInteraction.Ignore);
                 System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
@@ -1810,6 +1811,16 @@ namespace OurWorld.World
                     if (bot != null)
                     {
                         if (!bot.Alive || bot.Team == TacticalTeam.Blue) continue;
+
+                        // Strict anti-wallbang check: verify NO solid wall/cover sits between player's eye and the bot!
+                        if (TryFindBlockingWall(playerEye, hit.point, bot.transform, out RaycastHit wallHit))
+                        {
+                            hitSomething = true;
+                            SpawnTracerLine(muzzle, wallHit.point, isBlueTeam: true);
+                            SpawnBulletHole(wallHit.point, wallHit.normal);
+                            GameFeelAudio.SpawnBurst(wallHit.point, new Color(0.95f, 0.84f, 0.56f), 6, 0.24f);
+                            break;
+                        }
 
                         hitSomething = true;
                         SpawnTracerLine(muzzle, hit.point, isBlueTeam: true);
@@ -1857,6 +1868,32 @@ namespace OurWorld.World
             _cam.AddShake(0.016f * def.RecoilPitch, 0.07f);
             _bloom = Mathf.Min(5.5f, _bloom + def.RecoilPitch * 0.42f);
             if (_mag[wi] == 0) StartReload();
+        }
+
+        private bool TryFindBlockingWall(Vector3 from, Vector3 to, Transform targetBotRoot, out RaycastHit wallHit)
+        {
+            wallHit = default;
+            Vector3 delta = to - from;
+            float dist = delta.magnitude;
+            if (dist < 0.08f) return false;
+            RaycastHit[] segHits = Physics.RaycastAll(from, delta / dist, dist - 0.05f, ~0, QueryTriggerInteraction.Ignore);
+            float nearest = float.MaxValue;
+            bool found = false;
+            for (int i = 0; i < segHits.Length; i++)
+            {
+                Collider c = segHits[i].collider;
+                if (c == null) continue;
+                if (_player != null && c.transform.IsChildOf(_player.transform)) continue;
+                if (targetBotRoot != null && c.transform.IsChildOf(targetBotRoot)) continue;
+                if (c.GetComponentInParent<TacticalBot>() != null) continue;
+                if (segHits[i].distance < nearest)
+                {
+                    nearest = segHits[i].distance;
+                    wallHit = segHits[i];
+                    found = true;
+                }
+            }
+            return found;
         }
 
         public void SpawnTracerLine(Vector3 a, Vector3 b, bool isBlueTeam)

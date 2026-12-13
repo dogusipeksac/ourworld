@@ -127,6 +127,7 @@ namespace OurWorld.Player
             if (CarryableProp.CurrentlyHeld != null && CarryableProp.CurrentlyHeld.UsesRig(this)) return true;
             if (_consumeMode != 0 || _consumeWeight > 0.02f || _hasShelfReach || _shelfReachWeight > 0.02f) return true;
             if (_doorHandle != null || _weaponAimActive || _weaponAimBlend > 0.02f) return true;
+            if (_punchTimer >= 0f && _movingPunchRetarget) return true;
             return false;
         }
 
@@ -169,6 +170,9 @@ namespace OurWorld.Player
         {
             if (template == null) return null;
             ProceduralHumanoid clone = Instantiate(template, parent);
+            // CRITICAL: When the player is driving a car/bus, template.gameObject is inactive!
+            // Always force the cloned NPC active so police officers & NPCs spawned while driving are NEVER invisible!
+            clone.gameObject.SetActive(true);
 
             MixamoNpcSkin inheritedSkin = clone.GetComponent<MixamoNpcSkin>();
             if (inheritedSkin != null)

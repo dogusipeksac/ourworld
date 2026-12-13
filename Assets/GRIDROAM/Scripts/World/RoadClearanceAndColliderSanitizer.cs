@@ -258,7 +258,6 @@ namespace OurWorld.World
                 n.StartsWith("Ataturk_Pine", StringComparison.OrdinalIgnoreCase) ||
                 n.StartsWith("OW_BushCluster", StringComparison.OrdinalIgnoreCase) ||
                 n.StartsWith("OW_FloweringShrub", StringComparison.OrdinalIgnoreCase) ||
-                n.StartsWith("OW_FlowerPlanter", StringComparison.OrdinalIgnoreCase) ||
                 n.StartsWith("ScenicFlowerBed", StringComparison.OrdinalIgnoreCase))
             {
                 // Avoid double-picking nested OW_PlaneTree inside District_CinarTree (pick the outer root)

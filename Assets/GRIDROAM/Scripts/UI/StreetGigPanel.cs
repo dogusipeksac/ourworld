@@ -50,6 +50,8 @@ namespace OurWorld.UI
 
         private Font _font;
         private GameObject _root;
+        private RectTransform _card;
+        private RectTransform _accent;
         private Text _title;
         private Text _instr;
         private Text _status;
@@ -60,6 +62,7 @@ namespace OurWorld.UI
         private StreetGigKind _kind;
         private float _streak;
         private Transform _station;
+        private StreetGigStation _stationComp;
         private Action<int, float> _onFinish;
         private float _timeLeft;
         private float _rawEarned;
@@ -137,6 +140,7 @@ namespace OurWorld.UI
             _kind = kind;
             _streak = Mathf.Max(1f, streakMult);
             _station = station;
+            _stationComp = station != null ? station.GetComponent<StreetGigStation>() : null;
             _onFinish = onFinish;
             _rawEarned = 0f;
             _ended = false;
@@ -144,6 +148,7 @@ namespace OurWorld.UI
             IsOpen = true;
             _root.SetActive(true);
             _quitBtn.gameObject.SetActive(true);
+            ApplyLayoutForKind(kind);
             if (EventSystem.current == null)
             {
                 GameObject es = new GameObject("EventSystem", typeof(EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
@@ -151,6 +156,56 @@ namespace OurWorld.UI
             }
             if (kind == StreetGigKind.SimitStand) BeginSimit();
             else BeginBusking();
+        }
+
+        private void ApplyLayoutForKind(StreetGigKind kind)
+        {
+            Image scrim = _root.GetComponent<Image>();
+            Image cardImg = _card.GetComponent<Image>();
+            if (kind == StreetGigKind.SimitStand)
+            {
+                // Transparent live-3D mode! Keep upper 70% of the screen completely open
+                // so the player sees Deniz behind the OW_SimitCart & 3D customers walking up!
+                scrim.color = new Color(0f, 0f, 0f, 0f);
+                scrim.raycastTarget = false;
+                cardImg.color = new Color(0.08f, 0.10f, 0.14f, 0.88f);
+                _card.anchoredPosition = new Vector2(0f, -345f);
+                _card.sizeDelta = new Vector2(1380f, 330f);
+                _accent.anchoredPosition = new Vector2(0f, 161f);
+                _accent.sizeDelta = new Vector2(1380f, 6f);
+                _title.gameObject.SetActive(false);
+                _instr.gameObject.SetActive(false);
+                _hud.rectTransform.anchoredPosition = new Vector2(-110f, 134f);
+                _hud.rectTransform.sizeDelta = new Vector2(1060f, 34f);
+                _area.anchoredPosition = new Vector2(0f, -14f);
+                _area.sizeDelta = new Vector2(1340f, 240f);
+                _area.GetComponent<Image>().color = new Color(0.11f, 0.14f, 0.20f, 0.55f);
+                _status.rectTransform.anchoredPosition = new Vector2(0f, 200f);
+                _status.rectTransform.sizeDelta = new Vector2(820f, 44f);
+                ((RectTransform)_quitBtn.transform).anchoredPosition = new Vector2(560f, 134f);
+                ((RectTransform)_quitBtn.transform).sizeDelta = new Vector2(170f, 40f);
+            }
+            else
+            {
+                scrim.color = new Color(0f, 0f, 0f, 0.55f);
+                scrim.raycastTarget = true;
+                cardImg.color = CardCol;
+                _card.anchoredPosition = Vector2.zero;
+                _card.sizeDelta = new Vector2(1120f, 820f);
+                _accent.anchoredPosition = new Vector2(0f, 406f);
+                _accent.sizeDelta = new Vector2(1120f, 8f);
+                _title.gameObject.SetActive(true);
+                _instr.gameObject.SetActive(true);
+                _hud.rectTransform.anchoredPosition = new Vector2(0f, 228f);
+                _hud.rectTransform.sizeDelta = new Vector2(1040f, 36f);
+                _area.anchoredPosition = new Vector2(0f, -40f);
+                _area.sizeDelta = new Vector2(1000f, 480f);
+                _area.GetComponent<Image>().color = AreaCol;
+                _status.rectTransform.anchoredPosition = new Vector2(-120f, -340f);
+                _status.rectTransform.sizeDelta = new Vector2(760f, 48f);
+                ((RectTransform)_quitBtn.transform).anchoredPosition = new Vector2(430f, -350f);
+                ((RectTransform)_quitBtn.transform).sizeDelta = new Vector2(200f, 64f);
+            }
         }
 
         private void EndShift(string headline)
@@ -174,6 +229,10 @@ namespace OurWorld.UI
 
         private void Close()
         {
+            if (_kind == StreetGigKind.SimitStand && _stationComp != null)
+            {
+                _stationComp.EndSimitShift();
+            }
             IsOpen = false;
             ClearSpawned();
             _root.SetActive(false);
@@ -222,46 +281,45 @@ namespace OurWorld.UI
             else TickBusking(dt);
         }
 
-        // ================================================================= SIMIT RUSH
+        // ================================================================= SIMIT RUSH (LIVE 3D COUNTER)
 
         private void BeginSimit()
         {
-            _title.text = IsEn ? "SIMIT STAND — RUSH HOUR" : "SİMİT TEZGAHI — ACELE SAATİ";
-            _instr.text = IsEn
-                ? "Tap exactly what the customer asks for, then HAND OVER. Streaks raise prices, speed earns tips."
-                : "Müşteri ne istiyorsa tam onu tepsiye koy, sonra VER. Seri arttıkça fiyat artar, hızlı olursan bahşiş!";
             _status.text = string.Empty;
             _timeLeft = SimitShift;
             _served = _mistakes = _combo = 0;
 
-            _customerText = MakeText("Customer", _area, new Vector2(-250f, 185f), new Vector2(460f, 50f), 30, Amber, TextAnchor.MiddleLeft);
+            _stationComp?.BeginSimitShift(OurWorld.Player.PlayerModeController.Instance);
+
+            // Compact live counter bar: Customer order + patience on left, Tray on right, 4 item buttons + Serve below
+            _customerText = MakeText("Customer", _area, new Vector2(-340f, 92f), new Vector2(600f, 34f), 22, Amber, TextAnchor.MiddleLeft);
             _customerText.fontStyle = FontStyle.Bold;
-            _orderText = MakeText("Order", _area, new Vector2(-250f, 120f), new Vector2(460f, 80f), 30, Ink, TextAnchor.MiddleLeft);
-            RectTransform bg = MakeRect("PatienceBg", _area, new Vector2(-250f, 62f), new Vector2(440f, 18f), new Color(0f, 0f, 0f, 0.4f));
-            _patienceFill = MakeRect("PatienceFill", bg, Vector2.zero, new Vector2(440f, 18f), Good);
+            _orderText = MakeText("Order", _area, new Vector2(-340f, 58f), new Vector2(600f, 36f), 24, Ink, TextAnchor.MiddleLeft);
+            RectTransform bg = MakeRect("PatienceBg", _area, new Vector2(-340f, 26f), new Vector2(580f, 14f), new Color(0f, 0f, 0f, 0.45f));
+            _patienceFill = MakeRect("PatienceFill", bg, Vector2.zero, new Vector2(580f, 14f), Good);
             _patienceFill.pivot = new Vector2(0f, 0.5f);
             _patienceFill.anchorMin = _patienceFill.anchorMax = new Vector2(0f, 0.5f);
             _patienceFill.anchoredPosition = Vector2.zero;
             _patienceImg = _patienceFill.GetComponent<Image>();
             _spawned.Add(_customerText.gameObject); _spawned.Add(_orderText.gameObject); _spawned.Add(bg.gameObject);
 
-            Text trayLbl = MakeText("TrayLbl", _area, new Vector2(250f, 185f), new Vector2(440f, 50f), 26, Dim, TextAnchor.MiddleLeft);
-            trayLbl.text = IsEn ? "Your tray:" : "Tepsin:";
-            _trayText = MakeText("Tray", _area, new Vector2(250f, 120f), new Vector2(440f, 80f), 30, Ink, TextAnchor.MiddleLeft);
+            Text trayLbl = MakeText("TrayLbl", _area, new Vector2(330f, 92f), new Vector2(600f, 32f), 20, Dim, TextAnchor.MiddleLeft);
+            trayLbl.text = IsEn ? "On your cart tray:" : "Tezgahtaki tepsin:";
+            _trayText = MakeText("Tray", _area, new Vector2(330f, 56f), new Vector2(600f, 40f), 24, Ink, TextAnchor.MiddleLeft);
             _spawned.Add(trayLbl.gameObject); _spawned.Add(_trayText.gameObject);
 
             for (int i = 0; i < 4; i++)
             {
                 int idx = i;
-                string label = (IsEn ? ItemEn[i] : ItemTr[i]) + $"\n<size=20>{ItemPrice[i]} ₺  [{i + 1}]</size>";
-                Button b = MakeButton("Item" + i, _area, new Vector2(-345f + i * 230f, -50f), new Vector2(210f, 120f), ItemCol[i], label, 28, out Text t);
+                string label = (IsEn ? ItemEn[i] : ItemTr[i]) + $"\n<size=18>{ItemPrice[i]} ₺</size>";
+                Button b = MakeButton("Item" + i, _area, new Vector2(-525f + i * 212f, -56f), new Vector2(198f, 96f), ItemCol[i], label, 24, out Text t);
                 if (i == 3) t.color = new Color(0.1f, 0.12f, 0.16f);
                 b.onClick.AddListener(() => AddToTray(idx));
                 _spawned.Add(b.gameObject);
             }
-            Button clear = MakeButton("Clear", _area, new Vector2(-230f, -190f), new Vector2(260f, 84f), new Color(0.30f, 0.34f, 0.42f), IsEn ? "Clear [C]" : "Temizle [C]", 26, out Text _);
+            Button clear = MakeButton("Clear", _area, new Vector2(305f, -56f), new Vector2(150f, 96f), new Color(0.30f, 0.34f, 0.42f), IsEn ? "Clear" : "Temizle", 22, out Text _);
             clear.onClick.AddListener(ClearTray);
-            Button serve = MakeButton("Serve", _area, new Vector2(150f, -190f), new Vector2(420f, 84f), Good, IsEn ? "HAND OVER [Enter]" : "VER [Enter]", 30, out Text _);
+            Button serve = MakeButton("Serve", _area, new Vector2(515f, -56f), new Vector2(246f, 96f), Good, IsEn ? "HAND OVER" : "MÜŞTERİYE VER", 25, out Text _);
             serve.onClick.AddListener(Serve);
             _spawned.Add(clear.gameObject); _spawned.Add(serve.gameObject);
             NextCustomer();
@@ -278,10 +336,16 @@ namespace OurWorld.UI
                 int item = UnityEngine.Random.Range(0, 4);
                 _order[item] += UnityEngine.Random.value < 0.35f ? 2 : 1;
             }
-            _patienceMax = Mathf.Max(3.6f, 7.5f - _served * 0.25f) + kinds * 0.8f;
+            _patienceMax = Mathf.Max(5.2f, 9.5f - _served * 0.20f) + kinds * 1.1f;
             _patience = _patienceMax;
-            _customerText.text = _customer + (IsEn ? " wants:" : " istiyor:");
-            _orderText.text = Describe(_order);
+            string orderDesc = Describe(_order);
+            _customerText.text = _customer + (IsEn ? " walked up & ordered:" : " tezgaha geldi:");
+            _orderText.text = orderDesc;
+            string spoken = IsEn
+                ? $"Hi! Can I get {orderDesc} please?"
+                : $"Kolay gelsin usta! {orderDesc} alabilir miyim?";
+            _stationComp?.SummonSimitCustomer(_customer, spoken);
+            _stationComp?.UpdateSimitTray3D(_tray);
             RefreshTray();
         }
 
@@ -297,6 +361,7 @@ namespace OurWorld.UI
             if (_ended || _kind != StreetGigKind.SimitStand) return;
             GameFeelAudio.PlayUiClick();
             if (_tray[idx] < 5) _tray[idx]++;
+            _stationComp?.UpdateSimitTray3D(_tray);
             RefreshTray();
         }
 
@@ -304,6 +369,7 @@ namespace OurWorld.UI
         {
             if (_ended) return;
             Array.Clear(_tray, 0, 4);
+            _stationComp?.UpdateSimitTray3D(_tray);
             RefreshTray();
         }
 
@@ -329,17 +395,24 @@ namespace OurWorld.UI
                 float speed = _patience / _patienceMax;
                 int tip = speed > 0.55f ? Mathf.RoundToInt(basePrice * 0.35f) : (speed > 0.3f ? Mathf.RoundToInt(basePrice * 0.12f) : 0);
                 float pay = basePrice * mult + tip;
+                int paidInt = Mathf.RoundToInt(pay);
                 _rawEarned += pay * _payScale;
                 _served++;
                 GameFeelAudio.PlayCoinChime();
+                string react = tip > 0
+                    ? (IsEn ? "Super fast & crispy! Keep the tip!" : "Harika hızlısın usta, bahşiş helal olsun!")
+                    : (IsEn ? "Thanks, smells delicious!" : "Eline sağlık usta, bereketli olsun!");
+                _stationComp?.CompleteSimitHandover(true, paidInt, _customer, react);
                 Flash(tip > 0
-                    ? (IsEn ? $"+{Mathf.RoundToInt(pay)} ₺  (tip {tip} ₺!)" : $"+{Mathf.RoundToInt(pay)} ₺  ({tip} ₺ bahşiş!)")
-                    : $"+{Mathf.RoundToInt(pay)} ₺", Good);
+                    ? (IsEn ? $"+{paidInt} ₺  (tip {tip} ₺!)" : $"+{paidInt} ₺  ({tip} ₺ bahşiş!)")
+                    : $"+{paidInt} ₺", Good);
             }
             else
             {
                 _combo = 0;
                 _mistakes++;
+                string react = IsEn ? "Wait, that's not what I ordered!" : "Usta bu benim istediğim değil ya!";
+                _stationComp?.CompleteSimitHandover(false, 0, _customer, react);
                 Flash(IsEn ? $"Wrong order! {_customer} left grumbling." : $"Yanlış sipariş! {_customer} söylenerek gitti.", Bad);
             }
             NextCustomer();
@@ -361,12 +434,13 @@ namespace OurWorld.UI
             _timeLeft -= dt;
             _patience -= dt;
             float f = Mathf.Clamp01(_patience / _patienceMax);
-            _patienceFill.sizeDelta = new Vector2(440f * f, 18f);
+            _patienceFill.sizeDelta = new Vector2(580f * f, 14f);
             _patienceImg.color = Color.Lerp(Bad, Good, f);
             if (_patience <= 0f)
             {
                 _combo = 0;
                 _mistakes++;
+                _stationComp?.CompleteSimitHandover(false, 0, _customer, IsEn ? "Too slow, gotta run!" : "Çok bekledim usta, geç kaldım!");
                 Flash(IsEn ? $"{_customer} got tired of waiting." : $"{_customer} beklemekten sıkıldı.", Bad);
                 NextCustomer();
             }
@@ -608,19 +682,19 @@ namespace OurWorld.UI
             rt.offsetMin = rt.offsetMax = Vector2.zero;
             _root.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
 
-            RectTransform card = MakeRect("Card", _root.transform, Vector2.zero, new Vector2(1120f, 820f), CardCol);
-            RectTransform accent = MakeRect("Accent", card, new Vector2(0f, 406f), new Vector2(1120f, 8f), Amber);
-            accent.GetComponent<Image>().raycastTarget = false;
+            _card = MakeRect("Card", _root.transform, Vector2.zero, new Vector2(1120f, 820f), CardCol);
+            _accent = MakeRect("Accent", _card, new Vector2(0f, 406f), new Vector2(1120f, 8f), Amber);
+            _accent.GetComponent<Image>().raycastTarget = false;
 
-            _title = MakeText("Title", card, new Vector2(0f, 355f), new Vector2(1040f, 56f), 32, Amber, TextAnchor.MiddleCenter);
+            _title = MakeText("Title", _card, new Vector2(0f, 355f), new Vector2(1040f, 56f), 32, Amber, TextAnchor.MiddleCenter);
             _title.fontStyle = FontStyle.Bold;
-            _instr = MakeText("Instr", card, new Vector2(0f, 285f), new Vector2(1040f, 84f), 23, Ink, TextAnchor.MiddleCenter);
-            _hud = MakeText("Hud", card, new Vector2(0f, 228f), new Vector2(1040f, 36f), 24, Amber, TextAnchor.MiddleCenter);
-            _area = MakeRect("Area", card, new Vector2(0f, -40f), new Vector2(1000f, 480f), AreaCol);
-            _status = MakeText("Status", card, new Vector2(-120f, -340f), new Vector2(760f, 48f), 28, Ink, TextAnchor.MiddleCenter);
+            _instr = MakeText("Instr", _card, new Vector2(0f, 285f), new Vector2(1040f, 84f), 23, Ink, TextAnchor.MiddleCenter);
+            _hud = MakeText("Hud", _card, new Vector2(0f, 228f), new Vector2(1040f, 36f), 24, Amber, TextAnchor.MiddleCenter);
+            _area = MakeRect("Area", _card, new Vector2(0f, -40f), new Vector2(1000f, 480f), AreaCol);
+            _status = MakeText("Status", _card, new Vector2(-120f, -340f), new Vector2(760f, 48f), 28, Ink, TextAnchor.MiddleCenter);
             _status.fontStyle = FontStyle.Bold;
 
-            _quitBtn = MakeButton("Quit", card, new Vector2(430f, -350f), new Vector2(200f, 64f), new Color(0.24f, 0.28f, 0.36f), IsEn ? "Close up" : "Kapat", 22, out Text _);
+            _quitBtn = MakeButton("Quit", _card, new Vector2(430f, -350f), new Vector2(200f, 64f), new Color(0.24f, 0.28f, 0.36f), IsEn ? "Close up" : "Kapat", 22, out Text _);
             _quitBtn.onClick.AddListener(Quit);
 
             _root.SetActive(false);

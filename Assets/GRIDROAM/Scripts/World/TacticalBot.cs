@@ -43,7 +43,7 @@ namespace OurWorld.World
         private TacticalWeaponId _weapon;
         private AiState _state = AiState.Advance;
 
-        private float _health = 100f;
+        private float _health = 125f;
         private bool _hasArmor;
         private bool _hasHelmet;
         private List<int> _path = new List<int>();
@@ -219,24 +219,30 @@ namespace OurWorld.World
 
         private void PickInitialRolePath()
         {
-            float targetZ = _team == TacticalTeam.Blue ? 9f : -8f;
+            float ms = TacticalArenaMap.MapScale;
+            // Push aggressively across mid & both lanes so bots actively meet and fight in the expanded arena!
+            float targetZ = (_team == TacticalTeam.Blue ? 10f : -12f) * ms;
             float laneX = _role switch
             {
-                TacticalLaneRole.ALane => -20f,
+                TacticalLaneRole.ALane => -20f * ms,
                 TacticalLaneRole.Mid => 0f,
-                TacticalLaneRole.BLane => 20f,
-                _ => Random.value < 0.5f ? -20f : 20f
+                TacticalLaneRole.BLane => 20f * ms,
+                _ => (Random.value < 0.5f ? -20f : 20f) * ms
             };
             if (_weapon == TacticalWeaponId.SniperAwp)
             {
                 laneX = 0f;
-                targetZ = _team == TacticalTeam.Blue ? -8f : 8f;
+                targetZ = (_team == TacticalTeam.Blue ? -6f : 6f) * ms;
             }
             GoToLocal(new Vector3(laneX, 0f, targetZ));
         }
 
         private void PickPatrolTarget()
         {
+            float ms = TacticalArenaMap.MapScale;
+            float maxX = TacticalArenaMap.HalfWidth - 2.5f;
+            float maxZ = TacticalArenaMap.HalfDepth - 2.5f;
+
             if (_match.BombPlanted)
             {
                 Vector3 bombLocal = _match.BombLocalPos;
@@ -246,23 +252,31 @@ namespace OurWorld.World
                 }
                 else
                 {
-                    Vector2 jitter = Random.insideUnitCircle * 3.5f;
-                    GoToLocal(new Vector3(Mathf.Clamp(bombLocal.x + jitter.x, -28f, 28f), 0f, Mathf.Clamp(bombLocal.z + jitter.y, -23f, 23f)));
+                    Vector2 jitter = Random.insideUnitCircle * 4.0f;
+                    GoToLocal(new Vector3(Mathf.Clamp(bombLocal.x + jitter.x, -maxX, maxX), 0f, Mathf.Clamp(bombLocal.z + jitter.y, -maxZ, maxZ)));
                 }
                 return;
             }
 
             if (_team == TacticalTeam.Blue)
             {
-                float x = _role == TacticalLaneRole.ALane ? -20f : (_role == TacticalLaneRole.BLane ? 20f : (Random.value < 0.5f ? -20f : 20f));
-                float z = Random.value < 0.65f ? 9f : Random.Range(0f, 15f);
+                float x = _role == TacticalLaneRole.ALane ? -20f * ms : (_role == TacticalLaneRole.BLane ? 20f * ms : (Random.value < 0.5f ? -20f * ms : 20f * ms));
+                float z = (Random.value < 0.65f ? 10f : Random.Range(-2f, 16f)) * ms;
                 GoToLocal(new Vector3(x, 0f, z));
             }
             else
             {
-                float[] xs = { -20f, 0f, 20f };
-                float x = Random.value < 0.55f ? (_role == TacticalLaneRole.ALane ? -20f : (_role == TacticalLaneRole.BLane ? 20f : 0f)) : xs[Random.Range(0, xs.Length)];
-                float z = Random.value < 0.45f ? Random.Range(-15f, 0f) : Random.Range(0f, 15f);
+                // Enemy Red bots actively hunt toward player's side / flank lanes instead of camping spawn!
+                if (_match.PlayerAlive && _match.PlayerTransform != null && Random.value < 0.50f)
+                {
+                    Vector3 pLoc = _match.transform.InverseTransformPoint(_match.PlayerTransform.position);
+                    Vector2 offset = Random.insideUnitCircle * 5.0f;
+                    GoToLocal(new Vector3(Mathf.Clamp(pLoc.x + offset.x, -maxX, maxX), 0f, Mathf.Clamp(pLoc.z + offset.y, -maxZ, maxZ)));
+                    return;
+                }
+                float[] xs = { -20f * ms, 0f, 20f * ms };
+                float x = Random.value < 0.50f ? (_role == TacticalLaneRole.ALane ? -20f * ms : (_role == TacticalLaneRole.BLane ? 20f * ms : 0f)) : xs[Random.Range(0, xs.Length)];
+                float z = Random.Range(-18f * ms, 12f * ms);
                 GoToLocal(new Vector3(x, 0f, z));
             }
         }
@@ -576,7 +590,7 @@ namespace OurWorld.World
             _targetIsPlayer = false;
             _targetBot = null;
 
-            float bestDist = 50f;
+            float bestDist = 72f;
 
             if (_team == TacticalTeam.Red && _match.PlayerAlive)
             {
@@ -613,7 +627,7 @@ namespace OurWorld.World
             Vector3 eye = EyeWorld;
             Vector3 d = targetChest - eye;
             dist = d.magnitude;
-            if (dist < 0.2f || dist > 50f) return false;
+            if (dist < 0.2f || dist > 72f) return false;
 
             // Active Smoke Clouds block bot vision like real CS:GO!
             if (TacticalSmokeCloud.BlocksLineOfSight(eye, targetChest)) return false;
@@ -657,10 +671,21 @@ namespace OurWorld.World
             to.y = 0f;
             if (to.sqrMagnitude < 0.001f) return;
             Vector3 dir = to.normalized;
+            // Slide gently around cover if an obstacle blocks the direct line to the next waypoint
+            if (Physics.Raycast(transform.position + Vector3.up * 0.9f, dir, 0.95f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                Vector3 side = Vector3.Cross(Vector3.up, dir);
+                if (!Physics.Raycast(transform.position + Vector3.up * 0.9f, (dir + side).normalized, 1.0f, ~0, QueryTriggerInteraction.Ignore))
+                    dir = (dir + side).normalized;
+                else if (!Physics.Raycast(transform.position + Vector3.up * 0.9f, (dir - side).normalized, 1.0f, ~0, QueryTriggerInteraction.Ignore))
+                    dir = (dir - side).normalized;
+            }
             Vector3 next = transform.position + dir * _moveSpeed * dt;
             Vector3 loc = _match.transform.InverseTransformPoint(next);
-            loc.x = Mathf.Clamp(loc.x, -30f, 30f);
-            loc.z = Mathf.Clamp(loc.z, -25f, 25f);
+            float maxX = TacticalArenaMap.HalfWidth - 1.2f;
+            float maxZ = TacticalArenaMap.HalfDepth - 1.2f;
+            loc.x = Mathf.Clamp(loc.x, -maxX, maxX);
+            loc.z = Mathf.Clamp(loc.z, -maxZ, maxZ);
             loc.y = TacticalArenaMap.SampleFloorLocalY(loc) + 0.02f;
             transform.position = _match.transform.TransformPoint(loc);
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), 1f - Mathf.Exp(-9f * dt));
@@ -685,21 +710,44 @@ namespace OurWorld.World
             _strafeTimer -= dt;
             if (_strafeTimer <= 0f)
             {
-                _strafeTimer = Random.Range(0.55f, 1.35f);
-                _engageCrouch = Random.value < 0.36f;
-                _strafeDir = _engageCrouch ? 0f : (Random.value < 0.30f ? 0f : (Random.value < 0.5f ? -1f : 1f));
+                _strafeTimer = Random.Range(0.42f, 0.92f);
+                _engageCrouch = Random.value < 0.08f;
+                _strafeDir = _engageCrouch ? 0f : (Random.value < 0.5f ? -1f : 1f);
             }
             Vector3 prevPos = transform.position;
-            float strafeSpeedMax = _engageCrouch ? 0f : 1.85f;
-            Vector3 strafe = transform.right * _strafeDir * strafeSpeedMax * dt;
-            if (strafe.sqrMagnitude > 0f && !Physics.Raycast(transform.position + Vector3.up * 0.9f, transform.right * _strafeDir, 0.8f, ~0, QueryTriggerInteraction.Ignore))
+            float strafeSpeedMax = _engageCrouch ? 0f : 3.25f;
+            Vector3 toEnemy = targetChest - transform.position;
+            toEnemy.y = 0f;
+            float enemyDist = toEnemy.magnitude;
+            Vector3 moveDir = transform.right * _strafeDir;
+            // Actively push forward diagonally when far with close/mid-range weapons, or back up slightly if too close with sniper
+            if (!_engageCrouch && enemyDist > 12f && _weapon != TacticalWeaponId.SniperAwp)
             {
-                Vector3 np = transform.position + strafe;
-                Vector3 l = _match.transform.InverseTransformPoint(np);
-                if (Mathf.Abs(l.x) < 29.5f && Mathf.Abs(l.z) < 24.5f)
+                moveDir = (moveDir + transform.forward * 0.65f).normalized;
+            }
+            else if (!_engageCrouch && enemyDist < 6.5f && _weapon == TacticalWeaponId.SniperAwp)
+            {
+                moveDir = (moveDir - transform.forward * 0.55f).normalized;
+            }
+
+            if (strafeSpeedMax > 0f && moveDir.sqrMagnitude > 0.01f)
+            {
+                if (Physics.Raycast(transform.position + Vector3.up * 0.9f, moveDir, 0.85f, ~0, QueryTriggerInteraction.Ignore))
                 {
-                    l.y = TacticalArenaMap.SampleFloorLocalY(l) + 0.02f;
-                    transform.position = _match.transform.TransformPoint(l);
+                    // Rebound strafe direction off cover instead of freezing against a wall!
+                    _strafeDir = _strafeDir == 0f ? 1f : -_strafeDir;
+                }
+                else
+                {
+                    Vector3 np = transform.position + moveDir * (strafeSpeedMax * dt);
+                    Vector3 l = _match.transform.InverseTransformPoint(np);
+                    float maxX = TacticalArenaMap.HalfWidth - 1.4f;
+                    float maxZ = TacticalArenaMap.HalfDepth - 1.4f;
+                    if (Mathf.Abs(l.x) < maxX && Mathf.Abs(l.z) < maxZ)
+                    {
+                        l.y = TacticalArenaMap.SampleFloorLocalY(l) + 0.02f;
+                        transform.position = _match.transform.TransformPoint(l);
+                    }
                 }
             }
             Vector3 moved = transform.position - prevPos;
@@ -750,6 +798,9 @@ namespace OurWorld.World
 
         private void FireAtCurrentTarget(Vector3 targetChest, TacticalWeaponDef def)
         {
+            // Strict anti-wallbang check for bots too: never fire through solid arena walls
+            if (!HasLineOfSight(targetChest, _targetBot, out _)) return;
+
             _fireRevealTimer = 2.2f;
 
             float listenerDist = Camera.main != null ? Vector3.Distance(transform.position, Camera.main.transform.position) : 15f;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OurWorld.CameraSystem;
 using OurWorld.Core;
 using OurWorld.Player;
 using OurWorld.UI;
@@ -159,15 +160,38 @@ namespace OurWorld.World
 
         private readonly List<Transform> _turntables = new List<Transform>(4);
         private Canvas _canvas;
-        private GameObject _modalRoot;
-        private RectTransform _listRoot;
-        private Text _titleText;
-        private Text _subtitleText;
-        private Text _balanceText;
+        private GameObject _inspectorRoot;
+        private Text _inspTitleText;
+        private Text _inspSpecText;
+        private Text _inspBalanceText;
+        private Text _inspBuyLabel;
+        private Button _inspBuyBtn;
+        private Button _inspTestBtn;
+        private Text _inspTestLabel;
+        private int _inspIndex = 1; // 0..4 (1..4 have dedicated 3D showroom turntables)
+        private float _inspOrbitYaw = 28f;
+        private float _inspOrbitSpinDir;
+        private ThirdPersonCameraRig _camRig;
         private bool _isOpen;
         private bool _subscribed;
 
+        // Live Test Drive + Crash Damage Penalty state
+        private bool _inTestDrive;
+        private DealershipCarDef _testCar;
+        private float _testDriveTimer;
+        private int _testDrivePenaltyTl;
+        private float _lastCrashCheckAt;
+        private Vector3 _prevTestVel;
+        private GameObject _testDriveHud;
+        private Text _testDriveHudText;
+        private Text _testDriveBuyLabel;
+        private Button _testDriveBuyBtn;
+        // Saved original car tuning snapshot so test drive never overwrites player's own car
+        private int _origPaint, _origRim, _origHeadlight;
+        private bool _origSpoiler, _origRoofRack, _origSportSusp;
+
         public bool IsOpen => _isOpen;
+        public bool IsInTestDrive => _inTestDrive;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoBootstrap()
@@ -236,9 +260,43 @@ namespace OurWorld.World
             {
                 if (_turntables[i] != null)
                 {
-                    _turntables[i].Rotate(0f, (i % 2 == 0 ? 16f : -14f) * dt, 0f, Space.Self);
+                    float spd = (_isOpen && i == Mathf.Clamp(_inspIndex - 1, 0, _turntables.Count - 1)) ? 10f : (i % 2 == 0 ? 14f : -12f);
+                    _turntables[i].Rotate(0f, spd * dt, 0f, Space.Self);
                 }
             }
+
+            if (_isOpen)
+            {
+                float orbitStep = (_inspOrbitSpinDir != 0f ? _inspOrbitSpinDir * 78f : 12f) * Time.unscaledDeltaTime;
+                _inspOrbitYaw += orbitStep;
+                if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                {
+                    CloseModal();
+                }
+            }
+
+            if (_inTestDrive)
+            {
+                TickTestDrive(dt);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (!_isOpen || _turntables.Count == 0) return;
+            Camera cam = Camera.main;
+            if (cam == null) return;
+
+            int ttIdx = Mathf.Clamp(_inspIndex - 1, 0, _turntables.Count - 1);
+            Transform target = _turntables[ttIdx];
+            if (target == null) return;
+
+            float rad = _inspOrbitYaw * Mathf.Deg2Rad;
+            Vector3 focus = target.position + Vector3.up * 0.92f;
+            Vector3 desired = focus + new Vector3(Mathf.Sin(rad) * 5.6f, 1.65f, -Mathf.Cos(rad) * 5.6f);
+            float dt = Time.unscaledDeltaTime;
+            cam.transform.position = Vector3.Lerp(cam.transform.position, desired, 1f - Mathf.Exp(-8f * dt));
+            cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, Quaternion.LookRotation((focus - cam.transform.position).normalized, Vector3.up), 1f - Mathf.Exp(-10f * dt));
         }
 
         private static void EnsureStarterOwned()
@@ -261,7 +319,16 @@ namespace OurWorld.World
             if (trig == null) return;
             if (trig.InteractableId == DeskInteractId)
             {
-                ShowModal();
+                OpenShowroomInspector(1);
+                return;
+            }
+            if (trig.InteractableId != null && trig.InteractableId.StartsWith("auto_dealership_car_", StringComparison.Ordinal))
+            {
+                string suffix = trig.InteractableId.Substring("auto_dealership_car_".Length);
+                if (int.TryParse(suffix, out int carIdx) && carIdx >= 0 && carIdx < Catalog.Length)
+                {
+                    OpenShowroomInspector(carIdx);
+                }
             }
         }
 
@@ -340,6 +407,33 @@ namespace OurWorld.World
                 _turntables.Add(spin.transform);
 
                 BuildStylizedShowroomCar(spin.transform, car, sh, glassTint, chrome, tireMat, i == 3 ? cyanGlow : goldGlow);
+
+                // Individual Walk-Up Spec Plaque + Direct Car Interact Trigger right beside each showroom car!
+                GameObject plaque = Part($"SpecPlaque_{i}", PrimitiveType.Cube, root.transform, new Vector3(displayX[i], 0.72f, -1.25f), new Vector3(1.45f, 0.85f, 0.08f), darkSteel, withCollider: false);
+                GameObject pTxt = new GameObject($"SpecPlaqueText_{i}");
+                pTxt.transform.SetParent(plaque.transform, false);
+                pTxt.transform.localPosition = new Vector3(0f, 0.02f, -0.58f);
+                pTxt.transform.localScale = new Vector3(1f / 1.45f, 1f / 0.85f, 1f);
+                TextMesh ptm = pTxt.AddComponent<TextMesh>();
+                ptm.text = $"{car.NameTr}\n{car.Price} ₺ · Hız {car.SpeedRating}/10";
+                ptm.fontSize = 42;
+                ptm.characterSize = 0.032f;
+                ptm.anchor = TextAnchor.MiddleCenter;
+                ptm.alignment = TextAlignment.Center;
+                ptm.fontStyle = FontStyle.Bold;
+                ptm.color = new Color(0.96f, 0.84f, 0.34f);
+
+                GameObject carTrigGo = new GameObject($"ShowroomCarTrig_{i + 1}");
+                carTrigGo.transform.SetParent(root.transform, false);
+                carTrigGo.transform.localPosition = new Vector3(displayX[i], 0.9f, -1.35f);
+                SphereCollider sc = carTrigGo.AddComponent<SphereCollider>();
+                sc.isTrigger = true;
+                sc.radius = 2.6f;
+                InteractableTrigger cTrig = carTrigGo.AddComponent<InteractableTrigger>();
+                cTrig.Configure(InteractableKind.InspectObject, $"auto_dealership_car_{i + 1}", "ui.btn.interact", 3.4f);
+                cTrig.SetCustomPrompt(
+                    $"{car.NameTr} · İncele & Test Sürüşü ({car.Price} ₺)",
+                    $"{car.NameEn} · Inspect & Test Drive ({car.Price} ₺)");
             }
 
             // Sales Reception Desk + Friendly Manager Kemal Bey right at Center Entry
@@ -495,25 +589,43 @@ namespace OurWorld.World
         }
 
         // =====================================================================
-        // FLAGSHIP OURWORLDUIKIT DEALERSHIP & GARAGE MODAL
+        // LIVE 3D SHOWROOM INSPECTOR + TEST DRIVE WITH CRASH DAMAGE PENALTY
         // =====================================================================
 
-        public void ShowModal()
+        public void ShowModal() => OpenShowroomInspector(1);
+
+        public void OpenShowroomInspector(int carIndex)
         {
+            if (_inTestDrive) return;
             EnsureStarterOwned();
-            if (_modalRoot == null) BuildUi();
+            if (_inspectorRoot == null) BuildUi();
+            _inspIndex = Mathf.Clamp(carIndex, 0, Catalog.Length - 1);
+            _inspOrbitYaw = 26f;
+            _inspOrbitSpinDir = 0f;
             _isOpen = true;
-            _modalRoot.SetActive(true);
+            _inspectorRoot.SetActive(true);
             PlayerModeController.Instance?.SetModalLock(this, true);
-            RefreshModal();
+            SetShowroomCameraActive(true);
+            RefreshInspector();
+            GameFeelAudio.PlayUiClick();
         }
 
         public void CloseModal()
         {
             if (!_isOpen) return;
             _isOpen = false;
-            if (_modalRoot != null) _modalRoot.SetActive(false);
+            _inspOrbitSpinDir = 0f;
+            if (_inspectorRoot != null) _inspectorRoot.SetActive(false);
+            SetShowroomCameraActive(false);
             PlayerModeController.Instance?.SetModalLock(this, false);
+        }
+
+        private void SetShowroomCameraActive(bool active)
+        {
+            if (_camRig == null) _camRig = FindAnyObjectByType<ThirdPersonCameraRig>();
+            if (_camRig == null) return;
+            _camRig.ExternalCameraControl = active;
+            if (!active) _camRig.SnapBehindTargetImmediate();
         }
 
         private void BuildUi()
@@ -525,194 +637,342 @@ namespace OurWorld.World
             _canvas.sortingOrder = 197;
 
             CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(scaler);
             gameObject.AddComponent<GraphicRaycaster>();
+            RectTransform safe = OurWorldUiKit.EnsureSafeAreaContainer(transform);
 
-            _modalRoot = new GameObject("Scrim", typeof(RectTransform), typeof(Image));
-            _modalRoot.transform.SetParent(transform, false);
-            RectTransform scRt = (RectTransform)_modalRoot.transform;
-            scRt.anchorMin = Vector2.zero;
-            scRt.anchorMax = Vector2.one;
-            scRt.offsetMin = Vector2.zero;
-            scRt.offsetMax = Vector2.zero;
-            _modalRoot.GetComponent<Image>().color = OurWorldUiKit.Scrim;
+            // 1. Live 3D Showroom Inspector Bottom Dock (upper 75% stays 100% open to inspect the real 3D car!)
+            _inspectorRoot = new GameObject("ShowroomInspectorRoot", typeof(RectTransform));
+            _inspectorRoot.transform.SetParent(safe, false);
+            RectTransform irt = (RectTransform)_inspectorRoot.transform;
+            irt.anchorMin = Vector2.zero; irt.anchorMax = Vector2.one;
+            irt.offsetMin = Vector2.zero; irt.offsetMax = Vector2.zero;
 
-            GameObject card = new GameObject("Card", typeof(RectTransform), typeof(Image));
-            card.transform.SetParent(_modalRoot.transform, false);
-            RectTransform crt = (RectTransform)card.transform;
-            crt.anchorMin = new Vector2(0.5f, 0.5f);
-            crt.anchorMax = new Vector2(0.5f, 0.5f);
-            crt.pivot = new Vector2(0.5f, 0.5f);
-            crt.sizeDelta = new Vector2(980f, 720f);
+            GameObject dock = new GameObject("ShowroomDock", typeof(RectTransform), typeof(Image));
+            dock.transform.SetParent(_inspectorRoot.transform, false);
+            RectTransform drt = (RectTransform)dock.transform;
+            drt.anchorMin = drt.anchorMax = new Vector2(0.5f, 0f);
+            drt.pivot = new Vector2(0.5f, 0f);
+            drt.anchoredPosition = new Vector2(0f, 18f);
+            drt.sizeDelta = new Vector2(1240f, 228f);
+            OurWorldUiKit.ApplyRounded(dock.GetComponent<Image>(), OurWorldUiKit.CardSprite, new Color(0.06f, 0.09f, 0.14f, 0.92f));
+            OurWorldUiKit.AddHairlineBorder(dock.transform, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.AccentGold);
 
-            OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
-            OurWorldUiKit.AddCardDropShadow(card.transform, 28f, -12f, 0.58f);
-            OurWorldUiKit.AddSoftTopGlow(card.transform, OurWorldUiKit.AccentTeal, 170f, 0.18f);
-            OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.BorderSubtle);
+            _inspTitleText = OurWorldUiKit.CreateText("InspTitle", dock.transform, "", 26, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+            _inspTitleText.rectTransform.anchorMin = _inspTitleText.rectTransform.anchorMax = new Vector2(0f, 1f);
+            _inspTitleText.rectTransform.pivot = new Vector2(0f, 1f);
+            _inspTitleText.rectTransform.anchoredPosition = new Vector2(28f, -14f);
+            _inspTitleText.rectTransform.sizeDelta = new Vector2(680f, 38f);
 
-            _titleText = OurWorldUiKit.CreateText("Title", card.transform, "HAMİDİYE OTO GALERİ & GARAJ",
-                28, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
-            RectTransform trt = _titleText.rectTransform;
-            trt.anchorMin = new Vector2(0f, 1f);
-            trt.anchorMax = new Vector2(1f, 1f);
-            trt.pivot = new Vector2(0f, 1f);
-            trt.anchoredPosition = new Vector2(34f, -24f);
-            trt.sizeDelta = new Vector2(-260f, 38f);
+            _inspSpecText = OurWorldUiKit.CreateText("InspSpec", dock.transform, "", 18, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
+            _inspSpecText.supportRichText = true;
+            _inspSpecText.rectTransform.anchorMin = _inspSpecText.rectTransform.anchorMax = new Vector2(0f, 1f);
+            _inspSpecText.rectTransform.pivot = new Vector2(0f, 1f);
+            _inspSpecText.rectTransform.anchoredPosition = new Vector2(28f, -54f);
+            _inspSpecText.rectTransform.sizeDelta = new Vector2(720f, 54f);
 
-            _subtitleText = OurWorldUiKit.CreateText("Subtitle", card.transform, "Yeni araç satın al veya garajından seçip hemen teslim al",
-                16, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
-            RectTransform srt = _subtitleText.rectTransform;
-            srt.anchorMin = new Vector2(0f, 1f);
-            srt.anchorMax = new Vector2(1f, 1f);
-            srt.pivot = new Vector2(0f, 1f);
-            srt.anchoredPosition = new Vector2(34f, -62f);
-            srt.sizeDelta = new Vector2(-260f, 24f);
+            _inspBalanceText = OurWorldUiKit.CreateText("InspBalance", dock.transform, "₺ 0", 22, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleRight);
+            _inspBalanceText.rectTransform.anchorMin = _inspBalanceText.rectTransform.anchorMax = new Vector2(1f, 1f);
+            _inspBalanceText.rectTransform.pivot = new Vector2(1f, 1f);
+            _inspBalanceText.rectTransform.anchoredPosition = new Vector2(-84f, -18f);
+            _inspBalanceText.rectTransform.sizeDelta = new Vector2(200f, 34f);
 
-            _balanceText = OurWorldUiKit.CreateText("Balance", card.transform, "₺ 250",
-                22, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleRight);
-            RectTransform brt = _balanceText.rectTransform;
-            brt.anchorMin = new Vector2(1f, 1f);
-            brt.anchorMax = new Vector2(1f, 1f);
-            brt.pivot = new Vector2(1f, 1f);
-            brt.anchoredPosition = new Vector2(-86f, -28f);
-            brt.sizeDelta = new Vector2(170f, 36f);
-
-            Button closeBtn = OurWorldUiKit.CreateCircularIconButton(
-                "Btn_Close", card.transform, OurWorldUiKit.IconClose, 44f, 18f,
-                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextSecondary, OurWorldUiKit.BorderSubtle,
-                () => { GameFeelAudio.PlayUiClick(); CloseModal(); });
+            Button closeBtn = OurWorldUiKit.CreateCircularIconButton("Btn_CloseInsp", dock.transform, OurWorldUiKit.IconClose, 44f, 18f,
+                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextSecondary, OurWorldUiKit.BorderSubtle, () => { GameFeelAudio.PlayUiClick(); CloseModal(); });
             RectTransform clRt = (RectTransform)closeBtn.transform;
-            clRt.anchorMin = new Vector2(1f, 1f);
-            clRt.anchorMax = new Vector2(1f, 1f);
+            clRt.anchorMin = clRt.anchorMax = new Vector2(1f, 1f);
             clRt.pivot = new Vector2(1f, 1f);
-            clRt.anchoredPosition = new Vector2(-24f, -24f);
+            clRt.anchoredPosition = new Vector2(-22f, -14f);
 
-            GameObject scrollGo = new GameObject("Scroll", typeof(RectTransform), typeof(Image));
-            scrollGo.transform.SetParent(card.transform, false);
-            RectTransform scListRt = (RectTransform)scrollGo.transform;
-            scListRt.anchorMin = Vector2.zero;
-            scListRt.anchorMax = Vector2.one;
-            scListRt.offsetMin = new Vector2(28f, 22f);
-            scListRt.offsetMax = new Vector2(-28f, -100f);
-            scrollGo.GetComponent<Image>().color = Color.clear;
+            Button prevBtn = OurWorldUiKit.CreatePillButton("Btn_PrevCar", dock.transform, "◀ Önceki", 18,
+                OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () => StepInspector(-1));
+            PlaceBottomBtn(prevBtn, 28f, 152f);
 
-            ScrollRect sr = scrollGo.AddComponent<ScrollRect>();
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.movementType = ScrollRect.MovementType.Elastic;
-            sr.scrollSensitivity = 36f;
+            Button nextBtn = OurWorldUiKit.CreatePillButton("Btn_NextCar", dock.transform, "Sonraki ▶", 18,
+                OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () => StepInspector(1));
+            PlaceBottomBtn(nextBtn, 192f, 152f);
 
-            GameObject vp = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
-            vp.transform.SetParent(scrollGo.transform, false);
-            RectTransform vpRt = (RectTransform)vp.transform;
-            vpRt.anchorMin = Vector2.zero;
-            vpRt.anchorMax = Vector2.one;
-            vpRt.offsetMin = Vector2.zero;
-            vpRt.offsetMax = Vector2.zero;
-            sr.viewport = vpRt;
+            Button spinBtn = OurWorldUiKit.CreatePillButton("Btn_Spin360", dock.transform, "⟲ 360°", 18,
+                OurWorldUiKit.SurfaceBg, OurWorldUiKit.AccentTeal, OurWorldUiKit.AccentTeal, out _, () =>
+                {
+                    GameFeelAudio.PlayUiClick();
+                    _inspOrbitSpinDir = _inspOrbitSpinDir == 0f ? 1f : 0f;
+                });
+            PlaceBottomBtn(spinBtn, 356f, 134f);
 
-            GameObject cont = new GameObject("Content", typeof(RectTransform));
-            cont.transform.SetParent(vp.transform, false);
-            _listRoot = (RectTransform)cont.transform;
-            _listRoot.anchorMin = new Vector2(0f, 1f);
-            _listRoot.anchorMax = new Vector2(1f, 1f);
-            _listRoot.pivot = new Vector2(0.5f, 1f);
-            _listRoot.anchoredPosition = Vector2.zero;
-            _listRoot.sizeDelta = new Vector2(0f, 650f);
-            sr.content = _listRoot;
+            _inspTestBtn = OurWorldUiKit.CreatePillButton("Btn_TestDrive", dock.transform, "🚗 TEST SÜRÜŞÜ", 19,
+                OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _inspTestLabel, () => StartTestDrive(Catalog[_inspIndex]));
+            PlaceBottomBtn(_inspTestBtn, 512f, 336f);
 
-            VerticalLayoutGroup vlg = cont.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 12f;
-            vlg.padding = new RectOffset(4, 4, 4, 14);
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = false;
-            vlg.childForceExpandWidth = true;
-            vlg.childForceExpandHeight = false;
-            ContentSizeFitter csf = cont.AddComponent<ContentSizeFitter>();
-            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            _inspBuyBtn = OurWorldUiKit.CreatePillButton("Btn_BuyCar", dock.transform, "SATIN AL", 20,
+                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _inspBuyLabel, () => HandleCarAction(Catalog[_inspIndex], LocalizationService.IsEnglish));
+            PlaceBottomBtn(_inspBuyBtn, 862f, 350f);
+
+            _inspectorRoot.SetActive(false);
+
+            // 2. Active Test Drive Top-Center HUD Bar
+            _testDriveHud = new GameObject("TestDriveHud", typeof(RectTransform), typeof(Image));
+            _testDriveHud.transform.SetParent(safe, false);
+            RectTransform tdrt = (RectTransform)_testDriveHud.transform;
+            tdrt.anchorMin = tdrt.anchorMax = new Vector2(0.5f, 1f);
+            tdrt.pivot = new Vector2(0.5f, 1f);
+            tdrt.anchoredPosition = new Vector2(0f, -78f);
+            tdrt.sizeDelta = new Vector2(780f, 68f);
+            OurWorldUiKit.ApplyRounded(_testDriveHud.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.06f, 0.09f, 0.14f, 0.94f));
+            OurWorldUiKit.AddHairlineBorder(_testDriveHud.transform, OurWorldUiKit.PillOutlineSprite, OurWorldUiKit.AccentTeal);
+
+            _testDriveHudText = OurWorldUiKit.CreateText("TestHudTxt", _testDriveHud.transform, "", 17, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+            _testDriveHudText.rectTransform.anchorMin = Vector2.zero; _testDriveHudText.rectTransform.anchorMax = Vector2.one;
+            _testDriveHudText.rectTransform.offsetMin = new Vector2(22f, 6f);
+            _testDriveHudText.rectTransform.offsetMax = new Vector2(-340f, -6f);
+
+            _testDriveBuyBtn = OurWorldUiKit.CreatePillButton("Btn_TestBuy", _testDriveHud.transform, "SATIN AL", 16,
+                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _testDriveBuyLabel, BuyCurrentTestDriveCar);
+            RectTransform tbrt = (RectTransform)_testDriveBuyBtn.transform;
+            tbrt.anchorMin = tbrt.anchorMax = new Vector2(1f, 0.5f); tbrt.pivot = new Vector2(1f, 0.5f);
+            tbrt.anchoredPosition = new Vector2(-156f, 0f); tbrt.sizeDelta = new Vector2(174f, 48f);
+
+            Button retBtn = OurWorldUiKit.CreatePillButton("Btn_TestReturn", _testDriveHud.transform, "İade Et", 16,
+                OurWorldUiKit.AccentCoral, OurWorldUiKit.InkDark, Color.clear, out _, () => EndTestDrive(purchased: false));
+            RectTransform rrt = (RectTransform)retBtn.transform;
+            rrt.anchorMin = rrt.anchorMax = new Vector2(1f, 0.5f); rrt.pivot = new Vector2(1f, 0.5f);
+            rrt.anchoredPosition = new Vector2(-14f, 0f); rrt.sizeDelta = new Vector2(130f, 48f);
+
+            _testDriveHud.SetActive(false);
         }
 
-        private void RefreshModal()
+        private static void PlaceBottomBtn(Button b, float x, float w)
+        {
+            RectTransform rt = (RectTransform)b.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
+            rt.pivot = new Vector2(0f, 0f);
+            rt.anchoredPosition = new Vector2(x, 22f);
+            rt.sizeDelta = new Vector2(w, 64f);
+        }
+
+        private void StepInspector(int delta)
+        {
+            GameFeelAudio.PlayUiClick();
+            _inspIndex = (_inspIndex + delta + Catalog.Length) % Catalog.Length;
+            RefreshInspector();
+        }
+
+        private void RefreshInspector()
         {
             bool en = LocalizationService.IsEnglish;
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
             int money = d != null ? d.money : 0;
+            DealershipCarDef car = Catalog[_inspIndex];
+            bool owned = car.Price == 0 || (d != null && d.ownedVehicleIds != null && d.ownedVehicleIds.Contains(car.Id));
+            bool active = d != null && string.Equals(d.activeOwnedVehicleId, car.Id, StringComparison.Ordinal);
 
-            _titleText.text = en ? "HAMİDİYE AUTO GALLERY & GARAGE" : "HAMİDİYE OTO GALERİ & GARAJ";
-            _subtitleText.text = en
-                ? "Purchase vehicles permanently & deliver your active ride to the gallery bay"
-                : "Kalıcı araç satın al · Aktif aracını galeri önüne anında teslim al (Vale ile her yerden çağır)";
-            _balanceText.text = $"₺ {money}";
+            _inspTitleText.text = $"{(_inspIndex + 1)}/{Catalog.Length} · {(en ? car.NameEn : car.NameTr)}";
+            string spec = en ? car.SpecEn : car.SpecTr;
+            string stats = en
+                ? $"Speed: {car.SpeedRating}/10   ·   Accel: {car.AccelRating}/10   ·   Crash damage fine applies on Test Drive"
+                : $"Hız: {car.SpeedRating}/10   ·   İvme: {car.AccelRating}/10   ·   Test sürüşünde kaza hasar cezası uygulanır";
+            _inspSpecText.text = $"{spec}\n<color=#24C7B3>{stats}</color>";
+            _inspBalanceText.text = $"₺ {money}";
 
-            for (int i = _listRoot.childCount - 1; i >= 0; i--)
+            _inspTestLabel.text = en ? "🚗 TEST DRIVE (60s)" : "🚗 TEST SÜRÜŞÜ (60 sn)";
+            _inspBuyLabel.text = active
+                ? (en ? "ACTIVE · DELIVER" : "AKTİF · GETİR")
+                : (owned ? (en ? "SELECT & DRIVE" : "SEÇ & SÜR") : (en ? $"BUY · {car.Price} ₺" : $"SATIN AL · {car.Price} ₺"));
+        }
+
+        private void StartTestDrive(DealershipCarDef car)
+        {
+            PlayerModeController pm = PlayerModeController.Instance;
+            SedanVehicleController carCtrl = pm != null ? pm.PlayerSedan : null;
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            if (pm == null || carCtrl == null || d == null) return;
+
+            CloseModal();
+
+            _origPaint = d.carPaintIndex;
+            _origRim = d.carRimIndex;
+            _origHeadlight = d.carHeadlightMode;
+            _origSpoiler = d.carHasSpoiler;
+            _origRoofRack = d.carHasRoofRack;
+            _origSportSusp = d.carHasSportSuspension;
+
+            d.carPaintIndex = car.PaintIndex;
+            d.carRimIndex = car.RimIndex;
+            d.carHeadlightMode = car.HeadlightMode;
+            d.carHasSpoiler = car.HasSpoiler;
+            d.carHasRoofRack = car.HasRoofRack;
+            d.carHasSportSuspension = car.SportSuspension;
+            carCtrl.ApplyTuningFromSave(d);
+            carCtrl.SetFuel(1.0f);
+            carCtrl.SparklePolishClean();
+
+            Vector3 spawnSpot = SedanVehicleController.FindClearSpot(carCtrl, DeliveryBayPos, Quaternion.Euler(0f, 180f, 0f));
+            carCtrl.TeleportAndReset(spawnSpot, Quaternion.Euler(0f, 180f, 0f));
+            pm.TryEnterVehicle(carCtrl, snapCamera: true);
+
+            _inTestDrive = true;
+            _testCar = car;
+            _testDriveTimer = 60f;
+            _testDrivePenaltyTl = 0;
+            _lastCrashCheckAt = Time.time + 1.5f;
+            _prevTestVel = Vector3.zero;
+
+            if (_testDriveHud != null) _testDriveHud.SetActive(true);
+            RefreshTestDriveHud();
+
+            bool en = LocalizationService.IsEnglish;
+            pm.RaiseStatusMessage(en
+                ? $"🚗 Test Drive started: {car.NameEn} (60s)! Drive carefully — crashes incur a damage fine!"
+                : $"🚗 Test Sürüşü başladı: {car.NameTr} (60 sn)! Dikkatli sür — kaza yaparsan hasar cezası ödersin!");
+        }
+
+        private void TickTestDrive(float dt)
+        {
+            PlayerModeController pm = PlayerModeController.Instance;
+            SedanVehicleController carCtrl = pm != null ? pm.PlayerSedan : null;
+            if (pm == null || carCtrl == null)
             {
-                Destroy(_listRoot.GetChild(i).gameObject);
+                EndTestDrive(purchased: false);
+                return;
             }
 
-            for (int i = 0; i < Catalog.Length; i++)
+            if (!pm.IsDriving && _testDriveTimer < 58.5f)
             {
-                DealershipCarDef car = Catalog[i];
-                bool owned = car.Price == 0 || (d != null && d.ownedVehicleIds != null && d.ownedVehicleIds.Contains(car.Id));
-                bool active = d != null && string.Equals(d.activeOwnedVehicleId, car.Id, StringComparison.Ordinal);
+                EndTestDrive(purchased: false);
+                return;
+            }
 
-                GameObject row = new GameObject($"Car_{car.Id}", typeof(RectTransform), typeof(Image));
-                row.transform.SetParent(_listRoot, false);
-                row.AddComponent<LayoutElement>().preferredHeight = 112f;
-
-                OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite,
-                    active ? OurWorldUiKit.SurfaceActive : OurWorldUiKit.SurfaceBg);
-                OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite,
-                    active ? OurWorldUiKit.AccentTeal : OurWorldUiKit.BorderSubtle);
-
-                // Left illustrated car silhouette badge tinted in showroom paint!
-                OurWorldIconId carIcon = i switch
+            Rigidbody rb = carCtrl.GetComponent<Rigidbody>();
+            if (rb != null)
+            {
+                Vector3 v = rb.linearVelocity;
+                float dv = (v - _prevTestVel).magnitude;
+                float prevSpd = _prevTestVel.magnitude;
+                _prevTestVel = v;
+                if (Time.time >= _lastCrashCheckAt && dv > 4.4f && prevSpd > 3.5f)
                 {
-                    0 => OurWorldIconId.CarSedan,
-                    1 => OurWorldIconId.CarSuv,
-                    2 => OurWorldIconId.CarPickup,
-                    3 => OurWorldIconId.CarCoupe,
-                    _ => OurWorldIconId.CarSupercar
-                };
-                Image carImg = OurWorldItemIcons.AttachLeftIconBadge(row.transform, OurWorldItemIcons.Get(carIcon), 84f, 14f,
-                    new Color(car.DisplayColor.r, car.DisplayColor.g, car.DisplayColor.b, 0.72f));
-                RectTransform carBox = (RectTransform)carImg.transform.parent;
-                carBox.sizeDelta = new Vector2(138f, 80f);
-                carImg.color = Color.Lerp(car.DisplayColor, Color.white, 0.25f);
-
-                string title = en ? car.NameEn : car.NameTr;
-                string spec = en ? car.SpecEn : car.SpecTr;
-                string bars = en
-                    ? $"Speed: {car.SpeedRating}/10   ·   Accel: {car.AccelRating}/10"
-                    : $"Hız: {car.SpeedRating}/10   ·   İvme: {car.AccelRating}/10";
-
-                Text info = OurWorldUiKit.CreateText("Info", row.transform,
-                    $"<b>{title}</b>\n<size=15><color=#B8CBD9>{spec}</color></size>\n<size=14><color=#24C7B3>{bars}</color></size>",
-                    20, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
-                info.supportRichText = true;
-                RectTransform irt = info.rectTransform;
-                irt.anchorMin = new Vector2(0f, 0f);
-                irt.anchorMax = new Vector2(0.70f, 1f);
-                irt.offsetMin = new Vector2(166f, 6f);
-                irt.offsetMax = new Vector2(-10f, -6f);
-
-                string btnText = active
-                    ? (en ? "ACTIVE · DELIVER" : "AKTİF · GETİR")
-                    : (owned ? (en ? "SELECT & DRIVE" : "SEÇ & SÜR") : (en ? $"BUY · {car.Price} ₺" : $"AL · {car.Price} ₺"));
-                Color btnCol = active ? OurWorldUiKit.AccentTeal : (owned ? OurWorldUiKit.SurfaceSoft : OurWorldUiKit.AccentGold);
-                Color txtCol = (active || !owned) ? OurWorldUiKit.InkDark : OurWorldUiKit.TextPrimary;
-
-                DealershipCarDef captured = car;
-                Button btn = OurWorldUiKit.CreatePillButton("Btn_Action", row.transform, btnText, 17, btnCol, txtCol,
-                    owned && !active ? OurWorldUiKit.BorderSubtle : Color.clear, out _, () => HandleCarAction(captured, en));
-                RectTransform brt = (RectTransform)btn.transform;
-                brt.anchorMin = new Vector2(1f, 0.5f);
-                brt.anchorMax = new Vector2(1f, 0.5f);
-                brt.pivot = new Vector2(1f, 0.5f);
-                brt.anchoredPosition = new Vector2(-20f, 0f);
-                brt.sizeDelta = new Vector2(214f, 52f);
+                    _lastCrashCheckAt = Time.time + 1.8f;
+                    int fine = Mathf.Clamp(Mathf.RoundToInt(dv * 18f), 75, 220);
+                    _testDrivePenaltyTl += fine;
+                    GameFeelAudio.PlayImpactWrenchBurst();
+                    VisualEffectsManager.SpawnFloatingText(
+                        carCtrl.transform.position + Vector3.up * 2.2f,
+                        LocalizationService.IsEnglish ? $"CRASH FINE +{fine} ₺!" : $"KAZA CEZASI +{fine} ₺!",
+                        new Color(1f, 0.28f, 0.24f),
+                        scale: 1.25f,
+                        duration: 1.4f);
+                    pm.RaiseStatusMessage(LocalizationService.IsEnglish
+                        ? $"⚠ You crashed the test car! Damage fine: {_testDrivePenaltyTl} ₺"
+                        : $"⚠ Test aracına zarar verdin! Toplam kaza cezası: {_testDrivePenaltyTl} ₺");
+                }
             }
+
+            _testDriveTimer -= dt;
+            RefreshTestDriveHud();
+            if (_testDriveTimer <= 0f)
+            {
+                EndTestDrive(purchased: false);
+            }
+        }
+
+        private void RefreshTestDriveHud()
+        {
+            if (_testDriveHudText == null || _testCar == null) return;
+            bool en = LocalizationService.IsEnglish;
+            int secs = Mathf.CeilToInt(Mathf.Max(0f, _testDriveTimer));
+            string name = en ? _testCar.NameEn : _testCar.NameTr;
+            _testDriveHudText.text = en
+                ? $"🏁 TEST: {name} · {secs}s · Fine: {_testDrivePenaltyTl} ₺"
+                : $"🏁 TEST: {name} · {secs} sn · Ceza: {_testDrivePenaltyTl} ₺";
+
+            SaveData d = SaveManager.Instance?.Data;
+            bool owned = _testCar.Price == 0 || (d != null && d.ownedVehicleIds != null && d.ownedVehicleIds.Contains(_testCar.Id));
+            if (_testDriveBuyBtn != null) _testDriveBuyBtn.gameObject.SetActive(!owned);
+            if (_testDriveBuyLabel != null) _testDriveBuyLabel.text = en ? $"BUY · {_testCar.Price} ₺" : $"AL · {_testCar.Price} ₺";
+        }
+
+        private void BuyCurrentTestDriveCar()
+        {
+            if (!_inTestDrive || _testCar == null) return;
+            SaveManager sm = SaveManager.Instance;
+            bool en = LocalizationService.IsEnglish;
+            if (sm == null || sm.Data == null) return;
+            if (!sm.TrySpend(_testCar.Price))
+            {
+                PlayerModeController.Instance?.RaiseStatusMessage(en
+                    ? $"Insufficient funds ({_testCar.Price} ₺ needed)!"
+                    : $"Yetersiz bakiye ({_testCar.Price} ₺ gerekli)!");
+                return;
+            }
+            if (!sm.Data.ownedVehicleIds.Contains(_testCar.Id)) sm.Data.ownedVehicleIds.Add(_testCar.Id);
+            sm.Data.activeOwnedVehicleId = _testCar.Id;
+            sm.Save();
+            NeighborhoodReputation.AddReputation(45);
+            GameFeelAudio.PlayCoinChime();
+            string boughtName = en ? _testCar.NameEn : _testCar.NameTr;
+            bool waived = _testDrivePenaltyTl > 0;
+            EndTestDrive(purchased: true);
+            PlayerModeController.Instance?.RaiseStatusMessage(waived
+                ? (en ? $"🎉 Purchased {boughtName}! Damage fine waived since you bought it!" : $"🎉 {boughtName} satın alındı! Aracı aldığın için hasar cezası silindi, hayırlı olsun!")
+                : (en ? $"🎉 Purchased {boughtName}! Enjoy your new ride!" : $"🎉 {boughtName} satın alındı! Hayırlı olsun!"));
+        }
+
+        private void EndTestDrive(bool purchased)
+        {
+            if (!_inTestDrive) return;
+            _inTestDrive = false;
+            if (_testDriveHud != null) _testDriveHud.SetActive(false);
+
+            SaveManager sm = SaveManager.Instance;
+            SaveData d = sm != null ? sm.Data : null;
+            PlayerModeController pm = PlayerModeController.Instance;
+            bool en = LocalizationService.IsEnglish;
+
+            if (!purchased)
+            {
+                if (_testDrivePenaltyTl > 0 && d != null)
+                {
+                    int charged = Mathf.Min(d.money, _testDrivePenaltyTl);
+                    if (charged > 0)
+                    {
+                        d.money -= charged;
+                        sm.Save();
+                    }
+                    GameFeelAudio.PlayCoinChime();
+                    pm?.RaiseStatusMessage(en
+                        ? $"💸 Test Drive ended — Paid {charged} ₺ crash damage penalty to Hamidiye Auto Gallery!"
+                        : $"💸 Test Sürüşü bitti — Test aracına verdiğin hasar için {charged} ₺ kaza cezası tahsil edildi!");
+                }
+                else
+                {
+                    pm?.RaiseStatusMessage(en
+                        ? "✓ Test Drive ended cleanly — No damage! Returned to Hamidiye Auto Gallery."
+                        : "✓ Test Sürüşü hasarsız tamamlandı — Araç Hamidiye Oto Galeri'ye teslim edildi.");
+                }
+
+                if (d != null)
+                {
+                    d.carPaintIndex = _origPaint;
+                    d.carRimIndex = _origRim;
+                    d.carHeadlightMode = _origHeadlight;
+                    d.carHasSpoiler = _origSpoiler;
+                    d.carHasRoofRack = _origRoofRack;
+                    d.carHasSportSuspension = _origSportSusp;
+                    sm.Save();
+                    if (pm != null && pm.PlayerSedan != null)
+                    {
+                        pm.PlayerSedan.ApplyTuningFromSave(d);
+                    }
+                }
+                if (pm != null && pm.IsDriving) pm.TryExitVehicle();
+                if (pm != null && pm.FootController != null)
+                {
+                    pm.FootController.TeleportTo(DealershipCenter + new Vector3(0f, 0.25f, -5.5f), Quaternion.identity);
+                }
+            }
+
+            _testCar = null;
+            _testDrivePenaltyTl = 0;
         }
 
         private void HandleCarAction(DealershipCarDef car, bool en)

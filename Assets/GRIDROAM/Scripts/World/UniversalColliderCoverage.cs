@@ -40,7 +40,8 @@ namespace OurWorld.World
             "marker", "arrow", "indicator", "waypoint", "highlight", "outline", "beacon",
             "wire", "cable", "rope", "laundry", "flag", "curtain", "carpet", "rug", "cloth",
             "blade", "propeller", "rotor", "_fan", "fan_",
-            "kapi", "gate", "entrance", "portal",
+            "kapi", "gate", "entrance", "portal", "arch", "kemer", "portcullis",
+            "courtyard", "avlu", "canopy", "pergola", "awning", "tente", "gazebo", "bridge", "kopru", "tunnel",
             "label", "_text", "text_", "hologram", "minimap", "icon"
         };
 
@@ -49,6 +50,8 @@ namespace OurWorld.World
 
         private static readonly string[] TrunkKeywords = { "bark", "trunk", "govde" };
         private static readonly string[] InteriorKeywords = { "interior", "room", "kitchen", "bedroom", "living", "salon", "mutfak", "bathroom" };
+        private static readonly string[] OpenPylonKeywords = { "pylon", "hvpylon", "highvoltage", "gantry", "truss", "lattice" };
+        private static readonly string[] SolidBuildingKeywords = { "building", "bina", "apt", "apart", "house", "duvar", "wall", "block", "kiosk", "container", "silo", "tank", "garage", "store", "shop", "market", "mosque", "cami", "school", "okul" };
 
         private readonly HashSet<int> _processed = new HashSet<int>();
         private int _meshColliders;
@@ -164,6 +167,18 @@ namespace OurWorld.World
 
             if (go.layer == 5) return; // UI
             if (go.GetComponent<Collider>() != null) return;
+            // Static-batched combined meshes span huge areas of empty air; their original parts already have exact colliders.
+            if (r.isPartOfStaticBatch || mesh.name.StartsWith("Combined Mesh", StringComparison.OrdinalIgnoreCase)) return;
+
+            // Open 4-legged power pylons / gantries / lattice towers: only solidify the 4 corner legs so the
+            // player, bicycles, and cars can walk/drive freely underneath!
+            if (ContainsAny(n, OpenPylonKeywords) ||
+                (go.transform.parent != null && ContainsAny(go.transform.parent.name, OpenPylonKeywords)))
+            {
+                CoverOpenPylonLegs(go, mesh.bounds);
+                return;
+            }
+
             if (ShouldSkipByName(r, n)) return;
 
             Bounds wb = r.bounds;
@@ -172,13 +187,20 @@ namespace OurWorld.World
             if (maxDim < MinSolidSize) return;
             if (size.y < FlatOverlayHeight) return;
 
-            // Things that move or own their physics: characters, vehicles, dynamic/carryable props, animals, and SelmanCrossing (owns individual pole colliders).
+            // Things that move or own their physics: characters, vehicles, dynamic/carryable props, animals, and batched scenery (own exact colliders).
             if (go.GetComponentInParent<Rigidbody>() != null ||
                 go.GetComponentInParent<CharacterController>() != null ||
                 go.GetComponentInParent<Animator>() != null ||
                 go.GetComponentInParent<DynamicWorldProp>() != null ||
                 go.GetComponentInParent<CarryableProp>() != null ||
-                go.GetComponentInParent<OurWorld.Istanbul.SelmanCrossing>() != null)
+                go.GetComponentInParent<OurWorld.Istanbul.SelmanCrossing>() != null ||
+                go.GetComponentInParent<FarmScenery>() != null ||
+                go.GetComponentInParent<LakeScenery>() != null ||
+                go.GetComponentInParent<LakeFishSchool>() != null ||
+                go.GetComponentInParent<CityDistrictScenery>() != null ||
+                go.GetComponentInParent<SportsComplexScenery>() != null ||
+                go.GetComponentInParent<PrisonSystem>() != null ||
+                IsInsideAuthoredCompound(go.transform))
             {
                 return;
             }
@@ -202,8 +224,10 @@ namespace OurWorld.World
                 }
             }
 
-            // Non-readable imported mesh -> oriented box. Guard big shells/room sets that already have authored colliders.
-            if (maxDim >= BigObjectSize || IsLargeInteriorSet(go.transform, size))
+            // Non-readable imported mesh -> oriented box.
+            // Guard big shells/compounds/arches: slapping a solid BoxCollider onto a large non-readable multi-part
+            // mesh creates huge invisible walls over empty streets, courtyards, and castle gateways!
+            if (maxDim >= 4.5f || IsLargeInteriorSet(go.transform, size))
             {
                 if (HasAuthoredCollidersInside(wb, go.transform))
                 {
@@ -214,6 +238,16 @@ namespace OurWorld.World
                 {
                     // A whole furnished room as one mesh: a box would fill the room and trap the player.
                     if (_skippedBigNames.Count < 20) _skippedBigNames.Add(n + " (oda seti)");
+                    return;
+                }
+                // Large non-readable meshes spanning >4m in both X and Z (and >2.6m tall) that are NOT solid buildings
+                // are almost always open frames, arches, pergolas, shelters, or multi-part shells — a solid BoxCollider
+                // would seal walkable space underneath them!
+                if ((size.x > 10f && size.z > 10f) ||
+                    (size.x > 4.0f && size.z > 4.0f && size.y > 2.6f && !ContainsAny(n, SolidBuildingKeywords) &&
+                     (go.transform.parent == null || !ContainsAny(go.transform.parent.name, SolidBuildingKeywords))))
+                {
+                    if (_skippedBigNames.Count < 20) _skippedBigNames.Add(n + " (açık kabuk)");
                     return;
                 }
             }
@@ -229,8 +263,53 @@ namespace OurWorld.World
             Bounds lb = mesh.bounds;
             BoxCollider bc = go.AddComponent<BoxCollider>();
             bc.center = lb.center;
-            bc.size = new Vector3(Mathf.Max(lb.size.x, 0.05f), Mathf.Max(lb.size.y, 0.05f), Mathf.Max(lb.size.z, 0.05f));
+            // Slightly inset XZ by 6% on compact props so players never snag on invisible bounding-box air.
+            bc.size = new Vector3(
+                Mathf.Max(lb.size.x * 0.94f, 0.05f),
+                Mathf.Max(lb.size.y, 0.05f),
+                Mathf.Max(lb.size.z * 0.94f, 0.05f));
             _boxColliders++;
+        }
+
+        private void CoverOpenPylonLegs(GameObject go, Bounds lb)
+        {
+            if (lb.size.x < 1.2f || lb.size.z < 1.2f) return;
+
+            // Remove any baked solid BoxCollider on the pylon parent/self that blocks the entire open road underneath!
+            Transform p = go.transform.parent;
+            if (p != null)
+            {
+                BoxCollider[] parentBoxes = p.GetComponents<BoxCollider>();
+                for (int i = 0; i < parentBoxes.Length; i++)
+                {
+                    if (parentBoxes[i] != null && !parentBoxes[i].isTrigger &&
+                        parentBoxes[i].size.x > 1.5f && parentBoxes[i].size.z > 1.5f)
+                    {
+                        parentBoxes[i].enabled = false;
+                    }
+                }
+            }
+
+            float legW = Mathf.Clamp(Mathf.Min(lb.size.x, lb.size.z) * 0.08f, 0.24f, 0.44f);
+            float legH = Mathf.Min(lb.size.y, 4.5f);
+            float baseCenterY = lb.min.y + legH * 0.5f;
+            float ox = lb.extents.x - legW * 0.6f;
+            float oz = lb.extents.z - legW * 0.6f;
+
+            Vector3[] corners =
+            {
+                new Vector3(lb.center.x - ox, baseCenterY, lb.center.z - oz),
+                new Vector3(lb.center.x + ox, baseCenterY, lb.center.z - oz),
+                new Vector3(lb.center.x - ox, baseCenterY, lb.center.z + oz),
+                new Vector3(lb.center.x + ox, baseCenterY, lb.center.z + oz)
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                BoxCollider bc = go.AddComponent<BoxCollider>();
+                bc.center = corners[i];
+                bc.size = new Vector3(legW, legH, legW);
+                _boxColliders++;
+            }
         }
 
         private void CoverTrunk(MeshRenderer r)
@@ -290,7 +369,9 @@ namespace OurWorld.World
                 }
             }
             if (goName.StartsWith("StreetDecals_Cell", StringComparison.Ordinal) ||
-                goName.StartsWith("FacadeKit_Cell", StringComparison.Ordinal)) return true;
+                goName.StartsWith("FacadeKit_Cell", StringComparison.Ordinal) ||
+                goName.StartsWith("AtlasFacade", StringComparison.Ordinal) ||
+                goName.StartsWith("AtlasLettering", StringComparison.Ordinal)) return true;
             return false;
         }
 
@@ -341,6 +422,23 @@ namespace OurWorld.World
                     Collider c = cols[i];
                     if (c == null || c.isTrigger || !c.enabled) continue;
                     if (c.bounds.Contains(wb.center)) return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool IsInsideAuthoredCompound(Transform t)
+        {
+            for (int depth = 0; depth < 6 && t != null; depth++, t = t.parent)
+            {
+                string n = t.name;
+                if (n.IndexOf("OW_AydosCastle", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Aydos_Kalesi", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("HamidiyeMall", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("AtlasMall", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("TacticalArena", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
                 }
             }
             return false;

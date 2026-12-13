@@ -23,13 +23,13 @@ namespace OurWorld.World
         // ---------------------------------------------------------------- layout (world space)
         private static readonly Vector3 Mall = new Vector3(-116f, 0f, -34f);
         /// <summary>Valet kiosk beside the AVM entrance driveway.</summary>
-        public static readonly Vector3 StandPosition = new Vector3(-108.5f, 0.1f, -69.0f);
-        private static readonly Vector3 DropOff = new Vector3(-116f, 0.1f, -70.2f);
-        private const float DropOffRadius = 3.6f;
+        public static readonly Vector3 StandPosition = new Vector3(-106f, 0.1f, -69.0f);
+        // Separate inbound and handover lanes, so an arriving customer can't block a return.
+        private static readonly Vector3 Arrival = Mall + new Vector3(3.32f, .09f, -35.6f);
+        private static readonly Vector3 DropOff = Mall + new Vector3(-3.32f, .09f, -35.6f);
         private static readonly float[] BayOffsetsX = { -17.35f, -14.45f, -11.55f, -8.65f, 8.65f, 11.55f, 14.45f, 17.35f };
         private const float BayZ = -58.5f;
-        private const float BayHalfWidth = 0.95f;   // tolerance across the bay (bay is 2.9 m)
-        private const float BayHalfLength = 1.7f;   // tolerance along the bay (bay is 5.4 m)
+        private const float StopSpeed = 1.5f;
         private const float LeashWarnMeters = 70f;
         private const float LeashLoseMeters = 130f;
         private const float LotSpeedLimitKmh = 30f;
@@ -40,6 +40,8 @@ namespace OurWorld.World
         private sealed class ValetCar
         {
             public int Id;
+            public BoxCollider Body;
+            public bool FeePaid;
             public Tier Tier;
             public int Fee;
             public string NameTr, NameEn;
@@ -65,7 +67,9 @@ namespace OurWorld.World
         private readonly ValetCar[] _bayOwner = new ValetCar[8];
         private readonly GameObject[] _bayMarkers = new GameObject[8];
         private readonly List<Material> _mats = new List<Material>(6);
-        private Material _bayIdleMat, _bayTargetMat, _dropMat;
+        private Material _bayTargetMat, _dropMat;
+        private float _nextGuide, _nextBayCheck;
+        private Mesh _bayOutline, _returnOutline;
         private GameObject _dropMarker;
         private InteractableTrigger _kioskTrigger;
         private bool _subscribed;
@@ -117,6 +121,8 @@ namespace OurWorld.World
 
         private void OnDestroy()
         {
+            if (_bayOutline) Destroy(_bayOutline);
+            if (_returnOutline) Destroy(_returnOutline);
             if (_subscribed && PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.OnInteracted -= HandleInteracted;
@@ -171,9 +177,33 @@ namespace OurWorld.World
             return tm;
         }
 
+        // One thin frame per destination. Nothing covers the asphalt or painted numbers.
+        static Mesh Outline(float width,float length)
+        {
+            var m = new SceneryMesh();
+            for(int side=-1;side<=1;side+=2)
+            {
+                m.Box(Vector3.right*(side*width*.5f),new(.095f,.018f,length),Color.white);
+                m.Box(Vector3.forward*(side*length*.5f),new(width,.018f,.095f),Color.white);
+            }
+            return m.Finish("Valet target");
+        }
+
+        GameObject Marker(string label,Vector3 at,Mesh mesh,Material mat)
+        {
+            var go = new GameObject(label);
+            go.transform.SetParent(transform,false);
+            go.transform.position = new Vector3(at.x,.104f,at.z);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r=go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.SetActive(false);
+            return go;
+        }
+
         private void BuildKioskAndMarkers()
         {
-            _bayIdleMat = MakeMat(new Color(0.85f, 0.88f, 0.92f, 1f), 0.15f);
             _bayTargetMat = MakeMat(new Color(0.20f, 0.95f, 0.45f, 1f), 1.8f);
             _dropMat = MakeMat(new Color(1.0f, 0.72f, 0.18f, 1f), 1.6f);
             Material kioskMat = MakeMat(new Color(0.10f, 0.13f, 0.18f), 0f);
@@ -181,27 +211,24 @@ namespace OurWorld.World
 
             Transform root = transform;
             GameObject kiosk = Box("ValetKiosk", root, StandPosition + new Vector3(0f, 0.6f, 0f), new Vector3(0.9f, 1.2f, 0.6f), kioskMat, collider: true);
-            Box("ValetKioskSign", kiosk.transform, StandPosition + new Vector3(0f, 2.15f, 0f), new Vector3(1.6f, 0.55f, 0.08f), signMat, collider: false);
-            Box("ValetKioskPole", kiosk.transform, StandPosition + new Vector3(0f, 1.55f, 0f), new Vector3(0.08f, 0.8f, 0.08f), kioskMat, collider: false);
-            TextMesh sign = Label(root, Vector3.zero, "VALE · VALET", 0.055f, new Color(0.06f, 0.07f, 0.10f));
-            sign.transform.position = StandPosition + new Vector3(0f, 2.15f, -0.06f);
+            Box("ValetCounterTrim", root, StandPosition + Vector3.up*1.21f, new Vector3(1.16f,.08f,.86f), signMat, false);
+            var red = MakeMat(new Color(.66f,.04f,.09f),0);
+            Box("ValetDeskRoof", root, StandPosition + Vector3.up*2.66f, new Vector3(2.38f,.14f,1.92f), red, false);
+            Box("ValetKioskSign", root, StandPosition + new Vector3(0,2.37f,-.86f), new Vector3(2.22f,.46f,.12f), kioskMat, false);
+            for(int side=-1;side<=1;side+=2)
+                Box("ValetKioskPole",root,StandPosition+new Vector3(.44f*side,1.9f,.24f),new Vector3(.074f,1.42f,.074f),kioskMat,false);
+            TextMesh sign = Label(root, Vector3.zero, "VALE", .078f, new Color(1f,.86f,.46f));
+            sign.transform.position = StandPosition + new Vector3(0f,2.37f,-.95f);
 
             _kioskTrigger = kiosk.AddComponent<InteractableTrigger>();
             _kioskTrigger.Configure(InteractableKind.InspectObject, "valet_kiosk", "ui.btn.talk", 3.2f);
             RefreshKioskPrompt();
 
-            for (int i = 0; i < BayOffsetsX.Length; i++)
-            {
-                Vector3 c = BayCenter(i);
-                _bayMarkers[i] = Box($"ValetBay_{i + 1}", root, c + new Vector3(0f, 0.07f, 0f), new Vector3(2.5f, 0.02f, 4.8f), _bayIdleMat, collider: false);
-                TextMesh num = Label(_bayMarkers[i].transform, Vector3.zero, $"P{i + 1}", 0.12f, new Color(0.10f, 0.12f, 0.16f));
-                num.transform.SetParent(root, true);
-                num.transform.SetPositionAndRotation(c + new Vector3(0f, 0.09f, -1.6f), Quaternion.Euler(90f, 0f, 0f));
-                num.transform.SetParent(_bayMarkers[i].transform, true);
-                _bayMarkers[i].SetActive(false);
-            }
-            _dropMarker = Box("ValetDropOff", root, DropOff + new Vector3(0f, 0.07f, 0f), new Vector3(3.2f, 0.02f, 5.2f), _dropMat, collider: false);
-            _dropMarker.SetActive(false);
+            _bayOutline=Outline(2.76f,5.28f);
+            _returnOutline=Outline(3.4f,5.8f);
+            for(int i=0;i<BayOffsetsX.Length;i++)
+                _bayMarkers[i]=Marker($"ValetBay_{i+1}",BayCenter(i),_bayOutline,_bayTargetMat);
+            _dropMarker=Marker("ValetDropOff",DropOff,_returnOutline,_dropMat);
         }
 
         private static Vector3 BayCenter(int i) => new Vector3(Mall.x + BayOffsetsX[i], 0.05f, BayZ);
@@ -224,7 +251,7 @@ namespace OurWorld.World
             RectTransform rt = (RectTransform)_hud.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = new Vector2(0f, -132f);
-            rt.sizeDelta = new Vector2(620f, 74f);
+            rt.sizeDelta = new Vector2(670f, 84f);
             Image bg = _hud.GetComponent<Image>();
             OurWorldUiKit.ApplyRounded(bg, OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.13f, 0.88f));
             bg.raycastTarget = false;
@@ -267,6 +294,7 @@ namespace OurWorld.World
             IsShiftActive = true;
             _shiftParked = _shiftDelivered = _shiftFees = _shiftTips = _shiftPenalties = 0;
             _shiftStarSum = 0f;
+            _nextGuide = _nextBayCheck = 0f;
             _nextArrival = Time.time + 2.5f;
             _hud.SetActive(true);
             RefreshKioskPrompt();
@@ -345,8 +373,8 @@ namespace OurWorld.World
             PlayerModeController mode = PlayerModeController.Instance;
             GameObject prefab = AmbientTrafficManager.Instance != null ? AmbientTrafficManager.Instance.DrivableCarPrefab : null;
             if (prefab == null || mode == null) return;
-            // keep the drop-off clear: wait if anything solid is parked on it
-            if (Physics.CheckBox(DropOff + Vector3.up * 1f, new Vector3(1.2f, 0.7f, 2.2f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+            // keep the arrival clear: wait if anything solid is parked on it
+            if (Physics.CheckBox(Arrival + Vector3.up * 1f, new Vector3(1.2f, 0.7f, 2.2f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
             {
                 _nextArrival = Time.time + 4f;
                 return;
@@ -354,11 +382,12 @@ namespace OurWorld.World
 
             var roll = RollCustomer();
             _carCounter++;
-            GameObject go = Instantiate(prefab, DropOff + Vector3.up * 0.25f, Quaternion.identity);
+            GameObject go = Instantiate(prefab, Arrival + Vector3.up * 0.25f, Quaternion.identity);
             go.name = $"ValetCustomerCar_{_carCounter:00}";
             go.SetActive(true);
             SedanVehicleController car = go.GetComponent<SedanVehicleController>();
             if (car == null) { Destroy(go); return; }
+            car.HoldBrakeUntilRelease = true;
             if (!string.IsNullOrEmpty(roll.chassis)) car.ApplyDealershipChassisFromId(roll.chassis);
             car.SetFuel(Random.Range(0.45f, 0.95f));
             TintPaint(car, roll.paint);
@@ -369,7 +398,7 @@ namespace OurWorld.World
 
             var v = new ValetCar
             {
-                Id = _carCounter, Tier = roll.tier, Fee = roll.fee, NameTr = roll.tr, NameEn = roll.en, Car = car,
+                Body = go.GetComponent<BoxCollider>(), Id = _carCounter, Tier = roll.tier, Fee = roll.fee, NameTr = roll.tr, NameEn = roll.en, Car = car,
                 Probe = go.AddComponent<ValetImpactProbe>(),
                 Damage = go.GetComponent<VehicleDamageSystem>(),
                 State = CarState.WaitingPark, ArrivedAt = Time.time
@@ -380,8 +409,8 @@ namespace OurWorld.World
             UpdateCarLabel(v);
             mode.RefreshInteractablesCache();
 
-            GameFeelAudio.SpawnBurst(DropOff + Vector3.up * 1.2f, roll.paint, 12, 0.8f);
-            RealWorldDetailsSystem.PlayCarAlarmChirp(DropOff, highTone: false);
+            GameFeelAudio.SpawnBurst(Arrival + Vector3.up * 1.2f, roll.paint, 12, 0.8f);
+            RealWorldDetailsSystem.PlayCarAlarmChirp(Arrival, highTone: false);
             mode.RaiseStatusMessage(En
                 ? $"🚗 New customer at the entrance: {roll.en} — {roll.fee} ₺. Park it in the green bay!"
                 : $"🚗 Girişe yeni müşteri geldi: {roll.tr} — {roll.fee} ₺. Yeşil park yerine bırak!");
@@ -456,8 +485,8 @@ namespace OurWorld.World
             }
             if (waiting == 0 && custody < 6 && FreeBayCount() > 0 && now >= _nextArrival)
             {
-                SpawnCustomer();
                 _nextArrival = now + Random.Range(16f, 28f);
+                SpawnCustomer();
             }
 
             SedanVehicleController driving = mode.IsDriving ? mode.CurrentVehicle : null;
@@ -465,7 +494,12 @@ namespace OurWorld.World
             for (int i = _cars.Count - 1; i >= 0; i--)
             {
                 ValetCar v = _cars[i];
-                if (v.Car == null) { _cars.RemoveAt(i); continue; }
+                if (v.Car == null)
+                {
+                    if (v.Bay >= 0 && _bayOwner[v.Bay] == v) _bayOwner[v.Bay] = null;
+                    _cars.RemoveAt(i);
+                    continue;
+                }
 
                 if (v.Label != null && Camera.main != null)
                     v.Label.transform.rotation = Quaternion.LookRotation(v.Label.transform.position - Camera.main.transform.position);
@@ -480,14 +514,18 @@ namespace OurWorld.World
                 if (v.SettleCheckAt > 0f)
                 {
                     if (playerHasIt) v.SettleCheckAt = -1f;               // got back in: cancel
-                    else if (now >= v.SettleCheckAt && v.Car.SpeedKmh < 3f) { v.SettleCheckAt = -1f; JudgeAfterExit(v); }
+                    else if (now >= v.SettleCheckAt && v.Car.SpeedKmh < StopSpeed) { v.SettleCheckAt = -1f; JudgeAfterExit(v); }
                     else if (now >= v.SettleCheckAt + 4f) { v.SettleCheckAt = -1f; JudgeAfterExit(v); }
                     if (v.State == CarState.Delivered || v.Car == null) continue;
                 }
                 if (playerHasIt)
                 {
                     v.MaxLotSpeed = Mathf.Max(v.MaxLotSpeed, v.Car.SpeedKmh);
-                    if (v.State == CarState.WaitingPark && v.Bay < 0) ReserveBay(v);
+                    if (v.State == CarState.WaitingPark && now >= _nextBayCheck)
+                    {
+                        _nextBayCheck = now + .55f;
+                        if (v.Bay < 0 || Occupied(v.Bay, v.Car)) ReserveBay(v);
+                    }
                     if (CheckLeash(v)) continue;
                 }
 
@@ -504,36 +542,50 @@ namespace OurWorld.World
                 if (v.State == CarState.Requested) anyRequested = true;
             }
 
-            // markers: the bay of the car the player is parking glows green; drop-off glows when a car is requested
             ValetCar parkingNow = null;
             foreach (ValetCar v in _cars) if (v.State == CarState.WaitingPark && driving == v.Car) parkingNow = v;
-            for (int b = 0; b < _bayMarkers.Length; b++)
+            for (int b=0;b<_bayMarkers.Length;b++)
             {
-                bool target = parkingNow != null && parkingNow.Bay == b;
-                bool free = _bayOwner[b] == null;
-                _bayMarkers[b].SetActive(target || (free && parkingNow != null));
-                Renderer r = _bayMarkers[b].GetComponent<Renderer>();
-                r.sharedMaterial = target ? _bayTargetMat : _bayIdleMat;
+                bool target=parkingNow != null && parkingNow.Bay==b;
+                if (_bayMarkers[b].activeSelf!=target) _bayMarkers[b].SetActive(target);
             }
             ValetCar deliveringNow = null;
             foreach (ValetCar v in _cars) if (v.State == CarState.Requested && driving == v.Car) deliveringNow = v;
-            _dropMarker.SetActive(anyRequested);
+            if (_dropMarker.activeSelf != anyRequested) _dropMarker.SetActive(anyRequested);
+            if (now < _nextGuide) return;
+            _nextGuide=now+.12f;
 
             RefreshHud(parkingNow, deliveringNow);
         }
 
+        readonly Collider[] _overlaps = new Collider[24];
+
+        bool Occupied(int bay,SedanVehicleController own)
+        {
+            int count = Physics.OverlapBoxNonAlloc(BayCenter(bay)+Vector3.up, new Vector3(1.32f,.68f,2.48f),
+                _overlaps,Quaternion.identity,~0,QueryTriggerInteraction.Ignore);
+            for(int i=0;i<count;i++)
+            {
+                var other=_overlaps[i].GetComponentInParent<SedanVehicleController>();
+                if(other && other!=own) return true;
+            }
+            return false;
+        }
+
         private void ReserveBay(ValetCar v)
         {
+            if(v.Bay>=0) _bayOwner[v.Bay]=null;
+            v.Bay=-1;
             int best = -1;
             float bestD = float.MaxValue;
             Vector3 p = v.Car.transform.position;
             for (int i = 0; i < _bayOwner.Length; i++)
             {
-                if (_bayOwner[i] != null) continue;
+                if (_bayOwner[i] != null || Occupied(i,v.Car)) continue;
                 float d = (BayCenter(i) - p).sqrMagnitude;
                 if (d < bestD) { bestD = d; best = i; }
             }
-            if (best < 0) return;
+            if (best < 0) { UpdateCarLabel(v); return; }
             v.Bay = best;
             _bayOwner[best] = v;
             UpdateCarLabel(v);
@@ -607,6 +659,12 @@ namespace OurWorld.World
                     return;
                 }
                 v.State = CarState.Parked;
+                if (v.FeePaid)
+                {
+                    UpdateCarLabel(v);
+                    return;
+                }
+                v.FeePaid=true;
                 v.ParkedAt = Time.time;
                 v.ReturnAfter = Random.Range(40f, 75f);
                 v.ParkPrecision = Mathf.Clamp01(1f - centreErr / 1.0f) * Mathf.Clamp01(1f - yawErr / 25f);
@@ -626,8 +684,7 @@ namespace OurWorld.World
 
             if (v.State == CarState.Requested)
             {
-                Vector3 p = v.Car.transform.position;
-                if (Vector2.Distance(new Vector2(p.x, p.z), new Vector2(DropOff.x, DropOff.z)) > DropOffRadius)
+                if (!Measure(v,DropOff,true).Ready)
                 {
                     mode?.RaiseStatusMessage(En
                         ? "🅿️ Bring the car right up to the glowing entrance spot."
@@ -638,15 +695,58 @@ namespace OurWorld.World
             }
         }
 
-        private bool IsInBay(ValetCar v, out float centreErr, out float yawErr)
+        // Project the vehicle rectangle onto both bay axes. Nose-in and reverse use the same test.
+        private readonly struct Alignment
         {
-            Vector3 c = BayCenter(v.Bay);
-            Vector3 p = v.Car.transform.position;
-            float dx = Mathf.Abs(p.x - c.x), dz = Mathf.Abs(p.z - c.z);
-            centreErr = new Vector2(dx, dz).magnitude;
-            float yaw = Mathf.Abs(Mathf.DeltaAngle(v.Car.transform.eulerAngles.y, 0f));
-            yawErr = Mathf.Min(yaw, 180f - yaw); // nose-in or reversed in are both fine
-            return dx <= BayHalfWidth && dz <= BayHalfLength && yawErr <= 30f && v.Car.SpeedKmh < 3f;
+            public readonly float X,Z,Yaw,WidthError,LengthError;
+            public readonly bool Ready;
+            public float Distance => Mathf.Sqrt(X*X+Z*Z);
+            public Alignment(Vector3 offset,float yaw,float halfWidth,float halfLength,float speed,bool handover)
+            {
+                X=offset.x;
+                Z=offset.z;
+                float angle=Mathf.Abs(Mathf.DeltaAngle(yaw,0));
+                Yaw=Mathf.Min(angle,180-angle);
+                float sin=Mathf.Sin(Yaw*Mathf.Deg2Rad), cos=Mathf.Cos(Yaw*Mathf.Deg2Rad);
+                WidthError=Mathf.Abs(X)+halfWidth*cos+halfLength*sin-(handover?1.73f:1.45f);
+                LengthError=Mathf.Abs(Z)+halfLength*cos+halfWidth*sin-(handover?2.9f:2.7f);
+                Ready=WidthError<=0 && LengthError<=0 && speed<StopSpeed;
+            }
+        }
+
+        static Alignment Measure(ValetCar v,Vector3 destination,bool handover)
+        {
+            var body=v.Body;
+            var tr=v.Car.transform;
+            Vector3 centre=body?tr.TransformPoint(body.center):tr.position;
+            var size=body?Vector3.Scale(body.size,tr.lossyScale):new Vector3(1.9f,1,4.46f);
+            return new Alignment(centre-destination,tr.eulerAngles.y,Mathf.Abs(size.x)*.5f,
+                Mathf.Abs(size.z)*.5f,v.Car.SpeedKmh,handover);
+        }
+
+        private bool IsInBay(ValetCar v,out float centreErr,out float yawErr)
+        {
+            var a=Measure(v,BayCenter(v.Bay),false);
+            centreErr=a.Distance;
+            yawErr=a.Yaw;
+            return a.Ready && !Occupied(v.Bay,v.Car);
+        }
+
+        string Guide(ValetCar v,bool returning)
+        {
+            if(!returning && v.Bay<0) return En?"Waiting for an empty bay":"Boş yer aranıyor";
+            string target=returning?(En?"Return":"Teslim"):$"P{v.Bay+1}";
+            var a=Measure(v,returning?DropOff:BayCenter(v.Bay),returning);
+            if(a.Ready) return target+(En?"  ·  In position. Step out.":"  ·  Tamam. Araçtan in.");
+            if(a.Distance>5) return $"{target}  ·  {a.Distance:0.0} m  ·  {v.Car.SpeedKmh:0} km/h";
+            if(a.Yaw>10) return $"{target}  ·  {a.Yaw:0}°  ·  "+(En?"Straighten the car":"Aracı düzelt");
+            if(a.WidthError<=0 && a.LengthError<=0) return target+(En?"  ·  Brake to stop":"  ·  Frenle ve dur");
+            bool across=a.WidthError>a.LengthError;
+            var delta=across?Vector3.right*a.X:Vector3.forward*a.Z;
+            Vector3 local=v.Car.transform.InverseTransformDirection(-delta);
+            string dir=across?(local.x>0?(En?"Right":"Sağa"):(En?"Left":"Sola")):
+                (local.z>0?(En?"Forward":"İleri"):(En?"Back":"Geri"));
+            return $"{target}  ·  {dir} {delta.magnitude:0.00} m  ·  {a.Yaw:0}°";
         }
 
         private void Deliver(ValetCar v)
@@ -729,14 +829,14 @@ namespace OurWorld.World
                 else if (v.State == CarState.Requested) requested++;
             }
             string task;
-            if (parking != null) task = En ? $"Park in P{parking.Bay + 1} · {parking.Car.SpeedKmh:0} km/h" : $"P{parking.Bay + 1} yerine park et · {parking.Car.SpeedKmh:0} km/s";
-            else if (delivering != null) task = En ? "Bring the car to the entrance" : "Arabayı girişe getir";
+            if (parking != null) task=Guide(parking,false);
+            else if (delivering != null) task=Guide(delivering,true);
             else if (requested > 0) task = En ? $"{requested} owner(s) waiting at the entrance!" : $"{requested} müşteri girişte bekliyor!";
             else if (waiting > 0) task = En ? "A car is waiting at the entrance" : "Girişte park bekleyen araç var";
             else task = En ? "Waiting for the next customer…" : "Sıradaki müşteri bekleniyor…";
             _hudText.text = (En
-                ? $"🅿️ VALET · Earned {_shiftFees} ₺ + tips {_shiftTips} ₺ · Parked {parked}"
-                : $"🅿️ VALE · Kazanç {_shiftFees} ₺ + bahşiş {_shiftTips} ₺ · Parkta {parked}") + "\n" + task;
+                ? $"VALET · Earned {_shiftFees} ₺ + tips {_shiftTips} ₺ · Parked {parked}"
+                : $"VALE · Kazanç {_shiftFees} ₺ + bahşiş {_shiftTips} ₺ · Parkta {parked}") + "\n" + task;
         }
     }
 

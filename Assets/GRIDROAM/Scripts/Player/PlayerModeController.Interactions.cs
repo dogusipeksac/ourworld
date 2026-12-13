@@ -210,6 +210,12 @@ namespace OurWorld.Player
 
                 case InteractableKind.Seat:
                 {
+                    if (OurWorld.World.MallFoodCourtDiningSystem.Instance != null &&
+                        OurWorld.World.MallFoodCourtDiningSystem.Instance.HasCarriedMeal &&
+                        OurWorld.World.MallFoodCourtDiningSystem.Instance.TryHandleInteract(target))
+                    {
+                        return true;
+                    }
                     SeatInteractable seat = target.GetComponentInParent<SeatInteractable>();
                     if (seat != null && !seat.IsOccupied)
                     {

@@ -19,8 +19,8 @@ namespace OurWorld.World
         // Cleared flat zone formerly reserved for the shooting range (X:64..140, Z:-342..-200)
         public static readonly Vector3 ArenaCenter = new Vector3(96.0f, 0.0f, -240.0f);
 
-        /// <summary>Half extents of the walled compound (62x52) plus the north gatehouse/crates (to local z +29), 8 m tall.</summary>
-        public static readonly Vector3 FootprintHalfExtents = new Vector3(31.5f, 4f, 29.5f);
+        /// <summary>Half extents of the walled CS:GO compound (83x70) plus the north gatehouse/crates, 9 m tall.</summary>
+        public static readonly Vector3 FootprintHalfExtents = new Vector3(42.5f, 4.5f, 39.5f);
 
         /// <summary>Outcome of the last placement validation (tests / debug).</summary>
         public static PlacementReport LastPlacement { get; private set; }
@@ -75,8 +75,36 @@ namespace OurWorld.World
             TacticalArenaMap.Build(transform);
             BuildEntranceGateAndRoad(_match);
 
+            // Clear any stray overlapping non-arena trees/rocks inside the compound footprint & batch static walls for mobile 60 FPS!
+            ClearStrayPropsInsideArena(transform.position);
+            Transform arenaGeo = transform.Find("TacticalArena_Compound");
+            if (arenaGeo != null) StaticBatchingUtility.Combine(arenaGeo.gameObject);
+
             PlayerModeController.Instance?.RefreshInteractablesCache();
             Debug.Log($"[TacticalArena4v4] Built multi-level 62x52 CS-style compound at {transform.position}");
+        }
+
+        private void ClearStrayPropsInsideArena(Vector3 center)
+        {
+            Collider[] overlaps = Physics.OverlapBox(
+                center + new Vector3(0f, 3.8f, 4f),
+                new Vector3(44.5f, 5.5f, 44.5f),
+                Quaternion.identity,
+                ~0,
+                QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < overlaps.Length; i++)
+            {
+                Collider c = overlaps[i];
+                if (c == null || c.transform.IsChildOf(transform)) continue;
+                string n = c.gameObject.name;
+                if (n.IndexOf("Tree", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Pine", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Bush", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Rock", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    c.gameObject.SetActive(false);
+                }
+            }
         }
 
         public void NotifyPlayerExitedArena()
@@ -130,42 +158,43 @@ namespace OurWorld.World
             Material accentRed = TacticalArenaMap.Mat(new Color(0.84f, 0.20f, 0.18f), 0.35f, 0.15f);
             Material glowCyan = TacticalArenaMap.EmissiveMat(new Color(0.18f, 0.82f, 0.96f), new Color(0.35f, 1.5f, 2.0f));
 
-            TacticalArenaMap.Box("AccessRoad", ext, new Vector3(0f, 0.01f, 42.5f), new Vector3(9.5f, 0.04f, 26f), asphalt, collider: false);
-            TacticalArenaMap.Box("EntrancePlaza", ext, new Vector3(0f, 0.015f, 32.0f), new Vector3(26f, 0.04f, 12f), asphalt, collider: false);
+            float gz = 26.5f * TacticalArenaMap.MapScale; // 35.51f — sits flush on the expanded 83x70 north wall!
+            TacticalArenaMap.Box("AccessRoad", ext, new Vector3(0f, 0.01f, gz + 16.0f), new Vector3(9.5f, 0.04f, 26f), asphalt, collider: false);
+            TacticalArenaMap.Box("EntrancePlaza", ext, new Vector3(0f, 0.015f, gz + 5.5f), new Vector3(28f, 0.04f, 12f), asphalt, collider: false);
 
             // North Gatehouse Archway
-            TacticalArenaMap.Box("GatePillarL", ext, new Vector3(-4.0f, 2.5f, 26.5f), new Vector3(0.75f, 5.0f, 0.85f), darkSteel);
-            TacticalArenaMap.Box("GatePillarR", ext, new Vector3(4.0f, 2.5f, 26.5f), new Vector3(0.75f, 5.0f, 0.85f), darkSteel);
-            TacticalArenaMap.Box("GateHeader", ext, new Vector3(0f, 5.15f, 26.5f), new Vector3(9.8f, 1.45f, 0.95f), darkSteel);
-            TacticalArenaMap.Box("GateTrimBlue", ext, new Vector3(-2.45f, 5.92f, 26.5f), new Vector3(4.9f, 0.18f, 1.0f), accentBlue, collider: false);
-            TacticalArenaMap.Box("GateTrimRed", ext, new Vector3(2.45f, 5.92f, 26.5f), new Vector3(4.9f, 0.18f, 1.0f), accentRed, collider: false);
-            TacticalArenaMap.Box("GateSignFace", ext, new Vector3(0f, 5.15f, 27.02f), new Vector3(8.8f, 1.15f, 0.08f), accentOrange, collider: false);
+            TacticalArenaMap.Box("GatePillarL", ext, new Vector3(-4.0f, 2.5f, gz), new Vector3(0.75f, 5.0f, 0.85f), darkSteel);
+            TacticalArenaMap.Box("GatePillarR", ext, new Vector3(4.0f, 2.5f, gz), new Vector3(0.75f, 5.0f, 0.85f), darkSteel);
+            TacticalArenaMap.Box("GateHeader", ext, new Vector3(0f, 5.15f, gz), new Vector3(9.8f, 1.45f, 0.95f), darkSteel);
+            TacticalArenaMap.Box("GateTrimBlue", ext, new Vector3(-2.45f, 5.92f, gz), new Vector3(4.9f, 0.18f, 1.0f), accentBlue, collider: false);
+            TacticalArenaMap.Box("GateTrimRed", ext, new Vector3(2.45f, 5.92f, gz), new Vector3(4.9f, 0.18f, 1.0f), accentRed, collider: false);
+            TacticalArenaMap.Box("GateSignFace", ext, new Vector3(0f, 5.15f, gz + 0.52f), new Vector3(8.8f, 1.15f, 0.08f), accentOrange, collider: false);
 
-            TacticalArenaMap.Label(ext, new Vector3(0f, 5.32f, 27.10f), "TAKTİK ARENA  4 vs 4", 0.115f, Color.white, facingNorth: true);
-            TacticalArenaMap.Label(ext, new Vector3(0f, 4.86f, 27.10f), "FPS / TPS  ·  SEN + 3 BOT vs 4 BOT", 0.064f, new Color(1f, 0.96f, 0.86f), facingNorth: true);
+            TacticalArenaMap.Label(ext, new Vector3(0f, 5.32f, gz + 0.60f), "TAKTİK ARENA  4 vs 4", 0.115f, Color.white, facingNorth: true);
+            TacticalArenaMap.Label(ext, new Vector3(0f, 4.86f, gz + 0.60f), "CS:GO REKABETÇİ  ·  83x70 DUST ARENA", 0.064f, new Color(1f, 0.96f, 0.86f), facingNorth: true);
 
             // Glowing walk-in threshold strip
-            TacticalArenaMap.Box("WalkInStrip", ext, new Vector3(0f, 0.03f, 26.5f), new Vector3(7.0f, 0.03f, 2.6f), glowCyan, collider: false);
-            TacticalArenaMap.Label(ext, new Vector3(0f, 0.08f, 28.4f), "▶  4v4 MAÇA GİR  ◀", 0.075f, new Color(0.60f, 0.96f, 1f), facingNorth: true);
+            TacticalArenaMap.Box("WalkInStrip", ext, new Vector3(0f, 0.03f, gz), new Vector3(7.0f, 0.03f, 2.6f), glowCyan, collider: false);
+            TacticalArenaMap.Label(ext, new Vector3(0f, 0.08f, gz + 1.9f), "▶  4v4 MAÇA GİR  ◀", 0.075f, new Color(0.60f, 0.96f, 1f), facingNorth: true);
 
             // Decorative tactical cover at entrance plaza
             Material crate = TacticalArenaMap.TexMat("MAT_EntryCrate", new Color(0.74f, 0.56f, 0.36f), "ph_woodplanks", new Vector2(1.5f, 1.5f), 0.25f);
-            TacticalArenaMap.Box("EntryCrateL1", ext, new Vector3(-7.4f, 0.65f, 28.2f), new Vector3(1.3f, 1.3f, 1.3f), crate);
-            TacticalArenaMap.Box("EntryCrateL2", ext, new Vector3(-8.8f, 0.65f, 28.5f), new Vector3(1.3f, 1.3f, 1.3f), crate);
-            TacticalArenaMap.Box("EntryCrateR1", ext, new Vector3(7.4f, 0.65f, 28.2f), new Vector3(1.3f, 1.3f, 1.3f), crate);
-            TacticalArenaMap.Box("EntryCrateR2", ext, new Vector3(7.8f, 1.85f, 28.2f), new Vector3(1.1f, 1.1f, 1.1f), crate);
+            TacticalArenaMap.Box("EntryCrateL1", ext, new Vector3(-7.4f, 0.65f, gz + 1.7f), new Vector3(1.3f, 1.3f, 1.3f), crate);
+            TacticalArenaMap.Box("EntryCrateL2", ext, new Vector3(-8.8f, 0.65f, gz + 2.0f), new Vector3(1.3f, 1.3f, 1.3f), crate);
+            TacticalArenaMap.Box("EntryCrateR1", ext, new Vector3(7.4f, 0.65f, gz + 1.7f), new Vector3(1.3f, 1.3f, 1.3f), crate);
+            TacticalArenaMap.Box("EntryCrateR2", ext, new Vector3(7.8f, 1.85f, gz + 1.7f), new Vector3(1.1f, 1.1f, 1.1f), crate);
 
             GameObject trigGo = new GameObject("TacticalArena_EntryTrigger");
             trigGo.transform.SetParent(match.transform, false);
-            trigGo.transform.localPosition = new Vector3(0f, 0.25f, 28.4f);
+            trigGo.transform.localPosition = new Vector3(0f, 0.25f, gz + 1.9f);
             InteractableTrigger trig = trigGo.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.SportsArena, "sport_tactical_arena", "ui.btn.interact", 4.5f);
             trig.SetCustomPrompt(
                 "4v4 Taktik Arena'ya Gir (FPS / TPS CS Maçı)",
                 "Enter 4v4 Tactical Arena (FPS / TPS CS Match)");
 
-            _walkInGateCenterWorld = transform.TransformPoint(new Vector3(0f, 0.2f, 26.2f));
-            Vector3 returnWorld = transform.TransformPoint(new Vector3(0f, 0.14f, 34.0f));
+            _walkInGateCenterWorld = transform.TransformPoint(new Vector3(0f, 0.2f, gz - 0.3f));
+            Vector3 returnWorld = transform.TransformPoint(new Vector3(0f, 0.14f, gz + 7.5f));
             match.SetReturnPoint(returnWorld, Quaternion.Euler(0f, 0f, 0f), this);
         }
     }
@@ -179,32 +208,34 @@ namespace OurWorld.World
     /// </summary>
     public static class TacticalArenaMap
     {
-        public const float HalfWidth = 31.0f;
-        public const float HalfDepth = 26.0f;
-        public const float SiteAHeight = 1.25f;
+        public const float MapScale = 1.34f;
+        public const float HeightScale = 1.08f;
+        public const float HalfWidth = 31.0f * MapScale;
+        public const float HalfDepth = 26.0f * MapScale;
+        public const float SiteAHeight = 1.25f * HeightScale;
 
-        public static readonly Vector3 SiteACenterLocal = new Vector3(-20f, SiteAHeight, 9f);
-        public static readonly Vector3 SiteBCenterLocal = new Vector3(20f, 0f, 9f);
-        public const float SiteRadius = 4.8f;
+        public static readonly Vector3 SiteACenterLocal = new Vector3(-20f * MapScale, SiteAHeight, 9f * MapScale);
+        public static readonly Vector3 SiteBCenterLocal = new Vector3(20f * MapScale, 0f, 9f * MapScale);
+        public const float SiteRadius = 4.8f * MapScale;
 
         public static readonly Vector3[] BlueSpawns =
         {
-            new Vector3(-2f, 0f, -21f),
-            new Vector3(-6f, 0f, -21f),
-            new Vector3( 2f, 0f, -21f),
-            new Vector3( 6f, 0f, -21f)
+            new Vector3(-2f * MapScale, 0f, -21f * MapScale),
+            new Vector3(-6f * MapScale, 0f, -21f * MapScale),
+            new Vector3( 2f * MapScale, 0f, -21f * MapScale),
+            new Vector3( 6f * MapScale, 0f, -21f * MapScale)
         };
 
         public static readonly Vector3[] RedSpawns =
         {
-            new Vector3(-6f, 0f, 21f),
-            new Vector3(-2f, 0f, 21f),
-            new Vector3( 2f, 0f, 21f),
-            new Vector3( 6f, 0f, 21f)
+            new Vector3(-6f * MapScale, 0f, 21f * MapScale),
+            new Vector3(-2f * MapScale, 0f, 21f * MapScale),
+            new Vector3( 2f * MapScale, 0f, 21f * MapScale),
+            new Vector3( 6f * MapScale, 0f, 21f * MapScale)
         };
 
-        private static readonly float[] LaneX = { -20f, 0f, 20f };
-        private static readonly float[] LaneZ = { -21f, -15f, -8f, 0f, 8f, 15f, 21f };
+        private static readonly float[] LaneX = { -20f * MapScale, 0f, 20f * MapScale };
+        private static readonly float[] LaneZ = { -21f * MapScale, -15f * MapScale, -8f * MapScale, 0f, 8f * MapScale, 15f * MapScale, 21f * MapScale };
 
         public static Vector3[] Nodes { get; private set; }
         public static List<int>[] Links { get; private set; }
@@ -214,23 +245,25 @@ namespace OurWorld.World
         /// <summary>Exact walkable arena floor height at local (x, z), smoothly handling Site A's elevated deck & ramps.</summary>
         public static float SampleFloorLocalY(Vector3 localPos)
         {
-            // Site A elevated deck: X in [-27.2..-12.8], Z in [4.5..13.5]
-            if (localPos.x >= -27.2f && localPos.x <= -12.8f)
+            float ux = localPos.x / MapScale;
+            float uz = localPos.z / MapScale;
+            // Site A elevated deck: unscaled X in [-27.2..-12.8], Z in [4.5..13.5]
+            if (ux >= -27.2f && ux <= -12.8f)
             {
-                if (localPos.z >= 4.5f && localPos.z <= 13.5f)
+                if (uz >= 4.5f && uz <= 13.5f)
                 {
                     return SiteAHeight;
                 }
                 // South A Long ramp: X in [-23.2..-16.8], Z in [-1.5..4.5]
-                if (localPos.x >= -23.2f && localPos.x <= -16.8f && localPos.z >= -1.5f && localPos.z < 4.5f)
+                if (ux >= -23.2f && ux <= -16.8f && uz >= -1.5f && uz < 4.5f)
                 {
-                    float t = Mathf.InverseLerp(-1.5f, 4.5f, localPos.z);
+                    float t = Mathf.InverseLerp(-1.5f, 4.5f, uz);
                     return t * SiteAHeight;
                 }
                 // North A Back ramp: X in [-23.2..-16.8], Z in [13.5..19.5]
-                if (localPos.x >= -23.2f && localPos.x <= -16.8f && localPos.z > 13.5f && localPos.z <= 19.5f)
+                if (ux >= -23.2f && ux <= -16.8f && uz > 13.5f && uz <= 19.5f)
                 {
-                    float t = Mathf.InverseLerp(19.5f, 13.5f, localPos.z);
+                    float t = Mathf.InverseLerp(19.5f, 13.5f, uz);
                     return t * SiteAHeight;
                 }
             }
@@ -252,19 +285,21 @@ namespace OurWorld.World
 
         public static string GetZoneCallout(Vector3 localPos, bool english)
         {
-            if (localPos.z <= -16.5f) return english ? "BLUE SPAWN" : "MAVİ ÜS";
-            if (localPos.z >= 16.5f) return english ? "RED SPAWN" : "KIRMIZI ÜS";
-            if (localPos.x <= -10.5f)
+            float ux = localPos.x / MapScale;
+            float uz = localPos.z / MapScale;
+            if (uz <= -16.5f) return english ? "BLUE SPAWN" : "MAVİ ÜS";
+            if (uz >= 16.5f) return english ? "RED SPAWN" : "KIRMIZI ÜS";
+            if (ux <= -10.5f)
             {
-                if (localPos.z >= 3.5f) return english ? "SITE A (PLATFORM)" : "A BÖLGESİ (PLATFORM)";
+                if (uz >= 3.5f) return english ? "SITE A (PLATFORM)" : "A BÖLGESİ (PLATFORM)";
                 return english ? "A LONG" : "A UZUN";
             }
-            if (localPos.x >= 10.5f)
+            if (ux >= 10.5f)
             {
-                if (localPos.z >= 3.5f) return english ? "SITE B (WAREHOUSE)" : "B DEPOSU";
+                if (uz >= 3.5f) return english ? "SITE B (WAREHOUSE)" : "B DEPOSU";
                 return english ? "B TUNNELS" : "B KORİDOR";
             }
-            if (Mathf.Abs(localPos.z) <= 5.5f) return english ? "MID DOORS" : "MİD KAPILAR";
+            if (Mathf.Abs(uz) <= 5.5f) return english ? "MID DOORS" : "MİD KAPILAR";
             return english ? "MID LANE" : "ORTA KORİDOR";
         }
 
@@ -284,7 +319,8 @@ namespace OurWorld.World
             m.name = name;
             if (!string.IsNullOrEmpty(texPrefix))
             {
-                Texture2D diff = Resources.Load<Texture2D>($"OurWorldTheme/Textures/{texPrefix}_diff");
+                Texture2D diff = Resources.Load<Texture2D>($"OurWorldTheme/Textures/{texPrefix}_albedo")
+                              ?? Resources.Load<Texture2D>($"OurWorldTheme/Textures/{texPrefix}_diff");
                 Texture2D norm = Resources.Load<Texture2D>($"OurWorldTheme/Textures/{texPrefix}_normal");
                 if (diff != null && m.HasProperty("_BaseMap"))
                 {
@@ -296,7 +332,7 @@ namespace OurWorld.World
                     m.EnableKeyword("_NORMALMAP");
                     m.SetTexture("_BumpMap", norm);
                     m.SetTextureScale("_BumpMap", tiling);
-                    if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", 0.72f);
+                    if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", 0.85f);
                 }
             }
             return m;
@@ -375,21 +411,24 @@ namespace OurWorld.World
         {
             Transform map = new GameObject("TacticalArena_Map").transform;
             map.SetParent(root, false);
+            // Expand Dust2/Mirage compound to realistic 83m x 70m CS:GO engagement scale!
+            map.localScale = new Vector3(MapScale, HeightScale, MapScale);
 
-            Material sandFloor = TexMat("MAT_TactFloor", new Color(0.84f, 0.78f, 0.67f), "ph_sand", new Vector2(14f, 12f), 0.16f);
-            Material concreteDeck = TexMat("MAT_TactDeck", new Color(0.76f, 0.75f, 0.72f), "ph_asphalt", new Vector2(4f, 4f), 0.22f);
-            Material sandstoneWall = TexMat("MAT_TactWall", new Color(0.86f, 0.79f, 0.67f), "ph_plaster", new Vector2(10f, 2f), 0.18f);
-            Material innerWallMat = TexMat("MAT_TactInner", new Color(0.78f, 0.70f, 0.57f), "ph_plaster", new Vector2(4f, 2f), 0.20f);
-            Material trimStone = Mat(new Color(0.62f, 0.56f, 0.48f), 0.18f);
-            Material woodCrate = TexMat("MAT_TactCrate", new Color(0.82f, 0.64f, 0.42f), "ph_woodplanks", new Vector2(1.4f, 1.4f), 0.24f);
-            Material midDoorMat = TexMat("MAT_TactDoor", new Color(0.28f, 0.24f, 0.20f), "ph_woodplanks", new Vector2(1f, 2f), 0.30f);
-            Material roofMat = TexMat("MAT_TactRoof", new Color(0.32f, 0.36f, 0.42f), "ph_rooftiles", new Vector2(6f, 3f), 0.32f, 0.35f);
-            Material containerRed = Mat(new Color(0.64f, 0.16f, 0.13f), 0.34f, 0.25f);
-            Material containerBlue = Mat(new Color(0.14f, 0.32f, 0.58f), 0.34f, 0.25f);
-            Material containerOlive = Mat(new Color(0.22f, 0.38f, 0.22f), 0.30f, 0.20f);
-            Material barrierMat = Mat(new Color(0.74f, 0.74f, 0.70f), 0.16f);
-            Material sandbagMat = Mat(new Color(0.64f, 0.58f, 0.45f), 0.10f);
-            Material steelMat = Mat(new Color(0.18f, 0.21f, 0.26f), 0.55f, 0.76f);
+            // Real weathered CS:GO Dust2/Mirage PBR materials (zero flat plastic toy colors!)
+            Material sandFloor = TexMat("MAT_TactFloor", new Color(0.82f, 0.75f, 0.63f), "ph_sand", new Vector2(18f, 15f), 0.14f);
+            Material concreteDeck = TexMat("MAT_TactDeck", new Color(0.74f, 0.73f, 0.70f), "hamidiye_concrete_slab", new Vector2(5f, 5f), 0.22f);
+            Material sandstoneWall = TexMat("MAT_TactWall", new Color(0.84f, 0.76f, 0.64f), "facade_plaster_weathered", new Vector2(10f, 2f), 0.16f);
+            Material innerWallMat = TexMat("MAT_TactInner", new Color(0.76f, 0.68f, 0.56f), "facade_plaster_weathered", new Vector2(5f, 2f), 0.18f);
+            Material trimStone = TexMat("MAT_TactTrim", new Color(0.62f, 0.57f, 0.50f), "ph_cobblestone", new Vector2(6f, 1f), 0.18f);
+            Material woodCrate = TexMat("MAT_TactCrate", new Color(0.78f, 0.60f, 0.38f), "ph_woodplanks", new Vector2(1.4f, 1.4f), 0.22f);
+            Material midDoorMat = TexMat("MAT_TactDoor", new Color(0.32f, 0.25f, 0.19f), "ph_woodplanks", new Vector2(1f, 2f), 0.28f);
+            Material roofMat = TexMat("MAT_TactRoof", new Color(0.30f, 0.34f, 0.40f), "metal_brushed", new Vector2(6f, 3f), 0.38f, 0.55f);
+            Material containerRed = TexMat("MAT_ContRed", new Color(0.56f, 0.17f, 0.14f), "metal_brushed", new Vector2(3f, 2f), 0.36f, 0.48f);
+            Material containerBlue = TexMat("MAT_ContBlue", new Color(0.14f, 0.30f, 0.50f), "metal_brushed", new Vector2(3f, 2f), 0.36f, 0.48f);
+            Material containerOlive = TexMat("MAT_ContOlive", new Color(0.22f, 0.34f, 0.21f), "metal_brushed", new Vector2(3f, 2f), 0.34f, 0.42f);
+            Material barrierMat = TexMat("MAT_TactBarrier", new Color(0.70f, 0.69f, 0.66f), "hamidiye_concrete_slab", new Vector2(2f, 1f), 0.16f);
+            Material sandbagMat = TexMat("MAT_TactSandbag", new Color(0.62f, 0.56f, 0.43f), "fabric_linen", new Vector2(3f, 2f), 0.10f);
+            Material steelMat = TexMat("MAT_TactSteel", new Color(0.18f, 0.21f, 0.25f), "metal_brushed", new Vector2(2f, 2f), 0.52f, 0.78f);
             Material barrelRed = Mat(new Color(0.74f, 0.18f, 0.15f), 0.44f, 0.42f);
             Material barrelBlue = Mat(new Color(0.16f, 0.36f, 0.68f), 0.44f, 0.42f);
             Material blueStripe = Mat(new Color(0.18f, 0.64f, 1.0f), 0.35f);

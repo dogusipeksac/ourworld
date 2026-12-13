@@ -32,7 +32,8 @@ namespace OurWorld.World
         private void BuildPlayerHomeSign(Shader shader, Material steel, Material cream)
         {
             Material homeBadgeMat = MaterialFor(shader, "Player Home Sign Backing", new Color(0.11f, 0.42f, 0.34f), 0.35f);
-            TextMesh tm = AddLiveScoreboard(transform, new Vector3(-62.8f, 1.72f, 5.4f), "BENİM EVİM\nSELMAN SK. NO:48", homeBadgeMat, new Color(1.0f, 0.94f, 0.66f));
+            // Mounted cleanly overhead on the west facade of No:48 — clear of both the front door and car driveway!
+            TextMesh tm = AddLiveScoreboard(transform, new Vector3(-68.6f, 2.85f, 6.2f), "BENİM EVİM\nSELMAN SK. NO:48", homeBadgeMat, new Color(1.0f, 0.94f, 0.66f));
             if (tm != null && tm.transform.parent != null)
             {
                 // Face South (-Z) toward Selman Sokağı so it reads cleanly from the street!

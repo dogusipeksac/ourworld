@@ -1725,8 +1725,8 @@ namespace OurWorld.Editor
             CreateJobStartRing("JobBoard_Pizza", "job_board_pizza", JobType.PizzaDelivery, "job.pizza.name", "job.pizza.loc",
                 propsRoot.transform, new Vector3(8.5f, 0.06f, 4.6f), 4.0f, mats.JobRingGlow);
 
-            // 5. Fuel Pump & Mailboxes/Vending (additional Fuel Pump & Vending Machines live on Petrol Yolu, Fatih, Eyyubi & Mürşit!)
-            CreateFuelPump("Selman_FuelPump", "fuel_pump_01", propsRoot.transform, new Vector3(-84.5f, 0.04f, 12.0f), mats);
+            // 5. Fuel Pump & Mailboxes/Vending (placed cleanly on the east curbside bay of Seyyid Kutup Ave, NOT in the lane!)
+            CreateFuelPump("Selman_FuelPump", "fuel_pump_01", propsRoot.transform, new Vector3(-79.4f, 0.04f, 13.0f), mats);
             CreateMailbox("Selman_Mailbox_48", "mailbox_01", propsRoot.transform, new Vector3(-60.0f, 0.04f, 5.3f), Quaternion.Euler(0f, 180f, 0f), mats);
             CreateVendingMachine("Selman_Vending_58", "vending_selman_01", propsRoot.transform, new Vector3(12.2f, 0.04f, 5.4f), Quaternion.Euler(0f, 180f, 0f), mats);
         }
@@ -1736,14 +1736,14 @@ namespace OurWorld.Editor
             GameObject carsRoot = new GameObject("Selman_PhotoMatched_DrivableCars");
             carsRoot.transform.SetParent(parent, false);
 
-            // Spread drivable vehicles across outer exploration regions & eastern Selman instead of piling them near No:48!
+            // Spread drivable vehicles cleanly onto curbside parking bays (clear of active traffic lanes!)
             (GameObject prefab, Vector3 pos, float yaw, string label)[] spots =
             {
-                (prefabs.TownCarWhiteVan,          new Vector3(144.0f,  0.25f,  -4.4f),  90f, "Car_No52_WhiteDeliveryVan"),   // Aydos Çiftliği Girişi
-                (prefabs.TownCarRedHatchback,      new Vector3(-156.5f, 0.25f,   5.2f), 180f, "Car_No50_RedVanHatch"),        // Sultanbeyli Göleti İskelesi
-                (prefabs.TownCarCharcoalSUV,       new Vector3(-32.0f,  0.25f,  43.2f),  90f, "Car_No58_MPV"),                // Hamidiye Parkı · Mürşit Cd.
-                (prefabs.TownCarBlueHatchback,     new Vector3( 41.0f,  0.25f,  -2.4f), 270f, "Car_No66S_HafsaHatchback"),
-                (prefabs.TownCarBlueSportsCoupe,   new Vector3( 71.5f,  0.25f,  -2.5f), 270f, "Car_No81S_DarkBlueSedan")
+                (prefabs.TownCarWhiteVan,          new Vector3(144.0f,  0.25f,  -5.2f),  90f, "Car_No52_WhiteDeliveryVan"),   // Aydos Çiftliği Girişi
+                (prefabs.TownCarRedHatchback,      new Vector3(-156.5f, 0.25f,   7.8f), 180f, "Car_No50_RedVanHatch"),        // Sultanbeyli Göleti İskelesi
+                (prefabs.TownCarCharcoalSUV,       new Vector3(-32.0f,  0.25f,  38.6f),  90f, "Car_No58_MPV"),                // Hamidiye Parkı · Mürşit Cd. kenarı
+                (prefabs.TownCarBlueHatchback,     new Vector3( 41.0f,  0.25f,  -4.5f), 270f, "Car_No66S_HafsaHatchback"),    // Selman Sk. güney kaldırım cebi
+                (prefabs.TownCarBlueSportsCoupe,   new Vector3( 71.5f,  0.25f,  -4.5f), 270f, "Car_No81S_DarkBlueSedan")      // Selman Sk. doğu kaldırım cebi
             };
 
             for (int i = 0; i < spots.Length; i++)

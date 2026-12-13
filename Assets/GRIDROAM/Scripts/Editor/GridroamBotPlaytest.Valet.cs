@@ -108,28 +108,37 @@ namespace OurWorld.EditorTools
                     Mode.TryExitVehicle();
                     yield return 3f;
                     if (car.GetComponentInChildren<TextMesh>()?.text.StartsWith("P") == true && !car.GetComponentInChildren<TextMesh>().text.Contains("PARK"))
-                        Note("BUG: car counted as parked outside its bay");
+                        Bug("Car counted as parked outside its bay");
                     Mode.TryEnterVehicle(car, true);
                     yield return 1.5f;
                 }
 
-                // drive in: put the car just south of the bay and roll forward into it
-                car.TeleportAndReset(bayPos + new Vector3(0f, 0.3f, -6.5f), Quaternion.identity);
-                yield return 0.6f;
-                Hub.SetTouchGas(true);
-                double until = EditorApplication.timeSinceStartup + 6;
-                while (EditorApplication.timeSinceStartup < until && car.transform.position.z < bayPos.z - 0.3f) yield return 0.05f;
+                // Approach at manoeuvring speed. Test both directions and hold the pedal
+                // through the stop to catch an accidental shift into reverse.
+                bool reverse = carNo == 2;
+                car.TeleportAndReset(bayPos + new Vector3(0f, 0.3f, -4f), Quaternion.Euler(0,reverse?180:0,0));
+                yield return 0.8f;
+                double until = EditorApplication.timeSinceStartup + 10;
+                while (EditorApplication.timeSinceStartup < until && car.transform.position.z < bayPos.z - .24f)
+                {
+                    bool drive = car.SpeedKmh < 4.5f;
+                    if (reverse) Hub.SetTouchBrake(drive);
+                    else Hub.SetTouchGas(drive);
+                    yield return null;
+                }
                 Hub.ClearDrivingTouchInputs();
-                Hub.SetTouchBrake(true);
+                if (reverse) Hub.SetTouchGas(true);
+                else Hub.SetTouchBrake(true);
                 yield return 1.5f;
                 Hub.ClearDrivingTouchInputs();
+                if (car.SpeedKmh >= 1.5f) Bug("Valet brake did not hold at rest");
                 Note($"car {carNo}: stopped {Vector3.Distance(Flat(car.transform.position), Flat(bayPos)):F2} m from bay centre, yaw {car.transform.eulerAngles.y:F0}, speed {car.SpeedKmh:F1}");
                 int before = SaveManager.Instance.Data.money;
                 Mode.TryExitVehicle();
                 yield return 3f;
                 int fee = SaveManager.Instance.Data.money - before;
                 Note($"car {carNo}: parked fee=+{fee}");
-                if (fee < 10 || fee > 200) Note($"BUG: valet fee {fee} outside 10–200");
+                if (fee < 10 || fee > 200) Bug($"Valet fee {fee} outside 10–200");
             }
 
             // ---- wait for owners, return cars

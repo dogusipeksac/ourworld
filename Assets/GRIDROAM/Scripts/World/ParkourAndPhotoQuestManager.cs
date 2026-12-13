@@ -99,15 +99,16 @@ namespace OurWorld.World
                 DescTr = "AVM meydanında 6 turkuaz gökyüzü platformu (+280 ₺)",
                 DescEn = "Sprint across 6 turquoise sky platforms by Atlas Mall (+280 ₺)",
                 RewardTl = 280,
-                StartPos = new Vector3(-102f, 0.25f, -58f),
+                // East grassy verge, completely clear of P8 parking bay, entrance and İETT bus shelter.
+                StartPos = new Vector3(-91.5f, 0.25f, -53.3f),
                 Platforms = new[]
                 {
-                    new Vector3(-100.0f, 0.72f, -55.8f),
-                    new Vector3(-97.8f, 1.48f, -53.6f),
-                    new Vector3(-96.2f, 2.24f, -51.0f),
-                    new Vector3(-97.4f, 3.00f, -48.2f),
-                    new Vector3(-99.6f, 3.76f, -46.2f),
-                    new Vector3(-102.4f, 4.52f, -45.4f)
+                    new Vector3(-91.5f, 0.72f, -56.45f),
+                    new Vector3(-90.6f, 1.48f, -59.45f),
+                    new Vector3(-91.0f, 2.24f, -62.55f),
+                    new Vector3(-90.2f, 3.00f, -65.5f),
+                    new Vector3(-91.0f, 3.76f, -68.55f),
+                    new Vector3(-90.4f, 4.52f, -71.9f)
                 }
             }
         };

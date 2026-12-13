@@ -964,7 +964,19 @@ namespace OurWorld.UI
 
         private void UpdateInteractPillAnimation(float dt)
         {
-            if (interactButton == null || _interactCanvasGroup == null || dt <= 0f)
+            bool onBus = IstanbulBusSystem.Instance != null && IstanbulBusSystem.Instance.IsPlayerOnBus;
+            if (onFootControlsRoot != null)
+            {
+                PlayerModeController pm = PlayerModeController.Instance;
+                bool wantOnFoot = !onBus && pm != null && pm.CurrentMode == ControlMode.OnFoot;
+                if (onFootControlsRoot.activeSelf != wantOnFoot) onFootControlsRoot.SetActive(wantOnFoot);
+            }
+            if (onBus && interactButton != null && interactButton.gameObject.activeSelf)
+            {
+                interactButton.gameObject.SetActive(false);
+            }
+
+            if (interactButton == null || _interactCanvasGroup == null || dt <= 0f || onBus)
             {
                 return;
             }
@@ -1508,7 +1520,8 @@ namespace OurWorld.UI
             // arena restored them hidden and the sprint button was gone for the rest of the session.
             SetTacticalArenaOpenWorldIsolation(inTacticalArena);
 
-            if (onFootControlsRoot != null) onFootControlsRoot.SetActive(!driving && !cycling);
+            bool onBusMode = IstanbulBusSystem.Instance != null && IstanbulBusSystem.Instance.IsPlayerOnBus;
+            if (onFootControlsRoot != null) onFootControlsRoot.SetActive(!driving && !cycling && !onBusMode);
             if (drivingControlsRoot != null) drivingControlsRoot.SetActive(driving || cycling);
             if (gearText != null) gearText.gameObject.SetActive(!cycling);
             if (fuelFillImage != null) fuelFillImage.transform.parent.gameObject.SetActive(!cycling);

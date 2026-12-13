@@ -685,7 +685,7 @@ namespace OurWorld.World
                 }
             }
 
-            // D. 8 Poly Haven CC0 Sittable Park Benches + Brass Lanterns!
+            // D. 8 Sculpted Istanbul Cast-Iron & Oak Slat Park Benches (replaces old workbench-shaped OW_ParkBench so seated players sit cleanly ON the slats!)
             (Vector3 pos, float yaw)[] benches =
             {
                 (new Vector3(-28.0f, 0.04f, -25.0f), 180f),
@@ -697,21 +697,33 @@ namespace OurWorld.World
                 (new Vector3(-164.5f, 0.05f, -9.5f), -90f),
                 (new Vector3(-164.5f, 0.05f, 15.5f), -90f)
             };
+            Shader benchSh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Material benchWoodMat = new Material(benchSh) { name = "MAT_IstanbulBenchOak" };
+            if (benchWoodMat.HasProperty("_BaseColor")) benchWoodMat.SetColor("_BaseColor", new Color(0.56f, 0.38f, 0.22f));
+            if (benchWoodMat.HasProperty("_Smoothness")) benchWoodMat.SetFloat("_Smoothness", 0.34f);
+            Texture2D oakAlb = Resources.Load<Texture2D>("OurWorldTheme/Textures/wood_oak_albedo");
+            Texture2D oakNrm = Resources.Load<Texture2D>("OurWorldTheme/Textures/wood_oak_normal");
+            if (oakAlb != null && benchWoodMat.HasProperty("_BaseMap")) benchWoodMat.SetTexture("_BaseMap", oakAlb);
+            if (oakNrm != null && benchWoodMat.HasProperty("_BumpMap")) { benchWoodMat.SetTexture("_BumpMap", oakNrm); benchWoodMat.EnableKeyword("_NORMALMAP"); }
+            Material benchIronMat = new Material(benchSh) { name = "MAT_IstanbulBenchIron" };
+            if (benchIronMat.HasProperty("_BaseColor")) benchIronMat.SetColor("_BaseColor", new Color(0.14f, 0.16f, 0.18f));
+            if (benchIronMat.HasProperty("_Metallic")) benchIronMat.SetFloat("_Metallic", 0.65f);
+            if (benchIronMat.HasProperty("_Smoothness")) benchIronMat.SetFloat("_Smoothness", 0.48f);
+
             for (int i = 0; i < benches.Length; i++)
             {
                 var bn = benches[i];
-                GameObject bench = OurWorldModelLibrary.InstantiateModel("OW_ParkBench", root, bn.pos, Quaternion.Euler(0f, bn.yaw, 0f), Vector3.one);
-                if (bench != null)
-                {
-                    WorldPhysicsSolidifier.EnsureBoxCollider(bench, new Vector3(0f, 0.46f, -0.04f), new Vector3(1.82f, 0.92f, 0.66f));
-                    GameObject seatGo = new GameObject($"CC0BenchSeat_{i}");
-                    seatGo.transform.SetParent(bench.transform, false);
-                    seatGo.transform.localPosition = new Vector3(0f, 0.48f, 0f);
-                    SeatInteractable seat = seatGo.AddComponent<SeatInteractable>();
-                    InteractableTrigger seatTrig = seatGo.AddComponent<InteractableTrigger>();
-                    seatTrig.Configure(InteractableKind.Seat, $"istanbul_bench_{i}", "ui.btn.sit", 2.1f);
-                    seat.Configure(seatGo.transform, seatTrig, false);
-                }
+                GameObject bench = BuildIstanbulParkBench($"IstanbulParkBench_{i}", root, bn.pos, bn.yaw, benchWoodMat, benchIronMat);
+                WorldPhysicsSolidifier.EnsureBoxCollider(bench, new Vector3(0f, 0.44f, -0.04f), new Vector3(1.84f, 0.88f, 0.64f));
+
+                GameObject seatGo = new GameObject($"CC0BenchSeat_{i}");
+                seatGo.transform.SetParent(bench.transform, false);
+                seatGo.transform.localPosition = new Vector3(0f, 0.48f, 0.07f);
+                seatGo.transform.localRotation = Quaternion.identity;
+                SeatInteractable seat = seatGo.AddComponent<SeatInteractable>();
+                InteractableTrigger seatTrig = seatGo.AddComponent<InteractableTrigger>();
+                seatTrig.Configure(InteractableKind.Seat, $"istanbul_bench_{i}", "ui.btn.sit", 2.2f);
+                seat.Configure(seatGo.transform, seatTrig, false);
             }
 
             // E. 26 Sculpted Multi-Branch Istanbul Çınar (Plane) & Selvi (Cypress) Trees!
@@ -1129,6 +1141,53 @@ namespace OurWorld.World
                 GameFeelAudio.PlayWaterSplash();
                 GameFeelAudio.SpawnBurst(trig.transform.position + Vector3.up * 1.15f, new Color(0.45f, 0.88f, 0.98f), count: 10, spread: 0.42f);
                 PlayerModeController.Instance?.RaiseStatusMessage(en ? "Refreshing cold water from the neighborhood fountain! (+16 Energy)" : "Mahalle çeşmesinden buz gibi su! (+16 Enerji)");
+            }
+        }
+
+        private static GameObject BuildIstanbulParkBench(string name, Transform parent, Vector3 pos, float yaw, Material woodMat, Material ironMat)
+        {
+            GameObject bench = new GameObject(name);
+            bench.transform.SetParent(parent, false);
+            bench.transform.position = pos;
+            bench.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+
+            // 3 oak seat slats at Y = 0.44m (matches SitPoint Y = 0.48m cleanly!)
+            for (int s = 0; s < 3; s++)
+            {
+                float sz = -0.14f + s * 0.14f;
+                AddBenchPart($"SeatSlat_{s}", bench.transform, new Vector3(0f, 0.44f, sz), new Vector3(1.82f, 0.045f, 0.115f), Quaternion.identity, woodMat);
+            }
+            // 2 tilted oak backrest slats
+            AddBenchPart("BackSlatLo", bench.transform, new Vector3(0f, 0.68f, -0.24f), new Vector3(1.82f, 0.12f, 0.045f), Quaternion.Euler(-12f, 0f, 0f), woodMat);
+            AddBenchPart("BackSlatHi", bench.transform, new Vector3(0f, 0.84f, -0.28f), new Vector3(1.82f, 0.12f, 0.045f), Quaternion.Euler(-12f, 0f, 0f), woodMat);
+
+            // Cast-iron side frames, legs & armrests
+            foreach (float sx in new[] { -0.78f, 0.78f })
+            {
+                AddBenchPart($"LegF_{sx}", bench.transform, new Vector3(sx, 0.22f,  0.16f), new Vector3(0.06f, 0.44f, 0.07f), Quaternion.identity, ironMat);
+                AddBenchPart($"LegB_{sx}", bench.transform, new Vector3(sx, 0.22f, -0.18f), new Vector3(0.06f, 0.44f, 0.07f), Quaternion.identity, ironMat);
+                AddBenchPart($"Rail_{sx}", bench.transform, new Vector3(sx, 0.41f, -0.01f), new Vector3(0.055f, 0.05f, 0.42f), Quaternion.identity, ironMat);
+                AddBenchPart($"BackPost_{sx}", bench.transform, new Vector3(sx, 0.67f, -0.24f), new Vector3(0.055f, 0.50f, 0.055f), Quaternion.Euler(-12f, 0f, 0f), ironMat);
+                AddBenchPart($"ArmRest_{sx}", bench.transform, new Vector3(sx, 0.62f, -0.02f), new Vector3(0.065f, 0.045f, 0.44f), Quaternion.identity, ironMat);
+            }
+            return bench;
+        }
+
+        private static void AddBenchPart(string name, Transform parent, Vector3 pos, Vector3 scale, Quaternion rot, Material mat)
+        {
+            GameObject p = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            p.name = name;
+            p.transform.SetParent(parent, false);
+            p.transform.localPosition = pos;
+            p.transform.localRotation = rot;
+            p.transform.localScale = scale;
+            Collider c = p.GetComponent<Collider>();
+            if (c != null) Destroy(c);
+            MeshRenderer mr = p.GetComponent<MeshRenderer>();
+            if (mr != null)
+            {
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = ShadowCastingMode.Off;
             }
         }
     }

@@ -202,11 +202,24 @@ namespace OurWorld.World
             for (int r = -1; r <= 1; r += 2)
             {
                 Box($"ClothRack_{r}", waikiki, new Vector3(r * 3.85f, 0.95f, 0.4f), new Vector3(0.45f, 1.55f, 3.6f), _darkFrame, col: true, shadows: false);
-                Box($"Garments_{r}",  waikiki, new Vector3(r * 3.85f, 1.05f, 0.4f), new Vector3(0.62f, 0.95f, 3.1f), r < 0 ? _tealAccent : _brandBlue, col: false, shadows: false);
+                // Hanging color-graded garments along the rack bar
+                for (int g = 0; g < 5; g++)
+                {
+                    Material gMat = (g + (r > 0 ? 2 : 0)) % 3 == 0 ? _brandBlue : ((g % 2 == 0) ? _tealAccent : _coralRed);
+                    Box($"HangingGarment_{r}_{g}", waikiki, new Vector3(r * 3.85f, 1.12f, -1.0f + g * 0.70f), new Vector3(0.58f, 0.88f, 0.44f), gMat, col: false, shadows: false);
+                }
                 Box($"JacketTable_{r}", waikiki, new Vector3(r * 2.35f, 0.45f, 0.4f), new Vector3(0.88f, 0.90f, 3.8f), _marbleFloor, col: true, shadows: false);
             }
-            Box("WaikikiMirrorFrame", waikiki, new Vector3(-5.25f, 1.45f, 0.4f), new Vector3(0.08f, 2.05f, 1.25f), _goldAccent, col: false, shadows: false);
-            Box("WaikikiMirrorGlass", waikiki, new Vector3(-5.20f, 1.45f, 0.4f), new Vector3(0.03f, 1.90f, 1.10f), _glassCurtain, col: false, shadows: false);
+            // Window display mannequins flanking the entrance
+            BuildStoreMannequin(waikiki, "WaikikiMannequin_L", new Vector3(-3.6f, 0.04f, 2.55f), _brandBlue, _darkFrame);
+            BuildStoreMannequin(waikiki, "WaikikiMannequin_R", new Vector3( 3.6f, 0.04f, 2.55f), _coralRed,  _woodWarm);
+
+            // Real walk-in 3D Fitting Room with full-length mirror & velvet curtain!
+            MallFittingRoomSystem.BuildPhysicalFittingBooth(
+                waikiki, "mall_fitting_waikiki", "Atlas Waikiki",
+                new Vector3(-4.15f, 0.02f, -2.05f), 0f,
+                _storeWallLight, _woodWarm, _goldAccent, _cinemaRed, _glassCurtain, _ceilingGlow);
+
             string[] jacketTr = { "Klasik Lacivert Ceket", "Bordo Deri Ceket", "Zeytin Parka", "Antrasit Sokak Montu", "İstanbul Turkuazı Ceket", "Safran Hardal Ceket", "Krem Keten Ceket", "Mürdüm Kadife Ceket" };
             string[] jacketEn = { "Classic Navy Jacket", "Burgundy Leather", "Olive Parka", "Charcoal Street Jacket", "Istanbul Turquoise", "Saffron Ochre Jacket", "Cream Linen Jacket", "Plum Velvet Jacket" };
             float[] jZ = { 1.75f, 0.85f, -0.05f, -0.95f };
@@ -229,6 +242,16 @@ namespace OurWorld.World
             Box("DenimTable_L", mavi, new Vector3(-2.75f, 0.48f, 0.55f), new Vector3(1.15f, 0.96f, 2.3f), _brandBlue, col: true, shadows: false);
             Box("ShoeWall_R",   mavi, new Vector3( 3.95f, 1.10f, 0.4f), new Vector3(0.65f, 2.2f, 2.6f), _tealAccent, col: true, shadows: false);
             Box("ShoeBench_R",  mavi, new Vector3( 2.65f, 0.46f, 0.45f), new Vector3(0.95f, 0.92f, 2.3f), _marbleFloor, col: true, shadows: false);
+            // Folded denim stacks & showcase mannequin + walk-in Fitting Room inside Mavi Denim
+            for (int d = 0; d < 3; d++)
+            {
+                Box($"DenimStack_{d}", mavi, new Vector3(-4.15f, 0.72f + d * 0.48f, 0.55f), new Vector3(0.55f, 0.14f, 2.1f), d % 2 == 0 ? _brandBlue : _darkFrame, col: false, shadows: false);
+            }
+            BuildStoreMannequin(mavi, "MaviMannequin_L", new Vector3(-3.6f, 0.04f, 2.55f), _darkFrame, _brandBlue);
+            MallFittingRoomSystem.BuildPhysicalFittingBooth(
+                mavi, "mall_fitting_mavi", "Mavi & Kotonica",
+                new Vector3(4.15f, 0.02f, -2.05f), 0f,
+                _storeWallLight, _woodWarm, _goldAccent, _brandBlue, _glassCurtain, _ceilingGlow);
             SpawnMallPhysicalItem(mavi, "3D Spor Şapka", "3D Street Cap", 45, ShopItemEffect.StreetCap, 0f, ConsumeAnimKind.None, ShopPropVisual.StreetCap,
                 new Vector3(-2.75f, 0.97f, 1.10f), requiresCheckout: true, storeName: "Mavi & Kotonica", repXp: 20, isTryOn: true, scale: 1.28f);
             SpawnMallPhysicalItem(mavi, "İstanbul Denim Kombin", "Istanbul Denim Outfit", 65, ShopItemEffect.ReputationPrestige, 0f, ConsumeAnimKind.None, ShopPropVisual.JacketFolded,
@@ -250,6 +273,9 @@ namespace OurWorld.World
             {
                 Box($"TechDemoTable_{t}", tekno, new Vector3(t * 2.85f, 0.50f, 0.65f), new Vector3(1.35f, 1.00f, 2.2f), _darkFrame, col: true, shadows: false);
                 Box($"TechDemoScr_{t}",   tekno, new Vector3(t * 2.85f, 1.03f, 0.65f), new Vector3(1.10f, 0.06f, 1.9f), _neonTeal, col: false, shadows: false);
+                // Side wall 4K Smart TV & OLED display showcase
+                Box($"TechWallTvFrame_{t}", tekno, new Vector3(t * 5.36f, 1.92f, 0.45f), new Vector3(0.10f, 1.45f, 2.55f), _darkFrame, col: false, shadows: false);
+                Box($"TechWallTvScr_{t}",   tekno, new Vector3(t * 5.29f, 1.92f, 0.45f), new Vector3(0.04f, 1.30f, 2.38f), t < 0 ? _screenGlow : _neonTeal, col: false, shadows: false);
             }
             SpawnMallPhysicalItem(tekno, "Araç Turbo ECU Kiti", "Vehicle Turbo ECU Kit", 180, ShopItemEffect.TurboKit, 0f, ConsumeAnimKind.None, ShopPropVisual.TurboKit,
                 new Vector3(-2.85f, 1.07f, 1.18f), requiresCheckout: true, storeName: "TeknoCell", repXp: 35, scale: 1.20f);
@@ -291,6 +317,8 @@ namespace OurWorld.World
             {
                 Box($"BookcaseA_{b}",  dm, new Vector3(b * 6.5f, 1.15f, -1.65f), new Vector3(3.6f, 2.3f, 0.55f), _woodDark, col: true, shadows: false);
                 Box($"BookStrip_{b}",  dm, new Vector3(b * 6.5f, 1.55f, -1.32f), new Vector3(3.3f, 0.25f, 0.10f), _goldAccent, col: false, shadows: false);
+                Box($"BookRowLo_{b}",  dm, new Vector3(b * 6.5f, 0.92f, -1.32f), new Vector3(3.2f, 0.26f, 0.12f), _coralRed, col: false, shadows: false);
+                Box($"BookRowHi_{b}",  dm, new Vector3(b * 6.5f, 1.98f, -1.32f), new Vector3(3.2f, 0.24f, 0.12f), _tealAccent, col: false, shadows: false);
                 Box($"BookTable_{b}",  dm, new Vector3(b * 5.2f, 0.46f,  0.45f), new Vector3(2.8f, 0.92f, 0.96f), _woodWarm, col: true, shadows: false);
             }
             SpawnMallPhysicalItem(dm, "İstanbul Mahalle Tarihi", "History of Istanbul", 35, ShopItemEffect.ReputationPrestige, 15f, ConsumeAnimKind.None, ShopPropVisual.BookStack,
@@ -507,11 +535,37 @@ namespace OurWorld.World
             lounge.localPosition = new Vector3(-13.2f, y, 0f);
             lounge.localRotation = Quaternion.Euler(0f, 90f, 0f);
 
-            GameObject bar = Box("LoungeCounter", lounge, new Vector3(0f, 0.56f, 0f), new Vector3(7.4f, 1.12f, 1.35f), _woodDark, col: true);
-            Box("LoungeTop",   bar.transform, new Vector3(0f, 0.58f, 0f), new Vector3(7.6f, 0.08f, 1.55f), _marbleFloor, col: false, shadows: false);
+            GameObject loungeCounter = Box("LoungeCounter", lounge, new Vector3(0f, 0.56f, 0f), new Vector3(7.4f, 1.12f, 1.35f), _woodDark, col: true);
+            Box("LoungeTop",   lounge, new Vector3(0f, 1.16f, 0f), new Vector3(7.6f, 0.08f, 1.55f), _marbleFloor, col: false, shadows: false);
             Box("LoungeHeader",lounge, new Vector3(0f, 3.25f, -0.55f), new Vector3(8.0f, 0.72f, 0.28f), _darkFrame, col: false, shadows: false);
             Box("LoungeGlow",  lounge, new Vector3(0f, 2.84f, -0.40f), new Vector3(7.8f, 0.09f, 0.09f), _neonAmber, col: false, shadows: false);
             CreateSignText("ENNJOY LOUNGE · TERAS KAFE", lounge, new Vector3(0f, 3.25f, -0.36f), Quaternion.Euler(0f, 180f, 0f), 0.068f, new Color(1f, 0.90f, 0.52f));
+
+            InteractableTrigger ennjoyOrderTrig = loungeCounter.AddComponent<InteractableTrigger>();
+            ennjoyOrderTrig.Configure(InteractableKind.InspectObject, "mall_order_ennjoy", "ui.btn.interact", 3.2f);
+            ennjoyOrderTrig.SetCustomPrompt("Sipariş Ver: Ennjoy Teras Kafe (Tepsini Al & Masada Ye)", "Order: Ennjoy Rooftop Cafe (Carry Tray & Dine)");
+
+            // Top-Floor Rooftop Food Court: 3 Full-Service Open-Terrace Restaurant Order Counters!
+            BuildRooftopRestaurantCounter(
+                f4, "RoofRest_Ocakbasi", new Vector3(-11.2f, y, -10.8f), 45f,
+                _coralRed, "BOĞAZ OCAKBAŞI & KEBAP", "mall_order_ocakbasi",
+                "Sipariş Ver: Boğaz Ocakbaşı (Kebap & İskender)", "Order: Bosphorus Kebab Grill",
+                "Kebap Ustası Mahmut", new Color(0.76f, 0.20f, 0.16f),
+                new[] { "En üst kat terasta manzaraya karşı sıcak Adana ve İskender! Siparişini ver, tepsini alıp masaya otur!" });
+
+            BuildRooftopRestaurantCounter(
+                f4, "RoofRest_TasFirin", new Vector3(-11.2f, y, 10.8f), 135f,
+                _brandOrange, "USTA TAŞ FIRIN · PİDE & PİZZA", "mall_order_pide",
+                "Sipariş Ver: Usta Taş Fırın (Pide & Lahmacun)", "Order: Stone Oven Pide & Pizza",
+                "Fırın Ustası Rıza", new Color(0.84f, 0.44f, 0.14f),
+                new[] { "Taş fırından yeni çıktı! Kuşbaşılı kaşarlı pide ve çıtır lahmacun siparişini hemen hazırlıyorum!" });
+
+            BuildRooftopRestaurantCounter(
+                f4, "RoofRest_GurmeBurger", new Vector3(11.2f, y, -10.8f), -45f,
+                _tealAccent, "ATLAS GURME BURGER", "mall_order_gurme_burger",
+                "Sipariş Ver: Atlas Gurme Burger & Tavuk", "Order: Atlas Gourmet Burger & Chicken",
+                "Şef Melis", new Color(0.14f, 0.48f, 0.46f),
+                new[] { "Double Gurme Burger ve kekikli tavuk tava hazır! Siparişini al, pergola altındaki masalarda tadını çıkar!" });
 
             SpawnMallPhysicalItem(lounge, "Teras Signature Latte", "Rooftop Signature Latte", 30, ShopItemEffect.Energy, 38f, ConsumeAnimKind.DrinkHotCup, ShopPropVisual.TurkishCoffee,
                 new Vector3(-2.35f, 1.26f, 0.28f), requiresCheckout: false, storeName: "Ennjoy Terrace", repXp: 8);
@@ -540,13 +594,17 @@ namespace OurWorld.World
                 Box($"PergSlat_{slat}", f4, pg + new Vector3(0f, 3.12f, slat * 0.96f), new Vector3(7.0f, 0.14f, 0.24f), _woodWarm, col: false, shadows: false);
             }
 
-            // Rooftop Sittable Cafe Tables & Benches
-            BuildDiningSet(f4, "TerraceTable_1", new Vector3( 11.5f, y, -2.5f), _goldAccent);
-            BuildDiningSet(f4, "TerraceTable_2", new Vector3( 11.5f, y,  2.5f), _goldAccent);
-            BuildDiningSet(f4, "TerraceTable_3", new Vector3( -9.5f, y, -3.0f), _tealAccent);
-            BuildDiningSet(f4, "TerraceTable_4", new Vector3( -9.5f, y,  3.0f), _tealAccent);
-            BuildMallBench(f4, "TerraceBench_S", new Vector3( -8.5f, y, -12.5f), 0f);
-            BuildMallBench(f4, "TerraceBench_N", new Vector3(  8.5f, y,  12.5f), 180f);
+            // Rooftop Sittable Cafe & Food Court Dining Tables (all support Carry-Tray Sit & Eat!)
+            BuildDiningSet(f4, "TerraceTable_1", new Vector3( 11.5f, y, -2.6f), _goldAccent);
+            BuildDiningSet(f4, "TerraceTable_2", new Vector3( 11.5f, y,  2.6f), _goldAccent);
+            BuildDiningSet(f4, "TerraceTable_3", new Vector3( -9.2f, y, -3.2f), _tealAccent);
+            BuildDiningSet(f4, "TerraceTable_4", new Vector3( -9.2f, y,  3.2f), _tealAccent);
+            BuildDiningSet(f4, "TerraceTable_5", new Vector3( -3.6f, y, -11.2f), _coralRed);
+            BuildDiningSet(f4, "TerraceTable_6", new Vector3(  3.6f, y, -11.2f), _coralRed);
+            BuildDiningSet(f4, "TerraceTable_7", new Vector3( -3.6f, y,  11.4f), _brandOrange);
+            BuildDiningSet(f4, "TerraceTable_8", new Vector3(  3.6f, y,  11.4f), _brandOrange);
+            BuildMallBench(f4, "TerraceBench_S", new Vector3( -8.5f, y, -14.2f), 0f);
+            BuildMallBench(f4, "TerraceBench_N", new Vector3(  8.5f, y,  14.2f), 180f);
 
             // Panoramic Rooftop Binoculars
             GameObject tele = Cylinder("RooftopBinoculars", f4, new Vector3(-12.5f, y + 0.72f, -14.2f), new Vector3(0.22f, 0.72f, 0.22f), _darkFrame, col: true, shadows: false);
@@ -635,6 +693,57 @@ namespace OurWorld.World
                     IsFighter = (i % 2 == 0)
                 });
             }
+        }
+
+        private void BuildStoreMannequin(Transform parent, string name, Vector3 localPos, Material topMat, Material bottomMat)
+        {
+            Transform m = new GameObject(name).transform;
+            m.SetParent(parent, false);
+            m.localPosition = localPos;
+
+            Cylinder("Plinth",   m, new Vector3(0f, 0.08f, 0f), new Vector3(0.62f, 0.08f, 0.62f), _marbleFloor, col: true, shadows: false);
+            Cylinder("BrassRim", m, new Vector3(0f, 0.16f, 0f), new Vector3(0.64f, 0.02f, 0.64f), _goldAccent, col: false, shadows: false);
+            Cylinder("LegL",     m, new Vector3(-0.09f, 0.56f, 0f), new Vector3(0.11f, 0.38f, 0.11f), bottomMat, col: false, shadows: false);
+            Cylinder("LegR",     m, new Vector3( 0.09f, 0.56f, 0f), new Vector3(0.11f, 0.38f, 0.11f), bottomMat, col: false, shadows: false);
+            Box("Torso",         m, new Vector3(0f, 1.18f, 0f), new Vector3(0.38f, 0.52f, 0.20f), topMat, col: false, shadows: false);
+            Cylinder("Neck",     m, new Vector3(0f, 1.49f, 0f), new Vector3(0.09f, 0.08f, 0.09f), _facadeStone, col: false, shadows: false);
+            Sphere("Head",       m, new Vector3(0f, 1.64f, 0f), new Vector3(0.21f, 0.24f, 0.21f), _facadeStone, shadows: false);
+        }
+
+        private void BuildRooftopRestaurantCounter(
+            Transform parent,
+            string name,
+            Vector3 localPos,
+            float yaw,
+            Material brandMat,
+            string signText,
+            string orderId,
+            string promptTr,
+            string promptEn,
+            string chefName,
+            Color uniformColor,
+            string[] lines)
+        {
+            Transform kiosk = new GameObject(name).transform;
+            kiosk.SetParent(parent, false);
+            kiosk.localPosition = localPos;
+            kiosk.localRotation = Quaternion.Euler(0f, yaw, 0f);
+
+            // Counter, marble service top, back wall, illuminated menu board & overhead canopy
+            GameObject counter = Box("OrderCounter", kiosk, new Vector3(0f, 0.56f, 0f), new Vector3(4.6f, 1.12f, 1.10f), brandMat, col: true, shadows: false);
+            Box("CounterTop",  kiosk, new Vector3(0f, 1.14f, 0f), new Vector3(4.8f, 0.07f, 1.28f), _marbleFloor, col: false, shadows: false);
+            Box("BackWall",    kiosk, new Vector3(0f, 1.45f, -1.65f), new Vector3(4.8f, 2.90f, 0.18f), _darkFrame, col: true, shadows: false);
+            Box("MenuBoard",   kiosk, new Vector3(0f, 2.05f, -1.52f), new Vector3(3.6f, 0.85f, 0.06f), _ceilingGlow, col: false, shadows: false);
+            Box("CanopyRoof",  kiosk, new Vector3(0f, 3.05f, -0.55f), new Vector3(5.0f, 0.16f, 2.55f), _woodDark, col: false, shadows: false);
+            Box("Fascia",      kiosk, new Vector3(0f, 3.08f,  0.66f), new Vector3(5.0f, 0.56f, 0.16f), brandMat, col: false, shadows: false);
+            Box("BrassStrip",  kiosk, new Vector3(0f, 2.78f,  0.70f), new Vector3(5.0f, 0.06f, 0.08f), _goldAccent, col: false, shadows: false);
+            CreateSignText(signText, kiosk, new Vector3(0f, 3.08f, 0.78f), Quaternion.Euler(0f, 180f, 0f), 0.052f, Color.white);
+
+            InteractableTrigger trig = counter.AddComponent<InteractableTrigger>();
+            trig.Configure(InteractableKind.InspectObject, orderId, "ui.btn.interact", 3.2f);
+            trig.SetCustomPrompt(promptTr, promptEn);
+
+            SpawnMallNpc(kiosk, new Vector3(0f, 0.05f, -0.95f), 0f, chefName, signText, signText, uniformColor, lines);
         }
     }
 }

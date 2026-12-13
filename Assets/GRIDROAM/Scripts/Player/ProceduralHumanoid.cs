@@ -371,9 +371,15 @@ namespace OurWorld.Player
             PlayCombatMove(1);
         }
 
-        public void PlayCombatMove(int comboStep)
+        private bool _movingPunchRetarget;
+
+        public bool IsMovingPunchRetargeting => _punchTimer >= 0f && _movingPunchRetarget;
+
+        public void PlayCombatMove(int comboStep, bool movingUpperBodyOnly = false)
         {
-            _combatMoveIndex = comboStep % 3;
+            _movingPunchRetarget = movingUpperBodyOnly;
+            // While running, keep strikes to crisp upper-body jabs/crosses (0 or 1) so legs keep running cleanly!
+            _combatMoveIndex = movingUpperBodyOnly ? (comboStep % 2) : (comboStep % 3);
             _punchTimer = 0f;
             _waveTimer = -1f;
         }

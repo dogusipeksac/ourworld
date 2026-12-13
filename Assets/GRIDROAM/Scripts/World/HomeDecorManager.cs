@@ -35,7 +35,8 @@ namespace OurWorld.World
     public sealed class HomeDecorManager : MonoBehaviour
     {
         public static HomeDecorManager Instance { get; private set; }
-        public static readonly Vector3 DecorBoardWorldPos = new Vector3(-64.2f, 0f, 5.2f);
+        // Placed cleanly beside the west garden wall of No:48 (clear of front door & car driveway!)
+        public static readonly Vector3 DecorBoardWorldPos = new Vector3(-70.8f, 0f, 6.2f);
         public static readonly Vector3 BackyardMangalWorldPos = new Vector3(-76.2f, 0f, 10.6f);
 
         public static readonly HomeDecorCatalogItem[] Catalog =

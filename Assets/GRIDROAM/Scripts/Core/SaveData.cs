@@ -338,6 +338,8 @@ namespace OurWorld.Core
         public bool equipVipPetCrown = true;
         public bool equipVipPetCollarBowtie = true;
         public List<string> processedIapOrderIds = new List<string>();
+        public int devSupportCount;
+        public int devSupportTotalTl;
 
         // Open-World Neighborhood Gangs & Turf Control (community request)
         public List<string> capturedGangTurfIds = new List<string>();

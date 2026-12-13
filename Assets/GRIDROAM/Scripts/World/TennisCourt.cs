@@ -30,7 +30,7 @@ namespace OurWorld.World
         private const float ContactHeight = 0.95f;
         private const float ContactSide = 0.65f;
         private const float ContactForward = 0.28f;
-        private const float ContactWindow = 0.72f;
+        private const float ContactWindow = 0.82f;
         private const float ServeTime = 0.56f;
         private const float ServeRelease = 0.12f;
         private const float AmbientActiveRangeSq = 78f * 78f;
@@ -534,8 +534,8 @@ namespace OurWorld.World
 
             if (_isChargingServe)
             {
-                bool sweet = _serveCharge >= 0.56f && _serveCharge <= 0.86f;
-                bool over = _serveCharge > 0.92f;
+                bool sweet = _serveCharge >= 0.50f && _serveCharge <= 0.88f;
+                bool over = _serveCharge > 0.94f;
                 state.ShowPrimaryBar = true;
                 state.PrimaryFill01 = _serveCharge;
                 state.PrimaryColor = over
@@ -543,8 +543,8 @@ namespace OurWorld.World
                     : (sweet ? new Color(1.0f, 0.84f, 0.20f) : new Color(0.24f, 0.92f, 0.78f));
                 state.PrimaryLabel = over ? L("FİLE HATASI RİSKİ!", "NET FAULT RISK!") : (sweet ? L("ALTIN ACE SERVİS!", "GOLDEN ACE SERVE!") : L("SERVİS GÜCÜ", "SERVE POWER"));
                 state.ShowSweetSpot = true;
-                state.SweetSpotMin01 = 0.56f;
-                state.SweetSpotMax01 = 0.86f;
+                state.SweetSpotMin01 = 0.50f;
+                state.SweetSpotMax01 = 0.88f;
             }
             else if (_isChargingSecondary)
             {
@@ -558,7 +558,7 @@ namespace OurWorld.World
             else if (_player != null && _phase == Phase.ToPlayer)
             {
                 float progress = Mathf.Clamp01(_elapsed / Mathf.Max(0.25f, _flight.Duration));
-                bool inGold = progress >= 0.70f && progress <= 0.94f;
+                bool inGold = progress >= 0.65f && progress <= 0.95f;
                 state.ShowPrimaryBar = true;
                 state.PrimaryFill01 = progress;
                 state.PrimaryColor = _returnQueued
@@ -566,8 +566,8 @@ namespace OurWorld.World
                     : (inGold ? new Color(1.0f, 0.84f, 0.20f) : new Color(0.24f, 0.92f, 0.72f));
                 state.PrimaryLabel = _playerZ > -5.5f ? L("FİLE VOLESİ ZAMANI", "NET VOLLEY TIMING") : L("TOPSPİN ZAMANLAMA", "TOPSPIN TIMING");
                 state.ShowSweetSpot = true;
-                state.SweetSpotMin01 = 0.70f;
-                state.SweetSpotMax01 = 0.94f;
+                state.SweetSpotMin01 = 0.65f;
+                state.SweetSpotMax01 = 0.95f;
             }
 
             return state;
@@ -973,8 +973,8 @@ namespace OurWorld.World
             if (time < ServeTime) return;
             _player.Humanoid?.PlayTennisSwing(_ball.position, 0f, serving: true);
 
-            bool isGoldenAce = _activeServeCharge >= 0.56f && _activeServeCharge <= 0.86f;
-            bool isOvercharged = _activeServeCharge > 0.92f;
+            bool isGoldenAce = _activeServeCharge >= 0.50f && _activeServeCharge <= 0.88f;
+            bool isOvercharged = _activeServeCharge > 0.94f;
 
             if (isOvercharged && Random.value < 0.52f)
             {

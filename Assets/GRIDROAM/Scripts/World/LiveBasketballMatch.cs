@@ -390,8 +390,8 @@ namespace OurWorld.World
                 _flightEnd = _gold[1].transform.localPosition + Vector3.up * 1.15f;
                 _flightDuration = 0.42f;
                 _flightElapsed = 0f;
-                _releaseDelayDuration = 0.12f;
-                _releaseDelayTimer = 0.12f;
+                _releaseDelayDuration = 0.07f;
+                _releaseDelayTimer = 0.07f;
                 _flightArcHeight = 0.40f;
                 HudRevision++;
                 return;
@@ -424,8 +424,8 @@ namespace OurWorld.World
 
             if (_player != null && !_matchOver && _isChargingShot)
             {
-                bool inGreen = _shotCharge >= 0.66f && _shotCharge <= 0.88f;
-                bool over = _shotCharge > 0.93f;
+                bool inGreen = _shotCharge >= 0.58f && _shotCharge <= 0.88f;
+                bool over = _shotCharge > 0.94f;
                 state.ShowPrimaryBar = true;
                 state.PrimaryFill01 = Mathf.Clamp01(_shotCharge);
                 state.PrimaryColor = over
@@ -435,7 +435,7 @@ namespace OurWorld.World
                     ? SportLoc.L("3'LÜK ZAMANLAMA", "3PT RELEASE")
                     : SportLoc.L("ŞUT ZAMANLAMA", "SHOT METER");
                 state.ShowSweetSpot = true;
-                state.SweetSpotMin01 = 0.66f;
+                state.SweetSpotMin01 = 0.58f;
                 state.SweetSpotMax01 = 0.88f;
             }
             return state;
@@ -456,35 +456,46 @@ namespace OurWorld.World
             }
 
             _pendingShotPoints = distToRim > 4.75f ? 3 : 2;
-            bool greenRelease = !isTap && charge01 >= 0.66f && charge01 <= 0.88f;
-            bool overcharged = !isTap && charge01 > 0.93f;
+            bool isDrivingDunk = distToRim <= 2.35f;
+            bool greenRelease = isDrivingDunk || (!isTap && charge01 >= 0.58f && charge01 <= 0.88f);
+            bool overcharged = !isDrivingDunk && !isTap && charge01 > 0.94f;
             _lastShotGreenRelease = greenRelease;
 
             float makeChance;
-            if (greenRelease)
+            if (isDrivingDunk)
+            {
+                makeChance = 0.98f;
+            }
+            else if (greenRelease)
             {
                 makeChance = 0.99f;
             }
             else if (isTap)
             {
-                makeChance = distToRim < 3.4f ? 0.88f : (distToRim <= 4.75f ? 0.76f : 0.62f);
+                makeChance = distToRim < 3.4f ? 0.88f : (distToRim <= 4.75f ? 0.78f : 0.65f);
             }
             else if (overcharged)
             {
-                makeChance = 0.34f;
+                makeChance = 0.38f;
             }
             else
             {
-                float distToSweet = Mathf.Min(Mathf.Abs(charge01 - 0.66f), Mathf.Abs(charge01 - 0.88f));
-                float baseChance = distToRim < 3.4f ? 0.92f : (distToRim <= 4.75f ? 0.82f : 0.72f);
-                makeChance = Mathf.Clamp(baseChance - distToSweet * 0.95f, 0.30f, 0.94f);
+                float distToSweet = Mathf.Min(Mathf.Abs(charge01 - 0.58f), Mathf.Abs(charge01 - 0.88f));
+                float baseChance = distToRim < 3.4f ? 0.92f : (distToRim <= 4.75f ? 0.84f : 0.74f);
+                makeChance = Mathf.Clamp(baseChance - distToSweet * 0.85f, 0.34f, 0.95f);
             }
             _shotWillScore = Random.value < makeChance;
 
             _player.Humanoid?.SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f, 0f, 0f, 0f);
             _player.Humanoid?.PlaySportAnim(SportAnimKind.BasketballJumpShot, 0.74f);
 
-            if (greenRelease)
+            if (isDrivingDunk)
+            {
+                SetTrailColor(new Color(1.0f, 0.52f, 0.14f, 0.95f));
+                _cameraRig?.AddShake(0.14f, 0.18f);
+                SetCallout(SportLoc.L("🔥 SMAÇ / TURNİKE!", "🔥 SLAM DUNK!"), new Color(1.0f, 0.78f, 0.18f), 1.35f);
+            }
+            else if (greenRelease)
             {
                 SetTrailColor(new Color(1.0f, 0.86f, 0.22f, 0.95f));
                 SetCallout(SportLoc.L("YEŞİL ZAMANLAMA!", "GREEN RELEASE!"), new Color(0.26f, 0.96f, 0.50f), 1.25f);
@@ -540,7 +551,7 @@ namespace OurWorld.World
                 }
                 else
                 {
-                    _shotCharge += dt * 1.15f;
+                    _shotCharge += dt * 0.96f;
                     if (_shotCharge >= 1.0f)
                     {
                         _shotCharge = 1.0f;

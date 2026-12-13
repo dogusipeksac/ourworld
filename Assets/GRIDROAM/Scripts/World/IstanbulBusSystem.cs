@@ -1,9 +1,12 @@
+using System.Collections;
 using System.Collections.Generic;
+using OurWorld.CameraSystem;
 using OurWorld.Core;
 using OurWorld.Input;
 using OurWorld.Player;
 using OurWorld.UI;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
@@ -131,7 +134,12 @@ namespace OurWorld.World
         private Transform _busRoot;
         private Transform _frontDoorLeaf;
         private Transform _midDoorLeaf;
+        private Transform _steeringWheel;
+        private Transform _validatorTransform;
+        private Material _validatorScreenMat;
         private readonly List<Transform> _wheels = new List<Transform>(6);
+        private readonly List<ProceduralHumanoid> _busPaxPool = new List<ProceduralHumanoid>(6);
+        private bool _boardingInProgress;
         private Renderer _brakeLightsRenderer;
         private Material _brakeLightMat;
         private GameObject _driverStopBeacon;
@@ -139,10 +147,28 @@ namespace OurWorld.World
         private int _routeIdx = 1;
         private float _busYaw = 90f;
         private float _busSpeed;
+        private float _busPitchDeg;
+        private float _busRollDeg;
+        private float _steerSmooth;
         private float _dwellTimer;
         private float _doorOpen01;
         private bool _doorsCommandOpen;
         private int _currentAtStopIdx = 0;
+
+        // Bus Simulator camera, touch controls & procedural diesel/pneumatic audio
+        private bool _cockpitCamera;
+        private Vector3 _camVel;
+        private ThirdPersonCameraRig _camRig;
+        private Renderer[] _hiddenPlayerRenderers;
+        private GameObject _busDriveControls;
+        private bool _touchGas, _touchBrake, _touchLeft, _touchRight;
+        private AudioSource _engineAudio;
+        private AudioSource _sfxAudio;
+        private AudioClip _dieselLoopClip;
+        private AudioClip _airHissClip;
+        private AudioClip _busHornClip;
+        private AudioClip _kartBipClip;
+        private static readonly Collider[] BusBumpHits = new Collider[12];
 
         // Driver shift state
         private int _driverTargetStopIdx;
@@ -225,6 +251,25 @@ namespace OurWorld.World
             return m;
         }
 
+        private Material MakeGlassMat(Color col, float smooth = 0.94f)
+        {
+            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard") ?? Shader.Find("Sprites/Default");
+            Material m = new Material(sh);
+            if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f); // URP Transparent
+            if (m.HasProperty("_Blend")) m.SetFloat("_Blend", 0f);
+            if (m.HasProperty("_SrcBlend")) m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            if (m.HasProperty("_DstBlend")) m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)RenderQueue.Transparent;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", col);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.12f);
+            _mats.Add(m);
+            return m;
+        }
+
         private static GameObject AddPart(
             Transform parent, string name, PrimitiveType type,
             Vector3 localPos, Vector3 localScale, Material mat,
@@ -302,57 +347,207 @@ namespace OurWorld.World
             bus.transform.rotation = Quaternion.Euler(0f, _busYaw, 0f);
             _busRoot = bus.transform;
 
-            // Iconic Istanbul İETT Materials
-            Material iettYellow   = MakeMat(new Color(0.96f, 0.76f, 0.08f), 0.58f, 0.12f);
-            Material iettTurq     = MakeMat(new Color(0.10f, 0.66f, 0.72f), 0.52f, 0.10f);
-            Material charcoal     = MakeMat(new Color(0.13f, 0.16f, 0.20f), 0.45f, 0.22f);
-            Material roofWhite    = MakeMat(new Color(0.90f, 0.92f, 0.94f), 0.35f, 0.05f);
-            Material tintedGlass  = MakeMat(new Color(0.12f, 0.22f, 0.30f), 0.92f, 0.28f);
-            Material ledAmber     = MakeMat(new Color(1.0f, 0.68f, 0.10f), 0.2f, 0f, new Color(1.0f, 0.64f, 0.08f) * 2.2f);
-            Material headlightMat = MakeMat(new Color(1.0f, 0.97f, 0.88f), 0.8f, 0f, new Color(1.0f, 0.95f, 0.82f) * 2.0f);
-            _brakeLightMat        = MakeMat(new Color(0.86f, 0.10f, 0.12f), 0.6f, 0f, new Color(0.92f, 0.10f, 0.10f) * 0.9f);
-            Material tireMat      = MakeMat(new Color(0.10f, 0.11f, 0.12f), 0.22f, 0.02f);
-            Material rimMat       = MakeMat(new Color(0.76f, 0.79f, 0.84f), 0.75f, 0.75f);
-            Material doorGlass    = MakeMat(new Color(0.18f, 0.34f, 0.44f), 0.88f, 0.22f);
-
-            // Chassis & Main Iconic Yellow Body (10.2m long x 2.55m wide x 3.1m tall)
-            AddPart(_busRoot, "ChassisUndercarriage", PrimitiveType.Cube, new Vector3(0f, 0.58f, 0f), new Vector3(2.44f, 0.36f, 9.8f), charcoal);
-            AddPart(_busRoot, "LowerBodyYellow", PrimitiveType.Cube, new Vector3(0f, 1.12f, 0f), new Vector3(2.55f, 0.96f, 10.15f), iettYellow);
-            AddPart(_busRoot, "IstanbulTurquoiseBelt", PrimitiveType.Cube, new Vector3(0f, 1.56f, 0f), new Vector3(2.58f, 0.14f, 10.18f), iettTurq);
-
-            // Panoramic Tinted Window Band + Pillars
-            AddPart(_busRoot, "WindowCabinBand", PrimitiveType.Cube, new Vector3(0f, 2.22f, 0f), new Vector3(2.52f, 1.18f, 10.02f), tintedGlass);
-            for (float pz = -4.2f; pz <= 4.2f; pz += 1.68f)
+            // Modern Istanbul İETT Materials (glossy automotive yellow, brushed gunmetal, real semi-transparent glass!)
+            Texture2D brushedNrm = Resources.Load<Texture2D>("OurWorldTheme/Textures/metal_brushed_normal");
+            Material iettYellow   = MakeMat(new Color(0.97f, 0.74f, 0.05f), 0.88f, 0.24f);
+            Material iettYellowDk = MakeMat(new Color(0.84f, 0.62f, 0.04f), 0.76f, 0.20f);
+            Material iettTurq     = MakeMat(new Color(0.06f, 0.62f, 0.72f), 0.84f, 0.22f);
+            Material seatBlue     = MakeMat(new Color(0.11f, 0.34f, 0.58f), 0.25f, 0.02f);
+            Material poleYellow   = MakeMat(new Color(0.98f, 0.80f, 0.08f), 0.72f, 0.45f);
+            Material charcoal     = MakeMat(new Color(0.10f, 0.12f, 0.15f), 0.52f, 0.38f);
+            Material floorMat     = MakeMat(new Color(0.16f, 0.18f, 0.21f), 0.18f, 0.04f);
+            Material roofWhite    = MakeMat(new Color(0.92f, 0.94f, 0.96f), 0.58f, 0.12f);
+            Material chromeMat    = MakeMat(new Color(0.84f, 0.87f, 0.90f), 0.92f, 0.92f);
+            if (brushedNrm != null && charcoal.HasProperty("_BumpMap"))
             {
-                AddPart(_busRoot, "WindowPillar", PrimitiveType.Cube, new Vector3(0f, 2.22f, pz), new Vector3(2.56f, 1.20f, 0.16f), charcoal);
+                charcoal.SetTexture("_BumpMap", brushedNrm);
+                charcoal.EnableKeyword("_NORMALMAP");
             }
 
-            // Upper Yellow Crown + Roof + Dual AC Condenser Pods
-            AddPart(_busRoot, "UpperCrownYellow", PrimitiveType.Cube, new Vector3(0f, 2.94f, 0f), new Vector3(2.54f, 0.32f, 10.12f), iettYellow);
-            AddPart(_busRoot, "RoofCap", PrimitiveType.Cube, new Vector3(0f, 3.12f, 0f), new Vector3(2.38f, 0.12f, 9.75f), roofWhite);
-            AddPart(_busRoot, "RoofAC_Front", PrimitiveType.Cube, new Vector3(0f, 3.28f, 1.8f), new Vector3(1.55f, 0.24f, 2.15f), roofWhite);
-            AddPart(_busRoot, "RoofAC_Rear", PrimitiveType.Cube, new Vector3(0f, 3.28f, -2.1f), new Vector3(1.55f, 0.24f, 2.15f), roofWhite);
+            Material sideGlass    = MakeGlassMat(new Color(0.08f, 0.18f, 0.24f, 0.40f), 0.95f);
+            Material frontGlass   = MakeGlassMat(new Color(0.10f, 0.20f, 0.28f, 0.24f), 0.96f);
+            Material doorGlass    = MakeGlassMat(new Color(0.12f, 0.24f, 0.32f, 0.44f), 0.94f);
+            Material ledAmber     = MakeMat(new Color(1.0f, 0.68f, 0.08f), 0.30f, 0f, new Color(1.0f, 0.60f, 0.05f) * 2.5f);
+            Material drlWhite     = MakeMat(new Color(0.95f, 0.98f, 1.0f), 0.90f, 0f, new Color(0.95f, 0.98f, 1.0f) * 2.2f);
+            Material headlightMat = MakeMat(new Color(1.0f, 0.97f, 0.88f), 0.90f, 0f, new Color(1.0f, 0.94f, 0.80f) * 2.6f);
+            Material dashGlow     = MakeMat(new Color(0.16f, 0.84f, 0.78f), 0.40f, 0f, new Color(0.14f, 0.76f, 0.72f) * 1.4f);
+            Material cabinWarm    = MakeMat(new Color(1.0f, 0.94f, 0.80f), 0.40f, 0f, new Color(1.0f, 0.90f, 0.72f) * 1.1f);
+            Material plateWhite   = MakeMat(new Color(0.96f, 0.97f, 0.99f), 0.42f, 0.05f);
+            Material plateBlue    = MakeMat(new Color(0.08f, 0.24f, 0.68f), 0.42f, 0.05f);
+            _brakeLightMat        = MakeMat(new Color(0.90f, 0.10f, 0.12f), 0.76f, 0f, new Color(0.96f, 0.10f, 0.10f) * 1.4f);
+            Material tireMat      = MakeMat(new Color(0.08f, 0.09f, 0.10f), 0.20f, 0.02f);
+            Material rimMat       = MakeMat(new Color(0.80f, 0.84f, 0.88f), 0.88f, 0.88f);
 
-            // Glowing Amber LED Matrix Route Signs ("131S SULTANBEYLİ")
-            AddPart(_busRoot, "FrontLedMatrixBg", PrimitiveType.Cube, new Vector3(0f, 2.86f, 5.08f), new Vector3(1.88f, 0.30f, 0.06f), charcoal);
-            AddPart(_busRoot, "FrontLedMatrixGlow", PrimitiveType.Cube, new Vector3(0f, 2.86f, 5.11f), new Vector3(1.62f, 0.16f, 0.04f), ledAmber);
-            AddPart(_busRoot, "RearLedMatrixGlow", PrimitiveType.Cube, new Vector3(0f, 2.84f, -5.10f), new Vector3(0.75f, 0.18f, 0.04f), ledAmber);
+            // 1. LOW-FLOOR CHASSIS, LOWER SKIRTS & SMOOTH ROUNDED CORNER FILLETS
+            AddPart(_busRoot, "ChassisFloor", PrimitiveType.Cube, new Vector3(0f, 0.56f, 0f), new Vector3(2.44f, 0.26f, 10.05f), floorMat);
+            // Left & Right lower yellow body panels (hollow cabin interior so you see inside!)
+            AddPart(_busRoot, "LowerSideL", PrimitiveType.Cube, new Vector3(-1.24f, 1.08f, -0.06f), new Vector3(0.12f, 0.92f, 9.92f), iettYellow);
+            AddPart(_busRoot, "LowerSideR_Rear", PrimitiveType.Cube, new Vector3(1.24f, 1.08f, -2.95f), new Vector3(0.12f, 0.92f, 4.10f), iettYellow);
+            AddPart(_busRoot, "LowerSideR_Mid", PrimitiveType.Cube, new Vector3(1.24f, 1.08f, 1.68f), new Vector3(0.12f, 0.92f, 2.75f), iettYellow);
+            AddPart(_busRoot, "LowerSideR_Front", PrimitiveType.Cube, new Vector3(1.24f, 1.08f, 4.58f), new Vector3(0.12f, 0.92f, 0.70f), iettYellow);
+            AddPart(_busRoot, "RearEngineWall", PrimitiveType.Cube, new Vector3(0f, 1.48f, -5.02f), new Vector3(2.44f, 1.78f, 0.18f), iettYellow);
+            // Rear engine cooling louvers
+            for (int lv = 0; lv < 4; lv++)
+            {
+                AddPart(_busRoot, $"RearLouver_{lv}", PrimitiveType.Cube, new Vector3(0f, 0.92f + lv * 0.14f, -5.12f), new Vector3(1.62f, 0.045f, 0.04f), charcoal);
+            }
 
-            // Front Bumper, Grille, Headlights, Mirrors & Rear Brake Lights
-            AddPart(_busRoot, "FrontBumper", PrimitiveType.Cube, new Vector3(0f, 0.62f, 5.12f), new Vector3(2.54f, 0.38f, 0.22f), charcoal);
-            AddPart(_busRoot, "HeadlightL", PrimitiveType.Cube, new Vector3(-0.92f, 0.92f, 5.10f), new Vector3(0.42f, 0.20f, 0.08f), headlightMat);
-            AddPart(_busRoot, "HeadlightR", PrimitiveType.Cube, new Vector3( 0.92f, 0.92f, 5.10f), new Vector3(0.42f, 0.20f, 0.08f), headlightMat);
-            AddPart(_busRoot, "MirrorL", PrimitiveType.Cube, new Vector3(-1.42f, 2.15f, 4.88f), new Vector3(0.24f, 0.42f, 0.14f), charcoal);
-            AddPart(_busRoot, "MirrorR", PrimitiveType.Cube, new Vector3( 1.42f, 2.15f, 4.88f), new Vector3(0.24f, 0.42f, 0.14f), charcoal);
+            // Rounded vertical corner fillets (eliminates boxy sharp corners!)
+            Vector3[] cornerFillets =
+            {
+                new(-1.22f, 1.82f,  4.92f), new( 1.22f, 1.82f,  4.92f),
+                new(-1.22f, 1.82f, -4.98f), new( 1.22f, 1.82f, -4.98f)
+            };
+            for (int c = 0; c < cornerFillets.Length; c++)
+            {
+                AddPart(_busRoot, $"CornerFillet_{c}", PrimitiveType.Cylinder, cornerFillets[c], new Vector3(0.22f, 1.18f, 0.22f), c < 2 ? charcoal : iettYellow);
+            }
 
-            GameObject tailStrip = AddPart(_busRoot, "TailLights", PrimitiveType.Cube, new Vector3(0f, 1.05f, -5.10f), new Vector3(2.26f, 0.22f, 0.08f), _brakeLightMat);
-            _brakeLightsRenderer = tailStrip.GetComponent<Renderer>();
+            // Side Skirt Rub Rails, Istanbul Turquoise Belt & Amber Side Marker LEDs
+            AddPart(_busRoot, "SideRubRailL", PrimitiveType.Cube, new Vector3(-1.31f, 0.72f, -0.04f), new Vector3(0.04f, 0.10f, 9.85f), charcoal);
+            AddPart(_busRoot, "SideRubRailR", PrimitiveType.Cube, new Vector3( 1.31f, 0.72f, -2.95f), new Vector3(0.04f, 0.10f, 4.05f), charcoal);
+            AddPart(_busRoot, "TurqBeltL", PrimitiveType.Cube, new Vector3(-1.30f, 1.54f, -0.04f), new Vector3(0.05f, 0.13f, 9.92f), iettTurq);
+            AddPart(_busRoot, "TurqBeltR_Rear", PrimitiveType.Cube, new Vector3(1.30f, 1.54f, -2.95f), new Vector3(0.05f, 0.13f, 4.10f), iettTurq);
+            AddPart(_busRoot, "TurqBeltR_Mid", PrimitiveType.Cube, new Vector3(1.30f, 1.54f, 1.68f), new Vector3(0.05f, 0.13f, 2.75f), iettTurq);
+            for (float mz = -3.8f; mz <= 3.8f; mz += 2.5f)
+            {
+                AddPart(_busRoot, "SideMarkerL", PrimitiveType.Cube, new Vector3(-1.31f, 0.62f, mz), new Vector3(0.03f, 0.05f, 0.14f), ledAmber);
+                AddPart(_busRoot, "SideMarkerR", PrimitiveType.Cube, new Vector3( 1.31f, 0.62f, mz), new Vector3(0.03f, 0.05f, 0.14f), ledAmber);
+            }
 
-            // Sliding Double Passenger Doors on the Curb (+X) Side
-            _frontDoorLeaf = AddPart(_busRoot, "FrontDoorLeaf", PrimitiveType.Cube, new Vector3(1.29f, 1.62f, 3.65f), new Vector3(0.08f, 2.15f, 1.12f), doorGlass).transform;
-            _midDoorLeaf   = AddPart(_busRoot, "MidDoorLeaf", PrimitiveType.Cube, new Vector3(1.29f, 1.62f, -0.35f), new Vector3(0.08f, 2.15f, 1.24f), doorGlass).transform;
+            // 2. AERODYNAMIC RAKED FRONT MASK, PANORAMIC GLASS & WIPERS
+            AddPart(_busRoot, "FrontNoseMask", PrimitiveType.Cube, new Vector3(0f, 1.06f, 4.98f), new Vector3(2.48f, 0.86f, 0.34f), iettYellow, true, new Vector3(-8f, 0f, 0f));
+            AddPart(_busRoot, "FrontBumper", PrimitiveType.Cube, new Vector3(0f, 0.56f, 5.14f), new Vector3(2.54f, 0.30f, 0.24f), charcoal);
+            AddPart(_busRoot, "FrontGrilleRecess", PrimitiveType.Cube, new Vector3(0f, 0.98f, 5.16f), new Vector3(1.48f, 0.32f, 0.08f), charcoal);
+            AddPart(_busRoot, "FrontGrilleChrome1", PrimitiveType.Cube, new Vector3(0f, 1.06f, 5.20f), new Vector3(1.36f, 0.032f, 0.04f), chromeMat);
+            AddPart(_busRoot, "FrontGrilleChrome2", PrimitiveType.Cube, new Vector3(0f, 0.94f, 5.20f), new Vector3(1.36f, 0.032f, 0.04f), chromeMat);
+            // Real TR "34 İETT 131" Plates front & back
+            AddPart(_busRoot, "FrontPlateBg", PrimitiveType.Cube, new Vector3(0f, 0.60f, 5.26f), new Vector3(0.58f, 0.14f, 0.03f), plateWhite);
+            AddPart(_busRoot, "FrontPlateTR", PrimitiveType.Cube, new Vector3(-0.26f, 0.60f, 5.27f), new Vector3(0.07f, 0.14f, 0.02f), plateBlue);
+            AddBusSignText(_busRoot, "FrontPlateTxt", "34 İETT 131", new Vector3(0.03f, 0.60f, 5.282f), Quaternion.Euler(0f, 180f, 0f), Color.black, 0.018f);
+            AddPart(_busRoot, "RearPlateBg", PrimitiveType.Cube, new Vector3(0f, 0.68f, -5.13f), new Vector3(0.58f, 0.14f, 0.03f), plateWhite);
+            AddPart(_busRoot, "RearPlateTR", PrimitiveType.Cube, new Vector3(-0.26f, 0.68f, -5.14f), new Vector3(0.07f, 0.14f, 0.02f), plateBlue);
+            AddBusSignText(_busRoot, "RearPlateTxt", "34 İETT 131", new Vector3(0.03f, 0.68f, -5.152f), Quaternion.identity, Color.black, 0.018f);
 
-            // 4 Heavy City Bus Wheels
+            // Panoramic Semi-Transparent Windshield + Twin Wiper Arms
+            AddPart(_busRoot, "FrontWindshield", PrimitiveType.Cube, new Vector3(0f, 2.22f, 4.92f), new Vector3(2.38f, 1.32f, 0.04f), frontGlass, true, new Vector3(-9f, 0f, 0f));
+            AddPart(_busRoot, "WiperArmL", PrimitiveType.Cube, new Vector3(-0.46f, 1.66f, 5.02f), new Vector3(0.76f, 0.032f, 0.03f), charcoal, true, new Vector3(0f, 0f, 8f));
+            AddPart(_busRoot, "WiperArmR", PrimitiveType.Cube, new Vector3( 0.46f, 1.66f, 5.02f), new Vector3(0.76f, 0.032f, 0.03f), charcoal, true, new Vector3(0f, 0f, -8f));
+
+            // Recessed LED Headlights + White DRL Eyebrows + Amber Fog Lamps + Articulated Side Mirrors
+            AddPart(_busRoot, "HeadlightHousingL", PrimitiveType.Cube, new Vector3(-0.98f, 0.94f, 5.13f), new Vector3(0.46f, 0.22f, 0.08f), charcoal);
+            AddPart(_busRoot, "HeadlightHousingR", PrimitiveType.Cube, new Vector3( 0.98f, 0.94f, 5.13f), new Vector3(0.46f, 0.22f, 0.08f), charcoal);
+            AddPart(_busRoot, "HeadlightL", PrimitiveType.Cube, new Vector3(-0.98f, 0.93f, 5.17f), new Vector3(0.38f, 0.14f, 0.04f), headlightMat);
+            AddPart(_busRoot, "HeadlightR", PrimitiveType.Cube, new Vector3( 0.98f, 0.93f, 5.17f), new Vector3(0.38f, 0.14f, 0.04f), headlightMat);
+            AddPart(_busRoot, "DrlStripL", PrimitiveType.Cube, new Vector3(-0.98f, 1.03f, 5.18f), new Vector3(0.40f, 0.035f, 0.03f), drlWhite);
+            AddPart(_busRoot, "DrlStripR", PrimitiveType.Cube, new Vector3( 0.98f, 1.03f, 5.18f), new Vector3(0.40f, 0.035f, 0.03f), drlWhite);
+            AddPart(_busRoot, "FogLampL", PrimitiveType.Cube, new Vector3(-0.98f, 0.60f, 5.24f), new Vector3(0.22f, 0.10f, 0.04f), ledAmber);
+            AddPart(_busRoot, "FogLampR", PrimitiveType.Cube, new Vector3( 0.98f, 0.60f, 5.24f), new Vector3(0.22f, 0.10f, 0.04f), ledAmber);
+
+            AddPart(_busRoot, "MirrorArmL", PrimitiveType.Cube, new Vector3(-1.38f, 2.40f, 4.94f), new Vector3(0.30f, 0.045f, 0.045f), charcoal);
+            AddPart(_busRoot, "MirrorArmR", PrimitiveType.Cube, new Vector3( 1.38f, 2.40f, 4.94f), new Vector3(0.30f, 0.045f, 0.045f), charcoal);
+            AddPart(_busRoot, "MirrorL", PrimitiveType.Cube, new Vector3(-1.52f, 2.16f, 4.98f), new Vector3(0.14f, 0.48f, 0.12f), charcoal);
+            AddPart(_busRoot, "MirrorR", PrimitiveType.Cube, new Vector3( 1.52f, 2.16f, 4.98f), new Vector3(0.14f, 0.48f, 0.12f), charcoal);
+
+            // 3. PANORAMIC SEMI-TRANSPARENT SIDE & REAR WINDOWS + SLIM PILLARS
+            AddPart(_busRoot, "SideWindowL", PrimitiveType.Cube, new Vector3(-1.26f, 2.22f, -0.08f), new Vector3(0.04f, 1.20f, 9.72f), sideGlass);
+            AddPart(_busRoot, "SideWindowR_Rear", PrimitiveType.Cube, new Vector3(1.26f, 2.22f, -2.95f), new Vector3(0.04f, 1.20f, 4.00f), sideGlass);
+            AddPart(_busRoot, "SideWindowR_Mid", PrimitiveType.Cube, new Vector3(1.26f, 2.22f, 1.68f), new Vector3(0.04f, 1.20f, 2.70f), sideGlass);
+            AddPart(_busRoot, "RearWindow", PrimitiveType.Cube, new Vector3(0f, 2.46f, -5.06f), new Vector3(2.26f, 0.64f, 0.04f), sideGlass);
+            for (float pz = -4.3f; pz <= 4.3f; pz += 1.72f)
+            {
+                AddPart(_busRoot, "PillarL", PrimitiveType.Cube, new Vector3(-1.27f, 2.22f, pz), new Vector3(0.07f, 1.24f, 0.10f), charcoal);
+                AddPart(_busRoot, "PillarR", PrimitiveType.Cube, new Vector3( 1.27f, 2.22f, pz), new Vector3(0.07f, 1.24f, 0.10f), charcoal);
+            }
+
+            // 4. REAL VISIBLE INTERIOR CABIN (14 BLUE İETT SEATS, YELLOW GRAB POLES, LED CEILING, DRIVER COCKPIT!)
+            AddPart(_busRoot, "CabinCeilingStrip", PrimitiveType.Cube, new Vector3(0f, 2.90f, -0.20f), new Vector3(0.55f, 0.06f, 8.60f), cabinWarm);
+            // Yellow overhead grab rails running length of cabin
+            AddPart(_busRoot, "GrabRailL", PrimitiveType.Cylinder, new Vector3(-0.48f, 2.66f, -0.2f), new Vector3(0.04f, 4.1f, 0.04f), poleYellow, true, new Vector3(90f, 0f, 0f));
+            AddPart(_busRoot, "GrabRailR", PrimitiveType.Cylinder, new Vector3( 0.48f, 2.66f, -0.2f), new Vector3(0.04f, 4.1f, 0.04f), poleYellow, true, new Vector3(90f, 0f, 0f));
+            for (float gz = -3.4f; gz <= 2.8f; gz += 2.05f)
+            {
+                AddPart(_busRoot, "StanchionL", PrimitiveType.Cylinder, new Vector3(-0.48f, 1.74f, gz), new Vector3(0.04f, 0.96f, 0.04f), poleYellow);
+                AddPart(_busRoot, "StanchionR", PrimitiveType.Cylinder, new Vector3( 0.48f, 1.74f, gz), new Vector3(0.04f, 0.96f, 0.04f), poleYellow);
+            }
+            // 14 Iconic Blue İETT Passenger Seats (7 left, 7 right)
+            float[] seatZs = { -4.1f, -3.1f, -2.1f, -1.1f, 0.7f, 1.7f, 2.7f };
+            for (int s = 0; s < seatZs.Length; s++)
+            {
+                float sz = seatZs[s];
+                // Left seat pair
+                AddPart(_busRoot, $"SeatL_Base_{s}", PrimitiveType.Cube, new Vector3(-0.82f, 1.06f, sz), new Vector3(0.58f, 0.10f, 0.48f), seatBlue);
+                AddPart(_busRoot, $"SeatL_Back_{s}", PrimitiveType.Cube, new Vector3(-0.82f, 1.42f, sz - 0.21f), new Vector3(0.58f, 0.66f, 0.09f), seatBlue);
+                // Right seat pair (skip middle door cutout)
+                if (sz < -1.2f || sz > 0.5f)
+                {
+                    AddPart(_busRoot, $"SeatR_Base_{s}", PrimitiveType.Cube, new Vector3(0.82f, 1.06f, sz), new Vector3(0.58f, 0.10f, 0.48f), seatBlue);
+                    AddPart(_busRoot, $"SeatR_Back_{s}", PrimitiveType.Cube, new Vector3(0.82f, 1.42f, sz - 0.21f), new Vector3(0.58f, 0.66f, 0.09f), seatBlue);
+                }
+            }
+
+            // Driver Cabin: Seat, Wrap-around Dashboard, Glowing Digital Cluster, İstanbulkart Validator & Rotating Wheel
+            AddPart(_busRoot, "DriverSeatBase", PrimitiveType.Cube, new Vector3(-0.72f, 1.12f, 3.62f), new Vector3(0.54f, 0.12f, 0.50f), charcoal);
+            AddPart(_busRoot, "DriverSeatBack", PrimitiveType.Cube, new Vector3(-0.72f, 1.56f, 3.38f), new Vector3(0.52f, 0.78f, 0.10f), charcoal);
+            AddPart(_busRoot, "CockpitDashboard", PrimitiveType.Cube, new Vector3(-0.36f, 1.52f, 4.46f), new Vector3(1.56f, 0.34f, 0.58f), charcoal);
+            AddPart(_busRoot, "GaugeClusterGlow", PrimitiveType.Cube, new Vector3(-0.72f, 1.66f, 4.42f), new Vector3(0.46f, 0.14f, 0.04f), dashGlow, true, new Vector3(-28f, 0f, 0f));
+            // Iconic Blue/Yellow İstanbulkart Validator right by the front entry door!
+            AddPart(_busRoot, "IstanbulkartPole", PrimitiveType.Cylinder, new Vector3(0.66f, 1.22f, 3.68f), new Vector3(0.05f, 0.56f, 0.05f), poleYellow);
+            GameObject readerObj = AddPart(_busRoot, "IstanbulkartReader", PrimitiveType.Cube, new Vector3(0.66f, 1.62f, 3.68f), new Vector3(0.18f, 0.24f, 0.14f), iettTurq);
+            _validatorTransform = readerObj.transform;
+            _validatorScreenMat = MakeMat(new Color(0.16f, 0.84f, 0.78f), 0.40f, 0f, new Color(0.14f, 0.76f, 0.72f) * 1.4f);
+            AddPart(_busRoot, "IstanbulkartScreen", PrimitiveType.Cube, new Vector3(0.75f, 1.66f, 3.68f), new Vector3(0.02f, 0.10f, 0.10f), _validatorScreenMat);
+
+            GameObject wheelPivot = new GameObject("BusSteeringWheel");
+            wheelPivot.transform.SetParent(_busRoot, false);
+            wheelPivot.transform.localPosition = new Vector3(-0.72f, 1.72f, 4.18f);
+            wheelPivot.transform.localRotation = Quaternion.Euler(42f, 0f, 0f);
+            AddPart(wheelPivot.transform, "WheelRim", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.46f, 0.035f, 0.46f), tireMat);
+            AddPart(wheelPivot.transform, "WheelHub", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.16f, 0.05f, 0.16f), charcoal);
+            AddPart(wheelPivot.transform, "WheelSpoke", PrimitiveType.Cube, Vector3.zero, new Vector3(0.44f, 0.04f, 0.06f), chromeMat);
+            _steeringWheel = wheelPivot.transform;
+
+            // 5. STREAMLINED BEVELED ROOF CROWN, ROUNDED SHOULDERS & MODERN ROOFTOP AC PODS
+            AddPart(_busRoot, "UpperCrownYellow", PrimitiveType.Cube, new Vector3(0f, 2.94f, -0.06f), new Vector3(2.48f, 0.28f, 9.96f), iettYellow);
+            AddPart(_busRoot, "RoofShoulderL", PrimitiveType.Cylinder, new Vector3(-1.18f, 3.04f, -0.06f), new Vector3(0.22f, 4.95f, 0.22f), iettYellowDk, true, new Vector3(90f, 0f, 0f));
+            AddPart(_busRoot, "RoofShoulderR", PrimitiveType.Cylinder, new Vector3( 1.18f, 3.04f, -0.06f), new Vector3(0.22f, 4.95f, 0.22f), iettYellowDk, true, new Vector3(90f, 0f, 0f));
+            AddPart(_busRoot, "RoofDeck", PrimitiveType.Cube, new Vector3(0f, 3.12f, -0.08f), new Vector3(2.26f, 0.14f, 9.65f), roofWhite);
+            AddPart(_busRoot, "RoofAC_Front", PrimitiveType.Cube, new Vector3(0f, 3.28f, 1.75f), new Vector3(1.56f, 0.22f, 2.35f), roofWhite);
+            AddPart(_busRoot, "RoofAC_FrontVent", PrimitiveType.Cube, new Vector3(0f, 3.30f, 1.75f), new Vector3(1.62f, 0.10f, 1.72f), charcoal);
+            AddPart(_busRoot, "RoofAC_Rear", PrimitiveType.Cube, new Vector3(0f, 3.28f, -2.15f), new Vector3(1.56f, 0.22f, 2.35f), roofWhite);
+            AddPart(_busRoot, "RoofAC_RearVent", PrimitiveType.Cube, new Vector3(0f, 3.30f, -2.15f), new Vector3(1.62f, 0.10f, 1.72f), charcoal);
+
+            // Glowing Amber LED Matrix Route Signs ("131S SULTANBEYLİ") + Crisp Side "İETT · 131S" Branding
+            // Backing box sits directly behind the LED text so backwards text never bleeds into the 1st-person driver cockpit!
+            AddPart(_busRoot, "FrontLedMatrixBg", PrimitiveType.Cube, new Vector3(0f, 2.90f, 4.972f), new Vector3(2.10f, 0.34f, 0.036f), charcoal);
+            AddBusSignText(_busRoot, "FrontLedText", "131S  SULTANBEYLİ", new Vector3(0f, 2.90f, 4.996f), Quaternion.Euler(0f, 180f, 0f), new Color(1.0f, 0.72f, 0.10f), 0.042f);
+            AddPart(_busRoot, "RearLedMatrixBg", PrimitiveType.Cube, new Vector3(0f, 2.90f, -5.08f), new Vector3(0.96f, 0.26f, 0.06f), charcoal);
+            AddBusSignText(_busRoot, "RearLedText", "131S", new Vector3(0f, 2.90f, -5.125f), Quaternion.identity, new Color(1.0f, 0.72f, 0.10f), 0.048f);
+            AddBusSignText(_busRoot, "SideBrandL", "İETT  ·  131S", new Vector3(-1.31f, 1.12f, 0.35f), Quaternion.Euler(0f, 90f, 0f), new Color(0.08f, 0.10f, 0.14f), 0.065f);
+            AddBusSignText(_busRoot, "SideBrandR", "İETT  ·  131S", new Vector3( 1.31f, 1.12f, 1.65f), Quaternion.Euler(0f, -90f, 0f), new Color(0.08f, 0.10f, 0.14f), 0.065f);
+
+            // Split Vertical Modern LED Tail Light Clusters (Left + Right Brake, Amber Turn, White Reverse)
+            GameObject tailL = AddPart(_busRoot, "TailLightL", PrimitiveType.Cube, new Vector3(-1.02f, 1.18f, -5.11f), new Vector3(0.24f, 0.52f, 0.07f), _brakeLightMat);
+            AddPart(_busRoot, "TailLightR", PrimitiveType.Cube, new Vector3( 1.02f, 1.18f, -5.11f), new Vector3(0.24f, 0.52f, 0.07f), _brakeLightMat);
+            AddPart(_busRoot, "RearTurnL", PrimitiveType.Cube, new Vector3(-1.02f, 1.50f, -5.11f), new Vector3(0.24f, 0.12f, 0.07f), ledAmber);
+            AddPart(_busRoot, "RearTurnR", PrimitiveType.Cube, new Vector3( 1.02f, 1.50f, -5.11f), new Vector3(0.24f, 0.12f, 0.07f), ledAmber);
+            AddPart(_busRoot, "RearBumper", PrimitiveType.Cube, new Vector3(0f, 0.56f, -5.12f), new Vector3(2.50f, 0.28f, 0.18f), charcoal);
+            _brakeLightsRenderer = tailL.GetComponent<Renderer>();
+
+            // Sliding Double Passenger Doors on the Curb (+X) Side with Black Rubber Frames
+            _frontDoorLeaf = AddPart(_busRoot, "FrontDoorLeaf", PrimitiveType.Cube, new Vector3(1.27f, 1.66f, 3.62f), new Vector3(0.07f, 2.18f, 1.14f), doorGlass).transform;
+            _midDoorLeaf   = AddPart(_busRoot, "MidDoorLeaf", PrimitiveType.Cube, new Vector3(1.27f, 1.66f, -0.35f), new Vector3(0.07f, 2.18f, 1.28f), doorGlass).transform;
+
+            // Recessed Dark Wheel Wells & Fender Arches
+            Vector3[] archPos = { new(-1.26f, 0.66f, 3.15f), new(1.26f, 0.66f, 3.15f), new(-1.26f, 0.66f, -2.75f), new(1.26f, 0.66f, -2.75f) };
+            for (int a = 0; a < archPos.Length; a++)
+            {
+                AddPart(_busRoot, $"WheelArch_{a}", PrimitiveType.Cube, archPos[a], new Vector3(0.16f, 0.66f, 1.32f), charcoal);
+            }
+
+            SetupBusAudio(bus);
+
+            // 6. DEEP-DISH HEAVY CITY BUS WHEELS (Tire + Chrome Rim + Center Axle Hub)
             Vector3[] wheelOffsets =
             {
                 new Vector3(-1.24f, 0.52f,  3.15f),
@@ -366,8 +561,9 @@ namespace OurWorld.World
                 GameObject wPivot = new GameObject($"BusWheel_{i}");
                 wPivot.transform.SetParent(_busRoot, false);
                 wPivot.transform.localPosition = wheelOffsets[i];
-                AddPart(wPivot.transform, "Tire", PrimitiveType.Cylinder, Vector3.zero, new Vector3(1.02f, 0.24f, 1.02f), tireMat, true, new Vector3(0f, 0f, 90f));
-                AddPart(wPivot.transform, "Rim", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.56f, 0.27f, 0.56f), rimMat, true, new Vector3(0f, 0f, 90f));
+                AddPart(wPivot.transform, "Tire", PrimitiveType.Cylinder, Vector3.zero, new Vector3(1.04f, 0.25f, 1.04f), tireMat, true, new Vector3(0f, 0f, 90f));
+                AddPart(wPivot.transform, "Rim", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.60f, 0.27f, 0.60f), rimMat, true, new Vector3(0f, 0f, 90f));
+                AddPart(wPivot.transform, "AxleHub", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.24f, 0.30f, 0.24f), charcoal, true, new Vector3(0f, 0f, 90f));
                 _wheels.Add(wPivot.transform);
             }
 
@@ -384,6 +580,22 @@ namespace OurWorld.World
             InteractableTrigger trig = bus.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, "iett_bus_131s", "İETT 131S Otobüsü", 5.0f);
             trig.SetCustomPrompt("131S İETT Otobüsüne Bin / Sür", "Board / Drive 131S İETT City Bus");
+        }
+
+        private static void AddBusSignText(Transform parent, string name, string text, Vector3 localPos, Quaternion localRot, Color col, float charSize)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot;
+            TextMesh tm = go.AddComponent<TextMesh>();
+            tm.text = text;
+            tm.fontSize = 36;
+            tm.characterSize = charSize;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.fontStyle = FontStyle.Bold;
+            tm.color = col;
         }
 
         private void HandleInteracted(InteractableTrigger trig)
@@ -473,7 +685,23 @@ namespace OurWorld.World
 
             CurrentMode = mode;
             _doorsCommandOpen = false;
+            _touchGas = _touchBrake = _touchLeft = _touchRight = false;
+            // Default to authentic 1st-Person İETT Driver Cockpit when driving so you see the wheel, road & boarding passengers!
+            _cockpitCamera = (mode == BusPlayerMode.Driver);
             pm.FootController.SetMovementEnabled(false);
+
+            // Immediately place player inside bus seat BEFORE first Update so safety check never ejects on frame 1!
+            Vector3 initSeatLocal = mode == BusPlayerMode.Driver
+                ? new Vector3(-0.72f, 1.05f, 3.85f)
+                : new Vector3(0.45f, 1.05f, 0.8f);
+            pm.FootController.TeleportTo(_busRoot.TransformPoint(initSeatLocal), Quaternion.Euler(0f, _busYaw, 0f));
+            SetPlayerVisualsHidden(pm, true);
+            SetBusCameraActive(true);
+
+            if (_engineAudio != null && !_engineAudio.isPlaying)
+            {
+                _engineAudio.Play();
+            }
 
             if (mode == BusPlayerMode.Driver)
             {
@@ -484,10 +712,11 @@ namespace OurWorld.World
                 _busSpeed = 0f;
                 SpawnDriverStopBeacon(Stops[_driverTargetStopIdx].RoadStopPos);
                 GameFeelAudio.PlayMilestoneFanfare();
+                PlayAirHiss();
                 bool en = LocalizationService.IsEnglish;
                 pm.RaiseStatusMessage(en
-                    ? $"🚌 İETT 131S Driver Shift started! Next stop: {Stops[_driverTargetStopIdx].NameEn}"
-                    : $"🚌 131S İETT Şoförlüğü başladı! Sıradaki durak: {Stops[_driverTargetStopIdx].NameTr}");
+                    ? $"🚌 İETT 131S Driver Shift! Use Gas/Brake/Steer — Next stop: {Stops[_driverTargetStopIdx].NameEn}"
+                    : $"🚌 131S İETT Şoförlüğü! Gaz/Fren/Direksiyon ile sür — Sıradaki: {Stops[_driverTargetStopIdx].NameTr}");
             }
             else
             {
@@ -499,6 +728,7 @@ namespace OurWorld.World
             }
 
             if (_busHud != null) _busHud.SetActive(true);
+            if (_busDriveControls != null) _busDriveControls.SetActive(mode == BusPlayerMode.Driver);
             AnalyticsService.LogEvent("bus_board", ("mode", mode == BusPlayerMode.Driver ? "driver" : "passenger"));
             RefreshBusHud();
         }
@@ -506,10 +736,15 @@ namespace OurWorld.World
         private void LeaveBusQuietly(PlayerModeController pm)
         {
             CurrentMode = BusPlayerMode.None;
+            _touchGas = _touchBrake = _touchLeft = _touchRight = false;
             _doorsCommandOpen = true;
             _dwellTimer = 2.4f;
             if (_driverStopBeacon != null) { Destroy(_driverStopBeacon); _driverStopBeacon = null; }
             if (_busHud != null) _busHud.SetActive(false);
+            if (_busDriveControls != null) _busDriveControls.SetActive(false);
+            if (_engineAudio != null && _engineAudio.isPlaying) _engineAudio.Stop();
+            SetPlayerVisualsHidden(pm, false);
+            SetBusCameraActive(false);
             if (pm != null && pm.FootController != null && pm.CurrentMode == ControlMode.OnFoot) pm.FootController.SetMovementEnabled(true);
         }
 
@@ -520,8 +755,10 @@ namespace OurWorld.World
 
             BusPlayerMode prevMode = CurrentMode;
             CurrentMode = BusPlayerMode.None;
+            _touchGas = _touchBrake = _touchLeft = _touchRight = false;
             _doorsCommandOpen = true;
             _dwellTimer = 2.4f;
+            PlayAirHiss();
 
             if (_driverStopBeacon != null)
             {
@@ -529,6 +766,10 @@ namespace OurWorld.World
                 _driverStopBeacon = null;
             }
             if (_busHud != null) _busHud.SetActive(false);
+            if (_busDriveControls != null) _busDriveControls.SetActive(false);
+            if (_engineAudio != null && _engineAudio.isPlaying) _engineAudio.Stop();
+            SetPlayerVisualsHidden(pm, false);
+            SetBusCameraActive(false);
 
             if (pm != null && pm.FootController != null && _busRoot != null)
             {
@@ -554,6 +795,85 @@ namespace OurWorld.World
 
             // Re-sync autonomous route to nearest loop waypoint so the bus resumes cruising seamlessly
             _routeIdx = FindNextRouteWaypoint(_busRoot.position);
+        }
+
+        private void SetPlayerVisualsHidden(PlayerModeController pm, bool hide)
+        {
+            if (hide)
+            {
+                if (pm == null || pm.FootController == null) return;
+                Renderer[] all = pm.FootController.GetComponentsInChildren<Renderer>(true);
+                List<Renderer> activeOnly = new List<Renderer>(all.Length);
+                for (int i = 0; i < all.Length; i++)
+                {
+                    if (all[i] != null && all[i].enabled)
+                    {
+                        all[i].enabled = false;
+                        activeOnly.Add(all[i]);
+                    }
+                }
+                _hiddenPlayerRenderers = activeOnly.ToArray();
+            }
+            else
+            {
+                if (_hiddenPlayerRenderers != null)
+                {
+                    for (int i = 0; i < _hiddenPlayerRenderers.Length; i++)
+                    {
+                        if (_hiddenPlayerRenderers[i] != null) _hiddenPlayerRenderers[i].enabled = true;
+                    }
+                    _hiddenPlayerRenderers = null;
+                }
+            }
+        }
+
+        private void SetBusCameraActive(bool active)
+        {
+            if (_camRig == null) _camRig = FindAnyObjectByType<ThirdPersonCameraRig>();
+            if (_camRig == null) return;
+            _camRig.ExternalCameraControl = active;
+            _camVel = Vector3.zero;
+            if (!active)
+            {
+                _camRig.SnapBehindTargetImmediate();
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (!IsPlayerOnBus || _busRoot == null) return;
+            Camera cam = Camera.main;
+            if (cam == null) return;
+
+            float dt = Time.deltaTime;
+            if (_cockpitCamera)
+            {
+                // Authentic 1st-Person İETT Driver Cockpit POV right behind the steering wheel!
+                // Slight right framing also lets you see the front door & İstanbulkart validator when passengers board!
+                Vector3 eye = _busRoot.TransformPoint(new Vector3(-0.68f, 2.24f, 3.62f));
+                Vector3 lookAt = _busRoot.TransformPoint(new Vector3(-0.32f, 1.96f, 15.5f));
+                cam.transform.position = eye;
+                cam.transform.rotation = Quaternion.LookRotation((lookAt - eye).normalized, Vector3.up);
+                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 72f, dt * 8f);
+            }
+            else
+            {
+                // Cinematic Heavy Bus Chase Camera behind & above the 10.5m İETT bus
+                Vector3 desiredPos = _busRoot.position - _busRoot.forward * 13.4f + Vector3.up * 5.2f;
+                Vector3 lookTarget = _busRoot.position + _busRoot.forward * 4.8f + Vector3.up * 1.9f;
+                if (_camVel.sqrMagnitude < 0.0001f && (cam.transform.position - desiredPos).sqrMagnitude > 400f)
+                {
+                    cam.transform.position = desiredPos;
+                }
+                else
+                {
+                    cam.transform.position = Vector3.SmoothDamp(cam.transform.position, desiredPos, ref _camVel, 0.14f, 65f, dt);
+                }
+                Quaternion wantRot = Quaternion.LookRotation((lookTarget - cam.transform.position).normalized, Vector3.up);
+                cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, wantRot, 1f - Mathf.Exp(-10f * dt));
+                float targetFov = Mathf.Lerp(60f, 67f, Mathf.Clamp01(Mathf.Abs(_busSpeed) / 15f));
+                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, targetFov, dt * 6f);
+            }
         }
 
         private void SnapBusToStop(int stopIdx)
@@ -733,43 +1053,406 @@ namespace OurWorld.World
             if (pm == null || pm.IsModalLocked) return;
 
             Vector2 move = InputHub.Instance != null ? InputHub.Instance.MoveInput : Vector2.zero;
+            if (_touchGas) move.y = 1f;
+            else if (_touchBrake) move.y = -1f;
+            if (_touchRight) move.x = 1f;
+            else if (_touchLeft) move.x = -1f;
+
+            bool airBrake = false;
             if (Keyboard.current != null)
             {
                 if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed) move.y = 1f;
                 else if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed) move.y = -1f;
                 if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed) move.x = 1f;
                 else if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) move.x = -1f;
-                if (Keyboard.current.hKey.wasPressedThisFrame) GameFeelAudio.PlayUiClick();
-                if (Keyboard.current.fKey.wasPressedThisFrame) _doorsCommandOpen = !_doorsCommandOpen;
+                if (Keyboard.current.spaceKey.isPressed) airBrake = true;
+                if (Keyboard.current.hKey.wasPressedThisFrame) PlayBusHorn();
+                if (Keyboard.current.fKey.wasPressedThisFrame) ToggleBusDoors();
+                if (Keyboard.current.cKey.wasPressedThisFrame) ToggleBusCamera();
             }
 
-            float maxFwd = _doorsCommandOpen ? 2.5f : 14.8f; // ~53 km/h max city bus speed
-            float targetSpd = move.y >= 0f ? move.y * maxFwd : move.y * 6.0f;
-            _busSpeed = Mathf.Lerp(_busSpeed, targetSpd, 1f - Mathf.Exp(-2.8f * dt));
+            // Heavy City Bus Diesel Torque, Braking & Suspension Pitch/Roll Physics!
+            float maxFwd = _doorsCommandOpen ? 2.2f : 15.6f; // ~56 km/h max İETT bus speed
+            float prevSpeed = _busSpeed;
+            if (airBrake)
+            {
+                _busSpeed = Mathf.MoveTowards(_busSpeed, 0f, 14.0f * dt);
+            }
+            else if (move.y > 0.05f)
+            {
+                float accel = _busSpeed < 0f ? 11.5f : 4.8f;
+                _busSpeed = Mathf.MoveTowards(_busSpeed, move.y * maxFwd, accel * dt);
+            }
+            else if (move.y < -0.05f)
+            {
+                float decel = _busSpeed > 0.2f ? 12.0f : 4.2f;
+                _busSpeed = Mathf.MoveTowards(_busSpeed, move.y * 6.2f, decel * dt);
+            }
+            else
+            {
+                // Natural diesel engine-braking coast
+                _busSpeed = Mathf.MoveTowards(_busSpeed, 0f, 2.4f * dt);
+            }
 
-            float steerFactor = Mathf.Clamp01(Mathf.Abs(_busSpeed) / 3.5f) * (_busSpeed >= -0.1f ? 1f : -1f);
-            _busYaw += move.x * 58f * dt * steerFactor;
+            float accelRate = (_busSpeed - prevSpeed) / Mathf.Max(0.001f, dt);
+            _steerSmooth = Mathf.Lerp(_steerSmooth, move.x, 1f - Mathf.Exp(-7.5f * dt));
+            if (_steeringWheel != null)
+            {
+                _steeringWheel.localRotation = Quaternion.Euler(42f, 0f, -_steerSmooth * 185f);
+            }
 
-            _busRoot.rotation = Quaternion.Euler(0f, _busYaw, -move.x * steerFactor * 2.2f);
+            float steerFactor = Mathf.Clamp01(Mathf.Abs(_busSpeed) / 3.0f) * (_busSpeed >= -0.1f ? 1f : -1f);
+            _busYaw += _steerSmooth * 54f * dt * steerFactor;
+
+            // Realistic bus body suspension pitch (nose dips under braking) & roll in turns
+            float wantPitch = Mathf.Clamp(-accelRate * 0.22f, -2.4f, 1.8f);
+            float wantRoll = -_steerSmooth * steerFactor * 2.8f;
+            _busPitchDeg = Mathf.Lerp(_busPitchDeg, wantPitch, 1f - Mathf.Exp(-6.5f * dt));
+            _busRollDeg = Mathf.Lerp(_busRollDeg, wantRoll, 1f - Mathf.Exp(-6.5f * dt));
+            _busRoot.rotation = Quaternion.Euler(_busPitchDeg, _busYaw, _busRollDeg);
+
             Vector3 step = _busRoot.forward * (_busSpeed * dt);
             Vector3 next = _busRoot.position + step;
             next.x = Mathf.Clamp(next.x, -345f, 345f);
             next.z = Mathf.Clamp(next.z, -345f, 345f);
             next.y = 0.08f;
-            _busRoot.position = next;
 
-            // Auto-serve bus stop when pulling into the active stop zone at slow speed
+            // Solid obstacle check so the 10.5m bus stops cleanly instead of clipping through buildings!
+            if (Mathf.Abs(_busSpeed) > 0.15f && IsBusPathBlocked(next, _busSpeed >= 0f))
+            {
+                _busSpeed *= -0.18f;
+                GameFeelAudio.PlayImpactWrenchBurst();
+            }
+            else
+            {
+                _busRoot.position = next;
+            }
+
+            // Scale procedural diesel engine pitch & volume with speed and throttle
+            if (_engineAudio != null)
+            {
+                float spd01 = Mathf.Clamp01(Mathf.Abs(_busSpeed) / 15.6f);
+                float load = Mathf.Abs(move.y) * 0.18f;
+                _engineAudio.pitch = Mathf.Lerp(_engineAudio.pitch, 0.72f + spd01 * 0.78f + load, dt * 5f);
+                _engineAudio.volume = Mathf.Lerp(_engineAudio.volume, 0.14f + spd01 * 0.16f + load * 0.12f, dt * 5f);
+            }
+
+            // Serve bus stop when pulling into the active stop zone at slow speed
             _driverServeCooldown -= dt;
-            if (_driverServeCooldown <= 0f)
+            if (_driverServeCooldown <= 0f && !_boardingInProgress)
             {
                 Vector3 stopPos = Stops[_driverTargetStopIdx].RoadStopPos;
-                Vector3 d = next - stopPos;
+                Vector3 d = _busRoot.position - stopPos;
                 d.y = 0f;
-                if (d.sqrMagnitude <= 42f && Mathf.Abs(_busSpeed) < 3.5f)
+                if (d.sqrMagnitude <= 64f && Mathf.Abs(_busSpeed) < 3.2f)
                 {
-                    ServeDriverBusStop();
+                    StartCoroutine(RunLiveBoardingSequence());
                 }
             }
+        }
+
+        private bool IsBusPathBlocked(Vector3 nextPos, bool movingForward)
+        {
+            Vector3 probeCenter = nextPos + _busRoot.forward * (movingForward ? 4.8f : -4.8f) + Vector3.up * 1.45f;
+            int hits = Physics.OverlapBoxNonAlloc(probeCenter, new Vector3(1.12f, 1.05f, 0.55f), BusBumpHits, _busRoot.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits; i++)
+            {
+                Collider c = BusBumpHits[i];
+                if (c == null || c.transform.IsChildOf(_busRoot)) continue;
+                if (c.GetComponentInParent<PlayerFootController>() != null) continue;
+                if (c.GetComponentInParent<ProceduralHumanoid>() != null) continue;
+                string n = c.name;
+                if (n.IndexOf("Road", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Ground", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Asphalt", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Terrain", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    continue;
+                }
+                return true;
+            }
+            return false;
+        }
+
+        private void ToggleBusDoors()
+        {
+            _doorsCommandOpen = !_doorsCommandOpen;
+            PlayAirHiss();
+        }
+
+        private void ToggleBusCamera()
+        {
+            _cockpitCamera = !_cockpitCamera;
+            GameFeelAudio.PlayUiClick();
+            PlayerModeController pm = PlayerModeController.Instance;
+            if (pm != null)
+            {
+                bool en = LocalizationService.IsEnglish;
+                pm.RaiseStatusMessage(_cockpitCamera
+                    ? (en ? "📷 Cockpit Driver View" : "📷 Şoför Kokpit Kamerası")
+                    : (en ? "📷 Exterior Chase View" : "📷 Dış Takip Kamerası"));
+            }
+        }
+
+        private void PlayAirHiss()
+        {
+            if (_sfxAudio != null && _airHissClip != null) _sfxAudio.PlayOneShot(_airHissClip, 0.34f);
+        }
+
+        private void PlayBusHorn()
+        {
+            if (_sfxAudio != null && _busHornClip != null) _sfxAudio.PlayOneShot(_busHornClip, 0.42f);
+        }
+
+        private void SetupBusAudio(GameObject bus)
+        {
+            _engineAudio = bus.AddComponent<AudioSource>();
+            _engineAudio.loop = true;
+            _engineAudio.playOnAwake = false;
+            _engineAudio.spatialBlend = 0f;
+            _engineAudio.volume = 0.16f;
+            _dieselLoopClip = BuildDieselLoopClip();
+            _engineAudio.clip = _dieselLoopClip;
+
+            _sfxAudio = bus.AddComponent<AudioSource>();
+            _sfxAudio.playOnAwake = false;
+            _sfxAudio.spatialBlend = 0f;
+            _airHissClip = BuildAirHissClip();
+            _busHornClip = BuildBusHornClip();
+            _kartBipClip = BuildIstanbulkartBipClip();
+        }
+
+        private void PlayIstanbulkartBip()
+        {
+            if (_sfxAudio != null && _kartBipClip != null) _sfxAudio.PlayOneShot(_kartBipClip, 0.55f);
+            else GameFeelAudio.PlayCoinChime();
+        }
+
+        private static AudioClip BuildIstanbulkartBipClip()
+        {
+            const int sr = 22050;
+            int len = (int)(sr * 0.16f); // Crisp 160ms Istanbulkart "BİP!" chime (1880 Hz)
+            float[] data = new float[len];
+            for (int i = 0; i < len; i++)
+            {
+                float t = i / (float)sr;
+                float u = i / (float)len;
+                float env = Mathf.Clamp01(u * 28f) * Mathf.Clamp01((1f - u) * 14f);
+                data[i] = Mathf.Sin(t * 1880f * Mathf.PI * 2f) * env * 0.72f;
+            }
+            AudioClip clip = AudioClip.Create("IETT_IstanbulkartBip", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private void EnsureBusPassengerPool()
+        {
+            if (_busPaxPool.Count > 0 || _busRoot == null) return;
+            ProceduralHumanoid template = PlayerModeController.Instance?.FootController?.Humanoid;
+            if (template == null) return;
+
+            CharacterArchetype[] archs = { CharacterArchetype.CasualFemale, CharacterArchetype.CasualMale, CharacterArchetype.ElderMale, CharacterArchetype.SportyYouth };
+            Color[] shirts =
+            {
+                new Color(0.76f, 0.24f, 0.28f),
+                new Color(0.18f, 0.44f, 0.68f),
+                new Color(0.24f, 0.56f, 0.36f),
+                new Color(0.56f, 0.34f, 0.66f)
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                ProceduralHumanoid hum = ProceduralHumanoid.CloneVisible(template, _busRoot);
+                hum.name = $"IETT_SeatPassenger_{i + 1}";
+                Collider[] cols = hum.GetComponentsInChildren<Collider>(true);
+                for (int c = 0; c < cols.Length; c++) Destroy(cols[c]);
+                MixamoNpcSkin.TryAttach(hum, archs[i % archs.Length], shirts[i % shirts.Length], leatherCoat: false, tintStrength: 0.78f);
+                hum.gameObject.SetActive(false);
+                _busPaxPool.Add(hum);
+            }
+        }
+
+        private IEnumerator RunLiveBoardingSequence()
+        {
+            _boardingInProgress = true;
+            _driverServeCooldown = 5.5f;
+            _doorsCommandOpen = true;
+            _busSpeed = 0f;
+            PlayAirHiss();
+
+            EnsureBusPassengerPool();
+            bool en = LocalizationService.IsEnglish;
+            string servedName = en ? Stops[_driverTargetStopIdx].NameEn : Stops[_driverTargetStopIdx].NameTr;
+            if (PlayerModeController.Instance != null)
+            {
+                PlayerModeController.Instance.RaiseStatusMessage(en
+                    ? $"🚏 {servedName} — Doors open! Passengers boarding & tapping İstanbulkart..."
+                    : $"🚏 {servedName} — Kapılar açıldı! Yolcular binip İstanbulkart basıyor...");
+            }
+
+            // Wait for sliding front door to open
+            yield return new WaitForSeconds(0.45f);
+
+            int boardVisualCount = Mathf.Min(_busPaxPool.Count, Random.Range(2, 4));
+            Vector3[] seatSpots =
+            {
+                new Vector3(-0.78f, 0.62f,  1.70f),
+                new Vector3( 0.78f, 0.62f,  1.70f),
+                new Vector3(-0.78f, 0.62f, -1.10f),
+                new Vector3( 0.78f, 0.62f, -1.10f)
+            };
+            string[] greetTr = { "Kolay gelsin kaptan!", "İyi çalışmalar şoför bey!", "Hayırlı yolculuklar!", "Teşekkürler usta!" };
+            string[] greetEn = { "Have a good shift driver!", "Thanks captain!", "Smooth ride!", "Hello driver!" };
+
+            int totalFareCollected = 0;
+            for (int p = 0; p < boardVisualCount; p++)
+            {
+                if (CurrentMode != BusPlayerMode.Driver) break;
+                ProceduralHumanoid pax = _busPaxPool[p];
+                if (pax == null) continue;
+
+                pax.gameObject.SetActive(true);
+                Vector3 curbStart = new Vector3(2.35f, 0.12f, 3.65f);
+                Vector3 validatorSpot = new Vector3(0.42f, 0.68f, 3.45f);
+                Vector3 aisleMid = new Vector3(0.0f, 0.68f, seatSpots[p].z);
+
+                // 1. Walk from curb through open front door to the İstanbulkart validator
+                yield return WalkBusPassenger(pax, curbStart, validatorSpot, 0.72f);
+                if (CurrentMode != BusPlayerMode.Driver) break;
+
+                // 2. Tap İstanbulkart on the turquoise validator! ("BİP!" + Green LED flash + Floating +18 ₺)
+                if (_validatorTransform != null) pax.PlayDoorReach(_validatorTransform, 0.36f);
+                PlayIstanbulkartBip();
+                int fare = 18;
+                totalFareCollected += fare;
+                _driverPassengers = Mathf.Clamp(_driverPassengers + 1, 2, 34);
+
+                if (_validatorScreenMat != null && _validatorScreenMat.HasProperty("_EmissionColor"))
+                {
+                    _validatorScreenMat.SetColor("_EmissionColor", new Color(0.18f, 1.0f, 0.42f) * 3.0f);
+                }
+                if (_validatorTransform != null)
+                {
+                    VisualEffectsManager.SpawnFloatingText(_validatorTransform.position + Vector3.up * 0.35f, $"BİP! +{fare} ₺", new Color(0.26f, 1.0f, 0.56f), scale: 0.92f, duration: 1.0f);
+                }
+                if (p == 0)
+                {
+                    NpcSpeechBubbleManager.Say(pax.transform, en ? "Passenger" : "Yolcu", en ? greetEn[Random.Range(0, greetEn.Length)] : greetTr[Random.Range(0, greetTr.Length)], 2.2f, NpcBubbleMood.Friendly, 1.95f);
+                }
+                yield return new WaitForSeconds(0.28f);
+                if (_validatorScreenMat != null && _validatorScreenMat.HasProperty("_EmissionColor"))
+                {
+                    _validatorScreenMat.SetColor("_EmissionColor", new Color(0.14f, 0.76f, 0.72f) * 1.4f);
+                }
+
+                // 3. Walk down aisle & take a blue İETT seat inside the bus!
+                yield return WalkBusPassenger(pax, validatorSpot, aisleMid, 0.55f);
+                pax.transform.localPosition = seatSpots[p];
+                pax.transform.localRotation = Quaternion.identity;
+                pax.SetLocomotion(0f, true, 0f);
+            }
+
+            // Finish stop payout & advance to next stop
+            _driverStopsServed++;
+            int bonusPay = 35 + totalFareCollected;
+            _driverTotalEarned += bonusPay;
+            if (SaveManager.Instance != null) CareerSystem.Pay(CareerSystem.Bus, bonusPay);
+            NeighborhoodReputation.AddReputation(10);
+            GameFeelAudio.PlayCoinChime();
+
+            _driverTargetStopIdx = (_driverTargetStopIdx + 1) % Stops.Length;
+            string nextName = en ? Stops[_driverTargetStopIdx].NameEn : Stops[_driverTargetStopIdx].NameTr;
+            SpawnDriverStopBeacon(Stops[_driverTargetStopIdx].RoadStopPos);
+
+            _doorsCommandOpen = false;
+            PlayAirHiss();
+            if (PlayerModeController.Instance != null)
+            {
+                PlayerModeController.Instance.RaiseStatusMessage(en
+                    ? $"🚏 {servedName} done (+{bonusPay} ₺)! Doors closed — Next: {nextName}"
+                    : $"🚏 {servedName} tamam (+{bonusPay} ₺)! Kapılar kapandı — Sıradaki: {nextName}");
+            }
+            _boardingInProgress = false;
+        }
+
+        private static IEnumerator WalkBusPassenger(ProceduralHumanoid pax, Vector3 fromLocal, Vector3 toLocal, float dur)
+        {
+            float t = 0f;
+            Vector3 dir = toLocal - fromLocal;
+            dir.y = 0f;
+            Quaternion rot = dir.sqrMagnitude > 0.001f ? Quaternion.LookRotation(dir.normalized, Vector3.up) : Quaternion.identity;
+            while (t < dur && pax != null)
+            {
+                float dt = Time.deltaTime;
+                t += dt;
+                float u = Mathf.Clamp01(t / dur);
+                pax.transform.localPosition = Vector3.Lerp(fromLocal, toLocal, u);
+                pax.transform.localRotation = Quaternion.Slerp(pax.transform.localRotation, rot, dt * 12f);
+                pax.SetLocomotion(1.9f, true, 0f);
+                pax.TickPose(dt);
+                yield return null;
+            }
+            if (pax != null) pax.transform.localPosition = toLocal;
+        }
+
+        private static AudioClip BuildDieselLoopClip()
+        {
+            const int sr = 22050;
+            const int len = sr; // 1.0s seamless loop
+            float[] data = new float[len];
+            for (int i = 0; i < len; i++)
+            {
+                float t = i / (float)sr;
+                // Low-frequency diesel cylinder firing rumble (46 Hz + 92 Hz + 138 Hz harmonics)
+                float s = Mathf.Sin(t * 46f * Mathf.PI * 2f) * 0.45f
+                        + Mathf.Sin(t * 92f * Mathf.PI * 2f) * 0.30f
+                        + Mathf.Sin(t * 138f * Mathf.PI * 2f) * 0.14f;
+                float chug = 0.80f + 0.20f * Mathf.Sin(t * 15f * Mathf.PI * 2f);
+                data[i] = Mathf.Clamp(s * chug, -0.95f, 0.95f);
+            }
+            AudioClip clip = AudioClip.Create("IETT_DieselLoop", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildAirHissClip()
+        {
+            const int sr = 22050;
+            int len = sr / 2; // 0.5s pneumatic air-brake / door hiss
+            float[] data = new float[len];
+            System.Random rng = new System.Random(131);
+            float lp = 0f;
+            for (int i = 0; i < len; i++)
+            {
+                float u = i / (float)len;
+                float env = Mathf.Sin(Mathf.Min(1f, u * 6f) * Mathf.PI * 0.5f) * Mathf.Pow(1f - u, 1.5f);
+                float n = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp = lp * 0.55f + n * 0.45f;
+                data[i] = lp * env * 0.65f;
+            }
+            AudioClip clip = AudioClip.Create("IETT_AirHiss", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip BuildBusHornClip()
+        {
+            const int sr = 22050;
+            int len = (int)(sr * 0.42f);
+            float[] data = new float[len];
+            for (int i = 0; i < len; i++)
+            {
+                float t = i / (float)sr;
+                float u = i / (float)len;
+                float env = Mathf.Clamp01(u * 16f) * Mathf.Clamp01((1f - u) * 10f);
+                // Dual-tone deep municipal air-horn (185 Hz + 233 Hz)
+                float s = Mathf.Sin(t * 185f * Mathf.PI * 2f) * 0.50f
+                        + Mathf.Sin(t * 233f * Mathf.PI * 2f) * 0.45f
+                        + Mathf.Sin(t * 370f * Mathf.PI * 2f) * 0.18f;
+                data[i] = Mathf.Clamp(s * env * 0.72f, -0.95f, 0.95f);
+            }
+            AudioClip clip = AudioClip.Create("IETT_BusHorn", len, 1, sr, false);
+            clip.SetData(data, 0);
+            return clip;
         }
 
         private void ServeDriverBusStop()
@@ -790,7 +1473,12 @@ namespace OurWorld.World
                 CareerSystem.Pay(CareerSystem.Bus, pay);
             }
             NeighborhoodReputation.AddReputation(10);
+            PlayAirHiss();
             GameFeelAudio.PlayCoinChime();
+            if (_busRoot != null)
+            {
+                VisualEffectsManager.SpawnFloatingText(_busRoot.position + Vector3.up * 3.8f, $"+{pay} ₺  (+{boarded} yolcu)", new Color(1.0f, 0.86f, 0.24f), scale: 1.25f, duration: 1.5f);
+            }
 
             string servedName = LocalizationService.IsEnglish
                 ? Stops[_driverTargetStopIdx].NameEn
@@ -922,7 +1610,7 @@ namespace OurWorld.World
                     GameFeelAudio.PlayUiClick();
                     if (CurrentMode == BusPlayerMode.Driver)
                     {
-                        _doorsCommandOpen = !_doorsCommandOpen;
+                        ToggleBusDoors();
                     }
                     else
                     {
@@ -948,6 +1636,69 @@ namespace OurWorld.World
             ert.sizeDelta = new Vector2(146f, 52f);
 
             _busHud.SetActive(false);
+
+            // 3. Dedicated Mobile + Desktop Bus Driver Controls (Steer Left/Right, Gas, Brake/Reverse, Horn, Camera)
+            _busDriveControls = new GameObject("IETT_DriverControls", typeof(RectTransform));
+            _busDriveControls.transform.SetParent(busSafe, false);
+            RectTransform drt = (RectTransform)_busDriveControls.transform;
+            drt.anchorMin = Vector2.zero;
+            drt.anchorMax = Vector2.one;
+            drt.offsetMin = Vector2.zero;
+            drt.offsetMax = Vector2.zero;
+
+            // Bottom-Left: Tactile Steering Buttons (SOL / SAĞ)
+            CreateHoldPad(_busDriveControls.transform, "Btn_BusSteerL", "◀",
+                new Vector2(0f, 0f), new Vector2(28f, 34f), new Vector2(138f, 118f),
+                new Color(0.10f, 0.14f, 0.22f, 0.90f), OurWorldUiKit.TextPrimary, v => _touchLeft = v);
+            CreateHoldPad(_busDriveControls.transform, "Btn_BusSteerR", "▶",
+                new Vector2(0f, 0f), new Vector2(182f, 34f), new Vector2(138f, 118f),
+                new Color(0.10f, 0.14f, 0.22f, 0.90f), OurWorldUiKit.TextPrimary, v => _touchRight = v);
+
+            // Bottom-Right: Brake/Reverse + Tall Gas Pedal + Horn + Camera View Toggle
+            CreateHoldPad(_busDriveControls.transform, "Btn_BusBrake", "FREN\n▼",
+                new Vector2(1f, 0f), new Vector2(-334f, 34f), new Vector2(138f, 118f),
+                new Color(0.76f, 0.22f, 0.18f, 0.92f), OurWorldUiKit.TextPrimary, v => _touchBrake = v);
+            CreateHoldPad(_busDriveControls.transform, "Btn_BusGas", "GAZ\n▲",
+                new Vector2(1f, 0f), new Vector2(-176f, 34f), new Vector2(146f, 152f),
+                new Color(0.14f, 0.72f, 0.44f, 0.94f), OurWorldUiKit.InkDark, v => _touchGas = v);
+
+            Button hornBtn = OurWorldUiKit.CreatePillButton("Btn_BusHorn", _busDriveControls.transform, "📣 Korna", 17,
+                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, PlayBusHorn);
+            RectTransform hr = (RectTransform)hornBtn.transform;
+            hr.anchorMin = hr.anchorMax = new Vector2(1f, 0f);
+            hr.pivot = new Vector2(0f, 0f);
+            hr.anchoredPosition = new Vector2(-334f, 168f);
+            hr.sizeDelta = new Vector2(138f, 56f);
+
+            Button camBtn = OurWorldUiKit.CreatePillButton("Btn_BusCam", _busDriveControls.transform, "📷 Kamera", 17,
+                new Color(0.16f, 0.22f, 0.34f, 0.92f), OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, ToggleBusCamera);
+            RectTransform cr = (RectTransform)camBtn.transform;
+            cr.anchorMin = cr.anchorMax = new Vector2(1f, 0f);
+            cr.pivot = new Vector2(0f, 0f);
+            cr.anchoredPosition = new Vector2(-176f, 200f);
+            cr.sizeDelta = new Vector2(146f, 56f);
+
+            _busDriveControls.SetActive(false);
+        }
+
+        private static void CreateHoldPad(Transform parent, string name, string label, Vector2 anchor, Vector2 pos, Vector2 size, Color bg, Color fg, System.Action<bool> onState)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = anchor;
+            rt.pivot = new Vector2(0f, 0f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            OurWorldUiKit.ApplyRounded(go.GetComponent<Image>(), OurWorldUiKit.CardSprite, bg);
+            OurWorldUiKit.AddHairlineBorder(go.transform, OurWorldUiKit.CardOutlineSprite, new Color(1f, 1f, 1f, 0.28f));
+            Text t = OurWorldUiKit.CreateText("Lbl", go.transform, label, 24, FontStyle.Bold, fg, TextAnchor.MiddleCenter);
+            t.rectTransform.anchorMin = Vector2.zero;
+            t.rectTransform.anchorMax = Vector2.one;
+            t.rectTransform.offsetMin = t.rectTransform.offsetMax = Vector2.zero;
+            t.raycastTarget = false;
+            BusHoldButton pad = go.AddComponent<BusHoldButton>();
+            pad.OnHoldChanged = onState;
         }
 
         private void RefreshBusHud()
@@ -959,9 +1710,11 @@ namespace OurWorld.World
             if (CurrentMode == BusPlayerMode.Driver)
             {
                 string nextStop = en ? Stops[_driverTargetStopIdx].NameEn : Stops[_driverTargetStopIdx].NameTr;
+                float stopDist = Vector3.Distance(_busRoot.position, Stops[_driverTargetStopIdx].RoadStopPos);
+                string gear = _doorsCommandOpen ? "P" : (_busSpeed < -0.2f ? "R" : "D");
                 _busHudText.text = en
-                    ? $"🚌 131S DRIVER · {kmh} km/h · {_driverPassengers} pax · Next: {nextStop}"
-                    : $"🚌 131S ŞOFÖR · {kmh} km/s · {_driverPassengers} yolcu · Durak: {nextStop}";
+                    ? $"🚌 [{gear}] {kmh} km/h · {_driverPassengers} pax · {nextStop} ({Mathf.RoundToInt(stopDist)}m)"
+                    : $"🚌 [{gear}] {kmh} km/s · {_driverPassengers} yolcu · {nextStop} ({Mathf.RoundToInt(stopDist)}m)";
                 if (_busActionBtn != null) _busActionBtn.gameObject.SetActive(true);
                 if (_busActionBtnLabel != null) _busActionBtnLabel.text = en ? (_doorsCommandOpen ? "Close Door" : "Open Door") : (_doorsCommandOpen ? "Kapı Kapat" : "Kapı Aç");
                 if (_busExitBtnLabel != null) _busExitBtnLabel.text = en ? "End Shift" : "İn / Bitir";
@@ -977,5 +1730,13 @@ namespace OurWorld.World
                 if (_busExitBtnLabel != null) _busExitBtnLabel.text = en ? "Hop Off" : "İnecek Var!";
             }
         }
+    }
+
+    internal sealed class BusHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+    {
+        public System.Action<bool> OnHoldChanged;
+        public void OnPointerDown(PointerEventData eventData) => OnHoldChanged?.Invoke(true);
+        public void OnPointerUp(PointerEventData eventData) => OnHoldChanged?.Invoke(false);
+        public void OnPointerExit(PointerEventData eventData) => OnHoldChanged?.Invoke(false);
     }
 }

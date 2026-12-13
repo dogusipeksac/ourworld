@@ -1,0 +1,645 @@
+using System;
+using System.Collections;
+using OurWorld.Core;
+using OurWorld.Player;
+using OurWorld.UI;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace OurWorld.World
+{
+    /// <summary>
+    /// Lightweight living-city daily rhythm orchestrator for Sultanbeyli / Hamidiye.
+    /// Makes the neighborhood feel genuinely alive and working across all 24 hours with minimal mobile cost:
+    /// - Time-of-day working shift NPCs (ONLY 1 active at a time!):
+    ///     * 06:00-12:00: Belediye Temizlik Görevlisi (orange high-vis vest + broom sweeping Selman Sokağı)
+    ///     * 12:00-21:00: Esnaf Dağıtım Kuryesi (carrying wooden crate between Bakkal No:58 & shops)
+    ///     * 21:00-06:00: Mahalle Bekçisi (navy uniform patrolling Selman Sokağı & Park at night)
+    /// - Daytime Municipal / Bakery Delivery Utility Vehicle (07:00-19:00, culled >75m, emissive amber beacon, 0 extra lights).
+    /// - Contextual Turkish/English shopkeeper & street life callouts near the player (every 15-22s, zero GC).
+    /// </summary>
+    public sealed class CityLifeOrchestrator : MonoBehaviour
+    {
+        public static CityLifeOrchestrator Instance { get; private set; }
+
+        private enum ShiftRole { None, MorningSweeper, AfternoonPorter, NightWatchman }
+
+        // Selman Sokağı & Hamidiye core sidewalk patrol points
+        private static readonly Vector3[] SweeperRoute =
+        {
+            new(-42f, 0.08f,  4.8f),
+            new(-16f, 0.08f,  4.8f),
+            new( 14f, 0.08f,  4.8f),
+            new( 44f, 0.08f,  4.8f),
+            new( 44f, 0.08f, -4.8f),
+            new( 14f, 0.08f, -4.8f),
+            new(-16f, 0.08f, -4.8f),
+            new(-42f, 0.08f, -4.8f)
+        };
+
+        private static readonly Vector3[] PorterRoute =
+        {
+            new( 26f, 0.08f, -4.8f), // Bakkal No:58 side
+            new(  4f, 0.08f, -4.8f),
+            new(-20f, 0.08f, -4.8f),
+            new(-20f, 0.08f,  4.8f),
+            new(  4f, 0.08f,  4.8f),
+            new( 26f, 0.08f,  4.8f)
+        };
+
+        private static readonly Vector3[] WatchmanRoute =
+        {
+            new(-48f, 0.08f,  4.8f),
+            new(-20f, 0.08f,  4.8f),
+            new( 12f, 0.08f,  4.8f),
+            new( 36f, 0.08f,  4.8f),
+            new( 36f, 0.08f, -4.8f),
+            new( 12f, 0.08f, -4.8f),
+            new(-20f, 0.08f, -4.8f),
+            new(-48f, 0.08f, -4.8f)
+        };
+
+        // Service vehicle loop along Selman Sokağı (eastbound z=-1.35, westbound z=+1.35)
+        private static readonly Vector3[] ServiceVanRoute =
+        {
+            new(-72f, 0.04f, -1.35f),
+            new( 24f, 0.04f, -1.35f), // brief delivery stop near Bakkal No:58
+            new( 78f, 0.04f, -1.35f),
+            new( 78f, 0.04f,  1.35f),
+            new(-18f, 0.04f,  1.35f), // brief stop near Hamidiye Park
+            new(-72f, 0.04f,  1.35f)
+        };
+
+        private static readonly string[] MorningLinesTr =
+        {
+            "Günaydın komşu! Sokaklar tertemiz oldu.",
+            "Sabah mesaisi başladı, fırından mis gibi ekmek kokusu geliyor!",
+            "Belediye temizliği tamam, hayırlı işler!"
+        };
+        private static readonly string[] MorningLinesEn =
+        {
+            "Good morning neighbor! Streets are spotless today.",
+            "Morning shift started — fresh bread aroma from the bakery!",
+            "Municipal sweep done, have a great day!"
+        };
+
+        private static readonly string[] AfternoonLinesTr =
+        {
+            "Bakkal No:58'e taze sebze kasaları yetişiyor!",
+            "Öğlen servisi yoğun, esnafa kolay gelsin!",
+            "Taze ekmek ve süt dağıtımı devam ediyor."
+        };
+        private static readonly string[] AfternoonLinesEn =
+        {
+            "Fresh produce crates heading to Bakkal No:58!",
+            "Busy midday delivery shift for neighborhood shops!",
+            "Fresh bread and dairy distribution underway."
+        };
+
+        private static readonly string[] NightLinesTr =
+        {
+            "İyi geceler komşu, mahalle bizden sorulur.",
+            "Gece devriyesi sakin, her şey yolunda.",
+            "Geç saatte dikkatli ol, iyi akşamlar!"
+        };
+        private static readonly string[] NightLinesEn =
+        {
+            "Good evening neighbor, the neighborhood is in safe hands.",
+            "Night patrol is calm, all clear on Selman Street.",
+            "Stay safe out late, good night!"
+        };
+
+        private ShiftRole _currentShift = ShiftRole.None;
+        private GameObject _workerRoot;
+        private ProceduralHumanoid _workerHumanoid;
+        private Rigidbody _workerRb;
+        private GameObject _workerPropBroom;
+        private GameObject _workerPropCrate;
+        private GameObject _workerPropTorch;
+        private int _workerWpIdx;
+        private float _workerPauseTimer;
+        private float _workerGreetTimer = 8f;
+
+        private GameObject _serviceVanRoot;
+        private Renderer _vanBeaconRend;
+        private int _vanWpIdx;
+        private float _vanStopTimer;
+        private float _vanSpeed;
+
+        private Material _orangeVestMat;
+        private Material _navyMat;
+        private Material _woodMat;
+        private Material _vanWhiteMat;
+        private Material _vanStripeMat;
+        private Material _amberOnMat;
+        private Material _amberOffMat;
+
+        private float _shiftCheckTimer;
+        private float _beaconClock;
+
+        // Dynamic Proximity Living Crowd Ring (2 pooled citizens on Low, 4 on Medium — ALWAYS populates player's current street at O(1) cost!)
+        private sealed class RoamingCitizen
+        {
+            public GameObject Root;
+            public ProceduralHumanoid Humanoid;
+            public Rigidbody Rb;
+            public Vector3 Dir;
+            public float Speed;
+            public float TurnTimer;
+            public float ChatTimer;
+            public int Seed;
+        }
+        private readonly System.Collections.Generic.List<RoamingCitizen> _crowd = new(4);
+        private static readonly string[] CityChatterTr =
+        {
+            "131S otobüsü birazdan gelir, durağa yetişelim.",
+            "Sıcak simit ve soğuk ayran gibisi yok!",
+            "Bugün Sultanbeyli çok güzel, hava mis gibi.",
+            "Atlas AVM'ye uğrayıp biraz alışveriş yapayım.",
+            "Akşam çay bahçesinde buluşalım komşu!"
+        };
+        private static readonly string[] CityChatterEn =
+        {
+            "The 131S bus should arrive soon, let's head to the stop.",
+            "Nothing beats a warm simit and cold ayran!",
+            "Sultanbeyli feels so lively today!",
+            "Heading over to Atlas Mall for some shopping.",
+            "Let's meet at the tea garden this evening!"
+        };
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Instance = null;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Bootstrap()
+        {
+            if (Instance != null) return;
+            if (FindAnyObjectByType<PlayerModeController>() == null) return;
+            GameObject go = new GameObject("OurWorld_CityLifeOrchestrator");
+            go.AddComponent<CityLifeOrchestrator>();
+        }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+            BuildMaterials();
+        }
+
+        private IEnumerator Start()
+        {
+            // Wait a few frames so scene builders & player rig finish initializing cleanly
+            yield return null;
+            yield return null;
+            yield return null;
+            yield return null;
+            SpawnWorkingShiftNpc();
+            SpawnServiceVan();
+            SpawnProximityCrowdPool();
+            ApplyShiftForCurrentHour(force: true);
+        }
+
+        private void OnDestroy()
+        {
+            if (_orangeVestMat != null) Destroy(_orangeVestMat);
+            if (_navyMat != null) Destroy(_navyMat);
+            if (_woodMat != null) Destroy(_woodMat);
+            if (_vanWhiteMat != null) Destroy(_vanWhiteMat);
+            if (_vanStripeMat != null) Destroy(_vanStripeMat);
+            if (_amberOnMat != null) Destroy(_amberOnMat);
+            if (_amberOffMat != null) Destroy(_amberOffMat);
+            if (Instance == this) Instance = null;
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode == null || MainMenuController.IsMenuActive) return;
+
+            Vector3 playerPos = mode.ActiveWorldPosition;
+
+            // Check time-of-day shift switch every 2.5 seconds (zero hot-path overhead)
+            _shiftCheckTimer -= dt;
+            if (_shiftCheckTimer <= 0f)
+            {
+                _shiftCheckTimer = 2.5f;
+                ApplyShiftForCurrentHour(force: false);
+            }
+
+            UpdateWorkingNpc(dt, playerPos);
+            UpdateServiceVan(dt, playerPos);
+            UpdateProximityCrowd(dt, playerPos);
+        }
+
+        private void ApplyShiftForCurrentHour(bool force)
+        {
+            float hr = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 11f;
+            ShiftRole desired = (hr >= 6f && hr < 12f)
+                ? ShiftRole.MorningSweeper
+                : ((hr >= 12f && hr < 21f) ? ShiftRole.AfternoonPorter : ShiftRole.NightWatchman);
+
+            if (!force && desired == _currentShift) return;
+            _currentShift = desired;
+            _workerWpIdx = 0;
+            _workerPauseTimer = 0f;
+
+            if (_workerPropBroom != null) _workerPropBroom.SetActive(desired == ShiftRole.MorningSweeper);
+            if (_workerPropCrate != null) _workerPropCrate.SetActive(desired == ShiftRole.AfternoonPorter);
+            if (_workerPropTorch != null) _workerPropTorch.SetActive(desired == ShiftRole.NightWatchman);
+
+            if (_workerRoot != null)
+            {
+                Vector3[] route = GetActiveWorkerRoute();
+                _workerRoot.transform.position = route[0];
+            }
+        }
+
+        private Vector3[] GetActiveWorkerRoute()
+        {
+            return _currentShift switch
+            {
+                ShiftRole.MorningSweeper => SweeperRoute,
+                ShiftRole.AfternoonPorter => PorterRoute,
+                _ => WatchmanRoute
+            };
+        }
+
+        private void UpdateWorkingNpc(float dt, Vector3 playerPos)
+        {
+            if (_workerRoot == null) return;
+
+            float sqDist = (_workerRoot.transform.position - playerPos).sqrMagnitude;
+            bool inRange = sqDist <= 68f * 68f;
+            if (_workerRoot.activeSelf != inRange) _workerRoot.SetActive(inRange);
+            if (!inRange) return;
+
+            Transform tr = _workerRoot.transform;
+            if (_workerPauseTimer > 0f)
+            {
+                _workerPauseTimer -= dt;
+                _workerHumanoid?.SetLocomotion(0f, true, 0f);
+                return;
+            }
+
+            Vector3[] route = GetActiveWorkerRoute();
+            Vector3 target = route[_workerWpIdx];
+            Vector3 toTarget = target - tr.position;
+            toTarget.y = 0f;
+            float dist = toTarget.magnitude;
+
+            if (dist < 1.1f)
+            {
+                _workerWpIdx = (_workerWpIdx + 1) % route.Length;
+                // Brief realistic work pause at corners / shopfronts
+                _workerPauseTimer = _currentShift == ShiftRole.AfternoonPorter ? 2.8f : 1.6f;
+                return;
+            }
+
+            Vector3 dir = toTarget / dist;
+            float speed = _currentShift == ShiftRole.AfternoonPorter ? 1.55f : 1.38f;
+            tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-7f * dt));
+            Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, dir, 1.8f, 0.30f, avoidPlayer: true);
+            Vector3 pRef = steer;
+            NpcSmartNavigation.MoveActorSafely(tr, _workerRb, steer * (speed * dt), ref pRef, false, 0.30f);
+            _workerHumanoid?.SetLocomotion(speed, true, 0f, steer);
+
+            // Friendly contextual greeting when player walks nearby (throttled every 16-22s)
+            _workerGreetTimer -= dt;
+            if (_workerGreetTimer <= 0f && sqDist <= 14f * 14f)
+            {
+                _workerGreetTimer = UnityEngine.Random.Range(16f, 22f);
+                bool en = LocalizationService.IsEnglish;
+                string speaker = _currentShift switch
+                {
+                    ShiftRole.MorningSweeper => en ? "Street Sweeper" : "Belediye Temizlik",
+                    ShiftRole.AfternoonPorter => en ? "Shop Delivery" : "Esnaf Kuryesi",
+                    _ => en ? "Night Watchman" : "Mahalle Bekçisi"
+                };
+
+                // Night watchman blows whistle if player is wanted!
+                if (_currentShift == ShiftRole.NightWatchman && PoliceWantedSystem.Instance != null && PoliceWantedSystem.Instance.IsWanted)
+                {
+                    NeighborhoodConsequenceSystem.EnsureInstance().PlayZabitaWhistle(0.55f);
+                    NpcSpeechBubbleManager.Say(tr, speaker,
+                        en ? "Hey! Stop right there — police are looking for you!" : "Hey! Dur bakalım — polis seni arıyor!",
+                        3.2f, NpcBubbleMood.Alert, 2.08f);
+                }
+                else
+                {
+                    string[] pool = _currentShift switch
+                    {
+                        ShiftRole.MorningSweeper => en ? MorningLinesEn : MorningLinesTr,
+                        ShiftRole.AfternoonPorter => en ? AfternoonLinesEn : AfternoonLinesTr,
+                        _ => en ? NightLinesEn : NightLinesTr
+                    };
+                    string line = pool[UnityEngine.Random.Range(0, pool.Length)];
+                    NpcSpeechBubbleManager.Say(tr, speaker, line, 3.4f, NpcBubbleMood.Friendly, 2.08f);
+                }
+            }
+        }
+
+        private void UpdateServiceVan(float dt, Vector3 playerPos)
+        {
+            if (_serviceVanRoot == null) return;
+
+            float hr = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 11f;
+            bool daytimeWork = hr >= 7f && hr <= 19f;
+            float sqDist = (_serviceVanRoot.transform.position - playerPos).sqrMagnitude;
+            bool show = daytimeWork && sqDist <= 78f * 78f;
+            if (_serviceVanRoot.activeSelf != show) _serviceVanRoot.SetActive(show);
+            if (!show) return;
+
+            // Flash emissive amber municipal beacon (0 real-time PointLights!)
+            _beaconClock += dt * 4.5f;
+            if (_vanBeaconRend != null)
+            {
+                _vanBeaconRend.sharedMaterial = (Mathf.FloorToInt(_beaconClock) % 2 == 0) ? _amberOnMat : _amberOffMat;
+            }
+
+            if (_vanStopTimer > 0f)
+            {
+                _vanStopTimer -= dt;
+                _vanSpeed = Mathf.Lerp(_vanSpeed, 0f, 1f - Mathf.Exp(-6f * dt));
+                return;
+            }
+
+            Transform tr = _serviceVanRoot.transform;
+            Vector3 target = ServiceVanRoute[_vanWpIdx];
+            Vector3 toT = target - tr.position;
+            toT.y = 0f;
+            float dist = toT.magnitude;
+
+            if (dist < 2.2f)
+            {
+                // Brief delivery/cleaning stop at Bakkal No:58 (wp 1) and Park (wp 4)
+                if (_vanWpIdx == 1 || _vanWpIdx == 4) _vanStopTimer = 4.5f;
+                _vanWpIdx = (_vanWpIdx + 1) % ServiceVanRoute.Length;
+                return;
+            }
+
+            Vector3 dir = toT / dist;
+            // Yield cleanly to player, pedestrians, or stopped traffic ahead
+            bool blocked = Physics.BoxCast(tr.position + Vector3.up * 0.9f, new Vector3(0.95f, 0.55f, 0.9f), tr.forward,
+                out RaycastHit hit, tr.rotation, 5.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && !hit.transform.IsChildOf(tr);
+
+            float targetSpd = blocked ? 0f : 6.2f;
+            _vanSpeed = Mathf.Lerp(_vanSpeed, targetSpd, 1f - Mathf.Exp(-4.5f * dt));
+            tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-4.5f * dt));
+            tr.position += tr.forward * (_vanSpeed * dt);
+        }
+
+        private void SpawnWorkingShiftNpc()
+        {
+            ProceduralHumanoid template = PlayerModeController.Instance?.FootController?.Humanoid;
+            if (template == null) return;
+
+            ProceduralHumanoid hum = ProceduralHumanoid.CloneVisible(template, transform);
+            hum.name = "CityLife_ShiftWorker";
+            hum.transform.position = SweeperRoute[0];
+
+            Collider[] oldCols = hum.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < oldCols.Length; i++) Destroy(oldCols[i]);
+            CapsuleCollider cap = hum.gameObject.AddComponent<CapsuleCollider>();
+            cap.radius = 0.30f;
+            cap.height = 1.76f;
+            cap.center = new Vector3(0f, 0.88f, 0f);
+            _workerRb = WorldPhysicsSolidifier.EnsureKinematicRigidbody(hum.gameObject);
+            MixamoNpcSkin.TryAttach(hum, CharacterArchetype.Worker, new Color(0.92f, 0.42f, 0.08f), leatherCoat: false, tintStrength: 0.78f);
+
+            // Role-specific handheld props (toggled by time-of-day shift)
+            _workerPropBroom = new GameObject("Prop_Broom");
+            _workerPropBroom.transform.SetParent(hum.transform, false);
+            PropBox(_workerPropBroom.transform, "Handle", new Vector3(0.32f, 0.88f, 0.25f), new Vector3(0.04f, 1.35f, 0.04f), _woodMat);
+            PropBox(_workerPropBroom.transform, "Head",   new Vector3(0.32f, 0.20f, 0.25f), new Vector3(0.34f, 0.14f, 0.10f), _orangeVestMat);
+
+            _workerPropCrate = new GameObject("Prop_DeliveryCrate");
+            _workerPropCrate.transform.SetParent(hum.transform, false);
+            PropBox(_workerPropCrate.transform, "Crate", new Vector3(0f, 1.05f, 0.42f), new Vector3(0.46f, 0.30f, 0.34f), _woodMat);
+
+            _workerPropTorch = new GameObject("Prop_Flashlight");
+            _workerPropTorch.transform.SetParent(hum.transform, false);
+            PropBox(_workerPropTorch.transform, "TorchBody", new Vector3(0.30f, 0.96f, 0.32f), new Vector3(0.05f, 0.05f, 0.24f), _navyMat);
+            PropBox(_workerPropTorch.transform, "TorchLens", new Vector3(0.30f, 0.96f, 0.45f), new Vector3(0.06f, 0.06f, 0.02f), _amberOnMat);
+
+            _workerRoot = hum.gameObject;
+            _workerHumanoid = hum;
+        }
+
+        private void SpawnServiceVan()
+        {
+            _serviceVanRoot = new GameObject("CityLife_MunicipalServiceCar");
+            _serviceVanRoot.transform.SetParent(transform, false);
+            _serviceVanRoot.transform.position = ServiceVanRoute[0];
+            _serviceVanRoot.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+
+            WorldPhysicsSolidifier.EnsureBoxCollider(_serviceVanRoot, new Vector3(0f, 0.72f, 0f), new Vector3(1.90f, 1.34f, 4.30f));
+            WorldPhysicsSolidifier.EnsureKinematicRigidbody(_serviceVanRoot);
+
+            GameObject fbx = OurWorldModelLibrary.InstantiateModel("OW_CustomerCar", _serviceVanRoot.transform, Vector3.zero, Quaternion.identity, Vector3.one, removeColliders: true);
+            if (fbx != null)
+            {
+                Renderer[] rends = fbx.GetComponentsInChildren<Renderer>(true);
+                for (int r = 0; r < rends.Length; r++)
+                {
+                    Material[] ms = rends[r].sharedMaterials;
+                    bool mod = false;
+                    for (int m = 0; m < ms.Length; m++)
+                    {
+                        if (ms[m] == null) continue;
+                        string mn = ms[m].name;
+                        if (mn.IndexOf("Body", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            mn.IndexOf("Paint", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            mn.IndexOf("Car", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            ms[m] = _vanWhiteMat;
+                            mod = true;
+                        }
+                    }
+                    if (mod) rends[r].sharedMaterials = ms;
+                }
+                PropBox(_serviceVanRoot.transform, "MunicipalStripeL", new Vector3(-0.96f, 0.62f, 0f), new Vector3(0.03f, 0.22f, 3.60f), _vanStripeMat);
+                PropBox(_serviceVanRoot.transform, "MunicipalStripeR", new Vector3( 0.96f, 0.62f, 0f), new Vector3(0.03f, 0.22f, 3.60f), _vanStripeMat);
+            }
+
+            // Emissive amber municipal work beacon on roof (0 PointLights!)
+            GameObject beacon = PropBox(_serviceVanRoot.transform, "AmberWorkBeacon", new Vector3(0f, 1.60f, -0.15f), new Vector3(0.46f, 0.14f, 0.22f), _amberOnMat);
+            _vanBeaconRend = beacon != null ? beacon.GetComponent<Renderer>() : null;
+        }
+
+        private void SpawnProximityCrowdPool()
+        {
+            ProceduralHumanoid template = PlayerModeController.Instance?.FootController?.Humanoid;
+            if (template == null) return;
+
+            bool lowTier = GraphicsProfileManager.Instance != null &&
+                           GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
+            int poolCount = lowTier ? 2 : 4;
+            CharacterArchetype[] archs = { CharacterArchetype.CasualFemale, CharacterArchetype.CasualMale, CharacterArchetype.SportyYouth, CharacterArchetype.ElderMale };
+            Color[] shirts =
+            {
+                new Color(0.20f, 0.46f, 0.66f),
+                new Color(0.76f, 0.30f, 0.22f),
+                new Color(0.22f, 0.54f, 0.38f),
+                new Color(0.48f, 0.34f, 0.58f)
+            };
+
+            Vector3 origin = PlayerModeController.Instance != null ? PlayerModeController.Instance.ActiveWorldPosition : Vector3.zero;
+            for (int i = 0; i < poolCount; i++)
+            {
+                ProceduralHumanoid hum = ProceduralHumanoid.CloneVisible(template, transform);
+                hum.name = $"CityLife_CrowdCitizen_{i + 1:00}";
+                Collider[] oldCols = hum.GetComponentsInChildren<Collider>(true);
+                for (int c = 0; c < oldCols.Length; c++) Destroy(oldCols[c]);
+                CapsuleCollider cap = hum.gameObject.AddComponent<CapsuleCollider>();
+                cap.radius = 0.28f;
+                cap.height = 1.74f;
+                cap.center = new Vector3(0f, 0.87f, 0f);
+                Rigidbody rb = WorldPhysicsSolidifier.EnsureKinematicRigidbody(hum.gameObject);
+                MixamoNpcSkin.TryAttach(hum, archs[i % archs.Length], shirts[i % shirts.Length], leatherCoat: false, tintStrength: 0.78f);
+
+                var rc = new RoamingCitizen
+                {
+                    Root = hum.gameObject,
+                    Humanoid = hum,
+                    Rb = rb,
+                    Dir = Quaternion.Euler(0f, i * 90f, 0f) * Vector3.forward,
+                    Speed = 1.25f + (i % 3) * 0.22f,
+                    TurnTimer = 4f + i * 2.5f,
+                    ChatTimer = 10f + i * 6.5f,
+                    Seed = i
+                };
+                RelocateCitizenNear(rc, origin);
+                _crowd.Add(rc);
+            }
+        }
+
+        private void UpdateProximityCrowd(float dt, Vector3 playerPos)
+        {
+            if (_crowd.Count == 0 || PrisonSystem.IsPlayerInPrison) return;
+
+            for (int i = 0; i < _crowd.Count; i++)
+            {
+                RoamingCitizen c = _crowd[i];
+                if (c == null || c.Root == null) continue;
+                Transform tr = c.Root.transform;
+                float sqDist = (tr.position - playerPos).sqrMagnitude;
+
+                // Smoothly recycle far-behind citizens ahead of the player so every street feels populated!
+                if (sqDist > 48f * 48f)
+                {
+                    RelocateCitizenNear(c, playerPos);
+                    continue;
+                }
+
+                c.TurnTimer -= dt;
+                if (c.TurnTimer <= 0f)
+                {
+                    c.TurnTimer = UnityEngine.Random.Range(5.5f, 10.5f);
+                    c.Dir = Quaternion.Euler(0f, UnityEngine.Random.Range(-65f, 65f), 0f) * c.Dir;
+                    c.Dir.y = 0f;
+                    if (c.Dir.sqrMagnitude > 0.01f) c.Dir.Normalize();
+                }
+
+                Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, c.Dir, 1.8f, 0.28f, avoidPlayer: true);
+                tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(steer, Vector3.up), 1f - Mathf.Exp(-6f * dt));
+                Vector3 pRef = steer;
+                NpcSmartNavigation.MoveActorSafely(tr, c.Rb, steer * (c.Speed * dt), ref pRef, false, 0.28f);
+                c.Dir = pRef;
+                c.Humanoid?.SetLocomotion(c.Speed, true, 0f, steer);
+
+                c.ChatTimer -= dt;
+                if (c.ChatTimer <= 0f && sqDist <= 11f * 11f)
+                {
+                    c.ChatTimer = UnityEngine.Random.Range(18f, 28f);
+                    bool en = LocalizationService.IsEnglish;
+                    string[] pool = en ? CityChatterEn : CityChatterTr;
+                    NpcSpeechBubbleManager.Say(tr, en ? "Neighbor" : "Mahalleli", pool[(c.Seed + UnityEngine.Random.Range(0, pool.Length)) % pool.Length], 3.0f, NpcBubbleMood.Friendly, 2.05f);
+                }
+            }
+        }
+
+        private static void RelocateCitizenNear(RoamingCitizen c, Vector3 playerPos)
+        {
+            for (int attempt = 0; attempt < 10; attempt++)
+            {
+                float ang = (c.Seed * 90f + attempt * 37f + UnityEngine.Random.Range(-15f, 15f)) * Mathf.Deg2Rad;
+                float dist = UnityEngine.Random.Range(16f, 32f);
+                Vector3 cand = new Vector3(
+                    Mathf.Clamp(playerPos.x + Mathf.Cos(ang) * dist, -380f, 380f),
+                    0.12f,
+                    Mathf.Clamp(playerPos.z + Mathf.Sin(ang) * dist, -380f, 380f));
+                // Keep out of lake & prison compound
+                if (cand.x >= -228f && cand.x <= -168f && cand.z >= -24f && cand.z <= 24f) continue;
+                if ((cand - PrisonSystem.CompoundCenter).sqrMagnitude < 22f * 22f) continue;
+
+                if (Physics.Raycast(cand + Vector3.up * 10f, Vector3.down, out RaycastHit gHit, 16f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    if (gHit.point.y > 1.8f || gHit.normal.y < 0.85f) continue;
+                    cand.y = gHit.point.y + 0.04f;
+                }
+                if (Physics.CheckCapsule(cand + Vector3.up * 0.45f, cand + Vector3.up * 1.60f, 0.90f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    continue;
+                }
+                c.Root.transform.position = cand;
+                c.Dir = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f) * Vector3.forward;
+                return;
+            }
+        }
+
+        private static GameObject PropBox(Transform parent, string name, Vector3 localPos, Vector3 scale, Material mat)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = scale;
+            Collider c = go.GetComponent<Collider>();
+            if (c != null) Destroy(c);
+            Renderer r = go.GetComponent<Renderer>();
+            if (r != null)
+            {
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            return go;
+        }
+
+        private void BuildMaterials()
+        {
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard") ?? Shader.Find("Sprites/Default");
+            if (lit == null) return;
+            _orangeVestMat = MakeMat(lit, new Color(0.96f, 0.44f, 0.08f), 0.30f);
+            _navyMat = MakeMat(lit, new Color(0.10f, 0.16f, 0.28f), 0.25f);
+            _woodMat = MakeMat(lit, new Color(0.58f, 0.40f, 0.22f), 0.22f);
+            _vanWhiteMat = MakeMat(lit, new Color(0.93f, 0.94f, 0.95f), 0.68f);
+            _vanStripeMat = MakeMat(lit, new Color(0.95f, 0.48f, 0.10f), 0.55f);
+            _amberOnMat = MakeMat(lit, new Color(1.0f, 0.68f, 0.10f), 0.85f, new Color(1.0f, 0.62f, 0.08f) * 3.0f);
+            _amberOffMat = MakeMat(lit, new Color(0.42f, 0.26f, 0.06f), 0.60f);
+        }
+
+        private static Material MakeMat(Shader sh, Color col, float smooth, Color? emission = null)
+        {
+            Material m = new Material(sh);
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", col);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+            if (emission.HasValue && m.HasProperty("_EmissionColor"))
+            {
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", emission.Value);
+            }
+            return m;
+        }
+    }
+}

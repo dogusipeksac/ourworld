@@ -593,7 +593,7 @@ namespace OurWorld.World
                 ("Berke",  new[] { new Vector3(-18f, 0.08f, 266f),  new Vector3(12f, 0.08f, 266f) }),    // M5 Sultanbeyli Metro
                 ("İlayda", new[] { new Vector3(-10f, 0.08f, 282f),  new Vector3(-36f, 0.08f, 282f) }),   // Mehmet Akif Shops
                 ("Tuna",   new[] { new Vector3(-156f, 0.08f, 174f), new Vector3(-196f, 0.08f, 174f) }),  // M5 Hasanpaşa Metro
-                ("Melis",  new[] { new Vector3(-126f, 0.08f, -58f), new Vector3(-104f, 0.08f, -58f) }),  // Atlas AVM Plaza
+                ("Melis",  new[] { new Vector3(-126f, 0.08f, -54.98f), new Vector3(-106f, 0.08f, -54.98f) }),  // Atlas AVM Plaza
                 ("Batuhan",new[] { new Vector3(166f, 0.08f, 172f),  new Vector3(196f, 0.08f, 172f) }),   // Abdurrahmangazi
                 ("Sıla",   new[] { new Vector3(-68f, 0.08f, -272f), new Vector3(-28f, 0.08f, -272f) }),  // Mimar Sinan
                 ("Umut",   new[] { new Vector3(-198f, 0.08f, -166f),new Vector3(-164f, 0.08f, -166f) }), // Battalgazi Bosna Blv.
@@ -1395,7 +1395,7 @@ namespace OurWorld.World
             {
                 c.AirVel.y -= 18.5f * dt;
                 Vector3 next = tr.position + c.AirVel * dt;
-                float groundY = SampleGroundY(next);
+                float groundY = SampleGroundY(next,tr);
                 if (next.y <= groundY)
                 {
                     next.y = groundY;
@@ -1539,7 +1539,7 @@ namespace OurWorld.World
                 highHeight: c.IsChild ? 0.78f : 1.05f);
 
             // Ground height alignment (critical for elevated hills like Turgut Reis / Aydos Castle!)
-            float gY = SampleGroundY(tr.position);
+            float gY = SampleGroundY(tr.position,tr);
             Vector3 pNow = tr.position;
             pNow.y = Mathf.Lerp(pNow.y, gY, 1f - Mathf.Exp(-14f * dt));
             tr.position = pNow;
@@ -1755,14 +1755,25 @@ namespace OurWorld.World
             }
         }
 
-        private static float SampleGroundY(Vector3 pos)
+        private static readonly RaycastHit[] GroundHits = new RaycastHit[12];
+
+        private static float SampleGroundY(Vector3 pos, Transform actor)
         {
-            if (Physics.Raycast(new Vector3(pos.x, pos.y + 1.8f, pos.z), Vector3.down, out RaycastHit hit, 4.0f,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.normal.y > 0.65f)
+            // Never climb the pedestrian's own head or another moving actor.
+            int count = Physics.RaycastNonAlloc(pos + Vector3.up * 1.8f, Vector3.down,
+                GroundHits, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float nearest = float.PositiveInfinity;
+            float floor = .06f;
+            for (int i = 0; i < count; i++)
             {
-                return hit.point.y + 0.02f;
+                var hit = GroundHits[i];
+                if (hit.distance >= nearest || hit.normal.y <= .65f || hit.transform.IsChildOf(actor)) continue;
+                if (hit.rigidbody && hit.rigidbody.TryGetComponent<ProceduralHumanoid>(out _)) continue;
+                if (hit.collider is CharacterController) continue;
+                nearest = hit.distance;
+                floor = hit.point.y + .02f;
             }
-            return 0.06f;
+            return floor;
         }
 
         // =====================================================================

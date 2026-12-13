@@ -42,6 +42,9 @@ namespace OurWorld.Player
         private Renderer[] _skinRenderers;
         private readonly List<Renderer> _hiddenBodyExtras = new List<Renderer>();
         private bool _started;
+        public bool IsFemaleModel { get; private set; }
+        public bool IsElderModel { get; private set; }
+
         private bool _showingSkin;
         private bool _secondAdoptDone;
         private float _spawnTime;
@@ -190,6 +193,8 @@ namespace OurWorld.Player
             s._retargeter = retargeter;
             s._bodyRenderers = body;
             s._skinRenderers = skin.GetComponentsInChildren<Renderer>(true);
+            s.IsFemaleModel = key == "Elif" || key == "Defne" || key == "Ayla";
+            s.IsElderModel = archetype == CharacterArchetype.ElderMale || archetype == CharacterArchetype.ElderFemale || key == "Selim" || key == "Ayla";
 
             Color effectiveTintCol = leatherCoat && tintStrength < 0f ? new Color(0.15f, 0.16f, 0.19f) : shirtColor;
             float autoTint = tintStrength >= 0f
@@ -283,6 +288,13 @@ namespace OurWorld.Player
                 Renderer r = all[i];
                 if (r == null || known.Contains(r)) continue;
 
+                // Police uniform gear (peaked cap, reflective POLİS vest, tactical baton) stays 100% visible on Mixamo bones!
+                if (IsPoliceGear(r.transform))
+                {
+                    r.enabled = true;
+                    continue;
+                }
+
                 // Dynamic tennis rackets are positioned directly into Mixamo's RightHand by MixamoPoseRetargeter — never re-parent or hide!
                 if (activeRacket != null && (r.transform == activeRacket || r.transform.IsChildOf(activeRacket)))
                 {
@@ -347,6 +359,15 @@ namespace OurWorld.Player
             return false;
         }
 
+        private static bool IsPoliceGear(Transform t)
+        {
+            for (int depth = 0; depth < 5 && t != null; depth++, t = t.parent)
+            {
+                if (t.name.StartsWith("PoliceGear_", System.StringComparison.Ordinal)) return true;
+            }
+            return false;
+        }
+
         private static Transform TopChildUnder(Transform t, Transform ancestor)
         {
             Transform cur = t;
@@ -396,6 +417,11 @@ namespace OurWorld.Player
             }
 
             if (!_showingSkin) ApplyVisibility(true);
+            else if (_bodyRenderers != null && _bodyRenderers.Length > 0 && _bodyRenderers[0] != null && _bodyRenderers[0].enabled)
+            {
+                // Guard against any external script re-enabling hidden procedural body capsules over the Mixamo mesh!
+                ApplyVisibility(true, force: true);
+            }
 
             // Distance-throttle Animator evaluation beyond 72m while keeping the Mixamo mesh visible!
             PlayerModeController mode = PlayerModeController.Instance;
