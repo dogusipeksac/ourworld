@@ -185,6 +185,9 @@ namespace OurWorld.World
         private float _weaponRunBlend;
         private bool _wasSprintingVisual;
         private bool _playerHasRetargeter;
+        private MixamoPoseRetargeter _playerRetargeter;
+        private float _savedNearClip = 0.3f;
+        private bool _hasSavedNearClip;
         private bool _playerPlanting;
         private float _playerPlantTimer;
         private TacticalBot _spectateBot;
@@ -262,7 +265,18 @@ namespace OurWorld.World
         public void BeginPlayerMatch(PlayerFootController player)
         {
             _player = player;
-            _playerHasRetargeter = _player.GetComponentInChildren<MixamoPoseRetargeter>(true) != null;
+            _playerRetargeter = _player.GetComponentInChildren<MixamoPoseRetargeter>(true);
+            _playerHasRetargeter = _playerRetargeter != null;
+            Camera mainCam = Camera.main;
+            if (mainCam != null)
+            {
+                if (!_hasSavedNearClip)
+                {
+                    _savedNearClip = mainCam.nearClipPlane;
+                    _hasSavedNearClip = true;
+                }
+                mainCam.nearClipPlane = 0.03f; // Prevents FPS weapon & tactical hands (z=0.14..0.38m) from being clipped!
+            }
             // Default Auto-Fire ON on mobile touchscreens for effortless 2-thumb FPS play; toggleable anytime in top-right HUD!
             int defaultAuto = Application.isMobilePlatform ? 1 : 0;
             AutoFireEnabled = PlayerPrefs.GetInt(PrefAutoFireKey, defaultAuto) != 0;
@@ -305,6 +319,12 @@ namespace OurWorld.World
             _pendingRecoilYaw = 0f;
             _sprayShotCount = 0;
 
+            if (_hasSavedNearClip)
+            {
+                Camera mainCam = Camera.main;
+                if (mainCam != null) mainCam.nearClipPlane = _savedNearClip;
+                _hasSavedNearClip = false;
+            }
             if (_cam != null)
             {
                 if (_player != null) _cam.SetTarget(_player.transform, drivingMode: false, snapBehindTarget: true);
@@ -1425,12 +1445,14 @@ namespace OurWorld.World
             _weaponRunBlend = Mathf.MoveTowards(_weaponRunBlend, targetRunBlend, dt * (targetRunBlend < _weaponRunBlend ? 16f : 7f));
             hum.WeaponRunBlend = _weaponRunBlend;
 
-            if (_tpsGun != null && !IsFirstPerson && !IsSniperScoped && !_playerHasRetargeter)
+            bool retargeterActive = _playerRetargeter != null && _playerRetargeter.isActiveAndEnabled;
+            bool gunStranded = _tpsGun != null && (_tpsGun.transform.position - _player.transform.position).sqrMagnitude > 6f;
+            if (_tpsGun != null && !IsFirstPerson && !IsSniperScoped && (!retargeterActive || gunStranded))
             {
                 WeaponSpec baseSpec = LiveShootingRange.Weapons[(int)def.VisualBase];
                 Vector3 gp = hum.WeaponGripWorldPos;
                 Quaternion gr = hum.WeaponGripWorldRot;
-                if (gp.sqrMagnitude < 0.01f)
+                if (gp.sqrMagnitude < 0.01f || (gp - _player.transform.position).sqrMagnitude > 6f)
                 {
                     gp = _player.transform.position + Vector3.up * 1.38f + _player.transform.forward * 0.35f;
                     gr = _player.transform.rotation;
@@ -1496,10 +1518,17 @@ namespace OurWorld.World
             _tpsFlash.GetComponent<MeshRenderer>().sharedMaterial = _tracerMat;
             _tpsFlash.SetActive(false);
 
-            // 2. 1st-Person FPS Viewmodel attached to main camera
-            if (_fpsViewmodel != null && Camera.main != null)
+            // 2. 1st-Person FPS Viewmodel attached to main camera (with nearClipPlane guard!)
+            Camera fpsCam = Camera.main ?? (_cam != null ? _cam.GetComponentInChildren<Camera>(true) : null);
+            if (fpsCam != null && fpsCam.nearClipPlane > 0.05f)
             {
-                _fpsViewmodel.Equip(id, Camera.main.transform, _tracerMat);
+                if (!_hasSavedNearClip) { _savedNearClip = fpsCam.nearClipPlane; _hasSavedNearClip = true; }
+                fpsCam.nearClipPlane = 0.03f;
+            }
+            if (_fpsViewmodel != null && fpsCam != null)
+            {
+                _fpsViewmodel.Equip(id, fpsCam.transform, _tracerMat);
+                _fpsViewmodel.UpdateViewmodel(0.016f, 0f, false, false, 0f, Vector2.zero);
             }
             SyncPerspectiveVisuals();
         }

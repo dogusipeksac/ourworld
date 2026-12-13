@@ -39,20 +39,20 @@ namespace OurWorld.EditorTools
             yield return 3.0f;
 
             DayNightCycle dayNight = UnityEngine.Object.FindAnyObjectByType<DayNightCycle>();
-            if (dayNight != null) dayNight.SetTimeOfDay(15.5f);
-            yield return 0.6f;
+            if (dayNight != null) dayNight.SetTimeOfDay(16.5f); // Rich golden-hour Istanbul sunlight!
+            yield return 0.8f;
 
-            // 3. Tune the player's sedan with the new Car Modification 2.0 visuals so it shines in driving shots!
+            // 3. Tune the player's sedan with Car Modification 2.0 (Metallic Crimson Red + Cyan Underglow + Carbon Aero + Stance)
             SedanVehicleController sedan = UnityEngine.Object.FindAnyObjectByType<SedanVehicleController>();
             if (sedan != null)
             {
                 SaveData showcaseTuning = new SaveData
                 {
-                    carPaintIndex = 0, // Crimson Red
+                    carPaintIndex = 1, // Glossy Metallic Crimson Red (pops brilliantly against sunlit Istanbul!)
                     carPaintFinish = 2, // Metallic
-                    carRimIndex = 1,
+                    carRimIndex = 2, // Gold alloys
                     carHasSpoiler = true,
-                    carNeonColorIndex = 1, // Cyan Neon
+                    carNeonColorIndex = 1, // Cyan Neon Underglow
                     carWindowTintLevel = 2, // Dark Tint
                     carSuspensionDrop = 2, // Stance (-8cm)
                     carHasAeroKit = true,
@@ -65,7 +65,7 @@ namespace OurWorld.EditorTools
                 };
                 sedan.ApplyTuningFromSave(showcaseTuning);
 
-                // Place sedan cleanly in the center of Selman Sokağı heading East (unobstructed!)
+                // Place sedan cleanly in the center of sunlit Selman Sokağı heading East
                 Rigidbody rb = sedan.GetComponent<Rigidbody>();
                 if (rb != null)
                 {
@@ -76,21 +76,26 @@ namespace OurWorld.EditorTools
                 sedan.transform.position = new Vector3(-20.0f, 0.22f, 0.2f);
                 sedan.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
             }
-            yield return 0.4f;
+            yield return 0.5f;
 
-            // 4. Capture Selman Driving & Mobile Driving (Modifiye 2.0 car hero shots on Selman Sokağı!)
-            Vector3 carPos = new Vector3(-20.0f, 0.22f, 0.2f);
+            // 4. Hero Driving Shots: dramatic 3/4 FRONT-SIDE hero view + sunlit Selman Sokağı vista!
             yield return CaptureCameraShot("shot2_selman_driving.png",
-                new Vector3(-28.8f, 2.55f, -1.5f),
-                new Vector3(12.0f, 1.6f, 0.6f), 54f, hideOverlayCanvas: true);
+                new Vector3(-13.8f, 1.85f, -3.4f),
+                new Vector3(-21.2f, 1.05f, 0.4f), 46f, hideOverlayCanvas: true);
 
             yield return CaptureCameraShot("live_driving_mobile.png",
-                new Vector3(-25.8f, 2.05f, -2.0f),
-                new Vector3(-16.0f, 1.1f, 0.2f), 52f, hideOverlayCanvas: true);
+                new Vector3(-14.6f, 1.45f, -2.9f),
+                new Vector3(-20.6f, 0.90f, 0.3f), 48f, hideOverlayCanvas: true);
 
             yield return CaptureCameraShot("live_selman_day.png",
-                new Vector3(-32.0f, 3.2f, -2.6f),
-                new Vector3(16.0f, 2.0f, 1.2f), 55f, hideOverlayCanvas: true);
+                new Vector3(-31.0f, 3.0f, -2.2f),
+                new Vector3(16.0f, 1.9f, 0.8f), 54f, hideOverlayCanvas: true);
+
+            // 4b. Newly upgraded 5-story Hamidiye Atlas AVM (oak louvers, 4-facade mullions, glowing vitrines, plane trees!)
+            Vector3 mallC = HamidiyeMallBuilder.MallCenter;
+            yield return CaptureCameraShot("live_atlas_avm.png",
+                mallC + new Vector3(26.0f, 6.2f, -31.0f),
+                mallC + new Vector3(-2.0f, 6.8f, -2.0f), 48f, hideOverlayCanvas: true);
 
             // 5. Landmarks (Fatih Clock Tower, Hz. Osman Camii, Avenues)
             yield return CaptureCameraShot("shot1_fatih_saat_kulesi.png",
@@ -131,27 +136,31 @@ namespace OurWorld.EditorTools
                 vballPos + new Vector3(-9.5f, 4.6f, 10.5f),
                 vballPos + new Vector3(1.0f, 1.5f, -1.0f), 54f, hideOverlayCanvas: true);
 
+            // Bright midday sun for crystal-clear sports, swimming pool, farm & lake water reflections!
+            if (dayNight != null) dayNight.SetTimeOfDay(12.2f);
+            yield return 0.5f;
+
             Vector3 poolPos = new Vector3(16.0f, 0.5f, -40.0f);
             yield return CaptureCameraShot("live_swim_50m.png",
-                poolPos + new Vector3(-12.0f, 5.8f, 9.5f),
-                poolPos + new Vector3(2.0f, 1.0f, -1.0f), 54f, hideOverlayCanvas: true);
+                poolPos + new Vector3(0.5f, 4.8f, -12.8f),
+                poolPos + new Vector3(0.0f, 0.9f, 1.5f), 52f, hideOverlayCanvas: true);
 
-            // 7. Aydos Farm 2.0 (crop beds, animals & 4 workshops)
+            // 7. Aydos Farm 2.0 (crop beds, red barn, windmill, real pine trees & animals)
             FarmPlotInteractable farmPlot = UnityEngine.Object.FindAnyObjectByType<FarmPlotInteractable>();
             FarmMachineStation farmMachine = UnityEngine.Object.FindAnyObjectByType<FarmMachineStation>();
             Vector3 farmCenter = farmPlot != null
                 ? farmPlot.transform.position
                 : (farmMachine != null ? farmMachine.transform.position : new Vector3(135.0f, 0.5f, 55.0f));
             yield return CaptureCameraShot("live_aydos_farm.png",
-                farmCenter + new Vector3(-14.0f, 7.2f, -13.0f),
-                farmCenter + new Vector3(4.0f, 1.2f, 4.0f), 54f, hideOverlayCanvas: true);
+                farmCenter + new Vector3(-12.5f, 6.2f, -12.0f),
+                farmCenter + new Vector3(5.0f, 1.4f, 5.0f), 52f, hideOverlayCanvas: true);
 
-            // 8. Sultanbeyli Lake & Swans / Fishing Pier
+            // 8. Newly Upgraded Sultanbeyli Lake (normal-mapped deep teal water, mossy rocks, plank pier, real trees!)
             GameObject pierObj = GameObject.Find("Sultanbeyli_FishingPierSpot");
             Vector3 lakeAnchor = pierObj != null ? pierObj.transform.position : new Vector3(-186.0f, 0.5f, 0.0f);
             yield return CaptureCameraShot("live_lake_swans.png",
-                lakeAnchor + new Vector3(11.0f, 4.5f, -10.5f),
-                lakeAnchor + new Vector3(-10.0f, 0.6f, 3.0f), 54f, hideOverlayCanvas: true);
+                lakeAnchor + new Vector3(13.5f, 4.2f, -9.5f),
+                lakeAnchor + new Vector3(-12.0f, 0.5f, 2.5f), 52f, hideOverlayCanvas: true);
 
             // 9. Aydos Shooting Range (from behind the firing bench looking downrange toward the targets)
             Vector3 rangePos = ShootingRangeInstaller.RangeCenter;

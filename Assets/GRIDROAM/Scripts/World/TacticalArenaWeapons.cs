@@ -247,6 +247,9 @@ namespace OurWorld.World
             {
                 Renderer r = rends[i];
                 if (r == null) continue;
+                // Never tint the gloved FPS tactical hands!
+                if (r.transform.parent != null && (r.transform.parent.name.Contains("HandRig") || r.gameObject.name.Contains("Sleeve") || r.gameObject.name.Contains("Palm") || r.gameObject.name.Contains("Glove")))
+                    continue;
                 string n = r.gameObject.name;
                 bool isAccent = n.IndexOf("Optic", System.StringComparison.OrdinalIgnoreCase) >= 0
                                 || n.IndexOf("Scope", System.StringComparison.OrdinalIgnoreCase) >= 0
@@ -267,7 +270,7 @@ namespace OurWorld.World
                     if (isAccent && emission.maxColorComponent > 0.01f && mat.HasProperty("_EmissionColor"))
                     {
                         mat.EnableKeyword("_EMISSION");
-                        mat.SetColor("_EmissionColor", emission);
+                        mat.SetColor("_EmissionColor", emission * 2.2f);
                     }
                 }
                 r.materials = mats;

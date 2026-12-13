@@ -1,4 +1,4 @@
-Bizim Dünyamız (Our World) v1.0.23 · Build 23 (Arena Butonları, ATM Tamiri & Gece Yarışı Düzeltmeleri)
-• Düzeltme: 4v4 Taktik Arena maçından sonra kaybolan Koşma ve Zıplama butonları artık geri geliyor.
-• ATM'den Tamir + Yakıt: Harçlığı çektikten sonra aracın bakım istiyorsa tek dokunuşla tamir ve yakıt alabilirsin.
-• Gece Yarışları & Etkileşim: Fatih parkuru düzeltildi, drift ödülleri dengelendi, baktığın nesne önceliklendiriliyor ve çeşitli kararlılık düzeltmeleri.
+Bizim Dünyamız (Our World) v1.0.24 · Build 24 (Modifiye & Dyno 2.0, Çiftlik & Banka 2.0, İstanbul 60 FPS & Görsel Bütünlük)
+• Detaylı Araba Modifiye & Canlı Dyno: Stage 1–3 motor/turbo/fren/süspansiyon, 6 alt neon, cam filmi, basıklık, karbon aero kit ve çift spor egzoz.
+• Çiftlik 2.0 & Banka/ATM 2.0: 6 ürün, organik gübre, 4 üretim atölyesi, vadeli banka hesabı, kredi notu ve esnaf kredileri.
+• Görsel & Performans Yükseltmesi: Gerçekçi Gölet suyu, yeni 5 katlı Atlas AVM cephesi, gerçek İstanbul ağaçları, yumuşak araç dumanı, 4v4 elde silah/skin düzeltmesi ve 60 FPS mobil optimizasyonları.

@@ -499,31 +499,92 @@ def compose_dual(canvas, width, height, top_y, bot_y, front_img, back_img, accen
     canvas.paste(dev_f, (fx, fy), dev_f)
 
 
+def _cover_crop(img, width, height, x_bias=0.5, y_bias=0.5):
+    """Scales and crops an image to fill (width, height) edge-to-edge with crisp LANCZOS resampling."""
+    iw, ih = img.size
+    scale = max(width / float(iw), height / float(ih))
+    nw, nh = max(width, int(round(iw * scale))), max(height, int(round(ih * scale)))
+    resized = img.resize((nw, nh), Image.Resampling.LANCZOS)
+    ox = int((nw - width) * x_bias)
+    oy = int((nh - height) * y_bias)
+    return resized.crop((ox, oy, ox + width, oy + height))
+
+
+def _apply_cinematic_scrims(canvas, accent_rgb, accent2_rgb):
+    """Adds sleek top/bottom cinematic readability scrims + subtle edge vignette so full-bleed
+    gameplay stays bright & vibrant in the center while store headlines pop at thumbnail size."""
+    w, h = canvas.size
+    scrim = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = scrim.load()
+    top_end = int(h * 0.30)
+    bot_start = int(h * 0.78)
+    for y in range(h):
+        if y < top_end:
+            t = 1.0 - (y / float(top_end))
+            a = int(205 * (t ** 1.35))
+            col = (6, 12, 26, a)
+            for x in range(w):
+                px[x, y] = col
+        elif y > bot_start:
+            t = (y - bot_start) / float(h - bot_start)
+            a = int(195 * (t ** 1.25))
+            col = (6, 12, 26, a)
+            for x in range(w):
+                px[x, y] = col
+    out = Image.alpha_composite(canvas, scrim)
+
+    # Subtle twin corner ambient light leak for modern OLED poster polish
+    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    r = int(w * 0.28)
+    gd.ellipse([-r // 2, -r // 2, r, r], fill=accent_rgb + (42,))
+    gd.ellipse([w - r, h - r, w + r // 2, h + r // 2], fill=accent2_rgb + (38,))
+    glow = glow.filter(ImageFilter.GaussianBlur(max(24, w // 22)))
+    return Image.alpha_composite(out, glow)
+
+
+def _compose_fullbleed_dual_split(front_img, back_img, width, height, accent_rgb, accent2_rgb):
+    """Full-bleed AAA diagonal split-screen showing two live gameplay views separated by a glowing beam."""
+    left_full = _cover_crop(front_img, width, height, x_bias=0.38, y_bias=0.52)
+    right_full = _cover_crop(back_img, width, height, x_bias=0.62, y_bias=0.52)
+
+    # Diagonal split line from (56% top) to (44% bottom)
+    x_top = int(width * 0.56)
+    x_bot = int(width * 0.44)
+    mask = Image.new("L", (width, height), 0)
+    md = ImageDraw.Draw(mask)
+    md.polygon([(x_top, 0), (width, 0), (width, height), (x_bot, height)], fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(1.5))
+
+    canvas = left_full.copy()
+    canvas.paste(right_full, (0, 0), mask)
+
+    # Glowing diagonal divider beam
+    beam = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(beam)
+    lw = max(8, width // 180)
+    bd.line([(x_top, 0), (x_bot, height)], fill=accent_rgb + (215,), width=lw * 3)
+    beam = beam.filter(ImageFilter.GaussianBlur(max(8, lw * 2)))
+    canvas = Image.alpha_composite(canvas, beam)
+
+    core = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    cd = ImageDraw.Draw(core)
+    cd.line([(x_top, 0), (x_bot, height)], fill=(255, 255, 255, 235), width=max(3, lw // 2))
+    return Image.alpha_composite(canvas, core)
+
+
 def build_poster(spec, width, height, is_tablet=False):
     if spec["layout"] == "dual":
         front_img = load_and_grade_screenshot(spec["front_raw"], spec.get("front_crop_bot", 0), spec.get("front_night", False))
         back_img = load_and_grade_screenshot(spec["back_raw"], spec.get("back_crop_bot", 0), spec.get("back_night", False))
-        bg_ref = front_img
+        canvas = _compose_fullbleed_dual_split(front_img, back_img, width, height, spec["accent_rgb"], spec["accent2_rgb"])
     else:
         front_img = load_and_grade_screenshot(spec["raw"], spec.get("crop_bot", 0), spec.get("night", False))
-        back_img = None
-        bg_ref = front_img
+        canvas = _cover_crop(front_img, width, height, x_bias=0.5, y_bias=0.54)
 
-    canvas = create_vibrant_backdrop(
-        width, height,
-        spec["c_tl"], spec["c_br"],
-        spec["glow_a"], spec["glow_b"],
-        bg_shot=bg_ref,
-        seed=spec["seed"],
-    )
-    top_y = draw_modern_header(canvas, width, height, spec, is_tablet=is_tablet, show_icon=spec.get("show_icon", False))
-    bot_y = draw_footer_chips(canvas, width, height, spec["chips"], spec["accent_rgb"], spec["accent2_rgb"], is_tablet=is_tablet)
-
-    if spec["layout"] == "dual":
-        compose_dual(canvas, width, height, top_y, bot_y, front_img, back_img, spec["accent_rgb"], spec["accent2_rgb"], is_tablet)
-    else:
-        compose_single(canvas, width, height, top_y, bot_y, front_img, spec["accent_rgb"], is_tablet)
-
+    canvas = _apply_cinematic_scrims(canvas, spec["accent_rgb"], spec["accent2_rgb"])
+    draw_modern_header(canvas, width, height, spec, is_tablet=is_tablet, show_icon=spec.get("show_icon", False))
+    draw_footer_chips(canvas, width, height, spec["chips"], spec["accent_rgb"], spec["accent2_rgb"], is_tablet=is_tablet)
     return canvas
 
 
@@ -642,15 +703,14 @@ def build_feature_graphic(lang="tr"):
 POSTERS_TR = [
     {
         "id": "01_open_world_landmark",
-        "layout": "dual",
+        "layout": "single",
         "show_icon": True,
         "badge": "BİZİM DÜNYAMIZ • 3D AÇIK DÜNYA",
         "title": "YAŞAYAN İSTANBUL'U KEŞFET",
         "highlight": "İSTANBUL'U",
         "sub": "8 ana cadde, 38 hikâye görevi, çiftlik, banka, modifiye & özgür hayat!",
         "chips": ["38 HİKÂYE GÖREVİ", "BANKA & EKONOMİ", "ÇEVRİMDIŞI & REKLAMSIZ"],
-        "front_raw": os.path.join(RAW_DIR, "shot2_selman_driving.png"),
-        "back_raw": os.path.join(RAW_DIR, "live_menu_hub.png"),
+        "raw": os.path.join(RAW_DIR, "shot2_selman_driving.png"),
         "c_tl": (14, 42, 108), "c_br": (8, 22, 54),
         "glow_a": (36, 228, 214, 138), "glow_b": (255, 188, 56, 132),
         "accent_rgb": (48, 232, 216), "accent2_rgb": (255, 204, 72),
@@ -691,15 +751,13 @@ POSTERS_TR = [
     {
         "id": "04_smart_npcs_38missions",
         "layout": "dual",
-        "badge": "6 BÖLÜM • 38 HİKÂYE GÖREVİ • 10 TR & 6 EN SES",
-        "title": "SESLİ KONUŞAN MAHALLE",
-        "highlight": "SESLİ KONUŞAN",
-        "sub": "10 Türkçe & 6 İngilizce seslendirme, akıllı komşular ve 38 görev!",
-        "chips": ["38 HİKÂYE GÖREVİ", "10 TR & 6 EN SES", "SOKAK KEDİLERİ"],
-        "front_raw": os.path.join(RAW_DIR, "live_npc_mission.png"),
-        "front_crop_bot": 42,
-        "back_raw": os.path.join(RAW_DIR, "live_npc_neighbors.png"),
-        "back_crop_bot": 42,
+        "badge": "5 KATLI ATLAS AVM • 38 GÖREV • SESLİ MAHALLE",
+        "title": "ATLAS AVM & YAŞAYAN ŞEHİR",
+        "highlight": "ATLAS AVM",
+        "sub": "5 katlı AVM'de alışveriş yap, 38 sesli hikâye görevini tamamla!",
+        "chips": ["5 KATLI ATLAS AVM", "38 HİKÂYE GÖREVİ", "10 TR & 6 EN SES"],
+        "front_raw": os.path.join(RAW_DIR, "live_atlas_avm.png"),
+        "back_raw": os.path.join(RAW_DIR, "live_selman_day.png"),
         "c_tl": (74, 42, 18), "c_br": (24, 16, 38),
         "glow_a": (255, 182, 58, 145), "glow_b": (48, 224, 206, 125),
         "accent_rgb": (255, 196, 68), "accent2_rgb": (62, 234, 214),
@@ -760,7 +818,7 @@ POSTERS_TR = [
         "highlight": "GECE IŞIKLARINA",
         "sub": "İstediğin bölgeden başla, sokak lambalarıyla akşamları gez!",
         "chips": ["BÖLGE SEÇ & BAŞLA", "GECE SOKAK LAMBALARI", "TOPLULUKLA BÜYÜR"],
-        "front_raw": os.path.join(RAW_DIR, "live_menu_hub.png"),
+        "front_raw": os.path.join(RAW_DIR, "live_selman_day.png"),
         "back_raw": os.path.join(RAW_DIR, "live_selman_night.png"),
         "back_night": True,
         "c_tl": (28, 22, 82), "c_br": (10, 14, 40),
@@ -773,15 +831,14 @@ POSTERS_TR = [
 POSTERS_EN = [
     {
         "id": "01_open_world_landmark",
-        "layout": "dual",
+        "layout": "single",
         "show_icon": True,
         "badge": "OUR WORLD • LIVING 3D OPEN WORLD",
         "title": "EXPLORE A LIVING 3D CITY",
         "highlight": "LIVING 3D",
         "sub": "8 avenues, 38 story missions, farming, banking, tuning & total freedom!",
         "chips": ["38 STORY MISSIONS", "BANK & ECONOMY", "OFFLINE & AD-FREE"],
-        "front_raw": os.path.join(RAW_DIR, "shot2_selman_driving.png"),
-        "back_raw": os.path.join(RAW_DIR, "live_menu_hub.png"),
+        "raw": os.path.join(RAW_DIR, "shot2_selman_driving.png"),
         "c_tl": (14, 42, 108), "c_br": (8, 22, 54),
         "glow_a": (36, 228, 214, 138), "glow_b": (255, 188, 56, 132),
         "accent_rgb": (48, 232, 216), "accent2_rgb": (255, 204, 72),
@@ -822,15 +879,13 @@ POSTERS_EN = [
     {
         "id": "04_smart_npcs_38missions",
         "layout": "dual",
-        "badge": "6 CHAPTERS • 38 MISSIONS • EN & TR VOICES",
-        "title": "VOICED LIVING NEIGHBORS",
-        "highlight": "VOICED LIVING",
-        "sub": "6 English & 10 Turkish voices, smart neighbors, street cats & 38 quests!",
-        "chips": ["38 STORY MISSIONS", "EN & TR VOICEOVER", "STREET CATS"],
-        "front_raw": os.path.join(RAW_DIR, "live_npc_mission.png"),
-        "front_crop_bot": 42,
-        "back_raw": os.path.join(RAW_DIR, "live_npc_neighbors.png"),
-        "back_crop_bot": 42,
+        "badge": "5-STORY ATLAS MALL • 38 MISSIONS • VOICED CITY",
+        "title": "ATLAS MALL & LIVING CITY",
+        "highlight": "ATLAS MALL",
+        "sub": "Shop inside the 5-story mall & complete 38 voiced story missions!",
+        "chips": ["5-STORY ATLAS MALL", "38 STORY MISSIONS", "EN & TR VOICEOVER"],
+        "front_raw": os.path.join(RAW_DIR, "live_atlas_avm.png"),
+        "back_raw": os.path.join(RAW_DIR, "live_selman_day.png"),
         "c_tl": (74, 42, 18), "c_br": (24, 16, 38),
         "glow_a": (255, 182, 58, 145), "glow_b": (48, 224, 206, 125),
         "accent_rgb": (255, 196, 68), "accent2_rgb": (62, 234, 214),
@@ -891,7 +946,7 @@ POSTERS_EN = [
         "highlight": "LIT NIGHTS",
         "sub": "Start in any district & explore under glowing evening streetlamps!",
         "chips": ["DISTRICT FAST-START", "NIGHT STREETLAMPS", "PLAYER IDEAS"],
-        "front_raw": os.path.join(RAW_DIR, "live_menu_hub.png"),
+        "front_raw": os.path.join(RAW_DIR, "live_selman_day.png"),
         "back_raw": os.path.join(RAW_DIR, "live_selman_night.png"),
         "back_night": True,
         "c_tl": (28, 22, 82), "c_br": (10, 14, 40),
