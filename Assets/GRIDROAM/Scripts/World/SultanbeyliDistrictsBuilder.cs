@@ -63,7 +63,11 @@ namespace OurWorld.World
             new DistrictZone { Id = "hasanpasa",       TitleTr = "Hasanpaşa Mah. · Millet Parkı & Metro",   TitleEn = "Hasanpaşa · Millet Park & M5 Metro",   Center = new Vector3(-185f, 0f,  195f), Radius =  64f },
             new DistrictZone { Id = "battalgazi",      TitleTr = "Battalgazi Mah. · Bosna Blv. & Pazar",    TitleEn = "Battalgazi · Bosna Blvd & Market",     Center = new Vector3(-185f, 0f, -185f), Radius =  64f },
             new DistrictZone { Id = "mimarsinan",      TitleTr = "Mimar Sinan Mah. · Kültür Parkı",         TitleEn = "Mimar Sinan · Culture Park",           Center = new Vector3( -52f, 0f, -282f), Radius =  64f },
-            new DistrictZone { Id = "turgutreis",      TitleTr = "Turgut Reis Mah. · Tarihi Aydos Kalesi",  TitleEn = "Turgut Reis · Historic Aydos Castle",  Center = new Vector3( 238f, 0f, -138f), Radius =  68f }
+            new DistrictZone { Id = "turgutreis",      TitleTr = "Turgut Reis Mah. · Tarihi Aydos Kalesi",  TitleEn = "Turgut Reis · Historic Aydos Castle",  Center = new Vector3( 238f, 0f, -138f), Radius =  68f },
+            new DistrictZone { Id = "aydos_seyir",     TitleTr = "Aydos Ormanı · Seyir Tepesi & Macera",    TitleEn = "Aydos Forest · Scenic Lookout",        Center = new Vector3( 376f, 0f,  362f), Radius =  80f },
+            new DistrictZone { Id = "sanayi_drift",    TitleTr = "Sultanbeyli Oto Sanayi & Drift Pisti",    TitleEn = "Sultanbeyli Auto Estate & Drift Track",Center = new Vector3(-384f, 0f,  384f), Radius =  86f },
+            new DistrictZone { Id = "pasakoy_marina",  TitleTr = "Paşaköy Sahil Kordonu & Marina Parkı",    TitleEn = "Paşaköy Waterfront & Marina Park",     Center = new Vector3(-386f, 0f, -380f), Radius =  84f },
+            new DistrictZone { Id = "yavuzselim_fuar", TitleTr = "Yavuz Selim · Fuar & Festival Meydanı",   TitleEn = "Yavuz Selim · Fair & Festival Plaza",  Center = new Vector3( 384f, 0f, -376f), Radius =  82f }
         };
 
         private const string PbrTexRoot = "OurWorldTheme/Textures/";

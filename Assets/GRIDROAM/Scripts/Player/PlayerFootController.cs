@@ -1864,9 +1864,9 @@ namespace OurWorld.Player
             if (transform.position.y < -9.5f)
             {
                 Vector3 safePos = new Vector3(
-                    Mathf.Clamp(transform.position.x, -416f, 416f),
+                    Mathf.Clamp(transform.position.x, -560f, 560f),
                     0.25f,
-                    Mathf.Clamp(transform.position.z, -416f, 416f));
+                    Mathf.Clamp(transform.position.z, -560f, 560f));
                 TeleportTo(safePos, transform.rotation);
                 return;
             }

@@ -10,11 +10,11 @@ namespace OurWorld.UI
     /// </summary>
     public static class OurWorldCartographicMap
     {
-        public const float WorldMinX = -380f;
-        public const float WorldMaxX =  380f;
-        public const float WorldMinZ = -380f;
-        public const float WorldMaxZ =  380f;
-        public const float WorldSpan =  760f;
+        public const float WorldMinX = -540f;
+        public const float WorldMaxX =  540f;
+        public const float WorldMinZ = -540f;
+        public const float WorldMaxZ =  540f;
+        public const float WorldSpan = 1080f;
         public const int TextureSize = 1024;
 
         private static Texture2D _cachedTexture;
@@ -172,6 +172,35 @@ namespace OurWorld.UI
             // Kent Meydanı & Saat Kulesi Fountains
             FillDiscWorld(px, size, 180f, 196f, 5.2f, ColPoolWater);
             FillDiscWorld(px, size, 0f, 136f, 4.5f, ColLandmarkGold);
+
+            // Outer Expansion Landmarks: Aydos Pine Reserve (NE), Sanayi Drift Track (NW), Paşaköy Marina Cove (SW), Yavuz Selim Fairground (SE)
+            FillEllipseWorld(px, size, 376f, 362f, 42f, 36f, ColParkFill);
+            FillRectWorld(px, size, -426f, 355f, -342f, 413f, ColPlaza);
+            FillRectWorld(px, size, -397f, 378f, -371f, 390f, ColParkFill);
+            FillRectWorld(px, size, -430f, -416f, -358f, -372f, ColWaterShallow);
+            FillRectWorld(px, size, -422f, -410f, -366f, -378f, ColWaterDeep);
+            FillRectWorld(px, size, -431f, -373f, -357f, -365f, ColLandmarkStone);
+            FillRectWorld(px, size, 357f, -400f, 411f, -352f, ColPlaza);
+            FillDiscWorld(px, size, 368f, -378f, 9.5f, ColLandmarkGold);
+
+            // Outer Ring Highway (Sultanbeyli Çevre Yolu: X=±350, Z=±340) + 4 Radial Connectors
+            (float ax, float az, float bx, float bz, float w)[] outerRing =
+            {
+                (-350f,  340f,  350f,  340f, 14f),
+                (-350f, -340f,  350f, -340f, 14f),
+                ( 350f, -340f,  350f,  340f, 14f),
+                (-350f, -340f, -350f,  340f, 14f),
+                (  -6f,  282f,   -6f,  340f, 11f),
+                ( -52f, -282f,  -52f, -340f, 11f),
+                ( 208f,    0f,  350f,    0f, 11f),
+                (-220f,    0f, -350f,    0f, 11f)
+            };
+            for (int i = 0; i < outerRing.Length; i++)
+                DrawRoadLineWorld(px, size, outerRing[i].ax, outerRing[i].az, outerRing[i].bx, outerRing[i].bz, outerRing[i].w + 3.4f, ColRoadCasing);
+            for (int i = 0; i < outerRing.Length; i++)
+                DrawRoadLineWorld(px, size, outerRing[i].ax, outerRing[i].az, outerRing[i].bx, outerRing[i].bz, outerRing[i].w, ColRoadBlvd);
+            for (int i = 0; i < 4; i++)
+                DrawDashedLineWorld(px, size, outerRing[i].ax, outerRing[i].az, outerRing[i].bx, outerRing[i].bz, 1.6f, ColBlvdGoldDash, dashLen: 12f, gapLen: 8f);
 
             // 5. Real Google Maps Hamidiye Streets & Buildings from JSON (Layer A)
             LayoutDto layout = LoadHamidiyeLayout();

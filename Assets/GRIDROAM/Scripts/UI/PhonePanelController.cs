@@ -709,7 +709,12 @@ namespace OurWorld.UI
                 ("🔧 Tamirci", "🔧 Repair",    RepairServiceLocator.GaragePosition,     new Color(0.98f, 0.56f, 0.20f)),
                 ("🏧 ATM",     "🏧 ATM",       new Vector3(  10.8f, 0.2f,  4.2f),     new Color(0.40f, 0.86f, 0.46f)),
                 ("🧽 Yıkama",  "🧽 Car Wash",  CarWashStationController.StationWorldPos, new Color(0.36f, 0.78f, 0.98f)),
-                ("🅿️ Vale",    "🅿️ Valet",     ValetParkingJob.StandPosition,           new Color(0.98f, 0.84f, 0.30f))
+                ("🅿️ Vale",    "🅿️ Valet",     ValetParkingJob.StandPosition,           new Color(0.98f, 0.84f, 0.30f)),
+                // Outer Sultanbeyli Expansion districts (Çevre Yolu)
+                ("🔭 Aydos Seyir","🔭 Lookout", OuterSultanbeyliExpansion.AydosLookoutCenter + new Vector3(24f, 0.2f, 14f), new Color(0.28f, 0.86f, 0.48f)),
+                ("🏁 Drift Pisti","🏁 Drift Track", OuterSultanbeyliExpansion.SanayiDriftCenter + new Vector3(-16f, 0.2f, 24f), new Color(0.96f, 0.34f, 0.26f)),
+                ("⚓ Paşaköy",    "⚓ Marina",  OuterSultanbeyliExpansion.PasakoyMarinaCenter + new Vector3(-20f, 0.2f, -28f), new Color(0.22f, 0.82f, 0.96f)),
+                ("🎡 Fuar Alanı", "🎡 Fairground", OuterSultanbeyliExpansion.YavuzFairCenter + new Vector3(34f, 0.2f, -32f), new Color(0.98f, 0.68f, 0.22f))
             };
 
             for (int i = 0; i < landmarks.Length; i++)

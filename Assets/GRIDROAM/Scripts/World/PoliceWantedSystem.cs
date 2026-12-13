@@ -96,6 +96,7 @@ namespace OurWorld.World
         private Vector3 _chasePos;
         private float _evadeDuration = 15f;
         private bool _inPoliceSight;
+        private bool _hadUnitThisChase;
         private float _bustProgress;
         private bool _isBustingRoutine;
         private float _spawnCheckTimer;
@@ -218,6 +219,7 @@ namespace OurWorld.World
                 _evadeTimer = 0f;
                 _bustProgress = 0f;
                 _inPoliceSight = false;
+                _hadUnitThisChase = false;
                 DespawnAllUnits();
                 RefreshHudVisibility();
                 return;
@@ -231,7 +233,11 @@ namespace OurWorld.World
                 _lastSeenPos = PlayerModeController.Instance.ActiveWorldPosition;
                 _chasePos = _lastSeenPos;
             }
-            if (prev <= 0) _spawnCheckTimer = 0.10f;
+            if (prev <= 0)
+            {
+                _spawnCheckTimer = 0.10f;
+                _hadUnitThisChase = false;
+            }
             WasLastClearByBusted = false;
 
             // Immediately dispatch a real 155 POLİS cruiser so police visibly arrive right away!
@@ -450,9 +456,10 @@ namespace OurWorld.World
                 {
                     TrySpawnPoliceCruiser(_chasePos);
                 }
-                // If player is on foot in a tight alley/building where cruisers can't pull right up, dispatch a foot officer directly
+                // If player is on foot AND currently spotted in a tight alley where cruisers can't pull right up,
+                // dispatch a foot officer. Never magically spawn an officer next to a player who already broke sight!
                 int maxOfficers = lowTier ? 1 : 2;
-                if (!playerDriving && _officers.Count < maxOfficers && _cruisers.Count > 0)
+                if (!playerDriving && _inPoliceSight && _officers.Count < maxOfficers && _cruisers.Count > 0)
                 {
                     bool anyNearCruiser = false;
                     for (int ci = 0; ci < _cruisers.Count; ci++)
@@ -475,6 +482,8 @@ namespace OurWorld.World
             UpdateCruisers(dt, playerPos, playerDriving, redPhase);
             UpdateOfficers(dt, playerPos, playerDriving);
 
+            if (_cruisers.Count > 0 || _officers.Count > 0) _hadUnitThisChase = true;
+
             // 3. Evaluate Line-of-Sight & Evasion! (Never allow passive evasion before at least 1 real police unit is on scene!)
             _sightCheckTimer -= dt;
             if (_sightCheckTimer <= 0f)
@@ -482,7 +491,8 @@ namespace OurWorld.World
                 _sightCheckTimer = 0.45f;
                 if (_cruisers.Count == 0 && _officers.Count == 0)
                 {
-                    _inPoliceSight = true;
+                    // Force sight only BEFORE the first unit arrives; if the player outran all units, they broke sight!
+                    _inPoliceSight = !_hadUnitThisChase;
                 }
                 else
                 {
@@ -817,9 +827,9 @@ namespace OurWorld.World
                 float ang = (attempt * 30f + UnityEngine.Random.Range(-10f, 10f)) * Mathf.Deg2Rad;
                 float dist = UnityEngine.Random.Range(12f, 18f);
                 Vector3 cand = new Vector3(
-                    Mathf.Clamp(playerPos.x + Mathf.Cos(ang) * dist, -400f, 400f),
+                    Mathf.Clamp(playerPos.x + Mathf.Cos(ang) * dist, -540f, 540f),
                     0.12f,
-                    Mathf.Clamp(playerPos.z + Mathf.Sin(ang) * dist, -400f, 400f));
+                    Mathf.Clamp(playerPos.z + Mathf.Sin(ang) * dist, -540f, 540f));
                 if (Physics.Raycast(cand + Vector3.up * 8f, Vector3.down, out RaycastHit gHit, 12f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {

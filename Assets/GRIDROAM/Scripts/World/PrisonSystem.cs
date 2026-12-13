@@ -328,6 +328,49 @@ namespace OurWorld.World
             }
         }
 
+        /// <summary>
+        /// Quietly clears prison lock when a player retries or starts a story mission after being busted mid-mission,
+        /// preventing a soft-lock where the prison cell wall and prison HUD overlap the retried mission.
+        /// </summary>
+        public void ReleaseQuietlyForMission(bool teleportToGate = true)
+        {
+            if (!_isInPrison) return;
+            _isInPrison = false;
+            _communityServiceUnlocked = false;
+            _isWorkingChore = false;
+            _activeChore = null;
+            _choresCompleted = 0;
+
+            ApplyCellDoorState(open: false);
+            SetAllChoresVisible(false);
+
+            SaveManager sm = SaveManager.Instance;
+            if (sm != null && sm.Data != null)
+            {
+                sm.Data.isInPrison = false;
+                sm.Data.prisonBailAmount = 0;
+                sm.Data.prisonChoresRequired = 0;
+                sm.Data.prisonChoresCompleted = 0;
+                sm.Save();
+            }
+
+            PoliceWantedSystem.Instance?.ClearWantedQuietly();
+            NeighborhoodConsequenceSystem.CoolDownHeatOnRecovery();
+            PlayerNeedsController.Instance?.RestoreHealth(100f);
+
+            if (teleportToGate)
+            {
+                PlayerModeController mode = PlayerModeController.Instance;
+                if (mode != null)
+                {
+                    if (mode.CurrentMode != ControlMode.OnFoot) mode.SetOnFootMode(snapCamera: true);
+                    mode.FootController?.TeleportTo(ReleaseGateWorldPos, Quaternion.Euler(0f, 90f, 0f));
+                }
+            }
+
+            RefreshHud();
+        }
+
         private void ReleaseFromPrison(bool byBail)
         {
             int paid = _bailAmount;

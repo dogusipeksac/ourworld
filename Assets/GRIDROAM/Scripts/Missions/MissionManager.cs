@@ -219,6 +219,10 @@ namespace OurWorld.Missions
             }
 
             StopAllCoroutines();
+            if (PrisonSystem.Instance != null && PrisonSystem.Instance.IsInPrison)
+            {
+                PrisonSystem.Instance.ReleaseQuietlyForMission(teleportToGate: true);
+            }
             ChapterSevenEightStoryExpansion.Instance?.ClearActiveHostiles();
             _activeMission = mission;
             _currentStepIndex = -1;
@@ -354,6 +358,11 @@ namespace OurWorld.Missions
             int resumeStep = Mathf.Clamp(_currentStepIndex, 0, missionToRetry.steps != null ? Mathf.Max(0, missionToRetry.steps.Count - 1) : 0);
             _isFailed = false;
             CloseDialogueImmediate();
+            bool wasInPrison = PrisonSystem.Instance != null && PrisonSystem.Instance.IsInPrison;
+            if (wasInPrison)
+            {
+                PrisonSystem.Instance.ReleaseQuietlyForMission(teleportToGate: true);
+            }
             ChapterSevenEightStoryExpansion.Instance?.ClearActiveHostiles();
             PoliceWantedSystem.Instance?.ClearWantedQuietly();
             OnMissionRetried?.Invoke(missionToRetry);
@@ -369,6 +378,14 @@ namespace OurWorld.Missions
             // Checkpoint retry: if player already passed Step 1, resume right at the failed step!
             if (resumeStep > 0)
             {
+                if (wasInPrison && mode != null)
+                {
+                    WorldAnchor retryAnchor = WorldAnchorRegistry.Get(missionToRetry.retryPlayerAnchorId);
+                    if (retryAnchor != null && mode.FootController != null)
+                    {
+                        mode.FootController.TeleportTo(retryAnchor.transform.position, retryAnchor.transform.rotation);
+                    }
+                }
                 StopAllCoroutines();
                 _hasActiveTimer = false;
                 _evadeStepArmed = false;
