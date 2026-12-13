@@ -359,5 +359,12 @@ namespace OurWorld.Core
         public int courierParcelsDelivered;
         public int roadsideCarsFixed;
         public int movingJobsDone;
+
+        // Prison & Community Service System (PrisonSystem)
+        public bool isInPrison;
+        public int prisonBailAmount;
+        public int prisonChoresRequired;
+        public int prisonChoresCompleted;
+        public int totalTimesImprisoned;
     }
 }

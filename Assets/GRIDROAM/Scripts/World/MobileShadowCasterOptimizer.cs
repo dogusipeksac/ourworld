@@ -69,11 +69,31 @@ namespace OurWorld.World
 
         private static bool TryDisable(MeshRenderer r)
         {
-            if (r == null || r.shadowCastingMode != ShadowCastingMode.On) return false;
-            if (!IsShadowNegligible(r.bounds.size) && !IsGroundOrFlatSurfaceByName(r.name)) return false;
+            if (r == null) return false;
+            bool isAndroid = Application.platform == RuntimePlatform.Android;
+            Vector3 sz = r.bounds.size;
+            float maxDim = Mathf.Max(sz.x, Mathf.Max(sz.y, sz.z));
+            float sizeCutoff = isAndroid ? 2.65f : SmallObjectMaxSize;
+            bool smallOrFlat = maxDim < sizeCutoff || sz.y < FlatObjectMaxHeight || IsGroundOrFlatSurfaceByName(r.name);
+            if (!smallOrFlat) return false;
             if (IsDynamicOrCharacter(r.transform)) return false;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            return true;
+
+            bool changed = false;
+            if (r.shadowCastingMode == ShadowCastingMode.On)
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                changed = true;
+            }
+            if (isAndroid)
+            {
+                r.lightProbeUsage = LightProbeUsage.Off;
+                r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                if (maxDim < 1.6f && !IsGroundOrFlatSurfaceByName(r.name))
+                {
+                    r.receiveShadows = false;
+                }
+            }
+            return changed;
         }
 
         private static bool IsGroundOrFlatSurfaceByName(string name)

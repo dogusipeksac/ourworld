@@ -326,20 +326,20 @@ namespace OurWorld.World
             tm.color = new Color(0.97f, 0.80f, 0.28f);
 
             // 4 Rotating Showroom Display Turntables (SUV, Pickup, Coupe, Turkuaz GT)
-            float[] displayX = { -8.6f, -3.4f, 3.4f, 8.6f };
+            float[] displayX = { -9.2f, -3.2f, 3.2f, 9.2f };
             for (int i = 0; i < 4; i++)
             {
                 DealershipCarDef car = Catalog[i + 1];
-                GameObject pad = Part($"TurntableBase_{i}", PrimitiveType.Cylinder, root.transform, new Vector3(displayX[i], 0.18f, 1.8f), new Vector3(4.2f, 0.08f, 4.2f), darkSteel, withCollider: true);
-                Part($"TurntableRing_{i}", PrimitiveType.Cylinder, root.transform, new Vector3(displayX[i], 0.19f, 1.8f), new Vector3(4.35f, 0.03f, 4.35f), i == 3 ? cyanGlow : goldGlow, withCollider: false);
+                GameObject pad = Part($"TurntableBase_{i}", PrimitiveType.Cylinder, root.transform, new Vector3(displayX[i], 0.18f, 1.8f), new Vector3(4.6f, 0.08f, 4.6f), darkSteel, withCollider: true);
+                Part($"TurntableRing_{i}", PrimitiveType.Cylinder, root.transform, new Vector3(displayX[i], 0.19f, 1.8f), new Vector3(4.76f, 0.03f, 4.76f), i == 3 ? cyanGlow : goldGlow, withCollider: false);
 
                 GameObject spin = new GameObject($"CarSpinner_{car.Id}");
                 spin.transform.SetParent(root.transform, false);
-                spin.transform.localPosition = new Vector3(displayX[i], 0.26f, 1.8f);
+                spin.transform.localPosition = new Vector3(displayX[i], 0.24f, 1.8f);
                 spin.transform.localRotation = Quaternion.Euler(0f, -25f + i * 18f, 0f);
                 _turntables.Add(spin.transform);
 
-                BuildStylizedShowroomCar(spin.transform, car, sh, glassTint, chrome, tireMat, goldGlow);
+                BuildStylizedShowroomCar(spin.transform, car, sh, glassTint, chrome, tireMat, i == 3 ? cyanGlow : goldGlow);
             }
 
             // Sales Reception Desk + Friendly Manager Kemal Bey right at Center Entry
@@ -385,46 +385,74 @@ namespace OurWorld.World
 
         private static void BuildStylizedShowroomCar(Transform parent, DealershipCarDef car, Shader sh, Material glass, Material chrome, Material tire, Material headGlow)
         {
-            Material paint = MakeMat(sh, car.DisplayColor, 0.86f, 0.35f);
+            Material paint = MakeMat(sh, car.DisplayColor, 0.90f, 0.45f);
+            Material darkGlass = MakeMat(sh, new Color(0.06f, 0.09f, 0.14f), 0.95f, 0.25f);
+            Material tailGlow = MakeEmissiveMat(sh, new Color(0.95f, 0.12f, 0.14f), 2.0f);
+
             GameObject carRoot = new GameObject("DisplayCar");
             carRoot.transform.SetParent(parent, false);
-            carRoot.transform.localScale = Vector3.Scale(new Vector3(0.76f, 0.76f, 0.76f), car.DisplayScale);
+            // Real automotive full-size proportion (0.94x) instead of miniature 0.76x toy scale!
+            carRoot.transform.localScale = Vector3.Scale(new Vector3(0.94f, 0.94f, 0.94f), car.DisplayScale);
             // Solid rotating showroom car body + kinematic Rigidbody so players cannot walk through display cars!
             WorldPhysicsSolidifier.EnsureBoxCollider(carRoot, new Vector3(0f, 0.72f, 0f), new Vector3(1.90f, 1.28f, 4.28f));
             WorldPhysicsSolidifier.EnsureKinematicRigidbody(carRoot);
 
-            // Lower body + Cabin + Hood + Wheels
+            // Real sculpted Blender car FBX (OW_CustomerCar) with glossy automotive PBR paint + real accessories!
+            GameObject fbxCar = OurWorldModelLibrary.InstantiateModel("OW_CustomerCar", carRoot.transform, Vector3.zero, Quaternion.identity, Vector3.one, removeColliders: true);
+            if (fbxCar != null)
+            {
+                Renderer[] rends = fbxCar.GetComponentsInChildren<Renderer>(true);
+                for (int r = 0; r < rends.Length; r++)
+                {
+                    Material[] ms = rends[r].sharedMaterials;
+                    bool mod = false;
+                    for (int m = 0; m < ms.Length; m++)
+                    {
+                        if (ms[m] == null) continue;
+                        string mn = ms[m].name;
+                        if (mn.IndexOf("Body", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            mn.IndexOf("Paint", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            mn.IndexOf("Car", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            ms[m] = paint;
+                            mod = true;
+                        }
+                        else if (mn.IndexOf("Glass", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 mn.IndexOf("Window", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            ms[m] = darkGlass;
+                            mod = true;
+                        }
+                        else if (mn.IndexOf("Headlight", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            ms[m] = headGlow;
+                            mod = true;
+                        }
+                        else if (mn.IndexOf("Taillight", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 mn.IndexOf("Brake", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            ms[m] = tailGlow;
+                            mod = true;
+                        }
+                    }
+                    if (mod) rends[r].sharedMaterials = ms;
+                }
+
+                if (car.HasSpoiler)
+                {
+                    OurWorldModelLibrary.InstantiateModel("OW_CarSpoilerSport", carRoot.transform, new Vector3(0f, 0.96f, -1.96f), Quaternion.identity, Vector3.one * 0.92f, removeColliders: true);
+                }
+                if (car.HasRoofRack)
+                {
+                    OurWorldModelLibrary.InstantiateModel("OW_CarRoofRack", carRoot.transform, new Vector3(0f, 1.44f, -0.18f), Quaternion.identity, Vector3.one * 0.95f, removeColliders: true);
+                }
+                return;
+            }
+
+            // Fallback primitive silhouette only if FBX resource is missing
             Part("Chassis", PrimitiveType.Cube, carRoot.transform, new Vector3(0f, 0.52f, 0f), new Vector3(1.88f, 0.58f, 4.25f), paint, false);
             Part("Cabin", PrimitiveType.Cube, carRoot.transform, new Vector3(0f, 1.04f, -0.18f), new Vector3(1.62f, 0.56f, 2.18f), paint, false);
             Part("Windshield", PrimitiveType.Cube, carRoot.transform, new Vector3(0f, 1.04f, -0.18f), new Vector3(1.65f, 0.44f, 2.02f), glass, false);
-            Part("Grille", PrimitiveType.Cube, carRoot.transform, new Vector3(0f, 0.48f, 2.13f), new Vector3(1.05f, 0.24f, 0.06f), chrome, false);
-            Part("HeadL", PrimitiveType.Cube, carRoot.transform, new Vector3(-0.68f, 0.56f, 2.13f), new Vector3(0.32f, 0.14f, 0.06f), headGlow, false);
-            Part("HeadR", PrimitiveType.Cube, carRoot.transform, new Vector3(0.68f, 0.56f, 2.13f), new Vector3(0.32f, 0.14f, 0.06f), headGlow, false);
-
-            if (car.HasSpoiler)
-            {
-                Part("SpoilerWing", PrimitiveType.Cube, carRoot.transform, new Vector3(0f, 0.98f, -1.96f), new Vector3(1.72f, 0.08f, 0.32f), chrome, false);
-                Part("SpoilerLegL", PrimitiveType.Cube, carRoot.transform, new Vector3(-0.58f, 0.86f, -1.94f), new Vector3(0.08f, 0.24f, 0.14f), chrome, false);
-                Part("SpoilerLegR", PrimitiveType.Cube, carRoot.transform, new Vector3(0.58f, 0.86f, -1.94f), new Vector3(0.08f, 0.24f, 0.14f), chrome, false);
-            }
-            if (car.HasRoofRack)
-            {
-                Part("RackL", PrimitiveType.Cube, carRoot.transform, new Vector3(-0.56f, 1.38f, -0.18f), new Vector3(0.07f, 0.08f, 1.65f), chrome, false);
-                Part("RackR", PrimitiveType.Cube, carRoot.transform, new Vector3(0.56f, 1.38f, -0.18f), new Vector3(0.07f, 0.08f, 1.65f), chrome, false);
-            }
-
-            Vector3[] wPos =
-            {
-                new Vector3(-0.92f, 0.32f, 1.32f), new Vector3(0.92f, 0.32f, 1.32f),
-                new Vector3(-0.92f, 0.32f, -1.32f), new Vector3(0.92f, 0.32f, -1.32f)
-            };
-            for (int w = 0; w < wPos.Length; w++)
-            {
-                GameObject wh = Part($"Wheel_{w}", PrimitiveType.Cylinder, carRoot.transform, wPos[w], new Vector3(0.62f, 0.14f, 0.62f), tire, false);
-                wh.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                GameObject rim = Part($"Rim_{w}", PrimitiveType.Cylinder, carRoot.transform, wPos[w], new Vector3(0.36f, 0.155f, 0.36f), chrome, false);
-                rim.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            }
         }
 
         private static GameObject Part(string name, PrimitiveType type, Transform parent, Vector3 lp, Vector3 sc, Material mat, bool withCollider)

@@ -76,8 +76,28 @@ namespace OurWorld.Core
             }
 
             int savedTier = SaveManager.Instance != null ? SaveManager.Instance.Data.graphicsTierIndex : (int)GraphicsTier.Medium;
+            if (Application.platform == RuntimePlatform.Android && PlayerPrefs.GetInt("OW_UserPickedTier", 0) == 0 && IsBudgetAndroidHardware())
+            {
+                savedTier = (int)GraphicsTier.Low;
+            }
             UserPreferredTier = (GraphicsTier)Mathf.Clamp(savedTier, 0, 1);
             ApplyTier(UserPreferredTier, persist: false);
+        }
+
+        private static bool IsBudgetAndroidHardware()
+        {
+            if (SystemInfo.systemMemorySize > 0 && SystemInfo.systemMemorySize <= 4500) return true;
+            if (SystemInfo.graphicsMemorySize > 0 && SystemInfo.graphicsMemorySize <= 1800) return true;
+            string gpu = SystemInfo.graphicsDeviceName ?? string.Empty;
+            return gpu.IndexOf("Mali-G5", StringComparison.OrdinalIgnoreCase) >= 0
+                || gpu.IndexOf("Mali-G6", StringComparison.OrdinalIgnoreCase) >= 0
+                || gpu.IndexOf("Mali-G71", StringComparison.OrdinalIgnoreCase) >= 0
+                || gpu.IndexOf("Mali-G72", StringComparison.OrdinalIgnoreCase) >= 0
+                || gpu.IndexOf("Mali-T", StringComparison.OrdinalIgnoreCase) >= 0
+                || gpu.IndexOf("Adreno (TM) 5", StringComparison.OrdinalIgnoreCase) >= 0
+                || gpu.IndexOf("Adreno (TM) 61", StringComparison.OrdinalIgnoreCase) >= 0
+                || gpu.IndexOf("PowerVR", StringComparison.OrdinalIgnoreCase) >= 0
+                || gpu.IndexOf("IMG", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private void Update()
@@ -152,6 +172,7 @@ namespace OurWorld.Core
 
         public void CycleTier()
         {
+            PlayerPrefs.SetInt("OW_UserPickedTier", 1);
             GraphicsTier next = UserPreferredTier == GraphicsTier.Low ? GraphicsTier.Medium : GraphicsTier.Low;
             ApplyTier(next, persist: true);
         }
@@ -182,11 +203,11 @@ namespace OurWorld.Core
             bool isMobile = isAndroid || isIos;
 
             float effRenderScale = isLow
-                ? (isAndroid ? 0.72f : lowRenderScale)
-                : (isAndroid ? 0.85f : (isIos ? Mathf.Min(mediumRenderScale, 0.90f) : mediumRenderScale));
+                ? (isAndroid ? 0.68f : lowRenderScale)
+                : (isAndroid ? 0.78f : (isIos ? Mathf.Min(mediumRenderScale, 0.90f) : mediumRenderScale));
             float effShadowDist = isLow
-                ? (isAndroid ? 20f : lowShadowDistance)
-                : (isAndroid ? 32f : (isIos ? Mathf.Min(mediumShadowDistance, 36f) : mediumShadowDistance));
+                ? (isAndroid ? 18f : lowShadowDistance)
+                : (isAndroid ? 26f : (isIos ? Mathf.Min(mediumShadowDistance, 36f) : mediumShadowDistance));
 
             UniversalRenderPipelineAsset targetAsset = isLow ? lowPipelineAsset : mediumPipelineAsset;
             UniversalRenderPipelineAsset activeUrp = targetAsset != null
@@ -205,31 +226,39 @@ namespace OurWorld.Core
                 activeUrp.shadowDistance = effShadowDist;
 
                 // Trim heavy GPU features on mobile (especially Android Adreno/Mali GPUs):
-                // 4x MSAA + HDR + 3 shadow cascades + 8 per-pixel lights causes severe frame drops on Android.
+                // MSAA + 2-3 shadow cascades + per-pixel lights cause severe frame drops on Android.
                 if (isMobile)
                 {
-                    activeUrp.msaaSampleCount = isLow ? 1 : (isAndroid ? 2 : 2);
+                    activeUrp.msaaSampleCount = isAndroid ? 1 : (isLow ? 1 : 2);
                     activeUrp.supportsHDR = false;
-                    activeUrp.shadowCascadeCount = isLow ? 1 : 2;
-                    activeUrp.maxAdditionalLightsCount = isLow ? 2 : 4;
+                    activeUrp.shadowCascadeCount = (isAndroid || isLow) ? 1 : 2;
+                    activeUrp.maxAdditionalLightsCount = isAndroid ? (isLow ? 1 : 2) : (isLow ? 2 : 4);
                     activeUrp.supportsCameraOpaqueTexture = false;
                     activeUrp.supportsCameraDepthTexture = false;
                 }
             }
 
-            QualitySettings.lodBias = isLow ? 0.70f : (isAndroid ? 0.85f : 1.0f);
+            QualitySettings.lodBias = isAndroid ? (isLow ? 0.60f : 0.75f) : (isLow ? 0.70f : 1.0f);
             QualitySettings.maximumLODLevel = isLow ? 1 : 0;
             if (isMobile)
             {
-                // 2-bone skinning cuts vertex skinning cost in half across 100+ neighborhood NPCs
+                // 2-bone skinning cuts vertex skinning cost in half across neighborhood NPCs
                 QualitySettings.skinWeights = SkinWeights.TwoBones;
+                Time.maximumDeltaTime = 0.066f;
+                if (isAndroid)
+                {
+                    QualitySettings.antiAliasing = 0;
+                    QualitySettings.anisotropicFiltering = isLow ? AnisotropicFiltering.Disable : AnisotropicFiltering.Enable;
+                    Time.fixedDeltaTime = isLow ? 0.025f : 0.02f;
+                    Physics.defaultSolverIterations = isLow ? 4 : 6;
+                }
             }
 
             Camera mainCam = Camera.main;
             if (mainCam != null)
             {
                 float targetFarClip = isMobile
-                    ? (isLow ? 280f : (isAndroid ? 420f : 560f))
+                    ? (isAndroid ? (isLow ? 210f : 310f) : (isLow ? 280f : 560f))
                     : 960f;
                 mainCam.farClipPlane = targetFarClip;
 

@@ -162,6 +162,15 @@ namespace OurWorld.Istanbul
                 Part(cube, origin + Vector3.up * 3.25f, new Vector3(0.28f, 1.06f, 0.39f));
                 for (int i = -1; i <= 1; i++)
                     Part(cube, origin + new Vector3(side * 0.2f, 3.4f + i * 0.32f, 0f), new Vector3(0.18f, 0.03f, 0.35f));
+
+                // Individual thin pole collider so only the metal post blocks — never a giant combined BoxCollider across the crosswalk.
+                var postColGo = new GameObject(side < 0 ? "SignalPost_Collider_S" : "SignalPost_Collider_N");
+                postColGo.transform.SetParent(transform, false);
+                postColGo.transform.localPosition = origin + Vector3.up * 1.65f;
+                var cap = postColGo.AddComponent<CapsuleCollider>();
+                cap.radius = 0.14f;
+                cap.height = 3.3f;
+                cap.direction = 1;
             }
             Finish("Signal posts", metal);
 

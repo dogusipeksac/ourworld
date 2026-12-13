@@ -392,6 +392,12 @@ namespace OurWorld.Player
 
             if (fatalKnockout)
             {
+                // If knocked out while pursued by Police (e.g. Police Officer baton strike), arrest & transfer to Sultanbeyli Prison!
+                if (PoliceWantedSystem.Instance != null && PoliceWantedSystem.Instance.IsWanted &&
+                    PoliceWantedSystem.Instance.TriggerArrestFromKnockout())
+                {
+                    return;
+                }
                 StartCoroutine(KnockoutRecoveryRoutine(attackerName));
                 return;
             }

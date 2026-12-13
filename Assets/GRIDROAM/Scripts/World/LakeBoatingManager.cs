@@ -102,7 +102,11 @@ namespace OurWorld.World
             if (_subscribed && PlayerModeController.Instance != null)
                 PlayerModeController.Instance.OnInteracted -= HandleInteracted;
             for (int i = 0; i < _mats.Count; i++) if (_mats[i] != null) Destroy(_mats[i]);
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+            {
+                Shader.SetGlobalVector(BoatPose, Vector4.zero);
+                Instance = null;
+            }
         }
 
         private Material MakeMat(Color col, Color? emit = null)
@@ -122,12 +126,6 @@ namespace OurWorld.World
 
         private void BuildDockAndHiddenIsland()
         {
-            Material wood = MakeMat(new Color(0.56f, 0.36f, 0.20f));
-            Material whiteHull = MakeMat(new Color(0.96f, 0.97f, 0.99f));
-            Material tealStripe = MakeMat(new Color(0.12f, 0.72f, 0.78f));
-            Material sand = MakeMat(new Color(0.86f, 0.78f, 0.56f));
-            Material grass = MakeMat(new Color(0.24f, 0.54f, 0.26f));
-            Material pine = MakeMat(new Color(0.14f, 0.38f, 0.18f));
             Material gold = MakeMat(new Color(0.98f, 0.78f, 0.20f), new Color(0.95f, 0.72f, 0.16f) * 0.9f);
 
             // 1. South Boat Rental Finger Dock next to Sultanbeyli Pier
@@ -135,10 +133,10 @@ namespace OurWorld.World
             dock.transform.SetParent(transform, false);
             dock.transform.position = BoatDockPos;
 
-            GameObject deck = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var deck = new GameObject("RentalDeck");
             deck.transform.SetParent(dock.transform, false);
-            deck.transform.localScale = new Vector3(4.6f, 0.16f, 2.4f);
-            deck.GetComponent<Renderer>().sharedMaterial = wood;
+            deck.transform.localPosition = Vector3.forward * .05f;
+            deck.AddComponent<BoxCollider>().size = new Vector3(4.6f, .16f, 2.5f);
 
             // Moored Speedboat Visual (upgrades to VIP Golden Yacht when Luxury Garage & Yacht Pack is owned)
             RebuildDockBoatVisual();
@@ -155,35 +153,7 @@ namespace OurWorld.World
             island.transform.SetParent(transform, false);
             island.transform.position = HiddenIslandPos;
 
-            GameObject baseSand = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            baseSand.transform.SetParent(island.transform, false);
-            baseSand.transform.localPosition = new Vector3(0f, -0.08f, 0f);
-            baseSand.transform.localScale = new Vector3(9.2f, 0.26f, 8.4f);
-            baseSand.GetComponent<Renderer>().sharedMaterial = sand;
-
-            GameObject topGrass = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            topGrass.transform.SetParent(island.transform, false);
-            topGrass.transform.localPosition = new Vector3(0f, 0.10f, 0f);
-            topGrass.transform.localScale = new Vector3(6.8f, 0.16f, 6.2f);
-            topGrass.GetComponent<Renderer>().sharedMaterial = grass;
-
-            // Scenic Pine Tree + Warm Lantern on the Hidden Island
-            GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            trunk.transform.SetParent(island.transform, false);
-            trunk.transform.localPosition = new Vector3(-1.4f, 1.3f, 0.9f);
-            trunk.transform.localScale = new Vector3(0.36f, 1.3f, 0.36f);
-            trunk.GetComponent<Renderer>().sharedMaterial = wood;
-            for (int c = 0; c < 3; c++)
-            {
-                GameObject foliage = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                foliage.transform.SetParent(island.transform, false);
-                foliage.transform.localPosition = new Vector3(-1.4f, 2.2f + c * 0.85f, 0.9f);
-                float r = 2.1f - c * 0.45f;
-                foliage.transform.localScale = new Vector3(r, 1.15f, r);
-                Destroy(foliage.GetComponent<Collider>());
-                foliage.GetComponent<Renderer>().sharedMaterial = pine;
-            }
-
+            // LakeScenery builds the island collider from its visible slopes.
             // Hidden Island Golden Treasure Chest (if not yet discovered)
             bool alreadyFound = SaveManager.Instance != null && SaveManager.Instance.Data != null && SaveManager.Instance.Data.discoveredLakeIsland;
             if (!alreadyFound)
@@ -205,55 +175,33 @@ namespace OurWorld.World
             RebuildDockBoatVisual();
         }
 
+        static readonly int BoatPose = Shader.PropertyToID("_GridroamLakeBoat");
+
+        static void UpdateBoatShadow(Transform boat)
+        {
+            var f = boat.forward;
+            var p = boat.position;
+            Shader.SetGlobalVector(BoatPose, new Vector4(p.x, p.z, f.x, f.z));
+        }
+
         private void RebuildDockBoatVisual()
         {
             bool wasHidden = _dockVisualBoat != null && !_dockVisualBoat.gameObject.activeSelf;
             if (_dockVisualBoat != null) Destroy(_dockVisualBoat.gameObject);
             bool vip = HasVipYacht;
-            Material hull = MakeMat(vip ? new Color(0.99f, 0.98f, 0.95f) : new Color(0.96f, 0.97f, 0.99f));
-            Material stripe = vip
-                ? MakeMat(new Color(0.96f, 0.78f, 0.22f), new Color(0.35f, 0.24f, 0.04f))
-                : MakeMat(new Color(0.12f, 0.72f, 0.78f));
-            Material deckWood = MakeMat(vip ? new Color(0.46f, 0.22f, 0.10f) : new Color(0.56f, 0.36f, 0.20f));
             _dockVisualBoat = BuildBoatMesh(transform, vip ? "Moored_VipGoldenYacht" : "Moored_LakeSpeedboat",
-                new Vector3(-184.5f, 0.10f, -5.2f), hull, stripe, deckWood, vipTrim: vip);
-            if (wasHidden && _dockVisualBoat != null) _dockVisualBoat.gameObject.SetActive(false);
+                new Vector3(-184.5f, 0.10f, -5.2f), new Color(.08f,.48f,.53f), vipTrim: vip);
+            if (wasHidden) _dockVisualBoat.gameObject.SetActive(false);
+            else UpdateBoatShadow(_dockVisualBoat);
         }
 
-        private Transform BuildBoatMesh(Transform parent, string name, Vector3 pos, Material hull, Material stripe, Material wood, bool vipTrim = false)
+        private Transform BuildBoatMesh(Transform parent, string name, Vector3 pos, Color stripe, bool vipTrim = false)
         {
             GameObject b = new GameObject(name);
             b.transform.SetParent(parent, false);
             b.transform.position = pos;
 
-            GameObject mainHull = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            mainHull.transform.SetParent(b.transform, false);
-            mainHull.transform.localPosition = new Vector3(0f, 0.24f, 0f);
-            mainHull.transform.localScale = new Vector3(vipTrim ? 1.92f : 1.75f, 0.46f, vipTrim ? 4.45f : 4.1f);
-            Destroy(mainHull.GetComponent<Collider>());
-            mainHull.GetComponent<Renderer>().sharedMaterial = hull;
-
-            GameObject bow = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            bow.transform.SetParent(b.transform, false);
-            bow.transform.localPosition = new Vector3(0f, 0.28f, vipTrim ? 2.32f : 2.15f);
-            bow.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-            bow.transform.localScale = new Vector3(vipTrim ? 1.34f : 1.22f, 0.42f, vipTrim ? 1.34f : 1.22f);
-            Destroy(bow.GetComponent<Collider>());
-            bow.GetComponent<Renderer>().sharedMaterial = hull;
-
-            GameObject trim = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            trim.transform.SetParent(b.transform, false);
-            trim.transform.localPosition = new Vector3(0f, 0.46f, 0.1f);
-            trim.transform.localScale = new Vector3(vipTrim ? 1.98f : 1.82f, 0.12f, vipTrim ? 4.20f : 3.85f);
-            Destroy(trim.GetComponent<Collider>());
-            trim.GetComponent<Renderer>().sharedMaterial = stripe;
-
-            GameObject seat = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            seat.transform.SetParent(b.transform, false);
-            seat.transform.localPosition = new Vector3(0f, 0.42f, -0.35f);
-            seat.transform.localScale = new Vector3(1.42f, 0.18f, 0.52f);
-            Destroy(seat.GetComponent<Collider>());
-            seat.GetComponent<Renderer>().sharedMaterial = wood;
+            b.AddComponent<LakeScenery>().BuildBoat(vipTrim, vipTrim ? new Color(.96f,.78f,.22f) : stripe);
 
             if (vipTrim)
             {
@@ -316,11 +264,7 @@ namespace OurWorld.World
             if (_dockVisualBoat != null) _dockVisualBoat.gameObject.SetActive(false);
             _boatRoot = BuildBoatMesh(transform, vipYacht ? "ActiveVipGoldenYacht" : "ActivePlayerBoat",
                 new Vector3(-185f, 0.10f, -5.0f),
-                MakeMat(vipYacht ? new Color(0.99f, 0.98f, 0.94f) : new Color(0.97f, 0.98f, 1f)),
-                vipYacht
-                    ? MakeMat(new Color(0.96f, 0.78f, 0.22f), new Color(0.35f, 0.24f, 0.04f))
-                    : MakeMat(speedboat ? new Color(0.96f, 0.34f, 0.18f) : new Color(0.14f, 0.74f, 0.78f)),
-                MakeMat(vipYacht ? new Color(0.46f, 0.22f, 0.10f) : new Color(0.56f, 0.36f, 0.20f)),
+                speedboat ? new Color(.96f,.34f,.18f) : new Color(.08f,.48f,.53f),
                 vipTrim: vipYacht);
             _boatRoot.rotation = Quaternion.Euler(0f, _boatYaw, 0f);
 
@@ -342,7 +286,11 @@ namespace OurWorld.World
             _slalomActive = false;
             if (_activeBuoyGo != null) Destroy(_activeBuoyGo);
             if (_boatRoot != null) Destroy(_boatRoot.gameObject);
-            if (_dockVisualBoat != null) _dockVisualBoat.gameObject.SetActive(true);
+            if (_dockVisualBoat != null)
+            {
+                _dockVisualBoat.gameObject.SetActive(true);
+                UpdateBoatShadow(_dockVisualBoat);
+            }
             if (_boatHud != null) _boatHud.SetActive(false);
 
             PlayerModeController pm = PlayerModeController.Instance;
@@ -420,6 +368,7 @@ namespace OurWorld.World
             }
             next.y = 0.10f + Mathf.Sin(Time.time * 3.1f) * 0.045f;
             _boatRoot.position = next;
+            UpdateBoatShadow(_boatRoot);
 
             // Ride player cleanly inside the boat
             pm.FootController.TeleportTo(next + Vector3.up * 0.48f, Quaternion.Euler(0f, _boatYaw, 0f));

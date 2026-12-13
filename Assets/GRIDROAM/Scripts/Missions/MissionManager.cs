@@ -351,14 +351,35 @@ namespace OurWorld.Missions
             }
 
             MissionData missionToRetry = _activeMission;
+            int resumeStep = Mathf.Clamp(_currentStepIndex, 0, missionToRetry.steps != null ? Mathf.Max(0, missionToRetry.steps.Count - 1) : 0);
             _isFailed = false;
             CloseDialogueImmediate();
             ChapterSevenEightStoryExpansion.Instance?.ClearActiveHostiles();
             PoliceWantedSystem.Instance?.ClearWantedQuietly();
             OnMissionRetried?.Invoke(missionToRetry);
 
-            // Reset player & vehicle to safe retry anchors.
+            // Restore player health & vehicle fuel cleanly on retry.
+            PlayerNeedsController.Instance?.RestoreHealth(100f);
             PlayerModeController mode = PlayerModeController.Instance;
+            if (mode != null && mode.PlayerSedan != null && mode.PlayerSedan.Fuel < 0.45f)
+            {
+                mode.PlayerSedan.SetFuel(0.75f);
+            }
+
+            // Checkpoint retry: if player already passed Step 1, resume right at the failed step!
+            if (resumeStep > 0)
+            {
+                StopAllCoroutines();
+                _hasActiveTimer = false;
+                _evadeStepArmed = false;
+                _stepInteractionAnimating = false;
+                _tailWarningState = TailWarningState.None;
+                _currentStepIndex = resumeStep - 1;
+                AdvanceToNextStep();
+                return;
+            }
+
+            // Step 0 retry: reset player & vehicle to safe retry anchors.
             if (mode != null)
             {
                 WorldAnchor vehicleAnchor = WorldAnchorRegistry.Get(missionToRetry.retryVehicleAnchorId);
@@ -459,7 +480,8 @@ namespace OurWorld.Missions
             if (step.timeLimitSeconds > 0f)
             {
                 _hasActiveTimer = true;
-                _remainingTime = step.timeLimitSeconds;
+                // Mobile-friendly generous time limits (1.8x, minimum 90s)
+                _remainingTime = Mathf.Max(90f, step.timeLimitSeconds * 1.8f);
             }
 
             if (step.stepType == MissionStepType.DeliverToZone && step.requiresVehicle)
@@ -472,7 +494,8 @@ namespace OurWorld.Missions
             {
                 if (PoliceWantedSystem.PoliceSystemEnabled)
                 {
-                    int stars = Mathf.Clamp(step.wantedStarsToTrigger > 0 ? step.wantedStarsToTrigger : 2, 1, 5);
+                    int rawStars = step.wantedStarsToTrigger > 0 ? step.wantedStarsToTrigger : 2;
+                    int stars = Mathf.Clamp(rawStars - 1, 1, 2);
                     PoliceWantedSystem.EnsureInstance()?.SetWantedLevel(stars, announce: true);
                 }
                 _evadeStepArmed = true;
@@ -570,8 +593,11 @@ namespace OurWorld.Missions
             if (step.stepType == MissionStepType.ReachLocation || step.stepType == MissionStepType.DeliverToZone)
             {
                 if (_wantedWarnCooldown > 0f) _wantedWarnCooldown -= Time.deltaTime;
-                bool modeMatches = (!step.requiresVehicle || mode.IsDriving) && (!step.requiresOnFoot || !mode.IsDriving);
-                float radius = step.triggerRadius > 0f ? step.triggerRadius : _currentTargetAnchor.DefaultRadius;
+                bool carNearby = mode.PlayerSedan != null &&
+                                 Vector3.Distance(mode.PlayerSedan.transform.position, _currentTargetAnchor.transform.position) <= 18f;
+                bool modeMatches = (!step.requiresVehicle || mode.IsDriving || carNearby) && (!step.requiresOnFoot || !mode.IsDriving);
+                float baseRadius = step.triggerRadius > 0f ? step.triggerRadius : _currentTargetAnchor.DefaultRadius;
+                float radius = Mathf.Max(baseRadius * 1.45f, 7.5f);
                 if (modeMatches && dist <= radius)
                 {
                     if (step.requiresClearWanted && PoliceWantedSystem.Instance != null && PoliceWantedSystem.Instance.IsWanted)
@@ -592,12 +618,13 @@ namespace OurWorld.Missions
             else if (step.stepType == MissionStepType.StealthReach)
             {
                 if (_stealthWarnCooldown > 0f) _stealthWarnCooldown -= Time.deltaTime;
-                float radius = step.triggerRadius > 0f ? step.triggerRadius : Mathf.Max(3.5f, _currentTargetAnchor.DefaultRadius);
+                float baseRadius = step.triggerRadius > 0f ? step.triggerRadius : Mathf.Max(3.5f, _currentTargetAnchor.DefaultRadius);
+                float radius = Mathf.Max(baseRadius * 1.4f, 6.5f);
                 bool onFoot = mode.CurrentMode == ControlMode.OnFoot && mode.FootController != null;
-                bool crouching = onFoot && mode.FootController.IsCrouching;
+                bool quietOrCrouching = onFoot && (mode.FootController.IsCrouching || mode.FootController.CurrentSpeed <= 2.4f);
                 if (dist <= radius)
                 {
-                    if (crouching)
+                    if (quietOrCrouching)
                     {
                         GameFeelAudio.PlayCoinChime();
                         CompleteCurrentStep(step);
@@ -607,8 +634,8 @@ namespace OurWorld.Missions
                         _stealthWarnCooldown = 2.6f;
                         bool enStealth = LocalizationService.IsEnglish;
                         mode.RaiseStatusMessage(enStealth
-                            ? "🤫 Stay low! Press C (or Crouch) to sneak quietly into the zone!"
-                            : "🤫 Sessiz ol! İçeri gizlice sızmak için eğil (C / Eğil)!");
+                            ? "🤫 Slow down or crouch to slip quietly into the zone!"
+                            : "🤫 Yavaşla veya eğilerek sessizce hedef bölgeye gir!");
                     }
                 }
             }
@@ -666,12 +693,16 @@ namespace OurWorld.Missions
 
         private void EvaluateTailStep(MissionStepData step, float distance)
         {
+            float minDist = Mathf.Min(step.tailMinDistance, 6.5f);
+            float maxDist = Mathf.Max(step.tailMaxDistance, 115f);
+            float graceLimit = Mathf.Max(step.tailGraceSeconds * 2.2f, 15f);
+
             TailWarningState state = TailWarningState.Safe;
-            if (distance < step.tailMinDistance)
+            if (distance < minDist)
             {
                 state = TailWarningState.TooClose;
             }
-            else if (distance > step.tailMaxDistance)
+            else if (distance > maxDist)
             {
                 state = TailWarningState.TooFar;
             }
@@ -681,12 +712,12 @@ namespace OurWorld.Missions
 
             if (state == TailWarningState.Safe)
             {
-                _tailGraceTimer = Mathf.Max(0f, _tailGraceTimer - Time.deltaTime * 1.5f);
+                _tailGraceTimer = Mathf.Max(0f, _tailGraceTimer - Time.deltaTime * 3.0f);
             }
             else
             {
                 _tailGraceTimer += Time.deltaTime;
-                if (_tailGraceTimer >= step.tailGraceSeconds)
+                if (_tailGraceTimer >= graceLimit)
                 {
                     string reason = state == TailWarningState.TooClose ? "ui.fail.spotted" : "ui.fail.lost_target";
                     FailActiveMission(reason);

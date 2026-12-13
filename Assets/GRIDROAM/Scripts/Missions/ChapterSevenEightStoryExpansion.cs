@@ -597,7 +597,7 @@ namespace OurWorld.Missions
             // Adrenaline: back-to-back ambushes in one mission would otherwise start the second fight half-dead
             // (health only regenerates ~1.35/s). Top the player up to a fighting minimum at every ambush.
             PlayerNeedsController needs = PlayerNeedsController.Instance;
-            if (needs != null && needs.Health < 75f) needs.SetHealth(75f, 75f - needs.Health);
+            if (needs != null && needs.Health < 100f) needs.SetHealth(100f, 100f - needs.Health);
 
             WorldAnchor anchor = WorldAnchorRegistry.Get(anchorId);
             Vector3 center = anchor != null ? anchor.transform.position : (PlayerModeController.Instance != null ? PlayerModeController.Instance.ActiveWorldPosition + Vector3.forward * 8f : Vector3.zero);
@@ -647,7 +647,7 @@ namespace OurWorld.Missions
                         ? (en ? $"Vural's Collector #{i + 1}" : $"Tahsildar Koruma #{i + 1}")
                         : (en ? $"Kuzgun Thug #{i + 1}" : $"Kuzgun Çetesi #{i + 1}"));
 
-                float maxHp = isBoss ? 175f : 95f;
+                float maxHp = isBoss ? 115f : 60f;
                 _activeHostiles.Add(new MissionHostile
                 {
                     Root = hum.gameObject,
@@ -870,7 +870,7 @@ namespace OurWorld.Missions
             if (!_encounterActive || _activeHostiles.Count == 0) return false;
 
             MissionHostile best = null;
-            float maxR = radius + 0.62f;
+            float maxR = radius + 0.95f;
             float bestSq = maxR * maxR;
 
             for (int i = 0; i < _activeHostiles.Count; i++)
@@ -895,7 +895,7 @@ namespace OurWorld.Missions
             knockDir.y = 0f;
             knockDir = knockDir.sqrMagnitude > 0.001f ? knockDir.normalized : Vector3.forward;
 
-            float dmg = comboStep >= 2 ? 52f : (comboStep == 1 ? 36f : 32f);
+            float dmg = comboStep >= 2 ? 68f : (comboStep == 1 ? 50f : 42f);
             best.Health = Mathf.Max(0f, best.Health - dmg);
             bool en = LocalizationService.IsEnglish;
 
@@ -1047,7 +1047,7 @@ namespace OurWorld.Missions
                     h.Humanoid?.SetLocomotion(0f, true, 0f);
                     if (h.PendingPunchTimer <= 0f && dist <= 2.05f && !inCar)
                     {
-                        PlayerNeedsController.Instance?.TakeDamage(h.IsBoss ? 16f : 11f, tr.position, h.DisplayName, heavyHit: h.IsBoss);
+                        PlayerNeedsController.Instance?.TakeDamage(h.IsBoss ? 9f : 6f, tr.position, h.DisplayName, heavyHit: h.IsBoss);
                     }
                     continue;
                 }

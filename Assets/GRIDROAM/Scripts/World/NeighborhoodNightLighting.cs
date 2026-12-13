@@ -787,7 +787,10 @@ namespace OurWorld.World
 
             bool isLowTier = GraphicsProfileManager.Instance != null &&
                              GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
-            int maxActiveLights = isLowTier ? 14 : 32;
+            bool isAndroid = Application.platform == RuntimePlatform.Android;
+            int maxActiveLights = isAndroid
+                ? (isLowTier ? 4 : 8)
+                : (isLowTier ? 12 : 24);
             const float maxRangeSq = 135f * 135f;
 
             _sortBuffer.Clear();

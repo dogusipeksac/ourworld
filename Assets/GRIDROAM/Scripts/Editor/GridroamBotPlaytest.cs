@@ -90,7 +90,7 @@ namespace OurWorld.EditorTools
             OurWorld.Core.SaveManager.SuppressPersistence = true;
             _stack.Clear();
             string botMode = SessionState.GetString(ModeKey, "explore");
-            _stack.Push(botMode == "istanbul" ? RunIstanbulAudit() : botMode == "screenshots" ? CaptureStoreScreenshots() : botMode == "audit" ? RunUserAudit() : botMode == "missions" ? PlayMissions() : botMode == "colliders" ? ScanInvisibleColliders() : botMode == "valet" ? PlayValet() : botMode == "city" ? PlayCity() : botMode == "probe" ? ProbePoints() : botMode == "dispatch" ? PlayDispatch() : Play());
+            _stack.Push(botMode == "lake" ? RunLakeAudit() : botMode == "istanbul" ? RunIstanbulAudit() : botMode == "screenshots" ? CaptureStoreScreenshots() : botMode == "audit" ? RunUserAudit() : botMode == "missions" ? PlayMissions() : botMode == "colliders" ? ScanInvisibleColliders() : botMode == "valet" ? PlayValet() : botMode == "city" ? PlayCity() : botMode == "probe" ? ProbePoints() : botMode == "dispatch" ? PlayDispatch() : Play());
             EditorApplication.update += Step;
         }
 
@@ -506,6 +506,7 @@ namespace OurWorld.EditorTools
             }
             string modeName = SessionState.GetString(ModeKey, "explore");
             string path = Path.Combine(Directory.GetCurrentDirectory(), "Logs",
+                modeName == "lake" ? "BotLakeReport.txt" :
                 modeName == "audit" ? "BotAuditReport.txt" :
                 modeName == "missions" ? "BotMissionReport.txt" :
                 modeName == "city" ? "BotCityReport.txt" : "BotPlaytestReport.txt");

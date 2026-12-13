@@ -186,7 +186,7 @@ namespace OurWorld.World
         // =====================================================================
         public void AddCrimeHeat(float heatDelta, Vector3 crimePos, string reasonLabel = null)
         {
-            if (!PoliceSystemEnabled || _isBustingRoutine) return;
+            if (!PoliceSystemEnabled || _isBustingRoutine || PrisonSystem.IsPlayerInPrison) return;
             _heatAccum = Mathf.Clamp(_heatAccum + Mathf.Max(0.2f, heatDelta), 0f, 8f);
 
             int targetStars = _heatAccum >= 4.6f ? 3
@@ -207,7 +207,7 @@ namespace OurWorld.World
 
         public void SetWantedLevel(int stars, bool announce = true)
         {
-            if (!PoliceSystemEnabled) stars = 0;
+            if (!PoliceSystemEnabled || PrisonSystem.IsPlayerInPrison) stars = 0;
             stars = Mathf.Clamp(stars, 0, MaxWantedStars);
             int prev = _wantedLevel;
             _wantedLevel = stars;
@@ -226,6 +226,7 @@ namespace OurWorld.World
             _evadeDuration = 9f + stars * 2.0f;
             _evadeTimer = 0f;
             _inPoliceSight = true;
+            if (prev <= 0) _spawnCheckTimer = 0.25f;
             WasLastClearByBusted = false;
 
             if (announce && stars > prev)
@@ -287,7 +288,14 @@ namespace OurWorld.World
         public bool TriggerBustedIfWanted()
         {
             if (_wantedLevel <= 0 || _isBustingRoutine) return false;
-            StartCoroutine(BustedSequenceRoutine());
+            StartCoroutine(BustedSequenceRoutine(fromKnockout: false));
+            return true;
+        }
+
+        public bool TriggerArrestFromKnockout()
+        {
+            if (_wantedLevel <= 0 || _isBustingRoutine) return false;
+            StartCoroutine(BustedSequenceRoutine(fromKnockout: true));
             return true;
         }
 
@@ -423,13 +431,31 @@ namespace OurWorld.World
             _spawnCheckTimer -= dt;
             if (_spawnCheckTimer <= 0f)
             {
-                _spawnCheckTimer = 2.6f;
+                _spawnCheckTimer = 2.0f;
                 bool lowTier = GraphicsProfileManager.Instance != null &&
                                GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
                 int desiredCruisers = lowTier ? 1 : (_wantedLevel >= 2 ? 2 : 1);
                 if (_cruisers.Count < desiredCruisers)
                 {
                     TrySpawnPoliceCruiser(_chasePos);
+                }
+                // If player is on foot in a tight alley/building where cruisers can't pull right up, dispatch a foot officer directly
+                int maxOfficers = lowTier ? 1 : 2;
+                if (!playerDriving && _officers.Count < maxOfficers && _cruisers.Count > 0)
+                {
+                    bool anyNearCruiser = false;
+                    for (int ci = 0; ci < _cruisers.Count; ci++)
+                    {
+                        if (_cruisers[ci]?.Root != null && Vector3.Distance(_cruisers[ci].Root.transform.position, playerPos) < 22f)
+                        {
+                            anyNearCruiser = true;
+                            break;
+                        }
+                    }
+                    if (!anyNearCruiser && _officers.Count == 0)
+                    {
+                        TrySpawnFootOfficerNearby(_chasePos);
+                    }
                 }
             }
 
@@ -584,7 +610,7 @@ namespace OurWorld.World
                 float chaseDist = toTarget.magnitude;
 
                 int maxOfficers = lowTier ? 1 : 2;
-                if (chaseDist <= desiredStopDist + 3.5f && !playerDriving && !c.OfficerDeployed && _officers.Count < maxOfficers)
+                if ((chaseDist <= desiredStopDist + 7.5f || (c.TotalStuckSeconds >= 2.0f && chaseDist <= 28f)) && !playerDriving && !c.OfficerDeployed && _officers.Count < maxOfficers)
                 {
                     c.OfficerDeployed = true;
                     SpawnFootOfficer(pos + tr.right * 2.2f);
@@ -714,14 +740,14 @@ namespace OurWorld.World
 
         private void TrySpawnPoliceCruiser(Vector3 playerPos)
         {
-            // Prefer open cardinal avenue corridors (N/S/E/W + diagonals) at 24..38m so pursuit units always reach the player!
+            // Prefer open cardinal avenue corridors (N/S/E/W + diagonals) at 18..34m so pursuit units ALWAYS arrive quickly!
             float[] preferredAngles = { 0f, 90f, 180f, 270f, 45f, 135f, 225f, 315f };
-            for (int attempt = 0; attempt < 16; attempt++)
+            for (int attempt = 0; attempt < 22; attempt++)
             {
                 float ang = attempt < preferredAngles.Length
                     ? (preferredAngles[(attempt + UnityEngine.Random.Range(0, 4)) % preferredAngles.Length] * Mathf.Deg2Rad)
                     : UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-                float dist = UnityEngine.Random.Range(24f, 38f);
+                float dist = UnityEngine.Random.Range(18f, 34f);
                 Vector3 cand = new Vector3(
                     Mathf.Clamp(playerPos.x + Mathf.Cos(ang) * dist, -400f, 400f),
                     0.08f,
@@ -741,20 +767,46 @@ namespace OurWorld.World
                 facePlayer.y = 0f;
                 Quaternion rot = facePlayer.sqrMagnitude > 0.1f ? Quaternion.LookRotation(facePlayer.normalized, Vector3.up) : Quaternion.identity;
 
-                if (Physics.CheckBox(cand + Vector3.up * 1.15f, new Vector3(1.15f, 0.75f, 2.35f), rot,
+                if (Physics.CheckBox(cand + Vector3.up * 1.15f, new Vector3(1.10f, 0.72f, 2.25f), rot,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
                     continue;
                 }
 
-                // Prefer spots with at least 8m clear corridor toward player so cruiser never spawns trapped in a backyard
-                if (attempt < 10 && Physics.SphereCast(cand + Vector3.up * 1.0f, 0.85f, facePlayer.normalized, out _, 8.0f,
+                // Prefer clear corridor on first 10 attempts; relax afterwards so tight streets never block police arrival
+                if (attempt < 10 && Physics.SphereCast(cand + Vector3.up * 1.0f, 0.85f, facePlayer.normalized, out _, 7.0f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
                     continue;
                 }
 
                 BuildPoliceCruiserObject(cand, rot);
+                return;
+            }
+        }
+
+        private void TrySpawnFootOfficerNearby(Vector3 playerPos)
+        {
+            for (int attempt = 0; attempt < 12; attempt++)
+            {
+                float ang = (attempt * 30f + UnityEngine.Random.Range(-10f, 10f)) * Mathf.Deg2Rad;
+                float dist = UnityEngine.Random.Range(12f, 18f);
+                Vector3 cand = new Vector3(
+                    Mathf.Clamp(playerPos.x + Mathf.Cos(ang) * dist, -400f, 400f),
+                    0.12f,
+                    Mathf.Clamp(playerPos.z + Mathf.Sin(ang) * dist, -400f, 400f));
+                if (Physics.Raycast(cand + Vector3.up * 8f, Vector3.down, out RaycastHit gHit, 12f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    if (gHit.point.y > 1.8f || gHit.normal.y < 0.78f) continue;
+                    cand.y = gHit.point.y + 0.04f;
+                }
+                if (Physics.CheckCapsule(cand + Vector3.up * 0.4f, cand + Vector3.up * 1.6f, 0.38f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    continue;
+                }
+                SpawnFootOfficer(cand);
                 return;
             }
         }
@@ -934,6 +986,8 @@ namespace OurWorld.World
                 CreateCarPart("PolisCap", hum.HeadPivot, new Vector3(0f, 0.19f, 0.01f), new Vector3(0.25f, 0.09f, 0.27f), _officerUniformMat);
                 CreateCarPart("PolisBadge", hum.HeadPivot, new Vector3(0f, 0.21f, 0.14f), new Vector3(0.05f, 0.05f, 0.02f), _goldBadgeMat);
             }
+            // Visible Police Baton (Cop) held by the officer during pursuit & melee strikes
+            CreateCarPart("PolisCop", hum.transform, new Vector3(0.32f, 0.92f, 0.26f), new Vector3(0.055f, 0.055f, 0.52f), _wheelDarkMat);
             MixamoNpcSkin.TryAttach(hum, CharacterArchetype.Worker, new Color(0.09f, 0.16f, 0.34f), leatherCoat: false, tintStrength: 0.88f);
 
             bool en = LocalizationService.IsEnglish;
@@ -1011,17 +1065,19 @@ namespace OurWorld.World
                 {
                     o.PendingPunchTimer -= dt;
                     o.Humanoid?.SetLocomotion(0f, true, 0f);
-                    if (o.PendingPunchTimer <= 0f && realFlatDist <= 2.0f && !playerDriving)
+                    if (o.PendingPunchTimer <= 0f && realFlatDist <= 2.35f && !playerDriving)
                     {
                         bool en = LocalizationService.IsEnglish;
-                        PlayerNeedsController.Instance?.TakeDamage(14f, pos, en ? "Police Officer" : "Polis Memuru", heavyHit: true);
+                        float batonDmg = 14f + _wantedLevel * 4f; // 1★=18, 2★=22, 3★=26 dmg
+                        PlayerNeedsController.Instance?.TakeDamage(batonDmg, pos, en ? "Police Officer" : "Polis Memuru", heavyHit: true);
+                        GameFeelAudio.SpawnBurst(playerPos + Vector3.up * 1.25f, new Color(0.24f, 0.62f, 1.0f), count: 8, spread: 0.42f);
                     }
                     continue;
                 }
 
-                if (flatDist > 1.55f)
+                if (flatDist > 1.65f)
                 {
-                    float chaseSpd = 4.65f + _wantedLevel * 0.18f;
+                    float chaseSpd = 4.75f + _wantedLevel * 0.22f;
                     Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, dir, 2.0f, 0.30f, avoidPlayer: false);
                     Vector3 pRef = steer;
                     NpcSmartNavigation.MoveActorSafely(tr, o.Rb, steer * (chaseSpd * dt), ref pRef, false, 0.30f);
@@ -1030,42 +1086,61 @@ namespace OurWorld.World
                 else
                 {
                     o.Humanoid?.SetLocomotion(0f, true, 0f);
-                    if (!playerDriving && realFlatDist <= 1.9f)
+                    if (!playerDriving && realFlatDist <= 2.15f)
                     {
-                        anyCloseBuster = true;
-                        if (_wantedLevel >= 2 && o.PunchCooldown <= 0f)
+                        // Officers actively strike with baton at ALL wanted levels (1★-3★) to knock out & arrest the suspect!
+                        if (o.PunchCooldown <= 0f)
                         {
-                            o.PunchCooldown = 1.45f;
-                            o.PendingPunchTimer = 0.24f;
+                            o.PunchCooldown = 1.15f;
+                            o.PendingPunchTimer = 0.22f;
                             o.Humanoid?.PlayPunch();
+                            if (UnityEngine.Random.value < 0.35f)
+                            {
+                                bool en = LocalizationService.IsEnglish;
+                                NpcSpeechBubbleManager.Say(tr, en ? "Police Officer" : "Polis Memuru",
+                                    en ? "Get down! You're under arrest!" : "Yere yat! Tutuklusun!", 2.2f, NpcBubbleMood.Alert, 2.08f);
+                            }
                         }
                     }
                 }
             }
 
-            // GTA Busting meter when trapped closely on foot (Dodge Roll or knock officer out to break free!)
-            if (anyCloseBuster && !playerDriving)
+            // If player is trapped inside a stopped vehicle surrounded closely by police, pull them out & arrest
+            if (playerDriving)
             {
-                PlayerFootController foot = PlayerModeController.Instance?.FootController;
-                float speed = foot != null ? foot.CurrentSpeed : 0f;
-                float fillRate = speed < 2.2f ? 0.42f : 0.14f;
-                _bustProgress = Mathf.Clamp01(_bustProgress + dt * fillRate);
+                SedanVehicleController car = PlayerModeController.Instance?.CurrentVehicle;
+                bool stoppedCar = car != null && car.SpeedKmh < 4.5f;
+                if (stoppedCar)
+                {
+                    for (int ci = 0; ci < _cruisers.Count; ci++)
+                    {
+                        if (_cruisers[ci]?.Root != null && Vector3.Distance(_cruisers[ci].Root.transform.position, playerPos) <= 7.0f)
+                        {
+                            anyCloseBuster = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (anyCloseBuster && playerDriving)
+            {
+                _bustProgress = Mathf.Clamp01(_bustProgress + dt * 0.30f);
                 if (_bustProgress >= 1f)
                 {
-                    StartCoroutine(BustedSequenceRoutine());
+                    StartCoroutine(BustedSequenceRoutine(fromKnockout: false));
                 }
             }
             else
             {
-                _bustProgress = Mathf.MoveTowards(_bustProgress, 0f, dt * 0.55f);
+                _bustProgress = Mathf.MoveTowards(_bustProgress, 0f, dt * 0.65f);
             }
         }
 
-        private IEnumerator BustedSequenceRoutine()
+        private IEnumerator BustedSequenceRoutine(bool fromKnockout)
         {
             _isBustingRoutine = true;
             int stars = Mathf.Max(1, _wantedLevel);
-            int bailFine = stars * 80;
             bool en = LocalizationService.IsEnglish;
 
             PlayerModeController mode = PlayerModeController.Instance;
@@ -1076,23 +1151,23 @@ namespace OurWorld.World
             if (_bustedBanner != null)
             {
                 _bustedBanner.SetActive(true);
-                if (_bustedBannerTitle != null) _bustedBannerTitle.text = en ? "BUSTED!" : "YAKALANDIN!";
-                if (_bustedBannerSub != null) _bustedBannerSub.text = en
-                    ? $"Sultanbeyli Police Station · Bail: -{bailFine} ₺"
-                    : $"Sultanbeyli Polis Merkezi · Kefalet: -{bailFine} ₺";
+                if (_bustedBannerTitle != null)
+                {
+                    _bustedBannerTitle.text = fromKnockout
+                        ? (en ? "KNOCKED OUT · ARRESTED!" : "BAYILDIN · TUTUKLANDIN!")
+                        : (en ? "ARRESTED!" : "YAKALANDIN!");
+                }
+                if (_bustedBannerSub != null)
+                {
+                    _bustedBannerSub.text = en
+                        ? "Transferring to Sultanbeyli Prison — Pay bail or complete community service to get out!"
+                        : "Sultanbeyli Cezaevi'ne sevk ediliyorsun — Kefalet öde veya toplum hizmeti yapmadan çıkış yok!";
+                }
                 if (_bustedBannerGroup != null) _bustedBannerGroup.alpha = 1f;
             }
 
-            yield return new WaitForSecondsRealtime(2.1f);
+            yield return new WaitForSecondsRealtime(2.3f);
 
-            SaveManager sm = SaveManager.Instance;
-            if (sm != null && sm.Data != null)
-            {
-                int deduct = Mathf.Min(sm.Data.money, bailFine);
-                if (deduct > 0) sm.TrySpend(deduct);
-            }
-
-            // Release right in core Sultanbeyli (Fatih Bulvarı · Saat Kulesi Polis Noktası) cleanly!
             WasLastClearByBusted = true;
             SetWantedLevel(0, announce: false);
             NeighborhoodConsequenceSystem.CoolDownHeatOnRecovery();
@@ -1104,13 +1179,11 @@ namespace OurWorld.World
             if (mode != null)
             {
                 if (mode.CurrentMode != ControlMode.OnFoot) mode.SetOnFootMode(snapCamera: true);
-                mode.FootController?.TeleportTo(new Vector3(-6.0f, 0.14f, 128.0f), Quaternion.Euler(0f, 180f, 0f));
-                PlayerNeedsController.Instance?.RestoreHealth(100f);
                 mode.SetModalLock(this, false);
-                mode.RaiseStatusMessage(en
-                    ? $"🚓 Released from Sultanbeyli Police Point (-{bailFine} ₺ bail)."
-                    : $"🚓 Sultanbeyli Polis Noktası'ndan serbest bırakıldın (-{bailFine} ₺ kefalet).");
             }
+
+            // Lock player inside the physical Sultanbeyli Prison cell!
+            PrisonSystem.EnsureInstance().ImprisonPlayer(stars, fromKnockout ? "knockout" : "busted");
 
             if (_bustedBanner != null) _bustedBanner.SetActive(false);
             _isBustingRoutine = false;

@@ -185,11 +185,66 @@ namespace OurWorld.World
             c.transform.localRotation = rot;
 
             Material bodyMat = MakeMat(paint);
-            Material dark = MakeMat(new Color(0.10f, 0.12f, 0.16f));
-            MakeBox(c.transform, "Body", new Vector3(0f, 0.56f, 0f), new Vector3(1.86f, 0.54f, 4.2f), bodyMat);
-            MakeBox(c.transform, "Cabin", new Vector3(0f, 1.06f, -0.18f), new Vector3(1.56f, 0.48f, 2.0f), dark);
-            MakeBox(c.transform, "Spoiler", new Vector3(0f, 1.02f, -1.92f), new Vector3(1.76f, 0.08f, 0.34f), dark);
-            MakeBox(c.transform, "Underglow", new Vector3(0f, 0.14f, 0f), new Vector3(1.65f, 0.06f, 3.6f), underglow);
+            bodyMat.SetFloat("_Smoothness", 0.88f);
+            if (bodyMat.HasProperty("_Metallic")) bodyMat.SetFloat("_Metallic", 0.42f);
+            Material glassMat = MakeMat(new Color(0.06f, 0.09f, 0.14f));
+            glassMat.SetFloat("_Smoothness", 0.94f);
+            Material headMat = MakeMat(new Color(0.88f, 0.96f, 1.0f), new Color(0.75f, 0.92f, 1.0f) * 2.4f);
+            Material tailMat = MakeMat(new Color(0.95f, 0.12f, 0.14f), new Color(1.0f, 0.10f, 0.12f) * 2.2f);
+
+            // Real sculpted Blender car FBX (OW_CustomerCar) instead of primitive toy cubes!
+            GameObject fbxCar = OurWorldModelLibrary.InstantiateModel("OW_CustomerCar", c.transform, Vector3.zero, Quaternion.identity, new Vector3(1.04f, 0.92f, 1.04f), removeColliders: true);
+            if (fbxCar != null)
+            {
+                Renderer[] rends = fbxCar.GetComponentsInChildren<Renderer>(true);
+                for (int r = 0; r < rends.Length; r++)
+                {
+                    Material[] ms = rends[r].sharedMaterials;
+                    bool mod = false;
+                    for (int m = 0; m < ms.Length; m++)
+                    {
+                        if (ms[m] == null) continue;
+                        string mn = ms[m].name;
+                        if (mn.IndexOf("Body", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            mn.IndexOf("Paint", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            mn.IndexOf("Car", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            ms[m] = bodyMat;
+                            mod = true;
+                        }
+                        else if (mn.IndexOf("Glass", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 mn.IndexOf("Window", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            ms[m] = glassMat;
+                            mod = true;
+                        }
+                        else if (mn.IndexOf("Headlight", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            ms[m] = headMat;
+                            mod = true;
+                        }
+                        else if (mn.IndexOf("Taillight", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 mn.IndexOf("Brake", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            ms[m] = tailMat;
+                            mod = true;
+                        }
+                    }
+                    if (mod) rends[r].sharedMaterials = ms;
+                }
+
+                // Real sculpted Blender GT Wing Spoiler
+                OurWorldModelLibrary.InstantiateModel("OW_CarSpoilerSport", c.transform, new Vector3(0f, 0.90f, -1.96f), Quaternion.identity, Vector3.one * 0.94f, removeColliders: true);
+            }
+            else
+            {
+                Material dark = MakeMat(new Color(0.10f, 0.12f, 0.16f));
+                MakeBox(c.transform, "Body", new Vector3(0f, 0.56f, 0f), new Vector3(1.86f, 0.54f, 4.2f), bodyMat);
+                MakeBox(c.transform, "Cabin", new Vector3(0f, 1.06f, -0.18f), new Vector3(1.56f, 0.48f, 2.0f), dark);
+            }
+
+            // Sleek low-profile neon underglow strip beneath chassis
+            MakeBox(c.transform, "Underglow", new Vector3(0f, 0.08f, 0f), new Vector3(1.52f, 0.03f, 3.45f), underglow);
         }
 
         private static void MakeBox(Transform p, string n, Vector3 pos, Vector3 scl, Material m)
@@ -367,13 +422,16 @@ namespace OurWorld.World
             if (_rivalCarGo != null) Destroy(_rivalCarGo);
             _rivalCarGo = new GameObject("NightRace_RivalTuner");
             _rivalCarGo.transform.SetParent(transform, false);
-            _rivalCarGo.transform.position = AutoMeetPos + new Vector3(-6f, 0.12f, 5.5f);
+            _rivalCarGo.transform.position = AutoMeetPos + new Vector3(-6f, 0.06f, 5.5f);
             _rivalCarGo.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
 
+            WorldPhysicsSolidifier.EnsureBoxCollider(_rivalCarGo, new Vector3(0f, 0.72f, 0f), new Vector3(1.92f, 1.32f, 4.35f));
+            WorldPhysicsSolidifier.EnsureKinematicRigidbody(_rivalCarGo);
+
             Material mag = MakeMat(new Color(0.98f, 0.22f, 0.56f), new Color(0.96f, 0.18f, 0.50f) * 1.8f);
-            SpawnShowroomTunerCar(_rivalCarGo.transform, "Visual", Vector3.zero, Quaternion.identity, new Color(0.94f, 0.18f, 0.38f), mag);
+            SpawnShowroomTunerCar(_rivalCarGo.transform, "Visual", Vector3.zero, Quaternion.identity, new Color(0.86f, 0.10f, 0.24f), mag);
             _rivalWpIdx = 1;
-            _rivalSpeed = 14f;
+            _rivalSpeed = 12.5f;
         }
 
         private void Update()
@@ -407,9 +465,15 @@ namespace OurWorld.World
                     Quaternion desired = Quaternion.LookRotation(toT.normalized, Vector3.up);
                     _rivalCarGo.transform.rotation = Quaternion.Slerp(_rivalCarGo.transform.rotation, desired, dt * 4.5f);
                     float cornerFactor = Mathf.Clamp01(Vector3.Dot(_rivalCarGo.transform.forward, toT.normalized));
-                    float targetSpd = Mathf.Lerp(13.5f, 23.5f, cornerFactor);
-                    _rivalSpeed = Mathf.Lerp(_rivalSpeed, targetSpd, dt * 2.5f);
-                    _rivalCarGo.transform.position += _rivalCarGo.transform.forward * (_rivalSpeed * dt);
+                    float targetSpd = Mathf.Lerp(11.5f, 19.5f, cornerFactor);
+                    _rivalSpeed = Mathf.Lerp(_rivalSpeed, targetSpd, dt * 2.4f);
+                    Vector3 nextRPos = _rivalCarGo.transform.position + _rivalCarGo.transform.forward * (_rivalSpeed * dt);
+                    if (Physics.Raycast(new Vector3(nextRPos.x, nextRPos.y + 3.0f, nextRPos.z), Vector3.down, out RaycastHit gHit, 7.0f,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && gHit.normal.y > 0.65f)
+                    {
+                        nextRPos.y = Mathf.Lerp(nextRPos.y, gHit.point.y + 0.04f, 1f - Mathf.Exp(-14f * dt));
+                    }
+                    _rivalCarGo.transform.position = nextRPos;
                 }
             }
 

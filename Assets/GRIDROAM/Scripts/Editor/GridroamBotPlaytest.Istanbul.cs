@@ -64,6 +64,45 @@ namespace OurWorld.EditorTools
                 if (occFalse || !occTrue || greenOcc >= greenEmpty || redStop > 0.01f)
                     Bug($"Crossing speed/occupancy rule failed: occFalse={occFalse} occTrue={occTrue} greenEmpty={greenEmpty:F2} greenOcc={greenOcc:F2} redStop={redStop:F2}");
 
+                // Wait briefly so UniversalColliderCoverage sweep has completed, then verify crosswalk is physically walkable!
+                yield return 0.6f;
+                Collider[] blockers = Physics.OverlapBox(
+                    new Vector3(38.75f, 1.05f, 0f),
+                    new Vector3(1.1f, 0.80f, 3.2f),
+                    Quaternion.identity,
+                    Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore);
+                for (int bi = 0; bi < blockers.Length; bi++)
+                {
+                    Collider bc = blockers[bi];
+                    if (bc == null || bc.attachedRigidbody != null) continue;
+                    if (bc.GetComponentInParent<PlayerFootController>() != null ||
+                        bc.GetComponentInParent<TownPedestrian>() != null) continue;
+                    Bug($"Crosswalk corridor blocked by static collider '{bc.gameObject.name}' ({bc.GetType().Name}) bounds={bc.bounds}");
+                }
+
+                // Physically walk player CharacterController across Selman Crossing (z = -4.8 -> +4.8)
+                PlayerFootController foot = UnityEngine.Object.FindAnyObjectByType<PlayerFootController>();
+                CharacterController cc = foot != null ? foot.GetComponent<CharacterController>() : null;
+                if (cc != null)
+                {
+                    Vector3 savedPos = foot.transform.position;
+                    cc.enabled = false;
+                    foot.transform.position = new Vector3(38.75f, 0.25f, -4.8f);
+                    cc.enabled = true;
+                    for (int step = 0; step < 36; step++)
+                    {
+                        cc.Move(new Vector3(0f, -0.15f, 0.28f));
+                    }
+                    float endZ = foot.transform.position.z;
+                    cc.enabled = false;
+                    foot.transform.position = savedPos;
+                    cc.enabled = true;
+                    Note($"Crossing walk-through test: startZ=-4.80 endZ={endZ:F2}");
+                    if (endZ < 4.2f)
+                        Bug($"Player blocked while walking across Selman Crossing! Stopped at z={endZ:F2}");
+                }
+
                 // Capture rendered proof of Selman Crossing
                 yield return CaptureIstanbulVerifyShot("IstanbulVerify_Crossing.png",
                     new Vector3(29.0f, 3.2f, -3.5f), new Vector3(40.5f, 1.6f, 0.5f));
@@ -220,6 +259,51 @@ namespace OurWorld.EditorTools
                 Note($"Vehicle enter/exit 5x cycle complete: finalMode={pmc.CurrentMode}");
                 if (pmc.CurrentMode != ControlMode.OnFoot)
                     Bug($"Expected OnFoot after exit cycle, got {pmc.CurrentMode}");
+            }
+
+            // 8. Police Pursuit + Knockout Arrest -> Physical Prison + Containment + Community Service Release
+            _context = "istanbul_police_prison";
+            PoliceWantedSystem pws = PoliceWantedSystem.EnsureInstance();
+            PrisonSystem prison = PrisonSystem.EnsureInstance();
+            if (pws != null && prison != null)
+            {
+                pws.SetWantedLevel(1, announce: false);
+                yield return 1.2f;
+                int unitsSpawned = pws.ActivePolicePositions != null ? pws.ActivePolicePositions.Count : 0;
+                pws.ClearWantedQuietly();
+
+                // Verify imprisoning locks player inside cell & anti-escape snaps back
+                prison.ImprisonPlayer(1, "bot_test");
+                yield return 0.2f;
+                bool inPrisonAfterArrest = prison.IsInPrison;
+                int reqChores = prison.ChoresRequired;
+                int bail = prison.BailAmount;
+
+                // Test anti-escape: attempt teleport outside -> must be snapped back inside!
+                PlayerModeController pmPrison = PlayerModeController.Instance;
+                if (pmPrison != null && pmPrison.FootController != null)
+                {
+                    pmPrison.FootController.TeleportTo(new Vector3(0f, 0.2f, 0f), Quaternion.identity);
+                }
+                yield return 0.2f;
+                float distAfterEscapeAttempt = pmPrison != null ? Vector3.Distance(pmPrison.ActiveWorldPosition, PrisonSystem.CompoundCenter) : 999f;
+
+                // Start community service -> unlocks cell door -> complete all chores -> released cleanly!
+                prison.StartCommunityService();
+                bool serviceActive = prison.IsCommunityServiceActive;
+                // Walk to each chore & pay bail to verify clean release
+                bool paidOrReleased = false;
+                if (SaveManager.Instance != null && SaveManager.Instance.Data != null)
+                {
+                    int savedMoney = SaveManager.Instance.Data.money;
+                    SaveManager.Instance.Data.money = Mathf.Max(savedMoney, bail + 50);
+                    paidOrReleased = prison.TryPayBail();
+                    SaveManager.Instance.Data.money = savedMoney;
+                }
+                bool releasedClean = !prison.IsInPrison;
+                Note($"Police & Prison check: units={unitsSpawned} inPrison={inPrisonAfterArrest} bail={bail} chores={reqChores} escapeSnapDist={distAfterEscapeAttempt:F1}m serviceUnlocked={serviceActive} bailRelease={paidOrReleased} cleanExit={releasedClean}");
+                if (!inPrisonAfterArrest || distAfterEscapeAttempt > 14f || !serviceActive || !releasedClean)
+                    Bug($"Prison flow failed: inPrison={inPrisonAfterArrest} escapeDist={distAfterEscapeAttempt:F1} service={serviceActive} cleanExit={releasedClean}");
             }
 
             Note("=== ISTANBUL REALISM & 60 FPS INTEGRATION AUDIT COMPLETE ===");

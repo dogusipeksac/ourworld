@@ -172,12 +172,13 @@ namespace OurWorld.World
             if (maxDim < MinSolidSize) return;
             if (size.y < FlatOverlayHeight) return;
 
-            // Things that move or own their physics: characters, vehicles, dynamic/carryable props, animals.
+            // Things that move or own their physics: characters, vehicles, dynamic/carryable props, animals, and SelmanCrossing (owns individual pole colliders).
             if (go.GetComponentInParent<Rigidbody>() != null ||
                 go.GetComponentInParent<CharacterController>() != null ||
                 go.GetComponentInParent<Animator>() != null ||
                 go.GetComponentInParent<DynamicWorldProp>() != null ||
-                go.GetComponentInParent<CarryableProp>() != null)
+                go.GetComponentInParent<CarryableProp>() != null ||
+                go.GetComponentInParent<OurWorld.Istanbul.SelmanCrossing>() != null)
             {
                 return;
             }
@@ -288,7 +289,8 @@ namespace OurWorld.World
                     return true; // transparent unlit VFX
                 }
             }
-            if (goName.StartsWith("StreetDecals_Cell", StringComparison.Ordinal)) return true;
+            if (goName.StartsWith("StreetDecals_Cell", StringComparison.Ordinal) ||
+                goName.StartsWith("FacadeKit_Cell", StringComparison.Ordinal)) return true;
             return false;
         }
 

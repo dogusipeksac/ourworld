@@ -48,7 +48,6 @@ namespace OurWorld.World
         private Material _darkMetalMat;
 
         private Transform _windmillBlades;
-        private Transform _lakeSurface;
         private readonly List<(Transform duck, SkeletalClipPlayer skel, Vector3 center, float radius, float speed, float phase)> _ducks = new List<(Transform, SkeletalClipPlayer, Vector3, float, float, float)>();
         private readonly List<float> _duckAngles = new List<float>(4);
         private readonly List<float> _duckSpeedScales = new List<float>(4);
@@ -236,20 +235,6 @@ namespace OurWorld.World
                 _windmillBlades.Rotate(0f, 0f, -26f * dt, Space.Self);
             }
 
-            if (_lakeSurface != null)
-            {
-                Vector3 p = _lakeSurface.localPosition;
-                p.y = 0.04f + Mathf.Sin(Time.time * 1.4f) * 0.018f;
-                _lakeSurface.localPosition = p;
-                if (_lakeWaterMat != null)
-                {
-                    if (_lakeWaterMat.HasProperty("_BaseMap"))
-                        _lakeWaterMat.SetTextureOffset("_BaseMap", new Vector2(Time.time * 0.016f, Time.time * 0.011f));
-                    if (_lakeWaterMat.HasProperty("_BumpMap"))
-                        _lakeWaterMat.SetTextureOffset("_BumpMap", new Vector2(-Time.time * 0.024f, Time.time * 0.019f));
-                }
-            }
-
             // Gliding & dabbling pond ducks (smooth velocity-aligned facing, dabble slowdown, pier clearance & buoyancy!)
             while (_duckAngles.Count < _ducks.Count)
             {
@@ -272,12 +257,7 @@ namespace OurWorld.World
                 float bob = Mathf.Sin(a * 3f) * 0.022f;
                 Vector3 pos = d.center + new Vector3(Mathf.Cos(a) * d.radius, 0.09f + bob, Mathf.Sin(a) * d.radius * 0.72f);
 
-                // Smoothly deflect west of wooden viewing pier (x = -183..-168, z = -2.1..+2.1) so ducks never clip pier pilings!
-                if (pos.x > -184.6f)
-                {
-                    float pierZone = 1f - Mathf.SmoothStep(2.2f, 4.4f, Mathf.Abs(pos.z));
-                    pos.x = Mathf.Lerp(pos.x, -184.6f, pierZone);
-                }
+                pos = LakeScenery.ClearPier(pos);
 
                 if (!_duckInitialized[i])
                 {
@@ -1687,64 +1667,28 @@ namespace OurWorld.World
             CreateBox("LakeBoulevard", lakeRoot, new Vector3(-138f, 0.02f, 0f), new Vector3(56f, 0.04f, 8.6f), _roadCountryMat, collider: false);
             CreateBox("LakePromenade", lakeRoot, new Vector3(-168f, 0.025f, 0f), new Vector3(8.5f, 0.05f, 38f), _stonePathMat, collider: false);
 
-            // Shimmering Translucent Turquoise Pond (-198, 0, 0) + Sandy Shore Rim & Sloped Wade-In Banks!
-            CreateBox("LakeShore_East",  lakeRoot, new Vector3(-171.5f, -0.025f,   0f), new Vector3(5.5f, 0.04f, 46f), _sandShoreMat, collider: false);
-            CreateBox("LakeShore_West",  lakeRoot, new Vector3(-225.0f, -0.025f,   0f), new Vector3(6.5f, 0.04f, 46f), _sandShoreMat, collider: false);
-            CreateBox("LakeShore_North", lakeRoot, new Vector3(-198.0f, -0.025f,  20.5f), new Vector3(56f, 0.04f, 5.5f), _sandShoreMat, collider: false);
-            CreateBox("LakeShore_South", lakeRoot, new Vector3(-198.0f, -0.025f, -20.5f), new Vector3(56f, 0.04f, 5.5f), _sandShoreMat, collider: false);
             // Gentle sandy underwater shore slopes around all 4 edges so players can wade/swim straight back onto land anywhere!
-            CreateBox("LakeBankRamp_East",  lakeRoot, new Vector3(-176.5f, -0.92f,   0f), new Vector3(5.8f, 0.24f, 36f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
-            CreateBox("LakeBankRamp_West",  lakeRoot, new Vector3(-219.5f, -0.92f,   0f), new Vector3(5.8f, 0.24f, 36f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
-            CreateBox("LakeBankRamp_North", lakeRoot, new Vector3(-198.0f, -0.92f,  15.5f), new Vector3(48f, 0.24f, 5.8f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(-18f, 0f, 0f);
-            CreateBox("LakeBankRamp_South", lakeRoot, new Vector3(-198.0f, -0.92f, -15.5f), new Vector3(48f, 0.24f, 5.8f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(18f, 0f, 0f);
-            GameObject water = CreateCylinder("LakeWater", lakeRoot, new Vector3(-198f, 0.04f, 0f), new Vector3(56f, 0.04f, 42f), _lakeWaterMat, collider: false);
-            _lakeSurface = water.transform;
+            CreateBox("LakeBankRamp_East",  lakeRoot, new Vector3(-176.5f, -0.95f,   0f), new Vector3(5.8f, 0.24f, 36f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
+            CreateBox("LakeBankRamp_West",  lakeRoot, new Vector3(-219.5f, -0.95f,   0f), new Vector3(5.8f, 0.24f, 36f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
+            CreateBox("LakeBankRamp_North", lakeRoot, new Vector3(-198.0f, -0.95f,  15.5f), new Vector3(48f, 0.24f, 5.8f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(-18f, 0f, 0f);
+            CreateBox("LakeBankRamp_South", lakeRoot, new Vector3(-198.0f, -0.95f, -15.5f), new Vector3(48f, 0.24f, 5.8f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(18f, 0f, 0f);
+            lakeRoot.gameObject.AddComponent<LakeScenery>().Build();
+            SpawnPineTree(lakeRoot, new Vector3(-215.4f,.48f,9.4f), 1.24f);
+            SpawnPineTree(lakeRoot, new Vector3(-214.1f,.48f,10.3f), .74f);
 
-            // Wooden Viewing Pier jutting out over the turquoise lake (pilings grounded deep into sandy lakebed!)
-            CreateBox("PierDeck", lakeRoot, new Vector3(-175.5f, 0.36f, 0f), new Vector3(15f, 0.16f, 4.2f), _woodLightMat, collider: true);
-            CreateBox("PierRamp", lakeRoot, new Vector3(-167.2f, 0.18f, 0f), new Vector3(2.2f, 0.14f, 4.2f), _woodLightMat, collider: true).transform.localRotation = Quaternion.Euler(0f, 0f, 10f);
-            for (int p = 0; p < 4; p++)
-            {
-                float px = -170f - p * 4.0f;
-                CreateCylinder($"PierPilingN_{p}", lakeRoot, new Vector3(px, -0.52f,  1.95f), new Vector3(0.22f, 1.42f, 0.22f), _woodTimberMat, collider: true);
-                CreateCylinder($"PierPilingS_{p}", lakeRoot, new Vector3(px, -0.52f, -1.95f), new Vector3(0.22f, 1.42f, 0.22f), _woodTimberMat, collider: true);
-            }
-            // Pier timber side handrails & mooring trim (leaves west tip open for fishing)
-            CreateBox("PierRailN", lakeRoot, new Vector3(-175.0f, 0.92f,  1.95f), new Vector3(13.6f, 0.08f, 0.10f), _woodTimberMat, collider: false);
-            CreateBox("PierRailS", lakeRoot, new Vector3(-175.0f, 0.92f, -1.95f), new Vector3(13.6f, 0.08f, 0.10f), _woodTimberMat, collider: false);
-            CreateBox("PierCurbN", lakeRoot, new Vector3(-175.5f, 0.46f,  2.02f), new Vector3(15.0f, 0.08f, 0.14f), _woodTimberMat, collider: false);
-            CreateBox("PierCurbS", lakeRoot, new Vector3(-175.5f, 0.46f, -2.02f), new Vector3(15.0f, 0.08f, 0.14f), _woodTimberMat, collider: false);
-            // Natural stone embankment rocks around the lake shore for realistic terrain-to-water transition
-            Material rockMat = MakeMat(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"), "MAT_Exp_ShoreRock", new Color(0.76f, 0.78f, 0.72f), 0.20f);
-            BindThemePbr(rockMat, "ph_rock_moss_albedo", "ph_rock_moss_normal", new Vector2(2f, 2f), 0.85f);
-            for (int r = 0; r < 18; r++)
-            {
-                float ra = (r / 18f) * Mathf.PI * 2f;
-                if (Mathf.Cos(ra) > 0.78f && Mathf.Abs(Mathf.Sin(ra)) < 0.30f) continue; // Keep pier entrance clear
-                float rx = -198f + Mathf.Cos(ra) * (27.8f + (r % 3) * 0.9f);
-                float rz = Mathf.Sin(ra) * (20.6f + (r % 2) * 0.8f);
-                GameObject boulder = CreateSphere($"ShoreRock_{r}", lakeRoot, new Vector3(rx, 0.18f, rz),
-                    new Vector3(1.6f + (r % 3) * 0.45f, 0.65f + (r % 2) * 0.25f, 1.3f + (r % 4) * 0.3f), rockMat);
-                boulder.transform.localRotation = Quaternion.Euler(0f, r * 37f, 0f);
-            }
+            // Walkable envelopes stay independent of the plank gaps.
+            var deck = new GameObject("PierDeck");
+            deck.transform.SetParent(lakeRoot, false);
+            deck.transform.localPosition = new Vector3(-175.5f,.36f,0);
+            deck.AddComponent<BoxCollider>().size = new Vector3(15f,.16f,4.2f);
+            var ramp = new GameObject("PierRamp");
+            ramp.transform.SetParent(lakeRoot, false);
+            ramp.transform.localPosition = new Vector3(-166.91f,.177f,0);
+            ramp.transform.localRotation = Quaternion.Euler(0,0,-10);
+            ramp.AddComponent<BoxCollider>().size = new Vector3(2.24f,.14f,4.2f);
             SpawnFarmLantern(lakeRoot, new Vector3(-182.2f, 0.44f,  1.8f));
             SpawnFarmLantern(lakeRoot, new Vector3(-182.2f, 0.44f, -1.8f));
             CreateWorldSign(lakeRoot, "SULTANBEYLİ GÖLETİ", new Vector3(-166f, 0f, 4.8f), -90f, _woodTimberMat, new Color(0.14f, 0.56f, 0.68f));
-
-            // Floating Emerald Lily Pads & Pink Lotus Blossoms
-            Vector3[] lilies =
-            {
-                new Vector3(-192f, 0.07f,  9f), new Vector3(-196f, 0.07f, 11f), new Vector3(-206f, 0.07f,  6f),
-                new Vector3(-202f, 0.07f, -10f), new Vector3(-189f, 0.07f, -8f), new Vector3(-212f, 0.07f, -4f)
-            };
-            for (int i = 0; i < lilies.Length; i++)
-            {
-                CreateCylinder($"LilyPad_{i}", lakeRoot, lilies[i], new Vector3(1.15f, 0.03f, 1.15f), _leafBrightMat, collider: false);
-                if (i % 2 == 0)
-                {
-                    CreateSphere($"Lotus_{i}", lakeRoot, lilies[i] + Vector3.up * 0.14f, new Vector3(0.40f, 0.22f, 0.40f), _blossomPinkMat);
-                }
-            }
 
             // 3 Rigged & Skeletal-Animated Swimming Pond Ducks (Blender MCP OW_PondDuck FBX!)
             for (int d = 0; d < 3; d++)

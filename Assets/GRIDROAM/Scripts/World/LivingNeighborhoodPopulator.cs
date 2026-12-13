@@ -1567,8 +1567,11 @@ namespace OurWorld.World
                 Vector3 pos = npc.Root.transform.position;
                 float distSq = (pos - playerPos).sqrMagnitude;
 
-                // Tier 3 LOD: cull beyond 78 m
-                if (distSq > 78f * 78f)
+                // Tier 3 LOD: tighter distance cull on Android to save ARM CPU skinning & Animator cost
+                bool isAndroidMob = Application.platform == RuntimePlatform.Android;
+                bool isLowMob = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == GraphicsTier.Low;
+                float cullDist = isAndroidMob ? (isLowMob ? 46f : 58f) : (isLowMob ? 62f : 78f);
+                if (distSq > cullDist * cullDist)
                 {
                     if (npc.Root.activeSelf) npc.Root.SetActive(false);
                     continue;
@@ -2616,12 +2619,7 @@ namespace OurWorld.World
                 float bob = Mathf.Sin(s.Angle * 2.6f) * 0.018f;
                 Vector3 pos = s.Center + new Vector3(Mathf.Cos(s.Angle) * s.RadiusX, bob, Mathf.Sin(s.Angle) * s.RadiusZ);
 
-                // Smoothly deflect west of the wooden viewing pier (x = -183..-168, z = -2.1..+2.1) so swans never clip pier pilings!
-                if (pos.x > -184.6f)
-                {
-                    float pierZone = 1f - Mathf.SmoothStep(2.2f, 4.6f, Mathf.Abs(pos.z));
-                    pos.x = Mathf.Lerp(pos.x, -184.6f, pierZone);
-                }
+                pos = LakeScenery.ClearPier(pos);
 
                 if (!s.Initialized)
                 {
