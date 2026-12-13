@@ -1,4 +1,4 @@
-Bizim Dünyamız (Our World) v1.0.24 · Build 24 — Büyük Gerçekçilik, AVM 2.0, Canlı Ulaşım & Hata Düzeltme Güncellemesi
+Bizim Dünyamız (Our World) v1.0.25 · Build 25 — Büyük Gerçekçilik, AVM 2.0, Canlı Ulaşım & Hata Düzeltme Güncellemesi
 
 • Atlas AVM 2.0: Gerçekçi iç mimari, 3D soyunma kabini ve 360° aynada kıyafet deneme/satın alma, en üst katta panoramik yemek terası (sipariş ver, tepsini al, masaya oturup ye!), genişletilmiş ön+arka otopark ve rampayla inilen B1 kapalı yeraltı otoparkı + asansör bağlantısı.
 • Canlı Ulaşım & Oto Galeri: 1. şahıs kokpitli 131S İETT otobüs simülatörü (yolcu binişi ve İstanbulkart sesi), şehirde canlı dolaşan Sarı İstanbul Taksisi (34 TKS 131 — binip şoför ol!), 360° incelemeli ve kaza cezalı test sürüşlü 3D Oto Galeri, Stage 1–3 modifiye ve interaktif 3D tamir atölyesi.

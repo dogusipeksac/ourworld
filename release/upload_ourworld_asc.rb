@@ -271,17 +271,19 @@ desc_en = <<~TEXT.strip
 TEXT
 
 whats_new_tr = <<~WN.strip
-  • Düzeltme: 4v4 Taktik Arena maçından sonra kaybolan Koşma ve Zıplama butonları artık geri geliyor.
-  • ATM'den Tamir + Yakıt: Harçlığı çektikten sonra aracın bakım istiyorsa tek dokunuşla tamir ve yakıt alabilirsin.
-  • Gece Yarışları: Fatih Bulvarı parkuru direk ve tabelalardan arındırıldı, başlangıç ve rakip konumu düzeltildi; drift ödülleri dengelendi.
-  • Etkileşim İyileştirmeleri: Baktığın nesne önceliklendiriliyor, Murat artık ATM ve pizza panosunun önünü kapatmıyor, telemetri paneli tercihi hatırlanıyor ve çeşitli kararlılık düzeltmeleri.
+  • Atlas AVM 2.0: Gerçekçi iç mimari, 3D soyunma kabini ve 360° aynada kıyafet deneme/satın alma, en üst katta panoramik yemek terası (sipariş ver, tepsini al, masaya oturup ye!), genişletilmiş ön+arka otopark ve rampayla inilen B1 kapalı yeraltı otoparkı + asansör bağlantısı.
+  • Canlı Ulaşım & Oto Galeri: 1. şahıs kokpitli 131S İETT otobüs simülatörü (yolcu binişi ve İstanbulkart sesi), şehirde canlı dolaşan Sarı İstanbul Taksisi (binip şoför ol!), 360° incelemeli ve kaza cezalı test sürüşlü 3D Oto Galeri.
+  • Balıkçı Dükkanı, Derin Gölet & 2 Katlı Evler: Gölette tuttuğun balıkları Sultanbeyli Balıkçısı'na teslim et, NPC müşteriler aldıkça +%35 kârla kazan! 3.5 m derin gölet, sualtı balıkları ve 2 katlı girilebilir evler eklendi.
+  • 4v4 Arena 2.0 & Polis: Büyütülen PBR dokulu 4v4 haritası, aktif ilerleyen botlar, elde silah skinleri, duvar arkası ateş engeli ve tam üniformalı görünür polis memurları.
+  • Kapsamlı Harita & 60 FPS Düzeltmeleri: Yol/otopark/garaj engelleri temizlendi; havada oturan NPC'ler, banklar, ATM yönleri, tabelalar, iç içe NPC'ler, ses cinsiyeti, hayvan yönleri ve yüksek gerilim direği collider'ları düzeltildi.
 WN
 
 whats_new_en = <<~WN.strip
-  • Fix: Sprint and Jump buttons now come back after a 4v4 Tactical Arena match.
-  • ATM Repair + Fuel: After withdrawing your stipend, get your car repaired and refueled with one more tap.
-  • Night Races: The Fatih Boulevard course no longer clips lamps and signs, start and rival positions are fixed, and drift rewards are balanced.
-  • Interaction Polish: The object you face is prioritized, Murat no longer blocks the ATM and pizza board, the telemetry panel remembers its setting, plus stability fixes.
+  • Atlas Mall 2.0: Realistic interior, 3D fitting room with 360° mirror try-on, rooftop food court (order, grab your tray & dine at a table), expanded open parking + B1 underground garage with ramp & elevator.
+  • Live Transit & Dealership: 1st-person 131S city bus simulator with boarding passengers, live Yellow Istanbul Taxi you can drive, and 3D Car Dealership with 360° inspection & test drives.
+  • Fishmonger Shop, Deeper Lake & 2-Story Houses: Deliver your lake catch to the Fishmonger counter and earn +35% profit as NPCs buy it; deeper 3.5m lake with underwater fish & walkable 2-story houses.
+  • 4v4 Arena 2.0 & Police: Expanded PBR 4v4 arena, actively advancing/flanking bots, visible weapon skins in hand, anti-wallbang fix, and full-uniform visible police officers.
+  • Major Map & 60 FPS Fixes: Cleared road, parking & garage obstacles; fixed floating NPCs, benches, ATM orientation, signs, overlapping NPCs, voice genders, animal facing & pylon colliders.
 WN
 
 version_locs = {
