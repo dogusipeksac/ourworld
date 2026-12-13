@@ -523,7 +523,7 @@ namespace OurWorld.World
             BuildSlab(d, "ErdoganCd_Sidewalk_South", new Vector3(-6f, 0.05f, 268f), new Vector3(106f, 0.10f, 5.5f), _sidewalkMat, solid: true);
 
             // Iconic M5 Sultanbeyli Metro Station Entrance + Red-White 'M' Totem + IETT Bus Stop
-            BuildMetroStationEntrance(d, new Vector3(-6f, 0.10f, 256f), 0f, "M5 SULTANBEYLİ METROSU");
+            BuildMetroStationEntrance(d, new Vector3(-24f, 0.10f, 256f), 0f, "M5 SULTANBEYLİ METROSU");
             BuildBusStopShelter(d, new Vector3(-26f, 0.10f, 267f), 0f, "İETT · SULTANBEYLİ MERKEZ");
 
             // Erdoğan Caddesi Retail Apartments & Interactive Stone Bakery / Pastane!

@@ -270,6 +270,7 @@ namespace OurWorld.World
         public Material RoadSidewalkConcreteMaterial => _sidewalkConcreteMat;
         public Material RoadSidewalkKilitMaterial => _sidewalkKilitRedMat;
         public int UniqueStreetCount => _layout != null ? _layout.uniqueStreetCount : 0;
+        public IReadOnlyList<RoadSegmentDto> RoadSegments => _layout != null && _layout.segments != null ? (IReadOnlyList<RoadSegmentDto>)_layout.segments : Array.Empty<RoadSegmentDto>();
         public IReadOnlyList<CitizenRouteDto> CitizenRoutes => _layout != null && _layout.citizenRoutes != null ? (IReadOnlyList<CitizenRouteDto>)_layout.citizenRoutes : Array.Empty<CitizenRouteDto>();
         public IReadOnlyList<LandmarkDto> Landmarks => _layout != null && _layout.landmarks != null ? (IReadOnlyList<LandmarkDto>)_layout.landmarks : Array.Empty<LandmarkDto>();
 
@@ -343,7 +344,8 @@ namespace OurWorld.World
 
             bool lowTier = GraphicsProfileManager.Instance != null &&
                            GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
-            float maxDist = lowTier ? 340f : 520f;
+            bool isAndroid = Application.platform == RuntimePlatform.Android;
+            float maxDist = lowTier ? 280f : (isAndroid ? 360f : 520f);
             float maxDistSq = maxDist * maxDist;
 
             for (int i = 0; i < _chunks.Count; i++)
@@ -433,6 +435,57 @@ namespace OurWorld.World
             if (string.IsNullOrEmpty(bestName)) return false;
             streetName = bestName;
             return true;
+        }
+
+        /// <summary>
+        /// Exact O(1) asphalt-footprint test across all 715 Google Maps road segments.
+        /// Returns true if (x, z) lies inside any road's drivable asphalt (half-width minus insetMargin),
+        /// along with the perpendicular push-out direction and distance to clear the road onto the sidewalk.
+        /// </summary>
+        public bool IsPointOnRoadAsphalt(float x, float z, float insetMargin, out string roadName, out Vector2 pushOutDir, out float clearDist)
+        {
+            roadName = null;
+            pushOutDir = Vector2.right;
+            clearDist = 0f;
+            if (_layout == null || _layout.segments == null) return false;
+
+            int gx = Mathf.FloorToInt(x / LookupCellSize);
+            int gz = Mathf.FloorToInt(z / LookupCellSize);
+            if (!_roadLookupGrid.TryGetValue(CellKey(gx, gz), out List<int> bucket)) return false;
+
+            for (int i = 0; i < bucket.Count; i++)
+            {
+                RoadSegmentDto s = _layout.segments[bucket[i]];
+                float halfW = Mathf.Max(2.0f, s.width * 0.5f) - insetMargin;
+                if (halfW <= 0.25f) continue;
+
+                float dx = s.x1 - s.x0;
+                float dz = s.z1 - s.z0;
+                float l2 = dx * dx + dz * dz;
+                if (l2 < 1e-4f) continue;
+                float t = Mathf.Clamp01(((x - s.x0) * dx + (z - s.z0) * dz) / l2);
+                float cx = s.x0 + t * dx;
+                float cz = s.z0 + t * dz;
+                float ox = x - cx;
+                float oz = z - cz;
+                float dist = Mathf.Sqrt(ox * ox + oz * oz);
+                if (dist < halfW)
+                {
+                    roadName = s.name;
+                    if (dist > 0.01f)
+                    {
+                        pushOutDir = new Vector2(ox / dist, oz / dist);
+                    }
+                    else
+                    {
+                        float len = Mathf.Sqrt(l2);
+                        pushOutDir = new Vector2(-dz / len, dx / len);
+                    }
+                    clearDist = (s.width * 0.5f + 2.2f) - dist;
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static float DistPointToSegmentXZ(float px, float pz, float ax, float az, float bx, float bz)

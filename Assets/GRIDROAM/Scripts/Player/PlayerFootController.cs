@@ -23,7 +23,7 @@ namespace OurWorld.Player
         [SerializeField] private float runSpeed = 4.25f;
         [SerializeField] private float acceleration = 8.0f;
         [SerializeField] private float deceleration = 11.5f;
-        [SerializeField] private float jumpHeight = 1.0f;
+        [SerializeField] private float jumpHeight = 1.35f;
         [SerializeField] private float rotationSpeed = 9.5f;
         [SerializeField] private float gravity = -20f;
 
@@ -1077,7 +1077,8 @@ namespace OurWorld.Player
             }
             if (!CarryableProp.IsHoldingProp) CarryableProp.DropHeldPropIfAny();
 
-            _verticalVelocity = Mathf.Sqrt(2f * Mathf.Abs(gravity) * jumpHeight);
+            float effectiveJumpHeight = Mathf.Max(jumpHeight, 1.35f);
+            _verticalVelocity = Mathf.Sqrt(2f * Mathf.Abs(gravity) * effectiveJumpHeight);
             TryTriggerMixamoAnimator(JumpTrigHash);
             _wasGrounded = false;
             _airPeakY = transform.position.y;
@@ -1123,14 +1124,14 @@ namespace OurWorld.Player
             }
 
             // Find top surface of the obstacle right beyond the impact face
-            Vector3 topProbe = lowHit.point + fwd * 0.36f + Vector3.up * 1.40f;
-            if (!Physics.Raycast(topProbe, Vector3.down, out RaycastHit topHit, 1.45f, ~0, QueryTriggerInteraction.Ignore))
+            Vector3 topProbe = lowHit.point + fwd * 0.36f + Vector3.up * 1.70f;
+            if (!Physics.Raycast(topProbe, Vector3.down, out RaycastHit topHit, 1.75f, ~0, QueryTriggerInteraction.Ignore))
             {
                 return false;
             }
 
             float obstacleHeight = topHit.point.y - transform.position.y;
-            if (obstacleHeight < 0.32f || obstacleHeight > 1.48f)
+            if (obstacleHeight < 0.30f || obstacleHeight > 1.65f)
             {
                 return false;
             }
@@ -2194,9 +2195,10 @@ namespace OurWorld.Player
                 {
                     _airPeakY = Mathf.Max(_airPeakY, transform.position.y);
                 }
-                // Variable jump height: releasing Jump early while rising gives a crisp short hop
-                float extraGravity = (_verticalVelocity > 1.8f && InputHub.Instance != null && !InputHub.Instance.JumpHeld)
-                    ? gravity * 0.85f
+                // Gentle variable jump height: a quick mobile tap still reaches ~1.22m (enough for all parkour ledges),
+                // while holding Jump gives the full ~1.35m arc.
+                float extraGravity = (_verticalVelocity > 3.6f && InputHub.Instance != null && !InputHub.Instance.JumpHeld)
+                    ? gravity * 0.18f
                     : 0f;
                 _verticalVelocity += (gravity + extraGravity) * dt;
             }

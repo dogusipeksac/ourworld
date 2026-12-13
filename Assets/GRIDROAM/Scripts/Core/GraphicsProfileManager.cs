@@ -77,35 +77,65 @@ namespace OurWorld.Core
         {
             CurrentTier = tier;
             bool isLow = tier == GraphicsTier.Low;
+            bool isAndroid = Application.platform == RuntimePlatform.Android;
+            bool isMobile = isAndroid || Application.platform == RuntimePlatform.IPhonePlayer;
+
+            float effRenderScale = isLow
+                ? (isAndroid ? 0.72f : lowRenderScale)
+                : (isAndroid ? 0.85f : mediumRenderScale);
+            float effShadowDist = isLow
+                ? (isAndroid ? 20f : lowShadowDistance)
+                : (isAndroid ? 32f : mediumShadowDistance);
 
             UniversalRenderPipelineAsset targetAsset = isLow ? lowPipelineAsset : mediumPipelineAsset;
+            UniversalRenderPipelineAsset activeUrp = targetAsset != null
+                ? targetAsset
+                : GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+
             if (targetAsset != null)
             {
                 QualitySettings.renderPipeline = targetAsset;
                 GraphicsSettings.defaultRenderPipeline = targetAsset;
-                targetAsset.renderScale = isLow ? lowRenderScale : mediumRenderScale;
-                targetAsset.shadowDistance = isLow ? lowShadowDistance : mediumShadowDistance;
-            }
-            else if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset activeUrp)
-            {
-                activeUrp.renderScale = isLow ? lowRenderScale : mediumRenderScale;
-                activeUrp.shadowDistance = isLow ? lowShadowDistance : mediumShadowDistance;
             }
 
-            QualitySettings.lodBias = isLow ? 0.75f : 1.0f;
+            if (activeUrp != null)
+            {
+                activeUrp.renderScale = effRenderScale;
+                activeUrp.shadowDistance = effShadowDist;
+
+                // Trim heavy GPU features on mobile (especially Android Adreno/Mali GPUs):
+                // 4x MSAA + HDR + 3 shadow cascades + 8 per-pixel lights causes severe frame drops on Android.
+                if (isMobile)
+                {
+                    activeUrp.msaaSampleCount = isLow ? 1 : (isAndroid ? 2 : 2);
+                    activeUrp.supportsHDR = false;
+                    activeUrp.shadowCascadeCount = isLow ? 1 : 2;
+                    activeUrp.maxAdditionalLightsCount = isLow ? 2 : 4;
+                    activeUrp.supportsCameraOpaqueTexture = false;
+                    activeUrp.supportsCameraDepthTexture = false;
+                }
+            }
+
+            QualitySettings.lodBias = isLow ? 0.70f : (isAndroid ? 0.85f : 1.0f);
             QualitySettings.maximumLODLevel = isLow ? 1 : 0;
+            if (isMobile)
+            {
+                // 2-bone skinning cuts vertex skinning cost in half across 100+ neighborhood NPCs
+                QualitySettings.skinWeights = SkinWeights.TwoBones;
+            }
 
             Camera mainCam = Camera.main;
             if (mainCam != null)
             {
-                if (mainCam.farClipPlane < 960f)
-                {
-                    mainCam.farClipPlane = 960f;
-                }
+                float targetFarClip = isMobile
+                    ? (isLow ? 280f : (isAndroid ? 420f : 560f))
+                    : 960f;
+                mainCam.farClipPlane = targetFarClip;
+
                 UniversalAdditionalCameraData camData = mainCam.GetUniversalAdditionalCameraData();
                 if (camData != null)
                 {
-                    camData.renderPostProcessing = !isLow;
+                    camData.renderPostProcessing = !isLow && !isAndroid;
                 }
             }
 
@@ -115,7 +145,7 @@ namespace OurWorld.Core
             }
 
             OnTierChanged?.Invoke(CurrentTier);
-            Debug.Log($"[GraphicsProfileManager] Applied {CurrentTier} profile (TargetFPS={Application.targetFrameRate}).");
+            Debug.Log($"[GraphicsProfileManager] Applied {CurrentTier} profile (Platform={Application.platform}, TargetFPS={Application.targetFrameRate}, RenderScale={effRenderScale:F2}, ShadowDist={effShadowDist:F0}).");
         }
     }
 }

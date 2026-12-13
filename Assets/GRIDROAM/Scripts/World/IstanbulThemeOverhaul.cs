@@ -831,7 +831,7 @@ namespace OurWorld.World
                 MeshRenderer pmr = post.GetComponent<MeshRenderer>();
                 if (pmr != null) pmr.sharedMaterial = _wireMat;
 
-                OurWorldModelLibrary.InstantiateModel("OW_IstanbulLantern", root, lanternSpots[i], Quaternion.identity, Vector3.one);
+                OurWorldModelLibrary.InstantiateModel("OW_IstanbulLantern", root, lanternSpots[i], Quaternion.identity, Vector3.one, removeColliders: true);
             }
 
             // Striped Shop Awnings (Tente) mounted flush on Selman Sokağı shopfront facades

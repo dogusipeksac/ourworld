@@ -82,9 +82,9 @@ namespace OurWorld.Editor.Tests
             RectTransform interactRt = FindDescendantRect(root.transform, "Btn_Interact");
             if (interactRt != null)
             {
-                if (interactRt.sizeDelta.x > 320f || interactRt.sizeDelta.y > 58f)
+                if (interactRt.sizeDelta.x > 344f || interactRt.sizeDelta.y > 76f)
                 {
-                    problems.Add($"[in-game HUD] Btn_Interact oversized ({interactRt.sizeDelta.x:F0}x{interactRt.sizeDelta.y:F0}px; expected <=320x58px)");
+                    problems.Add($"[in-game HUD] Btn_Interact oversized ({interactRt.sizeDelta.x:F0}x{interactRt.sizeDelta.y:F0}px; expected <=344x76px)");
                 }
                 Text interactTxt = interactRt.GetComponentInChildren<Text>(true);
                 if (interactTxt != null && interactTxt.text != null && interactTxt.text.StartsWith("E · "))

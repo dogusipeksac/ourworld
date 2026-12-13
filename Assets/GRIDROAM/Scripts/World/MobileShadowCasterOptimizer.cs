@@ -13,8 +13,8 @@ namespace OurWorld.World
     /// </summary>
     public sealed class MobileShadowCasterOptimizer : MonoBehaviour
     {
-        public const float SmallObjectMaxSize = 0.6f;
-        public const float FlatObjectMaxHeight = 0.05f;
+        public const float SmallObjectMaxSize = 1.45f;
+        public const float FlatObjectMaxHeight = 0.22f;
         public const float RunDelaySec = 5f;
 
         public static int LastDisabledCount { get; private set; }
@@ -70,10 +70,21 @@ namespace OurWorld.World
         private static bool TryDisable(MeshRenderer r)
         {
             if (r == null || r.shadowCastingMode != ShadowCastingMode.On) return false;
-            if (!IsShadowNegligible(r.bounds.size)) return false;
+            if (!IsShadowNegligible(r.bounds.size) && !IsGroundOrFlatSurfaceByName(r.name)) return false;
             if (IsDynamicOrCharacter(r.transform)) return false;
             r.shadowCastingMode = ShadowCastingMode.Off;
             return true;
+        }
+
+        private static bool IsGroundOrFlatSurfaceByName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            string n = name.ToLowerInvariant();
+            return n.Contains("asphalt") || n.Contains("sidewalk") || n.Contains("curb") ||
+                   n.Contains("lanelines") || n.Contains("stripe") || n.Contains("crosswalk") ||
+                   n.Contains("pavement") || n.Contains("kilit") || n.Contains("grass") ||
+                   n.Contains("lawn") || n.Contains("carpet") || n.Contains("rug") ||
+                   n.Contains("floor") || n.Contains("manhole") || n.Contains("decal");
         }
 
         private static void Report(int disabled, int checkedCount)

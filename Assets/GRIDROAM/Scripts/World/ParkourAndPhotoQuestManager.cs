@@ -60,14 +60,14 @@ namespace OurWorld.World
                 StartPos = new Vector3(236f, 0.25f, -138f),
                 Platforms = new[]
                 {
-                    new Vector3(238f, 1.1f, -134f),
-                    new Vector3(241f, 2.2f, -131f),
-                    new Vector3(244f, 3.3f, -128f),
-                    new Vector3(247f, 4.4f, -125f),
-                    new Vector3(249f, 5.5f, -121f),
-                    new Vector3(246f, 6.6f, -118f),
-                    new Vector3(243f, 7.7f, -116f),
-                    new Vector3(240f, 8.8f, -116f)
+                    new Vector3(237.8f, 0.72f, -135.6f),
+                    new Vector3(239.8f, 1.48f, -133.4f),
+                    new Vector3(241.9f, 2.24f, -131.2f),
+                    new Vector3(244.0f, 3.00f, -129.0f),
+                    new Vector3(245.8f, 3.76f, -126.5f),
+                    new Vector3(244.2f, 4.52f, -123.9f),
+                    new Vector3(242.0f, 5.28f, -121.8f),
+                    new Vector3(239.5f, 6.04f, -120.5f)
                 }
             },
             new ParkourCourseDef
@@ -81,14 +81,14 @@ namespace OurWorld.World
                 StartPos = new Vector3(-46f, 0.25f, 12f),
                 Platforms = new[]
                 {
-                    new Vector3(-44f, 1.1f, 15f),
-                    new Vector3(-41f, 2.2f, 17f),
-                    new Vector3(-37f, 3.3f, 18f),
-                    new Vector3(-33f, 4.3f, 17f),
-                    new Vector3(-29f, 5.2f, 16f),
-                    new Vector3(-25f, 6.0f, 17f),
-                    new Vector3(-21f, 6.8f, 18f),
-                    new Vector3(-17f, 7.6f, 17f)
+                    new Vector3(-43.8f, 0.72f, 14.0f),
+                    new Vector3(-41.2f, 1.48f, 15.6f),
+                    new Vector3(-38.3f, 2.24f, 16.8f),
+                    new Vector3(-35.3f, 3.00f, 16.5f),
+                    new Vector3(-32.3f, 3.76f, 16.0f),
+                    new Vector3(-29.3f, 4.52f, 16.6f),
+                    new Vector3(-26.3f, 5.28f, 17.4f),
+                    new Vector3(-23.2f, 6.04f, 17.0f)
                 }
             },
             new ParkourCourseDef
@@ -102,12 +102,12 @@ namespace OurWorld.World
                 StartPos = new Vector3(-102f, 0.25f, -58f),
                 Platforms = new[]
                 {
-                    new Vector3(-99f, 1.2f, -55f),
-                    new Vector3(-96f, 2.3f, -52f),
-                    new Vector3(-94f, 3.4f, -48f),
-                    new Vector3(-96f, 4.5f, -44f),
-                    new Vector3(-99f, 5.5f, -42f),
-                    new Vector3(-103f, 6.5f, -42f)
+                    new Vector3(-100.0f, 0.72f, -55.8f),
+                    new Vector3(-97.8f, 1.48f, -53.6f),
+                    new Vector3(-96.2f, 2.24f, -51.0f),
+                    new Vector3(-97.4f, 3.00f, -48.2f),
+                    new Vector3(-99.6f, 3.76f, -46.2f),
+                    new Vector3(-102.4f, 4.52f, -45.4f)
                 }
             }
         };
@@ -242,8 +242,8 @@ namespace OurWorld.World
                     pad.transform.SetParent(root.transform, false);
                     pad.transform.position = pos;
                     pad.transform.localScale = p == def.Platforms.Length - 1
-                        ? new Vector3(3.4f, 0.36f, 3.4f)
-                        : new Vector3(2.45f, 0.32f, 2.45f);
+                        ? new Vector3(3.6f, 0.36f, 3.6f)
+                        : new Vector3(2.85f, 0.32f, 2.85f);
                     pad.GetComponent<Renderer>().sharedMaterial = p == def.Platforms.Length - 1 ? goldFlag : courseMats[c];
 
                     // Grounded support column beneath each platform so nothing looks awkwardly unanchored
@@ -365,7 +365,7 @@ namespace OurWorld.World
             Vector3 pPos = pm.ActiveWorldPosition;
             Vector3 d = pPos - target;
             d.y = 0f;
-            if (d.sqrMagnitude <= 3.6f && Mathf.Abs(pPos.y - target.y) <= 2.2f)
+            if (d.sqrMagnitude <= 4.2f && Mathf.Abs(pPos.y - target.y) <= 2.2f)
             {
                 GameFeelAudio.PlayCoinChime();
                 _cpIdx++;

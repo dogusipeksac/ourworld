@@ -90,7 +90,7 @@ namespace OurWorld.EditorTools
             OurWorld.Core.SaveManager.SuppressPersistence = true;
             _stack.Clear();
             string botMode = SessionState.GetString(ModeKey, "explore");
-            _stack.Push(botMode == "missions" ? PlayMissions() : botMode == "colliders" ? ScanInvisibleColliders() : botMode == "valet" ? PlayValet() : botMode == "city" ? PlayCity() : botMode == "probe" ? ProbePoints() : Play());
+            _stack.Push(botMode == "audit" ? RunUserAudit() : botMode == "missions" ? PlayMissions() : botMode == "colliders" ? ScanInvisibleColliders() : botMode == "valet" ? PlayValet() : botMode == "city" ? PlayCity() : botMode == "probe" ? ProbePoints() : botMode == "dispatch" ? PlayDispatch() : Play());
             EditorApplication.update += Step;
         }
 
@@ -162,6 +162,7 @@ namespace OurWorld.EditorTools
             if (WhatsNewOverlay.IsShowing) { WhatsNewOverlay.Hide(); yield return 0.3f; }
             OurWorld.World.CarryableProp.DropHeldPropIfAny();
             if (StreetGigPanel.Instance != null && StreetGigPanel.Instance.IsOpen) { StreetGigPanel.Instance.QuitIfOpen(); yield return 0.3f; }
+            if (OurWorld.World.OpenWorldDispatchJobs.IsBusy) { OurWorld.World.OpenWorldDispatchJobs.Instance.EndShift(summary: false); yield return 0.2f; }
             if (OurWorld.World.MosquePrayerInteractable.IsPlayerPraying) { InvokePrivate(MainMenuController.Instance, "HandleEscapePressed"); yield return 0.5f; }
             if (AppUpdateOverlay.IsShowing) { Note("AppUpdateOverlay was showing (hidden by bot)"); AppUpdateOverlay.Hide(); yield return 0.3f; }
             for (int i = 0; i < 8; i++)
@@ -503,8 +504,11 @@ namespace OurWorld.EditorTools
                 sb.AppendLine(i.Message.Length > 600 ? i.Message.Substring(0, 600) : i.Message);
                 sb.AppendLine(string.Join("\n", (i.Stack ?? "").Split('\n').Take(10)));
             }
+            string modeName = SessionState.GetString(ModeKey, "explore");
             string path = Path.Combine(Directory.GetCurrentDirectory(), "Logs",
-                SessionState.GetString(ModeKey, "explore") == "missions" ? "BotMissionReport.txt" : SessionState.GetString(ModeKey, "explore") == "city" ? "BotCityReport.txt" : "BotPlaytestReport.txt");
+                modeName == "audit" ? "BotAuditReport.txt" :
+                modeName == "missions" ? "BotMissionReport.txt" :
+                modeName == "city" ? "BotCityReport.txt" : "BotPlaytestReport.txt");
             File.WriteAllText(path, sb.ToString());
             Debug.Log("[Bot] report written: " + path);
             if (Application.isBatchMode) EditorApplication.Exit(Issues.Count == 0 ? 0 : 3);
