@@ -1,3 +1,4 @@
+using OurWorld.Istanbul;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -51,6 +52,7 @@ namespace OurWorld.World
             new Vector3(16.0f, 0.5f, -28.0f)
         };
 
+        public float AmbienceGain { get; private set; } = 1f;
         private AudioSource _bedSource;
         private AudioClip _silentCarrierClip;
         private AudioSource _spatialEmitter;
@@ -185,6 +187,15 @@ namespace OurWorld.World
         private void Update()
         {
             float dt = Time.deltaTime;
+            bool duck = (OurWorld.UI.PhonePanelController.Instance && OurWorld.UI.PhonePanelController.Instance.IsOpen)
+                || (OurWorld.UI.SmartNpcInteractionPanel.Instance && OurWorld.UI.SmartNpcInteractionPanel.Instance.IsOpen)
+                || (PlayerModeController.Instance && PlayerModeController.Instance.IsDialogueActive);
+            float gain = Mathf.MoveTowards(AmbienceGain, duck ? 0.355f : 1f, Time.unscaledDeltaTime * (duck ? 6.45f : 1.29f));
+            if (gain != AmbienceGain)
+            {
+                AmbienceGain = gain;
+                if (_spatialEmitter) _spatialEmitter.volume = gain;
+            }
             bool menuOrPaused = OurWorld.UI.MainMenuController.IsMenuActive || Time.timeScale <= 0.001f || AudioListener.pause;
             _isPaused = menuOrPaused;
             if (menuOrPaused || dt <= 0f) return;
@@ -224,12 +235,14 @@ namespace OurWorld.World
             float stormExtra = weather == NeighborhoodWeatherState.SummerShower ? 0.0055f
                 : (weather == NeighborhoodWeatherState.BreezyOvercast ? 0.0022f : 0f);
             float targetWindGain = (0.0012f + WindStrength01 * 0.0028f + stormExtra) * outdoorMul;
-            float targetCityGain = Mathf.Lerp(0.0045f, 0.0018f, nightFactor) * (nearNature ? 0.50f : 1.0f) * outdoorMul;
+            float traffic = StreetRules.Demand(Role.Traffic, hour, 0f);
+            float targetCityGain = Mathf.Lerp(0.0015f, 0.0052f, traffic) * (nearNature ? 0.50f : 1.0f) * outdoorMul;
             float cricketSeason = weather == NeighborhoodWeatherState.SummerShower ? 0.12f : 1.0f;
             float targetCricketGain = nightFactor * cricketSeason * (nearNature ? 0.022f : 0.012f) * outdoorMul;
             float targetIndoorGain = (!underwater && sheltered) ? 0.008f : 0f;
             float targetUnderwaterGain = underwater ? 0.075f : 0f;
 
+            _bedSource.volume = AmbienceGain;
             float blend = 1f - Mathf.Exp(-3.5f * dt);
             _windGain = Mathf.Lerp(_windGain, targetWindGain, blend);
             _cityGain = Mathf.Lerp(_cityGain, targetCityGain, blend);
@@ -323,11 +336,12 @@ namespace OurWorld.World
             float sr = _sampleRate;
             if (sr < 8000f) sr = 48000f;
 
-            float windG = _windGain;
-            float cityG = _cityGain;
-            float cricketG = _cricketGain;
-            float indoorG = _indoorGain;
-            float uwG = _underwaterGain;
+            float duckG = AmbienceGain;
+            float windG = _windGain * duckG;
+            float cityG = _cityGain * duckG;
+            float cricketG = _cricketGain * duckG;
+            float indoorG = _indoorGain * duckG;
+            float uwG = _underwaterGain * duckG;
 
             double gustStep = (2.0 * Math.PI * 0.16) / sr;
             double cricketCarStep = (2.0 * Math.PI * 4250.0) / sr;

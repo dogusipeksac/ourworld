@@ -1,3 +1,4 @@
+using OurWorld.Istanbul;
 using System;
 using System.Collections.Generic;
 using OurWorld.Core;
@@ -43,6 +44,8 @@ namespace OurWorld.World
         [SerializeField] private List<Transform> loopWaypoints = new List<Transform>();
         [SerializeField] private List<TrafficStopLine> stopLines = new List<TrafficStopLine>();
 
+        [SerializeField] private Material crossingPaint, crossingMetal, crossingLens;
+
         private class ActiveAgent
         {
             public GameObject Go;
@@ -83,6 +86,16 @@ namespace OurWorld.World
             return true;
         }
 
+        private sealed class CachedVehicleVisuals
+        {
+            public List<Renderer> HeadlightRenderers;
+            public List<Renderer> TaillightRenderers;
+            public List<Transform> WheelTransforms;
+            public Transform BodyVisual;
+        }
+
+        private readonly Dictionary<GameObject, CachedVehicleVisuals> _visualCache = new Dictionary<GameObject, CachedVehicleVisuals>(16);
+        private readonly Stack<ActiveAgent> _agentPool = new Stack<ActiveAgent>(16);
         private readonly RaycastHit[] _castHits = new RaycastHit[8];
         private SimpleObjectPool _pool;
         private readonly List<ActiveAgent> _activeAgents = new List<ActiveAgent>();
@@ -121,6 +134,12 @@ namespace OurWorld.World
 
         private void Start()
         {
+            if (crossingPaint && crossingMetal && crossingLens && stopLines.Count == 0 && SelmanCrossing.Instance == null)
+            {
+                var crossing = new GameObject("Selman Yaya Geçidi");
+                crossing.transform.SetParent(transform, false);
+                crossing.AddComponent<SelmanCrossing>().Build(stopLines, crossingPaint, crossingMetal, crossingLens);
+            }
             _currentMaxActive = maxActiveMediumTier;
             if (GraphicsProfileManager.Instance != null)
             {
@@ -230,16 +249,21 @@ namespace OurWorld.World
         private void HandleGraphicsTierChanged(GraphicsTier tier)
         {
             _currentMaxActive = tier == GraphicsTier.Low ? maxActiveLowTier : maxActiveMediumTier;
-            while (_activeAgents.Count > _currentMaxActive)
-            {
-                int last = _activeAgents.Count - 1;
-                if (_pool != null)
-                {
-                    _pool.Release(_activeAgents[last].Go);
-                }
-                _activeAgents.RemoveAt(last);
-            }
+            // Let excess cars leave through the normal distance cull instead of popping out.
         }
+
+        private static readonly string[] trHorns =
+        {
+            "Yoldan çekilsene kardeşim!",
+            "Trafiği tıkama, yürü!",
+            "Korna basıyorum, kenara geç!"
+        };
+        private static readonly string[] enHorns =
+        {
+            "Hey! Get out of the road!",
+            "Don't block traffic, move aside!",
+            "Beep beep! Clear the lane!"
+        };
 
         private void Update()
         {
@@ -272,8 +296,12 @@ namespace OurWorld.World
                 float distToPlayer = Vector3.Distance(agent.Go.transform.position, playerPos);
                 if (distToPlayer > activeRadius)
                 {
+                    if (agent.BodyVisual != null) agent.BodyVisual.localRotation = Quaternion.identity;
                     _pool.Release(agent.Go);
                     _activeAgents.RemoveAt(i);
+                    agent.Go = null;
+                    agent.Rb = null;
+                    _agentPool.Push(agent);
                     continue;
                 }
 
@@ -294,13 +322,15 @@ namespace OurWorld.World
                 Quaternion desiredRot = Quaternion.LookRotation(dir, Vector3.up);
                 Quaternion nextRot = Quaternion.Slerp(agent.Go.transform.rotation, desiredRot, dt * 5f);
 
-                bool redLight = ShouldStopForTrafficLight(agent.Go.transform.position, dir);
+                float gap = StopLineGap(agent.Go.transform.position, dir, out bool redLight, out bool crossingOccupied);
+                bool crossingHold = redLight || crossingOccupied;
                 float dynStopDist = Mathf.Clamp(obstacleStopDistance + agent.CurrentSpeed * 0.42f, 7.5f, 13.5f);
                 bool obstacle = HasForwardObstacle(agent.Go.transform, dir, dynStopDist, out bool blockedByPlayer, out bool blockedByPedOrAnimal);
-                bool mustStop = redLight || obstacle;
+                float limit = StreetRules.ApproachSpeed(agent.TargetCruiseSpeed, gap, redLight, crossingOccupied, false);
+                bool mustStop = obstacle || limit < 0.01f;
 
                 if (agent.HornCooldown > 0f) agent.HornCooldown -= dt;
-                if (!redLight && blockedByPlayer && distToPlayer < 14f)
+                if (!crossingHold && !blockedByPedOrAnimal && blockedByPlayer && distToPlayer < 14f)
                 {
                     agent.BlockedByPlayerSeconds += dt;
                     if (agent.BlockedByPlayerSeconds >= 1.45f && agent.HornCooldown <= 0f)
@@ -308,18 +338,6 @@ namespace OurWorld.World
                         agent.HornCooldown = 5.5f;
                         agent.BlockedByPlayerSeconds = 0.4f;
                         GameFeelAudio.PlayCarHorn();
-                        string[] trHorns =
-                        {
-                            "Yoldan çekilsene kardeşim!",
-                            "Trafiği tıkama, yürü!",
-                            "Korna basıyorum, kenara geç!"
-                        };
-                        string[] enHorns =
-                        {
-                            "Hey! Get out of the road!",
-                            "Don't block traffic, move aside!",
-                            "Beep beep! Clear the lane!"
-                        };
                         string line = isEn
                             ? enHorns[UnityEngine.Random.Range(0, enHorns.Length)]
                             : trHorns[UnityEngine.Random.Range(0, trHorns.Length)];
@@ -337,11 +355,12 @@ namespace OurWorld.World
                     agent.BlockedByPlayerSeconds = Mathf.Max(0f, agent.BlockedByPlayerSeconds - dt * 2f);
                 }
 
-                float desiredSpeed = mustStop ? 0f : agent.TargetCruiseSpeed;
-                float accel = mustStop ? (blockedByPedOrAnimal ? 24f : 18f) : 7.5f;
+                float desiredSpeed = obstacle ? 0f : limit;
+                float accel = obstacle ? (blockedByPedOrAnimal ? 24f : 18f) : limit < agent.CurrentSpeed ? 4f : 7.5f;
                 agent.PrevSpeed = agent.CurrentSpeed;
                 agent.CurrentSpeed = Mathf.MoveTowards(agent.CurrentSpeed, desiredSpeed, accel * dt);
 
+                if (crossingHold) agent.CurrentSpeed = Mathf.Min(agent.CurrentSpeed, Mathf.Max(0f, gap - 1.5f) / dt);
                 bool brakingNow = mustStop || (agent.PrevSpeed - agent.CurrentSpeed) > 0.35f * dt;
                 UpdateAgentBrakeLights(agent, brakingNow, isNight);
 
@@ -392,52 +411,102 @@ namespace OurWorld.World
             }
 
             _spawnCheckTimer -= dt;
-            if (_spawnCheckTimer <= 0f && _activeAgents.Count < _currentMaxActive)
+            float hour = DayNightCycle.Instance ? DayNightCycle.Instance.CurrentHour : 12f;
+            if (_spawnCheckTimer <= 0f && _activeAgents.Count < StreetRules.TrafficLimit(_currentMaxActive, hour))
             {
                 _spawnCheckTimer = 1.2f;
                 TrySpawnNearPlayer(playerPos);
             }
         }
 
-        private bool ShouldStopForTrafficLight(Vector3 carPos, Vector3 moveDir)
+        private float StopLineGap(Vector3 carPos, Vector3 moveDir, out bool isRedOrAmber, out bool isCrossingOccupied)
         {
-            if (stopLines == null || stopLines.Count == 0)
-            {
-                return false;
-            }
+            float nearest = float.PositiveInfinity;
+            isRedOrAmber = false;
+            isCrossingOccupied = false;
+            if (stopLines == null) return nearest;
+            SelmanCrossing crossing = SelmanCrossing.Instance;
+            bool crossingPed = crossing != null && crossing.SampleOccupied();
 
             for (int i = 0; i < stopLines.Count; i++)
             {
                 TrafficStopLine line = stopLines[i];
-                if (line == null || line.trafficLight == null || !line.trafficLight.IsRedOrAmber)
-                {
-                    continue;
-                }
+                if (line == null || line.trafficLight == null) continue;
+
+                bool lineRed = line.trafficLight.IsRedOrAmber;
+                bool lineOcc = crossingPed && crossing.OwnsStopLine(line);
+                if (!lineRed && !lineOcc) continue;
 
                 // Check same lane direction
-                if (Vector3.Dot(moveDir, line.approachDirection) < 0.65f)
-                {
-                    continue;
-                }
+                if (Vector3.Dot(moveDir, line.approachDirection) < 0.65f) continue;
 
                 Vector3 toLine = line.stopPosition - carPos;
                 toLine.y = 0f;
 
                 float lateral = Mathf.Abs(Vector3.Dot(toLine, new Vector3(-moveDir.z, 0f, moveDir.x)));
-                if (lateral > 3.6f)
-                {
-                    continue;
-                }
+                if (lateral > 3.6f) continue;
 
                 float forwardDist = Vector3.Dot(toLine, moveDir);
-                // Stop if bumper is 0.4 m .. 9.0 m before the stop line (do not stop if already inside intersection)
-                if (forwardDist >= 0.4f && forwardDist <= 9.0f)
+                // Once the bumper is inside the crossing the car must clear it.
+                float gap = forwardDist - 2.21f;
+                if (gap >= 0f && gap < 34f && gap < nearest)
                 {
-                    return true;
+                    nearest = gap;
+                    isRedOrAmber = lineRed;
+                    isCrossingOccupied = lineOcc;
+                }
+            }
+            return nearest;
+        }
+
+        private CachedVehicleVisuals GetOrBuildVisuals(GameObject go)
+        {
+            if (_visualCache.TryGetValue(go, out CachedVehicleVisuals cached)) return cached;
+
+            cached = new CachedVehicleVisuals
+            {
+                HeadlightRenderers = new List<Renderer>(4),
+                TaillightRenderers = new List<Renderer>(4),
+                WheelTransforms = new List<Transform>(4),
+                BodyVisual = go.transform.Find("VisualRoot") ?? go.transform.Find("Body")
+            };
+
+            Renderer[] rends = go.GetComponentsInChildren<Renderer>(true);
+            for (int r = 0; r < rends.Length; r++)
+            {
+                if (rends[r] == null) continue;
+                string n = rends[r].gameObject.name;
+                bool isHead = n.IndexOf("Headlight", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool isTail = !isHead && (n.IndexOf("Taillight", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                          n.IndexOf("BrakeLight", StringComparison.OrdinalIgnoreCase) >= 0);
+                if (!isHead && !isTail) continue;
+
+                // Enable _EMISSION keyword once at cache build so hot-path toggles never allocate sharedMaterials arrays
+                Material[] mats = rends[r].sharedMaterials;
+                for (int m = 0; m < mats.Length; m++)
+                {
+                    if (mats[m] != null && !mats[m].IsKeywordEnabled("_EMISSION"))
+                        mats[m].EnableKeyword("_EMISSION");
+                }
+                if (isHead) cached.HeadlightRenderers.Add(rends[r]);
+                else cached.TaillightRenderers.Add(rends[r]);
+            }
+
+            Transform[] allT = go.GetComponentsInChildren<Transform>(true);
+            for (int t = 0; t < allT.Length; t++)
+            {
+                if (allT[t] == null || allT[t] == go.transform) continue;
+                string n = allT[t].name;
+                if (n.IndexOf("Wheel", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                    n.IndexOf("Steering", StringComparison.OrdinalIgnoreCase) < 0 &&
+                    allT[t].GetComponent<WheelCollider>() == null)
+                {
+                    cached.WheelTransforms.Add(allT[t]);
                 }
             }
 
-            return false;
+            _visualCache[go] = cached;
+            return cached;
         }
 
         private void UpdateAgentNightHeadlights(ActiveAgent agent, bool isNight)
@@ -447,39 +516,11 @@ namespace OurWorld.World
 
             if (agent.HeadlightRenderers == null)
             {
-                agent.HeadlightRenderers = new List<Renderer>(4);
-                agent.TaillightRenderers = new List<Renderer>(4);
-                agent.WheelTransforms = new List<Transform>(4);
-                agent.BodyVisual = agent.Go.transform.Find("VisualRoot") ?? agent.Go.transform.Find("Body");
-
-                Renderer[] rends = agent.Go.GetComponentsInChildren<Renderer>(true);
-                for (int r = 0; r < rends.Length; r++)
-                {
-                    if (rends[r] == null) continue;
-                    string n = rends[r].gameObject.name;
-                    if (n.IndexOf("Headlight", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        agent.HeadlightRenderers.Add(rends[r]);
-                    }
-                    else if (n.IndexOf("Taillight", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                             n.IndexOf("BrakeLight", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        agent.TaillightRenderers.Add(rends[r]);
-                    }
-                }
-
-                Transform[] allT = agent.Go.GetComponentsInChildren<Transform>(true);
-                for (int t = 0; t < allT.Length; t++)
-                {
-                    if (allT[t] == null || allT[t] == agent.Go.transform) continue;
-                    string n = allT[t].name;
-                    if (n.IndexOf("Wheel", StringComparison.OrdinalIgnoreCase) >= 0 &&
-                        n.IndexOf("Steering", StringComparison.OrdinalIgnoreCase) < 0 &&
-                        allT[t].GetComponent<WheelCollider>() == null)
-                    {
-                        agent.WheelTransforms.Add(allT[t]);
-                    }
-                }
+                CachedVehicleVisuals vis = GetOrBuildVisuals(agent.Go);
+                agent.HeadlightRenderers = vis.HeadlightRenderers;
+                agent.TaillightRenderers = vis.TaillightRenderers;
+                agent.WheelTransforms = vis.WheelTransforms;
+                agent.BodyVisual = vis.BodyVisual;
             }
 
             agent.LightsInit = true;
@@ -490,17 +531,6 @@ namespace OurWorld.World
             {
                 Renderer rend = agent.HeadlightRenderers[r];
                 if (rend == null) continue;
-                if (isNight)
-                {
-                    Material[] mats = rend.sharedMaterials;
-                    for (int m = 0; m < mats.Length; m++)
-                    {
-                        if (mats[m] != null && !mats[m].IsKeywordEnabled("_EMISSION"))
-                        {
-                            mats[m].EnableKeyword("_EMISSION");
-                        }
-                    }
-                }
                 rend.GetPropertyBlock(_lightMpb);
                 _lightMpb.SetColor(EmissionColorId, col);
                 rend.SetPropertyBlock(_lightMpb);
@@ -522,17 +552,6 @@ namespace OurWorld.World
             {
                 Renderer rend = agent.TaillightRenderers[r];
                 if (rend == null) continue;
-                if (braking || isNight)
-                {
-                    Material[] mats = rend.sharedMaterials;
-                    for (int m = 0; m < mats.Length; m++)
-                    {
-                        if (mats[m] != null && !mats[m].IsKeywordEnabled("_EMISSION"))
-                        {
-                            mats[m].EnableKeyword("_EMISSION");
-                        }
-                    }
-                }
                 rend.GetPropertyBlock(_lightMpb);
                 _lightMpb.SetColor(EmissionColorId, tailCol);
                 rend.SetPropertyBlock(_lightMpb);
@@ -635,14 +654,28 @@ namespace OurWorld.World
                     }
                 }
                 float cruise = cruiseSpeed * UnityEngine.Random.Range(0.85f, 1.12f);
-                _activeAgents.Add(new ActiveAgent
-                {
-                    Go = go,
-                    Rb = trafficRb,
-                    WaypointIndex = nextIdx,
-                    TargetCruiseSpeed = cruise,
-                    CurrentSpeed = cruise * 0.5f
-                });
+                CachedVehicleVisuals vis = GetOrBuildVisuals(go);
+                if (vis.BodyVisual != null) vis.BodyVisual.localRotation = Quaternion.identity;
+
+                ActiveAgent recycled = _agentPool.Count > 0 ? _agentPool.Pop() : new ActiveAgent();
+                recycled.Go = go;
+                recycled.Rb = trafficRb;
+                recycled.WaypointIndex = nextIdx;
+                recycled.TargetCruiseSpeed = cruise;
+                recycled.CurrentSpeed = cruise * 0.5f;
+                recycled.PrevSpeed = recycled.CurrentSpeed;
+                recycled.BlockedByPlayerSeconds = 0f;
+                recycled.HornCooldown = 0f;
+                recycled.BodyPitch = 0f;
+                recycled.RainSprayTimer = 0f;
+                recycled.HeadlightRenderers = vis.HeadlightRenderers;
+                recycled.TaillightRenderers = vis.TaillightRenderers;
+                recycled.WheelTransforms = vis.WheelTransforms;
+                recycled.BodyVisual = vis.BodyVisual;
+                recycled.LightsInit = false;
+                recycled.LastNightLightState = false;
+                recycled.LastBrakingLightState = false;
+                _activeAgents.Add(recycled);
                 return;
             }
         }

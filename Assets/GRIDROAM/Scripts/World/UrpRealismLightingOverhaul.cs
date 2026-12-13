@@ -588,7 +588,7 @@ namespace OurWorld.World
                     Mat = mat,
                     DryColor = dryCol,
                     DrySmoothness = drySm,
-                    WetSmoothness = isRoad ? 0.88f : 0.72f,
+                    WetSmoothness = isRoad ? 0.69f : 0.62f,
                     WetDarken = isRoad ? 0.58f : 0.74f
                 });
             }

@@ -43,6 +43,7 @@ namespace OurWorld.World
         private FarmCropType _crop = FarmCropType.None;
         private float _growthProgress; // 0..1
         private bool _isWatered;
+        private bool _isFertilized;
         private int _builtVisualStage = -1;
         private FarmCropType _builtVisualCrop = FarmCropType.None;
         private float _saveSyncTimer;
@@ -63,11 +64,14 @@ namespace OurWorld.World
         private static Material _strawberryMat;
         private static Material _sunflowerPetalMat;
         private static Material _sunflowerCoreMat;
+        private static Material _wheatMat;
+        private static Material _eggplantMat;
         private static Material _haloMat;
 
         public string PlotId => _plotId;
         public FarmCropType CurrentCrop => _crop;
         public bool IsWatered => _isWatered;
+        public bool IsFertilized => _isFertilized;
         public bool IsRipe => _crop != FarmCropType.None && _growthProgress >= 0.999f;
         public float GrowthProgress => _growthProgress;
 
@@ -135,9 +139,10 @@ namespace OurWorld.World
         private void LoadFromSave()
         {
             FarmPlotSaveEntry entry = FarmEconomyManager.GetOrCreatePlotEntry(_plotId);
-            _crop = (FarmCropType)Mathf.Clamp(entry.cropType, 0, 4);
+            _crop = (FarmCropType)Mathf.Clamp(entry.cropType, 0, 6);
             _growthProgress = Mathf.Clamp01(entry.growthProgress);
             _isWatered = entry.isWatered;
+            _isFertilized = entry.isFertilized;
             _tendCount = Mathf.Max(0, entry.tendCount);
 
             long now = DateTime.UtcNow.Ticks;
@@ -155,12 +160,13 @@ namespace OurWorld.World
             if (_crop == FarmCropType.None || _growthProgress >= 1f || seconds <= 0.0) return;
             seconds = Math.Min(seconds, MaxCatchUpSeconds);
             FarmCropSpec spec = FarmEconomyManager.GetCropSpec(_crop);
-            // Watered crops grow at full speed (1.35x in refreshing rain); dry crops crawl at 0.18x
+            // Watered crops grow at full speed (1.35x in rain, +55% with organic fertilizer); dry crops crawl at 0.18x
             double speedMult = _isWatered ? (raining ? 1.35 : 1.0) : 0.18;
+            if (_isFertilized) speedMult *= 1.55;
             _growthProgress = Mathf.Clamp01(_growthProgress + (float)(seconds * speedMult / Math.Max(8.0, spec.GrowSeconds)));
         }
 
-        /// <summary>Real-time seconds until ripe at the current watering state.</summary>
+        /// <summary>Real-time seconds until ripe at the current watering &amp; fertilizer state.</summary>
         public double SecondsUntilRipe
         {
             get
@@ -168,6 +174,7 @@ namespace OurWorld.World
                 if (_crop == FarmCropType.None || _growthProgress >= 0.999f) return 0.0;
                 FarmCropSpec spec = FarmEconomyManager.GetCropSpec(_crop);
                 double speedMult = _isWatered ? 1.0 : 0.18;
+                if (_isFertilized) speedMult *= 1.55;
                 return (1.0 - _growthProgress) * Math.Max(8.0, spec.GrowSeconds) / speedMult;
             }
         }
@@ -178,6 +185,7 @@ namespace OurWorld.World
             entry.cropType = (int)_crop;
             entry.growthProgress = _growthProgress;
             entry.isWatered = _isWatered;
+            entry.isFertilized = _isFertilized;
             entry.tendCount = _tendCount;
             entry.lastTickUtc = _lastTickUtc > 0 ? _lastTickUtc : DateTime.UtcNow.Ticks;
             if (persistDisk && SaveManager.Instance != null)
@@ -318,10 +326,12 @@ namespace OurWorld.World
                     PlayerActionKind.FarmHarvest,
                     onClimax: () =>
                     {
-                        int yieldCount = Random.value < 0.25f ? 2 : 1;
+                        bool golden = Random.value < FarmEconomyManager.GetGoldenHarvestChance(_isFertilized);
+                        int yieldCount = golden ? 2 : 1;
                         _crop = FarmCropType.None;
                         _growthProgress = 0f;
                         _isWatered = false;
+                        _isFertilized = false;
                         _tendCount = 0;
 
                         SaveToEntry(persistDisk: false);
@@ -329,11 +339,16 @@ namespace OurWorld.World
                         RefreshSoilAndVisuals(force: true);
                         RefreshPrompt();
 
-                        GameFeelAudio.PlayCoinChime();
-                        GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.65f, spec.FruitColor, count: 14, spread: 0.55f);
-                        mode.RaiseStatusMessage(IsEn
-                            ? $"Harvested +{yieldCount} fresh {cropName}! Sell at Farm Market or Selman Market."
-                            : $"+{yieldCount} taze {cropName} hasat edildi! Köy Tezgâhı veya Selman Bakkal'da satabilirsin.");
+                        if (golden) GameFeelAudio.PlayMilestoneFanfare();
+                        else GameFeelAudio.PlayCoinChime();
+                        GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.65f, golden ? new Color(1f, 0.85f, 0.22f) : spec.FruitColor, count: golden ? 22 : 14, spread: 0.60f);
+                        mode.RaiseStatusMessage(golden
+                            ? (IsEn
+                                ? $"★ GOLDEN HARVEST! +{yieldCount} organic {cropName}!"
+                                : $"★ ALTIN HASAT! +{yieldCount} organik {cropName} toplandı!")
+                            : (IsEn
+                                ? $"Harvested +{yieldCount} fresh {cropName}! Process at Workshop or sell at Market."
+                                : $"+{yieldCount} taze {cropName} hasat edildi! Atölyede işle veya Köy Tezgâhında sat."));
                     },
                     startStatus: IsEn ? $"Harvesting {cropName}..." : $"{cropName} hasat ediliyor...");
                 return;
@@ -364,8 +379,37 @@ namespace OurWorld.World
                 return;
             }
 
-            // 4. Growing & watered -> Gentle tend (+10% growth, at most MaxTendsPerCrop times per crop)
+            // 4. Growing & watered -> Apply Organic Fertilizer if in stock and not yet fertilized!
             string tendName = FarmEconomyManager.GetCropName(_crop);
+            SaveData d = FarmEconomyManager.Data;
+            if (!_isFertilized && d != null && d.invFertilizer > 0)
+            {
+                PlayerActionAnimator.Play(
+                    mode,
+                    transform,
+                    PlayerActionKind.FarmPlantAndDig,
+                    onClimax: () =>
+                    {
+                        if (d.invFertilizer <= 0) return;
+                        d.invFertilizer--;
+                        _isFertilized = true;
+                        _growthProgress = Mathf.Min(1f, _growthProgress + 0.14f);
+                        SaveToEntry(persistDisk: true);
+                        RefreshSoilAndVisuals(force: false);
+                        RefreshPrompt();
+                        FarmEconomyManager.RaiseFarmDataChanged();
+
+                        GameFeelAudio.PlayCoinChime();
+                        GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.5f, new Color(0.98f, 0.84f, 0.24f), count: 14, spread: 0.45f);
+                        mode.RaiseStatusMessage(IsEn
+                            ? $"Applied Organic Fertilizer to {tendName}! (+55% growth speed & high 2x Golden Harvest chance)"
+                            : $"{tendName} gübrelendi! (+%55 büyüme hızı ve yüksek 2x Altın Hasat şansı)");
+                    },
+                    startStatus: IsEn ? $"Fertilizing {tendName}..." : $"{tendName} gübreleniyor...");
+                return;
+            }
+
+            // 5. Gentle hand tend (+10% growth, at most MaxTendsPerCrop times per crop)
             if (_tendCount >= MaxTendsPerCrop)
             {
                 string left = FarmEconomyManager.FormatDuration(SecondsUntilRipe, IsEn);
@@ -459,6 +503,32 @@ namespace OurWorld.World
                 return;
             }
 
+            // Wheat: lush golden stalks swaying in the breeze!
+            if (_crop == FarmCropType.Wheat)
+            {
+                float h = stage == 2 ? 0.34f : 0.62f;
+                Material stalkMat = stage == 2 ? _leafMat : _wheatMat;
+                for (int s = 0; s < 5; s++)
+                {
+                    float ang = s * 1.25f;
+                    float rad = 0.10f;
+                    AddPart(cluster.transform, PrimitiveType.Cylinder,
+                        new Vector3(Mathf.Cos(ang) * rad, h * 0.5f, Mathf.Sin(ang) * rad),
+                        new Vector3(0.035f, h * 0.5f, 0.035f),
+                        Quaternion.Euler(Mathf.Sin(ang) * 8f, 0f, Mathf.Cos(ang) * 8f),
+                        stalkMat);
+                    if (stage == 3)
+                    {
+                        AddPart(cluster.transform, PrimitiveType.Capsule,
+                            new Vector3(Mathf.Cos(ang) * (rad + 0.03f), h + 0.04f, Mathf.Sin(ang) * (rad + 0.03f)),
+                            new Vector3(0.06f, 0.11f, 0.06f),
+                            Quaternion.Euler(14f, s * 72f, 0f),
+                            _wheatMat);
+                    }
+                }
+                return;
+            }
+
             bool isSunflower = _crop == FarmCropType.Sunflower;
             float bushScale = stage == 2 ? 0.68f : 1.02f;
 
@@ -481,6 +551,10 @@ namespace OurWorld.World
                     else if (_crop == FarmCropType.Strawberry)
                     {
                         OurWorldModelLibrary.TintMaterialByKeyword(cropFbx, "TomatoRed", new Color(0.96f, 0.16f, 0.36f));
+                    }
+                    else if (_crop == FarmCropType.Eggplant)
+                    {
+                        OurWorldModelLibrary.TintMaterialByKeyword(cropFbx, "TomatoRed", new Color(0.38f, 0.12f, 0.50f));
                     }
                 }
                 return;
@@ -564,9 +638,20 @@ namespace OurWorld.World
                 int pct = Mathf.RoundToInt(_growthProgress * 100f);
                 string name = FarmEconomyManager.GetCropName(_crop);
                 string left = FarmEconomyManager.FormatDuration(SecondsUntilRipe, isEn);
-                _trigger.SetCustomPrompt(_tendCount < MaxTendsPerCrop
-                    ? (isEn ? $"Tend {name} ({pct}% · {left})" : $"{name} Bakımı (%{pct} · {left})")
-                    : (isEn ? $"{name} growing · {left}" : $"{name} büyüyor · {left}"));
+                string fertTag = _isFertilized ? " ★" : string.Empty;
+                bool canFertilize = !_isFertilized && FarmEconomyManager.Data != null && FarmEconomyManager.Data.invFertilizer > 0;
+                if (canFertilize)
+                {
+                    _trigger.SetCustomPrompt(isEn
+                        ? $"Fertilize {name} ({pct}% · +55% speed)"
+                        : $"{name} Gübrele (%{pct} · +%55 hız)");
+                }
+                else
+                {
+                    _trigger.SetCustomPrompt(_tendCount < MaxTendsPerCrop
+                        ? (isEn ? $"Tend {name}{fertTag} ({pct}% · {left})" : $"{name}{fertTag} Bakımı (%{pct} · {left})")
+                        : (isEn ? $"{name}{fertTag} growing · {left}" : $"{name}{fertTag} büyüyor · {left}"));
+                }
             }
         }
 
@@ -583,6 +668,8 @@ namespace OurWorld.World
             _strawberryMat = MakeMat(lit, "MAT_Farm_Strawberry", new Color(0.96f, 0.16f, 0.34f), 0.55f);
             _sunflowerPetalMat = MakeMat(lit, "MAT_Farm_SunflowerPetal", new Color(0.99f, 0.82f, 0.12f), 0.30f);
             _sunflowerCoreMat = MakeMat(lit, "MAT_Farm_SunflowerCore", new Color(0.28f, 0.16f, 0.08f), 0.15f);
+            _wheatMat = MakeMat(lit, "MAT_Farm_Wheat", new Color(0.92f, 0.76f, 0.28f), 0.25f);
+            _eggplantMat = MakeMat(lit, "MAT_Farm_Eggplant", new Color(0.36f, 0.12f, 0.48f), 0.70f);
 
             _haloMat = new Material(unlit) { name = "MAT_Farm_RipeHalo" };
             if (_haloMat.HasProperty("_BaseColor")) _haloMat.SetColor("_BaseColor", new Color(1.0f, 0.88f, 0.30f, 1f));

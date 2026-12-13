@@ -296,7 +296,10 @@ namespace OurWorld.World
             if (!IsOwned(idx)) return 0;
             int lv = GetLevel(idx);
             int staff = GetStaffCount(idx);
-            return Mathf.RoundToInt(Catalog[idx].BaseIncomePerHour * (0.65f + lv * 0.35f) * (1f + staff * 0.45f) * ProgressionGoals.BusinessIncomeMult);
+            // Farm-to-Business Fresh Supply Synergy: owning Farm Dairy or Kettle boosts Cafe & Döner revenue by +15%!
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            float farmSynergy = (idx <= 1 && d != null && (d.hasDairyMachine || d.hasKettleMachine)) ? 1.15f : 1.0f;
+            return Mathf.RoundToInt(Catalog[idx].BaseIncomePerHour * (0.65f + lv * 0.35f) * (1f + staff * 0.45f) * farmSynergy * ProgressionGoals.BusinessIncomeMult);
         }
 
         public static int GetTotalHourlyPassiveIncome()
@@ -358,6 +361,7 @@ namespace OurWorld.World
             d.businessLevels.Add(1);
             d.businessStaffCounts.Add(0);
             if (d.lastBusinessIncomeUtc <= 0) d.lastBusinessIncomeUtc = DateTime.UtcNow.Ticks;
+            BankEconomyService.AdjustCreditScore(25);
             sm.Save();
 
             RefreshWorldVisuals();
@@ -383,6 +387,7 @@ namespace OurWorld.World
             int pos = sm.Data.ownedBusinessIds.IndexOf(Catalog[idx].Id);
             while (sm.Data.businessLevels.Count <= pos) sm.Data.businessLevels.Add(1);
             sm.Data.businessLevels[pos] = lv + 1;
+            BankEconomyService.AdjustCreditScore(15);
             sm.Save();
             RefreshWorldVisuals();
             GameFeelAudio.PlayCoinChime();

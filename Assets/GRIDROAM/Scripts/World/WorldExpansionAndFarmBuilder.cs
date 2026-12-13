@@ -241,9 +241,12 @@ namespace OurWorld.World
                 Vector3 p = _lakeSurface.localPosition;
                 p.y = 0.04f + Mathf.Sin(Time.time * 1.4f) * 0.018f;
                 _lakeSurface.localPosition = p;
-                if (_lakeWaterMat != null && _lakeWaterMat.HasProperty("_BaseMap"))
+                if (_lakeWaterMat != null)
                 {
-                    _lakeWaterMat.SetTextureOffset("_BaseMap", new Vector2(Time.time * 0.022f, Time.time * 0.015f));
+                    if (_lakeWaterMat.HasProperty("_BaseMap"))
+                        _lakeWaterMat.SetTextureOffset("_BaseMap", new Vector2(Time.time * 0.016f, Time.time * 0.011f));
+                    if (_lakeWaterMat.HasProperty("_BumpMap"))
+                        _lakeWaterMat.SetTextureOffset("_BumpMap", new Vector2(-Time.time * 0.024f, Time.time * 0.019f));
                 }
             }
 
@@ -548,37 +551,102 @@ namespace OurWorld.World
             AssignAlbedoTexture(_hillFarMat, hillFarTex, new Vector2(2f, 1f));
             DisableDistantSpecular(_hillNearMat);
             DisableDistantSpecular(_hillFarMat);
-            _roadCountryMat = MakeMat(lit, "MAT_Exp_CountryRoad", new Color(0.30f, 0.29f, 0.27f), 0.18f);
-            _stonePathMat = MakeMat(lit, "MAT_Exp_StonePath", new Color(0.68f, 0.64f, 0.56f), 0.16f);
-            _woodTimberMat = MakeMat(lit, "MAT_Exp_WoodDark", new Color(0.42f, 0.26f, 0.14f), 0.15f);
-            _woodLightMat = MakeMat(lit, "MAT_Exp_WoodLight", new Color(0.68f, 0.48f, 0.28f), 0.18f);
-            _barnRedMat = MakeMat(lit, "MAT_Exp_BarnRed", new Color(0.72f, 0.19f, 0.16f), 0.20f);
-            _roofTileMat = MakeMat(lit, "MAT_Exp_RoofTile", new Color(0.62f, 0.24f, 0.14f), 0.22f);
-            _whiteTrimMat = MakeMat(lit, "MAT_Exp_WhiteTrim", new Color(0.94f, 0.93f, 0.90f), 0.25f);
+            _roadCountryMat = MakeMat(lit, "MAT_Exp_CountryRoad", new Color(0.76f, 0.75f, 0.73f), 0.18f);
+            BindThemePbr(_roadCountryMat, "hamidiye_asphalt_albedo", "hamidiye_asphalt_normal", new Vector2(14f, 2f), 0.65f);
+            _stonePathMat = MakeMat(lit, "MAT_Exp_StonePath", new Color(0.86f, 0.83f, 0.78f), 0.22f);
+            BindThemePbr(_stonePathMat, "ph_cobblestone_albedo", "ph_cobblestone_normal", new Vector2(4f, 14f), 0.75f);
+            _woodTimberMat = MakeMat(lit, "MAT_Exp_WoodDark", new Color(0.58f, 0.44f, 0.30f), 0.20f);
+            BindThemePbr(_woodTimberMat, "wood_oak_albedo", "wood_oak_normal", new Vector2(2f, 2f), 0.70f);
+            _woodLightMat = MakeMat(lit, "MAT_Exp_WoodLight", new Color(0.84f, 0.70f, 0.54f), 0.24f);
+            BindThemePbr(_woodLightMat, "ph_woodplanks_albedo", "ph_woodplanks_normal", new Vector2(4f, 2f), 0.75f);
+            _barnRedMat = MakeMat(lit, "MAT_Exp_BarnRed", new Color(0.72f, 0.22f, 0.18f), 0.20f);
+            BindThemePbr(_barnRedMat, "facade_plaster_weathered_albedo", "ph_plaster_normal", new Vector2(2f, 2f), 0.55f);
+            _roofTileMat = MakeMat(lit, "MAT_Exp_RoofTile", new Color(0.86f, 0.76f, 0.70f), 0.24f);
+            BindThemePbr(_roofTileMat, "ph_rooftiles_albedo", "ph_rooftiles_normal", new Vector2(4f, 3f), 0.80f);
+            _whiteTrimMat = MakeMat(lit, "MAT_Exp_WhiteTrim", new Color(0.92f, 0.90f, 0.86f), 0.24f);
             _drySoilMat = MakeMat(lit, "MAT_Exp_DrySoil", new Color(0.48f, 0.34f, 0.20f), 0.06f);
             _wetSoilMat = MakeMat(lit, "MAT_Exp_WetSoil", new Color(0.24f, 0.15f, 0.08f), 0.35f);
             _hayGoldMat = MakeMat(lit, "MAT_Exp_HayGold", new Color(0.86f, 0.72f, 0.30f), 0.10f);
-            _pineDarkMat = MakeMat(lit, "MAT_Exp_PineDark", new Color(0.12f, 0.34f, 0.16f), 0.12f);
-            _leafBrightMat = MakeMat(lit, "MAT_Exp_LeafBright", new Color(0.22f, 0.54f, 0.20f), 0.16f);
-            _blossomPinkMat = MakeMat(lit, "MAT_Exp_BlossomPink", new Color(0.95f, 0.60f, 0.74f), 0.22f);
-            _flowerRedMat = MakeMat(lit, "MAT_Exp_FlowerRed", new Color(0.92f, 0.20f, 0.22f), 0.28f);
-            _flowerYellowMat = MakeMat(lit, "MAT_Exp_FlowerYellow", new Color(0.98f, 0.82f, 0.18f), 0.28f);
-            _flowerPurpleMat = MakeMat(lit, "MAT_Exp_FlowerPurple", new Color(0.64f, 0.34f, 0.88f), 0.28f);
-            _lakeWaterMat = MakeMat(lit, "MAT_Exp_LakeWater", new Color(0.22f, 0.70f, 0.82f, 0.64f), 0.92f);
+            _pineDarkMat = MakeMat(lit, "MAT_Exp_PineDark", new Color(0.14f, 0.32f, 0.17f), 0.12f);
+            _leafBrightMat = MakeMat(lit, "MAT_Exp_LeafBright", new Color(0.24f, 0.48f, 0.21f), 0.16f);
+            _blossomPinkMat = MakeMat(lit, "MAT_Exp_BlossomPink", new Color(0.90f, 0.62f, 0.72f), 0.22f);
+            _flowerRedMat = MakeMat(lit, "MAT_Exp_FlowerRed", new Color(0.88f, 0.22f, 0.22f), 0.26f);
+            _flowerYellowMat = MakeMat(lit, "MAT_Exp_FlowerYellow", new Color(0.94f, 0.78f, 0.20f), 0.26f);
+            _flowerPurpleMat = MakeMat(lit, "MAT_Exp_FlowerPurple", new Color(0.62f, 0.36f, 0.84f), 0.26f);
+
+            // Realistic URP Lake Water: deep natural Istanbul pond teal-blue, crisp sky specular, dual-scroll ripple normal map!
+            _lakeWaterMat = MakeMat(lit, "MAT_Exp_LakeWater", new Color(0.09f, 0.32f, 0.42f, 0.82f), 0.95f);
             if (_lakeWaterMat != null)
             {
+                if (_lakeWaterMat.HasProperty("_Metallic")) _lakeWaterMat.SetFloat("_Metallic", 0.18f);
                 if (_lakeWaterMat.HasProperty("_Surface")) _lakeWaterMat.SetFloat("_Surface", 1f);
                 if (_lakeWaterMat.HasProperty("_SrcBlend")) _lakeWaterMat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
                 if (_lakeWaterMat.HasProperty("_DstBlend")) _lakeWaterMat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
                 if (_lakeWaterMat.HasProperty("_ZWrite")) _lakeWaterMat.SetInt("_ZWrite", 0);
                 _lakeWaterMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                 _lakeWaterMat.renderQueue = (int)RenderQueue.Transparent;
+                Texture2D lakeNormal = BuildLakeRippleNormalMap(128);
+                if (_lakeWaterMat.HasProperty("_BumpMap"))
+                {
+                    _lakeWaterMat.SetTexture("_BumpMap", lakeNormal);
+                    _lakeWaterMat.SetTextureScale("_BumpMap", new Vector2(16f, 12f));
+                    if (_lakeWaterMat.HasProperty("_BumpScale")) _lakeWaterMat.SetFloat("_BumpScale", 0.65f);
+                    _lakeWaterMat.EnableKeyword("_NORMALMAP");
+                }
             }
             Texture2D lakeTex = BuildLakeRippleTexture(128);
-            AssignAlbedoTexture(_lakeWaterMat, lakeTex, new Vector2(10f, 10f));
-            _sandShoreMat = MakeMat(lit, "MAT_Exp_SandShore", new Color(0.78f, 0.72f, 0.56f), 0.14f);
+            AssignAlbedoTexture(_lakeWaterMat, lakeTex, new Vector2(12f, 10f));
+            _sandShoreMat = MakeMat(lit, "MAT_Exp_SandShore", new Color(0.86f, 0.82f, 0.72f), 0.16f);
+            BindThemePbr(_sandShoreMat, "ph_sand_albedo", "ph_sand_normal", new Vector2(8f, 8f), 0.65f);
             _tractorRedMat = MakeMat(lit, "MAT_Exp_TractorRed", new Color(0.84f, 0.18f, 0.14f), 0.65f);
             _darkMetalMat = MakeMat(lit, "MAT_Exp_DarkMetal", new Color(0.18f, 0.19f, 0.21f), 0.45f);
+            BindThemePbr(_meadowMat, "ph_grass_albedo", "ph_grass_normal", new Vector2(22f, 22f), 0.50f);
+        }
+
+        private static void BindThemePbr(Material m, string albedoName, string normalName, Vector2 tiling, float bumpScale = 0.7f)
+        {
+            if (m == null) return;
+            if (!string.IsNullOrEmpty(albedoName))
+            {
+                Texture2D alb = Resources.Load<Texture2D>("OurWorldTheme/Textures/" + albedoName);
+                if (alb != null) AssignAlbedoTexture(m, alb, tiling);
+            }
+            if (!string.IsNullOrEmpty(normalName) && m.HasProperty("_BumpMap"))
+            {
+                Texture2D nrm = Resources.Load<Texture2D>("OurWorldTheme/Textures/" + normalName);
+                if (nrm != null)
+                {
+                    m.SetTexture("_BumpMap", nrm);
+                    m.SetTextureScale("_BumpMap", tiling);
+                    if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", bumpScale);
+                    m.EnableKeyword("_NORMALMAP");
+                }
+            }
+        }
+
+        private Texture2D BuildLakeRippleNormalMap(int size)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true, true);
+            tex.wrapMode = TextureWrapMode.Repeat;
+            tex.filterMode = FilterMode.Bilinear;
+            Color[] cols = new Color[size * size];
+            float inv = 1f / size;
+            for (int y = 0; y < size; y++)
+            {
+                float v = y * inv * Mathf.PI * 2f;
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x * inv * Mathf.PI * 2f;
+                    // Seamless multi-wave normal derivative for natural wind ripples on lake water
+                    float dx = Mathf.Cos(u * 2f + v) * 0.28f + Mathf.Cos(u * 5f - v * 3f) * 0.18f + Mathf.Cos(u * 9f + v * 6f) * 0.08f;
+                    float dy = Mathf.Sin(v * 3f - u * 2f) * 0.28f + Mathf.Sin(v * 6f + u * 4f) * 0.16f + Mathf.Sin(v * 10f - u * 5f) * 0.08f;
+                    Vector3 n = new Vector3(-dx, -dy, 1f).normalized;
+                    cols[y * size + x] = new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f);
+                }
+            }
+            tex.SetPixels(cols);
+            tex.Apply(true, true);
+            return tex;
         }
 
         private static void DisableDistantSpecular(Material m)
@@ -973,6 +1041,8 @@ namespace OurWorld.World
             BuildFarmOrderBoard(_farmRoot, new Vector3(151.5f, 0f, -5.9f));
             BuildFarmKettle(_farmRoot, new Vector3(157.5f, 0f, -5.5f));
             BuildFarmDairy(_farmRoot, new Vector3(164f, 0f, -5.5f));
+            BuildFarmMill(_farmRoot, new Vector3(170.5f, 0f, -5.5f));
+            BuildFarmLoom(_farmRoot, new Vector3(177.0f, 0f, -5.5f));
 
             // --- 12 RAISED FARM PLOTS (2 rows x 6 beds, x = 152..177, z = +11.5 & +17.5) ---
             int plotIdx = 1;
@@ -1226,6 +1296,41 @@ namespace OurWorld.World
             TextMesh label = CreateWorkshopLabel(d, new Vector3(0f, 2.7f, -0.7f), 0.036f, new Color(0.18f, 0.30f, 0.55f));
             GameObject glow = CreateReadyGlow(d, new Vector3(0f, 3.35f, 0.2f));
             FinishWorkshopObject(d, InteractableKind.FarmMachine, "aydos_farm_dairy", false, FarmMachineKind.Dairy, label, glow);
+        }
+
+        private void BuildFarmMill(Transform parent, Vector3 pos)
+        {
+            Transform m = BeginWorkshopObject(parent, "FarmStoneMill", pos);
+            // Stone grinding platform + millstone wheel + flour sacks + golden oil press barrel
+            CreateBox("Base", m, new Vector3(0f, 0.42f, 0f), new Vector3(2.2f, 0.84f, 1.5f), _stonePathMat, collider: true);
+            CreateCylinder("MillStoneBottom", m, new Vector3(-0.3f, 0.98f, 0f), new Vector3(1.15f, 0.16f, 1.15f), _stonePathMat, collider: false);
+            CreateCylinder("MillStoneTop", m, new Vector3(-0.3f, 1.24f, 0f), new Vector3(1.05f, 0.14f, 1.05f), _whiteTrimMat, collider: false);
+            CreateCylinder("PressBarrel", m, new Vector3(0.75f, 1.12f, -0.1f), new Vector3(0.55f, 0.34f, 0.55f), _hayGoldMat, collider: false);
+            CreateBox("FlourSack", m, new Vector3(-1.35f, 0.36f, -0.2f), new Vector3(0.48f, 0.72f, 0.44f), _whiteTrimMat, collider: false);
+            CreateBox("PostL", m, new Vector3(-1.15f, 1.35f, 0.65f), new Vector3(0.14f, 2.7f, 0.14f), _woodTimberMat, collider: false);
+            CreateBox("PostR", m, new Vector3( 1.15f, 1.35f, 0.65f), new Vector3(0.14f, 2.7f, 0.14f), _woodTimberMat, collider: false);
+            CreateBox("Canopy", m, new Vector3(0f, 2.72f, 0.15f), new Vector3(2.7f, 0.14f, 1.6f), _roofTileMat, collider: false).transform.localRotation = Quaternion.Euler(-10f, 0f, 0f);
+            TextMesh label = CreateWorkshopLabel(m, new Vector3(0f, 2.25f, -0.35f), 0.035f, new Color(1f, 0.92f, 0.62f));
+            GameObject glow = CreateReadyGlow(m, new Vector3(0f, 3.15f, 0f));
+            FinishWorkshopObject(m, InteractableKind.FarmMachine, "aydos_farm_mill", false, FarmMachineKind.Mill, label, glow);
+        }
+
+        private void BuildFarmLoom(Transform parent, Vector3 pos)
+        {
+            Transform l = BeginWorkshopObject(parent, "FarmWeavingLoom", pos);
+            // Wooden Anatolian weaving loom with colorful crimson/gold rug in progress & wool yarn spools
+            CreateBox("Deck", l, new Vector3(0f, 0.12f, 0f), new Vector3(2.5f, 0.24f, 1.6f), _woodLightMat, collider: true);
+            CreateBox("FrameL", l, new Vector3(-0.95f, 1.25f, 0.15f), new Vector3(0.14f, 2.1f, 0.14f), _woodTimberMat, collider: true);
+            CreateBox("FrameR", l, new Vector3( 0.95f, 1.25f, 0.15f), new Vector3(0.14f, 2.1f, 0.14f), _woodTimberMat, collider: true);
+            CreateBox("TopBeam", l, new Vector3(0f, 2.25f, 0.15f), new Vector3(2.15f, 0.14f, 0.16f), _woodTimberMat, collider: false);
+            CreateBox("RugBody", l, new Vector3(0f, 1.28f, 0.15f), new Vector3(1.65f, 1.55f, 0.06f), _barnRedMat, collider: false);
+            CreateBox("RugMotif", l, new Vector3(0f, 1.32f, 0.11f), new Vector3(0.85f, 0.62f, 0.04f), _hayGoldMat, collider: false);
+            CreateCylinder("WoolSpoolA", l, new Vector3(-1.35f, 0.42f, -0.25f), new Vector3(0.32f, 0.24f, 0.32f), _whiteTrimMat, collider: false);
+            CreateCylinder("WoolSpoolB", l, new Vector3( 1.35f, 0.42f, -0.25f), new Vector3(0.32f, 0.24f, 0.32f), _flowerRedMat, collider: false);
+            CreateBox("Awning", l, new Vector3(0f, 2.68f, 0.15f), new Vector3(2.8f, 0.12f, 1.7f), _roofTileMat, collider: false).transform.localRotation = Quaternion.Euler(-10f, 0f, 0f);
+            TextMesh label = CreateWorkshopLabel(l, new Vector3(0f, 2.40f, -0.45f), 0.035f, new Color(1f, 0.90f, 0.72f));
+            GameObject glow = CreateReadyGlow(l, new Vector3(0f, 3.15f, 0f));
+            FinishWorkshopObject(l, InteractableKind.FarmMachine, "aydos_farm_loom", false, FarmMachineKind.Loom, label, glow);
         }
 
         private void BuildChickenCoopAndPasture(Transform parent)
@@ -1604,6 +1709,24 @@ namespace OurWorld.World
                 CreateCylinder($"PierPilingN_{p}", lakeRoot, new Vector3(px, -0.52f,  1.95f), new Vector3(0.22f, 1.42f, 0.22f), _woodTimberMat, collider: true);
                 CreateCylinder($"PierPilingS_{p}", lakeRoot, new Vector3(px, -0.52f, -1.95f), new Vector3(0.22f, 1.42f, 0.22f), _woodTimberMat, collider: true);
             }
+            // Pier timber side handrails & mooring trim (leaves west tip open for fishing)
+            CreateBox("PierRailN", lakeRoot, new Vector3(-175.0f, 0.92f,  1.95f), new Vector3(13.6f, 0.08f, 0.10f), _woodTimberMat, collider: false);
+            CreateBox("PierRailS", lakeRoot, new Vector3(-175.0f, 0.92f, -1.95f), new Vector3(13.6f, 0.08f, 0.10f), _woodTimberMat, collider: false);
+            CreateBox("PierCurbN", lakeRoot, new Vector3(-175.5f, 0.46f,  2.02f), new Vector3(15.0f, 0.08f, 0.14f), _woodTimberMat, collider: false);
+            CreateBox("PierCurbS", lakeRoot, new Vector3(-175.5f, 0.46f, -2.02f), new Vector3(15.0f, 0.08f, 0.14f), _woodTimberMat, collider: false);
+            // Natural stone embankment rocks around the lake shore for realistic terrain-to-water transition
+            Material rockMat = MakeMat(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"), "MAT_Exp_ShoreRock", new Color(0.76f, 0.78f, 0.72f), 0.20f);
+            BindThemePbr(rockMat, "ph_rock_moss_albedo", "ph_rock_moss_normal", new Vector2(2f, 2f), 0.85f);
+            for (int r = 0; r < 18; r++)
+            {
+                float ra = (r / 18f) * Mathf.PI * 2f;
+                if (Mathf.Cos(ra) > 0.78f && Mathf.Abs(Mathf.Sin(ra)) < 0.30f) continue; // Keep pier entrance clear
+                float rx = -198f + Mathf.Cos(ra) * (27.8f + (r % 3) * 0.9f);
+                float rz = Mathf.Sin(ra) * (20.6f + (r % 2) * 0.8f);
+                GameObject boulder = CreateSphere($"ShoreRock_{r}", lakeRoot, new Vector3(rx, 0.18f, rz),
+                    new Vector3(1.6f + (r % 3) * 0.45f, 0.65f + (r % 2) * 0.25f, 1.3f + (r % 4) * 0.3f), rockMat);
+                boulder.transform.localRotation = Quaternion.Euler(0f, r * 37f, 0f);
+            }
             SpawnFarmLantern(lakeRoot, new Vector3(-182.2f, 0.44f,  1.8f));
             SpawnFarmLantern(lakeRoot, new Vector3(-182.2f, 0.44f, -1.8f));
             CreateWorldSign(lakeRoot, "SULTANBEYLİ GÖLETİ", new Vector3(-166f, 0f, 4.8f), -90f, _woodTimberMat, new Color(0.14f, 0.56f, 0.68f));
@@ -1786,6 +1909,14 @@ namespace OurWorld.World
 
         private void SpawnPineTree(Transform parent, Vector3 pos, float scale)
         {
+            float yaw = Mathf.Abs(pos.x * 37f + pos.z * 19f) % 360f;
+            GameObject fbx = OurWorldModelLibrary.InstantiateModel("OW_AydosPineTree", parent, pos, Quaternion.Euler(0f, yaw, 0f));
+            if (fbx != null)
+            {
+                fbx.name = "AydosPine";
+                fbx.transform.localScale = Vector3.one * (scale * 0.95f);
+                return;
+            }
             Transform t = new GameObject("AydosPine").transform;
             t.SetParent(parent, false);
             t.position = pos;
@@ -1798,6 +1929,15 @@ namespace OurWorld.World
 
         private void SpawnBlossomTree(Transform parent, Vector3 pos, float scale)
         {
+            float yaw = Mathf.Abs(pos.x * 53f + pos.z * 29f) % 360f;
+            string model = ((int)Mathf.Abs(pos.x + pos.z) % 3 == 0) ? "OW_CypressTree" : "OW_PlaneTree";
+            GameObject fbx = OurWorldModelLibrary.InstantiateModel(model, parent, pos, Quaternion.Euler(0f, yaw, 0f));
+            if (fbx != null)
+            {
+                fbx.name = model == "OW_CypressTree" ? "IstanbulCypress" : "IstanbulPlaneTree";
+                fbx.transform.localScale = Vector3.one * (scale * 0.92f);
+                return;
+            }
             Transform t = new GameObject("SpringBlossomTree").transform;
             t.SetParent(parent, false);
             t.position = pos;

@@ -8,10 +8,10 @@ using UnityEngine.UI;
 namespace OurWorld.UI
 {
     /// <summary>
-    /// Farm workshop overlay (same look as <see cref="FarmPanelController"/>):
-    /// - left: Mandıra and Salça & Reçel Kazanı — set up, start recipes (queue of 3), collect finished goods
-    /// - right: three order-board slots — deliver a basket for a bonus, or skip it for a new one later
-    /// Timers are wall-clock based, so everything keeps running while the game is closed.
+    /// Farm Workshop &amp; Orders overlay:
+    /// - Left: 4 Machine tabs (Mandıra, Kazan, Değirmen &amp; Yağhane, Dokuma Tezgahı) with up to 4 multi-ingredient
+    ///   artisan recipes each, Collect/Setup button, and Machine Level Upgrade (Lv.1 → Lv.3).
+    /// - Right: Order Board with Streak Bonus (x1..x5 up to +40%) and Golden VIP Contracts (1.85x reward).
     /// </summary>
     public sealed class FarmWorkshopPanelController : MonoBehaviour
     {
@@ -20,19 +20,8 @@ namespace OurWorld.UI
         public static FarmWorkshopPanelController Instance { get; private set; }
         public bool IsOpen { get; private set; }
 
-        private const int MachineCount = 2;
-
-        private sealed class MachineUi
-        {
-            public FarmMachineKind Kind;
-            public Text Name;
-            public Text Status;
-            public readonly Button[] RecipeBtns = new Button[2];
-            public readonly Text[] RecipeLabels = new Text[2];
-            public readonly FarmItem[] RecipeOutputs = new FarmItem[2];
-            public Button ActionBtn;
-            public Text ActionLabel;
-        }
+        private const int MachineCount = 4;
+        private const int MaxRecipeSlots = 4;
 
         private sealed class OrderUi
         {
@@ -52,13 +41,29 @@ namespace OurWorld.UI
         private Text _prodHeader;
         private Text _orderHeader;
         private Text _footer;
-        private readonly MachineUi[] _machines = new MachineUi[MachineCount];
+
+        private FarmMachineKind _selectedMachine = FarmMachineKind.Dairy;
+        private readonly Button[] _machineTabBtns = new Button[MachineCount];
+        private readonly Image[] _machineTabBgs = new Image[MachineCount];
+        private readonly Text[] _machineTabLabels = new Text[MachineCount];
+
+        private Text _machNameText;
+        private Text _machStatusText;
+        private readonly Button[] _recipeBtns = new Button[MaxRecipeSlots];
+        private readonly Text[] _recipeLabels = new Text[MaxRecipeSlots];
+        private readonly FarmItem[] _recipeOutputs = new FarmItem[MaxRecipeSlots];
+        private Button _actionBtn;
+        private Text _actionLabel;
+        private Button _upgradeBtn;
+        private Text _upgradeLabel;
+
         private readonly OrderUi[] _orders = new OrderUi[FarmOrderManager.SlotCount];
         private readonly List<FarmRecipe> _recipeBuffer = new List<FarmRecipe>();
         private float _tick;
 
         private static readonly Color CardBg = new Color(0.102f, 0.148f, 0.228f, 0.95f);
         private static readonly Color CardReady = new Color(0.095f, 0.36f, 0.34f, 0.98f);
+        private static readonly Color CardVip = new Color(0.24f, 0.18f, 0.08f, 0.96f);
         private static readonly Color AccentTeal = new Color(0.14f, 0.74f, 0.66f, 1f);
         private static readonly Color AccentGold = new Color(0.98f, 0.78f, 0.28f, 1f);
         private static readonly Color TextLight = new Color(0.96f, 0.98f, 1f, 1f);
@@ -97,17 +102,18 @@ namespace OurWorld.UI
             if (Instance == this) Instance = null;
         }
 
-        public void Open(Focus focus = Focus.Production)
+        public void Open(Focus focus = Focus.Production, FarmMachineKind? initialMachine = null)
         {
             if (_panelRoot == null) BuildUi();
+            if (initialMachine.HasValue) _selectedMachine = initialMachine.Value;
             IsOpen = true;
             _panelRoot.SetActive(true);
             PlayerModeController.Instance?.SetModalLock(this, true);
             FarmOrderManager.EnsureOrders();
             RefreshAll();
             SetFooter(focus == Focus.Orders
-                ? (IsEn ? "Fill orders for more than the market pays." : "Siparişleri doldur, pazardan daha fazla kazan.")
-                : (IsEn ? "Machines and crops keep working while the game is closed." : "Makineler ve tarlalar oyun kapalıyken de çalışır."));
+                ? (IsEn ? "Deliver orders in a streak for up to +40% bonus!" : "Siparişleri seri teslim et, +%40'a kadar ekstra prim kazan!")
+                : (IsEn ? "Upgrade machines to Lv.3 for 1.75x speed, 5 queue slots & 25% bonus yield!" : "Makineleri Sv.3 yap: 1.75x hız, 5 sıra ve %25 bonus çift ürün!"));
             GameFeelAudio.PlayUiClick();
         }
 
@@ -134,8 +140,6 @@ namespace OurWorld.UI
         {
             if (_footer != null) _footer.text = msg ?? string.Empty;
         }
-
-        // ------------------------------------------------------------------ build
 
         private void BuildUi()
         {
@@ -172,10 +176,10 @@ namespace OurWorld.UI
             OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.34f));
 
             _titleText = CreateText("Title", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(36f, -24f), new Vector2(760f, 52f), 32, FontStyle.Bold, TextLight, TextAnchor.MiddleLeft);
+                new Vector2(36f, -22f), new Vector2(760f, 48f), 30, FontStyle.Bold, TextLight, TextAnchor.MiddleLeft);
 
             GameObject moneyPill = CreateRect("MoneyPill", card.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-98f, -26f), new Vector2(190f, 44f), new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.14f), OurWorldUiKit.PillSprite);
+                new Vector2(-98f, -24f), new Vector2(190f, 44f), new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.14f), OurWorldUiKit.PillSprite);
             OurWorldUiKit.AddHairlineBorder(moneyPill.transform, OurWorldUiKit.PillOutlineSprite, new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.36f));
             _moneyText = OurWorldUiKit.CreateStretchText("Money", moneyPill.transform, "₺ 0", 24, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
 
@@ -189,98 +193,110 @@ namespace OurWorld.UI
             RectTransform closeRt = (RectTransform)closeBtn.transform;
             closeRt.anchorMin = closeRt.anchorMax = new Vector2(1f, 1f);
             closeRt.pivot = new Vector2(1f, 1f);
-            closeRt.anchoredPosition = new Vector2(-32f, -24f);
+            closeRt.anchoredPosition = new Vector2(-32f, -22f);
 
             OurWorldUiKit.AddDividerLine(card.transform, new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(36f, -88f), new Vector2(-36f, -86.5f));
+                new Vector2(36f, -86f), new Vector2(-36f, -84.5f));
 
-            // --- LEFT: PRODUCTION ---
+            // --- LEFT: 4-MACHINE WORKSHOP ---
             _prodHeader = CreateText("ProdHeader", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(36f, -104f), new Vector2(588f, 36f), 22, FontStyle.Bold, AccentTeal, TextAnchor.MiddleLeft);
-            for (int m = 0; m < MachineCount; m++) _machines[m] = BuildMachineBox(card.transform, (FarmMachineKind)m, -148f - m * 292f);
+                new Vector2(36f, -98f), new Vector2(588f, 32f), 20, FontStyle.Bold, AccentTeal, TextAnchor.MiddleLeft);
 
-            // --- RIGHT: ORDERS ---
-            _orderHeader = CreateText("OrderHeader", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(656f, -104f), new Vector2(588f, 36f), 22, FontStyle.Bold, AccentGold, TextAnchor.MiddleLeft);
-            for (int j = 0; j < _orders.Length; j++) _orders[j] = BuildOrderCard(card.transform, j, -148f - j * 194f);
+            // 4 Machine selector tabs across top of left column
+            for (int m = 0; m < MachineCount; m++)
+            {
+                FarmMachineKind mk = (FarmMachineKind)m;
+                float tx = 36f + m * 149f;
+                _machineTabBtns[m] = CreateButton($"Tab_{mk}", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                    new Vector2(tx, -138f), new Vector2(141f, 66f), CardBg, "", 14, out _machineTabLabels[m]);
+                _machineTabBgs[m] = _machineTabBtns[m].GetComponent<Image>();
+                _machineTabBtns[m].onClick.AddListener(() =>
+                {
+                    _selectedMachine = mk;
+                    GameFeelAudio.PlayUiClick();
+                    RefreshAll();
+                });
+            }
 
-            _footer = CreateText("Footer", card.transform, new Vector2(0f, 0f), new Vector2(1f, 0f),
-                new Vector2(0f, 22f), new Vector2(-72f, 44f), 21, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
-            _footer.rectTransform.pivot = new Vector2(0.5f, 0f);
-            _footer.rectTransform.anchoredPosition = new Vector2(0f, 22f);
-
-            _panelRoot.SetActive(false);
-        }
-
-        private MachineUi BuildMachineBox(Transform card, FarmMachineKind kind, float y)
-        {
-            var ui = new MachineUi { Kind = kind };
-            GameObject box = CreateRect($"Machine_{kind}", card, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(36f, y), new Vector2(588f, 278f), OurWorldUiKit.SurfaceBg, OurWorldUiKit.SubCardSprite);
+            // Selected Machine detail box
+            GameObject box = CreateRect("ActiveMachineBox", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(36f, -214f), new Vector2(588f, 520f), OurWorldUiKit.SurfaceBg, OurWorldUiKit.SubCardSprite);
             OurWorldUiKit.AddHairlineBorder(box.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
 
-            OurWorldIconId machIconId = kind == FarmMachineKind.Dairy ? OurWorldIconId.FarmDairy : OurWorldIconId.FarmJar;
-            Image mBadge = OurWorldItemIcons.AttachLeftIconBadge(box.transform, OurWorldItemIcons.Get(machIconId), 68f, 16f,
-                new Color(AccentTeal.r, AccentTeal.g, AccentTeal.b, 0.38f));
-            RectTransform mBadgeRoot = (RectTransform)mBadge.transform.parent;
-            mBadgeRoot.anchorMin = mBadgeRoot.anchorMax = new Vector2(0f, 1f);
-            mBadgeRoot.pivot = new Vector2(0f, 1f);
-            mBadgeRoot.anchoredPosition = new Vector2(16f, -16f);
+            _machNameText = CreateText("MachName", box.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(18f, -14f), new Vector2(552f, 34f), 23, FontStyle.Bold, TextLight, TextAnchor.MiddleLeft);
+            _machStatusText = CreateText("MachStatus", box.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(18f, -50f), new Vector2(552f, 52f), 17, FontStyle.Normal, TextMuted, TextAnchor.UpperLeft);
 
-            ui.Name = CreateText("Name", box.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(96f, -12f), new Vector2(472f, 36f), 24, FontStyle.Bold, TextLight, TextAnchor.MiddleLeft);
-            ui.Status = CreateText("Status", box.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(96f, -50f), new Vector2(472f, 58f), 18, FontStyle.Normal, TextMuted, TextAnchor.UpperLeft);
-
-            FarmProductionManager.RecipesFor(kind, _recipeBuffer);
-            for (int r = 0; r < 2; r++)
+            // 2x2 Recipe grid inside machine box
+            for (int r = 0; r < MaxRecipeSlots; r++)
             {
                 int idx = r;
-                ui.RecipeOutputs[r] = r < _recipeBuffer.Count ? _recipeBuffer[r].Output : FarmItem.Yogurt;
-                ui.RecipeBtns[r] = CreateButton($"Recipe_{r}", box.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(16f + r * 188f, -118f), new Vector2(178f, 146f), CardBg, "", 15, out ui.RecipeLabels[r]);
-                Sprite recSprite = OurWorldItemIcons.GetForText(FarmItems.Name(ui.RecipeOutputs[r], false));
-                OurWorldItemIcons.AttachTopIcon(ui.RecipeBtns[r].transform, recSprite, new Vector2(42f, 42f), 6f);
-                ui.RecipeLabels[r].rectTransform.offsetMax = new Vector2(-8f, -48f);
-                ui.RecipeBtns[r].onClick.AddListener(() =>
+                int col = r % 2;
+                int row = r / 2;
+                float rx = 18f + col * 280f;
+                float ry = -112f - row * 142f;
+                _recipeBtns[r] = CreateButton($"Recipe_{r}", box.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                    new Vector2(rx, ry), new Vector2(272f, 132f), CardBg, "", 15, out _recipeLabels[r]);
+                _recipeBtns[r].onClick.AddListener(() =>
                 {
-                    FarmProductionManager.TryStart(ui.RecipeOutputs[idx], out string msg);
+                    FarmProductionManager.TryStart(_recipeOutputs[idx], out string msg);
                     SetFooter(msg);
                 });
             }
 
-            ui.ActionBtn = CreateButton("Action", box.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(392f, -118f), new Vector2(180f, 146f), AccentTeal, "", 18, out ui.ActionLabel);
-            OurWorldItemIcons.AttachTopIcon(ui.ActionBtn.transform, OurWorldItemIcons.Get(machIconId), new Vector2(46f, 46f), 8f);
-            ui.ActionLabel.rectTransform.offsetMax = new Vector2(-8f, -54f);
-            ui.ActionBtn.onClick.AddListener(() =>
+            // Bottom action bar: Setup/Collect + Upgrade Level
+            _actionBtn = CreateButton("BtnAction", box.transform, new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(18f, 18f), new Vector2(272f, 92f), AccentTeal, "", 18, out _actionLabel);
+            ((RectTransform)_actionBtn.transform).pivot = new Vector2(0f, 0f);
+            _actionBtn.onClick.AddListener(() =>
             {
                 string msg;
-                if (!FarmProductionManager.IsOwned(kind)) FarmProductionManager.TryBuyMachine(kind, out msg);
-                else FarmProductionManager.Collect(kind, out msg);
+                if (!FarmProductionManager.IsOwned(_selectedMachine)) FarmProductionManager.TryBuyMachine(_selectedMachine, out msg);
+                else FarmProductionManager.Collect(_selectedMachine, out msg);
                 SetFooter(msg);
             });
-            return ui;
+
+            _upgradeBtn = CreateButton("BtnUpgrade", box.transform, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-18f, 18f), new Vector2(272f, 92f), new Color(0.76f, 0.54f, 0.14f, 1f), "", 16, out _upgradeLabel);
+            ((RectTransform)_upgradeBtn.transform).pivot = new Vector2(1f, 0f);
+            _upgradeBtn.onClick.AddListener(() =>
+            {
+                FarmProductionManager.TryUpgradeMachine(_selectedMachine, out string msg);
+                SetFooter(msg);
+            });
+
+            // --- RIGHT: ORDER BOARD ---
+            _orderHeader = CreateText("OrderHeader", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(656f, -98f), new Vector2(588f, 32f), 20, FontStyle.Bold, AccentGold, TextAnchor.MiddleLeft);
+            for (int j = 0; j < _orders.Length; j++) _orders[j] = BuildOrderCard(card.transform, j, -138f - j * 200f);
+
+            _footer = CreateText("Footer", card.transform, new Vector2(0f, 0f), new Vector2(1f, 0f),
+                new Vector2(0f, 18f), new Vector2(-72f, 40f), 19, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
+            _footer.rectTransform.pivot = new Vector2(0.5f, 0f);
+            _footer.rectTransform.anchoredPosition = new Vector2(0f, 18f);
+
+            _panelRoot.SetActive(false);
         }
 
         private OrderUi BuildOrderCard(Transform card, int slot, float y)
         {
             var ui = new OrderUi();
             GameObject box = CreateRect($"Order_{slot}", card, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(656f, y), new Vector2(588f, 182f), OurWorldUiKit.SurfaceBg, OurWorldUiKit.SubCardSprite);
+                new Vector2(656f, y), new Vector2(588f, 188f), OurWorldUiKit.SurfaceBg, OurWorldUiKit.SubCardSprite);
             OurWorldUiKit.AddHairlineBorder(box.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
             ui.Bg = box.GetComponent<Image>();
 
-            OurWorldItemIcons.AttachLeftIconBadge(box.transform, OurWorldItemIcons.Get(OurWorldIconId.FarmBasket), 68f, 14f,
+            OurWorldItemIcons.AttachLeftIconBadge(box.transform, OurWorldItemIcons.Get(OurWorldIconId.FarmBasket), 64f, 14f,
                 new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.36f));
 
             ui.Body = CreateText("Body", box.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(92f, -12f), new Vector2(320f, 158f), 18, FontStyle.Normal, TextLight, TextAnchor.UpperLeft);
+                new Vector2(88f, -12f), new Vector2(326f, 164f), 17, FontStyle.Normal, TextLight, TextAnchor.UpperLeft);
             ui.Body.supportRichText = true;
             ui.Body.lineSpacing = 1.12f;
 
             ui.Deliver = CreateButton("Deliver", box.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-14f, -14f), new Vector2(156f, 96f), AccentTeal, "", 19, out ui.DeliverLabel);
+                new Vector2(-14f, -14f), new Vector2(156f, 98f), AccentTeal, "", 18, out ui.DeliverLabel);
             ui.Deliver.onClick.AddListener(() =>
             {
                 FarmOrderManager.TryDeliver(slot, out string msg);
@@ -288,7 +304,7 @@ namespace OurWorld.UI
             });
 
             ui.Skip = CreateButton("Skip", box.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-14f, -120f), new Vector2(156f, 48f), CardBg, "", 17, out ui.SkipLabel);
+                new Vector2(-14f, -122f), new Vector2(156f, 52f), CardBg, "", 16, out ui.SkipLabel);
             ui.Skip.onClick.AddListener(() =>
             {
                 FarmOrderManager.Skip(slot, out string msg);
@@ -296,8 +312,6 @@ namespace OurWorld.UI
             });
             return ui;
         }
-
-        // ------------------------------------------------------------------ refresh
 
         private void RefreshAll()
         {
@@ -307,10 +321,34 @@ namespace OurWorld.UI
 
             _titleText.text = en ? "FARM WORKSHOP & ORDERS" : "ÇİFTLİK ATÖLYESİ & SİPARİŞLER";
             _moneyText.text = $"₺ {(d != null ? d.money : 0)}";
-            _prodHeader.text = en ? "1. PRODUCTION" : "1. ÜRETİM";
-            _orderHeader.text = en ? "2. ORDER BOARD" : "2. SİPARİŞ PANOSU";
+            _prodHeader.text = en ? "1. ARTISAN MACHINES (4 STATIONS)" : "1. ZANAAT ATÖLYESİ (4 MAKİNE)";
+            int streak = FarmOrderManager.CurrentStreak;
+            _orderHeader.text = en
+                ? $"2. ORDER BOARD  •  Streak x{streak} (+{streak * 8}%)"
+                : $"2. SİPARİŞ PANOSU  •  Seri x{streak} (+%{streak * 8})";
 
-            for (int m = 0; m < MachineCount; m++) RefreshMachine(_machines[m], d, en);
+            // Refresh 4 machine tabs
+            for (int m = 0; m < MachineCount; m++)
+            {
+                FarmMachineKind mk = (FarmMachineKind)m;
+                bool sel = mk == _selectedMachine;
+                bool owned = FarmProductionManager.IsOwned(mk);
+                int ready = FarmProductionManager.ReadyCount(mk);
+                _machineTabBgs[m].color = sel ? CardReady : CardBg;
+                string shortName = mk switch
+                {
+                    FarmMachineKind.Dairy => en ? "Dairy" : "Mandıra",
+                    FarmMachineKind.Kettle => en ? "Kettle" : "Kazan",
+                    FarmMachineKind.Mill => en ? "Mill" : "Değirmen",
+                    _ => en ? "Loom" : "Tezgah"
+                };
+                string sub = !owned
+                    ? $"{FarmProductionManager.MachineCost(mk)} ₺"
+                    : (ready > 0 ? (en ? $"★ {ready} READY" : $"★ {ready} HAZIR") : $"Sv.{FarmProductionManager.GetMachineLevel(mk)}");
+                _machineTabLabels[m].text = $"{shortName}\n{sub}";
+            }
+
+            RefreshSelectedMachine(d, en);
 
             List<FarmOrderSaveEntry> orders = d?.farmOrders;
             for (int j = 0; j < _orders.Length; j++)
@@ -320,44 +358,78 @@ namespace OurWorld.UI
             }
         }
 
-        private void RefreshMachine(MachineUi ui, SaveData d, bool en)
+        private void RefreshSelectedMachine(SaveData d, bool en)
         {
-            bool owned = FarmProductionManager.IsOwned(ui.Kind);
-            int ready = FarmProductionManager.ReadyCount(ui.Kind);
-            int queued = FarmProductionManager.JobsOf(ui.Kind).Count;
+            FarmMachineKind kind = _selectedMachine;
+            bool owned = FarmProductionManager.IsOwned(kind);
+            int lv = FarmProductionManager.GetMachineLevel(kind);
+            int cap = FarmProductionManager.GetQueueCapacity(kind);
+            int ready = FarmProductionManager.ReadyCount(kind);
+            int queued = FarmProductionManager.JobsOf(kind).Count;
+            float spd = FarmProductionManager.GetSpeedMultiplier(kind);
 
-            ui.Name.text = FarmProductionManager.MachineName(ui.Kind, en);
-            ui.Status.text = FarmProductionManager.StatusLine(ui.Kind, en) +
-                             (owned ? (en ? $"\nQueue {queued}/{FarmProductionManager.QueueCapacity}" : $"\nSıra {queued}/{FarmProductionManager.QueueCapacity}") : string.Empty);
+            _machNameText.text = FarmProductionManager.MachineName(kind, en) + (owned ? (en ? $"  (Lv.{lv} · {spd:0.##}x)" : $"  (Sv.{lv} · {spd:0.##}x)") : string.Empty);
+            _machStatusText.text = FarmProductionManager.StatusLine(kind, en) +
+                                   (owned ? (en ? $"\nQueue: {queued}/{cap}  •  Bonus yield: {Mathf.RoundToInt(FarmProductionManager.GetBonusYieldChance(kind) * 100)}%"
+                                                : $"\nSıra: {queued}/{cap}  •  Çift ürün şansı: %{Mathf.RoundToInt(FarmProductionManager.GetBonusYieldChance(kind) * 100)}")
+                                          : string.Empty);
 
-            for (int r = 0; r < 2; r++)
+            FarmProductionManager.RecipesFor(kind, _recipeBuffer);
+            for (int r = 0; r < MaxRecipeSlots; r++)
             {
-                if (!FarmProductionManager.TryGetRecipe(ui.RecipeOutputs[r], out FarmRecipe rec)) continue;
-                int have = FarmItems.Count(d, rec.Input);
-                bool canStart = owned && have >= rec.InputCount && queued < FarmProductionManager.QueueCapacity;
-                ui.RecipeBtns[r].interactable = owned;
-                ui.RecipeBtns[r].GetComponent<Image>().color = canStart ? CardReady : CardBg;
-                ui.RecipeLabels[r].color = owned ? TextLight : TextMuted;
-                ui.RecipeLabels[r].text =
-                    $"{FarmItems.Name(rec.Output, en).ToUpper()}\n" +
-                    $"{rec.InputCount} {FarmItems.Name(rec.Input, en)} → 1\n" +
-                    $"{FarmEconomyManager.FormatDuration(rec.Seconds, en)} • {FarmItems.SellPrice(rec.Output)} ₺\n" +
-                    (en ? $"(have {have})" : $"(sende {have})");
+                bool has = r < _recipeBuffer.Count;
+                _recipeBtns[r].gameObject.SetActive(has);
+                if (!has) continue;
+
+                FarmRecipe rec = _recipeBuffer[r];
+                _recipeOutputs[r] = rec.Output;
+                bool canCraft = owned && queued < cap && FarmProductionManager.CanCraftRecipe(d, rec);
+                _recipeBtns[r].interactable = owned;
+                _recipeBtns[r].GetComponent<Image>().color = canCraft ? CardReady : CardBg;
+                _recipeLabels[r].color = owned ? TextLight : TextMuted;
+
+                string in1 = $"{rec.InputCount} {FarmItems.Name(rec.Input, en)} ({FarmItems.Count(d, rec.Input)})";
+                string in2 = rec.Input2Count > 0 ? $" + {rec.Input2Count} {FarmItems.Name(rec.Input2, en)} ({FarmItems.Count(d, rec.Input2)})" : "";
+                string outQty = rec.OutputCount > 1 ? $" x{rec.OutputCount}" : "";
+                float effSec = rec.Seconds / spd;
+                int effPrice = FarmEconomyManager.GetEffectiveSellPrice(rec.Output);
+                string hotTag = rec.Output == FarmEconomyManager.GetHotDemandItem() ? " 🔥" : "";
+
+                _recipeLabels[r].text =
+                    $"{FarmItems.Name(rec.Output, en).ToUpper()}{outQty}{hotTag}\n" +
+                    $"{in1}{in2}\n" +
+                    $"{FarmEconomyManager.FormatDuration(effSec, en)}  •  {effPrice} ₺";
             }
 
             if (!owned)
             {
-                ui.ActionLabel.text = en
-                    ? $"SET UP\n{FarmProductionManager.MachineCost(ui.Kind)} ₺"
-                    : $"KUR\n{FarmProductionManager.MachineCost(ui.Kind)} ₺";
-                ui.ActionBtn.interactable = true;
+                _actionLabel.text = en
+                    ? $"SET UP\n{FarmProductionManager.MachineCost(kind)} ₺"
+                    : $"KUR\n{FarmProductionManager.MachineCost(kind)} ₺";
+                _actionBtn.interactable = true;
+                _upgradeBtn.interactable = false;
+                _upgradeLabel.text = en ? "UPGRADE\nSet up first" : "YÜKSELT\nÖnce kur";
             }
             else
             {
-                ui.ActionLabel.text = ready > 0
-                    ? (en ? $"COLLECT\n{ready} ready" : $"TOPLA\n{ready} hazır")
+                _actionLabel.text = ready > 0
+                    ? (en ? $"COLLECT\n{ready} ready!" : $"TOPLA\n{ready} hazır!")
                     : (en ? "COLLECT\nnothing yet" : "TOPLA\nhenüz yok");
-                ui.ActionBtn.interactable = ready > 0;
+                _actionBtn.interactable = ready > 0;
+
+                int upCost = FarmProductionManager.GetUpgradeCost(kind);
+                if (lv >= FarmProductionManager.MaxMachineLevel)
+                {
+                    _upgradeBtn.interactable = false;
+                    _upgradeLabel.text = en ? "MAX LEVEL ✓\n1.75x · 25% bonus" : "MAKS. SEVİYE ✓\n1.75x · %25 bonus";
+                }
+                else
+                {
+                    _upgradeBtn.interactable = true;
+                    _upgradeLabel.text = en
+                        ? $"UPGRADE Lv.{lv + 1}\n{upCost} ₺\nFaster + Queue"
+                        : $"SV.{lv + 1} YÜKSELT\n{upCost} ₺\nHız + Sıra + Bonus";
+                }
             }
         }
 
@@ -377,9 +449,14 @@ namespace OurWorld.UI
             }
 
             bool can = FarmOrderManager.CanDeliver(o);
-            int reward = Mathf.RoundToInt(o.reward * NeighborhoodReputation.GetJobRewardMultiplier());
+            ui.Bg.color = o.isVip ? CardVip : OurWorldUiKit.SurfaceBg;
+            float mult = NeighborhoodReputation.GetJobRewardMultiplier() *
+                         FarmEconomyManager.GetFarmPriceMultiplier() *
+                         FarmOrderManager.GetStreakBonusMultiplier();
+            int reward = Mathf.RoundToInt(o.reward * mult);
+            string vipTag = o.isVip ? "<color=#FFD54F>★ VIP </color>" : "";
             ui.Body.text =
-                $"<b>{FarmOrderManager.CustomerName(o.customerId, en)}</b>\n" +
+                $"{vipTag}<b>{FarmOrderManager.CustomerName(o.customerId, en)}</b>\n" +
                 FarmOrderManager.ItemsLine(o, en) + "\n" +
                 $"<color=#FAC747><b>+{reward} ₺</b></color>";
             ui.Deliver.interactable = can;
@@ -387,8 +464,6 @@ namespace OurWorld.UI
             ui.DeliverLabel.text = en ? (can ? "DELIVER" : "MISSING\nITEMS") : (can ? "TESLİM ET" : "EKSİK\nÜRÜN");
             ui.SkipLabel.text = en ? "Skip" : "Geç";
         }
-
-        // ------------------------------------------------------------------ ui helpers (same style as FarmPanelController)
 
         private GameObject CreateRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 pos, Vector2 size, Color col, Sprite sprite = null)
         {
@@ -443,8 +518,8 @@ namespace OurWorld.UI
             RectTransform lrt = (RectTransform)lblObj.transform;
             lrt.anchorMin = Vector2.zero;
             lrt.anchorMax = Vector2.one;
-            lrt.offsetMin = new Vector2(10f, 8f);
-            lrt.offsetMax = new Vector2(-10f, -8f);
+            lrt.offsetMin = new Vector2(10f, 6f);
+            lrt.offsetMax = new Vector2(-10f, -6f);
             Text txt = lblObj.GetComponent<Text>();
             txt.font = _font;
             txt.fontSize = fontSize;

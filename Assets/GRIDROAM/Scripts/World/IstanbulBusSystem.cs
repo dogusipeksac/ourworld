@@ -787,8 +787,7 @@ namespace OurWorld.World
             SaveManager sm = SaveManager.Instance;
             if (sm != null)
             {
-                sm.AddMoney(pay);
-                sm.Save();
+                CareerSystem.Pay(CareerSystem.Bus, pay);
             }
             NeighborhoodReputation.AddReputation(10);
             GameFeelAudio.PlayCoinChime();

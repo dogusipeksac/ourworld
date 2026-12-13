@@ -66,6 +66,54 @@ namespace OurWorld.EditorTools
             // 5. Real Driving Sweep along main avenues to catch invisible walls & road trees
             _context = "drive-sweep";
             yield return AuditRoadCapsuleSweep();
+
+            // 6. Farm & Production Simulation 2.0 Live Verification
+            _context = "farm-audit";
+            yield return AuditFarmSimulation();
+        }
+
+        private static IEnumerator AuditFarmSimulation()
+        {
+            Note("=== 6. FARM & PRODUCTION SIMULATION 2.0 AUDIT ===");
+            FarmMachineStation[] stations = UnityEngine.Object.FindObjectsByType<FarmMachineStation>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            Note($"World FarmMachineStations={stations.Length} (OrderBoards={stations.Count(s => s.IsOrderBoard)}, Machines={stations.Count(s => !s.IsOrderBoard)})");
+            Note($"Farm Crops={FarmEconomyManager.Crops.Length}, Recipes={FarmProductionManager.Recipes.Length}, HotDemand={FarmItems.Name(FarmEconomyManager.GetHotDemandItem(), false)}");
+
+            SaveData d = FarmEconomyManager.Data;
+            if (d != null && SaveManager.Instance != null)
+            {
+                d.money = Mathf.Max(d.money, 5000);
+                // Test buying all 4 machines, upgrading Mill, crafting multi-ingredient recipe, buying fertilizer & feed
+                foreach (FarmMachineKind mk in new[] { FarmMachineKind.Dairy, FarmMachineKind.Kettle, FarmMachineKind.Mill, FarmMachineKind.Loom })
+                {
+                    FarmProductionManager.TryBuyMachine(mk, out string mMsg);
+                    Note($"  Buy {mk}: owned={FarmProductionManager.IsOwned(mk)} ({mMsg})");
+                }
+                bool upOk = FarmProductionManager.TryUpgradeMachine(FarmMachineKind.Mill, out string upMsg);
+                Note($"  Upgrade Mill: ok={upOk} lv={FarmProductionManager.GetMachineLevel(FarmMachineKind.Mill)} ({upMsg})");
+
+                FarmEconomyManager.TryBuyFertilizerPack(out string fMsg);
+                FarmEconomyManager.TryBuyAnimalFeedPack(out string aMsg);
+                Note($"  Supplies: fert={d.invFertilizer} ({fMsg}) | feed={d.invAnimalFeed} ({aMsg})");
+
+                // Craft multi-ingredient Menemen Sauce (2 Tomato + 2 Pepper) & Anatolian Rug (4 Wool + 1 Sunflower)
+                d.invTomatoes += 4; d.invPeppers += 4; d.invWool += 6; d.invSunflowers += 3; d.invWheat += 4;
+                bool c1 = FarmProductionManager.TryStart(FarmItem.MenemenSauce, out string c1m);
+                bool c2 = FarmProductionManager.TryStart(FarmItem.AnatolianRug, out string c2m);
+                bool c3 = FarmProductionManager.TryStart(FarmItem.AnimalFeed, out string c3m);
+                Note($"  Multi-ingredient craft: Menemen={c1} ({c1m}) | Rug={c2} ({c2m}) | Feed={c3} ({c3m})");
+
+                // Open both upgraded Farm UI panels to verify zero UI exceptions
+                FarmPanelController fp = FarmPanelController.EnsureInstance();
+                fp.Open();
+                yield return 0.4f;
+                fp.Close();
+                FarmWorkshopPanelController wp = FarmWorkshopPanelController.EnsureInstance();
+                wp.Open(FarmWorkshopPanelController.Focus.Production, FarmMachineKind.Loom);
+                yield return 0.4f;
+                wp.Close();
+                Note($"  Farm UI panels opened & closed cleanly! FarmLv={FarmEconomyManager.GetFarmLevel()} XP={d.farmXp}");
+            }
         }
 
         // =====================================================================

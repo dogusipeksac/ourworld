@@ -29,6 +29,7 @@ namespace OurWorld.Core
         public bool isWatered;
         public long lastTickUtc;   // DateTime.UtcNow.Ticks of the last growth update (crops grow while the game is closed)
         public int tendCount;      // hand-tend boosts used on the current crop (capped)
+        public bool isFertilized;  // organic fertilizer applied: +55% growth speed & high Golden Harvest (2x) chance
     }
 
     /// <summary>One queued production job on a farm machine (finishes at a wall-clock time, works offline).</summary>
@@ -49,6 +50,7 @@ namespace OurWorld.Core
         public List<int> counts = new List<int>();
         public int reward;
         public long readyAtUtc;    // empty slot: a new order arrives at this time
+        public bool isVip;         // VIP golden restaurant/bazaar contract (1.85x reward)
     }
 
     [Serializable]
@@ -147,32 +149,71 @@ namespace OurWorld.Core
         public int totalCropsHarvested;
         public int totalAnimalProductsCollected;
 
-        // Farm Phase 1b: processing machines (Mandıra, Salça & Reçel Kazanı) + order board
+        // Farm Phase 1b & 2: processing machines (Mandıra, Kazan, Değirmen & Yağhane, Dokuma Tezgahı) + mastery & orders
+        public int invWheat;
+        public int invEggplants;
+        public int invFertilizer;
+        public int invAnimalFeed;
         public int invYogurt;
         public int invCheese;
+        public int invButter;
         public int invTomatoPaste;
         public int invJam;
+        public int invMenemenSauce;
+        public int invRoastedEggplant;
+        public int invFlour;
+        public int invSunflowerOil;
+        public int invWoolSweater;
+        public int invAnatolianRug;
         public bool hasDairyMachine;
         public bool hasKettleMachine;
+        public bool hasMillMachine;
+        public bool hasLoomMachine;
+        public int dairyMachineLevel = 1;
+        public int kettleMachineLevel = 1;
+        public int millMachineLevel = 1;
+        public int loomMachineLevel = 1;
+        public int farmXp;
+        public int farmOrderStreak;
         public List<FarmMachineJobSaveEntry> farmMachineJobs = new List<FarmMachineJobSaveEntry>();
         public List<FarmOrderSaveEntry> farmOrders = new List<FarmOrderSaveEntry>();
         public int totalFarmOrdersDelivered;
         public int totalFarmGoodsProduced;
+
+        // Economy 2.0: Bank Savings, Micro-Loans, Credit Score (300-900) & Daily Shift Tracking
+        public int bankBalance;
+        public int bankLoanDebt;
+        public int creditScore = 600;
+        public int dailyJobsCompletedToday;
+        public int lastDailyJobDay = -1;
+        public int totalBankInterestEarned;
 
         // Locked houses / break-ins
         public List<HouseLootSaveEntry> houseLoot = new List<HouseLootSaveEntry>();
         public int totalBreakIns;
         public int totalLootMoney;
 
-        // Phase 2: No:73 Auto Repair Workshop & Car Modification
+        // Phase 2 & 2b: No:73 Auto Repair Workshop & Detailed Car Modification / Dyno Simulation
         public int carPaintIndex = -1;
+        public int carPaintFinish;      // 0=Gloss, 1=Matte, 2=Metallic, 3=Chrome
         public int carRimIndex;
         public int carHeadlightMode;
+        public int carNeonColorIndex;   // 0=Off, 1=Cyan, 2=Red, 3=Blue, 4=Purple, 5=Gold
+        public int carWindowTintLevel;  // 0=Stock, 1=Light, 2=Dark, 3=Limo
+        public int carSuspensionDrop;   // 0=Stock, 1=Sport (-4cm), 2=Stance (-8cm)
         public bool carHasSpoiler;
         public bool carHasRoofRack;
+        public bool carHasAeroKit;      // Carbon front lip + side skirts
+        public bool carHasSportExhaust; // Dual chrome exhaust tips
         public bool carHasTurboUpgrade;
         public bool carHasSportSuspension;
         public bool carHasNitroUpgrade;
+        public int carEngineStage;      // 0..3 (ECU / Engine)
+        public int carTurboStage;       // 0..3 (Turbo / Exhaust)
+        public int carBrakeStage;       // 0..3 (Brakes)
+        public int carSuspensionStage;  // 0..3 (Coilovers / Tires)
+        public int carNitroStage;       // 0..3 (NOS)
+        public int carPlateIndex;       // 0..5 Istanbul custom plates
         public int totalCarsRepaired;
 
         // Phase 3: Sultanbeyli Lake Fishing, Car Wash & No:48 Home Decor
@@ -302,5 +343,21 @@ namespace OurWorld.Core
         public List<string> capturedGangTurfIds = new List<string>();
         public int gangWarsWon;
         public long lastGangTributeUtc;
+
+        // Open-world careers (CareerSystem): parallel lists keyed by career id
+        public List<string> careerIds = new List<string>();
+        public List<int> careerXp = new List<int>();
+        public List<int> careerJobs = new List<int>();
+
+        // Living costs (LivingCostSystem): daily rent & bills charged at 08:00 in-game
+        public int gameDayCount;
+        public int lastLivingCostDay = -1;
+        public int livingCostDebt;
+        public int totalLivingCostsPaid;
+
+        // Dispatch jobs (OpenWorldDispatchJobs): courier, roadside assistance, moving
+        public int courierParcelsDelivered;
+        public int roadsideCarsFixed;
+        public int movingJobsDone;
     }
 }

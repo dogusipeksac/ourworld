@@ -170,15 +170,18 @@ namespace OurWorld.Editor
             ctrl.AddParameter("Jump", AnimatorControllerParameterType.Trigger);
             ctrl.AddParameter("HitReact", AnimatorControllerParameterType.Trigger);
 
-            AnimatorStateMachine sm = ctrl.layers[0].stateMachine;
+            var layers = ctrl.layers;
+            layers[0].iKPass = true;
+            ctrl.layers = layers;
+            AnimatorStateMachine sm = layers[0].stateMachine;
             AnimatorState locoState = sm.AddState("Locomotion");
             sm.defaultState = locoState;
 
-            BlendTree locoTree = new BlendTree { name = "LocomotionBlend", blendParameter = "Speed", blendType = BlendTreeType.Simple1D };
+            BlendTree locoTree = new BlendTree { name = "LocomotionBlend", blendParameter = "Speed", blendType = BlendTreeType.Simple1D, useAutomaticThresholds = false };
             AssetDatabase.AddObjectToAsset(locoTree, ctrl);
             if (idleClip != null) locoTree.AddChild(idleClip, 0.0f);
-            if (walkClip != null) locoTree.AddChild(walkClip, 2.25f);
-            if (runClip != null)  locoTree.AddChild(runClip, 4.25f);
+            if (walkClip != null) locoTree.AddChild(walkClip, 0.5f);
+            if (runClip != null)  locoTree.AddChild(runClip, 1f);
             locoState.motion = locoTree;
 
             WireOptionalTriggerState(sm, locoState, "Punch", punchClip);

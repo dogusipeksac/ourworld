@@ -64,6 +64,7 @@ namespace OurWorld.Player
         public ControlMode CurrentMode { get; private set; } = ControlMode.OnFoot;
         public bool IsDriving => CurrentMode == ControlMode.Driving;
         public bool IsSeated => CurrentMode == ControlMode.Seated;
+        public bool IsDialogueActive => _dialogueActive;
         public bool IsModalLocked => _dialogueActive || _modalLocks.Count > 0;
         public IEnumerable<object> ActiveModalLocks => _modalLocks;
         public bool HasVehicleKeys => SaveManager.Instance != null && SaveManager.Instance.Data.hasVehicleKeys;
@@ -573,7 +574,7 @@ namespace OurWorld.Player
                 {
                     // The current mission objective must always be usable: an NPC or prop standing on top of it
                     // must neither hide it (LOS) nor steal the prompt.
-                    bool isMissionTarget = missionMgr != null && missionMgr.IsCurrentStepInteractTarget(trigger);
+                    bool isMissionTarget = trigger.IsPriorityTarget || (missionMgr != null && missionMgr.IsCurrentStepInteractTarget(trigger));
                     // Prevent selecting triggers behind solid walls (except doors, vehicles & outdoor sports arenas)
                     bool checkLos = trigger.Kind != InteractableKind.Door &&
                                     trigger.Kind != InteractableKind.PlayerVehicle &&

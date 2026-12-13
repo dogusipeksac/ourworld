@@ -269,6 +269,14 @@ namespace OurWorld.Editor
             string ksPass = System.Environment.GetEnvironmentVariable("OURWORLD_ANDROID_STOREPASS");
             string keyAlias = System.Environment.GetEnvironmentVariable("OURWORLD_ANDROID_ALIAS");
             string keyPass = System.Environment.GetEnvironmentVariable("OURWORLD_ANDROID_KEYPASS");
+            string androidVersionNameOverride = System.Environment.GetEnvironmentVariable("OURWORLD_ANDROID_VERSION_NAME");
+            string prevBundleVersion = PlayerSettings.bundleVersion;
+
+            if (!string.IsNullOrWhiteSpace(androidVersionNameOverride))
+            {
+                PlayerSettings.bundleVersion = androidVersionNameOverride.Trim();
+                Debug.Log($"[OurWorld Build] Android versionName override: {PlayerSettings.bundleVersion} (versionCode={PlayerSettings.Android.bundleVersionCode})");
+            }
 
             bool prevUseCustom = PlayerSettings.Android.useCustomKeystore;
             string prevKsName = PlayerSettings.Android.keystoreName;
@@ -304,7 +312,8 @@ namespace OurWorld.Editor
             BuildReport report = BuildPipeline.BuildPlayer(options);
             BuildSummary summary = report.summary;
 
-            // Keep secrets out of ProjectSettings.asset after headless build
+            // Keep secrets and temporary Android versionName overrides out of ProjectSettings.asset after headless build
+            PlayerSettings.bundleVersion = prevBundleVersion;
             PlayerSettings.Android.keystorePass = string.Empty;
             PlayerSettings.Android.keyaliasPass = string.Empty;
             PlayerSettings.Android.useCustomKeystore = prevUseCustom;

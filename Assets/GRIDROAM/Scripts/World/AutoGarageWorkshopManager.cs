@@ -196,8 +196,7 @@ namespace OurWorld.World
             if (SaveManager.Instance != null)
             {
                 SaveManager.Instance.Data.totalCarsRepaired++;
-                SaveManager.Instance.AddMoney(earned);
-                SaveManager.Instance.Save();
+                CareerSystem.Pay(CareerSystem.Garage, earned);
             }
             NeighborhoodReputation.AddReputation(12, IsEn ? "Auto Repair" : "Oto Tamir");
             GameFeelAudio.PlayCoinChime();

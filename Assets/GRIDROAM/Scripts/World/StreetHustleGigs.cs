@@ -333,12 +333,7 @@ namespace OurWorld.World
                 _player?.RaiseStatusMessage(en ? "No earnings this time." : "Bu sefer kazanç yok.");
                 return;
             }
-            SaveManager sm = SaveManager.Instance;
-            if (sm != null)
-            {
-                sm.AddMoney(earned);
-                sm.Save();
-            }
+            earned = CareerSystem.Pay(Kind == StreetGigKind.SimitStand ? CareerSystem.Simit : CareerSystem.Busking, earned);
             GameFeelAudio.PlayCoinChime();
             VisualEffectsManager.SpawnFloatingText(transform.position + Vector3.up * 2.4f, $"+{earned} ₺", new Color(1f, 0.86f, 0.26f), scale: 1.3f, duration: 1.4f);
             float next = StreetHustleSystem.StreakMultiplier;

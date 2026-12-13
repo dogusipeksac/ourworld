@@ -1,3 +1,4 @@
+using OurWorld.Istanbul;
 using System;
 using System.Collections.Generic;
 using OurWorld.Core;
@@ -125,7 +126,9 @@ namespace OurWorld.Vehicle
         private float _lastRecklessHitTime = -99f;
         private EngineAudio _engineAudio;
         private float _surfaceSampleTimer;
-        private float _skidMarkTimer;
+        private readonly DriveResponse _response = new DriveResponse();
+        private int _nitroStage;
+        public float TurboBoost => _response.Boost;
         private float _offroadDustTimer;
         private float _dirtiness01;
         private float _appliedDirtiness = -1f;
@@ -175,6 +178,61 @@ namespace OurWorld.Vehicle
         private bool _baseBodyScaleCached;
         private GameObject _spoilerObj;
         private GameObject _roofRackObj;
+        private GameObject _aeroKitObj;
+        private GameObject _sportExhaustObj;
+        private GameObject _customNeonObj;
+        private Light _customNeonLight;
+        private float _baseBodyVisualY;
+        private bool _hasCachedBodyY;
+
+        public static readonly Color[] TuningNeonColors =
+        {
+            Color.clear,
+            new Color(0.10f, 0.94f, 0.90f), // 1: Turkuaz Neon
+            new Color(1.00f, 0.18f, 0.22f), // 2: Ateş Kırmızısı
+            new Color(0.20f, 0.52f, 1.00f), // 3: Boğaz Mavisi
+            new Color(0.76f, 0.24f, 1.00f), // 4: Mor Neon
+            new Color(1.00f, 0.80f, 0.18f)  // 5: Altın Sarısı
+        };
+
+        public static readonly string[] CustomLicensePlates =
+        {
+            "34 GRD 01",
+            "34 SBY 34",
+            "34 TRB 99",
+            "34 BOS 34",
+            "34 DRF 07",
+            "34 IST 53"
+        };
+
+        public struct DynoStats
+        {
+            public int Horsepower;
+            public int TopSpeedKmh;
+            public float ZeroToHundredSec;
+            public int HandlingScore;
+            public string ClassTier;
+        }
+
+        public static DynoStats ComputeDynoStats(SaveData d)
+        {
+            int eng = d != null ? Mathf.Clamp(d.carEngineStage, 0, 3) : 0;
+            int trb = d != null ? Mathf.Clamp(Mathf.Max(d.carTurboStage, d.carHasTurboUpgrade ? 1 : 0), 0, 3) : 0;
+            int brk = d != null ? Mathf.Clamp(d.carBrakeStage, 0, 3) : 0;
+            int sus = d != null ? Mathf.Clamp(Mathf.Max(d.carSuspensionStage, d.carHasSportSuspension ? 1 : 0), 0, 3) : 0;
+            int nos = d != null ? Mathf.Clamp(Mathf.Max(d.carNitroStage, d.carHasNitroUpgrade ? 1 : 0), 0, 3) : 0;
+            bool aero = d != null && (d.carHasSpoiler || d.carHasAeroKit);
+            bool exh = d != null && d.carHasSportExhaust;
+
+            int hp = 140 + eng * 42 + trb * 34 + nos * 14 + (exh ? 12 : 0);
+            int topSpd = 165 + eng * 16 + trb * 14 + nos * 8 + (aero ? 5 : 0);
+            float z100 = Mathf.Clamp(8.8f - eng * 1.05f - trb * 0.90f - nos * 0.35f - sus * 0.22f, 2.9f, 8.8f);
+            int handling = Mathf.Clamp(60 + sus * 10 + brk * 7 + (aero ? 6 : 0) + (d != null && d.carSuspensionDrop > 0 ? 4 : 0), 60, 100);
+
+            int score = eng + trb + brk + sus + nos;
+            string tier = score >= 13 ? "S+" : (score >= 9 ? "S" : (score >= 6 ? "A" : (score >= 3 ? "B" : "C")));
+            return new DynoStats { Horsepower = hp, TopSpeedKmh = topSpd, ZeroToHundredSec = z100, HandlingScore = handling, ClassTier = tier };
+        }
         private GameObject _vipLuxuryTrimRoot;
         private GameObject _seatedPassengerObj;
         private ProceduralHumanoid _seatedPassengerHumanoid;
@@ -393,25 +451,31 @@ namespace OurWorld.Vehicle
         {
             if (data == null) return;
 
-            _tuningTurboMult = data.carHasTurboUpgrade ? 1.24f : 1.0f;
-            _tuningBrakeMult = data.carHasSportSuspension ? 1.28f : 1.0f;
+            int engStage = Mathf.Clamp(data.carEngineStage, 0, 3);
+            int turboStage = Mathf.Clamp(Mathf.Max(data.carTurboStage, (data.carHasTurboUpgrade || data.hasTurboKit) ? 1 : 0), 0, 3);
+            int brakeStage = Mathf.Clamp(data.carBrakeStage, 0, 3);
+            int suspStage = Mathf.Clamp(Mathf.Max(data.carSuspensionStage, data.carHasSportSuspension ? 1 : 0), 0, 3);
+            int nitroStage = Mathf.Clamp(Mathf.Max(data.carNitroStage, data.carHasNitroUpgrade ? 1 : 0), 0, 3);
+
+            _response.Configure(turboStage, data.carHasSportExhaust);
+            _nitroStage = nitroStage;
+            _tuningTurboMult = 1.0f + engStage * 0.12f + turboStage * 0.11f + (data.carHasSportExhaust ? 0.04f : 0f);
+            _tuningBrakeMult = 1.0f + brakeStage * 0.18f + (suspStage > 0 ? 0.08f : 0f);
             ApplyDealershipChassisFromId(data.activeOwnedVehicleId);
-            if (data.carHasSportSuspension)
-            {
-                baseRearSidewaysStiffness = 2.15f;
-            }
-            if (data.carHasNitroUpgrade)
+            baseRearSidewaysStiffness = 1.65f + suspStage * 0.30f + (data.carHasAeroKit ? 0.12f : 0f);
+            if (nitroStage > 0)
             {
                 _nitroCharge = Mathf.Max(_nitroCharge, 1.0f);
             }
 
-            // 1. Live Metallic Body Paint (or VIP Luxury Mirror-Gloss Finish when Luxury Garage Pack is owned)
+            // 1. Live Body Paint + Paint Finish (0=Gloss, 1=Matte, 2=Metallic, 3=Chrome) + Window Tint (0..3)
             bool useVipPaint = data.ownsIapLuxuryGarageBoat && data.equippedVipCarFinish > 0;
             bool useStandardPaint = !useVipPaint && data.carPaintIndex >= 0 && data.carPaintIndex < TuningPaintColors.Length;
-            if (bodyVisualRoot != null && (useVipPaint || useStandardPaint))
+            bool applyPaint = useVipPaint || useStandardPaint || data.carPaintFinish > 0;
+            if (bodyVisualRoot != null)
             {
-                Color paint;
-                float metallic = 0.22f;
+                Color paint = useStandardPaint ? TuningPaintColors[data.carPaintIndex] : new Color(0.14f, 0.56f, 0.58f);
+                float metallic = 0.24f;
                 float smoothness = 0.84f;
                 if (useVipPaint)
                 {
@@ -426,8 +490,22 @@ namespace OurWorld.Vehicle
                 }
                 else
                 {
-                    paint = TuningPaintColors[data.carPaintIndex];
+                    switch (Mathf.Clamp(data.carPaintFinish, 0, 3))
+                    {
+                        case 1: metallic = 0.05f; smoothness = 0.22f; break; // Matte
+                        case 2: metallic = 0.62f; smoothness = 0.88f; break; // Metallic
+                        case 3: metallic = 0.94f; smoothness = 0.96f; break; // Chrome / Mirror
+                        default: metallic = 0.22f; smoothness = 0.84f; break; // Gloss
+                    }
                 }
+
+                Color tintCol = Mathf.Clamp(data.carWindowTintLevel, 0, 3) switch
+                {
+                    1 => new Color(0.18f, 0.24f, 0.30f, 0.72f),
+                    2 => new Color(0.08f, 0.10f, 0.14f, 0.88f),
+                    3 => new Color(0.02f, 0.03f, 0.04f, 0.96f),
+                    _ => new Color(0.32f, 0.44f, 0.54f, 0.52f)
+                };
 
                 Renderer[] renderers = bodyVisualRoot.GetComponentsInChildren<Renderer>(true);
                 for (int i = 0; i < renderers.Length; i++)
@@ -435,14 +513,35 @@ namespace OurWorld.Vehicle
                     Renderer r = renderers[i];
                     if (r == null) continue;
                     string n = r.gameObject.name;
+
+                    // Window Tint live update
+                    if (n.IndexOf("Glass", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        n.IndexOf("Window", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        if (data.carWindowTintLevel > 0)
+                        {
+                            Material[] wMats = r.materials;
+                            for (int m = 0; m < wMats.Length; m++)
+                            {
+                                if (wMats[m] == null) continue;
+                                if (wMats[m].HasProperty("_BaseColor")) wMats[m].SetColor("_BaseColor", tintCol);
+                                if (wMats[m].HasProperty("_Color")) wMats[m].SetColor("_Color", tintCol);
+                            }
+                            r.materials = wMats;
+                        }
+                        continue;
+                    }
+
+                    if (!applyPaint) continue;
                     if (n.IndexOf("Headlight", StringComparison.OrdinalIgnoreCase) >= 0 ||
                         n.IndexOf("Taillight", StringComparison.OrdinalIgnoreCase) >= 0 ||
                         n.IndexOf("Reverse", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        n.IndexOf("Glass", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        n.IndexOf("Window", StringComparison.OrdinalIgnoreCase) >= 0 ||
                         n.IndexOf("Wheel", StringComparison.OrdinalIgnoreCase) >= 0 ||
                         n.IndexOf("Spoiler", StringComparison.OrdinalIgnoreCase) >= 0 ||
                         n.IndexOf("RoofRack", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        n.IndexOf("AeroKit", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        n.IndexOf("SportExhaust", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        n.IndexOf("CustomNeon", StringComparison.OrdinalIgnoreCase) >= 0 ||
                         n.IndexOf("VipLuxury", StringComparison.OrdinalIgnoreCase) >= 0 ||
                         n.IndexOf("Driver", StringComparison.OrdinalIgnoreCase) >= 0)
                     {
@@ -461,16 +560,30 @@ namespace OurWorld.Vehicle
                             mn.IndexOf("Car", StringComparison.OrdinalIgnoreCase) >= 0 ||
                             mn.IndexOf("Sedan", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", paint);
-                            if (mat.HasProperty("_Color")) mat.SetColor("_Color", paint);
+                            if (useStandardPaint || useVipPaint)
+                            {
+                                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", paint);
+                                if (mat.HasProperty("_Color")) mat.SetColor("_Color", paint);
+                            }
                             if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
                             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
-                            UrpRealismLightingOverhaul.EnableClearcoatOnMaterial(mat);
+                            if (data.carPaintFinish != 1) UrpRealismLightingOverhaul.EnableClearcoatOnMaterial(mat);
                             changed = true;
                         }
                     }
                     if (changed) r.materials = mats;
                 }
+
+                // Coilover Ride Height / Stance drop (0=Stock, 1=-4.5cm, 2=-8.5cm)
+                if (!_hasCachedBodyY)
+                {
+                    _baseBodyVisualY = bodyVisualRoot.localPosition.y;
+                    _hasCachedBodyY = true;
+                }
+                float dropY = Mathf.Clamp(data.carSuspensionDrop, 0, 2) * 0.042f;
+                Vector3 blp = bodyVisualRoot.localPosition;
+                blp.y = _baseBodyVisualY - dropY;
+                bodyVisualRoot.localPosition = blp;
             }
 
             // 2. Custom Alloy Rims on all 4 wheels
@@ -525,6 +638,113 @@ namespace OurWorld.Vehicle
             {
                 _roofRackObj.SetActive(false);
             }
+
+            // 4b. Carbon Front Splitter Lip + Side Skirts (Aero Kit)
+            if (data.carHasAeroKit)
+            {
+                if (_aeroKitObj == null)
+                {
+                    _aeroKitObj = new GameObject("AeroKit_Carbon");
+                    _aeroKitObj.transform.SetParent(attachRoot, false);
+                    Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                    Material carbon = new Material(sh) { name = "MAT_CarbonAero" };
+                    if (carbon.HasProperty("_BaseColor")) carbon.SetColor("_BaseColor", new Color(0.08f, 0.09f, 0.11f));
+                    if (carbon.HasProperty("_Metallic")) carbon.SetFloat("_Metallic", 0.35f);
+                    if (carbon.HasProperty("_Smoothness")) carbon.SetFloat("_Smoothness", 0.72f);
+
+                    GameObject lip = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    lip.name = "AeroKit_FrontLip";
+                    lip.transform.SetParent(_aeroKitObj.transform, false);
+                    lip.transform.localPosition = new Vector3(0f, 0.17f, 1.88f);
+                    lip.transform.localScale = new Vector3(1.74f, 0.07f, 0.22f);
+                    Destroy(lip.GetComponent<Collider>());
+                    lip.GetComponent<Renderer>().sharedMaterial = carbon;
+
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        GameObject skirt = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        skirt.name = s < 0 ? "AeroKit_SkirtL" : "AeroKit_SkirtR";
+                        skirt.transform.SetParent(_aeroKitObj.transform, false);
+                        skirt.transform.localPosition = new Vector3(s * 0.94f, 0.19f, 0.0f);
+                        skirt.transform.localScale = new Vector3(0.09f, 0.08f, 2.35f);
+                        Destroy(skirt.GetComponent<Collider>());
+                        skirt.GetComponent<Renderer>().sharedMaterial = carbon;
+                    }
+                }
+                _aeroKitObj.SetActive(true);
+            }
+            else if (_aeroKitObj != null) _aeroKitObj.SetActive(false);
+
+            // 4c. Dual Chrome Sport Exhaust Tips
+            if (data.carHasSportExhaust)
+            {
+                if (_sportExhaustObj == null)
+                {
+                    _sportExhaustObj = new GameObject("SportExhaust_Dual");
+                    _sportExhaustObj.transform.SetParent(attachRoot, false);
+                    Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                    Material chrome = new Material(sh) { name = "MAT_ChromeExhaust" };
+                    if (chrome.HasProperty("_BaseColor")) chrome.SetColor("_BaseColor", new Color(0.84f, 0.86f, 0.90f));
+                    if (chrome.HasProperty("_Metallic")) chrome.SetFloat("_Metallic", 0.92f);
+                    if (chrome.HasProperty("_Smoothness")) chrome.SetFloat("_Smoothness", 0.95f);
+
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        GameObject pipe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                        pipe.name = s < 0 ? "SportExhaust_L" : "SportExhaust_R";
+                        pipe.transform.SetParent(_sportExhaustObj.transform, false);
+                        pipe.transform.localPosition = new Vector3(s * 0.52f, 0.24f, -1.78f);
+                        pipe.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                        pipe.transform.localScale = new Vector3(0.10f, 0.15f, 0.10f);
+                        Destroy(pipe.GetComponent<Collider>());
+                        pipe.GetComponent<Renderer>().sharedMaterial = chrome;
+                    }
+                }
+                _sportExhaustObj.SetActive(true);
+            }
+            else if (_sportExhaustObj != null) _sportExhaustObj.SetActive(false);
+
+            // 4d. Custom Underglow Neon Kit (5 vibrant colors)
+            int neonIdx = Mathf.Clamp(data.carNeonColorIndex, 0, TuningNeonColors.Length - 1);
+            if (neonIdx > 0)
+            {
+                Color nc = TuningNeonColors[neonIdx];
+                if (_customNeonObj == null)
+                {
+                    _customNeonObj = new GameObject("CustomNeon_Underglow");
+                    _customNeonObj.transform.SetParent(attachRoot, false);
+                    Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+                    Material nm = new Material(unlit) { name = "MAT_CustomNeon" };
+
+                    GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    bar.name = "CustomNeon_Strip";
+                    bar.transform.SetParent(_customNeonObj.transform, false);
+                    bar.transform.localPosition = new Vector3(0f, 0.14f, 0f);
+                    bar.transform.localScale = new Vector3(1.52f, 0.03f, 3.25f);
+                    Destroy(bar.GetComponent<Collider>());
+                    MeshRenderer mr = bar.GetComponent<MeshRenderer>();
+                    mr.sharedMaterial = nm;
+                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+                    GameObject lgo = new GameObject("CustomNeon_Light");
+                    lgo.transform.SetParent(_customNeonObj.transform, false);
+                    lgo.transform.localPosition = new Vector3(0f, 0.18f, 0f);
+                    _customNeonLight = lgo.AddComponent<Light>();
+                    _customNeonLight.type = LightType.Point;
+                    _customNeonLight.range = 4.6f;
+                    _customNeonLight.intensity = 3.2f;
+                    _customNeonLight.shadows = LightShadows.None;
+                }
+                Renderer neonR = _customNeonObj.GetComponentInChildren<Renderer>();
+                if (neonR != null && neonR.sharedMaterial != null)
+                {
+                    if (neonR.sharedMaterial.HasProperty("_BaseColor")) neonR.sharedMaterial.SetColor("_BaseColor", nc);
+                    if (neonR.sharedMaterial.HasProperty("_Color")) neonR.sharedMaterial.SetColor("_Color", nc);
+                }
+                if (_customNeonLight != null) _customNeonLight.color = nc;
+                _customNeonObj.SetActive(true);
+            }
+            else if (_customNeonObj != null) _customNeonObj.SetActive(false);
 
             // 5. VIP Luxury Garage Neon Underglow & Golden Crest (Non-Consumable Luxury Garage & Yacht Pack)
             if (useVipPaint)
@@ -1326,6 +1546,7 @@ namespace OurWorld.Vehicle
             _bodyPitch = 0f;
             _bodyRoll = 0f;
             _shiftTimer = 0f;
+            _response.Reset();
             EngineRpm = idleRpm;
             CurrentGear = _isPlayerDriving ? 1 : 0;
             IsBraking = false;
@@ -1771,7 +1992,7 @@ namespace OurWorld.Vehicle
                         _cachedCamRig?.AddFovImpulse(1.25f);
                         _engineAudio?.PlayGearShiftClick(upshift: true);
                         Vector3 shiftExhaust = transform.TransformPoint(new Vector3(-0.42f, 0.30f, -2.28f));
-                        VisualEffectsManager.SpawnNitroExhaust(shiftExhaust, -transform.forward, isNitro: false);
+                        VisualEffectsManager.SpawnNitroExhaust(shiftExhaust, -transform.forward, _response.Backfire(EngineRpm, effectiveThrottle));
                     }
                 }
                 else if (EngineRpm <= downshiftRpm && CurrentGear > 1)
@@ -1900,13 +2121,19 @@ namespace OurWorld.Vehicle
             }
 
             float perDrivenWheelTorque = 0f;
+            float liveFactor = _response.TorqueFactor(_tuningTurboMult, EngineRpm, effectiveThrottle,
+                !parked && hasFuel && _shiftTimer <= 0f && _waterFloodTimer <= 0f && !handbrake, dt);
             float damageTorqueMult = _damageSystem != null ? _damageSystem.EngineTorqueMultiplier : 1f;
             if (!parked && hasFuel && _waterFloodTimer <= 0f && damageTorqueMult > 0.01f && !handbrake && _shiftTimer <= 0f && effectiveThrottle > 0.001f && drivenWheelCount > 0 && activeGearRatio > 0f)
             {
-                float engineTorque = EvaluateEngineTorque(EngineRpm) * damageTorqueMult * _tuningTurboMult * _dealershipTorqueMult;
-                if (SaveManager.Instance != null && SaveManager.Instance.Data != null && SaveManager.Instance.Data.hasTurboKit)
+                float engineTorque = EvaluateEngineTorque(EngineRpm) * damageTorqueMult * liveFactor * _dealershipTorqueMult;
+                // Legacy Shop/Mall turbo kit is already folded into turboStage >= 1 in ApplyTuningFromSave;
+                // never double-count it on top of Stage 1-3 turbo!
+                if (SaveManager.Instance != null && SaveManager.Instance.Data != null &&
+                    SaveManager.Instance.Data.hasTurboKit && SaveManager.Instance.Data.carTurboStage <= 0 &&
+                    !SaveManager.Instance.Data.carHasTurboUpgrade)
                 {
-                    engineTorque *= 1.28f;
+                    engineTorque *= 1.10f;
                 }
                 float totalWheelTorque = engineTorque * effectiveThrottle * activeGearRatio * finalDriveRatio * drivetrainEfficiency;
                 float sign = CurrentGear == -1 ? -1f : 1f;
@@ -1920,8 +2147,15 @@ namespace OurWorld.Vehicle
                 engineBrakeTorque = 18f + rpmNorm * 130f;
             }
 
-            float rainGripMult = IsRoadWet ? 0.80f : 1.0f;
-            float offroadGripMult = (CurrentRoadSurface == VehicleRoadSurface.OffroadGrass || CurrentRoadSurface == VehicleRoadSurface.Sand) ? 0.78f : 1.0f;
+            float wetGrip = inPuddle ? 1f : Mathf.Max(isRaining ? 0.35f : 0f, roadWetness);
+            float rainGripMult = Mathf.Lerp(1f, 0.80f, wetGrip);
+            float offroadGripMult = CurrentRoadSurface switch
+            {
+                VehicleRoadSurface.Cobblestone => 0.92f,
+                VehicleRoadSurface.OffroadGrass => 0.78f,
+                VehicleRoadSurface.Sand => 0.68f,
+                _ => 1f
+            };
             float targetRearStiffness = ((!parked && handbrake) ? handbrakeRearSidewaysStiffness : baseRearSidewaysStiffness) * rainGripMult * offroadGripMult;
             float stiffnessRate = targetRearStiffness < _currentRearSidewaysStiffness ? 12f : 4.5f;
             _currentRearSidewaysStiffness = Mathf.MoveTowards(_currentRearSidewaysStiffness, targetRearStiffness, stiffnessRate * dt);
@@ -1986,8 +2220,8 @@ namespace OurWorld.Vehicle
                     baseWheelBrake = engineBrakeTorque;
                 }
 
-                axle.leftWheel.brakeTorque = ComputeAbsBrakeTorque(axle.leftWheel, baseWheelBrake, applyAbs, isRear, ref maxRearSlip);
-                axle.rightWheel.brakeTorque = ComputeAbsBrakeTorque(axle.rightWheel, baseWheelBrake, applyAbs, isRear, ref maxRearSlip);
+                axle.leftWheel.brakeTorque = ComputeAbsBrakeTorque(axle.leftWheel, baseWheelBrake, applyAbs, isRear, ref maxRearSlip, true, inWater, wetGrip);
+                axle.rightWheel.brakeTorque = ComputeAbsBrakeTorque(axle.rightWheel, baseWheelBrake, applyAbs, isRear, ref maxRearSlip, false, inWater, wetGrip);
 
                 ApplyAntiRoll(axle.leftWheel, axle.rightWheel);
             }
@@ -2064,44 +2298,7 @@ namespace OurWorld.Vehicle
             if (_isPlayerDriving && !_inputLocked && fuel > 0.01f && (_damageSystem == null || !_damageSystem.IsStalled))
             {
                 bool isDriftingNow = maxRearSlip > 0.34f && speedKmh > 20f;
-                bool wantTireSmoke = (maxRearSlip > 0.30f && speedKmh > 16f) || (handbrake && speedKmh > 18f);
-                if (wantTireSmoke)
-                {
-                    _driftSmokeTimer -= dt;
-                    if (_driftSmokeTimer <= 0f)
-                    {
-                        _driftSmokeTimer = 0.055f;
-                        float smokeIntensity = Mathf.Clamp(maxRearSlip * 1.3f, 0.7f, 1.35f);
-                        Vector3 rearL = transform.TransformPoint(new Vector3(-0.82f, 0.14f, -1.32f));
-                        Vector3 rearR = transform.TransformPoint(new Vector3( 0.82f, 0.14f, -1.32f));
-                        VisualEffectsManager.SpawnTireSmoke(rearL, _rb.linearVelocity, smokeIntensity);
-                        VisualEffectsManager.SpawnTireSmoke(rearR, _rb.linearVelocity, smokeIntensity);
-                    }
-                }
-
-                // Lay realistic pooled tire skid marks / off-road ruts beneath rear wheels when drifting or hard-braking
-                bool wantSkidMarks = (maxRearSlip > 0.28f && speedKmh > 14f) ||
-                                     (handbrake && speedKmh > 14f) ||
-                                     (serviceBrake > 0.72f && speedKmh > 38f);
-                if (wantSkidMarks && !inWater)
-                {
-                    _skidMarkTimer -= dt;
-                    if (_skidMarkTimer <= 0f)
-                    {
-                        _skidMarkTimer = 0.065f;
-                        Color skidCol = CurrentRoadSurface == VehicleRoadSurface.Sand
-                            ? new Color(0.58f, 0.48f, 0.32f, 0.46f)
-                            : (CurrentRoadSurface == VehicleRoadSurface.OffroadGrass
-                                ? new Color(0.22f, 0.18f, 0.12f, 0.48f)
-                                : new Color(0.06f, 0.06f, 0.07f, IsRoadWet ? 0.34f : 0.56f));
-                        Vector3 travelFwd = _rb.linearVelocity.sqrMagnitude > 1f ? _rb.linearVelocity.normalized : transform.forward;
-                        float segLen = Mathf.Clamp(_rb.linearVelocity.magnitude * 0.085f, 0.48f, 1.35f);
-                        Vector3 wheelL = transform.TransformPoint(new Vector3(-0.82f, 0.02f, -1.34f));
-                        Vector3 wheelR = transform.TransformPoint(new Vector3( 0.82f, 0.02f, -1.34f));
-                        WorldRealismAtmosphere.SpawnSkidMark(wheelL, travelFwd, 0.24f, segLen, skidCol);
-                        WorldRealismAtmosphere.SpawnSkidMark(wheelR, travelFwd, 0.24f, segLen, skidCol);
-                    }
-                }
+                // Rear contact FX are emitted from the existing ABS wheel samples.
                 if (effectiveThrottle > 0.65f && speedKmh < 38f)
                 {
                     _exhaustWispTimer -= dt;
@@ -2156,7 +2353,7 @@ namespace OurWorld.Vehicle
                     nitroActiveNow = true;
                     _wasNitroEmptyWarned = false;
                     _nitroCharge = Mathf.Max(0f, _nitroCharge - dt * 0.40f);
-                    _rb.AddForce(transform.forward * (_rb.mass * 10.5f), ForceMode.Force);
+                    _rb.AddForce(transform.forward * (_rb.mass * (10.5f + _nitroStage * 0.9f)), ForceMode.Force);
                     _nitroFxTimer -= dt;
                     if (_nitroFxTimer <= 0f)
                     {
@@ -2320,12 +2517,14 @@ namespace OurWorld.Vehicle
             float requestedBrake,
             bool applyAbs,
             bool trackRearSlip,
-            ref float maxRearSlip)
+            ref float maxRearSlip, bool left, bool submerged, float wet)
         {
             if (wc.GetGroundHit(out WheelHit hit))
             {
                 if (trackRearSlip)
                 {
+                    if (_isPlayerDriving && !_inputLocked)
+                        _response.Trace(left, in hit, _rb, CurrentRoadSurface, submerged, wet);
                     float sideSlip = Mathf.Abs(hit.sidewaysSlip);
                     if (sideSlip > maxRearSlip) maxRearSlip = sideSlip;
                 }
@@ -2387,25 +2586,7 @@ namespace OurWorld.Vehicle
                     WheelCollider wc = axleInfos[i].leftWheel != null ? axleInfos[i].leftWheel : axleInfos[i].rightWheel;
                     if (wc != null && wc.GetGroundHit(out WheelHit hit) && hit.collider != null)
                     {
-                        string n = hit.collider.gameObject.name.ToLowerInvariant();
-                        if (n.Contains("sand") || n.Contains("beach") || n.Contains("shore"))
-                        {
-                            CurrentRoadSurface = VehicleRoadSurface.Sand;
-                            return;
-                        }
-                        if (n.Contains("grass") || n.Contains("meadow") || n.Contains("lawn") || n.Contains("park") ||
-                            n.Contains("farm") || n.Contains("hill") || n.Contains("turf") || n.Contains("valley"))
-                        {
-                            CurrentRoadSurface = VehicleRoadSurface.OffroadGrass;
-                            return;
-                        }
-                        if (n.Contains("parke") || n.Contains("cobble") || n.Contains("plaza") ||
-                            n.Contains("sidewalk") || n.Contains("promenade") || n.Contains("pavement"))
-                        {
-                            CurrentRoadSurface = VehicleRoadSurface.Cobblestone;
-                            return;
-                        }
-                        CurrentRoadSurface = VehicleRoadSurface.Asphalt;
+                        CurrentRoadSurface = SurfacePalette.Road(hit.collider);
                         return;
                     }
                 }

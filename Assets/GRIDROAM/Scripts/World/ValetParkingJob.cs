@@ -254,6 +254,11 @@ namespace OurWorld.World
             if (IsShiftActive) return;
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return;
+            if (OpenWorldDispatchJobs.IsBusy)
+            {
+                mode.RaiseStatusMessage(En ? "Finish your current shift first." : "Önce elindeki vardiyayı bitir.");
+                return;
+            }
             if (AmbientTrafficManager.Instance == null || AmbientTrafficManager.Instance.DrivableCarPrefab == null)
             {
                 mode.RaiseStatusMessage(En ? "Valet desk is closed right now." : "Vale masası şu an kapalı.");
@@ -607,7 +612,7 @@ namespace OurWorld.World
                 v.ParkPrecision = Mathf.Clamp01(1f - centreErr / 1.0f) * Mathf.Clamp01(1f - yawErr / 25f);
                 _shiftParked++;
                 _shiftFees += v.Fee;
-                SaveManager.Instance?.AddMoney(v.Fee);
+                CareerSystem.Pay(CareerSystem.Valet, v.Fee);
                 UpdateCarLabel(v);
                 GameFeelAudio.PlayCoinChime();
                 string grade = v.ParkPrecision > 0.8f ? (En ? "Perfect park!" : "Kusursuz park!")
@@ -681,7 +686,7 @@ namespace OurWorld.World
             float stars = Mathf.Clamp(1f + 4f * (tipRate / 0.5f), 1f, 5f);
             if (penalty > 0) stars = 1f;
 
-            if (tip > 0) SaveManager.Instance?.AddMoney(tip);
+            if (tip > 0) CareerSystem.Pay(CareerSystem.Valet, tip, countsAsJob: false);
             if (penalty > 0) ApplyPenalty(penalty);
             _shiftTips += tip;
             _shiftDelivered++;

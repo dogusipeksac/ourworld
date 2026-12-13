@@ -1,3 +1,4 @@
+using OurWorld.Istanbul;
 using System;
 using System.Collections;
 using OurWorld.CameraSystem;
@@ -83,26 +84,15 @@ namespace OurWorld.Player
         private GameObject _sunglassesObj;
         private GameObject _streetCapObj;
 
-        private static AudioClip _sharedFootstepClip;
-        private static AudioClip _sharedFootstepGrassClip;
-        private static AudioClip _sharedFootstepSandClip;
-        private static AudioClip _sharedFootstepWoodClip;
-        private static AudioClip _sharedFootstepIndoorClip;
-        private static AudioClip _sharedFootstepWetClip;
+        private static readonly AudioClip[,] FootBank = new AudioClip[7, 3];
+        private readonly int[] _lastStep = { -1, -1, -1, -1, -1, -1, -1 };
+        private static AudioClip _sharedFootstepClip => FootBank[(int)Ground.Asphalt, 0];
         private static AudioClip _sharedPunchHitClip;
         private static AudioClip _sharedHeavyHitClip;
         private static AudioClip _sharedPunchWhooshClip;
         private static AudioClip _sharedSplashClip;
 
-        private enum GroundSurfaceKind
-        {
-            Stone,
-            Grass,
-            Sand,
-            Wood,
-            Indoor
-        }
-
+        private HumanoidContact _contact;
         private CharacterController _controller;
         private float _nextCamRigLookupTime;
         private ThirdPersonCameraRig _cameraRig;
@@ -119,7 +109,7 @@ namespace OurWorld.Player
         private int _wetShoeStepsRemaining;
         private bool _nextFootprintRight;
         private float _drownTickTimer;
-        private GroundSurfaceKind _groundSurface = GroundSurfaceKind.Stone;
+        private Ground _groundSurface = Ground.Asphalt;
         private float _punchCooldown;
         private int _comboStep;
         private float _comboResetTimer;
@@ -203,6 +193,9 @@ namespace OurWorld.Player
         {
             if (Application.isPlaying && characterAnimator != null && characterAnimator.isHuman && humanoid != null)
             {
+                if (!characterAnimator.TryGetComponent(out _contact))
+                    _contact = characterAnimator.gameObject.AddComponent<HumanoidContact>();
+                _contact.Bind(characterAnimator, transform);
                 MixamoPoseRetargeter.Attach(
                     characterAnimator.gameObject,
                     humanoid,
@@ -223,6 +216,7 @@ namespace OurWorld.Player
 
         private void OnDisable()
         {
+            if (_contact) _contact.Grounded = false;
             if (humanoid != null)
             {
                 humanoid.OnFootstepContact -= HandleFootstepContact;
@@ -1233,29 +1227,18 @@ namespace OurWorld.Player
             _footstepAudio.loop = false;
             _footstepAudio.spatialBlend = 0.25f;
 
-            if (_sharedFootstepClip == null)
+            if (!_sharedFootstepClip)
             {
-                _sharedFootstepClip = BuildProceduralFootstepClip(44100);
-            }
-            if (_sharedFootstepGrassClip == null)
-            {
-                _sharedFootstepGrassClip = BuildGrassFootstepClip(44100);
-            }
-            if (_sharedFootstepSandClip == null)
-            {
-                _sharedFootstepSandClip = BuildSandFootstepClip(44100);
-            }
-            if (_sharedFootstepWoodClip == null)
-            {
-                _sharedFootstepWoodClip = BuildWoodFootstepClip(44100);
-            }
-            if (_sharedFootstepIndoorClip == null)
-            {
-                _sharedFootstepIndoorClip = BuildIndoorFootstepClip(44100);
-            }
-            if (_sharedFootstepWetClip == null)
-            {
-                _sharedFootstepWetClip = BuildWetFootstepClip(44100);
+                for (int take = 0; take < 3; take++)
+                {
+                    FootBank[(int)Ground.Asphalt, take] = BuildProceduralFootstepClip(24000, take);
+                    FootBank[(int)Ground.Paving, take] = BuildProceduralFootstepClip(24000, take, true);
+                    FootBank[(int)Ground.Soil, take] = BuildGrassFootstepClip(24000, take);
+                    FootBank[(int)Ground.Sand, take] = BuildSandFootstepClip(24000, take);
+                    FootBank[(int)Ground.Timber, take] = BuildWoodFootstepClip(24000, take);
+                    FootBank[(int)Ground.Indoor, take] = BuildIndoorFootstepClip(24000, take);
+                    FootBank[(int)Ground.Water, take] = BuildWetFootstepClip(24000, take);
+                }
             }
             if (_sharedPunchHitClip == null)
             {
@@ -1328,11 +1311,11 @@ namespace OurWorld.Player
             return clip;
         }
 
-        private static AudioClip BuildProceduralFootstepClip(int sampleRate)
+        private static AudioClip BuildProceduralFootstepClip(int sampleRate, int take, bool paving = false)
         {
             int samplesCount = Mathf.RoundToInt(sampleRate * 0.055f); // 55 ms subtle thump/click
             float[] data = new float[samplesCount];
-            System.Random rng = new System.Random(9021);
+            System.Random rng = new System.Random(9021 + take * 101);
             float lp = 0f;
             double phase = 0.0;
 
@@ -1341,13 +1324,13 @@ namespace OurWorld.Player
                 float t = (float)i / samplesCount;
                 float fadeIn = Mathf.Clamp01(t / 0.06f);
                 float env = fadeIn * Mathf.Exp(-t * 11.5f);
-                float freq = Mathf.Lerp(122f, 48f, t);
+                float freq = Mathf.Lerp(paving ? 205f : 122f, 48f, t) * (1f + take * 0.04f);
                 phase += (2.0 * Math.PI * freq) / sampleRate;
 
                 float thump = (float)Math.Sin(phase) * 0.72f;
                 float white = (float)(rng.NextDouble() * 2.0 - 1.0);
                 lp += 0.10f * (white - lp); // Warm heavily low-passed shoe tap (zero windy white-noise hiss)
-                float tap = lp * Mathf.Exp(-t * 24f) * 0.22f;
+                float tap = lp * Mathf.Exp(-t * 24f) * (paving ? 0.78f : 0.22f);
 
                 data[i] = Mathf.Clamp((thump + tap) * env, -1f, 1f);
             }
@@ -1357,11 +1340,11 @@ namespace OurWorld.Player
             return clip;
         }
 
-        private static AudioClip BuildGrassFootstepClip(int sampleRate)
+        private static AudioClip BuildGrassFootstepClip(int sampleRate, int take)
         {
             int n = Mathf.RoundToInt(sampleRate * 0.072f);
             float[] data = new float[n];
-            System.Random rng = new System.Random(9031);
+            System.Random rng = new System.Random(9031 + take * 101);
             float lp1 = 0f, lp2 = 0f;
             double ph = 0.0;
             for (int i = 0; i < n; i++)
@@ -1381,11 +1364,11 @@ namespace OurWorld.Player
             return c;
         }
 
-        private static AudioClip BuildSandFootstepClip(int sampleRate)
+        private static AudioClip BuildSandFootstepClip(int sampleRate, int take)
         {
             int n = Mathf.RoundToInt(sampleRate * 0.082f);
             float[] data = new float[n];
-            System.Random rng = new System.Random(9049);
+            System.Random rng = new System.Random(9049 + take * 101);
             float lp1 = 0f, lp2 = 0f;
             double ph = 0.0;
             for (int i = 0; i < n; i++)
@@ -1404,11 +1387,11 @@ namespace OurWorld.Player
             return c;
         }
 
-        private static AudioClip BuildWoodFootstepClip(int sampleRate)
+        private static AudioClip BuildWoodFootstepClip(int sampleRate, int take)
         {
             int n = Mathf.RoundToInt(sampleRate * 0.072f);
             float[] data = new float[n];
-            System.Random rng = new System.Random(9067);
+            System.Random rng = new System.Random(9067 + take * 101);
             double ph1 = 0.0, ph2 = 0.0;
             float lp = 0f;
             for (int i = 0; i < n; i++)
@@ -1428,11 +1411,11 @@ namespace OurWorld.Player
             return c;
         }
 
-        private static AudioClip BuildIndoorFootstepClip(int sampleRate)
+        private static AudioClip BuildIndoorFootstepClip(int sampleRate, int take)
         {
             int n = Mathf.RoundToInt(sampleRate * 0.062f);
             float[] data = new float[n];
-            System.Random rng = new System.Random(9091);
+            System.Random rng = new System.Random(9091 + take * 101);
             double ph = 0.0;
             float lp = 0f;
             for (int i = 0; i < n; i++)
@@ -1450,11 +1433,11 @@ namespace OurWorld.Player
             return c;
         }
 
-        private static AudioClip BuildWetFootstepClip(int sampleRate)
+        private static AudioClip BuildWetFootstepClip(int sampleRate, int take)
         {
             int n = Mathf.RoundToInt(sampleRate * 0.088f);
             float[] data = new float[n];
-            System.Random rng = new System.Random(9109);
+            System.Random rng = new System.Random(9109 + take * 101);
             float lp1 = 0f, lp2 = 0f;
             double ph = 0.0;
             for (int i = 0; i < n; i++)
@@ -1479,42 +1462,20 @@ namespace OurWorld.Player
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
                 hit.collider != null && hit.collider.transform.root != transform.root)
             {
-                string n = hit.collider.gameObject.name.ToLowerInvariant();
-                if (n.Contains("sand") || n.Contains("beach") || n.Contains("volley") || n.Contains("shore"))
-                {
-                    _groundSurface = GroundSurfaceKind.Sand;
-                    return;
-                }
-                if (n.Contains("turf") || n.Contains("grass") || n.Contains("lawn") || n.Contains("meadow") ||
-                    n.Contains("pitch") || n.Contains("field") || n.Contains("park") || n.Contains("farm") || n.Contains("soil"))
-                {
-                    _groundSurface = GroundSurfaceKind.Grass;
-                    return;
-                }
-                if (n.Contains("wood") || n.Contains("plank") || n.Contains("pier") || n.Contains("deck") ||
-                    n.Contains("porch") || n.Contains("dock") || n.Contains("bench") || n.Contains("bleacher"))
-                {
-                    _groundSurface = GroundSurfaceKind.Wood;
-                    return;
-                }
-                if (n.Contains("tile") || n.Contains("marble") || n.Contains("mall") || n.Contains("carpet") ||
-                    n.Contains("floor") || n.Contains("interior") || n.Contains("shop") || n.Contains("house"))
-                {
-                    _groundSurface = GroundSurfaceKind.Indoor;
-                    return;
-                }
+                _groundSurface = SurfacePalette.Resolve(hit.collider);
+                return;
             }
-            _groundSurface = GroundSurfaceKind.Stone;
+            _groundSurface = Ground.Asphalt;
         }
 
-        private static Color GetSurfaceDustTint(GroundSurfaceKind surface)
+        private static Color GetSurfaceDustTint(Ground surface)
         {
             switch (surface)
             {
-                case GroundSurfaceKind.Grass: return new Color(0.56f, 0.64f, 0.44f, 1f);
-                case GroundSurfaceKind.Sand: return new Color(0.92f, 0.84f, 0.64f, 1f);
-                case GroundSurfaceKind.Wood: return new Color(0.76f, 0.66f, 0.54f, 1f);
-                case GroundSurfaceKind.Indoor: return new Color(0.88f, 0.89f, 0.92f, 1f);
+                case Ground.Soil: return new Color(0.56f, 0.64f, 0.44f, 1f);
+                case Ground.Sand: return new Color(0.92f, 0.84f, 0.64f, 1f);
+                case Ground.Timber: return new Color(0.76f, 0.66f, 0.54f, 1f);
+                case Ground.Indoor: return new Color(0.88f, 0.89f, 0.92f, 1f);
                 default: return new Color(0.84f, 0.80f, 0.72f, 1f);
             }
         }
@@ -1527,59 +1488,26 @@ namespace OurWorld.Player
             }
 
             SampleGroundSurface();
-            bool inPuddle = _groundSurface != GroundSurfaceKind.Indoor && IstanbulThemeOverhaul.IsPositionInPuddle(transform.position);
+            bool inPuddle = _groundSurface != Ground.Indoor && IstanbulThemeOverhaul.IsPositionInPuddle(transform.position);
             float roadWet = NeighborhoodWeatherSystem.Instance != null ? NeighborhoodWeatherSystem.Instance.Wetness01 : 0f;
-            bool wetGround = inPuddle || (_groundSurface != GroundSurfaceKind.Indoor && (_rainWetness01 > 0.35f || roadWet > 0.52f));
+            bool wetGround = inPuddle || (_groundSurface != Ground.Indoor && (_rainWetness01 > 0.35f || roadWet > 0.52f));
 
             if (inPuddle || _rainWetness01 > 0.55f)
             {
                 _wetShoeStepsRemaining = Mathf.Max(_wetShoeStepsRemaining, inPuddle ? 9 : 6);
             }
 
-            AudioClip clip = _sharedFootstepClip;
-            float pitchBase = 1.0f;
-            float volMult = 1.0f;
-            if (inPuddle && _sharedFootstepWetClip != null)
-            {
-                clip = _sharedFootstepWetClip;
-                pitchBase = 1.02f;
-                volMult = 1.18f;
-            }
-            else if (wetGround && _sharedFootstepWetClip != null)
-            {
-                clip = _sharedFootstepWetClip;
-                pitchBase = 0.94f;
-                volMult = 0.92f;
-            }
-            else
-            {
-                switch (_groundSurface)
-                {
-                    case GroundSurfaceKind.Grass:
-                        clip = _sharedFootstepGrassClip ?? _sharedFootstepClip;
-                        pitchBase = 0.98f;
-                        volMult = 0.86f;
-                        break;
-                    case GroundSurfaceKind.Sand:
-                        clip = _sharedFootstepSandClip ?? _sharedFootstepClip;
-                        pitchBase = 1.00f;
-                        volMult = 0.92f;
-                        break;
-                    case GroundSurfaceKind.Wood:
-                        clip = _sharedFootstepWoodClip ?? _sharedFootstepClip;
-                        pitchBase = 0.98f;
-                        volMult = 1.08f;
-                        break;
-                    case GroundSurfaceKind.Indoor:
-                        clip = _sharedFootstepIndoorClip ?? _sharedFootstepClip;
-                        pitchBase = 1.02f;
-                        volMult = 0.84f;
-                        break;
-                }
-            }
-
             if (Time.time - _lastFootstepSfxTime >= 0.23f)
             {
+                Ground surface = wetGround ? Ground.Water : _groundSurface;
+                int row = (int)surface;
+                int last = _lastStep[row];
+                int take = StreetRules.OtherIndex(3, last, UnityEngine.Random.Range(0, last < 0 ? 3 : 2));
+                _lastStep[row] = take;
+                AudioClip clip = FootBank[row, take];
+                float pitchBase = surface == Ground.Sand ? 0.88f : surface == Ground.Soil ? 0.93f : 1f;
+                float volMult = (inPuddle ? 1.18f : surface == Ground.Soil ? 0.86f : 1f)
+                    * UnityEngine.Random.Range(0.90f, 1.05f);
                 _lastFootstepSfxTime = Time.time;
                 bool carryingLoad = CarryableProp.IsHoldingProp || (OurWorld.Jobs.JobManager.Instance != null && OurWorld.Jobs.JobManager.Instance.IsCarryingPizzaOnFoot);
                 float loadVolMult = carryingLoad ? 1.18f : 1.0f;
@@ -1596,13 +1524,13 @@ namespace OurWorld.Player
                 {
                     VisualEffectsManager.SpawnWaterSplash(transform.position + Vector3.up * 0.04f, bigDive: false);
                 }
-                else if (runBlend > 0.50f && _groundSurface != GroundSurfaceKind.Indoor)
+                else if (runBlend > 0.50f && _groundSurface != Ground.Indoor)
                 {
                     VisualEffectsManager.SpawnFootDust(transform.position, heavyLanding: false, tintOverride: GetSurfaceDustTint(_groundSurface));
                 }
 
                 // Leave crisp fading footprints on sand or when shoes are wet on dry pavements / marble floors!
-                if (_groundSurface == GroundSurfaceKind.Sand)
+                if (_groundSurface == Ground.Sand)
                 {
                     WorldRealismAtmosphere.SpawnFootprint(transform.position, transform.forward, _nextFootprintRight, isWet: false, alpha: 0.42f);
                 }
@@ -1684,9 +1612,9 @@ namespace OurWorld.Player
 
             SampleGroundSurface();
             float impact = humanoid != null ? humanoid.LastLandImpact01 : 0.35f;
-            float surfacePitch = _groundSurface == GroundSurfaceKind.Grass ? 0.86f
-                : (_groundSurface == GroundSurfaceKind.Sand ? 0.80f
-                : (_groundSurface == GroundSurfaceKind.Indoor ? 1.06f : 1.0f));
+            float surfacePitch = _groundSurface == Ground.Soil ? 0.86f
+                : (_groundSurface == Ground.Sand ? 0.80f
+                : (_groundSurface == Ground.Indoor ? 1.06f : 1.0f));
             _footstepAudio.pitch = Mathf.Lerp(0.92f, 0.76f, impact) * surfacePitch;
             _footstepAudio.PlayOneShot(_sharedFootstepClip, Mathf.Lerp(0.24f, 0.44f, impact));
 
@@ -1812,13 +1740,7 @@ namespace OurWorld.Player
         {
             if (characterAnimator != null)
             {
-                // Mixamo_Deniz_Controller BlendTree thresholds: 0 = Idle, 0.5 = Walk, 1.0 = Run/Sprint
-                float animNormSpeed = speedMs < 0.12f
-                    ? 0f
-                    : (speedMs <= 2.8f
-                        ? Mathf.Lerp(0.18f, 0.54f, Mathf.InverseLerp(0.12f, 2.8f, speedMs))
-                        : Mathf.Lerp(0.56f, 1.0f, Mathf.InverseLerp(2.8f, 5.2f, speedMs)));
-                characterAnimator.SetFloat(SpeedHash, animNormSpeed, 0.06f, Time.deltaTime);
+                characterAnimator.SetFloat(SpeedHash, StreetRules.DenizSpeed(speedMs), 0.08f, Time.deltaTime);
                 characterAnimator.SetBool(GroundedHash, grounded);
                 TrySetMixamoAnimatorBool(CrouchingHash, false);
                 TrySetMixamoAnimatorBool(SwimmingHash, false);
@@ -1918,6 +1840,7 @@ namespace OurWorld.Player
 
         private void Update()
         {
+            if (_contact) _contact.Grounded = false;
             if (!_controller.enabled || _isVaulting)
             {
                 return;
@@ -2321,7 +2244,7 @@ namespace OurWorld.Player
 
             if (characterAnimator != null)
             {
-                characterAnimator.SetFloat(SpeedHash, actualSpeed, 0.08f, dt);
+                characterAnimator.SetFloat(SpeedHash, StreetRules.DenizSpeed(actualSpeed), 0.08f, dt);
                 characterAnimator.SetBool(GroundedHash, _controller.isGrounded);
                 TrySetMixamoAnimatorBool(CrouchingHash, _isCrouching);
                 TrySetMixamoAnimatorBool(SwimmingHash, _isSwimming);
@@ -2385,6 +2308,7 @@ namespace OurWorld.Player
 
                 bool sampleGround = _controller.isGrounded &&
                                     (_groundSampleHoldTimer > 0f || humanoid.HasUnevenGroundSample);
+                if (_contact) _contact.Grounded = sampleGround && !_isCrouching && !_isSwimming && !IsSprintSliding;
                 humanoid.SetLocomotion(actualSpeed, _controller.isGrounded, _verticalVelocity, travel.normalized, sampleGround: sampleGround);
             }
         }

@@ -58,6 +58,7 @@ namespace OurWorld.World
         private float _produceTimer;
         private float _produceInterval;
         private bool _productReady;
+        private bool _isWellFed;
         private float _soundCooldown;
         private float _happyAnimTimer;
         private float _feedEatingTimer;
@@ -728,17 +729,22 @@ namespace OurWorld.World
                         PlayerActionKind.CollectEgg,
                         onClimax: () =>
                         {
+                            bool bonus = _isWellFed && Random.value < 0.55f;
+                            int qty = bonus ? 2 : 1;
+                            _isWellFed = false;
                             _productReady = false;
                             _produceTimer = _produceInterval;
-                            FarmEconomyManager.AddAnimalProduct(_kind, 1);
+                            FarmEconomyManager.AddAnimalProduct(_kind, qty);
                             RefreshReadyVisualsAndPrompt();
 
                             PlayAnimalSound();
                             _happyAnimTimer = 1.35f;
-                            GameFeelAudio.PlayCoinChime();
-                            GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.7f, new Color(1.0f, 0.94f, 0.72f), count: 12, spread: 0.48f);
-                            string bubble = IsEn ? "Bawk-bawk! (+1 Fresh Egg)" : "Gıt-gıt-gıdak! (+1 Köy Yumurtası)";
-                            string status = IsEn ? $"Collected +1 Fresh Egg from {_displayName}!" : $"{_displayName} kümesten +1 Taze Köy Yumurtası verdi!";
+                            if (bonus) GameFeelAudio.PlayMilestoneFanfare(); else GameFeelAudio.PlayCoinChime();
+                            GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.7f, bonus ? new Color(1f, 0.86f, 0.24f) : new Color(1.0f, 0.94f, 0.72f), count: bonus ? 18 : 12, spread: 0.48f);
+                            string bubble = IsEn ? $"Bawk-bawk! (+{qty} Fresh Egg)" : $"Gıt-gıt-gıdak! (+{qty} Köy Yumurtası)";
+                            string status = bonus
+                                ? (IsEn ? $"★ WELL-FED BONUS! +{qty} Fresh Eggs from {_displayName}!" : $"★ YEM BONUSU! {_displayName} +{qty} Taze Köy Yumurtası verdi!")
+                                : (IsEn ? $"Collected +1 Fresh Egg from {_displayName}!" : $"{_displayName} kümesten +1 Taze Köy Yumurtası verdi!");
                             NpcSpeechBubbleManager.Say(transform, _displayName, bubble, 3.0f, NpcBubbleMood.Friendly, 1.35f);
                             mode.RaiseStatusMessage(status);
                         },
@@ -764,17 +770,22 @@ namespace OurWorld.World
                         PlayerActionKind.MilkCow,
                         onClimax: () =>
                         {
+                            bool bonus = _isWellFed && Random.value < 0.55f;
+                            int qty = bonus ? 2 : 1;
+                            _isWellFed = false;
                             _productReady = false;
                             _produceTimer = _produceInterval;
-                            FarmEconomyManager.AddAnimalProduct(_kind, 1);
+                            FarmEconomyManager.AddAnimalProduct(_kind, qty);
                             RefreshReadyVisualsAndPrompt();
 
                             PlayAnimalSound();
                             _happyAnimTimer = 1.45f;
-                            GameFeelAudio.PlayCoinChime();
-                            GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 1.0f, new Color(0.95f, 0.98f, 1.0f), count: 14, spread: 0.55f);
-                            string bubble = IsEn ? "Moooo! (+1 Organic Milk)" : "Möööö! (+1 Taze Süt)";
-                            string status = IsEn ? $"Milked {_displayName}: +1 Fresh Organic Milk!" : $"{_displayName} sağıldı: +1 Organik Taze Süt!";
+                            if (bonus) GameFeelAudio.PlayMilestoneFanfare(); else GameFeelAudio.PlayCoinChime();
+                            GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 1.0f, bonus ? new Color(1f, 0.86f, 0.24f) : new Color(0.95f, 0.98f, 1.0f), count: bonus ? 20 : 14, spread: 0.55f);
+                            string bubble = IsEn ? $"Moooo! (+{qty} Organic Milk)" : $"Möööö! (+{qty} Taze Süt)";
+                            string status = bonus
+                                ? (IsEn ? $"★ WELL-FED BONUS! Milked {_displayName}: +{qty} Organic Milk!" : $"★ YEM BONUSU! {_displayName} sağıldı: +{qty} Organik Süt!")
+                                : (IsEn ? $"Milked {_displayName}: +1 Fresh Organic Milk!" : $"{_displayName} sağıldı: +1 Organik Taze Süt!");
                             NpcSpeechBubbleManager.Say(transform, _displayName, bubble, 3.0f, NpcBubbleMood.Friendly, 2.0f);
                             mode.RaiseStatusMessage(status);
                         },
@@ -791,18 +802,23 @@ namespace OurWorld.World
                         PlayerActionKind.ShearSheep,
                         onClimax: () =>
                         {
+                            bool bonus = _isWellFed && Random.value < 0.55f;
+                            int qty = bonus ? 2 : 1;
+                            _isWellFed = false;
                             _productReady = false;
                             _produceTimer = _produceInterval;
                             ApplySheepWoolTint(1f);
-                            FarmEconomyManager.AddAnimalProduct(_kind, 1);
+                            FarmEconomyManager.AddAnimalProduct(_kind, qty);
                             RefreshReadyVisualsAndPrompt();
 
                             PlayAnimalSound();
                             _happyAnimTimer = 1.40f;
-                            GameFeelAudio.PlayCoinChime();
-                            GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.9f, new Color(0.96f, 0.94f, 0.88f), count: 14, spread: 0.55f);
-                            string bubble = IsEn ? "Baaaa! (+1 Natural Wool)" : "Meeee! (+1 Doğal Yün)";
-                            string status = IsEn ? $"Sheared {_displayName}: +1 Natural Wool!" : $"{_displayName} kırpıldı: +1 Doğal Koyun Yünü!";
+                            if (bonus) GameFeelAudio.PlayMilestoneFanfare(); else GameFeelAudio.PlayCoinChime();
+                            GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.9f, bonus ? new Color(1f, 0.86f, 0.24f) : new Color(0.96f, 0.94f, 0.88f), count: bonus ? 20 : 14, spread: 0.55f);
+                            string bubble = IsEn ? $"Baaaa! (+{qty} Natural Wool)" : $"Meeee! (+{qty} Doğal Yün)";
+                            string status = bonus
+                                ? (IsEn ? $"★ WELL-FED BONUS! Sheared {_displayName}: +{qty} Natural Wool!" : $"★ YEM BONUSU! {_displayName} kırpıldı: +{qty} Doğal Yün!")
+                                : (IsEn ? $"Sheared {_displayName}: +1 Natural Wool!" : $"{_displayName} kırpıldı: +1 Doğal Koyun Yünü!");
                             NpcSpeechBubbleManager.Say(transform, _displayName, bubble, 3.0f, NpcBubbleMood.Friendly, 1.35f);
                             mode.RaiseStatusMessage(status);
                         },
@@ -831,18 +847,34 @@ namespace OurWorld.World
                     PlayerActionKind.FeedAndPetAnimal,
                     onClimax: () =>
                     {
-                        _produceTimer = Mathf.Max(2f, _produceTimer * 0.45f);
+                        SaveData sd = FarmEconomyManager.Data;
+                        bool usedFeed = false;
+                        if (!_isWellFed && sd != null && sd.invAnimalFeed > 0)
+                        {
+                            sd.invAnimalFeed--;
+                            _isWellFed = true;
+                            usedFeed = true;
+                            _produceTimer = Mathf.Max(1.5f, _produceTimer * 0.35f);
+                            FarmEconomyManager.AddFarmXp(6);
+                            SaveManager.Instance?.Save();
+                            FarmEconomyManager.RaiseFarmDataChanged();
+                        }
+                        else
+                        {
+                            _produceTimer = Mathf.Max(2f, _produceTimer * 0.55f);
+                        }
                         PlayAnimalSound();
-                        GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.9f, new Color(0.98f, 0.45f, 0.58f), count: 10, spread: 0.45f);
+                        GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.9f, usedFeed ? new Color(1f, 0.84f, 0.25f) : new Color(0.98f, 0.45f, 0.58f), count: usedFeed ? 15 : 10, spread: 0.45f);
                         string happy = _kind == FarmAnimalKind.Chicken
                             ? (IsEn ? "Cluck! Loves the feed!" : "Gıdak! Yemi çok sevdi!")
                             : (_kind == FarmAnimalKind.Cow
                                 ? (IsEn ? "Moo! Happy & fed!" : "Möö! Yemini yedi, çok mutlu!")
                                 : (IsEn ? "Baa! Wool growing faster!" : "Mee! Yünü hızla uzuyor!"));
                         NpcSpeechBubbleManager.Say(transform, _displayName, happy, 2.6f, NpcBubbleMood.Friendly, _kind == FarmAnimalKind.Cow ? 2.0f : 1.35f);
-                        mode.RaiseStatusMessage(IsEn
-                            ? $"Fed & petted {_displayName}! Ready soon."
-                            : $"{_displayName} beslendi ve sevildi! Çok yakında hazır.");
+                        mode.RaiseStatusMessage(usedFeed
+                            ? (IsEn ? $"★ Fed {_displayName} Organic Feed! Much faster & 2x yield chance!" : $"★ {_displayName} Organik Yem ile beslendi! Çok daha hızlı ve 2x verim şansı!")
+                            : (IsEn ? $"Petted {_displayName}! Ready soon." : $"{_displayName} sevildi! Yakında hazır."));
+                        RefreshReadyVisualsAndPrompt();
                     },
                     startStatus: startMsg,
                     onProgress: p =>
@@ -904,7 +936,11 @@ namespace OurWorld.World
             }
             else
             {
-                _trigger.SetCustomPrompt(isEn ? $"Feed & Pet ({_displayName})" : $"Yem Ver & Sev ({_displayName})");
+                bool hasFeed = !_isWellFed && FarmEconomyManager.Data != null && FarmEconomyManager.Data.invAnimalFeed > 0;
+                if (hasFeed)
+                    _trigger.SetCustomPrompt(isEn ? $"Feed Organic Grain ({_displayName} · 2x)" : $"Organik Yem Ver ({_displayName} · 2x)");
+                else
+                    _trigger.SetCustomPrompt(isEn ? $"Pet ({_displayName}{(_isWellFed ? " ★" : "")})" : $"Sev ({_displayName}{(_isWellFed ? " ★" : "")})");
             }
         }
 

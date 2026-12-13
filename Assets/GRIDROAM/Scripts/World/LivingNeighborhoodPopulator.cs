@@ -1,3 +1,4 @@
+using OurWorld.Istanbul;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -33,6 +34,9 @@ namespace OurWorld.World
             public Rigidbody Rb;
             public ProceduralHumanoid Humanoid;
             public NpcRole Role;
+            public CrowdBudget Schedule;
+            public float Pace = 1f;
+            public bool OffDuty;
             public string DisplayName;
             public Vector3[] Route;
             public int WaypointIdx;
@@ -1550,6 +1554,11 @@ namespace OurWorld.World
         private void UpdateLivingNpcs(float dt, Vector3 playerPos)
         {
             int frame = Time.frameCount;
+            float hour = DayNightCycle.Instance ? DayNightCycle.Instance.CurrentHour : 12f;
+            float wet = NeighborhoodWeatherSystem.Instance ? NeighborhoodWeatherSystem.Instance.Wetness01 : 0f;
+            float commute = StreetRules.Demand(Role.Commute, hour, wet);
+            float walk = StreetRules.Demand(Role.Stroll, hour, wet);
+            float activity = Mathf.Max(Mathf.Max(commute, walk), StreetRules.Demand(Role.Shop, hour, wet) * 0.75f);
             for (int i = 0; i < _npcs.Count; i++)
             {
                 LivingNpc npc = _npcs[i];
@@ -1563,6 +1572,21 @@ namespace OurWorld.World
                 {
                     if (npc.Root.activeSelf) npc.Root.SetActive(false);
                     continue;
+                }
+                // Schedule only background walkers off-screen or while entering the active ring;
+                // never keep an inactive walker permanently stuck OffDuty when time advances.
+                bool jog = npc.Role == NpcRole.Jogger;
+                if (jog || npc.Role == NpcRole.Stroller)
+                {
+                    bool due = npc.Schedule.Due(i, distSq, Time.time, out _);
+                    if (!npc.Root.activeSelf && (distSq > 32f * 32f || due))
+                    {
+                        float fraction = jog ? 0.10f + activity * 0.90f : 0.35f + activity * 0.65f;
+                        npc.OffDuty = ((i * 37 + 13) % 100) >= fraction * 100f;
+                    }
+                    if (npc.OffDuty && !npc.Root.activeSelf) continue;
+                    if (due)
+                        npc.Pace = Mathf.Lerp(0.88f, 1.13f, commute);
                 }
                 if (!npc.Root.activeSelf) npc.Root.SetActive(true);
 
@@ -1829,7 +1853,7 @@ namespace OurWorld.World
                                     else dir = baseDir;
                                 }
 
-                                float moveSpd = isRaining ? Mathf.Max(npc.Speed * 1.55f, 2.55f) : npc.Speed;
+                                float moveSpd = isRaining ? Mathf.Max(npc.Speed * 1.55f, 2.55f) : npc.Speed * npc.Pace;
                                 Vector3 moveRef = dir;
                                 NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, dir * (moveSpd * stepDt), ref moveRef, false, bodyRadius: 0.29f);
                                 Quaternion rot = Quaternion.LookRotation(dir, Vector3.up);

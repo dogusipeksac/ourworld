@@ -487,18 +487,20 @@ namespace OurWorld.Jobs
         {
             if (type == JobType.None) return false;
 
-            MissionManager mm = MissionManager.Instance;
-            if (mm != null && (!mm.IsInFreeRoam || mm.IsFailed || mm.IsDialoguePlaying))
+            if (_activeJob != type && !OurWorld.World.OpenWorldDispatchJobs.IsBusy &&
+                !OurWorld.World.OpenWorldMissionGate.AllowJobStart("jobboard_" + type))
             {
-                bool enM = LocalizationService.IsEnglish;
-                NotifyToast(enM
-                    ? "Finish or cancel your active story mission before starting a side job."
-                    : LocalizationService.Tr("job.blocked_by_mission", "Önce aktif hikâye görevini tamamla veya iptal et."));
                 return false;
             }
 
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return false;
+
+            if (OurWorld.World.OpenWorldDispatchJobs.IsBusy)
+            {
+                NotifyToast(LocalizationService.IsEnglish ? "Finish your current shift first." : "Önce elindeki vardiyayı bitir.");
+                return false;
+            }
 
             // If clicking same active job board, cancel it cleanly
             if (_activeJob == type)
@@ -1860,7 +1862,9 @@ namespace OurWorld.Jobs
         private int AwardSideJobCashCapped(JobType type, int rawAmount)
         {
             if (rawAmount <= 0) return 0;
-            rawAmount = Mathf.Max(1, Mathf.RoundToInt(rawAmount * OurWorld.World.ProgressionGoals.JobPayMult));
+            string careerId = CareerIdFor(type);
+            int careerBase = rawAmount;
+            rawAmount = Mathf.Max(1, Mathf.RoundToInt(rawAmount * OurWorld.World.ProgressionGoals.JobPayMult * OurWorld.World.CareerSystem.PayMult(careerId)));
             SaveManager sm = SaveManager.Instance;
             if (sm == null || sm.Data == null) return rawAmount;
 
@@ -1883,6 +1887,7 @@ namespace OurWorld.Jobs
             {
                 d.sideJobWindowEarnedTl += granted;
                 sm.AddMoney(granted);
+                OurWorld.World.CareerSystem.AddXp(careerId, careerBase);
             }
             else
             {
@@ -1890,6 +1895,17 @@ namespace OurWorld.Jobs
             }
 
             return granted;
+        }
+
+        private static string CareerIdFor(JobType type)
+        {
+            switch (type)
+            {
+                case JobType.PizzaDelivery: return OurWorld.World.CareerSystem.Pizza;
+                case JobType.Taxi: return OurWorld.World.CareerSystem.Taxi;
+                case JobType.StreetCleanup: return OurWorld.World.CareerSystem.Cleanup;
+                default: return OurWorld.World.CareerSystem.Paint;
+            }
         }
 
         private static void NotifyToast(string msg)

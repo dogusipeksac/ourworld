@@ -4,9 +4,11 @@ Our World / Bizim Dünyamız — Next-Gen Store Marketing Poster, Header & Searc
 Generates ultra-vibrant, Search-optimized store screenshots & headers across ALL mobile & tablet sizes
 in BOTH Turkish (tr) and English (en-US):
   - Google Play Phone (1920 x 1080)
+  - Apple App Store 6.9" iPhone (2868 x 1320)
   - Apple App Store 6.7" iPhone (2796 x 1290)
   - Apple App Store 6.5" iPhone (2688 x 1242)
-  - Apple App Store 12.9"/13" iPad Pro (2732 x 2048)
+  - Apple App Store 13" iPad Pro (2752 x 2064)
+  - Apple App Store 12.9" iPad Pro (2732 x 2048)
   - Google Play 7" Tablet (1920 x 1200)
   - Google Play 10" Tablet (2560 x 1600)
   - Google Play Feature Graphic / Store Header (1024 x 500 RGB — TR & EN + synced to StoreAssets/)
@@ -32,8 +34,10 @@ STORE_FEATURE_DST = os.path.join(PROJECT_DIR, "StoreAssets", "GooglePlay_Feature
 
 TARGETS = {
     "google_play_phone":     {"w": 1920, "h": 1080, "is_tablet": False},
+    "app_store_6.9":         {"w": 2868, "h": 1320, "is_tablet": False},
     "app_store_6.7":         {"w": 2796, "h": 1290, "is_tablet": False},
     "app_store_6.5":         {"w": 2688, "h": 1242, "is_tablet": False},
+    "app_store_ipad_13":     {"w": 2752, "h": 2064, "is_tablet": True},
     "app_store_ipad_12.9":   {"w": 2732, "h": 2048, "is_tablet": True},
     "google_play_tablet_7":  {"w": 1920, "h": 1200, "is_tablet": True},
     "google_play_tablet_10": {"w": 2560, "h": 1600, "is_tablet": True},
@@ -598,14 +602,14 @@ def build_feature_graphic(lang="tr"):
     # 3 crisp glowing feature rows with colorful dots
     rows = (
         [
-            ("32 Story Missions, Farm, Garage & Fishing", (54, 228, 214)),
-            ("5 Live Sports & 4-Mode Shooting Range", (92, 242, 162)),
+            ("38 Story Missions, Farm 2.0, Bank & Career", (54, 228, 214)),
+            ("Dyno Car Tuning, 5 Sports & Shooting Range", (92, 242, 162)),
             ("10 TR & 6 EN Voices • Ad-Free Offline 3D", (255, 196, 72)),
         ]
         if is_en
         else [
-            ("32 Hikâye Görevi, Çiftlik, Tamir & Balık", (54, 228, 214)),
-            ("5 Canlı Spor & 4 Modlu Atış Poligonu", (92, 242, 162)),
+            ("38 Hikâye Görevi, Çiftlik, Banka & Kariyer", (54, 228, 214)),
+            ("Dyno Araba Modifiye, 5 Spor & Atış Poligonu", (92, 242, 162)),
             ("10 Türkçe & 6 İngilizce Ses • Reklamsız", (255, 196, 72)),
         ]
     )
@@ -643,8 +647,8 @@ POSTERS_TR = [
         "badge": "BİZİM DÜNYAMIZ • 3D AÇIK DÜNYA",
         "title": "YAŞAYAN İSTANBUL'U KEŞFET",
         "highlight": "İSTANBUL'U",
-        "sub": "8 ana cadde, 32 hikâye görevi, çiftlik, sürüş ve özgür mahalle hayatı!",
-        "chips": ["8 ANA CADDE", "32 HİKÂYE GÖREVİ", "ÇEVRİMDIŞI & REKLAMSIZ"],
+        "sub": "8 ana cadde, 38 hikâye görevi, çiftlik, banka, modifiye & özgür hayat!",
+        "chips": ["38 HİKÂYE GÖREVİ", "BANKA & EKONOMİ", "ÇEVRİMDIŞI & REKLAMSIZ"],
         "front_raw": os.path.join(RAW_DIR, "shot2_selman_driving.png"),
         "back_raw": os.path.join(RAW_DIR, "live_menu_hub.png"),
         "c_tl": (14, 42, 108), "c_br": (8, 22, 54),
@@ -655,11 +659,11 @@ POSTERS_TR = [
     {
         "id": "02_drive_and_explore",
         "layout": "single",
-        "badge": "NO:73 OTO TAMİR • DRİFT, NİTRO & MODİFİYE",
-        "title": "ARABANI MODİFİYE ET, SÜR",
-        "highlight": "MODİFİYE ET,",
-        "sub": "Oto tamirhanede modifiye yap, araba/motor sür, drift & nitro aç!",
-        "chips": ["ARABA & MOTOSİKLET", "NO:73 OTO TAMİR", "DRİFT + NİTRO"],
+        "badge": "NO:73 OTO GARAJ • STAGE 1-3 DYNO & MODİFİYE",
+        "title": "DETAYLI MODİFİYE & CANLI DYNO",
+        "highlight": "CANLI DYNO",
+        "sub": "Stage 1-3 motor, neon altı, cam filmi, basıklık & drift ayarı yap!",
+        "chips": ["STAGE 1-3 + DYNO", "NEON & CAM FİLMİ", "DRİFT + NİTRO"],
         "raw": os.path.join(RAW_DIR, "live_driving_mobile.png"),
         "crop_bot": 44,
         "c_tl": (12, 46, 118), "c_br": (8, 18, 48),
@@ -685,13 +689,13 @@ POSTERS_TR = [
         "seed": 203,
     },
     {
-        "id": "04_smart_npcs_32missions",
+        "id": "04_smart_npcs_38missions",
         "layout": "dual",
-        "badge": "6 BÖLÜM • 32 HİKÂYE GÖREVİ • 10 TR & 6 EN SES",
+        "badge": "6 BÖLÜM • 38 HİKÂYE GÖREVİ • 10 TR & 6 EN SES",
         "title": "SESLİ KONUŞAN MAHALLE",
         "highlight": "SESLİ KONUŞAN",
-        "sub": "10 Türkçe & 6 İngilizce seslendirme, akıllı komşular ve 32 görev!",
-        "chips": ["32 HİKÂYE GÖREVİ", "10 TR & 6 EN SES", "SOKAK KEDİLERİ"],
+        "sub": "10 Türkçe & 6 İngilizce seslendirme, akıllı komşular ve 38 görev!",
+        "chips": ["38 HİKÂYE GÖREVİ", "10 TR & 6 EN SES", "SOKAK KEDİLERİ"],
         "front_raw": os.path.join(RAW_DIR, "live_npc_mission.png"),
         "front_crop_bot": 42,
         "back_raw": os.path.join(RAW_DIR, "live_npc_neighbors.png"),
@@ -721,11 +725,11 @@ POSTERS_TR = [
     {
         "id": "06_farm_lake_fishing",
         "layout": "dual",
-        "badge": "AYDOS ÇİFTLİĞİ • SULTANBEYLİ GÖLETİ",
-        "title": "ÇİFTLİK, HAYVANLAR & BALIK",
+        "badge": "AYDOS ÇİFTLİĞİ 2.0 • 4 ATÖLYE & GÖLET",
+        "title": "ÇİFTLİK, ÜRETİM & BALIK",
         "highlight": "ÇİFTLİK,",
-        "sub": "16 tarlada hasat yap, hayvanlarını besle & gölet iskelesinden balık tut!",
-        "chips": ["16 BOSTAN TARLASI", "HAYVANCILIK & PAZAR", "GÖLET BALIKÇILIĞI"],
+        "sub": "6 ürün ek, gübrele, 4 atölyede peynir/reçel üret & gölette balık tut!",
+        "chips": ["6 ÜRÜN & GÜBRELEME", "4 ÜRETİM ATÖLYESİ", "GÖLET BALIKÇILIĞI"],
         "front_raw": os.path.join(RAW_DIR, "live_aydos_farm.png"),
         "back_raw": os.path.join(RAW_DIR, "live_lake_swans.png"),
         "c_tl": (18, 72, 46), "c_br": (10, 28, 44),
@@ -774,8 +778,8 @@ POSTERS_EN = [
         "badge": "OUR WORLD • LIVING 3D OPEN WORLD",
         "title": "EXPLORE A LIVING 3D CITY",
         "highlight": "LIVING 3D",
-        "sub": "8 avenues, 32 story missions, farming, driving & total freedom!",
-        "chips": ["8 MAIN AVENUES", "32 STORY MISSIONS", "OFFLINE & AD-FREE"],
+        "sub": "8 avenues, 38 story missions, farming, banking, tuning & total freedom!",
+        "chips": ["38 STORY MISSIONS", "BANK & ECONOMY", "OFFLINE & AD-FREE"],
         "front_raw": os.path.join(RAW_DIR, "shot2_selman_driving.png"),
         "back_raw": os.path.join(RAW_DIR, "live_menu_hub.png"),
         "c_tl": (14, 42, 108), "c_br": (8, 22, 54),
@@ -786,11 +790,11 @@ POSTERS_EN = [
     {
         "id": "02_drive_and_explore",
         "layout": "single",
-        "badge": "NO:73 AUTO GARAGE • DRIFT, NITRO & TUNING",
-        "title": "TUNE YOUR CAR & DRIVE FREE",
-        "highlight": "DRIVE FREE",
-        "sub": "Customize & repair at No:73 Auto Garage, drift, hit nitro & play radio!",
-        "chips": ["CARS & MOTORCYCLES", "NO:73 AUTO GARAGE", "DRIFT + NITRO"],
+        "badge": "NO:73 AUTO GARAGE • STAGE 1-3 DYNO & TUNING",
+        "title": "DEEP CAR TUNING & LIVE DYNO",
+        "highlight": "LIVE DYNO",
+        "sub": "Upgrade Stage 1-3 engine, underglow neon, window tint, stance & drift!",
+        "chips": ["STAGE 1-3 + DYNO", "NEON & WINDOW TINT", "DRIFT + NITRO"],
         "raw": os.path.join(RAW_DIR, "live_driving_mobile.png"),
         "crop_bot": 44,
         "c_tl": (12, 46, 118), "c_br": (8, 18, 48),
@@ -816,13 +820,13 @@ POSTERS_EN = [
         "seed": 203,
     },
     {
-        "id": "04_smart_npcs_32missions",
+        "id": "04_smart_npcs_38missions",
         "layout": "dual",
-        "badge": "6 CHAPTERS • 32 MISSIONS • EN & TR VOICES",
+        "badge": "6 CHAPTERS • 38 MISSIONS • EN & TR VOICES",
         "title": "VOICED LIVING NEIGHBORS",
         "highlight": "VOICED LIVING",
-        "sub": "6 English & 10 Turkish voices, smart neighbors, street cats & 32 quests!",
-        "chips": ["32 STORY MISSIONS", "EN & TR VOICEOVER", "STREET CATS"],
+        "sub": "6 English & 10 Turkish voices, smart neighbors, street cats & 38 quests!",
+        "chips": ["38 STORY MISSIONS", "EN & TR VOICEOVER", "STREET CATS"],
         "front_raw": os.path.join(RAW_DIR, "live_npc_mission.png"),
         "front_crop_bot": 42,
         "back_raw": os.path.join(RAW_DIR, "live_npc_neighbors.png"),
@@ -852,11 +856,11 @@ POSTERS_EN = [
     {
         "id": "06_farm_lake_fishing",
         "layout": "dual",
-        "badge": "AYDOS VALLEY FARM • SULTANBEYLI LAKE",
-        "title": "FARMING, ANIMALS & FISHING",
+        "badge": "AYDOS VALLEY FARM 2.0 • 4 WORKSHOPS & LAKE",
+        "title": "FARMING, CRAFTING & FISHING",
         "highlight": "FARMING,",
-        "sub": "Grow 16 crop beds, care for livestock & cast off the lakeside pier!",
-        "chips": ["16 CROP PLOTS", "LIVESTOCK & MARKET", "5 FISH SPECIES"],
+        "sub": "Grow 6 crops, fertilize soil, craft cheese/jam at 4 workshops & fish!",
+        "chips": ["6 CROPS & FERTILIZER", "4 FARM WORKSHOPS", "5 FISH SPECIES"],
         "front_raw": os.path.join(RAW_DIR, "live_aydos_farm.png"),
         "back_raw": os.path.join(RAW_DIR, "live_lake_swans.png"),
         "c_tl": (18, 72, 46), "c_br": (10, 28, 44),

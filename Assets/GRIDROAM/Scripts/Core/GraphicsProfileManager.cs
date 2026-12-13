@@ -1,4 +1,5 @@
 using System;
+using OurWorld.Istanbul;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -33,7 +34,17 @@ namespace OurWorld.Core
         [SerializeField] private float mediumShadowDistance = 45f; // the main scene serializes 45
 
         public GraphicsTier CurrentTier { get; private set; } = GraphicsTier.Medium;
+        public GraphicsTier UserPreferredTier { get; private set; } = GraphicsTier.Medium;
+        public int ThermalLevel => _heatPolicy.Level;
         public event Action<GraphicsTier> OnTierChanged;
+
+        private HeatPolicy _heatPolicy;
+        private float _thermalSampleTimer;
+        private float _frameTimeAccum;
+        private int _frameCountAccum;
+        private float _warmupRemaining = 12f;
+        private int _preferredMobileFps = 60;
+        private readonly FrameTiming[] _frameTimings = new FrameTiming[1];
 
         public void ConfigureAssets(UniversalRenderPipelineAsset lowAsset, UniversalRenderPipelineAsset mediumAsset)
         {
@@ -57,35 +68,125 @@ namespace OurWorld.Core
             QualitySettings.vSyncCount = 0;
             bool isMobileDevice = Application.platform == RuntimePlatform.Android ||
                                   Application.platform == RuntimePlatform.IPhonePlayer;
-            Application.targetFrameRate = isMobileDevice ? mobileTargetFps : editorTargetFps;
+            _preferredMobileFps = mobileTargetFps;
+            Application.targetFrameRate = isMobileDevice ? _preferredMobileFps : editorTargetFps;
             if (isMobileDevice)
             {
                 Screen.sleepTimeout = SleepTimeout.NeverSleep;
             }
 
             int savedTier = SaveManager.Instance != null ? SaveManager.Instance.Data.graphicsTierIndex : (int)GraphicsTier.Medium;
-            ApplyTier((GraphicsTier)Mathf.Clamp(savedTier, 0, 1), persist: false);
+            UserPreferredTier = (GraphicsTier)Mathf.Clamp(savedTier, 0, 1);
+            ApplyTier(UserPreferredTier, persist: false);
+        }
+
+        private void Update()
+        {
+            if (_warmupRemaining > 0f)
+            {
+                _warmupRemaining -= Time.unscaledDeltaTime;
+                return;
+            }
+
+            if (!Application.isFocused || Time.timeScale <= 0.01f || OurWorld.UI.MainMenuController.IsMenuActive)
+            {
+                _thermalSampleTimer = 0f;
+                _frameTimeAccum = 0f;
+                _frameCountAccum = 0;
+                return;
+            }
+
+            // Sample true frame work (prefer FrameTimingManager CPU/GPU work over VSync wait when available)
+            FrameTimingManager.CaptureFrameTimings();
+            float sampleMs = Time.unscaledDeltaTime * 1000f;
+            if (FrameTimingManager.GetLatestTimings(1, _frameTimings) > 0 && _frameTimings[0].cpuFrameTime > 0.1)
+            {
+                sampleMs = (float)Math.Max(_frameTimings[0].cpuFrameTime, _frameTimings[0].gpuFrameTime);
+            }
+
+            _frameTimeAccum += sampleMs;
+            _frameCountAccum++;
+            _thermalSampleTimer += Time.unscaledDeltaTime;
+
+            if (_thermalSampleTimer >= 1f && _frameCountAccum > 0)
+            {
+                float avgMs = _frameTimeAccum / _frameCountAccum;
+                _thermalSampleTimer = 0f;
+                _frameTimeAccum = 0f;
+                _frameCountAccum = 0;
+
+                bool isMobile = Application.platform == RuntimePlatform.Android ||
+                                Application.platform == RuntimePlatform.IPhonePlayer;
+                if (!isMobile) return;
+
+                // 60 FPS budget is 16.67 ms; trigger sustained overload above 22 ms and severe above 34 ms
+                bool overloaded = avgMs > 22.0f;
+                bool severe = avgMs > 34.0f;
+                ApplyThermalSample(warning: false, severe: severe, overloaded: overloaded);
+            }
+        }
+
+        /// <summary>Feeds a 1Hz thermal/load sample into HeatPolicy without ever overwriting saved user preference.</summary>
+        public bool ApplyThermalSample(bool warning, bool severe, bool overloaded)
+        {
+            if (!_heatPolicy.Sample(warning, severe, overloaded)) return false;
+            ApplyThermalOverrideState();
+            return true;
+        }
+
+        private void ApplyThermalOverrideState()
+        {
+            GraphicsTier target = _heatPolicy.Level == 0 ? UserPreferredTier : GraphicsTier.Low;
+            if (CurrentTier != target)
+            {
+                ApplyTierInternal(target, persist: false, updatePreference: false);
+            }
+
+            bool isMobile = Application.platform == RuntimePlatform.Android ||
+                            Application.platform == RuntimePlatform.IPhonePlayer;
+            if (isMobile)
+            {
+                Application.targetFrameRate = _heatPolicy.Level >= 2 ? 30 : _preferredMobileFps;
+            }
         }
 
         public void CycleTier()
         {
-            GraphicsTier next = CurrentTier == GraphicsTier.Low ? GraphicsTier.Medium : GraphicsTier.Low;
+            GraphicsTier next = UserPreferredTier == GraphicsTier.Low ? GraphicsTier.Medium : GraphicsTier.Low;
             ApplyTier(next, persist: true);
         }
 
         public void ApplyTier(GraphicsTier tier, bool persist = true)
         {
+            ApplyTierInternal(tier, persist: persist, updatePreference: true);
+        }
+
+        private void ApplyTierInternal(GraphicsTier tier, bool persist, bool updatePreference)
+        {
+            if (updatePreference)
+            {
+                UserPreferredTier = tier;
+                if (_heatPolicy.Level > 0 && tier == GraphicsTier.Medium)
+                {
+                    // Respect user preference in SaveData, but keep active thermal guard until cooldown clears
+                    if (persist && SaveManager.Instance != null)
+                        SaveManager.Instance.SetGraphicsTier((int)tier);
+                    return;
+                }
+            }
+
             CurrentTier = tier;
             bool isLow = tier == GraphicsTier.Low;
             bool isAndroid = Application.platform == RuntimePlatform.Android;
-            bool isMobile = isAndroid || Application.platform == RuntimePlatform.IPhonePlayer;
+            bool isIos = Application.platform == RuntimePlatform.IPhonePlayer;
+            bool isMobile = isAndroid || isIos;
 
             float effRenderScale = isLow
                 ? (isAndroid ? 0.72f : lowRenderScale)
-                : (isAndroid ? 0.85f : mediumRenderScale);
+                : (isAndroid ? 0.85f : (isIos ? Mathf.Min(mediumRenderScale, 0.90f) : mediumRenderScale));
             float effShadowDist = isLow
                 ? (isAndroid ? 20f : lowShadowDistance)
-                : (isAndroid ? 32f : mediumShadowDistance);
+                : (isAndroid ? 32f : (isIos ? Mathf.Min(mediumShadowDistance, 36f) : mediumShadowDistance));
 
             UniversalRenderPipelineAsset targetAsset = isLow ? lowPipelineAsset : mediumPipelineAsset;
             UniversalRenderPipelineAsset activeUrp = targetAsset != null

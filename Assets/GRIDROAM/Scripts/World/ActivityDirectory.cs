@@ -101,6 +101,28 @@ namespace OurWorld.World
             return list;
         }
 
+        /// <summary>Career that a phone-list activity grows (null when it is not a job).</summary>
+        public static string CareerIdForSpot(string id)
+        {
+            switch (id)
+            {
+                case "job_pizza": return CareerSystem.Pizza;
+                case "job_taxi": return CareerSystem.Taxi;
+                case "job_cleanup": return CareerSystem.Cleanup;
+                case "job_paint": return CareerSystem.Paint;
+                case "job_iett_bus": return CareerSystem.Bus;
+                case "job_valet": return CareerSystem.Valet;
+                case "job_courier": return CareerSystem.Courier;
+                case "job_roadside": return CareerSystem.Roadside;
+                case "job_moving": return CareerSystem.Moving;
+                case "gig_simit": return CareerSystem.Simit;
+                case "gig_busk": return CareerSystem.Busking;
+                case "farm_garage": return CareerSystem.Garage;
+                case "farm_orders": return CareerSystem.Farm;
+                default: return null;
+            }
+        }
+
         private static void Rebuild()
         {
             _builtAt = Time.unscaledTime;
@@ -110,6 +132,12 @@ namespace OurWorld.World
             void Add(string id, string tr, string en, string payTr, string payEn, ActivityCategory cat, Vector3 pos)
             {
                 if (!seen.Add(id)) return;
+                string career = CareerIdForSpot(id);
+                if (career != null)
+                {
+                    payTr = $"{payTr} · {CareerSystem.Badge(career)}";
+                    payEn = $"{payEn} · {CareerSystem.Badge(career)}";
+                }
                 Spots.Add(new ActivitySpot { Id = id, NameTr = tr, NameEn = en, PayTr = payTr, PayEn = payEn, Category = cat, Position = pos });
             }
 
@@ -178,6 +206,10 @@ namespace OurWorld.World
             Add("ch_night_race", "Gece Yarışı & Drift", "Night Racing & Drift", "120-450 ₺ / yarış", "120-450 ₺ / race", ActivityCategory.Challenge, NightRacingAndDriftManager.AutoMeetPos);
             Add("ch_boating", "Gölet Tekne Turu", "Lake Boating", "250-350 ₺ ödül", "250-350 ₺ rewards", ActivityCategory.Challenge, LakeBoatingManager.BoatDockPos);
             Add("sport_table_tennis", "Masa Tenisi (Ping-Pong)", "Table Tennis (Ping-Pong)", "Galibiyet 95+ ₺ · Smash +10 ₺", "Win 95+ ₺ · Smash +10 ₺", ActivityCategory.Sport, TableTennisMiniGame.TableCenter);
+            Add("job_courier", "📦 Moto Kurye (Sultan Kargo)", "📦 Moto Courier (Sultan Kargo)", "3 paket · 35–110 ₺/paket + zaman bonusu", "3 parcels · 35–110 ₺ each + on-time bonus", ActivityCategory.Job, OpenWorldDispatchJobs.DepotPosition(OpenWorldDispatchJobs.Kind.Courier));
+            Add("job_roadside", "🔧 Yol Yardım", "🔧 Roadside Assistance", "Arıza başı 100–200 ₺ + hız bonusu", "100–200 ₺ per fix + speed bonus", ActivityCategory.Job, OpenWorldDispatchJobs.DepotPosition(OpenWorldDispatchJobs.Kind.Roadside));
+            Add("job_moving", "🚚 Nakliyat", "🚚 Moving Job", "3 koli · 150–320 ₺ (araçla)", "3 boxes · 150–320 ₺ (by car)", ActivityCategory.Job, OpenWorldDispatchJobs.DepotPosition(OpenWorldDispatchJobs.Kind.Moving));
+            Add("job_valet", "🅿️ AVM Vale", "🅿️ Mall Valet", "Araç başı 10–200 ₺ + bahşiş", "10–200 ₺ per car + tips", ActivityCategory.Job, ValetParkingJob.StandPosition);
             Add("job_iett_bus", "131S İETT Otobüs Şoförlüğü", "131S İETT City Bus Shift", "55-85 ₺ / durak · 6 durak", "55-85 ₺ / stop · 6 stops", ActivityCategory.Job, IstanbulBusSystem.Stops[0].ShelterPos);
             foreach (NeighborhoodGangTurfManager.GangTurfDef gt in NeighborhoodGangTurfManager.Turfs)
             {

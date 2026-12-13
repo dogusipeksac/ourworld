@@ -33,6 +33,17 @@ namespace OurWorld.Vehicle
         private static AudioClip _sharedBodyThudClip;
         private static Material _sharedSparkMat;
         private static Material _sharedSmokeMat;
+        private static Texture2D _sharedSparkTex;
+        private static Texture2D _sharedSmokeTex;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticVfx()
+        {
+            _sharedSparkMat = null;
+            _sharedSmokeMat = null;
+            _sharedSparkTex = null;
+            _sharedSmokeTex = null;
+        }
 
         private readonly List<DeformablePart> _parts = new List<DeformablePart>();
         private SedanVehicleController _vehicle;
@@ -350,7 +361,7 @@ namespace OurWorld.Vehicle
         {
             EnsureParticleMaterials();
 
-            // 1. Progressive Engine Hood Smoke
+            // 1. Progressive Engine Hood Smoke (soft billowing organic cloud puffs, never solid squares!)
             GameObject smokeObj = new GameObject("EngineDamageSmoke");
             smokeObj.transform.SetParent(transform, false);
             smokeObj.transform.localPosition = new Vector3(0f, 1.02f, 1.55f);
@@ -360,17 +371,44 @@ namespace OurWorld.Vehicle
             ParticleSystem.MainModule smMain = _smokePs.main;
             smMain.loop = true;
             smMain.playOnAwake = false;
-            smMain.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 1.8f);
-            smMain.startSpeed = new ParticleSystem.MinMaxCurve(1.1f, 2.2f);
-            smMain.startSize = new ParticleSystem.MinMaxCurve(0.32f, 0.72f);
-            smMain.gravityModifier = -0.18f;
+            smMain.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.4f);
+            smMain.startSpeed = new ParticleSystem.MinMaxCurve(0.85f, 1.65f);
+            smMain.startSize = new ParticleSystem.MinMaxCurve(0.36f, 0.72f);
+            smMain.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            smMain.gravityModifier = -0.14f;
             smMain.simulationSpace = ParticleSystemSimulationSpace.World;
-            smMain.maxParticles = 60;
+            smMain.maxParticles = 48;
 
             ParticleSystem.ShapeModule smShape = _smokePs.shape;
             smShape.shapeType = ParticleSystemShapeType.Cone;
-            smShape.angle = 22f;
-            smShape.radius = 0.28f;
+            smShape.angle = 26f;
+            smShape.radius = 0.24f;
+
+            ParticleSystem.SizeOverLifetimeModule smSize = _smokePs.sizeOverLifetime;
+            smSize.enabled = true;
+            smSize.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0.38f),
+                new Keyframe(0.35f, 1.05f),
+                new Keyframe(1f, 2.05f)));
+
+            ParticleSystem.ColorOverLifetimeModule smCol = _smokePs.colorOverLifetime;
+            smCol.enabled = true;
+            Gradient smokeGrad = new Gradient();
+            smokeGrad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.75f, 0.76f, 0.78f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.85f, 0.16f), new GradientAlphaKey(0.45f, 0.58f), new GradientAlphaKey(0f, 1f) });
+            smCol.color = smokeGrad;
+
+            ParticleSystem.RotationOverLifetimeModule smRot = _smokePs.rotationOverLifetime;
+            smRot.enabled = true;
+            smRot.z = new ParticleSystem.MinMaxCurve(-0.85f, 0.85f);
+
+            ParticleSystem.NoiseModule smNoise = _smokePs.noise;
+            smNoise.enabled = true;
+            smNoise.strength = 0.42f;
+            smNoise.frequency = 0.65f;
+            smNoise.scrollSpeed = 0.35f;
+            smNoise.quality = ParticleSystemNoiseQuality.Low;
 
             ParticleSystem.EmissionModule smEm = _smokePs.emission;
             smEm.rateOverTime = 0f;
@@ -426,14 +464,14 @@ namespace OurWorld.Vehicle
             }
             else if (_health >= 30f)
             {
-                main.startColor = new Color(0.84f, 0.86f, 0.88f, 0.42f);
-                em.rateOverTime = 12f;
+                main.startColor = new Color(0.84f, 0.86f, 0.88f, 0.36f);
+                em.rateOverTime = 10f;
                 if (!_smokePs.isPlaying) _smokePs.Play();
             }
             else
             {
-                main.startColor = new Color(0.16f, 0.16f, 0.18f, 0.68f);
-                em.rateOverTime = _health <= 0.01f ? 32f : 22f;
+                main.startColor = new Color(0.24f, 0.24f, 0.27f, 0.56f);
+                em.rateOverTime = _health <= 0.01f ? 18f : 14f;
                 if (!_smokePs.isPlaying) _smokePs.Play();
             }
         }
@@ -452,25 +490,79 @@ namespace OurWorld.Vehicle
         private void EnsureParticleMaterials()
         {
             Shader fallback = Shader.Find("Universal Render Pipeline/Particles/Unlit")
-                ?? Shader.Find("Universal Render Pipeline/Unlit")
                 ?? Shader.Find("Sprites/Default")
-                ?? Shader.Find("Universal Render Pipeline/Lit");
+                ?? Shader.Find("Universal Render Pipeline/Unlit");
             if (fallback == null) return;
+
+            if (_sharedSparkTex == null) _sharedSparkTex = BuildSoftRadialTexture(32, cloudy: false);
+            if (_sharedSmokeTex == null) _sharedSmokeTex = BuildSoftRadialTexture(64, cloudy: true);
 
             if (_sharedSparkMat == null)
             {
                 _sharedSparkMat = new Material(fallback) { name = "MAT_VehicleDamageSpark" };
-                if (_sharedSparkMat.HasProperty("_BaseColor")) _sharedSparkMat.SetColor("_BaseColor", new Color(1.0f, 0.82f, 0.30f, 1f));
-                else _sharedSparkMat.color = new Color(1.0f, 0.82f, 0.30f, 1f);
+                ConfigureTransparentParticleMat(_sharedSparkMat, _sharedSparkTex, new Color(1.0f, 0.84f, 0.34f, 1f), additive: true);
             }
             if (_sharedSmokeMat == null)
             {
                 _sharedSmokeMat = new Material(fallback) { name = "MAT_VehicleDamageSmoke" };
-                if (_sharedSmokeMat.HasProperty("_Surface")) _sharedSmokeMat.SetFloat("_Surface", 1f);
-                if (_sharedSmokeMat.HasProperty("_BaseColor")) _sharedSmokeMat.SetColor("_BaseColor", new Color(0.65f, 0.65f, 0.68f, 0.55f));
-                else _sharedSmokeMat.color = new Color(0.65f, 0.65f, 0.68f, 0.55f);
-                _sharedSmokeMat.renderQueue = 3000;
+                ConfigureTransparentParticleMat(_sharedSmokeMat, _sharedSmokeTex, Color.white, additive: false);
             }
+        }
+
+        private static void ConfigureTransparentParticleMat(Material m, Texture2D tex, Color tint, bool additive)
+        {
+            if (m == null) return;
+            if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
+            if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", tex);
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", tint);
+            else m.color = tint;
+
+            if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);
+            if (m.HasProperty("_Blend")) m.SetFloat("_Blend", additive ? 2f : 0f);
+            if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 0f);
+            if (m.HasProperty("_SrcBlend")) m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            if (m.HasProperty("_DstBlend")) m.SetInt("_DstBlend", (int)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            if (additive) m.EnableKeyword("_BLENDMODE_ADD");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        }
+
+        private static Texture2D BuildSoftRadialTexture(int size, bool cloudy)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            Color[] px = new Color[size * size];
+            float half = (size - 1) * 0.5f;
+
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (y - half) / half;
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x - half) / half;
+                    float r = Mathf.Sqrt(nx * nx + ny * ny);
+                    float a;
+                    if (cloudy)
+                    {
+                        // Multi-lobe billowing cloud puff silhouette with zero hard edges
+                        float lobe1 = Mathf.Exp(-((nx - 0.16f) * (nx - 0.16f) + (ny - 0.10f) * (ny - 0.10f)) * 4.2f);
+                        float lobe2 = Mathf.Exp(-((nx + 0.18f) * (nx + 0.18f) + (ny + 0.08f) * (ny + 0.08f)) * 4.5f);
+                        float lobe3 = Mathf.Exp(-((nx + 0.02f) * (nx + 0.02f) + (ny - 0.18f) * (ny - 0.18f)) * 4.8f);
+                        float core = Mathf.Clamp01((lobe1 + lobe2 + lobe3) * 0.55f);
+                        float edgeFade = Mathf.Clamp01(1f - Mathf.SmoothStep(0.55f, 0.98f, r));
+                        a = core * edgeFade;
+                    }
+                    else
+                    {
+                        a = Mathf.Pow(Mathf.Clamp01(1f - r), 2.2f);
+                    }
+                    px[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply(false, true);
+            return tex;
         }
 
         private void EnsureAudio()

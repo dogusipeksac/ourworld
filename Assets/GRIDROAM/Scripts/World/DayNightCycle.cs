@@ -528,7 +528,9 @@ namespace OurWorld.World
             else
             {
                 RenderSettings.fogColor = Color.Lerp(sample.FogColor, new Color(0.74f, 0.82f, 0.94f), lightningFlash * 0.45f);
-                RenderSettings.fogDensity = Mathf.Lerp(_baseDayFogDensity, 0.00115f, NightFactor) * rainMistMul;
+                float dawn = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(_currentHour - 6.4f) / 1.5f);
+                RenderSettings.fogDensity = Mathf.Lerp(_baseDayFogDensity, 0.00115f, NightFactor)
+                    * rainMistMul * (1f + 0.28f * dawn);
             }
             RenderSettings.reflectionIntensity = Mathf.Lerp(_baseDayReflectionIntensity, 0.46f, NightFactor);
 

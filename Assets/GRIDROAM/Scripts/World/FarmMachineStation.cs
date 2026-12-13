@@ -96,7 +96,9 @@ namespace OurWorld.World
                     return;
                 }
             }
-            FarmWorkshopPanelController.EnsureInstance().Open(_isOrderBoard ? FarmWorkshopPanelController.Focus.Orders : FarmWorkshopPanelController.Focus.Production);
+            FarmWorkshopPanelController.EnsureInstance().Open(
+                _isOrderBoard ? FarmWorkshopPanelController.Focus.Orders : FarmWorkshopPanelController.Focus.Production,
+                _isOrderBoard ? (FarmMachineKind?)null : _machine);
         }
     }
 }

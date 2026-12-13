@@ -161,22 +161,30 @@ namespace OurWorld.World
                          ?? Shader.Find("Universal Render Pipeline/Simple Lit")
                          ?? Shader.Find("Sprites/Default");
 
-            _marbleFloor    = MakeMat(lit, "AVM_Marble",       new Color(0.91f, 0.90f, 0.86f), 0.72f);
-            _terraceTile    = MakeMat(lit, "AVM_Terrace",      new Color(0.76f, 0.73f, 0.67f), 0.38f);
-            _facadeStone    = MakeMat(lit, "AVM_Stone",        new Color(0.84f, 0.81f, 0.75f), 0.28f);
-            _darkFrame      = MakeMat(lit, "AVM_DarkFrame",    new Color(0.11f, 0.14f, 0.19f), 0.65f, 0.35f);
+            _marbleFloor    = MakeMat(lit, "AVM_Marble",       new Color(0.92f, 0.91f, 0.88f), 0.72f);
+            BindMallPbr(_marbleFloor, "hamidiye_concrete_slab_albedo", "hamidiye_concrete_slab_normal", new Vector2(8f, 8f), 0.35f);
+            _terraceTile    = MakeMat(lit, "AVM_Terrace",      new Color(0.86f, 0.82f, 0.76f), 0.34f);
+            BindMallPbr(_terraceTile, "hamidiye_kilitparke_red_albedo", "hamidiye_kilitparke_red_normal", new Vector2(8f, 8f), 0.65f);
+            _facadeStone    = MakeMat(lit, "AVM_Stone",        new Color(0.88f, 0.85f, 0.79f), 0.30f);
+            BindMallPbr(_facadeStone, "hamidiye_concrete_slab_albedo", "hamidiye_concrete_slab_normal", new Vector2(6f, 3f), 0.70f);
+            _darkFrame      = MakeMat(lit, "AVM_DarkFrame",    new Color(0.11f, 0.14f, 0.19f), 0.68f, 0.42f);
+            BindMallPbr(_darkFrame, null, "metal_brushed_normal", new Vector2(3f, 6f), 0.55f);
             _storeWallLight = MakeMat(lit, "AVM_StoreWall",    new Color(0.94f, 0.93f, 0.90f), 0.22f);
+            BindMallPbr(_storeWallLight, "facade_plaster_weathered_albedo", "ph_plaster_normal", new Vector2(3f, 2f), 0.40f);
             _cinemaDarkWall = MakeMat(lit, "AVM_CinemaWall",   new Color(0.08f, 0.08f, 0.12f), 0.18f);
-            _asphaltMat     = MakeMat(lit, "AVM_Asphalt",      new Color(0.18f, 0.19f, 0.21f), 0.16f);
+            _asphaltMat     = MakeMat(lit, "AVM_Asphalt",      new Color(0.76f, 0.76f, 0.78f), 0.18f);
+            BindMallPbr(_asphaltMat, "hamidiye_asphalt_albedo", "hamidiye_asphalt_normal", new Vector2(10f, 6f), 0.65f);
             _whiteLineMat   = MakeMat(lit, "AVM_Line",         new Color(0.94f, 0.94f, 0.92f), 0.25f);
-            _woodWarm       = MakeMat(lit, "AVM_Wood",         new Color(0.58f, 0.39f, 0.22f), 0.35f);
-            _woodDark       = MakeMat(lit, "AVM_WoodDark",     new Color(0.28f, 0.18f, 0.11f), 0.38f);
+            _woodWarm       = MakeMat(lit, "AVM_Wood",         new Color(0.78f, 0.60f, 0.42f), 0.34f);
+            BindMallPbr(_woodWarm, "wood_oak_albedo", "wood_oak_normal", new Vector2(2f, 4f), 0.70f);
+            _woodDark       = MakeMat(lit, "AVM_WoodDark",     new Color(0.42f, 0.30f, 0.20f), 0.36f);
+            BindMallPbr(_woodDark, "wood_oak_albedo", "wood_oak_normal", new Vector2(2f, 4f), 0.75f);
             _tealAccent     = MakeMat(lit, "AVM_Teal",         new Color(0.10f, 0.58f, 0.56f), 0.55f);
             _goldAccent     = MakeMat(lit, "AVM_Gold",         new Color(0.90f, 0.68f, 0.20f), 0.75f, 0.55f);
             _coralRed       = MakeMat(lit, "AVM_Coral",        new Color(0.80f, 0.20f, 0.18f), 0.45f);
             _cinemaRed      = MakeMat(lit, "AVM_CinemaRed",    new Color(0.62f, 0.10f, 0.14f), 0.22f);
             _foliageMat     = MakeMat(lit, "AVM_Foliage",      new Color(0.20f, 0.48f, 0.26f), 0.20f);
-            _waterMat       = MakeMat(lit, "AVM_Water",        new Color(0.14f, 0.68f, 0.82f), 0.88f);
+            _waterMat       = MakeMat(lit, "AVM_Water",        new Color(0.10f, 0.42f, 0.54f), 0.94f, 0.16f);
 
             _brandGreen  = MakeMat(lit, "AVM_BrandGreen",  new Color(0.06f, 0.42f, 0.26f), 0.45f);
             _brandOrange = MakeMat(lit, "AVM_BrandOrange", new Color(0.92f, 0.46f, 0.12f), 0.45f);
@@ -186,14 +194,41 @@ namespace OurWorld.World
             _brandRose   = MakeMat(lit, "AVM_BrandRose",   new Color(0.82f, 0.56f, 0.54f), 0.42f);
             _brandYellow = MakeMat(lit, "AVM_BrandYellow", new Color(0.94f, 0.74f, 0.12f), 0.52f);
 
-            _glassCurtain = MakeTransparentGlass(lit, "AVM_GlassCurtain", new Color(0.32f, 0.58f, 0.72f, 0.40f));
-            _glassRailing = MakeTransparentGlass(lit, "AVM_GlassRail",    new Color(0.56f, 0.82f, 0.90f, 0.30f));
+            // Reflective architectural tinted glass so the mall exterior looks crisp & modern rather than hollow plastic
+            _glassCurtain = MakeTransparentGlass(lit, "AVM_GlassCurtain", new Color(0.14f, 0.28f, 0.38f, 0.62f));
+            if (_glassCurtain != null && _glassCurtain.HasProperty("_Metallic")) _glassCurtain.SetFloat("_Metallic", 0.30f);
+            _glassRailing = MakeTransparentGlass(lit, "AVM_GlassRail",    new Color(0.46f, 0.72f, 0.82f, 0.34f));
 
             _neonTeal    = MakeEmissive(lit, "AVM_NeonTeal",    new Color(0.14f, 0.84f, 0.78f), 1.55f);
             _neonAmber   = MakeEmissive(lit, "AVM_NeonAmber",   new Color(1.00f, 0.76f, 0.24f), 1.70f);
             _alarmRedLed = MakeEmissive(lit, "AVM_AlarmRedLed", new Color(1.00f, 0.14f, 0.16f), 2.35f);
             _ceilingGlow = MakeEmissive(lit, "AVM_CeilingGlow", new Color(1.00f, 0.95f, 0.86f), 1.25f);
             _screenGlow  = MakeEmissive(lit, "AVM_CinemaScr",   new Color(0.38f, 0.64f, 0.96f), 1.40f);
+        }
+
+        private static void BindMallPbr(Material m, string albedoName, string normalName, Vector2 tiling, float bumpScale = 0.6f)
+        {
+            if (m == null) return;
+            if (!string.IsNullOrEmpty(albedoName))
+            {
+                Texture2D alb = Resources.Load<Texture2D>("OurWorldTheme/Textures/" + albedoName);
+                if (alb != null)
+                {
+                    if (m.HasProperty("_BaseMap")) { m.SetTexture("_BaseMap", alb); m.SetTextureScale("_BaseMap", tiling); }
+                    if (m.HasProperty("_MainTex")) { m.SetTexture("_MainTex", alb); m.SetTextureScale("_MainTex", tiling); }
+                }
+            }
+            if (!string.IsNullOrEmpty(normalName) && m.HasProperty("_BumpMap"))
+            {
+                Texture2D nrm = Resources.Load<Texture2D>("OurWorldTheme/Textures/" + normalName);
+                if (nrm != null)
+                {
+                    m.SetTexture("_BumpMap", nrm);
+                    m.SetTextureScale("_BumpMap", tiling);
+                    if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", bumpScale);
+                    m.EnableKeyword("_NORMALMAP");
+                }
+            }
         }
 
         // =====================================================================
@@ -300,11 +335,63 @@ namespace OurWorld.World
             Box("Wall_East_North",       ext, new Vector3(HalfW, wallCenterY,  9.3f), new Vector3(0.35f, enclosedH, 13.4f), _glassCurtain, col: true, shadows: false);
             Box("Wall_East_UpperCenter", ext, new Vector3(HalfW, (FloorH + enclosedH) * 0.5f, 0f), new Vector3(0.35f, enclosedH - FloorH, 5.2f), _glassCurtain, col: true, shadows: false);
 
-            for (float mx = -12f; mx <= 12f; mx += 6f)
+            // Architectural vertical mullions on ALL 4 facades (North, South, East, West)
+            for (float mx = -12f; mx <= 12f; mx += 4f)
             {
-                if (Mathf.Abs(mx) < 1f) continue;
-                Box($"Mullion_S_{mx}", ext, new Vector3(mx, wallCenterY, -HalfD - 0.16f), new Vector3(0.32f, enclosedH, 0.32f), _darkFrame, col: false, shadows: false);
-                Box($"Mullion_N_{mx}", ext, new Vector3(mx, wallCenterY,  HalfD + 0.16f), new Vector3(0.32f, enclosedH, 0.32f), _darkFrame, col: false, shadows: false);
+                if (Mathf.Abs(mx) < 3.5f) continue;
+                Box($"Mullion_S_{mx}", ext, new Vector3(mx, wallCenterY, -HalfD - 0.18f), new Vector3(0.30f, enclosedH, 0.34f), _darkFrame, col: false, shadows: false);
+                Box($"Mullion_N_{mx}", ext, new Vector3(mx, wallCenterY,  HalfD + 0.18f), new Vector3(0.30f, enclosedH, 0.34f), _darkFrame, col: false, shadows: false);
+            }
+            for (float mz = -12f; mz <= 12f; mz += 4f)
+            {
+                if (Mathf.Abs(mz) < 3.0f) continue;
+                Box($"Mullion_W_{mz}", ext, new Vector3(-HalfW - 0.18f, wallCenterY, mz), new Vector3(0.34f, enclosedH, 0.30f), _darkFrame, col: false, shadows: false);
+                Box($"Mullion_E_{mz}", ext, new Vector3( HalfW + 0.18f, wallCenterY, mz), new Vector3(0.34f, enclosedH, 0.30f), _darkFrame, col: false, shadows: false);
+            }
+
+            // Modern Turkish AVM architectural stone spandrel bands + warm oak vertical louver fins
+            // Eliminates the "hollow concrete box" look from Selman Sokağı & Petrol Yolu even when interior is culled!
+            for (int f = 1; f <= 3; f++)
+            {
+                float spandrelY = f * FloorH - 0.25f;
+                Box($"SpandrelBand_S_{f}", ext, new Vector3(0f, spandrelY, -HalfD - 0.14f), new Vector3(34.4f, 0.85f, 0.24f), _darkFrame, col: false, shadows: false);
+                Box($"SpandrelBand_N_{f}", ext, new Vector3(0f, spandrelY,  HalfD + 0.14f), new Vector3(34.4f, 0.85f, 0.24f), _darkFrame, col: false, shadows: false);
+                Box($"SpandrelBand_W_{f}", ext, new Vector3(-HalfW - 0.14f, spandrelY, 0f), new Vector3(0.24f, 0.85f, 32.4f), _darkFrame, col: false, shadows: false);
+                Box($"SpandrelBand_E_{f}", ext, new Vector3( HalfW + 0.14f, spandrelY, 0f), new Vector3(0.24f, 0.85f, 32.4f), _darkFrame, col: false, shadows: false);
+            }
+
+            // Warm architectural oak louver panels framing South & East showcase wings
+            for (int i = 0; i < 4; i++)
+            {
+                float lx = -14.8f + i * 0.65f;
+                Box($"OakLouver_SW_{i}", ext, new Vector3(lx, wallCenterY, -HalfD - 0.26f), new Vector3(0.18f, enclosedH - 0.6f, 0.42f), _woodWarm, col: false, shadows: false);
+                Box($"OakLouver_SE_{i}", ext, new Vector3(-lx, wallCenterY, -HalfD - 0.26f), new Vector3(0.18f, enclosedH - 0.6f, 0.42f), _woodWarm, col: false, shadows: false);
+                float lz = -13.6f + i * 0.65f;
+                Box($"OakLouver_ES_{i}", ext, new Vector3(HalfW + 0.26f, wallCenterY, lz), new Vector3(0.42f, enclosedH - 0.6f, 0.18f), _woodWarm, col: false, shadows: false);
+                Box($"OakLouver_EN_{i}", ext, new Vector3(HalfW + 0.26f, wallCenterY, -lz), new Vector3(0.42f, enclosedH - 0.6f, 0.18f), _woodWarm, col: false, shadows: false);
+            }
+
+            // Warm backlit ground-floor exterior storefront showcase vitrines (visible from outside even when interior is culled)
+            Box("ExtVitrine_S_L", ext, new Vector3(-10.2f, 2.0f, -HalfD + 0.22f), new Vector3(9.2f, 3.3f, 0.12f), _ceilingGlow, col: false, shadows: false);
+            Box("ExtVitrine_S_R", ext, new Vector3( 10.2f, 2.0f, -HalfD + 0.22f), new Vector3(9.2f, 3.3f, 0.12f), _ceilingGlow, col: false, shadows: false);
+            Box("ExtVitrine_E_S", ext, new Vector3(HalfW - 0.22f, 2.0f, -9.2f), new Vector3(0.12f, 3.3f, 8.2f), _ceilingGlow, col: false, shadows: false);
+            Box("ExtVitrine_E_N", ext, new Vector3(HalfW - 0.22f, 2.0f,  9.2f), new Vector3(0.12f, 3.3f, 8.2f), _ceilingGlow, col: false, shadows: false);
+            Box("ExtAwning_S_L",  ext, new Vector3(-10.2f, 3.95f, -HalfD - 0.75f), new Vector3(9.8f, 0.18f, 1.5f), _tealAccent, col: false, shadows: false);
+            Box("ExtAwning_S_R",  ext, new Vector3( 10.2f, 3.95f, -HalfD - 0.75f), new Vector3(9.8f, 0.18f, 1.5f), _goldAccent, col: false, shadows: false);
+
+            // Real botanical Istanbul Plane & Cypress trees flanking the AVM entrance plaza
+            Vector3[] mallTrees =
+            {
+                new Vector3(-14.5f, 0f, -19.8f),
+                new Vector3( 14.5f, 0f, -19.8f),
+                new Vector3( 20.5f, 0f, -11.5f),
+                new Vector3( 20.5f, 0f,  11.5f)
+            };
+            for (int t = 0; t < mallTrees.Length; t++)
+            {
+                string model = (t % 2 == 0) ? "OW_PlaneTree" : "OW_CypressTree";
+                GameObject tr = OurWorldModelLibrary.InstantiateModel(model, ext, mallTrees[t], Quaternion.Euler(0f, t * 85f, 0f));
+                if (tr != null) tr.transform.localScale = Vector3.one * 0.88f;
             }
 
             float roofY = 4 * FloorH;

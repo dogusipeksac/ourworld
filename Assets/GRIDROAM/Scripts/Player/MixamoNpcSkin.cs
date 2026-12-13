@@ -1,3 +1,4 @@
+using OurWorld.Istanbul;
 using System.Collections.Generic;
 using OurWorld.World;
 using UnityEngine;
@@ -30,7 +31,6 @@ namespace OurWorld.Player
         private static readonly int WaveId = Animator.StringToHash("Wave");
         private static readonly int HitReactId = Animator.StringToHash("HitReact");
         private static readonly int PunchId = Animator.StringToHash("Punch");
-        private static readonly int LocomotionState = Animator.StringToHash("Locomotion");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
@@ -201,7 +201,7 @@ namespace OurWorld.Player
                 s.TintTopGarment(effectiveTintCol, autoTint);
             }
 
-            s.ApplyVisibility(true, force: true);
+            s.ApplyVisibility(false, force: true);
             return s;
         }
 
@@ -240,13 +240,15 @@ namespace OurWorld.Player
         private void Start()
         {
             _spawnTime = Time.time;
-            if (_anim != null)
+            _started = HumanoidContact.PrimeNpc(_anim, Random.value);
+            if (!_started)
             {
-                _anim.Update(0f);
-                _anim.Play(LocomotionState, 0, Random.value); // de-sync idle breathing between citizens
+                if (_retargeter) _retargeter.enabled = false;
+                ApplyVisibility(false, force: true);
+                return;
             }
+            _anim.keepAnimatorStateOnDisable = true;
             AdoptLateAccessories();
-            _started = true;
         }
 
         /// <summary>

@@ -65,6 +65,12 @@ namespace OurWorld.Player
         public string PromptLocalizationKey => promptLocalizationKey;
         public float InteractionRadius => interactionRadius;
 
+        /// <summary>
+        /// Active job objective (e.g. a courier drop): treated like the current mission target when picking the
+        /// interact prompt — never hidden by line of sight and preferred over props standing on the same spot.
+        /// </summary>
+        public bool IsPriorityTarget { get; set; }
+
         public void Configure(InteractableKind newKind, string id, string promptKey, float radius)
         {
             kind = newKind;

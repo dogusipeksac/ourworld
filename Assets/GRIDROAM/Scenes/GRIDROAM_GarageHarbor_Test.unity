@@ -5177,6 +5177,9 @@ MonoBehaviour:
   - {fileID: 813088136}
   - {fileID: 1826284537}
   - {fileID: 2086736478}
+  crossingPaint: {fileID: 2100000, guid: 23f76f6ebcabe48eeaebed78e95184f4, type: 2}
+  crossingMetal: {fileID: 2100000, guid: e8f0df1ed38d84051b1ed4b3fda248b4, type: 2}
+  crossingLens: {fileID: 2100000, guid: 04bd23125d5a34596975ffab98744d2b, type: 2}
   stopLines: []
 --- !u!4 &26136135
 Transform:
@@ -346716,12 +346719,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OurWorld.Core.GraphicsProfileManager
   lowPipelineAsset: {fileID: 11400000, guid: 303065d60c1724e70859cb78ba1e48f1, type: 2}
   mediumPipelineAsset: {fileID: 11400000, guid: 95cd7193bb5544778aec25270fec2ff7, type: 2}
-  mobileTargetFps: 30
+  mobileTargetFps: 60
   editorTargetFps: 60
   lowRenderScale: 0.75
   lowShadowDistance: 26
   mediumRenderScale: 0.9
-  mediumShadowDistance: 45
+  mediumShadowDistance: 36
 --- !u!114 &1842334084
 MonoBehaviour:
   m_ObjectHideFlags: 0

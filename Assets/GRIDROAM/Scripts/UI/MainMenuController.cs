@@ -958,6 +958,11 @@ namespace OurWorld.UI
                 FarmPanelController.Instance.Close();
                 return;
             }
+            if (BankAtmPanelController.Instance != null && BankAtmPanelController.Instance.IsOpen)
+            {
+                BankAtmPanelController.Instance.Close();
+                return;
+            }
             if (HomeDecorPanelController.Instance != null && HomeDecorPanelController.Instance.IsOpen)
             {
                 HomeDecorPanelController.Instance.Close();

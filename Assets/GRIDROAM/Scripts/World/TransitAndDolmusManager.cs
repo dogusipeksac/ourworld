@@ -553,7 +553,7 @@ namespace OurWorld.World
             _onboardCount = Mathf.Min(12, _onboardCount + _pendingBoarders);
             _stopsCompleted++;
 
-            SaveManager.Instance?.AddMoney(earn);
+            CareerSystem.Pay(CareerSystem.Dolmus, earn);
             if (SaveManager.Instance != null && SaveManager.Instance.Data != null)
             {
                 SaveManager.Instance.Data.dolmusPassengersCarried += _pendingBoarders;

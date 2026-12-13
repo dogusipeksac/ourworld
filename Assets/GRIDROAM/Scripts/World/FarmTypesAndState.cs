@@ -12,7 +12,9 @@ namespace OurWorld.World
         Tomato = 1,
         Pepper = 2,
         Strawberry = 3,
-        Sunflower = 4
+        Sunflower = 4,
+        Wheat = 5,
+        Eggplant = 6
     }
 
     public enum FarmAnimalKind
@@ -48,6 +50,12 @@ namespace OurWorld.World
         public const int ExtraSheepCost = 200;
         public const int ExtraCowCost = 320;
         public const int AutoSprinklerCost = 350;
+        public const int FertilizerPackCost = 45;
+        public const int FertilizerPackAmount = 3;
+        public const int AnimalFeedPackCost = 40;
+        public const int AnimalFeedPackAmount = 4;
+        public const float HotDemandMultiplier = 1.45f;
+        public const int MaxFarmLevel = 10;
 
         public const int MaxExtraChickens = 5;
         public const int MaxExtraSheep = 4;
@@ -94,6 +102,26 @@ namespace OurWorld.World
                 SellPrice = 190,
                 GrowSeconds = 1200f,
                 FruitColor = new Color(0.99f, 0.80f, 0.14f)
+            },
+            new FarmCropSpec
+            {
+                Type = FarmCropType.Wheat,
+                NameTr = "Buğday",
+                NameEn = "Wheat",
+                SeedCost = 8,
+                SellPrice = 38,
+                GrowSeconds = 90f,
+                FruitColor = new Color(0.92f, 0.76f, 0.30f)
+            },
+            new FarmCropSpec
+            {
+                Type = FarmCropType.Eggplant,
+                NameTr = "Patlıcan",
+                NameEn = "Eggplant",
+                SeedCost = 20,
+                SellPrice = 105,
+                GrowSeconds = 420f,
+                FruitColor = new Color(0.38f, 0.14f, 0.48f)
             }
         };
 
@@ -175,6 +203,89 @@ namespace OurWorld.World
             return created;
         }
 
+        public static int GetFarmLevel()
+        {
+            int xp = Data != null ? Mathf.Max(0, Data.farmXp) : 0;
+            // Smooth curve: Lv2=100, Lv3=250, Lv4=450, Lv5=700 ... Lv10=2700
+            int lv = 1;
+            int needed = 100;
+            while (lv < MaxFarmLevel && xp >= needed)
+            {
+                xp -= needed;
+                lv++;
+                needed += 50;
+            }
+            return lv;
+        }
+
+        public static void GetFarmLevelProgress(out int level, out int currentXpInLevel, out int neededForNext)
+        {
+            int xp = Data != null ? Mathf.Max(0, Data.farmXp) : 0;
+            level = 1;
+            neededForNext = 100;
+            while (level < MaxFarmLevel && xp >= neededForNext)
+            {
+                xp -= neededForNext;
+                level++;
+                neededForNext += 50;
+            }
+            currentXpInLevel = level >= MaxFarmLevel ? neededForNext : xp;
+        }
+
+        public static float GetFarmPriceMultiplier()
+        {
+            return 1f + (GetFarmLevel() - 1) * 0.05f;
+        }
+
+        public static float GetGoldenHarvestChance(bool isFertilized)
+        {
+            int lv = GetFarmLevel();
+            float baseChance = isFertilized ? 0.55f : 0.12f;
+            return Mathf.Clamp(baseChance + (lv - 1) * (isFertilized ? 0.03f : 0.02f), 0.12f, 0.85f);
+        }
+
+        public static void AddFarmXp(int xp)
+        {
+            SaveData d = Data;
+            if (d == null || xp <= 0) return;
+            int before = GetFarmLevel();
+            d.farmXp += xp;
+            int after = GetFarmLevel();
+            if (after > before && PlayerModeController.Instance != null)
+            {
+                GameFeelAudio.PlayMilestoneFanfare();
+                PlayerModeController.Instance.RaiseStatusMessage(IsEn
+                    ? $"🌾 FARM MASTERY LEVEL {after}! (+{(after - 1) * 5}% farm sales & higher Golden Harvest!)"
+                    : $"🌾 ÇİFTLİK USTALIK SEVİYE {after}! (+%{(after - 1) * 5} satış primi & daha yüksek Altın Hasat!)");
+            }
+        }
+
+        /// <summary>Rotates every 15 real minutes so players have a dynamic hot-demand market item (+45% price).</summary>
+        public static FarmItem GetHotDemandItem()
+        {
+            long bucket = DateTime.UtcNow.Ticks / (TimeSpan.TicksPerMinute * 15);
+            FarmItem[] pool =
+            {
+                FarmItem.Tomato, FarmItem.Pepper, FarmItem.Strawberry, FarmItem.Sunflower,
+                FarmItem.Wheat, FarmItem.Eggplant, FarmItem.Egg, FarmItem.Milk, FarmItem.Wool,
+                FarmItem.Yogurt, FarmItem.Cheese, FarmItem.Butter, FarmItem.TomatoPaste,
+                FarmItem.Jam, FarmItem.MenemenSauce, FarmItem.RoastedEggplant,
+                FarmItem.Flour, FarmItem.SunflowerOil, FarmItem.WoolSweater, FarmItem.AnatolianRug
+            };
+            int idx = (int)(Math.Abs(bucket * 7 + 3) % pool.Length);
+            return pool[idx];
+        }
+
+        public static int GetEffectiveSellPrice(FarmItem item)
+        {
+            int basePrice = FarmItems.SellPrice(item);
+            if (item == GetHotDemandItem())
+            {
+                return Mathf.RoundToInt(basePrice * HotDemandMultiplier);
+            }
+            return basePrice;
+        }
+
         public static void AddCropHarvest(FarmCropType crop, int amount = 1)
         {
             SaveData d = Data;
@@ -186,8 +297,11 @@ namespace OurWorld.World
                 case FarmCropType.Pepper: d.invPeppers += amount; break;
                 case FarmCropType.Strawberry: d.invStrawberries += amount; break;
                 case FarmCropType.Sunflower: d.invSunflowers += amount; break;
+                case FarmCropType.Wheat: d.invWheat += amount; break;
+                case FarmCropType.Eggplant: d.invEggplants += amount; break;
             }
             d.totalCropsHarvested += amount;
+            AddFarmXp(10 * amount);
             NeighborhoodReputation.AddReputation(4, IsEn ? "Farm Harvest" : "Bostan Hasadı");
             SaveManager.Instance.Save();
             OnFarmDataChanged?.Invoke();
@@ -205,6 +319,7 @@ namespace OurWorld.World
                 case FarmAnimalKind.Sheep: d.invWool += amount; break;
             }
             d.totalAnimalProductsCollected += amount;
+            AddFarmXp(12 * amount);
             NeighborhoodReputation.AddReputation(kind == FarmAnimalKind.Chicken ? 4 : 6,
                 IsEn ? "Farm Care" : "Çiftlik Üretimi");
             SaveManager.Instance.Save();
@@ -215,27 +330,25 @@ namespace OurWorld.World
         {
             SaveData d = Data;
             if (d == null) return 0;
-            return d.invTomatoes + d.invPeppers + d.invStrawberries + d.invSunflowers +
-                   d.invEggs + d.invMilk + d.invWool + d.invFishCount +
-                   d.invYogurt + d.invCheese + d.invTomatoPaste + d.invJam;
+            int total = d.invFishCount;
+            foreach (FarmItem item in FarmItems.AllSellableItems)
+            {
+                total += FarmItems.Count(d, item);
+            }
+            return total;
         }
 
         public static int GetTotalProduceValue()
         {
             SaveData d = Data;
             if (d == null) return 0;
-            return d.invTomatoes * Crops[0].SellPrice +
-                   d.invPeppers * Crops[1].SellPrice +
-                   d.invStrawberries * Crops[2].SellPrice +
-                   d.invSunflowers * Crops[3].SellPrice +
-                   d.invEggs * EggSellPrice +
-                   d.invMilk * MilkSellPrice +
-                   d.invWool * WoolSellPrice +
-                   d.invFishTotalValue +
-                   d.invYogurt * FarmItems.SellPrice(FarmItem.Yogurt) +
-                   d.invCheese * FarmItems.SellPrice(FarmItem.Cheese) +
-                   d.invTomatoPaste * FarmItems.SellPrice(FarmItem.TomatoPaste) +
-                   d.invJam * FarmItems.SellPrice(FarmItem.Jam);
+            int total = d.invFishTotalValue;
+            foreach (FarmItem item in FarmItems.AllSellableItems)
+            {
+                int c = FarmItems.Count(d, item);
+                if (c > 0) total += c * GetEffectiveSellPrice(item);
+            }
+            return Mathf.RoundToInt(total * GetFarmPriceMultiplier());
         }
 
         public static void AddCaughtFish(string fishName, int sellValue)
@@ -273,19 +386,12 @@ namespace OurWorld.World
             }
 
             int earned = Mathf.RoundToInt(baseTotal * NeighborhoodReputation.GetJobRewardMultiplier());
-            d.invTomatoes = 0;
-            d.invPeppers = 0;
-            d.invStrawberries = 0;
-            d.invSunflowers = 0;
-            d.invEggs = 0;
-            d.invMilk = 0;
-            d.invWool = 0;
+            foreach (FarmItem item in FarmItems.AllSellableItems)
+            {
+                FarmItems.Add(d, item, -FarmItems.Count(d, item));
+            }
             d.invFishCount = 0;
             d.invFishTotalValue = 0;
-            d.invYogurt = 0;
-            d.invCheese = 0;
-            d.invTomatoPaste = 0;
-            d.invJam = 0;
 
             SaveManager.Instance.AddMoney(earned);
             NeighborhoodReputation.AddReputation(Mathf.Clamp(count * 3, 5, 25),
@@ -393,6 +499,50 @@ namespace OurWorld.World
                 ? "Auto-Sprinklers installed! All garden & farm plots stay watered automatically."
                 : "Otomatik Fıskiye kuruldu! Tüm bostan ve çiftlik tarlaları otomatik sulanıyor.";
             OnAutoSprinklerUnlocked?.Invoke();
+            OnFarmDataChanged?.Invoke();
+            return true;
+        }
+
+        public static bool TryBuyFertilizerPack(out string feedback)
+        {
+            SaveData d = Data;
+            feedback = string.Empty;
+            if (d == null || SaveManager.Instance == null) return false;
+            if (!SaveManager.Instance.TrySpend(FertilizerPackCost))
+            {
+                feedback = IsEn
+                    ? $"Need {FertilizerPackCost} ₺ for Organic Fertilizer (x{FertilizerPackAmount})."
+                    : $"Organik Gübre (x{FertilizerPackAmount}) için {FertilizerPackCost} ₺ gerekiyor.";
+                return false;
+            }
+            d.invFertilizer += FertilizerPackAmount;
+            SaveManager.Instance.Save();
+            GameFeelAudio.PlayCoinChime();
+            feedback = IsEn
+                ? $"+{FertilizerPackAmount} Organic Fertilizer! Apply to planted plots for +55% speed & 2x Golden Harvest."
+                : $"+{FertilizerPackAmount} Organik Gübre alındı! Ekili tarlaya uygula: +%55 hız ve 2x Altın Hasat!";
+            OnFarmDataChanged?.Invoke();
+            return true;
+        }
+
+        public static bool TryBuyAnimalFeedPack(out string feedback)
+        {
+            SaveData d = Data;
+            feedback = string.Empty;
+            if (d == null || SaveManager.Instance == null) return false;
+            if (!SaveManager.Instance.TrySpend(AnimalFeedPackCost))
+            {
+                feedback = IsEn
+                    ? $"Need {AnimalFeedPackCost} ₺ for Animal Feed (x{AnimalFeedPackAmount})."
+                    : $"Hayvan Yemi (x{AnimalFeedPackAmount}) için {AnimalFeedPackCost} ₺ gerekiyor.";
+                return false;
+            }
+            d.invAnimalFeed += AnimalFeedPackAmount;
+            SaveManager.Instance.Save();
+            GameFeelAudio.PlayCoinChime();
+            feedback = IsEn
+                ? $"+{AnimalFeedPackAmount} Animal Feed! Feed livestock for 40% faster production & 2x harvest chance."
+                : $"+{AnimalFeedPackAmount} Hayvan Yemi alındı! Hayvanları besle: %40 hızlı üretim ve 2x verim şansı!";
             OnFarmDataChanged?.Invoke();
             return true;
         }

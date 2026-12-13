@@ -22,6 +22,9 @@ namespace OurWorld.Vehicle
         // Thread-safe snapshots copied in Update() for OnAudioFilterRead()
         private volatile float _rpm = 850f;
         private volatile float _throttle;
+        private volatile float _boost;
+        private double _turboPhase;
+        private float _whistle;
         private volatile float _speedKmh;
         private volatile int _roadSurfaceCode; // 0=Asphalt, 1=Cobblestone, 2=OffroadGrass, 3=Sand
         private volatile bool _isRoadWet;
@@ -256,6 +259,7 @@ namespace OurWorld.Vehicle
             _isPaused = Time.timeScale <= 0.001f || AudioListener.pause;
             _rpm = Mathf.Clamp(vehicle.EngineRpm, 600f, 7500f);
             _throttle = Mathf.Clamp01(vehicle.CurrentThrottle);
+            _boost = vehicle.TurboBoost;
             _speedKmh = Mathf.Clamp(vehicle.SpeedKmh, 0f, 220f);
             _roadSurfaceCode = (int)vehicle.CurrentRoadSurface;
             _isRoadWet = vehicle.IsRoadWet;
@@ -305,6 +309,9 @@ namespace OurWorld.Vehicle
             double firingFreq = (rpm / 60.0) * 2.0;
             double phaseStep = (2.0 * Math.PI * firingFreq) / sr;
 
+            float boost = _boost;
+            double turboStep = 2.0 * Math.PI * (710.0 + 880.0 * boost + rpm * 0.043) / sr;
+            float blend = Math.Min(1f, Math.Max(0f, (rpm - 1650f) / 2150f));
             float volume = (0.25f + 0.5f * throttle) * engineMasterGain;
             float noiseCutoff = 0.04f + throttle * 0.14f;
             float noiseMix = 0.12f + throttle * 0.18f;
@@ -383,7 +390,17 @@ namespace OurWorld.Vehicle
                     windSample = (_windLp1 - _windLp2 * 0.65f) * 1.35f * windGain;
                 }
 
-                float sample = (h05 + h1 + h2 + h3 + h4 + _noiseLp * noiseMix) * volume
+                // Crossfade the engine harmonics without additional streaming voices.
+                _whistle += (boost - _whistle) * 0.002f;
+                float whistle = 0f;
+                if (_whistle > 0.002f)
+                {
+                    _turboPhase += turboStep;
+                    if (_turboPhase >= Math.PI * 2.0) _turboPhase -= Math.PI * 2.0;
+                    whistle = (float)Math.Sin(_turboPhase) * _whistle * 0.075f;
+                }
+                float sample = (h05 * (1.25f - blend * 0.6f) + h1 + (h2 + h3 + h4) * (0.72f + blend * 0.55f)
+                               + whistle + _noiseLp * noiseMix) * volume
                              + roadSample + wetSample + windSample;
                 // Gentle soft clip
                 sample = sample / (1f + Math.Abs(sample));

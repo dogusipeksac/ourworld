@@ -35,7 +35,12 @@ namespace OurWorld.World
             public MeshRenderer Renderer;
             public Material[] DayMaterials;
             public Material[] NightMaterials;
+            public float Threshold;
+            public bool Lit;
         }
+        private int _windowCursor;
+        private float _windowTimer;
+        public int AwakeWindowCount { get; private set; }
         private readonly List<WindowRendererEntry> _windowEntries = new List<WindowRendererEntry>(160);
 
         private Material _bulbWarmMat;
@@ -144,6 +149,12 @@ namespace OurWorld.World
         private void Update()
         {
             if (!_initialized) return;
+            _windowTimer -= Time.deltaTime;
+            if (_windowTimer <= 0f)
+            {
+                _windowTimer = 0.10f;
+                UpdateWindows(false);
+            }
 
             // One-shot late sweep catches any NightLights spawned by other runtime bootstraps in Start()
             if (!_lateSweepDone)
@@ -709,7 +720,8 @@ namespace OurWorld.World
                 {
                     Renderer = mr,
                     DayMaterials = dayCopy,
-                    NightMaterials = nightCopy
+                    NightMaterials = nightCopy,
+                    Threshold = 0.04f + (hash % 78) * 0.012f
                 });
             }
         }
@@ -727,11 +739,31 @@ namespace OurWorld.World
                 }
             }
 
-            for (int i = 0; i < _windowEntries.Count; i++)
+            if (force) UpdateWindows(true);
+        }
+
+        private void UpdateWindows(bool initialize)
+        {
+            DayNightCycle cycle = DayNightCycle.Instance;
+            if (!cycle || _windowEntries.Count == 0) return;
+            float hour = cycle.CurrentHour;
+            // Ease occupancy from late evening across midnight, then allow early risers.
+            float sleep = hour >= 12f ? Mathf.InverseLerp(21.5f, 25f, hour)
+                                      : Mathf.InverseLerp(-2.5f, 1f, hour);
+            float occupancy = Mathf.Lerp(1f, 0.16f, sleep);
+            if (hour < 12f) occupancy += 0.44f * Mathf.InverseLerp(4.8f, 6.1f, hour);
+            float light = cycle.NightFactor * occupancy;
+            int count = initialize ? _windowEntries.Count : Mathf.Min(12, _windowEntries.Count);
+            for (int i = 0; i < count; i++)
             {
-                WindowRendererEntry e = _windowEntries[i];
-                if (e.Renderer == null) continue;
-                e.Renderer.sharedMaterials = isNight ? e.NightMaterials : e.DayMaterials;
+                int index = _windowCursor++ % _windowEntries.Count;
+                WindowRendererEntry e = _windowEntries[index];
+                bool lit = light >= e.Threshold;
+                if (!e.Renderer || e.Lit == lit) continue;
+                e.Renderer.sharedMaterials = lit ? e.NightMaterials : e.DayMaterials;
+                e.Lit = lit;
+                _windowEntries[index] = e;
+                AwakeWindowCount += lit ? 1 : -1;
             }
         }
 
