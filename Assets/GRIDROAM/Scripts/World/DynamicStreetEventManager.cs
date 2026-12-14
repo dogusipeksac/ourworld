@@ -58,7 +58,20 @@ namespace OurWorld.World
             new Vector3(-178.0f,0.12f, 190.0f),
             new Vector3(-186.0f,0.12f,-176.0f),
             new Vector3( -48.0f,0.12f,-270.0f),
-            new Vector3( 234.0f,0.12f,-142.0f)
+            new Vector3( 234.0f,0.12f,-142.0f),
+            // Outer Sultanbeyli Expansion districts
+            new Vector3( 366.0f,0.12f, 352.0f), // Aydos Seyir Tepesi
+            new Vector3(-356.0f,0.12f, 354.0f), // Sanayi & Drift Pisti
+            new Vector3(-368.0f,0.12f,-358.0f), // Paşaköy Sahil & Marina
+            new Vector3( 374.0f,0.12f,-364.0f), // Yavuz Selim Fuar Alanı
+            // Istanbul Side districts (Anadolu & Avrupa Yakası!)
+            new Vector3(-536.0f,0.12f,-164.0f), // Üsküdar Sahili
+            new Vector3(-524.0f,0.12f, 202.0f), // Kadıköy Boğa Meydanı
+            new Vector3(-546.0f,0.12f, 272.0f), // Moda Sahili
+            new Vector3(-798.0f,0.12f,  96.0f), // Beşiktaş Çarşı
+            new Vector3(-844.0f,0.12f, 188.0f), // Galata & İstiklal
+            new Vector3(-842.0f,0.12f,-184.0f), // Sultanahmet Meydanı
+            new Vector3(-928.0f,0.12f,-195.0f)  // Kapalıçarşı
         };
 
         private float _cooldown = 38f;

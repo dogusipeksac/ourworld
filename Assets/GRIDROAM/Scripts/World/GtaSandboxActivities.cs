@@ -43,7 +43,12 @@ namespace OurWorld.World
             new StuntRampDef { Id = "sj_hasanpasa",    NameTr = "Hasanpaşa Bulvar Atlayışı",    NameEn = "Hasanpaşa Blvd Jump",     Pos = new Vector3(-106f, 0.04f,  186f), Yaw = -90f },
             new StuntRampDef { Id = "sj_battalgazi",   NameTr = "Bosna Bulvarı Stunt",          NameEn = "Bosna Blvd Stunt",        Pos = new Vector3(-114f, 0.04f, -186f), Yaw = -90f },
             new StuntRampDef { Id = "sj_mimarsinan",   NameTr = "Mimar Sinan Cadde Atlayışı",   NameEn = "Mimar Sinan Leap",        Pos = new Vector3( -52f, 0.04f, -214f), Yaw = 180f },
-            new StuntRampDef { Id = "sj_aydoskale",    NameTr = "Aydos Kalesi Zirve Atlayışı",  NameEn = "Aydos Castle Ridge Jump", Pos = new Vector3( 214f, 0.04f,  -82f), Yaw = 180f }
+            new StuntRampDef { Id = "sj_aydoskale",    NameTr = "Aydos Kalesi Zirve Atlayışı",  NameEn = "Aydos Castle Ridge Jump", Pos = new Vector3( 214f, 0.04f,  -82f), Yaw = 180f },
+            // Istanbul & Outer Ring Stunt Jumps!
+            new StuntRampDef { Id = "sj_kadikoy",      NameTr = "Kadıköy Sahil Atlayışı",       NameEn = "Kadıköy Waterfront Jump", Pos = new Vector3(-530f, 0.04f,  110f), Yaw =   0f },
+            new StuntRampDef { Id = "sj_besiktas",     NameTr = "Beşiktaş Bulvar Rampası",      NameEn = "Beşiktaş Blvd Leap",      Pos = new Vector3(-785f, 0.04f,   45f), Yaw =   0f },
+            new StuntRampDef { Id = "sj_sultanahmet",  NameTr = "Tarihi Yarımada Atlayışı",     NameEn = "Historic Peninsula Jump", Pos = new Vector3(-785f, 0.04f, -110f), Yaw = 180f },
+            new StuntRampDef { Id = "sj_cevreyolu",    NameTr = "Çevre Yolu Sanayi Rampası",    NameEn = "Ring Highway Drift Leap", Pos = new Vector3(-220f, 0.04f,  340f), Yaw = -90f }
         };
 
         private struct SpeedCameraDef
@@ -61,7 +66,12 @@ namespace OurWorld.World
             new SpeedCameraDef { NameTr = "Abdurrahmangazi Radarı",    NameEn = "Abdurrahmangazi Radar", Pos = new Vector3( 158f, 0.05f,  168.5f), Yaw =   0f },
             new SpeedCameraDef { NameTr = "Erdoğan Caddesi Radarı",    NameEn = "Erdoğan Ave Radar",     Pos = new Vector3(  18f, 0.05f,  270.5f), Yaw =   0f },
             new SpeedCameraDef { NameTr = "Bosna Bulvarı Radarı",      NameEn = "Bosna Blvd Radar",      Pos = new Vector3(-164f, 0.05f, -164.5f), Yaw = 180f },
-            new SpeedCameraDef { NameTr = "Demokrasi Caddesi Radarı",  NameEn = "Demokrasi Ave Radar",   Pos = new Vector3( 232f, 0.05f, -142.5f), Yaw = 180f }
+            new SpeedCameraDef { NameTr = "Demokrasi Caddesi Radarı",  NameEn = "Demokrasi Ave Radar",   Pos = new Vector3( 232f, 0.05f, -142.5f), Yaw = 180f },
+            // Istanbul & Outer Ring Speed Cameras!
+            new SpeedCameraDef { NameTr = "TEM Boğaz Otoyol Radarı",   NameEn = "TEM Bosphorus Radar",   Pos = new Vector3(-460f, 0.05f,    8.0f), Yaw = 180f },
+            new SpeedCameraDef { NameTr = "Anadolu Sahil Radarı",      NameEn = "Anatolian Shore Radar", Pos = new Vector3(-523f, 0.05f,  -60f),   Yaw = -90f },
+            new SpeedCameraDef { NameTr = "Avrupa Sahil Radarı",       NameEn = "European Shore Radar",  Pos = new Vector3(-777f, 0.05f,  140f),   Yaw = -90f },
+            new SpeedCameraDef { NameTr = "Çevre Yolu Hız Radarı",     NameEn = "Outer Ring Hwy Radar",  Pos = new Vector3( 357f, 0.05f,  120f),   Yaw = -90f }
         };
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -71,9 +81,9 @@ namespace OurWorld.World
 
         private readonly HashSet<string> _completedJumps = new HashSet<string>();
         private readonly List<Material> _ownedMats = new List<Material>(12);
-        private readonly Light[] _cameraFlashLights = new Light[6];
-        private readonly float[] _cameraCooldowns = new float[6];
-        private readonly float[] _cameraFlashTimers = new float[6];
+        private readonly Light[] _cameraFlashLights = new Light[SpeedCameras.Length];
+        private readonly float[] _cameraCooldowns = new float[SpeedCameras.Length];
+        private readonly float[] _cameraFlashTimers = new float[SpeedCameras.Length];
         private ThirdPersonCameraRig _cachedCamRig;
 
         private Material _rampYellowMat;

@@ -547,15 +547,28 @@ namespace OurWorld.World
             detail.Box(c + new Vector3(2.1f, 2.75f, -0.55f), new Vector3(0.55f, 0.18f, 0.18f), GoldGlow);
             AddSolid(root.transform, "BogaPedestal", c + new Vector3(0f, 1.4f, 0f), new Vector3(5.2f, 2.8f, 3.6f));
 
-            // Surrounding Kadıköy boutique cafe facades & colorful awnings
+            // Detailed Kadıköy multi-story apartment & cafe facades (lit windows, balconies, awnings & roof cornices!)
             Color[] awnings = { TealAccent, TramRed, GoldGlow, BridgeBlue };
             for (int i = 0; i < 4; i++)
             {
                 float x = -15f + i * 10f;
                 Vector3 bp = c + new Vector3(x, 0f, 24f);
-                stone.Box(bp + new Vector3(0f, 4.2f, 0f), new Vector3(8.5f, 8.4f, 8f), (i % 2 == 0) ? StoneCream : StoneWarm);
-                detail.Box(bp + new Vector3(0f, 2.8f, -4.5f), new Vector3(7.6f, 0.35f, 2.0f), awnings[i]);
-                AddSolid(root.transform, $"KadikoyBuilding_{i}", bp + new Vector3(0f, 4.2f, 0f), new Vector3(8.5f, 8.4f, 8f));
+                stone.Box(bp + new Vector3(0f, 4.6f, 0f), new Vector3(8.6f, 9.2f, 8.2f), (i % 2 == 0) ? StoneCream : StoneWarm);
+                detail.Box(bp + new Vector3(0f, 9.35f, 0f), new Vector3(9.0f, 0.35f, 8.6f), Iron); // roof cornice
+                detail.Box(bp + new Vector3(0f, 2.85f, -4.55f), new Vector3(7.8f, 0.32f, 2.0f), awnings[i]); // shop awning
+                detail.Box(bp + new Vector3(0f, 1.55f, -4.16f), new Vector3(6.4f, 2.4f, 0.14f), Iron); // glass storefront
+                for (int fl = 0; fl < 2; fl++)
+                {
+                    float wy = 4.9f + fl * 2.6f;
+                    for (int wx = -1; wx <= 1; wx++)
+                    {
+                        detail.Box(bp + new Vector3(wx * 2.4f, wy, -4.16f), new Vector3(1.35f, 1.45f, 0.10f), Iron);
+                        detail.Box(bp + new Vector3(wx * 2.4f, wy, -4.22f), new Vector3(1.10f, 1.20f, 0.06f), GoldGlow);
+                    }
+                    stone.Box(bp + new Vector3(0f, wy - 0.8f, -4.65f), new Vector3(2.8f, 0.16f, 0.9f), StoneCream); // balcony
+                    detail.Box(bp + new Vector3(0f, wy - 0.35f, -5.06f), new Vector3(2.8f, 0.75f, 0.08f), Iron);
+                }
+                AddSolid(root.transform, $"KadikoyBuilding_{i}", bp + new Vector3(0f, 4.6f, 0f), new Vector3(8.6f, 9.2f, 8.2f));
             }
 
             CommitMesh(root.transform, "Kadikoy_Stone", stone, _detailStoneMat);
@@ -610,13 +623,24 @@ namespace OurWorld.World
             CommitMesh(tram.transform, "Tram_Mesh", tm, _detailPlainMat);
             _istiklalTram = tram.transform;
 
-            // Historic Beyoğlu apartment facades framing İstiklal
+            // Historic Beyoğlu Neo-Classical apartment facades framing İstiklal (with lit windows, balconies & shopfronts!)
             for (int i = 0; i < 4; i++)
             {
                 Vector3 bp = c + new Vector3(-36f, 0f, -30f + i * 20f);
-                stone.Box(bp + new Vector3(0f, 5.5f, 0f), new Vector3(10f, 11f, 16f), (i % 2 == 0) ? StoneCream : StoneWarm);
-                detail.Box(bp + new Vector3(5.2f, 3.0f, 0f), new Vector3(1.6f, 0.3f, 12f), (i % 2 == 0) ? TramRed : TealAccent);
-                AddSolid(root.transform, $"BeyogluFacade_{i}", bp + new Vector3(0f, 5.5f, 0f), new Vector3(10f, 11f, 16f));
+                stone.Box(bp + new Vector3(0f, 5.8f, 0f), new Vector3(10f, 11.6f, 16f), (i % 2 == 0) ? StoneCream : StoneWarm);
+                detail.Box(bp + new Vector3(0f, 11.75f, 0f), new Vector3(10.5f, 0.4f, 16.5f), Iron);
+                detail.Box(bp + new Vector3(5.3f, 3.1f, 0f), new Vector3(1.8f, 0.32f, 13f), (i % 2 == 0) ? TramRed : TealAccent);
+                detail.Box(bp + new Vector3(5.06f, 1.6f, 0f), new Vector3(0.14f, 2.6f, 11.5f), Iron);
+                for (int fl = 0; fl < 3; fl++)
+                {
+                    float wy = 4.9f + fl * 2.5f;
+                    for (int wz = -2; wz <= 2; wz++)
+                    {
+                        detail.Box(bp + new Vector3(5.06f, wy, wz * 2.8f), new Vector3(0.10f, 1.45f, 1.35f), Iron);
+                        detail.Box(bp + new Vector3(5.12f, wy, wz * 2.8f), new Vector3(0.06f, 1.20f, 1.10f), GoldGlow);
+                    }
+                }
+                AddSolid(root.transform, $"BeyogluFacade_{i}", bp + new Vector3(0f, 5.8f, 0f), new Vector3(10f, 11.6f, 16f));
             }
 
             CommitMesh(root.transform, "Galata_Stone", stone, _detailStoneMat);
