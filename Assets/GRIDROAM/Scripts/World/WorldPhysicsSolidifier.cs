@@ -229,74 +229,108 @@ namespace OurWorld.World
             yield return null;
             yield return null;
             yield return null;
-            RunSolidificationPass();
+            RunSolidificationPass(scanSceneProps: true);
 
-            // Second late sweep to catch any asynchronously spawned props or story actors
-            yield return new WaitForSeconds(1.5f);
-            RunSolidificationPass();
+            // Second late sweep only checks actors (NPCs/animals/vehicles), avoiding a second 50k-Transform scan!
+            yield return new WaitForSeconds(1.6f);
+            RunSolidificationPass(scanSceneProps: false);
         }
 
-        private void RunSolidificationPass()
+        private void RunSolidificationPass(bool scanSceneProps)
         {
             int addedColliders = 0;
             int addedDynamicRbs = 0;
             int upgradedActors = 0;
 
-            // 1. Upgrade all saved-scene movable street props & static obstacles lacking colliders
-            Transform[] allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < allTransforms.Length; i++)
+            // 1. Upgrade saved-scene movable street props & static obstacles lacking colliders
+            //    (skip massive procedural street/building/NPC/UI roots that build their own colliders!)
+            if (scanSceneProps)
             {
-                Transform tr = allTransforms[i];
-                if (tr == null) continue;
-                GameObject go = tr.gameObject;
-                string n = go.name;
-
-                // A. Movable street props -> DynamicWorldProp with realistic dynamic Rigidbody!
-                if (IsMovableSceneProp(n, go, out float massKg, out DynamicPropMaterialKind matKind))
+                GameObject[] roots = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects();
+                var stack = new System.Collections.Generic.Stack<Transform>(256);
+                for (int r = 0; r < roots.Length; r++)
                 {
-                    if (go.GetComponent<DynamicWorldProp>() == null && go.GetComponent<CarryableProp>() == null)
+                    GameObject rg = roots[r];
+                    if (rg == null || !rg.activeInHierarchy) continue;
+                    string rn = rg.name;
+                    if (rn == "OurWorld_HamidiyeFullStreetNetwork" ||
+                        rn == "Sultanbeyli_6Districts_World" ||
+                        rn == "OurWorld_IstanbulSide" ||
+                        rn == "OurWorld_IstanbulLivingDistricts" ||
+                        rn == "OurWorld_OuterSultanbeyli" ||
+                        rn == "OurWorld_LivingNeighborhoodPopulator" ||
+                        rn == "OurWorld_IstanbulDiverseCitizens" ||
+                        rn == "OurWorld_FacadeDetailDresser" ||
+                        rn == "OurWorld_StreetSurfaceDetailer" ||
+                        rn == "OurWorld_IstanbulAtmosphereVFX" ||
+                        rn == "GRIDROAM_HUD")
                     {
-                        if (SetupDynamicProp(go, massKg, matKind))
+                        continue;
+                    }
+                    stack.Push(rg.transform);
+                }
+
+                while (stack.Count > 0)
+                {
+                    Transform tr = stack.Pop();
+                    if (tr == null) continue;
+                    GameObject go = tr.gameObject;
+                    string n = go.name;
+
+                    int childCount = tr.childCount;
+                    for (int c = 0; c < childCount; c++)
+                    {
+                        Transform ch = tr.GetChild(c);
+                        if (ch != null && ch.gameObject.activeSelf) stack.Push(ch);
+                    }
+
+                    // A. Movable street props -> DynamicWorldProp with realistic dynamic Rigidbody!
+                    if (IsMovableSceneProp(n, go, out float massKg, out DynamicPropMaterialKind matKind))
+                    {
+                        if (go.GetComponent<DynamicWorldProp>() == null && go.GetComponent<CarryableProp>() == null)
                         {
-                            addedDynamicRbs++;
+                            if (SetupDynamicProp(go, massKg, matKind))
+                            {
+                                addedDynamicRbs++;
+                            }
                         }
+                        continue;
                     }
-                    continue;
-                }
 
-                // B. Static saved-scene obstacles missing colliders (31 street signs, pool loungers, umbrellas, notice boards, tyres, buoys)
-                if (n.StartsWith("StreetSign_", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (go.GetComponentInChildren<Collider>(true) == null)
+                    // B. Static saved-scene obstacles missing colliders (31 street signs, pool loungers, umbrellas, notice boards, tyres, buoys)
+                    if (n.StartsWith("StreetSign_", StringComparison.OrdinalIgnoreCase))
                     {
-                        CapsuleCollider cc = go.AddComponent<CapsuleCollider>();
-                        cc.center = new Vector3(0f, 1.25f, 0f);
-                        cc.radius = 0.09f;
-                        cc.height = 2.5f;
-                        addedColliders++;
-                    }
-                }
-                else if (n.StartsWith("Pool_SunLounger", StringComparison.OrdinalIgnoreCase) ||
-                         n.StartsWith("NoticeBoardStand", StringComparison.OrdinalIgnoreCase) ||
-                         n.StartsWith("Prop_OceanBuoy", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (go.GetComponentInChildren<Collider>(true) == null)
-                    {
-                        if (EnsureSolidBoundsCollider(go, minSize: 0.25f))
+                        if (go.GetComponentInChildren<Collider>(true) == null)
                         {
+                            CapsuleCollider cc = go.AddComponent<CapsuleCollider>();
+                            cc.center = new Vector3(0f, 1.25f, 0f);
+                            cc.radius = 0.09f;
+                            cc.height = 2.5f;
                             addedColliders++;
                         }
                     }
-                }
-                else if (n.StartsWith("Pool_Umbrella", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (go.GetComponentInChildren<Collider>(true) == null)
+                    else if (n.StartsWith("Pool_SunLounger", StringComparison.OrdinalIgnoreCase) ||
+                             n.StartsWith("NoticeBoardStand", StringComparison.OrdinalIgnoreCase) ||
+                             n.StartsWith("Prop_OceanBuoy", StringComparison.OrdinalIgnoreCase))
                     {
-                        CapsuleCollider cc = go.AddComponent<CapsuleCollider>();
-                        cc.center = new Vector3(0f, 1.15f, 0f);
-                        cc.radius = 0.12f;
-                        cc.height = 2.3f;
-                        addedColliders++;
+                        if (go.GetComponentInChildren<Collider>(true) == null)
+                        {
+                            if (EnsureSolidBoundsCollider(go, minSize: 0.25f))
+                            {
+                                addedColliders++;
+                            }
+                        }
+                    }
+                    else if (n.StartsWith("Pool_Umbrella", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (go.GetComponentInChildren<Collider>(true) == null)
+                        {
+                            CapsuleCollider cc = go.AddComponent<CapsuleCollider>();
+                            cc.center = new Vector3(0f, 1.15f, 0f);
+                            cc.radius = 0.12f;
+                            cc.height = 2.3f;
+                            addedColliders++;
+                        }
                     }
                 }
             }

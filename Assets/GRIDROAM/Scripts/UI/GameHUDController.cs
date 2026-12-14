@@ -793,14 +793,24 @@ namespace OurWorld.UI
             }
         }
 
+        private int _lastClockMinute = -1;
+        private int _lastTimerTotalSec = -1;
+        private int _lastDisplayedSpeedKmh = -999;
+        private int _lastDisplayedGear = -999;
+
         private void Update()
         {
             float unscaledDt = Time.unscaledDeltaTime;
 
-            // 1. Game Clock
+            // 1. Game Clock (only allocate & dirty Text when the displayed minute changes!)
             if (clockText != null && DayNightCycle.Instance != null)
             {
-                clockText.text = DayNightCycle.Instance.GetFormattedTime();
+                int clockMin = Mathf.FloorToInt(DayNightCycle.Instance.CurrentHour * 60f);
+                if (clockMin != _lastClockMinute)
+                {
+                    _lastClockMinute = clockMin;
+                    clockText.text = DayNightCycle.Instance.GetFormattedTime();
+                }
             }
 
             // 1b. Red damage vignette decay + low-HP heartbeat pulse
@@ -844,9 +854,13 @@ namespace OurWorld.UI
                 {
                     float rem = showMissionTimer ? mm.RemainingTime : jm.JobRemainingTime;
                     int totalSec = Mathf.CeilToInt(Mathf.Max(0f, rem));
-                    int mins = totalSec / 60;
-                    int secs = totalSec % 60;
-                    timerText.text = $"{mins:00}:{secs:00}";
+                    if (totalSec != _lastTimerTotalSec)
+                    {
+                        _lastTimerTotalSec = totalSec;
+                        int mins = totalSec / 60;
+                        int secs = totalSec % 60;
+                        timerText.text = $"{mins:00}:{secs:00}";
+                    }
                     timerText.color = rem <= 15f ? DangerRedColor : OffWhiteColor;
                 }
             }
@@ -856,7 +870,12 @@ namespace OurWorld.UI
             if (player != null && player.CurrentBicycle != null)
             {
                 float kmh = player.CurrentBicycle.SpeedKmh;
-                if (speedText != null) speedText.text = Mathf.RoundToInt(kmh).ToString();
+                int kmhInt = Mathf.RoundToInt(kmh);
+                if (speedText != null && kmhInt != _lastDisplayedSpeedKmh)
+                {
+                    _lastDisplayedSpeedKmh = kmhInt;
+                    speedText.text = kmhInt.ToString();
+                }
                 if (speedRingFillImage != null) speedRingFillImage.fillAmount = Mathf.Clamp01(kmh / player.CurrentBicycle.MaxSpeedKmh) * 0.75f;
             }
             else if (player != null && player.IsDriving && player.CurrentVehicle != null)
@@ -864,10 +883,13 @@ namespace OurWorld.UI
                 var veh = player.CurrentVehicle;
                 float kmhFloat = veh.SpeedKmh;
                 int kmh = Mathf.RoundToInt(kmhFloat);
-                string gear = veh.CurrentGear < 0 ? "R" : (veh.CurrentGear == 0 ? "N" : $"D{veh.CurrentGear}");
+                int curGear = veh.CurrentGear;
 
-                if (speedText != null)
+                if (speedText != null && (kmh != _lastDisplayedSpeedKmh || curGear != _lastDisplayedGear))
                 {
+                    _lastDisplayedSpeedKmh = kmh;
+                    _lastDisplayedGear = curGear;
+                    string gear = curGear < 0 ? "R" : (curGear == 0 ? "N" : $"D{curGear}");
                     if (gearText != null)
                     {
                         speedText.text = kmh.ToString();

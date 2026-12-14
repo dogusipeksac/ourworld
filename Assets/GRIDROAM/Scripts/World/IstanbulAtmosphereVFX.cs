@@ -112,6 +112,12 @@ namespace OurWorld.World
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
+            if (Application.platform == RuntimePlatform.Android && IsLowTier)
+            {
+                if ((Time.frameCount & 1) != 0) return;
+                dt *= 2f;
+            }
+
             if (_cachedCam == null) _cachedCam = Camera.main;
             Vector3 focusPos = _cachedCam != null
                 ? _cachedCam.transform.position

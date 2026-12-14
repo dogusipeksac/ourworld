@@ -362,8 +362,11 @@ namespace OurWorld.World
                 new[] { new Vector3(-24f, 0.06f, -180.5f), new Vector3(136f, 0.06f, -180.5f) }
             };
 
+            bool isAndroidSpawn = Application.platform == RuntimePlatform.Android;
             for (int r = 0; r < strollRoutes.Length; r++)
             {
+                // Trim 45% of redundant outer multi-route background clones on Android to save 60+ MB of bone hierarchies
+                if (isAndroidSpawn && r >= 2 && (r & 1) == 1) continue;
                 bool isJogger = (r == 2 || r == 7 || r == 14 || r == 17 || r == 22 || r == 25 || r == 29 || r == 33);
                 SpawnNpcInstance(
                     npcRoot, template, shirtMats[idx % shirtMats.Length],
@@ -1559,7 +1562,7 @@ namespace OurWorld.World
             UpdateLivingNpcs(dt, playerPos);
             UpdatePigeonFlocks(dt, playerPos, playerMovingFast);
             UpdateLivingAnimals(dt, playerPos, playerMovingFast);
-            UpdateLakeSwans(dt);
+            UpdateLakeSwans(dt, playerPos);
         }
 
         private void LateUpdate()
@@ -1567,7 +1570,7 @@ namespace OurWorld.World
             for (int i = 0; i < _animals.Count; i++)
             {
                 LivingAnimal a = _animals[i];
-                if (a.HeadBone != null && a.Root != null && Mathf.Abs(a.CurHeadYaw) > 0.5f)
+                if (a.HeadBone != null && a.Root != null && a.Root.gameObject.activeSelf && Mathf.Abs(a.CurHeadYaw) > 0.5f)
                 {
                     a.HeadBone.Rotate(a.Root.up, a.CurHeadYaw, Space.World);
                 }
@@ -1582,6 +1585,13 @@ namespace OurWorld.World
             float commute = StreetRules.Demand(Role.Commute, hour, wet);
             float walk = StreetRules.Demand(Role.Stroll, hour, wet);
             float activity = Mathf.Max(Mathf.Max(commute, walk), StreetRules.Demand(Role.Shop, hour, wet) * 0.75f);
+            bool isAndroidMob = Application.platform == RuntimePlatform.Android;
+            bool isLowMob = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == GraphicsTier.Low;
+            float cullDist = isAndroidMob ? (isLowMob ? 42f : 54f) : (isLowMob ? 62f : 78f);
+            float cullDistSq = cullDist * cullDist;
+            int maxActiveNpcs = isAndroidMob ? (isLowMob ? 9 : 14) : 64;
+            int activeNpcCount = 0;
+
             for (int i = 0; i < _npcs.Count; i++)
             {
                 LivingNpc npc = _npcs[i];
@@ -1590,11 +1600,8 @@ namespace OurWorld.World
                 Vector3 pos = npc.Root.transform.position;
                 float distSq = (pos - playerPos).sqrMagnitude;
 
-                // Tier 3 LOD: tighter distance cull on Android to save ARM CPU skinning & Animator cost
-                bool isAndroidMob = Application.platform == RuntimePlatform.Android;
-                bool isLowMob = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == GraphicsTier.Low;
-                float cullDist = isAndroidMob ? (isLowMob ? 46f : 58f) : (isLowMob ? 62f : 78f);
-                if (distSq > cullDist * cullDist)
+                // Tier 3 LOD + Hard Android Active Skinned Character Cap:
+                if (distSq > cullDistSq || (activeNpcCount >= maxActiveNpcs && npc.Role != NpcRole.Vendor && distSq > 18f * 18f))
                 {
                     if (npc.Root.activeSelf) npc.Root.SetActive(false);
                     continue;
@@ -1615,6 +1622,7 @@ namespace OurWorld.World
                         npc.Pace = Mathf.Lerp(0.88f, 1.13f, commute);
                 }
                 if (!npc.Root.activeSelf) npc.Root.SetActive(true);
+                activeNpcCount++;
 
                 // Tier 2 LOD (32-78 m): update only 1/3 of frames (unless actively in combat/fleeing/dodging!)
                 bool inCombat = npc.IsAirborne || npc.FightTimer > 0f || npc.FleeTimer > 0f || npc.KnockdownTimer > 0f || npc.StumbleVel.sqrMagnitude > 0.01f;
@@ -2085,6 +2093,8 @@ namespace OurWorld.World
 
         private void UpdatePigeonFlocks(float dt, Vector3 playerPos, bool playerFast)
         {
+            float maxR = Application.platform == RuntimePlatform.Android ? 42f : 55f;
+            float maxRSq = maxR * maxR;
             float scareDistSq = playerFast ? (6.8f * 6.8f) : (3.9f * 3.9f);
             for (int i = 0; i < _pigeons.Count; i++)
             {
@@ -2092,7 +2102,12 @@ namespace OurWorld.World
                 if (p.Root == null) continue;
                 Vector3 pos = p.Root.position;
                 float distSq = (pos - playerPos).sqrMagnitude;
-                if (distSq > 55f * 55f) continue;
+                if (distSq > maxRSq)
+                {
+                    if (p.Root.gameObject.activeSelf) p.Root.gameObject.SetActive(false);
+                    continue;
+                }
+                if (!p.Root.gameObject.activeSelf) p.Root.gameObject.SetActive(true);
 
                 if (!p.Flying && distSq < scareDistSq)
                 {
@@ -2244,7 +2259,8 @@ namespace OurWorld.World
 
         private void UpdateLivingAnimals(float dt, Vector3 playerPos, bool playerFast)
         {
-            int frame = Time.frameCount;
+            float maxR = Application.platform == RuntimePlatform.Android ? 48f : 64f;
+            float maxRSq = maxR * maxR;
             for (int i = 0; i < _animals.Count; i++)
             {
                 LivingAnimal a = _animals[i];
@@ -2253,11 +2269,13 @@ namespace OurWorld.World
                 Vector3 toPlayer = playerPos - pos;
                 toPlayer.y = 0f;
                 float distSq = toPlayer.sqrMagnitude;
-                if (distSq > 64f * 64f)
+                if (distSq > maxRSq && a.FollowPlayerTimer <= 0f)
                 {
                     a.CurHeadYaw = 0f;
+                    if (a.Root.gameObject.activeSelf) a.Root.gameObject.SetActive(false);
                     continue;
                 }
+                if (!a.Root.gameObject.activeSelf) a.Root.gameObject.SetActive(true);
 
                 if (a.ReactCooldown > 0f) a.ReactCooldown = Mathf.Max(0f, a.ReactCooldown - dt);
                 if (a.HitCooldown > 0f) a.HitCooldown = Mathf.Max(0f, a.HitCooldown - dt);
@@ -2627,13 +2645,22 @@ namespace OurWorld.World
             }
         }
 
-        private void UpdateLakeSwans(float dt)
+        private void UpdateLakeSwans(float dt, Vector3 playerPos)
         {
+            float maxR = Application.platform == RuntimePlatform.Android ? 82f : 135f;
+            float dxL = playerPos.x - (-192f);
+            float dzL = playerPos.z;
+            bool showSwans = (dxL * dxL + dzL * dzL) <= maxR * maxR;
             float t = Time.time;
             for (int i = 0; i < _swans.Count; i++)
             {
                 LakeSwan s = _swans[i];
                 if (s.Root == null) continue;
+                if (s.Root.gameObject.activeSelf != showSwans)
+                {
+                    s.Root.gameObject.SetActive(showSwans);
+                }
+                if (!showSwans) continue;
 
                 bool spread = Mathf.Repeat(t * 0.14f + s.Phase, 1f) < 0.18f;
                 s.SpeedScale = Mathf.Lerp(s.SpeedScale, spread ? 0.52f : 1.0f, 1f - Mathf.Exp(-3.5f * dt));

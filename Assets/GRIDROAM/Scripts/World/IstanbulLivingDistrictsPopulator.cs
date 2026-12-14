@@ -152,20 +152,23 @@ namespace OurWorld.World
 
             bool isAnd = Application.platform == RuntimePlatform.Android;
             bool isLow = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
-            float npcCullR = isAnd ? (isLow ? 54f : 68f) : (isLow ? 95f : 135f);
+            float npcCullR = isAnd ? (isLow ? 48f : 62f) : (isLow ? 95f : 135f);
             float npcCullSq = npcCullR * npcCullR;
+            int maxActiveIstNpcs = isAnd ? (isLow ? 7 : 11) : 64;
+            int activeIstNpcs = 0;
 
             for (int i = 0; i < _npcs.Count; i++)
             {
                 StrollingNpc n = _npcs[i];
                 if (n.Root == null) continue;
                 float distSq = (playerPos - n.Center).sqrMagnitude;
-                bool active = distSq <= npcCullSq;
+                bool active = distSq <= npcCullSq && (activeIstNpcs < maxActiveIstNpcs || distSq <= 18f * 18f);
                 if (doCull && n.Root.gameObject.activeSelf != active)
                 {
                     n.Root.gameObject.SetActive(active);
                 }
                 if (!active) continue;
+                activeIstNpcs++;
 
                 n.Phase += dt * n.Speed;
                 float s = Mathf.Sin(n.Phase);
@@ -307,7 +310,7 @@ namespace OurWorld.World
         private Material MakeMat(string name, Color c, float smooth, string texName, float emit = 0f,
             string normalTex = null, float bumpScale = 0.45f, float metallic = 0f, Vector2? tiling = null)
         {
-            var m = new Material(_litShader) { name = name };
+            var m = new Material(_litShader) { name = name, enableInstancing = true };
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             m.color = c;
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
@@ -570,11 +573,16 @@ namespace OurWorld.World
             Transform root = new GameObject("Istanbul_LivingCitizens").transform;
             root.SetParent(transform, false);
 
+            Vector3 initPlayerPos = PlayerModeController.Instance != null ? PlayerModeController.Instance.ActiveWorldPosition : Vector3.zero;
+            bool isAndroidSpawn = Application.platform == RuntimePlatform.Android;
             for (int i = 0; i < citizens.Length; i++)
             {
+                // Trim 7 redundant secondary clones on Android to save ~25 MB of Mixamo bone hierarchies
+                if (isAndroidSpawn && i >= 14 && (i & 1) == 1) continue;
                 var c = citizens[i];
                 ProceduralHumanoid hum = ProceduralHumanoid.CloneVisible(template, root);
-                hum.gameObject.SetActive(true);
+                bool startNear = (initPlayerPos - c.center).sqrMagnitude <= 85f * 85f;
+                hum.gameObject.SetActive(startNear);
                 hum.name = $"IstanbulCitizen_{i:00}_{c.name}";
                 hum.transform.position = c.center;
                 Collider[] cols = hum.GetComponentsInChildren<Collider>(true);
@@ -719,21 +727,29 @@ namespace OurWorld.World
             trig.Configure(InteractableKind.TownVehicle, id, "ui.btn.drive", 4.2f);
         }
 
+        private readonly Dictionary<(Material, Color32), Material> _carPaintCache = new();
+
         private void TintTrafficCarBody(GameObject car, Color paint)
         {
+            Color32 keyCol = paint;
             Renderer[] rends = car.GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < rends.Length; i++)
             {
                 Renderer r = rends[i];
-                if (r == null) continue;
+                if (r == null || r.sharedMaterial == null) continue;
                 string n = r.name.ToLowerInvariant();
                 if (n.Contains("body") || n.Contains("chassis") || n.Contains("hood") || n.Contains("roof"))
                 {
-                    Material m = new Material(r.sharedMaterial);
-                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", paint);
-                    m.color = paint;
+                    var key = (r.sharedMaterial, keyCol);
+                    if (!_carPaintCache.TryGetValue(key, out Material m) || m == null)
+                    {
+                        m = new Material(r.sharedMaterial) { enableInstancing = true };
+                        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", paint);
+                        m.color = paint;
+                        _carPaintCache[key] = m;
+                        _owned.Add(m);
+                    }
                     r.sharedMaterial = m;
-                    _owned.Add(m);
                 }
             }
         }

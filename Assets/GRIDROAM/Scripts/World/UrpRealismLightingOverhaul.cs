@@ -107,12 +107,16 @@ namespace OurWorld.World
             yield return null;
             yield return null;
 
+            bool isAndroid = Application.platform == RuntimePlatform.Android;
             bool isLow = GraphicsProfileManager.Instance != null &&
                          GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
 
-            ApplyUrpLightingAndSsao(isLow);
-            EnsureAcesFilmicAndBloomQuality(isLow);
-            BuildDistrictReflectionProbes(isLow);
+            ApplyUrpLightingAndSsao(isLow || isAndroid);
+            EnsureAcesFilmicAndBloomQuality(isLow || isAndroid);
+            if (!isAndroid)
+            {
+                BuildDistrictReflectionProbes(isLow);
+            }
             UpgradeAllVehiclesWithClearcoat();
             UpgradeScenePlaneTreesToBotanicalAlphaLeaves();
             CollectDistrictWettableMaterials();
@@ -123,9 +127,12 @@ namespace OurWorld.World
             }
 
             // Trigger initial staggered probe capture so frame 1 stays silky smooth
-            _lastLightingPhase = ComputeLightingPhase();
-            _staggeredProbeIdx = 0;
-            _staggeredProbeTimer = 0.25f;
+            if (!isAndroid)
+            {
+                _lastLightingPhase = ComputeLightingPhase();
+                _staggeredProbeIdx = 0;
+                _staggeredProbeTimer = 0.25f;
+            }
         }
 
         private void OnDestroy()
@@ -139,15 +146,16 @@ namespace OurWorld.World
 
         private void HandleTierChanged(OurWorld.Core.GraphicsTier tier)
         {
+            bool isAndroid = Application.platform == RuntimePlatform.Android;
             bool isLow = tier == OurWorld.Core.GraphicsTier.Low;
-            ApplyUrpLightingAndSsao(isLow);
-            EnsureAcesFilmicAndBloomQuality(isLow);
+            ApplyUrpLightingAndSsao(isLow || isAndroid);
+            EnsureAcesFilmicAndBloomQuality(isLow || isAndroid);
 
             for (int i = 0; i < _landmarkProbes.Count; i++)
             {
-                if (_landmarkProbes[i] != null) _landmarkProbes[i].enabled = !isLow;
+                if (_landmarkProbes[i] != null) _landmarkProbes[i].enabled = !isLow && !isAndroid;
             }
-            if (_dynamicCarProbe != null) _dynamicCarProbe.enabled = !isLow;
+            if (_dynamicCarProbe != null) _dynamicCarProbe.enabled = !isLow && !isAndroid;
         }
 
         // =====================================================================
@@ -155,11 +163,16 @@ namespace OurWorld.World
         // =====================================================================
         private static void ApplyUrpLightingAndSsao(bool isLow)
         {
+            bool isAndroid = Application.platform == RuntimePlatform.Android;
+            bool actualLowTier = GraphicsProfileManager.Instance != null &&
+                                 GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
             // Soft directional sunlight/moonlight shadows with clean bias (eliminates jagged stairstep shadows!)
             Light sun = RenderSettings.sun;
             if (sun != null)
             {
-                sun.shadows = isLow ? LightShadows.Hard : LightShadows.Soft;
+                sun.shadows = (isAndroid && actualLowTier)
+                    ? LightShadows.None
+                    : (isLow ? LightShadows.Hard : LightShadows.Soft);
                 sun.shadowStrength = isLow ? 0.68f : 0.88f;
                 sun.shadowBias = 0.038f;
                 sun.shadowNormalBias = 0.34f;
@@ -455,6 +468,7 @@ namespace OurWorld.World
         public static void EnableClearcoatOnMaterial(Material mat)
         {
             if (mat == null) return;
+            mat.enableInstancing = true;
             if (mat.HasProperty(MetallicId))
             {
                 float curMet = mat.GetFloat(MetallicId);
@@ -465,10 +479,14 @@ namespace OurWorld.World
                 float curSm = mat.GetFloat(SmoothnessId);
                 if (curSm < 0.80f) mat.SetFloat(SmoothnessId, 0.84f);
             }
-            if (mat.HasProperty(ClearCoatId)) mat.SetFloat(ClearCoatId, 1.0f);
-            if (mat.HasProperty(ClearCoatMaskId)) mat.SetFloat(ClearCoatMaskId, 0.94f);
-            if (mat.HasProperty(ClearCoatSmoothnessId)) mat.SetFloat(ClearCoatSmoothnessId, 0.95f);
-            mat.EnableKeyword("_CLEARCOAT");
+            // Skip dual-lobe _CLEARCOAT BRDF shader variant on Android mobile GPUs (single-lobe metallic/gloss is 2x faster!)
+            if (Application.platform != RuntimePlatform.Android)
+            {
+                if (mat.HasProperty(ClearCoatId)) mat.SetFloat(ClearCoatId, 1.0f);
+                if (mat.HasProperty(ClearCoatMaskId)) mat.SetFloat(ClearCoatMaskId, 0.94f);
+                if (mat.HasProperty(ClearCoatSmoothnessId)) mat.SetFloat(ClearCoatSmoothnessId, 0.95f);
+                mat.EnableKeyword("_CLEARCOAT");
+            }
             mat.DisableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
             mat.DisableKeyword("_SPECULARHIGHLIGHTS_OFF");
         }
@@ -602,6 +620,7 @@ namespace OurWorld.World
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
+            bool isAndroid = Application.platform == RuntimePlatform.Android;
             bool isLow = GraphicsProfileManager.Instance != null &&
                          GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
 
@@ -609,7 +628,7 @@ namespace OurWorld.World
             _vehicleRescanTimer -= dt;
             if (_vehicleRescanTimer <= 0f)
             {
-                _vehicleRescanTimer = 6.0f;
+                _vehicleRescanTimer = isAndroid ? 22.0f : 6.0f;
                 UpgradeAllVehiclesWithClearcoat();
             }
 
@@ -633,7 +652,7 @@ namespace OurWorld.World
                 }
             }
 
-            if (isLow) return;
+            if (isLow || isAndroid) return;
 
             // 3. Re-render landmark reflection probes staggered across frames only when time-of-day phase shifts!
             int phase = ComputeLightingPhase();

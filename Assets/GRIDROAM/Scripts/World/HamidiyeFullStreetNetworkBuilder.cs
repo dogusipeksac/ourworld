@@ -1291,9 +1291,24 @@ namespace OurWorld.World
             Transform chunksRoot = new GameObject("Hamidiye_1to1_Chunks").transform;
             chunksRoot.SetParent(transform, false);
 
+            Vector3 initPlayerPos = PlayerModeController.Instance != null
+                ? PlayerModeController.Instance.ActiveWorldPosition
+                : Vector3.zero;
+            bool isAndroidBuild = Application.platform == RuntimePlatform.Android;
+            bool initLowTier = GraphicsProfileManager.Instance != null &&
+                               GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
+            float initMaxDist = isAndroidBuild ? (initLowTier ? 225f : 275f) : (initLowTier ? 280f : 520f);
+            float initMaxDistSq = initMaxDist * initMaxDist;
+
             foreach (ChunkBuilderData ch in chunkMap.Values)
             {
+                Vector3 chunkCenter = new Vector3((ch.Cx + 0.5f) * ChunkSize, 0f, (ch.Cz + 0.5f) * ChunkSize);
+                float initDx = chunkCenter.x - initPlayerPos.x;
+                float initDz = chunkCenter.z - initPlayerPos.z;
+                bool initShow = (initDx * initDx + initDz * initDz) <= initMaxDistSq;
+
                 GameObject cGo = new GameObject($"HamChunk_{ch.Cx}_{ch.Cz}");
+                cGo.SetActive(initShow);
                 cGo.transform.SetParent(chunksRoot, false);
 
                 AttachChunkMesh(cGo.transform, "Asphalt",          ch.Asphalt,          _asphaltMat,          castShadows: false);
@@ -1352,6 +1367,7 @@ namespace OurWorld.World
                 // Everyday sidewalk life: çay ocağı monobloc chairs around an upturned crate, greengrocer crate stacks, bin bags by the pano
                 for (int ci = 0; ci < ch.ClutterSpots.Count; ci++)
                 {
+                    if (isAndroidBuild && (ci & 1) == 1) continue;
                     KeyValuePair<string, Pose> cs = ch.ClutterSpots[ci];
                     OurWorldModelLibrary.InstantiateModel(cs.Key, cGo.transform, cs.Value.position, cs.Value.rotation, Vector3.one, removeColliders: true);
                 }
@@ -1359,6 +1375,7 @@ namespace OurWorld.World
                 // Sculpted Botanical Roadside Trees (reusing our alpha-clipped Phase 3/4 Blender trees!)
                 for (int ti = 0; ti < ch.TreeSpots.Count; ti++)
                 {
+                    if (isAndroidBuild && (ti & 1) == 1) continue;
                     string treeModel = (ti % 2 == 0) ? "OW_PlaneTree" : "OW_AydosPineTree";
                     OurWorldModelLibrary.InstantiateModel(
                         treeModel, cGo.transform,
@@ -1368,8 +1385,7 @@ namespace OurWorld.World
                         removeColliders: true);
                 }
 
-                Vector3 chunkCenter = new Vector3((ch.Cx + 0.5f) * ChunkSize, 0f, (ch.Cz + 0.5f) * ChunkSize);
-                _chunks.Add(new ChunkEntry { Root = cGo, Center = chunkCenter, Active = true });
+                _chunks.Add(new ChunkEntry { Root = cGo, Center = chunkCenter, Active = initShow });
             }
         }
 

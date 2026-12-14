@@ -128,6 +128,12 @@ namespace OurWorld.World
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null)
             {
+                Vector3 p0 = mode.ActiveWorldPosition;
+                for (int i = 0; i < _zones.Count; i++)
+                {
+                    CulledZone z = _zones[i];
+                    if (z.Root != null) z.Root.SetActive((p0 - z.Center).sqrMagnitude <= z.CullDistSq);
+                }
                 mode.OnInteracted += HandleInteracted;
                 mode.RefreshInteractablesCache();
                 _subscribed = true;
@@ -153,36 +159,42 @@ namespace OurWorld.World
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
-            // Animate Bosphorus Ferries (Şehir Hatları Vapurları)
-            for (int i = 0; i < _ferries.Count; i++)
-            {
-                var f = _ferries[i];
-                if (f.tr == null) continue;
-                Vector3 p = f.tr.position;
-                p.z += f.speed * f.dir * dt;
-                if (p.z > f.zMax) { p.z = f.zMax; f.dir = -1f; f.tr.rotation = Quaternion.Euler(0f, 180f, 0f); }
-                else if (p.z < f.zMin) { p.z = f.zMin; f.dir = 1f; f.tr.rotation = Quaternion.identity; }
-                p.y = 0.25f + Mathf.Sin(Time.time * 1.8f + i * 2.1f) * 0.06f;
-                f.tr.position = p;
-                _ferries[i] = f;
-            }
+            PlayerModeController mode = PlayerModeController.Instance;
+            Vector3 playerPos = mode != null ? mode.ActiveWorldPosition : Vector3.zero;
+            bool inIstanbulSide = playerPos.x < -310f;
 
-            // Animate Nostalgic Red İstiklal Tramway
-            if (_istiklalTram != null)
+            // Animate Bosphorus Ferries (Şehir Hatları Vapurları — only when near Bosphorus/Istanbul!)
+            if (inIstanbulSide)
             {
-                _tramPhase += dt * 0.14f;
-                float t = Mathf.PingPong(_tramPhase, 1f);
-                float z = Mathf.Lerp(GalataPlazaCenter.z - 42f, GalataPlazaCenter.z + 42f, t);
-                _istiklalTram.position = new Vector3(GalataPlazaCenter.x - 24f, 0.22f, z);
-            }
+                for (int i = 0; i < _ferries.Count; i++)
+                {
+                    var f = _ferries[i];
+                    if (f.tr == null || !f.tr.gameObject.activeInHierarchy) continue;
+                    Vector3 p = f.tr.position;
+                    p.z += f.speed * f.dir * dt;
+                    if (p.z > f.zMax) { p.z = f.zMax; f.dir = -1f; f.tr.rotation = Quaternion.Euler(0f, 180f, 0f); }
+                    else if (p.z < f.zMin) { p.z = f.zMin; f.dir = 1f; f.tr.rotation = Quaternion.identity; }
+                    p.y = 0.25f + Mathf.Sin(Time.time * 1.8f + i * 2.1f) * 0.06f;
+                    f.tr.position = p;
+                    _ferries[i] = f;
+                }
 
-            if (_kizKulesiBeacon != null)
-            {
-                _kizKulesiBeacon.Rotate(0f, 42f * dt, 0f, Space.Self);
+                // Animate Nostalgic Red İstiklal Tramway
+                if (_istiklalTram != null && _istiklalTram.gameObject.activeInHierarchy)
+                {
+                    _tramPhase += dt * 0.14f;
+                    float t = Mathf.PingPong(_tramPhase, 1f);
+                    float z = Mathf.Lerp(GalataPlazaCenter.z - 42f, GalataPlazaCenter.z + 42f, t);
+                    _istiklalTram.position = new Vector3(GalataPlazaCenter.x - 24f, 0.22f, z);
+                }
+
+                if (_kizKulesiBeacon != null && _kizKulesiBeacon.gameObject.activeInHierarchy)
+                {
+                    _kizKulesiBeacon.Rotate(0f, 42f * dt, 0f, Space.Self);
+                }
             }
 
             // Check Bosphorus Bridge intercontinental crossing bonus
-            PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null)
             {
                 Vector3 pos = mode.ActiveWorldPosition;

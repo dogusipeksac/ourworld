@@ -42,8 +42,8 @@ namespace OurWorld.Vehicle
         private float _wetHpPrev;
         private uint _rngState = 2463534242u;
 
-        private AudioClip _silentCarrierClip;
-        private AudioClip _skidNoiseClip;
+        private static AudioClip _sharedSilentCarrierClip;
+        private static AudioClip _sharedSkidNoiseClip;
         private static AudioClip _sharedIgnitionCrankClip;
         private static AudioClip _sharedGearShiftClip;
         private AudioSource _oneShotSource;
@@ -51,6 +51,8 @@ namespace OurWorld.Vehicle
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSharedClips()
         {
+            _sharedSilentCarrierClip = null;
+            _sharedSkidNoiseClip = null;
             _sharedIgnitionCrankClip = null;
             _sharedGearShiftClip = null;
         }
@@ -71,24 +73,28 @@ namespace OurWorld.Vehicle
             if (sr <= 0) sr = 48000;
             _sampleRate = sr;
 
-            // Attach a silent looping carrier clip so OnAudioFilterRead is guaranteed to run on Unity 6
+            // Attach a shared silent looping carrier clip, but keep AudioSources STOPPED while parked
+            // so unoccupied vehicles consume ZERO audio-thread OnAudioFilterRead callbacks & ZERO mixer voices!
             if (engineAudioSource != null)
             {
                 engineAudioSource.spatialBlend = 0.6f;
                 engineAudioSource.loop = true;
-                engineAudioSource.playOnAwake = true;
+                engineAudioSource.playOnAwake = false;
                 if (engineAudioSource.clip == null)
                 {
-                    _silentCarrierClip = AudioClip.Create("EngineSynthCarrier", sr, 1, sr, false);
-                    engineAudioSource.clip = _silentCarrierClip;
+                    if (_sharedSilentCarrierClip == null)
+                    {
+                        _sharedSilentCarrierClip = AudioClip.Create("EngineSynthCarrier", sr, 1, sr, false);
+                    }
+                    engineAudioSource.clip = _sharedSilentCarrierClip;
                 }
-                if (!engineAudioSource.isPlaying)
+                if (engineAudioSource.isPlaying)
                 {
-                    engineAudioSource.Play();
+                    engineAudioSource.Stop();
                 }
             }
 
-            // Build procedural band-limited tyre skid noise clip for the second AudioSource
+            // Share procedural band-limited tyre skid noise clip across all vehicles
             if (skidAudioSource == null)
             {
                 Transform skidChild = transform.Find("SkidAudio");
@@ -99,13 +105,16 @@ namespace OurWorld.Vehicle
             {
                 skidAudioSource.spatialBlend = 0.6f;
                 skidAudioSource.loop = true;
-                skidAudioSource.playOnAwake = true;
+                skidAudioSource.playOnAwake = false;
                 skidAudioSource.volume = 0f;
-                _skidNoiseClip = BuildProceduralSkidClip(sr);
-                skidAudioSource.clip = _skidNoiseClip;
-                if (!skidAudioSource.isPlaying)
+                if (_sharedSkidNoiseClip == null)
                 {
-                    skidAudioSource.Play();
+                    _sharedSkidNoiseClip = BuildProceduralSkidClip(Mathf.Min(sr, 24000));
+                }
+                skidAudioSource.clip = _sharedSkidNoiseClip;
+                if (skidAudioSource.isPlaying)
+                {
+                    skidAudioSource.Stop();
                 }
             }
 
@@ -131,8 +140,6 @@ namespace OurWorld.Vehicle
 
         private void OnDestroy()
         {
-            if (_silentCarrierClip != null) Destroy(_silentCarrierClip);
-            if (_skidNoiseClip != null) Destroy(_skidNoiseClip);
         }
 
         public void PlayIgnitionStart()
@@ -256,6 +263,20 @@ namespace OurWorld.Vehicle
 
             bool driving = vehicle.IsPlayerDriving;
             _isDriving = driving;
+            if (!driving)
+            {
+                if (engineAudioSource != null && engineAudioSource.isPlaying) engineAudioSource.Stop();
+                if (skidAudioSource != null && skidAudioSource.isPlaying)
+                {
+                    skidAudioSource.volume = 0f;
+                    skidAudioSource.Stop();
+                }
+                return;
+            }
+
+            if (engineAudioSource != null && !engineAudioSource.isPlaying) engineAudioSource.Play();
+            if (skidAudioSource != null && !skidAudioSource.isPlaying) skidAudioSource.Play();
+
             _isPaused = Time.timeScale <= 0.001f || AudioListener.pause;
             _rpm = Mathf.Clamp(vehicle.EngineRpm, 600f, 7500f);
             _throttle = Mathf.Clamp01(vehicle.CurrentThrottle);

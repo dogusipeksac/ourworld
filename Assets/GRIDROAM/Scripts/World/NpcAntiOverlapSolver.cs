@@ -67,13 +67,15 @@ namespace OurWorld.World
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
+            bool isAndroid = Application.platform == RuntimePlatform.Android;
             _refreshTimer -= dt;
             if (_refreshTimer <= 0f)
             {
-                _refreshTimer = RefreshInterval;
+                _refreshTimer = isAndroid ? 4.0f : RefreshInterval;
                 RefreshRegistry();
             }
 
+            if (isAndroid && (Time.frameCount & 1) != 0) return;
             SolveNearbyOverlaps();
         }
 
@@ -154,12 +156,13 @@ namespace OurWorld.World
             Vector3 playerPos = mode.ActiveWorldPosition;
             bool playerOnFoot = !mode.IsDriving;
 
+            float activeRadSq = Application.platform == RuntimePlatform.Android ? (30f * 30f) : ActiveRadiusSq;
             _nearby.Clear();
             for (int i = 0; i < _all.Count; i++)
             {
                 Transform tr = _all[i].Tr;
                 if (tr == null || !tr.gameObject.activeInHierarchy) continue;
-                if ((tr.position - playerPos).sqrMagnitude <= ActiveRadiusSq)
+                if ((tr.position - playerPos).sqrMagnitude <= activeRadSq)
                 {
                     _nearby.Add(i);
                 }

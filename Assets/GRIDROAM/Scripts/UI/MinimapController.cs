@@ -68,6 +68,7 @@ namespace OurWorld.UI
         private Text[] _activityGlyphs;
         private readonly List<ActivitySpot> _activityScratch = new List<ActivitySpot>(64);
         private float _nextActivitySort;
+        private float _nextBlipRefreshTime;
 
         public void Configure(
             RectTransform rotator,
@@ -90,6 +91,18 @@ namespace OurWorld.UI
 
         private void Start()
         {
+            // Isolate the 60-FPS rotating radar into its own nested UGUI Sub-Canvas so uvRect & rotation changes
+            // NEVER dirty or rebuild the entire main GRIDROAM_HUD Canvas every frame on Android/iOS!
+            if (GetComponent<Canvas>() == null)
+            {
+                Canvas subCanvas = gameObject.AddComponent<Canvas>();
+                subCanvas.overrideSorting = false;
+                if (GetComponent<GraphicRaycaster>() == null)
+                {
+                    gameObject.AddComponent<GraphicRaycaster>();
+                }
+            }
+
             BindCartographicTexture();
             WireTapToOpenMap();
         }
@@ -481,7 +494,11 @@ namespace OurWorld.UI
                 if (dx * dx + dz * dz > radiusM * radiusM) break;
                 Image b = _activityBlips[shown];
                 b.color = ActivityDirectory.CategoryColor(spot.Category);
-                _activityGlyphs[shown].text = ActivityDirectory.CategoryGlyph(spot.Category);
+                string glyph = ActivityDirectory.CategoryGlyph(spot.Category);
+                if (_activityGlyphs[shown].text != glyph)
+                {
+                    _activityGlyphs[shown].text = glyph;
+                }
                 b.rectTransform.anchoredPosition = ProjectRadarOffset(spot.Position, playerPos, camYaw, _currentDynamicSpan);
                 if (!b.gameObject.activeSelf) b.gameObject.SetActive(true);
                 shown++;
@@ -586,8 +603,19 @@ namespace OurWorld.UI
                 }
             }
 
-            UpdateGpsRouteLine(playerPos, camYaw, hasNavTarget, targetPos, isAccent);
             UpdateStreetPill(playerPos, hasNavTarget, targetPos);
+
+            // Throttle secondary radar blip & GPS segment projections to 20 Hz on Android to cut UGUI dirtying by 66%
+            if (Application.platform == RuntimePlatform.Android)
+            {
+                if (Time.unscaledTime < _nextBlipRefreshTime)
+                {
+                    return;
+                }
+                _nextBlipRefreshTime = Time.unscaledTime + 0.05f;
+            }
+
+            UpdateGpsRouteLine(playerPos, camYaw, hasNavTarget, targetPos, isAccent);
             UpdateActivityBlips(playerPos, camYaw);
 
             // Update Police Pursuit Blips & Flashing Rim Tint

@@ -216,18 +216,14 @@ namespace OurWorld.World
             AllAnimals.Remove(this);
         }
 
+        private bool _isFarCulled;
+
         private void Update()
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
-            if (_soundCooldown > 0f) _soundCooldown -= dt;
-            if (_interactionPauseTimer > 0f) _interactionPauseTimer = Mathf.Max(0f, _interactionPauseTimer - dt);
-            if (_playerReactCooldown > 0f) _playerReactCooldown = Mathf.Max(0f, _playerReactCooldown - dt);
-            if (_happyAnimTimer > 0f) _happyAnimTimer = Mathf.Max(0f, _happyAnimTimer - dt);
-            if (_feedEatingTimer > 0f) _feedEatingTimer = Mathf.Max(0f, _feedEatingTimer - dt);
-
-            // Production timer (eggs, milk, wool regrowing)
+            // Production timer (eggs, milk, wool regrowing — always advances even when far away!)
             if (!_productReady)
             {
                 _produceTimer -= dt;
@@ -238,6 +234,25 @@ namespace OurWorld.World
                 }
             }
 
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode != null)
+            {
+                float maxDist = Application.platform == RuntimePlatform.Android ? 82f : 135f;
+                Vector3 d = mode.ActiveWorldPosition - transform.position;
+                if (d.x * d.x + d.z * d.z > maxDist * maxDist)
+                {
+                    _isFarCulled = true;
+                    return;
+                }
+            }
+            _isFarCulled = false;
+
+            if (_soundCooldown > 0f) _soundCooldown -= dt;
+            if (_interactionPauseTimer > 0f) _interactionPauseTimer = Mathf.Max(0f, _interactionPauseTimer - dt);
+            if (_playerReactCooldown > 0f) _playerReactCooldown = Mathf.Max(0f, _playerReactCooldown - dt);
+            if (_happyAnimTimer > 0f) _happyAnimTimer = Mathf.Max(0f, _happyAnimTimer - dt);
+            if (_feedEatingTimer > 0f) _feedEatingTimer = Mathf.Max(0f, _feedEatingTimer - dt);
+
             // Smooth turn during Feed & Pet interaction (never snaps!)
             if (_interactFaceTimer > 0f)
             {
@@ -246,7 +261,6 @@ namespace OurWorld.World
             }
 
             // Player proximity reaction (step away if player sprints/drives close; come closer for food if calm!)
-            PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null && _interactionPauseTimer <= 0f && _happyAnimTimer <= 0f && _feedEatingTimer <= 0f)
             {
                 Vector3 toPlayer = mode.ActiveWorldPosition - transform.position;
@@ -667,6 +681,7 @@ namespace OurWorld.World
 
         private void LateUpdate()
         {
+            if (_isFarCulled) return;
             // Additive living head look-at layered smoothly on top of skeletal animation!
             if (_usingSkeletal && _skelHeadBone != null)
             {

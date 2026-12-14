@@ -935,6 +935,16 @@ namespace OurWorld.World
                 UpdateAutonomousCruise(dt);
             }
 
+            // Skip wheel & door Transform/material updates when player is > 165m away on Android
+            if (!IsPlayerOnBus && Application.platform == RuntimePlatform.Android && PlayerModeController.Instance != null)
+            {
+                Vector3 dBus = PlayerModeController.Instance.ActiveWorldPosition - _busRoot.position;
+                if (dBus.x * dBus.x + dBus.z * dBus.z > 165f * 165f)
+                {
+                    return;
+                }
+            }
+
             // Animate sliding doors & wheel spin
             float doorTarget = _doorsCommandOpen ? 1f : 0f;
             _doorOpen01 = Mathf.MoveTowards(_doorOpen01, doorTarget, dt * 2.4f);

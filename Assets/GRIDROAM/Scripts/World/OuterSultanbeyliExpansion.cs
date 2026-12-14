@@ -127,6 +127,12 @@ namespace OurWorld.World
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null)
             {
+                Vector3 p0 = mode.ActiveWorldPosition;
+                for (int i = 0; i < _zones.Count; i++)
+                {
+                    CulledZone z = _zones[i];
+                    if (z.Root != null) z.Root.SetActive((p0 - z.Center).sqrMagnitude <= z.CullDistSq);
+                }
                 mode.OnInteracted += HandleInteracted;
                 mode.RefreshInteractablesCache();
                 _subscribed = true;
@@ -150,11 +156,11 @@ namespace OurWorld.World
         private void Update()
         {
             float dt = Time.deltaTime;
-            if (_ferrisWheelSpinner != null)
+            if (_ferrisWheelSpinner != null && _ferrisWheelSpinner.gameObject.activeInHierarchy)
             {
                 _ferrisWheelSpinner.Rotate(0f, 0f, 14f * dt, Space.Self);
             }
-            if (_lighthouseBeacon != null)
+            if (_lighthouseBeacon != null && _lighthouseBeacon.gameObject.activeInHierarchy)
             {
                 _lighthouseBeacon.Rotate(0f, 48f * dt, 0f, Space.Self);
             }

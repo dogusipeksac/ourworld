@@ -183,6 +183,24 @@ namespace OurWorld.World
             BuildTurgutReisAndAydosCastleDistrict(MakeDistRoot("Dist_TurgutReis", new Vector3( 238f, 0f, -138f)));
             BuildDistrictHeroBlenderProps(worldRoot);
 
+            // Immediately distance-cull far districts on frame 1 so Android doesn't render all 6 outer districts at launch
+            if (PlayerModeController.Instance != null)
+            {
+                Vector3 p0 = PlayerModeController.Instance.ActiveWorldPosition;
+                bool isAnd0 = Application.platform == RuntimePlatform.Android;
+                bool isLow0 = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
+                float r0 = isAnd0 ? (isLow0 ? 175f : 225f) : 350f;
+                float r0Sq = r0 * r0;
+                for (int i = 0; i < _culledDistrictRoots.Count; i++)
+                {
+                    var d = _culledDistrictRoots[i];
+                    if (d.root == null) continue;
+                    float dx = p0.x - d.center.x;
+                    float dz = p0.z - d.center.z;
+                    d.root.SetActive((dx * dx + dz * dz) <= r0Sq);
+                }
+            }
+
             if (PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.OnInteracted += HandleDistrictInteracted;
@@ -311,7 +329,7 @@ namespace OurWorld.World
             string pbrPrefix = null,
             float bumpScale = 0.85f)
         {
-            Material m = new Material(sh) { name = name };
+            Material m = new Material(sh) { name = name, enableInstancing = true };
             if (m.HasProperty(BaseColorId)) m.SetColor(BaseColorId, col);
             if (m.HasProperty(ColorId)) m.SetColor(ColorId, col);
             if (m.HasProperty(SmoothnessId)) m.SetFloat(SmoothnessId, smoothness);
@@ -367,6 +385,12 @@ namespace OurWorld.World
 
             int tx = Mathf.Clamp(Mathf.RoundToInt(spanU / tileMeters), 1, 24);
             int ty = Mathf.Clamp(Mathf.RoundToInt(spanV / tileMeters), 1, 24);
+            if (Application.platform == RuntimePlatform.Android)
+            {
+                // Quantize UV repeat buckets on Android so GPU Instancing & SRP Batcher merge 5x more walls/roads!
+                tx = tx <= 1 ? 1 : (tx <= 3 ? 2 : (tx <= 6 ? 4 : (tx <= 12 ? 8 : 16)));
+                ty = ty <= 1 ? 1 : (ty <= 3 ? 2 : (ty <= 6 ? 4 : (ty <= 12 ? 8 : 16)));
+            }
             if (tx == 1 && ty == 1) return baseMat;
 
             string key = $"{baseMat.name}_{tx}x{ty}";
@@ -375,7 +399,7 @@ namespace OurWorld.World
                 return cached;
             }
 
-            Material clone = new Material(baseMat) { name = key };
+            Material clone = new Material(baseMat) { name = key, enableInstancing = true };
             Vector2 tiling = new Vector2(tx, ty);
             if (clone.HasProperty(BaseMapId)) clone.SetTextureScale(BaseMapId, tiling);
             if (clone.HasProperty(MainTexId)) clone.SetTextureScale(MainTexId, tiling);

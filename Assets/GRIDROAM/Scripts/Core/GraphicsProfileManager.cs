@@ -42,9 +42,11 @@ namespace OurWorld.Core
         private float _thermalSampleTimer;
         private float _frameTimeAccum;
         private int _frameCountAccum;
-        private float _warmupRemaining = 12f;
+        private float _warmupRemaining = 6f;
         private int _preferredMobileFps = 60;
         private float _lastLowMemCleanupTime = -60f;
+        private float _baseTierRenderScale = 0.75f;
+        private float _dynamicScaleFactor = 1.0f;
         private readonly FrameTiming[] _frameTimings = new FrameTiming[1];
 
         public void ConfigureAssets(UniversalRenderPipelineAsset lowAsset, UniversalRenderPipelineAsset mediumAsset)
@@ -95,9 +97,9 @@ namespace OurWorld.Core
             bool isMobileDevice = Application.platform == RuntimePlatform.Android ||
                                   Application.platform == RuntimePlatform.IPhonePlayer;
             // Override legacy scene-serialized 30 FPS cap so modern Android & iOS phones run at smooth 60 FPS
-            // (budget Android hardware <=4.5 GB RAM targets 45 FPS, and thermal guard still steps down to 30 FPS if hot).
-            bool budgetAndroid = Application.platform == RuntimePlatform.Android && IsBudgetAndroidHardware();
-            _preferredMobileFps = budgetAndroid ? 45 : Mathf.Max(60, mobileTargetFps);
+            // (ultra-budget Android hardware <=4.5 GB RAM targets 45 FPS, and thermal guard still steps down to 30 FPS if hot).
+            bool ultraBudgetAndroid = Application.platform == RuntimePlatform.Android && IsUltraBudgetAndroidHardware();
+            _preferredMobileFps = ultraBudgetAndroid ? 45 : Mathf.Max(60, mobileTargetFps);
             Application.targetFrameRate = isMobileDevice ? _preferredMobileFps : editorTargetFps;
             if (isMobileDevice)
             {
@@ -123,18 +125,30 @@ namespace OurWorld.Core
             ApplyTier(UserPreferredTier, persist: false);
         }
 
-        private static bool IsBudgetAndroidHardware()
+        public static bool IsUltraBudgetAndroidHardware()
         {
             if (SystemInfo.systemMemorySize > 0 && SystemInfo.systemMemorySize <= 4500) return true;
-            if (SystemInfo.graphicsMemorySize > 0 && SystemInfo.graphicsMemorySize <= 1800) return true;
+            if (SystemInfo.graphicsMemorySize > 0 && SystemInfo.graphicsMemorySize <= 1600) return true;
+            return false;
+        }
+
+        public static bool IsBudgetAndroidHardware()
+        {
+            if (SystemInfo.systemMemorySize > 0 && SystemInfo.systemMemorySize <= 6400) return true;
+            if (SystemInfo.graphicsMemorySize > 0 && SystemInfo.graphicsMemorySize <= 2400) return true;
+            if (SystemInfo.processorFrequency > 0 && SystemInfo.processorFrequency <= 2250) return true;
             string gpu = SystemInfo.graphicsDeviceName ?? string.Empty;
             return gpu.IndexOf("Mali-G5", StringComparison.OrdinalIgnoreCase) >= 0
                 || gpu.IndexOf("Mali-G6", StringComparison.OrdinalIgnoreCase) >= 0
                 || gpu.IndexOf("Mali-G71", StringComparison.OrdinalIgnoreCase) >= 0
                 || gpu.IndexOf("Mali-G72", StringComparison.OrdinalIgnoreCase) >= 0
+                || gpu.IndexOf("Mali-G76", StringComparison.OrdinalIgnoreCase) >= 0
+                || gpu.IndexOf("Mali-G77", StringComparison.OrdinalIgnoreCase) >= 0
                 || gpu.IndexOf("Mali-T", StringComparison.OrdinalIgnoreCase) >= 0
                 || gpu.IndexOf("Adreno (TM) 5", StringComparison.OrdinalIgnoreCase) >= 0
                 || gpu.IndexOf("Adreno (TM) 61", StringComparison.OrdinalIgnoreCase) >= 0
+                || gpu.IndexOf("Adreno (TM) 62", StringComparison.OrdinalIgnoreCase) >= 0
+                || gpu.IndexOf("Adreno (TM) 64", StringComparison.OrdinalIgnoreCase) >= 0
                 || gpu.IndexOf("PowerVR", StringComparison.OrdinalIgnoreCase) >= 0
                 || gpu.IndexOf("IMG", StringComparison.OrdinalIgnoreCase) >= 0;
         }
@@ -177,6 +191,29 @@ namespace OurWorld.Core
                 bool isMobile = Application.platform == RuntimePlatform.Android ||
                                 Application.platform == RuntimePlatform.IPhonePlayer;
                 if (!isMobile) return;
+
+                // Dynamic Resolution Governor on Android: step renderScale down smoothly before FPS drops
+                if (Application.platform == RuntimePlatform.Android)
+                {
+                    float prevFactor = _dynamicScaleFactor;
+                    if (avgMs > 19.5f)
+                    {
+                        _dynamicScaleFactor = Mathf.Max(0.82f, _dynamicScaleFactor - (avgMs > 27f ? 0.10f : 0.05f));
+                    }
+                    else if (avgMs < 13.8f && _dynamicScaleFactor < 1.0f)
+                    {
+                        _dynamicScaleFactor = Mathf.Min(1.0f, _dynamicScaleFactor + 0.03f);
+                    }
+
+                    if (!Mathf.Approximately(prevFactor, _dynamicScaleFactor))
+                    {
+                        UniversalRenderPipelineAsset urpNow = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+                        if (urpNow != null)
+                        {
+                            urpNow.renderScale = Mathf.Clamp(_baseTierRenderScale * _dynamicScaleFactor, 0.50f, 1.0f);
+                        }
+                    }
+                }
 
                 // 60 FPS budget is 16.67 ms; trigger sustained overload above 22 ms and severe above 34 ms
                 bool overloaded = avgMs > 22.0f;
@@ -242,11 +279,13 @@ namespace OurWorld.Core
             bool isMobile = isAndroid || isIos;
 
             float effRenderScale = isLow
-                ? (isAndroid ? 0.65f : lowRenderScale)
-                : (isAndroid ? 0.75f : (isIos ? Mathf.Min(mediumRenderScale, 0.90f) : mediumRenderScale));
+                ? (isAndroid ? 0.62f : lowRenderScale)
+                : (isAndroid ? 0.74f : (isIos ? Mathf.Min(mediumRenderScale, 0.90f) : mediumRenderScale));
             float effShadowDist = isLow
-                ? (isAndroid ? 14f : lowShadowDistance)
-                : (isAndroid ? 22f : (isIos ? Mathf.Min(mediumShadowDistance, 36f) : mediumShadowDistance));
+                ? (isAndroid ? 0f : lowShadowDistance)
+                : (isAndroid ? 20f : (isIos ? Mathf.Min(mediumShadowDistance, 36f) : mediumShadowDistance));
+            _baseTierRenderScale = effRenderScale;
+            _dynamicScaleFactor = 1.0f;
 
             UniversalRenderPipelineAsset targetAsset = isLow ? lowPipelineAsset : mediumPipelineAsset;
             UniversalRenderPipelineAsset activeUrp = targetAsset != null
@@ -271,25 +310,34 @@ namespace OurWorld.Core
                     activeUrp.msaaSampleCount = isAndroid ? 1 : (isLow ? 1 : 2);
                     activeUrp.supportsHDR = false;
                     activeUrp.shadowCascadeCount = (isAndroid || isLow) ? 1 : 2;
-                    activeUrp.maxAdditionalLightsCount = isAndroid ? (isLow ? 1 : 2) : (isLow ? 2 : 4);
+                    activeUrp.maxAdditionalLightsCount = isAndroid ? (isLow ? 0 : 1) : (isLow ? 2 : 4);
                     activeUrp.supportsCameraOpaqueTexture = false;
                     activeUrp.supportsCameraDepthTexture = false;
                 }
             }
 
-            QualitySettings.lodBias = isAndroid ? (isLow ? 0.60f : 0.75f) : (isLow ? 0.70f : 1.0f);
+            QualitySettings.lodBias = isAndroid ? (isLow ? 0.55f : 0.72f) : (isLow ? 0.70f : 1.0f);
             QualitySettings.maximumLODLevel = isLow ? 1 : 0;
             if (isMobile)
             {
                 // 2-bone skinning cuts vertex skinning cost in half across neighborhood NPCs
                 QualitySettings.skinWeights = SkinWeights.TwoBones;
+                Physics.reuseCollisionCallbacks = true;
+                QualitySettings.asyncUploadTimeSlice = 2;
+                QualitySettings.asyncUploadBufferSize = 16;
                 Time.maximumDeltaTime = 0.066f;
                 if (isAndroid)
                 {
                     QualitySettings.antiAliasing = 0;
+                    QualitySettings.shadows = isLow ? UnityEngine.ShadowQuality.Disable : UnityEngine.ShadowQuality.HardOnly;
+                    QualitySettings.particleRaycastBudget = isLow ? 16 : 48;
                     QualitySettings.anisotropicFiltering = isLow ? AnisotropicFiltering.Disable : AnisotropicFiltering.Enable;
                     Time.fixedDeltaTime = isLow ? 0.025f : 0.02f;
                     Physics.defaultSolverIterations = isLow ? 4 : 6;
+                    if (RenderSettings.sun != null)
+                    {
+                        RenderSettings.sun.shadows = isLow ? LightShadows.None : LightShadows.Hard;
+                    }
                 }
             }
 
@@ -297,14 +345,24 @@ namespace OurWorld.Core
             if (mainCam != null)
             {
                 float targetFarClip = isMobile
-                    ? (isAndroid ? (isLow ? 185f : 265f) : (isLow ? 280f : 560f))
+                    ? (isAndroid ? (isLow ? 170f : 245f) : (isLow ? 280f : 560f))
                     : 960f;
                 mainCam.farClipPlane = targetFarClip;
+                if (isAndroid)
+                {
+                    mainCam.allowHDR = false;
+                    mainCam.allowMSAA = false;
+                }
 
                 UniversalAdditionalCameraData camData = mainCam.GetUniversalAdditionalCameraData();
                 if (camData != null)
                 {
                     camData.renderPostProcessing = !isLow && !isAndroid;
+                    if (isAndroid)
+                    {
+                        camData.requiresDepthOption = CameraOverrideOption.Off;
+                        camData.requiresColorOption = CameraOverrideOption.Off;
+                    }
                 }
             }
 

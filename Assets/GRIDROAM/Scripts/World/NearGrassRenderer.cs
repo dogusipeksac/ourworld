@@ -126,6 +126,16 @@ namespace OurWorld.World
 
         private IEnumerator Start()
         {
+            // Skip alpha-tested double-sided instanced grass clumps on Android TBDR GPUs (Mali/Adreno):
+            // alpha-clip discard flushes Early-Z tile HSR and scanning 30k colliders/renderers stalls startup.
+            if (Application.platform == RuntimePlatform.Android)
+            {
+                _ready = false;
+                _isActiveTier = false;
+                enabled = false;
+                yield break;
+            }
+
             // Wait 3 frames so runtime world/district/park builders finish spawning ground colliders
             yield return null;
             yield return null;
@@ -144,6 +154,10 @@ namespace OurWorld.World
             }
 
             _isActiveTier = ActiveTier == GraphicsTier.Medium;
+            if (!_isActiveTier)
+            {
+                yield break;
+            }
 
             // Pre-index all scene colliders in time-sliced chunks so Update never calls GetComponent
             yield return BuildColliderGrassLookupRoutine();

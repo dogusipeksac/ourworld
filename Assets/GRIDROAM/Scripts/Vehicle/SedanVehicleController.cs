@@ -1265,6 +1265,9 @@ namespace OurWorld.Vehicle
         public void SetPlayerDriving(bool driving)
         {
             _isPlayerDriving = driving;
+            _parkedSleepTimer = 0f;
+            _isParkedSleeping = false;
+            if (driving && _rb != null) _rb.WakeUp();
             TurkishCarRadio.SetDrivingActive(driving);
             if (driving)
             {
@@ -1548,6 +1551,8 @@ namespace OurWorld.Vehicle
             Physics.SyncTransforms();
             _currentSteerAngle = 0f;
             _prevVelocity = Vector3.zero;
+            _parkedSleepTimer = 0f;
+            _isParkedSleeping = false;
             _bodyPitch = 0f;
             _bodyRoll = 0f;
             _shiftTimer = 0f;
@@ -1763,8 +1768,57 @@ namespace OurWorld.Vehicle
             }
         }
 
+        private float _parkedSleepTimer;
+        private bool _isParkedSleeping;
+
         private void FixedUpdate()
         {
+            // Zero-cost sleep for parked unoccupied cars (prevents 10+ parked WheelCollider rigs from burning ARM CPU at 50 Hz!)
+            if (!_isPlayerDriving && _rammedCoastTimer <= 0f && _waterFloodTimer <= 0f && _rb != null)
+            {
+                if (_isParkedSleeping)
+                {
+                    if (_rb.IsSleeping() || (_rb.linearVelocity.sqrMagnitude < 0.02f && _rb.angularVelocity.sqrMagnitude < 0.02f))
+                    {
+                        return;
+                    }
+                    _isParkedSleeping = false;
+                    _parkedSleepTimer = 0f;
+                }
+                else if (_rb.IsSleeping() || (_rb.linearVelocity.sqrMagnitude < 0.015f && _rb.angularVelocity.sqrMagnitude < 0.015f))
+                {
+                    _parkedSleepTimer += Time.fixedDeltaTime;
+                    if (_parkedSleepTimer >= 1.25f)
+                    {
+                        if (axleInfos != null)
+                        {
+                            for (int i = 0; i < axleInfos.Count; i++)
+                            {
+                                AxleInfo ax = axleInfos[i];
+                                if (ax.leftWheel != null) { ax.leftWheel.motorTorque = 0f; ax.leftWheel.brakeTorque = maxBrakeTorque; }
+                                if (ax.rightWheel != null) { ax.rightWheel.motorTorque = 0f; ax.rightWheel.brakeTorque = maxBrakeTorque; }
+                            }
+                        }
+                        SyncWheelVisuals();
+                        UpdateLightVisuals();
+                        _rb.linearVelocity = Vector3.zero;
+                        _rb.angularVelocity = Vector3.zero;
+                        _rb.Sleep();
+                        _isParkedSleeping = true;
+                        return;
+                    }
+                }
+                else
+                {
+                    _parkedSleepTimer = 0f;
+                }
+            }
+            else
+            {
+                _isParkedSleeping = false;
+                _parkedSleepTimer = 0f;
+            }
+
             // Allow driving cleanly inside Atlas AVM's B1 Underground Covered Parking Garage (y = -4.60m)!
             if (transform.position.y < -9.5f)
             {
@@ -2464,6 +2518,10 @@ namespace OurWorld.Vehicle
 
         private void LateUpdate()
         {
+            if (_isParkedSleeping && !_isPlayerDriving && _alarmTimer <= 0f && !IsAutoEmergencyHazards())
+            {
+                return;
+            }
             UpdateLightVisuals();
             SyncWheelVisuals();
 

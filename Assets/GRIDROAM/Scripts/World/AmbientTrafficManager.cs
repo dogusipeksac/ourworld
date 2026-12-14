@@ -163,14 +163,35 @@ namespace OurWorld.World
 
         private System.Collections.IEnumerator MakeAllWorldCarsDrivableRoutine()
         {
-            yield return new WaitForSeconds(1.5f);
+            yield return new WaitForSeconds(2.1f);
             if (drivableReplacementPrefab == null) yield break;
 
             int added = 0;
-            Transform[] all = FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            for (int i = 0; i < all.Length; i++)
+            int inspected = 0;
+            GameObject[] roots = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects();
+            var stack = new Stack<Transform>(256);
+            for (int r = 0; r < roots.Length; r++)
             {
-                Transform tr = all[i];
+                GameObject rg = roots[r];
+                if (rg == null || !rg.activeInHierarchy) continue;
+                string rn = rg.name;
+                // Skip massive procedural street/building/NPC/UI hierarchies that contain zero static parked cars
+                if (rn == "OurWorld_HamidiyeFullStreetNetwork" ||
+                    rn == "OurWorld_LivingNeighborhoodPopulator" ||
+                    rn == "OurWorld_IstanbulDiverseCitizens" ||
+                    rn == "OurWorld_FacadeDetailDresser" ||
+                    rn == "OurWorld_StreetSurfaceDetailer" ||
+                    rn == "OurWorld_IstanbulAtmosphereVFX" ||
+                    rn == "GRIDROAM_HUD")
+                {
+                    continue;
+                }
+                stack.Push(rg.transform);
+            }
+
+            while (stack.Count > 0)
+            {
+                Transform tr = stack.Pop();
                 if (tr == null) continue;
                 string n = tr.name;
                 bool isCarRoot = n.IndexOf("ParkedCar", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -178,17 +199,33 @@ namespace OurWorld.World
                                  n.IndexOf("StaticCar", StringComparison.OrdinalIgnoreCase) >= 0 ||
                                  n.IndexOf("ValetCar", StringComparison.OrdinalIgnoreCase) >= 0 ||
                                  n.IndexOf("ShowroomCar", StringComparison.OrdinalIgnoreCase) >= 0;
-                if (!isCarRoot) continue;
-                if (tr.GetComponentInParent<SedanVehicleController>() != null) continue;
-                if (tr.GetComponentInParent<InteractableTrigger>() != null) continue;
-                if (tr.GetComponentInChildren<Renderer>(true) == null) continue;
+                if (isCarRoot)
+                {
+                    if (tr.GetComponentInParent<SedanVehicleController>() == null &&
+                        tr.GetComponentInParent<InteractableTrigger>() == null &&
+                        tr.GetComponentInChildren<Renderer>(true) != null)
+                    {
+                        InteractableTrigger trig = tr.gameObject.AddComponent<InteractableTrigger>();
+                        trig.Configure(InteractableKind.TownVehicle, $"world_car_{added:00}", "ui.btn.drive", 4.2f);
+                        added++;
+                    }
+                    continue;
+                }
 
-                InteractableTrigger trig = tr.gameObject.AddComponent<InteractableTrigger>();
-                trig.Configure(InteractableKind.TownVehicle, $"world_car_{added:00}", "ui.btn.drive", 4.2f);
-                added++;
+                int childCount = tr.childCount;
+                for (int c = 0; c < childCount; c++)
+                {
+                    Transform ch = tr.GetChild(c);
+                    if (ch != null) stack.Push(ch);
+                }
+
+                if ((++inspected & 511) == 0)
+                {
+                    yield return null;
+                }
             }
 
-            if (PlayerModeController.Instance != null)
+            if (added > 0 && PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.RefreshInteractablesCache();
             }
@@ -329,9 +366,12 @@ namespace OurWorld.World
             return null;
         }
 
+        private static readonly Dictionary<(Material, Color32), Material> HijackPaintCache = new();
+
         private static void ApplyCarBodyColor(GameObject car, Color paint)
         {
             if (car == null) return;
+            Color32 keyCol = paint;
             Renderer[] rends = car.GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < rends.Length; i++)
             {
@@ -340,9 +380,14 @@ namespace OurWorld.World
                 string n = r.name.ToLowerInvariant();
                 if (n.Contains("body") || n.Contains("chassis") || n.Contains("hood") || n.Contains("roof"))
                 {
-                    Material m = new Material(r.sharedMaterial);
-                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", paint);
-                    m.color = paint;
+                    var key = (r.sharedMaterial, keyCol);
+                    if (!HijackPaintCache.TryGetValue(key, out Material m) || m == null)
+                    {
+                        m = new Material(r.sharedMaterial) { enableInstancing = true };
+                        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", paint);
+                        m.color = paint;
+                        HijackPaintCache[key] = m;
+                    }
                     r.sharedMaterial = m;
                 }
             }
@@ -350,7 +395,12 @@ namespace OurWorld.World
 
         private void HandleGraphicsTierChanged(GraphicsTier tier)
         {
-            _currentMaxActive = tier == GraphicsTier.Low ? maxActiveLowTier : maxActiveMediumTier;
+            int target = tier == GraphicsTier.Low ? maxActiveLowTier : maxActiveMediumTier;
+            if (Application.platform == RuntimePlatform.Android)
+            {
+                target = tier == GraphicsTier.Low ? Mathf.Min(target, 4) : Mathf.Min(target, 7);
+            }
+            _currentMaxActive = target;
             // Let excess cars leave through the normal distance cull instead of popping out.
         }
 

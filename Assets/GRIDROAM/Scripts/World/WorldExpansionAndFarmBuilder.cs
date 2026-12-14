@@ -225,17 +225,51 @@ namespace OurWorld.World
             if (Instance == this) Instance = null;
         }
 
+        private float _zoneCullTimer;
+
         private void Update()
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
-            if (_windmillBlades != null)
+            Vector3 playerPos = PlayerModeController.Instance != null
+                ? PlayerModeController.Instance.ActiveWorldPosition
+                : Vector3.zero;
+            bool isAnd = Application.platform == RuntimePlatform.Android;
+
+            // Distance-cull East Aydos Farm Valley on Android when player is > 205m away
+            if (isAnd && _farmRoot != null)
+            {
+                _zoneCullTimer -= dt;
+                if (_zoneCullTimer <= 0f)
+                {
+                    _zoneCullTimer = 0.75f;
+                    float dxF = playerPos.x - 182f;
+                    float dzF = playerPos.z - (-4f);
+                    bool showFarm = (dxF * dxF + dzF * dzF) <= 205f * 205f;
+                    if (_farmRoot.gameObject.activeSelf != showFarm)
+                    {
+                        _farmRoot.gameObject.SetActive(showFarm);
+                    }
+                }
+            }
+
+            float lakeDx = playerPos.x - (-192f);
+            float lakeDz = playerPos.z;
+            bool nearLake = (lakeDx * lakeDx + lakeDz * lakeDz) <= (isAnd ? 95f * 95f : 160f * 160f);
+
+            float farmDx = playerPos.x - 182f;
+            float farmDz = playerPos.z - (-6f);
+            bool nearFarm = (farmDx * farmDx + farmDz * farmDz) <= (isAnd ? 110f * 110f : 185f * 185f);
+
+            if (nearFarm && _windmillBlades != null)
             {
                 _windmillBlades.Rotate(0f, 0f, -26f * dt, Space.Self);
             }
 
-            // Gliding & dabbling pond ducks (smooth velocity-aligned facing, dabble slowdown, pier clearance & buoyancy!)
+            // Gliding & dabbling pond ducks (only animate when near Sultanbeyli Lake!)
+            if (nearLake)
+            {
             while (_duckAngles.Count < _ducks.Count)
             {
                 int idx = _duckAngles.Count;
@@ -294,6 +328,12 @@ namespace OurWorld.World
                         d.duck.rotation = Quaternion.Slerp(d.duck.rotation, yawRot * Quaternion.Euler(dipPitch, 0f, roll), 1f - Mathf.Exp(-7.5f * dt));
                     }
                 }
+            }
+            } // end if (nearLake)
+
+            if (!nearFarm && _dogAngryTimer <= 0f)
+            {
+                return;
             }
 
             // Anatolian shepherd dog Karabaş: defends the farm furiously when provoked, otherwise greets Deniz!
@@ -2011,7 +2051,9 @@ namespace OurWorld.World
             go.transform.localPosition = localPos;
             go.transform.localScale = scale;
             if (!collider) Destroy(go.GetComponent<Collider>());
-            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            MeshRenderer mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            if (Application.platform == RuntimePlatform.Android) mr.shadowCastingMode = ShadowCastingMode.Off;
             return go;
         }
 
@@ -2023,7 +2065,9 @@ namespace OurWorld.World
             go.transform.localPosition = localPos;
             go.transform.localScale = scale;
             if (!collider) Destroy(go.GetComponent<Collider>());
-            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            MeshRenderer mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            if (Application.platform == RuntimePlatform.Android) mr.shadowCastingMode = ShadowCastingMode.Off;
             return go;
         }
 
@@ -2035,7 +2079,9 @@ namespace OurWorld.World
             go.transform.localPosition = localPos;
             go.transform.localScale = scale;
             Destroy(go.GetComponent<Collider>());
-            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            MeshRenderer mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            if (Application.platform == RuntimePlatform.Android) mr.shadowCastingMode = ShadowCastingMode.Off;
             return go;
         }
 
@@ -2126,7 +2172,7 @@ namespace OurWorld.World
 
         private Material MakeMat(Shader sh, string name, Color col, float smoothness)
         {
-            Material m = new Material(sh) { name = name };
+            Material m = new Material(sh) { name = name, enableInstancing = true };
             _runtimeMats.Add(m);
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
             if (m.HasProperty("_Color")) m.SetColor("_Color", col);

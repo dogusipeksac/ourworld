@@ -189,8 +189,19 @@ namespace OurWorld.World
             // Wait 1 frame so runtime world/building generators finish spawning
             yield return null;
 
+            // Skip optional secondary AC/dish facade micro-meshes on Android Low tier to save ~35 MB RAM & startup raycasts
+            if (Application.platform == RuntimePlatform.Android && IsLowTier)
+            {
+                enabled = false;
+                yield break;
+            }
+
             TrySubscribeTierEvent();
             _cachedCam = Camera.main;
+            if (Application.platform == RuntimePlatform.Android)
+            {
+                _cullDistanceSq = 82f * 82f;
+            }
 
             yield return StartCoroutine(BuildFacadeDetailsRoutine());
         }

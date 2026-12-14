@@ -214,7 +214,7 @@ namespace OurWorld.World
         // =====================================================================
         private Material MakeMat(Shader sh, Color col, float smoothness = 0.22f)
         {
-            Material m = new Material(sh);
+            Material m = new Material(sh) { enableInstancing = true };
             if (m.HasProperty(BaseColorId)) m.SetColor(BaseColorId, col);
             if (m.HasProperty(ColorId)) m.SetColor(ColorId, col);
             if (m.HasProperty(SmoothnessId)) m.SetFloat(SmoothnessId, smoothness);
@@ -1347,10 +1347,12 @@ namespace OurWorld.World
             _lodFrameBucket = (_lodFrameBucket + 1) & 3;
             bool isAndroidMob = Application.platform == RuntimePlatform.Android;
             bool isLowMob = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
-            float cullR = isAndroidMob ? (isLowMob ? 54f : 68f) : (isLowMob ? 82f : 114f);
-            float nearR = isAndroidMob ? (isLowMob ? 26f : 34f) : 46f;
+            float cullR = isAndroidMob ? (isLowMob ? 48f : 62f) : (isLowMob ? 82f : 114f);
+            float nearR = isAndroidMob ? (isLowMob ? 24f : 32f) : 46f;
             float cullDistSq = cullR * cullR;
             float nearDistSq = nearR * nearR;
+            int maxActive = isAndroidMob ? (isLowMob ? 7 : 12) : 128;
+            int activeCount = 0;
 
             for (int i = 0; i < _citizens.Count; i++)
             {
@@ -1362,13 +1364,14 @@ namespace OurWorld.World
                 float dz = pos.z - focusPos.z;
                 float distSq = dx * dx + dz * dz;
 
-                // Tier 3: Far distance cull (> 98m) — zero CPU/GPU cost!
-                if (distSq > cullDistSq)
+                // Tier 3: Far distance cull + Hard Android Simultaneous Active Skinned Character Cap!
+                if (distSq > cullDistSq || (activeCount >= maxActive && distSq > 18f * 18f))
                 {
                     if (c.Root.activeSelf) c.Root.SetActive(false);
                     continue;
                 }
                 if (!c.Root.activeSelf) c.Root.SetActive(true);
+                activeCount++;
 
                 // Tier 2: Mid-range throttle (44..98m) — update 1/4th per frame with 4x dt
                 float stepDt = dt;

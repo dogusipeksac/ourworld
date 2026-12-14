@@ -225,8 +225,19 @@ namespace OurWorld.World
             yield return null;
             yield return null;
 
+            // Skip transparent road decal overdraw layer on Android Low tier (asphalt already has crisp PBR texture!)
+            if (Application.platform == RuntimePlatform.Android && IsLowTier)
+            {
+                enabled = false;
+                yield break;
+            }
+
             TrySubscribeTierEvent();
             _cachedCam = Camera.main;
+            if (Application.platform == RuntimePlatform.Android)
+            {
+                _cullDistanceSq = 68f * 68f;
+            }
 
             yield return StartCoroutine(BuildStreetDecalsRoutine());
         }
