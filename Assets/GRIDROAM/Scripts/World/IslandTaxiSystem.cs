@@ -15,9 +15,9 @@ namespace OurWorld.World
     /// - If the player starts a Taxi job from the Job Board or Phone while driving their own car,
     ///   a magnetic illuminated "TAKSİ" roof sign + checkered taxi trim snaps onto their vehicle until the shift ends!
     /// </summary>
-    public sealed class IstanbulLivingTaxiSystem : MonoBehaviour
+    public sealed class IslandTaxiSystem : MonoBehaviour
     {
-        public static IstanbulLivingTaxiSystem Instance { get; private set; }
+        public static IslandTaxiSystem Instance { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Instance = null;
@@ -57,11 +57,11 @@ namespace OurWorld.World
 
         public SedanVehicleController LiveTaxi => _liveTaxi;
 
-        public static IstanbulLivingTaxiSystem EnsureInstance()
+        public static IslandTaxiSystem EnsureInstance()
         {
             if (Instance != null) return Instance;
             GameObject go = new GameObject("Istanbul_LivingTaxiSystem");
-            Instance = go.AddComponent<IstanbulLivingTaxiSystem>();
+            Instance = go.AddComponent<IslandTaxiSystem>();
             return Instance;
         }
 
@@ -410,7 +410,7 @@ namespace OurWorld.World
                 bool en = LocalizationService.IsEnglish;
                 mode.RaiseStatusMessage(en
                     ? "🚖 You're driving Yellow Taxi 34 TKS 131!"
-                    : "🚖 Sarı İstanbul Taksisi (34 TKS 131) direksiyonundasın!");
+                    : "🚖 Sarı Kuzeyyaka Adası Taksisi (34 TKS 131) direksiyonundasın!");
             }
         }
 

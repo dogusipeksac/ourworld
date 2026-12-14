@@ -1,4 +1,4 @@
-using OurWorld.Istanbul;
+using OurWorld.IslandRules;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -196,7 +196,7 @@ namespace OurWorld.World
             "Mahallemiz her geçen gün daha da güzelleşiyor.",
             "Selman Sokağı'nda simit kokusu harika!",
             "Gölet kenarında yürüyüş yaptın mı bugün?",
-            "Aydos Çiftliği'nin taze sütü efsane olmuş!",
+            "Çamtepe Çiftliği'nin taze sütü efsane olmuş!",
             "Spor sahaları bugün çok canlı, maç var!",
             "Havadis Sokağı'ndaki taş fırından sıcak börek kokusu geliyor!",
             "Kadife Sokağı'ndaki kıraathanede akşam çayı bir başka güzel!"
@@ -233,7 +233,7 @@ namespace OurWorld.World
 
         private IEnumerator Start()
         {
-            // Wait 2 frames so Player, IstanbulThemeOverhaul & FarmBuilder finish installing
+            // Wait 2 frames so Player, IslandThemeOverhaul & FarmBuilder finish installing
             yield return null;
             yield return null;
 
@@ -417,7 +417,7 @@ namespace OurWorld.World
             {
                 (new Vector3(-12.0f, 0.16f, 134.5f), 180f, "Saat Kulesi Simitçisi", new[] { "Saat Kulesi meydanında taze çıtır simit var!", "Sabah simidi 10 TL, susamlı çıtır!" }),
                 (new Vector3(-23.7f, 0.06f, -21.8f), -60f, "Simitçi Kemal", new[] { "Maç arası sıcak simit al, enerjin dolsun!", "Halı sahada gol atan simidi kapar!" }),
-                (new Vector3(-22.4f, 0.06f,  69.2f),  90f, "Park Çaycısı", new[] { "Hamidiye Parkı'nda tavşan kanı çaylar taze!", "Buyur otur komşu, çayın hemen geliyor!" }),
+                (new Vector3(-22.4f, 0.06f,  69.2f),  90f, "Park Çaycısı", new[] { "Çınarlı Parkı'nda tavşan kanı çaylar taze!", "Buyur otur komşu, çayın hemen geliyor!" }),
                 (new Vector3(-163.3f, 0.06f, -5.2f), -90f, "Gölet Simitçisi", new[] { "Gölet manzarasında sıcak simit gibisi yok!", "Kuğular da simit kokusuna geliyor!" }),
                 (new Vector3( 33.2f, 0.06f, -71.8f), 180f, "Petrol Yolu Kestanecisi", new[] { "Közde sıcak kestane, akşam serinliğinde birebir!", "Petrol Yolu'ndan geçerken uğra komşu!" }),
                 (new Vector3(-10.0f, 0.06f,-119.5f), 180f, "Okul Önü Simitçisi", new[] { "Teneffüs zili çaldı, taze açma ve simit hazır!", "Aziziye'nin en çıtır simidi burada!" })
@@ -2749,12 +2749,12 @@ namespace OurWorld.World
                         : npc.Role == NpcRole.Spectator ? "Spor İzleyicisi"
                         : npc.Role == NpcRole.Vendor ? "Mahalle Esnafı"
                         : npc.Role == NpcRole.SeatedTeaGuest ? "Çay Bahçesi Misafiri"
-                        : "Hamidiye Sakini";
+                        : "Çınarlı Sakini";
                     string roleEn = npc.Role == NpcRole.Jogger ? "Neighborhood Jogger"
                         : npc.Role == NpcRole.Spectator ? "Sports Fan"
                         : npc.Role == NpcRole.Vendor ? "Street Vendor"
                         : npc.Role == NpcRole.SeatedTeaGuest ? "Tea Garden Guest"
-                        : "Hamidiye Neighbor";
+                        : "Çınarlı Neighbor";
                     SmartNpcInteractionPanel.EnsureInstance().OpenForLivingNpc(
                         npc.Root.transform, npc.Humanoid, npc.DisplayName, roleTr, roleEn, npc.Lines, playerPos,
                         null, DialogueRoleOf(npc));
@@ -2796,7 +2796,7 @@ namespace OurWorld.World
                     {
                         SaveManager.Instance?.AddMoney(45);
                         GameFeelAudio.PlayCoinChime();
-                        NeighborhoodReputation.AddReputation(10, enPet ? "Aydos Goat Cheese (+45 ₺)" : "Aydos Keçi Peyniri (+45 ₺)");
+                        NeighborhoodReputation.AddReputation(10, enPet ? "Çamtepe Goat Cheese (+45 ₺)" : "Çamtepe Keçi Peyniri (+45 ₺)");
                         PlayerModeController.Instance?.RaiseStatusMessage(enPet
                             ? $"{a.DisplayName} gave fresh goat milk & village cheese! (+45 ₺)"
                             : $"{a.DisplayName} taze keçi sütü & köy peyniri verdi! (+45 ₺)");

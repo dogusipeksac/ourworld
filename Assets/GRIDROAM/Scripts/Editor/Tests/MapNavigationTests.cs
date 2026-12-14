@@ -120,10 +120,10 @@ namespace OurWorld.Editor.Tests
         [Test]
         public void IstanbulBusStopsAndRoute_AreRoadAligned_AndInsideMapBounds()
         {
-            Assert.GreaterOrEqual(OurWorld.World.IstanbulBusSystem.Stops.Length, 6);
-            Assert.GreaterOrEqual(OurWorld.World.IstanbulBusSystem.RouteLoop.Length, 8);
+            Assert.GreaterOrEqual(OurWorld.World.IslandBusSystem.Stops.Length, 6);
+            Assert.GreaterOrEqual(OurWorld.World.IslandBusSystem.RouteLoop.Length, 8);
 
-            foreach (var stop in OurWorld.World.IstanbulBusSystem.Stops)
+            foreach (var stop in OurWorld.World.IslandBusSystem.Stops)
             {
                 Vector2 roadUv = OurWorldCartographicMap.WorldToNormalizedUv(stop.RoadStopPos);
                 Vector2 shelterUv = OurWorldCartographicMap.WorldToNormalizedUv(stop.ShelterPos);

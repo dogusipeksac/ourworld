@@ -92,7 +92,7 @@ namespace OurWorld.EditorTools
                 new Vector3(16.0f, 1.9f, 0.8f), 54f, hideOverlayCanvas: true);
 
             // 4b. Newly upgraded 5-story Hamidiye Atlas AVM (oak louvers, 4-facade mullions, glowing vitrines, plane trees!)
-            Vector3 mallC = HamidiyeMallBuilder.MallCenter;
+            Vector3 mallC = KuzeyPlazaMallBuilder.MallCenter;
             yield return CaptureCameraShot("live_atlas_avm.png",
                 mallC + new Vector3(26.0f, 6.2f, -31.0f),
                 mallC + new Vector3(-2.0f, 6.8f, -2.0f), 48f, hideOverlayCanvas: true);

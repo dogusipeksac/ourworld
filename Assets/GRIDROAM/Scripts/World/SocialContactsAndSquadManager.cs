@@ -70,7 +70,7 @@ namespace OurWorld.World
             new FriendContactDef
             {
                 Id = "fr_zeynep", Name = "Zeynep",
-                RoleTr = "Atlas AVM Stil & Fotoğrafçı", RoleEn = "Atlas Mall Style & Photo Guide",
+                RoleTr = "Kuzey Plaza AVM Stil & Fotoğrafçı", RoleEn = "Kuzey Plaza Mall Style & Photo Guide",
                 PerkTr = "AVM Alışveriş İndirimi + Fotoğraf İpuçları", PerkEn = "Mall Discount + Photo Tips",
                 HangoutPos = new Vector3(-116f, 0.2f, -56f), IconId = OurWorldIconId.CameraPhoto
             }

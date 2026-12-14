@@ -3,7 +3,7 @@ using UnityEngine.Rendering;
 
 namespace OurWorld.World
 {
-    public sealed partial class HamidiyeMallBuilder
+    public sealed partial class KuzeyPlazaMallBuilder
     {
         Mesh _atlasMesh;
         static readonly Color Claret = new(.72f,.095f,.155f);

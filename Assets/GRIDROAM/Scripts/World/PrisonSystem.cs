@@ -216,8 +216,8 @@ namespace OurWorld.World
 
             bool en = LocalizationService.IsEnglish;
             PlayerModeController.Instance?.RaiseStatusMessage(en
-                ? $"🔒 Locked in Sultanbeyli Prison! Pay {_bailAmount} ₺ bail or finish {_choresRequired} community service chores to get out."
-                : $"🔒 Sultanbeyli Cezaevi'ne düştün! Çıkmak için {_bailAmount} ₺ kefalet öde ya da {_choresRequired} toplum hizmeti görevini tamamla.");
+                ? $"🔒 Locked in Kuzeyyaka Detention! Pay {_bailAmount} ₺ bail or finish {_choresRequired} community service chores to get out."
+                : $"🔒 Kuzeyyaka Nezarethanesi'ne düştün! Çıkmak için {_bailAmount} ₺ kefalet öde ya da {_choresRequired} toplum hizmeti görevini tamamla.");
         }
 
         public bool TryPayBail()
@@ -405,8 +405,8 @@ namespace OurWorld.World
                 GameFeelAudio.PlayMilestoneFanfare();
                 bool en = LocalizationService.IsEnglish;
                 mode.RaiseStatusMessage(byBail
-                    ? (en ? $"🔓 Paid {paid} ₺ bail — Released from Sultanbeyli Prison!" : $"🔓 {paid} ₺ kefalet ödendi — Sultanbeyli Cezaevi'nden tahliye oldun!")
-                    : (en ? "🔓 Community service complete — Released from Sultanbeyli Prison!" : "🔓 Toplum hizmetini tamamladın — Sultanbeyli Cezaevi'nden tahliye oldun!"));
+                    ? (en ? $"🔓 Paid {paid} ₺ bail — Released from Kuzeyyaka Detention!" : $"🔓 {paid} ₺ kefalet ödendi — Kuzeyyaka Nezarethanesi'nden tahliye oldun!")
+                    : (en ? "🔓 Community service complete — Released from Kuzeyyaka Detention!" : "🔓 Toplum hizmetini tamamladın — Kuzeyyaka Nezarethanesi'nden tahliye oldun!"));
             }
 
             RefreshHud();
@@ -924,7 +924,7 @@ namespace OurWorld.World
             txtGo.transform.SetParent(signGo.transform, false);
             txtGo.transform.localPosition = new Vector3(0f, 0f, -0.09f);
             TextMesh tm = txtGo.AddComponent<TextMesh>();
-            tm.text = "SULTANBEYLİ CEZAEVİ";
+            tm.text = "KUZEYYAKA NEZARETHANESİ";
             tm.fontSize = 48;
             tm.characterSize = 0.085f;
             tm.anchor = TextAnchor.MiddleCenter;
@@ -1095,7 +1095,7 @@ namespace OurWorld.World
             bool en = LocalizationService.IsEnglish;
             if (_hudTitle != null)
             {
-                _hudTitle.text = en ? "🔒 SULTANBEYLI PRISON" : "🔒 SULTANBEYLİ CEZAEVİ";
+                _hudTitle.text = en ? "🔒 KUZEYYAKA DETENTION" : "🔒 KUZEYYAKA NEZARETHANESİ";
             }
             if (_hudStatus != null)
             {

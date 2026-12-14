@@ -22,9 +22,9 @@ namespace OurWorld.World
     ///   2) Drive the Bus (İETT Şoför Vardiyası): manual driving with opening double doors, passenger boarding &amp; +55–85 ₺ per stop!
     /// - Live moving bus position exposed for Minimap &amp; Full-Screen Map tracking.
     /// </summary>
-    public sealed class IstanbulBusSystem : MonoBehaviour
+    public sealed class IslandBusSystem : MonoBehaviour
     {
-        public static IstanbulBusSystem Instance { get; private set; }
+        public static IslandBusSystem Instance { get; private set; }
 
         public enum BusPlayerMode
         {
@@ -57,8 +57,8 @@ namespace OurWorld.World
             new BusStopDef
             {
                 Id = "iett_stop_ciftlik",
-                NameTr = "Aydos Çiftlik Kavşağı",
-                NameEn = "Aydos Farm Junction",
+                NameTr = "Çamtepe Çiftlik Kavşağı",
+                NameEn = "Çamtepe Farm Junction",
                 RoadStopPos = new Vector3(97.5f, 0.1f, 4f),
                 ShelterPos  = new Vector3(105.0f, 0.05f, 4f),
                 ShelterYaw  = -90f
@@ -75,8 +75,8 @@ namespace OurWorld.World
             new BusStopDef
             {
                 Id = "iett_stop_atlas",
-                NameTr = "Hamidiye Atlas AVM Durağı",
-                NameEn = "Hamidiye Atlas Mall Stop",
+                NameTr = "Kuzey Plaza AVM Durağı",
+                NameEn = "Kuzey Plaza Mall Stop",
                 RoadStopPos = new Vector3(-86.5f, 0.1f, -54f),
                 ShelterPos  = new Vector3(-94.0f, 0.05f, -54f),
                 ShelterYaw  = 90f
@@ -201,7 +201,7 @@ namespace OurWorld.World
         {
             if (Instance != null || FindAnyObjectByType<PlayerModeController>() == null) return;
             GameObject go = new GameObject("OurWorld_IstanbulBusSystem");
-            go.AddComponent<IstanbulBusSystem>();
+            go.AddComponent<IslandBusSystem>();
         }
 
         private void Awake()
@@ -424,10 +424,10 @@ namespace OurWorld.World
             // Real TR "34 İETT 131" Plates front & back
             AddPart(_busRoot, "FrontPlateBg", PrimitiveType.Cube, new Vector3(0f, 0.60f, 5.26f), new Vector3(0.58f, 0.14f, 0.03f), plateWhite);
             AddPart(_busRoot, "FrontPlateTR", PrimitiveType.Cube, new Vector3(-0.26f, 0.60f, 5.27f), new Vector3(0.07f, 0.14f, 0.02f), plateBlue);
-            AddBusSignText(_busRoot, "FrontPlateTxt", "34 İETT 131", new Vector3(0.03f, 0.60f, 5.282f), Quaternion.Euler(0f, 180f, 0f), Color.black, 0.018f);
+            AddBusSignText(_busRoot, "FrontPlateTxt", "34 ADA HATTI 131", new Vector3(0.03f, 0.60f, 5.282f), Quaternion.Euler(0f, 180f, 0f), Color.black, 0.018f);
             AddPart(_busRoot, "RearPlateBg", PrimitiveType.Cube, new Vector3(0f, 0.68f, -5.13f), new Vector3(0.58f, 0.14f, 0.03f), plateWhite);
             AddPart(_busRoot, "RearPlateTR", PrimitiveType.Cube, new Vector3(-0.26f, 0.68f, -5.14f), new Vector3(0.07f, 0.14f, 0.02f), plateBlue);
-            AddBusSignText(_busRoot, "RearPlateTxt", "34 İETT 131", new Vector3(0.03f, 0.68f, -5.152f), Quaternion.identity, Color.black, 0.018f);
+            AddBusSignText(_busRoot, "RearPlateTxt", "34 ADA HATTI 131", new Vector3(0.03f, 0.68f, -5.152f), Quaternion.identity, Color.black, 0.018f);
 
             // Panoramic Semi-Transparent Windshield + Twin Wiper Arms
             AddPart(_busRoot, "FrontWindshield", PrimitiveType.Cube, new Vector3(0f, 2.22f, 4.92f), new Vector3(2.38f, 1.32f, 0.04f), frontGlass, true, new Vector3(-9f, 0f, 0f));
@@ -492,11 +492,11 @@ namespace OurWorld.World
             AddPart(_busRoot, "CockpitDashboard", PrimitiveType.Cube, new Vector3(-0.36f, 1.52f, 4.46f), new Vector3(1.56f, 0.34f, 0.58f), charcoal);
             AddPart(_busRoot, "GaugeClusterGlow", PrimitiveType.Cube, new Vector3(-0.72f, 1.66f, 4.42f), new Vector3(0.46f, 0.14f, 0.04f), dashGlow, true, new Vector3(-28f, 0f, 0f));
             // Iconic Blue/Yellow İstanbulkart Validator right by the front entry door!
-            AddPart(_busRoot, "IstanbulkartPole", PrimitiveType.Cylinder, new Vector3(0.66f, 1.22f, 3.68f), new Vector3(0.05f, 0.56f, 0.05f), poleYellow);
-            GameObject readerObj = AddPart(_busRoot, "IstanbulkartReader", PrimitiveType.Cube, new Vector3(0.66f, 1.62f, 3.68f), new Vector3(0.18f, 0.24f, 0.14f), iettTurq);
+            AddPart(_busRoot, "Kuzeyyaka IslandkartPole", PrimitiveType.Cylinder, new Vector3(0.66f, 1.22f, 3.68f), new Vector3(0.05f, 0.56f, 0.05f), poleYellow);
+            GameObject readerObj = AddPart(_busRoot, "Kuzeyyaka IslandkartReader", PrimitiveType.Cube, new Vector3(0.66f, 1.62f, 3.68f), new Vector3(0.18f, 0.24f, 0.14f), iettTurq);
             _validatorTransform = readerObj.transform;
             _validatorScreenMat = MakeMat(new Color(0.16f, 0.84f, 0.78f), 0.40f, 0f, new Color(0.14f, 0.76f, 0.72f) * 1.4f);
-            AddPart(_busRoot, "IstanbulkartScreen", PrimitiveType.Cube, new Vector3(0.75f, 1.66f, 3.68f), new Vector3(0.02f, 0.10f, 0.10f), _validatorScreenMat);
+            AddPart(_busRoot, "Kuzeyyaka IslandkartScreen", PrimitiveType.Cube, new Vector3(0.75f, 1.66f, 3.68f), new Vector3(0.02f, 0.10f, 0.10f), _validatorScreenMat);
 
             GameObject wheelPivot = new GameObject("BusSteeringWheel");
             wheelPivot.transform.SetParent(_busRoot, false);
@@ -520,11 +520,11 @@ namespace OurWorld.World
             // Glowing Amber LED Matrix Route Signs ("131S SULTANBEYLİ") + Crisp Side "İETT · 131S" Branding
             // Backing box sits directly behind the LED text so backwards text never bleeds into the 1st-person driver cockpit!
             AddPart(_busRoot, "FrontLedMatrixBg", PrimitiveType.Cube, new Vector3(0f, 2.90f, 4.972f), new Vector3(2.10f, 0.34f, 0.036f), charcoal);
-            AddBusSignText(_busRoot, "FrontLedText", "131S  SULTANBEYLİ", new Vector3(0f, 2.90f, 4.996f), Quaternion.Euler(0f, 180f, 0f), new Color(1.0f, 0.72f, 0.10f), 0.042f);
+            AddBusSignText(_busRoot, "FrontLedText", "K10  KUZEYYAKA", new Vector3(0f, 2.90f, 4.996f), Quaternion.Euler(0f, 180f, 0f), new Color(1.0f, 0.72f, 0.10f), 0.042f);
             AddPart(_busRoot, "RearLedMatrixBg", PrimitiveType.Cube, new Vector3(0f, 2.90f, -5.08f), new Vector3(0.96f, 0.26f, 0.06f), charcoal);
-            AddBusSignText(_busRoot, "RearLedText", "131S", new Vector3(0f, 2.90f, -5.125f), Quaternion.identity, new Color(1.0f, 0.72f, 0.10f), 0.048f);
-            AddBusSignText(_busRoot, "SideBrandL", "İETT  ·  131S", new Vector3(-1.31f, 1.12f, 0.35f), Quaternion.Euler(0f, 90f, 0f), new Color(0.08f, 0.10f, 0.14f), 0.065f);
-            AddBusSignText(_busRoot, "SideBrandR", "İETT  ·  131S", new Vector3( 1.31f, 1.12f, 1.65f), Quaternion.Euler(0f, -90f, 0f), new Color(0.08f, 0.10f, 0.14f), 0.065f);
+            AddBusSignText(_busRoot, "RearLedText", "K10", new Vector3(0f, 2.90f, -5.125f), Quaternion.identity, new Color(1.0f, 0.72f, 0.10f), 0.048f);
+            AddBusSignText(_busRoot, "SideBrandL", "ADA HATTI  ·  K10", new Vector3(-1.31f, 1.12f, 0.35f), Quaternion.Euler(0f, 90f, 0f), new Color(0.08f, 0.10f, 0.14f), 0.065f);
+            AddBusSignText(_busRoot, "SideBrandR", "ADA HATTI  ·  K10", new Vector3( 1.31f, 1.12f, 1.65f), Quaternion.Euler(0f, -90f, 0f), new Color(0.08f, 0.10f, 0.14f), 0.065f);
 
             // Split Vertical Modern LED Tail Light Clusters (Left + Right Brake, Amber Turn, White Reverse)
             GameObject tailL = AddPart(_busRoot, "TailLightL", PrimitiveType.Cube, new Vector3(-1.02f, 1.18f, -5.11f), new Vector3(0.24f, 0.52f, 0.07f), _brakeLightMat);
@@ -578,7 +578,7 @@ namespace OurWorld.World
             boardCol.radius = 4.6f;
 
             InteractableTrigger trig = bus.AddComponent<InteractableTrigger>();
-            trig.Configure(InteractableKind.InspectObject, "iett_bus_131s", "İETT 131S Otobüsü", 5.0f);
+            trig.Configure(InteractableKind.InspectObject, "iett_bus_131s", "ADA HATTI K10 Otobüsü", 5.0f);
             trig.SetCustomPrompt("131S İETT Otobüsüne Bin / Sür", "Board / Drive 131S İETT City Bus");
         }
 
@@ -626,13 +626,13 @@ namespace OurWorld.World
             bool en = LocalizationService.IsEnglish;
             string stopName = fromStopIdx >= 0
                 ? (en ? Stops[fromStopIdx].NameEn : Stops[fromStopIdx].NameTr)
-                : (en ? "131S · Sultanbeyli Ring" : "131S · Sultanbeyli Ring Hattı");
+                : (en ? "K10 · Kuzeyyaka Ring" : "K10 · Kuzeyyaka Ring Hattı");
 
-            _choiceTitleText.text = en ? $"İETT 131S · {stopName}" : $"İETT 131S · {stopName}";
+            _choiceTitleText.text = en ? $"ADA HATTI K10 · {stopName}" : $"ADA HATTI K10 · {stopName}";
             _choiceBodyText.text = en
                 ? $"Choose how you want to experience the neighborhood bus:\n\n" +
                   $"• Ride as Passenger ({PassengerFareTl} ₺ İstanbulkart): Enjoy the scenic loop and hop off at any stop.\n" +
-                  $"• Drive as İETT Driver (Free): Take the wheel, open doors at stops, and earn +55–85 ₺ per stop!"
+                  $"• Drive as ADA HATTI Driver (Free): Take the wheel, open doors at stops, and earn +55–85 ₺ per stop!"
                 : $"Mahalle otobüsünü nasıl kullanmak istersin?\n\n" +
                   $"• Yolcu Olarak Bin ({PassengerFareTl} ₺ İstanbulkart): Otobüs kendi gider, istediğin durakta inersin.\n" +
                   $"• Otobüsü Kendin Sür (Ücretsiz): Direksiyona geç, duraklardan yolcu topla ve durak başı +55–85 ₺ kazan!";
@@ -671,7 +671,7 @@ namespace OurWorld.World
                 if (sm != null && !sm.TrySpend(PassengerFareTl))
                 {
                     bool enNo = LocalizationService.IsEnglish;
-                    pm.RaiseStatusMessage(enNo ? $"İstanbulkart fare is {PassengerFareTl} ₺!" : $"İstanbulkart ücreti {PassengerFareTl} ₺!");
+                    pm.RaiseStatusMessage(enNo ? $"Kuzeyyaka Adasıkart fare is {PassengerFareTl} ₺!" : $"Kuzeyyaka Adasıkart ücreti {PassengerFareTl} ₺!");
                     return;
                 }
                 GameFeelAudio.PlayCoinChime(); // İstanbulkart bip!
@@ -723,8 +723,8 @@ namespace OurWorld.World
                 _dwellTimer = 1.2f;
                 bool en = LocalizationService.IsEnglish;
                 pm.RaiseStatusMessage(en
-                    ? "🎫 İstanbulkart accepted (-10 ₺)! Relax and enjoy the 131S Sultanbeyli Ring."
-                    : "🎫 İstanbulkart okutuldu (-10 ₺)! 131S Sultanbeyli Ring yolculuğu başladı.");
+                    ? "🎫 Kuzeyyaka Adasıkart accepted (-10 ₺)! Relax and enjoy the K10 Kuzeyyaka Ring."
+                    : "🎫 Kuzeyyaka Adasıkart okutuldu (-10 ₺)! K10 Kuzeyyaka Ring yolculuğu başladı.");
             }
 
             if (_busHud != null) _busHud.SetActive(true);
@@ -784,12 +784,12 @@ namespace OurWorld.World
                 if (prevMode == BusPlayerMode.Driver && _driverTotalEarned > 0)
                 {
                     pm.RaiseStatusMessage(en
-                        ? $"🚌 İETT shift ended — {_driverStopsServed} stops served, total +{_driverTotalEarned} ₺ earned!"
-                        : $"🚌 İETT şoförlüğü bitti — {_driverStopsServed} durak tamamlandı, toplam +{_driverTotalEarned} ₺ kazandın!");
+                        ? $"🚌 ADA HATTI shift ended — {_driverStopsServed} stops served, total +{_driverTotalEarned} ₺ earned!"
+                        : $"🚌 ADA HATTI şoförlüğü bitti — {_driverStopsServed} durak tamamlandı, toplam +{_driverTotalEarned} ₺ kazandın!");
                 }
                 else
                 {
-                    pm.RaiseStatusMessage(en ? "Stepped off the 131S İETT Bus." : "131S İETT Otobüsünden indin.");
+                    pm.RaiseStatusMessage(en ? "Stepped off the K10 ADA HATTI Bus." : "K10 ADA HATTI Otobüsünden indin.");
                 }
             }
 
@@ -1295,8 +1295,8 @@ namespace OurWorld.World
             if (PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.RaiseStatusMessage(en
-                    ? $"🚏 {servedName} — Doors open! Passengers boarding & tapping İstanbulkart..."
-                    : $"🚏 {servedName} — Kapılar açıldı! Yolcular binip İstanbulkart basıyor...");
+                    ? $"🚏 {servedName} — Doors open! Passengers boarding & tapping Kuzeyyaka Adasıkart..."
+                    : $"🚏 {servedName} — Kapılar açıldı! Yolcular binip Kuzeyyaka Adasıkart basıyor...");
             }
 
             // Wait for sliding front door to open
@@ -1541,7 +1541,7 @@ namespace OurWorld.World
             OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.AccentGold);
             OurWorldUiKit.AddSoftTopGlow(card.transform, OurWorldUiKit.AccentGold, 150f, 0.16f);
 
-            _choiceTitleText = OurWorldUiKit.CreateText("Title", card.transform, "İETT 131S", 30, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter);
+            _choiceTitleText = OurWorldUiKit.CreateText("Title", card.transform, "ADA HATTI K10", 30, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter);
             RectTransform trt = _choiceTitleText.rectTransform;
             trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 1f);
             trt.pivot = new Vector2(0.5f, 1f);

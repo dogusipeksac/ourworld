@@ -1299,7 +1299,7 @@ namespace OurWorld.World
 
             bool en = LocalizationService.IsEnglish;
             NpcSpeechBubbleManager.Say(hum.transform, en ? "Police Officer" : "Polis Memuru",
-                en ? "Freeze! Istanbul Police — hands up!" : "Dur! Polis! Teslim ol!", 3.0f, NpcBubbleMood.Alert, 2.08f);
+                en ? "Freeze! Kuzeyyaka Island Police — hands up!" : "Dur! Polis! Teslim ol!", 3.0f, NpcBubbleMood.Alert, 2.08f);
 
             _officers.Add(new PoliceOfficer
             {
@@ -1499,8 +1499,8 @@ namespace OurWorld.World
                 if (_bustedBannerSub != null)
                 {
                     _bustedBannerSub.text = en
-                        ? "Transferring to Sultanbeyli Prison — Pay bail or complete community service to get out!"
-                        : "Sultanbeyli Cezaevi'ne sevk ediliyorsun — Kefalet öde veya toplum hizmeti yapmadan çıkış yok!";
+                        ? "Transferring to Kuzeyyaka Detention — Pay bail or complete community service to get out!"
+                        : "Kuzeyyaka Nezarethanesi'ne sevk ediliyorsun — Kefalet öde veya toplum hizmeti yapmadan çıkış yok!";
                 }
                 if (_bustedBannerGroup != null) _bustedBannerGroup.alpha = 1f;
             }
@@ -1512,7 +1512,7 @@ namespace OurWorld.World
             NeighborhoodConsequenceSystem.CoolDownHeatOnRecovery();
             TownPedestrian.CalmAllAngryCitizens();
             LivingNeighborhoodPopulator.CalmAllAngryNpcs();
-            IstanbulDiverseCitizensPopulator.CalmAllHostileCitizens();
+            IslandCitizensPopulator.CalmAllHostileCitizens();
             OurWorld.Jobs.JobManager.Instance?.CancelActiveJob(silent: true);
 
             if (mode != null)

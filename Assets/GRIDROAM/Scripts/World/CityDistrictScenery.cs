@@ -146,7 +146,7 @@ namespace OurWorld.World
         // =====================================================================
         private void BuildHamidiyePark()
         {
-            var (root, timber, stone, iron, foliage) = BeginZone("HamidiyeParki", new Vector3(-18f, 0f, 68f), 115f);
+            var (root, timber, stone, iron, foliage) = BeginZone("ÇınarlıParki", new Vector3(-18f, 0f, 68f), 115f);
             Vector3 c = new(-18f, 0.04f, 68f);
 
             // Tiered Octagonal Anatolian Stone Fountain at park centerpiece
@@ -214,7 +214,7 @@ namespace OurWorld.World
         // =====================================================================
         private void BuildBattalgaziBazaar()
         {
-            var (root, timber, stone, iron, foliage) = BeginZone("BattalgaziSemtPazari", new Vector3(-176f, 0f, -174f), 120f);
+            var (root, timber, stone, iron, foliage) = BeginZone("TaşköprüSemtPazari", new Vector3(-176f, 0f, -174f), 120f);
             Color[] canopyPalette =
             {
                 new(0.88f, 0.22f, 0.18f),
@@ -269,7 +269,7 @@ namespace OurWorld.World
         // =====================================================================
         private void BuildHasanpasaAndMetro()
         {
-            var (rootA, tA, sA, iA, fA) = BeginZone("HasanpasaMilletParki", new Vector3(-168f, 0f, 188f), 120f);
+            var (rootA, tA, sA, iA, fA) = BeginZone("ZeytinlikMilletParki", new Vector3(-168f, 0f, 188f), 120f);
             Vector3 hp = new(-168f, 0.08f, 188f);
             AddPergola(tA, sA, iA, hp + new Vector3(-8f, 0f, 8f), 5.2f, 3.4f, 2.9f);
             AddPergola(tA, sA, iA, hp + new Vector3( 8f, 0f, 8f), 5.2f, 3.4f, 2.9f);

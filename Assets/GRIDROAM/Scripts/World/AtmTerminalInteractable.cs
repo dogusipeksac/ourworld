@@ -18,7 +18,7 @@ namespace OurWorld.World
     {
         private const float IncomeCooldownSeconds = 90f;
 
-        [SerializeField] private string bankName = "Sultanbeyli Mahalle ATM";
+        [SerializeField] private string bankName = "Kuzeyyaka Mahalle ATM";
 
         public void Configure(string displayName)
         {

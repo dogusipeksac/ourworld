@@ -103,7 +103,7 @@ namespace OurWorld.World
 
         private IEnumerator Start()
         {
-            // Wait 2 frames so SultanbeyliDistrictsBuilder, OwnableVehicleGallery, DayNightCycle & GraphicsProfileManager initialize
+            // Wait 2 frames so KuzeyyakaDistrictsBuilder, OwnableVehicleGallery, DayNightCycle & GraphicsProfileManager initialize
             yield return null;
             yield return null;
 
@@ -583,7 +583,7 @@ namespace OurWorld.World
         private void CollectDistrictWettableMaterials()
         {
             _districtWetMats.Clear();
-            SultanbeyliDistrictsBuilder dist = SultanbeyliDistrictsBuilder.Instance;
+            KuzeyyakaDistrictsBuilder dist = KuzeyyakaDistrictsBuilder.Instance;
             if (dist == null) return;
 
             HashSet<Material> seen = new HashSet<Material>();

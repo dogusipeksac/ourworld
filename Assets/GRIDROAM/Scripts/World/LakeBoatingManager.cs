@@ -275,8 +275,8 @@ namespace OurWorld.World
             RefreshBoatHud();
             GameFeelAudio.PlayCoinChime();
             pm.RaiseStatusMessage(en
-                ? "🚤 Boating on Sultanbeyli Lake! Explore the NW Hidden Island or tap Buoy Race!"
-                : "🚤 Sultanbeyli Göleti'ne açıldın! Kuzeybatıdaki Gizli Ada'yı keşfet veya Su Parkuru'na başla!");
+                ? "🚤 Boating on Emerald Lake! Explore the NW Hidden Island or tap Buoy Race!"
+                : "🚤 Zümrüt Göleti'ne açıldın! Kuzeybatıdaki Gizli Ada'yı keşfet veya Su Parkuru'na başla!");
         }
 
         public void ExitBoatToPier()

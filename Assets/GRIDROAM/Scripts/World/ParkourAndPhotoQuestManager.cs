@@ -52,8 +52,8 @@ namespace OurWorld.World
             new ParkourCourseDef
             {
                 Id = "pk_aydos_castle",
-                NameTr = "Tarihi Aydos Kalesi Tırmanış Parkuru",
-                NameEn = "Historic Aydos Castle Climb Parkour",
+                NameTr = "Tarihi Fener Kalesi Tırmanış Parkuru",
+                NameEn = "Historic Fener Castle Climb Parkour",
                 DescTr = "Kale surları boyunca 8 taş basamaktan zirve bayrağına çık (+300 ₺)",
                 DescEn = "Scale 8 ascending stone fortress ledges up to the summit flag (+300 ₺)",
                 RewardTl = 300,
@@ -73,8 +73,8 @@ namespace OurWorld.World
             new ParkourCourseDef
             {
                 Id = "pk_hamidiye_rooftops",
-                NameTr = "Hamidiye Çatı & İskele Parkuru",
-                NameEn = "Hamidiye Rooftop & Scaffold Parkour",
+                NameTr = "Çınarlı Çatı & İskele Parkuru",
+                NameEn = "Çınarlı Rooftop & Scaffold Parkour",
                 DescTr = "Selman Sokağı üstünde 8 iskele & çatı atlayışı (+320 ₺)",
                 DescEn = "Leap across 8 elevated rooftop scaffolds above Selman St. (+320 ₺)",
                 RewardTl = 320,
@@ -94,10 +94,10 @@ namespace OurWorld.World
             new ParkourCourseDef
             {
                 Id = "pk_atlas_skywalk",
-                NameTr = "Atlas AVM Gökyüzü Parkuru",
-                NameEn = "Atlas Mall Skywalk Parkour",
+                NameTr = "Kuzey Plaza AVM Gökyüzü Parkuru",
+                NameEn = "Kuzey Plaza Mall Skywalk Parkour",
                 DescTr = "AVM meydanında 6 turkuaz gökyüzü platformu (+280 ₺)",
-                DescEn = "Sprint across 6 turquoise sky platforms by Atlas Mall (+280 ₺)",
+                DescEn = "Sprint across 6 turquoise sky platforms by Kuzey Plaza Mall (+280 ₺)",
                 RewardTl = 280,
                 // East grassy verge, completely clear of P8 parking bay, entrance and İETT bus shelter.
                 StartPos = new Vector3(-91.5f, 0.25f, -53.3f),
@@ -488,8 +488,8 @@ namespace OurWorld.World
             }
 
             pm.RaiseStatusMessage(en
-                ? "📸 Nice shot! Aim at Clock Tower, Lake, Aydos Castle, Mall, Farm, a Car, a Pet, or Night skyline for Photo Rewards!"
-                : "📸 Harika kare! Ödüllü fotoğraf görevleri için Saat Kulesi, Gölet, Aydos Kalesi, AVM, Çiftlik, Araba, Evcil Hayvan veya Gece manzarasını çek!");
+                ? "📸 Nice shot! Aim at Clock Tower, Lake, Fener Castle, Mall, Farm, a Car, a Pet, or Night skyline for Photo Rewards!"
+                : "📸 Harika kare! Ödüllü fotoğraf görevleri için Saat Kulesi, Gölet, Fener Kalesi, AVM, Çiftlik, Araba, Evcil Hayvan veya Gece manzarasını çek!");
         }
 
         private static bool IsInCameraFrame(Vector3 camPos, Vector3 camFwd, Vector3 targetPos, float maxDist)

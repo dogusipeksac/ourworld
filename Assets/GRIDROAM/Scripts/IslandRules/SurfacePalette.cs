@@ -2,7 +2,7 @@ using System;
 using OurWorld.Vehicle;
 using UnityEngine;
 
-namespace OurWorld.Istanbul
+namespace OurWorld.IslandRules
 {
     // Existing baked and runtime roads share Default physics material. Cache legacy names
     // on first contact only. A fixed number of slots also bounds retention across streaming.

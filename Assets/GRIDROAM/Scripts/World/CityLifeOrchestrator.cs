@@ -152,18 +152,18 @@ namespace OurWorld.World
         private readonly System.Collections.Generic.List<RoamingCitizen> _crowd = new(4);
         private static readonly string[] CityChatterTr =
         {
-            "131S otobüsü birazdan gelir, durağa yetişelim.",
+            "K10 otobüsü birazdan gelir, durağa yetişelim.",
             "Sıcak simit ve soğuk ayran gibisi yok!",
-            "Bugün Sultanbeyli çok güzel, hava mis gibi.",
-            "Atlas AVM'ye uğrayıp biraz alışveriş yapayım.",
+            "Bugün Kuzeyyaka çok güzel, hava mis gibi.",
+            "Kuzey Plaza AVM'ye uğrayıp biraz alışveriş yapayım.",
             "Akşam çay bahçesinde buluşalım komşu!"
         };
         private static readonly string[] CityChatterEn =
         {
-            "The 131S bus should arrive soon, let's head to the stop.",
+            "The K10 bus should arrive soon, let's head to the stop.",
             "Nothing beats a warm simit and cold ayran!",
-            "Sultanbeyli feels so lively today!",
-            "Heading over to Atlas Mall for some shopping.",
+            "Kuzeyyaka feels so lively today!",
+            "Heading over to Kuzey Plaza Mall for some shopping.",
             "Let's meet at the tea garden this evening!"
         };
 

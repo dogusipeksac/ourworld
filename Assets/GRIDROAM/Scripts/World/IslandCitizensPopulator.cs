@@ -24,9 +24,9 @@ namespace OurWorld.World
     /// smart obstacle/traffic/rain AI (NpcSmartNavigation), interactive SmartNpcInteractionPanel conversations,
     /// strict child-safety rules, and 3-tier distance LOD for locked 60 FPS mobile performance.
     /// </summary>
-    public sealed class IstanbulDiverseCitizensPopulator : MonoBehaviour
+    public sealed class IslandCitizensPopulator : MonoBehaviour
     {
-        public static IstanbulDiverseCitizensPopulator Instance { get; private set; }
+        public static IslandCitizensPopulator Instance { get; private set; }
 
         public enum CitizenArchetype
         {
@@ -147,7 +147,7 @@ namespace OurWorld.World
             if (FindAnyObjectByType<PlayerModeController>() == null) return;
 
             GameObject go = new GameObject("OurWorld_IstanbulDiverseCitizensPopulator");
-            go.AddComponent<IstanbulDiverseCitizensPopulator>();
+            go.AddComponent<IslandCitizensPopulator>();
         }
 
         private void Awake()
@@ -162,7 +162,7 @@ namespace OurWorld.World
 
         private IEnumerator Start()
         {
-            // Wait 3 frames so SultanbeyliDistrictsBuilder, WorldExpansionAndFarmBuilder & Player finish initializing
+            // Wait 3 frames so KuzeyyakaDistrictsBuilder, WorldExpansionAndFarmBuilder & Player finish initializing
             yield return null;
             yield return null;
             yield return null;
@@ -186,7 +186,7 @@ namespace OurWorld.World
             NpcWorldAwareness.OnPropImpactOccurred += HandleWorldPropImpact;
             NpcWorldAwareness.OnRecklessDriving += HandleWorldRecklessDriving;
 
-            Debug.Log($"[IstanbulDiverseCitizensPopulator] Populated {_citizens.Count} diverse Istanbul citizens (children, families, elders, students, sweepers, couriers, workers & Zabıta) across Hamidiye + 6 Sultanbeyli districts.");
+            Debug.Log($"[Kuzeyyaka IslandDiverseCitizensPopulator] Populated {_citizens.Count} diverse Kuzeyyaka Island citizens (children, families, elders, students, sweepers, couriers, workers & Zabıta) across Çınarlı + 6 Kuzeyyaka districts.");
         }
 
         private void OnDestroy()
@@ -317,7 +317,7 @@ namespace OurWorld.World
             "Deniz Abi gel beraber maç yapalım!",
             "Bak kedi şurada uyuyor, çok tatlı!",
             "En hızlı ben koşuyorum, izle!",
-            "Abdurrahmangazi Meydanı'ndaki fıskiyeye gidelim!"
+            "Büyük Meydan Meydanı'ndaki fıskiyeye gidelim!"
         };
         private static readonly string[] KidLinesEn =
         {
@@ -336,7 +336,7 @@ namespace OurWorld.World
             "Yavaş koş yavrum, düşeceksin sonra!",
             "Pazardan taze çilek ve kiraz aldık.",
             "Hava çok güzel, çocukla parka çıktık.",
-            "Sultanbeyli'nin yeni parkları çocuklar için harika oldu.",
+            "Kuzeyyaka'nin yeni parkları çocuklar için harika oldu.",
             "Ödevlerini bitirince akşam dışarıda oynarsın canım."
         };
         private static readonly string[] ParentLinesEn =
@@ -344,56 +344,56 @@ namespace OurWorld.World
             "Slow down sweetheart, don't trip!",
             "We picked up fresh strawberries and cherries at the market.",
             "Such lovely weather for a walk with the kids.",
-            "The new Sultanbeyli parks are wonderful for families.",
+            "The new Kuzeyyaka parks are wonderful for families.",
             "Finish your homework and you can play outside this evening."
         };
 
         private static readonly string[] ElderLinesTr =
         {
             "Hayırlı günler evladım, Allah kolaylık versin.",
-            "Eskiden Aydos etekleri baştan başa kiraz bahçesiydi yavrum.",
+            "Eskiden Çamtepe etekleri baştan başa kiraz bahçesiydi yavrum.",
             "Çeşmenin suyu buz gibi akıyor maşallah.",
-            "Aydos Kalesi'ne çıktın mı? Oradan bütün Sultanbeyli görünür!",
+            "Fener Kalesi'ne çıktın mı? Oradan bütün Kuzeyyaka görünür!",
             "Komşuluk hakkı önemlidir evladım, selamı eksik etme.",
             "İkindi vakti cami avlusunda çay sohbeti bir başka güzel."
         };
         private static readonly string[] ElderLinesEn =
         {
             "Good day my child, may your day go smoothly.",
-            "Back in the day, Aydos hills were all cherry orchards.",
+            "Back in the day, Çamtepe hills were all cherry orchards.",
             "The stone fountain water runs ice cold, bless it.",
-            "Have you climbed up to Aydos Castle? You can see all of Sultanbeyli!",
+            "Have you climbed up to Fener Castle? You can see all of Kuzeyyaka!",
             "Good neighbors are a blessing, never forget to greet folks.",
             "Afternoon tea in the mosque courtyard is pure peace."
         };
 
         private static readonly string[] StudentLinesTr =
         {
-            "M5 Sultanbeyli metrosu açılınca ulaşım süper oldu!",
+            "M5 Kuzeyyaka metrosu açılınca ulaşım süper oldu!",
             "Dersten yeni çıktım, bir sıcak simit gider şimdi.",
-            "Akşam Atlas AVM'de arkadaşlarla buluşacağız.",
-            "Hasanpaşa Millet Parkı'nda koşu pisti çok güzel olmuş.",
+            "Akşam Kuzey Plaza AVM'de arkadaşlarla buluşacağız.",
+            "Zeytinlik Millet Parkı'nda koşu pisti çok güzel olmuş.",
             "Erdoğan Caddesi'ndeki kırtasiyeden defter aldım."
         };
         private static readonly string[] StudentLinesEn =
         {
-            "The M5 Sultanbeyli Metro made getting around so easy!",
+            "The Ada Raylı Hattı made getting around so easy!",
             "Just got out of class, craving a warm sesame simit.",
-            "Meeting friends at Atlas Mall this evening.",
-            "The jogging track at Hasanpaşa Park is awesome.",
+            "Meeting friends at Kuzey Plaza Mall this evening.",
+            "The jogging track at Zeytinlik Park is awesome.",
             "Picked up notebooks from Erdoğan Street stationery."
         };
 
         private static readonly string[] SweeperLinesTr =
         {
-            "Sultanbeyli tertemiz kalsın diye sabahtan beri süpürüyoruz!",
+            "Kuzeyyaka tertemiz kalsın diye sabahtan beri süpürüyoruz!",
             "Çöpleri kutuya atan komşulara helal olsun.",
             "Kent Meydanı pırıl pırıl oldu maşallah.",
             "Kolay gelsin komşu, sokakları taze temizledik!"
         };
         private static readonly string[] SweeperLinesEn =
         {
-            "Sweeping since dawn to keep Sultanbeyli spotless!",
+            "Sweeping since dawn to keep Kuzeyyaka spotless!",
             "Huge thanks to neighbors who use the trash bins.",
             "Kent Meydanı square is gleaming clean today.",
             "Have a great day neighbor, fresh swept sidewalks!"
@@ -403,42 +403,42 @@ namespace OurWorld.World
         {
             "Sipariş sıcak sıcak yetişecek abi, müsaade!",
             "Erdoğan Caddesi'nden üç paket üst üste geldi!",
-            "Battalgazi'ye pide götürüyorum, hız kesmek yok!",
+            "Taşköprü'ye pide götürüyorum, hız kesmek yok!",
             "İyi günler, kargonuz yolda!"
         };
         private static readonly string[] CourierLinesEn =
         {
             "Hot delivery coming through, excuse me!",
             "Three orders back-to-back from Erdoğan Street!",
-            "Delivering hot pide to Battalgazi, no time to lose!",
+            "Delivering hot pide to Taşköprü, no time to lose!",
             "Good day, express parcel on the way!"
         };
 
         private static readonly string[] ZabitaLinesTr =
         {
             "Hayırlı günler komşu, mahallede düzen yerinde.",
-            "Battalgazi Semt Pazarı'nda etiket denetimi yapıyoruz.",
-            "Sultanbeyli Belediyesi Zabıta ekibi her daim görevde.",
+            "Taşköprü Semt Pazarı'nda etiket denetimi yapıyoruz.",
+            "Kuzeyyaka Belediyesi Zabıta ekibi her daim görevde.",
             "Trafik kurallarına ve yaya geçitlerine dikkat edelim lütfen."
         };
         private static readonly string[] ZabitaLinesEn =
         {
             "Good day citizen, everything is orderly in the district.",
-            "Inspecting stalls and keeping Battalgazi Market fair.",
-            "Sultanbeyli Municipal Police always on patrol.",
+            "Inspecting stalls and keeping Taşköprü Market fair.",
+            "Kuzeyyaka Municipal Police always on patrol.",
             "Please watch out for pedestrians and traffic rules."
         };
 
         private static readonly string[] WorkerLinesTr =
         {
-            "Hasanpaşa'da yeni binaların cephe işleri harika gidiyor!",
+            "Zeytinlik'da yeni binaların cephe işleri harika gidiyor!",
             "Baret takmadan sahaya girmeyiz usta, güvenlik önce gelir.",
             "Öğle paydosunda güzel bir çay ve börek iyi gider.",
             "Yeni kaldırım taşları mis gibi oturdu!"
         };
         private static readonly string[] WorkerLinesEn =
         {
-            "The urban renewal facades in Hasanpaşa are looking sharp!",
+            "The urban renewal facades in Zeytinlik are looking sharp!",
             "Safety first—hard hat stays on at all times.",
             "Tea and pastry will hit the spot at lunch break.",
             "New cobblestones laid down clean and level!"
@@ -709,10 +709,10 @@ namespace OurWorld.World
 
         private void PopulateHamidiyeFullStreetsCitizens(Transform root, ProceduralHumanoid template, ref int idSeq, bool lowTier)
         {
-            HamidiyeFullStreetNetworkBuilder net = HamidiyeFullStreetNetworkBuilder.Instance;
+            KuzeyyakaStreetNetworkBuilder net = KuzeyyakaStreetNetworkBuilder.Instance;
             if (net == null) return;
 
-            IReadOnlyList<HamidiyeFullStreetNetworkBuilder.CitizenRouteDto> routes = net.CitizenRoutes;
+            IReadOnlyList<KuzeyyakaStreetNetworkBuilder.CitizenRouteDto> routes = net.CitizenRoutes;
             if (routes == null || routes.Count == 0) return;
 
             string[] wideMaleNames =
@@ -736,11 +736,11 @@ namespace OurWorld.World
 
             for (int i = 0; i < routes.Count; i += step)
             {
-                HamidiyeFullStreetNetworkBuilder.CitizenRouteDto r = routes[i];
+                KuzeyyakaStreetNetworkBuilder.CitizenRouteDto r = routes[i];
                 Vector3 a = new Vector3(r.ax, 0.06f, r.az);
                 Vector3 b = new Vector3(r.bx, 0.06f, r.bz);
                 Vector3[] path = { a, b };
-                string st = string.IsNullOrEmpty(r.street) ? "Hamidiye" : r.street;
+                string st = string.IsNullOrEmpty(r.street) ? "Çınarlı" : r.street;
 
                 // Rotate rich Istanbul neighborhood demographics across every outer sector
                 int slot = i % 10;
@@ -756,8 +756,8 @@ namespace OurWorld.World
                 {
                     arch = CitizenArchetype.Mother;
                     dispName = wideFemaleNames[femaleIdx++ % wideFemaleNames.Length];
-                    roleTr = "Hamidiye Sakini";
-                    roleEn = "Hamidiye Resident";
+                    roleTr = "Çınarlı Sakini";
+                    roleEn = "Çınarlı Resident";
                     speed = UnityEngine.Random.Range(1.42f, 1.72f);
                     linesTr = new[]
                     {
@@ -782,13 +782,13 @@ namespace OurWorld.World
                     linesTr = new[]
                     {
                         $"Selamlar komşu! {st} civarında hava mis gibi.",
-                        "Hamidiye'nin her sokağını ezbere bilirim, aradığın yer varsa sor!",
+                        "Çınarlı'nin her sokağını ezbere bilirim, aradığın yer varsa sor!",
                         "Akşam üstü Petrol Yolu'ndan yürüyüp çay içeceğiz."
                     };
                     linesEn = new[]
                     {
                         $"Hey neighbor! Great breeze down along {st}.",
-                        "I know every street in Hamidiye by heart!",
+                        "I know every street in Çınarlı by heart!",
                         "Taking an evening walk toward Petrol Yolu for tea."
                     };
                 }
@@ -817,7 +817,7 @@ namespace OurWorld.World
                     linesTr = new[]
                     {
                         $"{st} üzerinden kütüphaneye geçiyorum, sınavlar yaklaşıyor!",
-                        "Sultanbeyli Halk Kütüphanesi'nde ders çalışmak çok rahat.",
+                        "Kuzeyyaka Halk Kütüphanesi'nde ders çalışmak çok rahat.",
                         "Mevlana Ortaokulu tarafında arkadaşlar bekliyor!"
                     };
                     linesEn = StudentLinesEn;
@@ -844,7 +844,7 @@ namespace OurWorld.World
                     roleTr = "Mahalle Kuryesi";
                     roleEn = "Local Courier";
                     speed = 2.38f;
-                    linesTr = new[] { $"{st} teslimatına yetişiyorum, kolay gelsin!", "Hamidiye'nin her sokağına sıcak sipariş götürüyoruz!" };
+                    linesTr = new[] { $"{st} teslimatına yetişiyorum, kolay gelsin!", "Çınarlı'nin her sokağına sıcak sipariş götürüyoruz!" };
                     linesEn = CourierLinesEn;
                 }
                 else if (slot == 8)
@@ -854,7 +854,7 @@ namespace OurWorld.World
                     roleTr = "Temizlik Görevlisi";
                     roleEn = "Street Sweeper";
                     speed = 1.30f;
-                    linesTr = new[] { $"{st} kaldırımlarını tertemiz yaptık komşu!", "Hamidiye pırıl pırıl!" };
+                    linesTr = new[] { $"{st} kaldırımlarını tertemiz yaptık komşu!", "Çınarlı pırıl pırıl!" };
                     linesEn = SweeperLinesEn;
                 }
                 else
@@ -872,12 +872,12 @@ namespace OurWorld.World
             }
 
             // Extra neighborhood life right at the 5 real Google Maps Hamidiye landmarks (Mevlana School, Hacı Ömer Mosque, Library, Cafe!)
-            IReadOnlyList<HamidiyeFullStreetNetworkBuilder.LandmarkDto> lms = net.Landmarks;
+            IReadOnlyList<KuzeyyakaStreetNetworkBuilder.LandmarkDto> lms = net.Landmarks;
             if (lms != null)
             {
                 for (int i = 0; i < lms.Count; i++)
                 {
-                    HamidiyeFullStreetNetworkBuilder.LandmarkDto lm = lms[i];
+                    KuzeyyakaStreetNetworkBuilder.LandmarkDto lm = lms[i];
                     Vector3 p0 = new Vector3(lm.x - 9f, 0.08f, lm.z + 10.5f);
                     Vector3 p1 = new Vector3(lm.x + 9f, 0.08f, lm.z + 10.5f);
                     if (lm.kind == "school")

@@ -16,9 +16,9 @@ namespace OurWorld.World
     /// - 5 REAL Working Bank ATMs (AtmTerminalInteractable) across Kadıköy, Üsküdar, Beşiktaş, Galata & Sultanahmet.
     /// - 14 Living Strolling Istanbul Citizens with local Turkish greetings (distance-culled at 145m for 60 FPS).
     /// </summary>
-    public sealed class IstanbulLivingDistrictsPopulator : MonoBehaviour
+    public sealed class IslandLivingDistrictsPopulator : MonoBehaviour
     {
-        public static IstanbulLivingDistrictsPopulator Instance { get; private set; }
+        public static IslandLivingDistrictsPopulator Instance { get; private set; }
 
         private struct ShopSpec
         {
@@ -97,7 +97,7 @@ namespace OurWorld.World
             if (Instance != null) return;
             if (FindAnyObjectByType<PlayerModeController>() == null) return;
             GameObject go = new GameObject("OurWorld_IstanbulLivingDistricts");
-            go.AddComponent<IstanbulLivingDistrictsPopulator>();
+            go.AddComponent<IslandLivingDistrictsPopulator>();
         }
 
         private void Awake()
@@ -268,7 +268,7 @@ namespace OurWorld.World
 
         private static float SampleBridgeRoadY(float x, out float slopeDyDx)
         {
-            // Matches IstanbulSideExpansion Bosphorus Bridge: East ramp -555..-605 (0 -> 8.2), Center -605..-715 (8.2), West ramp -715..-765 (8.2 -> 0)
+            // Matches WestShoreIslandExpansion Bosphorus Bridge: East ramp -555..-605 (0 -> 8.2), Center -605..-715 (8.2), West ramp -715..-765 (8.2 -> 0)
             const float deckY = 8.42f;
             if (x > -555f || x < -765f) { slopeDyDx = 0f; return 0.10f; }
             if (x >= -605f)
@@ -500,11 +500,11 @@ namespace OurWorld.World
         {
             (string id, string bank, Vector3 pos, float yaw)[] atms =
             {
-                ("atm_istanbul_kadikoy",     "Kadıköy Boğa ATM",    new(-520f, 0f,  198f), -90f),
+                ("atm_istanbul_kadikoy",     "Yelkenli Boğa ATM",    new(-520f, 0f,  198f), -90f),
                 ("atm_istanbul_uskudar",     "Üsküdar Sahil ATM",   new(-522f, 0f, -162f), -90f),
-                ("atm_istanbul_besiktas",    "Beşiktaş Çarşı ATM",  new(-794f, 0f,   94f),  90f),
-                ("atm_istanbul_galata",      "Galata Beyoğlu ATM",  new(-824f, 0f,  186f), 180f),
-                ("atm_istanbul_sultanahmet", "Sultanahmet ATM",     new(-824f, 0f, -186f),   0f)
+                ("atm_istanbul_besiktas",    "Martı Limanı Çarşı ATM",  new(-794f, 0f,   94f),  90f),
+                ("atm_istanbul_galata",      "Gözcü Batı Çarşı ATM",  new(-824f, 0f,  186f), 180f),
+                ("atm_istanbul_sultanahmet", "Eski Meydan ATM",     new(-824f, 0f, -186f),   0f)
             };
 
             Transform root = new GameObject("Istanbul_BankATMs").transform;
@@ -539,35 +539,35 @@ namespace OurWorld.World
 
             (string name, Vector3 center, Vector3 axis, float span, string tr, string en, Color coat)[] citizens =
             {
-                ("Defne (Kadıköy)",    new(-522f, 0.08f,  206f), Vector3.forward, 10f, "Kadıköy Boğa'da arkadaşlarla buluşuyoruz!", "Meeting friends at Kadıköy Bull Square!", new(0.76f, 0.28f, 0.34f)),
-                ("Kaan (Kadıköy)",     new(-515f, 0.08f,  212f), Vector3.right,    8f, "Süpermarketten taze kahvaltılık aldım.", "Grabbed fresh groceries from the market.", new(0.18f, 0.34f, 0.56f)),
-                ("Selin (Moda)",       new(-548f, 0.08f,  276f), Vector3.forward, 12f, "Moda İskelesi'nde gün batımı bambaşka!", "Sunset at Moda Pier is unbeatable!", new(0.22f, 0.56f, 0.48f)),
+                ("Defne (Yelkenli)",    new(-522f, 0.08f,  206f), Vector3.forward, 10f, "Yelkenli Boğa'da arkadaşlarla buluşuyoruz!", "Meeting friends at Yelkenli Bull Square!", new(0.76f, 0.28f, 0.34f)),
+                ("Kaan (Yelkenli)",     new(-515f, 0.08f,  212f), Vector3.right,    8f, "Süpermarketten taze kahvaltılık aldım.", "Grabbed fresh groceries from the market.", new(0.18f, 0.34f, 0.56f)),
+                ("Selin (Moda)",       new(-548f, 0.08f,  276f), Vector3.forward, 12f, "Kumsal İskelesi'nde gün batımı bambaşka!", "Sunset at Kumsal Pier is unbeatable!", new(0.22f, 0.56f, 0.48f)),
                 ("Mert (Moda)",        new(-542f, 0.08f,  284f), Vector3.forward,  9f, "Moda Fırın'dan sıcak simit kokusu geliyor.", "Fresh simit smell from Moda Bakery!", new(0.42f, 0.34f, 0.26f)),
-                ("Hüseyin (Üsküdar)",  new(-552f, 0.08f, -168f), Vector3.forward, 14f, "Kız Kulesi'ne karşı çay gibisi yok.", "Nothing beats tea facing Maiden's Tower.", new(0.26f, 0.30f, 0.38f)),
-                ("Ayşe (Üsküdar)",     new(-544f, 0.08f, -174f), Vector3.forward, 11f, "Vapur birazdan iskeleye yanaşacak!", "The Bosphorus ferry is arriving soon!", new(0.66f, 0.44f, 0.24f)),
-                ("Emre (Beşiktaş)",    new(-800f, 0.08f,  102f), Vector3.forward, 12f, "Beşiktaş Çarşı'da kahvaltı zamanı!", "Breakfast time in Beşiktaş Bazaar!", new(0.14f, 0.16f, 0.18f)),
-                ("Zeynep (Beşiktaş)",  new(-812f, 0.08f,   96f), Vector3.forward, 10f, "Dolmabahçe Saat Kulesi harika görünüyor.", "Dolmabahçe Clock Tower looks amazing.", new(0.82f, 0.78f, 0.72f)),
-                ("Can (Galata)",       new(-848f, 0.08f,  196f), Vector3.forward, 14f, "İstiklal Tramvayı geliyor, kenara!", "Here comes the Istiklal Tram!", new(0.48f, 0.20f, 0.24f)),
-                ("Elif (Beyoğlu)",     new(-862f, 0.08f,  190f), Vector3.forward, 12f, "Galata Kulesi'nden tüm İstanbul görünüyor!", "You can see all of Istanbul from Galata!", new(0.24f, 0.42f, 0.58f)),
-                ("Mustafa (Sultanahmet)", new(-842f, 0.08f,-192f), Vector3.forward, 14f, "Tarihi Yarımada'ya hoş geldiniz!", "Welcome to the Historic Peninsula!", new(0.32f, 0.36f, 0.28f)),
-                ("Elena (Turist)",     new(-852f, 0.08f, -182f), Vector3.right,   10f, "Sultanahmet Camii'nin 6 minaresi muhteşem!", "The 6 minarets of Blue Mosque are stunning!", new(0.74f, 0.52f, 0.26f)),
-                ("Kemal Usta (Çarşı)", new(-932f, 0.08f, -195f), Vector3.right,   10f, "Buyurun Kapalıçarşı'ya, taze lokum ve halı var!", "Welcome to Grand Bazaar, fresh delight & carpets!", new(0.58f, 0.24f, 0.18f)),
+                ("Hüseyin (Sazlık İskelesi)",  new(-552f, 0.08f, -168f), Vector3.forward, 14f, "Fener Adacığı'ne karşı çay gibisi yok.", "Nothing beats tea facing Lantern Islet.", new(0.26f, 0.30f, 0.38f)),
+                ("Ayşe (Sazlık İskelesi)",     new(-544f, 0.08f, -174f), Vector3.forward, 11f, "Vapur birazdan iskeleye yanaşacak!", "The Göksu Strait ferry is arriving soon!", new(0.66f, 0.44f, 0.24f)),
+                ("Emre (Martı Limanı)",    new(-800f, 0.08f,  102f), Vector3.forward, 12f, "Martı Limanı Çarşı'da kahvaltı zamanı!", "Breakfast time in Martı Limanı Bazaar!", new(0.14f, 0.16f, 0.18f)),
+                ("Zeynep (Martı Limanı)",  new(-812f, 0.08f,   96f), Vector3.forward, 10f, "Sahil Sarayı Saat Kulesi harika görünüyor.", "Sahil Sarayı Clock Tower looks amazing.", new(0.82f, 0.78f, 0.72f)),
+                ("Can (Gözcü)",       new(-848f, 0.08f,  196f), Vector3.forward, 14f, "Tramvay Tramvayı geliyor, kenara!", "Here comes the Istiklal Tram!", new(0.48f, 0.20f, 0.24f)),
+                ("Elif (Batı Çarşı)",     new(-862f, 0.08f,  190f), Vector3.forward, 12f, "Gözcü Kulesi'nden tüm Kuzeyyaka Adası görünüyor!", "You can see all of Kuzeyyaka Island from Gözcü!", new(0.24f, 0.42f, 0.58f)),
+                ("Mustafa (Eski Meydan)", new(-842f, 0.08f,-192f), Vector3.forward, 14f, "Tarihi Yarımada'ya hoş geldiniz!", "Welcome to the Historic Peninsula!", new(0.32f, 0.36f, 0.28f)),
+                ("Elena (Turist)",     new(-852f, 0.08f, -182f), Vector3.right,   10f, "Eski Meydan Camii'nin 6 minaresi muhteşem!", "The 6 minarets of Blue Mosque are stunning!", new(0.74f, 0.52f, 0.26f)),
+                ("Kemal Usta (Çarşı)", new(-932f, 0.08f, -195f), Vector3.right,   10f, "Buyurun Kemerli Çarşı'ya, taze lokum ve halı var!", "Welcome to Arched Bazaar, fresh delight & carpets!", new(0.58f, 0.24f, 0.18f)),
                 ("Derya (Çarşı)",      new(-942f, 0.08f, -192f), Vector3.right,    8f, "Mozaik lambalar akşam çok güzel parlıyor.", "The mosaic lanterns glow beautifully!", new(0.28f, 0.50f, 0.56f)),
                 // Extra 14 neighborhood citizens so every avenue & square feels as bustling as Hamidiye!
                 ("Burak (Bahariye)",   new(-502f, 0.08f,  140f), Vector3.forward, 16f, "Bahariye'de akşam yürüyüşü harika.", "Evening walk on Bahariye Avenue is great.", new(0.22f, 0.32f, 0.44f)),
-                ("Ceren (Kadıköy)",    new(-492f, 0.08f,  218f), Vector3.forward, 14f, "Söğütlüçeşme'den metrobüse yetişiyorum!", "Catching the Metrobus at Söğütlüçeşme!", new(0.68f, 0.36f, 0.46f)),
+                ("Ceren (Yelkenli)",    new(-492f, 0.08f,  218f), Vector3.forward, 14f, "Söğütlüçeşme'den metrobüse yetişiyorum!", "Catching the Metrobus at Söğütlüçeşme!", new(0.68f, 0.36f, 0.46f)),
                 ("Tarık (Moda)",       new(-544f, 0.08f,  256f), Vector3.right,   10f, "Moda sahilinde gitar çalanlar toplanmış.", "Street musicians gathered at Moda shore.", new(0.34f, 0.46f, 0.32f)),
                 ("Nazlı (Moda)",       new(-516f, 0.08f,  288f), Vector3.forward, 12f, "Moda kedileri hep bankların üstünde uyuyor.", "Moda cats always nap on the benches.", new(0.78f, 0.58f, 0.28f)),
-                ("Osman (Üsküdar)",    new(-504f, 0.08f, -120f), Vector3.forward, 16f, "Üsküdar çarşısı bugün çok canlı.", "Üsküdar bazaar is super lively today.", new(0.28f, 0.34f, 0.42f)),
-                ("Fatma (Salacak)",    new(-560f, 0.08f, -145f), Vector3.forward, 14f, "Boğaz rüzgarı bugün mis gibi esiyor.", "The Bosphorus breeze feels wonderful today.", new(0.56f, 0.32f, 0.38f)),
-                ("Kerem (Beşiktaş)",   new(-828f, 0.08f,   64f), Vector3.forward, 16f, "Barbaros Bulvarı'ndan sahile iniyorum.", "Heading down Barbaros Blvd to the shore.", new(0.18f, 0.20f, 0.24f)),
-                ("İrem (Beşiktaş)",    new(-796f, 0.08f,  124f), Vector3.forward, 12f, "Beşiktaş iskelesinden Kadıköy vapuru kalkıyor!", "Kadıköy ferry is departing Beşiktaş pier!", new(0.62f, 0.26f, 0.28f)),
-                ("Arda (Galata)",      new(-844f, 0.08f,  226f), Vector3.right,   12f, "Galata sokakları fotoğraf çekmek için harika.", "Galata streets are amazing for photography.", new(0.30f, 0.38f, 0.48f)),
-                ("Sude (Beyoğlu)",     new(-882f, 0.08f,  188f), Vector3.forward, 14f, "İstiklal'de sıcak kestane kokusu var!", "Smells like roasted chestnuts on Istiklal!", new(0.72f, 0.28f, 0.24f)),
-                ("Yusuf (Sultanahmet)",new(-822f, 0.08f, -152f), Vector3.forward, 14f, "Divanyolu'nda tarih her köşede yaşıyor.", "History lives on every corner of Divanyolu.", new(0.38f, 0.34f, 0.26f)),
-                ("Aylin (Sultanahmet)",new(-868f, 0.08f, -238f), Vector3.right,   12f, "Kennedy Sahili'nden Marmara görünüyor.", "You can see the Marmara from Kennedy Shore.", new(0.26f, 0.48f, 0.52f)),
-                ("Hakan (Kapalıçarşı)",new(-924f, 0.08f, -178f), Vector3.right,   10f, "Nuruosmaniye Kapısı'ndan içeri buyurun!", "Step right in through Nuruosmaniye Gate!", new(0.46f, 0.28f, 0.20f)),
-                ("Merve (Beyazıt)",    new(-912f, 0.08f, -110f), Vector3.forward, 14f, "Sahaflar ve Kapalıçarşı her gün dopdolu.", "Book bazaar and Grand Bazaar are bustling daily.", new(0.52f, 0.38f, 0.58f))
+                ("Osman (Sazlık İskelesi)",    new(-504f, 0.08f, -120f), Vector3.forward, 16f, "Sazlık İskelesi çarşısı bugün çok canlı.", "Sazlık İskelesi bazaar is super lively today.", new(0.28f, 0.34f, 0.42f)),
+                ("Fatma (Salacak)",    new(-560f, 0.08f, -145f), Vector3.forward, 14f, "Boğaz rüzgarı bugün mis gibi esiyor.", "The Göksu Strait breeze feels wonderful today.", new(0.56f, 0.32f, 0.38f)),
+                ("Kerem (Martı Limanı)",   new(-828f, 0.08f,   64f), Vector3.forward, 16f, "Barbaros Bulvarı'ndan sahile iniyorum.", "Heading down Barbaros Blvd to the shore.", new(0.18f, 0.20f, 0.24f)),
+                ("İrem (Martı Limanı)",    new(-796f, 0.08f,  124f), Vector3.forward, 12f, "Martı Limanı iskelesinden Yelkenli vapuru kalkıyor!", "Yelkenli ferry is departing Martı Limanı pier!", new(0.62f, 0.26f, 0.28f)),
+                ("Arda (Gözcü)",      new(-844f, 0.08f,  226f), Vector3.right,   12f, "Gözcü sokakları fotoğraf çekmek için harika.", "Gözcü streets are amazing for photography.", new(0.30f, 0.38f, 0.48f)),
+                ("Sude (Batı Çarşı)",     new(-882f, 0.08f,  188f), Vector3.forward, 14f, "Tramvay'de sıcak kestane kokusu var!", "Smells like roasted chestnuts on Istiklal!", new(0.72f, 0.28f, 0.24f)),
+                ("Yusuf (Eski Meydan)",new(-822f, 0.08f, -152f), Vector3.forward, 14f, "Divanyolu'nda tarih her köşede yaşıyor.", "History lives on every corner of Divanyolu.", new(0.38f, 0.34f, 0.26f)),
+                ("Aylin (Eski Meydan)",new(-868f, 0.08f, -238f), Vector3.right,   12f, "Kennedy Sahili'nden Marmara görünüyor.", "You can see the Marmara from Kennedy Shore.", new(0.26f, 0.48f, 0.52f)),
+                ("Hakan (Kemerli Çarşı)",new(-924f, 0.08f, -178f), Vector3.right,   10f, "Nuruosmaniye Kapısı'ndan içeri buyurun!", "Step right in through Nuruosmaniye Gate!", new(0.46f, 0.28f, 0.20f)),
+                ("Merve (Beyazıt)",    new(-912f, 0.08f, -110f), Vector3.forward, 14f, "Sahaflar ve Kemerli Çarşı her gün dopdolu.", "Book bazaar and Arched Bazaar are bustling daily.", new(0.52f, 0.38f, 0.58f))
             };
 
             Transform root = new GameObject("Istanbul_LivingCitizens").transform;
@@ -905,20 +905,20 @@ namespace OurWorld.World
 
             (string name, Vector3 pos, Color fur)[] cats =
             {
-                ("Tombili (Kadıköy)",    new(-526f, 0.14f,  208f), new(0.84f, 0.56f, 0.28f)),
-                ("Mırmır (Kadıköy)",     new(-508f, 0.14f,  198f), new(0.28f, 0.28f, 0.30f)),
+                ("Tombili (Yelkenli)",    new(-526f, 0.14f,  208f), new(0.84f, 0.56f, 0.28f)),
+                ("Mırmır (Yelkenli)",     new(-508f, 0.14f,  198f), new(0.28f, 0.28f, 0.30f)),
                 ("Moda Tekiri",          new(-550f, 0.24f,  278f), new(0.68f, 0.58f, 0.46f)),
                 ("Pati (Moda)",          new(-532f, 0.14f,  266f), new(0.92f, 0.90f, 0.86f)),
                 ("Salacak Sarmanı",      new(-556f, 0.24f, -166f), new(0.90f, 0.58f, 0.22f)),
-                ("Kızkulesi (Üsküdar)",  new(-544f, 0.14f, -176f), new(0.86f, 0.84f, 0.80f)),
+                ("Kızkulesi (Sazlık İskelesi)",  new(-544f, 0.14f, -176f), new(0.86f, 0.84f, 0.80f)),
                 ("Kartal Kedi",          new(-802f, 0.16f,   98f), new(0.18f, 0.18f, 0.20f)),
-                ("Çarşı (Beşiktaş)",     new(-824f, 0.14f,  112f), new(0.76f, 0.52f, 0.30f)),
-                ("Galata Beyazı",        new(-852f, 0.16f,  192f), new(0.95f, 0.94f, 0.92f)),
-                ("İstiklal (Beyoğlu)",   new(-832f, 0.14f,  222f), new(0.62f, 0.44f, 0.30f)),
-                ("Gli (Sultanahmet)",    new(-844f, 0.16f, -196f), new(0.58f, 0.52f, 0.46f)),
+                ("Çarşı (Martı Limanı)",     new(-824f, 0.14f,  112f), new(0.76f, 0.52f, 0.30f)),
+                ("Gözcü Beyazı",        new(-852f, 0.16f,  192f), new(0.95f, 0.94f, 0.92f)),
+                ("Tramvay (Batı Çarşı)",   new(-832f, 0.14f,  222f), new(0.62f, 0.44f, 0.30f)),
+                ("Gli (Eski Meydan)",    new(-844f, 0.16f, -196f), new(0.58f, 0.52f, 0.46f)),
                 ("Ayasofya",             new(-830f, 0.14f, -166f), new(0.88f, 0.62f, 0.28f)),
-                ("Lokum (Kapalıçarşı)",  new(-930f, 0.16f, -194f), new(0.86f, 0.72f, 0.54f)),
-                ("Çaycı (Kapalıçarşı)",  new(-942f, 0.16f, -196f), new(0.32f, 0.26f, 0.22f))
+                ("Lokum (Kemerli Çarşı)",  new(-930f, 0.16f, -194f), new(0.86f, 0.72f, 0.54f)),
+                ("Çaycı (Kemerli Çarşı)",  new(-942f, 0.16f, -196f), new(0.32f, 0.26f, 0.22f))
             };
 
             for (int i = 0; i < cats.Length; i++)

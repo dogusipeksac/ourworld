@@ -80,14 +80,14 @@ namespace OurWorld.World
             "Maşallah balıklar çok taze! İki porsiyon sarar mısın Reis?",
             "Göletten yeni mi çıktı bunlar? Akşama tava yapalım!",
             "Mis gibi taze balık! Bir tane seçip alayım hemen.",
-            "Sultanbeyli Balıkçısı'nın balığı bambaşka, ellerine sağlık!"
+            "Kuzeyyaka Balıkçısı'nın balığı bambaşka, ellerine sağlık!"
         };
 
         private static readonly string[] BuyLinesEn =
         {
             "These fish look super fresh! Wrap one up for me, captain!",
             "Freshly caught from the lake? Perfect for dinner tonight!",
-            "Nothing beats fresh local fish from Sultanbeyli Fishmonger!",
+            "Nothing beats fresh local fish from Kuzeyyaka Fishmonger!",
             "Looks delicious! I'll take one right away!"
         };
 
@@ -177,7 +177,7 @@ namespace OurWorld.World
             // Illuminated sign header
             Box("SignBoard", _shopRoot, new Vector3(0f, 3.45f, 1.85f), new Vector3(6.6f, 0.72f, 0.22f), navyMat, col: false);
             Box("SignStrip", _shopRoot, new Vector3(0f, 3.06f, 1.94f), new Vector3(6.4f, 0.07f, 0.08f), glowMat, col: false);
-            CreateSign("SULTANBEYLİ BALIKÇISI · TAZE BALIK", _shopRoot, new Vector3(0f, 3.46f, 2.02f), Quaternion.Euler(0f, 180f, 0f), 0.055f, Color.white);
+            CreateSign("KUZEYYAKA BALIKÇISI · TAZE BALIK", _shopRoot, new Vector3(0f, 3.46f, 2.02f), Quaternion.Euler(0f, 180f, 0f), 0.055f, Color.white);
 
             // Slanted Stainless-Steel & Crushed-Ice Fish Display Counter (Front!)
             GameObject counter = Box("FishCounterBase", _shopRoot, new Vector3(0f, 0.52f, 1.05f), new Vector3(4.8f, 0.98f, 1.25f), whiteMat, col: true);
@@ -195,8 +195,8 @@ namespace OurWorld.World
             InteractableTrigger trig = counter.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, "fishmonger_shop_counter", "ui.btn.interact", 3.4f);
             trig.SetCustomPrompt(
-                "Sultanbeyli Balıkçısı · Balık Ver & Kazanç Topla",
-                "Sultanbeyli Fishmonger · Deliver Fish & Collect Earnings");
+                "Kuzeyyaka Balıkçısı · Balık Ver & Kazanç Topla",
+                "Kuzeyyaka Fishmonger · Deliver Fish & Collect Earnings");
 
             // Spawn Fishmonger NPC (Reis Hasan) standing behind the iced counter
             ProceduralHumanoid tpl = PlayerModeController.Instance?.FootController?.Humanoid;
@@ -442,7 +442,7 @@ namespace OurWorld.World
 
             bool en = LocalizationService.IsEnglish;
             PlayerModeController.Instance?.RaiseStatusMessage(en
-                ? $"Delivered {count} fish to Sultanbeyli Fishmonger! Customers will buy them for ~{retailVal} ₺ (+35% bonus)!"
+                ? $"Delivered {count} fish to Kuzeyyaka Fishmonger! Customers will buy them for ~{retailVal} ₺ (+35% bonus)!"
                 : $"{count} balık tezgaha dizildi! Müşteriler aldıkça ~{retailVal} ₺ (%35 kârlı) kasada birikecek!");
             RefreshUi();
         }
@@ -480,7 +480,7 @@ namespace OurWorld.World
 
             bool en = LocalizationService.IsEnglish;
             PlayerModeController.Instance?.RaiseStatusMessage(en
-                ? $"Collected +{payout} ₺ from Sultanbeyli Fishmonger register!"
+                ? $"Collected +{payout} ₺ from Kuzeyyaka Fishmonger register!"
                 : $"Balıkçı kasasından +{payout} ₺ satış geliri toplandı!");
             RefreshUi();
         }
@@ -554,7 +554,7 @@ namespace OurWorld.World
             vlg.childForceExpandWidth = true;
             vlg.childForceExpandHeight = false;
 
-            _titleText = MakeLabel(_modalRoot.transform, "SULTANBEYLİ BALIKÇISI · REİS HASAN", 30, FontStyle.Bold, new Color(0.56f, 0.92f, 1f), 44f);
+            _titleText = MakeLabel(_modalRoot.transform, "KUZEYYAKA BALIKÇISI · REİS HASAN", 30, FontStyle.Bold, new Color(0.56f, 0.92f, 1f), 44f);
             _playerFishText = MakeLabel(_modalRoot.transform, "", 22, FontStyle.Bold, Color.white, 34f);
             _shopStockText  = MakeLabel(_modalRoot.transform, "", 21, FontStyle.Normal, new Color(0.80f, 0.92f, 0.98f), 32f);
             _pendingCashText = MakeLabel(_modalRoot.transform, "", 24, FontStyle.Bold, new Color(0.42f, 0.96f, 0.68f), 36f);
@@ -577,7 +577,7 @@ namespace OurWorld.World
             int invVal = d != null ? Mathf.Max(invCount * 45, d.invFishTotalValue) : 0;
             int retailEst = Mathf.RoundToInt(invVal * ConsignmentBonusMul);
 
-            _titleText.text = en ? "SULTANBEYLI FISHMONGER · CAPTAIN HASAN" : "SULTANBEYLİ BALIKÇISI · REİS HASAN";
+            _titleText.text = en ? "SULTANBEYLI FISHMONGER · CAPTAIN HASAN" : "KUZEYYAKA BALIKÇISI · REİS HASAN";
             _playerFishText.text = en
                 ? $"🐟 Your Caught Fish: {invCount}  (Base Value: {invVal} ₺)"
                 : $"🐟 Tuttuğun Balıklar: {invCount} adet  (Toptan Değer: {invVal} ₺)";

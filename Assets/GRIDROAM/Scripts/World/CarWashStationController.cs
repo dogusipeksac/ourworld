@@ -100,8 +100,8 @@ namespace OurWorld.World
 
             GameFeelAudio.PlayUiClick();
             player.RaiseStatusMessage(IsEn
-                ? "Aydos Car Wash started! Active Foam & High-Pressure Brushes..."
-                : "Aydos Oto Yıkama başladı! Köpük, Dönen Fırçalar & Tazyikli Su...");
+                ? "Çamtepe Car Wash started! Active Foam & High-Pressure Brushes..."
+                : "Çamtepe Oto Yıkama başladı! Köpük, Dönen Fırçalar & Tazyikli Su...");
         }
 
         private void Update()

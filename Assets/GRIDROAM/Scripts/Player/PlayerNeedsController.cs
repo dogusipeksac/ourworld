@@ -550,7 +550,7 @@ namespace OurWorld.Player
             PlayerShoppingCart.ConfiscateBySecurity(mode);
             TownPedestrian.CalmAllAngryCitizens();
             LivingNeighborhoodPopulator.CalmAllAngryNpcs();
-            IstanbulDiverseCitizensPopulator.CalmAllHostileCitizens();
+            IslandCitizensPopulator.CalmAllHostileCitizens();
             PoliceWantedSystem.Instance?.ClearWantedQuietly();
             bool knockedOutInMissionFight = MissionManager.Instance != null &&
                                             MissionManager.Instance.CurrentStep != null &&
@@ -561,8 +561,8 @@ namespace OurWorld.Player
             NeighborhoodConsequenceSystem.CoolDownHeatOnRecovery();
 
             string koMsg = string.IsNullOrEmpty(attackerName)
-                ? (en ? "😵 You were knocked out! Taking you to Hamidiye Clinic..." : "😵 Bayıldın! Hamidiye Sağlık Ocağı'na kaldırılıyorsun...")
-                : (en ? $"😵 {attackerName} knocked you out! Heading to Hamidiye Clinic..." : $"😵 {attackerName} seni yere serdi! Hamidiye Sağlık Ocağı'na kaldırılıyorsun...");
+                ? (en ? "😵 You were knocked out! Taking you to Çınarlı Clinic..." : "😵 Bayıldın! Çınarlı Sağlık Ocağı'na kaldırılıyorsun...")
+                : (en ? $"😵 {attackerName} knocked you out! Heading to Çınarlı Clinic..." : $"😵 {attackerName} seni yere serdi! Çınarlı Sağlık Ocağı'na kaldırılıyorsun...");
             OnNeedsMessage?.Invoke(koMsg);
 
             yield return new WaitForSecondsRealtime(1.55f);
@@ -761,7 +761,7 @@ namespace OurWorld.Player
             SetHealth(100f, 100f - _health);
             TownPedestrian.CalmAllAngryCitizens();
             LivingNeighborhoodPopulator.CalmAllAngryNpcs();
-            IstanbulDiverseCitizensPopulator.CalmAllHostileCitizens();
+            IslandCitizensPopulator.CalmAllHostileCitizens();
             PoliceWantedSystem.Instance?.ClearWantedQuietly();
             HamidiyeMallInteractionHandler.CalmAllShoppers();
             WorldExpansionAndFarmBuilder.CalmShepherdDog();

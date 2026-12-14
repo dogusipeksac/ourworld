@@ -372,8 +372,8 @@ namespace OurWorld.Editor.Tests
         {
             Assert.IsTrue(OurWorld.World.PoliceWantedSystem.PoliceSystemEnabled, "Soft Wanted Traffic Patrol must be enabled");
             Assert.AreEqual(3, OurWorld.World.PoliceWantedSystem.MaxWantedStars, "Compact mobile Wanted Stars should be capped at 3");
-            Assert.AreEqual(3, SultanbeyliGtaChainController.ChainMissionIds.Length, "Sultanbeyli GTA chain must expose 3 missions");
-            Assert.AreEqual(6, SultanbeyliGtaChainController.AllStoryChainIds.Length, "Sultanbeyli extended realistic story chain must expose 6 missions (Act I + Act II)");
+            Assert.AreEqual(3, KuzeyyakaStoryChainController.ChainMissionIds.Length, "Sultanbeyli GTA chain must expose 3 missions");
+            Assert.AreEqual(6, KuzeyyakaStoryChainController.AllStoryChainIds.Length, "Sultanbeyli extended realistic story chain must expose 6 missions (Act I + Act II)");
             Assert.AreEqual(4, OurWorld.Jobs.JobManager.MaxShiftsPerJobInWindow);
             Assert.AreEqual(1500, OurWorld.Jobs.JobManager.MaxSideJobCashInWindowTl);
 
@@ -381,7 +381,7 @@ namespace OurWorld.Editor.Tests
             {
                 sultanbeyliChainInitialized = true,
                 savedInFreeRoam = false,
-                savedActiveMissionId = SultanbeyliGtaChainController.Mission2Id,
+                savedActiveMissionId = KuzeyyakaStoryChainController.Mission2Id,
                 sideJobWindowStartPlaySec = 120f,
                 sideJobWindowEarnedTl = 410,
                 taxiShiftsInWindow = 2
@@ -391,7 +391,7 @@ namespace OurWorld.Editor.Tests
             Assert.IsNotNull(dst);
             Assert.IsTrue(dst.sultanbeyliChainInitialized);
             Assert.IsFalse(dst.savedInFreeRoam);
-            Assert.AreEqual(SultanbeyliGtaChainController.Mission2Id, dst.savedActiveMissionId);
+            Assert.AreEqual(KuzeyyakaStoryChainController.Mission2Id, dst.savedActiveMissionId);
             Assert.AreEqual(410, dst.sideJobWindowEarnedTl);
             Assert.AreEqual(2, dst.taxiShiftsInWindow);
         }

@@ -889,25 +889,25 @@ namespace OurWorld.World
             Transform envRoot = new GameObject("ValleyGroundAndAydosHills").transform;
             envRoot.SetParent(transform, false);
 
-            // Walkable lush valley ground split cleanly around Sultanbeyli Lake (X:-222..-174, Z:-18..+18),
-            // Atlas AVM's B1 Garage (X:-135..-90, Z:-52..-12), Paşaköy Marina Cove (X:-430..-358, Z:-416..-372),
-            // AND the Bosphorus Strait (X:-745..-575, Z:-440..+440) so players can truly splash in and swim!
+            // Walkable island core ground strictly inside the rounded island oval (zero rectangular corner poke-outs;
+            // IslandDesertedOceanBuilder's curved grass+beach mesh seamlessly fills the outer rounded coastline!),
+            // split cleanly around Zümrüt Lake (X:-222..-174, Z:-18..+18),
+            // Kuzey Plaza B1 Garage (X:-135..-90, Z:-52..-12), Mercan Cove (X:-430..-358, Z:-416..-372),
+            // AND Göksu Strait (X:-745..-575) which opens straight into the surrounding ocean!
             (string name, Vector3 pos, Vector3 size)[] valleySlabs =
             {
-                ("ExpandedValleyFloor_EastFar",        new Vector3(  468.0f, -0.545f, -100f), new Vector3(1116f, 1.0f, 2000f)),
-                ("ExpandedValleyFloor_MallWest",       new Vector3( -154.5f, -0.545f, -100f), new Vector3(  39f, 1.0f, 2000f)),
-                ("ExpandedValleyFloor_MallNorth",      new Vector3( -112.5f, -0.545f,  444f), new Vector3(  45f, 1.0f,  912f)),
-                ("ExpandedValleyFloor_MallSouth",      new Vector3( -112.5f, -0.545f, -576f), new Vector3(  45f, 1.0f, 1048f)),
-                ("ExpandedValleyFloor_North",          new Vector3( -198.0f, -0.545f,  459f), new Vector3(  48f, 1.0f,  882f)),
-                ("ExpandedValleyFloor_South",          new Vector3( -198.0f, -0.545f, -559f), new Vector3(  48f, 1.0f, 1082f)),
-                // West of Sultanbeyli Lake, cleanly split around Paşaköy Cove & the Bosphorus Strait:
-                ("ExpandedValleyFloor_WestOfLake",     new Vector3( -290.0f, -0.545f, -100f), new Vector3( 136f, 1.0f, 2000f)),
-                ("ExpandedValleyFloor_PasakoyNorth",   new Vector3( -394.0f, -0.545f,  264f), new Vector3(  72f, 1.0f, 1272f)),
-                ("ExpandedValleyFloor_PasakoySouth",   new Vector3( -394.0f, -0.545f, -758f), new Vector3(  72f, 1.0f,  684f)),
-                ("ExpandedValleyFloor_AsiaShore",      new Vector3( -502.5f, -0.545f, -100f), new Vector3( 145f, 1.0f, 2000f)),
-                ("ExpandedValleyFloor_BosphorusNorth", new Vector3( -660.0f, -0.545f,  670f), new Vector3( 170f, 1.0f,  460f)),
-                ("ExpandedValleyFloor_BosphorusSouth", new Vector3( -660.0f, -0.545f, -770f), new Vector3( 170f, 1.0f,  660f)),
-                ("ExpandedValleyFloor_EuropeWest",     new Vector3(-1033.5f, -0.545f, -100f), new Vector3( 577f, 1.0f, 2000f))
+                ("ExpandedValleyFloor_EastFar",        new Vector3(  165.0f, -0.545f,    0f), new Vector3(510f, 1.0f, 750f)),
+                ("ExpandedValleyFloor_MallWest",       new Vector3( -154.5f, -0.545f,    0f), new Vector3( 39f, 1.0f, 840f)),
+                ("ExpandedValleyFloor_MallNorth",      new Vector3( -112.5f, -0.545f,  204f), new Vector3( 45f, 1.0f, 432f)),
+                ("ExpandedValleyFloor_MallSouth",      new Vector3( -112.5f, -0.545f, -236f), new Vector3( 45f, 1.0f, 368f)),
+                ("ExpandedValleyFloor_North",          new Vector3( -198.0f, -0.545f,  219f), new Vector3( 48f, 1.0f, 402f)),
+                ("ExpandedValleyFloor_South",          new Vector3( -198.0f, -0.545f, -219f), new Vector3( 48f, 1.0f, 402f)),
+                // West of Zümrüt Lake, cleanly split around Mercan Cove & Göksu Strait:
+                ("ExpandedValleyFloor_WestOfLake",     new Vector3( -290.0f, -0.545f,    0f), new Vector3(136f, 1.0f, 840f)),
+                ("ExpandedValleyFloor_PasakoyNorth",   new Vector3( -394.0f, -0.545f,   24f), new Vector3( 72f, 1.0f, 792f)),
+                ("ExpandedValleyFloor_PasakoySouth",   new Vector3( -394.0f, -0.545f, -420f), new Vector3( 72f, 1.0f,   8f)),
+                ("ExpandedValleyFloor_AsiaShore",      new Vector3( -502.5f, -0.545f,    0f), new Vector3(145f, 1.0f, 840f)),
+                ("ExpandedValleyFloor_EuropeWest",     new Vector3( -870.0f, -0.545f,    0f), new Vector3(250f, 1.0f, 700f))
             };
             for (int s = 0; s < valleySlabs.Length; s++)
             {
@@ -927,77 +927,14 @@ namespace OurWorld.World
                 new Vector3(76f, 0.50f, 48f), _sandShoreMat, collider: true);
             pasakoyBed.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 
-            // 3 sculpted organic Anatolian mountain-ridge meshes reused across all 28 horizon hills!
-            Mesh[] hillMeshes =
-            {
-                BuildOrganicMountainMesh(101),
-                BuildOrganicMountainMesh(202),
-                BuildOrganicMountainMesh(303)
-            };
+            // Island mode: distant horizon mountain rings are intentionally omitted so the 360-degree horizon
+            // around the island (X:-1005..+455, Z:-440..+440) is open, deserted ocean (built by IslandDesertedOceanBuilder).
 
-            // 28 layered rolling sunlit Aydos Mountain Ridges encircling the 360-degree horizon safely OUTSIDE
-            // the full 1:1 Google Maps Hamidiye Mahallesi perimeter (~960-1120m)!
-            System.Random rng = new System.Random(1453);
-            for (int i = 0; i < 28; i++)
-            {
-                float angle = (i / 28f) * Mathf.PI * 2f + (float)(rng.NextDouble() * 0.12 - 0.06);
-                bool outer = (i % 2) == 1;
-                float dist = outer ? 1055f + (float)rng.NextDouble() * 68f : 965f + (float)rng.NextDouble() * 52f;
-                float hx = Mathf.Cos(angle) * dist - 80f;
-                float hz = Mathf.Sin(angle) * dist - 180f;
-                // Push western horizon hills safely beyond the Istanbul European Side expansion (X: -500..-960)!
-                if (hx < -420f) hx -= 520f;
-                float radiusX = 128f + (float)rng.NextDouble() * 52f;
-                float radiusZ = 114f + (float)rng.NextDouble() * 48f;
-                float height = outer ? (84f + (float)rng.NextDouble() * 48f) : (48f + (float)rng.NextDouble() * 28f);
-
-                // Keep Aydos horizon slopes & hilltop pines completely clear of Aydos Shooting Range (X:64..140, Z:-342..-200)
-                float hillFootprint = Mathf.Max(radiusX, radiusZ) + 22f;
-                for (int push = 0; push < 6; push++)
-                {
-                    float cx = Mathf.Clamp(hx, 64f, 140f);
-                    float cz = Mathf.Clamp(hz, -342f, -200f);
-                    float dx = hx - cx;
-                    float dz = hz - cz;
-                    if (dx * dx + dz * dz >= hillFootprint * hillFootprint) break;
-                    dist += 40f;
-                    hx = Mathf.Cos(angle) * dist;
-                    hz = Mathf.Sin(angle) * dist;
-                }
-
-                GameObject hill = new GameObject($"AydosHill_{i:00}");
-                hill.transform.SetParent(envRoot, false);
-                hill.transform.position = new Vector3(hx, -2.0f, hz);
-                hill.transform.rotation = Quaternion.Euler(0f, (float)(rng.NextDouble() * 360.0), 0f);
-                hill.transform.localScale = new Vector3(radiusX, height, radiusZ);
-                hill.AddComponent<MeshFilter>().sharedMesh = hillMeshes[i % hillMeshes.Length];
-                MeshRenderer hr = hill.AddComponent<MeshRenderer>();
-                hr.sharedMaterial = outer ? _hillFarMat : _hillNearMat;
-                hr.shadowCastingMode = ShadowCastingMode.Off;
-                hr.receiveShadows = false;
-                hr.reflectionProbeUsage = ReflectionProbeUsage.Off;
-                hr.lightProbeUsage = LightProbeUsage.Off;
-
-                // Hilltop cypress & pine forest silhouettes on inner hills for rich Istanbul Aydos skyline!
-                if (!outer)
-                {
-                    for (int t = 0; t < 6; t++)
-                    {
-                        float ta = (t / 6f) * Mathf.PI * 2f + (float)rng.NextDouble() * 0.6f;
-                        float tr = 8f + (float)rng.NextDouble() * 22f;
-                        float ox = Mathf.Cos(ta) * tr;
-                        float oz = Mathf.Sin(ta) * tr;
-                        float treeY = Mathf.Lerp(height * 0.72f, height * 0.36f, tr / 34f);
-                        SpawnPineTree(envRoot, new Vector3(hx + ox, treeY, hz + oz), 1.6f + (float)rng.NextDouble() * 1.0f);
-                    }
-                }
-            }
-
-            // Ensure main camera far clip plane comfortably clears the outer Aydos Hills across the full 1:1 Hamidiye valley
+            // Ensure main camera far clip plane comfortably shows the wide deserted ocean horizon
             Camera mainCam = Camera.main;
-            if (mainCam != null && mainCam.farClipPlane < 1280f)
+            if (mainCam != null && mainCam.farClipPlane < 1850f)
             {
-                mainCam.farClipPlane = 1280f;
+                mainCam.farClipPlane = 1850f;
             }
         }
 
@@ -1741,7 +1678,7 @@ namespace OurWorld.World
             lakeRoot.gameObject.AddComponent<LakeScenery>().Build();
             lakeRoot.gameObject.AddComponent<LakeFishSchool>();
             FishmongerShopSystem.EnsureInstance();
-            IstanbulLivingTaxiSystem.EnsureInstance();
+            IslandTaxiSystem.EnsureInstance();
             MultiStoryHouseInteriorSystem.EnsureInstance();
             // Register real deep swimmable WaterZone matching the -3.50m lakebed & LakeWater surface (y=+0.08m)
             WaterZone lakeWaterZone = lakeRoot.gameObject.AddComponent<WaterZone>();
@@ -1765,7 +1702,7 @@ namespace OurWorld.World
             ramp.AddComponent<BoxCollider>().size = new Vector3(2.24f,.14f,4.2f);
             SpawnFarmLantern(lakeRoot, new Vector3(-182.2f, 0.44f,  1.8f));
             SpawnFarmLantern(lakeRoot, new Vector3(-182.2f, 0.44f, -1.8f));
-            CreateWorldSign(lakeRoot, "SULTANBEYLİ GÖLETİ", new Vector3(-166f, 0f, 4.8f), -90f, _woodTimberMat, new Color(0.14f, 0.56f, 0.68f));
+            CreateWorldSign(lakeRoot, "KUZEYYAKA GÖLETİ", new Vector3(-166f, 0f, 4.8f), -90f, _woodTimberMat, new Color(0.14f, 0.56f, 0.68f));
 
             // 3 Rigged & Skeletal-Animated Swimming Pond Ducks (Blender MCP OW_PondDuck FBX!)
             for (int d = 0; d < 3; d++)
@@ -1848,7 +1785,7 @@ namespace OurWorld.World
 
             // Scenic directional guideposts on Selman Sokağı pointing East to Aydos Farm & West to Lake!
             CreateWorldSign(beautyRoot, "AYDOS ÇİFTLİĞİ →", new Vector3(106f, 0f, 5.8f), 0f, _woodTimberMat, new Color(0.20f, 0.62f, 0.34f));
-            CreateWorldSign(beautyRoot, "← SULTANBEYLİ GÖLETİ", new Vector3(-106f, 0f, 5.8f), 0f, _woodTimberMat, new Color(0.14f, 0.56f, 0.68f));
+            CreateWorldSign(beautyRoot, "← KUZEYYAKA GÖLETİ", new Vector3(-106f, 0f, 5.8f), 0f, _woodTimberMat, new Color(0.14f, 0.56f, 0.68f));
 
             // Colorful flowerbeds & spring blossom trees near Sports Courts & Mosque approach
             SpawnFlowerBed(beautyRoot, new Vector3(-28f, 0.02f, -26.5f), 0f);
@@ -1934,7 +1871,7 @@ namespace OurWorld.World
             GameObject fbx = OurWorldModelLibrary.InstantiateModel("OW_AydosPineTree", parent, pos, Quaternion.Euler(0f, yaw, 0f));
             if (fbx != null)
             {
-                fbx.name = "AydosPine";
+                fbx.name = "ÇamtepePine";
                 fbx.transform.localScale = Vector3.one * (scale * 0.95f);
                 return;
             }
@@ -1955,7 +1892,7 @@ namespace OurWorld.World
             GameObject fbx = OurWorldModelLibrary.InstantiateModel(model, parent, pos, Quaternion.Euler(0f, yaw, 0f));
             if (fbx != null)
             {
-                fbx.name = model == "OW_CypressTree" ? "IstanbulCypress" : "IstanbulPlaneTree";
+                fbx.name = model == "OW_CypressTree" ? "Kuzeyyaka IslandCypress" : "Kuzeyyaka IslandPlaneTree";
                 fbx.transform.localScale = Vector3.one * (scale * 0.92f);
                 return;
             }

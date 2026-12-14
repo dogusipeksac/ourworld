@@ -665,7 +665,7 @@ namespace OurWorld.UI
 
             if (_mapChainMissionPin != null)
             {
-                if (SultanbeyliGtaChainController.TryGetAvailableMissionMarker(
+                if (KuzeyyakaStoryChainController.TryGetAvailableMissionMarker(
                         out Vector3 mPos, out _, out _, out _, out _, out int mReward))
                 {
                     if (!_mapChainMissionPin.gameObject.activeSelf) _mapChainMissionPin.gameObject.SetActive(true);
@@ -694,9 +694,9 @@ namespace OurWorld.UI
             // Clickable landmark badges directly on the Phone Map (covers all runtime-added regions!)
             (string tr, string en, Vector3 pos, Color col)[] landmarks =
             {
-                ("Atlas AVM",  "Atlas Mall",   new Vector3(-116f, 0.2f, -58f), new Color(0.97f, 0.75f, 0.24f)),
+                ("Kuzey Plaza AVM",  "Kuzey Plaza Mall",   new Vector3(-116f, 0.2f, -58f), new Color(0.97f, 0.75f, 0.24f)),
                 ("Oto Galeri", "Auto Gallery", new Vector3(-115f, 0.2f,  56f), new Color(0.24f, 0.90f, 0.84f)),
-                ("Çiftlik",    "Aydos Farm",   new Vector3( 148f, 0.2f,   0f), new Color(0.32f, 0.80f, 0.44f)),
+                ("Çiftlik",    "Çamtepe Farm",   new Vector3( 148f, 0.2f,   0f), new Color(0.32f, 0.80f, 0.44f)),
                 ("Gölet",      "Lake Pier",    new Vector3(-164f, 0.2f,   0f), new Color(0.22f, 0.76f, 0.96f)),
                 ("Saat Kulesi","Clock Tower",  new Vector3(   0f, 0.2f, 136f), new Color(0.96f, 0.56f, 0.28f)),
                 ("Havadis Sk.","Havadis St.",  new Vector3( -16f, 0.2f, 186f), new Color(0.14f, 0.78f, 0.70f)),
@@ -705,11 +705,11 @@ namespace OurWorld.UI
                 ("Spor",       "Sports",       new Vector3( -14f, 0.2f, -29f), new Color(0.92f, 0.44f, 0.36f)),
                 ("Evim No:48", "Home No:48",   new Vector3( -62f, 0.2f,   4f), new Color(0.82f, 0.88f, 0.96f)),
                 ("Kent Meyd.", "City Square",  new Vector3( 172f, 0.2f, 184f), new Color(0.26f, 0.72f, 0.98f)),
-                ("M5 Metro",   "M5 Metro",     new Vector3(  -6f, 0.2f, 266f), new Color(0.95f, 0.30f, 0.32f)),
-                ("Hasanpaşa",  "Hasanpaşa",    new Vector3(-174f, 0.2f, 188f), new Color(0.32f, 0.86f, 0.56f)),
+                ("Ada Raylı Hattı",   "Ada Raylı Hattı",     new Vector3(  -6f, 0.2f, 266f), new Color(0.95f, 0.30f, 0.32f)),
+                ("Zeytinlik",  "Zeytinlik",    new Vector3(-174f, 0.2f, 188f), new Color(0.32f, 0.86f, 0.56f)),
                 ("Semt Pazarı","Bazaar",       new Vector3(-176f, 0.2f,-174f), new Color(0.98f, 0.64f, 0.22f)),
-                ("Mimar Sinan","Mimar Sinan",  new Vector3( -52f, 0.2f,-268f), new Color(0.72f, 0.56f, 0.96f)),
-                ("Aydos Kale", "Aydos Castle", new Vector3( 236f, 0.2f,-138f), new Color(0.92f, 0.80f, 0.42f)),
+                ("Defne","Defne",  new Vector3( -52f, 0.2f,-268f), new Color(0.72f, 0.56f, 0.96f)),
+                ("Çamtepe Kale", "Fener Castle", new Vector3( 236f, 0.2f,-138f), new Color(0.92f, 0.80f, 0.42f)),
                 ("Cezaevi",    "Prison",       new Vector3( 166f, 0.2f, -96f), new Color(0.92f, 0.28f, 0.26f)),
                 // Car services — always visible so a damaged car is never a scavenger hunt
                 ("🔧 Tamirci", "🔧 Repair",    RepairServiceLocator.GaragePosition,     new Color(0.98f, 0.56f, 0.20f)),
@@ -717,19 +717,19 @@ namespace OurWorld.UI
                 ("🧽 Yıkama",  "🧽 Car Wash",  CarWashStationController.StationWorldPos, new Color(0.36f, 0.78f, 0.98f)),
                 ("🅿️ Vale",    "🅿️ Valet",     ValetParkingJob.StandPosition,           new Color(0.98f, 0.84f, 0.30f)),
                 // Outer Sultanbeyli Expansion districts (Çevre Yolu)
-                ("🔭 Aydos Seyir","🔭 Lookout", OuterSultanbeyliExpansion.AydosLookoutCenter + new Vector3(24f, 0.2f, 14f), new Color(0.28f, 0.86f, 0.48f)),
-                ("🏁 Drift Pisti","🏁 Drift Track", OuterSultanbeyliExpansion.SanayiDriftCenter + new Vector3(-16f, 0.2f, 24f), new Color(0.96f, 0.34f, 0.26f)),
-                ("⚓ Paşaköy",    "⚓ Marina",  OuterSultanbeyliExpansion.PasakoyMarinaCenter + new Vector3(-20f, 0.2f, -28f), new Color(0.22f, 0.82f, 0.96f)),
-                ("🎡 Fuar Alanı", "🎡 Fairground", OuterSultanbeyliExpansion.YavuzFairCenter + new Vector3(34f, 0.2f, -32f), new Color(0.98f, 0.68f, 0.22f)),
+                ("🔭 Fener Seyir","🔭 Lookout", OuterIslandExpansion.AydosLookoutCenter + new Vector3(24f, 0.2f, 14f), new Color(0.28f, 0.86f, 0.48f)),
+                ("🏁 Drift Pisti","🏁 Drift Track", OuterIslandExpansion.SanayiDriftCenter + new Vector3(-16f, 0.2f, 24f), new Color(0.96f, 0.34f, 0.26f)),
+                ("⚓ Mercan Koyu",    "⚓ Marina",  OuterIslandExpansion.PasakoyMarinaCenter + new Vector3(-20f, 0.2f, -28f), new Color(0.22f, 0.82f, 0.96f)),
+                ("🎡 Fuar Alanı", "🎡 Fairground", OuterIslandExpansion.YavuzFairCenter + new Vector3(34f, 0.2f, -32f), new Color(0.98f, 0.68f, 0.22f)),
                 // Istanbul Side Expansion (West of Sultanbeyli across Bosphorus Bridge)
-                ("🌉 Boğaz Köp.", "🌉 Bosphorus", new Vector3(-548f, 0.2f, 0f), new Color(0.32f, 0.76f, 1.00f)),
-                ("🗼 Kız Kulesi", "🗼 Maiden Twr", new Vector3(-548f, 0.2f, -170f), new Color(0.98f, 0.78f, 0.34f)),
-                ("🐂 Kadıköy",    "🐂 Kadıköy",   new Vector3(-530f, 0.2f,  204f), new Color(0.94f, 0.56f, 0.24f)),
-                ("🏰 Galata",     "🏰 Galata",    new Vector3(-855f, 0.2f,  195f), new Color(0.92f, 0.36f, 0.36f)),
-                ("🕌 Sultanahmet","🕌 Sultanahmet", new Vector3(-855f, 0.2f, -195f), new Color(0.36f, 0.88f, 0.76f)),
-                ("🍦 Moda",       "🍦 Moda Pier", new Vector3(-552f, 0.2f,  270f), new Color(0.46f, 0.88f, 0.62f)),
-                ("🦅 Beşiktaş",   "🦅 Beşiktaş",  new Vector3(-798f, 0.2f,  100f), new Color(0.90f, 0.92f, 0.96f)),
-                ("🏮 Kapalıçarşı","🏮 Gr. Bazaar",new Vector3(-932f, 0.2f, -195f), new Color(0.98f, 0.62f, 0.22f))
+                ("🌉 Göksu Köp.", "🌉 Göksu Bridge", new Vector3(-548f, 0.2f, 0f), new Color(0.32f, 0.76f, 1.00f)),
+                ("🗼 Fener Adacığı", "🗼 Maiden Twr", new Vector3(-548f, 0.2f, -170f), new Color(0.98f, 0.78f, 0.34f)),
+                ("🐂 Yelkenli",    "🐂 Yelkenli",   new Vector3(-530f, 0.2f,  204f), new Color(0.94f, 0.56f, 0.24f)),
+                ("🏰 Gözcü",     "🏰 Gözcü",    new Vector3(-855f, 0.2f,  195f), new Color(0.92f, 0.36f, 0.36f)),
+                ("🕌 Eski Meydan","🕌 Eski Meydan", new Vector3(-855f, 0.2f, -195f), new Color(0.36f, 0.88f, 0.76f)),
+                ("🍦 Moda",       "🍦 Kumsal Pier", new Vector3(-552f, 0.2f,  270f), new Color(0.46f, 0.88f, 0.62f)),
+                ("🦅 Martı Limanı",   "🦅 Martı Limanı",  new Vector3(-798f, 0.2f,  100f), new Color(0.90f, 0.92f, 0.96f)),
+                ("🏮 Kemerli Çarşı","🏮 Gr. Bazaar",new Vector3(-932f, 0.2f, -195f), new Color(0.98f, 0.62f, 0.22f))
             };
 
             for (int i = 0; i < landmarks.Length; i++)
@@ -765,7 +765,7 @@ namespace OurWorld.UI
                 out _mapChainMissionPinLabel,
                 () =>
                 {
-                    if (SultanbeyliGtaChainController.TryGetAvailableMissionMarker(
+                    if (KuzeyyakaStoryChainController.TryGetAvailableMissionMarker(
                             out Vector3 mPos, out string mTr, out string mEn, out _, out _, out _))
                     {
                         SetCustomWaypoint(mPos, LocalizationService.IsEnglish ? mEn : mTr);
@@ -889,7 +889,7 @@ namespace OurWorld.UI
                 });
 
             OurWorldUiKit.CreatePillButton("Btn_LaunchCh78Story", row1,
-                "🔥 Bölüm 7-8: Aydos'un Gölgesi", 19, new Color(0.68f, 0.14f, 0.18f, 0.96f), OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentGold,
+                "🔥 Bölüm 7-8: Çamtepe'un Gölgesi", 19, new Color(0.68f, 0.14f, 0.18f, 0.96f), OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentGold,
                 out _statsCh78BtnLabel, HandleLaunchChapterSevenEight);
 
             OurWorldUiKit.CreatePillButton("Btn_OpenSandboxHubStats", row2,
@@ -966,7 +966,7 @@ namespace OurWorld.UI
                 GameFeelAudio.PlayMilestoneFanfare();
                 Close();
                 bool isEn = LocalizationService.IsEnglish;
-                string title = mm.ActiveMission != null ? LocalizationService.Tr(mm.ActiveMission.titleKey) : "Aydos'un Gölgesi";
+                string title = mm.ActiveMission != null ? LocalizationService.Tr(mm.ActiveMission.titleKey) : "Çamtepe'un Gölgesi";
                 PlayerModeController.Instance?.RaiseStatusMessage(isEn
                     ? $"🔥 Story Campaign Started: {title}! Follow the objective beacon!"
                     : $"🔥 Yeni Hikâye Başlatıldı: {title}! Haritadaki hedef ışığını takip et!");
@@ -1279,8 +1279,8 @@ namespace OurWorld.UI
             if (mapLegendText != null)
             {
                 mapLegendText.text = isEnMap
-                    ? "▲ You   ◎ GPS Target   ★ Mission   ● Cars   ━ M5 Metro"
-                    : "▲ Sen   ◎ GPS Hedef   ★ Görev   ● Araçlar   ━ M5 Metro";
+                    ? "▲ You   ◎ GPS Target   ★ Mission   ● Cars   ━ Ada Raylı Hattı"
+                    : "▲ Sen   ◎ GPS Hedef   ★ Görev   ● Araçlar   ━ Ada Raylı Hattı";
             }
 
             RefreshJobsTab();
@@ -1305,7 +1305,7 @@ namespace OurWorld.UI
             string[] descFallbacks =
             {
                 "Selman Bakkal No:58 · Araçla mahalleye sıcak teslimat (40 ₺ + bonus)",
-                "Fatih Bulvarı · Saat Kulesi Taksi Durağı · 8 caddede yolcu taşı",
+                "Ada Bulvarı · Saat Kulesi Taksi Durağı · 8 caddede yolcu taşı",
                 "Petrol Yolu Cd. · Cadde ve okul çevresinde 10 çöp topla (parça başı 5 ₺)",
                 "Zübeyde Hanım Cd. · İstenen evi seçilen renge boya (60 ₺)"
             };
@@ -1404,7 +1404,7 @@ namespace OurWorld.UI
             }
             if (_statsCh78BtnLabel != null)
             {
-                _statsCh78BtnLabel.text = isEn ? "🔥 Ch.7-8: Aydos Shadow" : "🔥 Bölüm 7-8: Aydos'un Gölgesi";
+                _statsCh78BtnLabel.text = isEn ? "🔥 Ch.7-8: Çamtepe Shadow" : "🔥 Bölüm 7-8: Çamtepe'un Gölgesi";
             }
             if (_statsCloudBtnLabel != null)
             {

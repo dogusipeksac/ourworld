@@ -172,8 +172,8 @@ namespace OurWorld.World
             trigCol.isTrigger = true;
             trigCol.radius = 4.6f;
             InteractableTrigger trig = root.AddComponent<InteractableTrigger>();
-            trig.Configure(InteractableKind.InspectObject, "aydos_night_race_hub", "Aydos Gece Yarışı & Drift", 4.6f);
-            trig.SetCustomPrompt("Aydos Gece Yarışları & Drift Kulübü (20:00+)", "Aydos Night Street Racing & Drift Club (20:00+)");
+            trig.Configure(InteractableKind.InspectObject, "aydos_night_race_hub", "Çamtepe Gece Yarışı & Drift", 4.6f);
+            trig.SetCustomPrompt("Çamtepe Gece Yarışları & Drift Kulübü (20:00+)", "Çamtepe Night Street Racing & Drift Club (20:00+)");
             WorldPlacementValidator.AuditBuilt("NightAutoMeet", root.transform);
         }
 
@@ -658,17 +658,17 @@ namespace OurWorld.World
 
             bool en = LocalizationService.IsEnglish;
             AddModeRow(list.transform, OurWorldIconId.RaceFlag, new Color(0.98f, 0.24f, 0.56f),
-                en ? "1v1 Aydos Curves Rival Race (+350 ₺)" : "1v1 Aydos Virajları Rakip Yarışı (+350 ₺)",
+                en ? "1v1 Çamtepe Curves Rival Race (+350 ₺)" : "1v1 Çamtepe Virajları Rakip Yarışı (+350 ₺)",
                 en ? "Beat the Neon Tuner AI across 8 checkpoints at night!" : "8 kontrol noktasında Neon Rakip aracı geç!",
                 () => StartNightEvent(NightRaceMode.AydosRival1v1));
 
             AddModeRow(list.transform, OurWorldIconId.GarageNitro, OurWorldUiKit.AccentTeal,
-                en ? "Fatih Blvd High-Speed Night Sprint (+300 ₺)" : "Fatih Bulvarı Gece Hız Sprinti (+300 ₺)",
+                en ? "Island Blvd High-Speed Night Sprint (+300 ₺)" : "Ada Bulvarı Gece Hız Sprinti (+300 ₺)",
                 en ? "9-checkpoint midnight boulevard speed run — Turbo & Nitro shine!" : "9 kontrol noktalı gece hız turu — Turbo & Nitro fark yaratır!",
                 () => StartNightEvent(NightRaceMode.FatihNightSprint));
 
             AddModeRow(list.transform, OurWorldIconId.GarageTurbo, OurWorldUiKit.AccentGold,
-                en ? "Aydos Drift Score Attack (75s · up to +450 ₺)" : "Aydos Drift Puan Mücadelesi (75sn · +450 ₺'ye kadar)",
+                en ? "Çamtepe Drift Score Attack (75s · up to +450 ₺)" : "Çamtepe Drift Puan Mücadelesi (75sn · +450 ₺'ye kadar)",
                 en ? "Slide corners with handbrake to multiply ×4 drift combos!" : "Virajlarda yanlayarak ×4 drift kombosu kas ve rekor kır!",
                 () => StartNightEvent(NightRaceMode.DriftChallenge));
 

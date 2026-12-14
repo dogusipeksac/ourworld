@@ -1,10 +1,10 @@
 using NUnit.Framework;
-using OurWorld.Istanbul;
+using OurWorld.IslandRules;
 using OurWorld.Vehicle;
 
 namespace OurWorld.Editor.Tests
 {
-    public sealed class IstanbulRulesEditTests
+    public sealed class IslandRulesEditTests
     {
         [Test]
         public void DenizSpeed_MatchesLocomotionThresholds()

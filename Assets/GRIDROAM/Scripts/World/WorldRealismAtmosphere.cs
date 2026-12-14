@@ -11,7 +11,7 @@ namespace OurWorld.World
     /// <summary>
     /// Tactile open-world environmental realism & micro-detail layer (100% pooled, zero GC, URP mobile-safe):
     /// 1. Organic wind sway on Istanbul plane/cypress/pine/blossom tree canopies & cafe/beach umbrellas
-    ///    synced to IstanbulLivingSoundscape.WindDirection & WindStrength01 (distance-culled, physics-safe).
+    ///    synced to IslandLivingSoundscape.WindDirection & WindStrength01 (distance-culled, physics-safe).
     /// 2. Rising savory steam plumes over Simit Carts, Turkish Tea Garden tables, Bakeries, and glowing
     ///    Backyard Mangal embers, plus chilly dawn/night breath vapor and post-swim/rain clothing water drips.
     /// 3. Zero-allocation pooled ground decal bank for vehicle tire skid marks (rubber on asphalt, ruts on
@@ -105,7 +105,7 @@ namespace OurWorld.World
 
         private IEnumerator Start()
         {
-            // Wait 2 frames so runtime builders (IstanbulThemeOverhaul, WorldExpansionAndFarmBuilder, Sports) finish spawning
+            // Wait 2 frames so runtime builders (IslandThemeOverhaul, WorldExpansionAndFarmBuilder, Sports) finish spawning
             yield return null;
             yield return null;
             CollectSwayTargetsAndSteamAnchors();
@@ -169,7 +169,7 @@ namespace OurWorld.World
         public static void EmitSteamWisp(Vector3 pos, Color tint, float size = 0.34f, float riseSpeed = 0.65f, float lifetime = 1.6f)
         {
             if (Instance == null || Instance._steamPs == null) return;
-            Vector3 wind = IstanbulLivingSoundscape.WindDirection * (0.25f + IstanbulLivingSoundscape.WindStrength01 * 0.65f);
+            Vector3 wind = IslandLivingSoundscape.WindDirection * (0.25f + IslandLivingSoundscape.WindStrength01 * 0.65f);
             ParticleSystem.EmitParams ep = new ParticleSystem.EmitParams
             {
                 position = pos,
@@ -244,9 +244,9 @@ namespace OurWorld.World
             if (!_swayCollected || _swayTargets.Count == 0) return;
 
             float t = Time.time;
-            float windStr = IstanbulLivingSoundscape.WindStrength01;
-            float gust = IstanbulLivingSoundscape.GustFactor;
-            Vector3 windDir = IstanbulLivingSoundscape.WindDirection;
+            float windStr = IslandLivingSoundscape.WindStrength01;
+            float gust = IslandLivingSoundscape.GustFactor;
+            Vector3 windDir = IslandLivingSoundscape.WindDirection;
             float maxDistSq = IsLowTier ? (52f * 52f) : (82f * 82f);
 
             for (int i = 0; i < _swayTargets.Count; i++)
@@ -315,7 +315,7 @@ namespace OurWorld.World
                     ParticleSystem.EmitParams ep = new ParticleSystem.EmitParams
                     {
                         position = mouthPos,
-                        velocity = foot.transform.forward * 0.42f + Vector3.up * 0.22f + IstanbulLivingSoundscape.WindDirection * 0.18f,
+                        velocity = foot.transform.forward * 0.42f + Vector3.up * 0.22f + IslandLivingSoundscape.WindDirection * 0.18f,
                         startSize = 0.16f,
                         startLifetime = 0.88f,
                         startColor = new Color(0.92f, 0.96f, 1.0f, 0.24f)

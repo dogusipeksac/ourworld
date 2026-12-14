@@ -2,10 +2,10 @@ using System;
 using UnityEditor;
 using UnityEngine;
 
-namespace OurWorld.Istanbul.Editor
+namespace OurWorld.IslandRules.Editor
 {
     // Only opt-in content under Root. No menu operation writes existing imports.
-    public sealed class IstanbulImports : AssetPostprocessor
+    public sealed class IslandAssetImports : AssetPostprocessor
     {
         const string Root = "Assets/GRIDROAM/IstanbulPilot/";
         bool In(string folder) => assetPath.StartsWith(Root + folder + "/", StringComparison.Ordinal);

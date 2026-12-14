@@ -23,28 +23,28 @@ namespace OurWorld.World
 
         public static readonly LandmarkDef[] Landmarks =
         {
-            new LandmarkDef { Id = "lm_selman",      NameTr = "Selman Sokağı · Mahalle Merkezi",   NameEn = "Selman Street · Heart of Hamidiye", Center = new Vector3(   6f, 0f,    0f), Radius = 18f },
-            new LandmarkDef { Id = "lm_camii",       NameTr = "Hz. Osman Camii Avlusu",            NameEn = "Hz. Osman Mosque Courtyard",        Center = new Vector3(  82f, 0f,  -34f), Radius = 18f },
-            new LandmarkDef { Id = "lm_havuz",       NameTr = "Hamidiye Açık Yüzme Havuzu",        NameEn = "Hamidiye Open Swimming Pool",       Center = new Vector3(  16f, 0f,  -40f), Radius = 15f },
+            new LandmarkDef { Id = "lm_selman",      NameTr = "Çınar Meydanı · Ada Merkezi",       NameEn = "Çınar Square · Heart of Çınarlı",   Center = new Vector3(   6f, 0f,    0f), Radius = 18f },
+            new LandmarkDef { Id = "lm_camii",       NameTr = "Ada Camii Avlusu",                  NameEn = "Island Mosque Courtyard",           Center = new Vector3(  82f, 0f,  -34f), Radius = 18f },
+            new LandmarkDef { Id = "lm_havuz",       NameTr = "Çınarlı Açık Yüzme Havuzu",         NameEn = "Çınarlı Open Swimming Pool",        Center = new Vector3(  16f, 0f,  -40f), Radius = 15f },
             new LandmarkDef { Id = "lm_tenis",       NameTr = "Gürsu Sokağı · Tenis Kortu",        NameEn = "Gürsu Street Tennis Court",         Center = new Vector3( -41f, 0f,  -42f), Radius = 16f },
-            new LandmarkDef { Id = "lm_saatkulesi",  NameTr = "Fatih Bulvarı · Saat Kulesi",       NameEn = "Fatih Blvd · Clock Tower Plaza",    Center = new Vector3(   0f, 0f,  142f), Radius = 24f },
-            new LandmarkDef { Id = "lm_caybahcesi",  NameTr = "Hamidiye Çay Bahçesi & Parkı",      NameEn = "Hamidiye Tea Garden & Park",        Center = new Vector3( -20f, 0f,   70f), Radius = 16f },
-            new LandmarkDef { Id = "lm_eyyubi",      NameTr = "53 Eyyubi Mahalle Büfesi",          NameEn = "53 Eyyubi Neighborhood Market",     Center = new Vector3(-152f, 0f,  -18f), Radius = 18f },
-            new LandmarkDef { Id = "lm_petrolyolu",  NameTr = "Petrol Yolu · Ticaret Şeridi",      NameEn = "Petrol Yolu Commercial Strip",      Center = new Vector3( -14f, 0f,  -78f), Radius = 22f },
-            new LandmarkDef { Id = "lm_aziziye",     NameTr = "İTO Şehit Er Dursun Sıvaz İlkokulu",NameEn = "Aziziye Primary School",            Center = new Vector3( -16f, 0f, -118f), Radius = 18f },
-            new LandmarkDef { Id = "lm_zubeyde",     NameTr = "Zübeyde Hanım · Çamlı Mavi Evler",  NameEn = "Zübeyde Hanım Pine Houses",         Center = new Vector3(  14f, 0f, -148f), Radius = 20f },
+            new LandmarkDef { Id = "lm_saatkulesi",  NameTr = "Ada Bulvarı · Saat Kulesi",         NameEn = "Island Blvd · Clock Tower Plaza",   Center = new Vector3(   0f, 0f,  142f), Radius = 24f },
+            new LandmarkDef { Id = "lm_caybahcesi",  NameTr = "Çınarlı Çay Bahçesi & Parkı",       NameEn = "Çınarlı Tea Garden & Park",         Center = new Vector3( -20f, 0f,   70f), Radius = 16f },
+            new LandmarkDef { Id = "lm_eyyubi",      NameTr = "Sahil Köşesi Mahalle Büfesi",       NameEn = "Coastline Neighborhood Market",     Center = new Vector3(-152f, 0f,  -18f), Radius = 18f },
+            new LandmarkDef { Id = "lm_petrolyolu",  NameTr = "Sahil Yolu · Ticaret Şeridi",       NameEn = "Coast Road Commercial Strip",       Center = new Vector3( -14f, 0f,  -78f), Radius = 22f },
+            new LandmarkDef { Id = "lm_aziziye",     NameTr = "Kuzeyyaka İlkokulu",                NameEn = "Kuzeyyaka Primary School",          Center = new Vector3( -16f, 0f, -118f), Radius = 18f },
+            new LandmarkDef { Id = "lm_zubeyde",     NameTr = "Çamlı Mavi Evler",                  NameEn = "Pine Blue Houses",                  Center = new Vector3(  14f, 0f, -148f), Radius = 20f },
             new LandmarkDef { Id = "lm_havadis",     NameTr = "Havadis Sokağı · Taş Fırın & Çarşı",NameEn = "Havadis Street · Stone Bakery",     Center = new Vector3(  -6f, 0f,  186f), Radius = 24f },
             new LandmarkDef { Id = "lm_kadife",      NameTr = "Kadife Sokağı · Kıraathane",        NameEn = "Kadife Street · Tea House",         Center = new Vector3(  -6f, 0f, -186f), Radius = 24f },
-            new LandmarkDef { Id = "lm_ciftlik",     NameTr = "Aydos Yeşil Vadi · Çiftlik",        NameEn = "Aydos Green Valley · Farm",         Center = new Vector3( 164f, 0f,    0f), Radius = 26f },
-            new LandmarkDef { Id = "lm_golet",       NameTr = "Sultanbeyli Göleti & Çam Korusu",   NameEn = "Sultanbeyli Lake & Pine Grove",     Center = new Vector3(-172f, 0f,    0f), Radius = 26f },
-            new LandmarkDef { Id = "lm_avm",             NameTr = "Hamidiye Atlas AVM · 5 Katlı",            NameEn = "Hamidiye Atlas Mall · 5 Levels",        Center = new Vector3(-116f, 0f,  -40f), Radius = 28f },
-            new LandmarkDef { Id = "lm_otogaleri",       NameTr = "Hamidiye Oto Galeri & Garaj",             NameEn = "Hamidiye Auto Gallery & Garage",        Center = new Vector3(-115f, 0f,   71f), Radius = 24f },
-            new LandmarkDef { Id = "lm_abdurrahmangazi", NameTr = "Abdurrahmangazi · Sultanbeyli Meydanı",   NameEn = "Abdurrahmangazi · Sultanbeyli Square",  Center = new Vector3( 180f, 0f,  195f), Radius = 36f },
-            new LandmarkDef { Id = "lm_mehmetakif",      NameTr = "Mehmet Akif · M5 Sultanbeyli Metro",      NameEn = "Mehmet Akif · M5 Sultanbeyli Metro",    Center = new Vector3(  -6f, 0f,  276f), Radius = 36f },
-            new LandmarkDef { Id = "lm_hasanpasa",       NameTr = "Hasanpaşa · Millet Parkı & M5 Metro",     NameEn = "Hasanpaşa · Millet Park & M5 Metro",    Center = new Vector3(-185f, 0f,  196f), Radius = 36f },
-            new LandmarkDef { Id = "lm_battalgazi",      NameTr = "Battalgazi · Bosna Blv. & Semt Pazarı",   NameEn = "Battalgazi · Bosna Blvd & Bazaar",      Center = new Vector3(-185f, 0f, -185f), Radius = 36f },
-            new LandmarkDef { Id = "lm_mimarsinan",      NameTr = "Mimar Sinan · Kültür Parkı & Çeşme",      NameEn = "Mimar Sinan · Culture Park & Fountain", Center = new Vector3( -52f, 0f, -282f), Radius = 36f },
-            new LandmarkDef { Id = "lm_turgutreis",      NameTr = "Turgut Reis · Tarihi Aydos Kalesi",       NameEn = "Turgut Reis · Historic Aydos Castle",   Center = new Vector3( 246f, 0f, -132f), Radius = 40f }
+            new LandmarkDef { Id = "lm_ciftlik",     NameTr = "Çamtepe Vadisi · Çiftlik",          NameEn = "Çamtepe Valley · Farm",             Center = new Vector3( 164f, 0f,    0f), Radius = 26f },
+            new LandmarkDef { Id = "lm_golet",       NameTr = "Zümrüt Göleti & Çam Korusu",        NameEn = "Emerald Lake & Pine Grove",         Center = new Vector3(-172f, 0f,    0f), Radius = 26f },
+            new LandmarkDef { Id = "lm_avm",             NameTr = "Kuzey Plaza AVM · 5 Katlı",             NameEn = "Kuzey Plaza Mall · 5 Levels",           Center = new Vector3(-116f, 0f,  -40f), Radius = 28f },
+            new LandmarkDef { Id = "lm_otogaleri",       NameTr = "Çınarlı Oto Galeri & Garaj",            NameEn = "Çınarlı Auto Gallery & Garage",         Center = new Vector3(-115f, 0f,   71f), Radius = 24f },
+            new LandmarkDef { Id = "lm_abdurrahmangazi", NameTr = "Büyük Meydan · Kuzeyyaka Meydanı",      NameEn = "Grand Square · Kuzeyyaka Square",       Center = new Vector3( 180f, 0f,  195f), Radius = 36f },
+            new LandmarkDef { Id = "lm_mehmetakif",      NameTr = "Rüzgarlı · Ada Raylı İstasyonu",        NameEn = "Rüzgarlı · Island Rail Station",        Center = new Vector3(  -6f, 0f,  276f), Radius = 36f },
+            new LandmarkDef { Id = "lm_hasanpasa",       NameTr = "Zeytinlik · Millet Parkı & İstasyon",   NameEn = "Zeytinlik · Millet Park & Station",     Center = new Vector3(-185f, 0f,  196f), Radius = 36f },
+            new LandmarkDef { Id = "lm_battalgazi",      NameTr = "Taşköprü · Ada Çarşısı & Semt Pazarı",  NameEn = "Taşköprü · Island Bazaar & Market",     Center = new Vector3(-185f, 0f, -185f), Radius = 36f },
+            new LandmarkDef { Id = "lm_mimarsinan",      NameTr = "Defne · Kültür Parkı & Çeşme",          NameEn = "Defne · Culture Park & Fountain",       Center = new Vector3( -52f, 0f, -282f), Radius = 36f },
+            new LandmarkDef { Id = "lm_turgutreis",      NameTr = "Fenerburnu · Tarihi Fener Kalesi",      NameEn = "Fenerburnu · Historic Lantern Castle",  Center = new Vector3( 246f, 0f, -132f), Radius = 40f }
         };
 
         public static int TotalCount => Landmarks.Length;
@@ -61,7 +61,7 @@ namespace OurWorld.World
         {
             if (FindAnyObjectByType<PlayerModeController>() == null) return;
             if (FindAnyObjectByType<LandmarkDiscoverySystem>() != null) return;
-            GameObject go = new GameObject("Hamidiye_LandmarkDiscoverySystem");
+            GameObject go = new GameObject("Kuzeyyaka_LandmarkDiscoverySystem");
             go.AddComponent<LandmarkDiscoverySystem>();
         }
 

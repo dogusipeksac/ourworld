@@ -19,9 +19,9 @@ namespace OurWorld.World
     /// GPU Instancing and dynamic distance culling so mobile 60 FPS is preserved across the
     /// entire 1.5 km x 1.4 km open world with zero Static Batching build bloat.
     /// </summary>
-    public sealed class HamidiyeFullStreetNetworkBuilder : MonoBehaviour
+    public sealed class KuzeyyakaStreetNetworkBuilder : MonoBehaviour
     {
-        public static HamidiyeFullStreetNetworkBuilder Instance { get; private set; }
+        public static KuzeyyakaStreetNetworkBuilder Instance { get; private set; }
 
         [Serializable]
         public sealed class RoadSegmentDto
@@ -289,7 +289,7 @@ namespace OurWorld.World
             if (FindAnyObjectByType<PlayerModeController>() == null) return;
 
             GameObject go = new GameObject("OurWorld_HamidiyeFullStreetNetwork");
-            go.AddComponent<HamidiyeFullStreetNetworkBuilder>();
+            go.AddComponent<KuzeyyakaStreetNetworkBuilder>();
         }
 
         private void Awake()
@@ -316,7 +316,7 @@ namespace OurWorld.World
             StartCoroutine(ApplyCullBackToAllWorldSignsRoutine());
             _isReady = true;
 
-            Debug.Log($"[HamidiyeFullStreetNetworkBuilder] Built 1:1 Google Maps Hamidiye Mahallesi: " +
+            Debug.Log($"[ÇınarlıFullStreetNetworkBuilder] Built 1:1 Google Maps Çınarlı Mahallesi: " +
                       $"{_layout.uniqueStreetCount} outer streets (+10 core), {_layout.segments.Length} segments, " +
                       $"{_layout.buildings.Length} collision-free buildings, {_layout.streetSigns.Length} signs, " +
                       $"{_layout.landmarks.Length} landmarks, {_layout.citizenRoutes.Length} wide citizen sectors across {_chunks.Count} culled chunks.");
@@ -373,23 +373,25 @@ namespace OurWorld.World
 
         private void LoadLayoutAndIndex()
         {
-            TextAsset asset = Resources.Load<TextAsset>("Maps/HamidiyeGoogleMapsLayout");
+            TextAsset asset = Resources.Load<TextAsset>("Maps/KuzeyyakaStreetLayout");
             if (asset == null || string.IsNullOrEmpty(asset.text))
             {
-                Debug.LogWarning("[HamidiyeFullStreetNetworkBuilder] Missing Resources/Maps/HamidiyeGoogleMapsLayout.json");
+                Debug.LogWarning("[KuzeyyakaStreetNetworkBuilder] Missing Resources/Maps/KuzeyyakaStreetLayout.json");
                 return;
             }
 
             _layout = JsonUtility.FromJson<LayoutRootDto>(asset.text);
             if (_layout == null || _layout.segments == null) return;
 
-            // Clip Sultanbeyli Google Maps layout strictly east of the Istanbul/Bosphorus boundary
-            // so zero houses, streets, poles, or signs ever overlap the Bosphorus Sea or Istanbul plazas.
+            // Clip all JSON streets, buildings, signs, landmarks & routes strictly INSIDE the rounded Kuzeyyaka Island
+            // coastline and east of Göksu Strait so ZERO roads or buildings ever spill out into the surrounding ocean!
             var keptSegments = new List<RoadSegmentDto>(_layout.segments.Length);
             for (int i = 0; i < _layout.segments.Length; i++)
             {
                 RoadSegmentDto s = _layout.segments[i];
                 if (Mathf.Min(s.x0, s.x1) < IstanbulWestCutoffX) continue;
+                if (!IslandDesertedOceanBuilder.IsInsideBuildArea(s.x0, s.z0) ||
+                    !IslandDesertedOceanBuilder.IsInsideBuildArea(s.x1, s.z1)) continue;
                 keptSegments.Add(s);
             }
             _layout.segments = keptSegments.ToArray();
@@ -401,6 +403,7 @@ namespace OurWorld.World
                 {
                     BuildingDto b = _layout.buildings[i];
                     if (b.x - Mathf.Max(b.w, b.d) * 0.5f < IstanbulWestCutoffX) continue;
+                    if (!IslandDesertedOceanBuilder.IsInsideBuildArea(b.x, b.z)) continue;
                     keptBuildings.Add(b);
                 }
                 _layout.buildings = keptBuildings.ToArray();
@@ -411,8 +414,10 @@ namespace OurWorld.World
                 var keptSigns = new List<StreetSignDto>(_layout.streetSigns.Length);
                 for (int i = 0; i < _layout.streetSigns.Length; i++)
                 {
-                    if (_layout.streetSigns[i].x < IstanbulWestCutoffX) continue;
-                    keptSigns.Add(_layout.streetSigns[i]);
+                    StreetSignDto sg = _layout.streetSigns[i];
+                    if (sg.x < IstanbulWestCutoffX) continue;
+                    if (!IslandDesertedOceanBuilder.IsInsideBuildArea(sg.x, sg.z)) continue;
+                    keptSigns.Add(sg);
                 }
                 _layout.streetSigns = keptSigns.ToArray();
             }
@@ -422,8 +427,10 @@ namespace OurWorld.World
                 var keptLandmarks = new List<LandmarkDto>(_layout.landmarks.Length);
                 for (int i = 0; i < _layout.landmarks.Length; i++)
                 {
-                    if (_layout.landmarks[i].x < IstanbulWestCutoffX) continue;
-                    keptLandmarks.Add(_layout.landmarks[i]);
+                    LandmarkDto lm = _layout.landmarks[i];
+                    if (lm.x < IstanbulWestCutoffX) continue;
+                    if (!IslandDesertedOceanBuilder.IsInsideBuildArea(lm.x, lm.z)) continue;
+                    keptLandmarks.Add(lm);
                 }
                 _layout.landmarks = keptLandmarks.ToArray();
             }
@@ -435,6 +442,8 @@ namespace OurWorld.World
                 {
                     CitizenRouteDto r = _layout.citizenRoutes[i];
                     if (Mathf.Min(r.ax, r.bx) < IstanbulWestCutoffX) continue;
+                    if (!IslandDesertedOceanBuilder.IsInsideBuildArea(r.ax, r.az) ||
+                        !IslandDesertedOceanBuilder.IsInsideBuildArea(r.bx, r.bz)) continue;
                     keptRoutes.Add(r);
                 }
                 _layout.citizenRoutes = keptRoutes.ToArray();
@@ -519,7 +528,7 @@ namespace OurWorld.World
             // North-South avenues parallel to Anadolu Sahil Yolu (X = -530)
             AddRoad("Söğütlüçeşme Cd.",      -484f,   32f, -484f,  310f, 11.5f, 0);
             AddRoad("Bahariye Cd.",          -508f,   32f, -508f,  175f,  9.5f, 2);
-            AddRoad("Moda Cd.",              -508f,  238f, -508f,  310f,  9.5f, 2);
+            AddRoad("Kumsal Cd.",              -508f,  238f, -508f,  310f,  9.5f, 2);
             AddRoad("Doğancılar Cd.",        -484f, -275f, -484f,  -32f, 11.0f, 0);
             AddRoad("Hâkimiyeti Milliye Cd.",-508f, -275f, -508f,  -32f,  9.5f, 2);
             // East-West cross streets linking Anadolu Sahil Yolu to inner Kadıköy/Üsküdar blocks
@@ -563,7 +572,7 @@ namespace OurWorld.World
                 (-855f,  195f, 52f, 56f), // Galata Plaza, İstiklal & Beyoğlu facades
                 (-855f, -195f, 50f, 50f), // Sultanahmet Square & Mosque
                 (-938f, -195f, 36f, 32f), // Kapalıçarşı Grand Bazaar
-                // 8 Walk-in shops from IstanbulLivingDistrictsPopulator
+                // 8 Walk-in shops from IslandLivingDistrictsPopulator
                 (-504f,  198f, 11f, 11f),
                 (-504f,  222f, 11f, 11f),
                 (-526f,  266f, 11f, 11f),

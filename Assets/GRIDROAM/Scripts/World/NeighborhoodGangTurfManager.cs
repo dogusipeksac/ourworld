@@ -43,8 +43,8 @@ namespace OurWorld.World
                 Id = "turf_battalgazi_kuzgun",
                 GangNameTr = "Kuzgunlar Çetesi",
                 GangNameEn = "Kuzgun Crew",
-                DistrictTr = "Battalgazi Semt Pazarı",
-                DistrictEn = "Battalgazi Bazaar",
+                DistrictTr = "Taşköprü Semt Pazarı",
+                DistrictEn = "Taşköprü Bazaar",
                 LeaderName = "Demir 'Kuzgun'",
                 Center = new Vector3(-164f, 0.08f, -162f),
                 GangColor = new Color(0.88f, 0.16f, 0.20f),
@@ -54,10 +54,10 @@ namespace OurWorld.World
             new GangTurfDef
             {
                 Id = "turf_mimarsinan_kurtlar",
-                GangNameTr = "Mimar Sinan Kurtları",
-                GangNameEn = "Mimar Sinan Wolves",
-                DistrictTr = "Mimar Sinan Kültür Parkı",
-                DistrictEn = "Mimar Sinan Culture Park",
+                GangNameTr = "Defne Kurtları",
+                GangNameEn = "Defne Wolves",
+                DistrictTr = "Defne Kültür Parkı",
+                DistrictEn = "Defne Culture Park",
                 LeaderName = "Barış 'Kurt'",
                 Center = new Vector3(-44f, 0.08f, -252f),
                 GangColor = new Color(0.66f, 0.24f, 0.92f),
@@ -69,8 +69,8 @@ namespace OurWorld.World
                 Id = "turf_hasanpasa_golge",
                 GangNameTr = "Metro Gölge Çetesi",
                 GangNameEn = "Metro Shadow Gang",
-                DistrictTr = "Hasanpaşa Millet Parkı",
-                DistrictEn = "Hasanpaşa Millet Park",
+                DistrictTr = "Zeytinlik Millet Parkı",
+                DistrictEn = "Zeytinlik Millet Park",
                 LeaderName = "Kaan 'Gölge'",
                 Center = new Vector3(-166f, 0.08f, 174f),
                 GangColor = new Color(0.18f, 0.50f, 0.96f),
@@ -80,10 +80,10 @@ namespace OurWorld.World
             new GangTurfDef
             {
                 Id = "turf_aydos_demiryumruk",
-                GangNameTr = "Aydos Demir Yumruk",
-                GangNameEn = "Aydos Iron Fist",
-                DistrictTr = "Turgut Reis · Aydos Eteği",
-                DistrictEn = "Turgut Reis · Aydos Slope",
+                GangNameTr = "Çamtepe Demir Yumruk",
+                GangNameEn = "Çamtepe Iron Fist",
+                DistrictTr = "Fenerburnu · Çamtepe Eteği",
+                DistrictEn = "Fenerburnu · Çamtepe Slope",
                 LeaderName = "Tufan 'Kaya'",
                 Center = new Vector3(212f, 0.08f, -138f),
                 GangColor = new Color(0.96f, 0.46f, 0.12f),
@@ -354,7 +354,7 @@ namespace OurWorld.World
                 float angle = k * Mathf.PI + 0.6f;
                 Vector3 pos = t.Center + new Vector3(Mathf.Cos(angle) * 3.8f, 0f, Mathf.Sin(angle) * 3.8f);
                 SpawnGangMember(turfIdx, pos, jacket, isBoss: false, isFriendly: friendly, isWarUnit: false,
-                    label: friendly ? "Hamidiye Ekibi" : $"{t.GangNameTr} Gözcüsü", template: template);
+                    label: friendly ? "Çınarlı Ekibi" : $"{t.GangNameTr} Gözcüsü", template: template);
             }
         }
 

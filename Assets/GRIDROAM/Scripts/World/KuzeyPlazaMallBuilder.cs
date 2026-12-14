@@ -11,9 +11,9 @@ namespace OurWorld.World
     /// with 18 real walk-in glass-fronted stores, coffee houses, food court, CineAtlas movie theater, JoyPark arcade,
     /// Ennjoy rooftop terrace cafe, 4 walkable escalators, working 5-level panoramic glass elevator, and 28+ living NPCs!
     /// </summary>
-    public sealed partial class HamidiyeMallBuilder : MonoBehaviour
+    public sealed partial class KuzeyPlazaMallBuilder : MonoBehaviour
     {
-        public static HamidiyeMallBuilder Instance { get; private set; }
+        public static KuzeyPlazaMallBuilder Instance { get; private set; }
 
         public static readonly Vector3 MallCenter = new Vector3(-116f, 0f, -34f);
         public const float HalfW = 17f;     // 34 m wide (X: -133..-99)
@@ -73,7 +73,7 @@ namespace OurWorld.World
             if (FindAnyObjectByType<PlayerModeController>() == null) return;
 
             GameObject go = new GameObject("OurWorld_HamidiyeAtlasAVM");
-            go.AddComponent<HamidiyeMallBuilder>();
+            go.AddComponent<KuzeyPlazaMallBuilder>();
         }
 
         private void Awake()
@@ -127,7 +127,7 @@ namespace OurWorld.World
             {
                 PlayerModeController.Instance.RefreshInteractablesCache();
             }
-            WorldPlacementValidator.AuditBuilt("HamidiyeMall", transform);
+            WorldPlacementValidator.AuditBuilt("ÇınarlıMall", transform);
             StartCoroutine(ClearTreesInsideMallParkingRoutine());
         }
 
@@ -812,7 +812,7 @@ namespace OurWorld.World
                     DisplayName = displayName,
                     RoleTr = roleTr,
                     RoleEn = roleEn,
-                    Lines = lines ?? new[] { "Hamidiye Atlas AVM'ye hoş geldin komşu!" }
+                    Lines = lines ?? new[] { "Kuzey Plaza AVM'ye hoş geldin komşu!" }
                 };
             }
             return hum;

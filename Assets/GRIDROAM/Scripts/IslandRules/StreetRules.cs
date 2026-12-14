@@ -1,6 +1,6 @@
 using System;
 
-namespace OurWorld.Istanbul
+namespace OurWorld.IslandRules
 {
     public enum Role { Commute, Shop, Stroll, Traffic, Tea, Cat, Gull }
     public enum Ground { Asphalt, Paving, Soil, Timber, Water, Sand, Indoor }

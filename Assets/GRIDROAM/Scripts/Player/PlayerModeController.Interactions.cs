@@ -432,7 +432,7 @@ namespace OurWorld.Player
                         if (!string.IsNullOrEmpty(inspected.InteractableId) &&
                             inspected.InteractableId.StartsWith("mailbox", StringComparison.OrdinalIgnoreCase))
                         {
-                            RaiseStatusMessage(LocalizationService.Tr("ui.mailbox.inspect", "Hamidiye Mahallesi Postası — Kutuda birkaç kartpostal var."));
+                            RaiseStatusMessage(LocalizationService.Tr("ui.mailbox.inspect", "Çınarlı Mahallesi Postası — Kutuda birkaç kartpostal var."));
                         }
                         OnInteracted?.Invoke(inspected);
                     });

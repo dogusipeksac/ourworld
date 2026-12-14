@@ -1,5 +1,5 @@
 using System;
-using OurWorld.Istanbul;
+using OurWorld.IslandRules;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;

@@ -28,9 +28,9 @@ namespace OurWorld.World
     ///    Colorful fairground plaza, glowing concert stage, animated spinning Ferris Wheel landmark,
     ///    striped market canopies & interactive Festival Prize Wheel stand.
     /// </summary>
-    public sealed class OuterSultanbeyliExpansion : MonoBehaviour
+    public sealed class OuterIslandExpansion : MonoBehaviour
     {
-        public static OuterSultanbeyliExpansion Instance { get; private set; }
+        public static OuterIslandExpansion Instance { get; private set; }
 
         public static readonly Vector3 AydosLookoutCenter = new(350f, 0f, 340f);
         public static readonly Vector3 SanayiDriftCenter  = new(-350f, 0f, 340f);
@@ -106,7 +106,7 @@ namespace OurWorld.World
             if (Instance != null) return;
             if (FindAnyObjectByType<PlayerModeController>() == null) return;
             GameObject go = new GameObject("OurWorld_OuterSultanbeyliExpansion");
-            go.AddComponent<OuterSultanbeyliExpansion>();
+            go.AddComponent<OuterIslandExpansion>();
         }
 
         private void Awake()
@@ -448,8 +448,8 @@ namespace OurWorld.World
                 transform, "AydosLookout_Binoculars",
                 c + new Vector3(-1.5f, 0.9f, -7.5f),
                 "outer_aydos_lookout",
-                "🔭 Aydos Seyir Dürbünü (Manzara & +25 ₺)",
-                "🔭 Aydos Scenic Lookout (+25 ₺ & Vista)");
+                "🔭 Fener Seyir Dürbünü (Manzara & +25 ₺)",
+                "🔭 Çamtepe Scenic Lookout (+25 ₺ & Vista)");
         }
 
         // =====================================================================
@@ -656,8 +656,8 @@ namespace OurWorld.World
                 transform, "Pasakoy_TeaStand",
                 c + new Vector3(13f, 0.9f, 12.5f),
                 "outer_pasakoy_tea",
-                "☕ Paşaköy Sahil Çay Bahçesi (Çay & Simit · +25 Enerji)",
-                "☕ Paşaköy Marina Tea Garden (Tea & Simit · +25 Energy)");
+                "☕ Mercan Koyu Sahil Çay Bahçesi (Çay & Simit · +25 Enerji)",
+                "☕ Mercan Koyu Marina Tea Garden (Tea & Simit · +25 Energy)");
         }
 
         // =====================================================================
@@ -737,8 +737,8 @@ namespace OurWorld.World
                 transform, "YavuzFair_PrizeWheel",
                 c + new Vector3(0f, 0.9f, 4f),
                 "outer_yavuz_prize_wheel",
-                "🎡 Yavuz Selim Festival Çarkı (Ücretsiz Şans Ödülü!)",
-                "🎡 Yavuz Selim Festival Prize Wheel (Free Reward!)");
+                "🎡 Şenlik Koyu Festival Çarkı (Ücretsiz Şans Ödülü!)",
+                "🎡 Şenlik Koyu Festival Prize Wheel (Free Reward!)");
         }
 
         // =====================================================================
@@ -780,18 +780,18 @@ namespace OurWorld.World
                 if (Time.time < _lookoutCooldownUntil)
                 {
                     mode.RaiseStatusMessage(En
-                        ? "🔭 You already enjoyed the Aydos panorama recently — come back in a minute!"
-                        : "🔭 Aydos manzarasının tadını az önce çıkardın — birazdan tekrar bakabilirsin!");
+                        ? "🔭 You already enjoyed the Çamtepe panorama recently — come back in a minute!"
+                        : "🔭 Çamtepe manzarasının tadını az önce çıkardın — birazdan tekrar bakabilirsin!");
                     return;
                 }
                 _lookoutCooldownUntil = Time.time + 75f;
                 SaveManager.Instance?.AddMoney(25);
                 PlayerNeedsController.Instance?.RestoreEnergy(20f);
-                NeighborhoodReputation.AddReputation(8, En ? "Aydos Scenic Lookout" : "Aydos Seyir Tepesi");
+                NeighborhoodReputation.AddReputation(8, En ? "Çamtepe Scenic Lookout" : "Fener Seyir Tepesi");
                 GameFeelAudio.PlayCoinChime();
                 mode.RaiseStatusMessage(En
-                    ? "🔭 Breathtaking view of all Sultanbeyli & Aydos Forest! +25 ₺ · +20 Energy · +8 Rep"
-                    : "🔭 Tüm Sultanbeyli ve Aydos Ormanı ayaklarının altında! +25 ₺ · +20 Enerji · +8 Saygınlık");
+                    ? "🔭 Breathtaking view of all Kuzeyyaka & Çamtepe Forest! +25 ₺ · +20 Energy · +8 Rep"
+                    : "🔭 Tüm Kuzeyyaka ve Çamtepe Ormanı ayaklarının altında! +25 ₺ · +20 Enerji · +8 Saygınlık");
                 return;
             }
 
@@ -807,11 +807,11 @@ namespace OurWorld.World
                 _marinaTeaCooldownUntil = Time.time + 60f;
                 PlayerNeedsController.Instance?.RestoreEnergy(25f);
                 PlayerNeedsController.Instance?.RestoreHealth(15f);
-                NeighborhoodReputation.AddReputation(5, En ? "Paşaköy Marina Tea" : "Paşaköy Sahil Çayı");
+                NeighborhoodReputation.AddReputation(5, En ? "Mercan Koyu Marina Tea" : "Mercan Koyu Sahil Çayı");
                 GameFeelAudio.PlayCoinChime();
                 mode.RaiseStatusMessage(En
-                    ? "☕ Hot Turkish tea & sesame simit by the Paşaköy cove! +25 Energy · +15 HP"
-                    : "☕ Paşaköy sahilinde taze demli çay ve çıtır simit! +25 Enerji · +15 Can");
+                    ? "☕ Hot Turkish tea & sesame simit by the Mercan Koyu cove! +25 Energy · +15 HP"
+                    : "☕ Mercan Koyu sahilinde taze demli çay ve çıtır simit! +25 Enerji · +15 Can");
                 return;
             }
 
@@ -830,8 +830,8 @@ namespace OurWorld.World
                 PlayerNeedsController.Instance?.RestoreEnergy(15f);
                 GameFeelAudio.PlayMilestoneFanfare();
                 mode.RaiseStatusMessage(En
-                    ? $"🎡 Yavuz Selim Fair Prize Wheel landed on +{prize} ₺ & +15 Energy!"
-                    : $"🎡 Yavuz Selim Festival Çarkı döndü: +{prize} ₺ ve +15 Enerji kazandın!");
+                    ? $"🎡 Şenlik Koyu Fair Prize Wheel landed on +{prize} ₺ & +15 Energy!"
+                    : $"🎡 Şenlik Koyu Festival Çarkı döndü: +{prize} ₺ ve +15 Enerji kazandın!");
                 return;
             }
 

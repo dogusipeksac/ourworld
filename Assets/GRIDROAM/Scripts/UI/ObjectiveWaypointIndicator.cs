@@ -47,9 +47,9 @@ namespace OurWorld.UI
                 return true;
             }
 
-            if (OurWorld.World.IstanbulBusSystem.Instance != null && OurWorld.World.IstanbulBusSystem.Instance.HasDriverWaypoint)
+            if (OurWorld.World.IslandBusSystem.Instance != null && OurWorld.World.IslandBusSystem.Instance.HasDriverWaypoint)
             {
-                worldTarget = OurWorld.World.IstanbulBusSystem.Instance.ActiveDriverStopPosition;
+                worldTarget = OurWorld.World.IslandBusSystem.Instance.ActiveDriverStopPosition;
                 isSideOrCustomTarget = true;
                 return true;
             }
@@ -77,7 +77,7 @@ namespace OurWorld.UI
             }
 
             // In Free Roam: point 1-to-1 to the available Sultanbeyli GTA mission start marker on the street!
-            if (SultanbeyliGtaChainController.TryGetAvailableMissionMarker(out Vector3 markerPos, out _, out _, out _, out _, out _))
+            if (KuzeyyakaStoryChainController.TryGetAvailableMissionMarker(out Vector3 markerPos, out _, out _, out _, out _, out _))
             {
                 worldTarget = markerPos;
                 isSideOrCustomTarget = false;

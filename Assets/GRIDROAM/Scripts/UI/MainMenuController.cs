@@ -85,8 +85,8 @@ namespace OurWorld.UI
         {
             new ScenicVista
             {
-                NameTr = "Fatih Bulvarı · Saat Kulesi",
-                NameEn = "Fatih Blvd · Clock Tower",
+                NameTr = "Ada Bulvarı · Saat Kulesi",
+                NameEn = "Island Blvd · Clock Tower",
                 BasePos = new Vector3(-12.2f, 5.4f, 128.4f),
                 LookAt = new Vector3(1.8f, 5.2f, 142.0f),
                 Fov = 54f,
@@ -96,7 +96,7 @@ namespace OurWorld.UI
             new ScenicVista
             {
                 NameTr = "Selman Sokağı · Mahalle Merkezi",
-                NameEn = "Selman Street · Heart of Hamidiye",
+                NameEn = "Selman Street · Heart of Çınarlı",
                 BasePos = new Vector3(-56.0f, 3.8f, -2.5f),
                 LookAt = new Vector3(-16.0f, 2.2f, 3.2f),
                 Fov = 56f,
@@ -115,8 +115,8 @@ namespace OurWorld.UI
             },
             new ScenicVista
             {
-                NameTr = "Hamidiye Spor Sahaları",
-                NameEn = "Hamidiye Sports Arenas",
+                NameTr = "Çınarlı Spor Sahaları",
+                NameEn = "Çınarlı Sports Arenas",
                 BasePos = new Vector3(-31.5f, 4.6f, -5.5f),
                 LookAt = new Vector3(-40.0f, 1.5f, -20.0f),
                 Fov = 55f,
@@ -135,8 +135,8 @@ namespace OurWorld.UI
             },
             new ScenicVista
             {
-                NameTr = "Aydos Yeşil Vadi · Çiftlik & Bostan",
-                NameEn = "Aydos Green Valley · Farm & Ranch",
+                NameTr = "Çamtepe Vadisi · Çiftlik & Bostan",
+                NameEn = "Çamtepe Valley · Farm & Ranch",
                 BasePos = new Vector3(132.0f, 6.2f, -14.0f),
                 LookAt = new Vector3(182.0f, 2.5f, 4.0f),
                 Fov = 56f,
@@ -145,8 +145,8 @@ namespace OurWorld.UI
             },
             new ScenicVista
             {
-                NameTr = "Sultanbeyli Göleti & Çam Korusu",
-                NameEn = "Sultanbeyli Lake & Pine Grove",
+                NameTr = "Zümrüt Göleti & Çam Korusu",
+                NameEn = "Emerald Lake & Pine Grove",
                 BasePos = new Vector3(-168.5f, 4.64f, -9.5f),
                 LookAt = new Vector3(-194f, .94f, 2.5f),
                 Fov = 56f,
@@ -155,8 +155,8 @@ namespace OurWorld.UI
             },
             new ScenicVista
             {
-                NameTr = "Abdurrahmangazi · Sultanbeyli Kent Meydanı",
-                NameEn = "Abdurrahmangazi · Sultanbeyli Square",
+                NameTr = "Büyük Meydan · Büyük Ada Meydanı",
+                NameEn = "Büyük Meydan · Grand Island Square",
                 BasePos = new Vector3(158.0f, 9.2f, 172.0f),
                 LookAt = new Vector3(186.0f, 4.5f, 204.0f),
                 Fov = 55f,
@@ -165,8 +165,8 @@ namespace OurWorld.UI
             },
             new ScenicVista
             {
-                NameTr = "Turgut Reis · Tarihi Aydos Kalesi",
-                NameEn = "Turgut Reis · Historic Aydos Castle",
+                NameTr = "Fenerburnu · Tarihi Fener Kalesi",
+                NameEn = "Fenerburnu · Historic Fener Castle",
                 BasePos = new Vector3(222.0f, 10.8f, -142.0f),
                 LookAt = new Vector3(264.0f, 5.8f, -118.0f),
                 Fov = 55f,
@@ -194,8 +194,8 @@ namespace OurWorld.UI
                 LandmarkId = "lm_saatkulesi",
                 NameTr = "Saat Kulesi Meydanı",
                 NameEn = "Clock Tower Plaza",
-                TagTr = "Fatih Bulvarı · Ana Meydan",
-                TagEn = "Fatih Blvd · Central Plaza",
+                TagTr = "Ada Bulvarı · Ana Meydan",
+                TagEn = "Island Blvd · Central Plaza",
                 SpawnPos = new Vector3(0.0f, 0.18f, 134.0f),
                 SpawnYaw = 0f,
                 PreviewCamPos = new Vector3(-13.5f, 5.2f, 126.0f),
@@ -228,8 +228,8 @@ namespace OurWorld.UI
             new DistrictOption
             {
                 LandmarkId = "lm_tenis",
-                NameTr = "Hamidiye Spor Sahaları",
-                NameEn = "Hamidiye Sports Courts",
+                NameTr = "Çınarlı Spor Sahaları",
+                NameEn = "Çınarlı Sports Courts",
                 TagTr = "Tenis · Futbol · Basketbol · Voleybol",
                 TagEn = "Tennis · Football · Basketball · Volley",
                 SpawnPos = new Vector3(-14.0f, 0.12f, -29.0f),
@@ -252,8 +252,8 @@ namespace OurWorld.UI
             new DistrictOption
             {
                 LandmarkId = "lm_ciftlik",
-                NameTr = "Aydos Çiftliği & Bostan",
-                NameEn = "Aydos Farm & Ranch",
+                NameTr = "Çamtepe Çiftliği & Bostan",
+                NameEn = "Çamtepe Farm & Ranch",
                 TagTr = "Tarım · Tavuk · İnek · Koyun",
                 TagEn = "Crops · Chickens · Cows · Sheep",
                 SpawnPos = new Vector3(136.0f, 0.12f, 0.0f),
@@ -264,8 +264,8 @@ namespace OurWorld.UI
             new DistrictOption
             {
                 LandmarkId = "lm_golet",
-                NameTr = "Sultanbeyli Göleti",
-                NameEn = "Sultanbeyli Lake & Grove",
+                NameTr = "Zümrüt Göleti",
+                NameEn = "Emerald Lake & Grove",
                 TagTr = "Balıkçılık İskelesi · Oto Yıkama · Koru",
                 TagEn = "Fishing Pier · Car Wash · Pine Grove",
                 SpawnPos = new Vector3(-164.0f, 0.12f, 0.0f),
@@ -300,8 +300,8 @@ namespace OurWorld.UI
             new DistrictOption
             {
                 LandmarkId = "lm_avm",
-                NameTr = "Hamidiye Atlas AVM (5 Kat)",
-                NameEn = "Hamidiye Atlas Mall (5 Levels)",
+                NameTr = "Kuzey Plaza AVM (5 Kat)",
+                NameEn = "Kuzey Plaza Mall (5 Levels)",
                 TagTr = "Asansör · Moda · Yemek · Sinema · Teras",
                 TagEn = "Elevator · Fashion · Food · Cinema · Roof",
                 SpawnPos = new Vector3(-116.0f, 0.12f, -58.0f),
@@ -312,8 +312,8 @@ namespace OurWorld.UI
             new DistrictOption
             {
                 LandmarkId = "lm_otogaleri",
-                NameTr = "Hamidiye Oto Galeri",
-                NameEn = "Hamidiye Auto Gallery",
+                NameTr = "Çınarlı Oto Galeri",
+                NameEn = "Çınarlı Auto Gallery",
                 TagTr = "5 Satın Alınabilir Araç · Kişisel Garaj",
                 TagEn = "5 Ownable Vehicles · Personal Garage",
                 SpawnPos = new Vector3(-115.0f, 0.12f, 52.5f),
@@ -324,8 +324,8 @@ namespace OurWorld.UI
             new DistrictOption
             {
                 LandmarkId = "lm_abdurrahmangazi",
-                NameTr = "Abdurrahmangazi Mah. (Yeni)",
-                NameEn = "Abdurrahmangazi Dist. (New)",
+                NameTr = "Büyük Meydan Mah. (Yeni)",
+                NameEn = "Büyük Meydan Dist. (New)",
                 TagTr = "Kent Meydanı · Belediye · Merkez Camii",
                 TagEn = "City Square · City Hall · Grand Mosque",
                 SpawnPos = new Vector3(172.0f, 0.14f, 184.0f),
@@ -336,10 +336,10 @@ namespace OurWorld.UI
             new DistrictOption
             {
                 LandmarkId = "lm_mehmetakif",
-                NameTr = "Mehmet Akif Mah. (Yeni)",
-                NameEn = "Mehmet Akif Dist. (New)",
-                TagTr = "M5 Sultanbeyli Metro · Erdoğan Cd. · Okul",
-                TagEn = "M5 Metro Station · Shops · Schoolyard",
+                NameTr = "Rüzgarlı Mah. (Yeni)",
+                NameEn = "Rüzgarlı Dist. (New)",
+                TagTr = "Ada Raylı Hattı · Erdoğan Cd. · Okul",
+                TagEn = "Ada Raylı Hattı Station · Shops · Schoolyard",
                 SpawnPos = new Vector3(-6.0f, 0.14f, 266.0f),
                 SpawnYaw = 0f,
                 PreviewCamPos = new Vector3(-26.0f, 8.2f, 248.0f),
@@ -348,10 +348,10 @@ namespace OurWorld.UI
             new DistrictOption
             {
                 LandmarkId = "lm_hasanpasa",
-                NameTr = "Hasanpaşa Mah. (Yeni)",
-                NameEn = "Hasanpaşa Dist. (New)",
-                TagTr = "M5 Metro · Millet Parkı · Fitness & Park",
-                TagEn = "M5 Metro · Millet Park · Jogging Track",
+                NameTr = "Zeytinlik Mah. (Yeni)",
+                NameEn = "Zeytinlik Dist. (New)",
+                TagTr = "Ada Raylı Hattı · Millet Parkı · Fitness & Park",
+                TagEn = "Ada Raylı Hattı · Millet Park · Jogging Track",
                 SpawnPos = new Vector3(-174.0f, 0.14f, 188.0f),
                 SpawnYaw = -45f,
                 PreviewCamPos = new Vector3(-154.0f, 9.0f, 174.0f),
@@ -360,8 +360,8 @@ namespace OurWorld.UI
             new DistrictOption
             {
                 LandmarkId = "lm_battalgazi",
-                NameTr = "Battalgazi Mah. (Yeni)",
-                NameEn = "Battalgazi Dist. (New)",
+                NameTr = "Taşköprü Mah. (Yeni)",
+                NameEn = "Taşköprü Dist. (New)",
                 TagTr = "Bosna Blv. · Semt Pazarı · Sokak Futbolu",
                 TagEn = "Bosna Blvd · Open Market · Street Pitch",
                 SpawnPos = new Vector3(-176.0f, 0.14f, -174.0f),
@@ -372,8 +372,8 @@ namespace OurWorld.UI
             new DistrictOption
             {
                 LandmarkId = "lm_mimarsinan",
-                NameTr = "Mimar Sinan Mah. (Yeni)",
-                NameEn = "Mimar Sinan Dist. (New)",
+                NameTr = "Defne Mah. (Yeni)",
+                NameEn = "Defne Dist. (New)",
                 TagTr = "Kültür Parkı · Çocuk Oyun Alanı · Çeşme",
                 TagEn = "Culture Park · Playground · Fountain",
                 SpawnPos = new Vector3(-52.0f, 0.14f, -268.0f),
@@ -384,8 +384,8 @@ namespace OurWorld.UI
             new DistrictOption
             {
                 LandmarkId = "lm_turgutreis",
-                NameTr = "Turgut Reis · Aydos Kalesi",
-                NameEn = "Turgut Reis · Aydos Castle",
+                NameTr = "Fenerburnu · Fener Kalesi",
+                NameEn = "Fenerburnu · Fener Castle",
                 TagTr = "Tarihi Kale · Çam Ormanı · Akaryakıt",
                 TagEn = "Historic Fortress · Pines · Fuel Stop",
                 SpawnPos = new Vector3(236.0f, 0.14f, -138.0f),
@@ -992,10 +992,10 @@ namespace OurWorld.UI
                 MosquePrayerInteractable.CancelActivePrayerIfAny();
                 return;
             }
-            if (IstanbulBusSystem.Instance != null && IstanbulBusSystem.Instance.IsPlayerOnBus &&
+            if (IslandBusSystem.Instance != null && IslandBusSystem.Instance.IsPlayerOnBus &&
                 (PlayerModeController.Instance == null || !PlayerModeController.Instance.IsModalLocked))
             {
-                IstanbulBusSystem.Instance.ExitBus();
+                IslandBusSystem.Instance.ExitBus();
                 return;
             }
             if (LakeFishingController.Instance != null && LakeFishingController.Instance.IsFishing)

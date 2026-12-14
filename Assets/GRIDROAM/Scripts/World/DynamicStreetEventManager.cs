@@ -511,7 +511,7 @@ namespace OurWorld.World
                     ? $"💊 Urgent medicine delivered on time! +{_activeReward} ₺ & +25 Rep!"
                     : $"💊 Acil ilaç zamanında ulaştırıldı! +{_activeReward} ₺ & +25 Saygınlık!",
                 StreetEventKind.StreetMusician => en
-                    ? $"🎸 Wonderful Istanbul street acoustic set! +30 Energy, +{_activeReward} ₺ & +25 Rep!"
+                    ? $"🎸 Wonderful Kuzeyyaka Island street acoustic set! +30 Energy, +{_activeReward} ₺ & +25 Rep!"
                     : $"🎸 Harika sokak müziği performansı! +30 Enerji, +{_activeReward} ₺ & +25 Saygınlık!",
                 _ => en
                     ? $"🛍️ Helped a neighbor! +{_activeReward} ₺ & +25 Rep!"

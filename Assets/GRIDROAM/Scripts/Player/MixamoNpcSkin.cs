@@ -1,4 +1,4 @@
-using OurWorld.Istanbul;
+using OurWorld.IslandRules;
 using System.Collections.Generic;
 using OurWorld.World;
 using UnityEngine;

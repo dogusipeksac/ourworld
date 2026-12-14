@@ -440,26 +440,26 @@ namespace OurWorld.Player
         private static readonly (string labelTr, string labelEn, Vector3 pos, float yaw)[] FastTravelSpots =
         {
             ("No:48 Selman Sokağı · Benim Evim",    "No:48 Selman St · My Home",         new Vector3( -62.0f, 0.12f,    4.5f),   0f),
-            ("Hamidiye Atlas AVM · 5 Katlı",        "Hamidiye Atlas Mall · 5 Levels",    new Vector3(-116.0f, 0.12f,  -58.0f),   0f),
-            ("Hamidiye Oto Galeri & Garaj",         "Hamidiye Auto Gallery",             new Vector3(-115.0f, 0.12f,   52.5f),   0f),
+            ("Kuzey Plaza AVM · 5 Katlı",        "Kuzey Plaza Mall · 5 Levels",    new Vector3(-116.0f, 0.12f,  -58.0f),   0f),
+            ("Çınarlı Oto Galeri & Garaj",         "Çınarlı Auto Gallery",             new Vector3(-115.0f, 0.12f,   52.5f),   0f),
             ("Taktik Arena 4v4 · CS Maçı",          "Tactical Arena 4v4 · Match",        new Vector3(  96.0f, 0.14f, -206.0f), 180f),
-            ("Aydos Yeşil Vadi · Çiftlik & Bostan", "Aydos Green Valley · Farm",         new Vector3( 136.0f, 0.12f,    0.0f),  90f),
-            ("Sultanbeyli Göleti & Balıkçılık",     "Sultanbeyli Lake & Fishing",        new Vector3(-164.0f, 0.12f,    0.0f), -90f),
-            ("Aydos Tazyikli Oto Yıkama",           "Aydos Pressure Car Wash",           new Vector3( 124.0f, 0.12f,   -4.5f), 180f),
+            ("Çamtepe Vadisi · Çiftlik & Bostan", "Çamtepe Valley · Farm",         new Vector3( 136.0f, 0.12f,    0.0f),  90f),
+            ("Zümrüt Göleti & Balıkçılık",     "Emerald Lake & Fishing",        new Vector3(-164.0f, 0.12f,    0.0f), -90f),
+            ("Çamtepe Oto Yıkama",           "Çamtepe Car Wash",           new Vector3( 124.0f, 0.12f,   -4.5f), 180f),
             ("No:73 Oto Tamir & Modifiye",          "No:73 Auto Garage & Tuning",        new Vector3(  32.0f, 0.12f,    4.2f),   0f),
-            ("Hamidiye Halı Saha · Futbol",         "Hamidiye Football Pitch",           new Vector3( -14.0f, 0.12f,  -29.0f), 180f),
-            ("Hamidiye Basketbol & Voleybol",       "Hamidiye Basketball & Volleyball",  new Vector3(  49.0f, 0.12f,  -31.0f), 180f),
+            ("Çınarlı Halı Saha · Futbol",         "Çınarlı Football Pitch",           new Vector3( -14.0f, 0.12f,  -29.0f), 180f),
+            ("Çınarlı Basketbol & Voleybol",       "Çınarlı Basketball & Volleyball",  new Vector3(  49.0f, 0.12f,  -31.0f), 180f),
             ("No:58 Selman Bakkal & ATM",           "No:58 Selman Market & ATM",         new Vector3(   6.5f, 0.12f,    4.5f),   0f),
             ("Hz. Osman Camii Avlusu",              "Hz. Osman Mosque Courtyard",        new Vector3(  82.0f, 0.12f,  -24.0f), 180f),
-            ("Fatih Bulvarı · Saat Kulesi",         "Fatih Blvd · Clock Tower Plaza",    new Vector3(   0.0f, 0.18f,  134.0f),   0f),
+            ("Ada Bulvarı · Saat Kulesi",         "Island Blvd · Clock Tower Plaza",    new Vector3(   0.0f, 0.18f,  134.0f),   0f),
             ("Petrol Yolu Caddesi",                 "Petrol Yolu Avenue",                new Vector3( -18.0f, 0.12f,  -78.0f),  90f),
             ("Aziziye Cd. · İlkokul",               "Aziziye Ave · Primary School",      new Vector3( -16.0f, 0.12f, -114.0f), 180f),
-            ("Abdurrahmangazi · Kent Meydanı",      "Abdurrahmangazi · Kent Square",     new Vector3( 172.0f, 0.14f,  184.0f),  20f),
-            ("Mehmet Akif · M5 Sultanbeyli Metro",  "Mehmet Akif · M5 Metro Station",    new Vector3(  -6.0f, 0.14f,  265.0f),   0f),
-            ("Hasanpaşa · Millet Parkı & Metro",    "Hasanpaşa · Millet Park & Metro",   new Vector3(-174.0f, 0.14f,  188.0f), -45f),
-            ("Battalgazi · Semt Pazarı",            "Battalgazi · Street Bazaar",        new Vector3(-176.0f, 0.14f, -174.0f), 180f),
-            ("Mimar Sinan · Kültür Parkı",          "Mimar Sinan · Culture Park",        new Vector3( -52.0f, 0.14f, -268.0f), 180f),
-            ("Turgut Reis · Tarihi Aydos Kalesi",   "Turgut Reis · Aydos Castle",        new Vector3( 236.0f, 0.14f, -138.0f),  45f)
+            ("Büyük Meydan · Kent Meydanı",      "Büyük Meydan · Kent Square",     new Vector3( 172.0f, 0.14f,  184.0f),  20f),
+            ("Rüzgarlı · Ada Raylı Hattı",  "Rüzgarlı · Ada Raylı Hattı Station",    new Vector3(  -6.0f, 0.14f,  265.0f),   0f),
+            ("Zeytinlik · Millet Parkı & Metro",    "Zeytinlik · Millet Park & Metro",   new Vector3(-174.0f, 0.14f,  188.0f), -45f),
+            ("Taşköprü · Semt Pazarı",            "Taşköprü · Street Bazaar",        new Vector3(-176.0f, 0.14f, -174.0f), 180f),
+            ("Defne · Kültür Parkı",          "Defne · Culture Park",        new Vector3( -52.0f, 0.14f, -268.0f), 180f),
+            ("Fenerburnu · Tarihi Fener Kalesi",   "Fenerburnu · Fener Castle",        new Vector3( 236.0f, 0.14f, -138.0f),  45f)
         };
 
         private void Update()
@@ -469,10 +469,10 @@ namespace OurWorld.Player
                 float h = DayNightCycle.Instance.CurrentHour;
                 float nextHour;
                 string label;
-                if (h < 11.5f) { nextHour = 13.0f; label = L("Öğle (13:00 · Güneşli İstanbul)", "Noon (13:00 · Sunny Istanbul)"); }
+                if (h < 11.5f) { nextHour = 13.0f; label = L("Öğle (13:00 · Güneşli Kuzeyyaka Adası)", "Noon (13:00 · Sunny Kuzeyyaka Island)"); }
                 else if (h < 17.5f) { nextHour = 18.75f; label = L("Gün Batımı (18:45 · Altın Saat)", "Sunset (18:45 · Golden Hour)"); }
-                else if (h < 20.5f) { nextHour = 21.5f; label = L("İstanbul Gecesi (21:30 · Sokak Lambaları)", "Istanbul Night (21:30 · Streetlamps)"); }
-                else { nextHour = 9.0f; label = L("Sabah (09:00 · Taze Sultanbeyli Sabahı)", "Morning (09:00 · Fresh Morning)"); }
+                else if (h < 20.5f) { nextHour = 21.5f; label = L("Kuzeyyaka Adası Gecesi (21:30 · Sokak Lambaları)", "Kuzeyyaka Island Night (21:30 · Streetlamps)"); }
+                else { nextHour = 9.0f; label = L("Sabah (09:00 · Taze Kuzeyyaka Sabahı)", "Morning (09:00 · Fresh Morning)"); }
 
                 DayNightCycle.Instance.SetTimeOfDay(nextHour);
                 GameFeelAudio.PlayUiClick();

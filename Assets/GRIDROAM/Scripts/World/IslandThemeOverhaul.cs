@@ -20,9 +20,9 @@ namespace OurWorld.World
     ///    park benches, and dusk-glowing catenary cafe festoon string lights.
     /// 3. Applies subtle, sunlit Mediterranean atmospheric horizon depth synced smoothly to DayNightCycle.
     /// </summary>
-    public sealed class IstanbulThemeOverhaul : MonoBehaviour
+    public sealed class IslandThemeOverhaul : MonoBehaviour
     {
-        public static IstanbulThemeOverhaul Instance { get; private set; }
+        public static IslandThemeOverhaul Instance { get; private set; }
 
         private const string TexRoot = "OurWorldTheme/Textures/";
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
@@ -95,7 +95,7 @@ namespace OurWorld.World
             if (FindAnyObjectByType<PlayerModeController>() == null) return;
 
             GameObject go = new GameObject("OurWorld_IstanbulThemeOverhaul");
-            go.AddComponent<IstanbulThemeOverhaul>();
+            go.AddComponent<IslandThemeOverhaul>();
         }
 
         private void Awake()
@@ -195,7 +195,7 @@ namespace OurWorld.World
 
         private void RegisterHamidiyeNetworkWettableMaterials()
         {
-            HamidiyeFullStreetNetworkBuilder net = HamidiyeFullStreetNetworkBuilder.Instance;
+            KuzeyyakaStreetNetworkBuilder net = KuzeyyakaStreetNetworkBuilder.Instance;
             if (net == null) return;
             RegisterWettable(net.RoadAsphaltMaterial, 0.86f, 0.70f);
             RegisterWettable(net.RoadSidewalkConcreteMaterial, 0.78f, 0.76f);
@@ -276,7 +276,7 @@ namespace OurWorld.World
                 }
             }
 
-            Debug.Log($"[IstanbulThemeOverhaul] Upgraded {upgradedCount} flat scene surfaces using {_upgradedMatCache.Count} cached Poly Haven CC0 PBR materials.");
+            Debug.Log($"[Kuzeyyaka IslandThemeOverhaul] Upgraded {upgradedCount} flat scene surfaces using {_upgradedMatCache.Count} cached Poly Haven CC0 PBR materials.");
         }
 
         private static bool ShouldSkipRenderer(MeshRenderer mr)
@@ -299,7 +299,7 @@ namespace OurWorld.World
                 n.IndexOf("Court", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 n.IndexOf("Pitch", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 n.IndexOf("Turf", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                n.IndexOf("AydosHill", StringComparison.OrdinalIgnoreCase) >= 0)
+                n.IndexOf("ÇamtepeHill", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 return true;
             }
@@ -862,7 +862,7 @@ namespace OurWorld.World
                 GameObject aGo = OurWorldModelLibrary.InstantiateModel("OW_ShopAwning", root, aw.pos, Quaternion.Euler(0f, aw.yaw, 0f), Vector3.one);
                 if (aGo != null && aw.teal)
                 {
-                    OurWorldModelLibrary.TintMaterialByKeyword(aGo, "IstanbulCrimson", new Color(0.10f, 0.56f, 0.62f));
+                    OurWorldModelLibrary.TintMaterialByKeyword(aGo, "Kuzeyyaka IslandCrimson", new Color(0.10f, 0.56f, 0.62f));
                 }
             }
         }
@@ -1119,7 +1119,7 @@ namespace OurWorld.World
                 PlayerNeedsController.Instance?.RestoreEnergy(28f);
                 GameFeelAudio.PlayUiClick();
                 GameFeelAudio.SpawnBurst(trig.transform.position + Vector3.up * 1.35f, new Color(0.98f, 0.78f, 0.26f), count: 10, spread: 0.42f);
-                PlayerModeController.Instance?.RaiseStatusMessage(en ? "Warm crispy sesame Istanbul simit! (+28 Energy)" : "Sıcacık susamlı İstanbul simidi! (+28 Enerji)");
+                PlayerModeController.Instance?.RaiseStatusMessage(en ? "Warm crispy sesame Kuzeyyaka Island simit! (+28 Energy)" : "Sıcacık susamlı Kuzeyyaka Adası simidi! (+28 Enerji)");
             }
             else if (id.StartsWith("istanbul_tea_", StringComparison.Ordinal))
             {

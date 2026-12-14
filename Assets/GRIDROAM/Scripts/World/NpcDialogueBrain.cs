@@ -363,7 +363,7 @@ namespace OurWorld.World
             string line;
             if (!PickWeightedLine(isEn, m, pos, out line, out Topic used))
             {
-                line = isEn ? "Hamidiye is a good place to live, isn't it?" : "Hamidiye yaşamak için güzel yer, değil mi?";
+                line = isEn ? "Çınarlı is a good place to live, isn't it?" : "Çınarlı yaşamak için güzel yer, değil mi?";
                 used = Topic.None;
             }
             CommitTopic(m, used, id, line);
@@ -1314,7 +1314,7 @@ namespace OurWorld.World
             P(Topic.FirstMeet,
                 ("Merhaba komşu, yolun buralara düşmüş!", "Hello neighbor, what brings you around here?"),
                 ("Selam, ben de bu sokakta oturuyorum.", "Hi, I live on this street too."),
-                ("Hoş geldin, Hamidiye'ye alışabildin mi?", "Welcome — getting used to Hamidiye?"),
+                ("Hoş geldin, Çınarlı'ye alışabildin mi?", "Welcome — getting used to Çınarlı?"),
                 ("Seni ilk defa görüyorum, memnun oldum!", "First time I've seen you — nice to meet you!"));
             P(Topic.Recognized,
                 ("Seni tanıdım, geçen gün de buradaydın!", "I know you — you were here the other day!"),
@@ -1361,7 +1361,7 @@ namespace OurWorld.World
                 ("Geçen sefer yayaydın, bugün arabayla mısın?", "You were on foot last time — driving today?"),
                 ("Vay, bu sefer direksiyondasın!", "Whoa, behind the wheel this time!"));
             P(Topic.Legend,
-                ("Selam efsane! Hamidiye seninle gurur duyuyor!", "Hey legend! The whole neighborhood is proud of you!"),
+                ("Selam efsane! Çınarlı seninle gurur duyuyor!", "Hey legend! The whole neighborhood is proud of you!"),
                 ("Mahallenin gururu geliyor!", "Here comes the pride of the neighborhood!"),
                 ("Herkes senden bahsediyor Deniz!", "Everyone's talking about you, Deniz!"),
                 ("Bir fotoğraf çekilelim mi, ünlü oldun!", "Can we take a photo? You're famous now!"));
@@ -1378,7 +1378,7 @@ namespace OurWorld.World
                 ("Gölet kenarında yürüyüş yaptın mı bugün?", "Have you walked by the lake today?"),
                 ("Çay bahçesinde taze dem var, uğra mutlaka!", "Fresh tea is brewing at the tea garden, stop by!"),
                 ("Selman Sokağı'nda simit kokusu harika!", "The fresh simit aroma on Selman Street smells amazing!"),
-                ("Aydos Çiftliği'nin taze sütü efsane olmuş!", "The fresh milk from Aydos Farm is amazing!"),
+                ("Çamtepe Çiftliği'nin taze sütü efsane olmuş!", "The fresh milk from Çamtepe Farm is amazing!"),
                 ("Bakkal Selman yine zam yapmış, duydun mu?", "Selman's market raised prices again, heard?"),
                 ("Komşunun oğlu üniversiteyi kazanmış, maşallah!", "The neighbor's son got into university, wonderful!"),
                 ("Yarın su kesintisi varmış, bidonları doldur.", "Water cut tomorrow — fill up your jugs."),
@@ -1516,7 +1516,7 @@ namespace OurWorld.World
                 ("Havuzun suyu tam yüzmelik.", "The pool water's perfect for a swim."),
                 ("Pota yine dolu, sıra bekliyoruz.", "The hoop's taken again, we're waiting our turn."));
             P(Topic.PlaceFarm,
-                ("Aydos Çiftliği'nin taze sütü efsane olmuş!", "The fresh milk from Aydos Farm is amazing!"),
+                ("Çamtepe Çiftliği'nin taze sütü efsane olmuş!", "The fresh milk from Çamtepe Farm is amazing!"),
                 ("Çiftlik kokusu, tam köy havası!", "That farm smell — real village vibes!"),
                 ("İnekler bugün huzursuz, yağmur gelecek.", "The cows are restless today, rain's coming."),
                 ("Taze yumurta lazımsa çiftlikte var.", "If you need fresh eggs, the farm has them."));
@@ -1541,7 +1541,7 @@ namespace OurWorld.World
                 ("Garajda iş arıyorlarmış, bir sor istersen.", "The garage is hiring, ask if you like."),
                 ("Gölette gün batımını izle, pişman olmazsın.", "Watch the sunset at the lake, you won't regret it."),
                 ("Acıkırsan Havadis'teki taş fırına git.", "If you're hungry, go to the stone bakery on Havadis."),
-                ("Atlas AVM'nin üst katı daha sakin, bilmiş ol.", "The top floor of Atlas Mall is quieter, FYI."));
+                ("Kuzey Plaza AVM'nin üst katı daha sakin, bilmiş ol.", "The top floor of Kuzey Plaza Mall is quieter, FYI."));
             P(Topic.ChatFriend,
                 ("Seninle konuşmak hep iyi geliyor Deniz.", "Talking with you always does me good, Deniz."),
                 ("Bir gün bize yemeğe gel, sarma yaparız.", "Come over for dinner one day, we'll make sarma."),
@@ -1615,7 +1615,7 @@ namespace OurWorld.World
                 ("Hey Deniz! Sana önemli bir şey söyleyeceğim.", "Hey Deniz! I've got something important to tell you."),
                 ("Deniz, bir dakika gelir misin?", "Deniz, got a minute? Come here."));
             P(Topic.AmbWalkStart,
-                ("Harika, hadi mahalleyi beraber turlayalım!", "Awesome, let's stroll through Hamidiye together!"),
+                ("Harika, hadi mahalleyi beraber turlayalım!", "Awesome, let's stroll through Çınarlı together!"),
                 ("Hadi yürüyelim, yolda sohbet ederiz.", "Let's walk, we can chat on the way."),
                 ("Tamam, sana mahalleyi gezdireyim!", "Okay, let me show you around the neighborhood!"));
             P(Topic.AmbWalkEnd,

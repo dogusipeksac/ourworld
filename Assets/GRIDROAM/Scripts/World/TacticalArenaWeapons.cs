@@ -229,7 +229,7 @@ namespace OurWorld.World
             "Standart",
             "Altın İmparator",
             "Gece Neon",
-            "Aydos Karbon",
+            "Çamtepe Karbon",
             "Sultan Kırmızı"
         };
 

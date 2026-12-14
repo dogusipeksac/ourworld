@@ -626,8 +626,8 @@ namespace OurWorld.World
             new Customer("kahve", "Köy Kahvesi", "Village Teahouse"),
             new Customer("pazar", "Salı Pazarı", "Tuesday Bazaar"),
             new Customer("lokanta", "Esnaf Lokantası", "Local Diner"),
-            new Customer("otel", "Aydos Butik Otel (VIP)", "Aydos Boutique Hotel (VIP)"),
-            new Customer("gurme", "Sultanbeyli Gurme Şarküteri", "Sultanbeyli Gourmet Deli"),
+            new Customer("otel", "Çamtepe Butik Otel (VIP)", "Çamtepe Boutique Hotel (VIP)"),
+            new Customer("gurme", "Kuzeyyaka Gurme Şarküteri", "Kuzeyyaka Gourmet Deli"),
         };
 
         private static SaveData Data => FarmEconomyManager.Data;

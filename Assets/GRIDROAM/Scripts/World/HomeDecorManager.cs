@@ -89,10 +89,10 @@ namespace OurWorld.World
             new HomeDecorCatalogItem
             {
                 Id = HomeDecorUpgradeId.FarmLounge,
-                NameTr = "Aydos Çiftlik Evi Veranda Seti",
-                NameEn = "Aydos Farm Gazebo Lounge Set",
-                DescTr = "Aydos Çiftliği kamelyasını lüks kır evi dinlenme alanına dönüştürür.",
-                DescEn = "Upgrades the Aydos Farm gazebo with luxury lounge seating & tea urn.",
+                NameTr = "Çamtepe Çiftlik Evi Veranda Seti",
+                NameEn = "Çamtepe Farm Gazebo Lounge Set",
+                DescTr = "Çamtepe Çiftliği kamelyasını lüks kır evi dinlenme alanına dönüştürür.",
+                DescEn = "Upgrades the Çamtepe Farm gazebo with luxury lounge seating & tea urn.",
                 CostTl = 340
             }
         };
@@ -257,7 +257,7 @@ namespace OurWorld.World
                 d.invFishTotalValue = Mathf.Max(0, d.invFishTotalValue - avgVal);
                 SaveManager.Instance.Save();
                 player.RaiseStatusMessage(IsEn
-                    ? "Grilled fresh Sultanbeyli Lake fish on the Mangal + hot Semaver tea! Energy & Hunger 100%!"
+                    ? "Grilled fresh Emerald Lake fish on the Mangal + hot Semaver tea! Energy & Hunger 100%!"
                     : "Göletten tuttuğun taze balığı mangalda pişirip semaver çayı içtin! Enerji & Tokluk %100!");
             }
             else

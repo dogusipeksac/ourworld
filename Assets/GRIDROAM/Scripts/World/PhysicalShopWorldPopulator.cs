@@ -74,7 +74,7 @@ namespace OurWorld.World
                 DisableOldShopCounterTrigger(bakkalManav);
                 SpawnItem(bakkalManav, "Taze Portakal", 18, ShopItemEffect.Energy, 30f, ConsumeAnimKind.EatFood, ShopPropVisual.FreshFruit,
                     new Vector3(-0.62f, 0.92f, 0.16f), requiresCheckout: true, storeName: "Selman Bakkal");
-                SpawnItem(bakkalManav, "Aydos Elması", 22, ShopItemEffect.Energy, 36f, ConsumeAnimKind.EatFood, ShopPropVisual.FreshFruit,
+                SpawnItem(bakkalManav, "Çamtepe Elması", 22, ShopItemEffect.Energy, 36f, ConsumeAnimKind.EatFood, ShopPropVisual.FreshFruit,
                     new Vector3(0.0f, 0.92f, 0.16f), requiresCheckout: true, storeName: "Selman Bakkal");
                 SpawnItem(bakkalManav, "Meyve Çantası", 30, ShopItemEffect.Energy, 40f, ConsumeAnimKind.EatFood, ShopPropVisual.FreshFruit,
                     new Vector3(0.62f, 0.92f, 0.16f), requiresCheckout: true, storeName: "Selman Bakkal");

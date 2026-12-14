@@ -700,10 +700,10 @@ namespace OurWorld.World
                     ? found
                     : new MallNpcProfile
                     {
-                        DisplayName = isEn ? "Atlas Mall Visitor" : "Atlas AVM Ziyaretçisi",
-                        RoleTr = "Hamidiye Atlas AVM",
-                        RoleEn = "Hamidiye Atlas Mall",
-                        Lines = new[] { "Atlas AVM'nin içi çok güzel olmuş, her katta gezilecek mağaza var!" }
+                        DisplayName = isEn ? "Kuzey Plaza Mall Visitor" : "Kuzey Plaza AVM Ziyaretçisi",
+                        RoleTr = "Kuzey Plaza AVM",
+                        RoleEn = "Kuzey Plaza Mall",
+                        Lines = new[] { "Kuzey Plaza AVM'nin içi çok güzel olmuş, her katta gezilecek mağaza var!" }
                     };
 
                 ProceduralHumanoid hum = trig.GetComponentInParent<ProceduralHumanoid>();
@@ -726,7 +726,7 @@ namespace OurWorld.World
                 GameFeelAudio.PlayUiClick();
                 mode?.RaiseStatusMessage(isEn
                     ? "Atlaspark Guide: 0 Market & StarBean · 1 Waikiki, TeknoCell, D&M · 2 Food Court · 3 CineAtlas & JoyPark · 4 Rooftop!"
-                    : "Atlas AVM Rehberi: 0 5M Market & StarBean · 1 Waikiki, Mavi, TeknoCell, Karaca, D&M · 2 Yemek · 3 CineAtlas & JoyPark · 4 Teras!");
+                    : "Kuzey Plaza AVM Rehberi: 0 5M Market & StarBean · 1 Waikiki, Mavi, TeknoCell, Karaca, D&M · 2 Yemek · 3 CineAtlas & JoyPark · 4 Teras!");
                 return;
             }
 
@@ -781,8 +781,8 @@ namespace OurWorld.World
                     GameFeelAudio.PlayUiClick();
                 }
                 mode?.RaiseStatusMessage(isEn
-                    ? "Rooftop Panorama: Sultanbeyli Lake shines west, Fatih Clock Tower north, and Aydos Farm hills east!"
-                    : "Çatı Dürbünü: Batıda Sultanbeyli Göleti, kuzeyde Fatih Saat Kulesi, doğuda Aydos Çiftliği tepeleri görünüyor!");
+                    ? "Rooftop Panorama: Emerald Lake shines west, Fatih Clock Tower north, and Çamtepe Farm hills east!"
+                    : "Çatı Dürbünü: Batıda Zümrüt Göleti, kuzeyde Fatih Saat Kulesi, doğuda Çamtepe Çiftliği tepeleri görünüyor!");
             }
         }
 
@@ -897,7 +897,7 @@ namespace OurWorld.World
                 AccentColor = new Color(0.66f, 0.26f, 0.68f),
                 Items = new[]
                 {
-                    new MallShopItemDef { NameTr = "İstanbul Esintisi Parfüm", NameEn = "Istanbul Breeze Perfume", DescTr = "+25 Saygınlık · +15 Enerji", DescEn = "+25 Reputation · +15 Energy", Price = 55, EnergyRestore = 15f, ReputationXp = 25, SwatchColor = new Color(0.76f, 0.34f, 0.78f) },
+                    new MallShopItemDef { NameTr = "Kuzeyyaka Adası Esintisi Parfüm", NameEn = "Kuzeyyaka Island Breeze Perfume", DescTr = "+25 Saygınlık · +15 Enerji", DescEn = "+25 Reputation · +15 Energy", Price = 55, EnergyRestore = 15f, ReputationXp = 25, SwatchColor = new Color(0.76f, 0.34f, 0.78f) },
                     new MallShopItemDef { NameTr = "Ferahlatıcı Bakım Seti", NameEn = "Fresh Skincare Kit", DescTr = "+20 Enerji · +14 Saygınlık", DescEn = "+20 Energy · +14 Reputation", Price = 38, EnergyRestore = 20f, ReputationXp = 14, SwatchColor = new Color(0.32f, 0.78f, 0.72f) },
                     new MallShopItemDef { NameTr = "Nane & Limon Kolonya", NameEn = "Classic Lemon Cologne", DescTr = "+12 Enerji · +10 Saygınlık", DescEn = "+12 Energy · +10 Reputation", Price = 20, EnergyRestore = 12f, ReputationXp = 10, SwatchColor = new Color(0.95f, 0.82f, 0.26f) },
                     new MallShopItemDef { NameTr = "Hediye Kozmetik Kutusu", NameEn = "Deluxe Gift Box", DescTr = "+38 Saygınlık · Mahalle Yıldızı", DescEn = "+38 Reputation · Local Star", Price = 75, ReputationXp = 38, SwatchColor = new Color(0.92f, 0.42f, 0.56f) }
@@ -964,7 +964,7 @@ namespace OurWorld.World
                 Items = new[]
                 {
                     new MallShopItemDef { NameTr = "Pro Koşu Ayakkabısı (Kalıcı)", NameEn = "Pro Running Shoes (Permanent)", DescTr = "Kalıcı hızlı koşu yükseltmesi! · +30 XP", DescEn = "Permanent sprint upgrade! · +30 XP", Price = 120, ReputationXp = 30, SpecialUpgradeId = "running_shoes", SwatchColor = new Color(0.14f, 0.78f, 0.70f) },
-                    new MallShopItemDef { NameTr = "İstanbul Denim Kombin", NameEn = "Istanbul Denim Outfit", DescTr = "+32 Saygınlık · Yeni Sezon", DescEn = "+32 Reputation · New Season", Price = 65, ReputationXp = 32, SwatchColor = new Color(0.18f, 0.38f, 0.76f) },
+                    new MallShopItemDef { NameTr = "Kuzeyyaka Adası Denim Kombin", NameEn = "Kuzeyyaka Island Denim Outfit", DescTr = "+32 Saygınlık · Yeni Sezon", DescEn = "+32 Reputation · New Season", Price = 65, ReputationXp = 32, SwatchColor = new Color(0.18f, 0.38f, 0.76f) },
                     new MallShopItemDef { NameTr = "Spor Şapka & Çanta", NameEn = "Street Cap & Backpack", DescTr = "3D Şapka Takılır! · +20 Saygınlık · +15 Enerji", DescEn = "Equips 3D Cap! · +20 Reputation · +15 Energy", Price = 45, EnergyRestore = 15f, ReputationXp = 20, SpecialUpgradeId = "street_cap", SwatchColor = new Color(0.86f, 0.56f, 0.18f) },
                     new MallShopItemDef { NameTr = "Kışlık Kaşkol & Eldiven", NameEn = "Winter Scarf & Gloves", DescTr = "+18 Saygınlık · +10 Enerji", DescEn = "+18 Reputation · +10 Energy", Price = 35, EnergyRestore = 10f, ReputationXp = 18, SwatchColor = new Color(0.68f, 0.22f, 0.26f) }
                 }
@@ -1012,12 +1012,12 @@ namespace OurWorld.World
                 ShopId = "mall_dm",
                 TitleTr = "D&M · Kitap, Müzik & Kültür",
                 TitleEn = "D&M · Books, Vinyl & Culture",
-                SubtitleTr = "1. Kat · Romanlar, İstanbul rehberleri ve nostaljik plaklar",
-                SubtitleEn = "1st Floor · Novels, Istanbul guides & classic vinyl records",
+                SubtitleTr = "1. Kat · Romanlar, Kuzeyyaka Adası rehberleri ve nostaljik plaklar",
+                SubtitleEn = "1st Floor · Novels, Kuzeyyaka Island guides & classic vinyl records",
                 AccentColor = new Color(0.20f, 0.44f, 0.76f),
                 Items = new[]
                 {
-                    new MallShopItemDef { NameTr = "İstanbul Mahalle Tarihi", NameEn = "History of Istanbul", DescTr = "+22 Saygınlık · +15 Enerji", DescEn = "+22 Reputation · +15 Energy", Price = 35, EnergyRestore = 15f, ReputationXp = 22, SwatchColor = new Color(0.24f, 0.52f, 0.84f) },
+                    new MallShopItemDef { NameTr = "Kuzeyyaka Adası Mahalle Tarihi", NameEn = "History of Kuzeyyaka Island", DescTr = "+22 Saygınlık · +15 Enerji", DescEn = "+22 Reputation · +15 Energy", Price = 35, EnergyRestore = 15f, ReputationXp = 22, SwatchColor = new Color(0.24f, 0.52f, 0.84f) },
                     new MallShopItemDef { NameTr = "Anadolu Rock Nostalji Plağı", NameEn = "Anatolian Rock Vinyl", DescTr = "+35 Saygınlık · +20 Enerji", DescEn = "+35 Reputation · +20 Energy", Price = 65, EnergyRestore = 20f, ReputationXp = 35, SwatchColor = new Color(0.88f, 0.56f, 0.16f) },
                     new MallShopItemDef { NameTr = "Satranç & Tavla Seti", NameEn = "Backgammon & Chess Set", DescTr = "+28 Saygınlık · Kıraathane Klasiği", DescEn = "+28 Reputation · Tea House Classic", Price = 55, ReputationXp = 28, SwatchColor = new Color(0.58f, 0.38f, 0.22f) },
                     new MallShopItemDef { NameTr = "Çizim & Defter Seti", NameEn = "Sketchbook & Pen Set", DescTr = "+16 Saygınlık · +12 Enerji", DescEn = "+16 Reputation · +12 Energy", Price = 28, EnergyRestore = 12f, ReputationXp = 16, SwatchColor = new Color(0.18f, 0.68f, 0.60f) }
@@ -1136,13 +1136,13 @@ namespace OurWorld.World
                 ShopId = "mall_terrace",
                 TitleTr = "Ennjoy Lounge · Açık Çatı Teras Kafe",
                 TitleEn = "Ennjoy Lounge · Rooftop Sky Cafe",
-                SubtitleTr = "4. Kat Teras · Sultanbeyli ve Aydos manzarasına karşı kahve & serpme keyfi",
-                SubtitleEn = "4th Floor Roof · Coffee, brunch & desserts overlooking Sultanbeyli",
+                SubtitleTr = "4. Kat Teras · Kuzeyyaka ve Çamtepe manzarasına karşı kahve & serpme keyfi",
+                SubtitleEn = "4th Floor Roof · Coffee, brunch & desserts overlooking Kuzeyyaka",
                 AccentColor = new Color(0.96f, 0.72f, 0.22f),
                 Items = new[]
                 {
                     new MallShopItemDef { NameTr = "Teras Signature Latte", NameEn = "Rooftop Signature Latte", DescTr = "+38 Enerji · +8 Saygınlık", DescEn = "+38 Energy · +8 Reputation", Price = 30, EnergyRestore = 38f, ReputationXp = 8, ConsumeAnim = ConsumeAnimKind.DrinkHotCup, SwatchColor = new Color(0.84f, 0.58f, 0.26f) },
-                    new MallShopItemDef { NameTr = "Aydos Serpme Kahvaltı", NameEn = "Aydos Rooftop Brunch", DescTr = "+85 Enerji · +18 Saygınlık", DescEn = "+85 Energy · +18 Reputation", Price = 68, EnergyRestore = 85f, ReputationXp = 18, ConsumeAnim = ConsumeAnimKind.EatFood, SwatchColor = new Color(0.96f, 0.74f, 0.24f) },
+                    new MallShopItemDef { NameTr = "Çamtepe Serpme Kahvaltı", NameEn = "Çamtepe Rooftop Brunch", DescTr = "+85 Enerji · +18 Saygınlık", DescEn = "+85 Energy · +18 Reputation", Price = 68, EnergyRestore = 85f, ReputationXp = 18, ConsumeAnim = ConsumeAnimKind.EatFood, SwatchColor = new Color(0.96f, 0.74f, 0.24f) },
                     new MallShopItemDef { NameTr = "Buzlu Çilekli Limonata", NameEn = "Iced Strawberry Lemonade", DescTr = "+30 Enerji · Gün Batımı İçeceği", DescEn = "+30 Energy · Sunset Cooler", Price = 24, EnergyRestore = 30f, ConsumeAnim = ConsumeAnimKind.DrinkWater, SwatchColor = new Color(0.92f, 0.34f, 0.44f) },
                     new MallShopItemDef { NameTr = "Teras Meyve & Waffle Tabağı", NameEn = "Terrace Fruit & Waffle Platter", DescTr = "+52 Enerji · +10 Saygınlık", DescEn = "+52 Energy · +10 Reputation", Price = 44, EnergyRestore = 52f, ReputationXp = 10, ConsumeAnim = ConsumeAnimKind.EatFood, SwatchColor = new Color(0.24f, 0.74f, 0.66f) }
                 }

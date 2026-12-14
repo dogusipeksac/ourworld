@@ -98,7 +98,7 @@ namespace OurWorld.World
 
         private IEnumerator Start()
         {
-            // Wait 3 frames so IstanbulThemeOverhaul, SultanbeyliDistrictsBuilder, ShootingRangeArena,
+            // Wait 3 frames so IslandThemeOverhaul, KuzeyyakaDistrictsBuilder, ShootingRangeArena,
             // UrpRealismLightingOverhaul, and WorldRealismAtmosphere finish their initial setup.
             yield return null;
             yield return null;

@@ -15,9 +15,9 @@ namespace OurWorld.World
     /// - Outdoor sunlit golden dust motes, twilight/night glowing fireflies, drifting plane-tree leaves,
     ///   and live raindrop ground-splash ripples during summer showers!
     /// </summary>
-    public sealed class IstanbulAtmosphereVFX : MonoBehaviour
+    public sealed class IslandAtmosphereVFX : MonoBehaviour
     {
-        public static IstanbulAtmosphereVFX Instance { get; private set; }
+        public static IslandAtmosphereVFX Instance { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Instance = null;
@@ -28,7 +28,7 @@ namespace OurWorld.World
             if (Instance != null) return;
             if (FindAnyObjectByType<PlayerModeController>() == null) return;
             GameObject go = new GameObject("OurWorld_IstanbulAtmosphereVFX");
-            go.AddComponent<IstanbulAtmosphereVFX>();
+            go.AddComponent<IslandAtmosphereVFX>();
         }
 
         private sealed class CloudCluster
@@ -127,9 +127,9 @@ namespace OurWorld.World
             NeighborhoodWeatherState weather = NeighborhoodWeatherSystem.Instance != null
                 ? NeighborhoodWeatherSystem.Instance.CurrentWeather
                 : NeighborhoodWeatherState.Clear;
-            float windMul = (0.85f + IstanbulLivingSoundscape.WindStrength01 * 1.45f) *
+            float windMul = (0.85f + IslandLivingSoundscape.WindStrength01 * 1.45f) *
                             (weather == NeighborhoodWeatherState.SummerShower ? 1.25f : 1.0f);
-            Vector3 windDir = IstanbulLivingSoundscape.WindDirection;
+            Vector3 windDir = IslandLivingSoundscape.WindDirection;
 
             for (int i = 0; i < _clouds.Count; i++)
             {

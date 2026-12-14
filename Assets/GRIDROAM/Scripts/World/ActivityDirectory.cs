@@ -189,7 +189,7 @@ namespace OurWorld.World
                         break;
                     case InteractableKind.FarmBoard:
                     case InteractableKind.FarmOrderBoard:
-                        Add("farm_orders", "Aydos Çiftliği", "Aydos Farm", "Ürün yetiştir, sipariş teslim et", "Grow crops, fill orders", ActivityCategory.Farm, p);
+                        Add("farm_orders", "Çamtepe Çiftliği", "Çamtepe Farm", "Ürün yetiştir, sipariş teslim et", "Grow crops, fill orders", ActivityCategory.Farm, p);
                         break;
                 }
             }
@@ -210,7 +210,7 @@ namespace OurWorld.World
             Add("job_roadside", "🔧 Yol Yardım", "🔧 Roadside Assistance", "Arıza başı 100–200 ₺ + hız bonusu", "100–200 ₺ per fix + speed bonus", ActivityCategory.Job, OpenWorldDispatchJobs.DepotPosition(OpenWorldDispatchJobs.Kind.Roadside));
             Add("job_moving", "🚚 Nakliyat", "🚚 Moving Job", "3 koli · 150–320 ₺ (araçla)", "3 boxes · 150–320 ₺ (by car)", ActivityCategory.Job, OpenWorldDispatchJobs.DepotPosition(OpenWorldDispatchJobs.Kind.Moving));
             Add("job_valet", "🅿️ AVM Vale", "🅿️ Mall Valet", "Araç başı 10–200 ₺ + bahşiş", "10–200 ₺ per car + tips", ActivityCategory.Job, ValetParkingJob.StandPosition);
-            Add("job_iett_bus", "131S İETT Otobüs Şoförlüğü", "131S İETT City Bus Shift", "55-85 ₺ / durak · 6 durak", "55-85 ₺ / stop · 6 stops", ActivityCategory.Job, IstanbulBusSystem.Stops[0].ShelterPos);
+            Add("job_iett_bus", "K10 ADA HATTI Otobüs Şoförlüğü", "K10 ADA HATTI City Bus Shift", "55-85 ₺ / durak · 6 durak", "55-85 ₺ / stop · 6 stops", ActivityCategory.Job, IslandBusSystem.Stops[0].ShelterPos);
             foreach (NeighborhoodGangTurfManager.GangTurfDef gt in NeighborhoodGangTurfManager.Turfs)
             {
                 bool cap = NeighborhoodGangTurfManager.IsTurfCaptured(gt.Id);

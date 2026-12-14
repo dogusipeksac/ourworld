@@ -71,7 +71,7 @@ namespace OurWorld.World
         private void Update()
         {
             _gain = Mathf.Min(masterGain, 0.016f) *
-                    (IstanbulLivingSoundscape.Instance ? IstanbulLivingSoundscape.Instance.AmbienceGain : 1f);
+                    (IslandLivingSoundscape.Instance ? IslandLivingSoundscape.Instance.AmbienceGain : 1f);
             if (PlayerModeController.Instance != null)
             {
                 Vector3 playerPos = PlayerModeController.Instance.ActiveWorldPosition;

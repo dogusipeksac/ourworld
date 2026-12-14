@@ -60,6 +60,12 @@ namespace OurWorld.World
                 }
             }
 
+            // Rounded island surrounding open ocean (exact organic coastline match)
+            if (IslandDesertedOceanBuilder.TrySampleOceanWater(worldPos, out surfaceY, out floorY))
+            {
+                return true;
+            }
+
             surfaceY = 0f;
             floorY = 0f;
             return false;

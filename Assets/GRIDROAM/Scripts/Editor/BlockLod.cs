@@ -2,7 +2,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace OurWorld.Istanbul.Editor
+namespace OurWorld.IslandRules.Editor
 {
     public static class BlockLod
     {

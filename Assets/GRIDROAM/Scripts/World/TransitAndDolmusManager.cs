@@ -51,7 +51,7 @@ namespace OurWorld.World
             new MetroStationDef
             {
                 Id = "metro_saatkulesi", NameTr = "M5 Hamidiye · Saat Kulesi", NameEn = "M5 Hamidiye · Clock Tower",
-                SubtitleTr = "Fatih Bulvarı & Mahalle Merkezi", SubtitleEn = "Fatih Blvd & Town Center",
+                SubtitleTr = "Ada Bulvarı & Mahalle Merkezi", SubtitleEn = "Island Blvd & Town Center",
                 KioskPos = new Vector3(14f, 0.15f, 134f), ArrivalPos = new Vector3(10f, 0.2f, 130f)
             },
             new MetroStationDef
@@ -73,10 +73,10 @@ namespace OurWorld.World
         {
             new DolmusStopDef { NameTr = "Fatih Saat Kulesi Durağı",   NameEn = "Clock Tower Stop",          Pos = new Vector3(  16f, 0.15f, 126f) },
             new DolmusStopDef { NameTr = "Selman Sokağı · Bakkal Önü", NameEn = "Selman St. · Market",       Pos = new Vector3(   4f, 0.15f,   8f) },
-            new DolmusStopDef { NameTr = "Hamidiye Atlas AVM Kapısı",  NameEn = "Hamidiye Atlas Mall Gate",  Pos = new Vector3(-116f, 0.15f, -58f) },
-            new DolmusStopDef { NameTr = "Battalgazi Semt Pazarı",     NameEn = "Battalgazi Open Market",    Pos = new Vector3(-176f, 0.15f,-174f) },
-            new DolmusStopDef { NameTr = "Abdurrahmangazi Meydanı",    NameEn = "Abdurrahmangazi Square",    Pos = new Vector3( 172f, 0.15f, 180f) },
-            new DolmusStopDef { NameTr = "M5 Mehmet Akif Son Durak",   NameEn = "M5 Mehmet Akif Terminal",   Pos = new Vector3( -12f, 0.15f, 266f) }
+            new DolmusStopDef { NameTr = "Kuzey Plaza AVM Kapısı",  NameEn = "Kuzey Plaza Mall Gate",  Pos = new Vector3(-116f, 0.15f, -58f) },
+            new DolmusStopDef { NameTr = "Taşköprü Semt Pazarı",     NameEn = "Taşköprü Open Market",    Pos = new Vector3(-176f, 0.15f,-174f) },
+            new DolmusStopDef { NameTr = "Büyük Meydan Meydanı",    NameEn = "Büyük Meydan Square",    Pos = new Vector3( 172f, 0.15f, 180f) },
+            new DolmusStopDef { NameTr = "M5 Rüzgarlı Son Durak",   NameEn = "M5 Rüzgarlı Terminal",   Pos = new Vector3( -12f, 0.15f, 266f) }
         };
 
         private const int MetroFareTl = 15;
@@ -204,7 +204,7 @@ namespace OurWorld.World
                 trigCol.radius = 2.8f;
                 InteractableTrigger trig = k.AddComponent<InteractableTrigger>();
                 trig.Configure(InteractableKind.InspectObject, st.Id, st.NameTr, 3.0f);
-                trig.SetCustomPrompt($"M5 Metro'ya Bin ({MetroFareTl} ₺) · {st.NameTr}", $"Ride M5 Metro ({MetroFareTl} ₺) · {st.NameEn}");
+                trig.SetCustomPrompt($"Ada Raylı Hattı'ya Bin ({MetroFareTl} ₺) · {st.NameTr}", $"Ride Ada Raylı Hattı ({MetroFareTl} ₺) · {st.NameEn}");
             }
 
             // 2. Place Dolmuş Durağı Board near Clock Tower (16, 0.15, 126)
@@ -236,8 +236,8 @@ namespace OurWorld.World
             dCol.isTrigger = true;
             dCol.radius = 3.2f;
             InteractableTrigger dTrig = dStop.AddComponent<InteractableTrigger>();
-            dTrig.Configure(InteractableKind.InspectObject, "dolmus_shift_stand", "İstanbul Dolmuş Durağı", 3.4f);
-            dTrig.SetCustomPrompt("Dolmuş Şoförlüğü Başlat (6 Durak · Para Üstü)", "Start Istanbul Dolmuş Shift (6 Stops · Give Change)");
+            dTrig.Configure(InteractableKind.InspectObject, "dolmus_shift_stand", "Kuzeyyaka Adası Dolmuş Durağı", 3.4f);
+            dTrig.SetCustomPrompt("Dolmuş Şoförlüğü Başlat (6 Durak · Para Üstü)", "Start Kuzeyyaka Island Dolmuş Shift (6 Stops · Give Change)");
         }
 
         private void HandleInteracted(InteractableTrigger trig)
@@ -316,7 +316,7 @@ namespace OurWorld.World
             SaveManager sm = SaveManager.Instance;
             if (sm != null && !sm.TrySpend(MetroFareTl))
             {
-                PlayerModeController.Instance?.RaiseStatusMessage(en ? $"M5 Metro ticket costs {MetroFareTl} ₺!" : $"M5 Metro bileti {MetroFareTl} ₺!");
+                PlayerModeController.Instance?.RaiseStatusMessage(en ? $"Ada Raylı Hattı ticket costs {MetroFareTl} ₺!" : $"Ada Raylı Hattı bileti {MetroFareTl} ₺!");
                 return;
             }
             CloseMetroModal();
@@ -406,8 +406,8 @@ namespace OurWorld.World
 
             GameFeelAudio.PlayCoinChime();
             mode.RaiseStatusMessage(en
-                ? "🚐 Istanbul Dolmuş Shift started! Drive to the glowing blue stops, pick up riders & give exact change!"
-                : "🚐 İstanbul Dolmuş Vardiyası başladı! Mavi duraklara yanaş, yolcu al ve tam para üstü ver!");
+                ? "🚐 Kuzeyyaka Island Dolmuş Shift started! Drive to the glowing blue stops, pick up riders & give exact change!"
+                : "🚐 Kuzeyyaka Adası Dolmuş Vardiyası başladı! Mavi duraklara yanaş, yolcu al ve tam para üstü ver!");
         }
 
         public void StopDolmusShift(bool completed)
@@ -628,7 +628,7 @@ namespace OurWorld.World
             OurWorldUiKit.ApplyRounded(mCard.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
             OurWorldUiKit.AddHairlineBorder(mCard.transform, OurWorldUiKit.CardOutlineSprite, new Color(0.88f, 0.22f, 0.24f, 0.55f));
 
-            Text mTitle = OurWorldUiKit.CreateText("Title", mCard.transform, "M5 SULTANBEYLİ METRO HATTI", 26, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+            Text mTitle = OurWorldUiKit.CreateText("Title", mCard.transform, "M5 KUZEYYAKA METRO HATTI", 26, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
             RectTransform mtrt = mTitle.rectTransform;
             mtrt.anchorMin = new Vector2(0f, 1f); mtrt.anchorMax = new Vector2(1f, 1f); mtrt.pivot = new Vector2(0f, 1f);
             mtrt.anchoredPosition = new Vector2(28f, -22f); mtrt.sizeDelta = new Vector2(-120f, 40f);

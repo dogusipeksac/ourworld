@@ -33,13 +33,13 @@ namespace OurWorld.World
         private static readonly string[] JacketNamesTr =
         {
             "Klasik Lacivert", "Bordo Deri", "Zeytin Parka", "Antrasit Mont",
-            "İstanbul Turkuaz", "Safran Hardal", "Krem Keten", "Mürdüm Kadife"
+            "Kuzeyyaka Adası Turkuaz", "Safran Hardal", "Krem Keten", "Mürdüm Kadife"
         };
 
         private static readonly string[] JacketNamesEn =
         {
             "Classic Navy", "Burgundy Leather", "Olive Parka", "Charcoal Street",
-            "Istanbul Turquoise", "Saffron Ochre", "Cream Linen", "Plum Velvet"
+            "Kuzeyyaka Island Turquoise", "Saffron Ochre", "Cream Linen", "Plum Velvet"
         };
 
         private static readonly string[] PantsNamesTr =
@@ -598,7 +598,7 @@ namespace OurWorld.World
         {
             if (_panelRoot == null) return;
             bool en = LocalizationService.IsEnglish;
-            string store = _activeBooth != null ? _activeBooth.StoreName : "Atlas AVM";
+            string store = _activeBooth != null ? _activeBooth.StoreName : "Kuzey Plaza AVM";
             _titleText.text = en ? $"FITTING ROOM · {store}" : $"SOYUNMA KABİNİ · {store}";
             _subtitleText.text = en
                 ? "Try outfits live in the mirror, spin 360°, and buy if you like it!"

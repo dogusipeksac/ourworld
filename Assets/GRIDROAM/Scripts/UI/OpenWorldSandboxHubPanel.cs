@@ -138,7 +138,7 @@ namespace OurWorld.UI
             OurWorldUiKit.AddSoftTopGlow(card.transform, OurWorldUiKit.AccentTeal, 150f, 0.16f);
             OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, new Color(0.18f, 0.86f, 0.80f, 0.42f));
 
-            _titleText = OurWorldUiKit.CreateText("Title", card.transform, "SULTANBEYLİ AÇIK DÜNYA MERKEZİ", 28, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+            _titleText = OurWorldUiKit.CreateText("Title", card.transform, "KUZEYYAKA AÇIK DÜNYA MERKEZİ", 28, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
             _titleText.resizeTextForBestFit = true;
             _titleText.resizeTextMinSize = 18;
             _titleText.resizeTextMaxSize = 28;
@@ -250,7 +250,7 @@ namespace OurWorld.UI
         {
             bool en = LocalizationService.IsEnglish;
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            _titleText.text = en ? "SULTANBEYLİ CITY HUB" : "SULTANBEYLİ ŞEHİR MERKEZİ";
+            _titleText.text = en ? "KUZEYYAKA CITY HUB" : "KUZEYYAKA ŞEHİR MERKEZİ";
             _balanceText.text = $"₺ {(d != null ? d.money : 0)}";
 
             string[] namesTr = { "Olay & Ulaşım", "Yarış & Tekne", "İşletmeler", "Emlak", "Sosyal & Evcil", "Keşif & Foto" };
@@ -316,8 +316,8 @@ namespace OurWorld.UI
                 });
 
             AddCard(OurWorldIconId.MetroTrain, new Color(0.88f, 0.22f, 0.24f),
-                en ? "Working M5 Sultanbeyli Metro (4 Stations · 15 ₺)" : "Çalışan M5 Sultanbeyli Metrosu (4 İstasyon · 15 ₺)",
-                en ? "Fast animated rail travel between Mehmet Akif, Hasanpaşa, Clock Tower & Abdurrahmangazi!" : "Mehmet Akif, Hasanpaşa, Saat Kulesi ve Abdurrahmangazi arasında hızlı metro yolculuğu!",
+                en ? "Working Ada Raylı Hattı (4 Stations · 15 ₺)" : "Çalışan Ada Raylı Hattısu (4 İstasyon · 15 ₺)",
+                en ? "Fast animated rail travel between Rüzgarlı, Zeytinlik, Clock Tower & Büyük Meydan!" : "Rüzgarlı, Zeytinlik, Saat Kulesi ve Büyük Meydan arasında hızlı metro yolculuğu!",
                 en ? "Metro Map" : "İstasyon Seç", OurWorldUiKit.AccentGold, () =>
                 {
                     Close();
@@ -327,7 +327,7 @@ namespace OurWorld.UI
             var tr = TransitAndDolmusManager.Instance;
             bool dolActive = tr != null && tr.IsDolmusShiftActive;
             AddCard(OurWorldIconId.MinibusDolmus, OurWorldUiKit.AccentSky,
-                en ? "Istanbul Dolmuş Driver Shift (6 Stops)" : "İstanbul Minibüs / Dolmuş Şoförlüğü (6 Durak)",
+                en ? "Kuzeyyaka Island Dolmuş Driver Shift (6 Stops)" : "İstanbul Minibüs / Dolmuş Şoförlüğü (6 Durak)",
                 en ? "Pick up passengers at blue stops and hand back exact change for extra tips!" : "Mavi duraklardan yolcu topla, doğru para üstü vererek bahşiş ve +140 ₺ hat bonusu kazan!",
                 dolActive ? (en ? "End Shift" : "Bitir") : (en ? "Start Shift" : "Vardiya Başlat"),
                 dolActive ? new Color(0.68f, 0.22f, 0.22f) : OurWorldUiKit.AccentTeal, () =>
@@ -345,7 +345,7 @@ namespace OurWorld.UI
             int bestDrift = d != null ? Mathf.RoundToInt(d.bestDriftScore) : 0;
 
             AddCard(OurWorldIconId.RaceFlag, new Color(0.98f, 0.24f, 0.56f),
-                en ? $"Aydos Night Racing & Drift Club (Wins: {wins} · Best Drift: {bestDrift:N0})" : $"Aydos Gece Yarışları & Drift Kulübü (Galibiyet: {wins} · Rekor Drift: {bestDrift:N0})",
+                en ? $"Çamtepe Night Racing & Drift Club (Wins: {wins} · Best Drift: {bestDrift:N0})" : $"Çamtepe Gece Yarışları & Drift Kulübü (Galibiyet: {wins} · Rekor Drift: {bestDrift:N0})",
                 en ? "1v1 AI Rival Race (+350 ₺), Fatih Night Sprint (+300 ₺) & 75s Drift Attack (+450 ₺)!" : "1v1 Rakip Yarışı (+350 ₺), Fatih Gece Sprinti (+300 ₺) ve 75sn Drift Mücadelesi (+450 ₺)!",
                 en ? "Open Race Club" : "Yarış Seç", new Color(0.98f, 0.24f, 0.56f), () =>
                 {
@@ -354,7 +354,7 @@ namespace OurWorld.UI
                 });
 
             AddCard(OurWorldIconId.GarageNitro, OurWorldUiKit.AccentGold,
-                en ? "Instant 1v1 Aydos Night Race (Auto 20:30)" : "Hemen 1v1 Aydos Gece Yarışına Çık (20:30)",
+                en ? "Instant 1v1 Çamtepe Night Race (Auto 20:30)" : "Hemen 1v1 Çamtepe Gece Yarışına Çık (20:30)",
                 en ? "Teleport your tuned car straight to the neon Auto Meet start arch and challenge the rival!" : "Modifiyeli aracınla neon Oto Buluşma başlangıcına geç ve rakibe meydan oku!",
                 en ? "Race Now" : "Hemen Yarış", OurWorldUiKit.AccentGold, () =>
                 {
@@ -365,7 +365,7 @@ namespace OurWorld.UI
             bool islFound = d != null && d.discoveredLakeIsland;
             int boatWins = d != null ? d.boatRacesWon : 0;
             AddCard(OurWorldIconId.Speedboat, OurWorldUiKit.AccentTeal,
-                en ? $"Sultanbeyli Lake Speedboat & Hidden Island (Races Won: {boatWins})" : $"Sultanbeyli Göleti Sürat Teknesi & Gizli Ada (Parkur: {boatWins})",
+                en ? $"Emerald Lake Speedboat & Hidden Island (Races Won: {boatWins})" : $"Zümrüt Göleti Sürat Teknesi & Gizli Ada (Parkur: {boatWins})",
                 islFound
                     ? (en ? "Hidden Island Discovered ✓ · Board Speedboat for free roam or 8-Buoy Slalom (+250 ₺)!" : "Gizli Ada Keşfedildi ✓ · Tekneye bin veya 8 Şamandıralı Su Parkuru'nda yarış (+250 ₺)!")
                     : (en ? "Rent a Speedboat (30 ₺), discover the NW Hidden Pine Island (+350 ₺ chest) & race buoys!" : "Tekne kirala (30 ₺), KB'deki Gizli Çam Adası hazinesini (+350 ₺) bul ve su parkurunda yarış!"),
@@ -377,7 +377,7 @@ namespace OurWorld.UI
 
             AddCard(OurWorldIconId.Speedboat, OurWorldUiKit.AccentGold,
                 en ? "Lake Buoy Slalom Speedboat Race (+250 ₺)" : "Gölet Şamandıra Parkur Yarışı (+250 ₺)",
-                en ? "Weave through 8 glowing water buoys across Sultanbeyli Lake!" : "Sultanbeyli Göleti üzerinde 8 ışıklı şamandıradan slalom yap!",
+                en ? "Weave through 8 glowing water buoys across Emerald Lake!" : "Zümrüt Göleti üzerinde 8 ışıklı şamandıradan slalom yap!",
                 en ? "Start Slalom" : "Parkura Başla", OurWorldUiKit.AccentGold, () =>
                 {
                     Close();
@@ -453,7 +453,7 @@ namespace OurWorld.UI
             int rentDue = RealEstatePortfolioManager.GetPendingRentTotal();
             AddCard(OurWorldIconId.RealEstateVilla, OurWorldUiKit.AccentGold,
                 en ? $"Rental Income Portfolio · Ready: {rentDue} ₺" : $"Emlak Kira Geliri · Biriken: {rentDue} ₺",
-                en ? "Buy Lake Cabin, Atlas Residence & Aydos Villa — rest at home, upgrade exterior decor, or rent out!" : "Gölet Ahşap Evi, Atlas Rezidans ve Aydos Villası al — dinlen, dekore et veya kiraya ver!",
+                en ? "Buy Lake Cabin, Atlas Residence & Çamtepe Villa — rest at home, upgrade exterior decor, or rent out!" : "Gölet Ahşap Evi, Atlas Rezidans ve Çamtepe Villası al — dinlen, dekore et veya kiraya ver!",
                 rentDue > 0 ? (en ? $"Collect {rentDue} ₺" : $"Kira Al {rentDue} ₺") : (en ? "0 ₺ Due" : "0 ₺ Hazır"),
                 rentDue > 0 ? OurWorldUiKit.AccentGold : OurWorldUiKit.SurfaceSoft, () =>
                 {

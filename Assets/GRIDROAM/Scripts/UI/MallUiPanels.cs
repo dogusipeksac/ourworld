@@ -89,7 +89,7 @@ namespace OurWorld.UI
             "Bordo Deri",
             "Zeytin Parka",
             "Antrasit Sokak",
-            "İstanbul Turkuazı",
+            "Kuzeyyaka Adası Turkuazı",
             "Safran Hardal",
             "Krem Keten",
             "Mürdüm Kadife"
@@ -101,7 +101,7 @@ namespace OurWorld.UI
             "Burgundy Leather",
             "Olive Parka",
             "Charcoal Street",
-            "Istanbul Turquoise",
+            "Kuzeyyaka Island Turquoise",
             "Saffron Ochre",
             "Cream Linen",
             "Plum Velvet"
@@ -360,7 +360,7 @@ namespace OurWorld.UI
             bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
             _card.sizeDelta = new Vector2(900f, 690f);
             SetTopAccent(OurWorldUiKit.AccentTeal);
-            _titleText.text = isEn ? "Atlaspark Mall · Panoramic Elevator" : "Hamidiye Atlas AVM · Panoramik Asansör";
+            _titleText.text = isEn ? "Atlaspark Mall · Panoramic Elevator" : "Kuzey Plaza AVM · Panoramik Asansör";
             string curLabel = currentFloor < 0 ? "B1" : currentFloor.ToString();
             _subtitleText.text = isEn
                 ? $"Current level: Floor {curLabel} — Select your destination"
@@ -700,8 +700,8 @@ namespace OurWorld.UI
 
             (string tr, string en, int price)[] movies =
             {
-                ("1 · İSTANBUL GECELERİ  —  Romantik Dram  ·  35 ₺  (+45 Enerji · +15 XP)",
-                 "1 · ISTANBUL NIGHTS  —  Romantic Drama  ·  35 ₺  (+45 Energy · +15 XP)", 35),
+                ("1 · KUZEYYAKA ADASI GECELERİ  —  Romantik Dram  ·  35 ₺  (+45 Enerji · +15 XP)",
+                 "1 · KUZEYYAKA ISLAND NIGHTS  —  Romantic Drama  ·  35 ₺  (+45 Energy · +15 XP)", 35),
                 ("2 · AYDOS'TA HIZ TUTKUSU  —  Aksiyon & Yarış  ·  40 ₺  (+50 Enerji · +20 XP)",
                  "2 · AYDOS VELOCITY  —  Action Racing  ·  40 ₺  (+50 Energy · +20 XP)", 40),
                 ("3 · BOĞAZ'IN GİZEMİ  —  Macera & Gerilim  ·  35 ₺  (+45 Enerji · +18 XP)",
@@ -745,19 +745,19 @@ namespace OurWorld.UI
         private IEnumerator CinemaScreeningRoutine(int movieIdx, Action onFinished)
         {
             bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-            string[] titlesTr = { "CİNEATLAS · İSTANBUL GECELERİ", "CİNEATLAS · AYDOS'TA HIZ TUTKUSU", "CİNEATLAS · BOĞAZ'IN GİZEMİ" };
-            string[] titlesEn = { "CINEATLAS · ISTANBUL NIGHTS", "CINEATLAS · AYDOS VELOCITY", "CINEATLAS · BOSPHORUS MYSTERY" };
+            string[] titlesTr = { "CİNEATLAS · KUZEYYAKA ADASI GECELERİ", "CİNEATLAS · AYDOS'TA HIZ TUTKUSU", "CİNEATLAS · BOĞAZ'IN GİZEMİ" };
+            string[] titlesEn = { "CINEATLAS · KUZEYYAKA ISLAND NIGHTS", "CINEATLAS · AYDOS VELOCITY", "CINEATLAS · BOSPHORUS MYSTERY" };
             string[][] beatsTr =
             {
-                new[] { "Işıklar sönüyor... Patlamış mısırın hazır, perde açılıyor!", "Kız Kulesi ışıkları Boğaz'da parlıyor — muhteşem bir açılış sahnesi...", "Salon alkışlarla inliyor! Harika bir İstanbul filmiydi." },
-                new[] { "Dolby Atmos motor sesleri tüm salonu titretiyor!", "Aydos virajlarında nefes kesen gece yarışı doruğa ulaşıyor...", "Bitiş çizgisi geçildi! Adrenalin dolu muhteşem final!" },
-                new[] { "Sisli bir İstanbul sabahında eski bir harita bulunuyor...", "Tarihi yarımadada soluksuz bir gizem çözülüyor...", "Büyük sır aydınlandı! İzleyiciler ayakta alkışlıyor!" }
+                new[] { "Işıklar sönüyor... Patlamış mısırın hazır, perde açılıyor!", "Fener Adacığı ışıkları Boğaz'da parlıyor — muhteşem bir açılış sahnesi...", "Salon alkışlarla inliyor! Harika bir Kuzeyyaka Adası filmiydi." },
+                new[] { "Dolby Atmos motor sesleri tüm salonu titretiyor!", "Çamtepe virajlarında nefes kesen gece yarışı doruğa ulaşıyor...", "Bitiş çizgisi geçildi! Adrenalin dolu muhteşem final!" },
+                new[] { "Sisli bir Kuzeyyaka Adası sabahında eski bir harita bulunuyor...", "Tarihi yarımadada soluksuz bir gizem çözülüyor...", "Büyük sır aydınlandı! İzleyiciler ayakta alkışlıyor!" }
             };
             string[][] beatsEn =
             {
-                new[] { "Lights dimming... Popcorn ready as the CineAtlas curtain rises!", "Maiden's Tower glows over the Bosphorus — breathtaking cinematography...", "Applause fills the auditorium! A timeless Istanbul classic." },
-                new[] { "Dolby Atmos engines roar across the theater!", "Midnight drifts through the Aydos mountain bends hit peak speed...", "Photo finish at the line! What an adrenaline rush!" },
-                new[] { "An ancient Istanbul map surfaces in the morning mist...", "Clues unfold across historic streets at breakneck pace...", "The grand mystery is solved! Standing ovation in the hall!" }
+                new[] { "Lights dimming... Popcorn ready as the CineAtlas curtain rises!", "Lantern Islet glows over the Göksu Strait — breathtaking cinematography...", "Applause fills the auditorium! A timeless Kuzeyyaka Island classic." },
+                new[] { "Dolby Atmos engines roar across the theater!", "Midnight drifts through the Çamtepe mountain bends hit peak speed...", "Photo finish at the line! What an adrenaline rush!" },
+                new[] { "An ancient Kuzeyyaka Island map surfaces in the morning mist...", "Clues unfold across historic streets at breakneck pace...", "The grand mystery is solved! Standing ovation in the hall!" }
             };
             Color[] sceneColors =
             {

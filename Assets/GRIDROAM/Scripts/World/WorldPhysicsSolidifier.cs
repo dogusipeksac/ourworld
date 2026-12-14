@@ -225,7 +225,7 @@ namespace OurWorld.World
 
         private IEnumerator Start()
         {
-            // Wait 3 frames so IstanbulThemeOverhaul, FarmBuilder, MallBuilder & Populator finish spawning
+            // Wait 3 frames so IslandThemeOverhaul, FarmBuilder, MallBuilder & Populator finish spawning
             yield return null;
             yield return null;
             yield return null;

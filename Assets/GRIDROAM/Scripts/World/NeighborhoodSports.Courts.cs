@@ -263,13 +263,13 @@ namespace OurWorld.World
             Material adEmerald = MaterialFor(shader, "AdBoard Emerald", new Color(0.09f, 0.36f, 0.24f), 0.28f);
             Material adCrimson = MaterialFor(shader, "AdBoard Crimson", new Color(0.58f, 0.12f, 0.14f), 0.28f);
             Material adGold = MaterialFor(shader, "AdBoard DarkGold", new Color(0.52f, 0.36f, 0.08f), 0.28f);
-            AddPerimeterAdBoard(pitch, new Vector3(-9.08f, 0.02f, -6.5f), -90f, 5.2f, 0.88f, adNavy,    whiteLine, "HAMİDİYE SPOR", new Color(1.0f, 0.95f, 0.72f));
-            AddPerimeterAdBoard(pitch, new Vector3(-9.08f, 0.02f,  0.0f), -90f, 5.2f, 0.88f, adEmerald, whiteLine, "SULTANBEYLİ",   Color.white);
+            AddPerimeterAdBoard(pitch, new Vector3(-9.08f, 0.02f, -6.5f), -90f, 5.2f, 0.88f, adNavy,    whiteLine, "ÇINARLI SPOR", new Color(1.0f, 0.95f, 0.72f));
+            AddPerimeterAdBoard(pitch, new Vector3(-9.08f, 0.02f,  0.0f), -90f, 5.2f, 0.88f, adEmerald, whiteLine, "KUZEYYAKA",   Color.white);
             AddPerimeterAdBoard(pitch, new Vector3(-9.08f, 0.02f,  6.5f), -90f, 5.2f, 0.88f, adCrimson, whiteLine, "ATLAS AVM",     new Color(1.0f, 0.92f, 0.68f));
             AddPerimeterAdBoard(pitch, new Vector3( 9.08f, 0.02f, -6.5f),  90f, 5.2f, 0.88f, adGold,    whiteLine, "SELMAN OTO",    Color.white);
             AddPerimeterAdBoard(pitch, new Vector3( 9.08f, 0.02f,  0.0f),  90f, 5.2f, 0.88f, adNavy,    whiteLine, "AYDOS SU",      new Color(0.74f, 0.94f, 1.0f));
             AddPerimeterAdBoard(pitch, new Vector3( 9.08f, 0.02f,  6.5f),  90f, 5.2f, 0.88f, adEmerald, whiteLine, "HALI SAHA",     new Color(1.0f, 0.94f, 0.66f));
-            AddPerimeterAdBoard(pitch, new Vector3( 0.00f, 0.02f, -13.28f), 180f, 6.4f, 0.88f, adNavy,   whiteLine, "HAMİDİYE ARENA", new Color(1.0f, 0.90f, 0.36f));
+            AddPerimeterAdBoard(pitch, new Vector3( 0.00f, 0.02f, -13.28f), 180f, 6.4f, 0.88f, adNavy,   whiteLine, "ÇINARLI ARENA", new Color(1.0f, 0.90f, 0.36f));
 
             // Glowing LED Digital Scoreboard on North fence
             TextMesh scoreboard = AddDigitalScoreboard(

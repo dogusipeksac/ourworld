@@ -395,7 +395,7 @@ namespace OurWorld.World
 
         private void ApplyNightVolumeGrading(float nightFactor)
         {
-            float golden = IstanbulAtmosphereVFX.ComputeGoldenHourFactor(_currentHour) * (1f - nightFactor * 0.55f);
+            float golden = IslandAtmosphereVFX.ComputeGoldenHourFactor(_currentHour) * (1f - nightFactor * 0.55f);
             NeighborhoodWeatherState weather = NeighborhoodWeatherSystem.Instance != null
                 ? NeighborhoodWeatherSystem.Instance.CurrentWeather
                 : NeighborhoodWeatherState.Clear;

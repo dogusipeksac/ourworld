@@ -41,17 +41,17 @@ namespace OurWorld.World
 
         private static readonly string[] TvChannelNames =
         {
-            "Sultanbeyli Yerel Haber",
+            "Kuzeyyaka Yerel Haber",
             "Akşam Süper Lig Maçı",
-            "İstanbul Belgeseli",
+            "Kuzeyyaka Adası Belgeseli",
             "Yeşilçam Klasikleri"
         };
 
         private static readonly string[] TvChannelNamesEn =
         {
-            "Sultanbeyli Local News",
+            "Kuzeyyaka Local News",
             "Evening Super Lig Match",
-            "Istanbul Documentary",
+            "Kuzeyyaka Island Documentary",
             "Yesilcam Classics"
         };
 

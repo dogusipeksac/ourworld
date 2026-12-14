@@ -44,17 +44,17 @@ namespace OurWorld.Vehicle
         private static readonly string[] StationNamesTr =
         {
             "Radyo Kapalı",
-            "92.4 Sultanbeyli FM · Anadolu Hicaz",
+            "92.4 Kuzeyyaka FM · Anadolu Hicaz",
             "98.8 Boğaz Synth · Gece Sürüşü",
-            "104.2 Mahalle Chill · İstanbul Akorları"
+            "104.2 Mahalle Chill · Kuzeyyaka Adası Akorları"
         };
 
         private static readonly string[] StationNamesEn =
         {
             "Radio Off",
-            "92.4 Sultanbeyli FM · Anatolian Hicaz",
-            "98.8 Bosphorus Synth · Night Drive",
-            "104.2 Mahalle Chill · Istanbul Chords"
+            "92.4 Kuzeyyaka FM · Anatolian Hicaz",
+            "98.8 Göksu Strait Synth · Night Drive",
+            "104.2 Mahalle Chill · Kuzeyyaka Island Chords"
         };
 
         // Hicaz makam scale frequencies (D4, Eb4, F#4, G4, A4, Bb4, C5, D5)

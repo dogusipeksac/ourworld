@@ -46,7 +46,7 @@ namespace OurWorld.World
 
         private IEnumerator Start()
         {
-            // Wait for HamidiyeFullStreetNetworkBuilder, SultanbeyliDistrictsBuilder, IstanbulThemeOverhaul,
+            // Wait for KuzeyyakaStreetNetworkBuilder, KuzeyyakaDistrictsBuilder, IslandThemeOverhaul,
             // WorldExpansionAndFarmBuilder, and RealisticTreeUpgrader to finish spawning.
             yield return new WaitForSecondsRealtime(4.0f);
             RunSanitizePass();
@@ -116,7 +116,7 @@ namespace OurWorld.World
 
         private static (int moved, int hidden) ClearTreesAndBushesFromRoads()
         {
-            HamidiyeFullStreetNetworkBuilder net = HamidiyeFullStreetNetworkBuilder.Instance;
+            KuzeyyakaStreetNetworkBuilder net = KuzeyyakaStreetNetworkBuilder.Instance;
 
             // Also collect individual baked core road rectangles (excluding 260m merged chunk meshes!)
             var coreRoads = CollectCoreBakedRoadRects();
@@ -178,7 +178,7 @@ namespace OurWorld.World
             {
                 Renderer r = rends[i];
                 if (r == null || !r.enabled) continue;
-                // Skip merged 260m chunk meshes (those are queried via exact RoadSegments in HamidiyeFullStreetNetworkBuilder)
+                // Skip merged 260m chunk meshes (those are queried via exact RoadSegments in KuzeyyakaStreetNetworkBuilder)
                 if (r.transform.root != null && r.transform.root.name == "OurWorld_HamidiyeFullStreetNetwork") continue;
 
                 string n = r.name.ToLowerInvariant();
@@ -202,7 +202,7 @@ namespace OurWorld.World
             float x,
             float z,
             float insetMargin,
-            HamidiyeFullStreetNetworkBuilder net,
+            KuzeyyakaStreetNetworkBuilder net,
             List<Bounds> coreRoads,
             out Vector2 pushDir,
             out float clearDist)
@@ -252,7 +252,7 @@ namespace OurWorld.World
                 n.StartsWith("District_CinarTree", StringComparison.OrdinalIgnoreCase) ||
                 n.StartsWith("District_AydosPine", StringComparison.OrdinalIgnoreCase) ||
                 n.StartsWith("SpringBlossomTree", StringComparison.OrdinalIgnoreCase) ||
-                n.StartsWith("AydosPine", StringComparison.OrdinalIgnoreCase) ||
+                n.StartsWith("ÇamtepePine", StringComparison.OrdinalIgnoreCase) ||
                 n.StartsWith("Seyyid_Tree", StringComparison.OrdinalIgnoreCase) ||
                 n.StartsWith("Havadis_Tree", StringComparison.OrdinalIgnoreCase) ||
                 n.StartsWith("Ataturk_Pine", StringComparison.OrdinalIgnoreCase) ||

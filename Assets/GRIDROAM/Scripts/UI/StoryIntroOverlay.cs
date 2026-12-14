@@ -133,7 +133,7 @@ namespace OurWorld.UI
             dotImg.raycastTarget = false;
 
             Text eyebrowTxt = OurWorldUiKit.CreateStretchText("Eyebrow", pill.transform,
-                isEn ? "OURWORLD  ·  ISTANBUL · HAMİDİYE" : "OURWORLD  ·  İSTANBUL · HAMİDİYE MAHALLESİ",
+                isEn ? "OURWORLD  ·  KUZEYYAKA ISLAND · ÇINARLI" : "OURWORLD  ·  KUZEYYAKA ADASI · ÇINARLI MAHALLESİ",
                 16, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleLeft, 38f, 0f);
             eyebrowTxt.rectTransform.offsetMax = new Vector2(-14f, 0f);
 
@@ -154,7 +154,7 @@ namespace OurWorld.UI
             OurWorldUiKit.AddIcon("WorldIcon", medGo.transform, OurWorldUiKit.IconWorld, 34f, OurWorldUiKit.AccentGold);
 
             AddText(card.transform, "Title", font, 40, FontStyle.Bold, OurWorldUiKit.TextPrimary,
-                isEn ? "The Wind of Hamidiye" : "Hamidiye'nin Rüzgârı",
+                isEn ? "The Wind of Çınarlı" : "Çınarlı'nin Rüzgârı",
                 new Vector2(40f, -86f), new Vector2(820f, 54f), TextAnchor.MiddleLeft);
 
             OurWorldUiKit.AddDividerLine(card.transform,
@@ -165,7 +165,7 @@ namespace OurWorld.UI
             string body = isEn
                 ? "After years away, you've returned to your grandfather's corner house on Selman Street.\n\n" +
                   "Warm corner shops, stray cats, kids playing football, the swimming pool, tennis court, Fatih Boulevard's Clock Tower, Havadis Street's stone bakery, and Kadife Street's tea house beat with life — yet Kaya Holding wants to buy up the old deeds.\n\n" +
-                  "Master Kemal is waiting outside Auto Repair No:73 with your grandfather's freshly tuned sedan. Explore all 10 avenues and streets, chat with smart neighbors, and save Hamidiye together!"
+                  "Master Kemal is waiting outside Auto Repair No:73 with your grandfather's freshly tuned sedan. Explore all 10 avenues and streets, chat with smart neighbors, and save Çınarlı together!"
                 : "Yıllar sonra dedenden kalan Selman Sokağı'ndaki bahçeli eve döndün.\n\n" +
                   "Sıcak mahalle esnafı, sokak kedileri, tenis kortu, açık yüzme havuzu, Hz. Osman Camii, Fatih Bulvarı Saat Kulesi, Havadis Sokağı taş fırını ve Kadife Sokağı kıraathanesi yaşam dolu — ancak Kaya Holding mahallenin eski tapularının peşinde.\n\n" +
                   "Usta Kemal, No:73 Oto Tamir'in önünde dedenin bakımdan çıkan sedanıyla seni bekliyor. Tüm caddeleri keşfet, zeki komşularla sohbet et ve mahallemizi birlikte koru!";
@@ -181,7 +181,7 @@ namespace OurWorld.UI
             // Flagship Turquoise Pill CTA Button with dark ink text
             Button btn = OurWorldUiKit.CreatePillButton(
                 "StartButton", card.transform,
-                isEn ? "Step Into Hamidiye  →" : "Mahalleye Adım At  →",
+                isEn ? "Step Into Çınarlı  →" : "Mahalleye Adım At  →",
                 22, OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear,
                 out _, onClick: Dismiss);
             RectTransform brt = (RectTransform)btn.transform;

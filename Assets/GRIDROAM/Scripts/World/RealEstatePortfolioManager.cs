@@ -41,8 +41,8 @@ namespace OurWorld.World
                 Id = "prop_lake_cabin",
                 NameTr = "Gölet Kenarı Ahşap Ev",
                 NameEn = "Lakefront Timber Cabin",
-                DescTr = "Sultanbeyli Göleti manzaralı ahşap ev · Ücretsiz tekne kiralama dahil!",
-                DescEn = "Cozy timber cabin overlooking Sultanbeyli Lake · Includes free boat rentals!",
+                DescTr = "Zümrüt Göleti manzaralı ahşap ev · Ücretsiz tekne kiralama dahil!",
+                DescEn = "Cozy timber cabin overlooking Emerald Lake · Includes free boat rentals!",
                 WorldPos = new Vector3(-160f, 0.12f, -34f),
                 TeleportPos = new Vector3(-160f, 0.25f, -27f),
                 Yaw = 0f,
@@ -55,10 +55,10 @@ namespace OurWorld.World
             new PropertyDef
             {
                 Id = "prop_atlas_residence",
-                NameTr = "Atlas AVM Rezidans Dairesi",
-                NameEn = "Atlas Mall Modern Residence",
+                NameTr = "Kuzey Plaza AVM Rezidans Dairesi",
+                NameEn = "Kuzey Plaza Mall Modern Residence",
                 DescTr = "AVM'ye 20 metre · Modern cam teraslı dubleks rezidans",
-                DescEn = "Steps from Atlas Mall · Modern glass-balcony duplex residence",
+                DescEn = "Steps from Kuzey Plaza Mall · Modern glass-balcony duplex residence",
                 WorldPos = new Vector3(-78f, 0.12f, -60f),
                 TeleportPos = new Vector3(-84f, 0.25f, -60f),
                 Yaw = -90f,
@@ -71,8 +71,8 @@ namespace OurWorld.World
             new PropertyDef
             {
                 Id = "prop_aydos_villa",
-                NameTr = "Aydos Tepesi Manzaralı Villa",
-                NameEn = "Aydos Hilltop Luxury Villa",
+                NameTr = "Çamtepe Manzaralı Villa",
+                NameEn = "Çamtepe Hilltop Luxury Villa",
                 DescTr = "Çift katlı havuzlu taş villa · En yüksek kira getirisi",
                 DescEn = "Two-story hilltop villa with garden terrace & highest rental yield",
                 WorldPos = new Vector3(204f, 0.12f, -72f),

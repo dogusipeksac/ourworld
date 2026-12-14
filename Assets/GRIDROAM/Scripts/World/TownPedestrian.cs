@@ -68,21 +68,21 @@ namespace OurWorld.World
 
         private static readonly string[] DefaultChatLinesTr =
         {
-            "Hoş geldin komşu! Hamidiye Mahallesi Selman Sokağı bugün pek huzurlu.",
+            "Hoş geldin komşu! Çınarlı Mahallesi Selman Sokağı bugün pek huzurlu.",
             "73 numaradaki Oto Tamir'e uğra, aracında hasar varsa hemen hallediyorlar.",
             "58 numaradaki Selman Bakkal'da sabah ekmeği ve sıcak tost bulabilirsin.",
             "Gürsu Sokağı'ndaki tenis, halı saha, basketbol ve voleybol sahaları bugün çok hareketli!",
-            "Hafta sonu Sultanbeyli Gölet'e ya da Aydos Ormanı'na yürüyüşe çıkıyoruz.",
-            "Fatih Bulvarı'ndaki Saat Kulesi akşam ışıklarıyla harika görünüyor!"
+            "Hafta sonu Kuzeyyaka Gölet'e ya da Çamtepe Ormanı'na yürüyüşe çıkıyoruz.",
+            "Ada Bulvarı'ndaki Saat Kulesi akşam ışıklarıyla harika görünüyor!"
         };
 
         private static readonly string[] DefaultChatLinesEn =
         {
-            "Welcome neighbor! Selman Street in Hamidiye is peaceful today.",
+            "Welcome neighbor! Selman Street in Çınarlı is peaceful today.",
             "Stop by Auto Repair No:73 if your sedan ever needs a tune-up.",
             "Selman Market at No:58 always has fresh morning bread and warm toast.",
             "The tennis, football, basketball, and volleyball courts are lively today!",
-            "On weekends everyone walks over toward Aydos pine trails.",
+            "On weekends everyone walks over toward Çamtepe pine trails.",
             "Clock Tower Plaza on Fatih Boulevard looks stunning under evening lights!"
         };
 
@@ -111,7 +111,7 @@ namespace OurWorld.World
             ("Saat Kulesi tarafı bugün bayağı kalabalık.", "Esnafın yüzü gülüyor, mahalle canlandı!", "Clock Tower Plaza is bustling today.", "The whole neighborhood feels alive!"),
             ("No:48'deki Deniz mahalleye çok sahip çıktı.", "Allah razı olsun, herkes ondan bahsediyor!", "Deniz from No:48 really stepped up for us.", "Everyone on the street is talking about it!"),
             ("Akşam yemeğine ne pişirsek acaba?", "Bakkaldan taze sebze al, mis gibi olur.", "What should we cook for dinner tonight?", "Fresh veggies from Selman Market never fail."),
-            ("Havadis Sokağı'ndaki yeni taş fırını gördün mü?", "Evet, sıcak börek kokusu Fatih Bulvarı'na kadar geliyor!", "Seen the new stone bakery on Havadis Street?", "Yes, fresh pastry aroma reaches all the way to Fatih Blvd!"),
+            ("Havadis Sokağı'ndaki yeni taş fırını gördün mü?", "Evet, sıcak börek kokusu Ada Bulvarı'na kadar geliyor!", "Seen the new stone bakery on Havadis Street?", "Yes, fresh pastry aroma reaches all the way to Island Blvd!"),
             ("Kadife Sokağı'ndaki kıraathane çok güzel olmuş.", "Akşam Sadık Abi'nin çayına gidelim mutlaka!", "The tea house on Kadife Street looks so cozy.", "Let's grab tea at Sadık's place tonight!")
         };
 
@@ -400,7 +400,7 @@ namespace OurWorld.World
         public void ConfigureCitizen(string displayName, string role, string[] lines, bool brave = false, string shopId = "")
         {
             citizenName = string.IsNullOrEmpty(displayName) ? "Mahalleli" : displayName;
-            citizenRole = string.IsNullOrEmpty(role) ? "Hamidiye Sakini" : role;
+            citizenRole = string.IsNullOrEmpty(role) ? "Çınarlı Sakini" : role;
             chatLines = lines;
             isBrave = brave;
             vendorShopId = shopId ?? string.Empty;
@@ -508,7 +508,7 @@ namespace OurWorld.World
                 {
                     return isEn
                         ? "The new Youth Sports Academy you founded is packed with smiling kids!"
-                        : "Kurduğun Hamidiye Gençlik & Spor Akademisi çocuklarla dolup taşıyor, sağ olasın Deniz!";
+                        : "Kurduğun Çınarlı Gençlik & Spor Akademisi çocuklarla dolup taşıyor, sağ olasın Deniz!";
                 }
                 if (save != null && save.lastEndingChoice == "legacy_green_park")
                 {
@@ -524,8 +524,8 @@ namespace OurWorld.World
                     if (mId.StartsWith("m16"))
                     {
                         return isEn
-                            ? "Rooting for you in the Great Hamidiye Sports Cup! Crush it on the courts!"
-                            : "Büyük Hamidiye Spor Kupası'nda seni tutuyoruz Deniz! Sahalarda başarılar!";
+                            ? "Rooting for you in the Great Çınarlı Sports Cup! Crush it on the courts!"
+                            : "Büyük Çınarlı Spor Kupası'nda seni tutuyoruz Deniz! Sahalarda başarılar!";
                     }
                     if (mId.StartsWith("m17"))
                     {
@@ -553,8 +553,8 @@ namespace OurWorld.World
                 {
                     string rankTitle = NeighborhoodReputation.GetRankTitle(rank);
                     return isEn
-                        ? $"Wait — it's {rankTitle}! Everyone in Hamidiye knows your name, Deniz!"
-                        : $"Vay, {rankTitle} Deniz gelmiş! Bütün Hamidiye seninle gurur duyuyor!";
+                        ? $"Wait — it's {rankTitle}! Everyone in Çınarlı knows your name, Deniz!"
+                        : $"Vay, {rankTitle} Deniz gelmiş! Bütün Çınarlı seninle gurur duyuyor!";
                 }
 
             }
@@ -1063,7 +1063,7 @@ namespace OurWorld.World
             if (Random.value < 0.65f)
             {
                 string line = IsEnglish
-                    ? "Way to go, Deniz! Best neighbor in Hamidiye!"
+                    ? "Way to go, Deniz! Best neighbor in Çınarlı!"
                     : "Helal olsun Deniz! Mahallemizin gururusun!";
                 NpcSpeechBubbleManager.Say(transform, citizenName, line, 3.0f, NpcBubbleMood.Friendly);
             }

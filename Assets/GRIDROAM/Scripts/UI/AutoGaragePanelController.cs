@@ -96,7 +96,7 @@ namespace OurWorld.UI
         private static readonly Color AccentRed = new Color(0.88f, 0.26f, 0.22f, 1f);
         private static readonly Color TextLight = new Color(0.96f, 0.98f, 1f, 1f);
 
-        private static readonly string[] PaintNamesTr = { "Turkuaz", "Ateş", "Siyah", "İnci", "Aydos", "Altın", "Mor", "Boğaz" };
+        private static readonly string[] PaintNamesTr = { "Turkuaz", "Ateş", "Siyah", "İnci", "Çamtepe", "Altın", "Mor", "Boğaz" };
         private static readonly string[] PaintNamesEn = { "Teal", "Red", "Black", "Pearl", "Green", "Gold", "Violet", "Blue" };
         private static readonly string[] FinishNamesTr = { "Parlak", "Mat", "Metalik", "Krom" };
         private static readonly string[] FinishNamesEn = { "Gloss", "Matte", "Metallic", "Chrome" };

@@ -36,7 +36,7 @@ namespace OurWorld.World
                 { "Külah Dondurma", "Ice Cream Cone" },
                 { "Soğuk Gazoz", "Chilled Soda" },
                 { "Taze Portakal", "Fresh Orange" },
-                { "Aydos Elması", "Aydos Apple" },
+                { "Çamtepe Elması", "Çamtepe Apple" },
                 { "Meyve Çantası", "Fruit Bag" },
                 { "Vitamin Sepeti", "Vitamin Basket" },
                 { "Ezine Peynir & Zeytin", "Ezine Cheese & Olives" },

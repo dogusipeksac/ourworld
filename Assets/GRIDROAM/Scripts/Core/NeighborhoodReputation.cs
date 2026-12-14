@@ -17,8 +17,8 @@ namespace OurWorld.Core
             "Yeni Komşu",
             "Tanıdık Yüz",
             "Mahalle Dostu",
-            "Hamidiye'nin Gururu",
-            "Hamidiye Efsanesi"
+            "Çınarlı'nin Gururu",
+            "Çınarlı Efsanesi"
         };
 
         private static readonly string[] RankTitlesEn =
@@ -26,8 +26,8 @@ namespace OurWorld.Core
             "New Neighbor",
             "Familiar Face",
             "Neighborhood Friend",
-            "Pride of Hamidiye",
-            "Hamidiye Legend"
+            "Pride of Çınarlı",
+            "Çınarlı Legend"
         };
 
         private static readonly float[] JobMultipliers = { 1.00f, 1.05f, 1.12f, 1.20f, 1.30f };

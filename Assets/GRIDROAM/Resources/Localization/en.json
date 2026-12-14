@@ -639,11 +639,11 @@
     },
     {
       "key": "ui.hud.freeroam_title",
-      "value": "Sultanbeyli · Selman St."
+      "value": "Kuzeyyaka · Selman St."
     },
     {
       "key": "ui.hud.freeroam_objective",
-      "value": "Explore all 7 districts, take ★ street missions, work realistic local jobs, or climb Aydos Castle!"
+      "value": "Explore all 7 districts, take ★ street missions, work realistic local jobs, or climb Fener Castle!"
     },
     {
       "key": "ui.hud.keys_locked",
@@ -719,7 +719,7 @@
     },
     {
       "key": "ui.mailbox.inspect",
-      "value": "Hamidiye District Post — A water bill and a warm postcard from neighbors inside."
+      "value": "Çınarlı District Post — A water bill and a warm postcard from neighbors inside."
     },
     {
       "key": "ui.fuel.stop_first",
@@ -755,7 +755,7 @@
     },
     {
       "key": "ui.shop.pizza_title",
-      "value": "Hamidiye Hot Pizza"
+      "value": "Çınarlı Hot Pizza"
     },
     {
       "key": "ui.shop.status_line",
@@ -799,7 +799,7 @@
     },
     {
       "key": "job.pizza.loc",
-      "value": "Fatih Blvd · PİZZA"
+      "value": "Island Blvd · PİZZA"
     },
     {
       "key": "job.taxi.loc",
@@ -807,7 +807,7 @@
     },
     {
       "key": "job.cleanup.loc",
-      "value": "Fatih Blvd · Clock Tower"
+      "value": "Island Blvd · Clock Tower"
     },
     {
       "key": "job.paint.loc",
@@ -819,7 +819,7 @@
     },
     {
       "key": "job.taxi.desc",
-      "value": "Istanbul Taxi · Seat passengers up front and drive smoothly (+comfort tip)"
+      "value": "Kuzeyyaka Island Taxi · Seat passengers up front and drive smoothly (+comfort tip)"
     },
     {
       "key": "job.cleanup.desc",
@@ -951,7 +951,7 @@
     },
     {
       "key": "ui.phone.title",
-      "value": "Istanbul Guide"
+      "value": "Kuzeyyaka Guide"
     },
     {
       "key": "ui.phone.tab_map",
@@ -1027,7 +1027,7 @@
     },
     {
       "key": "m01.title",
-      "value": "Return to Hamidiye"
+      "value": "Return to Çınarlı"
     },
     {
       "key": "m01.summary",
@@ -1075,7 +1075,7 @@
     },
     {
       "key": "m02.dlg.2",
-      "value": "Wait before you go: a dark courier sedan carrying Hamidiye's historic shop deeds vanished today."
+      "value": "Wait before you go: a dark courier sedan carrying Çınarlı's historic shop deeds vanished today."
     },
     {
       "key": "m02.dlg.3",
@@ -1431,7 +1431,7 @@
     },
     {
       "key": "m10.step4.objective",
-      "value": "Head to the festival plaza at Fatih Blvd Clock Tower."
+      "value": "Head to the festival plaza at Island Blvd Clock Tower."
     },
     {
       "key": "m10.step5.objective",
@@ -1471,7 +1471,7 @@
     },
     {
       "key": "npc.tarik.idle",
-      "value": "We're taking every legal step to protect Hamidiye's streets, Deniz."
+      "value": "We're taking every legal step to protect Çınarlı's streets, Deniz."
     },
     {
       "key": "m11.title",
@@ -1507,7 +1507,7 @@
     },
     {
       "key": "m11.dlg.b1",
-      "value": "To block the petition, we need signatures from shopkeepers and parents across Hamidiye's avenues!"
+      "value": "To block the petition, we need signatures from shopkeepers and parents across Çınarlı's avenues!"
     },
     {
       "key": "m11.dlg.c1",
@@ -1519,7 +1519,7 @@
     },
     {
       "key": "m12.summary",
-      "value": "Visit Eyyubi, Aziziye, and Petrol Yolu avenues to gather Hamidiye's community petition."
+      "value": "Visit Eyyubi, Aziziye, and Petrol Yolu avenues to gather Çınarlı's community petition."
     },
     {
       "key": "m12.step1.objective",
@@ -1563,7 +1563,7 @@
     },
     {
       "key": "m13.summary",
-      "value": "Pick up the chilled treat crate from Selman Market and deliver it to Hamidiye Swimming Pool!"
+      "value": "Pick up the chilled treat crate from Selman Market and deliver it to Çınarlı Swimming Pool!"
     },
     {
       "key": "m13.step1.objective",
@@ -1571,7 +1571,7 @@
     },
     {
       "key": "m13.step2.objective",
-      "value": "Head up onto the Hamidiye Swimming Pool deck (south of Selman St.)."
+      "value": "Head up onto the Çınarlı Swimming Pool deck (south of Selman St.)."
     },
     {
       "key": "m13.step3.objective",
@@ -1595,15 +1595,15 @@
     },
     {
       "key": "m14.title",
-      "value": "Victory for Hamidiye"
+      "value": "Victory for Çınarlı"
     },
     {
       "key": "m14.summary",
-      "value": "Collect the sealed Hamidiye Protection Charter and celebrate with Mukhtar Remzi at Clock Tower Plaza!"
+      "value": "Collect the sealed Çınarlı Protection Charter and celebrate with Mukhtar Remzi at Clock Tower Plaza!"
     },
     {
       "key": "m14.step1.objective",
-      "value": "Pick up the sealed Hamidiye Protection Charter beside the Clock Tower."
+      "value": "Pick up the sealed Çınarlı Protection Charter beside the Clock Tower."
     },
     {
       "key": "m14.step2.objective",
@@ -1611,19 +1611,19 @@
     },
     {
       "key": "m14.dlg.a1",
-      "value": "Official sealed Hamidiye Protection Decree! Kaya Holding's demolition request is permanently rejected!"
+      "value": "Official sealed Çınarlı Protection Decree! Kaya Holding's demolition request is permanently rejected!"
     },
     {
       "key": "m14.dlg.b1",
-      "value": "WE DID IT, DENİZ! Selman Street, Hz. Osman Mosque, our pool, the tennis court, and all of Hamidiye are protected forever!"
+      "value": "WE DID IT, DENİZ! Selman Street, Hz. Osman Mosque, our pool, the tennis court, and all of Çınarlı are protected forever!"
     },
     {
       "key": "m14.dlg.b2",
-      "value": "Your grandfather would be so proud. Accept the community reward (+2000 ₺) and the title 'Hero of Hamidiye'!"
+      "value": "Your grandfather would be so proud. Accept the community reward (+2000 ₺) and the title 'Hero of Çınarlı'!"
     },
     {
       "key": "m14.dlg.b3",
-      "value": "Wait, Deniz — Auntie Ayşe just called! She found a clue to a secret 1988 time capsule your grandfather hid in Hamidiye. Meet her on Selman Street!"
+      "value": "Wait, Deniz — Auntie Ayşe just called! She found a clue to a secret 1988 time capsule your grandfather hid in Çınarlı. Meet her on Selman Street!"
     },
     {
       "key": "ui.hud.mission_prefix",
@@ -1643,7 +1643,7 @@
     },
     {
       "key": "npc.kerem.idle",
-      "value": "Tennis, Football, Basketball, Volleyball — sports never stop in Hamidiye!"
+      "value": "Tennis, Football, Basketball, Volleyball — sports never stop in Çınarlı!"
     },
     {
       "key": "npc.hasan.name",
@@ -1655,11 +1655,11 @@
     },
     {
       "key": "npc.defne.name",
-      "value": "Journalist Defne (Hamidiye Post)"
+      "value": "Journalist Defne (Çınarlı Post)"
     },
     {
       "key": "npc.defne.idle",
-      "value": "We share every story and truth of our neighborhood with all of Istanbul."
+      "value": "We share every story and truth of our neighborhood with all of Kuzeyyaka Island."
     },
     {
       "key": "m15.title",
@@ -1679,7 +1679,7 @@
     },
     {
       "key": "m15.step3.objective",
-      "value": "Riddle 2: Find the 2nd plaque at Hamidiye Tea Garden & Park."
+      "value": "Riddle 2: Find the 2nd plaque at Çınarlı Tea Garden & Park."
     },
     {
       "key": "m15.step4.objective",
@@ -1703,7 +1703,7 @@
     },
     {
       "key": "m15.dlg.b1",
-      "value": "Plaque #1 found! Engraved on the back: 'Warm tea aroma, backgammon tiles, and cool park shade...' — Hamidiye Tea Garden!"
+      "value": "Plaque #1 found! Engraved on the back: 'Warm tea aroma, backgammon tiles, and cool park shade...' — Çınarlı Tea Garden!"
     },
     {
       "key": "m15.dlg.c1",
@@ -1719,7 +1719,7 @@
     },
     {
       "key": "m15.dlg.e2",
-      "value": "It's engraved 'The Great Hamidiye Sports Cup'! I have to show this to Mukhtar Remzi at Clock Tower Plaza."
+      "value": "It's engraved 'The Great Çınarlı Sports Cup'! I have to show this to Mukhtar Remzi at Clock Tower Plaza."
     },
     {
       "key": "m15.dlg.f1",
@@ -1731,7 +1731,7 @@
     },
     {
       "key": "m16.title",
-      "value": "The Great Hamidiye Cup"
+      "value": "The Great Çınarlı Cup"
     },
     {
       "key": "m16.summary",
@@ -1747,7 +1747,7 @@
     },
     {
       "key": "m16.step3.objective",
-      "value": "Stage 2: Win a 3v3 Street Football match at Hamidiye Pitch!"
+      "value": "Stage 2: Win a 3v3 Street Football match at Çınarlı Pitch!"
     },
     {
       "key": "m16.step4.objective",
@@ -1755,11 +1755,11 @@
     },
     {
       "key": "m16.step5.objective",
-      "value": "Victory cool-down: Dive into Hamidiye Open Swimming Pool and swim!"
+      "value": "Victory cool-down: Dive into Çınarlı Open Swimming Pool and swim!"
     },
     {
       "key": "m16.step6.objective",
-      "value": "Return to Coach Kerem to lift the Great Hamidiye Cup."
+      "value": "Return to Coach Kerem to lift the Great Çınarlı Cup."
     },
     {
       "key": "m16.dlg.a1",
@@ -1771,7 +1771,7 @@
     },
     {
       "key": "m16.dlg.b1",
-      "value": "CHAMPION PERFORMANCE, DENİZ! Court, pitch, hoops, and pool — you etched your name into Hamidiye history (+1200 ₺)!"
+      "value": "CHAMPION PERFORMANCE, DENİZ! Court, pitch, hoops, and pool — you etched your name into Çınarlı history (+1200 ₺)!"
     },
     {
       "key": "m16.dlg.b2",
@@ -1783,7 +1783,7 @@
     },
     {
       "key": "m17.summary",
-      "value": "At 22:00, race across Hamidiye to gather high-voltage fuses, generator fuel, and flip the backup relay before power fails."
+      "value": "At 22:00, race across Çınarlı to gather high-voltage fuses, generator fuel, and flip the backup relay before power fails."
     },
     {
       "key": "m17.step1.objective",
@@ -1843,7 +1843,7 @@
     },
     {
       "key": "m18.summary",
-      "value": "Push your grandfather's sedan across Fatih Blvd, Eyyubi, Zübeyde Hanım, and Abdülkadir Udeh in a sunset checkpoint circuit!"
+      "value": "Push your grandfather's sedan across Island Blvd, Eyyubi, Zübeyde Hanım, and Abdülkadir Udeh in a sunset checkpoint circuit!"
     },
     {
       "key": "m18.step1.objective",
@@ -1875,7 +1875,7 @@
     },
     {
       "key": "m18.dlg.a1",
-      "value": "I tuned the engine just for you, Deniz! Today is the legendary Sunset Rally linking all 8 avenues of Hamidiye."
+      "value": "I tuned the engine just for you, Deniz! Today is the legendary Sunset Rally linking all 8 avenues of Çınarlı."
     },
     {
       "key": "m18.dlg.a2",
@@ -1887,7 +1887,7 @@
     },
     {
       "key": "m18.dlg.b2",
-      "value": "Hold on... Journalist Defne just sent an urgent tip from Fatih Blvd. Kaya Holding is pulling one last midnight stunt!"
+      "value": "Hold on... Journalist Defne just sent an urgent tip from Island Blvd. Kaya Holding is pulling one last midnight stunt!"
     },
     {
       "key": "m19.title",
@@ -1899,7 +1899,7 @@
     },
     {
       "key": "m19.step1.objective",
-      "value": "Meet Journalist Defne on Fatih Blvd for the nighttime tip."
+      "value": "Meet Journalist Defne on Island Blvd for the nighttime tip."
     },
     {
       "key": "m19.step2.objective",
@@ -1939,7 +1939,7 @@
     },
     {
       "key": "m19.dlg.e1",
-      "value": "Brilliant work, Deniz! Prosecutors froze their assets immediately and awarded Hamidiye a massive settlement (+1600 ₺)!"
+      "value": "Brilliant work, Deniz! Prosecutors froze their assets immediately and awarded Çınarlı a massive settlement (+1600 ₺)!"
     },
     {
       "key": "m19.dlg.e2",
@@ -1951,7 +1951,7 @@
     },
     {
       "key": "m20.summary",
-      "value": "Win the festival volleyball showmatch, grab the celebration cake, visit Grandfather's plaque, and decide Hamidiye's future!"
+      "value": "Win the festival volleyball showmatch, grab the celebration cake, visit Grandfather's plaque, and decide Çınarlı's future!"
     },
     {
       "key": "m20.step1.objective",
@@ -1975,7 +1975,7 @@
     },
     {
       "key": "m20.dlg.a1",
-      "value": "Good morning, Deniz! Today we dedicate the community settlement fund — and all of Hamidiye wants YOU to make the final call!"
+      "value": "Good morning, Deniz! Today we dedicate the community settlement fund — and all of Çınarlı wants YOU to make the final call!"
     },
     {
       "key": "m20.dlg.a2",
@@ -1983,7 +1983,7 @@
     },
     {
       "key": "m20.dlg.b1",
-      "value": "Hüseyin baked a giant cake reading 'Our World · Hamidiye'! Now let me stop by Grandfather's plaque at No:48."
+      "value": "Hüseyin baked a giant cake reading 'Our World · Çınarlı'! Now let me stop by Grandfather's plaque at No:48."
     },
     {
       "key": "m20.dlg.c1",
@@ -1995,11 +1995,11 @@
     },
     {
       "key": "m20.academy.1",
-      "value": "Inspiring choice, Deniz! The 'Hamidiye Youth & Sports Academy' opens today — free tennis, football, basketball, and volleyball for every kid!"
+      "value": "Inspiring choice, Deniz! The 'Çınarlı Youth & Sports Academy' opens today — free tennis, football, basketball, and volleyball for every kid!"
     },
     {
       "key": "m20.academy.2",
-      "value": "Across all 20 missions you brought every avenue of Hamidiye to life. Accept the grand award (+3000 ₺) and title 'Legend of Our World'!"
+      "value": "Across all 20 missions you brought every avenue of Çınarlı to life. Accept the grand award (+3000 ₺) and title 'Legend of Our World'!"
     },
     {
       "key": "m20.academy.3",
@@ -2011,7 +2011,7 @@
     },
     {
       "key": "m20.park.2",
-      "value": "Across all 20 missions you brought every avenue of Hamidiye to life. Accept the grand award (+3000 ₺) and title 'Legend of Our World'!"
+      "value": "Across all 20 missions you brought every avenue of Çınarlı to life. Accept the grand award (+3000 ₺) and title 'Legend of Our World'!"
     },
     {
       "key": "m20.park.3",
@@ -2139,7 +2139,7 @@
     },
     {
       "key": "ui.menu.eyebrow",
-      "value": "ISTANBUL  ·  SULTANBEYLI  ·  HAMIDIYE"
+      "value": "KUZEYYAKA ISLAND  ·  SULTANBEYLI  ·  HAMIDIYE"
     },
     {
       "key": "ui.menu.title",
@@ -2147,7 +2147,7 @@
     },
     {
       "key": "ui.menu.subtitle",
-      "value": "Living Istanbul Open World · Bosphorus & City Life"
+      "value": "Living Kuzeyyaka Island Open World · Göksu Strait & City Life"
     },
     {
       "key": "ui.menu.pause_badge",
@@ -2167,7 +2167,7 @@
     },
     {
       "key": "ui.menu.play_new_sub",
-      "value": "Istanbul Open World · Play Now"
+      "value": "Kuzeyyaka Island Open World · Play Now"
     },
     {
       "key": "ui.menu.nav_districts",
@@ -2187,7 +2187,7 @@
     },
     {
       "key": "ui.menu.nav_guide",
-      "value": "Istanbul Guide & Map"
+      "value": "Kuzeyyaka Guide & Map"
     },
     {
       "key": "ui.menu.districts_title",
@@ -2391,7 +2391,7 @@
     },
     {
       "key": "m21.s3.obj",
-      "value": "Meet Captain Tarik on the Sultanbeyli Lake pier."
+      "value": "Meet Captain Tarik on the Emerald Lake pier."
     },
     {
       "key": "m21.d1.1",
@@ -2407,11 +2407,11 @@
     },
     {
       "key": "m21.d2.1",
-      "value": "My goodness, Deniz! That young man in the photo is Captain Tarik — back in '84 he was Hamidiye's fastest swimmer and best friend to all."
+      "value": "My goodness, Deniz! That young man in the photo is Captain Tarik — back in '84 he was Çınarlı's fastest swimmer and best friend to all."
     },
     {
       "key": "m21.d2.2",
-      "value": "He still watches the swans every morning from Sultanbeyli Lake pier. Bring him that letter — it will make his year!"
+      "value": "He still watches the swans every morning from Emerald Lake pier. Bring him that letter — it will make his year!"
     },
     {
       "key": "m21.d3.1",
@@ -2443,7 +2443,7 @@
     },
     {
       "key": "m22.d1.1",
-      "value": "Deniz! Captain Tarik called — we are finally finishing the Hamidiye Tennis Cup rained out back in 1984!"
+      "value": "Deniz! Captain Tarik called — we are finally finishing the Çınarlı Tennis Cup rained out back in 1984!"
     },
     {
       "key": "m22.d1.2",
@@ -2455,19 +2455,19 @@
     },
     {
       "key": "m22.d2.2",
-      "value": "The Hamidiye Tennis Trophy belongs right here in the neighborhood. Bravo, champion!"
+      "value": "The Çınarlı Tennis Trophy belongs right here in the neighborhood. Bravo, champion!"
     },
     {
       "key": "m23.title",
-      "value": "Sunken Heirloom of Sultanbeyli Lake"
+      "value": "Sunken Heirloom of Emerald Lake"
     },
     {
       "key": "m23.summary",
-      "value": "Dive into Sultanbeyli Lake to recover Captain Tarik's silver pocket watch."
+      "value": "Dive into Emerald Lake to recover Captain Tarik's silver pocket watch."
     },
     {
       "key": "m23.s1.obj",
-      "value": "Talk to Captain Tarik on the Sultanbeyli Lake pier."
+      "value": "Talk to Captain Tarik on the Emerald Lake pier."
     },
     {
       "key": "m23.s2.obj",
@@ -2499,7 +2499,7 @@
     },
     {
       "key": "m24.title",
-      "value": "Golden Stroke: Hamidiye Swim Festival"
+      "value": "Golden Stroke: Çınarlı Swim Festival"
     },
     {
       "key": "m24.summary",
@@ -2507,7 +2507,7 @@
     },
     {
       "key": "m24.s1.obj",
-      "value": "Talk to Swim Referee Selin by Hamidiye Pool."
+      "value": "Talk to Swim Referee Selin by Çınarlı Pool."
     },
     {
       "key": "m24.s2.obj",
@@ -2523,7 +2523,7 @@
     },
     {
       "key": "m24.d1.1",
-      "value": "Welcome to the Hamidiye Aquatic Festival, Deniz! The pool deck is packed!"
+      "value": "Welcome to the Çınarlı Aquatic Festival, Deniz! The pool deck is packed!"
     },
     {
       "key": "m24.d1.2",
@@ -2539,15 +2539,15 @@
     },
     {
       "key": "m25.title",
-      "value": "Festival Feast from Aydos Farm"
+      "value": "Festival Feast from Çamtepe Farm"
     },
     {
       "key": "m25.summary",
-      "value": "Gather fresh goat cheese from Aydos Farm and warm simits for the neighborhood festival."
+      "value": "Gather fresh goat cheese from Çamtepe Farm and warm simits for the neighborhood festival."
     },
     {
       "key": "m25.s1.obj",
-      "value": "Talk to Farmer Irfan at Aydos Green Valley Farm."
+      "value": "Talk to Farmer Irfan at Çamtepe Valley Farm."
     },
     {
       "key": "m25.s2.obj",
@@ -2575,7 +2575,7 @@
     },
     {
       "key": "m25.d3.1",
-      "value": "Crisp golden simits straight from the oven — my gift to the Hamidiye Summer Festival!"
+      "value": "Crisp golden simits straight from the oven — my gift to the Çınarlı Summer Festival!"
     },
     {
       "key": "m25.d4.1",
@@ -2583,7 +2583,7 @@
     },
     {
       "key": "m26.title",
-      "value": "Grand Hamidiye Summer Festival"
+      "value": "Grand Çınarlı Summer Festival"
     },
     {
       "key": "m26.summary",
@@ -2599,7 +2599,7 @@
     },
     {
       "key": "m26.d1.2",
-      "value": "Usta Kemal, Coach Kerem, Ahmet, Riza, and all of Sultanbeyli want to hear from you. What will you say to the neighborhood?"
+      "value": "Usta Kemal, Coach Kerem, Ahmet, Riza, and all of Kuzeyyaka want to hear from you. What will you say to the neighborhood?"
     },
     {
       "key": "m26.c1.label",
@@ -2607,11 +2607,11 @@
     },
     {
       "key": "m26.c1.f1",
-      "value": "Bravo Deniz! That is the true spirit of Istanbul — shared tea, warm greetings, and open doors!"
+      "value": "Bravo Deniz! That is the true spirit of Kuzeyyaka Island — shared tea, warm greetings, and open doors!"
     },
     {
       "key": "m26.c1.f2",
-      "value": "Long live Hamidiye Mahallesi! Our World shines brightest together!"
+      "value": "Long live Çınarlı Mahallesi! Our World shines brightest together!"
     },
     {
       "key": "m26.c2.label",
@@ -2691,7 +2691,7 @@
     },
     {
       "key": "job.taxi.dest.fatih",
-      "value": "Fatih Blvd · Clock Tower"
+      "value": "Island Blvd · Clock Tower"
     },
     {
       "key": "job.taxi.dest.ataturk",
@@ -2727,15 +2727,15 @@
     },
     {
       "key": "job.taxi.dest.golet",
-      "value": "Sultanbeyli Lake Pier"
+      "value": "Emerald Lake Pier"
     },
     {
       "key": "job.taxi.dest.ciftlik",
-      "value": "Aydos Green Valley · Farm"
+      "value": "Çamtepe Valley · Farm"
     },
     {
       "key": "job.taxi.dest.avm",
-      "value": "Hamidiye Atlas Mall"
+      "value": "Kuzey Plaza Mall"
     }
   ]
 }

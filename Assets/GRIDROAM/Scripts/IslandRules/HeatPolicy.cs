@@ -1,6 +1,6 @@
 using System;
 
-namespace OurWorld.Istanbul
+namespace OurWorld.IslandRules
 {
     // Inputs from a native thermal callback or measured sustained overload, once per second.
     public struct HeatPolicy

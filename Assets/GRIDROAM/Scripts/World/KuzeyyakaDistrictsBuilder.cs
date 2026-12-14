@@ -42,9 +42,9 @@ namespace OurWorld.World
     /// Also connects all 6 districts with drivable paved ring/radial boulevards, Istanbul neighborhood welcome arches,
     /// night-lit streetlamps, and a live GTA/Forza-style Neighborhood Entry announcement banner!
     /// </summary>
-    public sealed class SultanbeyliDistrictsBuilder : MonoBehaviour
+    public sealed class KuzeyyakaDistrictsBuilder : MonoBehaviour
     {
-        public static SultanbeyliDistrictsBuilder Instance { get; private set; }
+        public static KuzeyyakaDistrictsBuilder Instance { get; private set; }
 
         private struct DistrictZone
         {
@@ -144,7 +144,7 @@ namespace OurWorld.World
             if (FindAnyObjectByType<PlayerModeController>() == null) return;
 
             GameObject go = new GameObject("OurWorld_SultanbeyliDistricts");
-            go.AddComponent<SultanbeyliDistrictsBuilder>();
+            go.AddComponent<KuzeyyakaDistrictsBuilder>();
         }
 
         private void Awake()
@@ -208,7 +208,7 @@ namespace OurWorld.World
                 _subscribed = true;
             }
 
-            Debug.Log("[SultanbeyliDistrictsBuilder] Built 6 authentic neighboring Sultanbeyli districts (Abdurrahmangazi, Mehmet Akif, Hasanpaşa, Battalgazi, Mimar Sinan, Turgut Reis & Aydos Kalesi) + connecting boulevards.");
+            Debug.Log("[KuzeyyakaDistrictsBuilder] Built 6 authentic neighboring Kuzeyyaka districts (Büyük Meydan, Rüzgarlı, Zeytinlik, Taşköprü, Defne, Fenerburnu & Fener Kalesi) + connecting boulevards.");
         }
 
         private void OnDestroy()
@@ -237,7 +237,7 @@ namespace OurWorld.World
             if (dt <= 0f) return;
 
             // Animate waving Turkish flags synced with real wind strength (only active visible districts!)
-            float wind = 0.6f + IstanbulLivingSoundscape.WindStrength01 * 1.4f;
+            float wind = 0.6f + IslandLivingSoundscape.WindStrength01 * 1.4f;
             for (int i = 0; i < _flags.Count; i++)
             {
                 Transform f = _flags[i];
@@ -518,7 +518,7 @@ namespace OurWorld.World
             d.SetParent(root, false);
 
             // Neighborhood Welcome Arch at West Entry
-            BuildWelcomeArch(d, new Vector3(144f, 0f, 186f), 90f, "ABDURRAHMANGAZİ MAH.", "SULTANBEYLİ KENT MEYDANI", _istanbulBlueMat);
+            BuildWelcomeArch(d, new Vector3(144f, 0f, 186f), 90f, "ABDURRAHMANGAZİ MAH.", "KUZEYYAKA KENT MEYDANI", _istanbulBlueMat);
 
             // Main Boulevard & Central Pedestrian Kent Meydanı Plaza
             BuildRoadSegment(d, "Road_Abdurrahman_Main", new Vector3(180f, 0f, 174f), 10.5f, 92f, alongZ: false);
@@ -528,7 +528,7 @@ namespace OurWorld.World
             BuildPlazaFountain(d, new Vector3(180f, 0.10f, 196f), radius: 4.4f);
 
             // Sultanbeyli Belediyesi Modern 4-Story Civic Building (180, 224)
-            BuildCivicHall(d, new Vector3(180f, 0.05f, 224f), 180f, "SULTANBEYLİ BELEDİYESİ", "T.C. SULTANBEYLİ");
+            BuildCivicHall(d, new Vector3(180f, 0.05f, 224f), 180f, "KUZEYYAKA BELEDİYESİ", "T.C. KUZEYYAKA");
             BuildFlagpole(d, new Vector3(167f, 0.10f, 213f), 8.2f);
             BuildFlagpole(d, new Vector3(193f, 0.10f, 213f), 8.2f);
 
@@ -582,8 +582,8 @@ namespace OurWorld.World
             BuildSlab(d, "ErdoganCd_Sidewalk_South", new Vector3(-6f, 0.05f, 268f), new Vector3(106f, 0.10f, 5.5f), _sidewalkMat, solid: true);
 
             // Iconic M5 Sultanbeyli Metro Station Entrance + Red-White 'M' Totem + IETT Bus Stop
-            BuildMetroStationEntrance(d, new Vector3(-24f, 0.10f, 256f), 0f, "M5 SULTANBEYLİ METROSU");
-            BuildBusStopShelter(d, new Vector3(-26f, 0.10f, 267f), 0f, "İETT · SULTANBEYLİ MERKEZ");
+            BuildMetroStationEntrance(d, new Vector3(-24f, 0.10f, 256f), 0f, "M5 KUZEYYAKA METROSU");
+            BuildBusStopShelter(d, new Vector3(-26f, 0.10f, 267f), 0f, "ADA HATTI · KUZEYYAKA MERKEZ");
 
             // Erdoğan Caddesi Retail Apartments & Interactive Stone Bakery / Pastane!
             BuildIstanbulApartment(d, new Vector3(-44f, 0f, 294f), 180f, 15f, 13.5f, 11f, 1, "KIRTASİYE");
@@ -752,7 +752,7 @@ namespace OurWorld.World
 
             // Historic Ottoman Arched Stone Mimar Sinan Çeşmesi (Interactive!)
             BuildInteractiveFountain(d, new Vector3(-52f, 0.08f, -300f), 0f,
-                "district_mimarsinan_fountain", "Mimar Sinan Çeşmesinden Su İç (Ücretsiz)", "Drink from Mimar Sinan Fountain (Free)");
+                "district_mimarsinan_fountain", "Defne Çeşmesinden Su İç (Ücretsiz)", "Drink from Defne Fountain (Free)");
 
             // Interactive Maraş Dondurmacısı (Ice Cream Cart!)
             BuildInteractiveKiosk(d, new Vector3(-38f, 0.08f, -271f), 180f,
@@ -985,7 +985,7 @@ namespace OurWorld.World
 
             // 5. Giant Turkish Flag flying high above Aydos Castle!
             BuildFlagpole(castle.transform, new Vector3(10.5f, 11.4f, 9.5f), 6.2f);
-            BuildSignBoard(castle.transform, new Vector3(-11.75f, 7.8f, 0f), -90f, "TARİHİ AYDOS KALESİ", "325M · SULTANBEYLİ", _stoneDarkMat);
+            BuildSignBoard(castle.transform, new Vector3(-11.75f, 7.8f, 0f), -90f, "TARİHİ AYDOS KALESİ", "325M · KUZEYYAKA", _stoneDarkMat);
 
             // 6. Panoramic Wooden Viewing Deck + Interactive Viewpoint overlooking all of Sultanbeyli!
             BuildSlab(castle.transform, "Aydos_Panoramic_Deck", new Vector3(-4.5f, 3.22f, -4.5f), new Vector3(6.5f, 0.16f, 5.2f), _woodMat, solid: true);
@@ -993,7 +993,7 @@ namespace OurWorld.World
             BuildInvisibleInteractPoint(
                 castle.transform, "Aydos_Castle_Viewpoint", new Vector3(-3.5f, 3.30f, 0.0f),
                 InteractableKind.InspectObject, "district_aydos_viewpoint", 3.4f,
-                "Aydos Kalesi'nden İstanbul Manzarasına Bak", "Admire Sultanbeyli Panorama from Aydos Castle");
+                "Fener Kalesi'nden Kuzeyyaka Adası Manzarasına Bak", "Admire Kuzeyyaka Panorama from Fener Castle");
 
             BuildStreetLamp(castle.transform, new Vector3(-8.5f, 3.15f,  4.0f));
             BuildStreetLamp(castle.transform, new Vector3( 6.5f, 3.15f, -4.0f));
@@ -1139,7 +1139,7 @@ namespace OurWorld.World
                 SetupMeshMat(spire, _mosqueDomeMat, castShadows: false);
             }
 
-            BuildSignBoard(m.transform, new Vector3(0f, 5.15f, 11.55f), 180f, title, "SULTANBEYLİ", _stoneDarkMat);
+            BuildSignBoard(m.transform, new Vector3(0f, 5.15f, 11.55f), 180f, title, "KUZEYYAKA", _stoneDarkMat);
         }
 
         private static void AddInvisibleColliderBox(Transform parent, string name, Vector3 localPos, Vector3 size)
@@ -1506,7 +1506,7 @@ namespace OurWorld.World
             ball.AddComponent<StreetFootball>();
             InteractableTrigger ballTrig = ball.AddComponent<InteractableTrigger>();
             ballTrig.Configure(InteractableKind.Football, "battalgazi_street_ball", "ui.btn.kick", 2.3f);
-            ballTrig.SetCustomPrompt("Şut Çek (Battalgazi Sahası)", "Kick Ball (Battalgazi Pitch)");
+            ballTrig.SetCustomPrompt("Şut Çek (Taşköprü Sahası)", "Kick Ball (Taşköprü Pitch)");
         }
 
         private void BuildDistrictFuelStation(Transform parent, Vector3 pos)
@@ -1530,7 +1530,7 @@ namespace OurWorld.World
             pumpTrigGo.transform.localPosition = new Vector3(0f, 0.9f, 2.0f);
             InteractableTrigger trig = pumpTrigGo.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.FuelPump, "fuel_pump_turgutreis", "ui.btn.refuel", 5.2f);
-            trig.SetCustomPrompt("Yakıt Doldur (Turgut Reis Petrol)", "Refuel Vehicle (Turgut Reis Fuel)");
+            trig.SetCustomPrompt("Yakıt Doldur (Fenerburnu Petrol)", "Refuel Vehicle (Fenerburnu Fuel)");
         }
 
         private void BuildMiniBasketballHoop(Transform parent, Vector3 pos, float yaw)
@@ -1848,7 +1848,7 @@ namespace OurWorld.World
                     GameFeelAudio.PlayUiClick();
                     GameFeelAudio.SpawnBurst(p + Vector3.up * 1.2f, new Color(0.28f, 0.80f, 0.98f), count: 8, spread: 0.4f);
                     mode?.RaiseStatusMessage(en
-                        ? "💧 Refreshed with ice-cold Istanbul fountain water! (+22 Energy)"
+                        ? "💧 Refreshed with ice-cold Kuzeyyaka Island fountain water! (+22 Energy)"
                         : "💧 Buz gibi çeşme suyundan ferahladın! (+22 Enerji)");
                     break;
 
@@ -1894,7 +1894,7 @@ namespace OurWorld.World
                     needs?.ApplyMealRestore(14f, 20f, 8f);
                     GameFeelAudio.PlayCoinChime();
                     mode?.RaiseStatusMessage(en
-                        ? "🥤 Drank cold Ayran & packed a Fruit Bag in Hasanpaşa Park! (-30 ₺)"
+                        ? "🥤 Drank cold Ayran & packed a Fruit Bag in Zeytinlik Park! (-30 ₺)"
                         : "🥤 Soğuk ayranını içtin & Meyve Çantası çantana eklendi! (-30 ₺)");
                     break;
 
@@ -1911,8 +1911,8 @@ namespace OurWorld.World
                     GameFeelAudio.PlayCoinChime();
                     NeighborhoodReputation.AddReputation(8);
                     mode?.RaiseStatusMessage(en
-                        ? "🍎 Packed 3 servings of fresh Battalgazi Bazaar Fruit into your Backpack! (-35 ₺)"
-                        : "🍎 Battalgazi Semt Pazarı'ndan 3 porsiyon taze meyve çantana eklendi! (-35 ₺)");
+                        ? "🍎 Packed 3 servings of fresh Taşköprü Bazaar Fruit into your Backpack! (-35 ₺)"
+                        : "🍎 Taşköprü Semt Pazarı'ndan 3 porsiyon taze meyve çantana eklendi! (-35 ₺)");
                     break;
 
                 case "district_mimarsinan_icecream":
@@ -1924,8 +1924,8 @@ namespace OurWorld.World
                     needs?.ApplyMealRestore(24f, 30f, 12f);
                     GameFeelAudio.PlayCoinChime();
                     mode?.RaiseStatusMessage(en
-                        ? "🍦 Enjoyed authentic Maraş ice cream at Mimar Sinan Park! (-20 ₺)"
-                        : "🍦 Mimar Sinan Parkı'nda nefis Maraş dondurması yedin! (-20 ₺)");
+                        ? "🍦 Enjoyed authentic Maraş ice cream at Defne Park! (-20 ₺)"
+                        : "🍦 Defne Parkı'nda nefis Maraş dondurması yedin! (-20 ₺)");
                     break;
 
                 case "district_turgutreis_tea":
@@ -1937,8 +1937,8 @@ namespace OurWorld.World
                     needs?.ApplyMealRestore(48f, 38f, 18f);
                     GameFeelAudio.PlayCoinChime();
                     mode?.RaiseStatusMessage(en
-                        ? "🫖 Enjoyed samovar tea & fresh gözleme under Aydos pines! (-30 ₺)"
-                        : "🫖 Aydos çamlarının altında semaver çayı & gözleme keyfi! (-30 ₺)");
+                        ? "🫖 Enjoyed samovar tea & fresh gözleme under Çamtepe pines! (-30 ₺)"
+                        : "🫖 Çamtepe çamlarının altında semaver çayı & gözleme keyfi! (-30 ₺)");
                     break;
 
                 case "district_aydos_viewpoint":
@@ -1947,8 +1947,8 @@ namespace OurWorld.World
                     GameFeelAudio.PlayMilestoneFanfare();
                     GameFeelAudio.SpawnBurst(p + Vector3.up * 1.6f, new Color(0.98f, 0.78f, 0.26f), count: 14, spread: 0.7f);
                     mode?.RaiseStatusMessage(en
-                        ? "🏰 Breathtaking view from Historic Aydos Castle overlooking all 7 Sultanbeyli districts! (+25 Energy)"
-                        : "🏰 Tarihi Aydos Kalesi'nden tüm Sultanbeyli ayaklarının altında! (+25 Enerji · +12 Saygınlık)");
+                        ? "🏰 Breathtaking view from Historic Fener Castle overlooking all 7 Kuzeyyaka districts! (+25 Energy)"
+                        : "🏰 Tarihi Fener Kalesi'nden tüm Kuzeyyaka ayaklarının altında! (+25 Enerji · +12 Saygınlık)");
                     break;
             }
         }

@@ -3,7 +3,7 @@ using OurWorld.Core;
 using OurWorld.World;
 using OurWorld.Vehicle;
 
-namespace OurWorld.Istanbul
+namespace OurWorld.IslandRules
 {
     // One instance per SedanVehicleController. No independent physics loop.
     public sealed class DriveResponse

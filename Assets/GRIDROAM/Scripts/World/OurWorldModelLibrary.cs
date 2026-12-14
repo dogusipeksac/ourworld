@@ -590,7 +590,7 @@ namespace OurWorld.World
                 rawMatName.StartsWith("DarkWalnut", StringComparison.OrdinalIgnoreCase) ||
                 rawMatName.StartsWith("RangeTimber", StringComparison.OrdinalIgnoreCase) ||
                 rawMatName.StartsWith("WalnutStock", StringComparison.OrdinalIgnoreCase) ||
-                rawMatName.StartsWith("IstanbulBenchTealWood", StringComparison.OrdinalIgnoreCase))
+                rawMatName.StartsWith("Kuzeyyaka IslandBenchTealWood", StringComparison.OrdinalIgnoreCase))
             {
                 Color woodTint = Color.Lerp(Color.white, srcCol, 0.52f);
                 return GetOrCreatePbrSurfaceMaterial(rawMatName + "_" + ColorKey(woodTint), "wood_oak_albedo", "wood_oak_normal", woodTint, 0.28f, 0.72f, new Vector2(1.4f, 1.4f), metallic: 0.0f);
@@ -600,8 +600,8 @@ namespace OurWorld.World
                 rawMatName.StartsWith("OW_CushionGold", StringComparison.OrdinalIgnoreCase) ||
                 rawMatName.StartsWith("OW_KilimRed", StringComparison.OrdinalIgnoreCase) ||
                 rawMatName.StartsWith("OW_KilimCream", StringComparison.OrdinalIgnoreCase) ||
-                rawMatName.StartsWith("IstanbulCream", StringComparison.OrdinalIgnoreCase) ||
-                rawMatName.StartsWith("IstanbulCrimson", StringComparison.OrdinalIgnoreCase))
+                rawMatName.StartsWith("Kuzeyyaka IslandCream", StringComparison.OrdinalIgnoreCase) ||
+                rawMatName.StartsWith("Kuzeyyaka IslandCrimson", StringComparison.OrdinalIgnoreCase))
             {
                 Color fabTint = new Color(Mathf.Min(1f, srcCol.r * 1.12f), Mathf.Min(1f, srcCol.g * 1.12f), Mathf.Min(1f, srcCol.b * 1.12f), 1f);
                 return GetOrCreatePbrSurfaceMaterial(rawMatName + "_" + ColorKey(fabTint), "fabric_linen_albedo", "fabric_linen_normal", fabTint, 0.14f, 0.64f, new Vector2(2.2f, 2.2f), metallic: 0.0f);

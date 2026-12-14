@@ -986,7 +986,7 @@ namespace OurWorld.UI
 
         private void UpdateInteractPillAnimation(float dt)
         {
-            bool onBus = IstanbulBusSystem.Instance != null && IstanbulBusSystem.Instance.IsPlayerOnBus;
+            bool onBus = IslandBusSystem.Instance != null && IslandBusSystem.Instance.IsPlayerOnBus;
             if (onFootControlsRoot != null)
             {
                 PlayerModeController pm = PlayerModeController.Instance;
@@ -1544,7 +1544,7 @@ namespace OurWorld.UI
             // arena restored them hidden and the sprint button was gone for the rest of the session.
             SetTacticalArenaOpenWorldIsolation(inTacticalArena);
 
-            bool onBusMode = IstanbulBusSystem.Instance != null && IstanbulBusSystem.Instance.IsPlayerOnBus;
+            bool onBusMode = IslandBusSystem.Instance != null && IslandBusSystem.Instance.IsPlayerOnBus;
             if (onFootControlsRoot != null) onFootControlsRoot.SetActive(!driving && !cycling && !onBusMode);
             if (drivingControlsRoot != null) drivingControlsRoot.SetActive(driving || cycling);
             if (gearText != null) gearText.gameObject.SetActive(!cycling);
@@ -1912,7 +1912,7 @@ namespace OurWorld.UI
             if (mission == null || step == null)
             {
                 bool en = LocalizationService.IsEnglish;
-                if (SultanbeyliGtaChainController.TryGetAvailableMissionMarker(
+                if (KuzeyyakaStoryChainController.TryGetAvailableMissionMarker(
                         out _, out string mTr, out string mEn, out _, out _, out int reward))
                 {
                     if (missionTitleText != null)

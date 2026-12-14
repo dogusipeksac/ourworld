@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace OurWorld.Istanbul
+namespace OurWorld.IslandRules
 {
     public struct CrowdBudget
     {

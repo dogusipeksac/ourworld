@@ -20,9 +20,9 @@ namespace OurWorld.World
     /// 6. Galata Kulesi & İstiklal Caddesi (-855, +195): 34m Galata Tower, animated red nostalgic tramway & Beyoğlu plaza.
     /// 7. Sultanahmet Meydanı & Tarihi Yarımada (-855, -195): 6-minaret Blue Mosque silhouette, Obelisk, German Fountain & Tour Hub.
     /// </summary>
-    public sealed class IstanbulSideExpansion : MonoBehaviour
+    public sealed class WestShoreIslandExpansion : MonoBehaviour
     {
-        public static IstanbulSideExpansion Instance { get; private set; }
+        public static WestShoreIslandExpansion Instance { get; private set; }
 
         public static readonly Vector3 BosphorusBridgeCenter = new(-660f, 8.6f, 0f);
         public static readonly Vector3 UskudarShoreCenter    = new(-548f, 0f, -170f);
@@ -102,8 +102,8 @@ namespace OurWorld.World
         {
             if (Instance != null) return;
             if (FindAnyObjectByType<PlayerModeController>() == null) return;
-            GameObject go = new GameObject("OurWorld_IstanbulSideExpansion");
-            go.AddComponent<IstanbulSideExpansion>();
+            GameObject go = new GameObject("OurWorld_WestShoreIsland");
+            go.AddComponent<WestShoreIslandExpansion>();
         }
 
         private void Awake()
@@ -206,8 +206,8 @@ namespace OurWorld.World
                         SaveManager.Instance?.AddMoney(40);
                         GameFeelAudio.PlayCoinChime();
                         mode.RaiseStatusMessage(En
-                            ? "🌉 Crossed Bosphorus Bridge to the Asian Side! +40 ₺"
-                            : "🌉 Boğaz Köprüsü'nden Anadolu Yakası'na geçtin! +40 ₺");
+                            ? "🌉 Crossed Göksu Bridge to the East Shore! +40 ₺"
+                            : "🌉 Göksu Köprüsü'nden Doğu Yakası'na geçtin! +40 ₺");
                     }
                     _lastContinentSide = 1;
                 }
@@ -217,11 +217,11 @@ namespace OurWorld.World
                     {
                         _bridgeBonusCooldownUntil = Time.time + 90f;
                         SaveManager.Instance?.AddMoney(40);
-                        NeighborhoodReputation.AddReputation(10, En ? "Bosphorus Crossing" : "Boğaz Geçişi");
+                        NeighborhoodReputation.AddReputation(10, En ? "Göksu Strait Crossing" : "Boğaz Geçişi");
                         GameFeelAudio.PlayMilestoneFanfare();
                         mode.RaiseStatusMessage(En
-                            ? "🌉 Welcome to the European Side of Istanbul! +40 ₺ · +10 Rep"
-                            : "🌉 Boğaz Köprüsü'nden İstanbul Avrupa Yakası'na hoş geldin! +40 ₺ · +10 Saygınlık");
+                            ? "🌉 Welcome to the West Shore of Kuzeyyaka Island! +40 ₺ · +10 Rep"
+                            : "🌉 Göksu Köprüsü'nden Kuzeyyaka Adası Batı Yakası'na hoş geldin! +40 ₺ · +10 Saygınlık");
                     }
                     _lastContinentSide = -1;
                 }
@@ -867,8 +867,8 @@ namespace OurWorld.World
                 transform, "Uskudar_KizKulesiViewpoint",
                 u + new Vector3(-11f, 0.9f, 0f),
                 "istanbul_uskudar_kizkulesi",
-                "🗼 Üsküdar Sahili · Kız Kulesi Manzarası & Çay (+30 ₺)",
-                "🗼 Üsküdar Shore · Maiden's Tower Vista & Tea (+30 ₺)");
+                "🗼 Sazlık İskelesi Sahili · Fener Adacığı Manzarası & Çay (+30 ₺)",
+                "🗼 Sazlık İskelesi Shore · Lantern Islet Vista & Tea (+30 ₺)");
         }
 
         // =====================================================================
@@ -951,8 +951,8 @@ namespace OurWorld.World
                 transform, "Kadikoy_BogaStand",
                 c + new Vector3(5f, 0.9f, -7f),
                 "istanbul_kadikoy_boga",
-                "🐂 Kadıköy Boğa Meydanı · Moda Kahvesi (+25 ₺ · +25 Enerji)",
-                "🐂 Kadıköy Bull Square · Moda Coffee (+25 ₺ · +25 Energy)");
+                "🐂 Yelkenli Tunç Meydanı · Moda Kahvesi (+25 ₺ · +25 Enerji)",
+                "🐂 Yelkenli Bull Square · Moda Coffee (+25 ₺ · +25 Energy)");
         }
 
         // =====================================================================
@@ -980,7 +980,7 @@ namespace OurWorld.World
             detail.Tube(g + Vector3.up * 23.6f, g + Vector3.up * 24.6f, 6.0f, Iron, 16); // iron railing
             roof.Tube(g + Vector3.up * 24.0f, g + Vector3.up * 32.5f, 4.6f, DomeLead, 14); // conical slate spire
             detail.Tube(g + Vector3.up * 32.5f, g + Vector3.up * 35.2f, 0.25f, GoldGlow, 6); // golden alem finial
-            AddSolid(root.transform, "GalataTowerBase", g + Vector3.up * 10f, new Vector3(10.2f, 20f, 10.2f));
+            AddSolid(root.transform, "GözcüTowerBase", g + Vector3.up * 10f, new Vector3(10.2f, 20f, 10.2f));
 
             // Tramway rails along İstiklal Caddesi (west side of plaza)
             detail.Box(c + new Vector3(-24.6f, 0.26f, 0f), new Vector3(0.14f, 0.06f, 88f), Steel);
@@ -1046,8 +1046,8 @@ namespace OurWorld.World
                 transform, "Galata_TowerEntry",
                 g + new Vector3(-7.5f, 0.9f, -5.5f),
                 "istanbul_galata_tower",
-                "🏰 Galata Kulesi Seyir Terası (İstanbul Panoraması · +45 ₺)",
-                "🏰 Galata Tower Observation Deck (Istanbul Panorama · +45 ₺)");
+                "🏰 Gözcü Kulesi Seyir Terası (Kuzeyyaka Adası Panoraması · +45 ₺)",
+                "🏰 Watchtower Observation Deck (Kuzeyyaka Island Panorama · +45 ₺)");
         }
 
         // =====================================================================
@@ -1093,7 +1093,7 @@ namespace OurWorld.World
                 detail.Tube(mp + Vector3.up * 21f, mp + Vector3.up * 21.9f, 1.30f, GoldGlow, 10); // şerefe 2
                 roof.Tube(mp + Vector3.up * 26f, mp + Vector3.up * 30.5f, 0.85f, DomeLead, 8);  // külah spire
             }
-            AddSolid(root.transform, "SultanahmetMosque", m + new Vector3(0f, 6f, 0f), new Vector3(28f, 12f, 28f));
+            AddSolid(root.transform, "Eski MeydanMosque", m + new Vector3(0f, 6f, 0f), new Vector3(28f, 12f, 28f));
 
             // Dikilitaş (Egyptian Obelisk) & Cypress Trees in the square
             Vector3 ob = c + new Vector3(18f, 0.24f, 6f);
@@ -1132,8 +1132,8 @@ namespace OurWorld.World
                 transform, "Sultanahmet_TourHub",
                 c + new Vector3(14f, 0.9f, 18f),
                 "istanbul_sultanahmet_tour",
-                "🕌 Sultanahmet Meydanı · İstanbul Turu Ödülü (+60 ₺ · +15 Saygınlık)",
-                "🕌 Sultanahmet Square · Historic Istanbul Tour Bonus (+60 ₺ · +15 Rep)");
+                "🕌 Eski Meydan Meydanı · Kuzeyyaka Adası Turu Ödülü (+60 ₺ · +15 Saygınlık)",
+                "🕌 Eski Meydan Square · Historic Kuzeyyaka Island Tour Bonus (+60 ₺ · +15 Rep)");
         }
 
         // =====================================================================
@@ -1188,7 +1188,7 @@ namespace OurWorld.World
                 transform, "Moda_IceCreamStand",
                 c + new Vector3(0f, 0.9f, -12f),
                 "istanbul_moda_sahil",
-                "🍦 Moda Sahili & İskele · Gün Batımı Dondurması (+25 ₺ · +30 Enerji)",
+                "🍦 Kumsal Burnui & İskele · Gün Batımı Dondurması (+25 ₺ · +30 Enerji)",
                 "🍦 Moda Waterfront & Pier · Sunset Gelato (+25 ₺ · +30 Energy)");
         }
 
@@ -1222,7 +1222,7 @@ namespace OurWorld.World
             stone.Box(c + new Vector3(44f, 0.25f, 0f), new Vector3(26f, 0.5f, 12f), StoneCream);
             plaster.Box(c + new Vector3(50f, 2.6f, 0f),  new Vector3(11f, 4.6f, 10f), WhitePaint);
             roof.Box(c + new Vector3(50f, 5.1f, 0f), new Vector3(11.6f, 0.6f, 10.6f), DomeLead);
-            AddSolid(root.transform, "BesiktasPier", c + new Vector3(44f, 0.25f, 0f), new Vector3(26f, 0.5f, 12f));
+            AddSolid(root.transform, "Martı HarborPier", c + new Vector3(44f, 0.25f, 0f), new Vector3(26f, 0.5f, 12f));
 
             // Iconic 24m Dolmabahçe Clock Tower (Dolmabahçe Saat Kulesi) on the coastal promenade!
             Vector3 ct = new Vector3(-766f, 0f, 64f);
@@ -1247,8 +1247,8 @@ namespace OurWorld.World
                 transform, "Besiktas_CarsiBreakfast",
                 c + new Vector3(6f, 0.9f, -10f),
                 "istanbul_besiktas_carsi",
-                "🦅 Beşiktaş Çarşı & Kahvaltıcılar (+35 ₺ · +30 Enerji)",
-                "🦅 Beşiktaş Bazaar & Breakfast Street (+35 ₺ · +30 Energy)");
+                "🦅 Martı Limanı Çarşı & Kahvaltıcılar (+35 ₺ · +30 Enerji)",
+                "🦅 Martı Limanı Bazaar & Breakfast Street (+35 ₺ · +30 Energy)");
         }
 
         // =====================================================================
@@ -1315,8 +1315,8 @@ namespace OurWorld.World
                 transform, "Kapalicarsi_MerchantStand",
                 c + new Vector3(6f, 0.9f, 0f),
                 "istanbul_kapalicarsi",
-                "🏮 Kapalıçarşı · Halı & Baharat Ticareti (+55 ₺ · +12 Saygınlık)",
-                "🏮 Grand Bazaar · Carpet & Spice Trade (+55 ₺ · +12 Rep)");
+                "🏮 Kemerli Çarşı · Halı & Baharat Ticareti (+55 ₺ · +12 Saygınlık)",
+                "🏮 Arched Bazaar · Carpet & Spice Trade (+55 ₺ · +12 Rep)");
         }
 
         // =====================================================================
@@ -1351,39 +1351,39 @@ namespace OurWorld.World
                 _uskudarCd = Time.time + 75f;
                 SaveManager.Instance?.AddMoney(30);
                 PlayerNeedsController.Instance?.RestoreEnergy(25f);
-                NeighborhoodReputation.AddReputation(10, En ? "Maiden's Tower" : "Kız Kulesi");
+                NeighborhoodReputation.AddReputation(10, En ? "Lantern Islet" : "Fener Adacığı");
                 GameFeelAudio.PlayCoinChime();
-                mode.RaiseStatusMessage(En ? "🗼 Unforgettable Bosphorus & Maiden's Tower tea break! +30 ₺ · +25 Energy" : "🗼 Üsküdar sahilinde Kız Kulesi'ne karşı çay keyfi! +30 ₺ · +25 Enerji");
+                mode.RaiseStatusMessage(En ? "🗼 Unforgettable Göksu Strait & Lantern Islet tea break! +30 ₺ · +25 Energy" : "🗼 Sazlık İskelesi sahilinde Fener Adacığı'ne karşı çay keyfi! +30 ₺ · +25 Enerji");
             }
             else if (trig == _kadikoyTrigger)
             {
-                if (Time.time < _kadikoyCd) { mode.RaiseStatusMessage(En ? "🐂 Coffee is brewing in Kadıköy!" : "🐂 Kadıköy kahvesi taze demleniyor, birazdan tekrar gel!"); return; }
+                if (Time.time < _kadikoyCd) { mode.RaiseStatusMessage(En ? "🐂 Coffee is brewing in Yelkenli!" : "🐂 Yelkenli kahvesi taze demleniyor, birazdan tekrar gel!"); return; }
                 _kadikoyCd = Time.time + 75f;
                 SaveManager.Instance?.AddMoney(25);
                 PlayerNeedsController.Instance?.RestoreEnergy(25f);
-                NeighborhoodReputation.AddReputation(8, En ? "Kadıköy Square" : "Kadıköy Meydanı");
+                NeighborhoodReputation.AddReputation(8, En ? "Yelkenli Square" : "Yelkenli Meydanı");
                 GameFeelAudio.PlayCoinChime();
-                mode.RaiseStatusMessage(En ? "🐂 Met friends at Kadıköy Bull Square! +25 ₺ · +25 Energy" : "🐂 Kadıköy Boğa Meydanı'nda Moda kahvesi! +25 ₺ · +25 Enerji");
+                mode.RaiseStatusMessage(En ? "🐂 Met friends at Yelkenli Bull Square! +25 ₺ · +25 Energy" : "🐂 Yelkenli Tunç Meydanı'nda Moda kahvesi! +25 ₺ · +25 Enerji");
             }
             else if (trig == _galataTrigger)
             {
-                if (Time.time < _galataCd) { mode.RaiseStatusMessage(En ? "🏰 Galata Tower deck is resetting!" : "🏰 Galata seyir terası kalabalık, birazdan tekrar çıkabilirsin!"); return; }
+                if (Time.time < _galataCd) { mode.RaiseStatusMessage(En ? "🏰 Watchtower deck is resetting!" : "🏰 Gözcü seyir terası kalabalık, birazdan tekrar çıkabilirsin!"); return; }
                 _galataCd = Time.time + 90f;
                 SaveManager.Instance?.AddMoney(45);
                 PlayerNeedsController.Instance?.RestoreEnergy(20f);
-                NeighborhoodReputation.AddReputation(12, En ? "Galata Tower" : "Galata Kulesi");
+                NeighborhoodReputation.AddReputation(12, En ? "Watchtower" : "Gözcü Kulesi");
                 GameFeelAudio.PlayMilestoneFanfare();
-                mode.RaiseStatusMessage(En ? "🏰 360° Golden Horn & Istanbul skyline from Galata Tower! +45 ₺ · +12 Rep" : "🏰 Galata Kulesi'nden 360° Haliç ve İstanbul manzarası! +45 ₺ · +12 Saygınlık");
+                mode.RaiseStatusMessage(En ? "🏰 360° Golden Horn & Kuzeyyaka Island skyline from Watchtower! +45 ₺ · +12 Rep" : "🏰 Gözcü Kulesi'nden 360° Haliç ve Kuzeyyaka Adası manzarası! +45 ₺ · +12 Saygınlık");
             }
             else if (trig == _sultanahmetTrigger)
             {
-                if (Time.time < _sultanahmetCd) { mode.RaiseStatusMessage(En ? "🕌 Next Historic Istanbul tour starts shortly!" : "🕌 Sıradaki Tarihi Yarımada turu birazdan başlayacak!"); return; }
+                if (Time.time < _sultanahmetCd) { mode.RaiseStatusMessage(En ? "🕌 Next Historic Kuzeyyaka Island tour starts shortly!" : "🕌 Sıradaki Tarihi Yarımada turu birazdan başlayacak!"); return; }
                 _sultanahmetCd = Time.time + 90f;
                 SaveManager.Instance?.AddMoney(60);
                 PlayerNeedsController.Instance?.RestoreHealth(20f);
-                NeighborhoodReputation.AddReputation(15, En ? "Sultanahmet Tour" : "Sultanahmet Turu");
+                NeighborhoodReputation.AddReputation(15, En ? "Eski Meydan Tour" : "Eski Meydan Turu");
                 GameFeelAudio.PlayMilestoneFanfare();
-                mode.RaiseStatusMessage(En ? "🕌 Completed Sultanbeyli ↔ Sultanahmet Istanbul Grand Tour! +60 ₺ · +15 Rep" : "🕌 Sultanbeyli ↔ Sultanahmet Büyük İstanbul Turu tamamlandı! +60 ₺ · +15 Saygınlık");
+                mode.RaiseStatusMessage(En ? "🕌 Completed Kuzeyyaka ↔ Eski Meydan Kuzeyyaka Island Grand Tour! +60 ₺ · +15 Rep" : "🕌 Kuzeyyaka ↔ Eski Meydan Büyük Kuzeyyaka Adası Turu tamamlandı! +60 ₺ · +15 Saygınlık");
             }
             else if (trig == _modaTrigger)
             {
@@ -1391,29 +1391,29 @@ namespace OurWorld.World
                 _modaCd = Time.time + 75f;
                 SaveManager.Instance?.AddMoney(25);
                 PlayerNeedsController.Instance?.RestoreEnergy(30f);
-                NeighborhoodReputation.AddReputation(8, En ? "Moda Waterfront" : "Moda Sahili");
+                NeighborhoodReputation.AddReputation(8, En ? "Moda Waterfront" : "Kumsal Burnui");
                 GameFeelAudio.PlayCoinChime();
-                mode.RaiseStatusMessage(En ? "🍦 Sunset walk & gelato at historic Moda Pier! +25 ₺ · +30 Energy" : "🍦 Tarihi Moda İskelesi'nde gün batımı ve dondurma keyfi! +25 ₺ · +30 Enerji");
+                mode.RaiseStatusMessage(En ? "🍦 Sunset walk & gelato at historic Kumsal Pier! +25 ₺ · +30 Energy" : "🍦 Tarihi Kumsal İskelesi'nde gün batımı ve dondurma keyfi! +25 ₺ · +30 Enerji");
             }
             else if (trig == _besiktasTrigger)
             {
-                if (Time.time < _besiktasCd) { mode.RaiseStatusMessage(En ? "🦅 Beşiktaş breakfast tables are being set!" : "🦅 Beşiktaş kahvaltı masaları tazeleniyor, birazdan tekrar uğra!"); return; }
+                if (Time.time < _besiktasCd) { mode.RaiseStatusMessage(En ? "🦅 Martı Limanı breakfast tables are being set!" : "🦅 Martı Limanı kahvaltı masaları tazeleniyor, birazdan tekrar uğra!"); return; }
                 _besiktasCd = Time.time + 80f;
                 SaveManager.Instance?.AddMoney(35);
                 PlayerNeedsController.Instance?.RestoreEnergy(30f);
                 PlayerNeedsController.Instance?.RestoreHealth(15f);
-                NeighborhoodReputation.AddReputation(10, En ? "Beşiktaş Square" : "Beşiktaş Çarşı");
+                NeighborhoodReputation.AddReputation(10, En ? "Martı Limanı Square" : "Martı Limanı Çarşı");
                 GameFeelAudio.PlayCoinChime();
-                mode.RaiseStatusMessage(En ? "🦅 Legendary Beşiktaş Breakfast Street & Dolmabahçe view! +35 ₺ · +30 Energy" : "🦅 Beşiktaş Kahvaltıcılar Sokağı ve Dolmabahçe manzarası! +35 ₺ · +30 Enerji");
+                mode.RaiseStatusMessage(En ? "🦅 Legendary Martı Limanı Breakfast Street & Sahil Sarayı view! +35 ₺ · +30 Energy" : "🦅 Martı Limanı Kahvaltıcılar Sokağı ve Sahil Sarayı manzarası! +35 ₺ · +30 Enerji");
             }
             else if (trig == _grandBazaarTrigger)
             {
-                if (Time.time < _grandBazaarCd) { mode.RaiseStatusMessage(En ? "🏮 Grand Bazaar merchants are restocking!" : "🏮 Kapalıçarşı esnafı yeni malları diziyor, birazdan tekrar gel!"); return; }
+                if (Time.time < _grandBazaarCd) { mode.RaiseStatusMessage(En ? "🏮 Arched Bazaar merchants are restocking!" : "🏮 Kemerli Çarşı esnafı yeni malları diziyor, birazdan tekrar gel!"); return; }
                 _grandBazaarCd = Time.time + 90f;
                 SaveManager.Instance?.AddMoney(55);
-                NeighborhoodReputation.AddReputation(12, En ? "Grand Bazaar" : "Kapalıçarşı");
+                NeighborhoodReputation.AddReputation(12, En ? "Arched Bazaar" : "Kemerli Çarşı");
                 GameFeelAudio.PlayMilestoneFanfare();
-                mode.RaiseStatusMessage(En ? "🏮 Great bargain at the historic Grand Bazaar! +55 ₺ · +12 Rep" : "🏮 Tarihi Kapalıçarşı'da kârlı halı & baharat alışverişi! +55 ₺ · +12 Saygınlık");
+                mode.RaiseStatusMessage(En ? "🏮 Great bargain at the historic Arched Bazaar! +55 ₺ · +12 Rep" : "🏮 Tarihi Kemerli Çarşı'da kârlı halı & baharat alışverişi! +55 ₺ · +12 Saygınlık");
             }
         }
     }

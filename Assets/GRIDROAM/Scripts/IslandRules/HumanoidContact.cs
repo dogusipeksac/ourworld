@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace OurWorld.Istanbul
+namespace OurWorld.IslandRules
 {
     // Base layer only. Existing MixamoPoseRetargeter owns the gaze and action poses.
     [RequireComponent(typeof(Animator))]

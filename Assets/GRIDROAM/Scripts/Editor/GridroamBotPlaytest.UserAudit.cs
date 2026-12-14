@@ -264,7 +264,7 @@ namespace OurWorld.EditorTools
         private static void AuditRoadsAndBlockers()
         {
             Note("=== 3. EXACT ROAD OBSTACLES & INVISIBLE BLOCKERS AUDIT ===");
-            HamidiyeFullStreetNetworkBuilder net = HamidiyeFullStreetNetworkBuilder.Instance;
+            KuzeyyakaStreetNetworkBuilder net = KuzeyyakaStreetNetworkBuilder.Instance;
             List<Bounds> coreRoads = RoadClearanceAndColliderSanitizer.CollectCoreBakedRoadRects();
             Note($"RoadSanitizer stats: fixedOversizedCols={RoadClearanceAndColliderSanitizer.LastFixedOversizedColliders}, movedTrees={RoadClearanceAndColliderSanitizer.LastMovedRoadTrees}, hiddenTrees={RoadClearanceAndColliderSanitizer.LastHiddenRoadTrees}");
             Note($"Exact roads: HamidiyeSegments={(net != null ? net.RoadSegments.Count : 0)}, CoreBakedRoads={coreRoads.Count}");

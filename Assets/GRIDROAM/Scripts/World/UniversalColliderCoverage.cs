@@ -90,7 +90,7 @@ namespace OurWorld.World
 
         private IEnumerator Start()
         {
-            // Let IstanbulThemeOverhaul, district/mall/farm builders and WorldPhysicsSolidifier's first pass run first.
+            // Let IslandThemeOverhaul, district/mall/farm builders and WorldPhysicsSolidifier's first pass run first.
             for (int i = 0; i < 4; i++) yield return null;
 
             float elapsed = 0f;
@@ -193,7 +193,7 @@ namespace OurWorld.World
                 go.GetComponentInParent<Animator>() != null ||
                 go.GetComponentInParent<DynamicWorldProp>() != null ||
                 go.GetComponentInParent<CarryableProp>() != null ||
-                go.GetComponentInParent<OurWorld.Istanbul.SelmanCrossing>() != null ||
+                go.GetComponentInParent<OurWorld.IslandRules.SelmanCrossing>() != null ||
                 go.GetComponentInParent<FarmScenery>() != null ||
                 go.GetComponentInParent<LakeScenery>() != null ||
                 go.GetComponentInParent<LakeFishSchool>() != null ||
@@ -434,7 +434,7 @@ namespace OurWorld.World
                 string n = t.name;
                 if (n.IndexOf("OW_AydosCastle", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     n.IndexOf("Aydos_Kalesi", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    n.IndexOf("HamidiyeMall", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("ÇınarlıMall", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     n.IndexOf("AtlasMall", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     n.IndexOf("TacticalArena", StringComparison.OrdinalIgnoreCase) >= 0)
                 {

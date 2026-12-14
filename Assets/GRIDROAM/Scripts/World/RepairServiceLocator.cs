@@ -92,7 +92,7 @@ namespace OurWorld.World
             _spots.Add(new RepairSpot
             {
                 Position = CarWashStationController.StationWorldPos,
-                NameTr = "Aydos Oto Yıkama", NameEn = "Aydos Car Wash",
+                NameTr = "Çamtepe Oto Yıkama", NameEn = "Çamtepe Car Wash",
                 PriceTr = "40 ₺", PriceEn = "40 ₺"
             });
         }

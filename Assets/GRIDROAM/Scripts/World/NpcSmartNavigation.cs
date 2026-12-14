@@ -82,7 +82,7 @@ namespace OurWorld.World
             (new Vector3(  0.0f, 0.16f, 134.5f), new Vector3(  0.0f, 4.0f, 142.0f), "Saat Kulesi meydanı bugün pek canlı.", "Clock Tower Plaza is bustling today."),
             (new Vector3(-24.0f, 0.06f, 181.5f), new Vector3(-24.0f, 1.2f, 184.5f), "Taş fırından yeni börek çıkmış!", "Fresh pastry just came out of the stone oven!"),
             (new Vector3(-16.0f, 0.06f, -181.5f), new Vector3(-16.0f, 1.2f, -184.5f), "Kıraathanede çaylar taze demlenmiş.", "Fresh tea is brewing at the tea house."),
-            (new Vector3(-116.0f, 0.08f, -54.0f), new Vector3(-116.0f, 2.5f, -45.0f), "Atlas AVM'de bugün indirim varmış!", "Heard there's a big sale at Atlas Mall today!"),
+            (new Vector3(-116.0f, 0.08f, -54.0f), new Vector3(-116.0f, 2.5f, -45.0f), "Kuzey Plaza AVM'de bugün indirim varmış!", "Heard there's a big sale at Kuzey Plaza Mall today!"),
             (new Vector3(-164.0f, 0.06f,   0.0f), new Vector3(-188.0f, 0.4f,   0.0f), "Gölet manzarası insana huzur veriyor.", "The lake view is so peaceful.")
         };
 
@@ -514,7 +514,7 @@ namespace OurWorld.World
             if (PlayerNeedsController.Instance != null && PlayerNeedsController.Instance.Health < 42f)
             {
                 remark = isEn
-                    ? "Whoa Deniz, you look hurt! Rest up or visit Hamidiye Clinic!"
+                    ? "Whoa Deniz, you look hurt! Rest up or visit Çınarlı Clinic!"
                     : "İyi misin Deniz?! Yüzün solgun, hemen bir şeyler ye ya da kliniğe uğra!";
                 mood = NpcBubbleMood.Alert;
                 return true;
@@ -568,8 +568,8 @@ namespace OurWorld.World
             if (d != null && d.ownsStreetCap && d.equipStreetCap && UnityEngine.Random.value < 0.45f)
             {
                 remark = isEn
-                    ? "Cool cap! Fresh off Hamidiye Atlas Mall?"
-                    : "Şapka çok yakışmış komşu, Atlas AVM'den mi aldın?";
+                    ? "Cool cap! Fresh off Kuzey Plaza Mall?"
+                    : "Şapka çok yakışmış komşu, Kuzey Plaza AVM'den mi aldın?";
                 mood = NpcBubbleMood.Friendly;
                 return true;
             }
@@ -579,7 +579,7 @@ namespace OurWorld.World
             {
                 remark = mode.CurrentBicycle.IsMotorcycle
                     ? (isEn ? "Nice motorcycle! Careful on the avenue corners!" : "Motorun sesi harika ama sokak aralarında dikkatli sür komşu!")
-                    : (isEn ? "Pedaling around Hamidiye! Great exercise!" : "Bisikletle tur atmak gibisi yok, kolay gelsin Deniz!");
+                    : (isEn ? "Pedaling around Çınarlı! Great exercise!" : "Bisikletle tur atmak gibisi yok, kolay gelsin Deniz!");
                 mood = NpcBubbleMood.Friendly;
                 return true;
             }
@@ -624,7 +624,7 @@ namespace OurWorld.World
         {
             if (IsDiverseCitizen)
             {
-                IstanbulDiverseCitizensPopulator.Instance?.OnDiverseNpcBumpedByPlayer(NpcIndex, playerPos, playerVelocity);
+                IslandCitizensPopulator.Instance?.OnDiverseNpcBumpedByPlayer(NpcIndex, playerPos, playerVelocity);
             }
             else
             {
@@ -636,7 +636,7 @@ namespace OurWorld.World
         {
             if (IsDiverseCitizen)
             {
-                IstanbulDiverseCitizensPopulator.Instance?.OnDiverseNpcHitByVehicle(NpcIndex, carPos, carVelocity, speedKmh);
+                IslandCitizensPopulator.Instance?.OnDiverseNpcHitByVehicle(NpcIndex, carPos, carVelocity, speedKmh);
             }
             else
             {
@@ -648,7 +648,7 @@ namespace OurWorld.World
         {
             if (IsDiverseCitizen)
             {
-                IstanbulDiverseCitizensPopulator.Instance?.OnDiverseNpcHitByProp(NpcIndex, impactPos, impactVelocity, propLabel);
+                IslandCitizensPopulator.Instance?.OnDiverseNpcHitByProp(NpcIndex, impactPos, impactVelocity, propLabel);
             }
             else
             {

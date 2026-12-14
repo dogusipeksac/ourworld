@@ -399,7 +399,7 @@ namespace OurWorld.World
             mainTrig.transform.localPosition = new Vector3(0f, 0.2f, 1.5f);
             InteractableTrigger trig1 = mainTrig.AddComponent<InteractableTrigger>();
             trig1.Configure(InteractableKind.SportsArena, "sport_shooting_range", "ui.btn.interact", 4.6f);
-            trig1.SetCustomPrompt("Aydos Atış Poligonu'na Gir (4 Silah · 4 Mod)", "Enter Aydos Shooting Range (4 Weapons · 4 Modes)");
+            trig1.SetCustomPrompt("Çamtepe Atış Poligonu'na Gir (4 Silah · 4 Mod)", "Enter Çamtepe Shooting Range (4 Weapons · 4 Modes)");
 
             // Secondary Entry Trigger right beside Instructor Usta Haluk at the Armory Desk
             GameObject armoryTrig = new GameObject("ShootingRange_ArmoryTrigger");

@@ -244,7 +244,7 @@ namespace OurWorld.UI
             spImg.raycastTarget = false;
             OurWorldUiKit.AddHairlineBorder(_streetPillRoot.transform, OurWorldUiKit.PillOutlineSprite,
                 new Color(0.31f, 0.78f, 0.74f, 0.48f));
-            _streetPillText = OurWorldUiKit.CreateStretchText("Label", _streetPillRoot.transform, "İstanbul", 14,
+            _streetPillText = OurWorldUiKit.CreateStretchText("Label", _streetPillRoot.transform, "Kuzeyyaka Adası", 14,
                 FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter);
             _streetPillText.rectTransform.offsetMin = new Vector2(6f, 0f);
             _streetPillText.rectTransform.offsetMax = new Vector2(-6f, 0f);
@@ -417,7 +417,7 @@ namespace OurWorld.UI
 
             string label = _streetTracker != null && !string.IsNullOrWhiteSpace(_streetTracker.CurrentStreetName)
                 ? _streetTracker.CurrentStreetName
-                : "Hamidiye";
+                : "Çınarlı";
 
             // Trim long subtitle after '·' so it always reads crisply inside the radar pill
             int dotIdx = label.IndexOf('·');
@@ -676,7 +676,7 @@ namespace OurWorld.UI
             // Update Live Istanbul İETT 131S Bus Blip
             if (_busBlip != null)
             {
-                IstanbulBusSystem bus = IstanbulBusSystem.Instance;
+                IslandBusSystem bus = IslandBusSystem.Instance;
                 bool showBus = bus != null && !bus.IsPlayerOnBus;
                 if (_busBlip.gameObject.activeSelf != showBus) _busBlip.gameObject.SetActive(showBus);
                 if (showBus)

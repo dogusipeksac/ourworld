@@ -1,4 +1,4 @@
-using OurWorld.Istanbul;
+using OurWorld.IslandRules;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -17,9 +17,9 @@ namespace OurWorld.World
     ///   distant ferry horn (vapur düdüğü), neighborhood fountain trickle, speed-of-sound thunder rumbles,
     ///   and authentic vehicle dashboard blinker relay ticks.
     /// </summary>
-    public sealed class IstanbulLivingSoundscape : MonoBehaviour
+    public sealed class IslandLivingSoundscape : MonoBehaviour
     {
-        public static IstanbulLivingSoundscape Instance { get; private set; }
+        public static IslandLivingSoundscape Instance { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -36,7 +36,7 @@ namespace OurWorld.World
             if (Instance != null) return;
             if (FindAnyObjectByType<PlayerModeController>() == null) return;
             GameObject go = new GameObject("OurWorld_IstanbulLivingSoundscape");
-            go.AddComponent<IstanbulLivingSoundscape>();
+            go.AddComponent<IslandLivingSoundscape>();
         }
 
         public static Vector3 WindDirection { get; private set; } = new Vector3(0.86f, 0f, 0.51f);
@@ -112,7 +112,7 @@ namespace OurWorld.World
             _bedSource.playOnAwake = true;
             _bedSource.priority = 180;
             _bedSource.volume = 1f;
-            _silentCarrierClip = AudioClip.Create("IstanbulAmbienceCarrier", sr, 1, sr, false);
+            _silentCarrierClip = AudioClip.Create("Kuzeyyaka IslandAmbienceCarrier", sr, 1, sr, false);
             _bedSource.clip = _silentCarrierClip;
             _bedSource.Play();
 

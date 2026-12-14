@@ -1,4 +1,4 @@
-using OurWorld.Istanbul;
+using OurWorld.IslandRules;
 using System;
 using System.Collections.Generic;
 using OurWorld.Core;
@@ -2078,7 +2078,7 @@ namespace OurWorld.Vehicle
             float roadWetness = NeighborhoodWeatherSystem.Instance != null ? NeighborhoodWeatherSystem.Instance.Wetness01 : 0f;
             bool isRaining = NeighborhoodWeatherSystem.Instance != null &&
                              NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.SummerShower;
-            bool inPuddle = IstanbulThemeOverhaul.IsPositionInPuddle(transform.position);
+            bool inPuddle = IslandThemeOverhaul.IsPositionInPuddle(transform.position);
             IsRoadWet = isRaining || roadWetness > 0.35f || inPuddle;
 
             _surfaceSampleTimer -= dt;
@@ -2756,7 +2756,7 @@ namespace OurWorld.Vehicle
                 _blinkerPhaseOn = !_blinkerPhaseOn;
                 if (_isPlayerDriving)
                 {
-                    IstanbulLivingSoundscape.PlayBlinkerClick(_blinkerPhaseOn);
+                    IslandLivingSoundscape.PlayBlinkerClick(_blinkerPhaseOn);
                 }
 
                 Color amberCol = _blinkerPhaseOn ? new Color(1.0f, 0.58f, 0.04f) * 4.4f : Color.black;

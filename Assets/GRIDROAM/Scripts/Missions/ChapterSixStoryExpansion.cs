@@ -455,7 +455,7 @@ namespace OurWorld.Missions
             else if (id == "npc_farmer_irfan")
                 NpcSpeechBubbleManager.Say(trig.transform,
                     en ? "Farmer İrfan" : "Çiftçi İrfan Amca",
-                    en ? "Aydos Farm is thriving! Our goats Akkız and Kınalı are happy to see you." : "Aydos Çiftliği bereket saçıyor! Yeni keçilerimiz Akkız ve Kınalı seni görünce sevindi.",
+                    en ? "Çamtepe Farm is thriving! Our goats Akkız and Kınalı are happy to see you." : "Çamtepe Çiftliği bereket saçıyor! Yeni keçilerimiz Akkız ve Kınalı seni görünce sevindi.",
                     4.2f, NpcBubbleMood.Friendly);
         }
     }

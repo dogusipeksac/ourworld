@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace OurWorld.World
 {
-    public sealed partial class HamidiyeMallBuilder
+    public sealed partial class KuzeyPlazaMallBuilder
     {
         // =====================================================================
         // FLOOR 0 — GROUND ATRIUM + 5M ATLAS MARKET + STARBEAN + KAHVE DİYARI + GRATIS + OPTİK + ECZANE
@@ -31,10 +31,10 @@ namespace OurWorld.World
             CreateSignText("ATLAS DANIŞMA", f0, new Vector3(-7.0f, 2.35f, -13.0f), Quaternion.identity, 0.068f, Color.white);
             InteractableTrigger infoTrig = info.AddComponent<InteractableTrigger>();
             infoTrig.Configure(InteractableKind.InspectObject, "mall_info_desk", "ui.btn.interact", 3.0f);
-            infoTrig.SetCustomPrompt("AVM Kat Rehberi & Danışma", "Atlas Mall Floor Guide & Info");
-            SpawnMallNpc(f0, new Vector3(-7.0f, 0.05f, -14.1f), 0f, "Danışma · Selin", "Atlas AVM Danışma", "Atlas Mall Info",
+            infoTrig.SetCustomPrompt("AVM Kat Rehberi & Danışma", "Kuzey Plaza Mall Floor Guide & Info");
+            SpawnMallNpc(f0, new Vector3(-7.0f, 0.05f, -14.1f), 0f, "Danışma · Selin", "Kuzey Plaza AVM Danışma", "Kuzey Plaza Mall Info",
                 new Color(0.12f, 0.56f, 0.62f),
-                new[] { "Hamidiye Atlas AVM'ye hoş geldin! 0'da 5M Market ve StarBean, 1'de Waikiki ve TeknoCell, 2'de Yemek Katı, 3'te CineAtlas Sinema var!" });
+                new[] { "Kuzey Plaza AVM'ye hoş geldin! 0'da 5M Market ve StarBean, 1'de Waikiki ve TeknoCell, 2'de Yemek Katı, 3'te CineAtlas Sinema var!" });
 
             // South-East Working ATM + Mado & Waffle Stop Kiosk
             GameObject atm = Box("Mall_ATM", f0, new Vector3(9.0f, 1.05f, -14.8f), new Vector3(1.1f, 2.1f, 0.75f), _tealAccent, col: true);
@@ -127,13 +127,13 @@ namespace OurWorld.World
                 _brandLilac, _marbleFloor, "GRATIS BEAUTY", "mall_shop_gratis",
                 null, null,
                 "Uzman Selin", new Color(0.60f, 0.22f, 0.64f),
-                new[] { "Parfüm stantlarından beğendiğini eline alıp kasaya getir komşu!", "İstanbul Esintisi parfümü mahallede çok beğeniliyor!" },
+                new[] { "Parfüm stantlarından beğendiğini eline alıp kasaya getir komşu!", "Kuzeyyaka Adası Esintisi parfümü mahallede çok beğeniliyor!" },
                 isPhysicalCheckoutStore: true);
             Box("PerfumeDisplay_L", gratis, new Vector3(-3.1f, 0.95f, 0.3f), new Vector3(0.65f, 1.9f, 2.4f), _brandLilac, col: true, shadows: false);
             Box("PerfumeDisplay_R", gratis, new Vector3( 3.1f, 0.95f, 0.3f), new Vector3(0.65f, 1.9f, 2.4f), _brandRose, col: true, shadows: false);
             Box("PerfumeVanity_L",  gratis, new Vector3(-2.12f, 0.46f, 0.3f), new Vector3(0.76f, 0.92f, 2.2f), _marbleFloor, col: true, shadows: false);
             Box("PerfumeVanity_R",  gratis, new Vector3( 2.12f, 0.46f, 0.3f), new Vector3(0.76f, 0.92f, 2.2f), _marbleFloor, col: true, shadows: false);
-            SpawnMallPhysicalItem(gratis, "İstanbul Esintisi Parfüm", "Istanbul Breeze Perfume", 55, ShopItemEffect.ReputationPrestige, 15f, ConsumeAnimKind.None, ShopPropVisual.PerfumeBottle,
+            SpawnMallPhysicalItem(gratis, "Kuzeyyaka Adası Esintisi Parfüm", "Kuzeyyaka Island Breeze Perfume", 55, ShopItemEffect.ReputationPrestige, 15f, ConsumeAnimKind.None, ShopPropVisual.PerfumeBottle,
                 new Vector3(-2.12f, 0.93f, 0.85f), requiresCheckout: true, storeName: "Gratis Beauty", repXp: 25, scale: 1.25f);
             SpawnMallPhysicalItem(gratis, "Ferahlatıcı Bakım Seti", "Fresh Skincare Kit", 38, ShopItemEffect.ReputationPrestige, 20f, ConsumeAnimKind.None, ShopPropVisual.PerfumeBottle,
                 new Vector3(-2.12f, 0.93f, -0.25f), requiresCheckout: true, storeName: "Gratis Beauty", repXp: 14, scale: 1.18f);
@@ -220,8 +220,8 @@ namespace OurWorld.World
                 new Vector3(-4.15f, 0.02f, -2.05f), 0f,
                 _storeWallLight, _woodWarm, _goldAccent, _cinemaRed, _glassCurtain, _ceilingGlow);
 
-            string[] jacketTr = { "Klasik Lacivert Ceket", "Bordo Deri Ceket", "Zeytin Parka", "Antrasit Sokak Montu", "İstanbul Turkuazı Ceket", "Safran Hardal Ceket", "Krem Keten Ceket", "Mürdüm Kadife Ceket" };
-            string[] jacketEn = { "Classic Navy Jacket", "Burgundy Leather", "Olive Parka", "Charcoal Street Jacket", "Istanbul Turquoise", "Saffron Ochre Jacket", "Cream Linen Jacket", "Plum Velvet Jacket" };
+            string[] jacketTr = { "Klasik Lacivert Ceket", "Bordo Deri Ceket", "Zeytin Parka", "Antrasit Sokak Montu", "Kuzeyyaka Adası Turkuazı Ceket", "Safran Hardal Ceket", "Krem Keten Ceket", "Mürdüm Kadife Ceket" };
+            string[] jacketEn = { "Classic Navy Jacket", "Burgundy Leather", "Olive Parka", "Charcoal Street Jacket", "Kuzeyyaka Island Turquoise", "Saffron Ochre Jacket", "Cream Linen Jacket", "Plum Velvet Jacket" };
             float[] jZ = { 1.75f, 0.85f, -0.05f, -0.95f };
             for (int j = 0; j < 8; j++)
             {
@@ -254,7 +254,7 @@ namespace OurWorld.World
                 _storeWallLight, _woodWarm, _goldAccent, _brandBlue, _glassCurtain, _ceilingGlow);
             SpawnMallPhysicalItem(mavi, "3D Spor Şapka", "3D Street Cap", 45, ShopItemEffect.StreetCap, 0f, ConsumeAnimKind.None, ShopPropVisual.StreetCap,
                 new Vector3(-2.75f, 0.97f, 1.10f), requiresCheckout: true, storeName: "Mavi & Kotonica", repXp: 20, isTryOn: true, scale: 1.28f);
-            SpawnMallPhysicalItem(mavi, "İstanbul Denim Kombin", "Istanbul Denim Outfit", 65, ShopItemEffect.ReputationPrestige, 0f, ConsumeAnimKind.None, ShopPropVisual.JacketFolded,
+            SpawnMallPhysicalItem(mavi, "Kuzeyyaka Adası Denim Kombin", "Kuzeyyaka Island Denim Outfit", 65, ShopItemEffect.ReputationPrestige, 0f, ConsumeAnimKind.None, ShopPropVisual.JacketFolded,
                 new Vector3(-2.75f, 0.97f, 0.00f), requiresCheckout: true, storeName: "Mavi & Kotonica", jacketColorIdx: 0, repXp: 32);
             SpawnMallPhysicalItem(mavi, "Pro Koşu Ayakkabısı", "Pro Running Shoes", 120, ShopItemEffect.RunningShoes, 0f, ConsumeAnimKind.None, ShopPropVisual.RunningShoes,
                 new Vector3( 2.65f, 0.93f, 1.00f), requiresCheckout: true, storeName: "Mavi & Kotonica", repXp: 30, scale: 1.25f);
@@ -321,7 +321,7 @@ namespace OurWorld.World
                 Box($"BookRowHi_{b}",  dm, new Vector3(b * 6.5f, 1.98f, -1.32f), new Vector3(3.2f, 0.24f, 0.12f), _tealAccent, col: false, shadows: false);
                 Box($"BookTable_{b}",  dm, new Vector3(b * 5.2f, 0.46f,  0.45f), new Vector3(2.8f, 0.92f, 0.96f), _woodWarm, col: true, shadows: false);
             }
-            SpawnMallPhysicalItem(dm, "İstanbul Mahalle Tarihi", "History of Istanbul", 35, ShopItemEffect.ReputationPrestige, 15f, ConsumeAnimKind.None, ShopPropVisual.BookStack,
+            SpawnMallPhysicalItem(dm, "Kuzeyyaka Adası Mahalle Tarihi", "History of Kuzeyyaka Island", 35, ShopItemEffect.ReputationPrestige, 15f, ConsumeAnimKind.None, ShopPropVisual.BookStack,
                 new Vector3(-5.85f, 0.93f, 0.45f), requiresCheckout: true, storeName: "D&M Kitap", repXp: 22, scale: 1.22f);
             SpawnMallPhysicalItem(dm, "Anadolu Rock Plağı", "Anatolian Rock Vinyl", 65, ShopItemEffect.ReputationPrestige, 20f, ConsumeAnimKind.None, ShopPropVisual.BookStack,
                 new Vector3(-4.55f, 0.93f, 0.45f), requiresCheckout: true, storeName: "D&M Kitap", repXp: 35, scale: 1.22f);
@@ -483,7 +483,7 @@ namespace OurWorld.World
                 _cinemaRed, _cinemaDarkWall, "CİNEATLAS GİŞE & MISIR", "mall_cinema_watch",
                 "CineAtlas Sinema — Film Seç & İzle (35 ₺)", "CineAtlas Cinema — Pick & Watch a Movie (35 ₺)",
                 "Gişe Görevlisi Arda", new Color(0.62f, 0.10f, 0.14f),
-                new[] { "CineAtlas'ta 3 film vizyonda: İstanbul Geceleri, Aydos'ta Hız Tutkusu ve Boğaz'ın Gizemi!", "Patlamış mısır bilete dahil!" }, darkInterior: true);
+                new[] { "CineAtlas'ta 3 film vizyonda: Kuzeyyaka Adası Geceleri, Çamtepe'ta Hız Tutkusu ve Boğaz'ın Gizemi!", "Patlamış mısır bilete dahil!" }, darkInterior: true);
             Box("PopcornWarmer", boxOffice, new Vector3(2.2f, 1.35f, -1.6f), new Vector3(0.95f, 0.72f, 0.72f), _neonAmber, col: false, shadows: false);
 
             // WEST WING (North & South combined entertainment zone): JOYPARK EĞLENCE & OYUN MERKEZİ
@@ -499,8 +499,8 @@ namespace OurWorld.World
                 new[] { "JoyPark'ta 6 farklı arcade makinesi var! 10 TL jetonla rekor kır, ödül bileti kazan!" });
 
             // 6 Playable Neon Arcade Cabinets (3 in JoyPark North, 3 in JoyPark South)
-            string[] trGames = { "İstanbul Drift", "Boğaz Uzay Savaşı", "Retro Futbol", "Kule Zıplama", "Süper Basket", "Ödül Pençesi" };
-            string[] enGames = { "Istanbul Drift", "Bosphorus Starfighter", "Retro Football", "Tower Hopper", "Super Hoops", "Claw Machine" };
+            string[] trGames = { "Kuzeyyaka Adası Drift", "Boğaz Uzay Savaşı", "Retro Futbol", "Kule Zıplama", "Süper Basket", "Ödül Pençesi" };
+            string[] enGames = { "Kuzeyyaka Island Drift", "Göksu Strait Starfighter", "Retro Football", "Tower Hopper", "Super Hoops", "Claw Machine" };
             for (int i = 0; i < 6; i++)
             {
                 Transform host = i < 3 ? joyNorth : joySouth;
@@ -549,7 +549,7 @@ namespace OurWorld.World
             BuildRooftopRestaurantCounter(
                 f4, "RoofRest_Ocakbasi", new Vector3(-11.2f, y, -10.8f), 45f,
                 _coralRed, "BOĞAZ OCAKBAŞI & KEBAP", "mall_order_ocakbasi",
-                "Sipariş Ver: Boğaz Ocakbaşı (Kebap & İskender)", "Order: Bosphorus Kebab Grill",
+                "Sipariş Ver: Boğaz Ocakbaşı (Kebap & İskender)", "Order: Göksu Strait Kebab Grill",
                 "Kebap Ustası Mahmut", new Color(0.76f, 0.20f, 0.16f),
                 new[] { "En üst kat terasta manzaraya karşı sıcak Adana ve İskender! Siparişini ver, tepsini alıp masaya otur!" });
 
@@ -569,7 +569,7 @@ namespace OurWorld.World
 
             SpawnMallPhysicalItem(lounge, "Teras Signature Latte", "Rooftop Signature Latte", 30, ShopItemEffect.Energy, 38f, ConsumeAnimKind.DrinkHotCup, ShopPropVisual.TurkishCoffee,
                 new Vector3(-2.35f, 1.26f, 0.28f), requiresCheckout: false, storeName: "Ennjoy Terrace", repXp: 8);
-            SpawnMallPhysicalItem(lounge, "Aydos Serpme Kahvaltı", "Aydos Rooftop Brunch", 68, ShopItemEffect.Energy, 85f, ConsumeAnimKind.EatFood, ShopPropVisual.CheeseOlives,
+            SpawnMallPhysicalItem(lounge, "Çamtepe Serpme Kahvaltı", "Çamtepe Rooftop Brunch", 68, ShopItemEffect.Energy, 85f, ConsumeAnimKind.EatFood, ShopPropVisual.CheeseOlives,
                 new Vector3(-0.78f, 1.26f, 0.28f), requiresCheckout: false, storeName: "Ennjoy Terrace", repXp: 18);
             SpawnMallPhysicalItem(lounge, "Çilekli Limonata", "Strawberry Lemonade", 24, ShopItemEffect.Energy, 30f, ConsumeAnimKind.DrinkWater, ShopPropVisual.WaterBottle,
                 new Vector3( 0.78f, 1.26f, 0.28f), requiresCheckout: false, storeName: "Ennjoy Terrace");
@@ -578,7 +578,7 @@ namespace OurWorld.World
 
             SpawnMallNpc(f4, new Vector3(-14.6f, y + 0.05f, 0.2f), 90f, "Teras Barista Tarık", "Ennjoy Teras Kafe", "Ennjoy Rooftop Cafe",
                 new Color(0.54f, 0.36f, 0.22f),
-                new[] { "5. kat terastan gün batımında bütün Sultanbeyli ışıl ışıl görünür!", "Teras Latte ve Aydos Serpme Kahvaltı favorimiz!" });
+                new[] { "5. kat terastan gün batımında bütün Kuzeyyaka ışıl ışıl görünür!", "Teras Latte ve Çamtepe Serpme Kahvaltı favorimiz!" });
 
             // Wooden Shade Pergola over East Terrace Lounge
             Vector3 pg = new Vector3(11.5f, y, 0f);
@@ -657,12 +657,12 @@ namespace OurWorld.World
                     new[] { "Tavuk Diyarı'ndan sonra Sütlüce'de sıcak künefe yemeden dönülmez!" }),
 
                 (3, "Yusuf",  new Color(0.26f, 0.32f, 0.58f), new[] { new Vector3(-8.2f, 13.86f, 7.6f), new Vector3(-8.2f, 13.86f, -7.6f), new Vector3(8.2f, 13.86f, -7.6f) },
-                    new[] { "JoyPark'ta İstanbul Drift makinesinde 8500 puan yaptım!", "Şimdi CineAtlas'ta aksiyon filmine giriyorum!" }),
+                    new[] { "JoyPark'ta Kuzeyyaka Adası Drift makinesinde 8500 puan yaptım!", "Şimdi CineAtlas'ta aksiyon filmine giriyorum!" }),
                 (3, "Damla",  new Color(0.72f, 0.18f, 0.26f), new[] { new Vector3(8.2f, 13.86f, -7.8f), new Vector3(8.2f, 13.86f, 7.8f) },
                     new[] { "CineAtlas salonunun ses sistemi ve koltukları süper rahat!" }),
 
                 (4, "Ömer",   new Color(0.18f, 0.56f, 0.52f), new[] { new Vector3(-8.2f, 18.46f, -8.2f), new Vector3(8.2f, 18.46f, -8.2f), new Vector3(8.2f, 18.46f, 8.2f), new Vector3(-8.2f, 18.46f, 8.2f) },
-                    new[] { "Ennjoy Teras Kafe'den bütün Sultanbeyli manzarası görünüyor!", "Dürbünle Aydos Tepeleri'ne baktın mı?" }),
+                    new[] { "Ennjoy Teras Kafe'den bütün Kuzeyyaka manzarası görünüyor!", "Dürbünle Çamtepe Tepeleri'ne baktın mı?" }),
                 (4, "Nisa",   new Color(0.90f, 0.68f, 0.24f), new[] { new Vector3(8.0f, 18.46f, 8.0f), new Vector3(-8.0f, 18.46f, 8.0f), new Vector3(-8.0f, 18.46f, -8.0f) },
                     new[] { "Akşam serinliğinde terasta latte içmek paha biçilmez!" })
             };
@@ -672,8 +672,8 @@ namespace OurWorld.World
                 var sh = shoppers[i];
                 ProceduralHumanoid hum = SpawnMallNpc(
                     root, sh.route[0], 0f, sh.name,
-                    $"Atlas AVM · {sh.floor}. Kat Ziyaretçisi",
-                    $"Atlas Mall · Floor {sh.floor} Shopper",
+                    $"Kuzey Plaza AVM · {sh.floor}. Kat Ziyaretçisi",
+                    $"Kuzey Plaza Mall · Floor {sh.floor} Shopper",
                     sh.shirt, sh.lines);
                 if (hum == null || _handler == null) continue;
 

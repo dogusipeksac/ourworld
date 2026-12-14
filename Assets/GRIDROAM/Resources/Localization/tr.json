@@ -639,11 +639,11 @@
     },
     {
       "key": "ui.hud.freeroam_title",
-      "value": "Sultanbeyli · Selman Sokağı"
+      "value": "Kuzeyyaka · Selman Sokağı"
     },
     {
       "key": "ui.hud.freeroam_objective",
-      "value": "7 mahalleyi keşfet, ★ sokak görevlerini al, esnaf işlerinde çalış veya Aydos Kalesi'ne çık!"
+      "value": "7 mahalleyi keşfet, ★ sokak görevlerini al, esnaf işlerinde çalış veya Fener Kalesi'ne çık!"
     },
     {
       "key": "ui.hud.keys_locked",
@@ -719,7 +719,7 @@
     },
     {
       "key": "ui.mailbox.inspect",
-      "value": "Hamidiye Mahallesi Postası — Kutuda su faturası ve komşulardan bir tebrik kartı var."
+      "value": "Çınarlı Mahallesi Postası — Kutuda su faturası ve komşulardan bir tebrik kartı var."
     },
     {
       "key": "ui.fuel.stop_first",
@@ -755,7 +755,7 @@
     },
     {
       "key": "ui.shop.pizza_title",
-      "value": "Hamidiye Sıcak Pizza"
+      "value": "Çınarlı Sıcak Pizza"
     },
     {
       "key": "ui.shop.status_line",
@@ -799,7 +799,7 @@
     },
     {
       "key": "job.pizza.loc",
-      "value": "Fatih Bulvarı · PİZZA"
+      "value": "Ada Bulvarı · PİZZA"
     },
     {
       "key": "job.taxi.loc",
@@ -807,7 +807,7 @@
     },
     {
       "key": "job.cleanup.loc",
-      "value": "Fatih Bulvarı · Saat Kulesi"
+      "value": "Ada Bulvarı · Saat Kulesi"
     },
     {
       "key": "job.paint.loc",
@@ -819,7 +819,7 @@
     },
     {
       "key": "job.taxi.desc",
-      "value": "İstanbul Taksi · Yolcuyu ön koltuğa al, sarsmadan hedefe ulaştır (konfor bonusu)"
+      "value": "Kuzeyyaka Adası Taksi · Yolcuyu ön koltuğa al, sarsmadan hedefe ulaştır (konfor bonusu)"
     },
     {
       "key": "job.cleanup.desc",
@@ -951,7 +951,7 @@
     },
     {
       "key": "ui.phone.title",
-      "value": "İstanbul Rehberi"
+      "value": "Kuzeyyaka Rehberi"
     },
     {
       "key": "ui.phone.tab_map",
@@ -1075,7 +1075,7 @@
     },
     {
       "key": "m02.dlg.2",
-      "value": "Gitmeden dinle: Hamidiye esnafının eski tapu suretlerini taşıyan koyu renkli bir kurye aracı bugün kayıplara karıştı."
+      "value": "Gitmeden dinle: Çınarlı esnafının eski tapu suretlerini taşıyan koyu renkli bir kurye aracı bugün kayıplara karıştı."
     },
     {
       "key": "m02.dlg.3",
@@ -1175,7 +1175,7 @@
     },
     {
       "key": "m05.elena.dlg.3",
-      "value": "Artık Hamidiye'nin bir parçasısın Deniz — komşularımızın senden küçük ricaları olacak!"
+      "value": "Artık Çınarlı'nin bir parçasısın Deniz — komşularımızın senden küçük ricaları olacak!"
     },
     {
       "key": "npc.ayse.name",
@@ -1431,7 +1431,7 @@
     },
     {
       "key": "m10.step4.objective",
-      "value": "Şenlik alanına (Fatih Bulvarı · Saat Kulesi Meydanı) git."
+      "value": "Şenlik alanına (Ada Bulvarı · Saat Kulesi Meydanı) git."
     },
     {
       "key": "m10.step5.objective",
@@ -1463,7 +1463,7 @@
     },
     {
       "key": "m10.dlg.d3",
-      "value": "Ama işimiz bitmedi Deniz! Kaya Holding Fatih Bulvarı'ndaki Saat Kulesi'nde imar başvurusu açmış. Avukat Tarık seni orada bekliyor!"
+      "value": "Ama işimiz bitmedi Deniz! Kaya Holding Ada Bulvarı'ndaki Saat Kulesi'nde imar başvurusu açmış. Avukat Tarık seni orada bekliyor!"
     },
     {
       "key": "npc.tarik.name",
@@ -1471,7 +1471,7 @@
     },
     {
       "key": "npc.tarik.idle",
-      "value": "Hamidiye'nin sokaklarını korumak için hukuki her adımı atıyoruz Deniz."
+      "value": "Çınarlı'nin sokaklarını korumak için hukuki her adımı atıyoruz Deniz."
     },
     {
       "key": "m11.title",
@@ -1479,11 +1479,11 @@
     },
     {
       "key": "m11.summary",
-      "value": "Fatih Bulvarı · Saat Kulesi Meydanı'na git, Avukat Tarık ile buluş ve imar dosyasını incele."
+      "value": "Ada Bulvarı · Saat Kulesi Meydanı'na git, Avukat Tarık ile buluş ve imar dosyasını incele."
     },
     {
       "key": "m11.step1.objective",
-      "value": "Fatih Bulvarı · Saat Kulesi Meydanı'na git."
+      "value": "Ada Bulvarı · Saat Kulesi Meydanı'na git."
     },
     {
       "key": "m11.step2.objective",
@@ -1507,7 +1507,7 @@
     },
     {
       "key": "m11.dlg.b1",
-      "value": "İmar itirazı için Hamidiye'nin farklı caddelerinden esnaf ve okul temsilcilerinin imzası gerekiyor!"
+      "value": "İmar itirazı için Çınarlı'nin farklı caddelerinden esnaf ve okul temsilcilerinin imzası gerekiyor!"
     },
     {
       "key": "m11.dlg.c1",
@@ -1519,7 +1519,7 @@
     },
     {
       "key": "m12.summary",
-      "value": "Eyyubi, Aziziye ve Petrol Yolu caddelerini dolaşıp Hamidiye Dayanışma İmzalarını topla."
+      "value": "Eyyubi, Aziziye ve Petrol Yolu caddelerini dolaşıp Çınarlı Dayanışma İmzalarını topla."
     },
     {
       "key": "m12.step1.objective",
@@ -1535,7 +1535,7 @@
     },
     {
       "key": "m12.step4.objective",
-      "value": "Toplanan imzaları Fatih Bulvarı'ndaki Avukat Tarık'a teslim et."
+      "value": "Toplanan imzaları Ada Bulvarı'ndaki Avukat Tarık'a teslim et."
     },
     {
       "key": "m12.dlg.a1",
@@ -1563,7 +1563,7 @@
     },
     {
       "key": "m13.summary",
-      "value": "Selman Bakkal'dan soğuk ikram kasasını al, Hamidiye Açık Yüzme Havuzu'na götür ve suya gir!"
+      "value": "Selman Bakkal'dan soğuk ikram kasasını al, Çınarlı Açık Yüzme Havuzu'na götür ve suya gir!"
     },
     {
       "key": "m13.step1.objective",
@@ -1571,7 +1571,7 @@
     },
     {
       "key": "m13.step2.objective",
-      "value": "Hamidiye Açık Yüzme Havuzu güvertesine çık (Selman Sk. güneyi)."
+      "value": "Çınarlı Açık Yüzme Havuzu güvertesine çık (Selman Sk. güneyi)."
     },
     {
       "key": "m13.step3.objective",
@@ -1579,7 +1579,7 @@
     },
     {
       "key": "m13.step4.objective",
-      "value": "Fatih Bulvarı'ndaki büyük final için Avukat Tarık'a dön."
+      "value": "Ada Bulvarı'ndaki büyük final için Avukat Tarık'a dön."
     },
     {
       "key": "m13.dlg.a1",
@@ -1595,15 +1595,15 @@
     },
     {
       "key": "m14.title",
-      "value": "Hamidiye'nin Zaferi"
+      "value": "Çınarlı'nin Zaferi"
     },
     {
       "key": "m14.summary",
-      "value": "Hamidiye Mahalle Sözleşmesi'ni Saat Kulesi Meydanı'nda Muhtar Remzi Bey'e teslim et ve mahalleyi kurtar!"
+      "value": "Çınarlı Mahalle Sözleşmesi'ni Saat Kulesi Meydanı'nda Muhtar Remzi Bey'e teslim et ve mahalleyi kurtar!"
     },
     {
       "key": "m14.step1.objective",
-      "value": "Saat Kulesi yanındaki onaylı Hamidiye Koruma Sözleşmesi'ni al."
+      "value": "Saat Kulesi yanındaki onaylı Çınarlı Koruma Sözleşmesi'ni al."
     },
     {
       "key": "m14.step2.objective",
@@ -1611,15 +1611,15 @@
     },
     {
       "key": "m14.dlg.a1",
-      "value": "Resmî mühürlü Hamidiye Mahalle Koruma Kararı! Kaya Holding'in yıkım talebi kalıcı olarak reddedildi!"
+      "value": "Resmî mühürlü Çınarlı Mahalle Koruma Kararı! Kaya Holding'in yıkım talebi kalıcı olarak reddedildi!"
     },
     {
       "key": "m14.dlg.b1",
-      "value": "BAŞARDIK DENİZ! Selman Sokağı, Hz. Osman Camii, havuzumuz, kortumuz ve tüm Hamidiye artık koruma altında!"
+      "value": "BAŞARDIK DENİZ! Selman Sokağı, Hz. Osman Camii, havuzumuz, kortumuz ve tüm Çınarlı artık koruma altında!"
     },
     {
       "key": "m14.dlg.b2",
-      "value": "Deden bugünleri görse seninle gurur duyardı. Tüm mahallenin teşekkür ödülü (+2000 ₺) ve 'Hamidiye Kahramanı' unvanı senin!"
+      "value": "Deden bugünleri görse seninle gurur duyardı. Tüm mahallenin teşekkür ödülü (+2000 ₺) ve 'Çınarlı Kahramanı' unvanı senin!"
     },
     {
       "key": "m14.dlg.b3",
@@ -1643,7 +1643,7 @@
     },
     {
       "key": "npc.kerem.idle",
-      "value": "Tenis, Halı Saha, Basketbol, Voleybol — Hamidiye'de spor hiç durmaz!"
+      "value": "Tenis, Halı Saha, Basketbol, Voleybol — Çınarlı'de spor hiç durmaz!"
     },
     {
       "key": "npc.hasan.name",
@@ -1655,11 +1655,11 @@
     },
     {
       "key": "npc.defne.name",
-      "value": "Gazeteci Defne (Hamidiye Postası)"
+      "value": "Gazeteci Defne (Çınarlı Postası)"
     },
     {
       "key": "npc.defne.idle",
-      "value": "Mahallemizin her hikâyesini ve gerçeğini tüm İstanbul'a duyuruyoruz."
+      "value": "Mahallemizin her hikâyesini ve gerçeğini tüm Kuzeyyaka Adası'a duyuruyoruz."
     },
     {
       "key": "m15.title",
@@ -1679,7 +1679,7 @@
     },
     {
       "key": "m15.step3.objective",
-      "value": "2. Bilmece: Hamidiye Çay Bahçesi & Parkı'ndaki 2. plakayı bul."
+      "value": "2. Bilmece: Çınarlı Çay Bahçesi & Parkı'ndaki 2. plakayı bul."
     },
     {
       "key": "m15.step4.objective",
@@ -1703,7 +1703,7 @@
     },
     {
       "key": "m15.dlg.b1",
-      "value": "1. Pirinç Plaka bulundu! Arkasında 2. bilmece kazılı: 'Çay kokusu, tavla sesleri ve parkın serin gölgesi...' — Hamidiye Çay Bahçesi!"
+      "value": "1. Pirinç Plaka bulundu! Arkasında 2. bilmece kazılı: 'Çay kokusu, tavla sesleri ve parkın serin gölgesi...' — Çınarlı Çay Bahçesi!"
     },
     {
       "key": "m15.dlg.c1",
@@ -1719,7 +1719,7 @@
     },
     {
       "key": "m15.dlg.e2",
-      "value": "Üzerinde 'Büyük Hamidiye Spor Kupası' yazıyor! Bunu hemen Saat Kulesi'ndeki Muhtar Remzi Bey'e göstermeliyim."
+      "value": "Üzerinde 'Büyük Çınarlı Spor Kupası' yazıyor! Bunu hemen Saat Kulesi'ndeki Muhtar Remzi Bey'e göstermeliyim."
     },
     {
       "key": "m15.dlg.f1",
@@ -1731,7 +1731,7 @@
     },
     {
       "key": "m16.title",
-      "value": "Büyük Hamidiye Spor Kupası"
+      "value": "Büyük Çınarlı Spor Kupası"
     },
     {
       "key": "m16.summary",
@@ -1747,15 +1747,15 @@
     },
     {
       "key": "m16.step3.objective",
-      "value": "2. Etap: Hamidiye Halı Saha'da 3v3 Futbol maçı kazan!"
+      "value": "2. Etap: Çınarlı Halı Saha'da 3v3 Futbol maçı kazan!"
     },
     {
       "key": "m16.step4.objective",
-      "value": "3. Etap: Hamidiye Basketbol Sahası'nda 2v2 Basketbol maçı kazan!"
+      "value": "3. Etap: Çınarlı Basketbol Sahası'nda 2v2 Basketbol maçı kazan!"
     },
     {
       "key": "m16.step5.objective",
-      "value": "Şampiyonluk serinliği: Hamidiye Açık Yüzme Havuzu'na atla ve yüz!"
+      "value": "Şampiyonluk serinliği: Çınarlı Açık Yüzme Havuzu'na atla ve yüz!"
     },
     {
       "key": "m16.step6.objective",
@@ -1763,7 +1763,7 @@
     },
     {
       "key": "m16.dlg.a1",
-      "value": "Hoş geldin şampiyon adayı! Dedenin 1988 kupası için bütün Hamidiye sahalara akın etti."
+      "value": "Hoş geldin şampiyon adayı! Dedenin 1988 kupası için bütün Çınarlı sahalara akın etti."
     },
     {
       "key": "m16.dlg.a2",
@@ -1771,7 +1771,7 @@
     },
     {
       "key": "m16.dlg.b1",
-      "value": "İNANILMAZ PERFORMANS DENİZ! Kortta, halı sahada, potada ve havuzda adını Hamidiye tarihine yazdırdın (+1200 ₺)!"
+      "value": "İNANILMAZ PERFORMANS DENİZ! Kortta, halı sahada, potada ve havuzda adını Çınarlı tarihine yazdırdın (+1200 ₺)!"
     },
     {
       "key": "m16.dlg.b2",
@@ -1843,7 +1843,7 @@
     },
     {
       "key": "m18.summary",
-      "value": "Dedenin sedanıyla gün batımında Fatih Bulvarı, Eyyubi, Zübeyde Hanım ve Abdülkadir Udeh'i aşan zamana karşı şehir rallisini tamamla!"
+      "value": "Dedenin sedanıyla gün batımında Ada Bulvarı, Eyyubi, Zübeyde Hanım ve Abdülkadir Udeh'i aşan zamana karşı şehir rallisini tamamla!"
     },
     {
       "key": "m18.step1.objective",
@@ -1875,7 +1875,7 @@
     },
     {
       "key": "m18.dlg.a1",
-      "value": "Motoru senin için yeniden ayarladım Deniz! Bugün Hamidiye'nin 8 caddesini turlayan efsanevi Gün Batımı Rallisi var."
+      "value": "Motoru senin için yeniden ayarladım Deniz! Bugün Çınarlı'nin 8 caddesini turlayan efsanevi Gün Batımı Rallisi var."
     },
     {
       "key": "m18.dlg.a2",
@@ -1887,7 +1887,7 @@
     },
     {
       "key": "m18.dlg.b2",
-      "value": "Dur bir saniye... Gazeteci Defne, Fatih Bulvarı'ndan acil mesaj bıraktı. Kaya Holding bu gece gizli bir tezgâh kuruyormuş!"
+      "value": "Dur bir saniye... Gazeteci Defne, Ada Bulvarı'ndan acil mesaj bıraktı. Kaya Holding bu gece gizli bir tezgâh kuruyormuş!"
     },
     {
       "key": "m19.title",
@@ -1899,7 +1899,7 @@
     },
     {
       "key": "m19.step1.objective",
-      "value": "Fatih Bulvarı'ndaki Gazeteci Defne ile buluş ve gece ihbarını al."
+      "value": "Ada Bulvarı'ndaki Gazeteci Defne ile buluş ve gece ihbarını al."
     },
     {
       "key": "m19.step2.objective",
@@ -1951,7 +1951,7 @@
     },
     {
       "key": "m20.summary",
-      "value": "Şenlik voleybol maçını kazan, kutlama pastasını al, dedenin plaketini gör ve Hamidiye'nin geleceği için son kararı ver!"
+      "value": "Şenlik voleybol maçını kazan, kutlama pastasını al, dedenin plaketini gör ve Çınarlı'nin geleceği için son kararı ver!"
     },
     {
       "key": "m20.step1.objective",
@@ -1975,7 +1975,7 @@
     },
     {
       "key": "m20.dlg.a1",
-      "value": "Günaydın Deniz! Kaya Holding'ten kazanılan büyük mahalle fonu bugün sahibini buluyor — ve son sözü tüm Hamidiye sana bıraktı!"
+      "value": "Günaydın Deniz! Kaya Holding'ten kazanılan büyük mahalle fonu bugün sahibini buluyor — ve son sözü tüm Çınarlı sana bıraktı!"
     },
     {
       "key": "m20.dlg.a2",
@@ -1983,7 +1983,7 @@
     },
     {
       "key": "m20.dlg.b1",
-      "value": "Hüseyin Abi 'Bizim Dünyamız · Hamidiye' yazılı dev bir pasta hazırlamış! Şimdi No:48'deki dedemin plaketine uğrayayım."
+      "value": "Hüseyin Abi 'Bizim Dünyamız · Çınarlı' yazılı dev bir pasta hazırlamış! Şimdi No:48'deki dedemin plaketine uğrayayım."
     },
     {
       "key": "m20.dlg.c1",
@@ -1995,11 +1995,11 @@
     },
     {
       "key": "m20.academy.1",
-      "value": "Harika bir vizyon Deniz! 'Hamidiye Gençlik & Spor Akademisi' bugün resmen kuruldu — tenis, futbol, basketbol ve voleybol tüm çocuklara ücretsiz!"
+      "value": "Harika bir vizyon Deniz! 'Çınarlı Gençlik & Spor Akademisi' bugün resmen kuruldu — tenis, futbol, basketbol ve voleybol tüm çocuklara ücretsiz!"
     },
     {
       "key": "m20.academy.2",
-      "value": "20 görev boyunca Hamidiye'nin her sokağına hayat verdin. Büyük onur ödülü (+3000 ₺) ve 'Bizim Dünyamız Efsanesi' unvanı senin!"
+      "value": "20 görev boyunca Çınarlı'nin her sokağına hayat verdin. Büyük onur ödülü (+3000 ₺) ve 'Bizim Dünyamız Efsanesi' unvanı senin!"
     },
     {
       "key": "m20.academy.3",
@@ -2011,7 +2011,7 @@
     },
     {
       "key": "m20.park.2",
-      "value": "20 görev boyunca Hamidiye'nin her sokağına hayat verdin. Büyük onur ödülü (+3000 ₺) ve 'Bizim Dünyamız Efsanesi' unvanı senin!"
+      "value": "20 görev boyunca Çınarlı'nin her sokağına hayat verdin. Büyük onur ödülü (+3000 ₺) ve 'Bizim Dünyamız Efsanesi' unvanı senin!"
     },
     {
       "key": "m20.park.3",
@@ -2139,7 +2139,7 @@
     },
     {
       "key": "ui.menu.eyebrow",
-      "value": "İSTANBUL  ·  SULTANBEYLİ  ·  HAMİDİYE"
+      "value": "KUZEYYAKA ADASI  ·  KUZEYYAKA  ·  ÇINARLI"
     },
     {
       "key": "ui.menu.title",
@@ -2147,7 +2147,7 @@
     },
     {
       "key": "ui.menu.subtitle",
-      "value": "Yaşayan İstanbul Açık Dünyası · Boğaz & Şehir Yaşamı"
+      "value": "Yaşayan Kuzeyyaka Adası Açık Dünyası · Boğaz & Şehir Yaşamı"
     },
     {
       "key": "ui.menu.pause_badge",
@@ -2167,7 +2167,7 @@
     },
     {
       "key": "ui.menu.play_new_sub",
-      "value": "İstanbul Açık Dünya · Hemen Başla"
+      "value": "Kuzeyyaka Adası Açık Dünya · Hemen Başla"
     },
     {
       "key": "ui.menu.nav_districts",
@@ -2187,7 +2187,7 @@
     },
     {
       "key": "ui.menu.nav_guide",
-      "value": "İstanbul Rehberi & Harita"
+      "value": "Kuzeyyaka Rehberi & Harita"
     },
     {
       "key": "ui.menu.districts_title",
@@ -2391,7 +2391,7 @@
     },
     {
       "key": "m21.s3.obj",
-      "value": "Sultanbeyli Göleti iskelesinde Kaptan Tarık ile buluş."
+      "value": "Zümrüt Göleti iskelesinde Kaptan Tarık ile buluş."
     },
     {
       "key": "m21.d1.1",
@@ -2407,11 +2407,11 @@
     },
     {
       "key": "m21.d2.1",
-      "value": "Vay be Deniz! Bu fotoğraftaki genç, bizim eski kayıkçı Kaptan Tarık! Gençliğinde Hamidiye'nin hem en hızlı yüzücüsü hem en neşeli dostuydu."
+      "value": "Vay be Deniz! Bu fotoğraftaki genç, bizim eski kayıkçı Kaptan Tarık! Gençliğinde Çınarlı'nin hem en hızlı yüzücüsü hem en neşeli dostuydu."
     },
     {
       "key": "m21.d2.2",
-      "value": "Yıllardır her sabah Sultanbeyli Göleti iskelesine oturup kuğuları izler. Mektubu ona götürürsen dünyalar onun olur!"
+      "value": "Yıllardır her sabah Zümrüt Göleti iskelesine oturup kuğuları izler. Mektubu ona götürürsen dünyalar onun olur!"
     },
     {
       "key": "m21.d3.1",
@@ -2419,7 +2419,7 @@
     },
     {
       "key": "m21.d3.2",
-      "value": "Mahalle yeniden canlanmış: spor sahaları, güvercinler, çay bahçesi... Bu yaz hep birlikte efsane bir Hamidiye Şöleni yapalım!"
+      "value": "Mahalle yeniden canlanmış: spor sahaları, güvercinler, çay bahçesi... Bu yaz hep birlikte efsane bir Çınarlı Şöleni yapalım!"
     },
     {
       "key": "m22.title",
@@ -2443,7 +2443,7 @@
     },
     {
       "key": "m22.d1.1",
-      "value": "Deniz! Kaptan Tarık aradı, 1984'te yağmur yüzünden yarım kalan Hamidiye Tenis Kupası'nı bugün tamamlıyoruz!"
+      "value": "Deniz! Kaptan Tarık aradı, 1984'te yağmur yüzünden yarım kalan Çınarlı Tenis Kupası'nı bugün tamamlıyoruz!"
     },
     {
       "key": "m22.d1.2",
@@ -2455,11 +2455,11 @@
     },
     {
       "key": "m22.d2.2",
-      "value": "Bu kupa artık Hamidiye Spor Kompleksi'nin baş köşesinde duracak. Tebrikler şampiyon!"
+      "value": "Bu kupa artık Çınarlı Spor Kompleksi'nin baş köşesinde duracak. Tebrikler şampiyon!"
     },
     {
       "key": "m23.title",
-      "value": "Sultanbeyli Göleti'nin Batık Yadigarı"
+      "value": "Zümrüt Göleti'nin Batık Yadigarı"
     },
     {
       "key": "m23.summary",
@@ -2467,7 +2467,7 @@
     },
     {
       "key": "m23.s1.obj",
-      "value": "Sultanbeyli Göleti iskelesinde Kaptan Tarık ile konuş."
+      "value": "Zümrüt Göleti iskelesinde Kaptan Tarık ile konuş."
     },
     {
       "key": "m23.s2.obj",
@@ -2499,15 +2499,15 @@
     },
     {
       "key": "m24.title",
-      "value": "Altın Kulaç: Hamidiye Su Festivali"
+      "value": "Altın Kulaç: Çınarlı Su Festivali"
     },
     {
       "key": "m24.summary",
-      "value": "Hamidiye Havuzu'nda 3 kulvarlı 50m yüzme yarışı ve jüri puanlı tramplen dalışına katıl."
+      "value": "Çınarlı Havuzu'nda 3 kulvarlı 50m yüzme yarışı ve jüri puanlı tramplen dalışına katıl."
     },
     {
       "key": "m24.s1.obj",
-      "value": "Hamidiye Yüzme Havuzu'nda Hakem Selin ile konuş."
+      "value": "Çınarlı Yüzme Havuzu'nda Hakem Selin ile konuş."
     },
     {
       "key": "m24.s2.obj",
@@ -2523,7 +2523,7 @@
     },
     {
       "key": "m24.d1.1",
-      "value": "Hoş geldin Deniz! Hamidiye Su Festivali'ne hoş geldin. Tribünler tıklım tıklım dolu!"
+      "value": "Hoş geldin Deniz! Çınarlı Su Festivali'ne hoş geldin. Tribünler tıklım tıklım dolu!"
     },
     {
       "key": "m24.d1.2",
@@ -2539,7 +2539,7 @@
     },
     {
       "key": "m25.title",
-      "value": "Aydos Çiftliği'nden Şölen Sofrası"
+      "value": "Çamtepe Çiftliği'nden Şölen Sofrası"
     },
     {
       "key": "m25.summary",
@@ -2547,7 +2547,7 @@
     },
     {
       "key": "m25.s1.obj",
-      "value": "Aydos Çiftliği'nde Çiftçi İrfan Amca ile konuş."
+      "value": "Çamtepe Çiftliği'nde Çiftçi İrfan Amca ile konuş."
     },
     {
       "key": "m25.s2.obj",
@@ -2579,15 +2579,15 @@
     },
     {
       "key": "m25.d4.1",
-      "value": "Harikasın Deniz! Semaver fokurduyor, simitler dizildi, fenerler yakılmak üzere. Gün batımında Büyük Hamidiye Yaz Şöleni başlıyor!"
+      "value": "Harikasın Deniz! Semaver fokurduyor, simitler dizildi, fenerler yakılmak üzere. Gün batımında Büyük Çınarlı Yaz Şöleni başlıyor!"
     },
     {
       "key": "m26.title",
-      "value": "Büyük Hamidiye Yaz Şöleni"
+      "value": "Büyük Çınarlı Yaz Şöleni"
     },
     {
       "key": "m26.summary",
-      "value": "Gün batımı fenerleri altında tüm mahalleyle buluş ve Hamidiye'ye adanan konuşmanı yap!"
+      "value": "Gün batımı fenerleri altında tüm mahalleyle buluş ve Çınarlı'ye adanan konuşmanı yap!"
     },
     {
       "key": "m26.s1.obj",
@@ -2599,7 +2599,7 @@
     },
     {
       "key": "m26.d1.2",
-      "value": "Usta Kemal, Antrenör Kerem, Ahmet Amca, Rıza Usta ve tüm Sultanbeyli seni dinlemek istiyor. Şölen konuşmanda mahalleye ne söylemek istersin?"
+      "value": "Usta Kemal, Antrenör Kerem, Ahmet Amca, Rıza Usta ve tüm Kuzeyyaka seni dinlemek istiyor. Şölen konuşmanda mahalleye ne söylemek istersin?"
     },
     {
       "key": "m26.c1.label",
@@ -2607,11 +2607,11 @@
     },
     {
       "key": "m26.c1.f1",
-      "value": "Bravo Deniz! İşte İstanbul'un ruhu budur — paylaşılan bir bardak çay, selamlaşan komşular ve açık kapılar!"
+      "value": "Bravo Deniz! İşte Kuzeyyaka Adası'un ruhu budur — paylaşılan bir bardak çay, selamlaşan komşular ve açık kapılar!"
     },
     {
       "key": "m26.c1.f2",
-      "value": "Yaşasın Hamidiye Mahallesi! Şölenimiz kutlu olsun, bu güzel dünya hepimizin!"
+      "value": "Yaşasın Çınarlı Mahallesi! Şölenimiz kutlu olsun, bu güzel dünya hepimizin!"
     },
     {
       "key": "m26.c2.label",
@@ -2643,7 +2643,7 @@
     },
     {
       "key": "sports.tennis.title",
-      "value": "HAMİDİYE TENİS KORTU"
+      "value": "ÇINARLI TENİS KORTU"
     },
     {
       "key": "ui.menu.set_voice",
@@ -2691,7 +2691,7 @@
     },
     {
       "key": "job.taxi.dest.fatih",
-      "value": "Fatih Bulvarı · Saat Kulesi"
+      "value": "Ada Bulvarı · Saat Kulesi"
     },
     {
       "key": "job.taxi.dest.ataturk",
@@ -2727,15 +2727,15 @@
     },
     {
       "key": "job.taxi.dest.golet",
-      "value": "Sultanbeyli Göleti İskelesi"
+      "value": "Zümrüt Göleti İskelesi"
     },
     {
       "key": "job.taxi.dest.ciftlik",
-      "value": "Aydos Yeşil Vadi · Çiftlik"
+      "value": "Çamtepe Vadisi · Çiftlik"
     },
     {
       "key": "job.taxi.dest.avm",
-      "value": "Hamidiye Atlas AVM"
+      "value": "Kuzey Plaza AVM"
     }
   ]
 }

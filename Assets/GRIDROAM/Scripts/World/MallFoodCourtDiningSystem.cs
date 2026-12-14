@@ -166,7 +166,7 @@ namespace OurWorld.World
                 Accent = new Color(0.80f, 0.62f, 0.24f),
                 Items = new[]
                 {
-                    new MenuItem { NameTr = "Aydos Serpme Kahvaltı", NameEn = "Aydos Rooftop Brunch", DescTr = "+85 Tokluk · +80 Enerji · +25 Can", DescEn = "+85 Hunger · +80 Energy · +25 Health", Price = 68, HungerRestore = 85f, EnergyRestore = 80f, HealthRestore = 25f, RepXp = 16 },
+                    new MenuItem { NameTr = "Çamtepe Serpme Kahvaltı", NameEn = "Çamtepe Rooftop Brunch", DescTr = "+85 Tokluk · +80 Enerji · +25 Can", DescEn = "+85 Hunger · +80 Energy · +25 Health", Price = 68, HungerRestore = 85f, EnergyRestore = 80f, HealthRestore = 25f, RepXp = 16 },
                     new MenuItem { NameTr = "Teras Meyve & Waffle", NameEn = "Terrace Fruit & Waffle", DescTr = "+48 Tokluk · +55 Enerji · +12 Can", DescEn = "+48 Hunger · +55 Energy · +12 Health", Price = 44, HungerRestore = 48f, EnergyRestore = 55f, HealthRestore = 12f, RepXp = 8 },
                     new MenuItem { NameTr = "Teras Signature Latte", NameEn = "Rooftop Signature Latte", DescTr = "+18 Tokluk · +44 Enerji · +8 Can", DescEn = "+18 Hunger · +44 Energy · +8 Health", Price = 30, HungerRestore = 18f, EnergyRestore = 44f, HealthRestore = 8f, RepXp = 6, PropVisual = ShopPropVisual.TurkishCoffee },
                     new MenuItem { NameTr = "San Sebastian & Demli Çay", NameEn = "San Sebastian & Turkish Tea", DescTr = "+42 Tokluk · +50 Enerji · +10 Can", DescEn = "+42 Hunger · +50 Energy · +10 Health", Price = 42, HungerRestore = 42f, EnergyRestore = 50f, HealthRestore = 10f, RepXp = 8 }

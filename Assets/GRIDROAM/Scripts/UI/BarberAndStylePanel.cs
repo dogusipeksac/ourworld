@@ -24,8 +24,8 @@ namespace OurWorld.UI
         private static readonly string[] HairNamesEn = { "Jet Black", "Chestnut Brown", "Caramel Blonde", "Silver Grey", "Copper Red", "Midnight Blue" };
         private static readonly string[] PantsNamesTr = { "Antrasit Klasik", "Koyu Denim", "Haki Keten", "Zeytin Kargo", "Bordo Chino", "Krem Yazlık" };
         private static readonly string[] PantsNamesEn = { "Charcoal Classic", "Dark Denim", "Khaki Linen", "Olive Cargo", "Burgundy Chino", "Cream Summer" };
-        private static readonly string[] JacketNamesTr = { "Klasik Lacivert", "Bordo Deri", "Zeytin Parka", "Antrasit Sokak", "İstanbul Turkuazı", "Safran Hardal", "Krem Keten", "Mürdüm Kadife" };
-        private static readonly string[] JacketNamesEn = { "Classic Navy", "Burgundy Leather", "Olive Parka", "Charcoal Street", "Istanbul Turquoise", "Saffron Mustard", "Cream Linen", "Plum Velvet" };
+        private static readonly string[] JacketNamesTr = { "Klasik Lacivert", "Bordo Deri", "Zeytin Parka", "Antrasit Sokak", "Kuzeyyaka Adası Turkuazı", "Safran Hardal", "Krem Keten", "Mürdüm Kadife" };
+        private static readonly string[] JacketNamesEn = { "Classic Navy", "Burgundy Leather", "Olive Parka", "Charcoal Street", "Kuzeyyaka Island Turquoise", "Saffron Mustard", "Cream Linen", "Plum Velvet" };
 
         private Canvas _canvas;
         private GameObject _root;

@@ -21,9 +21,9 @@ namespace OurWorld.Missions
     ///   5) sb05_yol_yardim_ustasi  — "No:73 Oto Tamir: Acil Yol Yardımı" (+800 ₺, Toolbox Grab + Roadside Wrench Repair + Escort)
     ///   6) sb06_esnaf_defteri      — "Sultanbeyli Göleti: Veresiye Defteri ve Alınteri" (+1,100 ₺, Stealth + Brawl + ★2 Evasion + Finale Choice)
     /// </summary>
-    public sealed class SultanbeyliGtaChainController : MonoBehaviour
+    public sealed class KuzeyyakaStoryChainController : MonoBehaviour
     {
-        public static SultanbeyliGtaChainController Instance { get; private set; }
+        public static KuzeyyakaStoryChainController Instance { get; private set; }
 
         public const string Mission1Id = "sb01_esnaf_sevkiyat";
         public const string Mission2Id = "sb02_kayip_emanet";
@@ -139,7 +139,7 @@ namespace OurWorld.Missions
             if (FindAnyObjectByType<MissionManager>() == null) return;
 
             GameObject go = new GameObject("--- SULTANBEYLI_GTA_CHAIN ---");
-            go.AddComponent<SultanbeyliGtaChainController>();
+            go.AddComponent<KuzeyyakaStoryChainController>();
         }
 
         private void Awake()
@@ -465,8 +465,8 @@ namespace OurWorld.Missions
             T("sb02.d1.1",    "Deniz yetiş kardeşim! Yan dükkândaki terzi ablanın göz nuru nişan bohçası kurye telaşında yanlış arabaya verilmiş, kız tarafı kapıda bekliyor!", "Deniz, thank goodness! The tailor's handmade wedding parcel got handed to the wrong courier — the bride's family is waiting!");
             T("sb02.d1.2",    "Atatürk Caddesi durağında Esnaf Hasan Abi bir şey görmüş. Hemen yanına uğra, emaneti bulup sağ salim getir; 500 ₺ ödülün hazır!", "Shopkeeper Hasan by the Atatürk Ave stop saw where it went. Talk to him fast and bring the parcel back safe for 500 ₺!");
             T("sb02.s2.obj",  "Süre dolmadan Atatürk Caddesi durağındaki Esnaf Hasan Abi'ye ulaş! (80 sn)", "Reach Shopkeeper Hasan at the Atatürk Ave stop in time! (80s)");
-            T("sb02.d2.1",    "Esnaf Hasan Abi: 'Deniz! Kırmızı kadife bohçayı az önce Fatih Bulvarı Saat Kulesi'ndeki taş bankın yanına bıraktılar, kimse almadan yetiş!'", "Shopkeeper Hasan: 'Deniz! Someone just set that red velvet parcel down beside the Clock Tower bench on Fatih Blvd — hurry!'");
-            T("sb02.s3.obj",  "Fatih Bulvarı · Saat Kulesi yanındaki Kadife Nişan Bohçasını al", "Pick up the Velvet Wedding Parcel at Fatih Blvd Clock Tower");
+            T("sb02.d2.1",    "Esnaf Hasan Abi: 'Deniz! Kırmızı kadife bohçayı az önce Ada Bulvarı Saat Kulesi'ndeki taş bankın yanına bıraktılar, kimse almadan yetiş!'", "Shopkeeper Hasan: 'Deniz! Someone just set that red velvet parcel down beside the Clock Tower bench on Island Blvd — hurry!'");
+            T("sb02.s3.obj",  "Ada Bulvarı · Saat Kulesi yanındaki Kadife Nişan Bohçasını al", "Pick up the Velvet Wedding Parcel at Island Blvd Clock Tower");
             T("sb02.d3.1",    "Bohça sağlam! Eyvah — meydanda koşturunca bekçi yanlış anlayıp devriyeye anons geçti! Ara sokaklara girip gözden kaybolmalıyım!", "Got the velvet parcel! Uh oh — a guard mistook the rush and radioed a patrol car! Duck into the side streets out of sight!");
             T("sb02.s4.obj",  "Polis devriyesinin görüş alanından çık ve saklanarak takibi atlat! (★1)", "Break line of sight in the alleys and hide until the ★1 patrol ends!");
             T("sb02.d4.1",    "Devriye uzaklaştı, ortalık duruldu! Şimdi bohçayı buruşturmadan Mürşit Caddesi'nde Salih Usta'ya yetiştirelim.", "Patrol moved on, coast is clear! Let's get this wedding parcel straight back to Salih on Mürşit Ave.");
@@ -475,15 +475,15 @@ namespace OurWorld.Missions
 
             // --- GÖREV 3: Oto Tamir No:73 · Komşuyu Yetiştir ---
             T("sb03.title",   "Oto Tamir No:73 · Komşuyu Yetiştir", "Auto Repair No:73 · Neighbor Escort");
-            T("sb03.summary", "Aracı tamir liftinde kalan Serhat Abi'yi ön koltuğa al; önce Zübeyde Hanım Caddesi'nden evrakını aldır, sonra Sultanbeyli Göleti'ne yetiştir.", "Pick up stranded neighbor Serhat into your passenger seat, stop on Zübeyde Hanım Ave for his papers, and get him to Sultanbeyli Lake.");
+            T("sb03.summary", "Aracı tamir liftinde kalan Serhat Abi'yi ön koltuğa al; önce Zübeyde Hanım Caddesi'nden evrakını aldır, sonra Zümrüt Göleti'ne yetiştir.", "Pick up stranded neighbor Serhat into your passenger seat, stop on Zübeyde Hanım Ave for his papers, and get him to Emerald Lake.");
             T("sb03.s1.obj",  "Selman Sokağı · Oto Tamir No:73 önünde Serhat Abi ile konuş", "Talk to Neighbor Serhat outside Auto Repair No:73");
             T("sb03.d1.1",    "Deniz kardeşim, hızır gibi yetiştin! Benim araba No:73 liftinde şanzıman indirdi ama esnaf kooperatifi imzasına yetişmem şart.", "Deniz, right on cue! My car's stuck on the No:73 lift with a transmission job, and I can't miss my cooperative signing.");
-            T("sb03.d1.2",    "Önce Zübeyde Hanım Caddesi'nden imza dosyamı alacağız, oradan da Sultanbeyli Göleti İskelesi'ne geçeceğiz. 750 ₺ yol hakkın benden!", "First we stop on Zübeyde Hanım Ave for my folder, then head to Sultanbeyli Lake Pier. 750 ₺ is yours!");
+            T("sb03.d1.2",    "Önce Zübeyde Hanım Caddesi'nden imza dosyamı alacağız, oradan da Zümrüt Göleti İskelesi'ne geçeceğiz. 750 ₺ yol hakkın benden!", "First we stop on Zübeyde Hanım Ave for my folder, then head to Emerald Lake Pier. 750 ₺ is yours!");
             T("sb03.s2.obj",  "Bir araçla Oto Tamir No:73 önüne yanaşıp Serhat Abi'yi ön koltuğa al", "Pull up in a vehicle outside No:73 so Serhat can hop into the front seat");
             T("sb03.d2.1",    "Serhat Abi: 'Kapıyı kapattım, kemer tamam! İlk durak güneyde Zübeyde Hanım Caddesi — sarsmadan, tatlı tatlı gidelim Deniz!'", "Serhat: 'Door shut, belt buckled! First stop south on Zübeyde Hanım Ave — keep it smooth Deniz!'");
             T("sb03.s3.obj",  "Süre dolmadan araçla Zübeyde Hanım Caddesi evrak noktasına sür! (85 sn)", "Drive Serhat to the Zübeyde Hanım Ave stop in time! (85s)");
-            T("sb03.d3.1",    "Serhat Abi: 'Mühürlü dosyayı aldım! Şimdi batıya, Sultanbeyli Göleti İskelesi'ne sür — temiz sürüşle tam vaktinde varalım!'", "Serhat: 'Got the stamped folder! Now head west to Sultanbeyli Lake Pier — clean driving gets us there on the dot!'");
-            T("sb03.s4.obj",  "Serhat Abi'yi süre dolmadan güvenli şekilde Sultanbeyli Göleti İskelesi'ne ulaştır! (95 sn)", "Drive Serhat safely to Sultanbeyli Lake Pier before time runs out! (95s)");
+            T("sb03.d3.1",    "Serhat Abi: 'Mühürlü dosyayı aldım! Şimdi batıya, Zümrüt Göleti İskelesi'ne sür — temiz sürüşle tam vaktinde varalım!'", "Serhat: 'Got the stamped folder! Now head west to Emerald Lake Pier — clean driving gets us there on the dot!'");
+            T("sb03.s4.obj",  "Serhat Abi'yi süre dolmadan güvenli şekilde Zümrüt Göleti İskelesi'ne ulaştır! (95 sn)", "Drive Serhat safely to Emerald Lake Pier before time runs out! (95s)");
             T("sb03.d4.1",    "Serhat Abi: 'Usta şoförlük budur Deniz, sarsmadan dakikasında yetiştirdin! Buyur 750 ₺ — Havadis Sokağı'ndaki Taş Fırın'da Yakup Usta da sabah dağıtımına adam arıyordu!'", "Serhat: 'Masterclass driving Deniz, smooth and right on time! Here's 750 ₺ — Baker Yakup on Havadis St also needs a hand at the Stone Bakery!'");
 
             // --- GÖREV 4 (ACT II): Havadis Sokağı · Taş Fırının Sabah Emeği (+650 ₺, Dawn 06:45 + Moral Choice!) ---
@@ -520,20 +520,20 @@ namespace OurWorld.Missions
             T("sb05.d5.1",    "Necati Amca: 'Elim ayağım titriyordu evladım, hem arabamı kurtardın hem ilacıma yetiştirdin! Al bu 800 ₺ helal hakkındır. Çay Köşesi'nde Salih Usta'ya da acil uğra!'", "Elder Necati: 'You saved both my car and my health my boy! Take this 800 ₺ with my blessing — and hurry to Salih at Tea Corner, trouble's brewing!'");
 
             // --- GÖREV 6 (ACT II FINALE): Sultanbeyli Göleti · Veresiye Defteri ve Alınteri (+1,100 ₺!) ---
-            T("sb06.title",   "Sultanbeyli Göleti · Veresiye Defteri", "Sultanbeyli Lake · The Neighborhood Ledger");
+            T("sb06.title",   "Zümrüt Göleti · Veresiye Defteri", "Emerald Lake · The Neighborhood Ledger");
             T("sb06.summary", "Mahallenin dar gelirli ailelerini sıkıştırmak için Bakkal'ın veresiye defterine el koyan tefeci tahsildarları durdur ve Gölet'te son sözü söyle.", "Stop the loan-shark collectors who seized the neighborhood credit ledger to squeeze local families, and decide its fate at the Lake.");
             T("sb06.s1.obj",  "Akşamüstü Mürşit Caddesi Çay Köşesi'nde Salih Usta ile buluş", "Meet Tea Master Salih at Mürşit Ave Tea Corner at dusk");
             T("sb06.d1.1",    "Deniz, yüzüm bembeyaz oldu dinle... Vural denen bir komisyoncu, eski toptan borcunu bahane edip Murat Abi'nin Veresiye Defterini zorla alıp gitti!", "Deniz, listen closely... A shady collector named Vural used an old supplier note as an excuse to seize Grocer Murat's neighborhood credit ledger!");
-            T("sb06.d1.2",    "O defterde yirmi dar gelirli ailenin kışlık erzak borcu yazıyor; iki katı faizle kapılarına dayanacaklar! Battalgazi tarafına çekilmişler, yetiş!", "Twenty working families have winter grocery tabs in that book — he'll extort them double! His crew pulled back to Battalgazi, stop them!");
-            T("sb06.s2.obj",  "Süre dolmadan araçla Battalgazi buluşma sokağına ulaş ve yakınında in! (85 sn)", "Drive to Battalgazi before Vural's crew leaves! (85s)");
+            T("sb06.d1.2",    "O defterde yirmi dar gelirli ailenin kışlık erzak borcu yazıyor; iki katı faizle kapılarına dayanacaklar! Taşköprü tarafına çekilmişler, yetiş!", "Twenty working families have winter grocery tabs in that book — he'll extort them double! His crew pulled back to Taşköprü, stop them!");
+            T("sb06.s2.obj",  "Süre dolmadan araçla Taşköprü buluşma sokağına ulaş ve yakınında in! (85 sn)", "Drive to Taşköprü before Vural's crew leaves! (85s)");
             T("sb06.s3.obj",  "Eğilerek (C / Eğil) tahsildarların yanına sessizce yaklaş", "Crouch (C) and sneak up quietly on the collectors' spot");
             T("sb06.d3.1",    "Tahsildar: 'Bakkalın defterini temize çekin, yarın sabah tek tek tahsilata çıkıyoruz!' — Hey, kim var orada?!", "Collector: 'Copy every family name from the grocer's book, we collect double tomorrow!' — Hey, who's there?!");
             T("sb06.s4.obj",  "Veresiye Defterini korumak için 2 Tahsildar Korumasını dövüşte bayılt!", "Knock out Vural's 2 Enforcers in hand-to-hand combat!");
             T("sb06.d4.1",    "İkisi de yerde! Hemen masanın üzerindeki Mahalle Veresiye Defterini geri alalım!", "Both enforcers down! Grab the Neighborhood Credit Ledger before backup arrives!");
             T("sb06.s5.obj",  "Yerdeki Mahalle Veresiye Defterini kurtar", "Recover the Neighborhood Credit Ledger");
-            T("sb06.d5.1",    "Defter elimizde! Kavga sesine ekip otoları siren açtı — ara sokaklarda izimizi kaybettirip Sultanbeyli Göleti İskelesi'ne geçelim!", "Ledger secured! Sirens just lit up from the brawl — lose the ★2 pursuit in the side streets and head to Sultanbeyli Lake Pier!");
+            T("sb06.d5.1",    "Defter elimizde! Kavga sesine ekip otoları siren açtı — ara sokaklarda izimizi kaybettirip Zümrüt Göleti İskelesi'ne geçelim!", "Ledger secured! Sirens just lit up from the brawl — lose the ★2 pursuit in the side streets and head to Emerald Lake Pier!");
             T("sb06.s6.obj",  "Polis takibini (★2) ara sokaklarda saklanarak atlat!", "Lose the ★2 police pursuit by hiding out of sight!");
-            T("sb06.s7.obj",  "Veresiye Defterini Sultanbeyli Göleti İskelesi'nde Murat Abi'ye götür", "Bring the Ledger to Grocer Murat at Sultanbeyli Lake Pier");
+            T("sb06.s7.obj",  "Veresiye Defterini Zümrüt Göleti İskelesi'nde Murat Abi'ye götür", "Bring the Ledger to Grocer Murat at Emerald Lake Pier");
             T("sb06.d7.1",    "Bakkal Murat Abi: 'Deniz kardeşim, mahallenin namusunu kurtardın! Şimdi söyle bakalım, bu defteri ve içindeki senetleri ne yapalım?'", "Grocer Murat: 'Deniz, you saved our street's honor! Tell me brother — what should we do with these unfair notes and the ledger?'");
             T("sb06.c1.lbl",  "Zor durumdaki komşuların sayfasını sil Murat Abi — mahalle dayanışmayla yaşar!", "Wipe the struggling families' winter tabs Murat — solidarity keeps our street alive!");
             T("sb06.c1.f1",   "Murat Abi: 'Helal olsun sana Deniz! Biz aç kalmayız ama komşumuz ezilmesin. İşte esnaf birliğinden 1.100 ₺ ödülün!'", "Grocer Murat: 'Spoken like a true neighbor Deniz! No family on our street stands alone. Here's 1,100 ₺ from the merchants' guild!'");

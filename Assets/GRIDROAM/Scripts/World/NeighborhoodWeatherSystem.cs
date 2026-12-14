@@ -112,7 +112,7 @@ namespace OurWorld.World
                     _secondFlashPending = true;
                     _secondFlashTimer = Random.Range(0.11f, 0.19f);
                     float distDelay = Random.Range(1.15f, 2.75f);
-                    IstanbulLivingSoundscape.PlayThunderAfterDelay(distDelay, Mathf.InverseLerp(3.0f, 0.9f, distDelay));
+                    IslandLivingSoundscape.PlayThunderAfterDelay(distDelay, Mathf.InverseLerp(3.0f, 0.9f, distDelay));
                 }
             }
             else
@@ -129,8 +129,8 @@ namespace OurWorld.World
                 _rainPs.transform.position = target;
 
                 // Slant rain streaks slightly along live Istanbul wind gusts
-                Vector3 wDir = IstanbulLivingSoundscape.WindDirection;
-                float slant = 8f + IstanbulLivingSoundscape.WindStrength01 * 11f;
+                Vector3 wDir = IslandLivingSoundscape.WindDirection;
+                float slant = 8f + IslandLivingSoundscape.WindStrength01 * 11f;
                 _rainPs.transform.rotation = Quaternion.Euler(90f + wDir.z * slant, 0f, -wDir.x * slant);
 
                 // Stop rain particles whenever player is inside a house or enclosed floors 0..3 of Atlas AVM!
@@ -226,7 +226,7 @@ namespace OurWorld.World
             {
                 bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
                 PlayerModeController.Instance.RaiseStatusMessage(
-                    isEn ? "A refreshing Istanbul summer shower begins..." : "Hamidiye'ye serin bir İstanbul yaz yağmuru başladı...");
+                    isEn ? "A refreshing Kuzeyyaka Island summer shower begins..." : "Çınarlı'ye serin bir Kuzeyyaka Adası yaz yağmuru başladı...");
             }
         }
 

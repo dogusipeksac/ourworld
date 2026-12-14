@@ -1,4 +1,4 @@
-using OurWorld.Istanbul;
+using OurWorld.IslandRules;
 using System;
 using System.Collections;
 using OurWorld.CameraSystem;
@@ -875,9 +875,9 @@ namespace OurWorld.Player
                 hitLiving = LivingNeighborhoodPopulator.Instance.TryReceivePlayerPunch(
                     strikeCenter, radius, transform.position, transform.forward, step);
             }
-            if (!hitLiving && IstanbulDiverseCitizensPopulator.Instance != null)
+            if (!hitLiving && IslandCitizensPopulator.Instance != null)
             {
-                hitLiving = IstanbulDiverseCitizensPopulator.Instance.TryReceivePlayerPunch(
+                hitLiving = IslandCitizensPopulator.Instance.TryReceivePlayerPunch(
                     strikeCenter, radius, transform.position, transform.forward, step);
             }
             if (!hitLiving && PoliceWantedSystem.Instance != null)
@@ -1501,7 +1501,7 @@ namespace OurWorld.Player
             }
 
             SampleGroundSurface();
-            bool inPuddle = _groundSurface != Ground.Indoor && IstanbulThemeOverhaul.IsPositionInPuddle(transform.position);
+            bool inPuddle = _groundSurface != Ground.Indoor && IslandThemeOverhaul.IsPositionInPuddle(transform.position);
             float roadWet = NeighborhoodWeatherSystem.Instance != null ? NeighborhoodWeatherSystem.Instance.Wetness01 : 0f;
             bool wetGround = inPuddle || (_groundSurface != Ground.Indoor && (_rainWetness01 > 0.35f || roadWet > 0.52f));
 
@@ -2166,7 +2166,7 @@ namespace OurWorld.Player
                     _warnedRainSoaked = true;
                     bool enWet = LocalizationService.IsEnglish;
                     PlayerModeController.Instance?.RaiseStatusMessage(enWet
-                        ? "🌧️ You're soaked from the Istanbul rain — step indoors or under shelter to dry off!"
+                        ? "🌧️ You're soaked from the Kuzeyyaka Island rain — step indoors or under shelter to dry off!"
                         : "🌧️ Yağmurda iyice ıslandın — kurulanmak için bir çatı altına ya da eve geç!");
                 }
             }

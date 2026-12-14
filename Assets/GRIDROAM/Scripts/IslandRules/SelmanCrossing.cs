@@ -5,7 +5,7 @@ using OurWorld.World;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace OurWorld.Istanbul
+namespace OurWorld.IslandRules
 {
     // Both directions share one signal phase. Five combined meshes, no extra lights.
     // Includes zero-GC pedestrian/player/animal occupancy probing for StreetRules.ApproachSpeed.

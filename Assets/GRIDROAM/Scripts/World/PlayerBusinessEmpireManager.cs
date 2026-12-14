@@ -63,10 +63,10 @@ namespace OurWorld.World
             new BusinessDef
             {
                 Id = "biz_doner",
-                NameTr = "Sultanbeyli Usta Dönerci",
-                NameEn = "Sultanbeyli Master Döner",
-                SubtitleTr = "Fatih Bulvarı Çarşısı · Döner, Tost & Ayran",
-                SubtitleEn = "Fatih Blvd Strip · Döner Wrap, Toast & Ayran",
+                NameTr = "Kuzeyyaka Usta Dönerci",
+                NameEn = "Kuzeyyaka Master Döner",
+                SubtitleTr = "Ada Bulvarı Çarşısı · Döner, Tost & Ayran",
+                SubtitleEn = "Island Blvd Strip · Döner Wrap, Toast & Ayran",
                 WorldPos = new Vector3(-42f, 0.12f, 124f),
                 Yaw = 0f,
                 BuyPrice = 1800,

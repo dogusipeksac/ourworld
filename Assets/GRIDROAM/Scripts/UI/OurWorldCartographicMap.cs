@@ -1,20 +1,20 @@
 using System;
+using OurWorld.World;
 using UnityEngine;
 
 namespace OurWorld.UI
 {
     /// <summary>
-    /// Procedural dark-slate cartographic renderer for Sultanbeyli &amp; Hamidiye Mahallesi (GTA V / Apple Maps Dark style).
-    /// Covers the entire 760m x 760m open world (all 7 districts, Sultanbeyli Lake, Aydos Farm, 4v4 Arena, M5 Metro,
-    /// core Hamidiye avenues, and all real Google Maps streets/buildings from HamidiyeGoogleMapsLayout.json).
+    /// Procedural dark-slate cartographic renderer for Kuzeyyaka Island (GTA V / Apple Maps Dark style).
+    /// Frames the entire rounded island surrounded 360° by endless deserted ocean.
     /// </summary>
     public static class OurWorldCartographicMap
     {
-        public const float WorldMinX = -1020f;
-        public const float WorldMaxX =   520f;
-        public const float WorldMinZ =  -770f;
-        public const float WorldMaxZ =   770f;
-        public const float WorldSpan =  1540f;
+        public const float WorldMinX = -1215f;
+        public const float WorldMaxX =   665f;
+        public const float WorldMinZ =  -940f;
+        public const float WorldMaxZ =   940f;
+        public const float WorldSpan =  1880f;
         public const int TextureSize = 1024;
 
         internal static readonly (float ax, float az, float bx, float bz, float w)[] IstanbulRoads =
@@ -117,21 +117,62 @@ namespace OurWorld.UI
         {
             Color32[] px = new Color32[size * size];
 
-            // 1. Base slate terrain with subtle radial depth & grid contour lines
-            float half = size * 0.5f;
+            // 1. Rounded organic Kuzeyyaka Island surrounded 360° by endless deserted open ocean!
+            Color32 colOceanAbyss = new Color32(11, 56, 94, 255);
+            Color32 colBeachSand  = new Color32(158, 144, 112, 255);
+
+            float invSize = 1f / size;
             for (int y = 0; y < size; y++)
             {
-                float dy = (y - half) / half;
+                float wz = WorldMinZ + (y + 0.5f) * invSize * WorldSpan;
                 bool majorGridY = (y % 64) == 0;
                 for (int x = 0; x < size; x++)
                 {
-                    float dx = (x - half) / half;
-                    float r = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy));
-                    Color32 c = Lerp32(ColLandBase, ColLandOuter, r * 0.85f);
-                    if (majorGridY || (x % 64) == 0)
+                    float wx = WorldMinX + (x + 0.5f) * invSize * WorldSpan;
+                    float sd = IslandDesertedOceanBuilder.SignedDistanceToCoast(wx, wz);
+
+                    Color32 c;
+                    if (sd > 0f)
                     {
-                        c = Blend32(c, new Color32(34, 48, 66, 48));
+                        if (sd < 6.5f)
+                        {
+                            c = ColWaterRim;
+                        }
+                        else if (sd < 42f)
+                        {
+                            float t = (sd - 6.5f) / 35.5f;
+                            c = Lerp32(ColWaterShallow, ColWaterDeep, t);
+                        }
+                        else
+                        {
+                            float t = Mathf.Clamp01((sd - 42f) / 260f);
+                            c = Lerp32(ColWaterDeep, colOceanAbyss, t);
+                        }
+
+                        if (majorGridY || (x % 64) == 0)
+                        {
+                            c = Blend32(c, new Color32(90, 165, 200, 24));
+                        }
                     }
+                    else
+                    {
+                        float inland = -sd;
+                        if (inland < 13f)
+                        {
+                            c = Lerp32(colBeachSand, ColLandBase, inland / 13f);
+                        }
+                        else
+                        {
+                            float edgeT = Mathf.Clamp01(1f - inland / 420f);
+                            c = Lerp32(ColLandBase, ColLandOuter, edgeT * 0.65f);
+                        }
+
+                        if (majorGridY || (x % 64) == 0)
+                        {
+                            c = Blend32(c, new Color32(34, 48, 66, 44));
+                        }
+                    }
+
                     px[y * size + x] = c;
                 }
             }
@@ -231,9 +272,9 @@ namespace OurWorld.UI
             for (int i = 0; i < 4; i++)
                 DrawDashedLineWorld(px, size, outerRing[i].ax, outerRing[i].az, outerRing[i].bx, outerRing[i].bz, 1.6f, ColBlvdGoldDash, dashLen: 12f, gapLen: 8f);
 
-            // ISTANBUL SIDE EXPANSION: Bosphorus Strait, Maiden's Tower, Bosphorus Bridge, Üsküdar, Kadıköy, Galata & Sultanahmet!
-            FillRectWorld(px, size, -745f, -440f, -575f, 440f, ColWaterShallow);
-            FillRectWorld(px, size, -725f, -440f, -595f, 440f, ColWaterDeep);
+            // GÖKSU STRAIT: Connects north & south ocean cleanly through the rounded island!
+            FillRectWorld(px, size, -745f, -555f, -575f, 555f, ColWaterShallow);
+            FillRectWorld(px, size, -725f, -555f, -595f, 555f, ColWaterDeep);
             // Waterfront blocks and promenades are painted before the street casings.
             FillRectWorld(px,size,-987,-286,-757,300,ColUrbanBlock);
             FillRectWorld(px,size,-573,-286,-468,321,ColUrbanBlock);
@@ -261,8 +302,7 @@ namespace OurWorld.UI
                 DrawRoadLineWorld(px, size, istRoads[i].ax, istRoads[i].az, istRoads[i].bx, istRoads[i].bz, istRoads[i].w, istRoads[i].w >= 14 ? ColRoadBlvd : (istRoads[i].w >= 10 ? ColRoadMajor : ColRoadLocal));
             DrawDashedLineWorld(px, size, -350f, 0f, -785f, 0f, 2.0f, ColBlvdGoldDash, dashLen: 12f, gapLen: 8f);
 
-            // 5. Real Google Maps Hamidiye Streets & Buildings from JSON (Layer A)
-            // Keep Sultanbeyli Google Maps roads strictly east of -465m so none cross the Bosphorus Sea or Istanbul!
+            // 5. Island Streets & Buildings from JSON — strictly clipped INSIDE the rounded island coastline!
             const float istanbulCutoffX = -465f;
             LayoutDto layout = LoadHamidiyeLayout();
             if (layout != null && layout.segments != null)
@@ -272,7 +312,8 @@ namespace OurWorld.UI
                 {
                     SegDto s = layout.segments[i];
                     if (Mathf.Min(s.x0, s.x1) < istanbulCutoffX) continue;
-                    if (!SegmentNearWorld(s.x0, s.z0, s.x1, s.z1)) continue;
+                    if (!IslandDesertedOceanBuilder.IsInsideBuildArea(s.x0, s.z0) ||
+                        !IslandDesertedOceanBuilder.IsInsideBuildArea(s.x1, s.z1)) continue;
                     float w = Mathf.Clamp(s.width, 5.5f, 13f);
                     DrawRoadLineWorld(px, size, s.x0, s.z0, s.x1, s.z1, w + 2.6f, ColRoadCasing);
                 }
@@ -280,7 +321,8 @@ namespace OurWorld.UI
                 {
                     SegDto s = layout.segments[i];
                     if (Mathf.Min(s.x0, s.x1) < istanbulCutoffX) continue;
-                    if (!SegmentNearWorld(s.x0, s.z0, s.x1, s.z1)) continue;
+                    if (!IslandDesertedOceanBuilder.IsInsideBuildArea(s.x0, s.z0) ||
+                        !IslandDesertedOceanBuilder.IsInsideBuildArea(s.x1, s.z1)) continue;
                     bool major = s.isMajor || s.roadType == 0;
                     float w = Mathf.Clamp(s.width, 5.5f, 12.5f);
                     DrawRoadLineWorld(px, size, s.x0, s.z0, s.x1, s.z1, w, major ? ColRoadMajor : ColRoadLocal);
@@ -323,15 +365,14 @@ namespace OurWorld.UI
             DrawMetroStationWorld(px, size,   -6f, 266f);
             DrawMetroStationWorld(px, size,  172f, 184f);
 
-            // 8. Architectural Building Footprints from HamidiyeGoogleMapsLayout.json
+            // 8. Architectural Building Footprints — strictly clipped INSIDE the rounded island coastline!
             if (layout != null && layout.buildings != null)
             {
                 for (int i = 0; i < layout.buildings.Length; i++)
                 {
                     BldgDto b = layout.buildings[i];
                     if (b.x < istanbulCutoffX) continue;
-                    if (b.x < WorldMinX - 20f || b.x > WorldMaxX + 20f || b.z < WorldMinZ - 20f || b.z > WorldMaxZ + 20f)
-                        continue;
+                    if (!IslandDesertedOceanBuilder.IsInsideBuildArea(b.x, b.z)) continue;
                     DrawBuildingWorld(px, size, b.x, b.z, Mathf.Clamp(b.w, 6f, 24f), Mathf.Clamp(b.d, 6f, 24f), ColBuildingFill, ColBuildingRoof);
                 }
             }
@@ -424,7 +465,7 @@ namespace OurWorld.UI
                 new RoadDef { Ax =    0f, Az = -186f, Bx =    0f, Bz =  186f, Width =  8.5f, Tier = 0 }, // Central Connector
                 new RoadDef { Ax =   99f, Az = -212f, Bx =   99f, Bz =  194f, Width = 11.5f, Tier = 2 }, // Abdülkadir Udeh Cd. + 4v4 Arena
 
-                // 10 Sultanbeyli Connecting Boulevards (exact SultanbeyliDistrictsBuilder coords!)
+                // 10 Sultanbeyli Connecting Boulevards (exact KuzeyyakaDistrictsBuilder coords!)
                 new RoadDef { Ax =   -6f, Az =  186f, Bx =   -6f, Bz =  292f, Width = 12.5f, Tier = 2 }, // Fatih Blv. North -> M5 Metro
                 new RoadDef { Ax =   60f, Az =  186f, Bx =  226f, Bz =  186f, Width = 11.5f, Tier = 2 }, // Havadis -> Abdurrahmangazi
                 new RoadDef { Ax =  138f, Az =   46f, Bx =  138f, Bz =  186f, Width = 10.5f, Tier = 1 }, // Çiftlik -> Abdurrahmangazi
@@ -448,7 +489,7 @@ namespace OurWorld.UI
 
         private static LayoutDto LoadHamidiyeLayout()
         {
-            TextAsset asset = Resources.Load<TextAsset>("Maps/HamidiyeGoogleMapsLayout");
+            TextAsset asset = Resources.Load<TextAsset>("Maps/KuzeyyakaStreetLayout");
             if (asset == null || string.IsNullOrEmpty(asset.text)) return null;
             try
             {

@@ -52,7 +52,7 @@ namespace OurWorld.UI
                 }
             }
 
-            // Outer Sultanbeyli District Hubs & Connectors (exact SultanbeyliDistrictsBuilder road layout)
+            // Outer Sultanbeyli District Hubs & Connectors (exact KuzeyyakaDistrictsBuilder road layout)
             // 1. Mehmet Akif M5 Metro (North from Fatih Blv.)
             int nFatihNorth = AddNode(-6f, 186f);
             Connect(nFatihNorth, grid[1, 8]); // Seyyid Kutup & Havadis

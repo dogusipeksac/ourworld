@@ -448,7 +448,7 @@ namespace OurWorld.UI
                 }
                 else
                 {
-                    _primaryPlaySubLabel.text = Tr("ui.menu.play_new_sub", "Sultanbeyli Açık Dünya · Hemen Başla");
+                    _primaryPlaySubLabel.text = Tr("ui.menu.play_new_sub", "Kuzeyyaka Açık Dünya · Hemen Başla");
                 }
             }
 
@@ -462,7 +462,7 @@ namespace OurWorld.UI
                         ? $"▶  Active: {activeTitle}"
                         : $"▶  Aktif Görev: {activeTitle}";
                 }
-                else if (SultanbeyliGtaChainController.TryGetAvailableMissionMarker(
+                else if (KuzeyyakaStoryChainController.TryGetAvailableMissionMarker(
                              out _, out string mTr, out string mEn, out _, out _, out int reward))
                 {
                     _activeMissionBannerText.text = isEn
@@ -472,8 +472,8 @@ namespace OurWorld.UI
                 else
                 {
                     _activeMissionBannerText.text = isEn
-                        ? "✓  Sultanbeyli Free Roam · All Neighborhoods Open"
-                        : "✓  Sultanbeyli Serbest Dolaşım · Tüm Bölgeler Açık";
+                        ? "✓  Kuzeyyaka Free Roam · All Neighborhoods Open"
+                        : "✓  Kuzeyyaka Serbest Dolaşım · Tüm Bölgeler Açık";
                 }
             }
 

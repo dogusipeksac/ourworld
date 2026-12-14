@@ -307,7 +307,7 @@ namespace OurWorld.UI
                 new Vector2(4f, 0f), new Vector2(26f, 4f), AccentGold, addBorder: false);
             leadLine.GetComponent<UnityEngine.UI.Image>().type = UnityEngine.UI.Image.Type.Simple;
 
-            _eyebrowText = CreateText("Eyebrow", eyebrowRow.transform, "İSTANBUL  ·  SULTANBEYLİ  ·  HAMİDİYE",
+            _eyebrowText = CreateText("Eyebrow", eyebrowRow.transform, "KUZEYYAKA ADASI  ·  KUZEYYAKA  ·  ÇINARLI",
                 17, FontStyle.Bold, new Color(0.99f, 0.87f, 0.56f, 1f), TextAnchor.MiddleLeft, addShadow: true);
             RectTransform eyRt = _eyebrowText.rectTransform;
             eyRt.anchorMin = Vector2.zero;

@@ -83,8 +83,8 @@ namespace OurWorld.World
             new DealershipCarDef
             {
                 Id = "car_aydos_suv",
-                NameTr = "Aydos 4x4 SUV",
-                NameEn = "Aydos 4x4 SUV",
+                NameTr = "Çamtepe 4x4 SUV",
+                NameEn = "Çamtepe 4x4 SUV",
                 SpecTr = "Yüksek tork · Tavan barı · Çiftlik & Gölet ustası",
                 SpecEn = "High torque · Roof rack · Built for Farm & Lake trails",
                 Price = 650,
@@ -102,8 +102,8 @@ namespace OurWorld.World
             new DealershipCarDef
             {
                 Id = "car_hamidiye_pickup",
-                NameTr = "Hamidiye Pikap GT",
-                NameEn = "Hamidiye Pickup GT",
+                NameTr = "Çınarlı Pikap GT",
+                NameEn = "Çınarlı Pickup GT",
                 SpecTr = "Güçlü iş ve teslimat canavarı · Altın jant · +%18 tork",
                 SpecEn = "Heavy-duty street hauler · Gold rims · +18% torque",
                 Price = 850,
@@ -122,7 +122,7 @@ namespace OurWorld.World
             {
                 Id = "car_bogaz_coupe",
                 NameTr = "Boğaz Spor Coupe",
-                NameEn = "Bosphorus Sport Coupe",
+                NameEn = "Göksu Strait Sport Coupe",
                 SpecTr = "Alçak spor gövde · GT Kanat · Xenon far · +%28 tork",
                 SpecEn = "Low sport stance · GT Wing · Ice Xenon · +28% torque",
                 Price = 1200,
@@ -140,8 +140,8 @@ namespace OurWorld.World
             new DealershipCarDef
             {
                 Id = "car_turkuaz_gt",
-                NameTr = "Sultanbeyli Turkuaz GT",
-                NameEn = "Sultanbeyli Turquoise GT",
+                NameTr = "Kuzeyyaka Turkuaz GT",
+                NameEn = "Kuzeyyaka Turquoise GT",
                 SpecTr = "Amiral gemisi süper coupe · Full modifiye · +%42 tork",
                 SpecEn = "Flagship super-coupe · Full sport trim · +42% torque",
                 Price = 2200,
@@ -384,7 +384,7 @@ namespace OurWorld.World
             signTextGo.transform.localPosition = new Vector3(0f, 0f, -0.56f);
             signTextGo.transform.localScale = new Vector3(1f / 13.6f, 1f / 1.25f, 1f);
             TextMesh tm = signTextGo.AddComponent<TextMesh>();
-            tm.text = "HAMİDİYE OTO GALERİ";
+            tm.text = "ÇINARLI OTO GALERİ";
             tm.fontSize = 72;
             tm.characterSize = 0.115f;
             tm.anchor = TextAnchor.MiddleCenter;
@@ -460,7 +460,7 @@ namespace OurWorld.World
             bc.size = new Vector3(4.2f, 2.4f, 3.2f);
             InteractableTrigger trig = trigGo.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, DeskInteractId, "ui.btn.interact", 3.6f);
-            trig.SetCustomPrompt("Hamidiye Oto Galeri · Araç Satın Al & Garaj", "Hamidiye Auto Gallery · Buy Cars & Garage");
+            trig.SetCustomPrompt("Çınarlı Oto Galeri · Araç Satın Al & Garaj", "Çınarlı Auto Gallery · Buy Cars & Garage");
 
             // Warm showroom overhead illumination (single lightweight point light)
             GameObject lgo = new GameObject("Showroom_Light");
@@ -940,14 +940,14 @@ namespace OurWorld.World
                     }
                     GameFeelAudio.PlayCoinChime();
                     pm?.RaiseStatusMessage(en
-                        ? $"💸 Test Drive ended — Paid {charged} ₺ crash damage penalty to Hamidiye Auto Gallery!"
+                        ? $"💸 Test Drive ended — Paid {charged} ₺ crash damage penalty to Çınarlı Auto Gallery!"
                         : $"💸 Test Sürüşü bitti — Test aracına verdiğin hasar için {charged} ₺ kaza cezası tahsil edildi!");
                 }
                 else
                 {
                     pm?.RaiseStatusMessage(en
-                        ? "✓ Test Drive ended cleanly — No damage! Returned to Hamidiye Auto Gallery."
-                        : "✓ Test Sürüşü hasarsız tamamlandı — Araç Hamidiye Oto Galeri'ye teslim edildi.");
+                        ? "✓ Test Drive ended cleanly — No damage! Returned to Çınarlı Auto Gallery."
+                        : "✓ Test Sürüşü hasarsız tamamlandı — Araç Çınarlı Oto Galeri'ye teslim edildi.");
                 }
 
                 if (d != null)
@@ -1026,7 +1026,7 @@ namespace OurWorld.World
             CloseModal();
             string carName = en ? car.NameEn : car.NameTr;
             PlayerModeController.Instance?.RaiseStatusMessage(owned
-                ? (en ? $"{carName} delivered outside Hamidiye Auto Gallery!" : $"{carName} galeri önüne hazırlandı, keyifli sürüşler!")
+                ? (en ? $"{carName} delivered outside Çınarlı Auto Gallery!" : $"{carName} galeri önüne hazırlandı, keyifli sürüşler!")
                 : (en ? $"Congratulations! Purchased {carName}! Delivered outside! (+45 XP)" : $"Hayırlı olsun! {carName} satın alındı ve galeri önüne getirildi! (+45 XP)"));
         }
     }

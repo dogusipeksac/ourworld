@@ -61,18 +61,18 @@ namespace OurWorld.UI
         {
             new LandmarkGuide
             {
-                NameTr = "Hamidiye Atlas AVM (5 Katlı)",
-                NameEn = "Hamidiye Atlas Mall (5 Levels)",
-                HintTr = "Petrol Yolu ile Seyyid Kutup köşesinde 5 katlı Hamidiye Atlas AVM açıldı! Yemek katı, moda butiği, sinema ve teras kafe var — haritana işaretledim!",
-                HintEn = "The 5-level Hamidiye Atlas Mall is open at Petrol Yolu & Seyyid Kutup with fashion, food court, cinema & rooftop terrace! Pinned on your map!",
+                NameTr = "Kuzey Plaza AVM (5 Katlı)",
+                NameEn = "Kuzey Plaza Mall (5 Levels)",
+                HintTr = "Petrol Yolu ile Seyyid Kutup köşesinde 5 katlı Kuzey Plaza AVM açıldı! Yemek katı, moda butiği, sinema ve teras kafe var — haritana işaretledim!",
+                HintEn = "The 5-level Kuzey Plaza Mall is open at Petrol Yolu & Seyyid Kutup with fashion, food court, cinema & rooftop terrace! Pinned on your map!",
                 Position = new Vector3(-116.0f, 0.2f, -56.0f)
             },
             new LandmarkGuide
             {
                 NameTr = "Havadis Sokağı · Taş Fırın",
                 NameEn = "Havadis Street · Stone Bakery",
-                HintTr = "Fatih Bulvarı'nın hemen kuzeyinde, Havadis Sokağı'nda Haydar Usta'nın taş fırını var. Haritana işaretledim!",
-                HintEn = "Just north of Fatih Blvd on Havadis Street is Haydar's stone bakery. I pinned it on your map!",
+                HintTr = "Ada Bulvarı'nın hemen kuzeyinde, Havadis Sokağı'nda Haydar Usta'nın taş fırını var. Haritana işaretledim!",
+                HintEn = "Just north of Island Blvd on Havadis Street is Haydar's stone bakery. I pinned it on your map!",
                 Position = new Vector3(-24.0f, 0.2f, 186.0f)
             },
             new LandmarkGuide
@@ -85,10 +85,10 @@ namespace OurWorld.UI
             },
             new LandmarkGuide
             {
-                NameTr = "Fatih Bulvarı · Saat Kulesi Meydanı",
-                NameEn = "Fatih Blvd · Clock Tower Plaza",
-                HintTr = "Sultanbeyli'nin kalbi Saat Kulesi Meydanı'nı haritana işaretledim; taksi durağı ve kafeler orada!",
-                HintEn = "I pinned Clock Tower Plaza on Fatih Blvd — great cafes and the taxi stand are right there!",
+                NameTr = "Ada Bulvarı · Saat Kulesi Meydanı",
+                NameEn = "Island Blvd · Clock Tower Plaza",
+                HintTr = "Kuzeyyaka'nin kalbi Saat Kulesi Meydanı'nı haritana işaretledim; taksi durağı ve kafeler orada!",
+                HintEn = "I pinned Clock Tower Plaza on Island Blvd — great cafes and the taxi stand are right there!",
                 Position = new Vector3(0.0f, 0.2f, 136.0f)
             },
             new LandmarkGuide
@@ -101,26 +101,26 @@ namespace OurWorld.UI
             },
             new LandmarkGuide
             {
-                NameTr = "Hamidiye Açık Yüzme Havuzu",
-                NameEn = "Hamidiye Outdoor Pool",
-                HintTr = "Serinlemek istersen Hamidiye Açık Yüzme Havuzu hemen güneyde! Pusulana işaretledim.",
-                HintEn = "If you want to cool off, Hamidiye Outdoor Pool is just south. Pinned to your compass!",
+                NameTr = "Çınarlı Açık Yüzme Havuzu",
+                NameEn = "Çınarlı Outdoor Pool",
+                HintTr = "Serinlemek istersen Çınarlı Açık Yüzme Havuzu hemen güneyde! Pusulana işaretledim.",
+                HintEn = "If you want to cool off, Çınarlı Outdoor Pool is just south. Pinned to your compass!",
                 Position = new Vector3(16.0f, 0.2f, -31.0f)
             },
             new LandmarkGuide
             {
-                NameTr = "Aydos Çiftliği & Yeşil Vadi",
-                NameEn = "Aydos Farm & Green Valley",
-                HintTr = "Selman Sokağı'nın doğu ucundan çıkınca Aydos Çiftliği'ne varırsın; inekler, keçiler ve bostan orada!",
-                HintEn = "Head out the east end of Selman Street to reach Aydos Farm with animals and crop plots!",
+                NameTr = "Çamtepe Çiftliği & Yeşil Vadi",
+                NameEn = "Çamtepe Farm & Green Valley",
+                HintTr = "Selman Sokağı'nın doğu ucundan çıkınca Çamtepe Çiftliği'ne varırsın; inekler, keçiler ve bostan orada!",
+                HintEn = "Head out the east end of Selman Street to reach Çamtepe Farm with animals and crop plots!",
                 Position = new Vector3(156.0f, 0.2f, 0.0f)
             },
             new LandmarkGuide
             {
-                NameTr = "Sultanbeyli Göleti & Balık İskelesi",
-                NameEn = "Sultanbeyli Lake & Fishing Pier",
-                HintTr = "Batıdaki Gölet Yürüyüş Yolu'ndan Sultanbeyli Göleti'ne inip balık tutabilirsin. Haritada işaretli!",
-                HintEn = "Head west along Lakeside Promenade to fish at Sultanbeyli Lake. Marked on your map!",
+                NameTr = "Zümrüt Göleti & Balık İskelesi",
+                NameEn = "Emerald Lake & Fishing Pier",
+                HintTr = "Batıdaki Gölet Yürüyüş Yolu'ndan Zümrüt Göleti'ne inip balık tutabilirsin. Haritada işaretli!",
+                HintEn = "Head west along Lakeside Promenade to fish at Emerald Lake. Marked on your map!",
                 Position = new Vector3(-166.0f, 0.2f, 0.0f)
             },
             new LandmarkGuide
@@ -697,8 +697,8 @@ namespace OurWorld.UI
                     _activeCitizen?.TriggerFriendlyEmote(celebrate: true);
 
                     RefreshUiContent(isEn
-                        ? $"Thanks for checking {spot} for me, Deniz! You're the best neighbor in Hamidiye. (+{reward} ₺, +12 Rep)"
-                        : $"{spot} için uğrayıp haber getirdiğin için sağ ol Deniz! Hamidiye'nin en iyi komşususun. (+{reward} ₺, +12 İtibar)");
+                        ? $"Thanks for checking {spot} for me, Deniz! You're the best neighbor in Çınarlı. (+{reward} ₺, +12 Rep)"
+                        : $"{spot} için uğrayıp haber getirdiğin için sağ ol Deniz! Çınarlı'nin en iyi komşususun. (+{reward} ₺, +12 İtibar)");
                     break;
                 }
 
@@ -721,7 +721,7 @@ namespace OurWorld.UI
                     {
                         _activeCitizen.StartFollowingPlayer(45f);
                         PlayerModeController.Instance?.RaiseStatusMessage(isEn
-                            ? $"{_activeName} is walking with you through Hamidiye!"
+                            ? $"{_activeName} is walking with you through Çınarlı!"
                             : $"{_activeName} mahalle yürüyüşünde sana eşlik ediyor!");
                         Close(withWave: false);
                     }
@@ -838,7 +838,7 @@ namespace OurWorld.UI
             "Havadis Street to the north has an amazing stone bakery and cozy enterable homes!",
             "Kadife Street down south has a classic Turkish tea house and a flower stand.",
             "Every home's entrance hallway on Selman Street was tidied up — so much more spacious now!",
-            "If you need directions anywhere in Hamidiye, just ask and I'll pin it on your compass."
+            "If you need directions anywhere in Çınarlı, just ask and I'll pin it on your compass."
         };
 
         private int GetCurrentFriendshipTier()

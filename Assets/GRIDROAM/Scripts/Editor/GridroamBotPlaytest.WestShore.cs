@@ -3,7 +3,7 @@ using System;
 using System.Collections;
 using System.IO;
 using OurWorld.Core;
-using OurWorld.Istanbul;
+using OurWorld.IslandRules;
 using OurWorld.Player;
 using OurWorld.UI;
 using OurWorld.Vehicle;
@@ -157,12 +157,12 @@ namespace OurWorld.EditorTools
             // 3. SurfacePalette & Wet/Dry weather verification
             _context = "istanbul_surfaces";
             bool surfOk =
-                SurfacePalette.Classify("Selman_KilitParke_01") == OurWorld.Istanbul.Ground.Paving &&
-                SurfacePalette.Classify("Mall_Parking_Asphalt") == OurWorld.Istanbul.Ground.Asphalt &&
-                SurfacePalette.Classify("Aydos_Farm_Soil") == OurWorld.Istanbul.Ground.Soil &&
-                SurfacePalette.Classify("Lake_Pier_Wood") == OurWorld.Istanbul.Ground.Timber &&
-                SurfacePalette.Classify("Volley_Sand") == OurWorld.Istanbul.Ground.Sand &&
-                SurfacePalette.Classify("Atlas_Mall_Floor") == OurWorld.Istanbul.Ground.Indoor;
+                SurfacePalette.Classify("Selman_KilitParke_01") == OurWorld.IslandRules.Ground.Paving &&
+                SurfacePalette.Classify("Mall_Parking_Asphalt") == OurWorld.IslandRules.Ground.Asphalt &&
+                SurfacePalette.Classify("Aydos_Farm_Soil") == OurWorld.IslandRules.Ground.Soil &&
+                SurfacePalette.Classify("Lake_Pier_Wood") == OurWorld.IslandRules.Ground.Timber &&
+                SurfacePalette.Classify("Volley_Sand") == OurWorld.IslandRules.Ground.Sand &&
+                SurfacePalette.Classify("Atlas_Mall_Floor") == OurWorld.IslandRules.Ground.Indoor;
             Note($"SurfacePalette 6-class check: {(surfOk ? "PASS" : "FAIL")}");
             if (!surfOk) Bug("SurfacePalette classification mismatch");
 
@@ -242,9 +242,9 @@ namespace OurWorld.EditorTools
 
             // 7. Audio ducking & Vehicle Enter/Exit cycle stability
             _context = "istanbul_audio_and_vehicle";
-            IstanbulLivingSoundscape snd = IstanbulLivingSoundscape.Instance;
+            IslandLivingSoundscape snd = IslandLivingSoundscape.Instance;
             Note($"Audio check: Soundscape={(snd != null ? $"OK(AmbienceGain={snd.AmbienceGain:F2})" : "MISSING")}");
-            if (snd == null) Bug("IstanbulLivingSoundscape.Instance is null");
+            if (snd == null) Bug("IslandLivingSoundscape.Instance is null");
 
             PlayerModeController pmc = PlayerModeController.Instance;
             if (pmc != null && sedan != null)

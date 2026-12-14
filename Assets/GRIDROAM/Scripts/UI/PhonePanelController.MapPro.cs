@@ -164,13 +164,13 @@ namespace OurWorld.UI
 
             // 7b. Live moving Istanbul İETT 131S Bus pin on the Full-Screen Map
             Button busBtn = OurWorldUiKit.CreatePillButton(
-                "MapPro_LiveIettBusPin", mapViewportRect, "🚌 131S", 11,
+                "MapPro_LiveIettBusPin", mapViewportRect, "🚌 K10", 11,
                 new Color(0.98f, 0.78f, 0.10f, 0.98f), new Color(0.06f, 0.08f, 0.12f, 1f), Color.black, out Text busLbl, () =>
                 {
-                    if (IstanbulBusSystem.Instance != null)
+                    if (IslandBusSystem.Instance != null)
                     {
-                        Vector3 bp = IstanbulBusSystem.Instance.BusWorldPosition;
-                        SetCustomWaypoint(bp, LocalizationService.IsEnglish ? "131S İETT Bus" : "131S İETT Otobüsü");
+                        Vector3 bp = IslandBusSystem.Instance.BusWorldPosition;
+                        SetCustomWaypoint(bp, LocalizationService.IsEnglish ? "K10 ADA HATTI Bus" : "K10 ADA HATTI Otobüsü");
                         FocusMapOnWorldPoint(bp, zoom: 2.1f);
                         GameFeelAudio.PlayUiClick();
                     }
@@ -290,7 +290,7 @@ namespace OurWorld.UI
             OurWorldUiKit.ApplyRounded(sImg, OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.13f, 0.90f));
             sImg.raycastTarget = false;
             OurWorldUiKit.AddHairlineBorder(scalePill.transform, OurWorldUiKit.PillOutlineSprite, OurWorldUiKit.BorderSubtle);
-            _mapZoomBadgeLabel = OurWorldUiKit.CreateStretchText("Label", scalePill.transform, "1.3x · Sultanbeyli", 14,
+            _mapZoomBadgeLabel = OurWorldUiKit.CreateStretchText("Label", scalePill.transform, "1.3x · Kuzeyyaka", 14,
                 FontStyle.Bold, OurWorldUiKit.TextSecondary, TextAnchor.MiddleCenter);
             _mapZoomBadgeLabel.raycastTarget = false;
         }
@@ -685,7 +685,7 @@ namespace OurWorld.UI
         private void UpdateMapLiveBusPin()
         {
             if (_mapLiveBusPin == null) return;
-            IstanbulBusSystem bus = IstanbulBusSystem.Instance;
+            IslandBusSystem bus = IslandBusSystem.Instance;
             bool active = bus != null;
             if (_mapLiveBusPin.gameObject.activeSelf != active) _mapLiveBusPin.gameObject.SetActive(active);
             if (active)
@@ -813,7 +813,7 @@ namespace OurWorld.UI
                 var tracker=_mapStreet;
                 string street = tracker != null && !string.IsNullOrWhiteSpace(tracker.CurrentStreetName)
                     ? tracker.CurrentStreetName
-                    : (en ? "Istanbul" : "İstanbul");
+                    : (en ? "Kuzeyyaka Island" : "Kuzeyyaka Adası");
 
                 string line1 = en ? $"You: {street}" : $"Konum: {street}";
                 string line2;

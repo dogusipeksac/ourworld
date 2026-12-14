@@ -43,7 +43,7 @@ namespace OurWorld.UI
         private Text _carVoucherLbl;
         private Text _catFoodLbl;
 
-        private string _bankName = "Sultanbeyli Mahalle ATM";
+        private string _bankName = "Kuzeyyaka Mahalle ATM";
         private AtmTerminalInteractable _activeAtm;
         private PlayerModeController _activeMode;
 
@@ -86,7 +86,7 @@ namespace OurWorld.UI
         public void Open(string bankName, AtmTerminalInteractable atm, PlayerModeController mode)
         {
             if (_panelRoot == null) BuildUi();
-            _bankName = string.IsNullOrEmpty(bankName) ? "Sultanbeyli Mahalle ATM" : bankName;
+            _bankName = string.IsNullOrEmpty(bankName) ? "Kuzeyyaka Mahalle ATM" : bankName;
             _activeAtm = atm;
             _activeMode = mode ?? PlayerModeController.Instance;
             IsOpen = true;

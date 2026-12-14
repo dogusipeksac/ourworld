@@ -1,4 +1,4 @@
-using OurWorld.Istanbul;
+using OurWorld.IslandRules;
 using System;
 using System.Collections.Generic;
 using OurWorld.Core;

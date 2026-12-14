@@ -626,7 +626,7 @@ namespace OurWorld.Jobs
                 _taxiSeatedVehicle.SetPassengerSeated(false);
                 _taxiSeatedVehicle = null;
             }
-            OurWorld.World.IstanbulLivingTaxiSystem.Instance?.OnPlayerEndedTaxiJob();
+            OurWorld.World.IslandTaxiSystem.Instance?.OnPlayerEndedTaxiJob();
             for (int i = 0; i < _spawnedLitter.Count; i++)
             {
                 if (_spawnedLitter[i] != null)
@@ -1010,7 +1010,7 @@ namespace OurWorld.Jobs
             _taxiWaveTimer = 2.0f;
 
             SetJobWaypoint(pickup, 5.5f);
-            OurWorld.World.IstanbulLivingTaxiSystem.EnsureInstance().OnPlayerStartedTaxiJob();
+            OurWorld.World.IslandTaxiSystem.EnsureInstance().OnPlayerStartedTaxiJob();
             RefreshJobHudText();
             PlayBlip();
             NotifyToast(LocalizationService.Tr("job.taxi.started", "Taksi çağrısı alındı! Bekleyen yolcuya sür."));
@@ -1144,7 +1144,7 @@ namespace OurWorld.Jobs
                     NpcSpeechBubbleManager.Say(
                         currentCar.transform,
                         _taxiPassengerName,
-                        en ? "Smooth driving! You really know Sultanbeyli's streets." : "Maşallah usta, araba yağ gibi akıyor, şoförlüğün on numaraymış!",
+                        en ? "Smooth driving! You really know Kuzeyyaka's streets." : "Maşallah usta, araba yağ gibi akıyor, şoförlüğün on numaraymış!",
                         3.5f,
                         NpcBubbleMood.Friendly,
                         1.85f);
@@ -1724,7 +1724,7 @@ namespace OurWorld.Jobs
                 _taxiSeatedVehicle.SetPassengerSeated(false);
                 _taxiSeatedVehicle = null;
             }
-            OurWorld.World.IstanbulLivingTaxiSystem.Instance?.OnPlayerEndedTaxiJob();
+            OurWorld.World.IslandTaxiSystem.Instance?.OnPlayerEndedTaxiJob();
             for (int i = 0; i < _spawnedLitter.Count; i++)
             {
                 if (_spawnedLitter[i] != null)

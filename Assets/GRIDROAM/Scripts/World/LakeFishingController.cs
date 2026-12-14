@@ -35,8 +35,8 @@ namespace OurWorld.World
         private static readonly FishSpecies[] Species =
         {
             new FishSpecies { NameTr = "Gümüş Sazan",        NameEn = "Silver Carp",         PriceTl =  45, ScaleCol = new Color(0.68f, 0.78f, 0.84f), FinCol = new Color(0.86f, 0.54f, 0.24f), SizeScale = 1.00f },
-            new FishSpecies { NameTr = "Aydos Alabalığı",    NameEn = "Aydos Brook Trout",   PriceTl =  75, ScaleCol = new Color(0.36f, 0.68f, 0.56f), FinCol = new Color(0.94f, 0.42f, 0.36f), SizeScale = 1.12f },
-            new FishSpecies { NameTr = "Gölet Levreği",      NameEn = "Sultanbeyli Bass",    PriceTl = 110, ScaleCol = new Color(0.28f, 0.56f, 0.78f), FinCol = new Color(0.92f, 0.72f, 0.22f), SizeScale = 1.24f },
+            new FishSpecies { NameTr = "Çamtepe Alabalığı",    NameEn = "Çamtepe Brook Trout",   PriceTl =  75, ScaleCol = new Color(0.36f, 0.68f, 0.56f), FinCol = new Color(0.94f, 0.42f, 0.36f), SizeScale = 1.12f },
+            new FishSpecies { NameTr = "Gölet Levreği",      NameEn = "Kuzeyyaka Bass",    PriceTl = 110, ScaleCol = new Color(0.28f, 0.56f, 0.78f), FinCol = new Color(0.92f, 0.72f, 0.22f), SizeScale = 1.24f },
             new FishSpecies { NameTr = "Dev Yayın Balığı",   NameEn = "Giant Catfish",       PriceTl = 165, ScaleCol = new Color(0.32f, 0.36f, 0.34f), FinCol = new Color(0.70f, 0.62f, 0.44f), SizeScale = 1.48f },
             new FishSpecies { NameTr = "Efsanevi Altın Sazan", NameEn = "Legendary Golden Koi", PriceTl = 320, ScaleCol = new Color(0.99f, 0.78f, 0.16f), FinCol = new Color(0.96f, 0.28f, 0.14f), SizeScale = 1.42f }
         };
@@ -693,7 +693,7 @@ namespace OurWorld.World
         {
             if (_hudCard == null) return;
             bool en = IsEn;
-            _hudTitle.text = en ? "SULTANBEYLİ LAKE FISHING" : "SULTANBEYLİ GÖLETİ BALIKÇILIK";
+            _hudTitle.text = en ? "KUZEYYAKA LAKE FISHING" : "KUZEYYAKA GÖLETİ BALIKÇILIK";
 
             if (_phase == FishingPhase.Casting || _phase == FishingPhase.WaitingBite)
             {

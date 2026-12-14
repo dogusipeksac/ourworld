@@ -85,7 +85,7 @@ namespace OurWorld.UI
         {
             new ShopOffer { LabelTr = "Taze Portakal & Mandalina · 18 ₺ (+30 Enerji)", Price = 18, Kind = ShopOfferKind.Energy,  Param = 30f,  ConsumeKind = ConsumeAnimKind.EatFood },
             new ShopOffer { LabelTr = "Tarla Domatesi & Biber · 22 ₺ (+35 Enerji)",    Price = 22, Kind = ShopOfferKind.Energy,  Param = 35f,  ConsumeKind = ConsumeAnimKind.EatFood },
-            new ShopOffer { LabelTr = "Aydos Elması & Muz · 28 ₺ (+45 Enerji)",        Price = 28, Kind = ShopOfferKind.Energy,  Param = 45f,  ConsumeKind = ConsumeAnimKind.EatFood },
+            new ShopOffer { LabelTr = "Çamtepe Elması & Muz · 28 ₺ (+45 Enerji)",        Price = 28, Kind = ShopOfferKind.Energy,  Param = 45f,  ConsumeKind = ConsumeAnimKind.EatFood },
             new ShopOffer { LabelTr = "Karışık Vitamin Sepeti · 42 ₺ (+75 Enerji)",    Price = 42, Kind = ShopOfferKind.Energy,  Param = 75f,  ConsumeKind = ConsumeAnimKind.EatFood },
             new ShopOffer { LabelTr = "Aile Boyu Manav Kasası · 60 ₺ (%100 Enerji)",   Price = 60, Kind = ShopOfferKind.Energy,  Param = 100f, ConsumeKind = ConsumeAnimKind.EatFood }
         };
@@ -424,7 +424,7 @@ namespace OurWorld.UI
                 else if (lowerId.Contains("market"))
                     titleLabel.text = "SELMAN BAKKAL · No:58";
                 else if (lowerId.Contains("pizza"))
-                    titleLabel.text = "Hamidiye Fırın & Pide";
+                    titleLabel.text = "Çınarlı Fırın & Pide";
                 else
                     titleLabel.text = "Selman Sokağı Esnafı";
             }

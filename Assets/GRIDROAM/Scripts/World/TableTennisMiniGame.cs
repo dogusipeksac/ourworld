@@ -284,7 +284,7 @@ namespace OurWorld.World
             trigCol.isTrigger = true;
             trigCol.radius = 2.9f;
             InteractableTrigger trig = root.AddComponent<InteractableTrigger>();
-            trig.Configure(InteractableKind.InspectObject, "park_table_tennis", "Hamidiye Masa Tenisi", 3.2f);
+            trig.Configure(InteractableKind.InspectObject, "park_table_tennis", "Çınarlı Masa Tenisi", 3.2f);
             trig.SetCustomPrompt(
                 "🏓 Masa Tenisi Maçı Başlat (7 Sayı · +95 ₺)",
                 "🏓 Play Table Tennis Match (First to 7 · +95 ₺)");

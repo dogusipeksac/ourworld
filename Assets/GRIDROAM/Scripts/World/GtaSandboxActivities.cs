@@ -61,14 +61,14 @@ namespace OurWorld.World
 
         private static readonly SpeedCameraDef[] SpeedCameras =
         {
-            new SpeedCameraDef { NameTr = "Fatih Bulvarı Radarı",      NameEn = "Fatih Blvd Radar",      Pos = new Vector3(  24f, 0.05f,  131.5f), Yaw = 180f },
+            new SpeedCameraDef { NameTr = "Ada Bulvarı Radarı",      NameEn = "Island Blvd Radar",      Pos = new Vector3(  24f, 0.05f,  131.5f), Yaw = 180f },
             new SpeedCameraDef { NameTr = "Petrol Yolu Radarı",        NameEn = "Petrol Yolu Radar",     Pos = new Vector3(  16f, 0.05f,  -72.5f), Yaw =   0f },
-            new SpeedCameraDef { NameTr = "Abdurrahmangazi Radarı",    NameEn = "Abdurrahmangazi Radar", Pos = new Vector3( 158f, 0.05f,  168.5f), Yaw =   0f },
+            new SpeedCameraDef { NameTr = "Büyük Meydan Radarı",    NameEn = "Büyük Meydan Radar", Pos = new Vector3( 158f, 0.05f,  168.5f), Yaw =   0f },
             new SpeedCameraDef { NameTr = "Erdoğan Caddesi Radarı",    NameEn = "Erdoğan Ave Radar",     Pos = new Vector3(  18f, 0.05f,  270.5f), Yaw =   0f },
             new SpeedCameraDef { NameTr = "Bosna Bulvarı Radarı",      NameEn = "Bosna Blvd Radar",      Pos = new Vector3(-164f, 0.05f, -164.5f), Yaw = 180f },
             new SpeedCameraDef { NameTr = "Demokrasi Caddesi Radarı",  NameEn = "Demokrasi Ave Radar",   Pos = new Vector3( 232f, 0.05f, -142.5f), Yaw = 180f },
             // Istanbul & Outer Ring Speed Cameras!
-            new SpeedCameraDef { NameTr = "TEM Boğaz Otoyol Radarı",   NameEn = "TEM Bosphorus Radar",   Pos = new Vector3(-460f, 0.05f,    8.0f), Yaw = 180f },
+            new SpeedCameraDef { NameTr = "TEM Boğaz Otoyol Radarı",   NameEn = "TEM Göksu Strait Radar",   Pos = new Vector3(-460f, 0.05f,    8.0f), Yaw = 180f },
             new SpeedCameraDef { NameTr = "Anadolu Sahil Radarı",      NameEn = "Anatolian Shore Radar", Pos = new Vector3(-523f, 0.05f,  -60f),   Yaw = -90f },
             new SpeedCameraDef { NameTr = "Avrupa Sahil Radarı",       NameEn = "European Shore Radar",  Pos = new Vector3(-777f, 0.05f,  140f),   Yaw = -90f },
             new SpeedCameraDef { NameTr = "Çevre Yolu Hız Radarı",     NameEn = "Outer Ring Hwy Radar",  Pos = new Vector3( 357f, 0.05f,  120f),   Yaw = -90f }
