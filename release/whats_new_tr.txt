@@ -1,6 +1,5 @@
-Bizim Dünyamız (Our World) v1.0.28 · Build 28 — Büyük Android Performans & Akıcılık Güncellemesi!
-
-• Dev Android Performans & FPS İyileştirmesi (Faz 1 + Faz 2): Orta ve giriş seviyesi Android telefonlarda (4–8 GB RAM, Mali & Adreno GPU) kasma ve ısınmaya yol açan tam ekran SSAO, 9 canlı Reflection Probe ve çift katmanlı shader yükleri kaldırıldı; canlı dinamik çözünürlük yöneticisi (Dynamic RenderScale) ve akıllı donanım profili eklendi.
-• Park Halindeki Araçlarda Uyku Modu & Sessiz Ses Optimizasyonu: Sürülmeyen tüm park halindeki araçlar artık sıfır fizik ve sıfır ses maliyetiyle uyku moduna geçiyor; binildiğinde anında uyanıyor.
-• Arayüz (HUD) & Uzak Bölge Optimizasyonu: Dönen minimap kendi alt Canvas'ına alınarak tam ekran UI yeniden çizimi kaldırıldı; uzak mahalleler, chunk'lar ve 48+ iskeletli hayvan/kuş mesafe dışındayken tamamen kapatılarak RAM ve CPU kullanımı büyük ölçüde düşürüldü.
-• Aydos Çiftliği Araç Yerleşimi Düzeltmesi: Çiftlik girişindeki beyaz teslimat minibüsünün pazar tezgahı ve taş duvara takılma hatası düzeltildi; tüm park araçlarına otomatik çarpışma/boşluk kontrolü eklendi.
+Kuzeyyaka Adası Sürümü (v1.0.30):
+- Yeni Yuvarlak Ada Haritası: Kuzeyyaka Adası artık dört bir yanı 360° sonsuz, dalgalı ve yüzülebilir ıssız okyanusla çevrili!
+- Altın Kumsallar & Deniz Feneri: Adanın çevresine eğimli yürünülebilir kumsallar, ahşap iskeleler, dönen ışıklı Deniz Feneri, açık deniz kayalıkları ve şamandıralar eklendi.
+- Özgün Dünya Kimliği: Tüm semtler, caddeler, harita etiketleri, menüler ve görevler tamamen kendi hayali dünyamız Kuzeyyaka Adası'na göre yenilendi.
+- Harita & Kıyı İyileştirmeleri: Ada dışına taşan tüm yollar/binalar temizlendi, okyanus kıyı geçişi ve yüzme fizikleri kusursuz hale getirildi.
