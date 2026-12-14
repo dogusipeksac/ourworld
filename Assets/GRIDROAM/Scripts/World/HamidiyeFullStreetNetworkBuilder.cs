@@ -437,6 +437,26 @@ namespace OurWorld.World
                 _layout.citizenRoutes = keptRoutes.ToArray();
             }
 
+            // Populate FULL-DENSITY Sultanbeyli-grade Istanbul City Districts (Kadıköy, Moda, Üsküdar,
+            // Beşiktaş, Galata/Beyoğlu, Sultanahmet & Kapalıçarşı) using the exact same realistic PBR
+            // street, sidewalk, lamp, İETT bus stop, sign, and multi-story apartment/shop pipeline!
+            AppendIstanbulCityDistricts(keptSegments, out List<BuildingDto> istBuildings, out List<StreetSignDto> istSigns);
+            _layout.segments = keptSegments.ToArray();
+            if (istBuildings.Count > 0)
+            {
+                var mergedB = new List<BuildingDto>((_layout.buildings?.Length ?? 0) + istBuildings.Count);
+                if (_layout.buildings != null) mergedB.AddRange(_layout.buildings);
+                mergedB.AddRange(istBuildings);
+                _layout.buildings = mergedB.ToArray();
+            }
+            if (istSigns.Count > 0)
+            {
+                var mergedS = new List<StreetSignDto>((_layout.streetSigns?.Length ?? 0) + istSigns.Count);
+                if (_layout.streetSigns != null) mergedS.AddRange(_layout.streetSigns);
+                mergedS.AddRange(istSigns);
+                _layout.streetSigns = mergedS.ToArray();
+            }
+
             _roadLookupGrid.Clear();
             for (int i = 0; i < _layout.segments.Length; i++)
             {
@@ -457,6 +477,184 @@ namespace OurWorld.World
                             _roadLookupGrid[k] = bucket;
                         }
                         bucket.Add(i);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Generates a dense, Sultanbeyli-grade Istanbul urban street &amp; apartment network across
+        /// Kadıköy, Moda, Üsküdar (Asian Side) and Beşiktaş, Galata/Beyoğlu, Sultanahmet &amp; Kapalıçarşı (European Side),
+        /// reusing the exact same chunked PBR asphalt, sidewalks, streetlamps, İETT stops, signs &amp; 6-palette Turkish buildings.
+        /// </summary>
+        private static void AppendIstanbulCityDistricts(
+            List<RoadSegmentDto> segments,
+            out List<BuildingDto> buildings,
+            out List<StreetSignDto> signs)
+        {
+            buildings = new List<BuildingDto>(240);
+            signs = new List<StreetSignDto>(32);
+
+            var istSegs = new List<RoadSegmentDto>(48);
+            void AddRoad(string name, float x0, float z0, float x1, float z1, float width, int roadType)
+            {
+                istSegs.Add(new RoadSegmentDto
+                {
+                    name = name, x0 = x0, z0 = z0, x1 = x1, z1 = z1,
+                    width = width, isMajor = roadType <= 2, roadType = roadType
+                });
+                signs.Add(new StreetSignDto
+                {
+                    name = name,
+                    x = (x0 + x1) * 0.5f + 4.5f,
+                    z = (z0 + z1) * 0.5f + 4.5f,
+                    yaw = Mathf.Atan2(x1 - x0, z1 - z0) * Mathf.Rad2Deg
+                });
+            }
+
+            // 1. ANADOLU YAKASI (Kadıköy, Moda, Üsküdar · X: -556 .. -468)
+            // North-South avenues parallel to Anadolu Sahil Yolu (X = -530)
+            AddRoad("Söğütlüçeşme Cd.",      -484f,   32f, -484f,  310f, 11.5f, 0);
+            AddRoad("Bahariye Cd.",          -508f,   32f, -508f,  175f,  9.5f, 2);
+            AddRoad("Moda Cd.",              -508f,  238f, -508f,  310f,  9.5f, 2);
+            AddRoad("Doğancılar Cd.",        -484f, -275f, -484f,  -32f, 11.0f, 0);
+            AddRoad("Hâkimiyeti Milliye Cd.",-508f, -275f, -508f,  -32f,  9.5f, 2);
+            // East-West cross streets linking Anadolu Sahil Yolu to inner Kadıköy/Üsküdar blocks
+            AddRoad("General Asım Gündüz Cd.",-552f,  86f, -472f,   86f,  9.5f, 2);
+            AddRoad("Caferağa Sk.",           -552f, 146f, -472f,  146f,  7.5f, 3);
+            AddRoad("Mühürdar Cd.",           -552f, 248f, -472f,  248f,  8.5f, 2);
+            AddRoad("Ferit Tek Sk.",          -532f, 306f, -472f,  306f,  7.5f, 3);
+            AddRoad("Salacak Sahil Yolu",     -552f, -86f, -472f,  -86f,  9.0f, 2);
+            AddRoad("Ahmediye Cd.",           -528f, -154f, -472f,-154f,  8.5f, 2);
+            AddRoad("Aziz Mahmud Hüdayi Sk.", -552f, -236f, -472f,-236f,  7.5f, 3);
+
+            // 2. AVRUPA YAKASI (Beşiktaş, Galata/Beyoğlu, Sultanahmet & Kapalıçarşı · X: -985 .. -768)
+            // North-South boulevards & avenues parallel to Avrupa Sahil Yolu (X = -785)
+            AddRoad("Barbaros Blv.",          -835f,   28f, -835f,  148f, 12.0f, 0);
+            AddRoad("Ihlamurdere Cd.",        -890f,   28f, -890f,  148f,  9.5f, 2);
+            AddRoad("Meşrutiyet Cd.",         -915f,  148f, -915f,  288f, 10.5f, 2);
+            AddRoad("Tarlabaşı Blv.",         -965f,   32f, -965f,  288f, 12.0f, 0);
+            AddRoad("Divanyolu Cd.",          -815f, -140f, -815f,  -30f, 11.0f, 0);
+            AddRoad("Beyazıt Meydanı Cd.",    -915f, -140f, -915f,  -30f, 10.0f, 2);
+            AddRoad("Nuruosmaniye Cd.",       -978f, -278f, -978f,  -30f, 10.5f, 2);
+            AddRoad("Küçük Ayasofya Sk.",     -895f, -278f, -895f, -242f,  7.5f, 3);
+            // East-West avenues linking European districts together
+            AddRoad("Çırağan Cd.",            -965f,   46f, -772f,   46f, 10.0f, 2);
+            AddRoad("Sinanpaşa Sk.",          -965f,  140f, -772f,  140f,  8.5f, 2);
+            AddRoad("Galip Dede Cd.",         -965f,  258f, -772f,  258f,  9.0f, 2);
+            AddRoad("Karaköy Kemeraltı Cd.",  -965f,  -46f, -772f,  -46f, 10.0f, 2);
+            AddRoad("Alemdar Cd.",            -978f, -118f, -772f, -118f,  9.5f, 2);
+            AddRoad("Kennedy Sahil Yolu",     -978f, -272f, -772f, -272f, 11.0f, 0);
+
+            segments.AddRange(istSegs);
+
+            // Exclusion zones: keep Bosphorus, plazas, landmarks & all 8 walk-in shops 100% clear!
+            (float x, float z, float rx, float rz)[] keepClear =
+            {
+                // Plazas & landmarks
+                (-548f, -170f, 28f, 64f), // Üsküdar waterfront promenade
+                (-530f,  210f, 32f, 38f), // Kadıköy Boğa Square + facades
+                (-552f,  280f, 30f, 40f), // Moda shore & park
+                (-805f,  100f, 30f, 34f), // Beşiktaş Square
+                (-766f,   64f, 14f, 14f), // Dolmabahçe Clock Tower
+                (-855f,  195f, 52f, 56f), // Galata Plaza, İstiklal & Beyoğlu facades
+                (-855f, -195f, 50f, 50f), // Sultanahmet Square & Mosque
+                (-938f, -195f, 36f, 32f), // Kapalıçarşı Grand Bazaar
+                // 8 Walk-in shops from IstanbulLivingDistrictsPopulator
+                (-504f,  198f, 11f, 11f),
+                (-504f,  222f, 11f, 11f),
+                (-526f,  266f, 11f, 11f),
+                (-516f, -154f, 11f, 11f),
+                (-830f,  114f, 11f, 11f),
+                (-830f,   86f, 11f, 11f),
+                (-826f,  224f, 11f, 11f),
+                (-826f, -164f, 11f, 11f)
+            };
+
+            bool IsSpotClear(float bx, float bz, float bw, float bd)
+            {
+                float halfMax = Mathf.Max(bw, bd) * 0.5f;
+                // Stay strictly outside the Bosphorus Strait & TEM Highway corridor
+                if (bx + halfMax > -564f && bx - halfMax < -764f) return false;
+                if (bx + halfMax > -464f) return false;
+                if (bx - halfMax < -996f) return false;
+                if (Mathf.Abs(bz) < 16f + halfMax) return false;
+                // Keep Anadolu Sahil Yolu (X=-530) & Avrupa Sahil Yolu (X=-785) clear
+                if (Mathf.Abs(bx - (-530f)) < 9.5f + halfMax) return false;
+                if (Mathf.Abs(bx - (-785f)) < 10.5f + halfMax) return false;
+
+                for (int k = 0; k < keepClear.Length; k++)
+                {
+                    var kc = keepClear[k];
+                    if (Mathf.Abs(bx - kc.x) < kc.rx + halfMax && Mathf.Abs(bz - kc.z) < kc.rz + halfMax)
+                        return false;
+                }
+
+                // Clear of every Istanbul street segment
+                for (int i = 0; i < istSegs.Count; i++)
+                {
+                    RoadSegmentDto s = istSegs[i];
+                    float vx = s.x1 - s.x0, vz = s.z1 - s.z0;
+                    float lenSq = vx * vx + vz * vz;
+                    if (lenSq < 1f) continue;
+                    float t = Mathf.Clamp01(((bx - s.x0) * vx + (bz - s.z0) * vz) / lenSq);
+                    float px = s.x0 + vx * t, pz = s.z0 + vz * t;
+                    float minClear = s.width * 0.5f + 3.0f + halfMax;
+                    float ddx = bx - px, ddz = bz - pz;
+                    if (ddx * ddx + ddz * ddz < minClear * minClear) return false;
+                }
+
+                // Clear of already-placed Istanbul buildings
+                for (int i = 0; i < buildings.Count; i++)
+                {
+                    BuildingDto o = buildings[i];
+                    float minD = halfMax + Mathf.Max(o.w, o.d) * 0.5f + 1.8f;
+                    float ddx = bx - o.x, ddz = bz - o.z;
+                    if (ddx * ddx + ddz * ddz < minD * minD) return false;
+                }
+                return true;
+            }
+
+            // Deterministically populate realistic Turkish multi-story apartments & shops along BOTH sides of every Istanbul street!
+            var rng = new System.Random(1453);
+            for (int si = 0; si < istSegs.Count; si++)
+            {
+                RoadSegmentDto s = istSegs[si];
+                float dx = s.x1 - s.x0, dz = s.z1 - s.z0;
+                float len = Mathf.Sqrt(dx * dx + dz * dz);
+                if (len < 22f) continue;
+                float ux = dx / len, uz = dz / len;
+                float rx = -uz, rz = ux; // street right normal
+                float streetYaw = Mathf.Atan2(ux, uz) * Mathf.Rad2Deg;
+
+                for (float dist = 12f; dist <= len - 12f; dist += 16.5f)
+                {
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        float bw = 11.2f + (float)rng.NextDouble() * 3.8f;
+                        float bd =  8.6f + (float)rng.NextDouble() * 2.6f;
+                        float offset = s.width * 0.5f + 3.6f + bd * 0.5f;
+                        float bx = s.x0 + ux * dist + rx * (side * offset);
+                        float bz = s.z0 + uz * dist + rz * (side * offset);
+                        if (!IsSpotClear(bx, bz, bw, bd)) continue;
+
+                        int floors = (s.roadType == 0) ? rng.Next(4, 6) : rng.Next(3, 5);
+                        float bh = floors * 3.05f + 0.55f;
+                        // Face toward the road
+                        float faceYaw = streetYaw + (side > 0 ? -90f : 90f);
+                        buildings.Add(new BuildingDto
+                        {
+                            x = bx,
+                            z = bz,
+                            yaw = faceYaw,
+                            w = bw,
+                            d = bd,
+                            h = bh,
+                            floors = floors,
+                            palette = rng.Next(0, 6),
+                            hasShop = (s.roadType <= 2) || (rng.NextDouble() < 0.45),
+                            pitchedRoof = rng.NextDouble() < 0.82
+                        });
                     }
                 }
             }

@@ -52,8 +52,21 @@ namespace OurWorld.World
             public float NextChatAt;
         }
 
+        private sealed class MovingTrafficCar
+        {
+            public Transform Root;
+            public Vector3 Start;
+            public Vector3 End;
+            public float T;
+            public float Speed;
+            public float Dir;
+            public bool FollowsBridge;
+        }
+
         private readonly Dictionary<InteractableTrigger, ShopSpec> _shopCounters = new(12);
         private readonly List<StrollingNpc> _npcs = new(16);
+        private readonly List<MovingTrafficCar> _trafficCars = new(16);
+        private readonly List<Transform> _parkedCars = new(24);
         private readonly List<Object> _owned = new(64);
         private bool _subscribed;
         private float _cullTimer;
@@ -97,6 +110,7 @@ namespace OurWorld.World
             BuildAllWalkInShops();
             BuildIstanbulAtms();
             SpawnLivingIstanbulCitizens();
+            SpawnIstanbulTrafficAndParkedCars();
 
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null)
@@ -162,6 +176,86 @@ namespace OurWorld.World
                     NpcSpeechBubbleManager.Say(n.Root, n.Name, En ? n.LineEn : n.LineTr, 3.6f, NpcBubbleMood.Friendly, 1.95f);
                 }
             }
+
+            // Animate moving Istanbul traffic cars (cull beyond 220m, brake smoothly for player)
+            for (int i = 0; i < _trafficCars.Count; i++)
+            {
+                MovingTrafficCar car = _trafficCars[i];
+                if (car.Root == null) continue;
+                Vector3 curPos = car.Root.position;
+                bool active = (playerPos - curPos).sqrMagnitude <= 220f * 220f;
+                if (doCull && car.Root.gameObject.activeSelf != active)
+                {
+                    car.Root.gameObject.SetActive(active);
+                }
+
+                // Always advance T slightly so traffic feels alive even when arriving in a district
+                Vector3 seg = car.End - car.Start;
+                float segLen = Mathf.Max(1f, seg.magnitude);
+                Vector3 fwd = (seg / segLen) * car.Dir;
+
+                // Smoothly brake if player is directly in front of the car within 9.5m
+                float moveSpeed = car.Speed;
+                if (active)
+                {
+                    Vector3 toPlayer = playerPos - curPos;
+                    float distSq = toPlayer.sqrMagnitude;
+                    if (distSq < 9.5f * 9.5f && Vector3.Dot(toPlayer.normalized, fwd) > 0.65f)
+                    {
+                        moveSpeed = 0f;
+                    }
+                }
+
+                car.T += (moveSpeed * car.Dir / segLen) * dt;
+                if (car.T >= 1f) { car.T = 1f; car.Dir = -1f; }
+                else if (car.T <= 0f) { car.T = 0f; car.Dir = 1f; }
+
+                Vector3 pos = Vector3.Lerp(car.Start, car.End, car.T);
+                float pitchDeg = 0f;
+                if (car.FollowsBridge)
+                {
+                    pos.y = SampleBridgeRoadY(pos.x, out float slopeGrad);
+                    pitchDeg = -Mathf.Atan(slopeGrad * (car.Dir * Mathf.Sign(car.End.x - car.Start.x))) * Mathf.Rad2Deg;
+                }
+                car.Root.position = pos;
+                if (fwd.sqrMagnitude > 0.001f)
+                {
+                    Quaternion yawRot = Quaternion.LookRotation(fwd, Vector3.up);
+                    car.Root.rotation = pitchDeg != 0f ? yawRot * Quaternion.Euler(pitchDeg, 0f, 0f) : yawRot;
+                }
+            }
+
+            if (doCull)
+            {
+                for (int i = 0; i < _parkedCars.Count; i++)
+                {
+                    Transform pt = _parkedCars[i];
+                    if (pt == null) continue;
+                    bool show = (playerPos - pt.position).sqrMagnitude <= 165f * 165f;
+                    if (pt.gameObject.activeSelf != show) pt.gameObject.SetActive(show);
+                }
+            }
+        }
+
+        private static float SampleBridgeRoadY(float x, out float slopeDyDx)
+        {
+            // Matches IstanbulSideExpansion Bosphorus Bridge: East ramp -555..-605 (0 -> 8.2), Center -605..-715 (8.2), West ramp -715..-765 (8.2 -> 0)
+            const float deckY = 8.42f;
+            if (x > -555f || x < -765f) { slopeDyDx = 0f; return 0.10f; }
+            if (x >= -605f)
+            {
+                float t = (-555f - x) / 50f;
+                slopeDyDx = -deckY / 50f;
+                return Mathf.Lerp(0.10f, deckY, t);
+            }
+            if (x >= -715f)
+            {
+                slopeDyDx = 0f;
+                return deckY;
+            }
+            float wt = (x - (-765f)) / 50f;
+            slopeDyDx = deckY / 50f;
+            return Mathf.Lerp(0.10f, deckY, wt);
         }
 
         // =====================================================================
@@ -465,6 +559,130 @@ namespace OurWorld.World
                     LineEn = c.en,
                     NextChatAt = Time.time + 2f + i * 0.5f
                 });
+            }
+        }
+
+        // =====================================================================
+        // 4. REAL ISTANBUL TRAFFIC CARS (DRIVING + PARKED) REUSING SULTANBEYLI CAR PREFAB
+        // =====================================================================
+        private void SpawnIstanbulTrafficAndParkedCars()
+        {
+            GameObject prefab = AmbientTrafficManager.Instance != null ? AmbientTrafficManager.Instance.TrafficVehiclePrefab : null;
+            if (prefab == null) return;
+
+            Transform trafficRoot = new GameObject("Istanbul_MovingTraffic").transform;
+            trafficRoot.SetParent(transform, false);
+
+            // 12 Moving Istanbul Cars across Anadolu Sahil Yolu, Avrupa Sahil Yolu, Bosphorus Bridge, Kadıköy, Beşiktaş & Sultanahmet!
+            (Vector3 a, Vector3 b, float t0, float speed, float dir, bool bridge)[] routes =
+            {
+                // Bosphorus Bridge & TEM Highway (East <-> West crossing!)
+                (new(-370f, 0.1f,  3.2f), new(-780f, 0.1f,  3.2f), 0.18f, 13.5f,  1f, true),
+                (new(-370f, 0.1f,  3.2f), new(-780f, 0.1f,  3.2f), 0.68f, 12.2f,  1f, true),
+                (new(-780f, 0.1f, -3.2f), new(-370f, 0.1f, -3.2f), 0.32f, 14.0f,  1f, true),
+                (new(-780f, 0.1f, -3.2f), new(-370f, 0.1f, -3.2f), 0.80f, 11.8f,  1f, true),
+                // Anadolu Sahil Yolu (Üsküdar <-> Kadıköy <-> Moda)
+                (new(-527f, 0.1f, -210f), new(-527f, 0.1f,  270f), 0.25f, 10.5f,  1f, false),
+                (new(-533f, 0.1f,  270f), new(-533f, 0.1f, -210f), 0.45f, 11.0f,  1f, false),
+                // Avrupa Sahil Yolu (Sultanahmet <-> Beşiktaş <-> Galata)
+                (new(-782f, 0.1f, -220f), new(-782f, 0.1f,  220f), 0.20f, 11.2f,  1f, false),
+                (new(-788f, 0.1f,  220f), new(-788f, 0.1f, -220f), 0.65f, 10.4f,  1f, false),
+                // Inner Istanbul Boulevards (Söğütlüçeşme, Barbaros, Kennedy Sahil, Tarlabaşı)
+                (new(-481f, 0.1f,   36f), new(-481f, 0.1f,  304f), 0.35f,  9.5f,  1f, false),
+                (new(-832f, 0.1f,   32f), new(-832f, 0.1f,  144f), 0.50f,  9.2f,  1f, false),
+                (new(-968f, 0.1f, -269f), new(-778f, 0.1f, -269f), 0.40f, 10.2f,  1f, false),
+                (new(-962f, 0.1f,   38f), new(-962f, 0.1f,  280f), 0.55f,  9.8f,  1f, false)
+            };
+
+            Color[] carPaints =
+            {
+                new(0.95f, 0.76f, 0.10f), // Istanbul Yellow Taxi!
+                new(0.88f, 0.90f, 0.92f), // Pearl White
+                new(0.18f, 0.22f, 0.28f), // Anthracite Grey
+                new(0.12f, 0.26f, 0.46f), // Deep Navy
+                new(0.62f, 0.14f, 0.16f), // Burgundy
+                new(0.68f, 0.72f, 0.76f)  // Metallic Silver
+            };
+
+            for (int i = 0; i < routes.Length; i++)
+            {
+                var r = routes[i];
+                GameObject carGo = Instantiate(prefab, trafficRoot);
+                carGo.name = $"IstanbulTrafficCar_{i:00}";
+                carGo.SetActive(true);
+                Rigidbody rb = carGo.GetComponent<Rigidbody>();
+                if (rb != null) { rb.isKinematic = true; rb.useGravity = false; }
+                Vector3 p = Vector3.Lerp(r.a, r.b, r.t0);
+                if (r.bridge) p.y = SampleBridgeRoadY(p.x, out _);
+                carGo.transform.position = p;
+                TintTrafficCarBody(carGo, carPaints[i % carPaints.Length]);
+
+                _trafficCars.Add(new MovingTrafficCar
+                {
+                    Root = carGo.transform,
+                    Start = r.a,
+                    End = r.b,
+                    T = r.t0,
+                    Speed = r.speed,
+                    Dir = r.dir,
+                    FollowsBridge = r.bridge
+                });
+            }
+
+            // 18 Parked Neighborhood Cars & Istanbul Yellow Taxis along Kadıköy, Moda, Üsküdar, Beşiktaş, Galata & Sultanahmet curbs!
+            Transform parkedRoot = new GameObject("Istanbul_ParkedCars").transform;
+            parkedRoot.SetParent(transform, false);
+            (Vector3 pos, float yaw)[] parkedSpots =
+            {
+                // Kadıköy & Moda
+                (new(-512f, 0.08f,  188f),   0f), (new(-512f, 0.08f,  232f), 180f),
+                (new(-489f, 0.08f,  112f),   0f), (new(-489f, 0.08f,  168f),   0f),
+                (new(-536f, 0.08f,  260f),   0f), (new(-536f, 0.08f,  290f), 180f),
+                // Üsküdar
+                (new(-524f, 0.08f, -142f), 180f), (new(-524f, 0.08f, -196f),   0f),
+                (new(-489f, 0.08f, -110f),   0f),
+                // Beşiktaş
+                (new(-792f, 0.08f,   82f),   0f), (new(-792f, 0.08f,  118f), 180f),
+                (new(-840f, 0.08f,   76f),   0f),
+                // Galata & Beyoğlu
+                (new(-818f, 0.08f,  188f),  90f), (new(-838f, 0.08f,  252f), -90f),
+                (new(-920f, 0.08f,  210f),   0f),
+                // Sultanahmet & Kapalıçarşı
+                (new(-818f, 0.08f, -188f), -90f), (new(-892f, 0.08f, -188f),  90f),
+                (new(-860f, 0.08f, -266f),  90f)
+            };
+
+            for (int i = 0; i < parkedSpots.Length; i++)
+            {
+                var sp = parkedSpots[i];
+                GameObject pc = Instantiate(prefab, parkedRoot);
+                pc.name = $"IstanbulParkedCar_{i:00}";
+                pc.SetActive(true);
+                Rigidbody rb = pc.GetComponent<Rigidbody>();
+                if (rb != null) Destroy(rb);
+                pc.transform.position = sp.pos;
+                pc.transform.rotation = Quaternion.Euler(0f, sp.yaw, 0f);
+                TintTrafficCarBody(pc, carPaints[(i + 2) % carPaints.Length]);
+                _parkedCars.Add(pc.transform);
+            }
+        }
+
+        private void TintTrafficCarBody(GameObject car, Color paint)
+        {
+            Renderer[] rends = car.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rends.Length; i++)
+            {
+                Renderer r = rends[i];
+                if (r == null) continue;
+                string n = r.name.ToLowerInvariant();
+                if (n.Contains("body") || n.Contains("chassis") || n.Contains("hood") || n.Contains("roof"))
+                {
+                    Material m = new Material(r.sharedMaterial);
+                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", paint);
+                    m.color = paint;
+                    r.sharedMaterial = m;
+                    _owned.Add(m);
+                }
             }
         }
 

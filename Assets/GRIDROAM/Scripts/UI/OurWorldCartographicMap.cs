@@ -216,10 +216,37 @@ namespace OurWorld.UI
             (float ax, float az, float bx, float bz, float w)[] istRoads =
             {
                 (-350f,    0f, -785f,    0f, 16f), // TEM + Bosphorus Bridge!
-                (-530f, -210f, -530f,  295f, 13f), // Anadolu Sahil Yolu (Üsküdar <-> Kadıköy <-> Moda)
-                (-785f, -230f, -785f,  230f, 15f), // Avrupa Sahil Yolu (Galata <-> Beşiktaş <-> Sultanahmet)
+                (-530f, -275f, -530f,  310f, 13f), // Anadolu Sahil Yolu (Üsküdar <-> Kadıköy <-> Moda)
+                (-785f, -275f, -785f,  288f, 15f), // Avrupa Sahil Yolu (Galata <-> Beşiktaş <-> Sultanahmet)
                 (-785f,  195f, -860f,  195f, 13f), // Galata Connector
-                (-785f, -195f, -942f, -195f, 13f)  // Sultanahmet -> Kapalıçarşı Connector
+                (-785f, -195f, -942f, -195f, 13f), // Sultanahmet -> Kapalıçarşı Connector
+                // Anadolu Yakası real city grid (Kadıköy, Moda, Üsküdar)
+                (-484f,   32f, -484f,  310f, 11f), // Söğütlüçeşme Cd.
+                (-508f,   32f, -508f,  175f,  9f), // Bahariye Cd.
+                (-508f,  238f, -508f,  310f,  9f), // Moda Cd.
+                (-484f, -275f, -484f,  -32f, 11f), // Doğancılar Cd.
+                (-508f, -275f, -508f,  -32f,  9f), // Hâkimiyeti Milliye Cd.
+                (-552f,   86f, -472f,   86f,  9f), // General Asım Gündüz Cd.
+                (-552f,  146f, -472f,  146f,  7f), // Caferağa Sk.
+                (-552f,  248f, -472f,  248f,  8f), // Mühürdar Cd.
+                (-532f,  306f, -472f,  306f,  7f), // Ferit Tek Sk.
+                (-552f,  -86f, -472f,  -86f,  9f), // Salacak Sahil Yolu
+                (-528f, -154f, -472f, -154f,  8f), // Ahmediye Cd.
+                (-552f, -236f, -472f, -236f,  7f), // Aziz Mahmud Hüdayi Sk.
+                // Avrupa Yakası real city grid (Beşiktaş, Galata/Beyoğlu, Sultanahmet, Kapalıçarşı)
+                (-835f,   28f, -835f,  148f, 12f), // Barbaros Blv.
+                (-890f,   28f, -890f,  148f,  9f), // Ihlamurdere Cd.
+                (-915f,  148f, -915f,  288f, 10f), // Meşrutiyet Cd.
+                (-965f,   32f, -965f,  288f, 12f), // Tarlabaşı Blv.
+                (-815f, -140f, -815f,  -30f, 11f), // Divanyolu Cd.
+                (-915f, -140f, -915f,  -30f, 10f), // Beyazıt Meydanı Cd.
+                (-978f, -278f, -978f,  -30f, 10f), // Nuruosmaniye Cd.
+                (-965f,   46f, -772f,   46f, 10f), // Çırağan Cd.
+                (-965f,  140f, -772f,  140f,  8f), // Sinanpaşa Sk.
+                (-965f,  258f, -772f,  258f,  9f), // Galip Dede Cd.
+                (-965f,  -46f, -772f,  -46f, 10f), // Karaköy Kemeraltı Cd.
+                (-978f, -118f, -772f, -118f,  9f), // Alemdar Cd.
+                (-978f, -272f, -772f, -272f, 11f)  // Kennedy Sahil Yolu
             };
             for (int i = 0; i < istRoads.Length; i++)
                 DrawRoadLineWorld(px, size, istRoads[i].ax, istRoads[i].az, istRoads[i].bx, istRoads[i].bz, istRoads[i].w + 3.6f, ColRoadCasing);
