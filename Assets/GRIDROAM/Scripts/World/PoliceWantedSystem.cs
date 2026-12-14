@@ -1272,9 +1272,9 @@ namespace OurWorld.World
                 // Tactical Police Vest + Reflective High-Vis Stripes + Duty Belt + Gold Chest Star + Shoulder Beacon + Crisp "POLİS" Patch!
                 CreateCarPart("PoliceGear_VestCore",  vestRoot.transform, Vector3.zero,                      new Vector3(0.39f, 0.38f, 0.27f), _officerUniformMat);
                 CreateCarPart("PoliceGear_StripeF1",  vestRoot.transform, new Vector3(0f, -0.07f,  0.140f),  new Vector3(0.38f, 0.042f, 0.014f), _blueLitMat);
-                CreateCarPart("PoliceGear_StripeF2",  vestRoot.transform, new Vector3(0f, -0.13f,  0.140f),  new Vector3(0.38f, 0.026f, 0.014f), _cruiserWhiteMat);
+                CreateCarPart("PoliceGear_StripeF2",  vestRoot.transform, new Vector3(0f, -0.13f,  0.140f),  new Vector3(0.38f, 0.026f, 0.014f), _bodyWhiteMat);
                 CreateCarPart("PoliceGear_StripeB1",  vestRoot.transform, new Vector3(0f, -0.07f, -0.140f),  new Vector3(0.38f, 0.042f, 0.014f), _blueLitMat);
-                CreateCarPart("PoliceGear_StripeB2",  vestRoot.transform, new Vector3(0f, -0.13f, -0.140f),  new Vector3(0.38f, 0.026f, 0.014f), _cruiserWhiteMat);
+                CreateCarPart("PoliceGear_StripeB2",  vestRoot.transform, new Vector3(0f, -0.13f, -0.140f),  new Vector3(0.38f, 0.026f, 0.014f), _bodyWhiteMat);
                 CreateCarPart("PoliceGear_DutyBelt",  vestRoot.transform, new Vector3(0f, -0.23f,  0f),      new Vector3(0.38f, 0.065f, 0.26f), _wheelDarkMat);
                 CreateCarPart("PoliceGear_BeltBuckle",vestRoot.transform, new Vector3(0f, -0.23f,  0.136f),  new Vector3(0.07f, 0.055f, 0.018f), _goldBadgeMat);
                 CreateCarPart("PoliceGear_GoldStar",  vestRoot.transform, new Vector3(-0.10f, 0.08f, 0.142f),new Vector3(0.062f, 0.062f, 0.016f), _goldBadgeMat);
