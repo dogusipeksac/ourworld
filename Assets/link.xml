@@ -1,0 +1,7 @@
+<linker>
+  <!-- Preserve OurWorld runtime & serialized types from IL2CPP managed stripping on iOS/Android -->
+  <assembly fullname="Assembly-CSharp" preserve="all"/>
+  <assembly fullname="UnityEngine.Purchasing" preserve="all"/>
+  <assembly fullname="UnityEngine.Purchasing.Stores" preserve="all"/>
+  <assembly fullname="UnityEngine.UnityWebRequestModule" preserve="all"/>
+</linker>

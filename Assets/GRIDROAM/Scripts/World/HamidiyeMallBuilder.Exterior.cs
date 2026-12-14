@@ -21,7 +21,8 @@ namespace OurWorld.World
             go.transform.SetParent(ext,false);
             _atlasMesh = mesh.Finish(go.name);
             go.AddComponent<MeshFilter>().sharedMesh = _atlasMesh;
-            var mat = new Material(Resources.Load<Shader>("AtlasExterior")) { name = "Atlas exterior" };
+            Shader sh = Resources.Load<Shader>("AtlasExterior") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var mat = new Material(sh) { name = "Atlas exterior" };
             _mats.Add(mat);
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = mat;

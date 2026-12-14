@@ -65,7 +65,8 @@ namespace OurWorld.World
             var go = new GameObject(label);
             go.transform.SetParent(transform,false);
             var mesh = batch.Finish(label);
-            var mat = new Material(Resources.Load<Shader>(surface ? "LakeSurface" : "LakeDetails")) { name = label };
+            Shader sh = Resources.Load<Shader>(surface ? "LakeSurface" : "LakeDetails") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var mat = new Material(sh) { name = label };
             if (texture) mat.SetTexture(surface ? "_Waves" : "_BaseMap",texture);
             owned.Add(mesh);
             owned.Add(mat);

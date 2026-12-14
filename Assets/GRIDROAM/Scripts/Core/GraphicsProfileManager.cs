@@ -44,6 +44,7 @@ namespace OurWorld.Core
         private int _frameCountAccum;
         private float _warmupRemaining = 12f;
         private int _preferredMobileFps = 60;
+        private float _lastLowMemCleanupTime = -60f;
         private readonly FrameTiming[] _frameTimings = new FrameTiming[1];
 
         public void ConfigureAssets(UniversalRenderPipelineAsset lowAsset, UniversalRenderPipelineAsset mediumAsset)
@@ -61,6 +62,31 @@ namespace OurWorld.Core
             }
 
             Instance = this;
+            Application.lowMemory += HandleLowMemoryWarning;
+        }
+
+        private void OnDestroy()
+        {
+            Application.lowMemory -= HandleLowMemoryWarning;
+            if (Instance == this) Instance = null;
+        }
+
+        /// <summary>
+        /// Responds to iOS/Android OS memory pressure (didReceiveMemoryWarning) before Jetsam/OOM kills the app:
+        /// steps down to Low graphics tier and frees unused assets + managed heap (throttled to 15s).
+        /// </summary>
+        private void HandleLowMemoryWarning()
+        {
+            if (CurrentTier != GraphicsTier.Low)
+            {
+                ApplyTierInternal(GraphicsTier.Low, persist: false, updatePreference: false);
+            }
+            if (Time.realtimeSinceStartup - _lastLowMemCleanupTime >= 15f)
+            {
+                _lastLowMemCleanupTime = Time.realtimeSinceStartup;
+                Resources.UnloadUnusedAssets();
+                GC.Collect();
+            }
         }
 
         private void Start()
@@ -76,9 +102,19 @@ namespace OurWorld.Core
             }
 
             int savedTier = SaveManager.Instance != null ? SaveManager.Instance.Data.graphicsTierIndex : (int)GraphicsTier.Medium;
-            if (Application.platform == RuntimePlatform.Android && PlayerPrefs.GetInt("OW_UserPickedTier", 0) == 0 && IsBudgetAndroidHardware())
+            bool userPicked = PlayerPrefs.GetInt("OW_UserPickedTier", 0) != 0;
+            if (!userPicked)
             {
-                savedTier = (int)GraphicsTier.Low;
+                if (Application.platform == RuntimePlatform.Android && IsBudgetAndroidHardware())
+                {
+                    savedTier = (int)GraphicsTier.Low;
+                }
+                else if (Application.platform == RuntimePlatform.IPhonePlayer &&
+                         SystemInfo.systemMemorySize > 0 && SystemInfo.systemMemorySize <= 4200)
+                {
+                    // Protect 3-4 GB RAM iPhones (iPhone 8/X/XR/11/12/13/SE) from iOS Jetsam OOM kills!
+                    savedTier = (int)GraphicsTier.Low;
+                }
             }
             UserPreferredTier = (GraphicsTier)Mathf.Clamp(savedTier, 0, 1);
             ApplyTier(UserPreferredTier, persist: false);
