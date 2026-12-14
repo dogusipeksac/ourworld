@@ -492,8 +492,8 @@ namespace OurWorld.World
             out List<BuildingDto> buildings,
             out List<StreetSignDto> signs)
         {
-            buildings = new List<BuildingDto>(240);
-            signs = new List<StreetSignDto>(32);
+            var bList = new List<BuildingDto>(240);
+            var sList = new List<StreetSignDto>(32);
 
             var istSegs = new List<RoadSegmentDto>(48);
             void AddRoad(string name, float x0, float z0, float x1, float z1, float width, int roadType)
@@ -503,7 +503,7 @@ namespace OurWorld.World
                     name = name, x0 = x0, z0 = z0, x1 = x1, z1 = z1,
                     width = width, isMajor = roadType <= 2, roadType = roadType
                 });
-                signs.Add(new StreetSignDto
+                sList.Add(new StreetSignDto
                 {
                     name = name,
                     x = (x0 + x1) * 0.5f + 4.5f,
@@ -605,9 +605,9 @@ namespace OurWorld.World
                 }
 
                 // Clear of already-placed Istanbul buildings
-                for (int i = 0; i < buildings.Count; i++)
+                for (int i = 0; i < bList.Count; i++)
                 {
-                    BuildingDto o = buildings[i];
+                    BuildingDto o = bList[i];
                     float minD = halfMax + Mathf.Max(o.w, o.d) * 0.5f + 1.8f;
                     float ddx = bx - o.x, ddz = bz - o.z;
                     if (ddx * ddx + ddz * ddz < minD * minD) return false;
@@ -642,7 +642,7 @@ namespace OurWorld.World
                         float bh = floors * 3.05f + 0.55f;
                         // Face toward the road
                         float faceYaw = streetYaw + (side > 0 ? -90f : 90f);
-                        buildings.Add(new BuildingDto
+                        bList.Add(new BuildingDto
                         {
                             x = bx,
                             z = bz,
@@ -658,6 +658,9 @@ namespace OurWorld.World
                     }
                 }
             }
+
+            buildings = bList;
+            signs = sList;
         }
 
         /// <summary>
