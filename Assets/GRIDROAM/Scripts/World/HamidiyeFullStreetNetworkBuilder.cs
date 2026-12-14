@@ -1562,39 +1562,58 @@ namespace OurWorld.World
             root.transform.SetParent(parent, false);
             root.transform.SetPositionAndRotation(new Vector3(sg.x, 0f, sg.z), Quaternion.Euler(0f, sg.yaw, 0f));
 
+            string labelText = sg.name.ToUpper(new System.Globalization.CultureInfo("tr-TR"));
+            int charCount = Mathf.Max(4, labelText.Length);
+            float plateW = Mathf.Clamp(charCount * 0.092f + 0.38f, 1.35f, 2.85f);
+            float plateH = 0.38f;
+
             // Slim dark-steel pole
             GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             pole.name = "Pole";
             pole.transform.SetParent(root.transform, false);
-            pole.transform.localPosition = new Vector3(0f, 1.55f, 0f);
-            pole.transform.localScale = new Vector3(0.08f, 1.55f, 0.08f);
+            pole.transform.localPosition = new Vector3(0f, 1.50f, 0f);
+            pole.transform.localScale = new Vector3(0.08f, 1.50f, 0.08f);
             Destroy(pole.GetComponent<Collider>());
             MeshRenderer pr = pole.GetComponent<MeshRenderer>();
             pr.sharedMaterial = _trimDarkMat;
             pr.shadowCastingMode = ShadowCastingMode.Off;
 
-            // Classic red Istanbul street plaque
+            // Crisp white İBB border frame behind the red plaque
+            GameObject frame = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            frame.name = "PlaqueFrame";
+            frame.transform.SetParent(root.transform, false);
+            frame.transform.localPosition = new Vector3(0f, 2.95f, 0f);
+            frame.transform.localScale = new Vector3(plateW + 0.07f, plateH + 0.06f, 0.065f);
+            Destroy(frame.GetComponent<Collider>());
+            MeshRenderer fr = frame.GetComponent<MeshRenderer>();
+            fr.sharedMaterial = _whiteTrimMat;
+            fr.shadowCastingMode = ShadowCastingMode.Off;
+
+            // Classic opaque red Istanbul street plaque (thick enough to cleanly depth-occlude opposite side text!)
             GameObject board = GameObject.CreatePrimitive(PrimitiveType.Cube);
             board.name = "Plaque";
             board.transform.SetParent(root.transform, false);
             board.transform.localPosition = new Vector3(0f, 2.95f, 0f);
-            board.transform.localScale = new Vector3(1.55f, 0.34f, 0.06f);
+            board.transform.localScale = new Vector3(plateW, plateH, 0.082f);
             Destroy(board.GetComponent<Collider>());
             MeshRenderer br = board.GetComponent<MeshRenderer>();
             br.sharedMaterial = _signRedMat;
             br.shadowCastingMode = ShadowCastingMode.Off;
 
-            // Double-sided crisp street name label
+            // Double-sided crisp Turkish street name labels (parented to root with uniform scale so text fits 100% inside plaque!)
+            float maxTextW = plateW - 0.24f;
+            float charSize = Mathf.Clamp(maxTextW / (charCount * 2.15f), 0.022f, 0.042f);
             for (int side = -1; side <= 1; side += 2)
             {
                 GameObject txtGo = new GameObject(side > 0 ? "LabelF" : "LabelB");
-                txtGo.transform.SetParent(board.transform, false);
-                txtGo.transform.localPosition = new Vector3(0f, 0f, side * 0.56f);
+                txtGo.transform.SetParent(root.transform, false);
+                txtGo.transform.localPosition = new Vector3(0f, 2.95f, side * 0.049f);
                 txtGo.transform.localRotation = side > 0 ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
-                txtGo.transform.localScale = new Vector3(0.045f, 0.21f, 1f);
+                txtGo.transform.localScale = Vector3.one;
                 TextMesh tm = txtGo.AddComponent<TextMesh>();
-                tm.text = sg.name.ToUpperInvariant();
-                tm.fontSize = 26;
+                tm.text = labelText;
+                tm.fontSize = 36;
+                tm.characterSize = charSize;
                 tm.fontStyle = FontStyle.Bold;
                 tm.alignment = TextAlignment.Center;
                 tm.anchor = TextAnchor.MiddleCenter;
