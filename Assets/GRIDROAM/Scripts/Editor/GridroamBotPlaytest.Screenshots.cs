@@ -179,8 +179,56 @@ namespace OurWorld.EditorTools
                 npcPos + new Vector3(5.5f, 2.6f, -5.8f),
                 npcPos + new Vector3(-1.5f, 1.3f, 0.8f), 52f, hideOverlayCanvas: true);
 
-            // 11. Night Istanbul Streetlamps + Neon Underglow Car
+            // 11. NEW ISTANBUL SIDE EXPANSION SHOTS (Bosphorus Bridge, Galata Tower, Sultanahmet Mosque & Maiden's Tower!)
+            // Teleport player to each district first & wait 0.9s so all distance-culled chunks, landmarks, shops & citizens activate!
+            PlayerModeController pmIst = PlayerModeController.Instance;
+            if (dayNight != null) dayNight.SetTimeOfDay(16.8f); // Golden-hour Bosphorus light!
+            yield return 0.4f;
+
+            // 11a. 15 Temmuz Şehitler (Bosphorus) Bridge + Shimmering Bosphorus + Şehir Hatları Ferry
+            if (pmIst != null && pmIst.FootController != null)
+                pmIst.FootController.TeleportTo(new Vector3(-565f, 0.25f, -45f), Quaternion.identity);
+            yield return 1.0f;
+            yield return CaptureCameraShot("live_bosphorus_bridge.png",
+                new Vector3(-562f, 21.5f, -64f),
+                new Vector3(-665f, 13.5f, 2f), 54f, hideOverlayCanvas: true);
+
+            // 11b. Maiden's Tower (Kız Kulesi) + Üsküdar Waterfront + Wavy Bosphorus
+            if (pmIst != null && pmIst.FootController != null)
+                pmIst.FootController.TeleportTo(new Vector3(-558f, 0.25f, -155f), Quaternion.identity);
+            yield return 1.0f;
+            yield return CaptureCameraShot("live_uskudar_maidens_tower.png",
+                new Vector3(-558f, 10.5f, -132f),
+                new Vector3(-625f, 7.2f, -170f), 50f, hideOverlayCanvas: true);
+
+            // 11c. Galata Tower + Nostalgic Red İstiklal Tramway + Beyoğlu Living Streets
+            if (pmIst != null && pmIst.FootController != null)
+                pmIst.FootController.TeleportTo(new Vector3(-835f, 0.25f, 165f), Quaternion.identity);
+            yield return 1.0f;
+            yield return CaptureCameraShot("live_galata_istiklal.png",
+                new Vector3(-818f, 13.5f, 146f),
+                new Vector3(-855f, 15.5f, 195f), 52f, hideOverlayCanvas: true);
+
+            // 11d. Sultanahmet Blue Mosque (6 Minarets) + Fountain Plaza
+            if (pmIst != null && pmIst.FootController != null)
+                pmIst.FootController.TeleportTo(new Vector3(-825f, 0.25f, -165f), Quaternion.identity);
+            yield return 1.0f;
+            yield return CaptureCameraShot("live_sultanahmet_mosque.png",
+                new Vector3(-810f, 13.8f, -144f),
+                new Vector3(-858f, 11.8f, -198f), 52f, hideOverlayCanvas: true);
+
+            // 11e. Night Bosphorus Bridge Lights + Neon Istanbul Night
             if (dayNight != null) dayNight.SetTimeOfDay(21.5f);
+            if (pmIst != null && pmIst.FootController != null)
+                pmIst.FootController.TeleportTo(new Vector3(-565f, 0.25f, -45f), Quaternion.identity);
+            yield return 1.1f;
+            yield return CaptureCameraShot("live_bosphorus_night.png",
+                new Vector3(-562f, 20.5f, -62f),
+                new Vector3(-665f, 13.0f, 2f), 54f, hideOverlayCanvas: true);
+
+            // Return to Selman Sokağı for night street shots
+            if (pmIst != null && pmIst.FootController != null)
+                pmIst.FootController.TeleportTo(new Vector3(-26f, 0.25f, 4f), Quaternion.identity);
             yield return 1.0f;
 
             yield return CaptureCameraShot("shot6_night_istanbul_lights.png",

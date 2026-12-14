@@ -594,9 +594,9 @@ def build_feature_graphic(lang="tr"):
     os.makedirs(OUT_FEATURE, exist_ok=True)
     w, h = 1024, 500
 
+    hero_bosphorus = load_and_grade_screenshot(os.path.join(RAW_DIR, "live_bosphorus_bridge.png"))
+    hero_galata = load_and_grade_screenshot(os.path.join(RAW_DIR, "live_galata_istiklal.png"))
     hero_drive = load_and_grade_screenshot(os.path.join(RAW_DIR, "shot2_selman_driving.png"))
-    hero_foot = load_and_grade_screenshot(os.path.join(RAW_DIR, "live_football_3v3.png"), crop_bottom_px=42)
-    hero_tennis = load_and_grade_screenshot(os.path.join(RAW_DIR, "live_tennis_1v1.png"), crop_bottom_px=42)
 
     fg = create_vibrant_backdrop(
         w, h,
@@ -604,7 +604,7 @@ def build_feature_graphic(lang="tr"):
         c_br=(8, 22, 54),
         glow_a=(36, 224, 212, 130),
         glow_b=(255, 184, 52, 128),
-        bg_shot=hero_drive,
+        bg_shot=hero_bosphorus,
         seed=777,
     )
 
@@ -618,10 +618,10 @@ def build_feature_graphic(lang="tr"):
             sc_px[x, y] = (6, 14, 34, a)
     fg = Image.alpha_composite(fg, scrim)
 
-    # Right side: Dynamic 3-shot fanned action showcase!
-    card_back_top = render_floating_screen(hero_foot, 255, 148, (66, 236, 152), 0.48).rotate(-6, resample=Image.Resampling.BICUBIC, expand=True)
-    card_back_bot = render_floating_screen(hero_tennis, 255, 148, (255, 186, 62), 0.48).rotate(6, resample=Image.Resampling.BICUBIC, expand=True)
-    card_front = render_floating_screen(hero_drive, 378, 218, (54, 228, 214), 0.64)
+    # Right side: Dynamic 3-shot fanned action showcase (Bosphorus Bridge + Galata Tower + Driving)!
+    card_back_top = render_floating_screen(hero_galata, 255, 148, (66, 236, 152), 0.48).rotate(-6, resample=Image.Resampling.BICUBIC, expand=True)
+    card_back_bot = render_floating_screen(hero_drive, 255, 148, (255, 186, 62), 0.48).rotate(6, resample=Image.Resampling.BICUBIC, expand=True)
+    card_front = render_floating_screen(hero_bosphorus, 378, 218, (54, 228, 214), 0.64)
 
     fg.paste(card_back_top, (w - card_back_top.size[0] - 12, 16), card_back_top)
     fg.paste(card_back_bot, (w - card_back_bot.size[0] - 14, h - card_back_bot.size[1] - 14), card_back_bot)
@@ -647,7 +647,7 @@ def build_feature_graphic(lang="tr"):
     draw.text((bx + (bw - btw) // 2 - bbb[0], by + (bh - bth) // 2 - bbb[1]), badge_txt, font=f_badge, fill=(116, 246, 234, 255))
 
     # Brand subtitle next to icon under badge
-    sub_small = "Our World · Istanbul" if is_en else "Our World · Hamidiye"
+    sub_small = "Our World · Istanbul" if is_en else "Bizim Dünyamız · İstanbul"
     f_small = get_font(FONT_MED_PATH, 19)
     draw_text_with_glow(draw, bx + 4, by + bh + 10, sub_small, f_small, (255, 206, 84, 255), sh_off=2)
 
@@ -705,12 +705,12 @@ POSTERS_TR = [
         "id": "01_open_world_landmark",
         "layout": "single",
         "show_icon": True,
-        "badge": "BİZİM DÜNYAMIZ • 3D AÇIK DÜNYA",
-        "title": "YAŞAYAN İSTANBUL'U KEŞFET",
+        "badge": "BİZİM DÜNYAMIZ • İKİ YAKALI İSTANBUL AÇIK DÜNYA",
+        "title": "BOĞAZ KÖPRÜSÜ & İSTANBUL'U KEŞFET",
         "highlight": "İSTANBUL'U",
-        "sub": "8 ana cadde, 38 hikâye görevi, çiftlik, banka, modifiye & özgür hayat!",
-        "chips": ["38 HİKÂYE GÖREVİ", "BANKA & EKONOMİ", "ÇEVRİMDIŞI & REKLAMSIZ"],
-        "raw": os.path.join(RAW_DIR, "shot2_selman_driving.png"),
+        "sub": "Boğaz Köprüsü, Galata, Sultanahmet, Kız Kulesi, Kadıköy & Sultanbeyli tek haritada!",
+        "chips": ["BOĞAZ KÖPRÜSÜ & VAPURLAR", "GALATA & SULTANAHMET", "ÜCRETSİZ & ÇEVRİMDIŞI"],
+        "raw": os.path.join(RAW_DIR, "live_bosphorus_bridge.png"),
         "c_tl": (14, 42, 108), "c_br": (8, 22, 54),
         "glow_a": (36, 228, 214, 138), "glow_b": (255, 188, 56, 132),
         "accent_rgb": (48, 232, 216), "accent2_rgb": (255, 204, 72),
@@ -719,11 +719,11 @@ POSTERS_TR = [
     {
         "id": "02_drive_and_explore",
         "layout": "single",
-        "badge": "NO:73 OTO GARAJ • STAGE 1-3 DYNO & MODİFİYE",
-        "title": "DETAYLI MODİFİYE & CANLI DYNO",
-        "highlight": "CANLI DYNO",
-        "sub": "Stage 1-3 motor, neon altı, cam filmi, basıklık & drift ayarı yap!",
-        "chips": ["STAGE 1-3 + DYNO", "NEON & CAM FİLMİ", "DRİFT + NİTRO"],
+        "badge": "HER ARABA SÜRÜLEBİLİR • STAGE 1-3 DYNO & MODİFİYE",
+        "title": "TÜM ARABALARI SÜR & MODİFİYE ET",
+        "highlight": "MODİFİYE ET",
+        "sub": "Trafikteki ve sokaktaki her arabaya bin, neon altı, cam filmi & drift ayarı yap!",
+        "chips": ["HER ARABA SÜRÜLEBİLİR", "STAGE 1-3 + DYNO", "DRİFT + NİTRO"],
         "raw": os.path.join(RAW_DIR, "live_driving_mobile.png"),
         "crop_bot": 44,
         "c_tl": (12, 46, 118), "c_br": (8, 18, 48),
@@ -734,15 +734,13 @@ POSTERS_TR = [
     {
         "id": "03_live_sports_5games",
         "layout": "dual",
-        "badge": "5 OYNANABİLİR SPOR • İSTEDİĞİN AN MAÇ",
-        "title": "HALI SAHA FUTBOL & TENİS",
-        "highlight": "FUTBOL & TENİS",
-        "sub": "3v3 halı sahada gol at, toprak kortta 1v1 tenis maçını kazan!",
-        "chips": ["3v3 HALI SAHA", "1v1 TOPRAK KORT TENİS", "5 CANLI SPOR"],
-        "front_raw": os.path.join(RAW_DIR, "live_football_3v3.png"),
-        "front_crop_bot": 42,
-        "back_raw": os.path.join(RAW_DIR, "live_tennis_1v1.png"),
-        "back_crop_bot": 42,
+        "badge": "GALATA KULESİ • SULTANAHMET & İSTİKLAL TRAMVAYI",
+        "title": "TARİHİ YARIMADA & BEYOĞLU",
+        "highlight": "BEYOĞLU",
+        "sub": "Galata Kulesi, 6 minareli Sultanahmet Camii, Kapalıçarşı & yaşayan dükkanlar!",
+        "chips": ["GALATA & İSTİKLAL", "SULTANAHMET CAMİİ", "KAPALIÇARŞI & KEDİLER"],
+        "front_raw": os.path.join(RAW_DIR, "live_galata_istiklal.png"),
+        "back_raw": os.path.join(RAW_DIR, "live_sultanahmet_mosque.png"),
         "c_tl": (10, 68, 56), "c_br": (8, 26, 36),
         "glow_a": (54, 240, 148, 138), "glow_b": (255, 162, 62, 126),
         "accent_rgb": (68, 242, 154), "accent2_rgb": (255, 196, 72),
@@ -751,13 +749,13 @@ POSTERS_TR = [
     {
         "id": "04_smart_npcs_38missions",
         "layout": "dual",
-        "badge": "5 KATLI ATLAS AVM • 38 GÖREV • SESLİ MAHALLE",
-        "title": "ATLAS AVM & YAŞAYAN ŞEHİR",
-        "highlight": "ATLAS AVM",
-        "sub": "5 katlı AVM'de alışveriş yap, 38 sesli hikâye görevini tamamla!",
-        "chips": ["5 KATLI ATLAS AVM", "38 HİKÂYE GÖREVİ", "10 TR & 6 EN SES"],
-        "front_raw": os.path.join(RAW_DIR, "live_atlas_avm.png"),
-        "back_raw": os.path.join(RAW_DIR, "live_selman_day.png"),
+        "badge": "ÜSKÜDAR KIZ KULESİ • 5 KATLI ATLAS AVM & 38 GÖREV",
+        "title": "KIZ KULESİ & YAŞAYAN SEMTLER",
+        "highlight": "KIZ KULESİ",
+        "sub": "Üsküdar sahilinde yüz, Kadıköy & Atlas AVM'de gez, 38 sesli hikâye görevini bitir!",
+        "chips": ["YÜZÜLEBİLİR BOĞAZ", "5 KATLI ATLAS AVM", "38 HİKÂYE GÖREVİ"],
+        "front_raw": os.path.join(RAW_DIR, "live_uskudar_maidens_tower.png"),
+        "back_raw": os.path.join(RAW_DIR, "live_atlas_avm.png"),
         "c_tl": (74, 42, 18), "c_br": (24, 16, 38),
         "glow_a": (255, 182, 58, 145), "glow_b": (48, 224, 206, 125),
         "accent_rgb": (255, 196, 68), "accent2_rgb": (62, 234, 214),
@@ -766,14 +764,14 @@ POSTERS_TR = [
     {
         "id": "05_basketball_volleyball_pool",
         "layout": "dual",
-        "badge": "SOKAK SPORLARI • 50M YÜZME & TRAMPLEN",
-        "title": "BASKETBOL, VOLEYBOL & HAVUZ",
-        "highlight": "BASKETBOL,",
-        "sub": "2v2 basketbolda şut at, voleybolda smaç vur, 50m yüzme yarışına çık!",
-        "chips": ["2v2 BASKETBOL", "2v2 VOLEYBOL", "50M YÜZME & DALIŞ"],
-        "front_raw": os.path.join(RAW_DIR, "live_basketball_2v2.png"),
+        "badge": "5 OYNANABİLİR SPOR • HALISAHA, TENİS & BASKETBOL",
+        "title": "FUTBOL, TENİS, BASKETBOL & HAVUZ",
+        "highlight": "FUTBOL, TENİS,",
+        "sub": "3v3 halı sahada gol at, 1v1 tenis oyna, basketbolda şut at & 50m yüzme yarışına çık!",
+        "chips": ["3v3 HALI SAHA", "1v1 TENİS & 2v2 BASKET", "50M YÜZME & DALIŞ"],
+        "front_raw": os.path.join(RAW_DIR, "live_football_3v3.png"),
         "front_crop_bot": 42,
-        "back_raw": os.path.join(RAW_DIR, "live_volleyball_2v2.png"),
+        "back_raw": os.path.join(RAW_DIR, "live_basketball_2v2.png"),
         "back_crop_bot": 42,
         "c_tl": (82, 34, 28), "c_br": (16, 24, 58),
         "glow_a": (255, 134, 58, 142), "glow_b": (52, 222, 232, 130),
@@ -813,12 +811,13 @@ POSTERS_TR = [
     {
         "id": "08_day_night_cycle",
         "layout": "dual",
-        "badge": "CANLI MENÜ • IŞIKLI İSTANBUL GECELERİ",
+        "badge": "IŞIKLI BOĞAZ GECELERİ • TÜRK POLİSİ & TAKİP",
         "title": "GÜNDÜZDEN GECE IŞIKLARINA",
         "highlight": "GECE IŞIKLARINA",
-        "sub": "İstediğin bölgeden başla, sokak lambalarıyla akşamları gez!",
-        "chips": ["BÖLGE SEÇ & BAŞLA", "GECE SOKAK LAMBALARI", "TOPLULUKLA BÜYÜR"],
-        "front_raw": os.path.join(RAW_DIR, "live_selman_day.png"),
+        "sub": "Gece ışıklandırılmış Boğaz Köprüsü'nden geç, sokak lambalarıyla İstanbul'u gez!",
+        "chips": ["GECE BOĞAZ KÖPRÜSÜ", "BÖLGE SEÇ & BAŞLA", "TOPLULUKLA BÜYÜR"],
+        "front_raw": os.path.join(RAW_DIR, "live_bosphorus_night.png"),
+        "front_night": True,
         "back_raw": os.path.join(RAW_DIR, "live_selman_night.png"),
         "back_night": True,
         "c_tl": (28, 22, 82), "c_br": (10, 14, 40),
@@ -833,12 +832,12 @@ POSTERS_EN = [
         "id": "01_open_world_landmark",
         "layout": "single",
         "show_icon": True,
-        "badge": "OUR WORLD • LIVING 3D OPEN WORLD",
-        "title": "EXPLORE A LIVING 3D CITY",
-        "highlight": "LIVING 3D",
-        "sub": "8 avenues, 38 story missions, farming, banking, tuning & total freedom!",
-        "chips": ["38 STORY MISSIONS", "BANK & ECONOMY", "OFFLINE & AD-FREE"],
-        "raw": os.path.join(RAW_DIR, "shot2_selman_driving.png"),
+        "badge": "OUR WORLD • TWO-CONTINENT ISTANBUL OPEN WORLD",
+        "title": "EXPLORE BOSPHORUS & ISTANBUL",
+        "highlight": "ISTANBUL",
+        "sub": "Drive across Bosphorus Bridge to Galata, Sultanahmet, Maiden's Tower & Kadıköy!",
+        "chips": ["BOSPHORUS BRIDGE & FERRIES", "GALATA & BLUE MOSQUE", "FREE & OFFLINE"],
+        "raw": os.path.join(RAW_DIR, "live_bosphorus_bridge.png"),
         "c_tl": (14, 42, 108), "c_br": (8, 22, 54),
         "glow_a": (36, 228, 214, 138), "glow_b": (255, 188, 56, 132),
         "accent_rgb": (48, 232, 216), "accent2_rgb": (255, 204, 72),
@@ -847,11 +846,11 @@ POSTERS_EN = [
     {
         "id": "02_drive_and_explore",
         "layout": "single",
-        "badge": "NO:73 AUTO GARAGE • STAGE 1-3 DYNO & TUNING",
-        "title": "DEEP CAR TUNING & LIVE DYNO",
-        "highlight": "LIVE DYNO",
-        "sub": "Upgrade Stage 1-3 engine, underglow neon, window tint, stance & drift!",
-        "chips": ["STAGE 1-3 + DYNO", "NEON & WINDOW TINT", "DRIFT + NITRO"],
+        "badge": "DRIVE ANY CAR • STAGE 1-3 DYNO & TUNING",
+        "title": "DRIVE EVERY CAR & TUNE IT",
+        "highlight": "TUNE IT",
+        "sub": "Hop into any car on the map, customize Stage 1-3 engine, neon, tint & drift!",
+        "chips": ["DRIVE ANY CAR", "STAGE 1-3 + DYNO", "DRIFT + NITRO"],
         "raw": os.path.join(RAW_DIR, "live_driving_mobile.png"),
         "crop_bot": 44,
         "c_tl": (12, 46, 118), "c_br": (8, 18, 48),
@@ -862,15 +861,13 @@ POSTERS_EN = [
     {
         "id": "03_live_sports_5games",
         "layout": "dual",
-        "badge": "5 PLAYABLE SPORTS • JUMP IN ANYTIME",
-        "title": "STREET FOOTBALL & TENNIS",
-        "highlight": "FOOTBALL & TENNIS",
-        "sub": "Score goals in 3v3 football & win rallies on the clay tennis court!",
-        "chips": ["3v3 STREET FOOTBALL", "1v1 CLAY TENNIS", "5 LIVE SPORTS"],
-        "front_raw": os.path.join(RAW_DIR, "live_football_3v3.png"),
-        "front_crop_bot": 42,
-        "back_raw": os.path.join(RAW_DIR, "live_tennis_1v1.png"),
-        "back_crop_bot": 42,
+        "badge": "GALATA TOWER • BLUE MOSQUE & ISTIKLAL TRAM",
+        "title": "HISTORIC PENINSULA & BEYOĞLU",
+        "highlight": "BEYOĞLU",
+        "sub": "Visit Galata Tower, 6-minaret Blue Mosque, Grand Bazaar & lively walk-in shops!",
+        "chips": ["GALATA & ISTIKLAL TRAM", "BLUE MOSQUE PLAZA", "GRAND BAZAAR & CATS"],
+        "front_raw": os.path.join(RAW_DIR, "live_galata_istiklal.png"),
+        "back_raw": os.path.join(RAW_DIR, "live_sultanahmet_mosque.png"),
         "c_tl": (10, 68, 56), "c_br": (8, 26, 36),
         "glow_a": (54, 240, 148, 138), "glow_b": (255, 162, 62, 126),
         "accent_rgb": (68, 242, 154), "accent2_rgb": (255, 196, 72),
@@ -879,13 +876,13 @@ POSTERS_EN = [
     {
         "id": "04_smart_npcs_38missions",
         "layout": "dual",
-        "badge": "5-STORY ATLAS MALL • 38 MISSIONS • VOICED CITY",
-        "title": "ATLAS MALL & LIVING CITY",
-        "highlight": "ATLAS MALL",
-        "sub": "Shop inside the 5-story mall & complete 38 voiced story missions!",
-        "chips": ["5-STORY ATLAS MALL", "38 STORY MISSIONS", "EN & TR VOICEOVER"],
-        "front_raw": os.path.join(RAW_DIR, "live_atlas_avm.png"),
-        "back_raw": os.path.join(RAW_DIR, "live_selman_day.png"),
+        "badge": "MAIDEN'S TOWER • 5-STORY ATLAS MALL & 38 MISSIONS",
+        "title": "MAIDEN'S TOWER & LIVING CITY",
+        "highlight": "MAIDEN'S TOWER",
+        "sub": "Swim the Bosphorus at Üsküdar, shop at 5-story Atlas Mall & play 38 story missions!",
+        "chips": ["SWIMMABLE BOSPHORUS", "5-STORY ATLAS MALL", "38 STORY MISSIONS"],
+        "front_raw": os.path.join(RAW_DIR, "live_uskudar_maidens_tower.png"),
+        "back_raw": os.path.join(RAW_DIR, "live_atlas_avm.png"),
         "c_tl": (74, 42, 18), "c_br": (24, 16, 38),
         "glow_a": (255, 182, 58, 145), "glow_b": (48, 224, 206, 125),
         "accent_rgb": (255, 196, 68), "accent2_rgb": (62, 234, 214),
@@ -894,14 +891,14 @@ POSTERS_EN = [
     {
         "id": "05_basketball_volleyball_pool",
         "layout": "dual",
-        "badge": "STREET COURTS • 50M SWIM & DIVING",
-        "title": "HOOPS, VOLLEYBALL & POOL",
-        "highlight": "HOOPS,",
-        "sub": "Drain 2v2 jump shots, spike volleyball winners & race 50m freestyle!",
-        "chips": ["2v2 BASKETBALL", "2v2 VOLLEYBALL", "50M SWIM & DIVING"],
-        "front_raw": os.path.join(RAW_DIR, "live_basketball_2v2.png"),
+        "badge": "5 PLAYABLE SPORTS • FOOTBALL, TENNIS & HOOPS",
+        "title": "FOOTBALL, TENNIS & HOOPS",
+        "highlight": "FOOTBALL, TENNIS",
+        "sub": "Score in 3v3 football, win clay tennis rallies, drain 2v2 hoops & race 50m swim!",
+        "chips": ["3v3 STREET FOOTBALL", "1v1 TENNIS & 2v2 HOOPS", "50M SWIM & DIVING"],
+        "front_raw": os.path.join(RAW_DIR, "live_football_3v3.png"),
         "front_crop_bot": 42,
-        "back_raw": os.path.join(RAW_DIR, "live_volleyball_2v2.png"),
+        "back_raw": os.path.join(RAW_DIR, "live_basketball_2v2.png"),
         "back_crop_bot": 42,
         "c_tl": (82, 34, 28), "c_br": (16, 24, 58),
         "glow_a": (255, 134, 58, 142), "glow_b": (52, 222, 232, 130),
@@ -941,12 +938,13 @@ POSTERS_EN = [
     {
         "id": "08_day_night_cycle",
         "layout": "dual",
-        "badge": "LIVING MENU • GLOWING NIGHT STREETS",
+        "badge": "GLOWING BOSPHORUS NIGHTS • POLICE CHASE",
         "title": "FROM SUNNY DAYS TO LIT NIGHTS",
         "highlight": "LIT NIGHTS",
-        "sub": "Start in any district & explore under glowing evening streetlamps!",
-        "chips": ["DISTRICT FAST-START", "NIGHT STREETLAMPS", "PLAYER IDEAS"],
-        "front_raw": os.path.join(RAW_DIR, "live_selman_day.png"),
+        "sub": "Cross the illuminated Bosphorus Bridge at night & explore glowing Istanbul avenues!",
+        "chips": ["NIGHT BOSPHORUS BRIDGE", "DISTRICT FAST-START", "PLAYER IDEAS"],
+        "front_raw": os.path.join(RAW_DIR, "live_bosphorus_night.png"),
+        "front_night": True,
         "back_raw": os.path.join(RAW_DIR, "live_selman_night.png"),
         "back_night": True,
         "c_tl": (28, 22, 82), "c_br": (10, 14, 40),
