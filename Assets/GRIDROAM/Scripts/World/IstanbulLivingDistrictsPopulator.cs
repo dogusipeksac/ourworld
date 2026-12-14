@@ -60,6 +60,7 @@ namespace OurWorld.World
 
         private Material _plasterMat;
         private Material _interiorTileMat;
+        private Material _roofTileMat;
         private Material _glassMat;
         private Material _darkFrameMat;
         private Material _litWindowMat;
@@ -170,22 +171,25 @@ namespace OurWorld.World
             _litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             _detailShader = Resources.Load<Shader>("LakeDetails") ?? _litShader;
 
-            _plasterMat      = MakeMat("MAT_IstShopPlaster", new Color(0.92f, 0.89f, 0.84f), 0.14f, "facade_plaster_weathered_albedo");
-            _interiorTileMat = MakeMat("MAT_IstShopTile",    new Color(0.90f, 0.91f, 0.93f), 0.38f, "hamidiye_concrete_slab_albedo");
-            _glassMat        = MakeMat("MAT_IstShopGlass",   new Color(0.18f, 0.34f, 0.44f, 0.72f), 0.90f, null);
-            _darkFrameMat    = MakeMat("MAT_IstShopFrame",   new Color(0.14f, 0.16f, 0.19f), 0.42f, null);
+            _plasterMat      = MakeMat("MAT_IstShopPlaster", new Color(0.92f, 0.89f, 0.84f), 0.16f, "facade_plaster_weathered_albedo", normalTex: "ph_plaster_normal", bumpScale: 0.45f);
+            _interiorTileMat = MakeMat("MAT_IstShopTile",    new Color(0.90f, 0.91f, 0.93f), 0.38f, "hamidiye_concrete_slab_albedo",   normalTex: "ph_plaster_normal", bumpScale: 0.30f);
+            _roofTileMat     = MakeMat("MAT_IstShopRoof",    new Color(0.72f, 0.36f, 0.24f), 0.24f, "ph_rooftiles_albedo",             normalTex: "ph_rooftiles_normal", bumpScale: 0.55f);
+            _glassMat        = MakeMat("MAT_IstShopGlass",   new Color(0.18f, 0.34f, 0.44f, 0.72f), 0.90f, null, metallic: 0.15f);
+            _darkFrameMat    = MakeMat("MAT_IstShopFrame",   new Color(0.16f, 0.18f, 0.21f), 0.46f, null, metallic: 0.35f);
             _litWindowMat    = MakeMat("MAT_IstLitWin",      new Color(1.00f, 0.90f, 0.66f), 0.20f, null, emit: 0.75f);
-            _atmBodyMat      = MakeMat("MAT_IstAtmBody",     new Color(0.08f, 0.24f, 0.48f), 0.50f, null);
+            _atmBodyMat      = MakeMat("MAT_IstAtmBody",     new Color(0.10f, 0.28f, 0.52f), 0.52f, "hamidiye_concrete_slab_albedo", metallic: 0.38f);
             _atmScreenMat    = MakeMat("MAT_IstAtmScreen",   new Color(0.22f, 0.92f, 0.78f), 0.20f, null, emit: 1.2f);
-            _woodMat         = MakeMat("MAT_IstShopWood",    new Color(0.64f, 0.44f, 0.26f), 0.25f, "ph_woodplanks_albedo");
+            _woodMat         = MakeMat("MAT_IstShopWood",    new Color(0.68f, 0.48f, 0.30f), 0.26f, "ph_woodplanks_albedo",            normalTex: "ph_woodplanks_normal", bumpScale: 0.45f);
         }
 
-        private Material MakeMat(string name, Color c, float smooth, string texName, float emit = 0f)
+        private Material MakeMat(string name, Color c, float smooth, string texName, float emit = 0f,
+            string normalTex = null, float bumpScale = 0.45f, float metallic = 0f)
         {
             var m = new Material(_litShader) { name = name };
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             m.color = c;
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
             if (emit > 0f && m.HasProperty("_EmissionColor"))
             {
                 m.EnableKeyword("_EMISSION");
@@ -198,6 +202,16 @@ namespace OurWorld.World
                 {
                     if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", t);
                     if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", t);
+                }
+            }
+            if (!string.IsNullOrEmpty(normalTex))
+            {
+                Texture2D n = Resources.Load<Texture2D>("OurWorldTheme/Textures/" + normalTex);
+                if (n != null && m.HasProperty("_BumpMap"))
+                {
+                    m.SetTexture("_BumpMap", n);
+                    if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", bumpScale);
+                    m.EnableKeyword("_NORMALMAP");
                 }
             }
             _owned.Add(m);
@@ -241,8 +255,8 @@ namespace OurWorld.World
             go.transform.position = s.Pos;
             go.transform.rotation = Quaternion.Euler(0f, s.Yaw, 0f);
 
-            Material brandMat = MakeMat($"MAT_{s.Id}_Brand", s.BrandColor, 0.30f, null);
-            Material facadeMat = MakeMat($"MAT_{s.Id}_Facade", s.FacadeColor, 0.14f, "facade_plaster_weathered_albedo");
+            Material brandMat = MakeMat($"MAT_{s.Id}_Brand", s.BrandColor, 0.26f, "fabric_linen_albedo");
+            Material facadeMat = MakeMat($"MAT_{s.Id}_Facade", s.FacadeColor, 0.16f, "facade_plaster_weathered_albedo", normalTex: "ph_plaster_normal", bumpScale: 0.45f);
 
             const float w = 11.0f, d = 9.0f, groundH = 4.0f;
 
@@ -268,7 +282,7 @@ namespace OurWorld.World
             int upperFloors = Mathf.Max(1, s.Floors - 1);
             float upperH = upperFloors * 3.1f;
             Box("UpperBlock", go.transform, new Vector3(0f, groundH + upperH * 0.5f, 0f), new Vector3(w + 0.1f, upperH, d + 0.1f), facadeMat, col: false);
-            Box("RoofCornice", go.transform, new Vector3(0f, groundH + upperH + 0.18f, 0f), new Vector3(w + 0.5f, 0.36f, d + 0.5f), _darkFrameMat, col: false);
+            Box("RoofCornice", go.transform, new Vector3(0f, groundH + upperH + 0.24f, 0f), new Vector3(w + 0.55f, 0.48f, d + 0.55f), _roofTileMat, col: false);
 
             for (int f = 0; f < upperFloors; f++)
             {

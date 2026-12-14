@@ -75,6 +75,9 @@ namespace OurWorld.World
         private Material _waterMat;
         private Material _detailWoodMat;
         private Material _detailStoneMat;
+        private Material _detailPlasterMat;
+        private Material _detailRoofMat;
+        private Material _detailFabricMat;
         private Material _detailPlainMat;
         private Shader _detailShader;
         private Shader _litShader;
@@ -182,19 +185,70 @@ namespace OurWorld.World
             _litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             _detailShader = Resources.Load<Shader>("LakeDetails") ?? _litShader;
 
-            _asphaltMat = MakeLitMat("MAT_OuterRingAsphalt", new Color(0.23f, 0.24f, 0.26f), 0.16f, "hamidiye_asphalt_albedo", new Vector2(20f, 2f));
-            _waterMat = MakeLitMat("MAT_PasakoyCoveWater", new Color(0.08f, 0.42f, 0.56f, 0.88f), 0.88f, null, Vector2.one);
-            if (_waterMat != null && _waterMat.HasProperty("_Metallic"))
+            _asphaltMat = MakeLitMat("MAT_OuterRingAsphalt", new Color(0.24f, 0.25f, 0.27f), 0.18f,
+                "hamidiye_asphalt_albedo", new Vector2(20f, 2f), "hamidiye_asphalt_normal", 0.55f);
+
+            // Realistic animated water shader (matching LakeScenery / BosphorusSurface quality)
+            Shader seaShader = Resources.Load<Shader>("BosphorusSurface");
+            if (seaShader != null)
             {
-                _waterMat.SetFloat("_Metallic", 0.15f);
+                _waterMat = new Material(seaShader) { name = "MAT_PasakoyCoveWater" };
+                _waterMat.SetTexture("_Waves", BuildWaveSlopes());
+                _owned.Add(_waterMat);
+            }
+            else
+            {
+                _waterMat = MakeLitMat("MAT_PasakoyCoveWater", new Color(0.05f, 0.24f, 0.34f, 0.94f), 0.88f, null, Vector2.one);
+                if (_waterMat != null && _waterMat.HasProperty("_Metallic"))
+                {
+                    _waterMat.SetFloat("_Metallic", 0.20f);
+                }
             }
 
-            _detailWoodMat  = MakeDetailMat("MAT_OuterWood",  "ph_woodplanks_albedo");
-            _detailStoneMat = MakeDetailMat("MAT_OuterStone", "ph_cobblestone_albedo");
-            _detailPlainMat = MakeDetailMat("MAT_OuterPlain", null);
+            _detailWoodMat    = MakeDetailMat("MAT_OuterWood",    "ph_woodplanks_albedo");
+            _detailStoneMat   = MakeDetailMat("MAT_OuterStone",   "ph_cobblestone_albedo");
+            _detailPlasterMat = MakeDetailMat("MAT_OuterPlaster", "facade_plaster_weathered_albedo");
+            _detailRoofMat    = MakeDetailMat("MAT_OuterRoof",    "ph_rooftiles_albedo");
+            _detailFabricMat  = MakeDetailMat("MAT_OuterFabric",  "fabric_linen_albedo");
+            _detailPlainMat   = MakeDetailMat("MAT_OuterPlain",   null);
         }
 
-        private Material MakeLitMat(string name, Color col, float smooth, string texName, Vector2 tiling)
+        private Texture2D BuildWaveSlopes()
+        {
+            const int size = 128;
+            var noise = new float[size * size];
+            var temp = new float[noise.Length];
+            var pixels = new Color32[noise.Length];
+            var random = new System.Random(2026);
+            for (int i = 0; i < noise.Length; i++) noise[i] = (float)random.NextDouble();
+            int At(int x, int y) => (y & (size - 1)) * size + (x & (size - 1));
+            for (int pass = 0; pass < 3; pass++)
+            {
+                for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                    temp[At(x, y)] = (noise[At(x - 1, y)] + 2f * noise[At(x, y)] + noise[At(x + 1, y)]) * 0.25f;
+                for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                    noise[At(x, y)] = (temp[At(x, y - 1)] + 2f * temp[At(x, y)] + temp[At(x, y + 1)]) * 0.25f;
+            }
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float a = noise[At(x + 1, y)] - noise[At(x - 1, y)];
+                float b = noise[At(x, y + 1)] - noise[At(x, y - 1)];
+                pixels[At(x, y)] = new Color(0.5f + a, 0.5f + 1.42f * b, 1f);
+            }
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, true, true);
+            tex.wrapMode = TextureWrapMode.Repeat;
+            tex.filterMode = FilterMode.Bilinear;
+            tex.SetPixels32(pixels);
+            tex.Apply(true, true);
+            _owned.Add(tex);
+            return tex;
+        }
+
+        private Material MakeLitMat(string name, Color col, float smooth, string texName, Vector2 tiling,
+            string normalTexName = null, float bumpScale = 0.5f)
         {
             var m = new Material(_litShader) { name = name };
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
@@ -207,6 +261,17 @@ namespace OurWorld.World
                 {
                     if (m.HasProperty("_BaseMap")) { m.SetTexture("_BaseMap", t); m.SetTextureScale("_BaseMap", tiling); }
                     if (m.HasProperty("_MainTex")) { m.SetTexture("_MainTex", t); m.SetTextureScale("_MainTex", tiling); }
+                }
+            }
+            if (!string.IsNullOrEmpty(normalTexName))
+            {
+                Texture2D n = Resources.Load<Texture2D>("OurWorldTheme/Textures/" + normalTexName);
+                if (n != null && m.HasProperty("_BumpMap"))
+                {
+                    m.SetTexture("_BumpMap", n);
+                    m.SetTextureScale("_BumpMap", tiling);
+                    if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", bumpScale);
+                    m.EnableKeyword("_NORMALMAP");
                 }
             }
             _owned.Add(m);
@@ -430,17 +495,19 @@ namespace OurWorld.World
             }
 
             // 4 Sanayi Oto Tamir / Modifiye Workshop Hangars along the North side of the circuit
+            var roofs = new SceneryMesh();
             for (int w = 0; w < 4; w++)
             {
                 Vector3 wp = c + new Vector3(-28f + w * 18.5f, 0f, 37f);
                 buildings.Box(wp + new Vector3(0f, 3.0f, 0f), new Vector3(15f, 6.0f, 10f), StoneCream);
-                buildings.Box(wp + new Vector3(0f, 6.15f, 0f), new Vector3(15.6f, 0.4f, 10.6f), (w % 2 == 0) ? TealAccent : RedAccent);
+                roofs.Box(wp + new Vector3(0f, 6.2f, 0f), new Vector3(15.6f, 0.45f, 10.6f), (w % 2 == 0) ? TealAccent : RedAccent);
                 detail.Box(wp + new Vector3(0f, 2.0f, -5.05f), new Vector3(5.8f, 4.0f, 0.16f), Steel);
                 AddSolid(root.transform, $"SanayiWorkshop_{w}", wp + new Vector3(0f, 3.0f, 0f), new Vector3(15f, 6.0f, 10f));
             }
 
             CommitMesh(root.transform, "Sanayi_Details", detail, _detailPlainMat);
-            CommitMesh(root.transform, "Sanayi_Buildings", buildings, _detailStoneMat);
+            CommitMesh(root.transform, "Sanayi_Buildings", buildings, _detailPlasterMat);
+            CommitMesh(root.transform, "Sanayi_Roofs", roofs, _detailRoofMat);
 
             // Interactive Drift / Speed Challenge Kiosk (un-culled)
             _driftStartTrigger = CreateKioskTrigger(
@@ -461,38 +528,54 @@ namespace OurWorld.World
             root.transform.SetParent(transform, false);
             _zones.Add(new CulledZone { Root = root, Center = c, CullDistSq = 200f * 200f });
 
-            // Shimmering turquoise cove water sheet
-            var water = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            water.name = "PasakoyCove_Water";
-            water.transform.SetParent(root.transform, false);
-            water.transform.position = c + new Vector3(-8f, 0.04f, -14f);
-            water.transform.localScale = new Vector3(72f, 0.08f, 44f);
-            var wr = water.GetComponent<MeshRenderer>();
-            wr.sharedMaterial = _waterMat;
-            wr.shadowCastingMode = ShadowCastingMode.Off;
-            Destroy(water.GetComponent<Collider>());
+            // Realistic animated cove water surface (BosphorusSurface.shader + dark seabed, matching LakeScenery quality)
+            var seabed = new SceneryMesh();
+            seabed.Box(c + new Vector3(-8f, -0.30f, -14f), new Vector3(73f, 0.16f, 45f), new Color(0.02f, 0.05f, 0.09f));
+            CommitMesh(root.transform, "PasakoyCove_Seabed", seabed, _detailPlainMat);
 
-            var wood = new SceneryMesh();
-            var stone = new SceneryMesh();
-            var accent = new SceneryMesh();
+            var waterMesh = new SceneryMesh();
+            const int wCols = 8, wRows = 6;
+            int[,] wGrid = new int[wCols + 1, wRows + 1];
+            Vector3 wCenter = c + new Vector3(-8f, 0.07f, -14f);
+            for (int ix = 0; ix <= wCols; ix++)
+            for (int iz = 0; iz <= wRows; iz++)
+            {
+                float wx = wCenter.x + Mathf.Lerp(-36f, 36f, ix / (float)wCols);
+                float wz = wCenter.z + Mathf.Lerp(-22f, 22f, iz / (float)wRows);
+                wGrid[ix, iz] = waterMesh.Point(new Vector3(wx, wCenter.y, wz), Color.white, new Vector2(ix / (float)wCols, iz / (float)wRows));
+            }
+            for (int ix = 0; ix < wCols; ix++)
+            for (int iz = 0; iz < wRows; iz++)
+                waterMesh.Quad(wGrid[ix, iz], wGrid[ix, iz + 1], wGrid[ix + 1, iz + 1], wGrid[ix + 1, iz]);
+            GameObject waterGo = CommitMesh(root.transform, "PasakoyCove_Water", waterMesh, _waterMat);
+            var wr = waterGo.GetComponent<MeshRenderer>();
+            if (wr != null) wr.receiveShadows = false;
 
-            // Wooden boardwalk promenade along north shore + fishing pier projecting over water
+            var wood    = new SceneryMesh();
+            var stone   = new SceneryMesh();
+            var plaster = new SceneryMesh();
+            var roof    = new SceneryMesh();
+            var fabric  = new SceneryMesh();
+            var accent  = new SceneryMesh();
+
+            // Stone cove retaining rim + Wooden boardwalk promenade along north shore + fishing pier projecting over water
+            stone.Box(c + new Vector3(-8f, 0.10f, 8.2f), new Vector3(75f, 0.28f, 1.4f), StoneCream);
             wood.Box(c + new Vector3(-8f, 0.18f, 11f), new Vector3(74f, 0.24f, 7.5f), WoodWarm);
             wood.Box(c + new Vector3(4f, 0.20f, -6f),  new Vector3(5.2f, 0.22f, 28f), WoodWarm);
             AddSolid(root.transform, "Boardwalk", c + new Vector3(-8f, 0.14f, 11f), new Vector3(74f, 0.28f, 7.5f));
             AddSolid(root.transform, "MarinaPier", c + new Vector3(4f, 0.16f, -6f),  new Vector3(5.2f, 0.28f, 28f));
 
-            // Iconic Red-and-White Lighthouse (Fener Kulesi) at East headland
+            // Iconic Red-and-White Weathered-Plaster Lighthouse (Fener Kulesi) at East headland
             Vector3 lh = c + new Vector3(24f, 0f, -6f);
             stone.Box(lh + new Vector3(0f, 0.6f, 0f), new Vector3(6.8f, 1.2f, 6.8f), StoneCream);
             for (int seg = 0; seg < 6; seg++)
             {
                 float r = Mathf.Lerp(2.1f, 1.25f, seg / 5f);
-                accent.Tube(lh + new Vector3(0f, 1.2f + seg * 1.9f, 0f), lh + new Vector3(0f, 3.1f + seg * 1.9f, 0f),
+                plaster.Tube(lh + new Vector3(0f, 1.2f + seg * 1.9f, 0f), lh + new Vector3(0f, 3.1f + seg * 1.9f, 0f),
                     r, (seg % 2 == 0) ? WhitePaint : RedAccent, 14);
             }
             accent.Box(lh + new Vector3(0f, 13.4f, 0f), new Vector3(2.8f, 1.4f, 2.8f), GoldGlow);
-            accent.Tube(lh + new Vector3(0f, 14.1f, 0f), lh + new Vector3(0f, 15.8f, 0f), 1.6f, RedAccent, 12);
+            roof.Tube(lh + new Vector3(0f, 14.1f, 0f), lh + new Vector3(0f, 15.8f, 0f), 1.6f, RedAccent, 12);
             AddSolid(root.transform, "LighthouseBase", lh + new Vector3(0f, 4f, 0f), new Vector3(5.6f, 8f, 5.6f));
 
             // Rotating beacon bar atop the lighthouse
@@ -504,28 +587,31 @@ namespace OurWorld.World
             CommitMesh(beaconGo.transform, "BeaconBeam", bm, _detailPlainMat);
             _lighthouseBeacon = beaconGo.transform;
 
-            // 3 Moored Sailboats in the cove
+            // 3 Moored Sailboats in the cove (wooden hulls + linen sails!)
             Vector3[] boats = { c + new Vector3(-22f, 0.12f, -12f), c + new Vector3(-8f, 0.12f, -20f), c + new Vector3(-30f, 0.12f, -22f) };
             for (int b = 0; b < boats.Length; b++)
             {
                 Vector3 bp = boats[b];
                 wood.Box(bp + new Vector3(0f, 0.28f, 0f), new Vector3(2.2f, 0.55f, 6.2f), WhitePaint);
                 accent.Box(bp + new Vector3(0f, 3.2f, 0f), new Vector3(0.12f, 5.6f, 0.12f), Steel);
-                accent.Box(bp + new Vector3(0.12f, 3.4f, 1.1f), new Vector3(0.08f, 4.2f, 2.4f), (b % 2 == 0) ? WhitePaint : TealAccent);
+                fabric.Box(bp + new Vector3(0.12f, 3.4f, 1.1f), new Vector3(0.08f, 4.2f, 2.4f), (b % 2 == 0) ? WhitePaint : TealAccent);
             }
 
-            // Seaside Tea Garden (Sahil Çay Bahçesi) with colorful parasols
+            // Seaside Tea Garden (Sahil Çay Bahçesi) with wooden tables & fabric parasols
             for (int t = 0; t < 4; t++)
             {
                 Vector3 tp = c + new Vector3(-24f + t * 8.5f, 0.30f, 11.2f);
                 wood.Box(tp + new Vector3(0f, 0.72f, 0f), new Vector3(1.5f, 0.10f, 1.5f), WoodDark);
                 accent.Box(tp + new Vector3(0f, 1.45f, 0f), new Vector3(0.10f, 2.7f, 0.10f), Iron);
-                accent.Box(tp + new Vector3(0f, 2.75f, 0f), new Vector3(2.8f, 0.18f, 2.8f), (t % 2 == 0) ? TealAccent : GoldGlow);
+                fabric.Box(tp + new Vector3(0f, 2.75f, 0f), new Vector3(2.8f, 0.18f, 2.8f), (t % 2 == 0) ? TealAccent : GoldGlow);
             }
 
-            CommitMesh(root.transform, "Pasakoy_Wood", wood, _detailWoodMat);
-            CommitMesh(root.transform, "Pasakoy_Stone", stone, _detailStoneMat);
-            CommitMesh(root.transform, "Pasakoy_Accents", accent, _detailPlainMat);
+            CommitMesh(root.transform, "Pasakoy_Wood",    wood,    _detailWoodMat);
+            CommitMesh(root.transform, "Pasakoy_Stone",   stone,   _detailStoneMat);
+            CommitMesh(root.transform, "Pasakoy_Plaster", plaster, _detailPlasterMat);
+            CommitMesh(root.transform, "Pasakoy_Roof",    roof,    _detailRoofMat);
+            CommitMesh(root.transform, "Pasakoy_Fabric",  fabric,  _detailFabricMat);
+            CommitMesh(root.transform, "Pasakoy_Accents", accent,  _detailPlainMat);
 
             // Interactive Sahil Çay & Simit Stand (un-culled)
             _marinaTeaTrigger = CreateKioskTrigger(
@@ -563,17 +649,21 @@ namespace OurWorld.World
             detail.Box(st + new Vector3(-5.6f, 7.4f, 0f), new Vector3(0.24f, 0.24f, 16.5f), GoldGlow);
             AddSolid(root.transform, "FestivalStage", st + new Vector3(0f, 0.55f, 0f), new Vector3(12f, 1.1f, 18f));
 
-            // 6 Colorful Striped Festival Canopy Stalls
+            // 6 Colorful Linen-Canopy Wooden Festival Stalls
+            var fairWood = new SceneryMesh();
+            var fairFabric = new SceneryMesh();
             Color[] tentColors = { RedAccent, TealAccent, GoldGlow, new Color(0.56f, 0.34f, 0.86f) };
             for (int i = 0; i < 6; i++)
             {
                 float x = -18f + (i % 3) * 11f;
                 float z = (i < 3) ? 16f : -16f;
                 Vector3 tp = c + new Vector3(x, 0.16f, z);
-                detail.Box(tp + new Vector3(0f, 0.55f, 0f), new Vector3(4.2f, 1.1f, 2.4f), WoodWarm);
-                detail.Box(tp + new Vector3(0f, 2.85f, 0f), new Vector3(4.8f, 0.38f, 3.2f), tentColors[i % tentColors.Length]);
+                fairWood.Box(tp + new Vector3(0f, 0.55f, 0f), new Vector3(4.2f, 1.1f, 2.4f), WoodWarm);
+                fairFabric.Box(tp + new Vector3(0f, 2.85f, 0f), new Vector3(4.8f, 0.38f, 3.2f), tentColors[i % tentColors.Length]);
                 AddSolid(root.transform, $"FairStall_{i}", tp + new Vector3(0f, 0.8f, 0f), new Vector3(4.2f, 1.6f, 2.4f));
             }
+            CommitMesh(root.transform, "YavuzFair_Wood", fairWood, _detailWoodMat);
+            CommitMesh(root.transform, "YavuzFair_Canopies", fairFabric, _detailFabricMat);
 
             // Iconic Spinning Ferris Wheel (Dönme Dolap) Landmark on the South-West edge!
             Vector3 fw = c + new Vector3(-16f, 0f, -2f);
@@ -632,7 +722,7 @@ namespace OurWorld.World
             go.transform.position = pos;
             go.transform.localScale = new Vector3(1.1f, 1.4f, 0.8f);
             var r = go.GetComponent<MeshRenderer>();
-            r.sharedMaterial = _detailPlainMat;
+            r.sharedMaterial = _detailWoodMat;
             r.shadowCastingMode = ShadowCastingMode.Off;
 
             var trig = go.AddComponent<InteractableTrigger>();

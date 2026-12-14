@@ -936,8 +936,22 @@ namespace OurWorld.World
             plaster.Box(ob + new Vector3(0f, 8.8f, 0f), new Vector3(1.5f, 13.2f, 1.5f), new Color(0.74f, 0.56f, 0.44f));
             AddSolid(root.transform, "DikilitasBase", ob + new Vector3(0f, 3f, 0f), new Vector3(3.6f, 6f, 3.6f));
 
-            // Ornamental Pool + Cypress Garden
-            detail.Box(c + new Vector3(18f, 0.34f, -14f), new Vector3(11f, 0.28f, 11f), TealAccent);
+            // Ornamental Animated Fountain Pool + Stone Rim + Cypress Garden
+            Vector3 poolC = c + new Vector3(18f, 0.24f, -14f);
+            stone.Box(poolC + new Vector3(0f, 0.22f,  5.6f), new Vector3(11.8f, 0.44f, 0.7f), StoneCream);
+            stone.Box(poolC + new Vector3(0f, 0.22f, -5.6f), new Vector3(11.8f, 0.44f, 0.7f), StoneCream);
+            stone.Box(poolC + new Vector3( 5.6f, 0.22f, 0f), new Vector3(0.7f, 0.44f, 10.6f), StoneCream);
+            stone.Box(poolC + new Vector3(-5.6f, 0.22f, 0f), new Vector3(0.7f, 0.44f, 10.6f), StoneCream);
+            var poolWater = new SceneryMesh();
+            int p0 = poolWater.Point(poolC + new Vector3(-5.3f, 0.34f, -5.3f), Color.white, new Vector2(0f, 0f));
+            int p1 = poolWater.Point(poolC + new Vector3(-5.3f, 0.34f,  5.3f), Color.white, new Vector2(0f, 1f));
+            int p2 = poolWater.Point(poolC + new Vector3( 5.3f, 0.34f,  5.3f), Color.white, new Vector2(1f, 1f));
+            int p3 = poolWater.Point(poolC + new Vector3( 5.3f, 0.34f, -5.3f), Color.white, new Vector2(1f, 0f));
+            poolWater.Quad(p0, p1, p2, p3);
+            GameObject poolGo = CommitMesh(root.transform, "Sultanahmet_FountainWater", poolWater, _bosphorusMat);
+            var pwr = poolGo.GetComponent<MeshRenderer>();
+            if (pwr != null) pwr.receiveShadows = false;
+
             for (int t = 0; t < 6; t++)
             {
                 Vector3 tp = c + new Vector3(28f, 0.24f, -24f + t * 9.5f);
@@ -1151,7 +1165,7 @@ namespace OurWorld.World
             go.transform.position = pos;
             go.transform.localScale = new Vector3(1.1f, 1.4f, 0.8f);
             var r = go.GetComponent<MeshRenderer>();
-            r.sharedMaterial = _detailPlainMat;
+            r.sharedMaterial = _detailWoodMat;
             r.shadowCastingMode = ShadowCastingMode.Off;
 
             var trig = go.AddComponent<InteractableTrigger>();
