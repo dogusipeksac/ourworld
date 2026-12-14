@@ -1050,12 +1050,33 @@ namespace OurWorld.UI
 
         private static bool TryResolveSafeLandingPosition(Vector3 rawTarget, bool forVehicle, out Vector3 safePos)
         {
-            Vector3 probe = new Vector3(Mathf.Clamp(rawTarget.x, -412f, 412f), 0.25f, Mathf.Clamp(rawTarget.z, -412f, 412f));
+            float minX = OurWorldCartographicMap.WorldMinX + 18f;
+            float maxX = OurWorldCartographicMap.WorldMaxX - 18f;
+            float minZ = OurWorldCartographicMap.WorldMinZ + 18f;
+            float maxZ = OurWorldCartographicMap.WorldMaxZ - 18f;
+            Vector3 probe = new Vector3(Mathf.Clamp(rawTarget.x, minX, maxX), 0.25f, Mathf.Clamp(rawTarget.z, minZ, maxZ));
 
             // Snap well-known enclosed/water footprints safely to their open entrances
             if (probe.x <= -166f && probe.x >= -226f && probe.z >= -46f && probe.z <= 46f)
             {
                 probe = new Vector3(-163.5f, 0.22f, 0f); // Sultanbeyli Lake Pier
+            }
+            else if (probe.x >= -430f && probe.x <= -358f && probe.z >= -416f && probe.z <= -372f)
+            {
+                probe = new Vector3(-394f, 0.32f, -368f); // Paşaköy Marina Boardwalk
+            }
+            else if (probe.x >= -746f && probe.x <= -574f && probe.z >= -442f && probe.z <= 442f)
+            {
+                // Bosphorus Strait: if targeting the Bosphorus Bridge (|Z| < 18), land on the bridge deck; else snap to nearest shore!
+                if (Mathf.Abs(probe.z) < 18f)
+                {
+                    probe = new Vector3(probe.x, 8.6f, 0f);
+                }
+                else
+                {
+                    float shoreX = probe.x > -660f ? -552f : -772f;
+                    probe = new Vector3(shoreX, 0.22f, Mathf.Clamp(probe.z, -260f, 285f));
+                }
             }
             else if (probe.x >= -135f && probe.x <= -97f && probe.z >= -52f && probe.z <= -16f)
             {
@@ -1074,7 +1095,8 @@ namespace OurWorld.UI
                 probe = new Vector3(236f, 0.22f, -138f); // Historic Aydos Castle Trailhead
             }
 
-            float[] radii = { 0f, 3.2f, 6.5f, 10.5f };
+            bool onBridge = probe.x >= -765f && probe.x <= -555f && Mathf.Abs(probe.z) < 12f;
+            float[] radii = { 0f, 3.2f, 6.5f, 10.5f, 16f };
             for (int rIdx = 0; rIdx < radii.Length; rIdx++)
             {
                 float rad = radii[rIdx];
@@ -1083,19 +1105,22 @@ namespace OurWorld.UI
                 {
                     float ang = (s / (float)samples) * Mathf.PI * 2f;
                     Vector3 cand = new Vector3(
-                        Mathf.Clamp(probe.x + Mathf.Cos(ang) * rad, -412f, 412f),
-                        0.25f,
-                        Mathf.Clamp(probe.z + Mathf.Sin(ang) * rad, -412f, 412f));
+                        Mathf.Clamp(probe.x + Mathf.Cos(ang) * rad, minX, maxX),
+                        probe.y,
+                        Mathf.Clamp(probe.z + Mathf.Sin(ang) * rad, minZ, maxZ));
 
-                    // Skip water interior
+                    // Skip water interiors (Sultanbeyli Lake, Paşaköy Cove, Bosphorus outside bridge)
                     if (cand.x <= -166f && cand.x >= -226f && cand.z >= -46f && cand.z <= 46f) continue;
+                    if (cand.x >= -430f && cand.x <= -358f && cand.z >= -416f && cand.z <= -372f) continue;
+                    if (!onBridge && cand.x >= -746f && cand.x <= -574f && cand.z >= -442f && cand.z <= 442f) continue;
 
-                    // Raycast down from sky: reject rooftops (y > 1.35m) so we never land on roofs or inside high geometry
-                    float groundY = 0.18f;
+                    // Raycast down from sky: reject rooftops (y > 1.55m unless landing on the elevated Bosphorus Bridge!)
+                    float groundY = onBridge ? 8.55f : 0.18f;
                     if (Physics.Raycast(new Vector3(cand.x, 32f, cand.z), Vector3.down, out RaycastHit hit, 36f,
                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                     {
-                        if (hit.point.y > 1.35f || hit.point.y < -0.4f) continue;
+                        float maxAllowedY = onBridge ? 9.2f : 1.55f;
+                        if (hit.point.y > maxAllowedY || hit.point.y < -0.4f) continue;
                         groundY = Mathf.Max(0.12f, hit.point.y + 0.08f);
                     }
 
