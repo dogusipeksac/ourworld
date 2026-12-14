@@ -157,6 +157,41 @@ namespace OurWorld.World
                     PlayerModeController.Instance.RefreshInteractablesCache();
                 }
             }
+
+            StartCoroutine(MakeAllWorldCarsDrivableRoutine());
+        }
+
+        private System.Collections.IEnumerator MakeAllWorldCarsDrivableRoutine()
+        {
+            yield return new WaitForSeconds(1.5f);
+            if (drivableReplacementPrefab == null) yield break;
+
+            int added = 0;
+            Transform[] all = FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            for (int i = 0; i < all.Length; i++)
+            {
+                Transform tr = all[i];
+                if (tr == null) continue;
+                string n = tr.name;
+                bool isCarRoot = n.IndexOf("ParkedCar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 n.IndexOf("MallCar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 n.IndexOf("StaticCar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 n.IndexOf("ValetCar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 n.IndexOf("ShowroomCar", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!isCarRoot) continue;
+                if (tr.GetComponentInParent<SedanVehicleController>() != null) continue;
+                if (tr.GetComponentInParent<InteractableTrigger>() != null) continue;
+                if (tr.GetComponentInChildren<Renderer>(true) == null) continue;
+
+                InteractableTrigger trig = tr.gameObject.AddComponent<InteractableTrigger>();
+                trig.Configure(InteractableKind.TownVehicle, $"world_car_{added:00}", "ui.btn.drive", 4.2f);
+                added++;
+            }
+
+            if (PlayerModeController.Instance != null)
+            {
+                PlayerModeController.Instance.RefreshInteractablesCache();
+            }
         }
 
         private void OnDestroy()
@@ -196,24 +231,43 @@ namespace OurWorld.World
                 }
             }
 
-            if (found == null)
-            {
-                return null;
-            }
+            bool isLoopTraffic = found != null;
+            Vector3 pos;
+            Quaternion rot;
+            Color? preservedPaint = null;
 
-            Vector3 pos = found.Go.transform.position;
-            Quaternion rot = found.Go.transform.rotation;
-
-            if (_pool != null)
+            if (isLoopTraffic)
             {
-                _pool.Release(found.Go);
+                pos = found.Go.transform.position;
+                rot = found.Go.transform.rotation;
+                if (_pool != null)
+                {
+                    _pool.Release(found.Go);
+                }
+                _activeAgents.RemoveAt(foundIdx);
             }
-            _activeAgents.RemoveAt(foundIdx);
+            else
+            {
+                // Universal support: convert ANY moving or parked car on the entire map (Istanbul traffic,
+                // parked neighborhood cars, yellow taxis, etc.) into a real WheelCollider drivable car!
+                Transform rootTr = trafficCarObj.transform;
+                InteractableTrigger existingTrig = trafficCarObj.GetComponentInParent<InteractableTrigger>();
+                if (existingTrig != null) rootTr = existingTrig.transform;
+
+                pos = rootTr.position;
+                rot = rootTr.rotation;
+                preservedPaint = TrySampleCarBodyColor(rootTr.gameObject);
+                Destroy(rootTr.gameObject);
+            }
 
             _hijackedCounter++;
             GameObject drivableGo = Instantiate(drivableReplacementPrefab, pos + Vector3.up * 0.14f, rot);
             drivableGo.name = $"HijackedTrafficCar_{_hijackedCounter:00}";
             drivableGo.SetActive(true);
+            if (preservedPaint.HasValue)
+            {
+                ApplyCarBodyColor(drivableGo, preservedPaint.Value);
+            }
 
             SedanVehicleController controller = drivableGo.GetComponent<SedanVehicleController>();
             InteractableTrigger trig = drivableGo.GetComponent<InteractableTrigger>();
@@ -221,7 +275,7 @@ namespace OurWorld.World
             {
                 trig = drivableGo.AddComponent<InteractableTrigger>();
             }
-            trig.Configure(InteractableKind.TownVehicle, $"traffic_car_{_hijackedCounter:00}", "ui.btn.drive", 4.1f);
+            trig.Configure(InteractableKind.TownVehicle, $"traffic_car_{_hijackedCounter:00}", "ui.btn.drive", 4.2f);
 
             if (PlayerModeController.Instance != null)
             {
@@ -231,21 +285,67 @@ namespace OurWorld.World
             // Real-world carjacking consequence: alarm chirp, witness panic & Zabıta theft report!
             bool en = LocalizationService.IsEnglish;
             RealWorldDetailsSystem.PlayCarAlarmChirp(pos, highTone: true);
-            NpcWorldAwareness.NotifyViolence(pos, pos, null);
-            NeighborhoodConsequenceSystem conseq = NeighborhoodConsequenceSystem.EnsureInstance();
-            conseq.PlayZabitaWhistle(0.62f);
-            conseq.ReportOffense(
-                NeighborhoodOffenseKind.CarTheft,
-                pos,
-                en ? "Stolen Traffic Car" : "Trafikten Alınan Araç",
-                repPenalty: 20,
-                immediateFineTl: 70,
-                heatDelta: 1.75f);
-            PlayerModeController.Instance?.RaiseStatusMessage(en
-                ? "🚨 You forcibly took a car from traffic! The driver reported you to Municipal Security (-70 ₺ · -20 Reputation)."
-                : "🚨 Trafikteki aracı zorla aldın! Sürücü zabıtayı aradı (-70 ₺ · -20 Saygınlık).");
+            if (isLoopTraffic)
+            {
+                NpcWorldAwareness.NotifyViolence(pos, pos, null);
+                NeighborhoodConsequenceSystem conseq = NeighborhoodConsequenceSystem.EnsureInstance();
+                conseq.PlayZabitaWhistle(0.62f);
+                conseq.ReportOffense(
+                    NeighborhoodOffenseKind.CarTheft,
+                    pos,
+                    en ? "Stolen Traffic Car" : "Trafikten Alınan Araç",
+                    repPenalty: 20,
+                    immediateFineTl: 70,
+                    heatDelta: 1.75f);
+                PlayerModeController.Instance?.RaiseStatusMessage(en
+                    ? "🚨 You forcibly took a car from traffic! The driver reported you to Municipal Security (-70 ₺ · -20 Reputation)."
+                    : "🚨 Trafikteki aracı zorla aldın! Sürücü zabıtayı aradı (-70 ₺ · -20 Saygınlık).");
+            }
+            else
+            {
+                PlayerModeController.Instance?.RaiseStatusMessage(en
+                    ? "🚗 Hopped into the car! Ready to drive."
+                    : "🚗 Araca bindin! Sürmeye hazırsın.");
+            }
 
             return controller;
+        }
+
+        private static Color? TrySampleCarBodyColor(GameObject car)
+        {
+            if (car == null) return null;
+            Renderer[] rends = car.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rends.Length; i++)
+            {
+                Renderer r = rends[i];
+                if (r == null || r.sharedMaterial == null) continue;
+                string n = r.name.ToLowerInvariant();
+                if (n.Contains("body") || n.Contains("chassis") || n.Contains("hood") || n.Contains("roof"))
+                {
+                    if (r.sharedMaterial.HasProperty("_BaseColor")) return r.sharedMaterial.GetColor("_BaseColor");
+                    return r.sharedMaterial.color;
+                }
+            }
+            return null;
+        }
+
+        private static void ApplyCarBodyColor(GameObject car, Color paint)
+        {
+            if (car == null) return;
+            Renderer[] rends = car.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rends.Length; i++)
+            {
+                Renderer r = rends[i];
+                if (r == null || r.sharedMaterial == null) continue;
+                string n = r.name.ToLowerInvariant();
+                if (n.Contains("body") || n.Contains("chassis") || n.Contains("hood") || n.Contains("roof"))
+                {
+                    Material m = new Material(r.sharedMaterial);
+                    if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", paint);
+                    m.color = paint;
+                    r.sharedMaterial = m;
+                }
+            }
         }
 
         private void HandleGraphicsTierChanged(GraphicsTier tier)

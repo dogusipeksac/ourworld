@@ -616,6 +616,7 @@ namespace OurWorld.World
                 if (r.bridge) p.y = SampleBridgeRoadY(p.x, out _);
                 carGo.transform.position = p;
                 TintTrafficCarBody(carGo, carPaints[i % carPaints.Length]);
+                EnsureDrivableTrigger(carGo, $"ist_traffic_car_{i:00}");
 
                 _trafficCars.Add(new MovingTrafficCar
                 {
@@ -663,8 +664,17 @@ namespace OurWorld.World
                 pc.transform.position = sp.pos;
                 pc.transform.rotation = Quaternion.Euler(0f, sp.yaw, 0f);
                 TintTrafficCarBody(pc, carPaints[(i + 2) % carPaints.Length]);
+                EnsureDrivableTrigger(pc, $"ist_parked_car_{i:00}");
                 _parkedCars.Add(pc.transform);
             }
+        }
+
+        private static void EnsureDrivableTrigger(GameObject carGo, string id)
+        {
+            if (carGo == null) return;
+            InteractableTrigger trig = carGo.GetComponent<InteractableTrigger>();
+            if (trig == null) trig = carGo.AddComponent<InteractableTrigger>();
+            trig.Configure(InteractableKind.TownVehicle, id, "ui.btn.drive", 4.2f);
         }
 
         private void TintTrafficCarBody(GameObject car, Color paint)
