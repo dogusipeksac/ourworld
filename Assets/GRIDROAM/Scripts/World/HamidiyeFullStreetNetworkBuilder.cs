@@ -351,7 +351,7 @@ namespace OurWorld.World
             bool lowTier = GraphicsProfileManager.Instance != null &&
                            GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
             bool isAndroid = Application.platform == RuntimePlatform.Android;
-            float maxDist = lowTier ? 280f : (isAndroid ? 360f : 520f);
+            float maxDist = isAndroid ? (lowTier ? 225f : 275f) : (lowTier ? 280f : 520f);
             float maxDistSq = maxDist * maxDist;
 
             for (int i = 0; i < _chunks.Count; i++)
@@ -1555,8 +1555,9 @@ namespace OurWorld.World
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = mat;
-            mr.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
-            mr.receiveShadows = true;
+            bool isAndroid = Application.platform == RuntimePlatform.Android;
+            mr.shadowCastingMode = (castShadows && !isAndroid) ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            mr.receiveShadows = !isAndroid;
         }
 
         private void BuildRedIstanbulStreetSign(Transform parent, StreetSignDto sg)

@@ -358,10 +358,44 @@ namespace OurWorld.World
             return true;
         }
 
+        private Renderer[] _catCullRends;
+        private bool _catFarCulled;
+
         private void Update()
         {
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
+
+            // Distance-cull far cats (>48m on Android, >68m elsewhere) so 20+ cats across Istanbul & Sultanbeyli cost 0 CPU/GPU!
+            PlayerModeController cullMode = PlayerModeController.Instance;
+            if (ActivePet != this && cullMode != null)
+            {
+                Vector3 pp = cullMode.ActiveWorldPosition;
+                Vector3 mp = transform.position;
+                float dx = mp.x - pp.x;
+                float dz = mp.z - pp.z;
+                float dSq = dx * dx + dz * dz;
+                float maxR = Application.platform == RuntimePlatform.Android ? 48f : 68f;
+                if (dSq > maxR * maxR)
+                {
+                    if (!_catFarCulled)
+                    {
+                        _catFarCulled = true;
+                        if (_catCullRends == null) _catCullRends = GetComponentsInChildren<Renderer>(true);
+                        for (int i = 0; i < _catCullRends.Length; i++)
+                            if (_catCullRends[i] != null) _catCullRends[i].enabled = false;
+                    }
+                    return;
+                }
+                if (_catFarCulled)
+                {
+                    _catFarCulled = false;
+                    if (_catCullRends != null)
+                        for (int i = 0; i < _catCullRends.Length; i++)
+                            if (_catCullRends[i] != null) _catCullRends[i].enabled = true;
+                }
+            }
+
             _stateTimer -= dt;
             if (_reactCooldown > 0f) _reactCooldown -= dt;
 

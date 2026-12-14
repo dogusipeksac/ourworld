@@ -63,11 +63,10 @@ namespace OurWorld.Player
             _mixRoot = mixRoot != null ? mixRoot : anim.transform;
             _animatorHandlesCrouchAndRoll = animatorHandlesCrouchAndRoll;
 
-            // Prevent premature SkinnedMeshRenderer / Animator frustum culling when crouching, praying Secde, or swimming!
-            if (_anim.cullingMode == AnimatorCullingMode.CullCompletely)
-            {
-                _anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
-            }
+            // Only the Player needs CullUpdateTransforms (for crouching, Secde prayer, swimming);
+            // ALL NPCs use CullCompletely so off-screen/behind-camera NPCs cost 0.00 ms of Mecanim & skinning on Android!
+            bool isPlayer = hum != null && hum.GetComponentInParent<PlayerFootController>() != null;
+            _anim.cullingMode = isPlayer ? AnimatorCullingMode.CullUpdateTransforms : AnimatorCullingMode.CullCompletely;
             SkinnedMeshRenderer[] smrs = _mixRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             for (int i = 0; i < smrs.Length; i++)
             {

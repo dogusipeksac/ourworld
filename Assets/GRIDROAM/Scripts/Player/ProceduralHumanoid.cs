@@ -847,8 +847,22 @@ namespace OurWorld.Player
             return PoseTickIntervalForDistance(Vector3.Distance(cam.transform.position, transform.position));
         }
 
+        private int _hasMixamoSkin = -1;
+
         private void LateUpdate()
         {
+            // Huge mobile CPU saver: Mixamo-skinned NPCs hide all procedural capsules and drive walk/idle via Mecanim,
+            // so skip rotating 18 hidden procedural bones every frame unless custom procedural retargeting/look-IK is active!
+            if (_isPlayerRig < 0) _isPlayerRig = GetComponentInParent<PlayerFootController>() != null ? 1 : 0;
+            if (_isPlayerRig == 0)
+            {
+                if (_hasMixamoSkin < 0) _hasMixamoSkin = GetComponent<MixamoNpcSkin>() != null ? 1 : 0;
+                if (_hasMixamoSkin == 1 && !AlwaysFullRatePose && !NeedsProceduralRetarget(false) && LookIkWeight <= 0.01f)
+                {
+                    return;
+                }
+            }
+
             float dt = Time.deltaTime;
             int interval = CurrentPoseTickInterval();
             if (interval > 1)

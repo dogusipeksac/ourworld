@@ -787,13 +787,13 @@ namespace OurWorld.World
                     {
                         nextPos.y = Mathf.Lerp(nextPos.y, groundY + 0.04f, 1f - Mathf.Exp(-14f * dt));
                     }
-                    // Final solid-wall overlap guard (ignoring self, player & pedestrians) so cruiser never enters a building footprint
+                    // Final solid-wall overlap guard (0-GC NonAlloc, ignoring self, player & pedestrians)
                     bool overlapsSolid = false;
-                    Collider[] ovCols = Physics.OverlapBox(nextPos + Vector3.up * 1.15f, new Vector3(0.80f, 0.38f, 1.78f),
-                        tr.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-                    for (int oi = 0; oi < ovCols.Length; oi++)
+                    int ovCount = Physics.OverlapBoxNonAlloc(nextPos + Vector3.up * 1.15f, new Vector3(0.80f, 0.38f, 1.78f),
+                        SharedOverlapCols, tr.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    for (int oi = 0; oi < ovCount; oi++)
                     {
-                        Collider oc = ovCols[oi];
+                        Collider oc = SharedOverlapCols[oi];
                         if (oc == null || oc.transform.IsChildOf(tr)) continue;
                         if (oc.GetComponentInParent<PlayerFootController>() != null) continue;
                         if (oc.GetComponentInParent<TownPedestrian>() != null) continue;
@@ -847,15 +847,18 @@ namespace OurWorld.World
             }
         }
 
+        private static readonly RaycastHit[] SharedGroundHits = new RaycastHit[12];
+        private static readonly Collider[] SharedOverlapCols = new Collider[12];
+
         private static bool TrySampleRoadGroundY(Vector3 worldPos, out float groundY)
         {
-            RaycastHit[] hits = Physics.RaycastAll(new Vector3(worldPos.x, 12f, worldPos.z), Vector3.down, 18f,
+            int hitCount = Physics.RaycastNonAlloc(new Vector3(worldPos.x, 12f, worldPos.z), Vector3.down, SharedGroundHits, 18f,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             float bestY = float.MinValue;
             bool found = false;
-            for (int i = 0; i < hits.Length; i++)
+            for (int i = 0; i < hitCount; i++)
             {
-                RaycastHit h = hits[i];
+                RaycastHit h = SharedGroundHits[i];
                 if (h.normal.y < 0.78f) continue;
                 // Strictly accept street/sidewalk/plaza ground (0..0.60m), NEVER car roofs, awnings, or building tops!
                 if (h.point.y < -0.35f || h.point.y > 0.60f) continue;

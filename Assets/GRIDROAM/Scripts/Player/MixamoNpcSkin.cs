@@ -423,7 +423,7 @@ namespace OurWorld.Player
                 ApplyVisibility(true, force: true);
             }
 
-            // Distance-throttle Animator evaluation beyond 72m while keeping the Mixamo mesh visible!
+            // Distance-throttle Animator evaluation (42m/52m on Android, 72m elsewhere) while keeping the Mixamo mesh visible!
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null)
             {
@@ -431,7 +431,11 @@ namespace OurWorld.Player
                 Vector3 mp = transform.position;
                 float dx = mp.x - fp.x;
                 float dz = mp.z - fp.z;
-                bool near = (dx * dx + dz * dz) <= ActiveAnimDistSq;
+                bool isAnd = Application.platform == RuntimePlatform.Android;
+                bool isLow = OurWorld.Core.GraphicsProfileManager.Instance != null &&
+                             OurWorld.Core.GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
+                float animR = isAnd ? (isLow ? 42f : 52f) : (isLow ? 56f : 72f);
+                bool near = (dx * dx + dz * dz) <= (animR * animR);
                 if (_anim.enabled != near) _anim.enabled = near;
                 if (_retargeter != null && _retargeter.enabled != near) _retargeter.enabled = near;
                 if (!near) return;

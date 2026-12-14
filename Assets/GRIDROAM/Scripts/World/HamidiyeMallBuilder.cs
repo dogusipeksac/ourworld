@@ -59,6 +59,8 @@ namespace OurWorld.World
         private Material _brandYellow;  // TeknoCell / Tavuk Diyarı
 
         private Transform _fountainSpinner;
+        private GameObject _exteriorRootGo;
+        private float _exteriorCullTimer;
         private MallElevatorController _elevator;
         private HamidiyeMallInteractionHandler _handler;
         private Vector3 _cinemaSeatWorldPos;
@@ -90,7 +92,8 @@ namespace OurWorld.World
             transform.position = MallCenter;
             BuildMaterials();
 
-            Transform exteriorRoot = new GameObject("AVM_ExteriorAndParking").transform;
+            _exteriorRootGo = new GameObject("AVM_ExteriorAndParking");
+            Transform exteriorRoot = _exteriorRootGo.transform;
             exteriorRoot.SetParent(transform, false);
 
             GameObject interiorGo = new GameObject("AVM_InteriorFloorsAndShops");
@@ -126,6 +129,25 @@ namespace OurWorld.World
             }
             WorldPlacementValidator.AuditBuilt("HamidiyeMall", transform);
             StartCoroutine(ClearTreesInsideMallParkingRoutine());
+        }
+
+        private void Update()
+        {
+            if (_exteriorRootGo == null) return;
+            _exteriorCullTimer -= Time.unscaledDeltaTime;
+            if (_exteriorCullTimer > 0f) return;
+            _exteriorCullTimer = 0.65f;
+
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode == null) return;
+            Vector3 p = mode.ActiveWorldPosition;
+            float dx = p.x - MallCenter.x;
+            float dz = p.z - MallCenter.z;
+            bool isAnd = Application.platform == RuntimePlatform.Android;
+            bool isLow = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
+            float cullR = isAnd ? (isLow ? 195f : 245f) : 360f;
+            bool show = (dx * dx + dz * dz) <= (cullR * cullR);
+            if (_exteriorRootGo.activeSelf != show) _exteriorRootGo.SetActive(show);
         }
 
         private System.Collections.IEnumerator ClearTreesInsideMallParkingRoutine()

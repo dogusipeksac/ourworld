@@ -26,7 +26,7 @@ namespace OurWorld.Core
         [SerializeField] private UniversalRenderPipelineAsset mediumPipelineAsset;
 
         [Header("Runtime Overrides")]
-        [SerializeField] private int mobileTargetFps = 30;
+        [SerializeField] private int mobileTargetFps = 60;
         [SerializeField] private int editorTargetFps = 60;
         [SerializeField] private float lowRenderScale = 0.75f;
         [SerializeField] private float lowShadowDistance = 26f;
@@ -94,7 +94,10 @@ namespace OurWorld.Core
             QualitySettings.vSyncCount = 0;
             bool isMobileDevice = Application.platform == RuntimePlatform.Android ||
                                   Application.platform == RuntimePlatform.IPhonePlayer;
-            _preferredMobileFps = mobileTargetFps;
+            // Override legacy scene-serialized 30 FPS cap so modern Android & iOS phones run at smooth 60 FPS
+            // (budget Android hardware <=4.5 GB RAM targets 45 FPS, and thermal guard still steps down to 30 FPS if hot).
+            bool budgetAndroid = Application.platform == RuntimePlatform.Android && IsBudgetAndroidHardware();
+            _preferredMobileFps = budgetAndroid ? 45 : Mathf.Max(60, mobileTargetFps);
             Application.targetFrameRate = isMobileDevice ? _preferredMobileFps : editorTargetFps;
             if (isMobileDevice)
             {
@@ -239,11 +242,11 @@ namespace OurWorld.Core
             bool isMobile = isAndroid || isIos;
 
             float effRenderScale = isLow
-                ? (isAndroid ? 0.68f : lowRenderScale)
-                : (isAndroid ? 0.78f : (isIos ? Mathf.Min(mediumRenderScale, 0.90f) : mediumRenderScale));
+                ? (isAndroid ? 0.65f : lowRenderScale)
+                : (isAndroid ? 0.75f : (isIos ? Mathf.Min(mediumRenderScale, 0.90f) : mediumRenderScale));
             float effShadowDist = isLow
-                ? (isAndroid ? 18f : lowShadowDistance)
-                : (isAndroid ? 26f : (isIos ? Mathf.Min(mediumShadowDistance, 36f) : mediumShadowDistance));
+                ? (isAndroid ? 14f : lowShadowDistance)
+                : (isAndroid ? 22f : (isIos ? Mathf.Min(mediumShadowDistance, 36f) : mediumShadowDistance));
 
             UniversalRenderPipelineAsset targetAsset = isLow ? lowPipelineAsset : mediumPipelineAsset;
             UniversalRenderPipelineAsset activeUrp = targetAsset != null
@@ -294,7 +297,7 @@ namespace OurWorld.Core
             if (mainCam != null)
             {
                 float targetFarClip = isMobile
-                    ? (isAndroid ? (isLow ? 210f : 310f) : (isLow ? 280f : 560f))
+                    ? (isAndroid ? (isLow ? 185f : 265f) : (isLow ? 280f : 560f))
                     : 960f;
                 mainCam.farClipPlane = targetFarClip;
 

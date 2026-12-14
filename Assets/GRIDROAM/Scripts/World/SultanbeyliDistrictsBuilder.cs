@@ -94,6 +94,7 @@ namespace OurWorld.World
         private readonly List<Texture2D> _textures = new List<Texture2D>(24);
         private readonly List<Transform> _flags = new List<Transform>(10);
         private readonly List<Transform> _fountainJets = new List<Transform>(8);
+        private readonly List<(GameObject root, Vector3 center)> _culledDistrictRoots = new List<(GameObject, Vector3)>(8);
 
         // Shared PBR materials
         private Material _asphaltMat;
@@ -166,13 +167,20 @@ namespace OurWorld.World
             // Connect Hamidiye cleanly to all 6 surrounding neighborhoods with drivable roads
             BuildConnectingBoulevardNetwork(worldRoot);
 
-            // Build all 6 authentic Sultanbeyli districts!
-            BuildAbdurrahmangaziDistrict(worldRoot);
-            BuildMehmetAkifDistrict(worldRoot);
-            BuildHasanpasaDistrict(worldRoot);
-            BuildBattalgaziDistrict(worldRoot);
-            BuildMimarSinanDistrict(worldRoot);
-            BuildTurgutReisAndAydosCastleDistrict(worldRoot);
+            // Build all 6 authentic Sultanbeyli districts under distance-culled roots for 60 FPS Android performance!
+            Transform MakeDistRoot(string name, Vector3 center)
+            {
+                GameObject dGo = new GameObject(name);
+                dGo.transform.SetParent(worldRoot, false);
+                _culledDistrictRoots.Add((dGo, center));
+                return dGo.transform;
+            }
+            BuildAbdurrahmangaziDistrict(MakeDistRoot("Dist_Abdurrahmangazi", new Vector3( 180f, 0f,  195f)));
+            BuildMehmetAkifDistrict(MakeDistRoot("Dist_MehmetAkif",           new Vector3(  -6f, 0f,  285f)));
+            BuildHasanpasaDistrict(MakeDistRoot("Dist_Hasanpasa",             new Vector3(-185f, 0f,  195f)));
+            BuildBattalgaziDistrict(MakeDistRoot("Dist_Battalgazi",           new Vector3(-185f, 0f, -185f)));
+            BuildMimarSinanDistrict(MakeDistRoot("Dist_MimarSinan",           new Vector3( -52f, 0f, -282f)));
+            BuildTurgutReisAndAydosCastleDistrict(MakeDistRoot("Dist_TurgutReis", new Vector3( 238f, 0f, -138f)));
             BuildDistrictHeroBlenderProps(worldRoot);
 
             if (PlayerModeController.Instance != null)
@@ -210,35 +218,50 @@ namespace OurWorld.World
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
-            // Animate waving Turkish flags synced with real wind strength
+            // Animate waving Turkish flags synced with real wind strength (only active visible districts!)
             float wind = 0.6f + IstanbulLivingSoundscape.WindStrength01 * 1.4f;
             for (int i = 0; i < _flags.Count; i++)
             {
                 Transform f = _flags[i];
-                if (f == null) continue;
+                if (f == null || !f.gameObject.activeInHierarchy) continue;
                 float sway = Mathf.Sin(Time.time * (2.8f + wind) + i * 1.3f) * (8f * wind);
                 f.localRotation = Quaternion.Euler(0f, sway, Mathf.Sin(Time.time * 4.2f + i) * 3f);
             }
 
-            // Animate plaza fountain water jets softly
+            // Animate plaza fountain water jets softly (only active visible districts!)
             for (int i = 0; i < _fountainJets.Count; i++)
             {
                 Transform j = _fountainJets[i];
-                if (j == null) continue;
+                if (j == null || !j.gameObject.activeInHierarchy) continue;
                 Vector3 sc = j.localScale;
                 sc.y = 1.05f + Mathf.Sin(Time.time * 4.6f + i * 1.1f) * 0.16f;
                 j.localScale = sc;
             }
 
-            // Live GTA/Forza-style Neighborhood Transition Banner Tracker
+            // Live GTA/Forza-style Neighborhood Transition Banner Tracker + Per-District Distance Culling
             _districtCheckTimer -= dt;
             if (_districtCheckTimer > 0f) return;
             _districtCheckTimer = 0.65f;
 
             PlayerModeController mode = PlayerModeController.Instance;
-            if (mode == null || mode.IsModalLocked) return;
-
+            if (mode == null) return;
             Vector3 p = mode.ActiveWorldPosition;
+
+            bool isAnd = Application.platform == RuntimePlatform.Android;
+            bool isLow = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
+            float distCullR = isAnd ? (isLow ? 185f : 235f) : 350f;
+            float distCullSq = distCullR * distCullR;
+            for (int i = 0; i < _culledDistrictRoots.Count; i++)
+            {
+                var d = _culledDistrictRoots[i];
+                if (d.root == null) continue;
+                float dx = p.x - d.center.x;
+                float dz = p.z - d.center.z;
+                bool show = (dx * dx + dz * dz) <= distCullSq;
+                if (d.root.activeSelf != show) d.root.SetActive(show);
+            }
+
+            if (mode.IsModalLocked) return;
             string detected = ResolveDistrictAt(p, out DistrictZone matched);
             if (!string.IsNullOrEmpty(detected) && detected != _currentDistrictId)
             {

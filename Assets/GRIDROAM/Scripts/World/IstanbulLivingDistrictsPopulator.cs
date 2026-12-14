@@ -63,10 +63,12 @@ namespace OurWorld.World
             public bool FollowsBridge;
         }
 
-        private readonly Dictionary<InteractableTrigger, ShopSpec> _shopCounters = new(12);
-        private readonly List<StrollingNpc> _npcs = new(16);
+        private readonly Dictionary<InteractableTrigger, ShopSpec> _shopCounters = new(24);
+        private readonly List<StrollingNpc> _npcs = new(32);
         private readonly List<MovingTrafficCar> _trafficCars = new(16);
         private readonly List<Transform> _parkedCars = new(24);
+        private readonly List<Transform> _culledPropsAndShops = new(32);
+        private GameObject _treeBatchRootGo;
         private readonly List<Object> _owned = new(64);
         private bool _subscribed;
         private float _cullTimer;
@@ -148,12 +150,17 @@ namespace OurWorld.World
             _cullTimer -= dt;
             if (_cullTimer <= 0f) { _cullTimer = 0.7f; doCull = true; }
 
+            bool isAnd = Application.platform == RuntimePlatform.Android;
+            bool isLow = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
+            float npcCullR = isAnd ? (isLow ? 54f : 68f) : (isLow ? 95f : 135f);
+            float npcCullSq = npcCullR * npcCullR;
+
             for (int i = 0; i < _npcs.Count; i++)
             {
                 StrollingNpc n = _npcs[i];
                 if (n.Root == null) continue;
                 float distSq = (playerPos - n.Center).sqrMagnitude;
-                bool active = distSq <= 145f * 145f;
+                bool active = distSq <= npcCullSq;
                 if (doCull && n.Root.gameObject.activeSelf != active)
                 {
                     n.Root.gameObject.SetActive(active);
@@ -179,33 +186,32 @@ namespace OurWorld.World
                 }
             }
 
-            // Animate moving Istanbul traffic cars (cull beyond 220m, brake smoothly for player)
+            // Animate moving Istanbul traffic cars (cull tighter on Android, skip Transform writes when culled!)
+            float carCullR = isAnd ? (isLow ? 135f : 170f) : 220f;
+            float carCullSq = carCullR * carCullR;
             for (int i = 0; i < _trafficCars.Count; i++)
             {
                 MovingTrafficCar car = _trafficCars[i];
                 if (car.Root == null) continue;
-                Vector3 curPos = car.Root.position;
-                bool active = (playerPos - curPos).sqrMagnitude <= 220f * 220f;
+                Vector3 estPos = Vector3.Lerp(car.Start, car.End, car.T);
+                bool active = (playerPos - estPos).sqrMagnitude <= carCullSq;
                 if (doCull && car.Root.gameObject.activeSelf != active)
                 {
                     car.Root.gameObject.SetActive(active);
                 }
+                if (!active) continue;
 
-                // Always advance T slightly so traffic feels alive even when arriving in a district
                 Vector3 seg = car.End - car.Start;
                 float segLen = Mathf.Max(1f, seg.magnitude);
                 Vector3 fwd = (seg / segLen) * car.Dir;
 
                 // Smoothly brake if player is directly in front of the car within 9.5m
                 float moveSpeed = car.Speed;
-                if (active)
+                Vector3 toPlayer = playerPos - estPos;
+                float distSq = toPlayer.sqrMagnitude;
+                if (distSq < 9.5f * 9.5f && Vector3.Dot(toPlayer.normalized, fwd) > 0.65f)
                 {
-                    Vector3 toPlayer = playerPos - curPos;
-                    float distSq = toPlayer.sqrMagnitude;
-                    if (distSq < 9.5f * 9.5f && Vector3.Dot(toPlayer.normalized, fwd) > 0.65f)
-                    {
-                        moveSpeed = 0f;
-                    }
+                    moveSpeed = 0f;
                 }
 
                 car.T += (moveSpeed * car.Dir / segLen) * dt;
@@ -229,12 +235,30 @@ namespace OurWorld.World
 
             if (doCull)
             {
+                float parkedR = isAnd ? (isLow ? 105f : 135f) : 165f;
+                float parkedSq = parkedR * parkedR;
                 for (int i = 0; i < _parkedCars.Count; i++)
                 {
                     Transform pt = _parkedCars[i];
                     if (pt == null) continue;
-                    bool show = (playerPos - pt.position).sqrMagnitude <= 165f * 165f;
+                    bool show = (playerPos - pt.position).sqrMagnitude <= parkedSq;
                     if (pt.gameObject.activeSelf != show) pt.gameObject.SetActive(show);
+                }
+
+                float shopR = isAnd ? (isLow ? 140f : 185f) : 260f;
+                float shopSq = shopR * shopR;
+                for (int i = 0; i < _culledPropsAndShops.Count; i++)
+                {
+                    Transform st = _culledPropsAndShops[i];
+                    if (st == null) continue;
+                    bool show = (playerPos - st.position).sqrMagnitude <= shopSq;
+                    if (st.gameObject.activeSelf != show) st.gameObject.SetActive(show);
+                }
+
+                if (_treeBatchRootGo != null)
+                {
+                    bool inIstanbul = playerPos.x < -380f;
+                    if (_treeBatchRootGo.activeSelf != inIstanbul) _treeBatchRootGo.SetActive(inIstanbul);
                 }
             }
         }
@@ -354,6 +378,7 @@ namespace OurWorld.World
             go.transform.SetParent(parent, false);
             go.transform.position = s.Pos;
             go.transform.rotation = Quaternion.Euler(0f, s.Yaw, 0f);
+            _culledPropsAndShops.Add(go.transform);
 
             Material brandMat = MakeMat($"MAT_{s.Id}_Brand", s.BrandColor, 0.26f, "fabric_linen_albedo", tiling: new Vector2(4f, 1f));
             Material facadeMat = MakeMat($"MAT_{s.Id}_Facade", s.FacadeColor, 0.16f, "facade_plaster_weathered_albedo", normalTex: "ph_plaster_normal", bumpScale: 0.48f, tiling: new Vector2(3.5f, 3f));
@@ -749,6 +774,7 @@ namespace OurWorld.World
                 var bGo = new GameObject($"IstanbulBench_{i:00}");
                 bGo.transform.SetParent(root, false);
                 bGo.transform.SetPositionAndRotation(b.pos, Quaternion.Euler(0f, b.yaw, 0f));
+                _culledPropsAndShops.Add(bGo.transform);
 
                 Box("SeatSlats", bGo.transform, new Vector3(0f, 0.44f, 0f),     new Vector3(1.85f, 0.08f, 0.56f), _woodMat, col: true);
                 Box("BackSlats", bGo.transform, new Vector3(0f, 0.80f, -0.25f), new Vector3(1.85f, 0.42f, 0.07f), _woodMat, col: false);
@@ -784,6 +810,7 @@ namespace OurWorld.World
                 var cGo = new GameObject($"IstanbulCart_{i:00}");
                 cGo.transform.SetParent(root, false);
                 cGo.transform.SetPositionAndRotation(c.pos, Quaternion.Euler(0f, c.yaw, 0f));
+                _culledPropsAndShops.Add(cGo.transform);
 
                 Box("CartBase",   cGo.transform, new Vector3(0f, 0.52f, 0f),  new Vector3(1.55f, 0.72f, 0.92f), redCartMat, col: true);
                 Box("GlassCase",  cGo.transform, new Vector3(0f, 1.18f, 0f),  new Vector3(1.42f, 0.62f, 0.80f), _glassMat, col: false);
@@ -830,9 +857,11 @@ namespace OurWorld.World
                 leaves.Box(tp + new Vector3(0f, 5.2f, 0f), new Vector3(3.6f, 2.4f, 3.6f), new Color(0.24f, 0.46f, 0.20f));
                 leaves.Box(tp + new Vector3(0.4f, 6.2f, -0.3f), new Vector3(2.6f, 1.8f, 2.6f), new Color(0.30f, 0.54f, 0.24f));
             }
-            AttachBatch(root, "Istanbul_TreePlanters", planters, _stonePlinthMat);
-            AttachBatch(root, "Istanbul_TreeTrunks",   trunks,   _woodMat);
-            AttachBatch(root, "Istanbul_TreeCanopies", leaves,   foliageMat);
+            _treeBatchRootGo = new GameObject("Istanbul_TreeBatches");
+            _treeBatchRootGo.transform.SetParent(root, false);
+            AttachBatch(_treeBatchRootGo.transform, "Istanbul_TreePlanters", planters, _stonePlinthMat);
+            AttachBatch(_treeBatchRootGo.transform, "Istanbul_TreeTrunks",   trunks,   _woodMat);
+            AttachBatch(_treeBatchRootGo.transform, "Istanbul_TreeCanopies", leaves,   foliageMat);
         }
 
         private void AttachBatch(Transform parent, string name, SceneryMesh sm, Material mat)

@@ -1270,10 +1270,74 @@ namespace OurWorld.World
             }
         }
 
+        private Renderer[] _cullRends;
+        private bool _isFarCulled;
+        private int _lodPhase = -1;
+
+        private void SetFarCulledVisuals(bool culled)
+        {
+            if (_isFarCulled == culled) return;
+            _isFarCulled = culled;
+            if (_cullRends == null) _cullRends = GetComponentsInChildren<Renderer>(true);
+            if (!culled)
+            {
+                // Let MixamoNpcSkin restore exact active renderer visibility cleanly
+                MixamoNpcSkin mSkin = GetComponentInChildren<MixamoNpcSkin>();
+                if (mSkin != null) return;
+            }
+            for (int i = 0; i < _cullRends.Length; i++)
+            {
+                if (_cullRends[i] != null) _cullRends[i].enabled = !culled;
+            }
+        }
+
         private void Update()
         {
             float dt = Time.deltaTime;
             if (dt <= 0.00001f) return;
+
+            // Mobile CPU & GPU Skinning LOD: cull distant pedestrians & time-slice mid-range pedestrians on Android!
+            if (_lodPhase < 0) _lodPhase = (GetHashCode() & 0x7fffffff) % 3;
+            bool urgentState = _isAirborne || _knockdownTimer > 0f || _fleeTimer > 0f || _confrontTimer > 0f || _followPlayerTimer > 0f || _stumbleVelocity.sqrMagnitude > 0.01f;
+            PlayerModeController pmc = PlayerModeController.Instance;
+            if (!urgentState && pmc != null)
+            {
+                Vector3 pp = pmc.ActiveWorldPosition;
+                Vector3 mp = transform.position;
+                float dx = mp.x - pp.x;
+                float dz = mp.z - pp.z;
+                float distSq = dx * dx + dz * dz;
+                bool isAnd = Application.platform == RuntimePlatform.Android;
+                bool isLow = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == GraphicsTier.Low;
+                float cullR = isAnd ? (isLow ? 58f : 74f) : (isLow ? 85f : 115f);
+                if (distSq > cullR * cullR)
+                {
+                    if (!_isFarCulled) SetFarCulledVisuals(true);
+                    return;
+                }
+                if (_isFarCulled)
+                {
+                    _isFarCulled = false;
+                    MixamoNpcSkin mSkin = GetComponentInChildren<MixamoNpcSkin>();
+                    if (mSkin == null && _cullRends != null)
+                    {
+                        for (int i = 0; i < _cullRends.Length; i++)
+                            if (_cullRends[i] != null) _cullRends[i].enabled = true;
+                    }
+                    else if (_cullRends != null)
+                    {
+                        // Re-enable SkinnedMeshRenderers on the Mixamo child rig only (never legacy capsules!)
+                        SkinnedMeshRenderer[] smrs = mSkin.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                        for (int i = 0; i < smrs.Length; i++)
+                            if (smrs[i] != null) smrs[i].enabled = true;
+                    }
+                }
+                if (distSq > 32f * 32f)
+                {
+                    if (((Time.frameCount + _lodPhase) % 3) != 0) return;
+                    dt = Mathf.Min(dt * 3f, 0.12f);
+                }
+            }
 
             if (_startledCooldown > 0f) _startledCooldown -= dt;
             if (_hitCooldown > 0f) _hitCooldown -= dt;
