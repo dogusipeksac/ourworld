@@ -528,9 +528,9 @@ namespace OurWorld.World
             root.transform.SetParent(transform, false);
             _zones.Add(new CulledZone { Root = root, Center = c, CullDistSq = 200f * 200f });
 
-            // Realistic animated cove water surface (BosphorusSurface.shader + dark seabed, matching LakeScenery quality)
+            // Realistic animated SWIMMABLE cove water surface (BosphorusSurface.shader + deep seabed collider at Y = -1.90m)
             var seabed = new SceneryMesh();
-            seabed.Box(c + new Vector3(-8f, -0.30f, -14f), new Vector3(73f, 0.16f, 45f), new Color(0.02f, 0.05f, 0.09f));
+            seabed.Box(c + new Vector3(-8f, -1.95f, -14f), new Vector3(74f, 0.16f, 46f), new Color(0.02f, 0.05f, 0.09f));
             CommitMesh(root.transform, "PasakoyCove_Seabed", seabed, _detailPlainMat);
 
             var waterMesh = new SceneryMesh();
@@ -550,6 +550,8 @@ namespace OurWorld.World
             GameObject waterGo = CommitMesh(root.transform, "PasakoyCove_Water", waterMesh, _waterMat);
             var wr = waterGo.GetComponent<MeshRenderer>();
             if (wr != null) wr.receiveShadows = false;
+            var coveWaterZone = waterGo.AddComponent<WaterZone>();
+            coveWaterZone.Configure(wCenter, new Vector3(72f, 3.0f, 44f), surfaceY: 0.07f, floorY: -1.90f);
 
             var wood    = new SceneryMesh();
             var stone   = new SceneryMesh();
@@ -587,14 +589,44 @@ namespace OurWorld.World
             CommitMesh(beaconGo.transform, "BeaconBeam", bm, _detailPlainMat);
             _lighthouseBeacon = beaconGo.transform;
 
-            // 3 Moored Sailboats in the cove (wooden hulls + linen sails!)
-            Vector3[] boats = { c + new Vector3(-22f, 0.12f, -12f), c + new Vector3(-8f, 0.12f, -20f), c + new Vector3(-30f, 0.12f, -22f) };
+            // 3 Realistic Moored Sailboats in the cove (tapered hulls, teak decks, coachroofs, booms & triangular linen sails!)
+            Vector3[] boats = { c + new Vector3(-22f, 0.08f, -12f), c + new Vector3(-8f, 0.08f, -20f), c + new Vector3(-30f, 0.08f, -22f) };
             for (int b = 0; b < boats.Length; b++)
             {
                 Vector3 bp = boats[b];
-                wood.Box(bp + new Vector3(0f, 0.28f, 0f), new Vector3(2.2f, 0.55f, 6.2f), WhitePaint);
-                accent.Box(bp + new Vector3(0f, 3.2f, 0f), new Vector3(0.12f, 5.6f, 0.12f), Steel);
-                fabric.Box(bp + new Vector3(0.12f, 3.4f, 1.1f), new Vector3(0.08f, 4.2f, 2.4f), (b % 2 == 0) ? WhitePaint : TealAccent);
+                // Tapered yacht hull (stern -3.4m -> mid 0m -> pointed bow +3.8m)
+                float[] bzs = { -3.3f, -1.0f, 1.4f, 3.8f };
+                float[] bws = {  0.95f, 1.28f, 1.05f, 0.08f };
+                for (int i = 0; i < bzs.Length - 1; i++)
+                {
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Vector3 p0 = bp + new Vector3(side * bws[i] * 0.85f, -0.18f, bzs[i]);
+                        Vector3 p1 = bp + new Vector3(side * bws[i + 1] * 0.85f, -0.18f, bzs[i + 1]);
+                        Vector3 q0 = bp + new Vector3(side * bws[i], 0.58f, bzs[i]);
+                        Vector3 q1 = bp + new Vector3(side * bws[i + 1], 0.58f, bzs[i + 1]);
+                        if (side > 0) plaster.Face(p0, p1, q1, q0, WhitePaint);
+                        else          plaster.Face(p1, p0, q0, q1, WhitePaint);
+                    }
+                    wood.Face(bp + new Vector3(-bws[i], 0.56f, bzs[i]), bp + new Vector3(-bws[i + 1], 0.56f, bzs[i + 1]),
+                              bp + new Vector3( bws[i + 1], 0.56f, bzs[i + 1]), bp + new Vector3( bws[i], 0.56f, bzs[i]), WoodWarm);
+                }
+                plaster.Box(bp + new Vector3(0f, 0.88f, -0.4f), new Vector3(1.5f, 0.55f, 2.8f), WhitePaint); // cabin coachroof
+                accent.Box(bp + new Vector3(0f, 0.92f, -0.4f), new Vector3(1.56f, 0.22f, 1.8f), Iron); // cabin porthole strip
+                // Mast, horizontal boom, and double-sided triangular linen mainsail + jib
+                accent.Tube(bp + new Vector3(0f, 0.9f, 0.35f), bp + new Vector3(0f, 6.8f, 0.2f), 0.065f, Steel, 6);
+                accent.Tube(bp + new Vector3(0f, 1.75f, 0.3f), bp + new Vector3(0f, 1.75f, -2.5f), 0.05f, Steel, 6);
+                Color sailCol = (b % 2 == 0) ? WhitePaint : new Color(0.94f, 0.88f, 0.74f);
+                int mTop = fabric.Point(bp + new Vector3(0.06f, 6.6f, 0.2f), sailCol);
+                int mBot = fabric.Point(bp + new Vector3(0.06f, 1.85f, 0.25f), sailCol);
+                int mAft = fabric.Point(bp + new Vector3(0.16f, 1.85f, -2.35f), sailCol);
+                fabric.Tri(mTop, mBot, mAft);
+                fabric.Tri(mTop, mAft, mBot);
+                int jTop = fabric.Point(bp + new Vector3(0.06f, 5.9f, 0.32f), sailCol);
+                int jBot = fabric.Point(bp + new Vector3(0.06f, 1.45f, 0.42f), sailCol);
+                int jBow = fabric.Point(bp + new Vector3(0.12f, 0.95f, 3.45f), sailCol);
+                fabric.Tri(jTop, jBow, jBot);
+                fabric.Tri(jTop, jBot, jBow);
             }
 
             // Seaside Tea Garden (Sahil Çay Bahçesi) with wooden tables & fabric parasols

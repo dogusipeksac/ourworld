@@ -59,6 +59,7 @@ namespace OurWorld.World
         private float _cullTimer;
 
         private Material _plasterMat;
+        private Material _stonePlinthMat;
         private Material _interiorTileMat;
         private Material _roofTileMat;
         private Material _glassMat;
@@ -171,25 +172,27 @@ namespace OurWorld.World
             _litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             _detailShader = Resources.Load<Shader>("LakeDetails") ?? _litShader;
 
-            _plasterMat      = MakeMat("MAT_IstShopPlaster", new Color(0.92f, 0.89f, 0.84f), 0.16f, "facade_plaster_weathered_albedo", normalTex: "ph_plaster_normal", bumpScale: 0.45f);
-            _interiorTileMat = MakeMat("MAT_IstShopTile",    new Color(0.90f, 0.91f, 0.93f), 0.38f, "hamidiye_concrete_slab_albedo",   normalTex: "ph_plaster_normal", bumpScale: 0.30f);
-            _roofTileMat     = MakeMat("MAT_IstShopRoof",    new Color(0.72f, 0.36f, 0.24f), 0.24f, "ph_rooftiles_albedo",             normalTex: "ph_rooftiles_normal", bumpScale: 0.55f);
+            _plasterMat      = MakeMat("MAT_IstShopPlaster", new Color(0.92f, 0.89f, 0.84f), 0.16f, "facade_plaster_weathered_albedo", normalTex: "ph_plaster_normal", bumpScale: 0.48f, tiling: new Vector2(3f, 2.5f));
+            _stonePlinthMat  = MakeMat("MAT_IstShopPlinth",  new Color(0.76f, 0.72f, 0.65f), 0.20f, "ph_cobblestone_albedo",           normalTex: "ph_cobblestone_normal", bumpScale: 0.55f, tiling: new Vector2(4f, 1f));
+            _interiorTileMat = MakeMat("MAT_IstShopTile",    new Color(0.90f, 0.91f, 0.93f), 0.38f, "hamidiye_concrete_slab_albedo",   normalTex: "ph_plaster_normal", bumpScale: 0.30f, tiling: new Vector2(4f, 4f));
+            _roofTileMat     = MakeMat("MAT_IstShopRoof",    new Color(0.72f, 0.35f, 0.23f), 0.24f, "ph_rooftiles_albedo",             normalTex: "ph_rooftiles_normal", bumpScale: 0.60f, tiling: Vector2.one);
             _glassMat        = MakeMat("MAT_IstShopGlass",   new Color(0.18f, 0.34f, 0.44f, 0.72f), 0.90f, null, metallic: 0.15f);
             _darkFrameMat    = MakeMat("MAT_IstShopFrame",   new Color(0.16f, 0.18f, 0.21f), 0.46f, null, metallic: 0.35f);
             _litWindowMat    = MakeMat("MAT_IstLitWin",      new Color(1.00f, 0.90f, 0.66f), 0.20f, null, emit: 0.75f);
             _atmBodyMat      = MakeMat("MAT_IstAtmBody",     new Color(0.10f, 0.28f, 0.52f), 0.52f, "hamidiye_concrete_slab_albedo", metallic: 0.38f);
             _atmScreenMat    = MakeMat("MAT_IstAtmScreen",   new Color(0.22f, 0.92f, 0.78f), 0.20f, null, emit: 1.2f);
-            _woodMat         = MakeMat("MAT_IstShopWood",    new Color(0.68f, 0.48f, 0.30f), 0.26f, "ph_woodplanks_albedo",            normalTex: "ph_woodplanks_normal", bumpScale: 0.45f);
+            _woodMat         = MakeMat("MAT_IstShopWood",    new Color(0.68f, 0.48f, 0.30f), 0.26f, "ph_woodplanks_albedo",            normalTex: "ph_woodplanks_normal", bumpScale: 0.45f, tiling: new Vector2(2f, 2f));
         }
 
         private Material MakeMat(string name, Color c, float smooth, string texName, float emit = 0f,
-            string normalTex = null, float bumpScale = 0.45f, float metallic = 0f)
+            string normalTex = null, float bumpScale = 0.45f, float metallic = 0f, Vector2? tiling = null)
         {
             var m = new Material(_litShader) { name = name };
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             m.color = c;
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
+            Vector2 uvTile = tiling ?? Vector2.one;
             if (emit > 0f && m.HasProperty("_EmissionColor"))
             {
                 m.EnableKeyword("_EMISSION");
@@ -200,8 +203,8 @@ namespace OurWorld.World
                 Texture2D t = Resources.Load<Texture2D>("OurWorldTheme/Textures/" + texName);
                 if (t != null)
                 {
-                    if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", t);
-                    if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", t);
+                    if (m.HasProperty("_BaseMap")) { m.SetTexture("_BaseMap", t); m.SetTextureScale("_BaseMap", uvTile); }
+                    if (m.HasProperty("_MainTex")) { m.SetTexture("_MainTex", t); m.SetTextureScale("_MainTex", uvTile); }
                 }
             }
             if (!string.IsNullOrEmpty(normalTex))
@@ -210,6 +213,7 @@ namespace OurWorld.World
                 if (n != null && m.HasProperty("_BumpMap"))
                 {
                     m.SetTexture("_BumpMap", n);
+                    m.SetTextureScale("_BumpMap", uvTile);
                     if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", bumpScale);
                     m.EnableKeyword("_NORMALMAP");
                 }
@@ -255,8 +259,8 @@ namespace OurWorld.World
             go.transform.position = s.Pos;
             go.transform.rotation = Quaternion.Euler(0f, s.Yaw, 0f);
 
-            Material brandMat = MakeMat($"MAT_{s.Id}_Brand", s.BrandColor, 0.26f, "fabric_linen_albedo");
-            Material facadeMat = MakeMat($"MAT_{s.Id}_Facade", s.FacadeColor, 0.16f, "facade_plaster_weathered_albedo", normalTex: "ph_plaster_normal", bumpScale: 0.45f);
+            Material brandMat = MakeMat($"MAT_{s.Id}_Brand", s.BrandColor, 0.26f, "fabric_linen_albedo", tiling: new Vector2(4f, 1f));
+            Material facadeMat = MakeMat($"MAT_{s.Id}_Facade", s.FacadeColor, 0.16f, "facade_plaster_weathered_albedo", normalTex: "ph_plaster_normal", bumpScale: 0.48f, tiling: new Vector2(3.5f, 3f));
 
             const float w = 11.0f, d = 9.0f, groundH = 4.0f;
 
@@ -278,11 +282,39 @@ namespace OurWorld.World
             Box("SignBoard", go.transform, new Vector3(0f, 4.10f, d * 0.5f + 0.16f), new Vector3(w - 0.4f, 0.82f, 0.16f), _darkFrameMat, col: false);
             AddShopSign(go.transform, s.SignTr, new Vector3(0f, 4.10f, d * 0.5f + 0.28f));
 
-            // 3. Upper Residential Istanbul Apartment Stories (with framed lit windows & balconies — NOT blank mockups!)
+            // 3. Upper Residential Istanbul Apartment Stories (cut-stone plinth, floor stringcourses, pitched terracotta hipped roof,
+            // brick chimney, stone window sills, mullions & wrought-iron balcony balusters — real Istanbul architecture!)
             int upperFloors = Mathf.Max(1, s.Floors - 1);
             float upperH = upperFloors * 3.1f;
-            Box("UpperBlock", go.transform, new Vector3(0f, groundH + upperH * 0.5f, 0f), new Vector3(w + 0.1f, upperH, d + 0.1f), facadeMat, col: false);
-            Box("RoofCornice", go.transform, new Vector3(0f, groundH + upperH + 0.24f, 0f), new Vector3(w + 0.55f, 0.48f, d + 0.55f), _roofTileMat, col: false);
+            float roofBaseY = groundH + upperH;
+            Box("StonePlinthL", go.transform, new Vector3(-w * 0.5f + 0.08f, 0.48f, 0f), new Vector3(0.42f, 0.96f, d + 0.16f), _stonePlinthMat, col: false);
+            Box("StonePlinthR", go.transform, new Vector3( w * 0.5f - 0.08f, 0.48f, 0f), new Vector3(0.42f, 0.96f, d + 0.16f), _stonePlinthMat, col: false);
+            Box("UpperBlock",   go.transform, new Vector3(0f, groundH + upperH * 0.5f, 0f), new Vector3(w + 0.1f, upperH, d + 0.1f), facadeMat, col: false);
+            // Horizontal stone stringcourses (kat silmesi)
+            for (int f = 0; f <= upperFloors; f++)
+            {
+                Box($"Ledge_{f}", go.transform, new Vector3(0f, groundH + f * 3.1f, 0f), new Vector3(w + 0.42f, 0.22f, d + 0.42f), _stonePlinthMat, col: false);
+            }
+            // Pitched Terracotta Hipped Roof (using SceneryMesh with crisp world-meter UVs!) + Brick Chimney
+            var roofSm = new SceneryMesh();
+            float rw = (w + 1.0f) * 0.5f, rd = (d + 1.0f) * 0.5f, rh = 2.25f;
+            float tw = Mathf.Max(0.4f, rw - rh * 0.72f), td = Mathf.Max(0.4f, rd - rh * 0.72f);
+            Vector3 rb0 = new(-rw, roofBaseY, -rd), rb1 = new(rw, roofBaseY, -rd), rb2 = new(rw, roofBaseY, rd), rb3 = new(-rw, roofBaseY, rd);
+            Vector3 rt0 = new(-tw, roofBaseY + rh, -td), rt1 = new(tw, roofBaseY + rh, -td), rt2 = new(tw, roofBaseY + rh, td), rt3 = new(-tw, roofBaseY + rh, td);
+            roofSm.Face(rb0, rb1, rt1, rt0, Color.white);
+            roofSm.Face(rb1, rb2, rt2, rt1, Color.white);
+            roofSm.Face(rb2, rb3, rt3, rt2, Color.white);
+            roofSm.Face(rb3, rb0, rt0, rt3, Color.white);
+            roofSm.Face(rt0, rt1, rt2, rt3, Color.white);
+            Mesh roofMesh = roofSm.Finish($"Roof_{s.Id}");
+            _owned.Add(roofMesh);
+            var roofGo = new GameObject("PitchedTerracottaRoof");
+            roofGo.transform.SetParent(go.transform, false);
+            roofGo.AddComponent<MeshFilter>().sharedMesh = roofMesh;
+            var roofRend = roofGo.AddComponent<MeshRenderer>();
+            roofRend.sharedMaterial = _roofTileMat;
+            roofRend.shadowCastingMode = ShadowCastingMode.Off;
+            Box("Chimney", go.transform, new Vector3(w * 0.24f, roofBaseY + rh * 0.72f, -d * 0.18f), new Vector3(0.85f, rh * 0.95f, 0.85f), _stonePlinthMat, col: false);
 
             for (int f = 0; f < upperFloors; f++)
             {
@@ -290,12 +322,16 @@ namespace OurWorld.World
                 for (int wx = -1; wx <= 1; wx++)
                 {
                     float xPos = wx * 3.2f;
-                    Box($"WinFrame_{f}_{wx}", go.transform, new Vector3(xPos, wy, d * 0.5f + 0.08f), new Vector3(1.65f, 1.65f, 0.10f), _darkFrameMat, col: false);
-                    Box($"WinPane_{f}_{wx}",  go.transform, new Vector3(xPos, wy, d * 0.5f + 0.14f), new Vector3(1.38f, 1.38f, 0.06f), _litWindowMat, col: false);
+                    Box($"WinSill_{f}_{wx}",    go.transform, new Vector3(xPos, wy - 0.88f, d * 0.5f + 0.14f), new Vector3(1.85f, 0.14f, 0.28f), _stonePlinthMat, col: false);
+                    Box($"WinFrame_{f}_{wx}",   go.transform, new Vector3(xPos, wy, d * 0.5f + 0.08f), new Vector3(1.65f, 1.65f, 0.12f), _darkFrameMat, col: false);
+                    Box($"WinPane_{f}_{wx}",    go.transform, new Vector3(xPos, wy, d * 0.5f + 0.15f), new Vector3(1.38f, 1.38f, 0.06f), _litWindowMat, col: false);
+                    Box($"WinMullion_{f}_{wx}", go.transform, new Vector3(xPos, wy, d * 0.5f + 0.19f), new Vector3(0.08f, 1.42f, 0.06f), _darkFrameMat, col: false);
                 }
-                // Classic Istanbul apartment balcony in center
-                Box($"Balcony_{f}", go.transform, new Vector3(0f, wy - 0.85f, d * 0.5f + 0.58f), new Vector3(3.2f, 0.16f, 1.05f), _plasterMat, col: false);
-                Box($"BalconyRail_{f}", go.transform, new Vector3(0f, wy - 0.38f, d * 0.5f + 1.05f), new Vector3(3.2f, 0.80f, 0.08f), _darkFrameMat, col: false);
+                // Classic Istanbul apartment balcony with wrought-iron vertical balusters
+                Box($"Balcony_{f}", go.transform, new Vector3(0f, wy - 0.85f, d * 0.5f + 0.58f), new Vector3(3.3f, 0.18f, 1.08f), _stonePlinthMat, col: false);
+                Box($"BalconyTop_{f}", go.transform, new Vector3(0f, wy - 0.02f, d * 0.5f + 1.06f), new Vector3(3.3f, 0.08f, 0.08f), _darkFrameMat, col: false);
+                for (int b = -3; b <= 3; b++)
+                    Box($"BalconyBar_{f}_{b}", go.transform, new Vector3(b * 0.48f, wy - 0.42f, d * 0.5f + 1.06f), new Vector3(0.06f, 0.78f, 0.06f), _darkFrameMat, col: false);
             }
 
             // 4. Real Walk-In Interior: Product Display Shelves + Checkout Counter + POS Register + Interactable!

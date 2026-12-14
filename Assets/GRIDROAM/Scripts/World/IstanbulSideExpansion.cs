@@ -367,6 +367,28 @@ namespace OurWorld.World
             return go;
         }
 
+        private static void AddPitchedHipRoof(SceneryMesh roof, SceneryMesh chimneyMesh, Vector3 baseCenter, float w, float d, float h, Color roofCol)
+        {
+            float hw = w * 0.5f, hd = d * 0.5f;
+            float rw = Mathf.Max(0.35f, hw - h * 0.72f);
+            float rd = Mathf.Max(0.35f, hd - h * 0.72f);
+            Vector3 b0 = baseCenter + new Vector3(-hw, 0f, -hd);
+            Vector3 b1 = baseCenter + new Vector3( hw, 0f, -hd);
+            Vector3 b2 = baseCenter + new Vector3( hw, 0f,  hd);
+            Vector3 b3 = baseCenter + new Vector3(-hw, 0f,  hd);
+            Vector3 t0 = baseCenter + new Vector3(-rw, h, -rd);
+            Vector3 t1 = baseCenter + new Vector3( rw, h, -rd);
+            Vector3 t2 = baseCenter + new Vector3( rw, h,  rd);
+            Vector3 t3 = baseCenter + new Vector3(-rw, h,  rd);
+            roof.Face(b0, b1, t1, t0, roofCol); // south slope
+            roof.Face(b1, b2, t2, t1, roofCol); // east slope
+            roof.Face(b2, b3, t3, t2, roofCol); // north slope
+            roof.Face(b3, b0, t0, t3, roofCol); // west slope
+            roof.Face(t0, t1, t2, t3, roofCol); // ridge flat cap
+            // Brick chimney rising cleanly through the pitched roof
+            chimneyMesh.Box(baseCenter + new Vector3(hw * 0.35f, h * 0.72f, -hd * 0.25f), new Vector3(0.75f, h * 0.95f, 0.75f), StoneWarm);
+        }
+
         private static void AddSolid(Transform parent, string name, Vector3 pos, Vector3 size, Quaternion rot = default)
         {
             var go = new GameObject(name);
@@ -425,10 +447,10 @@ namespace OurWorld.World
             mark.Box(new Vector3(-420f, 6.6f,  0f),   new Vector3(0.45f, 1.5f, 17.2f), new Color(0.06f, 0.44f, 0.24f));
             CommitMesh(root, "Istanbul_RoadMarkings", mark, _detailPlainMat);
 
-            // THE BOSPHORUS STRAIT (170m wide x 880m long realistic animated sea using BosphorusSurface.shader!)
-            // Dark seabed underneath prevents any ground slab bleed-through at semi-transparent edges.
+            // THE BOSPHORUS STRAIT (170m wide x 880m long realistic animated SWIMMABLE sea using BosphorusSurface.shader!)
+            // Visual dark seabed sits just above the deep seabed collider (Y = -2.30m) so players can swim & dive!
             var seabed = new SceneryMesh();
-            seabed.Box(new Vector3(-660f, -0.35f, 0f), new Vector3(172f, 0.2f, 884f), new Color(0.02f, 0.05f, 0.09f));
+            seabed.Box(new Vector3(-660f, -2.35f, 0f), new Vector3(174f, 0.2f, 884f), new Color(0.02f, 0.05f, 0.09f));
             CommitMesh(root, "Istanbul_BosphorusSeabed", seabed, _detailPlainMat);
 
             var seaMesh = new SceneryMesh();
@@ -456,6 +478,9 @@ namespace OurWorld.World
             GameObject seaGo = CommitMesh(root, "Istanbul_BosphorusStrait", seaMesh, _bosphorusMat);
             var seaRenderer = seaGo.GetComponent<MeshRenderer>();
             if (seaRenderer != null) seaRenderer.receiveShadows = false;
+            // Real swimmable WaterZone (surface Y = 0.08m, seabed Y = -2.30m; bridge deck at Y = 8.2m stays above water!)
+            var bosphorusWaterZone = seaGo.AddComponent<WaterZone>();
+            bosphorusWaterZone.Configure(new Vector3(-660f, 0f, 0f), new Vector3(170f, 3.2f, 880f), surfaceY: 0.08f, floorY: -2.30f);
 
             // Layered Cobblestone Quay Seawalls (Rıhtım) with stone coping, iron bollards & waterfront lamps
             var quayStone = new SceneryMesh();
@@ -494,22 +519,107 @@ namespace OurWorld.World
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            go.transform.position = new Vector3(x, 0.25f, startZ);
+            go.transform.position = new Vector3(x, 0.14f, startZ);
             if (dir < 0f) go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
 
+            // Authentic multi-deck Istanbul Şehir Hatları Vapuru (tapered bow/stern hull, framed salon windows,
+            // teak promenade decks, lifeboats, lifebuoys, captain's bridge, radar mast & classic yellow funnel!)
             var hull = new SceneryMesh();
             var deck = new SceneryMesh();
             var trim = new SceneryMesh();
-            hull.Box(new Vector3(0f, 0.65f, 0f), new Vector3(5.2f, 1.3f, 20.0f), WhitePaint);
-            hull.Box(new Vector3(0f, 2.0f, -0.5f), new Vector3(4.6f, 1.4f, 14.5f), WhitePaint);
-            hull.Box(new Vector3(0f, 3.05f, 4.2f), new Vector3(3.4f, 0.9f, 3.6f), WhitePaint); // bridge wheelhouse
-            deck.Box(new Vector3(0f, 1.32f, 0f), new Vector3(5.3f, 0.14f, 20.2f), WoodWarm); // teak promenade deck
-            deck.Box(new Vector3(0f, 2.72f, -0.5f), new Vector3(4.7f, 0.12f, 14.7f), WoodWarm);
-            trim.Box(new Vector3(0f, 0.18f, 0f), new Vector3(5.28f, 0.36f, 20.1f), Iron); // dark waterline hull band
-            trim.Box(new Vector3(0f, 2.05f, -0.5f), new Vector3(4.68f, 0.48f, 12.8f), Iron); // salon windows
-            trim.Box(new Vector3(0f, 2.05f, -0.5f), new Vector3(4.72f, 0.30f, 12.2f), GoldGlow); // warm interior cabin glow
-            trim.Tube(new Vector3(0f, 2.7f, -1.6f), new Vector3(0f, 4.9f, -1.6f), 0.72f, GoldGlow, 10); // classic yellow funnel
-            trim.Tube(new Vector3(0f, 4.9f, -1.6f), new Vector3(0f, 5.45f, -1.6f), 0.74f, Iron, 10); // black funnel top
+
+            Color hullRed  = new(0.56f, 0.14f, 0.12f);
+            Color hullNavy = new(0.11f, 0.15f, 0.22f);
+            Color buoyOrg  = new(0.96f, 0.34f, 0.08f);
+
+            // 1. Tapered Ship Hull built from 5 longitudinal cross-sections (pointed bow +13.5m -> curved stern -12.5m)
+            float[] zs = { -12.4f, -8.5f, 0f, 8.2f, 13.6f };
+            float[] hw = {   1.8f,  3.1f, 3.25f, 2.7f, 0.18f };
+            for (int i = 0; i < zs.Length - 1; i++)
+            {
+                float z0 = zs[i], z1 = zs[i + 1];
+                float w0 = hw[i], w1 = hw[i + 1];
+                // Red anti-fouling lower band (-0.30 -> +0.25), navy steel hull (+0.25 -> +1.15), white bulwark (+1.15 -> +1.78)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    float s = side;
+                    Vector3 a0 = new(s * w0 * 0.88f, -0.30f, z0), a1 = new(s * w1 * 0.88f, -0.30f, z1);
+                    Vector3 b0 = new(s * w0 * 0.96f,  0.25f, z0), b1 = new(s * w1 * 0.96f,  0.25f, z1);
+                    Vector3 c0 = new(s * w0,          1.15f, z0), c1 = new(s * w1,          1.15f, z1);
+                    Vector3 d0 = new(s * w0,          1.78f, z0), d1 = new(s * w1,          1.78f, z1);
+                    if (side > 0)
+                    {
+                        trim.Face(a0, a1, b1, b0, hullRed);
+                        trim.Face(b0, b1, c1, c0, hullNavy);
+                        hull.Face(c0, c1, d1, d0, WhitePaint);
+                    }
+                    else
+                    {
+                        trim.Face(a1, a0, b0, b1, hullRed);
+                        trim.Face(b1, b0, c0, c1, hullNavy);
+                        hull.Face(c1, c0, d0, d1, WhitePaint);
+                    }
+                }
+                // Teak main deck surface between sections
+                deck.Face(new(-w0, 1.35f, z0), new(-w1, 1.35f, z1), new(w1, 1.35f, z1), new(w0, 1.35f, z0), WoodWarm);
+            }
+            // Transom stern wall
+            trim.Face(new(-1.8f, -0.30f, -12.4f), new(1.8f, -0.30f, -12.4f), new(1.8f, 1.15f, -12.4f), new(-1.8f, 1.15f, -12.4f), hullNavy);
+            hull.Face(new(-1.8f,  1.15f, -12.4f), new(1.8f,  1.15f, -12.4f), new(1.8f, 1.78f, -12.4f), new(-1.8f, 1.78f, -12.4f), WhitePaint);
+
+            // 2. Lower Enclosed Passenger Salon (15.5m long) with 7 individual framed glowing windows per side!
+            hull.Box(new Vector3(0f, 2.55f, -0.6f), new Vector3(5.0f, 1.65f, 15.6f), WhitePaint);
+            deck.Box(new Vector3(0f, 3.42f, -0.6f), new Vector3(5.8f, 0.14f, 17.2f), WoodWarm); // upper promenade deck
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float sx = side * 2.52f;
+                for (int w = -3; w <= 3; w++)
+                {
+                    float wz = -0.6f + w * 2.0f;
+                    trim.Box(new Vector3(sx, 2.62f, wz), new Vector3(0.08f, 0.78f, 1.25f), Iron);
+                    trim.Box(new Vector3(sx + side * 0.03f, 2.62f, wz), new Vector3(0.04f, 0.62f, 1.05f), GoldGlow);
+                }
+                // Upper deck railing + stanchions + orange lifebuoys
+                float rx = side * 2.84f;
+                trim.Tube(new Vector3(rx, 4.22f, -8.8f), new Vector3(rx, 4.22f, 7.6f), 0.045f, WhitePaint, 6);
+                for (float pz = -8.6f; pz <= 7.6f; pz += 2.7f)
+                    trim.Tube(new Vector3(rx, 3.45f, pz), new Vector3(rx, 4.22f, pz), 0.035f, WhitePaint, 5);
+                trim.Box(new Vector3(rx + side * 0.06f, 3.88f, -3.5f), new Vector3(0.10f, 0.45f, 0.45f), buoyOrg);
+                trim.Box(new Vector3(rx + side * 0.06f, 3.88f,  3.5f), new Vector3(0.10f, 0.45f, 0.45f), buoyOrg);
+            }
+
+            // 3. Upper Salon Cabin + Covered Canopy Roof + 2 Hanging White Lifeboats!
+            hull.Box(new Vector3(0f, 4.28f, -0.8f), new Vector3(4.3f, 1.52f, 11.4f), WhitePaint);
+            hull.Box(new Vector3(0f, 5.10f, -0.8f), new Vector3(5.4f, 0.18f, 13.8f), WhitePaint); // sun-deck awning roof
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float ux = side * 2.18f;
+                for (int w = -2; w <= 2; w++)
+                {
+                    float wz = -0.8f + w * 2.0f;
+                    trim.Box(new Vector3(ux, 4.35f, wz), new Vector3(0.08f, 0.70f, 1.18f), Iron);
+                    trim.Box(new Vector3(ux + side * 0.03f, 4.35f, wz), new Vector3(0.04f, 0.54f, 0.98f), GoldGlow);
+                }
+                // Hanging lifeboat on davits
+                hull.Box(new Vector3(side * 2.48f, 5.38f, -3.2f), new Vector3(0.85f, 0.55f, 2.8f), WhitePaint);
+                trim.Box(new Vector3(side * 2.48f, 5.66f, -3.2f), new Vector3(0.88f, 0.10f, 2.84f), buoyOrg);
+            }
+
+            // 4. Captain's Bridge Wheelhouse + Mast & Navigation Lights (Red Port, Green Starboard, White Masthead)
+            hull.Box(new Vector3(0f, 5.82f, 4.6f), new Vector3(3.6f, 1.28f, 3.0f), WhitePaint);
+            trim.Box(new Vector3(0f, 5.95f, 6.12f), new Vector3(3.1f, 0.62f, 0.08f), Iron); // panoramic front bridge glass
+            trim.Box(new Vector3(0f, 5.95f, 4.6f),  new Vector3(3.66f, 0.62f, 2.1f), Iron); // side bridge glass
+            trim.Tube(new Vector3(0f, 6.45f, 4.8f), new Vector3(0f, 9.4f, 4.4f), 0.07f, WhitePaint, 6); // mast
+            trim.Box(new Vector3(0f, 8.2f, 4.55f),  new Vector3(2.2f, 0.08f, 0.08f), WhitePaint); // yardarm
+            trim.Box(new Vector3(0f, 9.48f, 4.4f),  new Vector3(0.24f, 0.24f, 0.24f), GoldGlow); // masthead light
+            trim.Box(new Vector3( 1.92f, 6.18f, 5.2f), new Vector3(0.20f, 0.20f, 0.20f), new Color(0.15f, 0.95f, 0.35f)); // starboard green
+            trim.Box(new Vector3(-1.92f, 6.18f, 5.2f), new Vector3(0.20f, 0.20f, 0.20f), TramRed); // port red
+
+            // 5. Iconic Raked Yellow Şehir Hatları Steam Funnel with Black Top Collar & Red Band!
+            trim.Tube(new Vector3(0f, 5.10f, -0.6f), new Vector3(0f, 7.35f, -1.15f), 0.82f, GoldGlow, 12);
+            trim.Tube(new Vector3(0f, 6.75f, -1.00f), new Vector3(0f, 7.05f, -1.08f), 0.85f, TramRed, 12);
+            trim.Tube(new Vector3(0f, 7.35f, -1.15f), new Vector3(0f, 8.05f, -1.32f), 0.84f, Iron, 12);
+
             CommitMesh(go.transform, name + "_Hull", hull, _detailPlasterMat);
             CommitMesh(go.transform, name + "_Deck", deck, _detailWoodMat);
             CommitMesh(go.transform, name + "_Trim", trim, _detailPlainMat);
@@ -714,8 +824,10 @@ namespace OurWorld.World
 
             // Iconic KIZ KULESİ (Maiden's Tower) on stone islet in the Bosphorus @ (-625, 0, -170)
             Vector3 k = MaidensTowerCenter;
-            stone.Box(k + new Vector3(0f, 0.65f, 0f), new Vector3(20f, 1.3f, 20f), StoneWarm);
+            stone.Box(k + new Vector3(0f, -0.55f, 0f), new Vector3(20f, 3.7f, 20f), StoneWarm); // grounded down to seabed
+            AddSolid(root.transform, "KizKulesiIslet", k + new Vector3(0f, -0.55f, 0f), new Vector3(20f, 3.7f, 20f));
             plaster.Box(k + new Vector3(0f, 2.2f, 0f), new Vector3(13f, 2.8f, 13f), WhitePaint);
+            AddSolid(root.transform, "KizKulesiBastion", k + new Vector3(0f, 2.2f, 0f), new Vector3(13f, 2.8f, 13f));
             roof.Box(k + new Vector3(0f, 4.0f, 0f), new Vector3(13.6f, 0.8f, 13.6f), TramRed); // terracotta bastion roof
             // Central cylindrical weathered-plaster tower + stone gallery + slate spire + golden finial
             plaster.Tube(k + new Vector3(0f, 3.8f, 0f), k + new Vector3(0f, 14.5f, 0f), 2.8f, WhitePaint, 14);
@@ -772,28 +884,50 @@ namespace OurWorld.World
             detail.Box(c + new Vector3(2.1f, 2.75f, -0.55f), new Vector3(0.55f, 0.18f, 0.18f), GoldGlow);
             AddSolid(root.transform, "BogaPedestal", c + new Vector3(0f, 1.4f, 0f), new Vector3(5.2f, 2.8f, 3.6f));
 
-            // Detailed Kadıköy multi-story plastered apartment & cafe facades (lit windows, balconies, awnings & tiled roofs!)
+            // Detailed Kadıköy multi-story Istanbul apartments (cut-stone plinths, floor stringcourses, pitched terracotta hipped roofs,
+            // brick chimneys, window sills, mullions, wrought-iron balcony balustrades & shopfronts!)
             Color[] awnings = { TealAccent, TramRed, GoldGlow, BridgeBlue };
+            Color[] facades = { new(0.92f, 0.87f, 0.78f), new(0.86f, 0.78f, 0.68f), new(0.90f, 0.84f, 0.76f), new(0.84f, 0.82f, 0.78f) };
             for (int i = 0; i < 4; i++)
             {
                 float x = -15f + i * 10f;
+                float bh = (i % 2 == 0) ? 9.6f : 11.4f;
+                int upperFloors = (i % 2 == 0) ? 2 : 3;
                 Vector3 bp = c + new Vector3(x, 0f, 24f);
-                plaster.Box(bp + new Vector3(0f, 4.6f, 0f), new Vector3(8.6f, 9.2f, 8.2f), (i % 2 == 0) ? StoneCream : StoneWarm);
-                roof.Box(bp + new Vector3(0f, 9.45f, 0f), new Vector3(9.0f, 0.55f, 8.6f), new Color(0.68f, 0.34f, 0.24f)); // terracotta tiled roof
-                detail.Box(bp + new Vector3(0f, 2.85f, -4.55f), new Vector3(7.8f, 0.32f, 2.0f), awnings[i]); // shop awning
-                detail.Box(bp + new Vector3(0f, 1.55f, -4.16f), new Vector3(6.4f, 2.4f, 0.14f), Iron); // glass storefront
-                for (int fl = 0; fl < 2; fl++)
+                // Cut-stone ground plinth + weathered plastered upper facade + horizontal floor ledges (kat silmesi)
+                stone.Box(bp + new Vector3(0f, 0.55f, 0f), new Vector3(8.85f, 1.1f, 8.45f), StoneWarm);
+                plaster.Box(bp + new Vector3(0f, bh * 0.5f, 0f), new Vector3(8.6f, bh, 8.2f), facades[i]);
+                for (int fl = 0; fl <= upperFloors; fl++)
                 {
-                    float wy = 4.9f + fl * 2.6f;
+                    float ly = 3.4f + fl * 2.55f;
+                    if (ly < bh + 0.1f)
+                        stone.Box(bp + new Vector3(0f, ly, 0f), new Vector3(8.92f, 0.22f, 8.52f), StoneCream);
+                }
+                // Pitched terracotta hipped roof with overhanging eaves + brick chimney
+                AddPitchedHipRoof(roof, plaster, bp + new Vector3(0f, bh, 0f), 9.4f, 9.0f, 2.15f, new Color(0.68f, 0.32f, 0.22f));
+
+                // Ground-floor shopfront: framed vitrine, wooden door, sloped awning & support bars
+                detail.Box(bp + new Vector3(0f, 2.88f, -4.55f), new Vector3(7.9f, 0.22f, 1.85f), awnings[i]);
+                detail.Box(bp + new Vector3(0f, 1.62f, -4.16f), new Vector3(6.6f, 2.45f, 0.16f), Iron);
+                detail.Box(bp + new Vector3(0f, 1.62f, -4.22f), new Vector3(6.2f, 2.15f, 0.06f), new Color(0.95f, 0.84f, 0.58f));
+                for (int fl = 0; fl < upperFloors; fl++)
+                {
+                    float wy = 4.75f + fl * 2.55f;
                     for (int wx = -1; wx <= 1; wx++)
                     {
-                        detail.Box(bp + new Vector3(wx * 2.4f, wy, -4.16f), new Vector3(1.35f, 1.45f, 0.10f), Iron);
-                        detail.Box(bp + new Vector3(wx * 2.4f, wy, -4.22f), new Vector3(1.10f, 1.20f, 0.06f), GoldGlow);
+                        float xx = wx * 2.5f;
+                        stone.Box(bp + new Vector3(xx, wy - 0.82f, -4.24f), new Vector3(1.58f, 0.14f, 0.26f), StoneCream); // stone sill
+                        detail.Box(bp + new Vector3(xx, wy, -4.16f), new Vector3(1.38f, 1.52f, 0.12f), Iron);
+                        detail.Box(bp + new Vector3(xx, wy, -4.22f), new Vector3(1.14f, 1.28f, 0.06f), GoldGlow);
+                        detail.Box(bp + new Vector3(xx, wy, -4.26f), new Vector3(0.08f, 1.32f, 0.06f), Iron); // center mullion
                     }
-                    plaster.Box(bp + new Vector3(0f, wy - 0.8f, -4.65f), new Vector3(2.8f, 0.16f, 0.9f), StoneCream); // balcony
-                    detail.Box(bp + new Vector3(0f, wy - 0.35f, -5.06f), new Vector3(2.8f, 0.75f, 0.08f), Iron);
+                    // Center balcony with stone slab + wrought-iron balusters
+                    stone.Box(bp + new Vector3(0f, wy - 0.84f, -4.72f), new Vector3(2.9f, 0.18f, 1.05f), StoneCream);
+                    detail.Box(bp + new Vector3(0f, wy - 0.02f, -5.18f), new Vector3(2.9f, 0.08f, 0.08f), Iron);
+                    for (int b = -3; b <= 3; b++)
+                        detail.Box(bp + new Vector3(b * 0.42f, wy - 0.42f, -5.18f), new Vector3(0.06f, 0.78f, 0.06f), Iron);
                 }
-                AddSolid(root.transform, $"KadikoyBuilding_{i}", bp + new Vector3(0f, 4.6f, 0f), new Vector3(8.6f, 9.2f, 8.2f));
+                AddSolid(root.transform, $"KadikoyBuilding_{i}", bp + new Vector3(0f, bh * 0.5f, 0f), new Vector3(8.6f, bh, 8.2f));
             }
 
             CommitMesh(root.transform, "Kadikoy_Stone",   stone,   _detailStoneMat);
@@ -852,24 +986,43 @@ namespace OurWorld.World
             CommitMesh(tram.transform, "Tram_Mesh", tm, _detailPlainMat);
             _istiklalTram = tram.transform;
 
-            // Historic Beyoğlu Neo-Classical plastered apartment facades framing İstiklal (with lit windows, roofs & shopfronts!)
+            // Historic Beyoğlu Neo-Classical plastered apartment facades framing İstiklal (pitched mansard/slate roofs,
+            // cut-stone bases, floor ledges, stone window sills, mullions, wrought-iron balconies & warm shop vitrines!)
             for (int i = 0; i < 4; i++)
             {
+                float bh = (i % 2 == 0) ? 11.8f : 13.4f;
                 Vector3 bp = c + new Vector3(-36f, 0f, -30f + i * 20f);
-                plaster.Box(bp + new Vector3(0f, 5.8f, 0f), new Vector3(10f, 11.6f, 16f), (i % 2 == 0) ? StoneCream : StoneWarm);
-                roof.Box(bp + new Vector3(0f, 11.85f, 0f), new Vector3(10.5f, 0.55f, 16.5f), DomeLead);
-                detail.Box(bp + new Vector3(5.3f, 3.1f, 0f), new Vector3(1.8f, 0.32f, 13f), (i % 2 == 0) ? TramRed : TealAccent);
-                detail.Box(bp + new Vector3(5.06f, 1.6f, 0f), new Vector3(0.14f, 2.6f, 11.5f), Iron);
+                stone.Box(bp + new Vector3(0f, 0.65f, 0f), new Vector3(10.3f, 1.3f, 16.3f), StoneWarm);
+                plaster.Box(bp + new Vector3(0f, bh * 0.5f, 0f), new Vector3(10f, bh, 16f), (i % 2 == 0) ? StoneCream : new Color(0.84f, 0.78f, 0.70f));
+                for (int fl = 0; fl < 4; fl++)
+                {
+                    float ly = 3.6f + fl * 2.6f;
+                    if (ly < bh + 0.1f)
+                        stone.Box(bp + new Vector3(0f, ly, 0f), new Vector3(10.35f, 0.24f, 16.35f), StoneCream);
+                }
+                AddPitchedHipRoof(roof, plaster, bp + new Vector3(0f, bh, 0f), 10.8f, 16.8f, 2.35f, DomeLead);
+
+                detail.Box(bp + new Vector3(5.35f, 3.15f, 0f), new Vector3(1.85f, 0.22f, 13.2f), (i % 2 == 0) ? TramRed : TealAccent);
+                detail.Box(bp + new Vector3(5.06f, 1.65f, 0f), new Vector3(0.16f, 2.65f, 11.8f), Iron);
+                detail.Box(bp + new Vector3(5.12f, 1.65f, 0f), new Vector3(0.06f, 2.30f, 11.2f), new Color(0.96f, 0.85f, 0.60f));
                 for (int fl = 0; fl < 3; fl++)
                 {
-                    float wy = 4.9f + fl * 2.5f;
+                    float wy = 5.0f + fl * 2.6f;
                     for (int wz = -2; wz <= 2; wz++)
                     {
-                        detail.Box(bp + new Vector3(5.06f, wy, wz * 2.8f), new Vector3(0.10f, 1.45f, 1.35f), Iron);
-                        detail.Box(bp + new Vector3(5.12f, wy, wz * 2.8f), new Vector3(0.06f, 1.20f, 1.10f), GoldGlow);
+                        float zz = wz * 2.85f;
+                        stone.Box(bp + new Vector3(5.16f, wy - 0.82f, zz), new Vector3(0.26f, 0.14f, 1.56f), StoneCream);
+                        detail.Box(bp + new Vector3(5.06f, wy, zz), new Vector3(0.12f, 1.50f, 1.38f), Iron);
+                        detail.Box(bp + new Vector3(5.12f, wy, zz), new Vector3(0.06f, 1.24f, 1.12f), GoldGlow);
+                        detail.Box(bp + new Vector3(5.16f, wy, zz), new Vector3(0.06f, 1.28f, 0.08f), Iron);
                     }
+                    // Center iron Juliet balcony
+                    stone.Box(bp + new Vector3(5.48f, wy - 0.84f, 0f), new Vector3(0.95f, 0.18f, 3.8f), StoneCream);
+                    detail.Box(bp + new Vector3(5.90f, wy - 0.02f, 0f), new Vector3(0.08f, 0.08f, 3.8f), Iron);
+                    for (int b = -4; b <= 4; b++)
+                        detail.Box(bp + new Vector3(5.90f, wy - 0.42f, b * 0.44f), new Vector3(0.06f, 0.78f, 0.06f), Iron);
                 }
-                AddSolid(root.transform, $"BeyogluFacade_{i}", bp + new Vector3(0f, 5.8f, 0f), new Vector3(10f, 11.6f, 16f));
+                AddSolid(root.transform, $"BeyogluFacade_{i}", bp + new Vector3(0f, bh * 0.5f, 0f), new Vector3(10f, bh, 16f));
             }
 
             CommitMesh(root.transform, "Galata_Stone",   stone,   _detailStoneMat);

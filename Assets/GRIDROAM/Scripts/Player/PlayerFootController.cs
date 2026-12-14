@@ -2072,7 +2072,12 @@ namespace OurWorld.Player
                 _verticalVelocity = Mathf.Lerp(_verticalVelocity, Mathf.Clamp(heightErr * 6.5f, -3.5f, 3.8f), 1f - Mathf.Exp(-8f * dt));
 
                 Vector3 swimVelocity = _moveDirection * _currentSpeed + Vector3.up * _verticalVelocity;
-                _controller.Move(swimVelocity * dt);
+                CollisionFlags swimFlags = _controller.Move(swimVelocity * dt);
+                // Smooth shore/seawall climb-out when swimming forward against a quay wall or riverbank
+                if (!_isUnderwater && inputMag > 0.25f && (swimFlags & CollisionFlags.Sides) != 0)
+                {
+                    _controller.Move(Vector3.up * (4.6f * dt) + _moveDirection * (1.4f * dt));
+                }
 
                 if (!_isUnderwater && _currentSpeed > 0.55f)
                 {

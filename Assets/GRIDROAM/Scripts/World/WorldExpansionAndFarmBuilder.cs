@@ -849,18 +849,25 @@ namespace OurWorld.World
             Transform envRoot = new GameObject("ValleyGroundAndAydosHills").transform;
             envRoot.SetParent(transform, false);
 
-            // Walkable lush valley ground split cleanly around BOTH Sultanbeyli Lake (X:-222..-174, Z:-18..+18)
-            // AND Atlas AVM's B1 Underground Parking Garage & Ramp cutout (X:-135..-90, Z:-52..-12) so cars drive
-            // smoothly down into the B1 basement garage with zero ground-plane collision or grass clipping!
+            // Walkable lush valley ground split cleanly around Sultanbeyli Lake (X:-222..-174, Z:-18..+18),
+            // Atlas AVM's B1 Garage (X:-135..-90, Z:-52..-12), Paşaköy Marina Cove (X:-430..-358, Z:-416..-372),
+            // AND the Bosphorus Strait (X:-745..-575, Z:-440..+440) so players can truly splash in and swim!
             (string name, Vector3 pos, Vector3 size)[] valleySlabs =
             {
-                ("ExpandedValleyFloor_EastFar",   new Vector3( 468.0f, -0.545f, -100f), new Vector3(1116f, 1.0f, 2000f)),
-                ("ExpandedValleyFloor_MallWest",  new Vector3(-154.5f, -0.545f, -100f), new Vector3(  39f, 1.0f, 2000f)),
-                ("ExpandedValleyFloor_MallNorth", new Vector3(-112.5f, -0.545f,  444f), new Vector3(  45f, 1.0f,  912f)),
-                ("ExpandedValleyFloor_MallSouth", new Vector3(-112.5f, -0.545f, -576f), new Vector3(  45f, 1.0f, 1048f)),
-                ("ExpandedValleyFloor_West",      new Vector3(-772.0f, -0.545f, -100f), new Vector3(1100f, 1.0f, 2000f)),
-                ("ExpandedValleyFloor_North",     new Vector3(-198.0f, -0.545f,  459f), new Vector3(  48f, 1.0f,  882f)),
-                ("ExpandedValleyFloor_South",     new Vector3(-198.0f, -0.545f, -559f), new Vector3(  48f, 1.0f, 1082f))
+                ("ExpandedValleyFloor_EastFar",        new Vector3(  468.0f, -0.545f, -100f), new Vector3(1116f, 1.0f, 2000f)),
+                ("ExpandedValleyFloor_MallWest",       new Vector3( -154.5f, -0.545f, -100f), new Vector3(  39f, 1.0f, 2000f)),
+                ("ExpandedValleyFloor_MallNorth",      new Vector3( -112.5f, -0.545f,  444f), new Vector3(  45f, 1.0f,  912f)),
+                ("ExpandedValleyFloor_MallSouth",      new Vector3( -112.5f, -0.545f, -576f), new Vector3(  45f, 1.0f, 1048f)),
+                ("ExpandedValleyFloor_North",          new Vector3( -198.0f, -0.545f,  459f), new Vector3(  48f, 1.0f,  882f)),
+                ("ExpandedValleyFloor_South",          new Vector3( -198.0f, -0.545f, -559f), new Vector3(  48f, 1.0f, 1082f)),
+                // West of Sultanbeyli Lake, cleanly split around Paşaköy Cove & the Bosphorus Strait:
+                ("ExpandedValleyFloor_WestOfLake",     new Vector3( -290.0f, -0.545f, -100f), new Vector3( 136f, 1.0f, 2000f)),
+                ("ExpandedValleyFloor_PasakoyNorth",   new Vector3( -394.0f, -0.545f,  264f), new Vector3(  72f, 1.0f, 1272f)),
+                ("ExpandedValleyFloor_PasakoySouth",   new Vector3( -394.0f, -0.545f, -758f), new Vector3(  72f, 1.0f,  684f)),
+                ("ExpandedValleyFloor_AsiaShore",      new Vector3( -502.5f, -0.545f, -100f), new Vector3( 145f, 1.0f, 2000f)),
+                ("ExpandedValleyFloor_BosphorusNorth", new Vector3( -660.0f, -0.545f,  670f), new Vector3( 170f, 1.0f,  460f)),
+                ("ExpandedValleyFloor_BosphorusSouth", new Vector3( -660.0f, -0.545f, -770f), new Vector3( 170f, 1.0f,  660f)),
+                ("ExpandedValleyFloor_EuropeWest",     new Vector3(-1033.5f, -0.545f, -100f), new Vector3( 577f, 1.0f, 2000f))
             };
             for (int s = 0; s < valleySlabs.Length; s++)
             {
@@ -871,6 +878,14 @@ namespace OurWorld.World
             GameObject lakeBed = CreateBox("SultanbeyliLakeBed", envRoot, new Vector3(-198f, -1.95f, 0f),
                 new Vector3(54f, 0.50f, 42f), _sandShoreMat, collider: true);
             lakeBed.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            // Deep seabed colliders under the Bosphorus Strait (top Y = -2.30m) & Paşaköy Marina Cove (top Y = -1.90m)
+            GameObject bosphorusBed = CreateBox("BosphorusSeabedFloor", envRoot, new Vector3(-660f, -2.55f, 0f),
+                new Vector3(176f, 0.50f, 886f), _sandShoreMat, collider: true);
+            bosphorusBed.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            GameObject pasakoyBed = CreateBox("PasakoyCoveBedFloor", envRoot, new Vector3(-394f, -2.15f, -394f),
+                new Vector3(76f, 0.50f, 48f), _sandShoreMat, collider: true);
+            pasakoyBed.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 
             // 3 sculpted organic Anatolian mountain-ridge meshes reused across all 28 horizon hills!
             Mesh[] hillMeshes =

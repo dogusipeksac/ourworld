@@ -6,9 +6,10 @@ trigger: always_on
 
 Whenever adding or editing ANY new map region, landmark, water body, bridge, building, shop, pier, kiosk, or outdoor prop in this project, **ALWAYS** match the realistic visual standard of `LakeScenery.cs` + `LakeSurface.shader` + `BosphorusSurface.shader` while keeping **zero/minimal package bloat**:
 
-1. **NEVER use flat solid-color cubes for water (sea, cove, lake, pond, fountain, pool):**
+1. **NEVER use flat solid-color cubes for water (sea, cove, lake, pond, fountain, pool), and ALWAYS make deep water swimmable:**
    - Always use an animated procedural wave-slope water shader (`Resources/BosphorusSurface.shader` or `Resources/LakeSurface.shader`, or a tailored variant using periodic filtered noise `_Waves` slopes via `BuildSlopes()`).
    - Always include: dual-layer animated wave normals, Fresnel sky/environment reflection, day/night `GetMainLight()` + `unity_AmbientSky` response, specular sun/moon glint, shoreline depth/foam transition, and a dark seabed underneath to prevent ground bleed-through.
+   - Always carve out the ground slab collider in `WorldExpansionAndFarmBuilder.cs`, place a deep seabed collider (`Y = -1.9m .. -2.3m`), and attach a `WaterZone` component so the player splashes in, swims, dives, and climbs back out onto shore instead of walking on water.
 
 2. **NEVER leave buildings, bridges, towers, walls, roofs, or kiosks as untextured flat plastic primitives:**
    - Reuse the existing PBR albedo + normal textures in `Assets/GRIDROAM/Resources/OurWorldTheme/Textures/` (0 extra MB in APK/IPA):
@@ -23,6 +24,8 @@ Whenever adding or editing ANY new map region, landmark, water body, bridge, bui
    - Reserve untextured `_detailPlainMat` **strictly** for small crisp accents (iron railings, lamp glow, window frames, gold finials, lane dashes, cables).
    - Always enable `_NORMALMAP` on `URP/Lit` materials when binding `_BumpMap`, and ensure `SceneryMesh` calls `RecalculateTangents()`.
 
-3. **Architectural Realism & Clean Boundaries:**
-   - Bridges, piers, and elevated structures must have grounded concrete piers/viaduct columns, guardrails, realistic proportions, smooth multi-segment cables, and streetlamps — never floating slabs or blocky sticks.
+3. **Architectural Realism, Ships/Boats & Clean Boundaries (NO toy-block mockups):**
+   - **Buildings & Houses:** Never build flat-top rectangular mockups. Always include cut-stone ground plinths, horizontal floor stringcourses (kat silmesi), pitched terracotta/slate hipped roofs (`AddPitchedHipRoof`) with overhanging eaves and brick chimneys, stone window sills + mullions, wrought-iron balcony balustrades, and properly scaled world-meter PBR UVs.
+   - **Ships, Ferries & Boats:** Never stack flat boxes. Always construct tapered hulls (pointed bow + curved/transom stern), waterline & bulwark bands, teak promenade decks, individual framed cabin windows, deck railings, lifeboats/lifebuoys, bridge wheelhouses, masts with nav lights, raked funnels, or triangular sails.
+   - **Bridges & Piers:** Must have grounded concrete piers/viaduct columns, guardrails, realistic proportions, smooth multi-segment cables, and streetlamps — never floating slabs or blocky sticks.
    - Whenever expanding the map, verify no existing generator (such as `HamidiyeFullStreetNetworkBuilder` or `OurWorldCartographicMap`) overlaps buildings, streets, signs, or props into new water bodies or districts.
