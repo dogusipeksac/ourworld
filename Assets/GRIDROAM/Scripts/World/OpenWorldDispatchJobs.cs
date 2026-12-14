@@ -49,6 +49,14 @@ namespace OurWorld.World
             (new Vector3(-91.5f, 0.05f, -150f), 180f), (new Vector3(-91.5f, 0.05f, -30f), 180f), (new Vector3(-91.5f, 0.05f, 90f), 180f),
             (new Vector3(-91.5f, 0.05f, 140f), 180f), (new Vector3(-40f, 0.05f, -182.5f), 90f), (new Vector3(60f, 0.05f, -182.5f), 90f),
             (new Vector3(-50f, 0.05f, 180.5f), 270f),
+            // Istanbul Side Roadside Breakdown Spots (Anadolu & Avrupa Yakası!)
+            (new Vector3(-526f, 0.05f,  120f),   0f), // Anadolu Sahil Yolu · Kadıköy
+            (new Vector3(-526f, 0.05f, -110f), 180f), // Anadolu Sahil Yolu · Üsküdar
+            (new Vector3(-484f, 0.05f,  190f),   0f), // Söğütlüçeşme Cd.
+            (new Vector3(-784f, 0.05f,  110f),   0f), // Avrupa Sahil Yolu · Beşiktaş
+            (new Vector3(-784f, 0.05f, -120f), 180f), // Avrupa Sahil Yolu · Sultanahmet
+            (new Vector3(-835f, 0.05f,   88f),   0f), // Barbaros Blv.
+            (new Vector3(-962f, 0.05f,  180f),   0f)  // Tarlabaşı Blv. · Beyoğlu
         };
 
         private const int CourierParcels = 3;

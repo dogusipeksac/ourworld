@@ -79,7 +79,15 @@ namespace OurWorld.Jobs
             new Vector3(-174.0f,0.12f,  188.0f), // Hasanpaşa · Millet Parkı & Metro
             new Vector3(-176.0f,0.12f, -175.0f), // Battalgazi · Semt Pazarı
             new Vector3( -52.0f,0.12f, -267.0f), // Mimar Sinan · Kültür Parkı
-            new Vector3( 232.0f,0.12f, -142.0f)  // Turgut Reis · Aydos Kalesi
+            new Vector3( 232.0f,0.12f, -142.0f), // Turgut Reis · Aydos Kalesi
+            // Istanbul Side Delivery Dropoffs (Anadolu & Avrupa Yakası!)
+            new Vector3(-524.0f,0.12f,  206.0f), // Kadıköy · Boğa Meydanı
+            new Vector3(-534.0f,0.12f,  276.0f), // Moda Sahili & İskelesi
+            new Vector3(-534.0f,0.12f, -170.0f), // Üsküdar Sahili · Kız Kulesi
+            new Vector3(-792.0f,0.12f,  100.0f), // Beşiktaş · Kartal Meydanı
+            new Vector3(-824.0f,0.12f,  195.0f), // Galata Kulesi · İstiklal
+            new Vector3(-824.0f,0.12f, -195.0f), // Sultanahmet Meydanı
+            new Vector3(-906.0f,0.12f, -195.0f)  // Kapalıçarşı · Nuruosmaniye
         };
 
         private struct TaxiDestination
@@ -112,7 +120,15 @@ namespace OurWorld.Jobs
             new TaxiDestination { NameKey = "job.taxi.dest.hasanpasa",       FallbackTr = "Hasanpaşa · Millet Parkı",        WorldPos = new Vector3(-174.0f,0.12f,  184.0f) },
             new TaxiDestination { NameKey = "job.taxi.dest.battalgazi",      FallbackTr = "Battalgazi · Semt Pazarı",        WorldPos = new Vector3(-176.0f,0.12f, -170.0f) },
             new TaxiDestination { NameKey = "job.taxi.dest.mimarsinan",      FallbackTr = "Mimar Sinan · Kültür Parkı",      WorldPos = new Vector3( -52.0f,0.12f, -262.0f) },
-            new TaxiDestination { NameKey = "job.taxi.dest.turgutreis",      FallbackTr = "Turgut Reis · Aydos Kalesi",      WorldPos = new Vector3( 232.0f,0.12f, -148.0f) }
+            new TaxiDestination { NameKey = "job.taxi.dest.turgutreis",      FallbackTr = "Turgut Reis · Aydos Kalesi",      WorldPos = new Vector3( 232.0f,0.12f, -148.0f) },
+            // Istanbul Intercontinental Taxi Destinations (Anadolu & Avrupa Yakası!)
+            new TaxiDestination { NameKey = "job.taxi.dest.kadikoy",         FallbackTr = "Kadıköy · Boğa Meydanı",          WorldPos = new Vector3(-526.0f,0.12f,  206.0f) },
+            new TaxiDestination { NameKey = "job.taxi.dest.moda",            FallbackTr = "Moda Sahili & İskelesi",          WorldPos = new Vector3(-534.0f,0.12f,  276.0f) },
+            new TaxiDestination { NameKey = "job.taxi.dest.uskudar",         FallbackTr = "Üsküdar Sahili · Kız Kulesi",     WorldPos = new Vector3(-534.0f,0.12f, -170.0f) },
+            new TaxiDestination { NameKey = "job.taxi.dest.besiktas",        FallbackTr = "Beşiktaş · Kartal Meydanı",       WorldPos = new Vector3(-792.0f,0.12f,  100.0f) },
+            new TaxiDestination { NameKey = "job.taxi.dest.galata",          FallbackTr = "Galata Kulesi · İstiklal Cd.",    WorldPos = new Vector3(-824.0f,0.12f,  195.0f) },
+            new TaxiDestination { NameKey = "job.taxi.dest.sultanahmet",     FallbackTr = "Sultanahmet Meydanı",             WorldPos = new Vector3(-824.0f,0.12f, -195.0f) },
+            new TaxiDestination { NameKey = "job.taxi.dest.kapalicarsi",     FallbackTr = "Kapalıçarşı · Nuruosmaniye",      WorldPos = new Vector3(-906.0f,0.12f, -195.0f) }
         };
 
         // 4 rotating district-wide sidewalk cleanup zones (10 items each) so every cleanup shift explores a different part of the map!

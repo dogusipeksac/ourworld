@@ -109,7 +109,9 @@ namespace OurWorld.World
             InitMaterials();
             BuildAllWalkInShops();
             BuildIstanbulAtms();
+            BuildIstanbulStreetFurnitureAndTrees();
             SpawnLivingIstanbulCitizens();
+            SpawnIstanbulStreetCats();
             SpawnIstanbulTrafficAndParkedCars();
 
             PlayerModeController mode = PlayerModeController.Instance;
@@ -522,7 +524,22 @@ namespace OurWorld.World
                 ("Mustafa (Sultanahmet)", new(-842f, 0.08f,-192f), Vector3.forward, 14f, "Tarihi Yarımada'ya hoş geldiniz!", "Welcome to the Historic Peninsula!", new(0.32f, 0.36f, 0.28f)),
                 ("Elena (Turist)",     new(-852f, 0.08f, -182f), Vector3.right,   10f, "Sultanahmet Camii'nin 6 minaresi muhteşem!", "The 6 minarets of Blue Mosque are stunning!", new(0.74f, 0.52f, 0.26f)),
                 ("Kemal Usta (Çarşı)", new(-932f, 0.08f, -195f), Vector3.right,   10f, "Buyurun Kapalıçarşı'ya, taze lokum ve halı var!", "Welcome to Grand Bazaar, fresh delight & carpets!", new(0.58f, 0.24f, 0.18f)),
-                ("Derya (Çarşı)",      new(-942f, 0.08f, -192f), Vector3.right,    8f, "Mozaik lambalar akşam çok güzel parlıyor.", "The mosaic lanterns glow beautifully!", new(0.28f, 0.50f, 0.56f))
+                ("Derya (Çarşı)",      new(-942f, 0.08f, -192f), Vector3.right,    8f, "Mozaik lambalar akşam çok güzel parlıyor.", "The mosaic lanterns glow beautifully!", new(0.28f, 0.50f, 0.56f)),
+                // Extra 14 neighborhood citizens so every avenue & square feels as bustling as Hamidiye!
+                ("Burak (Bahariye)",   new(-502f, 0.08f,  140f), Vector3.forward, 16f, "Bahariye'de akşam yürüyüşü harika.", "Evening walk on Bahariye Avenue is great.", new(0.22f, 0.32f, 0.44f)),
+                ("Ceren (Kadıköy)",    new(-492f, 0.08f,  218f), Vector3.forward, 14f, "Söğütlüçeşme'den metrobüse yetişiyorum!", "Catching the Metrobus at Söğütlüçeşme!", new(0.68f, 0.36f, 0.46f)),
+                ("Tarık (Moda)",       new(-544f, 0.08f,  256f), Vector3.right,   10f, "Moda sahilinde gitar çalanlar toplanmış.", "Street musicians gathered at Moda shore.", new(0.34f, 0.46f, 0.32f)),
+                ("Nazlı (Moda)",       new(-516f, 0.08f,  288f), Vector3.forward, 12f, "Moda kedileri hep bankların üstünde uyuyor.", "Moda cats always nap on the benches.", new(0.78f, 0.58f, 0.28f)),
+                ("Osman (Üsküdar)",    new(-504f, 0.08f, -120f), Vector3.forward, 16f, "Üsküdar çarşısı bugün çok canlı.", "Üsküdar bazaar is super lively today.", new(0.28f, 0.34f, 0.42f)),
+                ("Fatma (Salacak)",    new(-560f, 0.08f, -145f), Vector3.forward, 14f, "Boğaz rüzgarı bugün mis gibi esiyor.", "The Bosphorus breeze feels wonderful today.", new(0.56f, 0.32f, 0.38f)),
+                ("Kerem (Beşiktaş)",   new(-828f, 0.08f,   64f), Vector3.forward, 16f, "Barbaros Bulvarı'ndan sahile iniyorum.", "Heading down Barbaros Blvd to the shore.", new(0.18f, 0.20f, 0.24f)),
+                ("İrem (Beşiktaş)",    new(-796f, 0.08f,  124f), Vector3.forward, 12f, "Beşiktaş iskelesinden Kadıköy vapuru kalkıyor!", "Kadıköy ferry is departing Beşiktaş pier!", new(0.62f, 0.26f, 0.28f)),
+                ("Arda (Galata)",      new(-844f, 0.08f,  226f), Vector3.right,   12f, "Galata sokakları fotoğraf çekmek için harika.", "Galata streets are amazing for photography.", new(0.30f, 0.38f, 0.48f)),
+                ("Sude (Beyoğlu)",     new(-882f, 0.08f,  188f), Vector3.forward, 14f, "İstiklal'de sıcak kestane kokusu var!", "Smells like roasted chestnuts on Istiklal!", new(0.72f, 0.28f, 0.24f)),
+                ("Yusuf (Sultanahmet)",new(-822f, 0.08f, -152f), Vector3.forward, 14f, "Divanyolu'nda tarih her köşede yaşıyor.", "History lives on every corner of Divanyolu.", new(0.38f, 0.34f, 0.26f)),
+                ("Aylin (Sultanahmet)",new(-868f, 0.08f, -238f), Vector3.right,   12f, "Kennedy Sahili'nden Marmara görünüyor.", "You can see the Marmara from Kennedy Shore.", new(0.26f, 0.48f, 0.52f)),
+                ("Hakan (Kapalıçarşı)",new(-924f, 0.08f, -178f), Vector3.right,   10f, "Nuruosmaniye Kapısı'ndan içeri buyurun!", "Step right in through Nuruosmaniye Gate!", new(0.46f, 0.28f, 0.20f)),
+                ("Merve (Beyazıt)",    new(-912f, 0.08f, -110f), Vector3.forward, 14f, "Sahaflar ve Kapalıçarşı her gün dopdolu.", "Book bazaar and Grand Bazaar are bustling daily.", new(0.52f, 0.38f, 0.58f))
             };
 
             Transform root = new GameObject("Istanbul_LivingCitizens").transform;
@@ -692,6 +709,183 @@ namespace OurWorld.World
                     m.color = paint;
                     r.sharedMaterial = m;
                     _owned.Add(m);
+                }
+            }
+        }
+
+        // =====================================================================
+        // 5. HAMİDİYE-GRADE STREET LIFE: SITTABLE BENCHES, SİMİT/KESTANE CARTS & PLANE TREES
+        // =====================================================================
+        private void BuildIstanbulStreetFurnitureAndTrees()
+        {
+            Transform root = new GameObject("Istanbul_StreetLifeFurniture").transform;
+            root.SetParent(transform, false);
+
+            Material redCartMat = MakeMat("MAT_IstSimitCartRed", new Color(0.84f, 0.14f, 0.14f), 0.38f, "fabric_linen_albedo");
+            Material foliageMat = MakeMat("MAT_IstPlaneFoliage", new Color(0.22f, 0.44f, 0.20f), 0.15f, "ph_grass_albedo", normalTex: "ph_grass_normal", bumpScale: 0.4f);
+
+            // A. 14 REAL SITTABLE WOODEN & IRON BENCHES (2 per Istanbul neighborhood!)
+            (Vector3 pos, float yaw, string id)[] benches =
+            {
+                (new(-536f, 0.12f,  204f),  90f, "seat_ist_kadikoy_1"),
+                (new(-524f, 0.12f,  218f), 180f, "seat_ist_kadikoy_2"),
+                (new(-558f, 0.24f,  272f), -90f, "seat_ist_moda_1"),
+                (new(-558f, 0.24f,  288f), -90f, "seat_ist_moda_2"),
+                (new(-562f, 0.24f, -162f), -90f, "seat_ist_uskudar_1"),
+                (new(-562f, 0.24f, -178f), -90f, "seat_ist_uskudar_2"),
+                (new(-798f, 0.16f,   94f),  90f, "seat_ist_besiktas_1"),
+                (new(-812f, 0.16f,  106f), -90f, "seat_ist_besiktas_2"),
+                (new(-844f, 0.16f,  186f), -90f, "seat_ist_galata_1"),
+                (new(-864f, 0.16f,  206f),  90f, "seat_ist_galata_2"),
+                (new(-838f, 0.16f, -184f), -90f, "seat_ist_sultanahmet_1"),
+                (new(-838f, 0.16f, -206f), -90f, "seat_ist_sultanahmet_2"),
+                (new(-926f, 0.16f, -191f), 180f, "seat_ist_kapalicarsi_1"),
+                (new(-944f, 0.16f, -199f),   0f, "seat_ist_kapalicarsi_2")
+            };
+
+            for (int i = 0; i < benches.Length; i++)
+            {
+                var b = benches[i];
+                var bGo = new GameObject($"IstanbulBench_{i:00}");
+                bGo.transform.SetParent(root, false);
+                bGo.transform.SetPositionAndRotation(b.pos, Quaternion.Euler(0f, b.yaw, 0f));
+
+                Box("SeatSlats", bGo.transform, new Vector3(0f, 0.44f, 0f),     new Vector3(1.85f, 0.08f, 0.56f), _woodMat, col: true);
+                Box("BackSlats", bGo.transform, new Vector3(0f, 0.80f, -0.25f), new Vector3(1.85f, 0.42f, 0.07f), _woodMat, col: false);
+                Box("LegL",      bGo.transform, new Vector3(-0.78f, 0.24f, 0f), new Vector3(0.08f, 0.48f, 0.52f), _darkFrameMat, col: false);
+                Box("LegR",      bGo.transform, new Vector3( 0.78f, 0.24f, 0f), new Vector3(0.08f, 0.48f, 0.52f), _darkFrameMat, col: false);
+
+                var sitPt = new GameObject("SitPoint").transform;
+                sitPt.SetParent(bGo.transform, false);
+                sitPt.localPosition = new Vector3(0f, 0.48f, 0.04f);
+                sitPt.localRotation = Quaternion.identity;
+
+                var trig = bGo.AddComponent<InteractableTrigger>();
+                trig.Configure(InteractableKind.Seat, b.id, "ui.btn.sit", 2.4f);
+                var seat = bGo.AddComponent<SeatInteractable>();
+                seat.Configure(sitPt, trig, false);
+            }
+
+            // B. 7 ICONIC RED ISTANBUL SİMİTÇİ & KESTANECİ STREET CARTS (1 per neighborhood!)
+            (Vector3 pos, float yaw, string id, string signTr, string signEn, string prodTr, string prodEn)[] carts =
+            {
+                (new(-520f, 0.12f,  214f), 180f, "ist_cart_kadikoy",     "KADIKÖY SİMİTÇİSİ",     "KADIKÖY SIMIT CART",     "Çıtır Simit & Çay",     "Crispy Simit & Tea"),
+                (new(-544f, 0.20f,  282f), -90f, "ist_cart_moda",        "MODA KESTANECİSİ",      "MODA CHESTNUT CART",     "Közde Sıcak Kestane",   "Hot Roasted Chestnuts"),
+                (new(-554f, 0.20f, -160f), -90f, "ist_cart_uskudar",     "ÜSKÜDAR SİMİTÇİSİ",     "ÜSKÜDAR SIMIT CART",     "Sıcak Simit & Peynir",  "Warm Simit & Cheese"),
+                (new(-798f, 0.14f,  106f),  90f, "ist_cart_besiktas",    "BEŞİKTAŞ SİMİTÇİSİ",    "BEŞİKTAŞ SIMIT CART",    "Taze Susamlı Simit",    "Fresh Sesame Simit"),
+                (new(-848f, 0.14f,  204f), -90f, "ist_cart_galata",      "İSTİKLAL KESTANECİSİ",  "ISTIKLAL CHESTNUT CART", "Közde Kestane & Mısır", "Roasted Chestnuts & Corn"),
+                (new(-834f, 0.14f, -192f), -90f, "ist_cart_sultanahmet", "SULTANAHMET SİMİTÇİSİ", "SULTANAHMET SIMIT CART", "Tarihi Meydan Simidi",  "Historic Square Simit"),
+                (new(-922f, 0.14f, -195f),  90f, "ist_cart_kapalicarsi", "KAPALIÇARŞI ŞERBETÇİ",  "BAZAAR SHERBET CART",    "Osmanlı Şerbeti & Simit","Ottoman Sherbet & Simit")
+            };
+
+            for (int i = 0; i < carts.Length; i++)
+            {
+                var c = carts[i];
+                var cGo = new GameObject($"IstanbulCart_{i:00}");
+                cGo.transform.SetParent(root, false);
+                cGo.transform.SetPositionAndRotation(c.pos, Quaternion.Euler(0f, c.yaw, 0f));
+
+                Box("CartBase",   cGo.transform, new Vector3(0f, 0.52f, 0f),  new Vector3(1.55f, 0.72f, 0.92f), redCartMat, col: true);
+                Box("GlassCase",  cGo.transform, new Vector3(0f, 1.18f, 0f),  new Vector3(1.42f, 0.62f, 0.80f), _glassMat, col: false);
+                Box("SimitGlow",  cGo.transform, new Vector3(0f, 1.05f, 0f),  new Vector3(1.10f, 0.24f, 0.55f), _litWindowMat, col: false);
+                Box("CanopyRoof", cGo.transform, new Vector3(0f, 1.98f, 0f),  new Vector3(1.75f, 0.16f, 1.12f), redCartMat, col: false);
+                Box("PoleFL",     cGo.transform, new Vector3(-0.72f, 1.45f,  0.40f), new Vector3(0.05f, 1.05f, 0.05f), _darkFrameMat, col: false);
+                Box("PoleFR",     cGo.transform, new Vector3( 0.72f, 1.45f,  0.40f), new Vector3(0.05f, 1.05f, 0.05f), _darkFrameMat, col: false);
+                Box("PoleBL",     cGo.transform, new Vector3(-0.72f, 1.45f, -0.40f), new Vector3(0.05f, 1.05f, 0.05f), _darkFrameMat, col: false);
+                Box("PoleBR",     cGo.transform, new Vector3( 0.72f, 1.45f, -0.40f), new Vector3(0.05f, 1.05f, 0.05f), _darkFrameMat, col: false);
+
+                var trig = cGo.AddComponent<InteractableTrigger>();
+                trig.Configure(InteractableKind.InspectObject, c.id, "ui.btn.shop", 3.0f);
+                trig.SetCustomPrompt($"🥨 {c.signTr}: {c.prodTr} (15 ₺)", $"🥨 {c.signEn}: {c.prodEn} (15 ₺)");
+                _shopCounters[trig] = new ShopSpec
+                {
+                    Id = c.id, SignTr = c.signTr, SignEn = c.signEn,
+                    ProductTr = c.prodTr, ProductEn = c.prodEn,
+                    PriceTl = 15, EnergyGain = 35f, HealthGain = 10f
+                };
+            }
+
+            // C. LUSH ISTANBUL PLANE TREES (Çınar Ağaçları) & STONE PLANTERS BATCHED INTO 3 SINGLE DRAW CALLS!
+            Vector3[] treeSpots =
+            {
+                // Kadıköy & Moda
+                new(-518f, 0f, 198f), new(-542f, 0f, 224f), new(-516f, 0f, 256f), new(-540f, 0f, 294f), new(-494f, 0f, 162f),
+                // Üsküdar
+                new(-540f, 0f,-142f), new(-540f, 0f,-198f), new(-500f, 0f,-168f), new(-520f, 0f,-220f),
+                // Beşiktaş
+                new(-794f, 0f,  74f), new(-818f, 0f, 122f), new(-848f, 0f,  86f), new(-776f, 0f, 134f),
+                // Galata & Beyoğlu
+                new(-832f, 0f, 174f), new(-876f, 0f, 228f), new(-842f, 0f, 242f), new(-902f, 0f, 172f),
+                // Sultanahmet & Kapalıçarşı
+                new(-830f, 0f,-168f), new(-830f, 0f,-224f), new(-884f, 0f,-162f), new(-918f, 0f,-218f), new(-954f, 0f,-174f)
+            };
+            var trunks = new SceneryMesh();
+            var leaves = new SceneryMesh();
+            var planters = new SceneryMesh();
+            for (int i = 0; i < treeSpots.Length; i++)
+            {
+                Vector3 tp = treeSpots[i];
+                planters.Box(tp + new Vector3(0f, 0.24f, 0f), new Vector3(1.9f, 0.48f, 1.9f), Color.white);
+                trunks.Tube(tp + Vector3.up * 0.2f, tp + Vector3.up * 4.2f, 0.26f, new Color(0.54f, 0.38f, 0.24f), 7);
+                leaves.Box(tp + new Vector3(0f, 5.2f, 0f), new Vector3(3.6f, 2.4f, 3.6f), new Color(0.24f, 0.46f, 0.20f));
+                leaves.Box(tp + new Vector3(0.4f, 6.2f, -0.3f), new Vector3(2.6f, 1.8f, 2.6f), new Color(0.30f, 0.54f, 0.24f));
+            }
+            AttachBatch(root, "Istanbul_TreePlanters", planters, _stonePlinthMat);
+            AttachBatch(root, "Istanbul_TreeTrunks",   trunks,   _woodMat);
+            AttachBatch(root, "Istanbul_TreeCanopies", leaves,   foliageMat);
+        }
+
+        private void AttachBatch(Transform parent, string name, SceneryMesh sm, Material mat)
+        {
+            Mesh mesh = sm.Finish(name);
+            _owned.Add(mesh);
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        // =====================================================================
+        // 6. 14 PETTABLE ISTANBUL STREET CATS (2 FAMOUS CATS PER NEIGHBORHOOD!)
+        // =====================================================================
+        private void SpawnIstanbulStreetCats()
+        {
+            StreetCatController templateCat = FindAnyObjectByType<StreetCatController>();
+            if (templateCat == null) return;
+
+            Transform root = new GameObject("Istanbul_StreetCats").transform;
+            root.SetParent(transform, false);
+
+            (string name, Vector3 pos, Color fur)[] cats =
+            {
+                ("Tombili (Kadıköy)",    new(-526f, 0.14f,  208f), new(0.84f, 0.56f, 0.28f)),
+                ("Mırmır (Kadıköy)",     new(-508f, 0.14f,  198f), new(0.28f, 0.28f, 0.30f)),
+                ("Moda Tekiri",          new(-550f, 0.24f,  278f), new(0.68f, 0.58f, 0.46f)),
+                ("Pati (Moda)",          new(-532f, 0.14f,  266f), new(0.92f, 0.90f, 0.86f)),
+                ("Salacak Sarmanı",      new(-556f, 0.24f, -166f), new(0.90f, 0.58f, 0.22f)),
+                ("Kızkulesi (Üsküdar)",  new(-544f, 0.14f, -176f), new(0.86f, 0.84f, 0.80f)),
+                ("Kartal Kedi",          new(-802f, 0.16f,   98f), new(0.18f, 0.18f, 0.20f)),
+                ("Çarşı (Beşiktaş)",     new(-824f, 0.14f,  112f), new(0.76f, 0.52f, 0.30f)),
+                ("Galata Beyazı",        new(-852f, 0.16f,  192f), new(0.95f, 0.94f, 0.92f)),
+                ("İstiklal (Beyoğlu)",   new(-832f, 0.14f,  222f), new(0.62f, 0.44f, 0.30f)),
+                ("Gli (Sultanahmet)",    new(-844f, 0.16f, -196f), new(0.58f, 0.52f, 0.46f)),
+                ("Ayasofya",             new(-830f, 0.14f, -166f), new(0.88f, 0.62f, 0.28f)),
+                ("Lokum (Kapalıçarşı)",  new(-930f, 0.16f, -194f), new(0.86f, 0.72f, 0.54f)),
+                ("Çaycı (Kapalıçarşı)",  new(-942f, 0.16f, -196f), new(0.32f, 0.26f, 0.22f))
+            };
+
+            for (int i = 0; i < cats.Length; i++)
+            {
+                var c = cats[i];
+                GameObject catGo = Instantiate(templateCat.gameObject, c.pos, Quaternion.Euler(0f, i * 47f, 0f), root);
+                catGo.name = $"IstanbulCat_{i:00}_{c.name}";
+                catGo.SetActive(true);
+                StreetCatController ctrl = catGo.GetComponent<StreetCatController>();
+                if (ctrl != null)
+                {
+                    ctrl.Configure(c.name, c.fur, 3.8f);
                 }
             }
         }
