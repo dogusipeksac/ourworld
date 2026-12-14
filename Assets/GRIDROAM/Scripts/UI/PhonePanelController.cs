@@ -323,6 +323,9 @@ namespace OurWorld.UI
 
             _cachedVehicles = FindObjectsByType<SedanVehicleController>(FindObjectsInactive.Include);
             _openedFrame = Time.frameCount;
+            _isDraggingMap = false;
+            _secondPointer = null;
+            SortDestinations();
             RefreshAllTexts();
 
             if (PlayerModeController.Instance != null)
@@ -411,6 +414,8 @@ namespace OurWorld.UI
 
         public void SelectTab(int tabIdx)
         {
+            _isDraggingMap = false;
+            _secondPointer = null;
             _activeTabIndex = Mathf.Clamp(tabIdx, 0, _feedbackView != null ? 3 : 2);
             if (mapTabRoot != null) mapTabRoot.SetActive(_activeTabIndex == 0);
             if (jobsTabRoot != null) jobsTabRoot.SetActive(_activeTabIndex == 1);
@@ -460,7 +465,7 @@ namespace OurWorld.UI
                 0.2f,
                 Mathf.Clamp(worldPos.z, OurWorldCartographicMap.WorldMinZ + 10f, OurWorldCartographicMap.WorldMaxZ - 10f));
 
-            if (!string.IsNullOrEmpty(label) && PlayerModeController.Instance != null)
+            if (!IsOpen && !string.IsNullOrEmpty(label) && PlayerModeController.Instance != null)
             {
                 string fmt = LocalizationService.Tr("ui.phone.waypoint_set_named", "Hedef işaretlendi: {0}");
                 PlayerModeController.Instance.RaiseStatusMessage(string.Format(fmt, label));
@@ -617,7 +622,7 @@ namespace OurWorld.UI
                     RectTransform marker = mapCarMarkers[i];
                     if (marker == null) continue;
 
-                    if (_cachedVehicles != null && i < _cachedVehicles.Length && _cachedVehicles[i] != null && _cachedVehicles[i].gameObject.activeInHierarchy)
+                    if (_showCarsOnMap && _cachedVehicles != null && i < _cachedVehicles.Length && _cachedVehicles[i] != null && _cachedVehicles[i].gameObject.activeInHierarchy)
                     {
                         if (!marker.gameObject.activeSelf) marker.gameObject.SetActive(true);
                         marker.anchoredPosition = WorldToViewportAnchored(_cachedVehicles[i].transform.position);
@@ -678,6 +683,7 @@ namespace OurWorld.UI
                     _mapChainMissionPin.gameObject.SetActive(false);
                 }
             }
+            if (_mapProBuilt) UpdateMapProDecluttering();
         }
 
         private void BuildMapLandmarkPinsAndFastTravel()
@@ -1260,7 +1266,7 @@ namespace OurWorld.UI
             }
 
             if (clearWaypointLabel != null) clearWaypointLabel.text = LocalizationService.Tr("ui.phone.clear_wp", "İşareti Kaldır");
-            if (mapHintLabel != null) mapHintLabel.text = LocalizationService.Tr("ui.phone.map_hint", "Haritaya dokunarak özel hedef işaretleyebilirsin.");
+            if (mapHintLabel != null) mapHintLabel.text = LocalizationService.IsEnglish ? "Tap to set a destination" : "Hedef seçmek için haritaya dokun";
 
             bool isEnMap = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
             for (int i = 0; i < _mapLandmarkPins.Count; i++)
@@ -1435,6 +1441,17 @@ namespace OurWorld.UI
             if (panelRoot == null) yield break;
 
             RectTransform rt = panelRoot.GetComponent<RectTransform>();
+            if (opening && !rt.Find("ModalShade"))
+            {
+                var shade = new GameObject("ModalShade", typeof(RectTransform),typeof(Image));
+                var shadeRect = (RectTransform)shade.transform;
+                shadeRect.SetParent(rt,false);
+                shadeRect.SetAsFirstSibling();
+                shadeRect.anchorMin = new Vector2(-1.5f,-1.5f);
+                shadeRect.anchorMax = new Vector2(2.5f,2.5f);
+                shadeRect.sizeDelta = Vector2.zero;
+                shade.GetComponent<Image>().color = new Color(.025f,.044f,.08f,.72f);
+            }
             if (opening)
             {
                 panelRoot.SetActive(true);

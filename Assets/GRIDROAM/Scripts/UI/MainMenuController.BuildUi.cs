@@ -72,7 +72,7 @@ namespace OurWorld.UI
             }
             if (_brandHeaderLayout != null)
             {
-                _brandHeaderLayout.preferredHeight = usedLogoH + 36f;
+                _brandHeaderLayout.preferredHeight = usedLogoH + 58f;
             }
         }
 
@@ -168,12 +168,12 @@ namespace OurWorld.UI
             leftScrim.transform.SetParent(_canvasObj.transform, false);
             RectTransform lrt = (RectTransform)leftScrim.transform;
             lrt.anchorMin = Vector2.zero;
-            lrt.anchorMax = new Vector2(0.48f, 1f);
+            lrt.anchorMax = new Vector2(0.61f, 1f);
             lrt.offsetMin = Vector2.zero;
             lrt.offsetMax = Vector2.zero;
             UnityEngine.UI.Image lImg = leftScrim.GetComponent<UnityEngine.UI.Image>();
             lImg.sprite = _leftVignetteSprite;
-            lImg.color = new Color(1f, 1f, 1f, 0.88f);
+            lImg.color = new Color(1f, 1f, 1f, 1f);
             lImg.raycastTarget = false;
 
             GameObject bottomScrim = new GameObject("Scrim_BottomGradient", typeof(RectTransform), typeof(UnityEngine.UI.Image));
@@ -239,14 +239,14 @@ namespace OurWorld.UI
             RectTransform colRt = (RectTransform)colGo.transform;
             colRt.anchorMin = Vector2.zero;
             colRt.anchorMax = Vector2.one;
-            colRt.offsetMin = new Vector2(34f, 48f);
-            colRt.offsetMax = new Vector2(-20f, -26f);
+            colRt.offsetMin = new Vector2(58f, 56f);
+            colRt.offsetMax = new Vector2(-20f, -40f);
 
             _leftColumnLayout = colGo.AddComponent<VerticalLayoutGroup>();
             _leftColumnLayout.spacing = 12f;
-            _leftColumnLayout.childAlignment = TextAnchor.UpperLeft;
+            _leftColumnLayout.childAlignment = TextAnchor.MiddleLeft;
             _leftColumnLayout.childControlWidth = true;
-            _leftColumnLayout.childControlHeight = false;
+            _leftColumnLayout.childControlHeight = true;
             _leftColumnLayout.childForceExpandWidth = true;
             _leftColumnLayout.childForceExpandHeight = false;
 
@@ -308,12 +308,12 @@ namespace OurWorld.UI
             leadLine.GetComponent<UnityEngine.UI.Image>().type = UnityEngine.UI.Image.Type.Simple;
 
             _eyebrowText = CreateText("Eyebrow", eyebrowRow.transform, "İSTANBUL  ·  SULTANBEYLİ  ·  HAMİDİYE",
-                14, FontStyle.Bold, new Color(0.99f, 0.87f, 0.56f, 1f), TextAnchor.MiddleLeft, addShadow: true);
+                17, FontStyle.Bold, new Color(0.99f, 0.87f, 0.56f, 1f), TextAnchor.MiddleLeft, addShadow: true);
             RectTransform eyRt = _eyebrowText.rectTransform;
             eyRt.anchorMin = Vector2.zero;
             eyRt.anchorMax = Vector2.one;
             eyRt.offsetMin = new Vector2(40f, 0f);
-            eyRt.offsetMax = new Vector2(-150f, 0f);
+            eyRt.offsetMax = new Vector2(-144f, 0f);
 
             _pauseBadgeObj = CreateRoundedPanel("PauseBadge", eyebrowRow.transform, _pillSprite,
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
@@ -384,17 +384,17 @@ namespace OurWorld.UI
             // Compact left circular play emblem
             GameObject playGlyphBg = CreateRoundedPanel("PlayGlyphCircle", playGo.transform, _pillSprite,
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(16f, 0f), new Vector2(46f, 46f), CtaInk, addBorder: false);
+                new Vector2(20f, 0f), new Vector2(52f, 52f), CtaInk, addBorder: false);
             AddOutlineOverlay(playGlyphBg.transform, new Color(1f, 0.86f, 0.42f, 0.55f), _pillOutlineSprite);
             CreateCenteredIcon("PlayIcon", playGlyphBg.transform, _iconPlaySprite, 20f, AccentGold);
 
-            _primaryPlayLabel = CreateText("Title", playGo.transform, "OYUNA BAŞLA", 24, FontStyle.Bold, CtaInk, TextAnchor.MiddleLeft);
+            _primaryPlayLabel = CreateText("Title", playGo.transform, "OYUNA BAŞLA", 29, FontStyle.Bold, CtaInk, TextAnchor.MiddleLeft);
             OurWorldUiKit.UseDisplayFont(_primaryPlayLabel);
             RectTransform playTitleRt = _primaryPlayLabel.rectTransform;
             playTitleRt.anchorMin = Vector2.zero;
             playTitleRt.anchorMax = Vector2.one;
             playTitleRt.pivot = new Vector2(0.5f, 0.5f);
-            playTitleRt.offsetMin = new Vector2(76f, 0f);
+            playTitleRt.offsetMin = new Vector2(88f, 0f);
             playTitleRt.offsetMax = new Vector2(-24f, 0f);
             FitSingleLineText(_primaryPlayLabel, 17);
 
@@ -450,6 +450,8 @@ namespace OurWorld.UI
             utilRow.transform.SetParent(colGo.transform, false);
             _utilityRowLayout = utilRow.AddComponent<LayoutElement>();
             _utilityRowLayout.preferredHeight = 44f;
+            _utilityRowLayout.flexibleHeight = 0;
+            _utilityRowLayout.minHeight = 0;
 
             HorizontalLayoutGroup uhlg = utilRow.AddComponent<HorizontalLayoutGroup>();
             uhlg.spacing = 8f;
@@ -474,7 +476,7 @@ namespace OurWorld.UI
             frt.anchorMin = new Vector2(0f, 0f);
             frt.anchorMax = new Vector2(1f, 0f);
             frt.pivot = new Vector2(0f, 0f);
-            frt.anchoredPosition = new Vector2(36f, 14f);
+            frt.anchoredPosition = new Vector2(58f, 20f);
             frt.sizeDelta = new Vector2(-56f, 20f);
         }
 
@@ -502,17 +504,17 @@ namespace OurWorld.UI
             // Compact tinted icon chip on left
             GameObject chip = CreateRoundedPanel("IconChip", go.transform, _roundedCardSprite,
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(12f, 0f), new Vector2(36f, 36f),
+                new Vector2(17f, 0f), new Vector2(44f, 44f),
                 new Color(iconAccent.r, iconAccent.g, iconAccent.b, 0.16f), addBorder: false);
             AddOutlineOverlay(chip.transform, new Color(iconAccent.r, iconAccent.g, iconAccent.b, 0.30f));
-            CreateCenteredIcon("Icon", chip.transform, iconSprite, 19f, iconAccent);
+            CreateCenteredIcon("Icon", chip.transform, iconSprite, 26f, iconAccent);
 
-            UnityEngine.UI.Text lbl = CreateText("Label", go.transform, defaultLabel, 18, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
+            UnityEngine.UI.Text lbl = CreateText("Label", go.transform, defaultLabel, 23, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
             RectTransform lrt = lbl.rectTransform;
             lrt.anchorMin = Vector2.zero;
             lrt.anchorMax = Vector2.one;
             lrt.pivot = new Vector2(0.5f, 0.5f);
-            lrt.offsetMin = new Vector2(60f, 0f);
+            lrt.offsetMin = new Vector2(78f, 0f);
             lrt.offsetMax = new Vector2(-36f, 0f);
             FitSingleLineText(lbl, 14);
 
@@ -558,7 +560,7 @@ namespace OurWorld.UI
                 new Color(accent.r, accent.g, accent.b, 0.18f), addBorder: false);
             UnityEngine.UI.Image iconImg = CreateCenteredIcon("Icon", chip.transform, iconSprite, 18f, accent);
 
-            UnityEngine.UI.Text lbl = CreateText("Label", go.transform, defaultLabel, 16, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
+            UnityEngine.UI.Text lbl = CreateText("Label", go.transform, defaultLabel, 19, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
             RectTransform lrt = lbl.rectTransform;
             lrt.anchorMin = Vector2.zero;
             lrt.anchorMax = Vector2.one;
@@ -582,45 +584,27 @@ namespace OurWorld.UI
             StretchFull((RectTransform)_rightInfoRoot.transform, 0f, 0f);
             _rightInfoGroup = _rightInfoRoot.AddComponent<CanvasGroup>();
 
-            // --- Minimal Single-Row Top-Right Scenic Pill (Clock · ‹ Vista ›) ---
-            GameObject topPill = CreateRoundedPanel("TopRight_LiveVistaCard", _rightInfoRoot.transform, _roundedCardSprite,
-                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-28f, -22f), new Vector2(364f, 52f), PanelGlass, addBorder: true);
+            // The location and weather travel together when the camera cycles.
+            GameObject topPill = CreateRoundedPanel("LiveVistaCard", _rightInfoRoot.transform, _roundedCardSprite,
+                Vector2.right, Vector2.right, Vector2.right, new Vector2(-42,42), new Vector2(530,102), PanelGlass, addBorder:true);
             _topVistaCardRect = (RectTransform)topPill.transform;
-            OurWorldUiKit.AddCardDropShadow(_topVistaCardRect, spread: 16f, offsetY: -6f, alpha: 0.34f);
+            CreateCompactIconButton("Btn_VistaPrev", topPill.transform, "‹", new Vector2(15,0), false, () => CycleVista(-1));
+            CreateCompactIconButton("Btn_VistaNext", topPill.transform, "›", new Vector2(-15,0), true, () => CycleVista(1));
 
-            _liveClockText = CreateText("Clock", topPill.transform, "09:00", 18, FontStyle.Bold, TextPrimary, TextAnchor.MiddleCenter);
-            OurWorldUiKit.UseDisplayFont(_liveClockText);
-            RectTransform clkRt = _liveClockText.rectTransform;
-            clkRt.anchorMin = new Vector2(0f, 0f);
-            clkRt.anchorMax = new Vector2(0f, 1f);
-            clkRt.pivot = new Vector2(0f, 0.5f);
-            clkRt.anchoredPosition = new Vector2(14f, 0f);
-            clkRt.sizeDelta = new Vector2(66f, 0f);
-
-            // Hidden legacy weather & eyebrow texts kept null-safe for clean single-line layout
-            _liveWeatherText = CreateText("Weather", topPill.transform, "", 12, FontStyle.Bold, AccentGold, TextAnchor.MiddleLeft);
-            _liveWeatherText.gameObject.SetActive(false);
-
-            OurWorldUiKit.AddDividerLine(topPill.transform,
-                new Vector2(0f, 0.24f), new Vector2(0f, 0.76f),
-                new Vector2(86f, 0f), new Vector2(87.5f, 0f), BorderSubtle);
-
-            CreateCompactIconButton("Btn_VistaPrev", topPill.transform, "‹", new Vector2(96f, 0f), isRightAnchored: false, () => CycleVista(-1));
-
-            _vistaEyebrowText = CreateText("VistaEyebrow", topPill.transform, "", 11, FontStyle.Bold, AccentTeal, TextAnchor.MiddleCenter);
-            _vistaEyebrowText.gameObject.SetActive(false);
-
-            _vistaNameText = CreateText("VistaName", topPill.transform, "Fatih Bulvarı · Saat Kulesi", 14, FontStyle.Bold, TextPrimary, TextAnchor.MiddleCenter);
-            RectTransform vrt = _vistaNameText.rectTransform;
-            vrt.anchorMin = Vector2.zero;
-            vrt.anchorMax = Vector2.one;
-            vrt.offsetMin = new Vector2(138f, 6f);
-            vrt.offsetMax = new Vector2(-50f, -4f);
-            FitSingleLineText(_vistaNameText, 11);
-
-            CreateCompactIconButton("Btn_VistaNext", topPill.transform, "›", new Vector2(-10f, 0f), isRightAnchored: true, () => CycleVista(1));
-
+            UnityEngine.UI.Text Caption(string id, int size, Color tint, Vector2 min, Vector2 max, float left, float right)
+            {
+                var t = CreateText(id,topPill.transform,"",size,FontStyle.Bold,tint,TextAnchor.MiddleLeft);
+                var r = t.rectTransform;
+                r.anchorMin=min;
+                r.anchorMax=max;
+                r.offsetMin=new Vector2(left,0);
+                r.offsetMax=new Vector2(-right,0);
+                FitSingleLineText(t,14);
+                return t;
+            }
+            _liveClockText=Caption("Time",18,AccentGold,new Vector2(0,.52f),new Vector2(0,.91f),87,-152);
+            _liveWeatherText=Caption("Weather",17,TextSecondary,new Vector2(0,.52f),new Vector2(1,.91f),161,78);
+            _vistaNameText=Caption("VistaName",24,TextPrimary,new Vector2(0,.11f),new Vector2(1,.57f),87,82);
             // Ultra-thin bottom camera-tour progress line
             GameObject progTrack = CreateRoundedPanel("VistaProgressTrack", topPill.transform, _pillSprite,
                 new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
@@ -672,7 +656,7 @@ namespace OurWorld.UI
             Vector2 anchor = isRightAnchored ? new Vector2(1f, 0.5f) : new Vector2(0f, 0.5f);
             GameObject go = CreateRoundedPanel(name, parent, _pillSprite,
                 anchor, anchor, anchor,
-                anchoredPos, new Vector2(34f, 34f), CardSurface, addBorder: true);
+                anchoredPos, new Vector2(54f, 54f), CardSurface, addBorder: true);
             UnityEngine.UI.Image img = go.GetComponent<UnityEngine.UI.Image>();
             img.raycastTarget = true;
             UnityEngine.UI.Button btn = go.AddComponent<UnityEngine.UI.Button>();
@@ -683,7 +667,7 @@ namespace OurWorld.UI
             fb.Configure(btn, img);
             fb.SetHoverScale(1.06f, 0.92f);
 
-            UnityEngine.UI.Text txt = CreateText("Glyph", go.transform, glyph, 20, FontStyle.Bold, TextPrimary, TextAnchor.MiddleCenter);
+            UnityEngine.UI.Text txt = CreateText("Glyph", go.transform, glyph, 32, FontStyle.Bold, TextPrimary, TextAnchor.MiddleCenter);
             StretchFull(txt.rectTransform, 0f, 0f);
         }
 
@@ -704,37 +688,37 @@ namespace OurWorld.UI
 
             bool compactH = safe.y < 915f;
             bool veryCompactH = safe.y < 820f;
-            float leftW = Mathf.Clamp(safe.x * 0.27f, 384f, 444f);
+            float leftW = Mathf.Clamp(safe.x * 0.315f, 445f, 566f);
 
             if (_leftRailRect != null)
             {
                 _leftRailRect.sizeDelta = new Vector2(leftW, 0f);
             }
 
-            _activeLogoMaxWidth = Mathf.Clamp(leftW - 64f, 300f, 376f);
-            _activeLogoMaxHeight = veryCompactH ? 88f : (compactH ? 102f : 116f);
+            _activeLogoMaxWidth = Mathf.Clamp(leftW - 78f, 312f, 488f);
+            _activeLogoMaxHeight = veryCompactH ? 100f : (compactH ? 119f : 148f);
             ApplyBrandLogoForLanguage();
 
             if (_leftColumnLayout != null)
             {
-                _leftColumnLayout.spacing = veryCompactH ? 7f : (compactH ? 9f : 11f);
+                _leftColumnLayout.spacing = veryCompactH ? 9f : (compactH ? 12f : 15f);
             }
             if (_playCardLayout != null)
             {
-                _playCardLayout.preferredHeight = veryCompactH ? 64f : (compactH ? 68f : 74f);
+                _playCardLayout.preferredHeight = veryCompactH ? 78f : (compactH ? 86f : 94f);
             }
 
-            float navH = veryCompactH ? 48f : (compactH ? 52f : 56f);
+            float navH = veryCompactH ? 60f : (compactH ? 69f : 77f);
             if (_navDistrictsLayout != null) _navDistrictsLayout.preferredHeight = navH;
             if (_navSportsLayout != null) _navSportsLayout.preferredHeight = navH;
             if (_navSettingsLayout != null) _navSettingsLayout.preferredHeight = navH;
-            if (_utilityRowLayout != null) _utilityRowLayout.preferredHeight = veryCompactH ? 40f : 44f;
+            if (_utilityRowLayout != null) _utilityRowLayout.preferredHeight = veryCompactH ? 50f : 62f;
 
-            // Minimal Top-Right Scenic Pill (leaves 75%+ of the screen completely open!)
+            // Lower-right camera controls
             if (_topVistaCardRect != null)
             {
-                float pillW = Mathf.Clamp(safe.x * 0.23f, 324f, 376f);
-                _topVistaCardRect.sizeDelta = new Vector2(pillW, compactH ? 48f : 52f);
+                float pillW = Mathf.Clamp(safe.x * 0.34f, 472f, 570f);
+                _topVistaCardRect.sizeDelta = new Vector2(pillW, compactH ? 90f : 102f);
             }
 
             // Right Drawer Host + 2-column Grids (Districts & Sports)

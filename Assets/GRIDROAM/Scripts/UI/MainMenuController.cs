@@ -34,7 +34,7 @@ namespace OurWorld.UI
 
         // --- Design System Color Tokens (Istanbul Night Slate + Turquoise + Golden Amber) ---
         private static readonly Color PanelDark = new Color(0.052f, 0.078f, 0.125f, 0.94f);
-        private static readonly Color PanelGlass = new Color(0.072f, 0.106f, 0.168f, 0.88f);
+        private static readonly Color PanelGlass = new Color(0.078f, 0.126f, 0.185f, 0.92f);
         private static readonly Color CardSurface = new Color(0.102f, 0.146f, 0.224f, 0.92f);
         private static readonly Color CardSelected = new Color(0.105f, 0.280f, 0.295f, 0.96f);
         private static readonly Color BorderSubtle = new Color(1f, 1f, 1f, 0.14f);
@@ -147,8 +147,8 @@ namespace OurWorld.UI
             {
                 NameTr = "Sultanbeyli Göleti & Çam Korusu",
                 NameEn = "Sultanbeyli Lake & Pine Grove",
-                BasePos = new Vector3(-156.0f, 6.6f, -18.0f),
-                LookAt = new Vector3(-196.0f, 1.0f, 0.0f),
+                BasePos = new Vector3(-168.5f, 4.64f, -9.5f),
+                LookAt = new Vector3(-194f, .94f, 2.5f),
                 Fov = 56f,
                 SwayRadius = 1.25f,
                 SwaySpeed = 0.14f
@@ -270,8 +270,8 @@ namespace OurWorld.UI
                 TagEn = "Fishing Pier · Car Wash · Pine Grove",
                 SpawnPos = new Vector3(-164.0f, 0.12f, 0.0f),
                 SpawnYaw = -90f,
-                PreviewCamPos = new Vector3(-156.0f, 6.6f, -18.0f),
-                PreviewLookAt = new Vector3(-196.0f, 1.0f, 0.0f)
+                PreviewCamPos = new Vector3(-168.5f, 4.64f, -9.5f),
+                PreviewLookAt = new Vector3(-194f, .94f, 2.5f)
             },
             new DistrictOption
             {
@@ -590,7 +590,6 @@ namespace OurWorld.UI
         // Top-right vista & weather pill
         private UnityEngine.UI.Text _liveClockText;
         private UnityEngine.UI.Text _liveWeatherText;
-        private UnityEngine.UI.Text _vistaEyebrowText;
         private UnityEngine.UI.Text _vistaNameText;
         private UnityEngine.UI.Image _vistaProgressFill;
 
@@ -1166,6 +1165,8 @@ namespace OurWorld.UI
             RefreshSportCards();
             UpdateNavHighlight();
             ApplyMenuResponsiveLayout();
+            if (_primaryPlayBtn && UnityEngine.EventSystems.EventSystem.current)
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(_primaryPlayBtn.gameObject);
             SnapCameraToActiveVista();
 
             if (instant)

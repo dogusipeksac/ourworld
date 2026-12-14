@@ -190,7 +190,7 @@ namespace OurWorld.UI
                 if (OurWorldUiKit.CircleSprite != null) bgCircle.sprite = OurWorldUiKit.CircleSprite;
                 bgCircle.color = new Color(0.05f, 0.09f, 0.14f, 0.90f);
                 bgCircle.raycastTarget = false;
-                playerArrowRect.sizeDelta = new Vector2(24f, 24f);
+                playerArrowRect.sizeDelta = new Vector2(29f, 29f);
                 Text glyph = playerArrowRect.GetComponentInChildren<Text>(true);
                 if (glyph != null)
                 {
@@ -225,17 +225,20 @@ namespace OurWorld.UI
             sprt.anchorMin = sprt.anchorMax = new Vector2(0.5f, 0f);
             sprt.pivot = new Vector2(0.5f, 0.5f);
             sprt.anchoredPosition = new Vector2(0f, 4f);
-            sprt.sizeDelta = new Vector2(154f, 22f);
+            sprt.sizeDelta = new Vector2(158f, 28f);
             Image spImg = _streetPillRoot.GetComponent<Image>();
             OurWorldUiKit.ApplyRounded(spImg, OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.13f, 0.92f));
             spImg.raycastTarget = false;
             OurWorldUiKit.AddHairlineBorder(_streetPillRoot.transform, OurWorldUiKit.PillOutlineSprite,
                 new Color(0.31f, 0.78f, 0.74f, 0.48f));
-            _streetPillText = OurWorldUiKit.CreateStretchText("Label", _streetPillRoot.transform, "Hamidiye", 11,
+            _streetPillText = OurWorldUiKit.CreateStretchText("Label", _streetPillRoot.transform, "İstanbul", 14,
                 FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter);
             _streetPillText.rectTransform.offsetMin = new Vector2(6f, 0f);
             _streetPillText.rectTransform.offsetMax = new Vector2(-6f, 0f);
-            _streetPillText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _streetPillText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _streetPillText.resizeTextForBestFit = true;
+            _streetPillText.resizeTextMinSize = 10;
+            _streetPillText.resizeTextMaxSize = 14;
             _streetPillText.raycastTarget = false;
 
             // 6. Pool of 6 Police radar blips
@@ -379,7 +382,7 @@ namespace OurWorld.UI
                 seg.color = lineCol;
                 RectTransform rt = seg.rectTransform;
                 rt.anchoredPosition = (a + b) * 0.5f;
-                rt.sizeDelta = new Vector2(len + 2.2f, 4.4f);
+                rt.sizeDelta = new Vector2(len + 2.2f, 5.2f);
                 rt.localEulerAngles = new Vector3(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
             }
 
@@ -405,11 +408,11 @@ namespace OurWorld.UI
 
             // Trim long subtitle after '·' so it always reads crisply inside the radar pill
             int dotIdx = label.IndexOf('·');
-            if (dotIdx > 0 && label.Length > 18)
+            if (dotIdx > 0 && label.Length > 15)
             {
                 label = label.Substring(0, dotIdx).Trim();
             }
-            if (label.Length > 18) label = label.Substring(0, 17).TrimEnd() + "…";
+            if (label.Length > 15) label = label.Substring(0, 14).TrimEnd() + "…";
 
             if (hasTarget)
             {

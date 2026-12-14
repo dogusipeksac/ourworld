@@ -106,11 +106,57 @@ namespace OurWorld.UI
             int nAydosCastle = AddNode(238f, -142f);
             Connect(nTurgutJunction, nAydosCastle);
 
+            // Join both shores to the actual ring roads, keeping the lake out of the route.
+            var junctions = AddIstanbulRoads();
+            int west = junctions[new Vector2(-350,0)];
+            int northWest = AddNode(-350,340), southWest = AddNode(-350,-340);
+            int northExit = AddNode(-6,340), southExit = AddNode(-52,-340);
+            Connect(west,northWest); Connect(northWest,northExit); Connect(northExit,nMetro);
+            Connect(west,southWest); Connect(southWest,southExit); Connect(southExit,nMimarSinan);
+
             int count = _nodes.Count;
             _gScore = new float[count];
             _fScore = new float[count];
             _cameFrom = new int[count];
             _closed = new bool[count];
+        }
+
+        // These streets are axis-aligned. Split at every junction, then join
+        // consecutive points in road order. Build once for the phone and radar.
+        private static Dictionary<Vector2,int> AddIstanbulRoads()
+        {
+            var nodes = new Dictionary<Vector2,int>();
+            var roads = OurWorldCartographicMap.IstanbulRoads;
+            var points = new List<float>();
+            foreach (var road in roads)
+            {
+                bool vertical = road.ax == road.bx;
+                float fixedAxis = vertical ? road.ax : road.az;
+                float a = vertical ? road.az : road.ax;
+                float b = vertical ? road.bz : road.bx;
+                points.Clear();
+                points.Add(a);
+                points.Add(b);
+                foreach (var cross in roads)
+                {
+                    if ((cross.ax == cross.bx) == vertical) continue;
+                    float cut = vertical ? cross.az : cross.ax;
+                    float c = vertical ? cross.ax : cross.az;
+                    float d = vertical ? cross.bx : cross.bz;
+                    if (cut >= Mathf.Min(a,b) && cut <= Mathf.Max(a,b) &&
+                        fixedAxis >= Mathf.Min(c,d) && fixedAxis <= Mathf.Max(c,d)) points.Add(cut);
+                }
+                points.Sort();
+                int previous = -1;
+                foreach(float t in points)
+                {
+                    Vector2 p = vertical ? new Vector2(fixedAxis,t) : new Vector2(t,fixedAxis);
+                    if (!nodes.TryGetValue(p,out int id)) nodes.Add(p,id=AddNode(p.x,p.y));
+                    if (previous>=0) Connect(previous,id);
+                    previous=id;
+                }
+            }
+            return nodes;
         }
 
         private static int AddNode(float x, float z)
@@ -254,6 +300,13 @@ namespace OurWorld.UI
 
             for (int i = firstIdx; i >= lastIdx; i--)
             {
+                // Keep corners, discard redundant intermediate junctions on straight roads.
+                if (i<firstIdx && i>lastIdx)
+                {
+                    var incoming = ReverseScratch[i]-ReverseScratch[i+1];
+                    var outgoing = ReverseScratch[i-1]-ReverseScratch[i];
+                    if (Vector3.Dot(incoming.normalized,outgoing.normalized)>.9999f) continue;
+                }
                 outPath.Add(ReverseScratch[i]);
             }
             outPath.Add(to);

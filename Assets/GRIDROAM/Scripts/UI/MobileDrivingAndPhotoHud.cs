@@ -107,7 +107,7 @@ namespace OurWorld.UI
                 PlayerModeController pm = PlayerModeController.Instance;
                 bool wanted = OurWorld.World.PoliceWantedSystem.Instance != null && OurWorld.World.PoliceWantedSystem.Instance.IsWanted;
                 bool inSport = pm != null && (pm.CurrentMode == ControlMode.ArenaSport || pm.CurrentMode == ControlMode.Tennis);
-                bool showPhotoBtn = !_inPhotoMode && !wanted && !inSport && pm != null && pm.CurrentMode == ControlMode.OnFoot;
+                bool showPhotoBtn = !_inPhotoMode && !wanted && !inSport && pm != null && !pm.IsModalLocked && pm.CurrentMode == ControlMode.OnFoot;
                 if (_photoBtnObject.activeSelf != showPhotoBtn)
                 {
                     _photoBtnObject.SetActive(showPhotoBtn);

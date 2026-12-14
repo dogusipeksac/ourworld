@@ -40,6 +40,26 @@ namespace OurWorld.Editor.Tests
             }
         }
 
+        [TestCase(-855,195,-530,204)]
+        [TestCase(-116,-58,-855,-195)]
+        [TestCase(-785,106,-164,0)]
+        public void CrossShoreRoutesUseTheBridge(float x,float z,float endX,float endZ)
+        {
+            var path=new List<Vector3>();
+            MapGpsRouter.ComputeRoute(new Vector3(x,0,z),new Vector3(endX,0,endZ),path);
+            int crossings=0;
+            for(int i=1;i<path.Count;i++)
+            {
+                var a=path[i-1];
+                var b=path[i];
+                if ((a.x<-660)==(b.x<-660)) continue;
+                Assert.That(a.z,Is.EqualTo(0).Within(.1f));
+                Assert.That(b.z,Is.EqualTo(0).Within(.1f));
+                crossings++;
+            }
+            Assert.AreEqual(1,crossings);
+        }
+
         [Test]
         public void GpsRouter_ComputesRoadFollowingRoutes_AcrossAllDistricts()
         {

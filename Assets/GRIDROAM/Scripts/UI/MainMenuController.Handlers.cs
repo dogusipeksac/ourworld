@@ -281,7 +281,7 @@ namespace OurWorld.UI
         {
             bool isEn = IsEnglish();
 
-            if (_eyebrowText != null) _eyebrowText.text = isEn ? "SULTANBEYLİ · ISTANBUL" : "SULTANBEYLİ · İSTANBUL";
+            if (_eyebrowText != null) _eyebrowText.text = isEn ? "ISTANBUL   /   OPEN WORLD" : "İSTANBUL   /   AÇIK DÜNYA";
             if (_brandTitleText != null) _brandTitleText.text = Tr("ui.menu.title", "BİZİM DÜNYAMIZ");
             if (_brandSubtitleText != null) _brandSubtitleText.text = Tr("ui.menu.subtitle", "Yaşayan Açık Dünya · Mahalle Yaşamı");
             ApplyBrandLogoForLanguage();
@@ -294,7 +294,7 @@ namespace OurWorld.UI
                 if (IsPauseMode)
                     _primaryPlayLabel.text = Tr("ui.menu.play_resume", "OYUNA DÖN");
                 else if (hasProgress)
-                    _primaryPlayLabel.text = Tr("ui.menu.play_continue", "OYUNA BAŞLA");
+                    _primaryPlayLabel.text = (isEn ? "CONTINUE" : "DEVAM ET");
                 else
                     _primaryPlayLabel.text = Tr("ui.menu.play_new", "OYUNA BAŞLA");
             }
@@ -347,12 +347,6 @@ namespace OurWorld.UI
                 }
             }
 
-            if (_vistaEyebrowText != null)
-            {
-                _vistaEyebrowText.text = _usingCustomPreview
-                    ? (isEn ? "SELECTED PREVIEW" : "SEÇİLİ ÖNİZLEME")
-                    : (isEn ? "LIVE CAMERA" : "CANLI KAMERA");
-            }
 
             if (_districtsHeaderText != null) _districtsHeaderText.text = Tr("ui.menu.districts_title", "BAŞLANGIÇ BÖLGESİ");
             if (_districtsHintText != null) _districtsHintText.text = Tr("ui.menu.districts_hint", "Bir mahalleye dokun, canlı kameradan incele ve oradan başla.");
@@ -674,12 +668,6 @@ namespace OurWorld.UI
         private void UpdateVistaLabel()
         {
             bool isEn = IsEnglish();
-            if (_vistaEyebrowText != null)
-            {
-                _vistaEyebrowText.text = _usingCustomPreview
-                    ? (isEn ? "SELECTED PREVIEW" : "SEÇİLİ ÖNİZLEME")
-                    : (isEn ? "LIVE CAMERA" : "CANLI KAMERA");
-            }
             if (_vistaNameText == null) return;
             if (_usingCustomPreview)
             {

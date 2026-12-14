@@ -188,7 +188,7 @@ namespace OurWorld.UI
             float availH = Mathf.Max(360f, EffectiveSafeHeight - padY);
             float fitX = availW / panelSize.x;
             float fitY = availH / panelSize.y;
-            return Mathf.Clamp(Mathf.Min(fitX, fitY), 0.56f, 1.0f);
+            return Mathf.Clamp(Mathf.Min(fitX, fitY), 0.56f, panel.name == "PhonePanel" ? 1.27f : 1f);
         }
 
         /// <summary>Applies safe-area modal fit scaling immediately to a centered modal card.</summary>

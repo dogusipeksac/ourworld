@@ -89,7 +89,7 @@ namespace OurWorld.UI
 
             if (!asPauseMenu)
             {
-                _currentVistaIndex = 0;
+                _currentVistaIndex = 6; // Sultanbeyli lake promenade
             }
             _camInitialized = false;
         }
@@ -114,6 +114,11 @@ namespace OurWorld.UI
                 Vector3 offset = _playerOrbitBasePos - _playerOrbitLookAt;
                 Vector3 rotated = Quaternion.Euler(0f, angle, 0f) * offset;
                 pos = _playerOrbitLookAt + rotated + Vector3.up * (Mathf.Sin(_orbitClock * 0.25f) * 0.28f);
+                // Keep nearby walls from cutting across the paused player's view.
+                var view = pos - _playerOrbitLookAt;
+                if (Physics.SphereCast(_playerOrbitLookAt,.28f,view.normalized,out var hit,view.magnitude,
+                                       Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                    pos = _playerOrbitLookAt + view.normalized*Mathf.Max(.5f,hit.distance-.2f);
                 lookAt = _playerOrbitLookAt;
                 fov = 55f;
                 return;

@@ -17,31 +17,67 @@ namespace OurWorld.UI
         public const float WorldSpan =  1540f;
         public const int TextureSize = 1024;
 
+        internal static readonly (float ax, float az, float bx, float bz, float w)[] IstanbulRoads =
+            {
+                (-350f,    0f, -785f,    0f, 16f), // TEM + Bosphorus Bridge!
+                (-530f, -275f, -530f,  310f, 13f), // Anadolu Sahil Yolu (Üsküdar <-> Kadıköy <-> Moda)
+                (-785f, -275f, -785f,  288f, 15f), // Avrupa Sahil Yolu (Galata <-> Beşiktaş <-> Sultanahmet)
+                (-785f,  195f, -860f,  195f, 13f), // Galata Connector
+                (-785f, -195f, -942f, -195f, 13f), // Sultanahmet -> Kapalıçarşı Connector
+                // Anadolu Yakası real city grid (Kadıköy, Moda, Üsküdar)
+                (-484f,   32f, -484f,  310f, 11f), // Söğütlüçeşme Cd.
+                (-508f,   32f, -508f,  175f,  9f), // Bahariye Cd.
+                (-508f,  238f, -508f,  310f,  9f), // Moda Cd.
+                (-484f, -275f, -484f,  -32f, 11f), // Doğancılar Cd.
+                (-508f, -275f, -508f,  -32f,  9f), // Hâkimiyeti Milliye Cd.
+                (-552f,   86f, -472f,   86f,  9f), // General Asım Gündüz Cd.
+                (-552f,  146f, -472f,  146f,  7f), // Caferağa Sk.
+                (-552f,  248f, -472f,  248f,  8f), // Mühürdar Cd.
+                (-532f,  306f, -472f,  306f,  7f), // Ferit Tek Sk.
+                (-552f,  -86f, -472f,  -86f,  9f), // Salacak Sahil Yolu
+                (-528f, -154f, -472f, -154f,  8f), // Ahmediye Cd.
+                (-552f, -236f, -472f, -236f,  7f), // Aziz Mahmud Hüdayi Sk.
+                // Avrupa Yakası real city grid (Beşiktaş, Galata/Beyoğlu, Sultanahmet, Kapalıçarşı)
+                (-835f,   28f, -835f,  148f, 12f), // Barbaros Blv.
+                (-890f,   28f, -890f,  148f,  9f), // Ihlamurdere Cd.
+                (-915f,  148f, -915f,  288f, 10f), // Meşrutiyet Cd.
+                (-965f,   32f, -965f,  288f, 12f), // Tarlabaşı Blv.
+                (-815f, -140f, -815f,  -30f, 11f), // Divanyolu Cd.
+                (-915f, -140f, -915f,  -30f, 10f), // Beyazıt Meydanı Cd.
+                (-978f, -278f, -978f,  -30f, 10f), // Nuruosmaniye Cd.
+                (-965f,   46f, -772f,   46f, 10f), // Çırağan Cd.
+                (-965f,  140f, -772f,  140f,  8f), // Sinanpaşa Sk.
+                (-965f,  258f, -772f,  258f,  9f), // Galip Dede Cd.
+                (-965f,  -46f, -772f,  -46f, 10f), // Karaköy Kemeraltı Cd.
+                (-978f, -118f, -772f, -118f,  9f), // Alemdar Cd.
+                (-978f, -272f, -772f, -272f, 11f)  // Kennedy Sahil Yolu
+            };
+
         private static Texture2D _cachedTexture;
 
         // Palette — Istanbul Night Slate Cartography
-        private static readonly Color32 ColLandBase       = new Color32(18, 26, 36, 255);
-        private static readonly Color32 ColLandOuter      = new Color32(14, 21, 30, 255);
-        private static readonly Color32 ColUrbanBlock     = new Color32(23, 33, 46, 255);
-        private static readonly Color32 ColParkFill       = new Color32(24, 56, 44, 255);
-        private static readonly Color32 ColParkBorder     = new Color32(36, 82, 64, 255);
+        private static readonly Color32 ColLandBase       = new Color32(40, 58, 69, 255);
+        private static readonly Color32 ColLandOuter      = new Color32(29, 45, 57, 255);
+        private static readonly Color32 ColUrbanBlock     = new Color32(50, 66, 83, 255);
+        private static readonly Color32 ColParkFill       = new Color32(37, 98, 76, 255);
+        private static readonly Color32 ColParkBorder     = new Color32(54, 135, 96, 255);
         private static readonly Color32 ColFarmFill       = new Color32(30, 62, 42, 255);
         private static readonly Color32 ColFarmStrip      = new Color32(42, 74, 46, 255);
-        private static readonly Color32 ColWaterDeep      = new Color32(18, 86, 124, 255);
-        private static readonly Color32 ColWaterShallow   = new Color32(28, 122, 166, 255);
-        private static readonly Color32 ColWaterRim       = new Color32(58, 174, 216, 255);
+        private static readonly Color32 ColWaterDeep      = new Color32(21, 103, 151, 255);
+        private static readonly Color32 ColWaterShallow   = new Color32(31, 150, 180, 255);
+        private static readonly Color32 ColWaterRim       = new Color32(94, 205, 215, 255);
         private static readonly Color32 ColPoolWater      = new Color32(46, 186, 224, 255);
         private static readonly Color32 ColPlaza          = new Color32(42, 52, 66, 255);
-        private static readonly Color32 ColRoadCasing     = new Color32(11, 16, 24, 255);
-        private static readonly Color32 ColRoadLocal      = new Color32(48, 63, 82, 255);
-        private static readonly Color32 ColRoadMajor      = new Color32(72, 92, 116, 255);
-        private static readonly Color32 ColRoadBlvd       = new Color32(88, 108, 134, 255);
-        private static readonly Color32 ColRoadCenterDash = new Color32(158, 174, 194, 255);
+        private static readonly Color32 ColRoadCasing     = new Color32(26, 38, 54, 255);
+        private static readonly Color32 ColRoadLocal      = new Color32(105, 126, 146, 255);
+        private static readonly Color32 ColRoadMajor      = new Color32(150, 172, 185, 255);
+        private static readonly Color32 ColRoadBlvd       = new Color32(208, 216, 215, 255);
+        private static readonly Color32 ColRoadCenterDash = new Color32(224, 235, 237, 255);
         private static readonly Color32 ColBlvdGoldDash   = new Color32(226, 184, 86, 255);
         private static readonly Color32 ColMetroLine      = new Color32(218, 56, 68, 255);
         private static readonly Color32 ColBuildingShadow = new Color32(12, 18, 26, 255);
-        private static readonly Color32 ColBuildingFill   = new Color32(36, 49, 66, 255);
-        private static readonly Color32 ColBuildingRoof   = new Color32(48, 65, 86, 255);
+        private static readonly Color32 ColBuildingFill   = new Color32(64, 82, 99, 255);
+        private static readonly Color32 ColBuildingRoof   = new Color32(77, 94, 110, 255);
         private static readonly Color32 ColLandmarkGold   = new Color32(168, 132, 56, 255);
         private static readonly Color32 ColLandmarkTeal   = new Color32(44, 148, 142, 255);
         private static readonly Color32 ColLandmarkCoral  = new Color32(182, 82, 58, 255);
@@ -198,6 +234,11 @@ namespace OurWorld.UI
             // ISTANBUL SIDE EXPANSION: Bosphorus Strait, Maiden's Tower, Bosphorus Bridge, Üsküdar, Kadıköy, Galata & Sultanahmet!
             FillRectWorld(px, size, -745f, -440f, -575f, 440f, ColWaterShallow);
             FillRectWorld(px, size, -725f, -440f, -595f, 440f, ColWaterDeep);
+            // Waterfront blocks and promenades are painted before the street casings.
+            FillRectWorld(px,size,-987,-286,-757,300,ColUrbanBlock);
+            FillRectWorld(px,size,-573,-286,-468,321,ColUrbanBlock);
+            FillRectWorld(px,size,-764,-280,-749,285,ColParkFill);
+            FillRectWorld(px,size,-573,-281,-560,310,ColParkFill);
             // Maiden's Tower Islet
             FillDiscWorld(px, size, -625f, -170f, 12f, ColLandmarkGold);
             // Üsküdar Shore, Kadıköy Square, Moda Pier, Beşiktaş, Galata Plaza, Sultanahmet & Kapalıçarşı
@@ -213,45 +254,11 @@ namespace OurWorld.UI
             FillDiscWorld(px, size, -871f, -195f, 14f, ColLandmarkTeal);
             FillRectWorld(px, size, -965f, -217f, -911f, -173f, ColLandmarkCoral); // Kapalıçarşı Grand Bazaar
             // Istanbul Highways + Drivable Bosphorus Suspension Bridge
-            (float ax, float az, float bx, float bz, float w)[] istRoads =
-            {
-                (-350f,    0f, -785f,    0f, 16f), // TEM + Bosphorus Bridge!
-                (-530f, -275f, -530f,  310f, 13f), // Anadolu Sahil Yolu (Üsküdar <-> Kadıköy <-> Moda)
-                (-785f, -275f, -785f,  288f, 15f), // Avrupa Sahil Yolu (Galata <-> Beşiktaş <-> Sultanahmet)
-                (-785f,  195f, -860f,  195f, 13f), // Galata Connector
-                (-785f, -195f, -942f, -195f, 13f), // Sultanahmet -> Kapalıçarşı Connector
-                // Anadolu Yakası real city grid (Kadıköy, Moda, Üsküdar)
-                (-484f,   32f, -484f,  310f, 11f), // Söğütlüçeşme Cd.
-                (-508f,   32f, -508f,  175f,  9f), // Bahariye Cd.
-                (-508f,  238f, -508f,  310f,  9f), // Moda Cd.
-                (-484f, -275f, -484f,  -32f, 11f), // Doğancılar Cd.
-                (-508f, -275f, -508f,  -32f,  9f), // Hâkimiyeti Milliye Cd.
-                (-552f,   86f, -472f,   86f,  9f), // General Asım Gündüz Cd.
-                (-552f,  146f, -472f,  146f,  7f), // Caferağa Sk.
-                (-552f,  248f, -472f,  248f,  8f), // Mühürdar Cd.
-                (-532f,  306f, -472f,  306f,  7f), // Ferit Tek Sk.
-                (-552f,  -86f, -472f,  -86f,  9f), // Salacak Sahil Yolu
-                (-528f, -154f, -472f, -154f,  8f), // Ahmediye Cd.
-                (-552f, -236f, -472f, -236f,  7f), // Aziz Mahmud Hüdayi Sk.
-                // Avrupa Yakası real city grid (Beşiktaş, Galata/Beyoğlu, Sultanahmet, Kapalıçarşı)
-                (-835f,   28f, -835f,  148f, 12f), // Barbaros Blv.
-                (-890f,   28f, -890f,  148f,  9f), // Ihlamurdere Cd.
-                (-915f,  148f, -915f,  288f, 10f), // Meşrutiyet Cd.
-                (-965f,   32f, -965f,  288f, 12f), // Tarlabaşı Blv.
-                (-815f, -140f, -815f,  -30f, 11f), // Divanyolu Cd.
-                (-915f, -140f, -915f,  -30f, 10f), // Beyazıt Meydanı Cd.
-                (-978f, -278f, -978f,  -30f, 10f), // Nuruosmaniye Cd.
-                (-965f,   46f, -772f,   46f, 10f), // Çırağan Cd.
-                (-965f,  140f, -772f,  140f,  8f), // Sinanpaşa Sk.
-                (-965f,  258f, -772f,  258f,  9f), // Galip Dede Cd.
-                (-965f,  -46f, -772f,  -46f, 10f), // Karaköy Kemeraltı Cd.
-                (-978f, -118f, -772f, -118f,  9f), // Alemdar Cd.
-                (-978f, -272f, -772f, -272f, 11f)  // Kennedy Sahil Yolu
-            };
+            var istRoads = IstanbulRoads;
             for (int i = 0; i < istRoads.Length; i++)
                 DrawRoadLineWorld(px, size, istRoads[i].ax, istRoads[i].az, istRoads[i].bx, istRoads[i].bz, istRoads[i].w + 3.6f, ColRoadCasing);
             for (int i = 0; i < istRoads.Length; i++)
-                DrawRoadLineWorld(px, size, istRoads[i].ax, istRoads[i].az, istRoads[i].bx, istRoads[i].bz, istRoads[i].w, ColRoadBlvd);
+                DrawRoadLineWorld(px, size, istRoads[i].ax, istRoads[i].az, istRoads[i].bx, istRoads[i].bz, istRoads[i].w, istRoads[i].w >= 14 ? ColRoadBlvd : (istRoads[i].w >= 10 ? ColRoadMajor : ColRoadLocal));
             DrawDashedLineWorld(px, size, -350f, 0f, -785f, 0f, 2.0f, ColBlvdGoldDash, dashLen: 12f, gapLen: 8f);
 
             // 5. Real Google Maps Hamidiye Streets & Buildings from JSON (Layer A)
