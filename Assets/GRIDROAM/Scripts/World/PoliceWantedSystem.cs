@@ -1207,11 +1207,33 @@ namespace OurWorld.World
             cap.center = new Vector3(0f, 0.88f, 0f);
             Rigidbody rb = WorldPhysicsSolidifier.EnsureKinematicRigidbody(hum.gameObject);
 
-            // Attach Mixamo 3D rig FIRST in deep Turkish Emniyet Police Navy uniform!
-            MixamoNpcSkin skin = MixamoNpcSkin.TryAttach(hum, CharacterArchetype.Worker, new Color(0.05f, 0.10f, 0.24f), leatherCoat: false, tintStrength: 0.96f);
+            // Attach Mixamo 3D rig FIRST in crisp Turkish Emniyet Police Blue shirt + dark navy tactical trousers!
+            MixamoNpcSkin skin = MixamoNpcSkin.TryAttach(hum, CharacterArchetype.Worker, new Color(0.10f, 0.36f, 0.76f), leatherCoat: false, tintStrength: 0.98f);
+            if (skin != null)
+            {
+                // Paint trousers/pants dark police navy & shirt bright Emniyet police blue for unmistakable uniform silhouette!
+                Renderer[] skinRends = skin.GetComponentsInChildren<Renderer>(true);
+                MaterialPropertyBlock uMpb = new MaterialPropertyBlock();
+                int baseColId = Shader.PropertyToID("_BaseColor");
+                for (int r = 0; r < skinRends.Length; r++)
+                {
+                    Renderer sr = skinRends[r];
+                    if (sr == null) continue;
+                    string rn = sr.name;
+                    if (rn.EndsWith("Hair") || rn.EndsWith("Beard") || rn.EndsWith("Body") || rn.EndsWith("Head") || rn.EndsWith("Skin")) continue;
+                    bool isPants = rn.IndexOf("Pant", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                   rn.IndexOf("Jean", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                   rn.IndexOf("Bottom", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                   rn.IndexOf("Shoe", StringComparison.OrdinalIgnoreCase) >= 0;
+                    Color uCol = isPants ? new Color(0.05f, 0.08f, 0.16f) : new Color(0.10f, 0.36f, 0.76f);
+                    sr.GetPropertyBlock(uMpb);
+                    uMpb.SetColor(baseColId, uCol);
+                    sr.SetPropertyBlock(uMpb);
+                }
+            }
 
-            // Attach unmistakable Istanbul Police 155 tactical gear directly onto the Mixamo bones
-            // (Peaked Officer Kep Cap + Gold Badge, Reflective POLİS Tactical Vest, Shoulder Beacon & Baton in RightHand!)
+            // Attach unmistakable Istanbul Police 155 tactical gear directly onto the Mixamo bones,
+            // compensating for Mixamo FBX centimeter bone scale (lossyScale ~0.01) so gear is ALWAYS real 1:1 world meters!
             Animator mixAnim = skin != null ? skin.GetComponentInChildren<Animator>(true) : null;
             Transform headBone = (mixAnim != null && mixAnim.isHuman) ? mixAnim.GetBoneTransform(HumanBodyBones.Head) : hum.HeadPivot;
             Transform chestBone = (mixAnim != null && mixAnim.isHuman)
@@ -1219,40 +1241,57 @@ namespace OurWorld.World
                 : hum.SpinePivot;
             Transform rHandBone = (mixAnim != null && mixAnim.isHuman) ? mixAnim.GetBoneTransform(HumanBodyBones.RightHand) : hum.RightElbowPivot;
 
+            static float BoneMeterScale(Transform bone)
+            {
+                if (bone == null) return 1f;
+                float s = Mathf.Abs(bone.lossyScale.y);
+                return s > 0.0005f ? (1f / s) : 1f;
+            }
+
             if (headBone != null)
             {
+                float inv = BoneMeterScale(headBone);
                 GameObject capRoot = new GameObject("PoliceGear_Cap");
                 capRoot.transform.SetParent(headBone, false);
-                capRoot.transform.localPosition = new Vector3(0f, 0.145f, 0.01f);
-                // Peaked Navy Police Kep Cap + Shiny Black Visor + Reflective Band + Gold Emniyet Emblem
-                CreateCarPart("PoliceGear_CapCrown", capRoot.transform, new Vector3(0f, 0.045f, -0.01f), new Vector3(0.22f, 0.085f, 0.23f), _officerUniformMat);
-                CreateCarPart("PoliceGear_CapBand", capRoot.transform, new Vector3(0f, 0.015f, -0.01f), new Vector3(0.226f, 0.022f, 0.236f), _stripeBlueMat);
-                CreateCarPart("PoliceGear_CapVisor", capRoot.transform, new Vector3(0f, 0.00f, 0.125f), new Vector3(0.19f, 0.018f, 0.11f), _wheelDarkMat);
-                CreateCarPart("PoliceGear_CapBadge", capRoot.transform, new Vector3(0f, 0.050f, 0.112f), new Vector3(0.048f, 0.048f, 0.016f), _goldBadgeMat);
+                capRoot.transform.localPosition = new Vector3(0f, 0.145f * inv, 0.015f * inv);
+                capRoot.transform.localScale = Vector3.one * inv;
+                // Peaked Navy Turkish Police Kep Cap + Shiny Black Visor + Bright Police Blue Band + Gold Emniyet Emblem
+                CreateCarPart("PoliceGear_CapCrown", capRoot.transform, new Vector3(0f, 0.055f, -0.01f), new Vector3(0.24f, 0.095f, 0.25f), _officerUniformMat);
+                CreateCarPart("PoliceGear_CapBand",  capRoot.transform, new Vector3(0f, 0.018f, -0.01f), new Vector3(0.248f, 0.028f, 0.258f), _blueLitMat);
+                CreateCarPart("PoliceGear_CapVisor", capRoot.transform, new Vector3(0f, 0.002f,  0.140f), new Vector3(0.21f, 0.020f, 0.12f), _wheelDarkMat);
+                CreateCarPart("PoliceGear_CapBadge", capRoot.transform, new Vector3(0f, 0.058f,  0.122f), new Vector3(0.056f, 0.056f, 0.018f), _goldBadgeMat);
             }
 
             if (chestBone != null)
             {
+                float inv = BoneMeterScale(chestBone);
                 GameObject vestRoot = new GameObject("PoliceGear_Vest");
                 vestRoot.transform.SetParent(chestBone, false);
-                vestRoot.transform.localPosition = new Vector3(0f, 0.04f, 0f);
-                // Tactical Police Vest + Reflective Stripes + Gold Chest Badge + Shoulder Beacon + Crisp "POLİS" Text!
-                CreateCarPart("PoliceGear_VestCore", vestRoot.transform, Vector3.zero, new Vector3(0.36f, 0.34f, 0.25f), _officerUniformMat);
-                CreateCarPart("PoliceGear_StripeF", vestRoot.transform, new Vector3(0f, -0.06f, 0.130f), new Vector3(0.35f, 0.045f, 0.012f), _blueLitMat);
-                CreateCarPart("PoliceGear_StripeB", vestRoot.transform, new Vector3(0f, -0.06f, -0.130f), new Vector3(0.35f, 0.045f, 0.012f), _blueLitMat);
-                CreateCarPart("PoliceGear_GoldStar", vestRoot.transform, new Vector3(-0.09f, 0.07f, 0.132f), new Vector3(0.055f, 0.055f, 0.014f), _goldBadgeMat);
-                CreateCarPart("PoliceGear_Beacon", vestRoot.transform, new Vector3(0.14f, 0.15f, 0.06f), new Vector3(0.045f, 0.045f, 0.045f), _redLitMat);
-                AddPolicePatchText(vestRoot.transform, "PoliceGear_TxtBack", "POLİS", new Vector3(0f, 0.06f, -0.136f), Quaternion.identity, 0.022f);
-                AddPolicePatchText(vestRoot.transform, "PoliceGear_TxtFront", "POLİS", new Vector3(0.05f, 0.06f, 0.136f), Quaternion.Euler(0f, 180f, 0f), 0.016f);
+                vestRoot.transform.localPosition = new Vector3(0f, 0.02f * inv, 0f);
+                vestRoot.transform.localScale = Vector3.one * inv;
+                // Tactical Police Vest + Reflective High-Vis Stripes + Duty Belt + Gold Chest Star + Shoulder Beacon + Crisp "POLİS" Patch!
+                CreateCarPart("PoliceGear_VestCore",  vestRoot.transform, Vector3.zero,                      new Vector3(0.39f, 0.38f, 0.27f), _officerUniformMat);
+                CreateCarPart("PoliceGear_StripeF1",  vestRoot.transform, new Vector3(0f, -0.07f,  0.140f),  new Vector3(0.38f, 0.042f, 0.014f), _blueLitMat);
+                CreateCarPart("PoliceGear_StripeF2",  vestRoot.transform, new Vector3(0f, -0.13f,  0.140f),  new Vector3(0.38f, 0.026f, 0.014f), _cruiserWhiteMat);
+                CreateCarPart("PoliceGear_StripeB1",  vestRoot.transform, new Vector3(0f, -0.07f, -0.140f),  new Vector3(0.38f, 0.042f, 0.014f), _blueLitMat);
+                CreateCarPart("PoliceGear_StripeB2",  vestRoot.transform, new Vector3(0f, -0.13f, -0.140f),  new Vector3(0.38f, 0.026f, 0.014f), _cruiserWhiteMat);
+                CreateCarPart("PoliceGear_DutyBelt",  vestRoot.transform, new Vector3(0f, -0.23f,  0f),      new Vector3(0.38f, 0.065f, 0.26f), _wheelDarkMat);
+                CreateCarPart("PoliceGear_BeltBuckle",vestRoot.transform, new Vector3(0f, -0.23f,  0.136f),  new Vector3(0.07f, 0.055f, 0.018f), _goldBadgeMat);
+                CreateCarPart("PoliceGear_GoldStar",  vestRoot.transform, new Vector3(-0.10f, 0.08f, 0.142f),new Vector3(0.062f, 0.062f, 0.016f), _goldBadgeMat);
+                CreateCarPart("PoliceGear_Beacon",    vestRoot.transform, new Vector3( 0.15f, 0.17f, 0.06f), new Vector3(0.052f, 0.052f, 0.052f), _redLitMat);
+                AddPolicePatchText(vestRoot.transform, "PoliceGear_TxtBack",  "POLİS", new Vector3(0f,    0.07f, -0.146f), Quaternion.identity, 0.026f);
+                AddPolicePatchText(vestRoot.transform, "PoliceGear_TxtFront", "POLİS", new Vector3(0.05f, 0.07f,  0.146f), Quaternion.Euler(0f, 180f, 0f), 0.018f);
             }
 
             if (rHandBone != null)
             {
+                float inv = BoneMeterScale(rHandBone);
                 GameObject batonRoot = new GameObject("PoliceGear_Baton");
                 batonRoot.transform.SetParent(rHandBone, false);
-                batonRoot.transform.localPosition = new Vector3(0f, 0.02f, 0.18f);
-                CreateCarPart("PoliceGear_BatonShaft", batonRoot.transform, Vector3.zero, new Vector3(0.036f, 0.036f, 0.48f), _wheelDarkMat);
-                CreateCarPart("PoliceGear_BatonRing", batonRoot.transform, new Vector3(0f, 0f, -0.14f), new Vector3(0.044f, 0.044f, 0.04f), _blueLitMat);
+                batonRoot.transform.localPosition = new Vector3(0f, 0.02f * inv, 0.18f * inv);
+                batonRoot.transform.localScale = Vector3.one * inv;
+                CreateCarPart("PoliceGear_BatonShaft", batonRoot.transform, Vector3.zero,              new Vector3(0.040f, 0.040f, 0.52f), _wheelDarkMat);
+                CreateCarPart("PoliceGear_BatonRing",  batonRoot.transform, new Vector3(0f, 0f, -0.15f), new Vector3(0.048f, 0.048f, 0.045f), _blueLitMat);
             }
 
             bool en = LocalizationService.IsEnglish;
