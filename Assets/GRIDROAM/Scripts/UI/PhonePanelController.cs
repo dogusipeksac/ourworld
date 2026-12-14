@@ -720,7 +720,10 @@ namespace OurWorld.UI
                 ("🗼 Kız Kulesi", "🗼 Maiden Twr", new Vector3(-548f, 0.2f, -170f), new Color(0.98f, 0.78f, 0.34f)),
                 ("🐂 Kadıköy",    "🐂 Kadıköy",   new Vector3(-530f, 0.2f,  204f), new Color(0.94f, 0.56f, 0.24f)),
                 ("🏰 Galata",     "🏰 Galata",    new Vector3(-855f, 0.2f,  195f), new Color(0.92f, 0.36f, 0.36f)),
-                ("🕌 Sultanahmet","🕌 Sultanahmet", new Vector3(-855f, 0.2f, -195f), new Color(0.36f, 0.88f, 0.76f))
+                ("🕌 Sultanahmet","🕌 Sultanahmet", new Vector3(-855f, 0.2f, -195f), new Color(0.36f, 0.88f, 0.76f)),
+                ("🍦 Moda",       "🍦 Moda Pier", new Vector3(-552f, 0.2f,  270f), new Color(0.46f, 0.88f, 0.62f)),
+                ("🦅 Beşiktaş",   "🦅 Beşiktaş",  new Vector3(-798f, 0.2f,  100f), new Color(0.90f, 0.92f, 0.96f)),
+                ("🏮 Kapalıçarşı","🏮 Gr. Bazaar",new Vector3(-932f, 0.2f, -195f), new Color(0.98f, 0.62f, 0.22f))
             };
 
             for (int i = 0; i < landmarks.Length; i++)

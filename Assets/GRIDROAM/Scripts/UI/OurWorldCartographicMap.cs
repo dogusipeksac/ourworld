@@ -207,21 +207,26 @@ namespace OurWorld.UI
             FillRectWorld(px, size, -725f, -440f, -595f, 440f, ColWaterDeep);
             // Maiden's Tower Islet
             FillDiscWorld(px, size, -625f, -170f, 12f, ColLandmarkGold);
-            // Üsküdar Shore, Kadıköy Square, Galata Plaza, Sultanahmet Square
+            // Üsküdar Shore, Kadıköy Square, Moda Pier, Beşiktaş, Galata Plaza, Sultanahmet & Kapalıçarşı
             FillRectWorld(px, size, -572f, -225f, -544f, -115f, ColPlaza);
             FillRectWorld(px, size, -552f,  188f, -508f,  232f, ColPlaza);
+            FillRectWorld(px, size, -564f,  248f, -532f,  312f, ColParkFill);
+            FillRectWorld(px, size, -596f,  275f, -564f,  285f, ColLandmarkStone); // Moda Pier
+            FillRectWorld(px, size, -824f,   77f, -786f,  123f, ColPlaza); // Beşiktaş Square
+            FillRectWorld(px, size, -774f,   94f, -748f,  106f, ColLandmarkStone); // Beşiktaş Pier
             FillRectWorld(px, size, -889f,  147f, -821f,  243f, ColPlaza);
             FillDiscWorld(px, size, -847f,  195f, 10f, ColLandmarkCoral);
             FillRectWorld(px, size, -896f, -236f, -814f, -154f, ColPlaza);
             FillDiscWorld(px, size, -871f, -195f, 14f, ColLandmarkTeal);
+            FillRectWorld(px, size, -965f, -217f, -911f, -173f, ColLandmarkCoral); // Kapalıçarşı Grand Bazaar
             // Istanbul Highways + Drivable Bosphorus Suspension Bridge
             (float ax, float az, float bx, float bz, float w)[] istRoads =
             {
                 (-350f,    0f, -785f,    0f, 16f), // TEM + Bosphorus Bridge!
-                (-530f, -210f, -530f,  230f, 13f), // Anadolu Sahil Yolu (Üsküdar <-> Kadıköy)
-                (-785f, -230f, -785f,  230f, 15f), // Avrupa Sahil Yolu (Galata <-> Sultanahmet)
+                (-530f, -210f, -530f,  295f, 13f), // Anadolu Sahil Yolu (Üsküdar <-> Kadıköy <-> Moda)
+                (-785f, -230f, -785f,  230f, 15f), // Avrupa Sahil Yolu (Galata <-> Beşiktaş <-> Sultanahmet)
                 (-785f,  195f, -860f,  195f, 13f), // Galata Connector
-                (-785f, -195f, -860f, -195f, 13f)  // Sultanahmet Connector
+                (-785f, -195f, -942f, -195f, 13f)  // Sultanahmet -> Kapalıçarşı Connector
             };
             for (int i = 0; i < istRoads.Length; i++)
                 DrawRoadLineWorld(px, size, istRoads[i].ax, istRoads[i].az, istRoads[i].bx, istRoads[i].bz, istRoads[i].w + 3.6f, ColRoadCasing);

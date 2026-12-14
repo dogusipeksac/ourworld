@@ -72,7 +72,10 @@ namespace OurWorld.World
             new DistrictZone { Id = "ist_uskudar",     TitleTr = "Üsküdar Sahili · Kız Kulesi",             TitleEn = "Üsküdar Shore · Maiden's Tower",       Center = new Vector3(-550f, 0f, -170f), Radius =  84f },
             new DistrictZone { Id = "ist_kadikoy",     TitleTr = "Kadıköy · Altıyol Boğa Meydanı",          TitleEn = "Kadıköy · Bull Square & Moda",         Center = new Vector3(-530f, 0f,  210f), Radius =  84f },
             new DistrictZone { Id = "ist_galata",      TitleTr = "Beyoğlu · Galata Kulesi & İstiklal",      TitleEn = "Beyoğlu · Galata Tower & Istiklal",    Center = new Vector3(-855f, 0f,  195f), Radius =  92f },
-            new DistrictZone { Id = "ist_sultanahmet", TitleTr = "Tarihi Yarımada · Sultanahmet Meydanı",   TitleEn = "Historic Peninsula · Sultanahmet",     Center = new Vector3(-855f, 0f, -195f), Radius =  92f }
+            new DistrictZone { Id = "ist_sultanahmet", TitleTr = "Tarihi Yarımada · Sultanahmet Meydanı",   TitleEn = "Historic Peninsula · Sultanahmet",     Center = new Vector3(-855f, 0f, -195f), Radius =  82f },
+            new DistrictZone { Id = "ist_moda",        TitleTr = "Kadıköy · Moda Sahili & Tarihi İskele",   TitleEn = "Kadıköy · Moda Waterfront & Pier",     Center = new Vector3(-552f, 0f,  280f), Radius =  74f },
+            new DistrictZone { Id = "ist_besiktas",    TitleTr = "Beşiktaş · Kartal Meydanı & Dolmabahçe",  TitleEn = "Beşiktaş · Eagle Square & Dolmabahçe", Center = new Vector3(-805f, 0f,  100f), Radius =  76f },
+            new DistrictZone { Id = "ist_kapalicarsi", TitleTr = "Tarihi Yarımada · Kapalıçarşı",           TitleEn = "Historic Peninsula · Grand Bazaar",    Center = new Vector3(-938f, 0f, -195f), Radius =  74f }
         };
 
         private const string PbrTexRoot = "OurWorldTheme/Textures/";

@@ -28,8 +28,11 @@ namespace OurWorld.World
         public static readonly Vector3 UskudarShoreCenter    = new(-548f, 0f, -170f);
         public static readonly Vector3 MaidensTowerCenter    = new(-625f, 0f, -170f);
         public static readonly Vector3 KadikoyPlazaCenter    = new(-530f, 0f,  210f);
+        public static readonly Vector3 ModaShoreCenter       = new(-552f, 0f,  280f);
+        public static readonly Vector3 BesiktasSquareCenter  = new(-805f, 0f,  100f);
         public static readonly Vector3 GalataPlazaCenter     = new(-855f, 0f,  195f);
         public static readonly Vector3 SultanahmetCenter     = new(-855f, 0f, -195f);
+        public static readonly Vector3 GrandBazaarCenter     = new(-938f, 0f, -195f);
 
         private sealed class CulledZone
         {
@@ -54,9 +57,12 @@ namespace OurWorld.World
         // Interactive triggers & cooldowns
         private InteractableTrigger _uskudarTrigger;
         private InteractableTrigger _kadikoyTrigger;
+        private InteractableTrigger _modaTrigger;
+        private InteractableTrigger _besiktasTrigger;
         private InteractableTrigger _galataTrigger;
         private InteractableTrigger _sultanahmetTrigger;
-        private float _uskudarCd, _kadikoyCd, _galataCd, _sultanahmetCd;
+        private InteractableTrigger _grandBazaarTrigger;
+        private float _uskudarCd, _kadikoyCd, _modaCd, _besiktasCd, _galataCd, _sultanahmetCd, _grandBazaarCd;
 
         // Shared materials
         private Material _asphaltMat;
@@ -108,8 +114,11 @@ namespace OurWorld.World
             BuildBosphorusSuspensionBridge();
             BuildUskudarAndMaidensTower();
             BuildKadikoyBogaSquare();
+            BuildModaShoreAndPier();
+            BuildBesiktasAndDolmabahce();
             BuildGalataAndIstiklal();
             BuildSultanahmetSquare();
+            BuildKapalicarsiGrandBazaar();
 
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null)
@@ -317,13 +326,13 @@ namespace OurWorld.World
 
             // TEM / Boğaz Bağlantı Otoyolu: Sultanbeyli West Ring (-350, 0) -> Bridge East Approach (-555, 0)
             AddRoad(root, "TEM_BosphorusHighway", new Vector3(-452.5f, 0.018f, 0f), new Vector3(208f, 0.03f, 14f));
-            // Asian Side Coastal Boulevard (Üsküdar <-> Kadıköy, X = -530)
-            AddRoad(root, "Anadolu_SahilYolu", new Vector3(-530f, 0.016f, 10f), new Vector3(12f, 0.03f, 440f));
-            // European Side Coastal Boulevard (Galata <-> Bridge <-> Sultanahmet, X = -785)
+            // Asian Side Coastal Boulevard (Üsküdar <-> Kadıköy <-> Moda, X = -530)
+            AddRoad(root, "Anadolu_SahilYolu", new Vector3(-530f, 0.016f, 40f), new Vector3(12f, 0.03f, 520f));
+            // European Side Coastal Boulevard (Galata <-> Beşiktaş <-> Bridge <-> Sultanahmet, X = -785)
             AddRoad(root, "Avrupa_SahilYolu", new Vector3(-785f, 0.016f, 0f), new Vector3(14f, 0.03f, 460f));
-            // European Branch Avenues into Galata (+195) and Sultanahmet (-195)
+            // European Branch Avenues into Galata (+195), Sultanahmet & Kapalıçarşı (-195)
             AddRoad(root, "Galata_Connector",      new Vector3(-820f, 0.016f,  195f), new Vector3(84f, 0.03f, 12f));
-            AddRoad(root, "Sultanahmet_Connector", new Vector3(-820f, 0.016f, -195f), new Vector3(84f, 0.03f, 12f));
+            AddRoad(root, "Sultanahmet_Connector", new Vector3(-862f, 0.016f, -195f), new Vector3(168f, 0.03f, 12f));
             // Bridge West exit into European Coastal Blvd
             AddRoad(root, "Bridge_WestExit", new Vector3(-775f, 0.018f, 0f), new Vector3(24f, 0.03f, 14f));
 
@@ -690,6 +699,175 @@ namespace OurWorld.World
         }
 
         // =====================================================================
+        // 7. MODA SAHİLİ & TARİHİ MODA İSKELESİ (ANADOLU YAKASI · -552, +280)
+        // =====================================================================
+        private void BuildModaShoreAndPier()
+        {
+            GameObject root = new GameObject("Zone_ModaSahil");
+            root.transform.SetParent(transform, false);
+            _zones.Add(new CulledZone { Root = root, Center = ModaShoreCenter, CullDistSq = 250f * 250f });
+
+            Vector3 c = ModaShoreCenter;
+            var stone = new SceneryMesh();
+            var wood = new SceneryMesh();
+            var detail = new SceneryMesh();
+
+            // Moda coastal park promenade + timber viewing pier projecting over Bosphorus
+            stone.Box(c + new Vector3(4f, 0.14f, 0f), new Vector3(32f, 0.28f, 64f), StoneCream);
+            wood.Box(c + new Vector3(-24f, 0.22f, 0f), new Vector3(36f, 0.28f, 7.5f), WoodWarm);
+            AddSolid(root.transform, "ModaPierDeck", c + new Vector3(-24f, 0.20f, 0f), new Vector3(36f, 0.34f, 7.5f));
+
+            // Historic Neo-Classical Moda Pier Pavilion at the end of the pier
+            Vector3 pv = c + new Vector3(-40f, 0.36f, 0f);
+            stone.Box(pv + new Vector3(0f, 2.4f, 0f), new Vector3(10f, 4.8f, 11f), WhitePaint);
+            detail.Box(pv + new Vector3(0f, 5.1f, 0f), new Vector3(10.8f, 0.7f, 11.8f), TealAccent);
+            detail.Tube(pv + new Vector3(0f, 5.5f, 0f), pv + new Vector3(0f, 7.6f, 0f), 2.6f, DomeLead, 10);
+            AddSolid(root.transform, "ModaPierPavilion", pv + new Vector3(0f, 2.4f, 0f), new Vector3(10f, 4.8f, 11f));
+
+            // Seaside park benches, parasols & pine trees
+            for (int i = -2; i <= 2; i++)
+            {
+                Vector3 bp = c + new Vector3(-4f, 0.28f, i * 11f);
+                wood.Box(bp + new Vector3(0f, 0.38f, 0f), new Vector3(0.8f, 0.55f, 2.5f), WoodWarm);
+                detail.Box(bp + new Vector3(5.5f, 2.5f, 0f), new Vector3(3.2f, 0.22f, 3.2f), (i % 2 == 0) ? GoldGlow : TealAccent);
+                detail.Box(bp + new Vector3(5.5f, 1.25f, 0f), new Vector3(0.12f, 2.5f, 0.12f), Iron);
+            }
+            for (int t = 0; t < 4; t++)
+            {
+                Vector3 tp = c + new Vector3(14f, 0.28f, -20f + t * 13f);
+                detail.Tube(tp, tp + Vector3.up * 6.5f, 1.15f, PineGreen, 7);
+            }
+
+            CommitMesh(root.transform, "Moda_Stone", stone, _detailStoneMat);
+            CommitMesh(root.transform, "Moda_Wood", wood, _detailWoodMat);
+            CommitMesh(root.transform, "Moda_Details", detail, _detailPlainMat);
+
+            _modaTrigger = CreateKioskTrigger(
+                transform, "Moda_IceCreamStand",
+                c + new Vector3(0f, 0.9f, -12f),
+                "istanbul_moda_sahil",
+                "🍦 Moda Sahili & İskele · Gün Batımı Dondurması (+25 ₺ · +30 Enerji)",
+                "🍦 Moda Waterfront & Pier · Sunset Gelato (+25 ₺ · +30 Energy)");
+        }
+
+        // =====================================================================
+        // 8. BEŞİKTAŞ KARTAL MEYDANI & DOLMABAHÇE SAAT KULESİ (-805, +100)
+        // =====================================================================
+        private void BuildBesiktasAndDolmabahce()
+        {
+            GameObject root = new GameObject("Zone_BesiktasDolmabahce");
+            root.transform.SetParent(transform, false);
+            _zones.Add(new CulledZone { Root = root, Center = BesiktasSquareCenter, CullDistSq = 260f * 260f });
+
+            Vector3 c = BesiktasSquareCenter;
+            var stone = new SceneryMesh();
+            var detail = new SceneryMesh();
+
+            // Beşiktaş Square & Çarşı Plaza
+            stone.Box(c + new Vector3(0f, 0.12f, 0f), new Vector3(38f, 0.24f, 46f), StoneCream);
+
+            // Iconic Black & White Beşiktaş Eagle Monument (Kartal Heykeli)
+            stone.Box(c + new Vector3(-2f, 0.9f, 0f), new Vector3(4.6f, 1.8f, 4.6f), WhitePaint);
+            detail.Box(c + new Vector3(-2f, 2.8f, 0f), new Vector3(1.5f, 2.2f, 1.8f), Iron); // eagle body
+            detail.Box(c + new Vector3(-2f, 3.6f,  2.4f), new Vector3(0.45f, 1.4f, 3.6f), Iron); // spread wing L
+            detail.Box(c + new Vector3(-2f, 3.6f, -2.4f), new Vector3(0.45f, 1.4f, 3.6f), Iron); // spread wing R
+            detail.Box(c + new Vector3(-1.2f, 4.1f, 0f),  new Vector3(0.9f, 0.7f, 0.7f), WhitePaint); // crest
+            AddSolid(root.transform, "KartalMonument", c + new Vector3(-2f, 1.8f, 0f), new Vector3(4.6f, 3.6f, 4.6f));
+
+            // Beşiktaş Ferry Pier (İskele) projecting into the Bosphorus
+            stone.Box(c + new Vector3(44f, 0.25f, 0f), new Vector3(26f, 0.5f, 12f), StoneCream);
+            stone.Box(c + new Vector3(50f, 2.6f, 0f),  new Vector3(11f, 4.6f, 10f), WhitePaint);
+            detail.Box(c + new Vector3(50f, 5.1f, 0f), new Vector3(11.6f, 0.6f, 10.6f), DomeLead);
+            AddSolid(root.transform, "BesiktasPier", c + new Vector3(44f, 0.25f, 0f), new Vector3(26f, 0.5f, 12f));
+
+            // Iconic 24m Dolmabahçe Clock Tower (Dolmabahçe Saat Kulesi) on the coastal promenade!
+            Vector3 ct = new Vector3(-766f, 0f, 64f);
+            stone.Box(ct + new Vector3(0f, 3.0f, 0f),  new Vector3(6.2f, 6.0f, 6.2f), StoneCream);
+            stone.Box(ct + new Vector3(0f, 8.5f, 0f),  new Vector3(4.8f, 5.2f, 4.8f), StoneWarm);
+            stone.Box(ct + new Vector3(0f, 14.0f, 0f), new Vector3(3.8f, 5.8f, 3.8f), StoneCream);
+            stone.Box(ct + new Vector3(0f, 19.0f, 0f), new Vector3(3.2f, 4.4f, 3.2f), WhitePaint);
+            // 4 glowing golden clock faces
+            detail.Box(ct + new Vector3( 1.68f, 19.0f, 0f), new Vector3(0.12f, 1.5f, 1.5f), GoldGlow);
+            detail.Box(ct + new Vector3(-1.68f, 19.0f, 0f), new Vector3(0.12f, 1.5f, 1.5f), GoldGlow);
+            detail.Box(ct + new Vector3(0f, 19.0f,  1.68f), new Vector3(1.5f, 1.5f, 0.12f), GoldGlow);
+            detail.Box(ct + new Vector3(0f, 19.0f, -1.68f), new Vector3(1.5f, 1.5f, 0.12f), GoldGlow);
+            detail.Tube(ct + new Vector3(0f, 21.2f, 0f), ct + new Vector3(0f, 24.4f, 0f), 1.6f, DomeLead, 10);
+            AddSolid(root.transform, "DolmabahceClockTower", ct + new Vector3(0f, 6f, 0f), new Vector3(6.2f, 12f, 6.2f));
+
+            CommitMesh(root.transform, "Besiktas_Stone", stone, _detailStoneMat);
+            CommitMesh(root.transform, "Besiktas_Details", detail, _detailPlainMat);
+
+            _besiktasTrigger = CreateKioskTrigger(
+                transform, "Besiktas_CarsiBreakfast",
+                c + new Vector3(6f, 0.9f, -10f),
+                "istanbul_besiktas_carsi",
+                "🦅 Beşiktaş Çarşı & Kahvaltıcılar (+35 ₺ · +30 Enerji)",
+                "🦅 Beşiktaş Bazaar & Breakfast Street (+35 ₺ · +30 Energy)");
+        }
+
+        // =====================================================================
+        // 9. KAPALIÇARŞI (GRAND BAZAAR · TARİHİ YARIMADA · -938, -195)
+        // =====================================================================
+        private void BuildKapalicarsiGrandBazaar()
+        {
+            GameObject root = new GameObject("Zone_Kapalicarsi");
+            root.transform.SetParent(transform, false);
+            _zones.Add(new CulledZone { Root = root, Center = GrandBazaarCenter, CullDistSq = 260f * 260f });
+
+            Vector3 c = GrandBazaarCenter;
+            var stone = new SceneryMesh();
+            var detail = new SceneryMesh();
+
+            // Grand Bazaar cobblestone courtyard & arcade floor
+            stone.Box(c + new Vector3(0f, 0.12f, 0f), new Vector3(54f, 0.24f, 44f), StoneCream);
+
+            // Iconic Nuruosmaniye Grand Portal Arch on the East entrance facing Sultanahmet
+            Vector3 gate = c + new Vector3(24f, 0.24f, 0f);
+            stone.Box(gate + new Vector3(0f, 4.5f,  7.2f), new Vector3(3.2f, 9.0f, 5.2f), StoneWarm);
+            stone.Box(gate + new Vector3(0f, 4.5f, -7.2f), new Vector3(3.2f, 9.0f, 5.2f), StoneWarm);
+            stone.Box(gate + new Vector3(0f, 7.8f,  0f),   new Vector3(3.4f, 2.8f, 19.8f), StoneCream);
+            detail.Box(gate + new Vector3(1.75f, 7.8f, 0f), new Vector3(0.18f, 1.4f, 11.5f), TramRed); // Kapalıçarşı signboard
+            detail.Box(gate + new Vector3(1.85f, 7.8f, 0f), new Vector3(0.10f, 0.45f, 9.5f), GoldGlow);
+            AddSolid(root.transform, "BazaarGate_N", gate + new Vector3(0f, 4.5f,  7.2f), new Vector3(3.2f, 9.0f, 5.2f));
+            AddSolid(root.transform, "BazaarGate_S", gate + new Vector3(0f, 4.5f, -7.2f), new Vector3(3.2f, 9.0f, 5.2f));
+
+            // North & South Bazaar Halls with 9 Iconic Vaulted Lead Domes!
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 wing = c + new Vector3(-2f, 0.24f, side * 14.5f);
+                stone.Box(wing + new Vector3(0f, 3.6f, 0f), new Vector3(44f, 7.2f, 11f), StoneCream);
+                AddSolid(root.transform, side > 0 ? "BazaarWing_N" : "BazaarWing_S", wing + new Vector3(0f, 3.6f, 0f), new Vector3(44f, 7.2f, 11f));
+                for (int d = -2; d <= 2; d++)
+                {
+                    detail.Tube(wing + new Vector3(d * 8.5f, 7.2f, 0f), wing + new Vector3(d * 8.5f, 9.4f, 0f), 3.4f, DomeLead, 10);
+                }
+            }
+
+            // 8 Colorful Turkish Carpet, Mosaic Lantern & Spice Market Stalls lining the walkable central arcade!
+            Color[] stallColors = { TramRed, GoldGlow, TealAccent, BridgeBlue };
+            for (int i = 0; i < 8; i++)
+            {
+                float x = -15f + (i % 4) * 10f;
+                float z = (i < 4) ? 7.2f : -7.2f;
+                Vector3 sp = c + new Vector3(x, 0.24f, z);
+                detail.Box(sp + new Vector3(0f, 0.65f, 0f), new Vector3(4.6f, 1.3f, 2.2f), WoodWarm);
+                detail.Box(sp + new Vector3(0f, 2.7f, 0f),  new Vector3(5.0f, 0.35f, 2.8f), stallColors[i % stallColors.Length]);
+                detail.Box(sp + new Vector3(0f, 2.2f, 0f),  new Vector3(0.55f, 0.55f, 0.55f), GoldGlow); // hanging mosaic lantern
+                AddSolid(root.transform, $"BazaarStall_{i}", sp + new Vector3(0f, 0.7f, 0f), new Vector3(4.6f, 1.4f, 2.2f));
+            }
+
+            CommitMesh(root.transform, "Kapalicarsi_Stone", stone, _detailStoneMat);
+            CommitMesh(root.transform, "Kapalicarsi_Details", detail, _detailPlainMat);
+
+            _grandBazaarTrigger = CreateKioskTrigger(
+                transform, "Kapalicarsi_MerchantStand",
+                c + new Vector3(6f, 0.9f, 0f),
+                "istanbul_kapalicarsi",
+                "🏮 Kapalıçarşı · Halı & Baharat Ticareti (+55 ₺ · +12 Saygınlık)",
+                "🏮 Grand Bazaar · Carpet & Spice Trade (+55 ₺ · +12 Rep)");
+        }
+
+        // =====================================================================
         // INTERACTION HELPERS
         // =====================================================================
         private InteractableTrigger CreateKioskTrigger(Transform parent, string name, Vector3 pos, string id, string promptTr, string promptEn)
@@ -754,6 +932,36 @@ namespace OurWorld.World
                 NeighborhoodReputation.AddReputation(15, En ? "Sultanahmet Tour" : "Sultanahmet Turu");
                 GameFeelAudio.PlayMilestoneFanfare();
                 mode.RaiseStatusMessage(En ? "🕌 Completed Sultanbeyli ↔ Sultanahmet Istanbul Grand Tour! +60 ₺ · +15 Rep" : "🕌 Sultanbeyli ↔ Sultanahmet Büyük İstanbul Turu tamamlandı! +60 ₺ · +15 Saygınlık");
+            }
+            else if (trig == _modaTrigger)
+            {
+                if (Time.time < _modaCd) { mode.RaiseStatusMessage(En ? "🍦 Enjoyed Moda gelato recently!" : "🍦 Moda sahilinde dondurma keyfini az önce yaptın!"); return; }
+                _modaCd = Time.time + 75f;
+                SaveManager.Instance?.AddMoney(25);
+                PlayerNeedsController.Instance?.RestoreEnergy(30f);
+                NeighborhoodReputation.AddReputation(8, En ? "Moda Waterfront" : "Moda Sahili");
+                GameFeelAudio.PlayCoinChime();
+                mode.RaiseStatusMessage(En ? "🍦 Sunset walk & gelato at historic Moda Pier! +25 ₺ · +30 Energy" : "🍦 Tarihi Moda İskelesi'nde gün batımı ve dondurma keyfi! +25 ₺ · +30 Enerji");
+            }
+            else if (trig == _besiktasTrigger)
+            {
+                if (Time.time < _besiktasCd) { mode.RaiseStatusMessage(En ? "🦅 Beşiktaş breakfast tables are being set!" : "🦅 Beşiktaş kahvaltı masaları tazeleniyor, birazdan tekrar uğra!"); return; }
+                _besiktasCd = Time.time + 80f;
+                SaveManager.Instance?.AddMoney(35);
+                PlayerNeedsController.Instance?.RestoreEnergy(30f);
+                PlayerNeedsController.Instance?.RestoreHealth(15f);
+                NeighborhoodReputation.AddReputation(10, En ? "Beşiktaş Square" : "Beşiktaş Çarşı");
+                GameFeelAudio.PlayCoinChime();
+                mode.RaiseStatusMessage(En ? "🦅 Legendary Beşiktaş Breakfast Street & Dolmabahçe view! +35 ₺ · +30 Energy" : "🦅 Beşiktaş Kahvaltıcılar Sokağı ve Dolmabahçe manzarası! +35 ₺ · +30 Enerji");
+            }
+            else if (trig == _grandBazaarTrigger)
+            {
+                if (Time.time < _grandBazaarCd) { mode.RaiseStatusMessage(En ? "🏮 Grand Bazaar merchants are restocking!" : "🏮 Kapalıçarşı esnafı yeni malları diziyor, birazdan tekrar gel!"); return; }
+                _grandBazaarCd = Time.time + 90f;
+                SaveManager.Instance?.AddMoney(55);
+                NeighborhoodReputation.AddReputation(12, En ? "Grand Bazaar" : "Kapalıçarşı");
+                GameFeelAudio.PlayMilestoneFanfare();
+                mode.RaiseStatusMessage(En ? "🏮 Great bargain at the historic Grand Bazaar! +55 ₺ · +12 Rep" : "🏮 Tarihi Kapalıçarşı'da kârlı halı & baharat alışverişi! +55 ₺ · +12 Saygınlık");
             }
         }
     }

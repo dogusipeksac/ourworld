@@ -133,7 +133,8 @@ namespace OurWorld.EditorTools
             string[] outerIds =
             {
                 "outer_aydos_lookout", "outer_sanayi_drift", "outer_pasakoy_tea", "outer_yavuz_prize_wheel",
-                "istanbul_uskudar_kizkulesi", "istanbul_kadikoy_boga", "istanbul_galata_tower", "istanbul_sultanahmet_tour"
+                "istanbul_uskudar_kizkulesi", "istanbul_kadikoy_boga", "istanbul_moda_sahil",
+                "istanbul_besiktas_carsi", "istanbul_galata_tower", "istanbul_sultanahmet_tour", "istanbul_kapalicarsi"
             };
             InteractableTrigger[] allTriggers = UnityEngine.Object.FindObjectsByType<InteractableTrigger>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             foreach (string id in outerIds)
