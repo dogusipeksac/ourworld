@@ -83,6 +83,7 @@ namespace OurWorld.World
             mesh.SetUVs(0,uv);
             mesh.SetTriangles(indices,0);
             mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
             mesh.UploadMeshData(true);
             points=null; colors=null; uv=null; indices=null;
             return mesh;

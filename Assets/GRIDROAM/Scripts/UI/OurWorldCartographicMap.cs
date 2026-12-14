@@ -72,14 +72,7 @@ namespace OurWorld.UI
         {
             if (_cachedTexture != null) return _cachedTexture;
 
-            // Prefer pre-baked crisp cartographic asset in Resources if present, else synthesize cleanly on-device (< 40ms).
-            Texture2D prebaked = Resources.Load<Texture2D>("Maps/OurWorldCartographicMap");
-            if (prebaked != null)
-            {
-                _cachedTexture = prebaked;
-                return _cachedTexture;
-            }
-
+            // Synthesize live cartographic map (< 35ms once, cached in memory) so map always matches current world layout.
             _cachedTexture = BuildTexture(TextureSize);
             return _cachedTexture;
         }
@@ -235,6 +228,8 @@ namespace OurWorld.UI
             DrawDashedLineWorld(px, size, -350f, 0f, -785f, 0f, 2.0f, ColBlvdGoldDash, dashLen: 12f, gapLen: 8f);
 
             // 5. Real Google Maps Hamidiye Streets & Buildings from JSON (Layer A)
+            // Keep Sultanbeyli Google Maps roads strictly east of -465m so none cross the Bosphorus Sea or Istanbul!
+            const float istanbulCutoffX = -465f;
             LayoutDto layout = LoadHamidiyeLayout();
             if (layout != null && layout.segments != null)
             {
@@ -242,6 +237,7 @@ namespace OurWorld.UI
                 for (int i = 0; i < layout.segments.Length; i++)
                 {
                     SegDto s = layout.segments[i];
+                    if (Mathf.Min(s.x0, s.x1) < istanbulCutoffX) continue;
                     if (!SegmentNearWorld(s.x0, s.z0, s.x1, s.z1)) continue;
                     float w = Mathf.Clamp(s.width, 5.5f, 13f);
                     DrawRoadLineWorld(px, size, s.x0, s.z0, s.x1, s.z1, w + 2.6f, ColRoadCasing);
@@ -249,6 +245,7 @@ namespace OurWorld.UI
                 for (int i = 0; i < layout.segments.Length; i++)
                 {
                     SegDto s = layout.segments[i];
+                    if (Mathf.Min(s.x0, s.x1) < istanbulCutoffX) continue;
                     if (!SegmentNearWorld(s.x0, s.z0, s.x1, s.z1)) continue;
                     bool major = s.isMajor || s.roadType == 0;
                     float w = Mathf.Clamp(s.width, 5.5f, 12.5f);
@@ -298,6 +295,7 @@ namespace OurWorld.UI
                 for (int i = 0; i < layout.buildings.Length; i++)
                 {
                     BldgDto b = layout.buildings[i];
+                    if (b.x < istanbulCutoffX) continue;
                     if (b.x < WorldMinX - 20f || b.x > WorldMaxX + 20f || b.z < WorldMinZ - 20f || b.z > WorldMaxZ + 20f)
                         continue;
                     DrawBuildingWorld(px, size, b.x, b.z, Mathf.Clamp(b.w, 6f, 24f), Mathf.Clamp(b.d, 6f, 24f), ColBuildingFill, ColBuildingRoof);

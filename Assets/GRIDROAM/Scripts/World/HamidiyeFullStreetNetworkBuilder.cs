@@ -220,6 +220,9 @@ namespace OurWorld.World
 
         private const float ChunkSize = 260f;
         private const float LookupCellSize = 40f;
+        // Sultanbeyli Hamidiye Google Maps data stops east of -465m so no Sultanbeyli streets/houses
+        // ever spawn inside the Bosphorus Strait (X: -575..-745) or Istanbul districts (Kadıköy/Üsküdar/Beşiktaş/Galata/Sultanahmet).
+        private const float IstanbulWestCutoffX = -465f;
         private const string ThemeTexRoot = "OurWorldTheme/Textures/";
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -376,6 +379,63 @@ namespace OurWorld.World
 
             _layout = JsonUtility.FromJson<LayoutRootDto>(asset.text);
             if (_layout == null || _layout.segments == null) return;
+
+            // Clip Sultanbeyli Google Maps layout strictly east of the Istanbul/Bosphorus boundary
+            // so zero houses, streets, poles, or signs ever overlap the Bosphorus Sea or Istanbul plazas.
+            var keptSegments = new List<RoadSegmentDto>(_layout.segments.Length);
+            for (int i = 0; i < _layout.segments.Length; i++)
+            {
+                RoadSegmentDto s = _layout.segments[i];
+                if (Mathf.Min(s.x0, s.x1) < IstanbulWestCutoffX) continue;
+                keptSegments.Add(s);
+            }
+            _layout.segments = keptSegments.ToArray();
+
+            if (_layout.buildings != null)
+            {
+                var keptBuildings = new List<BuildingDto>(_layout.buildings.Length);
+                for (int i = 0; i < _layout.buildings.Length; i++)
+                {
+                    BuildingDto b = _layout.buildings[i];
+                    if (b.x - Mathf.Max(b.w, b.d) * 0.5f < IstanbulWestCutoffX) continue;
+                    keptBuildings.Add(b);
+                }
+                _layout.buildings = keptBuildings.ToArray();
+            }
+
+            if (_layout.streetSigns != null)
+            {
+                var keptSigns = new List<StreetSignDto>(_layout.streetSigns.Length);
+                for (int i = 0; i < _layout.streetSigns.Length; i++)
+                {
+                    if (_layout.streetSigns[i].x < IstanbulWestCutoffX) continue;
+                    keptSigns.Add(_layout.streetSigns[i]);
+                }
+                _layout.streetSigns = keptSigns.ToArray();
+            }
+
+            if (_layout.landmarks != null)
+            {
+                var keptLandmarks = new List<LandmarkDto>(_layout.landmarks.Length);
+                for (int i = 0; i < _layout.landmarks.Length; i++)
+                {
+                    if (_layout.landmarks[i].x < IstanbulWestCutoffX) continue;
+                    keptLandmarks.Add(_layout.landmarks[i]);
+                }
+                _layout.landmarks = keptLandmarks.ToArray();
+            }
+
+            if (_layout.citizenRoutes != null)
+            {
+                var keptRoutes = new List<CitizenRouteDto>(_layout.citizenRoutes.Length);
+                for (int i = 0; i < _layout.citizenRoutes.Length; i++)
+                {
+                    CitizenRouteDto r = _layout.citizenRoutes[i];
+                    if (Mathf.Min(r.ax, r.bx) < IstanbulWestCutoffX) continue;
+                    keptRoutes.Add(r);
+                }
+                _layout.citizenRoutes = keptRoutes.ToArray();
+            }
 
             _roadLookupGrid.Clear();
             for (int i = 0; i < _layout.segments.Length; i++)
