@@ -21,7 +21,7 @@ namespace OurWorld.Core
         public static bool SuppressPersistence { get; set; }
 
         [SerializeField] private string saveFileName = "ourworld_save.json";
-        [SerializeField] private float autoSaveIntervalSeconds = 60f;
+        [SerializeField] private float autoSaveIntervalSeconds = 15f;
 
         private float _autoSaveTimer;
         private bool _suppressSceneCapture;
@@ -72,6 +72,14 @@ namespace OurWorld.Core
         private void OnApplicationPause(bool pauseStatus)
         {
             if (pauseStatus)
+            {
+                Save();
+            }
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus)
             {
                 Save();
             }

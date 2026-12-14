@@ -58,6 +58,7 @@ namespace OurWorld.Player
         private InteractableTrigger _nearestInteractable;
         private InteractableTrigger _closestWithin4m;
         private bool _dialogueActive;
+        private bool _hasRestoredSavedState;
         private int _dialogueClosedFrame = -1;
         private int _interactConsumedFrame = -1;
 
@@ -279,7 +280,7 @@ namespace OurWorld.Player
 
         private void HandleBeforeSave(SaveData data)
         {
-            if (data == null) return;
+            if (data == null || !_hasRestoredSavedState) return;
 
             if (playerSedan != null)
             {
@@ -343,6 +344,7 @@ namespace OurWorld.Player
 
             if (data == null || !data.hasSavedPlayerState)
             {
+                _hasRestoredSavedState = true;
                 SetOnFootMode(snapCamera: true);
                 return;
             }
@@ -352,33 +354,65 @@ namespace OurWorld.Player
                 SedanVehicleController targetCar = FindVehicleBySaveId(data.savedVehicleId);
                 if (targetCar != null && (targetCar != playerSedan || HasVehicleKeys))
                 {
-                    bool carPosValid = data.savedVehiclePosX >= -420f && data.savedVehiclePosX <= 420f &&
-                                       data.savedVehiclePosZ >= -420f && data.savedVehiclePosZ <= 420f &&
-                                       data.savedVehiclePosY >= -0.5f && data.savedVehiclePosY <= 18f;
+                    bool carPosValid = data.savedVehiclePosX >= -1020f && data.savedVehiclePosX <= 560f &&
+                                       data.savedVehiclePosZ >= -600f && data.savedVehiclePosZ <= 600f &&
+                                       data.savedVehiclePosY >= -6.5f && data.savedVehiclePosY <= 30f;
+                    float safeY = data.savedVehiclePosY < -1.0f ? data.savedVehiclePosY : Mathf.Max(0.24f, data.savedVehiclePosY);
                     Vector3 vPos = carPosValid
-                        ? new Vector3(data.savedVehiclePosX, Mathf.Max(0.24f, data.savedVehiclePosY), data.savedVehiclePosZ)
+                        ? new Vector3(data.savedVehiclePosX, safeY, data.savedVehiclePosZ)
                         : targetCar.transform.position;
                     Quaternion vRot = carPosValid ? Quaternion.Euler(0f, data.savedVehicleRotY, 0f) : targetCar.transform.rotation;
                     targetCar.TeleportAndReset(vPos, vRot);
                     targetCar.SetFuel(data.savedVehicleFuel);
                     TryEnterVehicle(targetCar, snapCamera: true);
+                    _hasRestoredSavedState = true;
+                    if (carPosValid) StartCoroutine(ConfirmSavedPositionAfterWorldBuild(isVehicle: true, targetCar, vPos, vRot));
                     return;
                 }
             }
 
             if (footController != null)
             {
-                bool footPosValid = data.playerPosX >= -420f && data.playerPosX <= 420f &&
-                                    data.playerPosZ >= -420f && data.playerPosZ <= 420f &&
-                                    data.playerPosY >= -0.5f && data.playerPosY <= 26f;
+                bool footPosValid = data.playerPosX >= -1020f && data.playerPosX <= 560f &&
+                                    data.playerPosZ >= -600f && data.playerPosZ <= 600f &&
+                                    data.playerPosY >= -6.5f && data.playerPosY <= 32f;
+                float safeY = data.playerPosY < -1.0f ? data.playerPosY : Mathf.Max(0.10f, data.playerPosY);
                 Vector3 fPos = footPosValid
-                    ? new Vector3(data.playerPosX, Mathf.Max(0.10f, data.playerPosY), data.playerPosZ)
+                    ? new Vector3(data.playerPosX, safeY, data.playerPosZ)
                     : new Vector3(-68.0f, 0.12f, -2.2f);
                 Quaternion fRot = footPosValid ? Quaternion.Euler(0f, data.playerRotY, 0f) : Quaternion.identity;
                 footController.TeleportTo(fPos, fRot);
+                _hasRestoredSavedState = true;
+                SetOnFootMode(snapCamera: true);
+                if (footPosValid) StartCoroutine(ConfirmSavedPositionAfterWorldBuild(isVehicle: false, null, fPos, fRot));
+                return;
             }
 
+            _hasRestoredSavedState = true;
             SetOnFootMode(snapCamera: true);
+        }
+
+        /// <summary>
+        /// Re-applies the saved position once after all procedural world builders (Istanbul, Outer Districts, Mall B1/Floors)
+        /// finish their Start() so the player/car never falls through a runtime-built floor or bridge on Frame 1.
+        /// </summary>
+        private IEnumerator ConfirmSavedPositionAfterWorldBuild(bool isVehicle, SedanVehicleController car, Vector3 pos, Quaternion rot)
+        {
+            yield return null;
+            if (isVehicle)
+            {
+                if (car != null && IsDriving && _currentVehicle == car)
+                {
+                    car.TeleportAndReset(pos, rot);
+                }
+            }
+            else if (footController != null && CurrentMode == ControlMode.OnFoot)
+            {
+                if ((footController.transform.position - pos).sqrMagnitude > 1.0f)
+                {
+                    footController.TeleportTo(pos, rot);
+                }
+            }
         }
 
         private SedanVehicleController FindVehicleBySaveId(string saveId)
