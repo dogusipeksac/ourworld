@@ -24,16 +24,17 @@ namespace OurWorld.World
 
         private static readonly Vector3[] CityRoute =
         {
-            new Vector3(-76.0f, 0.25f,   1.6f), // Selman Sk. West
-            new Vector3( 36.0f, 0.25f,   1.6f), // Selman Sk. East
-            new Vector3( 76.0f, 0.25f,   1.6f), // Selman / East turn
-            new Vector3( 76.0f, 0.25f,  42.4f), // Mürşit Cd. East
-            new Vector3(-83.4f, 0.25f,  42.4f), // Mürşit / Seyyid Kutup
-            new Vector3(-83.4f, 0.25f, -62.4f), // Seyyid Kutup South -> Petrol Yolu
-            new Vector3(-116.0f,0.25f, -62.4f), // Hamidiye Atlas AVM Front
-            new Vector3(-86.6f, 0.25f, -62.4f), // Petrol Yolu -> Seyyid Kutup North
-            new Vector3(-86.6f, 0.25f,   1.6f)  // Return to Selman Sk.
+            new Vector3( -76.0f, 0.25f,   1.6f), // Selman Sk. West
+            new Vector3(  36.0f, 0.25f,   1.6f), // Selman Sk. East
+            new Vector3(  76.0f, 0.25f,   1.6f), // Selman / East turn
+            new Vector3(  76.0f, 0.25f,  44.4f), // Mürşit Cd. East
+            new Vector3( -83.4f, 0.25f,  44.4f), // Mürşit / Seyyid Kutup
+            new Vector3( -83.4f, 0.25f, -76.2f), // Seyyid Kutup South -> Petrol Yolu Cd.
+            new Vector3(-146.4f, 0.25f, -76.2f), // Petrol Yolu Cd. West (south of Atlas AVM, outside parking!)
+            new Vector3(-146.4f, 0.25f,   1.6f)  // Eyyubi Cd. North -> Return to Selman Sk.
         };
+
+        private static readonly RaycastHit[] ObstacleHits = new RaycastHit[8];
 
         private SedanVehicleController _liveTaxi;
         private Rigidbody _liveTaxiRb;
@@ -210,6 +211,34 @@ namespace OurWorld.World
                 _resumeAiTimer -= Time.deltaTime;
                 if (_resumeAiTimer <= 0f)
                 {
+                    Vector3 taxiPos = _liveTaxi.transform.position;
+                    bool offRouteOrInParking = IsInsideMallParkingZone(taxiPos) || DistanceToRouteSq(taxiPos) > 18f * 18f;
+                    if (offRouteOrInParking)
+                    {
+                        // Never auto-drive through AVM parking lots, B1 garage, or across buildings!
+                        // Keep parked cleanly until player moves > 75m away, then respawn on Selman Sk.
+                        float playerDistSq = mode != null
+                            ? (mode.ActiveWorldPosition - taxiPos).sqrMagnitude
+                            : float.MaxValue;
+                        if (playerDistSq < 75f * 75f)
+                        {
+                            _resumeAiTimer = 2.0f;
+                            return;
+                        }
+
+                        if (_liveTaxiRb != null)
+                        {
+                            _liveTaxiRb.linearVelocity = Vector3.zero;
+                            _liveTaxiRb.angularVelocity = Vector3.zero;
+                            _liveTaxiRb.isKinematic = true;
+                        }
+                        _liveTaxi.transform.SetPositionAndRotation(CityRoute[0], Quaternion.Euler(0f, 90f, 0f));
+                        _routeIdx = 1;
+                        _aiSpeed = 0f;
+                        if (_aiDriverVisual != null) _aiDriverVisual.SetActive(true);
+                        return;
+                    }
+
                     if (_aiDriverVisual != null) _aiDriverVisual.SetActive(true);
                     if (_liveTaxiRb != null)
                     {
@@ -218,7 +247,7 @@ namespace OurWorld.World
                         _liveTaxiRb.isKinematic = true;
                     }
                     // Snap to nearest route waypoint ahead
-                    _routeIdx = FindNearestWaypointIndex(_liveTaxi.transform.position);
+                    _routeIdx = FindNearestWaypointIndex(taxiPos);
                 }
                 return;
             }
@@ -231,6 +260,14 @@ namespace OurWorld.World
             if (dt <= 0f) return;
             Transform tr = _liveTaxi.transform;
             Vector3 pos = tr.position;
+
+            // Safety net: if taxi ever ends up inside AVM parking or underground, pause AI until player leaves
+            if (IsInsideMallParkingZone(pos))
+            {
+                _aiSpeed = 0f;
+                _resumeAiTimer = 2.0f;
+                return;
+            }
 
             // Politely stop if player is nearby on foot (so player can hail & board easily!)
             bool yieldForPlayer = false;
@@ -249,8 +286,12 @@ namespace OurWorld.World
                 }
             }
 
-            float targetSpeed = yieldForPlayer ? 0f : 7.8f; // ~28 km/h relaxed city taxi cruise
-            _aiSpeed = Mathf.MoveTowards(_aiSpeed, targetSpeed, (yieldForPlayer ? 14f : 5.5f) * dt);
+            // Brake cleanly if another vehicle, barrier, or obstacle is directly ahead (zero-GC BoxCastNonAlloc)
+            bool blockedAhead = !yieldForPlayer && IsBlockedAhead(tr, pos);
+
+            bool shouldStop = yieldForPlayer || blockedAhead;
+            float targetSpeed = shouldStop ? 0f : 7.8f; // ~28 km/h relaxed city taxi cruise
+            _aiSpeed = Mathf.MoveTowards(_aiSpeed, targetSpeed, (shouldStop ? 16f : 5.5f) * dt);
 
             Vector3 target = CityRoute[_routeIdx];
             Vector3 delta = target - pos;
@@ -270,10 +311,70 @@ namespace OurWorld.World
                 Vector3 dir = delta / dist;
                 Quaternion desiredRot = Quaternion.LookRotation(dir, Vector3.up);
                 tr.rotation = Quaternion.Slerp(tr.rotation, desiredRot, dt * 4.5f);
-                pos += tr.forward * (_aiSpeed * dt);
-                pos.y = 0.25f;
-                tr.position = pos;
+                Vector3 nextPos = pos + tr.forward * (_aiSpeed * dt);
+                nextPos.y = 0.25f;
+                if (!IsInsideMallParkingZone(nextPos))
+                {
+                    tr.position = nextPos;
+                }
+                else
+                {
+                    _aiSpeed = 0f;
+                }
             }
+        }
+
+        private static bool IsBlockedAhead(Transform taxiTransform, Vector3 pos)
+        {
+            Vector3 origin = pos + Vector3.up * 0.85f;
+            Vector3 halfExtents = new Vector3(0.95f, 0.62f, 0.40f);
+            int hitCount = Physics.BoxCastNonAlloc(
+                origin,
+                halfExtents,
+                taxiTransform.forward,
+                ObstacleHits,
+                taxiTransform.rotation,
+                7.2f,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                Collider col = ObstacleHits[i].collider;
+                if (col == null) continue;
+                if (col.transform == taxiTransform || col.transform.IsChildOf(taxiTransform)) continue;
+                if (ObstacleHits[i].normal.y > 0.65f) continue; // Ignore road/ground surface
+                return true;
+            }
+            return false;
+        }
+
+        private static bool IsInsideMallParkingZone(Vector3 p)
+        {
+            // Hamidiye Atlas AVM building + front/rear outdoor parking lots + B1 underground garage/ramp
+            return p.y < -0.9f ||
+                   (p.x >= -142.0f && p.x <= -90.0f && p.z >= -66.0f && p.z <= -4.0f);
+        }
+
+        private static float DistanceToRouteSq(Vector3 p)
+        {
+            Vector2 pt = new Vector2(p.x, p.z);
+            float bestSq = float.MaxValue;
+            int n = CityRoute.Length;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 a3 = CityRoute[i];
+                Vector3 b3 = CityRoute[(i + 1) % n];
+                Vector2 a = new Vector2(a3.x, a3.z);
+                Vector2 b = new Vector2(b3.x, b3.z);
+                Vector2 ab = b - a;
+                float lenSq = ab.sqrMagnitude;
+                float t = lenSq > 0.0001f ? Mathf.Clamp01(Vector2.Dot(pt - a, ab) / lenSq) : 0f;
+                Vector2 proj = a + ab * t;
+                float dSq = (pt - proj).sqrMagnitude;
+                if (dSq < bestSq) bestSq = dSq;
+            }
+            return bestSq;
         }
 
         private void HandleInteracted(InteractableTrigger trig)
