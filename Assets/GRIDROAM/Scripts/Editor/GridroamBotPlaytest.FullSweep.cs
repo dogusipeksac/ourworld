@@ -193,6 +193,72 @@ namespace OurWorld.EditorTools
             _context = "fullsweep-summary";
             Note($"FullSweep complete: sectors={sectorsTested}, missingGround={missingGround}, fellOut={fellOut}, arenas={arenas.Count}");
         }
+
+        private static IEnumerator PlayPoliceTest()
+        {
+            _context = "police-boot";
+            yield return 12f;
+            if (MainMenuController.IsMenuActive) MainMenuController.Instance.ResumeOrEnterWorld();
+            yield return 4f;
+            yield return CloseEverything();
+
+            var police = PoliceWantedSystem.EnsureInstance();
+            Vector3[] testSpots =
+            {
+                new Vector3(0f, 0.2f, 0f),        // Selman Sokağı (tight neighborhood street)
+                new Vector3(-116f, 0.2f, -74f),   // Atlas AVM front road
+                new Vector3(0f, 0.2f, 110f),      // Fatih Bulvarı
+                new Vector3(350f, 0.2f, 320f)     // New Outer Ring Highway
+            };
+            string[] spotNames = { "SelmanSt", "AtlasAVM", "FatihBlvd", "OuterRing" };
+
+            for (int s = 0; s < testSpots.Length; s++)
+            {
+                _context = $"police-{spotNames[s]}";
+                police.ClearWantedQuietly();
+                yield return 0.3f;
+                Mode.FootController.TeleportTo(testSpots[s], Quaternion.identity);
+                yield return 0.4f;
+
+                police.SetWantedLevel(2, announce: false);
+                yield return 0.6f;
+
+                int c0 = police.ActiveCruiserCount;
+                float d0 = police.NearestCruiserDistance;
+                Note($"{spotNames[s]} t=0.6s: cruisers={c0}, officers={police.ActiveOfficerCount}, nearestDist={d0:0.0}m");
+                if (c0 < 1)
+                {
+                    OnLog($"BUG: No police cruiser spawned at {spotNames[s]} ({testSpots[s]})!", "", LogType.Error);
+                    continue;
+                }
+
+                // Wait 2.8s for cruiser to actively drive up to player
+                yield return 2.8f;
+                int c1 = police.ActiveCruiserCount;
+                float d1 = police.NearestCruiserDistance;
+                int rends = 0;
+                GameObject pc = GameObject.Find("PoliceCruiser_01");
+                if (pc != null)
+                {
+                    foreach (Renderer r in pc.GetComponentsInChildren<Renderer>(false))
+                        if (r.enabled && r.gameObject.activeInHierarchy) rends++;
+                }
+                Note($"{spotNames[s]} t=3.4s: cruisers={c1}, officers={police.ActiveOfficerCount}, dist={d0:0.0}m -> {d1:0.0}m, visibleRenderers={rends}");
+
+                if (rends == 0)
+                {
+                    OnLog($"BUG: PoliceCruiser_01 has 0 visible renderers at {spotNames[s]}!", "", LogType.Error);
+                }
+                if (d1 > 16f && d1 >= d0 - 2.0f)
+                {
+                    OnLog($"BUG: Police cruiser did NOT approach player at {spotNames[s]} (stayed {d0:0.0}m -> {d1:0.0}m)!", "", LogType.Error);
+                }
+            }
+
+            police.ClearWantedQuietly();
+            _context = "police-done";
+            Note("Police cruiser arrival test complete.");
+        }
     }
 }
 #endif

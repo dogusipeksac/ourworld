@@ -126,6 +126,25 @@ namespace OurWorld.World
         public bool IsWanted => _wantedLevel > 0;
         public bool IsEvading => _wantedLevel > 0 && !_inPoliceSight;
         public bool IsInPoliceSight => _wantedLevel > 0 && _inPoliceSight;
+        public int ActiveCruiserCount => _cruisers.Count;
+        public int ActiveOfficerCount => _officers.Count;
+        public float NearestCruiserDistance
+        {
+            get
+            {
+                PlayerModeController m = PlayerModeController.Instance;
+                if (m == null || _cruisers.Count == 0) return float.MaxValue;
+                Vector3 p = m.ActiveWorldPosition;
+                float best = float.MaxValue;
+                for (int i = 0; i < _cruisers.Count; i++)
+                {
+                    if (_cruisers[i]?.Root == null) continue;
+                    float d = Vector3.Distance(_cruisers[i].Root.transform.position, p);
+                    if (d < best) best = d;
+                }
+                return best;
+            }
+        }
         public bool IsBusting => _isBustingRoutine;
         public bool WasLastClearByBusted { get; private set; }
         public IReadOnlyList<Vector3> ActivePolicePositions => _radarBlips;
@@ -585,7 +604,14 @@ namespace OurWorld.World
         // =====================================================================
         private void UpdateCruisers(float dt, Vector3 playerPos, bool playerDriving, bool redPhase)
         {
-            float maxSpeed = 14.5f + _wantedLevel * 2.4f;
+            float playerSpeedMs = 0f;
+            if (playerDriving && PlayerModeController.Instance?.CurrentVehicle != null)
+            {
+                playerSpeedMs = PlayerModeController.Instance.CurrentVehicle.SpeedKmh / 3.6f;
+            }
+            float maxSpeed = playerDriving
+                ? Mathf.Clamp(Mathf.Max(18.0f + _wantedLevel * 3.0f, playerSpeedMs + 4.5f), 16.0f, 32.0f)
+                : (15.5f + _wantedLevel * 2.5f);
 
             for (int i = _cruisers.Count - 1; i >= 0; i--)
             {
@@ -607,7 +633,7 @@ namespace OurWorld.World
                 if (c.BlueStrobe != null) c.BlueStrobe.sharedMaterial = redPhase ? _blueDimMat : _blueLitMat;
                 if (c.StrobeLight != null)
                 {
-                    bool near = !lowTier && (pos - playerPos).sqrMagnitude < 52f * 52f;
+                    bool near = !lowTier && (pos - playerPos).sqrMagnitude < 64f * 64f;
                     c.StrobeLight.enabled = near;
                     if (near) c.StrobeLight.color = redPhase ? new Color(1.0f, 0.14f, 0.14f) : new Color(0.14f, 0.45f, 1.0f);
                 }
@@ -616,23 +642,24 @@ namespace OurWorld.World
                 float dist = Vector3.Distance(pos, playerPos);
                 if (c.SirenSource != null)
                 {
-                    float sirenVol = Mathf.Clamp01(1f - (dist / 82f)) * 0.22f;
+                    float sirenVol = Mathf.Clamp01(1f - (dist / 95f)) * 0.24f;
                     c.SirenSource.volume = sirenVol;
                     c.SirenSource.pitch = 0.96f + (i * 0.04f) + Mathf.Clamp(c.Speed * 0.004f, 0f, 0.08f);
                 }
 
-                // Recycle cruiser if player outran it by >115m
-                if (dist > 118f)
+                // Recycle cruiser if player outran it by >155m
+                if (dist > 155f)
                 {
                     Destroy(c.Root);
                     _cruisers.RemoveAt(i);
+                    if (_inPoliceSight) _spawnCheckTimer = 0.15f;
                     continue;
                 }
 
                 if (c.RamCooldown > 0f) c.RamCooldown -= dt;
 
                 // Stop close to on-foot player & deploy chasing officer (strictly max 1 on Low, max 2 on Med)!
-                float desiredStopDist = playerDriving ? 6.2f : 11.5f;
+                float desiredStopDist = playerDriving ? 5.8f : 10.5f;
                 Vector3 toTarget = _chasePos - pos;
                 toTarget.y = 0f;
                 float chaseDist = toTarget.magnitude;
@@ -648,8 +675,8 @@ namespace OurWorld.World
                 if (c.ReverseTimer > 0f)
                 {
                     c.ReverseTimer -= dt;
-                    c.Speed = Mathf.Lerp(c.Speed, -5.5f, 1f - Mathf.Exp(-5f * dt));
-                    tr.Rotate(0f, (i % 2 == 0 ? 55f : -55f) * dt, 0f);
+                    c.Speed = Mathf.Lerp(c.Speed, -6.0f, 1f - Mathf.Exp(-5f * dt));
+                    tr.Rotate(0f, (i % 2 == 0 ? 60f : -60f) * dt, 0f);
                 }
                 else if (chaseDist <= desiredStopDist)
                 {
@@ -657,24 +684,27 @@ namespace OurWorld.World
                 }
                 else
                 {
-                    // Smart obstacle-avoiding pursuit steering (3-ray forward fan!)
+                    // Smart obstacle-avoiding pursuit steering (ground-safe multi-ray fan!)
                     Vector3 desiredDir = toTarget.sqrMagnitude > 0.01f ? toTarget.normalized : tr.forward;
                     Vector3 steerDir = ComputeCruiserSteering(tr, desiredDir);
                     Quaternion targetRot = Quaternion.LookRotation(steerDir, Vector3.up);
-                    float turnRate = Mathf.Lerp(3.2f, 5.2f, Mathf.Clamp01(c.Speed / 12f));
+                    float turnRate = Mathf.Lerp(3.8f, 6.2f, Mathf.Clamp01(c.Speed / 12f));
                     tr.rotation = Quaternion.Slerp(tr.rotation, targetRot, 1f - Mathf.Exp(-turnRate * dt));
 
-                    float targetSpd = chaseDist < 16f ? Mathf.Min(maxSpeed, 11.5f) : maxSpeed;
-                    c.Speed = Mathf.Lerp(c.Speed, targetSpd, 1f - Mathf.Exp(-2.4f * dt));
+                    float targetSpd = chaseDist < 15f ? Mathf.Min(maxSpeed, 11.5f) : maxSpeed;
+                    c.Speed = Mathf.Lerp(c.Speed, targetSpd, 1f - Mathf.Exp(-3.0f * dt));
                 }
 
                 Vector3 move = tr.forward * (c.Speed * dt);
-                // Solid building/wall check before stepping forward
+                // Ground-safe solid building/wall check (center y+1.15, halfY 0.42 -> clears curbs/ramps >=0.73m!)
                 RaycastHit hit = default;
                 bool blockedAhead = c.Speed > 0.5f &&
-                    Physics.BoxCast(pos + Vector3.up * 0.9f, new Vector3(0.92f, 0.55f, 0.8f), tr.forward, out hit,
-                        tr.rotation, Mathf.Abs(c.Speed * dt) + 1.85f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
-                    !hit.transform.IsChildOf(tr);
+                    Physics.BoxCast(pos + Vector3.up * 1.15f, new Vector3(0.82f, 0.42f, 0.72f), tr.forward, out hit,
+                        tr.rotation, Mathf.Abs(c.Speed * dt) + 1.65f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                    !hit.transform.IsChildOf(tr) &&
+                    hit.normal.y < 0.55f &&
+                    hit.collider.GetComponentInParent<PlayerFootController>() == null &&
+                    hit.collider.GetComponentInParent<TownPedestrian>() == null;
 
                 if (blockedAhead)
                 {
@@ -691,18 +721,17 @@ namespace OurWorld.World
                         NeighborhoodConsequenceSystem.EnsureInstance().PlayMetalClang(0.55f);
                         GameFeelAudio.SpawnBurst(hit.point, new Color(1.0f, 0.78f, 0.24f), count: 8, spread: 0.4f);
                     }
-                    c.Speed *= 0.2f;
-                    c.StuckTimer += dt * 2.5f;
+                    c.Speed *= 0.25f;
+                    c.StuckTimer += dt * 2.2f;
                 }
                 else
                 {
                     Vector3 nextPos = pos + move;
-                    nextPos.x = Mathf.Clamp(nextPos.x, -412f, 412f);
-                    nextPos.z = Mathf.Clamp(nextPos.z, -412f, 412f);
-                    if (Physics.Raycast(new Vector3(nextPos.x, nextPos.y + 2.5f, nextPos.z), Vector3.down, out RaycastHit gHit, 6f,
-                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && gHit.normal.y > 0.65f)
+                    nextPos.x = Mathf.Clamp(nextPos.x, -550f, 550f);
+                    nextPos.z = Mathf.Clamp(nextPos.z, -550f, 550f);
+                    if (TrySampleRoadGroundY(nextPos, out float groundY))
                     {
-                        nextPos.y = Mathf.Lerp(nextPos.y, gHit.point.y + 0.04f, 1f - Mathf.Exp(-14f * dt));
+                        nextPos.y = Mathf.Lerp(nextPos.y, groundY + 0.04f, 1f - Mathf.Exp(-14f * dt));
                     }
                     tr.position = nextPos;
                 }
@@ -743,22 +772,52 @@ namespace OurWorld.World
             }
         }
 
+        private static bool TrySampleRoadGroundY(Vector3 worldPos, out float groundY)
+        {
+            RaycastHit[] hits = Physics.RaycastAll(new Vector3(worldPos.x, 12f, worldPos.z), Vector3.down, 18f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float bestY = float.MinValue;
+            bool found = false;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                RaycastHit h = hits[i];
+                if (h.normal.y < 0.72f) continue;
+                if (h.point.y < -0.6f || h.point.y > 1.8f) continue; // ignore roofs & tree canopies
+                if (h.point.y > bestY)
+                {
+                    bestY = h.point.y;
+                    found = true;
+                }
+            }
+            groundY = found ? bestY : 0f;
+            return found;
+        }
+
+        private static bool IsSteeringHitBlocking(Transform selfRoot, RaycastHit hit)
+        {
+            if (hit.collider == null || hit.transform.IsChildOf(selfRoot)) return false;
+            if (hit.normal.y > 0.55f) return false; // road/curb/ramp, not a wall
+            if (hit.collider.GetComponentInParent<PlayerFootController>() != null) return false;
+            if (hit.collider.GetComponentInParent<TownPedestrian>() != null) return false;
+            return true;
+        }
+
         private static Vector3 ComputeCruiserSteering(Transform tr, Vector3 desiredDir)
         {
-            Vector3 origin = tr.position + Vector3.up * 0.9f;
-            if (!Physics.SphereCast(origin, 0.85f, desiredDir, out RaycastHit hit, 8.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
-                hit.transform.IsChildOf(tr) ||
-                hit.collider.GetComponentInParent<PlayerFootController>() != null)
+            // Raised origin (y+1.15, radius 0.62 -> clears curbs & road seams >= 0.53m!)
+            Vector3 origin = tr.position + Vector3.up * 1.15f;
+            if (!Physics.SphereCast(origin, 0.62f, desiredDir, out RaycastHit hit, 8.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+                !IsSteeringHitBlocking(tr, hit))
             {
                 return desiredDir;
             }
 
-            float[] angles = { 35f, -35f, 70f, -70f };
+            float[] angles = { 30f, -30f, 60f, -60f, 95f, -95f, 135f, -135f };
             for (int i = 0; i < angles.Length; i++)
             {
                 Vector3 cand = Quaternion.Euler(0f, angles[i], 0f) * desiredDir;
-                if (!Physics.SphereCast(origin, 0.80f, cand, out RaycastHit h2, 7.0f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
-                    h2.transform.IsChildOf(tr))
+                if (!Physics.SphereCast(origin, 0.58f, cand, out RaycastHit h2, 7.0f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+                    !IsSteeringHitBlocking(tr, h2))
                 {
                     return cand;
                 }
@@ -768,48 +827,85 @@ namespace OurWorld.World
 
         private void TrySpawnPoliceCruiser(Vector3 playerPos)
         {
-            // Prefer open road corridors at 15..28m so the 155 POLİS cruiser ALWAYS arrives visibly within seconds!
-            float[] preferredAngles = { 0f, 90f, 180f, 270f, 45f, 135f, 225f, 315f };
-            for (int attempt = 0; attempt < 28; attempt++)
+            // Align first candidates along the player's road corridor (ahead/behind/cross-streets) so 155 POLİS cars
+            // ALWAYS spawn cleanly on the street instead of landing inside adjacent buildings!
+            PlayerModeController mode = PlayerModeController.Instance;
+            bool playerDriving = mode != null && mode.IsDriving;
+            Vector3 baseFwd = Vector3.forward;
+            if (mode != null)
             {
-                float ang = attempt < preferredAngles.Length
-                    ? (preferredAngles[(attempt + UnityEngine.Random.Range(0, 4)) % preferredAngles.Length] * Mathf.Deg2Rad)
-                    : UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-                float dist = attempt < 18 ? UnityEngine.Random.Range(15f, 28f) : UnityEngine.Random.Range(11f, 20f);
-                Vector3 cand = new Vector3(
-                    Mathf.Clamp(playerPos.x + Mathf.Cos(ang) * dist, -400f, 400f),
-                    0.08f,
-                    Mathf.Clamp(playerPos.z + Mathf.Sin(ang) * dist, -400f, 400f));
-
-                // Avoid spawning inside Sultanbeyli Lake
-                if (cand.x >= -228f && cand.x <= -168f && cand.z >= -24f && cand.z <= 24f) continue;
-
-                if (Physics.Raycast(cand + Vector3.up * 16f, Vector3.down, out RaycastHit gHit, 22f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                Transform refT = playerDriving && mode.CurrentVehicle != null
+                    ? mode.CurrentVehicle.transform
+                    : (mode.FootController != null ? mode.FootController.transform : null);
+                if (refT != null)
                 {
-                    if (gHit.point.y > 1.8f || gHit.normal.y < 0.75f) continue;
-                    cand.y = gHit.point.y + 0.04f;
+                    Vector3 f = refT.forward;
+                    f.y = 0f;
+                    if (f.sqrMagnitude > 0.01f) baseFwd = f.normalized;
                 }
+            }
+            float baseYaw = Mathf.Atan2(baseFwd.x, baseFwd.z) * Mathf.Rad2Deg;
+
+            // Ordered angles relative to player's travel direction: ahead, behind, slight offsets, cross-streets, cardinal axes
+            float[] relAngles = { 0f, 180f, 12f, -12f, 168f, -168f, 90f, -90f, 35f, -35f, 145f, -145f };
+            float[] cardinalAngles = { 0f, 90f, 180f, 270f, 45f, 135f, 225f, 315f };
+
+            for (int attempt = 0; attempt < 48; attempt++)
+            {
+                float yawDeg;
+                float dist;
+                if (attempt < relAngles.Length)
+                {
+                    yawDeg = baseYaw + relAngles[attempt];
+                    dist = playerDriving ? UnityEngine.Random.Range(24f, 40f) : UnityEngine.Random.Range(16f, 28f);
+                }
+                else if (attempt < relAngles.Length + cardinalAngles.Length * 2)
+                {
+                    int ci = (attempt - relAngles.Length) % cardinalAngles.Length;
+                    yawDeg = cardinalAngles[ci];
+                    dist = attempt < relAngles.Length + cardinalAngles.Length
+                        ? UnityEngine.Random.Range(16f, 30f)
+                        : UnityEngine.Random.Range(30f, 46f);
+                }
+                else
+                {
+                    yawDeg = UnityEngine.Random.Range(0f, 360f);
+                    dist = UnityEngine.Random.Range(14f, 44f);
+                }
+
+                float rad = yawDeg * Mathf.Deg2Rad;
+                Vector3 cand = new Vector3(
+                    Mathf.Clamp(playerPos.x + Mathf.Sin(rad) * dist, -540f, 540f),
+                    0.08f,
+                    Mathf.Clamp(playerPos.z + Mathf.Cos(rad) * dist, -540f, 540f));
+
+                // Avoid spawning inside Sultanbeyli Lake or Paşaköy Cove
+                if (cand.x >= -228f && cand.x <= -168f && cand.z >= -24f && cand.z <= 24f) continue;
+                if (cand.x >= -432f && cand.x <= -354f && cand.z >= -418f && cand.z <= -370f) continue;
+
+                if (!TrySampleRoadGroundY(cand, out float gy)) continue;
+                cand.y = gy + 0.04f;
 
                 Vector3 facePlayer = playerPos - cand;
                 facePlayer.y = 0f;
                 Quaternion rot = facePlayer.sqrMagnitude > 0.1f ? Quaternion.LookRotation(facePlayer.normalized, Vector3.up) : Quaternion.identity;
 
-                Vector3 boxHalf = attempt < 18 ? new Vector3(1.05f, 0.70f, 2.15f) : new Vector3(0.85f, 0.62f, 1.75f);
-                if (Physics.CheckBox(cand + Vector3.up * 1.15f, boxHalf, rot,
+                // Ground-safe clearance box (center y+1.25, halfY 0.50 -> bottom at y+0.75, ignores road/curbs!)
+                Vector3 boxHalf = attempt < 24 ? new Vector3(0.95f, 0.50f, 2.05f) : new Vector3(0.78f, 0.45f, 1.65f);
+                if (Physics.CheckBox(cand + Vector3.up * 1.25f, boxHalf, rot,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
                     continue;
                 }
 
-                // Prefer clear corridor on first 8 attempts; relax afterwards so tight streets never block police arrival
-                if (attempt < 8 && Physics.SphereCast(cand + Vector3.up * 1.0f, 0.80f, facePlayer.normalized, out _, 6.0f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                // Prefer clear forward corridor on first 10 attempts
+                if (attempt < 10 && Physics.SphereCast(cand + Vector3.up * 1.15f, 0.62f, facePlayer.normalized, out RaycastHit sHit, 6.0f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && sHit.normal.y < 0.55f)
                 {
                     continue;
                 }
 
-                BuildPoliceCruiserObject(cand, rot);
+                BuildPoliceCruiserObject(cand, rot, initialSpeed: playerDriving ? 14f : 8.5f);
                 return;
             }
 
@@ -846,7 +942,7 @@ namespace OurWorld.World
             }
         }
 
-        private void BuildPoliceCruiserObject(Vector3 pos, Quaternion rot)
+        private void BuildPoliceCruiserObject(Vector3 pos, Quaternion rot, float initialSpeed = 8.5f)
         {
             GameObject root = new GameObject($"PoliceCruiser_{_cruisers.Count + 1:00}");
             root.transform.SetParent(transform, false);
@@ -957,6 +1053,7 @@ namespace OurWorld.World
                 BlueStrobe = blueR,
                 StrobeLight = strobePt,
                 SirenSource = siren,
+                Speed = initialSpeed,
                 LastPos = pos
             });
         }
