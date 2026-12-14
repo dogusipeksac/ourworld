@@ -68,8 +68,8 @@ namespace OurWorld.World
             "OW_FarmGoat",
             "OW_Chicken",
             "OW_Pigeon",
-            "OW_PondDuck",
-            "OW_LakeSwan"
+            "OW_PondDuck"
+            // Note: OW_LakeSwan is sculpted facing +Y in Blender (already +Z in Unity), so it must NOT be flipped!
         };
 
         private static void UndoFbxFrontAxisFlip(string modelName, Transform root)
