@@ -462,7 +462,13 @@ namespace OurWorld.World
             }
 
             if (_escapeToastCooldown > 0f) _escapeToastCooldown -= dt;
-            if (mode == null || MainMenuController.IsMenuActive) return;
+            bool menuOpen = MainMenuController.IsMenuActive;
+            if (_hudRoot != null)
+            {
+                bool showHud = _isInPrison && !menuOpen;
+                if (_hudRoot.activeSelf != showHud) _hudRoot.SetActive(showHud);
+            }
+            if (mode == null || menuOpen) return;
 
             // Keep HUD hidden in photo mode or main menu
             bool hideHud = (MobileDrivingAndPhotoHud.Instance != null && MobileDrivingAndPhotoHud.Instance.IsPhotoModeActive) || MainMenuController.IsMenuActive;
@@ -1077,7 +1083,8 @@ namespace OurWorld.World
         private void RefreshHud()
         {
             if (_hudRoot == null) return;
-            _hudRoot.SetActive(_isInPrison);
+            bool showHud = _isInPrison && !MainMenuController.IsMenuActive;
+            _hudRoot.SetActive(showHud);
             if (!_isInPrison)
             {
                 if (_doChoreBtn != null) _doChoreBtn.gameObject.SetActive(false);
