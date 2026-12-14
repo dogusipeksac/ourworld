@@ -664,11 +664,40 @@ namespace OurWorld.World
                 toTarget.y = 0f;
                 float chaseDist = toTarget.magnitude;
 
-                int maxOfficers = lowTier ? 1 : 2;
-                if ((chaseDist <= desiredStopDist + 7.5f || (c.TotalStuckSeconds >= 2.0f && chaseDist <= 28f)) && !playerDriving && !c.OfficerDeployed && _officers.Count < maxOfficers)
+                int maxOfficers = lowTier ? 2 : 4;
+                bool playerSlowOrOnFoot = !playerDriving ||
+                    (PlayerModeController.Instance?.CurrentVehicle != null && PlayerModeController.Instance.CurrentVehicle.SpeedKmh < 8f);
+                if ((chaseDist <= desiredStopDist + 8.5f || (c.TotalStuckSeconds >= 1.5f && chaseDist <= 28f)) && playerSlowOrOnFoot && !c.OfficerDeployed)
                 {
                     c.OfficerDeployed = true;
-                    SpawnFootOfficer(pos + tr.right * 2.2f);
+                    // If officer cap is full with distant officers, recycle the farthest one so THIS cruiser ALWAYS deploys officers!
+                    int deployCount = lowTier ? 1 : 2;
+                    for (int d = 0; d < deployCount; d++)
+                    {
+                        if (_officers.Count >= maxOfficers)
+                        {
+                            int farIdx = -1;
+                            float farDist = 20f;
+                            for (int oi = 0; oi < _officers.Count; oi++)
+                            {
+                                if (_officers[oi]?.Root == null) continue;
+                                float od = Vector3.Distance(_officers[oi].Root.transform.position, playerPos);
+                                if (od > farDist) { farDist = od; farIdx = oi; }
+                            }
+                            if (farIdx >= 0)
+                            {
+                                Destroy(_officers[farIdx].Root);
+                                _officers.RemoveAt(farIdx);
+                            }
+                            else break;
+                        }
+
+                        float sideSign = (d == 0) ? 1f : -1f;
+                        Vector3 exitPos = pos + tr.right * (sideSign * 2.35f) + tr.forward * (d == 0 ? 0.3f : -0.4f);
+                        if (TrySampleRoadGroundY(exitPos, out float gy)) exitPos.y = gy + 0.04f;
+                        SpawnFootOfficer(exitPos);
+                    }
+                    NeighborhoodConsequenceSystem.EnsureInstance().PlayZabitaWhistle(0.55f);
                 }
 
                 // Stuck reverse escape
@@ -1073,6 +1102,25 @@ namespace OurWorld.World
             tm.alignment = TextAlignment.Center;
             tm.fontStyle = FontStyle.Bold;
             tm.color = Color.white;
+            ApplyCullBackTextShader(tm);
+        }
+
+        private static Material _sharedPoliceTextMat;
+        private static void ApplyCullBackTextShader(TextMesh tm)
+        {
+            if (tm == null) return;
+            MeshRenderer mr = tm.GetComponent<MeshRenderer>();
+            if (mr == null) return;
+            Shader sh = Resources.Load<Shader>("StreetSignText");
+            if (sh == null) return;
+            if (_sharedPoliceTextMat == null)
+            {
+                _sharedPoliceTextMat = new Material(sh) { name = "MAT_PoliceText_CullBack" };
+                Texture fontTex = tm.font != null && tm.font.material != null ? tm.font.material.mainTexture : mr.sharedMaterial?.mainTexture;
+                if (fontTex != null) _sharedPoliceTextMat.mainTexture = fontTex;
+                _sharedPoliceTextMat.SetColor("_Color", Color.white);
+            }
+            mr.sharedMaterial = _sharedPoliceTextMat;
         }
 
         private static Renderer CreateCarPart(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat)
@@ -1198,6 +1246,7 @@ namespace OurWorld.World
             tm.anchor = TextAnchor.MiddleCenter;
             tm.alignment = TextAlignment.Center;
             tm.color = Color.white;
+            ApplyCullBackTextShader(tm);
         }
 
         private void UpdateOfficers(float dt, Vector3 playerPos, bool playerDriving)
@@ -1220,7 +1269,7 @@ namespace OurWorld.World
                 if (o.PunchCooldown > 0f) o.PunchCooldown -= dt;
 
                 float dist = Vector3.Distance(pos, playerPos);
-                if (dist > 85f)
+                if (dist > 58f)
                 {
                     Destroy(o.Root);
                     _officers.RemoveAt(i);
@@ -1275,7 +1324,7 @@ namespace OurWorld.World
 
                 if (flatDist > 1.65f)
                 {
-                    float chaseSpd = 5.15f + _wantedLevel * 0.25f;
+                    float chaseSpd = 5.55f + _wantedLevel * 0.35f;
                     Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, dir, 2.0f, 0.30f, avoidPlayer: false);
                     Vector3 pRef = steer;
                     NpcSmartNavigation.MoveActorSafely(tr, o.Rb, steer * (chaseSpd * dt), ref pRef, false, 0.30f);
@@ -1284,13 +1333,13 @@ namespace OurWorld.World
                 else
                 {
                     o.Humanoid?.SetLocomotion(0f, true, 0f);
-                    if (!playerDriving && realFlatDist <= 2.25f)
+                    if (!playerDriving && realFlatDist <= 2.40f)
                     {
                         // Officers actively strike with baton at ALL wanted levels (1★-3★) to knock out & arrest the suspect!
                         if (o.PunchCooldown <= 0f)
                         {
-                            o.PunchCooldown = 1.05f;
-                            o.PendingPunchTimer = 0.20f;
+                            o.PunchCooldown = 0.88f;
+                            o.PendingPunchTimer = 0.18f;
                             o.Humanoid?.PlayPunch();
                             if (UnityEngine.Random.value < 0.40f)
                             {
