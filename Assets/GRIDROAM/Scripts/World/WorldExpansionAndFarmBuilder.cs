@@ -2103,15 +2103,15 @@ namespace OurWorld.World
             //     so parked cars drive cleanly out onto Selman Sokağı with zero fences/planters/signs blocking!
             ClearNo48DrivewayAndDoorway();
 
-            // 2. Relocate all static parked cars cleanly onto sidewalk/curbside parking bays (never blocking road lanes!)
+            // 2. Relocate all static parked cars cleanly onto sidewalk/curbside parking bays (never blocking road lanes or stands!)
             (string carName, Vector3 targetPos, float yaw)[] relocations =
             {
-                ("Car_No50_RedVanHatch",      new Vector3(-156.5f, 0.25f,    7.8f), 180f), // Sultanbeyli Göleti İskelesi kenarı
-                ("Car_No52_WhiteDeliveryVan", new Vector3( 144.0f, 0.25f,   -5.2f),  90f), // Aydos Çiftliği Girişi kenarı
-                ("Car_No58_MPV",              new Vector3( -32.0f, 0.25f,   38.6f),  90f), // Hamidiye Parkı · Mürşit Cd. sağ cep
-                ("Car_No48_DrivewayPickup",   new Vector3( -22.0f, 0.25f, -115.2f),  90f), // Aziziye Cd. · İlkokul Önü kenar cebi
-                ("Car_No66S_HafsaHatchback",  new Vector3(  41.0f, 0.25f,   -4.5f), 270f), // Selman Sk. güney kaldırım cebi
-                ("Car_No81S_DarkBlueSedan",   new Vector3(  71.5f, 0.25f,   -4.5f), 270f)  // Selman Sk. doğu kaldırım cebi
+                ("Car_No50_RedVanHatch",      new Vector3(-156.5f, 0.14f,    7.8f), 180f), // Sultanbeyli Göleti İskelesi kenarı
+                ("Car_No52_WhiteDeliveryVan", new Vector3( 154.5f, 0.14f,    5.2f),  90f), // Aydos Çiftliği avlusu kuzey park cebi (stant/duvar dışı!)
+                ("Car_No58_MPV",              new Vector3( -32.0f, 0.14f,   38.6f),  90f), // Hamidiye Parkı · Mürşit Cd. sağ cep
+                ("Car_No48_DrivewayPickup",   new Vector3( -22.0f, 0.14f, -115.2f),  90f), // Aziziye Cd. · İlkokul Önü kenar cebi
+                ("Car_No66S_HafsaHatchback",  new Vector3(  41.0f, 0.14f,   -4.5f), 270f), // Selman Sk. güney kaldırım cebi
+                ("Car_No81S_DarkBlueSedan",   new Vector3(  71.5f, 0.14f,   -4.5f), 270f)  // Selman Sk. doğu kaldırım cebi
             };
 
             for (int i = 0; i < relocations.Length; i++)
@@ -2121,15 +2121,18 @@ namespace OurWorld.World
                 if (car == null) continue;
 
                 Quaternion rot = Quaternion.Euler(0f, rel.yaw, 0f);
+                OurWorld.Vehicle.SedanVehicleController vehCtrl = car.GetComponent<OurWorld.Vehicle.SedanVehicleController>();
+                Vector3 safePos = OurWorld.Vehicle.SedanVehicleController.FindClearSpot(vehCtrl, rel.targetPos, rot);
+                safePos.y = rel.targetPos.y;
                 Rigidbody rb = car.GetComponent<Rigidbody>();
                 if (rb != null)
                 {
                     rb.linearVelocity = Vector3.zero;
                     rb.angularVelocity = Vector3.zero;
-                    rb.position = rel.targetPos;
+                    rb.position = safePos;
                     rb.rotation = rot;
                 }
-                car.transform.SetPositionAndRotation(rel.targetPos, rot);
+                car.transform.SetPositionAndRotation(safePos, rot);
             }
         }
 
