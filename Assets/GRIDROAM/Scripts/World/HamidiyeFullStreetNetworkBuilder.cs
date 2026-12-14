@@ -259,6 +259,8 @@ namespace OurWorld.World
         private Material _trimDarkMat;
         private Material _whiteTrimMat;
         private Material _signRedMat;
+        private Material _signTextMat;
+        private Shader _signTextShader;
         private Material _awningTerracottaMat;
         private Material _awningNavyMat;
         private Material _domeSilverMat;
@@ -311,6 +313,7 @@ namespace OurWorld.World
             BuildSharedPbrMaterials();
             BuildChunkedStreetsAndBuildings();
             BuildGoogleMapsLandmarks();
+            StartCoroutine(ApplyCullBackToAllWorldSignsRoutine());
             _isReady = true;
 
             Debug.Log($"[HamidiyeFullStreetNetworkBuilder] Built 1:1 Google Maps Hamidiye Mahallesi: " +
@@ -1600,14 +1603,14 @@ namespace OurWorld.World
             br.sharedMaterial = _signRedMat;
             br.shadowCastingMode = ShadowCastingMode.Off;
 
-            // Double-sided crisp Turkish street name labels (parented to root with uniform scale so text fits 100% inside plaque!)
-            float maxTextW = plateW - 0.24f;
-            float charSize = Mathf.Clamp(maxTextW / (charCount * 2.15f), 0.022f, 0.042f);
+            // Double-sided crisp Turkish street name labels (parented to root with uniform scale + Cull Back shader so back text NEVER bleeds through!)
+            float maxTextW = plateW - 0.28f;
+            float charSize = Mathf.Clamp(maxTextW / (charCount * 2.85f), 0.018f, 0.036f);
             for (int side = -1; side <= 1; side += 2)
             {
                 GameObject txtGo = new GameObject(side > 0 ? "LabelF" : "LabelB");
                 txtGo.transform.SetParent(root.transform, false);
-                txtGo.transform.localPosition = new Vector3(0f, 2.95f, side * 0.049f);
+                txtGo.transform.localPosition = new Vector3(0f, 2.95f, side * 0.050f);
                 txtGo.transform.localRotation = side > 0 ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
                 txtGo.transform.localScale = Vector3.one;
                 TextMesh tm = txtGo.AddComponent<TextMesh>();
@@ -1618,6 +1621,46 @@ namespace OurWorld.World
                 tm.alignment = TextAlignment.Center;
                 tm.anchor = TextAnchor.MiddleCenter;
                 tm.color = Color.white;
+                ApplySignTextMaterial(tm);
+            }
+        }
+
+        private void ApplySignTextMaterial(TextMesh tm)
+        {
+            if (tm == null) return;
+            MeshRenderer mr = tm.GetComponent<MeshRenderer>();
+            if (mr == null) return;
+            if (_signTextShader == null)
+            {
+                _signTextShader = Resources.Load<Shader>("StreetSignText");
+            }
+            if (_signTextShader == null) return;
+
+            Texture fontTex = tm.font != null && tm.font.material != null ? tm.font.material.mainTexture : null;
+            if (fontTex == null && mr.sharedMaterial != null) fontTex = mr.sharedMaterial.mainTexture;
+
+            if (_signTextMat == null || (_signTextMat.mainTexture != fontTex && fontTex != null))
+            {
+                Material mat = new Material(_signTextShader) { name = "MAT_StreetSignText_CullBack" };
+                if (fontTex != null) mat.mainTexture = fontTex;
+                mat.SetColor("_Color", Color.white);
+                _ownedMats.Add(mat);
+                if (_signTextMat == null) _signTextMat = mat;
+                mr.sharedMaterial = mat;
+            }
+            else
+            {
+                mr.sharedMaterial = _signTextMat;
+            }
+        }
+
+        private System.Collections.IEnumerator ApplyCullBackToAllWorldSignsRoutine()
+        {
+            yield return new WaitForSeconds(0.9f);
+            TextMesh[] allSigns = FindObjectsByType<TextMesh>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allSigns.Length; i++)
+            {
+                ApplySignTextMaterial(allSigns[i]);
             }
         }
 
