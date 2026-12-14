@@ -819,7 +819,7 @@
     },
     {
       "key": "job.taxi.desc",
-      "value": "Sultanbeyli Taksi · Yolcuyu ön koltuğa al, sarsmadan hedefe ulaştır (konfor bonusu)"
+      "value": "İstanbul Taksi · Yolcuyu ön koltuğa al, sarsmadan hedefe ulaştır (konfor bonusu)"
     },
     {
       "key": "job.cleanup.desc",
@@ -951,7 +951,7 @@
     },
     {
       "key": "ui.phone.title",
-      "value": "Sultanbeyli Rehberi"
+      "value": "İstanbul Rehberi"
     },
     {
       "key": "ui.phone.tab_map",
@@ -2147,7 +2147,7 @@
     },
     {
       "key": "ui.menu.subtitle",
-      "value": "Yaşayan Açık Dünya · Mahalle Yaşamı"
+      "value": "Yaşayan İstanbul Açık Dünyası · Boğaz & Şehir Yaşamı"
     },
     {
       "key": "ui.menu.pause_badge",
@@ -2167,7 +2167,7 @@
     },
     {
       "key": "ui.menu.play_new_sub",
-      "value": "Sultanbeyli Açık Dünya · Hemen Başla"
+      "value": "İstanbul Açık Dünya · Hemen Başla"
     },
     {
       "key": "ui.menu.nav_districts",
@@ -2187,7 +2187,7 @@
     },
     {
       "key": "ui.menu.nav_guide",
-      "value": "Mahalle Rehberi & Harita"
+      "value": "İstanbul Rehberi & Harita"
     },
     {
       "key": "ui.menu.districts_title",

@@ -819,7 +819,7 @@
     },
     {
       "key": "job.taxi.desc",
-      "value": "Sultanbeyli Taxi · Seat passengers up front and drive smoothly (+comfort tip)"
+      "value": "Istanbul Taxi · Seat passengers up front and drive smoothly (+comfort tip)"
     },
     {
       "key": "job.cleanup.desc",
@@ -951,7 +951,7 @@
     },
     {
       "key": "ui.phone.title",
-      "value": "Sultanbeyli Guide"
+      "value": "Istanbul Guide"
     },
     {
       "key": "ui.phone.tab_map",
@@ -2147,7 +2147,7 @@
     },
     {
       "key": "ui.menu.subtitle",
-      "value": "Living Open World · Neighborhood Life"
+      "value": "Living Istanbul Open World · Bosphorus & City Life"
     },
     {
       "key": "ui.menu.pause_badge",
@@ -2167,7 +2167,7 @@
     },
     {
       "key": "ui.menu.play_new_sub",
-      "value": "Sultanbeyli Open World · Play Now"
+      "value": "Istanbul Open World · Play Now"
     },
     {
       "key": "ui.menu.nav_districts",
@@ -2187,7 +2187,7 @@
     },
     {
       "key": "ui.menu.nav_guide",
-      "value": "Town Guide & Map"
+      "value": "Istanbul Guide & Map"
     },
     {
       "key": "ui.menu.districts_title",
