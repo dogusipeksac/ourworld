@@ -10,11 +10,11 @@ namespace OurWorld.UI
     /// </summary>
     public static class OurWorldCartographicMap
     {
-        public const float WorldMinX = -540f;
-        public const float WorldMaxX =  540f;
-        public const float WorldMinZ = -540f;
-        public const float WorldMaxZ =  540f;
-        public const float WorldSpan = 1080f;
+        public const float WorldMinX = -1020f;
+        public const float WorldMaxX =   520f;
+        public const float WorldMinZ =  -770f;
+        public const float WorldMaxZ =   770f;
+        public const float WorldSpan =  1540f;
         public const int TextureSize = 1024;
 
         private static Texture2D _cachedTexture;
@@ -201,6 +201,33 @@ namespace OurWorld.UI
                 DrawRoadLineWorld(px, size, outerRing[i].ax, outerRing[i].az, outerRing[i].bx, outerRing[i].bz, outerRing[i].w, ColRoadBlvd);
             for (int i = 0; i < 4; i++)
                 DrawDashedLineWorld(px, size, outerRing[i].ax, outerRing[i].az, outerRing[i].bx, outerRing[i].bz, 1.6f, ColBlvdGoldDash, dashLen: 12f, gapLen: 8f);
+
+            // ISTANBUL SIDE EXPANSION: Bosphorus Strait, Maiden's Tower, Bosphorus Bridge, Üsküdar, Kadıköy, Galata & Sultanahmet!
+            FillRectWorld(px, size, -745f, -440f, -575f, 440f, ColWaterShallow);
+            FillRectWorld(px, size, -725f, -440f, -595f, 440f, ColWaterDeep);
+            // Maiden's Tower Islet
+            FillDiscWorld(px, size, -625f, -170f, 12f, ColLandmarkGold);
+            // Üsküdar Shore, Kadıköy Square, Galata Plaza, Sultanahmet Square
+            FillRectWorld(px, size, -572f, -225f, -544f, -115f, ColPlaza);
+            FillRectWorld(px, size, -552f,  188f, -508f,  232f, ColPlaza);
+            FillRectWorld(px, size, -889f,  147f, -821f,  243f, ColPlaza);
+            FillDiscWorld(px, size, -847f,  195f, 10f, ColLandmarkCoral);
+            FillRectWorld(px, size, -896f, -236f, -814f, -154f, ColPlaza);
+            FillDiscWorld(px, size, -871f, -195f, 14f, ColLandmarkTeal);
+            // Istanbul Highways + Drivable Bosphorus Suspension Bridge
+            (float ax, float az, float bx, float bz, float w)[] istRoads =
+            {
+                (-350f,    0f, -785f,    0f, 16f), // TEM + Bosphorus Bridge!
+                (-530f, -210f, -530f,  230f, 13f), // Anadolu Sahil Yolu (Üsküdar <-> Kadıköy)
+                (-785f, -230f, -785f,  230f, 15f), // Avrupa Sahil Yolu (Galata <-> Sultanahmet)
+                (-785f,  195f, -860f,  195f, 13f), // Galata Connector
+                (-785f, -195f, -860f, -195f, 13f)  // Sultanahmet Connector
+            };
+            for (int i = 0; i < istRoads.Length; i++)
+                DrawRoadLineWorld(px, size, istRoads[i].ax, istRoads[i].az, istRoads[i].bx, istRoads[i].bz, istRoads[i].w + 3.6f, ColRoadCasing);
+            for (int i = 0; i < istRoads.Length; i++)
+                DrawRoadLineWorld(px, size, istRoads[i].ax, istRoads[i].az, istRoads[i].bx, istRoads[i].bz, istRoads[i].w, ColRoadBlvd);
+            DrawDashedLineWorld(px, size, -350f, 0f, -785f, 0f, 2.0f, ColBlvdGoldDash, dashLen: 12f, gapLen: 8f);
 
             // 5. Real Google Maps Hamidiye Streets & Buildings from JSON (Layer A)
             LayoutDto layout = LoadHamidiyeLayout();

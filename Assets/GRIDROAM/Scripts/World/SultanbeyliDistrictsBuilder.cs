@@ -67,7 +67,12 @@ namespace OurWorld.World
             new DistrictZone { Id = "aydos_seyir",     TitleTr = "Aydos Ormanı · Seyir Tepesi & Macera",    TitleEn = "Aydos Forest · Scenic Lookout",        Center = new Vector3( 376f, 0f,  362f), Radius =  80f },
             new DistrictZone { Id = "sanayi_drift",    TitleTr = "Sultanbeyli Oto Sanayi & Drift Pisti",    TitleEn = "Sultanbeyli Auto Estate & Drift Track",Center = new Vector3(-384f, 0f,  384f), Radius =  86f },
             new DistrictZone { Id = "pasakoy_marina",  TitleTr = "Paşaköy Sahil Kordonu & Marina Parkı",    TitleEn = "Paşaköy Waterfront & Marina Park",     Center = new Vector3(-386f, 0f, -380f), Radius =  84f },
-            new DistrictZone { Id = "yavuzselim_fuar", TitleTr = "Yavuz Selim · Fuar & Festival Meydanı",   TitleEn = "Yavuz Selim · Fair & Festival Plaza",  Center = new Vector3( 384f, 0f, -376f), Radius =  82f }
+            new DistrictZone { Id = "yavuzselim_fuar", TitleTr = "Yavuz Selim · Fuar & Festival Meydanı",   TitleEn = "Yavuz Selim · Fair & Festival Plaza",  Center = new Vector3( 384f, 0f, -376f), Radius =  82f },
+            new DistrictZone { Id = "ist_bridge",      TitleTr = "İstanbul · 15 Temmuz Boğaz Köprüsü",      TitleEn = "Istanbul · Bosphorus Bridge",          Center = new Vector3(-660f, 0f,    0f), Radius =  96f },
+            new DistrictZone { Id = "ist_uskudar",     TitleTr = "Üsküdar Sahili · Kız Kulesi",             TitleEn = "Üsküdar Shore · Maiden's Tower",       Center = new Vector3(-550f, 0f, -170f), Radius =  84f },
+            new DistrictZone { Id = "ist_kadikoy",     TitleTr = "Kadıköy · Altıyol Boğa Meydanı",          TitleEn = "Kadıköy · Bull Square & Moda",         Center = new Vector3(-530f, 0f,  210f), Radius =  84f },
+            new DistrictZone { Id = "ist_galata",      TitleTr = "Beyoğlu · Galata Kulesi & İstiklal",      TitleEn = "Beyoğlu · Galata Tower & Istiklal",    Center = new Vector3(-855f, 0f,  195f), Radius =  92f },
+            new DistrictZone { Id = "ist_sultanahmet", TitleTr = "Tarihi Yarımada · Sultanahmet Meydanı",   TitleEn = "Historic Peninsula · Sultanahmet",     Center = new Vector3(-855f, 0f, -195f), Radius =  92f }
         };
 
         private const string PbrTexRoot = "OurWorldTheme/Textures/";

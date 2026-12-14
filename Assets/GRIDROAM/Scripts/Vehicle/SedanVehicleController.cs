@@ -1769,9 +1769,9 @@ namespace OurWorld.Vehicle
             if (transform.position.y < -9.5f)
             {
                 Vector3 safePos = new Vector3(
-                    Mathf.Clamp(transform.position.x, -560f, 560f),
+                    Mathf.Clamp(transform.position.x, -1020f, 560f),
                     0.35f,
-                    Mathf.Clamp(transform.position.z, -560f, 560f));
+                    Mathf.Clamp(transform.position.z, -600f, 600f));
                 TeleportAndReset(safePos, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
                 return;
             }

@@ -858,7 +858,7 @@ namespace OurWorld.World
                 ("ExpandedValleyFloor_MallWest",  new Vector3(-154.5f, -0.545f, -100f), new Vector3(  39f, 1.0f, 2000f)),
                 ("ExpandedValleyFloor_MallNorth", new Vector3(-112.5f, -0.545f,  444f), new Vector3(  45f, 1.0f,  912f)),
                 ("ExpandedValleyFloor_MallSouth", new Vector3(-112.5f, -0.545f, -576f), new Vector3(  45f, 1.0f, 1048f)),
-                ("ExpandedValleyFloor_West",      new Vector3(-672.0f, -0.545f, -100f), new Vector3( 900f, 1.0f, 2000f)),
+                ("ExpandedValleyFloor_West",      new Vector3(-772.0f, -0.545f, -100f), new Vector3(1100f, 1.0f, 2000f)),
                 ("ExpandedValleyFloor_North",     new Vector3(-198.0f, -0.545f,  459f), new Vector3(  48f, 1.0f,  882f)),
                 ("ExpandedValleyFloor_South",     new Vector3(-198.0f, -0.545f, -559f), new Vector3(  48f, 1.0f, 1082f))
             };
@@ -890,6 +890,8 @@ namespace OurWorld.World
                 float dist = outer ? 1055f + (float)rng.NextDouble() * 68f : 965f + (float)rng.NextDouble() * 52f;
                 float hx = Mathf.Cos(angle) * dist - 80f;
                 float hz = Mathf.Sin(angle) * dist - 180f;
+                // Push western horizon hills safely beyond the Istanbul European Side expansion (X: -500..-960)!
+                if (hx < -420f) hx -= 520f;
                 float radiusX = 128f + (float)rng.NextDouble() * 52f;
                 float radiusZ = 114f + (float)rng.NextDouble() * 48f;
                 float height = outer ? (84f + (float)rng.NextDouble() * 48f) : (48f + (float)rng.NextDouble() * 28f);

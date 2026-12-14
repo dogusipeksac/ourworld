@@ -128,9 +128,13 @@ namespace OurWorld.EditorTools
                 yield return 0.25f;
             }
 
-            // ------------------------------------------------------------------ 3. Outer Sultanbeyli Expansion Districts Audit
+            // ------------------------------------------------------------------ 3. Outer Sultanbeyli & Istanbul Side Districts Audit
             _context = "fullsweep-outer";
-            string[] outerIds = { "outer_aydos_lookout", "outer_sanayi_drift", "outer_pasakoy_tea", "outer_yavuz_prize_wheel" };
+            string[] outerIds =
+            {
+                "outer_aydos_lookout", "outer_sanayi_drift", "outer_pasakoy_tea", "outer_yavuz_prize_wheel",
+                "istanbul_uskudar_kizkulesi", "istanbul_kadikoy_boga", "istanbul_galata_tower", "istanbul_sultanahmet_tour"
+            };
             InteractableTrigger[] allTriggers = UnityEngine.Object.FindObjectsByType<InteractableTrigger>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             foreach (string id in outerIds)
             {
@@ -153,7 +157,22 @@ namespace OurWorld.EditorTools
                 Note($"[OK] Outer trigger '{id}' visited & interacted @ {trig.transform.position}");
             }
 
-            // ------------------------------------------------------------------ 4. Full 1080x1080m Map Grid Footstep Sweep (225 sectors!)
+            // Verify drivable Bosphorus Bridge deck collider at mid-span!
+            _context = "fullsweep-bosphorus-bridge";
+            if (!Physics.Raycast(new Vector3(-660f, 18f, 0f), Vector3.down, out RaycastHit bHit, 20f, ~0, QueryTriggerInteraction.Ignore) || bHit.point.y < 7.5f)
+            {
+                OnLog("BUG: Bosphorus Bridge center deck collider missing or too low!", "", LogType.Error);
+            }
+            else
+            {
+                Mode.FootController.TeleportTo(bHit.point + Vector3.up * 0.25f, Quaternion.Euler(0f, -90f, 0f));
+                Hub.SetTouchMove(Vector2.up);
+                yield return 0.25f;
+                Hub.SetTouchMove(Vector2.zero);
+                Note($"[OK] Bosphorus Bridge deck solid at y={bHit.point.y:0.00}m");
+            }
+
+            // ------------------------------------------------------------------ 4. Full Map Grid Footstep Sweep (Sultanbeyli + Istanbul!)
             _context = "fullsweep-grid";
             int sectorsTested = 0;
             int missingGround = 0;

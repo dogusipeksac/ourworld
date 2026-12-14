@@ -714,7 +714,13 @@ namespace OurWorld.UI
                 ("🔭 Aydos Seyir","🔭 Lookout", OuterSultanbeyliExpansion.AydosLookoutCenter + new Vector3(24f, 0.2f, 14f), new Color(0.28f, 0.86f, 0.48f)),
                 ("🏁 Drift Pisti","🏁 Drift Track", OuterSultanbeyliExpansion.SanayiDriftCenter + new Vector3(-16f, 0.2f, 24f), new Color(0.96f, 0.34f, 0.26f)),
                 ("⚓ Paşaköy",    "⚓ Marina",  OuterSultanbeyliExpansion.PasakoyMarinaCenter + new Vector3(-20f, 0.2f, -28f), new Color(0.22f, 0.82f, 0.96f)),
-                ("🎡 Fuar Alanı", "🎡 Fairground", OuterSultanbeyliExpansion.YavuzFairCenter + new Vector3(34f, 0.2f, -32f), new Color(0.98f, 0.68f, 0.22f))
+                ("🎡 Fuar Alanı", "🎡 Fairground", OuterSultanbeyliExpansion.YavuzFairCenter + new Vector3(34f, 0.2f, -32f), new Color(0.98f, 0.68f, 0.22f)),
+                // Istanbul Side Expansion (West of Sultanbeyli across Bosphorus Bridge)
+                ("🌉 Boğaz Köp.", "🌉 Bosphorus", new Vector3(-548f, 0.2f, 0f), new Color(0.32f, 0.76f, 1.00f)),
+                ("🗼 Kız Kulesi", "🗼 Maiden Twr", new Vector3(-548f, 0.2f, -170f), new Color(0.98f, 0.78f, 0.34f)),
+                ("🐂 Kadıköy",    "🐂 Kadıköy",   new Vector3(-530f, 0.2f,  204f), new Color(0.94f, 0.56f, 0.24f)),
+                ("🏰 Galata",     "🏰 Galata",    new Vector3(-855f, 0.2f,  195f), new Color(0.92f, 0.36f, 0.36f)),
+                ("🕌 Sultanahmet","🕌 Sultanahmet", new Vector3(-855f, 0.2f, -195f), new Color(0.36f, 0.88f, 0.76f))
             };
 
             for (int i = 0; i < landmarks.Length; i++)

@@ -727,8 +727,8 @@ namespace OurWorld.World
                 else
                 {
                     Vector3 nextPos = pos + move;
-                    nextPos.x = Mathf.Clamp(nextPos.x, -550f, 550f);
-                    nextPos.z = Mathf.Clamp(nextPos.z, -550f, 550f);
+                    nextPos.x = Mathf.Clamp(nextPos.x, -1010f, 550f);
+                    nextPos.z = Mathf.Clamp(nextPos.z, -580f, 580f);
                     if (TrySampleRoadGroundY(nextPos, out float groundY))
                     {
                         nextPos.y = Mathf.Lerp(nextPos.y, groundY + 0.04f, 1f - Mathf.Exp(-14f * dt));
@@ -875,13 +875,14 @@ namespace OurWorld.World
 
                 float rad = yawDeg * Mathf.Deg2Rad;
                 Vector3 cand = new Vector3(
-                    Mathf.Clamp(playerPos.x + Mathf.Sin(rad) * dist, -540f, 540f),
+                    Mathf.Clamp(playerPos.x + Mathf.Sin(rad) * dist, -1000f, 540f),
                     0.08f,
-                    Mathf.Clamp(playerPos.z + Mathf.Cos(rad) * dist, -540f, 540f));
+                    Mathf.Clamp(playerPos.z + Mathf.Cos(rad) * dist, -560f, 560f));
 
-                // Avoid spawning inside Sultanbeyli Lake or Paşaköy Cove
+                // Avoid spawning inside Sultanbeyli Lake, Paşaköy Cove, or Bosphorus Strait water
                 if (cand.x >= -228f && cand.x <= -168f && cand.z >= -24f && cand.z <= 24f) continue;
                 if (cand.x >= -432f && cand.x <= -354f && cand.z >= -418f && cand.z <= -370f) continue;
+                if (cand.x >= -748f && cand.x <= -572f && Mathf.Abs(cand.z) > 12f) continue;
 
                 if (!TrySampleRoadGroundY(cand, out float gy)) continue;
                 cand.y = gy + 0.04f;
