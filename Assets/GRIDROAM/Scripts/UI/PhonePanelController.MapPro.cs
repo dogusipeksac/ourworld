@@ -453,8 +453,10 @@ namespace OurWorld.UI
             float maxX = OurWorldCartographicMap.WorldMaxX - halfVisible;
             float minZ = OurWorldCartographicMap.WorldMinZ + halfVisible;
             float maxZ = OurWorldCartographicMap.WorldMaxZ - halfVisible;
-            if (minX > maxX) center.x = 0f; else center.x = Mathf.Clamp(center.x, minX, maxX);
-            if (minZ > maxZ) center.y = 0f; else center.y = Mathf.Clamp(center.y, minZ, maxZ);
+            if (minX > maxX) center.x = (OurWorldCartographicMap.WorldMinX + OurWorldCartographicMap.WorldMaxX) * 0.5f;
+            else center.x = Mathf.Clamp(center.x, minX, maxX);
+            if (minZ > maxZ) center.y = (OurWorldCartographicMap.WorldMinZ + OurWorldCartographicMap.WorldMaxZ) * 0.5f;
+            else center.y = Mathf.Clamp(center.y, minZ, maxZ);
             return center;
         }
 

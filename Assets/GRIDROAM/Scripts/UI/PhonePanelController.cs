@@ -456,9 +456,9 @@ namespace OurWorld.UI
             HasCustomWaypoint = true;
             _customWaypointLabel = label ?? string.Empty;
             CustomWaypointPosition = new Vector3(
-                Mathf.Clamp(worldPos.x, -415f, 415f),
+                Mathf.Clamp(worldPos.x, OurWorldCartographicMap.WorldMinX + 10f, OurWorldCartographicMap.WorldMaxX - 10f),
                 0.2f,
-                Mathf.Clamp(worldPos.z, -415f, 415f));
+                Mathf.Clamp(worldPos.z, OurWorldCartographicMap.WorldMinZ + 10f, OurWorldCartographicMap.WorldMaxZ - 10f));
 
             if (!string.IsNullOrEmpty(label) && PlayerModeController.Instance != null)
             {
