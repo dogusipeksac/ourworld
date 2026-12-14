@@ -692,10 +692,33 @@ namespace OurWorld.World
                             else break;
                         }
 
-                        float sideSign = (d == 0) ? 1f : -1f;
-                        Vector3 exitPos = pos + tr.right * (sideSign * 2.35f) + tr.forward * (d == 0 ? 0.3f : -0.4f);
-                        if (TrySampleRoadGroundY(exitPos, out float gy)) exitPos.y = gy + 0.04f;
-                        SpawnFootOfficer(exitPos);
+                        Vector3[] doorOffsets =
+                        {
+                            tr.right * (d == 0 ? 2.45f : -2.45f) + tr.forward * 0.2f,
+                            tr.right * (d == 0 ? -2.45f : 2.45f) - tr.forward * 0.3f,
+                            -tr.forward * 3.4f + tr.right * (d == 0 ? 0.8f : -0.8f),
+                            tr.forward * 3.4f + tr.right * (d == 0 ? -0.8f : 0.8f)
+                        };
+                        Vector3 exitPos = Vector3.zero;
+                        bool foundClearDoor = false;
+                        for (int oi = 0; oi < doorOffsets.Length; oi++)
+                        {
+                            Vector3 candDoor = pos + doorOffsets[oi];
+                            if (!TrySampleRoadGroundY(candDoor, out float gy) || gy > 0.55f) continue;
+                            candDoor.y = gy + 0.02f;
+                            if (Physics.CheckCapsule(candDoor + Vector3.up * 0.45f, candDoor + Vector3.up * 1.65f, 0.34f,
+                                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                            {
+                                continue;
+                            }
+                            exitPos = candDoor;
+                            foundClearDoor = true;
+                            break;
+                        }
+                        if (foundClearDoor)
+                        {
+                            SpawnFootOfficer(exitPos);
+                        }
                     }
                     NeighborhoodConsequenceSystem.EnsureInstance().PlayZabitaWhistle(0.55f);
                 }
@@ -725,11 +748,13 @@ namespace OurWorld.World
                 }
 
                 Vector3 move = tr.forward * (c.Speed * dt);
-                // Ground-safe solid building/wall check (center y+1.15, halfY 0.42 -> clears curbs/ramps >=0.73m!)
+                // Check solid building/wall collision in BOTH forward AND reverse motion so cruisers NEVER clip through buildings!
                 RaycastHit hit = default;
-                bool blockedAhead = c.Speed > 0.5f &&
-                    Physics.BoxCast(pos + Vector3.up * 1.15f, new Vector3(0.82f, 0.42f, 0.72f), tr.forward, out hit,
-                        tr.rotation, Mathf.Abs(c.Speed * dt) + 1.65f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                Vector3 travelDir = c.Speed >= 0f ? tr.forward : -tr.forward;
+                float absSpd = Mathf.Abs(c.Speed);
+                bool blockedAhead = absSpd > 0.25f &&
+                    Physics.BoxCast(pos + Vector3.up * 1.15f, new Vector3(0.86f, 0.42f, 0.78f), travelDir, out hit,
+                        tr.rotation, absSpd * dt + 1.75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
                     !hit.transform.IsChildOf(tr) &&
                     hit.normal.y < 0.55f &&
                     hit.collider.GetComponentInParent<PlayerFootController>() == null &&
@@ -750,19 +775,40 @@ namespace OurWorld.World
                         NeighborhoodConsequenceSystem.EnsureInstance().PlayMetalClang(0.55f);
                         GameFeelAudio.SpawnBurst(hit.point, new Color(1.0f, 0.78f, 0.24f), count: 8, spread: 0.4f);
                     }
-                    c.Speed *= 0.25f;
+                    c.Speed = 0f;
                     c.StuckTimer += dt * 2.2f;
                 }
                 else
                 {
                     Vector3 nextPos = pos + move;
-                    nextPos.x = Mathf.Clamp(nextPos.x, -1010f, 550f);
-                    nextPos.z = Mathf.Clamp(nextPos.z, -580f, 580f);
+                    nextPos.x = Mathf.Clamp(nextPos.x, -1005f, 510f);
+                    nextPos.z = Mathf.Clamp(nextPos.z, -750f, 750f);
                     if (TrySampleRoadGroundY(nextPos, out float groundY))
                     {
                         nextPos.y = Mathf.Lerp(nextPos.y, groundY + 0.04f, 1f - Mathf.Exp(-14f * dt));
                     }
-                    tr.position = nextPos;
+                    // Final solid-wall overlap guard (ignoring self, player & pedestrians) so cruiser never enters a building footprint
+                    bool overlapsSolid = false;
+                    Collider[] ovCols = Physics.OverlapBox(nextPos + Vector3.up * 1.15f, new Vector3(0.80f, 0.38f, 1.78f),
+                        tr.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    for (int oi = 0; oi < ovCols.Length; oi++)
+                    {
+                        Collider oc = ovCols[oi];
+                        if (oc == null || oc.transform.IsChildOf(tr)) continue;
+                        if (oc.GetComponentInParent<PlayerFootController>() != null) continue;
+                        if (oc.GetComponentInParent<TownPedestrian>() != null) continue;
+                        overlapsSolid = true;
+                        break;
+                    }
+                    if (!overlapsSolid)
+                    {
+                        tr.position = nextPos;
+                    }
+                    else
+                    {
+                        c.Speed = 0f;
+                        c.StuckTimer += dt * 2.2f;
+                    }
                 }
 
                 // Spin cruiser wheels realistically
@@ -810,8 +856,9 @@ namespace OurWorld.World
             for (int i = 0; i < hits.Length; i++)
             {
                 RaycastHit h = hits[i];
-                if (h.normal.y < 0.72f) continue;
-                if (h.point.y < -0.6f || h.point.y > 1.8f) continue; // ignore roofs & tree canopies
+                if (h.normal.y < 0.78f) continue;
+                // Strictly accept street/sidewalk/plaza ground (0..0.60m), NEVER car roofs, awnings, or building tops!
+                if (h.point.y < -0.35f || h.point.y > 0.60f) continue;
                 if (h.point.y > bestY)
                 {
                     bestY = h.point.y;
@@ -948,21 +995,17 @@ namespace OurWorld.World
 
         private void TrySpawnFootOfficerNearby(Vector3 playerPos)
         {
-            for (int attempt = 0; attempt < 12; attempt++)
+            for (int attempt = 0; attempt < 16; attempt++)
             {
-                float ang = (attempt * 30f + UnityEngine.Random.Range(-10f, 10f)) * Mathf.Deg2Rad;
+                float ang = (attempt * 22.5f + UnityEngine.Random.Range(-8f, 8f)) * Mathf.Deg2Rad;
                 float dist = UnityEngine.Random.Range(12f, 18f);
                 Vector3 cand = new Vector3(
-                    Mathf.Clamp(playerPos.x + Mathf.Cos(ang) * dist, -540f, 540f),
+                    Mathf.Clamp(playerPos.x + Mathf.Cos(ang) * dist, -1000f, 505f),
                     0.12f,
-                    Mathf.Clamp(playerPos.z + Mathf.Sin(ang) * dist, -540f, 540f));
-                if (Physics.Raycast(cand + Vector3.up * 8f, Vector3.down, out RaycastHit gHit, 12f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                {
-                    if (gHit.point.y > 1.8f || gHit.normal.y < 0.78f) continue;
-                    cand.y = gHit.point.y + 0.04f;
-                }
-                if (Physics.CheckCapsule(cand + Vector3.up * 0.4f, cand + Vector3.up * 1.6f, 0.38f,
+                    Mathf.Clamp(playerPos.z + Mathf.Sin(ang) * dist, -745f, 745f));
+                if (!TrySampleRoadGroundY(cand, out float gy) || gy > 0.55f) continue;
+                cand.y = gy + 0.02f;
+                if (Physics.CheckCapsule(cand + Vector3.up * 0.45f, cand + Vector3.up * 1.65f, 0.38f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
                     continue;
@@ -1325,9 +1368,16 @@ namespace OurWorld.World
                 if (flatDist > 1.65f)
                 {
                     float chaseSpd = 5.55f + _wantedLevel * 0.35f;
-                    Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, dir, 2.0f, 0.30f, avoidPlayer: false);
+                    Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, dir, 2.2f, 0.34f, avoidPlayer: false);
                     Vector3 pRef = steer;
-                    NpcSmartNavigation.MoveActorSafely(tr, o.Rb, steer * (chaseSpd * dt), ref pRef, false, 0.30f);
+                    NpcSmartNavigation.MoveActorSafely(tr, o.Rb, steer * (chaseSpd * dt), ref pRef, false, 0.34f);
+                    // Keep officer firmly grounded on street/sidewalk (never floating or falling from sky!)
+                    Vector3 curP = tr.position;
+                    if (TrySampleRoadGroundY(curP, out float oGroundY))
+                    {
+                        curP.y = Mathf.Lerp(curP.y, oGroundY + 0.02f, 1f - Mathf.Exp(-18f * dt));
+                        tr.position = curP;
+                    }
                     o.Humanoid?.SetLocomotion(chaseSpd, true, 0f, steer);
                 }
                 else

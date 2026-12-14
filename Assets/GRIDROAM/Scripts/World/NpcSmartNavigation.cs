@@ -299,8 +299,8 @@ namespace OurWorld.World
             Vector3 nextPos = self.position + finalMove;
             if (clampWorldBounds)
             {
-                nextPos.x = Mathf.Clamp(nextPos.x, -418f, 418f);
-                nextPos.z = Mathf.Clamp(nextPos.z, -418f, 418f);
+                nextPos.x = Mathf.Clamp(nextPos.x, -1008f, 508f);
+                nextPos.z = Mathf.Clamp(nextPos.z, -758f, 758f);
             }
 
             // Kinematic actors driven in Update() update transform.position immediately so multi-frame Update() never reads stale positions
