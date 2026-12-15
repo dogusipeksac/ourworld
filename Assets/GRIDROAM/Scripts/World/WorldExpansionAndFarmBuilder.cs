@@ -188,6 +188,7 @@ namespace OurWorld.World
 
             FarmEconomyManager.OnExtraAnimalPurchased += HandleExtraAnimalPurchased;
             FarmEconomyManager.OnAutoSprinklerUnlocked += HandleSprinklerUnlocked;
+            FarmEconomyManager.OnFarmParcelUnlocked += HandleFarmParcelUnlocked;
 
             // Refresh PlayerModeController interactable cache so every new plot, animal & stand is immediately interactive!
             if (PlayerModeController.Instance != null)
@@ -203,10 +204,13 @@ namespace OurWorld.World
         private readonly System.Collections.Generic.List<Texture2D> _runtimeTextures =
             new System.Collections.Generic.List<Texture2D>(8);
 
+        private readonly GameObject[] _expansionParcelRoots = new GameObject[3];
+
         private void OnDestroy()
         {
             FarmEconomyManager.OnExtraAnimalPurchased -= HandleExtraAnimalPurchased;
             FarmEconomyManager.OnAutoSprinklerUnlocked -= HandleSprinklerUnlocked;
+            FarmEconomyManager.OnFarmParcelUnlocked -= HandleFarmParcelUnlocked;
             for (int i = 0; i < _runtimeMats.Count; i++)
             {
                 if (_runtimeMats[i] != null) Destroy(_runtimeMats[i]);
@@ -1038,6 +1042,23 @@ namespace OurWorld.World
                 }
             }
 
+            // --- 3 EXPANDABLE FARMVILLE LAND PARCELS (+6 real 3D plots each, z = 24.5, 30.5, 36.5) ---
+            int unlockedParcels = FarmEconomyManager.Data != null ? FarmEconomyManager.Data.unlockedFarmParcels : 0;
+            float[] parcelZ = { 24.5f, 30.5f, 36.5f };
+            for (int p = 0; p < 3; p++)
+            {
+                GameObject pRoot = new GameObject($"FarmExpansionParcel_{p + 1}");
+                pRoot.transform.SetParent(_farmRoot, false);
+                for (int col = 0; col < 6; col++)
+                {
+                    float px = 152f + col * 4.6f;
+                    string pid = $"parcel{p + 2}_plot_{col + 1:00}";
+                    SpawnFarmPlot(pRoot.transform, pid, new Vector3(px, 0.02f, parcelZ[p]));
+                }
+                pRoot.SetActive(unlockedParcels > p);
+                _expansionParcelRoots[p] = pRoot;
+            }
+
             // Stone Water Well + Auto-Sprinkler poles in the garden
             BuildStoneWaterWell(_farmRoot, new Vector3(163.5f, 0f, 5.8f));
             BuildSprinklerPole(_farmRoot, new Vector3(156.6f, 0f, 14.5f));
@@ -1457,6 +1478,21 @@ namespace OurWorld.World
 
             FarmAnimalController ctrl = go.AddComponent<FarmAnimalController>();
             ctrl.Initialize(kind, name, center, half, trig, idx, startReady: idx < 3);
+        }
+
+        private void HandleFarmParcelUnlocked(int totalUnlocked)
+        {
+            for (int p = 0; p < _expansionParcelRoots.Length; p++)
+            {
+                if (_expansionParcelRoots[p] != null)
+                {
+                    _expansionParcelRoots[p].SetActive(totalUnlocked > p);
+                }
+            }
+            if (PlayerModeController.Instance != null)
+            {
+                PlayerModeController.Instance.RefreshInteractablesCache();
+            }
         }
 
         private void SpawnFarmPlot(Transform parent, string plotId, Vector3 worldPos)

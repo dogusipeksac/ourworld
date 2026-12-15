@@ -14,7 +14,11 @@ namespace OurWorld.World
         Strawberry = 3,
         Sunflower = 4,
         Wheat = 5,
-        Eggplant = 6
+        Eggplant = 6,
+        Corn = 7,
+        Watermelon = 8,
+        Grape = 9,
+        Olive = 10
     }
 
     public enum FarmAnimalKind
@@ -54,8 +58,23 @@ namespace OurWorld.World
         public const int FertilizerPackAmount = 3;
         public const int AnimalFeedPackCost = 40;
         public const int AnimalFeedPackAmount = 4;
-        public const float HotDemandMultiplier = 1.45f;
+        public const float HotDemandMultiplier = 1.60f;
+        public const int MarketCycleMinutes = 3;
         public const int MaxFarmLevel = 10;
+        public const int MaxFarmParcels = 3;
+        public static readonly int[] ParcelCosts = { 550, 1250, 2400 };
+        public static readonly string[] ParcelNamesTr =
+        {
+            "Parsel 2 · Doğu Tarlası (+6 Tarla)",
+            "Parsel 3 · Güney Üzüm Bağı (+6 Tarla)",
+            "Parsel 4 · Kuzey Zeytinliği (+6 Tarla)"
+        };
+        public static readonly string[] ParcelNamesEn =
+        {
+            "Parcel 2 · East Field (+6 Plots)",
+            "Parcel 3 · South Vineyard (+6 Plots)",
+            "Parcel 4 · North Olive Grove (+6 Plots)"
+        };
 
         public const int MaxExtraChickens = 5;
         public const int MaxExtraSheep = 4;
@@ -122,6 +141,46 @@ namespace OurWorld.World
                 SellPrice = 105,
                 GrowSeconds = 420f,
                 FruitColor = new Color(0.38f, 0.14f, 0.48f)
+            },
+            new FarmCropSpec
+            {
+                Type = FarmCropType.Corn,
+                NameTr = "Mısır",
+                NameEn = "Corn",
+                SeedCost = 12,
+                SellPrice = 64,
+                GrowSeconds = 120f,
+                FruitColor = new Color(0.98f, 0.84f, 0.18f)
+            },
+            new FarmCropSpec
+            {
+                Type = FarmCropType.Watermelon,
+                NameTr = "Karpuz",
+                NameEn = "Watermelon",
+                SeedCost = 40,
+                SellPrice = 230,
+                GrowSeconds = 540f,
+                FruitColor = new Color(0.18f, 0.62f, 0.24f)
+            },
+            new FarmCropSpec
+            {
+                Type = FarmCropType.Grape,
+                NameTr = "Üzüm",
+                NameEn = "Grapes",
+                SeedCost = 55,
+                SellPrice = 320,
+                GrowSeconds = 780f,
+                FruitColor = new Color(0.46f, 0.16f, 0.58f)
+            },
+            new FarmCropSpec
+            {
+                Type = FarmCropType.Olive,
+                NameTr = "Zeytin",
+                NameEn = "Olives",
+                SeedCost = 70,
+                SellPrice = 440,
+                GrowSeconds = 960f,
+                FruitColor = new Color(0.42f, 0.56f, 0.22f)
             }
         };
 
@@ -144,6 +203,7 @@ namespace OurWorld.World
         }
         public static event Action<FarmAnimalKind> OnExtraAnimalPurchased;
         public static event Action OnAutoSprinklerUnlocked;
+        public static event Action<int> OnFarmParcelUnlocked;
 
         private static bool IsEn =>
             LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
@@ -260,30 +320,129 @@ namespace OurWorld.World
             }
         }
 
-        /// <summary>Rotates every 15 real minutes so players have a dynamic hot-demand market item (+45% price).</summary>
+        /// <summary>Rotates every 3 real minutes so the Live Farm Market has active price cycles &amp; hot deals (+60%).</summary>
+        public static long GetCurrentMarketBucket() =>
+            DateTime.UtcNow.Ticks / (TimeSpan.TicksPerMinute * MarketCycleMinutes);
+
+        public static double GetMarketCycleSecondsRemaining()
+        {
+            long cycleTicks = TimeSpan.TicksPerMinute * MarketCycleMinutes;
+            long rem = cycleTicks - (DateTime.UtcNow.Ticks % cycleTicks);
+            return rem / (double)TimeSpan.TicksPerSecond;
+        }
+
         public static FarmItem GetHotDemandItem()
         {
-            long bucket = DateTime.UtcNow.Ticks / (TimeSpan.TicksPerMinute * 15);
-            FarmItem[] pool =
-            {
-                FarmItem.Tomato, FarmItem.Pepper, FarmItem.Strawberry, FarmItem.Sunflower,
-                FarmItem.Wheat, FarmItem.Eggplant, FarmItem.Egg, FarmItem.Milk, FarmItem.Wool,
-                FarmItem.Yogurt, FarmItem.Cheese, FarmItem.Butter, FarmItem.TomatoPaste,
-                FarmItem.Jam, FarmItem.MenemenSauce, FarmItem.RoastedEggplant,
-                FarmItem.Flour, FarmItem.SunflowerOil, FarmItem.WoolSweater, FarmItem.AnatolianRug
-            };
+            long bucket = GetCurrentMarketBucket();
+            FarmItem[] pool = FarmItems.AllSellableItems;
             int idx = (int)(Math.Abs(bucket * 7 + 3) % pool.Length);
             return pool[idx];
+        }
+
+        /// <summary>
+        /// Deterministic live market multiplier per item (0.82x .. 1.42x, or 1.60x for the Hot Demand item)
+        /// that refreshes every 3 real minutes so players can buy seeds, hold stock, and sell on spikes!
+        /// </summary>
+        public static float GetMarketPriceMultiplier(FarmItem item)
+        {
+            if (item == GetHotDemandItem()) return HotDemandMultiplier;
+            long bucket = GetCurrentMarketBucket();
+            unchecked
+            {
+                uint h = (uint)(bucket * 2654435761L ^ ((int)item + 17) * 2246822519L);
+                h ^= h >> 13;
+                h *= 3266489917u;
+                h ^= h >> 16;
+                float t = (h & 0xFFFFu) / 65535f; // 0..1
+                return Mathf.Lerp(0.82f, 1.42f, t);
+            }
+        }
+
+        public static int GetMarketTrendPercent(FarmItem item)
+        {
+            return Mathf.RoundToInt((GetMarketPriceMultiplier(item) - 1f) * 100f);
         }
 
         public static int GetEffectiveSellPrice(FarmItem item)
         {
             int basePrice = FarmItems.SellPrice(item);
-            if (item == GetHotDemandItem())
+            return Mathf.Max(1, Mathf.RoundToInt(basePrice * GetMarketPriceMultiplier(item)));
+        }
+
+        public static void RecordSeedSpent(int cost)
+        {
+            SaveData d = Data;
+            if (d == null || cost <= 0) return;
+            d.farmTotalSeedSpent += cost;
+        }
+
+        public static int GetNetFarmProfit()
+        {
+            SaveData d = Data;
+            if (d == null) return 0;
+            return d.farmTotalRevenue - d.farmTotalSeedSpent;
+        }
+
+        public static int SellSingleItem(FarmItem item, int requestedCount, Vector3 fxWorldPos)
+        {
+            SaveData d = Data;
+            if (d == null || requestedCount <= 0) return 0;
+            int have = FarmItems.Count(d, item);
+            int qty = Mathf.Min(have, requestedCount);
+            if (qty <= 0) return 0;
+
+            int unitPrice = Mathf.RoundToInt(GetEffectiveSellPrice(item) * GetFarmPriceMultiplier() * NeighborhoodReputation.GetJobRewardMultiplier());
+            int earned = Mathf.Max(1, unitPrice * qty);
+
+            FarmItems.Add(d, item, -qty);
+            d.farmTotalRevenue += earned;
+            SaveManager.Instance.AddMoney(earned);
+            AddFarmXp(4 * qty);
+            NeighborhoodReputation.AddReputation(Mathf.Clamp(qty * 2, 2, 18), IsEn ? "Farm Trade" : "Tarım Ticareti");
+            SaveManager.Instance.Save();
+
+            GameFeelAudio.PlayCoinChime();
+            GameFeelAudio.SpawnBurst(fxWorldPos + Vector3.up * 1.2f, new Color(0.98f, 0.80f, 0.28f), count: 10, spread: 0.5f);
+
+            if (PlayerModeController.Instance != null)
             {
-                return Mathf.RoundToInt(basePrice * HotDemandMultiplier);
+                string itemName = FarmItems.Name(item, IsEn);
+                int trend = GetMarketTrendPercent(item);
+                string trendStr = trend >= 0 ? $"+%{trend}" : $"-%{Mathf.Abs(trend)}";
+                PlayerModeController.Instance.RaiseStatusMessage(IsEn
+                    ? $"📈 Sold {qty}x {itemName} ({trendStr}) for +{earned} ₺!"
+                    : $"📈 {qty}x {itemName} satıldı ({trendStr}) · +{earned} ₺!");
             }
-            return basePrice;
+
+            OnFarmDataChanged?.Invoke();
+            return earned;
+        }
+
+        public static bool TryBuyFarmParcel(out string feedback)
+        {
+            SaveData d = Data;
+            feedback = string.Empty;
+            if (d == null || SaveManager.Instance == null) return false;
+            int idx = Mathf.Clamp(d.unlockedFarmParcels, 0, MaxFarmParcels);
+            if (idx >= MaxFarmParcels)
+            {
+                feedback = IsEn ? "All farm parcels are already unlocked!" : "Tüm çiftlik parselleri zaten açıldı!";
+                return false;
+            }
+            int cost = ParcelCosts[idx];
+            if (!SaveManager.Instance.TrySpend(cost))
+            {
+                feedback = IsEn ? $"Need {cost} ₺ to expand your farm." : $"Yeni tarla parseli için {cost} ₺ gerekiyor.";
+                return false;
+            }
+            d.unlockedFarmParcels = idx + 1;
+            SaveManager.Instance.Save();
+            GameFeelAudio.PlayMilestoneFanfare();
+            string pName = IsEn ? ParcelNamesEn[idx] : ParcelNamesTr[idx];
+            feedback = IsEn ? $"🚜 Unlocked {pName}!" : $"🚜 {pName} açıldı!";
+            OnFarmParcelUnlocked?.Invoke(d.unlockedFarmParcels);
+            OnFarmDataChanged?.Invoke();
+            return true;
         }
 
         public static void AddCropHarvest(FarmCropType crop, int amount = 1)
@@ -299,6 +458,10 @@ namespace OurWorld.World
                 case FarmCropType.Sunflower: d.invSunflowers += amount; break;
                 case FarmCropType.Wheat: d.invWheat += amount; break;
                 case FarmCropType.Eggplant: d.invEggplants += amount; break;
+                case FarmCropType.Corn: d.invCorn += amount; break;
+                case FarmCropType.Watermelon: d.invWatermelons += amount; break;
+                case FarmCropType.Grape: d.invGrapes += amount; break;
+                case FarmCropType.Olive: d.invOlives += amount; break;
             }
             d.totalCropsHarvested += amount;
             AddFarmXp(10 * amount);
@@ -392,6 +555,7 @@ namespace OurWorld.World
             }
             d.invFishCount = 0;
             d.invFishTotalValue = 0;
+            d.farmTotalRevenue += earned;
 
             SaveManager.Instance.AddMoney(earned);
             NeighborhoodReputation.AddReputation(Mathf.Clamp(count * 3, 5, 25),
