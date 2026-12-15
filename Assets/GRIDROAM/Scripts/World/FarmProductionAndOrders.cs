@@ -30,7 +30,13 @@ namespace OurWorld.World
         SunflowerOil = 17,
         WoolSweater = 18,
         AnatolianRug = 19,
-        AnimalFeed = 20
+        AnimalFeed = 20,
+        Corn = 21,
+        Watermelon = 22,
+        Grape = 23,
+        Olive = 24,
+        OliveOil = 25,
+        GrapeMolasses = 26
     }
 
     public enum FarmMachineKind
@@ -67,16 +73,20 @@ namespace OurWorld.World
         public const int SunflowerOilSellPrice = 460;
         public const int WoolSweaterSellPrice = 290;
         public const int AnatolianRugSellPrice = 680;
+        public const int OliveOilSellPrice = 1050;
+        public const int GrapeMolassesSellPrice = 780;
 
         /// <summary>All market-sellable farm items (excludes utility supplies like AnimalFeed).</summary>
         public static readonly FarmItem[] AllSellableItems =
         {
             FarmItem.Tomato, FarmItem.Pepper, FarmItem.Strawberry, FarmItem.Sunflower,
             FarmItem.Wheat, FarmItem.Eggplant,
+            FarmItem.Corn, FarmItem.Watermelon, FarmItem.Grape, FarmItem.Olive,
             FarmItem.Egg, FarmItem.Milk, FarmItem.Wool,
             FarmItem.Yogurt, FarmItem.Cheese, FarmItem.Butter,
             FarmItem.TomatoPaste, FarmItem.Jam, FarmItem.MenemenSauce, FarmItem.RoastedEggplant,
-            FarmItem.Flour, FarmItem.SunflowerOil, FarmItem.WoolSweater, FarmItem.AnatolianRug
+            FarmItem.GrapeMolasses, FarmItem.Flour, FarmItem.SunflowerOil, FarmItem.OliveOil,
+            FarmItem.WoolSweater, FarmItem.AnatolianRug
         };
 
         public static string Name(FarmItem item, bool en)
@@ -89,6 +99,12 @@ namespace OurWorld.World
                 case FarmItem.Sunflower: return en ? "Sunflower" : "Ayçiçeği";
                 case FarmItem.Wheat: return en ? "Wheat" : "Buğday";
                 case FarmItem.Eggplant: return en ? "Eggplant" : "Patlıcan";
+                case FarmItem.Corn: return en ? "Corn" : "Mısır";
+                case FarmItem.Watermelon: return en ? "Watermelon" : "Karpuz";
+                case FarmItem.Grape: return en ? "Grapes" : "Üzüm";
+                case FarmItem.Olive: return en ? "Olives" : "Zeytin";
+                case FarmItem.OliveOil: return en ? "Extra Virgin Olive Oil" : "Sızma Zeytinyağı";
+                case FarmItem.GrapeMolasses: return en ? "Grape Molasses" : "Üzüm Pekmezi";
                 case FarmItem.Egg: return en ? "Egg" : "Yumurta";
                 case FarmItem.Milk: return en ? "Milk" : "Süt";
                 case FarmItem.Wool: return en ? "Wool" : "Yün";
@@ -118,6 +134,12 @@ namespace OurWorld.World
                 case FarmItem.Sunflower: return FarmEconomyManager.GetCropSpec(FarmCropType.Sunflower).SellPrice;
                 case FarmItem.Wheat: return FarmEconomyManager.GetCropSpec(FarmCropType.Wheat).SellPrice;
                 case FarmItem.Eggplant: return FarmEconomyManager.GetCropSpec(FarmCropType.Eggplant).SellPrice;
+                case FarmItem.Corn: return FarmEconomyManager.GetCropSpec(FarmCropType.Corn).SellPrice;
+                case FarmItem.Watermelon: return FarmEconomyManager.GetCropSpec(FarmCropType.Watermelon).SellPrice;
+                case FarmItem.Grape: return FarmEconomyManager.GetCropSpec(FarmCropType.Grape).SellPrice;
+                case FarmItem.Olive: return FarmEconomyManager.GetCropSpec(FarmCropType.Olive).SellPrice;
+                case FarmItem.OliveOil: return OliveOilSellPrice;
+                case FarmItem.GrapeMolasses: return GrapeMolassesSellPrice;
                 case FarmItem.Egg: return FarmEconomyManager.EggSellPrice;
                 case FarmItem.Milk: return FarmEconomyManager.MilkSellPrice;
                 case FarmItem.Wool: return FarmEconomyManager.WoolSellPrice;
@@ -141,7 +163,8 @@ namespace OurWorld.World
             item == FarmItem.Yogurt || item == FarmItem.Cheese || item == FarmItem.Butter ||
             item == FarmItem.TomatoPaste || item == FarmItem.Jam || item == FarmItem.MenemenSauce ||
             item == FarmItem.RoastedEggplant || item == FarmItem.Flour || item == FarmItem.SunflowerOil ||
-            item == FarmItem.WoolSweater || item == FarmItem.AnatolianRug;
+            item == FarmItem.WoolSweater || item == FarmItem.AnatolianRug ||
+            item == FarmItem.OliveOil || item == FarmItem.GrapeMolasses;
 
         public static int Count(SaveData d, FarmItem item)
         {
@@ -154,6 +177,12 @@ namespace OurWorld.World
                 case FarmItem.Sunflower: return d.invSunflowers;
                 case FarmItem.Wheat: return d.invWheat;
                 case FarmItem.Eggplant: return d.invEggplants;
+                case FarmItem.Corn: return d.invCorn;
+                case FarmItem.Watermelon: return d.invWatermelons;
+                case FarmItem.Grape: return d.invGrapes;
+                case FarmItem.Olive: return d.invOlives;
+                case FarmItem.OliveOil: return d.invOliveOil;
+                case FarmItem.GrapeMolasses: return d.invGrapeMolasses;
                 case FarmItem.Egg: return d.invEggs;
                 case FarmItem.Milk: return d.invMilk;
                 case FarmItem.Wool: return d.invWool;
@@ -185,6 +214,12 @@ namespace OurWorld.World
                 case FarmItem.Sunflower: d.invSunflowers = Mathf.Max(0, d.invSunflowers + delta); break;
                 case FarmItem.Wheat: d.invWheat = Mathf.Max(0, d.invWheat + delta); break;
                 case FarmItem.Eggplant: d.invEggplants = Mathf.Max(0, d.invEggplants + delta); break;
+                case FarmItem.Corn: d.invCorn = Mathf.Max(0, d.invCorn + delta); break;
+                case FarmItem.Watermelon: d.invWatermelons = Mathf.Max(0, d.invWatermelons + delta); break;
+                case FarmItem.Grape: d.invGrapes = Mathf.Max(0, d.invGrapes + delta); break;
+                case FarmItem.Olive: d.invOlives = Mathf.Max(0, d.invOlives + delta); break;
+                case FarmItem.OliveOil: d.invOliveOil = Mathf.Max(0, d.invOliveOil + delta); break;
+                case FarmItem.GrapeMolasses: d.invGrapeMolasses = Mathf.Max(0, d.invGrapeMolasses + delta); break;
                 case FarmItem.Egg: d.invEggs = Mathf.Max(0, d.invEggs + delta); break;
                 case FarmItem.Milk: d.invMilk = Mathf.Max(0, d.invMilk + delta); break;
                 case FarmItem.Wool: d.invWool = Mathf.Max(0, d.invWool + delta); break;
@@ -240,10 +275,12 @@ namespace OurWorld.World
             new FarmRecipe { Output = FarmItem.Jam, OutputCount = 1, Machine = FarmMachineKind.Kettle, Input = FarmItem.Strawberry, InputCount = 3, Seconds = 240f },
             new FarmRecipe { Output = FarmItem.MenemenSauce, OutputCount = 1, Machine = FarmMachineKind.Kettle, Input = FarmItem.Tomato, InputCount = 2, Input2 = FarmItem.Pepper, Input2Count = 2, Seconds = 210f },
             new FarmRecipe { Output = FarmItem.RoastedEggplant, OutputCount = 1, Machine = FarmMachineKind.Kettle, Input = FarmItem.Eggplant, InputCount = 2, Input2 = FarmItem.Pepper, Input2Count = 1, Seconds = 240f },
+            new FarmRecipe { Output = FarmItem.GrapeMolasses, OutputCount = 1, Machine = FarmMachineKind.Kettle, Input = FarmItem.Grape, InputCount = 2, Seconds = 270f },
 
             // Taş Değirmen & Yağhane (Mill & Oil Press)
             new FarmRecipe { Output = FarmItem.Flour, OutputCount = 1, Machine = FarmMachineKind.Mill, Input = FarmItem.Wheat, InputCount = 3, Seconds = 95f },
             new FarmRecipe { Output = FarmItem.SunflowerOil, OutputCount = 1, Machine = FarmMachineKind.Mill, Input = FarmItem.Sunflower, InputCount = 2, Seconds = 260f },
+            new FarmRecipe { Output = FarmItem.OliveOil, OutputCount = 1, Machine = FarmMachineKind.Mill, Input = FarmItem.Olive, InputCount = 2, Seconds = 320f },
             new FarmRecipe { Output = FarmItem.AnimalFeed, OutputCount = 3, Machine = FarmMachineKind.Mill, Input = FarmItem.Wheat, InputCount = 2, Input2 = FarmItem.Sunflower, Input2Count = 1, Seconds = 75f },
 
             // Köy Dokuma Tezgahı (Weaving Loom)

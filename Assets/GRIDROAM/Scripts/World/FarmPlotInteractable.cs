@@ -74,6 +74,85 @@ namespace OurWorld.World
         public bool IsFertilized => _isFertilized;
         public bool IsRipe => _crop != FarmCropType.None && _growthProgress >= 0.999f;
         public float GrowthProgress => _growthProgress;
+        public double RemainingSeconds => SecondsUntilRipe;
+
+        /// <summary>FarmVille-style instant plot planting from the Farm Management Grid UI.</summary>
+        public bool TryPlantQuick(FarmCropType cropType)
+        {
+            if (_crop != FarmCropType.None || !gameObject.activeInHierarchy) return false;
+            FarmCropSpec spec = FarmEconomyManager.GetCropSpec(cropType);
+            if (SaveManager.Instance == null || !SaveManager.Instance.TrySpend(spec.SeedCost)) return false;
+
+            FarmEconomyManager.RecordSeedSpent(spec.SeedCost);
+            _crop = spec.Type;
+            _growthProgress = 0.04f;
+            _tendCount = 0;
+            _isFertilized = false;
+            _lastTickUtc = DateTime.UtcNow.Ticks;
+            bool autoWater = (FarmEconomyManager.Data != null && FarmEconomyManager.Data.hasAutoSprinkler) ||
+                             (NeighborhoodWeatherSystem.Instance != null &&
+                              NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.SummerShower);
+            _isWatered = autoWater;
+
+            SaveToEntry(persistDisk: true);
+            RefreshSoilAndVisuals(force: true);
+            RefreshPrompt();
+            return true;
+        }
+
+        /// <summary>FarmVille-style instant plot watering from the Farm Management Grid UI.</summary>
+        public bool TryWaterQuick()
+        {
+            if (_crop == FarmCropType.None || _isWatered || IsRipe || !gameObject.activeInHierarchy) return false;
+            _isWatered = true;
+            _lastTickUtc = DateTime.UtcNow.Ticks;
+            SaveToEntry(persistDisk: true);
+            RefreshSoilAndVisuals(force: false);
+            RefreshPrompt();
+            return true;
+        }
+
+        /// <summary>FarmVille-style instant fertilizing from the Farm Management Grid UI.</summary>
+        public bool TryFertilizeQuick()
+        {
+            if (_crop == FarmCropType.None || _isFertilized || IsRipe || !gameObject.activeInHierarchy) return false;
+            SaveData d = FarmEconomyManager.Data;
+            if (d == null || d.invFertilizer <= 0) return false;
+            d.invFertilizer--;
+            _isFertilized = true;
+            _growthProgress = Mathf.Min(1f, _growthProgress + 0.14f);
+            _lastTickUtc = DateTime.UtcNow.Ticks;
+            SaveToEntry(persistDisk: true);
+            RefreshSoilAndVisuals(force: false);
+            RefreshPrompt();
+            return true;
+        }
+
+        /// <summary>FarmVille-style instant harvest from the Farm Management Grid UI.</summary>
+        public bool TryHarvestQuick(out int yielded, out bool golden)
+        {
+            yielded = 0;
+            golden = false;
+            if (!IsRipe || !gameObject.activeInHierarchy) return false;
+
+            FarmCropType harvestedCrop = _crop;
+            float goldenChance = FarmEconomyManager.GetGoldenHarvestChance(_isFertilized);
+            golden = Random.value < goldenChance;
+            yielded = golden ? 2 : 1;
+
+            _crop = FarmCropType.None;
+            _growthProgress = 0f;
+            _isWatered = false;
+            _isFertilized = false;
+            _tendCount = 0;
+            _lastTickUtc = DateTime.UtcNow.Ticks;
+
+            FarmEconomyManager.AddCropHarvest(harvestedCrop, yielded);
+            SaveToEntry(persistDisk: true);
+            RefreshSoilAndVisuals(force: true);
+            RefreshPrompt();
+            return true;
+        }
 
         private static bool IsEn =>
             LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
@@ -139,7 +218,7 @@ namespace OurWorld.World
         private void LoadFromSave()
         {
             FarmPlotSaveEntry entry = FarmEconomyManager.GetOrCreatePlotEntry(_plotId);
-            _crop = (FarmCropType)Mathf.Clamp(entry.cropType, 0, 6);
+            _crop = (FarmCropType)Mathf.Clamp(entry.cropType, 0, 10);
             _growthProgress = Mathf.Clamp01(entry.growthProgress);
             _isWatered = entry.isWatered;
             _isFertilized = entry.isFertilized;
@@ -288,6 +367,7 @@ namespace OurWorld.World
                         if (SaveManager.Instance != null)
                         {
                             SaveManager.Instance.TrySpend(spec.SeedCost);
+                            FarmEconomyManager.RecordSeedSpent(spec.SeedCost);
                         }
 
                         _crop = spec.Type;
@@ -525,6 +605,65 @@ namespace OurWorld.World
                             Quaternion.Euler(14f, s * 72f, 0f),
                             _wheatMat);
                     }
+                }
+                return;
+            }
+
+            // Corn: tall green stalks with golden cobs!
+            if (_crop == FarmCropType.Corn)
+            {
+                float h = stage == 2 ? 0.48f : 0.82f;
+                for (int s = 0; s < 3; s++)
+                {
+                    float ang = s * 2.1f;
+                    Vector3 baseOff = new Vector3(Mathf.Cos(ang) * 0.11f, h * 0.5f, Mathf.Sin(ang) * 0.11f);
+                    AddPart(cluster.transform, PrimitiveType.Cylinder, baseOff, new Vector3(0.055f, h * 0.5f, 0.055f), Quaternion.identity, _stemMat);
+                    AddPart(cluster.transform, PrimitiveType.Sphere, baseOff + new Vector3(0.10f, 0.06f, 0f), new Vector3(0.22f, 0.05f, 0.09f), Quaternion.Euler(0f, s * 110f, -20f), _leafMat);
+                    if (stage == 3)
+                    {
+                        AddPart(cluster.transform, PrimitiveType.Capsule, baseOff + new Vector3(0.06f, 0.10f, 0.04f), new Vector3(0.09f, 0.15f, 0.09f), Quaternion.Euler(18f, s * 120f, 0f), _sunflowerPetalMat);
+                    }
+                }
+                return;
+            }
+
+            // Watermelon: sprawling green vines with plump dark-green melons!
+            if (_crop == FarmCropType.Watermelon)
+            {
+                AddPart(cluster.transform, PrimitiveType.Sphere, new Vector3(0f, 0.08f, 0f), new Vector3(0.56f, 0.12f, 0.52f), Quaternion.identity, _leafMat);
+                if (stage == 3)
+                {
+                    AddPart(cluster.transform, PrimitiveType.Sphere, new Vector3(-0.12f, 0.16f, 0.08f), new Vector3(0.28f, 0.24f, 0.34f), Quaternion.Euler(0f, 25f, 0f), _pepperMat);
+                    AddPart(cluster.transform, PrimitiveType.Sphere, new Vector3(0.16f, 0.14f, -0.10f), new Vector3(0.24f, 0.21f, 0.28f), Quaternion.Euler(0f, -35f, 0f), _stemMat);
+                }
+                return;
+            }
+
+            // Grapes: vineyard post with hanging purple clusters!
+            if (_crop == FarmCropType.Grape)
+            {
+                float h = stage == 2 ? 0.44f : 0.72f;
+                AddPart(cluster.transform, PrimitiveType.Cylinder, new Vector3(0f, h * 0.5f, 0f), new Vector3(0.05f, h * 0.5f, 0.05f), Quaternion.identity, _sunflowerCoreMat);
+                AddPart(cluster.transform, PrimitiveType.Sphere, new Vector3(0f, h * 0.78f, 0f), new Vector3(0.42f, 0.26f, 0.36f), Quaternion.identity, _leafMat);
+                if (stage == 3)
+                {
+                    AddPart(cluster.transform, PrimitiveType.Sphere, new Vector3(-0.14f, h * 0.55f, 0.12f), new Vector3(0.12f, 0.18f, 0.12f), Quaternion.identity, _eggplantMat);
+                    AddPart(cluster.transform, PrimitiveType.Sphere, new Vector3(0.14f, h * 0.52f, -0.08f), new Vector3(0.12f, 0.18f, 0.12f), Quaternion.identity, _eggplantMat);
+                }
+                return;
+            }
+
+            // Olives: Kuzeyyaka coastal olive sapling with dense silvery-green canopy & olives!
+            if (_crop == FarmCropType.Olive)
+            {
+                float h = stage == 2 ? 0.46f : 0.78f;
+                AddPart(cluster.transform, PrimitiveType.Cylinder, new Vector3(0f, h * 0.45f, 0f), new Vector3(0.08f, h * 0.45f, 0.08f), Quaternion.identity, _sunflowerCoreMat);
+                AddPart(cluster.transform, PrimitiveType.Sphere, new Vector3(0f, h * 0.85f, 0f), new Vector3(0.50f, 0.36f, 0.50f), Quaternion.identity, _leafMat);
+                if (stage == 3)
+                {
+                    AddPart(cluster.transform, PrimitiveType.Sphere, new Vector3(-0.18f, h * 0.74f, 0.14f), new Vector3(0.11f, 0.11f, 0.11f), Quaternion.identity, _wheatMat);
+                    AddPart(cluster.transform, PrimitiveType.Sphere, new Vector3(0.16f, h * 0.78f, -0.12f), new Vector3(0.11f, 0.11f, 0.11f), Quaternion.identity, _wheatMat);
+                    AddPart(cluster.transform, PrimitiveType.Sphere, new Vector3(0.02f, h * 0.96f, 0.12f), new Vector3(0.10f, 0.10f, 0.10f), Quaternion.identity, _pepperMat);
                 }
                 return;
             }
