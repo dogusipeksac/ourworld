@@ -1393,6 +1393,9 @@ namespace OurWorld.World
                         }
                         NeighborhoodReputation.AddReputation(35 + _leagueTier * 10, SportLoc.L($"Voleybol [{GetLeagueLabel()}] Zaferi! (+{reward} ₺)", $"Volleyball [{GetLeagueLabel()}] Victory! (+{reward} ₺)"));
                     }
+                    SportsCareerSimulation.RecordMatchResult(
+                        SportDiscipline.Volleyball, _playerWonMatch, _tealScore, _burgundyScore,
+                        peakSpeedKmh: _lastHitKmh, highlights: _playerBlocksScored + _playerAcesScored);
                     SportMatchEvents.NotifyMatchFinished("sport_volleyball", _playerWonMatch);
                 }
                 HudRevision++;

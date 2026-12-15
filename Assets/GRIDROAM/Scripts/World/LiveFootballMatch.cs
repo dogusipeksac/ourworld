@@ -20,7 +20,7 @@ namespace OurWorld.World
         private const float GoalHalfW = 2.05f;
         private const float CrossbarY = 2.18f;
         private const float BallRadius = 0.13f;
-        private const int GoalsToWin = 3;
+        private const int GoalsToWin = 5;
 
         private ProceduralHumanoid[] _red;
         private ProceduralHumanoid[] _blue;
@@ -677,13 +677,14 @@ namespace OurWorld.World
 
             Vector3 shotTarget = new Vector3(aimX, targetY, HalfL + 0.65f);
             Vector3 delta = shotTarget - _ballPos;
-            float speed = isGoldenCurve ? (isVolley ? 21.8f : 20.4f)
-                : (isOvercharged ? 23.0f : (isPlacedLow ? 15.0f : Mathf.Lerp(15.5f, 18.8f, charge)));
-            float flightTime = Mathf.Clamp(delta.magnitude / speed, 0.26f, 0.72f);
+            float speed = (isGoldenCurve ? (isVolley ? 21.8f : 20.4f)
+                : (isOvercharged ? 23.0f : (isPlacedLow ? 15.0f : Mathf.Lerp(15.5f, 18.8f, charge))))
+                * SportsCareerSimulation.GetPowerMultiplier(SportDiscipline.Football);
+            float flightTime = Mathf.Clamp(delta.magnitude / speed, 0.22f, 0.72f);
 
             // Real Magnus lateral curve! Starts bending outward then curls cleanly back into the corner
             float curveDir = Mathf.Abs(aimInput) >= 0.14f ? Mathf.Sign(aimInput) : (aimX >= 0f ? 1f : -1f);
-            float curveStrength = isGoldenCurve ? 8.8f : (isPlacedLow ? 3.2f : 4.6f);
+            float curveStrength = (isGoldenCurve ? 8.8f : (isPlacedLow ? 3.2f : 4.6f)) * (1f + SportsCareerSimulation.GetTechniqueSweetSpotBonus(SportDiscipline.Football));
             float curveX = -curveDir * curveStrength; // Curves INWARD toward top corner!
             Vector3 curveAccel = new Vector3(curveX, 0f, 0f);
 
@@ -692,8 +693,8 @@ namespace OurWorld.World
             float initVy = (delta.y + 0.5f * 11.8f * flightTime * flightTime) / flightTime;
             float initVz = delta.z / flightTime;
 
-            Vector3 shotVel = new Vector3(initVx, Mathf.Clamp(initVy, 1.2f, 9.2f), initVz);
-            _lastShotKmh = Mathf.Clamp(shotVel.magnitude * 4.4f, 48f, 108f);
+            Vector3 shotVel = new Vector3(initVx, Mathf.Clamp(initVy, 1.2f, 9.6f), initVz);
+            _lastShotKmh = Mathf.Clamp(shotVel.magnitude * 4.4f, 48f, 134f);
             _playerShotsOnTarget++;
 
             float kickDelay = isVolley ? 0.08f : 0.15f;
@@ -1376,6 +1377,9 @@ namespace OurWorld.World
                         }
                         NeighborhoodReputation.AddReputation(35 + _leagueTier * 10, SportLoc.L($"Halı Saha [{GetLeagueLabel()}] Zaferi! (+{reward} ₺)", $"Mini Football [{GetLeagueLabel()}] Victory! (+{reward} ₺)"));
                     }
+                    SportsCareerSimulation.RecordMatchResult(
+                        SportDiscipline.Football, _playerWonMatch, _redScore, _blueScore,
+                        peakSpeedKmh: _lastShotKmh, highlights: _playerShotsOnTarget + _playerTacklesWon);
                     SportMatchEvents.NotifyMatchFinished("sport_football", _playerWonMatch);
                 }
                 HudRevision++;
@@ -1453,10 +1457,11 @@ namespace OurWorld.World
             }
             else
             {
-                _stamina = Mathf.Min(100f, _stamina + (move.sqrMagnitude > 0.08f ? 18f : 32f) * dt);
+                float regenMul = SportsCareerSimulation.GetStaminaRegenMultiplier();
+                _stamina = Mathf.Min(100f, _stamina + (move.sqrMagnitude > 0.08f ? 18f : 32f) * regenMul * dt);
             }
 
-            float maxSpd = canSprint ? 6.15f : 4.55f;
+            float maxSpd = (canSprint ? 6.15f : 4.55f) * SportsCareerSimulation.GetSpeedMultiplier(SportDiscipline.Football);
             if (_dashBoostTimer > 0f) maxSpd += 2.35f;
             if (_isChargingShot || _isChargingPass) maxSpd *= 0.72f;
             if (_slideRecoveryTimer > 0f) maxSpd *= 0.42f;
