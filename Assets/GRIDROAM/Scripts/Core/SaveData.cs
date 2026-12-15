@@ -152,6 +152,15 @@ namespace OurWorld.Core
         // Farm Phase 1b & 2: processing machines (Mandıra, Kazan, Değirmen & Yağhane, Dokuma Tezgahı) + mastery & orders
         public int invWheat;
         public int invEggplants;
+        public int invCorn;
+        public int invWatermelons;
+        public int invGrapes;
+        public int invOlives;
+        public int invOliveOil;
+        public int invGrapeMolasses;
+        public int unlockedFarmParcels; // 0..3 expandable 3D land parcels (+6 plots each!)
+        public int farmTotalRevenue;
+        public int farmTotalSeedSpent;
         public int invFertilizer;
         public int invAnimalFeed;
         public int invYogurt;
@@ -213,14 +222,31 @@ namespace OurWorld.Core
         public int carBrakeStage;       // 0..3 (Brakes)
         public int carSuspensionStage;  // 0..3 (Coilovers / Tires)
         public int carNitroStage;       // 0..3 (NOS)
-        public int carPlateIndex;       // 0..5 Istanbul custom plates
+        public int carPlateIndex;       // 0..5 custom plates
         public int totalCarsRepaired;
+        public int mechanicXp;
+        public int mechanicTotalRevenue;
+        public int totalServiceCarsCompleted;
+        public int totalCarsHandWashed;
+        public bool hasProObdScanner;
+        public bool hasProWashCannon;
+        public bool hasDynoTuningBench;
 
-        // Phase 3: Sultanbeyli Lake Fishing, Car Wash & No:48 Home Decor
+        // Phase 3: Fishing, Scuba Spearfishing & Live Fish Market Simulation
         public int invFishCount;
         public int invFishTotalValue;
         public int totalFishCaught;
         public string bestFishName = string.Empty;
+        public int fishingXp;
+        public int fishingRodLevel = 1;    // 1..5
+        public int harpoonLevel = 1;       // 1..4
+        public int scubaTankLevel = 1;     // 1..4
+        public int selectedBaitIndex;      // 0=Bread(free), 1=Worm, 2=Shrimp, 3=LiveGarfish
+        public int[] baitCounts = new int[4];
+        public int[] fishSpeciesCounts = new int[14];
+        public float[] fishBestWeights = new float[14];
+        public int fishTotalRevenue;
+        public int totalHarpoonCatches;
         public int totalCarWashes;
         public bool decorLuxurySofa;
         public bool decorMediaConsole;
@@ -229,9 +255,11 @@ namespace OurWorld.Core
         public bool decorGardenLanterns;
         public bool decorFarmLounge;
 
-        // Sports Leagues & Personal Records (Football, Volleyball, Tennis, Swimming)
+        // Sports Leagues, Athlete Training & Pro Career (Football, Basketball, Volleyball, Tennis, Swimming)
         public int footballWins;
         public int footballLeagueTier; // 0=Acemi, 1=Mahalle, 2=Şampiyonlar
+        public int basketballWins;
+        public int basketballLeagueTier;
         public int volleyballWins;
         public int volleyballLeagueTier;
         public int tennisWins;
@@ -239,6 +267,18 @@ namespace OurWorld.Core
         public float bestTennisServeKmh;
         public int swimWins;
         public float bestSwim50mSeconds;
+        public int athleteSpeedLevel = 1;      // 1..10
+        public int athletePowerLevel = 1;      // 1..10
+        public int athleteTechniqueLevel = 1;  // 1..10
+        public int athleteStaminaLevel = 1;    // 1..10
+        public int sportsCareerXp;
+        public int sportsTotalMatchesPlayed;
+        public int sportsTotalPrizeMoney;
+        public int sportsSponsorTier;          // 0..4
+        public bool ownsProCleats;
+        public bool ownsProHoopsShoes;
+        public bool ownsCarbonRacket;
+        public bool ownsProSwimSuit;
 
         // Character Customization (Berber Tuncay + Atlas Optik + Mavi & Kotonica)
         public int playerPantsColorIndex;
@@ -337,6 +377,20 @@ namespace OurWorld.Core
         public bool ownsIapVipPetAccessories;
         public bool equipVipPetCrown = true;
         public bool equipVipPetCollarBowtie = true;
+        // Simulation Cosmetic & Starter Micro-IAPs (9.99 - 14.99 TL)
+        public bool ownsIapFarmGoldenTractor;
+        public bool ownsIapFishingCaptainRod;
+        public bool ownsIapAutoGoldChromeKit;
+        public bool ownsIapSportNeonCleats;
+        public bool ownsIapValetVipTuxedo;
+        // VIP Valet Career & Upgrades
+        public int valetCareerXp;
+        public int valetTotalDelivered;
+        public int valetPerfectParks;
+        public int valetTotalEarnings;
+        public bool hasValetParkSensor;
+        public bool hasValetVipRadio;
+        public bool hasValetRedCarpet;
         public List<string> processedIapOrderIds = new List<string>();
         public int devSupportCount;
         public int devSupportTotalTl;
