@@ -45,6 +45,9 @@ namespace OurWorld.World
         private float _phaseTimer;
         private float _biteWaitDuration;
         private float _reelProgress;
+        private float _lineTension;
+        private bool _fishThrashing;
+        private float _thrashTimer;
         private bool _reelButtonHeld;
         private PlayerModeController _activePlayer;
 
@@ -57,6 +60,8 @@ namespace OurWorld.World
         private SkeletalClipPlayer _leapingFishSkel;
         private Transform _leapingFishTail;
         private FishSpecies _hookedFish;
+        private FishSpeciesSpec _hookedSimSpec;
+        private float _hookedWeightKg;
         private Vector3 _fishLeapStart;
         private Vector3 _fishLeapEnd;
         private float _fishArcHeight = 2.15f;
@@ -82,6 +87,8 @@ namespace OurWorld.World
         private Text _hudTitle;
         private Text _hudStatus;
         private Image _reelBarFill;
+        private Image _tensionBarFill;
+        private Text _tensionLabel;
         private Button _reelBtn;
         private Text _reelBtnLabel;
 
@@ -288,7 +295,10 @@ namespace OurWorld.World
                         PickHookedFish();
                         _phase = FishingPhase.BiteReeling;
                         _phaseTimer = 0f;
-                        _reelProgress = 0.28f;
+                        _reelProgress = 0.25f;
+                        _lineTension = 0.18f;
+                        _fishThrashing = false;
+                        _thrashTimer = UnityEngine.Random.Range(1.1f, 1.8f);
                         _fishPullCountdown = UnityEngine.Random.Range(0.35f, 0.90f);
                         _fishPullStrength = 0.08f;
                         GameFeelAudio.PlayUiClick();
@@ -301,14 +311,56 @@ namespace OurWorld.World
                 case FishingPhase.BiteReeling:
                 {
                     bool reeling = _reelButtonHeld || spaceOrE;
+                    int rodLv = FishingSimulationEconomy.RodLevel;
+                    bool hasCapRod = OurWorldIapManager.IsOwned(OurWorldIapCatalog.FishingCaptainRodId);
+                    float rodSpeedMul = 1f + (rodLv - 1) * 0.12f + (hasCapRod ? 0.20f : 0f);
+                    float tensionResist = 1f - (rodLv - 1) * 0.08f - (hasCapRod ? 0.15f : 0f);
+                    tensionResist = Mathf.Clamp(tensionResist, 0.48f, 1.0f);
+
+                    // Fish alternates between Thrashing (high tension!) and Tired (safe to reel fast!)
+                    _thrashTimer -= dt;
+                    if (_thrashTimer <= 0f)
+                    {
+                        _fishThrashing = !_fishThrashing;
+                        _thrashTimer = _fishThrashing
+                            ? UnityEngine.Random.Range(0.85f, 1.55f)
+                            : UnityEngine.Random.Range(1.25f, 2.20f);
+                        if (_fishThrashing && _bobberObj != null)
+                        {
+                            GameFeelAudio.PlayWaterSplash();
+                            GameFeelAudio.SpawnBurst(_bobberObj.transform.position + Vector3.up * 0.1f, new Color(0.90f, 0.98f, 1f), count: 12, spread: 0.55f);
+                        }
+                    }
+
                     if (reeling)
                     {
-                        _reelProgress += dt * 0.44f;
+                        float pullRate = (_fishThrashing ? 0.18f : 0.42f) * rodSpeedMul;
+                        _reelProgress += dt * pullRate;
+                        float tensionGain = (_fishThrashing ? 0.62f : 0.14f) * tensionResist;
+                        _lineTension = Mathf.Clamp01(_lineTension + dt * tensionGain);
                         if (_reelHandle != null) _reelHandle.Rotate(540f * dt, 0f, 0f, Space.Self);
                     }
                     else
                     {
-                        _reelProgress = Mathf.Max(0.05f, _reelProgress - dt * 0.12f);
+                        _reelProgress = Mathf.Max(0.05f, _reelProgress - dt * (_fishThrashing ? 0.15f : 0.07f));
+                        _lineTension = Mathf.Max(0f, _lineTension - dt * 0.46f);
+                    }
+
+                    // Line snaps if player keeps reeling through red tension!
+                    if (_lineTension >= 0.99f)
+                    {
+                        GameFeelAudio.PlayUiClick();
+                        PlayerModeController.Instance?.RaiseStatusMessage(IsEn
+                            ? "💔 Line snapped! Ease off when the fish thrashes!"
+                            : "💔 Misina koptu! Balık direnirken biraz bırak, yorulunca çek!");
+                        _phase = FishingPhase.Casting;
+                        _phaseTimer = 0f;
+                        _lineTension = 0f;
+                        _fishThrashing = false;
+                        _biteWaitDuration = UnityEngine.Random.Range(2.0f, 3.4f);
+                        _bobberAnchor = new Vector3(-191.5f, 0.08f, UnityEngine.Random.Range(-2.6f, 2.6f));
+                        UpdateFishingUi();
+                        break;
                     }
 
                     // Dynamic rod flex responding to fish-pull impulses & bobber thrashing!
@@ -609,12 +661,17 @@ namespace OurWorld.World
 
         private void PickHookedFish()
         {
-            float r = UnityEngine.Random.value;
-            if (r < 0.34f) _hookedFish = Species[0];
-            else if (r < 0.62f) _hookedFish = Species[1];
-            else if (r < 0.82f) _hookedFish = Species[2];
-            else if (r < 0.94f) _hookedFish = Species[3];
-            else _hookedFish = Species[4];
+            int baitTier = FishingSimulationEconomy.ConsumeActiveBaitTier();
+            _hookedSimSpec = FishingSimulationEconomy.RollCatch(FishHabitat.Lake, FishingSimulationEconomy.RodLevel, baitTier, out _hookedWeightKg);
+            _hookedFish = new FishSpecies
+            {
+                NameTr = $"{_hookedSimSpec.NameTr} ({_hookedWeightKg:0.0} kg)",
+                NameEn = $"{_hookedSimSpec.NameEn} ({_hookedWeightKg:0.0} kg)",
+                PriceTl = FishingSimulationEconomy.GetLiveUnitPrice(_hookedSimSpec.Index),
+                ScaleCol = _hookedSimSpec.ScaleCol,
+                FinCol = _hookedSimSpec.FinCol,
+                SizeScale = _hookedSimSpec.SizeScale
+            };
         }
 
         private void CompleteFishCatch()
@@ -624,8 +681,13 @@ namespace OurWorld.World
             _reelButtonHeld = false;
 
             string fName = IsEn ? _hookedFish.NameEn : _hookedFish.NameTr;
-            FarmEconomyManager.AddCaughtFish(fName, _hookedFish.PriceTl);
-            NeighborhoodReputation.AddReputation(6, IsEn ? "Lake Fishing" : "Gölet Balıkçılığı");
+            int recordedVal = FishingSimulationEconomy.RecordCatch(_hookedSimSpec, _hookedWeightKg, viaHarpoon: false, out bool isNewRec);
+            _hookedFish.PriceTl = recordedVal;
+            if (isNewRec)
+            {
+                _hookedFish.NameTr += " ★REKOR";
+                _hookedFish.NameEn += " ★RECORD";
+            }
 
             GameFeelAudio.PlayCoinChime();
 
@@ -693,29 +755,63 @@ namespace OurWorld.World
         {
             if (_hudCard == null) return;
             bool en = IsEn;
-            _hudTitle.text = en ? "KUZEYYAKA LAKE FISHING" : "KUZEYYAKA GÖLETİ BALIKÇILIK";
+            int rodLv = FishingSimulationEconomy.RodLevel;
+            int baitTier = FishingSimulationEconomy.SelectedBait;
+            string baitNm = en ? FishingSimulationEconomy.BaitNamesEn[baitTier] : FishingSimulationEconomy.BaitNamesTr[baitTier];
+            _hudTitle.text = en
+                ? $"KUZEYYAKA FISHING · Rod Lv.{rodLv} · Bait: {baitNm}"
+                : $"KUZEYYAKA BALIKÇILIK · Olta Sv.{rodLv} · Yem: {baitNm}";
 
             if (_phase == FishingPhase.Casting || _phase == FishingPhase.WaitingBite)
             {
                 _hudStatus.text = en ? "Bobber floating... wait for the splash!" : "Şamandıra suda... Balık vurmasını bekle!";
+                _hudStatus.color = Color.white;
                 _reelBtnLabel.text = en ? "WAITING..." : "BEKLE...";
                 _reelBtn.interactable = false;
                 _reelBarFill.rectTransform.anchorMax = new Vector2(0.08f, 1f);
+                if (_tensionBarFill != null) _tensionBarFill.rectTransform.anchorMax = new Vector2(0.02f, 1f);
+                if (_tensionLabel != null) _tensionLabel.text = en ? "Line Tension: 0%" : "Misina Gerilimi: %0";
             }
             else if (_phase == FishingPhase.BiteReeling)
             {
-                _hudStatus.text = en ? "FISH ON THE LINE! TAP / HOLD TO REEL IN!" : "BALIK VURDU! HIZLICA BAS / BASILI TUT!";
-                _reelBtnLabel.text = en ? "REEL IN!" : "OLTAYI ÇEK!";
+                if (_fishThrashing)
+                {
+                    _hudStatus.text = en ? "⚠ FISH THRASHING! EASE OFF OR LINE SNAPS!" : "⚠ BALIK DİRENİYOR! MİSİNANIN KOPMAMASI İÇİN BIRAK!";
+                    _hudStatus.color = new Color(1f, 0.46f, 0.36f, 1f);
+                }
+                else
+                {
+                    _hudStatus.text = en ? "⚡ FISH TIRED! HOLD / TAP TO REEL IN!" : "⚡ BALIK YORULDU! ŞİMDİ HIZLICA ÇEK!";
+                    _hudStatus.color = new Color(0.32f, 0.96f, 0.68f, 1f);
+                }
+                _reelBtnLabel.text = _fishThrashing
+                    ? (en ? "CAREFUL! (HIGH TENSION)" : "DİKKATLİ ÇEK! (GERİLİM)")
+                    : (en ? "REEL IN! (HOLD / TAP)" : "OLTAYI ÇEK! (BASILI TUT)");
                 _reelBtn.interactable = true;
                 _reelBarFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(_reelProgress), 1f);
+
+                if (_tensionBarFill != null)
+                {
+                    _tensionBarFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(_lineTension), 1f);
+                    _tensionBarFill.color = _lineTension > 0.72f
+                        ? new Color(0.95f, 0.26f, 0.24f, 1f)
+                        : (_lineTension > 0.45f ? new Color(0.98f, 0.72f, 0.22f, 1f) : new Color(0.22f, 0.80f, 0.96f, 1f));
+                }
+                if (_tensionLabel != null)
+                {
+                    int pct = Mathf.RoundToInt(_lineTension * 100f);
+                    _tensionLabel.text = en ? $"Line Tension: {pct}%" : $"Misina Gerilimi: %{pct}";
+                }
             }
             else if (_phase == FishingPhase.CatchShowcase)
             {
                 string nm = en ? _hookedFish.NameEn : _hookedFish.NameTr;
                 _hudStatus.text = en ? $"CAUGHT: {nm} (+{_hookedFish.PriceTl} ₺ value!)" : $"YAKALANDI: {nm} ({_hookedFish.PriceTl} ₺ değerinde!)";
+                _hudStatus.color = new Color(0.98f, 0.84f, 0.30f, 1f);
                 _reelBtnLabel.text = en ? "NICE CATCH!" : "HARİKA AV!";
                 _reelBtn.interactable = false;
                 _reelBarFill.rectTransform.anchorMax = Vector2.one;
+                if (_tensionBarFill != null) _tensionBarFill.rectTransform.anchorMax = new Vector2(0.02f, 1f);
             }
         }
 
@@ -771,25 +867,25 @@ namespace OurWorld.World
             rt.anchorMin = new Vector2(0.5f, 0f);
             rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.anchoredPosition = new Vector2(0f, 38f);
-            rt.sizeDelta = new Vector2(860f, 250f);
+            rt.anchoredPosition = new Vector2(0f, 34f);
+            rt.sizeDelta = new Vector2(880f, 286f);
             _hudCard.GetComponent<Image>().color = new Color(0.048f, 0.085f, 0.138f, 0.94f);
             Outline o = _hudCard.AddComponent<Outline>();
             o.effectColor = new Color(0.16f, 0.80f, 0.84f, 0.65f);
             o.effectDistance = new Vector2(2f, -2f);
 
-            _hudTitle = MakeText(_hudCard.transform, font, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -14f), new Vector2(-48f, 36f), 22, new Color(0.24f, 0.88f, 0.86f), TextAnchor.MiddleLeft);
-            _hudStatus = MakeText(_hudCard.transform, font, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -54f), new Vector2(-48f, 40f), 25, Color.white, TextAnchor.MiddleLeft);
+            _hudTitle = MakeText(_hudCard.transform, font, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -12f), new Vector2(-48f, 32f), 20, new Color(0.24f, 0.88f, 0.86f), TextAnchor.MiddleLeft);
+            _hudStatus = MakeText(_hudCard.transform, font, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -46f), new Vector2(-48f, 36f), 23, Color.white, TextAnchor.MiddleLeft);
 
-            // Progress bar
+            // Reel Progress bar
             GameObject bg = new GameObject("ReelBarBg", typeof(RectTransform), typeof(Image));
             bg.transform.SetParent(_hudCard.transform, false);
             RectTransform bgrt = (RectTransform)bg.transform;
             bgrt.anchorMin = new Vector2(0f, 1f);
             bgrt.anchorMax = new Vector2(1f, 1f);
             bgrt.pivot = new Vector2(0.5f, 1f);
-            bgrt.anchoredPosition = new Vector2(0f, -104f);
-            bgrt.sizeDelta = new Vector2(-48f, 30f);
+            bgrt.anchoredPosition = new Vector2(0f, -92f);
+            bgrt.sizeDelta = new Vector2(-48f, 24f);
             bg.GetComponent<Image>().color = new Color(0.10f, 0.16f, 0.24f, 1f);
 
             GameObject fill = new GameObject("ReelBarFill", typeof(RectTransform), typeof(Image));
@@ -802,26 +898,56 @@ namespace OurWorld.World
             _reelBarFill = fill.GetComponent<Image>();
             _reelBarFill.color = new Color(0.16f, 0.82f, 0.64f, 1f);
 
-            // Big mobile REEL IN button (supports both tap & hold!)
+            // Line Tension bar (red danger when fish thrashes!)
+            _tensionLabel = MakeText(_hudCard.transform, font, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -122f), new Vector2(-48f, 22f), 16, new Color(0.84f, 0.90f, 0.96f), TextAnchor.MiddleLeft);
+            GameObject tBg = new GameObject("TensionBarBg", typeof(RectTransform), typeof(Image));
+            tBg.transform.SetParent(_hudCard.transform, false);
+            RectTransform tbgrt = (RectTransform)tBg.transform;
+            tbgrt.anchorMin = new Vector2(0f, 1f);
+            tbgrt.anchorMax = new Vector2(1f, 1f);
+            tbgrt.pivot = new Vector2(0.5f, 1f);
+            tbgrt.anchoredPosition = new Vector2(0f, -146f);
+            tbgrt.sizeDelta = new Vector2(-48f, 18f);
+            tBg.GetComponent<Image>().color = new Color(0.10f, 0.12f, 0.18f, 1f);
+
+            GameObject tFill = new GameObject("TensionBarFill", typeof(RectTransform), typeof(Image));
+            tFill.transform.SetParent(tBg.transform, false);
+            RectTransform tfrt = (RectTransform)tFill.transform;
+            tfrt.anchorMin = Vector2.zero;
+            tfrt.anchorMax = new Vector2(0.05f, 1f);
+            tfrt.offsetMin = Vector2.zero;
+            tfrt.offsetMax = Vector2.zero;
+            _tensionBarFill = tFill.GetComponent<Image>();
+            _tensionBarFill.color = new Color(0.22f, 0.80f, 0.96f, 1f);
+
+            // Big mobile REEL IN button (supports both tap & hold via EventTrigger!)
             GameObject rGo = new GameObject("BtnReelIn", typeof(RectTransform), typeof(Image), typeof(Button));
             rGo.transform.SetParent(_hudCard.transform, false);
             RectTransform rrt = (RectTransform)rGo.transform;
             rrt.anchorMin = new Vector2(0f, 0f);
             rrt.anchorMax = new Vector2(0f, 0f);
             rrt.pivot = new Vector2(0f, 0f);
-            rrt.anchoredPosition = new Vector2(24f, 20f);
-            rrt.sizeDelta = new Vector2(580f, 82f);
+            rrt.anchoredPosition = new Vector2(24f, 18f);
+            rrt.sizeDelta = new Vector2(598f, 82f);
             rGo.GetComponent<Image>().color = new Color(0.12f, 0.68f, 0.64f, 1f);
             _reelBtn = rGo.GetComponent<Button>();
             _reelBtn.onClick.AddListener(() =>
             {
                 if (_phase == FishingPhase.BiteReeling)
                 {
-                    _reelProgress += 0.22f;
+                    _reelProgress += _fishThrashing ? 0.08f : 0.16f;
+                    _lineTension = Mathf.Clamp01(_lineTension + (_fishThrashing ? 0.18f : 0.04f));
                     GameFeelAudio.PlayUiClick();
                 }
             });
-            _reelBtnLabel = MakeText(rGo.transform, font, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 28, Color.white, TextAnchor.MiddleCenter);
+            var et = rGo.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+            var pd = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerDown };
+            pd.callback.AddListener(_ => _reelButtonHeld = true);
+            var pu = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerUp };
+            pu.callback.AddListener(_ => _reelButtonHeld = false);
+            et.triggers.Add(pd);
+            et.triggers.Add(pu);
+            _reelBtnLabel = MakeText(rGo.transform, font, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 25, Color.white, TextAnchor.MiddleCenter);
 
             // Exit Fishing button
             GameObject eGo = new GameObject("BtnExitFish", typeof(RectTransform), typeof(Image), typeof(Button));
