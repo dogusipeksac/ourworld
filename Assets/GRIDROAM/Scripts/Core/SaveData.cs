@@ -232,6 +232,17 @@ namespace OurWorld.Core
         public bool hasProWashCannon;
         public bool hasDynoTuningBench;
 
+        // Player Own Car Permanent Customizer (Auto Service "Aracım" Tab)
+        public int playerCarPaintIdx = -1;
+        public int playerRimsIdx = -1;
+        public int playerNeonIdx = -1;
+        public bool playerCarLowered;
+        public bool playerCarTinted;
+
+        // Kuzeyyaka Auto Service: jobs in progress (JSON of CustomerServiceJob, empty = none)
+        public string autoServiceMechanicJobJson = "";
+        public string autoServiceWashJobJson = "";
+
         // Phase 3: Fishing, Scuba Spearfishing & Live Fish Market Simulation
         public int invFishCount;
         public int invFishTotalValue;

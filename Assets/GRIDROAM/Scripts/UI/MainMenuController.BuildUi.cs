@@ -439,6 +439,12 @@ namespace OurWorld.UI
                     "Spor & Arena", "",
                     () => OpenDrawer(MenuDrawer.Sports));
 
+            (_navSimulationsBtn, _navSimulationsBg, _navSimulationsRim, _navSimulationsLabel, _navSimulationsSubLabel, _navSimulationsLayout) =
+                CreateMenuNavCard(
+                    "Btn_Simulations", colGo.transform, _iconSparkleSprite, AccentGold,
+                    "Simülasyonlar", "",
+                    () => OpenDrawer(MenuDrawer.Simulations));
+
             (_navSettingsBtn, _navSettingsBg, _navSettingsRim, _navSettingsLabel, _navSettingsSubLabel, _navSettingsLayout) =
                 CreateMenuNavCard(
                     "Btn_Settings", colGo.transform, _iconSlidersSprite, AccentGold,

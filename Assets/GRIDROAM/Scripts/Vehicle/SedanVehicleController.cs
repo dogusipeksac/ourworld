@@ -449,6 +449,7 @@ namespace OurWorld.Vehicle
                 PlayerModeController.Instance != null && PlayerModeController.Instance.PlayerSedan == this)
             {
                 ApplyTuningFromSave(SaveManager.Instance.Data);
+                OurWorld.World.PlayerCarCustomizer.ApplyTo(gameObject);
             }
         }
 

@@ -90,7 +90,7 @@ namespace OurWorld.EditorTools
             OurWorld.Core.SaveManager.SuppressPersistence = true;
             _stack.Clear();
             string botMode = SessionState.GetString(ModeKey, "explore");
-            _stack.Push(botMode == "police" ? PlayPoliceTest() : botMode == "fullsweep" ? PlayFullSweep() : botMode == "lake" ? RunLakeAudit() : botMode == "istanbul" ? RunIstanbulAudit() : botMode == "screenshots" ? CaptureStoreScreenshots() : botMode == "audit" ? RunUserAudit() : botMode == "missions" ? PlayMissions() : botMode == "colliders" ? ScanInvisibleColliders() : botMode == "valet" ? PlayValet() : botMode == "city" ? PlayCity() : botMode == "probe" ? ProbePoints() : botMode == "dispatch" ? PlayDispatch() : Play());
+            _stack.Push(botMode == "police" ? PlayPoliceTest() : botMode == "fullsweep" ? PlayFullSweep() : botMode == "lake" ? RunLakeAudit() : botMode == "istanbul" ? RunIstanbulAudit() : botMode == "screenshots" ? CaptureStoreScreenshots() : botMode == "audit" ? RunUserAudit() : botMode == "missions" ? PlayMissions() : botMode == "colliders" ? ScanInvisibleColliders() : botMode == "valet" ? PlayValet() : botMode == "city" ? PlayCity() : botMode == "probe" ? ProbePoints() : botMode == "dispatch" ? PlayDispatch() : botMode == "autoservice" ? PlayAutoService() : Play());
             EditorApplication.update += Step;
         }
 

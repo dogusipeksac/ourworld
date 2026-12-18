@@ -194,6 +194,7 @@ namespace OurWorld.World
                 go.GetComponentInParent<DynamicWorldProp>() != null ||
                 go.GetComponentInParent<CarryableProp>() != null ||
                 go.GetComponentInParent<OurWorld.IslandRules.SelmanCrossing>() != null ||
+                go.GetComponentInParent<KuzeyyakaAutoServiceComplex>() != null || // authored walls, posts and parked car hulls
                 go.GetComponentInParent<FarmScenery>() != null ||
                 go.GetComponentInParent<LakeScenery>() != null ||
                 go.GetComponentInParent<LakeFishSchool>() != null ||

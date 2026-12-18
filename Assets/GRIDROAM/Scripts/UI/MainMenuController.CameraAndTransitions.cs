@@ -221,7 +221,7 @@ namespace OurWorld.UI
             _transitionRoutine = null;
         }
 
-        private void StartEnterWorldTransition(int teleportToDistrictIndex, bool openGuideAfter, int launchSportIndex = -1)
+        private void StartEnterWorldTransition(int teleportToDistrictIndex, bool openGuideAfter, int launchSportIndex = -1, int teleportToSimIndex = -1)
         {
             if (_drawerAnimRoutine != null)
             {
@@ -229,10 +229,10 @@ namespace OurWorld.UI
                 _drawerAnimRoutine = null;
             }
             if (_transitionRoutine != null) StopCoroutine(_transitionRoutine);
-            _transitionRoutine = StartCoroutine(EnterWorldSwoopRoutine(teleportToDistrictIndex, openGuideAfter, launchSportIndex));
+            _transitionRoutine = StartCoroutine(EnterWorldSwoopRoutine(teleportToDistrictIndex, openGuideAfter, launchSportIndex, teleportToSimIndex));
         }
 
-        private IEnumerator EnterWorldSwoopRoutine(int districtIndex, bool openGuideAfter, int launchSportIndex = -1)
+        private IEnumerator EnterWorldSwoopRoutine(int districtIndex, bool openGuideAfter, int launchSportIndex = -1, int teleportToSimIndex = -1)
         {
             IsTransitioning = true;
             _menuCanvasGroup.interactable = false;
@@ -245,6 +245,13 @@ namespace OurWorld.UI
                 LaunchQuickSport(launchSportIndex, sport);
                 bool isEn = IsEnglish();
                 arrivalToast = isEn ? $"Match Started: {sport.NameEn}" : $"Maç Başladı: {sport.NameTr}";
+            }
+            else if (teleportToSimIndex >= 0 && teleportToSimIndex < SimulationOptions.Length)
+            {
+                SimulationTeleportOption simOpt = SimulationOptions[teleportToSimIndex];
+                TeleportPlayerToSimulation(simOpt);
+                bool isEn = IsEnglish();
+                arrivalToast = isEn ? $"Teleported: {simOpt.NameEn}" : $"Işınlandın: {simOpt.NameTr}";
             }
             else if (districtIndex >= 0 && districtIndex < Districts.Length)
             {

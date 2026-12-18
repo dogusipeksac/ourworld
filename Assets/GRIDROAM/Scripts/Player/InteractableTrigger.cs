@@ -43,7 +43,8 @@ namespace OurWorld.Player
         FarmMachine,
         FarmOrderBoard,
         HouseLoot,
-        StreetGig
+        StreetGig,
+        ServicePoint
     }
 
     /// <summary>

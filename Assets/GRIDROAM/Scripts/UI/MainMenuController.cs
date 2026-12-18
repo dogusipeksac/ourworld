@@ -18,7 +18,8 @@ namespace OurWorld.UI
         None = 0,
         Districts = 1,
         Settings = 2,
-        Sports = 3
+        Sports = 3,
+        Simulations = 4
     }
 
     /// <summary>
@@ -1227,6 +1228,11 @@ namespace OurWorld.UI
             {
                 RefreshSportCards();
                 PreviewSelectedSport(snapCamera: true);
+            }
+            else if (drawer == MenuDrawer.Simulations)
+            {
+                RefreshSimulationCards();
+                PreviewSelectedSimulation(snapCamera: true);
             }
             else
             {

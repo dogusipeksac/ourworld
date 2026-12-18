@@ -33,6 +33,7 @@ namespace OurWorld.UI
 
             BuildDistrictsDrawer(_drawerHost.transform);
             BuildSportsDrawer(_drawerHost.transform);
+            BuildSimulationsDrawer(_drawerHost.transform);
             BuildSettingsDrawer(_drawerHost.transform);
             _drawerHost.SetActive(false);
         }
