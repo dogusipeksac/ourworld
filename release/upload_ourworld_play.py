@@ -110,56 +110,41 @@ def build_512_icon_png() -> bytes:
 LISTINGS = {
     "tr-TR": {
         "title": "Bizim Dünyamız · Açık Dünya",
-        "shortDescription": "3D açık dünya: çiftlik, oto tamir, balık, 5 spor, atış poligonu ve 32 görev!",
+        "shortDescription": "3D ada açık dünya: canlı oto tamir, modifiye, çiftlik, balık, 5 spor & 4v4 arena",
         "fullDescription": (
-            "Bizim Dünyamız (Our World), oyuncuların fikirleriyle birlikte büyüyen, capcanlı bir 3D açık dünya "
-            "yaşam, çiftlik, oto tamir, sürüş, spor ve atış poligonu oyunudur!\n\n"
-            "Hamidiye Mahallesi'nin samimi sokaklarından Aydos Yeşil Vadi Çiftliği'ne, Sultanbeyli Göleti'ne ve "
-            "Aydos Atış Poligonu'na uzanan özgür dünyaya adım at. Yaya olarak mahalleni gez, tarlanı ekip biç, "
-            "hayvanlarını besle, oto tamirhanende araçları lifte kaldırıp tamir et, gölette balık tut, evini dekore et "
-            "ve 5 farklı sporda maça çık!\n\n"
+            "Bizim Dünyamız (Our World), oyuncuların fikirleriyle birlikte büyüyen, dört bir yanı yüzülebilir "
+            "sonsuz okyanusla çevrili Kuzeyyaka Adası'nda geçen capcanlı bir 3D açık dünya yaşam, oto tamir, "
+            "modifiye, çiftlik, balıkçılık, spor ve 4v4 taktik arena simülasyonudur!\n\n"
             "ÖNE ÇIKAN ÖZELLİKLER:\n"
-            "• Geniş Yaşayan 3D Açık Dünya: Selman Sokağı, Fatih Bulvarı Saat Kulesi, Aydos Çiftliği & Bostanı, "
-            "Sultanbeyli Göleti, Hz. Osman Camii, Çay Bahçesi, Açık Yüzme Havuzu ve 8 ana cadde.\n"
-            "• Tarım, Hayvancılık & Köy Pazarı: 16 bostan tarlasında ayçiçeği, domates, biber ve çilek yetiştir; "
-            "inek sağ, koyun kırp, kümesten yumurta topla ve Köy Pazarı'nda sat.\n"
-            "• No:73 Oto Tamir, Modifiye & Oto Yıkama: Müşteri araçlarını hidrolik lifte kaldırıp tamir et; "
-            "kendi aracına metalik boya, jant, GT rüzgarlık, tavan bagajı, turbo ve nitro yükseltmeleri tak.\n"
-            "• Gölet Balıkçılığı & Ev Dekorasyonu: Sultanbeyli Göleti iskelesinden 5 farklı balık türü yakala; "
-            "No:48 evini koltuk takımı, akvaryum ve bahçe mangalıyla yenile.\n"
-            "• 6 Bölümlük 32 Hikâye Görevi + 5 Oynanabilir Spor + Atış Poligonu: 1v1 Tenis, 3v3 Halı Saha Futbolu, "
-            "2v2 Basketbol, 2v2 Voleybol, 50m Yüzme & Tramplen Dalışı ve 4 silahlı / 4 modlu Aydos Atış Poligonu.\n"
-            "• 10 Türkçe & 6 İngilizce Seslendirme: Yaşa ve cinsiyete uygun konuşan komşular, gerçekçi animasyonlar, "
-            "araba/bisiklet/motosiklet sürüşü ve akşam 18:30'dan itibaren yanan sokak lambaları.\n"
-            "• Reklamsız & Çevrimdışı Oynanabilir: İnternet bağlantısı gerekmeden dilediğin yerde oyna; "
-            "oyun içi Öneri sekmesinden fikrini yaz, sıradaki güncellemeleri birlikte şekillendirelim!"
+            "• Canlı 3D Oto Servis, Modifiye & Oto Yıkama: Gerçek 3D müşteri araçlarını 2 sütunlu hidrolik lifte "
+            "kaldır, OBD-II arıza tara, tork anahtarıyla tamir et, 8 panelli tazyikli köpükle yıka! Kendi aracını "
+            "Lift 1'e getirip kalıcı boya, jant, alt neon, basık süspansiyon ve koyu cam filmi uygula.\n"
+            "• Yaşayan Kuzeyyaka Adası: Altın kumsallar, dönen ışıklı Deniz Feneri, Kuzey Plaza AVM & VIP Vale "
+            "otoparkı, Aydos Çiftliği, Zümrüt Göleti, 8 ana cadde ve gece yanan sokak lambaları.\n"
+            "• Tarım, Hayvancılık & Balıkçılık: Tarlalarını ekip biç, hayvanlarını besle, gölet iskelesinden "
+            "balık tut ve balıkçıda sat.\n"
+            "• 5 Canlı Spor + 4v4 Taktik Arena: 3v3 Halı Saha Futbolu, 2v2 Basketbol, 2v2 Voleybol, 1v1 Tenis, "
+            "50m Yüzme & Tramplen Dalışı ve CS tarzı 4v4 Taktik Arena.\n"
+            "• Reklamsız & Çevrimdışı Oynanabilir: Sıfır zorunlu reklam; oyun içi Öneri sekmesinden fikrini yaz, "
+            "sıradaki güncellemeleri birlikte şekillendirelim!"
         ),
     },
     "en-US": {
         "title": "Our World · Living Open World",
-        "shortDescription": "3D open world: farming, auto garage, fishing, 5 sports, shooting & 32 missions!",
+        "shortDescription": "3D island sandbox: live auto mechanic, car tuning, farming, fishing & 5 sports!",
         "fullDescription": (
-            "Our World is a vibrant, living 3D open-world life, farming, auto-repair, driving, sports, and "
-            "shooting range game built to grow together with its community!\n\n"
-            "Explore a sprawling handcrafted neighborhood stretching from 8 bustling avenues to Aydos Green Valley Farm, "
-            "Sultanbeyli Lake, and Aydos Shooting Range. Plant & harvest crops, raise cows, sheep, and chickens, "
-            "repair & tune cars on a hydraulic garage lift, fish off the lakeside pier, decorate your home, "
-            "and jump into 5 playable sports anytime!\n\n"
+            "Our World is a vibrant 3D open-world island life, auto mechanic, car tuning, farming, fishing, "
+            "sports, and 4v4 tactical arena simulator built to grow together with its community!\n\n"
             "KEY FEATURES:\n"
-            "• Living 3D Open World: Roam 8 connected avenues, Aydos Farm Valley, Sultanbeyli Lake & Pine Grove, "
-            "Clock Tower Plaza, swimmable pool, tea garden, and enterable interiors.\n"
-            "• Farming, Livestock & Village Market: Grow sunflowers, tomatoes, peppers, and strawberries across "
-            "16 beds; milk cows, shear sheep, collect eggs, and sell fresh harvest at the village stand.\n"
-            "• No:73 Auto Garage, Tuning & Car Wash: Raise customer cars on a hydraulic lift for 3-step repairs, "
-            "customize your car with metallic paints, rims, GT spoiler, roof rack, turbo & nitro upgrades.\n"
-            "• Lake Fishing & Home Decor: Cast off Sultanbeyli Lake Pier to catch 5 fish species, upgrade your "
-            "No:48 home with luxury furniture & aquarium, and grill on your backyard mangal.\n"
-            "• 6-Chapter Story (32 Missions) + 5 Playable Sports + Shooting Range: Play 1v1 Clay Tennis, 3v3 Football, "
-            "2v2 Basketball, 2v2 Volleyball, 50m Swimming & Acrobatic Diving, and 4-weapon / 4-mode Aydos Shooting Range.\n"
-            "• Expressive Multi-Voice Audio (EN & TR): Lifelike talking neighbors, realistic animations, "
-            "car/bike/motorcycle driving, and glowing streetlamps & headlights after dusk.\n"
-            "• Ad-Free & Offline Playable: Enjoy the entire neighborhood offline with zero ads or paywalls, "
-            "and share feature ideas right from your in-game Phone!"
+            "• Live 3D Auto Service, Car Tuning & Car Wash: Raise real 3D customer cars on a 2-post hydraulic lift, "
+            "run OBD-II diagnostics, torque bolts, and foam-wash 8 panels with live character animations! Bring your "
+            "own car to Lift 1 for permanent paint, alloy rims, neon underglow, lowered stance & window tint.\n"
+            "• Living Kuzeyyaka Island: Rounded open-world island surrounded by endless swimmable ocean, sandy "
+            "beaches, rotating Lighthouse, Mall Valet parking, Farm Valley & Lake Pier.\n"
+            "• Farming, Fishing & Live Economy: Grow crops, harvest livestock, cast off the pier, and trade goods.\n"
+            "• 5 Playable Sports & 4v4 Tactical Arena: 3v3 Football, 2v2 Basketball, 2v2 Volleyball, 1v1 Tennis, "
+            "50m Swimming & Diving, plus a full 4v4 Tactical Arena.\n"
+            "• Ad-Free & Offline Playable: Zero forced ads — share feature ideas right from your in-game Phone!"
         ),
     },
 }

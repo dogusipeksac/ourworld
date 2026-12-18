@@ -1,5 +1,5 @@
-Kuzeyyaka Adası Sürümü (v1.0.30):
-- Yeni Yuvarlak Ada Haritası: Kuzeyyaka Adası artık dört bir yanı 360° sonsuz, dalgalı ve yüzülebilir ıssız okyanusla çevrili!
-- Altın Kumsallar & Deniz Feneri: Adanın çevresine eğimli yürünülebilir kumsallar, ahşap iskeleler, dönen ışıklı Deniz Feneri, açık deniz kayalıkları ve şamandıralar eklendi.
-- Özgün Dünya Kimliği: Tüm semtler, caddeler, harita etiketleri, menüler ve görevler tamamen kendi hayali dünyamız Kuzeyyaka Adası'na göre yenilendi.
-- Harita & Kıyı İyileştirmeleri: Ada dışına taşan tüm yollar/binalar temizlendi, okyanus kıyı geçişi ve yüzme fizikleri kusursuz hale getirildi.
+Oto Servis, Modifiye & Yeni Tasarım Sürümü (v1.0.31):
+- Gelişmiş Oto Servis, Modifiye & Oto Yıkama: Gerçek 3D müşteri araçları, 2 sütunlu hidrolik lift, OBD-II arıza teşhisi, tork anahtarı mini oyunu, 8 panelli tazyikli köpük yıkama ve karakterin gidip canlı olarak tamir/yıkama yaptığı animasyonlu atölye!
+- Kendi Aracını Kalıcı Modifiye Et: Aracını Lift 1'e getirip kalıcı boya, jant, alt neon, basık süspansiyon ve koyu cam filmi uygula.
+- Menüde Simülasyonlar Sekmesi: Tek dokunuşla tüm simülasyonlara hızlı ışınlanma ve önizleme.
+- Yeni Oyun Logosu & İkonu: Kuzeyyaka Adası'nın ruhunu yansıtan yepyeni GPS harita pini logosu ve uygulama ikonu.
