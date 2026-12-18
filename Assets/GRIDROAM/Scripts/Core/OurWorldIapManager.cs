@@ -19,6 +19,14 @@ namespace OurWorld.Core
     {
         public static OurWorldIapManager Instance { get; private set; }
 
+        public static OurWorldIapManager EnsureInstance()
+        {
+            if (Instance != null) return Instance;
+            GameObject go = new GameObject("OurWorld_IapManager");
+            DontDestroyOnLoad(go);
+            return go.AddComponent<OurWorldIapManager>();
+        }
+
         public bool IsInitialized { get; private set; }
         public bool IsProductsLoaded { get; private set; }
         public bool IsBusy { get; private set; }
@@ -364,6 +372,11 @@ namespace OurWorld.Core
             if (productId == OurWorldIapCatalog.TacticalWeaponSkinsId) return d.ownsIapTacticalWeaponSkins;
             if (productId == OurWorldIapCatalog.LuxuryGarageBoatId) return d.ownsIapLuxuryGarageBoat;
             if (productId == OurWorldIapCatalog.VipPetAccessoriesId) return d.ownsIapVipPetAccessories;
+            if (productId == OurWorldIapCatalog.FarmGoldenTractorId) return d.ownsIapFarmGoldenTractor;
+            if (productId == OurWorldIapCatalog.FishingCaptainRodId) return d.ownsIapFishingCaptainRod;
+            if (productId == OurWorldIapCatalog.AutoGoldChromeKitId) return d.ownsIapAutoGoldChromeKit;
+            if (productId == OurWorldIapCatalog.SportNeonCleatsId) return d.ownsIapSportNeonCleats;
+            if (productId == OurWorldIapCatalog.ValetVipTuxedoId) return d.ownsIapValetVipTuxedo;
             return false;
         }
 
@@ -371,7 +384,7 @@ namespace OurWorld.Core
         {
             bool en = LocalizationService.IsEnglish;
             if (string.IsNullOrEmpty(productId)) return;
-            if (!OurWorldIapCatalog.IsDeveloperSupport(productId) && IsOwned(productId))
+            if (!OurWorldIapCatalog.IsConsumableProduct(productId) && IsOwned(productId))
             {
                 LastStatusMessage = en ? "Already owned!" : "Bu pakete zaten sahipsin!";
                 OnEntitlementsChanged?.Invoke();
@@ -472,6 +485,46 @@ namespace OurWorld.Core
             {
                 d.devSupportCount++;
                 d.devSupportTotalTl += OurWorldIapCatalog.GetDeveloperSupportTlAmount(productId);
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.FarmGoldenTractorId && !d.ownsIapFarmGoldenTractor)
+            {
+                d.ownsIapFarmGoldenTractor = true;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.FarmSeedBundleId)
+            {
+                d.invFertilizer += 6;
+                d.invAnimalFeed += 6;
+                d.money += 500;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.FishingCaptainRodId && !d.ownsIapFishingCaptainRod)
+            {
+                d.ownsIapFishingCaptainRod = true;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.FishingLegendaryBaitId)
+            {
+                if (d.baitCounts == null || d.baitCounts.Length < 4) d.baitCounts = new int[4];
+                d.baitCounts[2] += 10; // Shrimp
+                d.baitCounts[3] += 10; // Live Garfish
+                d.selectedBaitIndex = 3;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.AutoGoldChromeKitId && !d.ownsIapAutoGoldChromeKit)
+            {
+                d.ownsIapAutoGoldChromeKit = true;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.SportNeonCleatsId && !d.ownsIapSportNeonCleats)
+            {
+                d.ownsIapSportNeonCleats = true;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.ValetVipTuxedoId && !d.ownsIapValetVipTuxedo)
+            {
+                d.ownsIapValetVipTuxedo = true;
                 changed = true;
             }
 

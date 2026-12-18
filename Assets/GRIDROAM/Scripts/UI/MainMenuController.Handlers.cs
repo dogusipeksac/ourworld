@@ -224,6 +224,7 @@ namespace OurWorld.UI
             bool showDrawer = drawer != MenuDrawer.None;
             _districtsPanel.SetActive(drawer == MenuDrawer.Districts);
             if (_sportsPanel != null) _sportsPanel.SetActive(drawer == MenuDrawer.Sports);
+            if (_simulationsPanel != null) _simulationsPanel.SetActive(drawer == MenuDrawer.Simulations);
             _settingsPanel.SetActive(drawer == MenuDrawer.Settings);
             _drawerHost.SetActive(showDrawer);
             _drawerGroup.alpha = showDrawer ? 1f : 0f;
@@ -242,6 +243,7 @@ namespace OurWorld.UI
             {
                 _districtsPanel.SetActive(drawer == MenuDrawer.Districts);
                 if (_sportsPanel != null) _sportsPanel.SetActive(drawer == MenuDrawer.Sports);
+                if (_simulationsPanel != null) _simulationsPanel.SetActive(drawer == MenuDrawer.Simulations);
                 _settingsPanel.SetActive(drawer == MenuDrawer.Settings);
                 _drawerHost.SetActive(true);
                 _drawerGroup.alpha = 0f;
@@ -639,6 +641,7 @@ namespace OurWorld.UI
         {
             UpdateNavCardState(_navDistrictsBtn, _navDistrictsBg, _navDistrictsRim, ActiveDrawer == MenuDrawer.Districts);
             UpdateNavCardState(_navSportsBtn, _navSportsBg, _navSportsRim, ActiveDrawer == MenuDrawer.Sports);
+            UpdateNavCardState(_navSimulationsBtn, _navSimulationsBg, _navSimulationsRim, ActiveDrawer == MenuDrawer.Simulations);
             UpdateNavCardState(_navSettingsBtn, _navSettingsBg, _navSettingsRim, ActiveDrawer == MenuDrawer.Settings);
         }
 
