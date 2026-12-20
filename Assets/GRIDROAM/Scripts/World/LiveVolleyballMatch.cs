@@ -1498,7 +1498,16 @@ namespace OurWorld.World
             else if (targetIsPlayer)
             {
                 Vector3 drop = new Vector3(_flightEnd.x, 0f, _flightEnd.z);
-                desired = Vector3.MoveTowards(desired, drop, 3.1f * _careerSpeedMul * dt);
+                float assistSpd = Mathf.Max(3.85f, _difficulty.LiberoSpeed * 0.94f) * _careerSpeedMul;
+                desired = Vector3.MoveTowards(desired, drop, assistSpd * dt);
+            }
+            else if (_targetTeam == 1)
+            {
+                // When Burgundy has the ball and player isn't actively steering, drift back into
+                // ready back-court defensive posture (mirrors Burgundy Libero positioning).
+                float teal0X = (_teal != null && _teal.Length > 0 && _teal[0] != null) ? _teal[0].transform.localPosition.x : -1.2f;
+                Vector3 defReady = new Vector3(Mathf.Clamp(-teal0X * 0.55f, -2.4f, 2.4f), 0f, -4.85f);
+                desired = Vector3.MoveTowards(desired, defReady, 3.85f * _careerSpeedMul * dt);
             }
 
             desired.x = Mathf.Clamp(desired.x, -HalfW + 0.5f, HalfW - 0.5f);
@@ -1584,29 +1593,27 @@ namespace OurWorld.World
                 bool playerMissedReach = !_playerHitQueued || dp.magnitude > maxReach;
 
                 // Even when the player is within reach and tapped, a tough serve or monster rival spike
-                // can still overpower a late/off-balance dig (while Golden timing or Dive Save is very reliable).
+                // can still overpower a late/off-balance dig — calibrated symmetrically with Burgundy's Libero.
                 bool playerOverpowered = false;
                 if (!playerMissedReach && _diveTimer <= 0f)
                 {
                     if (_flightIsServe)
                     {
-                        // Serve-receive error only on late timing against fast serves (~8-12% overall)
                         float shankRisk = _queuedTimingQuality == 0
-                            ? Mathf.Clamp01(0.16f + (_flightSpeedKmh - 65f) * 0.004f)
-                            : (_queuedTimingQuality == 1 ? 0.04f : 0f);
+                            ? Mathf.Clamp01(0.11f + (_flightSpeedKmh - 70f) * 0.0025f)
+                            : (_queuedTimingQuality == 1 ? 0.05f : 0f);
                         playerOverpowered = shankRisk > 0f && Random.value < shankRisk;
                     }
                     else
                     {
-                        // Hard spike dig difficulty scales with spike speed, rally fatigue, and timing quality
-                        float fatigue = Mathf.Max(0, _rallyCount - 3) * 0.055f;
-                        float speedFactor = Mathf.Clamp01((_flightSpeedKmh - 62f) / 48f);
+                        float fatigue = Mathf.Max(0, _rallyCount - 5) * 0.045f;
+                        float speedFactor = Mathf.Clamp01((_flightSpeedKmh - 62f) / 50f);
                         float killChance = _queuedTimingQuality == 2
-                            ? (0.08f + fatigue * 0.5f)
+                            ? (0.09f + fatigue * 0.5f)
                             : (_queuedTimingQuality == 1
-                                ? (0.34f + speedFactor * 0.16f + fatigue)
-                                : (0.58f + speedFactor * 0.16f + fatigue));
-                        playerOverpowered = Random.value < Mathf.Clamp(killChance, 0.05f, 0.85f);
+                                ? (0.20f + speedFactor * 0.07f + fatigue)
+                                : (0.32f + speedFactor * 0.09f + fatigue));
+                        playerOverpowered = Random.value < Mathf.Clamp(killChance, 0.06f, 0.78f);
                     }
                 }
 
@@ -1618,8 +1625,8 @@ namespace OurWorld.World
                         Vector3 tp0 = _teal[0].transform.localPosition;
                         float mateDist = Vector2.Distance(new Vector2(tp0.x, tp0.z), new Vector2(_flightEnd.x, _flightEnd.z));
                         float mateRescueReach = _flightIsServe
-                            ? Mathf.Max(1.85f, 2.35f - Mathf.Clamp((_flightSpeedKmh - 76f) * 0.015f, 0f, 0.45f))
-                            : 1.70f;
+                            ? Mathf.Max(2.05f, _difficulty.LiberoDigReach + 0.45f)
+                            : Mathf.Max(1.65f, _difficulty.LiberoDigReach + 0.10f);
                         if (mateDist <= mateRescueReach)
                         {
                             _targetIdx = 0;
@@ -1719,7 +1726,7 @@ namespace OurWorld.World
                     if (blockDist < _difficulty.BlockerReachX)
                     {
                         bool blockerBeatsHeight = _difficulty.BlockerHeightMeters >= spikeContactHeight - 0.10f;
-                        if (blockerBeatsHeight && quality < 2 && blockDist < _difficulty.BlockerReachX * 0.68f)
+                        if (blockerBeatsHeight && quality < 2 && blockDist < _difficulty.BlockerReachX * 0.58f && Random.value < 0.30f)
                         {
                             // STUFF / ROOF BLOCK by rival!
                             _burgundy[0].PlaySportAnim(SportAnimKind.VolleyballBlock, 0.62f);
@@ -1727,7 +1734,7 @@ namespace OurWorld.World
                             GameFeelAudio.SpawnBurst(transform.TransformPoint(new Vector3(netCrossX, 2.48f, 0.1f)), new Color(0.95f, 0.34f, 0.32f), count: 12, spread: 0.45f);
                             _cameraRig?.AddShake(0.14f, 0.18f);
 
-                            if (spikePowerScore < 0.95f && Random.value < 0.42f)
+                            if (spikePowerScore < 0.95f && Random.value < 0.36f)
                             {
                                 // Straight roof block point for Burgundy
                                 _stats.BurgundyBlocks++;
@@ -1745,6 +1752,7 @@ namespace OurWorld.World
                             _flightDuration = 1.05f;
                             _flightElapsed = 0f;
                             _flightArc = 1.85f;
+                            _flightSpeedKmh = 46f;
                             _flightIsServe = false;
                             _flightIsTip = false;
                             _flightByPlayer = false;
@@ -1752,7 +1760,7 @@ namespace OurWorld.World
                             MarkHudDirty();
                             return;
                         }
-                        else if (blockDist < _difficulty.BlockerReachX * 0.92f)
+                        else if (blockDist < _difficulty.BlockerReachX * 0.82f && Random.value < 0.30f)
                         {
                             // SOFT BLOCK DEFLECTION: slows the spike & pops it up for Burgundy's Libero (0 touches used!)
                             _stats.SoftBlocks++;
@@ -1766,6 +1774,7 @@ namespace OurWorld.World
                             _flightDuration = 1.18f;
                             _flightElapsed = 0f;
                             _flightArc = 2.25f;
+                            _flightSpeedKmh = 48f;
                             _flightIsServe = false;
                             _flightIsTip = false;
                             _flightByPlayer = true;
@@ -1837,30 +1846,30 @@ namespace OurWorld.World
             }
 
             // --- NPC ARRIVAL (Teammate or Burgundy Blocker/Libero) ---
+            // Symmetric tier-scaled reach, serve-receive & spike-dig model so Teal AI == Burgundy AI!
             ProceduralHumanoid hitter = recvTeam[_targetIdx];
             if (_player != null && _targetTeam == 0 && _teamTouches == 0 && hitter != null)
             {
                 Vector3 dMate = hitter.transform.localPosition - _flightEnd;
                 dMate.y = 0f;
-                float speedPen = Mathf.Clamp((_flightSpeedKmh - 72f) * 0.014f, 0f, 0.45f);
-                float mateReach = (_flightIsServe ? 2.25f : 1.55f) - speedPen;
+                float speedPen = Mathf.Clamp((_flightSpeedKmh - 74f) * 0.012f, 0f, 0.35f);
+                float baseReach = _flightIsServe ? (_difficulty.LiberoDigReach + 0.55f) : (_difficulty.LiberoDigReach + 0.12f);
+                float mateReach = Mathf.Max(1.25f, baseReach - speedPen);
                 bool mateMissed = dMate.magnitude > mateReach;
                 if (!mateMissed)
                 {
                     if (_flightIsServe)
                     {
-                        // Realistic ~10% serve-receive shank/ace rate against tough rival serves
-                        float serveAceChance = Mathf.Clamp(0.08f + (_flightSpeedKmh - 70f) * 0.0025f, 0.06f, 0.15f);
+                        float serveAceChance = Mathf.Clamp(0.06f + (_flightSpeedKmh - 72f) * 0.002f, 0.05f, 0.11f);
                         mateMissed = Random.value < serveAceChance;
                     }
                     else
                     {
-                        // Realistic ~48-55% kill breakthrough on rival attacks (+ rally fatigue)
-                        float fatigue = Mathf.Max(0, _rallyCount - 3) * 0.06f;
-                        float speedFactor = Mathf.Clamp01((_flightSpeedKmh - 60f) / 48f);
-                        float distFactor = Mathf.Clamp01(dMate.magnitude / Mathf.Max(0.4f, mateReach)) * 0.16f;
-                        float killChance = (_flightIsTip ? 0.44f : 0.46f) + speedFactor * 0.12f + distFactor + fatigue;
-                        mateMissed = Random.value < Mathf.Clamp(killChance, 0.35f, 0.88f);
+                        float fatigue = Mathf.Max(0, _rallyCount - 5) * 0.045f;
+                        float speedFactor = Mathf.Clamp01((_flightSpeedKmh - 62f) / 50f);
+                        float distFactor = Mathf.Clamp01(dMate.magnitude / Mathf.Max(0.4f, mateReach)) * 0.08f;
+                        float killChance = (_flightIsTip ? 0.20f : 0.21f) + speedFactor * 0.07f + distFactor + fatigue;
+                        mateMissed = Random.value < Mathf.Clamp(killChance, 0.16f, 0.76f);
                     }
                 }
                 if (mateMissed)
@@ -1879,30 +1888,27 @@ namespace OurWorld.World
             {
                 Vector3 dHitter = hitter.transform.localPosition - _flightEnd;
                 dHitter.y = 0f;
-                // Libero[1] has superior back-row dig reach; hard monster spikes shrink effective dig reach!
-                float baseReach = _targetIdx == 1 ? _difficulty.LiberoDigReach : 1.25f;
-                float speedPenalty = Mathf.Clamp((_flightSpeedKmh - 72f) * 0.014f, 0f, 0.45f);
-                float effectiveReach = Mathf.Max(0.85f, baseReach - speedPenalty);
+                float speedPenalty = Mathf.Clamp((_flightSpeedKmh - 74f) * 0.012f, 0f, 0.35f);
+                float baseReach = _flightIsServe
+                    ? (_difficulty.LiberoDigReach + 0.55f)
+                    : (_targetIdx == 1 ? _difficulty.LiberoDigReach : 1.35f);
+                float effectiveReach = Mathf.Max(1.15f, baseReach - speedPenalty);
                 bool rivalMissed = dHitter.magnitude > effectiveReach;
 
                 if (!rivalMissed)
                 {
                     if (_flightIsServe)
                     {
-                        // Realistic ~10-14% ace rate on strong serves (slightly lower vs higher tier liberos)
-                        float tierDef = _difficulty.Tier * 0.012f;
-                        float serveAceChance = Mathf.Clamp(0.09f + (_flightSpeedKmh - 72f) * 0.0025f - tierDef, 0.05f, 0.16f);
+                        float serveAceChance = Mathf.Clamp(0.06f + (_flightSpeedKmh - 72f) * 0.002f, 0.05f, 0.11f);
                         rivalMissed = Random.value < serveAceChance;
                     }
                     else
                     {
-                        // Realistic ~48-60% kill breakthrough on spikes/tips (+ rally fatigue so rallies end cleanly)
-                        float fatigue = Mathf.Max(0, _rallyCount - 3) * 0.06f;
-                        float tierDef = _difficulty.Tier * 0.025f;
+                        float fatigue = Mathf.Max(0, _rallyCount - 5) * 0.045f;
                         float speedFactor = Mathf.Clamp01((_flightSpeedKmh - 62f) / 50f);
-                        float distFactor = Mathf.Clamp01(dHitter.magnitude / Mathf.Max(0.4f, effectiveReach)) * 0.16f;
-                        float killChance = (_flightIsTip ? 0.46f : 0.48f) + speedFactor * 0.14f + distFactor + fatigue - tierDef;
-                        rivalMissed = Random.value < Mathf.Clamp(killChance, 0.34f, 0.88f);
+                        float distFactor = Mathf.Clamp01(dHitter.magnitude / Mathf.Max(0.4f, effectiveReach)) * 0.08f;
+                        float killChance = (_flightIsTip ? 0.21f : 0.22f) + speedFactor * 0.08f + distFactor + fatigue;
+                        rivalMissed = Random.value < Mathf.Clamp(killChance, 0.18f, 0.78f);
                     }
                 }
 
@@ -2045,29 +2051,36 @@ namespace OurWorld.World
                 _rallyCount++;
                 if (_rallyCount > _stats.LongestRally) _stats.LongestRally = _rallyCount;
 
-                // AI Attack Error risk (Net / Out / Antenna)
-                if (_player != null && _targetTeam == 1 && Random.value < _difficulty.AiAttackErrorRisk)
+                // AI Attack Error risk (Net / Out / Antenna) — symmetric for both Burgundy and Teal AI!
+                if (_player != null && Random.value < _difficulty.AiAttackErrorRisk * 0.65f)
                 {
                     bool isNetErr = Random.value < 0.55f;
                     bool isAntennaErr = !isNetErr && Random.value < 0.35f;
-                    RecordTeamError(team: 1, byPlayer: false);
+                    bool burgFault = _targetTeam == 1;
+                    RecordTeamError(team: _targetTeam, byPlayer: false);
                     if (isNetErr)
                     {
                         _stats.NetFaults++;
-                        SetCallout(SportLoc.L("RAKİP SMACI FİLEDE!", "RIVAL SPIKE INTO NET!"), new Color(0.28f, 0.94f, 0.80f), 1.35f);
-                        AwardVolleyPoint(tealWon: true, new Vector3(ballPos.x, 1.9f, 0.2f), VolleyballPointReason.NetFault);
+                        SetCallout(
+                            burgFault ? SportLoc.L("RAKİP SMACI FİLEDE!", "RIVAL SPIKE INTO NET!") : SportLoc.L("TAKIM SMACI FİLEDE!", "TEAM SPIKE INTO NET!"),
+                            burgFault ? new Color(0.28f, 0.94f, 0.80f) : new Color(0.96f, 0.38f, 0.32f), 1.35f);
+                        AwardVolleyPoint(tealWon: burgFault, new Vector3(ballPos.x, 1.9f, burgFault ? 0.2f : -0.2f), VolleyballPointReason.NetFault);
                     }
                     else if (isAntennaErr)
                     {
                         _stats.AntennaFaults++;
-                        SetCallout(SportLoc.L("RAKİP ANTEN HATASI!", "RIVAL ANTENNA FAULT!"), new Color(0.28f, 0.94f, 0.80f), 1.35f);
-                        AwardVolleyPoint(tealWon: true, new Vector3(VolleyballRules.AntennaHalfWidth, 2.55f, 0f), VolleyballPointReason.AntennaFault);
+                        SetCallout(
+                            burgFault ? SportLoc.L("RAKİP ANTEN HATASI!", "RIVAL ANTENNA FAULT!") : SportLoc.L("TAKIM ANTEN HATASI!", "TEAM ANTENNA FAULT!"),
+                            burgFault ? new Color(0.28f, 0.94f, 0.80f) : new Color(0.96f, 0.38f, 0.32f), 1.35f);
+                        AwardVolleyPoint(tealWon: burgFault, new Vector3(VolleyballRules.AntennaHalfWidth, 2.55f, 0f), VolleyballPointReason.AntennaFault);
                     }
                     else
                     {
                         _stats.OutFaults++;
-                        SetCallout(SportLoc.L("RAKİP SMACI AUT!", "RIVAL SPIKE OUT!"), new Color(0.28f, 0.94f, 0.80f), 1.35f);
-                        AwardVolleyPoint(tealWon: true, new Vector3(Random.Range(-3.2f, 3.2f), 0.3f, -HalfL - 0.9f), VolleyballPointReason.OutFault);
+                        SetCallout(
+                            burgFault ? SportLoc.L("RAKİP SMACI AUT!", "RIVAL SPIKE OUT!") : SportLoc.L("TAKIM SMACI AUT!", "TEAM SPIKE OUT!"),
+                            burgFault ? new Color(0.28f, 0.94f, 0.80f) : new Color(0.96f, 0.38f, 0.32f), 1.35f);
+                        AwardVolleyPoint(tealWon: burgFault, new Vector3(Random.Range(-3.2f, 3.2f), 0.3f, burgFault ? (-HalfL - 0.9f) : (HalfL + 0.9f)), VolleyballPointReason.OutFault);
                     }
                     return;
                 }
@@ -2133,6 +2146,73 @@ namespace OurWorld.World
 
                 Vector3 atkEnd = VolleyballTacticalAI.ChooseAiAttackTarget(nextTargetTeam, in _difficulty, oppFront, oppBack, HalfW, HalfL, out bool aiTip);
 
+                // SYMMETRIC TEAMMATE AI NET BLOCK: When Burgundy spikes and Teal[0] is at the net,
+                // Teal[0] performs the exact same tier-scaled stuff block / soft-block deflection as Burgundy[0]!
+                if (_player != null && _targetTeam == 1 && !aiTip && _teal != null && _teal.Length > 0 && _teal[0] != null)
+                {
+                    Vector3 t0Pos = _teal[0].transform.localPosition;
+                    if (t0Pos.z >= -2.55f)
+                    {
+                        float netCrossX = Mathf.Lerp(ballPos.x, atkEnd.x, 0.34f);
+                        float blockDist = Mathf.Abs(t0Pos.x - netCrossX);
+                        if (blockDist < _difficulty.BlockerReachX)
+                        {
+                            if (blockDist < _difficulty.BlockerReachX * 0.58f && Random.value < 0.30f)
+                            {
+                                _teal[0].PlaySportAnim(SportAnimKind.VolleyballBlock, 0.62f);
+                                GameFeelAudio.PlayVolleyBlockThud();
+                                GameFeelAudio.SpawnBurst(transform.TransformPoint(new Vector3(netCrossX, 2.48f, -0.1f)), new Color(0.24f, 0.96f, 0.84f), count: 12, spread: 0.45f);
+                                if (Random.value < 0.36f)
+                                {
+                                    _stats.TealBlocks++;
+                                    SetCallout(SportLoc.L("TAKIM DUVAR BLOĞU!", "TEAMMATE ROOF BLOCK!"), new Color(0.24f, 0.96f, 0.84f), 1.4f);
+                                    AwardVolleyPoint(tealWon: true, new Vector3(netCrossX, 0.35f, 1.35f), VolleyballPointReason.Block);
+                                    return;
+                                }
+                                // Coverable block rebound onto Burgundy's side
+                                _targetTeam = 1;
+                                _targetIdx = 1;
+                                _teamTouches = 0;
+                                _flightStart = new Vector3(netCrossX, 2.45f, 0.0f);
+                                _flightEnd = new Vector3(Mathf.Clamp(netCrossX + Random.Range(-1.4f, 1.4f), -3.2f, 3.2f), 1.0f, Random.Range(2.6f, 4.5f));
+                                _flightDuration = 1.05f;
+                                _flightElapsed = 0f;
+                                _flightArc = 1.85f;
+                                _flightSpeedKmh = 46f;
+                                _flightIsServe = false;
+                                _flightIsTip = false;
+                                _flightByPlayer = false;
+                                SetCallout(SportLoc.L("TAKIM BLOKLADI!", "TEAMMATE BLOCK REBOUND!"), new Color(0.28f, 0.94f, 0.84f), 1.1f);
+                                MarkHudDirty();
+                                return;
+                            }
+                            else if (blockDist < _difficulty.BlockerReachX * 0.82f && Random.value < 0.30f)
+                            {
+                                _stats.SoftBlocks++;
+                                _teal[0].PlaySportAnim(SportAnimKind.VolleyballBlock, 0.56f);
+                                GameFeelAudio.PlayVolleyBlockThud();
+                                _targetTeam = 0;
+                                _targetIdx = 1;
+                                _teamTouches = 0;
+                                _playerHitQueued = false;
+                                _playerEarlyBuffered = false;
+                                _flightStart = new Vector3(netCrossX, 2.52f, -0.12f);
+                                _flightEnd = new Vector3(Mathf.Clamp(atkEnd.x * 0.65f, -3.0f, 3.0f), 1.05f, Random.Range(-5.2f, -3.6f));
+                                _flightDuration = 1.18f;
+                                _flightElapsed = 0f;
+                                _flightArc = 2.25f;
+                                _flightSpeedKmh = 48f;
+                                _flightIsServe = false;
+                                _flightIsTip = false;
+                                _flightByPlayer = false;
+                                SetCallout(SportLoc.L("BLOK YUMUŞATMA · KONTRA ATAK!", "SOFT BLOCK · COUNTER!"), new Color(0.32f, 0.94f, 0.86f), 1.05f);
+                                MarkHudDirty();
+                                return;
+                            }
+                        }
+                    }
+                }
+
                 _targetTeam = nextTargetTeam;
                 if (nextTargetTeam == 0 && _teal != null && _teal.Length >= 2 && _teal[0] != null)
                 {
@@ -2155,11 +2235,12 @@ namespace OurWorld.World
                 _playerEarlyBuffered = false;
                 _flightStart = ballPos;
                 _flightEnd = atkEnd;
-                _flightDuration = _player != null && _targetTeam == 0
-                    ? Mathf.Max(0.74f, (aiTip ? 0.98f : 1.02f) / _difficulty.AiSpikeSpeedScale)
-                    : (_player != null && _targetTeam == 1 ? (aiTip ? 0.88f : 0.76f) : 1.02f);
+                // Symmetric attack speed for both Burgundy and Teal AI attacks!
+                _flightDuration = _player != null
+                    ? Mathf.Max(0.76f, (aiTip ? 0.96f : 0.98f) / _difficulty.AiSpikeSpeedScale)
+                    : 1.02f;
                 _flightElapsed = 0f;
-                _flightArc = aiTip ? 1.55f : (_targetTeam == 1 && _player != null ? 1.42f : 1.95f);
+                _flightArc = aiTip ? 1.55f : 1.72f;
                 _flightIsServe = false;
                 _flightIsTip = aiTip;
                 _flightByPlayer = false;

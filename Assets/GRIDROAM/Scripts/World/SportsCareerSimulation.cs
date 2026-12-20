@@ -34,6 +34,14 @@ namespace OurWorld.World
         public const int MaxCareerLevel = 10;
         public const int MaxSponsorTier = 4;
 
+        // Unified sports payout caps (single source of truth across all sports & bot checks)
+        public const int ShortEventMinPayoutTl = 60;
+        public const int ShortEventMaxPayoutTl = 250;
+        public const int FullMatchMinPayoutTl = 150;
+        public const int FullMatchMaxPayoutTl = 600;
+        public const int TopTierCupFinalMaxPayoutTl = 1000;
+        public const float MinValidSwim50mSeconds = 20.0f;
+
         public const int ProCleatsCost     = 450;
         public const int ProHoopsShoesCost = 420;
         public const int CarbonRacketCost  = 480;
@@ -288,6 +296,102 @@ namespace OurWorld.World
         }
 
         // =====================================================================
+        // UNIFIED SPORTS ECONOMY NORMALIZER (SINGLE SOURCE OF TRUTH)
+        // - Short events (single 50-200m swim race, short tennis match, table tennis game,
+        //   single shooting series): 60-250 TL by tier/placement/performance, 15-65 XP.
+        // - Full matches (football, basketball, volleyball, full tennis set): 150-600 TL
+        //   by tier and performance, 25-120 XP.
+        // - Top-tier cup finals (tier >= 2 championship win on a full match): up to 1,000 TL, 180 XP.
+        // =====================================================================
+        private static int ComputeNormalizedSportReward(
+            bool isFullMatch,
+            bool won,
+            bool draw,
+            int difficultyTier,
+            float performance01,
+            bool allowCupLadder,
+            SaveData d,
+            out int xpEarned,
+            out string cupNote,
+            float eventScale = 1f)
+        {
+            cupNote = string.Empty;
+            int clampedTier = Mathf.Clamp(difficultyTier, 0, 4);
+            float tierFrac = clampedTier / 4f;
+            float perf = Mathf.Clamp01(performance01);
+            float sponsorScale = Mathf.Lerp(1.00f, 1.24f, SponsorTier / (float)MaxSponsorTier);
+            float repScale = Mathf.Lerp(1.00f, 1.10f, Mathf.Clamp01((NeighborhoodReputation.GetJobRewardMultiplier() - 1f) / 0.35f));
+
+            if (!isFullMatch)
+            {
+                // Short event: 60-250 TL
+                float baseTl = won
+                    ? Mathf.Lerp(115f, 185f, tierFrac) + perf * 42f
+                    : (draw
+                        ? Mathf.Lerp(85f, 130f, tierFrac) + perf * 28f
+                        : Mathf.Lerp(60f, 95f, tierFrac) + perf * 24f);
+                int prize = Mathf.RoundToInt(baseTl * Mathf.Clamp(eventScale, 0.85f, 1.20f) * sponsorScale * repScale);
+                prize = Mathf.Clamp(prize, ShortEventMinPayoutTl, ShortEventMaxPayoutTl);
+
+                float baseXp = won
+                    ? Mathf.Lerp(32f, 52f, tierFrac) + perf * 12f
+                    : (draw ? Mathf.Lerp(22f, 34f, tierFrac) + perf * 8f : Mathf.Lerp(15f, 24f, tierFrac) + perf * 6f);
+                xpEarned = Mathf.Clamp(Mathf.RoundToInt(baseXp * Mathf.Clamp(eventScale, 0.90f, 1.15f)), 15, 65);
+                return prize;
+            }
+
+            // Full match: 150-600 TL (up to 1,000 TL on top-tier cup final)
+            float matchBaseTl = won
+                ? Mathf.Lerp(230f, 410f, tierFrac) + perf * 95f
+                : (draw
+                    ? Mathf.Lerp(185f, 285f, tierFrac) + perf * 55f
+                    : Mathf.Lerp(150f, 220f, tierFrac) + perf * 45f);
+            int fullPrize = Mathf.RoundToInt(matchBaseTl * sponsorScale * repScale);
+
+            bool isTopTierCupFinal = false;
+            if (won && allowCupLadder && d != null)
+            {
+                int totalWins = d.footballWins + d.basketballWins + d.volleyballWins + d.tennisWins + d.swimWins;
+                int stage = totalWins % 3;
+                if (totalWins > 0)
+                {
+                    if (stage == 1)
+                    {
+                        fullPrize += 60;
+                        cupNote = IsEn ? " · 🏅 Quarterfinal Won (+60 ₺)!" : " · 🏅 Çeyrek Final Geçildi (+60 ₺)!";
+                    }
+                    else if (stage == 2)
+                    {
+                        fullPrize += 110;
+                        cupNote = IsEn ? " · 🥈 Semifinal Won (+110 ₺)!" : " · 🥈 Yarı Final Geçildi (+110 ₺)!";
+                    }
+                    else if (clampedTier >= 2)
+                    {
+                        isTopTierCupFinal = true;
+                        fullPrize += 320;
+                        cupNote = IsEn ? " · 🏆 KUZEYYAKA CUP CHAMPION (+320 ₺)!" : " · 🏆 KUZEYYAKA KUPASI ŞAMPİYONU (+320 ₺)!";
+                        GameFeelAudio.PlayMilestoneFanfare();
+                    }
+                    else
+                    {
+                        fullPrize += 150;
+                        cupNote = IsEn ? " · 🏆 Local Cup Champion (+150 ₺)!" : " · 🏆 Mahalle Kupası Şampiyonu (+150 ₺)!";
+                        GameFeelAudio.PlayMilestoneFanfare();
+                    }
+                }
+            }
+
+            int maxCap = isTopTierCupFinal ? TopTierCupFinalMaxPayoutTl : FullMatchMaxPayoutTl;
+            fullPrize = Mathf.Clamp(fullPrize, FullMatchMinPayoutTl, maxCap);
+
+            float fullBaseXp = won
+                ? Mathf.Lerp(58f, 96f, tierFrac) + perf * 24f + (isTopTierCupFinal ? 45f : 0f)
+                : (draw ? Mathf.Lerp(40f, 64f, tierFrac) + perf * 14f : Mathf.Lerp(26f, 44f, tierFrac) + perf * 10f);
+            xpEarned = Mathf.Clamp(Mathf.RoundToInt(fullBaseXp), 25, isTopTierCupFinal ? 180 : 120);
+            return fullPrize;
+        }
+
+        // =====================================================================
         // MATCH COMPLETION, RATING (6.0-10.0) & SPONSOR PRIZE PAYOUT
         // =====================================================================
         public static int RecordMatchResult(SportDiscipline sport, bool won, int playerScore, int rivalScore, float peakSpeedKmh = 0f, int highlights = 0)
@@ -296,10 +400,6 @@ namespace OurWorld.World
             if (d == null) return 0;
 
             d.sportsTotalMatchesPlayed++;
-            int basePrize = won ? 180 : 60;
-            int scoreBonus = Mathf.Clamp(playerScore * 22 + highlights * 18, 0, 260);
-            int totalPrize = Mathf.RoundToInt((basePrize + scoreBonus) * SponsorBonusMultiplier * NeighborhoodReputation.GetJobRewardMultiplier());
-
             float rating = Mathf.Clamp(6.2f + (won ? 1.5f : 0f) + playerScore * 0.35f + highlights * 0.25f - rivalScore * 0.15f, 5.5f, 10.0f);
 
             if (won)
@@ -311,24 +411,22 @@ namespace OurWorld.World
                 }
             }
 
-            // Kuzeyyaka Cup 3-Stage Tournament Ladder Bonus (Quarter -> Semi -> Championship Final!)
-            int cupBonus = 0;
-            string cupNote = string.Empty;
-            if (won)
+            bool isFullMatch = sport == SportDiscipline.Football || sport == SportDiscipline.Basketball || sport == SportDiscipline.Volleyball;
+            int tier = sport switch
             {
-                int totalWins = d.footballWins + d.basketballWins + d.volleyballWins + d.tennisWins + d.swimWins;
-                int stage = totalWins % 3; // 1 = Quarterfinal won, 2 = Semifinal won, 0 (when >0) = CUP CHAMPION!
-                if (totalWins > 0)
-                {
-                    if (stage == 1) { cupBonus = 250; cupNote = IsEn ? " · 🏅 Quarterfinal Won (+250 ₺)!" : " · 🏅 Çeyrek Final Geçildi (+250 ₺)!"; }
-                    else if (stage == 2) { cupBonus = 450; cupNote = IsEn ? " · 🥈 Semifinal Won (+450 ₺)!" : " · 🥈 Yarı Final Geçildi (+450 ₺)!"; }
-                    else { cupBonus = 900; cupNote = IsEn ? " · 🏆 KUZEYYAKA CUP CHAMPION (+900 ₺)!" : " · 🏆 KUZEYYAKA KUPASI ŞAMPİYONU (+900 ₺)!"; GameFeelAudio.PlayMilestoneFanfare(); }
-                    totalPrize += cupBonus;
-                }
-            }
+                SportDiscipline.Football   => GetFootballDifficultyTier(),
+                SportDiscipline.Basketball => GetBasketballDifficultyTier(),
+                SportDiscipline.Volleyball => GetVolleyballDifficultyTier(),
+                SportDiscipline.Tennis     => GetTennisDifficultyTier(),
+                _                          => GetSwimDifficultyTier()
+            };
+            float perf01 = Mathf.Clamp01((rating - 1f) / 9f);
+            int totalPrize = ComputeNormalizedSportReward(
+                isFullMatch, won, draw: false, tier, perf01,
+                allowCupLadder: isFullMatch, d, out int xpEarned, out string cupNote);
 
             GetCareerLevel(out int beforeLv, out _, out _);
-            d.sportsCareerXp += won ? (65 + highlights * 8) : 25;
+            d.sportsCareerXp += xpEarned;
             d.sportsTotalPrizeMoney += totalPrize;
             SaveManager.Instance?.AddMoney(totalPrize);
             SaveManager.Instance?.Save();
@@ -399,40 +497,10 @@ namespace OurWorld.World
             if (stats.PlayerRating > d.footballBestRating) d.footballBestRating = stats.PlayerRating;
             if (stats.PeakShotKmh > d.footballBestShotKmh) d.footballBestShotKmh = stats.PeakShotKmh;
 
-            FootballDifficultyProfile diff = FootballDifficultyProfile.GetProfile(stats.DifficultyTier);
-
-            // Base prize by outcome (Win / Draw / Loss), scaled by player rating (0.55x at 1.0 up to 1.45x at 10.0)
-            float basePrize = won ? 190f : (draw ? 115f : 65f);
-            float ratingScale = Mathf.Lerp(0.55f, 1.45f, Mathf.Clamp01((stats.PlayerRating - 1f) / 9f));
-            int perfBonus = Mathf.Clamp(
-                stats.PlayerGoals * 24 + stats.PlayerAssists * 14 + stats.PlayerTacklesWon * 10,
-                0, 180);
-
-            int totalPrize = Mathf.RoundToInt(
-                (basePrize * ratingScale + perfBonus) *
-                diff.RewardMultiplier *
-                SponsorBonusMultiplier *
-                NeighborhoodReputation.GetJobRewardMultiplier());
-
-            // Kuzeyyaka Cup 3-Stage Tournament Ladder Bonus on wins
-            int cupBonus = 0;
-            string cupNote = string.Empty;
-            if (won)
-            {
-                int totalWins = d.footballWins + d.basketballWins + d.volleyballWins + d.tennisWins + d.swimWins;
-                int stage = totalWins % 3;
-                if (totalWins > 0)
-                {
-                    if (stage == 1) { cupBonus = 250; cupNote = IsEn ? " · 🏅 Quarterfinal Won (+250 ₺)!" : " · 🏅 Çeyrek Final Geçildi (+250 ₺)!"; }
-                    else if (stage == 2) { cupBonus = 450; cupNote = IsEn ? " · 🥈 Semifinal Won (+450 ₺)!" : " · 🥈 Yarı Final Geçildi (+450 ₺)!"; }
-                    else { cupBonus = 900; cupNote = IsEn ? " · 🏆 KUZEYYAKA CUP CHAMPION (+900 ₺)!" : " · 🏆 KUZEYYAKA KUPASI ŞAMPİYONU (+900 ₺)!"; GameFeelAudio.PlayMilestoneFanfare(); }
-                    totalPrize += cupBonus;
-                }
-            }
-
-            // XP scales with outcome, rating and opponent tier
-            float baseXp = won ? 70f : (draw ? 44f : 26f);
-            int xpEarned = Mathf.Max(10, Mathf.RoundToInt(baseXp * ratingScale * diff.XpMultiplier));
+            float perf01 = Mathf.Clamp01(((stats.PlayerRating - 1f) / 9f) * 0.72f + Mathf.Clamp01((stats.PlayerGoals * 2 + stats.PlayerAssists + stats.PlayerTacklesWon) / 10f) * 0.28f);
+            int totalPrize = ComputeNormalizedSportReward(
+                isFullMatch: true, won, draw, stats.DifficultyTier, perf01,
+                allowCupLadder: true, d, out int xpEarned, out string cupNote);
 
             GetCareerLevel(out int beforeLv, out _, out _);
             d.sportsCareerXp += xpEarned;
@@ -505,37 +573,10 @@ namespace OurWorld.World
             if (p.Points > d.basketballBestGamePoints) d.basketballBestGamePoints = p.Points;
             if (box.PlayerEfficiency > d.basketballBestEfficiency) d.basketballBestEfficiency = box.PlayerEfficiency;
 
-            BasketballDifficultyProfile diff = BasketballDifficultyProfile.GetProfile(box.DifficultyTier);
-
-            float basePrize = won ? 185f : 65f;
-            float perfScale = Mathf.Lerp(0.60f, 1.48f, Mathf.Clamp01((box.PlayerRating - 1f) / 9f));
-            int statBonus = Mathf.Clamp(
-                p.Points * 7 + p.Assists * 12 + p.Rebounds * 9 + p.Steals * 14 + box.GreenReleases * 8,
-                0, 200);
-
-            int totalPrize = Mathf.RoundToInt(
-                (basePrize * perfScale + statBonus) *
-                diff.RewardMultiplier *
-                SponsorBonusMultiplier *
-                NeighborhoodReputation.GetJobRewardMultiplier());
-
-            int cupBonus = 0;
-            string cupNote = string.Empty;
-            if (won)
-            {
-                int totalWins = d.footballWins + d.basketballWins + d.volleyballWins + d.tennisWins + d.swimWins;
-                int stage = totalWins % 3;
-                if (totalWins > 0)
-                {
-                    if (stage == 1) { cupBonus = 250; cupNote = IsEn ? " · 🏅 Quarterfinal Won (+250 ₺)!" : " · 🏅 Çeyrek Final Geçildi (+250 ₺)!"; }
-                    else if (stage == 2) { cupBonus = 450; cupNote = IsEn ? " · 🥈 Semifinal Won (+450 ₺)!" : " · 🥈 Yarı Final Geçildi (+450 ₺)!"; }
-                    else { cupBonus = 900; cupNote = IsEn ? " · 🏆 KUZEYYAKA CUP CHAMPION (+900 ₺)!" : " · 🏆 KUZEYYAKA KUPASI ŞAMPİYONU (+900 ₺)!"; GameFeelAudio.PlayMilestoneFanfare(); }
-                    totalPrize += cupBonus;
-                }
-            }
-
-            float baseXp = won ? 72f : 28f;
-            int xpEarned = Mathf.Max(12, Mathf.RoundToInt(baseXp * perfScale * diff.XpMultiplier));
+            float perf01 = Mathf.Clamp01(((box.PlayerRating - 1f) / 9f) * 0.72f + Mathf.Clamp01((p.Points + p.Assists * 2 + p.Rebounds + p.Steals * 2) / 36f) * 0.28f);
+            int totalPrize = ComputeNormalizedSportReward(
+                isFullMatch: true, won, draw: false, box.DifficultyTier, perf01,
+                allowCupLadder: true, d, out int xpEarned, out string cupNote);
 
             GetCareerLevel(out int beforeLv, out _, out _);
             d.sportsCareerXp += xpEarned;
@@ -605,35 +646,10 @@ namespace OurWorld.World
 
             VolleyballDifficultyProfile diff = VolleyballDifficultyProfile.GetProfile(stats.DifficultyTier);
 
-            float basePrize = won ? 195f : 70f;
-            float perfScale = Mathf.Lerp(0.60f, 1.48f, Mathf.Clamp01((stats.PlayerRating - 1f) / 9f));
-            int statBonus = Mathf.Clamp(
-                stats.PlayerKills * 10 + stats.PlayerAces * 18 + stats.PlayerBlocks * 20 + stats.PlayerDigs * 6 + stats.TealSetsWon * 22,
-                0, 220);
-
-            int totalPrize = Mathf.RoundToInt(
-                (basePrize * perfScale + statBonus) *
-                diff.RewardMultiplier *
-                SponsorBonusMultiplier *
-                NeighborhoodReputation.GetJobRewardMultiplier());
-
-            int cupBonus = 0;
-            string cupNote = string.Empty;
-            if (won)
-            {
-                int totalWins = d.footballWins + d.basketballWins + d.volleyballWins + d.tennisWins + d.swimWins;
-                int stage = totalWins % 3;
-                if (totalWins > 0)
-                {
-                    if (stage == 1) { cupBonus = 250; cupNote = IsEn ? " · 🏅 Quarterfinal Won (+250 ₺)!" : " · 🏅 Çeyrek Final Geçildi (+250 ₺)!"; }
-                    else if (stage == 2) { cupBonus = 450; cupNote = IsEn ? " · 🥈 Semifinal Won (+450 ₺)!" : " · 🥈 Yarı Final Geçildi (+450 ₺)!"; }
-                    else { cupBonus = 900; cupNote = IsEn ? " · 🏆 KUZEYYAKA CUP CHAMPION (+900 ₺)!" : " · 🏆 KUZEYYAKA KUPASI ŞAMPİYONU (+900 ₺)!"; GameFeelAudio.PlayMilestoneFanfare(); }
-                    totalPrize += cupBonus;
-                }
-            }
-
-            float baseXp = won ? 75f : 30f;
-            int xpEarned = Mathf.Max(14, Mathf.RoundToInt(baseXp * perfScale * diff.XpMultiplier));
+            float perf01 = Mathf.Clamp01(((stats.PlayerRating - 1f) / 9f) * 0.72f + Mathf.Clamp01((stats.PlayerKills + stats.PlayerAces * 2 + stats.PlayerBlocks * 2 + stats.PlayerDigs) / 24f) * 0.28f);
+            int totalPrize = ComputeNormalizedSportReward(
+                isFullMatch: true, won, draw: false, stats.DifficultyTier, perf01,
+                allowCupLadder: true, d, out int xpEarned, out string cupNote);
 
             GetCareerLevel(out int beforeLv, out _, out _);
             d.sportsCareerXp += xpEarned;
@@ -708,35 +724,11 @@ namespace OurWorld.World
 
             TennisDifficultyProfile diff = TennisDifficultyProfile.GetProfile(stats.DifficultyTier);
 
-            float basePrize = won ? 190f : 65f;
-            float perfScale = Mathf.Lerp(0.60f, 1.48f, Mathf.Clamp01((stats.PlayerRating - 1f) / 9f));
-            int statBonus = Mathf.Clamp(
-                stats.PlayerAces * 18 + stats.PlayerWinners * 10 + stats.PlayerTotalGamesWon * 12,
-                0, 220);
-
-            int totalPrize = Mathf.RoundToInt(
-                (basePrize * perfScale + statBonus) *
-                diff.RewardMultiplier *
-                SponsorBonusMultiplier *
-                NeighborhoodReputation.GetJobRewardMultiplier());
-
-            int cupBonus = 0;
-            string cupNote = string.Empty;
-            if (won)
-            {
-                int totalWins = d.footballWins + d.basketballWins + d.volleyballWins + d.tennisWins + d.swimWins;
-                int stage = totalWins % 3;
-                if (totalWins > 0)
-                {
-                    if (stage == 1) { cupBonus = 250; cupNote = IsEn ? " · 🏅 Quarterfinal Won (+250 ₺)!" : " · 🏅 Çeyrek Final Geçildi (+250 ₺)!"; }
-                    else if (stage == 2) { cupBonus = 450; cupNote = IsEn ? " · 🥈 Semifinal Won (+450 ₺)!" : " · 🥈 Yarı Final Geçildi (+450 ₺)!"; }
-                    else { cupBonus = 900; cupNote = IsEn ? " · 🏆 KUZEYYAKA CUP CHAMPION (+900 ₺)!" : " · 🏆 KUZEYYAKA KUPASI ŞAMPİYONU (+900 ₺)!"; GameFeelAudio.PlayMilestoneFanfare(); }
-                    totalPrize += cupBonus;
-                }
-            }
-
-            float baseXp = won ? 74f : 28f;
-            int xpEarned = Mathf.Max(12, Mathf.RoundToInt(baseXp * perfScale * diff.XpMultiplier));
+            bool isFullTennisSet = !stats.IsShortMatch;
+            float perf01 = Mathf.Clamp01(((stats.PlayerRating - 1f) / 9f) * 0.72f + Mathf.Clamp01((stats.PlayerAces * 2 + stats.PlayerWinners + stats.PlayerTotalGamesWon) / 20f) * 0.28f);
+            int totalPrize = ComputeNormalizedSportReward(
+                isFullMatch: isFullTennisSet, won, draw: false, stats.DifficultyTier, perf01,
+                allowCupLadder: isFullTennisSet, d, out int xpEarned, out string cupNote);
 
             GetCareerLevel(out int beforeLv, out _, out _);
             d.sportsCareerXp += xpEarned;
@@ -798,20 +790,10 @@ namespace OurWorld.World
             if (stats.LongestRally > d.tableTennisLongestRally) d.tableTennisLongestRally = stats.LongestRally;
             if (stats.PlayerRating > d.tableTennisBestRating) d.tableTennisBestRating = stats.PlayerRating;
 
-            TableTennisDifficultyProfile diff = TableTennisDifficultyProfile.GetProfile(stats.DifficultyTier);
-
-            float basePrize = won ? 105f : 35f;
-            float perfScale = Mathf.Lerp(0.65f, 1.42f, Mathf.Clamp01((stats.PlayerRating - 1f) / 9f));
-            int statBonus = Mathf.Clamp(stats.PlayerAces * 14 + stats.PlayerWinners * 9 + stats.SpinShotsUsed * 3, 0, 120);
-
-            int totalPrize = Mathf.RoundToInt(
-                (basePrize * perfScale + statBonus) *
-                diff.RewardMultiplier *
-                SponsorBonusMultiplier *
-                NeighborhoodReputation.GetJobRewardMultiplier());
-
-            float baseXp = won ? 42f : 16f;
-            int xpEarned = Mathf.Max(8, Mathf.RoundToInt(baseXp * perfScale * diff.XpMultiplier));
+            float perf01 = Mathf.Clamp01(((stats.PlayerRating - 1f) / 9f) * 0.72f + Mathf.Clamp01((stats.PlayerAces * 2 + stats.PlayerWinners + stats.SpinShotsUsed * 0.35f) / 14f) * 0.28f);
+            int totalPrize = ComputeNormalizedSportReward(
+                isFullMatch: false, won, draw: false, stats.DifficultyTier, perf01,
+                allowCupLadder: false, d, out int xpEarned, out _);
 
             GetCareerLevel(out int beforeLv, out _, out _);
             d.sportsCareerXp += xpEarned;
@@ -851,16 +833,19 @@ namespace OurWorld.World
             SaveData d = Data;
             if (d == null) return 0;
 
-            // Check & update Personal Best per event
+            // Check & update Personal Best per event.
+            // Use bestSwim50mSeconds as the single canonical 50m Freestyle PB field (mirroring to bestSwim50mFreeSeconds).
+            // Any legacy 50m time < MinValidSwim50mSeconds (20.0s, faster than world record) is treated as invalid so real PBs save.
             float prevBest = stats.EventType switch
             {
                 SwimEventType.Freestyle100m   => d.bestSwim100mFreeSeconds,
                 SwimEventType.Freestyle200m   => d.bestSwim200mFreeSeconds,
                 SwimEventType.Breaststroke50m => d.bestSwim50mBreastSeconds,
-                _                             => d.bestSwim50mFreeSeconds > 0.1f ? d.bestSwim50mFreeSeconds : d.bestSwim50mSeconds
+                _                             => d.bestSwim50mSeconds >= MinValidSwim50mSeconds ? d.bestSwim50mSeconds : 0f
             };
             stats.PreviousBestSeconds = prevBest;
-            bool isPb = stats.FinishTimeSeconds > 1f && (prevBest <= 0.1f || stats.FinishTimeSeconds < prevBest);
+            float minValid = stats.EventType == SwimEventType.Freestyle50m ? MinValidSwim50mSeconds : 1f;
+            bool isPb = stats.FinishTimeSeconds >= minValid && (prevBest <= 0.1f || stats.FinishTimeSeconds < prevBest);
             stats.IsPersonalBest = isPb;
 
             if (isPb)
@@ -871,10 +856,14 @@ namespace OurWorld.World
                     case SwimEventType.Freestyle200m:   d.bestSwim200mFreeSeconds = stats.FinishTimeSeconds; break;
                     case SwimEventType.Breaststroke50m: d.bestSwim50mBreastSeconds = stats.FinishTimeSeconds; break;
                     default:
-                        d.bestSwim50mFreeSeconds = stats.FinishTimeSeconds;
                         d.bestSwim50mSeconds = stats.FinishTimeSeconds;
+                        d.bestSwim50mFreeSeconds = stats.FinishTimeSeconds;
                         break;
                 }
+            }
+            else if (stats.EventType == SwimEventType.Freestyle50m && d.bestSwim50mSeconds >= MinValidSwim50mSeconds)
+            {
+                d.bestSwim50mFreeSeconds = d.bestSwim50mSeconds;
             }
 
             stats.RecomputeRating();
@@ -909,34 +898,19 @@ namespace OurWorld.World
             }
 
             SwimEventSpec evSpec = SwimEventSpec.Get(stats.EventType);
-            SwimDifficultyProfile diff = SwimDifficultyProfile.GetProfile(stats.DifficultyTier);
 
-            float placePrize = stats.Placement == 1 ? 135f : (stats.Placement == 2 ? 85f : 50f);
-            int techBonus = (stats.GoldenDiveStart ? 15 : 0) + stats.PerfectTurns * 10 + (isPb ? 25 : 0);
-            int totalPrize = Mathf.RoundToInt(
-                (placePrize + techBonus) *
-                evSpec.RewardMultiplier *
-                diff.RewardMultiplier *
-                SponsorBonusMultiplier *
-                NeighborhoodReputation.GetJobRewardMultiplier());
-
-            int cupBonus = 0;
-            string cupNote = string.Empty;
-            if (stats.Placement == 1)
-            {
-                int totalWins = d.footballWins + d.basketballWins + d.volleyballWins + d.tennisWins + d.swimWins;
-                int stage = totalWins % 3;
-                if (totalWins > 0)
-                {
-                    if (stage == 1) { cupBonus = 250; cupNote = IsEn ? " · 🏅 Quarterfinal Won (+250 ₺)!" : " · 🏅 Çeyrek Final Geçildi (+250 ₺)!"; }
-                    else if (stage == 2) { cupBonus = 450; cupNote = IsEn ? " · 🥈 Semifinal Won (+450 ₺)!" : " · 🥈 Yarı Final Geçildi (+450 ₺)!"; }
-                    else { cupBonus = 900; cupNote = IsEn ? " · 🏆 KUZEYYAKA CUP CHAMPION (+900 ₺)!" : " · 🏆 KUZEYYAKA KUPASI ŞAMPİYONU (+900 ₺)!"; GameFeelAudio.PlayMilestoneFanfare(); }
-                    totalPrize += cupBonus;
-                }
-            }
-
-            float baseXp = stats.Placement == 1 ? 62f : (stats.Placement == 2 ? 40f : 24f);
-            int xpEarned = Mathf.Max(10, Mathf.RoundToInt((baseXp + (isPb ? 15f : 0f)) * evSpec.XpMultiplier * diff.XpMultiplier));
+            bool swimWon = stats.Placement == 1;
+            bool swimSilver = stats.Placement == 2;
+            float swimPerf01 = Mathf.Clamp01(
+                (stats.Placement == 1 ? 0.55f : (stats.Placement == 2 ? 0.35f : 0.15f))
+                + (stats.GoldenDiveStart ? 0.15f : 0f)
+                + Mathf.Min(0.18f, stats.PerfectTurns * 0.06f)
+                + (isPb ? 0.12f : 0f));
+            float distScale = stats.EventType == SwimEventType.Freestyle200m ? 1.18f
+                : (stats.EventType == SwimEventType.Freestyle100m ? 1.09f : 1.00f);
+            int totalPrize = ComputeNormalizedSportReward(
+                isFullMatch: false, won: swimWon, draw: swimSilver, stats.DifficultyTier, swimPerf01,
+                allowCupLadder: false, d, out int xpEarned, out string cupNote, eventScale: distScale);
 
             GetCareerLevel(out int beforeLv, out _, out _);
             d.sportsCareerXp += xpEarned;
@@ -1029,22 +1003,18 @@ namespace OurWorld.World
             if (stats.PassedQualification) d.shootingQualificationsPassed++;
             if (stats.WonFinal) d.shootingFinalsWon++;
 
-            // Payout & XP scale by qualification/final result, inner-10 precision, personal weapon bonus & sponsor
-            float basePrize = stats.WonFinal ? 165f : (stats.PassedQualification ? 105f : 42f);
-            float stageMul = stats.Stage == ShootingStageFormat.Final ? 1.45f : 1.0f;
-            int precisionBonus = Mathf.Clamp(stats.InnerTensCount * 12 + (isPb ? 20 : 0) - stats.SafetyPenalties * 15, 0, 120);
-            float personalWeaponMul = ShootingRangeStore.IsWeaponOwned(stats.Weapon) ? 1.25f : 1.0f;
-
-            int totalPrize = Mathf.Max(15, Mathf.RoundToInt(
-                (basePrize * stageMul + precisionBonus) *
-                personalWeaponMul *
-                SponsorBonusMultiplier *
-                NeighborhoodReputation.GetJobRewardMultiplier()));
-
-            int xpEarned = Mathf.Max(10, Mathf.RoundToInt(
-                (stats.WonFinal ? 75f : (stats.PassedQualification ? 50f : 24f)) *
-                (stats.Stage == ShootingStageFormat.Final ? 1.5f : 1.0f) +
-                stats.InnerTensCount * 4));
+            // Normalized short-event payout & XP (60-250 TL) scaled by qualification/final, inner-10s, PB, personal weapon & licence tier
+            bool shWon = stats.WonFinal || stats.PassedQualification;
+            float shPerf01 = Mathf.Clamp01(
+                (stats.InnerTensCount * 0.14f)
+                + (isPb ? 0.18f : 0f)
+                + (stats.WonFinal ? 0.25f : 0f)
+                - (stats.SafetyPenalties * 0.18f));
+            float shEventScale = (stats.Stage == ShootingStageFormat.Final ? 1.12f : 1.0f)
+                               * (ShootingRangeStore.IsWeaponOwned(stats.Weapon) ? 1.06f : 1.0f);
+            int totalPrize = ComputeNormalizedSportReward(
+                isFullMatch: false, won: shWon, draw: false, d.shootingLicenceTier, shPerf01,
+                allowCupLadder: false, d, out int xpEarned, out _, eventScale: shEventScale);
 
             d.shootingLicenceXp += xpEarned;
             int newLic = ShootingRangeScoring.ComputeLicenceTier(d.shootingLicenceXp, d.shootingQualificationsPassed);

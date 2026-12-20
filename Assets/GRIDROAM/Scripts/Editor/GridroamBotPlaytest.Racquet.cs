@@ -154,9 +154,15 @@ namespace OurWorld.EditorTools
                     int moneyAfter = d.money;
                     int xpAfter = d.sportsCareerXp;
                     int tennisMatchesAfter = d.tennisMatchesPlayed;
+                    int tennisDeltaTl = moneyAfter - moneyBefore;
+                    Note($"tennis payout check: +{tennisDeltaTl} TL (stats={ts.CareerPayoutTl} TL, shortMatch={ts.IsShortMatch}, cap={SportsCareerSimulation.ShortEventMinPayoutTl}..{SportsCareerSimulation.ShortEventMaxPayoutTl} TL)");
                     if (moneyAfter <= moneyBefore)
                     {
                         Note($"BUG: tennis payout not applied (money {moneyBefore}->{moneyAfter})");
+                    }
+                    else if (tennisDeltaTl < SportsCareerSimulation.ShortEventMinPayoutTl || tennisDeltaTl > SportsCareerSimulation.ShortEventMaxPayoutTl)
+                    {
+                        Note($"BUG: short tennis match payout out of cap (+{tennisDeltaTl} TL, expected {SportsCareerSimulation.ShortEventMinPayoutTl}..{SportsCareerSimulation.ShortEventMaxPayoutTl} TL)");
                     }
                     if (xpAfter <= xpBefore)
                     {
@@ -262,9 +268,15 @@ namespace OurWorld.EditorTools
                     int moneyAfter = d.money;
                     int xpAfter = d.sportsCareerXp;
                     int ttMatchesAfter = d.tableTennisMatchesPlayed;
+                    int ttDeltaTl = moneyAfter - moneyBefore;
+                    Note($"table tennis payout check: +{ttDeltaTl} TL (stats={tts.CareerPayoutTl} TL, cap={SportsCareerSimulation.ShortEventMinPayoutTl}..{SportsCareerSimulation.ShortEventMaxPayoutTl} TL)");
                     if (moneyAfter <= moneyBefore)
                     {
                         Note($"BUG: table tennis payout not applied (money {moneyBefore}->{moneyAfter})");
+                    }
+                    else if (ttDeltaTl < SportsCareerSimulation.ShortEventMinPayoutTl || ttDeltaTl > SportsCareerSimulation.ShortEventMaxPayoutTl)
+                    {
+                        Note($"BUG: table tennis payout out of cap (+{ttDeltaTl} TL, expected {SportsCareerSimulation.ShortEventMinPayoutTl}..{SportsCareerSimulation.ShortEventMaxPayoutTl} TL)");
                     }
                     if (xpAfter <= xpBefore)
                     {

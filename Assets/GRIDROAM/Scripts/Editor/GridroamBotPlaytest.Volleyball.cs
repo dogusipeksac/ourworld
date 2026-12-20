@@ -201,9 +201,13 @@ namespace OurWorld.EditorTools
             VolleyballMatchStats st = court.GetMatchStats();
             Note($"FINAL VOLLEYBALL: Teal {st.TealSetsWon} - {st.BurgundySetsWon} Burgundy (Won={st.PlayerWon}, SetsPlayed={st.SetsPlayed}, Bo{st.BestOfSets}, Tier={st.DifficultyTier} {court.CurrentDifficulty.ClubNameEn})");
             bool anySetUnder10 = false;
+            int totalTealPts = 0;
+            int totalBurgPts = 0;
             for (int s = 0; s < st.SetsPlayed; s++)
             {
                 st.GetSetScore(s, out int tp, out int bp);
+                totalTealPts += tp;
+                totalBurgPts += bp;
                 int target = VolleyballRules.GetSetTargetPoints(s + 1, st.BestOfSets);
                 int winPts = Mathf.Max(tp, bp);
                 int diffPts = Mathf.Abs(tp - bp);
@@ -231,24 +235,47 @@ namespace OurWorld.EditorTools
             float avgRallyLen = st.TotalRallies > 0 ? (st.TotalRallyShots / (float)st.TotalRallies) : 0f;
             float tealSideOutPct = st.TealSideOutAttempts > 0 ? (st.TealSideOutWins * 100f / st.TealSideOutAttempts) : 0f;
             float burgSideOutPct = st.BurgundySideOutAttempts > 0 ? (st.BurgundySideOutWins * 100f / st.BurgundySideOutAttempts) : 0f;
+            int totalMatchPts = totalTealPts + totalBurgPts;
+            float tealPointSharePct = totalMatchPts > 0 ? (totalTealPts * 100f / totalMatchPts) : 0f;
 
-            Note($"  Player Stats: Kills={st.PlayerKills}, Aces={st.PlayerAces}, Blocks={st.PlayerBlocks}, Digs={st.PlayerDigs}, Errors={st.PlayerErrors}, Peak={st.PeakSpeedKmh:0} km/h, Rating={st.PlayerRating:0.0}/10");
+            Note($"  Player Stats: Kills={st.PlayerKills}, Aces={st.PlayerAces}, Blocks={st.PlayerBlocks}, Digs={st.PlayerDigs}, Errors={st.PlayerErrors}, Peak={st.PeakSpeedKmh:0} km/h, Rating={st.PlayerRating:F1}/10");
             Note($"  Team Stats: Teal (K:{st.TealKills} A:{st.TealAces} B:{st.TealBlocks} D:{st.TealDigs} E:{st.TealErrors}) | Burgundy (K:{st.BurgundyKills} A:{st.BurgundyAces} B:{st.BurgundyBlocks} D:{st.BurgundyDigs} E:{st.BurgundyErrors})");
-            Note($"  Balance Metrics: Ace%={acePct:0.1}% (BurgundyAce%={burgAcePct:0.1}%, TotalAces={totalAces}/{st.TotalRallies}) | AvgRally={avgRallyLen:0.2}, LongestRally={st.LongestRally} | SideOut%: Teal={tealSideOutPct:0.1}% ({st.TealSideOutWins}/{st.TealSideOutAttempts}), Burgundy={burgSideOutPct:0.1}% ({st.BurgundySideOutWins}/{st.BurgundySideOutAttempts})");
+            Note($"  Balance Metrics: Ace%={acePct:F1}% (BurgundyAce%={burgAcePct:F1}%, TotalAces={totalAces}/{st.TotalRallies}) | AvgRally={avgRallyLen:F2}, LongestRally={st.LongestRally} | TealPointShare={tealPointSharePct:F1}% ({totalTealPts}/{totalMatchPts}) | SideOut%: Teal={tealSideOutPct:F1}% ({st.TealSideOutWins}/{st.TealSideOutAttempts}), Burgundy={burgSideOutPct:F1}% ({st.BurgundySideOutWins}/{st.BurgundySideOutAttempts})");
             Note($"  Rules/Flow: Rallies={st.TotalRallies}, LongestRally={st.LongestRally}, Rotations={st.TotalRotations} (T:{st.TealRotations}/B:{st.BurgundyRotations}), MaxTouches={st.MaxTouchesInPlay}, 4Hit={st.FourHitViolations}, Net={st.NetFaults}, Antenna={st.AntennaFaults}, ServeFault={st.ServeFaults}, Out={st.OutFaults}, JumpServes={st.JumpServesUsed}, FloatServes={st.FloatServesUsed}, SoftBlocks={st.SoftBlocks}, LiberoDigs={st.LiberoDigs}");
             Note($"  Career Payout: +{st.CareerPayoutTl} TL | Career XP: +{st.CareerXpEarned}");
 
             if (acePct > 25f || burgAcePct > 25f)
             {
-                Note($"BUG: Ace rate too high (Ace%={acePct:0.1}%, BurgundyAce%={burgAcePct:0.1}%, limit <= 25%)");
+                Note($"BUG: Ace rate too high (Ace%={acePct:F1}%, BurgundyAce%={burgAcePct:F1}%, limit <= 25%)");
             }
-            if (avgRallyLen > 12f)
+            if (avgRallyLen < 3f || avgRallyLen > 8f)
             {
-                Note($"BUG: Average rally too long (AvgRally={avgRallyLen:0.2} contacts, limit <= 12)");
+                Note($"BUG: Average rally out of target range (AvgRally={avgRallyLen:F2} contacts, target 3.0..8.0)");
             }
-            if (!anySetUnder10 && st.SetsPlayed > 0 && avgRallyLen <= 12f && acePct <= 25f)
+            if (tealPointSharePct < 35f)
             {
-                Note($"volleyball balance verified: AvgRally={avgRallyLen:0.2} (<=12), Aces={acePct:0.1}% (<=25%), SideOut Teal={tealSideOutPct:0.1}%/Burg={burgSideOutPct:0.1}%, Teal >= 10 pts/set ✓");
+                Note($"BUG: Teal point share too low ({tealPointSharePct:F1}%, target >= 35%)");
+            }
+            if (tealSideOutPct < 45f || tealSideOutPct > 70f || burgSideOutPct < 45f || burgSideOutPct > 70f)
+            {
+                Note($"BUG: Side-out % out of 45..70% range (Teal={tealSideOutPct:F1}%, Burgundy={burgSideOutPct:F1}%)");
+            }
+            if (!anySetUnder10 && st.SetsPlayed > 0 && avgRallyLen >= 3f && avgRallyLen <= 8f && acePct <= 25f && tealPointSharePct >= 35f && tealSideOutPct >= 45f && tealSideOutPct <= 70f && burgSideOutPct >= 45f && burgSideOutPct <= 70f)
+            {
+                Note($"volleyball balance verified: AvgRally={avgRallyLen:F2} (3-8), Aces={acePct:F1}% (<=25%), TealPts={tealPointSharePct:F1}% (>=35%), SideOut Teal={tealSideOutPct:F1}%/Burg={burgSideOutPct:F1}% (45-70%) ✓");
+            }
+
+            // Verify full-match payout is within normalised economy cap
+            int maxAllowedVolleyPayout = st.DifficultyTier >= 2 && st.PlayerWon
+                ? SportsCareerSimulation.TopTierCupFinalMaxPayoutTl
+                : SportsCareerSimulation.FullMatchMaxPayoutTl;
+            if (st.CareerPayoutTl < SportsCareerSimulation.FullMatchMinPayoutTl || st.CareerPayoutTl > maxAllowedVolleyPayout)
+            {
+                Note($"BUG: volleyball payout out of normalized cap (+{st.CareerPayoutTl} TL, expected {SportsCareerSimulation.FullMatchMinPayoutTl}..{maxAllowedVolleyPayout} TL)");
+            }
+            else
+            {
+                Note($"volleyball payout within cap (+{st.CareerPayoutTl} TL <= {maxAllowedVolleyPayout} TL) ✓");
             }
 
             if (st.MaxTouchesInPlay > VolleyballRules.MaxTeamTouches || maxTouchObserved > VolleyballRules.MaxTeamTouches)

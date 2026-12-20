@@ -117,27 +117,27 @@ namespace OurWorld.World
                 case 0:
                     return new SwimDifficultyProfile(
                         0, "Acemi Kulüp", "Rookie Club", "Mert", "Ece",
-                        rival1SpeedMps: 1.38f, rival2SpeedMps: 1.48f, turnBoostMps: 0.22f, finalLapKick: 1.03f,
+                        rival1SpeedMps: 1.28f, rival2SpeedMps: 1.38f, turnBoostMps: 0.16f, finalLapKick: 1.02f,
                         rewardMultiplier: 1.00f, xpMultiplier: 1.00f);
                 case 1:
                     return new SwimDifficultyProfile(
                         1, "İlçe Şampiyonası", "District Meet", "Kerem", "Zeynep",
-                        rival1SpeedMps: 1.54f, rival2SpeedMps: 1.64f, turnBoostMps: 0.30f, finalLapKick: 1.06f,
+                        rival1SpeedMps: 1.44f, rival2SpeedMps: 1.54f, turnBoostMps: 0.22f, finalLapKick: 1.04f,
                         rewardMultiplier: 1.24f, xpMultiplier: 1.18f);
                 case 2:
                     return new SwimDifficultyProfile(
                         2, "Ada Pro Ligi", "Island Pro League", "Arda", "Selin",
-                        rival1SpeedMps: 1.68f, rival2SpeedMps: 1.78f, turnBoostMps: 0.38f, finalLapKick: 1.08f,
+                        rival1SpeedMps: 1.58f, rival2SpeedMps: 1.68f, turnBoostMps: 0.28f, finalLapKick: 1.05f,
                         rewardMultiplier: 1.50f, xpMultiplier: 1.38f);
                 case 3:
                     return new SwimDifficultyProfile(
                         3, "Ulusal Yarı Final", "National Semifinal", "Burak", "Derin",
-                        rival1SpeedMps: 1.82f, rival2SpeedMps: 1.92f, turnBoostMps: 0.44f, finalLapKick: 1.10f,
+                        rival1SpeedMps: 1.72f, rival2SpeedMps: 1.82f, turnBoostMps: 0.32f, finalLapKick: 1.06f,
                         rewardMultiplier: 1.82f, xpMultiplier: 1.62f);
                 default:
                     return new SwimDifficultyProfile(
                         4, "Olimpik Şampiyonlar", "Olympic Champions", "Kaan (TR)", "Lina (EU)",
-                        rival1SpeedMps: 1.96f, rival2SpeedMps: 2.08f, turnBoostMps: 0.52f, finalLapKick: 1.13f,
+                        rival1SpeedMps: 1.86f, rival2SpeedMps: 1.96f, turnBoostMps: 0.36f, finalLapKick: 1.06f,
                         rewardMultiplier: 2.20f, xpMultiplier: 1.90f);
             }
         }

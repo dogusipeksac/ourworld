@@ -639,6 +639,13 @@ namespace OurWorld.World
             return state;
         }
 
+        private float GetSwimStatSpeedScale()
+        {
+            // Maps _careerSpeedMul (1.00 at Lv.1 up to 1.41 at Lv.10 + Pro Swimsuit) into 1.00..1.24
+            // so 50m Freestyle spans realistic ~24s (max stats + golden strokes) to ~40s (rookie/sloppy).
+            return Mathf.Lerp(1.00f, 1.24f, Mathf.Clamp01((_careerSpeedMul - 1f) / 0.41f));
+        }
+
         public void TriggerPrimaryAction()
         {
             if (_player == null) return;
@@ -658,12 +665,13 @@ namespace OurWorld.World
                 float sweetMin = Mathf.Max(0.54f, 0.62f - _careerTechBonus * 0.25f);
                 float sweetMax = Mathf.Min(0.92f, 0.88f + _careerTechBonus * 0.14f);
                 bool golden = _rhythmCursor >= sweetMin && _rhythmCursor <= sweetMax;
+                float statScale = GetSwimStatSpeedScale();
                 _phase = RacePhase.DivingIn;
                 _diveTimer = 0f;
                 _diveStartPos = new Vector3(_playerX, DeckY, 0f);
-                // Realistic 1.8m..3.0m streamline dive entry
-                _diveEndPos = new Vector3(golden ? -3.45f : -4.45f, WaterBodyY, 0f);
-                _playerSpeed = (golden ? 2.28f : 1.55f) * _careerSpeedMul;
+                // Realistic ~1.0-1.45m streamline dive entry past start wall (-6.2)
+                _diveEndPos = new Vector3(golden ? -4.75f : -5.25f, WaterBodyY, 0f);
+                _playerSpeed = Mathf.Min(2.15f, (golden ? 1.80f : 1.36f) * statScale);
                 _stats.GoldenDiveStart = golden;
                 _player.Humanoid?.SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f);
                 _player.Humanoid?.PlaySportAnim(SportAnimKind.SwimDiveStart, 0.62f);
@@ -684,19 +692,16 @@ namespace OurWorld.World
 
             if (_phase == RacePhase.FlipWindow && !_flipBonusClaimed)
             {
+                // Queue the perfect flip turn — executes cleanly when the swimmer actually reaches the wall
+                // so the full 50m distance is swum without skipping meters!
                 _flipBonusClaimed = true;
                 _stats.PerfectTurns++;
-                _playerSpeed = (_breaststroke ? 1.92f : 2.22f) * _careerSpeedMul;
                 _stamina = Mathf.Min(100f, _stamina + 10f * _careerStaminaRegenMul);
                 _oxygen = Mathf.Min(100f, _oxygen + 24f);
                 _strokesSinceBreath = 0;
                 _inHypoxia = false;
-                _player.Humanoid?.PlaySportAnim(SportAnimKind.SwimFlipTurn, 0.56f);
-                GameFeelAudio.PlayWaterSplash();
-                GameFeelAudio.SpawnBurst(_player.transform.position + Vector3.up * 0.5f, new Color(0.74f, 0.98f, 1.0f), count: 14, spread: 0.65f);
-                _cameraRig?.AddShake(0.11f, 0.14f);
                 SetCallout(L("MÜKEMMEL DÖNÜŞ TAKLASI! (+İtme & O₂)", "PERFECT FLIP TURN! (+Push & O₂)"), new Color(1.0f, 0.86f, 0.22f), 1.35f);
-                ExecuteLapTurn();
+                HudRevision++;
                 return;
             }
 
@@ -727,20 +732,21 @@ namespace OurWorld.World
                     SetCallout(L("NEFESİN TÜKENDİ! İkinci tuşla NEFES AL!", "OUT OF BREATH! Tap Secondary to BREATHE!"), new Color(0.98f, 0.34f, 0.28f), 1.3f);
                 }
 
+                float statScale = GetSwimStatSpeedScale();
                 if (golden && _stamina >= 4f)
                 {
                     _strokeCombo++;
                     _stats.GoldenStrokes++;
                     if (_strokeCombo > _stats.MaxStrokeCombo) _stats.MaxStrokeCombo = _strokeCombo;
                     _stamina = Mathf.Max(0f, _stamina - stamCost);
-                    _strokeEfficiency = Mathf.Min(1.22f, _strokeEfficiency + 0.055f);
+                    _strokeEfficiency = Mathf.Min(1.10f, _strokeEfficiency + 0.035f);
 
                     // Holding breath cleanly for 2-3 strokes gives a subtle hydrodynamic streamline edge
-                    float breathStreamline = (!_inHypoxia && _strokesSinceBreath >= 2 && _strokesSinceBreath <= 4) ? 1.05f : 1.0f;
-                    float hypoxiaPenalty = _inHypoxia ? 0.74f : 1.0f;
-                    float comboBonus = Mathf.Min(0.24f, _strokeCombo * 0.04f);
-                    float baseStroke = _breaststroke ? 1.42f : 1.66f;
-                    _playerSpeed = (baseStroke + comboBonus) * _careerSpeedMul * _strokeEfficiency * breathStreamline * hypoxiaPenalty;
+                    float breathStreamline = (!_inHypoxia && _strokesSinceBreath >= 2 && _strokesSinceBreath <= 4) ? 1.03f : 1.0f;
+                    float hypoxiaPenalty = _inHypoxia ? 0.76f : 1.0f;
+                    float comboBonus = Mathf.Min(0.16f, _strokeCombo * 0.025f);
+                    float baseStroke = _breaststroke ? 1.18f : 1.38f;
+                    _playerSpeed = Mathf.Min(2.22f, (baseStroke + comboBonus) * statScale * _strokeEfficiency * breathStreamline * hypoxiaPenalty);
 
                     GameFeelAudio.PlayWaterSplash();
                     GameFeelAudio.SpawnBurst(_player.transform.position + Vector3.up * 0.65f, new Color(0.72f, 0.96f, 1.0f), count: 8, spread: 0.45f);
@@ -756,9 +762,9 @@ namespace OurWorld.World
                     // Off-rhythm slap: water drag, lower efficiency, higher stamina drain
                     _strokeCombo = 0;
                     _stats.OffRhythmStrokes++;
-                    _strokeEfficiency = Mathf.Max(0.72f, _strokeEfficiency - 0.08f);
+                    _strokeEfficiency = Mathf.Max(0.82f, _strokeEfficiency - 0.06f);
                     _stamina = Mathf.Max(0f, _stamina - stamCost * 1.45f);
-                    _playerSpeed = Mathf.Max(_playerSpeed * 0.92f, (_breaststroke ? 1.05f : 1.18f) * _careerSpeedMul);
+                    _playerSpeed = Mathf.Max(_playerSpeed * 0.92f, (_breaststroke ? 0.92f : 1.04f) * statScale);
                 }
                 HudRevision++;
             }
@@ -896,7 +902,7 @@ namespace OurWorld.World
             if (_phase == RacePhase.DivingIn)
             {
                 _diveTimer += dt;
-                float u = Mathf.Clamp01(_diveTimer / 0.56f);
+                float u = Mathf.Clamp01(_diveTimer / 0.72f);
                 Vector3 pos = Vector3.Lerp(_diveStartPos, _diveEndPos, u);
                 pos.y += Mathf.Sin(u * Mathf.PI) * 1.05f;
                 _playerX = pos.x;
@@ -932,12 +938,13 @@ namespace OurWorld.World
             }
 
             // Distance fatigue slowly trims cruise speed on long events (100m/200m)
+            float statScale = GetSwimStatSpeedScale();
             float lapRatio = Mathf.Clamp01(_playerLap / Mathf.Max(4f, (float)_eventSpec.TotalLaps));
             float fatigueFactor = 1f - lapRatio * (_eventSpec.TotalLaps > 4 ? 0.14f : 0.05f);
-            float cruise = (_breaststroke ? 1.12f : 1.28f) * _careerSpeedMul * fatigueFactor;
-            if (_stamina < 15f) cruise *= 0.78f;
-            if (_inHypoxia) cruise *= 0.76f;
-            _playerSpeed = Mathf.MoveTowards(_playerSpeed, cruise, 0.85f * dt);
+            float cruise = (_breaststroke ? 0.96f : 1.12f) * statScale * fatigueFactor;
+            if (_stamina < 15f) cruise *= 0.80f;
+            if (_inHypoxia) cruise *= 0.78f;
+            _playerSpeed = Mathf.MoveTowards(_playerSpeed, cruise, 0.58f * dt);
 
             _playerX += _playerDir * _playerSpeed * dt;
             float targetYaw = _playerDir > 0 ? 90f : -90f;
@@ -953,26 +960,36 @@ namespace OurWorld.World
                 GameFeelAudio.SpawnBurst(wakePos, new Color(0.78f, 0.97f, 1.0f), count: _playerSpeed > 1.75f ? 6 : 4, spread: 0.34f);
             }
 
-            // Detect approaching East / West pool wall -> generous Flip Turn Window!
+            // Detect approaching East / West pool wall -> Flip Turn Window (executes at wall, never skips distance!)
             float distToWall = _playerDir > 0 ? (LaneMaxX - _playerX) : (_playerX - LaneMinX);
-            if (_playerLap < _eventSpec.TotalLaps - 1 && distToWall <= 1.85f && _phase != RacePhase.FlipWindow)
+            if (_playerLap < _eventSpec.TotalLaps - 1 && distToWall <= 1.65f && _phase != RacePhase.FlipWindow)
             {
                 _phase = RacePhase.FlipWindow;
                 _flipBonusClaimed = false;
                 HudRevision++;
             }
 
-            if (distToWall <= 0.08f)
+            if (distToWall <= 0.12f)
             {
                 _playerX = _playerDir > 0 ? LaneMaxX - 0.1f : LaneMinX + 0.1f;
                 if (_playerLap >= _eventSpec.TotalLaps - 1)
                 {
                     FinishRace();
                 }
+                else if (_flipBonusClaimed)
+                {
+                    // Execute queued perfect flip turn right at the wall!
+                    _playerSpeed = Mathf.Min(2.15f, (_breaststroke ? 1.50f : 1.76f) * statScale);
+                    _player.Humanoid?.PlaySportAnim(SportAnimKind.SwimFlipTurn, 0.56f);
+                    GameFeelAudio.PlayWaterSplash();
+                    GameFeelAudio.SpawnBurst(_player.transform.position + Vector3.up * 0.5f, new Color(0.74f, 0.98f, 1.0f), count: 14, spread: 0.65f);
+                    _cameraRig?.AddShake(0.11f, 0.14f);
+                    ExecuteLapTurn();
+                }
                 else
                 {
                     // Auto-turn if player missed the golden flip-turn window
-                    _playerSpeed = 1.15f * _careerSpeedMul;
+                    _playerSpeed = 1.04f * statScale;
                     _oxygen = Mathf.Min(100f, _oxygen + 14f);
                     _player.Humanoid?.PlaySportAnim(SportAnimKind.SwimFlipTurn, 0.44f);
                     ExecuteLapTurn();

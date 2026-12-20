@@ -62,7 +62,8 @@ namespace OurWorld.World
             float aiBase = playerActive ? diff.AiBaseSpeed : 4.25f;
             float liberoSpd = playerActive ? diff.LiberoSpeed : 4.65f;
             float blockerSpd = playerActive ? diff.BlockerSpeed : 3.25f;
-            float mateSpd = Mathf.Clamp(liberoSpd, 3.85f, 4.55f);
+            // Symmetric teammate speed: Teal AI teammate moves at the same tier-scaled speed as Burgundy!
+            float mateSpd = liberoSpd;
 
             Vector3 catchPos = new Vector3(
                 Mathf.Clamp(flightEnd.x, -halfW + 0.45f, halfW - 0.45f),
@@ -96,12 +97,12 @@ namespace OurWorld.World
                     float playerDistToBall = Vector2.Distance(
                         new Vector2(playerLocalPos.x, playerLocalPos.z),
                         new Vector2(catchPos.x, catchPos.z));
-                    if (playerActive && teamTouches == 0 && playerDistToBall > 2.35f)
+                    if (playerActive && teamTouches == 0 && playerDistToBall > 2.10f)
                     {
                         Teal0Target = catchPos;
                         Teal0Speed = mateSpd;
                     }
-                    else if (playerActive && teamTouches >= 2 && playerDistToBall > 2.65f)
+                    else if (playerActive && teamTouches >= 2 && playerDistToBall > 2.45f)
                     {
                         Teal0Target = catchPos;
                         Teal0Speed = mateSpd;
@@ -110,7 +111,7 @@ namespace OurWorld.World
                     {
                         // Teammate[0] moves to optimal front setting position
                         Teal0Target = new Vector3(Mathf.Clamp(tealRotSign * -1.15f, -2.2f, 2.2f), 0f, -1.95f);
-                        Teal0Speed = 4.2f;
+                        Teal0Speed = aiBase;
                     }
                     Teal1Target = catchPos;
                     Teal1Speed = mateSpd;
@@ -118,12 +119,36 @@ namespace OurWorld.World
             }
             else
             {
-                // Teal is defending: teammate covers open back/mid court opposite player
-                float coverX = playerActive ? Mathf.Clamp(-playerLocalPos.x * 0.65f, -2.6f, 2.6f) : teal0Ready.x;
-                Teal0Target = new Vector3(coverX, 0f, -2.45f);
-                Teal0Speed = 3.5f;
+                // Burgundy has the ball -> Teal is on DEFENSE (symmetric with Burgundy's blocker + libero logic!)
+                bool burgPreparingAttack = teamTouches >= 2;
+                if (burgPreparingAttack)
+                {
+                    float attackerX = flightEnd.x;
+                    if (playerActive && playerLocalPos.z < -3.05f)
+                    {
+                        // Human player is defending back court -> Teal[0] tracks Burgundy attacker at the net to block!
+                        float blockX = Mathf.Clamp(attackerX * 0.88f, -3.15f, 3.15f);
+                        Teal0Target = new Vector3(blockX, 0f, -1.12f);
+                        Teal0Speed = blockerSpd;
+                    }
+                    else
+                    {
+                        // Human player is near the net -> Teal[0] drops into back-row Libero seam defence!
+                        float seamX = Mathf.Clamp(-playerLocalPos.x * 0.72f + (attackerX > 0f ? -0.85f : 0.85f), -3.25f, 3.25f);
+                        float seamZ = -Mathf.Clamp(5.15f + (diff.Tier * 0.12f), 4.65f, 5.95f);
+                        Teal0Target = new Vector3(seamX, 0f, seamZ);
+                        Teal0Speed = liberoSpd;
+                    }
+                }
+                else
+                {
+                    float coverX = playerActive ? Mathf.Clamp(-playerLocalPos.x * 0.65f, -2.6f, 2.6f) : teal0Ready.x;
+                    float coverZ = playerActive && playerLocalPos.z > -3.1f ? -4.75f : -2.15f;
+                    Teal0Target = new Vector3(coverX, 0f, coverZ);
+                    Teal0Speed = liberoSpd * 0.92f;
+                }
                 Teal1Target = teal1Ready;
-                Teal1Speed = 3.4f;
+                Teal1Speed = liberoSpd * 0.88f;
             }
 
             // --- BURGUNDY TEAM TARGETS (Front Blocker [0] + Back-Row Libero [1]) ---

@@ -208,6 +208,7 @@ namespace OurWorld.World
                 _stats = new TennisMatchStats
                 {
                     SetsToWin = _configuredSetsToWin,
+                    GamesPerSet = _configuredGamesPerSet,
                     DifficultyTier = _difficulty.Tier
                 };
                 _careerRecorded = false;
@@ -228,6 +229,7 @@ namespace OurWorld.World
                 _stats = new TennisMatchStats
                 {
                     SetsToWin = 1,
+                    GamesPerSet = 1,
                     DifficultyTier = _difficulty.Tier,
                     TieBreaksPlayed = 1
                 };
@@ -395,6 +397,7 @@ namespace OurWorld.World
             _stats = new TennisMatchStats
             {
                 SetsToWin = _configuredSetsToWin,
+                GamesPerSet = _configuredGamesPerSet,
                 DifficultyTier = _difficulty.Tier
             };
             _careerRecorded = false;

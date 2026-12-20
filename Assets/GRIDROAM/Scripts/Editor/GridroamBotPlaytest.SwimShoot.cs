@@ -123,27 +123,38 @@ namespace OurWorld.EditorTools
                     SwimRaceStats st = swim.GetRaceStats();
                     Note($"FINAL SWIM 50m: Time={st.FinishTimeSeconds:F2}s, Rank=#{st.Placement}, PB={st.IsPersonalBest}, GoldStart={st.GoldenDiveStart}, PerfectTurns={st.PerfectTurns}/{st.TotalTurns}, GoldStrokes={st.GoldenStrokes}, Breaths={st.BreathsTaken}, MinO2={minOxySeen:F0}%, MinStam={minStamSeen:F0}%, Payout=+{st.CareerPayoutTl} TL, XP=+{st.CareerXpEarned}");
 
-                    // Realistic 50m timing check (20s .. 46s game time)
-                    if (st.FinishTimeSeconds < 18f || st.FinishTimeSeconds > 48f)
+                    // Realistic 50m timing check (24s .. 40s game time)
+                    if (st.FinishTimeSeconds < 24f || st.FinishTimeSeconds > 40f)
                     {
-                        Note($"BUG: 50m swim time unrealistic ({st.FinishTimeSeconds:F2}s, expected ~25-40s)");
+                        Note($"BUG: 50m swim time unrealistic ({st.FinishTimeSeconds:F2}s, expected 24-40s)");
                     }
                     else
                     {
-                        Note($"50m swim timing realistic ({st.FinishTimeSeconds:F2}s) ✓");
+                        Note($"50m swim timing realistic ({st.FinishTimeSeconds:F2}s in 24-40s) ✓");
                     }
 
-                    if (d.bestSwim50mFreeSeconds <= 0.1f || d.bestSwim50mSeconds <= 0.1f)
+                    // Single canonical PB field check (bestSwim50mSeconds)
+                    if (d.bestSwim50mSeconds < SportsCareerSimulation.MinValidSwim50mSeconds || d.bestSwim50mSeconds > st.FinishTimeSeconds + 0.05f)
                     {
-                        Note($"BUG: 50m swim PB not saved (bestSwim50mFree={d.bestSwim50mFreeSeconds:F2}, bestSwim50m={d.bestSwim50mSeconds:F2})");
+                        Note($"BUG: 50m swim PB not saved consistently (bestSwim50m={d.bestSwim50mSeconds:F2}s, finish={st.FinishTimeSeconds:F2}s)");
+                    }
+                    else
+                    {
+                        Note($"50m swim PB saved consistently: bestSwim50m={d.bestSwim50mSeconds:F2}s ✓");
                     }
 
                     int moneyAfter = d.money;
                     int xpAfter = d.sportsCareerXp;
                     int swimMatchesAfter = d.swimMatchesPlayed;
+                    int swimDeltaTl = moneyAfter - moneyBefore;
+                    Note($"swim payout check: +{swimDeltaTl} TL (stats={st.CareerPayoutTl} TL, cap={SportsCareerSimulation.ShortEventMinPayoutTl}..{SportsCareerSimulation.ShortEventMaxPayoutTl} TL)");
                     if (moneyAfter <= moneyBefore)
                     {
                         Note($"BUG: swim payout not applied (money {moneyBefore}->{moneyAfter})");
+                    }
+                    else if (swimDeltaTl < SportsCareerSimulation.ShortEventMinPayoutTl || swimDeltaTl > SportsCareerSimulation.ShortEventMaxPayoutTl)
+                    {
+                        Note($"BUG: 50m swim payout out of cap (+{swimDeltaTl} TL, expected {SportsCareerSimulation.ShortEventMinPayoutTl}..{SportsCareerSimulation.ShortEventMaxPayoutTl} TL)");
                     }
                     if (xpAfter <= xpBefore)
                     {
@@ -289,9 +300,15 @@ namespace OurWorld.EditorTools
                     int moneyAfter = d.money;
                     int xpAfter = d.sportsCareerXp;
                     int seriesAfter = d.shootingSeriesCompleted;
+                    int shootDeltaTl = moneyAfter - moneyBefore;
+                    Note($"shooting payout check: +{shootDeltaTl} TL (stats={ss.CareerPayoutTl} TL, cap={SportsCareerSimulation.ShortEventMinPayoutTl}..{SportsCareerSimulation.ShortEventMaxPayoutTl} TL)");
                     if (moneyAfter <= moneyBefore)
                     {
                         Note($"BUG: shooting payout not applied (money {moneyBefore}->{moneyAfter})");
+                    }
+                    else if (shootDeltaTl < SportsCareerSimulation.ShortEventMinPayoutTl || shootDeltaTl > SportsCareerSimulation.ShortEventMaxPayoutTl)
+                    {
+                        Note($"BUG: shooting series payout out of cap (+{shootDeltaTl} TL, expected {SportsCareerSimulation.ShortEventMinPayoutTl}..{SportsCareerSimulation.ShortEventMaxPayoutTl} TL)");
                     }
                     if (xpAfter <= xpBefore)
                     {

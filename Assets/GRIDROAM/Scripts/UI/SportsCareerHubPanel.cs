@@ -364,7 +364,7 @@ namespace OurWorld.UI
             int sGold = d != null ? d.swimGoldMedals : 0;
             int sSilv = d != null ? d.swimSilverMedals : 0;
             int sBrz = d != null ? d.swimBronzeMedals : 0;
-            float pb50 = d != null ? (d.bestSwim50mFreeSeconds > 0.1f ? d.bestSwim50mFreeSeconds : d.bestSwim50mSeconds) : 0f;
+            float pb50 = d != null && d.bestSwim50mSeconds >= SportsCareerSimulation.MinValidSwim50mSeconds ? d.bestSwim50mSeconds : 0f;
             int shLic = d != null ? d.shootingLicenceTier : 0;
             float shPb = d != null ? d.bestShooting25mPrecisionDecimal : 0f;
             string shLicStr = ShootingRangeScoring.GetLicenceLabel(shLic, en);

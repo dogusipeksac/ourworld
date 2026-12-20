@@ -151,9 +151,14 @@ namespace OurWorld.World
     public struct TennisMatchStats
     {
         public int SetsToWin;
+        public int GamesPerSet;
         public int SetsPlayed;
         public int PlayerSetsWon;
         public int OpponentSetsWon;
+
+        public bool IsShortMatch =>
+            (GamesPerSet > 0 && GamesPerSet < 6)
+            || (GamesPerSet == 0 && SetsToWin <= 1 && (PlayerTotalGamesWon + OpponentTotalGamesWon) < 6);
 
         public int Set0PlayerGames, Set0OppGames;
         public int Set1PlayerGames, Set1OppGames;
