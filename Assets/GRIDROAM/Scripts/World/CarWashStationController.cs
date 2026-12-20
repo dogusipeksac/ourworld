@@ -82,6 +82,27 @@ namespace OurWorld.World
         {
             if (_isWashing || player == null) return;
 
+            SedanVehicleController candidate = player.IsDriving && player.CurrentVehicle != null
+                ? player.CurrentVehicle
+                : player.PlayerSedan;
+            if (candidate == null)
+            {
+                player.RaiseStatusMessage(IsEn
+                    ? "Bring your car into the wash bay first!"
+                    : "Önce aracını yıkama peronuna getir!");
+                return;
+            }
+
+            Vector3 carDelta = candidate.transform.position - StationWorldPos;
+            carDelta.y = 0f;
+            if (carDelta.sqrMagnitude > 5.5f * 5.5f)
+            {
+                player.RaiseStatusMessage(IsEn
+                    ? "Drive your car into the wash bay first (too far away)!"
+                    : "Aracını önce yıkama peronuna getir (araç çok uzakta)!");
+                return;
+            }
+
             if (SaveManager.Instance != null && !SaveManager.Instance.TrySpend(WashCostTl))
             {
                 player.RaiseStatusMessage(IsEn
@@ -90,9 +111,7 @@ namespace OurWorld.World
                 return;
             }
 
-            _targetCar = player.IsDriving && player.CurrentVehicle != null
-                ? player.CurrentVehicle
-                : player.PlayerSedan;
+            _targetCar = candidate;
 
             _isWashing = true;
             _washTimer = 0f;
@@ -154,7 +173,23 @@ namespace OurWorld.World
                 _isWashing = false;
                 if (_targetCar != null)
                 {
-                    _targetCar.SparklePolishClean();
+                    Vector3 finishDelta = _targetCar.transform.position - StationWorldPos;
+                    finishDelta.y = 0f;
+                    if (finishDelta.sqrMagnitude <= 6.5f * 6.5f)
+                    {
+                        _targetCar.SparklePolishClean();
+                    }
+                    else
+                    {
+                        if (PlayerModeController.Instance != null)
+                        {
+                            PlayerModeController.Instance.RaiseStatusMessage(IsEn
+                                ? "Car left the wash bay before finishing — polish skipped!"
+                                : "Araç yıkama bitmeden perondan ayrıldı — cila uygulanamadı!");
+                        }
+                        _targetCar = null;
+                        return;
+                    }
                 }
                 if (SaveManager.Instance != null)
                 {

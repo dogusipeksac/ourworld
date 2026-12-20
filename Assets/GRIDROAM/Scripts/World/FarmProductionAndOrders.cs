@@ -496,6 +496,7 @@ namespace OurWorld.World
             float effSeconds = r.Seconds / GetSpeedMultiplier(r.Machine);
             long start = FarmClock.Now;
             for (int i = 0; i < jobs.Count; i++) start = Math.Max(start, jobs[i].finishUtc);
+            if (d.farmMachineJobs == null) d.farmMachineJobs = new List<FarmMachineJobSaveEntry>();
             d.farmMachineJobs.Add(new FarmMachineJobSaveEntry
             {
                 machine = (int)r.Machine,
@@ -701,7 +702,7 @@ namespace OurWorld.World
         public static bool CanDeliver(FarmOrderSaveEntry o)
         {
             SaveData d = Data;
-            if (d == null || !IsActive(o)) return false;
+            if (d == null || !IsActive(o) || o.counts == null || o.counts.Count < o.items.Count) return false;
             for (int i = 0; i < o.items.Count; i++)
             {
                 if (FarmItems.Count(d, (FarmItem)o.items[i]) < o.counts[i]) return false;

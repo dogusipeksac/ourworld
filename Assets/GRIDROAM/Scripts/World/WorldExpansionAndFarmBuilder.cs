@@ -1057,7 +1057,7 @@ namespace OurWorld.World
             BuildRotatingWindmill(_farmRoot, new Vector3(215f, 0f, 0f));
 
             // --- COZY FARM TEA GAZEBO & VINTAGE TRACTOR DECOR ---
-            BuildGazebo(_farmRoot, new Vector3(172f, 0f, -5.0f));
+            BuildGazebo(_farmRoot, new Vector3(189.5f, 0f, -3.5f));
             BuildFarmTractorDecor(_farmRoot, new Vector3(179f, 0f, 3.8f), 210f);
 
             // Handcrafted Anatolian farmstead scenery (LakeScenery-grade batched timber fences, grain silo,
@@ -1734,7 +1734,7 @@ namespace OurWorld.World
 
             // Lakeside Gazebos + Warm Promenade Lanterns + Lush Aydos Pine & Cherry-Blossom Grove!
             BuildGazebo(lakeRoot, new Vector3(-168f, 0f,  15f));
-            BuildGazebo(lakeRoot, new Vector3(-168f, 0f, -15f));
+            BuildGazebo(lakeRoot, new Vector3(-168f, 0f, -25.5f));
             SpawnFarmLantern(lakeRoot, new Vector3(-164.5f, 0f,  11.8f));
             SpawnFarmLantern(lakeRoot, new Vector3(-164.5f, 0f, -11.8f));
             SpawnFarmLantern(lakeRoot, new Vector3(-164.5f, 0f,   3.4f));

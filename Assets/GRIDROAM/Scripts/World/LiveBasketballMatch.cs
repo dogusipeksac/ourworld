@@ -363,7 +363,7 @@ namespace OurWorld.World
                 Vector3 carrierPos = _navy[_handlerIdx].transform.localPosition;
                 Vector3 d = carrierPos - _playerLocalPos;
                 d.y = 0f;
-                if (d.magnitude <= 3.3f)
+                if (d.magnitude <= 2.0f)
                 {
                     _offenseTeam = 0;
                     _handlerIdx = 0;
@@ -896,7 +896,16 @@ namespace OurWorld.World
         private void UpdateBallTransform(float dt)
         {
             _ball.localPosition = _ballPos;
-            _ball.Rotate(Vector3.right * (dt * 240f), Space.Self);
+            if (_phase == 2)
+            {
+                // Real backspin around axis perpendicular to travel direction during shot flight
+                Vector3 spinAxis = _offenseTeam == 0 ? Vector3.left : Vector3.right;
+                _ball.Rotate(spinAxis * (dt * 320f), Space.World);
+            }
+            else if (_phase == 1)
+            {
+                _ball.Rotate(Vector3.right * (dt * 180f), Space.World);
+            }
             if (_ballShadow != null)
             {
                 _ballShadow.localPosition = new Vector3(_ballPos.x, 0.024f, _ballPos.z);

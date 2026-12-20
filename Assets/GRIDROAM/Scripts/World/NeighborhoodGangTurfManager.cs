@@ -622,6 +622,13 @@ namespace OurWorld.World
             // Punching an idle rival lookout immediately ignites a Turf War in their district!
             if (!IsTurfWarActive && !best.IsWarUnit)
             {
+                NpcSpeechBubbleManager.Say(
+                    best.Root.transform,
+                    best.DisplayName,
+                    LocalizationService.IsEnglish
+                        ? "Boys, get over here! Someone's picking a fight on our turf!"
+                        : "Beyler toplanın! Bölgemize çökmeye çalışıyorlar!",
+                    2.8f, NpcBubbleMood.Alert, 1.9f);
                 StartTurfWar(best.TurfIndex);
             }
 

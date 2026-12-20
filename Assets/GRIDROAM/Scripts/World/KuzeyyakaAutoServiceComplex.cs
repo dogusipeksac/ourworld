@@ -435,10 +435,13 @@ namespace OurWorld.World
                 if (torqueT > 0.84f)
                 {
                     job.StrippedBolts++;
-                    job.Satisfaction -= 5f;
-                    SaveManager.Instance?.TrySpend(20);
+                    job.Satisfaction = Mathf.Clamp(job.Satisfaction - 5f, 0f, 100f);
+                    int charged = SaveManager.Instance != null ? Mathf.Min(20, Mathf.Max(0, SaveManager.Instance.Data.money)) : 0;
+                    if (charged > 0) SaveManager.Instance.TrySpend(charged);
                     GameFeelAudio.PlayUiClick();
-                    feedback = IsEn ? "💥 Over-torqued — stripped the thread! New bolt -20 ₺, try again." : "💥 Fazla tork, diş yalama oldu! Yeni cıvata -20 ₺, tekrar dene.";
+                    feedback = IsEn
+                        ? $"💥 Over-torqued — stripped the thread! New bolt -{charged} ₺, try again."
+                        : $"💥 Fazla tork, diş yalama oldu! Yeni cıvata -{charged} ₺, tekrar dene.";
                     OnServiceStateChanged?.Invoke();
                     return false;
                 }
@@ -597,7 +600,7 @@ namespace OurWorld.World
                 case 2: // pressure rinse
                     if (cur == WashZoneState.Dirty) { feedback = IsEn ? $"Foam {zName} first — dry dirt scratches the paint!" : $"Önce köpük sık, kuru kir boyayı çizer!"; return false; }
                     if (cur != WashZoneState.Foamed) { feedback = IsEn ? $"{zName} is already rinsed." : $"{zName} zaten durulandı."; return false; }
-                    if (!job.Scrubbed[zoneIdx]) { feedback = IsEn ? $"Scrub {zName} with the mitt before rinsing." : $"Durulamadan önce {zName} süngerle ov."; return false; }
+                    if (!job.Scrubbed[zoneIdx] && !pro) { feedback = IsEn ? $"Scrub {zName} with the mitt before rinsing." : $"Durulamadan önce {zName} süngerle ov."; return false; }
                     float dwell = now - job.FoamAt[zoneIdx];
                     bool early = dwell < FoamDwellSeconds(pro);
                     bool unscrubbed = job.HeavyMud[zoneIdx] && !job.Scrubbed[zoneIdx] && !pro;
@@ -1277,6 +1280,8 @@ namespace OurWorld.World
             bay.Job = null;
             bay.LiftTargetY = bay.LiftCurrentY = 0f;
             liftPhase = 0f;
+            if (pump != null && pump.isPlaying) pump.Stop();
+            if (chassis != null) chassis.gameObject.SetActive(false);
             pendingRestore[bayIndex] = json;
             bay.State = ServiceBayState.Cooldown;
             bay.StateTimer = 0f;

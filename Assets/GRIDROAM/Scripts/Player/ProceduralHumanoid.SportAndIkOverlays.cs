@@ -63,7 +63,9 @@ namespace OurWorld.Player
             }
 
             // --- Dedicated Full-Body Sports Action Animations (Soccer, Basketball, Volleyball, Celebration) ---
-            if (_sportAnimTimer >= 0f && _sportAnimKind != SportAnimKind.None)
+            if (_sportAnimTimer >= 0f && _sportAnimKind != SportAnimKind.None &&
+                !_isLyingDown && _prayerStage == 0 && _knockdownTimer < 0f &&
+                _vaultTimer < 0f && _dodgeRollTimer < 0f && _slideBlend <= 0.02f)
             {
                 ApplySportAnimOverlay(ref p);
             }
@@ -394,21 +396,45 @@ namespace OurWorld.Player
                     float up = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((sn - 0.74f) / 0.26f));
                     float slide = down * (1f - up);
                     float side = _sportAnimSide;
-                    p.targetHipsPos.y = Mathf.Lerp(p.targetHipsPos.y, 0.20f, slide);
-                    p.targetHipsRot.x = Mathf.Lerp(p.targetHipsRot.x, -34f, slide);
-                    p.targetHipsRot.z = Mathf.Lerp(p.targetHipsRot.z, 30f * side, slide);
-                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 6f, slide);
+                    p.targetHipsPos.y = Mathf.Lerp(p.targetHipsPos.y, 0.31f, slide);
+                    p.targetHipsRot.x = Mathf.Lerp(p.targetHipsRot.x, -32f, slide);
+                    p.targetHipsRot.z = Mathf.Lerp(p.targetHipsRot.z, 26f * side, slide);
+                    p.targetSpineRot.x = Mathf.Lerp(p.targetSpineRot.x, 8f, slide);
                     p.targetSpineRot.z = Mathf.Lerp(p.targetSpineRot.z, -14f * side, slide);
                     p.targetHeadRot.x = Mathf.Lerp(p.targetHeadRot.x, 22f, slide);
-                    p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, new Vector3(-58f, 0f, 4f), slide);
-                    p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, new Vector3(6f, 0f, 0f), slide);
-                    p.targetRAnkleRot = Vector3.Lerp(p.targetRAnkleRot, new Vector3(-12f, 0f, 0f), slide);
-                    p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, new Vector3(-36f, -28f, -34f), slide);
-                    p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, new Vector3(104f, 0f, 0f), slide);
-                    p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, new Vector3(34f, 0f, -38f), slide);
-                    p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, new Vector3(-12f, 0f, 0f), slide);
-                    p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, new Vector3(-52f, 0f, 48f), slide);
-                    p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, new Vector3(-24f, 0f, 0f), slide);
+                    Vector3 leadHip = new Vector3(-58f, 0f, 4f * side);
+                    Vector3 leadKnee = new Vector3(6f, 0f, 0f);
+                    Vector3 leadAnkle = new Vector3(-12f, 0f, 0f);
+                    Vector3 trailHip = new Vector3(-28f, -26f * side, -30f * side);
+                    Vector3 trailKnee = new Vector3(96f, 0f, 0f);
+                    Vector3 trailSh = new Vector3(34f, 0f, -38f * side);
+                    Vector3 trailEl = new Vector3(-12f, 0f, 0f);
+                    Vector3 leadSh = new Vector3(-52f, 0f, 48f * side);
+                    Vector3 leadEl = new Vector3(-24f, 0f, 0f);
+                    if (side >= 0f)
+                    {
+                        p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, leadHip, slide);
+                        p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, leadKnee, slide);
+                        p.targetRAnkleRot = Vector3.Lerp(p.targetRAnkleRot, leadAnkle, slide);
+                        p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, trailHip, slide);
+                        p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, trailKnee, slide);
+                        p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, trailSh, slide);
+                        p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, trailEl, slide);
+                        p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, leadSh, slide);
+                        p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, leadEl, slide);
+                    }
+                    else
+                    {
+                        p.targetLHipRot = Vector3.Lerp(p.targetLHipRot, leadHip, slide);
+                        p.targetLKneeRot = Vector3.Lerp(p.targetLKneeRot, leadKnee, slide);
+                        p.targetLAnkleRot = Vector3.Lerp(p.targetLAnkleRot, leadAnkle, slide);
+                        p.targetRHipRot = Vector3.Lerp(p.targetRHipRot, trailHip, slide);
+                        p.targetRKneeRot = Vector3.Lerp(p.targetRKneeRot, trailKnee, slide);
+                        p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, trailSh, slide);
+                        p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, trailEl, slide);
+                        p.targetLShoulderRot = Vector3.Lerp(p.targetLShoulderRot, leadSh, slide);
+                        p.targetLElbowRot = Vector3.Lerp(p.targetLElbowRot, leadEl, slide);
+                    }
                     break;
                 }
                 case SportAnimKind.SoccerFeint:

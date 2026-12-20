@@ -19,6 +19,7 @@ namespace OurWorld.World
 
         private FarmAnimalKind _kind;
         private string _displayName;
+        private string _animalId;
         private Vector3 _pastureCenter;
         private Vector2 _pastureHalfSize;
         private InteractableTrigger _trigger;
@@ -35,6 +36,9 @@ namespace OurWorld.World
         private Transform _woolCoat;
         private SkeletalClipPlayer _skeletal;
         private Transform _skelHeadBone;
+        private Renderer[] _skelRenderers;
+        private MaterialPropertyBlock _woolMpb;
+        private readonly List<(Renderer r, int slot)> _woolSlots = new List<(Renderer, int)>(4);
         private bool _usingSkeletal;
         private float _curHeadLookYaw;
         private float _curHeadLookPitch;
@@ -182,6 +186,7 @@ namespace OurWorld.World
         {
             _kind = kind;
             _displayName = displayName;
+            _animalId = $"{kind}_{variantSeed}_{displayName}";
             _pastureCenter = pastureCenter;
             _pastureHalfSize = pastureHalfSize;
             _trigger = trigger;
@@ -192,12 +197,21 @@ namespace OurWorld.World
                 FarmAnimalKind.Cow => 36f,
                 _ => 40f
             };
-            _productReady = startReady;
-            _produceTimer = startReady ? 0f : Random.Range(8f, _produceInterval * 0.6f);
+            if (!LoadAnimalSaveState(startReady))
+            {
+                _productReady = startReady;
+                _produceTimer = startReady ? 0f : Random.Range(8f, _produceInterval * 0.6f);
+                SaveAnimalSaveState(persistDisk: false);
+            }
             _animSeed = variantSeed * 1.73f + Random.Range(0f, 6.28f);
             _tailFlickCooldown = Random.Range(2.2f, 5.5f);
 
             BuildProceduralAnimalMesh(kind, variantSeed);
+            if (_kind == FarmAnimalKind.Sheep && _visualRoot != null)
+            {
+                CacheSheepWoolSlots();
+                if (!_productReady) ApplySheepWoolTint(0.85f);
+            }
             float colR = kind == FarmAnimalKind.Cow ? 0.56f : (kind == FarmAnimalKind.Sheep ? 0.38f : 0.20f);
             float colH = kind == FarmAnimalKind.Cow ? 1.45f : (kind == FarmAnimalKind.Sheep ? 0.92f : 0.44f);
             WorldPhysicsSolidifier.EnsureKinematicActorPhysics(gameObject, radius: colR, height: colH, centerY: colH * 0.5f);
@@ -679,12 +693,94 @@ namespace OurWorld.World
             }
         }
 
+        private bool LoadAnimalSaveState(bool defaultStartReady)
+        {
+            SaveData d = FarmEconomyManager.Data;
+            if (d?.farmAnimals == null || string.IsNullOrEmpty(_animalId)) return false;
+            for (int i = 0; i < d.farmAnimals.Count; i++)
+            {
+                FarmAnimalSaveEntry e = d.farmAnimals[i];
+                if (e == null || e.id != _animalId) continue;
+                _isWellFed = e.isWellFed;
+                long nowTicks = System.DateTime.UtcNow.Ticks;
+                if (e.nextReadyUtc <= nowTicks)
+                {
+                    _productReady = true;
+                    _produceTimer = 0f;
+                }
+                else
+                {
+                    _productReady = false;
+                    float rem = (float)((e.nextReadyUtc - nowTicks) / (double)System.TimeSpan.TicksPerSecond);
+                    _produceTimer = Mathf.Clamp(rem, 0.5f, _produceInterval);
+                }
+                return true;
+            }
+            return false;
+        }
+
+        private void SaveAnimalSaveState(bool persistDisk)
+        {
+            SaveData d = FarmEconomyManager.Data;
+            if (d == null || string.IsNullOrEmpty(_animalId)) return;
+            if (d.farmAnimals == null) d.farmAnimals = new List<FarmAnimalSaveEntry>();
+            long readyUtc = _productReady
+                ? System.DateTime.UtcNow.Ticks
+                : System.DateTime.UtcNow.Ticks + (long)(Mathf.Max(0f, _produceTimer) * System.TimeSpan.TicksPerSecond);
+            FarmAnimalSaveEntry entry = null;
+            for (int i = 0; i < d.farmAnimals.Count; i++)
+            {
+                if (d.farmAnimals[i] != null && d.farmAnimals[i].id == _animalId)
+                {
+                    entry = d.farmAnimals[i];
+                    break;
+                }
+            }
+            if (entry == null)
+            {
+                entry = new FarmAnimalSaveEntry { id = _animalId };
+                d.farmAnimals.Add(entry);
+            }
+            entry.nextReadyUtc = readyUtc;
+            entry.isWellFed = _isWellFed;
+            if (persistDisk) SaveManager.Instance?.Save();
+        }
+
+        private void CacheSheepWoolSlots()
+        {
+            _woolSlots.Clear();
+            if (_visualRoot == null) return;
+            Renderer[] rends = _visualRoot.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rends.Length; i++)
+            {
+                Material[] mats = rends[i].sharedMaterials;
+                for (int s = 0; s < mats.Length; s++)
+                {
+                    if (mats[s] != null && mats[s].name.IndexOf("SheepWool", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        _woolSlots.Add((rends[i], s));
+                    }
+                }
+            }
+            if (_woolMpb == null) _woolMpb = new MaterialPropertyBlock();
+        }
+
         private void LateUpdate()
         {
             if (_isFarCulled) return;
             // Additive living head look-at layered smoothly on top of skeletal animation!
             if (_usingSkeletal && _skelHeadBone != null)
             {
+                // Animator uses CullUpdateTransforms; skip Rotate when off-camera so rotation never accumulates.
+                bool anyVisible = false;
+                if (_skelRenderers != null)
+                {
+                    for (int i = 0; i < _skelRenderers.Length; i++)
+                    {
+                        if (_skelRenderers[i] != null && _skelRenderers[i].isVisible) { anyVisible = true; break; }
+                    }
+                }
+                if (!anyVisible) return;
                 if (Mathf.Abs(_curHeadLookYaw) > 0.5f)
                 {
                     _skelHeadBone.Rotate(transform.up, _curHeadLookYaw, Space.World);
@@ -719,7 +815,20 @@ namespace OurWorld.World
             if (_kind != FarmAnimalKind.Sheep || _visualRoot == null) return;
             _shearVisualBlend = Mathf.Clamp01(sheared01);
             Color woolCol = Color.Lerp(new Color(0.96f, 0.94f, 0.89f), new Color(0.82f, 0.74f, 0.62f), _shearVisualBlend);
-            OurWorldModelLibrary.TintMaterialByKeyword(_visualRoot.gameObject, "SheepWool", woolCol);
+            if (_woolSlots.Count == 0) CacheSheepWoolSlots();
+            if (_woolSlots.Count > 0)
+            {
+                if (_woolMpb == null) _woolMpb = new MaterialPropertyBlock();
+                for (int i = 0; i < _woolSlots.Count; i++)
+                {
+                    var (r, slot) = _woolSlots[i];
+                    if (r == null) continue;
+                    r.GetPropertyBlock(_woolMpb, slot);
+                    _woolMpb.SetColor("_BaseColor", woolCol);
+                    _woolMpb.SetColor("_Color", woolCol);
+                    r.SetPropertyBlock(_woolMpb, slot);
+                }
+            }
         }
 
         public void Interact(PlayerModeController mode)
@@ -749,6 +858,7 @@ namespace OurWorld.World
                             _isWellFed = false;
                             _productReady = false;
                             _produceTimer = _produceInterval;
+                            SaveAnimalSaveState(persistDisk: false);
                             FarmEconomyManager.AddAnimalProduct(_kind, qty);
                             RefreshReadyVisualsAndPrompt();
 
@@ -790,6 +900,7 @@ namespace OurWorld.World
                             _isWellFed = false;
                             _productReady = false;
                             _produceTimer = _produceInterval;
+                            SaveAnimalSaveState(persistDisk: false);
                             FarmEconomyManager.AddAnimalProduct(_kind, qty);
                             RefreshReadyVisualsAndPrompt();
 
@@ -823,6 +934,7 @@ namespace OurWorld.World
                             _productReady = false;
                             _produceTimer = _produceInterval;
                             ApplySheepWoolTint(1f);
+                            SaveAnimalSaveState(persistDisk: false);
                             FarmEconomyManager.AddAnimalProduct(_kind, qty);
                             RefreshReadyVisualsAndPrompt();
 
@@ -870,6 +982,7 @@ namespace OurWorld.World
                             _isWellFed = true;
                             usedFeed = true;
                             _produceTimer = Mathf.Max(1.5f, _produceTimer * 0.35f);
+                            SaveAnimalSaveState(persistDisk: false);
                             FarmEconomyManager.AddFarmXp(6);
                             SaveManager.Instance?.Save();
                             FarmEconomyManager.RaiseFarmDataChanged();
@@ -1006,6 +1119,7 @@ namespace OurWorld.World
                 if (_usingSkeletal)
                 {
                     _skelHeadBone = _skeletal.FindBone("Head", "Neck3", "Neck");
+                    _skelRenderers = fbx.GetComponentsInChildren<Renderer>(true);
                 }
                 else
                 {

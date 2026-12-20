@@ -422,14 +422,19 @@ namespace OurWorld.World
             var mpb = new MaterialPropertyBlock();
             foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
             {
-                if (r == null || r.sharedMaterial == null) continue;
-                string n = r.sharedMaterial.name;
-                if (n.IndexOf("Paint", System.StringComparison.OrdinalIgnoreCase) < 0 &&
-                    n.IndexOf("Body", System.StringComparison.OrdinalIgnoreCase) < 0) continue;
-                r.GetPropertyBlock(mpb);
-                mpb.SetColor("_BaseColor", paint);
-                mpb.SetColor("_Color", paint);
-                r.SetPropertyBlock(mpb);
+                if (r == null) continue;
+                Material[] mats = r.sharedMaterials;
+                for (int s = 0; s < mats.Length; s++)
+                {
+                    if (mats[s] == null) continue;
+                    string n = mats[s].name;
+                    if (n.IndexOf("Paint", System.StringComparison.OrdinalIgnoreCase) < 0 &&
+                        n.IndexOf("Body", System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    r.GetPropertyBlock(mpb, s);
+                    mpb.SetColor("_BaseColor", paint);
+                    mpb.SetColor("_Color", paint);
+                    r.SetPropertyBlock(mpb, s);
+                }
             }
         }
 
@@ -809,13 +814,14 @@ namespace OurWorld.World
         private void ApplyPenalty(int amount)
         {
             if (amount <= 0) return;
+            int take = 0;
             SaveManager sm = SaveManager.Instance;
             if (sm != null)
             {
-                int take = Mathf.Min(amount, Mathf.Max(0, sm.Data.money));
+                take = Mathf.Min(amount, Mathf.Max(0, sm.Data.money));
                 if (take > 0) sm.TrySpend(take);
             }
-            _shiftPenalties += amount;
+            _shiftPenalties += take;
         }
 
         private void RefreshHud(ValetCar parking, ValetCar delivering)
@@ -844,13 +850,19 @@ namespace OurWorld.World
     public sealed class ValetImpactProbe : MonoBehaviour
     {
         public float ImpactScore { get; private set; }
+        private float _lastHitTime = -10f;
 
         private void OnCollisionEnter(Collision c)
         {
             if (c == null || c.contactCount == 0) return;
+            if (Time.time - _lastHitTime < 0.35f) return;
             if (c.GetContact(0).normal.y > 0.6f) return; // landing on the ground isn't a crash
             float v = c.relativeVelocity.magnitude;
-            if (v > 2.2f) ImpactScore += v;
+            if (v > 2.2f)
+            {
+                ImpactScore += v;
+                _lastHitTime = Time.time;
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 using System.Collections;
 using OurWorld.Core;
+using OurWorld.World;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -21,7 +22,7 @@ namespace OurWorld.Player
     /// 3) Raises the bottle / tea glass / ice-cream cone / snack to the mouth with realistic
     ///    sipping or biting animations (while allowing the player to walk freely once grabbed!).
     /// </summary>
-    [DefaultExecutionOrder(200)]
+    [DefaultExecutionOrder(250)]
     public class PlayerConsumeAnimator : MonoBehaviour
     {
         private static PlayerConsumeAnimator _activeInstance;
@@ -644,11 +645,29 @@ namespace OurWorld.Player
 
         private void SyncHeldPropToPalm()
         {
-            if (_heldProp == null || _foot == null || _foot.Humanoid == null || _foot.Humanoid.RightForearm == null) return;
+            if (_heldProp == null || _foot == null || _foot.Humanoid == null) return;
+            bool hideProp = _foot.IsSwimming ||
+                            (CarryableProp.CurrentlyHeld != null && CarryableProp.CurrentlyHeld.UsesRig(_foot.Humanoid)) ||
+                            StreetCatController.ActivePet != null;
+            if (_heldProp.activeSelf == hideProp) _heldProp.SetActive(!hideProp);
+            if (hideProp) return;
 
-            // RightForearm pivot is at the elbow; palm sits -0.305 m along bone -Y.
-            // Orient in world space relative to the character (upright +Y) so bone rotation never flips props sideways/upside-down!
-            Vector3 palmWorld = _foot.Humanoid.RightForearm.TransformPoint(new Vector3(0f, -0.305f, 0f));
+            MixamoPoseRetargeter retarget = _foot.Humanoid.GetComponent<MixamoPoseRetargeter>();
+            Transform mixR = retarget != null && retarget.isActiveAndEnabled ? retarget.MixamoRightHand : null;
+            Vector3 palmWorld;
+            if (mixR != null)
+            {
+                palmWorld = mixR.position;
+            }
+            else if (_foot.Humanoid.RightForearm != null)
+            {
+                // RightForearm pivot is at the elbow; palm sits -0.305 m along bone -Y.
+                palmWorld = _foot.Humanoid.RightForearm.TransformPoint(new Vector3(0f, -0.305f, 0f));
+            }
+            else
+            {
+                return;
+            }
             bool isDrink = _heldKind == ConsumeAnimKind.DrinkWater || _heldKind == ConsumeAnimKind.DrinkHotCup;
             float tiltX = isDrink ? Mathf.Lerp(0f, -58f, _sipTiltPhase) : Mathf.Lerp(0f, -20f, _sipTiltPhase);
             _heldProp.transform.position = palmWorld - Vector3.up * (0.045f + _putAwayProgress * 0.04f) + _foot.transform.forward * 0.025f;

@@ -117,6 +117,8 @@ namespace OurWorld.World
             }
         }
 
+        private static readonly Material[] _neonMatCache = new Material[8];
+
         private static void ApplyNeon(Transform carRoot, int neonIdx)
         {
             const string neonRootName = "PlayerCustomUnderglow";
@@ -127,12 +129,17 @@ namespace OurWorld.World
                 return;
             }
 
-            Color col = NeonColors[neonIdx];
-            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            Material neonMat = new Material(sh) { name = "MAT_PlayerCustomNeon", color = col };
-            if (neonMat.HasProperty("_BaseColor")) neonMat.SetColor("_BaseColor", col);
-            neonMat.EnableKeyword("_EMISSION");
-            neonMat.SetColor("_EmissionColor", col * 2.4f);
+            Material neonMat = neonIdx < _neonMatCache.Length ? _neonMatCache[neonIdx] : null;
+            if (neonMat == null)
+            {
+                Color col = NeonColors[neonIdx];
+                Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                neonMat = new Material(sh) { name = $"MAT_PlayerCustomNeon_{neonIdx}", color = col };
+                if (neonMat.HasProperty("_BaseColor")) neonMat.SetColor("_BaseColor", col);
+                neonMat.EnableKeyword("_EMISSION");
+                neonMat.SetColor("_EmissionColor", col * 2.4f);
+                if (neonIdx < _neonMatCache.Length) _neonMatCache[neonIdx] = neonMat;
+            }
 
             if (existing == null)
             {
@@ -175,6 +182,13 @@ namespace OurWorld.World
 
         private static void ApplyLoweredStance(Transform carRoot, bool lowered)
         {
+            // Delegate to SedanVehicleController so stance drop has one source of truth (no double -15.4 cm drop).
+            var sedan = carRoot.GetComponent<OurWorld.Vehicle.SedanVehicleController>();
+            if (sedan != null && SaveManager.Instance != null && SaveManager.Instance.Data != null)
+            {
+                sedan.ApplyTuningFromSave(SaveManager.Instance.Data);
+                return;
+            }
             Transform modelTf = FindVisualModelChild(carRoot);
             if (modelTf == null) return;
 

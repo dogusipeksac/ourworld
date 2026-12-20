@@ -2,6 +2,7 @@ using System;
 using OurWorld.Core;
 using OurWorld.Player;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -122,6 +123,11 @@ namespace OurWorld.World
 
         private Material _bobberMat;
 
+        private void OnDisable()
+        {
+            _reelButtonHeld = false;
+        }
+
         private void OnDestroy()
         {
             if (IsFishing) StopFishing();
@@ -132,6 +138,7 @@ namespace OurWorld.World
         public void BeginFishing(PlayerModeController player)
         {
             if (player == null || IsFishing) return;
+            if (LakeBoatingManager.Instance != null && LakeBoatingManager.Instance.IsBoating) return;
             CarryableProp.DropHeldPropIfAny();
             StreetCatController.CancelActivePet();
             _activePlayer = player;
@@ -821,6 +828,16 @@ namespace OurWorld.World
                     GameFeelAudio.PlayUiClick();
                 }
             });
+            EventTrigger reelTrig = rGo.AddComponent<EventTrigger>();
+            EventTrigger.Entry downEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+            downEntry.callback.AddListener(_ => { if (_phase == FishingPhase.BiteReeling) _reelButtonHeld = true; });
+            reelTrig.triggers.Add(downEntry);
+            EventTrigger.Entry upEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
+            upEntry.callback.AddListener(_ => _reelButtonHeld = false);
+            reelTrig.triggers.Add(upEntry);
+            EventTrigger.Entry exitEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exitEntry.callback.AddListener(_ => _reelButtonHeld = false);
+            reelTrig.triggers.Add(exitEntry);
             _reelBtnLabel = MakeText(rGo.transform, font, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 28, Color.white, TextAnchor.MiddleCenter);
 
             // Exit Fishing button
@@ -834,7 +851,8 @@ namespace OurWorld.World
             ert.sizeDelta = new Vector2(210f, 82f);
             eGo.GetComponent<Image>().color = new Color(0.70f, 0.24f, 0.24f, 0.95f);
             eGo.GetComponent<Button>().onClick.AddListener(StopFishing);
-            MakeText(eGo.transform, font, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 24, Color.white, TextAnchor.MiddleCenter).text = "ÇIKIŞ";
+            bool fishEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
+            MakeText(eGo.transform, font, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 24, Color.white, TextAnchor.MiddleCenter).text = fishEn ? "EXIT" : "ÇIKIŞ";
 
             _hudCard.SetActive(false);
         }

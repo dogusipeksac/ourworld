@@ -327,6 +327,7 @@ namespace OurWorld.World
             }
             if (_cam != null)
             {
+                _cam.SetAimSway(0f, 0f);
                 if (_player != null) _cam.SetTarget(_player.transform, drivingMode: false, snapBehindTarget: true);
                 _cam.SetAimCameraOverride(false, Vector3.zero, 4.6f, 58f);
                 _cam.SnapBehindTargetImmediate();
@@ -354,21 +355,31 @@ namespace OurWorld.World
         public void RequestExitArena()
         {
             if (_player == null) return;
+            Vector3 retPos = ReturnPosition;
+            // Safety: never drop the player underground below the island slab on arena exit!
+            if (retPos.y < 0.05f) retPos.y = 0.14f;
+            if (Physics.Raycast(new Vector3(retPos.x, retPos.y + 8f, retPos.z), Vector3.down, out RaycastHit hit, 16f, ~0, QueryTriggerInteraction.Ignore)
+                && hit.point.y >= -0.2f && hit.point.y <= retPos.y + 1.5f)
+            {
+                retPos.y = Mathf.Max(0.14f, hit.point.y + 0.08f);
+            }
+            Quaternion retRot = ReturnRotation;
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null && mode.CurrentMode == ControlMode.ArenaSport)
             {
-                Vector3 retPos = ReturnPosition;
-                Quaternion retRot = ReturnRotation;
                 mode.SetOnFootMode(snapCamera: true);
                 if (mode.FootController != null) mode.FootController.TeleportTo(retPos, retRot);
             }
             else
             {
-                Vector3 retPos = ReturnPosition;
-                Quaternion retRot = ReturnRotation;
                 PlayerFootController p = _player;
                 EndPlayerMatch();
                 if (p != null) p.TeleportTo(retPos, retRot);
+            }
+            if (_cam != null)
+            {
+                _cam.SetAimCameraOverride(false, Vector3.zero, 4.6f, 58f);
+                _cam.SnapBehindTargetImmediate();
             }
         }
 
@@ -892,7 +903,7 @@ namespace OurWorld.World
                     TacticalBot b = _bots[i];
                     if (b == null || !b.Alive || b.Team == TacticalTeam.Blue) continue;
                     float dist = Vector3.Distance(b.EyeWorld, worldPos);
-                    if (dist <= 13.5f)
+                    if (dist <= 13.5f && HasClearExplosionLine(worldPos + Vector3.up * 0.25f, b.EyeWorld))
                     {
                         b.ApplyFlashBlind(Mathf.Lerp(3.8f, 1.6f, dist / 13.5f));
                         b.MarkSpotted(3.5f);
@@ -921,7 +932,7 @@ namespace OurWorld.World
                 TacticalBot b = _bots[i];
                 if (b == null || !b.Alive || b.Team == TacticalTeam.Blue) continue;
                 float dist = Vector3.Distance(b.ChestWorld, worldPos);
-                if (dist <= 8.5f)
+                if (dist <= 8.5f && HasClearExplosionLine(worldPos + Vector3.up * 0.25f, b.ChestWorld))
                 {
                     float dmg = Mathf.Lerp(95f, 22f, dist / 8.5f);
                     b.TakeDamage(dmg, false, worldPos, null, fromPlayer: true, isExplosive: true);
@@ -929,6 +940,18 @@ namespace OurWorld.World
                 }
             }
             if (anyHit) _hud?.ShowHitmarker(true);
+        }
+
+        private static bool HasClearExplosionLine(Vector3 from, Vector3 to)
+        {
+            Vector3 d = to - from;
+            float dist = d.magnitude;
+            if (dist < 0.05f) return true;
+            if (Physics.Raycast(from, d / dist, out RaycastHit hit, dist, ~0, QueryTriggerInteraction.Ignore))
+            {
+                return hit.collider == null || hit.collider.GetComponentInParent<TacticalBot>() != null;
+            }
+            return true;
         }
 
         // ================================================================ C4 Bomb System
@@ -990,7 +1013,7 @@ namespace OurWorld.World
             }
 
             SpawnBombVisual(BombWorldPos);
-            Banner = L($"C4 {BombSiteLabel} BÖLGESİNE KURULDU! ({planterName}) · 30 sn", $"C4 PLANTED AT SITE {BombSiteLabel}! ({planterName}) · 30s");
+            Banner = L($"C4 {BombSiteLabel} BÖLGESİNE KURULDU! ({planterName}) · {BombFuseTime:0} sn", $"C4 PLANTED AT SITE {BombSiteLabel}! ({planterName}) · {BombFuseTime:0}s");
             AddFeed(L($"[C4] {planterName} → {BombSiteLabel} Bölgesi", $"[C4] {planterName} → Site {BombSiteLabel}"));
             GameFeelAudio.PlayBombBeep(1.15f, 0.55f);
             HudRevision++;
@@ -1118,7 +1141,8 @@ namespace OurWorld.World
         private void Update()
         {
             if (_player == null) return;
-            float dt = Time.deltaTime;
+            if (MainMenuController.IsMenuActive) return;
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (dt <= 0f) return;
 
             HandleKeys();
@@ -1345,8 +1369,8 @@ namespace OurWorld.World
             }
 
             Vector3 local = transform.InverseTransformPoint(pos);
-            local.x = Mathf.Clamp(local.x, -30.2f, 30.2f);
-            local.z = Mathf.Clamp(local.z, -25.2f, 25.2f);
+            local.x = Mathf.Clamp(local.x, -(TacticalArenaMap.HalfWidth - 1.2f), TacticalArenaMap.HalfWidth - 1.2f);
+            local.z = Mathf.Clamp(local.z, -(TacticalArenaMap.HalfDepth - 1.2f), TacticalArenaMap.HalfDepth - 1.2f);
             float floorY = TacticalArenaMap.SampleFloorLocalY(local);
             local.y = floorY + _jumpOffsetY + 0.02f;
             pos = W(local);
@@ -1604,7 +1628,8 @@ namespace OurWorld.World
             if (Physics.Raycast(aim.origin + aim.direction * skip, aim.direction, out RaycastHit hit, 75f, ~0, QueryTriggerInteraction.Ignore))
             {
                 TacticalBot b = hit.collider != null ? hit.collider.GetComponentInParent<TacticalBot>() : null;
-                if (b != null && b.Alive && b.Team == TacticalTeam.Red)
+                if (b != null && b.Alive && b.Team == TacticalTeam.Red &&
+                    !TacticalSmokeCloud.BlocksLineOfSight(aim.origin, b.ChestWorld))
                 {
                     CrosshairOnEnemy = true;
                 }
@@ -1648,7 +1673,7 @@ namespace OurWorld.World
             {
                 TacticalBot b = _bots[i];
                 if (b == null || !b.Alive || b.Team != TacticalTeam.Red) continue;
-                Vector3 headPt = b.transform.position + Vector3.up * 1.56f;
+                Vector3 headPt = b.transform.position + Vector3.up * (b.IsCrouching ? 1.12f : 1.56f);
                 Vector3 chestPt = b.ChestWorld;
                 for (int k = 0; k < 2; k++)
                 {

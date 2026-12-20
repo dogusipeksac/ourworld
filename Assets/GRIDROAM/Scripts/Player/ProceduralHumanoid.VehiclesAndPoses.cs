@@ -450,6 +450,8 @@ namespace OurWorld.Player
                 _cycleFootPeg = 1f;
                 _cycleSteerNorm = 0f;
                 _cycleAccelLean = 0f;
+                _cycleSmoothedSteer = 0f;
+                _cycleSmoothedAccel = 0f;
             }
         }
 

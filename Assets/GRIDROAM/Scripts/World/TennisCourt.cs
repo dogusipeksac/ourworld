@@ -370,6 +370,7 @@ namespace OurWorld.World
                 _player.Humanoid?.SetLookAtPoint(false, Vector3.zero);
                 _player.Humanoid?.SetTennisLeftHand(null);
                 _player.Humanoid?.SetTennisRacket(null);
+                _player.Humanoid?.SetLocomotion(0f, true, 0f);
                 if (_player.Humanoid != null) _player.Humanoid.SportLocomotion = false;
                 _player.SetSeatedState(false);
             }
@@ -428,7 +429,11 @@ namespace OurWorld.World
 
         private string FormatTennisScore()
         {
-            if (_points >= 3 && _opponentPoints >= 3)
+            if ((_points >= 4 || _opponentPoints >= 4) && Mathf.Abs(_points - _opponentPoints) >= 2)
+            {
+                return _points > _opponentPoints ? L("OYUN DENİZ", "GAME DENİZ") : L("OYUN RAKİP", "GAME RIVAL");
+            }
+            else if (_points >= 3 && _opponentPoints >= 3)
             {
                 if (_points == _opponentPoints) return "40 - 40 (Berabere)";
                 return _points > _opponentPoints ? "AV - 40 (Avantaj Sen)" : "40 - AV (Avantaj Rakip)";
@@ -1029,7 +1034,9 @@ namespace OurWorld.World
             }
 
             bool toPlayer = _phase == Phase.ToPlayer;
-            float targetX = _flight.End.x + (toPlayer ? -ContactSide : ContactSide);
+            // Pick contact side naturally based on player's side relative to ball so backhand actually fires!
+            float sideRef = toPlayer ? (PlayerX >= _flight.End.x ? 1f : -1f) : (_opponent.transform.localPosition.x >= _flight.End.x ? 1f : -1f);
+            float targetX = _flight.End.x + sideRef * ContactSide;
 
             if (toPlayer)
             {
@@ -1457,7 +1464,11 @@ namespace OurWorld.World
         {
             if (_courtScoreboard == null) return;
             string scoreLine;
-            if (_points >= 3 && _opponentPoints >= 3)
+            if ((_points >= 4 || _opponentPoints >= 4) && Mathf.Abs(_points - _opponentPoints) >= 2)
+            {
+                scoreLine = _points > _opponentPoints ? L("OYUN DENİZ", "GAME DENİZ") : L("OYUN RAKİP", "GAME RIVAL");
+            }
+            else if (_points >= 3 && _opponentPoints >= 3)
             {
                 if (_points == _opponentPoints) scoreLine = L("BERABERE", "DEUCE");
                 else if (_points > _opponentPoints) scoreLine = L("AVANTAJ DENİZ", "ADV DENİZ");

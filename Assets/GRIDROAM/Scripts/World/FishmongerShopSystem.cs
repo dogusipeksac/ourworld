@@ -111,7 +111,9 @@ namespace OurWorld.World
 
         private void Start()
         {
+            LoadShopStateFromSave();
             BuildPhysicalFishShop();
+            if (_stockFishCount > 0) RebuildIcedFishDisplay();
             if (PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.OnInteracted += HandleInteracted;
@@ -119,8 +121,30 @@ namespace OurWorld.World
             }
         }
 
+        private void LoadShopStateFromSave()
+        {
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            if (d == null) return;
+            _stockFishCount = Mathf.Max(0, d.fishShopStockCount);
+            _stockTotalRetailValue = Mathf.Max(0, d.fishShopStockRetailValue);
+            _pendingEarnings = Mathf.Max(0, d.fishShopPendingEarnings);
+            _totalSoldToCustomers = Mathf.Max(0, d.fishShopTotalSold);
+        }
+
+        private void SaveShopStateToSave(bool persistDisk)
+        {
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            if (d == null) return;
+            d.fishShopStockCount = Mathf.Max(0, _stockFishCount);
+            d.fishShopStockRetailValue = Mathf.Max(0, _stockTotalRetailValue);
+            d.fishShopPendingEarnings = Mathf.Max(0, _pendingEarnings);
+            d.fishShopTotalSold = Mathf.Max(0, _totalSoldToCustomers);
+            if (persistDisk) SaveManager.Instance.Save();
+        }
+
         private void OnDestroy()
         {
+            SaveShopStateToSave(persistDisk: true);
             if (_subscribed && PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.OnInteracted -= HandleInteracted;
@@ -128,6 +152,7 @@ namespace OurWorld.World
             if (_isUiOpen && PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.SetModalLock(this, false);
+                PlayerModeController.Instance.FootController?.SetMovementEnabled(true);
             }
             for (int i = 0; i < _mats.Count; i++)
             {
@@ -375,7 +400,7 @@ namespace OurWorld.World
             Vector3 dir = delta / dist;
             float speed = 1.65f;
             cur += dir * Mathf.Min(dist, speed * dt);
-            cur.y = 0.06f;
+            cur.y = 0.11f;
             _activeCustomer.transform.position = cur;
             _activeCustomer.transform.rotation = Quaternion.Slerp(_activeCustomer.transform.rotation, Quaternion.LookRotation(dir, Vector3.up), dt * 6f);
             _activeCustomer.SetLocomotion(0.55f, true, 0f);
@@ -391,6 +416,7 @@ namespace OurWorld.World
             _stockTotalRetailValue = Mathf.Max(0, _stockTotalRetailValue - unitRetail);
             _pendingEarnings += unitRetail;
             _totalSoldToCustomers++;
+            SaveShopStateToSave(persistDisk: true);
 
             RebuildIcedFishDisplay();
 
@@ -432,10 +458,10 @@ namespace OurWorld.World
 
             d.invFishCount = 0;
             d.invFishTotalValue = 0;
-            SaveManager.Instance.Save();
 
             _stockFishCount += count;
             _stockTotalRetailValue += retailVal;
+            SaveShopStateToSave(persistDisk: true);
             _nextCustomerTimer = Mathf.Min(_nextCustomerTimer, 2.2f);
             RebuildIcedFishDisplay();
             GameFeelAudio.PlayCoinChime();
@@ -457,6 +483,7 @@ namespace OurWorld.World
 
             d.invFishCount = 0;
             d.invFishTotalValue = 0;
+            d.fishTotalRevenue += baseVal;
             SaveManager.Instance.AddMoney(baseVal);
             NeighborhoodReputation.AddReputation(count * 4);
             GameFeelAudio.PlayMilestoneFanfare();
@@ -473,6 +500,9 @@ namespace OurWorld.World
             if (_pendingEarnings <= 0) return;
             int payout = _pendingEarnings;
             _pendingEarnings = 0;
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            if (d != null) d.fishTotalRevenue += payout;
+            SaveShopStateToSave(persistDisk: false);
 
             SaveManager.Instance?.AddMoney(payout);
             NeighborhoodReputation.AddReputation(Mathf.Clamp(payout / 15, 5, 40));

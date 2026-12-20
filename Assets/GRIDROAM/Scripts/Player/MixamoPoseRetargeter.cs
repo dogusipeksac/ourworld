@@ -46,6 +46,12 @@ namespace OurWorld.Player
         public Transform MixamoLeftHand => _lHand;
         public Transform MixamoHead => _head;
 
+        private void OnDisable()
+        {
+            _upperBlend = 0f;
+            _lowerBlend = 0f;
+        }
+
         public static MixamoPoseRetargeter Attach(GameObject host, ProceduralHumanoid hum, Animator anim, Transform mixRoot, bool animatorHandlesCrouchAndRoll)
         {
             if (host == null || hum == null || anim == null || !anim.isHuman) return null;

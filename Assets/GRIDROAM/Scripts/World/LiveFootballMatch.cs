@@ -265,6 +265,12 @@ namespace OurWorld.World
             _passCharge = 0f;
             _pendingKickActive = false;
             _pendingKickTimer = 0f;
+            _goalResetTimer = 0f;
+            _blueStunTimer = 0f;
+            _wallPassRunTimer = 0f;
+            _dashBoostTimer = 0f;
+            _slideCooldown = 0f;
+            _feintCooldown = 0f;
             _slideTimer = 0f;
             _slideRecoveryTimer = 0f;
             _slideCooldown = 0f;
@@ -326,6 +332,12 @@ namespace OurWorld.World
             _isChargingPass = false;
             _pendingKickActive = false;
             _pendingKickTimer = 0f;
+            _goalResetTimer = 0f;
+            _blueStunTimer = 0f;
+            _wallPassRunTimer = 0f;
+            _dashBoostTimer = 0f;
+            _slideCooldown = 0f;
+            _feintCooldown = 0f;
 
             if (_red != null && _red.Length > 1 && _red[1] != null)
             {
@@ -837,6 +849,12 @@ namespace OurWorld.World
             _passCharge = 0f;
             _pendingKickActive = false;
             _pendingKickTimer = 0f;
+            _goalResetTimer = 0f;
+            _blueStunTimer = 0f;
+            _wallPassRunTimer = 0f;
+            _dashBoostTimer = 0f;
+            _slideCooldown = 0f;
+            _feintCooldown = 0f;
             _slideTimer = 0f;
             _slideRecoveryTimer = 0f;
             _blueGkDiving = false;
@@ -1091,13 +1109,14 @@ namespace OurWorld.World
                     }
                 }
 
-                // Bounce off sideline/endline boards
+                // Bounce off sideline/endline boards (skip endline bounce when inside the open goal mouth!)
                 if (Mathf.Abs(_ballPos.x) > HalfW - BallRadius)
                 {
                     _ballPos.x = Mathf.Sign(_ballPos.x) * (HalfW - BallRadius);
                     _ballVel.x = -_ballVel.x * 0.65f;
                 }
-                if (Mathf.Abs(_ballPos.z) > HalfL - BallRadius)
+                bool insideGoalMouth = Mathf.Abs(_ballPos.x) <= GoalHalfW && _ballPos.y <= CrossbarY;
+                if (Mathf.Abs(_ballPos.z) > HalfL - BallRadius && !insideGoalMouth)
                 {
                     _ballPos.z = Mathf.Sign(_ballPos.z) * (HalfL - BallRadius);
                     _ballVel.z = -_ballVel.z * 0.62f;
@@ -1214,7 +1233,9 @@ namespace OurWorld.World
                 }
             }
 
-            if (Mathf.Abs(_ballPos.z) < HalfL + 0.08f) return false;
+            bool inGoalFrameForLine = absX <= GoalHalfW - 0.04f && _ballPos.y <= CrossbarY - 0.04f;
+            float lineThreshold = inGoalFrameForLine ? (HalfL - BallRadius) : (HalfL + 0.08f);
+            if (Mathf.Abs(_ballPos.z) < lineThreshold) return false;
 
             // 2. Post or Crossbar Clang!
             bool hitPost = absX >= GoalHalfW - 0.16f && absX <= GoalHalfW + 0.22f && _ballPos.y <= CrossbarY + 0.22f;
@@ -1323,6 +1344,12 @@ namespace OurWorld.World
             _isChargingPass = false;
             _pendingKickActive = false;
             _pendingKickTimer = 0f;
+            _goalResetTimer = 0f;
+            _blueStunTimer = 0f;
+            _wallPassRunTimer = 0f;
+            _dashBoostTimer = 0f;
+            _slideCooldown = 0f;
+            _feintCooldown = 0f;
 
             ProceduralHumanoid[] winners = redScored ? _red : _blue;
             for (int i = 0; i < winners.Length; i++)
@@ -1686,7 +1713,7 @@ namespace OurWorld.World
         private void UpdateBallVisual(float dt)
         {
             _ball.localPosition = _ballPos;
-            _ball.Rotate(new Vector3(_ballVel.z, _ballCurveAccel.x * 0.35f, -_ballVel.x) * (dt * 120f), Space.Self);
+            _ball.Rotate(new Vector3(_ballVel.z, _ballCurveAccel.x * 0.35f, -_ballVel.x) * (dt * 120f), Space.World);
             if (_ballTrail != null)
             {
                 _ballTrail.emitting = _player != null && _carrierTeam == -1 && _ballVel.sqrMagnitude > 64f;

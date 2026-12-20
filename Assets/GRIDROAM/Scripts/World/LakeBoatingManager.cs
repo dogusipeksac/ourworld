@@ -31,7 +31,7 @@ namespace OurWorld.World
             new Vector3(-206f, 0.14f, -12f),
             new Vector3(-218f, 0.14f,  -4f),
             new Vector3(-205f, 0.14f,   4f),
-            new Vector3(-214f, 0.14f,  14f),
+            new Vector3(-214f, 0.14f,  16.2f),
             new Vector3(-198f, 0.14f,  15f),
             new Vector3(-186f, 0.14f,   9f),
             new Vector3(-184f, 0.14f,  -5f)
@@ -66,6 +66,7 @@ namespace OurWorld.World
         private Text _slalomBtnLabel;
 
         private bool _subscribed;
+        private Material _buoyMat;
         private readonly List<Material> _mats = new List<Material>(10);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -99,9 +100,12 @@ namespace OurWorld.World
 
         private void OnDestroy()
         {
+            if (_isBoating) ExitBoatToPier();
             if (_subscribed && PlayerModeController.Instance != null)
                 PlayerModeController.Instance.OnInteracted -= HandleInteracted;
             for (int i = 0; i < _mats.Count; i++) if (_mats[i] != null) Destroy(_mats[i]);
+            _mats.Clear();
+            _buoyMat = null;
             if (Instance == this)
             {
                 Shader.SetGlobalVector(BoatPose, Vector4.zero);
@@ -236,11 +240,12 @@ namespace OurWorld.World
             }
         }
 
-        public void BoardBoat(bool speedboat)
+        public bool BoardBoat(bool speedboat)
         {
-            if (_isBoating) return;
+            if (_isBoating) return true;
+            if (LakeFishingController.Instance != null && LakeFishingController.Instance.IsFishing) return false;
             PlayerModeController pm = PlayerModeController.Instance;
-            if (pm == null || pm.FootController == null) return;
+            if (pm == null || pm.FootController == null) return false;
 
             bool en = LocalizationService.IsEnglish;
             bool vipYacht = HasVipYacht;
@@ -251,7 +256,7 @@ namespace OurWorld.World
             if (!freeWithCabin && SaveManager.Instance != null && !SaveManager.Instance.TrySpend(rentFee))
             {
                 pm.RaiseStatusMessage(en ? $"Boat rental costs {rentFee} ₺!" : $"Tekne kiralama {rentFee} ₺!");
-                return;
+                return false;
             }
 
             if (pm.IsDriving) pm.TryExitVehicle();
@@ -269,6 +274,7 @@ namespace OurWorld.World
             _boatRoot.rotation = Quaternion.Euler(0f, _boatYaw, 0f);
 
             pm.FootController.SetSeatedState(true);
+            pm.FootController.Humanoid?.SetSitting(true, driving: false);
             pm.FootController.TeleportTo(_boatRoot.position + Vector3.up * 0.45f, _boatRoot.rotation);
 
             _boatHud.SetActive(true);
@@ -277,6 +283,7 @@ namespace OurWorld.World
             pm.RaiseStatusMessage(en
                 ? "🚤 Boating on Emerald Lake! Explore the NW Hidden Island or tap Buoy Race!"
                 : "🚤 Zümrüt Göleti'ne açıldın! Kuzeybatıdaki Gizli Ada'yı keşfet veya Su Parkuru'na başla!");
+            return true;
         }
 
         public void ExitBoatToPier()
@@ -296,6 +303,7 @@ namespace OurWorld.World
             PlayerModeController pm = PlayerModeController.Instance;
             if (pm != null && pm.FootController != null)
             {
+                pm.FootController.Humanoid?.SetSitting(false);
                 pm.FootController.SetSeatedState(false);
                 pm.FootController.TeleportTo(new Vector3(-175.5f, 0.56f, 0f), Quaternion.Euler(0f, 90f, 0f));
             }
@@ -304,7 +312,7 @@ namespace OurWorld.World
 
         public void StartBuoySlalomRace()
         {
-            if (!_isBoating) BoardBoat(speedboat: true);
+            if (!_isBoating && !BoardBoat(speedboat: true)) return;
             _slalomActive = true;
             _buoyIdx = 0;
             _slalomTimer = 0f;
@@ -316,14 +324,17 @@ namespace OurWorld.World
         private void SpawnActiveBuoy(Vector3 pos)
         {
             if (_activeBuoyGo != null) Destroy(_activeBuoyGo);
-            Material mat = MakeMat(new Color(1.0f, 0.52f, 0.12f), new Color(1.0f, 0.48f, 0.10f) * 1.9f);
+            if (_buoyMat == null)
+            {
+                _buoyMat = MakeMat(new Color(1.0f, 0.52f, 0.12f), new Color(1.0f, 0.48f, 0.10f) * 1.9f);
+            }
             _activeBuoyGo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             _activeBuoyGo.name = "ActiveLakeBuoy";
             _activeBuoyGo.transform.SetParent(transform, false);
             _activeBuoyGo.transform.position = pos;
             _activeBuoyGo.transform.localScale = new Vector3(2.4f, 0.9f, 2.4f);
             Destroy(_activeBuoyGo.GetComponent<Collider>());
-            _activeBuoyGo.GetComponent<Renderer>().sharedMaterial = mat;
+            _activeBuoyGo.GetComponent<Renderer>().sharedMaterial = _buoyMat;
         }
 
         private void Update()
@@ -365,6 +376,18 @@ namespace OurWorld.World
                 next.x = LakeCenter.x + nx * inv * 25.0f;
                 next.z = LakeCenter.z + nz * inv * 18.2f;
                 _boatSpeed *= 0.65f;
+            }
+            // Push boat smoothly outside the Hidden Pine Island shoreline ellipse so it never drives through land
+            float ix = (next.x - HiddenIslandPos.x) / 6.2f;
+            float iz = (next.z - HiddenIslandPos.z) / 5.7f;
+            float ir2 = ix * ix + iz * iz;
+            if (ir2 < 1f)
+            {
+                if (ir2 < 0.0001f) { ix = 1f; iz = 0f; ir2 = 1f; }
+                float invI = 1f / Mathf.Sqrt(ir2);
+                next.x = HiddenIslandPos.x + ix * invI * 6.2f;
+                next.z = HiddenIslandPos.z + iz * invI * 5.7f;
+                _boatSpeed *= 0.55f;
             }
             next.y = 0.10f + Mathf.Sin(Time.time * 3.1f) * 0.045f;
             _boatRoot.position = next;
@@ -455,9 +478,10 @@ namespace OurWorld.World
             float knots = Mathf.Abs(_boatSpeed) * 2.2f;
             if (_slalomActive)
             {
+                int shownBuoy = Mathf.Min(SlalomBuoys.Length, _buoyIdx + 1);
                 _boatHudText.text = en
-                    ? $"<b>BOAT SLALOM RACE</b> · Buoy {_buoyIdx}/{SlalomBuoys.Length} · {_slalomTimer:0.0}s · {knots:0} kt"
-                    : $"<b>TEKNE ŞAMANDIRA PARKURU</b> · {_buoyIdx}/{SlalomBuoys.Length} · {_slalomTimer:0.0}sn · {knots:0} knot";
+                    ? $"<b>BOAT SLALOM RACE</b> · Buoy {shownBuoy}/{SlalomBuoys.Length} · {_slalomTimer:0.0}s · {knots:0} kt"
+                    : $"<b>TEKNE ŞAMANDIRA PARKURU</b> · {shownBuoy}/{SlalomBuoys.Length} · {_slalomTimer:0.0}sn · {knots:0} knot";
             }
             else
             {

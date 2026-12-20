@@ -1487,6 +1487,67 @@ namespace OurWorld.Player
             }
         }
 
+        // Lightweight timer + look-IK weight tick for Mixamo-skinned NPCs when full procedural pose is skipped.
+        private void TickTimersAndLookOnly(float dt)
+        {
+            if (!_initialized) InitializeRuntime();
+            if (_startledTimer >= 0f)
+            {
+                _startledTimer += dt;
+                if (_startledTimer >= _startledDuration) _startledTimer = -1f;
+            }
+            if (_waveTimer >= 0f)
+            {
+                _waveTimer += dt;
+                if (_waveTimer >= WaveDuration) _waveTimer = -1f;
+            }
+            if (_punchTimer >= 0f)
+            {
+                _punchTimer += dt;
+                float dur = _combatMoveIndex == 2 ? KickDuration : PunchDuration;
+                if (_punchTimer >= dur) _punchTimer = -1f;
+            }
+            if (_hitReactTimer >= 0f)
+            {
+                _hitReactTimer += dt;
+                if (_hitReactTimer >= HitReactDuration) _hitReactTimer = -1f;
+            }
+            if (_knockdownTimer >= 0f)
+            {
+                _knockdownTimer += dt;
+                if (_knockdownTimer >= _activeKnockdownDuration) _knockdownTimer = -1f;
+            }
+            if (_talkingTimer > 0f)
+            {
+                _talkingTimer = Mathf.Max(0f, _talkingTimer - dt);
+            }
+            bool useLookIk = false;
+            float desiredLookYaw = 0f;
+            float desiredLookPitch = 0f;
+            if (_hasLookPoint)
+            {
+                Vector3 localTarget = transform.InverseTransformPoint(_lookWorldPoint) - new Vector3(0f, 1.54f, 0f);
+                float horizDist = new Vector2(localTarget.x, localTarget.z).magnitude;
+                if (horizDist > 0.12f)
+                {
+                    float rawYaw = Mathf.Atan2(localTarget.x, localTarget.z) * Mathf.Rad2Deg;
+                    if (Mathf.Abs(rawYaw) <= 100f)
+                    {
+                        desiredLookYaw = Mathf.Clamp(rawYaw, -60f, 60f);
+                        desiredLookPitch = Mathf.Clamp(-Mathf.Atan2(localTarget.y, horizDist) * Mathf.Rad2Deg, -24f, 24f);
+                        useLookIk = true;
+                    }
+                }
+            }
+            float lookBlendRate = 1f - Mathf.Exp(-7.5f * dt);
+            _smoothedLookYaw = Mathf.Lerp(_smoothedLookYaw, useLookIk ? desiredLookYaw : 0f, lookBlendRate);
+            _smoothedLookPitch = Mathf.Lerp(_smoothedLookPitch, useLookIk ? desiredLookPitch : 0f, lookBlendRate);
+            _lookWeight = Mathf.Lerp(_lookWeight, useLookIk ? 1f : 0f, lookBlendRate);
+            _prevYaw = transform.eulerAngles.y;
+            _prevWorldPos = transform.position;
+            _prevSpeedMs = _speedMs;
+        }
+
         // --- One-shot right-arm wave overlay (~1.5 s) ---
         private void ApplyWavePose(ref FramePose p)
         {
@@ -1495,8 +1556,8 @@ namespace OurWorld.Player
                 (1f - Mathf.SmoothStep(0f, 1f, (norm - 0.73f) / 0.27f));
             float waveOsc = Mathf.Sin(_waveTimer * 15f) * 20f * env;
 
-            Vector3 waveShoulder = new Vector3(-42f, 10f, 118f + waveOsc * 0.22f);
-            Vector3 waveElbow = new Vector3(-26f, 0f, 50f + waveOsc);
+            Vector3 waveShoulder = new Vector3(42f, -10f, 118f + waveOsc * 0.22f);
+            Vector3 waveElbow = new Vector3(26f, 0f, 50f + waveOsc);
             p.targetRShoulderRot = Vector3.Lerp(p.targetRShoulderRot, waveShoulder, env);
             p.targetRElbowRot = Vector3.Lerp(p.targetRElbowRot, waveElbow, env);
             p.targetSpineRot.z -= 4f * env;

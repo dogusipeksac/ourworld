@@ -580,13 +580,15 @@ namespace OurWorld.Vehicle
                     if (changed) r.materials = mats;
                 }
 
-                // Coilover Ride Height / Stance drop (0=Stock, 1=-4.5cm, 2=-8.5cm)
+                // Single-source ride height drop (coilover drop or Auto Service lowered mod — never double-stacked!)
                 if (!_hasCachedBodyY)
                 {
                     _baseBodyVisualY = bodyVisualRoot.localPosition.y;
                     _hasCachedBodyY = true;
                 }
-                float dropY = Mathf.Clamp(data.carSuspensionDrop, 0, 2) * 0.042f;
+                float dropY = Mathf.Max(
+                    Mathf.Clamp(data.carSuspensionDrop, 0, 2) * 0.042f,
+                    data.playerCarLowered ? 0.07f : 0f);
                 Vector3 blp = bodyVisualRoot.localPosition;
                 blp.y = _baseBodyVisualY - dropY;
                 bodyVisualRoot.localPosition = blp;
@@ -856,17 +858,24 @@ namespace OurWorld.Vehicle
             }
             if (bodyVisualRoot != null)
             {
+                MaterialPropertyBlock polishMpb = new MaterialPropertyBlock();
                 Renderer[] renderers = bodyVisualRoot.GetComponentsInChildren<Renderer>(true);
                 for (int i = 0; i < renderers.Length; i++)
                 {
                     Renderer r = renderers[i];
-                    if (r == null || r.sharedMaterial == null) continue;
-                    if (r.sharedMaterial.name.IndexOf("Paint", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                        r.sharedMaterial.name.IndexOf("Body", StringComparison.OrdinalIgnoreCase) >= 0)
+                    if (r == null) continue;
+                    Material[] mats = r.sharedMaterials;
+                    for (int s = 0; s < mats.Length; s++)
                     {
-                        Material m = r.material;
-                        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.88f);
-                        UrpRealismLightingOverhaul.EnableClearcoatOnMaterial(m);
+                        Material sm = mats[s];
+                        if (sm == null) continue;
+                        if (sm.name.IndexOf("Paint", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            sm.name.IndexOf("Body", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            r.GetPropertyBlock(polishMpb, s);
+                            if (sm.HasProperty("_Smoothness")) polishMpb.SetFloat("_Smoothness", 0.88f);
+                            r.SetPropertyBlock(polishMpb, s);
+                        }
                     }
                 }
             }

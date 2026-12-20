@@ -407,6 +407,9 @@ namespace OurWorld.Player
         {
             _hitReactTimer = 0f;
             _waveTimer = -1f;
+            _sportAnimTimer = -1f;
+            _sportAnimKind = SportAnimKind.None;
+            StopMocapAction();
         }
 
         private float _activeKnockdownDuration = KnockdownDuration;
@@ -417,6 +420,9 @@ namespace OurWorld.Player
             _knockdownTimer = 0f;
             _hitReactTimer = -1f;
             _waveTimer = -1f;
+            _sportAnimTimer = -1f;
+            _sportAnimKind = SportAnimKind.None;
+            StopMocapAction();
         }
 
         public void PlayVault(Vector3? support = null)
@@ -424,6 +430,9 @@ namespace OurWorld.Player
             _vaultTimer = 0f;
             _vaultSupport = support;
             _waveTimer = -1f;
+            _sportAnimTimer = -1f;
+            _sportAnimKind = SportAnimKind.None;
+            StopMocapAction();
         }
 
         public void SetCrouch(bool crouching)
@@ -442,6 +451,8 @@ namespace OurWorld.Player
             _dodgeRollTimer = 0f;
             _waveTimer = -1f;
             _punchTimer = -1f;
+            _sportAnimTimer = -1f;
+            _sportAnimKind = SportAnimKind.None;
             _rollClipActive = ActionClips != null && ActionClips.TryPlay(MixamoActionClipLibrary.RollKey, _dodgeRollDuration);
             if (!_rollClipActive) StopMocapAction();
         }
@@ -472,6 +483,9 @@ namespace OurWorld.Player
             {
                 _kneelWeight = 0f;
                 _kneelBlend = 0f;
+                _sportAnimTimer = -1f;
+                _sportAnimKind = SportAnimKind.None;
+                StopMocapAction();
             }
         }
 
@@ -496,6 +510,9 @@ namespace OurWorld.Player
                 _waveTimer = -1f;
                 _punchTimer = -1f;
                 _startledTimer = -1f;
+                _sportAnimTimer = -1f;
+                _sportAnimKind = SportAnimKind.None;
+                StopMocapAction();
                 _isLyingDown = false;
                 _lyingTarget = false;
                 _lyingBlend = 0f;
@@ -523,6 +540,9 @@ namespace OurWorld.Player
                 }
                 _waveTimer = -1f;
                 _punchTimer = -1f;
+                _sportAnimTimer = -1f;
+                _sportAnimKind = SportAnimKind.None;
+                StopMocapAction();
                 _prayerStage = 0;
                 _kneelWeight = 0f;
                 _kneelBlend = 0f;
@@ -581,11 +601,18 @@ namespace OurWorld.Player
             {
                 _kneelWeight = 0f;
                 _kneelBlend = 0f;
+                _cycling = false;
+                _motorcyclePose = false;
+                _sportAnimTimer = -1f;
+                _sportAnimKind = SportAnimKind.None;
+                StopMocapAction();
             }
             if (!sitting || driving)
             {
                 _seatFloor = null;
                 _autoSeatActive = false;
+                _seatAmount = 0f;
+                if (!driving) _steeringWheel = null;
                 ResetSeatedGesture();
             }
             if (!Application.isPlaying && sitting)
@@ -859,6 +886,8 @@ namespace OurWorld.Player
                 if (_hasMixamoSkin < 0) _hasMixamoSkin = GetComponent<MixamoNpcSkin>() != null ? 1 : 0;
                 if (_hasMixamoSkin == 1 && !AlwaysFullRatePose && !NeedsProceduralRetarget(false) && LookIkWeight <= 0.01f)
                 {
+                    float skipDt = Mathf.Min(Time.deltaTime, 0.25f);
+                    if (skipDt > 0.00001f) TickTimersAndLookOnly(skipDt);
                     return;
                 }
             }
@@ -891,8 +920,12 @@ namespace OurWorld.Player
             if (_cycling)
             {
                 _idleTime += dt;
+                TickActionTimers(dt);
                 AnimateCycling(dt);
                 _baseHipsLocalPos = hips.localPosition;
+                _prevYaw = transform.eulerAngles.y;
+                _prevWorldPos = transform.position;
+                _prevSpeedMs = _speedMs;
                 return;
             }
 
@@ -902,6 +935,9 @@ namespace OurWorld.Player
             {
                 AnimateSitting(dt);
                 _baseHipsLocalPos = hips.localPosition;
+                _prevYaw = transform.eulerAngles.y;
+                _prevWorldPos = transform.position;
+                _prevSpeedMs = _speedMs;
                 return;
             }
 

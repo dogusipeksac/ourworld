@@ -66,7 +66,9 @@ namespace OurWorld.World
                 ignoreRoot: transform, protectedPoint: WorldPlacementValidator.CurrentPlayerPosition(),
                 maxGroundDelta: 2.5f, groundSampler: SampleGroundY);
             LastPlacement = placement;
-            transform.position = new Vector3(site.x, site.y + 0.04f, site.z);
+            // Never spawn the 4v4 arena underground beneath the island slab/ocean seabed!
+            float safeGroundY = Mathf.Max(0f, site.y);
+            transform.position = new Vector3(site.x, safeGroundY + 0.04f, site.z);
             transform.rotation = Quaternion.identity;
 
             _match = gameObject.AddComponent<TacticalArenaMatch>();
@@ -136,14 +138,25 @@ namespace OurWorld.World
             {
                 Vector3 p = new Vector3(center.x + ix * 14f, 220f, center.z + iz * 11f);
                 RaycastHit[] hits = Physics.RaycastAll(p, Vector3.down, 440f, ~0, QueryTriggerInteraction.Ignore);
-                float lowest = float.PositiveInfinity;
+                float groundY = float.NegativeInfinity;
                 for (int i = 0; i < hits.Length; i++)
                 {
-                    if (hits[i].collider != null && hits[i].point.y < lowest) lowest = hits[i].point.y;
+                    Collider col = hits[i].collider;
+                    if (col == null) continue;
+                    float y = hits[i].point.y;
+                    // Ignore underwater seabed / deep void colliders below the island surface (-0.35m)
+                    // and ignore high building roofs / tall props (> 2.5m).
+                    if (y < -0.35f || y > 2.5f) continue;
+                    string n = col.gameObject.name;
+                    if (n.IndexOf("Seabed", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        n.IndexOf("Roof", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    // Prefer flat walkable ground surfaces over low props/vehicles/fences.
+                    if (hits[i].normal.y < 0.90f) continue;
+                    if (y > groundY) groundY = y;
                 }
-                if (!float.IsPositiveInfinity(lowest) && lowest > best) best = lowest;
+                if (!float.IsNegativeInfinity(groundY) && groundY > best) best = groundY;
             }
-            return float.IsNegativeInfinity(best) ? 0f : best;
+            return float.IsNegativeInfinity(best) ? 0f : Mathf.Max(0f, best);
         }
 
         private void BuildEntranceGateAndRoad(TacticalArenaMatch match)
@@ -459,24 +472,25 @@ namespace OurWorld.World
                 Box("ArchTrimN", map, new Vector3(x, 3.98f, 7.8f), new Vector3(1.0f, 0.22f, 8.6f), trimStone, collider: false);
             }
 
-            // 3. Elevated SITE A Platform (+1.25m) + Walkable South & North Ramps (classic Dust2 A-site high ground!)
-            Box("SiteA_Deck", map, new Vector3(-20f, SiteAHeight * 0.5f, 9f), new Vector3(14.4f, SiteAHeight, 9.0f), concreteDeck);
-            Box("SiteA_DeckTrim", map, new Vector3(-20f, SiteAHeight - 0.06f, 9f), new Vector3(14.6f, 0.14f, 9.2f), trimStone, collider: false);
+            // 3. Elevated SITE A Platform (+1.25m local -> +1.35m world with HeightScale=1.08) + Walkable Ramps
+            const float siteALocalY = SiteAHeight / HeightScale;
+            Box("SiteA_Deck", map, new Vector3(-20f, siteALocalY * 0.5f, 9f), new Vector3(14.4f, siteALocalY, 9.0f), concreteDeck);
+            Box("SiteA_DeckTrim", map, new Vector3(-20f, siteALocalY - 0.06f, 9f), new Vector3(14.6f, 0.14f, 9.2f), trimStone, collider: false);
             // Smooth visual + collider ramps (Z = -1.5..4.5 and Z = 13.5..19.5)
-            float rampLen = 6.14f;
-            float rampPitch = Mathf.Atan2(SiteAHeight, 6.0f) * Mathf.Rad2Deg;
-            Box("SiteA_RampSouth", map, new Vector3(-20f, SiteAHeight * 0.5f - 0.12f, 1.5f), new Vector3(6.4f, 0.24f, rampLen), concreteDeck, collider: false, yawDeg: 0f, pitchDeg: -rampPitch);
-            Box("SiteA_RampNorth", map, new Vector3(-20f, SiteAHeight * 0.5f - 0.12f, 16.5f), new Vector3(6.4f, 0.24f, rampLen), concreteDeck, collider: false, yawDeg: 0f, pitchDeg: rampPitch);
+            float rampLen = Mathf.Sqrt(6.0f * 6.0f + siteALocalY * siteALocalY);
+            float rampPitch = Mathf.Atan2(siteALocalY, 6.0f) * Mathf.Rad2Deg;
+            Box("SiteA_RampSouth", map, new Vector3(-20f, siteALocalY * 0.5f - 0.12f, 1.5f), new Vector3(6.4f, 0.24f, rampLen), concreteDeck, collider: false, yawDeg: 0f, pitchDeg: -rampPitch);
+            Box("SiteA_RampNorth", map, new Vector3(-20f, siteALocalY * 0.5f - 0.12f, 16.5f), new Vector3(6.4f, 0.24f, rampLen), concreteDeck, collider: false, yawDeg: 0f, pitchDeg: rampPitch);
             // Low tactical safety rails flanking A ramps
-            Box("SiteA_RailSL", map, new Vector3(-24.8f, SiteAHeight + 0.45f, 4.6f), new Vector3(4.2f, 0.9f, 0.24f), steelMat);
-            Box("SiteA_RailSR", map, new Vector3(-15.2f, SiteAHeight + 0.45f, 4.6f), new Vector3(4.2f, 0.9f, 0.24f), steelMat);
+            Box("SiteA_RailSL", map, new Vector3(-24.8f, siteALocalY + 0.45f, 4.6f), new Vector3(4.2f, 0.9f, 0.24f), steelMat);
+            Box("SiteA_RailSR", map, new Vector3(-15.2f, siteALocalY + 0.45f, 4.6f), new Vector3(4.2f, 0.9f, 0.24f), steelMat);
 
             // Site A triple-box tactical cover sitting right on top of the +1.25m deck!
-            Box("SiteA_Crate1", map, new Vector3(-15.8f, SiteAHeight + 0.65f, 9.2f), new Vector3(1.3f, 1.3f, 1.3f), woodCrate);
-            Box("SiteA_Crate2", map, new Vector3(-15.8f, SiteAHeight + 1.90f, 9.2f), new Vector3(1.2f, 1.2f, 1.2f), woodCrate);
-            Box("SiteA_Crate3", map, new Vector3(-14.5f, SiteAHeight + 0.65f, 10.3f), new Vector3(1.3f, 1.3f, 1.3f), woodCrate);
-            Box("SiteA_CrateW", map, new Vector3(-25.0f, SiteAHeight + 0.65f, 10.6f), new Vector3(1.3f, 1.3f, 1.3f), woodCrate);
-            Cyl("SiteA_Barrel1", map, new Vector3(-25.2f, SiteAHeight + 0.52f, 6.2f), new Vector3(0.68f, 0.52f, 0.68f), barrelRed);
+            Box("SiteA_Crate1", map, new Vector3(-15.8f, siteALocalY + 0.65f, 9.2f), new Vector3(1.3f, 1.3f, 1.3f), woodCrate);
+            Box("SiteA_Crate2", map, new Vector3(-15.8f, siteALocalY + 1.90f, 9.2f), new Vector3(1.2f, 1.2f, 1.2f), woodCrate);
+            Box("SiteA_Crate3", map, new Vector3(-14.5f, siteALocalY + 0.65f, 10.3f), new Vector3(1.3f, 1.3f, 1.3f), woodCrate);
+            Box("SiteA_CrateW", map, new Vector3(-25.0f, siteALocalY + 0.65f, 10.6f), new Vector3(1.3f, 1.3f, 1.3f), woodCrate);
+            Cyl("SiteA_Barrel1", map, new Vector3(-25.2f, siteALocalY + 0.52f, 6.2f), new Vector3(0.68f, 0.52f, 0.68f), barrelRed);
 
             // 4. SITE B Industrial Warehouse Shed (Steel Canopy + Trusses + Cargo Containers + Tactical Van!)
             Box("SiteB_Slab", map, new Vector3(20f, 0.01f, 9f), new Vector3(16f, 0.03f, 12f), concreteDeck, collider: false);

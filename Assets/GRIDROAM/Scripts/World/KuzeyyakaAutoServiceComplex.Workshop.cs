@@ -110,7 +110,11 @@ namespace OurWorld.World
             pump.volume = speed * (up ? .38f : .22f);
             pump.pitch = (up ? .84f : .62f)+speed*.23f;
             bool visible = liftPhase > .03f && bay.CarRoot != null;
-            if (chassis.gameObject.activeSelf != visible) chassis.gameObject.SetActive(visible);
+            if (chassis != null)
+            {
+                chassis.position = Bay1Pos + Vector3.up * bay.LiftCurrentY;
+                if (chassis.gameObject.activeSelf != visible) chassis.gameObject.SetActive(visible);
+            }
         }
 
         private void BuildPowertrain()

@@ -285,9 +285,12 @@ namespace OurWorld.World
                     PlayerActionKind.FarmPlantAndDig,
                     onClimax: () =>
                     {
-                        if (SaveManager.Instance != null)
+                        if (SaveManager.Instance != null && !SaveManager.Instance.TrySpend(spec.SeedCost))
                         {
-                            SaveManager.Instance.TrySpend(spec.SeedCost);
+                            mode.RaiseStatusMessage(IsEn
+                                ? $"Need {spec.SeedCost} ₺ for {spec.NameEn} seeds."
+                                : $"{spec.NameTr} tohumu için {spec.SeedCost} ₺ gerekiyor.");
+                            return;
                         }
 
                         _crop = spec.Type;

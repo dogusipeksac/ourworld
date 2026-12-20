@@ -323,6 +323,15 @@ namespace OurWorld.World
             _playerAnimPending = false;
             _playerServeTossing = false;
             _npcSwingTriggered = false;
+            _playerHitQueued = false;
+            _playerEarlyBuffered = false;
+            _playerInHitWindow = false;
+            _blockActiveTimer = 0f;
+            _blockCooldown = 0f;
+            _diveTimer = 0f;
+            _rivalBlockerJumpTimer = 0f;
+            _calloutText = string.Empty;
+            _calloutTimer = 0f;
 
             if (_teal != null && _teal.Length > 1 && _teal[1] != null)
             {
@@ -650,6 +659,15 @@ namespace OurWorld.World
             _playerAnimPending = false;
             _playerServeTossing = false;
             _npcSwingTriggered = false;
+            _playerHitQueued = false;
+            _playerEarlyBuffered = false;
+            _playerInHitWindow = false;
+            _blockActiveTimer = 0f;
+            _blockCooldown = 0f;
+            _diveTimer = 0f;
+            _rivalBlockerJumpTimer = 0f;
+            _calloutText = string.Empty;
+            _calloutTimer = 0f;
             _blockActiveTimer = 0f;
             _diveTimer = 0f;
             _touchStep = 0;
@@ -765,6 +783,15 @@ namespace OurWorld.World
             _playerAnimPending = false;
             _playerServeTossing = false;
             _npcSwingTriggered = false;
+            _playerHitQueued = false;
+            _playerEarlyBuffered = false;
+            _playerInHitWindow = false;
+            _blockActiveTimer = 0f;
+            _blockCooldown = 0f;
+            _diveTimer = 0f;
+            _rivalBlockerJumpTimer = 0f;
+            _calloutText = string.Empty;
+            _calloutTimer = 0f;
             _blockActiveTimer = 0f;
             _diveTimer = 0f;
 
@@ -867,7 +894,7 @@ namespace OurWorld.World
 
                 UpdateAimReticle(show: true);
                 Vector3 holdPos = _playerLocalPos + new Vector3(0.08f, 1.18f + Mathf.Sin(Time.time * 4f) * 0.03f, 0.38f);
-                UpdateBallAndShadow(holdPos, dt);
+                UpdateBallAndShadow(holdPos, 0f);
                 Vector3 ballW = _ball.position;
                 Vector3 pRight = _player.transform.right;
                 _player.Humanoid?.SetDualHandAction(true,
@@ -1414,7 +1441,7 @@ namespace OurWorld.World
         private void UpdateBallAndShadow(Vector3 ballPos, float dt)
         {
             _ball.localPosition = ballPos;
-            _ball.Rotate(Vector3.one * (dt * 180f), Space.Self);
+            if (dt > 0f) _ball.Rotate(Vector3.right * (dt * 210f), Space.World);
             if (_ballShadow != null)
             {
                 _ballShadow.localPosition = new Vector3(ballPos.x, 0.024f, ballPos.z);

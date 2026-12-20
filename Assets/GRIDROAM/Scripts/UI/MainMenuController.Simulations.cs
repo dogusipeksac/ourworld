@@ -44,7 +44,7 @@ namespace OurWorld.UI
                 PreviewLookAt = new Vector3(119.0f, 1.8f, 32.0f),
                 BringPlayerCarToLift1 = true,
                 Icon = OurWorldIconId.GarageWrench,
-                Updated = false
+                Updated = true
             },
             new SimulationTeleportOption
             {

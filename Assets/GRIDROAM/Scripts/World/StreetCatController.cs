@@ -619,7 +619,7 @@ namespace OurWorld.World
                 float lift = Mathf.Sin(swing * Mathf.PI) * 0.043f;
                 leg.localPosition = _legPositions[i] + leg.parent.InverseTransformVector((transform.forward * placement +
                     transform.up * lift) * _walkWeight);
-                Quaternion targetLegRot = transform.rotation * Quaternion.Euler(swing * 12f * _walkWeight, 0f, 0f);
+                Quaternion targetLegRot = transform.rotation * Quaternion.Euler(-swing * 12f * _walkWeight, 0f, 0f);
                 leg.rotation = Quaternion.Slerp(leg.rotation, targetLegRot, 1f - Mathf.Exp(-16f * dt));
             }
 

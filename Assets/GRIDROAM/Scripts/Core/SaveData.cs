@@ -248,6 +248,7 @@ namespace OurWorld.Core
         public int invFishTotalValue;
         public int totalFishCaught;
         public string bestFishName = string.Empty;
+        public int bestFishValue;
         public int fishingXp;
         public int fishingRodLevel = 1;    // 1..5
         public int harpoonLevel = 1;       // 1..4
@@ -258,6 +259,11 @@ namespace OurWorld.Core
         public float[] fishBestWeights = new float[14];
         public int fishTotalRevenue;
         public int totalHarpoonCatches;
+        public int fishShopStockCount;
+        public int fishShopStockRetailValue;
+        public int fishShopPendingEarnings;
+        public int fishShopTotalSold;
+        public List<FarmAnimalSaveEntry> farmAnimals = new List<FarmAnimalSaveEntry>();
         public int totalCarWashes;
         public bool decorLuxurySofa;
         public bool decorMediaConsole;
@@ -433,5 +439,13 @@ namespace OurWorld.Core
         public int prisonChoresRequired;
         public int prisonChoresCompleted;
         public int totalTimesImprisoned;
+    }
+
+    [Serializable]
+    public sealed class FarmAnimalSaveEntry
+    {
+        public string id = "";
+        public long nextReadyUtc;
+        public bool isWellFed;
     }
 }

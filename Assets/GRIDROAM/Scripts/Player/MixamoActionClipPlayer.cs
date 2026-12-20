@@ -25,6 +25,9 @@ namespace OurWorld.Player
         private float _fadeIn;
         private float _fadeOut;
         private float _startWeight;
+        private bool _stopping;
+        private float _stopStartElapsed;
+        private float _stopStartWeight;
         private float _weight;
         private bool _playing;
 
@@ -94,6 +97,7 @@ namespace OurWorld.Player
             _fadeIn = Mathf.Max(0.01f, e.fadeIn);
             _fadeOut = Mathf.Clamp(e.fadeOut, 0.01f, _total * 0.5f);
             _startWeight = _weight;
+            _stopping = false;
             _playing = true;
             _output.SetWeight(_weight);
             if (!_graph.IsPlaying()) _graph.Play();
@@ -102,8 +106,11 @@ namespace OurWorld.Player
 
         public void Stop()
         {
-            if (!_playing) return;
-            // Fade out from now instead of popping back to locomotion
+            if (!_playing || _stopping) return;
+            // Fade out cleanly from the current weight (never pop upward if stopped mid fade-in!)
+            _stopping = true;
+            _stopStartElapsed = _elapsed;
+            _stopStartWeight = _weight;
             _total = Mathf.Min(_total, _elapsed + _fadeOut);
         }
 
@@ -119,9 +126,17 @@ namespace OurWorld.Player
                 _clipPlayable.SetTime(_clipLength);
             }
 
-            float fin = Mathf.Lerp(_startWeight, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_elapsed / _fadeIn)));
-            float fout = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((_total - _elapsed) / _fadeOut));
-            _weight = Mathf.Min(fin, fout);
+            if (_stopping)
+            {
+                float sNorm = Mathf.Clamp01((_elapsed - _stopStartElapsed) / Mathf.Max(0.01f, _fadeOut));
+                _weight = Mathf.Lerp(_stopStartWeight, 0f, Mathf.SmoothStep(0f, 1f, sNorm));
+            }
+            else
+            {
+                float fin = Mathf.Lerp(_startWeight, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_elapsed / _fadeIn)));
+                float fout = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((_total - _elapsed) / _fadeOut));
+                _weight = Mathf.Min(fin, fout);
+            }
             if (_output.IsOutputValid()) _output.SetWeight(_weight);
 
             if (_elapsed >= _total)

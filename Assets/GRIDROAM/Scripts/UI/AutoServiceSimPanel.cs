@@ -248,12 +248,14 @@ namespace OurWorld.UI
                 "✕", 22, TextLight, out _);
             closeBtn.onClick.AddListener(Close);
 
-            string[] tabs = { "🔧 Tamir & Modifiye", "💦 Oto Yıkama", "🏭 Ekipmanlar", "🚘 Aracım" };
+            string[] tabs = IsEn
+                ? new[] { "🔧 Repair & Tune", "💦 Car Wash", "🏭 Upgrades", "🚘 My Car" }
+                : new[] { "🔧 Tamir & Modifiye", "💦 Oto Yıkama", "🏭 Ekipmanlar", "🚘 Aracım" };
             for (int i = 0; i < 4; i++)
             {
                 int idx = i;
                 Button tb = CreateButton($"Tab_{i}", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(34f + i * 276f, -90f), new Vector2(262f, 48f), CardBg,
+                    new Vector2(34f + i * 336f, -90f), new Vector2(322f, 48f), CardBg,
                     tabs[i], 17, TextLight, out Text tl, out Image tbg, pivotTopLeft: true);
                 _tabBgs[i] = tbg; _tabLabels[i] = tl;
                 tb.onClick.AddListener(() => SelectTab(idx));
@@ -516,7 +518,7 @@ namespace OurWorld.UI
         };
 
         internal static bool UsesCover(MechanicPartFault f) =>
-            f.Id is "oil" or "plugs" or "battery" or "turbo";
+            f.Id is "plugs" or "battery" or "turbo";
 
         internal static void GetFaultWorkSpot(MechanicPartFault f, out Vector3 standPos, out Vector3 lookPos, out bool crouch, out Color fxCol)
         {

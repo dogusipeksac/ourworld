@@ -87,7 +87,7 @@ namespace OurWorld.World
         public TacticalWeaponId Weapon => _weapon;
         public bool Alive => _state != AiState.Dead;
         public bool IsBlinded => _blindTimer > 0f && Alive;
-        public bool IsCrouching => _engageCrouch && _state == AiState.Engage && Alive;
+        public bool IsCrouching { get; private set; }
         public float Health => _health;
         public string DisplayName { get; private set; }
         public int RosterIndex { get; private set; }
@@ -413,10 +413,10 @@ namespace OurWorld.World
                 return;
             }
 
-            // Blinded by Flashbang: stagger harmlessly until flash fades!
+            // Blinded by Flashbang: stagger in place instead of moonwalking.
             if (_blindTimer > 0f)
             {
-                Pose(0.5f, transform.right * _strafeDir, false, Vector3.zero);
+                Pose(0f, Vector3.zero, false, Vector3.zero);
                 return;
             }
 
@@ -538,7 +538,7 @@ namespace OurWorld.World
                         break;
                     }
                     FacePoint(_match.BombWorldPos, dt);
-                    Pose(0f, Vector3.zero, false, _match.BombWorldPos);
+                    Pose(0f, Vector3.zero, false, _match.BombWorldPos, forceCrouch: true);
                     _objectiveTimer += dt;
                     if (_objectiveTimer >= TacticalArenaMatch.DefuseDuration)
                     {
@@ -554,7 +554,7 @@ namespace OurWorld.World
                         PickPatrolTarget();
                         break;
                     }
-                    Pose(0f, Vector3.zero, false, transform.position + transform.forward);
+                    Pose(0f, Vector3.zero, false, transform.position + transform.forward, forceCrouch: true);
                     _objectiveTimer += dt;
                     if (_objectiveTimer >= TacticalArenaMatch.PlantDuration)
                     {
@@ -863,10 +863,20 @@ namespace OurWorld.World
             }
         }
 
-        private void Pose(float speed, Vector3 dir, bool aiming, Vector3 aimWorldTarget)
+        private void Pose(float speed, Vector3 dir, bool aiming, Vector3 aimWorldTarget, bool forceCrouch = false)
         {
             if (_hum == null) return;
-            bool crouchNow = _engageCrouch && aiming && speed < 0.25f;
+            bool crouchNow = forceCrouch || (_engageCrouch && aiming && speed < 0.25f);
+            IsCrouching = crouchNow;
+            if (_col != null)
+            {
+                float h = crouchNow ? 1.24f : 1.82f;
+                if (Mathf.Abs(_col.height - h) > 0.01f)
+                {
+                    _col.height = h;
+                    _col.center = new Vector3(0f, h * 0.5f, 0f);
+                }
+            }
             _hum.SetCrouch(crouchNow);
             _hum.SetLocomotion(speed, true, 0f, dir);
             TacticalWeaponDef def = TacticalWeaponCatalog.All[(int)_weapon];

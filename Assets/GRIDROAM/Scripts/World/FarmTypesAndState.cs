@@ -358,9 +358,10 @@ namespace OurWorld.World
             d.invFishCount++;
             d.invFishTotalValue += sellValue;
             d.totalFishCaught++;
-            if (string.IsNullOrEmpty(d.bestFishName) || sellValue >= 165)
+            if (string.IsNullOrEmpty(d.bestFishName) || sellValue > d.bestFishValue)
             {
                 d.bestFishName = fishName;
+                d.bestFishValue = sellValue;
             }
             SaveManager.Instance.Save();
             OnFarmDataChanged?.Invoke();
@@ -390,13 +391,14 @@ namespace OurWorld.World
             {
                 FarmItems.Add(d, item, -FarmItems.Count(d, item));
             }
+            int fishValueSold = Mathf.RoundToInt(d.invFishTotalValue * GetFarmPriceMultiplier() * NeighborhoodReputation.GetJobRewardMultiplier());
+            d.fishTotalRevenue += Mathf.Max(0, fishValueSold);
             d.invFishCount = 0;
             d.invFishTotalValue = 0;
 
             SaveManager.Instance.AddMoney(earned);
             NeighborhoodReputation.AddReputation(Mathf.Clamp(count * 3, 5, 25),
                 IsEn ? "Farm Market Sale" : "Çiftlik Satışı");
-            SaveManager.Instance.Save();
 
             GameFeelAudio.PlayCoinChime();
             GameFeelAudio.SpawnBurst(fxWorldPos + Vector3.up * 1.3f, new Color(0.98f, 0.80f, 0.28f), count: 16, spread: 0.7f);

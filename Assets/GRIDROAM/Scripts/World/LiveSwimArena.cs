@@ -912,8 +912,10 @@ namespace OurWorld.World
             }
             if (_player != null)
             {
+                _player.Humanoid?.PlaySportAnim(SportAnimKind.None);
                 _player.Humanoid?.SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f);
                 _player.Humanoid?.SetSwimming(false, 0f, false);
+                _player.Humanoid?.SetLocomotion(0f, true, 0f);
                 _player.SetSeatedState(false);
             }
             _player = null;
@@ -1029,7 +1031,11 @@ namespace OurWorld.World
         {
             if (_player == null || _stage != DiveStage.Airborne || _twistsDone >= 3) return;
             _twistsDone++;
-            _player.Humanoid?.PlaySportAnim(SportAnimKind.SwimDiveStart, 0.36f);
+            // Don't interrupt an active somersault flip animation with a dive-start pose.
+            if (_flipsDone == 0)
+            {
+                _player.Humanoid?.PlaySportAnim(SportAnimKind.SwimDiveStart, 0.36f);
+            }
             GameFeelAudio.PlayUiClick();
             _calloutText = L($"{_flipsDone}x TAKLA + {_twistsDone}x BURGU!", $"{_flipsDone}x FLIP + {_twistsDone}x TWIST!");
             _calloutColor = new Color(0.36f, 0.96f, 0.86f);

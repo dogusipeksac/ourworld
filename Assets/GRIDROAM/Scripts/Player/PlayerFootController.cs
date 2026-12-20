@@ -865,6 +865,16 @@ namespace OurWorld.Player
                 hitLiving = ChapterSevenEightStoryExpansion.Instance.TryReceivePlayerPunch(
                     strikeCenter, radius, transform.position, transform.forward, step);
             }
+            if (!hitLiving && NeighborhoodGangTurfManager.Instance != null)
+            {
+                hitLiving = NeighborhoodGangTurfManager.Instance.TryReceivePlayerPunch(
+                    strikeCenter, radius, transform.position, transform.forward, step);
+            }
+            if (!hitLiving && StreetHangoutCrews.Instance != null)
+            {
+                hitLiving = StreetHangoutCrews.Instance.TryReceivePlayerPunch(
+                    strikeCenter, radius, transform.position, transform.forward, step);
+            }
             if (!hitLiving && hitPed != null)
             {
                 hitPed.OnPunchedByPlayer(transform.position, transform.forward, step);
@@ -888,11 +898,6 @@ namespace OurWorld.Player
             if (!hitLiving && GtaSandboxActivities.Instance != null)
             {
                 hitLiving = GtaSandboxActivities.Instance.TryReceivePlayerPunch(
-                    strikeCenter, radius, transform.position, transform.forward, step);
-            }
-            if (!hitLiving && NeighborhoodGangTurfManager.Instance != null)
-            {
-                hitLiving = NeighborhoodGangTurfManager.Instance.TryReceivePlayerPunch(
                     strikeCenter, radius, transform.position, transform.forward, step);
             }
             if (!hitLiving)
@@ -2073,10 +2078,17 @@ namespace OurWorld.Player
 
                 Vector3 swimVelocity = _moveDirection * _currentSpeed + Vector3.up * _verticalVelocity;
                 CollisionFlags swimFlags = _controller.Move(swimVelocity * dt);
-                // Smooth shore/seawall climb-out when swimming forward against a quay wall or riverbank
+                // Smooth shore/seawall climb-out ONLY when there is a walkable ledge just ahead above water!
                 if (!_isUnderwater && inputMag > 0.25f && (swimFlags & CollisionFlags.Sides) != 0)
                 {
-                    _controller.Move(Vector3.up * (4.6f * dt) + _moveDirection * (1.4f * dt));
+                    Vector3 probe = transform.position + _moveDirection * 0.72f + Vector3.up * 1.45f;
+                    if (Physics.Raycast(probe, Vector3.down, out RaycastHit ledgeHit, 1.85f, ~0, QueryTriggerInteraction.Ignore)
+                        && ledgeHit.normal.y > 0.75f
+                        && ledgeHit.point.y >= surfaceY - 0.15f
+                        && ledgeHit.point.y <= surfaceY + 1.05f)
+                    {
+                        _controller.Move(Vector3.up * (4.6f * dt) + _moveDirection * (1.4f * dt));
+                    }
                 }
 
                 if (!_isUnderwater && _currentSpeed > 0.55f)

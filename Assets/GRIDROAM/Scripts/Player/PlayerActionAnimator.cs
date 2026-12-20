@@ -72,6 +72,7 @@ namespace OurWorld.Player
         // Serial of the latest started run and of the latest run that reached its end. Lets StartAction detect a
         // routine that completed synchronously inside StartCoroutine (e.g. Esc pressed on the start frame while
         // already standing at the work spot) so IsPlaying never sticks at true and soft-locks IsBusyOn checks.
+        private bool _abortedByEscape;
         private int _runSerial;
         private int _completedRunSerial;
 
@@ -115,10 +116,7 @@ namespace OurWorld.Player
             {
                 anim = foot.gameObject.AddComponent<PlayerActionAnimator>();
             }
-            if (customTint.HasValue)
-            {
-                anim._activeCustomTint = customTint.Value;
-            }
+            anim._activeCustomTint = customTint ?? new Color(0.95f, 0.89f, 0.78f, 1f);
             anim.StartAction(mode, foot, target, kind, onClimax, onFinished, startStatus, onProgress);
         }
 
@@ -192,6 +190,7 @@ namespace OurWorld.Player
             };
             _pendingClimax = climaxOnce;
             _pendingFinished = onFinished;
+            _abortedByEscape = false;
             int serial = ++_runSerial;
             Coroutine routine = StartCoroutine(ActionRoutine(serial, mode, target, kind, climaxOnce, onFinished, startStatus, onProgress));
             if (_completedRunSerial != serial && _runSerial == serial)
@@ -444,14 +443,19 @@ namespace OurWorld.Player
                     break;
             }
 
-            // Guarantee gameplay outcome always completes even if animation ended early
+            // Guarantee gameplay outcome always completes unless the player explicitly pressed Esc to abort
             _completedRunSerial = serial;
             _pendingClimax = null;
             _pendingFinished = null;
-            triggerClimax();
+            bool aborted = _abortedByEscape;
+            _abortedByEscape = false;
+            if (!aborted)
+            {
+                triggerClimax();
+            }
             CleanupVisualsAndLocks();
             _activeRoutine = null;
-            onFinished?.Invoke();
+            if (!aborted) onFinished?.Invoke();
         }
 
 
@@ -610,7 +614,11 @@ namespace OurWorld.Player
         private bool ShouldAbort(PlayerModeController mode)
         {
             if (mode == null || mode.CurrentMode != ControlMode.OnFoot) return true;
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) return true;
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                _abortedByEscape = true;
+                return true;
+            }
             return false;
         }
 
@@ -656,17 +664,36 @@ namespace OurWorld.Player
         private void LateUpdate()
         {
             if (_foot == null || _foot.Humanoid == null) return;
-            if (_heldProp != null && _foot.Humanoid.RightForearm != null)
+            MixamoPoseRetargeter retarget = _foot.Humanoid.GetComponent<MixamoPoseRetargeter>();
+            if (_heldProp != null)
             {
-                Vector3 palmWorld = _foot.Humanoid.RightForearm.TransformPoint(new Vector3(0f, -0.305f, 0f));
-                _heldProp.transform.position = palmWorld + _foot.transform.forward * 0.03f;
-                _heldProp.transform.rotation = _foot.transform.rotation * _heldPropLocalRot;
+                Transform mixR = retarget != null && retarget.isActiveAndEnabled ? retarget.MixamoRightHand : null;
+                if (mixR != null)
+                {
+                    _heldProp.transform.position = mixR.position + _foot.transform.forward * 0.03f;
+                    _heldProp.transform.rotation = _foot.transform.rotation * _heldPropLocalRot;
+                }
+                else if (_foot.Humanoid.RightForearm != null)
+                {
+                    Vector3 palmWorld = _foot.Humanoid.RightForearm.TransformPoint(new Vector3(0f, -0.305f, 0f));
+                    _heldProp.transform.position = palmWorld + _foot.transform.forward * 0.03f;
+                    _heldProp.transform.rotation = _foot.transform.rotation * _heldPropLocalRot;
+                }
             }
-            if (_heldLeftProp != null && _foot.Humanoid.LeftForearm != null)
+            if (_heldLeftProp != null)
             {
-                Vector3 lPalmWorld = _foot.Humanoid.LeftForearm.TransformPoint(new Vector3(0f, -0.305f, 0f));
-                _heldLeftProp.transform.position = lPalmWorld + _foot.transform.forward * 0.03f;
-                _heldLeftProp.transform.rotation = _foot.transform.rotation * _heldLeftPropLocalRot;
+                Transform mixL = retarget != null && retarget.isActiveAndEnabled ? retarget.MixamoLeftHand : null;
+                if (mixL != null)
+                {
+                    _heldLeftProp.transform.position = mixL.position + _foot.transform.forward * 0.03f;
+                    _heldLeftProp.transform.rotation = _foot.transform.rotation * _heldLeftPropLocalRot;
+                }
+                else if (_foot.Humanoid.LeftForearm != null)
+                {
+                    Vector3 lPalmWorld = _foot.Humanoid.LeftForearm.TransformPoint(new Vector3(0f, -0.305f, 0f));
+                    _heldLeftProp.transform.position = lPalmWorld + _foot.transform.forward * 0.03f;
+                    _heldLeftProp.transform.rotation = _foot.transform.rotation * _heldLeftPropLocalRot;
+                }
             }
         }
 

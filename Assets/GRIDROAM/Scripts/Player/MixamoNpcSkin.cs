@@ -13,6 +13,7 @@ namespace OurWorld.Player
     /// Uses distance-based Animator throttling (>72 m pauses Animator evaluation while keeping the mesh visible)
     /// so dressing 200+ characters across the city preserves 60 FPS mobile performance.
     /// </summary>
+    [DefaultExecutionOrder(100)]
     [DisallowMultipleComponent]
     public sealed class MixamoNpcSkin : MonoBehaviour
     {
