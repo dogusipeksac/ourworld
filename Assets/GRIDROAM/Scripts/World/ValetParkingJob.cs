@@ -63,6 +63,15 @@ namespace OurWorld.World
         public static ValetParkingJob Instance { get; private set; }
         public bool IsShiftActive { get; private set; }
 
+        public static void GetValetCareerLevel(out int level, out int curXp, out int nextXp)
+        {
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            int xp = d != null ? Mathf.Max(0, d.valetCareerXp) : 0;
+            level = 1; nextXp = 100;
+            while (level < 10 && xp >= nextXp) { xp -= nextXp; level++; nextXp += 65; }
+            curXp = level >= 10 ? nextXp : xp;
+        }
+
         private readonly List<ValetCar> _cars = new List<ValetCar>(8);
         private readonly ValetCar[] _bayOwner = new ValetCar[8];
         private readonly GameObject[] _bayMarkers = new GameObject[8];
@@ -81,11 +90,13 @@ namespace OurWorld.World
 
         // shift stats
         private int _shiftParked, _shiftDelivered, _shiftFees, _shiftTips, _shiftPenalties;
+        private int _flawlessStreak;
         private float _shiftStarSum;
 
         // HUD
         private GameObject _hud;
         private Text _hudText;
+        private Image _hudAlignFill;
 
         private static bool En => LocalizationService.IsEnglish;
 
@@ -255,9 +266,28 @@ namespace OurWorld.World
             Image bg = _hud.GetComponent<Image>();
             OurWorldUiKit.ApplyRounded(bg, OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.13f, 0.88f));
             bg.raycastTarget = false;
-            _hudText = OurWorldUiKit.CreateStretchText("Text", _hud.transform, "", 19, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter);
+            _hudText = OurWorldUiKit.CreateStretchText("Text", _hud.transform, "", 18, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter);
             _hudText.raycastTarget = false;
             _hudText.lineSpacing = 1.1f;
+
+            // Live parking alignment / precision gauge along bottom edge of Valet HUD
+            GameObject aBg = new GameObject("AlignBg", typeof(RectTransform), typeof(Image));
+            aBg.transform.SetParent(_hud.transform, false);
+            RectTransform aBgRt = (RectTransform)aBg.transform;
+            aBgRt.anchorMin = new Vector2(0.06f, 0.06f); aBgRt.anchorMax = new Vector2(0.94f, 0.14f);
+            aBgRt.offsetMin = Vector2.zero; aBgRt.offsetMax = Vector2.zero;
+            aBg.GetComponent<Image>().color = new Color(0.10f, 0.14f, 0.22f, 0.90f);
+            aBg.GetComponent<Image>().raycastTarget = false;
+
+            GameObject aFill = new GameObject("AlignFill", typeof(RectTransform), typeof(Image));
+            aFill.transform.SetParent(aBg.transform, false);
+            RectTransform aFillRt = (RectTransform)aFill.transform;
+            aFillRt.anchorMin = Vector2.zero; aFillRt.anchorMax = new Vector2(0f, 1f);
+            aFillRt.offsetMin = Vector2.zero; aFillRt.offsetMax = Vector2.zero;
+            _hudAlignFill = aFill.GetComponent<Image>();
+            _hudAlignFill.color = new Color(0.24f, 0.90f, 0.56f, 1f);
+            _hudAlignFill.raycastTarget = false;
+
             _hud.SetActive(false);
         }
 
@@ -293,6 +323,7 @@ namespace OurWorld.World
             }
             IsShiftActive = true;
             _shiftParked = _shiftDelivered = _shiftFees = _shiftTips = _shiftPenalties = 0;
+            _flawlessStreak = 0;
             _shiftStarSum = 0f;
             _nextGuide = _nextBayCheck = 0f;
             _nextArrival = Time.time + 2.5f;
@@ -787,12 +818,38 @@ namespace OurWorld.World
                 notes.Add(En ? $"too fast ({v.MaxLotSpeed:0} km/h)" : $"çok hızlı sürdün ({v.MaxLotSpeed:0} km/s)");
             }
 
-            int tip = Mathf.RoundToInt(v.Fee * tipRate * tierMult);
+            SaveData sd = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            GetValetCareerLevel(out int valetLv, out _, out _);
+            float careerMul = 1f + (valetLv - 1) * 0.06f;
+            float redCarpetMul = (sd != null && sd.hasValetRedCarpet) ? 1.25f : 1f;
+            float sensorPrecision = (sd != null && sd.hasValetParkSensor) ? Mathf.Clamp01(v.ParkPrecision + 0.18f) : v.ParkPrecision;
+            tipRate = 0.05f + 0.15f * parkSpeed + 0.15f * sensorPrecision + 0.15f * returnSpeed;
+            if (damage > 0.15f * strict) tipRate = 0f;
+            else if (damage > 0.03f * strict) tipRate *= 0.4f;
+            if (v.MaxLotSpeed > LotSpeedLimitKmh) tipRate *= 0.5f;
+
+            // Consecutive scratch-free streak multiplier (up to 2.0x VIP tip!) + VIP Rush fast-return bonus!
+            if (damage <= 0.03f * strict && penalty == 0) _flawlessStreak++;
+            else _flawlessStreak = 0;
+            float streakMul = Mathf.Min(2.0f, 1f + Mathf.Max(0, _flawlessStreak - 1) * 0.20f);
+            int vipRushBonus = (v.Tier >= Tier.Premium && returnTime < 22f && penalty == 0) ? 120 : 0;
+            if (vipRushBonus > 0) notes.Add(En ? $"⚡ VIP Rush +{vipRushBonus} ₺" : $"⚡ VIP Hızlı Teslim +{vipRushBonus} ₺");
+            if (_flawlessStreak >= 2) notes.Add(En ? $"🔥 {_flawlessStreak}x Streak" : $"🔥 {_flawlessStreak}x Çiziksiz Seri");
+
+            int tip = Mathf.RoundToInt(v.Fee * tipRate * tierMult * careerMul * redCarpetMul * streakMul) + vipRushBonus;
             float stars = Mathf.Clamp(1f + 4f * (tipRate / 0.5f), 1f, 5f);
             if (penalty > 0) stars = 1f;
 
             if (tip > 0) CareerSystem.Pay(CareerSystem.Valet, tip, countsAsJob: false);
             if (penalty > 0) ApplyPenalty(penalty);
+            if (sd != null)
+            {
+                sd.valetTotalDelivered++;
+                if (stars >= 4.5f) sd.valetPerfectParks++;
+                sd.valetTotalEarnings += Mathf.Max(0, v.Fee + tip - penalty);
+                sd.valetCareerXp += stars >= 4.5f ? 55 : (penalty > 0 ? 10 : 35);
+                SaveManager.Instance.Save();
+            }
             _shiftTips += tip;
             _shiftDelivered++;
             _shiftStarSum += stars;
@@ -835,14 +892,38 @@ namespace OurWorld.World
                 else if (v.State == CarState.Requested) requested++;
             }
             string task;
-            if (parking != null) task=Guide(parking,false);
-            else if (delivering != null) task=Guide(delivering,true);
+            float alignScore = 0f;
+            if (parking != null)
+            {
+                task = Guide(parking, false);
+                if (parking.Bay >= 0)
+                {
+                    var a = Measure(parking, BayCenter(parking.Bay), false);
+                    alignScore = a.Ready ? 1f : Mathf.Clamp01(1f - (a.Distance / 8f)) * Mathf.Clamp01(1f - (a.Yaw / 45f));
+                }
+            }
+            else if (delivering != null)
+            {
+                task = Guide(delivering, true);
+                var a = Measure(delivering, DropOff, true);
+                alignScore = a.Ready ? 1f : Mathf.Clamp01(1f - (a.Distance / 10f));
+            }
             else if (requested > 0) task = En ? $"{requested} owner(s) waiting at the entrance!" : $"{requested} müşteri girişte bekliyor!";
             else if (waiting > 0) task = En ? "A car is waiting at the entrance" : "Girişte park bekleyen araç var";
             else task = En ? "Waiting for the next customer…" : "Sıradaki müşteri bekleniyor…";
+
+            if (_hudAlignFill != null)
+            {
+                _hudAlignFill.rectTransform.anchorMax = new Vector2(alignScore, 1f);
+                _hudAlignFill.color = alignScore >= 0.92f
+                    ? new Color(0.24f, 0.95f, 0.52f, 1f)
+                    : (alignScore >= 0.45f ? new Color(0.98f, 0.78f, 0.24f, 1f) : new Color(0.22f, 0.72f, 0.96f, 1f));
+            }
+
+            string streakStr = _flawlessStreak >= 2 ? $" · 🔥 {_flawlessStreak}x" : "";
             _hudText.text = (En
-                ? $"VALET · Earned {_shiftFees} ₺ + tips {_shiftTips} ₺ · Parked {parked}"
-                : $"VALE · Kazanç {_shiftFees} ₺ + bahşiş {_shiftTips} ₺ · Parkta {parked}") + "\n" + task;
+                ? $"VALET · Earned {_shiftFees} ₺ + tips {_shiftTips} ₺ · Parked {parked}{streakStr}"
+                : $"VALE · Kazanç {_shiftFees} ₺ + bahşiş {_shiftTips} ₺ · Parkta {parked}{streakStr}") + "\n" + task;
         }
     }
 

@@ -457,7 +457,8 @@ namespace OurWorld.World
 
             _pendingShotPoints = distToRim > 4.75f ? 3 : 2;
             bool isDrivingDunk = distToRim <= 2.35f;
-            bool greenRelease = isDrivingDunk || (!isTap && charge01 >= 0.58f && charge01 <= 0.88f);
+            float techBonus = SportsCareerSimulation.GetTechniqueSweetSpotBonus(SportDiscipline.Basketball) * 0.5f;
+            bool greenRelease = isDrivingDunk || (!isTap && charge01 >= (0.58f - techBonus) && charge01 <= (0.88f + techBonus));
             bool overcharged = !isDrivingDunk && !isTap && charge01 > 0.94f;
             _lastShotGreenRelease = greenRelease;
 
@@ -780,6 +781,9 @@ namespace OurWorld.World
                                     SaveManager.Instance?.AddMoney(90);
                                     NeighborhoodReputation.AddReputation(30, LocalizationService.Tr("sports.basketball.win_toast", "Basketbol Maçı Kazanıldı! (+90 ₺)"));
                                 }
+                                SportsCareerSimulation.RecordMatchResult(
+                                    SportDiscipline.Basketball, _playerWonMatch, _goldScore, _navyScore,
+                                    highlights: _lastShotGreenRelease ? 2 : 1);
                                 SportMatchEvents.NotifyMatchFinished("sport_basketball", _playerWonMatch);
                                 HudRevision++;
                             }

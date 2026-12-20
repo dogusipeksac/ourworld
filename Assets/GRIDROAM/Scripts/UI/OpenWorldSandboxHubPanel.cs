@@ -279,6 +279,86 @@ namespace OurWorld.UI
         // ------------------------------------------------------------------ TAB 0: CITY EVENTS, WANTED & TRANSIT
         private void BuildTabCityAndTransit(bool en)
         {
+            int ripeCount = 0;
+            int activePlots = 0;
+            for (int i = 0; i < FarmPlotInteractable.AllPlots.Count; i++)
+            {
+                var p = FarmPlotInteractable.AllPlots[i];
+                if (p == null || !p.gameObject.activeInHierarchy) continue;
+                activePlots++;
+                if (p.IsRipe) ripeCount++;
+            }
+            int siloVal = FarmEconomyManager.GetTotalProduceValue();
+            string farmDesc = en
+                ? $"{activePlots} Fields ({ripeCount} ripe!) · Silo: {siloVal} ₺ · Plant, water, expand 3D parcels & trade on the live Crop Exchange!"
+                : $"{activePlots} Tarla ({ripeCount} hasada hazır!) · Ambar: {siloVal} ₺ · Tohum ek, sula, parsel aç ve Canlı Tarım Borsası'nda al-sat yap!";
+            AddCard(OurWorldIconId.TrophyStar, OurWorldUiKit.AccentGold,
+                en ? "🌾 Kuzeyyaka Farm & Live Crop Exchange" : "🌾 Kuzeyyaka Çiftliği & Tarım Borsası",
+                farmDesc,
+                en ? "Open Farm" : "Çiftliği Aç",
+                OurWorldUiKit.AccentGold, () =>
+                {
+                    Close();
+                    FarmPanelController.EnsureInstance().Open();
+                });
+
+            int coolerCnt = FishingSimulationEconomy.GetCoolerFishCount();
+            int coolerVal = FishingSimulationEconomy.GetCoolerTotalValue();
+            int discSp = FishingSimulationEconomy.GetDiscoveredSpeciesCount();
+            AddCard(OurWorldIconId.TrophyStar, OurWorldUiKit.AccentSky,
+                en ? "🎣 Fishing, Scuba Spearfishing & Fish Market" : "🎣 Balıkçılık, Dalış (Zıpkın) & Balık Pazarı",
+                en
+                    ? $"Ice Cooler: {coolerCnt} fish ({coolerVal} ₺) · {discSp}/{FishingSimulationEconomy.SpeciesCount} Species · Upgrade Rod/Harpoon/Scuba & trade live!"
+                    : $"Buzlu Kasa: {coolerCnt} balık ({coolerVal} ₺) · {discSp}/{FishingSimulationEconomy.SpeciesCount} Tür · Olta/Zıpkın/Dalgıç yükselt ve Balık Pazarı'nda sat!",
+                en ? "Fish Market" : "Balık Pazarı",
+                OurWorldUiKit.AccentSky, () =>
+                {
+                    Close();
+                    FishMarketPanelController.EnsureInstance().Open(0);
+                });
+
+            var autoSvc = KuzeyyakaAutoServiceComplex.Instance;
+            bool b1Ready = autoSvc != null && autoSvc.HasParkedJob(0);
+            bool b2Ready = autoSvc != null && autoSvc.HasParkedJob(1);
+            AddCard(OurWorldIconId.TrophyStar, new Color(0.95f, 0.54f, 0.18f),
+                en ? "🔧 Auto Service, Custom Tuning & Hand Car Wash" : "🔧 Oto Servis, Modifiye & Tazyikli Yıkama",
+                en
+                    ? $"Bay 1 Lift: {(b1Ready ? "Customer Waiting!" : "Car Driving In")} · Bay 2 Wash: {(b2Ready ? "Muddy Car Waiting!" : "Car Driving In")} · Live 3D customers drive in & out!"
+                    : $"Lift 1 Tamir: {(b1Ready ? "Müşteri Bekliyor!" : "Araç Yolda")} · Peron 2 Yıkama: {(b2Ready ? "Çamurlu Araç Bekliyor!" : "Araç Yolda")} · Gerçek araçlar gelip gider!",
+                en ? "Open Service" : "Servisi Aç",
+                new Color(0.95f, 0.54f, 0.18f), () =>
+                {
+                    Close();
+                    PhonePanelController.Instance?.SetCustomWaypoint(KuzeyyakaAutoServiceComplex.ComplexWorldPos);
+                    AutoServiceSimPanel.EnsureInstance().Open(b1Ready ? 0 : (b2Ready ? 1 : 0));
+                });
+
+            SportsCareerSimulation.GetCareerLevel(out int spLv, out _, out _);
+            AddCard(OurWorldIconId.TrophyStar, new Color(0.18f, 0.80f, 0.48f),
+                en ? "🏆 Pro Sports Career, Training & Leagues" : "🏆 Spor Kariyeri, Antrenman & Ligler",
+                en
+                    ? $"Career Lv.{spLv} · Sponsor: {SportsCareerSimulation.SponsorNamesEn[SportsCareerSimulation.SponsorTier]} · Train Speed/Power/Technique for Football, Basketball, Volleyball, Tennis & Swim!"
+                    : $"Kariyer Sv.{spLv} · Sponsor: {SportsCareerSimulation.SponsorNamesTr[SportsCareerSimulation.SponsorTier]} · Hız/Güç/Teknik antrenmanı yap, Pro ekipman al & 5 sporda şampiyon ol!",
+                en ? "Sports Hub" : "Spor Kariyeri",
+                new Color(0.18f, 0.80f, 0.48f), () =>
+                {
+                    Close();
+                    SportsCareerHubPanel.EnsureInstance().Open(0);
+                });
+
+            ValetParkingJob.GetValetCareerLevel(out int valLv, out _, out _);
+            AddCard(OurWorldIconId.TrophyStar, new Color(0.58f, 0.42f, 0.96f),
+                en ? "🅿️ VIP Valet Career & Parking Hub" : "🅿️ VIP Vale Kariyeri & Park Merkezi",
+                en
+                    ? $"Valet Lv.{valLv} · Upgrade Park Sensor, VIP Radio & Red Carpet for huge Kuzey Plaza AVM tips!"
+                    : $"Vale Sv.{valLv} · Park Sensörü, VIP Telsiz & Kırmızı Halı yükseltmeleriyle Kuzey Plaza AVM'de yüksek bahşişler kazan!",
+                en ? "Valet Hub" : "Vale Kariyeri",
+                new Color(0.58f, 0.42f, 0.96f), () =>
+                {
+                    Close();
+                    ValetCareerHubPanel.EnsureInstance().Open();
+                });
+
             var ev = DynamicStreetEventManager.Instance;
             string evStatus = ev != null && ev.HasActiveEvent
                 ? ev.GetActiveEventTitle(en)

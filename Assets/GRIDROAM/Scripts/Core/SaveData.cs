@@ -73,7 +73,7 @@ namespace OurWorld.Core
     /// graphics/language preferences, and painted house colours.
     /// </summary>
     [Serializable]
-    public class SaveData
+    public partial class SaveData
     {
         public int schemaVersion = 4;
         public List<string> completedMissionIds = new List<string>();

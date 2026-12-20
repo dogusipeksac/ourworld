@@ -90,7 +90,7 @@ namespace OurWorld.EditorTools
             OurWorld.Core.SaveManager.SuppressPersistence = true;
             _stack.Clear();
             string botMode = SessionState.GetString(ModeKey, "explore");
-            _stack.Push(botMode == "police" ? PlayPoliceTest() : botMode == "fullsweep" ? PlayFullSweep() : botMode == "lake" ? RunLakeAudit() : botMode == "istanbul" ? RunIstanbulAudit() : botMode == "screenshots" ? CaptureStoreScreenshots() : botMode == "audit" ? RunUserAudit() : botMode == "missions" ? PlayMissions() : botMode == "colliders" ? ScanInvisibleColliders() : botMode == "valet" ? PlayValet() : botMode == "city" ? PlayCity() : botMode == "probe" ? ProbePoints() : botMode == "dispatch" ? PlayDispatch() : botMode == "autoservice" ? PlayAutoService() : Play());
+            _stack.Push(botMode == "police" ? PlayPoliceTest() : botMode == "fullsweep" ? PlayFullSweep() : botMode == "lake" ? RunLakeAudit() : botMode == "istanbul" ? RunIstanbulAudit() : botMode == "screenshots" ? CaptureStoreScreenshots() : botMode == "audit" ? RunUserAudit() : botMode == "missions" ? PlayMissions() : botMode == "colliders" ? ScanInvisibleColliders() : botMode == "valet" ? PlayValet() : botMode == "city" ? PlayCity() : botMode == "probe" ? ProbePoints() : botMode == "dispatch" ? PlayDispatch() : botMode == "autoservice" ? PlayAutoService() : (FindPluggedMode(botMode) ?? Play()));
             EditorApplication.update += Step;
         }
 
@@ -107,6 +107,13 @@ namespace OurWorld.EditorTools
                 Issues[key] = it;
             }
             it.Count++;
+        }
+
+        /// <summary>Pluggable bot modes: any `private static IEnumerator Play_<mode>()` in a partial file runs with -botMode <mode>.</summary>
+        private static IEnumerator FindPluggedMode(string mode)
+        {
+            MethodInfo m = typeof(GridroamBotPlaytest).GetMethod("Play_" + mode, BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+            return m != null && typeof(IEnumerator).IsAssignableFrom(m.ReturnType) && m.GetParameters().Length == 0 ? (IEnumerator)m.Invoke(null, null) : null;
         }
 
         private static void Note(string s)
