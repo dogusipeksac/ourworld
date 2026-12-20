@@ -1173,7 +1173,7 @@ namespace OurWorld.World
             if (_teal == null || _burgundy == null || _ball == null) return;
             if (_player != null && PlayerModeController.Instance != null && PlayerModeController.Instance.IsModalLocked) return;
 
-            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f) * Time.timeScale;
             if (_blockActiveTimer > 0f) _blockActiveTimer -= dt;
             if (_blockCooldown > 0f) _blockCooldown -= dt;
             if (_hudRefreshCooldown > 0f) _hudRefreshCooldown -= dt;
@@ -1580,17 +1580,46 @@ namespace OurWorld.World
             if (targetIsPlayer)
             {
                 Vector3 dp = new Vector3(_flightEnd.x - _playerLocalPos.x, 0f, _flightEnd.z - _playerLocalPos.z);
-                float maxReach = (_diveTimer > 0f ? 2.85f : 2.15f) * Mathf.Lerp(1f, 1.14f, _careerJumpMul - 1f);
-                if (!_playerHitQueued || dp.magnitude > maxReach)
+                float maxReach = (_diveTimer > 0f ? 2.65f : 1.95f) * Mathf.Lerp(1f, 1.12f, _careerJumpMul - 1f);
+                bool playerMissedReach = !_playerHitQueued || dp.magnitude > maxReach;
+
+                // Even when the player is within reach and tapped, a tough serve or monster rival spike
+                // can still overpower a late/off-balance dig (while Golden timing or Dive Save is very reliable).
+                bool playerOverpowered = false;
+                if (!playerMissedReach && _diveTimer <= 0f)
                 {
-                    // Before conceding an Ace or Kill, check if AI teammate (_teal[0]) can cover/rescue the ball!
-                    if (_teal != null && _teal.Length > 0 && _teal[0] != null && _teal[0].gameObject.activeSelf)
+                    if (_flightIsServe)
+                    {
+                        // Serve-receive error only on late timing against fast serves (~8-12% overall)
+                        float shankRisk = _queuedTimingQuality == 0
+                            ? Mathf.Clamp01(0.16f + (_flightSpeedKmh - 65f) * 0.004f)
+                            : (_queuedTimingQuality == 1 ? 0.04f : 0f);
+                        playerOverpowered = shankRisk > 0f && Random.value < shankRisk;
+                    }
+                    else
+                    {
+                        // Hard spike dig difficulty scales with spike speed, rally fatigue, and timing quality
+                        float fatigue = Mathf.Max(0, _rallyCount - 3) * 0.055f;
+                        float speedFactor = Mathf.Clamp01((_flightSpeedKmh - 62f) / 48f);
+                        float killChance = _queuedTimingQuality == 2
+                            ? (0.08f + fatigue * 0.5f)
+                            : (_queuedTimingQuality == 1
+                                ? (0.34f + speedFactor * 0.16f + fatigue)
+                                : (0.58f + speedFactor * 0.16f + fatigue));
+                        playerOverpowered = Random.value < Mathf.Clamp(killChance, 0.05f, 0.85f);
+                    }
+                }
+
+                if (playerMissedReach || playerOverpowered)
+                {
+                    // Before conceding an Ace or Kill, check if AI teammate (_teal[0]) is close enough to cover!
+                    if (playerMissedReach && _teal != null && _teal.Length > 0 && _teal[0] != null && _teal[0].gameObject.activeSelf)
                     {
                         Vector3 tp0 = _teal[0].transform.localPosition;
                         float mateDist = Vector2.Distance(new Vector2(tp0.x, tp0.z), new Vector2(_flightEnd.x, _flightEnd.z));
                         float mateRescueReach = _flightIsServe
-                            ? Mathf.Max(3.6f, 4.45f - Mathf.Clamp((_flightSpeedKmh - 82f) * 0.015f, 0f, 0.65f))
-                            : (_teamTouches >= 2 ? 3.55f : 3.05f);
+                            ? Mathf.Max(1.85f, 2.35f - Mathf.Clamp((_flightSpeedKmh - 76f) * 0.015f, 0f, 0.45f))
+                            : 1.70f;
                         if (mateDist <= mateRescueReach)
                         {
                             _targetIdx = 0;
@@ -1813,9 +1842,28 @@ namespace OurWorld.World
             {
                 Vector3 dMate = hitter.transform.localPosition - _flightEnd;
                 dMate.y = 0f;
-                float speedPen = Mathf.Clamp((_flightSpeedKmh - 84f) * 0.012f, 0f, 0.40f);
-                float mateReach = (_flightIsServe ? 4.25f : 2.95f) - speedPen;
-                if (dMate.magnitude > mateReach)
+                float speedPen = Mathf.Clamp((_flightSpeedKmh - 72f) * 0.014f, 0f, 0.45f);
+                float mateReach = (_flightIsServe ? 2.25f : 1.55f) - speedPen;
+                bool mateMissed = dMate.magnitude > mateReach;
+                if (!mateMissed)
+                {
+                    if (_flightIsServe)
+                    {
+                        // Realistic ~10% serve-receive shank/ace rate against tough rival serves
+                        float serveAceChance = Mathf.Clamp(0.08f + (_flightSpeedKmh - 70f) * 0.0025f, 0.06f, 0.15f);
+                        mateMissed = Random.value < serveAceChance;
+                    }
+                    else
+                    {
+                        // Realistic ~48-55% kill breakthrough on rival attacks (+ rally fatigue)
+                        float fatigue = Mathf.Max(0, _rallyCount - 3) * 0.06f;
+                        float speedFactor = Mathf.Clamp01((_flightSpeedKmh - 60f) / 48f);
+                        float distFactor = Mathf.Clamp01(dMate.magnitude / Mathf.Max(0.4f, mateReach)) * 0.16f;
+                        float killChance = (_flightIsTip ? 0.44f : 0.46f) + speedFactor * 0.12f + distFactor + fatigue;
+                        mateMissed = Random.value < Mathf.Clamp(killChance, 0.35f, 0.88f);
+                    }
+                }
+                if (mateMissed)
                 {
                     GameFeelAudio.SpawnBurst(transform.TransformPoint(ballPos), new Color(0.92f, 0.82f, 0.58f), count: 12, spread: 0.45f);
                     VolleyballPointReason reason = _flightIsServe ? VolleyballPointReason.Ace : VolleyballPointReason.Kill;
@@ -1832,11 +1880,33 @@ namespace OurWorld.World
                 Vector3 dHitter = hitter.transform.localPosition - _flightEnd;
                 dHitter.y = 0f;
                 // Libero[1] has superior back-row dig reach; hard monster spikes shrink effective dig reach!
-                float baseReach = _targetIdx == 1 ? _difficulty.LiberoDigReach : 1.38f;
-                float speedPenalty = Mathf.Clamp((_flightSpeedKmh - 78f) * 0.012f, 0f, 0.42f);
-                float effectiveReach = Mathf.Max(0.95f, baseReach - speedPenalty);
+                float baseReach = _targetIdx == 1 ? _difficulty.LiberoDigReach : 1.25f;
+                float speedPenalty = Mathf.Clamp((_flightSpeedKmh - 72f) * 0.014f, 0f, 0.45f);
+                float effectiveReach = Mathf.Max(0.85f, baseReach - speedPenalty);
+                bool rivalMissed = dHitter.magnitude > effectiveReach;
 
-                if (dHitter.magnitude > effectiveReach)
+                if (!rivalMissed)
+                {
+                    if (_flightIsServe)
+                    {
+                        // Realistic ~10-14% ace rate on strong serves (slightly lower vs higher tier liberos)
+                        float tierDef = _difficulty.Tier * 0.012f;
+                        float serveAceChance = Mathf.Clamp(0.09f + (_flightSpeedKmh - 72f) * 0.0025f - tierDef, 0.05f, 0.16f);
+                        rivalMissed = Random.value < serveAceChance;
+                    }
+                    else
+                    {
+                        // Realistic ~48-60% kill breakthrough on spikes/tips (+ rally fatigue so rallies end cleanly)
+                        float fatigue = Mathf.Max(0, _rallyCount - 3) * 0.06f;
+                        float tierDef = _difficulty.Tier * 0.025f;
+                        float speedFactor = Mathf.Clamp01((_flightSpeedKmh - 62f) / 50f);
+                        float distFactor = Mathf.Clamp01(dHitter.magnitude / Mathf.Max(0.4f, effectiveReach)) * 0.16f;
+                        float killChance = (_flightIsTip ? 0.46f : 0.48f) + speedFactor * 0.14f + distFactor + fatigue - tierDef;
+                        rivalMissed = Random.value < Mathf.Clamp(killChance, 0.34f, 0.88f);
+                    }
+                }
+
+                if (rivalMissed)
                 {
                     GameFeelAudio.SpawnBurst(transform.TransformPoint(ballPos), new Color(0.95f, 0.84f, 0.56f), count: 14, spread: 0.55f);
                     VolleyballPointReason winReason;
@@ -2086,8 +2156,8 @@ namespace OurWorld.World
                 _flightStart = ballPos;
                 _flightEnd = atkEnd;
                 _flightDuration = _player != null && _targetTeam == 0
-                    ? Mathf.Max(0.86f, (aiTip ? 1.12f : 1.24f) / _difficulty.AiSpikeSpeedScale)
-                    : (_player != null && _targetTeam == 1 ? (aiTip ? 0.90f : 0.78f) : 1.08f);
+                    ? Mathf.Max(0.74f, (aiTip ? 0.98f : 1.02f) / _difficulty.AiSpikeSpeedScale)
+                    : (_player != null && _targetTeam == 1 ? (aiTip ? 0.88f : 0.76f) : 1.02f);
                 _flightElapsed = 0f;
                 _flightArc = aiTip ? 1.55f : (_targetTeam == 1 && _player != null ? 1.42f : 1.95f);
                 _flightIsServe = false;
@@ -2257,7 +2327,7 @@ namespace OurWorld.World
                     count: 16, spread: 0.60f);
             }
 
-            _pauseTimer = _matchOver ? 1.0f : (setFinished ? 1.80f : 1.05f);
+            _pauseTimer = _matchOver ? 1.0f : (setFinished ? 1.35f : 0.75f);
         }
 
         private void UpdateBallAndShadow(Vector3 ballPos, float dt)

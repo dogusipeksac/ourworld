@@ -360,6 +360,14 @@ namespace OurWorld.UI
             TennisDifficultyProfile tDiff = TennisDifficultyProfile.GetProfile(SportsCareerSimulation.GetTennisDifficultyTier());
             string tNextOpp = en ? tDiff.OpponentNameEn : tDiff.OpponentNameTr;
             int sw = d != null ? d.swimWins : 0;
+            int sl = d != null ? d.swimLeagueTier : 0;
+            int sGold = d != null ? d.swimGoldMedals : 0;
+            int sSilv = d != null ? d.swimSilverMedals : 0;
+            int sBrz = d != null ? d.swimBronzeMedals : 0;
+            float pb50 = d != null ? (d.bestSwim50mFreeSeconds > 0.1f ? d.bestSwim50mFreeSeconds : d.bestSwim50mSeconds) : 0f;
+            int shLic = d != null ? d.shootingLicenceTier : 0;
+            float shPb = d != null ? d.bestShooting25mPrecisionDecimal : 0f;
+            string shLicStr = ShootingRangeScoring.GetLicenceLabel(shLic, en);
 
             _sportRowLabels[0].text = $"⚽ {(en ? "3v3 Football League (90' Match · Next: " : "3v3 Halı Saha Futbol Ligi (90' Maç · Rakip: ")}{fNextClub})\n" +
                                       $"   {SportsCareerSimulation.LeagueTierName(fl, en)} · {(en ? "Record" : "Skor")}: {fw}G-{fd}B-{floss}M ({fpts} {(en ? "pts" : "p")}) · {(en ? "Best Rating" : "En İyi Puan")}: {fBestStr}";
@@ -369,8 +377,8 @@ namespace OurWorld.UI
                                       $"   {SportsCareerSimulation.LeagueTierName(vl, en)} · {(en ? "Record" : "Skor")}: {vw}G-{vloss}M ({vpts} {(en ? "pts" : "p")}) · {(en ? "Stats" : "İst.")}: {vKills}K/{vAces}A/{vBlocks}B · {(en ? "Peak" : "Rekor")}: {vBestStr}";
             _sportRowLabels[3].text = $"🎾 {(en ? "1v1 Tennis Open & Ping-Pong (Next: " : "1v1 Tenis Açık & Masa Tenisi (Rakip: ")}{tNextOpp})\n" +
                                       $"   {SportsCareerSimulation.LeagueTierName(tl, en)} · {tw}G-{tloss}M ({tpts}p) · {tAces}A/{tWin}W · {(en ? "Serve" : "Servis")}: {(d != null ? d.bestTennisServeKmh : 0f):0} km/s · 🏓 {ttW}G-{ttL}M";
-            _sportRowLabels[4].text = $"🏊 {(en ? "50m Swimming Championship" : "50m Yüzme Şampiyonası")}\n" +
-                                      $"   {(en ? "Wins" : "Galibiyet")}: {sw} · {(en ? "Best 50m" : "En İyi 50m")}: {(d != null && d.bestSwim50mSeconds > 0.1f ? $"{d.bestSwim50mSeconds:0.0}s" : "—")}";
+            _sportRowLabels[4].text = $"🏊 {(en ? "Swimming (50/100/200m) & 🎯 Shooting Range" : "Yüzme (50/100/200m) & 🎯 Atış Poligonu")}\n" +
+                                      $"   {SportsCareerSimulation.LeagueTierName(sl, en)} · {sw}W ({sGold}🥇/{sSilv}🥈/{sBrz}🥉) · 50m PB: {(pb50 > 0.1f ? $"{pb50:F2}s" : "—")} · 🎯 {shLicStr} (PB: {(shPb > 0.1f ? $"{shPb:F1}" : "—")})";
         }
 
         private void RefreshTraining(bool en)

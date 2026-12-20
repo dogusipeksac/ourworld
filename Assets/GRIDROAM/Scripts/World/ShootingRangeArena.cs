@@ -105,6 +105,24 @@ namespace OurWorld.World
             return;
         }
 
+        /// <summary>
+        /// Ensures an active LiveShootingRange instance exists on demand (for API sessions &amp; automated verification).
+        /// </summary>
+        public static LiveShootingRange EnsureRangeAvailable()
+        {
+            if (ActiveRange != null) return ActiveRange;
+            LiveShootingRange existing = FindAnyObjectByType<LiveShootingRange>();
+            if (existing != null)
+            {
+                ActiveRange = existing;
+                return existing;
+            }
+            GameObject go = new GameObject("OurWorld_ShootingRange_OnDemand");
+            ShootingRangeInstaller inst = go.AddComponent<ShootingRangeInstaller>();
+            inst.BuildRangeFacilityAndArena();
+            return ActiveRange;
+        }
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -737,6 +755,32 @@ namespace OurWorld.World
         private float _calloutTimer;
         private float _hudTick;
 
+        // ISSF decimal scoring, qualification -> final format, time limits, weapon handling & safety rules
+        private const float HudMinInterval = 0.25f;
+        private readonly float[] _shotDecimalScores = new float[16];
+        private readonly bool[] _qualifiedForFinal = new bool[4];
+        private ShootingStageFormat _stageFormat = ShootingStageFormat.Qualification;
+        private float _decimalScoreTotal;
+        private float _lastShotDecimal;
+        private int _shotsFiredInSeries;
+        private int _innerTensCount;
+        private int _safetyPenalties;
+        private bool _disqualified;
+        private bool _timedOut;
+        private float _seriesTimeLimit = 120f;
+        private float _seriesTimeRemaining = 120f;
+        private float _seriesElapsed;
+        private float _breathCyclePhase;
+        private float _hypoxiaTremor;
+        private float _triggerStability01 = 1f;
+        private float _recoilPitchOffset;
+        private float _windBaseSpeedMs;
+        private float _windGustPhase;
+        private bool _careerRecorded;
+        private ShootingSeriesStats _lastSeriesStats;
+        private int _cachedHudRev = -1;
+        private string _cachedHudText = string.Empty;
+
         public bool IsPlayerActive => _player != null;
         public int HudRevision { get; private set; }
         public Vector3 ReturnPosition => _beginPos;
@@ -758,6 +802,44 @@ namespace OurWorld.World
         public float WindSpeedMs => _windSpeedMs;
         public int CurrentScore => _score;
         public int CurrentCombo => _combo;
+
+        // Extended ISSF, handling & safety inspection API
+        public float TotalDecimalScore => _decimalScoreTotal;
+        public float LastShotDecimalScore => _lastShotDecimal;
+        public int ShotsFiredInSeries => _shotsFiredInSeries;
+        public int ShotsLeft => _shotsLeft;
+        public int InnerTensCount => _innerTensCount;
+        public int SafetyPenalties => _safetyPenalties;
+        public bool IsDisqualified => _disqualified;
+        public ShootingStageFormat CurrentStage => _stageFormat;
+        public float SeriesTimeRemaining => _seriesTimeRemaining;
+        public float SeriesTimeLimit => _seriesTimeLimit;
+        public float TriggerStability01 => _triggerStability01;
+        public Vector3 ClassicBullseyeWorldPos => _classicBullseyeWorldPos;
+        public ShootingSeriesStats GetLastSeriesStats() => _lastSeriesStats;
+        public bool HasQualifiedForFinal(ShootingModeId mode) => _qualifiedForFinal[Mathf.Clamp((int)mode, 0, 3)];
+
+        public float GetShotDecimalScore(int shotIndex)
+        {
+            if (shotIndex < 0 || shotIndex >= _shotsFiredInSeries || shotIndex >= _shotDecimalScores.Length) return 0f;
+            return _shotDecimalScores[shotIndex];
+        }
+
+        public bool StartSeries(ShootingModeId mode, ShootingStageFormat stage, bool autoChooseMatchingWeapon = true)
+        {
+            if (stage == ShootingStageFormat.Final && !HasQualifiedForFinal(mode))
+            {
+                GameFeelAudio.PlayEmptyClick();
+                float cutoff = ShootingRangeScoring.GetQualificationCutoff(mode);
+                SetCallout(
+                    L($"Final kilitli! Önce Eleme serisinde {cutoff:F1}+ puan al.", $"Final locked! Score {cutoff:F1}+ in Qualification first."),
+                    new Color(1.0f, 0.56f, 0.24f), 2.0f);
+                return false;
+            }
+            _stageFormat = stage;
+            SelectMode(mode, autoChooseMatchingWeapon);
+            return true;
+        }
 
         private static bool IsEn => LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
         private static string L(string tr, string en) => IsEn ? en : tr;
@@ -1096,7 +1178,16 @@ namespace OurWorld.World
         {
             _currentMode = mode;
             _roundFinished = false;
+            _careerRecorded = false;
             _score = 0;
+            _decimalScoreTotal = 0f;
+            _lastShotDecimal = 0f;
+            _shotsFiredInSeries = 0;
+            _innerTensCount = 0;
+            _safetyPenalties = 0;
+            _disqualified = false;
+            _timedOut = false;
+            for (int i = 0; i < _shotDecimalScores.Length; i++) _shotDecimalScores[i] = 0f;
             _hitsCount = 0;
             _bullseyesCount = 0;
             _combo = 0;
@@ -1106,6 +1197,12 @@ namespace OurWorld.World
             _clayAutoTimer = 1.4f;
             _isAds = false;
             _isHoldingBreath = false;
+            _hypoxiaTremor = 0f;
+            _recoilPitchOffset = 0f;
+            _triggerStability01 = 1f;
+            _seriesTimeLimit = ShootingRangeScoring.GetSeriesTimeLimitSeconds(mode, _stageFormat);
+            _seriesTimeRemaining = _seriesTimeLimit;
+            _seriesElapsed = 0f;
 
             if (autoChooseMatchingWeapon)
             {
@@ -1134,10 +1231,13 @@ namespace OurWorld.World
                 }
             }
 
-            // Pick authentic wind vector for Sniper mode (calm breeze in indoor/short modes)
-            _windSpeedMs = mode == ShootingModeId.SniperWind100m
-                ? (UnityEngine.Random.value > 0.5f ? 1f : -1f) * UnityEngine.Random.Range(2.0f, 5.8f)
-                : UnityEngine.Random.Range(-0.8f, 0.8f);
+            // Pick authentic outdoor wind vector (stronger in 100m Rifle & Final stages)
+            float finalWindScale = _stageFormat == ShootingStageFormat.Final ? 1.25f : 1.0f;
+            _windBaseSpeedMs = mode == ShootingModeId.SniperWind100m
+                ? (UnityEngine.Random.value > 0.5f ? 1f : -1f) * UnityEngine.Random.Range(2.0f, 5.4f) * finalWindScale
+                : UnityEngine.Random.Range(-1.1f, 1.1f) * finalWindScale;
+            _windSpeedMs = _windBaseSpeedMs;
+            _windGustPhase = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
 
             ClearModeTargets();
             if (_hud != null)
@@ -1428,6 +1528,15 @@ namespace OurWorld.World
         public bool TryBuyWeapon(ShootingWeaponId id)
         {
             if (ShootingRangeStore.IsWeaponOwned(id)) return true;
+            int reqLic = ShootingRangeScoring.GetRequiredLicenceTier(id);
+            int curLic = SaveManager.Instance != null ? SaveManager.Instance.Data.shootingLicenceTier : 0;
+            if (curLic < reqLic)
+            {
+                GameFeelAudio.PlayEmptyClick();
+                string licName = ShootingRangeScoring.GetLicenceLabel(reqLic, IsEn);
+                SetCallout(L($"Kilitli! Bu silah için {licName} gerekir.", $"Locked! Requires {licName}."), new Color(1.0f, 0.54f, 0.22f), 2.0f);
+                return false;
+            }
             int cost = Weapons[(int)id].BuyCost;
             if (SaveManager.Instance != null && SaveManager.Instance.TrySpend(cost))
             {
@@ -1472,12 +1581,40 @@ namespace OurWorld.World
         // =====================================================================
         // FIRING, BALLISTICS & HIT DETECTION
         // =====================================================================
+        /// <summary>
+        /// Fires a shot aimed at a specific world point (used by API/bot tests; runs the full safety, wind, ballistics &amp; ISSF scoring pipeline).
+        /// </summary>
+        public bool TryFireAtWorldPoint(Vector3 worldPoint)
+        {
+            if (_player == null || _roundFinished) return false;
+            Vector3 origin = _cameraRig != null ? _cameraRig.GetAimRay().origin : (_player.transform.position + Vector3.up * 1.5f);
+            Vector3 dir = (worldPoint - origin).normalized;
+            return TryFireWithOverrideRay(origin, dir, bypassCooldown: false);
+        }
+
+        /// <summary>
+        /// Fires a shot along an explicit world direction (can test out-of-lane safety penalty cleanly).
+        /// </summary>
+        public bool TryFireDirection(Vector3 worldDir)
+        {
+            if (_player == null || _roundFinished) return false;
+            Vector3 origin = _cameraRig != null ? _cameraRig.GetAimRay().origin : (_player.transform.position + Vector3.up * 1.5f);
+            return TryFireWithOverrideRay(origin, worldDir.normalized, bypassCooldown: false);
+        }
+
         private void TryFireCurrentWeapon()
         {
-            if (_fireCooldown > 0f || _isReloading || _cameraRig == null) return;
+            if (_cameraRig == null) return;
+            Ray aimRay = _cameraRig.GetAimRay();
+            TryFireWithOverrideRay(aimRay.origin, aimRay.direction, bypassCooldown: false);
+        }
+
+        private bool TryFireWithOverrideRay(Vector3 rayOrigin, Vector3 baseAimDir, bool bypassCooldown)
+        {
+            if ((!bypassCooldown && _fireCooldown > 0f) || _isReloading || _roundFinished) return false;
             if (_currentMode == ShootingModeId.ClassicBullseye || _currentMode == ShootingModeId.SniperWind100m)
             {
-                if (_shotsLeft <= 0) return;
+                if (_shotsLeft <= 0) return false;
             }
 
             int idx = (int)_currentWeapon;
@@ -1485,7 +1622,17 @@ namespace OurWorld.World
             {
                 GameFeelAudio.PlayEmptyClick();
                 StartReload();
-                return;
+                return false;
+            }
+
+            // Range safety corridor check: no shooting outside the lane!
+            Vector3 localDir = _facilityRoot != null
+                ? _facilityRoot.InverseTransformDirection(baseAimDir)
+                : transform.InverseTransformDirection(baseAimDir);
+            if (!ShootingRangeScoring.IsDirectionInSafeLane(localDir, _currentMode == ShootingModeId.TrapClay))
+            {
+                ApplyRangeSafetyViolation();
+                return false;
             }
 
             WeaponSpec spec = GetCurrentSpec();
@@ -1518,34 +1665,38 @@ namespace OurWorld.World
             TriggerMuzzleFlash(!hasSupp);
             SpawnBrassShell();
 
-            // Calculate effective spread
+            // Calculate effective spread with real trigger timing & breathing stability!
             float spread = _isAds ? spec.AdsSpreadDeg : spec.HipSpreadDeg;
             if (hasRedDot) spread *= 0.60f;
             if (hasChoke) spread *= 0.68f;
             if (hasHolo) spread *= 0.72f;
             if (hasLaser) spread *= 0.75f;
-            spread += _bloomDeg * 0.25f;
+            float techMul = Mathf.Clamp(1f - SportsCareerSimulation.GetTechniqueSweetSpotBonus(SportDiscipline.Swimming) * 0.9f, 0.72f, 1f);
+            bool cleanBreak = _triggerStability01 >= 0.78f;
+            float triggerPenalty = cleanBreak ? 0.72f : Mathf.Lerp(1.65f, 1.0f, _triggerStability01);
+            spread = (spread + _bloomDeg * 0.25f + _hypoxiaTremor * 0.35f) * triggerPenalty * techMul;
 
-            Ray aimRay = _cameraRig.GetAimRay();
-            Vector3 muzzlePos = _partMuzzle != null ? _partMuzzle.position : (aimRay.origin + aimRay.direction * 0.6f);
+            Vector3 muzzlePos = _partMuzzle != null ? _partMuzzle.position : (rayOrigin + baseAimDir * 0.6f);
 
             int pellets = Mathf.Max(1, spec.Pellets);
             bool anyHitThisShot = false;
             bool bestBullseye = false;
             int shotPointsGained = 0;
+            float bestShotDecimal = 0f;
 
             for (int p = 0; p < pellets; p++)
             {
-                Vector3 dir = aimRay.direction;
+                Vector3 dir = baseAimDir;
                 if (spread > 0.01f)
                 {
                     float rx = UnityEngine.Random.Range(-spread, spread);
                     float ry = UnityEngine.Random.Range(-spread, spread);
-                    dir = (Quaternion.AngleAxis(rx, _cameraRig.transform.right) * Quaternion.AngleAxis(ry, Vector3.up)) * dir;
+                    Vector3 rightAxis = _cameraRig != null ? _cameraRig.transform.right : Vector3.right;
+                    dir = (Quaternion.AngleAxis(rx, rightAxis) * Quaternion.AngleAxis(ry, Vector3.up)) * dir;
                     dir.Normalize();
                 }
 
-                // Real ballistic wind drift & subtle gravity drop on 100m Sniper shots!
+                // Real ballistic wind drift on outdoor lanes (strong at 100m, subtle at 25m outdoor bay)
                 Vector3 ballisticOffset = Vector3.zero;
                 if (_currentMode == ShootingModeId.SniperWind100m)
                 {
@@ -1553,15 +1704,18 @@ namespace OurWorld.World
                     float dropMeters = hasHeavy ? 0.08f : 0.14f;
                     ballisticOffset = new Vector3(_windSpeedMs * windFactor, -dropMeters, 0f);
                 }
+                else if (_currentMode == ShootingModeId.ClassicBullseye)
+                {
+                    ballisticOffset = new Vector3(_windSpeedMs * 0.008f, 0f, 0f);
+                }
 
-                Vector3 rayOrigin = aimRay.origin;
                 Vector3 targetPoint = rayOrigin + dir * 130f + ballisticOffset;
                 Vector3 shotDir = (targetPoint - rayOrigin).normalized;
 
                 if (Physics.Raycast(rayOrigin, shotDir, out RaycastHit hit, 145f, ~0, QueryTriggerInteraction.Ignore))
                 {
                     SpawnBulletTracer(muzzlePos, hit.point);
-                    if (EvaluateShotHit(hit, ref shotPointsGained, ref bestBullseye))
+                    if (EvaluateShotHit(hit, ref shotPointsGained, ref bestBullseye, ref bestShotDecimal))
                     {
                         anyHitThisShot = true;
                     }
@@ -1577,31 +1731,50 @@ namespace OurWorld.World
                 }
             }
 
-            // Apply crisp weapon recoil kick to camera & dynamic crosshair bloom
+            // Apply crisp weapon recoil kick & recoil recovery state
             float recoilMult = 1f;
             if (hasSupp) recoilMult *= 0.70f;
             if (hasBrake) recoilMult *= 0.62f;
             if (_isAds) recoilMult *= 0.78f;
 
-            _cameraRig.ApplyAimKick(
-                spec.RecoilPitch * recoilMult,
-                UnityEngine.Random.Range(-spec.RecoilYaw, spec.RecoilYaw) * recoilMult);
-            _cameraRig.AddShake(0.025f * spec.RecoilPitch * recoilMult, 0.09f);
+            float pitchKick = spec.RecoilPitch * recoilMult;
+            _recoilPitchOffset = Mathf.Min(12f, _recoilPitchOffset + pitchKick);
+            _triggerStability01 = Mathf.Max(0.15f, _triggerStability01 - 0.55f);
+
+            if (_cameraRig != null)
+            {
+                _cameraRig.ApplyAimKick(
+                    pitchKick,
+                    UnityEngine.Random.Range(-spec.RecoilYaw, spec.RecoilYaw) * recoilMult);
+                _cameraRig.AddShake(0.025f * pitchKick, 0.09f);
+            }
             _bloomDeg = Mathf.Min(6.5f, _bloomDeg + spec.RecoilPitch * 0.55f);
 
-            // Round shot tracking for Classic & 100m Sniper
+            // Round shot tracking for Classic & 100m Sniper (ISSF decimal ledger)
             if (_currentMode == ShootingModeId.ClassicBullseye || _currentMode == ShootingModeId.SniperWind100m)
             {
+                _lastShotDecimal = bestShotDecimal;
+                if (_shotsFiredInSeries < _shotDecimalScores.Length)
+                {
+                    _shotDecimalScores[_shotsFiredInSeries] = bestShotDecimal;
+                }
+                _shotsFiredInSeries++;
+                _decimalScoreTotal = Mathf.Round((_decimalScoreTotal + bestShotDecimal) * 10f) * 0.1f;
+
                 _shotsLeft = Mathf.Max(0, _shotsLeft - 1);
                 if (!anyHitThisShot)
                 {
                     _combo = 0;
-                    _hud?.ShowPopup(L("ISKA!", "MISS!"), new Color(0.85f, 0.45f, 0.42f));
+                    _hud?.ShowPopup(L("ISKA! (0.0)", "MISS! (0.0)"), new Color(0.85f, 0.45f, 0.42f));
                 }
                 if (_shotsLeft <= 0)
                 {
                     FinishCurrentRound();
                 }
+            }
+            else
+            {
+                _shotsFiredInSeries++;
             }
 
             if (_magAmmo[idx] == 0 && !_roundFinished)
@@ -1609,14 +1782,36 @@ namespace OurWorld.World
                 StartReload();
             }
             HudRevision++;
+            return true;
         }
 
-        private bool EvaluateShotHit(RaycastHit hit, ref int shotPoints, ref bool isBullseye)
+        private void ApplyRangeSafetyViolation()
+        {
+            _safetyPenalties++;
+            _combo = 0;
+            _decimalScoreTotal = Mathf.Max(0f, Mathf.Round((_decimalScoreTotal - ShootingRangeScoring.SafetyPenaltyDecimalPts) * 10f) * 0.1f);
+            _score = Mathf.Max(0, _score - ShootingRangeScoring.SafetyPenaltyIntPts);
+            GameFeelAudio.PlayRangeBuzzer();
+            _hud?.TriggerHitmarker(3);
+            _hud?.ShowPopup(L("KULVAR DIŞI ATIŞ! -5.0", "OUTSIDE LANE! -5.0"), new Color(1.0f, 0.22f, 0.18f));
+            SetCallout(
+                L($"GÜVENLİK İHLALİ ({_safetyPenalties}/{ShootingRangeScoring.MaxSafetyPenaltiesBeforeDq})! Namlu hedef kulvarında kalmalı!",
+                  $"SAFETY VIOLATION ({_safetyPenalties}/{ShootingRangeScoring.MaxSafetyPenaltiesBeforeDq})! Keep muzzle inside lane!"),
+                new Color(1.0f, 0.24f, 0.18f), 2.2f);
+            if (_safetyPenalties >= ShootingRangeScoring.MaxSafetyPenaltiesBeforeDq)
+            {
+                _disqualified = true;
+                FinishCurrentRound();
+            }
+            HudRevision++;
+        }
+
+        private bool EvaluateShotHit(RaycastHit hit, ref int shotPoints, ref bool isBullseye, ref float shotDecimal)
         {
             if (hit.collider == null) return false;
             Transform hitTr = hit.collider.transform;
 
-            // 1. Classic / 100m Sniper Paper Bullseye Target
+            // 1. Classic / 100m Sniper Paper Bullseye Target (ISSF decimal scoring 0.0 .. 10.9!)
             if (_classicTargetRoot != null && (hitTr == _classicTargetRoot.transform || hitTr.IsChildOf(_classicTargetRoot.transform)))
             {
                 Vector3 localHit = _classicTargetRoot.transform.InverseTransformPoint(hit.point);
@@ -1624,17 +1819,15 @@ namespace OurWorld.World
                 float dy = localHit.y - 1.44f;
                 float r = Mathf.Sqrt(dx * dx + dy * dy);
 
-                int pts;
-                if (r <= 0.042f)      { pts = 11; isBullseye = true; } // 10X Inner Bullseye!
-                else if (r <= 0.105f) { pts = 10; isBullseye = true; }
-                else if (r <= 0.195f) { pts = 8; }
-                else if (r <= 0.275f) { pts = 6; }
-                else if (r <= 0.355f) { pts = 4; }
-                else                  { pts = 2; }
+                float decScore = ShootingRangeScoring.EvaluateIssfDecimalScore(r, out bool isInnerTen);
+                if (decScore > shotDecimal) shotDecimal = decScore;
+                int pts = Mathf.FloorToInt(decScore);
+                isBullseye = decScore >= 10.0f;
 
                 _score += pts;
                 shotPoints += pts;
                 _hitsCount++;
+                if (isInnerTen) _innerTensCount++;
                 if (isBullseye) { _bullseyesCount++; _combo++; }
                 else { _combo = 0; }
                 _maxCombo = Mathf.Max(_maxCombo, _combo);
@@ -1642,13 +1835,15 @@ namespace OurWorld.World
                 // Stamp 3D bullet hole decal right onto the paper face
                 PlantBulletHole(hit.point + hit.normal * 0.008f, hit.normal);
 
-                // Plot exact normalized impact dot on HUD Zoomed Target Card (-1..+1 where 1 = outer ring 0.35m)
-                _hud?.AddTargetCardDot(new Vector2(dx / 0.35f, dy / 0.35f), isBullseye);
-                _hud?.TriggerHitmarker(isBullseye ? 2 : 1);
-                _hud?.ShowPopup(pts == 11 ? L("10X TAM İSABET! (+11)", "10X BULLSEYE! (+11)") : L($"+{pts} PUAN", $"+{pts} PTS"), isBullseye ? new Color(1.0f, 0.86f, 0.20f) : Color.white);
+                // Plot exact normalized impact dot on HUD Zoomed Target Card (-1..+1 where 1 = outer ring 0.38m)
+                _hud?.AddTargetCardDot(new Vector2(dx / 0.38f, dy / 0.38f), isBullseye);
+                _hud?.TriggerHitmarker(isInnerTen ? 2 : 1);
+                _hud?.ShowPopup(
+                    isInnerTen ? L($"10X İÇ MERKEZ! ({decScore:F1})", $"10X INNER TEN! ({decScore:F1})") : L($"{decScore:F1} PUAN", $"{decScore:F1} PTS"),
+                    isInnerTen ? new Color(1.0f, 0.86f, 0.20f) : (isBullseye ? new Color(0.45f, 0.96f, 0.80f) : Color.white));
                 GameFeelAudio.PlayBulletImpactPaper(isBullseye);
                 GameFeelAudio.SpawnBurst(hit.point, isBullseye ? new Color(1.0f, 0.85f, 0.22f) : Color.white, isBullseye ? 10 : 5, 0.28f);
-                if (pts == 11)
+                if (isInnerTen)
                 {
                     VoiceoverManager.PlayCallout("range_bullseye", 2.0f, 0.88f);
                 }
@@ -1756,46 +1951,80 @@ namespace OurWorld.World
             _isHoldingBreath = false;
             UpdateCameraProfile();
 
-            // Medal tiers per mode
-            (int bronze, int silver, int gold) = _currentMode switch
-            {
-                ShootingModeId.ClassicBullseye => (55, 74, 88),
-                ShootingModeId.IpscSteel       => (180, 320, 480),
-                ShootingModeId.TrapClay        => (125, 200, 275),
-                _                              => (44, 60, 74)
-            };
+            bool isPrecision = _currentMode == ShootingModeId.ClassicBullseye || _currentMode == ShootingModeId.SniperWind100m;
+            float effectiveScore = isPrecision ? _decimalScoreTotal : _score;
+            float qualCutoff = ShootingRangeScoring.GetQualificationCutoff(_currentMode);
+            float finalWinCut = ShootingRangeScoring.GetFinalWinThreshold(_currentMode);
 
-            string medal;
-            int cash;
-            bool won;
-            if (_score >= gold)        { medal = L("ALTIN MADALYA", "GOLD MEDAL"); cash = 120; won = true; }
-            else if (_score >= silver) { medal = L("GÜMÜŞ MADALYA", "SILVER MEDAL"); cash = 80;  won = true; }
-            else if (_score >= bronze) { medal = L("BRONZ MADALYA", "BRONZE MEDAL"); cash = 50;  won = true; }
-            else                       { medal = L("ANTRENMAN TAMAM", "TRAINING COMPLETE"); cash = 20; won = false; }
-
-            if (ShootingRangeStore.IsWeaponOwned(_currentWeapon))
+            bool passedQual = !_disqualified && _stageFormat == ShootingStageFormat.Qualification && effectiveScore >= qualCutoff;
+            bool wonFinal = !_disqualified && _stageFormat == ShootingStageFormat.Final && effectiveScore >= finalWinCut;
+            if (passedQual)
             {
-                cash = Mathf.RoundToInt(cash * 1.30f); // +30% personal weapon owner bonus!
+                _qualifiedForFinal[(int)_currentMode] = true;
             }
 
-            bool isNewRecord = ShootingRangeStore.RecordScore(_currentMode, _score);
-            SaveManager.Instance?.AddMoney(cash);
-            SportMatchEvents.NotifyMatchFinished("sport_shooting_range", won);
-
-            if (won)
+            _lastSeriesStats = new ShootingSeriesStats
             {
-                GameFeelAudio.PlayMilestoneFanfare();
-                GameFeelAudio.PlayCrowdCheer(bigCheer: _score >= gold);
-                VoiceoverManager.PlayCallout(_score >= gold ? "range_gold" : (_score >= silver ? "range_silver" : "range_bronze"), 0.2f);
+                Mode = _currentMode,
+                Weapon = _currentWeapon,
+                Stage = _stageFormat,
+                ShotsFired = _shotsFiredInSeries,
+                HitsCount = _hitsCount,
+                InnerTensCount = _innerTensCount,
+                MaxCombo = _maxCombo,
+                TotalDecimalScore = _decimalScoreTotal,
+                IntegerScore = _score,
+                SafetyPenalties = _safetyPenalties,
+                Disqualified = _disqualified,
+                TimedOut = _timedOut,
+                PassedQualification = passedQual,
+                WonFinal = wonFinal,
+                ElapsedSeconds = _seriesElapsed,
+                TimeLimitSeconds = _seriesTimeLimit,
+                WindSpeedMs = _windSpeedMs
+            };
+
+            bool isNewRecord = !_disqualified && ShootingRangeStore.RecordScore(_currentMode, isPrecision ? Mathf.RoundToInt(_decimalScoreTotal * 10f) : _score);
+
+            // Strictly single career payout, PB save & licence XP via SportsCareerSimulation!
+            if (!_careerRecorded)
+            {
+                _careerRecorded = true;
+                SportsCareerSimulation.RecordShootingSeriesResult(ref _lastSeriesStats);
+                if (isNewRecord) _lastSeriesStats.IsPersonalBest = true;
+                SportMatchEvents.NotifyMatchFinished("sport_shooting_range", passedQual || wonFinal);
+            }
+
+            int cash = _lastSeriesStats.CareerPayoutTl;
+            bool won = passedQual || wonFinal;
+            if (_disqualified)
+            {
+                GameFeelAudio.PlayRangeBuzzer();
+                SetCallout(L("DİSKALİFİYE (GÜVENLİK İHLALİ)! Ödül: 0 ₺", "DISQUALIFIED (SAFETY VIOLATION)! Payout: 0 ₺"), new Color(1.0f, 0.24f, 0.20f), 4.5f);
             }
             else
             {
-                GameFeelAudio.PlayRangeBuzzer();
-                VoiceoverManager.PlayCallout("range_done", 0.2f);
-            }
+                if (won)
+                {
+                    GameFeelAudio.PlayMilestoneFanfare();
+                    GameFeelAudio.PlayCrowdCheer(bigCheer: wonFinal);
+                    VoiceoverManager.PlayCallout(wonFinal ? "range_gold" : "range_silver", 0.2f);
+                }
+                else
+                {
+                    GameFeelAudio.PlayRangeBuzzer();
+                    VoiceoverManager.PlayCallout("range_done", 0.2f);
+                }
 
-            string rec = isNewRecord ? L(" · YENİ REKOR!", " · NEW RECORD!") : "";
-            SetCallout(L($"{medal}! Skor: {_score}{rec} · +{cash} ₺", $"{medal}! Score: {_score}{rec} · +{cash} ₺"), won ? new Color(1.0f, 0.85f, 0.22f) : new Color(0.75f, 0.86f, 0.96f), 4.5f);
+                string scoreTxt = isPrecision ? $"{_decimalScoreTotal:F1}" : $"{_score}";
+                string stageTag = _stageFormat == ShootingStageFormat.Final
+                    ? (wonFinal ? L("FİNAL ŞAMPİYONU!", "FINAL CHAMPION!") : L("FİNAL TAMAM", "FINAL COMPLETE"))
+                    : (passedQual ? L("ELEME GEÇİLDİ · FİNAL AÇILDI!", "QUALIFIED · FINAL UNLOCKED!") : L("SERİ TAMAM", "SERIES COMPLETE"));
+                string rec = _lastSeriesStats.IsPersonalBest ? L(" · YENİ REKOR!", " · NEW PB!") : "";
+                string timeoutTag = _timedOut ? L(" (SÜRE DOLDU)", " (TIME UP)") : "";
+                SetCallout(L($"{stageTag}{timeoutTag} Skor: {scoreTxt}{rec} · +{cash} ₺", $"{stageTag}{timeoutTag} Score: {scoreTxt}{rec} · +{cash} ₺"),
+                    won ? new Color(1.0f, 0.85f, 0.22f) : new Color(0.75f, 0.86f, 0.96f), 4.5f);
+            }
             HudRevision++;
         }
 
@@ -1804,10 +2033,14 @@ namespace OurWorld.World
         // =====================================================================
         private void Update()
         {
-            float dt = Time.deltaTime;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f) * Time.timeScale;
             if (dt <= 0f) return;
 
-            // Animate wind flags continuously (even when observing the range from outside!)
+            // Shifting outdoor wind gusts + animated wind flags
+            _windGustPhase += dt * 0.55f;
+            float gustScale = _currentMode == ShootingModeId.SniperWind100m ? 0.65f : 0.22f;
+            _windSpeedMs = _windBaseSpeedMs + Mathf.Sin(_windGustPhase) * gustScale;
+
             float windDir = _windSpeedMs >= 0f ? 0f : 180f;
             float windMag = Mathf.Clamp(Mathf.Abs(_windSpeedMs), 0.6f, 6.5f);
             for (int i = 0; i < _windFlags.Count; i++)
@@ -1825,7 +2058,7 @@ namespace OurWorld.World
             UpdateCharacterAndWeaponPose(dt);
 
             _hudTick += dt;
-            if (_hudTick >= 0.12f)
+            if (_hudTick >= HudMinInterval)
             {
                 _hudTick = 0f;
                 HudRevision++;
@@ -1869,29 +2102,41 @@ namespace OurWorld.World
                 _cameraRig.AddAimDelta(input.MoveInput.x * fineSpeed * dt, -input.MoveInput.y * fineSpeed * dt);
             }
 
-            // Subtle scope breathing sway + breath-hold mechanics
+            // Realistic figure-8 breathing sway, breath-hold stabilization & hypoxia tremor
             if (_cameraRig != null)
             {
+                _breathCyclePhase += dt * (_isHoldingBreath ? 0.35f : 1.45f);
                 if (_isHoldingBreath && _isAds)
                 {
-                    _breathStamina = Mathf.Max(0f, _breathStamina - 26f * dt);
+                    _breathStamina = Mathf.Max(0f, _breathStamina - 24f * dt);
+                    if (_breathStamina < 18f)
+                    {
+                        _hypoxiaTremor = Mathf.MoveTowards(_hypoxiaTremor, 1.0f, dt * 1.8f);
+                    }
                     if (_breathStamina <= 0.5f) _isHoldingBreath = false;
                 }
                 else
                 {
-                    _breathStamina = Mathf.Min(100f, _breathStamina + 18f * dt);
+                    _breathStamina = Mathf.Min(100f, _breathStamina + 20f * dt);
+                    _hypoxiaTremor = Mathf.MoveTowards(_hypoxiaTremor, 0f, dt * 1.4f);
                 }
 
-                float swayAmp = IsFullScreenScope ? 0.52f : (_isAds ? 0.14f : 0.05f);
+                float swayAmp = IsFullScreenScope ? 0.52f : (_isAds ? 0.16f : 0.06f);
                 bool hasBipod = _currentWeapon == ShootingWeaponId.Sniper100m &&
                                 ShootingRangeStore.IsWeaponOwned(_currentWeapon) &&
                                 ShootingRangeStore.IsUpgradeOwned(ShootingUpgradeId.SniperBipod);
                 if (hasBipod) swayAmp *= 0.30f;
-                if (_isHoldingBreath) swayAmp *= 0.12f;
+                if (_isHoldingBreath && _breathStamina >= 18f) swayAmp *= 0.14f;
+                swayAmp += _hypoxiaTremor * 0.28f;
 
-                float swayYaw = Mathf.Sin(Time.time * 1.45f) * swayAmp;
-                float swayPitch = Mathf.Cos(Time.time * 2.15f) * swayAmp * 0.72f;
+                float swayYaw = Mathf.Sin(_breathCyclePhase) * swayAmp;
+                float swayPitch = Mathf.Cos(_breathCyclePhase * 1.5f) * swayAmp * 0.72f;
                 _cameraRig.SetAimSway(swayPitch, swayYaw);
+
+                // Smooth recoil recovery & trigger discipline stability meter
+                _recoilPitchOffset = Mathf.MoveTowards(_recoilPitchOffset, 0f, dt * 8.5f);
+                float targetStab = (_recoilKick01 < 0.12f && _hypoxiaTremor < 0.25f) ? 1f : 0.35f;
+                _triggerStability01 = Mathf.MoveTowards(_triggerStability01, targetStab, dt * 1.8f);
             }
         }
 
@@ -2006,17 +2251,25 @@ namespace OurWorld.World
 
         private void UpdateModeSimulation(float dt)
         {
+            // Enforce official series time limit across all disciplines
+            if (!_roundFinished)
+            {
+                _seriesElapsed += dt;
+                _seriesTimeRemaining = Mathf.Max(0f, _seriesTimeRemaining - dt);
+                if (_seriesTimeRemaining <= 0f)
+                {
+                    _timedOut = true;
+                    FinishCurrentRound();
+                    return;
+                }
+            }
+
             // IPSC steel timer, moving rail plates & hinged knock-down physics
             if (_currentMode == ShootingModeId.IpscSteel)
             {
                 if (!_roundFinished)
                 {
-                    _roundTimer -= dt;
-                    if (_roundTimer <= 0f)
-                    {
-                        _roundTimer = 0f;
-                        FinishCurrentRound();
-                    }
+                    _roundTimer = _seriesTimeRemaining;
                 }
 
                 for (int i = 0; i < _steelUnits.Count; i++)
@@ -2296,17 +2549,29 @@ namespace OurWorld.World
 
         public string HudText()
         {
+            if (_cachedHudRev == HudRevision && !string.IsNullOrEmpty(_cachedHudText))
+            {
+                return _cachedHudText;
+            }
+            _cachedHudRev = HudRevision;
+
+            string stageLbl = _stageFormat == ShootingStageFormat.Final ? L("FİNAL", "FINAL") : L("ELEME", "QUAL");
+            bool isPrecision = _currentMode == ShootingModeId.ClassicBullseye || _currentMode == ShootingModeId.SniperWind100m;
+            string scoreStr = isPrecision ? $"{_decimalScoreTotal:F1}" : $"{_score}";
             string modeName = _currentMode switch
             {
-                ShootingModeId.ClassicBullseye => L($"Klasik Hedef · Kalan: {_shotsLeft}/{_totalRoundShots}", $"Classic Bullseye · Left: {_shotsLeft}/{_totalRoundShots}"),
-                ShootingModeId.IpscSteel       => L($"IPSC Çelik · {_roundTimer:F1} sn · Dalga {_ipscWave}", $"IPSC Steel · {_roundTimer:F1}s · Wave {_ipscWave}"),
-                ShootingModeId.TrapClay        => L($"Trap Kil Plak · Plak {_claysLaunched}/{_totalRoundShots}", $"Trap Clay · Clay {_claysLaunched}/{_totalRoundShots}"),
-                _                              => L($"100m Sniper · Kalan: {_shotsLeft}/{_totalRoundShots} · Rüzgâr {Mathf.Abs(_windSpeedMs):F1}m/s {(_windSpeedMs >= 0 ? "→" : "←")}", $"100m Sniper · Left: {_shotsLeft}/{_totalRoundShots} · Wind {Mathf.Abs(_windSpeedMs):F1}m/s {(_windSpeedMs >= 0 ? "→" : "←")}")
+                ShootingModeId.ClassicBullseye => L($"Klasik ({stageLbl}) · Kalan: {_shotsLeft}/{_totalRoundShots} · {_seriesTimeRemaining:F0}sn", $"Classic ({stageLbl}) · Left: {_shotsLeft}/{_totalRoundShots} · {_seriesTimeRemaining:F0}s"),
+                ShootingModeId.IpscSteel       => L($"IPSC Çelik ({stageLbl}) · {_seriesTimeRemaining:F1}sn · Dalga {_ipscWave}", $"IPSC Steel ({stageLbl}) · {_seriesTimeRemaining:F1}s · Wave {_ipscWave}"),
+                ShootingModeId.TrapClay        => L($"Trap Plak ({stageLbl}) · Plak {_claysLaunched}/{_totalRoundShots} · {_seriesTimeRemaining:F0}sn", $"Trap Clay ({stageLbl}) · Clay {_claysLaunched}/{_totalRoundShots} · {_seriesTimeRemaining:F0}s"),
+                _                              => L($"100m Tüfek ({stageLbl}) · Kalan: {_shotsLeft}/{_totalRoundShots} · Rüzgâr {Mathf.Abs(_windSpeedMs):F1}m/s {(_windSpeedMs >= 0 ? "→" : "←")}", $"100m Rifle ({stageLbl}) · Left: {_shotsLeft}/{_totalRoundShots} · Wind {Mathf.Abs(_windSpeedMs):F1}m/s {(_windSpeedMs >= 0 ? "→" : "←")}")
             };
+            int licTier = SaveManager.Instance != null ? SaveManager.Instance.Data.shootingLicenceTier : 0;
+            string licLbl = ShootingRangeScoring.GetLicenceLabel(licTier, IsEn);
             string status = _roundFinished
-                ? L("Tur Tamamlandı! Tekrar oynamak için ATEŞ ET'e bas veya mod değiştir.", "Round Complete! Tap FIRE to play again or switch mode.")
-                : L($"{WeaponName(GetCurrentSpec())}  ·  Mermi: {CurrentAmmo}/{CurrentMaxAmmo}  ·  Rekor: {ShootingRangeStore.GetBestScore(_currentMode)}", $"{WeaponName(GetCurrentSpec())}  ·  Ammo: {CurrentAmmo}/{CurrentMaxAmmo}  ·  Best: {ShootingRangeStore.GetBestScore(_currentMode)}");
-            return L($"Aydos Atış Poligonu  ·  {modeName}  ·  Skor: {_score}\n{status}", $"Aydos Shooting Range  ·  {modeName}  ·  Score: {_score}\n{status}");
+                ? L("Seri Tamamlandı! Tekrar için ATEŞ ET'e bas veya mod değiştir.", "Series Complete! Tap FIRE to play again or switch mode.")
+                : L($"{WeaponName(GetCurrentSpec())} [{licLbl}] · Mermi: {CurrentAmmo}/{CurrentMaxAmmo} · Denge %{Mathf.RoundToInt(_triggerStability01 * 100f)}", $"{WeaponName(GetCurrentSpec())} [{licLbl}] · Ammo: {CurrentAmmo}/{CurrentMaxAmmo} · Stability {Mathf.RoundToInt(_triggerStability01 * 100f)}%");
+            _cachedHudText = L($"Aydos Poligonu · {modeName} · Skor: {scoreStr}\n{status}", $"Aydos Range · {modeName} · Score: {scoreStr}\n{status}");
+            return _cachedHudText;
         }
 
         public SportHudMeterState GetHudMeterState()

@@ -217,6 +217,27 @@ namespace OurWorld.World
             }
         }
 
+        /// <summary>Official short-format Match Tie-Break (first to 7 or 10 points, win by 2).</summary>
+        public void SetTieBreakShortFormat(int targetPoints = 7)
+        {
+            _configuredSetsToWin = 1;
+            _configuredGamesPerSet = 1;
+            if (_player != null)
+            {
+                _scoring.ResetAsTieBreakMatch(targetPoints, playerServesFirst: true);
+                _stats = new TennisMatchStats
+                {
+                    SetsToWin = 1,
+                    DifficultyTier = _difficulty.Tier,
+                    TieBreaksPlayed = 1
+                };
+                _careerRecorded = false;
+                ResetPoint(newGame: true);
+                UpdateCourtScoreboard();
+                MarkHudDirty();
+            }
+        }
+
         private void OnDestroy()
         {
             if (_ballTrailMat != null) Destroy(_ballTrailMat);
@@ -864,7 +885,7 @@ namespace OurWorld.World
                 return;
             }
 
-            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f) * Time.timeScale;
             _elapsed += dt;
             if (_hudCooldown > 0f) _hudCooldown -= dt;
 
@@ -935,8 +956,8 @@ namespace OurWorld.World
                     break;
                 case Phase.FaultPause:
                     UpdateAimReticle(show: false, targetZ: 6.4f);
-                    UpdateLooseBall();
-                    if (_elapsed >= 1.10f)
+                    UpdateLooseBall(dt);
+                    if (_elapsed >= 0.80f)
                     {
                         ResetPoint(newGame: false, preserveServeAttempt: true);
                     }
@@ -944,8 +965,8 @@ namespace OurWorld.World
                 case Phase.Point:
                 case Phase.MatchOver:
                     UpdateAimReticle(show: false, targetZ: 6.4f);
-                    UpdateLooseBall();
-                    if (_phase == Phase.Point && _elapsed >= 1.35f) ResetPoint(newGame: false);
+                    UpdateLooseBall(dt);
+                    if (_phase == Phase.Point && _elapsed >= 0.95f) ResetPoint(newGame: false);
                     break;
             }
         }
@@ -1054,7 +1075,7 @@ namespace OurWorld.World
                 }
 
                 case Phase.Point:
-                    UpdateLooseBall(volumeScale: 0.55f);
+                    UpdateLooseBall(Time.deltaTime, volumeScale: 0.55f);
                     if (_elapsed >= 1.65f) ResetAmbientPoint();
                     break;
             }
@@ -1187,10 +1208,10 @@ namespace OurWorld.World
         private void UpdateOpponentServe()
         {
             // Short windup then opponent serves with 1st/2nd serve & double fault rules
-            if (_elapsed < 0.72f)
+            if (_elapsed < 0.55f)
             {
                 float oppX = _opponent.transform.localPosition.x;
-                float raise = Mathf.Clamp01(_elapsed / 0.55f) * 0.75f;
+                float raise = Mathf.Clamp01(_elapsed / 0.45f) * 0.75f;
                 SetBallPosition(new Vector3(oppX + 0.25f, 1.15f + raise, -PlayerBaseline - 0.35f));
                 return;
             }
@@ -1297,7 +1318,7 @@ namespace OurWorld.World
             {
                 // Opponent positioning: Serve-and-Volley rushes the net; Baseliner recovers deep behind baseline
                 float oppRestZ = _opponentAtNet ? 3.55f : -PlayerBaseline;
-                MoveNpc(_opponent, _opponentAtNet ? Mathf.Clamp(_flight.End.x * 0.4f, -1.8f, 1.8f) : 0f, oppRestZ, _elapsed > 0.20f ? (_opponentAtNet ? 4.2f : 2.55f) : 0f);
+                MoveNpc(_opponent, _opponentAtNet ? Mathf.Clamp(_flight.End.x * 0.4f, -1.8f, 1.8f) : 0f, oppRestZ, _elapsed > 0.20f ? (_opponentAtNet ? 4.2f : 2.55f) : 0f, dt);
 
                 Vector2 mv = InputHub.Instance != null ? InputHub.Instance.MoveInput : Vector2.zero;
                 float desiredZ = _playerZ;
@@ -1366,8 +1387,9 @@ namespace OurWorld.World
             // Opponent physically sprints in 2D (X & Z!) based on tier & style:
             // Serve-and-Volley rushed to net gets beat by high deep Lobs!
             float reactionTime = Mathf.Max(0.11f, _difficulty.ReactionTime + (_lastShotKind == TennisShotKind.DropShot ? 0.14f : 0f) + (_lastShotKind == TennisShotKind.Lob && _opponentAtNet ? 0.18f : 0f));
-            float opponentSpeed = _difficulty.MoveSpeed * (_lastShotWasPerfect ? 0.88f : 1.0f);
-            float opponentGap = MoveNpc(_opponent, targetX, _flight.End.z, _elapsed >= reactionTime ? opponentSpeed : 0f);
+            float rallyFatigueScale = Mathf.Max(0.72f, 1f - Mathf.Max(0, _returns - 4) * 0.045f);
+            float opponentSpeed = _difficulty.MoveSpeed * (_lastShotWasPerfect ? 0.86f : 1.0f) * rallyFatigueScale;
+            float opponentGap = MoveNpc(_opponent, targetX, _flight.End.z, _elapsed >= reactionTime ? opponentSpeed : 0f, dt);
             if (!_opponentSwinging && remaining <= 0.20f && opponentGap <= remaining * opponentSpeed + 0.32f)
             {
                 _opponentSwinging = true;
@@ -1401,7 +1423,7 @@ namespace OurWorld.World
             }
 
             // Opponent unforced error chance (higher on long rallies & lower tiers)
-            float oppErrChance = _difficulty.UnforcedErrorRate * (1f + _returns * 0.04f) * (_lastShotWasPerfect ? 1.35f : 1.0f);
+            float oppErrChance = _difficulty.UnforcedErrorRate * (1f + _returns * 0.12f) * (_lastShotWasPerfect ? 1.45f : 1.0f);
             if (Random.value < oppErrChance)
             {
                 _stats.OpponentUnforcedErrors++;
@@ -1745,11 +1767,11 @@ namespace OurWorld.World
             MarkHudDirty();
         }
 
-        private void UpdateLooseBall(float volumeScale = 1f)
+        private void UpdateLooseBall(float dt, float volumeScale = 1f)
         {
             float lastTime = _looseBallTime;
             if (lastTime >= _flight.SecondBounceTime + 1.2f) return;
-            _looseBallTime += Time.deltaTime;
+            _looseBallTime += dt;
             SetBallPosition(_flight.PositionAt(_looseBallTime));
             if (lastTime < _flight.SecondBounceTime && _looseBallTime >= _flight.SecondBounceTime)
             {
@@ -1856,7 +1878,7 @@ namespace OurWorld.World
             return Mathf.Abs(targetX - next.x);
         }
 
-        private float MoveNpc(ProceduralHumanoid npc, float targetX, float targetZ, float speed)
+        private float MoveNpc(ProceduralHumanoid npc, float targetX, float targetZ, float speed, float dtOverride = -1f)
         {
             Vector3 pos = npc.transform.localPosition;
             bool isSouthNpc = npc == _ambientPlayer;
@@ -1864,7 +1886,7 @@ namespace OurWorld.World
                 ? Mathf.Clamp(targetZ, -HalfLength + 0.5f, -1.5f)
                 : Mathf.Clamp(targetZ, 1.5f, HalfLength - 0.5f);
             Vector3 target = new Vector3(targetX, CourtSurface, clampedZ);
-            float dt = Mathf.Max(0.001f, Time.deltaTime);
+            float dt = dtOverride > 0f ? dtOverride : Mathf.Max(0.001f, Time.deltaTime);
             Vector3 nextPos = speed > 0f
                 ? npc.SteerCourtMove(pos, target, speed, 8.0f, dt, out float spd, out Vector3 moveDir)
                 : npc.SteerCourtMove(pos, pos, 0f, 8.0f, dt, out spd, out moveDir);

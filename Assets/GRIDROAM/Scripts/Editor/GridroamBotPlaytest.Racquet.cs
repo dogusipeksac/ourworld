@@ -71,7 +71,7 @@ namespace OurWorld.EditorTools
                     tennis.SetMatchFormat(setsToWin: 1, gamesPerSet: 2);
                     Note($"tennis started: tier={tennis.CurrentDifficulty.Tier} ({tennis.CurrentDifficulty.OpponentNameEn}), style={tennis.CurrentDifficulty.Style}");
 
-                    Time.timeScale = 5f;
+                    Time.timeScale = 6f;
                     int step = 0;
                     float elapsed = 0f;
                     const float maxSec = 140f;

@@ -249,7 +249,7 @@ namespace OurWorld.World
         private const float LaneMaxX = 6.2f;
         private const float WaterBodyY = 0.42f;
         private const float DeckY = 1.44f;
-        private const int TotalLaps = 4; // 4 x 12.5m = 50m Olympic sprint!
+        private const float HudMinInterval = 0.25f;
 
         private PlayerFootController _player;
         private ThirdPersonCameraRig _cameraRig;
@@ -263,15 +263,31 @@ namespace OurWorld.World
         private int _rivalTopLap, _rivalBotLap;
         private int _rivalTopDir, _rivalBotDir;
         private bool _rivalTopDone, _rivalBotDone;
+        private float _rivalTopBoost, _rivalBotBoost;
 
         private RacePhase _phase;
-        private int _leagueTier;
+        private SwimEventType _eventType = SwimEventType.Freestyle50m;
+        private SwimEventSpec _eventSpec;
+        private SwimDifficultyProfile _difficulty;
+        private SwimRaceStats _stats;
+        private bool _careerRecorded;
+
+        // Career multipliers cached at race start (zero per-frame lookups)
+        private float _careerSpeedMul = 1f;
+        private float _careerTechBonus;
+        private float _careerStaminaRegenMul = 1f;
+        private float _careerStaminaDrainMul = 1f;
+
         private int _playerLap;
         private int _playerDir; // +1 going East, -1 going West
         private float _playerVisualYaw = 90f;
         private float _playerX;
         private float _playerSpeed;
         private float _stamina = 100f;
+        private float _oxygen = 100f;
+        private int _strokesSinceBreath;
+        private bool _inHypoxia;
+        private float _strokeEfficiency = 1.0f;
         private bool _breaststroke;
         private float _raceTimer;
         private float _rhythmCursor;
@@ -288,25 +304,58 @@ namespace OurWorld.World
         private float _calloutTimer;
         private float _splashTimer;
         private float _hudTickTimer;
+        private int _cachedHudRev = -1;
+        private string _cachedHudText = string.Empty;
 
         public bool IsPlayerActive => _player != null;
         public int HudRevision { get; private set; }
         public Vector3 ReturnPosition => _beginPos;
         public Quaternion ReturnRotation => _beginRot;
-        public bool HasSecondaryAction => _player != null && (_phase == RacePhase.Swimming || _phase == RacePhase.FlipWindow);
+        public bool HasSecondaryAction => _player != null && (_phase == RacePhase.ReadyBlock || _phase == RacePhase.Swimming || _phase == RacePhase.FlipWindow);
         public bool AcceptsPrimaryAction => _player != null;
+
+        // Public API for Career UI & Bot Playtest
+        public SwimEventType CurrentEvent => _eventType;
+        public SwimEventSpec CurrentEventSpec => _eventSpec;
+        public SwimDifficultyProfile CurrentDifficulty => _difficulty;
+        public float RaceTimer => _raceTimer;
+        public float PlayerDistanceMeters => GetPlayerDistanceMeters();
+        public int TargetDistanceMeters => _eventSpec.DistanceMeters > 0 ? _eventSpec.DistanceMeters : 50;
+        public float PlayerOxygen => _oxygen;
+        public float PlayerStamina => _stamina;
+        public float RhythmCursor => _rhythmCursor;
+        public int PlayerFinishRank => _playerFinishRank;
+        public bool IsRaceFinished => _phase == RacePhase.Finished;
+        public bool IsInFlipWindow => _phase == RacePhase.FlipWindow;
+        public bool IsReadyOnBlock => _phase == RacePhase.ReadyBlock;
+        public bool IsSwimmingPhase => _phase == RacePhase.Swimming;
+        public SwimRaceStats GetRaceStats() => _stats;
+
+        public void SelectEvent(SwimEventType evt)
+        {
+            _eventType = evt;
+            _eventSpec = SwimEventSpec.Get(evt);
+            if (_player != null && (_phase == RacePhase.ReadyBlock || _phase == RacePhase.Finished))
+            {
+                ResetRace();
+            }
+            HudRevision++;
+        }
+
+        public void CycleEvent()
+        {
+            int next = ((int)_eventType + 1) % 4;
+            SelectEvent((SwimEventType)next);
+            string evName = IsEn ? _eventSpec.NameEn : _eventSpec.NameTr;
+            SetCallout(L($"Yarış: {evName}", $"Event: {evName}"), new Color(0.32f, 0.92f, 0.96f), 1.3f);
+        }
 
         private static bool IsEn =>
             LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
 
         private static string L(string tr, string en) => IsEn ? en : tr;
 
-        private string GetLeagueLabel() => _leagueTier switch
-        {
-            0 => L("Acemi Lig", "Rookie League"),
-            1 => L("Mahalle Ligi", "District League"),
-            _ => L("Şampiyonlar Ligi", "Champions League")
-        };
+        private string GetLeagueLabel() => IsEn ? _difficulty.TierLabelEn : _difficulty.TierLabelTr;
 
         private void SetCallout(string text, Color color, float duration)
         {
@@ -316,12 +365,24 @@ namespace OurWorld.World
             HudRevision++;
         }
 
+        private void RefreshCareerMultipliers()
+        {
+            _careerSpeedMul = SportsCareerSimulation.GetSpeedMultiplier(SportDiscipline.Swimming);
+            _careerTechBonus = SportsCareerSimulation.GetTechniqueSweetSpotBonus(SportDiscipline.Swimming);
+            _careerStaminaRegenMul = SportsCareerSimulation.GetStaminaRegenMultiplier();
+            _careerStaminaDrainMul = SportsCareerSimulation.GetStaminaDrainMultiplier();
+            int tier = SportsCareerSimulation.GetSwimDifficultyTier();
+            _difficulty = SwimDifficultyProfile.GetProfile(tier);
+        }
+
         public void BeginPlayerMatch(PlayerFootController player)
         {
             _player = player;
             _beginPos = player.transform.position;
             _beginRot = player.transform.rotation;
-            _leagueTier = SaveManager.Instance != null ? Mathf.Clamp(SaveManager.Instance.Data.swimWins / 2, 0, 2) : 0;
+            _eventType = SwimEventType.Freestyle50m;
+            _eventSpec = SwimEventSpec.Get(_eventType);
+            RefreshCareerMultipliers();
 
             EnsureRivals(player.Humanoid);
             player.SetSeatedState(true);
@@ -335,7 +396,8 @@ namespace OurWorld.World
 
             ResetRace();
             GameFeelAudio.PlayRefereeWhistle(doubleBlast: false);
-            SetCallout(L($"{GetLeagueLabel()} · 50m Yüzme Yarışı! Hazırlan!", $"{GetLeagueLabel()} · 50m Swim Race! Get Ready!"), new Color(0.28f, 0.94f, 0.84f), 1.6f);
+            string evName = IsEn ? _eventSpec.NameEn : _eventSpec.NameTr;
+            SetCallout(L($"{GetLeagueLabel()} · {evName}! Hazırlan!", $"{GetLeagueLabel()} · {evName}! Get Ready!"), new Color(0.28f, 0.94f, 0.84f), 1.6f);
         }
 
         private void EnsureRivals(ProceduralHumanoid template)
@@ -380,14 +442,20 @@ namespace OurWorld.World
 
         private void ResetRace()
         {
+            _eventSpec = SwimEventSpec.Get(_eventType);
             _phase = RacePhase.ReadyBlock;
+            _careerRecorded = false;
             _playerLap = 0;
             _playerDir = 1;
             _playerVisualYaw = 90f;
             _playerX = LaneMinX - 0.85f;
             _playerSpeed = 0f;
             _stamina = 100f;
-            _breaststroke = false;
+            _oxygen = 100f;
+            _strokesSinceBreath = 0;
+            _inHypoxia = false;
+            _strokeEfficiency = 1.0f;
+            _breaststroke = _eventSpec.ForcedBreaststroke;
             _raceTimer = 0f;
             _rhythmCursor = 0.08f;
             _rhythmDir = 1f;
@@ -406,6 +474,16 @@ namespace OurWorld.World
             _rivalBotDir = 1;
             _rivalTopDone = false;
             _rivalBotDone = false;
+            _rivalTopBoost = 0f;
+            _rivalBotBoost = 0f;
+
+            _stats = new SwimRaceStats
+            {
+                EventType = _eventType,
+                DistanceMeters = _eventSpec.DistanceMeters,
+                TotalTurns = Mathf.Max(0, _eventSpec.TotalLaps - 1),
+                DifficultyTier = _difficulty.Tier
+            };
 
             _player.TeleportTo(transform.TransformPoint(new Vector3(_playerX, DeckY, 0f)), Quaternion.Euler(0f, 90f, 0f));
             _player.Humanoid?.SetSwimming(false, 0f, false);
@@ -421,13 +499,13 @@ namespace OurWorld.World
             {
                 _rivalTop.transform.localPosition = new Vector3(_rivalTopX, WaterBodyY, 2.55f);
                 _rivalTop.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-                _rivalTop.SetSwimming(true, 0f, false);
+                _rivalTop.SetSwimming(true, 0f, _eventSpec.ForcedBreaststroke);
             }
             if (_rivalBot != null)
             {
                 _rivalBot.transform.localPosition = new Vector3(_rivalBotX, WaterBodyY, -2.55f);
                 _rivalBot.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-                _rivalBot.SetSwimming(true, 0f, false);
+                _rivalBot.SetSwimming(true, 0f, _eventSpec.ForcedBreaststroke);
             }
             HudRevision++;
         }
@@ -464,33 +542,55 @@ namespace OurWorld.World
             };
         }
 
-        public string SecondaryButtonLabel() => _breaststroke ? L("Serbest Stil", "Freestyle") : L("Kurbağalama", "Breaststroke");
+        public string SecondaryButtonLabel()
+        {
+            if (_phase == RacePhase.ReadyBlock) return L("Yarış Değiştir", "Switch Event");
+            if (_oxygen < 68f) return L("Nefes Al!", "Breathe!");
+            if (_eventSpec.ForcedBreaststroke) return L("Nefes / Tempo", "Breathe / Pace");
+            return _breaststroke ? L("Serbest Stil", "Freestyle") : L("Kurbağalama", "Breaststroke");
+        }
 
         private float GetPlayerDistanceMeters()
         {
             float lapDist = _playerDir > 0
                 ? Mathf.InverseLerp(LaneMinX, LaneMaxX, _playerX)
                 : Mathf.InverseLerp(LaneMaxX, LaneMinX, _playerX);
-            return Mathf.Clamp((_playerLap + Mathf.Clamp01(lapDist)) * 12.5f, 0f, 50f);
+            float maxDist = TargetDistanceMeters;
+            return Mathf.Clamp((_playerLap + Mathf.Clamp01(lapDist)) * 12.5f, 0f, maxDist);
         }
 
         public string HudText()
         {
+            if (_cachedHudRev == HudRevision && !string.IsNullOrEmpty(_cachedHudText))
+            {
+                return _cachedHudText;
+            }
+            _cachedHudRev = HudRevision;
+
             float meters = GetPlayerDistanceMeters();
+            int targetM = TargetDistanceMeters;
+            string evName = IsEn ? _eventSpec.NameEn : _eventSpec.NameTr;
             string style = _breaststroke ? L("Kurbağalama", "Breaststroke") : L("Serbest", "Freestyle");
             string unit = L("sn", "s");
+            string oxyStr = L($"O₂ %{Mathf.RoundToInt(_oxygen)}", $"O₂ {Mathf.RoundToInt(_oxygen)}%");
             string status = _phase switch
             {
-                RacePhase.ReadyBlock => L("Çıkış barı ALTIN bölgedeyken VUR -> Patlayıcı Dalış Çıkışı!", "Tap HIT in the GOLD zone -> Explosive Dive Start!"),
-                RacePhase.DivingIn => L("SUYA DALDIK! Ritim kulaçlarına hazırlan!", "SPLASH IN! Get ready for rhythm strokes!"),
-                RacePhase.FlipWindow => L("DUVARA GELDİN! ŞİMDİ VUR -> Dönüş Taklası Hızlanması!", "AT THE WALL! TAP NOW -> Flip Turn Boost!"),
+                RacePhase.ReadyBlock => L("Altın bölgede DALIŞ ÇIKIŞI yap! · İkinci Tuş: 50/100/200m veya Kurbağalama seç", "Tap DIVE START in GOLD zone! · Secondary: switch 50/100/200m or Breaststroke"),
+                RacePhase.DivingIn => L("SUYA DALDIK! Su altı süzülme — ritim kulaçlarına hazırlan!", "SPLASH IN! Streamline glide — get ready for rhythm strokes!"),
+                RacePhase.FlipWindow => L("DUVARA GELDİN! ŞİMDİ VUR -> Taklalı Dönüş Hızlanması (+O₂)!", "AT THE WALL! TAP NOW -> Flip Turn Boost (+O₂)!"),
                 RacePhase.Finished => _playerFinishRank == 1
-                    ? L($"1. OLDUN! Süre: {_raceTimer:F2} sn — Tekrar için Vur!", $"1ST PLACE! Time: {_raceTimer:F2}s — Tap Hit to Race Again!")
-                    : L($"{_playerFinishRank}. Sırada Bitirdin ({_raceTimer:F2} sn) — Rövanş için Vur!", $"Finished #{_playerFinishRank} ({_raceTimer:F2}s) — Tap Hit for Rematch!"),
-                _ => L($"Stil: {style} · Ritim altın bölgedeyken KULAÇ vur! (Seri x{_strokeCombo})", $"Style: {style} · Tap STROKE in the gold zone! (Combo x{_strokeCombo})")
+                    ? L($"1. ALTIN MADALYA! Süre: {_raceTimer:F2} {unit}{(_stats.IsPersonalBest ? " · YENİ REKOR!" : "")} (+{_stats.CareerPayoutTl} ₺) — Tekrar için Vur!",
+                        $"1ST GOLD MEDAL! Time: {_raceTimer:F2}{unit}{(_stats.IsPersonalBest ? " · NEW PB!" : "")} (+{_stats.CareerPayoutTl} ₺) — Tap to Race Again!")
+                    : L($"{_playerFinishRank}. Sırada Bitirdin ({_raceTimer:F2} {unit} · +{_stats.CareerPayoutTl} ₺) — Rövanş için Vur!",
+                        $"Finished #{_playerFinishRank} ({_raceTimer:F2}{unit} · +{_stats.CareerPayoutTl} ₺) — Tap for Rematch!"),
+                _ => _inHypoxia
+                    ? L($"NEFESİN TÜKENDİ! İkinci tuşla NEFES AL! ({oxyStr})", $"LOW OXYGEN! Tap Secondary to BREATHE! ({oxyStr})")
+                    : L($"Stil: {style} · {oxyStr} · Verim %{Mathf.RoundToInt(_strokeEfficiency * 100f)} · Seri x{_strokeCombo}",
+                        $"Style: {style} · {oxyStr} · Eff {Mathf.RoundToInt(_strokeEfficiency * 100f)}% · Combo x{_strokeCombo}")
             };
 
-            return $"{L("50m Yüzme Yarışı", "50m Swim Race")} [{GetLeagueLabel()}]  ·  {meters:F1}m / 50m  ·  {_raceTimer:F2} {unit}\n{status}";
+            _cachedHudText = $"{evName} [{GetLeagueLabel()}]  ·  {meters:F1}m / {targetM}m  ·  {_raceTimer:F2} {unit}\n{status}";
+            return _cachedHudText;
         }
 
         public SportHudMeterState GetHudMeterState()
@@ -555,12 +655,16 @@ namespace OurWorld.World
 
             if (_phase == RacePhase.ReadyBlock)
             {
-                bool golden = _rhythmCursor >= 0.62f && _rhythmCursor <= 0.88f;
+                float sweetMin = Mathf.Max(0.54f, 0.62f - _careerTechBonus * 0.25f);
+                float sweetMax = Mathf.Min(0.92f, 0.88f + _careerTechBonus * 0.14f);
+                bool golden = _rhythmCursor >= sweetMin && _rhythmCursor <= sweetMax;
                 _phase = RacePhase.DivingIn;
                 _diveTimer = 0f;
                 _diveStartPos = new Vector3(_playerX, DeckY, 0f);
-                _diveEndPos = new Vector3(golden ? -3.1f : -4.4f, WaterBodyY, 0f);
-                _playerSpeed = golden ? 4.95f : 3.25f;
+                // Realistic 1.8m..3.0m streamline dive entry
+                _diveEndPos = new Vector3(golden ? -3.45f : -4.45f, WaterBodyY, 0f);
+                _playerSpeed = (golden ? 2.28f : 1.55f) * _careerSpeedMul;
+                _stats.GoldenDiveStart = golden;
                 _player.Humanoid?.SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f);
                 _player.Humanoid?.PlaySportAnim(SportAnimKind.SwimDiveStart, 0.62f);
                 GameFeelAudio.PlayRefereeWhistle(doubleBlast: false);
@@ -568,7 +672,7 @@ namespace OurWorld.World
                 {
                     GameFeelAudio.TriggerHitstop(0.032f);
                     _cameraRig?.AddShake(0.12f, 0.16f);
-                    SetCallout(L("ALTIN DALIŞ ÇIKIŞI! (+Hız Patlaması)", "GOLDEN DIVE START! (+Speed Burst)"), new Color(1.0f, 0.86f, 0.22f), 1.4f);
+                    SetCallout(L("ALTIN DALIŞ ÇIKIŞI! (+Süzülme Hızı)", "GOLDEN DIVE START! (+Streamline Burst)"), new Color(1.0f, 0.86f, 0.22f), 1.4f);
                 }
                 else
                 {
@@ -581,43 +685,98 @@ namespace OurWorld.World
             if (_phase == RacePhase.FlipWindow && !_flipBonusClaimed)
             {
                 _flipBonusClaimed = true;
-                _playerSpeed = 5.45f;
-                _stamina = Mathf.Min(100f, _stamina + 14f);
+                _stats.PerfectTurns++;
+                _playerSpeed = (_breaststroke ? 1.92f : 2.22f) * _careerSpeedMul;
+                _stamina = Mathf.Min(100f, _stamina + 10f * _careerStaminaRegenMul);
+                _oxygen = Mathf.Min(100f, _oxygen + 24f);
+                _strokesSinceBreath = 0;
+                _inHypoxia = false;
                 _player.Humanoid?.PlaySportAnim(SportAnimKind.SwimFlipTurn, 0.56f);
                 GameFeelAudio.PlayWaterSplash();
                 GameFeelAudio.SpawnBurst(_player.transform.position + Vector3.up * 0.5f, new Color(0.74f, 0.98f, 1.0f), count: 14, spread: 0.65f);
                 _cameraRig?.AddShake(0.11f, 0.14f);
-                SetCallout(L("MÜKEMMEL DÖNÜŞ TAKLASI! (+Turbo İtme)", "PERFECT FLIP TURN! (+Turbo Push)"), new Color(1.0f, 0.86f, 0.22f), 1.35f);
+                SetCallout(L("MÜKEMMEL DÖNÜŞ TAKLASI! (+İtme & O₂)", "PERFECT FLIP TURN! (+Push & O₂)"), new Color(1.0f, 0.86f, 0.22f), 1.35f);
                 ExecuteLapTurn();
                 return;
             }
 
             if (_phase == RacePhase.Swimming)
             {
-                bool golden = _rhythmCursor >= 0.56f && _rhythmCursor <= 0.92f;
-                float stamCost = _breaststroke ? 4.0f : 6.8f;
-                if (golden && _stamina >= 6f)
+                float sweetMin = Mathf.Max(0.48f, 0.56f - _careerTechBonus * 0.28f);
+                float sweetMax = Mathf.Min(0.95f, 0.92f + _careerTechBonus * 0.12f);
+                bool golden = _rhythmCursor >= sweetMin && _rhythmCursor <= sweetMax;
+
+                // Distance fatigue slightly raises stamina cost on later laps in 100m/200m
+                float distFatigue = 1f + (_playerLap / Mathf.Max(4f, (float)_eventSpec.TotalLaps)) * 0.35f;
+                float stamCost = (_breaststroke ? 3.2f : 5.4f) * distFatigue * _careerStaminaDrainMul;
+                float oxyCost = (_breaststroke ? 6.5f : 11.0f) * _careerStaminaDrainMul;
+
+                _strokesSinceBreath++;
+                _oxygen = Mathf.Max(0f, _oxygen - oxyCost);
+
+                // In Breaststroke, swimmer naturally surfaces to breathe every 2nd stroke
+                if (_breaststroke && _strokesSinceBreath >= 2)
+                {
+                    TakeSwimBreath(silent: true);
+                }
+
+                if (_oxygen < 16f && !_inHypoxia)
+                {
+                    _inHypoxia = true;
+                    _stats.HypoxiaEvents++;
+                    SetCallout(L("NEFESİN TÜKENDİ! İkinci tuşla NEFES AL!", "OUT OF BREATH! Tap Secondary to BREATHE!"), new Color(0.98f, 0.34f, 0.28f), 1.3f);
+                }
+
+                if (golden && _stamina >= 4f)
                 {
                     _strokeCombo++;
+                    _stats.GoldenStrokes++;
+                    if (_strokeCombo > _stats.MaxStrokeCombo) _stats.MaxStrokeCombo = _strokeCombo;
                     _stamina = Mathf.Max(0f, _stamina - stamCost);
-                    float comboBonus = Mathf.Min(0.85f, _strokeCombo * 0.16f);
-                    _playerSpeed = (_breaststroke ? 4.15f : 4.85f) + comboBonus;
+                    _strokeEfficiency = Mathf.Min(1.22f, _strokeEfficiency + 0.055f);
+
+                    // Holding breath cleanly for 2-3 strokes gives a subtle hydrodynamic streamline edge
+                    float breathStreamline = (!_inHypoxia && _strokesSinceBreath >= 2 && _strokesSinceBreath <= 4) ? 1.05f : 1.0f;
+                    float hypoxiaPenalty = _inHypoxia ? 0.74f : 1.0f;
+                    float comboBonus = Mathf.Min(0.24f, _strokeCombo * 0.04f);
+                    float baseStroke = _breaststroke ? 1.42f : 1.66f;
+                    _playerSpeed = (baseStroke + comboBonus) * _careerSpeedMul * _strokeEfficiency * breathStreamline * hypoxiaPenalty;
+
                     GameFeelAudio.PlayWaterSplash();
                     GameFeelAudio.SpawnBurst(_player.transform.position + Vector3.up * 0.65f, new Color(0.72f, 0.96f, 1.0f), count: 8, spread: 0.45f);
-                    if (_strokeCombo >= 2)
+                    if (_strokeCombo >= 3 && (_strokeCombo % 3 == 0))
                     {
                         SetCallout(L($"ALTIN KULAÇ SERİSİ x{_strokeCombo}!", $"GOLD STROKE COMBO x{_strokeCombo}!"), new Color(1.0f, 0.86f, 0.24f), 0.95f);
                     }
-                    _rhythmCursor = 0.15f;
+                    _rhythmCursor = 0.14f;
                     _rhythmDir = 1f;
                 }
                 else
                 {
+                    // Off-rhythm slap: water drag, lower efficiency, higher stamina drain
                     _strokeCombo = 0;
-                    _stamina = Mathf.Max(0f, _stamina - stamCost * 1.4f);
-                    _playerSpeed = Mathf.Max(_playerSpeed, 2.75f);
+                    _stats.OffRhythmStrokes++;
+                    _strokeEfficiency = Mathf.Max(0.72f, _strokeEfficiency - 0.08f);
+                    _stamina = Mathf.Max(0f, _stamina - stamCost * 1.45f);
+                    _playerSpeed = Mathf.Max(_playerSpeed * 0.92f, (_breaststroke ? 1.05f : 1.18f) * _careerSpeedMul);
                 }
                 HudRevision++;
+            }
+        }
+
+        private void TakeSwimBreath(bool silent)
+        {
+            _oxygen = Mathf.Min(100f, _oxygen + 38f * _careerStaminaRegenMul);
+            _stamina = Mathf.Min(100f, _stamina + 6f * _careerStaminaRegenMul);
+            _strokesSinceBreath = 0;
+            _inHypoxia = false;
+            _stats.BreathsTaken++;
+            // Small authentic head-turn drag trade-off when taking a breath
+            _playerSpeed = Mathf.Max(1.05f, _playerSpeed - 0.10f);
+            if (!silent)
+            {
+                GameFeelAudio.PlayWaterSplash();
+                SetCallout(L($"TEMİZ NEFES! (O₂ %{Mathf.RoundToInt(_oxygen)})", $"CLEAN BREATH! (O₂ {Mathf.RoundToInt(_oxygen)}%)"), new Color(0.32f, 0.94f, 0.88f), 0.95f);
             }
         }
 
@@ -625,10 +784,27 @@ namespace OurWorld.World
 
         public void TriggerSecondaryAction()
         {
-            if (_player == null || (_phase != RacePhase.Swimming && _phase != RacePhase.FlipWindow)) return;
+            if (_player == null) return;
+
+            if (_phase == RacePhase.ReadyBlock)
+            {
+                CycleEvent();
+                return;
+            }
+
+            if (_phase != RacePhase.Swimming && _phase != RacePhase.FlipWindow) return;
+
+            // If oxygen is below 72% (or event locks style), Secondary takes a crisp breath!
+            if (_oxygen < 72f || _eventSpec.ForcedBreaststroke)
+            {
+                TakeSwimBreath(silent: false);
+                HudRevision++;
+                return;
+            }
+
             _breaststroke = !_breaststroke;
             SetCallout(_breaststroke
-                ? L("KURBAĞALAMA (Enerji Koruma)", "BREASTSTROKE (Save Stamina)")
+                ? L("KURBAĞALAMA (Enerji & O₂ Koruma)", "BREASTSTROKE (Save Stamina & O₂)")
                 : L("SERBEST STİL (Maksimum Hız)", "FREESTYLE (Max Speed)"), new Color(0.32f, 0.92f, 0.96f), 1.1f);
             HudRevision++;
         }
@@ -638,7 +814,7 @@ namespace OurWorld.World
         private void ExecuteLapTurn()
         {
             _playerLap++;
-            if (_playerLap >= TotalLaps)
+            if (_playerLap >= _eventSpec.TotalLaps)
             {
                 FinishRace();
                 return;
@@ -651,39 +827,41 @@ namespace OurWorld.World
 
         private void FinishRace()
         {
+            if (_phase == RacePhase.Finished) return;
             _phase = RacePhase.Finished;
             _finishWaitTimer = 0.9f;
             int finishedBefore = (_rivalTopDone ? 1 : 0) + (_rivalBotDone ? 1 : 0);
             _playerFinishRank = finishedBefore + 1;
             bool won = _playerFinishRank == 1;
 
-            _player.Humanoid?.SetSwimming(true, 0.2f, false);
+            _stats.FinishTimeSeconds = _raceTimer;
+            _stats.Placement = _playerFinishRank;
+
+            _player.Humanoid?.SetSwimming(true, 0.2f, _breaststroke);
             GameFeelAudio.PlayRefereeWhistle(doubleBlast: true);
+
+            // Strictly single career payout, PB recording & XP via SportsCareerSimulation!
+            if (!_careerRecorded)
+            {
+                _careerRecorded = true;
+                SportsCareerSimulation.RecordSwimRaceResult(ref _stats);
+                SportMatchEvents.NotifyMatchFinished("sport_swim_race", won);
+            }
 
             if (won)
             {
                 GameFeelAudio.PlayCrowdCheer(bigCheer: true);
                 GameFeelAudio.PlayMilestoneFanfare();
-                int reward = 95 + _leagueTier * 30;
-                SaveManager.Instance?.AddMoney(reward);
-                if (SaveManager.Instance != null)
-                {
-                    SaveManager.Instance.Data.swimWins++;
-                    if (SaveManager.Instance.Data.bestSwim50mSeconds <= 0.1f || _raceTimer < SaveManager.Instance.Data.bestSwim50mSeconds)
-                    {
-                        SaveManager.Instance.Data.bestSwim50mSeconds = _raceTimer;
-                    }
-                    SaveManager.Instance.Save();
-                }
-                NeighborhoodReputation.AddReputation(35, L($"50m Yüzme Yarışı Şampiyonluğu! ({_raceTimer:F2} sn · +{reward} ₺)", $"50m Swim Race Victory! ({_raceTimer:F2}s · +{reward} ₺)"));
-                SetCallout(L($"ALTIN MADALYA! ({_raceTimer:F2} sn · +{reward} ₺)", $"GOLD MEDAL! ({_raceTimer:F2}s · +{reward} ₺)"), new Color(1.0f, 0.86f, 0.22f), 2.8f);
+                string pbTag = _stats.IsPersonalBest ? L(" · YENİ REKOR!", " · NEW PB!") : string.Empty;
+                SetCallout(L($"ALTIN MADALYA! ({_raceTimer:F2} sn{pbTag} · +{_stats.CareerPayoutTl} ₺)", $"GOLD MEDAL! ({_raceTimer:F2}s{pbTag} · +{_stats.CareerPayoutTl} ₺)"), new Color(1.0f, 0.86f, 0.22f), 2.8f);
             }
             else
             {
-                SetCallout(L($"{_playerFinishRank}. SIRA ({_raceTimer:F2} sn)", $"RANK #{_playerFinishRank} ({_raceTimer:F2}s)"), new Color(0.42f, 0.82f, 1.0f), 2.4f);
+                GameFeelAudio.PlayCoinChime();
+                string medalLbl = _playerFinishRank == 2 ? L("GÜMÜŞ MADALYA", "SILVER MEDAL") : L("BRONZ MADALYA", "BRONZE MEDAL");
+                SetCallout(L($"{medalLbl} (#{_playerFinishRank} · {_raceTimer:F2} sn · +{_stats.CareerPayoutTl} ₺)", $"{medalLbl} (#{_playerFinishRank} · {_raceTimer:F2}s · +{_stats.CareerPayoutTl} ₺)"), new Color(0.42f, 0.82f, 1.0f), 2.4f);
             }
 
-            SportMatchEvents.NotifyMatchFinished("sport_swim_race", won);
             HudRevision++;
         }
 
@@ -692,13 +870,13 @@ namespace OurWorld.World
             if (_player == null) return;
             if (PlayerModeController.Instance != null && PlayerModeController.Instance.IsModalLocked) return;
 
-            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f) * Time.timeScale;
             if (_calloutTimer > 0f) { _calloutTimer -= dt; if (_calloutTimer <= 0f) HudRevision++; }
             if (_finishWaitTimer > 0f) _finishWaitTimer -= dt;
 
             if (_phase == RacePhase.ReadyBlock)
             {
-                _rhythmCursor += _rhythmDir * dt * 1.15f;
+                _rhythmCursor += _rhythmDir * dt * 1.12f;
                 if (_rhythmCursor >= 1f) { _rhythmCursor = 1f; _rhythmDir = -1f; }
                 else if (_rhythmCursor <= 0.05f) { _rhythmCursor = 0.05f; _rhythmDir = 1f; }
                 return;
@@ -708,7 +886,7 @@ namespace OurWorld.World
 
             _raceTimer += dt;
             _hudTickTimer += dt;
-            if (_hudTickTimer >= 0.12f)
+            if (_hudTickTimer >= HudMinInterval)
             {
                 _hudTickTimer = 0f;
                 HudRevision++;
@@ -734,35 +912,50 @@ namespace OurWorld.World
             }
 
             // Swimming & Wall Flip Turn phase
-            float oscSpeed = _breaststroke ? 1.05f : 1.28f;
+            float oscSpeed = _breaststroke ? 0.96f : 1.18f;
             _rhythmCursor += _rhythmDir * dt * oscSpeed;
             if (_rhythmCursor >= 1f) { _rhythmCursor = 1f; _rhythmDir = -1f; }
             else if (_rhythmCursor <= 0.04f) { _rhythmCursor = 0.04f; _rhythmDir = 1f; }
 
-            // Passive stamina recovery (faster in Breaststroke!)
-            _stamina = Mathf.Min(100f, _stamina + (_breaststroke ? 17f : 8.5f) * dt);
+            // Passive stamina & oxygen recovery (faster in Breaststroke!)
+            _stamina = Mathf.Min(100f, _stamina + (_breaststroke ? 12f : 5.5f) * _careerStaminaRegenMul * dt);
+            if (_breaststroke)
+            {
+                _oxygen = Mathf.Min(100f, _oxygen + 7.5f * dt);
+                if (_oxygen >= 30f) _inHypoxia = false;
+            }
+            else if (_oxygen <= 2f)
+            {
+                // Auto gasp-breath so player never gets permanently stuck at 0% O2, at a speed cost
+                TakeSwimBreath(silent: true);
+                _playerSpeed *= 0.80f;
+            }
 
-            float cruise = _breaststroke ? 2.75f : 3.05f;
-            if (_stamina < 12f) cruise *= 0.78f;
-            _playerSpeed = Mathf.MoveTowards(_playerSpeed, cruise, 2.0f * dt);
+            // Distance fatigue slowly trims cruise speed on long events (100m/200m)
+            float lapRatio = Mathf.Clamp01(_playerLap / Mathf.Max(4f, (float)_eventSpec.TotalLaps));
+            float fatigueFactor = 1f - lapRatio * (_eventSpec.TotalLaps > 4 ? 0.14f : 0.05f);
+            float cruise = (_breaststroke ? 1.12f : 1.28f) * _careerSpeedMul * fatigueFactor;
+            if (_stamina < 15f) cruise *= 0.78f;
+            if (_inHypoxia) cruise *= 0.76f;
+            _playerSpeed = Mathf.MoveTowards(_playerSpeed, cruise, 0.85f * dt);
 
             _playerX += _playerDir * _playerSpeed * dt;
             float targetYaw = _playerDir > 0 ? 90f : -90f;
             _playerVisualYaw = Mathf.MoveTowardsAngle(_playerVisualYaw, targetYaw, 520f * dt);
             _player.TeleportTo(transform.TransformPoint(new Vector3(_playerX, WaterBodyY, 0f)), Quaternion.Euler(0f, _playerVisualYaw, 0f));
-            _player.Humanoid?.SetSwimming(true, _playerSpeed, _breaststroke);
+            _player.Humanoid?.SetSwimming(true, _playerSpeed * 2.2f, _breaststroke);
 
             _splashTimer -= dt;
-            if (_splashTimer <= 0f && _playerSpeed > 2.2f)
+            if (_splashTimer <= 0f && _playerSpeed > 1.15f)
             {
-                _splashTimer = _playerSpeed > 4.2f ? 0.16f : 0.24f;
+                _splashTimer = _playerSpeed > 1.75f ? 0.18f : 0.28f;
                 Vector3 wakePos = _player.transform.position - _player.transform.forward * 0.65f + Vector3.up * 0.58f;
-                GameFeelAudio.SpawnBurst(wakePos, new Color(0.78f, 0.97f, 1.0f), count: _playerSpeed > 4.2f ? 6 : 4, spread: 0.34f);
+                GameFeelAudio.SpawnBurst(wakePos, new Color(0.78f, 0.97f, 1.0f), count: _playerSpeed > 1.75f ? 6 : 4, spread: 0.34f);
             }
 
             // Detect approaching East / West pool wall -> generous Flip Turn Window!
             float distToWall = _playerDir > 0 ? (LaneMaxX - _playerX) : (_playerX - LaneMinX);
-            if (_playerLap < TotalLaps - 1 && distToWall <= 2.35f && _phase != RacePhase.FlipWindow)
+            if (_playerLap < _eventSpec.TotalLaps - 1 && distToWall <= 1.85f && _phase != RacePhase.FlipWindow)
             {
                 _phase = RacePhase.FlipWindow;
                 _flipBonusClaimed = false;
@@ -772,14 +965,15 @@ namespace OurWorld.World
             if (distToWall <= 0.08f)
             {
                 _playerX = _playerDir > 0 ? LaneMaxX - 0.1f : LaneMinX + 0.1f;
-                if (_playerLap >= TotalLaps - 1)
+                if (_playerLap >= _eventSpec.TotalLaps - 1)
                 {
                     FinishRace();
                 }
                 else
                 {
                     // Auto-turn if player missed the golden flip-turn window
-                    _playerSpeed = 2.4f;
+                    _playerSpeed = 1.15f * _careerSpeedMul;
+                    _oxygen = Mathf.Min(100f, _oxygen + 14f);
                     _player.Humanoid?.PlaySportAnim(SportAnimKind.SwimFlipTurn, 0.44f);
                     ExecuteLapTurn();
                 }
@@ -788,35 +982,42 @@ namespace OurWorld.World
 
         private void UpdateRivals(float dt)
         {
-            float baseSpd1 = 2.95f + _leagueTier * 0.44f;
-            float baseSpd2 = 3.18f + _leagueTier * 0.48f;
-            StepRival(_rivalTop, ref _rivalTopX, ref _rivalTopYaw, ref _rivalTopLap, ref _rivalTopDir, ref _rivalTopDone, 2.55f, baseSpd1, dt);
-            StepRival(_rivalBot, ref _rivalBotX, ref _rivalBotYaw, ref _rivalBotLap, ref _rivalBotDir, ref _rivalBotDone, -2.55f, baseSpd2, dt);
+            float styleScale = _eventSpec.ForcedBreaststroke ? 0.86f : 1.0f;
+            float distScale = _eventSpec.TotalLaps >= 16 ? 0.88f : (_eventSpec.TotalLaps >= 8 ? 0.94f : 1.0f);
+            float baseSpd1 = _difficulty.Rival1SpeedMps * styleScale * distScale;
+            float baseSpd2 = _difficulty.Rival2SpeedMps * styleScale * distScale;
+            StepRival(_rivalTop, ref _rivalTopX, ref _rivalTopYaw, ref _rivalTopLap, ref _rivalTopDir, ref _rivalTopDone, ref _rivalTopBoost, 2.55f, baseSpd1, dt);
+            StepRival(_rivalBot, ref _rivalBotX, ref _rivalBotYaw, ref _rivalBotLap, ref _rivalBotDir, ref _rivalBotDone, ref _rivalBotBoost, -2.55f, baseSpd2, dt);
         }
 
-        private void StepRival(ProceduralHumanoid hum, ref float rx, ref float rYaw, ref int lap, ref int dir, ref bool done, float laneZ, float speed, float dt)
+        private void StepRival(ProceduralHumanoid hum, ref float rx, ref float rYaw, ref int lap, ref int dir, ref bool done, ref float turnBoost, float laneZ, float speed, float dt)
         {
             if (hum == null || done) return;
-            float wave = 1f + Mathf.Sin(Time.time * 2.2f + laneZ) * 0.08f;
-            rx += dir * speed * wave * dt;
+            if (turnBoost > 0f) turnBoost = Mathf.Max(0f, turnBoost - 0.55f * dt);
+            bool finalLap = lap >= _eventSpec.TotalLaps - 1;
+            float kick = finalLap ? _difficulty.FinalLapKick : 1.0f;
+            float wave = 1f + Mathf.Sin(_raceTimer * 2.0f + laneZ) * 0.06f;
+            float effSpeed = (speed * kick + turnBoost) * wave;
+            rx += dir * effSpeed * dt;
             if ((dir > 0 && rx >= LaneMaxX) || (dir < 0 && rx <= LaneMinX))
             {
                 rx = dir > 0 ? LaneMaxX : LaneMinX;
                 lap++;
-                if (lap >= TotalLaps)
+                if (lap >= _eventSpec.TotalLaps)
                 {
                     done = true;
-                    hum.SetSwimming(true, 0.2f, false);
+                    hum.SetSwimming(true, 0.2f, _eventSpec.ForcedBreaststroke);
                     return;
                 }
                 dir = -dir;
+                turnBoost = _difficulty.TurnBoostMps;
                 hum.PlaySportAnim(SportAnimKind.SwimFlipTurn, 0.48f);
             }
             float targetYaw = dir > 0 ? 90f : -90f;
             rYaw = Mathf.MoveTowardsAngle(rYaw, targetYaw, 500f * dt);
             hum.transform.localPosition = new Vector3(rx, WaterBodyY, laneZ);
             hum.transform.localRotation = Quaternion.Euler(0f, rYaw, 0f);
-            hum.SetSwimming(true, speed, false);
+            hum.SetSwimming(true, effSpeed * 2.2f, _eventSpec.ForcedBreaststroke);
         }
     }
 

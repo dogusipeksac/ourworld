@@ -162,6 +162,15 @@ namespace OurWorld.World
             return TennisDifficultyProfile.ComputeEffectiveTier(leagueTier, cupStage, cupsWon);
         }
 
+        /// <summary>Returns the current swimming AI tier (0..4) linked to swim league tier and cup stage.</summary>
+        public static int GetSwimDifficultyTier()
+        {
+            SaveData d = Data;
+            int leagueTier = d != null ? Mathf.Clamp(d.swimLeagueTier, 0, 2) : 0;
+            GetCupProgress(out int cupsWon, out int cupStage);
+            return SwimDifficultyProfile.ComputeEffectiveTier(leagueTier, cupStage, cupsWon);
+        }
+
         public static void GetCareerLevel(out int level, out int curXp, out int nextXp)
         {
             int xp = Data != null ? Mathf.Max(0, Data.sportsCareerXp) : 0;
@@ -827,6 +836,243 @@ namespace OurWorld.World
                 PlayerModeController.Instance.RaiseStatusMessage(IsEn
                     ? $"🏓 Table Tennis {outcomeLbl} ({stats.FinalPlayerScore}-{stats.FinalRivalScore}) · {stats.PlayerWinners}W · +{totalPrize} ₺ · +{xpEarned} XP{lvUpStr}"
                     : $"🏓 Masa Tenisi {outcomeLbl} ({stats.FinalPlayerScore}-{stats.FinalRivalScore}) · {stats.PlayerWinners} Win · +{totalPrize} ₺ · +{xpEarned} XP{lvUpStr}");
+            }
+
+            OnSportsCareerChanged?.Invoke();
+            return totalPrize;
+        }
+
+        /// <summary>
+        /// Records a completed swimming race with placement-scaled payout &amp; XP, personal best tracking
+        /// per event (50/100/200m Free &amp; 50m Breast), league points, and Kuzeyyaka Cup progression.
+        /// </summary>
+        public static int RecordSwimRaceResult(ref SwimRaceStats stats)
+        {
+            SaveData d = Data;
+            if (d == null) return 0;
+
+            // Check & update Personal Best per event
+            float prevBest = stats.EventType switch
+            {
+                SwimEventType.Freestyle100m   => d.bestSwim100mFreeSeconds,
+                SwimEventType.Freestyle200m   => d.bestSwim200mFreeSeconds,
+                SwimEventType.Breaststroke50m => d.bestSwim50mBreastSeconds,
+                _                             => d.bestSwim50mFreeSeconds > 0.1f ? d.bestSwim50mFreeSeconds : d.bestSwim50mSeconds
+            };
+            stats.PreviousBestSeconds = prevBest;
+            bool isPb = stats.FinishTimeSeconds > 1f && (prevBest <= 0.1f || stats.FinishTimeSeconds < prevBest);
+            stats.IsPersonalBest = isPb;
+
+            if (isPb)
+            {
+                switch (stats.EventType)
+                {
+                    case SwimEventType.Freestyle100m:   d.bestSwim100mFreeSeconds = stats.FinishTimeSeconds; break;
+                    case SwimEventType.Freestyle200m:   d.bestSwim200mFreeSeconds = stats.FinishTimeSeconds; break;
+                    case SwimEventType.Breaststroke50m: d.bestSwim50mBreastSeconds = stats.FinishTimeSeconds; break;
+                    default:
+                        d.bestSwim50mFreeSeconds = stats.FinishTimeSeconds;
+                        d.bestSwim50mSeconds = stats.FinishTimeSeconds;
+                        break;
+                }
+            }
+
+            stats.RecomputeRating();
+
+            d.sportsTotalMatchesPlayed++;
+            d.swimMatchesPlayed++;
+            if (stats.MaxStrokeCombo > d.swimBestStrokeCombo) d.swimBestStrokeCombo = stats.MaxStrokeCombo;
+            d.swimPerfectTurns += stats.PerfectTurns;
+            if (stats.GoldenDiveStart) d.swimPerfectStarts++;
+
+            if (stats.Placement == 1)
+            {
+                d.swimWins++;
+                d.swimGoldMedals++;
+                d.swimLeaguePoints += 3;
+            }
+            else if (stats.Placement == 2)
+            {
+                d.swimSilverMedals++;
+                d.swimLeaguePoints += 2;
+            }
+            else
+            {
+                d.swimBronzeMedals++;
+                d.swimLeaguePoints += 1;
+            }
+
+            int targetLeagueTier = d.swimLeaguePoints >= 15 ? 2 : (d.swimLeaguePoints >= 6 ? 1 : 0);
+            if (targetLeagueTier > d.swimLeagueTier)
+            {
+                d.swimLeagueTier = targetLeagueTier;
+            }
+
+            SwimEventSpec evSpec = SwimEventSpec.Get(stats.EventType);
+            SwimDifficultyProfile diff = SwimDifficultyProfile.GetProfile(stats.DifficultyTier);
+
+            float placePrize = stats.Placement == 1 ? 135f : (stats.Placement == 2 ? 85f : 50f);
+            int techBonus = (stats.GoldenDiveStart ? 15 : 0) + stats.PerfectTurns * 10 + (isPb ? 25 : 0);
+            int totalPrize = Mathf.RoundToInt(
+                (placePrize + techBonus) *
+                evSpec.RewardMultiplier *
+                diff.RewardMultiplier *
+                SponsorBonusMultiplier *
+                NeighborhoodReputation.GetJobRewardMultiplier());
+
+            int cupBonus = 0;
+            string cupNote = string.Empty;
+            if (stats.Placement == 1)
+            {
+                int totalWins = d.footballWins + d.basketballWins + d.volleyballWins + d.tennisWins + d.swimWins;
+                int stage = totalWins % 3;
+                if (totalWins > 0)
+                {
+                    if (stage == 1) { cupBonus = 250; cupNote = IsEn ? " · 🏅 Quarterfinal Won (+250 ₺)!" : " · 🏅 Çeyrek Final Geçildi (+250 ₺)!"; }
+                    else if (stage == 2) { cupBonus = 450; cupNote = IsEn ? " · 🥈 Semifinal Won (+450 ₺)!" : " · 🥈 Yarı Final Geçildi (+450 ₺)!"; }
+                    else { cupBonus = 900; cupNote = IsEn ? " · 🏆 KUZEYYAKA CUP CHAMPION (+900 ₺)!" : " · 🏆 KUZEYYAKA KUPASI ŞAMPİYONU (+900 ₺)!"; GameFeelAudio.PlayMilestoneFanfare(); }
+                    totalPrize += cupBonus;
+                }
+            }
+
+            float baseXp = stats.Placement == 1 ? 62f : (stats.Placement == 2 ? 40f : 24f);
+            int xpEarned = Mathf.Max(10, Mathf.RoundToInt((baseXp + (isPb ? 15f : 0f)) * evSpec.XpMultiplier * diff.XpMultiplier));
+
+            GetCareerLevel(out int beforeLv, out _, out _);
+            d.sportsCareerXp += xpEarned;
+            d.sportsTotalPrizeMoney += totalPrize;
+            stats.CareerPayoutTl = totalPrize;
+            stats.CareerXpEarned = xpEarned;
+
+            SaveManager.Instance?.AddMoney(totalPrize);
+            SaveManager.Instance?.Save();
+
+            if (stats.Placement == 1)
+            {
+                NeighborhoodReputation.AddReputation(28 + Mathf.Clamp(stats.DifficultyTier, 0, 4) * 6,
+                    IsEn ? $"Swimming [{evSpec.NameEn}] Gold! ({stats.FinishTimeSeconds:F2}s · +{totalPrize} ₺)" : $"Yüzme [{evSpec.NameTr}] Altın! ({stats.FinishTimeSeconds:F2} sn · +{totalPrize} ₺)");
+            }
+
+            GetCareerLevel(out int afterLv, out _, out _);
+            if (PlayerModeController.Instance != null)
+            {
+                string pbNote = isPb ? (IsEn ? " · NEW PB!" : " · YENİ REKOR!") : string.Empty;
+                string lvUpStr = afterLv > beforeLv ? (IsEn ? $" · CAREER LV.{afterLv}!" : $" · KARİYER SV.{afterLv}!") : string.Empty;
+                PlayerModeController.Instance.RaiseStatusMessage(IsEn
+                    ? $"🏊 #{stats.Placement} {evSpec.NameEn} ({stats.FinishTimeSeconds:F2}s{pbNote}) · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}"
+                    : $"🏊 #{stats.Placement} {evSpec.NameTr} ({stats.FinishTimeSeconds:F2} sn{pbNote}) · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}");
+            }
+
+            OnSportsCareerChanged?.Invoke();
+            return totalPrize;
+        }
+
+        /// <summary>
+        /// Records a completed shooting range series with ISSF decimal PBs, Qualification -> Final tracking,
+        /// licence tier XP progression, safety penalty accounting, and strictly single payout/XP.
+        /// </summary>
+        public static int RecordShootingSeriesResult(ref ShootingSeriesStats stats)
+        {
+            SaveData d = Data;
+            if (d == null) return 0;
+
+            d.sportsTotalMatchesPlayed++;
+            d.shootingSeriesCompleted++;
+            d.shootingTotalInnerTens += stats.InnerTensCount;
+            d.shootingSafetyPenalties += stats.SafetyPenalties;
+
+            if (stats.Disqualified)
+            {
+                stats.CareerPayoutTl = 0;
+                stats.CareerXpEarned = 0;
+                stats.LicenceTierAfter = d.shootingLicenceTier;
+                SaveManager.Instance?.Save();
+                OnSportsCareerChanged?.Invoke();
+                return 0;
+            }
+
+            // Personal Best updates per discipline
+            bool isPb = false;
+            switch (stats.Mode)
+            {
+                case ShootingModeId.ClassicBullseye:
+                    if (stats.TotalDecimalScore > d.bestShooting25mPrecisionDecimal + 0.05f)
+                    {
+                        d.bestShooting25mPrecisionDecimal = stats.TotalDecimalScore;
+                        isPb = true;
+                    }
+                    break;
+                case ShootingModeId.SniperWind100m:
+                    if (stats.TotalDecimalScore > d.bestShooting100mRifleDecimal + 0.05f)
+                    {
+                        d.bestShooting100mRifleDecimal = stats.TotalDecimalScore;
+                        isPb = true;
+                    }
+                    break;
+                case ShootingModeId.IpscSteel:
+                    if (stats.IntegerScore > d.bestShootingIpscScore)
+                    {
+                        d.bestShootingIpscScore = stats.IntegerScore;
+                        isPb = true;
+                    }
+                    break;
+                case ShootingModeId.TrapClay:
+                    if (stats.IntegerScore > d.bestShootingTrapScore)
+                    {
+                        d.bestShootingTrapScore = stats.IntegerScore;
+                        isPb = true;
+                    }
+                    break;
+            }
+            stats.IsPersonalBest = isPb;
+
+            if (stats.PassedQualification) d.shootingQualificationsPassed++;
+            if (stats.WonFinal) d.shootingFinalsWon++;
+
+            // Payout & XP scale by qualification/final result, inner-10 precision, personal weapon bonus & sponsor
+            float basePrize = stats.WonFinal ? 165f : (stats.PassedQualification ? 105f : 42f);
+            float stageMul = stats.Stage == ShootingStageFormat.Final ? 1.45f : 1.0f;
+            int precisionBonus = Mathf.Clamp(stats.InnerTensCount * 12 + (isPb ? 20 : 0) - stats.SafetyPenalties * 15, 0, 120);
+            float personalWeaponMul = ShootingRangeStore.IsWeaponOwned(stats.Weapon) ? 1.25f : 1.0f;
+
+            int totalPrize = Mathf.Max(15, Mathf.RoundToInt(
+                (basePrize * stageMul + precisionBonus) *
+                personalWeaponMul *
+                SponsorBonusMultiplier *
+                NeighborhoodReputation.GetJobRewardMultiplier()));
+
+            int xpEarned = Mathf.Max(10, Mathf.RoundToInt(
+                (stats.WonFinal ? 75f : (stats.PassedQualification ? 50f : 24f)) *
+                (stats.Stage == ShootingStageFormat.Final ? 1.5f : 1.0f) +
+                stats.InnerTensCount * 4));
+
+            d.shootingLicenceXp += xpEarned;
+            int newLic = ShootingRangeScoring.ComputeLicenceTier(d.shootingLicenceXp, d.shootingQualificationsPassed);
+            if (newLic > d.shootingLicenceTier)
+            {
+                d.shootingLicenceTier = newLic;
+            }
+            stats.LicenceTierAfter = d.shootingLicenceTier;
+
+            GetCareerLevel(out int beforeLv, out _, out _);
+            d.sportsCareerXp += xpEarned;
+            d.sportsTotalPrizeMoney += totalPrize;
+            stats.CareerPayoutTl = totalPrize;
+            stats.CareerXpEarned = xpEarned;
+
+            SaveManager.Instance?.AddMoney(totalPrize);
+            SaveManager.Instance?.Save();
+
+            GetCareerLevel(out int afterLv, out _, out _);
+            if (PlayerModeController.Instance != null)
+            {
+                bool isPrec = stats.Mode == ShootingModeId.ClassicBullseye || stats.Mode == ShootingModeId.SniperWind100m;
+                string scoreStr = isPrec ? $"{stats.TotalDecimalScore:F1}" : $"{stats.IntegerScore}";
+                string licName = ShootingRangeScoring.GetLicenceLabel(d.shootingLicenceTier, IsEn);
+                string lvUpStr = afterLv > beforeLv ? (IsEn ? $" · CAREER LV.{afterLv}!" : $" · KARİYER SV.{afterLv}!") : string.Empty;
+                PlayerModeController.Instance.RaiseStatusMessage(IsEn
+                    ? $"🎯 Shooting Range ({scoreStr} · {stats.InnerTensCount}X · {licName}) · +{totalPrize} ₺ · +{xpEarned} XP{lvUpStr}"
+                    : $"🎯 Atış Poligonu ({scoreStr} · {stats.InnerTensCount}X · {licName}) · +{totalPrize} ₺ · +{xpEarned} XP{lvUpStr}");
             }
 
             OnSportsCareerChanged?.Invoke();

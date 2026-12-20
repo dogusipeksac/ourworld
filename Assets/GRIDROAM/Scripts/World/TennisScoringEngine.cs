@@ -79,6 +79,16 @@ namespace OurWorld.World
             ServeAttempt = 1;
         }
 
+        /// <summary>
+        /// Starts an official short-format Match Tie-Break (first to targetPoints, win by 2) as a 1-set match.
+        /// </summary>
+        public void ResetAsTieBreakMatch(int tieBreakTarget = 7, bool playerServesFirst = true)
+        {
+            Reset(setsToWin: 1, gamesPerSet: 1, playerServesFirst: playerServesFirst, tieBreakTarget: tieBreakTarget);
+            IsTieBreak = true;
+            _tieBreakInitialPlayerServes = playerServesFirst;
+        }
+
         public void GetCompletedSetScore(int index, out int playerGames, out int opponentGames)
         {
             if (index < 0 || index >= CompletedSetsCount || index >= _setPlayerGames.Length)

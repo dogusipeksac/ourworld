@@ -62,7 +62,7 @@ namespace OurWorld.World
             float aiBase = playerActive ? diff.AiBaseSpeed : 4.25f;
             float liberoSpd = playerActive ? diff.LiberoSpeed : 4.65f;
             float blockerSpd = playerActive ? diff.BlockerSpeed : 3.25f;
-            float mateSpd = Mathf.Max(5.25f, liberoSpd + 0.55f);
+            float mateSpd = Mathf.Clamp(liberoSpd, 3.85f, 4.55f);
 
             Vector3 catchPos = new Vector3(
                 Mathf.Clamp(flightEnd.x, -halfW + 0.45f, halfW - 0.45f),
@@ -96,12 +96,12 @@ namespace OurWorld.World
                     float playerDistToBall = Vector2.Distance(
                         new Vector2(playerLocalPos.x, playerLocalPos.z),
                         new Vector2(catchPos.x, catchPos.z));
-                    if (playerActive && teamTouches == 0 && playerDistToBall > 1.75f)
+                    if (playerActive && teamTouches == 0 && playerDistToBall > 2.35f)
                     {
                         Teal0Target = catchPos;
                         Teal0Speed = mateSpd;
                     }
-                    else if (playerActive && teamTouches >= 2 && playerDistToBall > 2.15f)
+                    else if (playerActive && teamTouches >= 2 && playerDistToBall > 2.65f)
                     {
                         Teal0Target = catchPos;
                         Teal0Speed = mateSpd;

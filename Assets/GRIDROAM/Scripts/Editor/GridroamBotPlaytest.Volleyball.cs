@@ -119,7 +119,7 @@ namespace OurWorld.EditorTools
 
             // 5. Play full match at raised timeScale
             _context = "match-play";
-            Time.timeScale = 5f;
+            Time.timeScale = 6f;
             int step = 0;
             float realElapsed = 0f;
             const float maxRealSeconds = 200f;
@@ -242,9 +242,13 @@ namespace OurWorld.EditorTools
             {
                 Note($"BUG: Ace rate too high (Ace%={acePct:0.1}%, BurgundyAce%={burgAcePct:0.1}%, limit <= 25%)");
             }
-            if (!anySetUnder10 && st.SetsPlayed > 0)
+            if (avgRallyLen > 12f)
             {
-                Note("volleyball balance verified: aces <= 25% and Teal >= 10 pts/set ✓");
+                Note($"BUG: Average rally too long (AvgRally={avgRallyLen:0.2} contacts, limit <= 12)");
+            }
+            if (!anySetUnder10 && st.SetsPlayed > 0 && avgRallyLen <= 12f && acePct <= 25f)
+            {
+                Note($"volleyball balance verified: AvgRally={avgRallyLen:0.2} (<=12), Aces={acePct:0.1}% (<=25%), SideOut Teal={tealSideOutPct:0.1}%/Burg={burgSideOutPct:0.1}%, Teal >= 10 pts/set ✓");
             }
 
             if (st.MaxTouchesInPlay > VolleyballRules.MaxTeamTouches || maxTouchObserved > VolleyballRules.MaxTeamTouches)
