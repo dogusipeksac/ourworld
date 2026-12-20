@@ -400,10 +400,56 @@ namespace OurWorld.Player
 
             if (reload > 0.02f)
             {
-                float pull = Mathf.Sin(Mathf.Clamp01(reload * 1.45f) * Mathf.PI);
-                leftGripTarget = gripPos + aimFwd * (isLong ? 0.12f : 0.01f)
-                    - aimUp * (0.06f + pull * 0.30f)
-                    - aimRight * (0.04f + pull * 0.08f);
+                int reloadStyle = _hum.WeaponReloadStyle;
+                if (reloadStyle == 1)
+                {
+                    // Shotgun shell-by-shell feed: rhythmic dips from belt pouch into underside loading port
+                    float shellPhase = Mathf.Repeat(reload * 3f, 1f);
+                    float shellDip = Mathf.Sin(shellPhase * Mathf.PI);
+                    leftGripTarget = gripPos + aimFwd * 0.14f
+                        - aimUp * (0.04f + shellDip * 0.26f)
+                        - aimRight * (0.03f + shellDip * 0.08f);
+                }
+                else if (reloadStyle == 2)
+                {
+                    // Sniper reload: 0..0.72 left-hand mag swap, 0.72..1.0 right-hand bolt rack
+                    if (reload < 0.72f)
+                    {
+                        float magNorm = reload / 0.72f;
+                        float pull = Mathf.Sin(Mathf.Clamp01(magNorm * 1.25f) * Mathf.PI);
+                        leftGripTarget = gripPos + aimFwd * 0.14f
+                            - aimUp * (0.06f + pull * 0.28f)
+                            - aimRight * (0.04f + pull * 0.08f);
+                    }
+                    else
+                    {
+                        float boltCycle = Mathf.Clamp01((reload - 0.72f) / 0.28f);
+                        float liftW = Mathf.Sin(boltCycle * Mathf.PI);
+                        float pullBack = Mathf.Sin(Mathf.Clamp01((boltCycle - 0.15f) / 0.70f) * Mathf.PI);
+                        gripPos += aimUp * (0.055f * liftW) + aimRight * (0.05f * liftW) + aimFwd * (0.045f - 0.070f * pullBack);
+                    }
+                }
+                else
+                {
+                    float pull = Mathf.Sin(Mathf.Clamp01(reload * 1.45f) * Mathf.PI);
+                    leftGripTarget = gripPos + aimFwd * (isLong ? 0.12f : 0.01f)
+                        - aimUp * (0.06f + pull * 0.30f)
+                        - aimRight * (0.04f + pull * 0.08f);
+                }
+            }
+            else if (_hum.WeaponActionKind == 1 && _hum.WeaponActionPhase > 0.005f)
+            {
+                // Shotgun pump cycle: support hand slides forend back and forward
+                float pumpBack = Mathf.Sin(_hum.WeaponActionPhase * Mathf.PI);
+                leftGripTarget -= aimFwd * (pumpBack * 0.095f);
+            }
+            else if (_hum.WeaponActionKind == 2 && _hum.WeaponActionPhase > 0.005f)
+            {
+                // Sniper bolt-action cycle: firing hand lifts to bolt handle and cycles back-forward
+                float act = _hum.WeaponActionPhase;
+                float liftW = Mathf.Sin(act * Mathf.PI);
+                float pullBack = Mathf.Sin(Mathf.Clamp01((act - 0.15f) / 0.70f) * Mathf.PI);
+                gripPos += aimUp * (0.055f * liftW) + aimRight * (0.05f * liftW) + aimFwd * (0.045f - 0.070f * pullBack);
             }
 
             // Offset targets from palm center back to wrist joint so Mixamo's fingers wrap directly onto the grip & foregrip!

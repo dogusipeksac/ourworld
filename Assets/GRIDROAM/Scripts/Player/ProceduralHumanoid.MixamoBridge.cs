@@ -53,6 +53,8 @@ namespace OurWorld.Player
         public float WeaponRecoilKick => _weaponRecoilKick;
         public float WeaponReloadPhase => _weaponReloadPhase;
         public int WeaponReloadStyle => _weaponReloadStyle;
+        public int WeaponActionKind => _weaponActionKind;
+        public float WeaponActionPhase => _weaponActionPhase;
 
         public void SetWeaponGripWorldPose(Vector3 pos, Quaternion rot)
         {

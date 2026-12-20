@@ -129,6 +129,97 @@ namespace OurWorld.World
 
         public static readonly int[] GrenadePrice = { 300, 300, 200 };
 
+        public static string GetShortKillTag(TacticalWeaponId id)
+        {
+            return id switch
+            {
+                TacticalWeaponId.Pistol9mm => "USP",
+                TacticalWeaponId.Shotgun12G => "NOVA",
+                TacticalWeaponId.SmgMp7 => "MP7",
+                TacticalWeaponId.RifleAk => "AK-47",
+                TacticalWeaponId.CarbineM4S => "M4A1-S",
+                TacticalWeaponId.SniperAwp => "AWP",
+                _ => "GUN"
+            };
+        }
+
+        public static int GetReloadStyle(TacticalWeaponId id)
+        {
+            return id switch
+            {
+                TacticalWeaponId.Shotgun12G => 1,
+                TacticalWeaponId.SniperAwp => 2,
+                _ => 0
+            };
+        }
+
+        /// <summary>
+        /// CS:GO-style learnable per-weapon recoil / spray curve (shotIndex = 0 for first tap).
+        /// </summary>
+        public static void EvaluateSprayPattern(TacticalWeaponId id, int shotIndex, out float pitchKick, out float yawKick)
+        {
+            int s = Mathf.Max(0, shotIndex);
+            switch (id)
+            {
+                case TacticalWeaponId.Pistol9mm:
+                    pitchKick = 0.88f + Mathf.Min(s, 7) * 0.14f;
+                    yawKick = (s == 0) ? 0f : ((s % 2 == 0 ? 1f : -1f) * (0.14f + Mathf.Min(s, 6) * 0.03f));
+                    break;
+
+                case TacticalWeaponId.Shotgun12G:
+                    pitchKick = 3.15f;
+                    yawKick = (s % 2 == 0 ? 0.52f : -0.44f);
+                    break;
+
+                case TacticalWeaponId.SmgMp7:
+                    if (s < 4)
+                    {
+                        pitchKick = 0.68f + s * 0.10f;
+                        yawKick = 0.08f * (s % 2 == 0 ? 1f : -1f);
+                    }
+                    else if (s < 12)
+                    {
+                        pitchKick = 0.78f;
+                        yawKick = Mathf.Sin((s - 3) * 0.75f) * 0.46f;
+                    }
+                    else
+                    {
+                        pitchKick = 0.30f;
+                        yawKick = Mathf.Sin(s * 0.92f) * 0.64f;
+                    }
+                    break;
+
+                case TacticalWeaponId.RifleAk:
+                    // Classic CS:GO AK-47 T-spray: crisp first tap -> vertical climb -> pull right -> sweep left -> settle right
+                    if (s == 0) { pitchKick = 0.86f; yawKick = 0.02f; }
+                    else if (s < 3) { pitchKick = 1.24f + s * 0.12f; yawKick = 0.06f * s; }
+                    else if (s < 8) { pitchKick = 1.54f; yawKick = 0.24f; }
+                    else if (s < 15) { pitchKick = 0.38f; yawKick = 0.76f; }
+                    else if (s < 23) { pitchKick = 0.16f; yawKick = -0.84f; }
+                    else { pitchKick = 0.20f; yawKick = 0.66f; }
+                    break;
+
+                case TacticalWeaponId.CarbineM4S:
+                    // Tighter, lower-climb suppressed M4A1-S pattern
+                    if (s == 0) { pitchKick = 0.62f; yawKick = 0f; }
+                    else if (s < 4) { pitchKick = 0.86f + s * 0.06f; yawKick = 0.04f; }
+                    else if (s < 10) { pitchKick = 0.98f; yawKick = 0.22f; }
+                    else if (s < 18) { pitchKick = 0.24f; yawKick = -0.44f; }
+                    else { pitchKick = 0.14f; yawKick = 0.36f; }
+                    break;
+
+                case TacticalWeaponId.SniperAwp:
+                    pitchKick = 3.65f;
+                    yawKick = 0.36f;
+                    break;
+
+                default:
+                    pitchKick = 1.0f;
+                    yawKick = 0f;
+                    break;
+            }
+        }
+
         public static GameObject InstantiateConfiguredWeapon(TacticalWeaponId id, Transform parent, Vector3 scaleOverride)
         {
             TacticalWeaponDef def = All[(int)id];
@@ -347,8 +438,14 @@ namespace OurWorld.World
         private Transform _eject;
         private Transform _leftHandRig;
         private Vector3 _leftHandBaseLocalPos;
+        private Quaternion _leftHandBaseLocalRot;
+        private Transform _rightHandRig;
+        private Vector3 _rightHandBaseLocalPos;
+        private Quaternion _rightHandBaseLocalRot;
         private GameObject _flashObj;
         private Light _flashLight;
+        private GameObject _throwGrenadeProp;
+        private MeshRenderer _throwGrenadeRenderer;
         private TacticalWeaponDef _def;
 
         private float _adsBlend;
@@ -359,22 +456,56 @@ namespace OurWorld.World
         private float _recoilYawKick;
         private float _drawTimer;
         private float _inspectTimer;
+        private int _actionKind; // 0=none, 1=shotgun pump, 2=sniper bolt
+        private float _actionTimer;
+        private float _actionDuration;
+        private bool _pendingActionShell;
+        private float _grenadeThrowTimer;
         private float _landDip;
         private float _landDipVel;
         private float _flashTimer;
         private float _bobPhase;
+        private float _breathPhase;
         private Vector2 _swayOffset;
 
         private Material _brassMat;
+        private Material _shotgunShellMat;
         private Material _sleeveMat;
         private Material _gloveMat;
         private Material _skinMat;
         private Material _smokePuffMat;
-        private readonly List<(Transform tf, Vector3 vel, Vector3 angVel, float life)> _shells = new List<(Transform, Vector3, Vector3, float)>(16);
-        private readonly List<(Transform tf, Vector3 vel, float life, float maxLife)> _muzzlePuffs = new List<(Transform, Vector3, float, float)>(10);
+        private Material _grenadeHeMat;
+        private Material _grenadeSmokeMat;
+        private Material _grenadeFlashMat;
+
+        private struct ShellSlot
+        {
+            public Transform Tf;
+            public MeshRenderer Mr;
+            public Vector3 Vel;
+            public Vector3 AngVel;
+            public float Life;
+        }
+
+        private struct PuffSlot
+        {
+            public Transform Tf;
+            public Vector3 Vel;
+            public float Life;
+            public float MaxLife;
+        }
+
+        private readonly ShellSlot[] _shellPool = new ShellSlot[16];
+        private int _shellCursor;
+        private readonly PuffSlot[] _puffPool = new PuffSlot[10];
+        private int _puffCursor;
 
         public Transform MuzzleTransform => _muzzle;
         public bool IsInspecting => _inspectTimer > 0f;
+        public int ActiveActionKind => _actionTimer > 0f ? _actionKind : 0;
+        public float ActiveActionPhase01 => (_actionTimer > 0f && _actionDuration > 0.01f)
+            ? Mathf.Clamp01(1f - (_actionTimer / _actionDuration))
+            : 0f;
 
         public void TriggerInspect()
         {
@@ -389,7 +520,45 @@ namespace OurWorld.World
 
         public void TriggerLandingDip(float strength = 1f)
         {
-            _landDipVel = -0.34f * Mathf.Clamp(strength, 0.4f, 1.5f);
+            _landDipVel = -0.36f * Mathf.Clamp(strength, 0.4f, 1.55f);
+        }
+
+        public void TriggerActionCycle(int kind, float duration)
+        {
+            _actionKind = kind;
+            _actionDuration = Mathf.Max(0.18f, duration);
+            _actionTimer = _actionDuration;
+            _pendingActionShell = kind == 1 || kind == 2;
+            _inspectTimer = 0f;
+        }
+
+        public void TriggerGrenadeThrow(TacticalGrenadeType type)
+        {
+            EnsureMaterials();
+            _inspectTimer = 0f;
+            _grenadeThrowTimer = 0.36f;
+            if (_camTf == null) return;
+            if (_throwGrenadeProp == null)
+            {
+                _throwGrenadeProp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(_throwGrenadeProp.GetComponent<Collider>());
+                _throwGrenadeProp.name = "FPS_GrenadeTossProp";
+                _throwGrenadeProp.transform.SetParent(_camTf, false);
+                _throwGrenadeProp.transform.localScale = new Vector3(0.085f, 0.11f, 0.085f);
+                _throwGrenadeRenderer = _throwGrenadeProp.GetComponent<MeshRenderer>();
+                if (_throwGrenadeRenderer != null)
+                    _throwGrenadeRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            if (_throwGrenadeRenderer != null)
+            {
+                _throwGrenadeRenderer.sharedMaterial = type switch
+                {
+                    TacticalGrenadeType.He => _grenadeHeMat,
+                    TacticalGrenadeType.Smoke => _grenadeSmokeMat,
+                    _ => _grenadeFlashMat
+                };
+            }
+            _throwGrenadeProp.SetActive(true);
         }
 
         public void Equip(TacticalWeaponId id, Transform camTransform, Material flashMat)
@@ -399,6 +568,12 @@ namespace OurWorld.World
             if (_gun != null) Destroy(_gun);
             if (_flashObj != null) Destroy(_flashObj);
             _leftHandRig = null;
+            _rightHandRig = null;
+            _actionKind = 0;
+            _actionTimer = 0f;
+            _pendingActionShell = false;
+            _grenadeThrowTimer = 0f;
+            if (_throwGrenadeProp != null) _throwGrenadeProp.SetActive(false);
 
             if (_camTf == null) return;
 
@@ -446,10 +621,14 @@ namespace OurWorld.World
         private void EnsureMaterials()
         {
             if (_brassMat == null) _brassMat = TacticalArenaMap.Mat(new Color(0.90f, 0.70f, 0.24f), 0.75f, 0.88f);
+            if (_shotgunShellMat == null) _shotgunShellMat = TacticalArenaMap.Mat(new Color(0.78f, 0.16f, 0.14f), 0.35f, 0.15f);
             if (_sleeveMat == null) _sleeveMat = TacticalArenaMap.Mat(new Color(0.11f, 0.16f, 0.24f), 0.22f, 0.06f);
             if (_gloveMat == null) _gloveMat = TacticalArenaMap.Mat(new Color(0.09f, 0.10f, 0.12f), 0.35f, 0.22f);
             if (_skinMat == null) _skinMat = TacticalArenaMap.Mat(new Color(0.84f, 0.66f, 0.54f), 0.28f, 0.02f);
             if (_smokePuffMat == null) _smokePuffMat = TacticalArenaMap.Mat(new Color(0.82f, 0.85f, 0.88f), 0.08f, 0f);
+            if (_grenadeHeMat == null) _grenadeHeMat = TacticalArenaMap.Mat(new Color(0.22f, 0.34f, 0.18f), 0.42f, 0.28f);
+            if (_grenadeSmokeMat == null) _grenadeSmokeMat = TacticalArenaMap.Mat(new Color(0.60f, 0.64f, 0.68f), 0.42f, 0.28f);
+            if (_grenadeFlashMat == null) _grenadeFlashMat = TacticalArenaMap.Mat(new Color(0.90f, 0.92f, 0.96f), 0.48f, 0.32f);
         }
 
         private void BuildFpsTacticalHands(Transform gunRoot, TacticalWeaponDef def)
@@ -460,21 +639,25 @@ namespace OurWorld.World
             // Right firing hand + gloved wrist + dark navy tactical forearm extending toward bottom-right
             GameObject rRig = new GameObject("RightHandRig");
             rRig.transform.SetParent(handsRoot.transform, false);
-            rRig.transform.localPosition = def.IsLongGun ? new Vector3(0.012f, -0.058f, -0.105f) : new Vector3(0.008f, -0.052f, -0.055f);
-            rRig.transform.localRotation = Quaternion.Euler(14f, -12f, 8f);
+            _rightHandBaseLocalPos = def.IsLongGun ? new Vector3(0.012f, -0.058f, -0.105f) : new Vector3(0.008f, -0.052f, -0.055f);
+            _rightHandBaseLocalRot = Quaternion.Euler(14f, -12f, 8f);
+            rRig.transform.localPosition = _rightHandBaseLocalPos;
+            rRig.transform.localRotation = _rightHandBaseLocalRot;
+            _rightHandRig = rRig.transform;
 
             MakeHandPart(rRig.transform, "RPalm", new Vector3(0f, 0f, 0f), Vector3.zero, new Vector3(0.068f, 0.072f, 0.082f), _gloveMat);
             MakeHandPart(rRig.transform, "RThumb", new Vector3(-0.036f, 0.026f, 0.022f), new Vector3(18f, 25f, 0f), new Vector3(0.024f, 0.024f, 0.048f), _skinMat);
             MakeHandPart(rRig.transform, "RForearm", new Vector3(0.045f, -0.085f, -0.175f), new Vector3(26f, -16f, -10f), new Vector3(0.078f, 0.082f, 0.32f), _sleeveMat);
 
-            // Left support hand + forearm (animates during 3-stage reload!)
+            // Left support hand + forearm (animates seamlessly during reload & shotgun pump!)
             GameObject lRig = new GameObject("LeftHandRig");
             lRig.transform.SetParent(handsRoot.transform, false);
             _leftHandBaseLocalPos = def.IsLongGun
                 ? new Vector3(-0.028f, -0.042f, Mathf.Clamp(def.ForegripFwd * 0.62f, 0.12f, 0.24f))
                 : new Vector3(-0.024f, -0.056f, -0.048f);
+            _leftHandBaseLocalRot = Quaternion.Euler(10f, 24f, -14f);
             lRig.transform.localPosition = _leftHandBaseLocalPos;
-            lRig.transform.localRotation = Quaternion.Euler(10f, 24f, -14f);
+            lRig.transform.localRotation = _leftHandBaseLocalRot;
             _leftHandRig = lRig.transform;
 
             MakeHandPart(lRig.transform, "LPalm", new Vector3(0f, 0f, 0f), Vector3.zero, new Vector3(0.066f, 0.064f, 0.086f), _gloveMat);
@@ -503,62 +686,142 @@ namespace OurWorld.World
         {
             if (_gun != null && _gun.activeSelf != visible) _gun.SetActive(visible);
             if (!visible && _flashObj != null) _flashObj.SetActive(false);
+            if (!visible && _throwGrenadeProp != null) _throwGrenadeProp.SetActive(false);
         }
 
         public void TriggerFireVisual()
         {
             _inspectTimer = 0f;
-            _recoilKick = Mathf.Min(1.35f, _recoilKick * 0.35f + 1.0f);
-            _recoilYawKick = Random.Range(-1f, 1f);
+            float kickWeight = _def.Id switch
+            {
+                TacticalWeaponId.SniperAwp => 1.55f,
+                TacticalWeaponId.Shotgun12G => 1.42f,
+                TacticalWeaponId.RifleAk => 1.15f,
+                TacticalWeaponId.CarbineM4S => 0.80f,
+                TacticalWeaponId.SmgMp7 => 0.72f,
+                _ => 0.92f
+            };
+            _recoilKick = Mathf.Min(1.65f, _recoilKick * 0.35f + kickWeight);
+            _recoilYawKick = Random.Range(-1f, 1f) * (_def.IsSuppressed ? 0.55f : 1f);
+
             if (_flashObj != null && _gun != null && _gun.activeSelf)
             {
                 if (_muzzle != null) _flashObj.transform.position = _muzzle.position;
-                _flashObj.transform.localScale = Vector3.one * Random.Range(0.07f, 0.115f);
+                float flashMin = 0.068f, flashMax = 0.102f;
+                float lightInt = 2.9f, lightRange = 4.2f;
+                Color lightCol = new Color(1f, 0.80f, 0.42f);
+                float dur = 0.040f;
+
+                switch (_def.Id)
+                {
+                    case TacticalWeaponId.CarbineM4S:
+                        flashMin = 0.028f; flashMax = 0.044f;
+                        lightInt = 0.85f; lightRange = 2.2f;
+                        lightCol = new Color(0.95f, 0.82f, 0.62f);
+                        dur = 0.024f;
+                        break;
+                    case TacticalWeaponId.RifleAk:
+                        flashMin = 0.095f; flashMax = 0.138f;
+                        lightInt = 3.95f; lightRange = 5.2f;
+                        lightCol = new Color(1f, 0.72f, 0.30f);
+                        dur = 0.046f;
+                        break;
+                    case TacticalWeaponId.Shotgun12G:
+                    case TacticalWeaponId.SniperAwp:
+                        flashMin = 0.115f; flashMax = 0.158f;
+                        lightInt = 4.65f; lightRange = 5.8f;
+                        lightCol = new Color(1f, 0.76f, 0.34f);
+                        dur = 0.052f;
+                        break;
+                }
+
+                float s = Random.Range(flashMin, flashMax);
+                _flashObj.transform.localScale = new Vector3(s, s, s * 1.45f);
+                if (_flashLight != null)
+                {
+                    _flashLight.intensity = lightInt;
+                    _flashLight.range = lightRange;
+                    _flashLight.color = lightCol;
+                }
                 _flashObj.SetActive(true);
-                _flashTimer = 0.042f;
+                _flashTimer = dur;
             }
-            SpawnShellCasing();
+
+            // Pump shotgun and bolt-action sniper eject their casing when racked; semi/auto weapons eject immediately!
+            if (_def.Id != TacticalWeaponId.Shotgun12G && _def.Id != TacticalWeaponId.SniperAwp)
+            {
+                SpawnShellCasing();
+            }
             SpawnMuzzleSmokePuff();
         }
 
         private void SpawnShellCasing()
         {
             if (_gun == null || !_gun.activeInHierarchy || _camTf == null) return;
-            Vector3 pos = _eject != null ? _eject.position : _gun.transform.position + _camTf.right * 0.04f + _camTf.up * 0.05f;
-            GameObject sh = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Destroy(sh.GetComponent<Collider>());
-            sh.name = "BrassShell";
-            sh.transform.position = pos;
-            sh.transform.rotation = _camTf.rotation * Quaternion.Euler(0f, 0f, 90f);
-            sh.transform.localScale = new Vector3(0.008f, 0.017f, 0.008f);
-            MeshRenderer mr = sh.GetComponent<MeshRenderer>();
-            if (mr != null)
+            EnsureMaterials();
+            int idx = _shellCursor;
+            _shellCursor = (_shellCursor + 1) % _shellPool.Length;
+
+            ShellSlot slot = _shellPool[idx];
+            if (slot.Tf == null)
             {
-                mr.sharedMaterial = _brassMat;
-                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                GameObject sh = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                Destroy(sh.GetComponent<Collider>());
+                sh.name = "BrassShell_Pooled";
+                slot.Tf = sh.transform;
+                slot.Mr = sh.GetComponent<MeshRenderer>();
+                if (slot.Mr != null)
+                    slot.Mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            Vector3 vel = _camTf.right * Random.Range(1.5f, 2.5f) + _camTf.up * Random.Range(0.95f, 1.75f) - _camTf.forward * Random.Range(0.2f, 0.55f);
-            Vector3 angVel = new Vector3(Random.Range(-620f, 620f), Random.Range(-620f, 620f), Random.Range(-620f, 620f));
-            _shells.Add((sh.transform, vel, angVel, 0.58f));
+
+            bool isShotgun = _def.Id == TacticalWeaponId.Shotgun12G;
+            bool isSniper = _def.Id == TacticalWeaponId.SniperAwp;
+            Vector3 pos = _eject != null ? _eject.position : _gun.transform.position + _camTf.right * 0.04f + _camTf.up * 0.05f;
+            slot.Tf.position = pos;
+            slot.Tf.rotation = _camTf.rotation * Quaternion.Euler(0f, 0f, 90f);
+            slot.Tf.localScale = isShotgun
+                ? new Vector3(0.012f, 0.023f, 0.012f)
+                : (isSniper ? new Vector3(0.010f, 0.025f, 0.010f) : new Vector3(0.008f, 0.017f, 0.008f));
+            if (slot.Mr != null)
+                slot.Mr.sharedMaterial = isShotgun ? _shotgunShellMat : _brassMat;
+            slot.Tf.gameObject.SetActive(true);
+
+            slot.Vel = _camTf.right * Random.Range(1.55f, 2.55f) + _camTf.up * Random.Range(1.0f, 1.8f) - _camTf.forward * Random.Range(0.22f, 0.58f);
+            slot.AngVel = new Vector3(Random.Range(-640f, 640f), Random.Range(-640f, 640f), Random.Range(-640f, 640f));
+            slot.Life = 0.62f;
+            _shellPool[idx] = slot;
         }
 
         private void SpawnMuzzleSmokePuff()
         {
-            if (_gun == null || !_gun.activeInHierarchy || _camTf == null || _smokePuffMat == null) return;
-            Vector3 pos = _muzzle != null ? _muzzle.position : _gun.transform.position + _camTf.forward * 0.35f;
-            GameObject puff = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Destroy(puff.GetComponent<Collider>());
-            puff.name = "MuzzleSmokePuff";
-            puff.transform.position = pos;
-            puff.transform.localScale = Vector3.one * 0.045f;
-            MeshRenderer mr = puff.GetComponent<MeshRenderer>();
-            if (mr != null)
+            if (_gun == null || !_gun.activeInHierarchy || _camTf == null) return;
+            EnsureMaterials();
+            int idx = _puffCursor;
+            _puffCursor = (_puffCursor + 1) % _puffPool.Length;
+
+            PuffSlot slot = _puffPool[idx];
+            if (slot.Tf == null)
             {
-                mr.sharedMaterial = _smokePuffMat;
-                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                GameObject puff = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(puff.GetComponent<Collider>());
+                puff.name = "MuzzleSmokePuff_Pooled";
+                slot.Tf = puff.transform;
+                MeshRenderer mr = puff.GetComponent<MeshRenderer>();
+                if (mr != null)
+                {
+                    mr.sharedMaterial = _smokePuffMat;
+                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
             }
-            Vector3 vel = _camTf.forward * 0.65f + Vector3.up * 0.45f + _camTf.right * Random.Range(-0.18f, 0.18f);
-            _muzzlePuffs.Add((puff.transform, vel, 0.24f, 0.24f));
+
+            Vector3 pos = _muzzle != null ? _muzzle.position : _gun.transform.position + _camTf.forward * 0.35f;
+            slot.Tf.position = pos;
+            slot.Tf.localScale = Vector3.one * (_def.IsSuppressed ? 0.032f : 0.048f);
+            slot.Tf.gameObject.SetActive(true);
+            slot.Vel = _camTf.forward * (_def.IsSuppressed ? 0.45f : 0.72f) + Vector3.up * 0.46f + _camTf.right * Random.Range(-0.18f, 0.18f);
+            slot.MaxLife = _def.IsSuppressed ? 0.20f : 0.28f;
+            slot.Life = slot.MaxLife;
+            _puffPool[idx] = slot;
         }
 
         public void UpdateViewmodel(float dt, float moveSpeed, bool isSprinting, bool isAds, float reload01, Vector2 lookDelta,
@@ -576,26 +839,73 @@ namespace OurWorld.World
             if (_gun == null || !_gun.activeSelf) return;
 
             if (_drawTimer > 0f) _drawTimer = Mathf.Max(0f, _drawTimer - dt);
+            if (_actionTimer > 0f)
+            {
+                _actionTimer = Mathf.Max(0f, _actionTimer - dt);
+                float actionU = _actionDuration > 0.01f ? (1f - (_actionTimer / _actionDuration)) : 1f;
+                if (_pendingActionShell && actionU >= 0.44f)
+                {
+                    _pendingActionShell = false;
+                    SpawnShellCasing();
+                }
+                if (_actionTimer <= 0f) _actionKind = 0;
+            }
+            if (_grenadeThrowTimer > 0f)
+            {
+                _grenadeThrowTimer = Mathf.Max(0f, _grenadeThrowTimer - dt);
+                if (_throwGrenadeProp != null)
+                {
+                    if (_grenadeThrowTimer <= 0f)
+                    {
+                        _throwGrenadeProp.SetActive(false);
+                    }
+                    else
+                    {
+                        float gu = 1f - (_grenadeThrowTimer / 0.36f);
+                        // Pin-pull windup (0..0.38) -> strong forward throw arc (0.38..1.0)
+                        if (gu < 0.38f)
+                        {
+                            float w = gu / 0.38f;
+                            _throwGrenadeProp.transform.localPosition = Vector3.Lerp(new Vector3(0.16f, -0.18f, 0.30f), new Vector3(0.22f, -0.05f, 0.24f), w);
+                            _throwGrenadeProp.transform.localRotation = Quaternion.Euler(-18f * w, -20f, 14f * w);
+                        }
+                        else
+                        {
+                            float t = (gu - 0.38f) / 0.62f;
+                            _throwGrenadeProp.transform.localPosition = new Vector3(
+                                Mathf.Lerp(0.22f, 0.03f, t),
+                                Mathf.Lerp(-0.05f, 0.09f, t) - t * t * 0.06f,
+                                Mathf.Lerp(0.24f, 0.92f, t));
+                            _throwGrenadeProp.transform.localRotation = Quaternion.Euler(260f * t, -15f, 90f * t);
+                        }
+                    }
+                }
+            }
             if (_inspectTimer > 0f)
             {
-                if (isAds || isSprinting || reload01 > 0.01f || _drawTimer > 0f) _inspectTimer = 0f;
+                if (isAds || isSprinting || reload01 > 0.01f || _drawTimer > 0f || _actionTimer > 0f || _grenadeThrowTimer > 0f) _inspectTimer = 0f;
                 else _inspectTimer = Mathf.Max(0f, _inspectTimer - dt);
             }
 
             _adsBlend = Mathf.MoveTowards(_adsBlend, isAds ? 1f : 0f, dt * 13.5f);
-            _sprintBlend = Mathf.MoveTowards(_sprintBlend, (isSprinting && !isAds && reload01 <= 0.01f && _recoilKick < 0.12f) ? 1f : 0f, dt * 9f);
+            _sprintBlend = Mathf.MoveTowards(_sprintBlend, (isSprinting && !isAds && reload01 <= 0.01f && _actionTimer <= 0f && _recoilKick < 0.12f) ? 1f : 0f, dt * 9.5f);
             _crouchBlend = Mathf.MoveTowards(_crouchBlend, isCrouching ? 1f : 0f, dt * 8.5f);
-            _strafeRoll = Mathf.Lerp(_strafeRoll, Mathf.Clamp(-strafeInput, -1f, 1f) * 4.4f * (1f - _adsBlend * 0.72f), 1f - Mathf.Exp(-12f * dt));
+            _strafeRoll = Mathf.Lerp(_strafeRoll, Mathf.Clamp(-strafeInput, -1f, 1f) * 4.6f * (1f - _adsBlend * 0.72f), 1f - Mathf.Exp(-12f * dt));
             _recoilKick = Mathf.MoveTowards(_recoilKick, 0f, dt * 10.5f);
             _recoilYawKick = Mathf.MoveTowards(_recoilYawKick, 0f, dt * 9f);
 
             // Spring physics for jump / landing dip
-            _landDipVel += (-_landDip * 85f - _landDipVel * 12f) * dt;
-            _landDip = Mathf.Clamp(_landDip + _landDipVel * dt, -0.065f, 0.04f);
-            float airLag = Mathf.Clamp(-jumpVelY * 0.0045f, -0.032f, 0.032f);
+            _landDipVel += (-_landDip * 88f - _landDipVel * 12.5f) * dt;
+            _landDip = Mathf.Clamp(_landDip + _landDipVel * dt, -0.078f, 0.045f);
+            float airLag = Mathf.Clamp(-jumpVelY * 0.0052f, -0.036f, 0.036f);
 
-            // Inertial mouse/touch look sway
-            Vector2 targetSway = new Vector2(Mathf.Clamp(-lookDelta.x * 0.0028f, -0.024f, 0.024f), Mathf.Clamp(-lookDelta.y * 0.0022f, -0.020f, 0.020f));
+            // Subtle breathing idle sway + inertial mouse/touch look sway
+            _breathPhase += dt * (isCrouching ? 1.35f : 1.75f);
+            float breathScale = (1f - Mathf.Clamp01(moveSpeed / 2.2f)) * (1f - _adsBlend * 0.72f) * (isCrouching ? 0.55f : 1f);
+            float breathX = Mathf.Sin(_breathPhase * 0.85f) * 0.0022f * breathScale;
+            float breathY = Mathf.Cos(_breathPhase * 1.45f) * 0.0028f * breathScale;
+
+            Vector2 targetSway = new Vector2(Mathf.Clamp(-lookDelta.x * 0.0028f, -0.025f, 0.025f), Mathf.Clamp(-lookDelta.y * 0.0022f, -0.021f, 0.021f));
             targetSway *= (1f - _adsBlend * 0.78f);
             _swayOffset = Vector2.Lerp(_swayOffset, targetSway, 1f - Mathf.Exp(-13f * dt));
 
@@ -603,45 +913,138 @@ namespace OurWorld.World
             float bobMag = Mathf.Clamp01(moveSpeed / 5.5f) * (1f - _adsBlend * 0.84f);
             if (moveSpeed > 0.25f)
             {
-                _bobPhase += dt * Mathf.Lerp(7.8f, 13.0f, Mathf.Clamp01(moveSpeed / 6.5f));
+                _bobPhase += dt * Mathf.Lerp(7.8f, 13.4f, Mathf.Clamp01(moveSpeed / 6.5f));
             }
-            float bobX = Mathf.Cos(_bobPhase) * 0.014f * bobMag;
-            float bobY = Mathf.Abs(Mathf.Sin(_bobPhase)) * 0.012f * bobMag;
+            float bobX = Mathf.Cos(_bobPhase) * 0.0145f * bobMag + breathX;
+            float bobY = Mathf.Abs(Mathf.Sin(_bobPhase)) * 0.0125f * bobMag + breathY;
 
-            // Equip / draw curve
+            // Equip / draw curve + grenade-throw weapon dip
             float drawU = _drawTimer > 0f ? (_drawTimer / 0.28f) : 0f;
             float drawEase = drawU * drawU;
-            Vector3 drawOffset = new Vector3(0.04f, -0.22f, -0.06f) * drawEase;
+            float throwDip = _grenadeThrowTimer > 0f ? Mathf.Sin((1f - _grenadeThrowTimer / 0.36f) * Mathf.PI) : 0f;
+            Vector3 drawOffset = new Vector3(0.04f, -0.22f, -0.06f) * drawEase + new Vector3(-0.06f, -0.20f, -0.05f) * throwDip;
 
-            // 3-Stage CS:GO Reload animation (cant & eject -> mag slam bump -> bolt rack snap)
+            // Weapon-Specific Seamless CS:GO Reload & Action (Pump / Bolt) Animations
             Vector3 reloadOffset = Vector3.zero;
             float reloadPitch = 0f, reloadYaw = 0f, reloadRoll = 0f;
             Vector3 leftHandExtra = Vector3.zero;
+            Vector3 leftHandEulerExtra = Vector3.zero;
+            Vector3 rightHandExtra = Vector3.zero;
+            Vector3 rightHandEulerExtra = Vector3.zero;
+
             if (reload01 > 0.005f)
             {
-                float env = Mathf.Sin(Mathf.Clamp01(reload01) * Mathf.PI);
-                float magSlam = reload01 > 0.52f && reload01 < 0.72f ? Mathf.Sin(((reload01 - 0.52f) / 0.20f) * Mathf.PI) : 0f;
-                float boltSnap = reload01 > 0.74f && reload01 < 0.94f ? Mathf.Sin(((reload01 - 0.74f) / 0.20f) * Mathf.PI) : 0f;
-                reloadOffset = new Vector3(-0.042f * env, -0.092f * env + 0.028f * magSlam, -0.036f * env - 0.026f * boltSnap);
-                reloadPitch = 22f * env - 9f * magSlam - 6f * boltSnap;
-                reloadYaw = 14f * env - 8f * boltSnap;
-                reloadRoll = -34f * env + 10f * boltSnap;
+                float r = Mathf.Clamp01(reload01);
+                float env = Mathf.Sin(r * Mathf.PI);
 
-                // Left hand drops to swap mag, slams upward, then pulls charging handle
-                if (reload01 < 0.62f)
+                if (_def.Id == TacticalWeaponId.Shotgun12G)
                 {
-                    float drop = Mathf.Sin(Mathf.Clamp01(reload01 / 0.62f) * Mathf.PI);
-                    leftHandExtra = new Vector3(-0.02f, -0.14f, -0.06f) * drop;
+                    // Shotgun shell-by-shell bottom-port feeding (0..0.78) + forend pump rack (0.78..1.0)
+                    float feedPulse = r < 0.78f ? Mathf.Sin(Mathf.Repeat((r / 0.78f) * 3f, 1f) * Mathf.PI) : 0f;
+                    float pumpPulse = r >= 0.78f ? Mathf.Sin(((r - 0.78f) / 0.22f) * Mathf.PI) : 0f;
+                    reloadOffset = new Vector3(-0.030f * env, -0.055f * env + 0.022f * feedPulse, -0.025f * env - 0.034f * pumpPulse);
+                    reloadPitch = 18f * env - 6f * feedPulse + 8f * pumpPulse;
+                    reloadYaw = 18f * env;
+                    reloadRoll = -36f * env + 14f * pumpPulse;
+
+                    if (r < 0.78f)
+                    {
+                        float toPort = Mathf.Sin(Mathf.Clamp01(r / 0.78f) * Mathf.PI);
+                        leftHandExtra = new Vector3(0.015f, -0.095f + 0.058f * feedPulse, -0.105f + 0.022f * feedPulse) * Mathf.Max(toPort, feedPulse);
+                        leftHandEulerExtra = new Vector3(-24f * feedPulse, -12f, 22f);
+                    }
+                    else
+                    {
+                        leftHandExtra = new Vector3(0f, -0.006f, -0.095f) * pumpPulse;
+                    }
+                }
+                else if (_def.Id == TacticalWeaponId.SniperAwp)
+                {
+                    // AWP box mag swap (0..0.68) -> right-hand bolt lift & pull (0.68..1.0)
+                    float magSwap = r < 0.68f ? Mathf.Sin((r / 0.68f) * Mathf.PI) : 0f;
+                    float magSlam = (r > 0.44f && r < 0.68f) ? Mathf.Sin(((r - 0.44f) / 0.24f) * Mathf.PI) : 0f;
+                    float boltPhase = r >= 0.68f ? ((r - 0.68f) / 0.32f) : 0f;
+                    float boltPull = r >= 0.68f ? Mathf.Sin(boltPhase * Mathf.PI) : 0f;
+
+                    reloadOffset = new Vector3(-0.038f * env, -0.082f * env + 0.026f * magSlam, -0.032f * env - 0.035f * boltPull);
+                    reloadPitch = 19f * env - 8f * magSlam + 7f * boltPull;
+                    reloadYaw = 12f * env - 6f * boltPull;
+                    reloadRoll = -28f * env - 10f * boltPull;
+
+                    leftHandExtra = new Vector3(-0.016f, -0.135f * magSwap + 0.035f * magSlam, -0.085f * magSwap);
+                    rightHandExtra = new Vector3(0.028f, 0.056f, -0.086f) * boltPull;
+                    rightHandEulerExtra = new Vector3(-22f, 14f, -28f) * boltPull;
                 }
                 else
                 {
-                    leftHandExtra = new Vector3(0.01f, 0.035f, -0.08f) * boltSnap;
+                    // Seamless 3-stage Rifle / SMG / Pistol reload: no freeze between mag slam and charging handle!
+                    float magOut = r < 0.42f ? Mathf.Sin((r / 0.42f) * Mathf.PI) : 0f;
+                    float magIn = (r >= 0.36f && r < 0.72f) ? Mathf.Sin(((r - 0.36f) / 0.36f) * Mathf.PI) : 0f;
+                    float boltRack = r >= 0.68f ? Mathf.Sin(((r - 0.68f) / 0.32f) * Mathf.PI) : 0f;
+
+                    reloadOffset = new Vector3(-0.042f * env, -0.088f * env + 0.030f * magIn, -0.034f * env - 0.028f * boltRack);
+                    reloadPitch = 21f * env - 10f * magIn - 6f * boltRack;
+                    reloadYaw = 14f * env - 8f * boltRack;
+                    reloadRoll = -33f * env + 11f * boltRack;
+
+                    Vector3 magOutOffset = new Vector3(-0.022f, -0.155f, -0.068f);
+                    Vector3 magWellOffset = new Vector3(-0.010f, -0.058f, -0.052f);
+                    Vector3 boltHandleOffset = new Vector3(0.014f, 0.042f, -0.088f);
+
+                    if (r < 0.42f)
+                    {
+                        leftHandExtra = magOutOffset * magOut;
+                    }
+                    else if (r < 0.70f)
+                    {
+                        float u = (r - 0.42f) / 0.28f;
+                        float s = Mathf.SmoothStep(0f, 1f, u);
+                        leftHandExtra = Vector3.Lerp(magOutOffset * 0.65f, magWellOffset, Mathf.Sin(s * Mathf.PI * 0.5f))
+                                        + new Vector3(0f, 0.024f * magIn, 0f);
+                    }
+                    else
+                    {
+                        float u = (r - 0.70f) / 0.30f;
+                        float arch = Mathf.Sin(u * Mathf.PI);
+                        leftHandExtra = Vector3.Lerp(magWellOffset * (1f - u), Vector3.zero, u) + boltHandleOffset * arch;
+                        leftHandEulerExtra = new Vector3(-16f, -10f, 18f) * arch;
+                    }
+                }
+            }
+            else if (_actionTimer > 0f)
+            {
+                // Post-shot Shotgun Pump (kind=1) or AWP Bolt-Action Rack (kind=2)
+                float u = _actionDuration > 0.01f ? Mathf.Clamp01(1f - (_actionTimer / _actionDuration)) : 1f;
+                float pulse = Mathf.Sin(u * Mathf.PI);
+                if (_actionKind == 1)
+                {
+                    reloadOffset = new Vector3(-0.014f, 0.012f, -0.036f) * pulse;
+                    reloadPitch = 9.5f * pulse;
+                    reloadYaw = 6f * pulse;
+                    reloadRoll = -15f * pulse;
+                    leftHandExtra = new Vector3(0f, -0.006f, -0.098f) * pulse;
+                }
+                else if (_actionKind == 2)
+                {
+                    float lift = Mathf.Sin(Mathf.Clamp01(u * 1.35f) * Mathf.PI);
+                    reloadOffset = new Vector3(-0.020f, -0.015f, -0.032f) * pulse;
+                    reloadPitch = 8.5f * pulse;
+                    reloadYaw = 5f * pulse;
+                    reloadRoll = -20f * pulse;
+                    rightHandExtra = new Vector3(0.030f * lift, 0.058f * lift, -0.092f * pulse);
+                    rightHandEulerExtra = new Vector3(-24f, 16f, -30f) * pulse;
                 }
             }
 
             if (_leftHandRig != null)
             {
                 _leftHandRig.localPosition = _leftHandBaseLocalPos + leftHandExtra;
+                _leftHandRig.localRotation = _leftHandBaseLocalRot * Quaternion.Euler(leftHandEulerExtra);
+            }
+            if (_rightHandRig != null)
+            {
+                _rightHandRig.localPosition = _rightHandBaseLocalPos + rightHandExtra;
+                _rightHandRig.localRotation = _rightHandBaseLocalRot * Quaternion.Euler(rightHandEulerExtra);
             }
 
             // CS:GO Weapon Inspect flourish (tilt & show both sides of weapon/VIP skin!)
@@ -659,54 +1062,56 @@ namespace OurWorld.World
             }
 
             Vector3 basePos = Vector3.Lerp(_def.FpsHipPos, _def.FpsAdsPos, _adsBlend);
-            Vector3 crouchOffset = new Vector3(-0.012f, -0.008f, 0.008f) * _crouchBlend * (1f - _adsBlend);
-            Vector3 sprintOffset = new Vector3(-0.045f, -0.048f, -0.022f) * _sprintBlend;
-            Vector3 recoilOffset = new Vector3(0.004f * _recoilYawKick, 0.010f * _recoilKick, -0.062f * _recoilKick);
+            Vector3 crouchOffset = new Vector3(-0.014f, -0.010f, 0.010f) * _crouchBlend * (1f - _adsBlend);
+            Vector3 sprintOffset = new Vector3(-0.058f, -0.056f, -0.028f) * _sprintBlend;
+            Vector3 recoilOffset = new Vector3(0.004f * _recoilYawKick, 0.010f * _recoilKick, -0.064f * _recoilKick);
 
             _gun.transform.localPosition = basePos + crouchOffset + sprintOffset + recoilOffset + reloadOffset + drawOffset + inspectOffset
                 + new Vector3(_swayOffset.x + bobX, _swayOffset.y - bobY + _landDip + airLag, 0f);
 
-            float pitchRot = -_recoilKick * 8.5f + reloadPitch + _sprintBlend * 11f + drawEase * 32f + inspectPitch;
-            float yawRot = -_sprintBlend * 26f + _swayOffset.x * 95f + _recoilYawKick * 2.4f + reloadYaw + inspectYaw;
-            float rollRot = _sprintBlend * 15f + _strafeRoll + (_crouchBlend * 5.5f * (1f - _adsBlend)) + reloadRoll - drawEase * 18f + inspectRoll;
+            float pitchRot = -_recoilKick * 8.8f + reloadPitch + _sprintBlend * 13.5f + drawEase * 32f + throwDip * 28f + inspectPitch;
+            float yawRot = -_sprintBlend * 30f + _swayOffset.x * 95f + _recoilYawKick * 2.4f + reloadYaw + inspectYaw;
+            float rollRot = _sprintBlend * 18.5f + _strafeRoll + (_crouchBlend * 6.0f * (1f - _adsBlend)) + reloadRoll - drawEase * 18f + inspectRoll;
             _gun.transform.localRotation = Quaternion.Euler(pitchRot, yawRot, rollRot);
         }
 
         private void UpdateShells(float dt)
         {
-            for (int i = _shells.Count - 1; i >= 0; i--)
+            for (int i = 0; i < _shellPool.Length; i++)
             {
-                var s = _shells[i];
-                s.life -= dt;
-                if (s.life <= 0f || s.tf == null)
+                ShellSlot s = _shellPool[i];
+                if (s.Tf == null || s.Life <= 0f) continue;
+                s.Life -= dt;
+                if (s.Life <= 0f)
                 {
-                    if (s.tf != null) Destroy(s.tf.gameObject);
-                    _shells.RemoveAt(i);
+                    s.Tf.gameObject.SetActive(false);
+                    _shellPool[i] = s;
                     continue;
                 }
-                s.vel += Vector3.down * 9.8f * dt;
-                s.tf.position += s.vel * dt;
-                s.tf.Rotate(s.angVel * dt, Space.Self);
-                _shells[i] = s;
+                s.Vel += Vector3.down * 9.8f * dt;
+                s.Tf.position += s.Vel * dt;
+                s.Tf.Rotate(s.AngVel * dt, Space.Self);
+                _shellPool[i] = s;
             }
         }
 
         private void UpdateMuzzlePuffs(float dt)
         {
-            for (int i = _muzzlePuffs.Count - 1; i >= 0; i--)
+            for (int i = 0; i < _puffPool.Length; i++)
             {
-                var p = _muzzlePuffs[i];
-                p.life -= dt;
-                if (p.life <= 0f || p.tf == null)
+                PuffSlot p = _puffPool[i];
+                if (p.Tf == null || p.Life <= 0f) continue;
+                p.Life -= dt;
+                if (p.Life <= 0f)
                 {
-                    if (p.tf != null) Destroy(p.tf.gameObject);
-                    _muzzlePuffs.RemoveAt(i);
+                    p.Tf.gameObject.SetActive(false);
+                    _puffPool[i] = p;
                     continue;
                 }
-                float u = 1f - (p.life / p.maxLife);
-                p.tf.position += p.vel * dt;
-                p.tf.localScale = Vector3.one * Mathf.Lerp(0.04f, 0.14f, u) * (1f - u * 0.55f);
-                _muzzlePuffs[i] = p;
+                float u = 1f - (p.Life / Mathf.Max(0.01f, p.MaxLife));
+                p.Tf.position += p.Vel * dt;
+                p.Tf.localScale = Vector3.one * Mathf.Lerp(0.04f, 0.145f, u) * (1f - u * 0.55f);
+                _puffPool[i] = p;
             }
         }
 
@@ -714,15 +1119,25 @@ namespace OurWorld.World
         {
             if (_gun != null) Destroy(_gun);
             if (_flashObj != null) Destroy(_flashObj);
-            for (int i = 0; i < _shells.Count; i++) if (_shells[i].tf != null) Destroy(_shells[i].tf.gameObject);
-            _shells.Clear();
-            for (int i = 0; i < _muzzlePuffs.Count; i++) if (_muzzlePuffs[i].tf != null) Destroy(_muzzlePuffs[i].tf.gameObject);
-            _muzzlePuffs.Clear();
+            if (_throwGrenadeProp != null) Destroy(_throwGrenadeProp);
+            for (int i = 0; i < _shellPool.Length; i++)
+            {
+                if (_shellPool[i].Tf != null) Destroy(_shellPool[i].Tf.gameObject);
+                _shellPool[i] = default;
+            }
+            for (int i = 0; i < _puffPool.Length; i++)
+            {
+                if (_puffPool[i].Tf != null) Destroy(_puffPool[i].Tf.gameObject);
+                _puffPool[i] = default;
+            }
             _gun = null;
             _flashObj = null;
+            _throwGrenadeProp = null;
+            _throwGrenadeRenderer = null;
             _muzzle = null;
             _eject = null;
             _leftHandRig = null;
+            _rightHandRig = null;
         }
 
         private void OnDestroy() => ClearAll();
@@ -735,12 +1150,13 @@ namespace OurWorld.World
     {
         public static readonly List<TacticalSmokeCloud> ActiveClouds = new List<TacticalSmokeCloud>(8);
 
-        private float _life = 14f;
+        private float _life = 15f;
         private float _age;
-        private readonly List<Transform> _puffs = new List<Transform>(9);
-        private float _radius = 4.2f;
+        private readonly List<Transform> _puffs = new List<Transform>(14);
+        private readonly List<Vector3> _baseOffsets = new List<Vector3>(14);
+        private float _radius = 4.5f;
 
-        public Vector3 Center => transform.position + Vector3.up * 1.4f;
+        public Vector3 Center => transform.position + Vector3.up * 1.45f;
         public float Radius => _radius;
 
         public static TacticalSmokeCloud Spawn(Vector3 worldPos, Transform parent)
@@ -756,13 +1172,18 @@ namespace OurWorld.World
 
         private void Start()
         {
-            Material smokeMat = TacticalArenaMap.Mat(new Color(0.84f, 0.87f, 0.90f, 0.96f), 0.05f);
+            Material smokeCoreMat = TacticalArenaMap.Mat(new Color(0.80f, 0.83f, 0.87f, 1f), 0.04f);
+            Material smokeOuterMat = TacticalArenaMap.Mat(new Color(0.86f, 0.89f, 0.92f, 0.98f), 0.05f);
             Vector3[] offsets =
             {
-                new Vector3(0f, 1.3f, 0f),
-                new Vector3(-1.5f, 1.1f, 0.9f), new Vector3(1.5f, 1.1f, -0.8f),
-                new Vector3(1.2f, 1.3f, 1.3f), new Vector3(-1.3f, 1.2f, -1.2f),
-                new Vector3(0f, 2.3f, 0.3f), new Vector3(-0.9f, 2.1f, -0.5f), new Vector3(0.9f, 2.0f, 0.4f)
+                new Vector3(0f, 1.35f, 0f),
+                new Vector3(-1.65f, 1.15f, 0.95f), new Vector3(1.65f, 1.15f, -0.90f),
+                new Vector3(1.30f, 1.25f, 1.45f), new Vector3(-1.35f, 1.20f, -1.35f),
+                new Vector3(-1.90f, 1.05f, -0.15f), new Vector3(1.85f, 1.05f, 0.30f),
+                new Vector3(0.15f, 1.10f, 1.85f), new Vector3(-0.20f, 1.10f, -1.80f),
+                new Vector3(0f, 2.55f, 0.25f), new Vector3(-1.10f, 2.25f, -0.65f),
+                new Vector3(1.10f, 2.20f, 0.55f), new Vector3(-0.65f, 2.30f, 0.95f),
+                new Vector3(0.70f, 2.25f, -0.95f)
             };
             for (int i = 0; i < offsets.Length; i++)
             {
@@ -774,10 +1195,11 @@ namespace OurWorld.World
                 MeshRenderer mr = sp.GetComponent<MeshRenderer>();
                 if (mr != null)
                 {
-                    mr.sharedMaterial = smokeMat;
+                    mr.sharedMaterial = (i < 5) ? smokeCoreMat : smokeOuterMat;
                     mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
                 _puffs.Add(sp.transform);
+                _baseOffsets.Add(offsets[i]);
             }
             GameFeelAudio.PlaySprayPaintHiss();
         }
@@ -793,14 +1215,18 @@ namespace OurWorld.World
                 return;
             }
 
-            float grow = Mathf.Clamp01(_age / 0.75f);
-            float shrink = Mathf.Clamp01(_life / 1.5f);
-            float scale = Mathf.SmoothStep(0.15f, 2.85f, grow) * shrink;
+            float grow = Mathf.Clamp01(_age / 0.85f);
+            float shrink = Mathf.Clamp01(_life / 1.8f);
+            float scale = Mathf.SmoothStep(0.18f, 3.15f, grow) * shrink;
             for (int i = 0; i < _puffs.Count; i++)
             {
                 if (_puffs[i] == null) continue;
-                float wobble = 1f + 0.06f * Mathf.Sin(Time.time * 1.8f + i * 1.3f);
-                _puffs[i].localScale = Vector3.one * (scale * wobble * (i == 0 ? 1.18f : 0.92f));
+                float phase = Time.time * 1.45f + i * 1.17f;
+                float wobble = 1f + 0.07f * Mathf.Sin(phase);
+                float sizeWeight = (i == 0) ? 1.26f : (i < 9 ? 1.02f : 0.88f);
+                _puffs[i].localScale = Vector3.one * (scale * wobble * sizeWeight);
+                Vector3 drift = new Vector3(Mathf.Sin(phase * 0.7f) * 0.14f, Mathf.Cos(phase * 0.55f) * 0.08f, Mathf.Cos(phase * 0.65f) * 0.14f);
+                _puffs[i].localPosition = _baseOffsets[i] * Mathf.Lerp(0.45f, 1.05f, grow) + drift;
             }
         }
 
@@ -829,33 +1255,42 @@ namespace OurWorld.World
     {
         private TacticalArenaMatch _match;
         private TacticalGrenadeType _type;
+        private Transform _ignoreOwner;
         private Vector3 _vel;
         private float _fuse;
+        private float _age;
         private bool _detonated;
 
-        public static void Throw(TacticalArenaMatch match, TacticalGrenadeType type, Vector3 origin, Vector3 velocity)
+        public static void Throw(TacticalArenaMatch match, TacticalGrenadeType type, Vector3 origin, Vector3 velocity, Transform ignoreOwner = null)
         {
-            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Destroy(go.GetComponent<Collider>());
             go.name = "TacticalGrenade_" + type;
             go.transform.SetParent(match.transform, true);
             go.transform.position = origin;
-            go.transform.localScale = new Vector3(0.11f, 0.14f, 0.11f);
+            go.transform.localScale = type == TacticalGrenadeType.He
+                ? new Vector3(0.115f, 0.085f, 0.115f)
+                : new Vector3(0.095f, 0.115f, 0.095f);
 
             Color col = type switch
             {
-                TacticalGrenadeType.He => new Color(0.22f, 0.32f, 0.18f),
-                TacticalGrenadeType.Smoke => new Color(0.62f, 0.66f, 0.70f),
+                TacticalGrenadeType.He => new Color(0.22f, 0.34f, 0.18f),
+                TacticalGrenadeType.Smoke => new Color(0.60f, 0.64f, 0.68f),
                 _ => new Color(0.92f, 0.92f, 0.96f)
             };
             MeshRenderer mr = go.GetComponent<MeshRenderer>();
-            if (mr != null) mr.sharedMaterial = TacticalArenaMap.Mat(col, 0.45f, 0.3f);
+            if (mr != null)
+            {
+                mr.sharedMaterial = TacticalArenaMap.Mat(col, 0.45f, 0.3f);
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
 
             TacticalGrenadeProjectile p = go.AddComponent<TacticalGrenadeProjectile>();
             p._match = match;
             p._type = type;
+            p._ignoreOwner = ignoreOwner;
             p._vel = velocity;
-            p._fuse = type == TacticalGrenadeType.Flash ? 1.25f : (type == TacticalGrenadeType.Smoke ? 1.4f : 1.75f);
+            p._fuse = type == TacticalGrenadeType.Flash ? 1.25f : (type == TacticalGrenadeType.Smoke ? 1.45f : 1.75f);
             GameFeelAudio.PlaySlideWhoosh();
         }
 
@@ -863,20 +1298,38 @@ namespace OurWorld.World
         {
             if (_detonated || _match == null) return;
             float dt = Time.deltaTime;
+            _age += dt;
             _fuse -= dt;
 
             _vel += Vector3.down * 15.5f * dt;
             Vector3 step = _vel * dt;
             float dist = step.magnitude;
-            if (dist > 0.001f)
+            bool groundedRoll = false;
+            if (dist > 0.0005f)
             {
-                if (Physics.Raycast(transform.position, step / dist, out RaycastHit hit, dist + 0.08f, ~0, QueryTriggerInteraction.Ignore))
+                if (Physics.SphereCast(transform.position, 0.07f, step / dist, out RaycastHit hit, dist + 0.04f, ~0, QueryTriggerInteraction.Ignore))
                 {
-                    if (hit.collider.GetComponentInParent<TacticalBot>() == null)
+                    bool hitThrowerSelf = _age < 0.18f && _ignoreOwner != null && hit.collider.transform.IsChildOf(_ignoreOwner);
+                    if (!hitThrowerSelf)
                     {
+                        bool hitBody = hit.collider.GetComponentInParent<TacticalBot>() != null
+                                       || hit.collider.GetComponent<CharacterController>() != null;
                         transform.position = hit.point + hit.normal * 0.08f;
-                        _vel = Vector3.Reflect(_vel, hit.normal) * 0.48f;
-                        if (_vel.magnitude > 2.0f) GameFeelAudio.PlaySteelPlatePing(1);
+                        float restitution = hitBody ? 0.28f : 0.46f;
+                        _vel = Vector3.Reflect(_vel, hit.normal) * restitution;
+
+                        if (hit.normal.y > 0.72f && Mathf.Abs(_vel.y) < 1.35f)
+                        {
+                            _vel.y = 0f;
+                            _vel.x *= Mathf.Max(0f, 1f - 3.8f * dt);
+                            _vel.z *= Mathf.Max(0f, 1f - 3.8f * dt);
+                            groundedRoll = true;
+                        }
+                        else if (_vel.magnitude > 1.8f)
+                        {
+                            if (hitBody) GameFeelAudio.PlayHeavyCrateThud();
+                            else GameFeelAudio.PlaySteelPlatePing(1);
+                        }
                     }
                     else
                     {
@@ -888,7 +1341,9 @@ namespace OurWorld.World
                     transform.position += step;
                 }
             }
-            transform.Rotate(320f * dt, 220f * dt, 0f, Space.Self);
+
+            float spin = Mathf.Clamp(_vel.magnitude * 65f, groundedRoll ? 0f : 40f, 420f);
+            transform.Rotate(spin * dt, spin * 0.65f * dt, 0f, Space.Self);
 
             if (_fuse <= 0f)
             {

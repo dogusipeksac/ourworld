@@ -115,6 +115,7 @@ namespace OurWorld.UI
         private Text _hitmarker;
         private float _hitMaxDur = 0.16f;
         private Image _damageFlash;
+        private Image _flashbangOverlay;
         private RectTransform _damageArcPivot;
         private Image _damageArcImg;
 
@@ -272,6 +273,11 @@ namespace OurWorld.UI
                 _hitmarker.color = hc;
             }
             _damageFlash.color = new Color(0.85f, 0.04f, 0.04f, Mathf.Clamp01(_damageTimer / 0.35f) * 0.34f);
+            if (_flashbangOverlay != null)
+            {
+                float fa = Mathf.Clamp01(_match.PlayerFlashAlpha);
+                _flashbangOverlay.color = new Color(1f, 0.99f, 0.95f, fa * 0.96f);
+            }
             if (_damageArcImg != null)
             {
                 _damageArcImg.color = new Color(1f, 0.18f, 0.15f, Mathf.Clamp01(_damageArcTimer / 0.85f) * 0.90f);
@@ -560,7 +566,9 @@ namespace OurWorld.UI
             // Buy Menu Refresh
             if (BuyMenuOpen)
             {
-                _buyMoney.text = L($"Bakiye: ₺ {m.Money}", $"Cash: ₺ {m.Money}");
+                _buyMoney.text = L(
+                    $"Bakiye: ₺{m.Money}   <size=15><color=#33D1BF>Kazanma +₺{m.NextWinBonus}</color> · <color=#FAC247>Teselli +₺{m.NextLossBonus}</color></size>",
+                    $"Cash: ₺{m.Money}   <size=15><color=#33D1BF>Win +₺{m.NextWinBonus}</color> · <color=#FAC247>Loss +₺{m.NextLossBonus}</color></size>");
                 for (int i = 0; i < 6; i++)
                 {
                     TacticalWeaponDef d = TacticalWeaponCatalog.All[i];
@@ -631,28 +639,45 @@ namespace OurWorld.UI
             _sb.Clear();
             IReadOnlyList<TacticalCombatantStats> r = _match.Roster;
 
-            _sb.AppendLine($"<color=#3DB4FA><b>{L("MAVİ TİM (4)", "BLUE TEAM (4)")} — {_match.BlueRounds}</b></color>     {L("Öldürme / Ölüm / Kafa", "Kills / Deaths / HS")}");
+            // Find match / team MVP performer
+            int mvpIdx = -1;
+            int bestScore = int.MinValue;
+            for (int i = 0; i < r.Count; i++)
+            {
+                int sc = r[i].Kills * 100 + r[i].Headshots * 25 - r[i].Deaths * 15 + (r[i].IsPlayer ? 1 : 0);
+                if (sc > bestScore && (r[i].Kills > 0 || includeReward))
+                {
+                    bestScore = sc;
+                    mvpIdx = i;
+                }
+            }
+
+            _sb.AppendLine($"<color=#3DB4FA><b>{L("MAVİ TİM (4)", "BLUE TEAM (4)")} — {_match.BlueRounds}</b></color>     <size=17><color=#9AB0C6>{L("K / D / HS%", "K / D / HS%")}</color></size>");
             for (int i = 0; i < r.Count; i++)
             {
                 if (r[i].Team != TacticalTeam.Blue) continue;
-                string tag = r[i].IsPlayer ? "★ " : "   ";
-                string alive = r[i].Alive ? "" : L(" [ELENDİ]", " [DEAD]");
-                _sb.AppendLine($"{tag}{r[i].Name,-12}   {r[i].Kills,2}  /  {r[i].Deaths,2}  /  {r[i].Headshots,2}{alive}");
+                int hsPct = r[i].Kills > 0 ? Mathf.RoundToInt((r[i].Headshots * 100f) / r[i].Kills) : 0;
+                string tag = r[i].IsPlayer ? "▶ " : "   ";
+                string mvpBadge = (i == mvpIdx) ? " <color=#FAC247>★ MVP</color>" : string.Empty;
+                string alive = (!includeReward && !r[i].Alive) ? L(" <color=#8092A6>[ELENDİ]</color>", " <color=#8092A6>[DEAD]</color>") : string.Empty;
+                _sb.AppendLine($"{tag}{r[i].Name,-11}   {r[i].Kills,2} / {r[i].Deaths,2} / %{hsPct,3}{mvpBadge}{alive}");
             }
 
             _sb.AppendLine();
-            _sb.AppendLine($"<color=#F57056><b>{L("KIRMIZI TİM (4)", "RED TEAM (4)")} — {_match.RedRounds}</b></color>");
+            _sb.AppendLine($"<color=#F57056><b>{L("KIRMIZI TİM (4)", "RED TEAM (4)")} — {_match.RedRounds}</b></color>     <size=17><color=#9AB0C6>{L("K / D / HS%", "K / D / HS%")}</color></size>");
             for (int i = 0; i < r.Count; i++)
             {
                 if (r[i].Team != TacticalTeam.Red) continue;
-                string alive = r[i].Alive ? "" : L(" [ELENDİ]", " [DEAD]");
-                _sb.AppendLine($"   {r[i].Name,-12}   {r[i].Kills,2}  /  {r[i].Deaths,2}  /  {r[i].Headshots,2}{alive}");
+                int hsPct = r[i].Kills > 0 ? Mathf.RoundToInt((r[i].Headshots * 100f) / r[i].Kills) : 0;
+                string mvpBadge = (i == mvpIdx) ? " <color=#FAC247>★ MVP</color>" : string.Empty;
+                string alive = (!includeReward && !r[i].Alive) ? L(" <color=#8092A6>[ELENDİ]</color>", " <color=#8092A6>[DEAD]</color>") : string.Empty;
+                _sb.AppendLine($"   {r[i].Name,-11}   {r[i].Kills,2} / {r[i].Deaths,2} / %{hsPct,3}{mvpBadge}{alive}");
             }
 
             if (includeReward)
             {
                 _sb.AppendLine();
-                _sb.Append($"<color=#F8C13C><b>{L("MAÇ ÖDÜLÜ", "MATCH REWARD")}: +{_match.LastReward} ₺</b></color>");
+                _sb.Append($"<color=#FAC247><b>{L("MAÇ ÖDÜLÜ", "MATCH REWARD")}: +{_match.LastReward} ₺</b></color>   ·   <color=#33D1BF><b>+{_match.LastEarnedCareerXp} {L("Kariyer XP", "Career XP")}</b></color>");
             }
 
             target.text = _sb.ToString();
@@ -676,6 +701,8 @@ namespace OurWorld.UI
 
             _damageFlash = CreateRawBox("DamageFlash", _root.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000f, 3000f), Color.clear);
             _damageFlash.raycastTarget = false;
+            _flashbangOverlay = CreateRawBox("FlashbangWhiteout", _root.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000f, 3000f), Color.clear);
+            _flashbangOverlay.raycastTarget = false;
 
             BuildSniperScopeOverlay();
             BuildDynamicCrosshair();
@@ -761,18 +788,22 @@ namespace OurWorld.UI
             OurWorldUiKit.AddCardDropShadow(bgGo.transform, 14f, -6f, 0.44f);
             OurWorldUiKit.AddHairlineBorder(bgGo.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(OurWorldUiKit.AccentTeal.r, OurWorldUiKit.AccentTeal.g, OurWorldUiKit.AccentTeal.b, 0.35f));
 
-            Color wallCol = new Color(0.45f, 0.54f, 0.65f, 0.65f);
-            float sx = RadarW / (TacticalArenaMap.HalfWidth * 2f);
-            float sz = RadarH / (TacticalArenaMap.HalfDepth * 2f);
-            CreateRawBox("RWallL1", bgGo.transform, new Vector2(0.5f, 0.5f), new Vector2(-10.5f * sx, -7.8f * sz), new Vector2(3.5f, 8.4f * sz), wallCol).raycastTarget = false;
-            CreateRawBox("RWallL2", bgGo.transform, new Vector2(0.5f, 0.5f), new Vector2(-10.5f * sx,  7.8f * sz), new Vector2(3.5f, 8.4f * sz), wallCol).raycastTarget = false;
-            CreateRawBox("RWallR1", bgGo.transform, new Vector2(0.5f, 0.5f), new Vector2( 10.5f * sx, -7.8f * sz), new Vector2(3.5f, 8.4f * sz), wallCol).raycastTarget = false;
-            CreateRawBox("RWallR2", bgGo.transform, new Vector2(0.5f, 0.5f), new Vector2( 10.5f * sx,  7.8f * sz), new Vector2(3.5f, 8.4f * sz), wallCol).raycastTarget = false;
-            CreateRawBox("RMidDoor", bgGo.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20f, 3f), new Color(0.75f, 0.62f, 0.42f, 0.7f)).raycastTarget = false;
+            Color wallCol = new Color(0.48f, 0.58f, 0.70f, 0.72f);
+            float ms = TacticalArenaMap.MapScale;
+            float sx = (RadarW * 0.90f) / (TacticalArenaMap.HalfWidth * 2f);
+            float sz = (RadarH * 0.90f) / (TacticalArenaMap.HalfDepth * 2f);
+            CreateRawBox("RWallL1", bgGo.transform, new Vector2(0.5f, 0.5f), new Vector2(-10.5f * ms * sx, -7.8f * ms * sz), new Vector2(3.5f, 8.4f * ms * sz), wallCol).raycastTarget = false;
+            CreateRawBox("RWallL2", bgGo.transform, new Vector2(0.5f, 0.5f), new Vector2(-10.5f * ms * sx,  7.8f * ms * sz), new Vector2(3.5f, 8.4f * ms * sz), wallCol).raycastTarget = false;
+            CreateRawBox("RWallR1", bgGo.transform, new Vector2(0.5f, 0.5f), new Vector2( 10.5f * ms * sx, -7.8f * ms * sz), new Vector2(3.5f, 8.4f * ms * sz), wallCol).raycastTarget = false;
+            CreateRawBox("RWallR2", bgGo.transform, new Vector2(0.5f, 0.5f), new Vector2( 10.5f * ms * sx,  7.8f * ms * sz), new Vector2(3.5f, 8.4f * ms * sz), wallCol).raycastTarget = false;
+            CreateRawBox("RMidDoor", bgGo.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20f, 3f), new Color(0.75f, 0.62f, 0.42f, 0.75f)).raycastTarget = false;
 
-            Text siteA = CreateHudText("SiteA", bgGo.transform, new Vector2(-20f * sx, 9f * sz), new Vector2(22f, 22f), 15, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter, displayFont: true);
+            Color siteZoneCol = new Color(0.98f, 0.76f, 0.24f, 0.22f);
+            CreateRawBox("SiteAZone", bgGo.transform, new Vector2(0.5f, 0.5f), new Vector2(-20f * ms * sx, 9f * ms * sz), new Vector2(24f, 20f), siteZoneCol).raycastTarget = false;
+            CreateRawBox("SiteBZone", bgGo.transform, new Vector2(0.5f, 0.5f), new Vector2( 20f * ms * sx, 9f * ms * sz), new Vector2(24f, 20f), siteZoneCol).raycastTarget = false;
+            Text siteA = CreateHudText("SiteA", bgGo.transform, new Vector2(-20f * ms * sx, 9f * ms * sz), new Vector2(22f, 22f), 15, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter, displayFont: true);
             siteA.text = "A";
-            Text siteB = CreateHudText("SiteB", bgGo.transform, new Vector2(20f * sx, 9f * sz), new Vector2(22f, 22f), 15, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter, displayFont: true);
+            Text siteB = CreateHudText("SiteB", bgGo.transform, new Vector2( 20f * ms * sx, 9f * ms * sz), new Vector2(22f, 22f), 15, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter, displayFont: true);
             siteB.text = "B";
 
             _radarBotDots.Clear();
@@ -1160,11 +1191,12 @@ namespace OurWorld.UI
             hrt.anchorMin = new Vector2(0f, 1f); hrt.anchorMax = new Vector2(1f, 1f); hrt.pivot = new Vector2(0f, 1f);
             hrt.anchoredPosition = new Vector2(30f, -18f); hrt.sizeDelta = new Vector2(-360f, 44f);
 
-            _buyMoney = OurWorldUiKit.CreateText("Money", card.transform, "₺ 1200", 24, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleRight);
+            _buyMoney = OurWorldUiKit.CreateText("Money", card.transform, "₺ 1200", 21, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleRight);
+            _buyMoney.supportRichText = true;
             OurWorldUiKit.UseDisplayFont(_buyMoney);
             RectTransform mrt = _buyMoney.rectTransform;
             mrt.anchorMin = mrt.anchorMax = mrt.pivot = new Vector2(1f, 1f);
-            mrt.anchoredPosition = new Vector2(-94f, -20f); mrt.sizeDelta = new Vector2(220f, 40f);
+            mrt.anchoredPosition = new Vector2(-88f, -18f); mrt.sizeDelta = new Vector2(530f, 44f);
 
             Button closeBtn = OurWorldUiKit.CreateCircularIconButton("BtnCloseBuy", card.transform, OurWorldUiKit.IconClose, 52f, 20f,
                 OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextSecondary, OurWorldUiKit.BorderSubtle, () => SetBuyMenu(false));

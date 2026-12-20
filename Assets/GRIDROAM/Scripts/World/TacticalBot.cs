@@ -72,10 +72,20 @@ namespace OurWorld.World
         private int _magLeft;
         private float _reloadTimer;
         private float _reloadDuration;
+        private int _actionKind;
+        private float _actionTimer;
+        private float _actionDuration;
+        private float _evadeCoverTimer;
+        private float _peekTimer;
+        private bool _peekJiggleBack;
+        private bool _hasTacticalUtility;
+        private TacticalGrenadeType _utilityType;
+        private float _utilityCooldown;
 
         private bool _targetIsPlayer;
         private TacticalBot _targetBot;
         private bool _hasSight;
+        private int _visibleHostileCount;
 
         private float _objectiveTimer;
         private string _objectiveSite;
@@ -85,6 +95,7 @@ namespace OurWorld.World
         public TacticalTeam Team => _team;
         public TacticalLaneRole Role => _role;
         public TacticalWeaponId Weapon => _weapon;
+        public bool IsBombCarrier { get; set; }
         public bool Alive => _state != AiState.Dead;
         public bool IsBlinded => _blindTimer > 0f && Alive;
         public bool IsCrouching { get; private set; }
@@ -188,6 +199,11 @@ namespace OurWorld.World
                 : Random.Range(3.5f, 4.2f) * def.MoveSpeedMult;
             bot._magLeft = def.MagSize;
             bot._sightTimer = Random.Range(0.02f, 0.16f);
+            bot._hasTacticalUtility = (rosterIndex == 1 || rosterIndex == 2 || rosterIndex == 4 || rosterIndex == 6);
+            bot._utilityType = (team == TacticalTeam.Red && rosterIndex == 4)
+                ? TacticalGrenadeType.Smoke
+                : ((rosterIndex % 2 == 0) ? TacticalGrenadeType.Flash : TacticalGrenadeType.Smoke);
+            bot._utilityCooldown = Random.Range(4.5f, 8.5f);
             bot.PickInitialRolePath();
             return bot;
         }
@@ -248,26 +264,66 @@ namespace OurWorld.World
                 Vector3 bombLocal = _match.BombLocalPos;
                 if (_team == TacticalTeam.Red)
                 {
-                    GoToLocal(bombLocal);
+                    // Smart Retake & Defuse Cover: if a Red teammate is already defusing, hold a protective perimeter angle!
+                    if (_match.IsAnyRedBotDefusing(except: this))
+                    {
+                        float guardAngle = (RosterIndex * 105f + 35f) * Mathf.Deg2Rad;
+                        float guardR = 4.2f;
+                        Vector3 guardLocal = new Vector3(
+                            Mathf.Clamp(bombLocal.x + Mathf.Cos(guardAngle) * guardR, -maxX, maxX),
+                            0f,
+                            Mathf.Clamp(bombLocal.z + Mathf.Sin(guardAngle) * guardR - 1.5f, -maxZ, maxZ));
+                        GoToLocal(guardLocal);
+                    }
+                    else
+                    {
+                        GoToLocal(bombLocal);
+                    }
                 }
                 else
                 {
-                    Vector2 jitter = Random.insideUnitCircle * 4.0f;
-                    GoToLocal(new Vector3(Mathf.Clamp(bombLocal.x + jitter.x, -maxX, maxX), 0f, Mathf.Clamp(bombLocal.z + jitter.y, -maxZ, maxZ)));
+                    // Post-plant crossfire: spread around the site at distinct angles & clear blast radius in final 5.5s!
+                    float crossAngle = (RosterIndex * 118f + 25f) * Mathf.Deg2Rad;
+                    float holdR = _match.BombTimer < 5.8f ? 15.5f : 6.4f;
+                    Vector3 holdLocal = new Vector3(
+                        Mathf.Clamp(bombLocal.x + Mathf.Cos(crossAngle) * holdR, -maxX, maxX),
+                        0f,
+                        Mathf.Clamp(bombLocal.z + Mathf.Sin(crossAngle) * holdR, -maxZ, maxZ));
+                    GoToLocal(holdLocal);
                 }
+                return;
+            }
+
+            // Defense rotate: if a Red teammate reported active contact recently, rotate toward that lane!
+            if (_team == TacticalTeam.Red && _match.TryGetRecentRedContactLocal(out Vector3 contactLocal))
+            {
+                Vector2 flankJitter = Random.insideUnitCircle * 3.5f;
+                GoToLocal(new Vector3(
+                    Mathf.Clamp(contactLocal.x + flankJitter.x, -maxX, maxX),
+                    0f,
+                    Mathf.Clamp(contactLocal.z + flankJitter.y, -maxZ, maxZ)));
                 return;
             }
 
             if (_team == TacticalTeam.Blue)
             {
-                float x = _role == TacticalLaneRole.ALane ? -20f * ms : (_role == TacticalLaneRole.BLane ? 20f * ms : (Random.value < 0.5f ? -20f * ms : 20f * ms));
-                float z = (Random.value < 0.65f ? 10f : Random.Range(-2f, 16f)) * ms;
+                if (IsBombCarrier)
+                {
+                    // Dedicated C4 carrier pushes directly to Site A or Site B!
+                    Vector3 siteGoal = (_role == TacticalLaneRole.BLane)
+                        ? TacticalArenaMap.SiteBCenterLocal
+                        : TacticalArenaMap.SiteACenterLocal;
+                    GoToLocal(siteGoal);
+                    return;
+                }
+                float x = _role == TacticalLaneRole.ALane ? -20f * ms : (_role == TacticalLaneRole.BLane ? 20f * ms : 0f);
+                float z = (_role == TacticalLaneRole.Mid ? Random.Range(-2f, 9f) : (Random.value < 0.70f ? 10f : Random.Range(0f, 16f))) * ms;
                 GoToLocal(new Vector3(x, 0f, z));
             }
             else
             {
-                // Enemy Red bots actively hunt toward player's side / flank lanes instead of camping spawn!
-                if (_match.PlayerAlive && _match.PlayerTransform != null && Random.value < 0.50f)
+                // Enemy Red bots actively patrol lanes and rotate toward player's half instead of camping spawn!
+                if (_match.PlayerAlive && _match.PlayerTransform != null && Random.value < 0.45f)
                 {
                     Vector3 pLoc = _match.transform.InverseTransformPoint(_match.PlayerTransform.position);
                     Vector2 offset = Random.insideUnitCircle * 5.0f;
@@ -275,8 +331,8 @@ namespace OurWorld.World
                     return;
                 }
                 float[] xs = { -20f * ms, 0f, 20f * ms };
-                float x = Random.value < 0.50f ? (_role == TacticalLaneRole.ALane ? -20f * ms : (_role == TacticalLaneRole.BLane ? 20f * ms : 0f)) : xs[Random.Range(0, xs.Length)];
-                float z = Random.Range(-18f * ms, 12f * ms);
+                float x = Random.value < 0.55f ? (_role == TacticalLaneRole.ALane ? -20f * ms : (_role == TacticalLaneRole.BLane ? 20f * ms : 0f)) : xs[Random.Range(0, xs.Length)];
+                float z = Random.Range(-15f * ms, 12f * ms);
                 GoToLocal(new Vector3(x, 0f, z));
             }
         }
@@ -333,8 +389,26 @@ namespace OurWorld.World
                 _objectiveTimer = 0f;
             }
             _flinchTimer = headshot ? 0.24f : 0.14f;
+            // Reposition behind cover when taking fire or dropping low on HP!
+            if (_health < 62f || dmg >= 28f)
+            {
+                _evadeCoverTimer = Random.Range(0.70f, 1.25f);
+                _engageCrouch = false;
+                _strafeDir = ChooseCoverStrafeDir();
+                if (_team == TacticalTeam.Blue && _radioCooldown <= 0f && _health < 45f)
+                {
+                    _radioCooldown = 11f;
+                    _match.AddRadioCallout(DisplayName,
+                        "Ateş altındayım, sipere çekiliyorum!",
+                        "Taking heavy fire, pulling behind cover!");
+                }
+            }
 
             _lastSeenWorld = fromWorld;
+            if (_team == TacticalTeam.Red)
+            {
+                _match.ReportRedContact(fromWorld);
+            }
             if (_state != AiState.Engage && _blindTimer <= 0f)
             {
                 _state = AiState.Engage;
@@ -357,6 +431,7 @@ namespace OurWorld.World
         {
             _state = AiState.Dead;
             _objectiveTimer = 0f;
+            _engageCrouch = false;
             if (_col != null) _col.enabled = false;
             if (_allyBadge != null) _allyBadge.gameObject.SetActive(false);
             if (_muzzleFlash != null) _muzzleFlash.SetActive(false);
@@ -368,7 +443,11 @@ namespace OurWorld.World
                 _hum.SetWeaponAimPose(false, false, 0f, 0f, 0f);
                 _hum.PlayKnockdown(99f);
             }
-            if (_gun != null) Destroy(_gun);
+            if (_gun != null)
+            {
+                _match.RegisterDroppedWeapon(_gun, transform.position, transform.rotation);
+                _gun = null;
+            }
             _match.OnBotKilled(this, headshot, attackerBot, fromPlayer, isExplosive);
             Destroy(gameObject, 5f);
         }
@@ -388,12 +467,23 @@ namespace OurWorld.World
             if (_fireRevealTimer > 0f) _fireRevealTimer -= dt;
             if (_blindTimer > 0f) _blindTimer -= dt;
             if (_radioCooldown > 0f) _radioCooldown -= dt;
+            if (_utilityCooldown > 0f) _utilityCooldown -= dt;
+            if (_evadeCoverTimer > 0f) _evadeCoverTimer = Mathf.Max(0f, _evadeCoverTimer - dt);
             if (_flinchTimer > 0f) _flinchTimer = Mathf.Max(0f, _flinchTimer - dt);
             _botRecoil = Mathf.MoveTowards(_botRecoil, 0f, dt * 6.5f);
+            if (_actionTimer > 0f)
+            {
+                _actionTimer = Mathf.Max(0f, _actionTimer - dt);
+                if (_actionTimer <= 0f) _actionKind = 0;
+            }
             if (_reloadTimer > 0f)
             {
                 _reloadTimer -= dt;
-                if (_reloadTimer <= 0f) _magLeft = TacticalWeaponCatalog.All[(int)_weapon].MagSize;
+                if (_reloadTimer <= 0f)
+                {
+                    _magLeft = TacticalWeaponCatalog.All[(int)_weapon].MagSize;
+                    _engageCrouch = false; // Cleanly stand back up after reload completes!
+                }
             }
 
             if (_allyBadge != null && Camera.main != null)
@@ -426,25 +516,47 @@ namespace OurWorld.World
                 _sightTimer = 0.16f;
                 bool hadSightBefore = _hasSight;
                 AcquireBestVisibleHostile();
-                if (!hadSightBefore && _hasSight && _team == TacticalTeam.Blue && _radioCooldown <= 0f && _targetBot != null)
+                if (!hadSightBefore && _hasSight && _targetBot != null)
                 {
-                    _radioCooldown = 12f;
-                    string zone = TacticalArenaMap.GetZoneCallout(_match.transform.InverseTransformPoint(_targetBot.transform.position), LocalizationService.IsEnglish);
-                    _match.AddRadioCallout(DisplayName,
-                        $"Düşman görüldü: {zone}!",
-                        $"Enemy spotted at {zone}!");
+                    if (_team == TacticalTeam.Red)
+                    {
+                        _match.ReportRedContact(GetTargetWorldPos());
+                    }
+                    else if (_radioCooldown <= 0f)
+                    {
+                        _radioCooldown = 10.5f;
+                        string zone = TacticalArenaMap.GetZoneCallout(_match.transform.InverseTransformPoint(_targetBot.transform.position), LocalizationService.IsEnglish);
+                        if (_visibleHostileCount >= 2)
+                        {
+                            _match.AddRadioCallout(DisplayName,
+                                $"{zone} tarafında {_visibleHostileCount} kişi!",
+                                $"{_visibleHostileCount} enemies at {zone}!");
+                        }
+                        else
+                        {
+                            _match.AddRadioCallout(DisplayName,
+                                $"{zone} bölgesinde temas!",
+                                $"Contact at {zone}!");
+                        }
+                    }
+                }
+                else if (!hadSightBefore && _hasSight && _targetIsPlayer && _team == TacticalTeam.Red)
+                {
+                    _match.ReportRedContact(GetTargetWorldPos());
                 }
             }
 
-            if (_match.BombPlanted && _state == AiState.Advance)
+            if (_state == AiState.Advance)
             {
                 _repathTimer -= dt;
                 if (_repathTimer <= 0f)
                 {
-                    _repathTimer = 1.8f;
+                    _repathTimer = _match.BombPlanted ? 1.5f : 3.2f;
                     PickPatrolTarget();
                 }
             }
+
+            TryUseTacticalUtility();
 
             if (_hasSight)
             {
@@ -454,14 +566,17 @@ namespace OurWorld.World
                 if (_state != AiState.Engage)
                 {
                     _state = AiState.Engage;
-                    _reaction = _targetIsPlayer ? Random.Range(0.36f, 0.68f) : Random.Range(0.24f, 0.48f);
+                    _reaction = _targetIsPlayer ? Random.Range(0.34f, 0.64f) : Random.Range(0.22f, 0.44f);
                     _burstLeft = 0;
+                    _peekTimer = Random.Range(0.70f, 1.15f);
+                    _peekJiggleBack = false;
                 }
             }
             else
             {
                 if (_state == AiState.Engage)
                 {
+                    _engageCrouch = false;
                     _state = AiState.Search;
                     _searchTimer = 4.5f;
                     GoToLocal(_match.transform.InverseTransformPoint(_lastSeenWorld));
@@ -472,21 +587,26 @@ namespace OurWorld.World
                     float distToBomb = Vector3.Distance(transform.position, _match.BombWorldPos);
                     if (distToBomb < 2.3f && !_match.IsAnyRedBotDefusing(except: this))
                     {
+                        _engageCrouch = false;
                         _state = AiState.DefuseBomb;
                         _objectiveTimer = 0f;
+                        // Alert Blue team if an ally is near enough to hear the defuse!
+                        _match.NotifyEnemyStartedDefusing(this);
                     }
                 }
                 else if (_team == TacticalTeam.Blue && !_match.BombPlanted && !_match.IsAnyBluePlanting(except: this) && _state != AiState.PlantBomb)
                 {
                     string site = TacticalArenaMap.GetBombsiteAtLocal(LocalPos);
-                    if (!string.IsNullOrEmpty(site) && _match.RoundElapsedLive > 10f)
+                    bool canPlantNow = !string.IsNullOrEmpty(site) && (IsBombCarrier ? _match.RoundElapsedLive > 7.5f : _match.RoundElapsedLive > 14f);
+                    if (canPlantNow)
                     {
+                        _engageCrouch = false;
                         _state = AiState.PlantBomb;
                         _objectiveSite = site;
                         _objectiveTimer = 0f;
                         _match.AddRadioCallout(DisplayName,
-                            $"{site} bölgesine C4 kuruyorum, beni koru!",
-                            $"Planting C4 at Site {site}, cover me!");
+                            $"{site} bölgesine C4 kuruyorum, çapraz tutun!",
+                            $"Planting C4 at Site {site}, hold crossfire!");
                     }
                 }
             }
@@ -496,7 +616,7 @@ namespace OurWorld.World
                 case AiState.Advance:
                     if (!FollowPath(dt))
                     {
-                        if (_team == TacticalTeam.Red && _match.BombPlanted)
+                        if (_team == TacticalTeam.Red && _match.BombPlanted && !_match.IsAnyRedBotDefusing(except: this))
                         {
                             Vector3 toBomb = _match.BombWorldPos - transform.position;
                             toBomb.y = 0f;
@@ -514,6 +634,7 @@ namespace OurWorld.World
                     _searchTimer -= dt;
                     if (!FollowPath(dt) || _searchTimer <= 0f)
                     {
+                        _engageCrouch = false;
                         _state = AiState.Advance;
                         PickPatrolTarget();
                     }
@@ -523,6 +644,7 @@ namespace OurWorld.World
                     if (!IsCurrentTargetAlive())
                     {
                         _hasSight = false;
+                        _engageCrouch = false;
                         _state = AiState.Advance;
                         PickPatrolTarget();
                         break;
@@ -589,16 +711,21 @@ namespace OurWorld.World
             _hasSight = false;
             _targetIsPlayer = false;
             _targetBot = null;
+            _visibleHostileCount = 0;
 
             float bestDist = 72f;
 
             if (_team == TacticalTeam.Red && _match.PlayerAlive)
             {
-                if (HasLineOfSight(_match.PlayerChest, null, out float d) && d < bestDist)
+                if (HasLineOfSight(_match.PlayerChest, null, out float d))
                 {
-                    bestDist = d;
-                    _hasSight = true;
-                    _targetIsPlayer = true;
+                    _visibleHostileCount++;
+                    if (d < bestDist)
+                    {
+                        bestDist = d;
+                        _hasSight = true;
+                        _targetIsPlayer = true;
+                    }
                 }
             }
 
@@ -607,19 +734,126 @@ namespace OurWorld.World
             {
                 TacticalBot other = allBots[i];
                 if (other == null || !other.Alive || other._team == _team) continue;
-                if (HasLineOfSight(other.ChestWorld, other, out float d) && d < bestDist)
+                if (HasLineOfSight(other.ChestWorld, other, out float d))
                 {
-                    bestDist = d;
-                    _hasSight = true;
-                    _targetIsPlayer = false;
-                    _targetBot = other;
+                    _visibleHostileCount++;
+                    if (d < bestDist)
+                    {
+                        bestDist = d;
+                        _hasSight = true;
+                        _targetIsPlayer = false;
+                        _targetBot = other;
+                    }
                 }
             }
 
             if (_team == TacticalTeam.Blue && _hasSight && _targetBot != null)
             {
-                _targetBot.MarkSpotted(2.0f);
+                _targetBot.MarkSpotted(2.2f);
             }
+        }
+
+        private void TryUseTacticalUtility()
+        {
+            if (!_hasTacticalUtility || _utilityCooldown > 0f || _blindTimer > 0f || _reloadTimer > 0f) return;
+            if (_state == AiState.PlantBomb || _state == AiState.DefuseBomb) return;
+
+            // Red retake Smoke cover on planted C4 or Blue/Red entry Flashbang during engagement!
+            if (_team == TacticalTeam.Red && _match.BombPlanted && _utilityType == TacticalGrenadeType.Smoke)
+            {
+                float dBomb = Vector3.Distance(transform.position, _match.BombWorldPos);
+                if (dBomb >= 5.5f && dBomb <= 17f)
+                {
+                    _hasTacticalUtility = false;
+                    Vector3 aimDir = (_match.BombWorldPos - transform.position).normalized;
+                    Vector3 origin = EyeWorld + aimDir * 0.55f;
+                    Vector3 vel = aimDir * Mathf.Clamp(dBomb * 0.95f, 8f, 15.5f) + Vector3.up * 3.8f;
+                    TacticalGrenadeProjectile.Throw(_match, TacticalGrenadeType.Smoke, origin, vel, transform);
+                    return;
+                }
+            }
+
+            if (_hasSight && _state == AiState.Engage)
+            {
+                Vector3 tgt = GetTargetChestWorld();
+                float d = Vector3.Distance(transform.position, tgt);
+                if (d >= 9.5f && d <= 22f && Random.value < 0.35f)
+                {
+                    _hasTacticalUtility = false;
+                    Vector3 aimDir = (tgt - EyeWorld).normalized;
+                    Vector3 origin = EyeWorld + aimDir * 0.55f;
+                    Vector3 vel = aimDir * Mathf.Clamp(d * 0.92f, 10f, 16.5f) + Vector3.up * 3.4f;
+                    TacticalGrenadeProjectile.Throw(_match, _utilityType, origin, vel, transform);
+                    if (_team == TacticalTeam.Blue)
+                    {
+                        if (_utilityType == TacticalGrenadeType.Flash)
+                            _match.AddRadioCallout(DisplayName, "Flash atıyorum!", "Throwing flashbang!");
+                        else
+                            _match.AddRadioCallout(DisplayName, "Sis atıyorum, ilerleyin!", "Smoking angle, push up!");
+                    }
+                }
+                else
+                {
+                    _utilityCooldown = 2.5f;
+                }
+            }
+        }
+
+        private bool HitsSolidWorldObstacle(Vector3 origin, Vector3 dir, float dist)
+        {
+            int n = Physics.RaycastNonAlloc(origin, dir, Hits, dist, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                Collider c = Hits[i].collider;
+                if (c == null) continue;
+                if (c.transform.IsChildOf(transform)) continue;
+                if (c.GetComponentInParent<TacticalBot>() != null) continue;
+                if (_match.PlayerTransform != null && c.transform.IsChildOf(_match.PlayerTransform)) continue;
+                return true;
+            }
+            return false;
+        }
+
+        private Vector3 ComputeBotSeparation()
+        {
+            Vector3 push = Vector3.zero;
+            IReadOnlyList<TacticalBot> all = _match.AllBots;
+            Vector3 myPos = transform.position;
+            for (int i = 0; i < all.Count; i++)
+            {
+                TacticalBot other = all[i];
+                if (other == null || other == this || !other.Alive) continue;
+                Vector3 diff = myPos - other.transform.position;
+                diff.y = 0f;
+                float dSq = diff.sqrMagnitude;
+                if (dSq > 0.0001f && dSq < 1.56f) // < 1.25m separation bubble for clean doorway/ramp passage!
+                {
+                    float d = Mathf.Sqrt(dSq);
+                    push += (diff / d) * ((1.25f - d) / 1.25f);
+                }
+            }
+            if (_match.PlayerAlive && _match.PlayerTransform != null)
+            {
+                Vector3 pDiff = myPos - _match.PlayerTransform.position;
+                pDiff.y = 0f;
+                float pSq = pDiff.sqrMagnitude;
+                if (pSq > 0.0001f && pSq < 1.21f)
+                {
+                    float d = Mathf.Sqrt(pSq);
+                    push += (pDiff / d) * ((1.10f - d) / 1.10f);
+                }
+            }
+            return push;
+        }
+
+        private float ChooseCoverStrafeDir()
+        {
+            Vector3 origin = transform.position + Vector3.up * 0.9f;
+            bool rightCoverNear = HitsSolidWorldObstacle(origin, transform.right, 3.2f) && !HitsSolidWorldObstacle(origin, transform.right, 0.85f);
+            bool leftCoverNear = HitsSolidWorldObstacle(origin, -transform.right, 3.2f) && !HitsSolidWorldObstacle(origin, -transform.right, 0.85f);
+            if (rightCoverNear && !leftCoverNear) return 1f;
+            if (leftCoverNear && !rightCoverNear) return -1f;
+            return Random.value < 0.5f ? -1f : 1f;
         }
 
         private bool HasLineOfSight(Vector3 targetChest, TacticalBot targetBot, out float dist)
@@ -671,13 +905,20 @@ namespace OurWorld.World
             to.y = 0f;
             if (to.sqrMagnitude < 0.001f) return;
             Vector3 dir = to.normalized;
-            // Slide gently around cover if an obstacle blocks the direct line to the next waypoint
-            if (Physics.Raycast(transform.position + Vector3.up * 0.9f, dir, 0.95f, ~0, QueryTriggerInteraction.Ignore))
+            // Blend gentle lateral separation so bots never jam together in Mid Doors or ramps!
+            Vector3 sep = ComputeBotSeparation();
+            if (sep.sqrMagnitude > 0.001f)
+            {
+                dir = (dir + sep * 0.72f).normalized;
+            }
+            Vector3 rayOrigin = transform.position + Vector3.up * 0.9f;
+            // Slide gently around world cover (ignoring other bot capsules!)
+            if (HitsSolidWorldObstacle(rayOrigin, dir, 0.95f))
             {
                 Vector3 side = Vector3.Cross(Vector3.up, dir);
-                if (!Physics.Raycast(transform.position + Vector3.up * 0.9f, (dir + side).normalized, 1.0f, ~0, QueryTriggerInteraction.Ignore))
+                if (!HitsSolidWorldObstacle(rayOrigin, (dir + side).normalized, 1.05f))
                     dir = (dir + side).normalized;
-                else if (!Physics.Raycast(transform.position + Vector3.up * 0.9f, (dir - side).normalized, 1.0f, ~0, QueryTriggerInteraction.Ignore))
+                else if (!HitsSolidWorldObstacle(rayOrigin, (dir - side).normalized, 1.05f))
                     dir = (dir - side).normalized;
             }
             Vector3 next = transform.position + dir * _moveSpeed * dt;
@@ -707,42 +948,68 @@ namespace OurWorld.World
             Vector3 targetChest = GetTargetChestWorld();
             FacePoint(targetChest, dt);
 
-            _strafeTimer -= dt;
-            if (_strafeTimer <= 0f)
+            // CS:GO Peek & Counter-Strafe rhythm: peek out to burst, jiggle back / reposition when taking fire!
+            _peekTimer -= dt;
+            if (_peekTimer <= 0f)
             {
-                _strafeTimer = Random.Range(0.42f, 0.92f);
-                _engageCrouch = Random.value < 0.08f;
-                _strafeDir = _engageCrouch ? 0f : (Random.value < 0.5f ? -1f : 1f);
+                _peekJiggleBack = !_peekJiggleBack;
+                _peekTimer = _peekJiggleBack ? Random.Range(0.28f, 0.52f) : Random.Range(0.68f, 1.18f);
+                _strafeDir = -_strafeDir;
+                if (Mathf.Abs(_strafeDir) < 0.1f) _strafeDir = ChooseCoverStrafeDir();
             }
+
+            _strafeTimer -= dt;
+            if (_strafeTimer <= 0f && _reloadTimer <= 0f && _evadeCoverTimer <= 0f)
+            {
+                _strafeTimer = Random.Range(0.45f, 0.90f);
+                // Short tactical crouch-peek only during active burst, never while evading
+                _engageCrouch = !_peekJiggleBack && Random.value < 0.14f;
+                if (_engageCrouch) _strafeDir = 0f;
+                else if (Mathf.Abs(_strafeDir) < 0.1f) _strafeDir = ChooseCoverStrafeDir();
+            }
+
             Vector3 prevPos = transform.position;
-            float strafeSpeedMax = _engageCrouch ? 0f : 3.25f;
+            bool evading = _evadeCoverTimer > 0f || _reloadTimer > 0f;
+            float strafeSpeedMax = (_engageCrouch && !evading) ? 0f : (evading ? 3.85f : (_peekJiggleBack ? 3.45f : 2.55f));
             Vector3 toEnemy = targetChest - transform.position;
             toEnemy.y = 0f;
             float enemyDist = toEnemy.magnitude;
-            Vector3 moveDir = transform.right * _strafeDir;
-            // Actively push forward diagonally when far with close/mid-range weapons, or back up slightly if too close with sniper
-            if (!_engageCrouch && enemyDist > 12f && _weapon != TacticalWeaponId.SniperAwp)
+
+            Vector3 sep = ComputeBotSeparation();
+            Vector3 moveDir = transform.right * (Mathf.Abs(_strafeDir) < 0.1f ? 1f : _strafeDir) + sep * 0.65f;
+            if (evading)
             {
-                moveDir = (moveDir + transform.forward * 0.65f).normalized;
+                // Fall back diagonally behind nearby cover while injured or reloading!
+                moveDir = (moveDir - transform.forward * 0.45f).normalized;
             }
-            else if (!_engageCrouch && enemyDist < 6.5f && _weapon == TacticalWeaponId.SniperAwp)
+            else if (!_engageCrouch && !_peekJiggleBack && enemyDist > 16f && _weapon == TacticalWeaponId.Shotgun12G)
+            {
+                // Only close-quarters shotgun pushes diagonally; rifles/SMGs hold cover angles & peek-strafe!
+                moveDir = (moveDir + transform.forward * 0.48f).normalized;
+            }
+            else if (!_engageCrouch && enemyDist < 7.5f && _weapon == TacticalWeaponId.SniperAwp)
             {
                 moveDir = (moveDir - transform.forward * 0.55f).normalized;
+            }
+            else if (moveDir.sqrMagnitude > 0.001f)
+            {
+                moveDir.Normalize();
             }
 
             if (strafeSpeedMax > 0f && moveDir.sqrMagnitude > 0.01f)
             {
-                if (Physics.Raycast(transform.position + Vector3.up * 0.9f, moveDir, 0.85f, ~0, QueryTriggerInteraction.Ignore))
+                Vector3 rayOrigin = transform.position + Vector3.up * 0.9f;
+                if (HitsSolidWorldObstacle(rayOrigin, moveDir, 0.88f))
                 {
-                    // Rebound strafe direction off cover instead of freezing against a wall!
-                    _strafeDir = _strafeDir == 0f ? 1f : -_strafeDir;
+                    // Rebound strafe direction off world cover (ignoring teammates!)
+                    _strafeDir = _strafeDir <= 0f ? 1f : -1f;
                 }
                 else
                 {
                     Vector3 np = transform.position + moveDir * (strafeSpeedMax * dt);
                     Vector3 l = _match.transform.InverseTransformPoint(np);
-                    float maxX = TacticalArenaMap.HalfWidth - 1.4f;
-                    float maxZ = TacticalArenaMap.HalfDepth - 1.4f;
+                    float maxX = TacticalArenaMap.HalfWidth - 1.3f;
+                    float maxZ = TacticalArenaMap.HalfDepth - 1.3f;
                     if (Mathf.Abs(l.x) < maxX && Mathf.Abs(l.z) < maxZ)
                     {
                         l.y = TacticalArenaMap.SampleFloorLocalY(l) + 0.02f;
@@ -755,7 +1022,7 @@ namespace OurWorld.World
             float strafeSpeed = dt > 0.0001f ? moved.magnitude / dt : 0f;
             Pose(strafeSpeed, strafeSpeed > 0.05f ? moved.normalized : transform.forward, true, targetChest);
 
-            if (_reloadTimer > 0f) return;
+            if (_reloadTimer > 0f || _actionTimer > 0f) return;
             if (_reaction > 0f) { _reaction -= dt; return; }
             if (_burstPause > 0f) { _burstPause -= dt; return; }
 
@@ -764,7 +1031,13 @@ namespace OurWorld.World
                 TacticalWeaponDef rDef = TacticalWeaponCatalog.All[(int)_weapon];
                 _reloadDuration = rDef.ReloadTime;
                 _reloadTimer = rDef.ReloadTime;
-                _engageCrouch = true;
+                _engageCrouch = HitsSolidWorldObstacle(transform.position + Vector3.up * 0.6f, transform.forward, 2.2f);
+                _evadeCoverTimer = Mathf.Max(_evadeCoverTimer, 0.85f);
+                if (_team == TacticalTeam.Blue && _radioCooldown <= 0f)
+                {
+                    _radioCooldown = 12f;
+                    _match.AddRadioCallout(DisplayName, "Şarjör değiştiriyorum, koruyun!", "Reloading, cover me!");
+                }
                 return;
             }
 
@@ -808,9 +1081,20 @@ namespace OurWorld.World
             switch (_weapon)
             {
                 case TacticalWeaponId.Pistol9mm: GameFeelAudio.PlayGunshotPistolScaled(vol); break;
-                case TacticalWeaponId.Shotgun12G: GameFeelAudio.PlayGunshotShotgunScaled(vol); break;
-                case TacticalWeaponId.SniperAwp: GameFeelAudio.PlayGunshotSniperScaled(vol); break;
+                case TacticalWeaponId.Shotgun12G:
+                    GameFeelAudio.PlayGunshotShotgunScaled(vol);
+                    _actionKind = 1;
+                    _actionDuration = 0.42f;
+                    _actionTimer = 0.42f;
+                    break;
+                case TacticalWeaponId.SniperAwp:
+                    GameFeelAudio.PlayGunshotSniperScaled(vol);
+                    _actionKind = 2;
+                    _actionDuration = 0.68f;
+                    _actionTimer = 0.68f;
+                    break;
                 case TacticalWeaponId.CarbineM4S: GameFeelAudio.PlayGunshotPistolScaled(vol, suppressed: true); break;
+                case TacticalWeaponId.RifleAk: GameFeelAudio.PlayGunshotCarbineScaled(vol, muzzleBrake: true); break;
                 default: GameFeelAudio.PlayGunshotCarbineScaled(vol); break;
             }
 
@@ -888,7 +1172,9 @@ namespace OurWorld.World
             }
             if (_flinchTimer > 0f) pitch -= Mathf.Sin((_flinchTimer / 0.20f) * Mathf.PI) * 14f;
             float reload01 = _reloadTimer > 0f && _reloadDuration > 0.01f ? Mathf.Clamp01(1f - _reloadTimer / _reloadDuration) : 0f;
-            _hum.SetWeaponAimPose(true, def.IsLongGun, pitch, _botRecoil, reload01);
+            float action01 = _actionTimer > 0f && _actionDuration > 0.01f ? Mathf.Clamp01(1f - _actionTimer / _actionDuration) : 0f;
+            int reloadStyle = TacticalWeaponCatalog.GetReloadStyle(_weapon);
+            _hum.SetWeaponAimPose(true, def.IsLongGun, pitch, _botRecoil, reload01, _actionTimer > 0f ? _actionKind : 0, action01, reloadStyle);
             float targetRun = (!aiming && speed > 2.2f && _reloadTimer <= 0f) ? 0.65f : 0f;
             _runBlend = Mathf.MoveTowards(_runBlend, targetRun, Time.deltaTime * (targetRun < _runBlend ? 14f : 6f));
             _hum.WeaponRunBlend = _runBlend;
