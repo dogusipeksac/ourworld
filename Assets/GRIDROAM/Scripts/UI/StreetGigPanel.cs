@@ -429,6 +429,12 @@ namespace OurWorld.UI
 
             RefreshSimitMarket();
             NextCustomer();
+            if (d != null && d.simitStockFresh == 0 && d.simitStockStale == 0)
+            {
+                Flash(IsEn
+                    ? "Cart is empty! Click Restock (+12 fresh simits) before serving."
+                    : "Vitrin boş! Servis öncesi Fırından +12 taze simit al.", Amber);
+            }
             ForceRefreshSimitHud();
         }
 

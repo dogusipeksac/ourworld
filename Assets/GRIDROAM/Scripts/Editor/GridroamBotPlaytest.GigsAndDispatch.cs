@@ -28,15 +28,19 @@ namespace OurWorld.EditorTools
             d.hasVehicleKeys = true;
             d.hasSimitPermit = false;
             d.hasMovingDolly = false;
+            DayNightCycle clock = DayNightCycle.Instance;
+            if (clock != null)
+            {
+                clock.SetTimeOfDay(8.5f); // Morning rush (07-10)
+                // Let LivingCostSystem process any backward time-wrap day rollover before stamping bake day.
+                yield return 0.15f;
+            }
             d.simitStockFresh = 8;
             d.simitStockStale = 0;
             d.simitStockBakedGameHour = 8f;
             d.simitStockBakedDay = d.gameDayCount;
             d.buskingLastSongIndex = -1;
             d.buskingSameSongStreak = 0;
-
-            DayNightCycle clock = DayNightCycle.Instance;
-            if (clock != null) clock.SetTimeOfDay(8.5f); // Morning rush (07-10)
 
             // ================================================================= 1. SIMIT STAND
             _context = "simit";
@@ -93,11 +97,16 @@ namespace OurWorld.EditorTools
                     // Serve 6 orders cleanly at raised timeScale
                     Time.timeScale = 4f;
                     int[] ord = new int[4];
-                    for (int s = 0; s < 6 && panel.IsOpen; s++)
+                    int attempts = 0;
+                    while (panel.SimitServedCount < 6 && attempts++ < 20 && panel.IsOpen)
                     {
                         panel.GetCurrentSimitOrderCopy(ord);
                         int sum = ord[0] + ord[1] + ord[2] + ord[3];
                         if (sum == 0) { yield return 0.5f; continue; }
+                        if (d.simitStockFresh + d.simitStockStale < ord[0])
+                        {
+                            panel.TryRestockSimit(true, out _);
+                        }
                         for (int k = 0; k < 4; k++)
                             for (int c = 0; c < ord[k]; c++)
                                 panel.AddSimitTrayItem(k);
@@ -111,7 +120,9 @@ namespace OurWorld.EditorTools
                     if (panel.IsOpen) panel.QuitIfOpen();
                     yield return 0.5f;
 
-                    Note($"simit finished: served={panel.SimitServedCount} paid={simitStation.LastPaidTl} TL rating={d.simitRating:F2} shifts={d.simitShiftsDone} streak={d.gigDailyStreak}");
+                    Note($"simit finished: served={panel.SimitServedCount} paid={simitStation.LastPaidTl} TL fresh={d.simitStockFresh} stale={d.simitStockStale} walkaways={panel.SimitWalkawaysCount} rating={d.simitRating:F2} shifts={d.simitShiftsDone} streak={d.gigDailyStreak}");
+                    if (panel.SimitServedCount <= 0)
+                        Note("BUG: simit served 0 customers");
                     if (simitStation.LastPaidTl < GigsProgression.MinCompletedRunPayoutTl || simitStation.LastPaidTl > GigsProgression.MaxRunPayoutTl)
                         Note($"BUG: simit payout {simitStation.LastPaidTl} outside 80-450 TL cap");
                 }

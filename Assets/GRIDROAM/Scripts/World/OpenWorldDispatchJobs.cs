@@ -49,7 +49,7 @@ namespace OurWorld.World
         {
             (new Vector3(102.5f, 0.05f, -150f), 0f), (new Vector3(102.5f, 0.05f, -110f), 0f), (new Vector3(102.5f, 0.05f, -40f), 0f),
             (new Vector3(102.5f, 0.05f, 90f), 0f), (new Vector3(102.5f, 0.05f, 120f), 0f), (new Vector3(102.5f, 0.05f, 160f), 0f),
-            (new Vector3(-91.5f, 0.05f, -150f), 180f), (new Vector3(-91.5f, 0.05f, -30f), 180f), (new Vector3(-91.5f, 0.05f, 90f), 180f),
+            (new Vector3(-91.5f, 0.05f, -150f), 180f), (new Vector3(-91.5f, 0.05f, 90f), 180f),
             (new Vector3(-91.5f, 0.05f, 140f), 180f), (new Vector3(-40f, 0.05f, -182.5f), 90f), (new Vector3(60f, 0.05f, -182.5f), 90f),
             (new Vector3(-50f, 0.05f, 180.5f), 270f),
             // Istanbul Side Roadside Breakdown Spots (Anadolu & Avrupa Yakası!)
@@ -879,6 +879,13 @@ namespace OurWorld.World
             return SpawnBrokenCar();
         }
 
+        private static bool IsFlatGroundRoad(Vector3 pos)
+        {
+            return Physics.Raycast(pos + Vector3.up * 6f, Vector3.down, out RaycastHit hit, 9f, ~0, QueryTriggerInteraction.Ignore)
+                && hit.normal.y >= 0.95f
+                && Mathf.Abs(hit.point.y) <= 0.6f;
+        }
+
         private bool SpawnBrokenCar()
         {
             GameObject prefab = AmbientTrafficManager.Instance != null ? AmbientTrafficManager.Instance.DrivableCarPrefab : null;
@@ -888,7 +895,12 @@ namespace OurWorld.World
             for (int i = 0; i < RoadsideSpots.Length; i++)
             {
                 float d = Vector3.Distance(player, RoadsideSpots[i].pos);
-                if (i != _lastSpot && d > 45f && d < 320f) candidates.Add(i);
+                if (i != _lastSpot && d > 45f && d < 320f && IsFlatGroundRoad(RoadsideSpots[i].pos)) candidates.Add(i);
+            }
+            if (candidates.Count == 0)
+            {
+                for (int i = 0; i < RoadsideSpots.Length; i++)
+                    if (i != _lastSpot && IsFlatGroundRoad(RoadsideSpots[i].pos)) candidates.Add(i);
             }
             if (candidates.Count == 0) for (int i = 0; i < RoadsideSpots.Length; i++) if (i != _lastSpot) candidates.Add(i);
             int spot = candidates[UnityEngine.Random.Range(0, candidates.Count)];

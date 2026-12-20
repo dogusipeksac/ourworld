@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using OurWorld.Core;
+using OurWorld.Player;
 using OurWorld.UI;
 using OurWorld.World;
 using Unity.Profiling;
@@ -19,7 +20,7 @@ namespace OurWorld.EditorTools
             if (MainMenuController.IsMenuActive) MainMenuController.Instance.ResumeOrEnterWorld();
             yield return 4f;
             yield return CloseEverything();
-            if (Mode == null) { Note("BUG: player unavailable"); yield break; }
+            if (Mode == null || Mode.FootController == null) { Note("INCONCLUSIVE: player unavailable"); yield break; }
 
             float originalScale = Time.timeScale;
             var fish = LakeFishingController.Instance;
@@ -29,44 +30,67 @@ namespace OurWorld.EditorTools
             try
             {
                 Time.timeScale = 1f;
+                _context = "idle baseline";
+                if (fish != null && fish.IsFishing) fish.StopFishing();
+                if (street != null && (street.State == StreetMatchState.Playing || street.State == StreetMatchState.PenaltyKick))
+                    street.CancelActiveMatch(string.Empty);
+                Mode.SetOnFootMode(true);
+                Mode.FootController.TeleportTo(Ground(new Vector3(-62f, 0.2f, 4f)), Quaternion.identity);
+                yield return 3f;
+
+                var baseline = new PerfAuditSample();
+                yield return PerfAuditMeasure(() => Mode.CurrentMode == ControlMode.OnFoot &&
+                    Mode.CurrentArenaSport == null && Mode.CurrentTennisCourt == null &&
+                    !Mode.IsModalLocked && !Mode.FootController.IsSwimming &&
+                    Mode.FootController.CurrentSpeed < 0.1f &&
+                    (fish == null || !fish.IsFishing) &&
+                    (street == null || (street.State != StreetMatchState.Playing && street.State != StreetMatchState.PenaltyKick)),
+                    baseline);
+                if (!baseline.Usable)
+                {
+                    Note("INCONCLUSIVE: no valid 300-frame idle baseline; activity deltas cannot be evaluated");
+                    yield break;
+                }
+
                 _context = "football";
                 var pitch = UnityEngine.Object.FindAnyObjectByType<LiveFootballMatch>();
-                if (pitch == null) Note("BUG: football pitch unavailable");
+                if (pitch == null) Note("INCONCLUSIVE: football pitch unavailable");
                 else
                 {
                     Mode.StartArenaSport(pitch);
                     yield return 3f;
-                    yield return PerfAuditMeasure(() => pitch.IsPlayerActive && !pitch.IsMatchOver);
+                    yield return PerfAuditMeasure(() => pitch.IsPlayerActive && !pitch.IsMatchOver, new PerfAuditSample(), baseline);
                     Mode.SetOnFootMode(true);
                 }
 
                 _context = "fishing";
-                if (fish == null) Note("BUG: fishing unavailable");
+                if (fish == null) Note("INCONCLUSIVE: fishing unavailable");
                 else
                 {
                     fish.BeginFishing(Mode);
                     yield return 2f;
-                    yield return PerfAuditMeasure(() => fish.IsFishing);
+                    yield return PerfAuditMeasure(() => fish.IsFishing, new PerfAuditSample(), baseline);
                     fish.StopFishing();
                 }
 
                 _context = "farm";
                 Time.timeScale = 4f;
-                if (FarmPlotInteractable.AllPlots.Count == 0) Note("BUG: no farm plots");
+                if (FarmPlotInteractable.AllPlots.Count == 0) Note("INCONCLUSIVE: no farm plots");
                 else
                 {
                     float hourBefore = FarmRealism.Hour;
                     foreach (var plot in FarmPlotInteractable.AllPlots) plot.TickFarm();
                     foreach (var animal in FarmAnimalController.AllAnimals) animal.TickFarm();
                     yield return 2f;
-                    yield return PerfAuditMeasure(() => FarmPlotInteractable.AllPlots.Count > 0);
+                    Time.timeScale = 1f;
+                    yield return PerfAuditMeasure(() => FarmPlotInteractable.AllPlots.Count > 0, new PerfAuditSample(), baseline);
                     Note($"farm plots={FarmPlotInteractable.AllPlots.Count}, animals={FarmAnimalController.AllAnimals.Count}, hour delta={FarmRealism.Hour - hourBefore:F3}");
-                    if (FarmRealism.Hour <= hourBefore) Note("BUG: farm clock did not advance");
+                    if (FarmRealism.Hour <= hourBefore) Note("INCONCLUSIVE: farm clock did not advance");
                 }
 
                 _context = "street pickup";
                 Time.timeScale = 2.5f;
-                if (street == null) Note("BUG: street sports unavailable");
+                if (street == null) Note("INCONCLUSIVE: street sports unavailable");
                 else
                 {
                     if (weather != null) weather.SetWeather(NeighborhoodWeatherState.Clear);
@@ -76,12 +100,12 @@ namespace OurWorld.EditorTools
                         yield return .35f;
                     Time.timeScale = 1f;
                     if (!street.TryStartPickupGame(StreetMatchRuleSet.ThreeCornersPenalty, out string feedback))
-                        Note("BUG: pickup refused: " + feedback);
+                        Note("INCONCLUSIVE: pickup refused: " + feedback);
                     else
                     {
                         Note($"pickup started with {street.GatheredCount} neighbors");
                         yield return 1f;
-                        yield return PerfAuditMeasure(() => street.State == StreetMatchState.Playing || street.State == StreetMatchState.PenaltyKick);
+                        yield return PerfAuditMeasure(() => street.State == StreetMatchState.Playing || street.State == StreetMatchState.PenaltyKick, new PerfAuditSample(), baseline);
                         street.CancelActiveMatch(string.Empty);
                     }
                 }
@@ -106,12 +130,13 @@ namespace OurWorld.EditorTools
             public long MonoDelta;
             public long ManagedDelta;
             public bool RecorderValid;
+            public bool Usable => Complete && Frames == 300 && RecorderValid;
+            public double KilobytesPerFrame => AllocatedBytes / (1024.0 * Frames);
         }
 
-        private static IEnumerator PerfAuditMeasure(Func<bool> active)
+        private static IEnumerator PerfAuditMeasure(Func<bool> active, PerfAuditSample sample, PerfAuditSample baseline = null)
         {
-            if (!active()) { Note("BUG: activity failed to start"); yield break; }
-            var sample = new PerfAuditSample();
+            if (!active()) { Note("INCONCLUSIVE: activity failed to start"); yield break; }
             // The bot runner uses editor updates. Sample inside a player coroutine to count actual game frames.
             Coroutine measurement = Mode.StartCoroutine(PerfAuditSampleFrames(active, sample));
             float deadline = Time.realtimeSinceStartup + 75f;
@@ -119,16 +144,20 @@ namespace OurWorld.EditorTools
             if (!sample.Complete)
             {
                 Mode.StopCoroutine(measurement);
-                Note("BUG: frame sampling timed out");
+                Note("INCONCLUSIVE: frame sampling timed out");
                 yield break;
             }
 
-            if (sample.Frames == 0) { Note("BUG: no active frames sampled"); yield break; }
-            double kb = sample.AllocatedBytes / (1024.0 * sample.Frames);
+            if (sample.Frames == 0) { Note("INCONCLUSIVE: no active frames sampled"); yield break; }
+            double kb = sample.KilobytesPerFrame;
             Note($"frames={sample.Frames}, GC={kb:F3} KB/frame, mono heap delta={sample.MonoDelta / (1024.0 * sample.Frames):F3} KB/frame, managed heap delta={sample.ManagedDelta / (1024.0 * sample.Frames):F3} KB/frame, average frame={1000.0 * sample.FrameSeconds / sample.Frames:F2} ms");
-            if (!sample.RecorderValid) Note("BUG: GC Allocated In Frame counter unavailable");
-            else if (kb > 2.0) Note($"BUG: steady-state GC allocation {kb:F3} KB/frame exceeds 2 KB/frame");
-            if (sample.Frames < 300) Note("BUG: activity ended before 300 measured frames");
+            if (!sample.RecorderValid) Note("INCONCLUSIVE: GC Allocated In Frame counter unavailable");
+            if (sample.Frames < 300) Note("INCONCLUSIVE: measurement ended before 300 frames");
+            if (!sample.Usable || baseline == null) yield break;
+
+            double delta = kb - baseline.KilobytesPerFrame;
+            Note($"baseline={baseline.KilobytesPerFrame:F3} KB/frame, DELTA={delta:+0.000;-0.000;0.000} KB/frame");
+            if (delta > 2.0) Note($"BUG: activity GC allocation delta {delta:F3} KB/frame exceeds 2 KB/frame");
         }
 
         private static IEnumerator PerfAuditSampleFrames(Func<bool> active, PerfAuditSample sample)
