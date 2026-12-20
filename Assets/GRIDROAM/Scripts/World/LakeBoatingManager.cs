@@ -471,9 +471,11 @@ namespace OurWorld.World
             RefreshBoatHud();
         }
 
+        private float _nextBoatHud;
         private void RefreshBoatHud()
         {
-            if (_boatHudText == null) return;
+            if (_boatHudText == null || Time.unscaledTime < _nextBoatHud) return;
+            _nextBoatHud = Time.unscaledTime + .25f;
             bool en = LocalizationService.IsEnglish;
             float knots = Mathf.Abs(_boatSpeed) * 2.2f;
             if (_slalomActive)
@@ -529,6 +531,16 @@ namespace OurWorld.World
             RectTransform exrt = (RectTransform)exitBtn.transform;
             exrt.anchorMin = exrt.anchorMax = exrt.pivot = new Vector2(1f, 0.5f);
             exrt.anchoredPosition = new Vector2(-12f, 0f); exrt.sizeDelta = new Vector2(122f, 52f);
+            Button fishBtn = OurWorldUiKit.CreatePillButton("BtnBoatFish", _boatHud.transform, en ? "Fish" : "Balık Tut", 17,
+                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () =>
+                {
+                    if (_slalomActive || Mathf.Abs(_boatSpeed) > .5f) return;
+                    LakeFishingController.Instance?.BeginFishing(PlayerModeController.Instance);
+                });
+            RectTransform fishRt = fishBtn.GetComponent<RectTransform>();
+            fishRt.anchorMin = fishRt.anchorMax = fishRt.pivot = new Vector2(1f, 0f);
+            fishRt.anchoredPosition = new Vector2(-12f, -54f);
+            fishRt.sizeDelta = new Vector2(145f, 48f);
             _boatHud.SetActive(false);
         }
     }

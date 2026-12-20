@@ -453,7 +453,12 @@ namespace OurWorld.World
             if (d == null || d.invFishCount <= 0) return;
 
             int count = d.invFishCount;
-            int baseVal = Mathf.Max(count * 45, d.invFishTotalValue);
+            int baseVal = 0;
+            int tracked = FishingSimulationEconomy.GetCoolerFishCount();
+            for (int i = 0; i < FishingSimulationEconomy.SpeciesCount; i++)
+                baseVal += FishingSimulationEconomy.RemoveStock(i, d.fishSpeciesCounts[i]);
+            if (count > tracked) baseVal += Mathf.Max(0, d.invFishTotalValue - baseVal);
+            count = Mathf.Max(count, tracked);
             int retailVal = Mathf.RoundToInt(baseVal * ConsignmentBonusMul);
 
             d.invFishCount = 0;
@@ -479,7 +484,12 @@ namespace OurWorld.World
             if (d == null || d.invFishCount <= 0) return;
 
             int count = d.invFishCount;
-            int baseVal = Mathf.Max(count * 45, d.invFishTotalValue);
+            int baseVal = 0;
+            int tracked = FishingSimulationEconomy.GetCoolerFishCount();
+            for (int i = 0; i < FishingSimulationEconomy.SpeciesCount; i++)
+                baseVal += FishingSimulationEconomy.RemoveStock(i, d.fishSpeciesCounts[i]);
+            if (count > tracked) baseVal += Mathf.Max(0, d.invFishTotalValue - baseVal);
+            count = Mathf.Max(count, tracked);
 
             d.invFishCount = 0;
             d.invFishTotalValue = 0;

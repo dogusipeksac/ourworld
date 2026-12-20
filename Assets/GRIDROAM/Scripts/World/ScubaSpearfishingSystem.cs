@@ -26,6 +26,7 @@ namespace OurWorld.World
         {
             public GameObject Root;
             public FishSpeciesSpec Spec;
+            public float Weight;
             public float OrbitAngle;
             public float OrbitRadius;
             public float OrbitSpeed;
@@ -43,6 +44,9 @@ namespace OurWorld.World
         private Image _diveTintOverlay;
 
         private bool _inDeepWater;
+        private float _nextHud;
+        private Camera _camera;
+        private CharacterController _character;
         private bool _isDiving;
         private float _oxygenRemaining;
         private float _harpoonCooldown;
@@ -150,7 +154,7 @@ namespace OurWorld.World
                 Vector3 cur = ft.position;
                 if (cur.y > desiredY + 0.08f)
                 {
-                    CharacterController cc = ft.GetComponent<CharacterController>();
+                    CharacterController cc = _character;
                     if (cc != null) cc.Move(new Vector3(0f, (desiredY - cur.y) * Mathf.Min(1f, dt * 5f), 0f));
                 }
 
@@ -172,13 +176,14 @@ namespace OurWorld.World
             MaintainAndAnimateUnderwaterFish(pPos, dt);
             MaintainAndCollectSeafloorPearls(pPos, dt);
             UpdateTargetLock(pPos);
-            RefreshWaterHud();
+            if (Time.unscaledTime >= _nextHud) { _nextHud = Time.unscaledTime + .25f; RefreshWaterHud(); }
         }
 
         private void SetInWaterState(bool active)
         {
             if (_inDeepWater == active) return;
             _inDeepWater = active;
+            if (active) { _camera = Camera.main; _character = PlayerModeController.Instance.FootController.GetComponent<CharacterController>(); }
             if (!active)
             {
                 _isDiving = false;
@@ -209,13 +214,13 @@ namespace OurWorld.World
 
         private void FireHarpoon()
         {
-            if (!_inDeepWater || _harpoonCooldown > 0f) return;
+            if (!_inDeepWater || !_isDiving || _harpoonCooldown > 0f) return;
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null || mode.FootController == null) return;
 
             _harpoonCooldown = 0.85f;
             Vector3 origin = mode.FootController.transform.position + Vector3.up * 0.9f;
-            Camera cam = Camera.main;
+            Camera cam = _camera;
             Vector3 aimDir = cam != null ? cam.transform.forward : mode.FootController.transform.forward;
             float range = FishingSimulationEconomy.CurrentHarpoonRange;
 
@@ -236,7 +241,12 @@ namespace OurWorld.World
             LaunchSpearVfx(origin, targetPos);
 
             FishSpeciesSpec spec = hitTarget.Spec;
-            float weight = Mathf.Round(Mathf.Lerp(spec.MinWeightKg, spec.MaxWeightKg, Random.Range(0.25f, 1.0f)) * 10f) / 10f;
+            float weight = hitTarget.Weight;
+            if (FishingSimulationEconomy.LengthCm(spec.Index, weight) < FishingSimulationEconomy.MinimumSizes[spec.Index])
+            {
+                mode.RaiseStatusMessage(IsEn ? "Too small; spare this fish." : "Boyu küçük; bu balığı avlama.");
+                return;
+            }
             int val = FishingSimulationEconomy.RecordCatch(spec, weight, viaHarpoon: true, out bool isRecord);
 
             GameFeelAudio.PlayCoinChime();
@@ -284,7 +294,7 @@ namespace OurWorld.World
             // Spawn fresh underwater fish around the player
             while (_fish.Count < MaxActiveFish)
             {
-                FishSpeciesSpec spec = FishingSimulationEconomy.RollCatch(habitat, FishingSimulationEconomy.HarpoonLevel, _isDiving ? 2 : 1, out _);
+                FishSpeciesSpec spec = FishingSimulationEconomy.RollHabitatCatch(habitat, FishingSimulationEconomy.HarpoonLevel, 2, false, true, out float weight);
                 float ang = Random.Range(0f, Mathf.PI * 2f);
                 float dist = Random.Range(6.5f, 19f);
                 Vector3 spawnAnchor = new Vector3(playerPos.x + Mathf.Cos(ang) * dist, _surfaceY, playerPos.z + Mathf.Sin(ang) * dist);
@@ -299,6 +309,7 @@ namespace OurWorld.World
                 {
                     Root = go,
                     Spec = spec,
+                    Weight = weight,
                     Anchor = spawnAnchor,
                     OrbitAngle = Random.Range(0f, Mathf.PI * 2f),
                     OrbitRadius = Random.Range(2.4f, 6.2f),
@@ -446,7 +457,7 @@ namespace OurWorld.World
 
         private void UpdateTargetLock(Vector3 playerPos)
         {
-            Camera cam = Camera.main;
+            Camera cam = _camera;
             Vector3 camPos = cam != null ? cam.transform.position : (playerPos + Vector3.up * 1.4f);
             Vector3 camFwd = cam != null ? cam.transform.forward : Vector3.forward;
             float maxRange = FishingSimulationEconomy.CurrentHarpoonRange;
@@ -650,7 +661,7 @@ namespace OurWorld.World
             {
                 float d = Vector3.Distance(PlayerModeController.Instance.ActiveWorldPosition, _lockedTarget.Root.transform.position);
                 string nm = en ? _lockedTarget.Spec.NameEn : _lockedTarget.Spec.NameTr;
-                _targetLabel.text = $"🎯 {nm} · {d:0.0}m [{FishingSimulationEconomy.RarityLabel(_lockedTarget.Spec.Rarity, en)}]";
+                _targetLabel.text = $"🎯 {nm} · {FishingSimulationEconomy.LengthCm(_lockedTarget.Spec.Index, _lockedTarget.Weight):0}cm · {d:0.0}m [{FishingSimulationEconomy.RarityLabel(_lockedTarget.Spec.Rarity, en)}]";
             }
             else
             {

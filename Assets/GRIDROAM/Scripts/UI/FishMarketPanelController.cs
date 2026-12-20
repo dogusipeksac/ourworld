@@ -335,6 +335,17 @@ namespace OurWorld.UI
                 });
             }
 
+            for (int i = 0; i < 3; i++)
+            {
+                int kind = i;
+                string label = i == 0 ? (IsEn ? "Cooler +4 slots" : "Kasa +4 yer") : i == 1 ? (IsEn ? "Stronger line" : "Güçlü misina") : (IsEn ? "Faster reel" : "Hızlı makara");
+                Button upgrade = CreateButton("Accessory" + i, parent, new Vector2(0,1), new Vector2(0,1),
+                    new Vector2(i * 338, -580), new Vector2(320, 52), AccentAqua, label, 17, TextLight, out _, pivotTopLeft: true);
+                upgrade.onClick.AddListener(() => { bool ok = FishingSimulationEconomy.UpgradeAccessory(kind); ShowFooter(ok ? (IsEn ? "Upgraded" : "Yükseltildi") : (IsEn ? "Max tier or insufficient funds" : "Son seviye veya yetersiz para")); RefreshAll(); });
+            }
+            Button tournament = CreateButton("Tournament", parent, new Vector2(0,1), new Vector2(0,1), new Vector2(1014,-580), new Vector2(318,52), AccentGold,
+                IsEn ? "Tournament 06–10 · Claim" : "Turnuva 06–10 · Ödül", 17, TextLight, out _, pivotTopLeft: true);
+            tournament.onClick.AddListener(() => ShowFooter((IsEn ? "Tournament prize: " : "Turnuva ödülü: ") + FishingSimulationEconomy.ClaimTournament() + " ₺"));
             // Real-Money Micro-IAP Row (₺9,99 – ₺14,99 Cosmetic Golden Rod & Legendary Bait Chest)
             Button iapRod = CreateButton("IapCaptainRod", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(0f, -456f), new Vector2(656f, 112f), new Color(0.40f, 0.28f, 0.08f, 0.96f),
@@ -347,7 +358,7 @@ namespace OurWorld.UI
             iapBait.onClick.AddListener(() => OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.FishingLegendaryBaitId));
 
             Text tipTxt = CreateText("DiveTip", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, -582f), new Vector2(1332f, 70f), 16, FontStyle.Normal, new Color(0.78f, 0.90f, 0.96f), TextAnchor.MiddleLeft);
+                new Vector2(0f, -635f), new Vector2(1332f, 70f), 16, FontStyle.Normal, new Color(0.78f, 0.90f, 0.96f), TextAnchor.MiddleLeft);
             tipTxt.text = "💡 İPUCU: Denize veya gölete yüzerek girdiğinde otomatik Dalış & Zıpkın menüsü açılır — açık okyanusta Dev Mavi Orkinos & Kılıç Balığı avlayabilirsin!";
         }
 
@@ -403,8 +414,8 @@ namespace OurWorld.UI
             string next = FarmEconomyManager.FormatDuration(FishingSimulationEconomy.GetMarketSecondsRemaining(), en);
 
             _tickerText.text = en
-                ? $"Live Fish Exchange · Refresh: {next} · Ice Cooler: {count} fish ({val} ₺)"
-                : $"Canlı Balık Borsası · Yeni Fiyat: {next} · Buzlu Kasa: {count} balık ({val} ₺)";
+                ? $"Live Fish Exchange · Refresh: {next} · Ice Cooler: {count}/{FishingSimulationEconomy.CoolerCapacity} fish ({val} ₺)"
+                : $"Canlı Balık Borsası · Yeni Fiyat: {next} · Buzlu Kasa: {count}/{FishingSimulationEconomy.CoolerCapacity} balık ({val} ₺)";
             _sellAllTxt.text = en ? $"💰 Sell All (+{val} ₺)" : $"💰 Tüm Kasayı Sat (+{val} ₺)";
 
             // Update Coastal Restaurant Special Contract (+55% Bonus)
@@ -496,13 +507,13 @@ namespace OurWorld.UI
                 r.NameTxt.color = FishingSimulationEconomy.RarityColor(sp.Rarity);
 
                 string trStr = isHot ? (en ? "★ HOT +65%" : "★ FIRSAT +%65") : (trend >= 0 ? $"▲ +%{trend}" : $"▼ -%{Mathf.Abs(trend)}");
-                r.PriceTxt.text = $"{unit} ₺   [{trStr}]";
+                r.PriceTxt.text = $"{unit} ₺/kg   [{trStr}]";
                 r.PriceTxt.color = isHot ? AccentGold : (trend >= 5 ? AccentGreen : (trend <= -5 ? AccentRed : TextLight));
 
                 r.Sell1Btn.interactable = have > 0;
                 r.SellAllBtn.interactable = have > 0;
                 r.Sell1Txt.text = en ? "Sell 1" : "1 Sat";
-                r.SellAllTxt.text = have > 0 ? (en ? $"Sell {have} (+{have * unit}₺)" : $"{have} Sat (+{have * unit}₺)") : (en ? "Empty" : "Stok Yok");
+                r.SellAllTxt.text = have > 0 ? (en ? $"Sell {have} (+{FishingSimulationEconomy.QuoteSpecies(spIdx, have)}₺)" : $"{have} Sat (+{FishingSimulationEconomy.QuoteSpecies(spIdx, have)}₺)") : (en ? "Empty" : "Stok Yok");
             }
         }
 
@@ -567,7 +578,7 @@ namespace OurWorld.UI
                 string rTag = FishingSimulationEconomy.RarityLabel(sp.Rarity, en);
                 _encLabels[i].color = found ? FishingSimulationEconomy.RarityColor(sp.Rarity) : new Color(0.50f, 0.56f, 0.62f);
                 _encLabels[i].text = found
-                    ? $"✓ [{rTag}] {(en ? sp.NameEn : sp.NameTr)}  ·  {hab}  ·  Rekor: {bestKg:0.0} kg  ·  Baz: {sp.BasePrice} ₺"
+                    ? $"✓ [{rTag}] {(en ? sp.NameEn : sp.NameTr)}  ·  {hab}  ·  Rekor: {bestKg:0.0} kg  ·  Min {FishingSimulationEconomy.MinimumSizes[i]} cm · {sp.BasePrice} ₺/kg"
                     : $"❓ [{rTag}] ???  ·  {hab}  ·  ({sp.MinWeightKg:0.0}–{sp.MaxWeightKg:0.0} kg)";
             }
         }

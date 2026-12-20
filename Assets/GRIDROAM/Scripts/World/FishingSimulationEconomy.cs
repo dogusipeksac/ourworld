@@ -32,7 +32,7 @@ namespace OurWorld.World
     /// - Full gear progression: Rod Lv.1–5, Harpoon Lv.1–4, Scuba Tank Lv.1–4, and 4 Bait tiers
     /// - Syncs automatically with SaveData.invFishCount / invFishTotalValue for FishmongerShopSystem compatibility!
     /// </summary>
-    public static class FishingSimulationEconomy
+    public static partial class FishingSimulationEconomy
     {
         public const int SpeciesCount = 14;
         public const int MarketCycleMinutes = 3;
@@ -196,12 +196,11 @@ namespace OurWorld.World
         // LIVE FISH MARKET (fluctuates every 3 real minutes!)
         // =====================================================================
         public static long GetMarketBucket() =>
-            DateTime.UtcNow.Ticks / (TimeSpan.TicksPerMinute * MarketCycleMinutes);
+            Data != null ? Data.gameDayCount : 0;
 
         public static double GetMarketSecondsRemaining()
         {
-            long cycleTicks = TimeSpan.TicksPerMinute * MarketCycleMinutes;
-            return (cycleTicks - (DateTime.UtcNow.Ticks % cycleTicks)) / (double)TimeSpan.TicksPerSecond;
+            return (24 - CurrentHour) * 3600;
         }
 
         public static int GetHotFishIndex()
@@ -212,16 +211,10 @@ namespace OurWorld.World
 
         public static float GetMarketMultiplier(int speciesIdx)
         {
-            if (speciesIdx == GetHotFishIndex()) return HotFishMultiplier;
-            long b = GetMarketBucket();
-            unchecked
-            {
-                uint h = (uint)(b * 2654435761L ^ (speciesIdx + 31) * 2246822519L);
-                h ^= h >> 13;
-                h *= 3266489917u;
-                h ^= h >> 16;
-                return Mathf.Lerp(0.85f, 1.45f, (h & 0xFFFFu) / 65535f);
-            }
+            EnsureDaily(Data);
+            float demand = speciesIdx == GetHotFishIndex() ? HotFishMultiplier : 1f;
+            int sold = Data != null ? Data.fishingDailySold[speciesIdx] : 0;
+            return demand / (1f + sold * 0.16f);
         }
 
         public static int GetMarketTrendPercent(int speciesIdx) =>
@@ -239,46 +232,7 @@ namespace OurWorld.World
         // =====================================================================
         public static FishSpeciesSpec RollCatch(FishHabitat habitat, int gearLevel, int baitTier, out float weightKg)
         {
-            // Higher rod/harpoon level + better bait dramatically boost Rare/Epic/Legendary odds!
-            float luck = (gearLevel - 1) * 0.14f + baitTier * 0.16f;
-            float roll = Random.value;
-            FishRarity targetRarity;
-            if (roll < Mathf.Clamp(0.03f + luck * 0.18f, 0.03f, 0.24f)) targetRarity = FishRarity.Legendary;
-            else if (roll < Mathf.Clamp(0.14f + luck * 0.34f, 0.14f, 0.52f)) targetRarity = FishRarity.Epic;
-            else if (roll < Mathf.Clamp(0.42f + luck * 0.35f, 0.42f, 0.82f)) targetRarity = FishRarity.Rare;
-            else targetRarity = FishRarity.Common;
-
-            // Gather matching species for habitat + rarity (fallback cleanly if none)
-            int bestIdx = 0;
-            int matches = 0;
-            for (int i = 0; i < SpeciesCount; i++)
-            {
-                var sp = Catalog[i];
-                bool habOk = habitat == FishHabitat.DeepOceanAndDive
-                    ? (sp.Habitat == FishHabitat.DeepOceanAndDive || sp.Habitat == FishHabitat.StraitAndCoast)
-                    : (sp.Habitat == habitat || sp.Rarity == FishRarity.Common);
-                if (habOk && sp.Rarity == targetRarity)
-                {
-                    matches++;
-                    if (Random.Range(0, matches) == 0) bestIdx = i;
-                }
-            }
-            if (matches == 0)
-            {
-                for (int i = 0; i < SpeciesCount; i++)
-                {
-                    if (Catalog[i].Rarity <= targetRarity)
-                    {
-                        matches++;
-                        if (Random.Range(0, matches) == 0) bestIdx = i;
-                    }
-                }
-            }
-
-            FishSpeciesSpec chosen = Catalog[bestIdx];
-            float t = Mathf.Pow(Random.value, Mathf.Lerp(1.35f, 0.72f, Mathf.Clamp01(luck)));
-            weightKg = Mathf.Round(Mathf.Lerp(chosen.MinWeightKg, chosen.MaxWeightKg, t) * 10f) / 10f;
-            return chosen;
+            return RollHabitatCatch(habitat, gearLevel, baitTier, false, false, out weightKg);
         }
 
         public static int RecordCatch(FishSpeciesSpec spec, float weightKg, bool viaHarpoon, out bool isNewRecord)
@@ -289,11 +243,27 @@ namespace OurWorld.World
             if (d == null) return spec.BasePrice;
 
             int idx = Mathf.Clamp(spec.Index, 0, SpeciesCount - 1);
-            float weightRatio = Mathf.InverseLerp(spec.MinWeightKg, spec.MaxWeightKg, weightKg);
-            int catchVal = Mathf.RoundToInt(spec.BasePrice * Mathf.Lerp(0.92f, 1.60f, weightRatio));
-
+            EnsureStock(d);
+            EnsureDaily(d);
+            bool undersized = LengthCm(idx, weightKg) < MinimumSizes[idx];
+            if ((undersized && (!d.fishingKeepUndersized || viaHarpoon)) || d.fishingDailyKept[idx] >= DailyLimit(idx) || GetCoolerFishCount() >= CoolerCapacity)
+            {
+                d.fishingReleased++;
+                d.fishingXp += 3;
+                NeighborhoodReputation.AddReputation(2);
+                SaveManager.Instance.Save();
+                OnFishingDataChanged?.Invoke();
+                return 0;
+            }
+            int catchVal = Mathf.Max(1, Mathf.RoundToInt(weightKg * GetLiveUnitPrice(idx)));
+            if (undersized) d.fishingUndersizedStock[idx]++;
+            d.fishingDailyKept[idx]++;
+            d.fishingStockKg[idx] += weightKg;
+            d.fishingStockHourSum[idx] += AbsoluteHour;
+            d.fishingTrackedCount[idx]++;
+            if (!undersized) UpdateTournament(d, weightKg, viaHarpoon);
             d.fishSpeciesCounts[idx]++;
-            if (weightKg > d.fishBestWeights[idx])
+            if (!undersized && weightKg > d.fishBestWeights[idx])
             {
                 d.fishBestWeights[idx] = weightKg;
                 isNewRecord = true;
@@ -332,19 +302,9 @@ namespace OurWorld.World
         {
             if (d == null) return;
             EnsureArrays(d);
-            int totalCount = 0;
-            int totalVal = 0;
-            for (int i = 0; i < SpeciesCount; i++)
-            {
-                int c = d.fishSpeciesCounts[i];
-                if (c > 0)
-                {
-                    totalCount += c;
-                    totalVal += c * GetLiveUnitPrice(i);
-                }
-            }
-            d.invFishCount = totalCount;
-            d.invFishTotalValue = totalVal;
+            EnsureStock(d);
+            d.invFishCount = GetCoolerFishCount();
+            d.invFishTotalValue = GetCoolerTotalValue();
         }
 
         public static int GetCoolerFishCount()
@@ -364,7 +324,7 @@ namespace OurWorld.World
             EnsureArrays(d);
             int sum = 0;
             for (int i = 0; i < SpeciesCount; i++)
-                if (d.fishSpeciesCounts[i] > 0) sum += d.fishSpeciesCounts[i] * GetLiveUnitPrice(i);
+                if (d.fishSpeciesCounts[i] > 0) sum += QuoteSpecies(i, d.fishSpeciesCounts[i]);
             return sum;
         }
 
@@ -378,9 +338,8 @@ namespace OurWorld.World
             int qty = Mathf.Min(have, requestedQty);
             if (qty <= 0) return 0;
 
-            int unit = GetLiveUnitPrice(speciesIdx);
-            int earned = Mathf.Max(5, Mathf.RoundToInt(unit * qty * NeighborhoodReputation.GetJobRewardMultiplier()));
-            d.fishSpeciesCounts[speciesIdx] -= qty;
+            int earned = RemoveStock(speciesIdx, qty);
+            earned = Mathf.RoundToInt(earned * NeighborhoodReputation.GetJobRewardMultiplier());
             d.fishTotalRevenue += earned;
             SyncLegacyFishTotals(d);
 
@@ -405,27 +364,9 @@ namespace OurWorld.World
             SaveData d = Data;
             EnsureArrays(d);
             if (d == null) return 0;
-            int totalQty = GetCoolerFishCount();
-            int baseVal = GetCoolerTotalValue();
-            if (totalQty <= 0 || baseVal <= 0) return 0;
-
-            int earned = Mathf.Max(5, Mathf.RoundToInt(baseVal * NeighborhoodReputation.GetJobRewardMultiplier()));
-            for (int i = 0; i < SpeciesCount; i++) d.fishSpeciesCounts[i] = 0;
-            d.fishTotalRevenue += earned;
-            SyncLegacyFishTotals(d);
-
-            SaveManager.Instance.AddMoney(earned);
-            SaveManager.Instance.Save();
-            GameFeelAudio.PlayCoinChime();
-            GameFeelAudio.SpawnBurst(fxPos + Vector3.up * 1.3f, new Color(0.98f, 0.80f, 0.28f), count: 16, spread: 0.7f);
-
-            if (PlayerModeController.Instance != null)
-            {
-                PlayerModeController.Instance.RaiseStatusMessage(IsEn
-                    ? $"🐟 Fish Market: Sold all {totalQty} fresh fish for +{earned} ₺!"
-                    : $"🐟 Balık Pazarı: Tüm {totalQty} taze balık satıldı! (+{earned} ₺)");
-            }
-            OnFishingDataChanged?.Invoke();
+            int earned = 0;
+            for (int i = 0; i < SpeciesCount; i++)
+                earned += SellSingleSpecies(i, d.fishSpeciesCounts[i], fxPos);
             return earned;
         }
 
@@ -539,7 +480,7 @@ namespace OurWorld.World
             if (_orderSpeciesIdx < 0) RollNewRestaurantOrder();
             speciesIdx = _orderSpeciesIdx;
             reqCount = _orderRequiredCount;
-            rewardTl = Mathf.RoundToInt(GetLiveUnitPrice(speciesIdx) * reqCount * 1.55f);
+            rewardTl = Mathf.RoundToInt(QuoteSpecies(speciesIdx, reqCount) * 1.55f);
         }
 
         private static void RollNewRestaurantOrder()
@@ -566,7 +507,7 @@ namespace OurWorld.World
                     : $"Sahil Restoranı siparişi için {req}x {nm} lazım (Sende: {owned}).";
                 return false;
             }
-            d.fishSpeciesCounts[spIdx] -= req;
+            reward = Mathf.RoundToInt(RemoveStock(spIdx, req) * 1.55f);
             d.fishingXp += 45;
             d.fishTotalRevenue += reward;
             SyncLegacyFishTotals(d);
