@@ -135,6 +135,24 @@ namespace OurWorld.World
             return BasketballDifficultyProfile.ComputeEffectiveTier(leagueTier, cupStage, cupsWon);
         }
 
+        /// <summary>Vertical jump &amp; net reach multiplier for Volleyball (1.00 at Lv.1 up to 1.30 at Lv.10).</summary>
+        public static float GetVolleyballJumpMultiplier()
+        {
+            float spdFrac = (GetStatLevel(AthleteStatKind.Speed) - 1) / (float)(MaxStatLevel - 1);
+            float powFrac = (GetStatLevel(AthleteStatKind.Power) - 1) / (float)(MaxStatLevel - 1);
+            float jumpMul = 1f + (spdFrac * 0.14f) + (powFrac * 0.16f);
+            return Mathf.Clamp(jumpMul, 1f, 1.32f);
+        }
+
+        /// <summary>Returns the current opponent difficulty tier (0..4) linked to volleyball league tier and cup stage.</summary>
+        public static int GetVolleyballDifficultyTier()
+        {
+            SaveData d = Data;
+            int leagueTier = d != null ? Mathf.Clamp(d.volleyballLeagueTier, 0, 2) : 0;
+            GetCupProgress(out int cupsWon, out int cupStage);
+            return VolleyballDifficultyProfile.ComputeEffectiveTier(leagueTier, cupStage, cupsWon);
+        }
+
         public static void GetCareerLevel(out int level, out int curXp, out int nextXp)
         {
             int xp = Data != null ? Mathf.Max(0, Data.sportsCareerXp) : 0;
@@ -518,6 +536,110 @@ namespace OurWorld.World
                 PlayerModeController.Instance.RaiseStatusMessage(IsEn
                     ? $"🏀 {outcomeLbl} ({box.GoldScore}-{box.NavyScore}) · {p.Points} PTS · EFF {box.PlayerEfficiency:0.0} · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}"
                     : $"🏀 {outcomeLbl} ({box.GoldScore}-{box.NavyScore}) · {p.Points} Sayı · EFF {box.PlayerEfficiency:0.0} · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}");
+            }
+
+            OnSportsCareerChanged?.Invoke();
+            return totalPrize;
+        }
+
+        /// <summary>
+        /// Records a full volleyball match (Best of 3 or 5 sets), scaling payout &amp; XP by
+        /// win/loss, sets won, player rating, performance (kills, aces, blocks, digs), opponent tier, sponsor &amp; cup ladder.
+        /// </summary>
+        public static int RecordVolleyballMatchResult(ref VolleyballMatchStats stats)
+        {
+            SaveData d = Data;
+            if (d == null) return 0;
+
+            stats.RecomputeOutcomeAndRating();
+            bool won = stats.PlayerWon;
+
+            d.sportsTotalMatchesPlayed++;
+            d.volleyballMatchesPlayed++;
+            if (won)
+            {
+                d.volleyballWins++;
+                d.volleyballLeaguePoints += 3;
+            }
+            else
+            {
+                d.volleyballLosses++;
+                d.volleyballLeaguePoints += 1;
+            }
+
+            // League promotion: 6 pts -> Island Pro League, 15 pts -> Champions League
+            int targetLeagueTier = d.volleyballLeaguePoints >= 15 ? 2 : (d.volleyballLeaguePoints >= 6 ? 1 : 0);
+            if (targetLeagueTier > d.volleyballLeagueTier)
+            {
+                d.volleyballLeagueTier = targetLeagueTier;
+            }
+
+            d.volleyballSetsWon += stats.TealSetsWon;
+            d.volleyballSetsLost += stats.BurgundySetsWon;
+            d.volleyballCareerAces += stats.PlayerAces;
+            d.volleyballCareerKills += stats.PlayerKills;
+            d.volleyballCareerBlocks += stats.PlayerBlocks;
+            d.volleyballCareerDigs += stats.PlayerDigs;
+            d.volleyballCareerErrors += stats.PlayerErrors;
+            if (stats.PeakSpeedKmh > d.volleyballBestSpikeKmh) d.volleyballBestSpikeKmh = stats.PeakSpeedKmh;
+            if (stats.PlayerRating > d.volleyballBestRating) d.volleyballBestRating = stats.PlayerRating;
+            if (stats.LongestRally > d.volleyballLongestRally) d.volleyballLongestRally = stats.LongestRally;
+
+            VolleyballDifficultyProfile diff = VolleyballDifficultyProfile.GetProfile(stats.DifficultyTier);
+
+            float basePrize = won ? 195f : 70f;
+            float perfScale = Mathf.Lerp(0.60f, 1.48f, Mathf.Clamp01((stats.PlayerRating - 1f) / 9f));
+            int statBonus = Mathf.Clamp(
+                stats.PlayerKills * 10 + stats.PlayerAces * 18 + stats.PlayerBlocks * 20 + stats.PlayerDigs * 6 + stats.TealSetsWon * 22,
+                0, 220);
+
+            int totalPrize = Mathf.RoundToInt(
+                (basePrize * perfScale + statBonus) *
+                diff.RewardMultiplier *
+                SponsorBonusMultiplier *
+                NeighborhoodReputation.GetJobRewardMultiplier());
+
+            int cupBonus = 0;
+            string cupNote = string.Empty;
+            if (won)
+            {
+                int totalWins = d.footballWins + d.basketballWins + d.volleyballWins + d.tennisWins + d.swimWins;
+                int stage = totalWins % 3;
+                if (totalWins > 0)
+                {
+                    if (stage == 1) { cupBonus = 250; cupNote = IsEn ? " · 🏅 Quarterfinal Won (+250 ₺)!" : " · 🏅 Çeyrek Final Geçildi (+250 ₺)!"; }
+                    else if (stage == 2) { cupBonus = 450; cupNote = IsEn ? " · 🥈 Semifinal Won (+450 ₺)!" : " · 🥈 Yarı Final Geçildi (+450 ₺)!"; }
+                    else { cupBonus = 900; cupNote = IsEn ? " · 🏆 KUZEYYAKA CUP CHAMPION (+900 ₺)!" : " · 🏆 KUZEYYAKA KUPASI ŞAMPİYONU (+900 ₺)!"; GameFeelAudio.PlayMilestoneFanfare(); }
+                    totalPrize += cupBonus;
+                }
+            }
+
+            float baseXp = won ? 75f : 30f;
+            int xpEarned = Mathf.Max(14, Mathf.RoundToInt(baseXp * perfScale * diff.XpMultiplier));
+
+            GetCareerLevel(out int beforeLv, out _, out _);
+            d.sportsCareerXp += xpEarned;
+            d.sportsTotalPrizeMoney += totalPrize;
+            stats.CareerPayoutTl = totalPrize;
+            stats.CareerXpEarned = xpEarned;
+
+            SaveManager.Instance?.AddMoney(totalPrize);
+            SaveManager.Instance?.Save();
+
+            if (won)
+            {
+                NeighborhoodReputation.AddReputation(35 + Mathf.Clamp(stats.DifficultyTier, 0, 4) * 8,
+                    IsEn ? $"Volleyball [{diff.TierLabelEn}] Victory! (+{totalPrize} ₺)" : $"Voleybol [{diff.TierLabelTr}] Zaferi! (+{totalPrize} ₺)");
+            }
+
+            GetCareerLevel(out int afterLv, out _, out _);
+            if (PlayerModeController.Instance != null)
+            {
+                string outcomeLbl = won ? (IsEn ? "WIN" : "GALİBİYET") : (IsEn ? "LOSS" : "MAĞLUBİYET");
+                string lvUpStr = afterLv > beforeLv ? (IsEn ? $" · CAREER LV.{afterLv}!" : $" · KARİYER SV.{afterLv}!") : string.Empty;
+                PlayerModeController.Instance.RaiseStatusMessage(IsEn
+                    ? $"🏐 {outcomeLbl} ({stats.TealSetsWon}-{stats.BurgundySetsWon} Sets) · {stats.PlayerKills}K/{stats.PlayerAces}A/{stats.PlayerBlocks}B · Rating {stats.PlayerRating:0.0}/10 · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}"
+                    : $"🏐 {outcomeLbl} ({stats.TealSetsWon}-{stats.BurgundySetsWon} Set) · {stats.PlayerKills} Smaç/{stats.PlayerAces} Ace/{stats.PlayerBlocks} Blok · Puan {stats.PlayerRating:0.0}/10 · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}");
             }
 
             OnSportsCareerChanged?.Invoke();

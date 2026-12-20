@@ -1,0 +1,283 @@
+#if UNITY_EDITOR
+using System.Collections;
+using OurWorld.Core;
+using OurWorld.UI;
+using OurWorld.World;
+using UnityEngine;
+
+namespace OurWorld.EditorTools
+{
+    /// <summary>
+    /// -botMode volleyball: verifies Volleyball rules (rally scoring to 25 win-by-2, Bo3/Bo5, deciding set to 15 win-by-2,
+    /// rotation 1..6, net/antenna checks), career stat scaling (jump/power/accuracy), then runs a full live match at raised
+    /// timeScale exercising Float &amp; Jump serves, bump-set-spike max 3 touches, blocks, digs, rotation changes,
+    /// full set/match statistics, and strictly single career payout/XP.
+    /// </summary>
+    public static partial class GridroamBotPlaytest
+    {
+        private static IEnumerator Play_volleyball()
+        {
+            _context = "boot";
+            yield return 12f;
+            if (MainMenuController.IsMenuActive) MainMenuController.Instance.ResumeOrEnterWorld();
+            yield return 4f;
+            yield return CloseEverything();
+
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            if (d == null)
+            {
+                Note("BUG: SaveData missing");
+                yield break;
+            }
+
+            LiveVolleyballMatch court = Object.FindAnyObjectByType<LiveVolleyballMatch>();
+            if (court == null)
+            {
+                Note("BUG: LiveVolleyballMatch not found in scene");
+                yield break;
+            }
+
+            // 1. Smoke-test SportsCareerHubPanel UI refresh
+            _context = "career-hub";
+            SportsCareerHubPanel hub = SportsCareerHubPanel.EnsureInstance();
+            hub.Open(0);
+            yield return 0.5f;
+            hub.Close();
+            yield return 0.3f;
+
+            // 2. Verify career stats affect Volleyball jump, power & accuracy
+            _context = "career-stats";
+            int origSpd = d.athleteSpeedLevel;
+            int origPow = d.athletePowerLevel;
+            int origTech = d.athleteTechniqueLevel;
+
+            float jumpLv1 = SportsCareerSimulation.GetVolleyballJumpMultiplier();
+            float powLv1 = SportsCareerSimulation.GetPowerMultiplier(SportDiscipline.Volleyball);
+            float accLv1 = SportsCareerSimulation.GetTechniqueSweetSpotBonus(SportDiscipline.Volleyball);
+
+            d.athleteSpeedLevel = 7;
+            d.athletePowerLevel = 7;
+            d.athleteTechniqueLevel = 7;
+            float jumpLv7 = SportsCareerSimulation.GetVolleyballJumpMultiplier();
+            float powLv7 = SportsCareerSimulation.GetPowerMultiplier(SportDiscipline.Volleyball);
+            float accLv7 = SportsCareerSimulation.GetTechniqueSweetSpotBonus(SportDiscipline.Volleyball);
+
+            d.athleteSpeedLevel = origSpd;
+            d.athletePowerLevel = origPow;
+            d.athleteTechniqueLevel = origTech;
+
+            if (jumpLv7 <= jumpLv1 + 0.05f || powLv7 <= powLv1 + 0.05f || accLv7 <= accLv1 + 0.04f)
+            {
+                Note($"BUG: career stats did not scale volleyball jump/power/acc (jump {jumpLv1:F2}->{jumpLv7:F2}, pow {powLv1:F2}->{powLv7:F2}, acc {accLv1:F3}->{accLv7:F3})");
+            }
+            else
+            {
+                Note($"career stats verified: jump {jumpLv1:F2}->{jumpLv7:F2}, power {powLv1:F2}->{powLv7:F2}, accuracy {accLv1:F3}->{accLv7:F3}");
+            }
+
+            // 3. Verify VolleyballRules pure scoring, deciding set, rotation & net/antenna logic
+            _context = "rules-verify";
+            bool rulesOk = true;
+            if (VolleyballRules.GetSetTargetPoints(1, 3) != 25 || VolleyballRules.GetSetTargetPoints(3, 3) != 15) rulesOk = false;
+            if (VolleyballRules.GetSetTargetPoints(4, 5) != 25 || VolleyballRules.GetSetTargetPoints(5, 5) != 15) rulesOk = false;
+            if (VolleyballRules.SetsRequiredToWin(3) != 2 || VolleyballRules.SetsRequiredToWin(5) != 3) rulesOk = false;
+            if (VolleyballRules.IsSetWon(25, 24, 1, 3) || !VolleyballRules.IsSetWon(26, 24, 1, 3)) rulesOk = false;
+            if (VolleyballRules.IsSetWon(15, 14, 3, 3) || !VolleyballRules.IsSetWon(16, 14, 3, 3)) rulesOk = false;
+            if (VolleyballRules.AdvanceRotation(6) != 1 || VolleyballRules.AdvanceRotation(2) != 3) rulesOk = false;
+            if (VolleyballRules.CheckNetAndAntennaCrossing(4.35f, 3.0f) != VolleyballPointReason.AntennaFault) rulesOk = false;
+            if (VolleyballRules.CheckNetAndAntennaCrossing(0f, 2.0f) != VolleyballPointReason.NetFault) rulesOk = false;
+            if (VolleyballRules.CheckNetAndAntennaCrossing(0f, 2.85f) != VolleyballPointReason.UncoveredBall) rulesOk = false;
+            if (!rulesOk)
+            {
+                Note("BUG: VolleyballRules failed set/deuce/deciding-set/rotation/net-antenna validation");
+            }
+            else
+            {
+                Note("VolleyballRules verified: Bo3/Bo5, 25 win-by-2, deciding set 15 win-by-2, rotation 1..6, net & antenna checks ✓");
+            }
+
+            // Record baseline save state
+            int moneyBefore = d.money;
+            int xpBefore = d.sportsCareerXp;
+            int volleyMatchesBefore = d.volleyballMatchesPlayed;
+            int totalMatchesBefore = d.sportsTotalMatchesPlayed;
+
+            // 4. Start live volleyball match via public API
+            _context = "start-match";
+            Mode.StartArenaSport(court);
+            yield return 0.6f;
+
+            if (!court.IsPlayerActive)
+            {
+                Note("BUG: LiveVolleyballMatch did not become active after StartArenaSport");
+                yield break;
+            }
+
+            // Ensure Bo3 for deterministic fast completion in bot run
+            court.SetMatchFormat(3);
+            Note($"volleyball started: tier={court.CurrentDifficulty.Tier} ({court.CurrentDifficulty.ClubNameEn}), Bo{court.BestOfSets}, Set {court.CurrentSetNumber} (to {court.CurrentSetTargetPoints})");
+
+            // 5. Play full match at raised timeScale
+            _context = "match-play";
+            Time.timeScale = 5f;
+            int step = 0;
+            float realElapsed = 0f;
+            const float maxRealSeconds = 200f;
+            int maxTouchObserved = 0;
+            bool toggledServeType = false;
+            int initialTealRot = court.TealRotation;
+            int initialBurgRot = court.BurgundyRotation;
+            bool sawRotationChange = false;
+
+            while (!court.IsMatchOver && realElapsed < maxRealSeconds)
+            {
+                if (court.CurrentTouchCount > maxTouchObserved)
+                {
+                    maxTouchObserved = court.CurrentTouchCount;
+                }
+                if (court.TealRotation != initialTealRot || court.BurgundyRotation != initialBurgRot)
+                {
+                    sawRotationChange = true;
+                }
+
+                if (court.Phase == VolleyballMatchPhase.Serving)
+                {
+                    // Alternate between Float and Jump serves so both serve types are exercised
+                    if (step % 2 == 0)
+                    {
+                        VolleyballServeType beforeType = court.PlayerServeType;
+                        court.TriggerSecondaryAction();
+                        if (court.PlayerServeType != beforeType) toggledServeType = true;
+                    }
+
+                    // Aim left/right across the court
+                    float aimX = (step % 3 == 0) ? -0.75f : ((step % 3 == 1) ? 0.75f : 0.1f);
+                    Hub.SetTouchMove(new Vector2(aimX, 0.45f));
+                    court.TriggerPrimaryAction();
+                    yield return 0.12f;
+                    realElapsed += 0.12f;
+                    // Release cleanly in golden sweet spot (0.62..0.78)
+                    court.TriggerPrimaryRelease(0.68f);
+                }
+                else
+                {
+                    // Aim and play bumps, sets, spikes, drop tips & net blocks
+                    float moveX = ((step % 4) - 1.5f) * 0.45f;
+                    Hub.SetTouchMove(new Vector2(moveX, 0.35f));
+
+                    if (step % 5 == 0)
+                    {
+                        // Secondary: Drop Tip on offense, Net Block on defense, or Dive Save
+                        court.TriggerSecondaryAction();
+                    }
+                    else
+                    {
+                        // Primary: Bump / Dig / Spike
+                        court.TriggerPrimaryAction();
+                    }
+                }
+
+                step++;
+                yield return 0.14f;
+                realElapsed += 0.14f;
+            }
+
+            Hub.ClearAllTouchInputs();
+            Time.timeScale = 1f;
+
+            // 6. Validate match completion, set scoring rules, max 3 touches, rotation, stats & single payout
+            _context = "verify-fulltime";
+            if (!court.IsMatchOver)
+            {
+                Note($"BUG: volleyball match did not finish within {maxRealSeconds:0}s (Set {court.CurrentSetNumber}, Score {court.TealScore}-{court.BurgundyScore}, Sets {court.TealSetsWon}-{court.BurgundySetsWon})");
+            }
+
+            VolleyballMatchStats st = court.GetMatchStats();
+            Note($"FINAL VOLLEYBALL: Teal {st.TealSetsWon} - {st.BurgundySetsWon} Burgundy (Won={st.PlayerWon}, SetsPlayed={st.SetsPlayed}, Bo{st.BestOfSets}, Tier={st.DifficultyTier} {court.CurrentDifficulty.ClubNameEn})");
+            for (int s = 0; s < st.SetsPlayed; s++)
+            {
+                st.GetSetScore(s, out int tp, out int bp);
+                int target = VolleyballRules.GetSetTargetPoints(s + 1, st.BestOfSets);
+                int winPts = Mathf.Max(tp, bp);
+                int diffPts = Mathf.Abs(tp - bp);
+                Note($"  Set {s + 1} (target {target}): Teal {tp} - {bp} Burgundy");
+                if (winPts < target || diffPts < VolleyballRules.WinByMargin)
+                {
+                    Note($"BUG: Set {s + 1} score ({tp}-{bp}) violated target {target} / win-by-2 rule");
+                }
+            }
+
+            int reqSets = VolleyballRules.SetsRequiredToWin(st.BestOfSets);
+            if (court.IsMatchOver && st.TealSetsWon < reqSets && st.BurgundySetsWon < reqSets)
+            {
+                Note($"BUG: match ended without either team reaching {reqSets} sets ({st.TealSetsWon}-{st.BurgundySetsWon})");
+            }
+
+            Note($"  Player Stats: Kills={st.PlayerKills}, Aces={st.PlayerAces}, Blocks={st.PlayerBlocks}, Digs={st.PlayerDigs}, Errors={st.PlayerErrors}, Peak={st.PeakSpeedKmh:0} km/h, Rating={st.PlayerRating:0.0}/10");
+            Note($"  Team Stats: Teal (K:{st.TealKills} A:{st.TealAces} B:{st.TealBlocks} D:{st.TealDigs} E:{st.TealErrors}) | Burgundy (K:{st.BurgundyKills} A:{st.BurgundyAces} B:{st.BurgundyBlocks} D:{st.BurgundyDigs} E:{st.BurgundyErrors})");
+            Note($"  Rules/Flow: Rallies={st.TotalRallies}, LongestRally={st.LongestRally}, Rotations={st.TotalRotations} (T:{st.TealRotations}/B:{st.BurgundyRotations}), MaxTouches={st.MaxTouchesInPlay}, 4Hit={st.FourHitViolations}, Net={st.NetFaults}, Antenna={st.AntennaFaults}, ServeFault={st.ServeFaults}, Out={st.OutFaults}, JumpServes={st.JumpServesUsed}, FloatServes={st.FloatServesUsed}, SoftBlocks={st.SoftBlocks}, LiberoDigs={st.LiberoDigs}");
+            Note($"  Career Payout: +{st.CareerPayoutTl} TL | Career XP: +{st.CareerXpEarned}");
+
+            if (st.MaxTouchesInPlay > VolleyballRules.MaxTeamTouches || maxTouchObserved > VolleyballRules.MaxTeamTouches)
+            {
+                Note($"BUG: team exceeded max 3 touches in valid play (statsMax={st.MaxTouchesInPlay}, observed={maxTouchObserved})");
+            }
+            if (!sawRotationChange || st.TotalRotations <= 0)
+            {
+                Note($"BUG: no rotation changes occurred during match (totalRotations={st.TotalRotations})");
+            }
+            if (!toggledServeType || (st.JumpServesUsed + st.FloatServesUsed) <= 0)
+            {
+                Note($"BUG: serve types not exercised properly (toggled={toggledServeType}, jump={st.JumpServesUsed}, float={st.FloatServesUsed})");
+            }
+            if (st.TotalRallies <= 0)
+            {
+                Note("BUG: zero rallies recorded");
+            }
+
+            // Verify career payout & XP applied strictly once
+            int moneyAfter = d.money;
+            int xpAfter = d.sportsCareerXp;
+            int volleyMatchesAfter = d.volleyballMatchesPlayed;
+            int totalMatchesAfter = d.sportsTotalMatchesPlayed;
+
+            Note($"career delta: money {moneyBefore}->{moneyAfter} (+{moneyAfter - moneyBefore}), xp {xpBefore}->{xpAfter} (+{xpAfter - xpBefore}), volleyMatches {volleyMatchesBefore}->{volleyMatchesAfter}");
+            if (moneyAfter <= moneyBefore)
+            {
+                Note($"BUG: volleyball career payout not applied (money {moneyBefore} -> {moneyAfter})");
+            }
+            if (xpAfter <= xpBefore)
+            {
+                Note($"BUG: volleyball career XP not applied (xp {xpBefore} -> {xpAfter})");
+            }
+            if (volleyMatchesAfter != volleyMatchesBefore + 1 || totalMatchesAfter != totalMatchesBefore + 1)
+            {
+                Note($"BUG: volleyball match count wrong (volley {volleyMatchesBefore}->{volleyMatchesAfter}, total {totalMatchesBefore}->{totalMatchesAfter})");
+            }
+
+            yield return 1.5f;
+            if (d.money != moneyAfter || d.sportsCareerXp != xpAfter || d.volleyballMatchesPlayed != volleyMatchesAfter)
+            {
+                Note($"BUG: volleyball career payout/XP applied more than once! money {moneyAfter}->{d.money}, xp {xpAfter}->{d.sportsCareerXp}");
+            }
+            else
+            {
+                Note("career payout/XP applied strictly once ✓");
+            }
+
+            // Cleanly exit court
+            _context = "exit-match";
+            court.EndPlayerMatch();
+            Mode.SetOnFootMode(snapCamera: false);
+            yield return 0.5f;
+            if (court.IsPlayerActive)
+            {
+                Note("BUG: court still reports IsPlayerActive after EndPlayerMatch");
+            }
+
+            _context = "done";
+            Note("volleyball bot test completed");
+        }
+    }
+}
+#endif
