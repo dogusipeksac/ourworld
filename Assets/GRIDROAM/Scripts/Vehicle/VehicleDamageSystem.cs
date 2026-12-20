@@ -353,7 +353,7 @@ namespace OurWorld.Vehicle
             else if (_health < 35f && !_warnedCritical)
             {
                 _warnedCritical = true;
-                PlayerModeController.Instance.RaiseStatusMessage(isEn ? "Engine smoking! Stop by No:73 Auto Garage for a free repair." : "Araç duman çıkarıyor! Tamirhane'ye uğrayıp ücretsiz onarabilirsin.");
+                PlayerModeController.Instance.RaiseStatusMessage(isEn ? "Engine smoking! Get it repaired at No:73 Auto Garage or an ATM service point." : "Araç duman çıkarıyor! No:73 Oto Tamir’de ya da ATM servis noktasında onarabilirsin.");
             }
         }
 
