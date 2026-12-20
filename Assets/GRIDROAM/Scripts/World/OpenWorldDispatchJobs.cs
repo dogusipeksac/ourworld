@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OurWorld.Core;
 using OurWorld.Jobs;
@@ -6,25 +7,27 @@ using OurWorld.Player;
 using OurWorld.UI;
 using OurWorld.Vehicle;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace OurWorld.World
 {
     /// <summary>
     /// Three open-world dispatch jobs, each started at its own kiosk (also listed on the phone's "Para Kazan" sheet):
-    ///   • Moto Kurye (Sultan Kargo, Fatih Bulvarı): 3 parcels to 3 doors; pay grows with distance, on-time bonus.
-    ///   • Yol Yardım (Petrol Yolu): a broken-down car calls in; drive there, fix it (stay next to it ~5 s), next call
-    ///     follows automatically until the shift is ended at the kiosk. Fast arrival bonus.
-    ///   • Nakliyat (Seyyid Kutup): load 3 boxes at one house, bring them BY CAR to another house, unload. Pay by
-    ///     distance + on-time bonus.
-    /// Pay goes through <see cref="CareerSystem"/> (career XP + level bonus). Only one dispatch job runs at a time,
-    /// and none while a story mission, a job-board job or the valet shift is active.
+    ///   • Moto Kurye (Sultan Kargo): parcels with weight/size &amp; fragile flag, delivery time windows, motorbike/car
+    ///     crash damage to fragile parcels, and "customer not home" (leave at neighbour vs retry later).
+    ///   • Yol Yardım (Petrol Yolu): 4 distinct call types (flat tyre, dead battery, out of fuel, tow needed) each
+    ///     with its own procedure &amp; tool, plus diagnosis choice where wrong tools waste time.
+    ///   • Nakliyat (Seyyid Kutup): standard/heavy/fragile cargo — heavy items need 2 trips or a hand dolly,
+    ///     fragile items break if dropped/rushed/crashed, and customers leave a star rating.
+    /// Pay flows through <see cref="CareerSystem.Pay"/> via <see cref="GigsProgression"/> (80–450 ₺ per-run cap).
     /// </summary>
     public sealed class OpenWorldDispatchJobs : MonoBehaviour
     {
         public enum Kind { None = 0, Courier = 1, Roadside = 2, Moving = 3 }
 
-        private enum Stage { Idle, Deliver, GoToCar, Repairing, Load, Haul, Unload }
+        private enum Stage { Idle, Deliver, NotHomeChoice, GoToCar, Diagnose, Repairing, Load, Haul, Unload }
 
         private sealed class Depot
         {
@@ -50,18 +53,17 @@ namespace OurWorld.World
             (new Vector3(-91.5f, 0.05f, 140f), 180f), (new Vector3(-40f, 0.05f, -182.5f), 90f), (new Vector3(60f, 0.05f, -182.5f), 90f),
             (new Vector3(-50f, 0.05f, 180.5f), 270f),
             // Istanbul Side Roadside Breakdown Spots (Anadolu & Avrupa Yakası!)
-            (new Vector3(-526f, 0.05f,  120f),   0f), // Anadolu Sahil Yolu · Kadıköy
-            (new Vector3(-526f, 0.05f, -110f), 180f), // Anadolu Sahil Yolu · Üsküdar
-            (new Vector3(-484f, 0.05f,  190f),   0f), // Söğütlüçeşme Cd.
-            (new Vector3(-784f, 0.05f,  110f),   0f), // Avrupa Sahil Yolu · Beşiktaş
-            (new Vector3(-784f, 0.05f, -120f), 180f), // Avrupa Sahil Yolu · Sultanahmet
-            (new Vector3(-835f, 0.05f,   88f),   0f), // Barbaros Blv.
-            (new Vector3(-962f, 0.05f,  180f),   0f)  // Tarlabaşı Blv. · Beyoğlu
+            (new Vector3(-526f, 0.05f,  120f),   0f),
+            (new Vector3(-526f, 0.05f, -110f), 180f),
+            (new Vector3(-484f, 0.05f,  190f),   0f),
+            (new Vector3(-784f, 0.05f,  110f),   0f),
+            (new Vector3(-784f, 0.05f, -120f), 180f),
+            (new Vector3(-835f, 0.05f,   88f),   0f),
+            (new Vector3(-962f, 0.05f,  180f),   0f)
         };
 
-        private const int CourierParcels = 3;
-        private const int MovingBoxes = 3;
-        private const float RepairSeconds = 5f;
+        private const int CourierParcelsCount = 3;
+        private const int MovingItemsCount = 3;
         private const float RepairRange = 3.6f;
         private const float StopRadius = 3.0f;
 
@@ -69,6 +71,27 @@ namespace OurWorld.World
         public static bool IsBusy => Instance != null && Instance.Active != Kind.None;
 
         public Kind Active { get; private set; } = Kind.None;
+
+        // Public read-only telemetry & test hooks
+        public int RunEarnedTl => _runEarned;
+        public int LastCompletedRunEarnedTl => _lastRunEarned;
+        public int RunCompletedCount => _runCount;
+        public GigContractTier ActiveContractTier => _activeTier;
+        public CourierParcel ActiveCourierParcel =>
+            Active == Kind.Courier && _courierIndex >= 0 && _courierIndex < _courierParcels.Count ? _courierParcels[_courierIndex] : null;
+        public bool IsAwaitingNotHomeChoice => Active == Kind.Courier && _stage == Stage.NotHomeChoice;
+        public RoadsideCallType CurrentRoadsideCallType => _roadsideCallType;
+        public bool IsAwaitingRoadsideDiagnosis => Active == Kind.Roadside && _stage == Stage.Diagnose;
+        public int RoadsideWrongDiagnosisCount => _diagnosisWrongCount;
+        public IReadOnlyList<MovingCargoItem> ActiveMovingItems => _movingItems;
+        public float LastMovingCustomerStars => _lastMovingStars;
+        public Vector3 CurrentTargetPosition => _targetPos;
+
+        /// <summary>Optional test overrides (reset automatically after each job start).</summary>
+        public bool ForceNotHomeOnNextCourier { get; set; }
+        public bool ForceFragileOnNextCourier { get; set; }
+        public RoadsideCallType? ForceNextRoadsideType { get; set; }
+        public bool ForceHeavyAndFragileOnNextMove { get; set; }
 
         private readonly List<Depot> _depots = new List<Depot>(3);
         private readonly List<Material> _mats = new List<Material>(8);
@@ -85,37 +108,58 @@ namespace OurWorld.World
 
         // run state
         private Stage _stage = Stage.Idle;
+        private GigContractTier _activeTier = GigContractTier.Standard;
         private float _stageStartedAt;
         private float _stageDeadline;
         private Vector3 _legFrom;
         private float _legDistance;
         private int _runEarned;
+        private int _lastRunEarned;
         private int _runCount;
         private float _endConfirmUntil;
 
+        // collision monitoring (vehicle & motorbike)
+        private SedanVehicleController _hookedVehicle;
+        private float _prevBikeSpeedKmh;
+        private float _lastImpactAt = -10f;
+
         // courier
-        private readonly List<PaintableHouse> _courierStops = new List<PaintableHouse>(CourierParcels);
+        private readonly List<CourierParcel> _courierParcels = new List<CourierParcel>(6);
         private int _courierIndex;
+        private int _courierGoodDeliveries;
+        private int _courierTotalDeliveries;
 
         // roadside
         private SedanVehicleController _brokenCar;
         private GameObject _hazardTriangle;
+        private RoadsideCallType _roadsideCallType;
+        private RoadsideCallDef _roadsideDef;
+        private float _diagnoseIdleTimer;
+        private int _diagnosisWrongCount;
+        private bool _diagnosedAccurately;
+        private float _repairDuration = 4.5f;
         private float _repairProgress;
         private float _nextCallAt = -1f;
         private int _lastSpot = -1;
         private float _nextSmokeAt;
-        private string _brokenFaultTr = "", _brokenFaultEn = "";
 
         // moving
         private PaintableHouse _moveFrom, _moveTo;
-        private readonly List<GameObject> _boxes = new List<GameObject>(MovingBoxes);
-        private int _boxesLoaded, _boxesUnloaded;
+        private readonly List<MovingCargoItem> _movingItems = new List<MovingCargoItem>(4);
+        private int _movingLoadIdx, _movingUnloadIdx;
         private bool _arrivedByCar;
+        private float _lastCargoActionAt = -10f;
+        private float _lastMovingStars = 4.0f;
 
-        // HUD
+        // HUD + contextual action buttons
         private GameObject _hud;
         private Text _hudText;
+        private string _lastHudText = string.Empty;
         private float _nextHudRefresh;
+        private GameObject _choiceBar;
+        private Button[] _choiceBtns;
+        private Text[] _choiceBtnTexts;
+        private Action[] _choiceActions;
 
         private static bool En => LocalizationService.IsEnglish;
 
@@ -178,6 +222,7 @@ namespace OurWorld.World
 
         private void OnDestroy()
         {
+            UnhookVehicleCollision();
             if (_subscribed && PlayerModeController.Instance != null)
                 PlayerModeController.Instance.OnInteracted -= HandleInteracted;
             if (_brokenCar != null) Destroy(_brokenCar.gameObject);
@@ -228,7 +273,6 @@ namespace OurWorld.World
             return tm;
         }
 
-        /// <summary>Nearest spot around <paramref name="desired"/> with room for a person-size kiosk on flat ground.</summary>
         private static Vector3 FindClearGround(Vector3 desired, Vector3 halfExtents)
         {
             for (int ring = 0; ring <= 6; ring++)
@@ -245,7 +289,7 @@ namespace OurWorld.World
                     foreach (Collider c in Physics.OverlapBox(p + Vector3.up * (halfExtents.y + 0.1f), halfExtents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
                     {
                         if (c == null) continue;
-                        if (c.bounds.size.x > 60f || c.bounds.size.z > 60f) continue; // ground / road slabs
+                        if (c.bounds.size.x > 60f || c.bounds.size.z > 60f) continue;
                         blocked = true;
                         break;
                     }
@@ -262,10 +306,9 @@ namespace OurWorld.World
             GameObject kiosk = Prim(PrimitiveType.Cube, $"DispatchKiosk_{kind}", transform, pos + new Vector3(0f, 0.6f, 0f), new Vector3(0.9f, 1.2f, 0.6f), _kioskMat, collider: true);
             Prim(PrimitiveType.Cube, "Pole", kiosk.transform, pos + new Vector3(0f, 1.55f, 0f), new Vector3(0.08f, 0.8f, 0.08f), _kioskMat, collider: false);
             GameObject board = Prim(PrimitiveType.Cube, "Sign", kiosk.transform, pos + new Vector3(0f, 2.15f, 0f), new Vector3(1.9f, 0.55f, 0.08f), signMat, collider: false);
-            TextMesh t1 = Label(board.transform, pos + new Vector3(0f, 2.15f, -0.06f), sign, 0.05f, new Color(0.06f, 0.07f, 0.10f));
+            Label(board.transform, pos + new Vector3(0f, 2.15f, -0.06f), sign, 0.05f, new Color(0.06f, 0.07f, 0.10f));
             TextMesh t2 = Label(board.transform, pos + new Vector3(0f, 2.15f, 0.06f), sign, 0.05f, new Color(0.06f, 0.07f, 0.10f));
             t2.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
-            _ = t1;
 
             InteractableTrigger trig = kiosk.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, $"dispatch_{kind.ToString().ToLowerInvariant()}", "ui.btn.talk", 3.2f);
@@ -289,7 +332,7 @@ namespace OurWorld.World
         private void BuildHud()
         {
             OurWorldUiKit.EnsureInitialized();
-            GameObject cGo = new GameObject("Canvas_DispatchHud", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            GameObject cGo = new GameObject("Canvas_DispatchHud", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             cGo.transform.SetParent(transform, false);
             Canvas canvas = cGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -303,15 +346,84 @@ namespace OurWorld.World
             _hud.transform.SetParent(cGo.transform, false);
             RectTransform rt = (RectTransform)_hud.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -132f);
-            rt.sizeDelta = new Vector2(660f, 74f);
+            rt.anchoredPosition = new Vector2(0f, -124f);
+            rt.sizeDelta = new Vector2(780f, 82f);
             Image bg = _hud.GetComponent<Image>();
-            OurWorldUiKit.ApplyRounded(bg, OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.13f, 0.88f));
+            OurWorldUiKit.ApplyRounded(bg, OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.13f, 0.90f));
             bg.raycastTarget = false;
-            _hudText = OurWorldUiKit.CreateStretchText("Text", _hud.transform, "", 19, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter);
+            _hudText = OurWorldUiKit.CreateStretchText("Text", _hud.transform, "", 18, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter);
             _hudText.raycastTarget = false;
-            _hudText.lineSpacing = 1.1f;
+            _hudText.lineSpacing = 1.12f;
+
+            // Contextual choice bar (Roadside diagnosis / Courier not-home / Moving dolly buy)
+            _choiceBar = new GameObject("DispatchChoiceBar", typeof(RectTransform));
+            _choiceBar.transform.SetParent(_hud.transform, false);
+            RectTransform crt = (RectTransform)_choiceBar.transform;
+            crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 1f);
+            crt.anchoredPosition = new Vector2(0f, -88f);
+            crt.sizeDelta = new Vector2(880f, 54f);
+
+            _choiceBtns = new Button[4];
+            _choiceBtnTexts = new Text[4];
+            _choiceActions = new Action[4];
+            for (int i = 0; i < 4; i++)
+            {
+                int idx = i;
+                GameObject bGo = new GameObject("Choice" + i, typeof(RectTransform), typeof(Image), typeof(Button));
+                bGo.transform.SetParent(_choiceBar.transform, false);
+                RectTransform brt = (RectTransform)bGo.transform;
+                brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 0.5f);
+                brt.anchoredPosition = new Vector2(-330f + i * 220f, 0f);
+                brt.sizeDelta = new Vector2(210f, 48f);
+                Image bImg = bGo.GetComponent<Image>();
+                OurWorldUiKit.ApplyRounded(bImg, OurWorldUiKit.PillSprite, new Color(0.14f, 0.24f, 0.36f, 0.95f));
+                Button btn = bGo.GetComponent<Button>();
+                btn.targetGraphic = bImg;
+                btn.onClick.AddListener(() => _choiceActions[idx]?.Invoke());
+                Text bt = OurWorldUiKit.CreateStretchText("Lbl", bGo.transform, "", 15, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter);
+                bt.raycastTarget = false;
+                _choiceBtns[i] = btn;
+                _choiceBtnTexts[i] = bt;
+                bGo.SetActive(false);
+            }
+            _choiceBar.SetActive(false);
             _hud.SetActive(false);
+        }
+
+        private void HideChoices()
+        {
+            if (_choiceBar != null) _choiceBar.SetActive(false);
+            if (_choiceBtns == null) return;
+            for (int i = 0; i < _choiceBtns.Length; i++)
+            {
+                if (_choiceBtns[i] != null) _choiceBtns[i].gameObject.SetActive(false);
+                _choiceActions[i] = null;
+            }
+        }
+
+        private void ShowChoices(params (string label, Action action)[] options)
+        {
+            HideChoices();
+            if (_choiceBar == null || options == null || options.Length == 0) return;
+            if (EventSystem.current == null)
+            {
+                GameObject es = new GameObject("EventSystem", typeof(EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
+                DontDestroyOnLoad(es);
+            }
+            int n = Mathf.Min(options.Length, _choiceBtns.Length);
+            float spacing = n <= 2 ? 300f : 218f;
+            float width = n <= 2 ? 280f : 208f;
+            float startX = -0.5f * (n - 1) * spacing;
+            for (int i = 0; i < n; i++)
+            {
+                RectTransform brt = (RectTransform)_choiceBtns[i].transform;
+                brt.anchoredPosition = new Vector2(startX + i * spacing, 0f);
+                brt.sizeDelta = new Vector2(width, 48f);
+                _choiceBtnTexts[i].text = options[i].label;
+                _choiceActions[i] = options[i].action;
+                _choiceBtns[i].gameObject.SetActive(true);
+            }
+            _choiceBar.SetActive(true);
         }
 
         private void RefreshPrompts()
@@ -319,7 +431,9 @@ namespace OurWorld.World
             foreach (Depot d in _depots)
             {
                 if (d.Trigger == null) continue;
-                string lv = CareerSystem.Badge(CareerFor(d.Kind));
+                string careerId = CareerFor(d.Kind);
+                string lv = CareerSystem.Badge(careerId);
+                string ratingTag = GigsProgression.FormatRatingBadge(careerId);
                 if (Active == d.Kind)
                 {
                     d.Trigger.SetCustomPrompt("Vardiyayı bitir", "End shift");
@@ -328,13 +442,13 @@ namespace OurWorld.World
                 switch (d.Kind)
                 {
                     case Kind.Courier:
-                        d.Trigger.SetCustomPrompt($"📦 Moto Kurye: 3 paket · 35–110 ₺/paket ({lv})", $"📦 Moto Courier: 3 parcels · 35–110 ₺ each ({lv})");
+                        d.Trigger.SetCustomPrompt($"📦 Moto Kurye: 80–450 ₺ ({lv} · {ratingTag})", $"📦 Moto Courier: 80–450 ₺ ({lv} · {ratingTag})");
                         break;
                     case Kind.Roadside:
-                        d.Trigger.SetCustomPrompt($"🔧 Yol Yardım: arıza başı 100–200 ₺ ({lv})", $"🔧 Roadside Assist: 100–200 ₺ per fix ({lv})");
+                        d.Trigger.SetCustomPrompt($"🔧 Yol Yardım: 100–450 ₺ ({lv} · {ratingTag})", $"🔧 Roadside Assist: 100–450 ₺ ({lv} · {ratingTag})");
                         break;
                     case Kind.Moving:
-                        d.Trigger.SetCustomPrompt($"🚚 Nakliyat: 3 koli taşı · 150–320 ₺ ({lv})", $"🚚 Moving Job: haul 3 boxes · 150–320 ₺ ({lv})");
+                        d.Trigger.SetCustomPrompt($"🚚 Nakliyat: 120–450 ₺ ({lv} · {ratingTag})", $"🚚 Moving Job: 120–450 ₺ ({lv} · {ratingTag})");
                         break;
                 }
             }
@@ -371,11 +485,12 @@ namespace OurWorld.World
                 Toast(En ? "End your valet shift first." : "Önce vale vardiyanı bitir.");
                 return false;
             }
-
             if (!OpenWorldMissionGate.AllowJobStart("dispatch_" + kind)) return false;
 
             _runEarned = 0;
             _runCount = 0;
+            _activeTier = GigsProgression.GetUnlockedContractTier(CareerFor(kind));
+            HideChoices();
             bool ok = false;
             Active = kind;
             switch (kind)
@@ -399,9 +514,9 @@ namespace OurWorld.World
 
         private void TryEnd()
         {
-            bool midTask = (Active == Kind.Courier && _courierIndex < _courierStops.Count) ||
-                           (Active == Kind.Moving && _boxesLoaded > 0) ||
-                           (Active == Kind.Roadside && _stage == Stage.Repairing);
+            bool midTask = (Active == Kind.Courier && _courierIndex < _courierParcels.Count) ||
+                           (Active == Kind.Moving && _movingLoadIdx > 0) ||
+                           (Active == Kind.Roadside && (_stage == Stage.Repairing || _stage == Stage.Diagnose));
             if (midTask && Time.time > _endConfirmUntil)
             {
                 _endConfirmUntil = Time.time + 6f;
@@ -412,30 +527,36 @@ namespace OurWorld.World
             EndShift(summary: true);
         }
 
-        /// <summary>Ends the active dispatch job (used by the kiosks, mission start and the playtest bot).</summary>
+        /// <summary>Ends the active dispatch job (used by kiosks, mission start and playtest bots).</summary>
         public void EndShift(bool summary)
         {
             if (Active == Kind.None) return;
             Kind was = Active;
+            _lastRunEarned = _runEarned;
             Active = Kind.None;
             _stage = Stage.Idle;
+            UnhookVehicleCollision();
+            HideChoices();
             ClearTarget();
             if (_brokenCar != null) Destroy(_brokenCar.gameObject);
             _brokenCar = null;
             if (_hazardTriangle != null) Destroy(_hazardTriangle);
             _hazardTriangle = null;
-            foreach (GameObject b in _boxes) if (b != null) Destroy(b);
-            _boxes.Clear();
-            _courierStops.Clear();
+            for (int i = 0; i < _movingItems.Count; i++)
+                if (_movingItems[i].Visual != null) Destroy(_movingItems[i].Visual);
+            _movingItems.Clear();
+            _courierParcels.Clear();
             _nextCallAt = -1f;
             _hud.SetActive(false);
             RefreshPrompts();
             PlayerModeController.Instance?.RefreshInteractablesCache();
             if (!summary) return;
             if (_runCount > 0) GameFeelAudio.PlayMilestoneFanfare();
-            string name = CareerSystem.Name(CareerFor(was));
-            Toast(En ? $"✅ {name} shift over · {_runCount} done · {_runEarned} ₺ earned · {CareerSystem.Badge(CareerFor(was))}"
-                     : $"✅ {name} vardiyası bitti · {_runCount} iş · {_runEarned} ₺ kazanç · {CareerSystem.Badge(CareerFor(was))}");
+            string careerId = CareerFor(was);
+            string name = CareerSystem.Name(careerId);
+            float rating = GigsProgression.GetRating(careerId);
+            Toast(En ? $"✅ {name} shift over · {_runCount} done · {_runEarned} ₺ · ★{rating:0.0} · {CareerSystem.Badge(careerId)}"
+                     : $"✅ {name} vardiyası bitti · {_runCount} iş · {_runEarned} ₺ · ★{rating:0.0} · {CareerSystem.Badge(careerId)}");
         }
 
         private void SetTarget(Vector3 pos, string labelTr, string labelEn, string promptTr, string promptEn, bool interactable)
@@ -471,11 +592,17 @@ namespace OurWorld.World
 
         private bool OnTime => Time.time <= _stageDeadline;
 
-        private int PayJob(int baseAmount, string reasonTr, string reasonEn)
+        private int PayDispatch(int desiredTl, string reasonTr, string reasonEn, bool enforceFloor, bool countsAsJob = true)
         {
-            int paid = CareerSystem.Pay(CareerFor(Active), baseAmount);
+            string careerId = CareerFor(Active);
+            GigsProgression.RegisterDailyActivity();
+            float mult = GigsProgression.GetRatingPayMultiplier(careerId)
+                       * GigsProgression.GetDailyStreakMultiplier()
+                       * GigsProgression.GetContractPayMultiplier(_activeTier);
+            int scaled = Mathf.RoundToInt(desiredTl * mult);
+            int paid = GigsProgression.PayCappedViaCareer(careerId, scaled, _runEarned, enforceFloor, countsAsJob);
             _runEarned += paid;
-            _runCount++;
+            if (countsAsJob) _runCount++;
             NeighborhoodReputation.AddReputation(6);
             GameFeelAudio.PlayCoinChime();
             Toast(En ? $"💸 {reasonEn} +{paid} ₺" : $"💸 {reasonTr} +{paid} ₺");
@@ -483,7 +610,6 @@ namespace OurWorld.World
         }
 
         private static PlayerModeController Mode => PlayerModeController.Instance;
-
         private static Vector3 PlayerPos => Mode != null ? Mode.ActiveWorldPosition : Vector3.zero;
 
         private static List<PaintableHouse> Houses()
@@ -504,98 +630,254 @@ namespace OurWorld.World
             switch (_stage)
             {
                 case Stage.Deliver: DeliverParcel(); break;
-                case Stage.GoToCar: BeginRepair(); break;
-                case Stage.Repairing: Toast(En ? "Repair in progress — stay next to the car." : "Tamir sürüyor — aracın yanında kal."); break;
+                case Stage.NotHomeChoice:
+                    Toast(En ? "Customer not home — choose Leave at Neighbour or Retry Later." : "Müşteri evde yok — Komşuya Bırak veya Sonra Tekrar Dene seç.");
+                    break;
+                case Stage.GoToCar: BeginDiagnose(); break;
+                case Stage.Diagnose:
+                    Toast(En ? "Pick the right tool/procedure on the HUD (keys 1-4)." : "HUD üzerinden doğru arıza/aleti seç (1-4 tuşları).");
+                    break;
+                case Stage.Repairing:
+                    Toast(En ? "Repair in progress — stay next to the car." : "Tamir sürüyor — aracın yanında kal.");
+                    break;
                 case Stage.Load: LoadBox(); break;
                 case Stage.Haul: TryArriveWithBoxes(); break;
                 case Stage.Unload: UnloadBox(); break;
             }
         }
 
-        // ================================================================= courier
+        // ================================================================= COLLISION HOOKS (COURIER & MOVING)
+        private void EnsureVehicleCollisionHook()
+        {
+            SedanVehicleController cur = Mode != null ? Mode.CurrentVehicle : null;
+            if (cur == _hookedVehicle) return;
+            UnhookVehicleCollision();
+            _hookedVehicle = cur;
+            if (_hookedVehicle != null) _hookedVehicle.OnCollisionImpulse += HandleVehicleImpulse;
+        }
+
+        private void UnhookVehicleCollision()
+        {
+            if (_hookedVehicle != null) _hookedVehicle.OnCollisionImpulse -= HandleVehicleImpulse;
+            _hookedVehicle = null;
+        }
+
+        private void HandleVehicleImpulse(SedanVehicleController car, float impulse)
+        {
+            if (impulse < 320f || Time.time - _lastImpactAt < 1.2f) return;
+            _lastImpactAt = Time.time;
+            float sev = Mathf.Clamp01((impulse - 250f) / 1400f);
+            if (Active == Kind.Courier && _stage == Stage.Deliver) ReportCourierImpact(sev);
+            else if (Active == Kind.Moving && _stage == Stage.Haul) ReportMovingImpact(sev);
+        }
+
+        private void MonitorMotorbikeCrash()
+        {
+            BicycleController bike = Mode != null ? Mode.CurrentBicycle : null;
+            if (bike == null) { _prevBikeSpeedKmh = 0f; return; }
+            float kmh = bike.SpeedKmh;
+            float drop = _prevBikeSpeedKmh - kmh;
+            _prevBikeSpeedKmh = kmh;
+            if (drop >= 14f && Time.time - _lastImpactAt >= 1.2f)
+            {
+                _lastImpactAt = Time.time;
+                float sev = Mathf.Clamp01(drop / 38f);
+                if (Active == Kind.Courier && _stage == Stage.Deliver) ReportCourierImpact(sev);
+            }
+        }
+
+        // ================================================================= COURIER
         private bool StartCourier()
         {
             List<PaintableHouse> all = Houses();
             Vector3 depot = DepotPosition(Kind.Courier);
             all.RemoveAll(h => Vector3.Distance(h.FrontDoorWorldPosition, depot) < 30f || Vector3.Distance(h.FrontDoorWorldPosition, depot) > 260f);
-            if (all.Count < CourierParcels) return false;
+            if (all.Count < CourierParcelsCount) return false;
 
-            _courierStops.Clear();
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            bool allowNotHome = ForceNotHomeOnNextCourier || (d != null && d.courierParcelsDelivered >= 3);
+            bool notHomeAssigned = false;
+
+            _courierParcels.Clear();
+            _courierGoodDeliveries = 0;
+            _courierTotalDeliveries = 0;
             Vector3 cur = depot;
-            for (int i = 0; i < CourierParcels; i++)
+            for (int i = 0; i < CourierParcelsCount; i++)
             {
-                // pick among the 5 nearest unused doors (keeps the route sensible but varied)
                 all.Sort((a, b) => Vector3.Distance(a.FrontDoorWorldPosition, cur).CompareTo(Vector3.Distance(b.FrontDoorWorldPosition, cur)));
                 int pickFrom = Mathf.Min(5, all.Count);
                 PaintableHouse h = null;
                 for (int tries = 0; tries < 8 && h == null; tries++)
                 {
-                    PaintableHouse c = all[Random.Range(0, pickFrom)];
+                    PaintableHouse c = all[UnityEngine.Random.Range(0, pickFrom)];
                     if (Vector3.Distance(c.FrontDoorWorldPosition, cur) >= 18f) h = c;
                 }
                 if (h == null) h = all[0];
-                _courierStops.Add(h);
+                float legDist = Vector3.Distance(cur, h.FrontDoorWorldPosition);
+                CourierParcel p = GigsDispatchModels.CreateParcel(h, _activeTier, allowNotHome && !notHomeAssigned, legDist);
+                if (i == 0 && ForceFragileOnNextCourier) p.IsFragile = true;
+                if (i == 1 && ForceNotHomeOnNextCourier) { p.CustomerNotHome = true; notHomeAssigned = true; }
+                else if (p.CustomerNotHome) notHomeAssigned = true;
+
+                _courierParcels.Add(p);
                 all.Remove(h);
                 cur = h.FrontDoorWorldPosition;
                 if (all.Count == 0) break;
             }
+            ForceNotHomeOnNextCourier = false;
+            ForceFragileOnNextCourier = false;
+
             _courierIndex = 0;
             NextCourierStop(DepotPosition(Kind.Courier));
-            Toast(En ? $"📦 {_courierStops.Count} parcels loaded! Hop on a bike or car and deliver them — on time = +40% bonus."
-                     : $"📦 {_courierStops.Count} paket yüklendi! Bir bisiklet ya da araca atla ve teslim et — zamanında teslim +%40 bonus.");
-            return _courierStops.Count > 0;
+            string tierName = GigsProgression.ContractTierName(_activeTier);
+            Toast(En ? $"📦 {tierName}: {_courierParcels.Count} parcels loaded! Watch fragile items & delivery windows."
+                     : $"📦 {tierName}: {_courierParcels.Count} paket yüklendi! Kırılgan paketlere ve teslimat süresine dikkat.");
+            return _courierParcels.Count > 0;
         }
 
         private void NextCourierStop(Vector3 from)
         {
-            PaintableHouse h = _courierStops[_courierIndex];
-            Vector3 door = h.FrontDoorWorldPosition;
-            BeginLeg(Stage.Deliver, from, door, 0.16f, 40f);
-            SetTarget(door, $"📦 Paket {_courierIndex + 1}/{_courierStops.Count}", $"📦 Parcel {_courierIndex + 1}/{_courierStops.Count}",
-                "📦 Paketi teslim et", "📦 Deliver the parcel", interactable: true);
+            HideChoices();
+            CourierParcel p = _courierParcels[_courierIndex];
+            Vector3 door = p.House.FrontDoorWorldPosition;
+            BeginLeg(Stage.Deliver, from, door, 0.16f, Mathf.Max(28f, p.TimeWindowSec - _legDistance * 0.16f));
+            _stageDeadline = Time.time + p.TimeWindowSec;
+            string frag = p.IsFragile ? (En ? " [FRAGILE]" : " [KIRILGAN]") : "";
+            string retry = p.WasDeferredRetry ? (En ? " (Retry)" : " (Tekrar)") : "";
+            SetTarget(door,
+                $"📦 Paket {_courierIndex + 1}/{_courierParcels.Count}{frag}{retry}",
+                $"📦 Parcel {_courierIndex + 1}/{_courierParcels.Count}{frag}{retry}",
+                $"📦 Teslim et: {p.ContentsTr} ({p.WeightKg:0.0} kg)",
+                $"📦 Deliver: {p.ContentsEn} ({p.WeightKg:0.0} kg)", interactable: true);
+        }
+
+        /// <summary>Damages fragile parcels currently being carried (triggered by motorbike/car crashes or tests).</summary>
+        public bool ReportCourierImpact(float severity01)
+        {
+            if (Active != Kind.Courier || _courierIndex < 0 || _courierIndex >= _courierParcels.Count) return false;
+            CourierParcel p = _courierParcels[_courierIndex];
+            if (!p.IsFragile || p.IsBroken) return false;
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            float protect = (d != null && d.hasCourierThermalBox) ? 0.60f : 1.0f;
+            float dmg = Mathf.Clamp(22f + Mathf.Clamp01(severity01) * 48f, 20f, 70f) * protect;
+            p.Integrity = Mathf.Max(0f, p.Integrity - dmg);
+            GameFeelAudio.SpawnBurst(PlayerPos + Vector3.up * 1.1f, new Color(0.95f, 0.3f, 0.25f), 10, 0.5f);
+            Toast(p.IsBroken
+                ? (En ? $"💥 Crash shattered fragile parcel ({p.ContentsEn})!" : $"💥 Kaza kırılgan paketi ({p.ContentsTr}) kırdı!")
+                : (En ? $"⚠️ Impact damaged fragile parcel! Integrity {Mathf.RoundToInt(p.Integrity)}%." : $"⚠️ Darbe kırılgan pakete zarar verdi! Sağlamlık %{Mathf.RoundToInt(p.Integrity)}."));
+            return true;
         }
 
         private void DeliverParcel()
         {
-            if (_courierIndex >= _courierStops.Count) return;
-            int basePay = Mathf.Clamp(30 + Mathf.RoundToInt(_legDistance * 0.35f), 35, 110);
+            if (_courierIndex >= _courierParcels.Count) return;
+            CourierParcel p = _courierParcels[_courierIndex];
+
+            if (p.CustomerNotHome)
+            {
+                _stage = Stage.NotHomeChoice;
+                Toast(En ? $"🚪 Customer not home for {p.ContentsEn}! Leave at neighbour (80%) or retry later (+15%)?"
+                         : $"🚪 {p.ContentsTr} için müşteri evde yok! Komşuya mı bırakalım (%80) yoksa sonra tekrar mı deneyelim (+%15)?");
+                ShowChoices(
+                    (En ? "1. Leave at Neighbour (80%)" : "1. Komşuya Bırak (%80)", () => ResolveCourierNotHome(true, out _)),
+                    (En ? "2. Retry Later (+15%)" : "2. Sonra Tekrar Dene (+%15)", () => ResolveCourierNotHome(false, out _))
+                );
+                return;
+            }
+
+            CompleteParcelDelivery(p, leftAtNeighbour: false);
+        }
+
+        public bool ResolveCourierNotHome(bool leaveAtNeighbour, out string feedback)
+        {
+            if (Active != Kind.Courier || _stage != Stage.NotHomeChoice || _courierIndex >= _courierParcels.Count)
+            {
+                feedback = En ? "No not-home parcel awaiting decision." : "Bekleyen evde-yok paketi yok.";
+                return false;
+            }
+            CourierParcel p = _courierParcels[_courierIndex];
+            HideChoices();
+            if (SaveManager.Instance != null) SaveManager.Instance.Data.courierNotHomeResolved++;
+
+            if (leaveAtNeighbour)
+            {
+                p.CustomerNotHome = false;
+                p.DeliveredToNeighbour = true;
+                feedback = En ? "Left parcel safely with the neighbour." : "Paket güvenle komşuya bırakıldı.";
+                CompleteParcelDelivery(p, leftAtNeighbour: true);
+                return true;
+            }
+
+            // Retry later: defer to end of route; customer will be home on second attempt
+            p.CustomerNotHome = false;
+            p.WasDeferredRetry = true;
+            _courierParcels.Add(p);
+            Vector3 from = _targetPos;
+            _courierIndex++;
+            feedback = En ? "Deferred parcel — customer will be home later (+15% bonus)." : "Paket ertelendi — müşteri dönüşte evde olacak (+%15 bonus).";
+            Toast(feedback);
+            NextCourierStop(from);
+            return true;
+        }
+
+        private void CompleteParcelDelivery(CourierParcel p, bool leftAtNeighbour)
+        {
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
             bool onTime = OnTime;
-            if (onTime) basePay = Mathf.RoundToInt(basePay * 1.4f);
-            GameFeelAudio.SpawnBurst(_targetPos + Vector3.up * 1.2f, new Color(1f, 0.7f, 0.2f), 12, 0.7f);
-            PayJob(basePay, onTime ? "Paket zamanında teslim!" : "Paket teslim edildi.", onTime ? "Parcel delivered on time!" : "Parcel delivered.");
-            if (SaveManager.Instance != null) SaveManager.Instance.Data.courierParcelsDelivered++;
+            int weightBonus = Mathf.RoundToInt(p.WeightKg * 2.2f) + (int)p.Size * 8;
+            int basePay = Mathf.Clamp(34 + Mathf.RoundToInt(_legDistance * 0.30f) + weightBonus, 40, 125);
+            if (p.IsFragile && !p.IsDamaged && !p.IsBroken) basePay = Mathf.RoundToInt(basePay * 1.28f);
+            if (onTime) basePay = Mathf.RoundToInt(basePay * 1.25f);
+            else basePay = Mathf.RoundToInt(basePay * 0.78f);
+            if (leftAtNeighbour) basePay = Mathf.RoundToInt(basePay * 0.80f);
+            if (p.WasDeferredRetry) basePay = Mathf.RoundToInt(basePay * 1.15f);
+
+            _courierTotalDeliveries++;
+            if (p.IsBroken)
+            {
+                basePay = 0;
+                Toast(En ? $"💔 {p.ContentsEn} arrived broken — 0 ₺ paid & rating dropped!" : $"💔 {p.ContentsTr} kırık ulaştı — 0 ₺ ödeme ve puan düştü!");
+            }
+            else
+            {
+                if (p.IsDamaged) basePay = Mathf.RoundToInt(basePay * 0.60f);
+                else if (onTime) _courierGoodDeliveries++;
+
+                if (p.IsFragile && !p.IsDamaged && d != null) d.courierFragileDelivered++;
+                GameFeelAudio.SpawnBurst(_targetPos + Vector3.up * 1.2f, new Color(1f, 0.7f, 0.2f), 12, 0.7f);
+                string rTr = p.IsDamaged ? "Paket hasarlı teslim edildi" : (leftAtNeighbour ? "Komşuya teslim edildi" : (onTime ? "Zamanında teslim!" : "Paket teslim edildi"));
+                string rEn = p.IsDamaged ? "Delivered damaged" : (leftAtNeighbour ? "Left at neighbour" : (onTime ? "Delivered on time!" : "Parcel delivered"));
+                PayDispatch(basePay, rTr, rEn, enforceFloor: false, countsAsJob: true);
+            }
+
+            if (d != null) d.courierParcelsDelivered++;
 
             Vector3 from = _targetPos;
             _courierIndex++;
-            if (_courierIndex < _courierStops.Count)
+            if (_courierIndex < _courierParcels.Count)
             {
                 NextCourierStop(from);
                 return;
             }
-            // route bonus, then back to the depot for a new round
-            int bonus = CareerSystem.Pay(CareerSystem.Courier, 25, countsAsJob: false);
-            _runEarned += bonus;
+
+            float routeQ = _courierTotalDeliveries > 0 ? Mathf.Clamp01(_courierGoodDeliveries / (float)_courierTotalDeliveries) : 0.5f;
+            float newRating = GigsProgression.UpdateRating(CareerSystem.Courier, routeQ);
+            int bonus = PayDispatch(30, "Tur bonusu!", "Route bonus!", enforceFloor: _runEarned > 0, countsAsJob: false);
             _stage = Stage.Idle;
             ClearTarget();
-            Toast(En ? $"🏁 Route done! +{bonus} ₺ route bonus. Back to Sultan Kargo for a new round, or end the shift there."
-                     : $"🏁 Tur tamam! +{bonus} ₺ tur bonusu. Yeni tur için Sultan Kargo'ya dön ya da orada vardiyayı bitir.");
+            Toast(En ? $"🏁 Courier route done! +{bonus} ₺ bonus · Total {_runEarned} ₺ · ★{newRating:0.0}"
+                     : $"🏁 Kurye turu tamam! +{bonus} ₺ bonus · Toplam {_runEarned} ₺ · ★{newRating:0.0}");
             EndShift(summary: true);
         }
 
-        // ================================================================= roadside
+        // ================================================================= ROADSIDE
         private bool StartRoadside()
         {
             if (AmbientTrafficManager.Instance == null || AmbientTrafficManager.Instance.DrivableCarPrefab == null) return false;
-            Toast(En ? "🔧 Roadside shift started! Calls will come in — drive to the broken car and fix it. Arrive fast for a bonus."
-                     : "🔧 Yol yardım vardiyası başladı! Çağrı gelecek — arızalı araca git ve tamir et. Hızlı varırsan bonus var.");
+            Toast(En ? "🔧 Roadside shift started! Drive to the breakdown, diagnose the fault, and use the right tool."
+                     : "🔧 Yol yardım vardiyası başladı! Arızalı araca git, teşhis koy ve doğru aletle tamir et.");
             return SpawnBrokenCar();
         }
-
-        private static readonly (string tr, string en)[] Faults =
-        {
-            ("Akü bitmiş", "Dead battery"), ("Lastik patlamış", "Flat tyre"), ("Motor hararet yaptı", "Engine overheated"),
-            ("Marş basmıyor", "Won't start"), ("Kayış koptu", "Snapped belt"), ("Yakıt pompası arızalı", "Fuel pump failure"),
-        };
 
         private bool SpawnBrokenCar()
         {
@@ -609,7 +891,7 @@ namespace OurWorld.World
                 if (i != _lastSpot && d > 45f && d < 320f) candidates.Add(i);
             }
             if (candidates.Count == 0) for (int i = 0; i < RoadsideSpots.Length; i++) if (i != _lastSpot) candidates.Add(i);
-            int spot = candidates[Random.Range(0, candidates.Count)];
+            int spot = candidates[UnityEngine.Random.Range(0, candidates.Count)];
             _lastSpot = spot;
 
             Quaternion rot = Quaternion.Euler(0f, RoadsideSpots[spot].yaw, 0f);
@@ -620,42 +902,129 @@ namespace OurWorld.World
             if (car == null) { Destroy(go); return false; }
             Vector3 clear = SedanVehicleController.FindClearSpot(car, RoadsideSpots[spot].pos, rot);
             go.transform.position = clear + Vector3.up * 0.25f;
-            car.SetFuel(0.3f);
-            // the stranded car is not drivable: its trigger becomes the job's "fix it" point
+            car.SetFuel(0.25f);
             InteractableTrigger carTrig = go.GetComponent<InteractableTrigger>();
             if (carTrig != null) Destroy(carTrig);
             _brokenCar = car;
 
-            var fault = Faults[Random.Range(0, Faults.Length)];
-            _brokenFaultTr = fault.tr;
-            _brokenFaultEn = fault.en;
+            if (ForceNextRoadsideType.HasValue)
+            {
+                _roadsideCallType = ForceNextRoadsideType.Value;
+                ForceNextRoadsideType = null;
+            }
+            else
+            {
+                _roadsideCallType = (RoadsideCallType)UnityEngine.Random.Range(0, GigsDispatchModels.RoadsideDefs.Length);
+            }
+            _roadsideDef = GigsDispatchModels.GetRoadsideDef(_roadsideCallType);
+            _diagnosisWrongCount = 0;
+            _diagnosedAccurately = false;
+            _diagnoseIdleTimer = 0f;
+
             if (_hazardTriangle != null) Destroy(_hazardTriangle);
             _hazardTriangle = Prim(PrimitiveType.Cube, "HazardTriangle", transform, clear - go.transform.forward * 4.5f + Vector3.up * 0.3f,
                 new Vector3(0.6f, 0.55f, 0.06f), _hazardMat, collider: false);
             _hazardTriangle.transform.rotation = rot * Quaternion.Euler(0f, 0f, 45f);
 
             Vector3 side = clear + go.transform.right * 1.6f;
-            BeginLeg(Stage.GoToCar, player, side, 0.14f, 40f);
+            BeginLeg(Stage.GoToCar, player, side, 0.14f, 44f);
             _repairProgress = 0f;
-            SetTarget(side, $"🔧 {fault.tr}", $"🔧 {fault.en}", $"🔧 Arızayı onar ({fault.tr})", $"🔧 Fix it ({fault.en})", interactable: true);
+            SetTarget(side, $"🔧 {_roadsideDef.TitleTr}", $"🔧 {_roadsideDef.TitleEn}",
+                $"🔧 Aracı incele & teşhis et", $"🔧 Inspect & diagnose vehicle", interactable: true);
             RealWorldDetailsSystem.PlayCarAlarmChirp(clear, highTone: true);
-            Toast(En ? $"📞 New call: {fault.en}! Car marked on your map — {Mathf.RoundToInt(_legDistance)} m away."
-                     : $"📞 Yeni çağrı: {fault.tr}! Araç haritanda işaretli — {Mathf.RoundToInt(_legDistance)} m uzakta.");
+            Toast(En ? $"📞 Roadside call ({Mathf.RoundToInt(_legDistance)} m): \"{_roadsideDef.SymptomEn}\""
+                     : $"📞 Yol yardım çağrısı ({Mathf.RoundToInt(_legDistance)} m): \"{_roadsideDef.SymptomTr}\"");
             return true;
         }
 
-        private void BeginRepair()
+        private void BeginDiagnose()
         {
             PlayerModeController mode = Mode;
             if (mode == null) return;
             if (mode.CurrentMode != ControlMode.OnFoot)
             {
-                Toast(En ? "Step out of the vehicle to work on the car." : "Araca bakmak için önce araçtan in.");
+                Toast(En ? "Step out of the vehicle to inspect the car." : "Araca bakmak için önce araçtan in.");
                 return;
             }
+            _stage = Stage.Diagnose;
+            _diagnoseIdleTimer = 0f;
+            _stopTrigger.SetCustomPrompt("🔧 Teşhis seç (HUD 1-4)", "🔧 Pick diagnosis (HUD 1-4)");
+            Toast(En ? $"🔍 Symptom: {_roadsideDef.SymptomEn} Pick the right tool (1-4)!"
+                     : $"🔍 Belirti: {_roadsideDef.SymptomTr} Doğru aleti seç (1-4)!");
+            ShowChoices(
+                (En ? "1. Jack & Spare" : "1. Kriko & Stepne", () => TryDiagnoseRoadside(RoadsideCallType.FlatTyre, out _)),
+                (En ? "2. Jumper Cables" : "2. Takviye Kablosu", () => TryDiagnoseRoadside(RoadsideCallType.DeadBattery, out _)),
+                (En ? "3. Fuel Jerrycan" : "3. Yedek Bidon", () => TryDiagnoseRoadside(RoadsideCallType.OutOfFuel, out _)),
+                (En ? "4. Tow Hook" : "4. Çekici Kancası", () => TryDiagnoseRoadside(RoadsideCallType.TowNeeded, out _))
+            );
+        }
+
+        public bool TryDiagnoseRoadside(RoadsideCallType chosen, out string feedback)
+        {
+            if (Active != Kind.Roadside || _stage != Stage.Diagnose)
+            {
+                feedback = En ? "No breakdown awaiting diagnosis." : "Teşhis bekleyen araç yok.";
+                return false;
+            }
+            if (chosen != _roadsideCallType)
+            {
+                _diagnosisWrongCount++;
+                _stageDeadline -= 4.0f;
+                if (SaveManager.Instance != null) SaveManager.Instance.Data.roadsideWrongDiagnoses++;
+                RoadsideCallDef wrongDef = GigsDispatchModels.GetRoadsideDef(chosen);
+                feedback = En
+                    ? $"❌ Wrong tool ({wrongDef.ToolEn})! Wasted 4s — check the symptom again."
+                    : $"❌ Yanlış alet ({wrongDef.ToolTr})! 4 sn boşa gitti — belirtiye tekrar bak.";
+                Toast(feedback);
+                return false;
+            }
+
+            _diagnosedAccurately = _diagnosisWrongCount == 0;
+            StartRoadsideRepair(_roadsideDef.BaseRepairSeconds);
+            feedback = En
+                ? $"✓ Correct diagnosis ({_roadsideDef.ToolEn})! {_roadsideDef.StepEn}"
+                : $"✓ Doğru teşhis ({_roadsideDef.ToolTr})! {_roadsideDef.StepTr}";
+            Toast(feedback);
+            return true;
+        }
+
+        private void StartRoadsideRepair(float durationSec)
+        {
+            HideChoices();
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            float proMult = (d != null && d.hasRoadsideProKit) ? 0.78f : 1.0f;
+            _repairDuration = Mathf.Max(2.2f, durationSec * proMult);
+            _repairProgress = 0f;
             _stage = Stage.Repairing;
-            _stopTrigger.SetCustomPrompt("🔧 Tamir ediliyor…", "🔧 Repairing…");
-            Toast(En ? "🔧 Repairing — stay next to the car." : "🔧 Tamir başladı — aracın yanında kal.");
+            _stopTrigger.SetCustomPrompt($"🔧 {_roadsideDef.ToolTr}…", $"🔧 {_roadsideDef.ToolEn}…");
+        }
+
+        private void TickDiagnose()
+        {
+            if (_brokenCar == null) { EndShift(summary: true); return; }
+            Keyboard kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.digit1Key.wasPressedThisFrame) TryDiagnoseRoadside(RoadsideCallType.FlatTyre, out _);
+                else if (kb.digit2Key.wasPressedThisFrame) TryDiagnoseRoadside(RoadsideCallType.DeadBattery, out _);
+                else if (kb.digit3Key.wasPressedThisFrame) TryDiagnoseRoadside(RoadsideCallType.OutOfFuel, out _);
+                else if (kb.digit4Key.wasPressedThisFrame) TryDiagnoseRoadside(RoadsideCallType.TowNeeded, out _);
+            }
+
+            // Slow manual inspection fallback when standing next to car without choosing a tool
+            PlayerModeController mode = Mode;
+            bool near = mode != null && mode.CurrentMode == ControlMode.OnFoot &&
+                        Vector3.Distance(PlayerPos, _brokenCar.transform.position) <= RepairRange + 1.2f;
+            if (near && _diagnosisWrongCount == 0)
+            {
+                _diagnoseIdleTimer += Time.deltaTime;
+                if (_diagnoseIdleTimer >= 1.6f)
+                {
+                    _diagnosedAccurately = false;
+                    StartRoadsideRepair(4.2f);
+                    Toast(En ? $"🔧 Slow inspection finished: {_roadsideDef.StepEn}" : $"🔧 Manuel kontrol bitti: {_roadsideDef.StepTr}");
+                }
+            }
         }
 
         private void TickRepair()
@@ -664,7 +1033,7 @@ namespace OurWorld.World
             PlayerModeController mode = Mode;
             bool near = mode != null && mode.CurrentMode == ControlMode.OnFoot &&
                         Vector3.Distance(PlayerPos, _brokenCar.transform.position) <= RepairRange + 1.2f;
-            if (near) _repairProgress += Time.deltaTime / RepairSeconds;
+            if (near) _repairProgress += Time.deltaTime / Mathf.Max(1f, _repairDuration);
             if (Time.time >= _nextSmokeAt)
             {
                 _nextSmokeAt = Time.time + 0.6f;
@@ -673,10 +1042,24 @@ namespace OurWorld.World
             }
             if (_repairProgress < 1f) return;
 
-            bool fast = (_stageDeadline - _stageStartedAt) > 0f && Time.time <= _stageDeadline + RepairSeconds + 3f;
-            int basePay = Mathf.Clamp(90 + Mathf.RoundToInt(_legDistance * 0.3f), 100, 200);
-            if (fast) basePay = Mathf.RoundToInt(basePay * 1.3f);
-            PayJob(basePay, fast ? "Hızlı yol yardımı!" : "Araç tamir edildi.", fast ? "Speedy roadside fix!" : "Car fixed.");
+            bool fast = (_stageDeadline - _stageStartedAt) > 0f && Time.time <= _stageDeadline + _repairDuration + 3f;
+            int basePay = Mathf.Clamp(105 + _roadsideDef.BasePayBonusTl + Mathf.RoundToInt(_legDistance * 0.25f), 110, 240);
+            if (fast) basePay = Mathf.RoundToInt(basePay * 1.20f);
+            if (_diagnosedAccurately) basePay = Mathf.RoundToInt(basePay * 1.15f);
+            if (_diagnosisWrongCount > 0) basePay = Mathf.Max(85, Mathf.RoundToInt(basePay * Mathf.Pow(0.86f, _diagnosisWrongCount)));
+
+            float quality = Mathf.Clamp01((fast ? 0.55f : 0.35f) + (_diagnosedAccurately ? 0.45f : 0.25f) - _diagnosisWrongCount * 0.18f);
+            float newRating = GigsProgression.UpdateRating(CareerSystem.Roadside, quality);
+
+            // Reset per-call run cap budget for multi-call shifts so each call is individually capped 80–450 TL
+            int prevEarned = _runEarned;
+            _runEarned = 0;
+            int paid = PayDispatch(basePay,
+                _diagnosedAccurately ? $"Doğru teşhis & tamir ({_roadsideDef.TitleTr}) ★{newRating:0.0}" : $"Araç tamir edildi ({_roadsideDef.TitleTr})",
+                _diagnosedAccurately ? $"Accurate fix ({_roadsideDef.TitleEn}) ★{newRating:0.0}" : $"Vehicle fixed ({_roadsideDef.TitleEn})",
+                enforceFloor: true, countsAsJob: true);
+            _runEarned = prevEarned + paid;
+
             if (SaveManager.Instance != null) SaveManager.Instance.Data.roadsideCarsFixed++;
             GameFeelAudio.SpawnBurst(_brokenCar.transform.position + Vector3.up * 1.4f, new Color(0.3f, 1f, 0.5f), 16, 0.9f);
 
@@ -686,98 +1069,253 @@ namespace OurWorld.World
             _hazardTriangle = null;
             _stage = Stage.Idle;
             ClearTarget();
-            _nextCallAt = Time.time + Random.Range(6f, 10f);
+            _nextCallAt = Time.time + UnityEngine.Random.Range(6f, 10f);
             Toast(En ? "📞 Waiting for the next call… (end the shift at the Yol Yardım kiosk)" : "📞 Sıradaki çağrı bekleniyor… (vardiyayı Yol Yardım kulübesinde bitir)");
         }
 
-        // ================================================================= moving
+        // ================================================================= MOVING
+        public bool TryBuyMovingDolly(out string feedback)
+        {
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            if (d == null) { feedback = ""; return false; }
+            if (d.hasMovingDolly)
+            {
+                feedback = En ? "You already own a hand dolly." : "Zaten el araban var.";
+                return false;
+            }
+            if (!SaveManager.Instance.TrySpend(GigsProgression.MovingDollyCostTl))
+            {
+                feedback = En ? $"Need {GigsProgression.MovingDollyCostTl} ₺ for a hand dolly." : $"El arabası için {GigsProgression.MovingDollyCostTl} ₺ gerekli.";
+                return false;
+            }
+            d.hasMovingDolly = true;
+            SaveManager.Instance.Save();
+            for (int i = 0; i < _movingItems.Count; i++)
+            {
+                if (_movingItems[i].Kind == MovingItemWeight.Heavy)
+                    _movingItems[i].LoadStepsRequired = 1;
+            }
+            HideChoices();
+            GameFeelAudio.PlayCoinChime();
+            feedback = En ? $"Hand dolly bought (-{GigsProgression.MovingDollyCostTl} ₺)! Heavy items now take 1 trip."
+                          : $"El arabası alındı (-{GigsProgression.MovingDollyCostTl} ₺)! Ağır eşyalar artık tek tur.";
+            Toast(feedback);
+            return true;
+        }
+
+        public bool ReportMovingImpact(float severity01)
+        {
+            if (Active != Kind.Moving) return false;
+            bool brokeAny = false;
+            for (int i = 0; i < _movingItems.Count; i++)
+            {
+                MovingCargoItem it = _movingItems[i];
+                if (it.Kind == MovingItemWeight.Fragile && !it.IsBroken && severity01 >= 0.35f)
+                {
+                    it.IsBroken = true;
+                    brokeAny = true;
+                    if (SaveManager.Instance != null) SaveManager.Instance.Data.movingBrokenItems++;
+                    Toast(En ? $"💥 Rough handling broke fragile cargo: {it.NameEn}!" : $"💥 Sert darbe kırılgan eşyayı kırdı: {it.NameTr}!");
+                    break;
+                }
+            }
+            return brokeAny;
+        }
+
         private bool StartMoving()
         {
             List<PaintableHouse> all = Houses();
             Vector3 depot = DepotPosition(Kind.Moving);
             List<PaintableHouse> fromCands = all.FindAll(h => Vector3.Distance(h.FrontDoorWorldPosition, depot) is > 20f and < 140f);
             if (fromCands.Count == 0) return false;
-            _moveFrom = fromCands[Random.Range(0, fromCands.Count)];
+            _moveFrom = fromCands[UnityEngine.Random.Range(0, fromCands.Count)];
             Vector3 a = _moveFrom.FrontDoorWorldPosition;
             List<PaintableHouse> toCands = all.FindAll(h => h != _moveFrom && Vector3.Distance(h.FrontDoorWorldPosition, a) is > 90f and < 240f);
             if (toCands.Count == 0) toCands = all.FindAll(h => h != _moveFrom && Vector3.Distance(h.FrontDoorWorldPosition, a) > 50f);
             if (toCands.Count == 0) return false;
-            _moveTo = toCands[Random.Range(0, toCands.Count)];
+            _moveTo = toCands[UnityEngine.Random.Range(0, toCands.Count)];
 
-            _boxesLoaded = _boxesUnloaded = 0;
-            _arrivedByCar = false;
-            foreach (GameObject b in _boxes) if (b != null) Destroy(b);
-            _boxes.Clear();
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            bool hasDolly = d != null && d.hasMovingDolly;
+            bool includeHeavy = ForceHeavyAndFragileOnNextMove || (d != null && d.movingJobsDone >= 1);
+            ForceHeavyAndFragileOnNextMove = false;
+
+            for (int i = 0; i < _movingItems.Count; i++)
+                if (_movingItems[i].Visual != null) Destroy(_movingItems[i].Visual);
+            _movingItems.Clear();
+
+            MovingItemWeight[] plan = includeHeavy
+                ? new[] { MovingItemWeight.Heavy, MovingItemWeight.Fragile, MovingItemWeight.Standard }
+                : new[] { MovingItemWeight.Standard, MovingItemWeight.Fragile, MovingItemWeight.Standard };
+
             Vector3 right = Vector3.Cross(Vector3.up, (a - depot).normalized);
-            for (int i = 0; i < MovingBoxes; i++)
+            for (int i = 0; i < MovingItemsCount; i++)
             {
-                Vector3 p = a + right * (1.2f + i * 0.75f) + Vector3.up * 0.3f;
-                _boxes.Add(Prim(PrimitiveType.Cube, $"MovingBox_{i}", transform, p, new Vector3(0.6f, 0.55f, 0.6f), _boxMat, collider: false));
+                MovingCargoItem item = GigsDispatchModels.CreateMovingItem(plan[i], hasDolly);
+                Vector3 scale = item.Kind == MovingItemWeight.Heavy ? new Vector3(0.82f, 0.85f, 0.78f)
+                    : item.Kind == MovingItemWeight.Fragile ? new Vector3(0.54f, 0.52f, 0.54f)
+                    : new Vector3(0.62f, 0.56f, 0.62f);
+                Vector3 p = a + right * (1.2f + i * 0.85f) + Vector3.up * (scale.y * 0.5f);
+                item.Visual = Prim(PrimitiveType.Cube, $"MovingBox_{i}", transform, p, scale, _boxMat, collider: false);
+                _movingItems.Add(item);
             }
-            BeginLeg(Stage.Load, depot, a, 0.2f, 60f);
-            SetTarget(a, "🚚 Koliler", "🚚 Boxes", $"📦 Koliyi yükle (0/{MovingBoxes})", $"📦 Load a box (0/{MovingBoxes})", interactable: true);
-            Toast(En ? "🚚 Moving job! Bring a car to the marked house, load the 3 boxes, then drive them to the new address."
-                     : "🚚 Nakliyat işi! İşaretli eve araçla git, 3 koliyi yükle, sonra yeni adrese götür.");
+
+            _movingLoadIdx = 0;
+            _movingUnloadIdx = 0;
+            _arrivedByCar = false;
+            _lastCargoActionAt = -10f;
+
+            BeginLeg(Stage.Load, depot, a, 0.2f, 65f);
+            UpdateLoadPrompt();
+            if (includeHeavy && !hasDolly)
+            {
+                ShowChoices((En ? $"Buy Hand Dolly ({GigsProgression.MovingDollyCostTl}₺)" : $"El Arabası Al ({GigsProgression.MovingDollyCostTl}₺)",
+                    () => TryBuyMovingDolly(out _)));
+            }
+            Toast(En ? "🚚 Moving job! Heavy items need 2 trips (or a dolly); fragile items break if rushed or crashed."
+                     : "🚚 Nakliyat! Ağır eşyalar 2 tur (veya el arabası) ister; kırılgan eşyalar acelede veya kazada kırılır.");
             return true;
+        }
+
+        private void UpdateLoadPrompt()
+        {
+            if (_movingLoadIdx >= _movingItems.Count) return;
+            MovingCargoItem cur = _movingItems[_movingLoadIdx];
+            string stepTag = cur.LoadStepsRequired > 1 ? $" [{cur.LoadStepsDone}/{cur.LoadStepsRequired}]" : "";
+            SetTarget(_moveFrom.FrontDoorWorldPosition, "🚚 Eşyalar", "🚚 Cargo",
+                $"📦 Yükle ({_movingLoadIdx + 1}/{_movingItems.Count}): {cur.NameTr}{stepTag}",
+                $"📦 Load ({_movingLoadIdx + 1}/{_movingItems.Count}): {cur.NameEn}{stepTag}", interactable: true);
         }
 
         private void LoadBox()
         {
-            if (_boxesLoaded >= MovingBoxes) return;
-            if (Mode != null && Mode.CurrentMode != ControlMode.OnFoot) { Toast(En ? "Step out to load boxes." : "Koli yüklemek için araçtan in."); return; }
-            GameObject b = _boxes.Count > _boxesLoaded ? _boxes[_boxesLoaded] : null;
-            if (b != null) b.SetActive(false);
-            _boxesLoaded++;
-            GameFeelAudio.PlayUiClick();
-            if (_boxesLoaded < MovingBoxes)
+            if (_movingLoadIdx >= _movingItems.Count) return;
+            if (Mode != null && Mode.CurrentMode != ControlMode.OnFoot)
             {
-                _stopTrigger.SetCustomPrompt($"📦 Koliyi yükle ({_boxesLoaded}/{MovingBoxes})", $"📦 Load a box ({_boxesLoaded}/{MovingBoxes})");
+                Toast(En ? "Step out to load cargo." : "Eşya yüklemek için araçtan in.");
                 return;
             }
+            MovingCargoItem cur = _movingItems[_movingLoadIdx];
+            float sinceLast = Time.time - _lastCargoActionAt;
+            _lastCargoActionAt = Time.time;
+
+            if (cur.Kind == MovingItemWeight.Fragile && sinceLast < 0.25f && !cur.IsBroken)
+            {
+                cur.IsBroken = true;
+                if (SaveManager.Instance != null) SaveManager.Instance.Data.movingBrokenItems++;
+                Toast(En ? $"💥 Rushed loading dropped {cur.NameEn} — it broke!" : $"💥 Acele ederken {cur.NameTr} düştü ve kırıldı!");
+            }
+
+            cur.LoadStepsDone++;
+            GameFeelAudio.PlayUiClick();
+            if (cur.LoadStepsDone < cur.LoadStepsRequired)
+            {
+                Toast(En ? $"💪 Heavy item ({cur.NameEn}): trip {cur.LoadStepsDone}/{cur.LoadStepsRequired} — interact again for 2nd lift (or buy a dolly)."
+                         : $"💪 Ağır eşya ({cur.NameTr}): {cur.LoadStepsDone}/{cur.LoadStepsRequired}. tur — 2. parça için tekrar etkileşime geç (veya el arabası al).");
+                UpdateLoadPrompt();
+                return;
+            }
+
+            if (cur.Visual != null) cur.Visual.SetActive(false);
+            _movingLoadIdx++;
+            if (_movingLoadIdx < _movingItems.Count)
+            {
+                UpdateLoadPrompt();
+                return;
+            }
+
+            HideChoices();
             Vector3 b2 = _moveTo.FrontDoorWorldPosition;
-            BeginLeg(Stage.Haul, _moveFrom.FrontDoorWorldPosition, b2, 0.16f, 70f);
-            SetTarget(b2, "🚚 Yeni adres", "🚚 New address", "📦 Kolileri indir", "📦 Unload the boxes", interactable: true);
-            Toast(En ? $"🚚 All boxes loaded! Drive them to the new address ({Mathf.RoundToInt(_legDistance)} m) — boxes travel by car only."
-                     : $"🚚 Koliler yüklendi! Yeni adrese araçla götür ({Mathf.RoundToInt(_legDistance)} m) — koliler sadece araçla taşınır.");
+            BeginLeg(Stage.Haul, _moveFrom.FrontDoorWorldPosition, b2, 0.16f, 75f);
+            SetTarget(b2, "🚚 Yeni adres", "🚚 New address", "📦 Eşyaları indir", "📦 Unload cargo", interactable: true);
+            Toast(En ? $"🚚 All cargo loaded! Drive carefully to the new address ({Mathf.RoundToInt(_legDistance)} m)."
+                     : $"🚚 Tüm eşyalar yüklendi! Yeni adrese dikkatlice sür ({Mathf.RoundToInt(_legDistance)} m).");
         }
 
         private void TryArriveWithBoxes()
         {
             if (!_arrivedByCar)
             {
-                Toast(En ? "The boxes are too heavy to carry — drive here with a car." : "Koliler elde taşınmaz — buraya bir araçla gel.");
+                Toast(En ? "The cargo is too heavy to carry — drive here with a car." : "Eşyalar elde taşınmaz — buraya bir araçla gel.");
                 return;
             }
-            if (Mode != null && Mode.CurrentMode != ControlMode.OnFoot) { Toast(En ? "Step out to unload." : "Kolileri indirmek için araçtan in."); return; }
+            if (Mode != null && Mode.CurrentMode != ControlMode.OnFoot)
+            {
+                Toast(En ? "Step out to unload." : "Eşyaları indirmek için araçtan in.");
+                return;
+            }
             _stage = Stage.Unload;
             UnloadBox();
         }
 
         private void UnloadBox()
         {
-            if (_boxesUnloaded >= MovingBoxes) return;
-            Vector3 door = _moveTo.FrontDoorWorldPosition;
-            Vector3 right = Vector3.Cross(Vector3.up, (door - _moveFrom.FrontDoorWorldPosition).normalized);
-            GameObject b = _boxes.Count > _boxesUnloaded ? _boxes[_boxesUnloaded] : null;
-            if (b != null)
+            if (_movingUnloadIdx >= _movingItems.Count) return;
+            MovingCargoItem cur = _movingItems[_movingUnloadIdx];
+            float sinceLast = Time.time - _lastCargoActionAt;
+            _lastCargoActionAt = Time.time;
+
+            if (cur.Kind == MovingItemWeight.Fragile && sinceLast < 0.25f && !cur.IsBroken)
             {
-                b.transform.position = door + right * (1.2f + _boxesUnloaded * 0.75f) + Vector3.up * 0.3f;
-                b.SetActive(true);
+                cur.IsBroken = true;
+                if (SaveManager.Instance != null) SaveManager.Instance.Data.movingBrokenItems++;
+                Toast(En ? $"💥 Dropped {cur.NameEn} while rushing unload!" : $"💥 Acele indirirken {cur.NameTr} kırıldı!");
             }
-            _boxesUnloaded++;
+
+            cur.UnloadStepsDone++;
             GameFeelAudio.PlayUiClick();
-            if (_boxesUnloaded < MovingBoxes)
+            if (cur.UnloadStepsDone < cur.LoadStepsRequired)
             {
-                _stopTrigger.SetCustomPrompt($"📦 Koliyi indir ({_boxesUnloaded}/{MovingBoxes})", $"📦 Unload a box ({_boxesUnloaded}/{MovingBoxes})");
+                Toast(En ? $"💪 Heavy item ({cur.NameEn}): unload {cur.UnloadStepsDone}/{cur.LoadStepsRequired} — interact again."
+                         : $"💪 Ağır eşya ({cur.NameTr}): indirme {cur.UnloadStepsDone}/{cur.LoadStepsRequired} — tekrar bas.");
+                _stopTrigger.SetCustomPrompt(
+                    $"📦 İndir ({_movingUnloadIdx + 1}/{_movingItems.Count}): {cur.NameTr} [{cur.UnloadStepsDone}/{cur.LoadStepsRequired}]",
+                    $"📦 Unload ({_movingUnloadIdx + 1}/{_movingItems.Count}): {cur.NameEn} [{cur.UnloadStepsDone}/{cur.LoadStepsRequired}]");
                 return;
             }
+
+            Vector3 door = _moveTo.FrontDoorWorldPosition;
+            Vector3 right = Vector3.Cross(Vector3.up, (door - _moveFrom.FrontDoorWorldPosition).normalized);
+            if (cur.Visual != null)
+            {
+                cur.Visual.transform.position = door + right * (1.2f + _movingUnloadIdx * 0.85f) + Vector3.up * 0.3f;
+                cur.Visual.SetActive(true);
+            }
+            _movingUnloadIdx++;
+            if (_movingUnloadIdx < _movingItems.Count)
+            {
+                MovingCargoItem next = _movingItems[_movingUnloadIdx];
+                _stopTrigger.SetCustomPrompt($"📦 İndir ({_movingUnloadIdx + 1}/{_movingItems.Count}): {next.NameTr}",
+                    $"📦 Unload ({_movingUnloadIdx + 1}/{_movingItems.Count}): {next.NameEn}");
+                return;
+            }
+
             bool onTime = OnTime;
-            int basePay = Mathf.Clamp(80 + Mathf.RoundToInt(_legDistance * 0.9f), 150, 320);
-            if (onTime) basePay = Mathf.RoundToInt(basePay * 1.25f);
-            PayJob(basePay, onTime ? "Nakliyat zamanında bitti!" : "Nakliyat tamamlandı.", onTime ? "Move finished on time!" : "Move complete.");
+            int brokenCount = 0;
+            bool hadHeavy = false;
+            for (int i = 0; i < _movingItems.Count; i++)
+            {
+                if (_movingItems[i].IsBroken) brokenCount++;
+                if (_movingItems[i].Kind == MovingItemWeight.Heavy) hadHeavy = true;
+            }
+
+            float customerQuality = Mathf.Clamp01((onTime ? 0.45f : 0.25f) + (brokenCount == 0 ? 0.55f : Mathf.Max(0f, 0.35f - brokenCount * 0.35f)));
+            _lastMovingStars = GigsProgression.UpdateRating(CareerSystem.Moving, customerQuality);
+
+            int basePay = Mathf.Clamp(115 + Mathf.RoundToInt(_legDistance * 0.85f) + (hadHeavy ? 45 : 0), 150, 340);
+            if (onTime) basePay = Mathf.RoundToInt(basePay * 1.18f);
+            if (brokenCount == 0) basePay = Mathf.RoundToInt(basePay * 1.12f);
+            else basePay = Mathf.Max(80, Mathf.RoundToInt(basePay * Mathf.Pow(0.68f, brokenCount)));
+
+            PayDispatch(basePay,
+                brokenCount > 0 ? $"Nakliyat bitti ({brokenCount} kırık) ★{_lastMovingStars:0.0}" : $"Kusursuz nakliyat! ★{_lastMovingStars:0.0}",
+                brokenCount > 0 ? $"Move done ({brokenCount} broken) ★{_lastMovingStars:0.0}" : $"Flawless move! ★{_lastMovingStars:0.0}",
+                enforceFloor: true, countsAsJob: true);
+
             if (SaveManager.Instance != null) SaveManager.Instance.Data.movingJobsDone++;
-            foreach (GameObject box in _boxes) if (box != null) Destroy(box, 4f);
-            _boxes.Clear();
+            for (int i = 0; i < _movingItems.Count; i++)
+                if (_movingItems[i].Visual != null) Destroy(_movingItems[i].Visual, 4f);
+            _movingItems.Clear();
             EndShift(summary: true);
         }
 
@@ -794,25 +1332,40 @@ namespace OurWorld.World
                 return;
             }
 
-            if (Active == Kind.Roadside)
+            EnsureVehicleCollisionHook();
+            if (Active == Kind.Courier)
             {
-                if (_stage == Stage.Repairing) TickRepair();
+                MonitorMotorbikeCrash();
+                if (_stage == Stage.NotHomeChoice)
+                {
+                    Keyboard kb = Keyboard.current;
+                    if (kb != null)
+                    {
+                        if (kb.digit1Key.wasPressedThisFrame) ResolveCourierNotHome(true, out _);
+                        else if (kb.digit2Key.wasPressedThisFrame) ResolveCourierNotHome(false, out _);
+                    }
+                }
+            }
+            else if (Active == Kind.Roadside)
+            {
+                if (_stage == Stage.Diagnose) TickDiagnose();
+                else if (_stage == Stage.Repairing) TickRepair();
                 else if (_stage == Stage.Idle && _nextCallAt > 0f && Time.time >= _nextCallAt)
                 {
                     _nextCallAt = -1f;
                     if (!SpawnBrokenCar()) _nextCallAt = Time.time + 8f;
                 }
             }
-            if (Active == Kind.Moving && _stage == Stage.Haul && !_arrivedByCar && Mode != null && Mode.IsDriving &&
-                Vector3.Distance(PlayerPos, _targetPos) < 16f)
+            else if (Active == Kind.Moving && _stage == Stage.Haul && !_arrivedByCar && Mode != null && Mode.IsDriving &&
+                     Vector3.Distance(PlayerPos, _targetPos) < 16f)
             {
                 _arrivedByCar = true;
-                Toast(En ? "🚚 Arrived! Step out and unload the boxes." : "🚚 Vardın! Araçtan in ve kolileri indir.");
+                Toast(En ? "🚚 Arrived! Step out and unload carefully." : "🚚 Vardın! Araçtan in ve dikkatlice indir.");
             }
 
             if (Time.unscaledTime >= _nextHudRefresh)
             {
-                _nextHudRefresh = Time.unscaledTime + 0.2f;
+                _nextHudRefresh = Time.unscaledTime + 0.25f;
                 RefreshHud();
             }
         }
@@ -820,51 +1373,74 @@ namespace OurWorld.World
         private void RefreshHud()
         {
             if (_hudText == null) return;
-            string career = CareerSystem.Badge(CareerFor(Active));
+            string careerId = CareerFor(Active);
+            string career = CareerSystem.Badge(careerId);
+            float rating = GigsProgression.GetRating(careerId);
             float left = _stageDeadline - Time.time;
             string timer = _stage == Stage.Deliver || _stage == Stage.GoToCar || _stage == Stage.Haul || _stage == Stage.Load
-                ? (left > 0f ? $"⏱ {Mathf.CeilToInt(left)} sn" : (En ? "⏱ late" : "⏱ geç kaldın"))
+                ? (left > 0f ? (En ? $"⏱ {Mathf.CeilToInt(left)} s" : $"⏱ {Mathf.CeilToInt(left)} sn") : (En ? "⏱ late" : "⏱ geç kaldın"))
                 : "";
-            if (En && timer.EndsWith(" sn")) timer = timer.Replace(" sn", " s");
             float dist = Vector3.Distance(PlayerPos, _targetPos);
-            string line1, line2;
+            string line1;
             switch (_stage)
             {
                 case Stage.Deliver:
-                    line1 = En ? $"📦 Parcel {_courierIndex + 1}/{_courierStops.Count} · {Mathf.RoundToInt(dist)} m" : $"📦 Paket {_courierIndex + 1}/{_courierStops.Count} · {Mathf.RoundToInt(dist)} m";
+                    CourierParcel p = ActiveCourierParcel;
+                    string frag = p != null && p.IsFragile ? (En ? $" · Fragile {Mathf.RoundToInt(p.Integrity)}%" : $" · Kırılgan %{Mathf.RoundToInt(p.Integrity)}") : "";
+                    line1 = En
+                        ? $"📦 Parcel {_courierIndex + 1}/{_courierParcels.Count} ({p?.WeightKg:0.0}kg){frag} · {Mathf.RoundToInt(dist)} m"
+                        : $"📦 Paket {_courierIndex + 1}/{_courierParcels.Count} ({p?.WeightKg:0.0}kg){frag} · {Mathf.RoundToInt(dist)} m";
+                    break;
+                case Stage.NotHomeChoice:
+                    line1 = En ? "🚪 Customer not home — choose Neighbour or Retry Later" : "🚪 Müşteri evde yok — Komşuya Bırak veya Sonra Dene";
                     break;
                 case Stage.GoToCar:
-                    line1 = En ? $"🔧 {_brokenFaultEn} · {Mathf.RoundToInt(dist)} m" : $"🔧 {_brokenFaultTr} · {Mathf.RoundToInt(dist)} m";
+                    line1 = En ? $"🔧 {_roadsideDef.TitleEn} · {Mathf.RoundToInt(dist)} m" : $"🔧 {_roadsideDef.TitleTr} · {Mathf.RoundToInt(dist)} m";
+                    break;
+                case Stage.Diagnose:
+                    line1 = En ? $"🔍 {_roadsideDef.SymptomEn}" : $"🔍 {_roadsideDef.SymptomTr}";
                     break;
                 case Stage.Repairing:
-                    line1 = En ? $"🔧 Repairing {Mathf.RoundToInt(Mathf.Clamp01(_repairProgress) * 100f)}%" : $"🔧 Tamir %{Mathf.RoundToInt(Mathf.Clamp01(_repairProgress) * 100f)}";
+                    line1 = En ? $"🔧 {_roadsideDef.ToolEn} {Mathf.RoundToInt(Mathf.Clamp01(_repairProgress) * 100f)}%" : $"🔧 {_roadsideDef.ToolTr} %{Mathf.RoundToInt(Mathf.Clamp01(_repairProgress) * 100f)}";
                     break;
                 case Stage.Load:
-                    line1 = En ? $"🚚 Load boxes {_boxesLoaded}/{MovingBoxes} · {Mathf.RoundToInt(dist)} m" : $"🚚 Koli yükle {_boxesLoaded}/{MovingBoxes} · {Mathf.RoundToInt(dist)} m";
+                    line1 = En ? $"🚚 Load {_movingLoadIdx}/{_movingItems.Count} · {Mathf.RoundToInt(dist)} m" : $"🚚 Yükle {_movingLoadIdx}/{_movingItems.Count} · {Mathf.RoundToInt(dist)} m";
                     break;
                 case Stage.Haul:
-                    line1 = En ? $"🚚 Drive to new address · {Mathf.RoundToInt(dist)} m" : $"🚚 Yeni adrese sür · {Mathf.RoundToInt(dist)} m";
+                    line1 = En ? $"🚚 Drive carefully to new address · {Mathf.RoundToInt(dist)} m" : $"🚚 Yeni adrese dikkatlice sür · {Mathf.RoundToInt(dist)} m";
                     break;
                 case Stage.Unload:
-                    line1 = En ? $"🚚 Unload {_boxesUnloaded}/{MovingBoxes}" : $"🚚 Koli indir {_boxesUnloaded}/{MovingBoxes}";
+                    line1 = En ? $"🚚 Unload {_movingUnloadIdx}/{_movingItems.Count}" : $"🚚 İndir {_movingUnloadIdx}/{_movingItems.Count}";
                     break;
                 default:
                     line1 = En ? "📞 Waiting for the next call…" : "📞 Sıradaki çağrı bekleniyor…";
                     break;
             }
-            line2 = En ? $"{career} · shift {_runEarned} ₺" : $"{career} · vardiya {_runEarned} ₺";
-            _hudText.text = string.IsNullOrEmpty(timer) ? $"{line1}\n{line2}" : $"{line1}  ·  {timer}\n{line2}";
+            string line2 = En ? $"{career} · ★{rating:0.0} · shift {_runEarned} ₺" : $"{career} · ★{rating:0.0} · vardiya {_runEarned} ₺";
+            string combined = string.IsNullOrEmpty(timer) ? $"{line1}\n{line2}" : $"{line1}  ·  {timer}\n{line2}";
+            if (combined != _lastHudText)
+            {
+                _lastHudText = combined;
+                _hudText.text = combined;
+            }
         }
     }
 
     /// <summary>Keeps a world-space label facing the camera.</summary>
     public sealed class DispatchBillboard : MonoBehaviour
     {
+        private Camera _cam;
+        private float _nextCamLookup;
+
         private void LateUpdate()
         {
-            Camera cam = Camera.main;
-            if (cam == null) return;
-            transform.rotation = Quaternion.LookRotation(transform.position - cam.transform.position);
+            if (_cam == null && Time.unscaledTime >= _nextCamLookup)
+            {
+                _cam = Camera.main;
+                _nextCamLookup = Time.unscaledTime + 1.0f;
+            }
+            if (_cam == null) return;
+            transform.rotation = Quaternion.LookRotation(transform.position - _cam.transform.position);
         }
     }
 }

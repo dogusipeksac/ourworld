@@ -372,8 +372,14 @@ namespace OurWorld.World
         public const float RestockSeconds = 90f;
 
         public StreetGigKind Kind { get; private set; }
+        public SimitZoneKind ZoneKind { get; private set; } = SimitZoneKind.PermittedSidewalk;
+        public bool IsPrimeBuskSpot { get; private set; }
+        public int LastPaidTl { get; private set; }
         private float _readyAt;
         private PlayerModeController _player;
+
+        /// <summary>Resets station cooldown (used by automated playtests).</summary>
+        public void ResetCooldownForTest() => _readyAt = 0f;
 
         // Live 3D Simit Stand interactive counter state
         private StreetGigCrowdNpc[] _crowd;
@@ -599,36 +605,70 @@ namespace OurWorld.World
             if (Kind == StreetGigKind.SimitStand) EndSimitShift();
             _readyAt = Time.time + RestockSeconds;
             bool en = LocalizationService.IsEnglish;
-            bool good = earned > 0 && quality >= 0.5f;
+            bool good = earned > 0 && quality >= 0.45f;
             StreetHustleSystem.RegisterGigFinished(Kind, good);
+
+            string careerId = Kind == StreetGigKind.SimitStand ? CareerSystem.Simit : CareerSystem.Busking;
+            int streakDays = GigsProgression.RegisterDailyActivity();
+            float newRating = GigsProgression.UpdateRating(careerId, quality);
+
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            if (d != null)
+            {
+                if (Kind == StreetGigKind.SimitStand) d.simitShiftsDone++;
+                else d.buskingShiftsDone++;
+            }
+
             AnalyticsService.LogEvent("street_gig_finished",
                 ("gig", Kind == StreetGigKind.SimitStand ? "simit_stand" : "busking"),
                 ("earned", earned), ("quality", Mathf.Round(quality * 100f) / 100f),
-                ("hustle_mult", StreetHustleSystem.StreakMultiplier));
+                ("hustle_mult", StreetHustleSystem.StreakMultiplier),
+                ("rating", newRating));
+
             if (earned <= 0)
             {
-                _player?.RaiseStatusMessage(en ? "No earnings this time." : "Bu sefer kazanç yok.");
+                LastPaidTl = 0;
+                _player?.RaiseStatusMessage(en
+                    ? $"No earnings this time. Rating ★{newRating:0.0}."
+                    : $"Bu sefer kazanç yok. Puan ★{newRating:0.0}.");
                 return;
             }
-            earned = CareerSystem.Pay(Kind == StreetGigKind.SimitStand ? CareerSystem.Simit : CareerSystem.Busking, earned);
+
+            float ratingMult = GigsProgression.GetRatingPayMultiplier(careerId);
+            float dailyMult = GigsProgression.GetDailyStreakMultiplier();
+            float contractMult = GigsProgression.GetContractPayMultiplier(GigsProgression.GetUnlockedContractTier(careerId));
+            int desiredFinal = Mathf.RoundToInt(earned * ratingMult * dailyMult * contractMult);
+
+            int paid = GigsProgression.PayCappedViaCareer(careerId, desiredFinal, alreadyEarnedThisRun: 0, enforceCompletedFloor: good, countsAsJob: true);
+            LastPaidTl = paid;
             GameFeelAudio.PlayCoinChime();
-            VisualEffectsManager.SpawnFloatingText(transform.position + Vector3.up * 2.4f, $"+{earned} ₺", new Color(1f, 0.86f, 0.26f), scale: 1.3f, duration: 1.4f);
+            VisualEffectsManager.SpawnFloatingText(transform.position + Vector3.up * 2.4f, $"+{paid} ₺", new Color(1f, 0.86f, 0.26f), scale: 1.3f, duration: 1.4f);
             float next = StreetHustleSystem.StreakMultiplier;
             string streak = next > 1.01f
-                ? (en ? $" Hustle streak x{next:0.00} — switch gigs to grow it!" : $" Hustle serisi x{next:0.00} — farklı işe geç, büyüsün!")
-                : (en ? " Tip: alternate gigs to build a hustle streak." : " İpucu: işleri değiştirerek hustle serisi kur.");
-            _player?.RaiseStatusMessage((en ? $"Shift done: +{earned} ₺." : $"Vardiya bitti: +{earned} ₺.") + streak);
+                ? (en ? $" Hustle x{next:0.00}" : $" Hustle x{next:0.00}")
+                : string.Empty;
+            string dayTag = streakDays > 1 ? (en ? $" · {streakDays}d streak" : $" · {streakDays} gün seri") : string.Empty;
+            _player?.RaiseStatusMessage(en
+                ? $"Shift done: +{paid} ₺ · ★{newRating:0.0}{streak}{dayTag}"
+                : $"Vardiya bitti: +{paid} ₺ · ★{newRating:0.0}{streak}{dayTag}");
         }
     }
 
     /// <summary>Keeps world-space gig signs facing the active camera.</summary>
     public sealed class StreetGigBillboard : MonoBehaviour
     {
+        private Camera _cam;
+        private float _nextCamLookup;
+
         private void LateUpdate()
         {
-            Camera cam = Camera.main;
-            if (cam == null) return;
-            Vector3 d = transform.position - cam.transform.position;
+            if (_cam == null && Time.unscaledTime >= _nextCamLookup)
+            {
+                _cam = Camera.main;
+                _nextCamLookup = Time.unscaledTime + 1.0f;
+            }
+            if (_cam == null) return;
+            Vector3 d = transform.position - _cam.transform.position;
             d.y = 0f;
             if (d.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(d.normalized, Vector3.up);
         }
