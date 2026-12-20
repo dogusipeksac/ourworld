@@ -605,15 +605,12 @@ namespace OurWorld.UI
 
             UpdateStreetPill(playerPos, hasNavTarget, targetPos);
 
-            // Throttle secondary radar blip & GPS segment projections to 20 Hz on Android to cut UGUI dirtying by 66%
-            if (Application.platform == RuntimePlatform.Android)
+            // Throttle secondary radar blip & GPS segment projections to 20 Hz across all platforms to cut UGUI dirtying by 66%
+            if (Time.unscaledTime < _nextBlipRefreshTime)
             {
-                if (Time.unscaledTime < _nextBlipRefreshTime)
-                {
-                    return;
-                }
-                _nextBlipRefreshTime = Time.unscaledTime + 0.05f;
+                return;
             }
+            _nextBlipRefreshTime = Time.unscaledTime + 0.05f;
 
             UpdateGpsRouteLine(playerPos, camYaw, hasNavTarget, targetPos, isAccent);
             UpdateActivityBlips(playerPos, camYaw);

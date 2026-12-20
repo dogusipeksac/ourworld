@@ -251,15 +251,25 @@ namespace OurWorld.World
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null)
             {
-                float maxDist = Application.platform == RuntimePlatform.Android ? 82f : 135f;
+                float maxDist = 80f;
                 Vector3 d = mode.ActiveWorldPosition - transform.position;
                 if (d.x * d.x + d.z * d.z > maxDist * maxDist)
                 {
-                    _isFarCulled = true;
+                    if (!_isFarCulled)
+                    {
+                        _isFarCulled = true;
+                        if (_visualRoot != null && _visualRoot.gameObject.activeSelf)
+                            _visualRoot.gameObject.SetActive(false);
+                    }
                     return;
                 }
             }
-            _isFarCulled = false;
+            if (_isFarCulled)
+            {
+                _isFarCulled = false;
+                if (_visualRoot != null && !_visualRoot.gameObject.activeSelf)
+                    _visualRoot.gameObject.SetActive(true);
+            }
 
             if (_soundCooldown > 0f) _soundCooldown -= dt;
             if (_interactionPauseTimer > 0f) _interactionPauseTimer = Mathf.Max(0f, _interactionPauseTimer - dt);

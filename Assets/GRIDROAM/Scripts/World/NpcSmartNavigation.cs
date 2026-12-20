@@ -29,6 +29,36 @@ namespace OurWorld.World
         private static readonly RaycastHit[] SweepHits = new RaycastHit[12];
         private static readonly float[] WhiskerAngles = { 0f, 28f, -28f, 58f, -58f };
 
+        private struct CachedWhiskerSteer
+        {
+            public Vector3 DesiredDir;
+            public Vector3 BestDir;
+            public float ExpiresAt;
+        }
+
+        private static readonly Dictionary<int, CachedWhiskerSteer> SteerCache = new Dictionary<int, CachedWhiskerSteer>(128);
+        private static readonly Dictionary<int, bool> IgnoredActorColliders = new Dictionary<int, bool>(1024);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            SteerCache.Clear();
+            IgnoredActorColliders.Clear();
+        }
+
+        private static bool IsIgnoredActorCollider(Collider col)
+        {
+            int id = col.GetInstanceID();
+            if (IgnoredActorColliders.TryGetValue(id, out bool ignored)) return ignored;
+            ignored = col.GetComponentInParent<PlayerFootController>() != null ||
+                      col.GetComponentInParent<TownPedestrian>() != null ||
+                      col.GetComponentInParent<LivingNpcColliderBridge>() != null ||
+                      col.GetComponentInParent<MallShopperColliderBridge>() != null;
+            if (IgnoredActorColliders.Count > 4096) IgnoredActorColliders.Clear();
+            IgnoredActorColliders[id] = ignored;
+            return ignored;
+        }
+
         // Authentic covered awnings, canopies, gazebos, porches & shelters across Hamidiye Mahallesi
         private static readonly Vector3[] RainShelterSpots =
         {
@@ -107,25 +137,43 @@ namespace OurWorld.World
             Vector3 pos = self.position;
             Vector3 bestDir = desiredDir;
 
-            // 1. Evaluate 5 fan whiskers (0, +28, -28, +58, -58 deg) at dual height (knee + torso)
-            float centerClearance = EvaluateWhiskerClearance(self, pos, desiredDir, probeDistance, bodyRadius);
-            if (centerClearance < 0.96f)
+            // 1. Time-sliced whisker clearance cache (0.14s per NPC, invalidates immediately on sharp direction change)
+            int selfId = self.GetInstanceID();
+            float now = Time.time;
+            if (SteerCache.TryGetValue(selfId, out CachedWhiskerSteer cached) &&
+                now < cached.ExpiresAt &&
+                Vector3.Dot(cached.DesiredDir, desiredDir) >= 0.90f)
             {
-                float bestScore = centerClearance;
-                for (int w = 1; w < WhiskerAngles.Length; w++)
+                bestDir = cached.BestDir;
+            }
+            else
+            {
+                float centerClearance = EvaluateWhiskerClearance(self, pos, desiredDir, probeDistance, bodyRadius);
+                if (centerClearance < 0.96f)
                 {
-                    Vector3 candDir = Quaternion.Euler(0f, WhiskerAngles[w], 0f) * desiredDir;
-                    float clear = EvaluateWhiskerClearance(self, pos, candDir, probeDistance, bodyRadius);
-                    // Prefer gentle deflection and slight right-hand bias (Turkish sidewalk etiquette)
-                    float anglePenalty = Mathf.Abs(WhiskerAngles[w]) * 0.0042f;
-                    float rightBias = WhiskerAngles[w] > 0f ? 0.03f : 0f;
-                    float score = clear - anglePenalty + rightBias;
-                    if (score > bestScore)
+                    float bestScore = centerClearance;
+                    for (int w = 1; w < WhiskerAngles.Length; w++)
                     {
-                        bestScore = score;
-                        bestDir = candDir;
+                        Vector3 candDir = Quaternion.Euler(0f, WhiskerAngles[w], 0f) * desiredDir;
+                        float clear = EvaluateWhiskerClearance(self, pos, candDir, probeDistance, bodyRadius);
+                        float anglePenalty = Mathf.Abs(WhiskerAngles[w]) * 0.0042f;
+                        float rightBias = WhiskerAngles[w] > 0f ? 0.03f : 0f;
+                        float score = clear - anglePenalty + rightBias;
+                        if (score > bestScore)
+                        {
+                            bestScore = score;
+                            bestDir = candDir;
+                        }
                     }
                 }
+
+                if (SteerCache.Count > 512) SteerCache.Clear();
+                SteerCache[selfId] = new CachedWhiskerSteer
+                {
+                    DesiredDir = desiredDir,
+                    BestDir = bestDir,
+                    ExpiresAt = now + 0.14f + ((selfId & 7) * 0.01f)
+                };
             }
 
             Vector3 steer = bestDir;
@@ -184,27 +232,21 @@ namespace OurWorld.World
             float bodyRadius)
         {
             float worst = 1f;
-            float r = Mathf.Clamp(bodyRadius * 0.85f, 0.14f, 0.34f);
+            float r = Mathf.Clamp(bodyRadius * 0.90f, 0.16f, 0.34f);
 
-            // Check both lower obstacle height (planters, chairs, car bumpers, crates) and torso height (walls, trunks, trucks)
-            for (int h = 0; h < 2; h++)
+            // Single mid-body sphere (Y=0.68 +- 0.27m -> 0.41..0.95m) catches both low planters/bumpers and walls/trunks
+            Vector3 origin = basePos + Vector3.up * 0.68f;
+            int count = Physics.SphereCastNonAlloc(origin, r, dir, SweepHits, probeDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
             {
-                float castY = h == 0 ? 0.44f : 1.08f;
-                Vector3 origin = basePos + Vector3.up * castY;
-                int count = Physics.SphereCastNonAlloc(origin, r, dir, SweepHits, probeDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-                for (int i = 0; i < count; i++)
-                {
-                    RaycastHit hit = SweepHits[i];
-                    if (hit.collider == null) continue;
-                    if (hit.collider.transform.IsChildOf(self)) continue;
-                    if (hit.normal.y > 0.62f) continue; // Ignore walkable ground, ramps & curbs
-                    if (hit.collider.GetComponentInParent<PlayerFootController>() != null) continue;
-                    if (hit.collider.GetComponentInParent<TownPedestrian>() != null) continue;
-                    if (hit.collider.GetComponentInParent<LivingNpcColliderBridge>() != null) continue;
+                RaycastHit hit = SweepHits[i];
+                if (hit.collider == null) continue;
+                if (hit.normal.y > 0.62f) continue; // Ignore walkable ground, ramps & curbs
+                if (hit.collider.transform == self || hit.collider.transform.IsChildOf(self)) continue;
+                if (IsIgnoredActorCollider(hit.collider)) continue;
 
-                    float frac = Mathf.Clamp01(hit.distance / Mathf.Max(0.1f, probeDistance));
-                    if (frac < worst) worst = frac;
-                }
+                float frac = Mathf.Clamp01(hit.distance / Mathf.Max(0.1f, probeDistance));
+                if (frac < worst) worst = frac;
             }
             return worst;
         }
@@ -321,22 +363,19 @@ namespace OurWorld.World
             float bestDist = float.MaxValue;
             bool blocked = false;
 
-            int passes = highY > lowY + 0.15f ? 2 : 1;
+            int passes = highY > lowY + 0.72f ? 2 : 1;
             for (int p = 0; p < passes; p++)
             {
-                float cy = p == 0 ? lowY : highY;
+                float cy = passes == 1 ? (lowY + highY) * 0.5f : (p == 0 ? lowY : highY);
                 Vector3 origin = self.position + Vector3.up * cy;
                 int hitCount = Physics.SphereCastNonAlloc(origin, radius, dir, SweepHits, checkDist, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < hitCount; i++)
                 {
                     RaycastHit h = SweepHits[i];
                     if (h.collider == null) continue;
-                    if (h.collider.transform.IsChildOf(self)) continue;
                     if (h.normal.y > 0.62f) continue; // Ignore walkable floor / curb ramps
-                    if (h.collider.GetComponentInParent<PlayerFootController>() != null) continue;
-                    if (h.collider.GetComponentInParent<TownPedestrian>() != null) continue;
-                    if (h.collider.GetComponentInParent<LivingNpcColliderBridge>() != null) continue;
-                    if (h.collider.GetComponentInParent<MallShopperColliderBridge>() != null) continue;
+                    if (h.collider.transform == self || h.collider.transform.IsChildOf(self)) continue;
+                    if (IsIgnoredActorCollider(h.collider)) continue;
 
                     if (h.distance < bestDist)
                     {

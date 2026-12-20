@@ -150,11 +150,10 @@ namespace OurWorld.World
             _cullTimer -= dt;
             if (_cullTimer <= 0f) { _cullTimer = 0.7f; doCull = true; }
 
-            bool isAnd = Application.platform == RuntimePlatform.Android;
             bool isLow = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
-            float npcCullR = isAnd ? (isLow ? 48f : 62f) : (isLow ? 95f : 135f);
+            float npcCullR = isLow ? 48f : 62f;
             float npcCullSq = npcCullR * npcCullR;
-            int maxActiveIstNpcs = isAnd ? (isLow ? 7 : 11) : 64;
+            int maxActiveIstNpcs = isLow ? 7 : 11;
             int activeIstNpcs = 0;
 
             for (int i = 0; i < _npcs.Count; i++)
@@ -167,7 +166,7 @@ namespace OurWorld.World
                 {
                     n.Root.gameObject.SetActive(active);
                 }
-                if (!active) continue;
+                if (!n.Root.gameObject.activeSelf) continue;
                 activeIstNpcs++;
 
                 n.Phase += dt * n.Speed;
@@ -189,8 +188,8 @@ namespace OurWorld.World
                 }
             }
 
-            // Animate moving Istanbul traffic cars (cull tighter on Android, skip Transform writes when culled!)
-            float carCullR = isAnd ? (isLow ? 135f : 170f) : 220f;
+            // Animate moving island traffic cars (skip Transform writes when culled!)
+            float carCullR = isLow ? 130f : 165f;
             float carCullSq = carCullR * carCullR;
             for (int i = 0; i < _trafficCars.Count; i++)
             {
@@ -202,7 +201,7 @@ namespace OurWorld.World
                 {
                     car.Root.gameObject.SetActive(active);
                 }
-                if (!active) continue;
+                if (!car.Root.gameObject.activeSelf) continue;
 
                 Vector3 seg = car.End - car.Start;
                 float segLen = Mathf.Max(1f, seg.magnitude);
@@ -238,7 +237,7 @@ namespace OurWorld.World
 
             if (doCull)
             {
-                float parkedR = isAnd ? (isLow ? 105f : 135f) : 165f;
+                float parkedR = isLow ? 105f : 140f;
                 float parkedSq = parkedR * parkedR;
                 for (int i = 0; i < _parkedCars.Count; i++)
                 {
@@ -248,7 +247,7 @@ namespace OurWorld.World
                     if (pt.gameObject.activeSelf != show) pt.gameObject.SetActive(show);
                 }
 
-                float shopR = isAnd ? (isLow ? 140f : 185f) : 260f;
+                float shopR = isLow ? 145f : 190f;
                 float shopSq = shopR * shopR;
                 for (int i = 0; i < _culledPropsAndShops.Count; i++)
                 {

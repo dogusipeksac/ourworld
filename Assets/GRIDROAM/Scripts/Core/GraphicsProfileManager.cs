@@ -190,30 +190,28 @@ namespace OurWorld.Core
 
                 bool isMobile = Application.platform == RuntimePlatform.Android ||
                                 Application.platform == RuntimePlatform.IPhonePlayer;
-                if (!isMobile) return;
 
-                // Dynamic Resolution Governor on Android: step renderScale down smoothly before FPS drops
-                if (Application.platform == RuntimePlatform.Android)
+                // Dynamic Resolution Governor across all platforms: step renderScale down smoothly before FPS drops
+                float prevFactor = _dynamicScaleFactor;
+                if (avgMs > 19.5f)
                 {
-                    float prevFactor = _dynamicScaleFactor;
-                    if (avgMs > 19.5f)
-                    {
-                        _dynamicScaleFactor = Mathf.Max(0.82f, _dynamicScaleFactor - (avgMs > 27f ? 0.10f : 0.05f));
-                    }
-                    else if (avgMs < 13.8f && _dynamicScaleFactor < 1.0f)
-                    {
-                        _dynamicScaleFactor = Mathf.Min(1.0f, _dynamicScaleFactor + 0.03f);
-                    }
+                    _dynamicScaleFactor = Mathf.Max(0.80f, _dynamicScaleFactor - (avgMs > 27f ? 0.10f : 0.05f));
+                }
+                else if (avgMs < 13.8f && _dynamicScaleFactor < 1.0f)
+                {
+                    _dynamicScaleFactor = Mathf.Min(1.0f, _dynamicScaleFactor + 0.03f);
+                }
 
-                    if (!Mathf.Approximately(prevFactor, _dynamicScaleFactor))
+                if (!Mathf.Approximately(prevFactor, _dynamicScaleFactor))
+                {
+                    UniversalRenderPipelineAsset urpNow = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+                    if (urpNow != null)
                     {
-                        UniversalRenderPipelineAsset urpNow = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-                        if (urpNow != null)
-                        {
-                            urpNow.renderScale = Mathf.Clamp(_baseTierRenderScale * _dynamicScaleFactor, 0.50f, 1.0f);
-                        }
+                        urpNow.renderScale = Mathf.Clamp(_baseTierRenderScale * _dynamicScaleFactor, 0.50f, 1.0f);
                     }
                 }
+
+                if (!isMobile) return;
 
                 // 60 FPS budget is 16.67 ms; trigger sustained overload above 22 ms and severe above 34 ms
                 bool overloaded = avgMs > 22.0f;
@@ -280,10 +278,10 @@ namespace OurWorld.Core
 
             float effRenderScale = isLow
                 ? (isAndroid ? 0.62f : lowRenderScale)
-                : (isAndroid ? 0.74f : (isIos ? Mathf.Min(mediumRenderScale, 0.90f) : mediumRenderScale));
+                : (isAndroid ? 0.74f : (isIos ? Mathf.Min(mediumRenderScale, 0.88f) : Mathf.Min(mediumRenderScale, 0.92f)));
             float effShadowDist = isLow
                 ? (isAndroid ? 0f : lowShadowDistance)
-                : (isAndroid ? 20f : (isIos ? Mathf.Min(mediumShadowDistance, 36f) : mediumShadowDistance));
+                : (isAndroid ? 20f : (isIos ? Mathf.Min(mediumShadowDistance, 34f) : Mathf.Min(mediumShadowDistance, 40f)));
             _baseTierRenderScale = effRenderScale;
             _dynamicScaleFactor = 1.0f;
 
@@ -302,30 +300,34 @@ namespace OurWorld.Core
             {
                 activeUrp.renderScale = effRenderScale;
                 activeUrp.shadowDistance = effShadowDist;
+                activeUrp.shadowCascadeCount = (isAndroid || isLow) ? 1 : 2;
+                activeUrp.supportsCameraOpaqueTexture = false;
+                activeUrp.supportsCameraDepthTexture = false;
 
                 // Trim heavy GPU features on mobile (especially Android Adreno/Mali GPUs):
-                // MSAA + 2-3 shadow cascades + per-pixel lights cause severe frame drops on Android.
+                // MSAA + 2-3 shadow cascades + per-pixel lights cause severe frame drops on mobile.
                 if (isMobile)
                 {
                     activeUrp.msaaSampleCount = isAndroid ? 1 : (isLow ? 1 : 2);
                     activeUrp.supportsHDR = false;
-                    activeUrp.shadowCascadeCount = (isAndroid || isLow) ? 1 : 2;
-                    activeUrp.maxAdditionalLightsCount = isAndroid ? (isLow ? 0 : 1) : (isLow ? 2 : 4);
-                    activeUrp.supportsCameraOpaqueTexture = false;
-                    activeUrp.supportsCameraDepthTexture = false;
+                    activeUrp.maxAdditionalLightsCount = isAndroid ? (isLow ? 0 : 1) : (isLow ? 2 : 3);
+                }
+                else
+                {
+                    activeUrp.msaaSampleCount = isLow ? 1 : 2;
                 }
             }
 
-            QualitySettings.lodBias = isAndroid ? (isLow ? 0.55f : 0.72f) : (isLow ? 0.70f : 1.0f);
+            QualitySettings.lodBias = isAndroid ? (isLow ? 0.55f : 0.72f) : (isLow ? 0.70f : 0.90f);
             QualitySettings.maximumLODLevel = isLow ? 1 : 0;
+            // 2-bone skinning + callback reuse cuts CPU/GPU character overhead across all platforms
+            QualitySettings.skinWeights = SkinWeights.TwoBones;
+            Physics.reuseCollisionCallbacks = true;
+            Time.maximumDeltaTime = 0.066f;
             if (isMobile)
             {
-                // 2-bone skinning cuts vertex skinning cost in half across neighborhood NPCs
-                QualitySettings.skinWeights = SkinWeights.TwoBones;
-                Physics.reuseCollisionCallbacks = true;
                 QualitySettings.asyncUploadTimeSlice = 2;
                 QualitySettings.asyncUploadBufferSize = 16;
-                Time.maximumDeltaTime = 0.066f;
                 if (isAndroid)
                 {
                     QualitySettings.antiAliasing = 0;
@@ -345,8 +347,8 @@ namespace OurWorld.Core
             if (mainCam != null)
             {
                 float targetFarClip = isMobile
-                    ? (isAndroid ? (isLow ? 170f : 245f) : (isLow ? 280f : 560f))
-                    : 960f;
+                    ? (isAndroid ? (isLow ? 170f : 245f) : (isLow ? 240f : 360f))
+                    : (isLow ? 340f : 480f);
                 mainCam.farClipPlane = targetFarClip;
                 if (isAndroid)
                 {

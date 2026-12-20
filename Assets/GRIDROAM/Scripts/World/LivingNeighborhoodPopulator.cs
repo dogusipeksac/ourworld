@@ -1585,11 +1585,10 @@ namespace OurWorld.World
             float commute = StreetRules.Demand(Role.Commute, hour, wet);
             float walk = StreetRules.Demand(Role.Stroll, hour, wet);
             float activity = Mathf.Max(Mathf.Max(commute, walk), StreetRules.Demand(Role.Shop, hour, wet) * 0.75f);
-            bool isAndroidMob = Application.platform == RuntimePlatform.Android;
             bool isLowMob = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == GraphicsTier.Low;
-            float cullDist = isAndroidMob ? (isLowMob ? 42f : 54f) : (isLowMob ? 62f : 78f);
+            float cullDist = isLowMob ? 46f : 58f;
             float cullDistSq = cullDist * cullDist;
-            int maxActiveNpcs = isAndroidMob ? (isLowMob ? 9 : 14) : 64;
+            int maxActiveNpcs = isLowMob ? 9 : 15;
             int activeNpcCount = 0;
 
             for (int i = 0; i < _npcs.Count; i++)
@@ -1624,9 +1623,9 @@ namespace OurWorld.World
                 if (!npc.Root.activeSelf) npc.Root.SetActive(true);
                 activeNpcCount++;
 
-                // Tier 2 LOD (32-78 m): update only 1/3 of frames (unless actively in combat/fleeing/dodging!)
+                // Tier 2 LOD (24-58 m): update only 1/3 of frames (unless actively in combat/fleeing/dodging!)
                 bool inCombat = npc.IsAirborne || npc.FightTimer > 0f || npc.FleeTimer > 0f || npc.KnockdownTimer > 0f || npc.StumbleVel.sqrMagnitude > 0.01f;
-                bool farLod = !inCombat && npc.SidestepTimer <= 0f && distSq > 32f * 32f;
+                bool farLod = !inCombat && npc.SidestepTimer <= 0f && distSq > 24f * 24f;
                 if (farLod && ((frame + i) % 3 != 0)) continue;
                 float stepDt = farLod ? dt * 3f : dt;
 

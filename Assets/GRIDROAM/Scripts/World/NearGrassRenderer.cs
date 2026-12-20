@@ -27,19 +27,19 @@ namespace OurWorld.World
 
         private const float CellSize = 3.0f;
         private const float InvCellSize = 1.0f / CellSize;
-        private const float ActiveRadius = 36.0f;
+        private const float ActiveRadius = 24.0f;
         private const float ActiveRadiusSq = ActiveRadius * ActiveRadius;
-        private const float RenderCullRadiusSq = 37.5f * 37.5f;
-        private const float EvictRadiusSq = 42.0f * 42.0f;
-        private const float ThinDistanceSq = 28.0f * 28.0f;
-        private const int CellRadius = 12; // 36 m / 3 m
+        private const float RenderCullRadiusSq = 25.5f * 25.5f;
+        private const float EvictRadiusSq = 30.0f * 30.0f;
+        private const float ThinDistanceSq = 16.0f * 16.0f;
+        private const int CellRadius = 8; // 24 m / 3 m
 
-        private const int MaxInstancesPerCell = 10;
-        private const int MaxTotalInstances = 3500;
+        private const int MaxInstancesPerCell = 7;
+        private const int MaxTotalInstances = 1100;
         private const int MaxBatchSize = 1023;
-        private const int MaxNewCellsPerFrame = 20;
-        private const int InitialPoolCapacity = 640;
-        private const float SetupFrameBudgetSeconds = 0.0018f;
+        private const int MaxNewCellsPerFrame = 8;
+        private const int InitialPoolCapacity = 320;
+        private const float SetupFrameBudgetSeconds = 0.0014f;
 
         private sealed class CellData
         {
@@ -228,11 +228,13 @@ namespace OurWorld.World
             _grassMat.SetOverrideTag("RenderType", "TransparentCutout");
             _grassMat.renderQueue = (int)RenderQueue.AlphaTest;
 
+            bool isMobile = Application.platform == RuntimePlatform.Android ||
+                            Application.platform == RuntimePlatform.IPhonePlayer;
             _renderParams = new RenderParams(_grassMat)
             {
                 shadowCastingMode = ShadowCastingMode.Off,
-                receiveShadows = true,
-                worldBounds = new Bounds(Vector3.zero, new Vector3(96f, 40f, 96f))
+                receiveShadows = !isMobile,
+                worldBounds = new Bounds(Vector3.zero, new Vector3(72f, 40f, 72f))
             };
             return true;
         }

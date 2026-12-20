@@ -44,13 +44,166 @@ namespace OurWorld.World
             Instance = this;
         }
 
+        private const float FrameBudgetSeconds = 0.0014f;
+
         private IEnumerator Start()
         {
             // Wait for KuzeyyakaStreetNetworkBuilder, KuzeyyakaDistrictsBuilder, IslandThemeOverhaul,
             // WorldExpansionAndFarmBuilder, and RealisticTreeUpgrader to finish spawning.
             yield return new WaitForSecondsRealtime(4.0f);
-            RunSanitizePass();
+            yield return RunSanitizePassRoutine();
             Destroy(gameObject);
+        }
+
+        private static IEnumerator RunSanitizePassRoutine()
+        {
+            int fixedCols = 0;
+            Collider[] cols = FindObjectsByType<Collider>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            float frameStart = Time.realtimeSinceStartup;
+
+            for (int i = 0; i < cols.Length; i++)
+            {
+                Collider c = cols[i];
+                if (c != null && c.enabled && !c.isTrigger && !(c is TerrainCollider) && !(c is WheelCollider))
+                {
+                    if (c.GetComponentInParent<SedanVehicleController>() == null &&
+                        c.GetComponentInParent<PlayerFootController>() == null &&
+                        c.GetComponentInParent<ProceduralHumanoid>() == null)
+                    {
+                        string n = c.name;
+                        bool isKnownBogus =
+                            n.IndexOf("fire_hydrant_chain", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            n.IndexOf("fire_hydrant_cap", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            (n.Equals("OW_IstanbulLantern", StringComparison.OrdinalIgnoreCase) && c.bounds.size.x > 2.0f) ||
+                            (n.Equals("RodBody", StringComparison.OrdinalIgnoreCase) && c.transform.parent != null && c.transform.parent.name.Contains("OW_FishingRod"));
+
+                        if (isKnownBogus)
+                        {
+                            c.enabled = false;
+                            fixedCols++;
+                        }
+                        else if (c is BoxCollider || c is SphereCollider || c is CapsuleCollider)
+                        {
+                            MeshRenderer mr = c.GetComponent<MeshRenderer>();
+                            if (mr != null && mr.enabled)
+                            {
+                                Vector3 cs = c.bounds.size;
+                                Vector3 rs = mr.bounds.size;
+                                if (cs.x > 1.8f && cs.z > 1.8f && cs.x < 20f && cs.z < 20f &&
+                                    (cs.x > rs.x * 2.6f + 1.2f || cs.z > rs.z * 2.6f + 1.2f))
+                                {
+                                    c.enabled = false;
+                                    fixedCols++;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if ((i & 127) == 127 && Time.realtimeSinceStartup - frameStart >= FrameBudgetSeconds)
+                {
+                    yield return null;
+                    frameStart = Time.realtimeSinceStartup;
+                }
+            }
+
+            KuzeyyakaStreetNetworkBuilder net = KuzeyyakaStreetNetworkBuilder.Instance;
+            var coreRoads = new List<Bounds>(64);
+            Renderer[] rends = FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            frameStart = Time.realtimeSinceStartup;
+            for (int i = 0; i < rends.Length; i++)
+            {
+                Renderer r = rends[i];
+                if (r != null && r.enabled && !(r.transform.root != null && r.transform.root.name == "OurWorld_HamidiyeFullStreetNetwork"))
+                {
+                    string n = r.name.ToLowerInvariant();
+                    bool isRoad = (n.Contains("road") || n.Contains("asphalt") || n.Contains("avenue") || n.Contains("bulvar") || n.Contains("cadde")) &&
+                                  !n.Contains("stripe") && !n.Contains("marking") && !n.Contains("dash") &&
+                                  !n.Contains("curb") && !n.Contains("sidewalk") && !n.Contains("sign") &&
+                                  !n.Contains("lamp") && !n.Contains("parking");
+                    if (isRoad)
+                    {
+                        Bounds b = r.bounds;
+                        if (b.size.y <= 0.6f)
+                        {
+                            float minSide = Mathf.Min(b.size.x, b.size.z);
+                            float maxSide = Mathf.Max(b.size.x, b.size.z);
+                            if (minSide >= 4.0f && minSide <= 28f && maxSide >= 8.0f)
+                            {
+                                coreRoads.Add(b);
+                            }
+                        }
+                    }
+                }
+
+                if ((i & 127) == 127 && Time.realtimeSinceStartup - frameStart >= FrameBudgetSeconds)
+                {
+                    yield return null;
+                    frameStart = Time.realtimeSinceStartup;
+                }
+            }
+
+            var candidates = new List<Transform>(512);
+            var seenTrees = new HashSet<Transform>();
+            Transform[] allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            frameStart = Time.realtimeSinceStartup;
+            for (int i = 0; i < allTransforms.Length; i++)
+            {
+                Transform t = allTransforms[i];
+                if (t != null && t.gameObject.activeInHierarchy && IsTreeOrBushRoot(t) && seenTrees.Add(t))
+                {
+                    candidates.Add(t);
+                }
+                if ((i & 255) == 255 && Time.realtimeSinceStartup - frameStart >= FrameBudgetSeconds)
+                {
+                    yield return null;
+                    frameStart = Time.realtimeSinceStartup;
+                }
+            }
+
+            int movedTrees = 0;
+            int hiddenTrees = 0;
+            frameStart = Time.realtimeSinceStartup;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                Transform tree = candidates[i];
+                if (tree != null && tree.gameObject.activeInHierarchy)
+                {
+                    Vector3 pos = tree.position;
+                    if (IsPointOnAnyRoad(pos.x, pos.z, 0.30f, net, coreRoads, out Vector2 pushDir, out float clearDist))
+                    {
+                        Vector3 tryA = pos + new Vector3(pushDir.x * clearDist, 0f, pushDir.y * clearDist);
+                        Vector3 tryB = pos - new Vector3(pushDir.x * (clearDist + 4f), 0f, pushDir.y * (clearDist + 4f));
+                        if (!IsPointOnAnyRoad(tryA.x, tryA.z, 0.0f, net, coreRoads, out _, out _))
+                        {
+                            tree.position = tryA;
+                            movedTrees++;
+                        }
+                        else if (!IsPointOnAnyRoad(tryB.x, tryB.z, 0.0f, net, coreRoads, out _, out _))
+                        {
+                            tree.position = tryB;
+                            movedTrees++;
+                        }
+                        else
+                        {
+                            tree.gameObject.SetActive(false);
+                            hiddenTrees++;
+                        }
+                    }
+                }
+
+                if ((i & 31) == 31 && Time.realtimeSinceStartup - frameStart >= FrameBudgetSeconds)
+                {
+                    yield return null;
+                    frameStart = Time.realtimeSinceStartup;
+                }
+            }
+
+            LastFixedOversizedColliders = fixedCols;
+            LastMovedRoadTrees = movedTrees;
+            LastHiddenRoadTrees = hiddenTrees;
+
+            Debug.Log($"[RoadSanitizer] Fixed {fixedCols} oversized/phantom prop colliders; cleared {movedTrees + hiddenTrees} trees/bushes from roads (moved={movedTrees}, hidden={hiddenTrees}).");
         }
 
         public static void RunSanitizePass()

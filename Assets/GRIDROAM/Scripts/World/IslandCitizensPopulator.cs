@@ -1345,13 +1345,12 @@ namespace OurWorld.World
             bool en = LocalizationService.IsEnglish;
 
             _lodFrameBucket = (_lodFrameBucket + 1) & 3;
-            bool isAndroidMob = Application.platform == RuntimePlatform.Android;
             bool isLowMob = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
-            float cullR = isAndroidMob ? (isLowMob ? 48f : 62f) : (isLowMob ? 82f : 114f);
-            float nearR = isAndroidMob ? (isLowMob ? 24f : 32f) : 46f;
+            float cullR = isLowMob ? 48f : 62f;
+            float nearR = isLowMob ? 22f : 28f;
             float cullDistSq = cullR * cullR;
             float nearDistSq = nearR * nearR;
-            int maxActive = isAndroidMob ? (isLowMob ? 7 : 12) : 128;
+            int maxActive = isLowMob ? 8 : 13;
             int activeCount = 0;
 
             for (int i = 0; i < _citizens.Count; i++)

@@ -795,6 +795,13 @@ namespace OurWorld.World
 
                 if (!m.IsWarUnit)
                 {
+                    if (dist > 55f)
+                    {
+                        if (m.Root.activeSelf) m.Root.SetActive(false);
+                        continue;
+                    }
+                    if (!m.Root.activeSelf) m.Root.SetActive(true);
+
                     // Gentle patrol loop around their territory totem
                     if (dist < 48f)
                     {

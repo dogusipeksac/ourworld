@@ -556,8 +556,21 @@ namespace OurWorld.World
                     }
                 }
 
-                // Skip far idle crews for mobile CPU savings
-                if (!crew.Hostile && crewDistSq > 56f * 56f) continue;
+                // Deactivate far idle crews for GPU skinning & Animator CPU savings across the island
+                if (!crew.Hostile && crewDistSq > 56f * 56f)
+                {
+                    for (int i = 0; i < crew.Members.Count; i++)
+                    {
+                        CrewMember m = crew.Members[i];
+                        if (m != null && m.Root != null && m.Root.activeSelf) m.Root.SetActive(false);
+                    }
+                    continue;
+                }
+                for (int i = 0; i < crew.Members.Count; i++)
+                {
+                    CrewMember m = crew.Members[i];
+                    if (m != null && m.Root != null && !m.Root.activeSelf) m.Root.SetActive(true);
+                }
 
                 // Pick up to 2 closest living members as active attackers; extra members circle menacingly on flanks!
                 int attackerA = -1, attackerB = -1;

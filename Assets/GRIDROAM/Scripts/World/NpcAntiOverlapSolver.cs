@@ -16,13 +16,21 @@ namespace OurWorld.World
     {
         public static NpcAntiOverlapSolver Instance { get; private set; }
 
-        private const float ActiveRadiusSq = 48f * 48f;
+        private const float ActiveRadiusSq = 32f * 32f;
         private const float MinNpcSeparation = 0.95f;
         private const float FusedDistSq = 0.55f * 0.55f;
         private const float MinPlayerSeparation = 0.65f;
         private const float SameFloorMaxDy = 1.25f;
         private const float MaxSmoothStep = 0.18f;
-        private const float RefreshInterval = 2.5f;
+        private const float RefreshInterval = 5.5f;
+
+        private struct CachedHumClassification
+        {
+            public bool Excluded;
+            public Entry Entry;
+        }
+
+        private readonly Dictionary<int, CachedHumClassification> _humCache = new Dictionary<int, CachedHumClassification>(256);
 
         private struct Entry
         {
@@ -67,15 +75,14 @@ namespace OurWorld.World
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
-            bool isAndroid = Application.platform == RuntimePlatform.Android;
             _refreshTimer -= dt;
             if (_refreshTimer <= 0f)
             {
-                _refreshTimer = isAndroid ? 4.0f : RefreshInterval;
+                _refreshTimer = RefreshInterval;
                 RefreshRegistry();
             }
 
-            if (isAndroid && (Time.frameCount & 1) != 0) return;
+            if ((Time.frameCount & 1) != 0) return;
             SolveNearbyOverlaps();
         }
 
@@ -92,20 +99,36 @@ namespace OurWorld.World
             {
                 ProceduralHumanoid h = allHums[i];
                 if (h == null || h == playerHum) continue;
-                if (IsExcluded(h.transform)) continue;
 
-                // Resolve the true moving root (TownPedestrian owns a child ProceduralHumanoid)
-                TownPedestrian ped = h.GetComponentInParent<TownPedestrian>();
-                Transform tr = ped != null ? ped.transform : h.transform;
-                if (!_seenRoots.Add(tr.GetInstanceID())) continue;
-
-                _all.Add(new Entry
+                int humId = h.GetInstanceID();
+                if (!_humCache.TryGetValue(humId, out CachedHumClassification info))
                 {
-                    Tr = tr,
-                    Rb = tr.GetComponent<Rigidbody>(),
-                    Stationary = IsStationaryNpc(tr),
-                    HasInteraction = tr.GetComponentInChildren<InteractableTrigger>(true) != null
-                });
+                    if (IsExcluded(h.transform))
+                    {
+                        info = new CachedHumClassification { Excluded = true };
+                    }
+                    else
+                    {
+                        TownPedestrian ped = h.GetComponentInParent<TownPedestrian>();
+                        Transform tr = ped != null ? ped.transform : h.transform;
+                        info = new CachedHumClassification
+                        {
+                            Excluded = false,
+                            Entry = new Entry
+                            {
+                                Tr = tr,
+                                Rb = tr.GetComponent<Rigidbody>(),
+                                Stationary = IsStationaryNpc(tr),
+                                HasInteraction = tr.GetComponentInChildren<InteractableTrigger>(true) != null
+                            }
+                        };
+                    }
+                    _humCache[humId] = info;
+                }
+
+                if (info.Excluded || info.Entry.Tr == null) continue;
+                if (!_seenRoots.Add(info.Entry.Tr.GetInstanceID())) continue;
+                _all.Add(info.Entry);
             }
         }
 
@@ -156,7 +179,7 @@ namespace OurWorld.World
             Vector3 playerPos = mode.ActiveWorldPosition;
             bool playerOnFoot = !mode.IsDriving;
 
-            float activeRadSq = Application.platform == RuntimePlatform.Android ? (30f * 30f) : ActiveRadiusSq;
+            float activeRadSq = ActiveRadiusSq;
             _nearby.Clear();
             for (int i = 0; i < _all.Count; i++)
             {

@@ -236,24 +236,32 @@ namespace OurWorld.World
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
-            // Animate waving Turkish flags synced with real wind strength (only active visible districts!)
-            float wind = 0.6f + IslandLivingSoundscape.WindStrength01 * 1.4f;
-            for (int i = 0; i < _flags.Count; i++)
-            {
-                Transform f = _flags[i];
-                if (f == null || !f.gameObject.activeInHierarchy) continue;
-                float sway = Mathf.Sin(Time.time * (2.8f + wind) + i * 1.3f) * (8f * wind);
-                f.localRotation = Quaternion.Euler(0f, sway, Mathf.Sin(Time.time * 4.2f + i) * 3f);
-            }
+            PlayerModeController mode = PlayerModeController.Instance;
+            Vector3 p = mode != null ? mode.ActiveWorldPosition : Vector3.zero;
+            const float propAnimRadiusSq = 90f * 90f;
 
-            // Animate plaza fountain water jets softly (only active visible districts!)
-            for (int i = 0; i < _fountainJets.Count; i++)
+            // Animate waving flags & plaza fountain jets only within 90m of the player (throttled to 30 Hz)
+            if ((Time.frameCount & 1) == 0)
             {
-                Transform j = _fountainJets[i];
-                if (j == null || !j.gameObject.activeInHierarchy) continue;
-                Vector3 sc = j.localScale;
-                sc.y = 1.05f + Mathf.Sin(Time.time * 4.6f + i * 1.1f) * 0.16f;
-                j.localScale = sc;
+                float wind = 0.6f + IslandLivingSoundscape.WindStrength01 * 1.4f;
+                for (int i = 0; i < _flags.Count; i++)
+                {
+                    Transform f = _flags[i];
+                    if (f == null || !f.gameObject.activeInHierarchy) continue;
+                    if ((f.position - p).sqrMagnitude > propAnimRadiusSq) continue;
+                    float sway = Mathf.Sin(Time.time * (2.8f + wind) + i * 1.3f) * (8f * wind);
+                    f.localRotation = Quaternion.Euler(0f, sway, Mathf.Sin(Time.time * 4.2f + i) * 3f);
+                }
+
+                for (int i = 0; i < _fountainJets.Count; i++)
+                {
+                    Transform j = _fountainJets[i];
+                    if (j == null || !j.gameObject.activeInHierarchy) continue;
+                    if ((j.position - p).sqrMagnitude > propAnimRadiusSq) continue;
+                    Vector3 sc = j.localScale;
+                    sc.y = 1.05f + Mathf.Sin(Time.time * 4.6f + i * 1.1f) * 0.16f;
+                    j.localScale = sc;
+                }
             }
 
             // Live GTA/Forza-style Neighborhood Transition Banner Tracker + Per-District Distance Culling
@@ -261,13 +269,10 @@ namespace OurWorld.World
             if (_districtCheckTimer > 0f) return;
             _districtCheckTimer = 0.65f;
 
-            PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return;
-            Vector3 p = mode.ActiveWorldPosition;
 
-            bool isAnd = Application.platform == RuntimePlatform.Android;
             bool isLow = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
-            float distCullR = isAnd ? (isLow ? 185f : 235f) : 350f;
+            float distCullR = isLow ? 185f : 235f;
             float distCullSq = distCullR * distCullR;
             for (int i = 0; i < _culledDistrictRoots.Count; i++)
             {

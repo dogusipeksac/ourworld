@@ -76,7 +76,8 @@ namespace OurWorld.World
         private int _staggeredProbeIdx = -1;
         private float _staggeredProbeTimer;
         private float _lastAppliedWetness = -1f;
-        private float _vehicleRescanTimer = 3.5f;
+        private float _vehicleRescanTimer = 4.5f;
+        private int _vehicleRescansRemaining = 2;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Instance = null;
@@ -113,25 +114,13 @@ namespace OurWorld.World
 
             ApplyUrpLightingAndSsao(isLow || isAndroid);
             EnsureAcesFilmicAndBloomQuality(isLow || isAndroid);
-            if (!isAndroid)
-            {
-                BuildDistrictReflectionProbes(isLow);
-            }
             UpgradeAllVehiclesWithClearcoat();
-            UpgradeScenePlaneTreesToBotanicalAlphaLeaves();
+            yield return UpgradeScenePlaneTreesToBotanicalAlphaLeavesRoutine();
             CollectDistrictWettableMaterials();
 
             if (GraphicsProfileManager.Instance != null)
             {
                 GraphicsProfileManager.Instance.OnTierChanged += HandleTierChanged;
-            }
-
-            // Trigger initial staggered probe capture so frame 1 stays silky smooth
-            if (!isAndroid)
-            {
-                _lastLightingPhase = ComputeLightingPhase();
-                _staggeredProbeIdx = 0;
-                _staggeredProbeTimer = 0.25f;
             }
         }
 
@@ -212,24 +201,9 @@ namespace OurWorld.World
                         if (feat == null) continue;
                         if (feat.GetType().Name != "ScreenSpaceAmbientOcclusion") continue;
 
-                        feat.SetActive(!isLow);
-                        if (!isLow)
-                        {
-                            FieldInfo settingsField = feat.GetType().GetField("m_Settings", BindingFlags.Instance | BindingFlags.NonPublic);
-                            if (settingsField != null)
-                            {
-                                object s = settingsField.GetValue(feat);
-                                if (s != null)
-                                {
-                                    Type st = s.GetType();
-                                    SetMemberFloat(st, s, "Intensity", 0.88f);
-                                    SetMemberFloat(st, s, "Radius", 0.92f);
-                                    SetMemberFloat(st, s, "DirectLightingStrength", 0.34f);
-                                    SetMemberFloat(st, s, "Falloff", 120f);
-                                    settingsField.SetValue(feat, s);
-                                }
-                            }
-                        }
+                        // Keep SSAO disabled across runtime renderers: DepthNormals SSAO forces a second full-scene
+                        // prepass across 13k+ renderers in Forward+, doubling CPU/GPU draw-call work.
+                        feat.SetActive(false);
                         data.SetDirty();
                     }
                 }
@@ -479,8 +453,10 @@ namespace OurWorld.World
                 float curSm = mat.GetFloat(SmoothnessId);
                 if (curSm < 0.80f) mat.SetFloat(SmoothnessId, 0.84f);
             }
-            // Skip dual-lobe _CLEARCOAT BRDF shader variant on Android mobile GPUs (single-lobe metallic/gloss is 2x faster!)
-            if (Application.platform != RuntimePlatform.Android)
+            // Skip dual-lobe _CLEARCOAT BRDF shader variant on mobile GPUs (single-lobe metallic/gloss is 2x faster!)
+            bool isMobile = Application.platform == RuntimePlatform.Android ||
+                            Application.platform == RuntimePlatform.IPhonePlayer;
+            if (!isMobile)
             {
                 if (mat.HasProperty(ClearCoatId)) mat.SetFloat(ClearCoatId, 1.0f);
                 if (mat.HasProperty(ClearCoatMaskId)) mat.SetFloat(ClearCoatMaskId, 0.94f);
@@ -526,16 +502,17 @@ namespace OurWorld.World
         // =====================================================================
         // 4B. SCENE-WIDE BOTANICAL ALPHA-CUTOUT FOLIAGE UPGRADE (Tree_PlaneTree)
         // =====================================================================
-        private static void UpgradeScenePlaneTreesToBotanicalAlphaLeaves()
+        private static IEnumerator UpgradeScenePlaneTreesToBotanicalAlphaLeavesRoutine()
         {
             Material leafA = OurWorldModelLibrary.GetFoliagePlaneMaterial(altTint: false);
             Material leafB = OurWorldModelLibrary.GetFoliagePlaneMaterial(altTint: true);
             Material bark = OurWorldModelLibrary.GetBarkTreeMaterial();
-            if (leafA == null || leafB == null) return;
+            if (leafA == null || leafB == null) yield break;
 
             MeshRenderer[] rends = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude);
             for (int i = 0; i < rends.Length; i++)
             {
+                if ((i & 1023) == 1023) yield return null;
                 MeshRenderer mr = rends[i];
                 if (mr == null) continue;
                 string n = mr.gameObject.name;
@@ -624,15 +601,19 @@ namespace OurWorld.World
             bool isLow = GraphicsProfileManager.Instance != null &&
                          GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
 
-            // 1. Periodically catch newly bought Oto Galeri vehicles for Clearcoat upgrade
-            _vehicleRescanTimer -= dt;
-            if (_vehicleRescanTimer <= 0f)
+            // 1. Bounded startup catch-up for late-spawned dealership/gallery vehicles (no infinite scene scans!)
+            if (_vehicleRescansRemaining > 0)
             {
-                _vehicleRescanTimer = isAndroid ? 22.0f : 6.0f;
-                UpgradeAllVehiclesWithClearcoat();
+                _vehicleRescanTimer -= dt;
+                if (_vehicleRescanTimer <= 0f)
+                {
+                    _vehicleRescansRemaining--;
+                    _vehicleRescanTimer = 12.0f;
+                    UpgradeAllVehiclesWithClearcoat();
+                }
             }
 
-            // 2. Sync rain wetness sheen across all 6 new Sultanbeyli districts
+            // 2. Sync rain wetness sheen across all 6 districts (zero work when dry & unchanged)
             float wet = NeighborhoodWeatherSystem.Instance != null ? NeighborhoodWeatherSystem.Instance.Wetness01 : 0f;
             if (Mathf.Abs(wet - _lastAppliedWetness) >= 0.025f && _districtWetMats.Count > 0)
             {
@@ -648,54 +629,6 @@ namespace OurWorld.World
                     if (entry.Mat.HasProperty(SmoothnessId))
                     {
                         entry.Mat.SetFloat(SmoothnessId, Mathf.Lerp(entry.DrySmoothness, entry.WetSmoothness, wet));
-                    }
-                }
-            }
-
-            if (isLow || isAndroid) return;
-
-            // 3. Re-render landmark reflection probes staggered across frames only when time-of-day phase shifts!
-            int phase = ComputeLightingPhase();
-            if (phase != _lastLightingPhase)
-            {
-                _lastLightingPhase = phase;
-                _staggeredProbeIdx = 0;
-                _staggeredProbeTimer = 0.25f;
-            }
-
-            if (_staggeredProbeIdx >= 0 && _staggeredProbeIdx < _landmarkProbes.Count)
-            {
-                _staggeredProbeTimer -= dt;
-                if (_staggeredProbeTimer <= 0f)
-                {
-                    ReflectionProbe rp = _landmarkProbes[_staggeredProbeIdx];
-                    if (rp != null && rp.enabled)
-                    {
-                        rp.intensity = phase == 3 ? 1.32f : (phase == 0 ? 0.96f : 1.18f) + wet * 0.18f;
-                        rp.RenderProbe();
-                    }
-                    _staggeredProbeIdx++;
-                    _staggeredProbeTimer = 0.65f;
-                    if (_staggeredProbeIdx >= _landmarkProbes.Count) _staggeredProbeIdx = -1;
-                }
-            }
-
-            // 4. Update dynamic Player-Car Clearcoat Reflection Probe when moving across blocks (zero per-frame cost!)
-            if (_dynamicCarProbe != null && _dynamicCarProbe.enabled)
-            {
-                _dynamicProbeCooldown -= dt;
-                PlayerModeController mode = PlayerModeController.Instance;
-                if (_dynamicProbeCooldown <= 0f && mode != null && !mode.IsModalLocked)
-                {
-                    Vector3 targetPos = mode.ActiveWorldPosition + Vector3.up * 2.4f;
-                    float movedSq = (targetPos - _lastDynamicProbePos).sqrMagnitude;
-                    if (movedSq >= 28f * 28f || _lastDynamicProbePos.x > 5000f)
-                    {
-                        _lastDynamicProbePos = targetPos;
-                        _dynamicCarProbe.transform.position = targetPos;
-                        _dynamicCarProbe.intensity = (phase == 3 ? 1.38f : (phase == 0 ? 1.05f : 1.26f)) + wet * 0.22f;
-                        _dynamicCarProbe.RenderProbe();
-                        _dynamicProbeCooldown = mode.IsDriving ? 3.5f : 7.5f;
                     }
                 }
             }

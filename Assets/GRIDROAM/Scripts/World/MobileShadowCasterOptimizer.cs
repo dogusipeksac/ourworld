@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using OurWorld.Player;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -15,7 +16,8 @@ namespace OurWorld.World
     {
         public const float SmallObjectMaxSize = 1.45f;
         public const float FlatObjectMaxHeight = 0.22f;
-        public const float RunDelaySec = 5f;
+        public const float EarlyRunDelaySec = 1.25f;
+        public const float RunDelaySec = 5.25f;
 
         public static int LastDisabledCount { get; private set; }
         public static int LastCheckedCount { get; private set; }
@@ -37,16 +39,39 @@ namespace OurWorld.World
 
         private IEnumerator Start()
         {
-            yield return new WaitForSecondsRealtime(RunDelaySec);
-            // Spread over frames (~13k renderers, parent walks) so the pass never shows up as a hitch.
+            HashSet<int> visited = new HashSet<int>(16384);
+
+            // First pass right after core town & districts spawn so early gameplay frames don't pay 9.5k shadow casters
+            yield return new WaitForSecondsRealtime(EarlyRunDelaySec);
+            int totalDisabled = 0;
+            int totalChecked = 0;
             MeshRenderer[] renderers = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude);
-            int disabled = 0;
             for (int i = 0; i < renderers.Length; i++)
             {
-                if (TryDisable(renderers[i])) disabled++;
-                if (i % 1500 == 1499) yield return null;
+                MeshRenderer mr = renderers[i];
+                if (mr != null && visited.Add(mr.GetInstanceID()))
+                {
+                    totalChecked++;
+                    if (TryDisable(mr)) totalDisabled++;
+                }
+                if (i % 1200 == 1199) yield return null;
             }
-            Report(disabled, renderers.Length);
+
+            // Second catch-up pass for late-dressed trees, facades, and interior props
+            yield return new WaitForSecondsRealtime(RunDelaySec - EarlyRunDelaySec);
+            renderers = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                MeshRenderer mr = renderers[i];
+                if (mr != null && visited.Add(mr.GetInstanceID()))
+                {
+                    totalChecked++;
+                    if (TryDisable(mr)) totalDisabled++;
+                }
+                if (i % 1200 == 1199) yield return null;
+            }
+
+            Report(totalDisabled, totalChecked);
             Destroy(gameObject);
         }
 
@@ -73,8 +98,9 @@ namespace OurWorld.World
             bool isAndroid = Application.platform == RuntimePlatform.Android;
             Vector3 sz = r.bounds.size;
             float maxDim = Mathf.Max(sz.x, Mathf.Max(sz.y, sz.z));
-            float sizeCutoff = isAndroid ? 2.65f : SmallObjectMaxSize;
-            bool smallOrFlat = maxDim < sizeCutoff || sz.y < FlatObjectMaxHeight || IsGroundOrFlatSurfaceByName(r.name);
+            float sizeCutoff = isAndroid ? 2.65f : 2.35f;
+            bool isFlatGround = IsGroundOrFlatSurfaceByName(r.name);
+            bool smallOrFlat = maxDim < sizeCutoff || sz.y < FlatObjectMaxHeight || isFlatGround;
             if (!smallOrFlat) return false;
             if (IsDynamicOrCharacter(r.transform)) return false;
 
@@ -84,14 +110,11 @@ namespace OurWorld.World
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 changed = true;
             }
-            if (isAndroid)
+            r.lightProbeUsage = LightProbeUsage.Off;
+            r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            if (maxDim < 1.55f && !isFlatGround)
             {
-                r.lightProbeUsage = LightProbeUsage.Off;
-                r.reflectionProbeUsage = ReflectionProbeUsage.Off;
-                if (maxDim < 1.6f && !IsGroundOrFlatSurfaceByName(r.name))
-                {
-                    r.receiveShadows = false;
-                }
+                r.receiveShadows = false;
             }
             return changed;
         }

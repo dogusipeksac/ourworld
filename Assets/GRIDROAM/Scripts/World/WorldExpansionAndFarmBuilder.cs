@@ -237,8 +237,8 @@ namespace OurWorld.World
                 : Vector3.zero;
             bool isAnd = Application.platform == RuntimePlatform.Android;
 
-            // Distance-cull East Aydos Farm Valley on Android when player is > 205m away
-            if (isAnd && _farmRoot != null)
+            // Distance-cull East Farm Valley across all platforms when player is > 210m away
+            if (_farmRoot != null)
             {
                 _zoneCullTimer -= dt;
                 if (_zoneCullTimer <= 0f)
@@ -246,7 +246,7 @@ namespace OurWorld.World
                     _zoneCullTimer = 0.75f;
                     float dxF = playerPos.x - 182f;
                     float dzF = playerPos.z - (-4f);
-                    bool showFarm = (dxF * dxF + dzF * dzF) <= 205f * 205f;
+                    bool showFarm = (dxF * dxF + dzF * dzF) <= 210f * 210f;
                     if (_farmRoot.gameObject.activeSelf != showFarm)
                     {
                         _farmRoot.gameObject.SetActive(showFarm);
@@ -256,11 +256,11 @@ namespace OurWorld.World
 
             float lakeDx = playerPos.x - (-192f);
             float lakeDz = playerPos.z;
-            bool nearLake = (lakeDx * lakeDx + lakeDz * lakeDz) <= (isAnd ? 95f * 95f : 160f * 160f);
+            bool nearLake = (lakeDx * lakeDx + lakeDz * lakeDz) <= (isAnd ? 90f * 90f : 115f * 115f);
 
             float farmDx = playerPos.x - 182f;
             float farmDz = playerPos.z - (-6f);
-            bool nearFarm = (farmDx * farmDx + farmDz * farmDz) <= (isAnd ? 110f * 110f : 185f * 185f);
+            bool nearFarm = (farmDx * farmDx + farmDz * farmDz) <= (isAnd ? 105f * 105f : 135f * 135f);
 
             if (nearFarm && _windmillBlades != null)
             {

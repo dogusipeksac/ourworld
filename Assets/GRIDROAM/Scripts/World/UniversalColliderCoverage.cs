@@ -22,11 +22,18 @@ namespace OurWorld.World
     {
         public static UniversalColliderCoverage Instance { get; private set; }
 
-        private const float FrameBudgetSeconds = 0.003f;
+        private const float FrameBudgetSeconds = 0.0014f;
         private const float MinSolidSize = 0.25f;     // smaller than this: not an obstacle (bulbs, cups, wires)
         private const float FlatOverlayHeight = 0.12f; // thinner than this: ground overlay (roads, decals, markings)
         private const int MaxMeshColliderTriangles = 60000;
         private const float BigObjectSize = 6f;
+
+        private static readonly string[] SlopedOrCurvedMeshKeywords =
+        {
+            "ramp", "stair", "merdiven", "step", "slope", "hill", "terrain", "ground",
+            "bridge", "kopru", "roof", "cati", "dome", "kubbe", "hull", "boat", "ferry",
+            "vapur", "rock", "cliff", "shore", "beach", "island", "tunnel", "arch", "kemer"
+        };
 
         private static readonly float[] SweepDelays = { 0.25f, 3f, 12f };
         private static readonly Collider[] OverlapBuf = new Collider[16];
@@ -209,6 +216,28 @@ namespace OurWorld.World
             if (IsCoveredByParentCollider(go.transform, wb))
             {
                 _skippedCovered++;
+                return;
+            }
+
+            // Fast analytical BoxCollider path for Unity primitives ("Cube", 24 verts) and compact rectangular props:
+            // avoids cooking 1,300+ triangle BVH MeshColliders at runtime and speeds up PhysX SphereCasts 5-10x!
+            bool isExactUnitCube = string.Equals(mesh.name, "Cube", StringComparison.Ordinal);
+            bool isCompactBoxCandidate = !isExactUnitCube &&
+                                         maxDim < 3.4f &&
+                                         mesh.vertexCount <= 36 &&
+                                         !ContainsAny(n, SlopedOrCurvedMeshKeywords) &&
+                                         !BlocksADoor(wb);
+            if (isExactUnitCube || isCompactBoxCandidate)
+            {
+                Bounds cubeLb = mesh.bounds;
+                BoxCollider fastBc = go.AddComponent<BoxCollider>();
+                fastBc.center = cubeLb.center;
+                float inset = isExactUnitCube ? 1.0f : 0.94f;
+                fastBc.size = new Vector3(
+                    Mathf.Max(cubeLb.size.x * inset, 0.05f),
+                    Mathf.Max(cubeLb.size.y, 0.05f),
+                    Mathf.Max(cubeLb.size.z * inset, 0.05f));
+                _boxColliders++;
                 return;
             }
 

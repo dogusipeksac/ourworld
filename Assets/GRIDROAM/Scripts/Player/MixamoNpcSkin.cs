@@ -387,6 +387,31 @@ namespace OurWorld.Player
             return null;
         }
 
+        public void SetFarDormant(bool dormant)
+        {
+            if (dormant)
+            {
+                if (_skinRenderers != null)
+                {
+                    for (int i = 0; i < _skinRenderers.Length; i++)
+                        if (_skinRenderers[i] != null) _skinRenderers[i].enabled = false;
+                }
+                if (_bodyRenderers != null)
+                {
+                    for (int i = 0; i < _bodyRenderers.Length; i++)
+                        if (_bodyRenderers[i] != null) _bodyRenderers[i].enabled = false;
+                }
+                if (_anim != null) _anim.enabled = false;
+                if (_retargeter != null) _retargeter.enabled = false;
+                enabled = false;
+            }
+            else
+            {
+                enabled = true;
+                ApplyVisibility(true, force: true);
+            }
+        }
+
         private void ApplyVisibility(bool showSkin, bool force = false)
         {
             if (!force && showSkin == _showingSkin) return;
@@ -418,13 +443,13 @@ namespace OurWorld.Player
             }
 
             if (!_showingSkin) ApplyVisibility(true);
-            else if (_bodyRenderers != null && _bodyRenderers.Length > 0 && _bodyRenderers[0] != null && _bodyRenderers[0].enabled)
+            else if (Time.time - _spawnTime < 2.5f && _bodyRenderers != null && _bodyRenderers.Length > 0 && _bodyRenderers[0] != null && _bodyRenderers[0].enabled)
             {
-                // Guard against any external script re-enabling hidden procedural body capsules over the Mixamo mesh!
+                // Guard against any external script re-enabling hidden procedural body capsules during spawn setup!
                 ApplyVisibility(true, force: true);
             }
 
-            // Distance-throttle Animator evaluation (42m/52m on Android, 72m elsewhere) while keeping the Mixamo mesh visible!
+            // Distance-throttle Animator evaluation across all platforms while keeping the Mixamo mesh visible!
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null)
             {
@@ -432,10 +457,9 @@ namespace OurWorld.Player
                 Vector3 mp = transform.position;
                 float dx = mp.x - fp.x;
                 float dz = mp.z - fp.z;
-                bool isAnd = Application.platform == RuntimePlatform.Android;
                 bool isLow = OurWorld.Core.GraphicsProfileManager.Instance != null &&
                              OurWorld.Core.GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
-                float animR = isAnd ? (isLow ? 42f : 52f) : (isLow ? 56f : 72f);
+                float animR = isLow ? 34f : 44f;
                 bool near = (dx * dx + dz * dz) <= (animR * animR);
                 if (_anim.enabled != near) _anim.enabled = near;
                 if (_retargeter != null && _retargeter.enabled != near) _retargeter.enabled = near;
