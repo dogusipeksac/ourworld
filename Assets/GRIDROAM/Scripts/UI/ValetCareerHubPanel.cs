@@ -222,8 +222,8 @@ namespace OurWorld.UI
             _moneyText.text = $"{money} ₺";
 
             _statsCardText.text = en
-                ? $"🚗 Cars Delivered: {(d != null ? d.valetTotalDelivered : 0)}   ·   ⭐ 5-Star Perfect Parks: {(d != null ? d.valetPerfectParks : 0)}\n💰 Total Valet Earnings: {(d != null ? d.valetTotalEarnings : 0)} ₺\nPark customer cars cleanly at Kuzey Plaza AVM without scratches for huge VIP tips!"
-                : $"🚗 Teslim Edilen Araç: {(d != null ? d.valetTotalDelivered : 0)}   ·   ⭐ 5 Yıldızlı Kusursuz Park: {(d != null ? d.valetPerfectParks : 0)}\n💰 Toplam Vale Kazancı: {(d != null ? d.valetTotalEarnings : 0)} ₺\nKuzey Plaza AVM girişinden müşteri araçlarını çiziksiz ve nizami park ederek yüksek VIP bahşişleri topla!";
+                ? $"🚗 Rating ★{(d != null ? d.transportValetRating : 4f):0.0} · Cars Delivered: {(d != null ? d.valetTotalDelivered : 0)}   ·   ⭐ 5-Star Perfect Parks: {(d != null ? d.valetPerfectParks : 0)}\n💰 Total Valet Earnings: {(d != null ? d.valetTotalEarnings : 0)} ₺\nPark customer cars cleanly at Kuzey Plaza AVM without scratches for huge VIP tips!"
+                : $"🚗 Puan ★{(d != null ? d.transportValetRating : 4f):0.0} · Teslim Edilen Araç: {(d != null ? d.valetTotalDelivered : 0)}   ·   ⭐ 5 Yıldızlı Kusursuz Park: {(d != null ? d.valetPerfectParks : 0)}\n💰 Toplam Vale Kazancı: {(d != null ? d.valetTotalEarnings : 0)} ₺\nKuzey Plaza AVM girişinden müşteri araçlarını çiziksiz ve nizami park ederek yüksek VIP bahşişleri topla!";
 
             bool s0 = d != null && d.hasValetParkSensor;
             bool s1 = d != null && d.hasValetVipRadio;

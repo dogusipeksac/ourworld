@@ -1172,8 +1172,12 @@ namespace OurWorld.Jobs
                             finalFare = Mathf.Max(6, Mathf.RoundToInt(baseFare * mult));
                         }
 
+                        var taxiSystem = OurWorld.World.IslandTaxiSystem.Instance;
+                        if (taxiSystem != null && taxiSystem.Meter.Active)
+                            finalFare = taxiSystem.QuoteCompletedFare();
                         finalFare = Mathf.RoundToInt(finalFare * NeighborhoodReputation.GetJobRewardMultiplier());
                         finalFare = AwardSideJobCashCapped(JobType.Taxi, finalFare);
+                        string taxiShiftSummary = taxiSystem != null && taxiSystem.Meter.Active ? taxiSystem.CompleteMeter(finalFare) : string.Empty;
 
                         if (SaveManager.Instance != null)
                         {
@@ -1208,7 +1212,7 @@ namespace OurWorld.Jobs
                         string fareFmt = _taxiHardCollisions == 0
                             ? LocalizationService.Tr("job.taxi.done_bonus", "Yolcu indirildi! Temiz sürüş bonusu ile +{0} ₺")
                             : LocalizationService.Tr("job.taxi.done", "Yolcu indirildi! +{0} ₺");
-                        NotifyToast(string.Format(fareFmt, finalFare));
+                        NotifyToast(string.IsNullOrEmpty(taxiShiftSummary) ? string.Format(fareFmt, finalFare) : taxiShiftSummary);
                         FinishActiveJobCleanly(keepPassengerBrief: true);
                     }
                 }
@@ -1286,6 +1290,7 @@ namespace OurWorld.Jobs
             }
 
             _taxiPassengerAboard = true;
+            if (car != null) OurWorld.World.IslandTaxiSystem.Instance?.BeginMeter(car, _taxiCurrentDest.WorldPos);
             _taxiBoardingBusy = false;
             _taxiBoardRoutine = null;
             _taxiHardCollisions = 0;
@@ -1783,6 +1788,9 @@ namespace OurWorld.Jobs
                         string fmt = LocalizationService.Tr("job.hud.taxi_dropoff", "İŞ: Taksi — Yolcuyu {0} noktasına bırak");
                         string comfortTag = en ? $" [Comfort {_taxiComfortPct}%]" : $" [Konfor %{_taxiComfortPct}]";
                         _currentJobHudText = string.Format(fmt, dest) + comfortTag;
+                        var meterSys = OurWorld.World.IslandTaxiSystem.Instance;
+                        if (meterSys != null && meterSys.Meter.Active && !string.IsNullOrEmpty(meterSys.MeterText))
+                            _currentJobHudText += "\n" + meterSys.MeterText;
                     }
                     break;
                 }

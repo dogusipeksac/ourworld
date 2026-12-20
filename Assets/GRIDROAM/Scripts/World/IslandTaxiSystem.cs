@@ -55,6 +55,73 @@ namespace OurWorld.World
         private Material _taxiGlowMat;
         private bool _subscribed;
 
+        public TransportShift Meter { get; } = new TransportShift();
+        private float _fareHour, _expectedKm;
+        private SedanVehicleController _meterVehicle;
+        private int _customerTier;
+        private string _meterText = "";
+        private float _nextMeterRefresh;
+        private int _shownFare = -1, _shownRating = -1;
+        public string MeterText => _meterText;
+        public static bool VipUnlocked => SaveManager.Instance?.Data != null &&
+            SaveManager.Instance.Data.transportTaxiShifts >= 15 &&
+            SaveManager.Instance.Data.transportTaxiRating >= 4.4f;
+        public static bool LongDistanceUnlocked => VipUnlocked &&
+            SaveManager.Instance.Data.transportTaxiShifts >= 35;
+
+        public void BeginMeter(SedanVehicleController car, Vector3 destination)
+        {
+            if (car == null) return;
+            _meterVehicle = car;
+            Meter.Begin(car.transform.position, car);
+            _fareHour = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 12f;
+            _expectedKm = Vector3.Distance(car.transform.position, destination) * 1.45f / 1000f;
+            _customerTier = LongDistanceUnlocked && _expectedKm > 0.7f ? 2 :
+                VipUnlocked && Random.value < 0.35f ? 1 : 0;
+            _shownFare = _shownRating = -1;
+            RefreshMeter();
+        }
+
+        public int MeterFare => TransportShift.TaxiFare(
+            Mathf.Min(Meter.Km, _expectedKm * 1.6f + 0.1f),
+            Mathf.Min(Meter.WaitingSeconds, 180f), _fareHour);
+
+        private void RefreshMeter()
+        {
+            int fare = MeterFare;
+            int rating = Mathf.RoundToInt(Meter.Rating * 10f);
+            if (fare == _shownFare && rating == _shownRating) return;
+            _shownFare = fare;
+            _shownRating = rating;
+            bool en = LocalizationService.IsEnglish;
+            string customer = _customerTier == 2 ? (en ? "Long-distance" : "Uzun mesafe") :
+                _customerTier == 1 ? "VIP" : (en ? "Standard" : "Standart");
+            string mood = rating >= 43 ? (en ? "Happy" : "Memnun") :
+                rating >= 30 ? (en ? "Uneasy" : "Tedirgin") : (en ? "Upset" : "Rahatsız");
+            _meterText = en ? $"{customer} · Meter {fare} ₺ · {mood} ★{rating / 10f:0.0}" :
+                $"{customer} · Taksimetre {fare} ₺ · {mood} ★{rating / 10f:0.0}";
+        }
+
+        public int QuoteCompletedFare()
+        {
+            if (!Meter.Active) return 0;
+            if (Meter.Km > _expectedKm * 1.35f + 0.08f)
+                Meter.AdjustRating(-Mathf.Min(2f, (Meter.Km - _expectedKm) * 3f));
+            int tip = Meter.Rating >= 4.5f ? 18 + _customerTier * 20 :
+                Meter.Rating >= 3.5f ? 8 : 0;
+            return Mathf.Clamp(MeterFare + tip, 55, 260);
+        }
+
+        public string CompleteMeter(int actualGross)
+        {
+            if (!Meter.Active) return "";
+            Meter.RecordGross(actualGross);
+            string summary = Meter.Finish(CareerSystem.Taxi, 8f);
+            _meterText = "";
+            _meterVehicle = null;
+            return summary;
+        }
+
         public SedanVehicleController LiveTaxi => _liveTaxi;
 
         public static IslandTaxiSystem EnsureInstance()
@@ -88,6 +155,7 @@ namespace OurWorld.World
 
         private void OnDestroy()
         {
+            Meter.EndTracking();
             if (_subscribed && PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.OnInteracted -= HandleInteracted;
@@ -179,6 +247,16 @@ namespace OurWorld.World
 
         private void Update()
         {
+            PlayerModeController driver = PlayerModeController.Instance;
+            if (Meter.Active && driver != null && driver.IsDriving && driver.CurrentVehicle == _meterVehicle && _meterVehicle != null)
+            {
+                Meter.Sample(driver.CurrentVehicle.transform.position, driver.CurrentVehicle.SpeedKmh, Time.deltaTime);
+                if (Time.unscaledTime >= _nextMeterRefresh)
+                {
+                    _nextMeterRefresh = Time.unscaledTime + 0.25f;
+                    RefreshMeter();
+                }
+            }
             if (_liveTaxi == null) return;
 
             PlayerModeController mode = PlayerModeController.Instance;
@@ -454,6 +532,9 @@ namespace OurWorld.World
 
         public void OnPlayerEndedTaxiJob()
         {
+            if (Meter.Active) Meter.Finish(CareerSystem.Taxi, 8f);
+            _meterText = "";
+            _meterVehicle = null;
             RemoveTempPlayerTopper();
         }
 

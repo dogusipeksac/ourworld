@@ -49,6 +49,7 @@ namespace OurWorld.World
             public ValetImpactProbe Probe;
             public VehicleDamageSystem Damage;
             public float HealthAtStart = 1f;
+            public bool Accepted;
             public CarState State;
             public int Bay = -1;
             public float ArrivedAt, ParkedAt, RequestAt;
@@ -78,6 +79,7 @@ namespace OurWorld.World
         private readonly List<Material> _mats = new List<Material>(6);
         private Material _bayTargetMat, _dropMat;
         private float _nextGuide, _nextBayCheck;
+        private Camera _labelCamera;
         private Mesh _bayOutline, _returnOutline;
         private GameObject _dropMarker;
         private InteractableTrigger _kioskTrigger;
@@ -321,6 +323,7 @@ namespace OurWorld.World
                 mode.RaiseStatusMessage(En ? "Valet desk is closed right now." : "Vale masası şu an kapalı.");
                 return;
             }
+            _labelCamera = Camera.main;
             IsShiftActive = true;
             _shiftParked = _shiftDelivered = _shiftFees = _shiftTips = _shiftPenalties = 0;
             _flawlessStreak = 0;
@@ -356,7 +359,17 @@ namespace OurWorld.World
             if (!IsShiftActive) return;
             IsShiftActive = false;
             PlayerModeController mode = PlayerModeController.Instance;
-            for (int i = _cars.Count - 1; i >= 0; i--) RemoveCar(_cars[i]);
+            for (int i = _cars.Count - 1; i >= 0; i--)
+            {
+                ValetCar car = _cars[i];
+                if (car.Accepted && car.State != CarState.Delivered)
+                {
+                    int damageCharge = DamageCharge(car, DamageAmount(car));
+                    ApplyPenalty(damageCharge);
+                    RecordReview(1f);
+                }
+                RemoveCar(car);
+            }
             for (int i = 0; i < _bayMarkers.Length; i++) _bayMarkers[i].SetActive(false);
             _dropMarker.SetActive(false);
             _hud.SetActive(false);
@@ -537,8 +550,8 @@ namespace OurWorld.World
                     continue;
                 }
 
-                if (v.Label != null && Camera.main != null)
-                    v.Label.transform.rotation = Quaternion.LookRotation(v.Label.transform.position - Camera.main.transform.position);
+                if (v.Label != null && _labelCamera != null)
+                    v.Label.transform.rotation = Quaternion.LookRotation(v.Label.transform.position - _labelCamera.transform.position);
 
                 if (v.State == CarState.Delivered)
                 {
@@ -556,6 +569,7 @@ namespace OurWorld.World
                 }
                 if (playerHasIt)
                 {
+                    v.Accepted = true;
                     v.MaxLotSpeed = Mathf.Max(v.MaxLotSpeed, v.Car.SpeedKmh);
                     if (v.State == CarState.WaitingPark && now >= _nextBayCheck)
                     {
@@ -589,7 +603,7 @@ namespace OurWorld.World
             foreach (ValetCar v in _cars) if (v.State == CarState.Requested && driving == v.Car) deliveringNow = v;
             if (_dropMarker.activeSelf != anyRequested) _dropMarker.SetActive(anyRequested);
             if (now < _nextGuide) return;
-            _nextGuide=now+.12f;
+            _nextGuide=now+.25f;
 
             RefreshHud(parkingNow, deliveringNow);
         }
@@ -638,7 +652,8 @@ namespace OurWorld.World
             PlayerModeController mode = PlayerModeController.Instance;
             if (d > LeashLoseMeters)
             {
-                int penalty = Mathf.Max(25, v.Fee);
+                int penalty = Mathf.Max(25, v.Fee) + DamageCharge(v, DamageAmount(v));
+                RecordReview(1f);
                 ApplyPenalty(penalty);
                 mode?.RaiseStatusMessage(En
                     ? $"🚨 You drove off with a customer's {v.NameEn}! The owner called the mall security. -{penalty} ₺"
@@ -705,8 +720,7 @@ namespace OurWorld.World
                 v.ReturnAfter = Random.Range(40f, 75f);
                 v.ParkPrecision = Mathf.Clamp01(1f - centreErr / 1.0f) * Mathf.Clamp01(1f - yawErr / 25f);
                 _shiftParked++;
-                _shiftFees += v.Fee;
-                CareerSystem.Pay(CareerSystem.Valet, v.Fee);
+                _shiftFees += CareerSystem.Pay(CareerSystem.Valet, v.Fee);
                 UpdateCarLabel(v);
                 GameFeelAudio.PlayCoinChime();
                 string grade = v.ParkPrecision > 0.8f ? (En ? "Perfect park!" : "Kusursuz park!")
@@ -785,13 +799,33 @@ namespace OurWorld.World
             return $"{target}  ·  {dir} {delta.magnitude:0.00} m  ·  {a.Yaw:0}°";
         }
 
+        private static float DamageAmount(ValetCar v)
+        {
+            float healthLoss = v.Damage != null ? Mathf.Max(0f, v.HealthAtStart - v.Damage.HealthNormalized) : 0f;
+            return Mathf.Max(healthLoss, v.Probe != null ? v.Probe.ImpactScore / 60f : 0f);
+        }
+
+        private static int DamageCharge(ValetCar v, float damage)
+        {
+            float strict = v.Tier == Tier.Luxury ? 0.6f : 1f;
+            return damage > 0.03f * strict ? Mathf.Clamp(Mathf.RoundToInt(v.Fee * damage * 3f + 15f), 15, 250) : 0;
+        }
+
+        private static void RecordReview(float stars)
+        {
+            var sm = SaveManager.Instance;
+            if (sm == null || sm.Data == null) return;
+            var d = sm.Data;
+            d.transportValetRating = TransportShift.Review(d.transportValetRating, d.transportValetReviews++, stars);
+            sm.Save();
+        }
+
         private void Deliver(ValetCar v)
         {
             PlayerModeController mode = PlayerModeController.Instance;
             float parkTime = v.ParkedAt - v.ArrivedAt;
             float returnTime = Time.time - v.RequestAt;
-            float healthLoss = v.Damage != null ? Mathf.Max(0f, v.HealthAtStart - v.Damage.HealthNormalized) : 0f;
-            float damage = Mathf.Max(healthLoss, v.Probe != null ? v.Probe.ImpactScore / 60f : 0f);
+            float damage = DamageAmount(v);
 
             float parkSpeed = parkTime < 20f ? 1f : parkTime < 40f ? 0.6f : parkTime < 70f ? 0.3f : 0f;
             float returnSpeed = returnTime < 25f ? 1f : returnTime < 45f ? 0.6f : returnTime < 75f ? 0.25f : 0f;
@@ -799,18 +833,18 @@ namespace OurWorld.World
             float tierMult = v.Tier == Tier.Luxury ? 1.25f : v.Tier == Tier.Premium ? 1.1f : 1f;
 
             List<string> notes = new List<string>(3);
-            int penalty = 0;
+            int penalty = DamageCharge(v, damage);
             float strict = v.Tier == Tier.Luxury ? 0.6f : 1f; // luxury owners notice smaller scratches
             if (damage > 0.15f * strict)
             {
                 tipRate = 0f;
-                penalty = Mathf.RoundToInt(v.Fee * Mathf.Clamp01(damage));
+
                 notes.Add(En ? $"damaged the car (-{penalty} ₺)" : $"arabaya hasar verdin (-{penalty} ₺)");
             }
             else if (damage > 0.03f * strict)
             {
                 tipRate *= 0.4f;
-                notes.Add(En ? "small scratch" : "ufak çizik");
+                notes.Add(En ? $"small scratch (-{penalty} ₺)" : $"ufak çizik (-{penalty} ₺)");
             }
             if (v.MaxLotSpeed > LotSpeedLimitKmh)
             {
@@ -838,9 +872,10 @@ namespace OurWorld.World
 
             int tip = Mathf.RoundToInt(v.Fee * tipRate * tierMult * careerMul * redCarpetMul * streakMul) + vipRushBonus;
             float stars = Mathf.Clamp(1f + 4f * (tipRate / 0.5f), 1f, 5f);
-            if (penalty > 0) stars = 1f;
+            if (penalty > 0) stars = damage > 0.15f * strict ? 1f : Mathf.Min(stars, 3f);
+            RecordReview(stars);
 
-            if (tip > 0) CareerSystem.Pay(CareerSystem.Valet, tip, countsAsJob: false);
+            if (tip > 0) tip = CareerSystem.Pay(CareerSystem.Valet, tip, countsAsJob: false);
             if (penalty > 0) ApplyPenalty(penalty);
             if (sd != null)
             {

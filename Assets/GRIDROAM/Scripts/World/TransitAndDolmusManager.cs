@@ -82,6 +82,12 @@ namespace OurWorld.World
         private const int MetroFareTl = 15;
         private const int DolmusFareTl = 15;
 
+        public TransportShift DolmusShift { get; } = new TransportShift();
+        public Vector3 DolmusTarget => DolmusStops[_stopIdx].Pos;
+        public bool WaitingForChange => _waitingForChange;
+        public int ExpectedChange => _expectedChange;
+        private float _fillUntil;
+        private const int DolmusCapacity = 8;
         public bool IsDolmusShiftActive { get; private set; }
         public int DolmusCurrentStopIndex => _stopIdx;
         public int DolmusOnboardCount => _onboardCount;
@@ -89,7 +95,7 @@ namespace OurWorld.World
         private int _stopIdx;
         private int _stopsCompleted;
         private int _onboardCount;
-        private int _shiftEarned;
+        private int _shiftEarned, _terminalFare;
         private GameObject _stopBeaconGo;
         private GameObject _dolmusHatGo;
         private SedanVehicleController _dolmusVehicle;
@@ -148,6 +154,7 @@ namespace OurWorld.World
 
         private void OnDestroy()
         {
+            DolmusShift.EndTracking();
             if (_subscribed && PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.OnInteracted -= HandleInteracted;
@@ -370,6 +377,7 @@ namespace OurWorld.World
         // =====================================================================
         public void StartDolmusShift()
         {
+            if (IsDolmusShiftActive) return;
             bool en = LocalizationService.IsEnglish;
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return;
@@ -390,13 +398,16 @@ namespace OurWorld.World
             }
 
             _dolmusVehicle = car;
+            if (!mode.IsDriving || mode.CurrentVehicle != car) return;
             AttachDolmusRoofSign(car.transform);
-
             IsDolmusShiftActive = true;
-            _stopIdx = 1; // Head straight to Selman St. first!
+            _stopIdx = 0; // Load at the terminal first.
             _stopsCompleted = 0;
             _onboardCount = 0;
             _shiftEarned = 0;
+            _terminalFare = 0;
+            _fillUntil = 0f;
+            DolmusShift.Begin(car.transform.position, car);
             _waitingForChange = false;
 
             SpawnStopBeacon(DolmusStops[_stopIdx].Pos);
@@ -412,6 +423,7 @@ namespace OurWorld.World
 
         public void StopDolmusShift(bool completed)
         {
+            if (!IsDolmusShiftActive) return;
             IsDolmusShiftActive = false;
             _waitingForChange = false;
             if (_stopBeaconGo != null) Destroy(_stopBeaconGo);
@@ -424,7 +436,7 @@ namespace OurWorld.World
             if (completed)
             {
                 int bonus = 140;
-                SaveManager.Instance?.AddMoney(bonus);
+                DolmusShift.RecordGross(CareerSystem.Pay(CareerSystem.Dolmus, bonus));
                 if (SaveManager.Instance != null && SaveManager.Instance.Data != null)
                 {
                     SaveManager.Instance.Data.dolmusTripsDone++;
@@ -436,10 +448,7 @@ namespace OurWorld.World
                     ? $"🚐 FULL DOLMUŞ LOOP COMPLETE! Shift earnings: {_shiftEarned} ₺ + {bonus} ₺ Route Bonus!"
                     : $"🚐 DOLMUŞ HATTI TAMAMLANDI! Toplam: {_shiftEarned} ₺ + {bonus} ₺ Hat Bonusu!");
             }
-            else
-            {
-                PlayerModeController.Instance?.RaiseStatusMessage(en ? "Dolmuş shift ended." : "Dolmuş vardiyası sonlandırıldı.");
-            }
+            PlayerModeController.Instance?.RaiseStatusMessage(DolmusShift.Finish(CareerSystem.Dolmus, 12f));
         }
 
         private void AttachDolmusRoofSign(Transform carRoot)
@@ -486,6 +495,8 @@ namespace OurWorld.World
             if (!IsDolmusShiftActive || _waitingForChange) return;
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null || mode.IsModalLocked) return;
+            if (_dolmusVehicle != null && mode.CurrentVehicle == _dolmusVehicle && mode.IsDriving)
+                DolmusShift.Sample(_dolmusVehicle.transform.position, _dolmusVehicle.SpeedKmh, Time.deltaTime);
 
             if (_stopBeaconGo != null)
             {
@@ -496,10 +507,22 @@ namespace OurWorld.World
             Vector3 target = DolmusStops[_stopIdx].Pos;
             Vector3 diff = mode.ActiveWorldPosition - target;
             diff.y = 0f;
-            if (diff.sqrMagnitude <= 42f && mode.IsDriving && mode.CurrentVehicle != null && mode.CurrentVehicle.SpeedKmh < 24f)
+            if (diff.sqrMagnitude <= 42f && mode.IsDriving && _dolmusVehicle != null && mode.CurrentVehicle == _dolmusVehicle && mode.CurrentVehicle.SpeedKmh < 5f)
             {
+                if (_stopsCompleted == 0)
+                {
+                    if (_fillUntil == 0f)
+                    {
+                        _fillUntil = Time.time + 12f;
+                        mode.RaiseStatusMessage(LocalizationService.IsEnglish
+                            ? "Wait at the terminal until the minibus fills (12s)." : "Dolmuş dolana kadar durakta bekle (12 sn).");
+                        return;
+                    }
+                    if (Time.time < _fillUntil) return;
+                }
                 ArriveAtDolmusStop();
             }
+            else if (_stopsCompleted == 0) _fillUntil = 0f;
         }
 
         private void ArriveAtDolmusStop()
@@ -508,10 +531,9 @@ namespace OurWorld.World
             int alighting = _onboardCount > 0 ? UnityEngine.Random.Range(1, _onboardCount + 1) : 0;
             _onboardCount = Mathf.Max(0, _onboardCount - alighting);
 
-            _pendingBoarders = UnityEngine.Random.Range(1, 4);
+            _pendingBoarders = _stopsCompleted == 0 ? DolmusCapacity : Mathf.Min(DolmusCapacity - _onboardCount, UnityEngine.Random.Range(1, 4));
             int totalFare = _pendingBoarders * DolmusFareTl;
-            int[] billOptions = { 20, 50, 100 };
-            int paidBill = totalFare <= 20 ? 20 : (totalFare <= 50 ? 50 : 100);
+            int paidBill = totalFare <= 20 ? 20 : (totalFare <= 50 ? 50 : totalFare <= 100 ? 100 : 200);
             if (paidBill == totalFare && paidBill < 100) paidBill = 50;
             _expectedChange = Mathf.Max(0, paidBill - totalFare);
 
@@ -520,8 +542,8 @@ namespace OurWorld.World
             PlayerModeController.Instance?.SetModalLock(this, true);
             string stopName = en ? DolmusStops[_stopIdx].NameEn : DolmusStops[_stopIdx].NameTr;
             _changePromptText.text = en
-                ? $"<b>{stopName}</b>\n{alighting} got off · <b>{_pendingBoarders} passengers</b> boarded!\nPassenger handed <b>{paidBill} ₺</b> (Fare: {totalFare} ₺)\nGive exact change:"
-                : $"<b>{stopName}</b>\n{alighting} yolcu indi · <b>{_pendingBoarders} yolcu</b> bindi!\nYolcu uzattı: <b>{paidBill} ₺</b> (Ücret: {totalFare} ₺)\nDoğru para üstünü uzat:";
+                ? $"<b>{stopName}</b>\n{alighting} requested a stop and got off · <b>{_pendingBoarders} passengers</b> boarded!\nPassenger handed <b>{paidBill} ₺</b> (Fare: {totalFare} ₺)\nGive exact change:"
+                : $"<b>{stopName}</b>\n“İnecek var!” · {alighting} yolcu indi · <b>{_pendingBoarders} yolcu</b> bindi!\nYolcu uzattı: <b>{paidBill} ₺</b> (Ücret: {totalFare} ₺)\nDoğru para üstünü uzat:";
 
             int wrong1 = Mathf.Max(5, _expectedChange + 5);
             int wrong2 = _expectedChange >= 10 ? _expectedChange - 5 : _expectedChange + 10;
@@ -540,32 +562,51 @@ namespace OurWorld.World
             GameFeelAudio.PlayUiClick();
         }
 
-        private void HandleChangeChosen(int givenChange)
+        public void HandleChangeChosen(int givenChange)
         {
+            if (!IsDolmusShiftActive || !_waitingForChange) return;
             bool en = LocalizationService.IsEnglish;
             _changeModal.SetActive(false);
             _waitingForChange = false;
             PlayerModeController.Instance?.SetModalLock(this, false);
 
             bool exact = givenChange == _expectedChange;
-            int earn = _pendingBoarders * DolmusFareTl + (exact ? 20 : 0);
+            int earn = Mathf.Max(0, _pendingBoarders * DolmusFareTl + (exact ? 8 : -Mathf.Abs(givenChange - _expectedChange)));
+            DolmusShift.AdjustRating(exact ? 0.1f : -0.4f);
+            if (_stopsCompleted == 0)
+            {
+                _terminalFare = earn;
+                earn = 0;
+            }
+            else
+            {
+                int before = DolmusShift.Net;
+                DolmusShift.SettleLeg(CareerSystem.Dolmus, earn + _terminalFare, 12f);
+                _terminalFare = 0;
+                earn = DolmusShift.Net - before;
+            }
             _shiftEarned += earn;
-            _onboardCount = Mathf.Min(12, _onboardCount + _pendingBoarders);
+            _onboardCount = Mathf.Min(DolmusCapacity, _onboardCount + _pendingBoarders);
             _stopsCompleted++;
 
-            CareerSystem.Pay(CareerSystem.Dolmus, earn);
             if (SaveManager.Instance != null && SaveManager.Instance.Data != null)
             {
                 SaveManager.Instance.Data.dolmusPassengersCarried += _pendingBoarders;
                 SaveManager.Instance.Save();
             }
 
-            if (exact)
+            if (_stopsCompleted == 1)
+            {
+                PlayerModeController.Instance?.RaiseStatusMessage(en
+                    ? "Minibus full. Terminal fares are earned after reaching the next stop."
+                    : "Dolmuş doldu. Terminal ücretleri sonraki durağa varınca kazanılır.");
+            }
+            else if (exact)
             {
                 GameFeelAudio.PlayCoinChime();
                 PlayerModeController.Instance?.RaiseStatusMessage(en
-                    ? $"✓ Exact change! Passengers tipped +20 ₺ (Total +{earn} ₺)"
-                    : $"✓ Tam para üstü! Yolcular memnun kaldı (+20 ₺ bahşiş · Toplam +{earn} ₺)");
+                    ? $"✓ Exact change! Passengers tipped +8 ₺ (Total +{earn} ₺)"
+                    : $"✓ Tam para üstü! Yolcular memnun kaldı (+8 ₺ bahşiş · Toplam +{earn} ₺)");
             }
             else
             {
@@ -584,6 +625,9 @@ namespace OurWorld.World
             _stopIdx = (_stopIdx + 1) % DolmusStops.Length;
             SpawnStopBeacon(DolmusStops[_stopIdx].Pos);
             PhonePanelController.Instance?.SetCustomWaypoint(DolmusStops[_stopIdx].Pos);
+            if (_onboardCount > 0 && _dolmusVehicle != null)
+                NpcSpeechBubbleManager.Say(_dolmusVehicle.transform, en ? "Passenger" : "Yolcu",
+                    en ? "Next stop, please!" : "İnecek var!", 2.8f, NpcBubbleMood.Friendly, 1.85f);
             RefreshDolmusHud();
         }
 

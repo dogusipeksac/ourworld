@@ -24,6 +24,26 @@ namespace OurWorld.World
     /// </summary>
     public sealed class IslandBusSystem : MonoBehaviour
     {
+        public TransportShift DriverShift { get; } = new TransportShift();
+        private float _stopDue, _nextHudRefresh;
+        private int _lastHudSpeed = -1, _lastHudStop = -1, _lastHudPax = -1, _lastHudTime = int.MinValue;
+        private bool _lastHudDoors;
+        private BusPlayerMode _lastHudMode;
+        private void ScheduleStop()
+        {
+            _stopDue = Time.time + Mathf.Max(12f, Vector3.Distance(_busRoot.position, ActiveDriverStopPosition) / 7f + 8f);
+        }
+
+        private int StopIncome(int tickets, float arrived)
+        {
+            float deviation = Mathf.Abs(arrived - _stopDue);
+            int punctuality = deviation <= 12f ? 25 : deviation <= 30f ? 5 : -15;
+            DriverShift.AdjustRating(deviation <= 12f ? 0.1f : -0.2f);
+            int before = DriverShift.Net;
+            DriverShift.SettleLeg(CareerSystem.Bus, 30 + tickets + punctuality, 22f);
+            return DriverShift.Net - before;
+        }
+
         public static IslandBusSystem Instance { get; private set; }
 
         public enum BusPlayerMode
@@ -226,6 +246,7 @@ namespace OurWorld.World
 
         private void OnDestroy()
         {
+            DriverShift.EndTracking();
             if (_subscribed && PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.OnInteracted -= HandleInteracted;
@@ -655,6 +676,7 @@ namespace OurWorld.World
 
         public void BoardBus(BusPlayerMode mode)
         {
+            if (IsPlayerOnBus || _boardingInProgress) return;
             CloseChoiceModal();
             PlayerModeController pm = PlayerModeController.Instance;
             if (pm == null || pm.FootController == null || _busRoot == null) return;
@@ -709,6 +731,8 @@ namespace OurWorld.World
                 _driverStopsServed = 0;
                 _driverPassengers = Random.Range(5, 11);
                 _driverTotalEarned = 0;
+                DriverShift.Begin(_busRoot.position);
+                ScheduleStop();
                 _busSpeed = 0f;
                 SpawnDriverStopBeacon(Stops[_driverTargetStopIdx].RoadStopPos);
                 GameFeelAudio.PlayMilestoneFanfare();
@@ -735,6 +759,7 @@ namespace OurWorld.World
 
         private void LeaveBusQuietly(PlayerModeController pm)
         {
+            if (DriverShift.Active) pm?.RaiseStatusMessage(DriverShift.Finish(CareerSystem.Bus, 22f));
             CurrentMode = BusPlayerMode.None;
             _touchGas = _touchBrake = _touchLeft = _touchRight = false;
             _doorsCommandOpen = true;
@@ -754,6 +779,7 @@ namespace OurWorld.World
             PlayerModeController pm = PlayerModeController.Instance;
 
             BusPlayerMode prevMode = CurrentMode;
+            string summary = DriverShift.Active ? DriverShift.Finish(CareerSystem.Bus, 22f) : "";
             CurrentMode = BusPlayerMode.None;
             _touchGas = _touchBrake = _touchLeft = _touchRight = false;
             _doorsCommandOpen = true;
@@ -781,11 +807,9 @@ namespace OurWorld.World
                 pm.FootController.SetMovementEnabled(true);
 
                 bool en = LocalizationService.IsEnglish;
-                if (prevMode == BusPlayerMode.Driver && _driverTotalEarned > 0)
+                if (prevMode == BusPlayerMode.Driver)
                 {
-                    pm.RaiseStatusMessage(en
-                        ? $"🚌 ADA HATTI shift ended — {_driverStopsServed} stops served, total +{_driverTotalEarned} ₺ earned!"
-                        : $"🚌 ADA HATTI şoförlüğü bitti — {_driverStopsServed} durak tamamlandı, toplam +{_driverTotalEarned} ₺ kazandın!");
+                    pm.RaiseStatusMessage(summary);
                 }
                 else
                 {
@@ -929,6 +953,7 @@ namespace OurWorld.World
             if (CurrentMode == BusPlayerMode.Driver)
             {
                 UpdatePlayerDriver(dt);
+                DriverShift.Sample(_busRoot.position, Mathf.Abs(_busSpeed) * 3.6f, dt);
             }
             else
             {
@@ -1062,6 +1087,7 @@ namespace OurWorld.World
             PlayerModeController pm = PlayerModeController.Instance;
             if (pm == null || pm.IsModalLocked) return;
 
+            if (_boardingInProgress) return;
             Vector2 move = InputHub.Instance != null ? InputHub.Instance.MoveInput : Vector2.zero;
             if (_touchGas) move.y = 1f;
             else if (_touchBrake) move.y = -1f;
@@ -1130,6 +1156,7 @@ namespace OurWorld.World
             // Solid obstacle check so the 10.5m bus stops cleanly instead of clipping through buildings!
             if (Mathf.Abs(_busSpeed) > 0.15f && IsBusPathBlocked(next, _busSpeed >= 0f))
             {
+                if (Mathf.Abs(_busSpeed) > 3f) DriverShift.RecordCrash();
                 _busSpeed *= -0.18f;
                 GameFeelAudio.PlayImpactWrenchBurst();
             }
@@ -1283,6 +1310,7 @@ namespace OurWorld.World
 
         private IEnumerator RunLiveBoardingSequence()
         {
+            float arrived = Time.time;
             _boardingInProgress = true;
             _driverServeCooldown = 5.5f;
             _doorsCommandOpen = true;
@@ -1302,7 +1330,10 @@ namespace OurWorld.World
             // Wait for sliding front door to open
             yield return new WaitForSeconds(0.45f);
 
-            int boardVisualCount = Mathf.Min(_busPaxPool.Count, Random.Range(2, 4));
+            int alighted = Mathf.Min(_driverPassengers, Random.Range(1, 5));
+            _driverPassengers -= alighted;
+            for (int i = 0; i < _busPaxPool.Count; i++) _busPaxPool[i].gameObject.SetActive(false);
+            int boardVisualCount = Mathf.Min(34 - _driverPassengers, Mathf.Min(_busPaxPool.Count, Random.Range(2, 4)));
             Vector3[] seatSpots =
             {
                 new Vector3(-0.78f, 0.62f,  1.70f),
@@ -1334,7 +1365,7 @@ namespace OurWorld.World
                 PlayIstanbulkartBip();
                 int fare = 18;
                 totalFareCollected += fare;
-                _driverPassengers = Mathf.Clamp(_driverPassengers + 1, 2, 34);
+                _driverPassengers = Mathf.Clamp(_driverPassengers + 1, 0, 34);
 
                 if (_validatorScreenMat != null && _validatorScreenMat.HasProperty("_EmissionColor"))
                 {
@@ -1361,15 +1392,20 @@ namespace OurWorld.World
                 pax.SetLocomotion(0f, true, 0f);
             }
 
+            if (CurrentMode != BusPlayerMode.Driver)
+            {
+                _boardingInProgress = false;
+                yield break;
+            }
             // Finish stop payout & advance to next stop
             _driverStopsServed++;
-            int bonusPay = 35 + totalFareCollected;
+            int bonusPay = StopIncome(totalFareCollected, arrived);
             _driverTotalEarned += bonusPay;
-            if (SaveManager.Instance != null) CareerSystem.Pay(CareerSystem.Bus, bonusPay);
             NeighborhoodReputation.AddReputation(10);
             GameFeelAudio.PlayCoinChime();
 
             _driverTargetStopIdx = (_driverTargetStopIdx + 1) % Stops.Length;
+            ScheduleStop();
             string nextName = en ? Stops[_driverTargetStopIdx].NameEn : Stops[_driverTargetStopIdx].NameTr;
             SpawnDriverStopBeacon(Stops[_driverTargetStopIdx].RoadStopPos);
 
@@ -1378,8 +1414,8 @@ namespace OurWorld.World
             if (PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.RaiseStatusMessage(en
-                    ? $"🚏 {servedName} done (+{bonusPay} ₺)! Doors closed — Next: {nextName}"
-                    : $"🚏 {servedName} tamam (+{bonusPay} ₺)! Kapılar kapandı — Sıradaki: {nextName}");
+                    ? $"🚏 {servedName} done · {alighted} off / {totalFareCollected / 18} on · net +{bonusPay} ₺! Doors closed — Next: {nextName}"
+                    : $"🚏 {servedName} tamam · {alighted} indi / {totalFareCollected / 18} bindi · net +{bonusPay} ₺! Kapılar kapandı — Sıradaki: {nextName}");
             }
             _boardingInProgress = false;
         }
@@ -1474,14 +1510,10 @@ namespace OurWorld.World
             int alighted = Mathf.Min(_driverPassengers, Random.Range(2, 6));
             _driverPassengers = Mathf.Clamp(_driverPassengers - alighted + boarded, 2, 34);
 
-            int pay = 55 + boarded * 5;
+            int pay = StopIncome(boarded * 18, Time.time);
             _driverTotalEarned += pay;
 
-            SaveManager sm = SaveManager.Instance;
-            if (sm != null)
-            {
-                CareerSystem.Pay(CareerSystem.Bus, pay);
-            }
+
             NeighborhoodReputation.AddReputation(10);
             PlayAirHiss();
             GameFeelAudio.PlayCoinChime();
@@ -1494,6 +1526,7 @@ namespace OurWorld.World
                 ? Stops[_driverTargetStopIdx].NameEn
                 : Stops[_driverTargetStopIdx].NameTr;
             _driverTargetStopIdx = (_driverTargetStopIdx + 1) % Stops.Length;
+            ScheduleStop();
             string nextName = LocalizationService.IsEnglish
                 ? Stops[_driverTargetStopIdx].NameEn
                 : Stops[_driverTargetStopIdx].NameTr;
@@ -1713,18 +1746,31 @@ namespace OurWorld.World
 
         private void RefreshBusHud()
         {
-            if (_busHudText == null) return;
+            if (_busHudText == null || Time.unscaledTime < _nextHudRefresh) return;
+            _nextHudRefresh = Time.unscaledTime + 0.25f;
             bool en = LocalizationService.IsEnglish;
             int kmh = Mathf.RoundToInt(Mathf.Abs(_busSpeed) * 3.6f);
 
+            int remaining = Mathf.RoundToInt(_stopDue - Time.time);
+            int stop = CurrentMode == BusPlayerMode.Driver ? _driverTargetStopIdx : _currentAtStopIdx;
+            int distance = Mathf.RoundToInt(Vector3.Distance(_busRoot.position, Stops[stop].RoadStopPos));
+            if (_lastHudMode == CurrentMode && _lastHudSpeed == kmh && _lastHudStop == stop &&
+                _lastHudPax == _driverPassengers && _lastHudTime == (CurrentMode == BusPlayerMode.Driver ? remaining : distance) &&
+                _lastHudDoors == _doorsCommandOpen) return;
+            _lastHudMode = CurrentMode;
+            _lastHudSpeed = kmh;
+            _lastHudStop = stop;
+            _lastHudPax = _driverPassengers;
+            _lastHudTime = CurrentMode == BusPlayerMode.Driver ? remaining : distance;
+            _lastHudDoors = _doorsCommandOpen;
             if (CurrentMode == BusPlayerMode.Driver)
             {
                 string nextStop = en ? Stops[_driverTargetStopIdx].NameEn : Stops[_driverTargetStopIdx].NameTr;
                 float stopDist = Vector3.Distance(_busRoot.position, Stops[_driverTargetStopIdx].RoadStopPos);
                 string gear = _doorsCommandOpen ? "P" : (_busSpeed < -0.2f ? "R" : "D");
                 _busHudText.text = en
-                    ? $"🚌 [{gear}] {kmh} km/h · {_driverPassengers} pax · {nextStop} ({Mathf.RoundToInt(stopDist)}m)"
-                    : $"🚌 [{gear}] {kmh} km/s · {_driverPassengers} yolcu · {nextStop} ({Mathf.RoundToInt(stopDist)}m)";
+                    ? $"🚌 [{gear}] {kmh} km/h · {_driverPassengers} pax · {nextStop} ({Mathf.RoundToInt(stopDist)}m) · {remaining}s · ★{DriverShift.Rating:0.0}"
+                    : $"🚌 [{gear}] {kmh} km/s · {_driverPassengers} yolcu · {nextStop} ({Mathf.RoundToInt(stopDist)}m) · {remaining}s · ★{DriverShift.Rating:0.0}";
                 if (_busActionBtn != null) _busActionBtn.gameObject.SetActive(true);
                 if (_busActionBtnLabel != null) _busActionBtnLabel.text = en ? (_doorsCommandOpen ? "Close Door" : "Open Door") : (_doorsCommandOpen ? "Kapı Kapat" : "Kapı Aç");
                 if (_busExitBtnLabel != null) _busExitBtnLabel.text = en ? "End Shift" : "İn / Bitir";
