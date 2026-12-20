@@ -111,6 +111,7 @@ namespace OurWorld.World
         private float _careerStaminaDrainMul = 1f;
 
         private float _stamina = 100f;
+        private float _playerIdleTimer;
         private float _blockActiveTimer;
         private float _blockCooldown;
         private float _diveTimer;
@@ -638,6 +639,7 @@ namespace OurWorld.World
             }
 
             if (_pauseTimer > 0f) return;
+            _playerIdleTimer = 0f;
 
             if (_awaitingPlayerServe)
             {
@@ -666,6 +668,7 @@ namespace OurWorld.World
         public void TriggerSecondaryAction()
         {
             if (_player == null || _matchOver || _pauseTimer > 0f) return;
+            _playerIdleTimer = 0f;
 
             // 0. While awaiting serve: toggle between Jump Serve and Float Serve!
             if (_awaitingPlayerServe && !_isChargingServe)
@@ -1116,6 +1119,14 @@ namespace OurWorld.World
             float recvZ = _targetTeam == 0 ? Random.Range(-5.9f, -3.5f) : Random.Range(4.0f, 6.2f);
             _flightStart = server.transform.localPosition + Vector3.up * (aiServeType == VolleyballServeType.Jump ? 2.15f : 1.85f);
             _flightEnd = new Vector3(Random.Range(-3.0f, 3.0f), 1.02f, recvZ);
+            if (_targetTeam == 0 && _teal != null && _teal.Length >= 2 && _teal[0] != null)
+            {
+                Vector3 p0 = _teal[0].transform.localPosition;
+                Vector3 p1 = _player != null ? _playerLocalPos : _teal[1].transform.localPosition;
+                float d0 = Vector2.Distance(new Vector2(p0.x, p0.z), new Vector2(_flightEnd.x, _flightEnd.z));
+                float d1 = Vector2.Distance(new Vector2(p1.x, p1.z), new Vector2(_flightEnd.x, _flightEnd.z));
+                _targetIdx = (_player != null && _playerIdleTimer >= 1.8f) || d0 <= d1 + 0.45f ? 0 : 1;
+            }
             float baseDur = aiServeType == VolleyballServeType.Jump ? 1.18f : 1.36f;
             _flightDuration = _player != null
                 ? Mathf.Max(0.92f, baseDur / _difficulty.AiSpikeSpeedScale)
@@ -1175,6 +1186,7 @@ namespace OurWorld.World
             if (_player != null)
             {
                 _stamina = Mathf.Min(100f, _stamina + 18f * _careerStaminaRegenMul * dt);
+                _playerIdleTimer += dt;
             }
 
             if (_pauseTimer > 0f)
@@ -1472,6 +1484,7 @@ namespace OurWorld.World
             Vector2 move = InputHub.Instance != null ? InputHub.Instance.MoveInput : Vector2.zero;
             Vector3 desired = _playerLocalPos;
             bool userSteering = move.sqrMagnitude > 0.04f;
+            if (userSteering) _playerIdleTimer = 0f;
 
             if (IsPlayerAttackSet)
             {
@@ -1570,14 +1583,38 @@ namespace OurWorld.World
                 float maxReach = (_diveTimer > 0f ? 2.85f : 2.15f) * Mathf.Lerp(1f, 1.14f, _careerJumpMul - 1f);
                 if (!_playerHitQueued || dp.magnitude > maxReach)
                 {
-                    GameFeelAudio.SpawnBurst(transform.TransformPoint(ballPos), new Color(0.92f, 0.82f, 0.58f), count: 12, spread: 0.45f);
-                    VolleyballPointReason reason = _flightIsServe ? VolleyballPointReason.Ace : VolleyballPointReason.Kill;
-                    if (_flightIsServe) _stats.BurgundyAces++;
-                    else _stats.BurgundyKills++;
-                    AwardVolleyPoint(tealWon: false, ballPos, reason);
-                    return;
-                }
+                    // Before conceding an Ace or Kill, check if AI teammate (_teal[0]) can cover/rescue the ball!
+                    if (_teal != null && _teal.Length > 0 && _teal[0] != null && _teal[0].gameObject.activeSelf)
+                    {
+                        Vector3 tp0 = _teal[0].transform.localPosition;
+                        float mateDist = Vector2.Distance(new Vector2(tp0.x, tp0.z), new Vector2(_flightEnd.x, _flightEnd.z));
+                        float mateRescueReach = _flightIsServe
+                            ? Mathf.Max(3.6f, 4.45f - Mathf.Clamp((_flightSpeedKmh - 82f) * 0.015f, 0f, 0.65f))
+                            : (_teamTouches >= 2 ? 3.55f : 3.05f);
+                        if (mateDist <= mateRescueReach)
+                        {
+                            _targetIdx = 0;
+                            targetIsPlayer = false;
+                            _playerHitQueued = false;
+                            _playerEarlyBuffered = false;
+                            _playerInHitWindow = false;
+                        }
+                    }
 
+                    if (targetIsPlayer)
+                    {
+                        GameFeelAudio.SpawnBurst(transform.TransformPoint(ballPos), new Color(0.92f, 0.82f, 0.58f), count: 12, spread: 0.45f);
+                        VolleyballPointReason reason = _flightIsServe ? VolleyballPointReason.Ace : VolleyballPointReason.Kill;
+                        if (_flightIsServe) _stats.BurgundyAces++;
+                        else _stats.BurgundyKills++;
+                        AwardVolleyPoint(tealWon: false, ballPos, reason);
+                        return;
+                    }
+                }
+            }
+
+            if (targetIsPlayer)
+            {
                 // Enforce strict 3-touch rule!
                 _teamTouches++;
                 if (_teamTouches > VolleyballRules.MaxTeamTouches)
@@ -1772,6 +1809,24 @@ namespace OurWorld.World
 
             // --- NPC ARRIVAL (Teammate or Burgundy Blocker/Libero) ---
             ProceduralHumanoid hitter = recvTeam[_targetIdx];
+            if (_player != null && _targetTeam == 0 && _teamTouches == 0 && hitter != null)
+            {
+                Vector3 dMate = hitter.transform.localPosition - _flightEnd;
+                dMate.y = 0f;
+                float speedPen = Mathf.Clamp((_flightSpeedKmh - 84f) * 0.012f, 0f, 0.40f);
+                float mateReach = (_flightIsServe ? 4.25f : 2.95f) - speedPen;
+                if (dMate.magnitude > mateReach)
+                {
+                    GameFeelAudio.SpawnBurst(transform.TransformPoint(ballPos), new Color(0.92f, 0.82f, 0.58f), count: 12, spread: 0.45f);
+                    VolleyballPointReason reason = _flightIsServe ? VolleyballPointReason.Ace : VolleyballPointReason.Kill;
+                    if (_flightIsServe) _stats.BurgundyAces++;
+                    else _stats.BurgundyKills++;
+                    _npcSwingTriggered = false;
+                    AwardVolleyPoint(tealWon: false, ballPos, reason);
+                    return;
+                }
+                _stats.TealDigs++;
+            }
             if (_player != null && _targetTeam == 1 && _teamTouches == 0 && hitter != null)
             {
                 Vector3 dHitter = hitter.transform.localPosition - _flightEnd;
@@ -1834,27 +1889,51 @@ namespace OurWorld.World
             bool alreadySwung = _npcSwingTriggered;
             _npcSwingTriggered = false;
 
-            // Player's front teammate (_teal[0]) sets Touch 2 straight to player's attack zone!
+            // Player's front teammate (_teal[0]):
+            // - When player is active, sets Touch 2 straight to player's attack zone so player gets to spike!
+            // - When player is standing still (idle >= 1.8s), teammate builds a full 3-touch pass -> set -> attack on their own!
             if (_player != null && _targetTeam == 0 && _targetIdx == 0 && _teamTouches <= 2)
             {
                 if (!alreadySwung) hitter.PlaySportAnim(SportAnimKind.VolleyballBump, 0.46f);
-                _teamTouches = 2; // Now ready for Touch 3 (Spike/Tip)
-                if (_teamTouches > _stats.MaxTouchesInPlay) _stats.MaxTouchesInPlay = _teamTouches;
-                _targetIdx = 1;
-                _playerHitQueued = false;
-                _playerEarlyBuffered = false;
-                _playerAnimPending = false;
-                _flightStart = ballPos;
-                _flightEnd = new Vector3(Mathf.Clamp(_playerLocalPos.x * 0.45f + 0.55f, -2.1f, 2.2f), 2.15f, -2.05f);
-                _flightDuration = 1.12f;
-                _flightElapsed = 0f;
-                _flightArc = 2.05f;
-                _flightIsServe = false;
-                _flightIsTip = false;
-                _flightByPlayer = false;
-                if (_ballTrail != null) _ballTrail.emitting = false;
-                MarkHudDirty();
-                return;
+                if (_playerIdleTimer < 1.8f)
+                {
+                    _teamTouches = 2; // Now ready for Touch 3 (Player Spike/Tip)
+                    if (_teamTouches > _stats.MaxTouchesInPlay) _stats.MaxTouchesInPlay = _teamTouches;
+                    _targetIdx = 1;
+                    _playerHitQueued = false;
+                    _playerEarlyBuffered = false;
+                    _playerAnimPending = false;
+                    _flightStart = ballPos;
+                    _flightEnd = new Vector3(Mathf.Clamp(_playerLocalPos.x * 0.45f + 0.55f, -2.1f, 2.2f), 2.15f, -2.05f);
+                    _flightDuration = 1.12f;
+                    _flightElapsed = 0f;
+                    _flightArc = 2.05f;
+                    _flightIsServe = false;
+                    _flightIsTip = false;
+                    _flightByPlayer = false;
+                    if (_ballTrail != null) _ballTrail.emitting = false;
+                    MarkHudDirty();
+                    return;
+                }
+                else
+                {
+                    // Human player is standing still: teammate passes/sets to net and attacks on Touch 3!
+                    _targetIdx = 0;
+                    _flightStart = ballPos;
+                    _flightEnd = new Vector3(
+                        Mathf.Clamp(ballPos.x * 0.4f + Random.Range(-1.3f, 1.3f), -2.4f, 2.4f),
+                        _teamTouches == 1 ? 2.10f : 2.35f,
+                        _teamTouches == 1 ? -2.35f : -1.85f);
+                    _flightDuration = _teamTouches == 1 ? 0.78f : 0.74f;
+                    _flightElapsed = 0f;
+                    _flightArc = 1.75f;
+                    _flightIsServe = false;
+                    _flightIsTip = false;
+                    _flightByPlayer = false;
+                    if (_ballTrail != null) _ballTrail.emitting = false;
+                    MarkHudDirty();
+                    return;
+                }
             }
 
             if (_teamTouches == 1)
@@ -1985,7 +2064,22 @@ namespace OurWorld.World
                 Vector3 atkEnd = VolleyballTacticalAI.ChooseAiAttackTarget(nextTargetTeam, in _difficulty, oppFront, oppBack, HalfW, HalfL, out bool aiTip);
 
                 _targetTeam = nextTargetTeam;
-                _targetIdx = 1;
+                if (nextTargetTeam == 0 && _teal != null && _teal.Length >= 2 && _teal[0] != null)
+                {
+                    float d0 = Vector2.Distance(new Vector2(oppFront.x, oppFront.z), new Vector2(atkEnd.x, atkEnd.z));
+                    float d1 = Vector2.Distance(new Vector2(oppBack.x, oppBack.z), new Vector2(atkEnd.x, atkEnd.z));
+                    _targetIdx = (_player != null && _playerIdleTimer >= 1.8f) || d0 <= d1 + 0.35f ? 0 : 1;
+                }
+                else if (nextTargetTeam == 1 && _burgundy != null && _burgundy.Length >= 2 && _burgundy[0] != null && _burgundy[1] != null)
+                {
+                    float d0 = Vector2.Distance(new Vector2(oppFront.x, oppFront.z), new Vector2(atkEnd.x, atkEnd.z));
+                    float d1 = Vector2.Distance(new Vector2(oppBack.x, oppBack.z), new Vector2(atkEnd.x, atkEnd.z));
+                    _targetIdx = (aiTip && d0 < d1 + 0.5f) ? 0 : 1;
+                }
+                else
+                {
+                    _targetIdx = 1;
+                }
                 _teamTouches = 0; // Fresh 3-touch possession for receiving team
                 _playerHitQueued = false;
                 _playerEarlyBuffered = false;
@@ -1993,14 +2087,16 @@ namespace OurWorld.World
                 _flightEnd = atkEnd;
                 _flightDuration = _player != null && _targetTeam == 0
                     ? Mathf.Max(0.86f, (aiTip ? 1.12f : 1.24f) / _difficulty.AiSpikeSpeedScale)
-                    : 1.08f;
+                    : (_player != null && _targetTeam == 1 ? (aiTip ? 0.90f : 0.78f) : 1.08f);
                 _flightElapsed = 0f;
-                _flightArc = aiTip ? 1.60f : 1.95f;
+                _flightArc = aiTip ? 1.55f : (_targetTeam == 1 && _player != null ? 1.42f : 1.95f);
                 _flightIsServe = false;
                 _flightIsTip = aiTip;
                 _flightByPlayer = false;
-                _flightSpeedKmh = Mathf.Clamp((Vector3.Distance(_flightStart, _flightEnd) / _flightDuration) * 6.0f, 52f, 108f);
-                SetTrailColor(new Color(0.96f, 0.36f, 0.42f, 0.78f));
+                _flightSpeedKmh = Mathf.Clamp((Vector3.Distance(_flightStart, _flightEnd) / _flightDuration) * 6.4f, 52f, 108f);
+                SetTrailColor(_targetTeam == 1
+                    ? new Color(0.24f, 0.92f, 0.84f, 0.82f)
+                    : new Color(0.96f, 0.36f, 0.42f, 0.78f));
                 if (_ballTrail != null) _ballTrail.emitting = true;
             }
         }
@@ -2024,6 +2120,17 @@ namespace OurWorld.World
             int winnerTeam = tealWon ? 0 : 1;
             if (tealWon) _tealScore++; else _burgundyScore++;
             _stats.TotalRallies++;
+            _stats.TotalRallyShots += Mathf.Max(1, _rallyCount);
+            if (_servingTeam == 1)
+            {
+                _stats.TealSideOutAttempts++;
+                if (tealWon) _stats.TealSideOutWins++;
+            }
+            else
+            {
+                _stats.BurgundySideOutAttempts++;
+                if (!tealWon) _stats.BurgundySideOutWins++;
+            }
 
             // Side-out rule: when the receiving team wins the rally, they gain serve AND rotate!
             if (winnerTeam != _servingTeam)

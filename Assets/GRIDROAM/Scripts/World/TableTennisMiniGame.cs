@@ -11,12 +11,11 @@ using UnityEngine.UI;
 namespace OurWorld.World
 {
     /// <summary>
-    /// Outdoor Park Table Tennis (Ping-Pong) Mini-Game at Hamidiye Çay Bahçesi &amp; Parkı — community request:
-    /// - Regulation-proportioned 3D competition-blue outdoor ping-pong table (2.74m x 1.525m x 0.76m) with steel net.
-    /// - Procedural hollow "tik-tak" paddle &amp; table bounce audio, glowing orange ping-pong ball with comet trail,
-    ///   3D red/blue paddles, and an animated rival opponent.
-    /// - Fast, tactile 1v1 matches (first to 7 points): A/D or Joystick to position + Space/Button for angled Topspin &amp; Golden SMASH!
-    /// - Awards +95 ₺ (+10 ₺ per Smash winner) &amp; +20 Reputation on victory.
+    /// Outdoor Park Table Tennis (Ping-Pong) Mini-Game at Hamidiye Çay Bahçesi &amp; Parkı:
+    /// - Regulation-proportioned 3D outdoor ping-pong table (2.74m x 1.525m x 0.76m) with steel net.
+    /// - Official ITTF rules via TableTennisScoringEngine: 11-point games, win by 2, serve alternates every 2 points (every point at 10-10).
+    /// - Real Spin Physics affecting air curve &amp; post-bounce kick: Flat, Topspin, Backspin (Chop), Sidespin L/R.
+    /// - 4 Rival Tiers, full match stats (Aces, Winners, Unforced Errors, Spin Shots), and strictly single Career payout/XP.
     /// </summary>
     public sealed class TableTennisMiniGame : MonoBehaviour
     {
@@ -30,21 +29,37 @@ namespace OurWorld.World
         private const float HalfLen = TableLength * 0.5f;   // 1.37m
         private const float HalfWid = TableWidth * 0.5f;    // 0.7625m
         private const float BallRadius = 0.028f;
-        private const int PointsToWin = 7;
+        private const float HudMinInterval = 0.25f;
 
-        private enum Phase { Idle, PlayerServe, ToOpponent, ToPlayer, PointPause, MatchOver }
+        private enum Phase { Idle, PlayerServe, RivalServe, ToOpponent, ToPlayer, PointPause, MatchOver }
 
+        // --- Preserved public API ---
         public bool IsPlaying => _isPlaying;
-        public int PlayerScore => _playerScore;
-        public int RivalScore => _rivalScore;
+        public int PlayerScore => _scoring.PlayerScore;
+        public int RivalScore => _scoring.RivalScore;
+
+        // --- Extended inspection & control API ---
+        public bool IsMatchOver => _scoring.IsMatchOver;
+        public bool PlayerWonMatch => _scoring.PlayerWonMatch;
+        public bool PlayerServes => _scoring.PlayerServes;
+        public bool IsPlayerServePhase => _phase == Phase.PlayerServe;
+        public bool IsBallToPlayer => _phase == Phase.ToPlayer;
+        public TableTennisSpinType SelectedSpin => _selectedSpin;
+        public TableTennisSpinType ActiveBallSpin => _activeBallSpin;
+        public TableTennisScoringEngine Scoring => _scoring;
+        public TableTennisDifficultyProfile CurrentDifficulty => _difficulty;
+        public TableTennisMatchStats GetMatchStats() => _stats;
+
+        private readonly TableTennisScoringEngine _scoring = new TableTennisScoringEngine();
+        private TableTennisDifficultyProfile _difficulty;
+        private TableTennisMatchStats _stats;
+        private bool _careerRecorded;
 
         private bool _isPlaying;
         private Phase _phase = Phase.Idle;
-        private int _playerScore;
-        private int _rivalScore;
         private int _rallyCount;
-        private int _smashWinners;
         private float _phaseTimer;
+        private float _hudCooldown;
 
         private float _playerX;
         private float _rivalX;
@@ -52,8 +67,11 @@ namespace OurWorld.World
         private float _playerSwingTimer;
         private float _rivalSwingTimer;
         private float _smashInputBuffer;
+        private TableTennisSpinType _selectedSpin = TableTennisSpinType.Topspin;
+        private TableTennisSpinType _activeBallSpin = TableTennisSpinType.Flat;
+        private bool _currentLegIsServe;
 
-        // Ball parabolic flight between bounces
+        // Ball parabolic + spin flight between bounces
         private Vector3 _flightStart;
         private Vector3 _flightBounce;
         private Vector3 _flightEnd;
@@ -61,6 +79,12 @@ namespace OurWorld.World
         private float _flightElapsed;
         private bool _bouncedThisLeg;
         private bool _shotIsSmash;
+        private float _spinAirCurveX;
+        private float _spinBounceHeight;
+
+        // Career bonuses cached at match start
+        private float _careerSpeedMul = 1f;
+        private float _careerTechBonus;
 
         // Scene transforms
         private Transform _tableRoot;
@@ -72,6 +96,7 @@ namespace OurWorld.World
         private AudioSource _audio;
         private AudioClip _paddleClip;
         private AudioClip _bounceClip;
+        private PlayerFootController _cachedFoot;
 
         // Camera backup
         private Camera _cam;
@@ -84,6 +109,7 @@ namespace OurWorld.World
         private Text _scoreText;
         private Text _statusText;
         private Text _smashBtnLabel;
+        private Text _spinBtnLabel;
 
         private bool _subscribed;
         private readonly List<Material> _mats = new List<Material>(12);
@@ -177,7 +203,6 @@ namespace OurWorld.World
             _audio.spatialBlend = 0.35f;
             _audio.volume = 0.72f;
 
-            // Synthesize crispy hollow ping-pong "tok" (paddle) and sharper "tik" (table bounce)
             _paddleClip = CreatePingPongClip("PingPong_Paddle", freqHz: 680f, decay: 28f, lenSec: 0.09f);
             _bounceClip = CreatePingPongClip("PingPong_Bounce", freqHz: 1180f, decay: 42f, lenSec: 0.065f);
         }
@@ -218,10 +243,8 @@ namespace OurWorld.World
             Material woodHandle  = MakeMat(new Color(0.66f, 0.46f, 0.26f), 0.3f, 0f);
             Material shadowMat   = MakeMat(new Color(0.04f, 0.06f, 0.09f), 0.1f, 0f);
 
-            // Concrete park slab under the ping-pong table
             AddPart(_tableRoot, "ConcretePad", PrimitiveType.Cube, new Vector3(0f, 0.02f, 0f), new Vector3(4.6f, 0.04f, 6.2f), concretePad, removeCol: false);
 
-            // Table top + perimeter & center lines
             AddPart(_tableRoot, "TableTop", PrimitiveType.Cube, new Vector3(0f, TableHeight - 0.025f, 0f), new Vector3(TableWidth, 0.05f, TableLength), tableBlue, removeCol: false);
             AddPart(_tableRoot, "LineL", PrimitiveType.Cube, new Vector3(-HalfWid + 0.015f, TableHeight + 0.002f, 0f), new Vector3(0.025f, 0.004f, TableLength), whiteLine);
             AddPart(_tableRoot, "LineR", PrimitiveType.Cube, new Vector3( HalfWid - 0.015f, TableHeight + 0.002f, 0f), new Vector3(0.025f, 0.004f, TableLength), whiteLine);
@@ -229,7 +252,6 @@ namespace OurWorld.World
             AddPart(_tableRoot, "LineFar", PrimitiveType.Cube, new Vector3(0f, TableHeight + 0.002f,  HalfLen - 0.015f), new Vector3(TableWidth, 0.004f, 0.025f), whiteLine);
             AddPart(_tableRoot, "LineCenter", PrimitiveType.Cube, new Vector3(0f, TableHeight + 0.002f, 0f), new Vector3(0.015f, 0.004f, TableLength), whiteLine);
 
-            // Steel Frame Legs + Crossbar
             float lx = HalfWid - 0.18f;
             float lz = HalfLen - 0.42f;
             AddPart(_tableRoot, "LegFL", PrimitiveType.Cube, new Vector3(-lx, 0.36f, -lz), new Vector3(0.07f, 0.72f, 0.07f), darkSteel);
@@ -238,13 +260,11 @@ namespace OurWorld.World
             AddPart(_tableRoot, "LegBR", PrimitiveType.Cube, new Vector3( lx, 0.36f,  lz), new Vector3(0.07f, 0.72f, 0.07f), darkSteel);
             AddPart(_tableRoot, "Crossbar", PrimitiveType.Cube, new Vector3(0f, 0.24f, 0f), new Vector3(0.08f, 0.08f, TableLength * 0.72f), darkSteel);
 
-            // Net & Posts
             AddPart(_tableRoot, "NetPostL", PrimitiveType.Cylinder, new Vector3(-HalfWid - 0.05f, TableHeight + 0.08f, 0f), new Vector3(0.03f, 0.085f, 0.03f), darkSteel);
             AddPart(_tableRoot, "NetPostR", PrimitiveType.Cylinder, new Vector3( HalfWid + 0.05f, TableHeight + 0.08f, 0f), new Vector3(0.03f, 0.085f, 0.03f), darkSteel);
             AddPart(_tableRoot, "NetMesh", PrimitiveType.Cube, new Vector3(0f, TableHeight + 0.075f, 0f), new Vector3(TableWidth + 0.12f, 0.14f, 0.012f), darkSteel);
             AddPart(_tableRoot, "NetTapeTop", PrimitiveType.Cube, new Vector3(0f, TableHeight + 0.15f, 0f), new Vector3(TableWidth + 0.12f, 0.022f, 0.018f), netWhite);
 
-            // Ball + Shadow + Comet Trail
             GameObject ballGo = AddPart(_tableRoot, "PingPongBall", PrimitiveType.Sphere,
                 new Vector3(0f, TableHeight + 0.16f, -HalfLen + 0.2f), Vector3.one * (BallRadius * 2f), ballOrange);
             _ball = ballGo.transform;
@@ -258,11 +278,9 @@ namespace OurWorld.World
             _ballShadow = AddPart(_tableRoot, "BallShadow", PrimitiveType.Cylinder,
                 new Vector3(0f, TableHeight + 0.004f, -HalfLen + 0.2f), new Vector3(0.06f, 0.002f, 0.06f), shadowMat).transform;
 
-            // Player Red Paddle & Rival Blue Paddle
             _playerPaddle = BuildPaddle(_tableRoot, "PlayerPaddle", redRubber, woodHandle, new Vector3(0f, TableHeight + 0.16f, -HalfLen - 0.18f));
             _rivalPaddle  = BuildPaddle(_tableRoot, "RivalPaddle", blueRubber, woodHandle, new Vector3(0f, TableHeight + 0.16f,  HalfLen + 0.18f));
 
-            // Friendly Park Rival NPC standing at far side of table
             ProceduralHumanoid template = PlayerModeController.Instance?.FootController?.Humanoid;
             if (template != null)
             {
@@ -279,15 +297,14 @@ namespace OurWorld.World
                 }
             }
 
-            // Interactable trigger
             SphereCollider trigCol = root.AddComponent<SphereCollider>();
             trigCol.isTrigger = true;
             trigCol.radius = 2.9f;
             InteractableTrigger trig = root.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, "park_table_tennis", "Çınarlı Masa Tenisi", 3.2f);
             trig.SetCustomPrompt(
-                "🏓 Masa Tenisi Maçı Başlat (7 Sayı · +95 ₺)",
-                "🏓 Play Table Tennis Match (First to 7 · +95 ₺)");
+                "🏓 Masa Tenisi Maçı Başlat (11 Sayı · Falso & Smash)",
+                "🏓 Play Table Tennis Match (11-pt ITTF · Spin & Smash)");
         }
 
         private static Transform BuildPaddle(Transform parent, string name, Material rubberMat, Material woodMat, Vector3 localPos)
@@ -318,20 +335,32 @@ namespace OurWorld.World
                 return;
             }
 
+            int tier = SaveManager.Instance != null ? Mathf.Clamp(SaveManager.Instance.Data.tableTennisTier, 0, 3) : 0;
+            _difficulty = TableTennisDifficultyProfile.GetProfile(tier);
+            _careerSpeedMul = SportsCareerSimulation.GetSpeedMultiplier(SportDiscipline.Tennis);
+            _careerTechBonus = SportsCareerSimulation.GetTechniqueSweetSpotBonus(SportDiscipline.Tennis);
+
+            _scoring.Reset(gamesToWin: 1, playerServesFirst: true);
+            _stats = new TableTennisMatchStats
+            {
+                GamesToWin = 1,
+                DifficultyTier = _difficulty.Tier
+            };
+            _careerRecorded = false;
+
             _isPlaying = true;
-            _playerScore = 0;
-            _rivalScore = 0;
             _rallyCount = 0;
-            _smashWinners = 0;
             _playerX = 0f;
             _rivalX = 0f;
             _rivalTargetX = 0f;
             _smashInputBuffer = 0f;
+            _selectedSpin = TableTennisSpinType.Topspin;
+            _activeBallSpin = TableTennisSpinType.Flat;
+            _cachedFoot = pm.FootController;
 
-            pm.FootController.SetMovementEnabled(false);
-            pm.FootController.TeleportTo(TableCenter + new Vector3(0f, 0.04f, -HalfLen - 0.72f), Quaternion.identity);
+            _cachedFoot.SetMovementEnabled(false);
+            _cachedFoot.TeleportTo(TableCenter + new Vector3(0f, 0.04f, -HalfLen - 0.72f), Quaternion.identity);
 
-            // Dedicated behind-the-table broadcast camera
             _cam = Camera.main;
             if (_cam != null)
             {
@@ -362,21 +391,62 @@ namespace OurWorld.World
                 _camRigBehaviour = null;
             }
 
-            if (restorePlayer && PlayerModeController.Instance != null && PlayerModeController.Instance.FootController != null)
+            if (restorePlayer && _cachedFoot != null)
             {
-                PlayerModeController.Instance.FootController.TeleportTo(TableCenter + new Vector3(-2.1f, 0.08f, -0.5f), Quaternion.Euler(0f, 90f, 0f));
-                PlayerModeController.Instance.FootController.SetMovementEnabled(true);
+                _cachedFoot.TeleportTo(TableCenter + new Vector3(-2.1f, 0.08f, -0.5f), Quaternion.Euler(0f, 90f, 0f));
+                _cachedFoot.SetMovementEnabled(true);
             }
+            _cachedFoot = null;
         }
+
+        public void SetPlayerSpin(TableTennisSpinType spin)
+        {
+            _selectedSpin = spin;
+            RefreshSpinButton();
+        }
+
+        public void CyclePlayerSpin()
+        {
+            _selectedSpin = (TableTennisSpinType)(((int)_selectedSpin + 1) % 5);
+            GameFeelAudio.PlayUiClick();
+            RefreshSpinButton();
+        }
+
+        private static string SpinLabel(TableTennisSpinType spin, bool en) => spin switch
+        {
+            TableTennisSpinType.Topspin       => en ? "Topspin" : "Topspin",
+            TableTennisSpinType.Backspin      => en ? "Backspin" : "Kesme (Backspin)",
+            TableTennisSpinType.SidespinLeft  => en ? "Side-L" : "Sol Falso",
+            TableTennisSpinType.SidespinRight => en ? "Side-R" : "Sağ Falso",
+            _                                 => en ? "Flat" : "Düz"
+        };
 
         private void SetServePhase()
         {
-            _phase = Phase.PlayerServe;
             _rallyCount = 0;
             _phaseTimer = 0f;
-            RefreshHud(LocalizationService.IsEnglish
-                ? "Move A/D · Tap SMASH / Space to Serve!"
-                : "A/D ile konumlan · Servis için VUR / Space!");
+            _currentLegIsServe = true;
+            bool en = LocalizationService.IsEnglish;
+
+            if (_scoring.PlayerServes)
+            {
+                _phase = Phase.PlayerServe;
+                string rem = _scoring.IsDeuceOrExtra
+                    ? (en ? "DEUCE (1 serve each)" : "10-10 (Her sayı servis değişir)")
+                    : (en ? $"Your Serve ({_scoring.ServesRemainingForCurrentServer} left)" : $"Servis Sende ({_scoring.ServesRemainingForCurrentServer} hak)");
+                RefreshHud(en
+                    ? $"{rem} · Spin: {SpinLabel(_selectedSpin, true)} · Tap SERVE!"
+                    : $"{rem} · Falso: {SpinLabel(_selectedSpin, false)} · SERVİS AT!");
+            }
+            else
+            {
+                _phase = Phase.RivalServe;
+                _phaseTimer = 0.72f;
+                string rem = _scoring.IsDeuceOrExtra
+                    ? (en ? "DEUCE (1 serve each)" : "10-10 (Her sayı servis değişir)")
+                    : (en ? $"Rival Serve ({_scoring.ServesRemainingForCurrentServer} left)" : $"Rakip Servisi ({_scoring.ServesRemainingForCurrentServer} hak)");
+                RefreshHud(en ? $"{rem} · Get ready to return!" : $"{rem} · Karşılamaya hazırlan!");
+            }
         }
 
         public void TriggerStrikeOrServe()
@@ -384,11 +454,11 @@ namespace OurWorld.World
             if (!_isPlaying) return;
             if (_phase == Phase.PlayerServe)
             {
-                LaunchPlayerShot(isServe: true, isSmash: false, steerX: _playerX * 0.4f);
+                LaunchPlayerShot(isServe: true, isSmash: false, steerX: _playerX * 0.4f, spin: _selectedSpin);
             }
             else if (_phase == Phase.ToPlayer)
             {
-                _smashInputBuffer = 0.28f;
+                _smashInputBuffer = 0.30f;
             }
             else if (_phase == Phase.MatchOver)
             {
@@ -396,109 +466,201 @@ namespace OurWorld.World
             }
         }
 
-        private void LaunchPlayerShot(bool isServe, bool isSmash, float steerX)
+        private void ConfigureSpinFlightParams(TableTennisSpinType spin, bool isSmash, out float lateralBreakX, out float airCurveX, out float bounceHeight, out float durationScale)
+        {
+            switch (spin)
+            {
+                case TableTennisSpinType.Topspin:
+                    lateralBreakX = 0f;
+                    airCurveX = 0f;
+                    bounceHeight = isSmash ? 0.16f : 0.19f; // kicks high off the table!
+                    durationScale = 0.90f;                  // accelerates forward
+                    break;
+                case TableTennisSpinType.Backspin:
+                    lateralBreakX = 0f;
+                    airCurveX = 0f;
+                    bounceHeight = 0.065f;                  // stays low & checks up
+                    durationScale = 1.12f;                  // floats slower
+                    break;
+                case TableTennisSpinType.SidespinLeft:
+                    lateralBreakX = -0.22f;                 // breaks left after bounce!
+                    airCurveX = -0.10f;
+                    bounceHeight = 0.12f;
+                    durationScale = 1.00f;
+                    break;
+                case TableTennisSpinType.SidespinRight:
+                    lateralBreakX = 0.22f;                  // breaks right after bounce!
+                    airCurveX = 0.10f;
+                    bounceHeight = 0.12f;
+                    durationScale = 1.00f;
+                    break;
+                default:
+                    lateralBreakX = 0f;
+                    airCurveX = 0f;
+                    bounceHeight = 0.12f;
+                    durationScale = 0.96f;
+                    break;
+            }
+        }
+
+        private void LaunchPlayerShot(bool isServe, bool isSmash, float steerX, TableTennisSpinType spin)
         {
             _phase = Phase.ToOpponent;
             _bouncedThisLeg = false;
             _flightElapsed = 0f;
             _shotIsSmash = isSmash;
+            _currentLegIsServe = isServe;
+            _activeBallSpin = spin;
             _playerSwingTimer = 0.22f;
             _rallyCount++;
+            if (_rallyCount > _stats.LongestRally) _stats.LongestRally = _rallyCount;
+            if (spin != TableTennisSpinType.Flat) _stats.SpinShotsUsed++;
 
-            float targetX = Mathf.Clamp(_playerX * 0.45f + steerX * 0.58f + Random.Range(-0.12f, 0.12f), -HalfWid + 0.10f, HalfWid - 0.10f);
-            float bounceZ = isSmash ? Random.Range(0.75f, 1.18f) : Random.Range(0.45f, 1.05f);
+            ConfigureSpinFlightParams(spin, isSmash, out float latBreak, out _spinAirCurveX, out _spinBounceHeight, out float durScale);
+
+            float bounceX = Mathf.Clamp(_playerX * 0.42f + steerX * 0.56f + Random.Range(-0.10f, 0.10f), -HalfWid + 0.10f, HalfWid - 0.10f);
+            float endX = Mathf.Clamp(bounceX + latBreak, -HalfWid - 0.08f, HalfWid + 0.08f);
+            float bounceZ = isSmash ? Random.Range(0.75f, 1.18f) : (spin == TableTennisSpinType.Backspin ? Random.Range(0.32f, 0.72f) : Random.Range(0.48f, 1.06f));
 
             _flightStart  = new Vector3(_playerX, TableHeight + 0.18f, -HalfLen - 0.08f);
-            _flightBounce = new Vector3(targetX * 0.92f, TableHeight + BallRadius, bounceZ);
-            _flightEnd    = new Vector3(targetX, TableHeight + 0.20f, HalfLen + 0.16f);
-            _flightDuration = isServe ? 0.68f : (isSmash ? 0.44f : Mathf.Max(0.48f, 0.66f - _rallyCount * 0.015f));
+            _flightBounce = new Vector3(bounceX, TableHeight + BallRadius, bounceZ);
+            _flightEnd    = new Vector3(endX, TableHeight + 0.20f, HalfLen + 0.16f);
 
-            _rivalTargetX = targetX;
+            float baseDur = isServe ? 0.66f : (isSmash ? 0.42f : Mathf.Max(0.46f, 0.64f - _rallyCount * 0.013f));
+            _flightDuration = Mathf.Clamp(baseDur * durScale, 0.36f, 0.80f);
+
+            // Rival reads spin imperfectly on Sidespin/Backspin so spin genuinely creates winners!
+            float spinReadErr = (spin == TableTennisSpinType.SidespinLeft || spin == TableTennisSpinType.SidespinRight)
+                ? -latBreak * (0.48f - _difficulty.Tier * 0.08f)
+                : 0f;
+            _rivalTargetX = Mathf.Clamp(endX + spinReadErr, -HalfWid - 0.12f, HalfWid + 0.12f);
             PlaySound(_paddleClip, isSmash ? 1.22f : 1.0f);
 
+            bool en = LocalizationService.IsEnglish;
             if (isSmash)
             {
                 GameFeelAudio.SpawnBurst(_tableRoot.TransformPoint(_flightStart), new Color(1f, 0.78f, 0.18f), 10, 0.35f);
-                RefreshHud(LocalizationService.IsEnglish ? "🔥 GOLDEN SMASH!" : "🔥 ALTIN SMASH!");
+                RefreshHud(en ? $"🔥 GOLDEN SMASH ({SpinLabel(spin, true)})!" : $"🔥 ALTIN SMASH ({SpinLabel(spin, false)})!");
             }
             else
             {
-                RefreshHud(LocalizationService.IsEnglish ? $"Rally: {_rallyCount}" : $"Ralli: {_rallyCount}");
+                RefreshHud(en ? $"Rally {_rallyCount} · {SpinLabel(spin, true)}" : $"Ralli {_rallyCount} · {SpinLabel(spin, false)}");
             }
         }
 
-        private void LaunchRivalShot()
+        private void LaunchRivalShot(bool isServe)
         {
-            // Rival can miss fast angled smashes!
-            float reachErr = Mathf.Abs(_rivalX - _flightEnd.x);
-            float missThreshold = _shotIsSmash ? 0.24f : 0.40f;
-            if (reachErr > missThreshold)
+            if (!isServe)
             {
-                if (_shotIsSmash) _smashWinners++;
-                AwardPoint(playerWonPoint: true, reasonTr: _shotIsSmash ? "🔥 SMASH SAYISI!" : "Güzel vuruş!", reasonEn: _shotIsSmash ? "🔥 SMASH WINNER!" : "Clean winner!");
-                return;
+                // Rival can miss fast angled smashes or tricky spin kicks, or commit an unforced error!
+                float reachErr = Mathf.Abs(_rivalX - _flightEnd.x);
+                float missThreshold = _shotIsSmash ? _difficulty.SmashMissThreshold : _difficulty.NormalMissThreshold;
+                if (_activeBallSpin == TableTennisSpinType.SidespinLeft || _activeBallSpin == TableTennisSpinType.SidespinRight)
+                {
+                    missThreshold -= 0.04f;
+                }
+
+                if (reachErr > missThreshold)
+                {
+                    bool isAce = _currentLegIsServe && _rallyCount <= 1;
+                    if (isAce) _stats.PlayerAces++;
+                    else _stats.PlayerWinners++;
+                    AwardPoint(playerWonPoint: true,
+                        reasonTr: isAce ? "⚡ ACE SERVİS!" : (_shotIsSmash ? "🔥 SMASH SAYISI!" : "Güzel falso sayısı!"),
+                        reasonEn: isAce ? "⚡ SERVICE ACE!" : (_shotIsSmash ? "🔥 SMASH WINNER!" : "Clean spin winner!"));
+                    return;
+                }
+
+                if (Random.value < _difficulty.UnforcedErrorRate * (1f + _rallyCount * 0.04f))
+                {
+                    _stats.RivalUnforcedErrors++;
+                    AwardPoint(playerWonPoint: true, reasonTr: "Rakip fileye takıldı!", reasonEn: "Rival hit the net!");
+                    return;
+                }
             }
 
             _phase = Phase.ToPlayer;
             _bouncedThisLeg = false;
             _flightElapsed = 0f;
             _shotIsSmash = false;
+            _currentLegIsServe = isServe;
             _rivalSwingTimer = 0.22f;
             _rallyCount++;
+            if (_rallyCount > _stats.LongestRally) _stats.LongestRally = _rallyCount;
 
-            float targetX = Random.Range(-HalfWid + 0.12f, HalfWid - 0.12f);
-            float bounceZ = Random.Range(-1.05f, -0.45f);
+            TableTennisSpinType rivalSpin = Random.value < _difficulty.SpinRate
+                ? (TableTennisSpinType)Random.Range(1, 5)
+                : TableTennisSpinType.Flat;
+            _activeBallSpin = rivalSpin;
+
+            ConfigureSpinFlightParams(rivalSpin, isSmash: false, out float latBreak, out _spinAirCurveX, out _spinBounceHeight, out float durScale);
+
+            float bounceX = Random.Range(-HalfWid + 0.14f, HalfWid - 0.14f);
+            float endX = Mathf.Clamp(bounceX + latBreak, -HalfWid + 0.04f, HalfWid - 0.04f);
+            float bounceZ = rivalSpin == TableTennisSpinType.Backspin ? Random.Range(-0.72f, -0.35f) : Random.Range(-1.08f, -0.45f);
 
             _flightStart  = new Vector3(_rivalX, TableHeight + 0.18f, HalfLen + 0.10f);
-            _flightBounce = new Vector3(targetX * 0.92f, TableHeight + BallRadius, bounceZ);
-            _flightEnd    = new Vector3(targetX, TableHeight + 0.18f, -HalfLen - 0.12f);
-            _flightDuration = Mathf.Max(0.50f, 0.72f - _rallyCount * 0.014f);
+            _flightBounce = new Vector3(bounceX, TableHeight + BallRadius, bounceZ);
+            _flightEnd    = new Vector3(endX, TableHeight + 0.18f, -HalfLen - 0.12f);
+            float baseDur = isServe ? 0.72f : Mathf.Max(0.48f, 0.70f - _rallyCount * 0.012f);
+            _flightDuration = Mathf.Clamp(baseDur * durScale, 0.42f, 0.84f);
 
             PlaySound(_paddleClip, 0.92f);
+            bool en = LocalizationService.IsEnglish;
+            if (isServe || rivalSpin != TableTennisSpinType.Flat)
+            {
+                RefreshHud(en
+                    ? $"{(isServe ? "Rival Serve" : "Incoming")} · {SpinLabel(rivalSpin, true)}"
+                    : $"{(isServe ? "Rakip Servisi" : "Gelen Top")} · {SpinLabel(rivalSpin, false)}");
+            }
         }
 
         private void AwardPoint(bool playerWonPoint, string reasonTr, string reasonEn)
         {
-            if (playerWonPoint) _playerScore++;
-            else _rivalScore++;
+            _stats.TotalPointsPlayed++;
+            TableTennisScoreEvent ev = _scoring.AwardPoint(playerWonPoint);
+            _stats.FinalPlayerScore = _scoring.PlayerScore;
+            _stats.FinalRivalScore = _scoring.RivalScore;
+            _stats.PlayerGamesWon = _scoring.PlayerGames;
+            _stats.RivalGamesWon = _scoring.RivalGames;
 
             if (playerWonPoint) GameFeelAudio.PlayCoinChime();
             else GameFeelAudio.PlayUiClick();
 
             bool en = LocalizationService.IsEnglish;
-            bool matchEnded = (_playerScore >= PointsToWin || _rivalScore >= PointsToWin) &&
-                              Mathf.Abs(_playerScore - _rivalScore) >= 2;
-
-            if (matchEnded)
+            if (ev == TableTennisScoreEvent.MatchWon)
             {
                 _phase = Phase.MatchOver;
                 _phaseTimer = 0f;
-                bool playerWon = _playerScore > _rivalScore;
-                int reward = playerWon ? (95 + _smashWinners * 10) : 25;
+                bool playerWon = _scoring.PlayerWonMatch;
 
-                SaveManager sm = SaveManager.Instance;
-                if (sm != null)
+                if (!_careerRecorded)
                 {
-                    sm.AddMoney(reward);
-                    sm.Save();
+                    _careerRecorded = true;
+                    SportsCareerSimulation.RecordTableTennisMatchResult(ref _stats);
                 }
+
                 if (playerWon)
                 {
-                    NeighborhoodReputation.AddReputation(20);
                     GameFeelAudio.PlayMilestoneFanfare();
                 }
-                AnalyticsService.LogEvent("table_tennis_finish", ("won", playerWon), ("player_score", _playerScore), ("rival_score", _rivalScore), ("reward", reward));
+                AnalyticsService.LogEvent("table_tennis_finish",
+                    ("won", playerWon),
+                    ("player_score", _scoring.PlayerScore),
+                    ("rival_score", _scoring.RivalScore),
+                    ("reward", _stats.CareerPayoutTl));
 
                 string msg = playerWon
-                    ? (en ? $"🏆 YOU WON {_playerScore}-{_rivalScore}! +{reward} ₺ & +20 Rep!" : $"🏆 MAÇI KAZANDIN {_playerScore}-{_rivalScore}! +{reward} ₺ & +20 Saygınlık!")
-                    : (en ? $"Match Over {_playerScore}-{_rivalScore} (+{reward} ₺). Tap Play Again!" : $"Maç Bitti {_playerScore}-{_rivalScore} (+{reward} ₺). Tekrar oyna!");
+                    ? (en ? $"🏆 YOU WON {_scoring.PlayerScore}-{_scoring.RivalScore}! +{_stats.CareerPayoutTl} ₺ & +{_stats.CareerXpEarned} XP!"
+                          : $"🏆 MAÇI KAZANDIN {_scoring.PlayerScore}-{_scoring.RivalScore}! +{_stats.CareerPayoutTl} ₺ & +{_stats.CareerXpEarned} XP!")
+                    : (en ? $"Match Over {_scoring.PlayerScore}-{_scoring.RivalScore} (+{_stats.CareerPayoutTl} ₺). Tap Play Again!"
+                          : $"Maç Bitti {_scoring.PlayerScore}-{_scoring.RivalScore} (+{_stats.CareerPayoutTl} ₺). Tekrar oyna!");
                 RefreshHud(msg);
-                PlayerModeController.Instance?.RaiseStatusMessage(msg);
             }
             else
             {
                 _phase = Phase.PointPause;
-                _phaseTimer = 1.1f;
+                _phaseTimer = 0.95f;
                 RefreshHud(en ? reasonEn : reasonTr);
             }
         }
@@ -513,10 +675,10 @@ namespace OurWorld.World
         private void Update()
         {
             if (!_isPlaying || _tableRoot == null) return;
-            float dt = Time.deltaTime;
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (dt <= 0f) return;
+            if (_hudCooldown > 0f) _hudCooldown -= dt;
 
-            // Smooth behind-the-table ping-pong camera
             if (_cam != null)
             {
                 Vector3 camGoal = TableCenter + new Vector3(_playerX * 0.35f, 2.05f, -HalfLen - 1.95f);
@@ -525,36 +687,34 @@ namespace OurWorld.World
                 _cam.transform.rotation = Quaternion.Slerp(_cam.transform.rotation, Quaternion.LookRotation(lookAt - _cam.transform.position, Vector3.up), 1f - Mathf.Exp(-10f * dt));
             }
 
-            // Player horizontal input
             Vector2 move = InputHub.Instance != null ? InputHub.Instance.MoveInput : Vector2.zero;
             if (Keyboard.current != null)
             {
                 if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed) move.x = 1f;
                 else if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) move.x = -1f;
                 if (Keyboard.current.spaceKey.wasPressedThisFrame) TriggerStrikeOrServe();
+                if (Keyboard.current.eKey.wasPressedThisFrame || Keyboard.current.leftShiftKey.wasPressedThisFrame) CyclePlayerSpin();
                 if (Keyboard.current.escapeKey.wasPressedThisFrame) { ExitMatch(); return; }
             }
 
-            _playerX = Mathf.Clamp(_playerX + move.x * 2.55f * dt, -HalfWid - 0.22f, HalfWid + 0.22f);
+            _playerX = Mathf.Clamp(_playerX + move.x * 2.55f * _careerSpeedMul * dt, -HalfWid - 0.22f, HalfWid + 0.22f);
             if (_smashInputBuffer > 0f) _smashInputBuffer -= dt;
             if (_playerSwingTimer > 0f) _playerSwingTimer -= dt;
             if (_rivalSwingTimer > 0f) _rivalSwingTimer -= dt;
 
-            // Move player & rival smoothly behind their respective table edges
-            if (PlayerModeController.Instance != null && PlayerModeController.Instance.FootController != null)
+            if (_cachedFoot != null)
             {
-                PlayerModeController.Instance.FootController.TeleportTo(
+                _cachedFoot.TeleportTo(
                     TableCenter + new Vector3(_playerX, 0.04f, -HalfLen - 0.72f), Quaternion.identity);
             }
 
-            float rivalSpeed = _shotIsSmash ? 1.55f : 2.15f;
+            float rivalSpeed = _shotIsSmash ? (_difficulty.RivalSpeed * 0.74f) : _difficulty.RivalSpeed;
             _rivalX = Mathf.MoveTowards(_rivalX, _rivalTargetX, rivalSpeed * dt);
             if (_rivalHumanoid != null)
             {
                 _rivalHumanoid.transform.localPosition = new Vector3(_rivalX, 0.04f, HalfLen + 0.65f);
             }
 
-            // Update 3D paddles
             if (_playerPaddle != null)
             {
                 float sw = _playerSwingTimer > 0f ? Mathf.Sin((_playerSwingTimer / 0.22f) * Mathf.PI) : 0f;
@@ -568,11 +728,20 @@ namespace OurWorld.World
                 _rivalPaddle.localEulerAngles = new Vector3(sw * 34f, 0f, _rivalX * 18f);
             }
 
-            // Ball state machine
             if (_phase == Phase.PlayerServe)
             {
                 Vector3 servePos = new Vector3(_playerX, TableHeight + 0.18f + Mathf.Sin(Time.time * 5f) * 0.03f, -HalfLen + 0.08f);
                 PlaceBall(servePos);
+            }
+            else if (_phase == Phase.RivalServe)
+            {
+                _phaseTimer -= dt;
+                Vector3 servePos = new Vector3(_rivalX, TableHeight + 0.18f + Mathf.Sin(Time.time * 5f) * 0.03f, HalfLen - 0.08f);
+                PlaceBall(servePos);
+                if (_phaseTimer <= 0f)
+                {
+                    LaunchRivalShot(isServe: true);
+                }
             }
             else if (_phase == Phase.PointPause)
             {
@@ -596,20 +765,26 @@ namespace OurWorld.World
                 {
                     if (_phase == Phase.ToOpponent)
                     {
-                        LaunchRivalShot();
+                        LaunchRivalShot(isServe: false);
                     }
                     else
                     {
+                        float reachWindow = 0.44f + _careerTechBonus * 0.25f;
                         float distErr = Mathf.Abs(_playerX - _flightEnd.x);
-                        if (distErr <= 0.44f)
+                        if (distErr <= reachWindow)
                         {
-                            bool isSmash = _smashInputBuffer > 0f && distErr <= 0.34f;
+                            bool isSmash = _smashInputBuffer > 0f && distErr <= 0.36f;
                             _smashInputBuffer = 0f;
-                            LaunchPlayerShot(isServe: false, isSmash: isSmash, steerX: move.x);
+                            LaunchPlayerShot(isServe: false, isSmash: isSmash, steerX: move.x, spin: _selectedSpin);
                         }
                         else
                         {
-                            AwardPoint(playerWonPoint: false, reasonTr: "Top kaçtı!", reasonEn: "Missed the ball!");
+                            bool rivalAce = _currentLegIsServe && _rallyCount <= 1;
+                            if (rivalAce) _stats.RivalAces++;
+                            else _stats.RivalWinners++;
+                            AwardPoint(playerWonPoint: false,
+                                reasonTr: rivalAce ? "Rakip Ace Servis!" : "Top kaçtı!",
+                                reasonEn: rivalAce ? "Rival Service Ace!" : "Missed the ball!");
                         }
                     }
                 }
@@ -623,15 +798,16 @@ namespace OurWorld.World
             {
                 float t = u / bounceT;
                 Vector3 p = Vector3.Lerp(_flightStart, _flightBounce, t);
-                float arc = _shotIsSmash ? 0.16f : 0.28f;
+                float arc = _shotIsSmash ? 0.16f : (_activeBallSpin == TableTennisSpinType.Backspin ? 0.34f : 0.26f);
                 p.y += 4f * arc * t * (1f - t);
+                p.x += Mathf.Sin(t * Mathf.PI) * _spinAirCurveX;
                 return p;
             }
             else
             {
                 float t = (u - bounceT) / (1f - bounceT);
                 Vector3 p = Vector3.Lerp(_flightBounce, _flightEnd, t);
-                p.y += 4f * 0.12f * t * (1f - t);
+                p.y += 4f * (_spinBounceHeight > 0.02f ? _spinBounceHeight : 0.12f) * t * (1f - t);
                 return p;
             }
         }
@@ -660,18 +836,17 @@ namespace OurWorld.World
             rootRt.anchorMin = Vector2.zero; rootRt.anchorMax = Vector2.one;
             rootRt.offsetMin = rootRt.offsetMax = Vector2.zero;
 
-            // Top Scoreboard Card
             GameObject topBar = new GameObject("ScoreCard", typeof(RectTransform), typeof(Image));
             topBar.transform.SetParent(_hudRoot.transform, false);
             RectTransform trt = (RectTransform)topBar.transform;
             trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 1f);
             trt.pivot = new Vector2(0.5f, 1f);
             trt.anchoredPosition = new Vector2(0f, -14f);
-            trt.sizeDelta = new Vector2(560f, 84f);
+            trt.sizeDelta = new Vector2(640f, 88f);
             OurWorldUiKit.ApplyRounded(topBar.GetComponent<Image>(), OurWorldUiKit.CardSprite, new Color(0.06f, 0.09f, 0.14f, 0.94f));
             OurWorldUiKit.AddHairlineBorder(topBar.transform, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.AccentTeal);
 
-            _scoreText = OurWorldUiKit.CreateText("Score", topBar.transform, "🏓 MASA TENİSİ · SEN 0 — 0 RAKİP", 24, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter);
+            _scoreText = OurWorldUiKit.CreateText("Score", topBar.transform, "🏓 MASA TENİSİ · SEN 0 — 0 RAKİP", 23, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter);
             _scoreText.rectTransform.anchorMin = new Vector2(0f, 0.46f);
             _scoreText.rectTransform.anchorMax = new Vector2(1f, 1f);
             _scoreText.rectTransform.offsetMin = _scoreText.rectTransform.offsetMax = Vector2.zero;
@@ -681,7 +856,6 @@ namespace OurWorld.World
             _statusText.rectTransform.anchorMax = new Vector2(1f, 0.48f);
             _statusText.rectTransform.offsetMin = _statusText.rectTransform.offsetMax = Vector2.zero;
 
-            // Bottom-Right Smash / Serve Button (mobile friendly!)
             Button smashBtn = OurWorldUiKit.CreatePillButton("Btn_PingPongSmash", _hudRoot.transform, "🏓 VUR / SMASH", 22,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _smashBtnLabel, TriggerStrikeOrServe);
             RectTransform srt = (RectTransform)smashBtn.transform;
@@ -690,7 +864,14 @@ namespace OurWorld.World
             srt.anchoredPosition = new Vector2(-42f, 44f);
             srt.sizeDelta = new Vector2(248f, 72f);
 
-            // Top-Right Exit Match Button
+            Button spinBtn = OurWorldUiKit.CreatePillButton("Btn_PingPongSpin", _hudRoot.transform, "🌀 Falso: Topspin", 18,
+                OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentTeal, out _spinBtnLabel, CyclePlayerSpin);
+            RectTransform sprt = (RectTransform)spinBtn.transform;
+            sprt.anchorMin = sprt.anchorMax = new Vector2(1f, 0f);
+            sprt.pivot = new Vector2(1f, 0f);
+            sprt.anchoredPosition = new Vector2(-42f, 128f);
+            sprt.sizeDelta = new Vector2(248f, 56f);
+
             Button exitBtn = OurWorldUiKit.CreatePillButton("Btn_PingPongExit", _hudRoot.transform, "Masadan Ayrıl", 19,
                 OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () =>
                 {
@@ -706,14 +887,25 @@ namespace OurWorld.World
             _hudRoot.SetActive(false);
         }
 
+        private void RefreshSpinButton()
+        {
+            if (_spinBtnLabel == null) return;
+            bool en = LocalizationService.IsEnglish;
+            _spinBtnLabel.text = en
+                ? $"🌀 Spin: {SpinLabel(_selectedSpin, true)}"
+                : $"🌀 Falso: {SpinLabel(_selectedSpin, false)}";
+        }
+
         private void RefreshHud(string status)
         {
             bool en = LocalizationService.IsEnglish;
             if (_scoreText != null)
             {
+                string srv = _scoring.PlayerServes ? "🎾" : "";
+                string rSrv = _scoring.PlayerServes ? "" : "🎾";
                 _scoreText.text = en
-                    ? $"🏓 TABLE TENNIS · YOU {_playerScore} — {_rivalScore} RIVAL"
-                    : $"🏓 MASA TENİSİ · SEN {_playerScore} — {_rivalScore} RAKİP";
+                    ? $"🏓 TABLE TENNIS · {srv}YOU {_scoring.PlayerScore} — {_scoring.RivalScore} RIVAL{rSrv}"
+                    : $"🏓 MASA TENİSİ · {srv}SEN {_scoring.PlayerScore} — {_scoring.RivalScore} RAKİP{rSrv}";
             }
             if (_statusText != null) _statusText.text = status;
             if (_smashBtnLabel != null)
@@ -722,6 +914,7 @@ namespace OurWorld.World
                     ? (en ? "🏓 PLAY AGAIN" : "🏓 TEKRAR OYNA")
                     : (_phase == Phase.PlayerServe ? (en ? "🏓 SERVE" : "🏓 SERVİS AT") : (en ? "🔥 SMASH" : "🔥 VUR / SMASH"));
             }
+            RefreshSpinButton();
         }
     }
 }

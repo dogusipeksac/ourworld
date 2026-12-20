@@ -153,6 +153,15 @@ namespace OurWorld.World
             return VolleyballDifficultyProfile.ComputeEffectiveTier(leagueTier, cupStage, cupsWon);
         }
 
+        /// <summary>Returns the current opponent difficulty tier (0..4) linked to tennis league tier and cup stage.</summary>
+        public static int GetTennisDifficultyTier()
+        {
+            SaveData d = Data;
+            int leagueTier = d != null ? Mathf.Clamp(d.tennisLeagueTier, 0, 2) : 0;
+            GetCupProgress(out int cupsWon, out int cupStage);
+            return TennisDifficultyProfile.ComputeEffectiveTier(leagueTier, cupStage, cupsWon);
+        }
+
         public static void GetCareerLevel(out int level, out int curXp, out int nextXp)
         {
             int xp = Data != null ? Mathf.Max(0, Data.sportsCareerXp) : 0;
@@ -640,6 +649,184 @@ namespace OurWorld.World
                 PlayerModeController.Instance.RaiseStatusMessage(IsEn
                     ? $"🏐 {outcomeLbl} ({stats.TealSetsWon}-{stats.BurgundySetsWon} Sets) · {stats.PlayerKills}K/{stats.PlayerAces}A/{stats.PlayerBlocks}B · Rating {stats.PlayerRating:0.0}/10 · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}"
                     : $"🏐 {outcomeLbl} ({stats.TealSetsWon}-{stats.BurgundySetsWon} Set) · {stats.PlayerKills} Smaç/{stats.PlayerAces} Ace/{stats.PlayerBlocks} Blok · Puan {stats.PlayerRating:0.0}/10 · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}");
+            }
+
+            OnSportsCareerChanged?.Invoke();
+            return totalPrize;
+        }
+
+        /// <summary>
+        /// Records a full 1v1 Clay Court Tennis match with ITF scoring &amp; match stats, scaling payout &amp; XP
+        /// by win/loss, rating, aces, winners, opponent tier, sponsor, and Kuzeyyaka Cup ladder.
+        /// </summary>
+        public static int RecordTennisMatchResult(ref TennisMatchStats stats)
+        {
+            SaveData d = Data;
+            if (d == null) return 0;
+
+            stats.RecomputeOutcomeAndRating();
+            bool won = stats.PlayerWon;
+
+            d.sportsTotalMatchesPlayed++;
+            d.tennisMatchesPlayed++;
+            if (won)
+            {
+                d.tennisWins++;
+                d.tennisLeaguePoints += 3;
+            }
+            else
+            {
+                d.tennisLosses++;
+                d.tennisLeaguePoints += 1;
+            }
+
+            int targetLeagueTier = d.tennisLeaguePoints >= 15 ? 2 : (d.tennisLeaguePoints >= 6 ? 1 : 0);
+            if (targetLeagueTier > d.tennisLeagueTier)
+            {
+                d.tennisLeagueTier = targetLeagueTier;
+            }
+
+            d.tennisSetsWon += stats.PlayerSetsWon;
+            d.tennisSetsLost += stats.OpponentSetsWon;
+            d.tennisGamesWon += stats.PlayerTotalGamesWon;
+            d.tennisCareerAces += stats.PlayerAces;
+            d.tennisCareerDoubleFaults += stats.PlayerDoubleFaults;
+            d.tennisCareerWinners += stats.PlayerWinners;
+            d.tennisCareerUnforcedErrors += stats.PlayerUnforcedErrors;
+            if (stats.PeakServeKmh > d.bestTennisServeKmh) d.bestTennisServeKmh = Mathf.RoundToInt(stats.PeakServeKmh);
+            if (stats.PlayerRating > d.tennisBestRating) d.tennisBestRating = stats.PlayerRating;
+            if (stats.LongestRally > d.tennisLongestRally) d.tennisLongestRally = stats.LongestRally;
+
+            TennisDifficultyProfile diff = TennisDifficultyProfile.GetProfile(stats.DifficultyTier);
+
+            float basePrize = won ? 190f : 65f;
+            float perfScale = Mathf.Lerp(0.60f, 1.48f, Mathf.Clamp01((stats.PlayerRating - 1f) / 9f));
+            int statBonus = Mathf.Clamp(
+                stats.PlayerAces * 18 + stats.PlayerWinners * 10 + stats.PlayerTotalGamesWon * 12,
+                0, 220);
+
+            int totalPrize = Mathf.RoundToInt(
+                (basePrize * perfScale + statBonus) *
+                diff.RewardMultiplier *
+                SponsorBonusMultiplier *
+                NeighborhoodReputation.GetJobRewardMultiplier());
+
+            int cupBonus = 0;
+            string cupNote = string.Empty;
+            if (won)
+            {
+                int totalWins = d.footballWins + d.basketballWins + d.volleyballWins + d.tennisWins + d.swimWins;
+                int stage = totalWins % 3;
+                if (totalWins > 0)
+                {
+                    if (stage == 1) { cupBonus = 250; cupNote = IsEn ? " · 🏅 Quarterfinal Won (+250 ₺)!" : " · 🏅 Çeyrek Final Geçildi (+250 ₺)!"; }
+                    else if (stage == 2) { cupBonus = 450; cupNote = IsEn ? " · 🥈 Semifinal Won (+450 ₺)!" : " · 🥈 Yarı Final Geçildi (+450 ₺)!"; }
+                    else { cupBonus = 900; cupNote = IsEn ? " · 🏆 KUZEYYAKA CUP CHAMPION (+900 ₺)!" : " · 🏆 KUZEYYAKA KUPASI ŞAMPİYONU (+900 ₺)!"; GameFeelAudio.PlayMilestoneFanfare(); }
+                    totalPrize += cupBonus;
+                }
+            }
+
+            float baseXp = won ? 74f : 28f;
+            int xpEarned = Mathf.Max(12, Mathf.RoundToInt(baseXp * perfScale * diff.XpMultiplier));
+
+            GetCareerLevel(out int beforeLv, out _, out _);
+            d.sportsCareerXp += xpEarned;
+            d.sportsTotalPrizeMoney += totalPrize;
+            stats.CareerPayoutTl = totalPrize;
+            stats.CareerXpEarned = xpEarned;
+
+            SaveManager.Instance?.AddMoney(totalPrize);
+            SaveManager.Instance?.Save();
+
+            if (won)
+            {
+                NeighborhoodReputation.AddReputation(30 + Mathf.Clamp(stats.DifficultyTier, 0, 4) * 8,
+                    IsEn ? $"Tennis [{diff.TierLabelEn}] Victory! (+{totalPrize} ₺)" : $"Tenis [{diff.TierLabelTr}] Zaferi! (+{totalPrize} ₺)");
+            }
+
+            GetCareerLevel(out int afterLv, out _, out _);
+            if (PlayerModeController.Instance != null)
+            {
+                string outcomeLbl = won ? (IsEn ? "WIN" : "GALİBİYET") : (IsEn ? "LOSS" : "MAĞLUBİYET");
+                string lvUpStr = afterLv > beforeLv ? (IsEn ? $" · CAREER LV.{afterLv}!" : $" · KARİYER SV.{afterLv}!") : string.Empty;
+                PlayerModeController.Instance.RaiseStatusMessage(IsEn
+                    ? $"🎾 {outcomeLbl} ({stats.PlayerSetsWon}-{stats.OpponentSetsWon} Sets) · {stats.PlayerAces}A/{stats.PlayerWinners}W/{stats.PlayerUnforcedErrors}UE · Rating {stats.PlayerRating:0.0}/10 · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}"
+                    : $"🎾 {outcomeLbl} ({stats.PlayerSetsWon}-{stats.OpponentSetsWon} Set) · {stats.PlayerAces} Ace/{stats.PlayerWinners} Win/{stats.PlayerUnforcedErrors} Hata · Puan {stats.PlayerRating:0.0}/10 · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}");
+            }
+
+            OnSportsCareerChanged?.Invoke();
+            return totalPrize;
+        }
+
+        /// <summary>
+        /// Records a full 11-point ITTF Table Tennis match, scaling payout &amp; XP by tier, rating,
+        /// aces, winners, spin usage, and sponsor multiplier.
+        /// </summary>
+        public static int RecordTableTennisMatchResult(ref TableTennisMatchStats stats)
+        {
+            SaveData d = Data;
+            if (d == null) return 0;
+
+            stats.RecomputeOutcomeAndRating();
+            bool won = stats.PlayerWon;
+
+            d.sportsTotalMatchesPlayed++;
+            d.tableTennisMatchesPlayed++;
+            if (won)
+            {
+                d.tableTennisWins++;
+                int targetTier = Mathf.Clamp(d.tableTennisWins / 2, 0, 3);
+                if (targetTier > d.tableTennisTier) d.tableTennisTier = targetTier;
+            }
+            else
+            {
+                d.tableTennisLosses++;
+            }
+
+            d.tableTennisCareerAces += stats.PlayerAces;
+            d.tableTennisCareerWinners += stats.PlayerWinners;
+            d.tableTennisCareerUnforcedErrors += stats.PlayerUnforcedErrors;
+            if (stats.LongestRally > d.tableTennisLongestRally) d.tableTennisLongestRally = stats.LongestRally;
+            if (stats.PlayerRating > d.tableTennisBestRating) d.tableTennisBestRating = stats.PlayerRating;
+
+            TableTennisDifficultyProfile diff = TableTennisDifficultyProfile.GetProfile(stats.DifficultyTier);
+
+            float basePrize = won ? 105f : 35f;
+            float perfScale = Mathf.Lerp(0.65f, 1.42f, Mathf.Clamp01((stats.PlayerRating - 1f) / 9f));
+            int statBonus = Mathf.Clamp(stats.PlayerAces * 14 + stats.PlayerWinners * 9 + stats.SpinShotsUsed * 3, 0, 120);
+
+            int totalPrize = Mathf.RoundToInt(
+                (basePrize * perfScale + statBonus) *
+                diff.RewardMultiplier *
+                SponsorBonusMultiplier *
+                NeighborhoodReputation.GetJobRewardMultiplier());
+
+            float baseXp = won ? 42f : 16f;
+            int xpEarned = Mathf.Max(8, Mathf.RoundToInt(baseXp * perfScale * diff.XpMultiplier));
+
+            GetCareerLevel(out int beforeLv, out _, out _);
+            d.sportsCareerXp += xpEarned;
+            d.sportsTotalPrizeMoney += totalPrize;
+            stats.CareerPayoutTl = totalPrize;
+            stats.CareerXpEarned = xpEarned;
+
+            SaveManager.Instance?.AddMoney(totalPrize);
+            SaveManager.Instance?.Save();
+
+            if (won)
+            {
+                NeighborhoodReputation.AddReputation(20 + Mathf.Clamp(stats.DifficultyTier, 0, 3) * 5,
+                    IsEn ? $"Table Tennis Victory! (+{totalPrize} ₺)" : $"Masa Tenisi Zaferi! (+{totalPrize} ₺)");
+            }
+
+            GetCareerLevel(out int afterLv, out _, out _);
+            if (PlayerModeController.Instance != null)
+            {
+                string outcomeLbl = won ? (IsEn ? "WIN" : "GALİBİYET") : (IsEn ? "LOSS" : "MAĞLUBİYET");
+                string lvUpStr = afterLv > beforeLv ? (IsEn ? $" · CAREER LV.{afterLv}!" : $" · KARİYER SV.{afterLv}!") : string.Empty;
+                PlayerModeController.Instance.RaiseStatusMessage(IsEn
+                    ? $"🏓 Table Tennis {outcomeLbl} ({stats.FinalPlayerScore}-{stats.FinalRivalScore}) · {stats.PlayerWinners}W · +{totalPrize} ₺ · +{xpEarned} XP{lvUpStr}"
+                    : $"🏓 Masa Tenisi {outcomeLbl} ({stats.FinalPlayerScore}-{stats.FinalRivalScore}) · {stats.PlayerWinners} Win · +{totalPrize} ₺ · +{xpEarned} XP{lvUpStr}");
             }
 
             OnSportsCareerChanged?.Invoke();

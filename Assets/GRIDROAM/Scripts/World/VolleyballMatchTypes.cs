@@ -253,7 +253,12 @@ namespace OurWorld.World
 
         // Rules & match flow counters
         public int TotalRallies;
+        public int TotalRallyShots;
         public int LongestRally;
+        public int TealSideOutAttempts;
+        public int TealSideOutWins;
+        public int BurgundySideOutAttempts;
+        public int BurgundySideOutWins;
         public int TotalRotations;
         public int TealRotations;
         public int BurgundyRotations;

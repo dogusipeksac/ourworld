@@ -351,6 +351,14 @@ namespace OurWorld.UI
             string vNextClub = en ? vDiff.ClubNameEn : vDiff.ClubNameTr;
             string vBestStr = vBestSpd > 10f ? $"{vBestSpd:0} km/s" : "—";
             int tw = d != null ? d.tennisWins : 0; int tl = d != null ? d.tennisLeagueTier : 0;
+            int tloss = d != null ? d.tennisLosses : 0;
+            int tpts = d != null ? d.tennisLeaguePoints : 0;
+            int tAces = d != null ? d.tennisCareerAces : 0;
+            int tWin = d != null ? d.tennisCareerWinners : 0;
+            int ttW = d != null ? d.tableTennisWins : 0;
+            int ttL = d != null ? d.tableTennisLosses : 0;
+            TennisDifficultyProfile tDiff = TennisDifficultyProfile.GetProfile(SportsCareerSimulation.GetTennisDifficultyTier());
+            string tNextOpp = en ? tDiff.OpponentNameEn : tDiff.OpponentNameTr;
             int sw = d != null ? d.swimWins : 0;
 
             _sportRowLabels[0].text = $"⚽ {(en ? "3v3 Football League (90' Match · Next: " : "3v3 Halı Saha Futbol Ligi (90' Maç · Rakip: ")}{fNextClub})\n" +
@@ -359,8 +367,8 @@ namespace OurWorld.UI
                                       $"   {SportsCareerSimulation.LeagueTierName(bl, en)} · {(en ? "Record" : "Skor")}: {bw}G-{bloss}M ({bpts} {(en ? "pts" : "p")}) · {(en ? "Best" : "Rekor")}: {bBestStr}";
             _sportRowLabels[2].text = $"🏐 {(en ? "2v2 Volleyball League (Bo3/Bo5 · 25pt Rally · Next: " : "2v2 Voleybol Ligi (Bo3/Bo5 · 25 Sayı · Rakip: ")}{vNextClub})\n" +
                                       $"   {SportsCareerSimulation.LeagueTierName(vl, en)} · {(en ? "Record" : "Skor")}: {vw}G-{vloss}M ({vpts} {(en ? "pts" : "p")}) · {(en ? "Stats" : "İst.")}: {vKills}K/{vAces}A/{vBlocks}B · {(en ? "Peak" : "Rekor")}: {vBestStr}";
-            _sportRowLabels[3].text = $"🎾 {(en ? "1v1 Kuzeyyaka Tennis Open" : "1v1 Kuzeyyaka Tenis Açık")}\n" +
-                                      $"   {SportsCareerSimulation.LeagueTierName(tl, en)} · {(en ? "Wins" : "Galibiyet")}: {tw} · {(en ? "Best Serve" : "En Hızlı Servis")}: {(d != null ? d.bestTennisServeKmh : 0f):0} km/s";
+            _sportRowLabels[3].text = $"🎾 {(en ? "1v1 Tennis Open & Ping-Pong (Next: " : "1v1 Tenis Açık & Masa Tenisi (Rakip: ")}{tNextOpp})\n" +
+                                      $"   {SportsCareerSimulation.LeagueTierName(tl, en)} · {tw}G-{tloss}M ({tpts}p) · {tAces}A/{tWin}W · {(en ? "Serve" : "Servis")}: {(d != null ? d.bestTennisServeKmh : 0f):0} km/s · 🏓 {ttW}G-{ttL}M";
             _sportRowLabels[4].text = $"🏊 {(en ? "50m Swimming Championship" : "50m Yüzme Şampiyonası")}\n" +
                                       $"   {(en ? "Wins" : "Galibiyet")}: {sw} · {(en ? "Best 50m" : "En İyi 50m")}: {(d != null && d.bestSwim50mSeconds > 0.1f ? $"{d.bestSwim50mSeconds:0.0}s" : "—")}";
         }

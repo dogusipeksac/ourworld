@@ -62,7 +62,7 @@ namespace OurWorld.World
             float aiBase = playerActive ? diff.AiBaseSpeed : 4.25f;
             float liberoSpd = playerActive ? diff.LiberoSpeed : 4.65f;
             float blockerSpd = playerActive ? diff.BlockerSpeed : 3.25f;
-            float mateSpd = 4.75f;
+            float mateSpd = Mathf.Max(5.25f, liberoSpd + 0.55f);
 
             Vector3 catchPos = new Vector3(
                 Mathf.Clamp(flightEnd.x, -halfW + 0.45f, halfW - 0.45f),
@@ -90,10 +90,28 @@ namespace OurWorld.World
                 }
                 else
                 {
-                    // Ball going to Teal[1] (player or ambient AI)
-                    // Teammate[0] moves to optimal front setting position
-                    Teal0Target = new Vector3(Mathf.Clamp(tealRotSign * -1.15f, -2.2f, 2.2f), 0f, -1.95f);
-                    Teal0Speed = 3.6f;
+                    // Ball going to Teal[1] (player or ambient AI).
+                    // If human player is far from the landing zone, Teal[0] shadows the landing zone
+                    // so they can step in and cover serves/digs if the human player stands still or misses!
+                    float playerDistToBall = Vector2.Distance(
+                        new Vector2(playerLocalPos.x, playerLocalPos.z),
+                        new Vector2(catchPos.x, catchPos.z));
+                    if (playerActive && teamTouches == 0 && playerDistToBall > 1.75f)
+                    {
+                        Teal0Target = catchPos;
+                        Teal0Speed = mateSpd;
+                    }
+                    else if (playerActive && teamTouches >= 2 && playerDistToBall > 2.15f)
+                    {
+                        Teal0Target = catchPos;
+                        Teal0Speed = mateSpd;
+                    }
+                    else
+                    {
+                        // Teammate[0] moves to optimal front setting position
+                        Teal0Target = new Vector3(Mathf.Clamp(tealRotSign * -1.15f, -2.2f, 2.2f), 0f, -1.95f);
+                        Teal0Speed = 4.2f;
+                    }
                     Teal1Target = catchPos;
                     Teal1Speed = mateSpd;
                 }

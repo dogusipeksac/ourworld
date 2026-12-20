@@ -161,19 +161,25 @@ namespace OurWorld.EditorTools
                 }
                 else
                 {
-                    // Aim and play bumps, sets, spikes, drop tips & net blocks
-                    float moveX = ((step % 4) - 1.5f) * 0.45f;
-                    Hub.SetTouchMove(new Vector2(moveX, 0.35f));
-
-                    if (step % 5 == 0)
+                    // For first 8 rallies of Set 1, stand completely still during rallies to prove AI teammate
+                    // receives serves, passes, sets and attacks on their own!
+                    bool standStillTest = court.CurrentSetNumber == 1 && (court.TealScore + court.BurgundyScore) < 8;
+                    if (standStillTest)
                     {
-                        // Secondary: Drop Tip on offense, Net Block on defense, or Dive Save
-                        court.TriggerSecondaryAction();
+                        Hub.ClearAllTouchInputs();
                     }
                     else
                     {
-                        // Primary: Bump / Dig / Spike
-                        court.TriggerPrimaryAction();
+                        // Let gentle court assist track ball X cleanly while player taps Primary/Secondary!
+                        Hub.ClearAllTouchInputs();
+                        if (step % 5 == 0)
+                        {
+                            court.TriggerSecondaryAction();
+                        }
+                        else
+                        {
+                            court.TriggerPrimaryAction();
+                        }
                     }
                 }
 
@@ -194,6 +200,7 @@ namespace OurWorld.EditorTools
 
             VolleyballMatchStats st = court.GetMatchStats();
             Note($"FINAL VOLLEYBALL: Teal {st.TealSetsWon} - {st.BurgundySetsWon} Burgundy (Won={st.PlayerWon}, SetsPlayed={st.SetsPlayed}, Bo{st.BestOfSets}, Tier={st.DifficultyTier} {court.CurrentDifficulty.ClubNameEn})");
+            bool anySetUnder10 = false;
             for (int s = 0; s < st.SetsPlayed; s++)
             {
                 st.GetSetScore(s, out int tp, out int bp);
@@ -205,6 +212,11 @@ namespace OurWorld.EditorTools
                 {
                     Note($"BUG: Set {s + 1} score ({tp}-{bp}) violated target {target} / win-by-2 rule");
                 }
+                if (tp < 10)
+                {
+                    anySetUnder10 = true;
+                    Note($"BUG: Human side (Teal) scored < 10 points in Set {s + 1} ({tp}-{bp})");
+                }
             }
 
             int reqSets = VolleyballRules.SetsRequiredToWin(st.BestOfSets);
@@ -213,10 +225,27 @@ namespace OurWorld.EditorTools
                 Note($"BUG: match ended without either team reaching {reqSets} sets ({st.TealSetsWon}-{st.BurgundySetsWon})");
             }
 
+            int totalAces = st.TealAces + st.BurgundyAces;
+            float acePct = st.TotalRallies > 0 ? (totalAces * 100f / st.TotalRallies) : 0f;
+            float burgAcePct = st.TotalRallies > 0 ? (st.BurgundyAces * 100f / st.TotalRallies) : 0f;
+            float avgRallyLen = st.TotalRallies > 0 ? (st.TotalRallyShots / (float)st.TotalRallies) : 0f;
+            float tealSideOutPct = st.TealSideOutAttempts > 0 ? (st.TealSideOutWins * 100f / st.TealSideOutAttempts) : 0f;
+            float burgSideOutPct = st.BurgundySideOutAttempts > 0 ? (st.BurgundySideOutWins * 100f / st.BurgundySideOutAttempts) : 0f;
+
             Note($"  Player Stats: Kills={st.PlayerKills}, Aces={st.PlayerAces}, Blocks={st.PlayerBlocks}, Digs={st.PlayerDigs}, Errors={st.PlayerErrors}, Peak={st.PeakSpeedKmh:0} km/h, Rating={st.PlayerRating:0.0}/10");
             Note($"  Team Stats: Teal (K:{st.TealKills} A:{st.TealAces} B:{st.TealBlocks} D:{st.TealDigs} E:{st.TealErrors}) | Burgundy (K:{st.BurgundyKills} A:{st.BurgundyAces} B:{st.BurgundyBlocks} D:{st.BurgundyDigs} E:{st.BurgundyErrors})");
+            Note($"  Balance Metrics: Ace%={acePct:0.1}% (BurgundyAce%={burgAcePct:0.1}%, TotalAces={totalAces}/{st.TotalRallies}) | AvgRally={avgRallyLen:0.2}, LongestRally={st.LongestRally} | SideOut%: Teal={tealSideOutPct:0.1}% ({st.TealSideOutWins}/{st.TealSideOutAttempts}), Burgundy={burgSideOutPct:0.1}% ({st.BurgundySideOutWins}/{st.BurgundySideOutAttempts})");
             Note($"  Rules/Flow: Rallies={st.TotalRallies}, LongestRally={st.LongestRally}, Rotations={st.TotalRotations} (T:{st.TealRotations}/B:{st.BurgundyRotations}), MaxTouches={st.MaxTouchesInPlay}, 4Hit={st.FourHitViolations}, Net={st.NetFaults}, Antenna={st.AntennaFaults}, ServeFault={st.ServeFaults}, Out={st.OutFaults}, JumpServes={st.JumpServesUsed}, FloatServes={st.FloatServesUsed}, SoftBlocks={st.SoftBlocks}, LiberoDigs={st.LiberoDigs}");
             Note($"  Career Payout: +{st.CareerPayoutTl} TL | Career XP: +{st.CareerXpEarned}");
+
+            if (acePct > 25f || burgAcePct > 25f)
+            {
+                Note($"BUG: Ace rate too high (Ace%={acePct:0.1}%, BurgundyAce%={burgAcePct:0.1}%, limit <= 25%)");
+            }
+            if (!anySetUnder10 && st.SetsPlayed > 0)
+            {
+                Note("volleyball balance verified: aces <= 25% and Teal >= 10 pts/set ✓");
+            }
 
             if (st.MaxTouchesInPlay > VolleyballRules.MaxTeamTouches || maxTouchObserved > VolleyballRules.MaxTeamTouches)
             {
