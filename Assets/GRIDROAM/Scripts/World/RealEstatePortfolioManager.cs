@@ -216,7 +216,12 @@ namespace OurWorld.World
             {
                 if (trig.InteractableId == Catalog[i].Id)
                 {
-                    if (IsOwned(i)) RestAtProperty(i);
+                    if (IsOwned(i))
+                    {
+                        int idx = i;
+                        EconomyOwnerPanel.Open(this, LocalizationService.IsEnglish ? Catalog[i].NameEn : Catalog[i].NameTr,
+                            GetSaleValue(i), () => RestAtProperty(idx), () => SellProperty(idx));
+                    }
                     else OpenWorldSandboxHubPanel.OpenToTab(3); // Real Estate tab
                     return;
                 }
@@ -248,23 +253,18 @@ namespace OurWorld.World
 
         public static int GetPropertyRentPerHour(int idx)
         {
-            if (!IsOwned(idx) || !IsRentedOut(idx)) return 0;
-            return Mathf.RoundToInt(Catalog[idx].BaseRentPerHour * (0.75f + GetDecorTier(idx) * 0.35f));
+            return IsOwned(idx) && IsRentedOut(idx) ? Mathf.Max(0, EconomyInvestmentLedger.PropertyGross(idx) - EconomyInvestmentLedger.PropertyCosts(idx)) : 0;
         }
 
         public static int GetPendingRentTotal()
         {
-            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            if (d == null || d.lastRentCollectUtc <= 0) return 0;
-            int totalHourly = 0;
-            for (int i = 0; i < Catalog.Length; i++) totalHourly += GetPropertyRentPerHour(i);
-            if (totalHourly <= 0) return 0;
-            double hrs = Math.Min(24.0, (DateTime.UtcNow.Ticks - d.lastRentCollectUtc) / (double)TimeSpan.TicksPerHour);
-            return Mathf.FloorToInt((float)(hrs * totalHourly));
+            EconomyInvestmentLedger.Tick();
+            return Mathf.Max(0, SaveManager.Instance?.Data?.ownerRentPending ?? 0);
         }
 
         public bool TryBuyProperty(int idx, out string msg)
         {
+            EconomyInvestmentLedger.Tick();
             bool en = LocalizationService.IsEnglish;
             if (idx < 0 || idx >= Catalog.Length) { msg = ""; return false; }
             PropertyDef p = Catalog[idx];
@@ -279,6 +279,10 @@ namespace OurWorld.World
             if (d.ownedPropertyIds == null) d.ownedPropertyIds = new List<string>();
             if (d.propertyRentedFlags == null) d.propertyRentedFlags = new List<bool>();
             if (d.propertyDecorTiers == null) d.propertyDecorTiers = new List<int>();
+            EconomyInvestmentLedger.Ensure(d);
+            d.ownerInvestmentHours[idx + 3] = 0;
+            while (d.propertyRentedFlags.Count < d.ownedPropertyIds.Count) d.propertyRentedFlags.Add(false);
+            while (d.propertyDecorTiers.Count < d.ownedPropertyIds.Count) d.propertyDecorTiers.Add(1);
             d.ownedPropertyIds.Add(p.Id);
             d.propertyRentedFlags.Add(false);
             d.propertyDecorTiers.Add(1);
@@ -294,6 +298,7 @@ namespace OurWorld.World
 
         public bool TryUpgradeDecor(int idx, out string msg)
         {
+            EconomyInvestmentLedger.Tick();
             bool en = LocalizationService.IsEnglish;
             if (!IsOwned(idx)) { msg = en ? "Purchase property first!" : "Önce evi satın al!"; return false; }
             int tier = GetDecorTier(idx);
@@ -311,12 +316,13 @@ namespace OurWorld.World
             sm.Save();
             RefreshWorldDecor();
             GameFeelAudio.PlayCoinChime();
-            msg = en ? $"✨ Exterior upgraded to Tier {tier + 1} (+35% rent value)!" : $"✨ Ev dekorasyonu Sv.{tier + 1} oldu (+%35 kira değeri)!";
+            msg = en ? $"✨ Exterior upgraded to Tier {tier + 1} (+20% rent value)!" : $"✨ Ev dekorasyonu Sv.{tier + 1} oldu (+%20 kira değeri)!";
             return true;
         }
 
         public bool ToggleRentOut(int idx, out string msg)
         {
+            EconomyInvestmentLedger.Tick();
             bool en = LocalizationService.IsEnglish;
             if (!IsOwned(idx)) { msg = en ? "Buy first!" : "Önce satın al!"; return false; }
             SaveManager sm = SaveManager.Instance;
@@ -339,6 +345,7 @@ namespace OurWorld.World
             if (due <= 0) return 0;
             SaveManager sm = SaveManager.Instance;
             sm.Data.lastRentCollectUtc = DateTime.UtcNow.Ticks;
+            sm.Data.ownerRentPending = 0;
             sm.Data.totalRentCollected += due;
             sm.AddMoney(due);
             sm.Save();
@@ -349,6 +356,11 @@ namespace OurWorld.World
         public void RestAtProperty(int idx)
         {
             if (!IsOwned(idx)) return;
+            if (IsRentedOut(idx))
+            {
+                PlayerModeController.Instance?.RaiseStatusMessage(LocalizationService.IsEnglish ? "End rental before resting here." : "Dinlenmeden önce kiralamayı sonlandır.");
+                return;
+            }
             PlayerModeController pm = PlayerModeController.Instance;
             if (pm != null)
             {
@@ -362,6 +374,26 @@ namespace OurWorld.World
                     ? $"🏡 Rested at {Catalog[idx].NameEn} — Energy & Health 100%!"
                     : $"🏡 {Catalog[idx].NameTr} evinde dinlendin — Enerji & Can %100!");
             }
+        }
+
+        public int GetSaleValue(int idx) => IsOwned(idx) ? EconomyInvestmentLedger.Resale(idx + 3, Catalog[idx].BuyPrice,
+            Catalog[idx].DecorCost * (GetDecorTier(idx) == 3 ? 3 : GetDecorTier(idx) - 1)) : 0;
+
+        public int SellProperty(int idx)
+        {
+            EconomyInvestmentLedger.Tick();
+            int value = GetSaleValue(idx);
+            if (value <= 0) return 0;
+            SaveManager sm = SaveManager.Instance;
+            SaveData d = sm.Data;
+            int pos = d.ownedPropertyIds.IndexOf(Catalog[idx].Id);
+            d.ownedPropertyIds.RemoveAt(pos);
+            if (pos < d.propertyDecorTiers.Count) d.propertyDecorTiers.RemoveAt(pos);
+            if (pos < d.propertyRentedFlags.Count) d.propertyRentedFlags.RemoveAt(pos);
+            sm.AddMoney(value);
+            sm.Save();
+            RefreshWorldDecor();
+            return value;
         }
 
         private void RefreshWorldDecor()

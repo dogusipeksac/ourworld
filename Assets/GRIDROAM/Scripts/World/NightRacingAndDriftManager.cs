@@ -79,6 +79,18 @@ namespace OurWorld.World
         private int _rivalWpIdx;
         private float _rivalSpeed;
         private bool _rivalFinished;
+        private int _tier;
+        private float _nextHud;
+        private float _nextHeat;
+        private Material _gateMaterial;
+        private float _performance;
+        private Rigidbody _raceBody;
+        private RacingCollisionMonitor _impactMonitor;
+        private readonly Collider[] _trafficHits = new Collider[12];
+        public Vector3 NextCheckpoint => _activeCourse != null && _cpIndex < _activeCourse.Length
+            ? _activeCourse[_cpIndex] : Vector3.zero;
+        public int EntryFee => _mode == NightRaceMode.DriftChallenge ? 40 : 60 + _tier * 25;
+        public int PrizePool => EntryFee * 2 + 180 + _tier * 80;
 
         // Illustrated Race Menu & Live HUD
         private Canvas _canvas;
@@ -255,7 +267,9 @@ namespace OurWorld.World
             go.transform.localPosition = pos;
             go.transform.localScale = scl;
             Destroy(go.GetComponent<Collider>());
-            go.GetComponent<Renderer>().sharedMaterial = m;
+            Renderer renderer = go.GetComponent<Renderer>();
+            renderer.sharedMaterial = m;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
         }
 
         private void HandleInteracted(InteractableTrigger trig)
@@ -290,16 +304,10 @@ namespace OurWorld.World
 
         public void StartNightEvent(NightRaceMode modeType)
         {
+            if (IsRaceActive || modeType == NightRaceMode.None) return;
             CloseRaceMenu();
             PlayerModeController pm = PlayerModeController.Instance;
             if (pm == null) return;
-
-            // Set authentic night street-racing atmosphere (20:30) if daytime
-            if (DayNightCycle.Instance != null)
-            {
-                float h = DayNightCycle.Instance.CurrentHour;
-                if (h >= 5f && h < 20f) DayNightCycle.Instance.SetTimeOfDay(20.5f);
-            }
 
             // Ensure player is in their tuned vehicle right on the Auto Meet start line!
             SedanVehicleController car = pm.IsDriving ? pm.CurrentVehicle : pm.PlayerSedan;
@@ -318,10 +326,44 @@ namespace OurWorld.World
                 return;
             }
 
-            Quaternion startRot = Quaternion.Euler(0f, 90f, 0f);
+            SaveManager sm = SaveManager.Instance;
+            if (sm?.Data == null) return;
+            _tier = Mathf.Clamp(sm.Data.nightRacesWon / 3, 0, 2);
+            int fee = modeType == NightRaceMode.DriftChallenge ? 40 : 60 + _tier * 25;
+            if (!sm.TrySpend(fee))
+            {
+                pm.RaiseStatusMessage(LocalizationService.IsEnglish ? $"Entry fee: {fee} ₺" : $"Katılım ücreti: {fee} ₺");
+                return;
+            }
+            sm.Data.racingLastFee = fee;
+            sm.Data.racingLastPrize = 0;
+            sm.Data.racingLastScore = 0;
+            sm.Save();
+            _raceBody = car.GetComponent<Rigidbody>();
+            _impactMonitor = car.GetComponent<RacingCollisionMonitor>();
+            if (_impactMonitor == null) _impactMonitor = car.gameObject.AddComponent<RacingCollisionMonitor>();
+            _impactMonitor.ConsumeImpact();
+            _performance = 1f + 0.04f * sm.Data.carSuspensionStage + 0.03f * sm.Data.carTurboStage;
+            _performance *= 1f - 0.25f * Mathf.Clamp01(sm.Data.vehicleCareTyreWear);
+            _nextHud = _nextHeat = 0f;
+            Quaternion startRot = Quaternion.Euler(0f, modeType == NightRaceMode.FatihNightSprint ? -90f : 90f, 0f);
             car.TeleportAndReset(SedanVehicleController.FindClearSpot(car, AutoMeetPos + new Vector3(0f, 0.25f, 2.5f), startRot), startRot);
             if (!pm.IsDriving) pm.TryEnterVehicle(car, snapCamera: true);
-            PoliceWantedSystem.Instance?.ClearWantedQuietly();
+            if (!pm.IsDriving || pm.CurrentVehicle != car)
+            {
+                sm.AddMoney(fee);
+                sm.Data.racingLastFee = 0;
+                sm.Save();
+                pm.RaiseStatusMessage(LocalizationService.IsEnglish ? "Enter your car to race." : "Yarışmak için aracına bin.");
+                return;
+            }
+
+            // Set authentic night street-racing atmosphere (20:30) if daytime
+            if (DayNightCycle.Instance != null)
+            {
+                float h = DayNightCycle.Instance.CurrentHour;
+                if (h >= 5f && h < 20f) DayNightCycle.Instance.SetTimeOfDay(20.5f);
+            }
 
             _mode = modeType;
             _raceTimer = 0f;
@@ -333,6 +375,7 @@ namespace OurWorld.World
                 _driftScore = 0f;
                 _driftPending = 0f;
                 _driftCombo = 1f;
+                _driftDecayTimer = 0f;
                 _driftTimeLeft = 75f;
                 _activeCourse = null;
                 DestroyCheckpointAndRival();
@@ -343,25 +386,16 @@ namespace OurWorld.World
                 SpawnCheckpointGate(_activeCourse[_cpIndex]);
                 PhonePanelController.Instance?.SetCustomWaypoint(_activeCourse[_cpIndex]);
 
-                if (modeType == NightRaceMode.AydosRival1v1)
-                {
-                    SpawnRivalCar();
-                }
-                else
-                {
-                    if (_rivalCarGo != null) Destroy(_rivalCarGo);
-                }
+                SpawnRivalCar();
             }
 
             _raceHud.SetActive(true);
             GameFeelAudio.PlayMilestoneFanfare();
             bool en = LocalizationService.IsEnglish;
-            pm.RaiseStatusMessage(modeType switch
-            {
-                NightRaceMode.AydosRival1v1 => en ? "🏁 1v1 AYDOS NIGHT RACE GO! Beat the Neon Rival through 8 checkpoints (+350 ₺)!" : "🏁 1v1 AYDOS GECE YARIŞI BAŞLADI! Neon rakibi 8 kapıda geç (+350 ₺)!",
-                NightRaceMode.FatihNightSprint => en ? "🏁 FATIH NIGHT SPRINT GO! Clear all 9 checkpoints (+300 ₺)!" : "🏁 FATİH GECE SPRİNTİ BAŞLADI! 9 kontrol noktasını geç (+300 ₺)!",
-                _ => en ? "🔥 AYDOS DRIFT CHALLENGE (75s)! Use handbrake & throttle to chain drift combos!" : "🔥 AYDOS DRİFT MÜCADELESİ (75sn)! El freni + gazla drift komboları biriktir!"
-            });
+            pm.RaiseStatusMessage(modeType == NightRaceMode.DriftChallenge
+                ? (en ? $"Drift: 75s · Fee {fee} ₺ · Prize up to 450 ₺" : $"Drift: 75 sn · Katılım {fee} ₺ · Ödül en çok 450 ₺")
+                : (en ? $"Tier {_tier + 1} · Entry {fee} ₺ · Winner {PrizePool} ₺ · Traffic risks police heat"
+                      : $"Seviye {_tier + 1} · Katılım {fee} ₺ · Kazanan {PrizePool} ₺ · Trafikte polis riski"));
         }
 
         /// <summary>
@@ -400,8 +434,9 @@ namespace OurWorld.World
 
         private void SpawnCheckpointGate(Vector3 pos)
         {
-            if (_checkpointGateGo != null) Destroy(_checkpointGateGo);
-            Material neon = MakeMat(new Color(0.18f, 0.96f, 0.86f), new Color(0.16f, 0.92f, 0.82f) * 2.2f);
+            if (_checkpointGateGo != null) { _checkpointGateGo.transform.position = pos; return; }
+            Material neon = _gateMaterial;
+            if (neon == null) _gateMaterial = neon = MakeMat(new Color(0.18f, 0.96f, 0.86f), new Color(0.16f, 0.92f, 0.82f) * 2.2f);
             _checkpointGateGo = new GameObject("NightRace_CheckpointGate");
             _checkpointGateGo.transform.SetParent(transform, false);
             _checkpointGateGo.transform.position = pos;
@@ -422,8 +457,8 @@ namespace OurWorld.World
             if (_rivalCarGo != null) Destroy(_rivalCarGo);
             _rivalCarGo = new GameObject("NightRace_RivalTuner");
             _rivalCarGo.transform.SetParent(transform, false);
-            _rivalCarGo.transform.position = AutoMeetPos + new Vector3(-6f, 0.06f, 5.5f);
-            _rivalCarGo.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            _rivalCarGo.transform.position = _activeCourse[0] - (_activeCourse[1] - _activeCourse[0]).normalized * 6f + Vector3.forward * 2f;
+            _rivalCarGo.transform.rotation = Quaternion.LookRotation(_activeCourse[1] - _activeCourse[0]);
 
             WorldPhysicsSolidifier.EnsureBoxCollider(_rivalCarGo, new Vector3(0f, 0.72f, 0f), new Vector3(1.92f, 1.32f, 4.35f));
             WorldPhysicsSolidifier.EnsureKinematicRigidbody(_rivalCarGo);
@@ -442,6 +477,28 @@ namespace OurWorld.World
 
             float dt = Time.deltaTime;
             _raceTimer += dt;
+            if (!pm.IsDriving || pm.CurrentVehicle == null || _raceTimer > 150f)
+            {
+                pm.RaiseStatusMessage(LocalizationService.IsEnglish ? "Event forfeited" : "Yarış iptal edildi");
+                CancelActiveEvent();
+                return;
+            }
+            if (_raceBody != null && _raceTimer >= _nextHeat)
+            {
+                _nextHeat = _raceTimer + 2f;
+                if (_raceBody.linearVelocity.sqrMagnitude > 196f)
+                {
+                    int count = Physics.OverlapSphereNonAlloc(pm.ActiveWorldPosition, 12f, _trafficHits, ~0, QueryTriggerInteraction.Ignore);
+                    for (int i = 0; i < count; i++)
+                    {
+                        Rigidbody other = _trafficHits[i].attachedRigidbody;
+                        if (other == null || other == _raceBody || other.linearVelocity.sqrMagnitude < 1f) continue;
+                        PoliceWantedSystem.Instance?.AddCrimeHeat(0.12f, pm.ActiveWorldPosition,
+                            LocalizationService.IsEnglish ? "Street racing" : "Sokak yarışı");
+                        break;
+                    }
+                }
+            }
 
             if (_mode == NightRaceMode.DriftChallenge)
             {
@@ -453,6 +510,12 @@ namespace OurWorld.World
             if (_rivalCarGo != null && !_rivalFinished && _activeCourse != null)
             {
                 Vector3 rTarget = _activeCourse[_rivalWpIdx];
+                if (_rivalWpIdx + 1 < _activeCourse.Length)
+                {
+                    Vector3 incoming = (rTarget - _activeCourse[_rivalWpIdx - 1]).normalized;
+                    Vector3 outgoing = (_activeCourse[_rivalWpIdx + 1] - rTarget).normalized;
+                    rTarget += (outgoing - incoming) * (1.2f + _tier * 0.5f);
+                }
                 Vector3 toT = rTarget - _rivalCarGo.transform.position;
                 toT.y = 0f;
                 if (toT.sqrMagnitude < 36f)
@@ -465,20 +528,23 @@ namespace OurWorld.World
                     Quaternion desired = Quaternion.LookRotation(toT.normalized, Vector3.up);
                     _rivalCarGo.transform.rotation = Quaternion.Slerp(_rivalCarGo.transform.rotation, desired, dt * 4.5f);
                     float cornerFactor = Mathf.Clamp01(Vector3.Dot(_rivalCarGo.transform.forward, toT.normalized));
-                    float targetSpd = Mathf.Lerp(11.5f, 19.5f, cornerFactor);
-                    _rivalSpeed = Mathf.Lerp(_rivalSpeed, targetSpd, dt * 2.4f);
-                    Vector3 nextRPos = _rivalCarGo.transform.position + _rivalCarGo.transform.forward * (_rivalSpeed * dt);
-                    if (Physics.Raycast(new Vector3(nextRPos.x, nextRPos.y + 3.0f, nextRPos.z), Vector3.down, out RaycastHit gHit, 7.0f,
-                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && gHit.normal.y > 0.65f)
+                    float bend = 1f;
+                    if (_rivalWpIdx + 1 < _activeCourse.Length)
                     {
-                        nextRPos.y = Mathf.Lerp(nextRPos.y, gHit.point.y + 0.04f, 1f - Mathf.Exp(-14f * dt));
+                        Vector3 exit = (_activeCourse[_rivalWpIdx + 1] - rTarget).normalized;
+                        bend = Mathf.Lerp(0.5f, 1f, (Vector3.Dot(toT.normalized, exit) + 1f) * 0.5f);
                     }
+                    float topSpeed = 17f + _tier * 3f;
+                    float targetSpd = Mathf.Lerp(8f, topSpeed, cornerFactor);
+                    if (toT.magnitude < 22f) targetSpd *= bend;
+                    _rivalSpeed = Mathf.MoveTowards(_rivalSpeed, targetSpd, dt * 5f);
+                    Vector3 nextRPos = Vector3.MoveTowards(_rivalCarGo.transform.position, rTarget, _rivalSpeed * dt);
                     _rivalCarGo.transform.position = nextRPos;
                 }
             }
 
             // Check player checkpoint progress
-            if (_activeCourse != null && _cpIndex < _activeCourse.Length)
+            if (pm.IsDriving && _activeCourse != null && _cpIndex < _activeCourse.Length)
             {
                 Vector3 d = pm.ActiveWorldPosition - _activeCourse[_cpIndex];
                 d.y = 0f;
@@ -496,35 +562,44 @@ namespace OurWorld.World
                 }
             }
 
+            if (_raceTimer < _nextHud) return;
+            _nextHud = _raceTimer + 0.25f;
             bool en = LocalizationService.IsEnglish;
             int totalCp = _activeCourse != null ? _activeCourse.Length - 1 : 1;
             int passed = Mathf.Clamp(_cpIndex - 1, 0, totalCp);
-            string rivalLine = _mode == NightRaceMode.AydosRival1v1
+            string rivalLine = _rivalCarGo != null
                 ? (_rivalWpIdx > _cpIndex ? (en ? " · Pos: 2nd" : " · Sıra: 2.") : (en ? " · Pos: 1st!" : " · Sıra: 1.!"))
                 : string.Empty;
             _raceHudTitle.text = _mode == NightRaceMode.AydosRival1v1
                 ? (en ? "AYDOS 1v1 NIGHT RACE" : "AYDOS 1v1 GECE YARIŞI")
                 : (en ? "FATIH NIGHT SPRINT" : "FATİH GECE SPRİNTİ");
-            _raceHudStats.text = $"{passed}/{totalCp} CP   ·   {_raceTimer:0.0}s{rivalLine}";
+            _raceHudStats.text = $"{passed}/{totalCp} CP   ·   {_raceTimer:0.0}s{rivalLine} · T{_tier + 1}";
         }
 
         private void UpdateDriftChallenge(PlayerModeController pm, float dt)
         {
             _driftTimeLeft -= dt;
+            bool impact = _impactMonitor != null && _impactMonitor.ConsumeImpact();
+            if (impact)
+            {
+                _driftPending = 0f;
+                _driftCombo = 1f;
+                _driftDecayTimer = 0f;
+            }
             if (pm.IsDriving && pm.CurrentVehicle != null)
             {
-                Rigidbody rb = pm.CurrentVehicle.GetComponent<Rigidbody>();
+                Rigidbody rb = _raceBody;
                 if (rb != null)
                 {
                     Vector3 vel = rb.linearVelocity;
                     vel.y = 0f;
                     float spd = vel.magnitude;
-                    if (spd > 6.5f)
+                    if (!impact && spd > 6.5f)
                     {
                         float slipAngle = Vector3.Angle(pm.CurrentVehicle.transform.forward, vel.normalized);
                         if (slipAngle > 14f && slipAngle < 82f)
                         {
-                            float gain = (slipAngle * spd) * 1.15f * dt;
+                            float gain = (slipAngle * spd) * _performance * dt;
                             _driftPending += gain;
                             _driftCombo = Mathf.Min(4.0f, _driftCombo + dt * 0.35f);
                             _driftDecayTimer = 1.6f;
@@ -546,10 +621,15 @@ namespace OurWorld.World
             }
 
             bool en = LocalizationService.IsEnglish;
+            if (_raceTimer >= _nextHud)
+            {
+                _nextHud = _raceTimer + 0.25f;
             _raceHudTitle.text = en ? "AYDOS DRIFT CHALLENGE" : "AYDOS DRİFT MÜCADELESİ";
             _raceHudStats.text = en
                 ? $"Score: {Mathf.RoundToInt(_driftScore + _driftPending * _driftCombo):N0}   ·   Combo: ×{_driftCombo:0.0}   ·   {Mathf.CeilToInt(Mathf.Max(0f, _driftTimeLeft))}s"
                 : $"Skor: {Mathf.RoundToInt(_driftScore + _driftPending * _driftCombo):N0}   ·   Kombo: ×{_driftCombo:0.0}   ·   {Mathf.CeilToInt(Mathf.Max(0f, _driftTimeLeft))}sn";
+
+            }
 
             if (_driftTimeLeft <= 0f)
             {
@@ -560,6 +640,8 @@ namespace OurWorld.World
                 SaveManager sm = SaveManager.Instance;
                 if (sm != null && sm.Data != null)
                 {
+                    sm.Data.racingLastScore = finalScore;
+                    sm.Data.racingLastPrize = reward;
                     if (finalScore > sm.Data.bestDriftScore) sm.Data.bestDriftScore = finalScore;
                     if (reward > 0) sm.AddMoney(reward);
                     sm.Save();
@@ -584,11 +666,12 @@ namespace OurWorld.World
 
         private void FinishCircuitRace()
         {
-            bool won = _mode != NightRaceMode.AydosRival1v1 || !_rivalFinished;
-            int reward = won ? (_mode == NightRaceMode.AydosRival1v1 ? 350 : 300) : 120;
+            bool won = !_rivalFinished;
+            int reward = won ? PrizePool : EntryFee / 2;
             SaveManager sm = SaveManager.Instance;
             if (sm != null && sm.Data != null)
             {
+                sm.Data.racingLastPrize = reward;
                 if (won) sm.Data.nightRacesWon++;
                 sm.AddMoney(reward);
                 sm.Save();
@@ -658,17 +741,17 @@ namespace OurWorld.World
 
             bool en = LocalizationService.IsEnglish;
             AddModeRow(list.transform, OurWorldIconId.RaceFlag, new Color(0.98f, 0.24f, 0.56f),
-                en ? "1v1 Çamtepe Curves Rival Race (+350 ₺)" : "1v1 Çamtepe Virajları Rakip Yarışı (+350 ₺)",
+                en ? "1v1 Çamtepe Curves Rival Race (60–110 ₺)" : "1v1 Çamtepe Virajları Rakip Yarışı (60–110 ₺)",
                 en ? "Beat the Neon Tuner AI across 8 checkpoints at night!" : "8 kontrol noktasında Neon Rakip aracı geç!",
                 () => StartNightEvent(NightRaceMode.AydosRival1v1));
 
             AddModeRow(list.transform, OurWorldIconId.GarageNitro, OurWorldUiKit.AccentTeal,
-                en ? "Island Blvd High-Speed Night Sprint (+300 ₺)" : "Ada Bulvarı Gece Hız Sprinti (+300 ₺)",
-                en ? "9-checkpoint midnight boulevard speed run — Turbo & Nitro shine!" : "9 kontrol noktalı gece hız turu — Turbo & Nitro fark yaratır!",
+                en ? "Island Blvd High-Speed Night Sprint (60–110 ₺)" : "Ada Bulvarı Gece Hız Sprinti (60–110 ₺)",
+                en ? "9 checkpoints against a tiered rival. Traffic raises police heat." : "9 kontrol noktasında seviyeli rakip. Trafik polis riskini artırır.",
                 () => StartNightEvent(NightRaceMode.FatihNightSprint));
 
             AddModeRow(list.transform, OurWorldIconId.GarageTurbo, OurWorldUiKit.AccentGold,
-                en ? "Çamtepe Drift Score Attack (75s · up to +450 ₺)" : "Çamtepe Drift Puan Mücadelesi (75sn · +450 ₺'ye kadar)",
+                en ? "Çamtepe Drift Score Attack (75s · 40 ₺ entry)" : "Çamtepe Drift Puan Mücadelesi (75sn · 40 ₺ katılım)",
                 en ? "Slide corners with handbrake to multiply ×4 drift combos!" : "Virajlarda yanlayarak ×4 drift kombosu kas ve rekor kır!",
                 () => StartNightEvent(NightRaceMode.DriftChallenge));
 

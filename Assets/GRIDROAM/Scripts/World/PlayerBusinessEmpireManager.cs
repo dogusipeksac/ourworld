@@ -140,6 +140,7 @@ namespace OurWorld.World
         private void Start()
         {
             AccruePassiveIncome();
+            InvokeRepeating(nameof(AccruePassiveIncome), 1f, 1f);
             BuildWorldStorefronts();
             BuildShiftUi();
             RefreshWorldVisuals();
@@ -158,12 +159,6 @@ namespace OurWorld.World
                 PlayerModeController.Instance.OnInteracted -= HandleInteracted;
             for (int i = 0; i < _mats.Count; i++) if (_mats[i] != null) Destroy(_mats[i]);
             if (Instance == this) Instance = null;
-        }
-
-        private void Update()
-        {
-            // Accrue passive cash smoothly every 10 seconds
-            if (Time.frameCount % 600 == 0) AccruePassiveIncome();
         }
 
         private Material MakeMat(Color col, Color? emit = null)
@@ -256,7 +251,12 @@ namespace OurWorld.World
             {
                 if (trig.InteractableId == Catalog[i].Id)
                 {
-                    if (IsOwned(i)) StartServingShift(i);
+                    if (IsOwned(i))
+                    {
+                        int idx = i;
+                        EconomyOwnerPanel.Open(this, LocalizationService.IsEnglish ? Catalog[i].NameEn : Catalog[i].NameTr,
+                            GetSaleValue(i), () => StartServingShift(idx), () => SellBusiness(idx));
+                    }
                     else OpenWorldSandboxHubPanel.OpenToTab(2); // Businesses tab
                     return;
                 }
@@ -293,13 +293,7 @@ namespace OurWorld.World
 
         public static int GetHourlyPassiveIncome(int idx)
         {
-            if (!IsOwned(idx)) return 0;
-            int lv = GetLevel(idx);
-            int staff = GetStaffCount(idx);
-            // Farm-to-Business Fresh Supply Synergy: owning Farm Dairy or Kettle boosts Cafe & Döner revenue by +15%!
-            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            float farmSynergy = (idx <= 1 && d != null && (d.hasDairyMachine || d.hasKettleMachine)) ? 1.15f : 1.0f;
-            return Mathf.RoundToInt(Catalog[idx].BaseIncomePerHour * (0.65f + lv * 0.35f) * (1f + staff * 0.45f) * farmSynergy * ProgressionGoals.BusinessIncomeMult);
+            return IsOwned(idx) ? Mathf.Max(0, EconomyInvestmentLedger.BusinessGross(idx) - EconomyInvestmentLedger.BusinessCosts(idx)) : 0;
         }
 
         public static int GetTotalHourlyPassiveIncome()
@@ -320,28 +314,12 @@ namespace OurWorld.World
 
         public void AccruePassiveIncome()
         {
-            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            if (d == null) return;
-            long now = DateTime.UtcNow.Ticks;
-            if (d.lastBusinessIncomeUtc <= 0)
-            {
-                d.lastBusinessIncomeUtc = now;
-                return;
-            }
-            int hourly = GetTotalHourlyPassiveIncome();
-            if (hourly <= 0) { d.lastBusinessIncomeUtc = now; return; }
-
-            double hours = Math.Min(24.0, (now - d.lastBusinessIncomeUtc) / (double)TimeSpan.TicksPerHour);
-            int earned = Mathf.FloorToInt((float)(hours * hourly));
-            if (earned > 0)
-            {
-                d.businessPendingCash = Mathf.Min(15000, d.businessPendingCash + earned);
-                d.lastBusinessIncomeUtc = now;
-            }
+            EconomyInvestmentLedger.Tick();
         }
 
         public bool TryBuyBusiness(int idx, out string msg)
         {
+            EconomyInvestmentLedger.Tick();
             bool en = LocalizationService.IsEnglish;
             if (idx < 0 || idx >= Catalog.Length) { msg = ""; return false; }
             BusinessDef b = Catalog[idx];
@@ -357,6 +335,10 @@ namespace OurWorld.World
             if (d.ownedBusinessIds == null) d.ownedBusinessIds = new List<string>();
             if (d.businessLevels == null) d.businessLevels = new List<int>();
             if (d.businessStaffCounts == null) d.businessStaffCounts = new List<int>();
+            EconomyInvestmentLedger.Ensure(d);
+            d.ownerInvestmentHours[idx] = 0;
+            while (d.businessLevels.Count < d.ownedBusinessIds.Count) d.businessLevels.Add(1);
+            while (d.businessStaffCounts.Count < d.ownedBusinessIds.Count) d.businessStaffCounts.Add(0);
             d.ownedBusinessIds.Add(b.Id);
             d.businessLevels.Add(1);
             d.businessStaffCounts.Add(0);
@@ -373,6 +355,7 @@ namespace OurWorld.World
 
         public bool TryUpgradeBusiness(int idx, out string msg)
         {
+            EconomyInvestmentLedger.Tick();
             bool en = LocalizationService.IsEnglish;
             if (!IsOwned(idx)) { msg = en ? "Buy the shop first!" : "Önce dükkanı satın al!"; return false; }
             int lv = GetLevel(idx);
@@ -397,6 +380,7 @@ namespace OurWorld.World
 
         public bool TryHireStaff(int idx, out string msg)
         {
+            EconomyInvestmentLedger.Tick();
             bool en = LocalizationService.IsEnglish;
             if (!IsOwned(idx)) { msg = en ? "Buy the shop first!" : "Önce dükkanı satın al!"; return false; }
             int st = GetStaffCount(idx);
@@ -429,6 +413,26 @@ namespace OurWorld.World
             sm.Save();
             GameFeelAudio.PlayMilestoneFanfare();
             return cash;
+        }
+
+        public int GetSaleValue(int idx) => IsOwned(idx) ? EconomyInvestmentLedger.Resale(idx, Catalog[idx].BuyPrice,
+            Catalog[idx].UpgradeBaseCost * (GetLevel(idx) == 3 ? 3 : GetLevel(idx) - 1)) : 0;
+
+        public int SellBusiness(int idx)
+        {
+            EconomyInvestmentLedger.Tick();
+            int value = GetSaleValue(idx);
+            if (value <= 0) return 0;
+            SaveManager sm = SaveManager.Instance;
+            SaveData d = sm.Data;
+            int pos = d.ownedBusinessIds.IndexOf(Catalog[idx].Id);
+            d.ownedBusinessIds.RemoveAt(pos);
+            if (pos < d.businessLevels.Count) d.businessLevels.RemoveAt(pos);
+            if (pos < d.businessStaffCounts.Count) d.businessStaffCounts.RemoveAt(pos);
+            sm.AddMoney(value);
+            sm.Save();
+            RefreshWorldVisuals();
+            return value;
         }
 
         private void RefreshWorldVisuals()

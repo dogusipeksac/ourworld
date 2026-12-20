@@ -284,7 +284,7 @@ namespace OurWorld.World
         private void LateUpdate()
         {
             if (!_isOpen || _turntables.Count == 0) return;
-            Camera cam = Camera.main;
+            Camera cam = _showroomCamera;
             if (cam == null) return;
 
             int ttIdx = Mathf.Clamp(_inspIndex - 1, 0, _turntables.Count - 1);
@@ -297,6 +297,58 @@ namespace OurWorld.World
             float dt = Time.unscaledDeltaTime;
             cam.transform.position = Vector3.Lerp(cam.transform.position, desired, 1f - Mathf.Exp(-8f * dt));
             cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, Quaternion.LookRotation((focus - cam.transform.position).normalized, Vector3.up), 1f - Mathf.Exp(-10f * dt));
+        }
+
+        private static void TrackMileage(SaveData d)
+        {
+            if (d.dealershipMileage == null || d.dealershipMileage.Length != Catalog.Length)
+                Array.Resize(ref d.dealershipMileage, Catalog.Length);
+            if (d.dealershipPurchaseDay == null || d.dealershipPurchaseDay.Length != Catalog.Length)
+                Array.Resize(ref d.dealershipPurchaseDay, Catalog.Length);
+            float delta = Mathf.Max(0f, d.vehicleCareOdometerKm - d.dealershipLastOdometer);
+            d.dealershipLastOdometer = d.vehicleCareOdometerKm;
+            for (int i = 1; i < Catalog.Length; i++)
+                if (Catalog[i].Id == d.activeOwnedVehicleId) d.dealershipMileage[i] += delta;
+        }
+
+        public int GetTradeInValue(string id)
+        {
+            SaveData d = SaveManager.Instance?.Data;
+            if (d == null || d.ownedVehicleIds == null || !d.ownedVehicleIds.Contains(id)) return 0;
+            TrackMileage(d);
+            for (int i = 1; i < Catalog.Length; i++)
+            {
+                if (Catalog[i].Id != id) continue;
+                float age = Mathf.Max(0, d.gameDayCount - d.dealershipPurchaseDay[i]);
+                float factor = Mathf.Clamp(0.72f - age * 0.001f - d.dealershipMileage[i] * 0.002f, 0.30f, 0.72f);
+                return Mathf.RoundToInt(Catalog[i].Price * factor);
+            }
+            return 0;
+        }
+
+        public int TradeInActiveCar()
+        {
+            SaveManager sm = SaveManager.Instance;
+            if (sm?.Data == null || _inTestDrive) return 0;
+            SaveData d = sm.Data;
+            int value = GetTradeInValue(d.activeOwnedVehicleId);
+            if (value <= 0) return 0;
+            d.ownedVehicleIds.Remove(d.activeOwnedVehicleId);
+            HandleCarAction(Catalog[0], LocalizationService.IsEnglish);
+            sm.AddMoney(value);
+            sm.Save();
+            return value;
+        }
+
+        private static void RecordPurchase(SaveData d, string id)
+        {
+            TrackMileage(d);
+            for (int i = 1; i < Catalog.Length; i++)
+                if (Catalog[i].Id == id)
+                {
+                    d.dealershipPurchaseDay[i] = d.gameDayCount;
+                    d.dealershipMileage[i] = 0f;
+                }
         }
 
         private static void EnsureStarterOwned()
@@ -605,6 +657,7 @@ namespace OurWorld.World
             _isOpen = true;
             _inspectorRoot.SetActive(true);
             PlayerModeController.Instance?.SetModalLock(this, true);
+            _showroomCamera = Camera.main;
             SetShowroomCameraActive(true);
             RefreshInspector();
             GameFeelAudio.PlayUiClick();
@@ -627,6 +680,11 @@ namespace OurWorld.World
             _camRig.ExternalCameraControl = active;
             if (!active) _camRig.SnapBehindTargetImmediate();
         }
+
+        private Text _tradeLabel;
+        private Camera _showroomCamera;
+        private Rigidbody _testBody;
+        private float _nextTestHud;
 
         private void BuildUi()
         {
@@ -708,6 +766,15 @@ namespace OurWorld.World
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _inspBuyLabel, () => HandleCarAction(Catalog[_inspIndex], LocalizationService.IsEnglish));
             PlaceBottomBtn(_inspBuyBtn, 862f, 350f);
 
+            Button trade = OurWorldUiKit.CreatePillButton("TradeIn", dock.transform, "Takas", 16,
+                OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _tradeLabel,
+                () => { int value = TradeInActiveCar(); if (value > 0) PlayerModeController.Instance?.RaiseStatusMessage(
+                    LocalizationService.IsEnglish ? $"Trade-in: {value} ₺" : $"Takas: {value} ₺"); });
+            RectTransform tr = (RectTransform)trade.transform;
+            tr.anchorMin = tr.anchorMax = new Vector2(1f, 1f);
+            tr.pivot = new Vector2(1f, 1f);
+            tr.anchoredPosition = new Vector2(-84f, -65f);
+            tr.sizeDelta = new Vector2(210f, 40f);
             _inspectorRoot.SetActive(false);
 
             // 2. Active Test Drive Top-Center HUD Bar
@@ -773,6 +840,7 @@ namespace OurWorld.World
                 : $"Hız: {car.SpeedRating}/10   ·   İvme: {car.AccelRating}/10   ·   Test sürüşünde kaza hasar cezası uygulanır";
             _inspSpecText.text = $"{spec}\n<color=#24C7B3>{stats}</color>";
             _inspBalanceText.text = $"₺ {money}";
+            _tradeLabel.text = (en ? "Trade-in " : "Takas ") + GetTradeInValue(d?.activeOwnedVehicleId) + " ₺";
 
             _inspTestLabel.text = en ? "🚗 TEST DRIVE (60s)" : "🚗 TEST SÜRÜŞÜ (60 sn)";
             _inspBuyLabel.text = active
@@ -816,6 +884,8 @@ namespace OurWorld.World
             _testDrivePenaltyTl = 0;
             _lastCrashCheckAt = Time.time + 1.5f;
             _prevTestVel = Vector3.zero;
+            _testBody = carCtrl.GetComponent<Rigidbody>();
+            _nextTestHud = 0f;
 
             if (_testDriveHud != null) _testDriveHud.SetActive(true);
             RefreshTestDriveHud();
@@ -842,7 +912,7 @@ namespace OurWorld.World
                 return;
             }
 
-            Rigidbody rb = carCtrl.GetComponent<Rigidbody>();
+            Rigidbody rb = _testBody;
             if (rb != null)
             {
                 Vector3 v = rb.linearVelocity;
@@ -868,7 +938,11 @@ namespace OurWorld.World
             }
 
             _testDriveTimer -= dt;
-            RefreshTestDriveHud();
+            if (Time.unscaledTime >= _nextTestHud)
+            {
+                _nextTestHud = Time.unscaledTime + .25f;
+                RefreshTestDriveHud();
+            }
             if (_testDriveTimer <= 0f)
             {
                 EndTestDrive(purchased: false);
@@ -897,6 +971,7 @@ namespace OurWorld.World
             SaveManager sm = SaveManager.Instance;
             bool en = LocalizationService.IsEnglish;
             if (sm == null || sm.Data == null) return;
+            if (sm.Data.ownedVehicleIds.Contains(_testCar.Id)) return;
             if (!sm.TrySpend(_testCar.Price))
             {
                 PlayerModeController.Instance?.RaiseStatusMessage(en
@@ -904,7 +979,7 @@ namespace OurWorld.World
                     : $"Yetersiz bakiye ({_testCar.Price} ₺ gerekli)!");
                 return;
             }
-            if (!sm.Data.ownedVehicleIds.Contains(_testCar.Id)) sm.Data.ownedVehicleIds.Add(_testCar.Id);
+            if (!sm.Data.ownedVehicleIds.Contains(_testCar.Id)) { RecordPurchase(sm.Data, _testCar.Id); sm.Data.ownedVehicleIds.Add(_testCar.Id); }
             sm.Data.activeOwnedVehicleId = _testCar.Id;
             sm.Save();
             NeighborhoodReputation.AddReputation(45);
@@ -935,7 +1010,7 @@ namespace OurWorld.World
                     int charged = Mathf.Min(d.money, _testDrivePenaltyTl);
                     if (charged > 0)
                     {
-                        d.money -= charged;
+                        sm.TrySpend(charged);
                         sm.Save();
                     }
                     GameFeelAudio.PlayCoinChime();
@@ -993,6 +1068,7 @@ namespace OurWorld.World
                         : $"Yetersiz bakiye ({car.Price} ₺ gerekli)!");
                     return;
                 }
+                RecordPurchase(d, car.Id);
                 d.ownedVehicleIds.Add(car.Id);
                 NeighborhoodReputation.AddReputation(45);
                 GameFeelAudio.PlayCoinChime();
@@ -1003,6 +1079,7 @@ namespace OurWorld.World
             }
 
             // Apply chosen dealership car spec permanently as the player's personal ride!
+            TrackMileage(d);
             d.activeOwnedVehicleId = car.Id;
             d.carPaintIndex = car.PaintIndex;
             d.carRimIndex = car.RimIndex;
