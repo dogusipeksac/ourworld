@@ -465,7 +465,7 @@ namespace OurWorld.World
             }
             if (_modTrigger != null)
             {
-                _modTrigger.SetCustomPrompt(IsEn ? "Modify & Tune My Car · No:73" : "Kendi Aracını Modifiye Et · No:73");
+                _modTrigger.SetCustomPrompt(IsEn ? "Service & Tune My Car · No:73" : "Kendi Aracına Bakım ve Modifiye · No:73");
             }
         }
 

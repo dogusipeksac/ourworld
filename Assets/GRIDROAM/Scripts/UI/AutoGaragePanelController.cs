@@ -29,9 +29,9 @@ namespace OurWorld.UI
         private Text _titleText;
         private Text _moneyText;
         private Text _footerText;
-        private readonly Image[] _tabBgs = new Image[3];
-        private readonly Text[] _tabLabels = new Text[3];
-        private readonly GameObject[] _tabRoots = new GameObject[3];
+        private readonly Image[] _tabBgs = new Image[4];
+        private readonly Text[] _tabLabels = new Text[4];
+        private readonly GameObject[] _tabRoots = new GameObject[4];
 
         // Tab 0: Repair Widgets
         private Text _customerHeaderText;
@@ -136,7 +136,7 @@ namespace OurWorld.UI
         public void Open(int initialTab = 0)
         {
             if (_panelRoot == null) BuildUi();
-            _activeTab = Mathf.Clamp(initialTab, 0, 2);
+            _activeTab = Mathf.Clamp(initialTab, 0, 3);
             IsOpen = true;
             if (_footerText != null) _footerText.text = string.Empty;
             PlayerModeController.Instance?.SetModalLock(this, true);
@@ -220,9 +220,9 @@ namespace OurWorld.UI
 
         private void SelectTab(int tab)
         {
-            _activeTab = Mathf.Clamp(tab, 0, 2);
-            Color[] activeCols = { AccentAmber, AccentTeal, AccentRed };
-            for (int i = 0; i < 3; i++)
+            _activeTab = Mathf.Clamp(tab, 0, 3);
+            Color[] activeCols = { AccentAmber, AccentTeal, AccentRed, AccentTeal };
+            for (int i = 0; i < 4; i++)
             {
                 if (_tabRoots[i] != null) _tabRoots[i].SetActive(i == _activeTab);
                 if (_tabBgs[i] != null) _tabBgs[i].color = i == _activeTab ? activeCols[i] : OurWorldUiKit.SurfaceBg;
@@ -286,12 +286,12 @@ namespace OurWorld.UI
             closeRt.anchoredPosition = new Vector2(-32f, -22f);
 
             // 3 Top Tabs
-            for (int t = 0; t < 3; t++)
+            for (int t = 0; t < 4; t++)
             {
                 int idx = t;
-                float tx = 36f + t * 422f;
+                float tx = 36f + t * 315f;
                 Button tb = CreateButton($"Tab_{t}", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(tx, -88f), new Vector2(404f, 54f), CardBg, "", 20, out _tabLabels[t]);
+                    new Vector2(tx, -88f), new Vector2(300f, 54f), CardBg, "", 20, out _tabLabels[t]);
                 _tabBgs[t] = tb.GetComponent<Image>();
                 tb.onClick.AddListener(() => { GameFeelAudio.PlayUiClick(); SelectTab(idx); });
             }
@@ -299,6 +299,7 @@ namespace OurWorld.UI
             BuildRepairTab(card.transform);
             BuildVisualModTab(card.transform);
             BuildDynoPerfTab(card.transform);
+            BuildCareTab(card.transform);
 
             _footerText = CreateText("Footer", card.transform, new Vector2(0f, 0f), new Vector2(1f, 0f),
                 new Vector2(0f, 18f), new Vector2(-72f, 40f), 19, FontStyle.Bold, AccentAmber, TextAnchor.MiddleCenter);
@@ -333,12 +334,12 @@ namespace OurWorld.UI
 
             // Quick switch to Modifiye modal or Exit
             Button modBtn = CreateButton("BtnOpenModFromLive", dock.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-280f, -18f), new Vector2(146f, 44f), CardBg, IsEn ? "Tuning" : "Modifiye", 17, out _);
+                new Vector2(-280f, -18f), new Vector2(146f, 44f), CardBg, IsEn ? "My car" : "Aracım", 17, out _);
             modBtn.onClick.AddListener(() =>
             {
                 GameFeelAudio.PlayUiClick();
                 ExitLiveRepairMode(keepOpen: true);
-                SelectTab(1);
+                SelectTab(3);
             });
             Button closeBtn = CreateButton("BtnCloseLive", dock.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-124f, -18f), new Vector2(102f, 44f), new Color(0.24f, 0.28f, 0.36f), IsEn ? "Exit" : "Çık", 17, out _);
@@ -457,6 +458,52 @@ namespace OurWorld.UI
             rt.offsetMax = new Vector2(-36f, -156f);
             _tabRoots[idx] = root;
             return root;
+        }
+
+        private Text _careSummary;
+        private readonly Text[] _careLabels = new Text[5];
+        private readonly Button[] _careButtons = new Button[5];
+
+        private void BuildCareTab(Transform card)
+        {
+            GameObject root = CreateTabRoot(card, "VehicleCareTab", 3);
+            _careSummary = CreateText("CareSummary", root.transform, Vector2.up, Vector2.up,
+                new Vector2(12f, -8f), new Vector2(1200f, 125f), 24, FontStyle.Bold, TextLight, TextAnchor.UpperLeft);
+            for (int i = 0; i < _careButtons.Length; i++)
+            {
+                VehicleCareService service = (VehicleCareService)i;
+                _careButtons[i] = CreateButton("CareService" + i, root.transform, Vector2.up, Vector2.up,
+                    new Vector2(12f, -142f - i * 83f), new Vector2(1200f, 72f), CardBg, "", 23, out _careLabels[i]);
+                _careButtons[i].onClick.AddListener(() =>
+                {
+                    bool ok = VehicleCare.TryService(service);
+                    _footerText.text = ok ? (IsEn ? "Service completed." : "Bakım tamamlandı.") :
+                        (IsEn ? "Service unavailable or insufficient funds." : "Bakım yapılamadı veya bakiye yetersiz.");
+                    RefreshAll();
+                });
+            }
+        }
+
+        private void RefreshCareTab(SaveData d, bool en)
+        {
+            if (d == null || _careSummary == null) return;
+            var car = PlayerModeController.Instance?.PlayerSedan;
+            _careSummary.text = en
+                ? $"Odometer {d.vehicleCareOdometerKm:F1} km • Fuel {(car != null ? car.Fuel * VehicleCare.TankLitres : 0f):F1} L / 40 L\nOil interval {VehicleCare.OilIntervalKm:F0} km • Fuel {VehicleCare.FuelPricePerLitre:F0} ₺/L"
+                : $"Kilometre {d.vehicleCareOdometerKm:F1} km • Yakıt {(car != null ? car.Fuel * VehicleCare.TankLitres : 0f):F1} L / 40 L\nYağ aralığı {VehicleCare.OilIntervalKm:F0} km • Yakıt {VehicleCare.FuelPricePerLitre:F0} ₺/L";
+            float[] wear = { 1f - VehicleCare.OilRemaining(d), d.vehicleCareTyreWear, d.vehicleCareBrakeWear, d.vehicleCareBatteryWear,
+                Mathf.Max(d.vehicleCareBodyDamage, d.vehicleCareEngineDamage) };
+            string[] names = en ? new[] { "Oil", "Tyres", "Brakes", "Battery", "Body & engine" } :
+                new[] { "Yağ", "Lastikler", "Frenler", "Akü", "Kaporta ve motor" };
+            bool nearby = car != null && car.SpeedKmh < 3.5f &&
+                (car.transform.position - RepairServiceLocator.GaragePosition).sqrMagnitude < 25f * 25f;
+            for (int i = 0; i < _careButtons.Length; i++)
+            {
+                int quote = VehicleCare.Quote(d, (VehicleCareService)i);
+                _careLabels[i].text = $"{names[i]}   {(1f - wear[i]):P0}   •   {quote} ₺";
+                _careButtons[i].interactable = nearby && quote > 0 && d.money >= quote;
+            }
+            if (!nearby) _careSummary.text += en ? "\nPark your own car near No:73." : "\nKendi aracını No:73 yanında durdur.";
         }
 
         private void BuildRepairTab(Transform card)
@@ -855,6 +902,8 @@ namespace OurWorld.UI
             _tabLabels[1].text = en ? "2. VISUAL MODIFIYE" : "2. GÖRSEL MODİFİYE";
             _tabLabels[2].text = en ? "3. PERFORMANCE & DYNO" : "3. PERFORMANS & DYNO";
 
+            _tabLabels[3].text = en ? "4. MY CAR" : "4. ARACIM";
+            RefreshCareTab(d, en);
             RefreshRepairTab(en);
             RefreshVisualModTab(d, en);
             RefreshDynoPerfTab(d, en);

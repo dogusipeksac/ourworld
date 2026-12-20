@@ -277,6 +277,30 @@ namespace OurWorld.Vehicle
         public Transform BodyVisualRoot => bodyVisualRoot;
         public List<AxleInfo> AxleInfos => axleInfos;
         public float Fuel => fuel;
+        public VehicleDamageSystem CachedDamageSystem => _damageSystem;
+        public bool HasSeatedPassenger => _seatedPassengerObj != null && _seatedPassengerObj.activeSelf;
+        private float _careElapsed, _careDistance, _careThrottle, _careBrake;
+        private SaveData OwnedCare => PlayerModeController.Instance != null &&
+            PlayerModeController.Instance.PlayerSedan == this ? SaveManager.Instance?.Data : null;
+        public float CareBrakeMultiplier => VehicleCare.BrakeMultiplier(OwnedCare);
+        public float CareGripMultiplier => VehicleCare.GripMultiplier(OwnedCare);
+        public void RepairVehicleCareVisuals() => _damageSystem?.RepairFull();
+
+        public void SampleOwnership(float dt, float speed, float throttle, float brake)
+        {
+            if (dt <= 0f) return;
+            SaveData data = OwnedCare;
+            if (data == null) return;
+            _careElapsed += dt;
+            _careDistance += speed / 3.6f * dt;
+            _careThrottle += throttle * dt;
+            _careBrake += brake * dt;
+            if (_careElapsed < .5f) return;
+            float consumed = VehicleCare.DriveSample(data, _careDistance, _careElapsed, speed,
+                _careThrottle / _careElapsed, _careBrake / _careElapsed);
+            SetFuel(fuel - consumed);
+            _careElapsed = _careDistance = _careThrottle = _careBrake = 0f;
+        }
 
         public string VehicleSaveId
         {
@@ -852,7 +876,7 @@ namespace OurWorld.Vehicle
         {
             _dirtiness01 = 0f;
             _appliedDirtiness = -1f;
-            if (_damageSystem != null)
+            if (_damageSystem != null && OwnedCare == null)
             {
                 _damageSystem.RepairFull();
             }
@@ -938,6 +962,9 @@ namespace OurWorld.Vehicle
             ContactPoint contact = collision.GetContact(0);
             float relSpeed = collision.relativeVelocity.magnitude;
             float impulse = collision.impulse.magnitude;
+            SaveData care = OwnedCare;
+            if (care != null && Mathf.Abs(contact.normal.y) < .7f)
+                VehicleCare.RecordImpact(care, relSpeed, impulse);
 
             if (impulse > 150f)
             {
@@ -1274,6 +1301,16 @@ namespace OurWorld.Vehicle
 
         public void SetPlayerDriving(bool driving)
         {
+            if (!driving && _isPlayerDriving && _careElapsed > 0f)
+            {
+                SaveData data = OwnedCare;
+                if (data != null)
+                    SetFuel(fuel - VehicleCare.DriveSample(data, _careDistance, _careElapsed, SpeedKmh,
+                        _careThrottle / _careElapsed, _careBrake / _careElapsed));
+                _careElapsed = _careDistance = _careThrottle = _careBrake = 0f;
+            }
+            if (driving && !_isPlayerDriving && OwnedCare is SaveData startingCare)
+                startingCare.vehicleCareBatteryWear = Mathf.Clamp01(startingCare.vehicleCareBatteryWear + .0005f);
             _isPlayerDriving = driving;
             _parkedSleepTimer = 0f;
             _isParkedSleeping = false;
@@ -1860,7 +1897,7 @@ namespace OurWorld.Vehicle
             }
 
             // Auto-repair damaged vehicle when stopped outside No:73 Selman Sokağı Oto Tamir (24.5, 4.5)
-            if (_isPlayerDriving && speedKmh < 3.5f && _damageSystem != null && _damageSystem.Health < 99f)
+            if (OwnedCare == null && _isPlayerDriving && speedKmh < 3.5f && _damageSystem != null && _damageSystem.Health < 99f)
             {
                 Vector3 p = transform.position;
                 if (p.x >= 18f && p.x <= 31f && p.z >= -4f && p.z <= 8f)
@@ -2037,7 +2074,11 @@ namespace OurWorld.Vehicle
             EngineRpm = Mathf.Lerp(EngineRpm, targetRpm, 1f - Mathf.Exp(-10f * dt));
 
             // Consume fuel proportional to throttle * rpm (full tank ≈ 15 minutes of driving)
-            if (_isPlayerDriving && !_inputLocked && hasFuel)
+            if (_isPlayerDriving && !_inputLocked && OwnedCare != null)
+            {
+                SampleOwnership(dt, speedKmh, effectiveThrottle, Mathf.Max(serviceBrake, handbrake ? 1f : 0f));
+            }
+            else if (_isPlayerDriving && !_inputLocked && hasFuel)
             {
                 float rpmNorm = Mathf.Clamp01(EngineRpm / Mathf.Max(1000f, redlineRpm));
                 float burnFactor = 0.03f + 0.97f * (effectiveThrottle * rpmNorm);
@@ -2201,7 +2242,7 @@ namespace OurWorld.Vehicle
             float damageTorqueMult = _damageSystem != null ? _damageSystem.EngineTorqueMultiplier : 1f;
             if (!parked && hasFuel && _waterFloodTimer <= 0f && damageTorqueMult > 0.01f && !handbrake && _shiftTimer <= 0f && effectiveThrottle > 0.001f && drivenWheelCount > 0 && activeGearRatio > 0f)
             {
-                float engineTorque = EvaluateEngineTorque(EngineRpm) * damageTorqueMult * liveFactor * _dealershipTorqueMult;
+                float engineTorque = EvaluateEngineTorque(EngineRpm) * damageTorqueMult * VehicleCare.EngineMultiplier(OwnedCare) * liveFactor * _dealershipTorqueMult;
                 // Legacy Shop/Mall turbo kit is already folded into turboStage >= 1 in ApplyTuningFromSave;
                 // never double-count it on top of Stage 1-3 turbo!
                 if (SaveManager.Instance != null && SaveManager.Instance.Data != null &&
@@ -2231,7 +2272,7 @@ namespace OurWorld.Vehicle
                 VehicleRoadSurface.Sand => 0.68f,
                 _ => 1f
             };
-            float targetRearStiffness = ((!parked && handbrake) ? handbrakeRearSidewaysStiffness : baseRearSidewaysStiffness) * rainGripMult * offroadGripMult;
+            float targetRearStiffness = ((!parked && handbrake) ? handbrakeRearSidewaysStiffness : baseRearSidewaysStiffness) * rainGripMult * offroadGripMult * CareGripMultiplier;
             float stiffnessRate = targetRearStiffness < _currentRearSidewaysStiffness ? 12f : 4.5f;
             _currentRearSidewaysStiffness = Mathf.MoveTowards(_currentRearSidewaysStiffness, targetRearStiffness, stiffnessRate * dt);
 
@@ -2287,7 +2328,7 @@ namespace OurWorld.Vehicle
                 else if (serviceBrake > 0.01f)
                 {
                     float biasMultiplier = isFront ? (frontBrakeBias * 2f) : ((1f - frontBrakeBias) * 2f);
-                    baseWheelBrake = maxBrakeTorque * _tuningBrakeMult * serviceBrake * biasMultiplier;
+                    baseWheelBrake = maxBrakeTorque * _tuningBrakeMult * CareBrakeMultiplier * serviceBrake * biasMultiplier;
                     applyAbs = true;
                 }
                 else if (axle.motor && engineBrakeTorque > 0f)

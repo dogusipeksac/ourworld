@@ -1,14 +1,16 @@
+using System.Collections;
 using System.Collections.Generic;
 using OurWorld.Core;
 using OurWorld.Player;
 using OurWorld.UI;
 using OurWorld.Vehicle;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace OurWorld.World
 {
     /// <summary>
-    /// Knows every place that fixes a car (No:73 garage = free, ATMs = 45 ₺ repair + fuel, car wash = 40 ₺) and
+    /// Knows every place that services a car (No:73 garage, ATMs and car wash) and
     /// helps the player find one: the phone map's 🔧 button routes to the nearest, and when the car the player is
     /// driving becomes badly damaged the nearest repair spot is announced and set as the GPS waypoint.
     /// </summary>
@@ -25,7 +27,7 @@ namespace OurWorld.World
             public string Price => LocalizationService.IsEnglish ? PriceEn : PriceTr;
         }
 
-        /// <summary>Front of No:73 Selman Sokağı Oto Tamir: stopping here in a damaged car repairs it for free.</summary>
+        /// <summary>Front of No:73 Selman Sokağı Oto Tamir, the ownership service location.</summary>
         public static readonly Vector3 GaragePosition = new Vector3(24.5f, 0.2f, 2.0f);
 
         private const float BadDamageThreshold = 0.35f; // normalized vehicle health
@@ -37,6 +39,10 @@ namespace OurWorld.World
         private float _rescanTimer;
         private bool _warnedThisDamageEpisode;
         private float _checkTimer;
+        private Text _careDashboard;
+        private int _lastWarning = -1, _lastFuel = -1, _lastKm = -1;
+        private bool _lastEnglish;
+
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Instance = null;
@@ -52,6 +58,35 @@ namespace OurWorld.World
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
+            OurWorldUiKit.EnsureInitialized();
+            GameObject canvasObject = new GameObject("VehicleCareDashboard", typeof(Canvas), typeof(CanvasScaler));
+            canvasObject.transform.SetParent(transform, false);
+            Canvas canvas = canvasObject.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 12;
+            OurWorldUiKit.ApplyResponsiveScaler(canvasObject.GetComponent<CanvasScaler>());
+            var safe = OurWorldUiKit.EnsureSafeAreaContainer(canvasObject.transform);
+            _careDashboard = OurWorldUiKit.CreateStretchText("Ownership", safe, "", 20, FontStyle.Bold,
+                new Color(1f, .8f, .35f), TextAnchor.MiddleCenter);
+            RectTransform rt = _careDashboard.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(.5f, 1f);
+            rt.pivot = new Vector2(.5f, 1f);
+            rt.sizeDelta = new Vector2(840f, 64f);
+            rt.anchoredPosition = new Vector2(0f, -100f);
+            _careDashboard.raycastTarget = false;
+            _careDashboard.gameObject.SetActive(false);
+        }
+
+        private IEnumerator Start()
+        {
+            // Runtime district builders may create fuel pumps after scene load.
+            yield return new WaitForSeconds(3f);
+            foreach (var trigger in FindObjectsByType<InteractableTrigger>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (trigger.Kind != InteractableKind.FuelPump) continue;
+                trigger.SetCustomPrompt($"Yakıt al ({VehicleCare.FuelPricePerLitre:F0} ₺/L)",
+                    $"Refuel ({VehicleCare.FuelPricePerLitre:F0} ₺/L)");
+            }
         }
 
         private void OnDestroy()
@@ -76,7 +111,7 @@ namespace OurWorld.World
             {
                 Position = GaragePosition,
                 NameTr = "No:73 Oto Tamir", NameEn = "No:73 Auto Garage",
-                PriceTr = "ücretsiz", PriceEn = "free"
+                PriceTr = "hasara göre", PriceEn = "damage-based"
             });
             AtmTerminalInteractable[] atms = FindObjectsByType<AtmTerminalInteractable>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             for (int i = 0; i < atms.Length; i++)
@@ -115,6 +150,7 @@ namespace OurWorld.World
         {
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null || !TryGetNearest(mode.ActiveWorldPosition, out RepairSpot spot)) return false;
+            if (mode.IsDriving && mode.CurrentVehicle == mode.PlayerSedan) spot = Spots[0];
             PhonePanelController.Instance?.SetCustomWaypoint(spot.Position, "🔧 " + spot.Label);
             if (announce)
             {
@@ -126,6 +162,25 @@ namespace OurWorld.World
             return true;
         }
 
+        private void RefreshCareDashboard(PlayerModeController mode, SedanVehicleController car)
+        {
+            var data = SaveManager.Instance?.Data;
+            bool show = car != null && mode.PlayerSedan == car && data != null && !mode.IsModalLocked && !MainMenuController.IsMenuActive;
+            if (_careDashboard.gameObject.activeSelf != show) _careDashboard.gameObject.SetActive(show);
+            if (!show) return;
+            int mask = VehicleCare.WarningMask(data, car.Fuel);
+            int fuelTenths = Mathf.RoundToInt(car.Fuel * VehicleCare.TankLitres * 10f);
+            int kmTenths = Mathf.FloorToInt(data.vehicleCareOdometerKm * 10f);
+            bool en = LocalizationService.IsEnglish;
+            if (mask == _lastWarning && fuelTenths == _lastFuel && kmTenths == _lastKm && en == _lastEnglish) return;
+            _lastWarning = mask;
+            _lastFuel = fuelTenths;
+            _lastKm = kmTenths;
+            _lastEnglish = en;
+            _careDashboard.text = $"{kmTenths / 10f:F1} km   |   {fuelTenths / 10f:F1} L";
+            if (mask != 0) _careDashboard.text += "\n" + VehicleCare.WarningText(mask, en);
+        }
+
         private void Update()
         {
             _rescanTimer -= Time.deltaTime;
@@ -135,7 +190,8 @@ namespace OurWorld.World
 
             PlayerModeController mode = PlayerModeController.Instance;
             SedanVehicleController car = mode != null && mode.IsDriving ? mode.CurrentVehicle : null;
-            VehicleDamageSystem dmg = car != null ? car.GetComponent<VehicleDamageSystem>() : null;
+            RefreshCareDashboard(mode, car);
+            VehicleDamageSystem dmg = car != null ? car.CachedDamageSystem : null;
             if (dmg == null) return;
 
             float hp = dmg.HealthNormalized;
@@ -144,6 +200,7 @@ namespace OurWorld.World
 
             _warnedThisDamageEpisode = true;
             if (!TryGetNearest(mode.ActiveWorldPosition, out RepairSpot spot)) return;
+            if (car == mode.PlayerSedan) spot = Spots[0];
             int m = Mathf.RoundToInt(Vector3.Distance(mode.ActiveWorldPosition, spot.Position));
             bool keepPlayerWaypoint = PhonePanelController.Instance != null && PhonePanelController.Instance.HasCustomWaypoint;
             if (!keepPlayerWaypoint) PhonePanelController.Instance?.SetCustomWaypoint(spot.Position, "🔧 " + spot.Label);
