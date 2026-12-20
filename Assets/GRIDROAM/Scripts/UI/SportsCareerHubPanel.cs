@@ -333,14 +333,21 @@ namespace OurWorld.UI
             string fNextClub = en ? fDiff.ClubNameEn : fDiff.ClubNameTr;
             string fBestStr = fbest > 0.1f ? $"{fbest:0.0}/10" : "—";
             int bw = d != null ? d.basketballWins : 0; int bl = d != null ? d.basketballLeagueTier : 0;
+            int bloss = d != null ? d.basketballLosses : 0;
+            int bpts = d != null ? d.basketballLeaguePoints : 0;
+            int bBestPts = d != null ? d.basketballBestGamePoints : 0;
+            float bBestEff = d != null ? d.basketballBestEfficiency : 0f;
+            BasketballDifficultyProfile bDiff = BasketballDifficultyProfile.GetProfile(SportsCareerSimulation.GetBasketballDifficultyTier());
+            string bNextClub = en ? bDiff.ClubNameEn : bDiff.ClubNameTr;
+            string bBestStr = bBestPts > 0 ? $"{bBestPts} {(en ? "PTS" : "Sayı")} / EFF {bBestEff:0.0}" : "—";
             int vw = d != null ? d.volleyballWins : 0; int vl = d != null ? d.volleyballLeagueTier : 0;
             int tw = d != null ? d.tennisWins : 0; int tl = d != null ? d.tennisLeagueTier : 0;
             int sw = d != null ? d.swimWins : 0;
 
             _sportRowLabels[0].text = $"⚽ {(en ? "3v3 Football League (90' Match · Next: " : "3v3 Halı Saha Futbol Ligi (90' Maç · Rakip: ")}{fNextClub})\n" +
                                       $"   {SportsCareerSimulation.LeagueTierName(fl, en)} · {(en ? "Record" : "Skor")}: {fw}G-{fd}B-{floss}M ({fpts} {(en ? "pts" : "p")}) · {(en ? "Best Rating" : "En İyi Puan")}: {fBestStr}";
-            _sportRowLabels[1].text = $"🏀 {(en ? "2v2 Streetball Basketball League" : "2v2 Sokak Basketbolu Ligi")}\n" +
-                                      $"   {SportsCareerSimulation.LeagueTierName(bl, en)} · {(en ? "Wins" : "Galibiyet")}: {bw} · {(en ? "Green-release 3pt shots & dunks" : "Yeşil zamanlamalı 3'lükler & smaç")}";
+            _sportRowLabels[1].text = $"🏀 {(en ? "2v2 Basketball League (4Q · 24s Shot Clock · Next: " : "2v2 Basketbol Ligi (4Ç · 24sn Hücum · Rakip: ")}{bNextClub})\n" +
+                                      $"   {SportsCareerSimulation.LeagueTierName(bl, en)} · {(en ? "Record" : "Skor")}: {bw}G-{bloss}M ({bpts} {(en ? "pts" : "p")}) · {(en ? "Best" : "Rekor")}: {bBestStr}";
             _sportRowLabels[2].text = $"🏐 {(en ? "2v2 Beach Volleyball Cup" : "2v2 Plaj Voleybolu Kupası")}\n" +
                                       $"   {SportsCareerSimulation.LeagueTierName(vl, en)} · {(en ? "Wins" : "Galibiyet")}: {vw} · {(en ? "Jump serves, spikes, plase & blocks" : "Smaç servis, plase, blok & dalış kurtarışı")}";
             _sportRowLabels[3].text = $"🎾 {(en ? "1v1 Kuzeyyaka Tennis Open" : "1v1 Kuzeyyaka Tenis Açık")}\n" +

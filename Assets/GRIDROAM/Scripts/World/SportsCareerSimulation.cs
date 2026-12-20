@@ -126,6 +126,15 @@ namespace OurWorld.World
             return FootballDifficultyProfile.ComputeEffectiveTier(leagueTier, cupStage, cupsWon);
         }
 
+        /// <summary>Returns the current opponent difficulty tier (0..4) linked to basketball league tier and cup stage.</summary>
+        public static int GetBasketballDifficultyTier()
+        {
+            SaveData d = Data;
+            int leagueTier = d != null ? Mathf.Clamp(d.basketballLeagueTier, 0, 2) : 0;
+            GetCupProgress(out int cupsWon, out int cupStage);
+            return BasketballDifficultyProfile.ComputeEffectiveTier(leagueTier, cupStage, cupsWon);
+        }
+
         public static void GetCareerLevel(out int level, out int curXp, out int nextXp)
         {
             int xp = Data != null ? Mathf.Max(0, Data.sportsCareerXp) : 0;
@@ -408,6 +417,107 @@ namespace OurWorld.World
                 PlayerModeController.Instance.RaiseStatusMessage(IsEn
                     ? $"⚽ {outcomeLbl} ({stats.RedScore}-{stats.BlueScore}) · Rating {stats.PlayerRating:0.0}/10 · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}"
                     : $"⚽ {outcomeLbl} ({stats.RedScore}-{stats.BlueScore}) · Puan {stats.PlayerRating:0.0}/10 · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}");
+            }
+
+            OnSportsCareerChanged?.Invoke();
+            return totalPrize;
+        }
+
+        /// <summary>
+        /// Records a full basketball game with complete box score, scaling payout &amp; XP by
+        /// win/loss, player efficiency (EFF), performance stats, league tier, sponsor and cup ladder.
+        /// </summary>
+        public static int RecordBasketballMatchResult(ref BasketballBoxScore box)
+        {
+            SaveData d = Data;
+            if (d == null) return 0;
+
+            box.RecomputeOutcomeAndEfficiency();
+            bool won = box.PlayerWon;
+
+            d.sportsTotalMatchesPlayed++;
+            d.basketballMatchesPlayed++;
+            if (won)
+            {
+                d.basketballWins++;
+                d.basketballLeaguePoints += 3;
+            }
+            else
+            {
+                d.basketballLosses++;
+                d.basketballLeaguePoints += 1; // Participation / close-game point
+            }
+
+            // League promotion: 6 pts -> Island Pro League, 15 pts -> Champions League
+            int targetLeagueTier = d.basketballLeaguePoints >= 15 ? 2 : (d.basketballLeaguePoints >= 6 ? 1 : 0);
+            if (targetLeagueTier > d.basketballLeagueTier)
+            {
+                d.basketballLeagueTier = targetLeagueTier;
+            }
+
+            BasketballPlayerLine p = box.PlayerLine;
+            d.basketballCareerPoints += p.Points;
+            d.basketballCareerRebounds += p.Rebounds;
+            d.basketballCareerAssists += p.Assists;
+            d.basketballCareerSteals += p.Steals;
+            d.basketballCareerFgm += p.Fgm;
+            d.basketballCareerFga += p.Fga;
+            d.basketballCareer3pm += p.ThreePm;
+            d.basketballCareer3pa += p.ThreePa;
+            d.basketballCareerFtm += p.Ftm;
+            d.basketballCareerFta += p.Fta;
+            if (p.Points > d.basketballBestGamePoints) d.basketballBestGamePoints = p.Points;
+            if (box.PlayerEfficiency > d.basketballBestEfficiency) d.basketballBestEfficiency = box.PlayerEfficiency;
+
+            BasketballDifficultyProfile diff = BasketballDifficultyProfile.GetProfile(box.DifficultyTier);
+
+            float basePrize = won ? 185f : 65f;
+            float perfScale = Mathf.Lerp(0.60f, 1.48f, Mathf.Clamp01((box.PlayerRating - 1f) / 9f));
+            int statBonus = Mathf.Clamp(
+                p.Points * 7 + p.Assists * 12 + p.Rebounds * 9 + p.Steals * 14 + box.GreenReleases * 8,
+                0, 200);
+
+            int totalPrize = Mathf.RoundToInt(
+                (basePrize * perfScale + statBonus) *
+                diff.RewardMultiplier *
+                SponsorBonusMultiplier *
+                NeighborhoodReputation.GetJobRewardMultiplier());
+
+            int cupBonus = 0;
+            string cupNote = string.Empty;
+            if (won)
+            {
+                int totalWins = d.footballWins + d.basketballWins + d.volleyballWins + d.tennisWins + d.swimWins;
+                int stage = totalWins % 3;
+                if (totalWins > 0)
+                {
+                    if (stage == 1) { cupBonus = 250; cupNote = IsEn ? " · 🏅 Quarterfinal Won (+250 ₺)!" : " · 🏅 Çeyrek Final Geçildi (+250 ₺)!"; }
+                    else if (stage == 2) { cupBonus = 450; cupNote = IsEn ? " · 🥈 Semifinal Won (+450 ₺)!" : " · 🥈 Yarı Final Geçildi (+450 ₺)!"; }
+                    else { cupBonus = 900; cupNote = IsEn ? " · 🏆 KUZEYYAKA CUP CHAMPION (+900 ₺)!" : " · 🏆 KUZEYYAKA KUPASI ŞAMPİYONU (+900 ₺)!"; GameFeelAudio.PlayMilestoneFanfare(); }
+                    totalPrize += cupBonus;
+                }
+            }
+
+            float baseXp = won ? 72f : 28f;
+            int xpEarned = Mathf.Max(12, Mathf.RoundToInt(baseXp * perfScale * diff.XpMultiplier));
+
+            GetCareerLevel(out int beforeLv, out _, out _);
+            d.sportsCareerXp += xpEarned;
+            d.sportsTotalPrizeMoney += totalPrize;
+            box.CareerPayoutTl = totalPrize;
+            box.CareerXpEarned = xpEarned;
+
+            SaveManager.Instance?.AddMoney(totalPrize);
+            SaveManager.Instance?.Save();
+
+            GetCareerLevel(out int afterLv, out _, out _);
+            if (PlayerModeController.Instance != null)
+            {
+                string outcomeLbl = won ? (IsEn ? "WIN" : "GALİBİYET") : (IsEn ? "LOSS" : "MAĞLUBİYET");
+                string lvUpStr = afterLv > beforeLv ? (IsEn ? $" · CAREER LV.{afterLv}!" : $" · KARİYER SV.{afterLv}!") : string.Empty;
+                PlayerModeController.Instance.RaiseStatusMessage(IsEn
+                    ? $"🏀 {outcomeLbl} ({box.GoldScore}-{box.NavyScore}) · {p.Points} PTS · EFF {box.PlayerEfficiency:0.0} · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}"
+                    : $"🏀 {outcomeLbl} ({box.GoldScore}-{box.NavyScore}) · {p.Points} Sayı · EFF {box.PlayerEfficiency:0.0} · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}");
             }
 
             OnSportsCareerChanged?.Invoke();

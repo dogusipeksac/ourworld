@@ -218,6 +218,7 @@ namespace OurWorld.World
         public int FreeKicks;
 
         public float PeakShotKmh;
+        public float PeakSpeedKmh;
         public float PlayerRating;
         public int CareerPayoutTl;
         public int CareerXpEarned;

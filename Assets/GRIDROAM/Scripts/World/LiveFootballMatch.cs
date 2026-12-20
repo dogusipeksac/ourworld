@@ -122,6 +122,9 @@ namespace OurWorld.World
         private float _blueStunTimer;
         private float _lastShotKmh;
         private float _playerMoveSpeed;
+        private int _activeShotTeam = -1;
+        private bool _activeShotByPlayer;
+        private bool _activeShotCountedOnTarget;
 
         // Goalkeeper reaction & dive state
         private bool _blueGkDiving;
@@ -412,6 +415,9 @@ namespace OurWorld.World
             _slideTimer = 0f;
             _slideRecoveryTimer = 0f;
             _lastShotKmh = 0f;
+            _activeShotTeam = -1;
+            _activeShotByPlayer = false;
+            _activeShotCountedOnTarget = false;
             _activePassTeam = -1;
             _activePassByPlayer = false;
             _lastRedPasserIdx = -1;
@@ -946,9 +952,12 @@ namespace OurWorld.World
             _lastShotKmh = Mathf.Clamp(shotVel.magnitude * 4.4f, 48f, 138f);
             if (_lastShotKmh > _stats.PeakShotKmh) _stats.PeakShotKmh = _lastShotKmh;
 
-            bool onTarget = Mathf.Abs(aimX) <= GoalHalfW && targetY <= CrossbarY;
+            bool onTarget = PredictShotOnTarget(_ballPos, shotVel, curveAccel, HalfL);
             _stats.RedShots++;
             _stats.PlayerShots++;
+            _activeShotTeam = 0;
+            _activeShotByPlayer = true;
+            _activeShotCountedOnTarget = onTarget;
             if (onTarget)
             {
                 _stats.RedShotsOnTarget++;
@@ -1831,10 +1840,10 @@ namespace OurWorld.World
                 Vector3 kickCurve;
                 if (shoot)
                 {
-                    float baseErr = _carrierTeam == 1 ? _difficulty.AiShotErrorMeters : 0.58f;
-                    float shotErr = FootballTacticalAI.ComputeShotErrorMeters(0.68f, true, false, pressure, 0.06f, fatigue, baseErr);
-                    float aimX = Random.Range(-GoalHalfW + 0.30f, GoalHalfW - 0.30f) + Random.Range(-shotErr, shotErr);
-                    float aimY = Mathf.Clamp(Random.Range(0.55f, 1.65f) + Random.Range(-shotErr * 0.35f, shotErr * 0.45f), 0.28f, 2.55f);
+                    float baseErr = _carrierTeam == 1 ? _difficulty.AiShotErrorMeters : 0.68f;
+                    float shotErr = FootballTacticalAI.ComputeShotErrorMeters(0.68f, false, false, pressure, 0.05f, fatigue, baseErr);
+                    float aimX = Random.Range(-GoalHalfW - 0.18f, GoalHalfW + 0.18f) + Random.Range(-shotErr, shotErr);
+                    float aimY = Mathf.Clamp(Random.Range(0.45f, 1.95f) + Random.Range(-shotErr * 0.45f, shotErr * 0.65f), 0.26f, 2.75f);
 
                     Vector3 shotTarget = new Vector3(aimX, aimY, attackDir * (HalfL + 0.65f));
                     Vector3 delta = shotTarget - _ballPos;
@@ -1844,8 +1853,12 @@ namespace OurWorld.World
                     kickVel.y = Mathf.Clamp(kickVel.y, 1.4f, 8.6f);
                     kickCurve = new Vector3(Random.Range(-2.4f, 2.4f), 0f, 0f);
                     _lastShotKmh = Mathf.Clamp(kickVel.magnitude * 4.2f, 45f, 122f);
+                    if (_lastShotKmh > _stats.PeakShotKmh) _stats.PeakShotKmh = _lastShotKmh;
 
-                    bool onTarget = Mathf.Abs(aimX) <= GoalHalfW && aimY <= CrossbarY;
+                    bool onTarget = PredictShotOnTarget(_ballPos, kickVel, kickCurve, attackDir * HalfL);
+                    _activeShotTeam = _carrierTeam;
+                    _activeShotByPlayer = false;
+                    _activeShotCountedOnTarget = onTarget;
                     if (_carrierTeam == 0)
                     {
                         _stats.RedShots++;
@@ -1966,6 +1979,20 @@ namespace OurWorld.World
                     if (Mathf.Abs(_ballPos.x - gkX) <= gkReach)
                     {
                         float shotSpeed = _ballVel.magnitude;
+                        if (_activeShotTeam != -1 && !_activeShotCountedOnTarget)
+                        {
+                            if (_activeShotTeam == 0)
+                            {
+                                _stats.RedShotsOnTarget++;
+                                if (_activeShotByPlayer) _stats.PlayerShotsOnTarget++;
+                            }
+                            else
+                            {
+                                _stats.BlueShotsOnTarget++;
+                            }
+                            _activeShotCountedOnTarget = true;
+                        }
+                        _activeShotTeam = -1;
                         _lastTouchTeam = towardBlue ? 1 : 0;
                         _lastTouchIdx = 0;
                         _activePassTeam = -1;
@@ -2013,6 +2040,7 @@ namespace OurWorld.World
             bool hitCrossbar = absX < GoalHalfW && _ballPos.y >= CrossbarY - 0.16f && _ballPos.y <= CrossbarY + 0.26f;
             if (hitPost || hitCrossbar)
             {
+                _activeShotTeam = -1;
                 _ballPos.z = goalSign * (HalfL - 0.28f);
                 _ballVel = new Vector3(-_ballVel.x * 0.45f + Random.Range(-2.2f, 2.2f), Random.Range(2.4f, 4.2f), -goalSign * Mathf.Clamp(_ballVel.magnitude * 0.42f, 4.5f, 8.2f));
                 _ballCurveAccel = Vector3.zero;
@@ -2054,10 +2082,73 @@ namespace OurWorld.World
             // 4. Clean GOAL
             if (absX <= GoalHalfW)
             {
+                if (_activeShotTeam != -1 && !_activeShotCountedOnTarget)
+                {
+                    if (_activeShotTeam == 0)
+                    {
+                        _stats.RedShotsOnTarget++;
+                        if (_activeShotByPlayer) _stats.PlayerShotsOnTarget++;
+                    }
+                    else
+                    {
+                        _stats.BlueShotsOnTarget++;
+                    }
+                    _activeShotCountedOnTarget = true;
+                }
+                _activeShotTeam = -1;
                 HandleGoalScored(towardBlue);
                 return true;
             }
 
+            return false;
+        }
+
+        /// <summary>
+        /// Simulates the ballistic + Magnus curve trajectory of a shot to the goal plane (z = targetGoalZ)
+        /// and returns true only if the ball would cross strictly inside the goal frame.
+        /// </summary>
+        private static bool PredictShotOnTarget(Vector3 startPos, Vector3 initialVel, Vector3 curveAccel, float targetGoalZ)
+        {
+            float dz = targetGoalZ - startPos.z;
+            if (Mathf.Abs(initialVel.z) < 0.1f || Mathf.Sign(initialVel.z) != Mathf.Sign(dz))
+            {
+                return false;
+            }
+
+            Vector3 p = startPos;
+            Vector3 v = initialVel;
+            Vector3 curve = curveAccel;
+            const float stepDt = 0.02f;
+            float maxTime = Mathf.Clamp(Mathf.Abs(dz) / Mathf.Max(1f, Mathf.Abs(initialVel.z)) * 1.45f, 0.2f, 2.5f);
+            float elapsed = 0f;
+            float goalSign = Mathf.Sign(targetGoalZ);
+
+            while (elapsed < maxTime)
+            {
+                Vector3 prevP = p;
+                v.y -= 11.8f * stepDt;
+                v += curve * stepDt;
+                p += v * stepDt;
+                if (p.y < BallRadius)
+                {
+                    p.y = BallRadius;
+                    if (v.y < -0.5f) v.y = -v.y * 0.56f;
+                    else v.y = 0f;
+                    v.x *= 0.94f;
+                    v.z *= 0.94f;
+                    curve *= 0.5f;
+                }
+                elapsed += stepDt;
+
+                if ((goalSign > 0f && p.z >= targetGoalZ) || (goalSign < 0f && p.z <= targetGoalZ))
+                {
+                    float span = p.z - prevP.z;
+                    float frac = Mathf.Abs(span) > 1e-5f ? Mathf.Clamp01((targetGoalZ - prevP.z) / span) : 1f;
+                    float crossX = Mathf.Lerp(prevP.x, p.x, frac);
+                    float crossY = Mathf.Lerp(prevP.y, p.y, frac);
+                    return Mathf.Abs(crossX) <= GoalHalfW - 0.06f && crossY >= 0f && crossY <= CrossbarY - 0.06f;
+                }
+            }
             return false;
         }
 
@@ -2277,6 +2368,8 @@ namespace OurWorld.World
                 Vector3 actualMove = _playerLocalPos - prevLocalPos;
                 speed = Mathf.Min(speed, actualMove.magnitude / Mathf.Max(0.0001f, dt));
                 _playerMoveSpeed = speed;
+                float speedKmh = speed * 3.6f;
+                if (speedKmh > _stats.PeakSpeedKmh) _stats.PeakSpeedKmh = speedKmh;
                 Vector3 moveDir = actualMove.sqrMagnitude > 1e-6f ? actualMove.normalized : localDir;
                 Quaternion targetRot = Quaternion.LookRotation(moveDir, Vector3.up);
                 _playerLocalRot = Quaternion.Slerp(_playerLocalRot, targetRot, 1f - Mathf.Exp(-12f * dt));

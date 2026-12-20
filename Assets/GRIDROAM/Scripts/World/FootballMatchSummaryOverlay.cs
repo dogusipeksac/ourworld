@@ -57,7 +57,7 @@ namespace OurWorld.World
                     $"Pass Accuracy:  {stats.RedPassAccuracyPct}% ({stats.RedPassesCompleted}/{stats.RedPassesAttempted})  -  {stats.BluePassAccuracyPct}%";
                 _statsRightTxt.text =
                     $"Your Goals / Assists:  {stats.PlayerGoals} / {stats.PlayerAssists}\n" +
-                    $"Tackles Won:  {stats.PlayerTacklesWon}   ·   Peak Shot: {Mathf.RoundToInt(stats.PeakShotKmh)} km/h\n" +
+                    $"Tackles Won:  {stats.PlayerTacklesWon}   ·   Peak Shot/Speed: {Mathf.RoundToInt(stats.PeakShotKmh)} / {Mathf.RoundToInt(stats.PeakSpeedKmh)} km/h\n" +
                     $"Cards (Y/R):  {stats.PlayerYellowCards}/{stats.PlayerRedCards}  -  {stats.BlueYellowCards}/{stats.BlueRedCards}   ·   Restarts: {stats.TotalRestarts}";
                 _ratingTxt.text = $"PLAYER RATING:  {stats.PlayerRating:0.0} / 10";
                 _rewardTxt.text = $"Career Payout: +{stats.CareerPayoutTl} ₺   ·   +{stats.CareerXpEarned} XP   |   Tap Primary to Rematch";
@@ -70,7 +70,7 @@ namespace OurWorld.World
                     $"Pas İsabeti:  %{stats.RedPassAccuracyPct} ({stats.RedPassesCompleted}/{stats.RedPassesAttempted})  -  %{stats.BluePassAccuracyPct}";
                 _statsRightTxt.text =
                     $"Gol / Asist:  {stats.PlayerGoals} / {stats.PlayerAssists}\n" +
-                    $"Top Kapma:  {stats.PlayerTacklesWon}   ·   En Sert Şut: {Mathf.RoundToInt(stats.PeakShotKmh)} km/s\n" +
+                    $"Top Kapma:  {stats.PlayerTacklesWon}   ·   En Sert Şut/Hız: {Mathf.RoundToInt(stats.PeakShotKmh)} / {Mathf.RoundToInt(stats.PeakSpeedKmh)} km/s\n" +
                     $"Kartlar (S/K):  {stats.PlayerYellowCards}/{stats.PlayerRedCards}  -  {stats.BlueYellowCards}/{stats.BlueRedCards}   ·   Duran Top: {stats.TotalRestarts}";
                 _ratingTxt.text = $"MAÇ PUANIN:  {stats.PlayerRating:0.0} / 10";
                 _rewardTxt.text = $"Kariyer Primi: +{stats.CareerPayoutTl} ₺   ·   +{stats.CareerXpEarned} XP   |   Tekrar için Vur";
