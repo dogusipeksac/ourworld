@@ -502,8 +502,8 @@ namespace OurWorld.UI
                 {
                     GameFeelAudio.PlayCoinChime();
                     ShowFooter(en
-                        ? (golden ? $"✨ GOLDEN HARVEST! +{qty} crops stored in silo!" : $"🌾 Harvested +{qty} crop!")
-                        : (golden ? $"✨ ALTIN HASAT! +{qty} ürün ambara eklendi!" : $"🌾 +{qty} ürün hasat edildi!"));
+                        ? (golden ? $"✨ Grade {plot.LastHarvestGrade}: +{qty} crops stored!" : $"Grade {plot.LastHarvestGrade}: +{qty} crops!")
+                        : (golden ? $"✨ Kalite {plot.LastHarvestGrade}: +{qty} ürün!" : $"Kalite {plot.LastHarvestGrade}: +{qty} ürün!"));
                 }
             }
             else if (plot.CurrentCrop == FarmCropType.None)
@@ -516,7 +516,7 @@ namespace OurWorld.UI
                 }
                 else
                 {
-                    ShowFooter(en ? $"Need {spec.SeedCost} ₺ for {spec.NameEn} seeds." : $"{spec.NameTr} tohumu için {spec.SeedCost} ₺ gerekiyor.");
+                    ShowFooter(en ? $"Check season ({FarmRealism.SeasonName(en)}) and {spec.SeedCost} ₺ for {spec.NameEn} seeds." : $"{spec.NameTr}: mevsimi ve {spec.SeedCost} ₺ tohum ücretini kontrol et.");
                 }
             }
             else if (!plot.IsWatered)
@@ -527,12 +527,20 @@ namespace OurWorld.UI
                     ShowFooter(en ? "💧 Plot watered — growing faster!" : "💧 Tarla sulandı — hızla büyüyor!");
                 }
             }
+            else if (plot.TryTendQuick())
+            {
+                ShowFooter(en ? "Weeds and pests removed." : "Otlar ve zararlılar temizlendi.");
+            }
+            else if (plot.TryCompostQuick())
+            {
+                ShowFooter(en ? "Compost applied (2 residues)." : "Kompost uygulandı (2 artık).");
+            }
             else if (!plot.IsFertilized && FarmEconomyManager.Data != null && FarmEconomyManager.Data.invFertilizer > 0)
             {
                 if (plot.TryFertilizeQuick())
                 {
                     GameFeelAudio.PlayCoinChime();
-                    ShowFooter(en ? "✨ Organic fertilizer applied (+55% speed & 2x chance)!" : "✨ Organik gübre uygulandı (+%55 hız & 2x şans)!");
+                    ShowFooter(en ? "Fertilizer: fertility +28%, growth +12%." : "Gübre: verimlilik +%28, büyüme +%12.");
                 }
             }
             else
@@ -545,6 +553,7 @@ namespace OurWorld.UI
 
         private void HandleBulkPlant()
         {
+            if (!FarmRealism.TryTractor(out string tractorMessage)) { ShowFooter(tractorMessage); return; }
             FarmCropSpec spec = FarmEconomyManager.SelectedCropSpec;
             var plots = GetActivePlots();
             int planted = 0;
@@ -564,7 +573,7 @@ namespace OurWorld.UI
             }
             else
             {
-                ShowFooter(IsEn ? "No empty plots or insufficient funds." : "Boş tarla yok veya bakiye yetersiz.");
+                ShowFooter(IsEn ? "Check planting season, empty plots and funds." : "Ekim mevsimini, boş tarlaları ve bakiyeyi kontrol et.");
             }
             RefreshAll();
         }
@@ -667,8 +676,8 @@ namespace OurWorld.UI
 
             _titleText.text = en ? "🌾 Kuzeyyaka Farm & Live Crop Exchange" : "🌾 Kuzeyyaka Çiftlik & Tarım Borsası";
             _masteryText.text = en
-                ? $"Lv.{lv} ({curXp}/{nextXp} XP) · {activePlots.Count} Plots · Net Profit: {profitStr} · ★ Hot Deal: {hotName} (+60%)"
-                : $"Sv.{lv} ({curXp}/{nextXp} XP) · {activePlots.Count} Tarla · Net Kâr: {profitStr} · ★ Fırsat: {hotName} (+%60)";
+                ? $"Lv.{lv} ({curXp}/{nextXp} XP) · {FarmRealism.SeasonName(en)} · {activePlots.Count} Plots · Net Profit: {profitStr} · ★ Hot Deal: {hotName} (+20%)"
+                : $"Sv.{lv} ({curXp}/{nextXp} XP) · {FarmRealism.SeasonName(en)} · {activePlots.Count} Tarla · Net Kâr: {profitStr} · ★ Fırsat: {hotName} (+%20)";
             _moneyText.text = $"{money} ₺";
 
             _tabLabels[0].text = en ? "🌱 My Fields" : "🌱 Tarlalarım";
@@ -689,7 +698,7 @@ namespace OurWorld.UI
                 FarmCropSpec sp = crops[i];
                 bool selected = i == selIdx;
                 _seedBtnBgs[i].color = selected ? CardActive : CardBg;
-                string dur = FarmEconomyManager.FormatDuration(sp.GrowSeconds, en);
+                string dur = FarmRealism.CanPlant(sp.Type) ? $"{FarmRealism.GrowthDays(sp.Type)} {(en ? "days" : "gün")}" : (en ? "Out of season" : "Mevsim dışı");
                 FarmItem fItem = CropToFarmItem(sp.Type);
                 int livePrice = FarmEconomyManager.GetEffectiveSellPrice(fItem);
                 int trend = FarmEconomyManager.GetMarketTrendPercent(fItem);
@@ -706,7 +715,7 @@ namespace OurWorld.UI
             }
             int fertHave = d != null ? d.invFertilizer : 0;
 
-            _bulkPlantTxt.text   = en ? $"🌱 Plant Empty ({emptyCount})" : $"🌱 Boşlara Ek ({emptyCount})";
+            _bulkPlantTxt.text = d != null && !d.farmTractor ? (en ? "Buy tractor · 900 ₺" : "Traktör al · 900 ₺") : en ? $"🌱 Plant Empty ({emptyCount})" : $"🌱 Boşlara Ek ({emptyCount})";
             _bulkWaterTxt.text   = en ? $"💧 Water All ({dryCount})" : $"💧 Tümünü Sula ({dryCount})";
             _bulkFertTxt.text    = en ? $"✨ Fertilize (x{fertHave})" : $"✨ Gübrele (x{fertHave})";
             _bulkHarvestTxt.text = en ? $"🌾 Harvest Ripe ({ripeCount})" : $"🌾 Hazırları Topla ({ripeCount})";
@@ -774,16 +783,16 @@ namespace OurWorld.UI
                     w.Bg.color = PlotRipeBg;
                     if (w.ProgressFill != null) { w.ProgressFill.rectTransform.anchorMax = Vector2.one; w.ProgressFill.color = AccentGold; }
                     w.Label.text = en
-                        ? $"✨ {FarmEconomyManager.GetCropName(p.CurrentCrop)}\nREADY · HARVEST!"
-                        : $"✨ {FarmEconomyManager.GetCropName(p.CurrentCrop)}\nHAZIR · TOPLA!";
+                        ? $"✨ {FarmEconomyManager.GetCropName(p.CurrentCrop)}\nREADY · {p.HarvestGrade}"
+                        : $"✨ {FarmEconomyManager.GetCropName(p.CurrentCrop)}\nHAZIR · {p.HarvestGrade}";
                 }
                 else if (!p.IsWatered)
                 {
                     w.Bg.color = PlotDryBg;
                     if (w.ProgressFill != null) { w.ProgressFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(p.GrowthProgress), 1f); w.ProgressFill.color = new Color(0.92f, 0.54f, 0.20f, 1f); }
                     w.Label.text = en
-                        ? $"{FarmEconomyManager.GetCropName(p.CurrentCrop)}\n💧 Tap to Water"
-                        : $"{FarmEconomyManager.GetCropName(p.CurrentCrop)}\n💧 Sula";
+                        ? $"{FarmEconomyManager.GetCropName(p.CurrentCrop)}\n💧 {p.SoilMoisture:P0} · Water"
+                        : $"{FarmEconomyManager.GetCropName(p.CurrentCrop)}\n💧 {p.SoilMoisture:P0} · Sula";
                 }
                 else
                 {
@@ -792,7 +801,7 @@ namespace OurWorld.UI
                     if (w.ProgressFill != null) { w.ProgressFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(p.GrowthProgress), 1f); w.ProgressFill.color = AccentGreen; }
                     string left = FarmEconomyManager.FormatDuration(p.RemainingSeconds, en);
                     string star = p.IsFertilized ? " ★" : "";
-                    w.Label.text = $"{FarmEconomyManager.GetCropName(p.CurrentCrop)}{star}\n%{pct} · {left}";
+                    w.Label.text = $"{FarmEconomyManager.GetCropName(p.CurrentCrop)}{star} · {pct}%\n{(en ? "Soil" : "Toprak")} {p.SoilFertility:P0} · {(en ? "Pests" : "Zararlı")} {p.Pests:P0}";
                 }
             }
         }
@@ -952,7 +961,7 @@ namespace OurWorld.UI
                 : (en ? $"🐄 Buy Cow\n{FarmEconomyManager.ExtraCowCost} ₺ ({cw}/{FarmEconomyManager.MaxExtraCows})" : $"🐄 İnek Al\n{FarmEconomyManager.ExtraCowCost} ₺ ({cw}/{FarmEconomyManager.MaxExtraCows})");
 
             _sprinklerBtnText.text = sp
-                ? (en ? "💧 Auto-Sprinklers\n✓ ACTIVE" : "💧 Otomatik Fıskiye\n✓ AKTİF")
+                ? (en ? "💧 Auto-Sprinklers\n12 ₺/day" : "💧 Otomatik Fıskiye\n12 ₺/gün")
                 : (en ? $"💧 Auto-Sprinklers\n{FarmEconomyManager.AutoSprinklerCost} ₺" : $"💧 Otomatik Fıskiye\n{FarmEconomyManager.AutoSprinklerCost} ₺");
 
             _fertilizerBtnText.text = en

@@ -58,7 +58,7 @@ namespace OurWorld.World
         public const int FertilizerPackAmount = 3;
         public const int AnimalFeedPackCost = 40;
         public const int AnimalFeedPackAmount = 4;
-        public const float HotDemandMultiplier = 1.60f;
+        public const float HotDemandMultiplier = 1.20f;
         public const int MarketCycleMinutes = 3;
         public const int MaxFarmLevel = 10;
         public const int MaxFarmParcels = 3;
@@ -294,7 +294,7 @@ namespace OurWorld.World
 
         public static float GetFarmPriceMultiplier()
         {
-            return 1f + (GetFarmLevel() - 1) * 0.05f;
+            return 1f + (GetFarmLevel() - 1) * 0.03f;
         }
 
         public static float GetGoldenHarvestChance(bool isFertilized)
@@ -315,20 +315,45 @@ namespace OurWorld.World
             {
                 GameFeelAudio.PlayMilestoneFanfare();
                 PlayerModeController.Instance.RaiseStatusMessage(IsEn
-                    ? $"🌾 FARM MASTERY LEVEL {after}! (+{(after - 1) * 5}% farm sales & higher Golden Harvest!)"
-                    : $"🌾 ÇİFTLİK USTALIK SEVİYE {after}! (+%{(after - 1) * 5} satış primi & daha yüksek Altın Hasat!)");
+                    ? $"🌾 FARM MASTERY LEVEL {after}! (+{(after - 1) * 3}% farm sales!)"
+                    : $"🌾 ÇİFTLİK USTALIK SEVİYE {after}! (+%{(after - 1) * 3} satış primi!)");
             }
         }
 
         /// <summary>Rotates every 3 real minutes so the Live Farm Market has active price cycles &amp; hot deals (+60%).</summary>
-        public static long GetCurrentMarketBucket() =>
-            DateTime.UtcNow.Ticks / (TimeSpan.TicksPerMinute * MarketCycleMinutes);
+        public static long GetCurrentMarketBucket() => Data?.gameDayCount ?? 0;
 
-        public static double GetMarketCycleSecondsRemaining()
+        public static double GetMarketCycleSecondsRemaining() =>
+            (24f - Mathf.Repeat(FarmRealism.Hour, 24f)) * FarmRealism.SecondsPerHour;
+
+        public static void RecordGrade(FarmCropType crop, string grade, int count)
         {
-            long cycleTicks = TimeSpan.TicksPerMinute * MarketCycleMinutes;
-            long rem = cycleTicks - (DateTime.UtcNow.Ticks % cycleTicks);
-            return rem / (double)TimeSpan.TicksPerSecond;
+            FarmItem item = crop switch
+            {
+                FarmCropType.Tomato => FarmItem.Tomato, FarmCropType.Pepper => FarmItem.Pepper,
+                FarmCropType.Strawberry => FarmItem.Strawberry, FarmCropType.Sunflower => FarmItem.Sunflower,
+                FarmCropType.Wheat => FarmItem.Wheat, FarmCropType.Eggplant => FarmItem.Eggplant,
+                FarmCropType.Corn => FarmItem.Corn, FarmCropType.Watermelon => FarmItem.Watermelon,
+                FarmCropType.Grape => FarmItem.Grape, _ => FarmItem.Olive
+            };
+            if (Data == null) return;
+            EnsureGradeArray(Data);
+            Data.farmGradeValue[(int)item] += count * (grade == "A" ? .15f : grade == "C" ? -.30f : 0f);
+        }
+
+        public static void EnsureGradeArray(SaveData d)
+        {
+            if (d.farmGradeValue == null || d.farmGradeValue.Length < 27)
+                Array.Resize(ref d.farmGradeValue, 27);
+        }
+
+        public static float GradeMultiplier(FarmItem item)
+        {
+            SaveData d = Data;
+            if (d == null) return 1f;
+            EnsureGradeArray(d);
+            int count = FarmItems.Count(d, item);
+            return count > 0 ? Mathf.Clamp(1f + d.farmGradeValue[(int)item] / count, .7f, 1.15f) : 1f;
         }
 
         public static FarmItem GetHotDemandItem()
@@ -354,7 +379,7 @@ namespace OurWorld.World
                 h *= 3266489917u;
                 h ^= h >> 16;
                 float t = (h & 0xFFFFu) / 65535f; // 0..1
-                return Mathf.Lerp(0.82f, 1.42f, t);
+                return Mathf.Lerp(0.88f, 1.12f, t);
             }
         }
 
@@ -366,7 +391,7 @@ namespace OurWorld.World
         public static int GetEffectiveSellPrice(FarmItem item)
         {
             int basePrice = FarmItems.SellPrice(item);
-            return Mathf.Max(1, Mathf.RoundToInt(basePrice * GetMarketPriceMultiplier(item)));
+            return Mathf.Max(1, Mathf.RoundToInt(basePrice * GetMarketPriceMultiplier(item) * GradeMultiplier(item)));
         }
 
         public static void RecordSeedSpent(int cost)
@@ -427,6 +452,11 @@ namespace OurWorld.World
             if (idx >= MaxFarmParcels)
             {
                 feedback = IsEn ? "All farm parcels are already unlocked!" : "Tüm çiftlik parselleri zaten açıldı!";
+                return false;
+            }
+            if (GetFarmLevel() < 2 + idx * 2)
+            {
+                feedback = IsEn ? $"Farm level {2 + idx * 2} required." : $"Çiftlik seviyesi {2 + idx * 2} gerekli.";
                 return false;
             }
             int cost = ParcelCosts[idx];
@@ -662,8 +692,8 @@ namespace OurWorld.World
             GameFeelAudio.PlayCoinChime();
 
             feedback = IsEn
-                ? "Auto-Sprinklers installed! All garden & farm plots stay watered automatically."
-                : "Otomatik Fıskiye kuruldu! Tüm bostan ve çiftlik tarlaları otomatik sulanıyor.";
+                ? "Auto-Sprinklers installed! Daily upkeep: 12 ₺."
+                : "Otomatik Fıskiye kuruldu! Günlük bakım: 12 ₺.";
             OnAutoSprinklerUnlocked?.Invoke();
             OnFarmDataChanged?.Invoke();
             return true;
@@ -685,8 +715,8 @@ namespace OurWorld.World
             SaveManager.Instance.Save();
             GameFeelAudio.PlayCoinChime();
             feedback = IsEn
-                ? $"+{FertilizerPackAmount} Organic Fertilizer! Apply to planted plots for +55% speed & 2x Golden Harvest."
-                : $"+{FertilizerPackAmount} Organik Gübre alındı! Ekili tarlaya uygula: +%55 hız ve 2x Altın Hasat!";
+                ? $"+{FertilizerPackAmount} Organic Fertilizer! Restores fertility; growth +12%."
+                : $"+{FertilizerPackAmount} Organik Gübre alındı! Toprak verimliliğini artırır; büyüme +%12.";
             OnFarmDataChanged?.Invoke();
             return true;
         }
@@ -707,8 +737,8 @@ namespace OurWorld.World
             SaveManager.Instance.Save();
             GameFeelAudio.PlayCoinChime();
             feedback = IsEn
-                ? $"+{AnimalFeedPackAmount} Animal Feed! Feed livestock for 40% faster production & 2x harvest chance."
-                : $"+{AnimalFeedPackAmount} Hayvan Yemi alındı! Hayvanları besle: %40 hızlı üretim ve 2x verim şansı!";
+                ? $"+{AnimalFeedPackAmount} Animal Feed! Feed livestock daily."
+                : $"+{AnimalFeedPackAmount} Hayvan Yemi alındı! Hayvanları günlük besle.";
             OnFarmDataChanged?.Invoke();
             return true;
         }

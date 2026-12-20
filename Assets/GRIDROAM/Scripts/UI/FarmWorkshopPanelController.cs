@@ -458,6 +458,7 @@ namespace OurWorld.UI
             ui.Body.text =
                 $"{vipTag}<b>{FarmOrderManager.CustomerName(o.customerId, en)}</b>\n" +
                 FarmOrderManager.ItemsLine(o, en) + "\n" +
+                $"{(en ? "Due" : "Süre")}: {FarmEconomyManager.FormatDuration(FarmClock.SecondsUntil(o.readyAtUtc), en)}\n" +
                 $"<color=#FAC747><b>+{reward} ₺</b></color>";
             ui.Deliver.interactable = can;
             ui.Deliver.GetComponent<Image>().color = can ? AccentTeal : CardBg;

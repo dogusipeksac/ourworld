@@ -51,6 +51,14 @@ namespace OurWorld.World
         private float _swayPhase;
         private long _lastTickUtc;   // wall clock of the last growth step: crops keep growing while the game is closed
         private int _tendCount;
+        private FarmSoilState _soil;
+        public float SoilMoisture => _soil?.moisture ?? 0f;
+        public float SoilFertility => _soil?.fertility ?? 0f;
+        public float Pests => _soil?.pests ?? 0f;
+        public float Weeds => _soil?.weeds ?? 0f;
+        public string HarvestGrade => Quality >= .80f ? "A" : Quality >= .48f ? "B" : "C";
+        private float Quality => _soil == null ? .6f : Mathf.Clamp01(1f - _soil.stress - .35f * _soil.pests - .2f * _soil.weeds - .3f * (1f - _soil.fertility));
+        public string LastHarvestGrade { get; private set; } = "B";
 
         /// <summary>Hand-tending can speed a crop up at most this many times (so the real-time wait still matters).</summary>
         public const int MaxTendsPerCrop = 2;
@@ -79,21 +87,21 @@ namespace OurWorld.World
         /// <summary>FarmVille-style instant plot planting from the Farm Management Grid UI.</summary>
         public bool TryPlantQuick(FarmCropType cropType)
         {
-            if (_crop != FarmCropType.None || !gameObject.activeInHierarchy) return false;
+            if (_crop != FarmCropType.None || !gameObject.activeInHierarchy || _soil == null || !FarmRealism.CanPlant(cropType)) return false;
             FarmCropSpec spec = FarmEconomyManager.GetCropSpec(cropType);
             if (SaveManager.Instance == null || !SaveManager.Instance.TrySpend(spec.SeedCost)) return false;
 
             FarmEconomyManager.RecordSeedSpent(spec.SeedCost);
             _crop = spec.Type;
-            _growthProgress = 0.04f;
+            _growthProgress = 0f;
+            _soil.fertility = Mathf.Clamp(_soil.fertility + (_soil.previousCrop == (int)cropType ? -.18f : .07f), .12f, 1f);
+            _soil.previousCrop = (int)cropType;
+            _soil.stress = 0f;
+            _soil.lastHour = FarmRealism.Hour;
             _tendCount = 0;
             _isFertilized = false;
             _lastTickUtc = DateTime.UtcNow.Ticks;
-            bool autoWater = (FarmEconomyManager.Data != null && FarmEconomyManager.Data.hasAutoSprinkler) ||
-                             (NeighborhoodWeatherSystem.Instance != null &&
-                              NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.SummerShower);
-            _isWatered = autoWater;
-
+            _isWatered = _soil.moisture >= .35f;
             SaveToEntry(persistDisk: true);
             RefreshSoilAndVisuals(force: true);
             RefreshPrompt();
@@ -103,7 +111,8 @@ namespace OurWorld.World
         /// <summary>FarmVille-style instant plot watering from the Farm Management Grid UI.</summary>
         public bool TryWaterQuick()
         {
-            if (_crop == FarmCropType.None || _isWatered || IsRipe || !gameObject.activeInHierarchy) return false;
+            if (_crop == FarmCropType.None || SoilMoisture >= .95f || IsRipe || !gameObject.activeInHierarchy) return false;
+            _soil.moisture = 1f;
             _isWatered = true;
             _lastTickUtc = DateTime.UtcNow.Ticks;
             SaveToEntry(persistDisk: true);
@@ -120,7 +129,8 @@ namespace OurWorld.World
             if (d == null || d.invFertilizer <= 0) return false;
             d.invFertilizer--;
             _isFertilized = true;
-            _growthProgress = Mathf.Min(1f, _growthProgress + 0.14f);
+            _soil.fertility = Mathf.Clamp01(_soil.fertility + .28f);
+            _soil.stress += .025f;
             _lastTickUtc = DateTime.UtcNow.Ticks;
             SaveToEntry(persistDisk: true);
             RefreshSoilAndVisuals(force: false);
@@ -133,13 +143,15 @@ namespace OurWorld.World
         {
             yielded = 0;
             golden = false;
-            if (!IsRipe || !gameObject.activeInHierarchy) return false;
+            if (_soil == null || !IsRipe || !gameObject.activeInHierarchy) return false;
 
             FarmCropType harvestedCrop = _crop;
-            float goldenChance = FarmEconomyManager.GetGoldenHarvestChance(_isFertilized);
-            golden = Random.value < goldenChance;
-            yielded = golden ? 2 : 1;
-
+            LastHarvestGrade = HarvestGrade;
+            golden = LastHarvestGrade == "A";
+            yielded = LastHarvestGrade == "C" ? 3 : 5;
+            FarmEconomyManager.RecordGrade(harvestedCrop, LastHarvestGrade, yielded);
+            _soil.fertility = Mathf.Max(.12f, _soil.fertility - .10f);
+            FarmEconomyManager.Data.farmCompost++;
             _crop = FarmCropType.None;
             _growthProgress = 0f;
             _isWatered = false;
@@ -147,8 +159,8 @@ namespace OurWorld.World
             _tendCount = 0;
             _lastTickUtc = DateTime.UtcNow.Ticks;
 
+            SaveToEntry(persistDisk: false);
             FarmEconomyManager.AddCropHarvest(harvestedCrop, yielded);
-            SaveToEntry(persistDisk: true);
             RefreshSoilAndVisuals(force: true);
             RefreshPrompt();
             return true;
@@ -206,8 +218,9 @@ namespace OurWorld.World
 
         private void HandleSprinklerUnlocked()
         {
-            if (_crop != FarmCropType.None && !_isWatered)
+            if (_soil != null && _crop != FarmCropType.None && !_isWatered && FarmRealism.IrrigationActive())
             {
+                _soil.moisture = 1f;
                 _isWatered = true;
                 SaveToEntry(persistDisk: false);
                 RefreshSoilAndVisuals(force: false);
@@ -224,39 +237,73 @@ namespace OurWorld.World
             _isFertilized = entry.isFertilized;
             _tendCount = Mathf.Max(0, entry.tendCount);
 
-            long now = DateTime.UtcNow.Ticks;
-            if (_crop != FarmCropType.None && entry.lastTickUtc > 0)
+            SaveData data = FarmEconomyManager.Data;
+            if (data == null) return;
+            data.farmSoils ??= new List<FarmSoilState>();
+            _soil = data.farmSoils.Find(x => x.id == _plotId);
+            if (_soil == null)
             {
-                // Offline catch-up: the crop kept growing in real time while the game was closed
-                if (!_isWatered && FarmEconomyManager.Data != null && FarmEconomyManager.Data.hasAutoSprinkler) _isWatered = true;
-                AdvanceGrowth((now - entry.lastTickUtc) / (double)TimeSpan.TicksPerSecond, raining: false);
-            }
-            _lastTickUtc = now;
-        }
-
-        private void AdvanceGrowth(double seconds, bool raining)
-        {
-            if (_crop == FarmCropType.None || _growthProgress >= 1f || seconds <= 0.0) return;
-            seconds = Math.Min(seconds, MaxCatchUpSeconds);
-            FarmCropSpec spec = FarmEconomyManager.GetCropSpec(_crop);
-            // Watered crops grow at full speed (1.35x in rain, +55% with organic fertilizer); dry crops crawl at 0.18x
-            double speedMult = _isWatered ? (raining ? 1.35 : 1.0) : 0.18;
-            if (_isFertilized) speedMult *= 1.55;
-            _growthProgress = Mathf.Clamp01(_growthProgress + (float)(seconds * speedMult / Math.Max(8.0, spec.GrowSeconds)));
-        }
-
-        /// <summary>Real-time seconds until ripe at the current watering &amp; fertilizer state.</summary>
-        public double SecondsUntilRipe
-        {
-            get
-            {
-                if (_crop == FarmCropType.None || _growthProgress >= 0.999f) return 0.0;
-                FarmCropSpec spec = FarmEconomyManager.GetCropSpec(_crop);
-                double speedMult = _isWatered ? 1.0 : 0.18;
-                if (_isFertilized) speedMult *= 1.55;
-                return (1.0 - _growthProgress) * Math.Max(8.0, spec.GrowSeconds) / speedMult;
+                _soil = new FarmSoilState { id = _plotId, moisture = _isWatered ? 1f : .5f, lastHour = FarmRealism.Hour };
+                data.farmSoils.Add(_soil);
             }
         }
+
+        public bool TryTendQuick()
+        {
+            if (_soil == null || IsRipe || _crop == FarmCropType.None || (_soil.weeds < .05f && _soil.pests < .05f)) return false;
+            _soil.weeds = Mathf.Max(0, _soil.weeds - .65f);
+            _soil.pests = Mathf.Max(0, _soil.pests - .45f);
+            SaveToEntry(true);
+            return true;
+        }
+
+        public bool TryCompostQuick()
+        {
+            SaveData data = FarmEconomyManager.Data;
+            if (_soil == null || data == null || data.farmCompost < 2 || _soil.fertility >= .85f) return false;
+            data.farmCompost -= 2;
+            _soil.fertility = Mathf.Min(1, _soil.fertility + .16f);
+            SaveToEntry(true);
+            return true;
+        }
+
+        public void TickFarm()
+        {
+            if (_soil == null) return;
+            float now = FarmRealism.Hour;
+            float elapsed = now - _soil.lastHour;
+            if (elapsed <= 0) return;
+            _soil.lastHour = now;
+            bool rain = NeighborhoodWeatherSystem.Instance != null &&
+                NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.SummerShower;
+            bool irrigation = _crop != FarmCropType.None && FarmRealism.IrrigationActive();
+            float heat = FarmRealism.Season == 1 ? 1.6f : FarmRealism.Season == 3 ? .65f : 1f;
+            // Hour-sized steps keep water stress and growth consistent during time skips.
+            elapsed = Mathf.Min(elapsed, 24f * 120f);
+            while (elapsed > 0f)
+            {
+                float hours = Mathf.Min(1f, elapsed);
+                elapsed -= hours;
+                _soil.moisture = irrigation || rain ? 1f : Mathf.Max(0f, _soil.moisture - hours * .025f * heat);
+                if (_crop == FarmCropType.None) continue;
+                if (IsRipe) continue;
+                float dry = 1f - Mathf.Clamp01(_soil.moisture / .4f);
+                _soil.weeds = Mathf.Clamp01(_soil.weeds + hours * .003f);
+                _soil.pests = Mathf.Clamp01(_soil.pests + hours * (.001f + dry * .004f));
+                _soil.stress = Mathf.Clamp01(_soil.stress + hours * dry * .002f);
+                float speed = Mathf.Lerp(.22f, 1f, 1f - dry) * Mathf.Lerp(.55f, 1f, _soil.fertility)
+                    * (1f - .35f * _soil.pests - .25f * _soil.weeds) * (_isFertilized ? 1.12f : 1f);
+                _growthProgress = Mathf.Clamp01(_growthProgress + hours * speed / (24f * FarmRealism.GrowthDays(_crop)));
+            }
+            bool wasWatered = _isWatered;
+            _isWatered = _soil.moisture >= .35f;
+            SaveToEntry(false);
+            if (wasWatered != _isWatered || ComputeVisualStage() != _builtVisualStage) RefreshSoilAndVisuals(false);
+            if (_crop != FarmCropType.None) RefreshPrompt();
+        }
+
+        public double SecondsUntilRipe => _crop == FarmCropType.None || IsRipe ? 0 :
+            (1f - _growthProgress) * 24f * FarmRealism.GrowthDays(_crop) * FarmRealism.SecondsPerHour;
 
         private void SaveToEntry(bool persistDisk)
         {
@@ -275,251 +322,34 @@ namespace OurWorld.World
 
         private void Update()
         {
-            float dt = Time.deltaTime;
-            if (dt <= 0f) return;
-
-            bool raining = NeighborhoodWeatherSystem.Instance != null &&
-                           NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.SummerShower;
-            bool hasSprinkler = FarmEconomyManager.Data != null && FarmEconomyManager.Data.hasAutoSprinkler;
-
-            if (_crop != FarmCropType.None)
-            {
-                if (!_isWatered && (raining || hasSprinkler))
-                {
-                    _isWatered = true;
-                    RefreshSoilAndVisuals(force: false);
-                    RefreshPrompt();
-                }
-
-                // Wall-clock growth (also covers time spent in the background on mobile)
-                long nowTicks = DateTime.UtcNow.Ticks;
-                double realElapsed = _lastTickUtc > 0 ? (nowTicks - _lastTickUtc) / (double)TimeSpan.TicksPerSecond : dt;
-                _lastTickUtc = nowTicks;
-
-                if (_growthProgress < 1f)
-                {
-                    FarmCropSpec spec = FarmEconomyManager.GetCropSpec(_crop);
-                    AdvanceGrowth(realElapsed, raining);
-
-                    int desiredStage = ComputeVisualStage();
-                    if (desiredStage != _builtVisualStage)
-                    {
-                        RefreshSoilAndVisuals(force: false);
-                        RefreshPrompt();
-                        if (_growthProgress >= 0.999f)
-                        {
-                            GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.7f, spec.FruitColor, count: 8, spread: 0.4f);
-                        }
-                    }
-
-                    _saveSyncTimer += dt;
-                    if (_saveSyncTimer >= 5.0f)
-                    {
-                        _saveSyncTimer = 0f;
-                        SaveToEntry(persistDisk: false);
-                    }
-
-                    _promptRefreshTimer += dt;
-                    if (_promptRefreshTimer >= 1.5f)
-                    {
-                        _promptRefreshTimer = 0f;
-                        RefreshPrompt();
-                    }
-                }
-
-                // Gentle sunlit breeze sway synced to Istanbul wind + ripe harvest indicator bob
-                if (_plantRoot != null)
-                {
-                    float windAmp = 1.6f + IslandLivingSoundscape.WindStrength01 * 4.4f;
-                    float sway = Mathf.Sin(Time.time * (1.8f + IslandLivingSoundscape.WindStrength01 * 1.4f) + _swayPhase) * windAmp;
-                    _plantRoot.localRotation = Quaternion.Euler(sway * 0.5f, 0f, sway);
-                }
-                if (_ripeHalo != null && _ripeHalo.activeSelf)
-                {
-                    float bob = Mathf.Sin(Time.time * 3.4f + _swayPhase) * 0.08f;
-                    _ripeHalo.transform.localPosition = new Vector3(0f, 1.08f + bob, 0f);
-                }
-            }
+            _saveSyncTimer += Time.unscaledDeltaTime;
+            if (_saveSyncTimer < 1f) return;
+            _saveSyncTimer = 0f;
+            TickFarm();
         }
 
         public void Interact(PlayerModeController mode)
         {
             if (mode == null || PlayerActionAnimator.IsBusyOn(mode)) return;
-
-            // 1. Empty plot -> Plant selected seed (sprouts right when Deniz finishes patting the soil!)
-            if (_crop == FarmCropType.None)
+            FarmCropType crop = FarmEconomyManager.SelectedCropSpec.Type;
+            PlayerActionKind action = IsRipe ? PlayerActionKind.FarmHarvest :
+                _crop != FarmCropType.None && !IsWatered ? PlayerActionKind.FarmWatering : PlayerActionKind.FarmPlantAndDig;
+            PlayerActionAnimator.Play(mode, transform, action, onClimax: () =>
             {
-                FarmCropSpec spec = FarmEconomyManager.SelectedCropSpec;
-                if (SaveManager.Instance != null && SaveManager.Instance.Data.money < spec.SeedCost)
-                {
-                    mode.RaiseStatusMessage(IsEn
-                        ? $"Need {spec.SeedCost} ₺ for {spec.NameEn} seeds."
-                        : $"{spec.NameTr} tohumu için {spec.SeedCost} ₺ gerekiyor.");
-                    return;
-                }
-
-                PlayerActionAnimator.Play(
-                    mode,
-                    transform,
-                    PlayerActionKind.FarmPlantAndDig,
-                    onClimax: () =>
-                    {
-                        if (SaveManager.Instance != null && !SaveManager.Instance.TrySpend(spec.SeedCost))
-                        {
-                            mode.RaiseStatusMessage(IsEn
-                                ? $"Need {spec.SeedCost} ₺ for {spec.NameEn} seeds."
-                                : $"{spec.NameTr} tohumu için {spec.SeedCost} ₺ gerekiyor.");
-                            return;
-                        }
-                        else FarmEconomyManager.RecordSeedSpent(spec.SeedCost);
-
-                        _crop = spec.Type;
-                        _growthProgress = 0.04f;
-                        _tendCount = 0;
-                        _lastTickUtc = DateTime.UtcNow.Ticks;
-                        bool autoWater = (FarmEconomyManager.Data != null && FarmEconomyManager.Data.hasAutoSprinkler) ||
-                                         (NeighborhoodWeatherSystem.Instance != null &&
-                                          NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.SummerShower);
-                        _isWatered = autoWater;
-
-                        SaveToEntry(persistDisk: true);
-                        RefreshSoilAndVisuals(force: true);
-                        RefreshPrompt();
-
-                        GameFeelAudio.PlayEggPickup();
-                        GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.35f, new Color(0.42f, 0.78f, 0.28f), count: 8, spread: 0.45f);
-                        mode.RaiseStatusMessage(IsEn
-                            ? $"Planted {spec.NameEn} (-{spec.SeedCost} ₺)! {(autoWater ? "Auto-watered!" : "Tap again to water it.")}"
-                            : $"{spec.NameTr} tohumu ekildi (-{spec.SeedCost} ₺)! {(autoWater ? "Otomatik sulandı!" : "Şimdi sulayarak hızla büyüt.")}");
-                    },
-                    startStatus: IsEn ? $"Planting {spec.NameEn}..." : $"{spec.NameTr} tohumu ekiliyor...");
-                return;
-            }
-
-            // 2. Ripe crop -> Harvest physically into wicker basket on climax!
-            if (IsRipe)
-            {
-                FarmCropType harvested = _crop;
-                FarmCropSpec spec = FarmEconomyManager.GetCropSpec(harvested);
-                string cropName = IsEn ? spec.NameEn : spec.NameTr;
-
-                PlayerActionAnimator.Play(
-                    mode,
-                    transform,
-                    PlayerActionKind.FarmHarvest,
-                    onClimax: () =>
-                    {
-                        bool golden = Random.value < FarmEconomyManager.GetGoldenHarvestChance(_isFertilized);
-                        int yieldCount = golden ? 2 : 1;
-                        _crop = FarmCropType.None;
-                        _growthProgress = 0f;
-                        _isWatered = false;
-                        _isFertilized = false;
-                        _tendCount = 0;
-
-                        SaveToEntry(persistDisk: false);
-                        FarmEconomyManager.AddCropHarvest(harvested, yieldCount);
-                        RefreshSoilAndVisuals(force: true);
-                        RefreshPrompt();
-
-                        if (golden) GameFeelAudio.PlayMilestoneFanfare();
-                        else GameFeelAudio.PlayCoinChime();
-                        GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.65f, golden ? new Color(1f, 0.85f, 0.22f) : spec.FruitColor, count: golden ? 22 : 14, spread: 0.60f);
-                        mode.RaiseStatusMessage(golden
-                            ? (IsEn
-                                ? $"★ GOLDEN HARVEST! +{yieldCount} organic {cropName}!"
-                                : $"★ ALTIN HASAT! +{yieldCount} organik {cropName} toplandı!")
-                            : (IsEn
-                                ? $"Harvested +{yieldCount} fresh {cropName}! Process at Workshop or sell at Market."
-                                : $"+{yieldCount} taze {cropName} hasat edildi! Atölyede işle veya Köy Tezgâhında sat."));
-                    },
-                    startStatus: IsEn ? $"Harvesting {cropName}..." : $"{cropName} hasat ediliyor...");
-                return;
-            }
-
-            // 3. Growing & dry -> Water with 3D watering can (soil darkens right as water pours!)
-            if (!_isWatered)
-            {
-                string cropName = FarmEconomyManager.GetCropName(_crop);
-                PlayerActionAnimator.Play(
-                    mode,
-                    transform,
-                    PlayerActionKind.FarmWatering,
-                    onClimax: () =>
-                    {
-                        _isWatered = true;
-                        _growthProgress = Mathf.Min(1f, _growthProgress + 0.08f);
-                        SaveToEntry(persistDisk: true);
-                        RefreshSoilAndVisuals(force: false);
-                        RefreshPrompt();
-
-                        GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.55f, new Color(0.32f, 0.78f, 0.98f), count: 12, spread: 0.50f);
-                        mode.RaiseStatusMessage(IsEn
-                            ? $"Watered {cropName}! Growing fast now."
-                            : $"{cropName} sulandı! Şimdi hızla büyüyor.");
-                    },
-                    startStatus: IsEn ? $"Watering {cropName}..." : $"{cropName} sulanıyor...");
-                return;
-            }
-
-            // 4. Growing & watered -> Apply Organic Fertilizer if in stock and not yet fertilized!
-            string tendName = FarmEconomyManager.GetCropName(_crop);
-            SaveData d = FarmEconomyManager.Data;
-            if (!_isFertilized && d != null && d.invFertilizer > 0)
-            {
-                PlayerActionAnimator.Play(
-                    mode,
-                    transform,
-                    PlayerActionKind.FarmPlantAndDig,
-                    onClimax: () =>
-                    {
-                        if (d.invFertilizer <= 0) return;
-                        d.invFertilizer--;
-                        _isFertilized = true;
-                        _growthProgress = Mathf.Min(1f, _growthProgress + 0.14f);
-                        SaveToEntry(persistDisk: true);
-                        RefreshSoilAndVisuals(force: false);
-                        RefreshPrompt();
-                        FarmEconomyManager.RaiseFarmDataChanged();
-
-                        GameFeelAudio.PlayCoinChime();
-                        GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.5f, new Color(0.98f, 0.84f, 0.24f), count: 14, spread: 0.45f);
-                        mode.RaiseStatusMessage(IsEn
-                            ? $"Applied Organic Fertilizer to {tendName}! (+55% growth speed & high 2x Golden Harvest chance)"
-                            : $"{tendName} gübrelendi! (+%55 büyüme hızı ve yüksek 2x Altın Hasat şansı)");
-                    },
-                    startStatus: IsEn ? $"Fertilizing {tendName}..." : $"{tendName} gübreleniyor...");
-                return;
-            }
-
-            // 5. Gentle hand tend (+10% growth, at most MaxTendsPerCrop times per crop)
-            if (_tendCount >= MaxTendsPerCrop)
-            {
-                string left = FarmEconomyManager.FormatDuration(SecondsUntilRipe, IsEn);
-                mode.RaiseStatusMessage(IsEn
-                    ? $"{tendName} is well cared for — ripe in {left}. Crops keep growing even when the game is closed."
-                    : $"{tendName} bakımlı — {left} sonra hasada hazır. Oyun kapalıyken de büyümeye devam eder.");
-                return;
-            }
-            PlayerActionAnimator.Play(
-                mode,
-                transform,
-                PlayerActionKind.FarmPlantAndDig,
-                onClimax: () =>
-                {
-                    _growthProgress = Mathf.Min(1f, _growthProgress + TendBoost);
-                    _tendCount++;
-                    SaveToEntry(persistDisk: false);
-                    RefreshSoilAndVisuals(force: false);
-                    RefreshPrompt();
-
-                    GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.45f, new Color(0.55f, 0.88f, 0.36f), count: 6, spread: 0.35f);
-                    int pct = Mathf.RoundToInt(_growthProgress * 100f);
-                    mode.RaiseStatusMessage(IsEn
-                        ? $"Tended {tendName} ({pct}% grown)."
-                        : $"{tendName} bakımı yapıldı (%{pct}).");
-                },
-                startStatus: IsEn ? $"Tending {tendName}..." : $"{tendName} bakımı yapılıyor...");
+                string message;
+                if (IsRipe && TryHarvestQuick(out int qty, out _))
+                    message = IsEn ? $"Harvested {qty}, grade {LastHarvestGrade}" : $"{qty} hasat, kalite {LastHarvestGrade}";
+                else if (_crop == FarmCropType.None)
+                    message = TryPlantQuick(crop) ? (IsEn ? "Seed planted" : "Tohum ekildi") :
+                        (IsEn ? "Check planting season and seed cost" : "Ekim mevsimini ve tohum ücretini kontrol et");
+                else if (TryWaterQuick()) message = IsEn ? "Soil watered" : "Toprak sulandı";
+                else if (TryTendQuick()) message = IsEn ? "Weeds and pests removed" : "Otlar ve zararlılar temizlendi";
+                else if (TryCompostQuick()) message = IsEn ? "Compost applied" : "Kompost uygulandı";
+                else if (TryFertilizeQuick()) message = IsEn ? "Fertilizer applied" : "Gübre uygulandı";
+                else message = IsEn ? "Crop is growing" : "Ürün büyüyor";
+                GameFeelAudio.PlayUiClick();
+                mode.RaiseStatusMessage(message);
+            });
         }
 
         private int ComputeVisualStage()
@@ -785,8 +615,8 @@ namespace OurWorld.World
                 if (canFertilize)
                 {
                     _trigger.SetCustomPrompt(isEn
-                        ? $"Fertilize {name} ({pct}% · +55% speed)"
-                        : $"{name} Gübrele (%{pct} · +%55 hız)");
+                        ? $"Fertilize {name} ({pct}% · +12% speed)"
+                        : $"{name} Gübrele (%{pct} · +%12 hız)");
                 }
                 else
                 {

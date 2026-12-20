@@ -206,6 +206,12 @@ namespace OurWorld.World
         public static void Add(SaveData d, FarmItem item, int delta)
         {
             if (d == null || delta == 0) return;
+            if (delta < 0)
+            {
+                FarmEconomyManager.EnsureGradeArray(d);
+                int have = Count(d, item);
+                d.farmGradeValue[(int)item] *= have > 0 ? Mathf.Clamp01((have + delta) / (float)have) : 0f;
+            }
             switch (item)
             {
                 case FarmItem.Tomato: d.invTomatoes = Mathf.Max(0, d.invTomatoes + delta); break;
@@ -242,9 +248,9 @@ namespace OurWorld.World
     /// <summary>Wall-clock helpers: production and orders keep running while the game is closed.</summary>
     public static class FarmClock
     {
-        public static long Now => DateTime.UtcNow.Ticks;
-        public static double SecondsUntil(long utcTicks) => (utcTicks - DateTime.UtcNow.Ticks) / (double)TimeSpan.TicksPerSecond;
-        public static long InSeconds(double seconds) => DateTime.UtcNow.Ticks + (long)(seconds * TimeSpan.TicksPerSecond);
+        public static long Now => (long)(FarmRealism.Hour * 60d * TimeSpan.TicksPerSecond);
+        public static double SecondsUntil(long utcTicks) => (utcTicks - Now) / (double)TimeSpan.TicksPerSecond;
+        public static long InSeconds(double seconds) => Now + (long)(seconds * TimeSpan.TicksPerSecond);
     }
 
     /// <summary>
@@ -434,6 +440,9 @@ namespace OurWorld.World
                 FarmMachineJobSaveEntry j = d.farmMachineJobs[i];
                 if (j != null && j.machine == (int)m) list.Add(j);
             }
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].finishUtc > 100000000000000000L)
+                    list[i].finishUtc = FarmClock.InSeconds(Math.Max(0, Math.Min(3600, (list[i].finishUtc - DateTime.UtcNow.Ticks) / (double)TimeSpan.TicksPerSecond)));
             list.Sort((a, b) => a.finishUtc.CompareTo(b.finishUtc));
             return list;
         }
@@ -558,6 +567,7 @@ namespace OurWorld.World
             feedback = string.Empty;
             if (d?.farmMachineJobs == null || SaveManager.Instance == null) return 0;
 
+            JobsOf(m);
             long now = FarmClock.Now;
             var got = new Dictionary<FarmItem, int>();
             int total = 0;
@@ -644,8 +654,8 @@ namespace OurWorld.World
         public const int SlotCount = 3;
         public const float RefillSeconds = 40f;
         public const float SkipSeconds = 120f;
-        public const float RewardMarkup = 1.42f;
-        public const float VipRewardMarkup = 1.85f;
+        public const float RewardMarkup = 1.18f;
+        public const float VipRewardMarkup = 1.35f;
         public const int MaxStreak = 5;
 
         private struct Customer
@@ -695,6 +705,14 @@ namespace OurWorld.World
             for (int i = 0; i < SlotCount; i++)
             {
                 FarmOrderSaveEntry o = d.farmOrders[i];
+                if (o.readyAtUtc > 100000000000000000L) o.readyAtUtc = now;
+                if (IsActive(o) && o.readyAtUtc == 0) { o.readyAtUtc = FarmClock.InSeconds(3 * 1440); changed = true; }
+                if (IsActive(o) && o.readyAtUtc <= now)
+                {
+                    Clear(o, RefillSeconds);
+                    d.farmOrderStreak = 0;
+                    changed = true;
+                }
                 if (!IsActive(o) && o.readyAtUtc <= now)
                 {
                     Generate(o, d, forceVip: i == 2 && (d.hasDairyMachine || d.hasKettleMachine || d.hasMillMachine || d.hasLoomMachine) && Random.value < 0.55f);
@@ -762,13 +780,22 @@ namespace OurWorld.World
                 return false;
             }
 
-            for (int i = 0; i < o.items.Count; i++) FarmItems.Add(d, (FarmItem)o.items[i], -o.counts[i]);
+            float qualityValue = 0f;
+            float baseValue = 0f;
+            for (int i = 0; i < o.items.Count; i++)
+            {
+                FarmItem item = (FarmItem)o.items[i];
+                float value = FarmItems.SellPrice(item) * o.counts[i];
+                baseValue += value;
+                qualityValue += value * FarmEconomyManager.GradeMultiplier(item);
+                FarmItems.Add(d, item, -o.counts[i]);
+            }
 
             d.farmOrderStreak = Mathf.Min(MaxStreak, d.farmOrderStreak + 1);
             float mult = NeighborhoodReputation.GetJobRewardMultiplier() *
                          FarmEconomyManager.GetFarmPriceMultiplier() *
                          GetStreakBonusMultiplier();
-            int earned = Mathf.RoundToInt(o.reward * mult);
+            int earned = Mathf.RoundToInt(o.reward * mult * (baseValue > 0f ? qualityValue / baseValue : 1f));
             bool wasVip = o.isVip;
             string who = CustomerName(o.customerId, en);
             int rep = (wasVip ? 12 : 6) + o.items.Count * 3;
@@ -776,7 +803,8 @@ namespace OurWorld.World
 
             Clear(o, RefillSeconds);
             d.totalFarmOrdersDelivered++;
-            CareerSystem.Pay(CareerSystem.Farm, earned);
+            earned = CareerSystem.Pay(CareerSystem.Farm, earned);
+            d.farmTotalRevenue += earned;
             FarmEconomyManager.AddFarmXp(xp);
             NeighborhoodReputation.AddReputation(rep, en ? "Farm Order" : "Çiftlik Siparişi");
             SaveManager.Instance.Save();
@@ -887,7 +915,7 @@ namespace OurWorld.World
             o.isVip = isVip;
             float markup = isVip ? VipRewardMarkup : RewardMarkup;
             o.reward = Mathf.Max(25, Mathf.RoundToInt(value * markup / 5f) * 5);
-            o.readyAtUtc = 0;
+            o.readyAtUtc = FarmClock.InSeconds(3 * 1440);
         }
 
         /// <summary>"4 Domates (3/4), 1 Salça (0/1)".</summary>

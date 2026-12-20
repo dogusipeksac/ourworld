@@ -63,6 +63,71 @@ namespace OurWorld.World
         private float _produceInterval;
         private bool _productReady;
         private bool _isWellFed;
+        private FarmCareState _care;
+        private float _careTick;
+        public float Health => _care?.health ?? 1f;
+        public float Happiness => _care?.happiness ?? 0f;
+        public float FeedLevel => _care?.feed ?? 0f;
+        public float WaterLevel => _care?.water ?? 0f;
+
+        public bool TryFeedAndWater()
+        {
+            SaveData data = FarmEconomyManager.Data;
+            if (_care == null || data == null) return false;
+            bool fed = _care.feed <= .5f && data.invAnimalFeed > 0;
+            bool watered = _care.water <= .5f;
+            if (fed) { data.invAnimalFeed--; _care.feed = 1f; }
+            if (watered) _care.water = 1f;
+            if (!fed && !watered) return false;
+            _care.happiness = Mathf.Min(1f, _care.happiness + .15f);
+            SaveManager.Instance.Save();
+            return true;
+        }
+
+        public int TryCollectProduct()
+        {
+            if (!_productReady || _care == null || Health < .35f || FeedLevel <= .05f || WaterLevel <= .05f) return 0;
+            int qty = Health * Happiness >= .8f && _kind == FarmAnimalKind.Cow ? 2 : 1;
+            _productReady = false;
+            if (_kind == FarmAnimalKind.Sheep) ApplySheepWoolTint(1f);
+            _care.remainingHours = _kind == FarmAnimalKind.Sheep ? 72f : 24f;
+            _produceTimer = _produceInterval;
+            SaveAnimalSaveState(false);
+            FarmEconomyManager.AddAnimalProduct(_kind, qty);
+            RefreshReadyVisualsAndPrompt();
+            return qty;
+        }
+
+        public void TickFarm()
+        {
+            if (_care == null) return;
+            float now = FarmRealism.Hour;
+            float elapsed = now - _care.lastHour;
+            if (elapsed <= 0) return;
+            _care.lastHour = now;
+            elapsed = Mathf.Min(elapsed, 24f * 120f);
+            while (elapsed > 0)
+            {
+                float hours = Mathf.Min(1f, elapsed);
+                elapsed -= hours;
+                _care.feed = Mathf.Max(0, _care.feed - hours / 24f);
+                _care.water = Mathf.Max(0, _care.water - hours / 24f);
+                bool cared = _care.feed > .05f && _care.water > .05f;
+                _care.health = Mathf.Clamp01(_care.health + hours * (cared ? .008f : -.018f));
+                _care.happiness = Mathf.Clamp01(_care.happiness + hours * (cared ? .009f : -.025f));
+                if (!_productReady && cared && Health >= .35f)
+                    _care.remainingHours -= hours * Mathf.Lerp(.5f, 1f, Health * Happiness);
+            }
+            _isWellFed = _care.feed > .25f && _care.water > .25f;
+            if (!_productReady && _care.remainingHours <= 0)
+            {
+                _productReady = true;
+                RefreshReadyVisualsAndPrompt();
+            }
+            _produceTimer = Mathf.Max(0, _care.remainingHours);
+            SaveAnimalSaveState(false);
+            RefreshReadyVisualsAndPrompt();
+        }
         private float _soundCooldown;
         private float _happyAnimTimer;
         private float _feedEatingTimer;
@@ -107,6 +172,7 @@ namespace OurWorld.World
             // Frightened farm animals stop producing for a full cycle!
             _productReady = false;
             _produceTimer = _produceInterval;
+            if (_care != null) { _care.remainingHours = _kind == FarmAnimalKind.Sheep ? 72f : 24f; _care.health = Mathf.Max(0, _care.health - .1f); _care.happiness = 0f; }
             RefreshReadyVisualsAndPrompt();
 
             bool en = IsEn;
@@ -203,6 +269,20 @@ namespace OurWorld.World
                 _produceTimer = startReady ? 0f : Random.Range(8f, _produceInterval * 0.6f);
                 SaveAnimalSaveState(persistDisk: false);
             }
+            SaveData data = FarmEconomyManager.Data;
+            if (data != null)
+            {
+                data.farmCare ??= new List<FarmCareState>();
+                _care = data.farmCare.Find(x => x.id == _animalId);
+                if (_care == null)
+                {
+                    _care = new FarmCareState { id = _animalId, lastHour = FarmRealism.Hour,
+                        remainingHours = kind == FarmAnimalKind.Sheep ? 72f : 24f };
+                    data.farmCare.Add(_care);
+                }
+                else _productReady = _care.remainingHours <= 0f;
+                if (_productReady) _care.remainingHours = 0f;
+            }
             _animSeed = variantSeed * 1.73f + Random.Range(0f, 6.28f);
             _tailFlickCooldown = Random.Range(2.2f, 5.5f);
 
@@ -237,15 +317,11 @@ namespace OurWorld.World
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
-            // Production timer (eggs, milk, wool regrowing — always advances even when far away!)
-            if (!_productReady)
+            _careTick += Time.unscaledDeltaTime;
+            if (_careTick >= 1f)
             {
-                _produceTimer -= dt;
-                if (_produceTimer <= 0f)
-                {
-                    _productReady = true;
-                    RefreshReadyVisualsAndPrompt();
-                }
+                _careTick = 0f;
+                TickFarm();
             }
 
             PlayerModeController mode = PlayerModeController.Instance;
@@ -848,7 +924,7 @@ namespace OurWorld.World
             // Keep animal calm & stationary during the entire physical interaction (NEVER snap nose-to-nose during flank milking/shearing!)
             PauseForInteraction(4.2f);
 
-            if (_productReady)
+            if (_productReady && Health >= .35f && FeedLevel > .5f && WaterLevel > .5f)
             {
                 if (_kind == FarmAnimalKind.Chicken)
                 {
@@ -863,14 +939,9 @@ namespace OurWorld.World
                         PlayerActionKind.CollectEgg,
                         onClimax: () =>
                         {
-                            bool bonus = _isWellFed && Random.value < 0.55f;
-                            int qty = bonus ? 2 : 1;
-                            _isWellFed = false;
-                            _productReady = false;
-                            _produceTimer = _produceInterval;
-                            SaveAnimalSaveState(persistDisk: false);
-                            FarmEconomyManager.AddAnimalProduct(_kind, qty);
-                            RefreshReadyVisualsAndPrompt();
+                            int qty = TryCollectProduct();
+                            if (qty == 0) return;
+                            bool bonus = qty > 1;
 
                             PlayAnimalSound();
                             _happyAnimTimer = 1.35f;
@@ -905,14 +976,9 @@ namespace OurWorld.World
                         PlayerActionKind.MilkCow,
                         onClimax: () =>
                         {
-                            bool bonus = _isWellFed && Random.value < 0.55f;
-                            int qty = bonus ? 2 : 1;
-                            _isWellFed = false;
-                            _productReady = false;
-                            _produceTimer = _produceInterval;
-                            SaveAnimalSaveState(persistDisk: false);
-                            FarmEconomyManager.AddAnimalProduct(_kind, qty);
-                            RefreshReadyVisualsAndPrompt();
+                            int qty = TryCollectProduct();
+                            if (qty == 0) return;
+                            bool bonus = qty > 1;
 
                             PlayAnimalSound();
                             _happyAnimTimer = 1.45f;
@@ -938,15 +1004,9 @@ namespace OurWorld.World
                         PlayerActionKind.ShearSheep,
                         onClimax: () =>
                         {
-                            bool bonus = _isWellFed && Random.value < 0.55f;
-                            int qty = bonus ? 2 : 1;
-                            _isWellFed = false;
-                            _productReady = false;
-                            _produceTimer = _produceInterval;
-                            ApplySheepWoolTint(1f);
-                            SaveAnimalSaveState(persistDisk: false);
-                            FarmEconomyManager.AddAnimalProduct(_kind, qty);
-                            RefreshReadyVisualsAndPrompt();
+                            int qty = TryCollectProduct();
+                            if (qty == 0) return;
+                            bool bonus = qty > 1;
 
                             PlayAnimalSound();
                             _happyAnimTimer = 1.40f;
@@ -984,23 +1044,7 @@ namespace OurWorld.World
                     PlayerActionKind.FeedAndPetAnimal,
                     onClimax: () =>
                     {
-                        SaveData sd = FarmEconomyManager.Data;
-                        bool usedFeed = false;
-                        if (!_isWellFed && sd != null && sd.invAnimalFeed > 0)
-                        {
-                            sd.invAnimalFeed--;
-                            _isWellFed = true;
-                            usedFeed = true;
-                            _produceTimer = Mathf.Max(1.5f, _produceTimer * 0.35f);
-                            SaveAnimalSaveState(persistDisk: false);
-                            FarmEconomyManager.AddFarmXp(6);
-                            SaveManager.Instance?.Save();
-                            FarmEconomyManager.RaiseFarmDataChanged();
-                        }
-                        else
-                        {
-                            _produceTimer = Mathf.Max(2f, _produceTimer * 0.55f);
-                        }
+                        bool usedFeed = TryFeedAndWater();
                         PlayAnimalSound();
                         GameFeelAudio.SpawnBurst(transform.position + Vector3.up * 0.9f, usedFeed ? new Color(1f, 0.84f, 0.25f) : new Color(0.98f, 0.45f, 0.58f), count: usedFeed ? 15 : 10, spread: 0.45f);
                         string happy = _kind == FarmAnimalKind.Chicken
@@ -1010,8 +1054,8 @@ namespace OurWorld.World
                                 : (IsEn ? "Baa! Wool growing faster!" : "Mee! Yünü hızla uzuyor!"));
                         NpcSpeechBubbleManager.Say(transform, _displayName, happy, 2.6f, NpcBubbleMood.Friendly, _kind == FarmAnimalKind.Cow ? 2.0f : 1.35f);
                         mode.RaiseStatusMessage(usedFeed
-                            ? (IsEn ? $"★ Fed {_displayName} Organic Feed! Much faster & 2x yield chance!" : $"★ {_displayName} Organik Yem ile beslendi! Çok daha hızlı ve 2x verim şansı!")
-                            : (IsEn ? $"Petted {_displayName}! Ready soon." : $"{_displayName} sevildi! Yakında hazır."));
+                            ? (IsEn ? $"★ Fed {_displayName} Organic Feed! Daily feed and water refreshed!" : $"★ {_displayName} Organik Yem ile beslendi! Günlük yem ve su yenilendi!")
+                            : (IsEn ? $"Petted {_displayName}! Check feed and water daily." : $"{_displayName} sevildi! Yem ve suyu günlük kontrol et."));
                         RefreshReadyVisualsAndPrompt();
                     },
                     startStatus: startMsg,
@@ -1063,23 +1107,16 @@ namespace OurWorld.World
 
             if (_trigger == null) return;
             bool isEn = IsEn;
-            if (_productReady)
+            if (FeedLevel <= .5f || WaterLevel <= .5f || Health < .35f)
             {
-                if (_kind == FarmAnimalKind.Chicken)
-                    _trigger.SetCustomPrompt(isEn ? $"Collect Egg ({_displayName})" : $"Yumurta Topla ({_displayName})");
-                else if (_kind == FarmAnimalKind.Cow)
-                    _trigger.SetCustomPrompt(isEn ? $"Milk Cow ({_displayName})" : $"Süt Sağ ({_displayName})");
-                else
-                    _trigger.SetCustomPrompt(isEn ? $"Shear Wool ({_displayName})" : $"Yün Kırp ({_displayName})");
+                _trigger.SetCustomPrompt(isEn
+                    ? $"Care {_displayName} · feed {FeedLevel:P0}, water {WaterLevel:P0}, health {Health:P0}"
+                    : $"{_displayName} bakım · yem {FeedLevel:P0}, su {WaterLevel:P0}, sağlık {Health:P0}");
             }
+            else if (_productReady)
+                _trigger.SetCustomPrompt(isEn ? $"Collect from {_displayName}" : $"{_displayName} ürününü topla");
             else
-            {
-                bool hasFeed = !_isWellFed && FarmEconomyManager.Data != null && FarmEconomyManager.Data.invAnimalFeed > 0;
-                if (hasFeed)
-                    _trigger.SetCustomPrompt(isEn ? $"Feed Organic Grain ({_displayName} · 2x)" : $"Organik Yem Ver ({_displayName} · 2x)");
-                else
-                    _trigger.SetCustomPrompt(isEn ? $"Pet ({_displayName}{(_isWellFed ? " ★" : "")})" : $"Sev ({_displayName}{(_isWellFed ? " ★" : "")})");
-            }
+                _trigger.SetCustomPrompt(isEn ? $"{_displayName} · happy {Happiness:P0}" : $"{_displayName} · mutluluk {Happiness:P0}");
         }
 
         private readonly System.Collections.Generic.List<Material> _runtimeMats =
