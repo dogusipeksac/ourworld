@@ -113,6 +113,19 @@ namespace OurWorld.World
         public static float GetStaminaRegenMultiplier() =>
             1f + (GetStatLevel(AthleteStatKind.Stamina) - 1) * 0.065f; // up to 1.58x
 
+        /// <summary>Lower multiplier means slower sprint/action stamina drain (1.00 at Lv.1 down to 0.64 at Lv.10).</summary>
+        public static float GetStaminaDrainMultiplier() =>
+            Mathf.Clamp(1f - (GetStatLevel(AthleteStatKind.Stamina) - 1) * 0.04f, 0.60f, 1.0f);
+
+        /// <summary>Returns the current opponent difficulty tier (0..4) linked to football league tier and cup stage.</summary>
+        public static int GetFootballDifficultyTier()
+        {
+            SaveData d = Data;
+            int leagueTier = d != null ? Mathf.Clamp(d.footballLeagueTier, 0, 2) : 0;
+            GetCupProgress(out int cupsWon, out int cupStage);
+            return FootballDifficultyProfile.ComputeEffectiveTier(leagueTier, cupStage, cupsWon);
+        }
+
         public static void GetCareerLevel(out int level, out int curXp, out int nextXp)
         {
             int xp = Data != null ? Mathf.Max(0, Data.sportsCareerXp) : 0;
@@ -291,6 +304,110 @@ namespace OurWorld.World
                 PlayerModeController.Instance.RaiseStatusMessage(IsEn
                     ? $"🏆 {spName} ({playerScore}-{rivalScore}) · Rating: {rating:0.0}/10{speedStr} · Prize: +{totalPrize} ₺{cupNote}{lvUpStr}"
                     : $"🏆 {spName} ({playerScore}-{rivalScore}) · Puan: {rating:0.0}/10{speedStr} · Prim: +{totalPrize} ₺{cupNote}{lvUpStr}");
+            }
+
+            OnSportsCareerChanged?.Invoke();
+            return totalPrize;
+        }
+
+        /// <summary>
+        /// Records a full football match with detailed stats, scaling payout &amp; XP by result,
+        /// player rating (1.0-10.0), opponent difficulty tier, sponsor tier and cup ladder stage.
+        /// </summary>
+        public static int RecordFootballMatchResult(ref FootballMatchStats stats)
+        {
+            SaveData d = Data;
+            if (d == null) return 0;
+
+            stats.RecomputeOutcomeAndRating();
+            bool won = stats.Outcome == FootballMatchOutcome.Win;
+            bool draw = stats.Outcome == FootballMatchOutcome.Draw;
+
+            d.sportsTotalMatchesPlayed++;
+            d.footballMatchesPlayed++;
+            if (won)
+            {
+                d.footballWins++;
+                d.footballLeaguePoints += 3;
+            }
+            else if (draw)
+            {
+                d.footballDraws++;
+                d.footballLeaguePoints += 1;
+            }
+            else
+            {
+                d.footballLosses++;
+            }
+
+            // Climb league tiers steadily over multiple matches (6 pts -> District League, 15 pts -> Island Pro / Champions)
+            int targetLeagueTier = d.footballLeaguePoints >= 15 ? 2 : (d.footballLeaguePoints >= 6 ? 1 : 0);
+            if (targetLeagueTier > d.footballLeagueTier)
+            {
+                d.footballLeagueTier = targetLeagueTier;
+            }
+
+            d.footballTotalShots += stats.PlayerShots;
+            d.footballTotalShotsOnTarget += stats.PlayerShotsOnTarget;
+            d.footballTotalPassesAttempted += stats.PlayerPassesAttempted;
+            d.footballTotalPassesCompleted += stats.PlayerPassesCompleted;
+            if (stats.PlayerRating > d.footballBestRating) d.footballBestRating = stats.PlayerRating;
+            if (stats.PeakShotKmh > d.footballBestShotKmh) d.footballBestShotKmh = stats.PeakShotKmh;
+
+            FootballDifficultyProfile diff = FootballDifficultyProfile.GetProfile(stats.DifficultyTier);
+
+            // Base prize by outcome (Win / Draw / Loss), scaled by player rating (0.55x at 1.0 up to 1.45x at 10.0)
+            float basePrize = won ? 190f : (draw ? 115f : 65f);
+            float ratingScale = Mathf.Lerp(0.55f, 1.45f, Mathf.Clamp01((stats.PlayerRating - 1f) / 9f));
+            int perfBonus = Mathf.Clamp(
+                stats.PlayerGoals * 24 + stats.PlayerAssists * 14 + stats.PlayerTacklesWon * 10,
+                0, 180);
+
+            int totalPrize = Mathf.RoundToInt(
+                (basePrize * ratingScale + perfBonus) *
+                diff.RewardMultiplier *
+                SponsorBonusMultiplier *
+                NeighborhoodReputation.GetJobRewardMultiplier());
+
+            // Kuzeyyaka Cup 3-Stage Tournament Ladder Bonus on wins
+            int cupBonus = 0;
+            string cupNote = string.Empty;
+            if (won)
+            {
+                int totalWins = d.footballWins + d.basketballWins + d.volleyballWins + d.tennisWins + d.swimWins;
+                int stage = totalWins % 3;
+                if (totalWins > 0)
+                {
+                    if (stage == 1) { cupBonus = 250; cupNote = IsEn ? " · 🏅 Quarterfinal Won (+250 ₺)!" : " · 🏅 Çeyrek Final Geçildi (+250 ₺)!"; }
+                    else if (stage == 2) { cupBonus = 450; cupNote = IsEn ? " · 🥈 Semifinal Won (+450 ₺)!" : " · 🥈 Yarı Final Geçildi (+450 ₺)!"; }
+                    else { cupBonus = 900; cupNote = IsEn ? " · 🏆 KUZEYYAKA CUP CHAMPION (+900 ₺)!" : " · 🏆 KUZEYYAKA KUPASI ŞAMPİYONU (+900 ₺)!"; GameFeelAudio.PlayMilestoneFanfare(); }
+                    totalPrize += cupBonus;
+                }
+            }
+
+            // XP scales with outcome, rating and opponent tier
+            float baseXp = won ? 70f : (draw ? 44f : 26f);
+            int xpEarned = Mathf.Max(10, Mathf.RoundToInt(baseXp * ratingScale * diff.XpMultiplier));
+
+            GetCareerLevel(out int beforeLv, out _, out _);
+            d.sportsCareerXp += xpEarned;
+            d.sportsTotalPrizeMoney += totalPrize;
+            stats.CareerPayoutTl = totalPrize;
+            stats.CareerXpEarned = xpEarned;
+
+            SaveManager.Instance?.AddMoney(totalPrize);
+            SaveManager.Instance?.Save();
+
+            GetCareerLevel(out int afterLv, out _, out _);
+            if (PlayerModeController.Instance != null)
+            {
+                string outcomeLbl = won
+                    ? (IsEn ? "WIN" : "GALİBİYET")
+                    : (draw ? (IsEn ? "DRAW" : "BERABERLİK") : (IsEn ? "LOSS" : "MAĞLUBİYET"));
+                string lvUpStr = afterLv > beforeLv ? (IsEn ? $" · CAREER LV.{afterLv}!" : $" · KARİYER SV.{afterLv}!") : string.Empty;
+                PlayerModeController.Instance.RaiseStatusMessage(IsEn
+                    ? $"⚽ {outcomeLbl} ({stats.RedScore}-{stats.BlueScore}) · Rating {stats.PlayerRating:0.0}/10 · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}"
+                    : $"⚽ {outcomeLbl} ({stats.RedScore}-{stats.BlueScore}) · Puan {stats.PlayerRating:0.0}/10 · +{totalPrize} ₺ · +{xpEarned} XP{cupNote}{lvUpStr}");
             }
 
             OnSportsCareerChanged?.Invoke();

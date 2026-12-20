@@ -326,13 +326,19 @@ namespace OurWorld.UI
             }
 
             int fw = d != null ? d.footballWins : 0; int fl = d != null ? d.footballLeagueTier : 0;
+            int fd = d != null ? d.footballDraws : 0; int floss = d != null ? d.footballLosses : 0;
+            int fpts = d != null ? d.footballLeaguePoints : 0;
+            float fbest = d != null ? d.footballBestRating : 0f;
+            FootballDifficultyProfile fDiff = FootballDifficultyProfile.GetProfile(SportsCareerSimulation.GetFootballDifficultyTier());
+            string fNextClub = en ? fDiff.ClubNameEn : fDiff.ClubNameTr;
+            string fBestStr = fbest > 0.1f ? $"{fbest:0.0}/10" : "—";
             int bw = d != null ? d.basketballWins : 0; int bl = d != null ? d.basketballLeagueTier : 0;
             int vw = d != null ? d.volleyballWins : 0; int vl = d != null ? d.volleyballLeagueTier : 0;
             int tw = d != null ? d.tennisWins : 0; int tl = d != null ? d.tennisLeagueTier : 0;
             int sw = d != null ? d.swimWins : 0;
 
-            _sportRowLabels[0].text = $"⚽ {(en ? "3v3 Football Championship (First to 5)" : "3v3 Halı Saha Futbol Şampiyonası (5 Gol)")}\n" +
-                                      $"   {SportsCareerSimulation.LeagueTierName(fl, en)} · {(en ? "Wins" : "Galibiyet")}: {fw} · {(en ? "Curved shots, 1-2 passes & slide tackles" : "Falso şut, ver-kaç pas, bilek çalımı & kayarak müdahale")}";
+            _sportRowLabels[0].text = $"⚽ {(en ? "3v3 Football League (90' Match · Next: " : "3v3 Halı Saha Futbol Ligi (90' Maç · Rakip: ")}{fNextClub})\n" +
+                                      $"   {SportsCareerSimulation.LeagueTierName(fl, en)} · {(en ? "Record" : "Skor")}: {fw}G-{fd}B-{floss}M ({fpts} {(en ? "pts" : "p")}) · {(en ? "Best Rating" : "En İyi Puan")}: {fBestStr}";
             _sportRowLabels[1].text = $"🏀 {(en ? "2v2 Streetball Basketball League" : "2v2 Sokak Basketbolu Ligi")}\n" +
                                       $"   {SportsCareerSimulation.LeagueTierName(bl, en)} · {(en ? "Wins" : "Galibiyet")}: {bw} · {(en ? "Green-release 3pt shots & dunks" : "Yeşil zamanlamalı 3'lükler & smaç")}";
             _sportRowLabels[2].text = $"🏐 {(en ? "2v2 Beach Volleyball Cup" : "2v2 Plaj Voleybolu Kupası")}\n" +
