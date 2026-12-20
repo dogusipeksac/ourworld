@@ -89,6 +89,9 @@ namespace OurWorld.World
         private readonly Collider[] _trafficHits = new Collider[12];
         public Vector3 NextCheckpoint => _activeCourse != null && _cpIndex < _activeCourse.Length
             ? _activeCourse[_cpIndex] : Vector3.zero;
+        public float DriftBankedScore => _driftScore;
+        public float DriftPendingScore => _driftPending;
+        public float DriftCombo => _driftCombo;
         public int EntryFee => _mode == NightRaceMode.DriftChallenge ? 40 : 60 + _tier * 25;
         public int PrizePool => EntryFee * 2 + 180 + _tier * 80;
 
@@ -596,7 +599,10 @@ namespace OurWorld.World
                     float spd = vel.magnitude;
                     if (!impact && spd > 6.5f)
                     {
-                        float slipAngle = Vector3.Angle(pm.CurrentVehicle.transform.forward, vel.normalized);
+                        // Use the physics pose and horizontal velocity, both in world space.
+                        Vector3 forward = rb.rotation * Vector3.forward;
+                        forward.y = 0f;
+                        float slipAngle = Vector3.Angle(forward, vel);
                         if (slipAngle > 14f && slipAngle < 82f)
                         {
                             float gain = (slipAngle * spd) * _performance * dt;

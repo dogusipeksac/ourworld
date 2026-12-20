@@ -30,6 +30,7 @@ namespace OurWorld.EditorTools
             sm.AddMoney(10000);
             d.hasVehicleKeys = true;
             float oldScale = Time.timeScale;
+            GameObject driftGround = null, driftWall = null;
             try
             {
                 Time.timeScale = 3f;
@@ -55,16 +56,93 @@ namespace OurWorld.EditorTools
                 _context = "drift";
                 before = d.money;
                 racing.StartNightEvent(NightRaceMode.DriftChallenge);
-                if (!racing.IsRaceActive || before - d.money != 40) Note("BUG: drift entry failed");
-                // Controlled velocity samples through the actual rigidbody; no direct score injection.
-                Rigidbody body = car.GetComponent<Rigidbody>();
-                for (int i = 0; body != null && i < 12 && racing.IsRaceActive; i++)
+                if (!racing.IsRaceActive || before - d.money != 40)
                 {
-                    car.TeleportAndReset(new Vector3(72f, .4f, 135f), Quaternion.identity);
-                    body.linearVelocity = new Vector3(9f, 0f, 12f);
-                    yield return .25f;
+                    Note("BUG: drift entry failed");
+                    yield break;
                 }
-                yield return 76f;
+                // The editor bot runner advances on editor updates, not Unity coroutines.
+                // Use normal game speed and sample once per physics tick.
+                Time.timeScale = 1f;
+                Rigidbody body = car.GetComponent<Rigidbody>();
+                if (body == null) { Note("BUG: drift rigidbody missing"); yield break; }
+                Vector3 returnPosition = body.position;
+                Quaternion returnRotation = body.rotation;
+                // Isolated, flat test ground above the traffic and buildings.
+                Vector3 center = new Vector3(72f, 100f, 135f);
+                driftGround = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                driftGround.transform.position = center - Vector3.up * .5f;
+                driftGround.transform.localScale = new Vector3(80f, 1f, 80f);
+                car.TeleportAndReset(center + Vector3.up * .35f, Quaternion.identity);
+                yield return 1f;
+                float start = Time.fixedTime;
+                float tick = -1f;
+                while (Time.fixedTime - start < 4f && racing.IsRaceActive)
+                {
+                    if (Time.fixedTime != tick)
+                    {
+                        tick = Time.fixedTime;
+                        body.angularVelocity = Vector3.up * 1.5f;
+                        Vector3 forward = Vector3.ProjectOnPlane(body.rotation * Vector3.forward, Vector3.up).normalized;
+                        body.linearVelocity = Quaternion.AngleAxis(40f, Vector3.up) * forward * 13.9f;
+                    }
+                    yield return null;
+                }
+                Note($"Drift pending={racing.DriftPendingScore:F0} combo={racing.DriftCombo:F2}");
+                if (racing.DriftPendingScore <= 0f || racing.DriftCombo <= 1.5f)
+                    Note("BUG: sustained drift did not score or grow combo");
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                yield return 2f;
+                float banked = racing.DriftBankedScore;
+                if (banked <= 0f) Note("BUG: drift score did not bank");
+
+                // Build another combo, then drive into a real static collider.
+                start = Time.fixedTime;
+                tick = -1f;
+                while (Time.fixedTime - start < 2f && racing.IsRaceActive)
+                {
+                    if (Time.fixedTime != tick)
+                    {
+                        tick = Time.fixedTime;
+                        body.angularVelocity = Vector3.up * 1.5f;
+                        Vector3 forward = Vector3.ProjectOnPlane(body.rotation * Vector3.forward, Vector3.up).normalized;
+                        Vector3 direction = Quaternion.AngleAxis(40f, Vector3.up) * forward;
+                        body.linearVelocity = direction * 13.9f;
+                    }
+                    yield return null;
+                }
+                if (racing.DriftCombo <= 1f) Note("BUG: second combo missing");
+                Vector3 impactDirection = Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up).normalized;
+                driftWall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                driftWall.transform.SetPositionAndRotation(body.position + impactDirection * 5f + Vector3.up,
+                    Quaternion.LookRotation(impactDirection));
+                driftWall.transform.localScale = new Vector3(12f, 4f, 1f);
+                Physics.SyncTransforms();
+                body.angularVelocity = Vector3.zero;
+                body.linearVelocity = impactDirection * 13.9f;
+                float collisionDeadline = Time.time + 1.2f;
+                bool broken = false;
+                while (Time.time < collisionDeadline && racing.IsRaceActive)
+                {
+                    if (racing.DriftCombo <= 1.01f && racing.DriftPendingScore < 1f)
+                    {
+                        broken = true;
+                        break;
+                    }
+                    yield return null;
+                }
+                Note($"Drift collision reset={broken} banked={racing.DriftBankedScore:F0}");
+                if (!broken || Mathf.Abs(racing.DriftBankedScore - banked) > .1f)
+                    Note("BUG: collision did not discard only the unbanked combo");
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                Time.timeScale = 3f;
+                float finishDeadline = Time.realtimeSinceStartup + 40f;
+                while (racing.IsRaceActive && Time.realtimeSinceStartup < finishDeadline) yield return .5f;
+                car.TeleportAndReset(returnPosition, returnRotation);
+                Object.Destroy(driftWall);
+                Object.Destroy(driftGround);
                 Note($"Drift fee={d.racingLastFee} score={d.racingLastScore} prize={d.racingLastPrize}");
                 if (racing.IsRaceActive || d.racingLastScore <= 0 || (d.racingLastScore < 400 && d.racingLastPrize != 0))
                     Note("BUG: invalid drift result");
@@ -94,6 +172,8 @@ namespace OurWorld.EditorTools
             finally
             {
                 racing.CancelActiveEvent();
+                if (driftWall != null) Object.Destroy(driftWall);
+                if (driftGround != null) Object.Destroy(driftGround);
                 Time.timeScale = oldScale;
             }
         }

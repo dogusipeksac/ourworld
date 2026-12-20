@@ -7,7 +7,17 @@ namespace OurWorld.World
         public bool Impact { get; private set; }
         private void OnCollisionEnter(Collision collision)
         {
-            if (collision.relativeVelocity.magnitude > 3f) Impact = true;
+            // Tangential speed alone is not an impact (for example a tyre
+            // touching the road while the car is sliding sideways).
+            Vector3 velocity = collision.relativeVelocity;
+            for (int i = 0; i < collision.contactCount; i++)
+            {
+                if (Mathf.Abs(Vector3.Dot(velocity, collision.GetContact(i).normal)) > 3f)
+                {
+                    Impact = true;
+                    break;
+                }
+            }
         }
         public bool ConsumeImpact()
         {
