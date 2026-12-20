@@ -20,24 +20,30 @@ namespace OurWorld.World
         [SerializeField] private float dribblePushForce = 5.4f;
 
         private Rigidbody _rb;
+        private SphereCollider _sphereCollider;
+        private Renderer[] _renderers;
         private Vector3 _spawnPosition;
         private float _lastKickTime = -99f;
         private float _lastDribbleTime = -99f;
         private float _lastGoalCashTime = -99f;
         private bool _goalResetting;
         private bool _kickPending;
+        private bool _confiscated;
         private const float GoalCashCooldownSeconds = 20f;
+
+        public bool IsConfiscated => _confiscated;
 
         private void Awake()
         {
             _rb = GetComponent<Rigidbody>();
+            _sphereCollider = GetComponent<SphereCollider>();
+            _renderers = GetComponentsInChildren<Renderer>(true);
             _rb.mass = 0.48f;
             _rb.linearDamping = 0.45f;
             _rb.angularDamping = 0.65f;
             _rb.interpolation = RigidbodyInterpolation.Interpolate;
             _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 
-            SphereCollider sc = GetComponent<SphereCollider>();
             PhysicsMaterial bouncy = new PhysicsMaterial("FootballBounce")
             {
                 bounciness = 0.68f,
@@ -45,28 +51,76 @@ namespace OurWorld.World
                 staticFriction = 0.35f,
                 bounceCombine = PhysicsMaterialCombine.Maximum
             };
-            sc.sharedMaterial = bouncy;
+            if (_sphereCollider != null) _sphereCollider.sharedMaterial = bouncy;
         }
 
         private void Start()
         {
             _spawnPosition = transform.position;
+            StreetSportsManager.Instance?.RegisterStreetBall(this);
+        }
+
+        public void SetConfiscated(bool confiscated)
+        {
+            _confiscated = confiscated;
+            if (_rb != null)
+            {
+                _rb.linearVelocity = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+                _rb.isKinematic = confiscated;
+            }
+            if (_sphereCollider != null) _sphereCollider.enabled = !confiscated;
+            if (_renderers != null)
+            {
+                for (int i = 0; i < _renderers.Length; i++)
+                {
+                    if (_renderers[i] != null) _renderers[i].enabled = !confiscated;
+                }
+            }
+        }
+
+        public void ResetToSpawn()
+        {
+            if (_rb != null)
+            {
+                _rb.linearVelocity = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+            }
+            transform.position = _spawnPosition + Vector3.up * 0.2f;
+        }
+
+        public void KickFromNpc(Vector3 dir, float powerMultiplier = 0.7f)
+        {
+            if (_confiscated || _rb == null) return;
+            ApplyKickImpulse(dir, powerMultiplier);
         }
 
         public void KickFromPlayer(PlayerModeController mode, float powerMultiplier = 1f)
         {
+            if (_confiscated)
+            {
+                bool en = LocalizationService.IsEnglish;
+                float rem = StreetSportsManager.Instance != null ? StreetSportsManager.Instance.BallConfiscationRemaining : 10f;
+                PlayerModeController.Instance?.RaiseStatusMessage(
+                    StreetSportsCatalog.GetRefusalMessage(StreetPickupRefusalReason.BallConfiscated, en, rem));
+                return;
+            }
             if (mode == null || _rb == null || _kickPending || Time.time - _lastKickTime < 0.25f) return;
             _lastKickTime = Time.time;
+
+            float statMul = Mathf.Clamp(SportsCareerSimulation.GetPowerMultiplier(SportDiscipline.Football), 1.0f, 1.35f);
+            float effectivePower = powerMultiplier * Mathf.Lerp(1.0f, statMul, 0.45f);
+            StreetSportsManager.Instance?.NotifyPlayerKickedBall(this);
 
             if (mode.FootController != null && mode.FootController.Humanoid != null)
             {
                 mode.FootController.Humanoid.PlaySportAnim(SportAnimKind.SoccerKick, 0.50f);
-                StartCoroutine(DelayedKickImpulseRoutine(mode.FootController, powerMultiplier));
+                StartCoroutine(DelayedKickImpulseRoutine(mode.FootController, effectivePower));
                 return;
             }
 
             Vector3 dir = transform.position - mode.ActiveWorldPosition;
-            ApplyKickImpulse(dir, powerMultiplier);
+            ApplyKickImpulse(dir, effectivePower);
         }
 
         private IEnumerator DelayedKickImpulseRoutine(PlayerFootController foot, float powerMultiplier)
@@ -115,12 +169,13 @@ namespace OurWorld.World
 
         public void NotifyScored(FootballGoal goal)
         {
-            if (_goalResetting) return;
+            if (_goalResetting || _confiscated) return;
             _goalResetting = true;
-            StartCoroutine(GoalCelebrationRoutine(goal));
+            bool handledByPickup = StreetSportsManager.Instance != null && StreetSportsManager.Instance.NotifyStreetGoalScored(this, goal);
+            StartCoroutine(GoalCelebrationRoutine(goal, handledByPickup));
         }
 
-        private IEnumerator GoalCelebrationRoutine(FootballGoal goal)
+        private IEnumerator GoalCelebrationRoutine(FootballGoal goal, bool handledByPickup)
         {
             GameFeelAudio.PlayRefereeWhistle(doubleBlast: false);
             GameFeelAudio.PlayCrowdCheer(bigCheer: true);
@@ -129,37 +184,38 @@ namespace OurWorld.World
             SportsArenaAtmosphere.CelebrateEvent(burstPos, "football", playerSide: true, bigPlay: true);
             GameFeelAudio.SpawnBurst(burstPos, new Color(1.0f, 0.84f, 0.22f), count: 18, spread: 1.1f);
 
-            int totalGoals = 1;
-            bool paidCash = Time.time - _lastGoalCashTime >= GoalCashCooldownSeconds;
-            if (paidCash) _lastGoalCashTime = Time.time;
-
-            if (SaveManager.Instance != null)
+            if (!handledByPickup)
             {
-                if (paidCash) SaveManager.Instance.AddMoney(35);
-                if (SaveManager.Instance.Data != null)
+                int totalGoals = 1;
+                bool paidCash = Time.time - _lastGoalCashTime >= GoalCashCooldownSeconds;
+                if (paidCash) _lastGoalCashTime = Time.time;
+
+                if (SaveManager.Instance != null)
                 {
-                    SaveManager.Instance.Data.footballGoalsScored++;
-                    totalGoals = SaveManager.Instance.Data.footballGoalsScored;
-                    if (!paidCash) SaveManager.Instance.Save();
+                    if (paidCash) SaveManager.Instance.AddMoney(35);
+                    if (SaveManager.Instance.Data != null)
+                    {
+                        SaveManager.Instance.Data.footballGoalsScored++;
+                        totalGoals = SaveManager.Instance.Data.footballGoalsScored;
+                        if (!paidCash) SaveManager.Instance.Save();
+                    }
                 }
-            }
 
-            if (PlayerModeController.Instance != null)
-            {
-                bool isEnGoal = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-                string cashPart = paidCash ? " (+35 ₺ · " : " (";
-                PlayerModeController.Instance.RaiseStatusMessage(isEnGoal
-                    ? $"GOAAAL!! Brilliant street match goal!{cashPart}Total Goals: {totalGoals})"
-                    : $"GOOOOL!! Mahalle maçında şahane gol!{cashPart}Toplam Gol: {totalGoals})");
+                if (PlayerModeController.Instance != null)
+                {
+                    bool isEnGoal = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
+                    string cashPart = paidCash ? " (+35 ₺ · " : " (";
+                    PlayerModeController.Instance.RaiseStatusMessage(isEnGoal
+                        ? $"GOAAAL!! Brilliant street match goal!{cashPart}Total Goals: {totalGoals})"
+                        : $"GOOOOL!! Mahalle maçında şahane gol!{cashPart}Toplam Gol: {totalGoals})");
+                }
             }
 
             yield return new WaitForSeconds(2.4f);
 
-            if (_rb != null)
+            if (!_confiscated)
             {
-                _rb.linearVelocity = Vector3.zero;
-                _rb.angularVelocity = Vector3.zero;
-                transform.position = _spawnPosition + Vector3.up * 0.2f;
+                ResetToSpawn();
             }
             _goalResetting = false;
         }
@@ -225,13 +281,22 @@ namespace OurWorld.World
                 return;
             }
 
-            // Shop window / vitrin ball strike -> loud glass thump!
+            // Shop/House window or vitrin ball strike -> loud glass thump + mahalle fine & reputation!
             string nLow = other.gameObject.name.ToLowerInvariant();
-            if (speed >= 5.8f && (nLow.Contains("glass") || nLow.Contains("window") || nLow.Contains("vitrin")))
+            if (speed >= 5.5f && (nLow.Contains("glass") || nLow.Contains("window") || nLow.Contains("vitrin")))
             {
                 _lastBallIncidentTime = Time.time;
                 NeighborhoodConsequenceSystem.EnsureInstance().PlayGlassClink(0.58f);
                 VisualEffectsManager.SpawnCombatImpact(cp.point, cp.normal, false, new Color(0.76f, 0.94f, 1.0f));
+                StreetSportsManager.Instance?.HandleBallPropertyHit(isWindow: true, cp.point, other.gameObject.name);
+                return;
+            }
+
+            // Ball blasted into a neighbor's yard/garden/hedge -> neighbor keeps the ball for a while!
+            if (speed >= 6.8f && (nLow.Contains("yard") || nLow.Contains("garden") || nLow.Contains("bahce") || nLow.Contains("hedge")))
+            {
+                _lastBallIncidentTime = Time.time;
+                StreetSportsManager.Instance?.HandleBallPropertyHit(isWindow: false, cp.point, other.gameObject.name);
             }
         }
 
@@ -261,6 +326,8 @@ namespace OurWorld.World
 
         private void Update()
         {
+            if (_confiscated) return;
+
             // Keep ball inside playable neighborhood bounds
             if (transform.position.y < -1.5f || (transform.position - _spawnPosition).sqrMagnitude > 54f * 54f)
             {

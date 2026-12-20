@@ -68,6 +68,7 @@ namespace OurWorld.World
             BuildMotorcycles(shader, rubber, cream, metal);
             BuildCourt(playerModel, shader, paintedSteel, rubber, cream, metal, asphalt, clay, green);
             BuildCommunitySportsArenas(playerModel, shader, paintedSteel, rubber, cream, metal, asphalt, clay);
+            BuildMahalleStreetSports(playerModel, shader, paintedSteel, cream);
             BuildDuplexHomes(shader, cream, paintedSteel);
         }
 

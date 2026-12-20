@@ -29,6 +29,33 @@ namespace OurWorld.World
             AddSign(transform, new Vector3( 44.5f, 1.50f, -6.6f), "BASKETBOL ↑\nVOLEYBOL", steel, cream.color);
         }
 
+        private void BuildMahalleStreetSports(ProceduralHumanoid playerModel, Shader shader, Material steel, Material cream)
+        {
+            Vector3 streetPitchCenter = new Vector3(-41.0f, 0.055f, -12.6f);
+            TextMesh boardText = AddDigitalScoreboard(
+                transform,
+                new Vector3(-37.2f, 1.95f, -12.6f),
+                "MAHALLE SPOR PANOSU\nTOPLANAN: 0 KOMŞU",
+                shader,
+                new Color(0.14f, 0.78f, 0.70f),
+                new Color(1.0f, 0.95f, 0.72f),
+                width: 2.55f,
+                height: 0.82f);
+
+            if (boardText != null && boardText.transform.parent != null)
+            {
+                Transform boardRoot = boardText.transform.parent;
+                boardRoot.name = "Mahalle_StreetSports_Board";
+                InteractableTrigger trig = boardRoot.gameObject.AddComponent<InteractableTrigger>();
+                trig.Configure(InteractableKind.InspectObject, "mahalle_street_sports_board", "ui.btn.inspect", 3.6f);
+                trig.SetCustomPrompt("Mahalle Spor Panosu (Maç & Sıralama)", "Street Sports Board (Pickup & Leaderboard)");
+            }
+
+            StreetSportsManager mgr = gameObject.AddComponent<StreetSportsManager>();
+            mgr.Configure(playerModel, shader, streetPitchCenter, boardText);
+            StreetSportsPanel.EnsureInstance();
+        }
+
         private void BuildPlayerHomeSign(Shader shader, Material steel, Material cream)
         {
             Material homeBadgeMat = MaterialFor(shader, "Player Home Sign Backing", new Color(0.11f, 0.42f, 0.34f), 0.35f);
