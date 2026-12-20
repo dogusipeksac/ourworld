@@ -40,6 +40,9 @@ namespace OurWorld.World
 
         private readonly List<DiveFishTarget> _fish = new List<DiveFishTarget>(MaxActiveFish);
         private readonly List<GameObject> _pearls = new List<GameObject>(MaxActivePearls);
+        private readonly List<DiveFishTarget> _inactiveFish = new List<DiveFishTarget>(MaxActiveFish);
+        private readonly Stack<GameObject> _inactivePearls = new Stack<GameObject>(MaxActivePearls);
+        private readonly Dictionary<(Color, bool), Material> _colorMaterials = new Dictionary<(Color, bool), Material>();
         private readonly List<Material> _ownedMats = new List<Material>(8);
         private Image _diveTintOverlay;
 
@@ -103,6 +106,8 @@ namespace OurWorld.World
         private void OnDestroy()
         {
             ClearFishPool();
+            foreach (var fish in _inactiveFish) if (fish.Root != null) Destroy(fish.Root);
+            foreach (var pearl in _inactivePearls) if (pearl != null) Destroy(pearl);
             for (int i = 0; i < _ownedMats.Count; i++)
                 if (_ownedMats[i] != null) Destroy(_ownedMats[i]);
             _ownedMats.Clear();
@@ -261,7 +266,7 @@ namespace OurWorld.World
                 : $"🔱 ZIPKINLA AVLANDI [{rarityTag}] {nm} ({weight:0.0} kg · ~{val} ₺){paidTag}{recTag}");
 
             // Respawn this fish slot fresh
-            Destroy(hitTarget.Root);
+            ReturnFish(hitTarget);
             _fish.Remove(hitTarget);
             _lockedTarget = null;
         }
@@ -287,7 +292,7 @@ namespace OurWorld.World
             {
                 if (_fish[i].Root == null || Vector3.Distance(playerPos, _fish[i].Root.transform.position) > 38f)
                 {
-                    if (_fish[i].Root != null) Destroy(_fish[i].Root);
+                    ReturnFish(_fish[i]);
                     _fish.RemoveAt(i);
                 }
             }
@@ -302,22 +307,19 @@ namespace OurWorld.World
                 if (!WaterZone.TrySampleWater(spawnAnchor, out float sY, out float fY) || (sY - fY) < 1.1f)
                     break;
 
-                GameObject go = Build3DFishVisual(spec);
+                DiveFishTarget fish = RentFish(spec);
                 float depth = Random.Range(0.70f, Mathf.Min(2.35f, (sY - fY) - 0.35f));
-                go.transform.position = new Vector3(spawnAnchor.x, sY - depth, spawnAnchor.z);
-
-                _fish.Add(new DiveFishTarget
-                {
-                    Root = go,
-                    Spec = spec,
-                    Weight = weight,
-                    Anchor = spawnAnchor,
-                    OrbitAngle = Random.Range(0f, Mathf.PI * 2f),
-                    OrbitRadius = Random.Range(2.4f, 6.2f),
-                    OrbitSpeed = Random.Range(0.35f, 0.85f) * (Random.value > 0.5f ? 1f : -1f),
-                    DepthBelowSurface = depth,
-                    SwimPhase = Random.Range(0f, 6.28f)
-                });
+                fish.Root.transform.position = new Vector3(spawnAnchor.x, sY - depth, spawnAnchor.z);
+                fish.Root.SetActive(true);
+                fish.Spec = spec;
+                fish.Weight = weight;
+                fish.Anchor = spawnAnchor;
+                fish.OrbitAngle = Random.Range(0f, Mathf.PI * 2f);
+                fish.OrbitRadius = Random.Range(2.4f, 6.2f);
+                fish.OrbitSpeed = Random.Range(0.35f, 0.85f) * (Random.value > 0.5f ? 1f : -1f);
+                fish.DepthBelowSurface = depth;
+                fish.SwimPhase = Random.Range(0f, 6.28f);
+                _fish.Add(fish);
             }
 
             // Animate swimming motion
@@ -344,6 +346,28 @@ namespace OurWorld.World
             }
         }
 
+        private DiveFishTarget RentFish(FishSpeciesSpec spec)
+        {
+            for (int i = _inactiveFish.Count - 1; i >= 0; i--)
+            {
+                DiveFishTarget fish = _inactiveFish[i];
+                if (fish.Root == null) { _inactiveFish.RemoveAt(i); continue; }
+                if (fish.Spec.Index != spec.Index) continue;
+                _inactiveFish.RemoveAt(i);
+                fish.Root.transform.rotation = Quaternion.identity;
+                return fish;
+            }
+            return new DiveFishTarget { Root = Build3DFishVisual(spec), Spec = spec };
+        }
+
+        private void ReturnFish(DiveFishTarget fish)
+        {
+            if (fish.Root == null) return;
+            fish.Root.SetActive(false);
+            // Bound retained visuals by the maximum number of each species that can be active.
+            _inactiveFish.Add(fish);
+        }
+
         private GameObject Build3DFishVisual(FishSpeciesSpec spec)
         {
             GameObject root = new GameObject($"DiveFish_{spec.NameEn}");
@@ -367,22 +391,24 @@ namespace OurWorld.World
             return root;
         }
 
-        private Material MakeColorMat(Color col)
+        private Material MakeColorMat(Color col, bool emissive = false)
         {
+            if (_colorMaterials.TryGetValue((col, emissive), out Material cached)) return cached;
             Shader s = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             Material m = new Material(s) { color = col };
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
             _ownedMats.Add(m);
+            _colorMaterials.Add((col, emissive), m);
             return m;
         }
 
         private void ClearFishPool()
         {
             for (int i = 0; i < _fish.Count; i++)
-                if (_fish[i].Root != null) Destroy(_fish[i].Root);
+                ReturnFish(_fish[i]);
             _fish.Clear();
             for (int i = 0; i < _pearls.Count; i++)
-                if (_pearls[i] != null) Destroy(_pearls[i]);
+                ReturnPearl(_pearls[i]);
             _pearls.Clear();
         }
 
@@ -393,7 +419,7 @@ namespace OurWorld.World
                 GameObject p = _pearls[i];
                 if (p == null || Vector3.Distance(playerPos, p.transform.position) > 36f)
                 {
-                    if (p != null) Destroy(p);
+                    ReturnPearl(p);
                     _pearls.RemoveAt(i);
                     continue;
                 }
@@ -416,7 +442,7 @@ namespace OurWorld.World
                     PlayerModeController.Instance?.RaiseStatusMessage(IsEn
                         ? $"🦪 Found a Glowing Seafloor Pearl! (+{pearlVal} ₺ · +24 XP)"
                         : $"🦪 Deniz Dibinden İnci İstiridyesi Topladın! (+{pearlVal} ₺ · +24 XP)");
-                    Destroy(p);
+                    ReturnPearl(p);
                     _pearls.RemoveAt(i);
                 }
             }
@@ -429,31 +455,44 @@ namespace OurWorld.World
                 if (!WaterZone.TrySampleWater(candidate, out float sY, out float fY) || (sY - fY) < 1.35f)
                     break;
 
-                GameObject oyster = new GameObject("SeafloorPearlOyster");
-                oyster.transform.position = new Vector3(candidate.x, fY + 0.16f, candidate.z);
-
-                GameObject shell = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                shell.transform.SetParent(oyster.transform, false);
-                shell.transform.localScale = new Vector3(0.55f, 0.10f, 0.45f);
-                Destroy(shell.GetComponent<Collider>());
-                var smr = shell.GetComponent<MeshRenderer>();
-                smr.sharedMaterial = MakeColorMat(new Color(0.28f, 0.34f, 0.40f));
-                smr.shadowCastingMode = ShadowCastingMode.Off;
-
-                GameObject pearl = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                pearl.transform.SetParent(oyster.transform, false);
-                pearl.transform.localPosition = new Vector3(0f, 0.14f, 0f);
-                pearl.transform.localScale = Vector3.one * 0.24f;
-                Destroy(pearl.GetComponent<Collider>());
-                Material pm = MakeColorMat(new Color(1f, 0.96f, 0.84f));
-                pm.EnableKeyword("_EMISSION");
-                pm.SetColor("_EmissionColor", new Color(0.85f, 0.92f, 1f) * 1.8f);
-                var pmr = pearl.GetComponent<MeshRenderer>();
-                pmr.sharedMaterial = pm;
-                pmr.shadowCastingMode = ShadowCastingMode.Off;
-
+                GameObject oyster = _inactivePearls.Count > 0 ? _inactivePearls.Pop() : BuildPearl();
+                oyster.transform.SetPositionAndRotation(new Vector3(candidate.x, fY + 0.16f, candidate.z), Quaternion.identity);
+                oyster.SetActive(true);
                 _pearls.Add(oyster);
             }
+        }
+
+        private void ReturnPearl(GameObject pearl)
+        {
+            if (pearl == null) return;
+            pearl.SetActive(false);
+            _inactivePearls.Push(pearl);
+        }
+
+        private GameObject BuildPearl()
+        {
+            GameObject oyster = new GameObject("SeafloorPearlOyster");
+
+            GameObject shell = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            shell.transform.SetParent(oyster.transform, false);
+            shell.transform.localScale = new Vector3(0.55f, 0.10f, 0.45f);
+            Destroy(shell.GetComponent<Collider>());
+            var smr = shell.GetComponent<MeshRenderer>();
+            smr.sharedMaterial = MakeColorMat(new Color(0.28f, 0.34f, 0.40f));
+            smr.shadowCastingMode = ShadowCastingMode.Off;
+
+            GameObject pearl = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            pearl.transform.SetParent(oyster.transform, false);
+            pearl.transform.localPosition = new Vector3(0f, 0.14f, 0f);
+            pearl.transform.localScale = Vector3.one * 0.24f;
+            Destroy(pearl.GetComponent<Collider>());
+            Material pm = MakeColorMat(new Color(1f, 0.96f, 0.84f), true);
+            pm.EnableKeyword("_EMISSION");
+            pm.SetColor("_EmissionColor", new Color(0.85f, 0.92f, 1f) * 1.8f);
+            var pmr = pearl.GetComponent<MeshRenderer>();
+            pmr.sharedMaterial = pm;
+            pmr.shadowCastingMode = ShadowCastingMode.Off;
+            return oyster;
         }
 
         private void UpdateTargetLock(Vector3 playerPos)

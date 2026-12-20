@@ -662,7 +662,7 @@ namespace OurWorld.UI
         // =====================================================================
         private void RefreshAll()
         {
-            if (_panelRoot == null) return;
+            if (!IsOpen || _panelRoot == null) return;
             bool en = IsEn;
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
             int money = d != null ? d.money : 0;

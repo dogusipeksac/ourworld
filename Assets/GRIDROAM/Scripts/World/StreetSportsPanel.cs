@@ -56,6 +56,7 @@ namespace OurWorld.World
         private bool _dirty = true;
         private float _refreshTimer;
         private string _lastLiveHudStr = string.Empty;
+        private (bool en, int player, int rival, int seconds, int corners, bool penalty)? _lastLiveHudState;
         private string _lastBodyStr = string.Empty;
 
         private readonly StreetLeaderboardRow[] _boardBuffer = new StreetLeaderboardRow[StreetSportsCatalog.Neighbors.Length + 1];
@@ -299,9 +300,19 @@ namespace OurWorld.World
             {
                 _liveHudRoot.SetActive(active);
             }
-            if (!active) return;
+            if (!active)
+            {
+                _lastLiveHudState = null;
+                return;
+            }
 
             bool en = LocalizationService.IsEnglish;
+            var state = (en, mgr.PlayerTeamScore, mgr.RivalTeamScore,
+                Mathf.CeilToInt(mgr.MatchTimeRemaining),
+                mgr.ActiveRuleSet == StreetMatchRuleSet.ThreeCornersPenalty ? mgr.PlayerCorners : -1,
+                mgr.State == StreetMatchState.PenaltyKick);
+            if (_lastLiveHudState.HasValue && _lastLiveHudState.Value == state) return;
+            _lastLiveHudState = state;
             _sb.Length = 0;
             _sb.Append(en ? "STREET MATCH  " : "MAHALLE MAÇI  ");
             _sb.Append(mgr.PlayerTeamScore).Append(" - ").Append(mgr.RivalTeamScore);

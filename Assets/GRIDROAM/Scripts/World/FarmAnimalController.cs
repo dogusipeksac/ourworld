@@ -122,7 +122,6 @@ namespace OurWorld.World
             if (!_productReady && _care.remainingHours <= 0)
             {
                 _productReady = true;
-                RefreshReadyVisualsAndPrompt();
             }
             _produceTimer = Mathf.Max(0, _care.remainingHours);
             SaveAnimalSaveState(false);
