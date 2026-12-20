@@ -485,11 +485,13 @@ namespace OurWorld.World
                 : $"Müşteri Siparişi ({4 - _shiftRemaining}/3):\n<b>\"Usta, bir {want} alabilir miyim?\"</b>";
         }
 
+        public static int CalculateOrderPay(int level, bool correct) => correct ? 12 + level * 3 : 0;
+
         private void HandleServeChoice(int chosen)
         {
             bool en = LocalizationService.IsEnglish;
             bool ok = chosen == _shiftExpectedChoice;
-            int pay = ok ? (65 + GetLevel(_shiftBizIdx) * 20) : 20;
+            int pay = CalculateOrderPay(GetLevel(_shiftBizIdx), ok);
             _shiftEarned += pay;
             if (ok) GameFeelAudio.PlayCoinChime(); else GameFeelAudio.PlayUiClick();
 

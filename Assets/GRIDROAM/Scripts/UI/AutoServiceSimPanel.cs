@@ -873,6 +873,8 @@ namespace OurWorld.UI
                 totalPay += f.LaborPayTl;
             }
 
+            totalPay = Mathf.RoundToInt(totalPay * KuzeyyakaAutoServiceComplex.RepairLaborScale);
+
             string hpStr = job.TunedHp > job.BaseHp ? $"{job.BaseHp}→{job.TunedHp} HP" : $"{job.BaseHp} HP";
             string complaint = en ? job.ComplaintEn : job.ComplaintTr;
             string verdict = job.Verified ? (en ? "  ✓ checked" : "  ✓ kontrol tamam")
@@ -923,8 +925,8 @@ namespace OurWorld.UI
                 string liftTag = f.NeedsLift ? (en ? " [LIFT]" : " [LİFT]") : string.Empty;
                 string partTag = f.Aftermarket ? (en ? " · aftermarket" : " · yan sanayi") : string.Empty;
                 w.Label.text = f.IsFixed
-                    ? (f.IsPerfectFix ? $"⚡ {code}{nm} ✓ (+{f.LaborPayTl} ₺){partTag}" : $"✓ {code}{nm} ✓ (+{f.LaborPayTl} ₺){partTag}")
-                    : $"{(f.IsTuningMod ? "★" : "⚠")} {code}{nm}{liftTag}\n{sym} · +{f.LaborPayTl} ₺";
+                    ? (f.IsPerfectFix ? $"⚡ {code}{nm} ✓ (+{Mathf.RoundToInt(f.LaborPayTl * KuzeyyakaAutoServiceComplex.RepairLaborScale)} ₺){partTag}" : $"✓ {code}{nm} ✓ (+{Mathf.RoundToInt(f.LaborPayTl * KuzeyyakaAutoServiceComplex.RepairLaborScale)} ₺){partTag}")
+                    : $"{(f.IsTuningMod ? "★" : "⚠")} {code}{nm}{liftTag}\n{sym} · +{Mathf.RoundToInt(f.LaborPayTl * KuzeyyakaAutoServiceComplex.RepairLaborScale)} ₺";
                 w.Label.color = f.IsFixed ? AccentGreen : (f.IsTuningMod ? AccentGold : TextLight);
 
                 bool partStage = KuzeyyakaAutoServiceComplex.StageIsPart(f);
@@ -1098,7 +1100,7 @@ namespace OurWorld.UI
 
             _dynoUpgTxt.text = dyno
                 ? (en ? "🔥 Dyno & Stage-1 ECU Bench\n✓ INSTALLED (VIP Mods Active)" : "🔥 Dyno & Stage-1 ECU Tezgâhı\n✓ KURULU (VIP Modifiye Aktif)")
-                : (en ? "🔥 Dyno & Stage-1 ECU Bench\n1,150 ₺ · Unlocks VIP +460 ₺ ECU mods!" : "🔥 Dyno & Stage-1 ECU Tezgâhı\n1.150 ₺ · VIP +460 ₺ ECU siparişleri!");
+                : (en ? "🔥 Dyno & Stage-1 ECU Bench\n1,150 ₺ · Unlocks VIP ECU mods!" : "🔥 Dyno & Stage-1 ECU Tezgâhı\n1.150 ₺ · VIP ECU siparişleri!");
 
             var iap = OurWorldIapManager.Instance;
             string pChrome = iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.AutoGoldChromeKitId) : "₺14,99";

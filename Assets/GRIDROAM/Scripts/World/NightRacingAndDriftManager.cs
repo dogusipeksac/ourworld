@@ -92,8 +92,11 @@ namespace OurWorld.World
         public float DriftBankedScore => _driftScore;
         public float DriftPendingScore => _driftPending;
         public float DriftCombo => _driftCombo;
-        public int EntryFee => _mode == NightRaceMode.DriftChallenge ? 40 : 60 + _tier * 25;
-        public int PrizePool => EntryFee * 2 + 180 + _tier * 80;
+        public int EntryFee => _mode == NightRaceMode.DriftChallenge ? 40 : CalculateRaceEntryFee(_tier);
+        public static int CalculateRaceEntryFee(int tier) => 60 + tier * 25;
+        public int PrizePool => CalculateRacePrize(EntryFee, _tier);
+        public static int CalculateRacePrize(int entryFee, int tier) => entryFee * 2 + 110 + tier * 35;
+        public static int CalculateDriftPrize(int finalScore) => finalScore < 400 ? 0 : Mathf.Clamp(40 + finalScore / 65, 60, 180);
 
         // Illustrated Race Menu & Live HUD
         private Canvas _canvas;
@@ -332,7 +335,7 @@ namespace OurWorld.World
             SaveManager sm = SaveManager.Instance;
             if (sm?.Data == null) return;
             _tier = Mathf.Clamp(sm.Data.nightRacesWon / 3, 0, 2);
-            int fee = modeType == NightRaceMode.DriftChallenge ? 40 : 60 + _tier * 25;
+            int fee = modeType == NightRaceMode.DriftChallenge ? 40 : CalculateRaceEntryFee(_tier);
             if (!sm.TrySpend(fee))
             {
                 pm.RaiseStatusMessage(LocalizationService.IsEnglish ? $"Entry fee: {fee} ₺" : $"Katılım ücreti: {fee} ₺");
@@ -396,7 +399,7 @@ namespace OurWorld.World
             GameFeelAudio.PlayMilestoneFanfare();
             bool en = LocalizationService.IsEnglish;
             pm.RaiseStatusMessage(modeType == NightRaceMode.DriftChallenge
-                ? (en ? $"Drift: 75s · Fee {fee} ₺ · Prize up to 450 ₺" : $"Drift: 75 sn · Katılım {fee} ₺ · Ödül en çok 450 ₺")
+                ? (en ? $"Drift: 75s · Fee {fee} ₺ · Prize up to 180 ₺" : $"Drift: 75 sn · Katılım {fee} ₺ · Ödül en çok 180 ₺")
                 : (en ? $"Tier {_tier + 1} · Entry {fee} ₺ · Winner {PrizePool} ₺ · Traffic risks police heat"
                       : $"Seviye {_tier + 1} · Katılım {fee} ₺ · Kazanan {PrizePool} ₺ · Trafikte polis riski"));
         }
@@ -642,7 +645,7 @@ namespace OurWorld.World
                 _driftScore += _driftPending * _driftCombo;
                 int finalScore = Mathf.RoundToInt(_driftScore);
                 // Reward follows the score: a run without a single drift used to pay the 120 ₺ floor for free.
-                int reward = finalScore < 400 ? 0 : Mathf.Clamp(60 + finalScore / 22, 80, 450);
+                int reward = CalculateDriftPrize(finalScore);
                 SaveManager sm = SaveManager.Instance;
                 if (sm != null && sm.Data != null)
                 {

@@ -21,7 +21,7 @@ namespace OurWorld.World
         // ------------------------------------------------------------------ balance knobs
 
         /// <summary>Base scale on street-gig payouts (was 1.0 → simit ~250-500, busking ~150-400 per shift).</summary>
-        public const float GigBasePayScale = 0.6f;
+        public const float GigBasePayScale = 0.28f;
 
         // ------------------------------------------------------------------ investments
 

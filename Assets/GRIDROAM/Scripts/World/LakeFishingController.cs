@@ -686,7 +686,7 @@ namespace OurWorld.World
             {
                 NameTr = $"{_hookedSimSpec.NameTr} ({_hookedWeightKg:0.0} kg)",
                 NameEn = $"{_hookedSimSpec.NameEn} ({_hookedWeightKg:0.0} kg)",
-                PriceTl = FishingSimulationEconomy.GetLiveUnitPrice(_hookedSimSpec.Index),
+                PriceTl = Mathf.RoundToInt(FishingSimulationEconomy.CalculateFishValue(_hookedWeightKg, FishingSimulationEconomy.GetLiveUnitPrice(_hookedSimSpec.Index))),
                 ScaleCol = _hookedSimSpec.ScaleCol,
                 FinCol = _hookedSimSpec.FinCol,
                 SizeScale = _hookedSimSpec.SizeScale

@@ -470,7 +470,7 @@ namespace OurWorld.World
                     _cameraFlashTimers[i] = 0.22f;
                     if (_cameraFlashLights[i] != null) _cameraFlashLights[i].enabled = true;
 
-                    int bonus = Mathf.Clamp(Mathf.RoundToInt((speedKmh - 65f) * 2.5f), 60, 220);
+                    int bonus = Mathf.Clamp(Mathf.RoundToInt((speedKmh - 65f) * 1.5f), 40, 95);
                     if (SaveManager.Instance != null && SaveManager.Instance.Data != null && speedKmh > SaveManager.Instance.Data.bestSpeedTrapKmh)
                     {
                         SaveManager.Instance.Data.bestSpeedTrapKmh = speedKmh;

@@ -254,10 +254,11 @@ namespace OurWorld.World
 
             string nm = IsEn ? spec.NameEn : spec.NameTr;
             string rarityTag = FishingSimulationEconomy.RarityLabel(spec.Rarity, IsEn);
+            string paidTag = weight > 3f ? (IsEn ? " · paid max 3 kg" : " · ödeme en çok 3 kg") : string.Empty;
             string recTag = isRecord ? (IsEn ? " · NEW RECORD!" : " · YENİ REKOR!") : string.Empty;
             mode.RaiseStatusMessage(IsEn
-                ? $"🔱 SPEARED [{rarityTag}] {nm} ({weight:0.0} kg · ~{val} ₺){recTag}"
-                : $"🔱 ZIPKINLA AVLANDI [{rarityTag}] {nm} ({weight:0.0} kg · ~{val} ₺){recTag}");
+                ? $"🔱 SPEARED [{rarityTag}] {nm} ({weight:0.0} kg · ~{val} ₺){paidTag}{recTag}"
+                : $"🔱 ZIPKINLA AVLANDI [{rarityTag}] {nm} ({weight:0.0} kg · ~{val} ₺){paidTag}{recTag}");
 
             // Respawn this fish slot fresh
             Destroy(hitTarget.Root);

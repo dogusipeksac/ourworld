@@ -252,7 +252,7 @@ namespace OurWorld.UI
                 RefreshAll();
             });
 
-            // Coastal Restaurant Special Contract Strip (+55% Bonus!)
+            // Coastal Restaurant Special Contract Strip (+25% Bonus!)
             GameObject orderBar = CreateRect("RestaurantOrderBar", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(0f, -72f), new Vector2(1332f, 58f), new Color(0.14f, 0.24f, 0.18f, 0.96f), OurWorldUiKit.PillSprite, pivotTopLeft: true);
             _orderText = CreateText("OrderTxt", orderBar.transform, new Vector2(0f, 0f), new Vector2(0f, 1f),
@@ -414,11 +414,11 @@ namespace OurWorld.UI
             string next = FarmEconomyManager.FormatDuration(FishingSimulationEconomy.GetMarketSecondsRemaining(), en);
 
             _tickerText.text = en
-                ? $"Live Fish Exchange · Refresh: {next} · Ice Cooler: {count}/{FishingSimulationEconomy.CoolerCapacity} fish ({val} ₺)"
-                : $"Canlı Balık Borsası · Yeni Fiyat: {next} · Buzlu Kasa: {count}/{FishingSimulationEconomy.CoolerCapacity} balık ({val} ₺)";
+                ? $"Live Fish Exchange · Paid weight max 3 kg/fish · Refresh: {next} · Ice Cooler: {count}/{FishingSimulationEconomy.CoolerCapacity} fish ({val} ₺)"
+                : $"Canlı Balık Borsası · Balık başına en çok 3 kg ödenir · Yeni Fiyat: {next} · Buzlu Kasa: {count}/{FishingSimulationEconomy.CoolerCapacity} balık ({val} ₺)";
             _sellAllTxt.text = en ? $"💰 Sell All (+{val} ₺)" : $"💰 Tüm Kasayı Sat (+{val} ₺)";
 
-            // Update Coastal Restaurant Special Contract (+55% Bonus)
+            // Update Coastal Restaurant Special Contract (+25% Bonus)
             if (_orderText != null && _orderBtn != null && _orderBtnTxt != null)
             {
                 FishingSimulationEconomy.GetActiveRestaurantOrder(out int spIdx, out int req, out int reward);
@@ -426,8 +426,8 @@ namespace OurWorld.UI
                 string spNm = en ? sp.NameEn : sp.NameTr;
                 int have = d != null && d.fishSpeciesCounts != null && spIdx < d.fishSpeciesCounts.Length ? d.fishSpeciesCounts[spIdx] : 0;
                 _orderText.text = en
-                    ? $"🍽️ MARINA RESTAURANT ORDER (+55%): {req}x {spNm} ({have}/{req}) → +{reward} ₺ +45 XP"
-                    : $"🍽️ SAHİL RESTORANI SİPARİŞİ (+%55): {req}x {spNm} ({have}/{req}) → +{reward} ₺ +45 XP";
+                    ? $"🍽️ MARINA RESTAURANT ORDER (+25%): {req}x {spNm} ({have}/{req}) → +{reward} ₺ +45 XP"
+                    : $"🍽️ SAHİL RESTORANI SİPARİŞİ (+%25): {req}x {spNm} ({have}/{req}) → +{reward} ₺ +45 XP";
                 _orderBtn.interactable = have >= req;
                 _orderBtnTxt.text = have >= req
                     ? (en ? $"✅ Deliver (+{reward} ₺)" : $"✅ Teslim Et (+{reward} ₺)")

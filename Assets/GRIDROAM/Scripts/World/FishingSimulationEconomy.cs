@@ -69,18 +69,18 @@ namespace OurWorld.World
             // Rare (4..7)
             new FishSpeciesSpec { Index = 4,  NameTr = "Zümrüt Levreği",         NameEn = "Emerald Sea Bass",     Rarity = FishRarity.Rare,      Habitat = FishHabitat.Lake,             BasePrice =  145, MinWeightKg = 1.2f, MaxWeightKg =  5.6f, ScaleCol = new Color(0.28f, 0.58f, 0.78f), FinCol = new Color(0.92f, 0.72f, 0.22f), SizeScale = 1.24f },
             new FishSpeciesSpec { Index = 5,  NameTr = "Altın Çipura",           NameEn = "Gilt-Head Bream",      Rarity = FishRarity.Rare,      Habitat = FishHabitat.StraitAndCoast,   BasePrice =  175, MinWeightKg = 0.9f, MaxWeightKg =  4.2f, ScaleCol = new Color(0.76f, 0.82f, 0.86f), FinCol = new Color(0.98f, 0.82f, 0.22f), SizeScale = 1.18f },
-            new FishSpeciesSpec { Index = 6,  NameTr = "Dev Yayın Balığı",       NameEn = "Giant Catfish",        Rarity = FishRarity.Rare,      Habitat = FishHabitat.Lake,             BasePrice =  215, MinWeightKg = 4.5f, MaxWeightKg = 24.0f, ScaleCol = new Color(0.32f, 0.36f, 0.34f), FinCol = new Color(0.70f, 0.62f, 0.44f), SizeScale = 1.48f },
-            new FishSpeciesSpec { Index = 7,  NameTr = "Kaya Ahtapotu",          NameEn = "Reef Octopus",         Rarity = FishRarity.Rare,      Habitat = FishHabitat.DeepOceanAndDive, BasePrice =  260, MinWeightKg = 1.8f, MaxWeightKg =  8.5f, ScaleCol = new Color(0.68f, 0.28f, 0.44f), FinCol = new Color(0.92f, 0.56f, 0.64f), SizeScale = 1.32f, DivePreferred = true },
+            new FishSpeciesSpec { Index = 6,  NameTr = "Dev Yayın Balığı",       NameEn = "Giant Catfish",        Rarity = FishRarity.Rare,      Habitat = FishHabitat.Lake,             BasePrice =   70, MinWeightKg = 4.5f, MaxWeightKg = 24.0f, ScaleCol = new Color(0.32f, 0.36f, 0.34f), FinCol = new Color(0.70f, 0.62f, 0.44f), SizeScale = 1.48f },
+            new FishSpeciesSpec { Index = 7,  NameTr = "Kaya Ahtapotu",          NameEn = "Reef Octopus",         Rarity = FishRarity.Rare,      Habitat = FishHabitat.DeepOceanAndDive, BasePrice =   85, MinWeightKg = 1.8f, MaxWeightKg =  8.5f, ScaleCol = new Color(0.68f, 0.28f, 0.44f), FinCol = new Color(0.92f, 0.56f, 0.64f), SizeScale = 1.32f, DivePreferred = true },
 
             // Epic (8..11)
-            new FishSpeciesSpec { Index = 8,  NameTr = "Göksu Lüferi",           NameEn = "Royal Bluefish",       Rarity = FishRarity.Epic,      Habitat = FishHabitat.StraitAndCoast,   BasePrice =  330, MinWeightKg = 1.4f, MaxWeightKg =  6.2f, ScaleCol = new Color(0.20f, 0.52f, 0.82f), FinCol = new Color(0.94f, 0.86f, 0.42f), SizeScale = 1.36f },
-            new FishSpeciesSpec { Index = 9,  NameTr = "Kılıç Balığı",           NameEn = "Ocean Swordfish",      Rarity = FishRarity.Epic,      Habitat = FishHabitat.DeepOceanAndDive, BasePrice =  440, MinWeightKg = 18.0f,MaxWeightKg = 95.0f, ScaleCol = new Color(0.18f, 0.36f, 0.68f), FinCol = new Color(0.64f, 0.82f, 0.96f), SizeScale = 1.75f, DivePreferred = true },
-            new FishSpeciesSpec { Index = 10, NameTr = "Dev Mercan İstakozu",    NameEn = "Giant Reef Lobster",   Rarity = FishRarity.Epic,      Habitat = FishHabitat.DeepOceanAndDive, BasePrice =  490, MinWeightKg = 2.2f, MaxWeightKg =  9.4f, ScaleCol = new Color(0.84f, 0.22f, 0.16f), FinCol = new Color(0.98f, 0.52f, 0.24f), SizeScale = 1.38f, DivePreferred = true },
-            new FishSpeciesSpec { Index = 11, NameTr = "Kırmızı Orfoz",          NameEn = "Crimson Grouper",      Rarity = FishRarity.Epic,      Habitat = FishHabitat.DeepOceanAndDive, BasePrice =  560, MinWeightKg = 6.0f, MaxWeightKg = 32.0f, ScaleCol = new Color(0.86f, 0.28f, 0.22f), FinCol = new Color(0.98f, 0.72f, 0.26f), SizeScale = 1.62f, DivePreferred = true },
+            new FishSpeciesSpec { Index = 8,  NameTr = "Göksu Lüferi",           NameEn = "Royal Bluefish",       Rarity = FishRarity.Epic,      Habitat = FishHabitat.StraitAndCoast,   BasePrice =   90, MinWeightKg = 1.4f, MaxWeightKg =  6.2f, ScaleCol = new Color(0.20f, 0.52f, 0.82f), FinCol = new Color(0.94f, 0.86f, 0.42f), SizeScale = 1.36f },
+            new FishSpeciesSpec { Index = 9,  NameTr = "Kılıç Balığı",           NameEn = "Ocean Swordfish",      Rarity = FishRarity.Epic,      Habitat = FishHabitat.DeepOceanAndDive, BasePrice =  130, MinWeightKg = 18.0f,MaxWeightKg = 95.0f, ScaleCol = new Color(0.18f, 0.36f, 0.68f), FinCol = new Color(0.64f, 0.82f, 0.96f), SizeScale = 1.75f, DivePreferred = true },
+            new FishSpeciesSpec { Index = 10, NameTr = "Dev Mercan İstakozu",    NameEn = "Giant Reef Lobster",   Rarity = FishRarity.Epic,      Habitat = FishHabitat.DeepOceanAndDive, BasePrice =  120, MinWeightKg = 2.2f, MaxWeightKg =  9.4f, ScaleCol = new Color(0.84f, 0.22f, 0.16f), FinCol = new Color(0.98f, 0.52f, 0.24f), SizeScale = 1.38f, DivePreferred = true },
+            new FishSpeciesSpec { Index = 11, NameTr = "Kırmızı Orfoz",          NameEn = "Crimson Grouper",      Rarity = FishRarity.Epic,      Habitat = FishHabitat.DeepOceanAndDive, BasePrice =  135, MinWeightKg = 6.0f, MaxWeightKg = 32.0f, ScaleCol = new Color(0.86f, 0.28f, 0.22f), FinCol = new Color(0.98f, 0.72f, 0.26f), SizeScale = 1.62f, DivePreferred = true },
 
             // Legendary (12..13)
-            new FishSpeciesSpec { Index = 12, NameTr = "Efsanevi Altın Sazan",   NameEn = "Legendary Golden Koi", Rarity = FishRarity.Legendary, Habitat = FishHabitat.Lake,             BasePrice =  720, MinWeightKg = 3.5f, MaxWeightKg = 14.0f, ScaleCol = new Color(0.99f, 0.80f, 0.16f), FinCol = new Color(0.96f, 0.30f, 0.14f), SizeScale = 1.52f },
-            new FishSpeciesSpec { Index = 13, NameTr = "Dev Mavi Orkinos",       NameEn = "Giant Bluefin Tuna",   Rarity = FishRarity.Legendary, Habitat = FishHabitat.DeepOceanAndDive, BasePrice = 1280, MinWeightKg = 45.0f,MaxWeightKg =220.0f, ScaleCol = new Color(0.10f, 0.28f, 0.64f), FinCol = new Color(0.98f, 0.84f, 0.24f), SizeScale = 2.05f, DivePreferred = true }
+            new FishSpeciesSpec { Index = 12, NameTr = "Efsanevi Altın Sazan",   NameEn = "Legendary Golden Koi", Rarity = FishRarity.Legendary, Habitat = FishHabitat.Lake,             BasePrice =  180, MinWeightKg = 3.5f, MaxWeightKg = 14.0f, ScaleCol = new Color(0.99f, 0.80f, 0.16f), FinCol = new Color(0.96f, 0.30f, 0.14f), SizeScale = 1.52f },
+            new FishSpeciesSpec { Index = 13, NameTr = "Dev Mavi Orkinos",       NameEn = "Giant Bluefin Tuna",   Rarity = FishRarity.Legendary, Habitat = FishHabitat.DeepOceanAndDive, BasePrice =  200, MinWeightKg = 45.0f,MaxWeightKg =220.0f, ScaleCol = new Color(0.10f, 0.28f, 0.64f), FinCol = new Color(0.98f, 0.84f, 0.24f), SizeScale = 2.05f, DivePreferred = true }
         };
 
         public static event Action OnFishingDataChanged;
@@ -255,7 +255,7 @@ namespace OurWorld.World
                 OnFishingDataChanged?.Invoke();
                 return 0;
             }
-            int catchVal = Mathf.Max(1, Mathf.RoundToInt(weightKg * GetLiveUnitPrice(idx)));
+            int catchVal = Mathf.Max(1, Mathf.RoundToInt(CalculateFishValue(weightKg, GetLiveUnitPrice(idx))));
             if (undersized) d.fishingUndersizedStock[idx]++;
             d.fishingDailyKept[idx]++;
             d.fishingStockKg[idx] += weightKg;
@@ -470,7 +470,7 @@ namespace OurWorld.World
         };
 
         // =====================================================================
-        // LIVE COASTAL RESTAURANT SPECIAL ORDER (+55% BONUS)
+        // LIVE COASTAL RESTAURANT SPECIAL ORDER (+25% BONUS)
         // =====================================================================
         private static int _orderSpeciesIdx = -1;
         private static int _orderRequiredCount = 2;
@@ -480,7 +480,7 @@ namespace OurWorld.World
             if (_orderSpeciesIdx < 0) RollNewRestaurantOrder();
             speciesIdx = _orderSpeciesIdx;
             reqCount = _orderRequiredCount;
-            rewardTl = Mathf.RoundToInt(QuoteSpecies(speciesIdx, reqCount) * 1.55f);
+            rewardTl = Mathf.RoundToInt(QuoteSpecies(speciesIdx, reqCount) * 1.25f);
         }
 
         private static void RollNewRestaurantOrder()
@@ -507,7 +507,7 @@ namespace OurWorld.World
                     : $"Sahil Restoranı siparişi için {req}x {nm} lazım (Sende: {owned}).";
                 return false;
             }
-            reward = Mathf.RoundToInt(RemoveStock(spIdx, req) * 1.55f);
+            reward = Mathf.RoundToInt(RemoveStock(spIdx, req) * 1.25f);
             d.fishingXp += 45;
             d.fishTotalRevenue += reward;
             SyncLegacyFishTotals(d);

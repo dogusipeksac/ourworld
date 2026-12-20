@@ -269,6 +269,16 @@ namespace OurWorld.World
         public ServiceBayState GetBayState(int bayIndex) =>
             bayIndex >= 0 && bayIndex < 2 && _bays[bayIndex] != null ? _bays[bayIndex].State : ServiceBayState.Cooldown;
 
+        public const float RepairLaborScale = 0.72f;
+
+        public static int CalculateRepairPay(int laborSum, float levelBonus, float obdBonus, float satisfaction, float comeback, float reputationBonus)
+        {
+            float sat = 0.8f + 0.25f * satisfaction / 100f;
+            return Mathf.RoundToInt(laborSum * RepairLaborScale * levelBonus * obdBonus * sat * comeback * reputationBonus);
+        }
+
+        public static int CalculateRepairTip(int pay) => Mathf.RoundToInt(pay * 0.08f);
+
         public static void GetMechanicLevel(out int level, out int curXp, out int nextXp)
         {
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
@@ -934,12 +944,11 @@ namespace OurWorld.World
                         : $" ⚠ Müşteri geri döndü: muayene etmediğin {hidden} sorun vardı! (-%{Mathf.RoundToInt((1f - comeback) * 100f)})";
                 }
                 job.Satisfaction = Mathf.Clamp(job.Satisfaction, 0f, 100f);
-                float sat = 0.8f + 0.25f * job.Satisfaction / 100f;
                 float obdBonus = (d != null && d.hasProObdScanner) ? 1.15f : 1.0f;
-                earnedTl = Mathf.RoundToInt(laborSum * lvBonus * obdBonus * sat * comeback * NeighborhoodReputation.GetJobRewardMultiplier());
+                earnedTl = CalculateRepairPay(laborSum, lvBonus, obdBonus, job.Satisfaction, comeback, NeighborhoodReputation.GetJobRewardMultiplier());
                 if (job.Satisfaction >= 90f && hidden == 0)
                 {
-                    int tip = Mathf.RoundToInt(earnedTl * 0.08f);
+                    int tip = CalculateRepairTip(earnedTl);
                     bay.Tip = tip;
                     earnedTl += tip;
                     extraNote += IsEn ? $" 💝 Tip +{tip} ₺" : $" 💝 Bahşiş +{tip} ₺";

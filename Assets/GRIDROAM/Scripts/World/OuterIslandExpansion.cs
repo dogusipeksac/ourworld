@@ -20,7 +20,7 @@ namespace OurWorld.World
     ///    and interactive scenic binocular viewpoint (+Reputation, +Energy & panoramic photo bonus).
     /// 3. SULTANBEYLİ SANAYİ & DRİFT PİSTİ (NW · -350, +340):
     ///    Industrial auto workshops + 80x56m asphalt drift/time-attack circuit with red-white apex curbs,
-    ///    checkered start gantry, and live 45s Drift/Speed Challenge timer (+80-220 TL reward!).
+    ///    checkered start gantry, and live 45s Drift/Speed Challenge timer (+35-95 TL reward!).
     /// 4. PAŞAKÖY SAHİL KORDONU & MARİNA (SW · -350, -340):
     ///    Turquoise southern reservoir cove, boardwalk promenade, red-white Lighthouse landmark,
     ///    wooden pier, moored sailboats, seaside tea garden & interactive Çay/Simit stand.
@@ -520,8 +520,8 @@ namespace OurWorld.World
                 transform, "Sanayi_DriftTimerKiosk",
                 c + new Vector3(26.5f, 0.9f, -19f),
                 "outer_sanayi_drift",
-                "🏁 Sanayi Drift Pisti · 45 sn Mücadelesi (80–220 ₺)",
-                "🏁 Industrial Drift Track · 45s Challenge (80–220 ₺)");
+                "🏁 Sanayi Drift Pisti · 45 sn Mücadelesi (35–95 ₺)",
+                "🏁 Industrial Drift Track · 45s Challenge (35–95 ₺)");
         }
 
         // =====================================================================
@@ -849,8 +849,8 @@ namespace OurWorld.World
                 _driftToastTimer = 0f;
                 GameFeelAudio.PlayUiClick();
                 mode.RaiseStatusMessage(En
-                    ? "🏁 Sanayi Drift Challenge STARTED (45s)! Hop in a car and tear around the track for up to 220 ₺!"
-                    : "🏁 Sanayi Drift Mücadelesi BAŞLADI (45 sn)! Arabana binip pistte hız & drift yap, 220 ₺'ye kadar kazan!");
+                    ? "🏁 Sanayi Drift Challenge STARTED (45s)! Hop in a car and tear around the track for up to 95 ₺!"
+                    : "🏁 Sanayi Drift Mücadelesi BAŞLADI (45 sn)! Arabana binip pistte hız & drift yap, 95 ₺'ye kadar kazan!");
             }
         }
 
@@ -898,7 +898,7 @@ namespace OurWorld.World
                     : "🏁 Drift Mücadelesi bitti — ödül için Sanayi pistinde araçla daha hızlı dön!");
                 return;
             }
-            int reward = Mathf.Clamp(Mathf.RoundToInt(80f + _driftScore * 0.22f), 80, 220);
+            int reward = Mathf.Clamp(Mathf.RoundToInt(35f + _driftScore * 0.10f), 35, 95);
             SaveManager.Instance?.AddMoney(reward);
             NeighborhoodReputation.AddReputation(10, En ? "Sanayi Drift Circuit" : "Sanayi Drift Pisti");
             GameFeelAudio.PlayMilestoneFanfare();

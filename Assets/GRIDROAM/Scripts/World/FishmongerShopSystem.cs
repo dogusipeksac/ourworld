@@ -12,7 +12,7 @@ namespace OurWorld.World
     /// <summary>
     /// Sultanbeyli Balıkçısı (Fishmonger Shop) next to Sultanbeyli Lake's fishing pier.
     /// Players deliver caught fish (SaveData.invFishCount / invFishTotalValue) either:
-    /// 1) Onto the iced display counter for Reis Hasan to sell live to strolling 3D NPC customers (+35% retail profit!), or
+    /// 1) Onto the iced display counter for Reis Hasan to sell live to strolling 3D NPC customers (+20% retail profit!), or
     /// 2) Instant wholesale cash-out.
     /// Live 3D OW_LakeFish props populate the ice bed, and real Mixamo NPC customers walk up, browse,
     /// speak in 3D speech bubbles, buy fish, and fill the player's pending register earnings!
@@ -27,7 +27,7 @@ namespace OurWorld.World
         // Clean lakeside promenade spot just east of Sultanbeyli Lake pier (-182, 0, 0)
         public static readonly Vector3 ShopWorldPos = new Vector3(-164.5f, 0.04f, -15.0f);
         private const float ShopYaw = -28f;
-        private const float ConsignmentBonusMul = 1.35f; // +35% more profit when sold to customers!
+        private const float ConsignmentBonusMul = 1.20f; // +20% more profit when sold to customers!
 
         // Consignment stock & register state
         private int _stockFishCount;
@@ -473,8 +473,8 @@ namespace OurWorld.World
 
             bool en = LocalizationService.IsEnglish;
             PlayerModeController.Instance?.RaiseStatusMessage(en
-                ? $"Delivered {count} fish to Kuzeyyaka Fishmonger! Customers will buy them for ~{retailVal} ₺ (+35% bonus)!"
-                : $"{count} balık tezgaha dizildi! Müşteriler aldıkça ~{retailVal} ₺ (%35 kârlı) kasada birikecek!");
+                ? $"Delivered {count} fish to Kuzeyyaka Fishmonger! Customers will buy them for ~{retailVal} ₺ (+20% bonus)!"
+                : $"{count} balık tezgaha dizildi! Müşteriler aldıkça ~{retailVal} ₺ (%20 kârlı) kasada birikecek!");
             RefreshUi();
         }
 
@@ -600,7 +600,7 @@ namespace OurWorld.World
             _pendingCashText = MakeLabel(_modalRoot.transform, "", 24, FontStyle.Bold, new Color(0.42f, 0.96f, 0.68f), 36f);
             _soldStatsText  = MakeLabel(_modalRoot.transform, "", 19, FontStyle.Normal, new Color(0.76f, 0.84f, 0.90f), 28f);
 
-            _deliverConsignBtn = MakeBtn(_modalRoot.transform, "Tezgaha Ver — Müşterilere Satsın (+%35 Kâr)", new Color(0.12f, 0.56f, 0.68f), 68f, out _deliverConsignLbl, DeliverFishToCounter);
+            _deliverConsignBtn = MakeBtn(_modalRoot.transform, "Tezgaha Ver — Müşterilere Satsın (+%20 Kâr)", new Color(0.12f, 0.56f, 0.68f), 68f, out _deliverConsignLbl, DeliverFishToCounter);
             _collectCashBtn    = MakeBtn(_modalRoot.transform, "Biriken Satış Gelirini Topla", new Color(0.16f, 0.64f, 0.42f), 64f, out _collectCashLbl, CollectPendingEarnings);
             _instantSellBtn    = MakeBtn(_modalRoot.transform, "Hemen Toptan Sat (Anında Nakit)", new Color(0.68f, 0.48f, 0.16f), 58f, out _instantSellLbl, InstantSellWholesale);
             MakeBtn(_modalRoot.transform, "Kapat", new Color(0.32f, 0.36f, 0.44f), 54f, out _, CloseUi);
@@ -614,7 +614,9 @@ namespace OurWorld.World
             bool en = LocalizationService.IsEnglish;
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
             int invCount = d != null ? d.invFishCount : 0;
-            int invVal = d != null ? Mathf.Max(invCount * 45, d.invFishTotalValue) : 0;
+            int invVal = d != null ? FishingSimulationEconomy.GetCoolerTotalValue() : 0;
+            if (d != null && invCount > FishingSimulationEconomy.GetCoolerFishCount())
+                invVal += Mathf.Max(0, d.invFishTotalValue - invVal);
             int retailEst = Mathf.RoundToInt(invVal * ConsignmentBonusMul);
 
             _titleText.text = en ? "SULTANBEYLI FISHMONGER · CAPTAIN HASAN" : "KUZEYYAKA BALIKÇISI · REİS HASAN";
@@ -633,7 +635,7 @@ namespace OurWorld.World
 
             _deliverConsignBtn.interactable = invCount > 0;
             _deliverConsignLbl.text = invCount > 0
-                ? (en ? $"Stock Counter (+35% Retail · ~{retailEst} ₺)" : $"Tezgaha Ver — İnsanlara Satsın (~{retailEst} ₺ · +%35)")
+                ? (en ? $"Stock Counter (+20% Retail · ~{retailEst} ₺)" : $"Tezgaha Ver — İnsanlara Satsın (~{retailEst} ₺ · +%20)")
                 : (en ? "No Fish to Deliver (Catch at Lake Pier)" : "Teslim Edilecek Balık Yok (İskeleden Tut)");
 
             _collectCashBtn.interactable = _pendingEarnings > 0;

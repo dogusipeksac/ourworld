@@ -66,7 +66,9 @@ namespace OurWorld.EditorTools
             int xp = d.fishingXp;
             float pb = d.fishBestWeights[0];
             float weight = Mathf.Max(pb + .1f, carp.MinWeightKg);
-            FishingSimulationEconomy.RecordCatch(carp, weight, false, out bool record);
+            int expectedCatchValue = Mathf.RoundToInt(FishingSimulationEconomy.CalculateFishValue(weight, FishingSimulationEconomy.GetLiveUnitPrice(0)));
+            int catchValue = FishingSimulationEconomy.RecordCatch(carp, weight, false, out bool record);
+            if (catchValue != expectedCatchValue) Note("BUG: catch paid weight cap");
             for (int i = 0; i < 4; i++) FishingSimulationEconomy.RecordCatch(carp, 1f, false, out _);
             var trout = FishingSimulationEconomy.Catalog[2];
             FishingSimulationEconomy.RecordCatch(trout, 1f, false, out _);
@@ -81,6 +83,20 @@ namespace OurWorld.EditorTools
             Note($"cooler {full}/{FishingSimulationEconomy.CoolerCapacity}; sales {sale1}/{sale2}; kg price {price}->{newPrice}; cash {cash}->{d.money}; XP {xp}->{d.fishingXp}; PB {pb:0.00}->{d.fishBestWeights[0]:0.00}");
             if (newPrice >= price || sale1 <= sale2 || d.money <= cash) Note("BUG: market supply or payout");
             if (!record || d.fishBestWeights[0] <= pb || d.fishingXp <= xp) Note("BUG: journal or progression");
+
+            _context = "heavy catch valuation";
+            FishingSimulationEconomy.SellAllCoolerFish(Vector3.zero);
+            d.fishingDay = -1;
+            var tuna = FishingSimulationEconomy.Catalog[13];
+            float tunaWeight = Mathf.Max(60f, d.fishBestWeights[13] + .1f);
+            int tunaPrice = FishingSimulationEconomy.GetLiveUnitPrice(13);
+            int tunaValue = FishingSimulationEconomy.RecordCatch(tuna, tunaWeight, true, out bool tunaRecord);
+            int tunaQuote = FishingSimulationEconomy.QuoteSpecies(13, 1);
+            Note($"Tuna {tunaWeight:0.0} kg: catch value {tunaValue}, live quote {tunaQuote}, record {d.fishBestWeights[13]:0.0} kg");
+            if (tunaValue != 3 * tunaPrice || tunaQuote != 3 * FishingSimulationEconomy.GetLiveUnitPrice(13))
+                Note("BUG: heavy catch valuation exceeds paid weight cap");
+            if (!tunaRecord || !Mathf.Approximately(d.fishBestWeights[13], tunaWeight) || !Mathf.Approximately(d.fishingStockKg[13], tunaWeight))
+                Note("BUG: heavy catch record or stock weight changed");
         }
     }
 }

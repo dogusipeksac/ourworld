@@ -44,13 +44,14 @@ namespace OurWorld.EditorTools
                     yield break;
                 }
                 if (before - d.money != d.racingLastFee) Note("BUG: race entry fee mismatch");
+                int expectedPrize = racing.PrizePool;
                 for (int i = 0; i < 8 && racing.IsRaceActive; i++)
                 {
                     car.TeleportAndReset(racing.NextCheckpoint + Vector3.up * .25f, Quaternion.identity);
                     yield return .6f;
                 }
                 Note($"Race fee={d.racingLastFee} prize={d.racingLastPrize}");
-                if (racing.IsRaceActive || d.racingLastPrize <= d.racingLastFee) Note("BUG: checkpoint race prize missing");
+                if (racing.IsRaceActive || d.racingLastPrize != expectedPrize) Note("BUG: checkpoint race prize missing");
                 racing.CancelActiveEvent();
 
                 _context = "drift";
@@ -144,7 +145,7 @@ namespace OurWorld.EditorTools
                 Object.Destroy(driftWall);
                 Object.Destroy(driftGround);
                 Note($"Drift fee={d.racingLastFee} score={d.racingLastScore} prize={d.racingLastPrize}");
-                if (racing.IsRaceActive || d.racingLastScore <= 0 || (d.racingLastScore < 400 && d.racingLastPrize != 0))
+                if (racing.IsRaceActive || d.racingLastScore <= 0 || d.racingLastPrize != NightRacingAndDriftManager.CalculateDriftPrize(d.racingLastScore))
                     Note("BUG: invalid drift result");
 
                 _context = "investment";

@@ -94,6 +94,11 @@ namespace OurWorld.World
             }
         }
 
+        public static float PaidWeightKg(float kg) => Mathf.Min(kg, 3f);
+
+        public static float CalculateFishValue(float kg, float unitPrice, float freshness = 1f)
+            => PaidWeightKg(kg) * unitPrice * freshness;
+
         public static int QuoteSpecies(int index, int quantity)
         {
             var d = Data;
@@ -108,7 +113,7 @@ namespace OurWorld.World
             float price = GetLiveUnitPrice(index);
             float total = 0;
             for (int i = 0; i < Mathf.Min(quantity, count); i++)
-                total += price * (1 + .16f * d.fishingDailySold[index]) / (1 + .16f * (d.fishingDailySold[index] + i)) * kg * freshness;
+                total += CalculateFishValue(kg, price * (1 + .16f * d.fishingDailySold[index]) / (1 + .16f * (d.fishingDailySold[index] + i)), freshness);
             return Mathf.RoundToInt(total);
         }
 

@@ -129,12 +129,24 @@ namespace OurWorld.EditorTools
                 else if (!KuzeyyakaAutoServiceComplex.IsComplaintFixed(job)) Note("BUG: final check passed with complaint unfixed");
                 Note("final check: " + fbC);
 
+                int labor = 0, hidden = 0;
+                foreach (var fault in job.Faults)
+                {
+                    if (fault.IsFixed) labor += fault.LaborPayTl;
+                    else if (!fault.Discovered) hidden++;
+                }
+                KuzeyyakaAutoServiceComplex.GetMechanicLevel(out int payLevel, out _, out _);
+                float satisfaction = Mathf.Clamp(job.Satisfaction - 25f * hidden, 0f, 100f);
+                int expectedPay = KuzeyyakaAutoServiceComplex.CalculateRepairPay(labor, 1f + (payLevel - 1) * .06f,
+                    d.hasProObdScanner ? 1.15f : 1f, satisfaction, Mathf.Max(.4f, 1f - .25f * hidden),
+                    NeighborhoodReputation.GetJobRewardMultiplier());
+                if (satisfaction >= 90f && hidden == 0) expectedPay += KuzeyyakaAutoServiceComplex.CalculateRepairTip(expectedPay);
                 if (!svc.TryDeliverCompletedCar(0, out int earned, out string fbD)) Note("BUG: delivery failed: " + fbD);
                 else
                 {
                     Note($"delivered +{earned} ₺ (spent on parts {moneyBefore - (d.money - earned)}): {fbD}");
                     if (skipInspection && job.Faults.Exists(f => !f.Discovered) && !fbD.Contains("geri döndü")) Note("BUG: hidden faults but no comeback penalty");
-                    if (earned <= 0) Note("BUG: zero payout");
+                    if (earned <= 0 || earned < expectedPay * 0.95f || earned > expectedPay * 1.5f) Note($"BUG: repair payout {earned}, expected {expectedPay} (x1..1.45 garage career bonus)");
                     int m1 = d.money;
                     if (svc.TryDeliverCompletedCar(0, out _, out _)) Note("BUG: paid twice");
                     if (d.money != m1) Note("BUG: money changed on second delivery");
