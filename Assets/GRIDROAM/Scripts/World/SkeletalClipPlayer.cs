@@ -21,6 +21,8 @@ namespace OurWorld.World
         private AnimationMixerPlayable _mixer;
         private readonly List<AnimationClip> _clips = new List<AnimationClip>(8);
         private readonly List<string> _shortNames = new List<string>(8);
+        private readonly List<string> _fullNames = new List<string>(8); // clip.name allocates on every read
+
         private readonly List<AnimationClipPlayable> _playables = new List<AnimationClipPlayable>(8);
         private readonly List<float> _weights = new List<float>(8);
 
@@ -30,7 +32,7 @@ namespace OurWorld.World
         private bool _graphValid;
 
         public bool HasClips => _graphValid && _clips.Count > 0;
-        public string ActiveClipName => (_activeIndex >= 0 && _activeIndex < _clips.Count) ? _clips[_activeIndex].name : string.Empty;
+        public string ActiveClipName => (_activeIndex >= 0 && _activeIndex < _clips.Count) ? _fullNames[_activeIndex] : string.Empty;
 
         public bool Initialize(string resourceModelName, string defaultClip = "Idle", float startTimeOffset = 0f)
         {
@@ -62,6 +64,7 @@ namespace OurWorld.World
 
             _clips.Clear();
             _shortNames.Clear();
+            _fullNames.Clear();
             _playables.Clear();
             _weights.Clear();
 
@@ -89,6 +92,7 @@ namespace OurWorld.World
                 string cn = clip.name;
                 int bar = cn.LastIndexOf('|');
                 _shortNames.Add(bar >= 0 ? cn.Substring(bar + 1) : cn);
+                _fullNames.Add(cn);
                 _playables.Add(cp);
                 _weights.Add(0f);
             }
@@ -187,7 +191,7 @@ namespace OurWorld.World
             // Fast path: check currently active clip first (avoids scanning when already playing)
             if (_activeIndex >= 0 && _activeIndex < _clips.Count)
             {
-                if (string.Equals(_clips[_activeIndex].name, name, StringComparison.OrdinalIgnoreCase) ||
+                if (string.Equals(_fullNames[_activeIndex], name, StringComparison.OrdinalIgnoreCase) ||
                     string.Equals(_shortNames[_activeIndex], name, StringComparison.OrdinalIgnoreCase))
                 {
                     return _activeIndex;
@@ -196,7 +200,7 @@ namespace OurWorld.World
             // 1. Exact case-insensitive match
             for (int i = 0; i < _clips.Count; i++)
             {
-                if (string.Equals(_clips[i].name, name, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(_fullNames[i], name, StringComparison.OrdinalIgnoreCase))
                     return i;
             }
             // 2. Cached suffix after '|' match (e.g. "AnimalArmature|Walk") — zero per-frame allocations
@@ -208,7 +212,7 @@ namespace OurWorld.World
             // 3. Contains match
             for (int i = 0; i < _clips.Count; i++)
             {
-                if (_clips[i].name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0)
+                if (_fullNames[i].IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0)
                     return i;
             }
             return -1;

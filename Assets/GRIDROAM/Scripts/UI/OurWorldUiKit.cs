@@ -109,11 +109,20 @@ namespace OurWorld.UI
         /// <summary>Arial line height (1.117em) / Hanken Grotesk line height (1.303em).</summary>
         private const float LegacyLineHeightRatio = 0.86f;
 
+        // Font.name allocates a new string on every read and the font sweep asks for thousands of Texts:
+        // remember the answer per font asset (there are only a handful).
+        private static readonly System.Collections.Generic.Dictionary<int, bool> _legacyFontById =
+            new System.Collections.Generic.Dictionary<int, bool>();
+
         public static bool IsLegacyFont(Font f)
         {
             if (f == null) return true;
+            int id = f.GetInstanceID();
+            if (_legacyFontById.TryGetValue(id, out bool legacy)) return legacy;
             string n = f.name;
-            return n == "LegacyRuntime" || n == "Arial";
+            legacy = n == "LegacyRuntime" || n == "Arial";
+            _legacyFontById[id] = legacy;
+            return legacy;
         }
 
         private static readonly System.Collections.Generic.HashSet<int> _typeProcessed =

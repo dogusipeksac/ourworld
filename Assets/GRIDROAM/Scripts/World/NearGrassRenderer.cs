@@ -581,7 +581,9 @@ namespace OurWorld.World
         private void PopulateCellMatrices(CellData cell, int cx, int cz, Vector3 hitPoint, Vector3 hitNormal)
         {
             uint seed = HashCell(cx, cz);
-            int count = 6 + (int)(seed % 5u); // 6 to 10 grass clumps per cell
+            // 6 to 10 grass clumps per cell, but never more than the per-cell buffer holds (it is 7: writing
+            // past it threw IndexOutOfRangeException every few frames and left the cell half-built).
+            int count = Mathf.Min(6 + (int)(seed % 5u), MaxInstancesPerCell);
             int written = 0;
             float invNy = hitNormal.y > 0.1f ? (1.0f / hitNormal.y) : 1.0f;
             Quaternion slopeTilt = Quaternion.FromToRotation(Vector3.up, hitNormal);

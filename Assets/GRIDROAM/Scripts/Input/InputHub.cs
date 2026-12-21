@@ -109,8 +109,7 @@ namespace OurWorld.Input
         {
             EventSystem es = EventSystem.current;
             if (es == null || es.currentSelectedGameObject == null) return false;
-            UnityEngine.UI.InputField field = es.currentSelectedGameObject.GetComponent<UnityEngine.UI.InputField>();
-            return field != null && field.isFocused;
+            return es.currentSelectedGameObject.TryGetComponent(out UnityEngine.UI.InputField field) && field.isFocused;
         }
 
         private void Update()

@@ -45,12 +45,16 @@ namespace OurWorld.UI
         private IEnumerator Start()
         {
             WaitForSecondsRealtime wait = new WaitForSecondsRealtime(SweepInterval);
+            // Steady-state sweeps are slower: FindObjectsByType<Text>(Include) allocates an array of every Text
+            // in the world, which was a visible per-second GC spike once the UI is built.
+            WaitForSecondsRealtime slowWait = new WaitForSecondsRealtime(SweepInterval * 4f);
             // First sweep right after scene start so the HUD never shows Arial for long
             yield return null;
+            int sweeps = 0;
             while (true)
             {
                 Sweep();
-                yield return wait;
+                yield return ++sweeps < 5 ? wait : slowWait;
             }
         }
 

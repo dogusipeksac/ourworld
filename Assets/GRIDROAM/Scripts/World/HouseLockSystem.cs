@@ -348,6 +348,9 @@ namespace OurWorld.World
             }
         }
 
+        private int _kickPromptFor = -1;
+        private string _kickPromptTr, _kickPromptEn, _knockPromptTr, _knockPromptEn;
+
         private void RefreshPrompt()
         {
             if (_trigger == null) return;
@@ -358,12 +361,28 @@ namespace OurWorld.World
                     _trigger.SetCustomPrompt(_door != null && _door.IsOpen ? "Kapıyı Kapat" : "Kapıyı Aç", _door != null && _door.IsOpen ? "Close Door" : "Open Door");
                     break;
                 default:
+                    // Prompts refresh every second on every door: build the dynamic strings only when they change.
                     if (_kicks > 0)
-                        _trigger.SetCustomPrompt($"Kapıyı Tekmele ({_kicks}/{KicksToBreak})", $"Kick the Door ({_kicks}/{KicksToBreak})");
+                    {
+                        if (_kickPromptFor != _kicks)
+                        {
+                            _kickPromptFor = _kicks;
+                            _kickPromptTr = $"Kapıyı Tekmele ({_kicks}/{KicksToBreak})";
+                            _kickPromptEn = $"Kick the Door ({_kicks}/{KicksToBreak})";
+                        }
+                        _trigger.SetCustomPrompt(_kickPromptTr, _kickPromptEn);
+                    }
                     else if (_knockedNoAnswer && !_steel)
                         _trigger.SetCustomPrompt("Zorla Gir (kapıyı kır)", "Break In (kick the door)");
                     else
-                        _trigger.SetCustomPrompt($"Kapıyı Çal · {DisplayName}", $"Knock · {DisplayName}");
+                    {
+                        if (_knockPromptTr == null)
+                        {
+                            _knockPromptTr = $"Kapıyı Çal · {DisplayName}";
+                            _knockPromptEn = $"Knock · {DisplayName}";
+                        }
+                        _trigger.SetCustomPrompt(_knockPromptTr, _knockPromptEn);
+                    }
                     break;
             }
         }
@@ -564,10 +583,17 @@ namespace OurWorld.World
             RefreshPrompt();
         }
 
+        private string _searchPromptTr, _searchPromptEn;
+
         private void RefreshPrompt()
         {
             if (_trigger == null) return;
-            _trigger.SetCustomPrompt($"Ara: {KindName(false)}", $"Search: {KindName(true)}");
+            if (_searchPromptTr == null)
+            {
+                _searchPromptTr = $"Ara: {KindName(false)}";
+                _searchPromptEn = $"Search: {KindName(true)}";
+            }
+            _trigger.SetCustomPrompt(_searchPromptTr, _searchPromptEn);
         }
 
         public void Interact(PlayerModeController mode)

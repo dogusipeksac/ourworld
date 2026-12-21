@@ -274,10 +274,25 @@ namespace OurWorld.Player
             ApplyHeadAccessories(data.ownsSunglasses && data.equipSunglasses, data.ownsStreetCap && data.equipStreetCap);
         }
 
+        // Animator.parameters allocates a new array on every read: cache it per controller.
+        private RuntimeAnimatorController _cachedParamController;
+        private AnimatorControllerParameter[] _cachedAnimatorParams;
+
+        private AnimatorControllerParameter[] MixamoAnimatorParams()
+        {
+            RuntimeAnimatorController ctrl = characterAnimator.runtimeAnimatorController;
+            if (_cachedAnimatorParams == null || _cachedParamController != ctrl)
+            {
+                _cachedParamController = ctrl;
+                _cachedAnimatorParams = characterAnimator.parameters;
+            }
+            return _cachedAnimatorParams;
+        }
+
         private void TrySetMixamoAnimatorBool(int hash, bool val)
         {
             if (characterAnimator == null || characterAnimator.runtimeAnimatorController == null) return;
-            var ps = characterAnimator.parameters;
+            var ps = MixamoAnimatorParams();
             for (int i = 0; i < ps.Length; i++)
             {
                 if (ps[i].nameHash == hash && ps[i].type == AnimatorControllerParameterType.Bool)
@@ -291,7 +306,7 @@ namespace OurWorld.Player
         private void TryTriggerMixamoAnimator(int hash)
         {
             if (characterAnimator == null || characterAnimator.runtimeAnimatorController == null) return;
-            var ps = characterAnimator.parameters;
+            var ps = MixamoAnimatorParams();
             for (int i = 0; i < ps.Length; i++)
             {
                 if (ps[i].nameHash == hash && ps[i].type == AnimatorControllerParameterType.Trigger)

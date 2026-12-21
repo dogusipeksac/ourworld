@@ -329,8 +329,7 @@ namespace OurWorld.World
             float a = 1f;
             for (Transform p = t; p != null; p = p.parent)
             {
-                CanvasGroup cg = p.GetComponent<CanvasGroup>();
-                if (cg == null) continue;
+                if (!p.TryGetComponent(out CanvasGroup cg)) continue;
                 a *= cg.alpha;
                 if (cg.ignoreParentGroups) break;
             }
@@ -357,8 +356,7 @@ namespace OurWorld.World
                 RectTransform sib = parent.GetChild(i) as RectTransform;
                 if (sib == null || sib == _card || !sib.gameObject.activeInHierarchy) continue;
                 if (sib.name.StartsWith("HudScrim")) continue;
-                Graphic g = sib.GetComponent<Graphic>();
-                if (g == null || !g.enabled || g.color.a <= 0.01f || EffectiveAlpha(sib) <= 0.01f) continue;
+                if (!sib.TryGetComponent(out Graphic g) || !g.enabled || g.color.a <= 0.01f || EffectiveAlpha(sib) <= 0.01f) continue;
                 sib.GetWorldCorners(Corners);
                 Vector3 bl = parent.InverseTransformPoint(Corners[0]);
                 Vector3 tr = parent.InverseTransformPoint(Corners[2]);

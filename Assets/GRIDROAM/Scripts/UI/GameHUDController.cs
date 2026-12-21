@@ -272,7 +272,6 @@ namespace OurWorld.UI
 
         // Objective card 10 s idle fade state
         private float _objectiveUnchangedSeconds;
-        private string _lastObjectiveSnapshot = string.Empty;
 
         public void WireReferences(
             GameObject onFootRoot,
@@ -1038,6 +1037,8 @@ namespace OurWorld.UI
             }
         }
 
+        private string _lastObjTitle, _lastObjText, _lastJobObjText;
+
         private void UpdateObjectiveCardIdleFade(float dt)
         {
             if (objectiveCardCanvasGroup == null || dt <= 0f) return;
@@ -1045,11 +1046,14 @@ namespace OurWorld.UI
             string mTitle = missionTitleText != null ? missionTitleText.text : string.Empty;
             string mObj = missionObjectiveText != null ? missionObjectiveText.text : string.Empty;
             string jObj = (jobObjectiveText != null && jobObjectiveText.gameObject.activeSelf) ? jobObjectiveText.text : string.Empty;
-            string snapshot = string.Concat(mTitle, "|", mObj, "|", jObj);
-
-            if (!string.Equals(snapshot, _lastObjectiveSnapshot, System.StringComparison.Ordinal))
+            // Compare the three texts by reference/value instead of concatenating a snapshot string every frame.
+            if (!string.Equals(mTitle, _lastObjTitle, System.StringComparison.Ordinal) ||
+                !string.Equals(mObj, _lastObjText, System.StringComparison.Ordinal) ||
+                !string.Equals(jObj, _lastJobObjText, System.StringComparison.Ordinal))
             {
-                _lastObjectiveSnapshot = snapshot;
+                _lastObjTitle = mTitle;
+                _lastObjText = mObj;
+                _lastJobObjText = jObj;
                 _objectiveUnchangedSeconds = 0f;
             }
             else
