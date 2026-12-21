@@ -407,7 +407,7 @@ namespace OurWorld.UI
             var tr = TransitAndDolmusManager.Instance;
             bool dolActive = tr != null && tr.IsDolmusShiftActive;
             AddCard(OurWorldIconId.MinibusDolmus, OurWorldUiKit.AccentSky,
-                en ? "Kuzeyyaka Island Dolmuş Driver Shift (6 Stops)" : "İstanbul Minibüs / Dolmuş Şoförlüğü (6 Durak)",
+                en ? "Kuzeyyaka Island Dolmuş Driver Shift (6 Stops)" : "Kuzeyyaka Minibüs / Dolmuş Şoförlüğü (6 Durak)",
                 en ? "Pick up passengers at blue stops and hand back exact change for extra tips!" : "Mavi duraklardan yolcu topla, doğru para üstü vererek bahşiş ve +140 ₺ hat bonusu kazan!",
                 dolActive ? (en ? "End Shift" : "Bitir") : (en ? "Start Shift" : "Vardiya Başlat"),
                 dolActive ? new Color(0.68f, 0.22f, 0.22f) : OurWorldUiKit.AccentTeal, () =>
@@ -421,6 +421,41 @@ namespace OurWorld.UI
         private void BuildTabRacingAndBoat(bool en)
         {
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            int gtWins = d != null ? d.gtCarRacesWon : 0;
+            int motoWins = d != null ? d.motoGpRacesWon : 0;
+
+            AddCard(OurWorldIconId.RaceFlag, OurWorldUiKit.AccentGold,
+                en ? $"🏎️ Kuzeyyaka GT Car Autodrome (Wins: {gtWins})" : $"🏎️ Kuzeyyaka GT Araba Yarış Pisti (Şampiyonluk: {gtWins})",
+                en ? "Closed FIA GT asphalt circuit! 5-Light F1 start, slipstream nitro & 3 racing-line AI bots (up to +850 ₺)!" : "Kapalı GT pistinde 5 kırmızı ışık startı, rüzgâr tüneli nitro ve 3 akıllı bot rakiple tur yarışı (+850 ₺'ye kadar)!",
+                en ? "Race GT Cars" : "Piste Işınlan", OurWorldUiKit.AccentGold, () =>
+                {
+                    Close();
+                    PlayerModeController pm = PlayerModeController.Instance;
+                    if (pm != null)
+                    {
+                        if (pm.CurrentMode == ControlMode.Cycling) pm.ForceDismountBicycleImmediate(KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn, Quaternion.identity);
+                        else if (pm.IsDriving && pm.CurrentVehicle != null) pm.CurrentVehicle.TeleportAndReset(KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn + Vector3.up * 0.2f, Quaternion.identity);
+                        else pm.FootController?.TeleportTo(KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn, Quaternion.identity);
+                    }
+                    MotorsportCircuitRaceManager.EnsureInstance().OpenTrackMenu(MotorsportDiscipline.CarGtCircuit);
+                });
+
+            AddCard(OurWorldIconId.GarageNitro, OurWorldUiKit.AccentTeal,
+                en ? $"🏍️ Kuzeyyaka MotoGP Supermoto Circuit (Wins: {motoWins})" : $"🏍️ Kuzeyyaka MotoGP Motor Yarış Pisti (Şampiyonluk: {motoWins})",
+                en ? "Mount a 1000cc race superbike & battle 3 leaning (37°) MotoGP AI riders through technical esses!" : "1000cc yarış motoruyla virajlara 37° yatan 3 MotoGP bot sürücüye karşı teknik şikanlarda yarış!",
+                en ? "Race MotoGP" : "Motor Pistine Git", OurWorldUiKit.AccentTeal, () =>
+                {
+                    Close();
+                    PlayerModeController pm = PlayerModeController.Instance;
+                    if (pm != null)
+                    {
+                        if (pm.CurrentMode == ControlMode.Cycling) pm.ForceDismountBicycleImmediate(KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, Quaternion.identity);
+                        else if (pm.IsDriving && pm.CurrentVehicle != null) { pm.SetOnFootMode(snapCamera: true); pm.FootController?.TeleportTo(KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, Quaternion.identity); }
+                        else pm.FootController?.TeleportTo(KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, Quaternion.identity);
+                    }
+                    MotorsportCircuitRaceManager.EnsureInstance().OpenTrackMenu(MotorsportDiscipline.MotoGpCircuit);
+                });
+
             int wins = d != null ? d.nightRacesWon : 0;
             int bestDrift = d != null ? Mathf.RoundToInt(d.bestDriftScore) : 0;
 

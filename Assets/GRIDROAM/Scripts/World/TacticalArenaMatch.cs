@@ -43,10 +43,12 @@ namespace OurWorld.World
         public const float RoundEndTime = 4f;
         public const float PlantDuration = 2.8f;
         public const float DefuseDuration = 4.5f;
+        public const float KitDefuseDuration = 2.5f;
         public const float BombFuseTime = 35f;
 
         public const int ArmorPrice = 650;
         public const int HelmetPrice = 1000;
+        public const int DefuseKitPrice = 400;
 
         private static readonly string[] AllyNames = { "Mert", "Kaan", "Emre" };
         private static readonly string[] EnemyNames = { "Demir", "Volkan", "Kuzgun", "Yavuz" };
@@ -62,15 +64,21 @@ namespace OurWorld.World
         public float Health { get; private set; }
         public bool HasArmor { get; private set; }
         public bool HasHelmet { get; private set; }
+        public bool HasDefuseKit { get; private set; }
+        public bool IsKnifeEquipped { get; private set; }
+        public bool BlueIsAttacking => RoundNumber <= 6;
+        public bool IsTeamAttacking(TacticalTeam team) => team == TacticalTeam.Blue ? BlueIsAttacking : !BlueIsAttacking;
         public TacticalWeaponId Weapon { get; private set; }
-        public int Ammo => _mag[(int)Weapon];
-        public int MaxAmmo => TacticalWeaponCatalog.All[(int)Weapon].MagSize;
-        public bool IsReloading => _reloadTimer > 0f;
-        public bool IsAds => _ads;
+        public int Ammo => IsKnifeEquipped ? 0 : _mag[(int)Weapon];
+        public int MaxAmmo => IsKnifeEquipped ? 0 : TacticalWeaponCatalog.All[(int)Weapon].MagSize;
+        public bool IsReloading => !IsKnifeEquipped && _reloadTimer > 0f;
+        public bool IsAds => !IsKnifeEquipped && _ads;
         public bool IsFirstPerson { get; private set; } = true;
         public bool IsCrouching => _crouching;
         public bool AutoFireEnabled { get; private set; }
-        public bool IsSniperScoped => _ads && TacticalWeaponCatalog.All[(int)Weapon].UsesScope && CurrentPhase == Phase.Live && !_dead;
+        public int SensPreset { get; private set; } = 1;
+        public float TouchSensitivityMultiplier => SensPreset == 0 ? 0.74f : (SensPreset == 2 ? 1.32f : 1.0f);
+        public bool IsSniperScoped => !IsKnifeEquipped && _ads && TacticalWeaponCatalog.All[(int)Weapon].UsesScope && CurrentPhase == Phase.Live && !_dead;
         public float CrosshairSpread01 => Mathf.Clamp01(
             (_bloom * 0.14f)
             + (_moveSpeedNow > 0.6f ? (_crouching ? 0.10f : 0.24f) : 0f)
@@ -81,6 +89,10 @@ namespace OurWorld.World
         public int Kills { get; private set; }
         public int Deaths { get; private set; }
         public int Headshots { get; private set; }
+        public int RoundKills => _roundKills;
+        public readonly bool[] RoundKillHeadshots = new bool[4];
+        public int RoundDamageDealt { get; private set; }
+        public int RoundHitsDealt { get; private set; }
         public int LastReward { get; private set; }
         public int LastEarnedCareerXp { get; private set; }
         public int NextWinBonus => 3250;
@@ -106,8 +118,18 @@ namespace OurWorld.World
         public string PlayerCurrentSite { get; private set; }
         public bool PlayerPlanting => _playerPlanting;
         public float PlayerPlantProgress01 => _playerPlanting ? Mathf.Clamp01(_playerPlantTimer / PlantDuration) : 0f;
+        public bool PlayerDefusing => _playerDefusing;
+        public float PlayerDefuseDuration => HasDefuseKit ? KitDefuseDuration : DefuseDuration;
+        public float PlayerDefuseProgress01 => _playerDefusing ? Mathf.Clamp01(_playerDefuseTimer / PlayerDefuseDuration) : 0f;
+        public bool CanPlayerDefuseNow => !BlueIsAttacking && BombPlanted && !_dead && CurrentPhase == Phase.Live
+            && _player != null && (_player.transform.position - BombWorldPos).sqrMagnitude <= 2.65f * 2.65f;
+        public bool AnyBotDefusing { get; private set; }
+        public bool BotDefuserIsBlue { get; private set; }
+        public float BotDefuseProgress01 { get; private set; }
         public bool AnyEnemyDefusing { get; private set; }
         public float EnemyDefuseProgress01 { get; private set; }
+        public bool HasNearbyDroppedWeapon { get; private set; }
+        public TacticalWeaponId NearbyDroppedWeaponId { get; private set; }
 
         // ---- 4v4 Teams & Spectator
         public IReadOnlyList<TacticalBot> AllBots => _bots;
@@ -194,6 +216,12 @@ namespace OurWorld.World
         private bool _hasSavedNearClip;
         private bool _playerPlanting;
         private float _playerPlantTimer;
+        private bool _playerDefusing;
+        private float _playerDefuseTimer;
+        private bool _awpReleaseFireArmed;
+        private float _autoQuickScopeDelay;
+        private float _autoBurstCooldown;
+        private float _crosshairEnemyDist = 99f;
         private TacticalBot _spectateBot;
         private float _footstepAccum;
 
@@ -213,6 +241,8 @@ namespace OurWorld.World
         private int _clutchEnemyCount;
         private Vector3 _redContactLocal;
         private float _redContactTimer;
+        private Vector3 _blueContactLocal;
+        private float _blueContactTimer;
         private float _defuseAlertCooldown;
         private int _lastHudStateHash;
 
@@ -231,7 +261,8 @@ namespace OurWorld.World
         private readonly LineRenderer[] _tracerPool = new LineRenderer[24];
         private readonly float[] _tracerTimers = new float[24];
         private int _tracerCursor;
-        private readonly List<(GameObject go, float life)> _droppedWeapons = new List<(GameObject, float)>(8);
+        private readonly List<(GameObject go, TacticalWeaponId weaponId, float life)> _droppedWeapons
+            = new List<(GameObject, TacticalWeaponId, float)>(8);
 
         public void SetReturnPoint(Vector3 pos, Quaternion rot, TacticalArenaInstaller installer)
         {
@@ -261,6 +292,7 @@ namespace OurWorld.World
         private bool _wasCrosshairOnEnemy;
         private bool _touchFireHeld;
         private const string PrefAutoFireKey = "ow_tactical_autofire";
+        private const string PrefSensKey = "ow_tactical_sens";
 
         public void SetTouchFireHeld(bool held)
         {
@@ -268,8 +300,41 @@ namespace OurWorld.World
             if (held && CurrentPhase == Phase.Live && !_dead)
             {
                 CancelPlayerPlant();
+                CancelPlayerDefuse();
+                // Mobile CS2 AWP Pro Quick-Scope: holding Fire while unscoped opens 8x scope; releasing fires!
+                if (!IsKnifeEquipped && Weapon == TacticalWeaponId.SniperAwp && !_ads
+                    && _reloadTimer <= 0f && _weaponActionTimer <= 0f && _fireCooldown <= 0f && _mag[(int)Weapon] > 0)
+                {
+                    _ads = true;
+                    _awpReleaseFireArmed = true;
+                    SyncPerspectiveVisuals();
+                    ApplyCamera();
+                    GameFeelAudio.PlayUiClick();
+                    HudRevision++;
+                    return;
+                }
                 TryFire();
             }
+            else if (!held && _awpReleaseFireArmed)
+            {
+                _awpReleaseFireArmed = false;
+                if (CurrentPhase == Phase.Live && !_dead && !IsKnifeEquipped && Weapon == TacticalWeaponId.SniperAwp && _ads)
+                {
+                    TryFire();
+                }
+            }
+        }
+
+        public void CycleSensitivityPreset()
+        {
+            SensPreset = (SensPreset + 1) % 3;
+            PlayerPrefs.SetInt(PrefSensKey, SensPreset);
+            PlayerPrefs.Save();
+            ApplyCamera();
+            GameFeelAudio.PlayUiClick();
+            string sLbl = SensPreset == 0 ? L("DÜŞÜK", "LOW") : (SensPreset == 2 ? L("YÜKSEK", "HIGH") : L("ORTA", "MED"));
+            Banner = L($"DOKUNMATİK NİŞAN HASSASİYETİ: {sLbl}", $"TOUCH AIM SENSITIVITY: {sLbl}");
+            HudRevision++;
         }
 
         public void ToggleAutoFire()
@@ -302,7 +367,9 @@ namespace OurWorld.World
             // Default Auto-Fire ON on mobile touchscreens for effortless 2-thumb FPS play; toggleable anytime in top-right HUD!
             int defaultAuto = Application.isMobilePlatform ? 1 : 0;
             AutoFireEnabled = PlayerPrefs.GetInt(PrefAutoFireKey, defaultAuto) != 0;
+            SensPreset = Mathf.Clamp(PlayerPrefs.GetInt(PrefSensKey, 1), 0, 2);
             _touchFireHeld = false;
+            _awpReleaseFireArmed = false;
             _wasCrosshairOnEnemy = false;
             _moveVel = Vector3.zero;
             _moveSpeedNow = 0f;
@@ -496,7 +563,15 @@ namespace OurWorld.World
         public void TriggerSecondaryAction()
         {
             if (_player == null || CurrentPhase != Phase.Live || _dead) return;
+            if (IsKnifeEquipped)
+            {
+                CancelPlayerPlant();
+                CancelPlayerDefuse();
+                TryKnifeAttack(heavyStab: true);
+                return;
+            }
             if (_weaponActionKind == 2 && _weaponActionTimer > 0f) return; // Cannot scope mid-bolt cycle!
+            _awpReleaseFireArmed = false;
             _ads = !_ads;
             SyncPerspectiveVisuals();
             ApplyCamera();
@@ -515,7 +590,9 @@ namespace OurWorld.World
             return L("ATEŞ", "FIRE");
         }
 
-        public string SecondaryButtonLabel() => TacticalWeaponCatalog.All[(int)Weapon].UsesScope ? L("DÜRBÜN", "SCOPE") : L("NİŞAN", "AIM");
+        public string SecondaryButtonLabel() => IsKnifeEquipped
+            ? L("AĞIR BIÇAK", "STAB")
+            : (TacticalWeaponCatalog.All[(int)Weapon].UsesScope ? L("DÜRBÜN", "SCOPE") : L("NİŞAN", "AIM"));
         public string ControlsHintKey() => "sports.shooting.controls";
         public SportHudMeterState GetHudMeterState() => default;
         public string HudText() => string.Empty;
@@ -557,7 +634,8 @@ namespace OurWorld.World
             _rewardPaid = false;
             LastReward = 0;
             LastEarnedCareerXp = 0;
-            HasArmor = HasHelmet = false;
+            HasArmor = HasHelmet = HasDefuseKit = false;
+            IsKnifeEquipped = false;
             for (int i = 0; i < _owned.Length; i++) _owned[i] = i == 0;
             // Give starter CS utility kit on Round 1 (1 HE, 1 Smoke, 1 Flash) so tactical play shines immediately!
             _grenades[(int)TacticalGrenadeType.He] = 1;
@@ -596,11 +674,32 @@ namespace OurWorld.World
 
             RoundNumber++;
             _roundKills = 0;
+            for (int i = 0; i < RoundKillHeadshots.Length; i++) RoundKillHeadshots[i] = false;
+            RoundDamageDealt = 0;
+            RoundHitsDealt = 0;
             ClearBots();
             ClearArenaUtilities();
             DestroyBomb();
 
+            // Authentic CS2 Halftime Side Swap at Round 7 (MR6): swap Attack/Defense sides & reset pistol economy!
+            bool isHalftimeSwap = RoundNumber == 7;
+            if (isHalftimeSwap)
+            {
+                Money = 1200;
+                _lossStreak = 0;
+                HasArmor = HasHelmet = HasDefuseKit = false;
+                for (int i = 0; i < _owned.Length; i++) _owned[i] = i == 0;
+                Weapon = TacticalWeaponId.Pistol9mm;
+                _grenades[(int)TacticalGrenadeType.He] = 1;
+                _grenades[(int)TacticalGrenadeType.Smoke] = 1;
+                _grenades[(int)TacticalGrenadeType.Flash] = 1;
+            }
+
             _dead = false;
+            IsKnifeEquipped = false;
+            _awpReleaseFireArmed = false;
+            _autoQuickScopeDelay = 0f;
+            _autoBurstCooldown = 0f;
             _spectateBot = null;
             _moveVel = Vector3.zero;
             _moveSpeedNow = 0f;
@@ -621,10 +720,16 @@ namespace OurWorld.World
             _clutchArmed = false;
             _clutchEnemyCount = 0;
             _redContactTimer = 0f;
+            _blueContactTimer = 0f;
             _defuseAlertCooldown = 0f;
             _playerPlanting = false;
             _playerPlantTimer = 0f;
+            _playerDefusing = false;
+            _playerDefuseTimer = 0f;
+            HasNearbyDroppedWeapon = false;
             RoundElapsedLive = 0f;
+            AnyBotDefusing = false;
+            BotDefuseProgress01 = 0f;
             AnyEnemyDefusing = false;
             EnemyDefuseProgress01 = 0f;
 
@@ -632,12 +737,17 @@ namespace OurWorld.World
             for (int i = 0; i < _mag.Length; i++) _mag[i] = TacticalWeaponCatalog.All[i].MagSize;
             EquipGuns(Weapon);
 
-            _player.TeleportTo(W(TacticalArenaMap.BlueSpawns[0]) + Vector3.up * 0.02f, transform.rotation);
+            Vector3[] blueSideSpawns = BlueIsAttacking ? TacticalArenaMap.BlueSpawns : TacticalArenaMap.RedSpawns;
+            Vector3[] redSideSpawns = BlueIsAttacking ? TacticalArenaMap.RedSpawns : TacticalArenaMap.BlueSpawns;
+            Quaternion blueRot = BlueIsAttacking ? transform.rotation : transform.rotation * Quaternion.Euler(0f, 180f, 0f);
+            Quaternion redRot = BlueIsAttacking ? transform.rotation * Quaternion.Euler(0f, 180f, 0f) : transform.rotation;
+
+            _player.TeleportTo(W(blueSideSpawns[0]) + Vector3.up * 0.02f, blueRot);
             _player.Humanoid?.SetLocomotion(0f, true, 0f);
             if (_cam != null)
             {
                 _cam.SetTarget(_player.transform, drivingMode: false, snapBehindTarget: true);
-                _cam.SetAimAngles(transform.eulerAngles.y, 1.0f);
+                _cam.SetAimAngles(blueRot.eulerAngles.y, 1.0f);
             }
             SyncPerspectiveVisuals();
             ApplyCamera();
@@ -646,19 +756,20 @@ namespace OurWorld.World
             _roster[0].Health = 100f;
             _roster[0].Weapon = Weapon;
 
-            bool botsHaveArmor = RoundNumber >= 2;
-            bool botsHaveHelmet = RoundNumber >= 3;
+            int halfRound = RoundNumber <= 6 ? RoundNumber : (RoundNumber - 6);
+            bool botsHaveArmor = halfRound >= 2;
+            bool botsHaveHelmet = halfRound >= 3;
 
             TacticalLaneRole[] allyRoles = { TacticalLaneRole.ALane, TacticalLaneRole.Mid, TacticalLaneRole.BLane };
             int carrierSlot = (RoundNumber % 2 == 1) ? 0 : 2; // Alternates Site A / Site B dedicated C4 carrier!
             for (int i = 0; i < 3; i++)
             {
-                TacticalWeaponId w = PickBotWeaponForRound(RoundNumber, i, isSniperSlot: i == 1);
+                TacticalWeaponId w = PickBotWeaponForRound(halfRound, i, isSniperSlot: i == 1);
                 string allyName = (1 + i < _roster.Count) ? _roster[1 + i].Name : AllyNames[i];
                 TacticalBot ally = TacticalBot.Spawn(
                     this, 1 + i, allyName, TacticalTeam.Blue, allyRoles[i],
-                    W(TacticalArenaMap.BlueSpawns[1 + i]), transform.rotation, w, botsHaveArmor, botsHaveHelmet);
-                ally.IsBombCarrier = (i == carrierSlot);
+                    W(blueSideSpawns[1 + i]), blueRot, w, botsHaveArmor, botsHaveHelmet);
+                ally.IsBombCarrier = BlueIsAttacking && (i == carrierSlot);
                 _bots.Add(ally);
                 _roster[1 + i].Alive = true;
                 _roster[1 + i].Health = 100f;
@@ -668,10 +779,11 @@ namespace OurWorld.World
             TacticalLaneRole[] enemyRoles = { TacticalLaneRole.ALane, TacticalLaneRole.Mid, TacticalLaneRole.BLane, TacticalLaneRole.Flank };
             for (int i = 0; i < 4; i++)
             {
-                TacticalWeaponId w = PickBotWeaponForRound(RoundNumber, i, isSniperSlot: i == 1);
+                TacticalWeaponId w = PickBotWeaponForRound(halfRound, i, isSniperSlot: i == 1);
                 TacticalBot enemy = TacticalBot.Spawn(
                     this, 4 + i, EnemyNames[i], TacticalTeam.Red, enemyRoles[i],
-                    W(TacticalArenaMap.RedSpawns[i]), transform.rotation * Quaternion.Euler(0f, 180f, 0f), w, botsHaveArmor, botsHaveHelmet);
+                    W(redSideSpawns[i]), redRot, w, botsHaveArmor, botsHaveHelmet);
+                enemy.IsBombCarrier = !BlueIsAttacking && (i == carrierSlot);
                 _bots.Add(enemy);
                 _roster[4 + i].Alive = true;
                 _roster[4 + i].Health = 100f;
@@ -679,9 +791,19 @@ namespace OurWorld.World
             }
 
             SetPhase(Phase.Buy, BuyTime);
-            Banner = RoundNumber == 1
-                ? L("TUR 1 · TABANCA & BOMBA TURU · Satın Al (B) / Başlat (Space)", "ROUND 1 · PISTOL & UTILITY · Buy (B) / Ready (Space)")
-                : L($"TUR {RoundNumber} · 4v4 Satın Alma (B) · V: FPS/TPS", $"ROUND {RoundNumber} · 4v4 Buy (B) · V: FPS/TPS");
+            string sideTag = BlueIsAttacking ? L("HÜCUM (T · C4 KUR)", "ATTACK (T · PLANT C4)") : L("SAVUNMA (CT · BÖLGE KORU)", "DEFENSE (CT · DEFEND SITES)");
+            if (isHalftimeSwap)
+            {
+                StreakBanner = L("🔄 DEVRE ARASI · TARAF DEĞİŞİMİ! (CT SAVUNMA)", "🔄 HALFTIME · SIDE SWAP! (CT DEFENSE)");
+                StreakBannerTimer = 4.2f;
+                Banner = L($"TUR {RoundNumber} · {sideTag} · Tabanca & İmha Kiti Al!", $"ROUND {RoundNumber} · {sideTag} · Pistol & Defuse Kit!");
+            }
+            else
+            {
+                Banner = RoundNumber == 1
+                    ? L($"TUR 1 · {sideTag} · Cephanelik (B)", $"ROUND 1 · {sideTag} · Buy Menu (B)")
+                    : L($"TUR {RoundNumber} · {sideTag} · Cephanelik (B)", $"ROUND {RoundNumber} · {sideTag} · Buy Menu (B)");
+            }
             _hud?.SetBuyMenu(true);
             GameFeelAudio.PlayRangeBuzzer();
         }
@@ -709,10 +831,15 @@ namespace OurWorld.World
         private void BeginLivePhase()
         {
             _hud?.SetBuyMenu(false);
-            Banner = L("4v4 BAŞLA! · G: HE · H: Sis · T: Flaş · F: C4", "4v4 LIVE! · G: HE · H: Smoke · T: Flash · F: C4");
+            Banner = BlueIsAttacking
+                ? L("HÜCUM BAŞLADI! · A veya B Bölgesine C4 Kur! (3: Karambit Bıçak)", "ATTACK LIVE! · Plant C4 at Site A or B! (3: Karambit Knife)")
+                : L("SAVUNMA BAŞLADI! · A ve B Bölgelerini Tut, C4 Kurulursa Çöz!", "DEFENSE LIVE! · Hold Sites A & B, Defuse if C4 Planted!");
             SetPhase(Phase.Live, LiveTime);
             GameFeelAudio.PlayRangeBuzzer();
-            AddRadioCallout(AllyNames[0], "A platformuna çıkıyorum, Mid'i kollayın!", "Pushing Site A platform, watch Mid!");
+            if (BlueIsAttacking)
+                AddRadioCallout(AllyNames[0], "A platformuna çıkıyorum, Mid'i kollayın!", "Pushing Site A platform, watch Mid!");
+            else
+                AddRadioCallout(AllyNames[0], "A ve B girişlerini tutuyoruz, Mid Kapı dikkat!", "Holding A & B entries, watch Mid Doors!");
         }
 
         private void SetPhase(Phase p, float time)
@@ -728,6 +855,7 @@ namespace OurWorld.World
             FastForwardSpectate = false;
             if (!MainMenuController.IsMenuActive && Time.timeScale > 1.05f) Time.timeScale = 1f;
             CancelPlayerPlant();
+            CancelPlayerDefuse();
 
             if (blueWon)
             {
@@ -753,7 +881,11 @@ namespace OurWorld.World
                 _lossStreak++;
             }
             Money = Mathf.Min(Money, 16000);
-            Banner = (blueWon ? L("MAVİ TİM KAZANDI!", "BLUE TEAM WINS!") : L("KIRMIZI TİM KAZANDI", "RED TEAM WINS")) + " · " + L(reasonTr, reasonEn);
+            string dmgSummary = RoundHitsDealt > 0
+                ? L($" · Hasar: {RoundDamageDealt} ({RoundHitsDealt} isabet)", $" · Dmg: {RoundDamageDealt} ({RoundHitsDealt} hits)")
+                : string.Empty;
+            Banner = (blueWon ? L("MAVİ TİM KAZANDI!", "BLUE TEAM WINS!") : L("KIRMIZI TİM KAZANDI", "RED TEAM WINS"))
+                + " · " + L(reasonTr, reasonEn) + dmgSummary;
             _ads = false;
             SyncPerspectiveVisuals();
             ApplyCamera();
@@ -822,7 +954,7 @@ namespace OurWorld.World
             _droppedWeapons.Clear();
         }
 
-        public void RegisterDroppedWeapon(GameObject gun, Vector3 botWorldPos, Quaternion botWorldRot)
+        public void RegisterDroppedWeapon(GameObject gun, Vector3 botWorldPos, Quaternion botWorldRot, TacticalWeaponId weaponId = TacticalWeaponId.Pistol9mm)
         {
             if (gun == null) return;
             gun.transform.SetParent(transform, true);
@@ -831,24 +963,42 @@ namespace OurWorld.World
             loc.y = floorY + 0.055f;
             gun.transform.position = transform.TransformPoint(loc);
             gun.transform.rotation = Quaternion.Euler(0f, botWorldRot.eulerAngles.y + 34f, 88f);
-            _droppedWeapons.Add((gun, 7.5f));
+            _droppedWeapons.Add((gun, weaponId, 55f));
         }
 
-        public void ReportRedContact(Vector3 worldPos)
+        public void ReportTeamContact(TacticalTeam defenderTeam, Vector3 worldPos)
         {
-            _redContactLocal = transform.InverseTransformPoint(worldPos);
-            _redContactTimer = 6.5f;
+            Vector3 loc = transform.InverseTransformPoint(worldPos);
+            if (defenderTeam == TacticalTeam.Red)
+            {
+                _redContactLocal = loc;
+                _redContactTimer = 6.5f;
+            }
+            else
+            {
+                _blueContactLocal = loc;
+                _blueContactTimer = 6.5f;
+            }
         }
 
-        public bool TryGetRecentRedContactLocal(out Vector3 contactLocal)
+        public void ReportRedContact(Vector3 worldPos) => ReportTeamContact(TacticalTeam.Red, worldPos);
+
+        public bool TryGetRecentTeamContactLocal(TacticalTeam defenderTeam, out Vector3 contactLocal)
         {
-            contactLocal = _redContactLocal;
-            return _redContactTimer > 0f;
+            if (defenderTeam == TacticalTeam.Red)
+            {
+                contactLocal = _redContactLocal;
+                return _redContactTimer > 0f;
+            }
+            contactLocal = _blueContactLocal;
+            return _blueContactTimer > 0f;
         }
+
+        public bool TryGetRecentRedContactLocal(out Vector3 contactLocal) => TryGetRecentTeamContactLocal(TacticalTeam.Red, out contactLocal);
 
         public void NotifyEnemyStartedDefusing(TacticalBot defuser)
         {
-            if (_defuseAlertCooldown > 0f || defuser == null) return;
+            if (_defuseAlertCooldown > 0f || defuser == null || defuser.Team != TacticalTeam.Red) return;
             for (int i = 0; i < _bots.Count; i++)
             {
                 TacticalBot b = _bots[i];
@@ -864,10 +1014,28 @@ namespace OurWorld.World
             }
         }
 
+        public TacticalWeaponId BestPrimaryOwned()
+        {
+            for (int i = _owned.Length - 1; i >= 1; i--) if (_owned[i]) return (TacticalWeaponId)i;
+            return TacticalWeaponId.Pistol9mm;
+        }
+
+        public bool HasPrimaryWeapon => BestPrimaryOwned() != TacticalWeaponId.Pistol9mm;
+
         private TacticalWeaponId BestOwned()
         {
             for (int i = _owned.Length - 1; i >= 0; i--) if (_owned[i]) return (TacticalWeaponId)i;
             return TacticalWeaponId.Pistol9mm;
+        }
+
+        public void BuyDefuseKit()
+        {
+            if (!CanBuy || BlueIsAttacking || HasDefuseKit) return;
+            if (Money < DefuseKitPrice) { DenyBuy(); return; }
+            Money -= DefuseKitPrice;
+            HasDefuseKit = true;
+            GameFeelAudio.PlayCoinChime();
+            HudRevision++;
         }
 
         // ================================================================ Buy & Utility Grenades
@@ -931,6 +1099,7 @@ namespace OurWorld.World
             if (_grenades[0] == 0 && Money >= TacticalWeaponCatalog.GrenadePrice[0]) BuyGrenade(TacticalGrenadeType.He);
             if (_grenades[1] == 0 && Money >= TacticalWeaponCatalog.GrenadePrice[1]) BuyGrenade(TacticalGrenadeType.Smoke);
             if (_grenades[2] == 0 && Money >= TacticalWeaponCatalog.GrenadePrice[2]) BuyGrenade(TacticalGrenadeType.Flash);
+            if (!BlueIsAttacking && !HasDefuseKit && Money >= DefuseKitPrice) BuyDefuseKit();
         }
 
         private void DenyBuy()
@@ -943,7 +1112,9 @@ namespace OurWorld.World
         public void SelectWeapon(TacticalWeaponId id)
         {
             if (!_owned[(int)id] || _dead) return;
-            if (Weapon == id && _tpsGun != null) return;
+            if (!IsKnifeEquipped && Weapon == id && _tpsGun != null) return;
+            IsKnifeEquipped = false;
+            _awpReleaseFireArmed = false;
             Weapon = id;
             _reloadTimer = 0f;
             _weaponActionKind = 0;
@@ -958,14 +1129,86 @@ namespace OurWorld.World
             HudRevision++;
         }
 
+        public void EquipPrimarySlot()
+        {
+            if (_dead) return;
+            TacticalWeaponId p = BestPrimaryOwned();
+            if (p != TacticalWeaponId.Pistol9mm) SelectWeapon(p);
+        }
+
+        public void EquipPistolSlot()
+        {
+            if (_dead) return;
+            SelectWeapon(TacticalWeaponId.Pistol9mm);
+        }
+
+        public void EquipKnifeSlot()
+        {
+            if (_dead || CurrentPhase == Phase.MatchOver) return;
+            if (IsKnifeEquipped) return;
+            IsKnifeEquipped = true;
+            _awpReleaseFireArmed = false;
+            _reloadTimer = 0f;
+            _weaponActionKind = 0;
+            _weaponActionTimer = 0f;
+            _pendingActionAudioClick = false;
+            _ads = false;
+            EquipKnifeVisuals();
+            SyncPerspectiveVisuals();
+            ApplyCamera();
+            GameFeelAudio.PlaySlideWhoosh();
+            HudRevision++;
+        }
+
+        public void PickupNearbyWeapon()
+        {
+            if (_dead || CurrentPhase != Phase.Live || _player == null) return;
+            Vector3 pPos = _player.transform.position;
+            int bestIdx = -1;
+            float bestSq = 2.45f * 2.45f;
+            for (int i = 0; i < _droppedWeapons.Count; i++)
+            {
+                var d = _droppedWeapons[i];
+                if (d.go == null || d.weaponId == TacticalWeaponId.Pistol9mm || _owned[(int)d.weaponId]) continue;
+                float sq = (d.go.transform.position - pPos).sqrMagnitude;
+                if (sq <= bestSq)
+                {
+                    bestSq = sq;
+                    bestIdx = i;
+                }
+            }
+            if (bestIdx < 0) return;
+
+            var pick = _droppedWeapons[bestIdx];
+            if (pick.go != null) Destroy(pick.go);
+            _droppedWeapons.RemoveAt(bestIdx);
+            int wi = (int)pick.weaponId;
+            _owned[wi] = true;
+            _mag[wi] = TacticalWeaponCatalog.All[wi].MagSize;
+            SelectWeapon(pick.weaponId);
+            string wName = LocalizationService.IsEnglish ? TacticalWeaponCatalog.All[wi].NameEn : TacticalWeaponCatalog.All[wi].NameTr;
+            Banner = L($"🔫 YERDEN SİLAH ALINDI: {wName}", $"🔫 PICKED UP: {wName}");
+            HudRevision++;
+        }
+
         public void CycleWeapon()
         {
             if (_dead) { CycleSpectateTarget(); return; }
+            if (IsKnifeEquipped)
+            {
+                SelectWeapon(BestOwned());
+                return;
+            }
             for (int k = 1; k <= _owned.Length; k++)
             {
                 int i = ((int)Weapon + k) % _owned.Length;
-                if (_owned[i]) { SelectWeapon((TacticalWeaponId)i); return; }
+                if (_owned[i] && (TacticalWeaponId)i != Weapon)
+                {
+                    SelectWeapon((TacticalWeaponId)i);
+                    return;
+                }
             }
+            EquipKnifeSlot();
         }
 
         public void ThrowGrenade(TacticalGrenadeType type)
@@ -979,6 +1222,7 @@ namespace OurWorld.World
             }
             _grenades[idx]--;
             CancelPlayerPlant();
+            CancelPlayerDefuse();
             _fpsViewmodel?.TriggerGrenadeThrow(type);
             Ray aim = _cam.GetAimRay();
             Vector3 origin = _player.transform.position + Vector3.up * (_crouching ? 1.15f : 1.55f) + aim.direction * 0.55f;
@@ -1067,11 +1311,17 @@ namespace OurWorld.World
                 return;
             }
 
-            // HE Frag Grenade detonation: wall-LOS blast + heavy camera trauma + smoke/shrapnel + ear pressure!
+            // HE Frag Grenade detonation: wall-LOS blast + CS2 Volumetric Smoke Dispersion + heavy camera trauma!
             GameFeelAudio.PlayBombExplosion();
             GameFeelAudio.SpawnBurst(worldPos + Vector3.up * 0.35f, new Color(1f, 0.52f, 0.12f), 22, 1.9f);
             GameFeelAudio.SpawnBurst(worldPos + Vector3.up * 0.85f, new Color(0.98f, 0.88f, 0.36f), 14, 1.4f);
             GameFeelAudio.SpawnBurst(worldPos + Vector3.up * 0.55f, new Color(0.26f, 0.25f, 0.24f), 12, 1.5f);
+            int clearedSmokes = TacticalSmokeCloud.DisperseFromExplosion(worldPos, 6.8f);
+            if (clearedSmokes > 0)
+            {
+                Banner = L("💨 HE PATLAMASI SİS BULUTUNU DAĞITTI!", "💨 HE BLAST DISPERSED THE SMOKE!");
+                HudRevision++;
+            }
             float pHeDist = _player != null ? Vector3.Distance(_player.transform.position, worldPos) : 99f;
             if (pHeDist < 17f)
             {
@@ -1114,14 +1364,33 @@ namespace OurWorld.World
 
         public void TogglePlayerPlant()
         {
-            if (_dead || CurrentPhase != Phase.Live || BombPlanted || string.IsNullOrEmpty(PlayerCurrentSite)) return;
+            if (_dead || CurrentPhase != Phase.Live || !BlueIsAttacking || BombPlanted || string.IsNullOrEmpty(PlayerCurrentSite)) return;
             if (_playerPlanting) { CancelPlayerPlant(); return; }
+            CancelPlayerDefuse();
             _playerPlanting = true;
             _playerPlantTimer = 0f;
             _ads = false;
+            _awpReleaseFireArmed = false;
             SyncPerspectiveVisuals();
             ApplyCamera();
             GameFeelAudio.PlayBombBeep(0.95f, 0.35f);
+            HudRevision++;
+        }
+
+        public void TogglePlayerDefuse()
+        {
+            if (_dead || CurrentPhase != Phase.Live || BlueIsAttacking || !BombPlanted) return;
+            if (_playerDefusing) { CancelPlayerDefuse(); return; }
+            if (!CanPlayerDefuseNow) return;
+            CancelPlayerPlant();
+            _playerDefusing = true;
+            _playerDefuseTimer = 0f;
+            _ads = false;
+            _awpReleaseFireArmed = false;
+            SyncPerspectiveVisuals();
+            ApplyCamera();
+            GameFeelAudio.PlayReloadClick(complete: false);
+            AddRadioCallout(L("SEN", "YOU"), "C4 çözüyorum, beni koruyun!", "Defusing C4, cover me!");
             HudRevision++;
         }
 
@@ -1133,20 +1402,33 @@ namespace OurWorld.World
             HudRevision++;
         }
 
-        public bool IsAnyRedBotDefusing(TacticalBot except = null)
+        private void CancelPlayerDefuse()
         {
+            if (!_playerDefusing) return;
+            _playerDefusing = false;
+            _playerDefuseTimer = 0f;
+            HudRevision++;
+        }
+
+        public bool IsAnyTeamDefusing(TacticalTeam team, TacticalBot except = null)
+        {
+            if (team == TacticalTeam.Blue && _playerDefusing) return true;
             for (int i = 0; i < _bots.Count; i++)
-                if (_bots[i] != null && _bots[i] != except && _bots[i].Team == TacticalTeam.Red && _bots[i].IsDefusing) return true;
+                if (_bots[i] != null && _bots[i] != except && _bots[i].Team == team && _bots[i].IsDefusing) return true;
             return false;
         }
 
-        public bool IsAnyBluePlanting(TacticalBot except = null)
+        public bool IsAnyRedBotDefusing(TacticalBot except = null) => IsAnyTeamDefusing(TacticalTeam.Red, except);
+
+        public bool IsAnyTeamPlanting(TacticalTeam team, TacticalBot except = null)
         {
-            if (_playerPlanting) return true;
+            if (team == TacticalTeam.Blue && _playerPlanting) return true;
             for (int i = 0; i < _bots.Count; i++)
-                if (_bots[i] != null && _bots[i] != except && _bots[i].Team == TacticalTeam.Blue && _bots[i].IsPlanting) return true;
+                if (_bots[i] != null && _bots[i] != except && _bots[i].Team == team && _bots[i].IsPlanting) return true;
             return false;
         }
+
+        public bool IsAnyBluePlanting(TacticalBot except = null) => IsAnyTeamPlanting(TacticalTeam.Blue, except);
 
         public void CompletePlant(string siteLabel, Vector3 worldPos, string planterName, bool byPlayer)
         {
@@ -1177,10 +1459,29 @@ namespace OurWorld.World
 
         public void CompleteBotDefuse(TacticalBot defuser)
         {
-            if (!BombPlanted || CurrentPhase != Phase.Live) return;
+            if (!BombPlanted || CurrentPhase != Phase.Live || defuser == null) return;
+            bool blueDefused = defuser.Team == TacticalTeam.Blue;
             DestroyBomb();
-            AddFeed(L($"[C4] {defuser.DisplayName} bombayı çözdü!", $"[C4] {defuser.DisplayName} defused C4!"));
-            EndRound(false, $"C4 çözüldü ({defuser.DisplayName})", $"Bomb defused ({defuser.DisplayName})");
+            AddFeed(L($"[C4 🔧] {defuser.DisplayName} bombayı çözdü!", $"[C4 🔧] {defuser.DisplayName} defused C4!"));
+            EndRound(blueDefused, $"C4 çözüldü ({defuser.DisplayName})", $"Bomb defused ({defuser.DisplayName})");
+        }
+
+        private void CompletePlayerDefuse()
+        {
+            if (!BombPlanted || CurrentPhase != Phase.Live) return;
+            bool clutchTime = BombTimer < 2.2f;
+            _playerDefusing = false;
+            _playerDefuseTimer = 0f;
+            Money = Mathf.Min(16000, Money + 300);
+            GameFeelAudio.PlayCoinChime();
+            DestroyBomb();
+            AddFeed(L($"[C4 🔧] {L("SEN", "YOU")} bombayı çözdün!", $"[C4 🔧] {L("SEN", "YOU")} defused C4!"));
+            if (clutchTime)
+            {
+                StreakBanner = L("⚡ SON SANİYE C4 İMHASI! (+₺300)", "⚡ LAST-SECOND NINJA DEFUSE! (+₺300)");
+                StreakBannerTimer = 3.6f;
+            }
+            EndRound(true, "C4 imha edildi (SEN)!", "Bomb defused (YOU)!");
         }
 
         private void SpawnBombVisual(Vector3 worldPos)
@@ -1232,15 +1533,24 @@ namespace OurWorld.World
                 _bombLedRenderer.sharedMaterial = _bombLedOffMat;
             }
 
+            AnyBotDefusing = false;
+            BotDefuserIsBlue = false;
+            BotDefuseProgress01 = 0f;
             AnyEnemyDefusing = false;
             EnemyDefuseProgress01 = 0f;
             for (int i = 0; i < _bots.Count; i++)
             {
                 TacticalBot b = _bots[i];
-                if (b != null && b.Team == TacticalTeam.Red && b.IsDefusing)
+                if (b != null && b.IsDefusing)
                 {
-                    AnyEnemyDefusing = true;
-                    EnemyDefuseProgress01 = b.ObjectiveProgress01;
+                    AnyBotDefusing = true;
+                    BotDefuserIsBlue = b.Team == TacticalTeam.Blue;
+                    BotDefuseProgress01 = b.ObjectiveProgress01;
+                    if (b.Team == TacticalTeam.Red)
+                    {
+                        AnyEnemyDefusing = true;
+                        EnemyDefuseProgress01 = b.ObjectiveProgress01;
+                    }
                     break;
                 }
             }
@@ -1290,7 +1600,7 @@ namespace OurWorld.World
 
                 if (CurrentPhase == Phase.Live)
                 {
-                    EndRound(true, "C4 patladı!", "C4 detonated!");
+                    EndRound(BlueIsAttacking, "C4 patladı!", "C4 detonated!");
                 }
             }
         }
@@ -1349,7 +1659,10 @@ namespace OurWorld.World
             UpdateTracers(dt);
             UpdateDroppedWeapons(dt);
             if (_redContactTimer > 0f) _redContactTimer -= dt;
+            if (_blueContactTimer > 0f) _blueContactTimer -= dt;
             if (_defuseAlertCooldown > 0f) _defuseAlertCooldown -= dt;
+            if (_autoQuickScopeDelay > 0f) _autoQuickScopeDelay = Mathf.Max(0f, _autoQuickScopeDelay - dt);
+            if (_autoBurstCooldown > 0f) _autoBurstCooldown = Mathf.Max(0f, _autoBurstCooldown - dt);
             if (_tpsFlashTimer > 0f) { _tpsFlashTimer -= dt; if (_tpsFlashTimer <= 0f && _tpsFlash != null) _tpsFlash.SetActive(false); }
             if (_fireCooldown > 0f) _fireCooldown -= dt;
             if (_weaponActionTimer > 0f)
@@ -1445,10 +1758,11 @@ namespace OurWorld.World
                         Vector3 loc = PlayerLocalPos;
                         PlayerCurrentSite = TacticalArenaMap.GetBombsiteAtLocal(loc);
                         PlayerZoneCallout = TacticalArenaMap.GetZoneCallout(loc, LocalizationService.IsEnglish);
+                        UpdateNearbyDroppedWeaponPrompt();
 
                         if (_playerPlanting)
                         {
-                            if (string.IsNullOrEmpty(PlayerCurrentSite) || _moveSpeedNow > 1.3f || BombPlanted)
+                            if (!BlueIsAttacking || string.IsNullOrEmpty(PlayerCurrentSite) || _moveSpeedNow > 1.3f || BombPlanted)
                             {
                                 CancelPlayerPlant();
                             }
@@ -1461,21 +1775,41 @@ namespace OurWorld.World
                                 }
                             }
                         }
+                        else if (_playerDefusing)
+                        {
+                            if (BlueIsAttacking || !BombPlanted || _moveSpeedNow > 1.35f
+                                || (_player.transform.position - BombWorldPos).sqrMagnitude > 2.85f * 2.85f)
+                            {
+                                CancelPlayerDefuse();
+                            }
+                            else
+                            {
+                                _playerDefuseTimer += dt;
+                                if (_playerDefuseTimer >= PlayerDefuseDuration)
+                                {
+                                    CompletePlayerDefuse();
+                                }
+                            }
+                        }
                         else
                         {
                             bool buyOpen = _hud != null && _hud.BuyMenuOpen;
                             InputHub input = InputHub.Instance;
                             bool heldFire = _touchFireHeld || (input != null && input.AttackHeld);
-                            bool autoFire = AutoFireEnabled && CrosshairOnEnemy && !buyOpen;
-                            if (!buyOpen && (heldFire || autoFire))
+                            if (!buyOpen && heldFire)
                             {
-                                TryFire();
+                                if (!_awpReleaseFireArmed) TryFire();
+                            }
+                            else if (!buyOpen && AutoFireEnabled && CrosshairOnEnemy)
+                            {
+                                TrySmartAutoFire();
                             }
                         }
                     }
                     else
                     {
                         PlayerCurrentSite = null;
+                        HasNearbyDroppedWeapon = false;
                         if (_spectateBot == null || !_spectateBot.Alive) CycleSpectateTarget();
                     }
 
@@ -1488,20 +1822,20 @@ namespace OurWorld.World
                         _clutchArmed = true;
                         _clutchEnemyCount = redAlive;
                     }
-                    if (redAlive == 0)
+                    if (redAlive == 0 && (BlueIsAttacking || !BombPlanted))
                     {
                         EndRound(true, "Tüm Kırmızı ekip etkisiz!", "All Red enemies eliminated!");
                     }
-                    else if (blueAlive == 0 && !BombPlanted)
+                    else if (blueAlive == 0 && (!BlueIsAttacking || !BombPlanted))
                     {
                         EndRound(false, "Mavi ekip etkisiz kaldı", "Blue team eliminated");
                     }
                     else if (!BombPlanted && PhaseTimer <= 0f)
                     {
-                        bool blueWinsTime = blueAlive > redAlive;
+                        bool blueWinsTime = !BlueIsAttacking;
                         EndRound(blueWinsTime,
-                            blueWinsTime ? "Süre bitti · Mavi üstün" : "Süre doldu",
-                            blueWinsTime ? "Time up · Blue advantage" : "Time ran out");
+                            blueWinsTime ? "Süre doldu · Bölge başarıyla korundu!" : "Süre doldu · C4 kurulamadı",
+                            blueWinsTime ? "Time expired · Sites defended!" : "Time expired · C4 not planted");
                     }
                     break;
 
@@ -1525,6 +1859,61 @@ namespace OurWorld.World
             }
 
             MarkHudDirtyIfChanged();
+        }
+
+        private void UpdateNearbyDroppedWeaponPrompt()
+        {
+            HasNearbyDroppedWeapon = false;
+            if (_player == null || _droppedWeapons.Count == 0) return;
+            Vector3 pPos = _player.transform.position;
+            float bestSq = 2.45f * 2.45f;
+            for (int i = 0; i < _droppedWeapons.Count; i++)
+            {
+                var d = _droppedWeapons[i];
+                if (d.go == null || d.weaponId == TacticalWeaponId.Pistol9mm || _owned[(int)d.weaponId]) continue;
+                float sq = (d.go.transform.position - pPos).sqrMagnitude;
+                if (sq <= bestSq)
+                {
+                    bestSq = sq;
+                    HasNearbyDroppedWeapon = true;
+                    NearbyDroppedWeaponId = d.weaponId;
+                }
+            }
+        }
+
+        private void TrySmartAutoFire()
+        {
+            if (_autoBurstCooldown > 0f) return;
+            if (IsKnifeEquipped)
+            {
+                if (_crosshairEnemyDist <= 2.25f) TryFire();
+                return;
+            }
+            TacticalWeaponDef def = TacticalWeaponCatalog.All[(int)Weapon];
+            if (Weapon == TacticalWeaponId.SniperAwp)
+            {
+                if (!_ads)
+                {
+                    if (_weaponActionTimer <= 0f && _reloadTimer <= 0f && _fireCooldown <= 0f && _mag[(int)Weapon] > 0)
+                    {
+                        _ads = true;
+                        _autoQuickScopeDelay = 0.15f;
+                        SyncPerspectiveVisuals();
+                        ApplyCamera();
+                        HudRevision++;
+                    }
+                    return;
+                }
+                if (_autoQuickScopeDelay > 0f) return;
+                TryFire();
+                return;
+            }
+            if (def.IsFullAuto && _crosshairEnemyDist > 21f && _sprayShotCount >= 4)
+            {
+                _autoBurstCooldown = 0.18f;
+                return;
+            }
+            TryFire();
         }
 
         private void UpdateDroppedWeapons(float dt)
@@ -1557,9 +1946,13 @@ namespace OurWorld.World
                 h = h * 31 + Mathf.CeilToInt(Mathf.Max(0f, Health));
                 h = h * 31 + Money;
                 h = h * 31 + (int)Weapon;
+                h = h * 31 + (IsKnifeEquipped ? 1 : 0);
+                h = h * 31 + (HasDefuseKit ? 1 : 0);
+                h = h * 31 + SensPreset;
+                h = h * 31 + _roundKills;
                 h = h * 31 + Ammo;
                 h = h * 31 + (IsReloading ? 1 : 0);
-                h = h * 31 + (_ads ? 1 : 0);
+                h = h * 31 + (IsAds ? 1 : 0);
                 h = h * 31 + (_crouching ? 1 : 0);
                 h = h * 31 + (IsFirstPerson ? 1 : 0);
                 h = h * 31 + (AutoFireEnabled ? 1 : 0);
@@ -1570,7 +1963,10 @@ namespace OurWorld.World
                 h = h * 31 + RedAliveCount;
                 h = h * 31 + _grenades[0] + (_grenades[1] << 2) + (_grenades[2] << 4);
                 h = h * 31 + (_playerPlanting ? Mathf.RoundToInt(PlayerPlantProgress01 * 24f) : -1);
-                h = h * 31 + (AnyEnemyDefusing ? Mathf.RoundToInt(EnemyDefuseProgress01 * 24f) : -1);
+                h = h * 31 + (_playerDefusing ? Mathf.RoundToInt(PlayerDefuseProgress01 * 24f) : -1);
+                h = h * 31 + (CanPlayerDefuseNow ? 1 : 0);
+                h = h * 31 + (AnyBotDefusing ? Mathf.RoundToInt(BotDefuseProgress01 * 24f) : -1);
+                h = h * 31 + (HasNearbyDroppedWeapon ? ((int)NearbyDroppedWeaponId + 1) : 0);
                 h = h * 31 + (PlayerCurrentSite != null ? PlayerCurrentSite.GetHashCode() : 0);
                 h = h * 31 + (PlayerZoneCallout != null ? PlayerZoneCallout.GetHashCode() : 0);
                 h = h * 31 + (Banner != null ? Banner.GetHashCode() : 0);
@@ -1605,19 +2001,32 @@ namespace OurWorld.World
                 if (kb.gKey.wasPressedThisFrame) ThrowGrenade(TacticalGrenadeType.He);
                 if (kb.hKey.wasPressedThisFrame) ThrowGrenade(TacticalGrenadeType.Smoke);
                 if (kb.tKey.wasPressedThisFrame) ThrowGrenade(TacticalGrenadeType.Flash);
+                if (kb.eKey.wasPressedThisFrame && CurrentPhase == Phase.Live && !_dead)
+                {
+                    if (CanPlayerDefuseNow || _playerDefusing) TogglePlayerDefuse();
+                    else if (HasNearbyDroppedWeapon) PickupNearbyWeapon();
+                }
                 if (kb.fKey.wasPressedThisFrame && CurrentPhase == Phase.Live && !_dead)
                 {
-                    if (!BombPlanted && !string.IsNullOrEmpty(PlayerCurrentSite)) TogglePlayerPlant();
+                    if (CanPlayerDefuseNow || _playerDefusing) TogglePlayerDefuse();
+                    else if (BlueIsAttacking && !BombPlanted && !string.IsNullOrEmpty(PlayerCurrentSite)) TogglePlayerPlant();
                     else TriggerWeaponInspect();
                 }
                 if (_hud != null) _hud.SetScoreboardHeld(kb.tabKey.isPressed);
+
+                if (kb.digit3Key.wasPressedThisFrame && !(CanBuy && _hud != null && _hud.BuyMenuOpen))
+                {
+                    EquipKnifeSlot();
+                }
 
                 Key[] digits = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6 };
                 for (int i = 0; i < digits.Length; i++)
                 {
                     if (!kb[digits[i]].wasPressedThisFrame) continue;
                     if (CanBuy && _hud != null && _hud.BuyMenuOpen) BuyWeapon(i);
-                    else SelectWeapon((TacticalWeaponId)i);
+                    else if (i == 0) EquipPistolSlot();
+                    else if (i == 1 && HasPrimaryWeapon) EquipPrimarySlot();
+                    else if (i != 2) SelectWeapon((TacticalWeaponId)i);
                 }
             }
             if (mouse != null && mouse.rightButton.wasPressedThisFrame) TriggerSecondaryAction();
@@ -1634,8 +2043,8 @@ namespace OurWorld.World
             bool sprintHeld = ((input != null && input.SprintHeld) || autoMobileSprint) && !_ads && !_crouching && !_playerPlanting;
             bool isSprinting = sprintHeld && hasInput && mv.y > -0.15f;
 
-            float wMult = TacticalWeaponCatalog.All[(int)Weapon].MoveSpeedMult;
-            float maxSpeed = (_crouching ? 2.4f : (_ads ? 2.9f : (isSprinting ? 6.8f : 4.9f))) * wMult;
+            float wMult = IsKnifeEquipped ? 1.16f : TacticalWeaponCatalog.All[(int)Weapon].MoveSpeedMult;
+            float maxSpeed = (_crouching ? 2.4f : (IsAds ? 2.9f : (isSprinting ? 6.8f : 4.9f))) * wMult;
 
             Vector3 fwd = _cam != null ? _cam.FlatForward : _player.transform.forward;
             Vector3 right = _cam != null ? _cam.FlatRight : _player.transform.right;
@@ -1790,14 +2199,15 @@ namespace OurWorld.World
         {
             if (_cam == null || _dead) return;
             TacticalWeaponDef def = TacticalWeaponCatalog.All[(int)Weapon];
-            bool ads = _ads && CurrentPhase == Phase.Live;
-            bool sniperScope = ads && def.UsesScope;
+            bool ads = IsAds && CurrentPhase == Phase.Live;
+            bool sniperScope = ads && !IsKnifeEquipped && def.UsesScope;
             float eyeY = Mathf.Lerp(1.60f, 1.12f, _crouchEyeBlend);
+            float userSens = TouchSensitivityMultiplier;
 
             if (IsFirstPerson || sniperScope)
             {
-                float fov = sniperScope ? def.AdsFov : (ads ? def.AdsFov : (_wasSprintingVisual ? 72f : 66f));
-                float baseSens = ads ? def.AdsSensScale : 0.88f;
+                float fov = sniperScope ? def.AdsFov : (ads ? def.AdsFov : (_wasSprintingVisual ? 73f : 68f));
+                float baseSens = (ads ? def.AdsSensScale : 0.88f) * userSens;
                 // Gentle sticky aim slowdown when crosshair rests on an enemy so touch aiming feels locked-in!
                 float sens = CrosshairOnEnemy ? baseSens * 0.58f : baseSens;
                 _cam.SetAimCameraOverride(true, new Vector3(0f, eyeY, 0f), 0.02f, fov, sens,
@@ -1808,7 +2218,7 @@ namespace OurWorld.World
                 float fov = ads ? def.AdsFov + 5f : (_wasSprintingVisual ? 65f : 60f);
                 float dist = ads ? 1.15f : 2.35f;
                 Vector3 shoulder = new Vector3(ads ? 0.42f : 0.56f, eyeY - 0.04f, 0f);
-                float baseSens = ads ? Mathf.Max(0.26f, def.AdsSensScale + 0.08f) : 0.85f;
+                float baseSens = (ads ? Mathf.Max(0.26f, def.AdsSensScale + 0.08f) : 0.85f) * userSens;
                 float sens = CrosshairOnEnemy ? baseSens * 0.58f : baseSens;
                 _cam.SetAimCameraOverride(true, shoulder, dist, fov, sens,
                     minPitch: -45f, maxPitch: 45f, yawCenterDeg: 0f, yawMaxHalfArcDeg: 180f);
@@ -1857,10 +2267,37 @@ namespace OurWorld.World
             SyncPerspectiveVisuals();
         }
 
+        private void EquipKnifeVisuals()
+        {
+            DestroyGuns();
+            WeaponSpec baseSpec = LiveShootingRange.Weapons[(int)ShootingWeaponId.Pistol9mm];
+            _tpsGun = TacticalWeaponCatalog.BuildTacticalKnifeModel(transform, 1.15f);
+            if (_player != null && _player.Humanoid != null && _tpsGun != null)
+            {
+                _player.Humanoid.ActiveWeaponTransform = _tpsGun.transform;
+                _player.Humanoid.ActiveWeaponGripOffset = baseSpec.GripLocalOffset;
+                _player.Humanoid.ActiveWeaponGripEuler = baseSpec.GripLocalEuler;
+                _player.Humanoid.WeaponForegripForward = 0f;
+            }
+            Camera fpsCam = Camera.main ?? (_cam != null ? _cam.GetComponentInChildren<Camera>(true) : null);
+            if (fpsCam != null && fpsCam.nearClipPlane > 0.05f)
+            {
+                if (!_hasSavedNearClip) { _savedNearClip = fpsCam.nearClipPlane; _hasSavedNearClip = true; }
+                fpsCam.nearClipPlane = 0.03f;
+            }
+            if (_fpsViewmodel != null && fpsCam != null)
+            {
+                _fpsViewmodel.EquipKnife(fpsCam.transform);
+                _fpsViewmodel.UpdateViewmodel(0.016f, 0f, false, false, 0f, Vector2.zero);
+            }
+            SyncPerspectiveVisuals();
+        }
+
         public void RefreshPlayerWeaponSkinLive()
         {
             if (_player == null || CurrentPhase == Phase.Idle) return;
-            EquipGuns(Weapon);
+            if (IsKnifeEquipped) EquipKnifeVisuals();
+            else EquipGuns(Weapon);
             HudRevision++;
         }
 
@@ -1901,7 +2338,7 @@ namespace OurWorld.World
 
         public void StartReload()
         {
-            if (_dead || _reloadTimer > 0f || CurrentPhase == Phase.MatchOver) return;
+            if (_dead || IsKnifeEquipped || _reloadTimer > 0f || CurrentPhase == Phase.MatchOver) return;
             if (_mag[(int)Weapon] >= MaxAmmo) return;
             TacticalWeaponDef def = TacticalWeaponCatalog.All[(int)Weapon];
             _reloadDuration = def.ReloadTime;
@@ -1925,6 +2362,7 @@ namespace OurWorld.World
         private void UpdateCrosshairEnemyCheck()
         {
             CrosshairOnEnemy = false;
+            _crosshairEnemyDist = 99f;
             if (_cam == null || _bots.Count == 0) return;
             Ray aim = _cam.GetAimRay();
             float skip = IsFirstPerson ? 0.15f : 1.5f;
@@ -1935,6 +2373,7 @@ namespace OurWorld.World
                     !TacticalSmokeCloud.BlocksLineOfSight(aim.origin, b.ChestWorld))
                 {
                     CrosshairOnEnemy = true;
+                    _crosshairEnemyDist = hit.distance;
                 }
             }
             // Responsive mobile target cone (2.4 deg) + live sticky-aim camera sync
@@ -1952,6 +2391,7 @@ namespace OurWorld.World
                         !TacticalSmokeCloud.BlocksLineOfSight(aim.origin, b.ChestWorld))
                     {
                         CrosshairOnEnemy = true;
+                        _crosshairEnemyDist = dist;
                         break;
                     }
                 }
@@ -2081,9 +2521,54 @@ namespace OurWorld.World
             }
         }
 
+        private void TryKnifeAttack(bool heavyStab)
+        {
+            if (_dead || _fireCooldown > 0f || _cam == null) return;
+            _fireCooldown = heavyStab ? 0.62f : 0.34f;
+            _recoil01 = 0.65f;
+            _timeSinceLastShot = 0f;
+            _fpsViewmodel?.TriggerKnifeSlash(heavyStab);
+            GameFeelAudio.PlaySlideWhoosh();
+
+            Ray aim = _cam.GetAimRay();
+            TacticalBot bestBot = null;
+            float bestDist = 2.45f;
+            for (int i = 0; i < _bots.Count; i++)
+            {
+                TacticalBot b = _bots[i];
+                if (b == null || !b.Alive || b.Team == TacticalTeam.Blue) continue;
+                Vector3 to = b.ChestWorld - aim.origin;
+                float d = to.magnitude;
+                if (d > bestDist) continue;
+                if (d > 0.7f && Vector3.Dot(aim.direction, to / d) < 0.62f) continue;
+                if (!HasClearExplosionLine(aim.origin, b.ChestWorld)) continue;
+                bestDist = d;
+                bestBot = b;
+            }
+
+            if (bestBot != null)
+            {
+                bool backstab = Vector3.Dot(bestBot.transform.forward, aim.direction) > 0.32f;
+                float dmg = heavyStab ? (backstab ? 155f : 76f) : (backstab ? 92f : 52f);
+                RoundDamageDealt += Mathf.RoundToInt(dmg);
+                RoundHitsDealt++;
+                _hud?.ShowHitmarker(backstab);
+                if (backstab) GameFeelAudio.PlaySteelPlatePing(3);
+                else GameFeelAudio.PlayBulletImpactPaper(false);
+                GameFeelAudio.SpawnBurst(bestBot.ChestWorld, new Color(0.92f, 0.16f, 0.14f), 8, 0.28f);
+                _cam?.AddShake(heavyStab ? 0.09f : 0.05f, 0.08f);
+                bestBot.TakeDamage(dmg, backstab, _player.transform.position, attackerBot: null, fromPlayer: true);
+            }
+        }
+
         private void TryFire()
         {
             if (_dead || _fireCooldown > 0f || _reloadTimer > 0f || _weaponActionTimer > 0f || _cam == null) return;
+            if (IsKnifeEquipped)
+            {
+                TryKnifeAttack(heavyStab: false);
+                return;
+            }
             int wi = (int)Weapon;
             if (_mag[wi] <= 0)
             {
@@ -2212,6 +2697,8 @@ namespace OurWorld.World
                         if (d > 26f && !def.UsesScope) dmg *= Mathf.Max(0.58f, 1f - (d - 26f) * 0.0055f);
                         anyHit = true;
                         anyHead |= head;
+                        RoundDamageDealt += Mathf.RoundToInt(dmg * (head ? 2.2f : 0.75f));
+                        RoundHitsDealt++;
                         bot.MarkSpotted(2.5f);
                         bot.TakeDamage(dmg, head, _player.transform.position, attackerBot: null, fromPlayer: true);
                         if (head)
@@ -2332,6 +2819,7 @@ namespace OurWorld.World
             lr.SetPosition(1, b);
             lr.gameObject.SetActive(true);
             _tracerTimers[idx] = 0.072f;
+            TacticalSmokeCloud.PunchBulletRay(a, b);
         }
 
         private void UpdateTracers(float dt)
@@ -2437,7 +2925,9 @@ namespace OurWorld.World
                 if (headshot) _roster[from.RosterIndex].Headshots++;
             }
 
-            HasArmor = HasHelmet = false;
+            HasArmor = HasHelmet = HasDefuseKit = false;
+            IsKnifeEquipped = false;
+            _awpReleaseFireArmed = false;
             for (int i = 1; i < _owned.Length; i++) _owned[i] = false;
             Weapon = TacticalWeaponId.Pistol9mm;
             _moveVel = Vector3.zero;
@@ -2492,14 +2982,14 @@ namespace OurWorld.World
                 _roster[vIdx].Deaths++;
             }
 
-            // If the designated Blue C4 carrier falls before planting, hand off C4 duty to a surviving Blue bot!
-            if (victim.Team == TacticalTeam.Blue && victim.IsBombCarrier && !BombPlanted)
+            // If the designated C4 carrier falls before planting, hand off C4 duty to a surviving attacker bot!
+            if (IsTeamAttacking(victim.Team) && victim.IsBombCarrier && !BombPlanted)
             {
                 victim.IsBombCarrier = false;
                 for (int i = 0; i < _bots.Count; i++)
                 {
                     TacticalBot b = _bots[i];
-                    if (b != null && b != victim && b.Alive && b.Team == TacticalTeam.Blue)
+                    if (b != null && b != victim && b.Alive && b.Team == victim.Team)
                     {
                         b.IsBombCarrier = true;
                         break;
@@ -2512,8 +3002,14 @@ namespace OurWorld.World
             if (fromPlayer)
             {
                 Kills++;
+                if (_roundKills >= 0 && _roundKills < RoundKillHeadshots.Length)
+                {
+                    RoundKillHeadshots[_roundKills] = headshot;
+                }
                 _roundKills++;
-                Money = Mathf.Min(16000, Money + 300 + (headshot ? 100 : 0));
+                bool knifeKill = !isExplosive && IsKnifeEquipped;
+                int killCash = knifeKill ? 1500 : (300 + (headshot ? 100 : 0));
+                Money = Mathf.Min(16000, Money + killCash);
                 if (headshot) Headshots++;
                 if (_roster.Count > 0)
                 {
@@ -2522,7 +3018,7 @@ namespace OurWorld.World
                 }
                 string wTag = isExplosive
                     ? "HE 💥"
-                    : (TacticalWeaponCatalog.GetShortKillTag(Weapon) + (headshot ? " 🎯" : string.Empty));
+                    : (knifeKill ? "KARAMBİT 🔪" : (TacticalWeaponCatalog.GetShortKillTag(Weapon) + (headshot ? " 🎯" : string.Empty)));
                 AddFeed($"<color=#5CC8FF>{L("SEN", "YOU")}</color> <color=#D6E2F0>[{wTag}]</color> <color={vCol}>{victim.DisplayName}</color>");
 
                 // CS:GO Kill Streak Callouts!

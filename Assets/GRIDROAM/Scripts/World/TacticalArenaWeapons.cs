@@ -391,9 +391,13 @@ namespace OurWorld.World
             {
                 Renderer r = rends[i];
                 if (r == null) continue;
-                // Never tint the gloved FPS tactical hands!
-                if (r.transform.parent != null && (r.transform.parent.name.Contains("HandRig") || r.gameObject.name.Contains("Sleeve") || r.gameObject.name.Contains("Palm") || r.gameObject.name.Contains("Glove")))
-                    continue;
+                // Never tint the gloved FPS tactical hands or tactical watch!
+                bool underHands = false;
+                for (Transform p = r.transform; p != null && p != gun.transform; p = p.parent)
+                {
+                    if (p.name.Contains("FPS_TacticalHands") || p.name.Contains("HandRig")) { underHands = true; break; }
+                }
+                if (underHands) continue;
                 string n = r.gameObject.name;
                 bool isAccent = n.IndexOf("Optic", System.StringComparison.OrdinalIgnoreCase) >= 0
                                 || n.IndexOf("Scope", System.StringComparison.OrdinalIgnoreCase) >= 0
@@ -419,6 +423,46 @@ namespace OurWorld.World
                 }
                 r.materials = mats;
             }
+        }
+
+        public static GameObject BuildTacticalKnifeModel(Transform parent, float scale = 1f)
+        {
+            GameObject root = new GameObject("OW_Weapon_KarambitKnife");
+            root.transform.SetParent(parent, false);
+            root.transform.localScale = Vector3.one * scale;
+
+            Material gripMat = TacticalArenaMap.TexMat("MAT_KnifeGrip", new Color(0.11f, 0.12f, 0.14f), "metal_brushed", new Vector2(2f, 2f), 0.34f, 0.25f);
+            Material ringMat = TacticalArenaMap.TexMat("MAT_KnifeRing", new Color(0.18f, 0.20f, 0.24f), "metal_brushed", new Vector2(1f, 1f), 0.68f, 0.85f);
+            Material bladeDark = TacticalArenaMap.TexMat("MAT_KnifeSpine", new Color(0.16f, 0.19f, 0.24f), "metal_brushed", new Vector2(2f, 1f), 0.74f, 0.90f);
+            Material bladeEdge = TacticalArenaMap.TexMat("MAT_KnifeEdge", new Color(0.82f, 0.87f, 0.93f), "metal_brushed", new Vector2(2f, 1f), 0.92f, 0.96f);
+            Material accentRed = TacticalArenaMap.EmissiveMat(new Color(0.92f, 0.18f, 0.16f), new Color(1.4f, 0.22f, 0.18f));
+
+            void Part(string nm, PrimitiveType pt, Vector3 pos, Vector3 rot, Vector3 sc, Material m)
+            {
+                GameObject g = GameObject.CreatePrimitive(pt);
+                g.name = nm;
+                Object.Destroy(g.GetComponent<Collider>());
+                g.transform.SetParent(root.transform, false);
+                g.transform.localPosition = pos;
+                g.transform.localRotation = Quaternion.Euler(rot);
+                g.transform.localScale = sc;
+                Renderer rr = g.GetComponent<Renderer>();
+                if (rr != null) { rr.sharedMaterial = m; rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            }
+
+            // CS2 Karambit / Tactical Combat Knife silhouette: finger ring, ergonomic curved grip, blood-groove spine & razor bevel!
+            Part("Optic_RingOuter", PrimitiveType.Cylinder, new Vector3(0f, -0.068f, -0.048f), new Vector3(0f, 0f, 90f), new Vector3(0.036f, 0.006f, 0.036f), ringMat);
+            Part("GripCore", PrimitiveType.Cube, new Vector3(0f, -0.012f, -0.018f), new Vector3(-14f, 0f, 0f), new Vector3(0.018f, 0.095f, 0.028f), gripMat);
+            Part("Mag_GripRib1", PrimitiveType.Cube, new Vector3(0f, -0.025f, -0.014f), new Vector3(-14f, 0f, 0f), new Vector3(0.021f, 0.012f, 0.031f), accentRed);
+            Part("GuardBolster", PrimitiveType.Cube, new Vector3(0f, 0.036f, 0.004f), new Vector3(-18f, 0f, 0f), new Vector3(0.022f, 0.016f, 0.040f), ringMat);
+            // Curved 2-segment Karambit claw blade + polished silver bevel edge
+            Part("BladeBase", PrimitiveType.Cube, new Vector3(0f, 0.085f, 0.028f), new Vector3(-26f, 0f, 0f), new Vector3(0.006f, 0.096f, 0.030f), bladeDark);
+            Part("Optic_BladeEdge1", PrimitiveType.Cube, new Vector3(0f, 0.084f, 0.039f), new Vector3(-26f, 0f, 0f), new Vector3(0.0035f, 0.094f, 0.010f), bladeEdge);
+            Part("BladeTip", PrimitiveType.Cube, new Vector3(0f, 0.146f, 0.072f), new Vector3(-46f, 0f, 0f), new Vector3(0.005f, 0.072f, 0.022f), bladeDark);
+            Part("Laser_TipEdge", PrimitiveType.Cube, new Vector3(0f, 0.144f, 0.080f), new Vector3(-46f, 0f, 0f), new Vector3(0.003f, 0.070f, 0.009f), bladeEdge);
+
+            ApplyEquippedPlayerSkin(root);
+            return root;
         }
     }
 
@@ -447,6 +491,11 @@ namespace OurWorld.World
         private GameObject _throwGrenadeProp;
         private MeshRenderer _throwGrenadeRenderer;
         private TacticalWeaponDef _def;
+        private bool _isKnifeMode;
+        private float _knifeSlashTimer;
+        private float _knifeSlashDuration;
+        private bool _knifeHeavyStab;
+        private float _wallTuckBlend;
 
         private float _adsBlend;
         private float _sprintBlend;
@@ -477,6 +526,10 @@ namespace OurWorld.World
         private Material _grenadeHeMat;
         private Material _grenadeSmokeMat;
         private Material _grenadeFlashMat;
+        private Material _knuckleMat;
+        private Material _watchGlowMat;
+        private Material _holoDotMat;
+        private Material _tritiumMat;
 
         private struct ShellSlot
         {
@@ -564,6 +617,8 @@ namespace OurWorld.World
         public void Equip(TacticalWeaponId id, Transform camTransform, Material flashMat)
         {
             _camTf = camTransform;
+            _isKnifeMode = false;
+            _knifeSlashTimer = 0f;
             _def = TacticalWeaponCatalog.All[(int)id];
             if (_gun != null) Destroy(_gun);
             if (_flashObj != null) Destroy(_flashObj);
@@ -587,7 +642,8 @@ namespace OurWorld.World
                 _muzzle = OurWorldModelLibrary.FindPart(_gun.transform, "Part_Muzzle");
                 _eject = OurWorldModelLibrary.FindPart(_gun.transform, "Part_Eject");
 
-                BuildFpsTacticalHands(_gun.transform, _def);
+                AttachFirstPersonSightDots(_gun.transform, id);
+                BuildFpsTacticalHands(_gun.transform, _def, isKnife: false);
 
                 // Prevent shadow self-casting artifacts on viewmodel
                 foreach (Renderer r in _gun.GetComponentsInChildren<Renderer>(true))
@@ -596,34 +652,135 @@ namespace OurWorld.World
                 }
             }
 
-            _flashObj = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Destroy(_flashObj.GetComponent<Collider>());
-            _flashObj.name = "FPS_MuzzleFlash";
-            _flashObj.transform.SetParent(_gun != null ? _gun.transform : _camTf, false);
-            _flashObj.transform.localScale = Vector3.one * 0.085f;
-            if (_muzzle != null) _flashObj.transform.position = _muzzle.position;
-            MeshRenderer mr = _flashObj.GetComponent<MeshRenderer>();
-            if (mr != null && flashMat != null) mr.sharedMaterial = flashMat;
-            _flashLight = _flashObj.AddComponent<Light>();
-            _flashLight.type = LightType.Point;
-            _flashLight.color = new Color(1f, 0.80f, 0.42f);
-            _flashLight.intensity = 3.2f;
-            _flashLight.range = 4.5f;
+            _flashObj = BuildCrossedStarMuzzleFlash(_gun != null ? _gun.transform : _camTf, _muzzle, flashMat, out _flashLight);
             _flashObj.SetActive(false);
 
-            // Snappy CS:GO weapon draw / pull-up
+            // Snappy CS2 weapon draw / pull-up
             _drawTimer = 0.28f;
             _inspectTimer = 0f;
             _recoilKick = 0f;
             _recoilYawKick = 0f;
         }
 
+        public void EquipKnife(Transform camTransform)
+        {
+            _camTf = camTransform;
+            _isKnifeMode = true;
+            _knifeSlashTimer = 0f;
+            if (_gun != null) Destroy(_gun);
+            if (_flashObj != null) Destroy(_flashObj);
+            _leftHandRig = null;
+            _rightHandRig = null;
+            _muzzle = null;
+            _eject = null;
+            _actionKind = 0;
+            _actionTimer = 0f;
+            _pendingActionShell = false;
+            _grenadeThrowTimer = 0f;
+            if (_throwGrenadeProp != null) _throwGrenadeProp.SetActive(false);
+            if (_camTf == null) return;
+
+            EnsureMaterials();
+            _gun = TacticalWeaponCatalog.BuildTacticalKnifeModel(_camTf, 1.05f);
+            _gun.name = "FPS_Viewmodel_KarambitKnife";
+            BuildFpsTacticalHands(_gun.transform, default, isKnife: true);
+            _drawTimer = 0.34f;
+            _inspectTimer = 0f;
+            _recoilKick = 0f;
+            _recoilYawKick = 0f;
+        }
+
+        public void TriggerKnifeSlash(bool heavyStab)
+        {
+            _inspectTimer = 0f;
+            _knifeHeavyStab = heavyStab;
+            _knifeSlashDuration = heavyStab ? 0.44f : 0.28f;
+            _knifeSlashTimer = _knifeSlashDuration;
+        }
+
+        private void AttachFirstPersonSightDots(Transform gunRoot, TacticalWeaponId id)
+        {
+            if (gunRoot == null || id == TacticalWeaponId.SniperAwp) return;
+            if (id == TacticalWeaponId.SmgMp7 || id == TacticalWeaponId.CarbineM4S)
+            {
+                Transform holo = OurWorldModelLibrary.FindPart(gunRoot, "Part_Optic_Holo");
+                Transform anchor = holo != null ? holo : gunRoot;
+                GameObject dot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(dot.GetComponent<Collider>());
+                dot.name = "FPS_HoloReticleDot";
+                dot.transform.SetParent(anchor, false);
+                dot.transform.localPosition = holo != null ? new Vector3(0f, 0.024f, 0f) : new Vector3(0f, 0.115f, 0.06f);
+                dot.transform.localScale = Vector3.one * 0.0055f;
+                Renderer r = dot.GetComponent<Renderer>();
+                if (r != null) { r.sharedMaterial = _holoDotMat; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            }
+            else
+            {
+                GameObject fDot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(fDot.GetComponent<Collider>());
+                fDot.name = "FPS_TritiumFrontSight";
+                fDot.transform.SetParent(gunRoot, false);
+                float fy = id == TacticalWeaponId.Pistol9mm ? 0.072f : 0.098f;
+                float fz = id == TacticalWeaponId.Pistol9mm ? 0.145f : 0.34f;
+                fDot.transform.localPosition = new Vector3(0f, fy, fz);
+                fDot.transform.localScale = Vector3.one * 0.0048f;
+                Renderer r = fDot.GetComponent<Renderer>();
+                if (r != null) { r.sharedMaterial = _tritiumMat; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            }
+        }
+
+        private static GameObject BuildCrossedStarMuzzleFlash(Transform parent, Transform muzzle, Material flashMat, out Light outLight)
+        {
+            GameObject root = new GameObject("FPS_MuzzleFlashStar");
+            root.transform.SetParent(parent, false);
+            if (muzzle != null) root.transform.position = muzzle.position;
+            root.transform.localScale = Vector3.one * 0.09f;
+
+            Vector3[] rots = { new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 60f), new Vector3(0f, 0f, 120f) };
+            for (int i = 0; i < rots.Length; i++)
+            {
+                GameObject spike = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(spike.GetComponent<Collider>());
+                spike.name = "FlashSpike_" + i;
+                spike.transform.SetParent(root.transform, false);
+                spike.transform.localRotation = Quaternion.Euler(rots[i]);
+                spike.transform.localScale = new Vector3(1.65f, 0.24f, 0.95f);
+                MeshRenderer mr = spike.GetComponent<MeshRenderer>();
+                if (mr != null && flashMat != null)
+                {
+                    mr.sharedMaterial = flashMat;
+                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+            }
+            GameObject core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Destroy(core.GetComponent<Collider>());
+            core.transform.SetParent(root.transform, false);
+            core.transform.localScale = new Vector3(0.65f, 0.65f, 1.35f);
+            MeshRenderer cmr = core.GetComponent<MeshRenderer>();
+            if (cmr != null && flashMat != null)
+            {
+                cmr.sharedMaterial = flashMat;
+                cmr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            outLight = root.AddComponent<Light>();
+            outLight.type = LightType.Point;
+            outLight.color = new Color(1f, 0.80f, 0.42f);
+            outLight.intensity = 3.2f;
+            outLight.range = 4.5f;
+            return root;
+        }
+
         private void EnsureMaterials()
         {
             if (_brassMat == null) _brassMat = TacticalArenaMap.Mat(new Color(0.90f, 0.70f, 0.24f), 0.75f, 0.88f);
             if (_shotgunShellMat == null) _shotgunShellMat = TacticalArenaMap.Mat(new Color(0.78f, 0.16f, 0.14f), 0.35f, 0.15f);
-            if (_sleeveMat == null) _sleeveMat = TacticalArenaMap.Mat(new Color(0.11f, 0.16f, 0.24f), 0.22f, 0.06f);
-            if (_gloveMat == null) _gloveMat = TacticalArenaMap.Mat(new Color(0.09f, 0.10f, 0.12f), 0.35f, 0.22f);
+            if (_sleeveMat == null) _sleeveMat = TacticalArenaMap.TexMat("MAT_FpsSleeve", new Color(0.11f, 0.16f, 0.24f), "fabric_linen", new Vector2(2.4f, 2.4f), 0.18f, 0.04f);
+            if (_gloveMat == null) _gloveMat = TacticalArenaMap.TexMat("MAT_FpsGlove", new Color(0.09f, 0.10f, 0.12f), "fabric_linen", new Vector2(3f, 3f), 0.34f, 0.18f);
+            if (_knuckleMat == null) _knuckleMat = TacticalArenaMap.TexMat("MAT_FpsKnuckle", new Color(0.16f, 0.18f, 0.22f), "metal_brushed", new Vector2(2f, 2f), 0.62f, 0.72f);
+            if (_watchGlowMat == null) _watchGlowMat = TacticalArenaMap.EmissiveMat(new Color(0.12f, 0.88f, 0.86f), new Color(0.30f, 1.9f, 1.85f));
+            if (_holoDotMat == null) _holoDotMat = TacticalArenaMap.EmissiveMat(new Color(1f, 0.18f, 0.16f), new Color(3.4f, 0.38f, 0.30f));
+            if (_tritiumMat == null) _tritiumMat = TacticalArenaMap.EmissiveMat(new Color(0.24f, 1f, 0.45f), new Color(0.45f, 2.6f, 0.85f));
             if (_skinMat == null) _skinMat = TacticalArenaMap.Mat(new Color(0.84f, 0.66f, 0.54f), 0.28f, 0.02f);
             if (_smokePuffMat == null) _smokePuffMat = TacticalArenaMap.Mat(new Color(0.82f, 0.85f, 0.88f), 0.08f, 0f);
             if (_grenadeHeMat == null) _grenadeHeMat = TacticalArenaMap.Mat(new Color(0.22f, 0.34f, 0.18f), 0.42f, 0.28f);
@@ -631,43 +788,53 @@ namespace OurWorld.World
             if (_grenadeFlashMat == null) _grenadeFlashMat = TacticalArenaMap.Mat(new Color(0.90f, 0.92f, 0.96f), 0.48f, 0.32f);
         }
 
-        private void BuildFpsTacticalHands(Transform gunRoot, TacticalWeaponDef def)
+        private void BuildFpsTacticalHands(Transform gunRoot, TacticalWeaponDef def, bool isKnife)
         {
             GameObject handsRoot = new GameObject("FPS_TacticalHands");
             handsRoot.transform.SetParent(gunRoot, false);
 
-            // Right firing hand + gloved wrist + dark navy tactical forearm extending toward bottom-right
+            // Right firing/knife hand: contoured capsule forearm + operator glove + carbon knuckle armor + wrapped fingers
             GameObject rRig = new GameObject("RightHandRig");
             rRig.transform.SetParent(handsRoot.transform, false);
-            _rightHandBaseLocalPos = def.IsLongGun ? new Vector3(0.012f, -0.058f, -0.105f) : new Vector3(0.008f, -0.052f, -0.055f);
-            _rightHandBaseLocalRot = Quaternion.Euler(14f, -12f, 8f);
+            _rightHandBaseLocalPos = isKnife
+                ? new Vector3(0.004f, -0.026f, -0.022f)
+                : (def.IsLongGun ? new Vector3(0.012f, -0.058f, -0.105f) : new Vector3(0.008f, -0.052f, -0.055f));
+            _rightHandBaseLocalRot = isKnife ? Quaternion.Euler(8f, -8f, 4f) : Quaternion.Euler(14f, -12f, 8f);
             rRig.transform.localPosition = _rightHandBaseLocalPos;
             rRig.transform.localRotation = _rightHandBaseLocalRot;
             _rightHandRig = rRig.transform;
 
-            MakeHandPart(rRig.transform, "RPalm", new Vector3(0f, 0f, 0f), Vector3.zero, new Vector3(0.068f, 0.072f, 0.082f), _gloveMat);
-            MakeHandPart(rRig.transform, "RThumb", new Vector3(-0.036f, 0.026f, 0.022f), new Vector3(18f, 25f, 0f), new Vector3(0.024f, 0.024f, 0.048f), _skinMat);
-            MakeHandPart(rRig.transform, "RForearm", new Vector3(0.045f, -0.085f, -0.175f), new Vector3(26f, -16f, -10f), new Vector3(0.078f, 0.082f, 0.32f), _sleeveMat);
+            MakeHandPart(rRig.transform, "RPalm", PrimitiveType.Cube, new Vector3(0f, 0f, 0f), Vector3.zero, new Vector3(0.064f, 0.068f, 0.080f), _gloveMat);
+            MakeHandPart(rRig.transform, "RKnucklePlate", PrimitiveType.Cube, new Vector3(0.012f, 0.022f, 0.012f), new Vector3(6f, 0f, -8f), new Vector3(0.052f, 0.022f, 0.052f), _knuckleMat);
+            MakeHandPart(rRig.transform, "RFingersWrap", PrimitiveType.Capsule, new Vector3(-0.018f, -0.006f, 0.036f), new Vector3(0f, 0f, 82f), new Vector3(0.026f, 0.030f, 0.026f), _gloveMat);
+            MakeHandPart(rRig.transform, "RThumb", PrimitiveType.Capsule, new Vector3(-0.034f, 0.024f, 0.020f), new Vector3(72f, 25f, 0f), new Vector3(0.022f, 0.026f, 0.022f), _gloveMat);
+            MakeHandPart(rRig.transform, "RCuff", PrimitiveType.Cylinder, new Vector3(0.012f, -0.022f, -0.052f), new Vector3(72f, -16f, 0f), new Vector3(0.072f, 0.024f, 0.068f), _knuckleMat);
+            MakeHandPart(rRig.transform, "RForearm", PrimitiveType.Capsule, new Vector3(0.048f, -0.088f, -0.185f), new Vector3(64f, -16f, -10f), new Vector3(0.082f, 0.175f, 0.078f), _sleeveMat);
 
-            // Left support hand + forearm (animates seamlessly during reload & shotgun pump!)
+            // Left support hand + CS2 tactical digital wrist-watch + contoured sleeve
             GameObject lRig = new GameObject("LeftHandRig");
             lRig.transform.SetParent(handsRoot.transform, false);
-            _leftHandBaseLocalPos = def.IsLongGun
-                ? new Vector3(-0.028f, -0.042f, Mathf.Clamp(def.ForegripFwd * 0.62f, 0.12f, 0.24f))
-                : new Vector3(-0.024f, -0.056f, -0.048f);
-            _leftHandBaseLocalRot = Quaternion.Euler(10f, 24f, -14f);
+            _leftHandBaseLocalPos = isKnife
+                ? new Vector3(-0.145f, -0.072f, -0.065f)
+                : (def.IsLongGun
+                    ? new Vector3(-0.028f, -0.042f, Mathf.Clamp(def.ForegripFwd * 0.62f, 0.12f, 0.24f))
+                    : new Vector3(-0.024f, -0.056f, -0.048f));
+            _leftHandBaseLocalRot = isKnife ? Quaternion.Euler(18f, 32f, -18f) : Quaternion.Euler(10f, 24f, -14f);
             lRig.transform.localPosition = _leftHandBaseLocalPos;
             lRig.transform.localRotation = _leftHandBaseLocalRot;
             _leftHandRig = lRig.transform;
 
-            MakeHandPart(lRig.transform, "LPalm", new Vector3(0f, 0f, 0f), Vector3.zero, new Vector3(0.066f, 0.064f, 0.086f), _gloveMat);
-            MakeHandPart(lRig.transform, "LFingers", new Vector3(0.026f, 0.016f, 0.018f), new Vector3(0f, 0f, -20f), new Vector3(0.028f, 0.032f, 0.062f), _skinMat);
-            MakeHandPart(lRig.transform, "LForearm", new Vector3(-0.115f, -0.095f, -0.185f), new Vector3(24f, 34f, 16f), new Vector3(0.078f, 0.082f, 0.34f), _sleeveMat);
+            MakeHandPart(lRig.transform, "LPalm", PrimitiveType.Cube, new Vector3(0f, 0f, 0f), Vector3.zero, new Vector3(0.062f, 0.062f, 0.082f), _gloveMat);
+            MakeHandPart(lRig.transform, "LKnucklePlate", PrimitiveType.Cube, new Vector3(-0.012f, 0.020f, 0.010f), new Vector3(6f, 0f, 8f), new Vector3(0.050f, 0.020f, 0.050f), _knuckleMat);
+            MakeHandPart(lRig.transform, "LFingers", PrimitiveType.Capsule, new Vector3(0.024f, 0.014f, 0.022f), new Vector3(0f, 0f, -74f), new Vector3(0.026f, 0.032f, 0.026f), _gloveMat);
+            MakeHandPart(lRig.transform, "LWatchStrap", PrimitiveType.Cylinder, new Vector3(-0.026f, -0.022f, -0.052f), new Vector3(70f, 30f, 0f), new Vector3(0.072f, 0.020f, 0.068f), _knuckleMat);
+            MakeHandPart(lRig.transform, "LWatchDial", PrimitiveType.Cylinder, new Vector3(-0.012f, 0.010f, -0.048f), new Vector3(14f, 20f, -24f), new Vector3(0.028f, 0.004f, 0.028f), _watchGlowMat);
+            MakeHandPart(lRig.transform, "LForearm", PrimitiveType.Capsule, new Vector3(-0.115f, -0.095f, -0.188f), new Vector3(66f, 34f, 16f), new Vector3(0.082f, 0.180f, 0.078f), _sleeveMat);
         }
 
-        private static void MakeHandPart(Transform parent, string name, Vector3 pos, Vector3 euler, Vector3 scale, Material mat)
+        private static void MakeHandPart(Transform parent, string name, PrimitiveType pt, Vector3 pos, Vector3 euler, Vector3 scale, Material mat)
         {
-            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            GameObject go = GameObject.CreatePrimitive(pt);
             go.name = name;
             Destroy(go.GetComponent<Collider>());
             go.transform.SetParent(parent, false);
@@ -737,6 +904,7 @@ namespace OurWorld.World
 
                 float s = Random.Range(flashMin, flashMax);
                 _flashObj.transform.localScale = new Vector3(s, s, s * 1.45f);
+                _flashObj.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 180f));
                 if (_flashLight != null)
                 {
                     _flashLight.intensity = lightInt;
@@ -839,6 +1007,21 @@ namespace OurWorld.World
             if (_gun == null || !_gun.activeSelf) return;
 
             if (_drawTimer > 0f) _drawTimer = Mathf.Max(0f, _drawTimer - dt);
+            if (_knifeSlashTimer > 0f) _knifeSlashTimer = Mathf.Max(0f, _knifeSlashTimer - dt);
+
+            // Dynamic CS2 Wall-Proximity Barrel Tuck so rifle barrels never clip inside close stone walls or Mid Doors!
+            float targetWallTuck = 0f;
+            if (_camTf != null && !_isKnifeMode)
+            {
+                if (Physics.Raycast(_camTf.position + _camTf.forward * 0.14f, _camTf.forward, out RaycastHit wHit, 0.56f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (wHit.collider != null && wHit.collider.GetComponentInParent<TacticalBot>() == null && wHit.collider.GetComponentInParent<OurWorld.Player.PlayerFootController>() == null)
+                    {
+                        targetWallTuck = Mathf.Clamp01(1f - ((wHit.distance - 0.08f) / 0.48f));
+                    }
+                }
+            }
+            _wallTuckBlend = Mathf.MoveTowards(_wallTuckBlend, targetWallTuck, dt * 11f);
             if (_actionTimer > 0f)
             {
                 _actionTimer = Mathf.Max(0f, _actionTimer - dt);
@@ -1047,31 +1230,73 @@ namespace OurWorld.World
                 _rightHandRig.localRotation = _rightHandBaseLocalRot * Quaternion.Euler(rightHandEulerExtra);
             }
 
-            // CS:GO Weapon Inspect flourish (tilt & show both sides of weapon/VIP skin!)
+            // CS2 Weapon / Karambit Inspect flourish & Knife Slash choreography
             Vector3 inspectOffset = Vector3.zero;
             float inspectPitch = 0f, inspectYaw = 0f, inspectRoll = 0f;
             if (_inspectTimer > 0f)
             {
                 float u = 1f - (_inspectTimer / 2.35f);
                 float env = Mathf.SmoothStep(0f, 1f, Mathf.Min(u * 4f, (1f - u) * 4f));
-                float sideFlip = Mathf.Sin(u * Mathf.PI * 2f);
-                inspectOffset = new Vector3(-0.085f, 0.025f, 0.04f) * env;
-                inspectPitch = -8f * env;
-                inspectYaw = (-36f + sideFlip * 22f) * env;
-                inspectRoll = (28f + sideFlip * 18f) * env;
+                if (_isKnifeMode)
+                {
+                    inspectOffset = new Vector3(-0.04f, 0.03f, 0.03f) * env;
+                    inspectPitch = Mathf.Sin(u * Mathf.PI * 4f) * 180f * env;
+                    inspectRoll = 24f * env;
+                }
+                else
+                {
+                    float sideFlip = Mathf.Sin(u * Mathf.PI * 2f);
+                    inspectOffset = new Vector3(-0.085f, 0.025f, 0.04f) * env;
+                    inspectPitch = -8f * env;
+                    inspectYaw = (-36f + sideFlip * 22f) * env;
+                    inspectRoll = (28f + sideFlip * 18f) * env;
+                }
             }
 
-            Vector3 basePos = Vector3.Lerp(_def.FpsHipPos, _def.FpsAdsPos, _adsBlend);
+            Vector3 knifeSlashOff = Vector3.zero;
+            float knifePitch = 0f, knifeYaw = 0f, knifeRoll = 0f;
+            if (_isKnifeMode)
+            {
+                if (_drawTimer > 0f)
+                {
+                    float du = 1f - (_drawTimer / 0.34f);
+                    knifePitch = (1f - du) * 360f;
+                }
+                if (_knifeSlashTimer > 0f && _knifeSlashDuration > 0.01f)
+                {
+                    float ku = 1f - (_knifeSlashTimer / _knifeSlashDuration);
+                    float arc = Mathf.Sin(ku * Mathf.PI);
+                    if (_knifeHeavyStab)
+                    {
+                        knifeSlashOff = new Vector3(-0.045f * arc, 0.02f * arc, 0.165f * arc);
+                        knifePitch = 52f * arc;
+                        knifeYaw = -22f * arc;
+                    }
+                    else
+                    {
+                        float sweep = Mathf.Lerp(0.10f, -0.14f, ku) * arc;
+                        knifeSlashOff = new Vector3(sweep, 0.018f * arc, 0.105f * arc);
+                        knifePitch = 34f * arc;
+                        knifeYaw = Mathf.Lerp(32f, -48f, ku) * arc;
+                        knifeRoll = -42f * arc;
+                    }
+                }
+            }
+
+            Vector3 hipPos = _isKnifeMode ? new Vector3(0.19f, -0.16f, 0.35f) : _def.FpsHipPos;
+            Vector3 adsPos = _isKnifeMode ? hipPos : _def.FpsAdsPos;
+            Vector3 basePos = Vector3.Lerp(hipPos, adsPos, _adsBlend);
             Vector3 crouchOffset = new Vector3(-0.014f, -0.010f, 0.010f) * _crouchBlend * (1f - _adsBlend);
-            Vector3 sprintOffset = new Vector3(-0.058f, -0.056f, -0.028f) * _sprintBlend;
+            Vector3 sprintOffset = (_isKnifeMode ? new Vector3(-0.022f, -0.018f, 0.018f) : new Vector3(-0.058f, -0.056f, -0.028f)) * _sprintBlend;
+            Vector3 wallTuckOffset = new Vector3(-0.024f, 0.032f, -0.135f) * _wallTuckBlend;
             Vector3 recoilOffset = new Vector3(0.004f * _recoilYawKick, 0.010f * _recoilKick, -0.064f * _recoilKick);
 
-            _gun.transform.localPosition = basePos + crouchOffset + sprintOffset + recoilOffset + reloadOffset + drawOffset + inspectOffset
+            _gun.transform.localPosition = basePos + crouchOffset + sprintOffset + wallTuckOffset + recoilOffset + reloadOffset + drawOffset + inspectOffset + knifeSlashOff
                 + new Vector3(_swayOffset.x + bobX, _swayOffset.y - bobY + _landDip + airLag, 0f);
 
-            float pitchRot = -_recoilKick * 8.8f + reloadPitch + _sprintBlend * 13.5f + drawEase * 32f + throwDip * 28f + inspectPitch;
-            float yawRot = -_sprintBlend * 30f + _swayOffset.x * 95f + _recoilYawKick * 2.4f + reloadYaw + inspectYaw;
-            float rollRot = _sprintBlend * 18.5f + _strafeRoll + (_crouchBlend * 6.0f * (1f - _adsBlend)) + reloadRoll - drawEase * 18f + inspectRoll;
+            float pitchRot = -_recoilKick * 8.8f + reloadPitch + _sprintBlend * (_isKnifeMode ? 8f : 13.5f) - _wallTuckBlend * 15f + drawEase * 32f + throwDip * 28f + inspectPitch + knifePitch;
+            float yawRot = -_sprintBlend * (_isKnifeMode ? 14f : 30f) + _swayOffset.x * 95f + _recoilYawKick * 2.4f + reloadYaw + inspectYaw + knifeYaw;
+            float rollRot = _sprintBlend * (_isKnifeMode ? 10f : 18.5f) + _strafeRoll + (_crouchBlend * 6.0f * (1f - _adsBlend)) + reloadRoll - drawEase * 18f + inspectRoll + knifeRoll;
             _gun.transform.localRotation = Quaternion.Euler(pitchRot, yawRot, rollRot);
         }
 
@@ -1150,14 +1375,17 @@ namespace OurWorld.World
     {
         public static readonly List<TacticalSmokeCloud> ActiveClouds = new List<TacticalSmokeCloud>(8);
 
-        private float _life = 15f;
+        private float _life = 16f;
         private float _age;
-        private readonly List<Transform> _puffs = new List<Transform>(14);
-        private readonly List<Vector3> _baseOffsets = new List<Vector3>(14);
-        private float _radius = 4.5f;
+        private readonly List<Transform> _puffs = new List<Transform>(16);
+        private readonly List<Vector3> _baseOffsets = new List<Vector3>(16);
+        private readonly float[] _bulletCarveTimers = new float[16];
+        private float _heDisperseTimer;
+        private float _radius = 4.6f;
 
         public Vector3 Center => transform.position + Vector3.up * 1.45f;
         public float Radius => _radius;
+        public bool IsDispersedByExplosion => _heDisperseTimer > 0.65f;
 
         public static TacticalSmokeCloud Spawn(Vector3 worldPos, Transform parent)
         {
@@ -1209,6 +1437,7 @@ namespace OurWorld.World
             float dt = Time.deltaTime;
             _age += dt;
             _life -= dt;
+            if (_heDisperseTimer > 0f) _heDisperseTimer = Mathf.Max(0f, _heDisperseTimer - dt);
             if (_life <= 0f)
             {
                 Destroy(gameObject);
@@ -1217,26 +1446,81 @@ namespace OurWorld.World
 
             float grow = Mathf.Clamp01(_age / 0.85f);
             float shrink = Mathf.Clamp01(_life / 1.8f);
-            float scale = Mathf.SmoothStep(0.18f, 3.15f, grow) * shrink;
+            float scale = Mathf.SmoothStep(0.18f, 3.20f, grow) * shrink;
+            float heBlow = _heDisperseTimer > 0f ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_heDisperseTimer / 1.25f)) : 0f;
+
             for (int i = 0; i < _puffs.Count; i++)
             {
+                if (_bulletCarveTimers[i] > 0f) _bulletCarveTimers[i] = Mathf.Max(0f, _bulletCarveTimers[i] - dt);
                 if (_puffs[i] == null) continue;
                 float phase = Time.time * 1.45f + i * 1.17f;
                 float wobble = 1f + 0.07f * Mathf.Sin(phase);
                 float sizeWeight = (i == 0) ? 1.26f : (i < 9 ? 1.02f : 0.88f);
-                _puffs[i].localScale = Vector3.one * (scale * wobble * sizeWeight);
+                float carveShrink = _bulletCarveTimers[i] > 0f ? Mathf.Lerp(1f, 0.34f, Mathf.Clamp01(_bulletCarveTimers[i] / 0.35f)) : 1f;
+                float blastShrink = Mathf.Lerp(1f, i == 0 ? 0.12f : 0.28f, heBlow);
+                _puffs[i].localScale = Vector3.one * (scale * wobble * sizeWeight * carveShrink * blastShrink);
+
                 Vector3 drift = new Vector3(Mathf.Sin(phase * 0.7f) * 0.14f, Mathf.Cos(phase * 0.55f) * 0.08f, Mathf.Cos(phase * 0.65f) * 0.14f);
-                _puffs[i].localPosition = _baseOffsets[i] * Mathf.Lerp(0.45f, 1.05f, grow) + drift;
+                Vector3 radialOut = _baseOffsets[i];
+                radialOut.y *= 0.45f;
+                Vector3 blastOffset = radialOut * (heBlow * 1.45f);
+                _puffs[i].localPosition = _baseOffsets[i] * Mathf.Lerp(0.45f, 1.05f, grow) + drift + blastOffset;
             }
         }
 
-        /// <summary>Returns true if segment A->B intersects any active smoke cloud (used to block bot vision!).</summary>
+        /// <summary>CS2 Volumetric Smoke Bullet Carve: bullets briefly punch a tunnel through nearby smoke puffs!</summary>
+        public static void PunchBulletRay(Vector3 a, Vector3 b)
+        {
+            if (ActiveClouds.Count == 0) return;
+            Vector3 ab = b - a;
+            float lenSq = ab.sqrMagnitude;
+            if (lenSq < 1e-4f) return;
+
+            for (int cIdx = 0; cIdx < ActiveClouds.Count; cIdx++)
+            {
+                TacticalSmokeCloud c = ActiveClouds[cIdx];
+                if (c == null || c._age < 0.25f) continue;
+                float ct = Mathf.Clamp01(Vector3.Dot(c.Center - a, ab) / lenSq);
+                if (((a + ab * ct) - c.Center).sqrMagnitude > (c._radius + 1.5f) * (c._radius + 1.5f)) continue;
+
+                for (int i = 0; i < c._puffs.Count; i++)
+                {
+                    Transform p = c._puffs[i];
+                    if (p == null) continue;
+                    float pt = Mathf.Clamp01(Vector3.Dot(p.position - a, ab) / lenSq);
+                    Vector3 closest = a + ab * pt;
+                    if ((p.position - closest).sqrMagnitude <= 1.35f * 1.35f)
+                    {
+                        c._bulletCarveTimers[i] = Mathf.Max(c._bulletCarveTimers[i], 0.72f);
+                    }
+                }
+            }
+        }
+
+        /// <summary>CS2 Volumetric Smoke HE Dispersion: an HE Frag blast blows open nearby smoke for ~3 seconds!</summary>
+        public static int DisperseFromExplosion(Vector3 blastWorldPos, float maxDist = 6.8f)
+        {
+            int count = 0;
+            for (int i = 0; i < ActiveClouds.Count; i++)
+            {
+                TacticalSmokeCloud c = ActiveClouds[i];
+                if (c == null) continue;
+                if ((c.Center - blastWorldPos).sqrMagnitude <= maxDist * maxDist)
+                {
+                    c._heDisperseTimer = 3.15f;
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        /// <summary>Returns true if segment A->B intersects any active non-dispersed smoke cloud (blocks bot & auto-fire vision!).</summary>
         public static bool BlocksLineOfSight(Vector3 a, Vector3 b)
         {
             for (int i = 0; i < ActiveClouds.Count; i++)
             {
                 TacticalSmokeCloud c = ActiveClouds[i];
-                if (c == null || c._age < 0.35f) continue;
+                if (c == null || c._age < 0.35f || c.IsDispersedByExplosion) continue;
                 Vector3 ab = b - a;
                 float lenSq = ab.sqrMagnitude;
                 if (lenSq < 1e-4f) continue;

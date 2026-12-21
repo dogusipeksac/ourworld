@@ -256,12 +256,27 @@ namespace OurWorld.World
             {
                 SaveManager.Instance.Data.timeOfDayHours = _currentHour;
             }
+            LivingCostSystem.Instance?.SyncManualClockJump(_currentHour);
             ApplyLightingImmediate(forceNightToggle: true);
         }
 
         public void AdvanceHours(float hours)
         {
-            SetTimeOfDay(_currentHour + hours);
+            float oldHour = _currentHour;
+            _currentHour = Mathf.Repeat(oldHour + hours, 24f);
+            if (SaveManager.Instance != null && SaveManager.Instance.Data != null)
+            {
+                SaveManager.Instance.Data.timeOfDayHours = _currentHour;
+            }
+            if (hours > 0f)
+            {
+                LivingCostSystem.Instance?.AdvanceHoursWithBilling(oldHour, hours, _currentHour);
+            }
+            else
+            {
+                LivingCostSystem.Instance?.SyncManualClockJump(_currentHour);
+            }
+            ApplyLightingImmediate(forceNightToggle: true);
         }
 
         public string GetFormattedTime()

@@ -253,7 +253,18 @@ namespace OurWorld.UI
             FillRectWorld(px, size, 357f, -400f, 411f, -352f, ColPlaza);
             FillDiscWorld(px, size, 368f, -378f, 9.5f, ColLandmarkGold);
 
-            // Outer Ring Highway (Sultanbeyli Çevre Yolu: X=±350, Z=±340) + 4 Radial Connectors
+            // Outer Ring Highway (Sultanbeyli Çevre Yolu: X=±350, Z=±340) + 4 Radial Connectors + 2 North Motorsport Circuits
+            // Paint GT Car Autodrome (-210, 418) & MotoGP Circuit (-10, 418) aprons and closed asphalt loops
+            FillRectWorld(px, size, -292f, 366f, -128f, 470f, ColPlaza);
+            FillEllipseWorld(px, size, -210f, 420f, 68f, 42f, ColRoadCasing);
+            FillEllipseWorld(px, size, -210f, 420f, 61f, 35f, ColRoadBlvd);
+            FillEllipseWorld(px, size, -210f, 420f, 47f, 22f, ColParkFill);
+
+            FillRectWorld(px, size, -86f, 368f, 66f, 468f, ColPlaza);
+            FillEllipseWorld(px, size, -10f, 420f, 62f, 40f, ColRoadCasing);
+            FillEllipseWorld(px, size, -10f, 420f, 56f, 34f, ColRoadMajor);
+            FillEllipseWorld(px, size, -10f, 420f, 44f, 22f, ColParkFill);
+
             (float ax, float az, float bx, float bz, float w)[] outerRing =
             {
                 (-350f,  340f,  350f,  340f, 14f),
@@ -263,7 +274,9 @@ namespace OurWorld.UI
                 (  -6f,  282f,   -6f,  340f, 11f),
                 ( -52f, -282f,  -52f, -340f, 11f),
                 ( 208f,    0f,  350f,    0f, 11f),
-                (-220f,    0f, -350f,    0f, 11f)
+                (-220f,    0f, -350f,    0f, 11f),
+                (-210f,  340f, -210f,  376f, 13f),
+                ( -10f,  340f,  -10f,  376f, 13f)
             };
             for (int i = 0; i < outerRing.Length; i++)
                 DrawRoadLineWorld(px, size, outerRing[i].ax, outerRing[i].az, outerRing[i].bx, outerRing[i].bz, outerRing[i].w + 3.4f, ColRoadCasing);

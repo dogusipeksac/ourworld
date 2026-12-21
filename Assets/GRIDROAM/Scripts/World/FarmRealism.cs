@@ -17,15 +17,20 @@ namespace OurWorld.World
             _ => en ? "Winter" : "Kış"
         };
 
-        // A game day represents roughly ten growing-season days.
+        // Responsive session-friendly growing-season days (fast enough to experience full seed->harvest->market cycles in-session!).
         public static float GrowthDays(FarmCropType crop) => crop switch
         {
-            FarmCropType.Tomato => 8, FarmCropType.Pepper => 9,
-            FarmCropType.Strawberry => 6, FarmCropType.Sunflower => 11,
-            FarmCropType.Wheat => 12, FarmCropType.Eggplant => 9,
-            FarmCropType.Corn => 10, FarmCropType.Watermelon => 8,
-            FarmCropType.Grape => 15, FarmCropType.Olive => 18,
-            _ => 8
+            FarmCropType.Strawberry => 2.2f,
+            FarmCropType.Tomato     => 2.6f,
+            FarmCropType.Pepper     => 2.9f,
+            FarmCropType.Watermelon => 3.1f,
+            FarmCropType.Eggplant   => 3.2f,
+            FarmCropType.Corn       => 3.6f,
+            FarmCropType.Sunflower  => 3.8f,
+            FarmCropType.Wheat      => 4.2f,
+            FarmCropType.Grape      => 4.8f,
+            FarmCropType.Olive      => 5.5f,
+            _                       => 2.8f
         };
 
         public static bool CanPlant(FarmCropType crop)

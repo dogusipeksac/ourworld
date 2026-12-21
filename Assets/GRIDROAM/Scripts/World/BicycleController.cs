@@ -37,10 +37,61 @@ namespace OurWorld.World
         private AudioSource _engine;
 
         public float SpeedKmh => Mathf.Abs(_speed) * 3.6f;
-        public float MaxSpeedKmh => (IsMotorcycle ? 20f : TopSpeed) * 3.6f;
+        public float MaxSpeedKmh => IsTrackSuperbike ? _trackSuperbikeMaxKmh : ((IsMotorcycle ? 22f : TopSpeed) * 3.6f);
         public bool IsMotorcycle { get; private set; }
+        public bool IsTrackSuperbike { get; private set; }
+        public bool HoldStartGridLock { get; set; }
+        public float CurrentLeanAngle => _lean;
+        private float _trackSuperbikeMaxKmh = 118f;
+        private float _offTrackDragFactor = 1f;
         public bool IsMounting => _mountProgress < 1f && _dismountFinished == null;
         public bool IsTransitioning => IsMounting || _dismountFinished != null;
+
+        public void SetTrackSuperbikeMode(bool active, float maxKmh = 118f)
+        {
+            IsTrackSuperbike = active && IsMotorcycle;
+            _trackSuperbikeMaxKmh = Mathf.Clamp(maxKmh, 72f, 145f);
+            if (!active)
+            {
+                HoldStartGridLock = false;
+                _offTrackDragFactor = 1f;
+            }
+        }
+
+        public void SetOffTrackDrag(float factor)
+        {
+            _offTrackDragFactor = Mathf.Clamp(factor, 0.45f, 1f);
+        }
+
+        public void ApplyRaceSpeedBoost(float addKmh, float capKmh)
+        {
+            if (!IsMotorcycle) return;
+            float capMs = capKmh / 3.6f;
+            _speed = Mathf.Min(capMs, Mathf.Max(_speed, 0f) + addKmh / 3.6f);
+        }
+
+        public void TeleportBike(Vector3 worldPos, Quaternion worldRot, bool zeroSpeed = true)
+        {
+            bool wasEnabled = _body != null && _body.enabled;
+            if (_body != null) _body.enabled = false;
+            transform.SetPositionAndRotation(worldPos, worldRot);
+            if (_body != null) _body.enabled = wasEnabled;
+            if (zeroSpeed)
+            {
+                _speed = 0f;
+                _fallSpeed = 0f;
+                _lean = 0f;
+                _pitch = 0f;
+                _smoothedSteer = 0f;
+                if (_visual != null) _visual.localRotation = Quaternion.identity;
+                if (_fork != null) _fork.localRotation = Quaternion.identity;
+            }
+            if (_rider != null)
+            {
+                _mountProgress = 1f;
+                UpdateRider();
+            }
+        }
 
         public void Configure(Transform visual, Transform fork, Transform frontWheel, Transform rearWheel, Transform crank)
         {
@@ -184,24 +235,29 @@ namespace OurWorld.World
             }
 
             InputHub input = InputHub.Instance;
-            bool locked = PlayerModeController.Instance != null && PlayerModeController.Instance.IsModalLocked;
-            float throttle = locked ? 0f : input.DriveThrottle;
+            bool locked = (PlayerModeController.Instance != null && PlayerModeController.Instance.IsModalLocked) || HoldStartGridLock;
+            float rawThrottle = input.DriveThrottle;
+            float throttle = locked ? 0f : rawThrottle;
             float brake = locked || input.HandbrakeHeld ? 1f : input.DriveBrake;
             float steer = locked ? 0f : input.DriveSteer;
-            float topSpeed = MaxSpeedKmh / 3.6f;
+            float topSpeed = (MaxSpeedKmh / 3.6f) * _offTrackDragFactor;
 
             // Support gentle foot-push reverse when stopped and holding Brake so bikes never stay nose-pinned at walls
             bool wantReverse = !locked && !input.HandbrakeHeld && brake > 0.05f && throttle <= 0.01f && _speed <= 0.12f;
-            float targetSpeed = wantReverse ? -1.75f * brake : (brake > 0f ? 0f : throttle * topSpeed);
+            float targetSpeed = wantReverse ? -1.85f * brake : (brake > 0f ? 0f : throttle * topSpeed);
+            float accelRate = IsTrackSuperbike ? 12.6f : (IsMotorcycle ? 7.4f : 3.5f);
+            float brakeRate = IsTrackSuperbike ? 23.5f : (IsMotorcycle ? 16f : 10f);
+            float coastRate = IsTrackSuperbike ? 3.1f : (IsMotorcycle ? 2.2f : 1.0f);
             float rate = wantReverse ? 4.2f :
-                (brake > 0f ? (IsMotorcycle ? 15f : 10f) * brake :
-                (throttle > 0f ? (IsMotorcycle ? 6.4f : 3.5f) : (IsMotorcycle ? 2.2f : 1.0f)));
+                (brake > 0f ? brakeRate * brake :
+                (throttle > 0f ? accelRate : coastRate));
             float prevSpeed = _speed;
-            _speed = Mathf.MoveTowards(_speed, targetSpeed, rate * dt);
+            _speed = HoldStartGridLock ? 0f : Mathf.MoveTowards(_speed, targetSpeed, rate * dt);
 
             float absSpeed = Mathf.Abs(_speed);
             float speedFactor = Mathf.InverseLerp(0.10f, 1.9f, absSpeed);
-            float turnRate = Mathf.Lerp(98f, IsMotorcycle ? 33f : 45f, absSpeed / topSpeed);
+            float highSpeedTurn = IsTrackSuperbike ? 48f : (IsMotorcycle ? 36f : 45f);
+            float turnRate = Mathf.Lerp(102f, highSpeedTurn, Mathf.Clamp01(absSpeed / Mathf.Max(1f, topSpeed)));
             float steerFollow = (steer * _smoothedSteer < -0.01f) ? 18f : 12.5f;
             _smoothedSteer = Mathf.Lerp(_smoothedSteer, steer, 1f - Mathf.Exp(-steerFollow * dt));
             float yawSign = _speed < -0.05f ? -1f : 1f;
@@ -235,17 +291,21 @@ namespace OurWorld.World
                 }
             }
 
-            // Expanded Sultanbeyli world bounds & void-fall safety net (matches PlayerFootController & SedanVehicleController)
+            // Full Kuzeyyaka Island bounds & void-fall safety net (supports North Motorsport Plateau & West Shore!)
             Vector3 curPos = transform.position;
-            bool outOfBounds = curPos.x < -418f || curPos.x > 418f || curPos.z < -418f || curPos.z > 418f;
+            float minBx = OurWorld.UI.OurWorldCartographicMap.WorldMinX + 14f;
+            float maxBx = OurWorld.UI.OurWorldCartographicMap.WorldMaxX - 14f;
+            float minBz = OurWorld.UI.OurWorldCartographicMap.WorldMinZ + 14f;
+            float maxBz = OurWorld.UI.OurWorldCartographicMap.WorldMaxZ - 14f;
+            bool outOfBounds = curPos.x < minBx || curPos.x > maxBx || curPos.z < minBz || curPos.z > maxBz;
             if (curPos.y < -3.5f || outOfBounds)
             {
                 bool wasCc = _body.enabled;
                 _body.enabled = false;
                 transform.position = new Vector3(
-                    Mathf.Clamp(curPos.x, -414f, 414f),
+                    Mathf.Clamp(curPos.x, minBx + 4f, maxBx - 4f),
                     curPos.y < -3.5f ? 0.30f : curPos.y,
-                    Mathf.Clamp(curPos.z, -414f, 414f));
+                    Mathf.Clamp(curPos.z, minBz + 4f, maxBz - 4f));
                 _body.enabled = wasCc;
                 _speed = 0f;
                 if (curPos.y < -3.5f) _fallSpeed = 0f;
@@ -282,16 +342,19 @@ namespace OurWorld.World
             _accelLean = Mathf.Lerp(_accelLean, targetAccelLean, 1f - Mathf.Exp(-8f * dt));
 
             float leanDir = _speed >= 0f ? 1f : 0f;
-            _lean = Mathf.Lerp(_lean, -_smoothedSteer * (IsMotorcycle ? 26f : 15f) * speedFactor * leanDir, 1f - Mathf.Exp(-8.5f * dt));
+            float maxLeanAngle = IsTrackSuperbike ? 37f : (IsMotorcycle ? 28f : 15f);
+            _lean = Mathf.Lerp(_lean, -_smoothedSteer * maxLeanAngle * speedFactor * leanDir, 1f - Mathf.Exp(-9.5f * dt));
             _visual.localRotation = Quaternion.Euler(_pitch, 0f, _lean);
-            _fork.localRotation = Quaternion.Euler(0f, _smoothedSteer * Mathf.Lerp(23f, 12f, IsMotorcycle ? absSpeed / topSpeed : 0.25f * absSpeed / topSpeed), 0f);
+            _fork.localRotation = Quaternion.Euler(0f, _smoothedSteer * Mathf.Lerp(23f, 11f, IsMotorcycle ? Mathf.Clamp01(absSpeed / Mathf.Max(1f, topSpeed)) : 0.25f * absSpeed / Mathf.Max(1f, topSpeed)), 0f);
             _frontWheel.localRotation = Quaternion.Euler(_wheelAngle, 0f, 0f);
             _rearWheel.localRotation = _frontWheel.localRotation;
             if (_crank != null) _crank.localRotation = Quaternion.Euler(_crankAngle, 0f, 0f);
             if (_engine != null)
             {
-                _engine.pitch = Mathf.Lerp(0.75f, 1.75f, absSpeed / topSpeed) + throttle * 0.28f;
-                _engine.volume = Mathf.Lerp(0.14f, 0.29f, throttle);
+                float revThrottle = HoldStartGridLock ? rawThrottle : throttle;
+                float maxPitch = IsTrackSuperbike ? 2.25f : 1.78f;
+                _engine.pitch = Mathf.Lerp(0.78f, maxPitch, Mathf.Clamp01(absSpeed / Mathf.Max(1f, topSpeed))) + revThrottle * (HoldStartGridLock ? 0.72f : 0.28f);
+                _engine.volume = Mathf.Lerp(0.15f, IsTrackSuperbike ? 0.34f : 0.29f, Mathf.Max(revThrottle, absSpeed / Mathf.Max(1f, topSpeed)));
             }
             UpdateRider();
         }

@@ -33,6 +33,7 @@ namespace OurWorld.World
             public float DepthBelowSurface;
             public Vector3 Anchor;
             public float SwimPhase;
+            public float StartleTimer;
         }
 
         private const int MaxActiveFish = 10;
@@ -57,16 +58,27 @@ namespace OurWorld.World
         private float _floorY;
         private DiveFishTarget _lockedTarget;
 
-        // Harpoon projectile & tether line VFX
+        // Harpoon projectile, handheld 3D speargun & tether line VFX
         private GameObject _spearObj;
+        private GameObject _handSpeargun;
+        private Transform _speargunMuzzle;
+        private GameObject _reeledFishVisual;
         private LineRenderer _tetherLine;
         private float _spearAnimTimer;
+        private bool _spearHitActive;
         private Vector3 _spearStart;
         private Vector3 _spearEnd;
+        private float _targetDiveDepth = 1.35f;
+        private float _bubbleTimer;
 
-        // Compact water-only HUD
+        // Compact water-only HUD + dynamic 3D lock-on reticle
         private GameObject _hudCanvas;
         private GameObject _hudRoot;
+        private GameObject _topOxygenCard;
+        private RectTransform _lockReticleRect;
+        private int _breathStreak;
+        private Text _lockReticleText;
+        private Text _marketBtnLabel;
         private Image _oxyBarFill;
         private Text _oxyLabel;
         private Text _targetLabel;
@@ -148,19 +160,37 @@ namespace OurWorld.World
                 if (kb.fKey.wasPressedThisFrame) FireHarpoon();
             }
 
-            // Oxygen drain while submerged, fast refill at surface
+            // Oxygen drain while submerged + free 3D camera-steered underwater depth control
             float maxOxy = FishingSimulationEconomy.MaxOxygenSeconds;
             if (_isDiving)
             {
                 _oxygenRemaining = Mathf.Max(0f, _oxygenRemaining - dt);
-                // Keep player submerged cleanly between surface and seabed while diving
                 Transform ft = mode.FootController.transform;
-                float desiredY = Mathf.Clamp(_surfaceY - 1.35f, _floorY + 0.35f, _surfaceY - 0.55f);
-                Vector3 cur = ft.position;
-                if (cur.y > desiredY + 0.08f)
+                float maxDepth = Mathf.Max(0.75f, (_surfaceY - _floorY) - 0.36f);
+                if (_camera != null && mode.FootController.CurrentSpeed > 0.25f)
                 {
-                    CharacterController cc = _character;
-                    if (cc != null) cc.Move(new Vector3(0f, (desiredY - cur.y) * Mathf.Min(1f, dt * 5f), 0f));
+                    float camPitchY = _camera.transform.forward.y;
+                    if (Mathf.Abs(camPitchY) > 0.14f)
+                    {
+                        _targetDiveDepth = Mathf.Clamp(_targetDiveDepth - camPitchY * dt * 2.4f, 0.58f, maxDepth);
+                    }
+                }
+                _targetDiveDepth = Mathf.Clamp(_targetDiveDepth, 0.58f, maxDepth);
+
+                float desiredY = _surfaceY - _targetDiveDepth;
+                Vector3 cur = ft.position;
+                if (Mathf.Abs(cur.y - desiredY) > 0.03f && _character != null && _character.enabled)
+                {
+                    _character.Move(new Vector3(0f, (desiredY - cur.y) * Mathf.Min(1f, dt * 5.2f), 0f));
+                }
+
+                // Periodic rising underwater breath bubbles
+                _bubbleTimer -= dt;
+                if (_bubbleTimer <= 0f)
+                {
+                    _bubbleTimer = Random.Range(1.1f, 1.9f);
+                    GameFeelAudio.SpawnBurst(ft.position + Vector3.up * 1.25f + ft.forward * 0.22f,
+                        new Color(0.76f, 0.96f, 1f), count: 4, spread: 0.22f);
                 }
 
                 if (_oxygenRemaining <= 0.1f)
@@ -181,7 +211,30 @@ namespace OurWorld.World
             MaintainAndAnimateUnderwaterFish(pPos, dt);
             MaintainAndCollectSeafloorPearls(pPos, dt);
             UpdateTargetLock(pPos);
+            UpdateLockReticleScreenPosition();
             if (Time.unscaledTime >= _nextHud) { _nextHud = Time.unscaledTime + .25f; RefreshWaterHud(); }
+        }
+
+        private void LateUpdate()
+        {
+            bool showGun = _inDeepWater && _isDiving && PlayerModeController.Instance != null &&
+                           PlayerModeController.Instance.FootController != null &&
+                           PlayerModeController.Instance.FootController.Humanoid != null;
+            if (_handSpeargun != null && _handSpeargun.activeSelf != showGun)
+            {
+                _handSpeargun.SetActive(showGun);
+            }
+            if (!showGun || _handSpeargun == null) return;
+
+            var foot = PlayerModeController.Instance.FootController;
+            var hum = foot.Humanoid;
+            Transform rArm = hum.RightForearm;
+            Vector3 palm = rArm != null ? rArm.TransformPoint(Vector3.down * 0.28f) : (foot.transform.position + Vector3.up * 1.0f + foot.transform.right * 0.25f);
+            Vector3 aimFwd = (_lockedTarget != null && _lockedTarget.Root != null)
+                ? (_lockedTarget.Root.transform.position - palm).normalized
+                : (_camera != null ? _camera.transform.forward : foot.transform.forward);
+            if (aimFwd.sqrMagnitude < 0.001f) aimFwd = foot.transform.forward;
+            _handSpeargun.transform.SetPositionAndRotation(palm, Quaternion.LookRotation(aimFwd, Vector3.up));
         }
 
         private void SetInWaterState(bool active)
@@ -192,7 +245,10 @@ namespace OurWorld.World
             if (!active)
             {
                 _isDiving = false;
+                _breathStreak = 0;
                 _lockedTarget = null;
+                if (_handSpeargun != null) _handSpeargun.SetActive(false);
+                if (_lockReticleRect != null) _lockReticleRect.gameObject.SetActive(false);
                 ClearFishPool();
             }
             if (_hudRoot != null) _hudRoot.SetActive(active);
@@ -209,6 +265,8 @@ namespace OurWorld.World
                 return;
             }
             _isDiving = !_isDiving;
+            if (!_isDiving) _breathStreak = 0;
+            if (_isDiving) _targetDiveDepth = Mathf.Clamp(1.35f, 0.58f, Mathf.Max(0.75f, (_surfaceY - _floorY) - 0.36f));
             GameFeelAudio.PlayUiClick();
             if (_isDiving && PlayerModeController.Instance != null)
             {
@@ -224,7 +282,9 @@ namespace OurWorld.World
             if (mode == null || mode.FootController == null) return;
 
             _harpoonCooldown = 0.85f;
-            Vector3 origin = mode.FootController.transform.position + Vector3.up * 0.9f;
+            Vector3 origin = _speargunMuzzle != null && _handSpeargun != null && _handSpeargun.activeSelf
+                ? _speargunMuzzle.position
+                : (mode.FootController.transform.position + Vector3.up * 0.9f);
             Camera cam = _camera;
             Vector3 aimDir = cam != null ? cam.transform.forward : mode.FootController.transform.forward;
             float range = FishingSimulationEconomy.CurrentHarpoonRange;
@@ -232,20 +292,25 @@ namespace OurWorld.World
             DiveFishTarget hitTarget = _lockedTarget;
             if (hitTarget == null || hitTarget.Root == null || Vector3.Distance(origin, hitTarget.Root.transform.position) > range + 2f)
             {
-                // Miss shot VFX
-                LaunchSpearVfx(origin, origin + aimDir * Mathf.Min(range, 10f));
-                GameFeelAudio.PlayUiClick();
+                Vector3 missEnd = origin + aimDir * Mathf.Min(range, 10f);
+                LaunchSpearVfx(origin, missEnd, hitFishSpec: null);
+                // Startle nearby fish when a harpoon whizzes past!
+                for (int i = 0; i < _fish.Count; i++)
+                {
+                    if (_fish[i].Root != null && (_fish[i].Root.transform.position - missEnd).sqrMagnitude < 25f)
+                        _fish[i].StartleTimer = 1.6f;
+                }
+                GameFeelAudio.PlayWaterSplash();
                 mode.RaiseStatusMessage(IsEn
-                    ? "🔱 Harpoon missed! Aim closer to a swimming fish."
-                    : "🔱 Zıpkın ıskaladı! Yüzen bir balığa nişan al.");
+                    ? "🔱 Harpoon missed! Aim until the target reticle locks onto a fish."
+                    : "🔱 Zıpkın ıskaladı! Hedef halkası balığa kilitlenince ateşle.");
                 return;
             }
 
-            // HIT! Reel in the speared fish!
+            // HIT! Reel in the speared fish visibly along the tether line!
             Vector3 targetPos = hitTarget.Root.transform.position;
-            LaunchSpearVfx(origin, targetPos);
-
             FishSpeciesSpec spec = hitTarget.Spec;
+            LaunchSpearVfx(origin, targetPos, hitFishSpec: spec);
             float weight = hitTarget.Weight;
             if (FishingSimulationEconomy.LengthCm(spec.Index, weight) < FishingSimulationEconomy.MinimumSizes[spec.Index])
             {
@@ -253,6 +318,14 @@ namespace OurWorld.World
                 return;
             }
             int val = FishingSimulationEconomy.RecordCatch(spec, weight, viaHarpoon: true, out bool isRecord);
+            _breathStreak++;
+            int streakBonus = 0;
+            if (_breathStreak >= 2 && SaveManager.Instance != null)
+            {
+                float mult = Mathf.Min(0.75f, (_breathStreak - 1) * 0.25f);
+                streakBonus = Mathf.Max(15, Mathf.RoundToInt(val * mult));
+                SaveManager.Instance.AddMoney(streakBonus);
+            }
 
             GameFeelAudio.PlayCoinChime();
             GameFeelAudio.SpawnBurst(targetPos, spec.Rarity >= FishRarity.Epic ? new Color(1f, 0.82f, 0.25f) : new Color(0.65f, 0.95f, 1f), count: 16, spread: 0.7f);
@@ -260,10 +333,13 @@ namespace OurWorld.World
             string nm = IsEn ? spec.NameEn : spec.NameTr;
             string rarityTag = FishingSimulationEconomy.RarityLabel(spec.Rarity, IsEn);
             string paidTag = weight > 3f ? (IsEn ? " · paid max 3 kg" : " · ödeme en çok 3 kg") : string.Empty;
+            string streakTag = streakBonus > 0
+                ? (IsEn ? $" · 🔥x{_breathStreak} Dive Streak +{streakBonus} ₺" : $" · 🔥x{_breathStreak} Tek Nefes Serisi +{streakBonus} ₺")
+                : string.Empty;
             string recTag = isRecord ? (IsEn ? " · NEW RECORD!" : " · YENİ REKOR!") : string.Empty;
             mode.RaiseStatusMessage(IsEn
-                ? $"🔱 SPEARED [{rarityTag}] {nm} ({weight:0.0} kg · ~{val} ₺){paidTag}{recTag}"
-                : $"🔱 ZIPKINLA AVLANDI [{rarityTag}] {nm} ({weight:0.0} kg · ~{val} ₺){paidTag}{recTag}");
+                ? $"🔱 SPEARED [{rarityTag}] {nm} ({weight:0.0} kg · ~{val} ₺){streakTag}{paidTag}{recTag}"
+                : $"🔱 ZIPKINLA AVLANDI [{rarityTag}] {nm} ({weight:0.0} kg · ~{val} ₺){streakTag}{paidTag}{recTag}");
 
             // Respawn this fish slot fresh
             ReturnFish(hitTarget);
@@ -328,7 +404,13 @@ namespace OurWorld.World
             {
                 DiveFishTarget f = _fish[i];
                 if (f.Root == null) continue;
-                f.OrbitAngle += f.OrbitSpeed * dt;
+                float boost = 1f;
+                if (f.StartleTimer > 0f)
+                {
+                    f.StartleTimer -= dt;
+                    boost = 2.35f;
+                }
+                f.OrbitAngle += f.OrbitSpeed * boost * dt;
                 Vector3 prev = f.Root.transform.position;
                 float nx = f.Anchor.x + Mathf.Cos(f.OrbitAngle) * f.OrbitRadius;
                 float nz = f.Anchor.z + Mathf.Sin(f.OrbitAngle) * f.OrbitRadius;
@@ -340,7 +422,7 @@ namespace OurWorld.World
                 vel.y = 0f;
                 if (vel.sqrMagnitude > 0.0001f)
                 {
-                    float wiggle = Mathf.Sin(t * 8.5f + f.SwimPhase) * 7f;
+                    float wiggle = Mathf.Sin(t * (8.5f * boost) + f.SwimPhase) * (7f * boost);
                     f.Root.transform.rotation = Quaternion.LookRotation(vel.normalized, Vector3.up) * Quaternion.Euler(0f, wiggle, 0f);
                 }
             }
@@ -534,28 +616,76 @@ namespace OurWorld.World
             _spearObj = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             _spearObj.name = "HarpoonSpearVFX";
             _spearObj.transform.SetParent(transform, false);
-            _spearObj.transform.localScale = new Vector3(0.05f, 0.75f, 0.05f);
+            _spearObj.transform.localScale = new Vector3(0.035f, 0.72f, 0.035f);
             Destroy(_spearObj.GetComponent<Collider>());
-            _spearObj.GetComponent<MeshRenderer>().sharedMaterial = MakeColorMat(new Color(0.84f, 0.88f, 0.92f));
+            _spearObj.GetComponent<MeshRenderer>().sharedMaterial = MakeColorMat(new Color(0.86f, 0.90f, 0.94f));
+            _spearObj.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             _spearObj.SetActive(false);
+
+            // 3D Handheld Speargun held in Deniz's right hand while diving!
+            _handSpeargun = new GameObject("Handheld3DSpeargun");
+            _handSpeargun.transform.SetParent(transform, false);
+            Material darkGrip = MakeColorMat(new Color(0.12f, 0.15f, 0.19f));
+            Material barrelAlloy = MakeColorMat(new Color(0.66f, 0.74f, 0.80f));
+            Material hiVisOrange = MakeColorMat(new Color(0.96f, 0.48f, 0.14f));
+
+            AddGunPart(_handSpeargun.transform, PrimitiveType.Cube, new Vector3(0f, -0.06f, -0.02f), new Vector3(0.034f, 0.13f, 0.048f), Quaternion.Euler(18f, 0f, 0f), darkGrip);
+            AddGunPart(_handSpeargun.transform, PrimitiveType.Cylinder, new Vector3(0f, 0.02f, 0.28f), new Vector3(0.036f, 0.34f, 0.036f), Quaternion.Euler(90f, 0f, 0f), barrelAlloy);
+            AddGunPart(_handSpeargun.transform, PrimitiveType.Cube, new Vector3(0f, 0.02f, 0.60f), new Vector3(0.052f, 0.045f, 0.08f), Quaternion.identity, hiVisOrange);
+            AddGunPart(_handSpeargun.transform, PrimitiveType.Cylinder, new Vector3(0f, 0.035f, 0.72f), new Vector3(0.014f, 0.14f, 0.014f), Quaternion.Euler(90f, 0f, 0f), barrelAlloy);
+            GameObject mz = new GameObject("Muzzle");
+            mz.transform.SetParent(_handSpeargun.transform, false);
+            mz.transform.localPosition = new Vector3(0f, 0.035f, 0.82f);
+            _speargunMuzzle = mz.transform;
+            _handSpeargun.SetActive(false);
 
             GameObject lineGo = new GameObject("HarpoonTetherLine");
             lineGo.transform.SetParent(transform, false);
             _tetherLine = lineGo.AddComponent<LineRenderer>();
             _tetherLine.positionCount = 2;
-            _tetherLine.startWidth = 0.03f;
-            _tetherLine.endWidth = 0.02f;
+            _tetherLine.startWidth = 0.024f;
+            _tetherLine.endWidth = 0.016f;
+            _tetherLine.shadowCastingMode = ShadowCastingMode.Off;
             _tetherLine.material = MakeColorMat(new Color(0.95f, 0.90f, 0.72f));
             _tetherLine.enabled = false;
         }
 
-        private void LaunchSpearVfx(Vector3 start, Vector3 end)
+        private static void AddGunPart(Transform parent, PrimitiveType prim, Vector3 pos, Vector3 scale, Quaternion rot, Material mat)
+        {
+            GameObject g = GameObject.CreatePrimitive(prim);
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = pos;
+            g.transform.localRotation = rot;
+            g.transform.localScale = scale;
+            Destroy(g.GetComponent<Collider>());
+            MeshRenderer mr = g.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        private void LaunchSpearVfx(Vector3 start, Vector3 end, FishSpeciesSpec? hitFishSpec)
         {
             _spearStart = start;
             _spearEnd = end;
-            _spearAnimTimer = 0.42f;
+            _spearAnimTimer = 0.46f;
+            _spearHitActive = hitFishSpec.HasValue;
             if (_spearObj != null) _spearObj.SetActive(true);
             if (_tetherLine != null) _tetherLine.enabled = true;
+
+            if (_spearHitActive)
+            {
+                if (_reeledFishVisual == null)
+                {
+                    _reeledFishVisual = Build3DFishVisual(hitFishSpec.Value);
+                    _reeledFishVisual.transform.SetParent(transform, false);
+                }
+                _reeledFishVisual.transform.position = end;
+                _reeledFishVisual.SetActive(true);
+            }
+            else if (_reeledFishVisual != null)
+            {
+                _reeledFishVisual.SetActive(false);
+            }
         }
 
         private void UpdateSpearVfx(float dt)
@@ -565,20 +695,33 @@ namespace OurWorld.World
             if (_spearAnimTimer <= 0f)
             {
                 if (_spearObj != null) _spearObj.SetActive(false);
+                if (_reeledFishVisual != null) _reeledFishVisual.SetActive(false);
                 if (_tetherLine != null) _tetherLine.enabled = false;
                 return;
             }
-            float t = 1f - (_spearAnimTimer / 0.42f);
-            Vector3 cur = Vector3.Lerp(_spearStart, _spearEnd, Mathf.Clamp01(t * 2.2f));
+            Vector3 liveOrigin = _speargunMuzzle != null && _handSpeargun != null && _handSpeargun.activeSelf
+                ? _speargunMuzzle.position
+                : _spearStart;
+            float norm = 1f - (_spearAnimTimer / 0.46f);
+            // Outbound dart (0..0.38) -> rapid tether reel-back (0.38..1.0)
+            Vector3 cur = norm <= 0.38f
+                ? Vector3.Lerp(liveOrigin, _spearEnd, norm / 0.38f)
+                : Vector3.Lerp(_spearEnd, liveOrigin, (norm - 0.38f) / 0.62f);
+
             if (_spearObj != null)
             {
                 _spearObj.transform.position = cur;
-                Vector3 dir = (_spearEnd - _spearStart).normalized;
+                Vector3 dir = (_spearEnd - liveOrigin).normalized;
                 if (dir.sqrMagnitude > 0.001f) _spearObj.transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(90f, 0f, 0f);
+            }
+            if (_spearHitActive && _reeledFishVisual != null && _reeledFishVisual.activeSelf && norm >= 0.34f)
+            {
+                _reeledFishVisual.transform.position = cur;
+                _reeledFishVisual.transform.Rotate(0f, 420f * dt, 0f, Space.Self);
             }
             if (_tetherLine != null)
             {
-                _tetherLine.SetPosition(0, _spearStart);
+                _tetherLine.SetPosition(0, liveOrigin);
                 _tetherLine.SetPosition(1, cur);
             }
         }
@@ -624,6 +767,7 @@ namespace OurWorld.World
 
             // Sleek compact dark-glass Oxygen + Target pill tucked cleanly below the top compass pill
             GameObject topCard = new GameObject("OxygenAndTargetCard", typeof(RectTransform), typeof(Image));
+            _topOxygenCard = topCard;
             topCard.transform.SetParent(_hudRoot.transform, false);
             RectTransform tcRt = (RectTransform)topCard.transform;
             tcRt.anchorMin = new Vector2(0.5f, 1f);
@@ -660,16 +804,59 @@ namespace OurWorld.World
             _oxyLabel = CreateHudText("OxyText", topCard.transform, font, new Vector2(0f, -18f), new Vector2(340f, 18f), 13, new Color(0.76f, 0.94f, 1f));
             _targetLabel = CreateHudText("TargetText", topCard.transform, font, new Vector2(0f, -34f), new Vector2(340f, 18f), 13, new Color(0.98f, 0.84f, 0.34f));
 
-            // Two sleek dark-glass action pills side-by-side at bottom-center (cleanly above Eğil/Takla/Kam, ZERO overlap!)
-            Button diveBtn = CreateBottomGlassButton("DiveBtn", _hudRoot.transform, font, new Vector2(-84f, 134f), new Vector2(156f, 50f),
+            // Dynamic screen-space target lock reticle (tracks locked underwater fish in real time!)
+            GameObject retGo = new GameObject("FishLockReticle", typeof(RectTransform), typeof(Image));
+            retGo.transform.SetParent(_hudRoot.transform, false);
+            _lockReticleRect = (RectTransform)retGo.transform;
+            _lockReticleRect.sizeDelta = new Vector2(84f, 84f);
+            Image retImg = retGo.GetComponent<Image>();
+            retImg.sprite = OurWorldUiKit.PillOutlineSprite;
+            retImg.type = Image.Type.Sliced;
+            retImg.color = new Color(0.24f, 0.96f, 0.88f, 0.92f);
+            retImg.raycastTarget = false;
+            _lockReticleText = CreateHudText("RetLbl", retGo.transform, font, new Vector2(0f, 22f), new Vector2(220f, 22f), 13, new Color(1f, 0.88f, 0.34f));
+            _lockReticleText.raycastTarget = false;
+            retGo.SetActive(false);
+
+            // Three sleek dark-glass action pills side-by-side at bottom-center (cleanly above Eğil/Takla/Kam, ZERO overlap with Atla/Vur/Koş!)
+            Button diveBtn = CreateBottomGlassButton("DiveBtn", _hudRoot.transform, font, new Vector2(-168f, 134f), new Vector2(154f, 50f),
                 new Color(0.06f, 0.11f, 0.17f, 0.88f), new Color(0.24f, 0.82f, 0.96f, 0.65f), out _diveBtnLabel);
             diveBtn.onClick.AddListener(ToggleDive);
 
-            _harpoonBtn = CreateBottomGlassButton("HarpoonBtn", _hudRoot.transform, font, new Vector2(84f, 134f), new Vector2(156f, 50f),
+            _harpoonBtn = CreateBottomGlassButton("HarpoonBtn", _hudRoot.transform, font, new Vector2(0f, 134f), new Vector2(158f, 50f),
                 new Color(0.14f, 0.09f, 0.06f, 0.90f), new Color(0.98f, 0.68f, 0.24f, 0.72f), out _harpoonBtnLabel);
             _harpoonBtn.onClick.AddListener(FireHarpoon);
 
+            Button marketBtn = CreateBottomGlassButton("FishMarketWaterBtn", _hudRoot.transform, font, new Vector2(168f, 134f), new Vector2(154f, 50f),
+                new Color(0.06f, 0.14f, 0.15f, 0.88f), new Color(0.30f, 0.92f, 0.68f, 0.65f), out _marketBtnLabel);
+            marketBtn.onClick.AddListener(() => FishMarketPanelController.EnsureInstance().Open(0));
+
             _hudRoot.SetActive(false);
+        }
+
+        private void UpdateLockReticleScreenPosition()
+        {
+            if (_lockReticleRect == null) return;
+            if (!_isDiving || _lockedTarget == null || _lockedTarget.Root == null || _camera == null)
+            {
+                if (_lockReticleRect.gameObject.activeSelf) _lockReticleRect.gameObject.SetActive(false);
+                return;
+            }
+            Vector3 sp = _camera.WorldToScreenPoint(_lockedTarget.Root.transform.position);
+            if (sp.z <= 0.2f)
+            {
+                if (_lockReticleRect.gameObject.activeSelf) _lockReticleRect.gameObject.SetActive(false);
+                return;
+            }
+            if (!_lockReticleRect.gameObject.activeSelf) _lockReticleRect.gameObject.SetActive(true);
+            _lockReticleRect.position = new Vector3(sp.x, sp.y, 0f);
+            float pulse = 1f + Mathf.Sin(Time.unscaledTime * 7f) * 0.08f;
+            _lockReticleRect.localScale = new Vector3(pulse, pulse, 1f);
+            if (_lockReticleText != null)
+            {
+                string nm = IsEn ? _lockedTarget.Spec.NameEn : _lockedTarget.Spec.NameTr;
+                _lockReticleText.text = $"🎯 {nm}";
+            }
         }
 
         private void RefreshWaterHud()
@@ -677,6 +864,11 @@ namespace OurWorld.World
             if (_hudRoot == null || !_hudRoot.activeSelf) return;
             bool en = IsEn;
             float maxOxy = FishingSimulationEconomy.MaxOxygenSeconds;
+            bool showOxyCard = _isDiving || _oxygenRemaining < maxOxy - 0.5f;
+            if (_topOxygenCard != null && _topOxygenCard.activeSelf != showOxyCard)
+            {
+                _topOxygenCard.SetActive(showOxyCard);
+            }
             float frac = Mathf.Clamp01(_oxygenRemaining / Mathf.Max(1f, maxOxy));
             _oxyBarFill.fillAmount = frac;
             _oxyBarFill.color = frac < 0.25f ? new Color(0.95f, 0.28f, 0.26f) : new Color(0.22f, 0.86f, 0.98f);
@@ -710,9 +902,14 @@ namespace OurWorld.World
 
             _diveBtnLabel.text = _isDiving ? (en ? "⬆ Surface (C)" : "⬆ Yüzeye Çık") : (en ? "🤿 Dive (C)" : "🤿 Dalış Yap");
             _harpoonBtnLabel.text = _harpoonCooldown > 0.05f
-                ? (en ? "Reloading..." : "Zıpkın Yükleniyor...")
-                : (en ? "🔱 Fire Harpoon (F)" : "🔱 Zıpkın At");
-            _harpoonBtn.interactable = _harpoonCooldown <= 0.05f;
+                ? (en ? "Reloading..." : "Yükleniyor...")
+                : (en ? "🔱 Harpoon (F)" : "🔱 Zıpkın At");
+            _harpoonBtn.interactable = _harpoonCooldown <= 0.05f && _isDiving;
+            if (_marketBtnLabel != null)
+            {
+                int cnt = FishingSimulationEconomy.GetCoolerFishCount();
+                _marketBtnLabel.text = en ? $"🐟 Market ({cnt})" : $"🐟 Pazar ({cnt})";
+            }
         }
 
         private static Text CreateHudText(string name, Transform parent, Font font, Vector2 pos, Vector2 size, int fontSize, Color col)

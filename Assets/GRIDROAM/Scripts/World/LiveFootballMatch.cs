@@ -1651,17 +1651,6 @@ namespace OurWorld.World
                             d.y = 0f;
                             if (d.magnitude < tackleRadius)
                             {
-                                // Check if AI tackled clumsily from behind!
-                                Vector3 aiFwd = _blue[b].transform.localRotation * Vector3.forward;
-                                Vector3 playerFwd = _playerLocalRot * Vector3.forward;
-                                Vector3 fromPlayerToAi = d.normalized;
-                                bool fromBehind = Vector3.Dot(fromPlayerToAi, playerFwd) < -0.45f && Vector3.Dot(aiFwd, playerFwd) > 0.35f;
-                                if (_player != null && fromBehind && Random.value < 0.22f)
-                                {
-                                    CallFoul(1, b, _playerLocalPos);
-                                    return;
-                                }
-
                                 _isChargingShot = false;
                                 _isChargingPass = false;
                                 _carrierTeam = 1;
@@ -1726,32 +1715,22 @@ namespace OurWorld.World
                     }
                 }
 
-                // Out-of-play boundary checks (Throw-in, Goal Kick, Corner Kick in player match; board bounce in ambient mode)
-                if (Mathf.Abs(_ballPos.x) > HalfW)
+                // Continuous halı saha cage bounce on sidelines & endlines (no throw-in, corner, or goal-kick stoppages!)
+                if (Mathf.Abs(_ballPos.x) > HalfW - BallRadius)
                 {
-                    if (_player != null)
-                    {
-                        _stats.ThrowIns++;
-                        int takingTeam = 1 - _lastTouchTeam;
-                        GameFeelAudio.PlayRefereeWhistle(doubleBlast: false);
-                        SetCallout(takingTeam == 0 ? SportLoc.L("TAÇ ATIŞI · KIRMIZI", "THROW-IN · RED") : SportLoc.L("TAÇ ATIŞI · RAKİP", "THROW-IN · RIVAL"), new Color(0.45f, 0.86f, 1.0f), 1.1f);
-                        BeginRestart(FootballMatchPhase.ThrowIn, takingTeam, _ballPos);
-                        return;
-                    }
                     _ballPos.x = Mathf.Sign(_ballPos.x) * (HalfW - BallRadius);
-                    _ballVel.x = -_ballVel.x * 0.65f;
+                    if (Mathf.Abs(_ballVel.x) > 1.2f) PlayKickSound(0.22f);
+                    _ballVel.x = -_ballVel.x * 0.68f;
+                    _ballCurveAccel.x = 0f;
                 }
 
                 bool insideGoalMouth = Mathf.Abs(_ballPos.x) <= GoalHalfW && _ballPos.y <= CrossbarY;
-                if (Mathf.Abs(_ballPos.z) > HalfL && !insideGoalMouth)
+                if (Mathf.Abs(_ballPos.z) > HalfL - BallRadius && !insideGoalMouth)
                 {
-                    if (_player != null)
-                    {
-                        HandleEndlineOutOfPlay(_ballPos.z > 0f);
-                        return;
-                    }
                     _ballPos.z = Mathf.Sign(_ballPos.z) * (HalfL - BallRadius);
-                    _ballVel.z = -_ballVel.z * 0.62f;
+                    if (Mathf.Abs(_ballVel.z) > 1.2f) PlayKickSound(0.22f);
+                    _ballVel.z = -_ballVel.z * 0.64f;
+                    _ballCurveAccel.z = 0f;
                 }
 
                 _actionTimer -= dt;
@@ -2058,23 +2037,22 @@ namespace OurWorld.World
                 return true;
             }
 
-            // 3. Over the crossbar -> Goal Kick
+            // 3. Over the crossbar -> bounce off back cage netting straight back into continuous play (no goal kick stoppage)
             if (absX <= GoalHalfW && _ballPos.y > CrossbarY + 0.26f)
             {
+                _activeShotTeam = -1;
+                _ballPos.z = goalSign * (HalfL - 0.35f);
+                _ballPos.y = Mathf.Min(_ballPos.y, CrossbarY + 1.4f);
+                _ballVel = new Vector3(
+                    _ballVel.x * 0.45f + Random.Range(-1.4f, 1.4f),
+                    Mathf.Min(_ballVel.y * 0.30f, 1.6f),
+                    -goalSign * Mathf.Clamp(Mathf.Abs(_ballVel.z) * 0.45f, 3.2f, 6.8f));
+                _ballCurveAccel = Vector3.zero;
+                _actionTimer = 0.16f;
+                PlayKickSound(0.28f, alwaysHear: _player != null);
                 if (_player != null)
                 {
-                    _stats.GoalKicks++;
-                    GameFeelAudio.PlayRefereeWhistle(doubleBlast: false);
-                    SetCallout(SportLoc.L("ÜSTTEN AUT! · Kale Vuruşu", "OVER THE BAR! · Goal Kick"), new Color(0.96f, 0.46f, 0.36f), 1.35f);
-                    BeginRestart(FootballMatchPhase.GoalKick, towardBlue ? 1 : 0, new Vector3(0f, BallRadius, goalSign * (HalfL - 1.4f)));
-                }
-                else
-                {
-                    _ballPos.z = goalSign * (HalfL - 1.2f);
-                    _ballPos.y = BallRadius;
-                    _ballVel = new Vector3(Random.Range(-2.5f, 2.5f), 3.4f, -goalSign * 8.5f);
-                    _ballCurveAccel = Vector3.zero;
-                    _actionTimer = 0.35f;
+                    SetCallout(SportLoc.L("ÜST AĞDAN DÖNDÜ · DEVAM!", "OFF THE BACK NET · PLAY ON!"), new Color(0.96f, 0.72f, 0.30f), 1.05f);
                 }
                 return true;
             }
@@ -2298,14 +2276,6 @@ namespace OurWorld.World
                     if (d.magnitude <= 2.30f)
                     {
                         _slideConnected = true;
-                        // Check for clumsy tackle from behind!
-                        Vector3 carrierFwd = _blue[_carrierIdx].transform.localRotation * Vector3.forward;
-                        bool tackledFromBehind = Vector3.Dot(_slideDir, carrierFwd) > 0.35f && Vector3.Dot((_playerLocalPos - carrierPos).normalized, carrierFwd) < -0.35f;
-                        if (tackledFromBehind && Random.value < 0.60f)
-                        {
-                            CallFoul(0, 1, carrierPos);
-                            return;
-                        }
                         AwardPlayerSteal(SportLoc.L("TEMİZ KAYARAK MÜDAHALE!", "CLEAN SLIDE TACKLE!"));
                     }
                 }

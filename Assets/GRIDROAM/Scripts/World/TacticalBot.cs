@@ -81,6 +81,7 @@ namespace OurWorld.World
         private bool _hasTacticalUtility;
         private TacticalGrenadeType _utilityType;
         private float _utilityCooldown;
+        private float _botStepAccum;
 
         private bool _targetIsPlayer;
         private TacticalBot _targetBot;
@@ -193,6 +194,7 @@ namespace OurWorld.World
             {
                 bot.BuildAllyOverheadBadge(displayName);
             }
+            bot.AttachTacticalOperatorGear(isBlue, armor, helmet);
 
             bot._moveSpeed = weapon == TacticalWeaponId.SniperAwp
                 ? Random.Range(3.1f, 3.5f)
@@ -231,13 +233,63 @@ namespace OurWorld.World
             _allyLabel.color = new Color(0.32f, 0.85f, 1.0f);
         }
 
+        private void AttachTacticalOperatorGear(bool isBlue, bool hasArmor, bool hasHelmet)
+        {
+            if (_hum == null) return;
+            // High-contrast CS2 Operator Kevlar Rig & Tactical Headgear attached to Mixamo bones for instant mobile target readability!
+            Color vestCol = isBlue ? new Color(0.09f, 0.22f, 0.38f) : new Color(0.24f, 0.13f, 0.11f);
+            Color stripeCol = isBlue ? new Color(0.20f, 0.74f, 0.98f) : new Color(0.92f, 0.24f, 0.18f);
+            Material vestMat = TacticalArenaMap.TexMat("MAT_BotVest", vestCol, "fabric_linen", new Vector2(2f, 2f), 0.18f);
+            Material badgeMat = TacticalArenaMap.Mat(stripeCol, 0.35f, 0.1f);
+
+            Animator anim = _hum.GetComponentInChildren<Animator>(true);
+            Transform mixChest = (anim != null && anim.isHuman)
+                ? (anim.GetBoneTransform(HumanBodyBones.UpperChest) ?? anim.GetBoneTransform(HumanBodyBones.Chest))
+                : null;
+            Transform chestParent = mixChest ?? _hum.SpinePivot ?? transform;
+            Vector3 chestLocal = mixChest != null ? new Vector3(0f, 0.05f, 0.015f) : new Vector3(0f, 0.18f, 0f);
+
+            GameObject vest = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(vest.GetComponent<Collider>());
+            vest.name = "CS2Gear_TacticalVest";
+            vest.transform.SetParent(chestParent, false);
+            vest.transform.localPosition = chestLocal;
+            vest.transform.localScale = new Vector3(0.36f, 0.34f, 0.24f);
+            Renderer vr = vest.GetComponent<Renderer>();
+            if (vr != null) { vr.sharedMaterial = vestMat; vr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+
+            GameObject patch = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(patch.GetComponent<Collider>());
+            patch.name = "CS2Gear_TeamIdBand";
+            patch.transform.SetParent(vest.transform, false);
+            patch.transform.localPosition = new Vector3(0f, 0.24f, 0f);
+            patch.transform.localScale = new Vector3(1.03f, 0.16f, 1.04f);
+            Renderer pr = patch.GetComponent<Renderer>();
+            if (pr != null) { pr.sharedMaterial = badgeMat; pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+
+            Transform mixHead = (anim != null && anim.isHuman) ? anim.GetBoneTransform(HumanBodyBones.Head) : null;
+            Transform headParent = mixHead ?? _hum.HeadPivot;
+            if (hasHelmet && headParent != null)
+            {
+                GameObject helm = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(helm.GetComponent<Collider>());
+                helm.name = "CS2Gear_TacticalHelmet";
+                helm.transform.SetParent(headParent, false);
+                helm.transform.localPosition = mixHead != null ? new Vector3(0f, 0.12f, -0.01f) : new Vector3(0f, 0.055f, -0.01f);
+                helm.transform.localScale = new Vector3(0.245f, 0.175f, 0.255f);
+                Renderer hr = helm.GetComponent<Renderer>();
+                if (hr != null) { hr.sharedMaterial = vestMat; hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            }
+        }
+
         private Vector3 LocalPos => _match.transform.InverseTransformPoint(transform.position);
 
         private void PickInitialRolePath()
         {
             float ms = TacticalArenaMap.MapScale;
-            // Push aggressively across mid & both lanes so bots actively meet and fight in the expanded arena!
-            float targetZ = (_team == TacticalTeam.Blue ? 10f : -12f) * ms;
+            bool isAttacker = _match != null ? _match.IsTeamAttacking(_team) : (_team == TacticalTeam.Blue);
+            // Attackers push from South (-Z) into Sites A/B (+Z); Defenders hold North/Mid (+Z..-Z)!
+            float targetZ = (isAttacker ? 10f : 4f) * ms;
             float laneX = _role switch
             {
                 TacticalLaneRole.ALane => -20f * ms,
@@ -248,7 +300,7 @@ namespace OurWorld.World
             if (_weapon == TacticalWeaponId.SniperAwp)
             {
                 laneX = 0f;
-                targetZ = (_team == TacticalTeam.Blue ? -6f : 6f) * ms;
+                targetZ = (isAttacker ? -6f : 6f) * ms;
             }
             GoToLocal(new Vector3(laneX, 0f, targetZ));
         }
@@ -258,14 +310,15 @@ namespace OurWorld.World
             float ms = TacticalArenaMap.MapScale;
             float maxX = TacticalArenaMap.HalfWidth - 2.5f;
             float maxZ = TacticalArenaMap.HalfDepth - 2.5f;
+            bool isAttacker = _match.IsTeamAttacking(_team);
 
             if (_match.BombPlanted)
             {
                 Vector3 bombLocal = _match.BombLocalPos;
-                if (_team == TacticalTeam.Red)
+                if (!isAttacker)
                 {
-                    // Smart Retake & Defuse Cover: if a Red teammate is already defusing, hold a protective perimeter angle!
-                    if (_match.IsAnyRedBotDefusing(except: this))
+                    // Smart Retake & Defuse Cover: if a teammate (or Player!) is already defusing, hold protective perimeter!
+                    if (_match.IsAnyTeamDefusing(_team, except: this))
                     {
                         float guardAngle = (RosterIndex * 105f + 35f) * Mathf.Deg2Rad;
                         float guardR = 4.2f;
@@ -294,8 +347,8 @@ namespace OurWorld.World
                 return;
             }
 
-            // Defense rotate: if a Red teammate reported active contact recently, rotate toward that lane!
-            if (_team == TacticalTeam.Red && _match.TryGetRecentRedContactLocal(out Vector3 contactLocal))
+            // Defense rotate: if a defender teammate reported active contact recently, rotate toward that lane!
+            if (!isAttacker && _match.TryGetRecentTeamContactLocal(_team, out Vector3 contactLocal))
             {
                 Vector2 flankJitter = Random.insideUnitCircle * 3.5f;
                 GoToLocal(new Vector3(
@@ -305,7 +358,7 @@ namespace OurWorld.World
                 return;
             }
 
-            if (_team == TacticalTeam.Blue)
+            if (isAttacker)
             {
                 if (IsBombCarrier)
                 {
@@ -322,8 +375,8 @@ namespace OurWorld.World
             }
             else
             {
-                // Enemy Red bots actively patrol lanes and rotate toward player's half instead of camping spawn!
-                if (_match.PlayerAlive && _match.PlayerTransform != null && Random.value < 0.45f)
+                // Defender bots hold Site A, Mid Doors, and Site B angles, with occasional proactive flank peek!
+                if (_team == TacticalTeam.Red && _match.PlayerAlive && _match.PlayerTransform != null && Random.value < 0.42f)
                 {
                     Vector3 pLoc = _match.transform.InverseTransformPoint(_match.PlayerTransform.position);
                     Vector2 offset = Random.insideUnitCircle * 5.0f;
@@ -331,8 +384,8 @@ namespace OurWorld.World
                     return;
                 }
                 float[] xs = { -20f * ms, 0f, 20f * ms };
-                float x = Random.value < 0.55f ? (_role == TacticalLaneRole.ALane ? -20f * ms : (_role == TacticalLaneRole.BLane ? 20f * ms : 0f)) : xs[Random.Range(0, xs.Length)];
-                float z = Random.Range(-15f * ms, 12f * ms);
+                float x = Random.value < 0.65f ? (_role == TacticalLaneRole.ALane ? -20f * ms : (_role == TacticalLaneRole.BLane ? 20f * ms : 0f)) : xs[Random.Range(0, xs.Length)];
+                float z = Random.Range(-4f * ms, 12f * ms);
                 GoToLocal(new Vector3(x, 0f, z));
             }
         }
@@ -405,9 +458,9 @@ namespace OurWorld.World
             }
 
             _lastSeenWorld = fromWorld;
-            if (_team == TacticalTeam.Red)
+            if (!_match.IsTeamAttacking(_team))
             {
-                _match.ReportRedContact(fromWorld);
+                _match.ReportTeamContact(_team, fromWorld);
             }
             if (_state != AiState.Engage && _blindTimer <= 0f)
             {
@@ -445,7 +498,7 @@ namespace OurWorld.World
             }
             if (_gun != null)
             {
-                _match.RegisterDroppedWeapon(_gun, transform.position, transform.rotation);
+                _match.RegisterDroppedWeapon(_gun, transform.position, transform.rotation, _weapon);
                 _gun = null;
             }
             _match.OnBotKilled(this, headshot, attackerBot, fromPlayer, isExplosive);
@@ -518,11 +571,11 @@ namespace OurWorld.World
                 AcquireBestVisibleHostile();
                 if (!hadSightBefore && _hasSight && _targetBot != null)
                 {
-                    if (_team == TacticalTeam.Red)
+                    if (!_match.IsTeamAttacking(_team))
                     {
-                        _match.ReportRedContact(GetTargetWorldPos());
+                        _match.ReportTeamContact(_team, GetTargetWorldPos());
                     }
-                    else if (_radioCooldown <= 0f)
+                    if (_team == TacticalTeam.Blue && _radioCooldown <= 0f)
                     {
                         _radioCooldown = 10.5f;
                         string zone = TacticalArenaMap.GetZoneCallout(_match.transform.InverseTransformPoint(_targetBot.transform.position), LocalizationService.IsEnglish);
@@ -540,9 +593,9 @@ namespace OurWorld.World
                         }
                     }
                 }
-                else if (!hadSightBefore && _hasSight && _targetIsPlayer && _team == TacticalTeam.Red)
+                else if (!hadSightBefore && _hasSight && _targetIsPlayer && !_match.IsTeamAttacking(_team))
                 {
-                    _match.ReportRedContact(GetTargetWorldPos());
+                    _match.ReportTeamContact(_team, GetTargetWorldPos());
                 }
             }
 
@@ -582,19 +635,28 @@ namespace OurWorld.World
                     GoToLocal(_match.transform.InverseTransformPoint(_lastSeenWorld));
                 }
 
-                if (_team == TacticalTeam.Red && _match.BombPlanted && _state != AiState.DefuseBomb)
+                bool isAttacker = _match.IsTeamAttacking(_team);
+                if (!isAttacker && _match.BombPlanted && _state != AiState.DefuseBomb)
                 {
                     float distToBomb = Vector3.Distance(transform.position, _match.BombWorldPos);
-                    if (distToBomb < 2.3f && !_match.IsAnyRedBotDefusing(except: this))
+                    if (distToBomb < 2.3f && !_match.IsAnyTeamDefusing(_team, except: this))
                     {
                         _engageCrouch = false;
                         _state = AiState.DefuseBomb;
                         _objectiveTimer = 0f;
-                        // Alert Blue team if an ally is near enough to hear the defuse!
-                        _match.NotifyEnemyStartedDefusing(this);
+                        if (_team == TacticalTeam.Red)
+                        {
+                            _match.NotifyEnemyStartedDefusing(this);
+                        }
+                        else
+                        {
+                            _match.AddRadioCallout(DisplayName,
+                                "C4 çözüyorum, beni koruyun!",
+                                "Defusing C4, cover me!");
+                        }
                     }
                 }
-                else if (_team == TacticalTeam.Blue && !_match.BombPlanted && !_match.IsAnyBluePlanting(except: this) && _state != AiState.PlantBomb)
+                else if (isAttacker && !_match.BombPlanted && !_match.IsAnyTeamPlanting(_team, except: this) && _state != AiState.PlantBomb)
                 {
                     string site = TacticalArenaMap.GetBombsiteAtLocal(LocalPos);
                     bool canPlantNow = !string.IsNullOrEmpty(site) && (IsBombCarrier ? _match.RoundElapsedLive > 7.5f : _match.RoundElapsedLive > 14f);
@@ -604,9 +666,12 @@ namespace OurWorld.World
                         _state = AiState.PlantBomb;
                         _objectiveSite = site;
                         _objectiveTimer = 0f;
-                        _match.AddRadioCallout(DisplayName,
-                            $"{site} bölgesine C4 kuruyorum, çapraz tutun!",
-                            $"Planting C4 at Site {site}, hold crossfire!");
+                        if (_team == TacticalTeam.Blue)
+                        {
+                            _match.AddRadioCallout(DisplayName,
+                                $"{site} bölgesine C4 kuruyorum, çapraz tutun!",
+                                $"Planting C4 at Site {site}, hold crossfire!");
+                        }
                     }
                 }
             }
@@ -616,7 +681,7 @@ namespace OurWorld.World
                 case AiState.Advance:
                     if (!FollowPath(dt))
                     {
-                        if (_team == TacticalTeam.Red && _match.BombPlanted && !_match.IsAnyRedBotDefusing(except: this))
+                        if (!_match.IsTeamAttacking(_team) && _match.BombPlanted && !_match.IsAnyTeamDefusing(_team, except: this))
                         {
                             Vector3 toBomb = _match.BombWorldPos - transform.position;
                             toBomb.y = 0f;
@@ -758,8 +823,8 @@ namespace OurWorld.World
             if (!_hasTacticalUtility || _utilityCooldown > 0f || _blindTimer > 0f || _reloadTimer > 0f) return;
             if (_state == AiState.PlantBomb || _state == AiState.DefuseBomb) return;
 
-            // Red retake Smoke cover on planted C4 or Blue/Red entry Flashbang during engagement!
-            if (_team == TacticalTeam.Red && _match.BombPlanted && _utilityType == TacticalGrenadeType.Smoke)
+            // Defender retake Smoke cover on planted C4 or Blue/Red entry Flashbang during engagement!
+            if (!_match.IsTeamAttacking(_team) && _match.BombPlanted && _utilityType == TacticalGrenadeType.Smoke)
             {
                 float dBomb = Vector3.Distance(transform.position, _match.BombWorldPos);
                 if (dBomb >= 5.5f && dBomb <= 17f)
@@ -930,6 +995,22 @@ namespace OurWorld.World
             loc.y = TacticalArenaMap.SampleFloorLocalY(loc) + 0.02f;
             transform.position = _match.transform.TransformPoint(loc);
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), 1f - Mathf.Exp(-9f * dt));
+
+            // CS2 Spatial Audio Cue: nearby sprinting enemies emit subtle boot footsteps (< 16m, silent when crouching!)
+            if (_team == TacticalTeam.Red && !IsCrouching && _moveSpeed > 2.2f && Camera.main != null)
+            {
+                _botStepAccum += _moveSpeed * dt;
+                if (_botStepAccum >= 2.55f)
+                {
+                    _botStepAccum = 0f;
+                    float camDist = Vector3.Distance(transform.position, Camera.main.transform.position);
+                    if (camDist < 16.5f)
+                    {
+                        GameFeelAudio.PlayBulletImpactPaper(false);
+                    }
+                }
+            }
+
             Pose(_moveSpeed, dir, false, Vector3.zero);
         }
 

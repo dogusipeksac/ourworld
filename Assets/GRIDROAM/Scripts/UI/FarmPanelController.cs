@@ -495,15 +495,95 @@ namespace OurWorld.UI
         {
             if (plot == null || !plot.gameObject.activeInHierarchy) return;
             bool en = IsEn;
+            FarmCropSpec spec = FarmEconomyManager.SelectedCropSpec;
 
+            // Validate pre-conditions before walking Deniz over in 3D!
+            if (plot.CurrentCrop == FarmCropType.None)
+            {
+                if (!FarmRealism.CanPlant(spec.Type))
+                {
+                    ShowFooter(en ? $"{spec.NameEn} is out of season ({FarmRealism.SeasonName(true)})." : $"{spec.NameTr} şu an mevsim dışı ({FarmRealism.SeasonName(false)}).");
+                    return;
+                }
+                if (SaveManager.Instance == null || SaveManager.Instance.Data.money < spec.SeedCost)
+                {
+                    ShowFooter(en ? $"Need {spec.SeedCost} ₺ for {spec.NameEn} seeds." : $"{spec.NameTr} tohumu için {spec.SeedCost} ₺ gerekli.");
+                    return;
+                }
+            }
+
+            // When near the farm/garden, walk Deniz to the actual 3D plot so the player watches the real action!
+            if (FarmLiveActionRunner.CanRunLiveAt(plot.transform))
+            {
+                var runner = FarmLiveActionRunner.EnsureInstance();
+                if (runner.IsRunning) return;
+
+                FarmToolKind tool;
+                string label;
+                Color col;
+                if (plot.IsRipe)
+                {
+                    string nm = FarmEconomyManager.GetCropName(plot.CurrentCrop);
+                    tool = FarmToolKind.HarvestBasket;
+                    label = en ? $"🌾 Harvesting {nm}" : $"🌾 {nm} Hasat Ediliyor";
+                    col = AccentGold;
+                }
+                else if (plot.CurrentCrop == FarmCropType.None)
+                {
+                    string nm = en ? spec.NameEn : spec.NameTr;
+                    tool = FarmToolKind.Trowel;
+                    label = en ? $"🌱 Planting {nm}" : $"🌱 {nm} Ekiliyor";
+                    col = AccentGreen;
+                }
+                else if (!plot.IsWatered)
+                {
+                    string nm = FarmEconomyManager.GetCropName(plot.CurrentCrop);
+                    tool = FarmToolKind.WateringCan;
+                    label = en ? $"💧 Watering {nm}" : $"💧 {nm} Sulanıyor";
+                    col = new Color(0.28f, 0.78f, 0.98f, 1f);
+                }
+                else if (!plot.IsFertilized && FarmEconomyManager.Data != null && FarmEconomyManager.Data.invFertilizer > 0)
+                {
+                    string nm = FarmEconomyManager.GetCropName(plot.CurrentCrop);
+                    tool = FarmToolKind.SeedSack;
+                    label = en ? $"✨ Fertilizing {nm}" : $"✨ {nm} Gübreleniyor";
+                    col = AccentGold;
+                }
+                else if (plot.Pests >= 0.05f || plot.Weeds >= 0.05f || plot.GrowthProgress < 0.99f)
+                {
+                    string nm = FarmEconomyManager.GetCropName(plot.CurrentCrop);
+                    tool = FarmToolKind.Trowel;
+                    label = en ? $"🌿 Tending {nm}" : $"🌿 {nm} Çapalanıyor";
+                    col = AccentTeal;
+                }
+                else
+                {
+                    string left = FarmEconomyManager.FormatDuration(plot.RemainingSeconds, en);
+                    ShowFooter(en ? $"Growing... ready in {left}." : $"Büyüyor... hasada {left} kaldı.");
+                    return;
+                }
+
+                runner.RunPlotAction(plot, tool, label, col, 1.55f, reopenPanelAfter: true, onClimax: () => ExecuteSinglePlotStep(plot, en));
+                return;
+            }
+
+            ExecuteSinglePlotStep(plot, en);
+            RefreshAll();
+        }
+
+        private void ExecuteSinglePlotStep(FarmPlotInteractable plot, bool en)
+        {
+            if (plot == null || !plot.gameObject.activeInHierarchy) return;
             if (plot.IsRipe)
             {
                 if (plot.TryHarvestQuick(out int qty, out bool golden))
                 {
                     GameFeelAudio.PlayCoinChime();
-                    ShowFooter(en
-                        ? (golden ? $"✨ Grade {plot.LastHarvestGrade}: +{qty} crops stored!" : $"Grade {plot.LastHarvestGrade}: +{qty} crops!")
-                        : (golden ? $"✨ Kalite {plot.LastHarvestGrade}: +{qty} ürün!" : $"Kalite {plot.LastHarvestGrade}: +{qty} ürün!"));
+                    string msg = en
+                        ? (golden ? $"✨ Grade {plot.LastHarvestGrade}: +{qty} crops stored!" : $"🌾 Grade {plot.LastHarvestGrade}: +{qty} crops!")
+                        : (golden ? $"✨ Kalite {plot.LastHarvestGrade}: +{qty} ürün ambara alındı!" : $"🌾 Kalite {plot.LastHarvestGrade}: +{qty} ürün!");
+                    ShowFooter(msg);
+                    PlayerModeController.Instance?.RaiseStatusMessage(msg);
                 }
             }
             else if (plot.CurrentCrop == FarmCropType.None)
@@ -512,139 +592,257 @@ namespace OurWorld.UI
                 if (plot.TryPlantQuick(spec.Type))
                 {
                     GameFeelAudio.PlayEggPickup();
-                    ShowFooter(en ? $"🌱 Planted {spec.NameEn} (-{spec.SeedCost} ₺)" : $"🌱 {spec.NameTr} ekildi (-{spec.SeedCost} ₺)");
-                }
-                else
-                {
-                    ShowFooter(en ? $"Check season ({FarmRealism.SeasonName(en)}) and {spec.SeedCost} ₺ for {spec.NameEn} seeds." : $"{spec.NameTr}: mevsimi ve {spec.SeedCost} ₺ tohum ücretini kontrol et.");
+                    string msg = en ? $"🌱 Planted {spec.NameEn} (-{spec.SeedCost} ₺)" : $"🌱 {spec.NameTr} ekildi (-{spec.SeedCost} ₺)";
+                    ShowFooter(msg);
+                    PlayerModeController.Instance?.RaiseStatusMessage(msg);
                 }
             }
             else if (!plot.IsWatered)
             {
                 if (plot.TryWaterQuick())
                 {
-                    GameFeelAudio.PlayUiClick();
-                    ShowFooter(en ? "💧 Plot watered — growing faster!" : "💧 Tarla sulandı — hızla büyüyor!");
+                    GameFeelAudio.PlayWaterSplash();
+                    string msg = en ? "💧 Plot watered — growing faster!" : "💧 Tarla sulandı — hızla büyüyor!";
+                    ShowFooter(msg);
+                    PlayerModeController.Instance?.RaiseStatusMessage(msg);
                 }
+            }
+            else if (!plot.IsFertilized && FarmEconomyManager.Data != null && FarmEconomyManager.Data.invFertilizer > 0 && plot.TryFertilizeQuick())
+            {
+                GameFeelAudio.PlayCoinChime();
+                string msg = en ? "✨ Fertilizer: fertility +28%, growth +12%." : "✨ Gübre serpildi: verimlilik +%28, büyüme +%12.";
+                ShowFooter(msg);
+                PlayerModeController.Instance?.RaiseStatusMessage(msg);
             }
             else if (plot.TryTendQuick())
             {
-                ShowFooter(en ? "Weeds and pests removed." : "Otlar ve zararlılar temizlendi.");
+                string msg = en ? "🌿 Weeds cleared & soil aerated (+16% growth)!" : "🌿 Otlar temizlendi & toprak çapalandı (+%16 büyüme)!";
+                ShowFooter(msg);
+                PlayerModeController.Instance?.RaiseStatusMessage(msg);
             }
             else if (plot.TryCompostQuick())
             {
                 ShowFooter(en ? "Compost applied (2 residues)." : "Kompost uygulandı (2 artık).");
-            }
-            else if (!plot.IsFertilized && FarmEconomyManager.Data != null && FarmEconomyManager.Data.invFertilizer > 0)
-            {
-                if (plot.TryFertilizeQuick())
-                {
-                    GameFeelAudio.PlayCoinChime();
-                    ShowFooter(en ? "Fertilizer: fertility +28%, growth +12%." : "Gübre: verimlilik +%28, büyüme +%12.");
-                }
             }
             else
             {
                 string left = FarmEconomyManager.FormatDuration(plot.RemainingSeconds, en);
                 ShowFooter(en ? $"Growing... ready in {left}." : $"Büyüyor... hasada {left} kaldı.");
             }
-            RefreshAll();
         }
 
         private void HandleBulkPlant()
         {
             if (!FarmRealism.TryTractor(out string tractorMessage)) { ShowFooter(tractorMessage); return; }
             FarmCropSpec spec = FarmEconomyManager.SelectedCropSpec;
+            if (!FarmRealism.CanPlant(spec.Type))
+            {
+                ShowFooter(IsEn ? $"{spec.NameEn} is out of season." : $"{spec.NameTr} şu an mevsim dışı.");
+                return;
+            }
             var plots = GetActivePlots();
-            int planted = 0;
+            FarmPlotInteractable firstTarget = null;
             for (int i = 0; i < plots.Count; i++)
             {
-                if (plots[i].CurrentCrop == FarmCropType.None && plots[i].TryPlantQuick(spec.Type))
+                if (plots[i].CurrentCrop == FarmCropType.None) { firstTarget = plots[i]; break; }
+            }
+            if (firstTarget == null)
+            {
+                ShowFooter(IsEn ? "No empty plots available." : "Boş tarla kalmadı.");
+                return;
+            }
+
+            Action doBulk = () =>
+            {
+                int planted = 0;
+                for (int i = 0; i < plots.Count; i++)
                 {
-                    planted++;
+                    if (plots[i].CurrentCrop == FarmCropType.None && plots[i].TryPlantQuick(spec.Type))
+                    {
+                        planted++;
+                        GameFeelAudio.SpawnBurst(plots[i].transform.position + Vector3.up * 0.3f, AccentGreen, count: 6, spread: 0.35f);
+                    }
                 }
-            }
-            if (planted > 0)
+                if (planted > 0)
+                {
+                    GameFeelAudio.PlayEggPickup();
+                    string msg = IsEn
+                        ? $"🌱 Planted {planted} plots with {spec.NameEn} (-{planted * spec.SeedCost} ₺)!"
+                        : $"🌱 {planted} tarlaya {spec.NameTr} ekildi (-{planted * spec.SeedCost} ₺)!";
+                    ShowFooter(msg);
+                    PlayerModeController.Instance?.RaiseStatusMessage(msg);
+                }
+                RefreshAll();
+            };
+
+            if (FarmLiveActionRunner.CanRunLiveAt(firstTarget.transform))
             {
-                GameFeelAudio.PlayEggPickup();
-                ShowFooter(IsEn
-                    ? $"🌱 Planted {planted} empty plots with {spec.NameEn} (-{planted * spec.SeedCost} ₺)!"
-                    : $"🌱 {planted} boş tarlaya {spec.NameTr} ekildi (-{planted * spec.SeedCost} ₺)!");
+                string nm = IsEn ? spec.NameEn : spec.NameTr;
+                FarmLiveActionRunner.EnsureInstance().RunPlotAction(
+                    firstTarget, FarmToolKind.Trowel,
+                    IsEn ? $"🚜 Planting Field ({nm})" : $"🚜 Tarlalara {nm} Ekiliyor",
+                    AccentGreen, 1.75f, reopenPanelAfter: true, onClimax: doBulk);
+                return;
             }
-            else
-            {
-                ShowFooter(IsEn ? "Check planting season, empty plots and funds." : "Ekim mevsimini, boş tarlaları ve bakiyeyi kontrol et.");
-            }
-            RefreshAll();
+            doBulk();
         }
 
         private void HandleBulkWater()
         {
             var plots = GetActivePlots();
-            int watered = 0;
+            FarmPlotInteractable firstTarget = null;
             for (int i = 0; i < plots.Count; i++)
             {
-                if (plots[i].TryWaterQuick()) watered++;
+                if (plots[i].CurrentCrop != FarmCropType.None && !plots[i].IsWatered && !plots[i].IsRipe)
+                {
+                    firstTarget = plots[i];
+                    break;
+                }
             }
-            if (watered > 0)
-            {
-                GameFeelAudio.PlayUiClick();
-                ShowFooter(IsEn ? $"💧 Watered {watered} plots!" : $"💧 {watered} tarla sulandı!");
-            }
-            else
+            if (firstTarget == null)
             {
                 ShowFooter(IsEn ? "All planted plots are already watered." : "Ekili tüm tarlalar zaten sulanmış.");
+                return;
             }
-            RefreshAll();
+
+            Action doBulk = () =>
+            {
+                int watered = 0;
+                Color wCol = new Color(0.32f, 0.82f, 1f);
+                for (int i = 0; i < plots.Count; i++)
+                {
+                    if (plots[i].TryWaterQuick())
+                    {
+                        watered++;
+                        GameFeelAudio.SpawnBurst(plots[i].transform.position + Vector3.up * 0.35f, wCol, count: 7, spread: 0.4f);
+                    }
+                }
+                if (watered > 0)
+                {
+                    GameFeelAudio.PlayWaterSplash();
+                    string msg = IsEn ? $"💧 Watered {watered} plots!" : $"💧 {watered} tarla sulandı!";
+                    ShowFooter(msg);
+                    PlayerModeController.Instance?.RaiseStatusMessage(msg);
+                }
+                RefreshAll();
+            };
+
+            if (FarmLiveActionRunner.CanRunLiveAt(firstTarget.transform))
+            {
+                FarmLiveActionRunner.EnsureInstance().RunPlotAction(
+                    firstTarget, FarmToolKind.WateringCan,
+                    IsEn ? "💧 Watering Farm Plots" : "💧 Tarlalar Sulanıyor",
+                    new Color(0.28f, 0.78f, 0.98f, 1f), 1.70f, reopenPanelAfter: true, onClimax: doBulk);
+                return;
+            }
+            doBulk();
         }
 
         private void HandleBulkFertilize()
         {
             var plots = GetActivePlots();
-            int count = 0;
+            if (FarmEconomyManager.Data == null || FarmEconomyManager.Data.invFertilizer <= 0)
+            {
+                ShowFooter(IsEn ? "No organic fertilizer left — buy a pack in Tab 3!" : "Organik gübre kalmadı — 3. sekmeden gübre paketi al!");
+                return;
+            }
+            FarmPlotInteractable firstTarget = null;
             for (int i = 0; i < plots.Count; i++)
             {
-                if (plots[i].TryFertilizeQuick()) count++;
+                if (plots[i].CurrentCrop != FarmCropType.None && !plots[i].IsFertilized && !plots[i].IsRipe)
+                {
+                    firstTarget = plots[i];
+                    break;
+                }
             }
-            if (count > 0)
+            if (firstTarget == null)
             {
-                GameFeelAudio.PlayCoinChime();
-                ShowFooter(IsEn ? $"✨ Fertilized {count} growing plots!" : $"✨ {count} tarla organik gübreyle beslendi!");
+                ShowFooter(IsEn ? "No unfertilized growing plots." : "Gübrelenecek büyüyen tarla yok.");
+                return;
             }
-            else
+
+            Action doBulk = () =>
             {
-                ShowFooter(IsEn ? "No fertilizer left or no unfertilized growing plots." : "Gübre kalmadı veya gübrelenecek tarla yok.");
+                int count = 0;
+                for (int i = 0; i < plots.Count; i++)
+                {
+                    if (plots[i].TryFertilizeQuick())
+                    {
+                        count++;
+                        GameFeelAudio.SpawnBurst(plots[i].transform.position + Vector3.up * 0.35f, AccentGold, count: 6, spread: 0.35f);
+                    }
+                }
+                if (count > 0)
+                {
+                    GameFeelAudio.PlayCoinChime();
+                    string msg = IsEn ? $"✨ Fertilized {count} growing plots!" : $"✨ {count} tarla organik gübreyle beslendi!";
+                    ShowFooter(msg);
+                    PlayerModeController.Instance?.RaiseStatusMessage(msg);
+                }
+                RefreshAll();
+            };
+
+            if (FarmLiveActionRunner.CanRunLiveAt(firstTarget.transform))
+            {
+                FarmLiveActionRunner.EnsureInstance().RunPlotAction(
+                    firstTarget, FarmToolKind.SeedSack,
+                    IsEn ? "✨ Spreading Organic Fertilizer" : "✨ Organik Gübre Serpiliyor",
+                    AccentGold, 1.65f, reopenPanelAfter: true, onClimax: doBulk);
+                return;
             }
-            RefreshAll();
+            doBulk();
         }
 
         private void HandleBulkHarvest()
         {
             var plots = GetActivePlots();
-            int plotsHarvested = 0;
-            int totalYield = 0;
-            int goldenCount = 0;
+            FarmPlotInteractable firstTarget = null;
             for (int i = 0; i < plots.Count; i++)
             {
-                if (plots[i].TryHarvestQuick(out int qty, out bool golden))
-                {
-                    plotsHarvested++;
-                    totalYield += qty;
-                    if (golden) goldenCount++;
-                }
+                if (plots[i].IsRipe) { firstTarget = plots[i]; break; }
             }
-            if (plotsHarvested > 0)
-            {
-                GameFeelAudio.PlayCoinChime();
-                ShowFooter(IsEn
-                    ? $"🌾 Harvested {plotsHarvested} plots -> +{totalYield} crops{(goldenCount > 0 ? $" ({goldenCount} Golden!)" : "")}!"
-                    : $"🌾 {plotsHarvested} tarla hasat edildi -> +{totalYield} ürün{(goldenCount > 0 ? $" ({goldenCount} Altın!)" : "")}!");
-            }
-            else
+            if (firstTarget == null)
             {
                 ShowFooter(IsEn ? "No ripe crops ready to harvest yet." : "Henüz hasada hazır ürün yok.");
+                return;
             }
-            RefreshAll();
+
+            Action doBulk = () =>
+            {
+                int plotsHarvested = 0;
+                int totalYield = 0;
+                int goldenCount = 0;
+                for (int i = 0; i < plots.Count; i++)
+                {
+                    if (plots[i].TryHarvestQuick(out int qty, out bool golden))
+                    {
+                        plotsHarvested++;
+                        totalYield += qty;
+                        if (golden) goldenCount++;
+                        GameFeelAudio.SpawnBurst(plots[i].transform.position + Vector3.up * 0.4f, AccentGold, count: 9, spread: 0.45f);
+                    }
+                }
+                if (plotsHarvested > 0)
+                {
+                    GameFeelAudio.PlayCoinChime();
+                    string msg = IsEn
+                        ? $"🌾 Harvested {plotsHarvested} plots -> +{totalYield} crops{(goldenCount > 0 ? $" ({goldenCount} Grade A!)" : "")}!"
+                        : $"🌾 {plotsHarvested} tarla hasat edildi -> +{totalYield} ürün{(goldenCount > 0 ? $" ({goldenCount} A Kalite!)" : "")}!";
+                    ShowFooter(msg);
+                    PlayerModeController.Instance?.RaiseStatusMessage(msg);
+                }
+                RefreshAll();
+            };
+
+            if (FarmLiveActionRunner.CanRunLiveAt(firstTarget.transform))
+            {
+                FarmLiveActionRunner.EnsureInstance().RunPlotAction(
+                    firstTarget, FarmToolKind.HarvestBasket,
+                    IsEn ? "🌾 Harvesting Ripe Crops" : "🌾 Olgun Ürünler Hasat Ediliyor",
+                    AccentGold, 1.75f, reopenPanelAfter: true, onClimax: doBulk);
+                return;
+            }
+            doBulk();
         }
 
         private void HandleSellAll()

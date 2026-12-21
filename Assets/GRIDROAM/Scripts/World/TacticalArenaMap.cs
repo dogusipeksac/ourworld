@@ -185,7 +185,7 @@ namespace OurWorld.World
             TacticalArenaMap.Box("GateSignFace", ext, new Vector3(0f, 5.15f, gz + 0.52f), new Vector3(8.8f, 1.15f, 0.08f), accentOrange, collider: false);
 
             TacticalArenaMap.Label(ext, new Vector3(0f, 5.32f, gz + 0.60f), "TAKTİK ARENA  4 vs 4", 0.115f, Color.white, facingNorth: true);
-            TacticalArenaMap.Label(ext, new Vector3(0f, 4.86f, gz + 0.60f), "CS:GO REKABETÇİ  ·  83x70 DUST ARENA", 0.064f, new Color(1f, 0.96f, 0.86f), facingNorth: true);
+            TacticalArenaMap.Label(ext, new Vector3(0f, 4.86f, gz + 0.60f), "CS2 REKABETÇİ  ·  HÜCUM / SAVUNMA  ·  83x70 ARENA", 0.060f, new Color(1f, 0.96f, 0.86f), facingNorth: true);
 
             // Glowing walk-in threshold strip
             TacticalArenaMap.Box("WalkInStrip", ext, new Vector3(0f, 0.03f, gz), new Vector3(7.0f, 0.03f, 2.6f), glowCyan, collider: false);
@@ -622,7 +622,151 @@ namespace OurWorld.World
                 AttachFloodNightLight(lamp, new Color(1.0f, 0.90f, 0.72f), 2.8f, 26f);
             }
 
+            // 9. CS2 Source-2 Sunlit Dust2 / Mirage Street Paving, Bazaar Canopies, Arches & Upper-Story Town Skyline
+            BuildCs2DustMirageArchitecture(map, trimStone, sandstoneWall, innerWallMat, woodTrim, steelMat, concreteDeck);
+
             BuildGraph();
+        }
+
+        private static void BuildCs2DustMirageArchitecture(
+            Transform map,
+            Material trimStone,
+            Material sandstoneWall,
+            Material innerWallMat,
+            Material woodTrim,
+            Material steelMat,
+            Material concreteDeck)
+        {
+            Transform deco = new GameObject("CS2_DustMirage_SkylineAndStreets").transform;
+            deco.SetParent(map, false);
+
+            Material cobbleRoad = TexMat("MAT_CS2Cobble", new Color(0.74f, 0.69f, 0.60f), "ph_cobblestone", new Vector2(5f, 14f), 0.18f);
+            Material cobbleWide = TexMat("MAT_CS2CobblePlaza", new Color(0.72f, 0.67f, 0.58f), "ph_cobblestone", new Vector2(10f, 3f), 0.18f);
+            Material terracottaRoof = TexMat("MAT_CS2RoofTiles", new Color(0.74f, 0.36f, 0.24f), "ph_rooftiles", new Vector2(5f, 2f), 0.20f);
+            Material facadeOchre = TexMat("MAT_CS2FacadeOchre", new Color(0.88f, 0.74f, 0.54f), "facade_plaster_weathered", new Vector2(4f, 2f), 0.16f);
+            Material facadeRose = TexMat("MAT_CS2FacadeRose", new Color(0.82f, 0.64f, 0.54f), "facade_plaster_weathered", new Vector2(4f, 2f), 0.16f);
+            Material facadeCream = TexMat("MAT_CS2FacadeCream", new Color(0.90f, 0.85f, 0.75f), "facade_plaster_weathered", new Vector2(4f, 2f), 0.16f);
+            Material awningBurgundy = TexMat("MAT_CS2AwningRed", new Color(0.66f, 0.18f, 0.18f), "fabric_linen", new Vector2(3f, 2f), 0.12f);
+            Material awningSaffron = TexMat("MAT_CS2AwningGold", new Color(0.84f, 0.58f, 0.20f), "fabric_linen", new Vector2(3f, 2f), 0.12f);
+            Material awningTeal = TexMat("MAT_CS2AwningTeal", new Color(0.16f, 0.44f, 0.48f), "fabric_linen", new Vector2(3f, 2f), 0.12f);
+            Material shutterDark = TexMat("MAT_CS2Shutter", new Color(0.16f, 0.19f, 0.22f), "wood_oak", new Vector2(1f, 2f), 0.24f);
+            Material domeGold = Mat(new Color(0.82f, 0.68f, 0.36f), 0.52f, 0.45f);
+
+            // A) Cobblestone Paved Lanes & Stone Curbs (breaks up flat sand floor with authentic Mirage/Dust2 road texture!)
+            Box("MidCobbleRoad", deco, new Vector3(0f, 0.008f, 0f), new Vector3(6.6f, 0.014f, 38.0f), cobbleRoad, collider: false);
+            Box("MidCurbL", deco, new Vector3(-3.42f, 0.016f, 0f), new Vector3(0.24f, 0.024f, 38.0f), trimStone, collider: false);
+            Box("MidCurbR", deco, new Vector3( 3.42f, 0.016f, 0f), new Vector3(0.24f, 0.024f, 38.0f), trimStone, collider: false);
+
+            Box("ALongCobbleRoad", deco, new Vector3(-20.0f, 0.008f, -11.2f), new Vector3(5.8f, 0.014f, 18.6f), cobbleRoad, collider: false);
+            Box("BLongCobbleRoad", deco, new Vector3( 20.0f, 0.008f, -9.0f), new Vector3(5.8f, 0.014f, 22.4f), cobbleRoad, collider: false);
+            Box("SouthSpawnPlaza", deco, new Vector3(0f, 0.007f, -21.5f), new Vector3(44.0f, 0.012f, 6.2f), cobbleWide, collider: false);
+            Box("NorthSpawnPlaza", deco, new Vector3(0f, 0.007f,  21.5f), new Vector3(44.0f, 0.012f, 6.2f), cobbleWide, collider: false);
+
+            // B) Stepped Mediterranean Arch Stones & Timber Pergolas at Mid Connectors (X = ±10.5, Z = 0)
+            foreach (float x in new[] { -10.5f, 10.5f })
+            {
+                Box("ConnectorArchStepL", deco, new Vector3(x, 3.35f, -3.10f), new Vector3(1.08f, 0.42f, 0.85f), trimStone, collider: false);
+                Box("ConnectorArchStepR", deco, new Vector3(x, 3.35f,  3.10f), new Vector3(1.08f, 0.42f, 0.85f), trimStone, collider: false);
+                Box("ConnectorKeystone", deco, new Vector3(x, 3.92f, 0f), new Vector3(1.14f, 0.46f, 0.68f), trimStone, collider: false);
+                Box("ConnectorEaveRoof", deco, new Vector3(x, 4.28f, 0f), new Vector3(1.65f, 0.16f, 8.2f), terracottaRoof, collider: false);
+            }
+
+            // Overhead wooden sun-pergola slats across A-Long entry & Mid South alley (Y = 4.65m, zero collision!)
+            for (int s = 0; s < 6; s++)
+            {
+                Box($"ALongPergola_{s}", deco, new Vector3(-20.0f, 4.75f, -18.0f + s * 1.35f), new Vector3(9.6f, 0.12f, 0.22f), woodTrim, collider: false);
+            }
+            Box("ALongPergolaBeamL", deco, new Vector3(-24.6f, 4.62f, -14.6f), new Vector3(0.24f, 0.18f, 8.2f), woodTrim, collider: false);
+            Box("ALongPergolaBeamR", deco, new Vector3(-15.4f, 4.62f, -14.6f), new Vector3(0.24f, 0.18f, 8.2f), woodTrim, collider: false);
+
+            // C) Draped Bazaar Cloth Awnings along Perimeter Walls (Mirage / Dust2 Market Vibe!)
+            BuildWallAwning(deco, "Awning_ALong1", new Vector3(-29.75f, 3.65f, -11.5f), 90f, 6.4f, 2.2f, awningBurgundy, woodTrim);
+            BuildWallAwning(deco, "Awning_ALong2", new Vector3(-29.75f, 3.65f,  -2.2f), 90f, 5.6f, 2.1f, awningSaffron, woodTrim);
+            BuildWallAwning(deco, "Awning_BLong1", new Vector3( 29.75f, 3.65f, -12.0f), -90f, 6.4f, 2.2f, awningTeal, woodTrim);
+            BuildWallAwning(deco, "Awning_SouthM", new Vector3(-11.5f, 3.70f, -24.75f), 0f, 7.2f, 2.1f, awningSaffron, woodTrim);
+            BuildWallAwning(deco, "Awning_SouthE", new Vector3( 11.5f, 3.70f, -24.75f), 0f, 7.2f, 2.1f, awningBurgundy, woodTrim);
+
+            // D) Upper-Story CS2 Mirage / Dust2 Townhouses Rising Above Compound Perimeter (eliminates "roofless box" feel!)
+            BuildSkylineHouse(deco, "SkyHouse_W1", new Vector3(-33.4f, 5.4f, -13.5f), new Vector3(4.6f, 4.4f, 11.5f), 90f, facadeOchre, trimStone, terracottaRoof, shutterDark, steelMat);
+            BuildSkylineHouse(deco, "SkyHouse_W2", new Vector3(-33.2f, 5.4f,   1.5f), new Vector3(4.4f, 5.2f, 10.2f), 90f, facadeCream, trimStone, terracottaRoof, shutterDark, steelMat);
+            BuildSkylineHouse(deco, "SkyHouse_W3", new Vector3(-33.5f, 5.4f,  15.0f), new Vector3(4.6f, 4.0f, 11.0f), 90f, facadeRose, trimStone, terracottaRoof, shutterDark, steelMat);
+
+            BuildSkylineHouse(deco, "SkyHouse_E1", new Vector3( 33.4f, 5.4f, -14.0f), new Vector3(4.6f, 4.8f, 11.2f), -90f, facadeCream, trimStone, terracottaRoof, shutterDark, steelMat);
+            BuildSkylineHouse(deco, "SkyHouse_E2", new Vector3( 33.5f, 5.4f,  -1.0f), new Vector3(4.4f, 3.9f,  9.6f), -90f, facadeOchre, trimStone, terracottaRoof, shutterDark, steelMat);
+            BuildSkylineHouse(deco, "SkyHouse_E3", new Vector3( 33.4f, 5.4f,  16.5f), new Vector3(4.6f, 4.6f, 10.4f), -90f, facadeRose, trimStone, terracottaRoof, shutterDark, steelMat);
+
+            BuildSkylineHouse(deco, "SkyHouse_S1", new Vector3(-16.0f, 5.4f, -28.4f), new Vector3(12.4f, 4.6f, 4.4f), 0f, facadeCream, trimStone, terracottaRoof, shutterDark, steelMat);
+            BuildSkylineHouse(deco, "SkyHouse_S2", new Vector3(  0.0f, 5.4f, -28.6f), new Vector3(11.0f, 5.4f, 4.6f), 0f, facadeOchre, trimStone, terracottaRoof, shutterDark, steelMat);
+            BuildSkylineHouse(deco, "SkyHouse_S3", new Vector3( 16.0f, 5.4f, -28.4f), new Vector3(12.4f, 4.3f, 4.4f), 0f, facadeRose, trimStone, terracottaRoof, shutterDark, steelMat);
+
+            // Iconic Mirage Domed Palace Tower rising behind South-West A-Site skyline for instant CS2 landmark orientation!
+            Vector3 towerPos = new Vector3(-24.5f, 5.4f, 28.8f);
+            Box("MirageTowerShaft", deco, towerPos + Vector3.up * 3.6f, new Vector3(4.4f, 7.2f, 4.4f), sandstoneWall, collider: false);
+            Box("MirageTowerCornice", deco, towerPos + Vector3.up * 7.3f, new Vector3(4.9f, 0.36f, 4.9f), trimStone, collider: false);
+            Cyl("MirageTowerDrum", deco, towerPos + Vector3.up * 8.1f, new Vector3(3.6f, 0.65f, 3.6f), innerWallMat, collider: false);
+            GameObject dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            dome.name = "MirageTowerDome";
+            Object.Destroy(dome.GetComponent<Collider>());
+            dome.transform.SetParent(deco, false);
+            dome.transform.localPosition = towerPos + Vector3.up * 8.85f;
+            dome.transform.localScale = new Vector3(3.55f, 2.65f, 3.55f);
+            MeshRenderer dmr = dome.GetComponent<MeshRenderer>();
+            if (dmr != null) { dmr.sharedMaterial = domeGold; dmr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            Cyl("MirageTowerFinial", deco, towerPos + Vector3.up * 10.55f, new Vector3(0.12f, 0.65f, 0.12f), domeGold, collider: false);
+
+            // Site A Tactical Comms Dish on concrete plinth (visual landmark on elevated platform)
+            const float siteALocalY = SiteAHeight / HeightScale;
+            Box("SiteA_CommsCase", deco, new Vector3(-25.0f, siteALocalY + 1.48f, 10.6f), new Vector3(0.68f, 0.38f, 0.54f), steelMat, collider: false);
+            Cyl("SiteA_RadarDish", deco, new Vector3(-25.0f, siteALocalY + 1.92f, 10.6f), new Vector3(0.62f, 0.05f, 0.62f), concreteDeck, collider: false);
+        }
+
+        private static void BuildWallAwning(Transform parent, string name, Vector3 pos, float yawDeg, float width, float depth, Material clothMat, Material poleMat)
+        {
+            Transform root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+            root.localPosition = pos;
+            root.localRotation = Quaternion.Euler(0f, yawDeg, 0f);
+            Box("CanopySlope", root, new Vector3(0f, 0f, 0f), new Vector3(width, 0.07f, depth), clothMat, collider: false, pitchDeg: 16f);
+            Box("ValanceLip", root, new Vector3(0f, -0.34f, depth * 0.46f), new Vector3(width, 0.22f, 0.06f), clothMat, collider: false);
+            Box("StrutL", root, new Vector3(-width * 0.44f, -0.38f, 0f), new Vector3(0.08f, 0.08f, depth * 0.95f), poleMat, collider: false, pitchDeg: -14f);
+            Box("StrutR", root, new Vector3( width * 0.44f, -0.38f, 0f), new Vector3(0.08f, 0.08f, depth * 0.95f), poleMat, collider: false, pitchDeg: -14f);
+        }
+
+        private static void BuildSkylineHouse(
+            Transform parent,
+            string name,
+            Vector3 baseCenter,
+            Vector3 size,
+            float faceYawDeg,
+            Material wallMat,
+            Material stoneMat,
+            Material roofMat,
+            Material shutterMat,
+            Material ironMat)
+        {
+            Box(name + "_Body", parent, baseCenter + Vector3.up * (size.y * 0.5f), size, wallMat, collider: false);
+            // Mid-story stone stringcourse (kat silmesi) & overhanging pitched-look terracotta roof cornice
+            Box(name + "_Belt", parent, baseCenter + Vector3.up * (size.y * 0.52f), new Vector3(size.x + 0.18f, 0.18f, size.z + 0.18f), stoneMat, collider: false);
+            Box(name + "_RoofEave", parent, baseCenter + Vector3.up * (size.y + 0.14f), new Vector3(size.x + 0.56f, 0.28f, size.z + 0.56f), roofMat, collider: false);
+            Box(name + "_RoofCrown", parent, baseCenter + Vector3.up * (size.y + 0.42f), new Vector3(size.x * 0.72f, 0.32f, size.z * 0.72f), roofMat, collider: false);
+
+            // 3 Shuttered Mediterranean Windows + Stone Sills & Wrought-Iron Balcony facing inward toward the arena
+            Quaternion rot = Quaternion.Euler(0f, faceYawDeg, 0f);
+            float span = (Mathf.Abs(Mathf.Sin(faceYawDeg * Mathf.Deg2Rad)) > 0.5f ? size.z : size.x);
+            float depthHalf = (Mathf.Abs(Mathf.Sin(faceYawDeg * Mathf.Deg2Rad)) > 0.5f ? size.x : size.z) * 0.5f;
+            for (int w = -1; w <= 1; w++)
+            {
+                Vector3 localWin = new Vector3(w * (span * 0.28f), size.y * 0.62f, depthHalf + 0.04f);
+                Box($"{name}_Win{w}", parent, baseCenter + rot * localWin, new Vector3(1.15f, 1.45f, 0.08f), shutterMat, collider: false, yawDeg: faceYawDeg);
+                Vector3 localSill = new Vector3(w * (span * 0.28f), size.y * 0.62f - 0.78f, depthHalf + 0.10f);
+                Box($"{name}_Sill{w}", parent, baseCenter + rot * localSill, new Vector3(1.36f, 0.14f, 0.22f), stoneMat, collider: false, yawDeg: faceYawDeg);
+                Vector3 localHead = new Vector3(w * (span * 0.28f), size.y * 0.62f + 0.80f, depthHalf + 0.08f);
+                Box($"{name}_Lintel{w}", parent, baseCenter + rot * localHead, new Vector3(1.34f, 0.18f, 0.18f), stoneMat, collider: false, yawDeg: faceYawDeg);
+            }
+            Vector3 balcOffset = new Vector3(0f, size.y * 0.42f, depthHalf + 0.36f);
+            Box(name + "_BalcSlab", parent, baseCenter + rot * balcOffset, new Vector3(2.4f, 0.14f, 0.72f), stoneMat, collider: false, yawDeg: faceYawDeg);
+            Vector3 railOffset = new Vector3(0f, size.y * 0.42f + 0.42f, depthHalf + 0.68f);
+            Box(name + "_BalcRail", parent, baseCenter + rot * railOffset, new Vector3(2.4f, 0.72f, 0.06f), ironMat, collider: false, yawDeg: faceYawDeg);
         }
 
         private static void BuildFramedCrate(Transform parent, string name, Vector3 pos, Vector3 size, Material plankMat, Material trimMat)

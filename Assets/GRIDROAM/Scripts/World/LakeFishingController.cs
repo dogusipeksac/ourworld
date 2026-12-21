@@ -1,9 +1,11 @@
 using System;
 using OurWorld.Core;
 using OurWorld.Player;
+using OurWorld.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace OurWorld.World
@@ -66,8 +68,20 @@ namespace OurWorld.World
 
         // 3D Props & Animation Pivots
         private GameObject _activeRodRoot;
+        private Transform _rodTipAnchor;
         private Transform _reelHandle;
         private GameObject _bobberObj;
+        private Transform _rippleRing;
+        private LineRenderer _fishingLine;
+        private Material _fishingLineMat;
+        private Material _bobberWhiteMat;
+        private Material _rippleMat;
+        private GameObject _struggleFishObj;
+        private float _struggleLateralPhase;
+        private bool _nibbleSplashed;
+        private bool _hookSetBonusClaimed;
+        private Slider _dragSlider;
+        private Text _coolerHudLabel;
         private Vector3 _bobberAnchor;
         private GameObject _leapingFishObj;
         private SkeletalClipPlayer _leapingFishSkel;
@@ -151,6 +165,9 @@ namespace OurWorld.World
         {
             if (IsFishing) StopFishing();
             if (_bobberMat != null) Destroy(_bobberMat);
+            if (_bobberWhiteMat != null) Destroy(_bobberWhiteMat);
+            if (_rippleMat != null) Destroy(_rippleMat);
+            if (_fishingLineMat != null) Destroy(_fishingLineMat);
             if (Instance == this) Instance = null;
         }
 
@@ -179,14 +196,40 @@ namespace OurWorld.World
                 if (fbx != null)
                 {
                     _reelHandle = OurWorldModelLibrary.FindPart(fbx.transform, "ReelHandle");
+                    _rodTipAnchor = OurWorldModelLibrary.FindPart(fbx.transform, "RodTip");
+                }
+                if (_rodTipAnchor == null)
+                {
+                    GameObject tipGo = new GameObject("ComputedRodTip");
+                    tipGo.transform.SetParent(_activeRodRoot.transform, false);
+                    Vector3 localTip = new Vector3(0f, 1.72f, 0.12f);
+                    if (fbx != null)
+                    {
+                        Renderer[] rs = fbx.GetComponentsInChildren<Renderer>(true);
+                        Bounds b = new Bounds(_activeRodRoot.transform.position, Vector3.zero);
+                        for (int i = 0; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+                        Vector3 localMax = _activeRodRoot.transform.InverseTransformPoint(b.max);
+                        Vector3 localMin = _activeRodRoot.transform.InverseTransformPoint(b.min);
+                        if (Mathf.Abs(localMax.z) > Mathf.Abs(localMax.y) && Mathf.Abs(localMax.z) > 0.6f)
+                            localTip = new Vector3(0f, localMax.y * 0.4f, localMax.z);
+                        else if (Mathf.Abs(localMin.z) > 0.6f)
+                            localTip = new Vector3(0f, localMax.y * 0.4f, localMin.z);
+                        else if (localMax.y > 0.8f)
+                            localTip = new Vector3(0f, localMax.y, 0.05f);
+                    }
+                    tipGo.transform.localPosition = localTip;
+                    _rodTipAnchor = tipGo.transform;
                 }
             }
+            EnsureFishingLine();
             _activeRodRoot.SetActive(true);
             _activeRodRoot.transform.SetPositionAndRotation(
                 _castOrigin + new Vector3(0.05f, 1.12f, 0.24f),
                 Quaternion.Euler(14f, 90f, 0f));
 
             if (_bobberObj != null) _bobberObj.SetActive(false);
+            if (_rippleRing != null) _rippleRing.gameObject.SetActive(false);
+            if (_struggleFishObj != null) _struggleFishObj.SetActive(false);
             if (_leapingFishObj != null) _leapingFishObj.SetActive(false);
 
             _phase = FishingPhase.Casting;
@@ -194,6 +237,8 @@ namespace OurWorld.World
             _reelProgress = 0.25f;
             _reelButtonHeld = false;
             _smInit = false;
+            _nibbleSplashed = false;
+            _hookSetBonusClaimed = false;
             _waitTwitchCountdown = UnityEngine.Random.Range(4f, 7f);
             _waitTwitchTimer = -1f;
             _fishPullCountdown = UnityEngine.Random.Range(0.35f, 0.90f);
@@ -214,7 +259,10 @@ namespace OurWorld.World
             _waitTwitchTimer = -1f;
             _fishPullStrength = 0f;
             if (_activeRodRoot != null) _activeRodRoot.SetActive(false);
+            if (_fishingLine != null) _fishingLine.enabled = false;
             if (_bobberObj != null) _bobberObj.SetActive(false);
+            if (_rippleRing != null) _rippleRing.gameObject.SetActive(false);
+            if (_struggleFishObj != null) _struggleFishObj.SetActive(false);
             if (_leapingFishObj != null) _leapingFishObj.SetActive(false);
             if (_hudCard != null) _hudCard.SetActive(false);
             if (_activePlayer != null)
@@ -280,10 +328,22 @@ namespace OurWorld.World
                         }
                         _activeRodRoot.transform.rotation = Quaternion.Euler(castAngle, 90f, 0f);
                     }
+                    if (_bobberObj != null && t >= 0.40f)
+                    {
+                        if (!_bobberObj.activeSelf) _bobberObj.SetActive(true);
+                        if (_rippleRing != null && _rippleRing.gameObject.activeSelf) _rippleRing.gameObject.SetActive(false);
+                        float flightU = Mathf.Clamp01((t - 0.40f) / 0.60f);
+                        Vector3 tipOrigin = GetRodTipWorldPos();
+                        Vector3 airPos = Vector3.Lerp(tipOrigin, _bobberAnchor, flightU);
+                        airPos.y += Mathf.Sin(flightU * Mathf.PI) * 2.35f;
+                        _bobberObj.transform.position = airPos;
+                    }
                     if (t >= 1f)
                     {
                         _phase = FishingPhase.WaitingBite;
                         _phaseTimer = 0f;
+                        _nibbleSplashed = false;
+                        _hookSetBonusClaimed = false;
                         _waitTwitchCountdown = UnityEngine.Random.Range(4f, 7f);
                         _waitTwitchTimer = -1f;
                         if (_bobberObj != null)
@@ -291,7 +351,13 @@ namespace OurWorld.World
                             _bobberObj.SetActive(true);
                             _bobberObj.transform.position = _bobberAnchor;
                         }
-                        GameFeelAudio.SpawnBurst(_bobberAnchor + Vector3.up * 0.1f, new Color(0.75f, 0.94f, 1f), count: 10, spread: 0.45f);
+                        if (_rippleRing != null)
+                        {
+                            _rippleRing.gameObject.SetActive(true);
+                            _rippleRing.position = new Vector3(_bobberAnchor.x, _bobberAnchor.y - 0.04f, _bobberAnchor.z);
+                        }
+                        GameFeelAudio.PlayWaterSplash();
+                        GameFeelAudio.SpawnBurst(_bobberAnchor + Vector3.up * 0.1f, new Color(0.75f, 0.94f, 1f), count: 12, spread: 0.50f);
                         UpdateFishingUi();
                     }
                     break;
@@ -299,20 +365,40 @@ namespace OurWorld.World
 
                 case FishingPhase.WaitingBite:
                 {
+                    float rem = _biteWaitDuration - _phaseTimer;
+                    bool nibbling = rem <= 1.55f && rem > 0f;
+                    if (nibbling && !_nibbleSplashed)
+                    {
+                        _nibbleSplashed = true;
+                        _waitTwitchTimer = 0f;
+                        GameFeelAudio.SpawnBurst(_bobberAnchor + Vector3.up * 0.08f, new Color(0.78f, 0.95f, 1f), count: 7, spread: 0.35f);
+                    }
                     if (_bobberObj != null)
                     {
-                        _bobberObj.transform.position = _bobberAnchor + new Vector3(0f, Mathf.Sin(Time.time * 3.2f) * 0.045f, 0f);
+                        float dip = nibbling
+                            ? -Mathf.Abs(Mathf.Sin(_phaseTimer * 14f)) * 0.11f
+                            : Mathf.Sin(Time.time * 3.2f) * 0.042f;
+                        Vector3 bp = _bobberAnchor + new Vector3(0f, dip, 0f);
+                        _bobberObj.transform.position = bp;
+                        if (_rippleRing != null)
+                        {
+                            if (!_rippleRing.gameObject.activeSelf) _rippleRing.gameObject.SetActive(true);
+                            float pulse = nibbling ? (0.45f + Mathf.Repeat(Time.time * 1.9f, 0.75f)) : (0.42f + Mathf.Sin(Time.time * 2.4f) * 0.08f);
+                            _rippleRing.position = new Vector3(bp.x, _bobberAnchor.y - 0.04f, bp.z);
+                            _rippleRing.localScale = new Vector3(pulse, 0.008f, pulse);
+                        }
                     }
                     if (_activeRodRoot != null)
                     {
                         float twitchAngle = _waitTwitchTimer >= 0f
                             ? Mathf.Sin(Mathf.Clamp01(_waitTwitchTimer / 0.25f) * Mathf.PI) * 7f
-                            : 0f;
+                            : (nibbling ? Mathf.Sin(_phaseTimer * 16f) * 3.5f : 0f);
                         _activeRodRoot.transform.rotation = Quaternion.Euler(-12f + Mathf.Sin(Time.time * 1.4f) * 2.5f + twitchAngle, 90f, 0f);
                     }
                     if (_phaseTimer >= _biteWaitDuration)
                     {
                         PickHookedFish();
+                        EnsureStruggleFishVisual();
                         _phase = FishingPhase.BiteReeling;
                         _phaseTimer = 0f;
                         _reelProgress = 0.25f;
@@ -322,7 +408,7 @@ namespace OurWorld.World
                         _thrashTimer = UnityEngine.Random.Range(1.1f, 1.8f);
                         _fishPullCountdown = UnityEngine.Random.Range(0.35f, 0.90f);
                         _fishPullStrength = 0.08f;
-                        GameFeelAudio.PlayUiClick();
+                        GameFeelAudio.PlayWaterSplash();
                         GameFeelAudio.SpawnBurst(_bobberAnchor + Vector3.up * 0.2f, new Color(0.86f, 0.98f, 1f), count: 16, spread: 0.65f);
                         UpdateFishingUi();
                     }
@@ -356,6 +442,13 @@ namespace OurWorld.World
                     _lineTension = Mathf.MoveTowards(_lineTension, target, dt * 1.8f);
                     if (reeling)
                     {
+                        if (!_hookSetBonusClaimed && _phaseTimer <= 0.65f && _reelButtonHeld)
+                        {
+                            _hookSetBonusClaimed = true;
+                            _reelProgress = Mathf.Min(0.88f, _reelProgress + 0.12f);
+                            if (_bobberObj != null)
+                                GameFeelAudio.SpawnBurst(_bobberObj.transform.position + Vector3.up * 0.15f, new Color(0.98f, 0.86f, 0.30f), count: 12, spread: 0.50f);
+                        }
                         _reelProgress += dt * (_fishThrashing ? .025f : .18f) * FishingSimulationEconomy.ReelSpeed / (1 + strength * .38f);
                         if (_reelHandle != null) _reelHandle.Rotate(540f * dt, 0f, 0f, Space.Self);
                     }
@@ -369,6 +462,7 @@ namespace OurWorld.World
                             FishingSimulationEconomy.Data.fishingSnapped++;
                             SaveManager.Instance.Save();
                         }
+                        if (_struggleFishObj != null) _struggleFishObj.SetActive(false);
                         GameFeelAudio.PlayUiClick();
                         PlayerModeController.Instance?.RaiseStatusMessage(snapped ? (IsEn ? "Line snapped! Reduce drag." : "Misina koptu! Kalamayı gevşet.") : (IsEn ? "Hook slipped: line too slack." : "Misina gevşek: iğne çıktı."));
                         _phase = FishingPhase.Casting;
@@ -390,9 +484,26 @@ namespace OurWorld.World
                     }
                     if (_bobberObj != null)
                     {
+                        _struggleLateralPhase += dt * (_fishThrashing ? 6.8f : 2.4f);
+                        float sideDart = Mathf.Sin(_struggleLateralPhase) * (_fishThrashing ? 0.85f : 0.28f) * (1f - _reelProgress * 0.5f);
                         Vector3 pullPos = Vector3.Lerp(_bobberAnchor, _castOrigin + new Vector3(-2.5f, 0.08f, 0f), _reelProgress);
-                        pullPos.y = 0.02f + Mathf.Sin(Time.time * 22f) * 0.12f;
+                        pullPos.z += sideDart;
+                        pullPos.y = (_bobberAnchor.y - 0.04f) + Mathf.Sin(Time.time * 22f) * (_fishThrashing ? 0.14f : 0.06f);
                         _bobberObj.transform.position = pullPos;
+
+                        if (_rippleRing != null)
+                        {
+                            _rippleRing.position = new Vector3(pullPos.x, _bobberAnchor.y - 0.04f, pullPos.z);
+                            float rp = _fishThrashing ? (0.55f + Mathf.PingPong(Time.time * 2.5f, 0.45f)) : 0.48f;
+                            _rippleRing.localScale = new Vector3(rp, 0.008f, rp);
+                        }
+                        if (_struggleFishObj != null && _struggleFishObj.activeSelf)
+                        {
+                            Vector3 fPos = new Vector3(pullPos.x, _bobberAnchor.y - 0.22f, pullPos.z);
+                            _struggleFishObj.transform.position = fPos;
+                            float yaw = 90f + Mathf.Cos(_struggleLateralPhase) * (_fishThrashing ? 52f : 24f);
+                            _struggleFishObj.transform.rotation = Quaternion.Euler(0f, yaw, Mathf.Sin(Time.time * 24f) * 12f);
+                        }
                     }
 
                     UpdateFishingUi();
@@ -504,6 +615,126 @@ namespace OurWorld.World
                 ? hum.RightForearm.TransformPoint(new Vector3(0f, -0.28f, 0f))
                 : _lastRightHandTarget;
             _activeRodRoot.transform.position = palm;
+            UpdateFishingLineVisual();
+        }
+
+        private Vector3 GetRodTipWorldPos()
+        {
+            if (_rodTipAnchor != null) return _rodTipAnchor.position;
+            if (_activeRodRoot != null) return _activeRodRoot.transform.TransformPoint(new Vector3(0f, 1.65f, 0.10f));
+            return _castOrigin + Vector3.up * 2.1f;
+        }
+
+        private void EnsureFishingLine()
+        {
+            if (_fishingLine != null) return;
+            GameObject lineGo = new GameObject("Live3DFishingLine");
+            lineGo.transform.SetParent(transform, false);
+            _fishingLine = lineGo.AddComponent<LineRenderer>();
+            _fishingLine.positionCount = 14;
+            _fishingLine.startWidth = 0.014f;
+            _fishingLine.endWidth = 0.010f;
+            _fishingLine.numCapVertices = 2;
+            _fishingLine.shadowCastingMode = ShadowCastingMode.Off;
+            _fishingLine.receiveShadows = false;
+            Shader sh = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+            _fishingLineMat = new Material(sh) { color = new Color(0.90f, 0.96f, 1f, 0.92f) };
+            if (_fishingLineMat.HasProperty("_BaseColor")) _fishingLineMat.SetColor("_BaseColor", new Color(0.90f, 0.96f, 1f, 0.92f));
+            _fishingLine.sharedMaterial = _fishingLineMat;
+            _fishingLine.enabled = false;
+        }
+
+        private void EnsureStruggleFishVisual()
+        {
+            if (_struggleFishObj == null)
+            {
+                _struggleFishObj = OurWorldModelLibrary.InstantiateModel("OW_LakeFish", transform, _bobberAnchor, Quaternion.identity);
+                if (_struggleFishObj == null)
+                {
+                    _struggleFishObj = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    _struggleFishObj.transform.SetParent(transform, false);
+                    Destroy(_struggleFishObj.GetComponent<Collider>());
+                }
+            }
+            _struggleFishObj.transform.localScale = Vector3.one * (0.88f * _hookedFish.SizeScale);
+            OurWorldModelLibrary.TintMaterialByKeyword(_struggleFishObj, "FishScale", _hookedFish.ScaleCol);
+            OurWorldModelLibrary.TintMaterialByKeyword(_struggleFishObj, "FishBody", _hookedFish.ScaleCol);
+            OurWorldModelLibrary.TintMaterialByKeyword(_struggleFishObj, "FishFin", _hookedFish.FinCol);
+            _struggleFishObj.transform.position = _bobberAnchor - Vector3.up * 0.22f;
+            _struggleFishObj.SetActive(true);
+        }
+
+        private void UpdateFishingLineVisual()
+        {
+            if (_fishingLine == null) return;
+
+            Vector3 endPos;
+            bool visible = false;
+            float sag = 0.24f;
+            float vibrate = 0f;
+            Color lineCol = new Color(0.88f, 0.95f, 1f, 0.92f);
+
+            if (_phase == FishingPhase.Casting && _bobberObj != null && _bobberObj.activeSelf)
+            {
+                endPos = _bobberObj.transform.position;
+                sag = 0.14f;
+                visible = true;
+            }
+            else if (_phase == FishingPhase.WaitingBite && _bobberObj != null && _bobberObj.activeSelf)
+            {
+                endPos = _bobberObj.transform.position + Vector3.up * 0.08f;
+                sag = 0.32f;
+                visible = true;
+            }
+            else if (_phase == FishingPhase.BiteReeling && _bobberObj != null && _bobberObj.activeSelf)
+            {
+                endPos = _bobberObj.transform.position;
+                sag = Mathf.Lerp(0.26f, 0.005f, Mathf.Clamp01(_lineTension * 1.35f));
+                vibrate = _lineTension > 0.55f ? (_lineTension - 0.55f) * 0.045f : 0f;
+                lineCol = _lineTension > 0.74f
+                    ? new Color(1.0f, 0.34f, 0.28f, 0.98f)
+                    : (_lineTension > 0.45f ? new Color(1.0f, 0.84f, 0.34f, 0.95f) : lineCol);
+                visible = true;
+            }
+            else if (_phase == FishingPhase.CatchShowcase && _leapingFishObj != null && _leapingFishObj.activeSelf)
+            {
+                endPos = _leapingFishObj.transform.position;
+                sag = 0.05f;
+                visible = true;
+            }
+            else
+            {
+                endPos = Vector3.zero;
+            }
+
+            if (!visible)
+            {
+                if (_fishingLine.enabled) _fishingLine.enabled = false;
+                return;
+            }
+            if (!_fishingLine.enabled) _fishingLine.enabled = true;
+
+            if (_fishingLineMat != null)
+            {
+                _fishingLineMat.color = lineCol;
+                if (_fishingLineMat.HasProperty("_BaseColor")) _fishingLineMat.SetColor("_BaseColor", lineCol);
+            }
+
+            Vector3 startPos = GetRodTipWorldPos();
+            int count = _fishingLine.positionCount;
+            for (int i = 0; i < count; i++)
+            {
+                float u = i / (float)(count - 1);
+                Vector3 p = Vector3.Lerp(startPos, endPos, u);
+                float parabola = 4f * u * (1f - u);
+                p.y -= sag * parabola;
+                if (vibrate > 0.0001f)
+                {
+                    p.x += Mathf.Sin(Time.time * 58f + i * 1.7f) * vibrate * parabola;
+                    p.z += Mathf.Cos(Time.time * 64f + i * 1.3f) * vibrate * parabola;
+                }
+                _fishingLine.SetPosition(i, p);
+            }
         }
 
         private void UpdatePlayerFishingIk(bool spaceOrE, float dt)
@@ -764,6 +995,8 @@ namespace OurWorld.World
                 OurWorldModelLibrary.TintMaterialByKeyword(_leapingFishObj, "FishFin", _hookedFish.FinCol);
             }
             if (_bobberObj != null) _bobberObj.SetActive(false);
+            if (_rippleRing != null) _rippleRing.gameObject.SetActive(false);
+            if (_struggleFishObj != null) _struggleFishObj.SetActive(false);
 
             string toast = recordedVal == 0 ? (IsEn ? "Fish released: minimum size, daily limit or cooler capacity." : "Balık bırakıldı: boy, günlük kota veya kasa sınırı.") : IsEn
                 ? $"Caught {fName}! (Value: {_hookedFish.PriceTl} ₺ — sell at market or grill on Mangal!)"
@@ -787,19 +1020,28 @@ namespace OurWorld.World
             int rodLv = FishingSimulationEconomy.RodLevel;
             int baitTier = FishingSimulationEconomy.SelectedBait;
             string baitNm = en ? FishingSimulationEconomy.BaitNamesEn[baitTier] : FishingSimulationEconomy.BaitNamesTr[baitTier];
+            int coolerNow = FishingSimulationEconomy.GetCoolerFishCount();
+            int coolerMax = FishingSimulationEconomy.CoolerCapacity;
             _hudTitle.text = en
-                ? $"KUZEYYAKA FISHING · Rod Lv.{rodLv} · Bait: {baitNm}"
-                : $"KUZEYYAKA BALIKÇILIK · Olta Sv.{rodLv} · Yem: {baitNm}";
+                ? $"🎣 KUZEYYAKA FISHING · Rod Lv.{rodLv} · Bait: {baitNm}"
+                : $"🎣 KUZEYYAKA BALIKÇILIK · Olta Sv.{rodLv} · Yem: {baitNm}";
+            if (_coolerHudLabel != null)
+            {
+                _coolerHudLabel.text = en ? $"🧊 Cooler: {coolerNow}/{coolerMax}" : $"🧊 Kasa: {coolerNow}/{coolerMax}";
+            }
 
             if (_phase == FishingPhase.Casting || _phase == FishingPhase.WaitingBite)
             {
-                _hudStatus.text = en ? "Bobber floating... wait for the splash!" : "Şamandıra suda... Balık vurmasını bekle!";
-                _hudStatus.color = Color.white;
-                _reelBtnLabel.text = en ? "WAITING..." : "BEKLE...";
+                bool nibbling = _phase == FishingPhase.WaitingBite && (_biteWaitDuration - _phaseTimer) <= 1.55f;
+                _hudStatus.text = nibbling
+                    ? (en ? "🐟 Bobber nibbling... Get ready to strike!" : "🐟 Şamandıra kıpırdıyor... Tasmaya hazır ol!")
+                    : (en ? "Bobber floating... watch the water ripples!" : "Şamandıra suda... Halka hareketini izle!");
+                _hudStatus.color = nibbling ? new Color(0.98f, 0.84f, 0.30f, 1f) : Color.white;
+                _reelBtnLabel.text = nibbling ? (en ? "GET READY!" : "HAZIR OL!") : (en ? "WAITING..." : "BEKLE...");
                 _reelBtn.interactable = false;
                 _reelBarFill.rectTransform.anchorMax = new Vector2(0.08f, 1f);
                 if (_tensionBarFill != null) _tensionBarFill.rectTransform.anchorMax = new Vector2(0.02f, 1f);
-                if (_tensionLabel != null) _tensionLabel.text = en ? "Line Tension: 0%" : "Misina Gerilimi: %0";
+                if (_tensionLabel != null) _tensionLabel.text = en ? $"Line Tension: 0% · Drag {_drag:P0}" : $"Misina Gerilimi: %0 · Kalama {_drag:P0}";
             }
             else if (_phase == FishingPhase.BiteReeling)
             {
@@ -854,18 +1096,56 @@ namespace OurWorld.World
             OurWorldModelLibrary.InstantiateModel("OW_FishingRod", stand.transform,
                 new Vector3(0.4f, 0.12f, 1.35f), Quaternion.Euler(-76f, -35f, 0f));
 
-            // Floating red/white bobber prefab ready for casting
-            _bobberObj = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            _bobberObj.name = "FishingBobber";
+            // Classic two-tone red & white fishing float with top antenna + water surface ripple ring!
+            _bobberObj = new GameObject("FishingBobber");
             _bobberObj.transform.SetParent(transform, false);
-            _bobberObj.transform.localScale = new Vector3(0.24f, 0.30f, 0.24f);
-            Destroy(_bobberObj.GetComponent<Collider>());
-            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Simple Lit") ?? Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            Material bm = new Material(lit);
-            _bobberMat = bm;
-            if (bm.HasProperty("_BaseColor")) bm.SetColor("_BaseColor", new Color(0.95f, 0.18f, 0.16f));
-            _bobberObj.GetComponent<MeshRenderer>().sharedMaterial = bm;
+
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Simple Lit") ?? Shader.Find("Sprites/Default");
+            _bobberMat = new Material(lit);
+            if (_bobberMat.HasProperty("_BaseColor")) _bobberMat.SetColor("_BaseColor", new Color(0.96f, 0.18f, 0.14f));
+            if (_bobberMat.HasProperty("_Smoothness")) _bobberMat.SetFloat("_Smoothness", 0.78f);
+
+            _bobberWhiteMat = new Material(lit);
+            if (_bobberWhiteMat.HasProperty("_BaseColor")) _bobberWhiteMat.SetColor("_BaseColor", new Color(0.96f, 0.97f, 0.99f));
+            if (_bobberWhiteMat.HasProperty("_Smoothness")) _bobberWhiteMat.SetFloat("_Smoothness", 0.78f);
+
+            GameObject topHalf = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            topHalf.transform.SetParent(_bobberObj.transform, false);
+            topHalf.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+            topHalf.transform.localScale = new Vector3(0.20f, 0.18f, 0.20f);
+            Destroy(topHalf.GetComponent<Collider>());
+            topHalf.GetComponent<MeshRenderer>().sharedMaterial = _bobberMat;
+            topHalf.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            GameObject botHalf = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            botHalf.transform.SetParent(_bobberObj.transform, false);
+            botHalf.transform.localPosition = new Vector3(0f, -0.04f, 0f);
+            botHalf.transform.localScale = new Vector3(0.20f, 0.18f, 0.20f);
+            Destroy(botHalf.GetComponent<Collider>());
+            botHalf.GetComponent<MeshRenderer>().sharedMaterial = _bobberWhiteMat;
+            botHalf.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            GameObject stem = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            stem.transform.SetParent(_bobberObj.transform, false);
+            stem.transform.localPosition = new Vector3(0f, 0.16f, 0f);
+            stem.transform.localScale = new Vector3(0.025f, 0.08f, 0.025f);
+            Destroy(stem.GetComponent<Collider>());
+            stem.GetComponent<MeshRenderer>().sharedMaterial = _bobberMat;
+            stem.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             _bobberObj.SetActive(false);
+
+            GameObject ringGo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ringGo.name = "BobberWaterRipple";
+            ringGo.transform.SetParent(transform, false);
+            ringGo.transform.localScale = new Vector3(0.45f, 0.008f, 0.45f);
+            Destroy(ringGo.GetComponent<Collider>());
+            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? lit;
+            _rippleMat = new Material(unlit) { color = new Color(0.78f, 0.96f, 1.0f, 0.55f) };
+            if (_rippleMat.HasProperty("_BaseColor")) _rippleMat.SetColor("_BaseColor", new Color(0.78f, 0.96f, 1.0f, 0.55f));
+            ringGo.GetComponent<MeshRenderer>().sharedMaterial = _rippleMat;
+            ringGo.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            ringGo.SetActive(false);
+            _rippleRing = ringGo.transform;
 
             InteractableTrigger trig = stand.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.FishingPier, "sultanbeyli_lake_fishing_pier", "ui.btn.talk", 3.8f);
@@ -890,21 +1170,26 @@ namespace OurWorld.World
             cs.matchWidthOrHeight = 0.5f;
             _uiCanvas.AddComponent<GraphicRaycaster>();
 
+            OurWorldUiKit.EnsureInitialized();
             _hudCard = new GameObject("FishingHudCard", typeof(RectTransform), typeof(Image));
             _hudCard.transform.SetParent(_uiCanvas.transform, false);
             RectTransform rt = (RectTransform)_hudCard.transform;
             rt.anchorMin = new Vector2(0.5f, 0f);
             rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.anchoredPosition = new Vector2(0f, 34f);
-            rt.sizeDelta = new Vector2(880f, 286f);
-            _hudCard.GetComponent<Image>().color = new Color(0.048f, 0.085f, 0.138f, 0.94f);
-            Outline o = _hudCard.AddComponent<Outline>();
-            o.effectColor = new Color(0.16f, 0.80f, 0.84f, 0.65f);
-            o.effectDistance = new Vector2(2f, -2f);
+            rt.anchoredPosition = new Vector2(0f, 28f);
+            rt.sizeDelta = new Vector2(920f, 336f);
+            Image cardImg = _hudCard.GetComponent<Image>();
+            cardImg.sprite = OurWorldUiKit.CardSprite;
+            cardImg.type = Image.Type.Sliced;
+            cardImg.color = new Color(0.048f, 0.085f, 0.138f, 0.94f);
+            OurWorldUiKit.AddCardDropShadow(_hudCard.transform, spread: 22f, offsetY: -8f, alpha: 0.55f);
+            OurWorldUiKit.AddHairlineBorder(_hudCard.transform, OurWorldUiKit.CardOutlineSprite, new Color(0.20f, 0.82f, 0.86f, 0.55f));
 
-            _hudTitle = MakeText(_hudCard.transform, font, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -12f), new Vector2(-48f, 32f), 20, new Color(0.24f, 0.88f, 0.86f), TextAnchor.MiddleLeft);
-            _hudStatus = MakeText(_hudCard.transform, font, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -46f), new Vector2(-48f, 36f), 23, Color.white, TextAnchor.MiddleLeft);
+            _hudTitle = MakeText(_hudCard.transform, font, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -14f), new Vector2(-240f, 30f), 19, new Color(0.24f, 0.88f, 0.86f), TextAnchor.MiddleLeft);
+            _hudTitle.rectTransform.anchoredPosition = new Vector2(-84f, -14f);
+            _coolerHudLabel = MakeText(_hudCard.transform, font, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-115f, -14f), new Vector2(180f, 30f), 18, new Color(0.98f, 0.82f, 0.30f), TextAnchor.MiddleRight);
+            _hudStatus = MakeText(_hudCard.transform, font, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -46f), new Vector2(-56f, 34f), 22, Color.white, TextAnchor.MiddleLeft);
 
             // Reel Progress bar
             GameObject bg = new GameObject("ReelBarBg", typeof(RectTransform), typeof(Image));
@@ -957,29 +1242,44 @@ namespace OurWorld.World
             rrt.anchorMax = new Vector2(0f, 0f);
             rrt.pivot = new Vector2(0f, 0f);
             rrt.anchoredPosition = new Vector2(24f, 18f);
-            rrt.sizeDelta = new Vector2(598f, 82f);
-            rGo.GetComponent<Image>().color = new Color(0.12f, 0.68f, 0.64f, 1f);
+            rrt.sizeDelta = new Vector2(468f, 78f);
+            Image rImg = rGo.GetComponent<Image>();
+            rImg.sprite = OurWorldUiKit.PillSprite;
+            rImg.type = Image.Type.Sliced;
+            rImg.color = new Color(0.12f, 0.68f, 0.64f, 1f);
             _reelBtn = rGo.GetComponent<Button>();
             _reelBtn.onClick.AddListener(GameFeelAudio.PlayUiClick);
-            _hudCard.GetComponent<RectTransform>().sizeDelta = new Vector2(880f, 332f);
+
+            // Drag slider + quick - / + thumb buttons
             GameObject dragGo = new GameObject("DragSlider", typeof(RectTransform), typeof(Slider), typeof(Image));
             dragGo.transform.SetParent(_hudCard.transform, false);
             RectTransform dragRt = (RectTransform)dragGo.transform;
             dragRt.anchorMin = dragRt.anchorMax = new Vector2(.5f, 0);
-            dragRt.anchoredPosition = new Vector2(0, 125f);
-            dragRt.sizeDelta = new Vector2(780, 28);
-            dragGo.GetComponent<Image>().color = new Color(.15f,.3f,.4f,1);
+            dragRt.anchoredPosition = new Vector2(0, 122f);
+            dragRt.sizeDelta = new Vector2(640, 24);
+            Image dImg = dragGo.GetComponent<Image>();
+            dImg.sprite = OurWorldUiKit.PillSprite;
+            dImg.type = Image.Type.Sliced;
+            dImg.color = new Color(.12f, .24f, .34f, 1f);
             GameObject handle = new GameObject("DragHandle", typeof(RectTransform), typeof(Image));
             handle.transform.SetParent(dragGo.transform, false);
             RectTransform handleRt = (RectTransform)handle.transform;
-            handleRt.sizeDelta = new Vector2(40, 38);
-            Slider slider = dragGo.GetComponent<Slider>();
-            slider.handleRect = handleRt;
-            slider.targetGraphic = handle.GetComponent<Image>();
-            slider.minValue = .05f;
-            slider.maxValue = 1f;
-            slider.value = _drag;
-            slider.onValueChanged.AddListener(SetDrag);
+            handleRt.sizeDelta = new Vector2(36, 34);
+            Image hImg = handle.GetComponent<Image>();
+            hImg.sprite = OurWorldUiKit.PillSprite;
+            hImg.type = Image.Type.Sliced;
+            hImg.color = new Color(0.98f, 0.80f, 0.28f, 1f);
+            _dragSlider = dragGo.GetComponent<Slider>();
+            _dragSlider.handleRect = handleRt;
+            _dragSlider.targetGraphic = hImg;
+            _dragSlider.minValue = .05f;
+            _dragSlider.maxValue = 1f;
+            _dragSlider.value = _drag;
+            _dragSlider.onValueChanged.AddListener(SetDrag);
+
+            CreateDragStepButton(_hudCard.transform, font, new Vector2(-366f, 122f), "−", -0.12f);
+            CreateDragStepButton(_hudCard.transform, font, new Vector2( 366f, 122f), "+",  0.12f);
+
             EventTrigger reelTrig = rGo.AddComponent<EventTrigger>();
             EventTrigger.Entry downEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
             downEntry.callback.AddListener(_ => { if (_phase == FishingPhase.BiteReeling) _reelButtonHeld = true; });
@@ -990,16 +1290,19 @@ namespace OurWorld.World
             EventTrigger.Entry exitEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
             exitEntry.callback.AddListener(_ => _reelButtonHeld = false);
             reelTrig.triggers.Add(exitEntry);
-            _reelBtnLabel = MakeText(rGo.transform, font, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 28, Color.white, TextAnchor.MiddleCenter);
+            _reelBtnLabel = MakeText(rGo.transform, font, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 25, Color.white, TextAnchor.MiddleCenter);
 
             GameObject keepGo = new GameObject("KeepSmall", typeof(RectTransform), typeof(Image), typeof(Button));
             keepGo.transform.SetParent(_hudCard.transform, false);
             RectTransform keepRt = (RectTransform)keepGo.transform;
             keepRt.anchorMin = keepRt.anchorMax = new Vector2(.5f, 0);
-            keepRt.anchoredPosition = new Vector2(0, 158f);
-            keepRt.sizeDelta = new Vector2(390, 30);
-            keepGo.GetComponent<Image>().color = new Color(.15f,.3f,.4f,1);
-            _keepLabel = MakeText(keepGo.transform, font, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 18, Color.white, TextAnchor.MiddleCenter);
+            keepRt.anchoredPosition = new Vector2(0, 156f);
+            keepRt.sizeDelta = new Vector2(360, 28);
+            Image kpImg = keepGo.GetComponent<Image>();
+            kpImg.sprite = OurWorldUiKit.PillSprite;
+            kpImg.type = Image.Type.Sliced;
+            kpImg.color = new Color(.13f, .24f, .34f, 1f);
+            _keepLabel = MakeText(keepGo.transform, font, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 16, Color.white, TextAnchor.MiddleCenter);
             keepGo.GetComponent<Button>().onClick.AddListener(() =>
             {
                 var data = FishingSimulationEconomy.Data;
@@ -1007,6 +1310,26 @@ namespace OurWorld.World
                 data.fishingKeepUndersized = !data.fishingKeepUndersized;
                 SaveManager.Instance.Save();
             });
+
+            bool fishEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
+            GameObject mGo = new GameObject("BtnFishMarket", typeof(RectTransform), typeof(Image), typeof(Button));
+            mGo.transform.SetParent(_hudCard.transform, false);
+            RectTransform mrt = (RectTransform)mGo.transform;
+            mrt.anchorMin = mrt.anchorMax = mrt.pivot = new Vector2(1f, 0f);
+            mrt.anchoredPosition = new Vector2(-198f, 18f);
+            mrt.sizeDelta = new Vector2(194f, 78f);
+            Image mImg = mGo.GetComponent<Image>();
+            mImg.sprite = OurWorldUiKit.PillSprite;
+            mImg.type = Image.Type.Sliced;
+            mImg.color = new Color(0.18f, 0.34f, 0.54f, 0.96f);
+            mGo.GetComponent<Button>().onClick.AddListener(() =>
+            {
+                StopFishing();
+                FishMarketPanelController.EnsureInstance().Open(0);
+            });
+            MakeText(mGo.transform, font, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 19, new Color(0.98f, 0.84f, 0.32f), TextAnchor.MiddleCenter).text =
+                fishEn ? "🐟 MARKET & BAIT" : "🐟 PAZAR & YEM";
+
             // Exit Fishing button
             GameObject eGo = new GameObject("BtnExitFish", typeof(RectTransform), typeof(Image), typeof(Button));
             eGo.transform.SetParent(_hudCard.transform, false);
@@ -1014,14 +1337,39 @@ namespace OurWorld.World
             ert.anchorMin = new Vector2(1f, 0f);
             ert.anchorMax = new Vector2(1f, 0f);
             ert.pivot = new Vector2(1f, 0f);
-            ert.anchoredPosition = new Vector2(-24f, 20f);
-            ert.sizeDelta = new Vector2(210f, 82f);
-            eGo.GetComponent<Image>().color = new Color(0.70f, 0.24f, 0.24f, 0.95f);
+            ert.anchoredPosition = new Vector2(-24f, 18f);
+            ert.sizeDelta = new Vector2(162f, 78f);
+            Image eImg = eGo.GetComponent<Image>();
+            eImg.sprite = OurWorldUiKit.PillSprite;
+            eImg.type = Image.Type.Sliced;
+            eImg.color = new Color(0.68f, 0.22f, 0.24f, 0.95f);
             eGo.GetComponent<Button>().onClick.AddListener(StopFishing);
-            bool fishEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-            MakeText(eGo.transform, font, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 24, Color.white, TextAnchor.MiddleCenter).text = fishEn ? "EXIT" : "ÇIKIŞ";
+            MakeText(eGo.transform, font, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 22, Color.white, TextAnchor.MiddleCenter).text = fishEn ? "EXIT" : "ÇIKIŞ";
 
             _hudCard.SetActive(false);
+        }
+
+        private void CreateDragStepButton(Transform parent, Font font, Vector2 anchoredPos, string symbol, float delta)
+        {
+            GameObject go = new GameObject("BtnDrag_" + symbol, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = new Vector2(64f, 34f);
+            Image img = go.GetComponent<Image>();
+            img.sprite = OurWorldUiKit.PillSprite;
+            img.type = Image.Type.Sliced;
+            img.color = new Color(0.14f, 0.26f, 0.38f, 0.96f);
+            go.GetComponent<Button>().onClick.AddListener(() =>
+            {
+                SetDrag(_drag + delta);
+                if (_dragSlider != null) _dragSlider.SetValueWithoutNotify(_drag);
+                GameFeelAudio.PlayUiClick();
+                _nextHud = 0f;
+                UpdateFishingUi();
+            });
+            MakeText(go.transform, font, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 22, new Color(0.98f, 0.84f, 0.32f), TextAnchor.MiddleCenter).text = symbol;
         }
 
         private static Text MakeText(Transform parent, Font font, Vector2 aMin, Vector2 aMax, Vector2 pos, Vector2 size, int fs, Color col, TextAnchor align)

@@ -876,9 +876,14 @@ namespace OurWorld.Vehicle
         {
             _dirtiness01 = 0f;
             _appliedDirtiness = -1f;
-            if (_damageSystem != null && OwnedCare == null)
+            if (_damageSystem != null)
             {
                 _damageSystem.RepairFull();
+            }
+            if (OwnedCare != null)
+            {
+                OwnedCare.vehicleCareBodyDamage = 0f;
+                RepairVehicleCareVisuals();
             }
             if (bodyVisualRoot != null)
             {
@@ -1896,17 +1901,36 @@ namespace OurWorld.Vehicle
                 CheckPedestrianSweep(speedKmh);
             }
 
-            // Auto-repair damaged vehicle when stopped outside No:73 Selman Sokağı Oto Tamir (24.5, 4.5)
-            if (OwnedCare == null && _isPlayerDriving && speedKmh < 3.5f && _damageSystem != null && _damageSystem.Health < 99f)
+            // Auto-repair damaged vehicle when stopped outside No:73 Selman Sokağı Oto Tamir (24.5, 2.0)
+            if (_isPlayerDriving && speedKmh < 3.5f && _damageSystem != null && (_damageSystem.Health < 98f || (OwnedCare != null && OwnedCare.vehicleCareBodyDamage > 0.04f)))
             {
                 Vector3 p = transform.position;
-                if (p.x >= 18f && p.x <= 31f && p.z >= -4f && p.z <= 8f)
+                if (p.x >= 18f && p.x <= 32f && p.z >= -5f && p.z <= 9.5f)
                 {
-                    _damageSystem.RepairFull();
-                    if (PlayerModeController.Instance != null)
+                    bool isEnRep = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
+                    if (OwnedCare != null && SaveManager.Instance != null && SaveManager.Instance.Data != null)
                     {
-                        bool isEnRep = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-                PlayerModeController.Instance.RaiseStatusMessage(isEnRep ? "No:73 Auto Garage: Vehicle fully repaired!" : "No:73 Oto Tamir: Araç tamamen onarıldı!");
+                        float dmgFrac = Mathf.Max(1f - _damageSystem.HealthNormalized, OwnedCare.vehicleCareBodyDamage);
+                        int repairFee = Mathf.Clamp(Mathf.CeilToInt(dmgFrac * 110f), 25, 120);
+                        if (SaveManager.Instance.TrySpend(repairFee))
+                        {
+                            OwnedCare.vehicleCareBodyDamage = 0f;
+                            OwnedCare.vehicleCareEngineDamage = 0f;
+                            _damageSystem.RepairFull();
+                            RepairVehicleCareVisuals();
+                            SaveManager.Instance.Save();
+                            GameFeelAudio.PlayMilestoneFanfare();
+                            PlayerModeController.Instance?.RaiseStatusMessage(isEnRep
+                                ? $"🔧 No:73 Auto Garage: Your car is fully repaired! (-{repairFee} ₺)"
+                                : $"🔧 No:73 Oto Tamir: Aracın tamamen onarıldı! (-{repairFee} ₺)");
+                        }
+                    }
+                    else
+                    {
+                        _damageSystem.RepairFull();
+                        PlayerModeController.Instance?.RaiseStatusMessage(isEnRep
+                            ? "🔧 No:73 Auto Garage: Vehicle fully repaired!"
+                            : "🔧 No:73 Oto Tamir: Araç tamamen onarıldı!");
                     }
                 }
             }

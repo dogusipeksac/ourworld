@@ -217,7 +217,7 @@ namespace OurWorld.World
                     {
                         _bridgeBonusCooldownUntil = Time.time + 90f;
                         SaveManager.Instance?.AddMoney(40);
-                        NeighborhoodReputation.AddReputation(10, En ? "Göksu Strait Crossing" : "Boğaz Geçişi");
+                        NeighborhoodReputation.AddReputation(10, En ? "Göksu Strait Crossing" : "Göksu Geçişi");
                         GameFeelAudio.PlayMilestoneFanfare();
                         mode.RaiseStatusMessage(En
                             ? "🌉 Welcome to the West Shore of Kuzeyyaka Island! +40 ₺ · +10 Rep"
@@ -1347,13 +1347,13 @@ namespace OurWorld.World
 
             if (trig == _uskudarTrigger)
             {
-                if (Time.time < _uskudarCd) { mode.RaiseStatusMessage(En ? "🗼 Enjoyed the Maiden's Tower view recently!" : "🗼 Kız Kulesi manzarasına az önce baktın, birazdan tekrar uğra!"); return; }
+                if (Time.time < _uskudarCd) { mode.RaiseStatusMessage(En ? "🗼 Enjoyed the Lantern Islet view recently!" : "🗼 Fener Adacığı manzarasına az önce baktın, birazdan tekrar uğra!"); return; }
                 _uskudarCd = Time.time + 75f;
                 SaveManager.Instance?.AddMoney(30);
                 PlayerNeedsController.Instance?.RestoreEnergy(25f);
                 NeighborhoodReputation.AddReputation(10, En ? "Lantern Islet" : "Fener Adacığı");
                 GameFeelAudio.PlayCoinChime();
-                mode.RaiseStatusMessage(En ? "🗼 Unforgettable Göksu Strait & Lantern Islet tea break! +30 ₺ · +25 Energy" : "🗼 Sazlık İskelesi sahilinde Fener Adacığı'ne karşı çay keyfi! +30 ₺ · +25 Enerji");
+                mode.RaiseStatusMessage(En ? "🗼 Unforgettable Göksu Strait & Lantern Islet tea break! +30 ₺ · +25 Energy" : "🗼 Sazlık İskelesi sahilinde Fener Adacığı'na karşı çay keyfi! +30 ₺ · +25 Enerji");
             }
             else if (trig == _kadikoyTrigger)
             {
@@ -1363,7 +1363,7 @@ namespace OurWorld.World
                 PlayerNeedsController.Instance?.RestoreEnergy(25f);
                 NeighborhoodReputation.AddReputation(8, En ? "Yelkenli Square" : "Yelkenli Meydanı");
                 GameFeelAudio.PlayCoinChime();
-                mode.RaiseStatusMessage(En ? "🐂 Met friends at Yelkenli Bull Square! +25 ₺ · +25 Energy" : "🐂 Yelkenli Tunç Meydanı'nda Moda kahvesi! +25 ₺ · +25 Enerji");
+                mode.RaiseStatusMessage(En ? "🐂 Met friends at Yelkenli Bull Square! +25 ₺ · +25 Energy" : "🐂 Yelkenli Tunç Meydanı'nda sahil kahvesi! +25 ₺ · +25 Enerji");
             }
             else if (trig == _galataTrigger)
             {
@@ -1373,25 +1373,25 @@ namespace OurWorld.World
                 PlayerNeedsController.Instance?.RestoreEnergy(20f);
                 NeighborhoodReputation.AddReputation(12, En ? "Watchtower" : "Gözcü Kulesi");
                 GameFeelAudio.PlayMilestoneFanfare();
-                mode.RaiseStatusMessage(En ? "🏰 360° Golden Horn & Kuzeyyaka Island skyline from Watchtower! +45 ₺ · +12 Rep" : "🏰 Gözcü Kulesi'nden 360° Haliç ve Kuzeyyaka Adası manzarası! +45 ₺ · +12 Saygınlık");
+                mode.RaiseStatusMessage(En ? "🏰 360° Göksu Cove & Kuzeyyaka Island skyline from Watchtower! +45 ₺ · +12 Rep" : "🏰 Gözcü Kulesi'nden 360° Göksu Koyu ve Kuzeyyaka Adası manzarası! +45 ₺ · +12 Saygınlık");
             }
             else if (trig == _sultanahmetTrigger)
             {
-                if (Time.time < _sultanahmetCd) { mode.RaiseStatusMessage(En ? "🕌 Next Historic Kuzeyyaka Island tour starts shortly!" : "🕌 Sıradaki Tarihi Yarımada turu birazdan başlayacak!"); return; }
+                if (Time.time < _sultanahmetCd) { mode.RaiseStatusMessage(En ? "🕌 Next Historic Square tour starts shortly!" : "🕌 Sıradaki Eski Meydan turu birazdan başlayacak!"); return; }
                 _sultanahmetCd = Time.time + 90f;
                 SaveManager.Instance?.AddMoney(60);
                 PlayerNeedsController.Instance?.RestoreHealth(20f);
                 NeighborhoodReputation.AddReputation(15, En ? "Eski Meydan Tour" : "Eski Meydan Turu");
                 GameFeelAudio.PlayMilestoneFanfare();
-                mode.RaiseStatusMessage(En ? "🕌 Completed Kuzeyyaka ↔ Eski Meydan Kuzeyyaka Island Grand Tour! +60 ₺ · +15 Rep" : "🕌 Kuzeyyaka ↔ Eski Meydan Büyük Kuzeyyaka Adası Turu tamamlandı! +60 ₺ · +15 Saygınlık");
+                mode.RaiseStatusMessage(En ? "🕌 Completed Kuzeyyaka ↔ Eski Meydan Grand Island Tour! +60 ₺ · +15 Rep" : "🕌 Kuzeyyaka ↔ Eski Meydan Büyük Ada Turu tamamlandı! +60 ₺ · +15 Saygınlık");
             }
             else if (trig == _modaTrigger)
             {
-                if (Time.time < _modaCd) { mode.RaiseStatusMessage(En ? "🍦 Enjoyed Moda gelato recently!" : "🍦 Moda sahilinde dondurma keyfini az önce yaptın!"); return; }
+                if (Time.time < _modaCd) { mode.RaiseStatusMessage(En ? "🍦 Enjoyed Kumsal Pier gelato recently!" : "🍦 Kumsal sahilinde dondurma keyfini az önce yaptın!"); return; }
                 _modaCd = Time.time + 75f;
                 SaveManager.Instance?.AddMoney(25);
                 PlayerNeedsController.Instance?.RestoreEnergy(30f);
-                NeighborhoodReputation.AddReputation(8, En ? "Moda Waterfront" : "Kumsal Burnui");
+                NeighborhoodReputation.AddReputation(8, En ? "Kumsal Waterfront" : "Kumsal Burnu");
                 GameFeelAudio.PlayCoinChime();
                 mode.RaiseStatusMessage(En ? "🍦 Sunset walk & gelato at historic Kumsal Pier! +25 ₺ · +30 Energy" : "🍦 Tarihi Kumsal İskelesi'nde gün batımı ve dondurma keyfi! +25 ₺ · +30 Enerji");
             }

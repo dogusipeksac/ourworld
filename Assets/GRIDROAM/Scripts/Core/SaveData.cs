@@ -439,6 +439,17 @@ namespace OurWorld.Core
         public int prisonChoresRequired;
         public int prisonChoresCompleted;
         public int totalTimesImprisoned;
+
+        // Mission Fun Overhaul: Best Medal per Mission ("missionId:1..3" -> 1=Bronze, 2=Silver, 3=Gold) & Stunt Stats
+        public List<string> missionMedalEntries = new List<string>();
+        public int totalMissionStuntCashEarned;
+        public int bestMissionActionCombo;
+
+        // Motorsport Circuits (GT Car Autodrome & MotoGP Supermoto Circuit)
+        public int gtCarRacesWon;
+        public float bestGtCarLapSeconds;
+        public int motoGpRacesWon;
+        public float bestMotoGpLapSeconds;
     }
 
     [Serializable]

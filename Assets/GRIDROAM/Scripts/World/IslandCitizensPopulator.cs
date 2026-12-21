@@ -962,12 +962,14 @@ namespace OurWorld.World
             if (hum == null) hum = ProceduralHumanoid.CloneVisible(template, parent);
             hum.name = $"DiverseCitizen_{serial:00}_{arch}_{displayName}";
 
+            NpcSmartNavigation.SanitizePedestrianRouteToSidewalks(route);
             Vector3 startPos = route[0];
             if (route.Length > 1)
             {
                 float u = (serial * 0.31f) % 1f;
                 startPos = Vector3.Lerp(route[0], route[1], u);
             }
+            startPos = NpcSmartNavigation.SnapPointOffRoadwayToSidewalk(startPos, 1.60f);
             hum.transform.position = startPos;
 
             float yaw = 0f;
@@ -1442,18 +1444,25 @@ namespace OurWorld.World
                 c.StumbleVel = Vector3.MoveTowards(c.StumbleVel, Vector3.zero, 11f * dt);
             }
 
+            bool onRoadway = NpcSmartNavigation.IsOnVehicleRoadway(tr.position, out Vector3 roadToCurbDir, out _);
+            if (onRoadway && c.PauseTimer > 0f)
+            {
+                // Never pause/loiter in the middle of an asphalt roadway!
+                c.PauseTimer = 0f;
+            }
+
             // 2. Approaching car/bike/traffic proactive sidestep (extra alert for children & families!)
-            if (distSq < 40f * 40f && c.CarDodgeCooldown <= 0f && c.SidestepTimer <= 0f)
+            if (distSq < 46f * 46f && c.CarDodgeCooldown <= 0f && c.SidestepTimer <= 0f)
             {
                 ApproachingVehicleInfo threat = NpcSmartNavigation.DetectApproachingVehicle(tr.position, tr.forward);
                 if (threat.Detected)
                 {
                     float side = threat.LateralOffset >= 0f ? 1f : -1f;
-                    c.SidestepDir = threat.VehicleRight * side;
-                    c.SidestepDuration = threat.Urgent ? 0.92f : 0.72f;
+                    c.SidestepDir = onRoadway ? roadToCurbDir : (threat.VehicleRight * side);
+                    c.SidestepDuration = (threat.Urgent || onRoadway) ? 1.05f : 0.78f;
                     c.SidestepTimer = c.SidestepDuration;
-                    c.SidestepPeakSpeed = threat.Urgent ? 3.4f : 2.5f;
-                    c.CarDodgeCooldown = 1.35f;
+                    c.SidestepPeakSpeed = (threat.Urgent || onRoadway) ? 3.85f : 2.65f;
+                    c.CarDodgeCooldown = onRoadway ? 0.65f : 1.35f;
                     c.Humanoid?.PlayStartled(c.SidestepDuration, threat.VehiclePos);
                     if (_globalBubbleCooldown <= 0f && distSq < 18f * 18f)
                     {
@@ -1531,8 +1540,12 @@ namespace OurWorld.World
             Vector3 steerDir = NpcSmartNavigation.ComputeSmartSteering(
                 tr, desiredDir, probeDistance: 2.1f, bodyRadius: c.IsChild ? 0.23f : 0.30f, avoidPlayer: true, avoidNeighbors: true);
 
-            // Speed adjustment for rain hurrying or parent catching-up
-            if (isRaining && !c.RainShieldActive && !c.IsChild)
+            // Speed adjustment for rain hurrying, brisk street crossing, or parent catching-up
+            if (onRoadway)
+            {
+                targetSpeed *= 1.38f;
+            }
+            else if (isRaining && !c.RainShieldActive && !c.IsChild)
             {
                 targetSpeed *= 1.24f;
             }
@@ -2039,11 +2052,14 @@ namespace OurWorld.World
                     en ? "Whoa!! Watch out for kids!" : "Ayy!! Çocuklara dikkat et!", 3.0f, NpcBubbleMood.Alert, c.BubbleHeight);
                 if (speedKmh >= 6f)
                 {
+                    bool suppressMissionHeat = IsNonPoliceMissionStepActive();
                     NeighborhoodConsequenceSystem.EnsureInstance().PlayZabitaWhistle(0.80f);
                     NeighborhoodConsequenceSystem.EnsureInstance().ReportOffense(
                         NeighborhoodOffenseKind.HitPedestrianWithCar, c.Root.transform.position,
                         en ? "School Zone Reckless Driving" : "Çocuk Bölgesi Dikkatsiz Sürüş",
-                        repPenalty: 25, immediateFineTl: 120, heatDelta: 2.5f);
+                        repPenalty: suppressMissionHeat ? 6 : 25,
+                        immediateFineTl: suppressMissionHeat ? 25 : 120,
+                        heatDelta: suppressMissionHeat ? 0f : 2.5f);
                 }
                 return;
             }
@@ -2068,10 +2084,22 @@ namespace OurWorld.World
 
             if (speedKmh >= 8f)
             {
+                bool suppressMissionHeat = IsNonPoliceMissionStepActive();
                 NeighborhoodConsequenceSystem.EnsureInstance().ReportOffense(
                     NeighborhoodOffenseKind.HitPedestrianWithCar, c.Root.transform.position,
-                    c.DisplayName, repPenalty: 18, immediateFineTl: 80, heatDelta: 1.8f);
+                    c.DisplayName,
+                    repPenalty: suppressMissionHeat ? 5 : 18,
+                    immediateFineTl: suppressMissionHeat ? 20 : 80,
+                    heatDelta: suppressMissionHeat ? 0f : 1.8f);
             }
+        }
+
+        private static bool IsNonPoliceMissionStepActive()
+        {
+            OurWorld.Missions.MissionManager mm = OurWorld.Missions.MissionManager.Instance;
+            if (mm == null || mm.ActiveMission == null || mm.IsFailed || mm.CurrentStep == null)
+                return false;
+            return mm.CurrentStep.stepType != OurWorld.Missions.MissionStepType.EvadePolice;
         }
 
         public void OnDiverseNpcHitByProp(int idx, Vector3 impactPos, Vector3 impactVel, string propLabel)

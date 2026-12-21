@@ -56,12 +56,45 @@ namespace OurWorld.World
             }
         }
 
+        private float _quickRepairPreviewUntil = -10f;
+
         public void Use(PlayerModeController mode)
         {
             if (mode == null || SaveManager.Instance == null || SaveManager.Instance.Data == null) return;
             if (PlayerActionAnimator.IsBusyOn(mode)) return;
 
-            // Open the full interactive Sultanbeyli Bank & ATM panel (Savings +3%/day, Esnaf Loans, Credit Score, Bills & Quick Services)
+            // 1. Drive-up roadside ATM service: immediately repair & refuel the driven vehicle (45 ₺)
+            if (mode.IsDriving && mode.CurrentVehicle != null)
+            {
+                ExecutePaidService(mode, SaveManager.Instance.Data, 1, mode.CurrentVehicle);
+                return;
+            }
+
+            // 2. Two-step roadside confirm on foot when the player parked a damaged / low-fuel car next to the ATM
+            SedanVehicleController nearbyCar = ResolveServiceVehicle(mode);
+            if (nearbyCar != null && (nearbyCar.transform.position - transform.position).sqrMagnitude <= 15f * 15f)
+            {
+                VehicleDamageSystem dmg = nearbyCar.GetComponent<VehicleDamageSystem>();
+                bool needsQuickService = (dmg != null && dmg.HealthNormalized < 0.85f) || nearbyCar.Fuel < 0.25f;
+                if (needsQuickService)
+                {
+                    if (Time.unscaledTime <= _quickRepairPreviewUntil)
+                    {
+                        _quickRepairPreviewUntil = -10f;
+                        ExecutePaidService(mode, SaveManager.Instance.Data, 1, nearbyCar);
+                        return;
+                    }
+                    _quickRepairPreviewUntil = Time.unscaledTime + 6.5f;
+                    bool en = LocalizationService.IsEnglish;
+                    GameFeelAudio.PlayUiClick();
+                    mode.RaiseStatusMessage(en
+                        ? $"🔧 {bankName}: Quick Vehicle Repair & 100% Fuel (45 ₺) — Press Interact again within 6s to confirm!"
+                        : $"🔧 {bankName}: Hızlı Araç Tamir & %100 Yakıt (45 ₺) — Onaylamak için 6 sn içinde tekrar bas!");
+                    return;
+                }
+            }
+
+            // 3. Otherwise open the full interactive Bank & ATM panel (Savings +3%/day, Loans, Credit Score, Bills & Services)
             BankAtmPanelController.EnsureInstance().Open(bankName, this, mode);
         }
 
@@ -159,6 +192,13 @@ namespace OurWorld.World
             targetCar.SetFuel(1f);
             VehicleDamageSystem dmg = targetCar.GetComponent<VehicleDamageSystem>();
             if (dmg != null) dmg.RepairFull();
+            if (targetCar == mode.PlayerSedan && data != null)
+            {
+                data.vehicleCareBodyDamage = 0f;
+                data.vehicleCareEngineDamage = 0f;
+                targetCar.RepairVehicleCareVisuals();
+                SaveManager.Instance.Save();
+            }
             GameFeelAudio.PlayMilestoneFanfare();
             GameFeelAudio.SpawnBurst(targetCar.transform.position + Vector3.up * 1.2f, new Color(0.32f, 0.88f, 1.0f), count: 12, spread: 0.7f);
             mode.RaiseStatusMessage(isEn ? $"{bankName}: {(targetCar == mode.PlayerSedan ? "Your car" : "Car")} fully repaired & 100% fuel! (-45 ₺)" : $"{bankName}: {(targetCar == mode.PlayerSedan ? "Aracın" : "Araç")} tamamen onarıldı & yakıt %100! (-45 ₺)");

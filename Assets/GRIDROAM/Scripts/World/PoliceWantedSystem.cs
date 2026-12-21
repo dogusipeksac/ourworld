@@ -460,6 +460,26 @@ namespace OurWorld.World
             _strobeClock += dt * 7.5f;
             bool redPhase = Mathf.FloorToInt(_strobeClock) % 2 == 0;
 
+            if (_cruisers.Count > 0 || _officers.Count > 0) _hadUnitThisChase = true;
+
+            // Evaluate Line-of-Sight BEFORE updating _lastSeenPos or recycling distant cruisers so a player
+            // who flees out of sight never psychically leaks their secret hiding coordinates to distant units!
+            _sightCheckTimer -= dt;
+            if (_sightCheckTimer <= 0f)
+            {
+                _sightCheckTimer = 0.35f;
+                if (_cruisers.Count == 0 && _officers.Count == 0)
+                {
+                    // Unlock passive evasion if no unit exists (or after initial spawn attempt) so off-road hiding never softlocks
+                    _inPoliceSight = false;
+                }
+                else
+                {
+                    float detectDist = playerCrouching ? 20f : (playerDriving ? 48f : 40f);
+                    _inPoliceSight = CheckAnyPoliceSeesPlayer(playerPos, detectDist);
+                }
+            }
+
             if (_inPoliceSight) _lastSeenPos = playerPos;
             _chasePos = _inPoliceSight ? playerPos : _lastSeenPos;
 
@@ -471,7 +491,7 @@ namespace OurWorld.World
                 bool lowTier = GraphicsProfileManager.Instance != null &&
                                GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
                 int desiredCruisers = lowTier ? 1 : (_wantedLevel >= 2 ? 2 : 1);
-                if (_cruisers.Count < desiredCruisers)
+                if (_cruisers.Count < desiredCruisers && (_inPoliceSight || !_hadUnitThisChase))
                 {
                     TrySpawnPoliceCruiser(_chasePos);
                 }
@@ -502,23 +522,6 @@ namespace OurWorld.World
             UpdateOfficers(dt, playerPos, playerDriving);
 
             if (_cruisers.Count > 0 || _officers.Count > 0) _hadUnitThisChase = true;
-
-            // 3. Evaluate Line-of-Sight & Evasion! (Never allow passive evasion before at least 1 real police unit is on scene!)
-            _sightCheckTimer -= dt;
-            if (_sightCheckTimer <= 0f)
-            {
-                _sightCheckTimer = 0.45f;
-                if (_cruisers.Count == 0 && _officers.Count == 0)
-                {
-                    // Force sight only BEFORE the first unit arrives; if the player outran all units, they broke sight!
-                    _inPoliceSight = !_hadUnitThisChase;
-                }
-                else
-                {
-                    float detectDist = playerCrouching ? 20f : (playerDriving ? 48f : 40f);
-                    _inPoliceSight = CheckAnyPoliceSeesPlayer(playerPos, detectDist);
-                }
-            }
 
             if (_inPoliceSight)
             {

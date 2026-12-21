@@ -15,9 +15,80 @@ namespace OurWorld.UI
     /// - Dragging your thumb WHILE holding Fire smoothly rotates the aim camera (COD Mobile / PUBG style!)
     ///   so tracking moving enemies while shooting feels effortless.
     /// </summary>
-    internal sealed class TacticalFireDragHandler : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
+    internal static class TacticalTouchLookHelper
     {
         private const float ReferenceDpi = 326f;
+
+        /// <summary>
+        /// CS2 Mobile Speed-Adaptive Touch Curve:
+        /// Slow micro-drags (&lt; 2.5px) get damped 0.84x precision for effortless 1-tap headshots,
+        /// while fast flick swipes (&gt; 24px) ramp smoothly up to 1.72x for instant 180-degree turns!
+        /// </summary>
+        public static Vector2 ComputeAdaptiveDelta(Vector2 rawDelta)
+        {
+            float dpi = Screen.dpi > 10f ? Screen.dpi : ReferenceDpi;
+            float dpiScale = Mathf.Clamp(ReferenceDpi / dpi, 0.55f, 1.45f);
+            Vector2 d = rawDelta * dpiScale;
+            float mag = d.magnitude;
+            float curve = Mathf.Lerp(0.84f, 1.72f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.2f, 26f, mag)));
+            return d * curve;
+        }
+    }
+
+    internal sealed class TacticalTouchAimPad : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
+    {
+        private TacticalArenaMatch _match;
+        private int _pointerId = int.MinValue;
+        private float _downTime;
+        private float _lastTapTime = -10f;
+        private float _dragDist;
+
+        public void Configure(TacticalArenaMatch match) => _match = match;
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (_pointerId != int.MinValue) return;
+            _pointerId = eventData.pointerId;
+            _downTime = Time.unscaledTime;
+            _dragDist = 0f;
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (eventData.pointerId != _pointerId) return;
+            _dragDist += eventData.delta.magnitude;
+            if (InputHub.Instance != null)
+            {
+                InputHub.Instance.AddTouchLookDelta(TacticalTouchLookHelper.ComputeAdaptiveDelta(eventData.delta));
+            }
+        }
+
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            if (eventData.pointerId != _pointerId) return;
+            _pointerId = int.MinValue;
+            // Quick double-tap on open aim area toggles ADS / Sniper Scope!
+            if (_dragDist < 16f && (Time.unscaledTime - _downTime) < 0.24f)
+            {
+                if (Time.unscaledTime - _lastTapTime < 0.28f)
+                {
+                    _lastTapTime = -10f;
+                    _match?.TriggerSecondaryAction();
+                }
+                else
+                {
+                    _lastTapTime = Time.unscaledTime;
+                }
+            }
+        }
+
+        private void OnDisable() => _pointerId = int.MinValue;
+        private void OnApplicationFocus(bool hasFocus) { if (!hasFocus) _pointerId = int.MinValue; }
+        private void OnApplicationPause(bool pauseStatus) { if (pauseStatus) _pointerId = int.MinValue; }
+    }
+
+    internal sealed class TacticalFireDragHandler : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
+    {
         private TacticalArenaMatch _match;
         private Image _bg;
         private Color _baseColor;
@@ -46,9 +117,7 @@ namespace OurWorld.UI
             if (eventData.pointerId != _pointerId) return;
             if (InputHub.Instance != null)
             {
-                float dpi = Screen.dpi > 10f ? Screen.dpi : ReferenceDpi;
-                float dpiScale = Mathf.Clamp(ReferenceDpi / dpi, 0.55f, 1.45f);
-                InputHub.Instance.AddTouchLookDelta(eventData.delta * dpiScale);
+                InputHub.Instance.AddTouchLookDelta(TacticalTouchLookHelper.ComputeAdaptiveDelta(eventData.delta));
             }
         }
 
@@ -112,6 +181,9 @@ namespace OurWorld.UI
         private GameObject _reloadBarRoot;
         private Image _reloadBarFill;
         private GameObject _scopeRoot;
+        private RectTransform _scopeLineH;
+        private RectTransform _scopeLineV;
+        private static Sprite _cachedScopeLensSprite;
         private Text _hitmarker;
         private float _hitMaxDur = 0.16f;
         private Image _damageFlash;
@@ -119,11 +191,19 @@ namespace OurWorld.UI
         private RectTransform _damageArcPivot;
         private Image _damageArcImg;
 
-        // Bottom Unified Dock (Vitals, Tappable Weapon/Ammo, Grenades)
+        // Bottom CS2 Loadout Dock (Vitals, Primary Slot, Pistol Slot, Karambit Knife Slot, Grenades & Kill Cards)
         private GameObject _liveControlsGroup;
         private Text _vitals;
         private Text _ammo;
         private Image _activeWeaponIcon;
+        private Image _primarySlotBg;
+        private Text _pistolSlotTxt;
+        private Image _pistolSlotBg;
+        private Text _knifeSlotTxt;
+        private Image _knifeSlotBg;
+        private readonly GameObject[] _killCardObjs = new GameObject[4];
+        private readonly Text[] _killCardLabels = new Text[4];
+        private readonly Image[] _killCardBgs = new Image[4];
         private Text _feed;
 
         // Tactical Radar (62x52m -> 168x136px)
@@ -147,7 +227,12 @@ namespace OurWorld.UI
         private GameObject _buyQuickBar;
         private Button _plantBtn;
         private Text _plantBtnLabel;
+        private Button _defuseBtn;
+        private Text _defuseBtnLabel;
+        private Button _pickupBtn;
+        private Text _pickupBtnLabel;
         private Text _camToggleLabel;
+        private Text _sensBtnLabel;
         private Text _autoFireLabel;
         private Image _autoFireBg;
         private Text _adsBtnLabel;
@@ -155,6 +240,7 @@ namespace OurWorld.UI
         private Text _crouchBtnLabel;
         private Image _crouchBtnBg;
         private Text _fireBtnLabel;
+        private Text _leftFireBtnLabel;
         private readonly Text[] _nadeBtnLabels = new Text[3];
         private readonly Image[] _nadeBtnBgs = new Image[3];
 
@@ -163,7 +249,7 @@ namespace OurWorld.UI
         private RectTransform _buyCardRect;
         private Text _buyMoney;
         private readonly Text[] _buyWeaponLabels = new Text[6];
-        private readonly Text[] _buyGearLabels = new Text[5];
+        private readonly Text[] _buyGearLabels = new Text[6];
         private Text _buySkinBtnLabel;
 
         private GameObject _scoreboardModalRoot;
@@ -322,6 +408,13 @@ namespace OurWorld.UI
             bool scoped = _match.IsSniperScoped && !BuyMenuOpen;
 
             if (_scopeRoot != null && _scopeRoot.activeSelf != scoped) _scopeRoot.SetActive(scoped);
+            if (scoped && _scopeLineH != null && _scopeLineV != null)
+            {
+                // CS2 AWP Movement Accuracy Blur: crosshair lines thicken slightly when moving, snap razor-thin when stationary!
+                float lineThick = _match.PlayerMoving ? 5.2f : 1.8f;
+                _scopeLineH.sizeDelta = new Vector2(1080f, lineThick);
+                _scopeLineV.sizeDelta = new Vector2(lineThick, 1080f);
+            }
             bool showCross = liveAlive && !scoped;
             if (_crosshairRoot != null && _crosshairRoot.activeSelf != showCross) _crosshairRoot.SetActive(showCross);
 
@@ -431,7 +524,8 @@ namespace OurWorld.UI
                 _timerTxt.text = $"C4 · 0:{bt:00}";
                 bool blink = (Mathf.FloorToInt(Time.unscaledTime * 4f) % 2) == 0;
                 _timerBg.color = blink ? new Color(0.76f, 0.14f, 0.12f, 0.96f) : new Color(0.42f, 0.08f, 0.10f, 0.96f);
-                _roundSubTxt.text = m.AnyEnemyDefusing ? L("ÇÖZÜLÜYOR!", "DEFUSING!") : $"{m.BombSiteLabel} · {L("C4 KORU", "DEFEND")}";
+                string c4Action = m.BlueIsAttacking ? L("C4 KORU", "DEFEND C4") : L("C4 ÇÖZ!", "DEFUSE C4!");
+                _roundSubTxt.text = (m.PlayerDefusing || m.AnyBotDefusing) ? L("ÇÖZÜLÜYOR!", "DEFUSING!") : $"{m.BombSiteLabel} · {c4Action}";
             }
             else
             {
@@ -440,10 +534,11 @@ namespace OurWorld.UI
                 _timerBg.color = m.CurrentPhase == TacticalArenaMatch.Phase.Buy
                     ? new Color(0.10f, 0.34f, 0.28f, 0.96f)
                     : new Color(0.08f, 0.12f, 0.20f, 0.96f);
+                string sideShort = m.BlueIsAttacking ? "T" : "CT";
                 string phaseLbl = m.CurrentPhase switch
                 {
                     TacticalArenaMatch.Phase.Buy => L("HAZIRLIK", "BUY"),
-                    TacticalArenaMatch.Phase.Live => $"{m.BlueAliveCount}v{m.RedAliveCount}",
+                    TacticalArenaMatch.Phase.Live => $"{sideShort} · {m.BlueAliveCount}v{m.RedAliveCount}",
                     TacticalArenaMatch.Phase.RoundEnd => L("TUR SONU", "END"),
                     _ => string.Empty
                 };
@@ -455,21 +550,75 @@ namespace OurWorld.UI
                 _banner.text = BuyMenuOpen ? string.Empty : (m.Banner ?? string.Empty);
             }
 
-            // Vitals
+            // Vitals (HP + Kevlar/Helmet + CT Defuse Kit + Cash)
             int hp = Mathf.CeilToInt(m.Health);
             string hpCol = hp <= 30 ? "#FF5A52" : (hp <= 60 ? "#FFD24A" : "#3AE8B8");
             string armorStr = m.HasArmor ? (m.HasHelmet ? " 🛡+" : " 🛡") : string.Empty;
-            _vitals.text = $"<color={hpCol}>♥ {hp}</color>{armorStr}   <color=#F8C13C>₺{m.Money}</color>";
+            string kitStr = (!m.BlueIsAttacking && m.HasDefuseKit) ? " <color=#4CE0FF>🔧</color>" : string.Empty;
+            _vitals.text = $"<color={hpCol}>♥ {hp}</color>{armorStr}{kitStr}  <color=#F8C13C>₺{m.Money}</color>";
 
-            // Weapon & Ammo Card
-            TacticalWeaponDef wDef = TacticalWeaponCatalog.All[(int)m.Weapon];
-            Sprite wSprite = OurWorldItemIcons.GetForTacticalWeapon(m.Weapon);
-            if (_activeWeaponIcon != null) _activeWeaponIcon.sprite = wSprite;
-            string ammoCol = m.Ammo <= Mathf.Max(2, m.MaxAmmo / 4) ? "#FF6860" : "#FFFFFF";
-            _ammo.text = $"<size=13><color=#A9BDD0>{(LocalizationService.IsEnglish ? wDef.NameEn : wDef.NameTr)}</color></size>\n" +
-                         (m.IsReloading
-                             ? $"<color=#FFD24A>{L("DOLDUR…", "RELOAD…")}</color>"
-                             : $"<color={ammoCol}>{m.Ammo}</color><size=14><color=#8BA2B8>/{m.MaxAmmo}</color></size>");
+            // CS2 3-Slot Weapon Switcher (1: Primary · 2: USP Pistol · 3: Karambit Knife)
+            TacticalWeaponId primId = m.BestPrimaryOwned();
+            bool hasPrim = primId != TacticalWeaponId.Pistol9mm;
+            bool primActive = !m.IsKnifeEquipped && hasPrim && m.Weapon == primId;
+            bool pistolActive = !m.IsKnifeEquipped && m.Weapon == TacticalWeaponId.Pistol9mm;
+            bool knifeActive = m.IsKnifeEquipped;
+
+            Color activeCardCol = new Color(0.11f, 0.27f, 0.34f, 0.96f);
+            Color idleCardCol = new Color(0.065f, 0.095f, 0.155f, 0.90f);
+
+            if (_primarySlotBg != null) _primarySlotBg.color = primActive ? activeCardCol : (hasPrim ? idleCardCol : new Color(0.05f, 0.07f, 0.11f, 0.52f));
+            if (hasPrim)
+            {
+                TacticalWeaponDef pDef = TacticalWeaponCatalog.All[(int)primId];
+                if (_activeWeaponIcon != null)
+                {
+                    _activeWeaponIcon.enabled = true;
+                    _activeWeaponIcon.sprite = OurWorldItemIcons.GetForTacticalWeapon(primId);
+                }
+                string pShort = TacticalWeaponCatalog.GetShortKillTag(primId);
+                string pAmmoStr = primActive
+                    ? (m.IsReloading ? $"<color=#FFD24A>{L("DOLDUR…", "RELOAD…")}</color>" : $"{m.Ammo}<size=13><color=#8BA2B8>/{m.MaxAmmo}</color></size>")
+                    : L("HAZIR", "READY");
+                _ammo.text = $"<size=12><color=#7CEBE0>1 · {pShort}</color></size>\n{pAmmoStr}";
+            }
+            else
+            {
+                if (_activeWeaponIcon != null) _activeWeaponIcon.enabled = false;
+                _ammo.text = $"<size=12><color=#6F859C>1 · {L("TÜFEK", "PRIMARY")}</color></size>\n<size=13><color=#5D7086>—</color></size>";
+            }
+
+            if (_pistolSlotBg != null) _pistolSlotBg.color = pistolActive ? activeCardCol : idleCardCol;
+            if (_pistolSlotTxt != null)
+            {
+                string uAmmo = pistolActive
+                    ? (m.IsReloading ? $"<color=#FFD24A>{L("DOLDUR", "RELOAD")}</color>" : $"{m.Ammo}<size=12><color=#8BA2B8>/{m.MaxAmmo}</color></size>")
+                    : "9mm";
+                _pistolSlotTxt.text = $"<size=12><color=#A9C0D6>2 · USP</color></size>\n<b>{uAmmo}</b>";
+            }
+
+            if (_knifeSlotBg != null) _knifeSlotBg.color = knifeActive ? new Color(0.36f, 0.27f, 0.08f, 0.96f) : idleCardCol;
+            if (_knifeSlotTxt != null)
+            {
+                _knifeSlotTxt.text = knifeActive
+                    ? $"<size=11><color=#FFE27A>3 · {L("HIZLI", "FAST")}</color></size>\n<color=#FAC247><b>🔪 BIÇAK</b></color>"
+                    : $"<size=11><color=#9AB0C6>3 · +16%</color></size>\n<b>🔪</b>";
+            }
+
+            // CS2 Bottom Kill-Card Badges (1K -> 4K ACE!)
+            for (int k = 0; k < _killCardObjs.Length; k++)
+            {
+                if (_killCardObjs[k] == null) continue;
+                bool earned = k < m.RoundKills;
+                if (_killCardObjs[k].activeSelf != earned) _killCardObjs[k].SetActive(earned);
+                if (earned)
+                {
+                    bool hs = m.RoundKillHeadshots[k];
+                    if (_killCardLabels[k] != null) _killCardLabels[k].text = hs ? "🎯" : "💀";
+                    if (_killCardBgs[k] != null)
+                        _killCardBgs[k].color = hs ? new Color(0.96f, 0.72f, 0.16f, 0.95f) : new Color(0.16f, 0.78f, 0.76f, 0.94f);
+                }
+            }
 
             // Compact 3-line Kill Feed
             if (_feed != null)
@@ -486,6 +635,11 @@ namespace OurWorld.UI
 
             // Top-Right Utility Badges
             if (_camToggleLabel != null) _camToggleLabel.text = m.IsFirstPerson ? "FPS" : "TPS";
+            if (_sensBtnLabel != null)
+            {
+                string sTag = m.SensPreset == 0 ? L("Has: Düşük", "Sens: Low") : (m.SensPreset == 2 ? L("Has: Yük", "Sens: High") : L("Has: Orta", "Sens: Med"));
+                _sensBtnLabel.text = sTag;
+            }
             if (_autoFireLabel != null)
             {
                 _autoFireLabel.text = m.AutoFireEnabled ? L("Oto: Açık", "Auto: On") : L("Oto: Kapalı", "Auto: Off");
@@ -504,7 +658,13 @@ namespace OurWorld.UI
             }
             if (showCombat)
             {
-                if (_adsBtnLabel != null) _adsBtnLabel.text = wDef.UsesScope ? L("DÜRBÜN", "SCOPE") : L("NİŞAN", "AIM");
+                TacticalWeaponDef wDef = TacticalWeaponCatalog.All[(int)m.Weapon];
+                if (_adsBtnLabel != null)
+                {
+                    _adsBtnLabel.text = m.IsKnifeEquipped
+                        ? L("SAPLA", "STAB")
+                        : (wDef.UsesScope ? L("DÜRBÜN", "SCOPE") : L("NİŞAN", "AIM"));
+                }
                 if (_adsBtnBg != null) _adsBtnBg.color = m.IsAds ? OurWorldUiKit.AccentTeal : OurWorldUiKit.SurfaceBg;
                 if (_adsBtnLabel != null) _adsBtnLabel.color = m.IsAds ? OurWorldUiKit.InkDark : OurWorldUiKit.TextPrimary;
 
@@ -512,7 +672,9 @@ namespace OurWorld.UI
                 if (_crouchBtnBg != null) _crouchBtnBg.color = m.IsCrouching ? OurWorldUiKit.AccentGold : OurWorldUiKit.SurfaceBg;
                 if (_crouchBtnLabel != null) _crouchBtnLabel.color = m.IsCrouching ? OurWorldUiKit.InkDark : OurWorldUiKit.TextPrimary;
 
-                if (_fireBtnLabel != null) _fireBtnLabel.text = L("ATEŞ", "FIRE");
+                string fireTxt = m.IsKnifeEquipped ? L("KES", "SLASH") : L("ATEŞ", "FIRE");
+                if (_fireBtnLabel != null) _fireBtnLabel.text = fireTxt;
+                if (_leftFireBtnLabel != null) _leftFireBtnLabel.text = fireTxt;
             }
 
             string[] nShort = { "HE", L("SİS", "SMK"), L("FLŞ", "FLS") };
@@ -528,17 +690,32 @@ namespace OurWorld.UI
                 }
             }
 
-            // Plant / Defuse Bar
-            bool showObj = m.PlayerPlanting || m.AnyEnemyDefusing;
+            // Plant / Defuse Bar (Player Plant, Player Defuse, Ally Defuse, or Enemy Defuse!)
+            bool showObj = m.PlayerPlanting || m.PlayerDefusing || m.AnyBotDefusing;
             _objBarRoot.SetActive(showObj);
             if (showObj)
             {
-                float prog = m.PlayerPlanting ? m.PlayerPlantProgress01 : m.EnemyDefuseProgress01;
-                _objBarFill.fillAmount = prog;
-                _objBarFill.color = m.PlayerPlanting ? OurWorldUiKit.AccentGold : OurWorldUiKit.AccentCoral;
-                _objBarLabel.text = m.PlayerPlanting
-                    ? L($"C4 KURULUYOR ({m.PlayerCurrentSite})…", $"PLANTING C4 ({m.PlayerCurrentSite})…")
-                    : L("DÜŞMAN BOMBAYI ÇÖZÜYOR!", "ENEMY DEFUSING C4!");
+                if (m.PlayerPlanting)
+                {
+                    _objBarFill.fillAmount = m.PlayerPlantProgress01;
+                    _objBarFill.color = OurWorldUiKit.AccentGold;
+                    _objBarLabel.text = L($"💣 C4 KURULUYOR ({m.PlayerCurrentSite})…", $"💣 PLANTING C4 ({m.PlayerCurrentSite})…");
+                }
+                else if (m.PlayerDefusing)
+                {
+                    _objBarFill.fillAmount = m.PlayerDefuseProgress01;
+                    _objBarFill.color = OurWorldUiKit.AccentTeal;
+                    string kitTag = m.HasDefuseKit ? L(" (KİT 2.5s)", " (KIT 2.5s)") : string.Empty;
+                    _objBarLabel.text = L($"🔧 C4 İMHA EDİLİYOR{kitTag}…", $"🔧 DEFUSING C4{kitTag}…");
+                }
+                else
+                {
+                    _objBarFill.fillAmount = m.BotDefuseProgress01;
+                    _objBarFill.color = m.BotDefuserIsBlue ? OurWorldUiKit.AccentSky : OurWorldUiKit.AccentCoral;
+                    _objBarLabel.text = m.BotDefuserIsBlue
+                        ? L("🛡 TAKIM ARKADAŞIN C4 ÇÖZÜYOR!", "🛡 ALLY DEFUSING C4!")
+                        : L("⚠ DÜŞMAN BOMBAYI ÇÖZÜYOR!", "⚠ ENEMY DEFUSING C4!");
+                }
             }
 
             // Spectator Overlay
@@ -556,19 +733,42 @@ namespace OurWorld.UI
             if (_buyQuickBar != null) _buyQuickBar.SetActive(canBuy && !BuyMenuOpen);
             if (!canBuy && BuyMenuOpen) SetBuyMenu(false);
 
-            bool canPlant = showCombat && !m.BombPlanted && !string.IsNullOrEmpty(m.PlayerCurrentSite);
+            bool canPlant = showCombat && m.BlueIsAttacking && !m.BombPlanted && !string.IsNullOrEmpty(m.PlayerCurrentSite);
             _plantBtn.gameObject.SetActive(canPlant);
             if (canPlant)
             {
                 _plantBtnLabel.text = m.PlayerPlanting ? L("✕ İPTAL", "✕ CANCEL") : L($"💣 C4 KUR ({m.PlayerCurrentSite})", $"💣 PLANT ({m.PlayerCurrentSite})");
             }
 
+            bool canDefuse = showCombat && !m.BlueIsAttacking && (m.CanPlayerDefuseNow || m.PlayerDefusing);
+            if (_defuseBtn != null)
+            {
+                _defuseBtn.gameObject.SetActive(canDefuse);
+                if (canDefuse && _defuseBtnLabel != null)
+                {
+                    string durTxt = m.HasDefuseKit ? "2.5s" : "4.5s";
+                    _defuseBtnLabel.text = m.PlayerDefusing ? L("✕ İMHA İPTAL", "✕ CANCEL") : L($"🔧 C4 ÇÖZ ({durTxt})", $"🔧 DEFUSE ({durTxt})");
+                }
+            }
+
+            bool canPickup = showCombat && !canPlant && !canDefuse && m.HasNearbyDroppedWeapon;
+            if (_pickupBtn != null)
+            {
+                _pickupBtn.gameObject.SetActive(canPickup);
+                if (canPickup && _pickupBtnLabel != null)
+                {
+                    string wShort = TacticalWeaponCatalog.GetShortKillTag(m.NearbyDroppedWeaponId);
+                    _pickupBtnLabel.text = L($"🔫 YERDEN AL: {wShort}", $"🔫 PICK UP: {wShort}");
+                }
+            }
+
             // Buy Menu Refresh
             if (BuyMenuOpen)
             {
+                string roleBadge = m.BlueIsAttacking ? L("<color=#FAC247>[T · HÜCUM]</color>", "<color=#FAC247>[T · ATTACK]</color>") : L("<color=#4CE0FF>[CT · SAVUNMA]</color>", "<color=#4CE0FF>[CT · DEFENSE]</color>");
                 _buyMoney.text = L(
-                    $"Bakiye: ₺{m.Money}   <size=15><color=#33D1BF>Kazanma +₺{m.NextWinBonus}</color> · <color=#FAC247>Teselli +₺{m.NextLossBonus}</color></size>",
-                    $"Cash: ₺{m.Money}   <size=15><color=#33D1BF>Win +₺{m.NextWinBonus}</color> · <color=#FAC247>Loss +₺{m.NextLossBonus}</color></size>");
+                    $"{roleBadge}  ₺{m.Money}   <size=14><color=#33D1BF>Kazanç +₺{m.NextWinBonus}</color> · <color=#FAC247>Teselli +₺{m.NextLossBonus}</color></size>",
+                    $"{roleBadge}  ₺{m.Money}   <size=14><color=#33D1BF>Win +₺{m.NextWinBonus}</color> · <color=#FAC247>Loss +₺{m.NextLossBonus}</color></size>");
                 for (int i = 0; i < 6; i++)
                 {
                     TacticalWeaponDef d = TacticalWeaponCatalog.All[i];
@@ -582,9 +782,18 @@ namespace OurWorld.UI
 
                 UpdateGearLabel(0, L("Çelik Yelek", "Kevlar Vest"), TacticalArenaMatch.ArmorPrice, m.HasArmor, m.Money);
                 UpdateGearLabel(1, L("Yelek + Kask", "Vest + Helm"), m.HasArmor ? (TacticalArenaMatch.HelmetPrice - TacticalArenaMatch.ArmorPrice) : TacticalArenaMatch.HelmetPrice, m.HasHelmet, m.Money);
-                UpdateGrenadeBuyLabel(2, L("HE Bomba", "HE Frag"), TacticalGrenadeType.He, m);
-                UpdateGrenadeBuyLabel(3, L("Sis", "Smoke"), TacticalGrenadeType.Smoke, m);
-                UpdateGrenadeBuyLabel(4, L("Flaş", "Flash"), TacticalGrenadeType.Flash, m);
+                if (m.BlueIsAttacking)
+                {
+                    _buyGearLabels[2].text = $"<b>{L("İmha Kiti", "Defuse Kit")}</b>\n<size=13>{L("CT Turu", "CT Only")}</size>";
+                    _buyGearLabels[2].color = new Color(0.55f, 0.65f, 0.76f, 0.55f);
+                }
+                else
+                {
+                    UpdateGearLabel(2, L("İmha Kiti (2.5s)", "Defuse Kit"), TacticalArenaMatch.DefuseKitPrice, m.HasDefuseKit, m.Money);
+                }
+                UpdateGrenadeBuyLabel(3, L("HE Bomba", "HE Frag"), TacticalGrenadeType.He, m);
+                UpdateGrenadeBuyLabel(4, L("Sis", "Smoke"), TacticalGrenadeType.Smoke, m);
+                UpdateGrenadeBuyLabel(5, L("Flaş", "Flash"), TacticalGrenadeType.Flash, m);
 
                 if (_buySkinBtnLabel != null)
                 {
@@ -856,32 +1065,35 @@ namespace OurWorld.UI
 
         private void BuildTopRightUtilityBar(Transform parent)
         {
-            // Single sleek, non-overlapping top-right utility pill row (Auto-Fire, FPS/TPS, Score, Exit)
+            // Single sleek, non-overlapping top-right utility pill row (Auto-Fire, Sens, FPS/TPS, Score, Exit)
             GameObject bar = new GameObject("TopRightUtilityRow", typeof(RectTransform));
             bar.transform.SetParent(parent, false);
             RectTransform brt = (RectTransform)bar.transform;
             brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(1f, 1f);
             brt.anchoredPosition = new Vector2(-16f, -12f);
-            brt.sizeDelta = new Vector2(404f, 50f);
+            brt.sizeDelta = new Vector2(510f, 50f);
 
             HorizontalLayoutGroup hlg = bar.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 8f;
+            hlg.spacing = 6f;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = true;
             hlg.childForceExpandHeight = true;
 
-            Button autoBtn = OurWorldUiKit.CreatePillButton("BtnAutoFire", bar.transform, L("Oto: Açık", "Auto: On"), 15,
+            Button autoBtn = OurWorldUiKit.CreatePillButton("BtnAutoFire", bar.transform, L("Oto: Açık", "Auto: On"), 14,
                 OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, OurWorldUiKit.BorderSubtle, out _autoFireLabel, () => _match?.ToggleAutoFire());
             _autoFireBg = autoBtn.GetComponent<Image>();
 
-            OurWorldUiKit.CreatePillButton("BtnCamMode", bar.transform, "FPS", 16,
+            OurWorldUiKit.CreatePillButton("BtnSens", bar.transform, L("Has: Orta", "Sens: Med"), 14,
+                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _sensBtnLabel, () => _match?.CycleSensitivityPreset());
+
+            OurWorldUiKit.CreatePillButton("BtnCamMode", bar.transform, "FPS", 15,
                 OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _camToggleLabel, () => _match?.ToggleCameraPerspective());
 
-            OurWorldUiKit.CreatePillButton("BtnScore", bar.transform, L("Skor", "Score"), 16,
+            OurWorldUiKit.CreatePillButton("BtnScore", bar.transform, L("Skor", "Score"), 15,
                 OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () => { _scoreboardToggled = !_scoreboardToggled; });
 
-            OurWorldUiKit.CreatePillButton("BtnExitArenaTop", bar.transform, L("✕ Çık", "✕ Exit"), 16,
+            OurWorldUiKit.CreatePillButton("BtnExitArenaTop", bar.transform, L("✕ Çık", "✕ Exit"), 15,
                 new Color(0.46f, 0.14f, 0.16f, 0.94f), OurWorldUiKit.TextPrimary, new Color(OurWorldUiKit.AccentCoral.r, OurWorldUiKit.AccentCoral.g, OurWorldUiKit.AccentCoral.b, 0.45f),
                 out _, () => _match?.RequestExitArena());
 
@@ -893,71 +1105,131 @@ namespace OurWorld.UI
 
         private void BuildBottomUnifiedDock(Transform parent)
         {
-            // Sleek centered bottom tactical bar: [Vitals ♥/🛡/₺] + [Tappable Weapon/Ammo] + [HE / Sis / Flaş]
+            // CS2 Centered Tactical Loadout Bar: [Vitals] + [1: Primary] + [2: USP] + [3: Karambit Knife] + [HE / Sis / Flaş]
             // 100% clear of Left Virtual Joystick and Right Fire/ADS Thumb Arc!
             GameObject dock = new GameObject("BottomTacticalDock", typeof(RectTransform));
             dock.transform.SetParent(parent, false);
             RectTransform drt = (RectTransform)dock.transform;
             drt.anchorMin = drt.anchorMax = new Vector2(0.5f, 0f);
             drt.pivot = new Vector2(0.5f, 0f);
-            drt.anchoredPosition = new Vector2(0f, 14f);
-            drt.sizeDelta = new Vector2(686f, 64f);
+            drt.anchoredPosition = new Vector2(0f, 12f);
+            drt.sizeDelta = new Vector2(764f, 64f);
 
             HorizontalLayoutGroup hlg = dock.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 10f;
+            hlg.spacing = 7f;
             hlg.childControlWidth = false;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = true;
             hlg.childAlignment = TextAnchor.MiddleCenter;
 
-            // 1. Vitals Card (HP + Armor + Cash)
+            // 1. Vitals Card (HP + Armor + Defuse Kit + Cash)
             GameObject vit = new GameObject("VitalsBg", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             vit.transform.SetParent(dock.transform, false);
-            vit.GetComponent<LayoutElement>().preferredWidth = 206f;
-            ((RectTransform)vit.transform).sizeDelta = new Vector2(206f, 64f);
+            vit.GetComponent<LayoutElement>().preferredWidth = 186f;
+            ((RectTransform)vit.transform).sizeDelta = new Vector2(186f, 64f);
             Image vitImg = OurWorldUiKit.ApplyRounded(vit.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.055f, 0.082f, 0.135f, 0.88f));
             vitImg.raycastTarget = false;
             OurWorldUiKit.AddHairlineBorder(vit.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
-            _vitals = OurWorldUiKit.CreateStretchText("Vitals", vit.transform, "♥ 100 · ₺1200", 20, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter, 10f, 4f);
+            _vitals = OurWorldUiKit.CreateStretchText("Vitals", vit.transform, "♥ 100 · ₺1200", 18, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter, 8f, 4f);
             _vitals.supportRichText = true;
             _vitals.resizeTextForBestFit = true;
-            _vitals.resizeTextMinSize = 15;
-            _vitals.resizeTextMaxSize = 20;
+            _vitals.resizeTextMinSize = 13;
+            _vitals.resizeTextMaxSize = 18;
 
-            // 2. Tappable Weapon & Ammo Card (Tap to cycle weapon!)
-            GameObject ammo = new GameObject("AmmoBg", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            // 2. Slot 1 — Primary Rifle / SMG / AWP
+            GameObject ammo = new GameObject("SlotPrimaryBg", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             ammo.transform.SetParent(dock.transform, false);
-            ammo.GetComponent<LayoutElement>().preferredWidth = 248f;
-            ((RectTransform)ammo.transform).sizeDelta = new Vector2(248f, 64f);
-            Image ammoImg = OurWorldUiKit.ApplyRounded(ammo.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.075f, 0.112f, 0.180f, 0.92f));
-            OurWorldUiKit.AddHairlineBorder(ammo.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(OurWorldUiKit.AccentTeal.r, OurWorldUiKit.AccentTeal.g, OurWorldUiKit.AccentTeal.b, 0.36f));
-            Button wpnCycleBtn = ammo.GetComponent<Button>();
-            wpnCycleBtn.targetGraphic = ammoImg;
-            wpnCycleBtn.onClick.AddListener(() => { GameFeelAudio.PlayUiClick(); _match?.CycleWeapon(); });
-            ammo.AddComponent<UiButtonFeedback>().Configure(wpnCycleBtn, ammoImg);
+            ammo.GetComponent<LayoutElement>().preferredWidth = 178f;
+            ((RectTransform)ammo.transform).sizeDelta = new Vector2(178f, 64f);
+            _primarySlotBg = OurWorldUiKit.ApplyRounded(ammo.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.075f, 0.112f, 0.180f, 0.92f));
+            OurWorldUiKit.AddHairlineBorder(ammo.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(OurWorldUiKit.AccentTeal.r, OurWorldUiKit.AccentTeal.g, OurWorldUiKit.AccentTeal.b, 0.40f));
+            Button primBtn = ammo.GetComponent<Button>();
+            primBtn.targetGraphic = _primarySlotBg;
+            primBtn.onClick.AddListener(() => { GameFeelAudio.PlayUiClick(); _match?.EquipPrimarySlot(); });
+            ammo.AddComponent<UiButtonFeedback>().Configure(primBtn, _primarySlotBg);
 
-            _activeWeaponIcon = CreateIconImage("WeaponPreviewIcon", ammo.transform, OurWorldItemIcons.Get(OurWorldIconId.WeaponPistol), new Vector2(-60f, 0f), new Vector2(104f, 46f));
-            _ammo = OurWorldUiKit.CreateStretchText("Ammo", ammo.transform, "24/24", 21, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleRight, 12f, 4f);
-            _ammo.rectTransform.offsetMin = new Vector2(114f, 4f);
+            _activeWeaponIcon = CreateIconImage("WeaponPreviewIcon", ammo.transform, OurWorldItemIcons.Get(OurWorldIconId.WeaponAk), new Vector2(-42f, 0f), new Vector2(78f, 38f));
+            _ammo = OurWorldUiKit.CreateStretchText("Ammo", ammo.transform, "30/30", 17, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleRight, 8f, 4f);
+            _ammo.rectTransform.offsetMin = new Vector2(72f, 4f);
             _ammo.supportRichText = true;
 
-            // 3. Compact 3 Grenade Pills (HE / Smoke / Flash)
+            // 3. Slot 2 — Secondary USP Pistol
+            GameObject pist = new GameObject("SlotPistolBg", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            pist.transform.SetParent(dock.transform, false);
+            pist.GetComponent<LayoutElement>().preferredWidth = 96f;
+            ((RectTransform)pist.transform).sizeDelta = new Vector2(96f, 64f);
+            _pistolSlotBg = OurWorldUiKit.ApplyRounded(pist.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.065f, 0.095f, 0.155f, 0.90f));
+            OurWorldUiKit.AddHairlineBorder(pist.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
+            Button pistBtn = pist.GetComponent<Button>();
+            pistBtn.targetGraphic = _pistolSlotBg;
+            pistBtn.onClick.AddListener(() => { GameFeelAudio.PlayUiClick(); _match?.EquipPistolSlot(); });
+            pist.AddComponent<UiButtonFeedback>().Configure(pistBtn, _pistolSlotBg);
+            _pistolSlotTxt = OurWorldUiKit.CreateStretchText("PistolTxt", pist.transform, "2 · USP\n15/15", 15, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter, 6f, 4f);
+            _pistolSlotTxt.supportRichText = true;
+
+            // 4. Slot 3 — CS2 Karambit Knife (+16% Sprint Speed & Backstab!)
+            GameObject knf = new GameObject("SlotKnifeBg", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            knf.transform.SetParent(dock.transform, false);
+            knf.GetComponent<LayoutElement>().preferredWidth = 82f;
+            ((RectTransform)knf.transform).sizeDelta = new Vector2(82f, 64f);
+            _knifeSlotBg = OurWorldUiKit.ApplyRounded(knf.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.065f, 0.095f, 0.155f, 0.90f));
+            OurWorldUiKit.AddHairlineBorder(knf.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(OurWorldUiKit.AccentGold.r, OurWorldUiKit.AccentGold.g, OurWorldUiKit.AccentGold.b, 0.42f));
+            Button knfBtn = knf.GetComponent<Button>();
+            knfBtn.targetGraphic = _knifeSlotBg;
+            knfBtn.onClick.AddListener(() => { GameFeelAudio.PlayUiClick(); _match?.EquipKnifeSlot(); });
+            knf.AddComponent<UiButtonFeedback>().Configure(knfBtn, _knifeSlotBg);
+            _knifeSlotTxt = OurWorldUiKit.CreateStretchText("KnifeTxt", knf.transform, "3\n🔪", 15, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter, 4f, 4f);
+            _knifeSlotTxt.supportRichText = true;
+
+            // 5. Compact 3 Grenade Pills (HE / Smoke / Flash)
             for (int i = 0; i < 3; i++)
             {
                 TacticalGrenadeType gt = (TacticalGrenadeType)i;
-                Button nb = OurWorldUiKit.CreatePillButton("BtnNade" + i, dock.transform, "HE ×1", 13,
+                Button nb = OurWorldUiKit.CreatePillButton("BtnNade" + i, dock.transform, "HE ×1", 12,
                     OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _nadeBtnLabels[i], () =>
                     {
                         GameFeelAudio.PlayUiClick();
                         _match?.ThrowGrenade(gt);
                     });
-                nb.gameObject.AddComponent<LayoutElement>().preferredWidth = 66f;
-                ((RectTransform)nb.transform).sizeDelta = new Vector2(66f, 64f);
-                OurWorldItemIcons.AttachTopIcon(nb.transform, OurWorldItemIcons.GetForGrenade(gt), new Vector2(28f, 28f), 5f);
-                _nadeBtnLabels[i].rectTransform.offsetMin = new Vector2(4f, 4f);
-                _nadeBtnLabels[i].rectTransform.offsetMax = new Vector2(-4f, -34f);
+                nb.gameObject.AddComponent<LayoutElement>().preferredWidth = 60f;
+                ((RectTransform)nb.transform).sizeDelta = new Vector2(60f, 64f);
+                OurWorldItemIcons.AttachTopIcon(nb.transform, OurWorldItemIcons.GetForGrenade(gt), new Vector2(26f, 26f), 5f);
+                _nadeBtnLabels[i].rectTransform.offsetMin = new Vector2(3f, 4f);
+                _nadeBtnLabels[i].rectTransform.offsetMax = new Vector2(-3f, -34f);
                 _nadeBtnBgs[i] = nb.GetComponent<Image>();
+            }
+
+            // CS2 Round Kill Card Deck (4 glowing kill badges perched cleanly above Vitals!)
+            GameObject kcRow = new GameObject("CS2KillCardsRow", typeof(RectTransform));
+            kcRow.transform.SetParent(parent, false);
+            RectTransform kcrt = (RectTransform)kcRow.transform;
+            kcrt.anchorMin = kcrt.anchorMax = new Vector2(0.5f, 0f);
+            kcrt.pivot = new Vector2(0f, 0f);
+            kcrt.anchoredPosition = new Vector2(-380f, 82f);
+            kcrt.sizeDelta = new Vector2(184f, 38f);
+            HorizontalLayoutGroup kch = kcRow.AddComponent<HorizontalLayoutGroup>();
+            kch.spacing = 6f;
+            kch.childControlWidth = false;
+            kch.childControlHeight = true;
+            kch.childForceExpandWidth = false;
+            kch.childForceExpandHeight = true;
+
+            for (int k = 0; k < 4; k++)
+            {
+                GameObject cardGo = new GameObject("KillCard" + k, typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+                cardGo.transform.SetParent(kcRow.transform, false);
+                cardGo.GetComponent<LayoutElement>().preferredWidth = 38f;
+                ((RectTransform)cardGo.transform).sizeDelta = new Vector2(38f, 38f);
+                cardGo.transform.localRotation = Quaternion.Euler(0f, 0f, -6f);
+                Image cBg = OurWorldUiKit.ApplyRounded(cardGo.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, OurWorldUiKit.AccentTeal);
+                cBg.raycastTarget = false;
+                OurWorldUiKit.AddHairlineBorder(cardGo.transform, OurWorldUiKit.SubCardOutlineSprite, Color.white);
+                Text cTxt = OurWorldUiKit.CreateStretchText("Icon", cardGo.transform, "💀", 18, FontStyle.Bold, OurWorldUiKit.InkDark, TextAnchor.MiddleCenter);
+                _killCardObjs[k] = cardGo;
+                _killCardBgs[k] = cBg;
+                _killCardLabels[k] = cTxt;
+                cardGo.SetActive(false);
             }
         }
 
@@ -970,6 +1242,35 @@ namespace OurWorld.UI
             groupRt.anchorMax = Vector2.one;
             groupRt.offsetMin = groupRt.offsetMax = Vector2.zero;
 
+            // 0. Dedicated CS2 Right-Screen Speed-Adaptive Touch Aim Pad (sits behind combat buttons; double-tap toggles ADS/Scope!)
+            GameObject aimPadGo = new GameObject("CS2RightTouchAimPad", typeof(RectTransform), typeof(Image));
+            aimPadGo.transform.SetParent(_liveControlsGroup.transform, false);
+            RectTransform apRt = (RectTransform)aimPadGo.transform;
+            apRt.anchorMin = new Vector2(0.35f, 0.08f);
+            apRt.anchorMax = new Vector2(1.0f, 0.89f);
+            apRt.offsetMin = apRt.offsetMax = Vector2.zero;
+            Image apImg = aimPadGo.GetComponent<Image>();
+            apImg.color = Color.clear;
+            apImg.raycastTarget = true;
+            aimPadGo.AddComponent<TacticalTouchAimPad>().Configure(_match);
+
+            // 0B. Secondary Left-Hand Claw FIRE Button above Left Virtual Joystick (Standoff 2 / CODM / PUBG Pro Layout!)
+            GameObject leftFireGo = new GameObject("BtnLeftFire", typeof(RectTransform), typeof(Image));
+            leftFireGo.transform.SetParent(_liveControlsGroup.transform, false);
+            RectTransform lfrt = (RectTransform)leftFireGo.transform;
+            lfrt.anchorMin = lfrt.anchorMax = new Vector2(0f, 0f);
+            lfrt.pivot = new Vector2(0f, 0f);
+            lfrt.anchoredPosition = new Vector2(32f, 256f);
+            lfrt.sizeDelta = new Vector2(104f, 104f);
+            Color fireBase = new Color(0.86f, 0.24f, 0.20f, 0.90f);
+            Color firePressed = new Color(1.00f, 0.36f, 0.26f, 0.98f);
+            Image lFireBg = OurWorldUiKit.ApplyRounded(leftFireGo.GetComponent<Image>(), OurWorldUiKit.CircleSprite, new Color(0.82f, 0.22f, 0.18f, 0.82f));
+            OurWorldUiKit.AddCardDropShadow(leftFireGo.transform, 14f, -5f, 0.42f);
+            OurWorldUiKit.AddHairlineBorder(leftFireGo.transform, OurWorldUiKit.CircleOutlineSprite, new Color(1f, 0.84f, 0.72f, 0.58f));
+            _leftFireBtnLabel = OurWorldUiKit.CreateStretchText("Label", leftFireGo.transform, L("ATEŞ", "FIRE"), 19, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, 6f, 6f);
+            OurWorldUiKit.UseDisplayFont(_leftFireBtnLabel);
+            leftFireGo.AddComponent<TacticalFireDragHandler>().Configure(_match, lFireBg, new Color(0.82f, 0.22f, 0.18f, 0.82f), firePressed);
+
             // 1. Primary HUGE Drag-to-Aim FIRE Circle Button (168x168 bottom-right!)
             GameObject fireGo = new GameObject("BtnFire", typeof(RectTransform), typeof(Image));
             fireGo.transform.SetParent(_liveControlsGroup.transform, false);
@@ -978,8 +1279,6 @@ namespace OurWorld.UI
             frt.pivot = new Vector2(1f, 0f);
             frt.anchoredPosition = new Vector2(-28f, 34f);
             frt.sizeDelta = new Vector2(168f, 168f);
-            Color fireBase = new Color(0.86f, 0.24f, 0.20f, 0.90f);
-            Color firePressed = new Color(1.00f, 0.36f, 0.26f, 0.98f);
             Image fireBg = OurWorldUiKit.ApplyRounded(fireGo.GetComponent<Image>(), OurWorldUiKit.CircleSprite, fireBase);
             OurWorldUiKit.AddCardDropShadow(fireGo.transform, 18f, -6f, 0.50f);
             OurWorldUiKit.AddHairlineBorder(fireGo.transform, OurWorldUiKit.CircleOutlineSprite, new Color(1f, 0.84f, 0.72f, 0.65f));
@@ -1034,15 +1333,35 @@ namespace OurWorld.UI
             OurWorldUiKit.CreatePillButton("BtnReady", _buyQuickBar.transform, L("▶ HAZIR!", "▶ READY!"), 18,
                 OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _, () => _match?.SkipBuyPhase());
 
-            // C4 Plant Contextual Button (above bottom dock, ONLY visible while on bombsite)
-            _plantBtn = OurWorldUiKit.CreatePillButton("BtnPlant", parent, L("💣 C4 KUR", "💣 PLANT C4"), 20,
+            // C4 Plant Contextual Button (Attack side on bombsite)
+            _plantBtn = OurWorldUiKit.CreatePillButton("BtnPlant", parent, L("💣 C4 KUR", "💣 PLANT C4"), 19,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _plantBtnLabel, () => _match?.TogglePlayerPlant());
             RectTransform prt = (RectTransform)_plantBtn.transform;
             prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0f);
             prt.pivot = new Vector2(0.5f, 0f);
-            prt.anchoredPosition = new Vector2(0f, 92f);
-            prt.sizeDelta = new Vector2(226f, 58f);
+            prt.anchoredPosition = new Vector2(0f, 88f);
+            prt.sizeDelta = new Vector2(236f, 56f);
             _plantBtn.gameObject.SetActive(false);
+
+            // CT Manual C4 Defuse Contextual Button (Defense side near planted C4)
+            _defuseBtn = OurWorldUiKit.CreatePillButton("BtnDefuse", parent, L("🔧 C4 ÇÖZ", "🔧 DEFUSE C4"), 19,
+                OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _defuseBtnLabel, () => _match?.TogglePlayerDefuse());
+            RectTransform drt = (RectTransform)_defuseBtn.transform;
+            drt.anchorMin = drt.anchorMax = new Vector2(0.5f, 0f);
+            drt.pivot = new Vector2(0.5f, 0f);
+            drt.anchoredPosition = new Vector2(0f, 88f);
+            drt.sizeDelta = new Vector2(246f, 56f);
+            _defuseBtn.gameObject.SetActive(false);
+
+            // Ground Fallen Weapon Pickup Button (e.g. picking up an enemy AWP or AK-47!)
+            _pickupBtn = OurWorldUiKit.CreatePillButton("BtnPickupGun", parent, L("🔫 YERDEN AL", "🔫 PICK UP"), 18,
+                new Color(0.14f, 0.28f, 0.42f, 0.96f), OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentSky, out _pickupBtnLabel, () => _match?.PickupNearbyWeapon());
+            RectTransform pkrt = (RectTransform)_pickupBtn.transform;
+            pkrt.anchorMin = pkrt.anchorMax = new Vector2(0.5f, 0f);
+            pkrt.pivot = new Vector2(0.5f, 0f);
+            pkrt.anchoredPosition = new Vector2(0f, 88f);
+            pkrt.sizeDelta = new Vector2(246f, 54f);
+            _pickupBtn.gameObject.SetActive(false);
 
             // Objective Progress Bar (Plant / Defuse)
             GameObject objBg = new GameObject("ObjectiveBarBg", typeof(RectTransform), typeof(Image));
@@ -1154,6 +1473,50 @@ namespace OurWorld.UI
             _reloadBarRoot.SetActive(false);
         }
 
+        private static Sprite GetOrBuildCircularScopeSprite()
+        {
+            if (_cachedScopeLensSprite != null) return _cachedScopeLensSprite;
+            const int S = 256;
+            Texture2D tex = new Texture2D(S, S, TextureFormat.RGBA32, false)
+            {
+                name = "CS2_CircularSniperScopeLens",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            Color32[] px = new Color32[S * S];
+            float center = (S - 1) * 0.5f;
+            for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float dx = (x - center) / center;
+                float dy = (y - center) / center;
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                Color c;
+                if (r < 0.86f)
+                {
+                    // Subtle optical glass peripheral vignette near outer rim
+                    float edgeShade = Mathf.InverseLerp(0.74f, 0.86f, r);
+                    c = new Color(0.01f, 0.03f, 0.05f, edgeShade * 0.34f);
+                }
+                else if (r < 0.90f)
+                {
+                    // Brushed gunmetal optical bezel ring
+                    float ring = Mathf.Sin(((r - 0.86f) / 0.04f) * Mathf.PI);
+                    float lum = 0.03f + ring * 0.11f;
+                    c = new Color(lum, lum * 1.15f, lum * 1.30f, 0.97f);
+                }
+                else
+                {
+                    c = new Color(0.008f, 0.012f, 0.020f, 0.985f);
+                }
+                px[y * S + x] = c;
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            _cachedScopeLensSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f);
+            return _cachedScopeLensSprite;
+        }
+
         private void BuildSniperScopeOverlay()
         {
             _scopeRoot = new GameObject("SniperScopeOverlay", typeof(RectTransform));
@@ -1164,16 +1527,44 @@ namespace OurWorld.UI
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
 
-            Color mask = new Color(0.01f, 0.02f, 0.03f, 0.92f);
-            CreateRawBox("MaskL", rt, new Vector2(0f, 0.5f), new Vector2(260f, 0f), new Vector2(520f, 1200f), mask).raycastTarget = false;
-            CreateRawBox("MaskR", rt, new Vector2(1f, 0.5f), new Vector2(-260f, 0f), new Vector2(520f, 1200f), mask).raycastTarget = false;
-            CreateRawBox("MaskT", rt, new Vector2(0.5f, 1f), new Vector2(0f, -65f), new Vector2(1200f, 130f), mask).raycastTarget = false;
-            CreateRawBox("MaskB", rt, new Vector2(0.5f, 0f), new Vector2(0f, 65f), new Vector2(1200f, 130f), mask).raycastTarget = false;
+            Color solidBlack = new Color(0.008f, 0.012f, 0.020f, 0.985f);
+            const float LensSize = 1040f;
 
-            Color lineCol = new Color(0.05f, 0.06f, 0.08f, 0.95f);
-            CreateRawBox("ScopeH", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1000f, 2f), lineCol).raycastTarget = false;
-            CreateRawBox("ScopeV", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(2f, 900f), lineCol).raycastTarget = false;
-            CreateRawBox("ScopeRedDot", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(6f, 6f), new Color(1f, 0.16f, 0.14f, 0.95f)).raycastTarget = false;
+            // Side & top/bottom letterbox wings outside the circular 1040x1040 optical lens
+            Image wingL = CreateRawBox("ScopeWingL", rt, new Vector2(0.5f, 0.5f), new Vector2(-(LensSize * 0.5f + 900f), 0f), new Vector2(1800f, 2400f), solidBlack);
+            wingL.raycastTarget = false;
+            Image wingR = CreateRawBox("ScopeWingR", rt, new Vector2(0.5f, 0.5f), new Vector2( (LensSize * 0.5f + 900f), 0f), new Vector2(1800f, 2400f), solidBlack);
+            wingR.raycastTarget = false;
+            Image wingT = CreateRawBox("ScopeWingT", rt, new Vector2(0.5f, 0.5f), new Vector2(0f,  (LensSize * 0.5f + 600f)), new Vector2(LensSize, 1200f), solidBlack);
+            wingT.raycastTarget = false;
+            Image wingB = CreateRawBox("ScopeWingB", rt, new Vector2(0.5f, 0.5f), new Vector2(0f, -(LensSize * 0.5f + 600f)), new Vector2(LensSize, 1200f), solidBlack);
+            wingB.raycastTarget = false;
+
+            // True Circular CS2 Dual-Bezel Optical Lens Mask
+            Image lensMask = CreateRawBox("CircularLensMask", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(LensSize, LensSize), Color.white);
+            lensMask.sprite = GetOrBuildCircularScopeSprite();
+            lensMask.raycastTarget = false;
+
+            Color lineCol = new Color(0.02f, 0.03f, 0.04f, 0.94f);
+            Image lineH = CreateRawBox("ScopeH", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(LensSize, 1.8f), lineCol);
+            lineH.raycastTarget = false;
+            _scopeLineH = lineH.rectTransform;
+            Image lineV = CreateRawBox("ScopeV", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1.8f, LensSize), lineCol);
+            lineV.raycastTarget = false;
+            _scopeLineV = lineV.rectTransform;
+
+            // Mil-dot rangefinder stadia ticks along horizontal & lower vertical stadia
+            for (int t = 1; t <= 4; t++)
+            {
+                float d = t * 56f;
+                CreateRawBox("TickHL" + t, rt, new Vector2(0.5f, 0.5f), new Vector2(-d, 0f), new Vector2(2f, 12f), lineCol).raycastTarget = false;
+                CreateRawBox("TickHR" + t, rt, new Vector2(0.5f, 0.5f), new Vector2( d, 0f), new Vector2(2f, 12f), lineCol).raycastTarget = false;
+                CreateRawBox("TickVB" + t, rt, new Vector2(0.5f, 0.5f), new Vector2(0f, -d), new Vector2(12f, 2f), lineCol).raycastTarget = false;
+            }
+
+            Image redDot = CreateRawBox("ScopeRedDot", rt, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(6f, 6f), new Color(1f, 0.18f, 0.14f, 0.96f));
+            redDot.sprite = OurWorldUiKit.CircleSprite;
+            redDot.raycastTarget = false;
             _scopeRoot.SetActive(false);
         }
 
@@ -1215,20 +1606,21 @@ namespace OurWorld.UI
                 _buyWeaponLabels[i].supportRichText = true;
             }
 
-            // 5 Gear & Utility Cards (1 row x 5 columns)
-            OurWorldIconId[] gearIcons = { OurWorldIconId.ArmorVest, OurWorldIconId.ArmorHelmet, OurWorldIconId.GrenadeHe, OurWorldIconId.GrenadeSmoke, OurWorldIconId.GrenadeFlash };
-            for (int i = 0; i < 5; i++)
+            // 6 Gear & Utility Cards (Kevlar, Vest+Helm, CT Defuse Kit, HE, Smoke, Flash)
+            OurWorldIconId[] gearIcons = { OurWorldIconId.ArmorVest, OurWorldIconId.ArmorHelmet, OurWorldIconId.GarageWrench, OurWorldIconId.GrenadeHe, OurWorldIconId.GrenadeSmoke, OurWorldIconId.GrenadeFlash };
+            for (int i = 0; i < 6; i++)
             {
                 int gIdx = i;
-                Vector2 pos = new Vector2(-404f + i * 202f, -152f);
-                Button b = CreateSubCardButton("BuyG" + i, card.transform, pos, new Vector2(190f, 122f), new Color(0.09f, 0.15f, 0.23f, 0.96f), () =>
+                Vector2 pos = new Vector2(-415f + i * 166f, -152f);
+                Button b = CreateSubCardButton("BuyG" + i, card.transform, pos, new Vector2(156f, 122f), new Color(0.09f, 0.15f, 0.23f, 0.96f), () =>
                 {
                     if (gIdx == 0) _match?.BuyArmor(false);
                     else if (gIdx == 1) _match?.BuyArmor(true);
-                    else _match?.BuyGrenade((TacticalGrenadeType)(gIdx - 2));
+                    else if (gIdx == 2) _match?.BuyDefuseKit();
+                    else _match?.BuyGrenade((TacticalGrenadeType)(gIdx - 3));
                 });
-                OurWorldItemIcons.AttachTopIcon(b.transform, OurWorldItemIcons.Get(gearIcons[i]), new Vector2(48f, 48f), 8f);
-                _buyGearLabels[i] = OurWorldUiKit.CreateStretchText("Label", b.transform, "", 15, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.LowerCenter, 8f, 8f);
+                OurWorldItemIcons.AttachTopIcon(b.transform, OurWorldItemIcons.Get(gearIcons[i]), new Vector2(44f, 44f), 8f);
+                _buyGearLabels[i] = OurWorldUiKit.CreateStretchText("Label", b.transform, "", 14, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.LowerCenter, 6f, 8f);
                 _buyGearLabels[i].supportRichText = true;
             }
 

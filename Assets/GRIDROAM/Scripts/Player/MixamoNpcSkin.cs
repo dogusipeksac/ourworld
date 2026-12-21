@@ -364,7 +364,8 @@ namespace OurWorld.Player
         {
             for (int depth = 0; depth < 5 && t != null; depth++, t = t.parent)
             {
-                if (t.name.StartsWith("PoliceGear_", System.StringComparison.Ordinal)) return true;
+                if (t.name.StartsWith("PoliceGear_", System.StringComparison.Ordinal)
+                    || t.name.StartsWith("CS2Gear_", System.StringComparison.Ordinal)) return true;
             }
             return false;
         }

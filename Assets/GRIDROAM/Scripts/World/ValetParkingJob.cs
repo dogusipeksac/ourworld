@@ -35,16 +35,35 @@ namespace OurWorld.World
         private const float LotSpeedLimitKmh = 30f;
 
         private enum Tier { Economy, Family, Premium, Luxury }
-        private enum CarState { WaitingPark, Parked, Requested, Delivered }
+        private enum CarState { Approaching, WaitingPark, Parked, Requested, Delivered }
+
+        private static readonly string[] ArrivalLinesTr =
+        {
+            "Anahtarlar sizde usta, çiziksiz park edelim!",
+            "AVM'de kısa toplantım var, güzel bir yere alır mısın?",
+            "Aracı yeni yıkattım, kaldırıma sürtmesin lütfen!",
+            "Kolay gelsin, dönüşte hızlı alabilirsem harika olur!"
+        };
+
+        private static readonly string[] ArrivalLinesEn =
+        {
+            "Keys are yours — please keep it scratch-free!",
+            "Quick meeting inside the mall, take good care of her!",
+            "Just had it detailed, watch the curbs please!",
+            "Appreciate it! I'll need a quick pickup on my way out."
+        };
 
         private sealed class ValetCar
         {
             public int Id;
             public BoxCollider Body;
+            public Rigidbody Rb;
+            public InteractableTrigger Trigger;
             public bool FeePaid;
             public Tier Tier;
             public int Fee;
             public string NameTr, NameEn;
+            public string OwnerName;
             public SedanVehicleController Car;
             public ValetImpactProbe Probe;
             public VehicleDamageSystem Damage;
@@ -59,6 +78,11 @@ namespace OurWorld.World
             public TextMesh Label;
             public float DespawnAt = -1f;
             public float SettleCheckAt = -1f; // player stepped out: judge the park once the car has settled
+            public GameObject CustomerNpcObj;
+            public ProceduralHumanoid CustomerHum;
+            public Vector3 NpcTargetPos;
+            public bool NpcWalkingToMall;
+            public bool NpcBoardingCar;
         }
 
         public static ValetParkingJob Instance { get; private set; }
@@ -95,10 +119,19 @@ namespace OurWorld.World
         private int _flawlessStreak;
         private float _shiftStarSum;
 
-        // HUD
+        // HUD & Dynamic Props
         private GameObject _hud;
         private Text _hudText;
         private Image _hudAlignFill;
+        private Button _careerHudBtn;
+        private Text _careerHudBtnText;
+        private GameObject _redCarpetGroup;
+        private float _nextSensorBeep;
+
+        private static readonly string[] OwnerNames =
+        {
+            "Kaan Bey", "Selin Hanım", "Murat Bey", "Defne Hanım", "Kerem Bey", "Zeynep Hanım", "Emre Bey", "Ece Hanım"
+        };
 
         private static bool En => LocalizationService.IsEnglish;
 
@@ -215,33 +248,110 @@ namespace OurWorld.World
             return go;
         }
 
+        private Material MakePbrMat(string name, Color c, float smooth, string albedoTex, Vector2 tile, string normalTex, float metallic = 0f)
+        {
+            Material m = MakeMat(c, 0f);
+            m.name = name;
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
+            if (!string.IsNullOrEmpty(albedoTex))
+            {
+                Texture2D alb = Resources.Load<Texture2D>("OurWorldTheme/Textures/" + albedoTex);
+                if (alb != null)
+                {
+                    if (m.HasProperty("_BaseMap")) { m.SetTexture("_BaseMap", alb); m.SetTextureScale("_BaseMap", tile); }
+                    if (m.HasProperty("_MainTex")) { m.SetTexture("_MainTex", alb); m.SetTextureScale("_MainTex", tile); }
+                }
+            }
+            if (!string.IsNullOrEmpty(normalTex))
+            {
+                Texture2D nrm = Resources.Load<Texture2D>("OurWorldTheme/Textures/" + normalTex);
+                if (nrm != null && m.HasProperty("_BumpMap"))
+                {
+                    m.SetTexture("_BumpMap", nrm);
+                    m.SetTextureScale("_BumpMap", tile);
+                    m.EnableKeyword("_NORMALMAP");
+                }
+            }
+            return m;
+        }
+
         private void BuildKioskAndMarkers()
         {
             _bayTargetMat = MakeMat(new Color(0.20f, 0.95f, 0.45f, 1f), 1.8f);
             _dropMat = MakeMat(new Color(1.0f, 0.72f, 0.18f, 1f), 1.6f);
-            Material kioskMat = MakeMat(new Color(0.10f, 0.13f, 0.18f), 0f);
-            Material signMat = MakeMat(new Color(0.98f, 0.80f, 0.26f), 1.2f);
+
+            // Realistic PBR Valet Podium, Stone Plinth, Linen Canopy, Brass Stanchions & Bay Curbs!
+            Material woodPbr  = MakePbrMat("MAT_ValetOak", new Color(0.42f, 0.28f, 0.17f), 0.36f, "wood_oak_albedo", new Vector2(2f, 2f), "wood_oak_normal");
+            Material stonePbr = MakePbrMat("MAT_ValetStone", new Color(0.76f, 0.74f, 0.70f), 0.24f, "ph_cobblestone_albedo", new Vector2(3f, 2f), "ph_cobblestone_normal");
+            Material canopyPbr= MakePbrMat("MAT_ValetCanopy", new Color(0.58f, 0.08f, 0.12f), 0.18f, "fabric_linen_albedo", new Vector2(3f, 2f), "fabric_linen_normal");
+            Material carpetPbr= MakePbrMat("MAT_ValetRedCarpet", new Color(0.72f, 0.07f, 0.11f), 0.16f, "fabric_linen_albedo", new Vector2(2f, 6f), "fabric_linen_normal");
+            Material curbPbr  = MakePbrMat("MAT_ValetCurb", new Color(0.88f, 0.72f, 0.18f), 0.25f, "hamidiye_concrete_slab_albedo", new Vector2(2f, 1f), "ph_plaster_normal");
+            Material brassMat = MakePbrMat("MAT_ValetBrass", new Color(0.92f, 0.76f, 0.30f), 0.82f, "", Vector2.one, "metal_brushed_normal", metallic: 0.85f);
+            Material darkSteel= MakePbrMat("MAT_ValetDarkSteel", new Color(0.12f, 0.15f, 0.20f), 0.52f, "", Vector2.one, "metal_brushed_normal", metallic: 0.65f);
 
             Transform root = transform;
-            GameObject kiosk = Box("ValetKiosk", root, StandPosition + new Vector3(0f, 0.6f, 0f), new Vector3(0.9f, 1.2f, 0.6f), kioskMat, collider: true);
-            Box("ValetCounterTrim", root, StandPosition + Vector3.up*1.21f, new Vector3(1.16f,.08f,.86f), signMat, false);
-            var red = MakeMat(new Color(.66f,.04f,.09f),0);
-            Box("ValetDeskRoof", root, StandPosition + Vector3.up*2.66f, new Vector3(2.38f,.14f,1.92f), red, false);
-            Box("ValetKioskSign", root, StandPosition + new Vector3(0,2.37f,-.86f), new Vector3(2.22f,.46f,.12f), kioskMat, false);
-            for(int side=-1;side<=1;side+=2)
-                Box("ValetKioskPole",root,StandPosition+new Vector3(.44f*side,1.9f,.24f),new Vector3(.074f,1.42f,.074f),kioskMat,false);
-            TextMesh sign = Label(root, Vector3.zero, "VALE", .078f, new Color(1f,.86f,.46f));
-            sign.transform.position = StandPosition + new Vector3(0f,2.37f,-.95f);
+            Box("ValetPlinth", root, StandPosition + new Vector3(0f, 0.06f, 0f), new Vector3(2.45f, 0.12f, 2.05f), stonePbr, false);
+            GameObject kiosk = Box("ValetKiosk", root, StandPosition + new Vector3(0f, 0.64f, 0f), new Vector3(1.04f, 1.16f, 0.68f), woodPbr, collider: true);
+            Box("ValetCounterTop", root, StandPosition + Vector3.up * 1.24f, new Vector3(1.22f, 0.08f, 0.86f), stonePbr, false);
+            Box("ValetFrontBrassTrim", root, StandPosition + new Vector3(0f, 0.92f, -0.35f), new Vector3(0.94f, 0.06f, 0.03f), brassMat, false);
+            Box("ValetKeyCabinet", root, StandPosition + new Vector3(0f, 1.72f, 0.56f), new Vector3(0.76f, 0.62f, 0.10f), woodPbr, false);
+
+            for (int sx = -1; sx <= 1; sx += 2)
+                for (int sz = -1; sz <= 1; sz += 2)
+                    Box("ValetCanopyPost", root, StandPosition + new Vector3(sx * 1.06f, 1.38f, sz * 0.82f), new Vector3(0.075f, 2.52f, 0.075f), darkSteel, false);
+
+            Box("ValetCanopyFrame", root, StandPosition + Vector3.up * 2.64f, new Vector3(2.46f, 0.10f, 1.98f), darkSteel, false);
+            Box("ValetDeskRoof", root, StandPosition + Vector3.up * 2.74f, new Vector3(2.56f, 0.14f, 2.08f), canopyPbr, false);
+            Box("ValetRoofRidge", root, StandPosition + Vector3.up * 2.86f, new Vector3(1.90f, 0.12f, 1.44f), canopyPbr, false);
+            Box("ValetKioskSign", root, StandPosition + new Vector3(0f, 2.42f, -0.96f), new Vector3(2.18f, 0.44f, 0.10f), darkSteel, false);
+            Box("ValetSignRim", root, StandPosition + new Vector3(0f, 2.42f, -0.95f), new Vector3(2.24f, 0.50f, 0.06f), brassMat, false);
+            TextMesh sign = Label(root, Vector3.zero, "VIP VALE", .074f, new Color(1f, .86f, .42f));
+            sign.transform.position = StandPosition + new Vector3(0f, 2.42f, -1.03f);
+
+            for (int s = 0; s < 3; s++)
+            {
+                Vector3 sp = StandPosition + new Vector3(-1.45f, 0f, -0.85f + s * 1.15f);
+                Box($"ValetStanchionBase_{s}", root, sp + Vector3.up * 0.03f, new Vector3(0.26f, 0.05f, 0.26f), brassMat, false);
+                Box($"ValetStanchionPole_{s}", root, sp + Vector3.up * 0.48f, new Vector3(0.05f, 0.88f, 0.05f), brassMat, false);
+                if (s < 2)
+                    Box($"ValetVelvetRope_{s}", root, sp + new Vector3(0f, 0.78f, 0.575f), new Vector3(0.045f, 0.045f, 1.12f), canopyPbr, false);
+            }
+
+            _redCarpetGroup = new GameObject("ValetVipRedCarpet");
+            _redCarpetGroup.transform.SetParent(root, false);
+            Vector3 carpetCenter = new Vector3((StandPosition.x + Arrival.x) * 0.5f, 0.058f, Arrival.z);
+            float carpetW = Mathf.Abs(Arrival.x - StandPosition.x) + 1.2f;
+            Box("RedCarpetRunner", _redCarpetGroup.transform, carpetCenter, new Vector3(carpetW, 0.016f, 2.6f), carpetPbr, false);
+            Box("RedCarpetGoldEdgeF", _redCarpetGroup.transform, carpetCenter + new Vector3(0f, 0.002f, 1.26f), new Vector3(carpetW, 0.018f, 0.08f), brassMat, false);
+            Box("RedCarpetGoldEdgeB", _redCarpetGroup.transform, carpetCenter + new Vector3(0f, 0.002f, -1.26f), new Vector3(carpetW, 0.018f, 0.08f), brassMat, false);
+            SyncRedCarpetVisual();
+
+            for (int i = 0; i < BayOffsetsX.Length; i++)
+            {
+                Vector3 bc = BayCenter(i);
+                Box($"ValetWheelStop_{i + 1}", root, bc + new Vector3(0f, 0.06f, 2.35f), new Vector3(1.85f, 0.11f, 0.22f), curbPbr, false);
+                TextMesh bayNum = Label(root, Vector3.zero, $"P{i + 1}", 0.085f, new Color(0.92f, 0.94f, 0.98f, 0.85f));
+                bayNum.transform.position = bc + new Vector3(0f, 0.065f, -2.15f);
+                bayNum.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            }
 
             _kioskTrigger = kiosk.AddComponent<InteractableTrigger>();
             _kioskTrigger.Configure(InteractableKind.InspectObject, "valet_kiosk", "ui.btn.talk", 3.2f);
             RefreshKioskPrompt();
 
-            _bayOutline=Outline(2.76f,5.28f);
-            _returnOutline=Outline(3.4f,5.8f);
-            for(int i=0;i<BayOffsetsX.Length;i++)
-                _bayMarkers[i]=Marker($"ValetBay_{i+1}",BayCenter(i),_bayOutline,_bayTargetMat);
-            _dropMarker=Marker("ValetDropOff",DropOff,_returnOutline,_dropMat);
+            _bayOutline = Outline(2.76f, 5.28f);
+            _returnOutline = Outline(3.4f, 5.8f);
+            for (int i = 0; i < BayOffsetsX.Length; i++)
+                _bayMarkers[i] = Marker($"ValetBay_{i + 1}", BayCenter(i), _bayOutline, _bayTargetMat);
+            _dropMarker = Marker("ValetDropOff", DropOff, _returnOutline, _dropMat);
+        }
+
+        private void SyncRedCarpetVisual()
+        {
+            if (_redCarpetGroup == null) return;
+            bool owned = SaveManager.Instance != null && SaveManager.Instance.Data != null && SaveManager.Instance.Data.hasValetRedCarpet;
+            if (_redCarpetGroup.activeSelf != owned) _redCarpetGroup.SetActive(owned);
         }
 
         private static Vector3 BayCenter(int i) => new Vector3(Mall.x + BayOffsetsX[i], 0.05f, BayZ);
@@ -258,19 +368,37 @@ namespace OurWorld.World
             cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             cs.referenceResolution = new Vector2(1920f, 1080f);
             cs.matchWidthOrHeight = 0.5f;
+            cGo.AddComponent<GraphicRaycaster>();
 
             _hud = new GameObject("ValetHud", typeof(RectTransform), typeof(Image));
             _hud.transform.SetParent(cGo.transform, false);
             RectTransform rt = (RectTransform)_hud.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -132f);
-            rt.sizeDelta = new Vector2(670f, 84f);
+            rt.anchoredPosition = new Vector2(0f, -128f);
+            rt.sizeDelta = new Vector2(720f, 92f);
             Image bg = _hud.GetComponent<Image>();
-            OurWorldUiKit.ApplyRounded(bg, OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.13f, 0.88f));
+            OurWorldUiKit.ApplyRounded(bg, OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.13f, 0.90f));
+            OurWorldUiKit.AddHairlineBorder(_hud.transform, OurWorldUiKit.PillOutlineSprite, new Color(0.98f, 0.78f, 0.28f, 0.48f));
             bg.raycastTarget = false;
             _hudText = OurWorldUiKit.CreateStretchText("Text", _hud.transform, "", 18, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter);
+            _hudText.rectTransform.offsetMin = new Vector2(18f, 14f);
+            _hudText.rectTransform.offsetMax = new Vector2(-168f, -6f);
             _hudText.raycastTarget = false;
             _hudText.lineSpacing = 1.1f;
+
+            GameObject cBtnGo = new GameObject("BtnValetCareer", typeof(RectTransform), typeof(Image), typeof(Button));
+            cBtnGo.transform.SetParent(_hud.transform, false);
+            RectTransform cBtnRt = (RectTransform)cBtnGo.transform;
+            cBtnRt.anchorMin = cBtnRt.anchorMax = new Vector2(1f, 0.5f);
+            cBtnRt.pivot = new Vector2(1f, 0.5f);
+            cBtnRt.anchoredPosition = new Vector2(-16f, 4f);
+            cBtnRt.sizeDelta = new Vector2(142f, 52f);
+            Image cBtnImg = cBtnGo.GetComponent<Image>();
+            OurWorldUiKit.ApplyRounded(cBtnImg, OurWorldUiKit.PillSprite, new Color(0.32f, 0.20f, 0.54f, 0.95f));
+            _careerHudBtn = cBtnGo.GetComponent<Button>();
+            _careerHudBtn.targetGraphic = cBtnImg;
+            _careerHudBtn.onClick.AddListener(() => ValetCareerHubPanel.EnsureInstance().Open());
+            _careerHudBtnText = OurWorldUiKit.CreateStretchText("Lbl", cBtnGo.transform, "📋 Ekipman", 15, FontStyle.Bold, new Color(0.98f, 0.86f, 0.36f), TextAnchor.MiddleCenter);
 
             // Live parking alignment / precision gauge along bottom edge of Valet HUD
             GameObject aBg = new GameObject("AlignBg", typeof(RectTransform), typeof(Image));
@@ -329,7 +457,8 @@ namespace OurWorld.World
             _flawlessStreak = 0;
             _shiftStarSum = 0f;
             _nextGuide = _nextBayCheck = 0f;
-            _nextArrival = Time.time + 2.5f;
+            _nextArrival = Time.time + 1.2f;
+            SyncRedCarpetVisual();
             _hud.SetActive(true);
             RefreshKioskPrompt();
             GameFeelAudio.PlayCoinChime();
@@ -385,18 +514,19 @@ namespace OurWorld.World
         // ================================================================= customers
         private static (Tier tier, int fee, string tr, string en, Color paint, string chassis) RollCustomer()
         {
+            bool hasVipRadio = SaveManager.Instance != null && SaveManager.Instance.Data != null && SaveManager.Instance.Data.hasValetVipRadio;
             float r = Random.value;
-            if (r < 0.34f)
+            if (r < (hasVipRadio ? 0.15f : 0.34f))
             {
                 Color[] c = { new Color(0.78f, 0.78f, 0.76f), new Color(0.62f, 0.12f, 0.12f), new Color(0.92f, 0.90f, 0.86f) };
                 return (Tier.Economy, Random.Range(10, 36), "Ekonomik Hatchback", "Economy Hatchback", c[Random.Range(0, c.Length)], null);
             }
-            if (r < 0.66f)
+            if (r < (hasVipRadio ? 0.42f : 0.66f))
             {
                 Color[] c = { new Color(0.16f, 0.30f, 0.56f), new Color(0.28f, 0.30f, 0.32f), new Color(0.88f, 0.88f, 0.90f) };
                 return (Tier.Family, Random.Range(40, 81), "Aile Sedanı", "Family Sedan", c[Random.Range(0, c.Length)], null);
             }
-            if (r < 0.88f)
+            if (r < (hasVipRadio ? 0.74f : 0.88f))
             {
                 Color[] c = { new Color(0.06f, 0.07f, 0.09f), new Color(0.20f, 0.34f, 0.24f), new Color(0.55f, 0.56f, 0.58f) };
                 return (Tier.Premium, Random.Range(85, 141), "Premium SUV", "Premium SUV", c[Random.Range(0, c.Length)], "car_aydos_suv");
@@ -426,7 +556,11 @@ namespace OurWorld.World
 
             var roll = RollCustomer();
             _carCounter++;
-            GameObject go = Instantiate(prefab, Arrival + Vector3.up * 0.25f, Quaternion.identity);
+            Vector3 approachStart = Arrival + new Vector3(0f, 0.18f, -12.5f);
+            bool approachBlocked = Physics.CheckBox(approachStart + Vector3.up * 1f, new Vector3(1.1f, 0.6f, 2.0f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            Vector3 spawnPos = approachBlocked ? (Arrival + Vector3.up * 0.25f) : approachStart;
+
+            GameObject go = Instantiate(prefab, spawnPos, Quaternion.identity);
             go.name = $"ValetCustomerCar_{_carCounter:00}";
             go.SetActive(true);
             SedanVehicleController car = go.GetComponent<SedanVehicleController>();
@@ -436,28 +570,157 @@ namespace OurWorld.World
             car.SetFuel(Random.Range(0.45f, 0.95f));
             TintPaint(car, roll.paint);
 
+            Rigidbody rb = go.GetComponent<Rigidbody>();
             InteractableTrigger trig = go.GetComponent<InteractableTrigger>() ?? go.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.TownVehicle, $"valet_car_{_carCounter:00}", "ui.btn.drive", 4.2f);
             trig.SetCustomPrompt($"🅿️ {roll.tr} sür ({roll.fee} ₺)", $"🅿️ Drive {roll.en} ({roll.fee} ₺)");
 
             var v = new ValetCar
             {
-                Body = go.GetComponent<BoxCollider>(), Id = _carCounter, Tier = roll.tier, Fee = roll.fee, NameTr = roll.tr, NameEn = roll.en, Car = car,
+                Body = go.GetComponent<BoxCollider>(),
+                Rb = rb,
+                Trigger = trig,
+                Id = _carCounter,
+                Tier = roll.tier,
+                Fee = roll.fee,
+                NameTr = roll.tr,
+                NameEn = roll.en,
+                OwnerName = OwnerNames[(_carCounter - 1) % OwnerNames.Length],
+                Car = car,
                 Probe = go.AddComponent<ValetImpactProbe>(),
                 Damage = go.GetComponent<VehicleDamageSystem>(),
-                State = CarState.WaitingPark, ArrivedAt = Time.time
+                State = approachBlocked ? CarState.WaitingPark : CarState.Approaching,
+                ArrivedAt = Time.time
             };
+            if (v.State == CarState.Approaching)
+            {
+                if (rb != null) rb.isKinematic = true;
+                trig.enabled = false;
+            }
             v.HealthAtStart = v.Damage != null ? v.Damage.HealthNormalized : 1f;
             v.Label = Label(go.transform, new Vector3(0f, 2.3f, 0f), "", 0.07f, new Color(1f, 0.86f, 0.30f));
             _cars.Add(v);
             UpdateCarLabel(v);
-            mode.RefreshInteractablesCache();
 
-            GameFeelAudio.SpawnBurst(Arrival + Vector3.up * 1.2f, roll.paint, 12, 0.8f);
+            if (v.State == CarState.WaitingPark)
+            {
+                CompleteCustomerArrival(v, mode);
+            }
+        }
+
+        private void CompleteCustomerArrival(ValetCar v, PlayerModeController mode)
+        {
+            v.State = CarState.WaitingPark;
+            v.ArrivedAt = Time.time;
+            if (v.Rb != null)
+            {
+                v.Rb.isKinematic = false;
+                v.Rb.linearVelocity = Vector3.zero;
+                v.Rb.angularVelocity = Vector3.zero;
+            }
+            v.Car.HoldBrakeUntilRelease = true;
+            if (v.Trigger != null) v.Trigger.enabled = true;
+            UpdateCarLabel(v);
+            mode?.RefreshInteractablesCache();
+
             RealWorldDetailsSystem.PlayCarAlarmChirp(Arrival, highTone: false);
-            mode.RaiseStatusMessage(En
-                ? $"🚗 New customer at the entrance: {roll.en} — {roll.fee} ₺. Park it in the green bay!"
-                : $"🚗 Girişe yeni müşteri geldi: {roll.tr} — {roll.fee} ₺. Yeşil park yerine bırak!");
+            SpawnValetCustomerNpc(v, atDropOffReturn: false);
+
+            string tierNm = En ? v.NameEn : v.NameTr;
+            mode?.RaiseStatusMessage(En
+                ? $"🚗 {v.OwnerName} pulled up in a {tierNm} ({v.Fee} ₺) — handed over the keys! Park in the green bay."
+                : $"🚗 {v.OwnerName}, {tierNm} ({v.Fee} ₺) ile girişe yanaştı ve anahtarı bıraktı! Yeşil alana park et.");
+        }
+
+        private void SpawnValetCustomerNpc(ValetCar v, bool atDropOffReturn)
+        {
+            if (v.CustomerNpcObj != null) Destroy(v.CustomerNpcObj);
+            ProceduralHumanoid tmpl = PlayerModeController.Instance?.FootController?.Humanoid;
+            if (tmpl == null) return;
+
+            Vector3 spawnPos = atDropOffReturn
+                ? (DropOff + new Vector3(-2.35f, 0.05f, 0.35f))
+                : (v.Car.transform.position + new Vector3(-1.45f, 0.05f, 0.15f));
+            GameObject npcGo = new GameObject($"ValetOwner_{v.Id:00}_{v.OwnerName}");
+            npcGo.transform.SetParent(transform, false);
+            npcGo.transform.position = spawnPos;
+            npcGo.transform.rotation = Quaternion.Euler(0f, atDropOffReturn ? 90f : 0f, 0f);
+
+            ProceduralHumanoid hum = ProceduralHumanoid.CloneVisible(tmpl, npcGo.transform);
+            if (hum != null)
+            {
+                hum.transform.localPosition = Vector3.zero;
+                hum.transform.localRotation = Quaternion.identity;
+                hum.SetAutoRandomWave(false);
+                MixamoNpcSkin.AutoAttachFromExistingRig(hum);
+            }
+            v.CustomerNpcObj = npcGo;
+            v.CustomerHum = hum;
+
+            if (atDropOffReturn)
+            {
+                v.NpcWalkingToMall = false;
+                v.NpcBoardingCar = false;
+                hum?.SetLocomotion(0f, true, 0f);
+                hum?.PlayWave();
+                string msg = En ? "Over here! Ready for my car whenever you are!" : "Buradayım usta! Aracımı teslim alabilirim!";
+                NpcSpeechBubbleManager.Say(npcGo.transform, v.OwnerName, msg, 3.6f, NpcBubbleMood.Friendly, 1.95f);
+            }
+            else
+            {
+                v.NpcWalkingToMall = true;
+                v.NpcBoardingCar = false;
+                v.NpcTargetPos = new Vector3(Mall.x, 0.05f, Mall.z - 19.5f);
+                string line = En
+                    ? ArrivalLinesEn[v.Id % ArrivalLinesEn.Length]
+                    : ArrivalLinesTr[v.Id % ArrivalLinesTr.Length];
+                NpcSpeechBubbleManager.Say(npcGo.transform, v.OwnerName, line, 3.8f, NpcBubbleMood.Friendly, 1.95f);
+            }
+        }
+
+        private void UpdateCustomerNpc(ValetCar v, float dt)
+        {
+            if (v.CustomerNpcObj == null) return;
+            Transform ntr = v.CustomerNpcObj.transform;
+
+            if (v.NpcWalkingToMall)
+            {
+                Vector3 delta = v.NpcTargetPos - ntr.position;
+                delta.y = 0f;
+                float dist = delta.magnitude;
+                if (dist <= 0.45f)
+                {
+                    Destroy(v.CustomerNpcObj);
+                    v.CustomerNpcObj = null;
+                    v.CustomerHum = null;
+                    v.NpcWalkingToMall = false;
+                    return;
+                }
+                Vector3 dir = delta / dist;
+                ntr.position += dir * Mathf.Min(dist, 1.75f * dt);
+                ntr.rotation = Quaternion.Slerp(ntr.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-9f * dt));
+                v.CustomerHum?.SetLocomotion(1.75f, true, 0f, dir);
+            }
+            else if (v.NpcBoardingCar && v.Car != null)
+            {
+                Vector3 doorSpot = v.Car.transform.position - v.Car.transform.right * 1.15f;
+                Vector3 delta = doorSpot - ntr.position;
+                delta.y = 0f;
+                float dist = delta.magnitude;
+                if (dist <= 0.45f)
+                {
+                    Destroy(v.CustomerNpcObj);
+                    v.CustomerNpcObj = null;
+                    v.CustomerHum = null;
+                    v.NpcBoardingCar = false;
+                    if (v.Rb != null) v.Rb.isKinematic = true;
+                    return;
+                }
+                Vector3 dir = delta / dist;
+                ntr.position += dir * Mathf.Min(dist, 2.35f * dt);
+                ntr.rotation = Quaternion.Slerp(ntr.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-10f * dt));
+                v.CustomerHum?.SetLocomotion(2.35f, true, 0f, dir);
+            }
         }
 
         private static void TintPaint(SedanVehicleController car, Color paint)
@@ -487,6 +750,7 @@ namespace OurWorld.World
             if (v.Bay >= 0 && _bayOwner[v.Bay] == v) _bayOwner[v.Bay] = null;
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null && mode.IsDriving && mode.CurrentVehicle == v.Car) mode.TryExitVehicle();
+            if (v.CustomerNpcObj != null) Destroy(v.CustomerNpcObj);
             if (v.Car != null) Destroy(v.Car.gameObject);
             _cars.Remove(v);
             mode?.RefreshInteractablesCache();
@@ -498,6 +762,10 @@ namespace OurWorld.World
             string tierName = En ? v.NameEn : v.NameTr;
             switch (v.State)
             {
+                case CarState.Approaching:
+                    v.Label.text = $"{tierName}\n{(En ? "ARRIVING..." : "YANAŞIYOR...")}";
+                    v.Label.color = new Color(0.55f, 0.90f, 1.0f);
+                    break;
                 case CarState.WaitingPark:
                     v.Label.text = $"{tierName}\n{v.Fee} TL · {(En ? "PARK ME" : "PARK ET")}{(v.Bay >= 0 ? $" → P{v.Bay + 1}" : "")}";
                     v.Label.color = new Color(1f, 0.86f, 0.30f);
@@ -525,16 +793,19 @@ namespace OurWorld.World
             if (mode == null) return;
             float now = Time.time;
 
-            // new arrivals: one waiting at a time, while bays are free
+            float dt = Time.deltaTime;
+            SyncRedCarpetVisual();
+
             int waiting = 0, custody = 0;
             foreach (ValetCar v in _cars)
             {
-                if (v.State == CarState.WaitingPark) waiting++;
+                if (v.State == CarState.Approaching || v.State == CarState.WaitingPark) waiting++;
                 if (v.State != CarState.Delivered) custody++;
             }
             if (waiting == 0 && custody < 6 && FreeBayCount() > 0 && now >= _nextArrival)
             {
-                _nextArrival = now + Random.Range(16f, 28f);
+                bool vipRadio = SaveManager.Instance != null && SaveManager.Instance.Data != null && SaveManager.Instance.Data.hasValetVipRadio;
+                _nextArrival = now + (vipRadio ? Random.Range(6.5f, 11.5f) : Random.Range(9.5f, 16.5f));
                 SpawnCustomer();
             }
 
@@ -545,16 +816,44 @@ namespace OurWorld.World
                 ValetCar v = _cars[i];
                 if (v.Car == null)
                 {
+                    if (v.CustomerNpcObj != null) Destroy(v.CustomerNpcObj);
                     if (v.Bay >= 0 && _bayOwner[v.Bay] == v) _bayOwner[v.Bay] = null;
                     _cars.RemoveAt(i);
                     continue;
                 }
 
+                UpdateCustomerNpc(v, dt);
+
                 if (v.Label != null && _labelCamera != null)
                     v.Label.transform.rotation = Quaternion.LookRotation(v.Label.transform.position - _labelCamera.transform.position);
 
+                if (v.State == CarState.Approaching)
+                {
+                    Vector3 cur = v.Car.transform.position;
+                    Vector3 target = Arrival + Vector3.up * 0.16f;
+                    Vector3 delta = target - cur;
+                    delta.y = 0f;
+                    float dist = delta.magnitude;
+                    if (dist <= 0.18f)
+                    {
+                        v.Car.transform.position = target;
+                        CompleteCustomerArrival(v, mode);
+                    }
+                    else
+                    {
+                        float spd = Mathf.Clamp(dist * 1.4f, 2.2f, 7.2f);
+                        v.Car.transform.position = cur + (delta / dist) * Mathf.Min(dist, spd * dt);
+                    }
+                    continue;
+                }
+
                 if (v.State == CarState.Delivered)
                 {
+                    if (v.CustomerNpcObj == null && !v.NpcBoardingCar)
+                    {
+                        if (v.Rb != null && !v.Rb.isKinematic) v.Rb.isKinematic = true;
+                        v.Car.transform.position += v.Car.transform.forward * (7.5f * dt);
+                    }
                     if (now >= v.DespawnAt) RemoveCar(v);
                     continue;
                 }
@@ -584,10 +883,11 @@ namespace OurWorld.World
                     v.State = CarState.Requested;
                     v.RequestAt = now;
                     UpdateCarLabel(v);
+                    SpawnValetCustomerNpc(v, atDropOffReturn: true);
                     GameFeelAudio.PlayUiClick();
                     mode.RaiseStatusMessage(En
-                        ? $"🔔 The owner of the {v.NameEn} (P{v.Bay + 1}) wants the car back — bring it to the entrance!"
-                        : $"🔔 {v.NameTr} sahibi aracını istiyor (P{v.Bay + 1}) — girişe getir!");
+                        ? $"🔔 {v.OwnerName} wants their {v.NameEn} (P{v.Bay + 1}) back — bring it to the golden drop-off!"
+                        : $"🔔 {v.OwnerName}, {v.NameTr} aracını istiyor (P{v.Bay + 1}) — girişteki altın teslim noktasına getir!");
                 }
                 if (v.State == CarState.Requested) anyRequested = true;
             }
@@ -891,6 +1191,15 @@ namespace OurWorld.World
 
             v.State = CarState.Delivered;
             v.DespawnAt = Time.time + 2.5f;
+            if (v.Trigger != null) v.Trigger.enabled = false;
+            if (v.CustomerNpcObj != null)
+            {
+                v.NpcWalkingToMall = false;
+                v.NpcBoardingCar = true;
+                NpcSpeechBubbleManager.Say(v.CustomerNpcObj.transform, v.OwnerName,
+                    stars >= 4.2f ? (En ? "Spotless service, thank you!" : "Tertemiz hizmet, eline sağlık!") : (En ? "Thanks, got my keys." : "Teşekkürler, iyi çalışmalar."),
+                    2.2f, NpcBubbleMood.Friendly, 1.95f);
+            }
             if (v.Bay >= 0 && _bayOwner[v.Bay] == v) _bayOwner[v.Bay] = null;
             UpdateCarLabel(v);
             if (tip > 0) GameFeelAudio.PlayCoinChime();
@@ -928,6 +1237,14 @@ namespace OurWorld.World
             }
             string task;
             float alignScore = 0f;
+            bool hasSensor = SaveManager.Instance != null && SaveManager.Instance.Data != null && SaveManager.Instance.Data.hasValetParkSensor;
+            if (_careerHudBtn != null)
+            {
+                bool showCareerBtn = parking == null && delivering == null;
+                if (_careerHudBtn.gameObject.activeSelf != showCareerBtn) _careerHudBtn.gameObject.SetActive(showCareerBtn);
+                if (_careerHudBtnText != null) _careerHudBtnText.text = En ? "📋 Upgrades" : "📋 Ekipman";
+            }
+
             if (parking != null)
             {
                 task = Guide(parking, false);
@@ -935,6 +1252,13 @@ namespace OurWorld.World
                 {
                     var a = Measure(parking, BayCenter(parking.Bay), false);
                     alignScore = a.Ready ? 1f : Mathf.Clamp01(1f - (a.Distance / 8f)) * Mathf.Clamp01(1f - (a.Yaw / 45f));
+                    if (hasSensor && a.Distance < 9.5f)
+                    {
+                        task += a.Ready
+                            ? (En ? " · 🔊 SENSOR: PERFECT" : " · 🔊 SENSÖR: TAM HİZALI")
+                            : $" · 🔊 {a.Distance:0.0}m / {a.Yaw:0}°";
+                        TickParkSensorBeep(a.Distance, a.Ready);
+                    }
                 }
             }
             else if (delivering != null)
@@ -942,6 +1266,13 @@ namespace OurWorld.World
                 task = Guide(delivering, true);
                 var a = Measure(delivering, DropOff, true);
                 alignScore = a.Ready ? 1f : Mathf.Clamp01(1f - (a.Distance / 10f));
+                if (hasSensor && a.Distance < 9.5f)
+                {
+                    task += a.Ready
+                        ? (En ? " · 🔊 SENSOR: READY" : " · 🔊 SENSÖR: TESLİME HAZIR")
+                        : $" · 🔊 {a.Distance:0.0}m";
+                    TickParkSensorBeep(a.Distance, a.Ready);
+                }
             }
             else if (requested > 0) task = En ? $"{requested} owner(s) waiting at the entrance!" : $"{requested} müşteri girişte bekliyor!";
             else if (waiting > 0) task = En ? "A car is waiting at the entrance" : "Girişte park bekleyen araç var";
@@ -959,6 +1290,14 @@ namespace OurWorld.World
             _hudText.text = (En
                 ? $"VALET · Earned {_shiftFees} ₺ + tips {_shiftTips} ₺ · Parked {parked}{streakStr}"
                 : $"VALE · Kazanç {_shiftFees} ₺ + bahşiş {_shiftTips} ₺ · Parkta {parked}{streakStr}") + "\n" + task;
+        }
+
+        private void TickParkSensorBeep(float distMeters, bool ready)
+        {
+            if (Time.unscaledTime < _nextSensorBeep) return;
+            float interval = ready ? 0.22f : Mathf.Clamp(distMeters * 0.16f, 0.26f, 1.15f);
+            _nextSensorBeep = Time.unscaledTime + interval;
+            GameFeelAudio.PlayUiClick();
         }
     }
 

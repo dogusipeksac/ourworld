@@ -95,7 +95,7 @@ namespace OurWorld.World
 
             Vector3 carDelta = candidate.transform.position - StationWorldPos;
             carDelta.y = 0f;
-            if (carDelta.sqrMagnitude > 5.5f * 5.5f)
+            if (carDelta.sqrMagnitude > 11.5f * 11.5f)
             {
                 player.RaiseStatusMessage(IsEn
                     ? "Drive your car into the wash bay first (too far away)!"
@@ -175,7 +175,7 @@ namespace OurWorld.World
                 {
                     Vector3 finishDelta = _targetCar.transform.position - StationWorldPos;
                     finishDelta.y = 0f;
-                    if (finishDelta.sqrMagnitude <= 6.5f * 6.5f)
+                    if (finishDelta.sqrMagnitude <= 12.5f * 12.5f)
                     {
                         _targetCar.SparklePolishClean();
                     }

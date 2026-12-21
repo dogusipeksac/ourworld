@@ -50,57 +50,91 @@ namespace OurWorld.UI
             {
                 NameTr = "Aydos Çiftliği & Tarım",
                 NameEn = "Aydos Farm & Crops",
-                BadgeTr = "TARIM & BORSA",
-                BadgeEn = "FARM & MARKET",
-                TagTr = "Tarlaları ek, sula, hasat et ve canlı tarım borsasında sat!",
-                TagEn = "Plant, water, harvest crops and trade on the live crop exchange!",
+                BadgeTr = "CANLI 3B TARIM & BORSA",
+                BadgeEn = "LIVE 3D FARM & MARKET",
+                TagTr = "Çapa, sulama kabı ve hasat sepetiyle sahada ek, sula, hasat et ve borsada sat!",
+                TagEn = "Walk the beds with 3D trowel, watering can & basket and trade on the crop exchange!",
                 SpawnPos = new Vector3(145.5f, 0.25f, 1.5f),
                 SpawnYaw = 85f,
                 PreviewCamPos = new Vector3(136.0f, 7.5f, -9.0f),
                 PreviewLookAt = new Vector3(162.0f, 1.6f, 2.5f),
-                Icon = OurWorldIconId.FarmSunflower
+                Icon = OurWorldIconId.FarmSunflower,
+                Updated = true
             },
             new SimulationTeleportOption
             {
                 NameTr = "Balıkçılık & Gölet",
                 NameEn = "Fishing & Lake Pier",
-                BadgeTr = "OLTA & DALGIÇLIK",
-                BadgeEn = "FISHING & DIVING",
-                TagTr = "İskeleden olta salla, kuğuların yanında balık tut ve pazarda sat!",
-                TagEn = "Cast from the wooden pier, catch rare fish and sell at the market!",
+                BadgeTr = "3B MİSİNA & ZIPKIN",
+                BadgeEn = "3D LINE & SPEARGUN",
+                TagTr = "Gerçek 3B misina/kalama ile balık çek, zıpkın tüfeğiyle derinlere dal ve pazarda sat!",
+                TagEn = "Fight fish with live 3D line tension, dive with a 3D speargun & sell at the market!",
                 SpawnPos = new Vector3(-178.5f, 0.45f, 0.0f),
                 SpawnYaw = -90f,
                 PreviewCamPos = new Vector3(-168.0f, 5.2f, -10.5f),
                 PreviewLookAt = new Vector3(-192.0f, 0.8f, 1.5f),
-                Icon = OurWorldIconId.DecorAquarium
+                Icon = OurWorldIconId.DecorAquarium,
+                Updated = true
             },
             new SimulationTeleportOption
             {
                 NameTr = "AVM Otoparkı & Vale",
                 NameEn = "Mall Valet Parking",
-                BadgeTr = "VIP VALE VARDİYASI",
-                BadgeEn = "VIP VALET SHIFT",
-                TagTr = "Kuzey Plaza AVM girişinde müşteri araçlarını çiziksiz park et!",
-                TagEn = "Park luxury customer cars cleanly at Kuzey Plaza Mall for big tips!",
+                BadgeTr = "VIP VALE & PARK SENSÖRÜ",
+                BadgeEn = "VIP VALET & PARK SENSOR",
+                TagTr = "Yanaşan müşteri araçlarından anahtar teslim al, sensörle P1-P8'e çiziksiz park et!",
+                TagEn = "Receive keys from arriving VIP drivers, park cleanly with sensor assist & earn tips!",
                 SpawnPos = new Vector3(-106.0f, 0.25f, -66.5f),
                 SpawnYaw = -35f,
                 PreviewCamPos = new Vector3(-92.0f, 6.8f, -72.0f),
                 PreviewLookAt = new Vector3(-114.0f, 2.2f, -54.0f),
-                Icon = OurWorldIconId.CarSedan
+                Icon = OurWorldIconId.CarSedan,
+                Updated = true
             },
             new SimulationTeleportOption
             {
                 NameTr = "Spor & Turnuva Sahaları",
                 NameEn = "Sports & Arenas",
-                BadgeTr = "FUTBOL · BASKET · TENİS",
-                BadgeEn = "SOCCER · HOOPS · TENNIS",
-                TagTr = "3v3 halı saha, 2v2 sokak basketbolu ve 1v1 tenis kortlarına anında git!",
-                TagEn = "Jump straight into 3v3 football, 2v2 basketball & 1v1 tennis!",
+                BadgeTr = "FUTBOL · BASKET · TENİS · 4V4",
+                BadgeEn = "SOCCER · HOOPS · TENNIS · 4V4",
+                TagTr = "Kesintisiz 3v3 halı saha, 2v2 sokak basketbolu, 1v1 tenis ve CS tarzı 4v4 taktik arena!",
+                TagEn = "Non-stop 3v3 cage football, 2v2 street hoops, 1v1 clay tennis & 4v4 tactical arena!",
                 SpawnPos = new Vector3(-14.0f, 0.25f, -33.5f),
                 SpawnYaw = 180f,
                 PreviewCamPos = new Vector3(-26.0f, 7.2f, -26.0f),
                 PreviewLookAt = new Vector3(-14.0f, 1.2f, -44.0f),
-                Icon = OurWorldIconId.SportFootball
+                Icon = OurWorldIconId.SportFootball,
+                Updated = true
+            },
+            new SimulationTeleportOption
+            {
+                NameTr = "GT Araba Yarış Pisti",
+                NameEn = "GT Car Racing Circuit",
+                BadgeTr = "PİST · 3 BOT RAKİP · NİTRO",
+                BadgeEn = "CIRCUIT · 3 AI BOTS · NITRO",
+                TagTr = "Kuzeyyaka GT Otodromu'nda 5 ışık startı, rüzgâr tüneli nitro ve 3 bot rakiple tur yarışı!",
+                TagEn = "Closed FIA GT circuit with 5-light F1 launch, slipstream nitro & 3 racing-line AI bots!",
+                SpawnPos = new Vector3(-210.0f, 0.25f, 363.5f),
+                SpawnYaw = 0f,
+                PreviewCamPos = new Vector3(-210.0f, 11.5f, 352.0f),
+                PreviewLookAt = new Vector3(-210.0f, 1.5f, 392.0f),
+                Icon = OurWorldIconId.RaceFlag,
+                Updated = true
+            },
+            new SimulationTeleportOption
+            {
+                NameTr = "MotoGP Motor Yarış Pisti",
+                NameEn = "MotoGP Motorcycle Circuit",
+                BadgeTr = "1000cc · 37° YATIŞ · BOTLAR",
+                BadgeEn = "1000cc · 37° LEAN · AI RIDERS",
+                TagTr = "1000cc yarış motoruna bin, virajlara 37° yatan 3 MotoGP bot rakiple şampiyonluk yarışı at!",
+                TagEn = "Mount a 1000cc race superbike and battle 3 leaning MotoGP AI riders through technical esses!",
+                SpawnPos = new Vector3(-10.0f, 0.25f, 364.5f),
+                SpawnYaw = 0f,
+                PreviewCamPos = new Vector3(-10.0f, 11.0f, 352.5f),
+                PreviewLookAt = new Vector3(-10.0f, 1.5f, 392.0f),
+                Icon = OurWorldIconId.GarageNitro,
+                Updated = true
             }
         };
 
@@ -148,19 +182,48 @@ namespace OurWorld.UI
 
             CreateDrawerCloseButton(_simulationsPanel.transform);
 
+            GameObject scrollGo = new GameObject("SimulationsScroll", typeof(RectTransform), typeof(Image));
+            scrollGo.transform.SetParent(_simulationsPanel.transform, false);
+            RectTransform scRt = (RectTransform)scrollGo.transform;
+            scRt.anchorMin = Vector2.zero;
+            scRt.anchorMax = Vector2.one;
+            scRt.offsetMin = new Vector2(30f, 102f);
+            scRt.offsetMax = new Vector2(-24f, -102f);
+            scrollGo.GetComponent<Image>().color = Color.clear;
+
+            ScrollRect sr = scrollGo.AddComponent<ScrollRect>();
+            sr.horizontal = false;
+            sr.vertical = true;
+            sr.movementType = ScrollRect.MovementType.Elastic;
+            sr.scrollSensitivity = 32f;
+
+            GameObject vpGo = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
+            vpGo.transform.SetParent(scrollGo.transform, false);
+            RectTransform vpRt = (RectTransform)vpGo.transform;
+            vpRt.anchorMin = Vector2.zero;
+            vpRt.anchorMax = Vector2.one;
+            vpRt.offsetMin = Vector2.zero;
+            vpRt.offsetMax = Vector2.zero;
+            sr.viewport = vpRt;
+
             GameObject gridGo = new GameObject("SimulationsGrid", typeof(RectTransform));
-            gridGo.transform.SetParent(_simulationsPanel.transform, false);
+            gridGo.transform.SetParent(vpGo.transform, false);
             RectTransform grt = (RectTransform)gridGo.transform;
-            grt.anchorMin = Vector2.zero;
-            grt.anchorMax = Vector2.one;
-            grt.offsetMin = new Vector2(30f, 108f);
-            grt.offsetMax = new Vector2(-30f, -106f);
+            grt.anchorMin = new Vector2(0f, 1f);
+            grt.anchorMax = new Vector2(1f, 1f);
+            grt.pivot = new Vector2(0.5f, 1f);
+            grt.anchoredPosition = Vector2.zero;
+            grt.sizeDelta = new Vector2(0f, 540f);
+            sr.content = grt;
 
             GridLayoutGroup grid = gridGo.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(322f, 162f);
-            grid.spacing = new Vector2(18f, 14f);
+            grid.cellSize = new Vector2(320f, 146f);
+            grid.spacing = new Vector2(16f, 12f);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 2;
+
+            ContentSizeFitter csf = gridGo.AddComponent<ContentSizeFitter>();
+            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             for (int i = 0; i < SimulationOptions.Length; i++)
             {

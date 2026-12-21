@@ -719,6 +719,8 @@ namespace OurWorld.UI
                 // Outer Sultanbeyli Expansion districts (Çevre Yolu)
                 ("🔭 Fener Seyir","🔭 Lookout", OuterIslandExpansion.AydosLookoutCenter + new Vector3(24f, 0.2f, 14f), new Color(0.28f, 0.86f, 0.48f)),
                 ("🏁 Drift Pisti","🏁 Drift Track", OuterIslandExpansion.SanayiDriftCenter + new Vector3(-16f, 0.2f, 24f), new Color(0.96f, 0.34f, 0.26f)),
+                ("🏎️ Araba Pisti","🏎️ GT Circuit", KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn, new Color(0.98f, 0.78f, 0.24f)),
+                ("🏍️ Motor Pisti","🏍️ MotoGP Track", KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, new Color(0.22f, 0.90f, 0.84f)),
                 ("⚓ Mercan Koyu",    "⚓ Marina",  OuterIslandExpansion.PasakoyMarinaCenter + new Vector3(-20f, 0.2f, -28f), new Color(0.22f, 0.82f, 0.96f)),
                 ("🎡 Fuar Alanı", "🎡 Fairground", OuterIslandExpansion.YavuzFairCenter + new Vector3(34f, 0.2f, -32f), new Color(0.98f, 0.68f, 0.22f)),
                 // Istanbul Side Expansion (West of Sultanbeyli across Bosphorus Bridge)
@@ -889,8 +891,16 @@ namespace OurWorld.UI
                 });
 
             OurWorldUiKit.CreatePillButton("Btn_LaunchCh78Story", row1,
-                "🔥 Bölüm 7-8: Çamtepe'un Gölgesi", 19, new Color(0.68f, 0.14f, 0.18f, 0.96f), OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentGold,
-                out _statsCh78BtnLabel, HandleLaunchChapterSevenEight);
+                LocalizationService.IsEnglish ? "🎯 All 38 Story & Action Missions" : "🎯 Görev Merkezi (38 Görev)", 19,
+                new Color(0.68f, 0.14f, 0.18f, 0.96f), OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentGold,
+                out _statsCh78BtnLabel, () =>
+                {
+                    GameFeelAudio.PlayUiClick();
+                    Close();
+                    MissionHubPanel.OpenToTab(0);
+                });
+
+            BuildMissionHubBannerOnJobsTab();
 
             OurWorldUiKit.CreatePillButton("Btn_OpenSandboxHubStats", row2,
                 LocalizationService.IsEnglish ? "🌍 Open World Hub" : "🌍 Şehir & Aktiviteler", 19,
@@ -917,6 +927,34 @@ namespace OurWorld.UI
                     Close();
                     PremiumStorePanel.OpenStore();
                 });
+        }
+
+        private void BuildMissionHubBannerOnJobsTab()
+        {
+            if (jobsTabRoot == null || jobsTabRoot.transform.Find("Btn_OpenMissionHubFromJobs") != null) return;
+            Button hubBtn = OurWorldUiKit.CreatePillButton(
+                "Btn_OpenMissionHubFromJobs",
+                jobsTabRoot.transform,
+                LocalizationService.IsEnglish
+                    ? "🎯 Story, Syndicate & Speed Missions (38 Missions) ▸"
+                    : "🎯 Hikâye, Çete & Hız Görevleri Merkezi (38 Görev) ▸",
+                19,
+                OurWorldUiKit.AccentGold,
+                OurWorldUiKit.InkDark,
+                Color.clear,
+                out _,
+                () =>
+                {
+                    GameFeelAudio.PlayUiClick();
+                    Close();
+                    MissionHubPanel.OpenToTab(0);
+                });
+            RectTransform rt = (RectTransform)hubBtn.transform;
+            rt.anchorMin = new Vector2(0.5f, 0f);
+            rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = new Vector2(0f, 12f);
+            rt.sizeDelta = new Vector2(560f, 54f);
         }
 
         private static Transform CreateStatsActionRow(string name, Transform parent)
@@ -1332,6 +1370,21 @@ namespace OurWorld.UI
             if (cancelActiveJobButton != null)
             {
                 cancelActiveJobButton.gameObject.SetActive(hasActive);
+                if (hasActive && cancelActiveJobButton.transform is RectTransform cancelRt)
+                {
+                    cancelRt.anchorMin = cancelRt.anchorMax = cancelRt.pivot = new Vector2(0.5f, 0f);
+                    cancelRt.anchoredPosition = new Vector2(215f, 12f);
+                    cancelRt.sizeDelta = new Vector2(250f, 52f);
+                }
+            }
+            if (jobsTabRoot != null)
+            {
+                Transform hubTf = jobsTabRoot.transform.Find("Btn_OpenMissionHubFromJobs");
+                if (hubTf is RectTransform hubRt)
+                {
+                    hubRt.anchoredPosition = hasActive ? new Vector2(-130f, 12f) : new Vector2(0f, 12f);
+                    hubRt.sizeDelta = hasActive ? new Vector2(410f, 54f) : new Vector2(560f, 54f);
+                }
             }
             if (cancelActiveJobLabel != null)
             {

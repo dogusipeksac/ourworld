@@ -39,11 +39,26 @@ namespace OurWorld.World
         private static readonly Dictionary<int, CachedWhiskerSteer> SteerCache = new Dictionary<int, CachedWhiskerSteer>(128);
         private static readonly Dictionary<int, bool> IgnoredActorColliders = new Dictionary<int, bool>(1024);
 
+        private struct IndexedRoadSeg
+        {
+            public float Ax, Az, Bx, Bz, HalfWidth;
+        }
+
+        private const float RoadBucketSize = 32f;
+        private static readonly List<IndexedRoadSeg> IndexedRoads = new List<IndexedRoadSeg>(512);
+        private static readonly Dictionary<long, List<int>> RoadBuckets = new Dictionary<long, List<int>>(256);
+        private static bool _staticRoadsIndexed;
+        private static bool _networkRoadsIndexed;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             SteerCache.Clear();
             IgnoredActorColliders.Clear();
+            IndexedRoads.Clear();
+            RoadBuckets.Clear();
+            _staticRoadsIndexed = false;
+            _networkRoadsIndexed = false;
         }
 
         private static bool IsIgnoredActorCollider(Collider col)
@@ -452,12 +467,12 @@ namespace OurWorld.World
             float lateral = Vector3.Dot(toPed, vehRight);
             float absLat = Mathf.Abs(lateral);
 
-            float detectRange = Mathf.Clamp(4.8f + speedKmh * 0.17f, 4.8f, 13.5f);
-            bool approaching = speedKmh > 2.2f && fwdDist > 0.30f && fwdDist <= detectRange && absLat <= laneHalfWidth;
-            bool blockingClose = dist <= 3.5f && Vector3.Dot(actorForward, -toPed / dist) > 0.35f;
+            float detectRange = Mathf.Clamp(6.2f + speedKmh * 0.22f, 6.2f, 18.5f);
+            bool approaching = speedKmh > 1.8f && fwdDist > 0.25f && fwdDist <= detectRange && absLat <= laneHalfWidth + 0.45f;
+            bool blockingClose = dist <= 4.2f && Vector3.Dot(actorForward, -toPed / dist) > 0.25f;
             if (!approaching && !blockingClose) return;
 
-            bool urgent = approaching && speedKmh >= 16f && dist <= 8.2f && absLat <= laneHalfWidth * 0.85f;
+            bool urgent = approaching && speedKmh >= 14f && dist <= 10.5f && absLat <= laneHalfWidth;
             float score = (urgent ? 100f : 20f) + (15f - dist);
             if (score > bestThreatScore)
             {
@@ -634,6 +649,215 @@ namespace OurWorld.World
             }
 
             return false;
+        }
+
+        // =====================================================================
+        // FAST O(1) SPATIAL ROADWAY DETECTOR & SIDEWALK PROJECTION
+        // Prevents NPCs from spawning, idling, chatting, or freezing on asphalt roads!
+        // =====================================================================
+        private static long BucketKey(int cx, int cz) => ((long)cx << 32) | (uint)cz;
+
+        private static void AddRoadToIndex(float ax, float az, float bx, float bz, float width)
+        {
+            float hw = Mathf.Clamp(width * 0.5f, 2.5f, 9.0f);
+            int idx = IndexedRoads.Count;
+            IndexedRoads.Add(new IndexedRoadSeg { Ax = ax, Az = az, Bx = bx, Bz = bz, HalfWidth = hw });
+
+            float pad = hw + 3.5f;
+            int minCx = Mathf.FloorToInt((Mathf.Min(ax, bx) - pad) / RoadBucketSize);
+            int maxCx = Mathf.FloorToInt((Mathf.Max(ax, bx) + pad) / RoadBucketSize);
+            int minCz = Mathf.FloorToInt((Mathf.Min(az, bz) - pad) / RoadBucketSize);
+            int maxCz = Mathf.FloorToInt((Mathf.Max(az, bz) + pad) / RoadBucketSize);
+
+            for (int cx = minCx; cx <= maxCx; cx++)
+            {
+                for (int cz = minCz; cz <= maxCz; cz++)
+                {
+                    long key = BucketKey(cx, cz);
+                    if (!RoadBuckets.TryGetValue(key, out List<int> list))
+                    {
+                        list = new List<int>(6);
+                        RoadBuckets[key] = list;
+                    }
+                    list.Add(idx);
+                }
+            }
+        }
+
+        private static void EnsureRoadIndex()
+        {
+            if (!_staticRoadsIndexed)
+            {
+                _staticRoadsIndexed = true;
+                // Core avenues & district boulevards
+                AddRoadToIndex(-168f,  186f,  162f,  186f, 10.5f);
+                AddRoadToIndex(-182f,  136f,  176f,  136f, 14.5f);
+                AddRoadToIndex(-172f,   97f,  166f,   97f, 10.5f);
+                AddRoadToIndex(-168f,   46f,  162f,   46f,  9.5f);
+                AddRoadToIndex(-160f,    0f,  146f,    0f, 10.0f);
+                AddRoadToIndex(-168f,  -78f,  162f,  -78f, 11.5f);
+                AddRoadToIndex(-168f, -114f,  162f, -114f,  9.5f);
+                AddRoadToIndex(-168f, -146f,  162f, -146f,  9.5f);
+                AddRoadToIndex(-168f, -186f,  162f, -186f, 10.5f);
+                AddRoadToIndex(-148f, -194f, -148f,  194f, 10.5f);
+                AddRoadToIndex( -85f, -194f,  -85f,  194f, 11.5f);
+                AddRoadToIndex(   0f, -186f,    0f,  186f,  8.5f);
+                AddRoadToIndex(  99f, -212f,   99f,  194f, 11.5f);
+                AddRoadToIndex(  -6f,  186f,   -6f,  340f, 12.5f);
+                AddRoadToIndex(  60f,  186f,  226f,  186f, 11.5f);
+                AddRoadToIndex( 138f,   46f,  138f,  186f, 10.5f);
+                AddRoadToIndex(-225f,  186f,  -64f,  186f, 11.5f);
+                AddRoadToIndex(-142f,   44f, -142f,  186f, 10.0f);
+                AddRoadToIndex(-142f, -186f, -142f,  -44f, 10.0f);
+                AddRoadToIndex(-225f, -186f,  -64f, -186f, 11.5f);
+                AddRoadToIndex( -52f, -340f,  -52f, -186f, 11.0f);
+                AddRoadToIndex( 214f, -164f,  214f,  -42f, 11.0f);
+                AddRoadToIndex( 146f, -148f,  244f, -148f, 11.0f);
+                AddRoadToIndex( 134f,  174f,  226f,  174f, 10.5f);
+                AddRoadToIndex( -52f,  266f,   46f,  266f, 10.5f);
+                AddRoadToIndex( -96f, -268f,   -8f, -268f, 10.0f);
+                // Outer Ring Highway + Radial Connectors + Motorsport Access Roads
+                AddRoadToIndex(-350f,  340f,  350f,  340f, 14.0f);
+                AddRoadToIndex(-350f, -340f,  350f, -340f, 14.0f);
+                AddRoadToIndex( 350f, -340f,  350f,  340f, 14.0f);
+                AddRoadToIndex(-350f, -340f, -350f,  340f, 14.0f);
+                AddRoadToIndex( 208f,    0f,  350f,    0f, 11.0f);
+                AddRoadToIndex(-220f,    0f, -785f,    0f, 15.0f);
+                AddRoadToIndex(-210f,  340f, -210f,  378f, 14.0f);
+                AddRoadToIndex( -10f,  340f,  -10f,  378f, 14.0f);
+                // West Shore main avenues
+                var westRoads = OurWorld.UI.OurWorldCartographicMap.IstanbulRoads;
+                if (westRoads != null)
+                {
+                    for (int i = 0; i < westRoads.Length; i++)
+                    {
+                        var r = westRoads[i];
+                        AddRoadToIndex(r.ax, r.az, r.bx, r.bz, r.w);
+                    }
+                }
+            }
+
+            if (!_networkRoadsIndexed && KuzeyyakaStreetNetworkBuilder.Instance != null && KuzeyyakaStreetNetworkBuilder.Instance.IsReady)
+            {
+                _networkRoadsIndexed = true;
+                var segs = KuzeyyakaStreetNetworkBuilder.Instance.RoadSegments;
+                if (segs != null)
+                {
+                    for (int i = 0; i < segs.Count; i++)
+                    {
+                        var s = segs[i];
+                        AddRoadToIndex(s.x0, s.z0, s.x1, s.z1, Mathf.Clamp(s.width, 5.5f, 13f));
+                    }
+                }
+            }
+        }
+
+        public static bool IsOnVehicleRoadway(Vector3 worldPos, out Vector3 toCurbDir, out float pushMeters, float extraMargin = 0.25f)
+        {
+            EnsureRoadIndex();
+            toCurbDir = Vector3.right;
+            pushMeters = 0f;
+
+            // Keep pedestrians off the closed GT & MotoGP race circuits as well
+            if (worldPos.z >= 364f && worldPos.z <= 474f &&
+                ((worldPos.x >= -296f && worldPos.x <= -124f) || (worldPos.x >= -90f && worldPos.x <= 70f)))
+            {
+                toCurbDir = Vector3.back;
+                pushMeters = 6f;
+                return true;
+            }
+
+            int cx = Mathf.FloorToInt(worldPos.x / RoadBucketSize);
+            int cz = Mathf.FloorToInt(worldPos.z / RoadBucketSize);
+            if (!RoadBuckets.TryGetValue(BucketKey(cx, cz), out List<int> list)) return false;
+
+            float bestPenetration = -1f;
+            for (int i = 0; i < list.Count; i++)
+            {
+                IndexedRoadSeg seg = IndexedRoads[list[i]];
+                float vx = seg.Bx - seg.Ax;
+                float vz = seg.Bz - seg.Az;
+                float lenSq = vx * vx + vz * vz;
+                float t = lenSq > 0.001f
+                    ? Mathf.Clamp01(((worldPos.x - seg.Ax) * vx + (worldPos.z - seg.Az) * vz) / lenSq)
+                    : 0f;
+                float projX = seg.Ax + t * vx;
+                float projZ = seg.Az + t * vz;
+                float dx = worldPos.x - projX;
+                float dz = worldPos.z - projZ;
+                float dist = Mathf.Sqrt(dx * dx + dz * dz);
+                float threshold = seg.HalfWidth + extraMargin;
+                if (dist < threshold)
+                {
+                    float pen = threshold - dist;
+                    if (pen > bestPenetration)
+                    {
+                        bestPenetration = pen;
+                        if (dist > 0.12f)
+                        {
+                            toCurbDir = new Vector3(dx / dist, 0f, dz / dist);
+                        }
+                        else if (lenSq > 0.001f)
+                        {
+                            float invL = 1f / Mathf.Sqrt(lenSq);
+                            toCurbDir = new Vector3(-vz * invL, 0f, vx * invL);
+                        }
+                        pushMeters = (seg.HalfWidth + 1.55f) - dist;
+                    }
+                }
+            }
+            return bestPenetration > 0f;
+        }
+
+        public static Vector3 SnapPointOffRoadwayToSidewalk(Vector3 worldPos, float sidewalkExtra = 1.55f)
+        {
+            if (!IsOnVehicleRoadway(worldPos, out Vector3 toCurb, out float pushMeters, extraMargin: 0.45f))
+            {
+                return worldPos;
+            }
+
+            float step = Mathf.Max(1.4f, pushMeters + (sidewalkExtra - 1.55f));
+            Vector3 candA = worldPos + toCurb * step;
+            if (!IsSidewalkCandidateBlocked(candA) && !IsOnVehicleRoadway(candA, out _, out _, -0.15f))
+            {
+                return candA;
+            }
+
+            // Try opposite sidewalk across the lane
+            Vector3 candB = worldPos - toCurb * (step + 3.2f);
+            if (!IsSidewalkCandidateBlocked(candB) && !IsOnVehicleRoadway(candB, out _, out _, -0.15f))
+            {
+                return candB;
+            }
+
+            return candA;
+        }
+
+        public static void SanitizePedestrianRouteToSidewalks(Vector3[] route)
+        {
+            if (route == null) return;
+            for (int i = 0; i < route.Length; i++)
+            {
+                Vector3 snapped = SnapPointOffRoadwayToSidewalk(route[i], 1.65f);
+                snapped.y = route[i].y;
+                route[i] = snapped;
+            }
+        }
+
+        private static bool IsSidewalkCandidateBlocked(Vector3 pt)
+        {
+            int hits = Physics.SphereCastNonAlloc(
+                pt + Vector3.up * 2.2f, 0.28f, Vector3.down, SweepHits, 1.35f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits; i++)
+            {
+                Collider col = SweepHits[i].collider;
+                if (col == null || col.isTrigger) continue;
+                if (SweepHits[i].normal.y > 0.72f) continue;
+                if (IsIgnoredActorCollider(col)) continue;
+                return true;
+            }
+            return WaterZone.TrySampleWater(pt + Vector3.up * 0.2f, out _, out _);
         }
     }
 

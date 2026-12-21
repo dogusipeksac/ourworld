@@ -57,19 +57,20 @@ namespace OurWorld.World
             "OW_Motorcycle",
             "OW_Bicycle",
             "OW_CustomerCar",
-            "OW_FarmTractor",
-            // Blender-exported animals with axis_forward='Z' (FrontAxisSign=-1) so all cats, dogs,
-            // farm livestock, birds & swans walk/fly/swim head-first along +Z!
+            "OW_FarmTractor"
+        };
+
+        /// <summary>
+        /// Rigged animal FBX assets sculpted facing +Y in Blender import with their skeleton facing -Z in Unity.
+        /// Because Generic Animator/PlayableGraph overwrites direct child transforms (AnimalArmature) every frame,
+        /// these must be wrapped inside a non-animated parent root with a permanent 180° Y offset on the Animator child.
+        /// </summary>
+        private static readonly HashSet<string> RiggedReverseFrontModels = new HashSet<string>(StringComparer.Ordinal)
+        {
             "OW_StreetCat",
-            "OW_StreetDog",
-            "OW_ShepherdDog",
-            "OW_Cow",
-            "OW_Sheep",
             "OW_FarmGoat",
-            "OW_Chicken",
             "OW_Pigeon",
-            "OW_PondDuck"
-            // Note: OW_LakeSwan is sculpted facing +Y in Blender (already +Z in Unity), so it must NOT be flipped!
+            "OW_LakeSwan"
         };
 
         private static void UndoFbxFrontAxisFlip(string modelName, Transform root)
@@ -132,6 +133,22 @@ namespace OurWorld.World
             if (string.Equals(modelName, "OW_FlowerPlanter", StringComparison.Ordinal))
             {
                 WorldPhysicsSolidifier.EnsureBoxCollider(inst, new Vector3(0f, 0.38f, 0f), new Vector3(1.56f, 0.76f, 0.84f));
+            }
+
+            if (RiggedReverseFrontModels.Contains(modelName))
+            {
+                GameObject wrapper = new GameObject(modelName);
+                if (parent != null) wrapper.transform.SetParent(parent, false);
+                wrapper.transform.localPosition = localPos;
+                wrapper.transform.localRotation = localRot;
+                wrapper.transform.localScale = localScale ?? Vector3.one;
+
+                inst.name = modelName + "_Rig";
+                inst.transform.SetParent(wrapper.transform, false);
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                inst.transform.localScale = Vector3.one;
+                return wrapper;
             }
             return inst;
         }

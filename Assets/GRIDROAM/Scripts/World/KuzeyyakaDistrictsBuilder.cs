@@ -57,25 +57,25 @@ namespace OurWorld.World
 
         private static readonly DistrictZone[] DistrictZones =
         {
-            new DistrictZone { Id = "hamidiye",        TitleTr = "Hamidiye Mahallesi · Merkez",             TitleEn = "Hamidiye District · Center",           Center = new Vector3(   0f, 0f,    0f), Radius = 128f },
-            new DistrictZone { Id = "abdurrahmangazi", TitleTr = "Abdurrahmangazi Mah. · Kent Meydanı",     TitleEn = "Abdurrahmangazi · Sultanbeyli Square", Center = new Vector3( 180f, 0f,  195f), Radius =  64f },
-            new DistrictZone { Id = "mehmetakif",      TitleTr = "Mehmet Akif Mah. · M5 Sultanbeyli Metro", TitleEn = "Mehmet Akif · M5 Sultanbeyli Metro",   Center = new Vector3(  -6f, 0f,  285f), Radius =  66f },
-            new DistrictZone { Id = "hasanpasa",       TitleTr = "Hasanpaşa Mah. · Millet Parkı & Metro",   TitleEn = "Hasanpaşa · Millet Park & M5 Metro",   Center = new Vector3(-185f, 0f,  195f), Radius =  64f },
-            new DistrictZone { Id = "battalgazi",      TitleTr = "Battalgazi Mah. · Bosna Blv. & Pazar",    TitleEn = "Battalgazi · Bosna Blvd & Market",     Center = new Vector3(-185f, 0f, -185f), Radius =  64f },
-            new DistrictZone { Id = "mimarsinan",      TitleTr = "Mimar Sinan Mah. · Kültür Parkı",         TitleEn = "Mimar Sinan · Culture Park",           Center = new Vector3( -52f, 0f, -282f), Radius =  64f },
-            new DistrictZone { Id = "turgutreis",      TitleTr = "Turgut Reis Mah. · Tarihi Aydos Kalesi",  TitleEn = "Turgut Reis · Historic Aydos Castle",  Center = new Vector3( 238f, 0f, -138f), Radius =  68f },
-            new DistrictZone { Id = "aydos_seyir",     TitleTr = "Aydos Ormanı · Seyir Tepesi & Macera",    TitleEn = "Aydos Forest · Scenic Lookout",        Center = new Vector3( 376f, 0f,  362f), Radius =  80f },
-            new DistrictZone { Id = "sanayi_drift",    TitleTr = "Sultanbeyli Oto Sanayi & Drift Pisti",    TitleEn = "Sultanbeyli Auto Estate & Drift Track",Center = new Vector3(-384f, 0f,  384f), Radius =  86f },
-            new DistrictZone { Id = "pasakoy_marina",  TitleTr = "Paşaköy Sahil Kordonu & Marina Parkı",    TitleEn = "Paşaköy Waterfront & Marina Park",     Center = new Vector3(-386f, 0f, -380f), Radius =  84f },
-            new DistrictZone { Id = "yavuzselim_fuar", TitleTr = "Yavuz Selim · Fuar & Festival Meydanı",   TitleEn = "Yavuz Selim · Fair & Festival Plaza",  Center = new Vector3( 384f, 0f, -376f), Radius =  82f },
-            new DistrictZone { Id = "ist_bridge",      TitleTr = "İstanbul · 15 Temmuz Boğaz Köprüsü",      TitleEn = "Istanbul · Bosphorus Bridge",          Center = new Vector3(-660f, 0f,    0f), Radius =  96f },
-            new DistrictZone { Id = "ist_uskudar",     TitleTr = "Üsküdar Sahili · Kız Kulesi",             TitleEn = "Üsküdar Shore · Maiden's Tower",       Center = new Vector3(-550f, 0f, -170f), Radius =  84f },
-            new DistrictZone { Id = "ist_kadikoy",     TitleTr = "Kadıköy · Altıyol Boğa Meydanı",          TitleEn = "Kadıköy · Bull Square & Moda",         Center = new Vector3(-530f, 0f,  210f), Radius =  84f },
-            new DistrictZone { Id = "ist_galata",      TitleTr = "Beyoğlu · Galata Kulesi & İstiklal",      TitleEn = "Beyoğlu · Galata Tower & Istiklal",    Center = new Vector3(-855f, 0f,  195f), Radius =  92f },
-            new DistrictZone { Id = "ist_sultanahmet", TitleTr = "Tarihi Yarımada · Sultanahmet Meydanı",   TitleEn = "Historic Peninsula · Sultanahmet",     Center = new Vector3(-855f, 0f, -195f), Radius =  82f },
-            new DistrictZone { Id = "ist_moda",        TitleTr = "Kadıköy · Moda Sahili & Tarihi İskele",   TitleEn = "Kadıköy · Moda Waterfront & Pier",     Center = new Vector3(-552f, 0f,  280f), Radius =  74f },
-            new DistrictZone { Id = "ist_besiktas",    TitleTr = "Beşiktaş · Kartal Meydanı & Dolmabahçe",  TitleEn = "Beşiktaş · Eagle Square & Dolmabahçe", Center = new Vector3(-805f, 0f,  100f), Radius =  76f },
-            new DistrictZone { Id = "ist_kapalicarsi", TitleTr = "Tarihi Yarımada · Kapalıçarşı",           TitleEn = "Historic Peninsula · Grand Bazaar",    Center = new Vector3(-938f, 0f, -195f), Radius =  74f }
+            new DistrictZone { Id = "hamidiye",        TitleTr = "Çınarlı Mahallesi · Merkez",              TitleEn = "Çınarlı District · Center",            Center = new Vector3(   0f, 0f,    0f), Radius = 128f },
+            new DistrictZone { Id = "abdurrahmangazi", TitleTr = "Kuzeyyaka · Kent Meydanı",                TitleEn = "Kuzeyyaka · Civic Square",             Center = new Vector3( 180f, 0f,  195f), Radius =  64f },
+            new DistrictZone { Id = "mehmetakif",      TitleTr = "Kuzey Raylı · Merkez İstasyonu",          TitleEn = "North Rail · Central Station",         Center = new Vector3(  -6f, 0f,  285f), Radius =  66f },
+            new DistrictZone { Id = "hasanpasa",       TitleTr = "Zeytinlik Mah. · Millet Parkı & Raylı",   TitleEn = "Zeytinlik · Millet Park & Rail",       Center = new Vector3(-185f, 0f,  195f), Radius =  64f },
+            new DistrictZone { Id = "battalgazi",      TitleTr = "Taşköprü Mah. · Semt Pazarı",             TitleEn = "Taşköprü · Neighborhood Bazaar",       Center = new Vector3(-185f, 0f, -185f), Radius =  64f },
+            new DistrictZone { Id = "mimarsinan",      TitleTr = "Defne Mah. · Kültür Parkı",               TitleEn = "Defne · Culture Park",                 Center = new Vector3( -52f, 0f, -282f), Radius =  64f },
+            new DistrictZone { Id = "turgutreis",      TitleTr = "Çamtepe Vadisi · Tarihi Fener Kalesi",    TitleEn = "Çamtepe Valley · Historic Fener Fort", Center = new Vector3( 238f, 0f, -138f), Radius =  68f },
+            new DistrictZone { Id = "aydos_seyir",     TitleTr = "Çamtepe Korusu · Fener Seyir Tepesi",     TitleEn = "Çamtepe Woods · Fener Scenic Lookout", Center = new Vector3( 376f, 0f,  362f), Radius =  80f },
+            new DistrictZone { Id = "sanayi_drift",    TitleTr = "Kuzeyyaka Oto Sanayi & Drift Pisti",      TitleEn = "Kuzeyyaka Auto Estate & Drift Track",  Center = new Vector3(-384f, 0f,  384f), Radius =  86f },
+            new DistrictZone { Id = "pasakoy_marina",  TitleTr = "Mercan Koyu · Sahil Kordonu & Marina",    TitleEn = "Mercan Cove · Waterfront & Marina",    Center = new Vector3(-386f, 0f, -380f), Radius =  84f },
+            new DistrictZone { Id = "yavuzselim_fuar", TitleTr = "Güneydoğu Yaka · Fuar & Festival Meydanı",TitleEn = "Southeast Shore · Fair & Festival",    Center = new Vector3( 384f, 0f, -376f), Radius =  82f },
+            new DistrictZone { Id = "ist_bridge",      TitleTr = "Kuzeyyaka · Göksu Köprüsü",               TitleEn = "Kuzeyyaka · Göksu Bridge",             Center = new Vector3(-660f, 0f,    0f), Radius =  96f },
+            new DistrictZone { Id = "ist_uskudar",     TitleTr = "Sazlık Sahili · Fener Adacığı",           TitleEn = "Sazlık Shore · Lantern Islet",         Center = new Vector3(-550f, 0f, -170f), Radius =  84f },
+            new DistrictZone { Id = "ist_kadikoy",     TitleTr = "Yelkenli · Tunç Boğa Meydanı",            TitleEn = "Yelkenli · Bronze Bull Square",        Center = new Vector3(-530f, 0f,  210f), Radius =  84f },
+            new DistrictZone { Id = "ist_galata",      TitleTr = "Batı Yaka · Gözcü Kulesi & Çarşı",        TitleEn = "West Shore · Watchtower & Promenade",  Center = new Vector3(-855f, 0f,  195f), Radius =  92f },
+            new DistrictZone { Id = "ist_sultanahmet", TitleTr = "Batı Yaka · Eski Meydan",                 TitleEn = "West Shore · Old Historic Square",     Center = new Vector3(-855f, 0f, -195f), Radius =  82f },
+            new DistrictZone { Id = "ist_moda",        TitleTr = "Yelkenli · Kumsal Sahili & Tarihi İskele",TitleEn = "Yelkenli · Kumsal Waterfront & Pier",  Center = new Vector3(-552f, 0f,  280f), Radius =  74f },
+            new DistrictZone { Id = "ist_besiktas",    TitleTr = "Martı Limanı · Sahil Meydanı & Çarşı",    TitleEn = "Martı Harbor · Waterfront Square",     Center = new Vector3(-805f, 0f,  100f), Radius =  76f },
+            new DistrictZone { Id = "ist_kapalicarsi", TitleTr = "Batı Yaka · Tarihi Kemerli Çarşı",        TitleEn = "West Shore · Historic Arched Bazaar",  Center = new Vector3(-938f, 0f, -195f), Radius =  74f }
         };
 
         private const string PbrTexRoot = "OurWorldTheme/Textures/";

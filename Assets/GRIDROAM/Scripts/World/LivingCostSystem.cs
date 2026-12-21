@@ -68,6 +68,31 @@ namespace OurWorld.World
 
         public static int DailyCost() => EffectiveRent() + BaseBills + UpkeepPerAsset * AssetCount();
 
+        public void SyncManualClockJump(float newHour)
+        {
+            _lastHour = Mathf.Repeat(newHour, 24f);
+        }
+
+        public void AdvanceHoursWithBilling(float oldHour, float hoursAdded, float newHour)
+        {
+            SaveManager sm = SaveManager.Instance;
+            if (sm == null || sm.Data == null || hoursAdded <= 0f)
+            {
+                _lastHour = Mathf.Repeat(newHour, 24f);
+                return;
+            }
+
+            float total = oldHour + hoursAdded;
+            int crossedMidnights = Mathf.FloorToInt(total / 24f);
+            if (crossedMidnights > 0) sm.Data.gameDayCount += crossedMidnights;
+
+            bool crossedBill = crossedMidnights > 0
+                ? (oldHour < BillHour || newHour >= BillHour || hoursAdded >= 24f)
+                : (oldHour < BillHour && newHour >= BillHour);
+            _lastHour = Mathf.Repeat(newHour, 24f);
+            if (crossedBill) TryChargeDay(sm);
+        }
+
         private void Update()
         {
             DayNightCycle clock = DayNightCycle.Instance;
@@ -77,11 +102,10 @@ namespace OurWorld.World
             float h = clock.CurrentHour;
             if (_lastHour < 0f) { _lastHour = h; return; }
 
-            // new day: the clock wrapped past midnight (also catches sleeping through it)
-            if (h < _lastHour - 1f) sm.Data.gameDayCount++;
-            bool crossedBillHour = h < _lastHour - 1f
-                ? (_lastHour < BillHour || h >= BillHour)
-                : (_lastHour < BillHour && h >= BillHour);
+            // Natural midnight wrap only when evening/night clock rolls past 24:00 into early morning (never on backward menu presets)
+            bool naturalMidnightWrap = _lastHour >= 21f && h < 4f;
+            if (naturalMidnightWrap) sm.Data.gameDayCount++;
+            bool crossedBillHour = !naturalMidnightWrap && _lastHour < BillHour && h >= BillHour && (h - _lastHour) < 3f;
             _lastHour = h;
 
             if (crossedBillHour) TryChargeDay(sm);
@@ -115,6 +139,10 @@ namespace OurWorld.World
             sm.Save();
 
             GameFeelAudio.PlayUiClick();
+            float curH = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : BillHour;
+            bool isMorning = curH >= 5f && curH < 12.5f;
+            string greetTr = isMorning ? "Günaydın!" : "Günlük giderler:";
+            string greetEn = isMorning ? "Good morning!" : "Daily bills:";
             string rentPartTr = rent > 0 ? $"Kira {rent} ₺ + " : "Ev sahibi (0 ₺ kira) · ";
             string rentPartEn = rent > 0 ? $"Rent {rent} ₺ + " : "Homeowner (0 ₺ rent) · ";
             string upkeepTr = assets > 0 ? $" + bakım {UpkeepPerAsset * assets} ₺" : "";
@@ -123,8 +151,8 @@ namespace OurWorld.World
             string bankEn = (interest > 0 ? $" · Bank interest +{interest} ₺" : "") + (loanPaid > 0 ? $" · Loan installment −{loanPaid} ₺" : "");
 
             string msg = owed <= 0
-                ? (En ? $"🏠 Good morning! {rentPartEn}Bills {BaseBills} ₺{upkeepEn} paid (−{cost} ₺){bankEn}."
-                      : $"🏠 Günaydın! {rentPartTr}Faturalar {BaseBills} ₺{upkeepTr} ödendi (−{cost} ₺){bankTr}.")
+                ? (En ? $"🏠 {greetEn} {rentPartEn}Bills {BaseBills} ₺{upkeepEn} paid (−{cost} ₺){bankEn}."
+                      : $"🏠 {greetTr} {rentPartTr}Faturalar {BaseBills} ₺{upkeepTr} ödendi (−{cost} ₺){bankTr}.")
                 : (En ? $"🏠 Bills due: {cost} ₺ ({paid} ₺ paid, {d.livingCostDebt} ₺ owed){bankEn}."
                       : $"🏠 Faturalar: {cost} ₺ ({paid} ₺ ödendi, {d.livingCostDebt} ₺ borç kaldı){bankTr}.");
             PlayerModeController.Instance?.RaiseStatusMessage(msg);

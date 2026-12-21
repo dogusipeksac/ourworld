@@ -114,6 +114,14 @@ namespace OurWorld.Player
                     _interactConsumedFrame = Time.frameCount;
                     AutoGaragePanelController.EnsureInstance().Open(initialTab: 1);
                     break;
+
+                case InteractableKind.AtmTerminal:
+                {
+                    _interactConsumedFrame = Time.frameCount;
+                    AtmTerminalInteractable atm = _nearestInteractable.GetComponentInParent<AtmTerminalInteractable>();
+                    atm?.Use(this);
+                    break;
+                }
             }
         }
 
@@ -130,6 +138,24 @@ namespace OurWorld.Player
         {
             switch (target.Kind)
             {
+                case InteractableKind.FuelPump:
+                {
+                    SedanVehicleController refuelCar = playerSedan;
+                    if (refuelCar == null || (refuelCar.transform.position - target.transform.position).sqrMagnitude > 10f * 10f)
+                    {
+                        SedanVehicleController[] allCars = FindObjectsByType<SedanVehicleController>(FindObjectsInactive.Exclude);
+                        float bestSq = 10f * 10f;
+                        for (int i = 0; i < allCars.Length; i++)
+                        {
+                            if (allCars[i] == null) continue;
+                            float sq = (allCars[i].transform.position - target.transform.position).sqrMagnitude;
+                            if (sq < bestSq) { bestSq = sq; refuelCar = allCars[i]; }
+                        }
+                    }
+                    PlayerNeedsController.Instance?.TryRefuelVehicle(refuelCar);
+                    return true;
+                }
+
                 case InteractableKind.Bicycle:
                 case InteractableKind.Motorcycle:
                 {

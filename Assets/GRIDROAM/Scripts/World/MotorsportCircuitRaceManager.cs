@@ -1,0 +1,1453 @@
+using System;
+using System.Collections.Generic;
+using OurWorld.Core;
+using OurWorld.Input;
+using OurWorld.Player;
+using OurWorld.UI;
+using OurWorld.Vehicle;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.UI;
+
+namespace OurWorld.World
+{
+    /// <summary>
+    /// Full Closed-Circuit Motorsport Simulation for BOTH:
+    ///   - Kuzeyyaka GT Araba Yarış Pisti  (4 Cars on Grid: Player + 3 Racing-Line AI GT Bots)
+    ///   - Kuzeyyaka MotoGP Motor Pisti    (4 Superbikes on Grid: Player + 3 Leaning 3D AI MotoGP Riders)
+    /// Includes 3 League Tiers, 5-Red-Light F1/MotoGP Gantry Countdown + Perfect Launch Boost,
+    /// 12-Sector Sequential Lap Validation, Corner-Curvature Braking & Lateral Overtaking AI,
+    /// Live Slipstream ("Rüzgâr Tüneli") & Nitro/Aero-Tuck Boost, Off-Track Gravel Drag, 1-Tap Track Reset,
+    /// and Post-Race Podium Standings with persistent Best Lap & Career Win records.
+    /// </summary>
+    public sealed class MotorsportCircuitRaceManager : MonoBehaviour
+    {
+        public static MotorsportCircuitRaceManager Instance { get; private set; }
+
+        private enum RacePhase
+        {
+            Idle = 0,
+            Countdown = 1,
+            Racing = 2,
+            Podium = 3
+        }
+
+        private sealed class AiBotRacer
+        {
+            public string Name;
+            public Color LiveryColor;
+            public GameObject Root;
+            public Transform LeaningVisual;
+            public Transform FrontFork;
+            public readonly List<Transform> Wheels = new List<Transform>(4);
+            public Renderer BrakeLampRenderer;
+            public AudioSource EngineAudio;
+
+            public float TotalDistance;
+            public float CurrentSpeedMs;
+            public float BaseMaxSpeedMs;
+            public float PreferredLaneOffset;
+            public float CurrentLaneOffset;
+            public float WheelAngleDeg;
+            public float CurrentLeanDeg;
+            public int CompletedLaps;
+            public bool Finished;
+            public float FinishTimeSeconds;
+        }
+
+        private struct StandingEntry
+        {
+            public string Name;
+            public bool IsPlayer;
+            public float ProgressScore;
+            public bool Finished;
+            public float TimeSeconds;
+        }
+
+        private const int SectorCount = 12;
+
+        private readonly List<AiBotRacer> _bots = new List<AiBotRacer>(3);
+        private readonly StandingEntry[] _standings = new StandingEntry[4];
+        private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>(32);
+
+        private RacePhase _phase = RacePhase.Idle;
+        private MotorsportDiscipline _discipline;
+        private MotorsportTrackSpline _activeSpline;
+        private int _leagueTier; // 0 = Amateur, 1 = Pro, 2 = Championship
+        private int _targetLaps = 3;
+
+        // Countdown & Launch state
+        private float _countdownElapsed;
+        private int _lastLitRedLights = -1;
+        private float _goBannerTimer;
+
+        // Player race telemetry
+        private int _playerLap; // 0-based completed laps
+        private int _nextExpectedSector;
+        private float _playerLapInsideSplineDist;
+        private float _raceElapsed;
+        private float _currentLapStartTime;
+        private float _bestLapThisRace = float.MaxValue;
+        private float _lastLapSeconds;
+        private float _nitroCharge = 0.45f; // 0..1
+        private float _nitroBurnTimer;
+        private bool _isSlipstreaming;
+        private bool _isOffTrack;
+        private float _hudRefreshTimer;
+        private Rigidbody _playerCarRb;
+
+        // Materials for AI brake lights
+        private Material _brakeOffMat;
+        private Material _brakeOnMat;
+
+        // UI Elements
+        private GameObject _canvasGo;
+        private GameObject _menuModal;
+        private Text _menuTitleText;
+        private Text _menuRecordText;
+        private readonly Text[] _tierCardTitles = new Text[3];
+        private readonly Text[] _tierCardSubs = new Text[3];
+
+        private GameObject _hudRoot;
+        private Text _hudPosText;
+        private Text _hudLapText;
+        private Text _hudTimeText;
+        private Text _hudCenterBanner;
+        private Image _nitroFillImg;
+        private Text _nitroBtnLabel;
+        private Button _nitroBtn;
+
+        private GameObject _podiumModal;
+        private Text _podiumTitleText;
+        private Text _podiumRowsText;
+        private Text _podiumRewardText;
+
+        public bool IsRaceActive => _phase == RacePhase.Countdown || _phase == RacePhase.Racing;
+        public MotorsportDiscipline ActiveDiscipline => _discipline;
+        public int CurrentPlayerRank { get; private set; } = 1;
+        public int TargetLaps => _targetLaps;
+        public int CompletedPlayerLaps => _playerLap;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Instance = null;
+
+        public static MotorsportCircuitRaceManager EnsureInstance()
+        {
+            if (Instance == null)
+            {
+                GameObject go = new GameObject("OurWorld_MotorsportCircuitRaceManager");
+                DontDestroyOnLoad(go);
+                Instance = go.AddComponent<MotorsportCircuitRaceManager>();
+            }
+            return Instance;
+        }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+            InitSharedMaterials();
+        }
+
+        private void OnDestroy()
+        {
+            ClearBots();
+            for (int i = 0; i < _owned.Count; i++)
+            {
+                if (_owned[i] != null) Destroy(_owned[i]);
+            }
+            _owned.Clear();
+            if (Instance == this) Instance = null;
+        }
+
+        private void InitSharedMaterials()
+        {
+            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            _brakeOffMat = new Material(sh) { color = new Color(0.28f, 0.04f, 0.05f) };
+            if (_brakeOffMat.HasProperty("_BaseColor")) _brakeOffMat.SetColor("_BaseColor", _brakeOffMat.color);
+            _owned.Add(_brakeOffMat);
+
+            _brakeOnMat = new Material(sh) { color = new Color(1.0f, 0.12f, 0.12f) };
+            if (_brakeOnMat.HasProperty("_BaseColor")) _brakeOnMat.SetColor("_BaseColor", _brakeOnMat.color);
+            if (_brakeOnMat.HasProperty("_EmissionColor"))
+            {
+                _brakeOnMat.EnableKeyword("_EMISSION");
+                _brakeOnMat.SetColor("_EmissionColor", new Color(2.4f, 0.18f, 0.14f));
+            }
+            _owned.Add(_brakeOnMat);
+        }
+
+        // =====================================================================
+        // PUBLIC ENTRY POINTS
+        // =====================================================================
+        public void OpenTrackMenu(MotorsportDiscipline discipline)
+        {
+            if (MainMenuController.IsMenuActive) return;
+            if (IsRaceActive) return;
+
+            EnsureUiBuilt();
+            _discipline = discipline;
+            RefreshMenuTexts();
+            _menuModal.SetActive(true);
+            PlayerModeController.Instance?.SetModalLock(this, true);
+            GameFeelAudio.PlayUiClick();
+        }
+
+        public void CloseTrackMenu()
+        {
+            if (_menuModal != null) _menuModal.SetActive(false);
+            if (_phase == RacePhase.Idle)
+            {
+                PlayerModeController.Instance?.SetModalLock(this, false);
+            }
+            GameFeelAudio.PlayUiClick();
+        }
+
+        public bool StartRace(MotorsportDiscipline discipline, int leagueTier)
+        {
+            KuzeyyakaMotorsportCircuitsBuilder builder = KuzeyyakaMotorsportCircuitsBuilder.Instance;
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (builder == null || mode == null) return false;
+
+            MotorsportTrackSpline spline = discipline == MotorsportDiscipline.CarGtCircuit
+                ? builder.CarSpline
+                : builder.MotoSpline;
+            if (spline == null) return false;
+
+            leagueTier = Mathf.Clamp(leagueTier, 0, 2);
+            int entryFee = GetEntryFee(leagueTier);
+            if (entryFee > 0 && SaveManager.Instance != null && !SaveManager.Instance.TrySpend(entryFee))
+            {
+                bool en = LocalizationService.IsEnglish;
+                mode.RaiseStatusMessage(en
+                    ? $"Need {entryFee} ₺ entry fee for this league!"
+                    : $"Bu klasman için {entryFee} ₺ katılım ücreti gerekiyor!");
+                return false;
+            }
+
+            EnsureUiBuilt();
+            if (_menuModal != null) _menuModal.SetActive(false);
+            if (_podiumModal != null) _podiumModal.SetActive(false);
+            mode.SetModalLock(this, false);
+
+            // Clear any wanted stars so police never interrupt closed-circuit motorsport!
+            PoliceWantedSystem.Instance?.ClearWantedQuietly();
+
+            _discipline = discipline;
+            _activeSpline = spline;
+            _leagueTier = leagueTier;
+            _targetLaps = leagueTier == 2 ? 4 : 3;
+            _playerLap = 0;
+            _nextExpectedSector = 1;
+            _raceElapsed = 0f;
+            _currentLapStartTime = 0f;
+            _bestLapThisRace = float.MaxValue;
+            _lastLapSeconds = 0f;
+            _nitroCharge = 0.50f;
+            _nitroBurnTimer = 0f;
+            _isSlipstreaming = false;
+            _isOffTrack = false;
+            _countdownElapsed = 0f;
+            _lastLitRedLights = -1;
+            _goBannerTimer = 0f;
+            CurrentPlayerRank = 4;
+
+            // Stage 3 AI Bot Racers on Grid Slots P1, P2, P3
+            SpawnBotsOnGrid(discipline, spline, leagueTier);
+
+            // Stage Player on Grid Slot P4 (car or superbike automatically ready!)
+            spline.GetStartingGridSlot(3, out Vector3 p4Pos, out Quaternion p4Rot);
+            _playerLapInsideSplineDist = 0f;
+
+            if (discipline == MotorsportDiscipline.CarGtCircuit)
+            {
+                if (SaveManager.Instance != null && !SaveManager.Instance.Data.hasVehicleKeys)
+                {
+                    SaveManager.Instance.SetVehicleKeysUnlocked(true);
+                }
+                SedanVehicleController sedan = mode.CurrentVehicle != null ? mode.CurrentVehicle : mode.PlayerSedan;
+                if (sedan == null) return false;
+
+                sedan.RepairVehicleCareVisuals();
+                if (sedan.Fuel < 0.75f) sedan.SetFuel(1.0f);
+                sedan.TeleportAndReset(p4Pos + Vector3.up * 0.16f, p4Rot);
+                if (!mode.IsDriving || mode.CurrentVehicle != sedan)
+                {
+                    mode.ForceVehicleMode(snapCamera: true);
+                }
+                sedan.SetInputLocked(true);
+                _playerCarRb = sedan.GetComponent<Rigidbody>();
+            }
+            else
+            {
+                BicycleController raceBike = (mode.CurrentMode == ControlMode.Cycling && mode.CurrentBicycle != null && mode.CurrentBicycle.IsMotorcycle)
+                    ? mode.CurrentBicycle
+                    : builder.TrackRaceMotorcycle;
+                if (raceBike == null) return false;
+
+                float superbikeCap = leagueTier == 2 ? 128f : (leagueTier == 1 ? 116f : 106f);
+                raceBike.SetTrackSuperbikeMode(true, superbikeCap);
+                raceBike.HoldStartGridLock = true;
+                mode.ForceMountBicycle(raceBike, p4Pos, p4Rot);
+                _playerCarRb = null;
+            }
+
+            _phase = RacePhase.Countdown;
+            builder.SetStartingGantryLights(discipline, 0, allGreen: false);
+            _hudRoot.SetActive(true);
+            UpdateHudImmediate();
+            return true;
+        }
+
+        public void AbortRaceAndReturnToPaddock(bool showToast = true)
+        {
+            KuzeyyakaMotorsportCircuitsBuilder builder = KuzeyyakaMotorsportCircuitsBuilder.Instance;
+            if (builder != null)
+            {
+                builder.SetStartingGantryLights(_discipline, 0, allGreen: false);
+            }
+
+            ReleasePlayerLocksAndResetPaddock(returnToPaddockFoot: false);
+            ClearBots();
+
+            _phase = RacePhase.Idle;
+            if (_hudRoot != null) _hudRoot.SetActive(false);
+            if (_podiumModal != null) _podiumModal.SetActive(false);
+            PlayerModeController.Instance?.SetModalLock(this, false);
+
+            if (showToast)
+            {
+                bool en = LocalizationService.IsEnglish;
+                PlayerModeController.Instance?.RaiseStatusMessage(en ? "Exited circuit race." : "Pist yarışından çıkıldı.");
+            }
+        }
+
+        // =====================================================================
+        // UPDATE LOOP: COUNTDOWN -> LIVE WHEEL-TO-WHEEL RACING -> PODIUM
+        // =====================================================================
+        private void Update()
+        {
+            if (MainMenuController.IsMenuActive)
+            {
+                if (_hudRoot != null && _hudRoot.activeSelf) _hudRoot.SetActive(false);
+                return;
+            }
+
+            if (_phase == RacePhase.Idle || _phase == RacePhase.Podium)
+            {
+                Keyboard kb = Keyboard.current;
+                if (kb != null && kb.escapeKey.wasPressedThisFrame)
+                {
+                    if (_menuModal != null && _menuModal.activeSelf) CloseTrackMenu();
+                    else if (_podiumModal != null && _podiumModal.activeSelf) ClosePodiumToPaddock();
+                }
+                return;
+            }
+
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+
+            if (_phase == RacePhase.Countdown)
+            {
+                UpdateCountdown(dt);
+                return;
+            }
+
+            if (_phase == RacePhase.Racing)
+            {
+                UpdateActiveRace(dt);
+            }
+        }
+
+        private void UpdateCountdown(float dt)
+        {
+            _countdownElapsed += dt;
+            // 5 red lights illuminate at 0.55s intervals (0.55, 1.10, 1.65, 2.20, 2.75), LIGHTS OUT at 3.45s!
+            int litCount = Mathf.Clamp(Mathf.FloorToInt(_countdownElapsed / 0.55f), 0, 5);
+            if (litCount != _lastLitRedLights)
+            {
+                _lastLitRedLights = litCount;
+                KuzeyyakaMotorsportCircuitsBuilder.Instance?.SetStartingGantryLights(_discipline, litCount, allGreen: false);
+                if (litCount > 0) GameFeelAudio.PlayUiClick();
+            }
+
+            if (_hudCenterBanner != null)
+            {
+                bool en = LocalizationService.IsEnglish;
+                string dots = new string('●', litCount) + new string('○', 5 - litCount);
+                _hudCenterBanner.color = new Color(1.0f, 0.26f, 0.26f, 1f);
+                _hudCenterBanner.text = en
+                    ? $"{dots}\nHOLD THROTTLE FOR LAUNCH!"
+                    : $"{dots}\nKALKIŞ İÇİN GAZA BASILI TUT!";
+            }
+
+            if (_countdownElapsed >= 3.40f)
+            {
+                // LIGHTS OUT AND AWAY WE GO!
+                KuzeyyakaMotorsportCircuitsBuilder.Instance?.SetStartingGantryLights(_discipline, 0, allGreen: true);
+                GameFeelAudio.PlayMilestoneFanfare();
+
+                PlayerModeController mode = PlayerModeController.Instance;
+                float launchThrottle = InputHub.Instance != null ? InputHub.Instance.DriveThrottle : 0f;
+                bool perfectLaunch = launchThrottle >= 0.25f;
+
+                if (_discipline == MotorsportDiscipline.CarGtCircuit)
+                {
+                    if (mode != null && mode.CurrentVehicle != null)
+                    {
+                        mode.CurrentVehicle.SetInputLocked(false);
+                        if (perfectLaunch && _playerCarRb != null)
+                        {
+                            _playerCarRb.linearVelocity = mode.CurrentVehicle.transform.forward * 10.5f;
+                        }
+                    }
+                }
+                else
+                {
+                    if (mode != null && mode.CurrentBicycle != null)
+                    {
+                        mode.CurrentBicycle.HoldStartGridLock = false;
+                        if (perfectLaunch)
+                        {
+                            mode.CurrentBicycle.ApplyRaceSpeedBoost(28f, mode.CurrentBicycle.MaxSpeedKmh);
+                        }
+                    }
+                }
+
+                bool en = LocalizationService.IsEnglish;
+                _goBannerTimer = 2.0f;
+                if (_hudCenterBanner != null)
+                {
+                    _hudCenterBanner.color = perfectLaunch ? OurWorldUiKit.AccentGold : new Color(0.24f, 0.98f, 0.52f, 1f);
+                    _hudCenterBanner.text = perfectLaunch
+                        ? (en ? "🚀 PERFECT LAUNCH! GO!!" : "🚀 MÜKEMMEL KALKIŞ! YARIŞ BAŞLADI!")
+                        : (en ? "🟢 GREEN FLAG — GO!!" : "🟢 YARIŞ BAŞLADI!");
+                }
+
+                _phase = RacePhase.Racing;
+                _raceElapsed = 0f;
+                _currentLapStartTime = 0f;
+            }
+        }
+
+        private void UpdateActiveRace(float dt)
+        {
+            _raceElapsed += dt;
+            if (_goBannerTimer > 0f) _goBannerTimer -= dt;
+
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode == null || _activeSpline == null)
+            {
+                AbortRaceAndReturnToPaddock(false);
+                return;
+            }
+
+            // If player accidentally exited their race car/motorcycle mid-race, keep HUD alive or let them re-seat via Reset
+            Vector3 playerPos = mode.ActiveWorldPosition;
+            Vector3 playerFwd = mode.IsDriving && mode.CurrentVehicle != null
+                ? mode.CurrentVehicle.transform.forward
+                : (mode.CurrentMode == ControlMode.Cycling && mode.CurrentBicycle != null
+                    ? mode.CurrentBicycle.transform.forward
+                    : mode.transform.forward);
+
+            float splineDist = _activeSpline.ProjectClosestDistance(playerPos, out float lateralOffset, out Vector3 trackFwd);
+            _playerLapInsideSplineDist = splineDist;
+
+            // Off-track gravel runoff drag if cutting outside rumble kerbs
+            _isOffTrack = Mathf.Abs(lateralOffset) > (_activeSpline.HalfWidth + 1.35f);
+            if (_discipline == MotorsportDiscipline.MotoGpCircuit && mode.CurrentBicycle != null)
+            {
+                mode.CurrentBicycle.SetOffTrackDrag(_isOffTrack ? 0.64f : 1f);
+            }
+            else if (_discipline == MotorsportDiscipline.CarGtCircuit && _isOffTrack && _playerCarRb != null)
+            {
+                if (_playerCarRb.linearVelocity.sqrMagnitude > 10f * 10f)
+                {
+                    _playerCarRb.AddForce(-_playerCarRb.linearVelocity * 1.65f, ForceMode.Acceleration);
+                }
+            }
+
+            // Sequential 12-Sector Lap Progress Check (prevents shortcuts or reversing across Start/Finish!)
+            int currentSector = Mathf.Clamp(Mathf.FloorToInt((splineDist / _activeSpline.TotalLength) * SectorCount), 0, SectorCount - 1);
+            if (currentSector == _nextExpectedSector || currentSector == (_nextExpectedSector + 1) % SectorCount)
+            {
+                int prevExpected = _nextExpectedSector;
+                _nextExpectedSector = (currentSector + 1) % SectorCount;
+
+                // Crossed Start/Finish (Sector 0) after completing final sector!
+                if (currentSector == 0 && prevExpected == 0)
+                {
+                    _playerLap++;
+                    _lastLapSeconds = _raceElapsed - _currentLapStartTime;
+                    _currentLapStartTime = _raceElapsed;
+                    if (_lastLapSeconds > 6f && _lastLapSeconds < _bestLapThisRace)
+                    {
+                        _bestLapThisRace = _lastLapSeconds;
+                    }
+
+                    GameFeelAudio.PlayCoinChime();
+                    if (_playerLap >= _targetLaps)
+                    {
+                        CompleteRaceForPlayer();
+                        return;
+                    }
+
+                    bool en = LocalizationService.IsEnglish;
+                    _goBannerTimer = 2.2f;
+                    if (_hudCenterBanner != null)
+                    {
+                        _hudCenterBanner.color = OurWorldUiKit.AccentTeal;
+                        _hudCenterBanner.text = _playerLap == _targetLaps - 1
+                            ? (en ? $"🏁 FINAL LAP! ({_lastLapSeconds:0.00}s)" : $"🏁 SON TUR! (Tur: {_lastLapSeconds:0.00} sn)")
+                            : (en ? $"LAP {_playerLap + 1}/{_targetLaps} ({_lastLapSeconds:0.00}s)" : $"TUR {_playerLap + 1}/{_targetLaps} ({_lastLapSeconds:0.00} sn)");
+                    }
+                }
+            }
+
+            // Update 3 AI Bot Racers + Check Slipstream Drafting behind any bot
+            UpdateBotsAndSlipstream(dt, playerPos, playerFwd);
+
+            // Keyboard Nitro shortcut (LeftShift or N) + Active Nitro Burn Physics
+            Keyboard kb = Keyboard.current;
+            if (kb != null && (kb.leftShiftKey.wasPressedThisFrame || kb.nKey.wasPressedThisFrame))
+            {
+                TriggerNitroBoost();
+            }
+            if (kb != null && kb.rKey.wasPressedThisFrame)
+            {
+                ResetPlayerOntoTrack();
+            }
+
+            if (_nitroBurnTimer > 0f)
+            {
+                _nitroBurnTimer -= dt;
+                if (_discipline == MotorsportDiscipline.CarGtCircuit && mode.IsDriving && mode.CurrentVehicle != null && _playerCarRb != null)
+                {
+                    if (mode.CurrentVehicle.SpeedKmh < 138f)
+                    {
+                        _playerCarRb.AddForce(mode.CurrentVehicle.transform.forward * 14.5f, ForceMode.Acceleration);
+                    }
+                }
+                else if (_discipline == MotorsportDiscipline.MotoGpCircuit && mode.CurrentBicycle != null)
+                {
+                    mode.CurrentBicycle.ApplyRaceSpeedBoost(24f * dt, mode.CurrentBicycle.MaxSpeedKmh + 16f);
+                }
+            }
+            else
+            {
+                // Passive slow trickle + slipstream / clean cornering charge
+                float passiveRate = _isSlipstreaming ? 0.24f : (!_isOffTrack ? 0.045f : 0f);
+                _nitroCharge = Mathf.Clamp01(_nitroCharge + passiveRate * dt);
+            }
+
+            // Wrong-way indicator check
+            bool wrongWay = Vector3.Dot(playerFwd, trackFwd) < -0.45f;
+            if (_goBannerTimer <= 0f && _hudCenterBanner != null)
+            {
+                bool en = LocalizationService.IsEnglish;
+                if (wrongWay)
+                {
+                    _hudCenterBanner.color = new Color(1f, 0.28f, 0.28f, 1f);
+                    _hudCenterBanner.text = en ? "⚠ WRONG WAY!" : "⚠ TERS YÖN!";
+                }
+                else if (_isOffTrack)
+                {
+                    _hudCenterBanner.color = new Color(1f, 0.72f, 0.22f, 1f);
+                    _hudCenterBanner.text = en ? "⚠ OFF TRACK — GRAVEL DRAG" : "⚠ PİST DIŞI — ÇAKIL YAVAŞLATMASI";
+                }
+                else if (_isSlipstreaming)
+                {
+                    _hudCenterBanner.color = OurWorldUiKit.AccentTeal;
+                    _hudCenterBanner.text = en ? "💨 SLIPSTREAM (+NITRO)" : "💨 RÜZGÂR TÜNELİ (+NİTRO DOLUYOR)";
+                }
+                else
+                {
+                    _hudCenterBanner.text = string.Empty;
+                }
+            }
+
+            ComputeLiveStandings();
+
+            _hudRefreshTimer -= dt;
+            if (_hudRefreshTimer <= 0f)
+            {
+                _hudRefreshTimer = 0.10f;
+                UpdateHudImmediate();
+            }
+        }
+
+        // =====================================================================
+        // SMART AI BOT RACERS (CAR GT & LEANING MOTOGP RIDERS)
+        // =====================================================================
+        private void SpawnBotsOnGrid(MotorsportDiscipline discipline, MotorsportTrackSpline spline, int tier)
+        {
+            ClearBots();
+            KuzeyyakaMotorsportCircuitsBuilder builder = KuzeyyakaMotorsportCircuitsBuilder.Instance;
+            ProceduralHumanoid template = PlayerModeController.Instance?.FootController?.Humanoid;
+
+            string[] carNames = { "Rüzgâr Berk", "Asfalt Kaan", "Turbo Selin" };
+            string[] motoNames = { "Apex Emre", "Viraj Denizhan", "Şimşek Ece" };
+            Color[] liveries =
+            {
+                new Color(0.14f, 0.78f, 0.96f), // Electric Cyan
+                new Color(0.98f, 0.68f, 0.12f), // Sunburst Gold
+                new Color(0.72f, 0.24f, 0.94f)  // Ultraviolet Racing
+            };
+
+            // Tuned competitive speeds per tier so races stay neck-and-neck and thrilling!
+            float baseSpeedMs = discipline == MotorsportDiscipline.CarGtCircuit
+                ? (tier == 2 ? 24.5f : (tier == 1 ? 21.2f : 18.2f))
+                : (tier == 2 ? 27.2f : (tier == 1 ? 23.8f : 20.6f));
+
+            AudioClip sharedMotoClip = (discipline == MotorsportDiscipline.MotoGpCircuit && builder != null)
+                ? builder.CreateSuperbikeEngineClip()
+                : null;
+
+            for (int i = 0; i < 3; i++)
+            {
+                spline.GetStartingGridSlot(i, out Vector3 slotPos, out Quaternion slotRot);
+                float startDist = spline.TotalLength - (6.2f + i * 4.8f);
+
+                GameObject root = new GameObject($"MotorsportBot_{i}_{discipline}");
+                root.transform.SetParent(transform, false);
+                root.transform.SetPositionAndRotation(slotPos, slotRot);
+
+                AiBotRacer bot = new AiBotRacer
+                {
+                    Name = discipline == MotorsportDiscipline.CarGtCircuit ? carNames[i] : motoNames[i],
+                    LiveryColor = liveries[i],
+                    Root = root,
+                    TotalDistance = startDist - spline.TotalLength, // Negative distance behind Start line -> Lap 0 begins at 0m!
+                    CurrentSpeedMs = 0f,
+                    BaseMaxSpeedMs = baseSpeedMs * (1.03f - i * 0.035f),
+                    PreferredLaneOffset = (i - 1) * (spline.HalfWidth * 0.34f),
+                    CurrentLaneOffset = ((i % 2 == 0) ? -1f : 1f) * (spline.HalfWidth * 0.36f)
+                };
+
+                if (discipline == MotorsportDiscipline.CarGtCircuit)
+                {
+                    BuildCarBotVisual(bot);
+                }
+                else
+                {
+                    BuildMotoBotVisual(bot, template, sharedMotoClip);
+                }
+
+                _bots.Add(bot);
+            }
+        }
+
+        private void BuildCarBotVisual(AiBotRacer bot)
+        {
+            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Material bodyMat = new Material(sh) { color = bot.LiveryColor };
+            if (bodyMat.HasProperty("_BaseColor")) bodyMat.SetColor("_BaseColor", bot.LiveryColor);
+            if (bodyMat.HasProperty("_Smoothness")) bodyMat.SetFloat("_Smoothness", 0.88f);
+            if (bodyMat.HasProperty("_Metallic")) bodyMat.SetFloat("_Metallic", 0.44f);
+            _owned.Add(bodyMat);
+
+            GameObject visual = new GameObject("BotCarVisual");
+            visual.transform.SetParent(bot.Root.transform, false);
+            bot.LeaningVisual = visual.transform;
+
+            GameObject fbx = OurWorldModelLibrary.InstantiateModel("OW_CustomerCar", visual.transform, Vector3.zero, Quaternion.identity, new Vector3(1.04f, 0.94f, 1.04f), removeColliders: true);
+            if (fbx != null)
+            {
+                KuzeyyakaMotorsportCircuitsBuilder.TintCarBodyRenderers(fbx, bodyMat);
+                Transform[] all = fbx.GetComponentsInChildren<Transform>(true);
+                for (int t = 0; t < all.Length; t++)
+                {
+                    string tn = all[t].name;
+                    if (tn.IndexOf("Wheel", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        bot.Wheels.Add(all[t]);
+                    }
+                }
+            }
+
+            // Rear glowing brake-light bar so players see bots braking into hairpins!
+            GameObject brakeBar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            brakeBar.name = "BotBrakeLamp";
+            brakeBar.transform.SetParent(visual.transform, false);
+            brakeBar.transform.localPosition = new Vector3(0f, 0.72f, -2.06f);
+            brakeBar.transform.localScale = new Vector3(1.24f, 0.10f, 0.08f);
+            Collider c = brakeBar.GetComponent<Collider>();
+            if (c != null) Destroy(c);
+            bot.BrakeLampRenderer = brakeBar.GetComponent<Renderer>();
+            bot.BrakeLampRenderer.sharedMaterial = _brakeOffMat;
+            bot.BrakeLampRenderer.shadowCastingMode = ShadowCastingMode.Off;
+
+            // Physical bumper collider so wheel-to-wheel rubbing feels tangible
+            BoxCollider bc = bot.Root.AddComponent<BoxCollider>();
+            bc.center = new Vector3(0f, 0.68f, 0f);
+            bc.size = new Vector3(1.78f, 1.15f, 4.10f);
+            Rigidbody rb = bot.Root.AddComponent<Rigidbody>();
+            rb.isKinematic = true;
+        }
+
+        private void BuildMotoBotVisual(AiBotRacer bot, ProceduralHumanoid template, AudioClip engineClip)
+        {
+            GameObject leanRoot = new GameObject("BotMotoLeaningFrame");
+            leanRoot.transform.SetParent(bot.Root.transform, false);
+            bot.LeaningVisual = leanRoot.transform;
+
+            GameObject motoFbx = OurWorldModelLibrary.InstantiateModel("OW_Motorcycle", leanRoot.transform, Vector3.zero, Quaternion.identity, Vector3.one, removeColliders: true);
+            if (motoFbx != null)
+            {
+                OurWorldModelLibrary.TintMaterialByKeyword(motoFbx, "BikePaint", bot.LiveryColor);
+                bot.FrontFork = OurWorldModelLibrary.FindPart(motoFbx.transform, "Fork");
+                Transform fw = OurWorldModelLibrary.FindPart(motoFbx.transform, "Wheel_Front");
+                Transform rw = OurWorldModelLibrary.FindPart(motoFbx.transform, "Wheel_Rear");
+                if (fw != null) bot.Wheels.Add(fw);
+                if (rw != null) bot.Wheels.Add(rw);
+            }
+
+            // Seated 3D MotoGP Rider leaning in racing tuck right on the saddle!
+            if (template != null)
+            {
+                GameObject riderHost = new GameObject("MotoGpRider");
+                riderHost.transform.SetParent(leanRoot.transform, false);
+                riderHost.transform.localPosition = new Vector3(0f, 0.34f, -0.18f);
+                riderHost.transform.localRotation = Quaternion.Euler(22f, 0f, 0f);
+
+                ProceduralHumanoid rider = RealisticCharacterFactory.BuildCharacter(
+                    riderHost.transform,
+                    CharacterArchetype.SportyYouth,
+                    template,
+                    bot.LiveryColor,
+                    new Color(0.10f, 0.12f, 0.16f),
+                    RealisticCharacterFactory.DiverseHairPalette[0],
+                    RealisticCharacterFactory.DiverseSkinPalette[1],
+                    height: 1.74f,
+                    leatherCoat: true);
+                if (rider != null)
+                {
+                    rider.transform.localPosition = Vector3.zero;
+                    rider.transform.localRotation = Quaternion.identity;
+                    rider.SetSitting(true, driving: false);
+                    Collider[] cols = rider.GetComponentsInChildren<Collider>(true);
+                    for (int i = 0; i < cols.Length; i++) Destroy(cols[i]);
+                }
+            }
+
+            if (engineClip != null)
+            {
+                AudioSource src = bot.Root.AddComponent<AudioSource>();
+                src.clip = engineClip;
+                src.loop = true;
+                src.spatialBlend = 0.88f;
+                src.minDistance = 2.0f;
+                src.maxDistance = 28f;
+                src.volume = 0.18f;
+                src.Play();
+                bot.EngineAudio = src;
+            }
+        }
+
+        private void UpdateBotsAndSlipstream(float dt, Vector3 playerPos, Vector3 playerFwd)
+        {
+            _isSlipstreaming = false;
+            float playerTotalProgress = _playerLap * _activeSpline.TotalLength + _playerLapInsideSplineDist;
+
+            for (int i = 0; i < _bots.Count; i++)
+            {
+                AiBotRacer bot = _bots[i];
+                if (bot == null || bot.Root == null) continue;
+
+                // Look ahead 14m along the spline to brake realistically BEFORE entering tight hairpins!
+                float lookAheadDist = bot.TotalDistance + 14.5f;
+                _activeSpline.EvaluateAtDistance(lookAheadDist, out _, out _, out _, out float upcomingCurvature);
+                _activeSpline.EvaluateAtDistance(bot.TotalDistance, out _, out Vector3 curFwd, out _, out float curCurvature);
+
+                float peakCurv = Mathf.Max(curCurvature, upcomingCurvature * 1.15f);
+                // Corner speed limit drops smoothly in tight hairpins (~0.045+ curvature)
+                float cornerFactor = Mathf.Clamp(1.0f - peakCurv * 8.2f, 0.46f, 1.0f);
+
+                // Subtle competitive rubber-banding so races stay exciting without unfair teleporting
+                float gapToPlayer = bot.TotalDistance - playerTotalProgress;
+                float paceAdjust = 1.0f;
+                if (gapToPlayer > 55f) paceAdjust = 0.91f;
+                else if (gapToPlayer < -48f) paceAdjust = 1.09f;
+
+                float targetSpeed = (bot.Finished ? bot.BaseMaxSpeedMs * 0.55f : bot.BaseMaxSpeedMs * cornerFactor * paceAdjust);
+                bool braking = targetSpeed < bot.CurrentSpeedMs - 1.2f;
+                float accel = braking ? 18.5f : (_discipline == MotorsportDiscipline.MotoGpCircuit ? 12.2f : 9.8f);
+                bot.CurrentSpeedMs = Mathf.MoveTowards(bot.CurrentSpeedMs, targetSpeed, accel * dt);
+
+                bot.TotalDistance += bot.CurrentSpeedMs * dt;
+                int newLaps = bot.TotalDistance >= 0f ? Mathf.FloorToInt(bot.TotalDistance / _activeSpline.TotalLength) : 0;
+                if (!bot.Finished && newLaps >= _targetLaps)
+                {
+                    bot.CompletedLaps = _targetLaps;
+                    bot.Finished = true;
+                    bot.FinishTimeSeconds = _raceElapsed;
+                }
+                else
+                {
+                    bot.CompletedLaps = newLaps;
+                }
+
+                // Lateral overtake avoidance around player & other bots
+                float desiredLane = bot.PreferredLaneOffset;
+                Vector3 toPlayer = playerPos - bot.Root.transform.position;
+                toPlayer.y = 0f;
+                if (toPlayer.sqrMagnitude < 12f * 12f)
+                {
+                    _activeSpline.ProjectClosestDistance(playerPos, out float playerLat, out _);
+                    if (Mathf.Abs(playerLat - desiredLane) < 2.5f)
+                    {
+                        desiredLane = playerLat >= 0f ? -_activeSpline.HalfWidth * 0.48f : _activeSpline.HalfWidth * 0.48f;
+                    }
+                }
+                bot.CurrentLaneOffset = Mathf.MoveTowards(bot.CurrentLaneOffset, desiredLane, 3.6f * dt);
+
+                _activeSpline.EvaluateAtDistance(bot.TotalDistance, out Vector3 sPos, out Vector3 sFwd, out Vector3 sRight, out _);
+                Vector3 prevFwd = bot.Root.transform.forward;
+                Vector3 nextPos = sPos + sRight * bot.CurrentLaneOffset + Vector3.up * 0.08f;
+                Quaternion nextRot = Quaternion.Slerp(bot.Root.transform.rotation, Quaternion.LookRotation(sFwd, Vector3.up), 1f - Mathf.Exp(-12f * dt));
+                bot.Root.transform.SetPositionAndRotation(nextPos, nextRot);
+
+                // Wheel spin + brake lights / MotoGP 36° corner lean!
+                bot.WheelAngleDeg = Mathf.Repeat(bot.WheelAngleDeg + (bot.CurrentSpeedMs * dt / 0.35f) * Mathf.Rad2Deg, 360f);
+                for (int w = 0; w < bot.Wheels.Count; w++)
+                {
+                    if (bot.Wheels[w] != null) bot.Wheels[w].localRotation = Quaternion.Euler(bot.WheelAngleDeg, 0f, 0f);
+                }
+
+                if (bot.BrakeLampRenderer != null)
+                {
+                    bot.BrakeLampRenderer.sharedMaterial = braking ? _brakeOnMat : _brakeOffMat;
+                }
+
+                if (_discipline == MotorsportDiscipline.MotoGpCircuit && bot.LeaningVisual != null)
+                {
+                    float signedTurnRate = Vector3.SignedAngle(prevFwd, bot.Root.transform.forward, Vector3.up) / Mathf.Max(0.005f, dt);
+                    float targetLean = Mathf.Clamp(-signedTurnRate * 0.46f, -36f, 36f);
+                    bot.CurrentLeanDeg = Mathf.Lerp(bot.CurrentLeanDeg, targetLean, 1f - Mathf.Exp(-9f * dt));
+                    bot.LeaningVisual.localRotation = Quaternion.Euler(braking ? 3.2f : -1.4f, 0f, bot.CurrentLeanDeg);
+                    if (bot.EngineAudio != null)
+                    {
+                        bot.EngineAudio.pitch = Mathf.Lerp(0.85f, 2.20f, Mathf.Clamp01(bot.CurrentSpeedMs / Mathf.Max(1f, bot.BaseMaxSpeedMs)));
+                    }
+                }
+                else if (bot.LeaningVisual != null)
+                {
+                    float signedTurnRate = Vector3.SignedAngle(prevFwd, bot.Root.transform.forward, Vector3.up) / Mathf.Max(0.005f, dt);
+                    float bodyRoll = Mathf.Clamp(signedTurnRate * 0.045f, -3.2f, 3.2f);
+                    bot.LeaningVisual.localRotation = Quaternion.Euler(braking ? 1.6f : -0.8f, 0f, bodyRoll);
+                }
+
+                // Check if Player is drafting in this bot's Slipstream cone (2.5m..15m directly behind!)
+                Vector3 botToPlayer = playerPos - nextPos;
+                botToPlayer.y = 0f;
+                float dist = botToPlayer.magnitude;
+                if (dist >= 2.4f && dist <= 15.5f)
+                {
+                    float behindDot = Vector3.Dot(botToPlayer / dist, -sFwd);
+                    float alignDot = Vector3.Dot(playerFwd, sFwd);
+                    if (behindDot >= 0.86f && alignDot >= 0.82f)
+                    {
+                        _isSlipstreaming = true;
+                    }
+                }
+            }
+        }
+
+        private void TriggerNitroBoost()
+        {
+            if (_phase != RacePhase.Racing || _nitroCharge < 0.30f || _nitroBurnTimer > 0.1f) return;
+            _nitroBurnTimer = Mathf.Lerp(1.2f, 2.6f, _nitroCharge);
+            _nitroCharge = 0f;
+            GameFeelAudio.PlayUiClick();
+
+            PlayerModeController pm = PlayerModeController.Instance;
+            if (pm != null)
+            {
+                GameFeelAudio.SpawnBurst(pm.ActiveWorldPosition + Vector3.up * 0.6f, OurWorldUiKit.AccentTeal, count: 14, spread: 0.7f);
+            }
+        }
+
+        private void ResetPlayerOntoTrack()
+        {
+            if (_phase != RacePhase.Racing || _activeSpline == null) return;
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode == null) return;
+
+            _activeSpline.EvaluateAtDistance(_playerLapInsideSplineDist, out Vector3 centerPos, out Vector3 fwd, out _, out _);
+            Quaternion rot = Quaternion.LookRotation(fwd, Vector3.up);
+
+            if (_discipline == MotorsportDiscipline.CarGtCircuit)
+            {
+                SedanVehicleController car = mode.CurrentVehicle != null ? mode.CurrentVehicle : mode.PlayerSedan;
+                if (car != null)
+                {
+                    car.TeleportAndReset(centerPos + Vector3.up * 0.22f, rot);
+                    if (!mode.IsDriving) mode.ForceVehicleMode(snapCamera: true);
+                }
+            }
+            else
+            {
+                BicycleController bike = mode.CurrentBicycle != null
+                    ? mode.CurrentBicycle
+                    : KuzeyyakaMotorsportCircuitsBuilder.Instance?.TrackRaceMotorcycle;
+                if (bike != null)
+                {
+                    if (mode.CurrentMode != ControlMode.Cycling) mode.ForceMountBicycle(bike, centerPos + Vector3.up * 0.10f, rot);
+                    else bike.TeleportBike(centerPos + Vector3.up * 0.10f, rot, zeroSpeed: true);
+                }
+            }
+            GameFeelAudio.PlayUiClick();
+        }
+
+        private void ComputeLiveStandings()
+        {
+            float playerProgress = _playerLap * _activeSpline.TotalLength + _playerLapInsideSplineDist +
+                                   (_nextExpectedSector * 0.01f);
+            _standings[0] = new StandingEntry
+            {
+                Name = LocalizationService.IsEnglish ? "YOU (Deniz)" : "SEN (Deniz)",
+                IsPlayer = true,
+                ProgressScore = playerProgress,
+                Finished = _playerLap >= _targetLaps,
+                TimeSeconds = _raceElapsed
+            };
+
+            for (int i = 0; i < 3; i++)
+            {
+                AiBotRacer b = i < _bots.Count ? _bots[i] : null;
+                _standings[i + 1] = new StandingEntry
+                {
+                    Name = b != null ? b.Name : $"Bot {i + 1}",
+                    IsPlayer = false,
+                    ProgressScore = b != null ? b.TotalDistance : 0f,
+                    Finished = b != null && b.Finished,
+                    TimeSeconds = b != null && b.Finished ? b.FinishTimeSeconds : _raceElapsed
+                };
+            }
+
+            Array.Sort(_standings, (a, b) =>
+            {
+                if (a.Finished && b.Finished) return a.TimeSeconds.CompareTo(b.TimeSeconds);
+                if (a.Finished != b.Finished) return a.Finished ? -1 : 1;
+                return b.ProgressScore.CompareTo(a.ProgressScore);
+            });
+
+            for (int i = 0; i < _standings.Length; i++)
+            {
+                if (_standings[i].IsPlayer)
+                {
+                    CurrentPlayerRank = i + 1;
+                    break;
+                }
+            }
+        }
+
+        private void CompleteRaceForPlayer()
+        {
+            ComputeLiveStandings();
+            int rank = CurrentPlayerRank;
+
+            int firstPrize = GetFirstPlacePrize(_leagueTier);
+            int payout = rank == 1 ? firstPrize
+                : (rank == 2 ? Mathf.RoundToInt(firstPrize * 0.55f)
+                : (rank == 3 ? Mathf.RoundToInt(firstPrize * 0.30f) : 40));
+
+            bool newBestLap = false;
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            if (d != null)
+            {
+                SaveManager.Instance.AddMoney(payout);
+                if (_discipline == MotorsportDiscipline.CarGtCircuit)
+                {
+                    if (rank == 1) d.gtCarRacesWon++;
+                    if (_bestLapThisRace < 999f && (d.bestGtCarLapSeconds <= 0.1f || _bestLapThisRace < d.bestGtCarLapSeconds))
+                    {
+                        d.bestGtCarLapSeconds = _bestLapThisRace;
+                        newBestLap = true;
+                    }
+                }
+                else
+                {
+                    if (rank == 1) d.motoGpRacesWon++;
+                    if (_bestLapThisRace < 999f && (d.bestMotoGpLapSeconds <= 0.1f || _bestLapThisRace < d.bestMotoGpLapSeconds))
+                    {
+                        d.bestMotoGpLapSeconds = _bestLapThisRace;
+                        newBestLap = true;
+                    }
+                }
+                SaveManager.Instance.Save();
+            }
+
+            NeighborhoodReputation.AddReputation(rank == 1 ? 65 : 30);
+            if (rank == 1) GameFeelAudio.PlayMilestoneFanfare();
+            else GameFeelAudio.PlayCoinChime();
+
+            KuzeyyakaMotorsportCircuitsBuilder.Instance?.SetStartingGantryLights(_discipline, 0, allGreen: false);
+            ReleasePlayerLocksAndResetPaddock(returnToPaddockFoot: false);
+            ClearBots();
+
+            _phase = RacePhase.Podium;
+            if (_hudRoot != null) _hudRoot.SetActive(false);
+            ShowPodiumModal(rank, payout, newBestLap);
+        }
+
+        private void ReleasePlayerLocksAndResetPaddock(bool returnToPaddockFoot)
+        {
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode == null) return;
+
+            if (mode.CurrentVehicle != null)
+            {
+                mode.CurrentVehicle.SetInputLocked(false);
+            }
+            if (mode.CurrentBicycle != null)
+            {
+                mode.CurrentBicycle.HoldStartGridLock = false;
+                mode.CurrentBicycle.SetOffTrackDrag(1f);
+                mode.CurrentBicycle.SetTrackSuperbikeMode(false);
+            }
+
+            if (returnToPaddockFoot && _discipline == MotorsportDiscipline.MotoGpCircuit && mode.CurrentMode == ControlMode.Cycling)
+            {
+                mode.ForceDismountBicycleImmediate(KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, Quaternion.identity);
+            }
+        }
+
+        private void ClearBots()
+        {
+            for (int i = 0; i < _bots.Count; i++)
+            {
+                if (_bots[i] != null && _bots[i].Root != null)
+                {
+                    Destroy(_bots[i].Root);
+                }
+            }
+            _bots.Clear();
+        }
+
+        private static int GetEntryFee(int tier) => tier == 0 ? 0 : (tier == 1 ? 60 : 120);
+        private static int GetFirstPlacePrize(int tier) => tier == 0 ? 260 : (tier == 1 ? 480 : 850);
+
+        // =====================================================================
+        // DARK-GLASS UI: PRE-RACE MENU, LIVE RACE HUD & POST-RACE PODIUM
+        // =====================================================================
+        private void EnsureUiBuilt()
+        {
+            if (_canvasGo != null) return;
+            OurWorldUiKit.EnsureInitialized();
+
+            _canvasGo = new GameObject("Canvas_MotorsportCircuits", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            _canvasGo.transform.SetParent(transform, false);
+            Canvas c = _canvasGo.GetComponent<Canvas>();
+            c.renderMode = RenderMode.ScreenSpaceOverlay;
+            c.sortingOrder = 158;
+            OurWorldUiKit.ApplyResponsiveScaler(_canvasGo.GetComponent<CanvasScaler>());
+
+            BuildMenuModal(_canvasGo.transform);
+            BuildLiveRaceHud(_canvasGo.transform);
+            BuildPodiumModal(_canvasGo.transform);
+        }
+
+        private void BuildMenuModal(Transform parent)
+        {
+            _menuModal = new GameObject("MotorsportMenuScrim", typeof(RectTransform), typeof(Image));
+            _menuModal.transform.SetParent(parent, false);
+            RectTransform srt = (RectTransform)_menuModal.transform;
+            srt.anchorMin = Vector2.zero;
+            srt.anchorMax = Vector2.one;
+            srt.offsetMin = Vector2.zero;
+            srt.offsetMax = Vector2.zero;
+            _menuModal.GetComponent<Image>().color = OurWorldUiKit.Scrim;
+
+            RectTransform safe = OurWorldUiKit.EnsureSafeAreaContainer(_menuModal.transform);
+            GameObject card = new GameObject("MenuCard", typeof(RectTransform), typeof(Image));
+            card.transform.SetParent(safe, false);
+            RectTransform crt = (RectTransform)card.transform;
+            crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
+            crt.sizeDelta = new Vector2(1020f, 620f);
+            ResponsiveTabletLayout.FitModalToSafeArea(crt);
+            OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
+            OurWorldUiKit.AddCardDropShadow(card.transform, 26f, -10f, 0.6f);
+            OurWorldUiKit.AddSoftTopGlow(card.transform, OurWorldUiKit.AccentGold, 130f, 0.16f);
+            OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, new Color(0.98f, 0.78f, 0.24f, 0.45f));
+
+            _menuTitleText = OurWorldUiKit.CreateText("Title", card.transform, string.Empty, 27, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+            RectTransform trt = _menuTitleText.rectTransform;
+            trt.anchorMin = new Vector2(0f, 1f);
+            trt.anchorMax = new Vector2(1f, 1f);
+            trt.pivot = new Vector2(0f, 1f);
+            trt.anchoredPosition = new Vector2(30f, -20f);
+            trt.sizeDelta = new Vector2(-120f, 44f);
+
+            _menuRecordText = OurWorldUiKit.CreateText("Records", card.transform, string.Empty, 17, FontStyle.Bold, OurWorldUiKit.AccentTeal, TextAnchor.MiddleLeft);
+            RectTransform rrt = _menuRecordText.rectTransform;
+            rrt.anchorMin = new Vector2(0f, 1f);
+            rrt.anchorMax = new Vector2(1f, 1f);
+            rrt.pivot = new Vector2(0f, 1f);
+            rrt.anchoredPosition = new Vector2(30f, -66f);
+            rrt.sizeDelta = new Vector2(-120f, 28f);
+
+            Button closeBtn = OurWorldUiKit.CreateCircularIconButton("BtnClose", card.transform, OurWorldUiKit.IconClose, 50f, 18f,
+                OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextSecondary, OurWorldUiKit.BorderSubtle, CloseTrackMenu);
+            RectTransform clrt = (RectTransform)closeBtn.transform;
+            clrt.anchorMin = clrt.anchorMax = clrt.pivot = new Vector2(1f, 1f);
+            clrt.anchoredPosition = new Vector2(-22f, -18f);
+
+            for (int i = 0; i < 3; i++)
+            {
+                int tier = i;
+                GameObject row = new GameObject($"TierCard_{i}", typeof(RectTransform), typeof(Image));
+                row.transform.SetParent(card.transform, false);
+                RectTransform rowRt = (RectTransform)row.transform;
+                rowRt.anchorMin = new Vector2(0f, 1f);
+                rowRt.anchorMax = new Vector2(1f, 1f);
+                rowRt.pivot = new Vector2(0.5f, 1f);
+                rowRt.anchoredPosition = new Vector2(0f, -118f - i * 144f);
+                rowRt.sizeDelta = new Vector2(-60f, 128f);
+
+                OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, OurWorldUiKit.SurfaceBg);
+                OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite,
+                    i == 2 ? OurWorldUiKit.AccentGold : OurWorldUiKit.BorderSubtle);
+
+                _tierCardTitles[i] = OurWorldUiKit.CreateText("TierTitle", row.transform, string.Empty, 22, FontStyle.Bold,
+                    i == 2 ? OurWorldUiKit.AccentGold : OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+                RectTransform ttRt = _tierCardTitles[i].rectTransform;
+                ttRt.anchorMin = new Vector2(0f, 0.50f);
+                ttRt.anchorMax = new Vector2(1f, 0.94f);
+                ttRt.offsetMin = new Vector2(24f, 0f);
+                ttRt.offsetMax = new Vector2(-240f, 0f);
+
+                _tierCardSubs[i] = OurWorldUiKit.CreateText("TierSub", row.transform, string.Empty, 16, FontStyle.Normal,
+                    OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
+                RectTransform tsRt = _tierCardSubs[i].rectTransform;
+                tsRt.anchorMin = new Vector2(0f, 0.08f);
+                tsRt.anchorMax = new Vector2(1f, 0.52f);
+                tsRt.offsetMin = new Vector2(24f, 0f);
+                tsRt.offsetMax = new Vector2(-240f, 0f);
+
+                Button startBtn = OurWorldUiKit.CreatePillButton("BtnStartLeague", row.transform,
+                    LocalizationService.IsEnglish ? "▶ RACE NOW" : "▶ YARIŞA BAŞLA", 18,
+                    i == 2 ? OurWorldUiKit.AccentGold : OurWorldUiKit.AccentTeal,
+                    OurWorldUiKit.InkDark, Color.clear, out _, () => StartRace(_discipline, tier));
+                RectTransform sbRt = (RectTransform)startBtn.transform;
+                sbRt.anchorMin = sbRt.anchorMax = sbRt.pivot = new Vector2(1f, 0.5f);
+                sbRt.anchoredPosition = new Vector2(-22f, 0f);
+                sbRt.sizeDelta = new Vector2(196f, 58f);
+            }
+
+            // Quick switch between Car GT Circuit & MotoGP Circuit right from the paddock modal!
+            Button switchBtn = OurWorldUiKit.CreatePillButton("BtnSwitchTrack", card.transform,
+                "⇄ Diğer Piste Geç (Araba / Motor)", 17,
+                OurWorldUiKit.SurfaceActive, OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentTeal, out _, () =>
+                {
+                    MotorsportDiscipline other = _discipline == MotorsportDiscipline.CarGtCircuit
+                        ? MotorsportDiscipline.MotoGpCircuit
+                        : MotorsportDiscipline.CarGtCircuit;
+                    CloseTrackMenu();
+                    Vector3 dest = other == MotorsportDiscipline.CarGtCircuit
+                        ? KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn
+                        : KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn;
+                    PlayerModeController pm = PlayerModeController.Instance;
+                    if (pm != null)
+                    {
+                        if (pm.CurrentMode == ControlMode.Cycling) pm.ForceDismountBicycleImmediate(dest, Quaternion.identity);
+                        else if (pm.IsDriving && pm.CurrentVehicle != null) pm.CurrentVehicle.TeleportAndReset(dest + Vector3.up * 0.2f, Quaternion.identity);
+                        else pm.FootController?.TeleportTo(dest, Quaternion.identity);
+                    }
+                    OpenTrackMenu(other);
+                });
+            RectTransform swRt = (RectTransform)switchBtn.transform;
+            swRt.anchorMin = swRt.anchorMax = swRt.pivot = new Vector2(0.5f, 0f);
+            swRt.anchoredPosition = new Vector2(0f, 18f);
+            swRt.sizeDelta = new Vector2(360f, 48f);
+
+            _menuModal.SetActive(false);
+        }
+
+        private void BuildLiveRaceHud(Transform parent)
+        {
+            _hudRoot = new GameObject("MotorsportLiveHud", typeof(RectTransform));
+            _hudRoot.transform.SetParent(parent, false);
+            RectTransform hrt = (RectTransform)_hudRoot.transform;
+            hrt.anchorMin = Vector2.zero;
+            hrt.anchorMax = Vector2.one;
+            hrt.offsetMin = Vector2.zero;
+            hrt.offsetMax = Vector2.zero;
+
+            // Top-Center Telemetry Bar (positioned cleanly below the top distance pill, blocking nothing!)
+            GameObject topBar = new GameObject("TelemetryCard", typeof(RectTransform), typeof(Image));
+            topBar.transform.SetParent(_hudRoot.transform, false);
+            RectTransform tbrt = (RectTransform)topBar.transform;
+            tbrt.anchorMin = tbrt.anchorMax = new Vector2(0.5f, 1f);
+            tbrt.pivot = new Vector2(0.5f, 1f);
+            tbrt.anchoredPosition = new Vector2(0f, -72f);
+            tbrt.sizeDelta = new Vector2(540f, 76f);
+            Image tbImg = topBar.GetComponent<Image>();
+            OurWorldUiKit.ApplyRounded(tbImg, OurWorldUiKit.SubCardSprite, new Color(0.05f, 0.08f, 0.14f, 0.92f));
+            tbImg.raycastTarget = false;
+            OurWorldUiKit.AddHairlineBorder(topBar.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.AccentGold);
+
+            _hudPosText = OurWorldUiKit.CreateText("Pos", topBar.transform, "1 / 4", 28, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleLeft);
+            _hudPosText.raycastTarget = false;
+            RectTransform prt = _hudPosText.rectTransform;
+            prt.anchorMin = new Vector2(0f, 0.18f);
+            prt.anchorMax = new Vector2(0.28f, 0.95f);
+            prt.offsetMin = new Vector2(18f, 0f);
+            prt.offsetMax = Vector2.zero;
+
+            _hudLapText = OurWorldUiKit.CreateText("Lap", topBar.transform, "TUR 1/3", 20, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter);
+            _hudLapText.raycastTarget = false;
+            RectTransform lrt = _hudLapText.rectTransform;
+            lrt.anchorMin = new Vector2(0.28f, 0.18f);
+            lrt.anchorMax = new Vector2(0.62f, 0.95f);
+            lrt.offsetMin = lrt.offsetMax = Vector2.zero;
+
+            _hudTimeText = OurWorldUiKit.CreateText("Times", topBar.transform, "00:00.0", 16, FontStyle.Bold, OurWorldUiKit.AccentTeal, TextAnchor.MiddleRight);
+            _hudTimeText.raycastTarget = false;
+            RectTransform tmrt = _hudTimeText.rectTransform;
+            tmrt.anchorMin = new Vector2(0.62f, 0.18f);
+            tmrt.anchorMax = new Vector2(1f, 0.95f);
+            tmrt.offsetMin = Vector2.zero;
+            tmrt.offsetMax = new Vector2(-18f, 0f);
+
+            // Nitro / Slipstream bar along bottom edge of Telemetry Card
+            GameObject nBg = new GameObject("NitroTrack", typeof(RectTransform), typeof(Image));
+            nBg.transform.SetParent(topBar.transform, false);
+            RectTransform nbrt = (RectTransform)nBg.transform;
+            nbrt.anchorMin = new Vector2(0.04f, 0f);
+            nbrt.anchorMax = new Vector2(0.96f, 0f);
+            nbrt.pivot = new Vector2(0.5f, 0f);
+            nbrt.anchoredPosition = new Vector2(0f, 6f);
+            nbrt.sizeDelta = new Vector2(0f, 7f);
+            nBg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.15f);
+
+            GameObject nFill = new GameObject("NitroFill", typeof(RectTransform), typeof(Image));
+            nFill.transform.SetParent(nBg.transform, false);
+            RectTransform nfrt = (RectTransform)nFill.transform;
+            nfrt.anchorMin = Vector2.zero;
+            nfrt.anchorMax = Vector2.one;
+            nfrt.offsetMin = nfrt.offsetMax = Vector2.zero;
+            _nitroFillImg = nFill.GetComponent<Image>();
+            _nitroFillImg.type = Image.Type.Filled;
+            _nitroFillImg.fillMethod = Image.FillMethod.Horizontal;
+            _nitroFillImg.color = OurWorldUiKit.AccentTeal;
+
+            // Center Countdown / Slipstream / Lap Banner
+            _hudCenterBanner = OurWorldUiKit.CreateText("CenterBanner", _hudRoot.transform, string.Empty, 26, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter);
+            _hudCenterBanner.raycastTarget = false;
+            RectTransform cbrt = _hudCenterBanner.rectTransform;
+            cbrt.anchorMin = cbrt.anchorMax = new Vector2(0.5f, 1f);
+            cbrt.pivot = new Vector2(0.5f, 1f);
+            cbrt.anchoredPosition = new Vector2(0f, -158f);
+            cbrt.sizeDelta = new Vector2(680f, 72f);
+
+            // Non-overlapping Race Action Pills (placed cleanly below top-center telemetry / left-mid, well clear of GAZ/FREN/İn/Steer!)
+            _nitroBtn = OurWorldUiKit.CreatePillButton("BtnRaceNitro", _hudRoot.transform,
+                "⚡ NİTRO", 17, OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _nitroBtnLabel, TriggerNitroBoost);
+            RectTransform nbtnRt = (RectTransform)_nitroBtn.transform;
+            nbtnRt.anchorMin = nbtnRt.anchorMax = new Vector2(0.5f, 0f);
+            nbtnRt.pivot = new Vector2(0.5f, 0f);
+            nbtnRt.anchoredPosition = new Vector2(185f, 154f);
+            nbtnRt.sizeDelta = new Vector2(152f, 52f);
+
+            Button resetBtn = OurWorldUiKit.CreatePillButton("BtnTrackReset", _hudRoot.transform,
+                "↺ Piste Dön", 15, OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, ResetPlayerOntoTrack);
+            RectTransform rbtnRt = (RectTransform)resetBtn.transform;
+            rbtnRt.anchorMin = rbtnRt.anchorMax = new Vector2(0.5f, 0f);
+            rbtnRt.pivot = new Vector2(0.5f, 0f);
+            rbtnRt.anchoredPosition = new Vector2(-185f, 154f);
+            rbtnRt.sizeDelta = new Vector2(142f, 46f);
+
+            Button quitBtn = OurWorldUiKit.CreatePillButton("BtnQuitRace", _hudRoot.transform,
+                "✕ Yarıştan Çık", 15, new Color(0.52f, 0.14f, 0.18f, 0.92f), OurWorldUiKit.TextPrimary, Color.clear, out _, () => AbortRaceAndReturnToPaddock(true));
+            RectTransform qbtnRt = (RectTransform)quitBtn.transform;
+            qbtnRt.anchorMin = qbtnRt.anchorMax = new Vector2(0f, 1f);
+            qbtnRt.pivot = new Vector2(0f, 1f);
+            qbtnRt.anchoredPosition = new Vector2(24f, -310f);
+            qbtnRt.sizeDelta = new Vector2(152f, 44f);
+
+            _hudRoot.SetActive(false);
+        }
+
+        private void BuildPodiumModal(Transform parent)
+        {
+            _podiumModal = new GameObject("MotorsportPodiumScrim", typeof(RectTransform), typeof(Image));
+            _podiumModal.transform.SetParent(parent, false);
+            RectTransform srt = (RectTransform)_podiumModal.transform;
+            srt.anchorMin = Vector2.zero;
+            srt.anchorMax = Vector2.one;
+            srt.offsetMin = srt.offsetMax = Vector2.zero;
+            _podiumModal.GetComponent<Image>().color = OurWorldUiKit.Scrim;
+
+            RectTransform safe = OurWorldUiKit.EnsureSafeAreaContainer(_podiumModal.transform);
+            GameObject card = new GameObject("PodiumCard", typeof(RectTransform), typeof(Image));
+            card.transform.SetParent(safe, false);
+            RectTransform crt = (RectTransform)card.transform;
+            crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
+            crt.sizeDelta = new Vector2(780f, 520f);
+            ResponsiveTabletLayout.FitModalToSafeArea(crt);
+            OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
+            OurWorldUiKit.AddSoftTopGlow(card.transform, OurWorldUiKit.AccentGold, 130f, 0.18f);
+            OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.AccentGold);
+
+            _podiumTitleText = OurWorldUiKit.CreateText("PodiumTitle", card.transform, string.Empty, 30, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter);
+            RectTransform ptrt = _podiumTitleText.rectTransform;
+            ptrt.anchorMin = new Vector2(0f, 1f);
+            ptrt.anchorMax = new Vector2(1f, 1f);
+            ptrt.pivot = new Vector2(0.5f, 1f);
+            ptrt.anchoredPosition = new Vector2(0f, -24f);
+            ptrt.sizeDelta = new Vector2(-48f, 52f);
+
+            _podiumRowsText = OurWorldUiKit.CreateText("StandingsList", card.transform, string.Empty, 20, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter);
+            RectTransform prrt = _podiumRowsText.rectTransform;
+            prrt.anchorMin = new Vector2(0f, 0.28f);
+            prrt.anchorMax = new Vector2(1f, 0.80f);
+            prrt.offsetMin = new Vector2(36f, 0f);
+            prrt.offsetMax = new Vector2(-36f, 0f);
+
+            _podiumRewardText = OurWorldUiKit.CreateText("RewardSummary", card.transform, string.Empty, 20, FontStyle.Bold, OurWorldUiKit.AccentTeal, TextAnchor.MiddleCenter);
+            RectTransform rwrt = _podiumRewardText.rectTransform;
+            rwrt.anchorMin = new Vector2(0f, 0.16f);
+            rwrt.anchorMax = new Vector2(1f, 0.28f);
+            rwrt.offsetMin = rwrt.offsetMax = Vector2.zero;
+
+            Button rematchBtn = OurWorldUiKit.CreatePillButton("BtnRematch", card.transform,
+                "↻ Tekrar Yarış", 19, OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () =>
+                {
+                    _podiumModal.SetActive(false);
+                    StartRace(_discipline, _leagueTier);
+                });
+            RectTransform rmRt = (RectTransform)rematchBtn.transform;
+            rmRt.anchorMin = rmRt.anchorMax = rmRt.pivot = new Vector2(0.5f, 0f);
+            rmRt.anchoredPosition = new Vector2(-120f, 22f);
+            rmRt.sizeDelta = new Vector2(210f, 56f);
+
+            Button exitBtn = OurWorldUiKit.CreatePillButton("BtnPaddockExit", card.transform,
+                "Paddock'a Dön", 19, OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, ClosePodiumToPaddock);
+            RectTransform exRt = (RectTransform)exitBtn.transform;
+            exRt.anchorMin = exRt.anchorMax = exRt.pivot = new Vector2(0.5f, 0f);
+            exRt.anchoredPosition = new Vector2(120f, 22f);
+            exRt.sizeDelta = new Vector2(210f, 56f);
+
+            _podiumModal.SetActive(false);
+        }
+
+        private void ClosePodiumToPaddock()
+        {
+            if (_podiumModal != null) _podiumModal.SetActive(false);
+            _phase = RacePhase.Idle;
+            PlayerModeController.Instance?.SetModalLock(this, false);
+            GameFeelAudio.PlayUiClick();
+        }
+
+        private void RefreshMenuTexts()
+        {
+            bool en = LocalizationService.IsEnglish;
+            bool isCar = _discipline == MotorsportDiscipline.CarGtCircuit;
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+
+            _menuTitleText.text = isCar
+                ? (en ? "🏎️ KUZEYYAKA GT CAR AUTODROME" : "🏎️ KUZEYYAKA GT ARABA YARIŞ PİSTİ")
+                : (en ? "🏍️ KUZEYYAKA MOTOGP & SUPERMOTO CIRCUIT" : "🏍️ KUZEYYAKA MOTOGP MOTOR YARIŞ PİSTİ");
+
+            int wins = d != null ? (isCar ? d.gtCarRacesWon : d.motoGpRacesWon) : 0;
+            float best = d != null ? (isCar ? d.bestGtCarLapSeconds : d.bestMotoGpLapSeconds) : 0f;
+            string bestStr = best > 0.1f ? $"{best:0.00} sn" : "—";
+            _menuRecordText.text = en
+                ? $"🏆 Wins: {wins}   ·   ⏱ Personal Best Lap: {bestStr}   ·   3 AI Bot Rivals + Slipstream Nitro"
+                : $"🏆 Şampiyonluk: {wins}   ·   ⏱ En İyi Tur Rekorun: {bestStr}   ·   3 Akıllı Bot Rakip + Rüzgâr Tüneli Nitro";
+
+            string[] carTiersTr =
+            {
+                "🥉 Sokak GT Kupası (3 Tur · Ücretsiz Katılım)",
+                "🥈 Pro Touring Şampiyonası (3 Tur · Katılım 60 ₺)",
+                "🥇 Kuzeyyaka Grand Prix (4 Tur · Katılım 120 ₺)"
+            };
+            string[] motoTiersTr =
+            {
+                "🥉 Supermoto 450cc Kupası (3 Tur · Ücretsiz Katılım)",
+                "🥈 Supersport 600cc Ligi (3 Tur · Katılım 60 ₺)",
+                "🥇 MotoGP 1000cc Şampiyonlar Kupası (4 Tur · Katılım 120 ₺)"
+            };
+
+            for (int i = 0; i < 3; i++)
+            {
+                int prize = GetFirstPlacePrize(i);
+                _tierCardTitles[i].text = isCar ? carTiersTr[i] : motoTiersTr[i];
+                _tierCardSubs[i].text = isCar
+                    ? $"Rakipler: Rüzgâr Berk, Asfalt Kaan, Turbo Selin  ·  1.'lik Ödülü: +{prize} ₺"
+                    : $"Rakipler: Apex Emre, Viraj Denizhan, Şimşek Ece (37° Yatış Fiziği)  ·  1.'lik Ödülü: +{prize} ₺";
+            }
+        }
+
+        private void UpdateHudImmediate()
+        {
+            if (_hudRoot == null || !_hudRoot.activeSelf) return;
+            bool en = LocalizationService.IsEnglish;
+
+            if (_hudPosText != null) _hudPosText.text = $"{CurrentPlayerRank}. / 4";
+            if (_hudLapText != null)
+            {
+                int dispLap = Mathf.Clamp(_playerLap + 1, 1, _targetLaps);
+                _hudLapText.text = en ? $"LAP {dispLap}/{_targetLaps}" : $"TUR {dispLap}/{_targetLaps}";
+            }
+            if (_hudTimeText != null)
+            {
+                float curLapT = _raceElapsed - _currentLapStartTime;
+                string bestLine = _bestLapThisRace < 999f ? $"\n★ {_bestLapThisRace:0.0}s" : string.Empty;
+                _hudTimeText.text = $"{curLapT:0.0} sn{bestLine}";
+            }
+            if (_nitroFillImg != null)
+            {
+                _nitroFillImg.fillAmount = _nitroBurnTimer > 0f
+                    ? Mathf.Clamp01(_nitroBurnTimer / 2.4f)
+                    : _nitroCharge;
+                _nitroFillImg.color = _nitroBurnTimer > 0f
+                    ? OurWorldUiKit.AccentGold
+                    : (_nitroCharge >= 0.30f ? OurWorldUiKit.AccentTeal : new Color(0.45f, 0.55f, 0.65f, 0.8f));
+            }
+            if (_nitroBtn != null)
+            {
+                bool ready = _phase == RacePhase.Racing && _nitroCharge >= 0.30f && _nitroBurnTimer <= 0.05f;
+                _nitroBtn.interactable = ready;
+                if (_nitroBtnLabel != null)
+                {
+                    _nitroBtnLabel.text = _nitroBurnTimer > 0.05f
+                        ? "🔥 BOOST!"
+                        : (_discipline == MotorsportDiscipline.MotoGpCircuit ? "⚡ AERO BOOST" : "⚡ NİTRO");
+                }
+            }
+        }
+
+        private void ShowPodiumModal(int rank, int payout, bool newBestLap)
+        {
+            bool en = LocalizationService.IsEnglish;
+            _podiumTitleText.text = rank == 1
+                ? (en ? "🏆 1ST PLACE — CHAMPION!" : "🏆 1. SIRA — PİST ŞAMPİYONU!")
+                : (en ? $"🏁 FINISHED #{rank} / 4" : $"🏁 YARIŞ SONUCU: {rank}. / 4");
+
+            var sb = new System.Text.StringBuilder(256);
+            for (int i = 0; i < _standings.Length; i++)
+            {
+                StandingEntry s = _standings[i];
+                string medal = i == 0 ? "🥇" : (i == 1 ? "🥈" : (i == 2 ? "🥉" : "4."));
+                string timeTag = s.Finished ? $"{s.TimeSeconds:0.00} sn" : (en ? "On Track" : "Pistte");
+                sb.AppendLine($"{medal}  {s.Name}   —   {timeTag}");
+            }
+            _podiumRowsText.text = sb.ToString();
+
+            string bestTag = _bestLapThisRace < 999f
+                ? (newBestLap ? $"   ·   ⏱ YENİ TUR REKORU: {_bestLapThisRace:0.00} sn!" : $"   ·   En İyi Tur: {_bestLapThisRace:0.00} sn")
+                : string.Empty;
+            _podiumRewardText.text = $"+{payout} ₺ Ödül{bestTag}";
+
+            _podiumModal.SetActive(true);
+            PlayerModeController.Instance?.SetModalLock(this, true);
+        }
+    }
+}

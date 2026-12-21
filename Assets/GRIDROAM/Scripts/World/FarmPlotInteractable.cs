@@ -60,9 +60,9 @@ namespace OurWorld.World
         private float Quality => _soil == null ? .6f : Mathf.Clamp01(1f - _soil.stress - .35f * _soil.pests - .2f * _soil.weeds - .3f * (1f - _soil.fertility));
         public string LastHarvestGrade { get; private set; } = "B";
 
-        /// <summary>Hand-tending can speed a crop up at most this many times (so the real-time wait still matters).</summary>
-        public const int MaxTendsPerCrop = 2;
-        private const float TendBoost = 0.10f;
+        /// <summary>Hand-tending can speed a crop up up to 3 times per cycle while clearing weeds &amp; pests.</summary>
+        public const int MaxTendsPerCrop = 3;
+        private const float TendBoost = 0.16f;
         private const double MaxCatchUpSeconds = 7 * 24 * 3600.0;
 
         private static Material _stemMat;
@@ -250,9 +250,19 @@ namespace OurWorld.World
 
         public bool TryTendQuick()
         {
-            if (_soil == null || IsRipe || _crop == FarmCropType.None || (_soil.weeds < .05f && _soil.pests < .05f)) return false;
-            _soil.weeds = Mathf.Max(0, _soil.weeds - .65f);
-            _soil.pests = Mathf.Max(0, _soil.pests - .45f);
+            if (_soil == null || IsRipe || _crop == FarmCropType.None) return false;
+            bool hadWeedsOrPests = _soil.weeds >= .05f || _soil.pests >= .05f;
+            if (!hadWeedsOrPests && _tendCount >= MaxTendsPerCrop) return false;
+
+            _soil.weeds = Mathf.Max(0f, _soil.weeds - .65f);
+            _soil.pests = Mathf.Max(0f, _soil.pests - .45f);
+            if (_tendCount < MaxTendsPerCrop)
+            {
+                _tendCount++;
+                _growthProgress = Mathf.Clamp01(_growthProgress + TendBoost);
+                RefreshSoilAndVisuals(force: false);
+                RefreshPrompt();
+            }
             SaveToEntry(true);
             return true;
         }
@@ -331,23 +341,94 @@ namespace OurWorld.World
         public void Interact(PlayerModeController mode)
         {
             if (mode == null || PlayerActionAnimator.IsBusyOn(mode)) return;
-            FarmCropType crop = FarmEconomyManager.SelectedCropSpec.Type;
-            PlayerActionKind action = IsRipe ? PlayerActionKind.FarmHarvest :
-                _crop != FarmCropType.None && !IsWatered ? PlayerActionKind.FarmWatering : PlayerActionKind.FarmPlantAndDig;
-            PlayerActionAnimator.Play(mode, transform, action, onClimax: () =>
+            var runner = FarmLiveActionRunner.EnsureInstance();
+            if (runner.IsRunning) return;
+
+            bool en = IsEn;
+            FarmCropSpec spec = FarmEconomyManager.SelectedCropSpec;
+            FarmToolKind tool;
+            string label;
+            Color fxCol;
+
+            if (IsRipe)
+            {
+                string nm = FarmEconomyManager.GetCropName(_crop);
+                tool = FarmToolKind.HarvestBasket;
+                label = en ? $"🌾 Harvesting {nm}" : $"🌾 {nm} Hasat Ediliyor";
+                fxCol = new Color(0.98f, 0.78f, 0.24f, 1f);
+            }
+            else if (_crop == FarmCropType.None)
+            {
+                string nm = en ? spec.NameEn : spec.NameTr;
+                tool = FarmToolKind.Trowel;
+                label = en ? $"🌱 Planting {nm}" : $"🌱 {nm} Ekiliyor";
+                fxCol = new Color(0.24f, 0.84f, 0.48f, 1f);
+            }
+            else if (!IsWatered)
+            {
+                string nm = FarmEconomyManager.GetCropName(_crop);
+                tool = FarmToolKind.WateringCan;
+                label = en ? $"💧 Watering {nm}" : $"💧 {nm} Sulanıyor";
+                fxCol = new Color(0.30f, 0.78f, 0.98f, 1f);
+            }
+            else if (!IsFertilized && FarmEconomyManager.Data != null && FarmEconomyManager.Data.invFertilizer > 0)
+            {
+                string nm = FarmEconomyManager.GetCropName(_crop);
+                tool = FarmToolKind.SeedSack;
+                label = en ? $"✨ Fertilizing {nm}" : $"✨ {nm} Gübreleniyor";
+                fxCol = new Color(0.96f, 0.74f, 0.24f, 1f);
+            }
+            else
+            {
+                string nm = FarmEconomyManager.GetCropName(_crop);
+                tool = FarmToolKind.Trowel;
+                label = en ? $"🌿 Tending {nm}" : $"🌿 {nm} Çapalanıyor";
+                fxCol = new Color(0.38f, 0.86f, 0.52f, 1f);
+            }
+
+            runner.RunPlotAction(this, tool, label, fxCol, 1.65f, reopenPanelAfter: false, onClimax: () =>
             {
                 string message;
                 if (IsRipe && TryHarvestQuick(out int qty, out _))
-                    message = IsEn ? $"Harvested {qty}, grade {LastHarvestGrade}" : $"{qty} hasat, kalite {LastHarvestGrade}";
+                {
+                    GameFeelAudio.PlayCoinChime();
+                    message = en ? $"🌾 Harvested +{qty} (Grade {LastHarvestGrade})!" : $"🌾 +{qty} ürün hasat edildi (Kalite {LastHarvestGrade})!";
+                }
                 else if (_crop == FarmCropType.None)
-                    message = TryPlantQuick(crop) ? (IsEn ? "Seed planted" : "Tohum ekildi") :
-                        (IsEn ? "Check planting season and seed cost" : "Ekim mevsimini ve tohum ücretini kontrol et");
-                else if (TryWaterQuick()) message = IsEn ? "Soil watered" : "Toprak sulandı";
-                else if (TryTendQuick()) message = IsEn ? "Weeds and pests removed" : "Otlar ve zararlılar temizlendi";
-                else if (TryCompostQuick()) message = IsEn ? "Compost applied" : "Kompost uygulandı";
-                else if (TryFertilizeQuick()) message = IsEn ? "Fertilizer applied" : "Gübre uygulandı";
-                else message = IsEn ? "Crop is growing" : "Ürün büyüyor";
-                GameFeelAudio.PlayUiClick();
+                {
+                    if (TryPlantQuick(spec.Type))
+                    {
+                        GameFeelAudio.PlayEggPickup();
+                        message = en ? $"🌱 Planted {spec.NameEn} (-{spec.SeedCost} ₺)" : $"🌱 {spec.NameTr} ekildi (-{spec.SeedCost} ₺)";
+                    }
+                    else
+                    {
+                        message = en ? "Check planting season and seed cost." : "Ekim mevsimini ve tohum ücretini kontrol et.";
+                    }
+                }
+                else if (!IsWatered && TryWaterQuick())
+                {
+                    GameFeelAudio.PlayWaterSplash();
+                    message = en ? "💧 Soil watered deeply!" : "💧 Toprak bol suyla sulandı!";
+                }
+                else if (!IsFertilized && TryFertilizeQuick())
+                {
+                    GameFeelAudio.PlayCoinChime();
+                    message = en ? "✨ Organic fertilizer applied (+28% soil fertility)!" : "✨ Organik gübre serpildi (+%28 verimlilik)!";
+                }
+                else if (TryTendQuick())
+                {
+                    message = en ? "🌿 Weeds cleared & soil aerated (+16% growth)!" : "🌿 Otlar temizlendi & toprak havalandırıldı (+%16 büyüme)!";
+                }
+                else if (TryCompostQuick())
+                {
+                    message = en ? "🌿 Natural compost mixed into soil!" : "🌿 Doğal kompost toprağa karıştırıldı!";
+                }
+                else
+                {
+                    string left = FarmEconomyManager.FormatDuration(SecondsUntilRipe, en);
+                    message = en ? $"🌱 Growing nicely · {left} left" : $"🌱 Sağlıklı büyüyor · {left} kaldı";
+                }
                 mode.RaiseStatusMessage(message);
             });
         }

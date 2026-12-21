@@ -162,21 +162,54 @@ namespace OurWorld.World
         private void BindModel()
         {
             Transform model = transform.Find(catName + "_Mesh");
-            if (model == null) return;
-            Transform headMesh = model.Find("Cat_Head");
-            if (headMesh == null) return;
-            Transform bodyMesh = model.Find("Cat_Body");
-            if (bodyMesh != null)
+            if (model == null)
             {
-                Vector3 modelForward = headMesh.GetComponent<Renderer>().bounds.center -
-                    bodyMesh.GetComponent<Renderer>().bounds.center;
-                if (Vector3.Dot(modelForward, transform.forward) < 0f)
+                for (int i = 0; i < transform.childCount; i++)
+                {
+                    Transform child = transform.GetChild(i);
+                    if (child != null && child.name.EndsWith("_Mesh", System.StringComparison.Ordinal))
+                    {
+                        model = child;
+                        break;
+                    }
+                }
+            }
+            if (model == null) return;
+
+            Transform existingHeadPivot = model.Find("Head pivot");
+            Transform headMesh = model.Find("Cat_Head");
+            if (headMesh == null && existingHeadPivot != null)
+                headMesh = existingHeadPivot.Find("Cat_Head");
+            if (headMesh == null) return;
+
+            if (existingHeadPivot != null)
+                existingHeadPivot.rotation = transform.rotation;
+
+            Transform bodyMesh = model.Find("Cat_Body");
+            Renderer headRenderer = headMesh.GetComponent<Renderer>();
+            Renderer bodyRenderer = bodyMesh != null ? bodyMesh.GetComponent<Renderer>() : null;
+            if (headRenderer != null && bodyRenderer != null)
+            {
+                Vector3 modelForward = Vector3.ProjectOnPlane(
+                    headRenderer.bounds.center - bodyRenderer.bounds.center,
+                    transform.up);
+                if (modelForward.sqrMagnitude > 0.00001f && Vector3.Dot(modelForward, transform.forward) < 0f)
                     model.rotation = Quaternion.AngleAxis(180f, transform.up) * model.rotation;
             }
 
-            _head = MakePivot("Head pivot", model, headMesh.GetComponent<Renderer>().bounds.center - transform.up * 0.025f);
-            foreach (string part in new[] { "Head", "Muzzle", "Nose", "EyeL", "EyeR", "EarL", "EarR" })
-                AttachToPivot(model, _head, "Cat_" + part);
+            if (existingHeadPivot != null)
+            {
+                _head = existingHeadPivot;
+                _head.rotation = transform.rotation;
+            }
+            else
+            {
+                Vector3 headCenter = headRenderer != null ? headRenderer.bounds.center : headMesh.position;
+                _head = MakePivot("Head pivot", model, headCenter - transform.up * 0.025f);
+                foreach (string part in new[] { "Head", "Muzzle", "Nose", "EyeL", "EyeR", "EarL", "EarR" })
+                    AttachToPivot(model, _head, "Cat_" + part);
+            }
+
             _eyes[0] = _head.Find("Cat_EyeL");
             _eyes[1] = _head.Find("Cat_EyeR");
             for (int i = 0; i < _eyes.Length; i++)
@@ -186,14 +219,36 @@ namespace OurWorld.World
             for (int i = 0; i < _ears.Length; i++)
                 if (_ears[i] != null) _earBaseRots[i] = _ears[i].localRotation;
 
+            Transform inheritedTailRig = transform.Find("Cat_Tail_Rig");
+            if (inheritedTailRig != null)
+            {
+                inheritedTailRig.SetParent(null, false);
+                inheritedTailRig.gameObject.SetActive(false);
+                Destroy(inheritedTailRig.gameObject);
+            }
             Transform tailMesh = model.Find("Cat_Tail_0");
-            if (tailMesh != null) BuildTail(model, tailMesh.GetComponent<Renderer>());
+            if (tailMesh != null)
+            {
+                Renderer tailRenderer = tailMesh.GetComponent<Renderer>();
+                if (tailRenderer != null) BuildTail(model, tailRenderer);
+            }
 
             for (int i = 0; i < Paws.Length; i++)
             {
+                Transform existingLegPivot = model.Find("Leg " + Paws[i]);
+                if (existingLegPivot != null)
+                {
+                    _legs[i] = existingLegPivot;
+                    _legs[i].rotation = transform.rotation;
+                    _legPositions[i] = _legs[i].localPosition;
+                    continue;
+                }
+
                 Transform leg = model.Find("Cat_Leg_" + Paws[i]);
                 if (leg == null) continue;
-                _legs[i] = MakePivot("Leg " + Paws[i], model, leg.GetComponent<Renderer>().bounds.center + transform.up * 0.076f);
+                Renderer legRenderer = leg.GetComponent<Renderer>();
+                Vector3 legCenter = legRenderer != null ? legRenderer.bounds.center : leg.position;
+                _legs[i] = MakePivot("Leg " + Paws[i], model, legCenter + transform.up * 0.076f);
                 _legPositions[i] = _legs[i].localPosition;
                 leg.SetParent(_legs[i], true);
                 AttachToPivot(model, _legs[i], "Cat_Paw_" + Paws[i]);

@@ -471,8 +471,20 @@ namespace OurWorld.CameraSystem
                 Vector3 desiredAimPivot = target.position
                     + Vector3.up * _aimShoulderOffset.y
                     + aimRight * _aimShoulderOffset.x;
-                _smoothedPivot = Vector3.Lerp(_smoothedPivot, desiredAimPivot, 1f - Mathf.Exp(-18f * dt));
-                _currentDistance = Mathf.Lerp(_currentDistance, _aimDistance, 1f - Mathf.Exp(-14f * dt));
+                if (_aimDistance <= 0.03f)
+                {
+                    // True 1:1 CS2 First-Person Eye Lock (player body hidden): zero horizontal lag on counter-strafe!
+                    _smoothedPivot = new Vector3(
+                        desiredAimPivot.x,
+                        Mathf.Lerp(_smoothedPivot.y, desiredAimPivot.y, 1f - Mathf.Exp(-24f * dt)),
+                        desiredAimPivot.z);
+                    _currentDistance = _aimDistance;
+                }
+                else
+                {
+                    _smoothedPivot = Vector3.Lerp(_smoothedPivot, desiredAimPivot, 1f - Mathf.Exp(-18f * dt));
+                    _currentDistance = Mathf.Lerp(_currentDistance, _aimDistance, 1f - Mathf.Exp(-14f * dt));
+                }
 
                 if (_camera == null) _camera = GetComponent<Camera>();
                 if (_camera != null)
@@ -481,7 +493,7 @@ namespace OurWorld.CameraSystem
                     float tabletBoost = (_aimFov >= 28f && aspect < 1.70f)
                         ? Mathf.Clamp((1.70f - aspect) * 18f, 0f, 8f)
                         : 0f;
-                    _camera.fieldOfView = Mathf.Lerp(_camera.fieldOfView, _aimFov + tabletBoost, 1f - Mathf.Exp(-15f * dt));
+                    _camera.fieldOfView = Mathf.Lerp(_camera.fieldOfView, _aimFov + tabletBoost, 1f - Mathf.Exp(-18f * dt));
                 }
 
                 Quaternion aimRot = Quaternion.Euler(_pitch + _aimSwayPitch, _yaw + _aimSwayYaw, 0f);
@@ -505,9 +517,14 @@ namespace OurWorld.CameraSystem
                 }
 
                 Vector3 aimCamPos;
-                if (_aimDistance <= 0.15f)
+                if (_aimDistance <= 0.03f)
                 {
-                    // Full-screen Sniper Scope view: sit cleanly ahead of player head so player mesh never blocks optics!
+                    // True 1:1 CS2 First-Person Eye pivot: rotate cleanly around neck with zero wall-peeking boom offset!
+                    aimCamPos = _smoothedPivot + aimRot * (aimShake * 0.18f);
+                }
+                else if (_aimDistance <= 0.15f)
+                {
+                    // Full-screen Sniper Scope view (Shooting Range): sit cleanly ahead of unhidden player head!
                     aimCamPos = _smoothedPivot + (aimRot * Vector3.forward) * 0.52f + aimRot * (aimShake * 0.2f);
                 }
                 else

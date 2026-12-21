@@ -548,12 +548,15 @@ namespace OurWorld.Player
                     if (trigger.Kind != InteractableKind.FuelPump &&
                         trigger.Kind != InteractableKind.JobBoard &&
                         trigger.Kind != InteractableKind.CarWashStation &&
-                        trigger.Kind != InteractableKind.GarageModBoard)
+                        trigger.Kind != InteractableKind.GarageModBoard &&
+                        trigger.Kind != InteractableKind.AtmTerminal)
                     {
                         continue;
                     }
 
-                    float radius = Mathf.Max(4.2f, trigger.InteractionRadius);
+                    float minDriveRadius = trigger.Kind == InteractableKind.CarWashStation ? 9.5f :
+                                           (trigger.Kind == InteractableKind.AtmTerminal || trigger.Kind == InteractableKind.GarageModBoard ? 6.5f : 4.2f);
+                    float radius = Mathf.Max(minDriveRadius, trigger.InteractionRadius);
                     float distSq = (trigger.transform.position - carPos).sqrMagnitude;
                     if (distSq <= radius * radius && distSq < bestDriveDistSq)
                     {
@@ -588,8 +591,6 @@ namespace OurWorld.Player
             foreach (InteractableTrigger trigger in _cachedInteractables)
             {
                 if (trigger == null || !trigger.isActiveAndEnabled) continue;
-                // FuelPump is only interacted with while driving a vehicle
-                if (trigger.Kind == InteractableKind.FuelPump) continue;
 
                 Vector3 trigPos = trigger.transform.position;
                 Vector3 delta = trigPos - playerPos;
@@ -1239,6 +1240,55 @@ namespace OurWorld.Player
             }
 
             OnModeChanged?.Invoke(CurrentMode);
+        }
+
+        public bool ForceMountBicycle(BicycleController bicycle, Vector3 worldPos, Quaternion worldRot)
+        {
+            if (bicycle == null || footController == null) return false;
+
+            if (_currentVehicle != null)
+            {
+                _currentVehicle.SetPlayerDriving(false);
+                _currentVehicle = null;
+            }
+            if (_currentBicycle != null && _currentBicycle != bicycle)
+            {
+                _currentBicycle.Release();
+                _currentBicycle = null;
+            }
+            ClearActiveSport();
+            ClearActiveSeatImmediate();
+
+            footController.SetCharacterActive(true);
+            footController.TeleportTo(worldPos, worldRot);
+            bicycle.TeleportBike(worldPos, worldRot, zeroSpeed: true);
+
+            _currentBicycle = bicycle;
+            bicycle.Mount(footController);
+            SetSportMode(ControlMode.Cycling, bicycle.transform);
+            if (cameraRig != null)
+            {
+                cameraRig.SetTarget(bicycle.transform, drivingMode: true, snapBehindTarget: true);
+            }
+            return true;
+        }
+
+        public void ForceDismountBicycleImmediate(Vector3 footPos, Quaternion footRot)
+        {
+            if (_currentBicycle != null)
+            {
+                _currentBicycle.SetTrackSuperbikeMode(false);
+                _currentBicycle.Release();
+                _currentBicycle = null;
+            }
+            ClearActiveSport();
+            if (footController != null)
+            {
+                footController.SetCharacterActive(true);
+                footController.TeleportTo(footPos, footRot);
+                SetSportMode(ControlMode.OnFoot, footController.transform);
+                footController.SetMovementEnabled(!IsModalLocked);
+            }
         }
     }
 }

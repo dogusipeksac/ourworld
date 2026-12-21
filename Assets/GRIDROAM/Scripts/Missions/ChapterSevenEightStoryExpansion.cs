@@ -913,6 +913,7 @@ namespace OurWorld.Missions
                     new Color(1.0f, 0.86f, 0.22f), scale: best.IsBoss ? 1.35f : 1.15f, duration: 1.5f);
                 GameFeelAudio.SpawnBurst(best.Root.transform.position + Vector3.up * 1.3f, new Color(1.0f, 0.82f, 0.22f), count: 16, spread: 0.7f);
                 GameFeelAudio.TriggerHitstop(0.068f, slowScale: 0.18f);
+                MissionGameplayDirector.Instance?.NotifyHostileKnockedOut(best.Root.transform.position, best.IsBoss);
 
                 CheckAllHostilesDefeated();
             }

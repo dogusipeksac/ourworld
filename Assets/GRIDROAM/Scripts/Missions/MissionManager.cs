@@ -54,6 +54,9 @@ namespace OurWorld.Missions
         private bool _evadeStepArmed;
         private bool _stepInteractionAnimating;
         private int _missionHardCollisions;
+        private int _missionRetryCount;
+        private float _currentStepTotalTime;
+        private float _worstTimedStepRemainingRatio = 1f;
         private bool _missionHadVehicleDeliveryStep;
         private SedanVehicleController _trackedMissionVehicle;
 
@@ -64,6 +67,14 @@ namespace OurWorld.Missions
         private bool _dialogueWaitingForChoice;
 
         public MissionCatalog Catalog => missionCatalog;
+        public ObjectiveBeacon Beacon => objectiveBeacon;
+        public int MissionHardCollisions => _missionHardCollisions;
+        public int MissionRetryCount => _missionRetryCount;
+        public float CurrentStepTotalTime => _currentStepTotalTime;
+        public float WorstTimedStepRemainingRatio => _worstTimedStepRemainingRatio;
+        public bool CurrentDialogueHasChoices => _activeDialogue != null && _activeDialogue.choices != null && _activeDialogue.choices.Count > 0;
+        public bool IsWaitingForDialogueChoice => _dialogueWaitingForChoice;
+        public string CustomCompletionSubtitle { get; set; }
         public MissionData ActiveMission => _activeMission;
         public int TotalMissionCount => missionCatalog != null && missionCatalog.missions != null ? missionCatalog.missions.Count : 0;
         public int ActiveMissionIndex
@@ -232,6 +243,10 @@ namespace OurWorld.Missions
             _evadeStepArmed = false;
             _stepInteractionAnimating = false;
             _missionHardCollisions = 0;
+            _missionRetryCount = 0;
+            _currentStepTotalTime = 0f;
+            _worstTimedStepRemainingRatio = 1f;
+            CustomCompletionSubtitle = null;
             _missionHadVehicleDeliveryStep = false;
             _tailWarningState = TailWarningState.None;
 
@@ -256,6 +271,97 @@ namespace OurWorld.Missions
             }
             CloseDialogueImmediate();
             StartMission(target);
+            return true;
+        }
+
+        /// <summary>
+        /// 1-Tap Quick-Approach Mission Launcher: brings the player cleanly within 7-9m of Step 1's target
+        /// (with PlayerSedan fueled, repaired, and parked nearby when the mission uses driving) and begins immediately.
+        /// </summary>
+        public bool StartMissionWithQuickApproach(MissionData mission)
+        {
+            if (mission == null || mission.steps == null || mission.steps.Count == 0)
+            {
+                return false;
+            }
+
+            if (SaveManager.Instance != null && !SaveManager.Instance.Data.hasVehicleKeys)
+            {
+                SaveManager.Instance.SetVehicleKeysUnlocked(true);
+            }
+
+            CloseDialogueImmediate();
+            if (PrisonSystem.Instance != null && PrisonSystem.Instance.IsInPrison)
+            {
+                PrisonSystem.Instance.ReleaseQuietlyForMission(teleportToGate: true);
+            }
+            PoliceWantedSystem.Instance?.ClearWantedQuietly();
+
+            PlayerModeController mode = PlayerModeController.Instance;
+            MissionStepData firstStep = mission.steps[0];
+            WorldAnchor anchor = !string.IsNullOrEmpty(firstStep.targetAnchorId)
+                ? WorldAnchorRegistry.Get(firstStep.targetAnchorId)
+                : null;
+            if (anchor == null && !string.IsNullOrEmpty(mission.retryPlayerAnchorId))
+            {
+                anchor = WorldAnchorRegistry.Get(mission.retryPlayerAnchorId);
+            }
+
+            bool missionUsesCar = false;
+            for (int i = 0; i < mission.steps.Count; i++)
+            {
+                MissionStepData s = mission.steps[i];
+                if (s != null && (s.requiresVehicle || s.stepType == MissionStepType.EnterVehicle ||
+                    s.stepType == MissionStepType.DeliverToZone || s.stepType == MissionStepType.TailVehicle ||
+                    s.stepType == MissionStepType.EvadePolice))
+                {
+                    missionUsesCar = true;
+                    break;
+                }
+            }
+
+            if (mode != null && anchor != null)
+            {
+                Vector3 anchorPos = anchor.transform.position;
+                bool startInCar = firstStep.requiresVehicle && mode.PlayerSedan != null;
+
+                if (mode.IsDriving && !startInCar)
+                {
+                    mode.SetOnFootMode(snapCamera: true);
+                }
+
+                float approachDist = firstStep.stepType == MissionStepType.TalkToNpc ||
+                                     firstStep.stepType == MissionStepType.InspectTarget
+                    ? 5.8f
+                    : 14.5f;
+
+                if (TryFindSafeMissionSpotNear(anchorPos, approachDist, forVehicle: startInCar, out Vector3 safeSpot))
+                {
+                    Vector3 lookDir = anchorPos - safeSpot;
+                    lookDir.y = 0f;
+                    Quaternion faceRot = lookDir.sqrMagnitude > 0.04f
+                        ? Quaternion.LookRotation(lookDir.normalized, Vector3.up)
+                        : Quaternion.identity;
+
+                    if (startInCar && mode.PlayerSedan != null)
+                    {
+                        PreparePlayerSedanForMission(mode.PlayerSedan, safeSpot, faceRot);
+                        mode.ForceVehicleMode(snapCamera: true);
+                    }
+                    else if (mode.FootController != null)
+                    {
+                        mode.SetOnFootMode(snapCamera: true);
+                        mode.FootController.TeleportTo(safeSpot, faceRot);
+                        if (missionUsesCar && mode.PlayerSedan != null &&
+                            TryFindSafeMissionSpotNear(safeSpot, 8.2f, forVehicle: true, out Vector3 carSpot))
+                        {
+                            PreparePlayerSedanForMission(mode.PlayerSedan, carSpot, faceRot);
+                        }
+                    }
+                }
+            }
+
+            StartMission(mission);
             return true;
         }
 
@@ -292,6 +398,10 @@ namespace OurWorld.Missions
             _evadeStepArmed = false;
             _stepInteractionAnimating = false;
             _missionHardCollisions = 0;
+            _missionRetryCount = 0;
+            _currentStepTotalTime = 0f;
+            _worstTimedStepRemainingRatio = 1f;
+            CustomCompletionSubtitle = null;
             _missionHadVehicleDeliveryStep = false;
             _tailWarningState = TailWarningState.None;
 
@@ -365,14 +475,19 @@ namespace OurWorld.Missions
             }
             ChapterSevenEightStoryExpansion.Instance?.ClearActiveHostiles();
             PoliceWantedSystem.Instance?.ClearWantedQuietly();
+            _missionRetryCount++;
             OnMissionRetried?.Invoke(missionToRetry);
 
             // Restore player health & vehicle fuel cleanly on retry.
             PlayerNeedsController.Instance?.RestoreHealth(100f);
             PlayerModeController mode = PlayerModeController.Instance;
-            if (mode != null && mode.PlayerSedan != null && mode.PlayerSedan.Fuel < 0.45f)
+            if (mode != null && mode.PlayerSedan != null)
             {
-                mode.PlayerSedan.SetFuel(0.75f);
+                mode.PlayerSedan.RepairVehicleCareVisuals();
+                if (mode.PlayerSedan.Fuel < 0.55f)
+                {
+                    mode.PlayerSedan.SetFuel(0.80f);
+                }
             }
 
             // Checkpoint retry: if player already passed Step 1, resume right at the failed step!
@@ -393,6 +508,9 @@ namespace OurWorld.Missions
                 _tailWarningState = TailWarningState.None;
                 _currentStepIndex = resumeStep - 1;
                 AdvanceToNextStep();
+                mode?.RaiseStatusMessage(LocalizationService.IsEnglish
+                    ? $"⚡ Checkpoint resumed (Step {resumeStep + 1}/{missionToRetry.steps.Count})"
+                    : $"⚡ Kontrol noktasından devam! (Aşama {resumeStep + 1}/{missionToRetry.steps.Count})");
                 return;
             }
 
@@ -499,7 +617,14 @@ namespace OurWorld.Missions
                 _hasActiveTimer = true;
                 // Mobile-friendly generous time limits (1.8x, minimum 90s)
                 _remainingTime = Mathf.Max(90f, step.timeLimitSeconds * 1.8f);
+                _currentStepTotalTime = _remainingTime;
             }
+            else
+            {
+                _currentStepTotalTime = 0f;
+            }
+
+            StageVehicleNearPlayerIfNeeded(step);
 
             if (step.stepType == MissionStepType.DeliverToZone && step.requiresVehicle)
             {
@@ -544,7 +669,110 @@ namespace OurWorld.Missions
             }
 
             float radius = step.triggerRadius > 0f ? step.triggerRadius : _currentTargetAnchor.DefaultRadius;
+            objectiveBeacon.SetStepTheme(step.stepType);
             objectiveBeacon.SetTarget(_currentTargetAnchor.transform.position, radius);
+        }
+
+        private void StageVehicleNearPlayerIfNeeded(MissionStepData step)
+        {
+            if (step == null || step.requiresOnFoot) return;
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode == null || mode.IsDriving || mode.PlayerSedan == null || !mode.HasVehicleKeys) return;
+
+            Vector3 playerPos = mode.ActiveWorldPosition;
+            float targetDist = _currentTargetAnchor != null
+                ? Vector3.Distance(playerPos, _currentTargetAnchor.transform.position)
+                : 0f;
+
+            bool needsCarNow = step.stepType == MissionStepType.EnterVehicle ||
+                               step.requiresVehicle ||
+                               (step.timeLimitSeconds > 0f && targetDist > 115f);
+            if (!needsCarNow) return;
+
+            float sedanDist = Vector3.Distance(playerPos, mode.PlayerSedan.transform.position);
+            if (sedanDist <= 26f)
+            {
+                if (mode.PlayerSedan.Fuel < 0.35f) mode.PlayerSedan.SetFuel(0.75f);
+                return;
+            }
+
+            if (TryFindSafeMissionSpotNear(playerPos, 7.8f, forVehicle: true, out Vector3 carSpot))
+            {
+                Vector3 dir = _currentTargetAnchor != null
+                    ? (_currentTargetAnchor.transform.position - carSpot)
+                    : mode.transform.forward;
+                dir.y = 0f;
+                Quaternion rot = dir.sqrMagnitude > 0.04f
+                    ? Quaternion.LookRotation(dir.normalized, Vector3.up)
+                    : Quaternion.identity;
+                PreparePlayerSedanForMission(mode.PlayerSedan, carSpot, rot);
+                mode.RaiseStatusMessage(LocalizationService.IsEnglish
+                    ? "🚗 Your car is fueled & staged right beside you!"
+                    : "🚗 Aracın yakıtı dolu şekilde hemen yanına hazırlandı!");
+            }
+        }
+
+        private static void PreparePlayerSedanForMission(SedanVehicleController sedan, Vector3 worldPos, Quaternion rot)
+        {
+            if (sedan == null) return;
+            sedan.RepairVehicleCareVisuals();
+            if (sedan.Fuel < 0.65f) sedan.SetFuel(0.85f);
+            sedan.TeleportAndReset(worldPos + Vector3.up * 0.22f, rot);
+        }
+
+        private static bool TryFindSafeMissionSpotNear(Vector3 center, float preferredRadius, bool forVehicle, out Vector3 safePos)
+        {
+            float minX = OurWorld.UI.OurWorldCartographicMap.WorldMinX + 18f;
+            float maxX = OurWorld.UI.OurWorldCartographicMap.WorldMaxX - 18f;
+            float minZ = OurWorld.UI.OurWorldCartographicMap.WorldMinZ + 18f;
+            float maxZ = OurWorld.UI.OurWorldCartographicMap.WorldMaxZ - 18f;
+
+            float[] radii = { preferredRadius, preferredRadius + 3.5f, Mathf.Max(3.5f, preferredRadius - 2.6f), preferredRadius + 7.5f };
+            for (int rIdx = 0; rIdx < radii.Length; rIdx++)
+            {
+                float rad = radii[rIdx];
+                const int samples = 10;
+                for (int s = 0; s < samples; s++)
+                {
+                    float ang = (s / (float)samples) * Mathf.PI * 2f;
+                    Vector3 cand = new Vector3(
+                        Mathf.Clamp(center.x + Mathf.Cos(ang) * rad, minX, maxX),
+                        center.y + 0.25f,
+                        Mathf.Clamp(center.z + Mathf.Sin(ang) * rad, minZ, maxZ));
+
+                    // Avoid lake, marina water, and strait water footprints.
+                    if (cand.x <= -166f && cand.x >= -226f && cand.z >= -46f && cand.z <= 46f) continue;
+                    if (cand.x >= -430f && cand.x <= -358f && cand.z >= -416f && cand.z <= -372f) continue;
+                    if (cand.x >= -746f && cand.x <= -574f && cand.z >= -442f && cand.z <= 442f && Mathf.Abs(cand.z) >= 12f) continue;
+
+                    float groundY = 0.18f;
+                    bool onBridge = cand.x >= -765f && cand.x <= -555f && Mathf.Abs(cand.z) < 12f;
+                    if (Physics.Raycast(new Vector3(cand.x, 34f, cand.z), Vector3.down, out RaycastHit hit, 38f,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    {
+                        float maxAllowedY = onBridge ? 9.4f : 2.1f;
+                        if (hit.point.y > maxAllowedY || hit.point.y < -0.35f) continue;
+                        if (hit.normal.y < 0.85f) continue;
+                        groundY = Mathf.Max(0.12f, hit.point.y + 0.08f);
+                    }
+
+                    Vector3 testPos = new Vector3(cand.x, groundY, cand.z);
+                    bool blocked = forVehicle
+                        ? Physics.CheckBox(testPos + Vector3.up * 1.15f, new Vector3(1.15f, 0.75f, 2.25f), Quaternion.identity,
+                            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                        : Physics.CheckCapsule(testPos + Vector3.up * 0.48f, testPos + Vector3.up * 1.65f, 0.38f,
+                            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+
+                    if (!blocked)
+                    {
+                        safePos = testPos;
+                        return true;
+                    }
+                }
+            }
+
+            safePos = new Vector3(Mathf.Clamp(center.x, minX, maxX), 0.22f, Mathf.Clamp(center.z, minZ, maxZ));
+            return true;
         }
 
         private void Update()
@@ -614,7 +842,8 @@ namespace OurWorld.Missions
                                  Vector3.Distance(mode.PlayerSedan.transform.position, _currentTargetAnchor.transform.position) <= 18f;
                 bool modeMatches = (!step.requiresVehicle || mode.IsDriving || carNearby) && (!step.requiresOnFoot || !mode.IsDriving);
                 float baseRadius = step.triggerRadius > 0f ? step.triggerRadius : _currentTargetAnchor.DefaultRadius;
-                float radius = Mathf.Max(baseRadius * 1.45f, 7.5f);
+                float minRadius = (mode.IsDriving || step.requiresVehicle) ? 11.5f : 7.5f;
+                float radius = Mathf.Max(baseRadius * 1.50f, minRadius);
                 if (modeMatches && dist <= radius)
                 {
                     if (step.requiresClearWanted && PoliceWantedSystem.Instance != null && PoliceWantedSystem.Instance.IsWanted)
@@ -937,6 +1166,12 @@ namespace OurWorld.Missions
 
         private void CompleteCurrentStepWithDialogue(MissionStepData step, DialogueData dialogue)
         {
+            if (_hasActiveTimer && _currentStepTotalTime > 1f)
+            {
+                float ratio = Mathf.Clamp01(_remainingTime / _currentStepTotalTime);
+                if (ratio < _worstTimedStepRemainingRatio) _worstTimedStepRemainingRatio = ratio;
+            }
+
             if (step != null && step.unlocksVehicleKeys && SaveManager.Instance != null)
             {
                 SaveManager.Instance.SetVehicleKeysUnlocked(true);
@@ -969,13 +1204,16 @@ namespace OurWorld.Missions
             if (SaveManager.Instance != null)
             {
                 bool alreadyCompleted = SaveManager.Instance.IsMissionCompleted(finished.missionId);
-                if (finished.rewardMoney > 0 && !alreadyCompleted)
+                if (finished.rewardMoney > 0)
                 {
+                    int baseReward = alreadyCompleted
+                        ? Mathf.Max(50, Mathf.RoundToInt(finished.rewardMoney * 0.50f))
+                        : finished.rewardMoney;
                     if (_missionHadVehicleDeliveryStep && _missionHardCollisions == 0)
                     {
-                        cleanBonus = Mathf.Max(25, Mathf.RoundToInt(finished.rewardMoney * 0.15f));
+                        cleanBonus = Mathf.Max(25, Mathf.RoundToInt(baseReward * 0.15f));
                     }
-                    awardedMoney = finished.rewardMoney + cleanBonus;
+                    awardedMoney = baseReward + cleanBonus;
                     SaveManager.Instance.AddMoney(awardedMoney);
                 }
                 if (finished.missionId == "m14_hamidiye_zaferi" || finished.missionId == "m20_bizim_dunyamiz_mirasi")
@@ -1030,8 +1268,13 @@ namespace OurWorld.Missions
                 }
             }
 
+            CustomCompletionSubtitle = null;
             OnMissionCompleted?.Invoke(finished);
             string title = LocalizationService.Tr(finished.titleKey, finished.missionId);
+            if (!string.IsNullOrEmpty(CustomCompletionSubtitle))
+            {
+                title = $"{title}\n{CustomCompletionSubtitle}";
+            }
             OnMissionCompletedBanner?.Invoke(title);
 
             StartCoroutine(PostMissionTransitionRoutine(finished));
@@ -1131,6 +1374,32 @@ namespace OurWorld.Missions
             }
             else if (_activeDialogue.choices != null && _activeDialogue.choices.Count > 0)
             {
+                _dialogueWaitingForChoice = true;
+                OnDialogueChoicesShown?.Invoke(_activeDialogue);
+            }
+            else
+            {
+                FinishDialogue();
+            }
+        }
+
+        /// <summary>
+        /// Skips long multi-line exposition in 1 tap while stopping safely on any moral choice prompt!
+        /// </summary>
+        public void SkipDialogue()
+        {
+            if (_activeDialogue == null || _dialogueWaitingForChoice)
+            {
+                return;
+            }
+
+            if (_activeDialogue.choices != null && _activeDialogue.choices.Count > 0)
+            {
+                if (_activeDialogue.lines != null && _activeDialogue.lines.Count > 0)
+                {
+                    _dialogueLineIndex = _activeDialogue.lines.Count - 1;
+                    ShowCurrentDialogueLine();
+                }
                 _dialogueWaitingForChoice = true;
                 OnDialogueChoicesShown?.Invoke(_activeDialogue);
             }

@@ -262,6 +262,8 @@ namespace OurWorld.World
         public bool BeginWorkActivity(Vector3 lookTarget, float duration, CitizenWorkPose pose, string line)
         {
             if (!CanBeginWorkActivity || IsRaining()) return false;
+            // Never stop to sweep, hammer, or make phone calls while standing in a vehicle lane!
+            if (NpcSmartNavigation.IsOnVehicleRoadway(transform.position, out _, out _, extraMargin: 0.65f)) return false;
             _activityCheckingPhone = pose == CitizenWorkPose.Phone;
             _activityWorkPose = pose;
             _activityLookTarget = lookTarget;
@@ -898,6 +900,17 @@ namespace OurWorld.World
 
         private void Start()
         {
+            if (waypoints != null && waypoints.Length > 0 && string.IsNullOrEmpty(vendorShopId))
+            {
+                NpcSmartNavigation.SanitizePedestrianRouteToSidewalks(waypoints);
+                if (NpcSmartNavigation.IsOnVehicleRoadway(transform.position, out _, out _, 0.35f))
+                {
+                    Vector3 safeStart = NpcSmartNavigation.SnapPointOffRoadwayToSidewalk(transform.position, 1.60f);
+                    safeStart.y = transform.position.y;
+                    transform.position = safeStart;
+                }
+            }
+
             if (humanoid == null) return;
 
             // Scene-baked adult citizens (Selman Sokağı, Meydan, Bulvar, Esnaf) automatically receive Mixamo skins too!
@@ -1471,6 +1484,16 @@ namespace OurWorld.World
                 return;
             }
 
+            bool onRoadway = NpcSmartNavigation.IsOnVehicleRoadway(transform.position, out Vector3 roadToCurbDir, out _);
+            if (onRoadway)
+            {
+                // Never stop to chat, watch, or check smartphone in the middle of an asphalt roadway!
+                if (_brainState == CitizenBrainState.ChattingWithNeighbor) EndNeighborChat();
+                _watchTimer = 0f;
+                _activityTimer = 0f;
+                _idleTimer = 0f;
+            }
+
             // 8. Autonomous Neighbor-to-Neighbor Sidewalk Conversation!
             if (_brainState == CitizenBrainState.ChattingWithNeighbor)
             {
@@ -1562,14 +1585,25 @@ namespace OurWorld.World
 
             float desiredSpeed = 0f;
             float effectiveWalkSpeed = isRaining ? Mathf.Max(walkSpeed * 1.9f, 2.55f) : (isNight ? walkSpeed * 1.25f : walkSpeed);
+            if (onRoadway) effectiveWalkSpeed = Mathf.Max(effectiveWalkSpeed * 1.38f, 2.35f);
             bool turningInPlace = false;
 
             if (yieldingToCar)
             {
+                if (onRoadway)
+                {
+                    // On asphalt: NEVER freeze motionless in front of an oncoming car — dash onto the nearest sidewalk!
+                    _sidestepDir = roadToCurbDir;
+                    _sidestepDuration = 0.85f;
+                    _sidestepPeakSpeed = 3.85f;
+                    _sidestepTimer = 0.85f;
+                    UpdateVehicleSidestep(dt);
+                    return;
+                }
                 desiredSpeed = 0f;
                 turningInPlace = UpdateSmoothFace(dt);
             }
-            else if (_idleTimer > 0f && !isRaining)
+            else if (_idleTimer > 0f && !isRaining && !onRoadway)
             {
                 _idleTimer -= dt;
                 desiredSpeed = 0f;
@@ -1577,7 +1611,7 @@ namespace OurWorld.World
             }
             else
             {
-                if (!isRaining && !isNight)
+                if (!isRaining && !isNight && !onRoadway)
                 {
                     _midWalkIdleCooldown -= dt;
                     if (_midWalkIdleCooldown <= 0f)

@@ -358,6 +358,8 @@ namespace OurWorld.World
             if (float.IsNegativeInfinity(groundY)) return false;
             Vector3 candidate = new Vector3(pt.x, Mathf.Max(0.05f, groundY), pt.z);
             if (WaterZone.TrySampleWater(candidate + Vector3.up * 0.2f, out _, out _)) return false;
+            // Never place 3-4 person hangout circles inside vehicle lanes or road intersections!
+            if (NpcSmartNavigation.IsOnVehicleRoadway(candidate, out _, out _, extraMargin: 2.35f)) return false;
             Collider[] overlap = Physics.OverlapBox(candidate + Vector3.up * 1.1f, new Vector3(2.1f, 0.85f, 2.1f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < overlap.Length; i++)
             {

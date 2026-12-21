@@ -104,6 +104,8 @@ namespace OurWorld.UI
         private Coroutine _moneyPopRoutine;
         private Coroutine _dlgAnimRoutine;
         private GameObject _dlgChoiceRow;
+        private Button _dialogueSkipButton;
+        private Text _dialogueSkipLabel;
         private Coroutine _failAnimRoutine;
         private Coroutine _hudFadeRoutine;
         private CanvasGroup _hudRootGroup;
@@ -474,6 +476,60 @@ namespace OurWorld.UI
                 {
                     if (InputHub.Instance != null) InputHub.Instance.TriggerTouchContinueDialogue();
                 });
+
+                if (dialoguePanel != null && dialoguePanel.transform.Find("Btn_SkipDialogue") == null)
+                {
+                    OurWorldUiKit.EnsureInitialized();
+                    Transform host = dialogueContinueButton.transform.parent;
+                    _dialogueSkipButton = OurWorldUiKit.CreatePillButton(
+                        "Btn_SkipDialogue",
+                        host,
+                        LocalizationService.IsEnglish ? "⏭ Skip" : "⏭ Geç",
+                        18,
+                        OurWorldUiKit.SurfaceBg,
+                        OurWorldUiKit.TextSecondary,
+                        OurWorldUiKit.BorderSubtle,
+                        out _dialogueSkipLabel,
+                        () => MissionManager.Instance?.SkipDialogue());
+
+                    RectTransform contRt = dialogueContinueButton.GetComponent<RectTransform>();
+                    RectTransform skipRt = (RectTransform)_dialogueSkipButton.transform;
+                    if (contRt != null)
+                    {
+                        skipRt.anchorMin = contRt.anchorMin;
+                        skipRt.anchorMax = contRt.anchorMax;
+                        skipRt.pivot = contRt.pivot;
+                        float skipW = Mathf.Clamp(contRt.sizeDelta.x * 0.72f, 118f, 156f);
+                        float skipH = Mathf.Max(44f, contRt.sizeDelta.y);
+                        skipRt.sizeDelta = new Vector2(skipW, skipH);
+
+                        if (Mathf.Abs(contRt.anchorMin.x - 0.5f) < 0.08f && Mathf.Abs(contRt.anchoredPosition.x) < 40f)
+                        {
+                            contRt.anchoredPosition += new Vector2(72f, 0f);
+                            skipRt.anchoredPosition = contRt.anchoredPosition - new Vector2(contRt.sizeDelta.x * 0.5f + skipW * 0.5f + 12f, 0f);
+                        }
+                        else
+                        {
+                            skipRt.anchoredPosition = contRt.anchoredPosition - new Vector2(contRt.sizeDelta.x + 12f, 0f);
+                        }
+                    }
+                }
+            }
+
+            if (objectiveCardCanvasGroup != null)
+            {
+                objectiveCardCanvasGroup.interactable = true;
+                objectiveCardCanvasGroup.blocksRaycasts = true;
+                Image cardImg = objectiveCardCanvasGroup.GetComponent<Image>();
+                if (cardImg != null) cardImg.raycastTarget = true;
+                Button cardTap = objectiveCardCanvasGroup.GetComponent<Button>();
+                if (cardTap == null)
+                {
+                    cardTap = objectiveCardCanvasGroup.gameObject.AddComponent<Button>();
+                    cardTap.transition = Selectable.Transition.ColorTint;
+                    if (cardImg != null) cardTap.targetGraphic = cardImg;
+                }
+                cardTap.onClick.AddListener(() => MissionHubPanel.OpenToTab(0));
             }
 
             if (retryButton != null)
@@ -761,6 +817,7 @@ namespace OurWorld.UI
                     LocalizationService.Tr("ui.btn.exit_car", "İn");
             }
             if (dialogueContinueLabel != null) dialogueContinueLabel.text = LocalizationService.Tr("ui.btn.continue", "Devam");
+            if (_dialogueSkipLabel != null) _dialogueSkipLabel.text = LocalizationService.IsEnglish ? "⏭ Skip" : "⏭ Geç";
             if (failedTitleText != null) failedTitleText.text = LocalizationService.Tr("ui.hud.mission_failed", "Görev Başarısız");
             if (retryButtonLabel != null) retryButtonLabel.text = LocalizationService.Tr("ui.btn.retry", "Tekrar Dene");
             if (resetSaveLabel != null) resetSaveLabel.text = LocalizationService.Tr("ui.btn.reset_save", "Sıfırla");
@@ -1026,8 +1083,11 @@ namespace OurWorld.UI
 
             if (_interactRect != null)
             {
+                bool drivingPrompt = PlayerModeController.Instance != null &&
+                                     PlayerModeController.Instance.CurrentMode == ControlMode.Driving;
+                float effectiveBaseY = drivingPrompt ? _interactBaseY + 108f : _interactBaseY;
                 Vector2 pos = _interactRect.anchoredPosition;
-                pos.y = Mathf.Lerp(_interactBaseY - 14f, _interactBaseY, smooth);
+                pos.y = Mathf.Lerp(effectiveBaseY - 14f, effectiveBaseY, smooth);
                 _interactRect.anchoredPosition = pos;
             }
 
@@ -1062,8 +1122,8 @@ namespace OurWorld.UI
             }
 
             bool inFreeRoam = MissionManager.Instance == null || MissionManager.Instance.IsInFreeRoam;
-            float idleThreshold = inFreeRoam ? 6f : 10f;
-            float idleAlpha = inFreeRoam ? 0.36f : 0.55f;
+            float idleThreshold = inFreeRoam ? 7f : 11f;
+            float idleAlpha = inFreeRoam ? 0.78f : 0.88f;
             float targetAlpha = _objectiveUnchangedSeconds >= idleThreshold ? idleAlpha : 1.0f;
             objectiveCardCanvasGroup.alpha = Mathf.Lerp(objectiveCardCanvasGroup.alpha, targetAlpha, 1f - Mathf.Exp(-4f * dt));
         }
@@ -1868,9 +1928,27 @@ namespace OurWorld.UI
 
             ControlMode mode = PlayerModeController.Instance != null
                 ? PlayerModeController.Instance.CurrentMode : ControlMode.OnFoot;
-            if (mode == ControlMode.Driving || mode == ControlMode.Cycling || IsInTacticalArena())
+            if (mode == ControlMode.Cycling || IsInTacticalArena())
             {
                 _interactDesiredVisible = false;
+                return;
+            }
+            if (mode == ControlMode.Driving)
+            {
+                bool validDriveTrigger = trigger != null &&
+                                         (PlayerModeController.Instance == null ||
+                                          PlayerModeController.Instance.CurrentVehicle == null ||
+                                          !trigger.transform.IsChildOf(PlayerModeController.Instance.CurrentVehicle.transform));
+                _interactDesiredVisible = validDriveTrigger;
+                if (validDriveTrigger)
+                {
+                    if (!interactButton.gameObject.activeSelf) interactButton.gameObject.SetActive(true);
+                    if (interactButtonLabel != null)
+                    {
+                        interactButtonLabel.text = StripKeyboardPrefix(trigger.GetLocalizedPrompt());
+                        FitInteractPillWidth();
+                    }
+                }
                 return;
             }
             if (mode == ControlMode.Seated || mode == ControlMode.Tennis || mode == ControlMode.ArenaSport)
@@ -1920,16 +1998,16 @@ namespace OurWorld.UI
                         out _, out string mTr, out string mEn, out _, out _, out int reward))
                 {
                     if (missionTitleText != null)
-                        missionTitleText.text = en ? "Free Roam" : "Serbest Dolaşım";
+                        missionTitleText.text = en ? "Free Roam · 🎯 Missions" : "Serbest Dolaşım · 🎯 Görevler";
                     if (missionObjectiveText != null)
                         missionObjectiveText.text = en
-                            ? $"★ {mEn} (+{reward} ₺)"
-                            : $"★ {mTr} (+{reward} ₺)";
+                            ? $"★ {mEn} (+{reward} ₺) · Tap to Play"
+                            : $"★ {mTr} (+{reward} ₺) · Dokun & Başla";
                 }
                 else
                 {
-                    if (missionTitleText != null) missionTitleText.text = en ? "Free Roam" : "Serbest Dolaşım";
-                    if (missionObjectiveText != null) missionObjectiveText.text = en ? "Explore the neighborhood" : "Mahalleyi keşfet";
+                    if (missionTitleText != null) missionTitleText.text = en ? "Free Roam · 🎯 Missions" : "Serbest Dolaşım · 🎯 Görevler";
+                    if (missionObjectiveText != null) missionObjectiveText.text = en ? "Tap to choose from 38 missions" : "38 görevden seçmek için buraya dokun";
                 }
                 return;
             }
@@ -1937,17 +2015,19 @@ namespace OurWorld.UI
             if (missionTitleText != null)
             {
                 string rawTitle = LocalizationService.Tr(mission.titleKey, mission.missionId);
+                int bestMedal = MissionGameplayDirector.GetBestMedal(mission.missionId);
+                string medalBadge = bestMedal > 0 ? $" · {MissionGameplayDirector.GetMedalShortBadge(bestMedal)}" : string.Empty;
                 MissionManager mm = MissionManager.Instance;
                 missionTitleText.resizeTextForBestFit = true;
                 missionTitleText.resizeTextMinSize = 14;
                 missionTitleText.resizeTextMaxSize = Mathf.Max(18, missionTitleText.fontSize);
                 if (mm != null && mm.ActiveMissionIndex > 0 && mm.TotalMissionCount > 0)
                 {
-                    missionTitleText.text = $"{mm.ActiveMissionIndex}/{mm.TotalMissionCount} · {rawTitle}";
+                    missionTitleText.text = $"{mm.ActiveMissionIndex}/{mm.TotalMissionCount} · {rawTitle}{medalBadge}";
                 }
                 else
                 {
-                    missionTitleText.text = rawTitle;
+                    missionTitleText.text = $"{rawTitle}{medalBadge}";
                 }
             }
             if (missionObjectiveText != null)
@@ -1986,6 +2066,7 @@ namespace OurWorld.UI
 
             if (!dialoguePanel.activeSelf) AnimateOverlayPanel(dialoguePanel, opening: true, ref _dlgAnimRoutine);
             if (dialogueContinueButton != null) dialogueContinueButton.gameObject.SetActive(false);
+            if (_dialogueSkipButton != null) _dialogueSkipButton.gameObject.SetActive(false);
 
             Transform host = dialogueContinueButton != null ? dialogueContinueButton.transform.parent : dialoguePanel.transform;
             _dlgChoiceRow = new GameObject("DialogueChoiceRow", typeof(RectTransform), typeof(VerticalLayoutGroup));
@@ -2039,6 +2120,8 @@ namespace OurWorld.UI
             }
             if (dialogueContinueButton != null && !dialogueContinueButton.gameObject.activeSelf)
                 dialogueContinueButton.gameObject.SetActive(true);
+            if (_dialogueSkipButton != null && !_dialogueSkipButton.gameObject.activeSelf)
+                _dialogueSkipButton.gameObject.SetActive(true);
         }
 
         private void HandleDialogueClosed()

@@ -608,6 +608,10 @@ namespace OurWorld.World
                 parent, meshArch, template, shirtCol, pantsCol, hairCol, skinCol, height: 1.78f);
             if (hum == null) hum = ProceduralHumanoid.CloneVisible(template, parent);
             hum.name = $"LivingNPC_{index:00}_{role}";
+            if (role == NpcRole.Stroller || role == NpcRole.Jogger)
+            {
+                NpcSmartNavigation.SanitizePedestrianRouteToSidewalks(route);
+            }
             Vector3 startPos = route[0];
             if (route.Length > 1)
             {
@@ -615,9 +619,10 @@ namespace OurWorld.World
                 float u = (index * 0.37f) % 1f;
                 startPos = Vector3.Lerp(route[0], route[1], u);
             }
-            // Prevent any standing/walking NPC or street vendor from ever spawning INSIDE a simit cart, vending machine, or prop!
+            // Prevent any standing/walking NPC or street vendor from ever spawning INSIDE a simit cart, vending machine, prop, or roadway!
             if (role != NpcRole.SeatedTeaGuest)
             {
+                startPos = NpcSmartNavigation.SnapPointOffRoadwayToSidewalk(startPos, 1.55f);
                 startPos = NudgeClearOfSolidProps(startPos);
             }
             hum.transform.position = startPos;
@@ -1798,6 +1803,9 @@ namespace OurWorld.World
                 {
                     if (npc.Route != null && npc.Route.Length >= 2)
                     {
+                        bool onRoadway = NpcSmartNavigation.IsOnVehicleRoadway(pos, out Vector3 roadToCurbDir, out _);
+                        if (onRoadway && npc.PauseTimer > 0f) npc.PauseTimer = 0f;
+
                         // Real-time vehicle/traffic/bicycle threat avoidance (checks player car, bike & AI traffic!)
                         bool yieldingToVeh = false;
                         if (!farLod)
@@ -1813,24 +1821,24 @@ namespace OurWorld.World
                                     npc.Root.transform.rotation = Quaternion.Slerp(npc.Root.transform.rotation, Quaternion.LookRotation(toVeh.normalized, Vector3.up), 1f - Mathf.Exp(-10f * stepDt));
                                 }
                                 npc.Humanoid.SetLookAtPoint(true, threat.VehiclePos + Vector3.up * 1.2f);
-                                if (threat.SpeedKmh > 2.5f && Mathf.Abs(threat.LateralOffset) < 2.35f && npc.CarDodgeCooldown <= 0f)
+                                if ((threat.SpeedKmh > 2.2f || onRoadway) && (Mathf.Abs(threat.LateralOffset) < 2.65f || onRoadway) && npc.CarDodgeCooldown <= 0f)
                                 {
                                     float side = Mathf.Abs(threat.LateralOffset) > 0.12f ? (threat.LateralOffset >= 0f ? 1f : -1f) : 1f;
-                                    npc.SidestepDir = threat.VehicleRight * side;
-                                    npc.SidestepDuration = threat.Urgent ? 0.65f : 0.78f;
-                                    npc.SidestepPeakSpeed = threat.Urgent ? 3.1f : 1.85f;
+                                    npc.SidestepDir = onRoadway ? roadToCurbDir : (threat.VehicleRight * side);
+                                    npc.SidestepDuration = (threat.Urgent || onRoadway) ? 0.92f : 0.78f;
+                                    npc.SidestepPeakSpeed = (threat.Urgent || onRoadway) ? 3.75f : 2.15f;
                                     npc.SidestepTimer = npc.SidestepDuration;
-                                    npc.CarDodgeCooldown = 1.5f;
+                                    npc.CarDodgeCooldown = onRoadway ? 0.65f : 1.5f;
                                     if (threat.Urgent) npc.Humanoid.PlayStartled(0.8f, threat.VehiclePos);
                                 }
                             }
                         }
 
-                        if (yieldingToVeh)
+                        if (yieldingToVeh && !onRoadway)
                         {
                             npc.Humanoid.SetLocomotion(0f, true, 0f);
                         }
-                        else if (npc.PauseTimer > 0f && !isRaining)
+                        else if (npc.PauseTimer > 0f && !isRaining && !onRoadway)
                         {
                             npc.PauseTimer -= stepDt;
                             npc.Humanoid.SetLocomotion(0f, true, 0f);
