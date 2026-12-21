@@ -52,6 +52,7 @@ namespace OurWorld.World
 
         // Cached scene references (never searched in Update)
         private Vector3 _pitchCenter = new Vector3(-41.0f, 0.055f, -12.6f);
+        private const float AbandonMatchDistance = 45f; // pitch is ~30 m long; well past the cage and the stands
         private StreetFootball _streetBall;
         private TextMesh _worldBoardText;
         private DayNightCycle _dayNight;
@@ -773,6 +774,23 @@ namespace OurWorld.World
 
         private void TickActiveMatch(float dt)
         {
+            // Leaving the pitch (walking/driving away, menu "Bölgeye Işınlan", phone fast travel, simulation teleport)
+            // abandons the pickup game; otherwise the match HUD and rules keep running with the player elsewhere.
+            PlayerModeController modeForDistance = PlayerModeController.Instance;
+            if (modeForDistance != null)
+            {
+                Vector3 offset = modeForDistance.ActiveWorldPosition - _pitchCenter;
+                offset.y = 0f;
+                if (offset.sqrMagnitude > AbandonMatchDistance * AbandonMatchDistance)
+                {
+                    bool enLeft = LocalizationService.IsEnglish;
+                    CancelActiveMatch(enLeft
+                        ? "⚽ You left the pitch — the neighbourhood match was called off."
+                        : "⚽ Sahadan ayrıldın — mahalle maçı iptal edildi.");
+                    return;
+                }
+            }
+
             // Rain interrupts outdoor street football
             if (IsRaining())
             {
