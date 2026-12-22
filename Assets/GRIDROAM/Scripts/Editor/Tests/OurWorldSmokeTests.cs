@@ -619,7 +619,21 @@ namespace OurWorld.Editor.Tests
             Assert.AreEqual("B", OurWorld.World.TacticalArenaMap.GetBombsiteAtLocal(OurWorld.World.TacticalArenaMap.SiteBCenterLocal));
             Assert.IsNull(OurWorld.World.TacticalArenaMap.GetBombsiteAtLocal(Vector3.zero));
             Assert.AreEqual(OurWorld.World.TacticalArenaMap.SiteAHeight, OurWorld.World.TacticalArenaMap.SampleFloorLocalY(OurWorld.World.TacticalArenaMap.SiteACenterLocal), 0.01f);
-            Assert.Greater(OurWorld.World.TacticalArenaMap.SampleFloorLocalY(new Vector3(-20f, 0f, 1.5f)), 0.3f, "Site A south ramp must rise smoothly");
+            // Both ramps climb from the ground to the deck without a step, wherever the map scale puts them.
+            float RampY(float z) => OurWorld.World.TacticalArenaMap.SampleFloorLocalY(new Vector3(-20f, 0f, z) * OurWorld.World.TacticalArenaMap.MapScale);
+            foreach ((float foot, float top, string ramp) in new[] { (-1.5f, 4.5f, "south"), (19.5f, 13.5f, "north") })
+            {
+                Assert.AreEqual(0f, RampY(foot), 0.02f, $"Site A {ramp} ramp must start at ground level");
+                float last = RampY(foot);
+                for (int i = 1; i <= 20; i++)
+                {
+                    float y = RampY(Mathf.Lerp(foot, top, i / 20f));
+                    Assert.Greater(y, last, $"Site A {ramp} ramp must keep rising");
+                    Assert.Less(y - last, 0.12f, $"Site A {ramp} ramp must rise smoothly");
+                    last = y;
+                }
+                Assert.AreEqual(OurWorld.World.TacticalArenaMap.SiteAHeight, last, 0.02f, $"Site A {ramp} ramp must reach the deck");
+            }
 
             GameObject tempRoot = new GameObject("TempTacticalArenaTest");
             try
@@ -716,11 +730,23 @@ namespace OurWorld.Editor.Tests
         public void PremiumCosmeticIap_CatalogAndPersistence_AreValid()
         {
             var defs = OurWorldIapCatalog.BuildProductDefinitions();
-            Assert.AreEqual(3, defs.Count, "Expected exactly 3 Non-Consumable cosmetic/luxury packs");
+            Assert.AreEqual(3, OurWorldIapCatalog.All.Length, "Expected exactly 3 cosmetic/luxury packs");
+            foreach (OurWorldIapProductSpec pack in OurWorldIapCatalog.All)
+                Assert.AreEqual(UnityEngine.Purchasing.ProductType.NonConsumable, pack.Type, pack.ProductId + " must be a permanent purchase");
+            Assert.AreEqual(5, OurWorldIapCatalog.DeveloperSupportTiers.Length, "Expected 5 developer support tiers");
+            foreach (OurWorldIapProductSpec tier in OurWorldIapCatalog.DeveloperSupportTiers)
+                Assert.Greater(OurWorldIapCatalog.GetDeveloperSupportTlAmount(tier.ProductId), 0, tier.ProductId + " needs an amount");
+            Assert.AreEqual(OurWorldIapCatalog.All.Length + OurWorldIapCatalog.DeveloperSupportTiers.Length + OurWorldIapCatalog.SimulationMicroIaps.Length,
+                defs.Count, "Every catalog product must be registered with the store");
+            HashSet<string> productIds = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < defs.Count; i++)
             {
-                Assert.AreEqual(UnityEngine.Purchasing.ProductType.NonConsumable, defs[i].type);
-                Assert.IsNotNull(OurWorldIapCatalog.Find(defs[i].id));
+                Assert.IsTrue(productIds.Add(defs[i].id), "Duplicate store product " + defs[i].id);
+                OurWorldIapProductSpec spec = OurWorldIapCatalog.Find(defs[i].id);
+                Assert.IsNotNull(spec, defs[i].id);
+                Assert.AreEqual(spec.Type, defs[i].type, defs[i].id + " registered with the wrong type");
+                // A permanent product treated as consumable could not be restored; the reverse could be bought only once.
+                Assert.AreEqual(defs[i].type == UnityEngine.Purchasing.ProductType.Consumable, OurWorldIapCatalog.IsConsumableProduct(defs[i].id), defs[i].id + " consumable flag disagrees with its type");
             }
             Assert.IsNotNull(OurWorldIapCatalog.Find(OurWorldIapCatalog.TacticalWeaponSkinsId));
             Assert.IsNotNull(OurWorldIapCatalog.Find(OurWorldIapCatalog.LuxuryGarageBoatId));

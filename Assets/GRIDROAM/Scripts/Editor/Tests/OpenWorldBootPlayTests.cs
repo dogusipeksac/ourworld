@@ -126,7 +126,7 @@ namespace OurWorld.Editor.Tests
                     TacticalArenaInstaller.FootprintHalfExtents, Quaternion.identity, feet, 1f),
                 "Player must not stand inside the arena compound at boot");
 
-            string[] mustAudit = { "AutoDealership", "NightAutoMeet", "CarWashStation", "HamidiyeMall", "LakeBoatDock",
+            string[] mustAudit = { "AutoDealership", "NightAutoMeet", "CarWashStation", "ÇınarlıMall", "LakeBoatDock",
                 "LakeHiddenIsland", "FishingPier", "HomeDecorCatalogBoard", "SwimRaceArena", "DivingBoard", "AutoGarageWorkshop",
                 "BasketballCourt", "VolleyballCourt", "TennisCourt" };
             // PetDoghouse is only built once the player owns a doghouse, so it is not expected on a fresh boot.

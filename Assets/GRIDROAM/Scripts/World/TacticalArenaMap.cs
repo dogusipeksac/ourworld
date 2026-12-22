@@ -758,7 +758,8 @@ namespace OurWorld.World
             Cyl("MirageTowerDrum", deco, towerPos + Vector3.up * 8.1f, new Vector3(3.6f, 0.65f, 3.6f), innerWallMat, collider: false);
             GameObject dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             dome.name = "MirageTowerDome";
-            Object.Destroy(dome.GetComponent<Collider>());
+            Collider domeCol = dome.GetComponent<Collider>();
+            if (Application.isPlaying) Object.Destroy(domeCol); else Object.DestroyImmediate(domeCol);
             dome.transform.SetParent(deco, false);
             dome.transform.localPosition = towerPos + Vector3.up * 8.85f;
             dome.transform.localScale = new Vector3(3.55f, 2.65f, 3.55f);
