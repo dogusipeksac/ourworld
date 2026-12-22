@@ -17,6 +17,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image
 
@@ -76,7 +77,7 @@ def api_json(method: str, url: str, token: str, payload=None):
         body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urllib.request.urlopen(req, timeout=180) as r:
             raw = r.read().decode("utf-8")
             return r.status, (json.loads(raw) if raw else {})
     except urllib.error.HTTPError as e:
@@ -91,7 +92,7 @@ def api_upload_png(url: str, token: str, png_bytes: bytes):
     }
     req = urllib.request.Request(url, data=png_bytes, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with urllib.request.urlopen(req, timeout=240) as r:
             raw = r.read().decode("utf-8")
             return r.status, (json.loads(raw) if raw else {})
     except urllib.error.HTTPError as e:
@@ -124,12 +125,49 @@ NOTES = json.loads((PROJECT_ROOT / "release" / "release_notes.json").read_text(e
 
 
 def upload_bundle(url: str, token: str, path: Path) -> int:
-    req = urllib.request.Request(url, data=path.read_bytes(), method="POST", headers={"Authorization": f"Bearer {token}", "Content-Type": "application/octet-stream"})
-    try:
-        with urllib.request.urlopen(req, timeout=900) as r:
-            return json.loads(r.read())["versionCode"]
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"HTTP {e.code} uploading bundle: {e.read().decode('utf-8', errors='replace')}") from e
+    """Resumable upload in 8 MB pieces: a dropped connection costs one piece, not the whole bundle."""
+    data, step = path.read_bytes(), 8 << 20
+    auth = {"Authorization": f"Bearer {token}"}
+    start = urllib.request.Request(url, data=b"", method="POST", headers={**auth, "X-Upload-Content-Type": "application/octet-stream", "X-Upload-Content-Length": str(len(data))})
+    with urllib.request.urlopen(start, timeout=60) as r:
+        session = r.headers["Location"]
+    pos, misses = 0, 0
+    ask = False
+    while True:
+        end = min(pos + step, len(data))
+        rng = f"bytes */{len(data)}" if ask else f"bytes {pos}-{end - 1}/{len(data)}"
+        req = urllib.request.Request(session, data=b"" if ask else data[pos:end], method="PUT", headers={**auth, "Content-Range": rng})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                return json.loads(r.read())["versionCode"]
+        except urllib.error.HTTPError as e:
+            if e.code == 308:  # piece stored; Range says how far the server got
+                got = e.headers.get("Range")
+                pos, misses, ask = (int(got.rsplit("-", 1)[1]) + 1 if got else 0), 0, False
+                print(f"  bundle {pos * 100 // len(data)}%", flush=True)
+                continue
+            if e.code < 500:
+                raise RuntimeError(f"HTTP {e.code} uploading bundle: {e.read().decode('utf-8', errors='replace')}") from e
+        except OSError:
+            pass
+        misses, ask = misses + 1, True  # ask the server where to go on
+        if misses > 6:
+            raise RuntimeError("bundle upload kept failing")
+        time.sleep(3 * misses)
+
+
+def upload_image_set(set_url: str, upload_url: str, token: str, files) -> int:
+    """Replaces one screenshot set in order; after a dropped connection the whole set is cleared and sent again."""
+    for attempt in range(4):
+        try:
+            api_json("DELETE", set_url, token)
+            for f in files:
+                api_upload_png(upload_url, token, f.read_bytes())
+            return len(files)
+        except OSError:
+            if attempt == 3:
+                raise
+            time.sleep(4)
 
 
 def main():
@@ -160,6 +198,7 @@ def main():
         icon_bytes = build_512_icon_png()
 
         # 2. Listings & Visual Assets for both tr-TR and en-US
+        jobs = []
         for lang, listing in LISTINGS.items():
             api_json("PUT", f"{base}/{edit_id}/listings/{lang}", token, listing)
             print(f"[OK] Updated listing texts ({lang}): '{listing['title']}'")
@@ -189,25 +228,23 @@ def main():
                 ("sevenInchScreenshots", shot_base / "google_play_tablet_7"),
                 ("tenInchScreenshots", shot_base / "google_play_tablet_10"),
             ]
-            for img_type, folder in image_sets:
+            for img_type, folder in image_sets:  # sent together below
                 if not folder.exists():
                     continue
                 files = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() == ".png")
                 if not files:
                     continue
-                api_json("DELETE", f"{base}/{edit_id}/listings/{lang}/{img_type}", token)
-                for f in files:
-                    api_upload_png(
-                        f"{upload_base}/{edit_id}/listings/{lang}/{img_type}?uploadType=media",
-                        token,
-                        f.read_bytes(),
-                    )
-                print(f"[OK] Uploaded {len(files)} {img_type} ({lang})")
+                jobs.append((f"{img_type} ({lang})", f"{base}/{edit_id}/listings/{lang}/{img_type}",
+                             f"{upload_base}/{edit_id}/listings/{lang}/{img_type}?uploadType=media", files))
+
+        with ThreadPoolExecutor(4) as pool:
+            for job, count in zip(jobs, pool.map(lambda j: upload_image_set(j[1], j[2], token, j[3]), jobs)):
+                print(f"[OK] Uploaded {count} {job[0]}", flush=True)
 
         # 3. --bundle <aab>: upload it and roll it out to production
         if "--bundle" in sys.argv:
             aab = Path(sys.argv[sys.argv.index("--bundle") + 1])
-            code = upload_bundle(f"{upload_base}/{edit_id}/bundles?uploadType=media", token, aab)
+            code = upload_bundle(f"{upload_base}/{edit_id}/bundles?uploadType=resumable", token, aab)
             print(f"[OK] Uploaded {aab.name}: versionCode {code}")
             api_json("PUT", f"{base}/{edit_id}/tracks/production", token, {"track": "production", "releases": [{
                 "name": NOTES["version"], "versionCodes": [str(code)], "status": "completed",
