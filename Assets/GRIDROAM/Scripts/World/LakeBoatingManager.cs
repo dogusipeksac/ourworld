@@ -243,7 +243,7 @@ namespace OurWorld.World
         public bool BoardBoat(bool speedboat)
         {
             if (_isBoating) return true;
-            if (LakeFishingController.Instance != null && LakeFishingController.Instance.IsFishing) return false;
+            if (OurWorld.Fishing.FishingSession.Instance != null && OurWorld.Fishing.FishingSession.Instance.IsFishing) return false;
             PlayerModeController pm = PlayerModeController.Instance;
             if (pm == null || pm.FootController == null) return false;
 
@@ -340,6 +340,8 @@ namespace OurWorld.World
         private void Update()
         {
             if (!_isBoating || _boatRoot == null) return;
+            bool rodOut = OurWorld.Fishing.FishingSession.Instance != null && OurWorld.Fishing.FishingSession.Instance.IsFishing;
+            if (_boatHud != null && _boatHud.activeSelf == rodOut) _boatHud.SetActive(!rodOut);
             PlayerModeController pm = PlayerModeController.Instance;
             if (pm == null || pm.FootController == null || pm.IsModalLocked) return;
 
@@ -535,7 +537,7 @@ namespace OurWorld.World
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () =>
                 {
                     if (_slalomActive || Mathf.Abs(_boatSpeed) > .5f) return;
-                    LakeFishingController.Instance?.BeginFishing(PlayerModeController.Instance);
+                    OurWorld.Fishing.FishingSession.Instance?.BeginFishing(PlayerModeController.Instance);
                 });
             RectTransform fishRt = fishBtn.GetComponent<RectTransform>();
             fishRt.anchorMin = fishRt.anchorMax = fishRt.pivot = new Vector2(1f, 0f);

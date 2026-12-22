@@ -1018,7 +1018,7 @@ namespace OurWorld.UI
                     bool lowOxy = player.FootController.SwimOxygen01 < 0.30f;
                     var swimState = new SportHudMeterState
                     {
-                        ShowPrimaryBar = player.FootController.IsUnderwater || player.FootController.SwimOxygen01 < 0.99f,
+                        ShowPrimaryBar = !OurWorld.Diving.DiveSystem.Active && (player.FootController.IsUnderwater || player.FootController.SwimOxygen01 < 0.99f),
                         PrimaryFill01 = player.FootController.SwimOxygen01,
                         PrimaryColor = lowOxy ? DangerRedColor : new Color(0.24f, 0.88f, 0.98f),
                         PrimaryLabel = lowOxy ? "NEFES AZALIYOR · YÜZEYE ÇIK!" : "OKSİJEN",
@@ -1032,6 +1032,8 @@ namespace OurWorld.UI
                     _sportMeterRoot.SetActive(false);
                 }
             }
+
+            if (_divingLabels != OurWorld.Diving.DiveSystem.Active) { CacheSportActionButtons(); ApplyFootActionLabels(); }
 
             // 4. Interact prompt pill 0.15 s fade + vertical slide
             UpdateInteractPillAnimation(unscaledDt);
@@ -1594,6 +1596,15 @@ namespace OurWorld.UI
             }
         }
 
+        private bool _divingLabels;
+
+        private void ApplyFootActionLabels()
+        {
+            bool diving = _divingLabels = OurWorld.Diving.DiveSystem.Active;
+            if (_attackBtnLabel != null) _attackBtnLabel.text = diving ? (LocalizationService.IsEnglish ? "Spear" : "Zıpkın") : LocalizationService.Tr("ui.btn.attack", "Vur");
+            if (_jumpBtnLabel != null) _jumpBtnLabel.text = diving ? (LocalizationService.IsEnglish ? "Up" : "Yüksel") : LocalizationService.Tr("ui.btn.jump", "Atla");
+        }
+
         private void HandleModeChanged(ControlMode mode)
         {
             bool driving = mode == ControlMode.Driving;
@@ -1633,8 +1644,7 @@ namespace OurWorld.UI
 
             if (!inMatchSport)
             {
-                if (_attackBtnLabel != null) _attackBtnLabel.text = LocalizationService.Tr("ui.btn.attack", "Vur");
-                if (_jumpBtnLabel != null) _jumpBtnLabel.text = LocalizationService.Tr("ui.btn.jump", "Atla");
+                ApplyFootActionLabels();
             }
 
             // Tactical Arena has its own dedicated flagship 4v4 HUD — open-world HUD isolation ran at the top.

@@ -864,7 +864,8 @@ namespace OurWorld.Player
                 float reachable = 1f - Mathf.InverseLerp(0.51f, 0.74f, Vector3.Distance(rShoulder.position, palm));
                 AimHand(rShoulder, rElbow, palm, transform.right, plant * reachable);
             }
-            if (_isSwimming && !_swimBreaststroke)
+            if (_diving) AimDiver();
+            else if (_isSwimming && !_swimBreaststroke)
             {
                 float strokeBlend = Mathf.SmoothStep(0f, 1f, _swimSpeed / 1.70f);
                 AimHand(lShoulder, lElbow, SwimHand(-1f, _swimPhase), -transform.right, strokeBlend);

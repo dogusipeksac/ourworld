@@ -1182,6 +1182,14 @@ namespace OurWorld.Player
             ClearActiveSeatImmediate();
             CurrentMode = ControlMode.OnFoot;
 
+            if (_currentBicycle != null)
+            {
+                _currentBicycle.HoldStartGridLock = false;
+                _currentBicycle.SetOffTrackDrag(1f);
+                _currentBicycle.SetTrackSuperbikeMode(false);
+                _currentBicycle.Release();
+                _currentBicycle = null;
+            }
             if (_currentVehicle != null)
             {
                 _currentVehicle.SetPlayerDriving(false);
@@ -1194,6 +1202,15 @@ namespace OurWorld.Player
 
             if (footController != null)
             {
+                if (footController.Humanoid != null)
+                {
+                    footController.Humanoid.SetCycling(false);
+                    footController.Humanoid.SetSitting(false, driving: false);
+                }
+                footController.SetSeatedState(false);
+                // Ensure upright standing orientation (clears any leftover motorcycle bank/pitch roll!)
+                Vector3 eul = footController.transform.eulerAngles;
+                footController.transform.rotation = Quaternion.Euler(0f, eul.y, 0f);
                 footController.SetCharacterActive(true);
                 footController.SetMovementEnabled(!IsModalLocked);
                 if (cameraRig != null)
@@ -1212,6 +1229,14 @@ namespace OurWorld.Player
             ClearActiveSport();
             ClearActiveSeatImmediate();
 
+            if (_currentBicycle != null)
+            {
+                _currentBicycle.HoldStartGridLock = false;
+                _currentBicycle.SetOffTrackDrag(1f);
+                _currentBicycle.SetTrackSuperbikeMode(false);
+                _currentBicycle.Release();
+                _currentBicycle = null;
+            }
             if (_currentVehicle != null && _currentVehicle != playerSedan)
             {
                 _currentVehicle.SetPlayerDriving(false);
@@ -1277,6 +1302,8 @@ namespace OurWorld.Player
         {
             if (_currentBicycle != null)
             {
+                _currentBicycle.HoldStartGridLock = false;
+                _currentBicycle.SetOffTrackDrag(1f);
                 _currentBicycle.SetTrackSuperbikeMode(false);
                 _currentBicycle.Release();
                 _currentBicycle = null;
@@ -1284,8 +1311,15 @@ namespace OurWorld.Player
             ClearActiveSport();
             if (footController != null)
             {
+                if (footController.Humanoid != null)
+                {
+                    footController.Humanoid.SetCycling(false);
+                    footController.Humanoid.SetSitting(false, driving: false);
+                }
+                footController.SetSeatedState(false);
+                Quaternion uprightRot = Quaternion.Euler(0f, footRot.eulerAngles.y, 0f);
                 footController.SetCharacterActive(true);
-                footController.TeleportTo(footPos, footRot);
+                footController.TeleportTo(footPos, uprightRot);
                 SetSportMode(ControlMode.OnFoot, footController.transform);
                 footController.SetMovementEnabled(!IsModalLocked);
             }

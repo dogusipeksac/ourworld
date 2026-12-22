@@ -450,7 +450,7 @@ namespace OurWorld.World
         private void DeliverFishToCounter()
         {
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            if (d == null || d.invFishCount <= 0) return;
+            if (d == null || d.invFishCount + OurWorld.Fishing.FishingProgress.CarriedCount <= 0) return;
 
             int count = d.invFishCount;
             int baseVal = 0;
@@ -459,6 +459,8 @@ namespace OurWorld.World
                 baseVal += FishingSimulationEconomy.RemoveStock(i, d.fishSpeciesCounts[i]);
             if (count > tracked) baseVal += Mathf.Max(0, d.invFishTotalValue - baseVal);
             count = Mathf.Max(count, tracked);
+            baseVal += OurWorld.Fishing.FishingProgress.HandOverAll(out int bagged);
+            count += bagged;
             int retailVal = Mathf.RoundToInt(baseVal * ConsignmentBonusMul);
 
             d.invFishCount = 0;
@@ -481,7 +483,7 @@ namespace OurWorld.World
         private void InstantSellWholesale()
         {
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            if (d == null || d.invFishCount <= 0) return;
+            if (d == null || d.invFishCount + OurWorld.Fishing.FishingProgress.CarriedCount <= 0) return;
 
             int count = d.invFishCount;
             int baseVal = 0;
@@ -490,6 +492,8 @@ namespace OurWorld.World
                 baseVal += FishingSimulationEconomy.RemoveStock(i, d.fishSpeciesCounts[i]);
             if (count > tracked) baseVal += Mathf.Max(0, d.invFishTotalValue - baseVal);
             count = Mathf.Max(count, tracked);
+            baseVal += OurWorld.Fishing.FishingProgress.HandOverAll(out int bagged);
+            count += bagged;
 
             d.invFishCount = 0;
             d.invFishTotalValue = 0;
@@ -617,6 +621,8 @@ namespace OurWorld.World
             int invVal = d != null ? FishingSimulationEconomy.GetCoolerTotalValue() : 0;
             if (d != null && invCount > FishingSimulationEconomy.GetCoolerFishCount())
                 invVal += Mathf.Max(0, d.invFishTotalValue - invVal);
+            invCount += OurWorld.Fishing.FishingProgress.CarriedCount;
+            invVal += OurWorld.Fishing.FishingProgress.CarriedValue();
             int retailEst = Mathf.RoundToInt(invVal * ConsignmentBonusMul);
 
             _titleText.text = en ? "SULTANBEYLI FISHMONGER · CAPTAIN HASAN" : "KUZEYYAKA BALIKÇISI · REİS HASAN";

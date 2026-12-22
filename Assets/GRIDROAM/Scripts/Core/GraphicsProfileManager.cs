@@ -191,23 +191,27 @@ namespace OurWorld.Core
                 bool isMobile = Application.platform == RuntimePlatform.Android ||
                                 Application.platform == RuntimePlatform.IPhonePlayer;
 
-                // Dynamic Resolution Governor across all platforms: step renderScale down smoothly before FPS drops
-                float prevFactor = _dynamicScaleFactor;
-                if (avgMs > 19.5f)
+                // Dynamic Resolution Governor (mobile only; desktop/editor stays crisp at native 1.0x
+                // so bilinear sub-pixel rescaling never causes ground textures to crawl while walking).
+                if (isMobile)
                 {
-                    _dynamicScaleFactor = Mathf.Max(0.80f, _dynamicScaleFactor - (avgMs > 27f ? 0.10f : 0.05f));
-                }
-                else if (avgMs < 13.8f && _dynamicScaleFactor < 1.0f)
-                {
-                    _dynamicScaleFactor = Mathf.Min(1.0f, _dynamicScaleFactor + 0.03f);
-                }
-
-                if (!Mathf.Approximately(prevFactor, _dynamicScaleFactor))
-                {
-                    UniversalRenderPipelineAsset urpNow = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-                    if (urpNow != null)
+                    float prevFactor = _dynamicScaleFactor;
+                    if (avgMs > 21.5f)
                     {
-                        urpNow.renderScale = Mathf.Clamp(_baseTierRenderScale * _dynamicScaleFactor, 0.50f, 1.0f);
+                        _dynamicScaleFactor = Mathf.Max(0.82f, _dynamicScaleFactor - (avgMs > 29f ? 0.08f : 0.04f));
+                    }
+                    else if (avgMs < 13.5f && _dynamicScaleFactor < 1.0f)
+                    {
+                        _dynamicScaleFactor = Mathf.Min(1.0f, _dynamicScaleFactor + 0.03f);
+                    }
+
+                    if (!Mathf.Approximately(prevFactor, _dynamicScaleFactor))
+                    {
+                        UniversalRenderPipelineAsset urpNow = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+                        if (urpNow != null)
+                        {
+                            urpNow.renderScale = Mathf.Clamp(_baseTierRenderScale * _dynamicScaleFactor, 0.55f, 1.0f);
+                        }
                     }
                 }
 
@@ -277,8 +281,8 @@ namespace OurWorld.Core
             bool isMobile = isAndroid || isIos;
 
             float effRenderScale = isLow
-                ? (isAndroid ? 0.62f : lowRenderScale)
-                : (isAndroid ? 0.74f : (isIos ? Mathf.Min(mediumRenderScale, 0.88f) : Mathf.Min(mediumRenderScale, 0.92f)));
+                ? (isAndroid ? 0.65f : lowRenderScale)
+                : (isAndroid ? 0.80f : (isIos ? Mathf.Min(mediumRenderScale, 0.95f) : 1.0f));
             float effShadowDist = isLow
                 ? (isAndroid ? 0f : lowShadowDistance)
                 : (isAndroid ? 20f : (isIos ? Mathf.Min(mediumShadowDistance, 34f) : Mathf.Min(mediumShadowDistance, 40f)));
@@ -318,6 +322,11 @@ namespace OurWorld.Core
                 }
             }
 
+            // Keep anisotropic filtering active on Medium/High across all platforms so grazing-angle
+            // ground, asphalt & tile textures stay rock-solid without swimming or moire as you walk.
+            QualitySettings.anisotropicFiltering = (isAndroid && isLow)
+                ? AnisotropicFiltering.Disable
+                : AnisotropicFiltering.Enable;
             QualitySettings.lodBias = isAndroid ? (isLow ? 0.55f : 0.72f) : (isLow ? 0.70f : 0.90f);
             QualitySettings.maximumLODLevel = isLow ? 1 : 0;
             // 2-bone skinning + callback reuse cuts CPU/GPU character overhead across all platforms
@@ -360,6 +369,9 @@ namespace OurWorld.Core
                 if (camData != null)
                 {
                     camData.renderPostProcessing = !isLow && !isAndroid;
+                    camData.antialiasing = (!isLow && !isAndroid)
+                        ? AntialiasingMode.FastApproximateAntialiasing
+                        : AntialiasingMode.None;
                     if (isAndroid)
                     {
                         camData.requiresDepthOption = CameraOverrideOption.Off;

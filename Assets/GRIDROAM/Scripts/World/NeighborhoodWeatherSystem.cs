@@ -165,6 +165,8 @@ namespace OurWorld.World
             }
         }
 
+        private static readonly RaycastHit[] OverheadRoofHits = new RaycastHit[8];
+
         public static bool IsPositionSheltered(Vector3 p)
         {
             if (InteriorZone.IsPlayerInsideAny) return true;
@@ -172,6 +174,27 @@ namespace OurWorld.World
             if (p.x >= -133.6f && p.x <= -98.4f && p.z >= -50.6f && p.z <= -17.4f && p.y < 17.8f) return true;
             // Hamidiye Oto Galeri covered showroom canopy (center -115, 71, local Z: -5.6..+8.6)
             if (p.x >= -127.8f && p.x <= -102.2f && p.z >= 65.4f && p.z <= 79.6f && p.y < 5.0f) return true;
+            // Kuzeyyaka Auto Service & Car Wash covered bays (X: 109..135, Z: 25.5..40.5)
+            if (p.x >= 109.0f && p.x <= 135.2f && p.z >= 25.4f && p.z <= 40.5f && p.y < 5.8f) return true;
+            // Inside the IETT bus cabin
+            if (IslandBusSystem.Instance != null && IslandBusSystem.Instance.IsPlayerOnBus) return true;
+
+            // Universal overhead solid roof check (Prison cell block, pit garages, bus shelters, grandstands, houses & shops!)
+            int hits = Physics.RaycastNonAlloc(
+                p + Vector3.up * 1.45f,
+                Vector3.up,
+                OverheadRoofHits,
+                16.0f,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits; i++)
+            {
+                Collider c = OverheadRoofHits[i].collider;
+                if (c == null) continue;
+                if (c.GetComponentInParent<PlayerFootController>() != null) continue;
+                if (c.GetComponentInParent<ProceduralHumanoid>() != null) continue;
+                return true;
+            }
             return false;
         }
 
@@ -218,8 +241,10 @@ namespace OurWorld.World
 
             if (_rainPs != null)
             {
-                _rainEmission.rateOverTime = raining ? 95f : 0f;
-                if (raining && !_rainPs.isPlaying) _rainPs.Play();
+                bool sheltered = IsPlayerIndoors();
+                _rainEmission.rateOverTime = (raining && !sheltered) ? 95f : 0f;
+                if (raining && !sheltered && !_rainPs.isPlaying) _rainPs.Play();
+                else if (sheltered && _rainPs.particleCount > 0) _rainPs.Clear();
             }
 
             if (raining && PlayerModeController.Instance != null)

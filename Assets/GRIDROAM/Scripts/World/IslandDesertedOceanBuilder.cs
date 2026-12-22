@@ -121,10 +121,10 @@ namespace OurWorld.World
             if (Instance != null &&
                 SignedDistanceToCoast(worldPos.x, worldPos.z) > -2f &&
                 worldPos.y <= OceanSurfaceY + 0.12f &&
-                worldPos.y >= OceanFloorY - 0.6f)
+                worldPos.y >= (OurWorld.Diving.DiveReef.Contains(worldPos.x, worldPos.z) ? OurWorld.Diving.DiveReef.FloorAt(worldPos.x, worldPos.z) - 3f : OceanFloorY - 0.6f))
             {
                 surfaceY = OceanSurfaceY;
-                floorY = OceanFloorY;
+                floorY = OurWorld.Diving.DiveReef.FloorAt(worldPos.x, worldPos.z);
                 return true;
             }
             surfaceY = 0f;
@@ -147,9 +147,9 @@ namespace OurWorld.World
             BuildDesertedOceanRocksAndBuoys();
 
             Camera cam = Camera.main;
-            if (cam != null && cam.farClipPlane < 3600f)
+            if (cam != null && cam.farClipPlane < 1850f)
             {
-                cam.farClipPlane = 3600f;
+                cam.farClipPlane = 1850f;
             }
         }
 
@@ -197,7 +197,7 @@ namespace OurWorld.World
 
                 Vector3 pos = mode.ActiveWorldPosition;
                 float sd = SignedDistanceToCoast(pos.x, pos.z);
-                if (sd > MaxSwimOffshore)
+                if (sd > MaxSwimOffshore && !OurWorld.Diving.DiveReef.Contains(pos.x, pos.z))
                 {
                     Transform activeRoot = mode.IsDriving && mode.CurrentVehicle != null
                         ? mode.CurrentVehicle.transform
@@ -336,10 +336,12 @@ namespace OurWorld.World
                 Vector2 gOut0 = CoastPointAtAngle(a0,   -5f);
                 Vector2 gOut1 = CoastPointAtAngle(a1,   -5f);
 
-                int gi0 = grassMesh.Point(new Vector3(gIn0.x,  -0.052f, gIn0.y),  Color.white, gIn0  * 0.08f);
-                int gi1 = grassMesh.Point(new Vector3(gIn1.x,  -0.052f, gIn1.y),  Color.white, gIn1  * 0.08f);
-                int go1 = grassMesh.Point(new Vector3(gOut1.x, -0.045f, gOut1.y), Color.white, gOut1 * 0.08f);
-                int go0 = grassMesh.Point(new Vector3(gOut0.x, -0.045f, gOut0.y), Color.white, gOut0 * 0.08f);
+                // Sit cleanly below ExpandedValleyFloor_* (top Y = -0.045m) so the 240m inland overlap ring
+                // never z-fights with the island meadow slabs while still meeting the sandy beach smoothly.
+                int gi0 = grassMesh.Point(new Vector3(gIn0.x,  -0.088f, gIn0.y),  Color.white, gIn0  * 0.08f);
+                int gi1 = grassMesh.Point(new Vector3(gIn1.x,  -0.088f, gIn1.y),  Color.white, gIn1  * 0.08f);
+                int go1 = grassMesh.Point(new Vector3(gOut1.x, -0.072f, gOut1.y), Color.white, gOut1 * 0.08f);
+                int go0 = grassMesh.Point(new Vector3(gOut0.x, -0.072f, gOut0.y), Color.white, gOut0 * 0.08f);
                 grassMesh.Quad(gi0, gi1, go1, go0);
 
                 // Walkable sloping golden sandy beach from dry rim (-7m, Y=-0.02m) down into surf (+24m, Y=-2.15m)
@@ -416,11 +418,34 @@ namespace OurWorld.World
             if (mr != null) mr.receiveShadows = false;
 
             // Deep dark seabed + BoxCollider covering the entire ocean basin (top at Y = -3.15m)
+            // Four slabs around Atlas AVM's B1 garage (floor -4.6 m): one slab ran through the garage 1.4 m above its floor.
+            float bedX0 = CenterX - (RadiusX + OceanExtent) * 1.05f, bedX1 = CenterX + (RadiusX + OceanExtent) * 1.05f;
+            float bedZ0 = CenterZ - (RadiusZ + OceanExtent) * 1.05f, bedZ1 = CenterZ + (RadiusZ + OceanExtent) * 1.05f;
+            const float holeX0 = -135f, holeX1 = -90f, holeZ0 = -51.5f, holeZ1 = -16.5f;
+            AddSeabed(oceanRoot, bedX0, bedX1, bedZ0, holeZ0);
+            AddSeabed(oceanRoot, bedX0, bedX1, holeZ1, bedZ1);
+            AddSeabed(oceanRoot, bedX0, holeX0, holeZ0, holeZ1);
+            AddSeabed(oceanRoot, holeX1, bedX1, holeZ0, holeZ1);
+        }
+
+        private void AddSeabed(Transform oceanRoot, float x0, float x1, float z0, float z1)
+        {
+            // The dive site has its own deep floor: lay the flat bed around it.
+            const float rx0 = OurWorld.Diving.DiveReef.X0, rx1 = OurWorld.Diving.DiveReef.X1, rz0 = OurWorld.Diving.DiveReef.Z0, rz1 = OurWorld.Diving.DiveReef.Z1;
+            if (x1 > rx0 && x0 < rx1 && z1 > rz0 && z0 < rz1)
+            {
+                if (x0 < rx0) AddSeabed(oceanRoot, x0, rx0, z0, z1);
+                if (x1 > rx1) AddSeabed(oceanRoot, rx1, x1, z0, z1);
+                float mx0 = Mathf.Max(x0, rx0), mx1 = Mathf.Min(x1, rx1);
+                if (z0 < rz0) AddSeabed(oceanRoot, mx0, mx1, z0, rz0);
+                if (z1 > rz1) AddSeabed(oceanRoot, mx0, mx1, rz1, z1);
+                return;
+            }
             GameObject bed = GameObject.CreatePrimitive(PrimitiveType.Cube);
             bed.name = "Ocean_EndlessSeabed";
             bed.transform.SetParent(oceanRoot, false);
-            bed.transform.position = new Vector3(CenterX, OceanFloorY - 0.25f, CenterZ);
-            bed.transform.localScale = new Vector3((RadiusX + OceanExtent) * 2.1f, 0.5f, (RadiusZ + OceanExtent) * 2.1f);
+            bed.transform.position = new Vector3((x0 + x1) * 0.5f, OceanFloorY - 0.25f, (z0 + z1) * 0.5f);
+            bed.transform.localScale = new Vector3(x1 - x0, 0.5f, z1 - z0);
             var bedR = bed.GetComponent<MeshRenderer>();
             bedR.sharedMaterial = _seabedMat;
             bedR.shadowCastingMode = ShadowCastingMode.Off;
@@ -539,9 +564,9 @@ namespace OurWorld.World
             atmRoot.SetParent(transform, false);
 
             var rocks = new SceneryMesh();
-            Color basaltDark  = new Color(0.20f, 0.22f, 0.25f);
-            Color basaltMid   = new Color(0.28f, 0.30f, 0.32f);
-            Color basaltLight = new Color(0.36f, 0.37f, 0.36f);
+            Color basaltDark  = new Color(0.56f, 0.53f, 0.49f);
+            Color basaltMid   = new Color(0.64f, 0.61f, 0.56f);
+            Color basaltLight = new Color(0.72f, 0.69f, 0.63f);
 
             var rng = new System.Random(1453);
             for (int i = 0; i < 16; i++)
@@ -552,6 +577,9 @@ namespace OurWorld.World
                 float r = 11f + (float)rng.NextDouble() * 13f;
                 float h = 9f + (float)rng.NextDouble() * 12f;
 
+                float foot = OurWorld.Diving.DiveReef.Contains(rp.x, rp.y) ? -30f : OceanFloorY;
+                if (foot < OceanFloorY) OurWorld.Diving.DiveReef.SeaStacks.Add(new Vector4(rp.x, foot, rp.y, r));
+                if (foot < OceanFloorY) AddTaperedCylinder(rocks, new Vector3(rp.x, foot, rp.y), r * 1.12f, r, OceanFloorY - foot, basaltDark, 7);
                 Vector3 basePos = new Vector3(rp.x, OceanFloorY, rp.y);
                 float totalH = h - OceanFloorY;
                 AddTaperedCylinder(rocks, basePos, r, r * 0.42f, totalH, basaltDark, 7);
@@ -594,6 +622,8 @@ namespace OurWorld.World
                 Texture2D t = Resources.Load<Texture2D>("OurWorldTheme/Textures/" + texName);
                 if (t != null)
                 {
+                    t.filterMode = FilterMode.Trilinear;
+                    if (t.anisoLevel < 9) t.anisoLevel = 9;
                     if (m.HasProperty("_BaseMap")) { m.SetTexture("_BaseMap", t); m.SetTextureScale("_BaseMap", tiling); }
                     if (m.HasProperty("_MainTex")) { m.SetTexture("_MainTex", t); m.SetTextureScale("_MainTex", tiling); }
                 }
@@ -603,9 +633,12 @@ namespace OurWorld.World
                 Texture2D n = Resources.Load<Texture2D>("OurWorldTheme/Textures/" + normalTexName);
                 if (n != null && m.HasProperty("_BumpMap"))
                 {
+                    n.filterMode = FilterMode.Trilinear;
+                    if (n.anisoLevel < 9) n.anisoLevel = 9;
+                    if (n.mipMapBias < 0.22f) n.mipMapBias = 0.25f;
                     m.SetTexture("_BumpMap", n);
                     m.SetTextureScale("_BumpMap", tiling);
-                    if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", bumpScale);
+                    if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", Mathf.Min(bumpScale, 0.38f));
                     m.EnableKeyword("_NORMALMAP");
                 }
             }
@@ -658,10 +691,10 @@ namespace OurWorld.World
                 Vector3 t0 = topCenter  + new Vector3(c0 * topR,    0f, s0 * topR);
                 Vector3 t1 = topCenter  + new Vector3(c1 * topR,    0f, s1 * topR);
 
-                sm.Face(b0, b1, t1, t0, col);
+                sm.Face(b1, b0, t0, t1, col);
                 if (topR > 0.05f)
                 {
-                    sm.Face(topCenter, t0, t1, topCenter, col);
+                    sm.Face(topCenter, t1, t0, topCenter, col);
                 }
             }
         }

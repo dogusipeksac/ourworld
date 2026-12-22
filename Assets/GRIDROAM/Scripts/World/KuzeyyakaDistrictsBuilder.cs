@@ -640,11 +640,11 @@ namespace OurWorld.World
 
             // Hasanpaşa Millet Parkı (-185, +208): Green Lawn + Rubberized Jogging Track + Fitness + Playground + Pergolas!
             BuildSlab(d, "Hasanpasa_Park_Lawn", new Vector3(-185f, 0.04f, 208f), new Vector3(48f, 0.08f, 34f), _parkGrassMat, solid: true);
-            // Terracotta jogging track perimeter strips
-            BuildSlab(d, "Hasanpasa_Track_N", new Vector3(-185f, 0.07f, 222f), new Vector3(42f, 0.04f, 2.8f), _joggingTrackMat, solid: false);
-            BuildSlab(d, "Hasanpasa_Track_S", new Vector3(-185f, 0.07f, 194f), new Vector3(42f, 0.04f, 2.8f), _joggingTrackMat, solid: false);
-            BuildSlab(d, "Hasanpasa_Track_W", new Vector3(-205f, 0.07f, 208f), new Vector3(2.8f, 0.04f, 30f), _joggingTrackMat, solid: false);
-            BuildSlab(d, "Hasanpasa_Track_E", new Vector3(-165f, 0.07f, 208f), new Vector3(2.8f, 0.04f, 30f), _joggingTrackMat, solid: false);
+            // Terracotta jogging track perimeter strips (non-overlapping corners cleanly above park lawn Y=0.08)
+            BuildSlab(d, "Hasanpasa_Track_N", new Vector3(-185f, 0.088f, 222f), new Vector3(42.8f, 0.036f, 2.8f), _joggingTrackMat, solid: false);
+            BuildSlab(d, "Hasanpasa_Track_S", new Vector3(-185f, 0.088f, 194f), new Vector3(42.8f, 0.036f, 2.8f), _joggingTrackMat, solid: false);
+            BuildSlab(d, "Hasanpasa_Track_W", new Vector3(-205f, 0.088f, 208f), new Vector3(2.8f, 0.036f, 25.2f), _joggingTrackMat, solid: false);
+            BuildSlab(d, "Hasanpasa_Track_E", new Vector3(-165f, 0.088f, 208f), new Vector3(2.8f, 0.036f, 25.2f), _joggingTrackMat, solid: false);
 
             // Kids' Playground & Outdoor Fitness Equipment inside Millet Parkı
             BuildKidsPlayground(d, new Vector3(-192f, 0.08f, 208f));
@@ -921,7 +921,11 @@ namespace OurWorld.World
             for (int i = 0; i < natureClusters.Length; i++)
             {
                 var nc = natureClusters[i];
-                OurWorldModelLibrary.InstantiateModel(nc.model, propsRoot, nc.pos, Quaternion.Euler(0f, nc.yaw, 0f), Vector3.one * nc.scale, removeColliders: true);
+                GameObject nGo = OurWorldModelLibrary.InstantiateModel(nc.model, propsRoot, nc.pos, Quaternion.Euler(0f, nc.yaw, 0f), Vector3.one * nc.scale, removeColliders: true);
+                if (nGo != null && nc.model == "OW_MossyRockCluster")
+                {
+                    WorldPhysicsSolidifier.EnsureSolidBoundsCollider(nGo, minSize: 0.65f, shrinkXZ: 0.86f);
+                }
             }
         }
 
@@ -1024,18 +1028,20 @@ namespace OurWorld.World
 
         private void BuildRoadSegment(Transform parent, string name, Vector3 center, float width, float length, bool alongZ)
         {
-            Vector3 size = alongZ ? new Vector3(width, 0.05f, length) : new Vector3(length, 0.05f, width);
-            BuildSlab(parent, name + "_Asphalt", new Vector3(center.x, 0.025f, center.z), size, _asphaltMat, solid: false);
+            float roadH = alongZ ? 0.052f : 0.062f;
+            Vector3 size = alongZ ? new Vector3(width, roadH, length) : new Vector3(length, roadH, width);
+            BuildSlab(parent, name + "_Asphalt", new Vector3(center.x, roadH * 0.5f, center.z), size, _asphaltMat, solid: false);
 
             // Dashed center lane markings
             int dashes = Mathf.Max(2, Mathf.FloorToInt(length / 9f));
             float start = -length * 0.5f + 4.5f;
+            float dashY = roadH + 0.008f;
             for (int i = 0; i < dashes; i++)
             {
                 float offset = start + i * 9f;
                 Vector3 p = alongZ
-                    ? new Vector3(center.x, 0.056f, center.z + offset)
-                    : new Vector3(center.x + offset, 0.056f, center.z);
+                    ? new Vector3(center.x, dashY, center.z + offset)
+                    : new Vector3(center.x + offset, dashY, center.z);
                 Vector3 sc = alongZ ? new Vector3(0.24f, 0.012f, 4.2f) : new Vector3(4.2f, 0.012f, 0.24f);
                 BuildDecorativeBox(parent, "LaneDash", p, sc, _laneWhiteMat);
             }

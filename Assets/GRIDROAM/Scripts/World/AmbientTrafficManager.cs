@@ -99,6 +99,7 @@ namespace OurWorld.World
         private readonly Dictionary<GameObject, CachedVehicleVisuals> _visualCache = new Dictionary<GameObject, CachedVehicleVisuals>(16);
         private readonly Stack<ActiveAgent> _agentPool = new Stack<ActiveAgent>(16);
         private readonly RaycastHit[] _castHits = new RaycastHit[8];
+        private readonly Collider[] _bumperOverlapHits = new Collider[8];
         private SimpleObjectPool _pool;
         private readonly List<ActiveAgent> _activeAgents = new List<ActiveAgent>();
         private int _currentMaxActive;
@@ -477,9 +478,9 @@ namespace OurWorld.World
                 float gap = StopLineGap(agent.Go.transform.position, dir, out bool redLight, out bool crossingOccupied);
                 bool crossingHold = redLight || crossingOccupied;
                 float dynStopDist = Mathf.Clamp(obstacleStopDistance + agent.CurrentSpeed * 0.42f, 7.5f, 13.5f);
-                bool obstacle = HasForwardObstacle(agent.Go.transform, dir, dynStopDist, out bool blockedByPlayer, out bool blockedByPedOrAnimal);
+                bool obstacle = HasForwardObstacle(agent.Go.transform, dir, dynStopDist, out bool immediateBumperBlock, out bool blockedByPlayer, out bool blockedByPedOrAnimal);
                 float limit = StreetRules.ApproachSpeed(agent.TargetCruiseSpeed, gap, redLight, crossingOccupied, false);
-                bool mustStop = obstacle || limit < 0.01f;
+                bool mustStop = obstacle || immediateBumperBlock || limit < 0.01f;
 
                 if (agent.HornCooldown > 0f) agent.HornCooldown -= dt;
                 if (!crossingHold && !blockedByPedOrAnimal && blockedByPlayer && distToPlayer < 14f)
@@ -507,10 +508,10 @@ namespace OurWorld.World
                     agent.BlockedByPlayerSeconds = Mathf.Max(0f, agent.BlockedByPlayerSeconds - dt * 2f);
                 }
 
-                float desiredSpeed = obstacle ? 0f : limit;
-                float accel = obstacle ? (blockedByPedOrAnimal ? 24f : 18f) : limit < agent.CurrentSpeed ? 4f : 7.5f;
+                float desiredSpeed = (obstacle || immediateBumperBlock) ? 0f : limit;
+                float accel = obstacle ? (blockedByPedOrAnimal ? 28f : 22f) : limit < agent.CurrentSpeed ? 4.5f : 7.5f;
                 agent.PrevSpeed = agent.CurrentSpeed;
-                agent.CurrentSpeed = Mathf.MoveTowards(agent.CurrentSpeed, desiredSpeed, accel * dt);
+                agent.CurrentSpeed = immediateBumperBlock ? 0f : Mathf.MoveTowards(agent.CurrentSpeed, desiredSpeed, accel * dt);
 
                 if (crossingHold) agent.CurrentSpeed = Mathf.Min(agent.CurrentSpeed, Mathf.Max(0f, gap - 1.5f) / dt);
                 bool brakingNow = mustStop || (agent.PrevSpeed - agent.CurrentSpeed) > 0.35f * dt;
@@ -710,17 +711,44 @@ namespace OurWorld.World
             }
         }
 
-        private bool HasForwardObstacle(Transform selfTr, Vector3 dir, float castDistance, out bool blockedByPlayer, out bool blockedByPedOrAnimal)
+        private bool HasForwardObstacle(Transform selfTr, Vector3 dir, float castDistance, out bool immediateBumperBlock, out bool blockedByPlayer, out bool blockedByPedOrAnimal)
         {
+            immediateBumperBlock = false;
             blockedByPlayer = false;
             blockedByPedOrAnimal = false;
-            Vector3 origin = selfTr.position + Vector3.up * 0.72f + dir * 2.15f;
+
+            // 1. Immediate front-bumper OverlapBox: catches bumper-to-bumper cars, buses & players that SphereCast would miss!
+            Vector3 bumperCenter = selfTr.position + Vector3.up * 0.85f + dir * 2.75f;
+            int nearCount = Physics.OverlapBoxNonAlloc(
+                bumperCenter,
+                new Vector3(0.96f, 0.58f, 0.65f),
+                _bumperOverlapHits,
+                Quaternion.LookRotation(dir, Vector3.up),
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < nearCount; i++)
+            {
+                Collider c = _bumperOverlapHits[i];
+                if (c == null || c.transform == selfTr || c.transform.IsChildOf(selfTr)) continue;
+                string cn = c.name;
+                if (cn.IndexOf("Road", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Ground", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Asphalt", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Terrain", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+
+                immediateBumperBlock = true;
+                ClassifyObstacleCollider(c.transform, ref blockedByPlayer, ref blockedByPedOrAnimal);
+                return true;
+            }
+
+            // 2. Forward SphereCast starting safely inside front hood (+0.55m) so close obstacles are never skipped!
+            Vector3 origin = selfTr.position + Vector3.up * 0.82f + dir * 0.55f;
             int count = Physics.SphereCastNonAlloc(
                 origin,
                 0.96f,
                 dir,
                 _castHits,
-                castDistance,
+                castDistance + 1.6f,
                 Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Ignore);
 
@@ -740,30 +768,36 @@ namespace OurWorld.World
                 }
 
                 anyBlocked = true;
-                if (hitTr.GetComponentInParent<PlayerFootController>() != null ||
-                    hitTr.GetComponentInParent<BicycleController>() != null)
-                {
-                    blockedByPlayer = true;
-                    blockedByPedOrAnimal = true;
-                }
-                else if (hitTr.GetComponentInParent<TownPedestrian>() != null ||
-                         hitTr.GetComponentInParent<LivingNpcColliderBridge>() != null ||
-                         hitTr.GetComponentInParent<StreetCatController>() != null ||
-                         hitTr.GetComponentInParent<FarmAnimalController>() != null)
-                {
-                    blockedByPedOrAnimal = true;
-                }
-                else
-                {
-                    SedanVehicleController veh = hitTr.GetComponentInParent<SedanVehicleController>();
-                    if (veh != null && veh.IsPlayerDriving)
-                    {
-                        blockedByPlayer = true;
-                    }
-                }
+                if (_castHits[i].distance < 2.65f) immediateBumperBlock = true;
+                ClassifyObstacleCollider(hitTr, ref blockedByPlayer, ref blockedByPedOrAnimal);
             }
 
             return anyBlocked;
+        }
+
+        private static void ClassifyObstacleCollider(Transform hitTr, ref bool blockedByPlayer, ref bool blockedByPedOrAnimal)
+        {
+            if (hitTr.GetComponentInParent<PlayerFootController>() != null ||
+                hitTr.GetComponentInParent<BicycleController>() != null)
+            {
+                blockedByPlayer = true;
+                blockedByPedOrAnimal = true;
+            }
+            else if (hitTr.GetComponentInParent<TownPedestrian>() != null ||
+                     hitTr.GetComponentInParent<LivingNpcColliderBridge>() != null ||
+                     hitTr.GetComponentInParent<StreetCatController>() != null ||
+                     hitTr.GetComponentInParent<FarmAnimalController>() != null)
+            {
+                blockedByPedOrAnimal = true;
+            }
+            else
+            {
+                SedanVehicleController veh = hitTr.GetComponentInParent<SedanVehicleController>();
+                if (veh != null && veh.IsPlayerDriving)
+                {
+                    blockedByPlayer = true;
+                }
+            }
         }
 
         private void TrySpawnNearPlayer(Vector3 playerPos)

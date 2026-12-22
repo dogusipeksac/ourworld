@@ -1642,6 +1642,9 @@ namespace OurWorld.World
             BuildRealisticWashBay(root);
         }
 
+        /// <summary>Render-only copy of a town car for other sites.</summary>
+        public static GameObject CreateCustomerCar(Transform parent) => InstantiateRealCarVisualClone(parent);
+
         private static GameObject InstantiateRealCarVisualClone(Transform parent)
         {
             GameObject source = null;
@@ -1677,7 +1680,7 @@ namespace OurWorld.World
             for (int i=0;i<source.childCount;i++)
             {
                 Transform child = source.GetChild(i);
-                if (child.name is "PlayerCustomUnderglow" or "WheelColliders") continue;
+                if (child.name is "PlayerCustomUnderglow" or "WheelColliders" or "DirtSkin") continue;
                 var node = new GameObject(child.name).transform;
                 node.SetParent(target,false);
                 node.SetLocalPositionAndRotation(child.localPosition,child.localRotation);

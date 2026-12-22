@@ -311,6 +311,7 @@ namespace OurWorld.World
         public void StartNightEvent(NightRaceMode modeType)
         {
             if (IsRaceActive || modeType == NightRaceMode.None) return;
+            if (!OurWorld.Automotive.RaceRules.Check(modeType == NightRaceMode.DriftChallenge ? "drift" : "street")) return;
             CloseRaceMenu();
             PlayerModeController pm = PlayerModeController.Instance;
             if (pm == null) return;
@@ -320,17 +321,11 @@ namespace OurWorld.World
             if (car == null) car = FindAnyObjectByType<SedanVehicleController>();
             if (car == null) return;
 
-            // A stalled car (engine at 0 hp) cannot move: starting the event anyway left the player sitting on the
-            // start line until the timer ran out. Send them to a repair instead.
+            // Auto-repair & top up fuel for the race so your car never stalls or breaks down mid-race!
             VehicleDamageSystem dmg = car.GetComponent<VehicleDamageSystem>();
-            if (dmg != null && dmg.IsStalled)
-            {
-                bool enS = LocalizationService.IsEnglish;
-                pm.RaiseStatusMessage(enS
-                    ? "🔧 Your car's engine is dead — repair it first (No:73 Garage is free, ATMs 45 ₺), then come back to race!"
-                    : "🔧 Arabanın motoru çalışmıyor — önce tamir ettir (No:73 Tamirhane ücretsiz, ATM 45 ₺), sonra yarışa gel!");
-                return;
-            }
+            dmg?.RepairFull();
+            car.RepairVehicleCareVisuals();
+            if (car.Fuel < 0.55f) car.SetFuel(1.0f);
 
             SaveManager sm = SaveManager.Instance;
             if (sm?.Data == null) return;
@@ -544,7 +539,34 @@ namespace OurWorld.World
                     float targetSpd = Mathf.Lerp(8f, topSpeed, cornerFactor);
                     if (toT.magnitude < 22f) targetSpd *= bend;
                     _rivalSpeed = Mathf.MoveTowards(_rivalSpeed, targetSpd, dt * 5f);
-                    Vector3 nextRPos = Vector3.MoveTowards(_rivalCarGo.transform.position, rTarget, _rivalSpeed * dt);
+
+                    // Aggressive 1v1 street-racing squeeze when player pulls close alongside or behind!
+                    Vector3 moveTarget = rTarget;
+                    Vector3 pPos = pm.ActiveWorldPosition;
+                    Vector3 toP = pPos - _rivalCarGo.transform.position;
+                    toP.y = 0f;
+                    float pDist = toP.magnitude;
+                    if (pm.IsDriving && pDist > 1.8f && pDist < 15f)
+                    {
+                        Vector3 rFwd = _rivalCarGo.transform.forward;
+                        Vector3 rRight = _rivalCarGo.transform.right;
+                        float fwdGap = Vector3.Dot(toP, rFwd);
+                        float latGap = Vector3.Dot(toP, rRight);
+                        if (fwdGap >= -12f && fwdGap <= 4.5f && Mathf.Abs(latGap) < 5.5f)
+                        {
+                            float squeezeSide = latGap >= 0f ? 1f : -1f;
+                            moveTarget += rRight * (squeezeSide * Mathf.Clamp(Mathf.Abs(latGap) - 1.95f, -1.6f, 2.2f));
+                        }
+
+                        // Physical door-to-door squeeze push against the player!
+                        if (_raceBody != null && Mathf.Abs(fwdGap) < 4.0f && Mathf.Abs(latGap) < 2.25f)
+                        {
+                            float pushSign = latGap >= 0f ? 1f : -1f;
+                            _raceBody.AddForce((rRight * pushSign + rFwd * 0.1f).normalized * (3.6f * dt * 8f), ForceMode.VelocityChange);
+                        }
+                    }
+
+                    Vector3 nextRPos = Vector3.MoveTowards(_rivalCarGo.transform.position, moveTarget, _rivalSpeed * dt);
                     _rivalCarGo.transform.position = nextRPos;
                 }
             }
@@ -653,6 +675,7 @@ namespace OurWorld.World
                     sm.Data.racingLastPrize = reward;
                     if (finalScore > sm.Data.bestDriftScore) sm.Data.bestDriftScore = finalScore;
                     if (reward > 0) sm.AddMoney(reward);
+                    OurWorld.Automotive.RaceRules.Record("drift", reward > 0 ? 1 : 2, reward);
                     sm.Save();
                 }
                 if (reward > 0)
@@ -683,6 +706,7 @@ namespace OurWorld.World
                 sm.Data.racingLastPrize = reward;
                 if (won) sm.Data.nightRacesWon++;
                 sm.AddMoney(reward);
+                OurWorld.Automotive.RaceRules.Record("street", won ? 1 : 2, reward);
                 sm.Save();
             }
             NeighborhoodReputation.AddReputation(won ? 55 : 20);

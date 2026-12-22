@@ -420,6 +420,7 @@ namespace OurWorld.World
                               PlayerModeController.Instance.CurrentMode == ControlMode.OnFoot &&
                               PlayerModeController.Instance.FootController != null &&
                               PlayerModeController.Instance.FootController.IsUnderwater;
+            bool diving = OurWorld.Diving.DiveSystem.Active;
             float hpPulse = PlayerPhysiologyFeel.LowHealthPulse01;
             float fatigue = PlayerPhysiologyFeel.FatigueMood01;
             float lightning = NeighborhoodWeatherSystem.Instance != null ? NeighborhoodWeatherSystem.Instance.LightningFlash01 : 0f;
@@ -431,13 +432,14 @@ namespace OurWorld.World
                 float daySat = Mathf.Lerp(Mathf.Lerp(Mathf.Max(_daySaturation, 12f), 19f, golden), 4f, rainMood);
                 Color dayTint = Color.Lerp(Color.Lerp(_dayColorFilter, new Color(1.00f, 0.94f, 0.85f), golden), new Color(0.92f, 0.96f, 1.00f), rainMood);
 
-                float finalExp = Mathf.Lerp(dayExp, 0.30f, nightFactor) + lightning * 0.42f - (underwater ? 0.16f : 0f);
+                float finalExp = Mathf.Lerp(dayExp, 0.30f, nightFactor) + lightning * 0.42f - (diving ? -0.12f : underwater ? 0.16f : 0f);
                 float finalCon = Mathf.Lerp(dayCon, 6f, nightFactor) + (underwater ? 4f : 0f);
                 float finalSat = Mathf.Lerp(daySat, 16f, nightFactor) - fatigue * 24f + (underwater ? 8f : 0f);
                 Color finalTint = Color.Lerp(dayTint, new Color(0.95f, 0.97f, 1.00f), nightFactor);
                 if (underwater)
                 {
-                    finalTint = Color.Lerp(finalTint, new Color(0.56f, 0.88f, 0.96f), 0.62f);
+                    // The dive shaders absorb colour with depth themselves; only a hint of grading on top.
+                    finalTint = Color.Lerp(finalTint, new Color(0.56f, 0.88f, 0.96f), diving ? 0.1f : 0.62f);
                 }
 
                 _volColorAdj.postExposure.Override(finalExp);
@@ -451,7 +453,7 @@ namespace OurWorld.World
                 _volWhiteBalance.active = true;
                 float temp = Mathf.Lerp(Mathf.Lerp(5f, 20f, golden), -14f, rainMood);
                 temp = Mathf.Lerp(temp, -6f, nightFactor);
-                if (underwater) temp = -26f;
+                if (underwater) temp = diving ? -4f : -26f;
                 _volWhiteBalance.temperature.Override(temp);
                 _volWhiteBalance.tint.Override(Mathf.Lerp(2f, 6f, golden) * (1f - nightFactor));
             }
@@ -459,7 +461,7 @@ namespace OurWorld.World
             if (_volVignette != null)
             {
                 float baseVig = Mathf.Lerp(Mathf.Lerp(_dayVignetteIntensity, 0.24f, golden), 0.10f, nightFactor);
-                if (underwater) baseVig = Mathf.Max(baseVig, 0.34f);
+                if (underwater) baseVig = Mathf.Max(baseVig, diving ? 0.26f : 0.34f);
                 float finalVig = Mathf.Clamp(baseVig + hpPulse * 0.26f + fatigue * 0.08f, 0f, 0.52f);
                 _volVignette.intensity.Override(finalVig);
                 Color vigCol = underwater

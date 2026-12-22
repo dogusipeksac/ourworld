@@ -260,6 +260,12 @@ namespace OurWorld.World
                     ? "Grilled fresh Emerald Lake fish on the Mangal + hot Semaver tea! Energy & Hunger 100%!"
                     : "Göletten tuttuğun taze balığı mangalda pişirip semaver çayı içtin! Enerji & Tokluk %100!");
             }
+            else if (OurWorld.Fishing.FishingProgress.TryEatOne(out string grilled))
+            {
+                player.RaiseStatusMessage(IsEn
+                    ? $"Grilled your {grilled} on the Mangal + hot Semaver tea! Energy & Hunger 100%!"
+                    : $"Tuttuğun {grilled} mangalda pişti, yanına semaver çayı! Enerji & Tokluk %100!");
+            }
             else
             {
                 player.RaiseStatusMessage(IsEn

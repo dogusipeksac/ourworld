@@ -1,0 +1,2559 @@
+{
+ "vehicles": [
+  {
+   "id": "car_classic_sedan",
+   "nameTr": "Klasik Mahalle Sedanı",
+   "nameEn": "Classic Neighborhood Sedan",
+   "price": 0,
+   "massKg": 1350,
+   "torque": 1.0,
+   "drive": "RWD",
+   "drag": 0.3,
+   "area": 2.2
+  },
+  {
+   "id": "car_aydos_suv",
+   "nameTr": "Çamtepe 4x4 SUV",
+   "nameEn": "Çamtepe 4x4 SUV",
+   "price": 650,
+   "massKg": 1480,
+   "torque": 1.14,
+   "drive": "AWD",
+   "drag": 0.35,
+   "area": 2.5
+  },
+  {
+   "id": "car_hamidiye_pickup",
+   "nameTr": "Çınarlı Pikap GT",
+   "nameEn": "Çınarlı Pickup GT",
+   "price": 850,
+   "massKg": 1520,
+   "torque": 1.18,
+   "drive": "RWD",
+   "drag": 0.36,
+   "area": 2.5
+  },
+  {
+   "id": "car_bogaz_coupe",
+   "nameTr": "Boğaz Spor Coupe",
+   "nameEn": "Göksu Strait Sport Coupe",
+   "price": 1200,
+   "massKg": 1300,
+   "torque": 1.28,
+   "drive": "RWD",
+   "drag": 0.28,
+   "area": 2.05
+  },
+  {
+   "id": "car_turkuaz_gt",
+   "nameTr": "Kuzeyyaka Turkuaz GT",
+   "nameEn": "Kuzeyyaka Turquoise GT",
+   "price": 2200,
+   "massKg": 1320,
+   "torque": 1.42,
+   "drive": "RWD",
+   "drag": 0.27,
+   "area": 2.0
+  }
+ ],
+ "slots": [
+  {
+   "id": "ecu",
+   "nameTr": "Motor ve ECU yazılımı",
+   "nameEn": "Engine & ECU map",
+   "group": "engine",
+   "component": "engine",
+   "levels": [
+    {
+     "price": 240,
+     "torque": 0.12,
+     "heat": 0.03
+    },
+    {
+     "price": 480,
+     "torque": 0.24,
+     "heat": 0.07
+    },
+    {
+     "price": 720,
+     "torque": 0.36,
+     "heat": 0.12
+    },
+    {
+     "price": 1250,
+     "torque": 0.5,
+     "heat": 0.18
+    }
+   ]
+  },
+  {
+   "id": "turbo",
+   "nameTr": "Turbo",
+   "nameEn": "Turbocharger",
+   "group": "engine",
+   "component": "engine",
+   "levels": [
+    {
+     "price": 260,
+     "torque": 0.11,
+     "heat": 0.06,
+     "mass": 8
+    },
+    {
+     "price": 520,
+     "torque": 0.22,
+     "heat": 0.12,
+     "mass": 12
+    },
+    {
+     "price": 780,
+     "torque": 0.33,
+     "heat": 0.2,
+     "mass": 16
+    },
+    {
+     "price": 1350,
+     "torque": 0.46,
+     "heat": 0.3,
+     "mass": 18
+    }
+   ]
+  },
+  {
+   "id": "supercharger",
+   "nameTr": "Kompresör",
+   "nameEn": "Supercharger",
+   "group": "engine",
+   "component": "engine",
+   "levels": [
+    {
+     "price": 300,
+     "torque": 0.09,
+     "topEnd": -0.02,
+     "heat": 0.07,
+     "mass": 14
+    },
+    {
+     "price": 600,
+     "torque": 0.18,
+     "topEnd": -0.03,
+     "heat": 0.14,
+     "mass": 18
+    },
+    {
+     "price": 900,
+     "torque": 0.27,
+     "topEnd": -0.04,
+     "heat": 0.22,
+     "mass": 22
+    },
+    {
+     "price": 1500,
+     "torque": 0.38,
+     "topEnd": -0.05,
+     "heat": 0.32,
+     "mass": 25
+    }
+   ]
+  },
+  {
+   "id": "intake",
+   "nameTr": "Hava emiş",
+   "nameEn": "Air intake",
+   "group": "engine",
+   "component": "engine",
+   "levels": [
+    {
+     "price": 110,
+     "topEnd": 0.03
+    },
+    {
+     "price": 220,
+     "topEnd": 0.05
+    },
+    {
+     "price": 330,
+     "topEnd": 0.08
+    },
+    {
+     "price": 570,
+     "topEnd": 0.11
+    }
+   ]
+  },
+  {
+   "id": "exhaust",
+   "nameTr": "Spor egzoz",
+   "nameEn": "Sport exhaust",
+   "group": "engine",
+   "component": "exhaust",
+   "levels": [
+    {
+     "price": 210,
+     "torque": 0.04,
+     "topEnd": 0,
+     "mass": -4
+    },
+    {
+     "price": 420,
+     "torque": 0.05,
+     "topEnd": 0.02,
+     "mass": -7
+    },
+    {
+     "price": 630,
+     "torque": 0.06,
+     "topEnd": 0.05,
+     "mass": -11
+    },
+    {
+     "price": 1090,
+     "torque": 0.08,
+     "topEnd": 0.08,
+     "mass": -15
+    }
+   ]
+  },
+  {
+   "id": "internals",
+   "nameTr": "Dövme piston ve eksantrik",
+   "nameEn": "Forged pistons & cams",
+   "group": "engine",
+   "component": "engine",
+   "levels": [
+    {
+     "price": 320,
+     "topEnd": 0.03,
+     "redline": 200
+    },
+    {
+     "price": 640,
+     "topEnd": 0.06,
+     "redline": 400
+    },
+    {
+     "price": 960,
+     "topEnd": 0.1,
+     "redline": 650
+    },
+    {
+     "price": 1660,
+     "topEnd": 0.15,
+     "redline": 950
+    }
+   ]
+  },
+  {
+   "id": "cooling",
+   "nameTr": "Radyatör ve intercooler",
+   "nameEn": "Radiator & intercooler",
+   "group": "engine",
+   "component": "cooling",
+   "levels": [
+    {
+     "price": 150,
+     "cooling": 0.25,
+     "torque": 0
+    },
+    {
+     "price": 300,
+     "cooling": 0.5,
+     "torque": 0.01
+    },
+    {
+     "price": 450,
+     "cooling": 0.8,
+     "torque": 0.02
+    },
+    {
+     "price": 780,
+     "cooling": 1.2,
+     "torque": 0.03
+    }
+   ]
+  },
+  {
+   "id": "gearbox",
+   "nameTr": "Şanzıman",
+   "nameEn": "Gearbox",
+   "group": "transmission",
+   "component": "transmission",
+   "levels": [
+    {
+     "price": 230,
+     "shift": 0.15,
+     "eff": 0.01
+    },
+    {
+     "price": 460,
+     "shift": 0.32,
+     "eff": 0.02
+    },
+    {
+     "price": 690,
+     "shift": 0.5,
+     "eff": 0.03
+    },
+    {
+     "price": 1200,
+     "shift": 0.68,
+     "eff": 0.04
+    }
+   ]
+  },
+  {
+   "id": "clutch",
+   "nameTr": "Debriyaj ve volan",
+   "nameEn": "Clutch & flywheel",
+   "group": "transmission",
+   "component": "transmission",
+   "levels": [
+    {
+     "price": 140,
+     "shift": 0.05,
+     "launch": 0.04
+    },
+    {
+     "price": 280,
+     "shift": 0.08,
+     "launch": 0.08
+    },
+    {
+     "price": 420,
+     "shift": 0.12,
+     "launch": 0.12
+    },
+    {
+     "price": 730,
+     "shift": 0.16,
+     "launch": 0.18
+    }
+   ]
+  },
+  {
+   "id": "differential",
+   "nameTr": "Kilitli diferansiyel",
+   "nameEn": "Limited-slip differential",
+   "group": "transmission",
+   "component": "transmission",
+   "levels": [
+    {
+     "price": 260,
+     "traction": 0.04
+    },
+    {
+     "price": 520,
+     "traction": 0.08
+    },
+    {
+     "price": 780,
+     "traction": 0.12
+    },
+    {
+     "price": 1350,
+     "traction": 0.16
+    }
+   ]
+  },
+  {
+   "id": "suspension",
+   "nameTr": "Süspansiyon",
+   "nameEn": "Suspension",
+   "group": "chassis",
+   "component": "suspension",
+   "levels": [
+    {
+     "price": 210,
+     "rearGrip": 0.182,
+     "frontGrip": 0.03,
+     "spring": 0.12,
+     "damper": 0.15,
+     "roll": 0.1
+    },
+    {
+     "price": 420,
+     "rearGrip": 0.364,
+     "frontGrip": 0.06,
+     "spring": 0.25,
+     "damper": 0.3,
+     "roll": 0.2
+    },
+    {
+     "price": 630,
+     "rearGrip": 0.546,
+     "frontGrip": 0.09,
+     "spring": 0.4,
+     "damper": 0.45,
+     "roll": 0.3
+    },
+    {
+     "price": 1090,
+     "rearGrip": 0.62,
+     "frontGrip": 0.12,
+     "spring": 0.6,
+     "damper": 0.65,
+     "roll": 0.45
+    }
+   ]
+  },
+  {
+   "id": "antiroll",
+   "nameTr": "Viraj demirleri",
+   "nameEn": "Anti-roll bars",
+   "group": "chassis",
+   "component": "suspension",
+   "levels": [
+    {
+     "price": 120,
+     "roll": 0.2
+    },
+    {
+     "price": 240,
+     "roll": 0.4
+    },
+    {
+     "price": 360,
+     "roll": 0.65
+    },
+    {
+     "price": 620,
+     "roll": 0.9
+    }
+   ]
+  },
+  {
+   "id": "brakes",
+   "nameTr": "Fren kiti",
+   "nameEn": "Brake kit",
+   "group": "chassis",
+   "component": "brake",
+   "levels": [
+    {
+     "price": 190,
+     "brake": 0.18,
+     "fade": 0.2
+    },
+    {
+     "price": 380,
+     "brake": 0.36,
+     "fade": 0.4
+    },
+    {
+     "price": 570,
+     "brake": 0.54,
+     "fade": 0.6
+    },
+    {
+     "price": 990,
+     "brake": 0.7,
+     "fade": 0.85
+    }
+   ]
+  },
+  {
+   "id": "weight",
+   "nameTr": "Hafifletme",
+   "nameEn": "Weight reduction",
+   "group": "chassis",
+   "component": "body",
+   "levels": [
+    {
+     "price": 280,
+     "mass": -40
+    },
+    {
+     "price": 560,
+     "mass": -85
+    },
+    {
+     "price": 840,
+     "mass": -135
+    },
+    {
+     "price": 1460,
+     "mass": -190
+    }
+   ]
+  },
+  {
+   "id": "aero",
+   "nameTr": "Aerodinamik paket",
+   "nameEn": "Aerodynamic package",
+   "group": "aero",
+   "component": "body",
+   "levels": [
+    {
+     "price": 260,
+     "down": 0.5,
+     "drag": 0.02,
+     "rearGrip": 0.073
+    },
+    {
+     "price": 520,
+     "down": 1.0,
+     "drag": 0.035,
+     "rearGrip": 0.085
+    },
+    {
+     "price": 780,
+     "down": 1.7,
+     "drag": 0.05,
+     "rearGrip": 0.1
+    },
+    {
+     "price": 1350,
+     "down": 2.6,
+     "drag": 0.07,
+     "rearGrip": 0.12
+    }
+   ]
+  },
+  {
+   "id": "nitro",
+   "nameTr": "Nitro",
+   "nameEn": "Nitrous",
+   "group": "engine",
+   "component": "engine",
+   "levels": [
+    {
+     "price": 220,
+     "nitro": 1
+    },
+    {
+     "price": 440,
+     "nitro": 2
+    },
+    {
+     "price": 660,
+     "nitro": 3
+    },
+    {
+     "price": 1140,
+     "nitro": 4
+    }
+   ]
+  }
+ ],
+ "tyres": [
+  {
+   "id": "stock",
+   "nameTr": "Şehir lastiği",
+   "nameEn": "Street tyre",
+   "price": 0,
+   "dry": 1,
+   "wet": 1,
+   "dirt": 1,
+   "slide": 1,
+   "wear": 1
+  },
+  {
+   "id": "sport",
+   "nameTr": "Spor lastik",
+   "nameEn": "Sport tyre",
+   "price": 220,
+   "dry": 1.12,
+   "wet": 1.02,
+   "dirt": 0.92,
+   "slide": 1,
+   "wear": 1.25
+  },
+  {
+   "id": "semislick",
+   "nameTr": "Yarı kaygan",
+   "nameEn": "Semi-slick",
+   "price": 420,
+   "dry": 1.24,
+   "wet": 0.8,
+   "dirt": 0.72,
+   "slide": 1,
+   "wear": 1.8
+  },
+  {
+   "id": "slick",
+   "nameTr": "Yarış lastiği (slick)",
+   "nameEn": "Racing slick",
+   "price": 640,
+   "dry": 1.34,
+   "wet": 0.62,
+   "dirt": 0.6,
+   "slide": 1,
+   "wear": 2.6
+  },
+  {
+   "id": "drift",
+   "nameTr": "Drift lastiği",
+   "nameEn": "Drift tyre",
+   "price": 260,
+   "dry": 1.04,
+   "wet": 0.95,
+   "dirt": 0.9,
+   "slide": 0.74,
+   "wear": 1.5
+  },
+  {
+   "id": "rally",
+   "nameTr": "Ralli lastiği",
+   "nameEn": "Rally tyre",
+   "price": 300,
+   "dry": 0.96,
+   "wet": 1.06,
+   "dirt": 1.24,
+   "slide": 1,
+   "wear": 1.2
+  },
+  {
+   "id": "offroad",
+   "nameTr": "Arazi lastiği",
+   "nameEn": "Off-road tyre",
+   "price": 280,
+   "dry": 0.9,
+   "wet": 1.0,
+   "dirt": 1.32,
+   "slide": 1,
+   "wear": 1.1
+  },
+  {
+   "id": "rain",
+   "nameTr": "Yağmur lastiği",
+   "nameEn": "Rain tyre",
+   "price": 260,
+   "dry": 0.95,
+   "wet": 1.22,
+   "dirt": 1.05,
+   "slide": 1,
+   "wear": 1.4
+  },
+  {
+   "id": "winter",
+   "nameTr": "Kış lastiği",
+   "nameEn": "Winter tyre",
+   "price": 240,
+   "dry": 0.92,
+   "wet": 1.14,
+   "dirt": 1.14,
+   "slide": 1,
+   "wear": 1.5
+  }
+ ],
+ "drives": [
+  {
+   "id": "FWD",
+   "nameTr": "Önden çekiş",
+   "nameEn": "Front-wheel drive",
+   "price": 620,
+   "front": 1,
+   "mass": -15,
+   "loss": 0
+  },
+  {
+   "id": "RWD",
+   "nameTr": "Arkadan itiş",
+   "nameEn": "Rear-wheel drive",
+   "price": 620,
+   "front": 0,
+   "mass": 0,
+   "loss": 0
+  },
+  {
+   "id": "AWD",
+   "nameTr": "Dört çeker",
+   "nameEn": "All-wheel drive",
+   "price": 980,
+   "front": 0.4,
+   "mass": 55,
+   "loss": 0.04
+  }
+ ],
+ "parts": [
+  {
+   "id": "oil_kit",
+   "nameTr": "Yağ ve filtre",
+   "nameEn": "Oil and filter",
+   "price": 45,
+   "component": "engine"
+  },
+  {
+   "id": "spark_plugs",
+   "nameTr": "Buji takımı",
+   "nameEn": "Spark plugs",
+   "price": 30,
+   "component": "engine"
+  },
+  {
+   "id": "engine_set",
+   "nameTr": "Motor revizyon seti",
+   "nameEn": "Engine rebuild set",
+   "price": 260,
+   "component": "engine"
+  },
+  {
+   "id": "trans_fluid",
+   "nameTr": "Şanzıman yağı",
+   "nameEn": "Transmission fluid",
+   "price": 40,
+   "component": "transmission"
+  },
+  {
+   "id": "clutch_set",
+   "nameTr": "Debriyaj seti",
+   "nameEn": "Clutch set",
+   "price": 170,
+   "component": "transmission"
+  },
+  {
+   "id": "brake_pads",
+   "nameTr": "Fren balatası",
+   "nameEn": "Brake pads",
+   "price": 60,
+   "component": "brake"
+  },
+  {
+   "id": "brake_discs",
+   "nameTr": "Fren diski",
+   "nameEn": "Brake discs",
+   "price": 95,
+   "component": "brake"
+  },
+  {
+   "id": "brake_fluid",
+   "nameTr": "Fren hidroliği",
+   "nameEn": "Brake fluid",
+   "price": 20,
+   "component": "brake"
+  },
+  {
+   "id": "tyre_set",
+   "nameTr": "Lastik takımı",
+   "nameEn": "Tyre set",
+   "price": 170,
+   "component": "tyre"
+  },
+  {
+   "id": "patch_kit",
+   "nameTr": "Lastik yama kiti",
+   "nameEn": "Tyre patch kit",
+   "price": 12,
+   "component": "tyre"
+  },
+  {
+   "id": "shock_set",
+   "nameTr": "Amortisör takımı",
+   "nameEn": "Shock absorbers",
+   "price": 150,
+   "component": "suspension"
+  },
+  {
+   "id": "arm_set",
+   "nameTr": "Salıncak ve burç",
+   "nameEn": "Control arms & bushings",
+   "price": 80,
+   "component": "suspension"
+  },
+  {
+   "id": "battery",
+   "nameTr": "Akü",
+   "nameEn": "Battery",
+   "price": 100,
+   "component": "battery"
+  },
+  {
+   "id": "alternator",
+   "nameTr": "Alternatör",
+   "nameEn": "Alternator",
+   "price": 120,
+   "component": "battery"
+  },
+  {
+   "id": "fuse_set",
+   "nameTr": "Sigorta takımı",
+   "nameEn": "Fuse set",
+   "price": 8,
+   "component": "battery"
+  },
+  {
+   "id": "bulb_set",
+   "nameTr": "Far ampulü",
+   "nameEn": "Headlight bulbs",
+   "price": 18,
+   "component": "battery"
+  },
+  {
+   "id": "coolant",
+   "nameTr": "Antifriz",
+   "nameEn": "Coolant",
+   "price": 22,
+   "component": "cooling"
+  },
+  {
+   "id": "radiator",
+   "nameTr": "Radyatör",
+   "nameEn": "Radiator",
+   "price": 130,
+   "component": "cooling"
+  },
+  {
+   "id": "thermostat",
+   "nameTr": "Termostat",
+   "nameEn": "Thermostat",
+   "price": 28,
+   "component": "cooling"
+  },
+  {
+   "id": "muffler",
+   "nameTr": "Susturucu",
+   "nameEn": "Muffler",
+   "price": 90,
+   "component": "exhaust"
+  },
+  {
+   "id": "o2_sensor",
+   "nameTr": "Oksijen sensörü",
+   "nameEn": "Oxygen sensor",
+   "price": 45,
+   "component": "exhaust"
+  },
+  {
+   "id": "panel_set",
+   "nameTr": "Kaporta parçası",
+   "nameEn": "Body panel",
+   "price": 160,
+   "component": "body"
+  },
+  {
+   "id": "filler",
+   "nameTr": "Macun ve zımpara",
+   "nameEn": "Filler & abrasives",
+   "price": 25,
+   "component": "body"
+  },
+  {
+   "id": "paint_can",
+   "nameTr": "Oto boyası",
+   "nameEn": "Automotive paint",
+   "price": 65,
+   "component": "paint"
+  },
+  {
+   "id": "windshield",
+   "nameTr": "Ön cam",
+   "nameEn": "Windshield",
+   "price": 120,
+   "component": "windshield"
+  },
+  {
+   "id": "shampoo",
+   "nameTr": "Şampuan (10 yıkama)",
+   "nameEn": "Shampoo (10 washes)",
+   "price": 30,
+   "component": "wash"
+  },
+  {
+   "id": "foam",
+   "nameTr": "Aktif köpük (10 yıkama)",
+   "nameEn": "Snow foam (10 washes)",
+   "price": 42,
+   "component": "wash"
+  },
+  {
+   "id": "wax",
+   "nameTr": "Cila (5 uygulama)",
+   "nameEn": "Wax (5 coats)",
+   "price": 38,
+   "component": "wash"
+  },
+  {
+   "id": "interior_kit",
+   "nameTr": "İç temizlik seti",
+   "nameEn": "Interior kit",
+   "price": 26,
+   "component": "wash"
+  }
+ ],
+ "suppliers": [
+  {
+   "id": "local",
+   "nameTr": "Mahalle Yedek Parça",
+   "nameEn": "Neighborhood Parts",
+   "price": 1.0,
+   "quality": 0.9,
+   "hours": 1
+  },
+  {
+   "id": "oem",
+   "nameTr": "Yetkili Bayi",
+   "nameEn": "Authorised Dealer",
+   "price": 1.45,
+   "quality": 1.0,
+   "hours": 3
+  },
+  {
+   "id": "wholesale",
+   "nameTr": "Toptan Depo",
+   "nameEn": "Wholesale Depot",
+   "price": 0.74,
+   "quality": 0.86,
+   "hours": 12
+  },
+  {
+   "id": "race",
+   "nameTr": "Yarış Parçaları Atölyesi",
+   "nameEn": "Race Parts Workshop",
+   "price": 1.9,
+   "quality": 1.08,
+   "hours": 8
+  }
+ ],
+ "faults": [
+  {
+   "id": "misfire",
+   "component": "engine",
+   "nameTr": "Tekleme (buji)",
+   "nameEn": "Engine misfire",
+   "symptomTr": "Motor titriyor, çekiş düşük",
+   "symptomEn": "Rough idle and weak pull",
+   "skill": 1,
+   "code": "P0300",
+   "repair": "plugs",
+   "chance": 0.012,
+   "torque": -0.14
+  },
+  {
+   "id": "oil_leak",
+   "component": "engine",
+   "nameTr": "Yağ kaçağı",
+   "nameEn": "Oil leak",
+   "symptomTr": "Yerde yağ lekesi",
+   "symptomEn": "Oil spots under the car",
+   "skill": 2,
+   "code": "P0520",
+   "repair": "oil_change",
+   "chance": 0.008,
+   "oil": 1.6
+  },
+  {
+   "id": "slipping_clutch",
+   "component": "transmission",
+   "nameTr": "Debriyaj kaçırıyor",
+   "nameEn": "Slipping clutch",
+   "symptomTr": "Devir artıyor, hız artmıyor",
+   "symptomEn": "Revs climb but speed does not",
+   "skill": 3,
+   "code": "P0730",
+   "repair": "clutch",
+   "chance": 0.008,
+   "eff": -0.12,
+   "shift": 0.35
+  },
+  {
+   "id": "warped_disc",
+   "component": "brake",
+   "nameTr": "Eğri fren diski",
+   "nameEn": "Warped brake disc",
+   "symptomTr": "Frende direksiyon titriyor",
+   "symptomEn": "Wheel shakes under braking",
+   "skill": 2,
+   "code": "C1095",
+   "repair": "brake_discs",
+   "chance": 0.009,
+   "brake": -0.18,
+   "shake": 1
+  },
+  {
+   "id": "slow_puncture",
+   "component": "tyre",
+   "nameTr": "Yavaş patlak",
+   "nameEn": "Slow puncture",
+   "symptomTr": "Araç bir yana çekiyor",
+   "symptomEn": "Car pulls to one side",
+   "skill": 1,
+   "code": "C0750",
+   "repair": "tyre_patch",
+   "chance": 0.012,
+   "pull": 1.6,
+   "grip": -0.08
+  },
+  {
+   "id": "bad_shock",
+   "component": "suspension",
+   "nameTr": "Patlak amortisör",
+   "nameEn": "Blown shock absorber",
+   "symptomTr": "Kasislerde sallanıyor",
+   "symptomEn": "Bounces after bumps",
+   "skill": 2,
+   "code": "C0561",
+   "repair": "shocks",
+   "chance": 0.009,
+   "damper": -0.45
+  },
+  {
+   "id": "alternator_fault",
+   "component": "battery",
+   "nameTr": "Alternatör arızası",
+   "nameEn": "Alternator fault",
+   "symptomTr": "Akü ışığı yanıyor",
+   "symptomEn": "Battery light is on",
+   "skill": 3,
+   "code": "P0562",
+   "repair": "alternator",
+   "chance": 0.007,
+   "drain": 1
+  },
+  {
+   "id": "blown_fuse",
+   "component": "battery",
+   "nameTr": "Yanmış sigorta",
+   "nameEn": "Blown fuse",
+   "symptomTr": "Korna ve sinyal çalışmıyor",
+   "symptomEn": "Indicators do not work",
+   "skill": 1,
+   "code": "B1318",
+   "repair": "fuse",
+   "chance": 0.009,
+   "signals": 1
+  },
+  {
+   "id": "dead_headlight",
+   "component": "battery",
+   "nameTr": "Far arızası",
+   "nameEn": "Failed headlight",
+   "symptomTr": "Bir far yanmıyor",
+   "symptomEn": "One headlight is out",
+   "skill": 1,
+   "code": "B1240",
+   "repair": "headlight",
+   "chance": 0.011,
+   "lights": -0.5
+  },
+  {
+   "id": "thermostat_stuck",
+   "component": "cooling",
+   "nameTr": "Takılı termostat",
+   "nameEn": "Stuck thermostat",
+   "symptomTr": "Hararet yükseliyor",
+   "symptomEn": "Engine runs hot",
+   "skill": 2,
+   "code": "P0128",
+   "repair": "thermostat",
+   "chance": 0.008,
+   "heat": 0.45
+  },
+  {
+   "id": "coolant_leak",
+   "component": "cooling",
+   "nameTr": "Soğutma suyu kaçağı",
+   "nameEn": "Coolant leak",
+   "symptomTr": "Kaputtan buhar çıkıyor",
+   "symptomEn": "Steam from the bonnet",
+   "skill": 2,
+   "code": "P0217",
+   "repair": "radiator",
+   "chance": 0.008,
+   "heat": 0.7
+  },
+  {
+   "id": "o2_sensor_fault",
+   "component": "exhaust",
+   "nameTr": "Oksijen sensörü arızası",
+   "nameEn": "Oxygen sensor fault",
+   "symptomTr": "Yakıt tüketimi arttı",
+   "symptomEn": "Uses more fuel",
+   "skill": 3,
+   "code": "P0135",
+   "repair": "o2_sensor",
+   "chance": 0.008,
+   "fuel": 0.25,
+   "torque": -0.04
+  }
+ ],
+ "repairs": [
+  {
+   "id": "oil_change",
+   "nameTr": "Yağ ve filtre değişimi",
+   "nameEn": "Oil and filter change",
+   "component": "engine",
+   "labour": 25,
+   "parts": [
+    "oil_kit"
+   ],
+   "restoreTo": 0,
+   "level": 1,
+   "steps": [
+    {
+     "textTr": "Aracı lifte kaldır",
+     "textEn": "Raise the car on the lift",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Karter tapasını sök, yağı boşalt",
+     "textEn": "Remove the sump plug and drain",
+     "at": "under",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Yeni filtreyi tak",
+     "textEn": "Fit the new filter",
+     "at": "under",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Tapayı torkla sık",
+     "textEn": "Torque the sump plug",
+     "at": "under",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": true
+    },
+    {
+     "textTr": "Aracı indir",
+     "textEn": "Lower the car",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Yeni yağı doldur, seviyeyi ölç",
+     "textEn": "Fill with oil and check the level",
+     "at": "hood",
+     "tool": "Inspection",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "plugs",
+   "nameTr": "Buji değişimi",
+   "nameEn": "Spark plug replacement",
+   "component": "engine",
+   "labour": 20,
+   "parts": [
+    "spark_plugs"
+   ],
+   "restoreTo": 0,
+   "level": 1,
+   "steps": [
+    {
+     "textTr": "Kaputu aç",
+     "textEn": "Open the bonnet",
+     "at": "hood",
+     "tool": "Inspection",
+     "seconds": 1.3,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Bobinleri ve eski bujileri sök",
+     "textEn": "Remove coils and old plugs",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Yeni bujileri torkla sık",
+     "textEn": "Torque the new plugs",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": true
+    }
+   ]
+  },
+  {
+   "id": "engine_rebuild",
+   "nameTr": "Motor revizyonu",
+   "nameEn": "Engine rebuild",
+   "component": "engine",
+   "labour": 190,
+   "parts": [
+    "engine_set",
+    "oil_kit"
+   ],
+   "restoreTo": 1,
+   "level": 4,
+   "steps": [
+    {
+     "textTr": "Kaputu aç",
+     "textEn": "Open the bonnet",
+     "at": "hood",
+     "tool": "Inspection",
+     "seconds": 1.3,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Kompresyon ölç",
+     "textEn": "Measure compression",
+     "at": "hood",
+     "tool": "Scanner",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Üst kapağı sök",
+     "textEn": "Remove the cylinder head",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 2.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Piston ve yatakları değiştir",
+     "textEn": "Replace pistons and bearings",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 3,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Silindir kapağını torkla",
+     "textEn": "Torque the cylinder head",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": true
+    },
+    {
+     "textTr": "Yağ ve suyu doldur",
+     "textEn": "Refill oil and coolant",
+     "at": "hood",
+     "tool": "Inspection",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "trans_service",
+   "nameTr": "Şanzıman bakımı",
+   "nameEn": "Transmission service",
+   "component": "transmission",
+   "labour": 45,
+   "parts": [
+    "trans_fluid"
+   ],
+   "restoreTo": 0.8,
+   "level": 2,
+   "steps": [
+    {
+     "textTr": "Aracı lifte kaldır",
+     "textEn": "Raise the car on the lift",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Şanzıman yağını boşalt",
+     "textEn": "Drain the gearbox",
+     "at": "under",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Yeni yağı bas",
+     "textEn": "Refill the gearbox",
+     "at": "under",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Aracı indir",
+     "textEn": "Lower the car",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "clutch",
+   "nameTr": "Debriyaj değişimi",
+   "nameEn": "Clutch replacement",
+   "component": "transmission",
+   "labour": 110,
+   "parts": [
+    "clutch_set",
+    "trans_fluid"
+   ],
+   "restoreTo": 1,
+   "level": 3,
+   "steps": [
+    {
+     "textTr": "Aracı lifte kaldır",
+     "textEn": "Raise the car on the lift",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Şanzımanı indir",
+     "textEn": "Drop the gearbox",
+     "at": "under",
+     "tool": "Ratchet",
+     "seconds": 2.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Baskı ve balatayı değiştir",
+     "textEn": "Replace pressure plate and disc",
+     "at": "under",
+     "tool": "Ratchet",
+     "seconds": 2.4,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Volan cıvatalarını torkla",
+     "textEn": "Torque the flywheel bolts",
+     "at": "under",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": true
+    },
+    {
+     "textTr": "Aracı indir",
+     "textEn": "Lower the car",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "brake_pads",
+   "nameTr": "Balata değişimi",
+   "nameEn": "Brake pad replacement",
+   "component": "brake",
+   "labour": 40,
+   "parts": [
+    "brake_pads"
+   ],
+   "restoreTo": 0.85,
+   "level": 1,
+   "steps": [
+    {
+     "textTr": "Aracı lifte kaldır",
+     "textEn": "Raise the car on the lift",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Tekerleği sök",
+     "textEn": "Remove the wheel",
+     "at": "wheelFL",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Kaliperi aç, balataları değiştir",
+     "textEn": "Open the caliper, swap the pads",
+     "at": "wheelFL",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Bijonları torkla",
+     "textEn": "Torque the wheel nuts",
+     "at": "wheelFL",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": true
+    },
+    {
+     "textTr": "Aracı indir",
+     "textEn": "Lower the car",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "brake_discs",
+   "nameTr": "Disk ve balata yenileme",
+   "nameEn": "Discs and pads",
+   "component": "brake",
+   "labour": 70,
+   "parts": [
+    "brake_discs",
+    "brake_pads"
+   ],
+   "restoreTo": 1,
+   "level": 2,
+   "steps": [
+    {
+     "textTr": "Aracı lifte kaldır",
+     "textEn": "Raise the car on the lift",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Tekerlekleri sök",
+     "textEn": "Remove the wheels",
+     "at": "wheelFR",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Eski diski çıkar, yenisini tak",
+     "textEn": "Swap the disc",
+     "at": "wheelFR",
+     "tool": "Ratchet",
+     "seconds": 2.4,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Kaliperi ve balataları tak",
+     "textEn": "Refit caliper and pads",
+     "at": "wheelFR",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Bijonları torkla",
+     "textEn": "Torque the wheel nuts",
+     "at": "wheelFR",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": true
+    },
+    {
+     "textTr": "Aracı indir",
+     "textEn": "Lower the car",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "brake_bleed",
+   "nameTr": "Fren hidroliği ve hava alma",
+   "nameEn": "Brake fluid and bleeding",
+   "component": "brake",
+   "labour": 25,
+   "parts": [
+    "brake_fluid"
+   ],
+   "restoreTo": 0,
+   "level": 1,
+   "steps": [
+    {
+     "textTr": "Kaputu aç",
+     "textEn": "Open the bonnet",
+     "at": "hood",
+     "tool": "Inspection",
+     "seconds": 1.3,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Eski hidroliği çek",
+     "textEn": "Extract the old fluid",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Ön kaliperden hava al",
+     "textEn": "Bleed the front caliper",
+     "at": "wheelFL",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Arka kaliperden hava al",
+     "textEn": "Bleed the rear caliper",
+     "at": "wheelRR",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "tyre_set",
+   "nameTr": "Lastik değişimi ve balans",
+   "nameEn": "Tyre change and balancing",
+   "component": "tyre",
+   "labour": 40,
+   "parts": [
+    "tyre_set"
+   ],
+   "restoreTo": 1,
+   "level": 1,
+   "steps": [
+    {
+     "textTr": "Aracı lifte kaldır",
+     "textEn": "Raise the car on the lift",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Ön tekerlekleri değiştir",
+     "textEn": "Change the front wheels",
+     "at": "wheelFR",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Arka tekerlekleri değiştir",
+     "textEn": "Change the rear wheels",
+     "at": "wheelRL",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Bijonları torkla",
+     "textEn": "Torque the wheel nuts",
+     "at": "wheelRL",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": true
+    },
+    {
+     "textTr": "Aracı indir",
+     "textEn": "Lower the car",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Hava basıncını ayarla",
+     "textEn": "Set the tyre pressure",
+     "at": "wheelFL",
+     "tool": "Inspection",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "tyre_patch",
+   "nameTr": "Lastik yamama",
+   "nameEn": "Puncture repair",
+   "component": "tyre",
+   "labour": 12,
+   "parts": [
+    "patch_kit"
+   ],
+   "restoreTo": 0,
+   "level": 1,
+   "steps": [
+    {
+     "textTr": "Çiviyi bul ve çıkar",
+     "textEn": "Find and pull the nail",
+     "at": "wheelRL",
+     "tool": "Inspection",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Yamayı yapıştır",
+     "textEn": "Seal the patch",
+     "at": "wheelRL",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Lastiği şişir",
+     "textEn": "Inflate the tyre",
+     "at": "wheelRL",
+     "tool": "Inspection",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "alignment",
+   "nameTr": "Rot ayarı",
+   "nameEn": "Wheel alignment",
+   "component": "tyre",
+   "labour": 35,
+   "parts": [],
+   "restoreTo": 0,
+   "level": 2,
+   "steps": [
+    {
+     "textTr": "Aracı lifte kaldır",
+     "textEn": "Raise the car on the lift",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Açıları ölç",
+     "textEn": "Measure the angles",
+     "at": "wheelFL",
+     "tool": "Scanner",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Rot kollarını ayarla",
+     "textEn": "Adjust the tie rods",
+     "at": "under",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Aracı indir",
+     "textEn": "Lower the car",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "shocks",
+   "nameTr": "Amortisör değişimi",
+   "nameEn": "Shock replacement",
+   "component": "suspension",
+   "labour": 80,
+   "parts": [
+    "shock_set"
+   ],
+   "restoreTo": 1,
+   "level": 2,
+   "steps": [
+    {
+     "textTr": "Aracı lifte kaldır",
+     "textEn": "Raise the car on the lift",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Tekerleği sök",
+     "textEn": "Remove the wheel",
+     "at": "wheelRR",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Amortisörü değiştir",
+     "textEn": "Replace the shock",
+     "at": "wheelRR",
+     "tool": "Ratchet",
+     "seconds": 2.4,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Kule cıvatalarını torkla",
+     "textEn": "Torque the strut bolts",
+     "at": "wheelRR",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": true
+    },
+    {
+     "textTr": "Aracı indir",
+     "textEn": "Lower the car",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "arms",
+   "nameTr": "Salıncak ve burç değişimi",
+   "nameEn": "Control arms and bushings",
+   "component": "suspension",
+   "labour": 55,
+   "parts": [
+    "arm_set"
+   ],
+   "restoreTo": 0.85,
+   "level": 2,
+   "steps": [
+    {
+     "textTr": "Aracı lifte kaldır",
+     "textEn": "Raise the car on the lift",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Salıncağı sök",
+     "textEn": "Remove the control arm",
+     "at": "wheelFR",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Yeni burçları çak",
+     "textEn": "Press in the new bushings",
+     "at": "wheelFR",
+     "tool": "Ratchet",
+     "seconds": 2.2,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Cıvataları torkla",
+     "textEn": "Torque the bolts",
+     "at": "wheelFR",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": true
+    },
+    {
+     "textTr": "Aracı indir",
+     "textEn": "Lower the car",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "battery",
+   "nameTr": "Akü değişimi",
+   "nameEn": "Battery replacement",
+   "component": "battery",
+   "labour": 15,
+   "parts": [
+    "battery"
+   ],
+   "restoreTo": 1,
+   "level": 1,
+   "steps": [
+    {
+     "textTr": "Kaputu aç",
+     "textEn": "Open the bonnet",
+     "at": "hood",
+     "tool": "Inspection",
+     "seconds": 1.3,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Akü voltajını ölç",
+     "textEn": "Test the battery voltage",
+     "at": "hood",
+     "tool": "Scanner",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Eski aküyü çıkar",
+     "textEn": "Remove the old battery",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Yeni aküyü bağla",
+     "textEn": "Connect the new battery",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "alternator",
+   "nameTr": "Alternatör değişimi",
+   "nameEn": "Alternator replacement",
+   "component": "battery",
+   "labour": 55,
+   "parts": [
+    "alternator"
+   ],
+   "restoreTo": 0,
+   "level": 3,
+   "steps": [
+    {
+     "textTr": "Kaputu aç",
+     "textEn": "Open the bonnet",
+     "at": "hood",
+     "tool": "Inspection",
+     "seconds": 1.3,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Kayışı gevşet",
+     "textEn": "Slacken the belt",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Alternatörü değiştir",
+     "textEn": "Replace the alternator",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 2.4,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Şarj voltajını ölç",
+     "textEn": "Check the charging voltage",
+     "at": "hood",
+     "tool": "Scanner",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "fuse",
+   "nameTr": "Sigorta değişimi",
+   "nameEn": "Fuse replacement",
+   "component": "battery",
+   "labour": 6,
+   "parts": [
+    "fuse_set"
+   ],
+   "restoreTo": 0,
+   "level": 1,
+   "steps": [
+    {
+     "textTr": "Sigorta kutusunu kontrol et",
+     "textEn": "Check the fuse box",
+     "at": "dash",
+     "tool": "Scanner",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Yanan sigortayı değiştir",
+     "textEn": "Replace the blown fuse",
+     "at": "dash",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "headlight",
+   "nameTr": "Far ampulü değişimi",
+   "nameEn": "Headlight bulb",
+   "component": "battery",
+   "labour": 10,
+   "parts": [
+    "bulb_set"
+   ],
+   "restoreTo": 0,
+   "level": 1,
+   "steps": [
+    {
+     "textTr": "Kaputu aç",
+     "textEn": "Open the bonnet",
+     "at": "hood",
+     "tool": "Inspection",
+     "seconds": 1.3,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Ampulü değiştir",
+     "textEn": "Replace the bulb",
+     "at": "lightL",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Far ayarını yap",
+     "textEn": "Aim the headlight",
+     "at": "lightL",
+     "tool": "Inspection",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "coolant",
+   "nameTr": "Antifriz değişimi",
+   "nameEn": "Coolant change",
+   "component": "cooling",
+   "labour": 18,
+   "parts": [
+    "coolant"
+   ],
+   "restoreTo": 0.85,
+   "level": 1,
+   "steps": [
+    {
+     "textTr": "Kaputu aç",
+     "textEn": "Open the bonnet",
+     "at": "hood",
+     "tool": "Inspection",
+     "seconds": 1.3,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Eski antifrizi boşalt",
+     "textEn": "Drain the coolant",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Yeni antifrizi doldur, hava al",
+     "textEn": "Refill and bleed",
+     "at": "hood",
+     "tool": "Inspection",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "thermostat",
+   "nameTr": "Termostat değişimi",
+   "nameEn": "Thermostat replacement",
+   "component": "cooling",
+   "labour": 28,
+   "parts": [
+    "thermostat",
+    "coolant"
+   ],
+   "restoreTo": 0.9,
+   "level": 2,
+   "steps": [
+    {
+     "textTr": "Kaputu aç",
+     "textEn": "Open the bonnet",
+     "at": "hood",
+     "tool": "Inspection",
+     "seconds": 1.3,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Termostat yuvasını sök",
+     "textEn": "Open the thermostat housing",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Yenisini tak, torkla sık",
+     "textEn": "Fit and torque the new one",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": true
+    }
+   ]
+  },
+  {
+   "id": "radiator",
+   "nameTr": "Radyatör değişimi",
+   "nameEn": "Radiator replacement",
+   "component": "cooling",
+   "labour": 60,
+   "parts": [
+    "radiator",
+    "coolant"
+   ],
+   "restoreTo": 1,
+   "level": 2,
+   "steps": [
+    {
+     "textTr": "Kaputu aç",
+     "textEn": "Open the bonnet",
+     "at": "hood",
+     "tool": "Inspection",
+     "seconds": 1.3,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Hortumları ayır",
+     "textEn": "Disconnect the hoses",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Radyatörü değiştir",
+     "textEn": "Replace the radiator",
+     "at": "hood",
+     "tool": "Ratchet",
+     "seconds": 2.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Sistemi doldur, kaçak testi yap",
+     "textEn": "Refill and pressure-test",
+     "at": "hood",
+     "tool": "Scanner",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "muffler",
+   "nameTr": "Egzoz değişimi",
+   "nameEn": "Exhaust replacement",
+   "component": "exhaust",
+   "labour": 45,
+   "parts": [
+    "muffler"
+   ],
+   "restoreTo": 1,
+   "level": 1,
+   "steps": [
+    {
+     "textTr": "Aracı lifte kaldır",
+     "textEn": "Raise the car on the lift",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Paslı susturucuyu kes",
+     "textEn": "Cut off the rusty muffler",
+     "at": "tail",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Yeni susturucuyu bağla",
+     "textEn": "Clamp the new muffler",
+     "at": "tail",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Aracı indir",
+     "textEn": "Lower the car",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "o2_sensor",
+   "nameTr": "Oksijen sensörü değişimi",
+   "nameEn": "Oxygen sensor",
+   "component": "exhaust",
+   "labour": 22,
+   "parts": [
+    "o2_sensor"
+   ],
+   "restoreTo": 0,
+   "level": 2,
+   "steps": [
+    {
+     "textTr": "Aracı lifte kaldır",
+     "textEn": "Raise the car on the lift",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Sensörü değiştir",
+     "textEn": "Replace the sensor",
+     "at": "under",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": true,
+     "torque": false
+    },
+    {
+     "textTr": "Aracı indir",
+     "textEn": "Lower the car",
+     "at": "lift",
+     "tool": "Lift",
+     "seconds": 1.6,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Hata kodunu sil",
+     "textEn": "Clear the code",
+     "at": "dash",
+     "tool": "Scanner",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "dent",
+   "nameTr": "Göçük düzeltme",
+   "nameEn": "Dent repair",
+   "component": "body",
+   "labour": 50,
+   "parts": [
+    "filler"
+   ],
+   "restoreTo": 0.8,
+   "level": 1,
+   "steps": [
+    {
+     "textTr": "Göçüğü çek",
+     "textEn": "Pull the dent",
+     "at": "doorR",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Macunla ve zımparala",
+     "textEn": "Fill and sand",
+     "at": "doorR",
+     "tool": "Pad",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "panel",
+   "nameTr": "Panel değişimi",
+   "nameEn": "Panel replacement",
+   "component": "body",
+   "labour": 85,
+   "parts": [
+    "panel_set",
+    "filler"
+   ],
+   "restoreTo": 1,
+   "level": 3,
+   "steps": [
+    {
+     "textTr": "Hasarlı paneli sök",
+     "textEn": "Remove the damaged panel",
+     "at": "lightR",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Yeni paneli hizala",
+     "textEn": "Align the new panel",
+     "at": "lightR",
+     "tool": "Ratchet",
+     "seconds": 2.2,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Cıvataları torkla",
+     "textEn": "Torque the bolts",
+     "at": "lightR",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": true
+    }
+   ]
+  },
+  {
+   "id": "respray",
+   "nameTr": "Boya",
+   "nameEn": "Respray",
+   "component": "paint",
+   "labour": 60,
+   "parts": [
+    "paint_can",
+    "filler"
+   ],
+   "restoreTo": 1,
+   "level": 2,
+   "steps": [
+    {
+     "textTr": "Yüzeyi zımparala",
+     "textEn": "Sand the surface",
+     "at": "doorL",
+     "tool": "Pad",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Astar at",
+     "textEn": "Spray the primer",
+     "at": "doorL",
+     "tool": "Paint",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Son kat boya ve vernik",
+     "textEn": "Spray colour and clear coat",
+     "at": "doorL",
+     "tool": "Paint",
+     "seconds": 2.4,
+     "low": false,
+     "torque": false
+    }
+   ]
+  },
+  {
+   "id": "windshield",
+   "nameTr": "Ön cam değişimi",
+   "nameEn": "Windshield replacement",
+   "component": "windshield",
+   "labour": 45,
+   "parts": [
+    "windshield"
+   ],
+   "restoreTo": 1,
+   "level": 2,
+   "steps": [
+    {
+     "textTr": "Eski camı kes",
+     "textEn": "Cut out the old glass",
+     "at": "glass",
+     "tool": "Ratchet",
+     "seconds": 1.8,
+     "low": false,
+     "torque": false
+    },
+    {
+     "textTr": "Yeni camı yapıştır",
+     "textEn": "Bond the new glass",
+     "at": "glass",
+     "tool": "Pad",
+     "seconds": 2.2,
+     "low": false,
+     "torque": false
+    }
+   ]
+  }
+ ],
+ "business": {
+  "repairPrice": 3500,
+  "washPrice": 2600,
+  "repairTiers": [
+   {
+    "nameTr": "Mahalle atölyesi",
+    "nameEn": "Small garage",
+    "cost": 0,
+    "reputation": 0,
+    "bays": 1,
+    "staff": 1,
+    "equipment": 1
+   },
+   {
+    "nameTr": "Donanımlı atölye",
+    "nameEn": "Equipped workshop",
+    "cost": 2200,
+    "reputation": 35,
+    "bays": 2,
+    "staff": 3,
+    "equipment": 2
+   },
+   {
+    "nameTr": "Uzman servis",
+    "nameEn": "Specialist service",
+    "cost": 5200,
+    "reputation": 60,
+    "bays": 3,
+    "staff": 5,
+    "equipment": 3
+   },
+   {
+    "nameTr": "Premium servis merkezi",
+    "nameEn": "Premium service centre",
+    "cost": 11000,
+    "reputation": 80,
+    "bays": 4,
+    "staff": 8,
+    "equipment": 4
+   }
+  ],
+  "washTiers": [
+   {
+    "nameTr": "El yıkama",
+    "nameEn": "Hand wash",
+    "cost": 0,
+    "reputation": 0,
+    "bays": 1,
+    "staff": 1,
+    "equipment": 1
+   },
+   {
+    "nameTr": "Tazyikli yıkama",
+    "nameEn": "Pressure wash",
+    "cost": 1600,
+    "reputation": 30,
+    "bays": 2,
+    "staff": 2,
+    "equipment": 2
+   },
+   {
+    "nameTr": "Otomatik tünel",
+    "nameEn": "Automatic tunnel",
+    "cost": 4200,
+    "reputation": 55,
+    "bays": 3,
+    "staff": 4,
+    "equipment": 3
+   },
+   {
+    "nameTr": "Detay stüdyosu",
+    "nameEn": "Detailing studio",
+    "cost": 8600,
+    "reputation": 78,
+    "bays": 4,
+    "staff": 6,
+    "equipment": 4
+   }
+  ],
+  "wagePerHour": 9,
+  "rentPerHour": 6,
+  "openHour": 8,
+  "closeHour": 20,
+  "washServices": [
+   {
+    "id": "hand",
+    "nameTr": "Elle yıkama",
+    "nameEn": "Hand wash",
+    "price": 38,
+    "minutes": 35,
+    "tier": 1,
+    "stock": [
+     "shampoo"
+    ]
+   },
+   {
+    "id": "pressure",
+    "nameTr": "Tazyikli yıkama",
+    "nameEn": "Pressure wash",
+    "price": 48,
+    "minutes": 25,
+    "tier": 2,
+    "stock": [
+     "foam"
+    ]
+   },
+   {
+    "id": "tunnel",
+    "nameTr": "Tünel yıkama",
+    "nameEn": "Tunnel wash",
+    "price": 40,
+    "minutes": 12,
+    "tier": 3,
+    "stock": [
+     "shampoo"
+    ]
+   },
+   {
+    "id": "detail",
+    "nameTr": "Detaylı temizlik",
+    "nameEn": "Full detailing",
+    "price": 150,
+    "minutes": 90,
+    "tier": 4,
+    "stock": [
+     "wax",
+     "interior_kit"
+    ]
+   }
+  ]
+ },
+ "events": [
+  {
+   "id": "street",
+   "nameTr": "Sokak yarışı",
+   "nameEn": "Street race",
+   "maxRating": 9999,
+   "minRating": 0,
+   "drive": "",
+   "tyre": "",
+   "maxLevel": 4,
+   "banned": ""
+  },
+  {
+   "id": "drift",
+   "nameTr": "Drift",
+   "nameEn": "Drift",
+   "maxRating": 9999,
+   "minRating": 0,
+   "drive": "RWD",
+   "tyre": "",
+   "maxLevel": 4,
+   "banned": ""
+  },
+  {
+   "id": "circuit_0",
+   "nameTr": "Pist: Amatör lig",
+   "nameEn": "Circuit: Amateur",
+   "maxRating": 600,
+   "minRating": 0,
+   "drive": "",
+   "tyre": "",
+   "maxLevel": 3,
+   "banned": ""
+  },
+  {
+   "id": "circuit_1",
+   "nameTr": "Pist: Profesyonel lig",
+   "nameEn": "Circuit: Pro",
+   "maxRating": 800,
+   "minRating": 0,
+   "drive": "",
+   "tyre": "",
+   "maxLevel": 4,
+   "banned": ""
+  },
+  {
+   "id": "circuit_2",
+   "nameTr": "Pist: Şampiyonlar ligi",
+   "nameEn": "Circuit: Champions",
+   "maxRating": 9999,
+   "minRating": 620,
+   "drive": "",
+   "tyre": "",
+   "maxLevel": 4,
+   "banned": ""
+  }
+ ],
+ "garage": {
+  "baseCapacity": 3,
+  "slotPrice": 600,
+  "maxCapacity": 8
+ }
+}

@@ -1,0 +1,45 @@
+using OurWorld.Core;
+using OurWorld.Player;
+using OurWorld.UI;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace OurWorld.Agro
+{
+    /// <summary>Strip shown while driving a farm machine, holding a hand tool or doing a chore.</summary>
+    public sealed class AgroHud : MonoBehaviour
+    {
+        public static AgroHud Instance { get; private set; } public bool Visible => _strip != null && _strip.gameObject.activeSelf; public string Line => _line.text;
+        private RectTransform _strip, _bar; private Image _fill; private Text _line, _sub; private readonly Button[] _buttons = new Button[4]; private readonly Text[] _labels = new Text[4]; private readonly System.Action[] _go = new System.Action[4]; private GameObject _canvas; private HoldButton _work;
+        private static bool En => LocalizationService.IsEnglish; private static string T(string tr, string en) => En ? en : tr;
+        private sealed class HoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler { public bool Down; public void OnPointerDown(PointerEventData e) => Down = true; public void OnPointerUp(PointerEventData e) => Down = false; private void OnDisable() => Down = false; }
+
+        private void Awake()
+        {
+            Instance = this; OurWorldUiKit.EnsureInitialized(); _canvas = new GameObject("Canvas_Agro", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); _canvas.transform.SetParent(transform, false); Canvas c = _canvas.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 119; OurWorldUiKit.ApplyResponsiveScaler(_canvas.GetComponent<CanvasScaler>()); RectTransform safe = OurWorldUiKit.EnsureSafeAreaContainer(_canvas.transform);
+            _strip = Box("AgroStrip", safe, new Vector2(.3f, 1f), new Vector2(.7f, 1f), new Vector2(0f, -140f), new Vector2(0f, -72f), OurWorldUiKit.CardBg); _line = Label(17, Color.white, new Vector2(16, 32), new Vector2(-16, -5)); _sub = Label(14, OurWorldUiKit.TextSecondary, new Vector2(16, 8), new Vector2(-16, -36)); _bar = Box("Progress", _strip, Vector2.zero, new Vector2(1f, 0f), new Vector2(12, 3), new Vector2(-12, 8), OurWorldUiKit.SurfaceBg); _fill = Box("Fill", _bar, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, OurWorldUiKit.AccentTeal).GetComponent<Image>();
+            for (int i = 0; i < 4; i++) { int k = i; Button b = OurWorldUiKit.CreatePillButton("AgroBtn" + i, _strip, "", 15, i == 0 ? OurWorldUiKit.AccentTeal : OurWorldUiKit.SurfaceBg, i == 0 ? OurWorldUiKit.InkDark : Color.white, Color.clear, out _labels[i], () => _go[k]?.Invoke()); _labels[i].resizeTextForBestFit = true; _labels[i].resizeTextMinSize = 10; _labels[i].resizeTextMaxSize = 15; var r = (RectTransform)b.transform; r.anchorMin = new Vector2(i * .25f, 0f); r.anchorMax = new Vector2((i + 1) * .25f, 0f); r.offsetMin = new Vector2(i == 0 ? 0 : 3, -46); r.offsetMax = new Vector2(i == 3 ? 0 : -3, -5); _buttons[i] = b; } _work = _buttons[0].gameObject.AddComponent<HoldButton>(); _strip.gameObject.SetActive(false);
+        }
+
+        private static RectTransform Box(string name, Transform p, Vector2 min, Vector2 max, Vector2 a, Vector2 b, Color c) { var g = new GameObject(name, typeof(RectTransform), typeof(Image)); var t = (RectTransform)g.transform; t.SetParent(p, false); t.anchorMin = min; t.anchorMax = max; t.offsetMin = a; t.offsetMax = b; OurWorldUiKit.ApplyRounded(g.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, c).raycastTarget = false; return t; }
+        private Text Label(int size, Color c, Vector2 a, Vector2 b) { Text t = OurWorldUiKit.CreateText("Text", _strip, "", size, FontStyle.Bold, c, TextAnchor.MiddleLeft); RectTransform r = t.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = a; r.offsetMax = b; t.resizeTextForBestFit = true; t.resizeTextMinSize = 11; t.resizeTextMaxSize = size; t.raycastTarget = false; return t; }
+        private void Set(int i, string text, System.Action go, bool on = true) { bool show = text != null; if (_buttons[i].gameObject.activeSelf != show) _buttons[i].gameObject.SetActive(show); if (!show) return; if (_labels[i].text != text) _labels[i].text = text; _go[i] = go; _buttons[i].interactable = on; }
+        private void Text(string a, string b, float bar) { if (_line.text != a) _line.text = a; if (_sub.text != b) _sub.text = b; bool on = bar >= 0f; if (_bar.gameObject.activeSelf != on) _bar.gameObject.SetActive(on); if (on) _fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(bar), 1f); }
+        private static void Do(bool ok, string why) { if (why != "") AgroManager.Say(why); }
+
+        private float _tick;
+        private void Update()
+        {
+            AgroManager a = AgroManager.Instance; AgroHands h = a.Hands; h.Held = _work.Down && Visible && h.Tool != HandTool.None; if ((_tick -= Time.unscaledDeltaTime) > 0f && !h.Busy) return; _tick = .12f; AgroSave s = AgroManager.S; PlayerModeController m = PlayerModeController.Instance; if (s == null || m == null) return; AgroMachineView v = a.Fleet.Driven; bool foot = m.CurrentMode == ControlMode.OnFoot, show = s.started && (h.Busy || !m.IsModalLocked && (v != null || foot && h.Tool != HandTool.None)); if (_strip.gameObject.activeSelf != show) _strip.gameObject.SetActive(show); if (!show) return;
+            if (h.Busy) { Text(h.Job, "", h.Progress); for (int i = 0; i < 4; i++) Set(i, null, null); return; }
+            if (v != null)
+            {
+                AgroFleet f = a.Fleet; AgroMachineView tool = AgroFleet.Worker(v), c = AgroFleet.Carrier(v), near = v.Tool == null ? f.InReach(v) : null; AgroFieldView on = a.FieldAt(v.transform.position, 4f); AgroMachine load = c?.Data; string what = load != null && load.amount > .05f ? load.load == "water" ? T("su", "water") : AgroCatalog.Item(load.load)?.Name : T("boş", "empty"); FieldWork next = on != null ? AgroSim.Next(on.Data, AgroManager.Now) : FieldWork.None;
+                Text(v.Def.Name + (v.Tool != null ? " + " + v.Tool.Def.Name : "") + T($"  ·  yakıt %{v.Data.fuel * 100:0}", $"  ·  fuel {v.Data.fuel * 100:0}%") + (v.Data.wear > .5f ? T($"  ·  yıpranma %{v.Data.wear * 100:0}", $"  ·  wear {v.Data.wear * 100:0}%") : ""), (c != null ? T("Yük: ", "Load: ") + $"{what} {load.amount:0}/{c.Def.hopper:0}  ·  " : "") + (on != null ? on.Def.Name + ": " + AgroSim.WorkLabel(next) + (tool != null && tool.Def.work == "seed" ? " · " + (AgroCatalog.Crop(on.Data.crop != "" ? on.Data.crop : on.Data.plan)?.Name ?? T("tohum seç", "choose seed")) : "") : near != null ? T("Arkanda: ", "Behind you: ") + near.Def.Name : AgroFleet.BuyerAt(v.transform.position) is BuyerDef b ? b.Name : T("Tarlaya sür, ekipmanı indir", "Drive to a field and lower the implement")), c != null ? c.Load : -1f);
+                bool tractor = v.Def.kind == "tractor"; Set(0, tool != null && tool.Def.work != "haul" ? v.Lowered ? T("Kaldır (K)", "Raise (K)") : v.Def.kind == "combine" || !tractor ? T("Çalıştır (K)", "Start (K)") : T("İndir (K)", "Lower (K)") : null, () => { bool ok = f.ToggleLower(out string why); Do(ok, why); }); Set(1, tractor ? v.Tool != null ? T("Ayır (P)", "Unhook (P)") : T("Bağla (P)", "Hook on (P)") : null, () => { bool ok = f.ToggleHitch(out string why); Do(ok, why); }, v.Tool != null || near != null); Set(2, c != null ? c.Def.work == "water" ? T("Su doldur (U)", "Fill water (U)") : AgroFleet.BuyerAt(v.transform.position) != null ? T("Sat (U)", "Sell (U)") : T("Boşalt (U)", "Unload (U)") : null, () => { bool ok = f.Unload(out string why); Do(ok, why); }); if (tool != null && tool.Def.work == "seed") Set(3, T("Tohum değiştir", "Change seed"), () => f.CycleSeed(on?.Data), on != null); else if (tool != null && tool.Def.work == "fertilize") Set(3, AgroCatalog.Item(f.Fertilizer).Name, f.CycleFertilizer); else Set(3, T("Çiftlik", "Farm"), () => AgroPanel.Open(4)); return;
+            }
+            AgroFieldView g = a.FieldAt(m.ActiveWorldPosition, 1.5f); string stock = h.Tool == HandTool.Can ? T($"su {h.CanWater:0.0}/10", $"water {h.CanWater:0.0}/10") : h.Tool == HandTool.Seed && g != null ? (AgroCatalog.Crop(g.Data.crop != "" ? g.Data.crop : g.Data.plan)?.Name ?? T("tohum seçilmedi", "no seed chosen")) : h.Tool == HandTool.Fertilizer ? AgroCatalog.Item(a.Fleet.Fertilizer).Name : h.LastHarvest; Text(AgroHands.Name(h.Tool) + (stock != "" ? "  ·  " + stock : ""), g != null ? g.Def.Name + ": " + AgroSim.WorkLabel(AgroSim.Next(g.Data, AgroManager.Now)) + T("  ·  X'e basılı tut", "  ·  hold X") : T("Kendi tarlana gir", "Walk onto your field"), h.Tool == HandTool.Can ? h.CanWater / 10f : -1f); Set(0, T("Çalış (X)", "Work (X)"), null, g != null); Set(1, h.Tool == HandTool.Can ? T("Doldur", "Fill") : null, () => { if (!h.Refill()) AgroManager.Say(T("Su deposu, gölet ya da sulama hattının yanında doldur", "Fill it at the tank, the pond or a watering line")); }); Set(2, g != null ? T("Tarla", "Field") : null, () => AgroPanel.OpenField(g.Def.id)); Set(3, T("Bırak (Z)", "Put away (Z)"), () => h.Equip(HandTool.None));
+        }
+    }
+}

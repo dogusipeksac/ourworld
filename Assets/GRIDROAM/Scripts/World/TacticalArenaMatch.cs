@@ -2997,6 +2997,19 @@ namespace OurWorld.World
                 }
             }
 
+            // CS2 Trade-Frag awareness: alert nearby surviving teammates of the killer's world position!
+            Vector3 killerPos = fromPlayer && _player != null
+                ? _player.transform.position
+                : (attackerBot != null ? attackerBot.transform.position : victim.transform.position);
+            for (int i = 0; i < _bots.Count; i++)
+            {
+                TacticalBot b = _bots[i];
+                if (b != null && b != victim && b.Alive && b.Team == victim.Team)
+                {
+                    b.OnTeammateKilledNearby(killerPos);
+                }
+            }
+
             string vCol = victim.Team == TacticalTeam.Blue ? "#5CC8FF" : "#FF6868";
 
             if (fromPlayer)

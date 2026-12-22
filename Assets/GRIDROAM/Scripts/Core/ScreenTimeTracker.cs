@@ -204,7 +204,7 @@ namespace OurWorld.Core
             if (mode.CurrentMode == ControlMode.Tennis) return "sport_tennis";
 
             screenClass = "activity";
-            if (LakeFishingController.Instance != null && LakeFishingController.Instance.IsFishing) return "activity_fishing";
+            if (OurWorld.Fishing.FishingSession.Instance != null && OurWorld.Fishing.FishingSession.Instance.IsFishing) return "activity_fishing";
             JobManager jobs = JobManager.Instance;
             if (jobs != null && jobs.HasActiveJob) return "job_" + JobName(jobs.ActiveJob);
 

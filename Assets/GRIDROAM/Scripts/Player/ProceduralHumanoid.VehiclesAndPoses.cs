@@ -452,6 +452,12 @@ namespace OurWorld.Player
                 _cycleAccelLean = 0f;
                 _cycleSmoothedSteer = 0f;
                 _cycleSmoothedAccel = 0f;
+                if (hips != null)
+                {
+                    hips.localPosition = new Vector3(0f, hipsBaseY, 0f);
+                    hips.localRotation = Quaternion.identity;
+                }
+                if (spine != null) spine.localRotation = Quaternion.identity;
             }
         }
 

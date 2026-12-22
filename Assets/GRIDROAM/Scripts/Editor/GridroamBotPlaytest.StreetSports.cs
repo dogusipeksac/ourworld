@@ -38,6 +38,11 @@ namespace OurWorld.EditorTools
                 yield break;
             }
 
+            // The save can leave the player anywhere; a match is called off when they are away from the pitch. Beside it, not on it: a touched ball flies into the yards.
+            Mode.SetOnFootMode(true);
+            Mode.FootController.TeleportTo(Ground(new Vector3(-62f, .2f, 4f)), Quaternion.identity);
+            yield return 1f;
+
             if (d.money < 500) d.money = 500;
             if (d.reputationXp < 50) d.reputationXp = 50;
 

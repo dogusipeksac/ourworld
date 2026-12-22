@@ -207,11 +207,10 @@ namespace OurWorld.World
                 float segLen = Mathf.Max(1f, seg.magnitude);
                 Vector3 fwd = (seg / segLen) * car.Dir;
 
-                // Smoothly brake if player is directly in front of the car within 9.5m
+                // Full physical obstacle radar: stop cleanly for player car (parked or driven!), buses, bikes, other traffic & pedestrians!
                 float moveSpeed = car.Speed;
-                Vector3 toPlayer = playerPos - estPos;
-                float distSq = toPlayer.sqrMagnitude;
-                if (distSq < 9.5f * 9.5f && Vector3.Dot(toPlayer.normalized, fwd) > 0.65f)
+                bool blockedAhead = HasDistrictCarObstacle(car.Root, fwd, out bool immediateBlock);
+                if (immediateBlock || blockedAhead)
                 {
                     moveSpeed = 0f;
                 }
@@ -263,6 +262,59 @@ namespace OurWorld.World
                     if (_treeBatchRootGo.activeSelf != inIstanbul) _treeBatchRootGo.SetActive(inIstanbul);
                 }
             }
+        }
+
+        private static readonly Collider[] DistrictCarOverlapHits = new Collider[8];
+        private static readonly RaycastHit[] DistrictCarCastHits = new RaycastHit[8];
+
+        private static bool HasDistrictCarObstacle(Transform carTr, Vector3 fwd, out bool immediateBlock)
+        {
+            immediateBlock = false;
+            if (carTr == null || fwd.sqrMagnitude < 0.001f) return false;
+            Quaternion lookRot = Quaternion.LookRotation(fwd, Vector3.up);
+
+            // 1. Immediate bumper overlap guard: stops dead before touching any car, bus, bike or pedestrian!
+            Vector3 bumperCenter = carTr.position + fwd * 2.65f + Vector3.up * 0.85f;
+            int nearHits = Physics.OverlapBoxNonAlloc(
+                bumperCenter,
+                new Vector3(0.95f, 0.58f, 0.65f),
+                DistrictCarOverlapHits,
+                lookRot,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < nearHits; i++)
+            {
+                Collider c = DistrictCarOverlapHits[i];
+                if (c == null || c.transform.IsChildOf(carTr)) continue;
+                string cn = c.name;
+                if (cn.IndexOf("Road", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Ground", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Asphalt", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Terrain", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Bridge", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                immediateBlock = true;
+                return true;
+            }
+
+            // 2. Forward BoxCast look-ahead (8.5m ahead of front bumper)
+            int castCount = Physics.BoxCastNonAlloc(
+                carTr.position + fwd * 2.35f + Vector3.up * 0.85f,
+                new Vector3(0.95f, 0.55f, 0.30f),
+                fwd,
+                DistrictCarCastHits,
+                lookRot,
+                8.5f,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < castCount; i++)
+            {
+                RaycastHit h = DistrictCarCastHits[i];
+                if (h.collider == null || h.transform.IsChildOf(carTr) || h.normal.y > 0.76f) continue;
+                if (h.distance < 1.3f) immediateBlock = true;
+                return true;
+            }
+
+            return false;
         }
 
         private static float SampleBridgeRoadY(float x, out float slopeDyDx)
@@ -659,8 +711,11 @@ namespace OurWorld.World
                 GameObject carGo = Instantiate(prefab, trafficRoot);
                 carGo.name = $"IstanbulTrafficCar_{i:00}";
                 carGo.SetActive(true);
-                Rigidbody rb = carGo.GetComponent<Rigidbody>();
-                if (rb != null) { rb.isKinematic = true; rb.useGravity = false; }
+                WorldPhysicsSolidifier.EnsureKinematicRigidbody(carGo);
+                if (carGo.GetComponentInChildren<Collider>(true) == null)
+                {
+                    WorldPhysicsSolidifier.EnsureBoxCollider(carGo, new Vector3(0f, 0.72f, 0f), new Vector3(1.88f, 1.38f, 4.35f));
+                }
                 Vector3 p = Vector3.Lerp(r.a, r.b, r.t0);
                 if (r.bridge) p.y = SampleBridgeRoadY(p.x, out _);
                 carGo.transform.position = p;
@@ -712,6 +767,10 @@ namespace OurWorld.World
                 if (rb != null) Destroy(rb);
                 pc.transform.position = sp.pos;
                 pc.transform.rotation = Quaternion.Euler(0f, sp.yaw, 0f);
+                if (pc.GetComponentInChildren<Collider>(true) == null)
+                {
+                    WorldPhysicsSolidifier.EnsureBoxCollider(pc, new Vector3(0f, 0.72f, 0f), new Vector3(1.88f, 1.38f, 4.35f));
+                }
                 TintTrafficCarBody(pc, carPaints[(i + 2) % carPaints.Length]);
                 EnsureDrivableTrigger(pc, $"ist_parked_car_{i:00}");
                 _parkedCars.Add(pc.transform);
@@ -873,6 +932,15 @@ namespace OurWorld.World
                 leaves.Box(tp + new Vector3(0.4f, 6.2f, -0.3f), new Vector3(2.6f, 1.8f, 2.6f), new Color(0.30f, 0.54f, 0.24f));
             }
             _treeBatchRootGo = new GameObject("Istanbul_TreeBatches");
+            for (int i = 0; i < treeSpots.Length; i++)
+            {
+                GameObject tCol = new GameObject($"TreePlanterCol_{i:00}");
+                tCol.transform.SetParent(_treeBatchRootGo.transform, false);
+                tCol.transform.position = treeSpots[i];
+                BoxCollider pCol = tCol.AddComponent<BoxCollider>();
+                pCol.center = new Vector3(0f, 1.25f, 0f);
+                pCol.size = new Vector3(1.86f, 2.50f, 1.86f);
+            }
             _treeBatchRootGo.transform.SetParent(root, false);
             AttachBatch(_treeBatchRootGo.transform, "Istanbul_TreePlanters", planters, _stonePlinthMat);
             AttachBatch(_treeBatchRootGo.transform, "Istanbul_TreeTrunks",   trunks,   _woodMat);

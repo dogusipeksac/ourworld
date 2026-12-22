@@ -40,6 +40,7 @@ namespace OurWorld.World
             public GameObject Root;
             public Transform LeaningVisual;
             public Transform FrontFork;
+            public ProceduralHumanoid RiderHumanoid;
             public readonly List<Transform> Wheels = new List<Transform>(4);
             public Renderer BrakeLampRenderer;
             public AudioSource EngineAudio;
@@ -51,6 +52,8 @@ namespace OurWorld.World
             public float CurrentLaneOffset;
             public float WheelAngleDeg;
             public float CurrentLeanDeg;
+            public float Aggression;
+            public float SideBumpCooldown;
             public int CompletedLaps;
             public bool Finished;
             public float FinishTimeSeconds;
@@ -220,6 +223,7 @@ namespace OurWorld.World
             if (spline == null) return false;
 
             leagueTier = Mathf.Clamp(leagueTier, 0, 2);
+            if (discipline == MotorsportDiscipline.CarGtCircuit && !OurWorld.Automotive.RaceRules.Check("circuit_" + leagueTier)) return false;
             int entryFee = GetEntryFee(leagueTier);
             if (entryFee > 0 && SaveManager.Instance != null && !SaveManager.Instance.TrySpend(entryFee))
             {
@@ -273,6 +277,7 @@ namespace OurWorld.World
                 SedanVehicleController sedan = mode.CurrentVehicle != null ? mode.CurrentVehicle : mode.PlayerSedan;
                 if (sedan == null) return false;
 
+                sedan.CachedDamageSystem?.RepairFull();
                 sedan.RepairVehicleCareVisuals();
                 if (sedan.Fuel < 0.75f) sedan.SetFuel(1.0f);
                 sedan.TeleportAndReset(p4Pos + Vector3.up * 0.16f, p4Rot);
@@ -312,13 +317,14 @@ namespace OurWorld.World
                 builder.SetStartingGantryLights(_discipline, 0, allGreen: false);
             }
 
-            ReleasePlayerLocksAndResetPaddock(returnToPaddockFoot: false);
-            ClearBots();
-
             _phase = RacePhase.Idle;
             if (_hudRoot != null) _hudRoot.SetActive(false);
             if (_podiumModal != null) _podiumModal.SetActive(false);
+            // Unlock modal BEFORE dismounting so ForceDismountBicycleImmediate enables foot movement cleanly!
             PlayerModeController.Instance?.SetModalLock(this, false);
+
+            ReleasePlayerLocksAndResetPaddock(returnToPaddockFoot: true);
+            ClearBots();
 
             if (showToast)
             {
@@ -367,6 +373,13 @@ namespace OurWorld.World
         private void UpdateCountdown(float dt)
         {
             _countdownElapsed += dt;
+            if (_discipline == MotorsportDiscipline.MotoGpCircuit)
+            {
+                for (int i = 0; i < _bots.Count; i++)
+                {
+                    ApplyBotMotorcycleRiderPose(_bots[i], steerNorm: 0f, accelLean: 0f, speedMs: 0f);
+                }
+            }
             // 5 red lights illuminate at 0.55s intervals (0.55, 1.10, 1.65, 2.20, 2.75), LIGHTS OUT at 3.45s!
             int litCount = Mathf.Clamp(Mathf.FloorToInt(_countdownElapsed / 0.55f), 0, 5);
             if (litCount != _lastLitRedLights)
@@ -444,6 +457,13 @@ namespace OurWorld.World
             if (mode == null || _activeSpline == null)
             {
                 AbortRaceAndReturnToPaddock(false);
+                return;
+            }
+
+            // If player stepped off the race motorcycle (e.g. pressed Exit button or teleported), end race cleanly!
+            if (_discipline == MotorsportDiscipline.MotoGpCircuit && mode.CurrentMode != ControlMode.Cycling)
+            {
+                AbortRaceAndReturnToPaddock(true);
                 return;
             }
 
@@ -626,7 +646,8 @@ namespace OurWorld.World
                     CurrentSpeedMs = 0f,
                     BaseMaxSpeedMs = baseSpeedMs * (1.03f - i * 0.035f),
                     PreferredLaneOffset = (i - 1) * (spline.HalfWidth * 0.34f),
-                    CurrentLaneOffset = ((i % 2 == 0) ? -1f : 1f) * (spline.HalfWidth * 0.36f)
+                    CurrentLaneOffset = ((i % 2 == 0) ? -1f : 1f) * (spline.HalfWidth * 0.36f),
+                    Aggression = Mathf.Clamp01(0.62f + tier * 0.14f + (i == 0 ? 0.10f : (i == 1 ? 0.04f : -0.04f)))
                 };
 
                 if (discipline == MotorsportDiscipline.CarGtCircuit)
@@ -707,13 +728,13 @@ namespace OurWorld.World
                 if (rw != null) bot.Wheels.Add(rw);
             }
 
-            // Seated 3D MotoGP Rider leaning in racing tuck right on the saddle!
+            // Seated 3D Mixamo MotoGP Rider using exact SetMotorcyclePose (hands on handlebars, feet on pegs!)
             if (template != null)
             {
                 GameObject riderHost = new GameObject("MotoGpRider");
                 riderHost.transform.SetParent(leanRoot.transform, false);
-                riderHost.transform.localPosition = new Vector3(0f, 0.34f, -0.18f);
-                riderHost.transform.localRotation = Quaternion.Euler(22f, 0f, 0f);
+                riderHost.transform.localPosition = Vector3.zero;
+                riderHost.transform.localRotation = Quaternion.identity;
 
                 ProceduralHumanoid rider = RealisticCharacterFactory.BuildCharacter(
                     riderHost.transform,
@@ -721,17 +742,18 @@ namespace OurWorld.World
                     template,
                     bot.LiveryColor,
                     new Color(0.10f, 0.12f, 0.16f),
-                    RealisticCharacterFactory.DiverseHairPalette[0],
-                    RealisticCharacterFactory.DiverseSkinPalette[1],
-                    height: 1.74f,
+                    RealisticCharacterFactory.DiverseHairPalette[(_bots.Count * 2) % RealisticCharacterFactory.DiverseHairPalette.Length],
+                    RealisticCharacterFactory.DiverseSkinPalette[_bots.Count % RealisticCharacterFactory.DiverseSkinPalette.Length],
+                    height: 1.76f,
                     leatherCoat: true);
                 if (rider != null)
                 {
                     rider.transform.localPosition = Vector3.zero;
                     rider.transform.localRotation = Quaternion.identity;
-                    rider.SetSitting(true, driving: false);
                     Collider[] cols = rider.GetComponentsInChildren<Collider>(true);
                     for (int i = 0; i < cols.Length; i++) Destroy(cols[i]);
+                    bot.RiderHumanoid = rider;
+                    ApplyBotMotorcycleRiderPose(bot, steerNorm: 0f, accelLean: 0f, speedMs: 0f);
                 }
             }
 
@@ -792,25 +814,100 @@ namespace OurWorld.World
                     bot.CompletedLaps = newLaps;
                 }
 
-                // Lateral overtake avoidance around player & other bots
+                if (bot.SideBumpCooldown > 0f) bot.SideBumpCooldown -= dt;
+
+                // Aggressive wheel-to-wheel defending, squeezing & overtaking AI!
+                float maxSafeLat = Mathf.Max(1.8f, _activeSpline.HalfWidth - 1.30f);
                 float desiredLane = bot.PreferredLaneOffset;
+                float laneChangeSpeed = 3.8f;
+
                 Vector3 toPlayer = playerPos - bot.Root.transform.position;
                 toPlayer.y = 0f;
-                if (toPlayer.sqrMagnitude < 12f * 12f)
+                float distToPlayerSq = toPlayer.sqrMagnitude;
+                _activeSpline.EvaluateAtDistance(bot.TotalDistance, out Vector3 sPos, out Vector3 sFwd, out Vector3 sRight, out _);
+
+                if (distToPlayerSq < 20f * 20f)
                 {
                     _activeSpline.ProjectClosestDistance(playerPos, out float playerLat, out _);
-                    if (Mathf.Abs(playerLat - desiredLane) < 2.5f)
+                    float alongDelta = Vector3.Dot(playerPos - bot.Root.transform.position, sFwd); // >0: player ahead, <0: bot ahead
+                    float latDelta = playerLat - bot.CurrentLaneOffset;
+
+                    if (alongDelta < -1.5f && alongDelta > -16.5f)
                     {
-                        desiredLane = playerLat >= 0f ? -_activeSpline.HalfWidth * 0.48f : _activeSpline.HalfWidth * 0.48f;
+                        // Bot is AHEAD of player: actively mirror & close the door to defend/block overtaking line!
+                        float blockBias = Mathf.Lerp(0.55f, 0.96f, bot.Aggression);
+                        desiredLane = Mathf.Clamp(Mathf.Lerp(bot.PreferredLaneOffset, playerLat, blockBias), -maxSafeLat, maxSafeLat);
+                        laneChangeSpeed = 4.8f + bot.Aggression * 1.8f;
+                    }
+                    else if (Mathf.Abs(alongDelta) <= 4.8f)
+                    {
+                        // Side-by-side WHEEL-TO-WHEEL: aggressively squeeze the player tightly toward the kerb/outside!
+                        float sideSign = latDelta >= 0f ? 1f : -1f;
+                        float squeezeTargetGap = _discipline == MotorsportDiscipline.CarGtCircuit ? 2.02f : 1.35f;
+                        float squeezeLat = playerLat - sideSign * squeezeTargetGap;
+                        desiredLane = Mathf.Clamp(squeezeLat, -maxSafeLat, maxSafeLat);
+                        laneChangeSpeed = 5.4f + bot.Aggression * 2.0f;
+                    }
+                    else if (alongDelta > 4.8f && alongDelta < 15.0f)
+                    {
+                        // Bot is BEHIND player: pull tightly to the side with more room to dive past!
+                        float passSide = playerLat >= 0f ? -1f : 1f;
+                        float passGap = _discipline == MotorsportDiscipline.CarGtCircuit ? 2.55f : 1.75f;
+                        desiredLane = Mathf.Clamp(playerLat + passSide * passGap, -maxSafeLat, maxSafeLat);
+                        laneChangeSpeed = 5.0f;
                     }
                 }
-                bot.CurrentLaneOffset = Mathf.MoveTowards(bot.CurrentLaneOffset, desiredLane, 3.6f * dt);
 
-                _activeSpline.EvaluateAtDistance(bot.TotalDistance, out Vector3 sPos, out Vector3 sFwd, out Vector3 sRight, out _);
+                // Keep sibling bots from stacking inside each other laterally
+                for (int otherIdx = 0; otherIdx < _bots.Count; otherIdx++)
+                {
+                    if (otherIdx == i) continue;
+                    AiBotRacer other = _bots[otherIdx];
+                    if (other == null || other.Root == null) continue;
+                    float dd = Mathf.Abs(other.TotalDistance - bot.TotalDistance);
+                    if (dd < 5.5f)
+                    {
+                        float lDiff = bot.CurrentLaneOffset - other.CurrentLaneOffset;
+                        if (Mathf.Abs(lDiff) < 2.4f)
+                        {
+                            float pushSign = lDiff >= 0f ? 1f : -1f;
+                            desiredLane = Mathf.Clamp(other.CurrentLaneOffset + pushSign * 2.55f, -maxSafeLat, maxSafeLat);
+                        }
+                    }
+                }
+
+                bot.CurrentLaneOffset = Mathf.MoveTowards(bot.CurrentLaneOffset, desiredLane, laneChangeSpeed * dt);
+
                 Vector3 prevFwd = bot.Root.transform.forward;
                 Vector3 nextPos = sPos + sRight * bot.CurrentLaneOffset + Vector3.up * 0.08f;
                 Quaternion nextRot = Quaternion.Slerp(bot.Root.transform.rotation, Quaternion.LookRotation(sFwd, Vector3.up), 1f - Mathf.Exp(-12f * dt));
                 bot.Root.transform.SetPositionAndRotation(nextPos, nextRot);
+
+                // Tangible side-to-side rubbing / squeezing physics push against the player's race car!
+                if (_discipline == MotorsportDiscipline.CarGtCircuit && _playerCarRb != null && bot.SideBumpCooldown <= 0f)
+                {
+                    Vector3 rel = playerPos - nextPos;
+                    rel.y = 0f;
+                    float fwdRel = Vector3.Dot(rel, sFwd);
+                    float latRel = Vector3.Dot(rel, sRight);
+                    if (Mathf.Abs(fwdRel) < 4.15f && Mathf.Abs(latRel) < 2.28f)
+                    {
+                        bot.SideBumpCooldown = 0.55f;
+                        float pushSign = latRel >= 0f ? 1f : -1f;
+                        Vector3 squeezeDir = (sRight * pushSign + sFwd * 0.14f).normalized;
+                        float squeezeImpulse = Mathf.Lerp(3.2f, 5.4f, bot.Aggression);
+                        _playerCarRb.AddForce(squeezeDir * squeezeImpulse, ForceMode.VelocityChange);
+
+                        Vector3 contactMid = (playerPos + nextPos) * 0.5f + Vector3.up * 0.65f;
+                        GameFeelAudio.SpawnBurst(contactMid, new Color(1f, 0.78f, 0.25f), count: 8, spread: 0.45f);
+                        GameFeelAudio.PlayUiClick();
+                        bool en = LocalizationService.IsEnglish;
+                        VisualEffectsManager.SpawnFloatingText(
+                            contactMid + Vector3.up * 1.15f,
+                            en ? "💥 SQUEEZE!" : "💥 SIKIŞTIRIYOR!",
+                            new Color(1f, 0.62f, 0.18f), scale: 0.92f, duration: 0.85f);
+                    }
+                }
 
                 // Wheel spin + brake lights / MotoGP 36° corner lean!
                 bot.WheelAngleDeg = Mathf.Repeat(bot.WheelAngleDeg + (bot.CurrentSpeedMs * dt / 0.35f) * Mathf.Rad2Deg, 360f);
@@ -830,6 +927,14 @@ namespace OurWorld.World
                     float targetLean = Mathf.Clamp(-signedTurnRate * 0.46f, -36f, 36f);
                     bot.CurrentLeanDeg = Mathf.Lerp(bot.CurrentLeanDeg, targetLean, 1f - Mathf.Exp(-9f * dt));
                     bot.LeaningVisual.localRotation = Quaternion.Euler(braking ? 3.2f : -1.4f, 0f, bot.CurrentLeanDeg);
+
+                    float steerNorm = Mathf.Clamp(-bot.CurrentLeanDeg / 36f, -1f, 1f);
+                    if (bot.FrontFork != null)
+                    {
+                        bot.FrontFork.localRotation = Quaternion.Euler(0f, steerNorm * 14f, 0f);
+                    }
+                    ApplyBotMotorcycleRiderPose(bot, steerNorm, braking ? 0.55f : -0.25f, bot.CurrentSpeedMs);
+
                     if (bot.EngineAudio != null)
                     {
                         bot.EngineAudio.pitch = Mathf.Lerp(0.85f, 2.20f, Mathf.Clamp01(bot.CurrentSpeedMs / Mathf.Max(1f, bot.BaseMaxSpeedMs)));
@@ -856,6 +961,30 @@ namespace OurWorld.World
                     }
                 }
             }
+        }
+
+        private static void ApplyBotMotorcycleRiderPose(AiBotRacer bot, float steerNorm, float accelLean, float speedMs)
+        {
+            if (bot == null || bot.RiderHumanoid == null || bot.LeaningVisual == null) return;
+            Transform vis = bot.LeaningVisual;
+            Transform fork = bot.FrontFork != null ? bot.FrontFork : vis;
+
+            float footPeg = Mathf.SmoothStep(0f, 1f, speedMs / 2.2f);
+            Vector3 leftStand = bot.Root.transform.TransformPoint(new Vector3(-0.40f, 0.02f, -0.14f));
+            Vector3 leftPeg = vis.TransformPoint(new Vector3(-0.235f, 0.355f, -0.12f));
+            Vector3 rightPeg = vis.TransformPoint(new Vector3(0.235f, 0.355f, -0.12f));
+            Vector3 leftGrip = fork.TransformPoint(new Vector3(-0.35f, 0.695f, -0.345f));
+            Vector3 rightGrip = fork.TransformPoint(new Vector3(0.35f, 0.695f, -0.345f));
+
+            bot.RiderHumanoid.SetMotorcyclePose(
+                Vector3.Lerp(leftStand, leftPeg, footPeg),
+                rightPeg,
+                leftGrip,
+                rightGrip,
+                1f,
+                footPeg,
+                steerNorm,
+                accelLean);
         }
 
         private void TriggerNitroBoost()
@@ -964,6 +1093,7 @@ namespace OurWorld.World
                 SaveManager.Instance.AddMoney(payout);
                 if (_discipline == MotorsportDiscipline.CarGtCircuit)
                 {
+                    OurWorld.Automotive.RaceRules.Record("circuit_" + _leagueTier, rank, payout);
                     if (rank == 1) d.gtCarRacesWon++;
                     if (_bestLapThisRace < 999f && (d.bestGtCarLapSeconds <= 0.1f || _bestLapThisRace < d.bestGtCarLapSeconds))
                     {
@@ -988,7 +1118,7 @@ namespace OurWorld.World
             else GameFeelAudio.PlayCoinChime();
 
             KuzeyyakaMotorsportCircuitsBuilder.Instance?.SetStartingGantryLights(_discipline, 0, allGreen: false);
-            ReleasePlayerLocksAndResetPaddock(returnToPaddockFoot: false);
+            ReleasePlayerLocksAndResetPaddock(returnToPaddockFoot: true);
             ClearBots();
 
             _phase = RacePhase.Podium;
@@ -1012,9 +1142,24 @@ namespace OurWorld.World
                 mode.CurrentBicycle.SetTrackSuperbikeMode(false);
             }
 
-            if (returnToPaddockFoot && _discipline == MotorsportDiscipline.MotoGpCircuit && mode.CurrentMode == ControlMode.Cycling)
+            if (returnToPaddockFoot && _discipline == MotorsportDiscipline.MotoGpCircuit)
             {
-                mode.ForceDismountBicycleImmediate(KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, Quaternion.identity);
+                BicycleController trackBike = KuzeyyakaMotorsportCircuitsBuilder.Instance?.TrackRaceMotorcycle;
+                if (mode.CurrentMode == ControlMode.Cycling || mode.CurrentBicycle != null)
+                {
+                    mode.ForceDismountBicycleImmediate(KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, Quaternion.Euler(0f, 180f, 0f));
+                }
+                else
+                {
+                    mode.SetOnFootMode(snapCamera: true);
+                }
+                if (trackBike != null)
+                {
+                    trackBike.HoldStartGridLock = false;
+                    trackBike.SetOffTrackDrag(1f);
+                    trackBike.SetTrackSuperbikeMode(false);
+                    trackBike.TeleportBike(KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockBikePark, Quaternion.Euler(0f, 18f, 0f), zeroSpeed: true);
+                }
             }
         }
 
@@ -1268,8 +1413,8 @@ namespace OurWorld.World
             RectTransform qbtnRt = (RectTransform)quitBtn.transform;
             qbtnRt.anchorMin = qbtnRt.anchorMax = new Vector2(0f, 1f);
             qbtnRt.pivot = new Vector2(0f, 1f);
-            qbtnRt.anchoredPosition = new Vector2(24f, -310f);
-            qbtnRt.sizeDelta = new Vector2(152f, 44f);
+            qbtnRt.anchoredPosition = new Vector2(68f, -304f);
+            qbtnRt.sizeDelta = new Vector2(158f, 44f);
 
             _hudRoot.SetActive(false);
         }

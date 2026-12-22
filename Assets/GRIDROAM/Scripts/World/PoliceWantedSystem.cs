@@ -47,6 +47,7 @@ namespace OurWorld.World
             public float TotalStuckSeconds;
             public float ReverseTimer;
             public float RamCooldown;
+            public float DeployDelayTimer;
             public Vector3 LastPos;
             public bool OfficerDeployed;
         }
@@ -57,6 +58,13 @@ namespace OurWorld.World
             public Rigidbody Rb;
             public ProceduralHumanoid Humanoid;
             public float Health;
+            public float CurSpeed;
+            public float FlankSide;
+            public float StrafeTimer;
+            public float WarnCooldown;
+            public float SearchPhase;
+            public bool WarnedSuspect;
+            public bool ProvokedByPlayer;
             public float HitCooldown;
             public float KnockdownTimer;
             public float PunchCooldown;
@@ -97,6 +105,8 @@ namespace OurWorld.World
         private float _evadeDuration = 15f;
         private bool _inPoliceSight;
         private bool _hadUnitThisChase;
+        private float _dispatchTimer;
+        private float _pursuitElapsed;
         private float _bustProgress;
         private bool _isBustingRoutine;
         private float _spawnCheckTimer;
@@ -119,6 +129,8 @@ namespace OurWorld.World
         private Button _payFineBtn;
         private Text _payFineLabel;
         private float _speedRadarCooldown;
+        private int _cruiserSerial;
+        private int _stolenCruiserCount;
 
         public int CurrentFineAmount => Mathf.Max(0, _wantedLevel * 75);
 
@@ -236,6 +248,8 @@ namespace OurWorld.World
             {
                 _heatAccum = 0f;
                 _evadeTimer = 0f;
+                _dispatchTimer = 0f;
+                _pursuitElapsed = 0f;
                 _bustProgress = 0f;
                 _inPoliceSight = false;
                 _hadUnitThisChase = false;
@@ -244,7 +258,7 @@ namespace OurWorld.World
                 return;
             }
 
-            _evadeDuration = 10f + stars * 2.5f;
+            _evadeDuration = stars == 1 ? 14f : (stars == 2 ? 18f : 24f);
             _evadeTimer = 0f;
             _inPoliceSight = true;
             if (PlayerModeController.Instance != null)
@@ -254,25 +268,32 @@ namespace OurWorld.World
             }
             if (prev <= 0)
             {
-                _spawnCheckTimer = 0.10f;
+                // Realistic 155 radio dispatch delay before the first patrol car rolls in from down the road!
+                _dispatchTimer = stars == 1 ? 4.2f : (stars == 2 ? 2.8f : 1.8f);
+                _pursuitElapsed = 0f;
+                _spawnCheckTimer = _dispatchTimer;
                 _hadUnitThisChase = false;
             }
             WasLastClearByBusted = false;
-
-            // Immediately dispatch a real 155 POLİS cruiser so police visibly arrive right away!
-            if (_cruisers.Count == 0 && PlayerModeController.Instance != null)
-            {
-                TrySpawnPoliceCruiser(_lastSeenPos);
-            }
 
             if (announce && stars > prev)
             {
                 bool en = LocalizationService.IsEnglish;
                 string starStr = new string('★', stars);
-                NeighborhoodConsequenceSystem.EnsureInstance().PlayZabitaWhistle(0.68f);
-                PlayerModeController.Instance?.RaiseStatusMessage(en
-                    ? $"🚨 WANTED LEVEL {starStr} — Police patrol units are pursuing! Hide or respray your car!"
-                    : $"🚨 ARANMA SEVİYESİ {starStr} — Polis devriyesi peşinde! Saklan veya garajda arabanı boyat!");
+                NeighborhoodConsequenceSystem.EnsureInstance().PlayZabitaWhistle(0.55f);
+                if (prev <= 0)
+                {
+                    int sec = Mathf.CeilToInt(_dispatchTimer);
+                    PlayerModeController.Instance?.RaiseStatusMessage(en
+                        ? $"📻 155 DISPATCH {starStr} — Patrol units en route ({sec}s)! Get moving or hide!"
+                        : $"📻 155 İHBAR ALINDI {starStr} — Polis ekibi yolda ({sec} sn)! Uzaklaş veya saklan!");
+                }
+                else
+                {
+                    PlayerModeController.Instance?.RaiseStatusMessage(en
+                        ? $"🚨 WANTED LEVEL {starStr} — Backup patrol cruisers dispatched!"
+                        : $"🚨 ARANMA SEVİYESİ {starStr} — Takviye polis ekipleri sevk edildi!");
+                }
             }
 
             RefreshHudVisibility();
@@ -335,6 +356,140 @@ namespace OurWorld.World
             return true;
         }
 
+        public bool IsHijackablePoliceCruiser(GameObject obj)
+        {
+            if (obj == null) return false;
+            InteractableTrigger trig = obj.GetComponentInParent<InteractableTrigger>();
+            if (trig != null && !string.IsNullOrEmpty(trig.InteractableId) &&
+                trig.InteractableId.StartsWith("police_cruiser_", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+            for (int i = 0; i < _cruisers.Count; i++)
+            {
+                if (_cruisers[i]?.Root != null && (obj == _cruisers[i].Root || obj.transform.IsChildOf(_cruisers[i].Root.transform)))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// GTA-style Police Cruiser Hijack: converts ANY active pursuing 155 POLİS cruiser or parked
+        /// station/prison patrol car into a fully drivable WheelCollider Police Interceptor with working
+        /// Red/Blue flashing roof lightbar and Horn-toggled European two-tone siren!
+        /// </summary>
+        public SedanVehicleController TryHijackPoliceCruiser(GameObject cruiserObj)
+        {
+            if (cruiserObj == null) return null;
+
+            GameObject drivablePrefab = AmbientTrafficManager.Instance != null
+                ? AmbientTrafficManager.Instance.DrivableCarPrefab
+                : null;
+            if (drivablePrefab == null) return null;
+
+            PoliceCruiser found = null;
+            int foundIdx = -1;
+            for (int i = 0; i < _cruisers.Count; i++)
+            {
+                PoliceCruiser c = _cruisers[i];
+                if (c?.Root == null) continue;
+                if (cruiserObj == c.Root || cruiserObj.transform.IsChildOf(c.Root.transform))
+                {
+                    found = c;
+                    foundIdx = i;
+                    break;
+                }
+            }
+
+            Vector3 pos;
+            Quaternion rot;
+            bool wasActivePursuitCar = found != null;
+
+            if (wasActivePursuitCar)
+            {
+                Transform tr = found.Root.transform;
+                pos = tr.position;
+                rot = tr.rotation;
+
+                // If the driver officer was still inside the cruiser, eject them beside the passenger door!
+                if (!found.OfficerDeployed)
+                {
+                    Vector3 ejectPos = pos + tr.right * 2.45f;
+                    if (TrySampleRoadGroundY(ejectPos, out float gy)) ejectPos.y = gy + 0.02f;
+                    else ejectPos.y = pos.y;
+                    SpawnFootOfficer(ejectPos);
+                    if (_officers.Count > 0 && _officers[_officers.Count - 1]?.Root != null)
+                    {
+                        bool enO = LocalizationService.IsEnglish;
+                        NpcSpeechBubbleManager.Say(
+                            _officers[_officers.Count - 1].Root.transform,
+                            enO ? "Police Officer" : "Polis Memuru",
+                            enO ? "HEY! Suspect stole our patrol car!! Dispatch!!" : "HEY! Polis aracını kaçırıyor!! Merkez, destek!!",
+                            3.6f, NpcBubbleMood.Alert, 2.08f);
+                    }
+                }
+
+                Destroy(found.Root);
+                _cruisers.RemoveAt(foundIdx);
+            }
+            else
+            {
+                // Parked station / detention center 155 POLİS escort cruiser
+                InteractableTrigger existingTrig = cruiserObj.GetComponentInParent<InteractableTrigger>();
+                Transform rootTr = existingTrig != null ? existingTrig.transform : cruiserObj.transform;
+                pos = rootTr.position;
+                rot = rootTr.rotation;
+                Destroy(rootTr.gameObject);
+            }
+
+            _stolenCruiserCount++;
+            GameObject drivableGo = Instantiate(drivablePrefab, pos + Vector3.up * 0.14f, rot);
+            drivableGo.name = $"StolenPoliceCruiser_{_stolenCruiserCount:00}";
+            drivableGo.SetActive(true);
+
+            // Dress with full Turkish 155 POLİS livery, flashing Red/Blue roof lightbar & toggleable siren!
+            DrivablePoliceCruiser policeCar = drivableGo.AddComponent<DrivablePoliceCruiser>();
+            policeCar.Configure(
+                sirenClip: _sirenClip,
+                sharedWhiteBody: null,
+                sharedBlueStripe: null,
+                sharedDarkTrim: null,
+                sharedRedLit: null,
+                sharedRedDim: null,
+                sharedBlueLit: null,
+                sharedBlueDim: null,
+                startSirenOn: true);
+
+            SedanVehicleController controller = drivableGo.GetComponent<SedanVehicleController>();
+            InteractableTrigger trig = drivableGo.GetComponent<InteractableTrigger>();
+            if (trig == null) trig = drivableGo.AddComponent<InteractableTrigger>();
+            trig.Configure(InteractableKind.TownVehicle, $"stolen_police_car_{_stolenCruiserCount:00}", "ui.btn.drive", 4.5f);
+            trig.SetCustomPrompt("🚔 Polis Aracına Bin", "🚔 Drive Police Cruiser");
+
+            PlayerModeController.Instance?.RefreshInteractablesCache();
+
+            // Dramatic GTA Police Car Hijack feedback & Wanted escalation!
+            bool en = LocalizationService.IsEnglish;
+            _bustProgress = 0f;
+            RealWorldDetailsSystem.PlayCarAlarmChirp(pos, highTone: true);
+            NpcWorldAwareness.NotifyViolence(pos, pos, null);
+            NeighborhoodConsequenceSystem.EnsureInstance().PlayZabitaWhistle(0.70f);
+            AddCrimeHeat(2.45f, pos, en ? "Stolen Police Cruiser" : "Polis Aracı Kaçırma");
+
+            VisualEffectsManager.SpawnFloatingText(
+                pos + Vector3.up * 2.15f,
+                en ? "🚨 POLICE CAR STOLEN!" : "🚨 POLİS ARACI KAÇIRILDI!",
+                new Color(0.24f, 0.72f, 1.0f), scale: 1.15f, duration: 1.6f);
+
+            PlayerModeController.Instance?.RaiseStatusMessage(en
+                ? "🚨 YOU STOLE A 155 POLICE CRUISER! All units alerted — Tap Horn to toggle Siren & Strobe!"
+                : "🚨 155 POLİS ARACINI KAÇIRDIN! Tüm ekiplere anons geçti — Siren & Çakar için Korna'ya bas!");
+
+            return controller;
+        }
+
         public bool TryReceivePlayerPunch(Vector3 strikeCenter, float radius, Vector3 attackerPos, Vector3 punchDir, int comboStep)
         {
             if (_officers.Count == 0) return false;
@@ -368,7 +523,12 @@ namespace OurWorld.World
             best.Health = Mathf.Max(0f, best.Health - dmg);
             bool en = LocalizationService.IsEnglish;
 
-            // Fighting back resets bust progress & adds heat!
+            // Fighting back resets bust progress, provokes officers to melee, & adds heat!
+            best.ProvokedByPlayer = true;
+            for (int oi = 0; oi < _officers.Count; oi++)
+            {
+                if (_officers[oi] != null) _officers[oi].ProvokedByPlayer = true;
+            }
             _bustProgress = Mathf.Max(0f, _bustProgress - 0.55f);
             AddCrimeHeat(1.4f, best.Root.transform.position, "Officer");
 
@@ -462,6 +622,24 @@ namespace OurWorld.World
 
             if (_cruisers.Count > 0 || _officers.Count > 0) _hadUnitThisChase = true;
 
+            // Phase 1: Radio Dispatch Delay — units roll in from far down the avenue instead of teleporting in your face!
+            if (_dispatchTimer > 0f && !_hadUnitThisChase)
+            {
+                _dispatchTimer = Mathf.Max(0f, _dispatchTimer - dt);
+                _lastSeenPos = playerPos;
+                _chasePos = playerPos;
+                _inPoliceSight = true;
+                if (_dispatchTimer <= 0f)
+                {
+                    TrySpawnPoliceCruiser(_chasePos);
+                    _spawnCheckTimer = 3.5f;
+                }
+                UpdateHudAnimations(redPhase);
+                return;
+            }
+
+            _pursuitElapsed += dt;
+
             // Evaluate Line-of-Sight BEFORE updating _lastSeenPos or recycling distant cruisers so a player
             // who flees out of sight never psychically leaks their secret hiding coordinates to distant units!
             _sightCheckTimer -= dt;
@@ -470,12 +648,11 @@ namespace OurWorld.World
                 _sightCheckTimer = 0.35f;
                 if (_cruisers.Count == 0 && _officers.Count == 0)
                 {
-                    // Unlock passive evasion if no unit exists (or after initial spawn attempt) so off-road hiding never softlocks
                     _inPoliceSight = false;
                 }
                 else
                 {
-                    float detectDist = playerCrouching ? 20f : (playerDriving ? 48f : 40f);
+                    float detectDist = playerCrouching ? 18f : (playerDriving ? 48f : 38f);
                     _inPoliceSight = CheckAnyPoliceSeesPlayer(playerPos, detectDist);
                 }
             }
@@ -487,7 +664,7 @@ namespace OurWorld.World
             _spawnCheckTimer -= dt;
             if (_spawnCheckTimer <= 0f)
             {
-                _spawnCheckTimer = 2.0f;
+                _spawnCheckTimer = 3.2f;
                 bool lowTier = GraphicsProfileManager.Instance != null &&
                                GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
                 int desiredCruisers = lowTier ? 1 : (_wantedLevel >= 2 ? 2 : 1);
@@ -495,15 +672,15 @@ namespace OurWorld.World
                 {
                     TrySpawnPoliceCruiser(_chasePos);
                 }
-                // If player is on foot AND currently spotted in a tight alley where cruisers can't pull right up,
-                // dispatch a foot officer. Never magically spawn an officer next to a player who already broke sight!
+                // Only dispatch a backup foot officer from around a corner if player is actively spotted on foot
+                // and cruisers are blocked far away (>28m)
                 int maxOfficers = lowTier ? 1 : 2;
                 if (!playerDriving && _inPoliceSight && _officers.Count < maxOfficers && _cruisers.Count > 0)
                 {
                     bool anyNearCruiser = false;
                     for (int ci = 0; ci < _cruisers.Count; ci++)
                     {
-                        if (_cruisers[ci]?.Root != null && Vector3.Distance(_cruisers[ci].Root.transform.position, playerPos) < 22f)
+                        if (_cruisers[ci]?.Root != null && Vector3.Distance(_cruisers[ci].Root.transform.position, playerPos) < 28f)
                         {
                             anyNearCruiser = true;
                             break;
@@ -613,8 +790,8 @@ namespace OurWorld.World
                 playerSpeedMs = PlayerModeController.Instance.CurrentVehicle.SpeedKmh / 3.6f;
             }
             float maxSpeed = playerDriving
-                ? Mathf.Clamp(Mathf.Max(18.0f + _wantedLevel * 3.0f, playerSpeedMs + 4.5f), 16.0f, 32.0f)
-                : (15.5f + _wantedLevel * 2.5f);
+                ? Mathf.Clamp(Mathf.Max(15.5f + _wantedLevel * 2.5f, playerSpeedMs + 2.2f), 14.5f, 25.5f)
+                : (13.5f + _wantedLevel * 2.0f);
 
             for (int i = _cruisers.Count - 1; i >= 0; i--)
             {
@@ -667,63 +844,73 @@ namespace OurWorld.World
                 toTarget.y = 0f;
                 float chaseDist = toTarget.magnitude;
 
-                int maxOfficers = lowTier ? 2 : 4;
+                int maxOfficers = lowTier ? 2 : 3;
                 bool playerSlowOrOnFoot = !playerDriving ||
                     (PlayerModeController.Instance?.CurrentVehicle != null && PlayerModeController.Instance.CurrentVehicle.SpeedKmh < 8f);
-                if ((chaseDist <= desiredStopDist + 8.5f || (c.TotalStuckSeconds >= 1.5f && chaseDist <= 28f)) && playerSlowOrOnFoot && !c.OfficerDeployed)
+                bool readyToPullUp = (chaseDist <= desiredStopDist + 5.5f && Mathf.Abs(c.Speed) < 4.5f)
+                    || (c.TotalStuckSeconds >= 2.0f && chaseDist <= 26f);
+                if (readyToPullUp && playerSlowOrOnFoot && !c.OfficerDeployed)
                 {
-                    c.OfficerDeployed = true;
-                    // If officer cap is full with distant officers, recycle the farthest one so THIS cruiser ALWAYS deploys officers!
-                    int deployCount = lowTier ? 1 : 2;
-                    for (int d = 0; d < deployCount; d++)
+                    // Realistic 0.85s pause after braking to a halt before officers open doors and step out!
+                    c.DeployDelayTimer += dt;
+                    if (c.DeployDelayTimer >= 0.85f)
                     {
-                        if (_officers.Count >= maxOfficers)
+                        c.OfficerDeployed = true;
+                        int deployCount = (lowTier || _wantedLevel == 1) ? 1 : 2;
+                        for (int d = 0; d < deployCount; d++)
                         {
-                            int farIdx = -1;
-                            float farDist = 20f;
-                            for (int oi = 0; oi < _officers.Count; oi++)
+                            if (_officers.Count >= maxOfficers)
                             {
-                                if (_officers[oi]?.Root == null) continue;
-                                float od = Vector3.Distance(_officers[oi].Root.transform.position, playerPos);
-                                if (od > farDist) { farDist = od; farIdx = oi; }
+                                int farIdx = -1;
+                                float farDist = 24f;
+                                for (int oi = 0; oi < _officers.Count; oi++)
+                                {
+                                    if (_officers[oi]?.Root == null) continue;
+                                    float od = Vector3.Distance(_officers[oi].Root.transform.position, playerPos);
+                                    if (od > farDist) { farDist = od; farIdx = oi; }
+                                }
+                                if (farIdx >= 0)
+                                {
+                                    Destroy(_officers[farIdx].Root);
+                                    _officers.RemoveAt(farIdx);
+                                }
+                                else break;
                             }
-                            if (farIdx >= 0)
-                            {
-                                Destroy(_officers[farIdx].Root);
-                                _officers.RemoveAt(farIdx);
-                            }
-                            else break;
-                        }
 
-                        Vector3[] doorOffsets =
-                        {
-                            tr.right * (d == 0 ? 2.45f : -2.45f) + tr.forward * 0.2f,
-                            tr.right * (d == 0 ? -2.45f : 2.45f) - tr.forward * 0.3f,
-                            -tr.forward * 3.4f + tr.right * (d == 0 ? 0.8f : -0.8f),
-                            tr.forward * 3.4f + tr.right * (d == 0 ? -0.8f : 0.8f)
-                        };
-                        Vector3 exitPos = Vector3.zero;
-                        bool foundClearDoor = false;
-                        for (int oi = 0; oi < doorOffsets.Length; oi++)
-                        {
-                            Vector3 candDoor = pos + doorOffsets[oi];
-                            if (!TrySampleRoadGroundY(candDoor, out float gy) || gy > 0.55f) continue;
-                            candDoor.y = gy + 0.02f;
-                            if (Physics.CheckCapsule(candDoor + Vector3.up * 0.45f, candDoor + Vector3.up * 1.65f, 0.34f,
-                                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                            Vector3[] doorOffsets =
                             {
-                                continue;
+                                tr.right * (d == 0 ? 2.45f : -2.45f) + tr.forward * 0.2f,
+                                tr.right * (d == 0 ? -2.45f : 2.45f) - tr.forward * 0.3f,
+                                -tr.forward * 3.4f + tr.right * (d == 0 ? 0.8f : -0.8f),
+                                tr.forward * 3.4f + tr.right * (d == 0 ? -0.8f : 0.8f)
+                            };
+                            Vector3 exitPos = Vector3.zero;
+                            bool foundClearDoor = false;
+                            for (int oi = 0; oi < doorOffsets.Length; oi++)
+                            {
+                                Vector3 candDoor = pos + doorOffsets[oi];
+                                if (!TrySampleRoadGroundY(candDoor, out float gy) || gy > 0.55f) continue;
+                                candDoor.y = gy + 0.02f;
+                                if (Physics.CheckCapsule(candDoor + Vector3.up * 0.45f, candDoor + Vector3.up * 1.65f, 0.34f,
+                                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                                {
+                                    continue;
+                                }
+                                exitPos = candDoor;
+                                foundClearDoor = true;
+                                break;
                             }
-                            exitPos = candDoor;
-                            foundClearDoor = true;
-                            break;
+                            if (foundClearDoor)
+                            {
+                                SpawnFootOfficer(exitPos);
+                            }
                         }
-                        if (foundClearDoor)
-                        {
-                            SpawnFootOfficer(exitPos);
-                        }
+                        GameFeelAudio.PlayCarDoorOpenAndClose();
                     }
-                    NeighborhoodConsequenceSystem.EnsureInstance().PlayZabitaWhistle(0.55f);
+                }
+                else if (!c.OfficerDeployed)
+                {
+                    c.DeployDelayTimer = Mathf.Max(0f, c.DeployDelayTimer - dt);
                 }
 
                 // Stuck reverse escape
@@ -928,9 +1115,10 @@ namespace OurWorld.World
             }
             float baseYaw = Mathf.Atan2(baseFwd.x, baseFwd.z) * Mathf.Rad2Deg;
 
-            // Ordered angles relative to player's travel direction: ahead, behind, slight offsets, cross-streets, cardinal axes
-            float[] relAngles = { 0f, 180f, 12f, -12f, 168f, -168f, 90f, -90f, 35f, -35f, 145f, -145f };
-            float[] cardinalAngles = { 0f, 90f, 180f, 270f, 45f, 135f, 225f, 315f };
+            // Prefer spawning FAR down the road behind/around cross-streets (45–78m away!) so cruisers approach
+            // organically with growing sirens instead of popping into existence right in front of the player!
+            float[] relAngles = { 180f, 160f, -160f, 90f, -90f, 130f, -130f, 0f, 35f, -35f, 15f, -15f };
+            float[] cardinalAngles = { 180f, 90f, 270f, 0f, 135f, 225f, 45f, 315f };
 
             for (int attempt = 0; attempt < 48; attempt++)
             {
@@ -939,20 +1127,20 @@ namespace OurWorld.World
                 if (attempt < relAngles.Length)
                 {
                     yawDeg = baseYaw + relAngles[attempt];
-                    dist = playerDriving ? UnityEngine.Random.Range(24f, 40f) : UnityEngine.Random.Range(16f, 28f);
+                    dist = playerDriving ? UnityEngine.Random.Range(54f, 78f) : UnityEngine.Random.Range(42f, 62f);
                 }
                 else if (attempt < relAngles.Length + cardinalAngles.Length * 2)
                 {
                     int ci = (attempt - relAngles.Length) % cardinalAngles.Length;
                     yawDeg = cardinalAngles[ci];
                     dist = attempt < relAngles.Length + cardinalAngles.Length
-                        ? UnityEngine.Random.Range(16f, 30f)
-                        : UnityEngine.Random.Range(30f, 46f);
+                        ? UnityEngine.Random.Range(40f, 58f)
+                        : UnityEngine.Random.Range(56f, 76f);
                 }
                 else
                 {
                     yawDeg = UnityEngine.Random.Range(0f, 360f);
-                    dist = UnityEngine.Random.Range(14f, 44f);
+                    dist = UnityEngine.Random.Range(36f, 68f);
                 }
 
                 float rad = yawDeg * Mathf.Deg2Rad;
@@ -988,11 +1176,11 @@ namespace OurWorld.World
                     continue;
                 }
 
-                BuildPoliceCruiserObject(cand, rot, initialSpeed: playerDriving ? 14f : 8.5f);
+                BuildPoliceCruiserObject(cand, rot, initialSpeed: playerDriving ? 11.5f : 7.5f);
                 return;
             }
 
-            // Ultimate indoor/tight-alley fallback: dispatch a foot officer right nearby so police ALWAYS confront the player!
+            // Ultimate indoor/tight-alley fallback: dispatch a foot officer down the street (never popping right next to player!)
             if (_officers.Count == 0)
             {
                 TrySpawnFootOfficerNearby(playerPos);
@@ -1004,7 +1192,7 @@ namespace OurWorld.World
             for (int attempt = 0; attempt < 16; attempt++)
             {
                 float ang = (attempt * 22.5f + UnityEngine.Random.Range(-8f, 8f)) * Mathf.Deg2Rad;
-                float dist = UnityEngine.Random.Range(12f, 18f);
+                float dist = UnityEngine.Random.Range(24f, 36f);
                 Vector3 cand = new Vector3(
                     Mathf.Clamp(playerPos.x + Mathf.Cos(ang) * dist, -1000f, 505f),
                     0.12f,
@@ -1033,78 +1221,79 @@ namespace OurWorld.World
             col.size = new Vector3(1.92f, 1.38f, 4.35f);
             Rigidbody rb = WorldPhysicsSolidifier.EnsureKinematicRigidbody(root);
 
-            // Turkish 155 POLİS Sedan — Real sculpted Blender Car FBX (OW_CustomerCar) with glossy clearcoat livery + fallback!
-            GameObject fbxCar = OurWorldModelLibrary.InstantiateModel("OW_CustomerCar", root.transform, Vector3.zero, Quaternion.identity, Vector3.one, removeColliders: true);
+            // Sleek sculpted Blender 5.3 Turkish 155 POLİS Interceptor Sedan (zero primitive toy cubes!)
+            GameObject fbxCar = OurWorldModelLibrary.InstantiateModel("OW_PoliceCruiser", root.transform, Vector3.zero, Quaternion.identity, Vector3.one, removeColliders: true);
             Transform[] wheels = new Transform[4];
+            Renderer redR = null;
+            Renderer blueR = null;
+
             if (fbxCar != null)
             {
-                // Apply glossy Turkish Police White body + blue hood/side livery stripes over real Blender bodywork
+                // Apply crisp URP clearcoat white, royal Emniyet blue, dark tinted glass & find sculpted strobe lenses + 4 alloy wheels!
                 Renderer[] carRends = fbxCar.GetComponentsInChildren<Renderer>(true);
                 for (int r = 0; r < carRends.Length; r++)
                 {
-                    Material[] ms = carRends[r].sharedMaterials;
+                    Renderer cr = carRends[r];
+                    if (cr == null) continue;
+                    string rn = cr.name;
+                    if (rn.IndexOf("StrobeRed", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        redR = cr;
+                        cr.sharedMaterial = _redLitMat;
+                        cr.shadowCastingMode = ShadowCastingMode.Off;
+                        continue;
+                    }
+                    if (rn.IndexOf("StrobeBlue", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        blueR = cr;
+                        cr.sharedMaterial = _blueLitMat;
+                        cr.shadowCastingMode = ShadowCastingMode.Off;
+                        continue;
+                    }
+
+                    Material[] ms = cr.sharedMaterials;
                     bool mod = false;
                     for (int m = 0; m < ms.Length; m++)
                     {
                         if (ms[m] == null) continue;
                         string mn = ms[m].name;
-                        if (mn.IndexOf("Body", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            mn.IndexOf("Paint", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            mn.IndexOf("Car", StringComparison.OrdinalIgnoreCase) >= 0)
+                        if (mn.IndexOf("PoliceBlue", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            ms[m] = _stripeBlueMat;
+                            mod = true;
+                        }
+                        else if (mn.IndexOf("BodyPaint", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 mn.IndexOf("Body", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
                             ms[m] = _bodyWhiteMat;
                             mod = true;
                         }
-                        else if (mn.IndexOf("Glass", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                 mn.IndexOf("Window", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            ms[m] = _glassDarkMat;
-                            mod = true;
-                        }
                     }
-                    if (mod) carRends[r].sharedMaterials = ms;
+                    if (mod) cr.sharedMaterials = ms;
                 }
-                CreateCarPart("BlueStripeL", root.transform, new Vector3(-0.96f, 0.62f, 0f), new Vector3(0.03f, 0.22f, 3.65f), _stripeBlueMat);
-                CreateCarPart("BlueStripeR", root.transform, new Vector3( 0.96f, 0.62f, 0f), new Vector3(0.03f, 0.22f, 3.65f), _stripeBlueMat);
-                CreateCarPart("HoodStripe", root.transform, new Vector3(0f, 0.94f, 1.32f), new Vector3(1.32f, 0.03f, 1.05f), _stripeBlueMat);
+
+                wheels[0] = OurWorldModelLibrary.FindPart(fbxCar.transform, "Wheel_FL");
+                wheels[1] = OurWorldModelLibrary.FindPart(fbxCar.transform, "Wheel_FR");
+                wheels[2] = OurWorldModelLibrary.FindPart(fbxCar.transform, "Wheel_RL");
+                wheels[3] = OurWorldModelLibrary.FindPart(fbxCar.transform, "Wheel_RR");
+
+                // Crisp flush "POLİS 155" side lettering centered inside the contoured royal-blue door band
+                AddPoliceLabel(root.transform, "PolisLabel_L", new Vector3(-0.952f, 0.662f, 0.02f), Quaternion.Euler(0f, 90f, 0f));
+                AddPoliceLabel(root.transform, "PolisLabel_R", new Vector3( 0.952f, 0.662f, 0.02f), Quaternion.Euler(0f, -90f, 0f));
             }
             else
             {
-                // Clean geometric fallback if OW_CustomerCar resource is unavailable
+                // Fallback if OW_PoliceCruiser asset hasn't imported yet
                 CreateCarPart("Chassis", root.transform, new Vector3(0f, 0.56f, 0f), new Vector3(1.88f, 0.62f, 4.28f), _bodyWhiteMat);
-                CreateCarPart("BlueStripeL", root.transform, new Vector3(-0.955f, 0.58f, 0f), new Vector3(0.03f, 0.24f, 4.10f), _stripeBlueMat);
-                CreateCarPart("BlueStripeR", root.transform, new Vector3( 0.955f, 0.58f, 0f), new Vector3(0.03f, 0.24f, 4.10f), _stripeBlueMat);
-                CreateCarPart("HoodStripe", root.transform, new Vector3(0f, 0.88f, 1.35f), new Vector3(1.45f, 0.03f, 1.15f), _stripeBlueMat);
                 CreateCarPart("Cabin", root.transform, new Vector3(0f, 1.16f, -0.22f), new Vector3(1.66f, 0.58f, 2.18f), _bodyWhiteMat);
-                CreateCarPart("Windshield", root.transform, new Vector3(0f, 1.16f, 0.88f), new Vector3(1.52f, 0.46f, 0.08f), _glassDarkMat);
-                CreateCarPart("RearGlass", root.transform, new Vector3(0f, 1.16f, -1.32f), new Vector3(1.52f, 0.46f, 0.08f), _glassDarkMat);
-
-                Vector3[] wPos = { new(-0.88f, 0.34f, 1.32f), new(0.88f, 0.34f, 1.32f), new(-0.88f, 0.34f, -1.30f), new(0.88f, 0.34f, -1.30f) };
-                for (int w = 0; w < 4; w++)
-                {
-                    GameObject wh = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    wh.name = $"Wheel_{w}";
-                    wh.transform.SetParent(root.transform, false);
-                    wh.transform.localPosition = wPos[w];
-                    wh.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                    wh.transform.localScale = new Vector3(0.68f, 0.14f, 0.68f);
-                    Destroy(wh.GetComponent<Collider>());
-                    MeshRenderer mr = wh.GetComponent<MeshRenderer>();
-                    if (mr != null) { mr.sharedMaterial = _wheelDarkMat; mr.shadowCastingMode = ShadowCastingMode.Off; }
-                    wheels[w] = wh.transform;
-                }
+                CreateCarPart("LightbarBase", root.transform, new Vector3(0f, 1.54f, -0.15f), new Vector3(1.22f, 0.08f, 0.28f), _wheelDarkMat);
+                redR = CreateCarPart("StrobeRed", root.transform, new Vector3(-0.34f, 1.62f, -0.15f), new Vector3(0.46f, 0.14f, 0.24f), _redLitMat);
+                blueR = CreateCarPart("StrobeBlue", root.transform, new Vector3( 0.34f, 1.62f, -0.15f), new Vector3(0.46f, 0.14f, 0.24f), _blueLitMat);
             }
-
-            // Roof Flashing Red/Blue Lightbar + Crisp "POLİS 155" side lettering!
-            CreateCarPart("LightbarBase", root.transform, new Vector3(0f, 1.54f, -0.15f), new Vector3(1.22f, 0.08f, 0.28f), _wheelDarkMat);
-            Renderer redR = CreateCarPart("StrobeRed", root.transform, new Vector3(-0.34f, 1.62f, -0.15f), new Vector3(0.46f, 0.14f, 0.24f), _redLitMat);
-            Renderer blueR = CreateCarPart("StrobeBlue", root.transform, new Vector3( 0.34f, 1.62f, -0.15f), new Vector3(0.46f, 0.14f, 0.24f), _blueLitMat);
-            AddPoliceLabel(root.transform, "PolisLabel_L", new Vector3(-0.985f, 0.64f, 0.05f), Quaternion.Euler(0f, 90f, 0f));
-            AddPoliceLabel(root.transform, "PolisLabel_R", new Vector3( 0.985f, 0.64f, 0.05f), Quaternion.Euler(0f, -90f, 0f));
 
             GameObject lightGo = new GameObject("StrobePointLight");
             lightGo.transform.SetParent(root.transform, false);
-            lightGo.transform.localPosition = new Vector3(0f, 2.08f, -0.15f);
+            lightGo.transform.localPosition = new Vector3(0f, 1.98f, -0.18f);
             Light strobePt = lightGo.AddComponent<Light>();
             strobePt.type = LightType.Point;
             strobePt.range = 16f;
@@ -1135,6 +1324,12 @@ namespace OurWorld.World
                 Speed = initialSpeed,
                 LastPos = pos
             });
+
+            // Make every pursuing 155 POLİS cruiser hijackable on foot!
+            InteractableTrigger hijackTrig = root.AddComponent<InteractableTrigger>();
+            hijackTrig.Configure(InteractableKind.TownVehicle, $"police_cruiser_{++_cruiserSerial:00}", "ui.btn.drive", 4.8f);
+            hijackTrig.SetCustomPrompt("🚨 Polis Arabasını Kaçır", "🚨 Steal Police Car");
+            PlayerModeController.Instance?.RefreshInteractablesCache();
         }
 
         private static void AddPoliceLabel(Transform parent, string name, Vector3 localPos, Quaternion localRot)
@@ -1202,7 +1397,7 @@ namespace OurWorld.World
             hum.gameObject.SetActive(true);
             hum.name = $"PoliceOfficer_{_officers.Count + 1:00}";
             hum.transform.position = spawnPos;
-            hum.transform.localScale = Vector3.one * 1.03f;
+            hum.transform.localScale = Vector3.one; // Realistic 1:1 adult human height (never oversized!)
 
             Collider[] oldCols = hum.GetComponentsInChildren<Collider>(true);
             for (int c = 0; c < oldCols.Length; c++) Destroy(oldCols[c]);
@@ -1259,13 +1454,17 @@ namespace OurWorld.World
                 float inv = BoneMeterScale(headBone);
                 GameObject capRoot = new GameObject("PoliceGear_Cap");
                 capRoot.transform.SetParent(headBone, false);
-                capRoot.transform.localPosition = new Vector3(0f, 0.145f * inv, 0.015f * inv);
-                capRoot.transform.localScale = Vector3.one * inv;
-                // Peaked Navy Turkish Police Kep Cap + Shiny Black Visor + Bright Police Blue Band + Gold Emniyet Emblem
-                CreateCarPart("PoliceGear_CapCrown", capRoot.transform, new Vector3(0f, 0.055f, -0.01f), new Vector3(0.24f, 0.095f, 0.25f), _officerUniformMat);
-                CreateCarPart("PoliceGear_CapBand",  capRoot.transform, new Vector3(0f, 0.018f, -0.01f), new Vector3(0.248f, 0.028f, 0.258f), _blueLitMat);
-                CreateCarPart("PoliceGear_CapVisor", capRoot.transform, new Vector3(0f, 0.002f,  0.140f), new Vector3(0.21f, 0.020f, 0.12f), _wheelDarkMat);
-                CreateCarPart("PoliceGear_CapBadge", capRoot.transform, new Vector3(0f, 0.058f,  0.122f), new Vector3(0.056f, 0.056f, 0.018f), _goldBadgeMat);
+                capRoot.transform.localPosition = new Vector3(0f, 0.125f * inv, 0.008f * inv);
+                capRoot.transform.localScale = Vector3.one * (0.80f * inv);
+
+                // Realistic sculpted Blender 5.3 Turkish Emniyet Peaked Kep Cap (exact 1:1 head fit!)
+                GameObject capFbx = OurWorldModelLibrary.InstantiateModel("OW_PoliceCap", capRoot.transform, Vector3.zero, Quaternion.identity, Vector3.one, removeColliders: true);
+                if (capFbx != null)
+                {
+                    capFbx.name = "PoliceGear_CapMesh";
+                    OurWorldModelLibrary.TintMaterialByKeyword(capFbx, "GearFabric", new Color(0.06f, 0.13f, 0.28f));
+                    OurWorldModelLibrary.TintMaterialByKeyword(capFbx, "GearAccent", new Color(0.10f, 0.36f, 0.78f));
+                }
             }
 
             if (chestBone != null)
@@ -1273,20 +1472,19 @@ namespace OurWorld.World
                 float inv = BoneMeterScale(chestBone);
                 GameObject vestRoot = new GameObject("PoliceGear_Vest");
                 vestRoot.transform.SetParent(chestBone, false);
-                vestRoot.transform.localPosition = new Vector3(0f, 0.02f * inv, 0f);
-                vestRoot.transform.localScale = Vector3.one * inv;
-                // Tactical Police Vest + Reflective High-Vis Stripes + Duty Belt + Gold Chest Star + Shoulder Beacon + Crisp "POLİS" Patch!
-                CreateCarPart("PoliceGear_VestCore",  vestRoot.transform, Vector3.zero,                      new Vector3(0.39f, 0.38f, 0.27f), _officerUniformMat);
-                CreateCarPart("PoliceGear_StripeF1",  vestRoot.transform, new Vector3(0f, -0.07f,  0.140f),  new Vector3(0.38f, 0.042f, 0.014f), _blueLitMat);
-                CreateCarPart("PoliceGear_StripeF2",  vestRoot.transform, new Vector3(0f, -0.13f,  0.140f),  new Vector3(0.38f, 0.026f, 0.014f), _bodyWhiteMat);
-                CreateCarPart("PoliceGear_StripeB1",  vestRoot.transform, new Vector3(0f, -0.07f, -0.140f),  new Vector3(0.38f, 0.042f, 0.014f), _blueLitMat);
-                CreateCarPart("PoliceGear_StripeB2",  vestRoot.transform, new Vector3(0f, -0.13f, -0.140f),  new Vector3(0.38f, 0.026f, 0.014f), _bodyWhiteMat);
-                CreateCarPart("PoliceGear_DutyBelt",  vestRoot.transform, new Vector3(0f, -0.23f,  0f),      new Vector3(0.38f, 0.065f, 0.26f), _wheelDarkMat);
-                CreateCarPart("PoliceGear_BeltBuckle",vestRoot.transform, new Vector3(0f, -0.23f,  0.136f),  new Vector3(0.07f, 0.055f, 0.018f), _goldBadgeMat);
-                CreateCarPart("PoliceGear_GoldStar",  vestRoot.transform, new Vector3(-0.10f, 0.08f, 0.142f),new Vector3(0.062f, 0.062f, 0.016f), _goldBadgeMat);
-                CreateCarPart("PoliceGear_Beacon",    vestRoot.transform, new Vector3( 0.15f, 0.17f, 0.06f), new Vector3(0.052f, 0.052f, 0.052f), _redLitMat);
-                AddPolicePatchText(vestRoot.transform, "PoliceGear_TxtBack",  "POLİS", new Vector3(0f,    0.07f, -0.146f), Quaternion.identity, 0.026f);
-                AddPolicePatchText(vestRoot.transform, "PoliceGear_TxtFront", "POLİS", new Vector3(0.05f, 0.07f,  0.146f), Quaternion.Euler(0f, 180f, 0f), 0.018f);
+                vestRoot.transform.localPosition = new Vector3(0f, 0.015f * inv, 0.008f * inv);
+                vestRoot.transform.localScale = Vector3.one * (0.94f * inv);
+
+                // Realistic sculpted Blender 5.3 contoured Police Duty Vest with radio, pouches & gold badge!
+                GameObject vestFbx = OurWorldModelLibrary.InstantiateModel("OW_TacticalVest", vestRoot.transform, Vector3.zero, Quaternion.identity, Vector3.one, removeColliders: true);
+                if (vestFbx != null)
+                {
+                    vestFbx.name = "PoliceGear_VestMesh";
+                    OurWorldModelLibrary.TintMaterialByKeyword(vestFbx, "GearFabric", new Color(0.06f, 0.11f, 0.22f));
+                    OurWorldModelLibrary.TintMaterialByKeyword(vestFbx, "GearAccent", new Color(0.12f, 0.42f, 0.88f));
+                }
+                AddPolicePatchText(vestRoot.transform, "PoliceGear_TxtBack",  "POLİS", new Vector3(0f,    0.075f, -0.132f), Quaternion.identity, 0.020f);
+                AddPolicePatchText(vestRoot.transform, "PoliceGear_TxtFront", "POLİS", new Vector3(0.02f, 0.082f,  0.130f), Quaternion.Euler(0f, 180f, 0f), 0.014f);
             }
 
             if (rHandBone != null)
@@ -1294,22 +1492,34 @@ namespace OurWorld.World
                 float inv = BoneMeterScale(rHandBone);
                 GameObject batonRoot = new GameObject("PoliceGear_Baton");
                 batonRoot.transform.SetParent(rHandBone, false);
-                batonRoot.transform.localPosition = new Vector3(0f, 0.02f * inv, 0.18f * inv);
+                batonRoot.transform.localPosition = new Vector3(0f, 0.02f * inv, 0.16f * inv);
                 batonRoot.transform.localScale = Vector3.one * inv;
-                CreateCarPart("PoliceGear_BatonShaft", batonRoot.transform, Vector3.zero,              new Vector3(0.040f, 0.040f, 0.52f), _wheelDarkMat);
-                CreateCarPart("PoliceGear_BatonRing",  batonRoot.transform, new Vector3(0f, 0f, -0.15f), new Vector3(0.048f, 0.048f, 0.045f), _blueLitMat);
+                GameObject shaft = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                shaft.name = "PoliceGear_BatonShaft";
+                Destroy(shaft.GetComponent<Collider>());
+                shaft.transform.SetParent(batonRoot.transform, false);
+                shaft.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                shaft.transform.localScale = new Vector3(0.032f, 0.24f, 0.032f);
+                Renderer sr = shaft.GetComponent<Renderer>();
+                if (sr != null) { sr.sharedMaterial = _wheelDarkMat; sr.shadowCastingMode = ShadowCastingMode.Off; }
             }
 
             bool en = LocalizationService.IsEnglish;
             NpcSpeechBubbleManager.Say(hum.transform, en ? "Police Officer" : "Polis Memuru",
-                en ? "Freeze! Kuzeyyaka Island Police — hands up!" : "Dur! Polis! Teslim ol!", 3.0f, NpcBubbleMood.Alert, 2.08f);
+                en ? "Freeze! Kuzeyyaka Police — stop right there!" : "Dur! Polis! Olduğun yerde kal!", 3.0f, NpcBubbleMood.Alert, 2.08f);
 
+            int idx = _officers.Count;
             _officers.Add(new PoliceOfficer
             {
                 Root = hum.gameObject,
                 Rb = rb,
                 Humanoid = hum,
-                Health = 125f
+                Health = 120f,
+                CurSpeed = 0f,
+                FlankSide = (idx % 2 == 0) ? -1f : 1f,
+                StrafeTimer = UnityEngine.Random.Range(0.8f, 1.8f),
+                SearchPhase = UnityEngine.Random.Range(0f, Mathf.PI * 2f),
+                ProvokedByPlayer = _wantedLevel >= 2
             });
         }
 
@@ -1387,60 +1597,127 @@ namespace OurWorld.World
                     o.StumbleVel = Vector3.MoveTowards(o.StumbleVel, Vector3.zero, 11f * dt);
                 }
 
+                if (o.WarnCooldown > 0f) o.WarnCooldown -= dt;
+                o.StrafeTimer -= dt;
+                if (o.StrafeTimer <= 0f)
+                {
+                    o.StrafeTimer = UnityEngine.Random.Range(1.4f, 2.8f);
+                    o.FlankSide = -o.FlankSide;
+                }
+
+                // Natural officer-to-officer separation so 2 officers flank left/right instead of stacking like clones!
+                Vector3 sepPush = Vector3.zero;
+                for (int j = 0; j < _officers.Count; j++)
+                {
+                    if (j == i || _officers[j]?.Root == null || _officers[j].KnockdownTimer > 0f) continue;
+                    Vector3 diff = pos - _officers[j].Root.transform.position;
+                    diff.y = 0f;
+                    float dSq = diff.sqrMagnitude;
+                    if (dSq > 0.001f && dSq < 2.89f) // keep >= 1.7m personal spacing
+                    {
+                        float d = Mathf.Sqrt(dSq);
+                        sepPush += (diff / d) * ((1.7f - d) / 1.7f);
+                    }
+                }
+
                 Vector3 toP = _chasePos - pos;
                 toP.y = 0f;
                 float flatDist = toP.magnitude;
-                Vector3 dir = flatDist > 0.05f ? toP / flatDist : tr.forward;
+                Vector3 baseDir = flatDist > 0.05f ? toP / flatDist : tr.forward;
                 Vector3 toRealPlayer = playerPos - pos;
                 toRealPlayer.y = 0f;
                 float realFlatDist = toRealPlayer.magnitude;
-                tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-12f * dt));
+
+                // Natural head-tracking toward suspect (or scanning left-right while searching last-seen area!)
+                if (_inPoliceSight)
+                {
+                    o.Humanoid?.SetLookAtPoint(true, playerPos + Vector3.up * 1.48f);
+                }
+                else
+                {
+                    o.SearchPhase += dt * 1.6f;
+                    Vector3 scanLook = pos + (Quaternion.Euler(0f, Mathf.Sin(o.SearchPhase) * 48f, 0f) * tr.forward) * 6f + Vector3.up * 1.5f;
+                    o.Humanoid?.SetLookAtPoint(true, scanLook);
+                }
 
                 if (o.PendingPunchTimer > 0f)
                 {
                     o.PendingPunchTimer -= dt;
-                    o.Humanoid?.SetLocomotion(0f, true, 0f);
-                    if (o.PendingPunchTimer <= 0f && realFlatDist <= 2.45f && !playerDriving)
+                    o.CurSpeed = Mathf.MoveTowards(o.CurSpeed, 0f, 12f * dt);
+                    o.Humanoid?.SetLocomotion(o.CurSpeed, true, 0f);
+                    if (o.PendingPunchTimer <= 0f && realFlatDist <= 2.35f && !playerDriving)
                     {
                         bool en = LocalizationService.IsEnglish;
-                        float batonDmg = 18f + _wantedLevel * 4f; // 1★=22, 2★=26, 3★=30 dmg
+                        float batonDmg = 14f + _wantedLevel * 3f; // Fair 17 / 20 / 23 dmg
                         PlayerNeedsController.Instance?.TakeDamage(batonDmg, pos, en ? "Police Officer" : "Polis Memuru", heavyHit: true);
                         GameFeelAudio.SpawnBurst(playerPos + Vector3.up * 1.25f, new Color(0.24f, 0.62f, 1.0f), count: 8, spread: 0.42f);
                     }
                     continue;
                 }
 
-                if (flatDist > 1.65f)
+                bool calmArrestMode = _wantedLevel == 1 && !o.ProvokedByPlayer;
+                float stopRange = calmArrestMode ? 2.45f : 1.85f;
+
+                if (flatDist > stopRange)
                 {
-                    float chaseSpd = 5.55f + _wantedLevel * 0.35f;
-                    Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, dir, 2.2f, 0.34f, avoidPlayer: false);
+                    // Natural acceleration curve + slight tactical flank angle when closing within 8m
+                    float flankWeight = (flatDist < 8.5f && flatDist > 2.4f) ? 0.30f : 0f;
+                    Vector3 sideVec = Vector3.Cross(Vector3.up, baseDir);
+                    Vector3 moveDir = (baseDir + sideVec * (o.FlankSide * flankWeight) + sepPush * 0.85f);
+                    moveDir.y = 0f;
+                    moveDir = moveDir.sqrMagnitude > 0.001f ? moveDir.normalized : baseDir;
+
+                    float maxChaseSpd = !_inPoliceSight ? 3.2f : (flatDist > 7f ? 4.85f + _wantedLevel * 0.25f : 3.75f);
+                    o.CurSpeed = Mathf.MoveTowards(o.CurSpeed, maxChaseSpd, 6.2f * dt);
+
+                    Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, moveDir, 2.2f, 0.34f, avoidPlayer: false);
+                    tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(steer, Vector3.up), 1f - Mathf.Exp(-6.8f * dt));
                     Vector3 pRef = steer;
-                    NpcSmartNavigation.MoveActorSafely(tr, o.Rb, steer * (chaseSpd * dt), ref pRef, false, 0.34f);
-                    // Keep officer firmly grounded on street/sidewalk (never floating or falling from sky!)
+                    NpcSmartNavigation.MoveActorSafely(tr, o.Rb, steer * (o.CurSpeed * dt), ref pRef, false, 0.34f);
+
                     Vector3 curP = tr.position;
                     if (TrySampleRoadGroundY(curP, out float oGroundY))
                     {
-                        curP.y = Mathf.Lerp(curP.y, oGroundY + 0.02f, 1f - Mathf.Exp(-18f * dt));
+                        curP.y = Mathf.Lerp(curP.y, oGroundY + 0.02f, 1f - Mathf.Exp(-14f * dt));
                         tr.position = curP;
                     }
-                    o.Humanoid?.SetLocomotion(chaseSpd, true, 0f, steer);
+                    o.Humanoid?.SetLocomotion(o.CurSpeed, true, 0f, steer);
                 }
                 else
                 {
-                    o.Humanoid?.SetLocomotion(0f, true, 0f);
-                    if (!playerDriving && realFlatDist <= 2.40f)
+                    // Face suspect naturally while holding alert stance / tactical footwork
+                    tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(baseDir, Vector3.up), 1f - Mathf.Exp(-7.5f * dt));
+                    o.CurSpeed = Mathf.MoveTowards(o.CurSpeed, 0f, 10f * dt);
+                    o.Humanoid?.SetLocomotion(o.CurSpeed, true, 0f);
+
+                    if (!playerDriving && _inPoliceSight && realFlatDist <= 3.10f)
                     {
-                        // Officers actively strike with baton at ALL wanted levels (1★-3★) to knock out & arrest the suspect!
-                        if (o.PunchCooldown <= 0f)
+                        if (calmArrestMode)
                         {
-                            o.PunchCooldown = 0.88f;
-                            o.PendingPunchTimer = 0.18f;
-                            o.Humanoid?.PlayPunch();
-                            if (UnityEngine.Random.value < 0.40f)
+                            // 1★ Non-violent arrest warning first: wave/halt gesture + fair 3.5s arrest bar if player stays still!
+                            if (!o.WarnedSuspect || o.WarnCooldown <= 0f)
                             {
+                                o.WarnedSuspect = true;
+                                o.WarnCooldown = 5.5f;
+                                o.Humanoid?.PlayWave();
                                 bool en = LocalizationService.IsEnglish;
                                 NpcSpeechBubbleManager.Say(tr, en ? "Police Officer" : "Polis Memuru",
-                                    en ? "Get down! You're under arrest!" : "Yere yat! Tutuklusun!", 2.2f, NpcBubbleMood.Alert, 2.08f);
+                                    en ? "Hold it! Hands up, you're under arrest!" : "Dur! Polis, ellerini kaldır — kaçma!", 2.8f, NpcBubbleMood.Alert, 2.08f);
+                            }
+                            anyCloseBuster = true;
+                        }
+                        else if (realFlatDist <= 2.35f && o.PunchCooldown <= 0f)
+                        {
+                            // 2★–3★ or resisting suspect: readable human-paced melee swing with windup telegraph!
+                            o.PunchCooldown = 1.38f;
+                            o.PendingPunchTimer = 0.30f;
+                            o.Humanoid?.PlayPunch();
+                            if (o.WarnCooldown <= 0f)
+                            {
+                                o.WarnCooldown = 4.5f;
+                                bool en = LocalizationService.IsEnglish;
+                                NpcSpeechBubbleManager.Say(tr, en ? "Police Officer" : "Polis Memuru",
+                                    en ? "Stop resisting! Get on the ground!" : "Polise direnme! Yere yat!", 2.4f, NpcBubbleMood.Alert, 2.08f);
                             }
                         }
                     }
@@ -1465,9 +1742,9 @@ namespace OurWorld.World
                 }
             }
 
-            if (anyCloseBuster && playerDriving)
+            if (anyCloseBuster)
             {
-                _bustProgress = Mathf.Clamp01(_bustProgress + dt * 0.30f);
+                _bustProgress = Mathf.Clamp01(_bustProgress + dt * 0.28f); // ~3.5 seconds fair window to run/dodge/drive off
                 if (_bustProgress >= 1f)
                 {
                     StartCoroutine(BustedSequenceRoutine(fromKnockout: false));
@@ -1759,12 +2036,28 @@ namespace OurWorld.World
             }
 
             bool en = LocalizationService.IsEnglish;
+            bool isDispatching = _dispatchTimer > 0f && !_hadUnitThisChase;
             if (_statusBadgeText != null)
             {
-                _statusBadgeText.text = _inPoliceSight
-                    ? (en ? "POLICE PURSUIT!" : "POLİS TAKİBİNDE!")
-                    : (en ? "EVADING · STAY HIDDEN" : "İZİ KAYBETTİR · SAKLAN");
-                _statusBadgeText.color = _inPoliceSight ? activeCol : new Color(0.32f, 0.92f, 0.96f, 1f);
+                if (isDispatching)
+                {
+                    int sec = Mathf.CeilToInt(_dispatchTimer);
+                    _statusBadgeText.text = en ? $"📻 DISPATCHING · {sec}s" : $"📻 EKİP SEVK EDİLİYOR · {sec} sn";
+                    _statusBadgeText.color = new Color(1.0f, 0.78f, 0.24f, 1f);
+                }
+                else if (_inPoliceSight)
+                {
+                    int mins = Mathf.FloorToInt(_pursuitElapsed / 60f);
+                    int secs = Mathf.FloorToInt(_pursuitElapsed % 60f);
+                    _statusBadgeText.text = en ? $"🚨 PURSUIT · {mins}:{secs:00}" : $"🚨 KOVALAMA · {mins}:{secs:00}";
+                    _statusBadgeText.color = activeCol;
+                }
+                else
+                {
+                    int rem = Mathf.Max(1, Mathf.CeilToInt(_evadeDuration - _evadeTimer));
+                    _statusBadgeText.text = en ? $"🕵️ EVADE · {rem}s LEFT" : $"🕵️ İZİ KAYBETTİR · {rem} sn";
+                    _statusBadgeText.color = new Color(0.32f, 0.92f, 0.96f, 1f);
+                }
             }
             if (_payFineLabel != null)
             {

@@ -623,6 +623,9 @@ namespace OurWorld.CameraSystem
             Vector3 desiredOffset = _isDrivingMode
                 ? drivingPivotOffset
                 : (_isSeatedMode ? seatedPivotOffset : footPivotOffset);
+            bool diving = !_isDrivingMode && OurWorld.Diving.DiveSystem.Active;
+            // Over the diver's shoulder in the frame of the view, so the body never hides the aim point.
+            if (diving) desiredOffset = Vector3.up * OurWorld.Diving.DiveSystem.BodyCentre + Quaternion.Euler(_pitch, _yaw, 0f) * new Vector3(0.5f, 0.62f, 0f);
             Vector3 desiredPivot = target.position + desiredOffset + Vector3.up * _landingDipY;
             float horizK = 1f - Mathf.Exp(-pivotFollowSpeed * dtNorm);
             // Slightly gentler vertical follow on foot smooths out stair steps & sidewalk curbs cleanly
@@ -637,7 +640,7 @@ namespace OurWorld.CameraSystem
             // even before an InteriorZone trigger fires so the camera can NEVER float above a roof!
             bool hasOverheadCeiling = false;
             float ceilingY = float.MaxValue;
-            if (!_isDrivingMode &&
+            if (!_isDrivingMode && !diving &&
                 Physics.Raycast(_smoothedPivot, Vector3.up, out RaycastHit ceilHit, 4.2f, collisionMask, QueryTriggerInteraction.Ignore))
             {
                 if (ceilHit.transform != null && ceilHit.transform != target && !ceilHit.transform.IsChildOf(target))
@@ -651,6 +654,7 @@ namespace OurWorld.CameraSystem
 
             float minPitch = _isDrivingMode ? 4f : (hasOverheadCeiling ? -10f : footMinPitch);
             float maxPitch = _isDrivingMode ? 42f : (hasOverheadCeiling ? 22f : footMaxPitch);
+            if (diving) { minPitch = -68f; maxPitch = 72f; }
             _pitch = Mathf.Clamp(_pitch, minPitch, maxPitch);
 
             float speedFactor = 0f;
@@ -751,6 +755,11 @@ namespace OurWorld.CameraSystem
                 Vector3 headBob = organicMicroOffset * 1.15f;
                 Vector3 eyePos = target.position + Vector3.up * (_fpEyeHeightCurrent + _landingDipY) + fpRot * (headBob + fpShake);
 
+                if (diving)
+                {
+                    eyePos = target.position + Vector3.up * OurWorld.Diving.DiveSystem.BodyCentre + fpRot * (new Vector3(0f, 0.12f, 0.7f) + headBob + fpShake);
+                    eyePos.y = Mathf.Min(eyePos.y, OurWorld.Diving.DiveSystem.Instance.CameraCeiling);
+                }
                 // Clamp cleanly below ceiling so player never peeks through a low roof
                 if (hasOverheadCeiling && eyePos.y > ceilingY - 0.16f)
                 {
@@ -878,7 +887,8 @@ namespace OurWorld.CameraSystem
             }
             if (!_isDrivingMode)
             {
-                float minCamY = target.position.y + 0.55f;
+                float minCamY = target.position.y + (diving ? -6f : 0.55f);
+                if (diving) finalPos.y = Mathf.Min(finalPos.y, OurWorld.Diving.DiveSystem.Instance.CameraCeiling);
                 if (finalPos.y < minCamY)
                 {
                     finalPos.y = minCamY;

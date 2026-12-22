@@ -193,6 +193,11 @@ namespace OurWorld.Player
                 case InteractableKind.TownVehicle:
                 {
                     SedanVehicleController vehicle = target.GetComponentInParent<SedanVehicleController>();
+                    if (vehicle == null && target.Kind == InteractableKind.TownVehicle &&
+                        PoliceWantedSystem.Instance != null && PoliceWantedSystem.Instance.IsHijackablePoliceCruiser(target.gameObject))
+                    {
+                        vehicle = PoliceWantedSystem.Instance.TryHijackPoliceCruiser(target.gameObject);
+                    }
                     if (vehicle == null && target.Kind == InteractableKind.TownVehicle && AmbientTrafficManager.Instance != null)
                     {
                         vehicle = AmbientTrafficManager.Instance.TryHijackTrafficCar(target.gameObject);
@@ -213,7 +218,7 @@ namespace OurWorld.Player
                 }
 
                 case InteractableKind.FishingPier:
-                    LakeFishingController.Instance?.BeginFishing(this);
+                    OurWorld.Fishing.FishingSession.Instance?.BeginFishing(this);
                     return true;
 
                 default:

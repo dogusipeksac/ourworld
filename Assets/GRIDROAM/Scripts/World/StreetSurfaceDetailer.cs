@@ -46,7 +46,7 @@ namespace OurWorld.World
         private const int MaxRaycastsPerFrame = 80;
         private const double FrameBudgetMs = 1.8;
 
-        private const float SurfaceLiftMeters = 0.015f;
+        private const float SurfaceLiftMeters = 0.024f;
         private const float MinRoadAreaSqM = 40f;
         private const float MaxRoadHeightM = 1.0f;
         private const float MinRoadWidthM = 2.0f;

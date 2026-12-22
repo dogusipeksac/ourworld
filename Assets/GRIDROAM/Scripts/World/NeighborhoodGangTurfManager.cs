@@ -110,6 +110,7 @@ namespace OurWorld.World
             public float HitCooldown;
             public float PunchCooldown;
             public float PendingPunchTimer;
+            public float ChatterTimer;
             public Vector3 StumbleVel;
             public Vector3 PatrolAnchor;
             public float PatrolAngle;
@@ -117,10 +118,96 @@ namespace OurWorld.World
 
         private sealed class TurfVisual
         {
-            public Renderer FlagRenderer;
-            public Renderer RingRenderer;
             public InteractableTrigger Trigger;
         }
+
+        private static readonly Color[] NaturalStreetJackets =
+        {
+            new Color(0.16f, 0.17f, 0.20f), // Matte charcoal
+            new Color(0.14f, 0.19f, 0.26f), // Deep navy
+            new Color(0.24f, 0.20f, 0.16f), // Worn brown leather
+            new Color(0.18f, 0.23f, 0.17f), // Dark olive
+            new Color(0.26f, 0.16f, 0.16f), // Muted burgundy
+            new Color(0.22f, 0.22f, 0.24f)  // Slate hoodie
+        };
+
+        private static readonly string[][] GangAmbientChatterTr =
+        {
+            new[]
+            {
+                "Kuzgunlar'ın mekanı burası, yabancıya yer yok...",
+                "Demir abi pazarı bize bıraktı, herkes haddini bilecek.",
+                "Hey sen! Fazla yaklaşma, burası Kuzgunlar'ın bölgesi.",
+                "Akşam hesaplar kapanacak, gözünüz açık olsun beyler."
+            },
+            new[]
+            {
+                "Defne Kurtları bu parkın sahibi, kimse yan bakamaz.",
+                "Barış abi birazdan gelir, köşeleri boş bırakmayın.",
+                "Kardeşim yoluna devam et, Kurtlar'ın mekanındasın.",
+                "Burada sözümüz geçer, yabancı istemiyoruz."
+            },
+            new[]
+            {
+                "Metro çıkışı bizden sorulur, Gölge Çetesi uyumaz.",
+                "Kaan abi kimseyi yaklaştırmayın dedi, dikkatli olun.",
+                "Hayırdır birader, Gölge Çetesi'nin yerine mi girdin?",
+                "Bu sokaklarda bizden habersiz kuş uçmaz."
+            },
+            new[]
+            {
+                "Çamtepe eteği Demir Yumruk'un elinde, herkes bilsin.",
+                "Tufan abi devriyeyi artırdı, kimseye geçit yok.",
+                "Geri bas dostum, burası Demir Yumruk bölgesi.",
+                "Bizim ekibe bulaşan pişman olur."
+            }
+        };
+
+        private static readonly string[][] GangAmbientChatterEn =
+        {
+            new[]
+            {
+                "This is Kuzgun Crew's corner — no outsiders.",
+                "Demir left the bazaar to us, keep watch.",
+                "Hey! Back off, you're stepping on Kuzgun turf.",
+                "Stay sharp boys, we run this block."
+            },
+            new[]
+            {
+                "Defne Wolves own this park — keep walking.",
+                "Barış will be here soon, hold the perimeter.",
+                "Move along, buddy — this is Wolves territory.",
+                "Nobody messes with the Wolves around here."
+            },
+            new[]
+            {
+                "Metro Shadow Gang runs the station exit.",
+                "Kaan said keep strangers off our corner.",
+                "What's your business? You're on Shadow Gang turf.",
+                "Nothing moves on this street without us knowing."
+            },
+            new[]
+            {
+                "Çamtepe Iron Fist controls this whole hillside.",
+                "Tufan wants tight watch tonight, stay alert.",
+                "Step back — this is Iron Fist territory.",
+                "Anyone who crosses our crew regrets it."
+            }
+        };
+
+        private static readonly string[] FriendlyChatterTr =
+        {
+            "Hoş geldin abi, mahalle sende — her şey yolunda!",
+            "Bölge temiz, biz nöbetteyiz.",
+            "Kuzeyyaka'da söz senin, bir ihtiyacın var mı?"
+        };
+
+        private static readonly string[] FriendlyChatterEn =
+        {
+            "Welcome back boss — the block is quiet!",
+            "Turf is secure, we're keeping watch.",
+            "You run this neighborhood now — need anything?"
+        };
 
         public bool IsTurfWarActive => _activeWarTurfIdx >= 0;
         public int ActiveWarTurfIndex => _activeWarTurfIdx;
@@ -223,68 +310,42 @@ namespace OurWorld.World
 
         private void BuildTurfTotems()
         {
-            Material steel = MakeMat(new Color(0.16f, 0.19f, 0.24f));
-            Material barrel = MakeMat(new Color(0.24f, 0.26f, 0.30f));
-            Material ember = MakeMat(new Color(1.0f, 0.45f, 0.12f), new Color(1.0f, 0.42f, 0.08f) * 1.8f);
+            Material barrel = MakeMat(new Color(0.20f, 0.22f, 0.25f));
+            Material ember = MakeMat(new Color(1.0f, 0.45f, 0.12f), new Color(1.0f, 0.42f, 0.08f) * 1.4f);
 
             for (int i = 0; i < Turfs.Length; i++)
             {
                 GangTurfDef t = Turfs[i];
-                bool captured = IsTurfCaptured(t.Id);
-                Color activeCol = captured ? FriendlyCrewColor : t.GangColor;
 
                 GameObject root = new GameObject($"GangTurf_{t.Id}");
                 root.transform.SetParent(transform, false);
                 root.transform.position = t.Center;
 
-                // Territory perimeter glow ring
-                GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                ring.name = "TurfRing";
-                ring.transform.SetParent(root.transform, false);
-                ring.transform.localPosition = new Vector3(0f, 0.04f, 0f);
-                ring.transform.localScale = new Vector3(9.5f, 0.04f, 9.5f);
-                Destroy(ring.GetComponent<Collider>());
-                Renderer ringR = ring.GetComponent<Renderer>();
-                ringR.sharedMaterial = MakeMat(activeCol * 0.55f, activeCol * 0.45f);
-
-                // Flag pole + banner
-                GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                pole.transform.SetParent(root.transform, false);
-                pole.transform.localPosition = new Vector3(0f, 2.2f, 0f);
-                pole.transform.localScale = new Vector3(0.14f, 2.2f, 0.14f);
-                pole.GetComponent<Renderer>().sharedMaterial = steel;
-
-                GameObject banner = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                banner.name = "TurfFlag";
-                banner.transform.SetParent(root.transform, false);
-                banner.transform.localPosition = new Vector3(0.85f, 3.65f, 0f);
-                banner.transform.localScale = new Vector3(1.55f, 0.92f, 0.08f);
-                Destroy(banner.GetComponent<Collider>());
-                Renderer flagR = banner.GetComponent<Renderer>();
-                flagR.sharedMaterial = MakeMat(activeCol, activeCol * 0.8f);
-
-                // Street gang fire-barrel prop beside the flag
+                // Subtle, realistic street hangout fire-barrel (NO giant glowing neon rings or arcade colored banners!
+                // Players discover rival gangs organically by approaching and hearing them talk.)
                 GameObject drum = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                drum.name = "HangoutFireBarrel";
                 drum.transform.SetParent(root.transform, false);
-                drum.transform.localPosition = new Vector3(-1.35f, 0.52f, 0.65f);
-                drum.transform.localScale = new Vector3(0.62f, 0.52f, 0.62f);
+                drum.transform.localPosition = new Vector3(0f, 0.50f, 0f);
+                drum.transform.localScale = new Vector3(0.60f, 0.50f, 0.60f);
                 drum.GetComponent<Renderer>().sharedMaterial = barrel;
 
                 GameObject fireTop = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                fireTop.name = "BarrelEmber";
                 fireTop.transform.SetParent(root.transform, false);
-                fireTop.transform.localPosition = new Vector3(-1.35f, 1.05f, 0.65f);
-                fireTop.transform.localScale = new Vector3(0.45f, 0.32f, 0.45f);
+                fireTop.transform.localPosition = new Vector3(0f, 0.98f, 0f);
+                fireTop.transform.localScale = new Vector3(0.42f, 0.24f, 0.42f);
                 Destroy(fireTop.GetComponent<Collider>());
                 fireTop.GetComponent<Renderer>().sharedMaterial = ember;
 
-                // Interactable Trigger
+                // Subtle interactable trigger right at the hangout spot
                 SphereCollider trigCol = root.AddComponent<SphereCollider>();
                 trigCol.isTrigger = true;
-                trigCol.radius = 3.4f;
+                trigCol.radius = 3.2f;
                 InteractableTrigger trig = root.AddComponent<InteractableTrigger>();
-                trig.Configure(InteractableKind.InspectObject, t.Id, t.GangNameTr, 3.8f);
+                trig.Configure(InteractableKind.InspectObject, t.Id, t.GangNameTr, 3.6f);
 
-                _turfVisuals[i] = new TurfVisual { FlagRenderer = flagR, RingRenderer = ringR, Trigger = trig };
+                _turfVisuals[i] = new TurfVisual { Trigger = trig };
                 RefreshTurfPrompt(i);
             }
         }
@@ -294,30 +355,20 @@ namespace OurWorld.World
             if (idx < 0 || idx >= Turfs.Length || _turfVisuals[idx] == null) return;
             GangTurfDef t = Turfs[idx];
             bool captured = IsTurfCaptured(t.Id);
-            Color col = captured ? FriendlyCrewColor : t.GangColor;
-
-            if (_turfVisuals[idx].FlagRenderer != null)
-            {
-                _turfVisuals[idx].FlagRenderer.sharedMaterial = MakeMat(col, col * 0.8f);
-            }
-            if (_turfVisuals[idx].RingRenderer != null)
-            {
-                _turfVisuals[idx].RingRenderer.sharedMaterial = MakeMat(col * 0.55f, col * 0.45f);
-            }
 
             if (_turfVisuals[idx].Trigger != null)
             {
                 if (captured)
                 {
                     _turfVisuals[idx].Trigger.SetCustomPrompt(
-                        $"Senin Bölgen ({t.DistrictTr}) · Haraç Topla / Savun (+{t.HourlyTributeTl} ₺/sa)",
-                        $"Your Turf ({t.DistrictEn}) · Collect Tribute / Defend (+{t.HourlyTributeTl} ₺/h)");
+                        $"Senin Bölgen ({t.DistrictTr}) · Haraç Topla (+{t.HourlyTributeTl} ₺/sa)",
+                        $"Your Turf ({t.DistrictEn}) · Collect Tribute (+{t.HourlyTributeTl} ₺/h)");
                 }
                 else
                 {
                     _turfVisuals[idx].Trigger.SetCustomPrompt(
-                        $"⚔️ {t.GangNameTr} Bölge Savaşı Başlat (+{t.CaptureRewardTl} ₺)",
-                        $"⚔️ Challenge {t.GangNameEn} Turf War (+{t.CaptureRewardTl} ₺)");
+                        $"⚔️ Ekibe Meydan Oku ({t.GangNameTr})",
+                        $"⚔️ Challenge Crew ({t.GangNameEn})");
                 }
             }
         }
@@ -347,14 +398,16 @@ namespace OurWorld.World
 
             GangTurfDef t = Turfs[turfIdx];
             bool friendly = IsTurfCaptured(t.Id);
-            Color jacket = friendly ? FriendlyCrewColor : t.GangColor;
 
-            for (int k = 0; k < 2; k++)
+            // 3 locals hanging out naturally around the barrel in muted street clothes — player discovers
+            // they are a gang by walking close and hearing them talk!
+            for (int k = 0; k < 3; k++)
             {
-                float angle = k * Mathf.PI + 0.6f;
-                Vector3 pos = t.Center + new Vector3(Mathf.Cos(angle) * 3.8f, 0f, Mathf.Sin(angle) * 3.8f);
-                SpawnGangMember(turfIdx, pos, jacket, isBoss: false, isFriendly: friendly, isWarUnit: false,
-                    label: friendly ? "Çınarlı Ekibi" : $"{t.GangNameTr} Gözcüsü", template: template);
+                float angle = (k / 3f) * Mathf.PI * 2f + 0.5f;
+                Vector3 pos = t.Center + new Vector3(Mathf.Cos(angle) * 2.15f, 0f, Mathf.Sin(angle) * 2.15f);
+                Color naturalJacket = NaturalStreetJackets[(turfIdx * 2 + k) % NaturalStreetJackets.Length];
+                SpawnGangMember(turfIdx, pos, naturalJacket, isBoss: false, isFriendly: friendly, isWarUnit: false,
+                    label: friendly ? "Mahalle Ekibi" : t.GangNameTr, template: template);
             }
         }
 
@@ -368,15 +421,17 @@ namespace OurWorld.World
             Color hairCol = RealisticCharacterFactory.DiverseHairPalette[(turfIdx + _members.Count) % 3];
             Color skinCol = RealisticCharacterFactory.DiverseSkinPalette[(_members.Count + 1) % RealisticCharacterFactory.DiverseSkinPalette.Length];
 
+            // Realistic muted street jacket (never neon color-coded uniforms!) and natural 1:1 human height
+            Color mutedJacket = Color.Lerp(NaturalStreetJackets[(turfIdx + _members.Count) % NaturalStreetJackets.Length], jacketCol, 0.14f);
             ProceduralHumanoid hum = RealisticCharacterFactory.BuildCharacter(
-                transform, arch, template, jacketCol, pantsCol, hairCol, skinCol,
-                height: isBoss ? 1.84f : 1.77f,
-                leatherCoat: true,
-                goldAccents: isBoss);
+                transform, arch, template, mutedJacket, pantsCol, hairCol, skinCol,
+                height: isBoss ? 1.80f : 1.76f,
+                leatherCoat: isBoss,
+                goldAccents: false);
             if (hum == null) hum = ProceduralHumanoid.CloneVisible(template, transform);
             hum.name = $"GangMember_{turfIdx}_{(isBoss ? "Boss" : (isFriendly ? "Ally" : "Thug"))}";
             hum.transform.position = spawnPos;
-            hum.transform.localScale = Vector3.one * (isBoss ? 1.07f : 1.0f);
+            hum.transform.localScale = Vector3.one * (isBoss ? 1.02f : 1.0f);
 
             Collider[] cols = hum.GetComponentsInChildren<Collider>(true);
             for (int c = 0; c < cols.Length; c++) Destroy(cols[c]);
@@ -400,6 +455,7 @@ namespace OurWorld.World
                 Health = maxHp,
                 MaxHealth = maxHp,
                 PunchCooldown = 0.7f + (_members.Count % 3) * 0.3f,
+                ChatterTimer = 1.2f + (_members.Count % 3) * 2.6f,
                 PatrolAnchor = spawnPos,
                 PatrolAngle = (_members.Count * 1.4f) % (Mathf.PI * 2f)
             };
@@ -802,24 +858,41 @@ namespace OurWorld.World
                     }
                     if (!m.Root.activeSelf) m.Root.SetActive(true);
 
-                    // Gentle patrol loop around their territory totem
-                    if (dist < 48f)
+                    // Stand naturally around their hangout spot chatting; when the player walks within 15m,
+                    // they speak up so you organically realize they belong to a local gang!
+                    m.Humanoid?.SetLocomotion(0f, true, 0f);
+                    Vector3 lookGoal = dist < 9.5f ? pPos : Turfs[m.TurfIndex].Center;
+                    Vector3 lookD = lookGoal - tr.position;
+                    lookD.y = 0f;
+                    if (lookD.sqrMagnitude > 0.04f)
                     {
-                        m.PatrolAngle += dt * 0.42f;
-                        Vector3 goal = Turfs[m.TurfIndex].Center + new Vector3(Mathf.Cos(m.PatrolAngle) * 4.2f, 0f, Mathf.Sin(m.PatrolAngle) * 4.2f);
-                        Vector3 d = goal - tr.position;
-                        d.y = 0f;
-                        if (d.sqrMagnitude > 0.25f)
+                        tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(lookD.normalized, Vector3.up), 1f - Mathf.Exp(-5.5f * dt));
+                    }
+
+                    if (dist < 15.5f)
+                    {
+                        m.ChatterTimer -= dt;
+                        if (m.ChatterTimer <= 0f)
                         {
-                            Vector3 dirP = d.normalized;
-                            tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(dirP, Vector3.up), 1f - Mathf.Exp(-6f * dt));
-                            Vector3 pRef = dirP;
-                            NpcSmartNavigation.MoveActorSafely(tr, m.Rb, dirP * (1.35f * dt), ref pRef, false, 0.30f);
-                            m.Humanoid?.SetLocomotion(1.35f, true, 0f, dirP);
-                        }
-                        else
-                        {
-                            m.Humanoid?.SetLocomotion(0f, true, 0f);
+                            m.ChatterTimer = UnityEngine.Random.Range(5.8f, 9.5f);
+                            bool enTalk = LocalizationService.IsEnglish;
+                            string line;
+                            NpcBubbleMood mood;
+                            if (m.IsFriendly)
+                            {
+                                string[] pool = enTalk ? FriendlyChatterEn : FriendlyChatterTr;
+                                line = pool[UnityEngine.Random.Range(0, pool.Length)];
+                                mood = NpcBubbleMood.Friendly;
+                            }
+                            else
+                            {
+                                string[][] pools = enTalk ? GangAmbientChatterEn : GangAmbientChatterTr;
+                                string[] pool = pools[Mathf.Clamp(m.TurfIndex, 0, pools.Length - 1)];
+                                line = pool[UnityEngine.Random.Range(0, pool.Length)];
+                                mood = dist < 8.5f ? NpcBubbleMood.Alert : NpcBubbleMood.Friendly;
+                            }
+                            m.Humanoid?.SetTalking(true, 2.6f);
+                            NpcSpeechBubbleManager.Say(tr, m.DisplayName, line, 3.2f, mood, 1.92f);
                         }
                     }
                     continue;

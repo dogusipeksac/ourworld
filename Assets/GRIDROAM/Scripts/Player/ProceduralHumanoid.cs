@@ -477,6 +477,7 @@ namespace OurWorld.Player
         public void SetSwimming(bool swimming, float swimSpeed, bool breaststroke = false)
         {
             _isSwimming = swimming;
+            if (!swimming) _diving = false;
             _swimSpeed = Mathf.Max(0f, swimSpeed);
             _swimBreaststroke = breaststroke;
             if (swimming)

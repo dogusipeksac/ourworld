@@ -999,9 +999,19 @@ namespace OurWorld.UI
                 IslandBusSystem.Instance.ExitBus();
                 return;
             }
-            if (LakeFishingController.Instance != null && LakeFishingController.Instance.IsFishing)
+            if (SimPanel.AnyOpen)
             {
-                LakeFishingController.Instance.StopFishing();
+                SimPanel.CloseCurrent();
+                return;
+            }
+            if (OurWorld.Fishing.FishingPanel.IsOpen)
+            {
+                OurWorld.Fishing.FishingPanel.Close();
+                return;
+            }
+            if (OurWorld.Fishing.FishingSession.Instance != null && OurWorld.Fishing.FishingSession.Instance.IsFishing)
+            {
+                OurWorld.Fishing.FishingSession.Instance.StopFishing();
                 return;
             }
             MissionManager mm = MissionManager.Instance;

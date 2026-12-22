@@ -57,6 +57,7 @@ namespace OurWorld.World
             "OW_Motorcycle",
             "OW_Bicycle",
             "OW_CustomerCar",
+            "OW_PoliceCruiser",
             "OW_FarmTractor"
         };
 
@@ -71,6 +72,20 @@ namespace OurWorld.World
             "OW_FarmGoat",
             "OW_Pigeon",
             "OW_LakeSwan"
+        };
+
+        /// <summary>
+        /// Single-mesh Blender weapon FBX assets exported with UnitScaleFactor=1 and Lcl Scaling=(100,100,100) +
+        /// Lcl Rotation=(0,180,0) on their root node. Overwriting inst.transform.localScale/localRotation directly
+        /// shrinks them 100x (to 6mm) and flips them 180°. Wrapping them preserves the imported FBX root transform
+        /// while exposing a clean 1:1 meter, +Z-forward wrapper root for hands, muzzle sockets, and Mixamo IK.
+        /// </summary>
+        private static readonly HashSet<string> PreservedRootTransformModels = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "OW_Weapon_Pistol",
+            "OW_Weapon_Shotgun",
+            "OW_Weapon_Carbine",
+            "OW_Weapon_Sniper"
         };
 
         private static void UndoFbxFrontAxisFlip(string modelName, Transform root)
@@ -111,6 +126,32 @@ namespace OurWorld.World
             if (prefab == null)
             {
                 return null;
+            }
+
+            if (PreservedRootTransformModels.Contains(modelName))
+            {
+                GameObject wrapper = new GameObject(modelName);
+                if (parent != null) wrapper.transform.SetParent(parent, false);
+                wrapper.transform.localPosition = localPos;
+                wrapper.transform.localRotation = localRot;
+                wrapper.transform.localScale = localScale ?? Vector3.one;
+
+                GameObject meshInst = UnityEngine.Object.Instantiate(prefab, wrapper.transform, false);
+                meshInst.name = modelName + "_Mesh";
+                meshInst.transform.localPosition = Vector3.zero;
+                // Keep prefab's imported FBX localRotation (0,180,0) and localScale (100,100,100) intact!
+
+                if (removeColliders)
+                {
+                    Collider[] cols = meshInst.GetComponentsInChildren<Collider>(true);
+                    for (int i = 0; i < cols.Length; i++)
+                    {
+                        if (cols[i] != null) UnityEngine.Object.Destroy(cols[i]);
+                    }
+                }
+
+                EnsureUrpMaterials(wrapper);
+                return wrapper;
             }
 
             GameObject inst = UnityEngine.Object.Instantiate(prefab, parent, false);
@@ -470,7 +511,9 @@ namespace OurWorld.World
             if (rawMatName.StartsWith("BarkTree", StringComparison.OrdinalIgnoreCase) ||
                 rawMatName.StartsWith("OW_BarkWood", StringComparison.OrdinalIgnoreCase)) return GetBarkTreeMaterial();
             if (rawMatName.StartsWith("MetroGlass", StringComparison.OrdinalIgnoreCase))    return GetTransparentArchitecturalGlassMaterial();
-            if (rawMatName.StartsWith("Windows", StringComparison.OrdinalIgnoreCase))       return GetTransparentAutomotiveGlassMaterial();
+            if (rawMatName.StartsWith("Windows", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(rawMatName, "Glass", StringComparison.OrdinalIgnoreCase))
+                return GetTransparentAutomotiveGlassMaterial();
             if (rawMatName.StartsWith("GlassClear", StringComparison.OrdinalIgnoreCase))
                 return GetOrCreateTransparentGlassMaterial("SimitGlassClear", new Color(0.84f, 0.93f, 0.96f, 0.28f), smoothness: 0.96f, metallic: 0.08f);
 
@@ -532,6 +575,28 @@ namespace OurWorld.World
                 rawMatName.StartsWith("LimestoneCarved", StringComparison.OrdinalIgnoreCase) ||
                 rawMatName.StartsWith("MarbleLight", StringComparison.OrdinalIgnoreCase))
                 return GetOrCreatePbrSurfaceMaterial("StoneLight_" + ColorKey(srcCol), null, "ph_cobblestone_normal", srcCol, 0.36f, 0.28f, new Vector2(1.4f, 1.4f), metallic: 0.02f);
+
+            // Realistic Blender 5.3 Police Cruiser & Character Tactical Gear PBR bindings (0 extra MB!)
+            if (rawMatName.StartsWith("PoliceBlue", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreatePbrSurfaceMaterial("PoliceBluePaint", null, "tractor_paint_normal", new Color(0.05f, 0.22f, 0.70f), 0.84f, 0.05f, new Vector2(2.0f, 2.0f), metallic: 0.24f);
+            if (rawMatName.StartsWith("PoliceYellow", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreatePbrSurfaceMaterial("PoliceYellowReflect", null, null, new Color(0.95f, 0.82f, 0.14f), 0.72f, 0.0f, Vector2.one, metallic: 0.10f);
+            if (string.Equals(rawMatName, "TrimDark", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreatePbrSurfaceMaterial("CarTrimCharcoal", null, null, new Color(0.11f, 0.12f, 0.14f), 0.36f, 0.0f, Vector2.one, metallic: 0.18f);
+            if (string.Equals(rawMatName, "StrobeRed", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreateEmissiveMaterial("PoliceStrobeRed", new Color(1.0f, 0.10f, 0.10f), new Color(1.0f, 0.12f, 0.12f) * 3.0f, smoothness: 0.90f);
+            if (string.Equals(rawMatName, "StrobeBlue", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreateEmissiveMaterial("PoliceStrobeBlue", new Color(0.08f, 0.42f, 1.0f), new Color(0.10f, 0.45f, 1.0f) * 3.2f, smoothness: 0.90f);
+            if (rawMatName.StartsWith("GearFabric", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreatePbrSurfaceMaterial("GearFabric_" + ColorKey(srcCol), null, "fabric_linen_normal", srcCol, 0.22f, 0.42f, new Vector2(3.0f, 3.0f), metallic: 0.04f);
+            if (rawMatName.StartsWith("GearGold", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreatePbrSurfaceMaterial("GearGold", null, "metal_brushed_normal", new Color(0.95f, 0.78f, 0.22f), 0.86f, 0.16f, new Vector2(2.0f, 2.0f), metallic: 0.90f);
+            if (rawMatName.StartsWith("GearLeather", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreatePbrSurfaceMaterial("GearLeather", null, "fabric_linen_normal", new Color(0.08f, 0.09f, 0.11f), 0.44f, 0.25f, new Vector2(2.5f, 2.5f), metallic: 0.10f);
+            if (rawMatName.StartsWith("WheelRubber", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreatePbrSurfaceMaterial("CarWheelRubber", null, "tractor_tire_normal", new Color(0.10f, 0.10f, 0.11f), 0.16f, 0.42f, new Vector2(2.0f, 2.0f), metallic: 0.0f);
+            if (string.Equals(rawMatName, "Chrome", StringComparison.OrdinalIgnoreCase))
+                return GetOrCreatePbrSurfaceMaterial("CarAlloyChrome", null, "metal_brushed_normal", new Color(0.84f, 0.87f, 0.91f), 0.86f, 0.14f, new Vector2(2.0f, 2.0f), metallic: 0.88f);
 
             // Phase 4 Emissive Lights, Screens & Glowing Fixtures
             if (rawMatName.StartsWith("OW_HeadlightGlow", StringComparison.OrdinalIgnoreCase) ||

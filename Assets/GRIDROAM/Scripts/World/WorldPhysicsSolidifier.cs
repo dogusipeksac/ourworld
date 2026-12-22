@@ -332,6 +332,19 @@ namespace OurWorld.World
                             addedColliders++;
                         }
                     }
+                    else if (IsSolidStaticObstacleName(n) &&
+                             go.GetComponentInParent<SedanVehicleController>() == null &&
+                             go.GetComponentInParent<ProceduralHumanoid>() == null &&
+                             go.GetComponentInParent<DynamicWorldProp>() == null &&
+                             go.GetComponentInParent<CarryableProp>() == null &&
+                             go.GetComponentInChildren<Collider>(true) == null &&
+                             go.GetComponentInChildren<MeshRenderer>(true) != null)
+                    {
+                        if (EnsureSolidBoundsCollider(go, minSize: 0.24f, shrinkXZ: 0.90f))
+                        {
+                            addedColliders++;
+                        }
+                    }
                 }
             }
 
@@ -389,6 +402,46 @@ namespace OurWorld.World
             {
                 Debug.Log($"[WorldPhysicsSolidifier] Solidified {addedColliders} static obstacles, upgraded {addedDynamicRbs} dynamic street props, verified {upgradedActors} kinematic actors.");
             }
+        }
+
+        private static bool IsSolidStaticObstacleName(string n)
+        {
+            if (string.IsNullOrEmpty(n)) return false;
+            // Exclude flat visual accents, wires, lights, foliage crowns, water, signs/labels
+            if (n.IndexOf("Wire", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Bulb", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Glow", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Light", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Label", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Text", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Stripe", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Line", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Shadow", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Leaf", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Leaves", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Grass", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Awning", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Canopy", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Roof", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return false;
+            }
+
+            return n.StartsWith("Prop_", StringComparison.OrdinalIgnoreCase) ||
+                   n.StartsWith("OW_StreetUtilityBox", StringComparison.OrdinalIgnoreCase) ||
+                   n.StartsWith("OW_MossyRock", StringComparison.OrdinalIgnoreCase) ||
+                   n.StartsWith("OW_Bollard", StringComparison.OrdinalIgnoreCase) ||
+                   n.StartsWith("OW_Mailbox", StringComparison.OrdinalIgnoreCase) ||
+                   n.StartsWith("OW_Hydrant", StringComparison.OrdinalIgnoreCase) ||
+                   n.StartsWith("Kiosk_", StringComparison.OrdinalIgnoreCase) ||
+                   n.StartsWith("Booth_", StringComparison.OrdinalIgnoreCase) ||
+                   n.StartsWith("MarketStall_", StringComparison.OrdinalIgnoreCase) ||
+                   n.StartsWith("StreetLamp_", StringComparison.OrdinalIgnoreCase) ||
+                   n.StartsWith("Bollard_", StringComparison.OrdinalIgnoreCase) ||
+                   n.StartsWith("Hydrant_", StringComparison.OrdinalIgnoreCase) ||
+                   n.StartsWith("Mailbox_", StringComparison.OrdinalIgnoreCase) ||
+                   n.StartsWith("Statue_", StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool IsMovableSceneProp(string name, GameObject go, out float massKg, out DynamicPropMaterialKind matKind)

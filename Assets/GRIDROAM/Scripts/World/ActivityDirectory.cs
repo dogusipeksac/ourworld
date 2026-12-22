@@ -205,10 +205,19 @@ namespace OurWorld.World
             }
             Add("ch_night_race", "Gece Yarışı & Drift", "Night Racing & Drift", "120-450 ₺ / yarış", "120-450 ₺ / race", ActivityCategory.Challenge, NightRacingAndDriftManager.AutoMeetPos);
             Add("ch_boating", "Gölet Tekne Turu", "Lake Boating", "250-350 ₺ ödül", "250-350 ₺ rewards", ActivityCategory.Challenge, LakeBoatingManager.BoatDockPos);
+            if (OurWorld.Fishing.FishingSpots.Instance != null)
+                foreach (OurWorld.Fishing.FishingSpot fs in OurWorld.Fishing.FishingSpots.Instance.Spots)
+                    Add("fish_" + fs.Loc.id, "Balık: " + fs.Loc.nameTr, "Fishing: " + fs.Loc.nameEn, $"Balıkçılık seviyesi {fs.Loc.level} · tuttuğunu sat", $"Fishing level {fs.Loc.level} · sell your catch", ActivityCategory.Challenge, fs.Stand);
+            Add("dive_reef", "Dalış: Mercan Resifi ve Batık", "Diving: Coral Reef and Wreck", "Zıpkın, inci, batık sandığı", "Spearfishing, pearls, wreck chest", ActivityCategory.Challenge, OurWorld.Diving.DiveReef.PierEntry);
             Add("sport_table_tennis", "Masa Tenisi (Ping-Pong)", "Table Tennis (Ping-Pong)", "Galibiyet 95+ ₺ · Smash +10 ₺", "Win 95+ ₺ · Smash +10 ₺", ActivityCategory.Sport, TableTennisMiniGame.TableCenter);
             Add("job_courier", "📦 Moto Kurye (Sultan Kargo)", "📦 Moto Courier (Sultan Kargo)", "3 paket · 35–110 ₺/paket + zaman bonusu", "3 parcels · 35–110 ₺ each + on-time bonus", ActivityCategory.Job, OpenWorldDispatchJobs.DepotPosition(OpenWorldDispatchJobs.Kind.Courier));
             Add("job_roadside", "🔧 Yol Yardım", "🔧 Roadside Assistance", "Arıza başı 100–200 ₺ + hız bonusu", "100–200 ₺ per fix + speed bonus", ActivityCategory.Job, OpenWorldDispatchJobs.DepotPosition(OpenWorldDispatchJobs.Kind.Roadside));
             Add("job_moving", "🚚 Nakliyat", "🚚 Moving Job", "3 koli · 150–320 ₺ (araçla)", "3 boxes · 150–320 ₺ (by car)", ActivityCategory.Job, OpenWorldDispatchJobs.DepotPosition(OpenWorldDispatchJobs.Kind.Moving));
+            Add("own_car_bay", "Aracımın bakımı ve modifiyesi", "Service and tune my car", "Tamir, yıkama, parça, dyno", "Repairs, washing, parts, dyno", ActivityCategory.Farm, OurWorld.Automotive.OwnCarBay.Position + new Vector3(-3.1f, 0f, -3.4f));
+            Add("auto_business_repair", "Oto tamirhane işletmesi", "Workshop business", "Müşteri başı kâr, günlük gelir", "Profit per customer, daily income", ActivityCategory.Investment, OurWorld.Automotive.BusinessSite.Workshop + new Vector3(6f, 0f, 9f));
+            Add("auto_business_wash", "Oto yıkama işletmesi", "Car wash business", "Müşteri başı kâr, günlük gelir", "Profit per customer, daily income", ActivityCategory.Investment, OurWorld.Automotive.BusinessSite.Wash + new Vector3(-6f, 0f, 9f));
+            Add("agro_office", "Çiftliğim (Göl Kıyısı)", "My farm (Lakeside)", "Ekin, hayvan, süt, sözleşme geliri", "Crops, animals, milk, contracts", ActivityCategory.Farm, OurWorld.Agro.AgroYard.Office);
+            Add("parking_academy", "Park sınavları", "Parking tests", "Sınav ödülü 15-90 ₺", "15-90 ₺ per test", ActivityCategory.Challenge, new Vector3(74f, 0f, 111f));
             Add("job_valet", "🅿️ AVM Vale", "🅿️ Mall Valet", "Araç başı 10–200 ₺ + bahşiş", "10–200 ₺ per car + tips", ActivityCategory.Job, ValetParkingJob.StandPosition);
             Add("job_iett_bus", "K10 ADA HATTI Otobüs Şoförlüğü", "K10 ADA HATTI City Bus Shift", "55-85 ₺ / durak · 6 durak", "55-85 ₺ / stop · 6 stops", ActivityCategory.Job, IslandBusSystem.Stops[0].ShelterPos);
             foreach (NeighborhoodGangTurfManager.GangTurfDef gt in NeighborhoodGangTurfManager.Turfs)

@@ -189,6 +189,9 @@ namespace OurWorld.World
         private AudioClip _busHornClip;
         private AudioClip _kartBipClip;
         private static readonly Collider[] BusBumpHits = new Collider[12];
+        private static readonly RaycastHit[] BusForwardHits = new RaycastHit[12];
+        private float _autoBlockedSeconds;
+        private float _autoHornCooldown;
 
         // Driver shift state
         private int _driverTargetStopIdx;
@@ -333,17 +336,17 @@ namespace OurWorld.World
                 stopRoot.transform.position = s.ShelterPos;
                 stopRoot.transform.rotation = Quaternion.Euler(0f, s.ShelterYaw, 0f);
 
-                // Modern Istanbul Glass Rain Shelter
+                // Modern Istanbul Glass Rain Shelter (solid walls, bench & totem so player/cars never clip through!)
                 AddPart(stopRoot.transform, "BasePad", PrimitiveType.Cube, new Vector3(0f, 0.05f, 0f), new Vector3(4.4f, 0.10f, 1.75f), darkSteel, removeCollider: false);
-                AddPart(stopRoot.transform, "PostL", PrimitiveType.Cube, new Vector3(-1.9f, 1.25f, -0.55f), new Vector3(0.12f, 2.4f, 0.12f), darkSteel);
-                AddPart(stopRoot.transform, "PostR", PrimitiveType.Cube, new Vector3( 1.9f, 1.25f, -0.55f), new Vector3(0.12f, 2.4f, 0.12f), darkSteel);
+                AddPart(stopRoot.transform, "PostL", PrimitiveType.Cube, new Vector3(-1.9f, 1.25f, -0.55f), new Vector3(0.12f, 2.4f, 0.12f), darkSteel, removeCollider: false);
+                AddPart(stopRoot.transform, "PostR", PrimitiveType.Cube, new Vector3( 1.9f, 1.25f, -0.55f), new Vector3(0.12f, 2.4f, 0.12f), darkSteel, removeCollider: false);
                 AddPart(stopRoot.transform, "Roof", PrimitiveType.Cube, new Vector3(0f, 2.48f, -0.05f), new Vector3(4.3f, 0.14f, 1.85f), darkSteel);
                 AddPart(stopRoot.transform, "RoofAccentStripe", PrimitiveType.Cube, new Vector3(0f, 2.52f, 0.82f), new Vector3(4.25f, 0.12f, 0.10f), iettYellow);
-                AddPart(stopRoot.transform, "BackGlass", PrimitiveType.Cube, new Vector3(0f, 1.32f, -0.60f), new Vector3(3.65f, 1.95f, 0.06f), glass);
-                AddPart(stopRoot.transform, "BenchSeat", PrimitiveType.Cube, new Vector3(0f, 0.52f, -0.25f), new Vector3(2.8f, 0.10f, 0.45f), wood);
+                AddPart(stopRoot.transform, "BackGlass", PrimitiveType.Cube, new Vector3(0f, 1.32f, -0.60f), new Vector3(3.65f, 1.95f, 0.06f), glass, removeCollider: false);
+                AddPart(stopRoot.transform, "BenchSeat", PrimitiveType.Cube, new Vector3(0f, 0.52f, -0.25f), new Vector3(2.8f, 0.10f, 0.45f), wood, removeCollider: false);
 
                 // Iconic Istanbul Blue-White "D" Totem Pole
-                AddPart(stopRoot.transform, "TotemPole", PrimitiveType.Cylinder, new Vector3(2.55f, 1.45f, 0.25f), new Vector3(0.11f, 1.45f, 0.11f), darkSteel);
+                AddPart(stopRoot.transform, "TotemPole", PrimitiveType.Cylinder, new Vector3(2.55f, 1.45f, 0.25f), new Vector3(0.11f, 1.45f, 0.11f), darkSteel, removeCollider: false);
                 AddPart(stopRoot.transform, "TotemSignBlue", PrimitiveType.Cube, new Vector3(2.55f, 2.65f, 0.25f), new Vector3(0.75f, 0.88f, 0.14f), iettBlue);
                 AddPart(stopRoot.transform, "TotemSignWhite", PrimitiveType.Cube, new Vector3(2.55f, 2.75f, 0.25f), new Vector3(0.45f, 0.45f, 0.16f), whiteMat);
                 AddPart(stopRoot.transform, "TotemRouteYellow", PrimitiveType.Cube, new Vector3(2.55f, 2.08f, 0.25f), new Vector3(0.70f, 0.28f, 0.15f), iettYellow);
@@ -588,10 +591,11 @@ namespace OurWorld.World
                 _wheels.Add(wPivot.transform);
             }
 
-            // Solid BoxCollider + Walk-up Boarding Trigger on the Bus itself
+            // Solid BoxCollider + Kinematic Rigidbody (prevents cars/bikes from tunneling through the moving bus!)
             BoxCollider hullCol = bus.AddComponent<BoxCollider>();
             hullCol.center = new Vector3(0f, 1.6f, 0f);
             hullCol.size = new Vector3(2.55f, 2.9f, 10.1f);
+            WorldPhysicsSolidifier.EnsureKinematicRigidbody(bus);
 
             SphereCollider boardCol = bus.AddComponent<SphereCollider>();
             boardCol.isTrigger = true;
@@ -1060,26 +1064,138 @@ namespace OurWorld.World
             // Slow smoothly when approaching a stop or corner
             float desiredSpeed = dist < 14f ? Mathf.Lerp(3.2f, AutoCruiseSpeed, dist / 14f) : AutoCruiseSpeed;
 
-            // Politely yield if the player is standing right in front of the bus on foot!
-            PlayerModeController pm = PlayerModeController.Instance;
-            if (!IsPlayerOnBus && pm != null)
+            // Full physical forward obstacle radar: detect player car (parked or driven!), traffic cars, bikes, pedestrians & buildings!
+            bool obstacleAhead = HasAutonomousForwardObstacle(out bool immediateBlock, out bool blockedByVehicle);
+            if (_autoHornCooldown > 0f) _autoHornCooldown -= dt;
+
+            if (immediateBlock)
             {
-                Vector3 toPlayer = pm.ActiveWorldPosition - _busRoot.position;
-                toPlayer.y = 0f;
-                if (toPlayer.sqrMagnitude < 64f && Vector3.Dot(toPlayer.normalized, _busRoot.forward) > 0.72f)
-                {
-                    desiredSpeed = 0f;
-                }
+                _busSpeed = 0f;
+                desiredSpeed = 0f;
+            }
+            else if (obstacleAhead)
+            {
+                desiredSpeed = 0f;
             }
 
-            _busSpeed = Mathf.Lerp(_busSpeed, desiredSpeed, 1f - Mathf.Exp(-3.5f * dt));
+            if ((obstacleAhead || immediateBlock) && blockedByVehicle)
+            {
+                _autoBlockedSeconds += dt;
+                if (_autoBlockedSeconds >= 1.85f && _autoHornCooldown <= 0f)
+                {
+                    _autoHornCooldown = 5.5f;
+                    _autoBlockedSeconds = 0.4f;
+                    if (Camera.main != null && Vector3.Distance(_busRoot.position, Camera.main.transform.position) < 35f)
+                    {
+                        PlayBusHorn();
+                    }
+                }
+            }
+            else
+            {
+                _autoBlockedSeconds = Mathf.Max(0f, _autoBlockedSeconds - dt * 2f);
+            }
+
+            // Strong air-brakes when obstacle ahead so the 10.2m bus stops BEFORE touching any car!
+            float speedRate = (obstacleAhead || immediateBlock) ? 22f : 4.2f;
+            _busSpeed = Mathf.MoveTowards(_busSpeed, desiredSpeed, speedRate * dt);
             float targetYaw = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
-            _busYaw = Mathf.MoveTowardsAngle(_busYaw, targetYaw, 68f * dt);
+            if (!immediateBlock)
+            {
+                _busYaw = Mathf.MoveTowardsAngle(_busYaw, targetYaw, 68f * dt);
+            }
 
             _busRoot.rotation = Quaternion.Euler(0f, _busYaw, 0f);
-            Vector3 nextPos = _busRoot.position + _busRoot.forward * (_busSpeed * dt);
-            nextPos.y = 0.08f;
-            _busRoot.position = nextPos;
+            if (_busSpeed > 0.02f)
+            {
+                Vector3 nextPos = _busRoot.position + _busRoot.forward * (_busSpeed * dt);
+                nextPos.y = 0.08f;
+                if (IsBusPathBlocked(nextPos, movingForward: true))
+                {
+                    _busSpeed = 0f;
+                }
+                else
+                {
+                    _busRoot.position = nextPos;
+                }
+            }
+        }
+
+        private bool HasAutonomousForwardObstacle(out bool immediateBumperBlock, out bool blockedByVehicle)
+        {
+            immediateBumperBlock = false;
+            blockedByVehicle = false;
+            if (_busRoot == null) return false;
+
+            Vector3 fwd = _busRoot.forward;
+            Vector3 bumperCenter = _busRoot.position + fwd * 5.75f + Vector3.up * 1.25f;
+            // 1. Immediate bumper overlap guard: NEVER move forward if anything is already right in front of the nose!
+            int nearHits = Physics.OverlapBoxNonAlloc(
+                bumperCenter,
+                new Vector3(1.26f, 1.05f, 0.95f),
+                BusBumpHits,
+                _busRoot.rotation,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < nearHits; i++)
+            {
+                Collider c = BusBumpHits[i];
+                if (IsIgnoredBusObstacle(c)) continue;
+                immediateBumperBlock = true;
+                if (IsVehicleOrPlayerCollider(c)) blockedByVehicle = true;
+                return true;
+            }
+
+            // 2. Dynamic forward BoxCast look-ahead (10..15m depending on current bus speed)
+            float lookAhead = Mathf.Clamp(7.5f + _busSpeed * 0.72f, 7.5f, 15.0f);
+            Vector3 castOrigin = _busRoot.position + fwd * 5.35f + Vector3.up * 1.25f;
+            int castCount = Physics.BoxCastNonAlloc(
+                castOrigin,
+                new Vector3(1.22f, 0.95f, 0.45f),
+                fwd,
+                BusForwardHits,
+                _busRoot.rotation,
+                lookAhead,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < castCount; i++)
+            {
+                RaycastHit h = BusForwardHits[i];
+                if (h.collider == null || h.normal.y > 0.76f) continue;
+                if (IsIgnoredBusObstacle(h.collider)) continue;
+                if (h.distance < 1.35f) immediateBumperBlock = true;
+                if (IsVehicleOrPlayerCollider(h.collider)) blockedByVehicle = true;
+                return true;
+            }
+
+            return false;
+        }
+
+        private bool IsIgnoredBusObstacle(Collider c)
+        {
+            if (c == null || _busRoot == null) return true;
+            if (c.transform.IsChildOf(_busRoot)) return true;
+            if (IsPlayerOnBus && c.GetComponentInParent<PlayerFootController>() != null) return true;
+            string n = c.name;
+            if (n.IndexOf("Road", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Ground", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Asphalt", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Terrain", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Sidewalk", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return true;
+            }
+            return false;
+        }
+
+        private static bool IsVehicleOrPlayerCollider(Collider c)
+        {
+            if (c == null) return false;
+            return c.GetComponentInParent<OurWorld.Vehicle.SedanVehicleController>() != null
+                || c.GetComponentInParent<BicycleController>() != null
+                || c.GetComponentInParent<PlayerFootController>() != null
+                || c.GetComponentInParent<AmbientTrafficManager>() != null
+                || c.GetComponentInParent<IslandLivingDistrictsPopulator>() != null;
         }
 
         private void UpdatePlayerDriver(float dt)
@@ -1190,22 +1306,12 @@ namespace OurWorld.World
 
         private bool IsBusPathBlocked(Vector3 nextPos, bool movingForward)
         {
-            Vector3 probeCenter = nextPos + _busRoot.forward * (movingForward ? 4.8f : -4.8f) + Vector3.up * 1.45f;
-            int hits = Physics.OverlapBoxNonAlloc(probeCenter, new Vector3(1.12f, 1.05f, 0.55f), BusBumpHits, _busRoot.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            Vector3 probeCenter = nextPos + _busRoot.forward * (movingForward ? 5.15f : -5.15f) + Vector3.up * 1.35f;
+            int hits = Physics.OverlapBoxNonAlloc(probeCenter, new Vector3(1.22f, 1.05f, 0.65f), BusBumpHits, _busRoot.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < hits; i++)
             {
                 Collider c = BusBumpHits[i];
-                if (c == null || c.transform.IsChildOf(_busRoot)) continue;
-                if (c.GetComponentInParent<PlayerFootController>() != null) continue;
-                if (c.GetComponentInParent<ProceduralHumanoid>() != null) continue;
-                string n = c.name;
-                if (n.IndexOf("Road", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    n.IndexOf("Ground", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    n.IndexOf("Asphalt", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    n.IndexOf("Terrain", System.StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    continue;
-                }
+                if (IsIgnoredBusObstacle(c)) continue;
                 return true;
             }
             return false;

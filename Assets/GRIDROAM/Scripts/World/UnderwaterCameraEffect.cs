@@ -107,8 +107,15 @@ namespace OurWorld.World
                 RenderSettings.fogColor = fogCol;
                 RenderSettings.fogDensity = 0.095f;
             }
+            bool natural = false;
+            if (_isUnderwater && OurWorld.Diving.DiveView.TryWater(camPos, surfY, out Color haze, out float density))
+            {
+                natural = true;
+                RenderSettings.fogColor = haze;
+                RenderSettings.fogDensity = density;
+            }
 
-            float targetAlpha = _isUnderwater ? 0.36f : 0f;
+            float targetAlpha = _isUnderwater ? (natural ? 0.05f : 0.36f) : 0f;
             _tintAlpha = Mathf.MoveTowards(_tintAlpha, targetAlpha, Time.unscaledDeltaTime * 3.8f);
             if (_tintOverlay != null)
             {

@@ -70,6 +70,9 @@ namespace OurWorld.World
             new(-72f, 0.04f,  1.35f)
         };
 
+        private readonly Collider[] _vanOverlapHits = new Collider[8];
+        private readonly RaycastHit[] _vanCastHits = new RaycastHit[8];
+
         private static readonly string[] MorningLinesTr =
         {
             "Günaydın komşu! Sokaklar tertemiz oldu.",
@@ -385,15 +388,45 @@ namespace OurWorld.World
             }
 
             Vector3 dir = toT / dist;
-            // Yield cleanly to player, pedestrians, or stopped traffic ahead
-            bool blocked = Physics.BoxCast(tr.position + Vector3.up * 0.9f, new Vector3(0.95f, 0.55f, 0.9f), tr.forward,
-                out RaycastHit hit, tr.rotation, 5.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                && !hit.transform.IsChildOf(tr);
+            // Real forward obstacle check starting CLEAR of the van's own BoxCollider (+2.55m ahead) + bumper overlap guard!
+            bool immediateBlock = false;
+            bool blocked = false;
+            Vector3 bumperCenter = tr.position + tr.forward * 2.70f + Vector3.up * 0.85f;
+            int nearCount = Physics.OverlapBoxNonAlloc(bumperCenter, new Vector3(0.95f, 0.55f, 0.55f), _vanOverlapHits, tr.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < nearCount; i++)
+            {
+                Collider c = _vanOverlapHits[i];
+                if (c == null || c.transform.IsChildOf(tr)) continue;
+                string cn = c.name;
+                if (cn.IndexOf("Road", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Ground", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Asphalt", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Terrain", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                immediateBlock = true;
+                blocked = true;
+                break;
+            }
+            if (!blocked)
+            {
+                int castCount = Physics.BoxCastNonAlloc(tr.position + tr.forward * 2.35f + Vector3.up * 0.85f, new Vector3(0.95f, 0.55f, 0.30f),
+                    tr.forward, _vanCastHits, tr.rotation, 6.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < castCount; i++)
+                {
+                    RaycastHit h = _vanCastHits[i];
+                    if (h.collider == null || h.transform.IsChildOf(tr) || h.normal.y > 0.76f) continue;
+                    blocked = true;
+                    if (h.distance < 1.2f) immediateBlock = true;
+                    break;
+                }
+            }
 
             float targetSpd = blocked ? 0f : 6.2f;
-            _vanSpeed = Mathf.Lerp(_vanSpeed, targetSpd, 1f - Mathf.Exp(-4.5f * dt));
+            _vanSpeed = immediateBlock ? 0f : Mathf.MoveTowards(_vanSpeed, targetSpd, (blocked ? 20f : 4.5f) * dt);
             tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-4.5f * dt));
-            tr.position += tr.forward * (_vanSpeed * dt);
+            if (_vanSpeed > 0.02f)
+            {
+                tr.position += tr.forward * (_vanSpeed * dt);
+            }
         }
 
         private void SpawnWorkingShiftNpc()

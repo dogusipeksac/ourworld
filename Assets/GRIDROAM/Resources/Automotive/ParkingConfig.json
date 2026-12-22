@@ -1,0 +1,980 @@
+{
+ "levelXp": [
+  60,
+  150,
+  280,
+  450,
+  680,
+  980,
+  1350,
+  1800,
+  2400
+ ],
+ "ticketWrongBay": 60,
+ "ticketOutside": 30,
+ "ticketEntrance": 45,
+ "ticketUnpaid": 25,
+ "valetFee": 18,
+ "lots": [
+  {
+   "id": "academy",
+   "nameTr": "Direksiyon eğitim alanı",
+   "nameEn": "Parking academy",
+   "env": "training",
+   "x": 74,
+   "z": 111,
+   "yaw": 0,
+   "w": 36,
+   "l": 17,
+   "rows": [
+    {
+     "x": -15,
+     "z": 5.6,
+     "dx": 2.8,
+     "dz": 0,
+     "yaw": 0,
+     "count": 6,
+     "kind": "perp",
+     "width": 2.8,
+     "length": 5.2,
+     "empty": [
+      2,
+      4
+     ]
+    },
+    {
+     "x": 7.0,
+     "z": 5.6,
+     "dx": 3.6,
+     "dz": 0,
+     "yaw": 40,
+     "count": 3,
+     "kind": "angle",
+     "width": 2.7,
+     "length": 5.2,
+     "empty": [
+      1
+     ]
+    },
+    {
+     "x": -13.5,
+     "z": -7.2,
+     "dx": 6.6,
+     "dz": 0,
+     "yaw": 90,
+     "count": 3,
+     "kind": "parallel",
+     "width": 2.3,
+     "length": 6.4,
+     "empty": [
+      1
+     ]
+    },
+    {
+     "x": 9,
+     "z": -5.6,
+     "dx": 2.45,
+     "dz": 0,
+     "yaw": 180,
+     "count": 3,
+     "kind": "perp",
+     "width": 2.35,
+     "length": 5.0,
+     "empty": [
+      1
+     ]
+    },
+    {
+     "x": 2.4,
+     "z": 11.2,
+     "dx": 0,
+     "dz": 0,
+     "yaw": 0,
+     "count": 1,
+     "kind": "perp",
+     "width": 2.9,
+     "length": 5.4,
+     "slope": 8.0,
+     "empty": [
+      0
+     ]
+    }
+   ],
+   "feePerHour": 0,
+   "passPerDay": 0,
+   "rentPerDay": 0,
+   "level": 1,
+   "fill": 1,
+   "noteTr": "Yaya ve trafik yok. Her park türünü burada öğren.",
+   "noteEn": "No traffic or walkers. Learn every kind of parking here.",
+   "promptX": -17,
+   "promptZ": 0
+  },
+  {
+   "id": "mall",
+   "nameTr": "Atlas AVM açık otoparkı",
+   "nameEn": "Atlas Mall car park",
+   "env": "mall",
+   "x": -116,
+   "z": -34,
+   "yaw": 0,
+   "w": 48,
+   "l": 12.5,
+   "rows": [
+    {
+     "x": -15,
+     "z": 25.4,
+     "dx": 3,
+     "dz": 0,
+     "yaw": 0,
+     "count": 11,
+     "kind": "perp",
+     "width": 3.0,
+     "length": 5.2,
+     "disabled": [
+      5,
+      6
+     ],
+     "empty": [
+      3,
+      7
+     ]
+    }
+   ],
+   "feePerHour": 4,
+   "passPerDay": 30,
+   "rentPerDay": 0,
+   "level": 1,
+   "fill": 0.6,
+   "existing": true,
+   "crowd": true,
+   "noteTr": "Alışverişçiler araçların arasından geçer.",
+   "noteEn": "Shoppers walk between the cars.",
+   "promptX": 20.5,
+   "promptZ": 26.6
+  },
+  {
+   "id": "mall_b1",
+   "nameTr": "Atlas AVM kapalı otopark B1",
+   "nameEn": "Atlas Mall underground B1",
+   "env": "underground",
+   "x": -116,
+   "z": -34,
+   "yaw": 0,
+   "w": 36,
+   "l": 32,
+   "rows": [
+    {
+     "x": -14.6,
+     "z": -11,
+     "dx": 0,
+     "dz": 4.4,
+     "yaw": -90,
+     "count": 6,
+     "kind": "perp",
+     "width": 4.2,
+     "length": 5.6,
+     "empty": [
+      2
+     ]
+    },
+    {
+     "x": -7.5,
+     "z": 12.6,
+     "dx": 4.6,
+     "dz": 0,
+     "yaw": 0,
+     "count": 4,
+     "kind": "perp",
+     "width": 4.4,
+     "length": 5.6,
+     "empty": [
+      1
+     ]
+    },
+    {
+     "x": -7.5,
+     "z": -12.6,
+     "dx": 4.2,
+     "dz": 0,
+     "yaw": 180,
+     "count": 4,
+     "kind": "perp",
+     "width": 4.0,
+     "length": 5.6,
+     "empty": [
+      2
+     ]
+    }
+   ],
+   "feePerHour": 5,
+   "passPerDay": 36,
+   "rentPerDay": 0,
+   "level": 2,
+   "fill": 0.6,
+   "existing": true,
+   "y": -4.6,
+   "dark": true,
+   "noteTr": "Rampa, kolonlar ve alçak tavan. Farları yak.",
+   "noteEn": "Ramp, pillars and a low ceiling. Use your headlights.",
+   "promptX": 13,
+   "promptZ": -6
+  },
+  {
+   "id": "homes",
+   "nameTr": "Mahalle site otoparkı",
+   "nameEn": "Residential car park",
+   "env": "residential",
+   "x": 20,
+   "z": 110.5,
+   "yaw": 0,
+   "w": 30,
+   "l": 16,
+   "rows": [
+    {
+     "x": -13,
+     "z": 5.2,
+     "dx": 2.55,
+     "dz": 0,
+     "yaw": 0,
+     "count": 8,
+     "kind": "perp",
+     "width": 2.5,
+     "length": 5.0,
+     "reserved": [
+      0
+     ],
+     "empty": [
+      0,
+      4,
+      6
+     ]
+    },
+    {
+     "x": -13,
+     "z": -5.2,
+     "dx": 2.55,
+     "dz": 0,
+     "yaw": 180,
+     "count": 8,
+     "kind": "perp",
+     "width": 2.5,
+     "length": 5.0,
+     "empty": [
+      2,
+      5
+     ]
+    }
+   ],
+   "feePerHour": 2,
+   "passPerDay": 14,
+   "rentPerDay": 22,
+   "level": 1,
+   "fill": 0.6,
+   "noteTr": "Dar yerler, sakinlere ayrılmış bölüm. A1 kiralanabilir.",
+   "noteEn": "Narrow spaces and a residents' section. A1 can be rented.",
+   "promptX": 13.5,
+   "promptZ": 0
+  },
+  {
+   "id": "office",
+   "nameTr": "İş merkezi otoparkı",
+   "nameEn": "Office car park",
+   "env": "office",
+   "x": 125,
+   "z": 110.5,
+   "yaw": 0,
+   "w": 34,
+   "l": 16,
+   "rows": [
+    {
+     "x": -13.5,
+     "z": 5.2,
+     "dx": 2.6,
+     "dz": 0,
+     "yaw": 0,
+     "count": 9,
+     "kind": "perp",
+     "width": 2.6,
+     "length": 5.2,
+     "disabled": [
+      8
+     ],
+     "reserved": [
+      0,
+      1
+     ],
+     "empty": [
+      4,
+      7
+     ]
+    },
+    {
+     "x": -13.5,
+     "z": -5.2,
+     "dx": 2.6,
+     "dz": 0,
+     "yaw": 180,
+     "count": 9,
+     "kind": "perp",
+     "width": 2.6,
+     "length": 5.2,
+     "empty": [
+      3,
+      6
+     ]
+    }
+   ],
+   "feePerHour": 5,
+   "passPerDay": 34,
+   "rentPerDay": 0,
+   "level": 2,
+   "fill": 0.9,
+   "oneWay": [
+    {
+     "x": 0,
+     "z": 0,
+     "w": 30,
+     "l": 4.6,
+     "yaw": 90
+    }
+   ],
+   "noteTr": "Tek yönlü şerit, dolu saatler, müdür yerleri.",
+   "noteEn": "One-way lane, busy hours, reserved executive spaces.",
+   "promptX": 14.6,
+   "promptZ": 0
+  },
+  {
+   "id": "street",
+   "nameTr": "Mahalle caddesi yol kenarı",
+   "nameEn": "Neighbourhood street",
+   "env": "street",
+   "x": 22,
+   "z": 102.0,
+   "yaw": 0,
+   "w": 40,
+   "l": 3,
+   "rows": [
+    {
+     "x": -15,
+     "z": -1.25,
+     "dx": 6.2,
+     "dz": 0,
+     "yaw": -90,
+     "count": 6,
+     "kind": "parallel",
+     "width": 2.2,
+     "length": 6.0,
+     "empty": [
+      1,
+      4
+     ]
+    }
+   ],
+   "feePerHour": 3,
+   "passPerDay": 20,
+   "rentPerDay": 0,
+   "level": 1,
+   "fill": 0.6,
+   "street": true,
+   "noteTr": "Kaldırım kenarı, akan trafik. Kaldırıma çıkma.",
+   "noteEn": "Kerbside with live traffic. Stay off the pavement.",
+   "promptX": -19.5,
+   "promptZ": 0.6
+  },
+  {
+   "id": "centre",
+   "nameTr": "Kent meydanı yol kenarı",
+   "nameEn": "City square kerbside",
+   "env": "centre",
+   "x": 66,
+   "z": 151.4,
+   "yaw": 0,
+   "w": 44,
+   "l": 3,
+   "rows": [
+    {
+     "x": -16,
+     "z": -1.2,
+     "dx": 5.7,
+     "dz": 0,
+     "yaw": -90,
+     "count": 6,
+     "kind": "parallel",
+     "width": 2.1,
+     "length": 5.5,
+     "empty": [
+      2,
+      5
+     ]
+    }
+   ],
+   "feePerHour": 8,
+   "passPerDay": 55,
+   "rentPerDay": 0,
+   "level": 4,
+   "fill": 1,
+   "street": true,
+   "crowd": true,
+   "noteTr": "Dar boşluklar ve kalabalık.",
+   "noteEn": "Tight gaps and a crowd.",
+   "promptX": -20.5,
+   "promptZ": 0.6,
+   "lift": 0.05
+  },
+  {
+   "id": "beach",
+   "nameTr": "Göl plajı otoparkı",
+   "nameEn": "Lake beach car park",
+   "env": "beach",
+   "x": -203.6,
+   "z": -51.5,
+   "yaw": 0,
+   "w": 17,
+   "l": 14,
+   "rows": [
+    {
+     "x": -5.4,
+     "z": 3.4,
+     "dx": 3.2,
+     "dz": 0,
+     "yaw": -35,
+     "count": 4,
+     "kind": "angle",
+     "width": 2.7,
+     "length": 5.2,
+     "empty": [
+      2
+     ]
+    }
+   ],
+   "feePerHour": 3,
+   "passPerDay": 18,
+   "rentPerDay": 0,
+   "level": 1,
+   "fill": 0.6,
+   "crowd": true,
+   "noteTr": "Çapraz yerler. Havlulu yayalara dikkat.",
+   "noteEn": "Angled spaces. Watch for people with towels.",
+   "promptX": 8.2,
+   "promptZ": -5.4
+  },
+  {
+   "id": "hotel",
+   "nameTr": "Göl Butik Otel önü",
+   "nameEn": "Lake Boutique Hotel forecourt",
+   "env": "hotel",
+   "x": -108,
+   "z": 22,
+   "yaw": 0,
+   "w": 32,
+   "l": 26,
+   "rows": [
+    {
+     "x": -12,
+     "z": -7.5,
+     "dx": 2.7,
+     "dz": 0,
+     "yaw": 180,
+     "count": 8,
+     "kind": "perp",
+     "width": 2.6,
+     "length": 5.2,
+     "disabled": [
+      0
+     ],
+     "empty": [
+      3,
+      5
+     ]
+    }
+   ],
+   "feePerHour": 10,
+   "passPerDay": 70,
+   "rentPerDay": 0,
+   "level": 4,
+   "fill": 1,
+   "dark": true,
+   "keepClear": [
+    {
+     "x": 0,
+     "z": 4.5,
+     "w": 9,
+     "l": 4.5,
+     "yaw": 0
+    }
+   ],
+   "noteTr": "Pahalı komşu araçlar. Giriş saçağının altını boş bırak.",
+   "noteEn": "Expensive neighbours. Keep the entrance canopy clear.",
+   "promptX": 10.5,
+   "promptZ": 4
+  },
+  {
+   "id": "airport",
+   "nameTr": "Havalimanı servis otoparkı",
+   "nameEn": "Airport shuttle car park",
+   "env": "airport",
+   "x": 126,
+   "z": -41,
+   "yaw": 0,
+   "w": 38,
+   "l": 28,
+   "rows": [
+    {
+     "x": -14,
+     "z": 9.5,
+     "dx": 3.1,
+     "dz": 0,
+     "yaw": 30,
+     "count": 9,
+     "kind": "angle",
+     "width": 2.7,
+     "length": 5.4,
+     "disabled": [
+      8
+     ],
+     "empty": [
+      3,
+      6
+     ]
+    },
+    {
+     "x": -14.5,
+     "z": -1.2,
+     "dx": 2.9,
+     "dz": 0,
+     "yaw": 180,
+     "count": 10,
+     "kind": "perp",
+     "width": 2.7,
+     "length": 5.2,
+     "empty": [
+      2,
+      7
+     ]
+    },
+    {
+     "x": -14.5,
+     "z": -10.6,
+     "dx": 2.9,
+     "dz": 0,
+     "yaw": 180,
+     "count": 10,
+     "kind": "perp",
+     "width": 2.7,
+     "length": 5.2,
+     "empty": [
+      4,
+      8
+     ]
+    }
+   ],
+   "feePerHour": 3,
+   "passPerDay": 24,
+   "rentPerDay": 0,
+   "level": 2,
+   "fill": 0.8,
+   "oneWay": [
+    {
+     "x": 0,
+     "z": 4.2,
+     "w": 32,
+     "l": 4.6,
+     "yaw": 90
+    },
+    {
+     "x": 0,
+     "z": -6,
+     "w": 32,
+     "l": 4.4,
+     "yaw": -90
+    }
+   ],
+   "noteTr": "Uzun süreli park. Tek yön okları ve geniş sıralar.",
+   "noteEn": "Long stay. One-way arrows and long rows.",
+   "promptX": 17,
+   "promptZ": 12
+  }
+ ],
+ "challenges": [
+  {
+   "id": "b_forward",
+   "nameTr": "İlk düz park",
+   "nameEn": "First straight park",
+   "lot": "academy",
+   "mode": "forward",
+   "tier": "beginner",
+   "row": 0,
+   "bay": 2,
+   "startX": -12.8,
+   "startZ": -1.6,
+   "startYaw": 90,
+   "seconds": 45,
+   "corrections": 2,
+   "xp": 30,
+   "reward": 15
+  },
+  {
+   "id": "b_reverse",
+   "nameTr": "Geri geri giriş",
+   "nameEn": "Backing in",
+   "lot": "academy",
+   "mode": "reverse",
+   "tier": "beginner",
+   "row": 0,
+   "bay": 4,
+   "startX": -12,
+   "startZ": -1.6,
+   "startYaw": 90,
+   "seconds": 60,
+   "corrections": 2,
+   "xp": 30,
+   "reward": 15
+  },
+  {
+   "id": "b_angle",
+   "nameTr": "Çapraz yer",
+   "nameEn": "Angled space",
+   "lot": "academy",
+   "mode": "angle",
+   "tier": "beginner",
+   "row": 1,
+   "bay": 1,
+   "startX": -1.5,
+   "startZ": -1.4,
+   "startYaw": 90,
+   "seconds": 45,
+   "corrections": 2,
+   "xp": 30,
+   "reward": 15
+  },
+  {
+   "id": "b_parallel",
+   "nameTr": "İlk paralel park",
+   "nameEn": "First parallel park",
+   "lot": "academy",
+   "mode": "parallel",
+   "tier": "beginner",
+   "row": 2,
+   "bay": 1,
+   "startX": -15,
+   "startZ": -3.6,
+   "startYaw": 90,
+   "seconds": 75,
+   "corrections": 3,
+   "xp": 30,
+   "reward": 15,
+   "tight": 1.0
+  },
+  {
+   "id": "i_homes",
+   "nameTr": "Site otoparkı",
+   "nameEn": "Residential lot",
+   "lot": "homes",
+   "mode": "reverse",
+   "tier": "intermediate",
+   "row": 1,
+   "bay": 5,
+   "startX": -13.5,
+   "startZ": 0,
+   "startYaw": 90,
+   "seconds": 55,
+   "corrections": 2,
+   "xp": 55,
+   "reward": 30
+  },
+  {
+   "id": "i_street",
+   "nameTr": "Cadde kenarı",
+   "nameEn": "Kerbside",
+   "lot": "street",
+   "mode": "parallel",
+   "tier": "intermediate",
+   "row": 0,
+   "bay": 4,
+   "startX": 17,
+   "startZ": -4.2,
+   "startYaw": -90,
+   "seconds": 70,
+   "corrections": 3,
+   "xp": 55,
+   "reward": 30
+  },
+  {
+   "id": "i_b1",
+   "nameTr": "Kolonlar arasında",
+   "nameEn": "Between the pillars",
+   "lot": "mall_b1",
+   "mode": "reverse",
+   "tier": "intermediate",
+   "row": 1,
+   "bay": 1,
+   "startX": -8.2,
+   "startZ": -3.0,
+   "startYaw": 10,
+   "seconds": 75,
+   "corrections": 2,
+   "xp": 55,
+   "reward": 30
+  },
+  {
+   "id": "i_beach",
+   "nameTr": "Plaj günü",
+   "nameEn": "Beach day",
+   "lot": "beach",
+   "mode": "angle",
+   "tier": "intermediate",
+   "row": 0,
+   "bay": 2,
+   "startX": 5.0,
+   "startZ": -3.4,
+   "startYaw": -90,
+   "seconds": 50,
+   "corrections": 2,
+   "xp": 55,
+   "reward": 30,
+   "noCollision": true
+  },
+  {
+   "id": "a_office",
+   "nameTr": "Mesai saati",
+   "nameEn": "Rush hour",
+   "lot": "office",
+   "mode": "reverse",
+   "tier": "advanced",
+   "row": 0,
+   "bay": 4,
+   "startX": -15,
+   "startZ": 0,
+   "startYaw": 90,
+   "seconds": 50,
+   "corrections": 2,
+   "xp": 90,
+   "reward": 55,
+   "noCollision": true,
+   "hour": -1
+  },
+  {
+   "id": "a_suv",
+   "nameTr": "Büyük araçla dar yer",
+   "nameEn": "Large car, narrow bay",
+   "lot": "academy",
+   "mode": "reverse",
+   "tier": "advanced",
+   "row": 3,
+   "bay": 1,
+   "startX": -3,
+   "startZ": -1.2,
+   "startYaw": 90,
+   "seconds": 70,
+   "corrections": 2,
+   "xp": 90,
+   "reward": 55,
+   "car": "car_hamidiye_pickup"
+  },
+  {
+   "id": "a_night",
+   "nameTr": "Otelde gece",
+   "nameEn": "Night at the hotel",
+   "lot": "hotel",
+   "mode": "reverse",
+   "tier": "advanced",
+   "row": 0,
+   "bay": 3,
+   "startX": -13,
+   "startZ": -0.6,
+   "startYaw": 90,
+   "seconds": 60,
+   "corrections": 2,
+   "xp": 90,
+   "reward": 55,
+   "hour": 21,
+   "noCollision": true
+  },
+  {
+   "id": "a_airport",
+   "nameTr": "Uçağa yetiş",
+   "nameEn": "Catch the flight",
+   "lot": "airport",
+   "mode": "forward",
+   "tier": "advanced",
+   "row": 2,
+   "bay": 4,
+   "startX": 16,
+   "startZ": -6,
+   "startYaw": -90,
+   "seconds": 30,
+   "corrections": 2,
+   "xp": 90,
+   "reward": 55
+  },
+  {
+   "id": "e_centre",
+   "nameTr": "Meydanda paralel",
+   "nameEn": "Parallel on the square",
+   "lot": "centre",
+   "mode": "parallel",
+   "tier": "expert",
+   "row": 0,
+   "bay": 2,
+   "startX": 14,
+   "startZ": -4.2,
+   "startYaw": -90,
+   "seconds": 60,
+   "corrections": 3,
+   "xp": 140,
+   "reward": 90,
+   "noCollision": true,
+   "hour": -1
+  },
+  {
+   "id": "e_tight",
+   "nameTr": "İki parmak boşluk",
+   "nameEn": "A hand's width",
+   "lot": "academy",
+   "mode": "parallel",
+   "tier": "expert",
+   "row": 2,
+   "bay": 1,
+   "startX": -15,
+   "startZ": -3.6,
+   "startYaw": 90,
+   "seconds": 70,
+   "corrections": 4,
+   "xp": 140,
+   "reward": 90,
+   "tight": -0.55,
+   "noCollision": true
+  },
+  {
+   "id": "e_b1",
+   "nameTr": "Karanlık köşe",
+   "nameEn": "Dark corner",
+   "lot": "mall_b1",
+   "mode": "reverse",
+   "tier": "expert",
+   "row": 0,
+   "bay": 2,
+   "startX": -8.9,
+   "startZ": -4.6,
+   "startYaw": 0,
+   "seconds": 55,
+   "corrections": 2,
+   "xp": 140,
+   "reward": 90,
+   "noCollision": true,
+   "car": "car_aydos_suv"
+  },
+  {
+   "id": "e_hotel",
+   "nameTr": "Vale ustası",
+   "nameEn": "Valet master",
+   "lot": "hotel",
+   "mode": "reverse",
+   "tier": "expert",
+   "row": 0,
+   "bay": 5,
+   "startX": -13,
+   "startZ": -0.6,
+   "startYaw": 90,
+   "seconds": 38,
+   "corrections": 1,
+   "xp": 140,
+   "reward": 90,
+   "noCollision": true,
+   "car": "car_turkuaz_gt"
+  },
+  {
+   "id": "e_slope",
+   "nameTr": "Rampada park",
+   "nameEn": "Parking on the slope",
+   "lot": "academy",
+   "mode": "forward",
+   "tier": "expert",
+   "row": 4,
+   "bay": 0,
+   "startX": -6.5,
+   "startZ": -1.8,
+   "startYaw": 90,
+   "seconds": 55,
+   "corrections": 2,
+   "xp": 140,
+   "reward": 90,
+   "noCollision": true
+  }
+ ],
+ "achievements": [
+  {
+   "id": "first",
+   "nameTr": "İlk park",
+   "nameEn": "First park",
+   "stat": "parked",
+   "need": 1,
+   "reward": 20
+  },
+  {
+   "id": "ten",
+   "nameTr": "Park alışkanlığı",
+   "nameEn": "Parking habit",
+   "stat": "parked",
+   "need": 10,
+   "reward": 60
+  },
+  {
+   "id": "fifty",
+   "nameTr": "Şehir şoförü",
+   "nameEn": "City driver",
+   "stat": "parked",
+   "need": 50,
+   "reward": 250
+  },
+  {
+   "id": "perfect1",
+   "nameTr": "Kusursuz",
+   "nameEn": "Perfect",
+   "stat": "perfect",
+   "need": 1,
+   "reward": 40
+  },
+  {
+   "id": "perfect10",
+   "nameTr": "Cetvel gibi",
+   "nameEn": "Ruler straight",
+   "stat": "perfect",
+   "need": 10,
+   "reward": 200
+  },
+  {
+   "id": "streak5",
+   "nameTr": "Çiziksiz 5",
+   "nameEn": "Five without a scratch",
+   "stat": "streak",
+   "need": 5,
+   "reward": 80
+  },
+  {
+   "id": "streak15",
+   "nameTr": "Çiziksiz 15",
+   "nameEn": "Fifteen without a scratch",
+   "stat": "streak",
+   "need": 15,
+   "reward": 260
+  },
+  {
+   "id": "all_b",
+   "nameTr": "Temel eğitim",
+   "nameEn": "Basics complete",
+   "stat": "beginner",
+   "need": 4,
+   "reward": 60
+  },
+  {
+   "id": "all_e",
+   "nameTr": "Park ustası",
+   "nameEn": "Parking master",
+   "stat": "expert",
+   "need": 5,
+   "reward": 500
+  }
+ ]
+}

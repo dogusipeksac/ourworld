@@ -114,6 +114,7 @@ namespace OurWorld.World
             _targetCar = candidate;
 
             _isWashing = true;
+            HoldCar();
             _washTimer = 0f;
             _fxTimer = 0f;
 
@@ -131,7 +132,7 @@ namespace OurWorld.World
             // Smooth motor inertia spin-up/spin-down & gentle brush hug/roof-descent articulation
             float targetSpin = _isWashing ? 420f : 32f;
             _currentSpinSpeed = Mathf.Lerp(_currentSpinSpeed, targetSpin, 1f - Mathf.Exp(-3.2f * dt));
-            float targetEngage = (_isWashing && _washTimer >= 0.35f && _washTimer <= 3.75f) ? 1f : 0f;
+            float targetEngage = (_isWashing && _washTimer >= 1.4f && _washTimer <= WashSeconds - 1.5f) ? 1f : 0f;
             _brushEngageBlend = Mathf.Lerp(_brushEngageBlend, targetEngage, 1f - Mathf.Exp(-3.8f * dt));
 
             float sweep = Mathf.Sin(Time.time * 4.5f) * 0.015f * _brushEngageBlend;
@@ -160,37 +161,26 @@ namespace OurWorld.World
             {
                 _fxTimer = 0.22f;
                 Vector3 center = StationWorldPos + new Vector3(0f, 1.5f, 0f);
-                Color fxCol = _washTimer < 1.6f
+                Color fxCol = _washTimer < 5f
                     ? new Color(0.95f, 0.98f, 1.0f) // Thick white foam clouds
-                    : (_washTimer < 3.2f ? new Color(0.28f, 0.86f, 0.98f) // High-pressure water jets
+                    : (_washTimer < 11f ? new Color(0.28f, 0.86f, 0.98f) // High-pressure water jets
                                          : new Color(0.98f, 0.86f, 0.36f)); // Golden wax shine
                 GameFeelAudio.SpawnBurst(center + new Vector3(Random.Range(-1.2f, 1.2f), Random.Range(-0.2f, 0.5f), Random.Range(-0.8f, 0.8f)),
                     fxCol, count: 10, spread: 0.95f);
             }
 
-            if (_washTimer >= 4.2f)
+            if (!Convey(dt))
+            {
+                _isWashing = false; ReleaseCar();
+                PlayerModeController.Instance?.RaiseStatusMessage(IsEn ? "The wash stopped: the car left the conveyor." : "Yıkama durdu: araç banttan ayrıldı.");
+                _targetCar = null;
+                return;
+            }
+
+            if (_washTimer >= WashSeconds)
             {
                 _isWashing = false;
-                if (_targetCar != null)
-                {
-                    Vector3 finishDelta = _targetCar.transform.position - StationWorldPos;
-                    finishDelta.y = 0f;
-                    if (finishDelta.sqrMagnitude <= 12.5f * 12.5f)
-                    {
-                        _targetCar.SparklePolishClean();
-                    }
-                    else
-                    {
-                        if (PlayerModeController.Instance != null)
-                        {
-                            PlayerModeController.Instance.RaiseStatusMessage(IsEn
-                                ? "Car left the wash bay before finishing — polish skipped!"
-                                : "Araç yıkama bitmeden perondan ayrıldı — cila uygulanamadı!");
-                        }
-                        _targetCar = null;
-                        return;
-                    }
-                }
+                ReleaseCar();
                 if (SaveManager.Instance != null)
                 {
                     SaveManager.Instance.Data.totalCarWashes++;
@@ -203,10 +193,70 @@ namespace OurWorld.World
                 if (PlayerModeController.Instance != null)
                 {
                     PlayerModeController.Instance.RaiseStatusMessage(IsEn
-                        ? "Car Wash Complete! Mirror-gloss wax finish & chassis refreshed!"
-                        : "Oto Yıkama Tamamlandı! Aracın pırıl pırıl cilalandı!");
+                        ? "Car wash complete: rinsed and dried."
+                        : "Oto yıkama tamam: araç durulandı ve kurutuldu.");
                 }
             }
+        }
+
+        private const float WashSeconds = 14f;
+        /// <summary>Position of the car along the tunnel, -1 = entering, 1 = out.</summary>
+        public float Progress => Mathf.Clamp01(_washTimer / WashSeconds) * 2f - 1f;
+        private Rigidbody _held; private Vector3 _from; private Quaternion _fromRot; private bool _wasKinematic;
+        private ParticleSystem _foamJet, _waterJet, _airJet;
+        private AudioSource _hum;
+
+        private void HoldCar()
+        {
+            _held = _targetCar.GetComponent<Rigidbody>();
+            _from = _targetCar.transform.position; _fromRot = _targetCar.transform.rotation;
+            if (_held == null) return;
+            _held.linearVelocity = _held.angularVelocity = Vector3.zero; _wasKinematic = _held.isKinematic; _held.isKinematic = true; _held.interpolation = RigidbodyInterpolation.None; // otherwise physics writes the old pose back while the belt moves the car
+        }
+
+        private void ReleaseCar()
+        {
+            if (_held != null) { _held.isKinematic = _wasKinematic; _held.interpolation = RigidbodyInterpolation.Interpolate; _held = null; }
+            foreach (ParticleSystem p in new[] { _foamJet, _waterJet, _airJet }) SimSpray.Rate(p, 0f);
+            if (_hum != null) _hum.Stop();
+        }
+
+        /// <summary>The belt pulls the car through the gantry: pre-wash and foam at the front, brushes under the beam, rinse, then air.
+        /// Each strip of the body is cleaned only while it is under that station.</summary>
+        private bool Convey(float dt)
+        {
+            if (_targetCar == null) return false;
+            Transform car = _targetCar.transform;
+            float yaw = Vector3.Dot(_fromRot * Vector3.forward, Vector3.forward) >= 0f ? 0f : 180f, sign = yaw == 0f ? 1f : -1f;
+            float along = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((_washTimer - 1.4f) / (WashSeconds - 2.4f)));
+            Vector3 lane = new Vector3(StationWorldPos.x, _from.y, StationWorldPos.z + sign * Mathf.Lerp(-3.6f, 3.6f, along));
+            float settle = Mathf.SmoothStep(0f, 1f, _washTimer / 1.4f);
+            car.SetPositionAndRotation(Vector3.Lerp(_from, lane, settle), Quaternion.Slerp(_fromRot, Quaternion.Euler(0f, yaw, 0f), settle));
+            if (_foamJet == null)
+            {
+                _foamJet = SimSpray.Create("TunnelFoam", transform, new Color(1f, 1f, 1f, .85f), 4f, .12f, 40f, .8f, .6f); _waterJet = SimSpray.Create("TunnelWater", transform, new Color(.85f, .94f, 1f, .5f), 8f, .05f, 30f, .5f, .5f); _airJet = SimSpray.Create("TunnelAir", transform, new Color(.95f, .98f, 1f, .2f), 10f, .05f, 24f, .35f, .1f);
+                _hum = SimAudio.Source(SimKit.Group("TunnelHum", transform).gameObject, true, .9f); _hum.clip = SimAudio.Noise("TunnelHum", .5f, 74f); _hum.volume = .4f; _hum.transform.position = StationWorldPos;
+            }
+            if (!_hum.isPlaying) _hum.Play();
+            Vector3 gate = StationWorldPos + Vector3.up * 2.7f;
+            void Jet(ParticleSystem p, float z, float rate) { p.transform.SetPositionAndRotation(gate + new Vector3(Mathf.Sin(Time.time * 9f) * 1.1f, 0f, sign * z), Quaternion.Euler(90f, 0f, 0f)); SimSpray.Rate(p, settle >= 1f ? rate : 0f); }
+            Jet(_foamJet, -1f, 160f); Jet(_waterJet, .8f, 260f); Jet(_airJet, 1.6f, 90f);
+            if (settle < 1f) return true;
+            OurWorld.Automotive.VehicleSurface surface = OurWorld.Automotive.VehicleSurface.For(_targetCar);
+            if (surface == null) return true;
+            OurWorld.Automotive.DirtMask m = surface.Mask;
+            for (int i = 0; i < OurWorld.Automotive.DirtMask.Cells; i++)
+            {
+                float z = sign * (car.TransformPoint(m.CellPosition(i)).z - StationWorldPos.z);
+                if (z > -1.3f && z < -.6f) m.AddFoam(i, dt * 3.5f);
+                else if (z >= -.6f && z < .5f) m.Scrub(i, dt * 1.9f);
+                else if (z >= .5f && z < 1.25f) m.Rinse(i, dt * 2.6f);
+                else if (z >= 1.25f && z < 2.1f) { m.Foam[i] = 0f; m.Dry(i, dt * 2.4f); }
+            }
+            for (int w = 0; w < 4; w++) { float z = sign * (car.TransformPoint(new Vector3(0f, .3f, w < 2 ? 1.38f : -1.32f)).z - StationWorldPos.z); if (Mathf.Abs(z) < 1f) m.Wheels[w] = Mathf.Max(0f, m.Wheels[w] - dt * .8f); }
+            m.Dirty = true;
+            _targetCar.SetDirtiness(m.Dirtiness);
+            return true;
         }
 
         private void BuildCarWashStation()

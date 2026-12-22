@@ -47,6 +47,7 @@ namespace OurWorld.EditorTools
             Note($"warning={mask} brake={car.CareBrakeMultiplier:F3} grip={car.CareGripMultiplier:F3}");
 
             _context = "collision and garage";
+            d.vehicleCareBodyDamage = 0f; // the loaded save may already be at the cap, where a crash cannot raise the quote
             int beforeImpact = VehicleCare.Quote(d, VehicleCareService.Damage);
             VehicleCare.RecordImpact(d, 15f, 4000f);
             int damagePrice = VehicleCare.Quote(d, VehicleCareService.Damage);

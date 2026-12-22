@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using OurWorld.CameraSystem;
 using OurWorld.Core;
 using OurWorld.Player;
+using OurWorld.World;
 using UnityEngine;
 
 namespace OurWorld.Vehicle
@@ -59,14 +60,21 @@ namespace OurWorld.Vehicle
         private bool _warnedCritical;
         private bool _warnedStalled;
 
+        public static bool IsInProtectedRace()
+        {
+            return (MotorsportCircuitRaceManager.Instance != null && MotorsportCircuitRaceManager.Instance.IsRaceActive) ||
+                   (NightRacingAndDriftManager.Instance != null && NightRacingAndDriftManager.Instance.IsRaceActive);
+        }
+
         public float Health => _health;
         public float HealthNormalized => Mathf.Clamp01(_health / Mathf.Max(1f, maxHealth));
-        public bool IsStalled => _health <= 0.01f;
+        public bool IsStalled => !IsInProtectedRace() && _health <= 0.01f;
 
         public float EngineTorqueMultiplier
         {
             get
             {
+                if (IsInProtectedRace()) return 1f;
                 if (_health <= 0.01f) return 0f;
                 if (_health < 25f) return 0.55f;
                 if (_health < 55f) return 0.80f;
@@ -171,12 +179,17 @@ namespace OurWorld.Vehicle
             if (!_meshesInitialized) InitializeDeformableMeshes();
 
             float severity = Mathf.Clamp01((relativeSpeedMs - 2.8f) / 18.0f);
-            float dmg = Mathf.Lerp(4f, 32f, severity);
-            _health = Mathf.Max(0f, _health - dmg);
+            bool inRace = IsInProtectedRace();
 
-            float radius = Mathf.Lerp(0.75f, 1.55f, severity);
-            float strength = Mathf.Lerp(0.055f, 0.22f, severity);
-            DeformMeshes(worldContactPoint, impactPushDirWorld, radius, strength);
+            if (!inRace)
+            {
+                float dmg = Mathf.Lerp(4f, 32f, severity);
+                _health = Mathf.Max(0f, _health - dmg);
+
+                float radius = Mathf.Lerp(0.75f, 1.55f, severity);
+                float strength = Mathf.Lerp(0.055f, 0.22f, severity);
+                DeformMeshes(worldContactPoint, impactPushDirWorld, radius, strength);
+            }
 
             EmitSparks(worldContactPoint, -impactPushDirWorld, Mathf.RoundToInt(Mathf.Lerp(10f, 34f, severity)));
             PlayImpactSound(isHeavy: severity > 0.35f, volume: Mathf.Lerp(0.32f, 0.78f, severity));
@@ -186,12 +199,15 @@ namespace OurWorld.Vehicle
                 if (_cameraRig == null) _cameraRig = FindAnyObjectByType<ThirdPersonCameraRig>();
                 if (_cameraRig != null)
                 {
-                    _cameraRig.AddShake(Mathf.Lerp(0.10f, 0.38f, severity), Mathf.Lerp(0.16f, 0.32f, severity));
+                    _cameraRig.AddShake(Mathf.Lerp(0.10f, inRace ? 0.24f : 0.38f, severity), Mathf.Lerp(0.14f, 0.26f, severity));
                 }
             }
 
-            UpdateSmokeState();
-            ReportDamageToast(playerIsDriving);
+            if (!inRace)
+            {
+                UpdateSmokeState();
+                ReportDamageToast(playerIsDriving);
+            }
         }
 
         /// <summary>

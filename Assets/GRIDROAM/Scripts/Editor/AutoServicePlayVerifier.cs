@@ -496,8 +496,8 @@ namespace OurWorld.EditorTools
             yield return 4f;
             foreach (var a in Mode.FootController.GetComponentsInChildren<Animator>())
                 a.cullingMode = AnimatorCullingMode.AlwaysAnimate; // batch mode has no visible renderers
-            // Deniz on the Zümrüt Göleti fishing pier at sunset (pier tip from LakeFishingController).
-            Vector3 pier = LakeFishingController.PierTipWorldPos;
+            // Deniz on the Zümrüt Göleti fishing pier at sunset (pier tip from FishingSpots).
+            Vector3 pier = OurWorld.Fishing.FishingSpots.LakePierTip;
             if (DayNightCycle.Instance) DayNightCycle.Instance.SetTimeOfDay(17.6f);
             Mode.FootController.TeleportTo(pier + new Vector3(.4f, .08f, 0), Quaternion.Euler(0, 90, 0));
             yield return 2f;

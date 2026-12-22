@@ -700,20 +700,24 @@ namespace OurWorld.World
             // Overhead Entrance Sign ("SULTANBEYLİ CEZAEVİ")
             BuildGateSign(root, new Vector3(14.55f, 4.38f, 0f));
 
-            // Parked 155 POLİS Escort Cruiser outside the main gate (real Blender OW_CustomerCar!)
-            GameObject escortCar = OurWorldModelLibrary.InstantiateModel("OW_CustomerCar", root, new Vector3(19.5f, 0.08f, -5.8f), Quaternion.Euler(0f, 15f, 0f), Vector3.one, removeColliders: true);
+            // Parked 155 POLİS Escort Cruiser outside the main gate (sculpted Blender 5.3 OW_PoliceCruiser — STEALABLE & DRIVABLE!)
+            GameObject escortCar = OurWorldModelLibrary.InstantiateModel("OW_PoliceCruiser", root, new Vector3(19.5f, 0.08f, -5.8f), Quaternion.Euler(0f, 15f, 0f), Vector3.one, removeColliders: true);
             if (escortCar != null)
             {
                 escortCar.name = "Prison_EscortPoliceCar";
                 WorldPhysicsSolidifier.EnsureBoxCollider(escortCar, new Vector3(0f, 0.72f, 0f), new Vector3(1.9f, 1.32f, 4.3f));
-                Box("EscortLightbar", escortCar.transform, new Vector3(0f, 1.56f, -0.15f), new Vector3(1.18f, 0.12f, 0.26f), _accentBlueMat, solid: false);
+
+                InteractableTrigger policeTrig = escortCar.AddComponent<InteractableTrigger>();
+                policeTrig.Configure(InteractableKind.TownVehicle, "police_cruiser_prison", "ui.btn.drive", 4.8f);
+                policeTrig.SetCustomPrompt("🚨 Polis Arabasını Kaçır", "🚨 Steal Police Car");
+                PlayerModeController.Instance?.RefreshInteractablesCache();
             }
 
             // 3. Detailed West Holding Cell Block ("A BLOK · KOĞUŞ 04")
             Box("CellFloor",       sRoot, new Vector3(-8.9f, 0.09f, 0f),    new Vector3(7.8f, 0.10f, 8.6f), _concreteMat, solid: true);
             Box("CellRoof",        sRoot, new Vector3(-8.9f, 3.60f, 0f),    new Vector3(8.4f, 0.34f, 9.2f), _wallDarkMat, solid: true);
             Box("CellRoofTrim",    sRoot, new Vector3(-8.9f, 3.82f, 0f),    new Vector3(8.6f, 0.12f, 9.4f), _accentBlueMat, solid: false);
-            Box("CellCanopy",      sRoot, new Vector3(-4.1f, 3.40f, 0f),    new Vector3(2.2f, 0.14f, 9.0f), _wallDarkMat, solid: false);
+            Box("CellCanopy",      sRoot, new Vector3(-4.1f, 3.40f, 0f),    new Vector3(2.2f, 0.14f, 9.0f), _wallDarkMat, solid: true);
             Box("CellWall_N",      sRoot, new Vector3(-8.9f, 1.80f,  4.2f), new Vector3(7.8f, 3.4f, 0.35f), _plasterMat, solid: true);
             Box("CellWall_S",      sRoot, new Vector3(-8.9f, 1.80f, -4.2f), new Vector3(7.8f, 3.4f, 0.35f), _plasterMat, solid: true);
             Box("CellWall_W",      sRoot, new Vector3(-12.7f, 1.80f, 0f),   new Vector3(0.35f, 3.4f, 8.6f), _plasterMat, solid: true);

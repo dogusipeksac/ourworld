@@ -49,7 +49,6 @@ namespace OurWorld.UI
         private Text _scubaBtnTxt;
         private Text _iapFishRodTxt;
         private Text _iapFishBaitTxt;
-        private readonly Image[] _baitBgs = new Image[4];
         private readonly Text[] _baitLabels = new Text[4];
 
         // Tab 2: Encyclopedia
@@ -272,15 +271,22 @@ namespace OurWorld.UI
             _marketContent = CreateScrollVertical(parent, "FishMarketScroll", new Vector2(0f, -140f), new Vector2(1332f, 522f), spacing: 8f);
         }
 
+        private void OpenFishingPanel(OurWorld.Fishing.FishingPanel.Tab tab)
+        {
+            Close();
+            OurWorld.Fishing.FishingPanel.Open(tab);
+        }
+
         private void BuildGearTab(Transform parent)
         {
             float cardW = 430f;
             float cardH = 175f;
 
-            Button rodBtn = CreateButton("UpgradeRod", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
+            // Rod fishing has its own tackle shop; this tab keeps diving gear and store packs.
+            Button rodBtn = CreateButton("OpenTackle", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(0f, 0f), new Vector2(cardW, cardH), new Color(0.10f, 0.25f, 0.32f, 0.96f),
                 string.Empty, 19, TextLight, out _rodBtnTxt, pivotTopLeft: true);
-            rodBtn.onClick.AddListener(() => { FishingSimulationEconomy.TryUpgradeRod(out string fb); ShowFooter(fb); RefreshAll(); });
+            rodBtn.onClick.AddListener(() => OpenFishingPanel(OurWorld.Fishing.FishingPanel.Tab.Tackle));
 
             Button harpBtn = CreateButton("UpgradeHarpoon", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(cardW + 21f, 0f), new Vector2(cardW, cardH), new Color(0.32f, 0.18f, 0.12f, 0.96f),
@@ -294,55 +300,19 @@ namespace OurWorld.UI
 
             Text baitHdr = CreateText("BaitHeader", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(0f, -196f), new Vector2(900f, 34f), 21, FontStyle.Bold, AccentAqua, TextAnchor.MiddleLeft);
-            baitHdr.text = "🪱 Yem Seçimi & Yem Satın Al (Yüksek kalite yem nadir & efsanevi balık şansını artırır!)";
-
+            baitHdr.text = IsEn ? "Rod fishing" : "Olta balıkçılığı";
             for (int i = 0; i < 4; i++)
             {
-                int idx = i;
-                Button bBtn = CreateButton($"Bait_{i}", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(i * 338f, -240f), new Vector2(320f, 128f), CardBg,
-                    string.Empty, 18, TextLight, out Text bLbl, out Image bBg, pivotTopLeft: true);
-                _baitBgs[i] = bBg;
-                _baitLabels[i] = bLbl;
-                bBtn.onClick.AddListener(() =>
-                {
-                    if (idx == 0 || FishingSimulationEconomy.GetBaitCount(idx) > 0)
-                    {
-                        FishingSimulationEconomy.SelectBait(idx);
-                        ShowFooter(IsEn ? $"Equipped bait: {FishingSimulationEconomy.BaitNamesEn[idx]}" : $"Aktif yem: {FishingSimulationEconomy.BaitNamesTr[idx]}");
-                    }
-                    else
-                    {
-                        FishingSimulationEconomy.TryBuyBait(idx, out string fb);
-                        ShowFooter(fb);
-                    }
-                    RefreshAll();
-                });
+                var tab = (OurWorld.Fishing.FishingPanel.Tab)(i + 1);
+                Button bBtn = CreateButton("FishingTab_" + tab, parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                    new Vector2(i * 338f, -240f), new Vector2(320f, 180f), CardBg,
+                    string.Empty, 18, TextLight, out _baitLabels[i], out _, pivotTopLeft: true);
+                bBtn.onClick.AddListener(() => OpenFishingPanel(tab));
             }
 
-            // Extra "Buy +5" quick buttons for paid baits (1..3)
-            for (int i = 1; i < 4; i++)
-            {
-                int idx = i;
-                Button buyMore = CreateButton($"BuyBaitMore_{i}", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(i * 338f, -380f), new Vector2(320f, 52f), AccentGold,
-                    $"+5 Satın Al ({FishingSimulationEconomy.BaitPackCosts[i]} ₺)", 17, new Color(0.06f, 0.08f, 0.10f, 1f), out _, pivotTopLeft: true);
-                buyMore.onClick.AddListener(() =>
-                {
-                    FishingSimulationEconomy.TryBuyBait(idx, out string fb);
-                    ShowFooter(fb);
-                    RefreshAll();
-                });
-            }
-
-            for (int i = 0; i < 3; i++)
-            {
-                int kind = i;
-                string label = i == 0 ? (IsEn ? "Cooler +4 slots" : "Kasa +4 yer") : i == 1 ? (IsEn ? "Stronger line" : "Güçlü misina") : (IsEn ? "Faster reel" : "Hızlı makara");
-                Button upgrade = CreateButton("Accessory" + i, parent, new Vector2(0,1), new Vector2(0,1),
-                    new Vector2(i * 338, -580), new Vector2(320, 52), AccentAqua, label, 17, TextLight, out _, pivotTopLeft: true);
-                upgrade.onClick.AddListener(() => { bool ok = FishingSimulationEconomy.UpgradeAccessory(kind); ShowFooter(ok ? (IsEn ? "Upgraded" : "Yükseltildi") : (IsEn ? "Max tier or insufficient funds" : "Son seviye veya yetersiz para")); RefreshAll(); });
-            }
+            Button cooler = CreateButton("Accessory0", parent, new Vector2(0,1), new Vector2(0,1),
+                new Vector2(0, -580), new Vector2(656, 52), AccentAqua, IsEn ? "Spearfishing cooler +4 slots" : "Zıpkın kasası +4 yer", 17, TextLight, out _, pivotTopLeft: true);
+            cooler.onClick.AddListener(() => { bool ok = FishingSimulationEconomy.UpgradeAccessory(0); ShowFooter(ok ? (IsEn ? "Upgraded" : "Yükseltildi") : (IsEn ? "Max tier or insufficient funds" : "Son seviye veya yetersiz para")); RefreshAll(); });
             Button tournament = CreateButton("Tournament", parent, new Vector2(0,1), new Vector2(0,1), new Vector2(1014,-580), new Vector2(318,52), AccentGold,
                 IsEn ? "Tournament 06–10 · Claim" : "Turnuva 06–10 · Ödül", 17, TextLight, out _, pivotTopLeft: true);
             tournament.onClick.AddListener(() => ShowFooter((IsEn ? "Tournament prize: " : "Turnuva ödülü: ") + FishingSimulationEconomy.ClaimTournament() + " ₺"));
@@ -519,11 +489,8 @@ namespace OurWorld.UI
 
         private void RefreshGear(bool en)
         {
-            int rLv = FishingSimulationEconomy.RodLevel;
-            _rodBtnTxt.text = rLv >= 5
-                ? (en ? $"🎣 Fishing Rod MAX (Lv.5)\n{FishingSimulationEconomy.RodNamesEn[4]}" : $"🎣 Olta MAX (Sv.5)\n{FishingSimulationEconomy.RodNamesTr[4]}")
-                : (en ? $"🎣 Rod: {FishingSimulationEconomy.RodNamesEn[rLv - 1]} (Lv.{rLv})\nUpgrade → {FishingSimulationEconomy.RodNamesEn[rLv]} ({FishingSimulationEconomy.RodUpgradeCosts[rLv]} ₺)"
-                      : $"🎣 Olta: {FishingSimulationEconomy.RodNamesTr[rLv - 1]} (Sv.{rLv})\nYükselt → {FishingSimulationEconomy.RodNamesTr[rLv]} ({FishingSimulationEconomy.RodUpgradeCosts[rLv]} ₺)");
+            OurWorld.Fishing.FishingRig rig = OurWorld.Fishing.FishingProgress.Rig;
+            _rodBtnTxt.text = en ? $"🎣 Tackle Shop\n{rig.Rod.Name} · {rig.Reel.Name}" : $"🎣 Olta & Takım Dükkânı\n{rig.Rod.Name} · {rig.Reel.Name}";
 
             int hLv = FishingSimulationEconomy.HarpoonLevel;
             _harpoonBtnTxt.text = hLv >= 4
@@ -537,16 +504,10 @@ namespace OurWorld.UI
                 : (en ? $"🤿 Scuba: {FishingSimulationEconomy.ScubaNamesEn[sLv - 1]} ({FishingSimulationEconomy.ScubaOxygenSecs[sLv - 1]:0}s O₂)\nUpgrade → {FishingSimulationEconomy.ScubaNamesEn[sLv]} ({FishingSimulationEconomy.ScubaUpgradeCosts[sLv]} ₺)"
                       : $"🤿 Dalgıç: {FishingSimulationEconomy.ScubaNamesTr[sLv - 1]} ({FishingSimulationEconomy.ScubaOxygenSecs[sLv - 1]:0} sn O₂)\nYükselt → {FishingSimulationEconomy.ScubaNamesTr[sLv]} ({FishingSimulationEconomy.ScubaUpgradeCosts[sLv]} ₺)");
 
-            int selBait = FishingSimulationEconomy.SelectedBait;
-            for (int i = 0; i < 4; i++)
-            {
-                bool active = i == selBait;
-                _baitBgs[i].color = active ? CardActive : CardBg;
-                int have = FishingSimulationEconomy.GetBaitCount(i);
-                string nm = en ? FishingSimulationEconomy.BaitNamesEn[i] : FishingSimulationEconomy.BaitNamesTr[i];
-                string stockStr = i == 0 ? (en ? "Unlimited" : "Sınırsız") : $"x{have}";
-                _baitLabels[i].text = $"{(active ? "✓ " : "")}{nm}\n{(en ? "Stock" : "Stok")}: {stockStr}";
-            }
+            _baitLabels[0].text = en ? $"🪱 Bait\n{rig.Bait.Name} ×{OurWorld.Fishing.FishingProgress.BaitCount(rig.Bait.id)}" : $"🪱 Yem\n{rig.Bait.Name} ×{OurWorld.Fishing.FishingProgress.BaitCount(rig.Bait.id)}";
+            _baitLabels[1].text = (en ? "Fish bag" : "Balık çantası") + $"\n{OurWorld.Fishing.FishingProgress.CarriedCount}/{rig.Bag.capacity} · {OurWorld.Fishing.FishingProgress.CarriedValue()} ₺";
+            _baitLabels[2].text = (en ? "Species & records" : "Türler ve rekorlar") + $"\n{OurWorld.Fishing.FishingProgress.Save.records.Count}/{OurWorld.Fishing.FishingCatalog.AllSpecies.Length}";
+            _baitLabels[3].text = en ? "Daily & weekly goals" : "Günlük ve haftalık hedefler";
 
             var iap = OurWorldIapManager.Instance;
             string pRod = iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.FishingCaptainRodId) : "₺14,99";

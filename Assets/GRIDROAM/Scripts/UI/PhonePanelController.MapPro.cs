@@ -670,15 +670,23 @@ namespace OurWorld.UI
             if (_mapGangZoneOverlays.Count == 0 || mapViewportRect == null) return;
             float pxPerMeter = mapViewportRect.rect.width / Mathf.Max(10f, CurrentVisibleWorldSpan);
             float diaPx = Mathf.Clamp(64f * pxPerMeter, 28f, 180f);
+            NeighborhoodGangTurfManager gangMgr = NeighborhoodGangTurfManager.Instance;
             for (int i = 0; i < _mapGangZoneOverlays.Count; i++)
             {
                 var entry = _mapGangZoneOverlays[i];
                 if (entry.rt == null || entry.img == null) continue;
                 var turf = NeighborhoodGangTurfManager.Turfs[entry.turfIdx];
+                // Keep rival gang zones hidden on the map (no colored spoiler circles!) — only show once
+                // captured by the player or during an active Turf War right there.
+                bool showZone = NeighborhoodGangTurfManager.IsTurfCaptured(turf.Id) ||
+                                (gangMgr != null && gangMgr.IsTurfWarActive && gangMgr.ActiveWarTurfIndex == entry.turfIdx);
+                if (entry.rt.gameObject.activeSelf != showZone) entry.rt.gameObject.SetActive(showZone);
+                if (!showZone) continue;
+
                 entry.rt.anchoredPosition = WorldToMapProViewportAnchored(turf.Center);
                 entry.rt.sizeDelta = new Vector2(diaPx, diaPx);
                 Color gc = NeighborhoodGangTurfManager.GetTurfDisplayColor(entry.turfIdx);
-                entry.img.color = new Color(gc.r, gc.g, gc.b, 0.28f);
+                entry.img.color = new Color(gc.r, gc.g, gc.b, 0.24f);
             }
         }
 

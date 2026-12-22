@@ -82,6 +82,8 @@ namespace OurWorld.World
         private TacticalGrenadeType _utilityType;
         private float _utilityCooldown;
         private float _botStepAccum;
+        private float _preAimTimer;
+        private int _burstFiredInSeq;
 
         private bool _targetIsPlayer;
         private TacticalBot _targetBot;
@@ -174,6 +176,14 @@ namespace OurWorld.World
             bot._hasRetargeter = hum.GetComponentInChildren<MixamoPoseRetargeter>(true) != null;
             if (bot._gun != null)
             {
+                foreach (Renderer r in bot._gun.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r != null)
+                    {
+                        r.enabled = true;
+                        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    }
+                }
                 WeaponSpec baseSpec = LiveShootingRange.Weapons[(int)def.VisualBase];
                 hum.ActiveWeaponTransform = bot._gun.transform;
                 hum.ActiveWeaponGripOffset = baseSpec.GripLocalOffset;
@@ -197,15 +207,16 @@ namespace OurWorld.World
             bot.AttachTacticalOperatorGear(isBlue, armor, helmet);
 
             bot._moveSpeed = weapon == TacticalWeaponId.SniperAwp
-                ? Random.Range(3.1f, 3.5f)
-                : Random.Range(3.5f, 4.2f) * def.MoveSpeedMult;
+                ? Random.Range(3.25f, 3.65f)
+                : Random.Range(3.75f, 4.45f) * def.MoveSpeedMult;
             bot._magLeft = def.MagSize;
-            bot._sightTimer = Random.Range(0.02f, 0.16f);
-            bot._hasTacticalUtility = (rosterIndex == 1 || rosterIndex == 2 || rosterIndex == 4 || rosterIndex == 6);
+            bot._sightTimer = Random.Range(0.02f, 0.09f);
+            bot._hasTacticalUtility = (rosterIndex != 3);
             bot._utilityType = (team == TacticalTeam.Red && rosterIndex == 4)
                 ? TacticalGrenadeType.Smoke
-                : ((rosterIndex % 2 == 0) ? TacticalGrenadeType.Flash : TacticalGrenadeType.Smoke);
-            bot._utilityCooldown = Random.Range(4.5f, 8.5f);
+                : ((rosterIndex % 3 == 0) ? TacticalGrenadeType.He
+                    : ((rosterIndex % 3 == 1) ? TacticalGrenadeType.Flash : TacticalGrenadeType.Smoke));
+            bot._utilityCooldown = Random.Range(3.0f, 5.8f);
             bot.PickInitialRolePath();
             return bot;
         }
@@ -236,49 +247,39 @@ namespace OurWorld.World
         private void AttachTacticalOperatorGear(bool isBlue, bool hasArmor, bool hasHelmet)
         {
             if (_hum == null) return;
-            // High-contrast CS2 Operator Kevlar Rig & Tactical Headgear attached to Mixamo bones for instant mobile target readability!
+            // Sculpted Blender 5.3 CS2 Operator Ballistic Plate Carrier & FAST Helmet (exact 1:1 Mixamo fit, zero blocky cubes!)
             Color vestCol = isBlue ? new Color(0.09f, 0.22f, 0.38f) : new Color(0.24f, 0.13f, 0.11f);
             Color stripeCol = isBlue ? new Color(0.20f, 0.74f, 0.98f) : new Color(0.92f, 0.24f, 0.18f);
-            Material vestMat = TacticalArenaMap.TexMat("MAT_BotVest", vestCol, "fabric_linen", new Vector2(2f, 2f), 0.18f);
-            Material badgeMat = TacticalArenaMap.Mat(stripeCol, 0.35f, 0.1f);
 
             Animator anim = _hum.GetComponentInChildren<Animator>(true);
             Transform mixChest = (anim != null && anim.isHuman)
                 ? (anim.GetBoneTransform(HumanBodyBones.UpperChest) ?? anim.GetBoneTransform(HumanBodyBones.Chest))
                 : null;
             Transform chestParent = mixChest ?? _hum.SpinePivot ?? transform;
-            Vector3 chestLocal = mixChest != null ? new Vector3(0f, 0.05f, 0.015f) : new Vector3(0f, 0.18f, 0f);
+            float chestInv = 1f / Mathf.Max(0.005f, chestParent.lossyScale.y);
+            Vector3 chestLocal = (mixChest != null ? new Vector3(0f, 0.02f, 0.010f) : new Vector3(0f, 0.16f, 0f)) * chestInv;
 
-            GameObject vest = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Destroy(vest.GetComponent<Collider>());
-            vest.name = "CS2Gear_TacticalVest";
-            vest.transform.SetParent(chestParent, false);
-            vest.transform.localPosition = chestLocal;
-            vest.transform.localScale = new Vector3(0.36f, 0.34f, 0.24f);
-            Renderer vr = vest.GetComponent<Renderer>();
-            if (vr != null) { vr.sharedMaterial = vestMat; vr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
-
-            GameObject patch = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Destroy(patch.GetComponent<Collider>());
-            patch.name = "CS2Gear_TeamIdBand";
-            patch.transform.SetParent(vest.transform, false);
-            patch.transform.localPosition = new Vector3(0f, 0.24f, 0f);
-            patch.transform.localScale = new Vector3(1.03f, 0.16f, 1.04f);
-            Renderer pr = patch.GetComponent<Renderer>();
-            if (pr != null) { pr.sharedMaterial = badgeMat; pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            GameObject vestFbx = OurWorldModelLibrary.InstantiateModel("OW_TacticalVest", chestParent, chestLocal, Quaternion.identity, Vector3.one * (0.95f * chestInv), removeColliders: true);
+            if (vestFbx != null)
+            {
+                vestFbx.name = "CS2Gear_TacticalVest";
+                OurWorldModelLibrary.TintMaterialByKeyword(vestFbx, "GearFabric", vestCol);
+                OurWorldModelLibrary.TintMaterialByKeyword(vestFbx, "GearAccent", stripeCol);
+            }
 
             Transform mixHead = (anim != null && anim.isHuman) ? anim.GetBoneTransform(HumanBodyBones.Head) : null;
             Transform headParent = mixHead ?? _hum.HeadPivot;
             if (hasHelmet && headParent != null)
             {
-                GameObject helm = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                Destroy(helm.GetComponent<Collider>());
-                helm.name = "CS2Gear_TacticalHelmet";
-                helm.transform.SetParent(headParent, false);
-                helm.transform.localPosition = mixHead != null ? new Vector3(0f, 0.12f, -0.01f) : new Vector3(0f, 0.055f, -0.01f);
-                helm.transform.localScale = new Vector3(0.245f, 0.175f, 0.255f);
-                Renderer hr = helm.GetComponent<Renderer>();
-                if (hr != null) { hr.sharedMaterial = vestMat; hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+                float headInv = 1f / Mathf.Max(0.005f, headParent.lossyScale.y);
+                Vector3 headLocal = (mixHead != null ? new Vector3(0f, 0.105f, -0.004f) : new Vector3(0f, 0.048f, -0.004f)) * headInv;
+                GameObject helmFbx = OurWorldModelLibrary.InstantiateModel("OW_TacticalHelmet", headParent, headLocal, Quaternion.identity, Vector3.one * (0.93f * headInv), removeColliders: true);
+                if (helmFbx != null)
+                {
+                    helmFbx.name = "CS2Gear_TacticalHelmet";
+                    OurWorldModelLibrary.TintMaterialByKeyword(helmFbx, "GearFabric", vestCol);
+                    OurWorldModelLibrary.TintMaterialByKeyword(helmFbx, "GearAccent", stripeCol);
+                }
             }
         }
 
@@ -465,7 +466,8 @@ namespace OurWorld.World
             if (_state != AiState.Engage && _blindTimer <= 0f)
             {
                 _state = AiState.Engage;
-                _reaction = Random.Range(0.18f, 0.36f);
+                _reaction = Random.Range(0.10f, 0.22f);
+                _preAimTimer = 3.5f;
                 if (fromPlayer && _team == TacticalTeam.Red)
                 {
                     _targetIsPlayer = true;
@@ -478,6 +480,25 @@ namespace OurWorld.World
                 }
             }
             return false;
+        }
+
+        /// <summary>CS2 Trade-Frag awareness: when a nearby teammate is eliminated, immediately swing/pre-aim the killer!</summary>
+        public void OnTeammateKilledNearby(Vector3 killerWorldPos)
+        {
+            if (!Alive || _blindTimer > 0f || _match == null) return;
+            if (_state == AiState.PlantBomb || _state == AiState.DefuseBomb) return;
+            float dist = Vector3.Distance(transform.position, killerWorldPos);
+            if (dist > 28f) return;
+
+            _lastSeenWorld = killerWorldPos;
+            _preAimTimer = 4.2f;
+            _sightTimer = 0f; // Re-scan LOS on the very next frame!
+            if (_state == AiState.Advance)
+            {
+                _state = AiState.Search;
+                _searchTimer = 4.0f;
+                GoToLocal(_match.transform.InverseTransformPoint(killerWorldPos));
+            }
         }
 
         private void Die(bool headshot, TacticalBot attackerBot, bool fromPlayer, bool isExplosive)
@@ -523,6 +544,7 @@ namespace OurWorld.World
             if (_utilityCooldown > 0f) _utilityCooldown -= dt;
             if (_evadeCoverTimer > 0f) _evadeCoverTimer = Mathf.Max(0f, _evadeCoverTimer - dt);
             if (_flinchTimer > 0f) _flinchTimer = Mathf.Max(0f, _flinchTimer - dt);
+            if (_preAimTimer > 0f) _preAimTimer = Mathf.Max(0f, _preAimTimer - dt);
             _botRecoil = Mathf.MoveTowards(_botRecoil, 0f, dt * 6.5f);
             if (_actionTimer > 0f)
             {
@@ -566,7 +588,7 @@ namespace OurWorld.World
             _sightTimer -= dt;
             if (_sightTimer <= 0f)
             {
-                _sightTimer = 0.16f;
+                _sightTimer = 0.09f;
                 bool hadSightBefore = _hasSight;
                 AcquireBestVisibleHostile();
                 if (!hadSightBefore && _hasSight && _targetBot != null)
@@ -619,9 +641,13 @@ namespace OurWorld.World
                 if (_state != AiState.Engage)
                 {
                     _state = AiState.Engage;
-                    _reaction = _targetIsPlayer ? Random.Range(0.34f, 0.64f) : Random.Range(0.22f, 0.44f);
+                    bool preAimed = _preAimTimer > 0f;
+                    _reaction = _targetIsPlayer
+                        ? (preAimed ? Random.Range(0.12f, 0.22f) : Random.Range(0.18f, 0.34f))
+                        : (preAimed ? Random.Range(0.09f, 0.16f) : Random.Range(0.14f, 0.26f));
                     _burstLeft = 0;
-                    _peekTimer = Random.Range(0.70f, 1.15f);
+                    _burstFiredInSeq = 0;
+                    _peekTimer = Random.Range(0.55f, 0.95f);
                     _peekJiggleBack = false;
                 }
             }
@@ -778,16 +804,17 @@ namespace OurWorld.World
             _targetBot = null;
             _visibleHostileCount = 0;
 
-            float bestDist = 72f;
+            float bestScore = float.MaxValue;
 
             if (_team == TacticalTeam.Red && _match.PlayerAlive)
             {
                 if (HasLineOfSight(_match.PlayerChest, null, out float d))
                 {
                     _visibleHostileCount++;
-                    if (d < bestDist)
+                    float score = d - (_match.Health < 45f ? 5f : 0f);
+                    if (score < bestScore)
                     {
-                        bestDist = d;
+                        bestScore = score;
                         _hasSight = true;
                         _targetIsPlayer = true;
                     }
@@ -802,9 +829,12 @@ namespace OurWorld.World
                 if (HasLineOfSight(other.ChestWorld, other, out float d))
                 {
                     _visibleHostileCount++;
-                    if (d < bestDist)
+                    float score = d
+                        - (other.IsPlanting || other.IsDefusing ? 10f : 0f)
+                        - (other.Health < 45f ? 4.5f : 0f);
+                    if (score < bestScore)
                     {
-                        bestDist = d;
+                        bestScore = score;
                         _hasSight = true;
                         _targetIsPlayer = false;
                         _targetBot = other;
@@ -838,11 +868,28 @@ namespace OurWorld.World
                 }
             }
 
+            // Throw HE grenade at last-seen cover when target ducks behind a wall during Search!
+            if (_utilityType == TacticalGrenadeType.He && _state == AiState.Search && _searchTimer > 1.8f && _lastSeenWorld.sqrMagnitude > 0.5f)
+            {
+                float dLast = Vector3.Distance(transform.position, _lastSeenWorld);
+                if (dLast >= 7.5f && dLast <= 21f)
+                {
+                    _hasTacticalUtility = false;
+                    Vector3 aimDir = (_lastSeenWorld + Vector3.up * 0.8f - EyeWorld).normalized;
+                    Vector3 origin = EyeWorld + aimDir * 0.55f;
+                    Vector3 vel = aimDir * Mathf.Clamp(dLast * 0.94f, 9.5f, 16.5f) + Vector3.up * 3.8f;
+                    TacticalGrenadeProjectile.Throw(_match, TacticalGrenadeType.He, origin, vel, transform);
+                    if (_team == TacticalTeam.Blue)
+                        _match.AddRadioCallout(DisplayName, "Siper arkasına HE atıyorum!", "Fragging behind cover!");
+                    return;
+                }
+            }
+
             if (_hasSight && _state == AiState.Engage)
             {
                 Vector3 tgt = GetTargetChestWorld();
                 float d = Vector3.Distance(transform.position, tgt);
-                if (d >= 9.5f && d <= 22f && Random.value < 0.35f)
+                if (d >= 8.5f && d <= 23f && Random.value < 0.48f)
                 {
                     _hasTacticalUtility = false;
                     Vector3 aimDir = (tgt - EyeWorld).normalized;
@@ -853,13 +900,15 @@ namespace OurWorld.World
                     {
                         if (_utilityType == TacticalGrenadeType.Flash)
                             _match.AddRadioCallout(DisplayName, "Flash atıyorum!", "Throwing flashbang!");
+                        else if (_utilityType == TacticalGrenadeType.He)
+                            _match.AddRadioCallout(DisplayName, "El bombası gidiyor!", "Fire in the hole!");
                         else
                             _match.AddRadioCallout(DisplayName, "Sis atıyorum, ilerleyin!", "Smoking angle, push up!");
                     }
                 }
                 else
                 {
-                    _utilityCooldown = 2.5f;
+                    _utilityCooldown = 2.0f;
                 }
             }
         }
@@ -1011,7 +1060,18 @@ namespace OurWorld.World
                 }
             }
 
-            Pose(_moveSpeed, dir, false, Vector3.zero);
+            // Pre-aim toward recent contact while advancing/searching instead of running with gun lowered!
+            bool preAiming = _preAimTimer > 0f && _lastSeenWorld.sqrMagnitude > 0.5f;
+            if (preAiming)
+            {
+                Vector3 toThreat = _lastSeenWorld - transform.position;
+                toThreat.y = 0f;
+                if (toThreat.sqrMagnitude > 0.5f && toThreat.sqrMagnitude < 625f)
+                {
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(toThreat.normalized), 1f - Mathf.Exp(-10f * dt));
+                }
+            }
+            Pose(_moveSpeed, dir, preAiming, preAiming ? _lastSeenWorld + Vector3.up * 1.25f : Vector3.zero);
         }
 
         private void FacePoint(Vector3 worldPoint, float dt)
@@ -1051,7 +1111,12 @@ namespace OurWorld.World
 
             Vector3 prevPos = transform.position;
             bool evading = _evadeCoverTimer > 0f || _reloadTimer > 0f;
-            float strafeSpeedMax = (_engageCrouch && !evading) ? 0f : (evading ? 3.85f : (_peekJiggleBack ? 3.45f : 2.55f));
+            // CS2 Counter-Strafe Discipline: plant feet cleanly during active burst for crisp shots, jiggle-strafe between bursts!
+            bool counterStrafeStop = !evading && !_peekJiggleBack && _reaction <= 0f && _burstPause <= 0f && _burstLeft > 0
+                && _weapon != TacticalWeaponId.SmgMp7 && _weapon != TacticalWeaponId.Shotgun12G;
+            float strafeSpeedMax = ((_engageCrouch || counterStrafeStop) && !evading)
+                ? 0f
+                : (evading ? 4.05f : (_peekJiggleBack ? 3.65f : 2.75f));
             Vector3 toEnemy = targetChest - transform.position;
             toEnemy.y = 0f;
             float enemyDist = toEnemy.magnitude;
@@ -1124,13 +1189,14 @@ namespace OurWorld.World
 
             if (_burstLeft <= 0)
             {
+                _burstFiredInSeq = 0;
                 _burstLeft = _weapon switch
                 {
                     TacticalWeaponId.SniperAwp => 1,
                     TacticalWeaponId.Shotgun12G => 1,
-                    TacticalWeaponId.Pistol9mm => 2,
-                    TacticalWeaponId.SmgMp7 => 4,
-                    _ => 3
+                    TacticalWeaponId.Pistol9mm => 3,
+                    TacticalWeaponId.SmgMp7 => 5,
+                    _ => 4
                 };
             }
 
@@ -1138,13 +1204,16 @@ namespace OurWorld.World
             if (_shotTimer > 0f) return;
 
             TacticalWeaponDef def = TacticalWeaponCatalog.All[(int)_weapon];
-            _shotTimer = Mathf.Max(0.11f, def.FireInterval * 1.35f);
+            _shotTimer = Mathf.Max(0.085f, def.FireInterval * 1.12f);
             _magLeft--;
             _botRecoil = 1f;
             _burstLeft--;
+            _burstFiredInSeq++;
             if (_burstLeft <= 0)
             {
-                _burstPause = _weapon == TacticalWeaponId.SniperAwp ? Random.Range(1.1f, 1.5f) : Random.Range(0.45f, 0.85f);
+                _burstPause = _weapon == TacticalWeaponId.SniperAwp
+                    ? Random.Range(0.95f, 1.25f)
+                    : Random.Range(0.24f, 0.44f);
             }
 
             FireAtCurrentTarget(targetChest, def);
@@ -1190,32 +1259,38 @@ namespace OurWorld.World
             float dist = Vector3.Distance(muzzle, targetChest);
             float baseAcc = _weapon switch
             {
-                TacticalWeaponId.SniperAwp => 0.60f - dist * 0.005f,
-                TacticalWeaponId.Shotgun12G => 0.66f - dist * 0.022f,
-                TacticalWeaponId.SmgMp7 => 0.50f - dist * 0.011f,
-                _ => 0.52f - dist * 0.008f
+                TacticalWeaponId.SniperAwp => 0.74f - dist * 0.004f,
+                TacticalWeaponId.Shotgun12G => 0.76f - dist * 0.020f,
+                TacticalWeaponId.SmgMp7 => 0.58f - dist * 0.010f,
+                TacticalWeaponId.CarbineM4S => 0.64f - dist * 0.006f,
+                TacticalWeaponId.RifleAk => 0.61f - dist * 0.007f,
+                _ => 0.58f - dist * 0.008f
             };
-            if (_targetIsPlayer && _match.PlayerMoving) baseAcc *= 0.72f;
-            if (_targetIsPlayer) baseAcc *= 0.82f;
-            float hitChance = Mathf.Clamp(baseAcc, 0.07f, 0.58f);
+            // First-shot accuracy bonus when counter-strafed; mild recoil spread on later shots in burst
+            if (_burstFiredInSeq <= 1) baseAcc += 0.06f;
+            else baseAcc -= (_burstFiredInSeq - 1) * 0.035f;
+            if (_targetIsPlayer && _match.PlayerMoving) baseAcc *= 0.84f;
+            if (_targetIsPlayer) baseAcc *= 0.90f;
+            float hitChance = Mathf.Clamp(baseAcc, 0.14f, 0.72f);
             bool hit = Random.value < hitChance;
 
             Vector3 end = hit
                 ? targetChest
-                : targetChest + Random.insideUnitSphere * 1.3f + (targetChest - muzzle).normalized * 5f;
+                : targetChest + Random.insideUnitSphere * 0.95f + (targetChest - muzzle).normalized * 4f;
             _match.SpawnTracerLine(muzzle, end, _team == TacticalTeam.Blue);
 
             if (!hit) return;
 
             float dmg = _weapon switch
             {
-                TacticalWeaponId.SniperAwp => _targetIsPlayer ? 46f : 68f,
-                TacticalWeaponId.Shotgun12G => Mathf.Lerp(32f, 10f, Mathf.Clamp01(dist / 22f)),
-                TacticalWeaponId.SmgMp7 => _targetIsPlayer ? 11f : 16f,
-                TacticalWeaponId.RifleAk => _targetIsPlayer ? 16f : 23f,
-                _ => _targetIsPlayer ? 13f : 20f
+                TacticalWeaponId.SniperAwp => _targetIsPlayer ? 58f : 82f,
+                TacticalWeaponId.Shotgun12G => Mathf.Lerp(38f, 12f, Mathf.Clamp01(dist / 22f)),
+                TacticalWeaponId.SmgMp7 => _targetIsPlayer ? 14f : 19f,
+                TacticalWeaponId.RifleAk => _targetIsPlayer ? 20f : 27f,
+                TacticalWeaponId.CarbineM4S => _targetIsPlayer ? 17f : 23f,
+                _ => _targetIsPlayer ? 15f : 21f
             };
-            bool head = Random.value < (_targetIsPlayer ? 0.10f : 0.16f);
+            bool head = Random.value < (_targetIsPlayer ? 0.14f : 0.22f);
 
             if (_targetIsPlayer)
             {

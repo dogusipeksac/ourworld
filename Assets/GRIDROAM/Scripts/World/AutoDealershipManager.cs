@@ -333,8 +333,10 @@ namespace OurWorld.World
             SaveData d = sm.Data;
             int value = GetTradeInValue(d.activeOwnedVehicleId);
             if (value <= 0) return 0;
-            d.ownedVehicleIds.Remove(d.activeOwnedVehicleId);
+            string sold = d.activeOwnedVehicleId;
+            d.ownedVehicleIds.Remove(sold);
             HandleCarAction(Catalog[0], LocalizationService.IsEnglish);
+            OurWorld.Automotive.VehicleGarage.Forget(d, sold);
             sm.AddMoney(value);
             sm.Save();
             return value;
@@ -965,6 +967,16 @@ namespace OurWorld.World
             if (_testDriveBuyLabel != null) _testDriveBuyLabel.text = en ? $"BUY · {_testCar.Price} ₺" : $"AL · {_testCar.Price} ₺";
         }
 
+        private static void ApplyLook(SaveData d, int paint, int rim, int headlight, bool spoiler, bool rack, bool sport)
+        {
+            d.carPaintIndex = paint; d.carRimIndex = rim; d.carHeadlightMode = headlight;
+            d.carHasSpoiler = spoiler; d.carHasRoofRack = rack; d.carHasSportSuspension = sport;
+        }
+
+        private static void SayGarageFull(bool en) => PlayerModeController.Instance?.RaiseStatusMessage(en
+            ? "Your garage is full. Buy another space or sell a car in the garage menu (No:73)."
+            : "Garajın dolu. No:73 garaj menüsünden yeni yer al ya da bir araç sat.");
+
         private void BuyCurrentTestDriveCar()
         {
             if (!_inTestDrive || _testCar == null) return;
@@ -972,6 +984,7 @@ namespace OurWorld.World
             bool en = LocalizationService.IsEnglish;
             if (sm == null || sm.Data == null) return;
             if (sm.Data.ownedVehicleIds.Contains(_testCar.Id)) return;
+            if (!OurWorld.Automotive.VehicleGarage.HasRoom(sm.Data)) { SayGarageFull(en); return; }
             if (!sm.TrySpend(_testCar.Price))
             {
                 PlayerModeController.Instance?.RaiseStatusMessage(en
@@ -980,7 +993,14 @@ namespace OurWorld.World
                 return;
             }
             if (!sm.Data.ownedVehicleIds.Contains(_testCar.Id)) { RecordPurchase(sm.Data, _testCar.Id); sm.Data.ownedVehicleIds.Add(_testCar.Id); }
-            sm.Data.activeOwnedVehicleId = _testCar.Id;
+            // The test drive borrowed the shared look fields: put the old car's own look back before storing it.
+            SaveData bought = sm.Data;
+            ApplyLook(bought, _origPaint, _origRim, _origHeadlight, _origSpoiler, _origRoofRack, _origSportSusp);
+            OurWorld.Automotive.VehicleGarage.StoreActive(bought);
+            ApplyLook(bought, _testCar.PaintIndex, _testCar.RimIndex, _testCar.HeadlightMode, _testCar.HasSpoiler, _testCar.HasRoofRack, _testCar.SportSuspension);
+            bought.activeOwnedVehicleId = _testCar.Id;
+            OurWorld.Automotive.VehicleGarage.Ensure(bought);
+            PlayerModeController.Instance?.PlayerSedan?.ApplyTuningFromSave(bought);
             sm.Save();
             NeighborhoodReputation.AddReputation(45);
             GameFeelAudio.PlayCoinChime();
@@ -1060,6 +1080,7 @@ namespace OurWorld.World
             bool owned = car.Price == 0 || d.ownedVehicleIds.Contains(car.Id);
             if (!owned)
             {
+                if (!OurWorld.Automotive.VehicleGarage.HasRoom(d)) { GameFeelAudio.PlayUiClick(); SayGarageFull(en); return; }
                 if (!sm.TrySpend(car.Price))
                 {
                     GameFeelAudio.PlayUiClick();
@@ -1080,6 +1101,7 @@ namespace OurWorld.World
 
             // Apply chosen dealership car spec permanently as the player's personal ride!
             TrackMileage(d);
+            OurWorld.Automotive.VehicleGarage.StoreActive(d);
             d.activeOwnedVehicleId = car.Id;
             d.carPaintIndex = car.PaintIndex;
             d.carRimIndex = car.RimIndex;
@@ -1088,6 +1110,7 @@ namespace OurWorld.World
             d.carHasRoofRack = car.HasRoofRack;
             d.carHasSportSuspension = car.SportSuspension;
             d.missionSedanFuel = 1.0f;
+            OurWorld.Automotive.VehicleGarage.Ensure(d);
             sm.Save();
 
             SedanVehicleController carCtrl = PlayerModeController.Instance != null ? PlayerModeController.Instance.PlayerSedan : null;

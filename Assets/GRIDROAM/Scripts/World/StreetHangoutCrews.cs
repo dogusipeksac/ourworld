@@ -134,18 +134,20 @@ namespace OurWorld.World
         {
             "Akşama halı saha var mı beyler?",
             "Çaylar geldi, oturup muhabbet edelim.",
-            "Mahallede işler nasıl gidiyor?",
+            "Bu köşe bizden sorulur, yabancıya dikkat.",
             "Yeni araba geçmiş buradan, sesi fena!",
-            "Bugün hava tam takılmalık."
+            "Hayırdır birader, buralarda yeni misin?",
+            "Mahallede işler nasıl gidiyor?"
         };
 
         private static readonly string[] IdleBanterEn =
         {
             "Anyone down for football tonight?",
             "Grab some tea and chill here.",
-            "What's the word around the block?",
+            "This corner's ours — watch who walks by.",
             "Did you hear that exhaust pass by?",
-            "Great weather to hang out."
+            "Hey, you new around this block?",
+            "What's the word around the neighborhood?"
         };
 
         private static readonly string[] AggroLinesTr =
@@ -279,15 +281,23 @@ namespace OurWorld.World
                 Vector3 candidate = center + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
                 candidate = SnapToWalkableGround(candidate, center.y);
 
-                Color jacket = Color.Lerp(def.JacketColor, Color.black, (k % 2) * 0.16f);
+                // Natural everyday varied street clothing (no color-coded arcade uniforms!)
+                Color[] naturalPalette =
+                {
+                    new Color(0.18f, 0.19f, 0.22f),
+                    new Color(0.24f, 0.22f, 0.19f),
+                    new Color(0.16f, 0.22f, 0.28f),
+                    new Color(0.22f, 0.24f, 0.20f)
+                };
+                Color jacket = Color.Lerp(naturalPalette[(crew.Index + k) % naturalPalette.Length], def.JacketColor, 0.15f);
                 Color pants = new Color(0.10f, 0.11f, 0.14f);
                 Color hair = RealisticCharacterFactory.DiverseHairPalette[(crew.Index + k) % RealisticCharacterFactory.DiverseHairPalette.Length];
                 Color skin = RealisticCharacterFactory.DiverseSkinPalette[(crew.Index * 2 + k) % RealisticCharacterFactory.DiverseSkinPalette.Length];
 
                 ProceduralHumanoid hum = RealisticCharacterFactory.BuildCharacter(
                     transform, CharacterArchetype.CasualMale, template, jacket, pants, hair, skin,
-                    height: 1.74f + (k % 3) * 0.03f,
-                    leatherCoat: k == 0,
+                    height: 1.75f + (k % 3) * 0.02f,
+                    leatherCoat: false,
                     goldAccents: false);
                 if (hum == null) hum = ProceduralHumanoid.CloneVisible(template, transform);
                 string memberName = MemberNames[(crew.Index * 3 + k) % MemberNames.Length];
@@ -598,20 +608,21 @@ namespace OurWorld.World
                     }
                 }
 
-                // Periodic casual street banter when player walks nearby
-                if (!crew.Hostile && crewDistSq < 18f * 18f)
+                // Organic street crew conversation when player approaches within 16m
+                if (!crew.Hostile && crewDistSq < 16f * 16f)
                 {
                     crew.BanterTimer -= dt;
                     if (crew.BanterTimer <= 0f)
                     {
-                        crew.BanterTimer = Random.Range(6.5f, 11.0f);
+                        crew.BanterTimer = Random.Range(4.2f, 7.5f);
                         CrewMember speaker = crew.Members[Random.Range(0, crew.Members.Count)];
                         if (speaker != null && speaker.Root != null && !speaker.Defeated)
                         {
                             string line = IsEn
                                 ? IdleBanterEn[Random.Range(0, IdleBanterEn.Length)]
                                 : IdleBanterTr[Random.Range(0, IdleBanterTr.Length)];
-                            NpcSpeechBubbleManager.Say(speaker.Root.transform, speaker.Name, line, 2.8f, NpcBubbleMood.Friendly, 1.85f);
+                            speaker.Humanoid?.SetTalking(true, 2.4f);
+                            NpcSpeechBubbleManager.Say(speaker.Root.transform, speaker.Name, line, 3.0f, NpcBubbleMood.Friendly, 1.88f);
                         }
                     }
                 }

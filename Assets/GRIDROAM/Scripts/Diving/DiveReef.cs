@@ -1,0 +1,435 @@
+using System.Collections.Generic;
+using OurWorld.Core;
+using OurWorld.World;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Random = System.Random;
+
+namespace OurWorld.Diving
+{
+    /// <summary>
+    /// The deep dive site off the east pier: a coral shelf, a drop-off and a sand plain with a wooden wreck.
+    /// The ocean builder leaves a hole in its flat sea bed for it and asks <see cref="FloorAt"/> for the depth.
+    /// </summary>
+    public sealed class DiveReef : MonoBehaviour
+    {
+        public static DiveReef Instance { get; private set; }
+        public const float X0 = 606f, X1 = 872f, Z0 = -85f, Z1 = 85f;
+        private const float Skirt = 26f, Cell = 2f, EdgeY = IslandDesertedOceanBuilder.OceanFloorY, SurfaceY = IslandDesertedOceanBuilder.OceanSurfaceY;
+        public static readonly Vector3 WreckAt = new Vector3(742f, 0f, 22f);
+        /// <summary>xyz base centre, w radius of sea stacks; the ocean builder fills it in.</summary>
+        public static readonly List<Vector4> SeaStacks = new List<Vector4>();
+
+        /// <summary>End of the east pier, the easiest way into the water.</summary>
+        public static Vector3 PierEntry
+        {
+            get { Vector2 c = IslandDesertedOceanBuilder.CoastPointAtAngle(0f, 10f); return new Vector3(c.x + 5f, .6f, c.y); }
+        }
+
+        public enum ItemKind { Pearl, Amphora, Chest }
+        public sealed class Item { public int Id; public ItemKind Kind; public Transform Tr; public bool Taken; public Transform Lid; }
+        public readonly List<Item> Items = new List<Item>();
+
+        private readonly List<(Renderer r, Vector3 c)> _chunks = new List<(Renderer, Vector3)>();
+        private readonly List<Object> _owned = new List<Object>();
+        private Material _mat, _creature;
+        private float _cull;
+        private int _day = -2;
+
+        public static bool Contains(float x, float z) => x > X0 && x < X1 && z > Z0 && z < Z1;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() { Instance = null; SeaStacks.Clear(); }
+
+        /// <summary>World height of the sea bed at a point of the site (the flat bed outside it).</summary>
+        public static float FloorAt(float x, float z)
+        {
+            if (!Contains(x, z)) return EdgeY;
+            float u = x - X0;
+            // The drop-off line wanders so the wall has bays and noses.
+            float wall = 47f + Mathf.Sin(z * .055f) * 9f + Mathf.Sin(z * .13f + 1.3f) * 4f;
+            float shelf = Mathf.Lerp(-4.2f, -8.6f, Mathf.SmoothStep(0f, 1f, u / wall));
+            float plain = Mathf.Lerp(-17.5f, -27.5f, Mathf.SmoothStep(0f, 1f, (u - wall) / 120f));
+            float y = Mathf.Lerp(shelf, plain, Mathf.SmoothStep(0f, 1f, (u - wall) / 13f));
+            float rough = Mathf.Lerp(1f, .35f, Mathf.InverseLerp(wall + 8f, wall + 30f, u));
+            y += (Mathf.PerlinNoise(x * .06f + 11f, z * .06f + 4f) - .5f) * 4.6f * rough + (Mathf.PerlinNoise(x * .19f, z * .19f + 9f) - .5f) * 1.9f * rough;
+            // Sea mounts out on the plain.
+            y += 9f * Mathf.Exp(-((x - 792f) * (x - 792f) + (z + 38f) * (z + 38f)) / 190f) + 6f * Mathf.Exp(-((x - 700f) * (x - 700f) + (z + 52f) * (z + 52f)) / 90f);
+            float edge = Mathf.Min(Mathf.Min(u / 10f, (X1 - x) / 24f), Mathf.Min((z - Z0) / 24f, (Z1 - z) / 24f));
+            return Mathf.Lerp(EdgeY, Mathf.Min(y, EdgeY - .3f), Mathf.SmoothStep(0f, 1f, edge));
+        }
+
+        private static Vector3 Normal(float x, float z)
+        {
+            const float e = .7f;
+            return new Vector3(FloorAt(x - e, z) - FloorAt(x + e, z), 2f * e, FloorAt(x, z - e) - FloorAt(x, z + e)).normalized;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Bootstrap()
+        {
+            if (Instance != null || FindAnyObjectByType<OurWorld.Player.PlayerModeController>() == null) return;
+            new GameObject("OurWorld_DiveReef").AddComponent<DiveReef>();
+        }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            Instance = this;
+        }
+
+        private void Start()
+        {
+            _mat = new Material(Resources.Load<Shader>("Diving/DiveScenery")) { name = "DiveScenery" };
+            _creature = new Material(Resources.Load<Shader>("Diving/DiveCreature")) { name = "DiveItems" };
+            _owned.Add(_mat); _owned.Add(_creature);
+            Shader.SetGlobalFloat("_DiveSurfaceY", SurfaceY);
+            BuildFloor();
+            BuildLife(new Random(1907));
+            BuildWreck();
+            BuildItems(new Random(77));
+            foreach (Vector4 s in SeaStacks)
+            {
+                if (!Contains(s.x, s.z)) continue;
+                var go = new GameObject("SeaStackCollider");
+                go.transform.SetParent(transform, false);
+                go.transform.position = new Vector3(s.x, -10f, s.z);
+                var cap = go.AddComponent<CapsuleCollider>();
+                cap.radius = s.w * .82f; cap.height = 60f;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            foreach (Object o in _owned) if (o != null) Destroy(o);
+            if (Instance == this) Instance = null;
+        }
+
+        private MeshRenderer Commit(string name, DiveMesh mesh, bool solid)
+        {
+            if (mesh.Count == 0) return null;
+            Mesh m = mesh.Build(name);
+            _owned.Add(m);
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = _mat;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            if (solid) go.AddComponent<MeshCollider>().sharedMesh = m;
+            _chunks.Add((r, m.bounds.center));
+            r.enabled = false;
+            return r;
+        }
+
+        private void BuildFloor()
+        {
+            Color sand = new Color(.60f, .54f, .43f), deepSand = new Color(.60f, .57f, .49f), rock = new Color(.42f, .40f, .36f), algae = new Color(.36f, .42f, .22f), pink = new Color(.62f, .38f, .40f);
+            const float chunk = 50f;
+            for (float cx = X0 - Skirt; cx < X1 + Skirt - .1f; cx += chunk)
+                for (float cz = Z0 - Skirt; cz < Z1 + Skirt - .1f; cz += chunk)
+                {
+                    int nx = Mathf.RoundToInt((Mathf.Min(cx + chunk, X1 + Skirt) - cx) / Cell), nz = Mathf.RoundToInt((Mathf.Min(cz + chunk, Z1 + Skirt) - cz) / Cell);
+                    var m = new DiveMesh();
+                    for (int i = 0; i <= nx; i++)
+                        for (int j = 0; j <= nz; j++)
+                        {
+                            float x = cx + i * Cell, z = cz + j * Cell, y = FloorAt(x, z);
+                            float steep = 1f - Normal(x, z).y;
+                            float patch = Mathf.PerlinNoise(x * .11f + 5f, z * .11f);
+                            Color c = Color.Lerp(sand, deepSand, Mathf.InverseLerp(-6f, -24f, y));
+                            float stone = Mathf.Clamp01(steep * 5f - .25f) + (x - X0 < 62f ? Mathf.Clamp01((patch - .52f) * 5f) : 0f);
+                            c = Color.Lerp(c, Color.Lerp(Color.Lerp(rock, algae, Mathf.PerlinNoise(x * .3f, z * .3f)), pink, Mathf.Clamp01((patch - .62f) * 4f)), Mathf.Clamp01(stone));
+                            // The skirt lies just above the ocean builder's flat bed.
+                            m.V(new Vector3(x, Contains(x, z) ? y : EdgeY + .05f, z), c);
+                        }
+                    for (int i = 0; i < nx; i++)
+                        for (int j = 0; j < nz; j++) { int a = i * (nz + 1) + j; m.Q(a, a + 1, a + nz + 2, a + nz + 1); }
+                    Commit("ReefFloor", m, true);
+                }
+        }
+
+        // --- Coral, sponge, rock and seagrass ---------------------------------------
+
+        private static float R(Random r, float a, float b) => a + (b - a) * (float)r.NextDouble();
+
+        private void BuildLife(Random r)
+        {
+            const float chunk = 45f;
+            var soft = new Dictionary<Vector2Int, DiveMesh>();
+            var hard = new Dictionary<Vector2Int, DiveMesh>();
+            DiveMesh For(Dictionary<Vector2Int, DiveMesh> set, float x, float z)
+            {
+                var k = new Vector2Int(Mathf.FloorToInt((x - X0) / chunk), Mathf.FloorToInt((z - Z0) / chunk));
+                if (!set.TryGetValue(k, out DiveMesh m)) set[k] = m = new DiveMesh();
+                return m;
+            }
+            Matrix4x4 Place(float x, float z, float scale, float lean, float sink = .05f)
+            {
+                Quaternion up = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, Normal(x, z)), lean);
+                return Matrix4x4.TRS(new Vector3(x, FloorAt(x, z) - sink, z), up * Quaternion.Euler(0f, R(r, 0f, 360f), 0f), Vector3.one * scale);
+            }
+            for (int i = 0; i < 190; i++)
+            {
+                float x = R(r, X0 + 4f, X1 - 6f), z = R(r, Z0 + 5f, Z1 - 5f);
+                bool shelf = x < X0 + 66f;
+                if (!shelf && r.NextDouble() < .6) continue;
+                if ((new Vector2(x, z) - new Vector2(WreckAt.x, WreckAt.z)).sqrMagnitude < 180f) continue;
+                DiveMesh m = For(hard, x, z);
+                m.At = Place(x, z, 1f, .4f, .3f);
+                float s = Mathf.Pow((float)r.NextDouble(), 2f) * 2.1f + .5f;
+                Color low = new Color(.30f, .29f, .27f), top = Color.Lerp(new Color(.50f, .47f, .40f), new Color(.66f, .42f, .42f), (float)r.NextDouble());
+                m.Blob(new Vector3(0f, s * .3f, 0f), new Vector3(s * R(r, .9f, 1.5f), s * R(r, .6f, 1.05f), s * R(r, .8f, 1.3f)), top, low, .34f, i + 3);
+            }
+            Color[] corals = { new Color(.95f, .42f, .30f), new Color(.93f, .62f, .22f), new Color(.82f, .32f, .55f), new Color(.56f, .36f, .74f), new Color(.92f, .84f, .52f), new Color(.36f, .66f, .60f) };
+            for (int i = 0; i < 980; i++)
+            {
+                float x = R(r, X0 + 6f, X0 + 84f), z = R(r, Z0 + 8f, Z1 - 8f);
+                if (i % 9 == 0) { x = 792f + R(r, -15f, 15f); z = -38f + R(r, -15f, 15f); }
+                float garden = Mathf.PerlinNoise(x * .09f + 31f, z * .09f + 7f);
+                if (garden < .37f) continue;
+                DiveMesh m = For(soft, x, z);
+                Color c = corals[r.Next(corals.Length)] * R(r, .8f, 1.05f), tip = Color.Lerp(c, Color.white, .45f);
+                m.Phase = R(r, 0f, 6f);
+                m.At = Place(x, z, R(r, .8f, 2.2f), .75f);
+                switch (r.Next(5))
+                {
+                    case 0: Staghorn(m, r, c, tip); break;
+                    case 1: m.Blob(new Vector3(0f, .16f, 0f), new Vector3(.42f, .32f, .4f), tip * .92f, c * .7f, .16f, i, 6, 11); break;
+                    case 2: Fan(m, r, c, tip); break;
+                    case 3: for (int k = 0; k < 4; k++)                  // tube sponges
+                        {
+                            Vector3 b = new Vector3(R(r, -.16f, .16f), 0f, R(r, -.16f, .16f)); float h = R(r, .35f, .85f), w = R(r, .06f, .1f);
+                            Matrix4x4 keep = m.At; m.At *= Matrix4x4.Translate(b);
+                            m.Lathe(new[] { new Vector2(w * .7f, 0f), new Vector2(w, h * .5f), new Vector2(w * 1.15f, h), new Vector2(w * .7f, h), new Vector2(w * .55f, h * .4f) }, c, 8, tip); m.At = keep;
+                        }
+                        break;
+                    default: for (int k = 0; k < 11; k++)                // anemone
+                        {
+                            float a = k * .571f * Mathf.PI, q = .05f + .012f * k; Vector3 b = new Vector3(Mathf.Cos(a) * q, 0f, Mathf.Sin(a) * q);
+                            m.Branch(new[] { b, b * 1.7f + Vector3.up * .14f, b * 2.6f + Vector3.up * .27f }, .02f, .014f, c * .8f, tip, 4, .06f);
+                        }
+                        break;
+                }
+            }
+            // Posidonia meadows on the shelf and in patches of the shallow slope.
+            for (int i = 0; i < 4400; i++)
+            {
+                float x = R(r, X0 - 8f, X0 + 60f), z = R(r, Z0 - 10f, Z1 + 10f);
+                if (i % 7 == 0) x = R(r, X0 + 60f, X1 - 10f);
+                if (Mathf.PerlinNoise(x * .075f + 71f, z * .075f + 23f) < .52f) continue;
+                DiveMesh m = For(soft, x, z);
+                m.Phase = x * .4f + z * .3f;
+                m.At = Place(x, z, R(r, .75f, 1.6f), .2f);
+                for (int k = 0; k < 6; k++)
+                {
+                    float a = R(r, 0f, 6.28f), h = R(r, .45f, .95f), w = .024f; Vector3 b = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * R(r, .02f, .2f), lean = new Vector3(Mathf.Sin(a) * .16f, 0f, Mathf.Cos(a) * .16f), side = new Vector3(Mathf.Cos(a * 2f), 0f, Mathf.Sin(a * 2f)) * w;
+                    Color g0 = new Color(.20f, .32f, .13f), g1 = Color.Lerp(new Color(.42f, .62f, .24f), new Color(.64f, .66f, .30f), (float)r.NextDouble());
+                    int p0 = m.V(b - side, g0), p1 = m.V(b + side, g0), p2 = m.V(b + lean * .5f + Vector3.up * h * .55f + side, g1, .07f), p3 = m.V(b + lean * .5f + Vector3.up * h * .55f - side, g1, .07f), p4 = m.V(b + lean + Vector3.up * h, g1, .2f);
+                    m.Q(p0, p1, p2, p3); m.T(p3, p2, p4);
+                }
+            }
+            foreach (DiveMesh m in hard.Values) Commit("ReefRocks", m, true);
+            foreach (DiveMesh m in soft.Values) Commit("ReefGarden", m, false);
+        }
+
+        private static void Staghorn(DiveMesh m, Random r, Color c, Color tip)
+        {
+            for (int k = 0; k < 6; k++)
+            {
+                float a = k * 1.05f + R(r, -.3f, .3f); Vector3 d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                Vector3 p1 = d * .13f + Vector3.up * R(r, .16f, .26f), p2 = d * R(r, .24f, .36f) + Vector3.up * R(r, .42f, .62f);
+                m.Branch(new[] { Vector3.zero, p1, p2 }, .045f, .016f, c * .75f, tip, 5);
+                Vector3 e = Quaternion.Euler(0f, R(r, 35f, 75f), 0f) * d;
+                m.Branch(new[] { p1, p1 + e * .1f + Vector3.up * .09f, p1 + e * .16f + Vector3.up * .22f }, .028f, .013f, c, tip, 4);
+            }
+        }
+
+        private static void Fan(DiveMesh m, Random r, Color c, Color tip)
+        {
+            // Gorgonian: flat, repeatedly forked, across the current.
+            void Fork(Vector3 at, float angle, float len, float w, int left)
+            {
+                Vector3 end = at + new Vector3(Mathf.Sin(angle), Mathf.Cos(angle), R(r, -.05f, .05f)) * len;
+                m.Branch(new[] { at, (at + end) * .5f + new Vector3(0f, 0f, .012f), end }, w, w * .7f, Color.Lerp(tip, c, left / 4f), Color.Lerp(tip, c, (left - 1) / 4f), 4, left <= 2 ? .05f : .015f);
+                if (left <= 1) return;
+                Fork(end, angle - R(r, .24f, .5f), len * .78f, w * .66f, left - 1);
+                Fork(end, angle + R(r, .24f, .5f), len * .78f, w * .66f, left - 1);
+            }
+            Fork(Vector3.zero, 0f, .24f, .026f, 5);
+        }
+
+        // --- Wreck ---------------------------------------------------------------
+
+        private static Vector3 HullPoint(float s, float girth)
+        {
+            // s: -1 stern .. 1 bow, girth: 0 keel .. 1 gunwale (positive x side)
+            float beam = 2.9f * Mathf.Pow(Mathf.Clamp01(1f - Mathf.Pow(Mathf.Abs(s + .08f), 2.6f)), .62f);
+            float sheer = 2.5f + 1.1f * s * s;
+            float a = girth * Mathf.PI * .5f;
+            return new Vector3(Mathf.Pow(Mathf.Sin(a), .72f) * beam, (1f - Mathf.Cos(a)) * sheer + .35f * s * s * s * s, s * 10f);
+        }
+
+        private void BuildWreck()
+        {
+            var m = new DiveMesh();
+            float y = FloorAt(WreckAt.x, WreckAt.z);
+            m.At = Matrix4x4.TRS(new Vector3(WreckAt.x, y - .75f, WreckAt.z), Quaternion.Euler(4f, 34f, 19f), Vector3.one);
+            Color wood = new Color(.58f, .43f, .28f), old = new Color(.44f, .46f, .30f), rib = new Color(.42f, .32f, .22f);
+            var r = new Random(5);
+            const int stations = 22, strakes = 9;
+            foreach (float side in new[] { -1f, 1f })
+                for (int i = 0; i < stations; i++)
+                    for (int j = 0; j < strakes; j++)
+                    {
+                        // The starboard side amidships is stove in; loose planks are missing elsewhere.
+                        if (side > 0f && i > 7 && i < 13 && j > 2 + Mathf.Abs(i - 10)) continue;
+                        if (j > 4 && r.NextDouble() < .13) continue;
+                        float s0 = Mathf.Lerp(-1f, 1f, i / (float)stations), s1 = Mathf.Lerp(-1f, 1f, (i + 1) / (float)stations), g0 = j / (float)strakes + .006f, g1 = (j + 1) / (float)strakes - .012f;
+                        Vector3 F(float s, float g, float inset) { Vector3 p = HullPoint(s, g); p.x = Mathf.Max(0f, p.x - inset); p.x *= side; p.y += inset * .4f; return p; }
+                        Color c = Color.Lerp(wood, old, Mathf.PerlinNoise(i * .4f, j * .5f + side)) * R(r, .8f, 1.12f);
+                        int a = m.V(F(s0, g0, 0), c), b = m.V(F(s1, g0, 0), c), d = m.V(F(s1, g1, 0), c), e = m.V(F(s0, g1, 0), c);
+                        m.Q(a, b, d, e);
+                        int a2 = m.V(F(s0, g0, .09f), c * .7f), b2 = m.V(F(s1, g0, .09f), c * .7f), d2 = m.V(F(s1, g1, .09f), c * .7f), e2 = m.V(F(s0, g1, .09f), c * .7f);
+                        m.Q(a2, e2, d2, b2); m.Q(e, d, d2, e2);
+                    }
+            for (int i = 1; i < 13; i++)
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    var path = new Vector3[6];
+                    for (int k = 0; k < 6; k++) { path[k] = HullPoint(Mathf.Lerp(-.88f, .86f, i / 13f), k / 5f * (side > 0f && i > 4 && i < 8 ? .7f : 1.04f)); path[k].x = Mathf.Max(0f, path[k].x - .14f) * side; path[k].y += .05f; }
+                    m.Branch(path, .11f, .07f, rib, old, 5);
+                }
+            m.Branch(new[] { new Vector3(0, .1f, -9.6f), new Vector3(0, .02f, 0f), new Vector3(0, .1f, 8.6f), new Vector3(0, 1.6f, 10.6f), new Vector3(0, 4.4f, 11.4f) }, .2f, .16f, rib, wood, 6);
+            for (int i = 0; i < 9; i++) if (i != 4 && i != 5) m.Box(new Vector3(R(r, -.2f, .2f), 2.05f, -8.2f + i * .62f), new Vector3(3.9f - Mathf.Abs(i - 5) * .12f, .07f, .5f), Color.Lerp(wood, old, (float)r.NextDouble()));
+            m.Branch(new[] { new Vector3(.3f, .4f, 1f), new Vector3(3.4f, 3.1f, 2.2f), new Vector3(8.6f, 2.4f, 3.8f) }, .19f, .09f, wood, old, 7);   // fallen mast
+            m.Branch(new[] { new Vector3(4.1f, 2.4f, .2f), new Vector3(5.2f, 2.95f, 3f), new Vector3(6.1f, 2.6f, 5.4f) }, .08f, .05f, wood, old, 5);
+            Commit("Wreck", m, true);
+
+            var cargo = new DiveMesh();
+            for (int i = 0; i < 34; i++)
+            {
+                float a = R(r, 0f, 6.28f), d = Mathf.Sqrt((float)r.NextDouble()) * 6.5f; float x = WreckAt.x + 4.5f + Mathf.Cos(a) * d, z = WreckAt.z - 3f + Mathf.Sin(a) * d;
+                cargo.At = Matrix4x4.TRS(new Vector3(x, FloorAt(x, z) + .1f, z), Quaternion.Euler(R(r, 62f, 100f), R(r, 0f, 360f), 0f), Vector3.one * R(r, .8f, 1.1f));
+                Amphora(cargo, Color.Lerp(new Color(.62f, .38f, .24f), new Color(.45f, .46f, .33f), (float)r.NextDouble()));
+            }
+            Commit("WreckCargo", cargo, false);
+        }
+
+        private static void Amphora(DiveMesh m, Color c)
+        {
+            m.Lathe(new[] { new Vector2(.02f, -.45f), new Vector2(.07f, -.36f), new Vector2(.17f, -.1f), new Vector2(.19f, .1f), new Vector2(.13f, .27f), new Vector2(.055f, .34f), new Vector2(.05f, .47f), new Vector2(.075f, .5f), new Vector2(.03f, .48f) }, c * .85f, 10, c);
+            foreach (float s in new[] { -1f, 1f }) m.Branch(new[] { new Vector3(s * .05f, .45f, 0f), new Vector3(s * .16f, .42f, 0f), new Vector3(s * .15f, .24f, 0f) }, .017f, .017f, c, c, 5);
+        }
+
+        // --- Things to find --------------------------------------------------------
+
+        private Transform ItemPart(string name, Transform parent, DiveMesh mesh)
+        {
+            Mesh m = mesh.Build(name); _owned.Add(m);
+            var go = new GameObject(name); go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = _creature; r.shadowCastingMode = ShadowCastingMode.Off;
+            return go.transform;
+        }
+
+        public Item CreateItem(ItemKind kind, int id, Vector3 pos, float yaw)
+        {
+            var root = new GameObject("DiveItem_" + kind + id).transform;
+            root.SetParent(transform, false);
+            root.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+            var item = new Item { Id = id, Kind = kind, Tr = root };
+            var m = new DiveMesh();
+            switch (kind)
+            {
+                case ItemKind.Pearl:
+                    Color shell = new Color(.55f, .47f, .42f), inside = new Color(.96f, .90f, .88f);
+                    foreach (float s in new[] { 0f, 1f })
+                    {
+                        m.At = Matrix4x4.TRS(new Vector3(0f, .06f, s > 0f ? -.12f : 0f), Quaternion.Euler(s > 0f ? -68f : 0f, 0f, 0f), new Vector3(1f, s > 0f ? -1f : 1f, 1f));
+                        m.Lathe(new[] { new Vector2(.01f, -.07f), new Vector2(.17f, -.05f), new Vector2(.25f, .02f), new Vector2(.22f, .02f), new Vector2(.12f, -.01f), new Vector2(.01f, -.03f) }, shell, 14, inside);
+                    }
+                    m.At = Matrix4x4.identity;
+                    m.Blob(new Vector3(0f, .1f, .02f), Vector3.one * .055f, Color.white * 1.6f, new Color(1f, .93f, .9f) * 1.3f, 0f, 1, 8, 10);
+                    ItemPart("Oyster", root, m);
+                    break;
+                case ItemKind.Amphora:
+                    m.At = Matrix4x4.TRS(new Vector3(0f, .28f, 0f), Quaternion.Euler(28f, 0f, 14f), Vector3.one * .9f);
+                    Amphora(m, new Color(.86f, .50f, .30f));
+                    ItemPart("Jar", root, m);
+                    break;
+                default:
+                    Color plank = new Color(.42f, .27f, .15f), iron = new Color(.22f, .21f, .2f), gold = new Color(1f, .78f, .25f);
+                    m.Box(new Vector3(0f, .24f, 0f), new Vector3(.95f, .46f, .55f), plank);
+                    foreach (float x in new[] { -.36f, .36f }) m.Box(new Vector3(x, .24f, 0f), new Vector3(.07f, .49f, .58f), iron);
+                    var rr = new Random(3);
+                    for (int i = 0; i < 26; i++) m.Box(new Vector3(R(rr, -.38f, .38f), R(rr, .46f, .52f), R(rr, -.2f, .2f)), new Vector3(.07f, .015f, .07f), gold * R(rr, .8f, 1.3f));
+                    ItemPart("Chest", root, m);
+                    var lid = new DiveMesh();
+                    lid.Box(new Vector3(0f, .07f, .275f), new Vector3(.97f, .14f, .57f), plank * .9f);
+                    foreach (float x in new[] { -.36f, .36f }) lid.Box(new Vector3(x, .075f, .275f), new Vector3(.07f, .17f, .6f), iron);
+                    item.Lid = ItemPart("Lid", root, lid);
+                    item.Lid.localPosition = new Vector3(0f, .47f, -.275f);
+                    break;
+            }
+            Items.Add(item);
+            return item;
+        }
+
+        private void BuildItems(Random r)
+        {
+            for (int i = 0; i < 9; i++)
+            {
+                float x = R(r, X0 + 14f, X0 + 78f), z = R(r, Z0 + 14f, Z1 - 14f);
+                if (i >= 6) { x = R(r, 760f, 840f); z = R(r, -55f, 55f); }
+                CreateItem(ItemKind.Pearl, i, new Vector3(x, Top(x, z), z), R(r, 0f, 360f));
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                float x = WreckAt.x + R(r, 6f, 15f) * (i % 2 == 0 ? 1f : -1f), z = WreckAt.z + R(r, -13f, 13f);
+                CreateItem(ItemKind.Amphora, 20 + i, new Vector3(x, Top(x, z), z), R(r, 0f, 360f));
+            }
+            float cx = WreckAt.x + 5.6f, cz = WreckAt.z - 1.2f;
+            CreateItem(ItemKind.Chest, 40, new Vector3(cx, Top(cx, cz) - .04f, cz), 115f);
+        }
+
+        /// <summary>Highest solid thing under a point, so nothing is buried in a boulder.</summary>
+        private static float Top(float x, float z)
+        {
+            Physics.SyncTransforms();
+            return Physics.Raycast(new Vector3(x, FloorAt(x, z) + 3.2f, z), Vector3.down, out RaycastHit h, 6f, ~0, QueryTriggerInteraction.Ignore) ? h.point.y : FloorAt(x, z);
+        }
+
+        public void Refresh()
+        {
+            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            if (d == null || d.gameDayCount == _day && d.diving.itemsDay == _day) return;
+            _day = d.gameDayCount;
+            if (d.diving.itemsDay != _day) { d.diving.itemsDay = _day; d.diving.takenToday.Clear(); }
+            foreach (Item it in Items)
+            {
+                it.Taken = it.Kind == ItemKind.Chest ? d.diving.chestOpened : d.diving.takenToday.Contains(it.Id);
+                if (it.Kind == ItemKind.Chest) it.Lid.localRotation = Quaternion.Euler(it.Taken ? -105f : 0f, 0f, 0f); else it.Tr.gameObject.SetActive(!it.Taken);
+            }
+        }
+
+        private void Update()
+        {
+            _cull -= Time.deltaTime;
+            if (_cull > 0f) return;
+            _cull = .3f;
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            Vector3 p = cam.transform.position;
+            // Nothing below the opaque surface can be seen from the air, and fog closes in at about 60 m.
+            bool wet = p.y < SurfaceY + .3f && p.x > X0 - 120f && p.x < X1 + 120f && Mathf.Abs(p.z) < 210f;
+            foreach ((Renderer r, Vector3 c) in _chunks)
+            {
+                bool on = wet && (c - p).sqrMagnitude < 74f * 74f;
+                if (r.enabled != on) r.enabled = on;
+            }
+            if (wet) Refresh();
+        }
+    }
+}

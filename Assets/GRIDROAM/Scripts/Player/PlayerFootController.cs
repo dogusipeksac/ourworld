@@ -683,6 +683,11 @@ namespace OurWorld.Player
             }
 
             // Event-driven swimming stroke toggle (zero frame-rate double-toggle bug!)
+            if (_isSwimming && OurWorld.Diving.DiveSystem.Active)
+            {
+                OurWorld.Diving.DiveSystem.Instance.Harpoon.Fire();
+                return;
+            }
             if (_isSwimming)
             {
                 _swimBreaststroke = !_swimBreaststroke;
@@ -1049,6 +1054,7 @@ namespace OurWorld.Player
             }
 
             // Swimming: climb/vault cleanly onto adjacent pool deck or hop up out of water
+            if (_isSwimming && OurWorld.Diving.DiveSystem.Active) return;
             if (_isSwimming)
             {
                 Vector3 fwd = transform.forward;
@@ -1881,7 +1887,7 @@ namespace OurWorld.Player
 
             // Safety net: never allow falling below Bosphorus seabed (-3.5m)
             // Allow walking cleanly inside Atlas AVM's B1 Underground Parking Garage (y = -4.60m) & deep lake (-3.50m)!
-            if (transform.position.y < -9.5f)
+            if (transform.position.y < (OurWorld.Diving.DiveReef.Contains(transform.position.x, transform.position.z) ? -42f : -9.5f))
             {
                 Vector3 safePos = new Vector3(
                     Mathf.Clamp(transform.position.x, -1020f, 560f),
@@ -1981,7 +1987,11 @@ namespace OurWorld.Player
             {
                 desiredDir.Normalize();
                 _moveDirection = desiredDir;
-                if (_cameraRig != null && _cameraRig.IsFirstPerson && !autoApproach)
+                if (_isSwimming && OurWorld.Diving.DiveSystem.Active)
+                {
+                    // DiveSystem.Drive turns the body toward the view.
+                }
+                else if (_cameraRig != null && _cameraRig.IsFirstPerson && !autoApproach)
                 {
                     Quaternion fpFace = Quaternion.Euler(0f, _cameraRig.Yaw, 0f);
                     transform.rotation = Quaternion.Slerp(transform.rotation, fpFace, 1f - Mathf.Exp(-18f * dt));
@@ -2038,8 +2048,19 @@ namespace OurWorld.Player
                 _jumpBufferTimer = 0f;
                 _planarVelocity = Vector3.zero;
                 if (_cameraRig != null) _cameraRig.SetSprintMotion(0f);
+                if (OurWorld.Diving.DiveSystem.Instance != null && _cameraRig != null &&
+                    OurWorld.Diving.DiveSystem.Instance.Drive(this, _controller, _cameraRig.Yaw, _cameraRig.Pitch, surfaceY, floorY, _movementEnabled, sprint, dt, out float diveSpeed))
+                {
+                    _isUnderwater = true;
+                    _swimOxygen01 = OurWorld.Diving.DiveSystem.Instance.Air01;
+                    _currentSpeed = diveSpeed;
+                    _verticalVelocity = 0f;
+                    _cameraRig.SetFootStrideMotion(0f, true);
+                    if (humanoid != null) humanoid.SetLookAtPoint(false, Vector3.zero);
+                    return;
+                }
                 // Holding Jump dives underwater (stroke toggle is handled cleanly via HandleAttackPressed)
-                bool diveHeld = InputHub.Instance != null && InputHub.Instance.JumpHeld;
+                bool diveHeld = InputHub.Instance != null && InputHub.Instance.JumpHeld && !OurWorld.Diving.DiveSystem.Diveable(surfaceY, floorY);
 
                 _isUnderwater = diveHeld && (surfaceY - floorY) >= 1.15f;
                 if (_cameraRig != null) _cameraRig.SetFootStrideMotion(0f, _isUnderwater);

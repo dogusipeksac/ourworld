@@ -191,8 +191,9 @@ namespace OurWorld.World
         public static readonly Vector3 CarCircuitCenter = new Vector3(-210f, 0f, 418f);
         public static readonly Vector3 MotoCircuitCenter = new Vector3(-10f, 0f, 418f);
 
-        public static readonly Vector3 CarPaddockSpawn = new Vector3(-210f, 0.22f, 363.5f);
-        public static readonly Vector3 MotoPaddockSpawn = new Vector3(-10f, 0.22f, 364.5f);
+        public static readonly Vector3 CarPaddockSpawn = new Vector3(-210f, 0.22f, 369.5f);
+        public static readonly Vector3 MotoPaddockSpawn = new Vector3(-10f, 0.22f, 369.5f);
+        public static readonly Vector3 MotoPaddockBikePark = new Vector3(-15.5f, 0.08f, 365.2f);
 
         public MotorsportTrackSpline CarSpline { get; private set; }
         public MotorsportTrackSpline MotoSpline { get; private set; }
@@ -200,7 +201,7 @@ namespace OurWorld.World
 
         private readonly Renderer[] _carStartLightRends = new Renderer[5];
         private readonly Renderer[] _motoStartLightRends = new Renderer[5];
-        private readonly List<Transform> _spectators = new List<Transform>(20);
+        private readonly List<ProceduralHumanoid> _spectators = new List<ProceduralHumanoid>(24);
         private readonly List<Object> _owned = new List<Object>(96);
 
         private Shader _litShader;
@@ -285,17 +286,26 @@ namespace OurWorld.World
             PlayerModeController pm = PlayerModeController.Instance;
             if (pm == null) return;
             Vector3 p = pm.ActiveWorldPosition;
-            if (p.z < 310f) return; // Distance-cull spectator animation when player is far south in town
+            if (p.z < 310f) return; // Distance-cull spectator updates when player is far south in town
 
-            _spectatorWaveClock += Time.deltaTime * 4.2f;
+            bool raceLive = MotorsportCircuitRaceManager.Instance != null && MotorsportCircuitRaceManager.Instance.IsRaceActive;
+            _spectatorWaveClock += Time.deltaTime;
+            if (_spectatorWaveClock < 0.25f) return;
+            _spectatorWaveClock = 0f;
+
+            Vector3 lookTarget = p + Vector3.up * 1.1f;
             for (int i = 0; i < _spectators.Count; i++)
             {
-                Transform sp = _spectators[i];
-                if (sp == null) continue;
-                float hop = Mathf.Max(0f, Mathf.Sin(_spectatorWaveClock + i * 0.9f)) * 0.14f;
-                Vector3 lp = sp.localPosition;
-                lp.y = hop;
-                sp.localPosition = lp;
+                ProceduralHumanoid sp = _spectators[i];
+                if (sp == null || !sp.gameObject.activeInHierarchy) continue;
+                if ((sp.transform.position - p).sqrMagnitude > 65f * 65f) continue;
+
+                // Keep spectators naturally seated watching the track/player (NO standing/hopping like mannequins!)
+                sp.SetLookAtPoint(true, lookTarget);
+                if (raceLive && ((Time.frameCount + i * 37) % 180 == 0))
+                {
+                    sp.PlayWave();
+                }
             }
         }
 
@@ -411,7 +421,7 @@ namespace OurWorld.World
             _kerbTealMat = MakePbrMat("MAT_MotoKerbTeal", new Color(0.12f, 0.76f, 0.74f), 0.34f,
                 "hamidiye_concrete_slab_albedo", Vector2.one, "ph_plaster_normal", 0.35f);
 
-            _steelMat = MakeSolidAccentMat("MAT_ArmcoSteel", new Color(0.68f, 0.72f, 0.76f), 0.68f, metallic: 0.72f);
+            _steelMat = MakeSolidAccentMat("MAT_ArmcoSteel", new Color(0.50f, 0.53f, 0.57f), 0.30f, metallic: 0.36f);
             _darkIronMat = MakeSolidAccentMat("MAT_GantryIron", new Color(0.13f, 0.15f, 0.19f), 0.48f, metallic: 0.55f);
             _lampGlowMat = MakeSolidAccentMat("MAT_TrackFloodLamp", new Color(1.0f, 0.96f, 0.86f), 0.9f, 0f, new Color(1.5f, 1.42f, 1.2f));
             _lightOffMat = MakeSolidAccentMat("MAT_StartLightOff", new Color(0.14f, 0.08f, 0.08f), 0.4f);
@@ -476,13 +486,13 @@ namespace OurWorld.World
             GameObject root = new GameObject("Venue_KuzeyyakaGtCarAutodrome");
             root.transform.SetParent(transform, false);
 
-            // Landscaped gravel runoff & infield turf foundation + access boulevard to North Ring (Z=340)
-            BuildTexturedGroundPad(root.transform, "GT_GravelApron", new Vector3(-210f, 0.012f, 419f), new Vector2(174f, 108f), _sandRunoffMat, withCollider: true);
-            BuildTexturedGroundPad(root.transform, "GT_InfieldTurf", new Vector3(-210f, 0.020f, 419f), new Vector2(118f, 54f), _turfMat, withCollider: false);
+            // Landscaped gravel runoff & infield turf foundation + access boulevard (clean Z-buffer spacing -> zero shimmer!)
+            BuildTexturedGroundPad(root.transform, "GT_GravelApron", new Vector3(-210f, 0.045f, 419f), new Vector2(174f, 108f), _sandRunoffMat, withCollider: true);
+            BuildTexturedGroundPad(root.transform, "GT_InfieldTurf", new Vector3(-210f, 0.080f, 419f), new Vector2(118f, 54f), _turfMat, withCollider: false);
             BuildAccessBoulevard(root.transform, "GT_AccessBoulevard", -210f, 340f, 372f, 14f);
 
-            // Continuous closed PBR Asphalt Ribbon + FIA Red-White Rumble Kerbs + Armco Safety Barriers
-            BuildClosedRibbonMesh(root.transform, "GT_TrackAsphalt", CarSpline, -CarSpline.HalfWidth, CarSpline.HalfWidth, 0.042f, _asphaltMat, uvWorldScale: 0.14f, addMeshCollider: true);
+            // Continuous closed PBR Asphalt Ribbon + zero-overlap FIA Rumble Kerbs + continuous Armco Safety Barriers
+            BuildClosedRibbonMesh(root.transform, "GT_TrackAsphalt", CarSpline, -CarSpline.HalfWidth, CarSpline.HalfWidth, 0.115f, _asphaltMat, uvWorldScale: 0.14f, addMeshCollider: true);
             BuildRumbleKerbsAndGuardrails(root.transform, CarSpline, useMotoTeal: false, paddockGapMinX: -224f, paddockGapMaxX: -196f, paddockSideZ: 378f);
 
             // Start/Finish Gantry + 5 Live 3D Red/Green F1 Lights
@@ -529,11 +539,11 @@ namespace OurWorld.World
             GameObject root = new GameObject("Venue_KuzeyyakaMotoGpCircuit");
             root.transform.SetParent(transform, false);
 
-            BuildTexturedGroundPad(root.transform, "Moto_GravelApron", new Vector3(-10f, 0.012f, 419f), new Vector2(156f, 104f), _sandRunoffMat, withCollider: true);
-            BuildTexturedGroundPad(root.transform, "Moto_InfieldTurf", new Vector3(-10f, 0.020f, 419f), new Vector2(102f, 48f), _turfMat, withCollider: false);
+            BuildTexturedGroundPad(root.transform, "Moto_GravelApron", new Vector3(-10f, 0.045f, 419f), new Vector2(156f, 104f), _sandRunoffMat, withCollider: true);
+            BuildTexturedGroundPad(root.transform, "Moto_InfieldTurf", new Vector3(-10f, 0.080f, 419f), new Vector2(102f, 48f), _turfMat, withCollider: false);
             BuildAccessBoulevard(root.transform, "Moto_AccessBoulevard", -10f, 340f, 372f, 14f);
 
-            BuildClosedRibbonMesh(root.transform, "Moto_TrackAsphalt", MotoSpline, -MotoSpline.HalfWidth, MotoSpline.HalfWidth, 0.042f, _asphaltMat, uvWorldScale: 0.16f, addMeshCollider: true);
+            BuildClosedRibbonMesh(root.transform, "Moto_TrackAsphalt", MotoSpline, -MotoSpline.HalfWidth, MotoSpline.HalfWidth, 0.115f, _asphaltMat, uvWorldScale: 0.16f, addMeshCollider: true);
             BuildRumbleKerbsAndGuardrails(root.transform, MotoSpline, useMotoTeal: true, paddockGapMinX: -22f, paddockGapMaxX: 2f, paddockSideZ: 378f);
 
             BuildStartFinishGantry(root.transform, MotoSpline, _motoStartLightRends, isMoto: true);
@@ -618,7 +628,7 @@ namespace OurWorld.World
         private void BuildAccessBoulevard(Transform parent, string name, float xCenter, float zStart, float zEnd, float width)
         {
             float len = Mathf.Abs(zEnd - zStart);
-            Vector3 mid = new Vector3(xCenter, 0.030f, (zStart + zEnd) * 0.5f);
+            Vector3 mid = new Vector3(xCenter, 0.092f, (zStart + zEnd) * 0.5f);
             BuildTexturedGroundPad(parent, name, mid, new Vector2(width, len), _asphaltMat, withCollider: true);
             // Stone sidewalks flanking the motorsport entrance boulevard
             BuildBoxPart(parent, name + "_CurbL", mid + new Vector3(-(width * 0.5f + 1.1f), 0.06f, 0f), new Vector3(2.2f, 0.14f, len), _stonePlinthMat, withCollider: true);
@@ -694,6 +704,106 @@ namespace OurWorld.World
             }
         }
 
+        private sealed class RibbonMeshBuilder
+        {
+            public readonly List<Vector3> Verts = new List<Vector3>(512);
+            public readonly List<Vector3> Norms = new List<Vector3>(512);
+            public readonly List<Vector2> Uvs = new List<Vector2>(512);
+            public readonly List<int> Tris = new List<int>(768);
+
+            public void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n, float u0, float u1, float v0, float v1)
+            {
+                int idx = Verts.Count;
+                Verts.Add(a); Verts.Add(b); Verts.Add(c); Verts.Add(d);
+                Norms.Add(n); Norms.Add(n); Norms.Add(n); Norms.Add(n);
+                Uvs.Add(new Vector2(u0, v0));
+                Uvs.Add(new Vector2(u1, v0));
+                Uvs.Add(new Vector2(u1, v1));
+                Uvs.Add(new Vector2(u0, v1));
+                Tris.Add(idx + 0); Tris.Add(idx + 2); Tris.Add(idx + 1);
+                Tris.Add(idx + 0); Tris.Add(idx + 3); Tris.Add(idx + 2);
+            }
+        }
+
+        private void EmitRibbonMesh(Transform parent, string name, RibbonMeshBuilder rb, Material mat)
+        {
+            if (rb.Verts.Count == 0) return;
+            Mesh mesh = new Mesh { name = name + "_Mesh" };
+            mesh.SetVertices(rb.Verts);
+            mesh.SetNormals(rb.Norms);
+            mesh.SetUVs(0, rb.Uvs);
+            mesh.SetTriangles(rb.Tris, 0);
+            mesh.RecalculateBounds();
+            _owned.Add(mesh);
+
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        private static void AddSlopedKerbQuad(
+            RibbonMeshBuilder rb,
+            Vector3 pA, Vector3 rA,
+            Vector3 pB, Vector3 rB,
+            float innerOff, float outerOff,
+            float innerY, float outerY, float skirtY,
+            float v0, float v1)
+        {
+            Vector3 aIn  = new Vector3(pA.x + rA.x * innerOff, innerY, pA.z + rA.z * innerOff);
+            Vector3 aOut = new Vector3(pA.x + rA.x * outerOff, outerY, pA.z + rA.z * outerOff);
+            Vector3 bOut = new Vector3(pB.x + rB.x * outerOff, outerY, pB.z + rB.z * outerOff);
+            Vector3 bIn  = new Vector3(pB.x + rB.x * innerOff, innerY, pB.z + rB.z * innerOff);
+
+            // Ensure upward-facing winding regardless of inner vs outer side sign
+            Vector3 cross = Vector3.Cross(bIn - aIn, aOut - aIn);
+            if (cross.y >= 0f)
+                rb.AddQuad(aIn, aOut, bOut, bIn, Vector3.up, 0f, 1f, v0, v1);
+            else
+                rb.AddQuad(aOut, aIn, bIn, bOut, Vector3.up, 0f, 1f, v0, v1);
+
+            // Outer vertical lip down to gravel so kerbs look 3D with zero gap and zero overlapping faces
+            Vector3 aBot = new Vector3(aOut.x, skirtY, aOut.z);
+            Vector3 bBot = new Vector3(bOut.x, skirtY, bOut.z);
+            Vector3 outN = ((rA + rB) * 0.5f * Mathf.Sign(outerOff - innerOff)).normalized;
+            if (outerOff > innerOff)
+                rb.AddQuad(aOut, aBot, bBot, bOut, outN, 0f, 0.25f, v0, v1);
+            else
+                rb.AddQuad(bOut, bBot, aBot, aOut, outN, 0f, 0.25f, v0, v1);
+        }
+
+        private static void AddContinuousBarrierSegment(
+            RibbonMeshBuilder rb,
+            Vector3 pA, Vector3 rA,
+            Vector3 pB, Vector3 rB,
+            float centerOff, float halfThick,
+            float yBot, float yTop,
+            float v0, float v1)
+        {
+            float inOff = centerOff - halfThick;
+            float outOff = centerOff + halfThick;
+
+            Vector3 aInB  = new Vector3(pA.x + rA.x * inOff,  yBot, pA.z + rA.z * inOff);
+            Vector3 aInT  = new Vector3(pA.x + rA.x * inOff,  yTop, pA.z + rA.z * inOff);
+            Vector3 aOutB = new Vector3(pA.x + rA.x * outOff, yBot, pA.z + rA.z * outOff);
+            Vector3 aOutT = new Vector3(pA.x + rA.x * outOff, yTop, pA.z + rA.z * outOff);
+
+            Vector3 bInB  = new Vector3(pB.x + rB.x * inOff,  yBot, pB.z + rB.z * inOff);
+            Vector3 bInT  = new Vector3(pB.x + rB.x * inOff,  yTop, pB.z + rB.z * inOff);
+            Vector3 bOutB = new Vector3(pB.x + rB.x * outOff, yBot, pB.z + rB.z * outOff);
+            Vector3 bOutT = new Vector3(pB.x + rB.x * outOff, yTop, pB.z + rB.z * outOff);
+
+            Vector3 nRight = ((rA + rB) * 0.5f).normalized;
+            // Top cap (single exact quad per segment — ZERO overlapping coplanar triangles -> ZERO z-fighting!)
+            rb.AddQuad(aInT, aOutT, bOutT, bInT, Vector3.up, 0f, 0.3f, v0, v1);
+            // Outer (+right) face
+            rb.AddQuad(aOutT, aOutB, bOutB, bOutT, nRight, 0f, 0.8f, v0, v1);
+            // Inner (-right) face
+            rb.AddQuad(bInT, bInB, aInB, aInT, -nRight, 0f, 0.8f, v0, v1);
+        }
+
         private void BuildRumbleKerbsAndGuardrails(
             Transform parent,
             MotorsportTrackSpline spline,
@@ -705,41 +815,45 @@ namespace OurWorld.World
             GameObject kerbsRoot = new GameObject("FIA_RumbleKerbs_And_Barriers");
             kerbsRoot.transform.SetParent(parent, false);
 
-            var redCombines = new List<CombineInstance>(256);
-            var whiteCombines = new List<CombineInstance>(256);
-            var tealCombines = new List<CombineInstance>(128);
-            var railCombines = new List<CombineInstance>(256);
-            Mesh unitCube = GetUnitCubeMesh();
+            var redMesh = new RibbonMeshBuilder();
+            var whiteMesh = new RibbonMeshBuilder();
+            var tealMesh = new RibbonMeshBuilder();
+            var railMesh = new RibbonMeshBuilder();
 
             int n = spline.Samples.Length;
-            float kerbW = 0.85f;
+            float kerbW = 0.88f;
             float railOffset = spline.HalfWidth + 2.55f;
             float innerRailOffset = -(spline.HalfWidth + 2.20f);
 
             for (int i = 0; i < n; i++)
             {
+                int next = (i + 1) % n;
                 Vector3 a = spline.Samples[i];
-                Vector3 b = spline.Samples[(i + 1) % n];
-                Vector3 mid = (a + b) * 0.5f;
-                Vector3 seg = b - a;
-                seg.y = 0f;
-                float segLen = seg.magnitude;
-                if (segLen < 0.05f) continue;
+                Vector3 b = spline.Samples[next];
+                Vector3 rA = spline.Rights[i];
+                Vector3 rB = spline.Rights[next];
+                float v0 = spline.CumulativeDist[i] * 0.35f;
+                float v1 = spline.CumulativeDist[i + 1] * 0.35f;
 
-                Quaternion rot = Quaternion.LookRotation(seg / segLen, Vector3.up);
-                Vector3 right = Vector3.Cross(Vector3.up, seg / segLen).normalized;
-
-                // Alternating Red / White (/ MotoGP Teal) 3D sloped rumble kerbs on BOTH edges
-                Vector3 leftKerbPos = new Vector3(mid.x, 0.065f, mid.z) - right * (spline.HalfWidth + kerbW * 0.42f);
-                Vector3 rightKerbPos = new Vector3(mid.x, 0.065f, mid.z) + right * (spline.HalfWidth + kerbW * 0.42f);
-                Vector3 kerbScale = new Vector3(kerbW, 0.07f, segLen * 1.03f);
-
+                // Exact vertex-matched alternating FIA rumble kerbs (0% overlap = 0% z-fighting on curves!)
                 int stripe = i % (useMotoTeal ? 3 : 2);
-                List<CombineInstance> targetList = stripe == 0 ? redCombines : (stripe == 1 ? whiteCombines : tealCombines);
-                targetList.Add(new CombineInstance { mesh = unitCube, transform = Matrix4x4.TRS(leftKerbPos, rot, kerbScale) });
-                targetList.Add(new CombineInstance { mesh = unitCube, transform = Matrix4x4.TRS(rightKerbPos, rot, kerbScale) });
+                RibbonMeshBuilder targetKerb = stripe == 0 ? redMesh : (stripe == 1 ? whiteMesh : tealMesh);
+                AddSlopedKerbQuad(targetKerb, a, rA, b, rB, -spline.HalfWidth, -(spline.HalfWidth + kerbW), 0.122f, 0.155f, 0.045f, v0, v1);
+                AddSlopedKerbQuad(targetKerb, a, rA, b, rB,  spline.HalfWidth,  (spline.HalfWidth + kerbW), 0.122f, 0.155f, 0.045f, v0, v1);
 
-                // Continuous Steel Armco Guardrails (every 2 samples for crisp low-poly curve + smooth box colliders!)
+                // Continuous extruded Armco Guardrail visual (exact vertex match = zero shimmering!)
+                Vector3 mid = (a + b) * 0.5f;
+                Vector3 midRight = ((rA + rB) * 0.5f).normalized;
+                Vector3 outerCheck = mid + midRight * railOffset;
+                bool inPaddockEntry = Mathf.Abs(outerCheck.z - paddockSideZ) < 12f &&
+                                      outerCheck.x >= paddockGapMinX && outerCheck.x <= paddockGapMaxX;
+                if (!inPaddockEntry)
+                {
+                    AddContinuousBarrierSegment(railMesh, a, rA, b, rB, railOffset, 0.12f, 0.12f, 0.84f, v0, v1);
+                }
+                AddContinuousBarrierSegment(railMesh, a, rA, b, rB, innerRailOffset, 0.12f, 0.12f, 0.78f, v0, v1);
+
+                // Smooth box colliders every 2 samples along outer & inner rails
                 if (i % 2 == 0)
                 {
                     Vector3 b2 = spline.Samples[(i + 2) % n];
@@ -752,28 +866,24 @@ namespace OurWorld.World
                         Quaternion rot2 = Quaternion.LookRotation(d2 / len2, Vector3.up);
                         Vector3 right2 = Vector3.Cross(Vector3.up, d2 / len2).normalized;
 
-                        // Outer perimeter rail (leave open paddock entry gate along the South straight!)
                         Vector3 outerPos = new Vector3(mid2.x, 0.48f, mid2.z) + right2 * railOffset;
-                        bool inPaddockEntry = Mathf.Abs(outerPos.z - paddockSideZ) < 12f &&
-                                              outerPos.x >= paddockGapMinX && outerPos.x <= paddockGapMaxX;
-                        if (!inPaddockEntry)
+                        bool inGap2 = Mathf.Abs(outerPos.z - paddockSideZ) < 12f &&
+                                      outerPos.x >= paddockGapMinX && outerPos.x <= paddockGapMaxX;
+                        if (!inGap2)
                         {
-                            railCombines.Add(new CombineInstance { mesh = unitCube, transform = Matrix4x4.TRS(outerPos, rot2, new Vector3(0.24f, 0.72f, len2 * 1.04f)) });
-                            AddBarrierCollider(kerbsRoot.transform, "OuterRail_" + i, outerPos, rot2, new Vector3(0.38f, 1.35f, len2 * 1.05f));
+                            AddBarrierCollider(kerbsRoot.transform, "OuterRail_" + i, outerPos, rot2, new Vector3(0.38f, 1.35f, len2 * 1.04f));
                         }
 
-                        // Inner infield rail
                         Vector3 innerPos = new Vector3(mid2.x, 0.44f, mid2.z) + right2 * innerRailOffset;
-                        railCombines.Add(new CombineInstance { mesh = unitCube, transform = Matrix4x4.TRS(innerPos, rot2, new Vector3(0.24f, 0.65f, len2 * 1.04f)) });
-                        AddBarrierCollider(kerbsRoot.transform, "InnerRail_" + i, innerPos, rot2, new Vector3(0.38f, 1.30f, len2 * 1.05f));
+                        AddBarrierCollider(kerbsRoot.transform, "InnerRail_" + i, innerPos, rot2, new Vector3(0.38f, 1.30f, len2 * 1.04f));
                     }
                 }
             }
 
-            BakeCombinedMesh(kerbsRoot.transform, "Kerbs_Red", redCombines, _kerbRedMat);
-            BakeCombinedMesh(kerbsRoot.transform, "Kerbs_White", whiteCombines, _kerbWhiteMat);
-            if (tealCombines.Count > 0) BakeCombinedMesh(kerbsRoot.transform, "Kerbs_Teal", tealCombines, _kerbTealMat);
-            BakeCombinedMesh(kerbsRoot.transform, "Armco_Guardrails", railCombines, _steelMat);
+            EmitRibbonMesh(kerbsRoot.transform, "Kerbs_Red", redMesh, _kerbRedMat);
+            EmitRibbonMesh(kerbsRoot.transform, "Kerbs_White", whiteMesh, _kerbWhiteMat);
+            if (tealMesh.Verts.Count > 0) EmitRibbonMesh(kerbsRoot.transform, "Kerbs_Teal", tealMesh, _kerbTealMat);
+            EmitRibbonMesh(kerbsRoot.transform, "Armco_Guardrails", railMesh, _steelMat);
         }
 
         private void BuildStartFinishGantry(Transform parent, MotorsportTrackSpline spline, Renderer[] lightRendsOut, bool isMoto)
@@ -783,7 +893,7 @@ namespace OurWorld.World
 
             GameObject gantry = new GameObject(isMoto ? "MotoGP_StartGantry" : "GT_StartGantry");
             gantry.transform.SetParent(parent, false);
-            gantry.transform.SetPositionAndRotation(new Vector3(linePos.x, 0.045f, linePos.z), rot);
+            gantry.transform.SetPositionAndRotation(new Vector3(linePos.x, 0.120f, linePos.z), rot);
 
             // Checkered Start/Finish Line tiles across the asphalt
             int checks = 12;
@@ -875,50 +985,68 @@ namespace OurWorld.World
             gs.transform.SetPositionAndRotation(pos, rot);
 
             float width = 22f;
-            BuildBoxPart(gs.transform, "StoneBase", new Vector3(0f, 0.35f, 0f), new Vector3(width, 0.70f, 6.6f), _stonePlinthMat, withCollider: true);
+            BuildBoxPart(gs.transform, "StoneBase", new Vector3(0f, 0.18f, 0.2f), new Vector3(width, 0.36f, 6.8f), _stonePlinthMat, withCollider: true);
 
-            // 3 stepped timber spectator tiers + wrought-iron safety balustrade
+            // 3 properly stepped timber spectator tiers with natural 0.46m seat-to-footrest drop
             ProceduralHumanoid template = PlayerModeController.Instance?.FootController?.Humanoid;
+            float baseFloorWorldY = gs.transform.TransformPoint(new Vector3(0f, 0.36f, 0f)).y;
             for (int tier = 0; tier < 3; tier++)
             {
-                float y = 0.82f + tier * 0.68f;
-                float z = 1.6f - tier * 1.55f;
-                BuildBoxPart(gs.transform, $"TimberBench_{tier}", new Vector3(0f, y, z), new Vector3(width - 1.2f, 0.24f, 1.35f), _woodDeckMat, withCollider: true);
+                float seatTopY = 0.82f + tier * 0.62f;
+                float footFloorLocalY = tier == 0 ? 0.36f : (seatTopY - 0.46f);
+                float z = 1.65f - tier * 1.45f;
+
+                // Footrest concrete step + timber seat plank + wooden backrest rail
+                if (tier > 0)
+                {
+                    BuildBoxPart(gs.transform, $"StepDeck_{tier}", new Vector3(0f, footFloorLocalY - 0.08f, z + 0.42f), new Vector3(width - 1.2f, 0.16f, 0.85f), _concreteMat, withCollider: true);
+                }
+                BuildBoxPart(gs.transform, $"TimberBench_{tier}", new Vector3(0f, seatTopY - 0.06f, z), new Vector3(width - 1.2f, 0.12f, 0.56f), _woodDeckMat, withCollider: true);
+                BuildBoxPart(gs.transform, $"BenchBack_{tier}", new Vector3(0f, seatTopY + 0.32f, z - 0.28f), new Vector3(width - 1.2f, 0.14f, 0.07f), _woodDeckMat, withCollider: false);
 
                 if (template != null && tier < 2)
                 {
                     for (int s = 0; s < seatsPerRow; s++)
                     {
-                        float sx = -7.6f + s * 3.8f + (tier * 0.8f);
-                        GameObject pivot = new GameObject($"FanPivot_{tier}_{s}");
-                        pivot.transform.SetParent(gs.transform, false);
-                        pivot.transform.localPosition = new Vector3(sx, y + 0.14f, z);
+                        // Natural varied seating along the row (not evenly spaced bowling pins!)
+                        float jitterX = ((s * 37 + tier * 19) % 7 - 3) * 0.18f;
+                        float sx = Mathf.Lerp(-7.8f, 7.8f, seatsPerRow > 1 ? s / (float)(seatsPerRow - 1) : 0.5f) + jitterX;
+                        float yawJitter = ((s * 23 + tier * 11) % 9 - 4) * 3.2f;
 
-                        GameObject fanHost = new GameObject("Fan");
-                        fanHost.transform.SetParent(pivot.transform, false);
+                        GameObject fanHost = new GameObject($"SeatedFan_{tier}_{s}");
+                        fanHost.transform.SetParent(gs.transform, false);
+                        fanHost.transform.localPosition = new Vector3(sx, seatTopY, z + 0.04f);
+                        fanHost.transform.localRotation = Quaternion.Euler(0f, yawJitter, 0f);
+
                         CharacterArchetype arch = ((s + tier) % 2 == 0) ? CharacterArchetype.SportyYouth : CharacterArchetype.CasualFemale;
-                        Color shirt = ((s + tier) % 3 == 0) ? new Color(0.92f, 0.22f, 0.26f)
-                            : (((s + tier) % 3 == 1) ? new Color(0.16f, 0.78f, 0.74f) : new Color(0.96f, 0.76f, 0.18f));
+                        Color shirt = ((s + tier) % 3 == 0) ? new Color(0.84f, 0.22f, 0.24f)
+                            : (((s + tier) % 3 == 1) ? new Color(0.16f, 0.68f, 0.68f) : new Color(0.90f, 0.68f, 0.18f));
                         ProceduralHumanoid hum = RealisticCharacterFactory.BuildCharacter(
                             fanHost.transform, arch, template, shirt, new Color(0.16f, 0.20f, 0.28f),
                             RealisticCharacterFactory.DiverseHairPalette[(s * 3 + tier) % RealisticCharacterFactory.DiverseHairPalette.Length],
                             RealisticCharacterFactory.DiverseSkinPalette[(s + tier) % RealisticCharacterFactory.DiverseSkinPalette.Length],
-                            height: 1.75f);
+                            height: 1.74f);
                         if (hum != null)
                         {
                             hum.transform.localPosition = Vector3.zero;
                             hum.transform.localRotation = Quaternion.identity;
                             Collider[] cols = hum.GetComponentsInChildren<Collider>(true);
                             for (int c = 0; c < cols.Length; c++) Destroy(cols[c]);
-                            _spectators.Add(fanHost.transform);
+
+                            // Properly seat the Mixamo spectator onto the bench plank with feet resting on the step below!
+                            float footWorldY = baseFloorWorldY + (footFloorLocalY - 0.36f);
+                            hum.SetAutoRandomWave(false);
+                            hum.SetSitting(true, driving: false);
+                            hum.SetSeatContact(footWorldY, 1f);
+                            _spectators.Add(hum);
                         }
                     }
                 }
             }
 
             // Steel columns + cantilevered grandstand canopy roof
-            BuildBoxPart(gs.transform, "ColL", new Vector3(-width * 0.46f, 2.6f, -2.2f), new Vector3(0.32f, 4.5f, 0.32f), _darkIronMat, withCollider: false);
-            BuildBoxPart(gs.transform, "ColR", new Vector3( width * 0.46f, 2.6f, -2.2f), new Vector3(0.32f, 4.5f, 0.32f), _darkIronMat, withCollider: false);
+            BuildBoxPart(gs.transform, "ColL", new Vector3(-width * 0.46f, 2.6f, -2.2f), new Vector3(0.32f, 4.5f, 0.32f), _darkIronMat, withCollider: true);
+            BuildBoxPart(gs.transform, "ColR", new Vector3( width * 0.46f, 2.6f, -2.2f), new Vector3(0.32f, 4.5f, 0.32f), _darkIronMat, withCollider: true);
             GameObject canopy = BuildBoxPart(gs.transform, "GrandstandRoof", new Vector3(0f, 4.85f, -0.1f), new Vector3(width + 0.8f, 0.22f, 7.2f), _roofTileMat, withCollider: false);
             canopy.transform.localRotation = Quaternion.Euler(-8f, 0f, 0f);
         }

@@ -20,6 +20,8 @@ namespace OurWorld.World
     {
         public static AutoServiceLiveActionRunner Instance { get; private set; }
         public bool IsRunning => _activeRoutine != null;
+        /// <summary>Bay outside the service complex whose surroundings the walking route should know.</summary>
+        public Vector3? ExtraBay { get; set; }
 
         private Coroutine _activeRoutine;
         private GameObject _hudCanvas;
@@ -88,11 +90,11 @@ namespace OurWorld.World
 
         // Garage corners, post clearances and the open apron form a small visibility graph.
         // Evaluate only at action start, including the parked vehicles and the divider wall.
-        private readonly Vector3[] nodes = new Vector3[32];
-        private readonly int[] previous = new int[32];
-        private readonly float[] cost = new float[32];
-        private readonly bool[] visited = new bool[32];
-        private readonly Vector3[] route = new Vector3[32];
+        private readonly Vector3[] nodes = new Vector3[48];
+        private readonly int[] previous = new int[48];
+        private readonly float[] cost = new float[48];
+        private readonly bool[] visited = new bool[48];
+        private readonly Vector3[] route = new Vector3[48];
 
         private static bool ClearLane(Vector3 from, Vector3 to, float radius)
         {
@@ -110,9 +112,9 @@ namespace OurWorld.World
             nodes[0] = from;
             nodes[1] = to;
             int count = 2;
-            for (int bay=0;bay<2;bay++)
+            for (int bay=0;bay<3;bay++)
             {
-                Vector3 center = bay==0 ? KuzeyyakaAutoServiceComplex.Bay1Pos : KuzeyyakaAutoServiceComplex.Bay2Pos;
+                Vector3 center = bay==0 ? KuzeyyakaAutoServiceComplex.Bay1Pos : bay==1 ? KuzeyyakaAutoServiceComplex.Bay2Pos : ExtraBay ?? OurWorld.Automotive.OwnCarBay.Position;
                 for (int side=-1;side<=1;side+=2)
                 {
                     float lane = side*1.72f;
@@ -305,14 +307,15 @@ namespace OurWorld.World
             if (forward.sqrMagnitude<.1f) forward = Vector3.forward;
             Vector3 right = Vector3.Cross(Vector3.up,forward);
             bool lift = _kind == ServiceTool.Lift;
-            bool inspect = _kind == ServiceTool.Inspection && !hood;
+            bool inspect = _kind == ServiceTool.Inspection && !hood && (lookPos-OurWorld.Automotive.OwnCarBay.Position).sqrMagnitude >= 36f;
             _focus = Vector3.Lerp(origin+Vector3.up*(crouchLow?.78f:1.26f),lookPos,.62f);
             _head = origin+Vector3.up*(crouchLow ? 1.05f : 1.62f);
             _view = origin-forward*.68f+right*1.34f+Vector3.up*(crouchLow?1.1f:2.03f);
             _overrideView = inspect || lift;
             if (inspect || lift)
             {
-                Vector3 bay = KuzeyyakaAutoServiceComplex.Bay1Pos;
+                bool own = (lookPos-OurWorld.Automotive.OwnCarBay.Position).sqrMagnitude < 36f;
+                Vector3 bay = own ? OurWorld.Automotive.OwnCarBay.Position : KuzeyyakaAutoServiceComplex.Bay1Pos;
                 _focus = bay+Vector3.up*(lift ? 1.46f : 1.38f);
                 _view = bay+ (lift ? new Vector3(-1.85f,1.68f,-5.9f) : new Vector3(-.42f,.56f,-3.32f));
                 _head = _view;

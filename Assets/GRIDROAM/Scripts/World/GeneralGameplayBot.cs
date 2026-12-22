@@ -889,11 +889,11 @@ namespace OurWorld.World
         private IEnumerator AuditFishingAndValetLogic(PlayerModeController mode, InputHub hub)
         {
             // 1. Lake Fishing start & clean stop
-            if (LakeFishingController.Instance != null)
+            if (OurWorld.Fishing.FishingSession.Instance != null)
             {
-                LakeFishingController.Instance.BeginFishing(mode);
+                OurWorld.Fishing.FishingSession.Instance.BeginFishing(mode);
                 yield return new WaitForSeconds(1.1f);
-                LakeFishingController.Instance.StopFishing();
+                OurWorld.Fishing.FishingSession.Instance.StopFishing();
                 yield return new WaitForSeconds(0.35f);
                 if (mode.IsModalLocked)
                 {
@@ -1296,9 +1296,9 @@ namespace OurWorld.World
             if (AppUpdateOverlay.IsShowing) AppUpdateOverlay.Hide();
             CarryableProp.DropHeldPropIfAny();
 
-            if (LakeFishingController.Instance != null && LakeFishingController.Instance.IsFishing)
+            if (OurWorld.Fishing.FishingSession.Instance != null && OurWorld.Fishing.FishingSession.Instance.IsFishing)
             {
-                LakeFishingController.Instance.StopFishing();
+                OurWorld.Fishing.FishingSession.Instance.StopFishing();
             }
 
             PlayerModeController mode = PlayerModeController.Instance;

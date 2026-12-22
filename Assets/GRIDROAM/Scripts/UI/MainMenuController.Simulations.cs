@@ -23,6 +23,8 @@ namespace OurWorld.UI
             public Vector3 PreviewCamPos;
             public Vector3 PreviewLookAt;
             public bool BringPlayerCarToLift1;
+            /// <summary>Where the player's own car is parked on arrival; zero leaves it where it is.</summary>
+            public Vector3 CarPos;
             public OurWorldIconId Icon;
             /// <summary>True once this simulation got its full interactive rework; others show "update coming soon".</summary>
             public bool Updated;
@@ -48,6 +50,52 @@ namespace OurWorld.UI
             },
             new SimulationTeleportOption
             {
+                NameTr = "Aracımın Bakımı & Dyno",
+                NameEn = "My Car Bay & Dyno",
+                BadgeTr = "3. PERON + ARACIM",
+                BadgeEn = "BAY 3 + MY CAR",
+                TagTr = "Kendi aracını liftte adım adım tamir et, köpükle yıka, parça tak ve dynoda ölç!",
+                TagEn = "Repair your own car step by step on the lift, foam wash it, fit parts and run the dyno!",
+                SpawnPos = new Vector3(138.1f, 0.25f, 27.8f),
+                SpawnYaw = 20f,
+                PreviewCamPos = new Vector3(133f, 5.5f, 20f),
+                PreviewLookAt = new Vector3(141.2f, 1.2f, 31.2f),
+                CarPos = new Vector3(141.2f, 0.22f, 31.2f),
+                Icon = OurWorldIconId.GarageTurbo,
+                Updated = true
+            },
+            new SimulationTeleportOption
+            {
+                NameTr = "Tamirhane İşletmesi",
+                NameEn = "Workshop Business",
+                BadgeTr = "MÜŞTERİ · PERSONEL · GELİR",
+                BadgeEn = "CUSTOMERS · STAFF · INCOME",
+                TagTr = "Kendi tamirhaneni al, personel tut, peronları büyüt ve müşteri başına kazan!",
+                TagEn = "Buy your own workshop, hire staff, add bays and earn from every customer!",
+                SpawnPos = new Vector3(316.6f, 0.25f, 320.8f),
+                SpawnYaw = 180f,
+                PreviewCamPos = new Vector3(300f, 8f, 332f),
+                PreviewLookAt = new Vector3(309f, 1.5f, 312f),
+                Icon = OurWorldIconId.BusinessShop,
+                Updated = true
+            },
+            new SimulationTeleportOption
+            {
+                NameTr = "Oto Yıkama İşletmesi",
+                NameEn = "Car Wash Business",
+                BadgeTr = "MÜŞTERİ · PERSONEL · GELİR",
+                BadgeEn = "CUSTOMERS · STAFF · INCOME",
+                TagTr = "Oto yıkamanı aç, fiyatını belirle, sırayı yönet ve günlük gelirini topla!",
+                TagEn = "Open a car wash, set your prices, run the queue and collect the daily income!",
+                SpawnPos = new Vector3(320.4f, 0.25f, 320.8f),
+                SpawnYaw = 180f,
+                PreviewCamPos = new Vector3(338f, 8f, 332f),
+                PreviewLookAt = new Vector3(328f, 1.5f, 312f),
+                Icon = OurWorldIconId.BusinessShop,
+                Updated = true
+            },
+            new SimulationTeleportOption
+            {
                 NameTr = "Aydos Çiftliği & Tarım",
                 NameEn = "Aydos Farm & Crops",
                 BadgeTr = "CANLI 3B TARIM & BORSA",
@@ -63,17 +111,47 @@ namespace OurWorld.UI
             },
             new SimulationTeleportOption
             {
+                NameTr = "Çiftliğim · Göl Kıyısı",
+                NameEn = "My Lakeside Farm",
+                BadgeTr = "TRAKTÖR · HAYVAN · SÜT",
+                BadgeEn = "TRACTOR · ANIMALS · MILK",
+                TagTr = "Traktörle tarlanı sür, ek ve biç; hayvan besle, süt sağ ve sözleşmelerle sat!",
+                TagEn = "Plough, sow and harvest by tractor, raise animals, milk them and sell on contract!",
+                SpawnPos = new Vector3(126.5f, 0.25f, 236.2f),
+                SpawnYaw = 0f,
+                PreviewCamPos = new Vector3(112f, 9f, 226f),
+                PreviewLookAt = new Vector3(128f, 1.5f, 244f),
+                Icon = OurWorldIconId.FarmCow,
+                Updated = true
+            },
+            new SimulationTeleportOption
+            {
                 NameTr = "Balıkçılık & Gölet",
                 NameEn = "Fishing & Lake Pier",
-                BadgeTr = "3B MİSİNA & ZIPKIN",
-                BadgeEn = "3D LINE & SPEARGUN",
-                TagTr = "Gerçek 3B misina/kalama ile balık çek, zıpkın tüfeğiyle derinlere dal ve pazarda sat!",
-                TagEn = "Fight fish with live 3D line tension, dive with a 3D speargun & sell at the market!",
+                BadgeTr = "3B OLTA & BALIK PAZARI",
+                BadgeEn = "3D ROD & FISH MARKET",
+                TagTr = "Gerçek 3B misina/kalama ile iskeleden balık çek, tekneyle açıl ve pazarda sat!",
+                TagEn = "Fight fish with live 3D line tension from the pier or a boat & sell at the market!",
                 SpawnPos = new Vector3(-178.5f, 0.45f, 0.0f),
                 SpawnYaw = -90f,
                 PreviewCamPos = new Vector3(-168.0f, 5.2f, -10.5f),
                 PreviewLookAt = new Vector3(-192.0f, 0.8f, 1.5f),
                 Icon = OurWorldIconId.DecorAquarium,
+                Updated = true
+            },
+            new SimulationTeleportOption
+            {
+                NameTr = "Dalış: Mercan Resifi & Batık",
+                NameEn = "Diving: Reef & Wreck",
+                BadgeTr = "ZIPKIN · İNCİ · BATIK",
+                BadgeEn = "SPEARGUN · PEARLS · WRECK",
+                TagTr = "İskeleden denize gir, mercanlarda zıpkınla avlan, 27 metredeki batığın sandığını bul!",
+                TagEn = "Jump off the pier, spearfish over the coral and find the wreck's chest 27 metres down!",
+                SpawnPos = OurWorld.Diving.DiveReef.PierEntry,
+                SpawnYaw = 90f,
+                PreviewCamPos = OurWorld.Diving.DiveReef.PierEntry + new Vector3(-16f, 7f, -14f),
+                PreviewLookAt = OurWorld.Diving.DiveReef.PierEntry + new Vector3(12f, 0f, 2f),
+                Icon = OurWorldIconId.SportSwimming,
                 Updated = true
             },
             new SimulationTeleportOption
@@ -89,6 +167,21 @@ namespace OurWorld.UI
                 PreviewCamPos = new Vector3(-92.0f, 6.8f, -72.0f),
                 PreviewLookAt = new Vector3(-114.0f, 2.2f, -54.0f),
                 Icon = OurWorldIconId.CarSedan,
+                Updated = true
+            },
+            new SimulationTeleportOption
+            {
+                NameTr = "Direksiyon & Park Sınavları",
+                NameEn = "Parking Academy",
+                BadgeTr = "SINAV · SENSÖR · KARNE",
+                BadgeEn = "TESTS · SENSORS · RECORD",
+                TagTr = "Paralel, geri geri ve dar yer park sınavlarını geç, seviye atla ve ödülünü al!",
+                TagEn = "Pass parallel, reverse and tight-spot parking tests, level up and earn rewards!",
+                SpawnPos = new Vector3(58.6f, 0.25f, 111f),
+                SpawnYaw = -90f,
+                PreviewCamPos = new Vector3(50f, 10f, 96f),
+                PreviewLookAt = new Vector3(74f, 0.5f, 112f),
+                Icon = OurWorldIconId.CarCoupe,
                 Updated = true
             },
             new SimulationTeleportOption
@@ -382,13 +475,18 @@ namespace OurWorld.UI
 
             if (mode.CurrentMode != ControlMode.OnFoot)
             {
-                mode.TryExitVehicle();
+                mode.SetOnFootMode(snapCamera: false);
             }
+            CarryableProp.DropHeldPropIfAny();
+            StreetCatController.CancelActivePet();
 
             if (mode.FootController != null)
             {
                 mode.FootController.TeleportTo(opt.SpawnPos, Quaternion.Euler(0f, opt.SpawnYaw, 0f));
             }
+
+            if (opt.CarPos != Vector3.zero && mode.PlayerSedan != null)
+                mode.PlayerSedan.TeleportAndReset(opt.CarPos, Quaternion.identity);
 
             // Park beside the approach, leaving the customer lane and both bumpers accessible.
             if (opt.BringPlayerCarToLift1 && mode.PlayerSedan != null)

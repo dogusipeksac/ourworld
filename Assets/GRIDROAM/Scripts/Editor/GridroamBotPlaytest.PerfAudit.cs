@@ -23,7 +23,7 @@ namespace OurWorld.EditorTools
             if (Mode == null || Mode.FootController == null) { Note("INCONCLUSIVE: player unavailable"); yield break; }
 
             float originalScale = Time.timeScale;
-            var fish = LakeFishingController.Instance;
+            var fish = OurWorld.Fishing.FishingSession.Instance;
             var street = StreetSportsManager.Instance;
             var weather = NeighborhoodWeatherSystem.Instance;
             var originalWeather = weather != null ? weather.CurrentWeather : NeighborhoodWeatherState.Clear;
@@ -63,12 +63,24 @@ namespace OurWorld.EditorTools
                     Mode.SetOnFootMode(true);
                 }
 
+                _context = "diving";
+                SaveManager.Instance.Data.scubaTankLevel = 4;
+                yield return EnterDive(640f, -18f);
+                DiveTo(650f, -9f, 0f); yield return 1.5f;
+                yield return PerfAuditMeasure(() => OurWorld.Diving.DiveSystem.Active, new PerfAuditSample(), baseline);
+                Mode.FootController.TeleportTo(new Vector3(0f, .3f, 0f), Quaternion.identity); yield return 2f;
+
                 _context = "fishing";
                 if (fish == null) Note("INCONCLUSIVE: fishing unavailable");
                 else
                 {
-                    fish.BeginFishing(Mode);
+                    var pier = OurWorld.Fishing.FishingSpots.Instance.Find("lake_pier");
+                    Mode.FootController.TeleportTo(pier.Stand + Vector3.up * .08f, Quaternion.Euler(0f, 270f, 0f));
                     yield return 2f;
+                    fish.BeginFishing(Mode, pier);
+                    yield return .5f;
+                    fish.Launch(.8f);
+                    yield return 3f;
                     yield return PerfAuditMeasure(() => fish.IsFishing, new PerfAuditSample(), baseline);
                     fish.StopFishing();
                 }

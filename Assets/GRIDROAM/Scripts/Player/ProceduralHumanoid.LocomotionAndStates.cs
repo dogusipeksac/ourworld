@@ -1066,6 +1066,7 @@ namespace OurWorld.Player
         // --- Swimming override (Freestyle front-crawl or Breaststroke Kurbağalama!) ---
         private void ApplySwimmingPose(ref FramePose p)
         {
+            if (_diving) { ApplyDivingPose(ref p); return; }
             float swimBlend = Mathf.Clamp01(_swimSpeed / 1.8f);
             _swimPhase += p.dt * Mathf.Lerp(2.8f, _swimBreaststroke ? 4.8f : 6.4f, swimBlend);
 

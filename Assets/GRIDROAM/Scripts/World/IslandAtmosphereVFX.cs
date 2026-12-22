@@ -86,7 +86,6 @@ namespace OurWorld.World
 
         private void Start()
         {
-            BuildSkyAndClouds();
             BuildCelestialDome();
             BuildAmbientParticles();
             UpdateSkyAndAtmosphereColors(force: true);
@@ -123,30 +122,10 @@ namespace OurWorld.World
                 ? _cachedCam.transform.position
                 : (PlayerModeController.Instance != null ? PlayerModeController.Instance.ActiveWorldPosition : Vector3.zero);
 
-            // 1. Gently drift all 3D cumulus cloud clusters along the unified Istanbul wind field
+            // 1. Keep Celestial Dome (Sun, Moon, Stars) centered on camera XZ
             NeighborhoodWeatherState weather = NeighborhoodWeatherSystem.Instance != null
                 ? NeighborhoodWeatherSystem.Instance.CurrentWeather
                 : NeighborhoodWeatherState.Clear;
-            float windMul = (0.85f + IslandLivingSoundscape.WindStrength01 * 1.45f) *
-                            (weather == NeighborhoodWeatherState.SummerShower ? 1.25f : 1.0f);
-            Vector3 windDir = IslandLivingSoundscape.WindDirection;
-
-            for (int i = 0; i < _clouds.Count; i++)
-            {
-                CloudCluster c = _clouds[i];
-                if (c.Root == null) continue;
-                Vector3 p = c.Root.position;
-                p.x += c.Speed * windDir.x * windMul * dt;
-                p.z += c.Speed * windDir.z * windMul * dt;
-                if (p.x > 440f) p.x = -440f;
-                else if (p.x < -440f) p.x = 440f;
-                if (p.z > 440f) p.z = -440f;
-                else if (p.z < -440f) p.z = 440f;
-                p.y = c.BaseY + Mathf.Sin(Time.time * 0.18f + c.BobPhase) * 0.8f;
-                c.Root.position = p;
-            }
-
-            // 2. Keep Celestial Dome (Sun, Moon, Stars) centered on camera XZ
             if (_celestialRoot != null)
             {
                 _celestialRoot.position = new Vector3(focusPos.x, 0f, focusPos.z);
@@ -551,22 +530,8 @@ namespace OurWorld.World
             float stormDim = weather == NeighborhoodWeatherState.SummerShower ? 0.58f
                 : (weather == NeighborhoodWeatherState.BreezyOvercast ? 0.78f : 1.0f);
 
-            // Cloud top & underside colors smoothly follow sunrise -> noon -> golden hour -> moonlit night
-            Color dayTop = new Color(0.99f, 0.98f, 0.96f, 0.90f);
-            Color goldenTop = new Color(1.00f, 0.82f, 0.60f, 0.92f);
-            Color nightTop = new Color(0.24f, 0.30f, 0.44f, 0.78f);
-
-            Color dayUnder = new Color(0.76f, 0.82f, 0.90f, 0.86f);
-            Color goldenUnder = new Color(0.86f, 0.54f, 0.46f, 0.88f);
-            Color nightUnder = new Color(0.14f, 0.18f, 0.28f, 0.78f);
-
-            Color topCol = Color.Lerp(Color.Lerp(dayTop, goldenTop, golden), nightTop, nf);
-            Color underCol = Color.Lerp(Color.Lerp(dayUnder, goldenUnder, golden), nightUnder, nf);
-            topCol.r *= stormDim; topCol.g *= stormDim; topCol.b *= Mathf.Lerp(stormDim, 1f, 0.22f);
-            underCol.r *= stormDim; underCol.g *= stormDim; underCol.b *= Mathf.Lerp(stormDim, 1f, 0.28f);
-
-            SetMatColor(_cloudTopMat, topCol);
-            SetMatColor(_cloudUnderMat, underCol);
+            // Legacy 3D sphere blob clouds removed — realistic sky clouds & atmospheric scattering are rendered
+            // directly in OurWorldSkyboxBlend.shader over the photographic panoramic sky textures (zero cartoon blobs!).
 
             // Sun core & warm corona intensity
             float sunAlpha = Mathf.Clamp01(1f - nf * 1.15f) * (weather == NeighborhoodWeatherState.SummerShower ? 0.22f : 1f);

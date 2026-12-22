@@ -154,7 +154,7 @@ namespace OurWorld.World
             return true;
         }
 
-        private static void UpdateTournament(SaveData d, float kg, bool diving)
+        internal static void UpdateTournament(SaveData d, float kg, bool diving)
         {
             if (diving || CurrentHour < 6 || CurrentHour >= 10) return;
             if (d.fishingTournamentDay != d.gameDayCount)

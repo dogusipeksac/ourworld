@@ -221,6 +221,17 @@ namespace OurWorld.World
         {
             Texture2D alb = Resources.Load<Texture2D>(TexRoot + prefix + "_albedo");
             Texture2D nor = Resources.Load<Texture2D>(TexRoot + prefix + "_normal");
+            if (alb != null)
+            {
+                alb.filterMode = FilterMode.Trilinear;
+                if (alb.anisoLevel < 9) alb.anisoLevel = 9;
+            }
+            if (nor != null)
+            {
+                nor.filterMode = FilterMode.Trilinear;
+                if (nor.anisoLevel < 9) nor.anisoLevel = 9;
+                if (nor.mipMapBias < 0.22f) nor.mipMapBias = 0.25f;
+            }
             if (alb != null || nor != null)
             {
                 _textures[sc] = new PbrTexSet { Albedo = alb, Normal = nor };
@@ -515,7 +526,7 @@ namespace OurWorld.World
                 m.EnableKeyword("_NORMALMAP");
                 if (m.HasProperty(BumpScaleId))
                 {
-                    m.SetFloat(BumpScaleId, cls == SurfaceClass.Plaster ? 0.38f : 0.55f);
+                    m.SetFloat(BumpScaleId, cls == SurfaceClass.Plaster ? 0.28f : 0.35f);
                 }
             }
 
@@ -813,7 +824,11 @@ namespace OurWorld.World
             for (int i = 0; i < homeNature.Length; i++)
             {
                 var hn = homeNature[i];
-                OurWorldModelLibrary.InstantiateModel(hn.model, root, hn.pos, Quaternion.Euler(0f, hn.yaw, 0f), Vector3.one * hn.scale, removeColliders: true);
+                GameObject nGo = OurWorldModelLibrary.InstantiateModel(hn.model, root, hn.pos, Quaternion.Euler(0f, hn.yaw, 0f), Vector3.one * hn.scale, removeColliders: true);
+                if (nGo != null && hn.model == "OW_MossyRockCluster")
+                {
+                    WorldPhysicsSolidifier.EnsureSolidBoundsCollider(nGo, minSize: 0.65f, shrinkXZ: 0.86f);
+                }
             }
 
             // G. Decorative Striped Turkish Shop Awnings (Tente) & Brass Lanterns on Tea Garden Posts!
@@ -1011,7 +1026,7 @@ namespace OurWorld.World
                 {
                     continue;
                 }
-                float groundY = hit.point.y + 0.024f;
+                float groundY = hit.point.y + 0.032f;
 
                 GameObject go = new GameObject($"RainPuddle_{i:00}");
                 go.transform.SetParent(puddleRoot, false);
