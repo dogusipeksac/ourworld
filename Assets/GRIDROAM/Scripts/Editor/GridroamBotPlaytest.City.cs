@@ -316,17 +316,18 @@ namespace OurWorld.EditorTools
                 if (Mode.NearestInteractable != t)
                 {
                     // try the other three sides before calling it unreachable
-                    bool found = false;
+                    bool found = false; string tried = $" radius {t.InteractionRadius:F1}";
                     foreach (Vector3 side in new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left })
                     {
                         Mode.FootController.TeleportTo(Ground(tp + side * Mathf.Min(1.3f, t.InteractionRadius * 0.55f)), Quaternion.LookRotation(-side));
                         yield return 0.5f;
                         if (Mode.NearestInteractable == t) { found = true; break; }
+                        tried += $" [{Mode.ActiveWorldPosition - tp:F1} d{Vector3.Distance(Mode.ActiveWorldPosition, tp):F1}]" + (Physics.Linecast(Mode.ActiveWorldPosition + Vector3.up * 1.15f, tp + Vector3.up * (t.Kind == InteractableKind.ShopItem ? .12f : .85f), out RaycastHit wall, ~0, QueryTriggerInteraction.Ignore) ? $"<{wall.collider.name} top {wall.collider.bounds.max.y - Mode.ActiveWorldPosition.y:F1}>" : "<clear>");
                     }
                     if (!found)
                     {
                         unreachable[t.Kind] = unreachable.TryGetValue(t.Kind, out int u) ? u + 1 : 1;
-                        if (unreachable[t.Kind] <= 2) Note($"no prompt next to {label}: nearest={Mode.NearestInteractable?.InteractableId ?? "none"}");
+                        if (unreachable[t.Kind] <= (only.Length > 0 ? 40 : 2)) Note($"no prompt next to {label}: nearest={Mode.NearestInteractable?.InteractableId ?? "none"}{tried}");
                         continue;
                     }
                 }

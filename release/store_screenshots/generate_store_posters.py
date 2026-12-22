@@ -127,9 +127,9 @@ def load_and_grade_screenshot(raw_path, crop_bottom_px=0, warm_night_boost=False
         rgba = Image.alpha_composite(rgba, glow)
     else:
         # Vibrant, crisp sunlit OLED store color grade
-        im = ImageEnhance.Brightness(im).enhance(1.10)
-        im = ImageEnhance.Contrast(im).enhance(1.14)
-        im = ImageEnhance.Color(im).enhance(1.30)
+        im = im.point([round(255 * (v / 255) ** .74) for v in range(256)] * 3)
+        im = ImageEnhance.Contrast(im).enhance(1.08)
+        im = ImageEnhance.Color(im).enhance(1.24)
         im = ImageEnhance.Sharpness(im).enhance(1.22)
         rgba = im.convert("RGBA")
         # Gentle warm top sunlight glaze
@@ -391,11 +391,11 @@ def draw_modern_header(canvas, width, height, spec, is_tablet=False, show_icon=F
     else:
         draw_text_with_glow(draw, tx, ty, title, f_title, (255, 255, 255, 255), sh_off=sh)
 
-    y += title_h + int(14 * s)
+    y += title_h + int(30 * s)
 
     # Crisp legible subtitle
     sub = spec["sub"]
-    f_sub = fit_font(FONT_MED_PATH, sub, int(36 * s), width * 0.88, 16)
+    f_sub = fit_font(FONT_MED_PATH, sub, int(46 * s), width * 0.88, 16)
     sbb = f_sub.getbbox(sub)
     sw, sh_h = sbb[2] - sbb[0], sbb[3] - sbb[1]
     sx = (width - sw) // 2 - sbb[0]
@@ -594,102 +594,23 @@ def build_feature_graphic(lang="tr"):
     os.makedirs(OUT_FEATURE, exist_ok=True)
     w, h = 1024, 500
 
-    hero_bosphorus = load_and_grade_screenshot(os.path.join(RAW_DIR, "live_bosphorus_bridge.png"))
-    hero_galata = load_and_grade_screenshot(os.path.join(RAW_DIR, "live_galata_istiklal.png"))
-    hero_drive = load_and_grade_screenshot(os.path.join(RAW_DIR, "shot2_selman_driving.png"))
-
-    fg = create_vibrant_backdrop(
-        w, h,
-        c_tl=(14, 34, 88),
-        c_br=(8, 22, 54),
-        glow_a=(36, 224, 212, 130),
-        glow_b=(255, 184, 52, 128),
-        bg_shot=hero_bosphorus,
-        seed=777,
-    )
-
-    # Darken left half softly so left-aligned header typography has 100% WCAG AAA contrast
+    fg = _cover_crop(load_and_grade_screenshot(os.path.join(RAW_DIR, "aerial_town.png")), w, h, 0.5, 0.75)
     scrim = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     sc_px = scrim.load()
     for x in range(w):
-        t = max(0.0, min(1.0, 1.0 - (x / float(w * 0.62))))
-        a = int(150 * (t * t))
+        a = int(215 * max(0.0, 1.0 - x / (w * 0.72)) ** 0.8)
         for y in range(h):
             sc_px[x, y] = (6, 14, 34, a)
     fg = Image.alpha_composite(fg, scrim)
 
-    # Right side: Dynamic 3-shot fanned action showcase (Bosphorus Bridge + Galata Tower + Driving)!
-    card_back_top = render_floating_screen(hero_galata, 255, 148, (66, 236, 152), 0.48).rotate(-6, resample=Image.Resampling.BICUBIC, expand=True)
-    card_back_bot = render_floating_screen(hero_drive, 255, 148, (255, 186, 62), 0.48).rotate(6, resample=Image.Resampling.BICUBIC, expand=True)
-    card_front = render_floating_screen(hero_bosphorus, 378, 218, (54, 228, 214), 0.64)
-
-    fg.paste(card_back_top, (w - card_back_top.size[0] - 12, 16), card_back_top)
-    fg.paste(card_back_bot, (w - card_back_bot.size[0] - 14, h - card_back_bot.size[1] - 14), card_back_bot)
-    fg.paste(card_front, (w - card_front.size[0] - 88, (h - card_front.size[1]) // 2 + 4), card_front)
-
-    # Left side: App Icon + auto-sized Badge + Giant Brand Title + 3 Feature Chips (ZERO overflow!)
+    logo = Image.open(os.path.join(PROJECT_DIR, "Assets/GRIDROAM/Resources/UI/Branding", "ourworld_logo_en.png" if lang == "en" else "ourworld_logo_tr.png")).convert("RGBA")
+    logo = logo.crop(logo.getbbox())
+    logo = logo.resize((640, round(logo.height * 640 / logo.width)), Image.Resampling.LANCZOS)
+    fg.alpha_composite(logo, (30, 40))
     draw = ImageDraw.Draw(fg)
-    left_x = 42
-
-    ic = load_rounded_icon(88)
-    if ic is not None:
-        fg.paste(ic, (left_x, 42), ic)
-
+    line = "Drive  •  Farm  •  Dive  •  Play" if lang == "en" else "Sür  •  Ek  •  Dal  •  Oyna"
+    draw_text_with_glow(draw, 44, 418, line, get_font(FONT_BOLD_PATH, 32), (255, 224, 140, 255), sh_off=3)
     is_en = lang == "en"
-    badge_txt = "LIVING 3D OPEN WORLD" if is_en else "YAŞAYAN 3D AÇIK DÜNYA"
-    f_badge = fit_font(FONT_MED_PATH, badge_txt, 17, 340, 13)
-    bbb = f_badge.getbbox(badge_txt)
-    btw, bth = bbb[2] - bbb[0], bbb[3] - bbb[1]
-    bx = left_x + 104
-    by = 54
-    bw, bh = btw + 36, bth + 18
-    draw.rounded_rectangle([bx, by, bx + bw, by + bh], radius=bh // 2, fill=(10, 24, 52, 235), outline=(54, 228, 214, 245), width=2)
-    draw.text((bx + (bw - btw) // 2 - bbb[0], by + (bh - bth) // 2 - bbb[1]), badge_txt, font=f_badge, fill=(116, 246, 234, 255))
-
-    # Brand subtitle next to icon under badge
-    sub_small = "Our World · Istanbul" if is_en else "Bizim Dünyamız · İstanbul"
-    f_small = get_font(FONT_MED_PATH, 19)
-    draw_text_with_glow(draw, bx + 4, by + bh + 10, sub_small, f_small, (255, 206, 84, 255), sh_off=2)
-
-    # Giant two-line / hero title
-    title_main = "OUR WORLD" if is_en else "BİZİM DÜNYAMIZ"
-    f_title = fit_font(FONT_BOLD_PATH, title_main, 54, 468, 34)
-    draw_text_with_glow(draw, left_x, 152, title_main, f_title, (255, 255, 255, 255), sh_off=4)
-
-    tagline = "Drive • Play Sports • Meet Smart NPCs" if is_en else "Sür • Spor Yap • Mahalleni Yaşa"
-    f_tag = fit_font(FONT_MED_PATH, tagline, 24, 468, 16)
-    draw_text_with_glow(draw, left_x, 224, tagline, f_tag, (255, 212, 92, 255), sh_off=2)
-
-    # 3 crisp glowing feature rows with colorful dots
-    rows = (
-        [
-            ("38 Story Missions, Farm 2.0, Bank & Career", (54, 228, 214)),
-            ("Dyno Car Tuning, 5 Sports & Shooting Range", (92, 242, 162)),
-            ("10 TR & 6 EN Voices • Ad-Free Offline 3D", (255, 196, 72)),
-        ]
-        if is_en
-        else [
-            ("38 Hikâye Görevi, Çiftlik, Banka & Kariyer", (54, 228, 214)),
-            ("Dyno Araba Modifiye, 5 Spor & Atış Poligonu", (92, 242, 162)),
-            ("10 Türkçe & 6 İngilizce Ses • Reklamsız", (255, 196, 72)),
-        ]
-    )
-    f_row = get_font(FONT_MED_PATH, 19)
-    ry = 282
-    for label, col in rows:
-        draw.ellipse([left_x + 2, ry + 6, left_x + 14, ry + 18], fill=col + (255,))
-        draw_text_with_glow(draw, left_x + 24, ry, label, f_row, (238, 248, 255, 255), sh_off=2)
-        ry += 38
-
-    # Bottom crisp pill CTA bar
-    cta = "FREE 3D SANDBOX  •  OFFLINE PLAY" if is_en else "ÜCRETSİZ 3D AÇIK DÜNYA  •  ÇEVRİMDIŞI"
-    f_cta = fit_font(FONT_MED_PATH, cta, 16, 440, 12)
-    cbb = f_cta.getbbox(cta)
-    ctw, cth = cbb[2] - cbb[0], cbb[3] - cbb[1]
-    cw, ch = ctw + 38, cth + 18
-    cy = h - ch - 26
-    draw.rounded_rectangle([left_x, cy, left_x + cw, cy + ch], radius=ch // 2, fill=(14, 34, 62, 235), outline=(255, 196, 72, 240), width=2)
-    draw.text((left_x + (cw - ctw) // 2 - cbb[0], cy + (ch - cth) // 2 - cbb[1]), cta, font=f_cta, fill=(255, 238, 186, 255))
 
     fname = "feature_graphic_en_1024x500.png" if is_en else "feature_graphic_1024x500.png"
     out_file = os.path.join(OUT_FEATURE, fname)
@@ -700,259 +621,38 @@ def build_feature_graphic(lang="tr"):
     return out_file
 
 
-POSTERS_TR = [
-    {
-        "id": "01_open_world_landmark",
-        "layout": "single",
-        "show_icon": True,
-        "badge": "BİZİM DÜNYAMIZ • İKİ YAKALI İSTANBUL AÇIK DÜNYA",
-        "title": "BOĞAZ KÖPRÜSÜ & İSTANBUL'U KEŞFET",
-        "highlight": "İSTANBUL'U",
-        "sub": "Boğaz Köprüsü, Galata, Sultanahmet, Kız Kulesi, Kadıköy & Sultanbeyli tek haritada!",
-        "chips": ["BOĞAZ KÖPRÜSÜ & VAPURLAR", "GALATA & SULTANAHMET", "ÜCRETSİZ & ÇEVRİMDIŞI"],
-        "raw": os.path.join(RAW_DIR, "live_bosphorus_bridge.png"),
-        "c_tl": (14, 42, 108), "c_br": (8, 22, 54),
-        "glow_a": (36, 228, 214, 138), "glow_b": (255, 188, 56, 132),
-        "accent_rgb": (48, 232, 216), "accent2_rgb": (255, 204, 72),
-        "seed": 201,
-    },
-    {
-        "id": "02_drive_and_explore",
-        "layout": "single",
-        "badge": "HER ARABA SÜRÜLEBİLİR • STAGE 1-3 DYNO & MODİFİYE",
-        "title": "TÜM ARABALARI SÜR & MODİFİYE ET",
-        "highlight": "MODİFİYE ET",
-        "sub": "Trafikteki ve sokaktaki her arabaya bin, neon altı, cam filmi & drift ayarı yap!",
-        "chips": ["HER ARABA SÜRÜLEBİLİR", "STAGE 1-3 + DYNO", "DRİFT + NİTRO"],
-        "raw": os.path.join(RAW_DIR, "live_driving_mobile.png"),
-        "crop_bot": 44,
-        "c_tl": (12, 46, 118), "c_br": (8, 18, 48),
-        "glow_a": (52, 198, 255, 140), "glow_b": (255, 126, 76, 115),
-        "accent_rgb": (74, 208, 255), "accent2_rgb": (255, 194, 74),
-        "seed": 202,
-    },
-    {
-        "id": "03_live_sports_5games",
-        "layout": "dual",
-        "badge": "GALATA KULESİ • SULTANAHMET & İSTİKLAL TRAMVAYI",
-        "title": "TARİHİ YARIMADA & BEYOĞLU",
-        "highlight": "BEYOĞLU",
-        "sub": "Galata Kulesi, 6 minareli Sultanahmet Camii, Kapalıçarşı & yaşayan dükkanlar!",
-        "chips": ["GALATA & İSTİKLAL", "SULTANAHMET CAMİİ", "KAPALIÇARŞI & KEDİLER"],
-        "front_raw": os.path.join(RAW_DIR, "live_galata_istiklal.png"),
-        "back_raw": os.path.join(RAW_DIR, "live_sultanahmet_mosque.png"),
-        "c_tl": (10, 68, 56), "c_br": (8, 26, 36),
-        "glow_a": (54, 240, 148, 138), "glow_b": (255, 162, 62, 126),
-        "accent_rgb": (68, 242, 154), "accent2_rgb": (255, 196, 72),
-        "seed": 203,
-    },
-    {
-        "id": "04_smart_npcs_38missions",
-        "layout": "dual",
-        "badge": "ÜSKÜDAR KIZ KULESİ • 5 KATLI ATLAS AVM & 38 GÖREV",
-        "title": "KIZ KULESİ & YAŞAYAN SEMTLER",
-        "highlight": "KIZ KULESİ",
-        "sub": "Üsküdar sahilinde yüz, Kadıköy & Atlas AVM'de gez, 38 sesli hikâye görevini bitir!",
-        "chips": ["YÜZÜLEBİLİR BOĞAZ", "5 KATLI ATLAS AVM", "38 HİKÂYE GÖREVİ"],
-        "front_raw": os.path.join(RAW_DIR, "live_uskudar_maidens_tower.png"),
-        "back_raw": os.path.join(RAW_DIR, "live_atlas_avm.png"),
-        "c_tl": (74, 42, 18), "c_br": (24, 16, 38),
-        "glow_a": (255, 182, 58, 145), "glow_b": (48, 224, 206, 125),
-        "accent_rgb": (255, 196, 68), "accent2_rgb": (62, 234, 214),
-        "seed": 204,
-    },
-    {
-        "id": "05_basketball_volleyball_pool",
-        "layout": "dual",
-        "badge": "5 OYNANABİLİR SPOR • HALISAHA, TENİS & BASKETBOL",
-        "title": "FUTBOL, TENİS, BASKETBOL & HAVUZ",
-        "highlight": "FUTBOL, TENİS,",
-        "sub": "3v3 halı sahada gol at, 1v1 tenis oyna, basketbolda şut at & 50m yüzme yarışına çık!",
-        "chips": ["3v3 HALI SAHA", "1v1 TENİS & 2v2 BASKET", "50M YÜZME & DALIŞ"],
-        "front_raw": os.path.join(RAW_DIR, "live_football_3v3.png"),
-        "front_crop_bot": 42,
-        "back_raw": os.path.join(RAW_DIR, "live_basketball_2v2.png"),
-        "back_crop_bot": 42,
-        "c_tl": (82, 34, 28), "c_br": (16, 24, 58),
-        "glow_a": (255, 134, 58, 142), "glow_b": (52, 222, 232, 130),
-        "accent_rgb": (255, 162, 68), "accent2_rgb": (64, 234, 226),
-        "seed": 205,
-    },
-    {
-        "id": "06_farm_lake_fishing",
-        "layout": "dual",
-        "badge": "AYDOS ÇİFTLİĞİ 2.0 • 4 ATÖLYE & GÖLET",
-        "title": "ÇİFTLİK, ÜRETİM & BALIK",
-        "highlight": "ÇİFTLİK,",
-        "sub": "6 ürün ek, gübrele, 4 atölyede peynir/reçel üret & gölette balık tut!",
-        "chips": ["6 ÜRÜN & GÜBRELEME", "4 ÜRETİM ATÖLYESİ", "GÖLET BALIKÇILIĞI"],
-        "front_raw": os.path.join(RAW_DIR, "live_aydos_farm.png"),
-        "back_raw": os.path.join(RAW_DIR, "live_lake_swans.png"),
-        "c_tl": (18, 72, 46), "c_br": (10, 28, 44),
-        "glow_a": (78, 236, 132, 138), "glow_b": (62, 214, 248, 132),
-        "accent_rgb": (86, 240, 142), "accent2_rgb": (64, 224, 248),
-        "seed": 207,
-    },
-    {
-        "id": "07_shooting_range_swim",
-        "layout": "dual",
-        "badge": "AYDOS ATIŞ POLİGONU • AÇIK YÜZME HAVUZU",
-        "title": "ATIŞ POLİGONU & 50M YÜZME",
-        "highlight": "POLİGONU &",
-        "sub": "4 silah & 4 sportif hedef modunda yarış, havuzda kulaç & tramplen atla!",
-        "chips": ["4 SİLAH & 4 MOD", "HEDEF & TRAP", "50M YÜZME YARIŞI"],
-        "front_raw": os.path.join(RAW_DIR, "live_shooting_range.png"),
-        "back_raw": os.path.join(RAW_DIR, "live_swim_50m.png"),
-        "c_tl": (64, 34, 22), "c_br": (12, 34, 62),
-        "glow_a": (255, 174, 56, 142), "glow_b": (48, 218, 246, 134),
-        "accent_rgb": (255, 192, 68), "accent2_rgb": (58, 226, 248),
-        "seed": 208,
-    },
-    {
-        "id": "08_day_night_cycle",
-        "layout": "dual",
-        "badge": "IŞIKLI BOĞAZ GECELERİ • TÜRK POLİSİ & TAKİP",
-        "title": "GÜNDÜZDEN GECE IŞIKLARINA",
-        "highlight": "GECE IŞIKLARINA",
-        "sub": "Gece ışıklandırılmış Boğaz Köprüsü'nden geç, sokak lambalarıyla İstanbul'u gez!",
-        "chips": ["GECE BOĞAZ KÖPRÜSÜ", "BÖLGE SEÇ & BAŞLA", "TOPLULUKLA BÜYÜR"],
-        "front_raw": os.path.join(RAW_DIR, "live_bosphorus_night.png"),
-        "front_night": True,
-        "back_raw": os.path.join(RAW_DIR, "live_selman_night.png"),
-        "back_night": True,
-        "c_tl": (28, 22, 82), "c_br": (10, 14, 40),
-        "glow_a": (255, 186, 64, 140), "glow_b": (62, 214, 242, 132),
-        "accent_rgb": (255, 198, 76), "accent2_rgb": (74, 228, 244),
-        "seed": 206,
-    },
-]
+def _spec(id_, lang, tr, en, accent, accent2, raw=None, front=None, back=None, night=False, icon=False):
+    """One poster. tr / en are (badge, title, highlighted words, subtitle, three chips); raw is one picture, front + back a split."""
+    badge, title, highlight, sub, chips = en if lang == "en" else tr
+    p = lambda n: os.path.join(RAW_DIR, n + ".png")
+    spec = {"id": id_, "badge": badge, "title": title, "highlight": highlight, "sub": sub, "chips": chips, "show_icon": icon,
+            "accent_rgb": accent, "accent2_rgb": accent2, "layout": "single" if raw else "dual"}
+    spec.update({"raw": p(raw), "night": night} if raw else {"front_raw": p(front), "back_raw": p(back)})
+    return spec
 
-POSTERS_EN = [
-    {
-        "id": "01_open_world_landmark",
-        "layout": "single",
-        "show_icon": True,
-        "badge": "OUR WORLD • TWO-CONTINENT ISTANBUL OPEN WORLD",
-        "title": "EXPLORE BOSPHORUS & ISTANBUL",
-        "highlight": "ISTANBUL",
-        "sub": "Drive across Bosphorus Bridge to Galata, Sultanahmet, Maiden's Tower & Kadıköy!",
-        "chips": ["BOSPHORUS BRIDGE & FERRIES", "GALATA & BLUE MOSQUE", "FREE & OFFLINE"],
-        "raw": os.path.join(RAW_DIR, "live_bosphorus_bridge.png"),
-        "c_tl": (14, 42, 108), "c_br": (8, 22, 54),
-        "glow_a": (36, 228, 214, 138), "glow_b": (255, 188, 56, 132),
-        "accent_rgb": (48, 232, 216), "accent2_rgb": (255, 204, 72),
-        "seed": 201,
-    },
-    {
-        "id": "02_drive_and_explore",
-        "layout": "single",
-        "badge": "DRIVE ANY CAR • STAGE 1-3 DYNO & TUNING",
-        "title": "DRIVE EVERY CAR & TUNE IT",
-        "highlight": "TUNE IT",
-        "sub": "Hop into any car on the map, customize Stage 1-3 engine, neon, tint & drift!",
-        "chips": ["DRIVE ANY CAR", "STAGE 1-3 + DYNO", "DRIFT + NITRO"],
-        "raw": os.path.join(RAW_DIR, "live_driving_mobile.png"),
-        "crop_bot": 44,
-        "c_tl": (12, 46, 118), "c_br": (8, 18, 48),
-        "glow_a": (52, 198, 255, 140), "glow_b": (255, 126, 76, 115),
-        "accent_rgb": (74, 208, 255), "accent2_rgb": (255, 194, 74),
-        "seed": 202,
-    },
-    {
-        "id": "03_live_sports_5games",
-        "layout": "dual",
-        "badge": "GALATA TOWER • BLUE MOSQUE & ISTIKLAL TRAM",
-        "title": "HISTORIC PENINSULA & BEYOĞLU",
-        "highlight": "BEYOĞLU",
-        "sub": "Visit Galata Tower, 6-minaret Blue Mosque, Grand Bazaar & lively walk-in shops!",
-        "chips": ["GALATA & ISTIKLAL TRAM", "BLUE MOSQUE PLAZA", "GRAND BAZAAR & CATS"],
-        "front_raw": os.path.join(RAW_DIR, "live_galata_istiklal.png"),
-        "back_raw": os.path.join(RAW_DIR, "live_sultanahmet_mosque.png"),
-        "c_tl": (10, 68, 56), "c_br": (8, 26, 36),
-        "glow_a": (54, 240, 148, 138), "glow_b": (255, 162, 62, 126),
-        "accent_rgb": (68, 242, 154), "accent2_rgb": (255, 196, 72),
-        "seed": 203,
-    },
-    {
-        "id": "04_smart_npcs_38missions",
-        "layout": "dual",
-        "badge": "MAIDEN'S TOWER • 5-STORY ATLAS MALL & 38 MISSIONS",
-        "title": "MAIDEN'S TOWER & LIVING CITY",
-        "highlight": "MAIDEN'S TOWER",
-        "sub": "Swim the Bosphorus at Üsküdar, shop at 5-story Atlas Mall & play 38 story missions!",
-        "chips": ["SWIMMABLE BOSPHORUS", "5-STORY ATLAS MALL", "38 STORY MISSIONS"],
-        "front_raw": os.path.join(RAW_DIR, "live_uskudar_maidens_tower.png"),
-        "back_raw": os.path.join(RAW_DIR, "live_atlas_avm.png"),
-        "c_tl": (74, 42, 18), "c_br": (24, 16, 38),
-        "glow_a": (255, 182, 58, 145), "glow_b": (48, 224, 206, 125),
-        "accent_rgb": (255, 196, 68), "accent2_rgb": (62, 234, 214),
-        "seed": 204,
-    },
-    {
-        "id": "05_basketball_volleyball_pool",
-        "layout": "dual",
-        "badge": "5 PLAYABLE SPORTS • FOOTBALL, TENNIS & HOOPS",
-        "title": "FOOTBALL, TENNIS & HOOPS",
-        "highlight": "FOOTBALL, TENNIS",
-        "sub": "Score in 3v3 football, win clay tennis rallies, drain 2v2 hoops & race 50m swim!",
-        "chips": ["3v3 STREET FOOTBALL", "1v1 TENNIS & 2v2 HOOPS", "50M SWIM & DIVING"],
-        "front_raw": os.path.join(RAW_DIR, "live_football_3v3.png"),
-        "front_crop_bot": 42,
-        "back_raw": os.path.join(RAW_DIR, "live_basketball_2v2.png"),
-        "back_crop_bot": 42,
-        "c_tl": (82, 34, 28), "c_br": (16, 24, 58),
-        "glow_a": (255, 134, 58, 142), "glow_b": (52, 222, 232, 130),
-        "accent_rgb": (255, 162, 68), "accent2_rgb": (64, 234, 226),
-        "seed": 205,
-    },
-    {
-        "id": "06_farm_lake_fishing",
-        "layout": "dual",
-        "badge": "AYDOS VALLEY FARM 2.0 • 4 WORKSHOPS & LAKE",
-        "title": "FARMING, CRAFTING & FISHING",
-        "highlight": "FARMING,",
-        "sub": "Grow 6 crops, fertilize soil, craft cheese/jam at 4 workshops & fish!",
-        "chips": ["6 CROPS & FERTILIZER", "4 FARM WORKSHOPS", "5 FISH SPECIES"],
-        "front_raw": os.path.join(RAW_DIR, "live_aydos_farm.png"),
-        "back_raw": os.path.join(RAW_DIR, "live_lake_swans.png"),
-        "c_tl": (18, 72, 46), "c_br": (10, 28, 44),
-        "glow_a": (78, 236, 132, 138), "glow_b": (62, 214, 248, 132),
-        "accent_rgb": (86, 240, 142), "accent2_rgb": (64, 224, 248),
-        "seed": 207,
-    },
-    {
-        "id": "07_shooting_range_swim",
-        "layout": "dual",
-        "badge": "AYDOS SHOOTING RANGE • 50M SWIM RACE",
-        "title": "TARGET RANGE & SWIMMING",
-        "highlight": "TARGET RANGE",
-        "sub": "Master 4 sporting target modes, race 50m lanes & dive off the board!",
-        "chips": ["4 SPORTING MODES", "TARGET & CLAY TRAP", "50M SWIM RACE"],
-        "front_raw": os.path.join(RAW_DIR, "live_shooting_range.png"),
-        "back_raw": os.path.join(RAW_DIR, "live_swim_50m.png"),
-        "c_tl": (64, 34, 22), "c_br": (12, 34, 62),
-        "glow_a": (255, 174, 56, 142), "glow_b": (48, 218, 246, 134),
-        "accent_rgb": (255, 192, 68), "accent2_rgb": (58, 226, 248),
-        "seed": 208,
-    },
-    {
-        "id": "08_day_night_cycle",
-        "layout": "dual",
-        "badge": "GLOWING BOSPHORUS NIGHTS • POLICE CHASE",
-        "title": "FROM SUNNY DAYS TO LIT NIGHTS",
-        "highlight": "LIT NIGHTS",
-        "sub": "Cross the illuminated Bosphorus Bridge at night & explore glowing Istanbul avenues!",
-        "chips": ["NIGHT BOSPHORUS BRIDGE", "DISTRICT FAST-START", "PLAYER IDEAS"],
-        "front_raw": os.path.join(RAW_DIR, "live_bosphorus_night.png"),
-        "front_night": True,
-        "back_raw": os.path.join(RAW_DIR, "live_selman_night.png"),
-        "back_night": True,
-        "c_tl": (28, 22, 82), "c_br": (10, 14, 40),
-        "glow_a": (255, 186, 64, 140), "glow_b": (62, 214, 242, 132),
-        "accent_rgb": (255, 198, 76), "accent2_rgb": (74, 228, 244),
-        "seed": 206,
-    },
-]
+
+TEAL, SUN, LEAF, CORAL = (48, 232, 216), (255, 204, 72), (86, 240, 142), (255, 142, 92)
+
+
+def poster_specs(lang):
+    return [
+        _spec("01_world", lang, ("BİZİM DÜNYAMIZ", "YAŞAYAN BİR AÇIK DÜNYA", "AÇIK DÜNYA", "Mahallende yürü, arabana atla, istediğin işi yap", ["SERBEST DOLAŞ", "REKLAMSIZ", "ÇEVRİMDIŞI"]),
+              ("OUR WORLD", "A LIVING OPEN WORLD", "OPEN WORLD", "Walk your neighbourhood, jump in your car, do what you like", ["ROAM FREELY", "NO ADS", "OFFLINE"]), TEAL, SUN, raw="aerial_town", icon=True),
+        _spec("02_drive", lang, ("SÜRÜŞ", "SOKAKLARDA ÖZGÜRCE SÜR", "ÖZGÜRCE SÜR", "Trafiğe karış, park sınavlarını geç, pistte yarış", ["GERÇEK KONTROLLER", "PARK SINAVLARI", "YARIŞ PİSTLERİ"]),
+              ("DRIVING", "DRIVE ANYWHERE YOU LIKE", "ANYWHERE", "Join the traffic, pass parking tests, race on the circuit", ["REAL CONTROLS", "PARKING TESTS", "RACE CIRCUITS"]), TEAL, SUN, raw="drive_day"),
+        _spec("03_farm", lang, ("AYDOS ÇİFTLİĞİ", "TRAKTÖRLE SÜR, EK VE BİÇ", "EK VE BİÇ", "Tarlanı işle, hayvanlarını besle, ürününü sat", ["TRAKTÖR & BİÇERDÖVER", "HAYVANCILIK", "SÖZLEŞMELİ SATIŞ"]),
+              ("AYDOS FARM", "PLOUGH, SOW AND HARVEST", "HARVEST", "Work your fields, feed your animals, sell your crops", ["TRACTOR & COMBINE", "LIVESTOCK", "CONTRACTS"]), LEAF, SUN, raw="farm_tractor"),
+        _spec("04_garage", lang, ("KENDİ İŞİNİ KUR", "TAMİRHANE VE OTO YIKAMA", "OTO YIKAMA", "Müşteri araçlarından kazan, kendi aracını modifiye et", ["TAMİR", "MODİFİYE", "GÜNLÜK GELİR"]),
+              ("RUN YOUR OWN BUSINESS", "WORKSHOP AND CAR WASH", "CAR WASH", "Earn from customers' cars and tune your own", ["REPAIR", "TUNING", "DAILY INCOME"]), CORAL, SUN, raw="own_bay"),
+        _spec("05_sports", lang, ("5 SPOR", "SAHAYA ÇIK, MAÇA KATIL", "MAÇA KATIL", "Halı saha, basketbol, voleybol, tenis ve yüzme", ["3v3 HALI SAHA", "2v2 BASKETBOL", "50 M YÜZME"]),
+              ("5 SPORTS", "GET ON THE PITCH AND PLAY", "AND PLAY", "Football, basketball, volleyball, tennis and swimming", ["3v3 FOOTBALL", "2v2 BASKETBALL", "50 M SWIM"]), LEAF, CORAL, front="football", back="basket"),
+        _spec("06_water", lang, ("GÖL VE DENİZ", "BALIK TUT, RESİFE DAL", "RESİFE DAL", "İskeleden olta at, tekneyle açıl, batığı bul", ["3B BALIKÇILIK", "TEKNE", "RESİF & BATIK"]),
+              ("LAKE AND SEA", "GO FISHING, DIVE THE REEF", "DIVE THE REEF", "Cast from the pier, take the boat out, find the wreck", ["3D FISHING", "BOAT", "REEF & WRECK"]), TEAL, SUN, front="lake", back="dive_0"),
+        _spec("07_istanbul", lang, ("KARŞI YAKA", "KÖPRÜYÜ GEÇ, İSTANBUL'U GEZ", "İSTANBUL'U GEZ", "Galata, Sultanahmet, Kız Kulesi ve vapurlar", ["BOĞAZ KÖPRÜSÜ", "GALATA", "KIZ KULESİ"]),
+              ("ACROSS THE BRIDGE", "CROSS THE BRIDGE TO ISTANBUL", "ISTANBUL", "Galata, Sultanahmet, the Maiden's Tower and ferries", ["BOSPHORUS BRIDGE", "GALATA", "MAIDEN'S TOWER"]), SUN, TEAL, front="bridge", back="galata"),
+        _spec("08_night", lang, ("GECE VE GÜNDÜZ", "MAHALLEDE HAYAT DURMAZ", "HAYAT DURMAZ", "Gece ışıkları, komşular, dükkânlar ve hikâye görevleri", ["GECE GÜNDÜZ", "KOMŞULAR", "HİKÂYE GÖREVLERİ"]),
+              ("NIGHT AND DAY", "THE STREETS NEVER SLEEP", "NEVER SLEEP", "Night lights, neighbours, shops and story missions", ["DAY & NIGHT", "NEIGHBOURS", "STORY MISSIONS"]), SUN, CORAL, raw="drive_night", night=True),
+    ]
 
 
 def main():
@@ -962,7 +662,7 @@ def main():
         if idx + 1 < len(sys.argv):
             active_lang = sys.argv[idx + 1].lower()
 
-    posters = POSTERS_EN if active_lang == "en" else POSTERS_TR
+    posters = poster_specs(active_lang)
     root_dir = os.path.join(SCRIPT_DIR, "en-US") if active_lang == "en" else SCRIPT_DIR
 
     # Remove stale poster filenames from previous versions so sets stay clean & exact (6 files)

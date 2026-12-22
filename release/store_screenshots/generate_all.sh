@@ -4,10 +4,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RAW_DIR="$SCRIPT_DIR/raw"
 
-if [ ! -d "$RAW_DIR" ] || [ "$(ls -1 "$RAW_DIR"/shot*.png 2>/dev/null | wc -l | tr -d ' ')" -lt 6 ]; then
-  echo "Ham 1920x1080 ekran görüntüleri eksik ($RAW_DIR/shot1..shot6.png)."
-  echo "Unity Editor menüsünden çalıştır:"
-  echo "  GRIDROAM -> Store -> 1. Capture Raw Store Screenshots (6 Shots, 1920x1080)"
+if [ ! -d "$RAW_DIR" ] || [ "$(ls -1 "$RAW_DIR"/*.png 2>/dev/null | wc -l | tr -d " ")" -lt 12 ]; then
+  echo "Ham 1920x1080 ekran görüntüleri eksik ($RAW_DIR)."
+  echo "Unity ile çek:"
+  echo "  -botMode storeshots (GridroamBotPlaytest.StoreShots.cs), then copy the pictures from Logs/StoreShots to raw/"
   exit 1
 fi
 

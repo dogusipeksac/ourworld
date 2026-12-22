@@ -1,5 +1,7 @@
-Oto Servis, Modifiye & Yeni Tasarım Sürümü (v1.0.31):
-- Gelişmiş Oto Servis, Modifiye & Oto Yıkama: Gerçek 3D müşteri araçları, 2 sütunlu hidrolik lift, OBD-II arıza teşhisi, tork anahtarı mini oyunu, 8 panelli tazyikli köpük yıkama ve karakterin gidip canlı olarak tamir/yıkama yaptığı animasyonlu atölye!
-- Kendi Aracını Kalıcı Modifiye Et: Aracını Lift 1'e getirip kalıcı boya, jant, alt neon, basık süspansiyon ve koyu cam filmi uygula.
-- Menüde Simülasyonlar Sekmesi: Tek dokunuşla tüm simülasyonlara hızlı ışınlanma ve önizleme.
-- Yeni Oyun Logosu & İkonu: Kuzeyyaka Adası'nın ruhunu yansıtan yepyeni GPS harita pini logosu ve uygulama ikonu.
+Bizim Dünyamız 1.3.2
+• Yenilenen dünya: evler, dükkânlar, sokaklar, AVM ve simge yapılar için 366 yeni model
+• Aydos Çiftliği baştan yapıldı: traktörle sür, ek, biç; hayvan besle, süt sağ
+• Tamirhane ve oto yıkama işletmesi aç, kendi aracını modifiye et
+• Resif dalışı, 3B balıkçılık, park sınavları ve yarış pistleri
+• Sokak tezgâhlarından alışveriş, vale, otobüs ve rampa atlayışı hataları düzeltildi
+• Yeni logo ve uygulama ikonu

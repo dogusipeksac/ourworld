@@ -418,7 +418,7 @@ namespace OurWorld.World
             Transform t = go.transform;
             int upperFloors = Mathf.Clamp(s.Floors - 1, 1, 3);
             WorldKit.Place($"District_Shop{upperFloors + 1}", t, Vector3.zero, 0f, WorldKit.Tint(s.FacadeColor, s.Id.Length + upperFloors * 3));
-            AddShopSign(t, s.SignTr, new Vector3(0f, 4.01f, d * 0.5f + 0.23f));
+            AddShopSign(t, s.SignTr, new Vector3(0f, 3.88f, d * 0.5f + 0.23f)); // under the balcony slab
 
             // Walkable ground floor: tiled floor, three walls and the display windows left and right of the open doorway
             WorldKit.Solid("Floor", t, new Vector3(0f, 0.08f, 0f), new Vector3(w, 0.16f, d));
@@ -453,7 +453,7 @@ namespace OurWorld.World
             go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); // face outward along +Z
             var tm = go.AddComponent<TextMesh>();
             tm.text = text;
-            tm.characterSize = 0.068f;
+            tm.characterSize = 0.058f;
             tm.fontSize = 48;
             tm.fontStyle = FontStyle.Bold;
             tm.anchor = TextAnchor.MiddleCenter;

@@ -278,9 +278,7 @@ namespace OurWorld.World
             {
                 var d = _culledDistrictRoots[i];
                 if (d.root == null) continue;
-                float dx = p.x - d.center.x;
-                float dz = p.z - d.center.z;
-                bool show = (dx * dx + dz * dz) <= distCullSq;
+                bool show = mode.ViewDistanceSq(d.center) <= distCullSq;
                 if (d.root.activeSelf != show) d.root.SetActive(show);
             }
 

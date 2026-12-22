@@ -330,7 +330,7 @@ def s58(k):
     shell(k, .5, 7.5, -6.2, .6, 3.5, .22, w, PV('#E6E8E6'), 4.2, 2.4, 2.45, (), {'l': [], 'r': [(-1.6, 1.5, 1.3, 1.1, 'pvc2'), (1.6, 1.5, 1.3, 1.1, 'pvc2')]}, [(0, 1.7, 1.8, .9, 'pvc2')], floor=Mat(PAINT, '#CFC8B8'), casing=P.dark)
     k.flat_roof(7.1, 6.9, 3.45, P.concrete, w.dark(1.02), h=.45, cx=4.0, cy=-2.8)
     with k.at(4.0, .6, 0):
-        k.span(-3.6, 3.6, 0, .2, 2.62, 3.5, Mat(PMETAL, '#EDE6D4'), bevel=.03); k.lettering(0, 3.06, 5.0, .46, .21, P.red, 'MANAV MARKET')
+        k.span(-3.6, 3.6, 0, .2, 2.62, 3.5, Mat(PMETAL, '#EDE6D4'), bevel=.03)   # the scene writes the shop name on this board
         k.span(-3.3, -1.38, 0, .05, .5, 2.5, P.dark, skip='b'); k.pane(-3.22, -1.46, .58, 2.42, .06, P.shop); k.span(-3.35, -1.33, 0, .12, .05, .5, P.stone, skip='bd'); k.span(1.65, 3.3, 0, .05, .5, 2.5, P.dark, skip='b'); k.pane(1.73, 3.22, .58, 2.42, .06, P.shop); k.span(1.6, 3.35, 0, .12, .05, .5, P.stone, skip='bd')
         n = 14 if k.hi else 1
         for i in range(n): a, b = -3.5 + 7 * i / n, -3.5 + 7 * (i + 1) / n; m = P.green.of('#3B7A55') if i % 2 == 0 else Mat(FABRIC, '#EFE8D8'); k.face([(b, 1.3, 2.3), (a, 1.3, 2.3), (a, .2, 2.66), (b, .2, 2.66)], m); k.face([(a, 1.3, 2.3), (b, 1.3, 2.3), (b, .2, 2.66), (a, .2, 2.66)], m.dark(.55)); k.face([(b, 1.3, 2.14), (a, 1.3, 2.14), (a, 1.3, 2.3), (b, 1.3, 2.3)], m)

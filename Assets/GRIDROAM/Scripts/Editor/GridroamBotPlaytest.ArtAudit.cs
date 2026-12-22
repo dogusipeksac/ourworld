@@ -7,6 +7,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using OurWorld.Player;
 using OurWorld.UI;
 using OurWorld.World;
 using Unity.Profiling;
@@ -138,6 +139,40 @@ namespace OurWorld.EditorTools
             }
             File.WriteAllText(Path.Combine(ArtDir, "views.csv"), csv.ToString());
             Note("art audit written to " + ArtDir);
+        }
+
+        /// <summary>-botMode artreach: stands next to every interactable and lists those that never offer a prompt (Logs/reach.txt), to compare two builds.</summary>
+        private static IEnumerator Play_artreach()
+        {
+            _context = "artreach";
+            yield return 14f;
+            if (MainMenuController.IsMenuActive) MainMenuController.Instance.ResumeOrEnterWorld();
+            yield return 4f;
+            yield return CloseEverything();
+            var all = UnityEngine.Object.FindObjectsByType<InteractableTrigger>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(t => t.enabled && t.Kind != InteractableKind.FuelPump).OrderBy(t => Mathf.Round(t.transform.position.x / 40f)).ThenBy(t => t.transform.position.z).ToList();
+            var bad = new List<string>(); int ok = 0, asleep = 0; Vector3 last = Vector3.one * 9999f;
+            foreach (InteractableTrigger t in all)
+            {
+                if (t == null) continue;
+                Vector3 tp = t.transform.position; float r = Mathf.Min(1.3f, t.InteractionRadius * .55f);
+                if ((tp - last).sqrMagnitude > 900f) { Mode.FootController.TeleportTo(Ground(tp + Vector3.back * r), Quaternion.identity); yield return .5f; Mode.RefreshInteractablesCache(); }
+                last = tp;
+                if (!t.isActiveAndEnabled) { asleep++; continue; }
+                bool found = false; string why = "";
+                foreach (Vector3 side in new[] { Vector3.back, Vector3.right, Vector3.forward, Vector3.left })
+                {
+                    if (Mode.IsModalLocked) yield return CloseEverything();
+                    Mode.FootController.TeleportTo(Ground(t.transform.position + side * r), Quaternion.LookRotation(-side));
+                    yield return .12f;
+                    if (Mode.NearestInteractable == t) { found = true; break; }
+                    why = Mode.NearestInteractable != null ? Mode.NearestInteractable.InteractableId : "none";
+                }
+                if (found) ok++; else bad.Add($"{t.Kind} {t.InteractableId} {tp:F0} nearest={why}");
+            }
+            bad.Sort(StringComparer.Ordinal);
+            File.WriteAllLines("Logs/reach.txt", bad);
+            Note($"artreach done: {ok} offer a prompt, {bad.Count} do not, {asleep} asleep, of {all.Count}");
         }
 
         /// <summary>-botMode artbus: rides the bus as a passenger, then drives it, and gets off again both times.</summary>

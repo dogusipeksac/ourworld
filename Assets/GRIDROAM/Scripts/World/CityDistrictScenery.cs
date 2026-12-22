@@ -91,19 +91,18 @@ namespace OurWorld.World
 
         private void Update()
         {
-            _cullTimer -= Time.deltaTime;
+            _cullTimer -= Time.unscaledDeltaTime;
             if (_cullTimer > 0f) return;
             _cullTimer = 0.6f;
 
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return;
-            Vector3 p = mode.ActiveWorldPosition;
 
             for (int i = 0; i < _zones.Count; i++)
             {
                 DistrictZone z = _zones[i];
                 if (z.Root == null) continue;
-                bool show = (p - z.Center).sqrMagnitude <= z.CullDistSq;
+                bool show = mode.ViewDistanceSq(z.Center) <= z.CullDistSq;
                 if (z.Root.activeSelf != show) z.Root.SetActive(show);
             }
         }

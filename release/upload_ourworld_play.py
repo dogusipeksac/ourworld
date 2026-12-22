@@ -110,44 +110,26 @@ def build_512_icon_png() -> bytes:
 LISTINGS = {
     "tr-TR": {
         "title": "Bizim Dünyamız · Açık Dünya",
-        "shortDescription": "3D ada açık dünya: canlı oto tamir, modifiye, çiftlik, balık, 5 spor & 4v4 arena",
-        "fullDescription": (
-            "Bizim Dünyamız (Our World), oyuncuların fikirleriyle birlikte büyüyen, dört bir yanı yüzülebilir "
-            "sonsuz okyanusla çevrili Kuzeyyaka Adası'nda geçen capcanlı bir 3D açık dünya yaşam, oto tamir, "
-            "modifiye, çiftlik, balıkçılık, spor ve 4v4 taktik arena simülasyonudur!\n\n"
-            "ÖNE ÇIKAN ÖZELLİKLER:\n"
-            "• Canlı 3D Oto Servis, Modifiye & Oto Yıkama: Gerçek 3D müşteri araçlarını 2 sütunlu hidrolik lifte "
-            "kaldır, OBD-II arıza tara, tork anahtarıyla tamir et, 8 panelli tazyikli köpükle yıka! Kendi aracını "
-            "Lift 1'e getirip kalıcı boya, jant, alt neon, basık süspansiyon ve koyu cam filmi uygula.\n"
-            "• Yaşayan Kuzeyyaka Adası: Altın kumsallar, dönen ışıklı Deniz Feneri, Kuzey Plaza AVM & VIP Vale "
-            "otoparkı, Aydos Çiftliği, Zümrüt Göleti, 8 ana cadde ve gece yanan sokak lambaları.\n"
-            "• Tarım, Hayvancılık & Balıkçılık: Tarlalarını ekip biç, hayvanlarını besle, gölet iskelesinden "
-            "balık tut ve balıkçıda sat.\n"
-            "• 5 Canlı Spor + 4v4 Taktik Arena: 3v3 Halı Saha Futbolu, 2v2 Basketbol, 2v2 Voleybol, 1v1 Tenis, "
-            "50m Yüzme & Tramplen Dalışı ve CS tarzı 4v4 Taktik Arena.\n"
-            "• Reklamsız & Çevrimdışı Oynanabilir: Sıfır zorunlu reklam; oyun içi Öneri sekmesinden fikrini yaz, "
-            "sıradaki güncellemeleri birlikte şekillendirelim!"
-        ),
+        "shortDescription": "3D açık dünya: çiftlik, oto tamir, modifiye, balık, dalış, yarış ve 5 spor",
+        "fullDescription": "Bizim Dünyamız (Our World), oyuncularının fikirleriyle büyüyen, yaşayan bir 3D açık dünya oyunu. Mahallende yürü, arabana atla, işini kur, çiftliğini büyüt, sahaya çık.\n\nÖNE ÇIKANLAR:\n• Yaşayan açık dünya: Mahalle sokakları, 5 katlı AVM, göl, deniz feneri, marina, çiftlik vadisi ve Boğaz'ın karşı yakasındaki İstanbul semtleri. Otobüs, metro, taksi ve gece gündüz döngüsü.\n• Aydos Çiftliği: Traktörle tarlanı sür, ek ve biç; hayvanlarını besle, süt sağ, ürünlerini sözleşmeyle sat.\n• Araba ve işletme: Kendi aracını liftte tamir et, yıka, boya ve modifiye et. Tamirhane ve oto yıkama açıp müşterilerden kazan.\n• Balıkçılık ve dalış: Olta ve misina gerginliğiyle balık tut, tekneyle açıl, resifte dal ve batığı keşfet.\n• Park sınavları, vale ve yarış pistleri: Dar yere park et, vale vardiyası tut, bot rakiplere karşı araba ve motorla yarış.\n• 5 spor: 3v3 halı saha, 2v2 basketbol, 2v2 voleybol, 1v1 tenis, 50 m yüzme ve atlama.\n• 4v4 Taktik Arena: Kapalı arenada botlarla takım maçı.\n• Evcil hayvan sahiplen, komşularla arkadaş ol, hikâye görevlerini bitir.\n• Zorunlu reklam yok, çevrimdışı oynanır. İsteğe bağlı kozmetik paketler oyun dengesini bozmaz."
     },
     "en-US": {
         "title": "Our World · Living Open World",
-        "shortDescription": "3D island sandbox: live auto mechanic, car tuning, farming, fishing & 5 sports!",
-        "fullDescription": (
-            "Our World is a vibrant 3D open-world island life, auto mechanic, car tuning, farming, fishing, "
-            "sports, and 4v4 tactical arena simulator built to grow together with its community!\n\n"
-            "KEY FEATURES:\n"
-            "• Live 3D Auto Service, Car Tuning & Car Wash: Raise real 3D customer cars on a 2-post hydraulic lift, "
-            "run OBD-II diagnostics, torque bolts, and foam-wash 8 panels with live character animations! Bring your "
-            "own car to Lift 1 for permanent paint, alloy rims, neon underglow, lowered stance & window tint.\n"
-            "• Living Kuzeyyaka Island: Rounded open-world island surrounded by endless swimmable ocean, sandy "
-            "beaches, rotating Lighthouse, Mall Valet parking, Farm Valley & Lake Pier.\n"
-            "• Farming, Fishing & Live Economy: Grow crops, harvest livestock, cast off the pier, and trade goods.\n"
-            "• 5 Playable Sports & 4v4 Tactical Arena: 3v3 Football, 2v2 Basketball, 2v2 Volleyball, 1v1 Tennis, "
-            "50m Swimming & Diving, plus a full 4v4 Tactical Arena.\n"
-            "• Ad-Free & Offline Playable: Zero forced ads — share feature ideas right from your in-game Phone!"
-        ),
-    },
+        "shortDescription": "3D open world: farming, car repair & tuning, fishing, diving, racing & 5 sports",
+        "fullDescription": "Our World is a living 3D open-world game that grows with its players' ideas. Walk your neighbourhood, jump in your car, start a business, grow your farm and hit the pitch.\n\nKEY FEATURES:\n• Living open world: neighbourhood streets, a 5-storey mall, a lake, a lighthouse, a marina, a farm valley and the Istanbul districts across the Bosphorus. City bus, metro, taxis and a day and night cycle.\n• Aydos Farm: plough, sow and harvest by tractor, feed and milk your animals, and sell on contract.\n• Cars and business: repair, wash, paint and tune your own car on the lift. Open a workshop and a car wash and earn from customers.\n• Fishing and diving: fight fish with rod and line tension, take a boat out, dive the reef and find the wreck.\n• Parking tests, valet and race circuits: park in tight spots, work a valet shift, and race cars and motorbikes against bots.\n• 5 sports: 3v3 football, 2v2 basketball, 2v2 volleyball, 1v1 tennis, 50 m swimming and diving.\n• 4v4 Tactical Arena: team matches with bots in a closed arena.\n• Adopt a pet, befriend your neighbours and finish the story missions.\n• No forced ads, playable offline. Optional cosmetic packs never affect balance."
+    }
 }
+
+NOTES = json.loads((PROJECT_ROOT / "release" / "release_notes.json").read_text(encoding="utf-8"))
+
+
+def upload_bundle(url: str, token: str, path: Path) -> int:
+    req = urllib.request.Request(url, data=path.read_bytes(), method="POST", headers={"Authorization": f"Bearer {token}", "Content-Type": "application/octet-stream"})
+    try:
+        with urllib.request.urlopen(req, timeout=900) as r:
+            return json.loads(r.read())["versionCode"]
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"HTTP {e.code} uploading bundle: {e.read().decode('utf-8', errors='replace')}") from e
 
 
 def main():
@@ -222,7 +204,17 @@ def main():
                     )
                 print(f"[OK] Uploaded {len(files)} {img_type} ({lang})")
 
-        # 3. Validate & Commit Edit
+        # 3. --bundle <aab>: upload it and roll it out to production
+        if "--bundle" in sys.argv:
+            aab = Path(sys.argv[sys.argv.index("--bundle") + 1])
+            code = upload_bundle(f"{upload_base}/{edit_id}/bundles?uploadType=media", token, aab)
+            print(f"[OK] Uploaded {aab.name}: versionCode {code}")
+            api_json("PUT", f"{base}/{edit_id}/tracks/production", token, {"track": "production", "releases": [{
+                "name": NOTES["version"], "versionCodes": [str(code)], "status": "completed",
+                "releaseNotes": [{"language": "tr-TR", "text": NOTES["tr"]}, {"language": "en-US", "text": NOTES["en"]}]}]})
+            print(f"[OK] Production release {NOTES['version']} ({code})")
+
+        # 4. Validate & Commit Edit
         api_json("POST", f"{base}/{edit_id}:validate", token, {})
         print("[OK] Edit validated cleanly")
         api_json("POST", f"{base}/{edit_id}:commit", token, {})

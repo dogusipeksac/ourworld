@@ -347,7 +347,6 @@ namespace OurWorld.World
 
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return;
-            Vector3 p = mode.ActiveWorldPosition;
 
             bool lowTier = GraphicsProfileManager.Instance != null &&
                            GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
@@ -359,9 +358,7 @@ namespace OurWorld.World
             {
                 ChunkEntry c = _chunks[i];
                 if (c.Root == null) continue;
-                float dx = c.Center.x - p.x;
-                float dz = c.Center.z - p.z;
-                bool show = (dx * dx + dz * dz) <= maxDistSq;
+                bool show = mode.ViewDistanceSq(c.Center) <= maxDistSq;
                 if (show != c.Active)
                 {
                     c.Active = show;
@@ -1737,9 +1734,11 @@ namespace OurWorld.World
                 txtGo.transform.SetParent(banner.transform, false);
                 txtGo.transform.localPosition = new Vector3(0f, 0f, 0.62f);
                 txtGo.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-                txtGo.transform.localScale = new Vector3(0.032f, 0.24f, 1f);
+                string title = lm.nameTr.ToUpper(new System.Globalization.CultureInfo("tr-TR"));
+                float fit = Mathf.Min(1f, 5.7f / (title.Length * 0.37f)); // a letter is about 0.37 m wide at full size, the board 6.2 m
+                txtGo.transform.localScale = new Vector3(0.032f * fit, 0.24f * fit, 1f);
                 TextMesh tm = txtGo.AddComponent<TextMesh>();
-                tm.text = lm.nameTr.ToUpperInvariant();
+                tm.text = title;
                 tm.fontSize = 32;
                 tm.fontStyle = FontStyle.Bold;
                 tm.alignment = TextAlignment.Center;

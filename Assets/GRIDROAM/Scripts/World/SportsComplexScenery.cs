@@ -63,12 +63,12 @@ namespace OurWorld.World
 
         private void Update()
         {
-            _cullTimer -= Time.deltaTime;
+            _cullTimer -= Time.unscaledDeltaTime;
             if (_cullTimer > 0f) return;
             _cullTimer = 0.6f;
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null || _root == null) return;
-            bool show = (mode.ActiveWorldPosition - ComplexCenter).sqrMagnitude <= 115f * 115f;
+            bool show = mode.ViewDistanceSq(ComplexCenter) <= 115f * 115f;
             if (_root.activeSelf != show) _root.SetActive(show);
         }
 

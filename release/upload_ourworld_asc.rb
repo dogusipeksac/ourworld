@@ -15,7 +15,7 @@ APP_ID = ENV.fetch("ASC_APP_ID", "6838324963")
 KEY_ID = ENV.fetch("ASC_KEY_ID")
 ISSUER_ID = ENV.fetch("ASC_ISSUER_ID")
 KEY_PATH = ENV.fetch("ASC_KEY_PATH")
-VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.0.31")
+VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.3.2")
 BUILD_NUM = ENV["IOS_BUILD_NUMBER"]
 ATTACH_BUILD = ARGV.include?("--attach-build")
 SKIP_SCREENSHOTS = ARGV.include?("--skip-screenshots")
@@ -243,51 +243,44 @@ vloc_map = {}
 (vlocs["data"] || []).each { |l| vloc_map[l.dig("attributes", "locale")] = l["id"] }
 
 desc_tr = <<~TEXT.strip
-  Bizim Dünyamız (Our World), oyuncuların fikirleriyle birlikte büyüyen, capcanlı bir 3D açık dünya yaşam, çiftlik, oto tamir, sürüş, spor ve 4v4 taktik arena oyunudur!
+  Bizim Dünyamız (Our World), oyuncularının fikirleriyle büyüyen, yaşayan bir 3D açık dünya oyunu. Mahallende yürü, arabana atla, işini kur, çiftliğini büyüt, sahaya çık.
 
-  Hamidiye Mahallesi'nin samimi sokaklarından Aydos Yeşil Vadi Çiftliği'ne, Sultanbeyli Göleti'ne ve 4v4 Taktik Arena'ya uzanan özgür dünyaya adım at. Yaya olarak mahalleni gez, tarlanı ekip biç, kendi dükkanını işlet, villa satın al, oto tamirhanende araçları modifiye et, gölette sürat teknesiyle açıl, evcil köpek/kedi sahiplen ve 5 farklı sporda maça çık!
-
-  ÖNE ÇIKAN ÖZELLİKLER:
-  • Geniş Yaşayan 3D Açık Dünya: 8 ana cadde, 5 katlı Hamidiye Atlas AVM, çalışan 4 istasyonlu M5 Metro, para üstü vermeli İstanbul Dolmuş hattı, dinamik sokak olayları, trafik devriyesi, gece yarışları & drift.
-  • CS:GO Hissiyatlı 4v4 Taktik Arena (FPS & TPS): Eldivenli 1. şahıs eller, 3 aşamalı şarjör & silah inceleme animasyonları, öğrenilebilir sprey kontrolü, dinamik nişangah, 6 silah, C4 kurma/çözme, sis/flaş/HE bombaları ve akıllı botlar.
-  • 5 Canlı Spor Mini Oyunu: Akıcı koşu ve şut animasyonlarıyla 2v2 Basketbol, 3v3 Halı Saha Futbolu, 2v2 Voleybol, 1v1 Tenis ve 50m Yüzme & Tramplen Dalışı.
-  • Kendi İşletmen, Villa Emlak, Tarım & Oto Tamir: Kafe, Dönerci ve Oto Yıkama aç; Gölet Evi, Rezidans ve Aydos Villası satın al; Aydos Çiftliği'nde üretim yap; No:73 Garaj'da aracını boya, turbo ve nitro tak.
-  • Evcil Hayvan & Komşu Dostlukları: Arabana binip top getiren köpek/kedi sahiplen; komşularla arkadaş ol ve 4v4 takımına davet et; bulut yedeğiyle kaydını güvende tut.
-  • Reklamsız & Çevrimdışı Oynanabilir: Sıfır zorunlu reklam; oynanış dengesini bozmayan isteğe bağlı kalıcı VIP kozmetik paketleri (4v4 Silah Skinleri, Lüks Garaj & Altın Yat, VIP Evcil Hayvan Aksesuarları).
+  ÖNE ÇIKANLAR:
+  • Yaşayan açık dünya: Mahalle sokakları, 5 katlı AVM, göl, deniz feneri, marina, çiftlik vadisi ve Boğaz'ın karşı yakasındaki İstanbul semtleri. Otobüs, metro, taksi ve gece gündüz döngüsü.
+  • Aydos Çiftliği: Traktörle tarlanı sür, ek ve biç; hayvanlarını besle, süt sağ, ürünlerini sözleşmeyle sat.
+  • Araba ve işletme: Kendi aracını liftte tamir et, yıka, boya ve modifiye et. Tamirhane ve oto yıkama açıp müşterilerden kazan.
+  • Balıkçılık ve dalış: Olta ve misina gerginliğiyle balık tut, tekneyle açıl, resifte dal ve batığı keşfet.
+  • Park sınavları, vale ve yarış pistleri: Dar yere park et, vale vardiyası tut, bot rakiplere karşı araba ve motorla yarış.
+  • 5 spor: 3v3 halı saha, 2v2 basketbol, 2v2 voleybol, 1v1 tenis, 50 m yüzme ve atlama.
+  • 4v4 Taktik Arena: Kapalı arenada botlarla takım maçı.
+  • Evcil hayvan sahiplen, komşularla arkadaş ol, hikâye görevlerini bitir.
+  • Zorunlu reklam yok, çevrimdışı oynanır. İsteğe bağlı kozmetik paketler oyun dengesini bozmaz.
 TEXT
 
 desc_en = <<~TEXT.strip
-  Our World is a vibrant, living 3D open-world life, farming, auto-repair, driving, sports, and 4v4 tactical arena game built to grow together with its community!
-
-  Explore a sprawling handcrafted neighborhood stretching from 8 bustling avenues and 5-level Atlas Mall to Aydos Farm Valley, Sultanbeyli Lake, and the 4v4 Tactical Arena. Run your own shops, own luxury villas, race at midnight, cruise the lake by speedboat, adopt a pet companion, and jump into 5 playable sports anytime!
+  Our World is a living 3D open-world game that grows with its players' ideas. Walk your neighbourhood, jump in your car, start a business, grow your farm and hit the pitch.
 
   KEY FEATURES:
-  • Living 3D Open World: 8 avenues, Atlas Mall, working 4-station M5 Metro, Istanbul Dolmuş driver shifts, 6 dynamic street events, traffic patrols, midnight races & drift attacks.
-  • CS:GO-Style 4v4 Tactical Arena (FPS & TPS): Gloved 1st-person hands, 3-stage tactical reloads & weapon inspect, first-shot accuracy, learnable spray patterns, dynamic enemy crosshair, 6 weapons, C4 plant/defuse, utility grenades & smart crouch-peeking bots.
-  • 5 Live Sport Mini-Games: Smooth footwork & animations across 2v2 Basketball, 3v3 Football, 2v2 Volleyball, 1v1 Tennis, and 50m Swimming & Acrobatic Diving.
-  • Businesses, Villas, Farming & Auto Garage: Run a Cafe, Döner Shop & Car Wash; own & rent out 3 homes/villas; farm & craft goods; repair & tune cars on a hydraulic lift.
-  • Pet Companion, Neighbor Squads & Cloud Backup: Adopt a Dog or Cat that rides in your car & plays fetch, invite friends to your 4v4 squad, and back up progress with a recovery code.
-  • Ad-Free & Offline Playable: Zero forced ads, plus optional permanent VIP cosmetic packs (4v4 Tactical Weapon Skins, Luxury Garage & Golden Yacht, VIP Pet Accessories) with zero pay-to-win.
+  • Living open world: neighbourhood streets, a 5-storey mall, a lake, a lighthouse, a marina, a farm valley and the Istanbul districts across the Bosphorus. City bus, metro, taxis and a day and night cycle.
+  • Aydos Farm: plough, sow and harvest by tractor, feed and milk your animals, and sell on contract.
+  • Cars and business: repair, wash, paint and tune your own car on the lift. Open a workshop and a car wash and earn from customers.
+  • Fishing and diving: fight fish with rod and line tension, take a boat out, dive the reef and find the wreck.
+  • Parking tests, valet and race circuits: park in tight spots, work a valet shift, and race cars and motorbikes against bots.
+  • 5 sports: 3v3 football, 2v2 basketball, 2v2 volleyball, 1v1 tennis, 50 m swimming and diving.
+  • 4v4 Tactical Arena: team matches with bots in a closed arena.
+  • Adopt a pet, befriend your neighbours and finish the story missions.
+  • No forced ads, playable offline. Optional cosmetic packs never affect balance.
 TEXT
 
-whats_new_tr = <<~WN.strip
-  • Gelişmiş Oto Servis, Modifiye & Oto Yıkama: Gerçek 3D müşteri araçları, 2 sütunlu hidrolik lift, OBD-II arıza teşhisi, tork anahtarı mini oyunu, 8 panelli tazyikli köpük yıkama ve karakterin gidip canlı olarak tamir/yıkama yaptığı animasyonlu atölye!
-  • Kendi Aracını Kalıcı Modifiye Et: Aracını Lift 1'e getirip kalıcı boya, jant, alt neon, basık süspansiyon ve koyu cam filmi uygula.
-  • Menüde Simülasyonlar Sekmesi: Tek dokunuşla tüm simülasyonlara hızlı ışınlanma ve canlı kamera önizlemesi.
-  • Kuzeyyaka Adası & Yeni Tasarım: Dört bir yanı yüzülebilir sonsuz okyanusla çevrili ada dünyası, yepyeni GPS harita pini logosu ve uygulama ikonu!
-WN
+NOTES_JSON = JSON.parse(File.read(File.join(__dir__, "release_notes.json"), encoding: "UTF-8"))
+whats_new_tr = NOTES_JSON["tr"]
 
-whats_new_en = <<~WN.strip
-  • Revamped Auto Service, Tuning & Car Wash: Real 3D customer cars, 2-post hydraulic lift, OBD-II diagnostics, torque wrench mini-game, 8-panel pressure foam wash, and live 3D character repair/wash animations!
-  • Permanent Player Car Customization: Bring your own car to Lift 1 to apply permanent custom paint, alloy rims, neon underglow, lowered stance & dark window tint.
-  • Simulations Fast-Teleport Menu: Preview and jump straight to any simulation with a single tap.
-  • Kuzeyyaka Island & Fresh Branding: Rounded open-world island surrounded by endless swimmable ocean, plus a brand-new GPS-pin game logo and app icon!
-WN
+whats_new_en = NOTES_JSON["en"]
 
 version_locs = {
   "tr" => {
     whatsNew: whats_new_tr,
-    promotionalText: "YENİ Canlı 3D Oto Tamir, Aracına Kalıcı Modifiye (Boya/Jant/Neon/Basık), Oto Yıkama & Kuzeyyaka Adası!",
+    promotionalText: "Yenilenen dünya: 366 yeni model, traktörlü çiftlik, tamirhane ve oto yıkama işletmesi, resif dalışı!",
     description: desc_tr,
     keywords: "oto tamir,modifiye,araba,yıkama,açık dünya,ada,simülasyon,çiftlik,balık,futbol,basketbol,tenis",
     supportUrl: "https://dogusipeksac.com",
@@ -295,7 +288,7 @@ version_locs = {
   },
   "en-US" => {
     whatsNew: whats_new_en,
-    promotionalText: "NEW Live 3D Auto Repair, Permanent Car Tuning (Paint/Rims/Neon/Lowered), Car Wash & Open-World Island!",
+    promotionalText: "Refreshed world: 366 new models, tractor farming, your own workshop and car wash, and reef diving!",
     description: desc_en,
     keywords: "car mechanic,tuning,car wash,open world,island,sandbox,farming,fishing,football,basketball,offline",
     supportUrl: "https://dogusipeksac.com",
@@ -303,7 +296,7 @@ version_locs = {
   },
   "en-GB" => {
     whatsNew: whats_new_en,
-    promotionalText: "NEW Live 3D Auto Repair, Permanent Car Tuning (Paint/Rims/Neon/Lowered), Car Wash & Open-World Island!",
+    promotionalText: "Refreshed world: 366 new models, tractor farming, your own workshop and car wash, and reef diving!",
     description: desc_en,
     keywords: "auto repair,garage,drift,island,city,driving,farming,fishing,soccer,tennis,sim,rpg,offline",
     supportUrl: "https://dogusipeksac.com",
@@ -390,13 +383,13 @@ bloc_map = {}
 beta_email = ENV.fetch("ASC_REVIEW_EMAIL", "contact@dogusipeksac.com")
 beta_locs = {
   "tr" => {
-    description: "Bizim Dünyamız (Our World) v1.0.0: 32 hikâye görevi, 10 Türkçe & 6 İngilizce seslendirme, Aydos Çiftliği, No:73 Oto Tamir, Gölet Balıkçılığı, 5 canlı spor, 4 modlu Aydos Atış Poligonu ve yenilenmiş arayüz.",
+    description: desc_tr,
     feedbackEmail: beta_email,
     marketingUrl: "https://dogusipeksac.com",
     privacyPolicyUrl: "https://dogusipeksac.com/privacy-policy/ourworld/"
   },
   "en-US" => {
-    description: "Our World v1.0.0: 32 story missions, 6 English & 10 Turkish voices, Aydos Farm, No:73 Auto Garage, Lake Fishing, 5 live sports, 4-mode Aydos Shooting Range, and redesigned modal UI.",
+    description: desc_en,
     feedbackEmail: beta_email,
     marketingUrl: "https://dogusipeksac.com",
     privacyPolicyUrl: "https://dogusipeksac.com/privacy-policy/ourworld/"
@@ -527,8 +520,8 @@ if ATTACH_BUILD
     bbl_map = {}
     (bbl["data"] || []).each { |l| bbl_map[l.dig("attributes", "locale")] = l["id"] }
     what_to_test = {
-      "tr" => "v#{VERSION_STR} Build #{BUILD_NUM || '18'}: CS:GO hissiyatlı 4v4 Taktik Arena (1. şahıs eller, 3 aşamalı şarjör, silah inceleme F, sprey kontrolü, dinamik nişangah), ayak kaymasız spor koşu animasyonları, 3 kalıcı VIP Kozmetik & Lüks IAP paketi (Restore destekli) ve Bulut Kayıt Yedeği!",
-      "en-US" => "v#{VERSION_STR} Build #{BUILD_NUM || '18'}: CS:GO-style 4v4 Tactical Arena (gloved FPS hands, 3-stage reload, weapon inspect F, spray control, dynamic crosshair), reworked sport running animations, 3 permanent VIP Cosmetic & Luxury IAP packs (with Restore Purchases) & Cloud Save Backup!"
+      "tr" => "v#{VERSION_STR} (#{BUILD_NUM})\n#{whats_new_tr}",
+      "en-US" => "v#{VERSION_STR} (#{BUILD_NUM})\n#{whats_new_en}"
     }
     what_to_test.each do |loc, text|
       if bbl_map[loc]

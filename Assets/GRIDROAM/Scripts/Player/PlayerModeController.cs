@@ -84,6 +84,19 @@ namespace OurWorld.Player
                 : _currentBicycle != null ? _currentBicycle.transform.position
                 : (footController != null ? footController.transform.position : transform.position);
 
+        /// <summary>Squared ground distance from what is on screen to a place: the player, and in the main menu also the menu
+        /// camera, which shows places far from the player. Scenery that switches off with distance asks this.</summary>
+        public float ViewDistanceSq(Vector3 place)
+        {
+            Vector3 d = ActiveWorldPosition - place; d.y = 0f;
+            float sq = d.sqrMagnitude;
+            if (!OurWorld.UI.MainMenuController.IsMenuActive) return sq;
+            Camera cam = Camera.main;
+            if (cam == null) return sq;
+            d = cam.transform.position - place; d.y = 0f;
+            return Mathf.Min(sq, d.sqrMagnitude);
+        }
+
         public event Action<ControlMode> OnModeChanged;
         public event Action<InteractableTrigger> OnInteractableChanged;
         public event Action<InteractableTrigger> OnInteracted;
@@ -632,19 +645,7 @@ namespace OurWorld.Player
                     {
                         float probeUp = trigger.Kind == InteractableKind.ShopItem ? 0.12f : 0.85f;
                         Vector3 trigProbe = trigPos + Vector3.up * probeUp;
-                        if (Physics.Linecast(playerChest, trigProbe, out RaycastHit wallHit, ~0, QueryTriggerInteraction.Ignore))
-                        {
-                            Transform hitTr = wallHit.transform;
-                            if (hitTr != null &&
-                                hitTr != footController.transform &&
-                                !hitTr.IsChildOf(footController.transform) &&
-                                hitTr != trigger.transform &&
-                                !hitTr.IsChildOf(trigger.transform) &&
-                                !trigger.transform.IsChildOf(hitTr))
-                            {
-                                continue;
-                            }
-                        }
+                        if (IsBehindWall(playerChest, trigProbe, playerPos.y, trigger.transform)) continue;
                     }
 
                     // Facing-weighted score: prefers interactables in front of player when two overlap
@@ -669,6 +670,25 @@ namespace OurWorld.Player
 
             _closestWithin4m = bestLook4m;
             SetNearestInteractable(best);
+        }
+
+        /// <summary>
+        /// True when something solid stands between the player and the trigger. Counters, desks and stalls do not count:
+        /// a hand reaches over anything that ends below shoulder height.
+        /// </summary>
+        private bool IsBehindWall(Vector3 from, Vector3 to, float feetY, Transform trigger)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                if (!Physics.Linecast(from, to, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore)) return false;
+                Transform t = hit.transform;
+                bool own = t.IsChildOf(footController.transform) || t.IsChildOf(trigger) || trigger.IsChildOf(t);
+                if (!own && hit.collider.bounds.max.y - feetY > 1.5f) return true;
+                Vector3 step = to - hit.point;
+                if (step.sqrMagnitude < 0.0025f) return false;
+                from = hit.point + step.normalized * 0.04f;
+            }
+            return false;
         }
 
         private void SetNearestInteractable(InteractableTrigger next)

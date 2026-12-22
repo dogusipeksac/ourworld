@@ -1,52 +1,66 @@
 #!/usr/bin/env python3
-"""Builds the Bizim Dünyamız / Our World app icon from a real in-game frame:
-Deniz on the Zümrüt Göleti pier at sunset, the real lake, trees and apartment blocks behind him.
+"""Builds the Bizim Dünyamız / Our World app icon: the planet emblem in front of a sunset sky.
 
-Source: scripts/branding/keyart/deniz_lake_real.png, rendered in the real GarageHarbor scene by
-  Unity -batchmode -executeMethod OurWorld.EditorTools.AutoServicePlayVerifier.RunKeyArtShots
-Only a light grade is applied: livelier sunset sky, a touch more contrast and colour, soft vignette.
-
+Source: scripts/branding/keyart/world_planet.png (render_world_logo.py, made from the game's own models).
 Outputs (full-bleed, opaque; the stores round the corners):
-  Assets/GRIDROAM/Art/Store/AppIcon_1024.png
-  Assets/GRIDROAM/Resources/UI/Icons/ourworld_menu_icon.png  (256 px)
-Then run generate_logo.py: the menu emblem and wordmark logos are built from AppIcon_1024.png.
+  Assets/GRIDROAM/Art/Store/AppIcon_1024.png, Assets/GRIDROAM/Resources/UI/Icons/ourworld_menu_icon.png (256 px),
+  StoreAssets/AppStore_Icon_1024.png and StoreAssets/GooglePlay_Icon_512.png
 """
 import os
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-HERE = os.path.dirname(__file__)
+HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-SOURCE = os.path.join(HERE, "keyart", "deniz_lake_real.png")
-ICON_OUT = os.path.join(ROOT, "Assets/GRIDROAM/Art/Store/AppIcon_1024.png")
-MENU_OUT = os.path.join(ROOT, "Assets/GRIDROAM/Resources/UI/Icons/ourworld_menu_icon.png")
+PLANET = os.path.join(HERE, "keyart", "world_planet.png")
+SKY = [(0, (21, 74, 122)), (.34, (45, 132, 168)), (.60, (250, 176, 92)), (.80, (255, 205, 128)), (1, (255, 222, 160))]
+
+
+def sky(size):
+    strip = Image.new("RGB", (1, size))
+    for y in range(size):
+        t = y / (size - 1)
+        for (a, ca), (b, cb) in zip(SKY, SKY[1:]):
+            if t <= b:
+                k = (t - a) / (b - a)
+                strip.putpixel((0, y), tuple(round(p + (q - p) * k) for p, q in zip(ca, cb)))
+                break
+    return strip.resize((size, size))
+
+
+def glow(size, box, color, blur, strength):
+    m = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(m).ellipse(box, fill=strength)
+    return Image.new("RGB", (size, size), color), m.filter(ImageFilter.GaussianBlur(blur))
+
+
+def build(size=1024):
+    img = sky(size)
+    s = size / 1024
+    for box, color, blur, k in (((130, 60, 890, 820), (255, 226, 160), 95, 235), ((330, 180, 700, 550), (255, 246, 214), 60, 170)):
+        c, m = glow(size, [v * s for v in box], color, blur * s, k)
+        img = Image.composite(c, img, m)
+    planet = Image.open(PLANET).convert("RGBA").crop((222, 108, 1378, 1264)).resize((size, size), Image.LANCZOS)
+    # warm light wraps around the edge, so the planet sits in the sky instead of on top of it
+    a = planet.getchannel("A")
+    rim = ImageChops.multiply(ImageChops.subtract(a, a.filter(ImageFilter.GaussianBlur(16 * s))), a).point(lambda v: min(150, v))
+    shadow = Image.new("RGBA", (size, size), (12, 40, 70, 0))
+    shadow.putalpha(a.filter(ImageFilter.GaussianBlur(20 * s)).point(lambda v: int(v * .38)))
+    img = img.convert("RGBA")
+    img.alpha_composite(shadow)
+    img.alpha_composite(planet)
+    warm = Image.new("RGBA", (size, size), (255, 214, 150, 255))
+    warm.putalpha(rim)
+    img.alpha_composite(warm)
+    return img.convert("RGB")
 
 
 def main():
-    img = Image.open(SOURCE).convert("RGB").resize((1024, 1024), Image.LANCZOS)
-
-    # livelier sunset sky: purple at the top fading into warm orange, only above the tree line
-    sky = Image.linear_gradient("L").resize((1024, 1024))
-    tint = Image.new("RGB", img.size, (150, 70, 170))
-    warm = Image.new("RGB", img.size, (255, 150, 80))
-    tinted = Image.composite(warm, tint, sky)
-    sky_mask = Image.linear_gradient("L").resize((1024, 1024)).point(lambda v: max(0, 150 - v) * 255 // 150)
-    sky_mask = sky_mask.point(lambda v: int(v * .42))
-    img = Image.composite(Image.blend(img, tinted, .55), img, sky_mask)
-
-    img = ImageEnhance.Contrast(img).enhance(1.10)
-    img = ImageEnhance.Color(img).enhance(1.18)
-    img = ImageEnhance.Sharpness(img).enhance(1.2)
-
-    vig = Image.new("L", img.size, 0)
-    ImageDraw.Draw(vig).ellipse((-240, -200, 1264, 1280), fill=255)
-    vig = vig.filter(ImageFilter.GaussianBlur(150))
-    dark = Image.new("RGB", img.size, (10, 8, 24))
-    img = Image.composite(img, dark, vig.point(lambda v: int(110 + v * 145 / 255)))
-
-    img.save(ICON_OUT, optimize=True)
-    img.resize((256, 256), Image.LANCZOS).save(MENU_OUT, optimize=True)
-    print("wrote", ICON_OUT, "and", MENU_OUT)
+    img = build()
+    for path, px in (("Assets/GRIDROAM/Art/Store/AppIcon_1024.png", 1024), ("Assets/GRIDROAM/Resources/UI/Icons/ourworld_menu_icon.png", 256),
+                     ("StoreAssets/AppStore_Icon_1024.png", 1024), ("StoreAssets/GooglePlay_Icon_512.png", 512)):
+        img.resize((px, px), Image.LANCZOS).save(os.path.join(ROOT, path), optimize=True)
+        print("wrote", path)
 
 
 if __name__ == "__main__":

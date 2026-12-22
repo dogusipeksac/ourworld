@@ -140,13 +140,10 @@ namespace OurWorld.World
 
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return;
-            Vector3 p = mode.ActiveWorldPosition;
-            float dx = p.x - MallCenter.x;
-            float dz = p.z - MallCenter.z;
             bool isAnd = Application.platform == RuntimePlatform.Android;
             bool isLow = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
             float cullR = isAnd ? (isLow ? 195f : 245f) : 360f;
-            bool show = (dx * dx + dz * dz) <= (cullR * cullR);
+            bool show = mode.ViewDistanceSq(MallCenter) <= cullR * cullR;
             if (_exteriorRootGo.activeSelf != show) _exteriorRootGo.SetActive(show);
         }
 
