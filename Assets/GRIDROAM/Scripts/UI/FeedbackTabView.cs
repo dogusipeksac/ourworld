@@ -13,12 +13,12 @@ namespace OurWorld.UI
     /// </summary>
     public class FeedbackTabView : MonoBehaviour
     {
-        private static readonly Color PanelColor = new Color(0.11f, 0.14f, 0.19f, 0.86f);
-        private static readonly Color InputColor = new Color(0.07f, 0.09f, 0.12f, 0.96f);
+        private static readonly Color PanelColor = new Color(0.076f, 0.203f, 0.309f, 0.86f);
+        private static readonly Color InputColor = new Color(0.051f, 0.147f, 0.232f, 0.96f);
         private static readonly Color OffWhite = new Color(0.93f, 0.94f, 0.95f, 1f);
         private static readonly Color Muted = new Color(0.66f, 0.71f, 0.76f, 1f);
         private static readonly Color Accent = new Color(0.36f, 0.68f, 0.65f, 0.95f);
-        private static readonly Color Inactive = new Color(0.16f, 0.20f, 0.26f, 0.90f);
+        private static readonly Color Inactive = new Color(0.101f, 0.258f, 0.385f, 0.90f);
 
         private static readonly string[] CategoryIds = { "idea", "bug", "other" };
         private static readonly string[] CategoryKeys = { "feedback.cat.idea", "feedback.cat.bug", "feedback.cat.other" };
@@ -36,6 +36,7 @@ namespace OurWorld.UI
         private Text _feedTitle;
         private Text _feedText;
         private Text _refreshLabel;
+        private Text _whatsNewLabel;
         private InputField _nameInput;
         private InputField _input;
         private Button _sendButton;
@@ -130,16 +131,17 @@ namespace OurWorld.UI
 
             _feedTitle = MakeText("FeedTitle", feedPanel.transform, 21, FontStyle.Bold, OffWhite, TextAnchor.MiddleLeft, new Vector2(-118f, -14f), new Vector2(280f, 38f));
 
-            (Button whatsNewBtn, Text whatsNewLbl) = MakeButton("Btn_WhatsNew", feedPanel.transform, new Vector2(82f, -12f), new Vector2(118f, 40f), 16);
+            (Button whatsNewBtn, Text whatsNewLbl) = MakeButton("Btn_WhatsNew", feedPanel.transform, new Vector2(82f, -10f), new Vector2(118f, 44f), 16);
             whatsNewBtn.GetComponent<Image>().color = new Color(0.24f, 0.32f, 0.44f, 0.96f);
-            whatsNewLbl.text = LocalizationService.Tr("whatsnew.btn", "Yenilikler");
+            _whatsNewLabel = whatsNewLbl;
+            _whatsNewLabel.text = LocalizationService.Tr("whatsnew.btn", "Yenilikler");
             whatsNewBtn.onClick.AddListener(() =>
             {
                 if (PhonePanelController.Instance != null) PhonePanelController.Instance.Close();
                 if (ReleaseNotesService.Instance != null) ReleaseNotesService.Instance.ShowNow(markSeen: false);
             });
 
-            (Button refBtn, Text refLbl) = MakeButton("Btn_RefreshFeed", feedPanel.transform, new Vector2(204f, -12f), new Vector2(114f, 40f), 17);
+            (Button refBtn, Text refLbl) = MakeButton("Btn_RefreshFeed", feedPanel.transform, new Vector2(204f, -10f), new Vector2(114f, 44f), 17);
             refBtn.onClick.AddListener(RefreshFeed);
             _refreshButton = refBtn;
             _refreshLabel = refLbl;
@@ -201,6 +203,7 @@ namespace OurWorld.UI
             _privacy.text = LocalizationService.Tr("feedback.privacy", "Anonim olarak Firestore'a kaydedilir.");
             _feedTitle.text = LocalizationService.Tr("feedback.feed_title", "Canlı Oyuncu Mesajları");
             _refreshLabel.text = _loadingFeed ? "..." : LocalizationService.Tr("feedback.refresh", "Yenile");
+            _whatsNewLabel.text = LocalizationService.Tr("whatsnew.btn", "Yenilikler");
             for (int i = 0; i < 3; i++)
             {
                 _catLabels[i].text = LocalizationService.Tr(CategoryKeys[i], CategoryIds[i]);

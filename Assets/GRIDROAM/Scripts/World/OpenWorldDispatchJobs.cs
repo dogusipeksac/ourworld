@@ -304,8 +304,9 @@ namespace OurWorld.World
             Vector3 pos = FindClearGround(desired, new Vector3(0.9f, 1.1f, 0.9f));
             Material signMat = MakeMat(signColor, 1.1f);
             GameObject kiosk = Prim(PrimitiveType.Cube, $"DispatchKiosk_{kind}", transform, pos + new Vector3(0f, 0.6f, 0f), new Vector3(0.9f, 1.2f, 0.6f), _kioskMat, collider: true);
-            Prim(PrimitiveType.Cube, "Pole", kiosk.transform, pos + new Vector3(0f, 1.55f, 0f), new Vector3(0.08f, 0.8f, 0.08f), _kioskMat, collider: false);
-            GameObject board = Prim(PrimitiveType.Cube, "Sign", kiosk.transform, pos + new Vector3(0f, 2.15f, 0f), new Vector3(1.9f, 0.55f, 0.08f), signMat, collider: false);
+            WorldKit.Dress(kiosk, "Prop_DispatchKiosk", 0.6f, WorldKit.AccentOf(signColor));
+            GameObject board = new GameObject("Sign");
+            board.transform.SetParent(kiosk.transform, false);
             Label(board.transform, pos + new Vector3(0f, 2.15f, -0.06f), sign, 0.05f, new Color(0.06f, 0.07f, 0.10f));
             TextMesh t2 = Label(board.transform, pos + new Vector3(0f, 2.15f, 0.06f), sign, 0.05f, new Color(0.06f, 0.07f, 0.10f));
             t2.transform.rotation = Quaternion.Euler(0f, 180f, 0f);

@@ -511,10 +511,7 @@ namespace OurWorld.World
             root.transform.SetPositionAndRotation(poleBasePos, Quaternion.Euler(0f, armYaw, 0f));
 
             // Sleek galvanized steel pole + outreach arm + luminaire housing (zero colliders, grounded at y=0!)
-            AddStaticPolePart("PoleShaft", root.transform, _cylinderMesh, new Vector3(0f, 2.95f, 0f), new Vector3(0.14f, 2.95f, 0.14f), _poleMetalMat);
-            AddStaticPolePart("PoleBase", root.transform, _cylinderMesh, new Vector3(0f, 0.25f, 0f), new Vector3(0.24f, 0.25f, 0.24f), _poleMetalMat);
-            AddStaticPolePart("Arm", root.transform, _cubeMesh, new Vector3(0f, 5.82f, 0.62f), new Vector3(0.09f, 0.09f, 1.30f), _poleMetalMat);
-            AddStaticPolePart("Housing", root.transform, _cubeMesh, new Vector3(0f, 5.78f, 1.24f), new Vector3(0.28f, 0.10f, 0.44f), _poleMetalMat);
+            WorldKit.Place("Prop_RoadLamp", root.transform, Vector3.zero);
 
             GameObject lightGo = new GameObject("PointLight");
             lightGo.transform.SetParent(root.transform, false);
@@ -549,10 +546,7 @@ namespace OurWorld.World
             root.transform.SetPositionAndRotation(mastBasePos, Quaternion.Euler(0f, faceYaw, 0f));
 
             // Tall slim galvanized stadium mast + crossbar + twin angled LED heads
-            AddStaticPolePart("MastShaft", root.transform, _cylinderMesh, new Vector3(0f, 4.35f, 0f), new Vector3(0.18f, 4.35f, 0.18f), _poleMetalMat);
-            AddStaticPolePart("Crossbar", root.transform, _cubeMesh, new Vector3(0f, 8.65f, 0.15f), new Vector3(1.55f, 0.12f, 0.14f), _poleMetalMat);
-            AddStaticPolePart("HeadL", root.transform, _cubeMesh, new Vector3(-0.52f, 8.58f, 0.30f), new Vector3(0.42f, 0.24f, 0.18f), _poleMetalMat);
-            AddStaticPolePart("HeadR", root.transform, _cubeMesh, new Vector3( 0.52f, 8.58f, 0.30f), new Vector3(0.42f, 0.24f, 0.18f), _poleMetalMat);
+            WorldKit.Place("Prop_FloodMast", root.transform, Vector3.zero);
 
             // Light projects forward onto the court surface while glowing heads sit right on the crossbar
             GameObject lightGo = new GameObject("FloodlightPoint");

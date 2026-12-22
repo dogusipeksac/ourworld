@@ -174,8 +174,8 @@ namespace OurWorld.World
             if (p.x >= -133.6f && p.x <= -98.4f && p.z >= -50.6f && p.z <= -17.4f && p.y < 17.8f) return true;
             // Hamidiye Oto Galeri covered showroom canopy (center -115, 71, local Z: -5.6..+8.6)
             if (p.x >= -127.8f && p.x <= -102.2f && p.z >= 65.4f && p.z <= 79.6f && p.y < 5.0f) return true;
-            // Kuzeyyaka Auto Service & Car Wash covered bays (X: 109..135, Z: 25.5..40.5)
-            if (p.x >= 109.0f && p.x <= 135.2f && p.z >= 25.4f && p.z <= 40.5f && p.y < 5.8f) return true;
+            // Kuzeyyaka Auto Service & Car Wash covered bays (workshop and own car bay)
+            if (p.x >= 115f && p.x <= 146f && p.z >= 26f && p.z <= 40.5f && p.y < 5.8f) return true;
             // Inside the IETT bus cabin
             if (IslandBusSystem.Instance != null && IslandBusSystem.Instance.IsPlayerOnBus) return true;
 

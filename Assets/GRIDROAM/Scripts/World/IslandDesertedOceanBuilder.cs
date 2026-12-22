@@ -502,43 +502,9 @@ namespace OurWorld.World
             Vector2 cape = CoastPointAtAngle(0.56f, -24f);
             Vector3 c = new Vector3(cape.x, 0f, cape.y);
 
-            var stone   = new SceneryMesh();
-            var plaster = new SceneryMesh();
-            var roof    = new SceneryMesh();
-            var trim    = new SceneryMesh();
-
-            Color stoneCol  = new Color(0.76f, 0.74f, 0.69f);
-            Color whiteWall = new Color(0.95f, 0.94f, 0.91f);
-            Color redBand   = new Color(0.76f, 0.18f, 0.16f);
-            Color ironDark  = new Color(0.14f, 0.16f, 0.19f);
-            Color glassCol  = new Color(0.78f, 0.92f, 0.98f);
-            Color roofRed   = new Color(0.68f, 0.20f, 0.17f);
-
-            AddTaperedCylinder(stone, c, 4.6f, 4.3f, 2.2f, stoneCol, 12);
-            stone.Box(c + new Vector3(-6.2f, 0.55f, -1.0f), new Vector3(7.4f, 1.1f, 5.4f), stoneCol);
-            plaster.Box(c + new Vector3(-6.2f, 2.6f, -1.0f), new Vector3(7.0f, 3.0f, 5.0f), whiteWall);
-            AddHipRoof(roof, c + new Vector3(-6.2f, 4.1f, -1.0f), 7.5f, 5.5f, 1.8f, roofRed);
-
-            AddTaperedCylinder(plaster, c + new Vector3(0f,  2.2f, 0f), 3.4f, 3.0f, 5.2f, whiteWall, 14);
-            AddTaperedCylinder(plaster, c + new Vector3(0f,  7.4f, 0f), 3.0f, 2.6f, 5.0f, redBand,   14);
-            AddTaperedCylinder(plaster, c + new Vector3(0f, 12.4f, 0f), 2.6f, 2.25f, 5.0f, whiteWall, 14);
-            AddTaperedCylinder(plaster, c + new Vector3(0f, 17.4f, 0f), 2.25f, 2.0f, 4.2f, redBand,   14);
-
-            AddTaperedCylinder(stone, c + new Vector3(0f, 21.6f, 0f), 2.85f, 2.95f, 0.55f, stoneCol, 14);
-            for (int i = 0; i < 12; i++)
-            {
-                float a = (i / 12f) * Mathf.PI * 2f;
-                Vector3 rp = c + new Vector3(Mathf.Cos(a) * 2.75f, 22.15f, Mathf.Sin(a) * 2.75f);
-                trim.Tube(rp, rp + Vector3.up * 1.1f, 0.055f, ironDark, 5);
-            }
-            AddTaperedCylinder(trim, c + new Vector3(0f, 22.15f, 0f), 1.65f, 1.65f, 2.8f, glassCol, 12);
-            AddTaperedCylinder(roof, c + new Vector3(0f, 24.95f, 0f), 1.95f, 0.12f, 2.2f, roofRed, 12);
-            trim.Tube(c + new Vector3(0f, 27.1f, 0f), c + new Vector3(0f, 28.6f, 0f), 0.06f, ironDark, 5);
-
-            CommitMesh(lhRoot, "Lighthouse_Stone",   stone,   _stoneCurbMat);
-            CommitMesh(lhRoot, "Lighthouse_Plaster", plaster, _plasterMat);
-            CommitMesh(lhRoot, "Lighthouse_Roof",    roof,    _roofMat);
-            CommitMesh(lhRoot, "Lighthouse_Trim",    trim,    _plainMat);
+            const float grow = 1.72f; // the kit lighthouse is 16.1 m tall, this cape needs a tall one
+            WorldKit.Place("Land_Lighthouse", lhRoot, c, Quaternion.identity, Vector3.one * grow);
+            WorldKit.Place("Sea_Keeper", lhRoot, c + new Vector3(-9.6f, 0f, -1f));
 
             GameObject colGo = new GameObject("Lighthouse_Collider");
             colGo.transform.SetParent(lhRoot, false);
@@ -550,7 +516,7 @@ namespace OurWorld.World
             beaconGo.transform.SetParent(lhRoot, false);
             beaconGo.transform.position = c + new Vector3(0f, 23.5f, 0f);
             var bMesh = new SceneryMesh();
-            bMesh.Box(Vector3.zero, new Vector3(1.1f, 1.1f, 2.4f), new Color(1.0f, 0.88f, 0.42f));
+            bMesh.Box(Vector3.zero, new Vector3(0.7f, 0.7f, 1.4f), new Color(1.0f, 0.88f, 0.42f));
             CommitMesh(beaconGo.transform, "BeaconGlow", bMesh, _plainMat);
             _lighthouseBeacon = beaconGo.transform;
         }
@@ -565,8 +531,6 @@ namespace OurWorld.World
 
             var rocks = new SceneryMesh();
             Color basaltDark  = new Color(0.56f, 0.53f, 0.49f);
-            Color basaltMid   = new Color(0.64f, 0.61f, 0.56f);
-            Color basaltLight = new Color(0.72f, 0.69f, 0.63f);
 
             var rng = new System.Random(1453);
             for (int i = 0; i < 16; i++)
@@ -581,10 +545,9 @@ namespace OurWorld.World
                 if (foot < OceanFloorY) OurWorld.Diving.DiveReef.SeaStacks.Add(new Vector4(rp.x, foot, rp.y, r));
                 if (foot < OceanFloorY) AddTaperedCylinder(rocks, new Vector3(rp.x, foot, rp.y), r * 1.12f, r, OceanFloorY - foot, basaltDark, 7);
                 Vector3 basePos = new Vector3(rp.x, OceanFloorY, rp.y);
-                float totalH = h - OceanFloorY;
-                AddTaperedCylinder(rocks, basePos, r, r * 0.42f, totalH, basaltDark, 7);
-                AddTaperedCylinder(rocks, basePos + new Vector3(r * 0.55f, 0f, r * 0.32f), r * 0.62f, r * 0.22f, totalH * 0.68f, basaltMid, 6);
-                AddTaperedCylinder(rocks, basePos + new Vector3(-r * 0.48f, 0f, -r * 0.36f), r * 0.50f, r * 0.28f, totalH * 0.46f, basaltLight, 6);
+                // Under water a plain cone is enough; what shows above the surface is a modelled islet.
+                AddTaperedCylinder(rocks, basePos, r, r * 0.8f, OceanSurfaceY - OceanFloorY - 0.3f, basaltDark, 7);
+                WorldKit.Place("Nat_Islet", atmRoot, new Vector3(rp.x, OceanSurfaceY - 0.4f, rp.y), Quaternion.Euler(0f, i * 67f, 0f), new Vector3(r / 14f, h / 10f, r / 14f), shadows: false);
             }
             CommitMesh(atmRoot, "Ocean_BasaltSeaRocks", rocks, _rockMat);
 
@@ -596,12 +559,7 @@ namespace OurWorld.World
                 bRoot.transform.SetParent(atmRoot, false);
                 bRoot.transform.position = new Vector3(bp.x, OceanSurfaceY, bp.y);
 
-                var bm = new SceneryMesh();
-                Color hull = (i % 2 == 0) ? new Color(0.78f, 0.18f, 0.15f) : new Color(0.14f, 0.56f, 0.28f);
-                AddTaperedCylinder(bm, new Vector3(0f, -0.45f, 0f), 1.15f, 0.95f, 1.05f, hull, 10);
-                AddTaperedCylinder(bm, new Vector3(0f,  0.60f, 0f), 0.22f, 0.14f, 1.75f, new Color(0.86f, 0.86f, 0.84f), 6);
-                bm.Box(new Vector3(0f, 2.45f, 0f), new Vector3(0.36f, 0.36f, 0.36f), new Color(1.0f, 0.86f, 0.35f));
-                CommitMesh(bRoot.transform, "BuoyMesh", bm, _plainMat);
+                WorldKit.Place("Sea_Buoy", bRoot.transform, Vector3.zero, 0f, WorldKit.Accent(i % 2 == 0 ? 0 : 2));
 
                 _buoys.Add((bRoot.transform, OceanSurfaceY, i * 1.17f));
             }

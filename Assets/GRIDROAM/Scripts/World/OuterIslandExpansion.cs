@@ -378,72 +378,38 @@ namespace OurWorld.World
             GameObject root = new GameObject("Zone_AydosLookout");
             root.transform.SetParent(transform, false);
             _zones.Add(new CulledZone { Root = root, Center = c, CullDistSq = 185f * 185f });
+            Transform t = root.transform;
 
-            var wood = new SceneryMesh();
-            var stone = new SceneryMesh();
-            var foliage = new SceneryMesh();
+            WorldKit.Place("Plaza_26x22", t, c + new Vector3(0f, 0.04f, 0f));
+            AddSolid(t, "LookoutPad", c + new Vector3(0f, 0.14f, 0f), new Vector3(26f, 0.28f, 22f));
 
-            // Stone terrace pad
-            stone.Box(c + new Vector3(0f, 0.14f, 0f), new Vector3(26f, 0.28f, 22f), StoneCream);
-            AddSolid(root.transform, "LookoutPad", c + new Vector3(0f, 0.14f, 0f), new Vector3(26f, 0.28f, 22f));
-
-            // Walkable stepped timber lookout tower (height 4.2m)
+            // Walkable stepped timber lookout tower (deck at 4.2 m)
             Vector3 tw = c + new Vector3(4f, 0.28f, 2f);
-            for (int sx = -1; sx <= 1; sx += 2)
-            for (int sz = -1; sz <= 1; sz += 2)
-            {
-                wood.Box(tw + new Vector3(sx * 2.4f, 2.2f, sz * 2.4f), new Vector3(0.32f, 4.4f, 0.32f), WoodDark);
-            }
-            wood.Box(tw + new Vector3(0f, 4.2f, 0f), new Vector3(5.6f, 0.28f, 5.6f), WoodWarm);
-            wood.Box(tw + new Vector3(0f, 7.2f, 0f), new Vector3(6.2f, 0.24f, 6.2f), RedAccent);
-            // Safety railings on upper deck
-            wood.Box(tw + new Vector3(0f, 5.15f, 2.65f), new Vector3(5.4f, 0.12f, 0.12f), WoodDark);
-            wood.Box(tw + new Vector3(0f, 5.15f, -2.65f), new Vector3(5.4f, 0.12f, 0.12f), WoodDark);
-            wood.Box(tw + new Vector3(2.65f, 5.15f, 0f), new Vector3(0.12f, 0.12f, 5.4f), WoodDark);
-            AddSolid(root.transform, "TowerDeck", tw + new Vector3(0f, 4.15f, 0f), new Vector3(5.6f, 0.35f, 5.6f));
-
-            // Walkable timber ramp leading up to the lookout deck
+            WorldKit.Place("Look_Tower", t, tw);
+            AddSolid(t, "TowerDeck", tw + new Vector3(0f, 4.15f, 0f), new Vector3(5.6f, 0.35f, 5.6f));
             for (int step = 0; step < 14; step++)
             {
-                float t = (step + 1) / 14f;
-                Vector3 sp = tw + new Vector3(-2.8f - (14 - step) * 0.55f, t * 4.1f - 0.15f, 0f);
-                wood.Box(sp, new Vector3(0.62f, 0.26f, 2.1f), WoodWarm);
-                AddSolid(root.transform, $"TowerStep_{step}", sp, new Vector3(0.62f, 0.26f, 2.1f));
+                Vector3 sp = tw + new Vector3(-2.8f - (14 - step) * 0.55f, (step + 1) / 14f * 4.1f - 0.15f, 0f);
+                AddSolid(t, $"TowerStep_{step}", sp, new Vector3(0.62f, 0.26f, 2.1f));
             }
 
-            // Campfire stone ring + wooden picnic tables
-            Vector3 fire = c + new Vector3(-6.5f, 0.35f, -4.5f);
-            for (int i = 0; i < 10; i++)
+            WorldKit.Place("Prop_Campfire", t, c + new Vector3(-6.5f, 0.28f, -4.5f));
+            for (int i = 0; i < 3; i++)
             {
-                float a = i * Mathf.PI * 0.2f;
-                stone.Box(fire + new Vector3(Mathf.Cos(a) * 1.15f, 0.18f, Mathf.Sin(a) * 1.15f), new Vector3(0.45f, 0.36f, 0.45f), Iron);
-            }
-            foliage.Box(fire + new Vector3(0f, 0.45f, 0f), new Vector3(0.65f, 0.85f, 0.65f), GoldGlow);
-
-            for (int t = 0; t < 3; t++)
-            {
-                Vector3 tp = c + new Vector3(-7f + t * 5.2f, 0.28f, 6.5f);
-                wood.Box(tp + new Vector3(0f, 0.78f, 0f), new Vector3(2.4f, 0.12f, 1.1f), WoodWarm);
-                wood.Box(tp + new Vector3(0f, 0.44f, 0.85f), new Vector3(2.4f, 0.10f, 0.36f), WoodDark);
-                wood.Box(tp + new Vector3(0f, 0.44f, -0.85f), new Vector3(2.4f, 0.10f, 0.36f), WoodDark);
-                AddSolid(root.transform, $"PicnicTable_{t}", tp + new Vector3(0f, 0.42f, 0f), new Vector3(2.4f, 0.85f, 2.0f));
+                Vector3 tp = c + new Vector3(-7f + i * 5.2f, 0.28f, 6.5f);
+                WorldKit.Place("Prop_PicnicTable", t, tp);
+                AddSolid(t, $"PicnicTable_{i}", tp + new Vector3(0f, 0.42f, 0f), new Vector3(2.4f, 0.85f, 2.0f));
             }
 
-            // Surrounding Aydos Pine Grove (18 layered procedural pines -> 0 extra assets!)
             for (int i = 0; i < 18; i++)
             {
                 float a = i * (Mathf.PI * 2f / 18f) + 0.15f;
                 float r = 18f + (i % 3) * 6.5f;
                 Vector3 p = c + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
                 if (p.x < 358f && p.z < 352f) continue; // keep ring road corner clear
-                AddPineTree(wood, foliage, p, 1.0f + (i % 3) * 0.28f);
+                RealisticTreeUpgrader.Plant(i % 5 == 4 ? RealisticTreeUpgrader.Kind.Plane : RealisticTreeUpgrader.Kind.StonePine, t, p, 0.85f + (i % 3) * 0.17f);
             }
 
-            CommitMesh(root.transform, "AydosLookout_Wood", wood, _detailWoodMat);
-            CommitMesh(root.transform, "AydosLookout_Stone", stone, _detailStoneMat);
-            CommitMesh(root.transform, "AydosLookout_Foliage", foliage, _detailPlainMat);
-
-            // Interactive Scenic Binocular Viewpoint at the base plaza (un-culled so interactable cache always sees it)
             _lookoutTrigger = CreateKioskTrigger(
                 transform, "AydosLookout_Binoculars",
                 c + new Vector3(-1.5f, 0.9f, -7.5f),
@@ -468,7 +434,6 @@ namespace OurWorld.World
             AddRoadStrip(root.transform, "DriftArena_Entry", c + new Vector3(34f, 0.018f, -34f), new Vector3(14f, 0.03f, 22f));
 
             var detail = new SceneryMesh();
-            var buildings = new SceneryMesh();
 
             // Red-white apex curbs around the circuit perimeter + inner drift island
             for (int i = 0; i < 20; i++)
@@ -485,35 +450,24 @@ namespace OurWorld.World
                 detail.Box(c + new Vector3(-41.5f, 0.10f, z), new Vector3(0.7f, 0.20f, 3.8f), curb);
                 if (z > -16f) detail.Box(c + new Vector3(41.5f, 0.10f, z), new Vector3(0.7f, 0.20f, 3.8f), curb);
             }
-            // Central drift chicane island (cars drift in a figure-8 or oval around it!)
             detail.Box(c + new Vector3(0f, 0.14f, 0f), new Vector3(26f, 0.28f, 12f), StoneCream);
+            for (int i = 0; i < 4; i++) WorldKit.Place("Service_TyreStack", root.transform, c + new Vector3(i % 2 == 0 ? -12.2f : 12.2f, 0.28f, i < 2 ? -5.2f : 5.2f));
             AddSolid(root.transform, "DriftIsland", c + new Vector3(0f, 0.14f, 0f), new Vector3(26f, 0.28f, 12f));
 
             // Checkered Start/Finish Gantry arch
             Vector3 g = c + new Vector3(18f, 0f, -19f);
-            detail.Box(g + new Vector3(-6.2f, 2.8f, 0f), new Vector3(0.45f, 5.6f, 0.45f), Iron);
-            detail.Box(g + new Vector3(6.2f, 2.8f, 0f),  new Vector3(0.45f, 5.6f, 0.45f), Iron);
-            detail.Box(g + new Vector3(0f, 5.5f, 0f),    new Vector3(13.2f, 0.95f, 0.6f), Iron);
-            for (int k = 0; k < 10; k++)
-            {
-                Color ch = (k % 2 == 0) ? WhitePaint : Iron;
-                detail.Box(g + new Vector3(-5.4f + k * 1.2f, 5.5f, -0.34f), new Vector3(1.15f, 0.45f, 0.08f), ch);
-            }
+            WorldKit.Place("Track_Gantry", root.transform, g);
 
             // 4 Sanayi Oto Tamir / Modifiye Workshop Hangars along the North side of the circuit
-            var roofs = new SceneryMesh();
+            Color32[] sheds = { new Color32(150, 166, 172, 255), new Color32(190, 182, 160, 255), new Color32(128, 148, 140, 255), new Color32(176, 152, 134, 255) };
             for (int w = 0; w < 4; w++)
             {
                 Vector3 wp = c + new Vector3(-28f + w * 18.5f, 0f, 37f);
-                buildings.Box(wp + new Vector3(0f, 3.0f, 0f), new Vector3(15f, 6.0f, 10f), StoneCream);
-                roofs.Box(wp + new Vector3(0f, 6.2f, 0f), new Vector3(15.6f, 0.45f, 10.6f), (w % 2 == 0) ? TealAccent : RedAccent);
-                detail.Box(wp + new Vector3(0f, 2.0f, -5.05f), new Vector3(5.8f, 4.0f, 0.16f), Steel);
-                AddSolid(root.transform, $"SanayiWorkshop_{w}", wp + new Vector3(0f, 3.0f, 0f), new Vector3(15f, 6.0f, 10f));
+                WorldKit.Place("Ind_Workshop", root.transform, wp, 180f, WorldKit.Tint(sheds[w], w * 2));
+            AddSolid(root.transform, $"SanayiWorkshop_{w}", wp + new Vector3(0f, 3.0f, 0f), new Vector3(15f, 6.0f, 10f));
             }
 
             CommitMesh(root.transform, "Sanayi_Details", detail, _detailPlainMat);
-            CommitMesh(root.transform, "Sanayi_Buildings", buildings, _detailPlasterMat);
-            CommitMesh(root.transform, "Sanayi_Roofs", roofs, _detailRoofMat);
 
             // Interactive Drift / Speed Challenge Kiosk (un-culled)
             _driftStartTrigger = CreateKioskTrigger(
@@ -559,31 +513,17 @@ namespace OurWorld.World
             var coveWaterZone = waterGo.AddComponent<WaterZone>();
             coveWaterZone.Configure(wCenter, new Vector3(72f, 3.0f, 44f), surfaceY: 0.07f, floorY: -1.90f);
 
-            var wood    = new SceneryMesh();
-            var stone   = new SceneryMesh();
-            var plaster = new SceneryMesh();
-            var roof    = new SceneryMesh();
-            var fabric  = new SceneryMesh();
-            var accent  = new SceneryMesh();
-
-            // Stone cove retaining rim + Wooden boardwalk promenade along north shore + fishing pier projecting over water
+            var stone = new SceneryMesh();
             stone.Box(c + new Vector3(-8f, 0.10f, 8.2f), new Vector3(75f, 0.28f, 1.4f), StoneCream);
-            wood.Box(c + new Vector3(-8f, 0.18f, 11f), new Vector3(74f, 0.24f, 7.5f), WoodWarm);
-            wood.Box(c + new Vector3(4f, 0.20f, -6f),  new Vector3(5.2f, 0.22f, 28f), WoodWarm);
+            CommitMesh(root.transform, "Pasakoy_Stone", stone, _detailStoneMat);
+            WorldKit.Place("Boardwalk_74x7", root.transform, c + new Vector3(-8f, 0f, 11f));
+            WorldKit.Place("Pier_28x5", root.transform, c + new Vector3(4f, 0.02f, -6f), 90f);
             AddSolid(root.transform, "Boardwalk", c + new Vector3(-8f, 0.14f, 11f), new Vector3(74f, 0.28f, 7.5f));
             AddSolid(root.transform, "MarinaPier", c + new Vector3(4f, 0.16f, -6f),  new Vector3(5.2f, 0.28f, 28f));
 
             // Iconic Red-and-White Weathered-Plaster Lighthouse (Fener Kulesi) at East headland
             Vector3 lh = c + new Vector3(24f, 0f, -6f);
-            stone.Box(lh + new Vector3(0f, 0.6f, 0f), new Vector3(6.8f, 1.2f, 6.8f), StoneCream);
-            for (int seg = 0; seg < 6; seg++)
-            {
-                float r = Mathf.Lerp(2.1f, 1.25f, seg / 5f);
-                plaster.Tube(lh + new Vector3(0f, 1.2f + seg * 1.9f, 0f), lh + new Vector3(0f, 3.1f + seg * 1.9f, 0f),
-                    r, (seg % 2 == 0) ? WhitePaint : RedAccent, 14);
-            }
-            accent.Box(lh + new Vector3(0f, 13.4f, 0f), new Vector3(2.8f, 1.4f, 2.8f), GoldGlow);
-            roof.Tube(lh + new Vector3(0f, 14.1f, 0f), lh + new Vector3(0f, 15.8f, 0f), 1.6f, RedAccent, 12);
+            WorldKit.Place("Land_Lighthouse", root.transform, lh);
             AddSolid(root.transform, "LighthouseBase", lh + new Vector3(0f, 4f, 0f), new Vector3(5.6f, 8f, 5.6f));
 
             // Rotating beacon bar atop the lighthouse
@@ -591,65 +531,15 @@ namespace OurWorld.World
             beaconGo.transform.SetParent(root.transform, false);
             beaconGo.transform.position = lh + new Vector3(0f, 13.4f, 0f);
             var bm = new SceneryMesh();
-            bm.Box(Vector3.zero, new Vector3(8.5f, 0.26f, 0.26f), GoldGlow);
+            bm.Box(Vector3.zero, new Vector3(5.2f, 0.14f, 0.14f), GoldGlow);
             CommitMesh(beaconGo.transform, "BeaconBeam", bm, _detailPlainMat);
             _lighthouseBeacon = beaconGo.transform;
 
             // 3 Realistic Moored Sailboats in the cove (tapered hulls, teak decks, coachroofs, booms & triangular linen sails!)
             Vector3[] boats = { c + new Vector3(-22f, 0.08f, -12f), c + new Vector3(-8f, 0.08f, -20f), c + new Vector3(-30f, 0.08f, -22f) };
-            for (int b = 0; b < boats.Length; b++)
-            {
-                Vector3 bp = boats[b];
-                // Tapered yacht hull (stern -3.4m -> mid 0m -> pointed bow +3.8m)
-                float[] bzs = { -3.3f, -1.0f, 1.4f, 3.8f };
-                float[] bws = {  0.95f, 1.28f, 1.05f, 0.08f };
-                for (int i = 0; i < bzs.Length - 1; i++)
-                {
-                    for (int side = -1; side <= 1; side += 2)
-                    {
-                        Vector3 p0 = bp + new Vector3(side * bws[i] * 0.85f, -0.18f, bzs[i]);
-                        Vector3 p1 = bp + new Vector3(side * bws[i + 1] * 0.85f, -0.18f, bzs[i + 1]);
-                        Vector3 q0 = bp + new Vector3(side * bws[i], 0.58f, bzs[i]);
-                        Vector3 q1 = bp + new Vector3(side * bws[i + 1], 0.58f, bzs[i + 1]);
-                        if (side > 0) plaster.Face(p0, p1, q1, q0, WhitePaint);
-                        else          plaster.Face(p1, p0, q0, q1, WhitePaint);
-                    }
-                    wood.Face(bp + new Vector3(-bws[i], 0.56f, bzs[i]), bp + new Vector3(-bws[i + 1], 0.56f, bzs[i + 1]),
-                              bp + new Vector3( bws[i + 1], 0.56f, bzs[i + 1]), bp + new Vector3( bws[i], 0.56f, bzs[i]), WoodWarm);
-                }
-                plaster.Box(bp + new Vector3(0f, 0.88f, -0.4f), new Vector3(1.5f, 0.55f, 2.8f), WhitePaint); // cabin coachroof
-                accent.Box(bp + new Vector3(0f, 0.92f, -0.4f), new Vector3(1.56f, 0.22f, 1.8f), Iron); // cabin porthole strip
-                // Mast, horizontal boom, and double-sided triangular linen mainsail + jib
-                accent.Tube(bp + new Vector3(0f, 0.9f, 0.35f), bp + new Vector3(0f, 6.8f, 0.2f), 0.065f, Steel, 6);
-                accent.Tube(bp + new Vector3(0f, 1.75f, 0.3f), bp + new Vector3(0f, 1.75f, -2.5f), 0.05f, Steel, 6);
-                Color sailCol = (b % 2 == 0) ? WhitePaint : new Color(0.94f, 0.88f, 0.74f);
-                int mTop = fabric.Point(bp + new Vector3(0.06f, 6.6f, 0.2f), sailCol);
-                int mBot = fabric.Point(bp + new Vector3(0.06f, 1.85f, 0.25f), sailCol);
-                int mAft = fabric.Point(bp + new Vector3(0.16f, 1.85f, -2.35f), sailCol);
-                fabric.Tri(mTop, mBot, mAft);
-                fabric.Tri(mTop, mAft, mBot);
-                int jTop = fabric.Point(bp + new Vector3(0.06f, 5.9f, 0.32f), sailCol);
-                int jBot = fabric.Point(bp + new Vector3(0.06f, 1.45f, 0.42f), sailCol);
-                int jBow = fabric.Point(bp + new Vector3(0.12f, 0.95f, 3.45f), sailCol);
-                fabric.Tri(jTop, jBow, jBot);
-                fabric.Tri(jTop, jBot, jBow);
-            }
+            for (int b = 0; b < boats.Length; b++) WorldKit.Place("Prop_Sailboat", root.transform, boats[b], b * 14f - 10f, WorldKit.Accent(b * 3));
 
-            // Seaside Tea Garden (Sahil Çay Bahçesi) with wooden tables & fabric parasols
-            for (int t = 0; t < 4; t++)
-            {
-                Vector3 tp = c + new Vector3(-24f + t * 8.5f, 0.30f, 11.2f);
-                wood.Box(tp + new Vector3(0f, 0.72f, 0f), new Vector3(1.5f, 0.10f, 1.5f), WoodDark);
-                accent.Box(tp + new Vector3(0f, 1.45f, 0f), new Vector3(0.10f, 2.7f, 0.10f), Iron);
-                fabric.Box(tp + new Vector3(0f, 2.75f, 0f), new Vector3(2.8f, 0.18f, 2.8f), (t % 2 == 0) ? TealAccent : GoldGlow);
-            }
-
-            CommitMesh(root.transform, "Pasakoy_Wood",    wood,    _detailWoodMat);
-            CommitMesh(root.transform, "Pasakoy_Stone",   stone,   _detailStoneMat);
-            CommitMesh(root.transform, "Pasakoy_Plaster", plaster, _detailPlasterMat);
-            CommitMesh(root.transform, "Pasakoy_Roof",    roof,    _detailRoofMat);
-            CommitMesh(root.transform, "Pasakoy_Fabric",  fabric,  _detailFabricMat);
-            CommitMesh(root.transform, "Pasakoy_Accents", accent,  _detailPlainMat);
+            for (int i = 0; i < 4; i++) WorldKit.Place("Prop_Parasol", root.transform, c + new Vector3(-24f + i * 8.5f, 0.30f, 11.2f), i * 50f, WorldKit.Accent(i * 2));
 
             // Interactive Sahil Çay & Simit Stand (un-culled)
             _marinaTeaTrigger = CreateKioskTrigger(
@@ -670,67 +560,33 @@ namespace OurWorld.World
             root.transform.SetParent(transform, false);
             _zones.Add(new CulledZone { Root = root, Center = c, CullDistSq = 200f * 200f });
 
-            var stone = new SceneryMesh();
-            var detail = new SceneryMesh();
+            WorldKit.Place("Plaza_54x48", root.transform, c + new Vector3(0f, -0.19f, 0f));
 
-            // Fairground stone plaza
-            stone.Box(c + new Vector3(0f, 0.08f, 0f), new Vector3(54f, 0.16f, 48f), StoneCream);
-
-            // Glowing Festival Concert Stage on the East side
-            Vector3 st = c + new Vector3(16f, 0.16f, 0f);
-            stone.Box(st + new Vector3(0f, 0.55f, 0f), new Vector3(12f, 1.1f, 18f), Iron);
-            detail.Box(st + new Vector3(-5.5f, 4.2f, -8.4f), new Vector3(0.45f, 7.2f, 0.45f), Steel);
-            detail.Box(st + new Vector3(-5.5f, 4.2f,  8.4f), new Vector3(0.45f, 7.2f, 0.45f), Steel);
-            detail.Box(st + new Vector3( 5.5f, 4.2f, -8.4f), new Vector3(0.45f, 7.2f, 0.45f), Steel);
-            detail.Box(st + new Vector3( 5.5f, 4.2f,  8.4f), new Vector3(0.45f, 7.2f, 0.45f), Steel);
-            detail.Box(st + new Vector3(0f, 7.8f, 0f), new Vector3(12.4f, 0.45f, 18.4f), Iron);
-            detail.Box(st + new Vector3(-5.6f, 7.4f, 0f), new Vector3(0.24f, 0.24f, 16.5f), GoldGlow);
+            Vector3 st = c + new Vector3(16f, 0.05f, 0f);
+            WorldKit.Place("Fair_Stage", root.transform, st);
             AddSolid(root.transform, "FestivalStage", st + new Vector3(0f, 0.55f, 0f), new Vector3(12f, 1.1f, 18f));
 
             // 6 Colorful Linen-Canopy Wooden Festival Stalls
-            var fairWood = new SceneryMesh();
-            var fairFabric = new SceneryMesh();
-            Color[] tentColors = { RedAccent, TealAccent, GoldGlow, new Color(0.56f, 0.34f, 0.86f) };
             for (int i = 0; i < 6; i++)
             {
                 float x = -18f + (i % 3) * 11f;
                 float z = (i < 3) ? 16f : -16f;
-                Vector3 tp = c + new Vector3(x, 0.16f, z);
-                fairWood.Box(tp + new Vector3(0f, 0.55f, 0f), new Vector3(4.2f, 1.1f, 2.4f), WoodWarm);
-                fairFabric.Box(tp + new Vector3(0f, 2.85f, 0f), new Vector3(4.8f, 0.38f, 3.2f), tentColors[i % tentColors.Length]);
+                Vector3 tp = c + new Vector3(x, 0.05f, z);
+                WorldKit.Place("Fair_Stall", root.transform, tp, i < 3 ? 180f : 0f, WorldKit.Accent(i));
                 AddSolid(root.transform, $"FairStall_{i}", tp + new Vector3(0f, 0.8f, 0f), new Vector3(4.2f, 1.6f, 2.4f));
             }
-            CommitMesh(root.transform, "YavuzFair_Wood", fairWood, _detailWoodMat);
-            CommitMesh(root.transform, "YavuzFair_Canopies", fairFabric, _detailFabricMat);
 
             // Iconic Spinning Ferris Wheel (Dönme Dolap) Landmark on the South-West edge!
             Vector3 fw = c + new Vector3(-16f, 0f, -2f);
-            detail.Tube(fw + new Vector3(-3.5f, 0f, -2.5f), fw + new Vector3(0f, 13.5f, -1.2f), 0.32f, Iron, 8);
-            detail.Tube(fw + new Vector3( 3.5f, 0f, -2.5f), fw + new Vector3(0f, 13.5f, -1.2f), 0.32f, Iron, 8);
-            detail.Tube(fw + new Vector3(-3.5f, 0f,  2.5f), fw + new Vector3(0f, 13.5f,  1.2f), 0.32f, Iron, 8);
-            detail.Tube(fw + new Vector3( 3.5f, 0f,  2.5f), fw + new Vector3(0f, 13.5f,  1.2f), 0.32f, Iron, 8);
+            WorldKit.Place("Fair_WheelBase", root.transform, fw);
             AddSolid(root.transform, "FerrisBase", fw + new Vector3(0f, 1.5f, 0f), new Vector3(7f, 3f, 5.5f));
 
             GameObject wheelGo = new GameObject("FerrisWheel_Spinner");
             wheelGo.transform.SetParent(root.transform, false);
             wheelGo.transform.position = fw + new Vector3(0f, 13.5f, 0f);
-            var wheelMesh = new SceneryMesh();
-            const float wheelR = 10.5f;
-            for (int k = 0; k < 12; k++)
-            {
-                float a0 = k * (Mathf.PI * 2f / 12f);
-                float a1 = (k + 1) * (Mathf.PI * 2f / 12f);
-                Vector3 p0 = new(Mathf.Cos(a0) * wheelR, Mathf.Sin(a0) * wheelR, 0f);
-                Vector3 p1 = new(Mathf.Cos(a1) * wheelR, Mathf.Sin(a1) * wheelR, 0f);
-                wheelMesh.Tube(Vector3.zero, p0, 0.12f, WhitePaint, 6);
-                wheelMesh.Tube(p0, p1, 0.18f, GoldGlow, 6);
-                wheelMesh.Box(p0, new Vector3(1.5f, 1.4f, 1.4f), tentColors[k % tentColors.Length]);
-            }
-            CommitMesh(wheelGo.transform, "FerrisWheel_Ring", wheelMesh, _detailPlainMat);
+            WorldKit.Place("Fair_WheelRing", wheelGo.transform, Vector3.zero);
             _ferrisWheelSpinner = wheelGo.transform;
 
-            CommitMesh(root.transform, "YavuzFair_Stone", stone, _detailStoneMat);
-            CommitMesh(root.transform, "YavuzFair_Details", detail, _detailPlainMat);
 
             // Interactive Festival Prize Wheel Stand (un-culled)
             _fairWheelTrigger = CreateKioskTrigger(
@@ -744,14 +600,6 @@ namespace OurWorld.World
         // =====================================================================
         // SHARED HELPERS & INTERACTIONS
         // =====================================================================
-        private static void AddPineTree(SceneryMesh wood, SceneryMesh foliage, Vector3 pos, float scale)
-        {
-            wood.Tube(pos, pos + Up * (2.6f * scale), 0.24f * scale, WoodDark, 6);
-            foliage.Box(pos + Up * (3.4f * scale), new Vector3(2.8f, 1.7f, 2.8f) * scale, PineGreen);
-            foliage.Box(pos + Up * (5.0f * scale), new Vector3(2.1f, 1.5f, 2.1f) * scale, PineLight);
-            foliage.Box(pos + Up * (6.3f * scale), new Vector3(1.2f, 1.2f, 1.2f) * scale, PineGreen);
-        }
-
         private InteractableTrigger CreateKioskTrigger(Transform parent, string name, Vector3 pos, string id, string promptTr, string promptEn)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -759,9 +607,8 @@ namespace OurWorld.World
             go.transform.SetParent(parent, false);
             go.transform.position = pos;
             go.transform.localScale = new Vector3(1.1f, 1.4f, 0.8f);
-            var r = go.GetComponent<MeshRenderer>();
-            r.sharedMaterial = _detailWoodMat;
-            r.shadowCastingMode = ShadowCastingMode.Off;
+            string look = id.Contains("lookout") ? "Prop_Binocular" : id.Contains("prize_wheel") ? "Fair_PrizeWheel" : "Prop_Kiosk";
+            WorldKit.Dress(go, look, pos.y - (id.Contains("lookout") ? 0.28f : 0.05f), WorldKit.Accent(id.Length));
 
             var trig = go.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, id, "ui.btn.inspect", 3.6f);

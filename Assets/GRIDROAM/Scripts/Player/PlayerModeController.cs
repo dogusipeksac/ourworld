@@ -443,10 +443,10 @@ namespace OurWorld.Player
             ("Kuzey Plaza AVM · 5 Katlı",        "Kuzey Plaza Mall · 5 Levels",    new Vector3(-116.0f, 0.12f,  -58.0f),   0f),
             ("Çınarlı Oto Galeri & Garaj",         "Çınarlı Auto Gallery",             new Vector3(-115.0f, 0.12f,   52.5f),   0f),
             ("Taktik Arena 4v4 · CS Maçı",          "Tactical Arena 4v4 · Match",        new Vector3(  96.0f, 0.14f, -206.0f), 180f),
-            ("Çamtepe Vadisi · Çiftlik & Bostan", "Çamtepe Valley · Farm",         new Vector3( 136.0f, 0.12f,    0.0f),  90f),
+            ("Aydos Çiftliği",                      "Aydos Farm",                       new Vector3( 153.0f, 0.12f,    0.0f),  90f),
             ("Zümrüt Göleti & Balıkçılık",     "Emerald Lake & Fishing",        new Vector3(-164.0f, 0.12f,    0.0f), -90f),
             ("Çamtepe Oto Yıkama",           "Çamtepe Car Wash",           new Vector3( 124.0f, 0.12f,   -4.5f), 180f),
-            ("No:73 Oto Tamir & Modifiye",          "No:73 Auto Garage & Tuning",        new Vector3(  32.0f, 0.12f,    4.2f),   0f),
+            ("Oto Servis & Modifiye",               "Auto Service & Tuning",             new Vector3( 138.1f, 0.12f,   21.0f),   0f),
             ("Çınarlı Halı Saha · Futbol",         "Çınarlı Football Pitch",           new Vector3( -14.0f, 0.12f,  -29.0f), 180f),
             ("Çınarlı Basketbol & Voleybol",       "Çınarlı Basketball & Volleyball",  new Vector3(  49.0f, 0.12f,  -31.0f), 180f),
             ("No:58 Selman Bakkal & ATM",           "No:58 Selman Market & ATM",         new Vector3(   6.5f, 0.12f,    4.5f),   0f),
@@ -548,14 +548,13 @@ namespace OurWorld.Player
                     if (trigger.Kind != InteractableKind.FuelPump &&
                         trigger.Kind != InteractableKind.JobBoard &&
                         trigger.Kind != InteractableKind.CarWashStation &&
-                        trigger.Kind != InteractableKind.GarageModBoard &&
                         trigger.Kind != InteractableKind.AtmTerminal)
                     {
                         continue;
                     }
 
                     float minDriveRadius = trigger.Kind == InteractableKind.CarWashStation ? 9.5f :
-                                           (trigger.Kind == InteractableKind.AtmTerminal || trigger.Kind == InteractableKind.GarageModBoard ? 6.5f : 4.2f);
+                                           (trigger.Kind == InteractableKind.AtmTerminal ? 6.5f : 4.2f);
                     float radius = Mathf.Max(minDriveRadius, trigger.InteractionRadius);
                     float distSq = (trigger.transform.position - carPos).sqrMagnitude;
                     if (distSq <= radius * radius && distSq < bestDriveDistSq)
@@ -625,8 +624,6 @@ namespace OurWorld.Player
                                     trigger.Kind != InteractableKind.FarmOrderBoard &&
                                     trigger.Kind != InteractableKind.HouseLoot &&
                                     trigger.Kind != InteractableKind.StreetGig &&
-                                    trigger.Kind != InteractableKind.GarageRepairBay &&
-                                    trigger.Kind != InteractableKind.GarageModBoard &&
                                     trigger.Kind != InteractableKind.FishingPier &&
                                     trigger.Kind != InteractableKind.CarWashStation &&
                                     trigger.Kind != InteractableKind.HomeDecorBoard &&

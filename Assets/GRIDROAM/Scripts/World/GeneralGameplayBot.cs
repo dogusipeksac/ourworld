@@ -510,7 +510,7 @@ namespace OurWorld.World
             // 1. Teleport near Aydos/Çamtepe Farm Goats & Livestock (165, 0, -14) and Lake Swans (-190, 0, 0)
             Vector3[] wildlifeProbes =
             {
-                new Vector3(161.5f, 1f, -14f), // Goats, Cows, Sheep, Chickens, Shepherd Dog
+                new Vector3(212f, 1f, -34f), // Goats, Cows, Sheep, Chickens, Shepherd Dog
                 new Vector3(-184f,  1f,   2f), // Lake Swans, Ducks, Rigged Cats & Dogs
                 new Vector3(   4f,  1f, 134f)  // Pigeon flocks & Rigged Street Cats
             };
@@ -739,36 +739,8 @@ namespace OurWorld.World
             FieldInfo hpField = typeof(VehicleDamageSystem).GetField("_health", BindingFlags.Instance | BindingFlags.NonPublic);
             if (dmg == null || hpField == null) yield break;
 
-            // 1) Test No:73 Oto Tamir (RepairServiceLocator.GaragePosition)
-            hpField.SetValue(dmg, 25f);
-            if (data != null) { data.vehicleCareBodyDamage = 0.65f; data.money = 1000; }
-            Vector3 garageSpot = SedanVehicleController.FindClearSpot(car, SnapToGround(RepairServiceLocator.GaragePosition) + Vector3.up * 0.28f, Quaternion.identity);
-            car.TeleportAndReset(garageSpot, Quaternion.identity);
-            yield return new WaitForSeconds(1.4f);
-            mode.RefreshInteractablesCache();
-            yield return new WaitForSeconds(0.4f);
-            if (dmg.HealthNormalized < 0.9f && mode.NearestInteractable != null)
-            {
-                hub.TriggerTouchInteract();
-                yield return new WaitForSeconds(0.8f);
-            }
-            yield return RecoverCleanOnFootState();
-            if (!mode.IsDriving)
-            {
-                mode.TryEnterVehicle(car, true);
-                yield return new WaitForSeconds(1.1f);
-            }
-            if (dmg.HealthNormalized < 0.9f)
-            {
-                RecordLogicIssue("repair_no73_failed",
-                    $"Haritada ana tamir noktası olarak gösterilen No:73 Oto Tamir ({RepairServiceLocator.GaragePosition:F0}) hasarlı aracı onarmadı (HP={dmg.HealthNormalized:F2})!");
-            }
-            else
-            {
-                RecordNote($"[OK] No:73 Oto Tamir aracı onardı (HP={dmg.HealthNormalized:F2}).");
-            }
-
-            // 2) Test ATM (Tamir+Yakıt · 45 ₺)
+            // The own car is repaired step by step in its bay (bot mode "ownbay"); here the quick services.
+            // 1) Test ATM (Tamir+Yakıt · 45 ₺)
             AtmTerminalInteractable atm = FindAnyObjectByType<AtmTerminalInteractable>();
             if (atm != null)
             {
@@ -865,7 +837,7 @@ namespace OurWorld.World
                 }
             }
 
-            mode.FootController.TeleportTo(SnapToGround(new Vector3(152f, 1f, 6f)), Quaternion.identity);
+            mode.FootController.TeleportTo(SnapToGround(new Vector3(-53.6f, 1f, 4.6f)), Quaternion.identity);
             yield return new WaitForSeconds(0.6f);
 
             if (FarmPlotInteractable.AllPlots.Count > 0)
@@ -880,7 +852,7 @@ namespace OurWorld.World
                     yield return new WaitForSeconds(0.35f);
                     fp.Close();
                     yield return new WaitForSeconds(0.25f);
-                    RecordNote($"[OK] Çiftlik tarlaları aktif ({FarmPlotInteractable.AllPlots.Count} parsel, {FarmAnimalController.AllAnimals.Count} çiftlik hayvanı).");
+                    RecordNote($"[OK] Çiftlik tarlaları aktif ({FarmPlotInteractable.AllPlots.Count} parsel).");
                 }
             }
             yield return RecoverCleanOnFootState();

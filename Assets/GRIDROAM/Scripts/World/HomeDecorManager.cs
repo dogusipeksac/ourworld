@@ -373,7 +373,7 @@ namespace OurWorld.World
             if (IsUnlocked(HomeDecorUpgradeId.FarmLounge) && _farmLoungeObj == null)
             {
                 _farmLoungeObj = OurWorldModelLibrary.InstantiateModel("OW_HomeLuxurySofaSet", transform,
-                    new Vector3(172.0f, 0.22f, -5.0f), Quaternion.Euler(0f, 90f, 0f), Vector3.one * 0.85f);
+                    new Vector3(200.5f, 0.22f, -39.0f), Quaternion.Euler(0f, 90f, 0f), Vector3.one * 0.85f);
                 WorldPhysicsSolidifier.EnsureSolidBoundsCollider(_farmLoungeObj, minSize: 0.35f, shrinkXZ: 0.90f);
                 if (fx && _farmLoungeObj != null) GameFeelAudio.SpawnBurst(_farmLoungeObj.transform.position + Vector3.up, new Color(0.96f, 0.78f, 0.28f), 16, 0.9f);
             }

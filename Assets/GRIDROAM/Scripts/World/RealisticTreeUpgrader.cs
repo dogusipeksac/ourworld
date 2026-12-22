@@ -64,12 +64,25 @@ namespace OurWorld.World
         private readonly Material[] _billboardMats = new Material[3];
         private readonly List<UpgradedTreeRecord> _upgradedTrees = new List<UpgradedTreeRecord>(128);
 
+        public enum Kind { Plane = 0, Cypress = 1, StonePine = 2 }
+        private static readonly Queue<(Transform root, Kind kind, float scale)> Planted = new Queue<(Transform, Kind, float)>();
+
+        /// <summary>Plants one of the shared LOD trees at a world position; code-built sites use it instead of primitives.</summary>
+        public static void Plant(Kind kind, Transform parent, Vector3 worldPos, float scale = 1f)
+        {
+            Transform t = new GameObject("PlantedTree_" + kind).transform;
+            t.SetParent(parent, false);
+            t.position = worldPos;
+            if (Instance != null && Instance._leavesMat != null) Instance.UpgradeSingleTreeRoot(t, ActiveTier == GraphicsTier.Low, (TreeSpecies)(int)kind, scale);
+            else Planted.Enqueue((t, kind, scale));
+        }
+
         private Material _barkMat;
         private Material _leavesMat;
         private bool _subscribedTier;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Instance = null;
+        private static void ResetStatics() { Instance = null; Planted.Clear(); }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -114,6 +127,13 @@ namespace OurWorld.World
             {
                 GraphicsProfileManager.Instance.OnTierChanged += HandleTierChanged;
                 _subscribedTier = true;
+            }
+
+            while (Planted.Count > 0)
+            {
+                (Transform root, Kind kind, float scale) = Planted.Dequeue();
+                if (root != null) UpgradeSingleTreeRoot(root, ActiveTier == GraphicsTier.Low, (TreeSpecies)(int)kind, scale);
+                if (Planted.Count % 6 == 0) yield return null;
             }
 
             List<Transform> roots = DiscoverExistingTreeRoots();
@@ -416,9 +436,9 @@ namespace OurWorld.World
         // =====================================================================
         // 3. SINGLE TREE UPGRADE (DISABLE OLD MESHES, KEEP COLLIDERS, INSTANTIATE)
         // =====================================================================
-        private void UpgradeSingleTreeRoot(Transform root, bool isLow)
+        private void UpgradeSingleTreeRoot(Transform root, bool isLow, TreeSpecies? planted = null, float plantedScale = 1f)
         {
-            TreeSpecies species = DetermineSpecies(root);
+            TreeSpecies species = planted ?? DetermineSpecies(root);
             GameObject prefab = _prefabs[(int)species] ?? _prefabs[(int)TreeSpecies.Cinar];
             if (prefab == null) return;
 
@@ -460,7 +480,7 @@ namespace OurWorld.World
             uint hash = HashPosition(worldPos);
             float yawOffsetDeg = (((hash & 0xFFFFu) / 65535f) * 2f - 1f) * 10f;
             float scaleJitter = 1f + ((((hash >> 16) & 0xFFFFu) / 65535f) * 2f - 1f) * 0.08f;
-            float targetWorldScale = Mathf.Clamp(baseScale * scaleJitter, 0.80f, 1.25f);
+            float targetWorldScale = Mathf.Clamp(baseScale * plantedScale * scaleJitter, 0.80f, 1.25f);
 
             GameObject inst = Instantiate(prefab, root, false);
             inst.name = prefab.name;

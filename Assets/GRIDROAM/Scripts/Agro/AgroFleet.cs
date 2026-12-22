@@ -20,7 +20,8 @@ namespace OurWorld.Agro
         /// <summary>The farm vehicle the player sits in, or null.</summary>
         public AgroMachineView Driven { get { PlayerModeController m = PlayerModeController.Instance; SedanVehicleController c = m != null && m.IsDriving ? m.CurrentVehicle : null; return c == null ? null : Views.Find(v => v != null && v.Car == c); } }
 
-        public static Vector3 Spot(int index, bool vehicle) => vehicle ? new Vector3(131f + index * 4f, 0f, 240f) : new Vector3(119.5f + index * 2.9f, -.05f, 255.2f);
+        /// <summary>Parking places: vehicles look at the track, implements turn their coupling to it so a tractor can back up from there.</summary>
+        public static Vector3 Spot(int index, bool vehicle) => vehicle ? new Vector3(171f + index * 3.65f, 0f, -6f) : new Vector3(159.6f + index * 2.75f, -.05f, 4.4f);
 
         public void Rebuild() { PlayerModeController m = PlayerModeController.Instance; if (Driven != null) m.TryExitVehicle(); foreach (AgroMachineView v in Views) if (v != null) Destroy(v.gameObject); Views.Clear(); _routes.Clear(); }
 
@@ -33,7 +34,7 @@ namespace OurWorld.Agro
             {
                 if (Views.Exists(v => v.Data == m)) continue; MachineDef d = AgroCatalog.Machine(m.def); Vector3 at; float yaw = m.yaw;
                 // A new machine is delivered to the first free place in the yard.
-                if (m.placed) at = new Vector3(m.x, d.Vehicle ? 0f : -.05f, m.z); else { int i = 0; at = Spot(0, d.Vehicle); while (i < 40 && Views.Exists(v => (v.transform.position - at).sqrMagnitude < 4f)) at = Spot(++i, d.Vehicle); yaw = 0f; }
+                if (m.placed) at = new Vector3(m.x, d.Vehicle ? 0f : -.05f, m.z); else { int i = 0; at = Spot(0, d.Vehicle); while (i < 40 && Views.Exists(v => (v.transform.position - at).sqrMagnitude < 4f)) at = Spot(++i, d.Vehicle); yaw = d.Vehicle ? 0f : 180f; }
                 AgroMachineView made = AgroMachineView.Create(m, transform, at, yaw); if (made == null) return; Views.Add(made);
             }
             foreach (AgroMachineView v in Views) if (v.Def.Vehicle && v.Tool == null && v.Data.attached != "" && int.TryParse(v.Data.attached, out int id)) { AgroMachineView t = View(id); if (t != null && t.Puller == null) v.Hook(t); else v.Data.attached = ""; }
@@ -78,7 +79,7 @@ namespace OurWorld.Agro
             why = ""; AgroMachineView v = Driven, c = Carrier(v); if (c == null) { why = T("Yük taşıyan bir araç değil", "This carries no load"); return false; } if (v.Car.SpeedKmh > 4f) { why = T("Önce dur", "Stop first"); return false; } AgroMachine m = c.Data; bool water = c.Def.work == "water";
             if (water)
             {
-                FarmBuildingDef w = AgroCatalog.Building("water_tank"); bool pond = c.transform.position.x > 152f && c.transform.position.x < 220f && c.transform.position.z > 271f && c.transform.position.z < 306f; if (!pond && Flat(c.transform.position - new Vector3(w.x, 0f, w.z)) > 13f) { why = T("Su deposuna ya da gölete yanaş", "Pull up to the water tank or the pond"); return false; } float want = c.Def.hopper - m.amount, got = pond ? want : Mathf.Min(want, S.tank); if (got < .5f) { why = want < .5f ? T("Tanker dolu", "The tanker is full") : T("Su deposu boş", "The water tank is empty"); return false; } if (!pond) S.tank -= got; m.load = "water"; m.amount += got; why = T($"{got:0} birim su alındı", $"Took {got:0} units of water"); return true;
+                FarmBuildingDef w = AgroCatalog.Building("water_tank"); bool well = Flat(c.transform.position - AgroYard.Well) < 9f; if (!well && Flat(c.transform.position - new Vector3(w.x, 0f, w.z)) > 13f) { why = T("Su deposuna ya da kuyuya yanaş", "Pull up to the water tank or the well"); return false; } float want = c.Def.hopper - m.amount, got = well ? want : Mathf.Min(want, S.tank); if (got < .5f) { why = want < .5f ? T("Tanker dolu", "The tanker is full") : T("Su deposu boş", "The water tank is empty"); return false; } if (!well) S.tank -= got; m.load = "water"; m.amount += got; why = T($"{got:0} birim su alındı", $"Took {got:0} units of water"); return true;
             }
             if (m.amount < .05f) { why = T("Kasa boş", "The load is empty"); return false; } ItemDef d = AgroCatalog.Item(m.load); BuyerDef b = BuyerAt(v.transform.position);
             if (b != null) { float before = m.amount; if (!AgroSim.SellLoad(S, b, m, Now, out float net, out why)) return false; AgroManager.Instance.Pay(-net); why = T($"{before - m.amount:0} {d.nameTr} satıldı: {net:0} ₺", $"Sold {before - m.amount:0} {d.nameEn}: {net:0} ₺"); return true; }
@@ -146,13 +147,16 @@ namespace OurWorld.Agro
             {
                 if (!v.Def.Vehicle || v == Driven) continue; AgroWorker w = S.workers.Find(x => x.Mover == v.Data.uid && Now - x.At < 1.6f && x.Field != null); bool route = _routes.ContainsKey(v);
                 if (w != null && !v.Auto) { AgroFieldView f = AgroManager.Instance.Fields.Find(x => x.Def.id == w.Field); if (f == null) continue; AgroMachineView t = View(w.Tool); if (v.Tool != t) { v.Unhook(); if (t != null) { if (t.Puller != null) { if (t.Puller == Driven || t.Puller.Auto) continue; t.Puller.Unhook(); } v.Hook(t); } } v.SetAuto(true); _routes[v] = Lanes(v.transform.position, f, Mathf.Max(2f, Worker(v)?.Def.width ?? 2f)); }
-                else if (w == null && v.Auto && route && _routes[v].Count > 3) { v.Lowered = false; if (v.Tool != null) v.Tool.Lowered = false; int i = 0; Vector3 home = Spot(0, true); while (i < 8 && Views.Exists(x => x != v && Flat(x.transform.position - home) < 2.5f)) home = Spot(++i, true); Vector3 p = v.transform.position; _routes[v] = new List<Vector3> { new Vector3(p.x, 0f, 249f), new Vector3(166f, 0f, 249f), new Vector3(home.x, 0f, 247f) }; v.Data.x = home.x; v.Data.z = 247f; v.Data.yaw = 270f; v.Data.placed = true; }
+                else if (w == null && v.Auto && route && _routes[v].Count > 3) { v.Lowered = false; if (v.Tool != null) v.Tool.Lowered = false; int i = 0; Vector3 home = Spot(0, true); while (i < 8 && Views.Exists(x => x != v && Flat(x.transform.position - home) < 2.5f)) home = Spot(++i, true); Vector3 p = v.transform.position; _routes[v] = ToTrack(p); _routes[v].Add(new Vector3(home.x + 6f, 0f, 0f)); _routes[v].Add(new Vector3(home.x, 0f, -2f)); v.Data.x = home.x; v.Data.z = -2f; v.Data.yaw = 270f; v.Data.placed = true; }
             }
         }
 
+        /// <summary>From anywhere on the farm to the track; the far fields are left over the lane between the field columns.</summary>
+        private static List<Vector3> ToTrack(Vector3 p) => p.z > 31f ? new List<Vector3> { new Vector3(AgroYard.FieldLane, 0f, p.z), new Vector3(AgroYard.FieldLane, 0f, 0f) } : new List<Vector3> { new Vector3(p.x, 0f, 0f) };
+
         private static List<Vector3> Lanes(Vector3 from, AgroFieldView f, float width)
         {
-            var r = new List<Vector3>(); Vector3 c = f.transform.position; Vector2 h = f.Size * .5f - Vector2.one * 1.2f; if (from.x < 200f) r.Add(new Vector3(Mathf.Max(from.x, 140f), 0f, 249f)); r.Add(new Vector3(c.x - h.x, 0f, 249f)); int n = Mathf.Max(2, Mathf.CeilToInt(h.x * 2f / width)); bool up = c.z > 249f; for (int i = 0; i < n; i++) { float x = c.x - h.x + (i + .5f) * h.x * 2f / n; r.Add(new Vector3(x, 0f, c.z + (up ? -h.y : h.y))); r.Add(new Vector3(x, 0f, c.z + (up ? h.y : -h.y))); up = !up; } return r;
+            List<Vector3> r = ToTrack(from); Vector3 c = f.transform.position; Vector2 h = f.Size * .5f - Vector2.one * 1.2f; if (c.z > 35f) { r.Add(new Vector3(AgroYard.FieldLane, 0f, 0f)); r.Add(new Vector3(AgroYard.FieldLane, 0f, c.z - f.Size.y * .5f - 1.2f)); } else r.Add(new Vector3(c.x - h.x, 0f, 0f)); int n = Mathf.Max(2, Mathf.CeilToInt(h.x * 2f / width)); bool up = c.z > 3f; for (int i = 0; i < n; i++) { float x = c.x - h.x + (i + .5f) * h.x * 2f / n; r.Add(new Vector3(x, 0f, c.z + (up ? -h.y : h.y))); r.Add(new Vector3(x, 0f, c.z + (up ? h.y : -h.y))); up = !up; } return r;
         }
 
         private void DriveOperators(float dt)

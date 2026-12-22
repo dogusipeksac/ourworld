@@ -262,7 +262,7 @@ namespace OurWorld.UI
             srt.anchorMax = new Vector2(0.92f, 0.84f);
             srt.offsetMin = Vector2.zero;
             srt.offsetMax = Vector2.zero;
-            _cinemaScreenBg = OurWorldUiKit.ApplyRounded(screenGo.GetComponent<Image>(), OurWorldUiKit.CardSprite, new Color(0.08f, 0.14f, 0.26f, 1f));
+            _cinemaScreenBg = OurWorldUiKit.ApplyRounded(screenGo.GetComponent<Image>(), OurWorldUiKit.CardSprite, new Color(0.101f, 0.258f, 0.385f, 1f));
             OurWorldUiKit.AddHairlineBorder(screenGo.transform, OurWorldUiKit.CardOutlineSprite, new Color(1f, 0.82f, 0.32f, 0.55f));
             OurWorldUiKit.AddSoftTopGlow(screenGo.transform, OurWorldUiKit.AccentGold, 220f, 0.22f);
 
@@ -761,9 +761,9 @@ namespace OurWorld.UI
             };
             Color[] sceneColors =
             {
-                new Color(0.08f, 0.14f, 0.28f, 1f),
+                new Color(0.108f, 0.274f, 0.407f, 1f),
                 new Color(0.24f, 0.10f, 0.16f, 1f),
-                new Color(0.07f, 0.22f, 0.24f, 1f)
+                new Color(0.094f, 0.243f, 0.364f, 1f)
             };
 
             int idx = Mathf.Clamp(movieIdx, 0, 2);

@@ -128,13 +128,9 @@ namespace OurWorld.World
                 post.localPosition = new Vector3(sx, 0f, 0f);
 
                 // Weighted metallic floor base
-                GateBox("Base", post, new Vector3(0f, 0.06f, 0f), new Vector3(0.18f, 0.12f, 0.34f), frameMat);
+                WorldKit.Place("Mall_GatePost", post, Vector3.zero, Quaternion.identity, null, 0u, shadows: false);
                 // Twin upright brushed-metal frame rails
-                GateBox("RailF", post, new Vector3(0f, 0.78f,  0.11f), new Vector3(0.08f, 1.44f, 0.06f), frameMat);
-                GateBox("RailB", post, new Vector3(0f, 0.78f, -0.11f), new Vector3(0.08f, 1.44f, 0.06f), frameMat);
-                GateBox("TopCap", post, new Vector3(0f, 1.52f, 0f),    new Vector3(0.10f, 0.08f, 0.30f), frameMat);
                 // Center acrylic antenna pane
-                GateBox("SensorPane", post, new Vector3(0f, 0.78f, 0f), new Vector3(0.04f, 1.32f, 0.17f), glassMat);
                 // Vertical glowing EAS status/alarm LED strip
                 GameObject led = GateBox("AlarmLedStrip", post, new Vector3(0f, 0.80f, 0.15f), new Vector3(0.045f, 1.34f, 0.025f), standbyLedMat);
                 leds[i] = led.GetComponent<Renderer>();

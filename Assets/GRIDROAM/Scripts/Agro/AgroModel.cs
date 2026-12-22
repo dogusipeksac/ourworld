@@ -47,7 +47,7 @@ namespace OurWorld.Core
     [Serializable]
     public sealed class AgroSave
     {
-        public int version, uid, xp, animalXp; public float lastHour = -1f, contractAt; public bool started;
+        public int version, site, uid, xp, animalXp; public float lastHour = -1f, contractAt; public bool started;
         public float tank = 40f, waterTotal, harvestTotal, bestHarvest, eggs, seasonProfit; public int season = -1, births, harvests, milkings;
         public float ghTemp = 21f, ghVent = .3f, ghHumidity = .6f; public bool ghHeat = true, ghLight = true; public float ghAir = 18f;
         public List<AgroField> fields = new List<AgroField>(); public List<AgroMachine> machines = new List<AgroMachine>(); public List<AgroAnimal> animals = new List<AgroAnimal>();
@@ -100,7 +100,7 @@ namespace OurWorld.Agro
     public sealed class AgroConfig
     {
         /// <summary>1 = the listed days. The background simulation never runs more than maxCatchUpHours at once.</summary>
-        public float growthSpeed = 1f, animalSpeed = 1f, maxCatchUpHours = 720f, transportPerKm = .04f, waterPrice = .15f, vetPrice = 45f, fuelPrice = 1.2f; public int cellSize = 2;
+        public float growthSpeed = 1f, animalSpeed = 1f, maxCatchUpHours = 720f, transportPerKm = .04f, waterPrice = .15f, vetPrice = 45f, fuelPrice = 1.2f; public float cellSize = 1.4f;
         public int[] levelXp; public float[] irrigationCost;
         public CropDef[] crops; public ItemDef[] items; public AnimalDef[] animals; public MachineDef[] machines; public FarmBuildingDef[] buildings; public BuyerDef[] buyers; public RoleDef[] roles; public FieldDef[] fields; public AgroAchievement[] achievements;
     }

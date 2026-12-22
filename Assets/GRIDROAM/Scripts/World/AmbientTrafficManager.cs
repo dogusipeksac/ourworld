@@ -786,7 +786,7 @@ namespace OurWorld.World
             else if (hitTr.GetComponentInParent<TownPedestrian>() != null ||
                      hitTr.GetComponentInParent<LivingNpcColliderBridge>() != null ||
                      hitTr.GetComponentInParent<StreetCatController>() != null ||
-                     hitTr.GetComponentInParent<FarmAnimalController>() != null)
+                     hitTr.GetComponentInParent<OurWorld.Agro.AgroAnimalActor>() != null)
             {
                 blockedByPedOrAnimal = true;
             }

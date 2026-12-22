@@ -194,71 +194,17 @@ namespace OurWorld.World
             return inst;
         }
 
-        private static Material _cleanBenchWoodMat;
-        private static Material _cleanBenchIronMat;
 
         private static GameObject BuildCleanParkBench(Transform parent, Vector3 localPos, Quaternion localRot, Vector3 localScale)
         {
-            if (_cleanBenchWoodMat == null)
-            {
-                Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                _cleanBenchWoodMat = new Material(sh) { name = "MAT_OW_ParkBench_Oak" };
-                if (_cleanBenchWoodMat.HasProperty("_BaseColor")) _cleanBenchWoodMat.SetColor("_BaseColor", new Color(0.56f, 0.38f, 0.22f));
-                if (_cleanBenchWoodMat.HasProperty("_Smoothness")) _cleanBenchWoodMat.SetFloat("_Smoothness", 0.34f);
-                Texture2D alb = Resources.Load<Texture2D>("OurWorldTheme/Textures/wood_oak_albedo");
-                Texture2D nrm = Resources.Load<Texture2D>("OurWorldTheme/Textures/wood_oak_normal");
-                if (alb != null && _cleanBenchWoodMat.HasProperty("_BaseMap")) _cleanBenchWoodMat.SetTexture("_BaseMap", alb);
-                if (nrm != null && _cleanBenchWoodMat.HasProperty("_BumpMap")) { _cleanBenchWoodMat.SetTexture("_BumpMap", nrm); _cleanBenchWoodMat.EnableKeyword("_NORMALMAP"); }
-            }
-            if (_cleanBenchIronMat == null)
-            {
-                Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                _cleanBenchIronMat = new Material(sh) { name = "MAT_OW_ParkBench_Iron" };
-                if (_cleanBenchIronMat.HasProperty("_BaseColor")) _cleanBenchIronMat.SetColor("_BaseColor", new Color(0.14f, 0.16f, 0.18f));
-                if (_cleanBenchIronMat.HasProperty("_Metallic")) _cleanBenchIronMat.SetFloat("_Metallic", 0.65f);
-                if (_cleanBenchIronMat.HasProperty("_Smoothness")) _cleanBenchIronMat.SetFloat("_Smoothness", 0.48f);
-            }
-
             GameObject bench = new GameObject("OW_ParkBench");
             bench.transform.SetParent(parent, false);
             bench.transform.localPosition = localPos;
             bench.transform.localRotation = localRot;
             bench.transform.localScale = localScale;
 
-            for (int s = 0; s < 3; s++)
-            {
-                AddCleanBenchPart($"SeatSlat_{s}", bench.transform, new Vector3(0f, 0.44f, -0.14f + s * 0.14f), new Vector3(1.82f, 0.045f, 0.115f), Quaternion.identity, _cleanBenchWoodMat);
-            }
-            AddCleanBenchPart("BackSlatLo", bench.transform, new Vector3(0f, 0.68f, -0.24f), new Vector3(1.82f, 0.12f, 0.045f), Quaternion.Euler(-12f, 0f, 0f), _cleanBenchWoodMat);
-            AddCleanBenchPart("BackSlatHi", bench.transform, new Vector3(0f, 0.84f, -0.28f), new Vector3(1.82f, 0.12f, 0.045f), Quaternion.Euler(-12f, 0f, 0f), _cleanBenchWoodMat);
-
-            foreach (float sx in new[] { -0.78f, 0.78f })
-            {
-                AddCleanBenchPart($"LegF_{sx}", bench.transform, new Vector3(sx, 0.22f,  0.16f), new Vector3(0.06f, 0.44f, 0.07f), Quaternion.identity, _cleanBenchIronMat);
-                AddCleanBenchPart($"LegB_{sx}", bench.transform, new Vector3(sx, 0.22f, -0.18f), new Vector3(0.06f, 0.44f, 0.07f), Quaternion.identity, _cleanBenchIronMat);
-                AddCleanBenchPart($"Rail_{sx}", bench.transform, new Vector3(sx, 0.41f, -0.01f), new Vector3(0.055f, 0.05f, 0.42f), Quaternion.identity, _cleanBenchIronMat);
-                AddCleanBenchPart($"BackPost_{sx}", bench.transform, new Vector3(sx, 0.67f, -0.24f), new Vector3(0.055f, 0.50f, 0.055f), Quaternion.Euler(-12f, 0f, 0f), _cleanBenchIronMat);
-                AddCleanBenchPart($"ArmRest_{sx}", bench.transform, new Vector3(sx, 0.62f, -0.02f), new Vector3(0.065f, 0.045f, 0.44f), Quaternion.identity, _cleanBenchIronMat);
-            }
+            WorldKit.Place("Prop_Bench", bench.transform, Vector3.zero);
             return bench;
-        }
-
-        private static void AddCleanBenchPart(string name, Transform parent, Vector3 pos, Vector3 scale, Quaternion rot, Material mat)
-        {
-            GameObject p = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            p.name = name;
-            p.transform.SetParent(parent, false);
-            p.transform.localPosition = pos;
-            p.transform.localRotation = rot;
-            p.transform.localScale = scale;
-            Collider c = p.GetComponent<Collider>();
-            if (c != null) UnityEngine.Object.Destroy(c);
-            MeshRenderer mr = p.GetComponent<MeshRenderer>();
-            if (mr != null)
-            {
-                mr.sharedMaterial = mat;
-                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
         }
 
         public static Transform FindPart(Transform root, string partName)

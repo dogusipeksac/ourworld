@@ -194,9 +194,12 @@ namespace OurWorld.UI
             // Aydos Green Valley & Farm (East)
             FillRectWorld(px, size, 130f, -58f, 246f, 58f, ColParkBorder);
             FillRectWorld(px, size, 133f, -55f, 243f, 55f, ColFarmFill);
-            for (float fz = -44f; fz <= 44f; fz += 11f)
+            // The farm's real fields, striped along the furrows
+            foreach (OurWorld.Agro.FieldDef f in OurWorld.Agro.AgroCatalog.Config.fields)
             {
-                FillRectWorld(px, size, 152f, fz, 232f, fz + 4.5f, ColFarmStrip);
+                float hw = f.w * OurWorld.Agro.AgroCatalog.Config.cellSize * .5f, hl = f.l * OurWorld.Agro.AgroCatalog.Config.cellSize * .5f;
+                for (float fx = -hw; fx < hw - 1f; fx += 4.5f)
+                    FillRectWorld(px, size, f.x + fx, f.z - hl, Mathf.Min(f.x + fx + 2.6f, f.x + hw), f.z + hl, ColFarmStrip);
             }
 
             // Hasanpaşa Millet Parkı
@@ -416,8 +419,12 @@ namespace OurWorld.UI
             {
                 DrawBuildingWorld(px, size, mx, -176f, 8f, 12f, ColLandmarkGold, ColLandmarkCoral);
             }
-            // Aydos Farm Barn
-            DrawBuildingWorld(px, size, 148f, 0f, 18f, 14f, ColLandmarkCoral, ColLandmarkGold);
+            // Aydos Farm buildings
+            foreach (OurWorld.Agro.FarmBuildingDef b in OurWorld.Agro.AgroCatalog.Config.buildings)
+                if (b.w > 3f && b.l > 3f) DrawBuildingWorld(px, size, b.x, b.z, b.w, b.l, ColLandmarkCoral, ColLandmarkGold);
+            // Auto service: customer workshop and the player's own bay
+            DrawBuildingWorld(px, size, OurWorld.Automotive.BusinessSite.Workshop.x, OurWorld.Automotive.BusinessSite.Workshop.z, 18f, 10f, ColLandmarkTeal, ColLandmarkIvory);
+            DrawBuildingWorld(px, size, OurWorld.Automotive.OwnCarBay.Position.x, OurWorld.Automotive.OwnCarBay.Position.z, 9f, 11f, ColLandmarkTeal, ColLandmarkIvory);
 
             // Core residential block silhouettes along Selman / Mürşit / Atatürk / Petrol Yolu
             float[] coreBlockZ = { 162f, 114f, 68f, 22f, -26f, -96f, -130f, -166f };

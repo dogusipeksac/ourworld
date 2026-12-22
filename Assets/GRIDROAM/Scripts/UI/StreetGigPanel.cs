@@ -39,8 +39,8 @@ namespace OurWorld.UI
         public int BuskingSelectedSongIndex => _buskSongIdx;
         public BuskingInstrument BuskingSelectedInstrument => _buskInstrument;
 
-        private static readonly Color CardCol = new Color(0.075f, 0.105f, 0.165f, 0.97f);
-        private static readonly Color AreaCol = new Color(0.12f, 0.16f, 0.24f, 1f);
+        private static readonly Color CardCol = new Color(0.067f, 0.183f, 0.282f, 0.97f);
+        private static readonly Color AreaCol = new Color(0.094f, 0.243f, 0.364f, 1f);
         private static readonly Color Amber = new Color(0.96f, 0.68f, 0.18f, 1f);
         private static readonly Color Good = new Color(0.20f, 0.78f, 0.45f, 1f);
         private static readonly Color Bad = new Color(0.90f, 0.26f, 0.22f, 1f);
@@ -214,7 +214,7 @@ namespace OurWorld.UI
                 // Transparent live-3D mode! Keep upper screen open so player sees Deniz behind the cart.
                 scrim.color = new Color(0f, 0f, 0f, 0f);
                 scrim.raycastTarget = false;
-                cardImg.color = new Color(0.08f, 0.10f, 0.14f, 0.90f);
+                cardImg.color = new Color(0.058f, 0.163f, 0.254f, 0.90f);
                 _card.anchoredPosition = new Vector2(0f, -320f);
                 _card.sizeDelta = new Vector2(1420f, 385f);
                 _accent.anchoredPosition = new Vector2(0f, 189f);
@@ -225,7 +225,7 @@ namespace OurWorld.UI
                 _hud.rectTransform.sizeDelta = new Vector2(1100f, 34f);
                 _area.anchoredPosition = new Vector2(0f, -14f);
                 _area.sizeDelta = new Vector2(1380f, 295f);
-                _area.GetComponent<Image>().color = new Color(0.11f, 0.14f, 0.20f, 0.62f);
+                _area.GetComponent<Image>().color = new Color(0.079f, 0.211f, 0.320f, 0.62f);
                 _status.rectTransform.anchoredPosition = new Vector2(0f, 224f);
                 _status.rectTransform.sizeDelta = new Vector2(920f, 44f);
                 ((RectTransform)_quitBtn.transform).anchoredPosition = new Vector2(585f, 162f);
@@ -417,7 +417,7 @@ namespace OurWorld.UI
                 string label = (IsEn ? ItemEn[i] : ItemTr[i]) + $"\n<size=17>{unitPrice} ₺</size>";
                 Button b = MakeButton("Item" + i, _area, new Vector2(-540f + i * 214f, -72f), new Vector2(200f, 92f), ItemCol[i], label, 23, out Text t);
                 if (i == 0) _simitItem0BtnText = t;
-                if (i == 3) t.color = new Color(0.1f, 0.12f, 0.16f);
+                if (i == 3) t.color = new Color(0.065f, 0.179f, 0.276f);
                 b.onClick.AddListener(() => AddToTray(idx));
                 _spawned.Add(b.gameObject);
             }
@@ -847,7 +847,7 @@ namespace OurWorld.UI
             {
                 int idx = i;
                 Button b = MakeButton("Inst" + i, _area, new Vector2(-390f + i * 260f, 224f), new Vector2(246f, 44f),
-                    new Color(0.18f, 0.24f, 0.36f), "", 17, out _instBtnTexts[i]);
+                    new Color(0.122f, 0.306f, 0.451f), "", 17, out _instBtnTexts[i]);
                 b.onClick.AddListener(() => SelectBuskingInstrument((BuskingInstrument)idx, out _));
                 _spawned.Add(b.gameObject);
             }
@@ -893,7 +893,7 @@ namespace OurWorld.UI
                 RectTransform b = MakeRect("Lane" + l, _area, new Vector2(-345f + l * 230f, -182f), new Vector2(210f, 112f), LaneCol[l]);
                 GigPressPad pad = b.gameObject.AddComponent<GigPressPad>();
                 pad.OnPress = () => PressLane(lane);
-                Text t = MakeText("Label", b, Vector2.zero, new Vector2(200f, 102f), 34, new Color(0.08f, 0.1f, 0.14f), TextAnchor.MiddleCenter);
+                Text t = MakeText("Label", b, Vector2.zero, new Vector2(200f, 102f), 34, new Color(0.058f, 0.163f, 0.254f), TextAnchor.MiddleCenter);
                 t.fontStyle = FontStyle.Bold;
                 t.text = (l + 1).ToString();
                 _laneBtnImgs[l] = b.GetComponent<Image>();
@@ -1269,7 +1269,7 @@ namespace OurWorld.UI
             _status = MakeText("Status", _card, new Vector2(-120f, -364f), new Vector2(820f, 48f), 26, Ink, TextAnchor.MiddleCenter);
             _status.fontStyle = FontStyle.Bold;
 
-            _quitBtn = MakeButton("Quit", _card, new Vector2(450f, -368f), new Vector2(200f, 60f), new Color(0.24f, 0.28f, 0.36f), IsEn ? "Close up" : "Kapat", 22, out Text _);
+            _quitBtn = MakeButton("Quit", _card, new Vector2(450f, -368f), new Vector2(200f, 60f), new Color(0.122f, 0.306f, 0.451f), IsEn ? "Close up" : "Kapat", 22, out Text _);
             _quitBtn.onClick.AddListener(Quit);
 
             _root.SetActive(false);

@@ -18,8 +18,8 @@ namespace OurWorld.EditorTools
             _context = "simulations menu";
             (string card, string prompt)[] expect =
             {
-                ("Aracımın Bakımı & Dyno", "own_car_bay"), ("Tamirhane İşletmesi", "auto_business_repair"), ("Oto Yıkama İşletmesi", "auto_business_wash"),
-                ("Çiftliğim · Göl Kıyısı", "agro_office"), ("Direksiyon & Park Sınavları", "parking_academy")
+                ("Oto Servis & Modifiye", "own_car_bay"), ("Oto Yıkama İşletmesi", "auto_business_wash"),
+                ("Aydos Çiftliği", "agro_office"), ("Direksiyon & Park Sınavları", "parking_academy")
             };
             MainMenuController menu = MainMenuController.Instance;
             int count = 1;
@@ -33,7 +33,7 @@ namespace OurWorld.EditorTools
                 if (card == null) { Bug("card missing " + i); yield break; }
                 string title = card.transform.Find("Title").GetComponent<Text>().text;
                 card.onClick.Invoke(); yield return 1.2f;
-                if (i == 0 || i == 5) FishShot("Sim_menu" + i);
+                if (i == 0 || i == 2) FishShot("Sim_menu" + i);
                 FishShot("Sim_preview" + i, Camera.main.transform.position, Camera.main.transform.position + Camera.main.transform.forward);
                 Expect(FishPress("Btn_SimTeleport"), title + ": go button");
                 yield return FishUntil(() => !MainMenuController.IsMenuActive && !menu.IsTransitioning, 10f);
@@ -55,7 +55,7 @@ namespace OurWorld.EditorTools
                 if (want == "own_car_bay") Expect(OurWorld.Automotive.OwnCarBay.Instance.CarInBay(out string why), "own car stands in the bay " + why);
                 FishShot("Sim_at" + i);
             }
-            Expect(count == 13, count + " cards tested");
+            Expect(count == 10, count + " cards tested");
             Note("simmenu finished");
         }
     }

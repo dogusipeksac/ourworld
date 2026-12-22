@@ -279,27 +279,19 @@ namespace OurWorld.UI
         // ------------------------------------------------------------------ TAB 0: CITY EVENTS, WANTED & TRANSIT
         private void BuildTabCityAndTransit(bool en)
         {
-            int ripeCount = 0;
-            int activePlots = 0;
-            for (int i = 0; i < FarmPlotInteractable.AllPlots.Count; i++)
-            {
-                var p = FarmPlotInteractable.AllPlots[i];
-                if (p == null || !p.gameObject.activeInHierarchy) continue;
-                activePlots++;
-                if (p.IsRipe) ripeCount++;
-            }
-            int siloVal = FarmEconomyManager.GetTotalProduceValue();
-            string farmDesc = en
-                ? $"{activePlots} Fields ({ripeCount} ripe!) · Silo: {siloVal} ₺ · Plant, water, expand 3D parcels & trade on the live Crop Exchange!"
-                : $"{activePlots} Tarla ({ripeCount} hasada hazır!) · Ambar: {siloVal} ₺ · Tohum ek, sula, parsel aç ve Canlı Tarım Borsası'nda al-sat yap!";
-            AddCard(OurWorldIconId.TrophyStar, OurWorldUiKit.AccentGold,
-                en ? "🌾 Kuzeyyaka Farm & Live Crop Exchange" : "🌾 Kuzeyyaka Çiftliği & Tarım Borsası",
-                farmDesc,
+            AgroSave farm = SaveManager.Instance != null ? SaveManager.Instance.Data.agro : null;
+            bool founded = farm != null && farm.started;
+            AddCard(OurWorldIconId.FarmCow, OurWorldUiKit.AccentGold,
+                en ? "🌾 Aydos Farm" : "🌾 Aydos Çiftliği",
+                founded
+                    ? (en ? "Fields, animals, machines, staff and contracts: run your farm from here." : "Tarlalar, hayvanlar, makineler, çalışanlar ve sözleşmeler: çiftliğini buradan yönet.")
+                    : (en ? "Found your own farm at the east end of Selman Street." : "Selman Sokağı'nın doğu ucunda kendi çiftliğini kur."),
                 en ? "Open Farm" : "Çiftliği Aç",
                 OurWorldUiKit.AccentGold, () =>
                 {
                     Close();
-                    FarmPanelController.EnsureInstance().Open();
+                    PhonePanelController.Instance?.SetCustomWaypoint(OurWorld.Agro.AgroYard.Office);
+                    OurWorld.Agro.AgroPanel.Open(0);
                 });
 
             int coolerCnt = FishingSimulationEconomy.GetCoolerFishCount();
@@ -317,20 +309,18 @@ namespace OurWorld.UI
                     FishMarketPanelController.EnsureInstance().Open(0);
                 });
 
-            var autoSvc = KuzeyyakaAutoServiceComplex.Instance;
-            bool b1Ready = autoSvc != null && autoSvc.HasParkedJob(0);
-            bool b2Ready = autoSvc != null && autoSvc.HasParkedJob(1);
-            AddCard(OurWorldIconId.TrophyStar, new Color(0.95f, 0.54f, 0.18f),
-                en ? "🔧 Auto Service, Custom Tuning & Hand Car Wash" : "🔧 Oto Servis, Modifiye & Tazyikli Yıkama",
-                en
-                    ? $"Bay 1 Lift: {(b1Ready ? "Customer Waiting!" : "Car Driving In")} · Bay 2 Wash: {(b2Ready ? "Muddy Car Waiting!" : "Car Driving In")} · Live 3D customers drive in & out!"
-                    : $"Lift 1 Tamir: {(b1Ready ? "Müşteri Bekliyor!" : "Araç Yolda")} · Peron 2 Yıkama: {(b2Ready ? "Çamurlu Araç Bekliyor!" : "Araç Yolda")} · Gerçek araçlar gelip gider!",
+            var shop = OurWorld.Automotive.BusinessSite.Data(false);
+            AddCard(OurWorldIconId.GarageTurbo, new Color(0.95f, 0.54f, 0.18f),
+                en ? "🔧 Auto Service & Tuning" : "🔧 Oto Servis & Modifiye",
+                shop.owned
+                    ? (en ? $"Your own car: repair, wash, tuning, dyno · Workshop: {shop.jobs.Count} customers, till {shop.cash} ₺" : $"Kendi aracın: tamir, yıkama, modifiye, dyno · Tamirhane: {shop.jobs.Count} müşteri, kasa {shop.cash} ₺")
+                    : (en ? "Your own car: repair, wash, tuning, dyno · Take over the workshop next door for free" : "Kendi aracın: tamir, yıkama, modifiye, dyno · Yandaki tamirhaneyi ücretsiz devral"),
                 en ? "Open Service" : "Servisi Aç",
                 new Color(0.95f, 0.54f, 0.18f), () =>
                 {
                     Close();
-                    PhonePanelController.Instance?.SetCustomWaypoint(KuzeyyakaAutoServiceComplex.ComplexWorldPos);
-                    AutoServiceSimPanel.EnsureInstance().Open(b1Ready ? 0 : (b2Ready ? 1 : 0));
+                    PhonePanelController.Instance?.SetCustomWaypoint(RepairServiceLocator.ServicePosition);
+                    OurWorld.Automotive.ServicePanel.Open(0);
                 });
 
             SportsCareerSimulation.GetCareerLevel(out int spLv, out _, out _);
@@ -381,7 +371,7 @@ namespace OurWorld.UI
             AddCard(OurWorldIconId.PoliceBadge, wanted ? new Color(0.96f, 0.28f, 0.28f) : OurWorldUiKit.AccentSky,
                 en ? "Traffic Patrol & Soft Wanted" : "Trafik Devriyesi & Aranma Durumu",
                 wanted
-                    ? (en ? $"Active {pol.WantedLevel}-Star Pursuit! Hide in alleys, respray at No:73, or pay fine ({pol.CurrentFineAmount} ₺)." : $"Aktif {pol.WantedLevel} Yıldızlı Takip! Ara sokakta saklan, No:73'te boyat veya cezayı öde ({pol.CurrentFineAmount} ₺).")
+                    ? (en ? $"Active {pol.WantedLevel}-Star Pursuit! Hide in alleys, respray at the Auto Service, or pay fine ({pol.CurrentFineAmount} ₺)." : $"Aktif {pol.WantedLevel} Yıldızlı Takip! Ara sokakta saklan, Oto Servis'te boyat veya cezayı öde ({pol.CurrentFineAmount} ₺).")
                     : (en ? "Clean Record! Speed radars (>85 km/h), traffic wrecks & break-ins alert neighborhood patrol." : "Temiz Sicil! Hız radarı (>85 km/s), kazalar ve izinsiz eve girme devriyeyi harekete geçirir."),
                 wanted ? (en ? $"Pay {pol.CurrentFineAmount} ₺" : $"Öde {pol.CurrentFineAmount} ₺") : (en ? "Clean ✓" : "Temiz ✓"),
                 wanted ? OurWorldUiKit.AccentGold : OurWorldUiKit.SurfaceSoft, () =>

@@ -244,9 +244,9 @@ namespace OurWorld.UI
                 OurWorldIapProductSpec spec = OurWorldIapCatalog.All[i];
                 GameObject pCard = new GameObject($"PackCard_{i}", typeof(RectTransform), typeof(Image));
                 pCard.transform.SetParent(row.transform, false);
-                OurWorldUiKit.ApplyRounded(pCard.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.08f, 0.11f, 0.17f, 0.96f));
+                OurWorldUiKit.ApplyRounded(pCard.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.069f, 0.187f, 0.287f, 0.96f));
                 OurWorldUiKit.AddHairlineBorder(pCard.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(spec.AccentColor.r, spec.AccentColor.g, spec.AccentColor.b, 0.60f));
-                OurWorldUiKit.AddSoftTopGlow(pCard.transform, spec.AccentColor, 130f, 0.18f);
+                OurWorldUiKit.AddSoftTopGlow(pCard.transform, spec.AccentColor, 110f, 0.18f);
 
                 // Illustrated Top Icon Badge
                 OurWorldItemIcons.AttachTopIcon(pCard.transform, OurWorldItemIcons.Get(icons[i]), new Vector2(124f, 124f), 26f);
@@ -287,7 +287,7 @@ namespace OurWorld.UI
             supRt.anchorMin = new Vector2(0f, 0f); supRt.anchorMax = new Vector2(1f, 0f); supRt.pivot = new Vector2(0.5f, 0f);
             supRt.anchoredPosition = new Vector2(0f, 94f);
             supRt.sizeDelta = new Vector2(-64f, 114f);
-            OurWorldUiKit.ApplyRounded(supCard.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.10f, 0.12f, 0.18f, 0.96f));
+            OurWorldUiKit.ApplyRounded(supCard.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.072f, 0.195f, 0.298f, 0.96f));
             OurWorldUiKit.AddHairlineBorder(supCard.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(0.96f, 0.42f, 0.56f, 0.48f));
 
             _supportTitleText = OurWorldUiKit.CreateText("SupportTitle", supCard.transform, "", 18, FontStyle.Bold, new Color(1.0f, 0.78f, 0.84f), TextAnchor.MiddleLeft);

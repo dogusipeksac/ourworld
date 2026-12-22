@@ -9,8 +9,7 @@ namespace OurWorld.UI
     /// Unifies the entire in-game HUD and scene-baked modals (Canvas_GRIDROAM_HUD: Minimap, Mission Card,
     /// Status Bar, Interact Pill, Dialogue Overlay, Phone/Map Guide, Shop Counter, Paint Palette,
     /// Mission Complete/Failed modals, Speedometer, and Touch Controls) with the flagship
-    /// WhatsNewOverlay / OurWorldUiKit design system (Istanbul Night Slate + Turquoise + Golden Amber,
-    /// anti-aliased SDF rounded corners, soft drop shadows, glass hairline borders & top accent glows).
+    /// OurWorldUiKit street-sign look (enamel navy plates, cream keylines, taxi yellow, shop awnings).
     /// </summary>
     public sealed class OurWorldHudThemeApplier : MonoBehaviour
     {
@@ -77,7 +76,7 @@ namespace OurWorld.UI
 
             // 4. SHARED INTERACT PILL & STATUS TOAST (sleek compact dark-glass floating pill instead of giant solid teal block)
             StylePillControl(FindChild(root, "Btn_Interact"),
-                new Color(0.055f, 0.088f, 0.140f, 0.90f),
+                new Color(0.058f, 0.163f, 0.254f, 0.90f),
                 new Color(OurWorldUiKit.AccentTeal.r, OurWorldUiKit.AccentTeal.g, OurWorldUiKit.AccentTeal.b, 0.56f),
                 OurWorldUiKit.TextPrimary, addShadow: true);
             Transform toastTf = FindChild(root, "StatusToast");
@@ -94,7 +93,7 @@ namespace OurWorld.UI
 
             // 5. TOUCH CONTROLS & SPEEDOMETER (calmer translucent glass opacity so the 3D world breathes)
             StyleCircularControl(FindChild(root, "Btn_Sprint"),
-                new Color(0.08f, 0.12f, 0.18f, 0.74f),
+                new Color(0.072f, 0.195f, 0.298f, 0.74f),
                 OurWorldUiKit.BorderSubtle,
                 OurWorldUiKit.TextPrimary);
             StyleCircularControl(FindChild(root, "Btn_Attack"),
@@ -102,7 +101,7 @@ namespace OurWorld.UI
                 new Color(OurWorldUiKit.AccentCoral.r, OurWorldUiKit.AccentCoral.g, OurWorldUiKit.AccentCoral.b, 0.42f),
                 OurWorldUiKit.TextPrimary);
             StyleCircularControl(FindChild(root, "Btn_Jump"),
-                new Color(0.09f, 0.24f, 0.27f, 0.78f),
+                new Color(0.104f, 0.266f, 0.396f, 0.78f),
                 new Color(OurWorldUiKit.AccentTeal.r, OurWorldUiKit.AccentTeal.g, OurWorldUiKit.AccentTeal.b, 0.50f),
                 OurWorldUiKit.TextPrimary);
 
@@ -319,7 +318,7 @@ namespace OurWorld.UI
             }
 
             StylePillControl(FindChild(phonePanel, "Btn_LanguageToggle"), OurWorldUiKit.SurfaceBg, OurWorldUiKit.BorderSubtle, OurWorldUiKit.TextPrimary);
-            StylePillControl(FindChild(phonePanel, "Btn_PhoneClose"), new Color(0.16f, 0.20f, 0.28f, 0.94f), OurWorldUiKit.BorderSubtle, OurWorldUiKit.TextSecondary);
+            StylePillControl(FindChild(phonePanel, "Btn_PhoneClose"), new Color(0.108f, 0.274f, 0.407f, 0.94f), OurWorldUiKit.BorderSubtle, OurWorldUiKit.TextSecondary);
 
             // Map tab cards
             Transform mapFrame = FindChild(phonePanel, "MapViewportFrame");

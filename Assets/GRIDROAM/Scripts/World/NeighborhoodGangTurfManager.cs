@@ -310,8 +310,6 @@ namespace OurWorld.World
 
         private void BuildTurfTotems()
         {
-            Material barrel = MakeMat(new Color(0.20f, 0.22f, 0.25f));
-            Material ember = MakeMat(new Color(1.0f, 0.45f, 0.12f), new Color(1.0f, 0.42f, 0.08f) * 1.4f);
 
             for (int i = 0; i < Turfs.Length; i++)
             {
@@ -328,15 +326,7 @@ namespace OurWorld.World
                 drum.transform.SetParent(root.transform, false);
                 drum.transform.localPosition = new Vector3(0f, 0.50f, 0f);
                 drum.transform.localScale = new Vector3(0.60f, 0.50f, 0.60f);
-                drum.GetComponent<Renderer>().sharedMaterial = barrel;
-
-                GameObject fireTop = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                fireTop.name = "BarrelEmber";
-                fireTop.transform.SetParent(root.transform, false);
-                fireTop.transform.localPosition = new Vector3(0f, 0.98f, 0f);
-                fireTop.transform.localScale = new Vector3(0.42f, 0.24f, 0.42f);
-                Destroy(fireTop.GetComponent<Collider>());
-                fireTop.GetComponent<Renderer>().sharedMaterial = ember;
+                WorldKit.Dress(drum, "Prop_FireBarrel", 0.5f);
 
                 // Subtle interactable trigger right at the hangout spot
                 SphereCollider trigCol = root.AddComponent<SphereCollider>();

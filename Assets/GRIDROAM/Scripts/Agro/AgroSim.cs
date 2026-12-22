@@ -25,6 +25,8 @@ namespace OurWorld.Agro
         {
             foreach (FieldDef f in C.fields) if (!s.fields.Exists(x => x.id == f.id)) s.fields.Add(new AgroField { id = f.id, n = .55f, p = .55f, k = .55f });
             foreach (AgroField f in s.fields) Unpack(f);
+            // The farm moved to Aydos: machines saved at the old place come to the new yard.
+            if (s.site < 1) { s.site = 1; foreach (AgroMachine m in s.machines) m.placed = false; }
         }
 
         public static int Count(AgroField f) { FieldDef d = AgroCatalog.Field(f.id); return d.w * d.l; }

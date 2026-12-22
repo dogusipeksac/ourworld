@@ -8,7 +8,7 @@ namespace OurWorld.UI
 {
     /// <summary>
     /// Flagship Force Update / Soft Update / Maintenance Gate overlay matching the
-    /// Istanbul Night Slate + Turquoise + Golden Amber rounded design kit.
+    /// Uses the shared OurWorldUiKit street-sign look.
     /// Locks gameplay input via PlayerModeController while active and opens the store on confirm.
     /// </summary>
     public static class AppUpdateOverlay

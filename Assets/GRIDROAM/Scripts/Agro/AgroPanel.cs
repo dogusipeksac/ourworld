@@ -9,6 +9,7 @@ namespace OurWorld.Agro
     /// <summary>Farm office: overview, fields, animals, stores, machines, buildings, market and staff.</summary>
     public sealed class AgroPanel : SimPanel
     {
+        protected override Color Awning => OurWorldUiKit.AccentGreen;
         private static AgroPanel _instance; public static AgroPanel Instance => _instance; private string _field, _building, _item; private int _animal, _line;
         private static AgroSave S => AgroManager.S; private static AgroManager A => AgroManager.Instance; private static float Now => AgroManager.Now; private static AgroConfig C => AgroCatalog.Config;
         private static readonly Color Leaf = new Color(.35f, .65f, .25f), Sky1 = new Color(.3f, .6f, .85f), Clay = new Color(.62f, .42f, .26f);
@@ -39,7 +40,7 @@ namespace OurWorld.Agro
             if (S == null) return; AgroSim.Ensure(S);
             if (!S.started)
             {
-                Header(T("Göl kenarında kendi çiftliğin", "Your own farm by the lake")); Paragraph(T("Başlangıç paketi: Güney tarla 5 günlüğüne kiralık, 10 birim tohum, 10 birim organik gübre ve el aletleri. Buradan tarla alır, hayvan yetiştirir, makine sürer ve ürünü pazarda satarsın.", "Starter pack: the south field leased for 5 days, 10 units of seed, 10 units of organic fertilizer and hand tools. From here you buy land, raise animals, drive machines and sell at the market."), 84);
+                Header(T("Aydos vadisinde kendi çiftliğin", "Your own farm in Aydos valley")); Paragraph(T("Başlangıç paketi: Güney tarla 5 günlüğüne kiralık, 10 birim tohum, 10 birim organik gübre ve el aletleri. Buradan tarla alır, hayvan yetiştirir, makine sürer ve ürünü pazarda satarsın.", "Starter pack: the south field leased for 5 days, 10 units of seed, 10 units of organic fertilizer and hand tools. From here you buy land, raise animals, drive machines and sell at the market."), 84);
                 Row("Start", T("Çiftliği kur", "Found the farm"), T("Pazarda ürün satınca ve sözleşme teslim edince büyürsün", "Grow by selling produce and delivering contracts"), false, Leaf, new Act("AgroStart", AgroFarm.StartCost + " ₺", Teal, () => { bool ok = AgroFarm.Start(S, Now, A.Pay, out string why); Try(ok, why, T("Çiftlik kuruldu! Tarlalar sekmesinden çapayla başla", "The farm is yours! Start with the hoe in the Fields tab")); if (ok) SaveManager.Instance.Save(); })); return;
             }
             switch (tab) { case 0: Overview(); break; case 1: if (_field != null) Field(); else Fields(); break; case 2: if (_animal != 0 && S.animals.Exists(a => a.uid == _animal)) Animal(); else Animals(); break; case 3: Stores(); break; case 4: Machines(); break; case 5: Buildings(); break; case 6: Market(); break; default: Staff(); break; }

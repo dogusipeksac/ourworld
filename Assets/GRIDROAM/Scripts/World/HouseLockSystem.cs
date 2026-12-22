@@ -225,24 +225,29 @@ namespace OurWorld.World
                 new Vector3(c.x - hx, 0f, c.z),       // left wall middle
             };
             int n = s.x * s.z > 30f ? 3 : 2;
-            Material mat = Mat(ref _stashMat, "MAT_LockedDoor_Inset", new Color(0.30f, 0.17f, 0.09f), 0.2f);
             for (int i = 0; i < n; i++)
             {
                 HouseLootStash.Kind kind = (HouseLootStash.Kind)((hash / 7 + i) % 3);
                 GameObject root = new GameObject("HouseStash_" + i);
                 root.transform.SetParent(host, false);
                 root.transform.localPosition = spots[i];
+                // Stand on the floor boards of the room when they lie higher than the plot.
+                Vector3 foot = root.transform.position;
+                if (Physics.Raycast(foot + Vector3.up * 1.2f, Vector3.down, out RaycastHit floor, 1.25f, ~0, QueryTriggerInteraction.Ignore) && floor.point.y - foot.y < 0.45f && floor.point.y > foot.y)
+                    root.transform.position = floor.point;
                 switch (kind)
                 {
                     case HouseLootStash.Kind.Drawer:
-                        Box("Body", root.transform, new Vector3(0f, 0.38f, 0f), new Vector3(0.55f, 0.76f, 0.42f), mat, collider: true);
-                        Box("DrawerFront", root.transform, new Vector3(0f, 0.55f, 0.215f), new Vector3(0.48f, 0.16f, 0.02f), Mat(ref _doorMat, "MAT_LockedDoor_Wood", new Color(0.38f, 0.22f, 0.12f), 0.25f), collider: false);
+                        WorldKit.Solid("Body", root.transform, new Vector3(0f, 0.38f, 0f), new Vector3(0.55f, 0.76f, 0.42f));
+                        WorldKit.Place("Home_Drawer", root.transform, Vector3.zero);
                         break;
                     case HouseLootStash.Kind.Wardrobe:
-                        Box("Body", root.transform, new Vector3(0f, 0.85f, 0f), new Vector3(0.75f, 1.7f, 0.45f), mat, collider: true);
+                        WorldKit.Solid("Body", root.transform, new Vector3(0f, 0.85f, 0f), new Vector3(0.75f, 1.7f, 0.45f));
+                        WorldKit.Place("Home_Wardrobe", root.transform, Vector3.zero);
                         break;
                     default:
-                        Box("Body", root.transform, new Vector3(0f, 0.17f, 0f), new Vector3(0.5f, 0.34f, 0.36f), Mat(ref _steelMat, "MAT_LockedDoor_Steel", new Color(0.30f, 0.32f, 0.35f), 0.45f), collider: true);
+                        WorldKit.Solid("Body", root.transform, new Vector3(0f, 0.17f, 0f), new Vector3(0.5f, 0.34f, 0.36f));
+                        WorldKit.Place("Home_Chest", root.transform, Vector3.zero);
                         break;
                 }
                 InteractableTrigger trig = root.AddComponent<InteractableTrigger>();

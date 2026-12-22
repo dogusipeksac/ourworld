@@ -31,7 +31,7 @@ namespace OurWorld.UI
         private Text _iapTuxedoTxt;
         private Text _footerText;
 
-        private static readonly Color CardBg       = new Color(0.090f, 0.135f, 0.215f, 0.96f);
+        private static readonly Color CardBg       = new Color(0.085f, 0.223f, 0.336f, 0.96f);
         private static readonly Color AccentPurple = new Color(0.58f,  0.42f,  0.96f,  1f);
         private static readonly Color AccentGold   = new Color(0.98f,  0.78f,  0.28f,  1f);
         private static readonly Color TextLight    = new Color(0.96f,  0.98f,  1f,     1f);
@@ -149,12 +149,12 @@ namespace OurWorld.UI
             // 3 In-Game Money Valet Equipment Upgrades
             float cardW = 424f; float cardH = 195f;
             Button b1 = CreateButton("UpgSensor", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(34f, -270f), new Vector2(cardW, cardH), new Color(0.10f, 0.24f, 0.34f, 0.96f),
+                new Vector2(34f, -270f), new Vector2(cardW, cardH), new Color(0.122f, 0.306f, 0.451f, 0.96f),
                 string.Empty, 18, TextLight, out _sensorBtnTxt, pivotTopLeft: true);
             b1.onClick.AddListener(() => TryBuyUpgrade(0));
 
             Button b2 = CreateButton("UpgRadio", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(34f + cardW + 20f, -270f), new Vector2(cardW, cardH), new Color(0.16f, 0.22f, 0.36f, 0.96f),
+                new Vector2(34f + cardW + 20f, -270f), new Vector2(cardW, cardH), new Color(0.122f, 0.306f, 0.451f, 0.96f),
                 string.Empty, 18, TextLight, out _radioBtnTxt, pivotTopLeft: true);
             b2.onClick.AddListener(() => TryBuyUpgrade(1));
 

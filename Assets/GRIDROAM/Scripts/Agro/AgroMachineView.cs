@@ -63,7 +63,7 @@ namespace OurWorld.Agro
         }
 
         private ParticleSystem _exhaust;
-        private void Tint(GameObject fbx) { if (Def.power < 2f) return; Color c = Def.power >= 3f ? new Color(.1f, .3f, .6f) : new Color(.13f, .42f, .16f); foreach (Renderer r in fbx.GetComponentsInChildren<Renderer>()) { Material[] ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) { if (ms[i] == null || !ms[i].HasProperty("_BaseColor")) continue; Color b = ms[i].GetColor("_BaseColor"); Color.RGBToHSV(b, out float h, out float sat, out float val); if (sat > .45f && (h < .08f || h > .92f)) { ms[i] = new Material(ms[i]); ms[i].SetColor("_BaseColor", c * Mathf.Lerp(.7f, 1.3f, val)); } } r.sharedMaterials = ms; } }
+        private void Tint(GameObject fbx) { bool gold = OurWorldIapManager.IsOwned(OurWorldIapCatalog.FarmGoldenTractorId); if (Def.power < 2f && !gold) return; Color c = gold ? new Color(.86f, .62f, .14f) : Def.power >= 3f ? new Color(.1f, .3f, .6f) : new Color(.13f, .42f, .16f); foreach (Renderer r in fbx.GetComponentsInChildren<Renderer>()) { Material[] ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) { if (ms[i] == null || !ms[i].HasProperty("_BaseColor")) continue; Color b = ms[i].GetColor("_BaseColor"); Color.RGBToHSV(b, out float h, out float sat, out float val); if (sat > .45f && (h < .08f || h > .92f)) { ms[i] = new Material(ms[i]); ms[i].SetColor("_BaseColor", c * Mathf.Lerp(.7f, 1.3f, val)); } } r.sharedMaterials = ms; } }
 
         private void Combine()
         {

@@ -17,6 +17,7 @@ namespace OurWorld.Automotive
     /// <summary>Tuning garage: parts, setup sheets, look with live preview, dyno, owned cars and race records. The car stays in view.</summary>
     public sealed class TuningPanel : SimPanel
     {
+        protected override Color Awning => OurWorldUiKit.AccentCoral;
         private static TuningPanel _instance;
         public static TuningPanel Instance => _instance;
         public static void Open(int tab) => Ensure(ref _instance).Show(tab);
@@ -109,7 +110,7 @@ namespace OurWorld.Automotive
 
         private void Parts()
         {
-            KuzeyyakaAutoServiceComplex.GetMechanicLevel(out int skill, out _, out _);
+            ServiceTools.GetMechanicLevel(out int skill, out _, out _);
             string[] groups = { "engine", "transmission", "chassis", "aero" };
             string[] names = En ? new[] { "Engine", "Transmission", "Chassis and brakes", "Aerodynamics" } : new[] { "Motor", "Şanzıman ve aktarma", "Şasi ve fren", "Aerodinamik" };
             for (int g = 0; g < groups.Length; g++)
@@ -313,6 +314,9 @@ namespace OurWorld.Automotive
             return c;
         }
 
+        /// <summary>A new coat of paint shakes off the police.</summary>
+        private static bool Repainted(VehicleLook a, VehicleLook b) => a.customPaint != b.customPaint || a.finish != b.finish || (b.customPaint ? a.r != b.r || a.g != b.g || a.b != b.b || a.pearl != b.pearl : a.paint != b.paint);
+
         private void Look()
         {
             VehicleGarage.StoreActive(D);
@@ -323,6 +327,7 @@ namespace OurWorld.Automotive
                 new Act("LookApply", T("Satın al", "Buy"), Gold, () =>
                 {
                     if (!Pay(cost)) { Say(Need(cost), false); return; }
+                    if (Repainted(R.look, _look)) PoliceWantedSystem.Instance?.ClearWantedFromRespray();
                     R.look = _look; VehicleGarage.WriteLook(D, _look); _look = null;
                     OwnCarBay.Log(R, "upgrade", "Görünüm değişikliği", "Appearance change", null, cost, -1f, -1f);
                     Save(T("Yeni görünüm uygulandı", "New look applied"));
@@ -331,6 +336,15 @@ namespace OurWorld.Automotive
             void Slide(string id, string name, float value, Action<float> set) => Stepper("Look_" + id, name, "", $"%{value * 100:0}", v => { set(Mathf.Clamp01(Mathf.Round((value + v * .1f) * 100f) / 100f)); l.customPaint = true; VehicleGarage.Preview(_look); MarkDirty(); });
             string off = T("Yok", "None");
             Header(T("Boya", "Paint"));
+            bool chrome = OurWorldIapManager.IsOwned(OurWorldIapCatalog.AutoGoldChromeKitId);
+            Row("GoldChrome", T("Altın Krom ve Gökkuşağı Köpük", "Gold Chrome and Rainbow Foam"), chrome ? T("Sende var: ücretsiz uygula. Yıkamada köpük renkli çıkar.", "Yours: apply it for free. Wash foam comes out in colours.") : T("Yalnız görünüm: altın krom boya ve yıkamada renkli köpük", "Looks only: gold chrome paint and coloured wash foam"), chrome, Gold,
+                new Act("GoldChromeGo", chrome ? T("Uygula", "Apply") : OurWorldIapManager.EnsureInstance().GetLocalizedPrice(OurWorldIapCatalog.AutoGoldChromeKitId), Gold, () =>
+                {
+                    if (!chrome) { OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.AutoGoldChromeKitId); return; }
+                    VehicleLook gold = R.look.Clone();
+                    gold.customPaint = true; gold.pearl = 0f; (gold.r, gold.g, gold.b) = (.93f, .66f, .16f); (gold.metallic, gold.smoothness) = (.95f, .96f);
+                    R.look = gold; VehicleGarage.WriteLook(D, gold); _look = null; Save(T("Altın krom uygulandı", "Gold chrome applied"));
+                }));
             string[] paints = En ? new[] { "Factory", "Teal", "Red", "Black", "Pearl", "Green", "Gold", "Violet", "Blue" } : new[] { "Fabrika", "Turkuaz", "Ateş", "Siyah", "İnci", "Çamtepe", "Altın", "Mor", "Boğaz" };
             Pick("paint", T("Hazır renk", "Stock colour"), paints, l.customPaint ? 0 : l.paint + 1, v => { l.customPaint = false; l.paint = v - 1; });
             Pick("finish", T("Kaplama", "Finish"), En ? new[] { "Solid gloss", "Matte", "Metallic", "Chrome", "Pearlescent" } : new[] { "Parlak düz", "Mat", "Metalik", "Krom", "İnci (sedef)" }, l.customPaint && l.pearl > 0f ? 4 : l.finish, v =>

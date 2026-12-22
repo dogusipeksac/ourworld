@@ -126,7 +126,8 @@ namespace OurWorld.Core
                 {
                     sultanbeyliChainInitialized = true,
                     savedInFreeRoam = true,
-                    hasVehicleKeys = true
+                    hasVehicleKeys = true,
+                    oldSitesClosed = true
                 };
             }
 
@@ -190,6 +191,7 @@ namespace OurWorld.Core
                 if (o.counts == null) o.counts = new List<int>();
                 if (o.customerId == null) o.customerId = string.Empty;
             }
+            Data.CloseOldSites();
             if (Data.bestFishName == null)
             {
                 Data.bestFishName = string.Empty;
@@ -539,7 +541,8 @@ namespace OurWorld.Core
             {
                 sultanbeyliChainInitialized = true,
                 savedInFreeRoam = true,
-                hasVehicleKeys = true
+                hasVehicleKeys = true,
+                oldSitesClosed = true
             };
             Data.ownedVehicleIds.Add("car_classic_sedan");
             OurWorld.World.ShootingRangeStore.ResetAll();

@@ -192,14 +192,13 @@ namespace OurWorld.World
                 root.transform.rotation = Quaternion.Euler(0f, b.Yaw, 0f);
                 _shopRoots[i] = root;
 
-                Material brandMat = MakeMat(b.BrandColor, b.BrandColor * 0.55f);
 
                 // Compact Kiosk / Storefront Pavilion
-                MakeBox(root.transform, "Deck", new Vector3(0f, 0.08f, 0f), new Vector3(6.4f, 0.16f, 5.2f), steel, true);
-                MakeBox(root.transform, "BackBuilding", new Vector3(0f, 1.7f, -1.2f), new Vector3(5.8f, 3.2f, 2.6f), wallCream, true);
-                MakeBox(root.transform, "FrontGlass", new Vector3(0f, 1.55f, 0.14f), new Vector3(4.6f, 1.9f, 0.12f), glass, false);
-                MakeBox(root.transform, "Counter", new Vector3(0f, 0.65f, 0.9f), new Vector3(3.8f, 1.0f, 0.72f), darkWood, true);
-                MakeBox(root.transform, "BrandAwning", new Vector3(0f, 3.05f, 0.65f), new Vector3(6.2f, 0.48f, 2.2f), brandMat, false);
+                uint brand = WorldKit.AccentOf(b.BrandColor);
+                WorldKit.Place("Biz_Pavilion", root.transform, Vector3.zero, 0f, brand);
+                WorldKit.Solid("Deck", root.transform, new Vector3(0f, 0.08f, 0f), new Vector3(6.4f, 0.16f, 5.2f));
+                WorldKit.Solid("BackBuilding", root.transform, new Vector3(0f, 1.7f, -1.2f), new Vector3(5.8f, 3.2f, 2.6f));
+                WorldKit.Solid("Counter", root.transform, new Vector3(0f, 0.65f, 0.9f), new Vector3(3.8f, 1.0f, 0.72f));
 
                 // Tier 2 Outdoor Seating / Arch Upgrade Props (revealed when upgraded >= Lv2!)
                 GameObject t2 = new GameObject("Upgrade_Tier2_Seating");
@@ -207,21 +206,15 @@ namespace OurWorld.World
                 for (int t = 0; t < 2; t++)
                 {
                     float tx = t == 0 ? -2.2f : 2.2f;
-                    MakeBox(t2.transform, $"Table_{t}", new Vector3(tx, 0.55f, 2.15f), new Vector3(1.1f, 0.12f, 1.1f), darkWood, true);
-                    MakeBox(t2.transform, $"Leg_{t}", new Vector3(tx, 0.28f, 2.15f), new Vector3(0.18f, 0.52f, 0.18f), steel, false);
-                    MakeBox(t2.transform, $"Umbrella_{t}", new Vector3(tx, 2.15f, 2.15f), new Vector3(1.8f, 0.14f, 1.8f), brandMat, false);
+                    WorldKit.Place("Biz_Table", t2.transform, new Vector3(tx, 0.185f, 2.02f), 90f, brand);
+                    WorldKit.Place("Prop_Umbrella", t2.transform, new Vector3(tx, 0.185f, 2.02f), 0f, brand);
+                    WorldKit.Solid($"Table_{t}", t2.transform, new Vector3(tx, 0.5f, 2.02f), new Vector3(1.1f, 0.66f, 1.1f));
                 }
                 _tier2Props[i] = t2;
 
                 // Staff Figure Behind Counter (revealed when StaffCount >= 1!)
                 GameObject stf = new GameObject("HiredStaff_Visual");
                 stf.transform.SetParent(root.transform, false);
-                GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                body.transform.SetParent(stf.transform, false);
-                body.transform.localPosition = new Vector3(0f, 1.02f, 0.25f);
-                body.transform.localScale = new Vector3(0.54f, 0.88f, 0.54f);
-                Destroy(body.GetComponent<Collider>());
-                body.GetComponent<Renderer>().sharedMaterial = brandMat;
                 _tier3Staff[i] = stf;
 
                 SphereCollider trigCol = root.AddComponent<SphereCollider>();
@@ -233,15 +226,19 @@ namespace OurWorld.World
             }
         }
 
-        private static void MakeBox(Transform p, string n, Vector3 pos, Vector3 scl, Material m, bool col)
+        /// <summary>The hired clerk is a real townsperson, created the first time someone is employed.</summary>
+        private static void ShowStaff(GameObject spot, bool on)
         {
-            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = n;
-            go.transform.SetParent(p, false);
-            go.transform.localPosition = pos;
-            go.transform.localScale = scl;
-            if (!col) Destroy(go.GetComponent<Collider>());
-            go.GetComponent<Renderer>().sharedMaterial = m;
+            if (spot == null) return;
+            spot.SetActive(on);
+            if (!on || spot.transform.childCount > 0) return;
+            ProceduralHumanoid template = PlayerModeController.Instance?.FootController?.Humanoid;
+            ProceduralHumanoid clerk = template != null ? ProceduralHumanoid.CloneVisible(template, spot.transform) : null;
+            if (clerk == null) return;
+            clerk.transform.localPosition = new Vector3(0f, 0.15f, 0.25f);
+            clerk.transform.localRotation = Quaternion.identity;
+            clerk.SetAutoRandomWave(false);
+            MixamoNpcSkin.AutoAttachFromExistingRig(clerk);
         }
 
         private void HandleInteracted(InteractableTrigger trig)
@@ -440,7 +437,7 @@ namespace OurWorld.World
             for (int i = 0; i < Catalog.Length; i++)
             {
                 if (_tier2Props[i] != null) _tier2Props[i].SetActive(GetLevel(i) >= 2);
-                if (_tier3Staff[i] != null) _tier3Staff[i].SetActive(GetStaffCount(i) >= 1);
+                ShowStaff(_tier3Staff[i], GetStaffCount(i) >= 1);
             }
         }
 

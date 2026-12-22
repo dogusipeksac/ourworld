@@ -347,9 +347,9 @@ namespace OurWorld.World
                 new[] { new Vector3(-163f, 0.06f, 24f), new Vector3(-163f, 0.06f, -24f) },
                 new[] { new Vector3(-168f, 0.06f, -2f), new Vector3(-181f, 0.44f, -0.8f) },
                 // Aydos Farm Country Road & Wide Farmyard
-                new[] { new Vector3(118f, 0.06f, 4.2f), new Vector3(166f, 0.06f, 4.2f) },
-                new[] { new Vector3(154f, 0.06f, -14f), new Vector3(198f, 0.06f, -14f), new Vector3(198f, 0.06f, 18f), new Vector3(154f, 0.06f, 18f) },
-                new[] { new Vector3(162f, 0.06f, -22f), new Vector3(212f, 0.06f, -22f) },
+                new[] { new Vector3(118f, 0.06f, 4.2f), new Vector3(150f, 0.06f, 4.2f) },
+                new[] { new Vector3(160f, 0.06f, 2.7f), new Vector3(206f, 0.06f, 2.7f) },
+                new[] { new Vector3(202f, 0.06f, -34f), new Vector3(238f, 0.06f, -34f) },
                 // Havadis Sokağı (Z = +186) full-span strollers & joggers (-136..+136!)
                 new[] { new Vector3(-136f, 0.06f, 180.5f), new Vector3(-10f, 0.06f, 180.5f) },
                 new[] { new Vector3(136f, 0.06f, 191.2f), new Vector3(-12f, 0.06f, 191.2f) },
@@ -442,7 +442,7 @@ namespace OurWorld.World
                 (new Vector3(-164.42f, 0.05f,    8.08f),-175f, true),  // Sultanbeyli Göleti (kendi ahşap sandalyesiyle!)
                 (new Vector3(-164.58f, 0.05f,   12.28f), 175f, true),  // Sultanbeyli Göleti (kendi ahşap sandalyesiyle!)
                 (new Vector3( 49.2f,   0.06f,  -15.0f),  -90f, true),  // Hz. Osman Camii
-                (new Vector3( 168.0f,  0.06f,    5.5f),  180f, true),  // Aydos Çiftliği
+                (new Vector3( 201.0f,  0.06f,    4.6f),  180f, true),  // Aydos Çiftliği
                 (new Vector3(-21.5f,   0.04f, -181.55f),   0f, true),  // Kadife Kıraathanesi Table 1 (faces +Z table at -180.5)
                 (new Vector3(-10.5f,   0.04f, -181.55f),   0f, true)   // Kadife Kıraathanesi Table 2 (faces +Z table at -180.5)
             };
@@ -1379,7 +1379,7 @@ namespace OurWorld.World
                 (new Vector3( -18.0f, 0.04f,  -71.8f), "Tarçın", new Color(0.76f, 0.42f, 0.20f)), // Petrol Yolu Cd.
                 (new Vector3(  16.0f, 0.04f, -151.2f), "Boncuk", new Color(0.86f, 0.72f, 0.52f)), // Zübeyde Hanım Cd.
                 (new Vector3(-164.0f, 0.05f,    5.0f), "Martı",  new Color(0.74f, 0.76f, 0.80f)), // Sultanbeyli Göleti
-                (new Vector3( 158.0f, 0.04f,    4.5f), "Fındık", new Color(0.84f, 0.52f, 0.26f)), // Aydos Çiftliği
+                (new Vector3( 161.0f, 0.04f,    5.2f), "Fındık", new Color(0.84f, 0.52f, 0.26f)), // Aydos Çiftliği
                 (new Vector3(-152.0f, 0.04f,  -19.0f), "Mırnav", new Color(0.66f, 0.62f, 0.58f)), // 53 Eyyubi Büfesi
                 (new Vector3(  38.0f, 0.04f,  180.8f), "Lokum",  new Color(0.92f, 0.78f, 0.58f)), // Havadis Sokağı
                 (new Vector3( -28.0f, 0.04f, -180.8f), "Zeytin", new Color(0.18f, 0.20f, 0.24f))  // Kadife Sokağı
@@ -1509,7 +1509,7 @@ namespace OurWorld.World
             Transform root = new GameObject("AydosFarm_Rigged_Goats").transform;
             root.SetParent(transform, false);
 
-            Vector3 penCenter = new Vector3(165.0f, 0.04f, -14.0f);
+            Vector3 penCenter = new Vector3(215.5f, 0.04f, -37.5f);
             string[] goatNames = { "Akkız", "Kınalı", "Sakar", "Benekli", "Dağlı" };
             for (int i = 0; i < goatNames.Length; i++)
             {

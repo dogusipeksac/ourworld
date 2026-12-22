@@ -109,7 +109,7 @@ namespace OurWorld.Parking
             if (text != _lastText) { _lastText = text; _line.text = text; }
             _sub.text = assist ? T(m.Assist.State == ParkingAssist.Phase.Planning ? "Asistan yolu hesaplıyor" : m.Assist.State == ParkingAssist.Phase.Waiting ? "Asistan bekliyor: yol dolu" : "Asistan sürüyor", m.Assist.State == ParkingAssist.Phase.Planning ? "Assistant is planning" : m.Assist.State == ParkingAssist.Phase.Waiting ? "Assistant waits: blocked" : "Assistant is driving") : m.Challenge != null ? m.Challenge.Name + T("  ·  el freniyle bitir", "  ·  finish with the handbrake") : m.Lot.Name + T("  ·  el freni parkı bitirir", "  ·  handbrake finishes");
             _assist.text = assist ? T("Asistanı durdur", "Stop assistant") : T("Park asistanı", "Park assist"); _finish.text = T("Parkı bitir", "Finish");
-            for (int i = 0; i < 8; i++) { bool on = i < 4 ? d.frontSensors : d.rearSensors; float v = s.Metres[i]; _bars[i].color = !on ? new Color(.3f, .34f, .4f, .4f) : v < .35f ? OurWorldUiKit.AccentRed : v < .8f ? OurWorldUiKit.AccentGold : v < ParkingSensors.Range - .05f ? OurWorldUiKit.AccentTeal : new Color(.35f, .4f, .48f, .7f); }
+            for (int i = 0; i < 8; i++) { bool on = i < 4 ? d.frontSensors : d.rearSensors; float v = s.Metres[i]; _bars[i].color = !on ? new Color(0.122f, 0.306f, 0.451f, .4f) : v < .35f ? OurWorldUiKit.AccentRed : v < .8f ? OurWorldUiKit.AccentGold : v < ParkingSensors.Range - .05f ? OurWorldUiKit.AccentTeal : new Color(.35f, .4f, .48f, .7f); }
             _front.text = d.frontSensors && s.Front < ParkingSensors.Range - .05f ? $"{s.Front * 100:0}" : ""; _back.text = d.rearSensors && s.Rear < ParkingSensors.Range - .05f ? $"{s.Rear * 100:0}" : "";
             _rear.texture = s.RearView; _top.texture = s.TopView; float k = Time.unscaledDeltaTime * 5f;
             _rearFade.alpha = Mathf.MoveTowards(_rearFade.alpha, back && d.rearCamera ? 1f : 0f, k); _topFade.alpha = Mathf.MoveTowards(_topFade.alpha, d.topCamera ? 1f : 0f, k);
@@ -119,6 +119,7 @@ namespace OurWorld.Parking
     /// <summary>Challenges, car parks, assistance settings, record and tickets.</summary>
     public sealed class ParkingPanel : SimPanel
     {
+        protected override Color Awning => OurWorldUiKit.AccentSky;
         private static ParkingPanel _instance; public static ParkingPanel Instance => _instance;
         private string _lot;
         public static void Open(string lot = null, int tab = 0) { Ensure(ref _instance)._lot = lot; _instance.Show(lot != null && tab == 0 ? 1 : tab); }

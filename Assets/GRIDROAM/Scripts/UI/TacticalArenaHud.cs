@@ -515,7 +515,7 @@ namespace OurWorld.UI
             if (m.CurrentPhase == TacticalArenaMatch.Phase.MatchOver)
             {
                 _timerTxt.text = L("MAÇ BİTTİ", "OVER");
-                _timerBg.color = new Color(0.10f, 0.14f, 0.22f, 0.96f);
+                _timerBg.color = new Color(0.086f, 0.227f, 0.342f, 0.96f);
                 _roundSubTxt.text = $"{L("Tur", "Rnd")} {m.RoundNumber}/{TacticalArenaMatch.MaxRounds}";
             }
             else if (m.BombPlanted)
@@ -533,7 +533,7 @@ namespace OurWorld.UI
                 _timerTxt.text = $"{t / 60}:{t % 60:00}";
                 _timerBg.color = m.CurrentPhase == TacticalArenaMatch.Phase.Buy
                     ? new Color(0.10f, 0.34f, 0.28f, 0.96f)
-                    : new Color(0.08f, 0.12f, 0.20f, 0.96f);
+                    : new Color(0.079f, 0.211f, 0.320f, 0.96f);
                 string sideShort = m.BlueIsAttacking ? "T" : "CT";
                 string phaseLbl = m.CurrentPhase switch
                 {
@@ -564,10 +564,10 @@ namespace OurWorld.UI
             bool pistolActive = !m.IsKnifeEquipped && m.Weapon == TacticalWeaponId.Pistol9mm;
             bool knifeActive = m.IsKnifeEquipped;
 
-            Color activeCardCol = new Color(0.11f, 0.27f, 0.34f, 0.96f);
-            Color idleCardCol = new Color(0.065f, 0.095f, 0.155f, 0.90f);
+            Color activeCardCol = new Color(0.122f, 0.306f, 0.451f, 0.96f);
+            Color idleCardCol = new Color(0.063f, 0.175f, 0.271f, 0.90f);
 
-            if (_primarySlotBg != null) _primarySlotBg.color = primActive ? activeCardCol : (hasPrim ? idleCardCol : new Color(0.05f, 0.07f, 0.11f, 0.52f));
+            if (_primarySlotBg != null) _primarySlotBg.color = primActive ? activeCardCol : (hasPrim ? idleCardCol : new Color(0.047f, 0.140f, 0.222f, 0.52f));
             if (hasPrim)
             {
                 TacticalWeaponDef pDef = TacticalWeaponCatalog.All[(int)primId];
@@ -685,8 +685,8 @@ namespace OurWorld.UI
                 if (_nadeBtnBgs[i] != null)
                 {
                     _nadeBtnBgs[i].color = cnt > 0
-                        ? new Color(0.11f, 0.21f, 0.30f, 0.94f)
-                        : new Color(0.07f, 0.09f, 0.13f, 0.55f);
+                        ? new Color(0.115f, 0.290f, 0.429f, 0.94f)
+                        : new Color(0.054f, 0.155f, 0.243f, 0.55f);
                 }
             }
 
@@ -941,7 +941,7 @@ namespace OurWorld.UI
             rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = new Vector2(0f, -12f);
             rt.sizeDelta = new Vector2(540f, 68f);
-            Image bg = OurWorldUiKit.ApplyRounded(bar.GetComponent<Image>(), OurWorldUiKit.CardSprite, new Color(0.055f, 0.082f, 0.135f, 0.88f));
+            Image bg = OurWorldUiKit.ApplyRounded(bar.GetComponent<Image>(), OurWorldUiKit.CardSprite, new Color(0.056f, 0.159f, 0.249f, 0.88f));
             bg.raycastTarget = false;
             OurWorldUiKit.AddCardDropShadow(bar.transform, 16f, -6f, 0.48f);
             OurWorldUiKit.AddHairlineBorder(bar.transform, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.BorderSubtle);
@@ -961,7 +961,7 @@ namespace OurWorld.UI
             RectTransform trt = (RectTransform)tBox.transform;
             trt.anchorMin = trt.anchorMax = trt.pivot = new Vector2(0.5f, 0.5f);
             trt.sizeDelta = new Vector2(166f, 56f);
-            _timerBg = OurWorldUiKit.ApplyRounded(tBox.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.08f, 0.12f, 0.20f, 0.96f));
+            _timerBg = OurWorldUiKit.ApplyRounded(tBox.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.079f, 0.211f, 0.320f, 0.96f));
             _timerBg.raycastTarget = false;
             OurWorldUiKit.AddHairlineBorder(tBox.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
 
@@ -992,7 +992,7 @@ namespace OurWorld.UI
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = new Vector2(100f, -80f);
             rt.sizeDelta = new Vector2(RadarW, RadarH);
-            Image bg = OurWorldUiKit.ApplyRounded(bgGo.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.05f, 0.08f, 0.13f, 0.86f));
+            Image bg = OurWorldUiKit.ApplyRounded(bgGo.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.054f, 0.155f, 0.243f, 0.86f));
             bg.raycastTarget = false;
             OurWorldUiKit.AddCardDropShadow(bgGo.transform, 14f, -6f, 0.44f);
             OurWorldUiKit.AddHairlineBorder(bgGo.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(OurWorldUiKit.AccentTeal.r, OurWorldUiKit.AccentTeal.g, OurWorldUiKit.AccentTeal.b, 0.35f));
@@ -1044,7 +1044,7 @@ namespace OurWorld.UI
             zrt.pivot = new Vector2(0.5f, 0.5f);
             zrt.anchoredPosition = new Vector2(100f, -166f);
             zrt.sizeDelta = new Vector2(RadarW, 28f);
-            Image zImg = OurWorldUiKit.ApplyRounded(zGo.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.14f, 0.88f));
+            Image zImg = OurWorldUiKit.ApplyRounded(zGo.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.058f, 0.163f, 0.254f, 0.88f));
             zImg.raycastTarget = false;
             OurWorldUiKit.AddHairlineBorder(zGo.transform, OurWorldUiKit.PillOutlineSprite, OurWorldUiKit.BorderSubtle);
             _zoneTxt = OurWorldUiKit.CreateStretchText("ZoneTxt", zGo.transform, "", 13, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter, 8f, 2f);
@@ -1056,7 +1056,7 @@ namespace OurWorld.UI
             rrt.anchorMin = rrt.anchorMax = rrt.pivot = new Vector2(0f, 1f);
             rrt.anchoredPosition = new Vector2(16f, -188f);
             rrt.sizeDelta = new Vector2(360f, 34f);
-            Image rImg = OurWorldUiKit.ApplyRounded(_radioRoot.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.05f, 0.09f, 0.15f, 0.84f));
+            Image rImg = OurWorldUiKit.ApplyRounded(_radioRoot.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.062f, 0.171f, 0.265f, 0.84f));
             rImg.raycastTarget = false;
             _radioTxt = OurWorldUiKit.CreateStretchText("RadioText", _radioRoot.transform, "", 14, FontStyle.Normal, OurWorldUiKit.AccentSky, TextAnchor.MiddleLeft, 14f, 2f);
             _radioTxt.supportRichText = true;
@@ -1128,7 +1128,7 @@ namespace OurWorld.UI
             vit.transform.SetParent(dock.transform, false);
             vit.GetComponent<LayoutElement>().preferredWidth = 186f;
             ((RectTransform)vit.transform).sizeDelta = new Vector2(186f, 64f);
-            Image vitImg = OurWorldUiKit.ApplyRounded(vit.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.055f, 0.082f, 0.135f, 0.88f));
+            Image vitImg = OurWorldUiKit.ApplyRounded(vit.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.056f, 0.159f, 0.249f, 0.88f));
             vitImg.raycastTarget = false;
             OurWorldUiKit.AddHairlineBorder(vit.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
             _vitals = OurWorldUiKit.CreateStretchText("Vitals", vit.transform, "♥ 100 · ₺1200", 18, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter, 8f, 4f);
@@ -1142,7 +1142,7 @@ namespace OurWorld.UI
             ammo.transform.SetParent(dock.transform, false);
             ammo.GetComponent<LayoutElement>().preferredWidth = 178f;
             ((RectTransform)ammo.transform).sizeDelta = new Vector2(178f, 64f);
-            _primarySlotBg = OurWorldUiKit.ApplyRounded(ammo.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.075f, 0.112f, 0.180f, 0.92f));
+            _primarySlotBg = OurWorldUiKit.ApplyRounded(ammo.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.072f, 0.195f, 0.298f, 0.92f));
             OurWorldUiKit.AddHairlineBorder(ammo.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(OurWorldUiKit.AccentTeal.r, OurWorldUiKit.AccentTeal.g, OurWorldUiKit.AccentTeal.b, 0.40f));
             Button primBtn = ammo.GetComponent<Button>();
             primBtn.targetGraphic = _primarySlotBg;
@@ -1159,7 +1159,7 @@ namespace OurWorld.UI
             pist.transform.SetParent(dock.transform, false);
             pist.GetComponent<LayoutElement>().preferredWidth = 96f;
             ((RectTransform)pist.transform).sizeDelta = new Vector2(96f, 64f);
-            _pistolSlotBg = OurWorldUiKit.ApplyRounded(pist.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.065f, 0.095f, 0.155f, 0.90f));
+            _pistolSlotBg = OurWorldUiKit.ApplyRounded(pist.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.063f, 0.175f, 0.271f, 0.90f));
             OurWorldUiKit.AddHairlineBorder(pist.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
             Button pistBtn = pist.GetComponent<Button>();
             pistBtn.targetGraphic = _pistolSlotBg;
@@ -1173,7 +1173,7 @@ namespace OurWorld.UI
             knf.transform.SetParent(dock.transform, false);
             knf.GetComponent<LayoutElement>().preferredWidth = 82f;
             ((RectTransform)knf.transform).sizeDelta = new Vector2(82f, 64f);
-            _knifeSlotBg = OurWorldUiKit.ApplyRounded(knf.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.065f, 0.095f, 0.155f, 0.90f));
+            _knifeSlotBg = OurWorldUiKit.ApplyRounded(knf.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.063f, 0.175f, 0.271f, 0.90f));
             OurWorldUiKit.AddHairlineBorder(knf.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(OurWorldUiKit.AccentGold.r, OurWorldUiKit.AccentGold.g, OurWorldUiKit.AccentGold.b, 0.42f));
             Button knfBtn = knf.GetComponent<Button>();
             knfBtn.targetGraphic = _knifeSlotBg;
@@ -1370,7 +1370,7 @@ namespace OurWorld.UI
             ort.anchorMin = ort.anchorMax = ort.pivot = new Vector2(0.5f, 0.5f);
             ort.anchoredPosition = new Vector2(0f, -135f);
             ort.sizeDelta = new Vector2(420f, 42f);
-            Image obImg = OurWorldUiKit.ApplyRounded(objBg.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.13f, 0.92f));
+            Image obImg = OurWorldUiKit.ApplyRounded(objBg.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.054f, 0.155f, 0.243f, 0.92f));
             obImg.raycastTarget = false;
             OurWorldUiKit.AddHairlineBorder(objBg.transform, OurWorldUiKit.PillOutlineSprite, OurWorldUiKit.AccentGold);
             _objBarRoot = objBg;
@@ -1395,7 +1395,7 @@ namespace OurWorld.UI
             srt.pivot = new Vector2(0.5f, 0f);
             srt.anchoredPosition = new Vector2(0f, 92f);
             srt.sizeDelta = new Vector2(660f, 66f);
-            OurWorldUiKit.ApplyRounded(specBg.GetComponent<Image>(), OurWorldUiKit.CardSprite, new Color(0.055f, 0.085f, 0.145f, 0.94f));
+            OurWorldUiKit.ApplyRounded(specBg.GetComponent<Image>(), OurWorldUiKit.CardSprite, new Color(0.060f, 0.167f, 0.260f, 0.94f));
             OurWorldUiKit.AddHairlineBorder(specBg.transform, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.AccentSky);
             _specRoot = specBg;
 
@@ -1462,7 +1462,7 @@ namespace OurWorld.UI
             _hitmarker.text = "✕";
             _hitmarker.enabled = false;
 
-            Image relBg = CreateRawBox("CrosshairReloadBg", _root.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -48f), new Vector2(114f, 8f), new Color(0.05f, 0.07f, 0.11f, 0.86f));
+            Image relBg = CreateRawBox("CrosshairReloadBg", _root.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -48f), new Vector2(114f, 8f), new Color(0.047f, 0.140f, 0.222f, 0.86f));
             relBg.sprite = OurWorldUiKit.PillSprite;
             relBg.raycastTarget = false;
             _reloadBarRoot = relBg.gameObject;
@@ -1612,7 +1612,7 @@ namespace OurWorld.UI
             {
                 int gIdx = i;
                 Vector2 pos = new Vector2(-415f + i * 166f, -152f);
-                Button b = CreateSubCardButton("BuyG" + i, card.transform, pos, new Vector2(156f, 122f), new Color(0.09f, 0.15f, 0.23f, 0.96f), () =>
+                Button b = CreateSubCardButton("BuyG" + i, card.transform, pos, new Vector2(156f, 122f), new Color(0.090f, 0.235f, 0.353f, 0.96f), () =>
                 {
                     if (gIdx == 0) _match?.BuyArmor(false);
                     else if (gIdx == 1) _match?.BuyArmor(true);

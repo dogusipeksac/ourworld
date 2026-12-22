@@ -322,6 +322,7 @@ namespace OurWorld.UI
                 _navSettingsLabel.text = isEn ? "Settings" : "Ayarlar";
             }
 
+            if (_navSimulationsLabel != null) _navSimulationsLabel.text = isEn ? "Simulations" : "Simülasyonlar";
             if (_navWhatsNewLabel != null)
             {
                 _navWhatsNewLabel.text = isEn ? "What's New" : "Yenilikler";
@@ -334,7 +335,6 @@ namespace OurWorld.UI
                     if (_navGuideIcon != null)
                     {
                         _navGuideIcon.sprite = _iconMapSprite;
-                        _navGuideIcon.color = AccentMint;
                     }
                     if (_navGuideLabel != null) _navGuideLabel.text = isEn ? "Map" : "Harita";
                 }
@@ -343,7 +343,6 @@ namespace OurWorld.UI
                     if (_navGuideIcon != null)
                     {
                         _navGuideIcon.sprite = _iconGlobeLangSprite;
-                        _navGuideIcon.color = AccentTeal;
                     }
                     if (_navGuideLabel != null) _navGuideLabel.text = isEn ? "English" : "Türkçe";
                 }
@@ -653,7 +652,7 @@ namespace OurWorld.UI
         {
             if (bg == null) return;
             Color targetBg = active ? CardSelected : PanelGlass;
-            Color targetRim = active ? BorderActive : BorderSubtle;
+            Color targetRim = active ? BorderActive : NavRim;
             bg.color = targetBg;
             if (rim != null) rim.color = targetRim;
 

@@ -9,6 +9,7 @@ namespace OurWorld.Automotive
     /// <summary>Books of the owned workshop or car wash: jobs, stock, staff, prices, expansion and daily accounts.</summary>
     public sealed class BusinessPanel : SimPanel
     {
+        protected override Color Awning => Gold;
         private static BusinessPanel _instance;
         public static BusinessPanel Instance => _instance;
         private bool _wash; private string _supplier = "local";
@@ -36,7 +37,7 @@ namespace OurWorld.Automotive
         {
             BusinessConfig c = AutomotiveCatalog.Config.business; int price = _wash ? c.washPrice : c.repairPrice;
             Paragraph(_wash ? T("Müşterilerin aracını yıka ya da ekip kur. Fiyatı, malzemeyi ve büyümeyi sen yönetirsin.", "Wash customers' cars yourself or hire a crew. You run the prices, supplies and growth.") : T("Müşteri araçlarını tamir et ya da usta tut. Fiyatı, yedek parçayı ve büyümeyi sen yönetirsin.", "Repair customers' cars yourself or hire mechanics. You run the prices, spares and growth."), 60);
-            Row("BuyBusiness", T("İşletmeyi satın al", "Buy the business"), T($"Günlük gider: kira {c.rentPerHour * .25f * 24f:0} ₺ ve ekip maaşı", $"Daily costs: rent {c.rentPerHour * .25f * 24f:0} ₺ plus wages"), true, Gold, new Act("BuyBusinessBtn", $"{price:N0} ₺", Gold, () =>
+            Row("BuyBusiness", price > 0 ? T("İşletmeyi satın al", "Buy the business") : T("Tamirhaneyi ücretsiz devral", "Take over the workshop for free"), T($"Günlük gider: kira {c.rentPerHour * .25f * 24f:0} ₺ ve ekip maaşı", $"Daily costs: rent {c.rentPerHour * .25f * 24f:0} ₺ plus wages"), true, Gold, new Act("BuyBusinessBtn", price > 0 ? $"{price:N0} ₺" : T("Devral", "Take over"), Gold, () =>
             {
                 bool ok = BusinessSim.Buy(D, _wash, Pay); if (ok) { Store(); GameFeelAudio.PlayMilestoneFanfare(); }
                 Say(ok ? T("Artık işletme senin", "The business is yours") : T($"{price:N0} ₺ gerekiyor", $"You need {price:N0} ₺"), ok);

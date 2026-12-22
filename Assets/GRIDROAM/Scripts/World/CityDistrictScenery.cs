@@ -150,7 +150,7 @@ namespace OurWorld.World
             Vector3 c = new(-18f, 0.04f, 68f);
 
             // Tiered Octagonal Anatolian Stone Fountain at park centerpiece
-            AddStoneFountain(stone, iron, foliage, c + new Vector3(0f, 0f, 4.5f));
+            WorldKit.Place("Dist_Fountain", root.transform, root.transform.InverseTransformPoint(c + new Vector3(0f, 0f, 4.5f)), Quaternion.identity, Vector3.one * 0.55f);
 
             // Cozy Tea Garden Pergola with warm hanging festoon bulbs
             Vector3 teaCenter = c + new Vector3(-7.5f, 0f, -4.5f);
@@ -215,14 +215,6 @@ namespace OurWorld.World
         private void BuildBattalgaziBazaar()
         {
             var (root, timber, stone, iron, foliage) = BeginZone("TaşköprüSemtPazari", new Vector3(-176f, 0f, -174f), 120f);
-            Color[] canopyPalette =
-            {
-                new(0.88f, 0.22f, 0.18f),
-                new(0.14f, 0.62f, 0.68f),
-                new(0.94f, 0.68f, 0.14f),
-                new(0.20f, 0.58f, 0.30f)
-            };
-
             // 8 handcrafted Turkish open-air street bazaar stalls in 2 parallel rows!
             for (int row = 0; row < 2; row++)
             {
@@ -230,7 +222,7 @@ namespace OurWorld.World
                 for (int col = 0; col < 4; col++)
                 {
                     float rx = -190f + col * 8.6f;
-                    AddBazaarStall(timber, iron, foliage, new Vector3(rx, 0.06f, rz), canopyPalette[(row * 4 + col) % canopyPalette.Length]);
+                    WorldKit.Place("Dist_Stall", root.transform, root.transform.InverseTransformPoint(new Vector3(rx, 0.06f, rz)), row == 0 ? 0f : 180f, WorldKit.Accent(row * 4 + col));
                 }
             }
             // Overhead festoon lights spanning the bazaar aisle
@@ -247,14 +239,13 @@ namespace OurWorld.World
         // =====================================================================
         private void BuildKentMeydani()
         {
-            var (root, timber, stone, iron, foliage) = BeginZone("KentMeydani", new Vector3(172f, 0f, 184f), 120f);
-            Vector3 c = new(172f, 0.08f, 184f);
+            var (root, timber, stone, iron, foliage) = BeginZone("KentMeydani", new Vector3(180f, 0f, 196f), 120f);
+            Vector3 c = new(180f, 0.12f, 196f); // the paved square spans x 153-207, z 180-216
 
-            AddStoneFountain(stone, iron, foliage, c + new Vector3(4f, 0f, 6f));
             for (int i = 0; i < 4; i++)
             {
-                float ox = (i % 2 == 0 ? -12f : 12f);
-                float oz = (i < 2 ? -9f : 14f);
+                float ox = (i % 2 == 0 ? -21f : 21f);
+                float oz = (i < 2 ? -9f : 8f);
                 Vector3 p = c + new Vector3(ox, 0f, oz);
                 AddPergola(timber, stone, iron, p, 4.6f, 3.2f, 2.95f);
                 AddBench(timber, iron, p, i < 2 ? 0f : 180f);
@@ -382,17 +373,6 @@ namespace OurWorld.World
             }
         }
 
-        private void AddStoneFountain(SceneryMesh stone, SceneryMesh iron, SceneryMesh foliage, Vector3 pos)
-        {
-            // Outer octagonal stone basin rim + glistening turquoise water surface + tiered center spire
-            stone.Tube(pos, pos + Up * 0.58f, 2.25f, StoneCream, 8);
-            foliage.Tube(pos + Up * 0.50f, pos + Up * 0.56f, 2.02f, WaterBlue, 8);
-            stone.Tube(pos + Up * 0.50f, pos + Up * 1.65f, 0.44f, StoneCream * 0.94f, 8);
-            stone.Tube(pos + Up * 1.48f, pos + Up * 1.66f, 1.05f, StoneCream, 8);
-            foliage.Tube(pos + Up * 1.62f, pos + Up * 1.67f, 0.88f, WaterBlue, 8);
-            iron.Tube(pos + Up * 1.65f, pos + Up * 2.15f, 0.12f, Iron, 8);
-        }
-
         private void AddShopAwning(SceneryMesh iron, SceneryMesh foliage, Vector3 pos, float w, float d, bool facingNorth, Color stripeCol)
         {
             float dirZ = facingNorth ? 1f : -1f;
@@ -411,36 +391,6 @@ namespace OurWorld.World
                 Color col = (i % 2 == 0) ? stripeCol : new Color(0.96f, 0.93f, 0.86f);
                 foliage.Box(pos + new Vector3(sx, -0.10f, dirZ * (d * 0.5f)), new Vector3(sw - 0.01f, 0.06f, d), col);
                 foliage.Box(pos + new Vector3(sx, -0.26f, dirZ * d), new Vector3(sw - 0.01f, 0.24f, 0.04f), col * 0.90f);
-            }
-        }
-
-        private void AddBazaarStall(SceneryMesh timber, SceneryMesh iron, SceneryMesh foliage, Vector3 pos, Color canopyCol)
-        {
-            // Galvanized tubular frame + sloped striped tent roof + wooden produce display table + crates!
-            float hx = 2.6f, hz = 1.4f;
-            Vector3[] posts =
-            {
-                pos + new Vector3(-hx, 0f, -hz), pos + new Vector3(hx, 0f, -hz),
-                pos + new Vector3( hx, 0f,  hz), pos + new Vector3(-hx, 0f, hz)
-            };
-            for (int i = 0; i < 4; i++) iron.Tube(posts[i], posts[i] + Up * 2.55f, 0.038f, Iron, 6);
-            // Striped fabric tent canopy
-            for (int s = 0; s < 5; s++)
-            {
-                float sx = Mathf.Lerp(-hx + 0.5f, hx - 0.5f, s / 4f);
-                Color c = (s % 2 == 0) ? canopyCol : new Color(0.96f, 0.94f, 0.88f);
-                foliage.Box(pos + new Vector3(sx, 2.62f, 0f), new Vector3(1.06f, 0.07f, hz * 2.18f), c);
-            }
-            // Wooden produce counter & colorful fruit/veggie crates
-            timber.Box(pos + Up * 0.82f, new Vector3(hx * 1.85f, 0.10f, 1.15f), WoodWarm);
-            timber.Box(pos + new Vector3(-hx * 0.78f, 0.40f, 0f), new Vector3(0.10f, 0.80f, 1.05f), WoodDark);
-            timber.Box(pos + new Vector3( hx * 0.78f, 0.40f, 0f), new Vector3(0.10f, 0.80f, 1.05f), WoodDark);
-            Color[] produce = { new(0.92f, 0.22f, 0.16f), new(0.98f, 0.78f, 0.12f), new(0.28f, 0.70f, 0.24f), new(0.96f, 0.48f, 0.12f) };
-            for (int cr = 0; cr < 4; cr++)
-            {
-                float cx = -1.65f + cr * 1.10f;
-                timber.Box(pos + new Vector3(cx, 0.98f, 0f), new Vector3(0.86f, 0.22f, 0.78f), WoodDark * 1.2f);
-                foliage.Box(pos + new Vector3(cx, 1.10f, 0f), new Vector3(0.74f, 0.12f, 0.66f), produce[cr]);
             }
         }
 

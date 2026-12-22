@@ -73,16 +73,6 @@ namespace OurWorld.World
         private bool _subscribed;
         private float _cullTimer;
 
-        private Material _plasterMat;
-        private Material _stonePlinthMat;
-        private Material _interiorTileMat;
-        private Material _roofTileMat;
-        private Material _glassMat;
-        private Material _darkFrameMat;
-        private Material _litWindowMat;
-        private Material _atmBodyMat;
-        private Material _atmScreenMat;
-        private Material _woodMat;
         private Shader _litShader;
         private Shader _detailShader;
 
@@ -346,16 +336,6 @@ namespace OurWorld.World
             _litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             _detailShader = Resources.Load<Shader>("LakeDetails") ?? _litShader;
 
-            _plasterMat      = MakeMat("MAT_IstShopPlaster", new Color(0.92f, 0.89f, 0.84f), 0.16f, "facade_plaster_weathered_albedo", normalTex: "ph_plaster_normal", bumpScale: 0.48f, tiling: new Vector2(3f, 2.5f));
-            _stonePlinthMat  = MakeMat("MAT_IstShopPlinth",  new Color(0.76f, 0.72f, 0.65f), 0.20f, "ph_cobblestone_albedo",           normalTex: "ph_cobblestone_normal", bumpScale: 0.55f, tiling: new Vector2(4f, 1f));
-            _interiorTileMat = MakeMat("MAT_IstShopTile",    new Color(0.90f, 0.91f, 0.93f), 0.38f, "hamidiye_concrete_slab_albedo",   normalTex: "ph_plaster_normal", bumpScale: 0.30f, tiling: new Vector2(4f, 4f));
-            _roofTileMat     = MakeMat("MAT_IstShopRoof",    new Color(0.72f, 0.35f, 0.23f), 0.24f, "ph_rooftiles_albedo",             normalTex: "ph_rooftiles_normal", bumpScale: 0.60f, tiling: Vector2.one);
-            _glassMat        = MakeMat("MAT_IstShopGlass",   new Color(0.18f, 0.34f, 0.44f, 0.72f), 0.90f, null, metallic: 0.15f);
-            _darkFrameMat    = MakeMat("MAT_IstShopFrame",   new Color(0.16f, 0.18f, 0.21f), 0.46f, null, metallic: 0.35f);
-            _litWindowMat    = MakeMat("MAT_IstLitWin",      new Color(1.00f, 0.90f, 0.66f), 0.20f, null, emit: 0.75f);
-            _atmBodyMat      = MakeMat("MAT_IstAtmBody",     new Color(0.10f, 0.28f, 0.52f), 0.52f, "hamidiye_concrete_slab_albedo", metallic: 0.38f);
-            _atmScreenMat    = MakeMat("MAT_IstAtmScreen",   new Color(0.22f, 0.92f, 0.78f), 0.20f, null, emit: 1.2f);
-            _woodMat         = MakeMat("MAT_IstShopWood",    new Color(0.68f, 0.48f, 0.30f), 0.26f, "ph_woodplanks_albedo",            normalTex: "ph_woodplanks_normal", bumpScale: 0.45f, tiling: new Vector2(2f, 2f));
         }
 
         private Material MakeMat(string name, Color c, float smooth, string texName, float emit = 0f,
@@ -434,91 +414,28 @@ namespace OurWorld.World
             go.transform.rotation = Quaternion.Euler(0f, s.Yaw, 0f);
             _culledPropsAndShops.Add(go.transform);
 
-            Material brandMat = MakeMat($"MAT_{s.Id}_Brand", s.BrandColor, 0.26f, "fabric_linen_albedo", tiling: new Vector2(4f, 1f));
-            Material facadeMat = MakeMat($"MAT_{s.Id}_Facade", s.FacadeColor, 0.16f, "facade_plaster_weathered_albedo", normalTex: "ph_plaster_normal", bumpScale: 0.48f, tiling: new Vector2(3.5f, 3f));
-
             const float w = 11.0f, d = 9.0f, groundH = 4.0f;
+            Transform t = go.transform;
+            int upperFloors = Mathf.Clamp(s.Floors - 1, 1, 3);
+            WorldKit.Place($"District_Shop{upperFloors + 1}", t, Vector3.zero, 0f, WorldKit.Tint(s.FacadeColor, s.Id.Length + upperFloors * 3));
+            AddShopSign(t, s.SignTr, new Vector3(0f, 4.01f, d * 0.5f + 0.23f));
 
-            // 1. Walkable Interior Tiled Floor (slightly above road)
-            Box("Floor", go.transform, new Vector3(0f, 0.08f, 0f), new Vector3(w, 0.16f, d), _interiorTileMat, col: true);
+            // Walkable ground floor: tiled floor, three walls and the display windows left and right of the open doorway
+            WorldKit.Solid("Floor", t, new Vector3(0f, 0.08f, 0f), new Vector3(w, 0.16f, d));
+            WorldKit.Solid("BackWall", t, new Vector3(0f, groundH * 0.5f, -d * 0.5f + 0.15f), new Vector3(w, groundH, 0.3f));
+            WorldKit.Solid("LeftWall", t, new Vector3(-w * 0.5f + 0.15f, groundH * 0.5f, 0f), new Vector3(0.3f, groundH, d));
+            WorldKit.Solid("RightWall", t, new Vector3(w * 0.5f - 0.15f, groundH * 0.5f, 0f), new Vector3(0.3f, groundH, d));
+            WorldKit.Solid("FrontGlassL", t, new Vector3(-3.65f, 1.85f, d * 0.5f - 0.12f), new Vector3(3.4f, 3.2f, 0.18f));
+            WorldKit.Solid("FrontGlassR", t, new Vector3(3.65f, 1.85f, d * 0.5f - 0.12f), new Vector3(3.4f, 3.2f, 0.18f));
 
-            // 2. Back, Left, Right Solid Walls + Front Storefront with Wide 3.6m Open Walk-In Doorway!
-            Box("BackWall",  go.transform, new Vector3(0f, groundH * 0.5f, -d * 0.5f + 0.15f), new Vector3(w, groundH, 0.3f), facadeMat, col: true);
-            Box("LeftWall",  go.transform, new Vector3(-w * 0.5f + 0.15f, groundH * 0.5f, 0f), new Vector3(0.3f, groundH, d), facadeMat, col: true);
-            Box("RightWall", go.transform, new Vector3( w * 0.5f - 0.15f, groundH * 0.5f, 0f), new Vector3(0.3f, groundH, d), facadeMat, col: true);
-
-            // Front display windows flanking the 3.6m open doorway (local +Z is street front!)
-            Box("FrontGlassL", go.transform, new Vector3(-3.65f, 1.85f, d * 0.5f - 0.12f), new Vector3(3.4f, 3.2f, 0.18f), _glassMat, col: true);
-            Box("FrontGlassR", go.transform, new Vector3( 3.65f, 1.85f, d * 0.5f - 0.12f), new Vector3(3.4f, 3.2f, 0.18f), _glassMat, col: true);
-            Box("FrontHeader", go.transform, new Vector3(0f, 3.65f, d * 0.5f - 0.12f), new Vector3(w, 0.72f, 0.34f), brandMat, col: false);
-
-            // Striped Brand Awning + Crisp 3D Turkish Signboard
-            Box("Awning", go.transform, new Vector3(0f, 3.28f, d * 0.5f + 0.85f), new Vector3(w + 0.2f, 0.18f, 1.7f), brandMat, col: false);
-            Box("SignBoard", go.transform, new Vector3(0f, 4.10f, d * 0.5f + 0.16f), new Vector3(w - 0.4f, 0.82f, 0.16f), _darkFrameMat, col: false);
-            AddShopSign(go.transform, s.SignTr, new Vector3(0f, 4.10f, d * 0.5f + 0.28f));
-
-            // 3. Upper Residential Istanbul Apartment Stories (cut-stone plinth, floor stringcourses, pitched terracotta hipped roof,
-            // brick chimney, stone window sills, mullions & wrought-iron balcony balusters — real Istanbul architecture!)
-            int upperFloors = Mathf.Max(1, s.Floors - 1);
-            float upperH = upperFloors * 3.1f;
-            float roofBaseY = groundH + upperH;
-            Box("StonePlinthL", go.transform, new Vector3(-w * 0.5f + 0.08f, 0.48f, 0f), new Vector3(0.42f, 0.96f, d + 0.16f), _stonePlinthMat, col: false);
-            Box("StonePlinthR", go.transform, new Vector3( w * 0.5f - 0.08f, 0.48f, 0f), new Vector3(0.42f, 0.96f, d + 0.16f), _stonePlinthMat, col: false);
-            Box("UpperBlock",   go.transform, new Vector3(0f, groundH + upperH * 0.5f, 0f), new Vector3(w + 0.1f, upperH, d + 0.1f), facadeMat, col: false);
-            // Horizontal stone stringcourses (kat silmesi)
-            for (int f = 0; f <= upperFloors; f++)
+            foreach (float side in new[] { -1f, 1f })
             {
-                Box($"Ledge_{f}", go.transform, new Vector3(0f, groundH + f * 3.1f, 0f), new Vector3(w + 0.42f, 0.22f, d + 0.42f), _stonePlinthMat, col: false);
-            }
-            // Pitched Terracotta Hipped Roof (using SceneryMesh with crisp world-meter UVs!) + Brick Chimney
-            var roofSm = new SceneryMesh();
-            float rw = (w + 1.0f) * 0.5f, rd = (d + 1.0f) * 0.5f, rh = 2.25f;
-            float tw = Mathf.Max(0.4f, rw - rh * 0.72f), td = Mathf.Max(0.4f, rd - rh * 0.72f);
-            Vector3 rb0 = new(-rw, roofBaseY, -rd), rb1 = new(rw, roofBaseY, -rd), rb2 = new(rw, roofBaseY, rd), rb3 = new(-rw, roofBaseY, rd);
-            Vector3 rt0 = new(-tw, roofBaseY + rh, -td), rt1 = new(tw, roofBaseY + rh, -td), rt2 = new(tw, roofBaseY + rh, td), rt3 = new(-tw, roofBaseY + rh, td);
-            roofSm.Face(rb0, rb1, rt1, rt0, Color.white);
-            roofSm.Face(rb1, rb2, rt2, rt1, Color.white);
-            roofSm.Face(rb2, rb3, rt3, rt2, Color.white);
-            roofSm.Face(rb3, rb0, rt0, rt3, Color.white);
-            roofSm.Face(rt0, rt1, rt2, rt3, Color.white);
-            Mesh roofMesh = roofSm.Finish($"Roof_{s.Id}");
-            _owned.Add(roofMesh);
-            var roofGo = new GameObject("PitchedTerracottaRoof");
-            roofGo.transform.SetParent(go.transform, false);
-            roofGo.AddComponent<MeshFilter>().sharedMesh = roofMesh;
-            var roofRend = roofGo.AddComponent<MeshRenderer>();
-            roofRend.sharedMaterial = _roofTileMat;
-            roofRend.shadowCastingMode = ShadowCastingMode.Off;
-            Box("Chimney", go.transform, new Vector3(w * 0.24f, roofBaseY + rh * 0.72f, -d * 0.18f), new Vector3(0.85f, rh * 0.95f, 0.85f), _stonePlinthMat, col: false);
-
-            for (int f = 0; f < upperFloors; f++)
-            {
-                float wy = groundH + 1.55f + f * 3.1f;
-                for (int wx = -1; wx <= 1; wx++)
-                {
-                    float xPos = wx * 3.2f;
-                    Box($"WinSill_{f}_{wx}",    go.transform, new Vector3(xPos, wy - 0.88f, d * 0.5f + 0.14f), new Vector3(1.85f, 0.14f, 0.28f), _stonePlinthMat, col: false);
-                    Box($"WinFrame_{f}_{wx}",   go.transform, new Vector3(xPos, wy, d * 0.5f + 0.08f), new Vector3(1.65f, 1.65f, 0.12f), _darkFrameMat, col: false);
-                    Box($"WinPane_{f}_{wx}",    go.transform, new Vector3(xPos, wy, d * 0.5f + 0.15f), new Vector3(1.38f, 1.38f, 0.06f), _litWindowMat, col: false);
-                    Box($"WinMullion_{f}_{wx}", go.transform, new Vector3(xPos, wy, d * 0.5f + 0.19f), new Vector3(0.08f, 1.42f, 0.06f), _darkFrameMat, col: false);
-                }
-                // Classic Istanbul apartment balcony with wrought-iron vertical balusters
-                Box($"Balcony_{f}", go.transform, new Vector3(0f, wy - 0.85f, d * 0.5f + 0.58f), new Vector3(3.3f, 0.18f, 1.08f), _stonePlinthMat, col: false);
-                Box($"BalconyTop_{f}", go.transform, new Vector3(0f, wy - 0.02f, d * 0.5f + 1.06f), new Vector3(3.3f, 0.08f, 0.08f), _darkFrameMat, col: false);
-                for (int b = -3; b <= 3; b++)
-                    Box($"BalconyBar_{f}_{b}", go.transform, new Vector3(b * 0.48f, wy - 0.42f, d * 0.5f + 1.06f), new Vector3(0.06f, 0.78f, 0.06f), _darkFrameMat, col: false);
+                WorldKit.Place("Prop_ShopShelf", t, new Vector3(side * 4.75f, 0.16f, -0.5f), side < 0f ? 0f : 180f);
+                WorldKit.Solid(side < 0f ? "ShelfL" : "ShelfR", t, new Vector3(side * 4.6f, 1.05f, -0.5f), new Vector3(0.75f, 2.1f, 5.2f));
             }
 
-            // 4. Real Walk-In Interior: Product Display Shelves + Checkout Counter + POS Register + Interactable!
-            Box("ShelfL", go.transform, new Vector3(-4.2f, 1.05f, -0.5f), new Vector3(0.75f, 2.1f, 5.2f), _woodMat, col: true);
-            Box("ShelfR", go.transform, new Vector3( 4.2f, 1.05f, -0.5f), new Vector3(0.75f, 2.1f, 5.2f), _woodMat, col: true);
-            // Colorful stocked goods on interior shelves
-            Box("GoodsL", go.transform, new Vector3(-3.82f, 1.35f, -0.5f), new Vector3(0.28f, 0.9f, 4.6f), brandMat, col: false);
-            Box("GoodsR", go.transform, new Vector3( 3.82f, 1.35f, -0.5f), new Vector3(0.28f, 0.9f, 4.6f), _litWindowMat, col: false);
-
-            GameObject counter = Box("ShopCounter", go.transform, new Vector3(0f, 0.56f, -2.2f), new Vector3(4.2f, 1.12f, 0.95f), brandMat, col: true);
-            Box("CounterTop", counter.transform, new Vector3(0f, 0.58f, 0f), new Vector3(4.4f, 0.08f, 1.10f), _interiorTileMat, col: false);
-            Box("PosScreen",  counter.transform, new Vector3(1.1f, 0.82f, 0.1f), new Vector3(0.42f, 0.34f, 0.08f), _atmScreenMat, col: false);
+            GameObject counter = WorldKit.Solid("ShopCounter", t, new Vector3(0f, 0.56f, -2.2f), new Vector3(4.2f, 1.12f, 0.95f)).gameObject;
+            WorldKit.Place("Prop_ShopCounter", t, new Vector3(0f, 0.16f, -2.2f));
 
             InteractableTrigger trig = counter.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, s.Id, "ui.btn.shop", 3.6f);
@@ -568,8 +485,8 @@ namespace OurWorld.World
                 atmGo.transform.position = a.pos;
                 atmGo.transform.rotation = Quaternion.Euler(0f, a.yaw, 0f);
 
-                Box("AtmChassis", atmGo.transform, new Vector3(0f, 1.05f, 0f), new Vector3(0.95f, 2.1f, 0.75f), _atmBodyMat, col: true);
-                Box("AtmScreen",  atmGo.transform, new Vector3(0f, 1.38f, 0.39f), new Vector3(0.62f, 0.44f, 0.04f), _atmScreenMat, col: false);
+                WorldKit.Solid("AtmChassis", atmGo.transform, new Vector3(0f, 1.05f, 0f), new Vector3(0.95f, 2.1f, 0.75f));
+                WorldKit.Place("Prop_ATM", atmGo.transform, Vector3.zero);
 
                 AtmTerminalInteractable atmComp = atmGo.AddComponent<AtmTerminalInteractable>();
                 atmComp.Configure(a.bank);
@@ -820,26 +737,24 @@ namespace OurWorld.World
             Transform root = new GameObject("Istanbul_StreetLifeFurniture").transform;
             root.SetParent(transform, false);
 
-            Material redCartMat = MakeMat("MAT_IstSimitCartRed", new Color(0.84f, 0.14f, 0.14f), 0.38f, "fabric_linen_albedo");
-            Material foliageMat = MakeMat("MAT_IstPlaneFoliage", new Color(0.22f, 0.44f, 0.20f), 0.15f, "ph_grass_albedo", normalTex: "ph_grass_normal", bumpScale: 0.4f);
 
             // A. 14 REAL SITTABLE WOODEN & IRON BENCHES (2 per Istanbul neighborhood!)
             (Vector3 pos, float yaw, string id)[] benches =
             {
-                (new(-536f, 0.12f,  204f),  90f, "seat_ist_kadikoy_1"),
-                (new(-524f, 0.12f,  218f), 180f, "seat_ist_kadikoy_2"),
-                (new(-558f, 0.24f,  272f), -90f, "seat_ist_moda_1"),
-                (new(-558f, 0.24f,  288f), -90f, "seat_ist_moda_2"),
-                (new(-562f, 0.24f, -162f), -90f, "seat_ist_uskudar_1"),
-                (new(-562f, 0.24f, -178f), -90f, "seat_ist_uskudar_2"),
-                (new(-798f, 0.16f,   94f),  90f, "seat_ist_besiktas_1"),
-                (new(-812f, 0.16f,  106f), -90f, "seat_ist_besiktas_2"),
-                (new(-844f, 0.16f,  186f), -90f, "seat_ist_galata_1"),
-                (new(-864f, 0.16f,  206f),  90f, "seat_ist_galata_2"),
-                (new(-838f, 0.16f, -184f), -90f, "seat_ist_sultanahmet_1"),
-                (new(-838f, 0.16f, -206f), -90f, "seat_ist_sultanahmet_2"),
-                (new(-926f, 0.16f, -191f), 180f, "seat_ist_kapalicarsi_1"),
-                (new(-944f, 0.16f, -199f),   0f, "seat_ist_kapalicarsi_2")
+                (new(-536f, 0.05f,  204f),  90f, "seat_ist_kadikoy_1"),
+                (new(-524f, 0.05f,  218f), 180f, "seat_ist_kadikoy_2"),
+                (new(-558f, 0.05f,  272f), -90f, "seat_ist_moda_1"),
+                (new(-558f, 0.05f,  288f), -90f, "seat_ist_moda_2"),
+                (new(-562f, 0.05f, -162f), -90f, "seat_ist_uskudar_1"),
+                (new(-562f, 0.05f, -178f), -90f, "seat_ist_uskudar_2"),
+                (new(-798f, 0.05f,   94f),  90f, "seat_ist_besiktas_1"),
+                (new(-812f, 0.05f,  106f), -90f, "seat_ist_besiktas_2"),
+                (new(-844f, 0.05f,  186f), -90f, "seat_ist_galata_1"),
+                (new(-864f, 0.05f,  206f),  90f, "seat_ist_galata_2"),
+                (new(-838f, 0.05f, -184f), -90f, "seat_ist_sultanahmet_1"),
+                (new(-838f, 0.05f, -206f), -90f, "seat_ist_sultanahmet_2"),
+                (new(-926f, 0.05f, -191f), 180f, "seat_ist_kapalicarsi_1"),
+                (new(-944f, 0.05f, -199f),   0f, "seat_ist_kapalicarsi_2")
             };
 
             for (int i = 0; i < benches.Length; i++)
@@ -850,10 +765,8 @@ namespace OurWorld.World
                 bGo.transform.SetPositionAndRotation(b.pos, Quaternion.Euler(0f, b.yaw, 0f));
                 _culledPropsAndShops.Add(bGo.transform);
 
-                Box("SeatSlats", bGo.transform, new Vector3(0f, 0.44f, 0f),     new Vector3(1.85f, 0.08f, 0.56f), _woodMat, col: true);
-                Box("BackSlats", bGo.transform, new Vector3(0f, 0.80f, -0.25f), new Vector3(1.85f, 0.42f, 0.07f), _woodMat, col: false);
-                Box("LegL",      bGo.transform, new Vector3(-0.78f, 0.24f, 0f), new Vector3(0.08f, 0.48f, 0.52f), _darkFrameMat, col: false);
-                Box("LegR",      bGo.transform, new Vector3( 0.78f, 0.24f, 0f), new Vector3(0.08f, 0.48f, 0.52f), _darkFrameMat, col: false);
+                WorldKit.Place("Prop_Bench", bGo.transform, Vector3.zero);
+                WorldKit.Solid("SeatSlats", bGo.transform, new Vector3(0f, 0.44f, 0f), new Vector3(1.85f, 0.08f, 0.56f));
 
                 var sitPt = new GameObject("SitPoint").transform;
                 sitPt.SetParent(bGo.transform, false);
@@ -869,13 +782,13 @@ namespace OurWorld.World
             // B. 7 ICONIC RED ISTANBUL SİMİTÇİ & KESTANECİ STREET CARTS (1 per neighborhood!)
             (Vector3 pos, float yaw, string id, string signTr, string signEn, string prodTr, string prodEn)[] carts =
             {
-                (new(-520f, 0.12f,  214f), 180f, "ist_cart_kadikoy",     "KADIKÖY SİMİTÇİSİ",     "KADIKÖY SIMIT CART",     "Çıtır Simit & Çay",     "Crispy Simit & Tea"),
-                (new(-544f, 0.20f,  282f), -90f, "ist_cart_moda",        "MODA KESTANECİSİ",      "MODA CHESTNUT CART",     "Közde Sıcak Kestane",   "Hot Roasted Chestnuts"),
-                (new(-554f, 0.20f, -160f), -90f, "ist_cart_uskudar",     "ÜSKÜDAR SİMİTÇİSİ",     "ÜSKÜDAR SIMIT CART",     "Sıcak Simit & Peynir",  "Warm Simit & Cheese"),
-                (new(-798f, 0.14f,  106f),  90f, "ist_cart_besiktas",    "BEŞİKTAŞ SİMİTÇİSİ",    "BEŞİKTAŞ SIMIT CART",    "Taze Susamlı Simit",    "Fresh Sesame Simit"),
-                (new(-848f, 0.14f,  204f), -90f, "ist_cart_galata",      "İSTİKLAL KESTANECİSİ",  "ISTIKLAL CHESTNUT CART", "Közde Kestane & Mısır", "Roasted Chestnuts & Corn"),
-                (new(-834f, 0.14f, -192f), -90f, "ist_cart_sultanahmet", "SULTANAHMET SİMİTÇİSİ", "SULTANAHMET SIMIT CART", "Tarihi Meydan Simidi",  "Historic Square Simit"),
-                (new(-922f, 0.14f, -195f),  90f, "ist_cart_kapalicarsi", "KAPALIÇARŞI ŞERBETÇİ",  "BAZAAR SHERBET CART",    "Osmanlı Şerbeti & Simit","Ottoman Sherbet & Simit")
+                (new(-520f, 0.05f,  214f), 180f, "ist_cart_kadikoy",     "KADIKÖY SİMİTÇİSİ",     "KADIKÖY SIMIT CART",     "Çıtır Simit & Çay",     "Crispy Simit & Tea"),
+                (new(-544f, 0.05f,  282f), -90f, "ist_cart_moda",        "MODA KESTANECİSİ",      "MODA CHESTNUT CART",     "Közde Sıcak Kestane",   "Hot Roasted Chestnuts"),
+                (new(-554f, 0.05f, -160f), -90f, "ist_cart_uskudar",     "ÜSKÜDAR SİMİTÇİSİ",     "ÜSKÜDAR SIMIT CART",     "Sıcak Simit & Peynir",  "Warm Simit & Cheese"),
+                (new(-798f, 0.05f,  106f),  90f, "ist_cart_besiktas",    "BEŞİKTAŞ SİMİTÇİSİ",    "BEŞİKTAŞ SIMIT CART",    "Taze Susamlı Simit",    "Fresh Sesame Simit"),
+                (new(-848f, 0.05f,  204f), -90f, "ist_cart_galata",      "İSTİKLAL KESTANECİSİ",  "ISTIKLAL CHESTNUT CART", "Közde Kestane & Mısır", "Roasted Chestnuts & Corn"),
+                (new(-834f, 0.05f, -192f), -90f, "ist_cart_sultanahmet", "SULTANAHMET SİMİTÇİSİ", "SULTANAHMET SIMIT CART", "Tarihi Meydan Simidi",  "Historic Square Simit"),
+                (new(-922f, 0.05f, -195f),  90f, "ist_cart_kapalicarsi", "KAPALIÇARŞI ŞERBETÇİ",  "BAZAAR SHERBET CART",    "Osmanlı Şerbeti & Simit","Ottoman Sherbet & Simit")
             };
 
             for (int i = 0; i < carts.Length; i++)
@@ -886,14 +799,8 @@ namespace OurWorld.World
                 cGo.transform.SetPositionAndRotation(c.pos, Quaternion.Euler(0f, c.yaw, 0f));
                 _culledPropsAndShops.Add(cGo.transform);
 
-                Box("CartBase",   cGo.transform, new Vector3(0f, 0.52f, 0f),  new Vector3(1.55f, 0.72f, 0.92f), redCartMat, col: true);
-                Box("GlassCase",  cGo.transform, new Vector3(0f, 1.18f, 0f),  new Vector3(1.42f, 0.62f, 0.80f), _glassMat, col: false);
-                Box("SimitGlow",  cGo.transform, new Vector3(0f, 1.05f, 0f),  new Vector3(1.10f, 0.24f, 0.55f), _litWindowMat, col: false);
-                Box("CanopyRoof", cGo.transform, new Vector3(0f, 1.98f, 0f),  new Vector3(1.75f, 0.16f, 1.12f), redCartMat, col: false);
-                Box("PoleFL",     cGo.transform, new Vector3(-0.72f, 1.45f,  0.40f), new Vector3(0.05f, 1.05f, 0.05f), _darkFrameMat, col: false);
-                Box("PoleFR",     cGo.transform, new Vector3( 0.72f, 1.45f,  0.40f), new Vector3(0.05f, 1.05f, 0.05f), _darkFrameMat, col: false);
-                Box("PoleBL",     cGo.transform, new Vector3(-0.72f, 1.45f, -0.40f), new Vector3(0.05f, 1.05f, 0.05f), _darkFrameMat, col: false);
-                Box("PoleBR",     cGo.transform, new Vector3( 0.72f, 1.45f, -0.40f), new Vector3(0.05f, 1.05f, 0.05f), _darkFrameMat, col: false);
+                WorldKit.Place("Prop_SimitCart", cGo.transform, Vector3.zero);
+                WorldKit.Solid("CartBase", cGo.transform, new Vector3(0f, 0.52f, 0f), new Vector3(1.55f, 0.72f, 0.92f));
 
                 var trig = cGo.AddComponent<InteractableTrigger>();
                 trig.Configure(InteractableKind.InspectObject, c.id, "ui.btn.shop", 3.0f);
@@ -918,19 +825,8 @@ namespace OurWorld.World
                 // Galata & Beyoğlu
                 new(-832f, 0f, 174f), new(-876f, 0f, 228f), new(-842f, 0f, 242f), new(-902f, 0f, 172f),
                 // Sultanahmet & Kapalıçarşı
-                new(-830f, 0f,-168f), new(-830f, 0f,-224f), new(-884f, 0f,-162f), new(-918f, 0f,-218f), new(-954f, 0f,-174f)
+                new(-842f, 0f,-181f), new(-830f, 0f,-224f), new(-884f, 0f,-162f), new(-918f, 0f,-218f), new(-954f, 0f,-174f)
             };
-            var trunks = new SceneryMesh();
-            var leaves = new SceneryMesh();
-            var planters = new SceneryMesh();
-            for (int i = 0; i < treeSpots.Length; i++)
-            {
-                Vector3 tp = treeSpots[i];
-                planters.Box(tp + new Vector3(0f, 0.24f, 0f), new Vector3(1.9f, 0.48f, 1.9f), Color.white);
-                trunks.Tube(tp + Vector3.up * 0.2f, tp + Vector3.up * 4.2f, 0.26f, new Color(0.54f, 0.38f, 0.24f), 7);
-                leaves.Box(tp + new Vector3(0f, 5.2f, 0f), new Vector3(3.6f, 2.4f, 3.6f), new Color(0.24f, 0.46f, 0.20f));
-                leaves.Box(tp + new Vector3(0.4f, 6.2f, -0.3f), new Vector3(2.6f, 1.8f, 2.6f), new Color(0.30f, 0.54f, 0.24f));
-            }
             _treeBatchRootGo = new GameObject("Istanbul_TreeBatches");
             for (int i = 0; i < treeSpots.Length; i++)
             {
@@ -940,23 +836,10 @@ namespace OurWorld.World
                 BoxCollider pCol = tCol.AddComponent<BoxCollider>();
                 pCol.center = new Vector3(0f, 1.25f, 0f);
                 pCol.size = new Vector3(1.86f, 2.50f, 1.86f);
+                WorldKit.Place("Prop_Planter", tCol.transform, Vector3.zero);
+                RealisticTreeUpgrader.Plant(RealisticTreeUpgrader.Kind.Plane, tCol.transform, treeSpots[i] + Vector3.up * 0.38f, 0.8f + (i % 4) * 0.07f);
             }
             _treeBatchRootGo.transform.SetParent(root, false);
-            AttachBatch(_treeBatchRootGo.transform, "Istanbul_TreePlanters", planters, _stonePlinthMat);
-            AttachBatch(_treeBatchRootGo.transform, "Istanbul_TreeTrunks",   trunks,   _woodMat);
-            AttachBatch(_treeBatchRootGo.transform, "Istanbul_TreeCanopies", leaves,   foliageMat);
-        }
-
-        private void AttachBatch(Transform parent, string name, SceneryMesh sm, Material mat)
-        {
-            Mesh mesh = sm.Finish(name);
-            _owned.Add(mesh);
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
-            r.shadowCastingMode = ShadowCastingMode.Off;
         }
 
         // =====================================================================
@@ -972,20 +855,20 @@ namespace OurWorld.World
 
             (string name, Vector3 pos, Color fur)[] cats =
             {
-                ("Tombili (Yelkenli)",    new(-526f, 0.14f,  208f), new(0.84f, 0.56f, 0.28f)),
-                ("Mırmır (Yelkenli)",     new(-508f, 0.14f,  198f), new(0.28f, 0.28f, 0.30f)),
-                ("Moda Tekiri",          new(-550f, 0.24f,  278f), new(0.68f, 0.58f, 0.46f)),
-                ("Pati (Moda)",          new(-532f, 0.14f,  266f), new(0.92f, 0.90f, 0.86f)),
-                ("Salacak Sarmanı",      new(-556f, 0.24f, -166f), new(0.90f, 0.58f, 0.22f)),
-                ("Kızkulesi (Sazlık İskelesi)",  new(-544f, 0.14f, -176f), new(0.86f, 0.84f, 0.80f)),
-                ("Kartal Kedi",          new(-802f, 0.16f,   98f), new(0.18f, 0.18f, 0.20f)),
-                ("Çarşı (Martı Limanı)",     new(-824f, 0.14f,  112f), new(0.76f, 0.52f, 0.30f)),
-                ("Gözcü Beyazı",        new(-852f, 0.16f,  192f), new(0.95f, 0.94f, 0.92f)),
-                ("Tramvay (Batı Çarşı)",   new(-832f, 0.14f,  222f), new(0.62f, 0.44f, 0.30f)),
-                ("Gli (Eski Meydan)",    new(-844f, 0.16f, -196f), new(0.58f, 0.52f, 0.46f)),
-                ("Ayasofya",             new(-830f, 0.14f, -166f), new(0.88f, 0.62f, 0.28f)),
-                ("Lokum (Kemerli Çarşı)",  new(-930f, 0.16f, -194f), new(0.86f, 0.72f, 0.54f)),
-                ("Çaycı (Kemerli Çarşı)",  new(-942f, 0.16f, -196f), new(0.32f, 0.26f, 0.22f))
+                ("Tombili (Yelkenli)",    new(-526f, 0.05f,  208f), new(0.84f, 0.56f, 0.28f)),
+                ("Mırmır (Yelkenli)",     new(-508f, 0.05f,  198f), new(0.28f, 0.28f, 0.30f)),
+                ("Moda Tekiri",          new(-550f, 0.05f,  278f), new(0.68f, 0.58f, 0.46f)),
+                ("Pati (Moda)",          new(-532f, 0.05f,  266f), new(0.92f, 0.90f, 0.86f)),
+                ("Salacak Sarmanı",      new(-556f, 0.05f, -166f), new(0.90f, 0.58f, 0.22f)),
+                ("Kızkulesi (Sazlık İskelesi)",  new(-544f, 0.05f, -176f), new(0.86f, 0.84f, 0.80f)),
+                ("Kartal Kedi",          new(-802f, 0.05f,   98f), new(0.18f, 0.18f, 0.20f)),
+                ("Çarşı (Martı Limanı)",     new(-824f, 0.05f,  112f), new(0.76f, 0.52f, 0.30f)),
+                ("Gözcü Beyazı",        new(-852f, 0.05f,  192f), new(0.95f, 0.94f, 0.92f)),
+                ("Tramvay (Batı Çarşı)",   new(-832f, 0.05f,  222f), new(0.62f, 0.44f, 0.30f)),
+                ("Gli (Eski Meydan)",    new(-844f, 0.05f, -196f), new(0.58f, 0.52f, 0.46f)),
+                ("Ayasofya",             new(-830f, 0.05f, -166f), new(0.88f, 0.62f, 0.28f)),
+                ("Lokum (Kemerli Çarşı)",  new(-930f, 0.05f, -194f), new(0.86f, 0.72f, 0.54f)),
+                ("Çaycı (Kemerli Çarşı)",  new(-942f, 0.05f, -196f), new(0.32f, 0.26f, 0.22f))
             };
 
             for (int i = 0; i < cats.Length; i++)
@@ -1000,20 +883,6 @@ namespace OurWorld.World
                     ctrl.Configure(c.name, c.fur, 3.8f);
                 }
             }
-        }
-
-        private GameObject Box(string name, Transform parent, Vector3 localPos, Vector3 size, Material mat, bool col)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos;
-            go.transform.localScale = size;
-            var r = go.GetComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            if (!col) Destroy(go.GetComponent<Collider>());
-            return go;
         }
 
         private void HandleInteracted(InteractableTrigger trig)

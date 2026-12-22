@@ -46,29 +46,10 @@ namespace OurWorld.EditorTools
                 Note("BUG: wear handling multiplier outside expected range");
             Note($"warning={mask} brake={car.CareBrakeMultiplier:F3} grip={car.CareGripMultiplier:F3}");
 
-            _context = "collision and garage";
-            d.vehicleCareBodyDamage = 0f; // the loaded save may already be at the cap, where a crash cannot raise the quote
-            int beforeImpact = VehicleCare.Quote(d, VehicleCareService.Damage);
+            _context = "collision";
+            d.vehicleCareBodyDamage = 0f; // the loaded save may already be at the cap, where a crash cannot raise it
             VehicleCare.RecordImpact(d, 15f, 4000f);
-            int damagePrice = VehicleCare.Quote(d, VehicleCareService.Damage);
-            if (d.vehicleCareBodyDamage <= 0f || damagePrice <= beforeImpact) Note("BUG: impact damage quote missing");
-            var garage = RepairServiceLocator.GaragePosition + Vector3.up * .25f;
-            car.TeleportAndReset(SedanVehicleController.FindClearSpot(car, garage, Quaternion.identity), Quaternion.identity);
-            sm.AddMoney(5000);
-            foreach (VehicleCareService service in System.Enum.GetValues(typeof(VehicleCareService)))
-            {
-                int quote = VehicleCare.Quote(d, service);
-                int before = d.money;
-                if (quote <= 0 || !VehicleCare.TryService(service) || d.money != before - quote)
-                    Note($"BUG: {service} service charge incorrect");
-                else Note($"{service} cost={quote}");
-            }
-            if (car.CareBrakeMultiplier != 1f || car.CareGripMultiplier != 1f ||
-                d.vehicleCareOilKm != 0f || d.vehicleCareBatteryWear != 0f ||
-                d.vehicleCareBodyDamage != 0f || d.vehicleCareEngineDamage != 0f)
-                Note("BUG: service did not restore ownership state");
-            if (VehicleCare.TryService(VehicleCareService.Damage)) Note("BUG: clean car charged for unnecessary repair");
-            Note($"post-service km={d.vehicleCareOdometerKm:F1} damage quote={VehicleCare.Quote(d, VehicleCareService.Damage)}");
+            if (d.vehicleCareBodyDamage <= 0f) Note("BUG: impact damage missing");
         }
     }
 }

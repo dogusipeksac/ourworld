@@ -68,7 +68,7 @@ namespace OurWorld.Automotive
             if (Active || car == null) return false;
             PlayerModeController m = PlayerModeController.Instance;
             Vector3 d = car.transform.position - OwnCarBay.Position; d.y = 0f;
-            if (d.magnitude > 9f || car.SpeedKmh > 2f) { m?.RaiseStatusMessage(En ? "Park your car in Bay 3 first." : "Önce aracını 3. perona park et."); return false; }
+            if (d.magnitude > 9f || car.SpeedKmh > 2f) { m?.RaiseStatusMessage(En ? "Park your car in your service bay first." : "Önce aracını servis peronuna park et."); return false; }
             if (OwnCarBay.Instance != null && OwnCarBay.Instance.Op != null) { m?.RaiseStatusMessage(En ? "The car is on the lift." : "Araç liftte, önce işi bitir."); return false; }
             if (m.IsDriving) m.TryExitVehicle();
             Instance = new GameObject("OurWorld_CarWashSession").AddComponent<CarWashSession>();
@@ -321,6 +321,11 @@ namespace OurWorld.Automotive
             _models[WashTool.Upholstery] = Pad("Cloth", pink, new Vector3(.16f, .13f, .04f));
             _water = SimSpray.Create("Water", _models[WashTool.Washer].Find("Nozzle"), new Color(.86f, .94f, 1f, .55f), 15f, .035f, 6f, .32f, .25f);
             _foam = SimSpray.Create("FoamJet", _models[WashTool.Foam].Find("Nozzle"), new Color(1f, 1f, 1f, .9f), 9f, .07f, 8f, .4f, .5f);
+            if (OurWorldIapManager.IsOwned(OurWorldIapCatalog.AutoGoldChromeKitId))
+            {
+                var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(new Color(1f, .45f, .6f), 0f), new GradientColorKey(new Color(1f, .85f, .35f), .25f), new GradientColorKey(new Color(.4f, .95f, .6f), .5f), new GradientColorKey(new Color(.35f, .8f, 1f), .75f), new GradientColorKey(new Color(.75f, .5f, 1f), 1f) }, new[] { new GradientAlphaKey(.9f, 0f), new GradientAlphaKey(.9f, 1f) });
+                ParticleSystem.MainModule main = _foam.main; main.startColor = new ParticleSystem.MinMaxGradient(g) { mode = ParticleSystemGradientMode.RandomColor };
+            }
             _mist = SimSpray.Create("Mist", transform, new Color(.9f, .95f, 1f, .35f), 2.4f, .06f, 55f, .38f, .8f);
             _hiss = SimAudio.Source(gameObject, true, 0f); _hiss.clip = SimAudio.Noise("WashHiss", .1f); _hiss.volume = 0f; _hiss.Play();
             _rub = SimAudio.Source(gameObject, true, 0f); _rub.clip = SimAudio.Noise("WashRub", .7f); _rub.volume = 0f; _rub.Play();

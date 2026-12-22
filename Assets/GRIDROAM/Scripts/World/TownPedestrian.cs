@@ -76,7 +76,7 @@ namespace OurWorld.World
         private static readonly string[] DefaultChatLinesTr =
         {
             "Hoş geldin komşu! Çınarlı Mahallesi Selman Sokağı bugün pek huzurlu.",
-            "73 numaradaki Oto Tamir'e uğra, aracında hasar varsa hemen hallediyorlar.",
+            "Aydos girişindeki Oto Servis'e uğra, aracında hasar varsa hemen hallediyorlar.",
             "58 numaradaki Selman Bakkal'da sabah ekmeği ve sıcak tost bulabilirsin.",
             "Gürsu Sokağı'ndaki tenis, halı saha, basketbol ve voleybol sahaları bugün çok hareketli!",
             "Hafta sonu Kuzeyyaka Gölet'e ya da Çamtepe Ormanı'na yürüyüşe çıkıyoruz.",
@@ -86,7 +86,7 @@ namespace OurWorld.World
         private static readonly string[] DefaultChatLinesEn =
         {
             "Welcome neighbor! Selman Street in Çınarlı is peaceful today.",
-            "Stop by Auto Repair No:73 if your sedan ever needs a tune-up.",
+            "Stop by the Auto Service at the Aydos entrance if your sedan ever needs a tune-up.",
             "Selman Market at No:58 always has fresh morning bread and warm toast.",
             "The tennis, football, basketball, and volleyball courts are lively today!",
             "On weekends everyone walks over toward Çamtepe pine trails.",

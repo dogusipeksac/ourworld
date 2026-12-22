@@ -291,29 +291,18 @@ namespace OurWorld.World
             Material darkSteel= MakePbrMat("MAT_ValetDarkSteel", new Color(0.12f, 0.15f, 0.20f), 0.52f, "", Vector2.one, "metal_brushed_normal", metallic: 0.65f);
 
             Transform root = transform;
-            Box("ValetPlinth", root, StandPosition + new Vector3(0f, 0.06f, 0f), new Vector3(2.45f, 0.12f, 2.05f), stonePbr, false);
+            WorldKit.Place("Prop_ValetDesk", root, root.InverseTransformPoint(StandPosition));
             GameObject kiosk = Box("ValetKiosk", root, StandPosition + new Vector3(0f, 0.64f, 0f), new Vector3(1.04f, 1.16f, 0.68f), woodPbr, collider: true);
-            Box("ValetCounterTop", root, StandPosition + Vector3.up * 1.24f, new Vector3(1.22f, 0.08f, 0.86f), stonePbr, false);
-            Box("ValetFrontBrassTrim", root, StandPosition + new Vector3(0f, 0.92f, -0.35f), new Vector3(0.94f, 0.06f, 0.03f), brassMat, false);
-            Box("ValetKeyCabinet", root, StandPosition + new Vector3(0f, 1.72f, 0.56f), new Vector3(0.76f, 0.62f, 0.10f), woodPbr, false);
+            Destroy(kiosk.GetComponent<MeshRenderer>());
 
-            for (int sx = -1; sx <= 1; sx += 2)
-                for (int sz = -1; sz <= 1; sz += 2)
-                    Box("ValetCanopyPost", root, StandPosition + new Vector3(sx * 1.06f, 1.38f, sz * 0.82f), new Vector3(0.075f, 2.52f, 0.075f), darkSteel, false);
 
-            Box("ValetCanopyFrame", root, StandPosition + Vector3.up * 2.64f, new Vector3(2.46f, 0.10f, 1.98f), darkSteel, false);
-            Box("ValetDeskRoof", root, StandPosition + Vector3.up * 2.74f, new Vector3(2.56f, 0.14f, 2.08f), canopyPbr, false);
-            Box("ValetRoofRidge", root, StandPosition + Vector3.up * 2.86f, new Vector3(1.90f, 0.12f, 1.44f), canopyPbr, false);
-            Box("ValetKioskSign", root, StandPosition + new Vector3(0f, 2.42f, -0.96f), new Vector3(2.18f, 0.44f, 0.10f), darkSteel, false);
-            Box("ValetSignRim", root, StandPosition + new Vector3(0f, 2.42f, -0.95f), new Vector3(2.24f, 0.50f, 0.06f), brassMat, false);
             TextMesh sign = Label(root, Vector3.zero, "VIP VALE", .074f, new Color(1f, .86f, .42f));
             sign.transform.position = StandPosition + new Vector3(0f, 2.42f, -1.03f);
 
             for (int s = 0; s < 3; s++)
             {
                 Vector3 sp = StandPosition + new Vector3(-1.45f, 0f, -0.85f + s * 1.15f);
-                Box($"ValetStanchionBase_{s}", root, sp + Vector3.up * 0.03f, new Vector3(0.26f, 0.05f, 0.26f), brassMat, false);
-                Box($"ValetStanchionPole_{s}", root, sp + Vector3.up * 0.48f, new Vector3(0.05f, 0.88f, 0.05f), brassMat, false);
+                WorldKit.Place("Prop_Stanchion", root, root.InverseTransformPoint(sp));
                 if (s < 2)
                     Box($"ValetVelvetRope_{s}", root, sp + new Vector3(0f, 0.78f, 0.575f), new Vector3(0.045f, 0.045f, 1.12f), canopyPbr, false);
             }

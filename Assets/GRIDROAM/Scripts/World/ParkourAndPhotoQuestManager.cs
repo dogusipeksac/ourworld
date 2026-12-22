@@ -214,18 +214,8 @@ namespace OurWorld.World
                 startGo.transform.SetParent(root.transform, false);
                 startGo.transform.position = def.StartPos;
 
-                GameObject post = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                post.transform.SetParent(startGo.transform, false);
-                post.transform.localPosition = new Vector3(0f, 1.35f, 0f);
-                post.transform.localScale = new Vector3(0.22f, 1.35f, 0.22f);
-                post.GetComponent<Renderer>().sharedMaterial = pillarMat;
-
-                GameObject banner = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                banner.transform.SetParent(startGo.transform, false);
-                banner.transform.localPosition = new Vector3(0f, 2.55f, 0f);
-                banner.transform.localScale = new Vector3(1.5f, 0.65f, 0.16f);
-                Destroy(banner.GetComponent<Collider>());
-                banner.GetComponent<Renderer>().sharedMaterial = goldFlag;
+                WorldKit.Place("Prop_ParkourStart", startGo.transform, Vector3.zero);
+                WorldKit.Solid("Post", startGo.transform, new Vector3(0f, 1.35f, 0f), new Vector3(0.22f, 2.7f, 0.22f));
 
                 SphereCollider sc = startGo.AddComponent<SphereCollider>();
                 sc.isTrigger = true;
@@ -245,15 +235,13 @@ namespace OurWorld.World
                     pad.transform.localScale = p == def.Platforms.Length - 1
                         ? new Vector3(3.6f, 0.36f, 3.6f)
                         : new Vector3(2.85f, 0.32f, 2.85f);
-                    pad.GetComponent<Renderer>().sharedMaterial = p == def.Platforms.Length - 1 ? goldFlag : courseMats[c];
+                    bool last = p == def.Platforms.Length - 1;
+                    Destroy(pad.GetComponent<MeshRenderer>());
+                    float grow = last ? 3.6f / 2.85f : 1f, half = last ? 0.18f : 0.16f;
+                    WorldKit.Place("Prop_ParkourPad", root.transform, root.transform.InverseTransformPoint(pos + Vector3.up * (half - 0.16f)), Quaternion.identity, new Vector3(grow, 1f, grow), WorldKit.Accent(last ? 3 : new[] { 1, 0, 2, 5 }[c % 4]));
 
                     // Grounded support column beneath each platform so nothing looks awkwardly unanchored
-                    GameObject leg = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    leg.transform.SetParent(root.transform, false);
-                    leg.transform.position = new Vector3(pos.x, pos.y * 0.5f, pos.z);
-                    leg.transform.localScale = new Vector3(0.26f, pos.y * 0.5f, 0.26f);
-                    Destroy(leg.GetComponent<Collider>());
-                    leg.GetComponent<Renderer>().sharedMaterial = pillarMat;
+                    WorldKit.Place("Prop_ParkourPost", root.transform, root.transform.InverseTransformPoint(new Vector3(pos.x, 0f, pos.z)), Quaternion.identity, new Vector3(1.2f, Mathf.Max(0.05f, pos.y - 0.2f), 1.2f));
                 }
             }
         }

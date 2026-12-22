@@ -149,7 +149,7 @@ namespace OurWorld.UI
             {
                 mapPlayerArrow.sizeDelta = new Vector2(34f, 34f);
                 Image pBg = mapPlayerArrow.GetComponent<Image>();
-                if (pBg != null) pBg.color = new Color(0.05f, 0.09f, 0.14f, 0.96f);
+                if (pBg != null) pBg.color = new Color(0.058f, 0.163f, 0.254f, 0.96f);
                 Text glyph = mapPlayerArrow.GetComponentInChildren<Text>(true);
                 if (glyph != null)
                 {
@@ -227,21 +227,21 @@ namespace OurWorld.UI
             vlg.childForceExpandWidth = vlg.childForceExpandHeight = true;
 
             OurWorldUiKit.CreatePillButton("Btn_ZoomIn", zoomStack.transform, "+", 26,
-                new Color(0.06f, 0.09f, 0.14f, 0.94f), OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () =>
+                new Color(0.058f, 0.163f, 0.254f, 0.94f), OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () =>
                 {
                     GameFeelAudio.PlayUiClick();
                     AdjustMapZoom(0.45f);
                 });
 
             OurWorldUiKit.CreatePillButton("Btn_ZoomOut", zoomStack.transform, "−", 26,
-                new Color(0.06f, 0.09f, 0.14f, 0.94f), OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () =>
+                new Color(0.058f, 0.163f, 0.254f, 0.94f), OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () =>
                 {
                     GameFeelAudio.PlayUiClick();
                     AdjustMapZoom(-0.45f);
                 });
 
             OurWorldUiKit.CreatePillButton("Btn_RecenterPlayer", zoomStack.transform, "GPS", 16,
-                new Color(0.08f, 0.24f, 0.26f, 0.96f), OurWorldUiKit.AccentTeal, OurWorldUiKit.AccentTeal, out _, () =>
+                new Color(0.101f, 0.258f, 0.385f, 0.96f), OurWorldUiKit.AccentTeal, OurWorldUiKit.AccentTeal, out _, () =>
                 {
                     GameFeelAudio.PlayUiClick();
                     RecenterMapOnPlayer(zoom: 2.65f, instant: false);
@@ -261,7 +261,7 @@ namespace OurWorld.UI
                 });
 
             OurWorldUiKit.CreatePillButton("Btn_ToggleCars", zoomStack.transform, "Araç", 15,
-                new Color(0.06f, 0.09f, 0.14f, 0.94f), OurWorldUiKit.AccentSky, OurWorldUiKit.BorderSubtle, out _carsToggleLabel, () =>
+                new Color(0.058f, 0.163f, 0.254f, 0.94f), OurWorldUiKit.AccentSky, OurWorldUiKit.BorderSubtle, out _carsToggleLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
                     _showCarsOnMap = !_showCarsOnMap;
@@ -287,7 +287,7 @@ namespace OurWorld.UI
             srt.anchoredPosition = new Vector2(162f, 14f);
             srt.sizeDelta = new Vector2(140f, 48f);
             Image sImg = scalePill.GetComponent<Image>();
-            OurWorldUiKit.ApplyRounded(sImg, OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.13f, 0.90f));
+            OurWorldUiKit.ApplyRounded(sImg, OurWorldUiKit.PillSprite, new Color(0.054f, 0.155f, 0.243f, 0.90f));
             sImg.raycastTarget = false;
             OurWorldUiKit.AddHairlineBorder(scalePill.transform, OurWorldUiKit.PillOutlineSprite, OurWorldUiKit.BorderSubtle);
             _mapZoomBadgeLabel = OurWorldUiKit.CreateStretchText("Label", scalePill.transform, "1.3x · Kuzeyyaka", 14,
@@ -317,7 +317,7 @@ namespace OurWorld.UI
             stRt.pivot = new Vector2(0.5f, 1f);
             stRt.anchoredPosition = new Vector2(0f, -54f);
             stRt.sizeDelta = new Vector2(434f, 64f);
-            OurWorldUiKit.ApplyRounded(statusCard.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.07f, 0.11f, 0.16f, 0.94f));
+            OurWorldUiKit.ApplyRounded(statusCard.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.065f, 0.179f, 0.276f, 0.94f));
             OurWorldUiKit.AddHairlineBorder(statusCard.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(0.24f, 0.82f, 0.76f, 0.35f));
 
             _mapLiveStatusText = OurWorldUiKit.CreateStretchText("Text", statusCard.transform, "", 17,
@@ -358,7 +358,7 @@ namespace OurWorld.UI
             scRt.anchorMax = Vector2.one;
             scRt.offsetMin = new Vector2(16f, 96f);
             scRt.offsetMax = new Vector2(-16f, -198f);
-            scrollGo.GetComponent<Image>().color = new Color(0.04f, 0.06f, 0.10f, 0.55f);
+            scrollGo.GetComponent<Image>().color = new Color(0.044f, 0.132f, 0.211f, 0.55f);
 
             ScrollRect sr = scrollGo.GetComponent<ScrollRect>();
             sr.horizontal = false;
@@ -395,7 +395,7 @@ namespace OurWorld.UI
 
                 GameObject row = new GameObject($"QuickRegionRow_{i}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
                 row.transform.SetParent(_quickRegionsContent, false);
-                OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.09f, 0.13f, 0.19f, 0.90f));
+                OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.076f, 0.203f, 0.309f, 0.90f));
                 row.GetComponent<LayoutElement>().preferredHeight = 55f;
 
                 Button rowBtn = row.GetComponent<Button>();
@@ -757,6 +757,24 @@ namespace OurWorld.UI
             }
         }
 
+        private const string ServicePinName = "🔧 Oto Servis";
+
+        /// <summary>The auto service must stay findable: its label moves a row up or down instead of hiding behind a neighbour.</summary>
+        private bool NudgeIntoFreeSpace(RectTransform rt, ref Rect box, Rect view)
+        {
+            for (int step = 1; step <= 4; step++)
+            {
+                float dy = (step + 1) / 2 * 16f * (step % 2 == 1 ? 1f : -1f);
+                Rect moved = new Rect(box.x, box.y + dy, box.width, box.height);
+                if (!view.Contains(moved.min) || !view.Contains(moved.max)) continue;
+                bool free = true;
+                for (int n = 0; free && n < _labelBounds.Count; n++) if (moved.Overlaps(_labelBounds[n])) free = false;
+                if (!free) continue;
+                rt.anchoredPosition += new Vector2(0f, dy); box = moved; return true;
+            }
+            return false;
+        }
+
         private void UpdateMapProDecluttering()
         {
             Rect view = mapViewportRect.rect;
@@ -783,6 +801,7 @@ namespace OurWorld.UI
                     (_mapZoom>=1.8f || !ZoomDetailOnlyLandmarkIndices.Contains(i));
                 for(int n=0;visible && n<_labelBounds.Count;n++)
                     if(box.Overlaps(_labelBounds[n])) visible=false;
+                if (!visible && _mapLandmarkPins[i].tr == ServicePinName) visible = NudgeIntoFreeSpace(rt, ref box, view);
                 if (visible) _labelBounds.Add(box);
                 if (rt.gameObject.activeSelf != visible) rt.gameObject.SetActive(visible);
             }

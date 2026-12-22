@@ -10,6 +10,7 @@ namespace OurWorld.Automotive
     /// <summary>Vehicle status, diagnosis, repairs, parts and service book of the player's car.</summary>
     public sealed class ServicePanel : SimPanel
     {
+        protected override Color Awning => OurWorldUiKit.AccentCoral;
         private static ServicePanel _instance;
         public static ServicePanel Instance => _instance;
         public static void Open(int tab) => Ensure(ref _instance).Show(tab);
@@ -18,14 +19,14 @@ namespace OurWorld.Automotive
         private string _filter = "";
         private string _supplier = "local";
 
-        protected override string Title => T("Araç bakımı", "Vehicle service") + " · " + VehicleGarage.ActiveSpec.Name;
+        protected override string Title => T("Oto Servis", "Auto Service") + " · " + VehicleGarage.ActiveSpec.Name;
         protected override string[] TabNames => En ? new[] { "Status", "Diagnosis", "Repairs", "Parts", "History" } : new[] { "Durum", "Arıza tespiti", "Onarım", "Parça", "Geçmiş" };
         protected override float LiveRefresh => 1f;
         protected override string Info
         {
             get
             {
-                KuzeyyakaAutoServiceComplex.GetMechanicLevel(out int lv, out int xp, out int next);
+                ServiceTools.GetMechanicLevel(out int lv, out int xp, out int next);
                 VehicleRecord r = VehicleGarage.Active;
                 return T($"{Money:N0} ₺  ·  tamirci seviyesi {lv} ({xp}/{next} XP)  ·  {r.odometerKm:0.0} km", $"{Money:N0} ₺  ·  mechanic level {lv} ({xp}/{next} XP)  ·  {r.odometerKm:0.0} km");
             }
@@ -47,6 +48,9 @@ namespace OurWorld.Automotive
             OwnCarBay bay = OwnCarBay.Instance;
             if (bay != null && bay.Op != null)
                 Row("Job", T("Liftteki iş: ", "On the lift: ") + bay.Op.Name, $"{bay.Step}/{bay.Op.steps.Length}", true, Gold, new Act("JobResume", T("Devam et", "Continue"), Teal, () => { Close(); bay.Resume(); }, !bay.Working), new Act("JobCancel", T("Bırak", "Abandon"), Red, () => { bay.Cancel(); Say(T("İş bırakıldı, parçalar kullanıldı", "Job abandoned, the parts are gone")); }));
+            AutoBusiness shop = D.automotive.workshop;
+            Row("GoTuning", T("Modifiye, görünüm ve dyno", "Tuning, look and dyno"), T("Parça tak, ayarla, boya ve gücünü ölç", "Fit parts, set up, paint and measure the power"), true, Teal, new Act("GoTuningBtn", T("Aç", "Open"), Teal, () => { Close(); TuningPanel.Open(0); }));
+            Row("GoCustomers", T("Müşteri araçları", "Customers' cars"), shop.owned ? T($"{shop.jobs.Count} araç sırada ya da peronda · kasa {shop.cash:N0} ₺", $"{shop.jobs.Count} cars waiting or in a bay · till {shop.cash:N0} ₺") : T("Yandaki tamirhaneyi ücretsiz devral, müşteri tamir et", "Take over the workshop next door for free and repair for customers"), true, Gold, new Act("GoCustomersBtn", T("Aç", "Open"), Gold, () => { Close(); BusinessPanel.Open(false); }));
             float overall = VehicleHealth.Overall(D, R);
             Bar("Overall", T("Genel durum", "Overall"), overall, Pct(overall), Health(overall));
             for (var c = VehicleComponent.Engine; c <= VehicleComponent.Exterior; c++)
@@ -66,7 +70,7 @@ namespace OurWorld.Automotive
 
         private void Diagnosis()
         {
-            KuzeyyakaAutoServiceComplex.GetMechanicLevel(out int lv, out _, out _);
+            ServiceTools.GetMechanicLevel(out int lv, out _, out _);
             int skill = VehicleHealth.ScanSkill(lv, D.hasProObdScanner);
             Row("Scan", T("Arıza tespit cihazını bağla", "Connect the diagnostic scanner"), T($"Tespit gücü {skill}/4. Zor arızalar için tamirci seviyesi ya da profesyonel cihaz gerekir.", $"Reading power {skill}/4. Hard faults need a higher mechanic level or the pro scanner."), false, null,
                 new Act("ScanBtn", T("Tara", "Scan"), Teal, () =>

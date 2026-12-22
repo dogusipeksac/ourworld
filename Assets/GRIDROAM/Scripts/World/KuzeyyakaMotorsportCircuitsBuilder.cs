@@ -895,37 +895,20 @@ namespace OurWorld.World
             gantry.transform.SetParent(parent, false);
             gantry.transform.SetPositionAndRotation(new Vector3(linePos.x, 0.120f, linePos.z), rot);
 
-            // Checkered Start/Finish Line tiles across the asphalt
-            int checks = 12;
-            float tileW = spline.TrackWidth / checks;
-            for (int c = 0; c < checks; c++)
-            {
-                float x = -spline.HalfWidth + (c + 0.5f) * tileW;
-                BuildBoxPart(gantry.transform, $"CheckA_{c}", new Vector3(x, 0.008f, -0.32f), new Vector3(tileW * 0.98f, 0.014f, 0.58f),
-                    (c % 2 == 0) ? _kerbWhiteMat : _darkIronMat, withCollider: false);
-                BuildBoxPart(gantry.transform, $"CheckB_{c}", new Vector3(x, 0.008f,  0.32f), new Vector3(tileW * 0.98f, 0.014f, 0.58f),
-                    (c % 2 == 1) ? _kerbWhiteMat : _darkIronMat, withCollider: false);
-            }
-
             // Gantry Truss Pillars + Overhead Bridge
             float spanHalf = spline.HalfWidth + 1.85f;
-            BuildBoxPart(gantry.transform, "PillarL", new Vector3(-spanHalf, 3.1f, 0f), new Vector3(0.55f, 6.2f, 0.55f), _darkIronMat, withCollider: true);
-            BuildBoxPart(gantry.transform, "PillarR", new Vector3( spanHalf, 3.1f, 0f), new Vector3(0.55f, 6.2f, 0.55f), _darkIronMat, withCollider: true);
-            BuildBoxPart(gantry.transform, "PlinthL", new Vector3(-spanHalf, 0.35f, 0f), new Vector3(1.10f, 0.70f, 1.10f), _stonePlinthMat, withCollider: false);
-            BuildBoxPart(gantry.transform, "PlinthR", new Vector3( spanHalf, 0.35f, 0f), new Vector3(1.10f, 0.70f, 1.10f), _stonePlinthMat, withCollider: false);
-            BuildBoxPart(gantry.transform, "OverheadBeam", new Vector3(0f, 5.85f, 0f), new Vector3(spanHalf * 2f + 0.8f, 0.95f, 0.72f), _darkIronMat, withCollider: false);
-            BuildBoxPart(gantry.transform, "AccentStripe", new Vector3(0f, 6.38f, -0.38f), new Vector3(spanHalf * 2f, 0.18f, 0.10f),
-                isMoto ? _kerbTealMat : _kerbRedMat, withCollider: false);
+            WorldKit.Place("Race_Gantry", gantry.transform, Vector3.zero, Quaternion.identity, new Vector3(spanHalf / 7.85f, 1f, 1f), WorldKit.Accent(isMoto ? 5 : 0));
+            WorldKit.Solid("PillarL", gantry.transform, new Vector3(-spanHalf, 3.1f, 0f), new Vector3(0.55f, 6.2f, 0.55f));
+            WorldKit.Solid("PillarR", gantry.transform, new Vector3( spanHalf, 3.1f, 0f), new Vector3(0.55f, 6.2f, 0.55f));
 
             // 5 Live 3D F1/MotoGP Starting Light Pods facing the starting grid (-Z in gantry local space!)
             for (int i = 0; i < 5; i++)
             {
-                float lx = -2.8f + i * 1.4f;
-                BuildBoxPart(gantry.transform, $"LightHousing_{i}", new Vector3(lx, 5.05f, -0.38f), new Vector3(0.76f, 0.92f, 0.28f), _darkIronMat, withCollider: false);
+                float lx = (-2.8f + i * 1.4f) * spanHalf / 7.85f;
                 GameObject lens = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 lens.name = $"StartLightLens_{i}";
                 lens.transform.SetParent(gantry.transform, false);
-                lens.transform.localPosition = new Vector3(lx, 5.05f, -0.52f);
+                lens.transform.localPosition = new Vector3(lx, 5.05f, -0.50f);
                 lens.transform.localScale = new Vector3(0.50f, 0.50f, 0.22f);
                 Collider col = lens.GetComponent<Collider>();
                 if (col != null) Destroy(col);
@@ -948,34 +931,24 @@ namespace OurWorld.World
             float wallH = 4.8f;
 
             // Concrete pit apron + cut-stone perimeter plinth
-            BuildBoxPart(b.transform, "PitConcreteApron", new Vector3(0f, 0.035f, 2.2f), new Vector3(totalW + 6f, 0.07f, depth + 9f), _concreteMat, withCollider: true);
-            BuildBoxPart(b.transform, "RearPlinth", new Vector3(0f, 0.32f, -depth * 0.5f), new Vector3(totalW + 0.5f, 0.64f, 0.72f), _stonePlinthMat, withCollider: false);
+            WorldKit.Place("Race_Pit", b.transform, Vector3.zero, Quaternion.identity, new Vector3(totalW / 33.6f, 1f, 1f), WorldKit.Accent(name.StartsWith("Moto") ? 5 : 0));
+            WorldKit.Solid("PitConcreteApron", b.transform, new Vector3(0f, 0.035f, 2.2f), new Vector3(totalW + 6f, 0.07f, depth + 9f));
 
             // Rear weathered plaster masonry wall + side gable walls + horizontal stringcourse (kat silmesi)
-            BuildBoxPart(b.transform, "RearWall", new Vector3(0f, wallH * 0.5f, -depth * 0.5f), new Vector3(totalW, wallH, 0.48f), _plasterMat, withCollider: true);
-            BuildBoxPart(b.transform, "SideWallL", new Vector3(-totalW * 0.5f, wallH * 0.5f, 0f), new Vector3(0.48f, wallH, depth), _plasterMat, withCollider: true);
-            BuildBoxPart(b.transform, "SideWallR", new Vector3( totalW * 0.5f, wallH * 0.5f, 0f), new Vector3(0.48f, wallH, depth), _plasterMat, withCollider: true);
+            WorldKit.Solid("RearWall", b.transform, new Vector3(0f, wallH * 0.5f, -depth * 0.5f), new Vector3(totalW, wallH, 0.48f));
+            WorldKit.Solid("SideWallL", b.transform, new Vector3(-totalW * 0.5f, wallH * 0.5f, 0f), new Vector3(0.48f, wallH, depth));
+            WorldKit.Solid("SideWallR", b.transform, new Vector3( totalW * 0.5f, wallH * 0.5f, 0f), new Vector3(0.48f, wallH, depth));
 
             // Bay divider piers + stone plinths + front fascia lintel + fabric pit awnings
             for (int p = 0; p <= bays; p++)
             {
                 float px = -totalW * 0.5f + p * 11.2f;
-                BuildBoxPart(b.transform, $"Pier_{p}", new Vector3(px, 2.2f, depth * 0.5f - 0.3f), new Vector3(0.75f, 4.4f, 0.75f), _plasterMat, withCollider: true);
-                BuildBoxPart(b.transform, $"PierPlinth_{p}", new Vector3(px, 0.34f, depth * 0.5f - 0.3f), new Vector3(0.92f, 0.68f, 0.92f), _stonePlinthMat, withCollider: false);
+                WorldKit.Solid($"Pier_{p}", b.transform, new Vector3(px, 2.2f, depth * 0.5f - 0.3f), new Vector3(0.75f, 4.4f, 0.75f));
             }
-            BuildBoxPart(b.transform, "FrontFascia", new Vector3(0f, 4.45f, depth * 0.5f - 0.3f), new Vector3(totalW + 0.6f, 0.78f, 0.82f), _plasterMat, withCollider: false);
-            BuildBoxPart(b.transform, "Stringcourse", new Vector3(0f, 4.86f, 0f), new Vector3(totalW + 0.9f, 0.22f, depth + 0.9f), _stonePlinthMat, withCollider: false);
 
             // Pitched Terracotta Tile Roof (dual sloped planes + ridge cap + overhanging eaves)
-            GameObject roofL = BuildBoxPart(b.transform, "PitchedRoofSouth", new Vector3(0f, 5.48f, -depth * 0.25f), new Vector3(totalW + 1.6f, 0.24f, depth * 0.58f), _roofTileMat, withCollider: false);
-            roofL.transform.localRotation = Quaternion.Euler(-14f, 0f, 0f);
-            GameObject roofR = BuildBoxPart(b.transform, "PitchedRoofNorth", new Vector3(0f, 5.48f,  depth * 0.25f), new Vector3(totalW + 1.6f, 0.24f, depth * 0.58f), _roofTileMat, withCollider: false);
-            roofR.transform.localRotation = Quaternion.Euler(14f, 0f, 0f);
-            BuildBoxPart(b.transform, "RoofRidge", new Vector3(0f, 6.12f, 0f), new Vector3(totalW + 1.7f, 0.26f, 0.55f), _roofTileMat, withCollider: false);
 
             // Extending linen pit canopy awning over the paddock bays
-            GameObject awning = BuildBoxPart(b.transform, "PaddockCanopy", new Vector3(0f, 3.88f, depth * 0.5f + 2.1f), new Vector3(totalW - 0.6f, 0.14f, 4.4f), _fabricAwningMat, withCollider: false);
-            awning.transform.localRotation = Quaternion.Euler(7f, 0f, 0f);
         }
 
         private void BuildCoveredGrandstand(Transform parent, string name, Vector3 pos, Quaternion rot, int seatsPerRow)
@@ -985,7 +958,8 @@ namespace OurWorld.World
             gs.transform.SetPositionAndRotation(pos, rot);
 
             float width = 22f;
-            BuildBoxPart(gs.transform, "StoneBase", new Vector3(0f, 0.18f, 0.2f), new Vector3(width, 0.36f, 6.8f), _stonePlinthMat, withCollider: true);
+            WorldKit.Place("Race_Stand", gs.transform, Vector3.zero, 0f, WorldKit.Accent(name.StartsWith("Moto") ? 5 : 0));
+            WorldKit.Solid("StoneBase", gs.transform, new Vector3(0f, 0.18f, 0.2f), new Vector3(width, 0.36f, 6.8f));
 
             // 3 properly stepped timber spectator tiers with natural 0.46m seat-to-footrest drop
             ProceduralHumanoid template = PlayerModeController.Instance?.FootController?.Humanoid;
@@ -999,10 +973,9 @@ namespace OurWorld.World
                 // Footrest concrete step + timber seat plank + wooden backrest rail
                 if (tier > 0)
                 {
-                    BuildBoxPart(gs.transform, $"StepDeck_{tier}", new Vector3(0f, footFloorLocalY - 0.08f, z + 0.42f), new Vector3(width - 1.2f, 0.16f, 0.85f), _concreteMat, withCollider: true);
+                    WorldKit.Solid($"StepDeck_{tier}", gs.transform, new Vector3(0f, footFloorLocalY - 0.08f, z + 0.42f), new Vector3(width - 1.2f, 0.16f, 0.85f));
                 }
-                BuildBoxPart(gs.transform, $"TimberBench_{tier}", new Vector3(0f, seatTopY - 0.06f, z), new Vector3(width - 1.2f, 0.12f, 0.56f), _woodDeckMat, withCollider: true);
-                BuildBoxPart(gs.transform, $"BenchBack_{tier}", new Vector3(0f, seatTopY + 0.32f, z - 0.28f), new Vector3(width - 1.2f, 0.14f, 0.07f), _woodDeckMat, withCollider: false);
+                WorldKit.Solid($"TimberBench_{tier}", gs.transform, new Vector3(0f, seatTopY - 0.06f, z), new Vector3(width - 1.2f, 0.12f, 0.56f));
 
                 if (template != null && tier < 2)
                 {
@@ -1045,10 +1018,8 @@ namespace OurWorld.World
             }
 
             // Steel columns + cantilevered grandstand canopy roof
-            BuildBoxPart(gs.transform, "ColL", new Vector3(-width * 0.46f, 2.6f, -2.2f), new Vector3(0.32f, 4.5f, 0.32f), _darkIronMat, withCollider: true);
-            BuildBoxPart(gs.transform, "ColR", new Vector3( width * 0.46f, 2.6f, -2.2f), new Vector3(0.32f, 4.5f, 0.32f), _darkIronMat, withCollider: true);
-            GameObject canopy = BuildBoxPart(gs.transform, "GrandstandRoof", new Vector3(0f, 4.85f, -0.1f), new Vector3(width + 0.8f, 0.22f, 7.2f), _roofTileMat, withCollider: false);
-            canopy.transform.localRotation = Quaternion.Euler(-8f, 0f, 0f);
+            WorldKit.Solid("ColL", gs.transform, new Vector3(-width * 0.46f, 2.6f, -2.2f), new Vector3(0.32f, 4.5f, 0.32f));
+            WorldKit.Solid("ColR", gs.transform, new Vector3( width * 0.46f, 2.6f, -2.2f), new Vector3(0.32f, 4.5f, 0.32f));
         }
 
         private void BuildFloodlightTower(Transform parent, Vector3 pos, float yawToTrack)
@@ -1057,11 +1028,9 @@ namespace OurWorld.World
             t.transform.SetParent(parent, false);
             t.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yawToTrack, 0f));
 
-            BuildBoxPart(t.transform, "BasePlinth", new Vector3(0f, 0.45f, 0f), new Vector3(1.5f, 0.9f, 1.5f), _stonePlinthMat, withCollider: true);
-            BuildBoxPart(t.transform, "Mast", new Vector3(0f, 7.2f, 0f), new Vector3(0.46f, 13.5f, 0.46f), _darkIronMat, withCollider: true);
-            GameObject head = BuildBoxPart(t.transform, "LampFrame", new Vector3(0f, 14.0f, 0.35f), new Vector3(3.4f, 1.25f, 0.35f), _darkIronMat, withCollider: false);
-            head.transform.localRotation = Quaternion.Euler(24f, 0f, 0f);
-            BuildBoxPart(head.transform, "LampGlowPanel", new Vector3(0f, 0f, 0.20f), new Vector3(3.0f, 0.95f, 0.08f), _lampGlowMat, withCollider: false);
+            WorldKit.Place("Race_Flood", t.transform, Vector3.zero);
+            WorldKit.Solid("BasePlinth", t.transform, new Vector3(0f, 0.45f, 0f), new Vector3(1.5f, 0.9f, 1.5f));
+            WorldKit.Solid("Mast", t.transform, new Vector3(0f, 7.2f, 0f), new Vector3(0.46f, 13.5f, 0.46f));
         }
 
         private InteractableTrigger BuildPaddockKiosk(Transform parent, string name, Vector3 pos, string triggerId, string promptTr, string promptEn)
@@ -1070,12 +1039,9 @@ namespace OurWorld.World
             k.transform.SetParent(parent, false);
             k.transform.position = pos;
 
-            BuildBoxPart(k.transform, "Plinth", new Vector3(0f, 0.14f, 0f), new Vector3(2.4f, 0.28f, 1.6f), _stonePlinthMat, withCollider: true);
-            BuildBoxPart(k.transform, "Desk", new Vector3(0f, 0.68f, 0f), new Vector3(1.8f, 0.84f, 0.95f), _woodDeckMat, withCollider: true);
-            BuildBoxPart(k.transform, "SignPostL", new Vector3(-0.85f, 1.6f, -0.35f), new Vector3(0.10f, 2.6f, 0.10f), _darkIronMat, withCollider: false);
-            BuildBoxPart(k.transform, "SignPostR", new Vector3( 0.85f, 1.6f, -0.35f), new Vector3(0.10f, 2.6f, 0.10f), _darkIronMat, withCollider: false);
-            BuildBoxPart(k.transform, "SignBoard", new Vector3(0f, 2.62f, -0.35f), new Vector3(2.3f, 0.66f, 0.14f), _darkIronMat, withCollider: false);
-            BuildBoxPart(k.transform, "SignGlowRim", new Vector3(0f, 2.98f, -0.35f), new Vector3(2.35f, 0.10f, 0.16f), _lightGreenOnMat, withCollider: false);
+            WorldKit.Place("Race_Kiosk", k.transform, Vector3.zero, 0f, WorldKit.Accent(name.StartsWith("Moto") ? 5 : 0));
+            WorldKit.Solid("Plinth", k.transform, new Vector3(0f, 0.14f, 0f), new Vector3(2.4f, 0.28f, 1.6f));
+            WorldKit.Solid("Desk", k.transform, new Vector3(0f, 0.68f, 0f), new Vector3(1.8f, 0.84f, 0.95f));
 
             SphereCollider sc = k.AddComponent<SphereCollider>();
             sc.isTrigger = true;

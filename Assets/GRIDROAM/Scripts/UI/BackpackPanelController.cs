@@ -250,7 +250,7 @@ namespace OurWorld.UI
             GameObject strip = new GameObject("NeedsStrip", typeof(RectTransform), typeof(Image));
             strip.transform.SetParent(card.transform, false);
             SetAnchoredRect((RectTransform)strip.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(30f, -162f), new Vector2(-30f, -106f));
-            OurWorldUiKit.ApplyRounded(strip.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.085f, 0.120f, 0.185f, 0.96f));
+            OurWorldUiKit.ApplyRounded(strip.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.074f, 0.199f, 0.303f, 0.96f));
             OurWorldUiKit.AddHairlineBorder(strip.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
 
             BuildNeedGauge(strip.transform, font, "HungerGauge", 0.015f, 0.335f, new Color(0.98f, 0.66f, 0.18f), out _hungerFill, out _hungerValueText);

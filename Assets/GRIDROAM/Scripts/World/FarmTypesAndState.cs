@@ -50,35 +50,13 @@ namespace OurWorld.World
         public const int MilkSellPrice = 65;
         public const int WoolSellPrice = 75;
 
-        public const int ExtraChickenCost = 120;
-        public const int ExtraSheepCost = 200;
-        public const int ExtraCowCost = 320;
         public const int AutoSprinklerCost = 350;
         public const int FertilizerPackCost = 45;
         public const int FertilizerPackAmount = 3;
-        public const int AnimalFeedPackCost = 40;
-        public const int AnimalFeedPackAmount = 4;
         public const float HotDemandMultiplier = 1.20f;
         public const int MarketCycleMinutes = 3;
         public const int MaxFarmLevel = 10;
-        public const int MaxFarmParcels = 3;
-        public static readonly int[] ParcelCosts = { 550, 1250, 2400 };
-        public static readonly string[] ParcelNamesTr =
-        {
-            "Parsel 2 · Doğu Tarlası (+6 Tarla)",
-            "Parsel 3 · Güney Üzüm Bağı (+6 Tarla)",
-            "Parsel 4 · Kuzey Zeytinliği (+6 Tarla)"
-        };
-        public static readonly string[] ParcelNamesEn =
-        {
-            "Parcel 2 · East Field (+6 Plots)",
-            "Parcel 3 · South Vineyard (+6 Plots)",
-            "Parcel 4 · North Olive Grove (+6 Plots)"
-        };
 
-        public const int MaxExtraChickens = 5;
-        public const int MaxExtraSheep = 4;
-        public const int MaxExtraCows = 3;
 
         public static readonly FarmCropSpec[] Crops =
         {
@@ -201,9 +179,7 @@ namespace OurWorld.World
             m %= 60;
             return en ? $"{h}h {m}m" : $"{h} sa {m} dk";
         }
-        public static event Action<FarmAnimalKind> OnExtraAnimalPurchased;
         public static event Action OnAutoSprinklerUnlocked;
-        public static event Action<int> OnFarmParcelUnlocked;
 
         private static bool IsEn =>
             LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
@@ -443,38 +419,6 @@ namespace OurWorld.World
             return earned;
         }
 
-        public static bool TryBuyFarmParcel(out string feedback)
-        {
-            SaveData d = Data;
-            feedback = string.Empty;
-            if (d == null || SaveManager.Instance == null) return false;
-            int idx = Mathf.Clamp(d.unlockedFarmParcels, 0, MaxFarmParcels);
-            if (idx >= MaxFarmParcels)
-            {
-                feedback = IsEn ? "All farm parcels are already unlocked!" : "Tüm çiftlik parselleri zaten açıldı!";
-                return false;
-            }
-            if (GetFarmLevel() < 2 + idx * 2)
-            {
-                feedback = IsEn ? $"Farm level {2 + idx * 2} required." : $"Çiftlik seviyesi {2 + idx * 2} gerekli.";
-                return false;
-            }
-            int cost = ParcelCosts[idx];
-            if (!SaveManager.Instance.TrySpend(cost))
-            {
-                feedback = IsEn ? $"Need {cost} ₺ to expand your farm." : $"Yeni tarla parseli için {cost} ₺ gerekiyor.";
-                return false;
-            }
-            d.unlockedFarmParcels = idx + 1;
-            SaveManager.Instance.Save();
-            GameFeelAudio.PlayMilestoneFanfare();
-            string pName = IsEn ? ParcelNamesEn[idx] : ParcelNamesTr[idx];
-            feedback = IsEn ? $"🚜 Unlocked {pName}!" : $"🚜 {pName} açıldı!";
-            OnFarmParcelUnlocked?.Invoke(d.unlockedFarmParcels);
-            OnFarmDataChanged?.Invoke();
-            return true;
-        }
-
         public static void AddCropHarvest(FarmCropType crop, int amount = 1)
         {
             SaveData d = Data;
@@ -496,25 +440,6 @@ namespace OurWorld.World
             d.totalCropsHarvested += amount;
             AddFarmXp(10 * amount);
             NeighborhoodReputation.AddReputation(4, IsEn ? "Farm Harvest" : "Bostan Hasadı");
-            SaveManager.Instance.Save();
-            OnFarmDataChanged?.Invoke();
-        }
-
-        public static void AddAnimalProduct(FarmAnimalKind kind, int amount = 1)
-        {
-            SaveData d = Data;
-            if (d == null || amount <= 0) return;
-
-            switch (kind)
-            {
-                case FarmAnimalKind.Chicken: d.invEggs += amount; break;
-                case FarmAnimalKind.Cow: d.invMilk += amount; break;
-                case FarmAnimalKind.Sheep: d.invWool += amount; break;
-            }
-            d.totalAnimalProductsCollected += amount;
-            AddFarmXp(12 * amount);
-            NeighborhoodReputation.AddReputation(kind == FarmAnimalKind.Chicken ? 4 : 6,
-                IsEn ? "Farm Care" : "Çiftlik Üretimi");
             SaveManager.Instance.Save();
             OnFarmDataChanged?.Invoke();
         }
@@ -612,59 +537,6 @@ namespace OurWorld.World
             return earned;
         }
 
-        public static bool TryBuyExtraAnimal(FarmAnimalKind kind, out string feedback)
-        {
-            SaveData d = Data;
-            if (d == null)
-            {
-                feedback = string.Empty;
-                return false;
-            }
-
-            int cost;
-            int current;
-            int max;
-            string nameTr;
-            string nameEn;
-
-            switch (kind)
-            {
-                case FarmAnimalKind.Chicken:
-                    cost = ExtraChickenCost; current = d.extraChickens; max = MaxExtraChickens;
-                    nameTr = "Tavuk"; nameEn = "Chicken"; break;
-                case FarmAnimalKind.Sheep:
-                    cost = ExtraSheepCost; current = d.extraSheep; max = MaxExtraSheep;
-                    nameTr = "Koyun"; nameEn = "Sheep"; break;
-                default:
-                    cost = ExtraCowCost; current = d.extraCows; max = MaxExtraCows;
-                    nameTr = "İnek"; nameEn = "Cow"; break;
-            }
-
-            if (current >= max)
-            {
-                feedback = IsEn ? $"Maximum {nameEn} capacity reached!" : $"{nameTr} kapasitesi maksimuma ulaştı!";
-                return false;
-            }
-
-            if (d.money < cost)
-            {
-                feedback = IsEn ? $"Need {cost} ₺ to buy a {nameEn}." : $"{nameTr} almak için {cost} ₺ gerekiyor.";
-                return false;
-            }
-
-            SaveManager.Instance.TrySpend(cost);
-            if (kind == FarmAnimalKind.Chicken) d.extraChickens++;
-            else if (kind == FarmAnimalKind.Sheep) d.extraSheep++;
-            else d.extraCows++;
-            SaveManager.Instance.Save();
-
-            GameFeelAudio.PlayCoinChime();
-            feedback = IsEn ? $"New {nameEn} joined your farm!" : $"Çiftliğine yeni bir {nameTr} katıldı!";
-            OnExtraAnimalPurchased?.Invoke(kind);
-            OnFarmDataChanged?.Invoke();
-            return true;
-        }
-
         public static bool TryBuyAutoSprinkler(out string feedback)
         {
             SaveData d = Data;
@@ -721,26 +593,5 @@ namespace OurWorld.World
             return true;
         }
 
-        public static bool TryBuyAnimalFeedPack(out string feedback)
-        {
-            SaveData d = Data;
-            feedback = string.Empty;
-            if (d == null || SaveManager.Instance == null) return false;
-            if (!SaveManager.Instance.TrySpend(AnimalFeedPackCost))
-            {
-                feedback = IsEn
-                    ? $"Need {AnimalFeedPackCost} ₺ for Animal Feed (x{AnimalFeedPackAmount})."
-                    : $"Hayvan Yemi (x{AnimalFeedPackAmount}) için {AnimalFeedPackCost} ₺ gerekiyor.";
-                return false;
-            }
-            d.invAnimalFeed += AnimalFeedPackAmount;
-            SaveManager.Instance.Save();
-            GameFeelAudio.PlayCoinChime();
-            feedback = IsEn
-                ? $"+{AnimalFeedPackAmount} Animal Feed! Feed livestock daily."
-                : $"+{AnimalFeedPackAmount} Hayvan Yemi alındı! Hayvanları günlük besle.";
-            OnFarmDataChanged?.Invoke();
-            return true;
-        }
     }
 }

@@ -974,8 +974,8 @@ namespace OurWorld.World
         }
 
         private static void SayGarageFull(bool en) => PlayerModeController.Instance?.RaiseStatusMessage(en
-            ? "Your garage is full. Buy another space or sell a car in the garage menu (No:73)."
-            : "Garajın dolu. No:73 garaj menüsünden yeni yer al ya da bir araç sat.");
+            ? "Your garage is full. Buy another space or sell a car in the garage menu at the Auto Service."
+            : "Garajın dolu. Oto Servis'teki garaj menüsünden yeni yer al ya da bir araç sat.");
 
         private void BuyCurrentTestDriveCar()
         {

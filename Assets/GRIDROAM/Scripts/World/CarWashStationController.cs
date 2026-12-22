@@ -262,17 +262,13 @@ namespace OurWorld.World
         private void BuildCarWashStation()
         {
             Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Simple Lit") ?? Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            Material padMat = MakeMat(lit, "MAT_WashPad", new Color(0.38f, 0.42f, 0.46f), 0.38f);
-            Material grateMat = MakeMat(lit, "MAT_WashGrate", new Color(0.16f, 0.22f, 0.26f), 0.45f);
-            Material tealMat = MakeMat(lit, "MAT_WashTeal", new Color(0.10f, 0.66f, 0.64f), 0.30f);
 
             Transform root = new GameObject("Aydos_CarWashStation").transform;
             root.SetParent(transform, false);
             root.SetPositionAndRotation(StationWorldPos, Quaternion.Euler(0f, 180f, 0f));
 
             // Concrete driveway apron connecting smoothly to Lake Boulevard (z = 0)!
-            CreateBox("WashApron", root, new Vector3(0f, 0.025f, -2.6f), new Vector3(7.6f, 0.05f, 12.6f), padMat, collider: false);
-            CreateBox("DrainGrate", root, new Vector3(0f, 0.055f, 0f), new Vector3(3.4f, 0.01f, 5.2f), grateMat, collider: false);
+            WorldKit.Place("Wash_Apron", root, new Vector3(0f, 0f, -2.6f));
 
             // Real Blender OW_CarWashGantry with 3 animated spinning brush rollers!
             GameObject gantry = OurWorldModelLibrary.InstantiateModel("OW_CarWashGantry", root, Vector3.zero, Quaternion.identity);
@@ -303,7 +299,8 @@ namespace OurWorld.World
             tm.color = new Color(0.05f, 0.14f, 0.20f);
 
             // Side pay kiosk & interactable trigger (works BOTH driving inside bay & walking up!)
-            CreateBox("PayKiosk", root, new Vector3(-3.3f, 0.72f, -3.2f), new Vector3(0.55f, 1.44f, 0.55f), tealMat, collider: true);
+            WorldKit.Place("Prop_PayKiosk", root, new Vector3(-3.3f, 0f, -3.2f), 180f);
+            WorldKit.Solid("PayKiosk", root, new Vector3(-3.3f, 0.72f, -3.2f), new Vector3(0.6f, 1.44f, 0.6f));
 
             InteractableTrigger trig = root.gameObject.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.CarWashStation, "aydos_car_wash_station", "ui.btn.talk", 5.6f);

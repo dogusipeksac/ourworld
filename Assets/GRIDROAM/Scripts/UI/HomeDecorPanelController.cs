@@ -27,8 +27,8 @@ namespace OurWorld.UI
         private readonly Text[] _cardDescs = new Text[6];
         private readonly Text[] _cardPriceLabels = new Text[6];
 
-        private static readonly Color BgDark = new Color(0.055f, 0.082f, 0.134f, 0.96f);
-        private static readonly Color CardBg = new Color(0.105f, 0.148f, 0.228f, 0.96f);
+        private static readonly Color BgDark = new Color(0.056f, 0.159f, 0.248f, 0.96f);
+        private static readonly Color CardBg = new Color(0.089f, 0.233f, 0.350f, 0.96f);
         private static readonly Color CardOwned = new Color(0.095f, 0.34f, 0.32f, 0.98f);
         private static readonly Color AccentTeal = new Color(0.14f, 0.74f, 0.66f, 1f);
         private static readonly Color AccentGold = new Color(0.98f, 0.78f, 0.28f, 1f);
@@ -139,7 +139,7 @@ namespace OurWorld.UI
             Button closeBtn = OurWorldUiKit.CreateCircularIconButton(
                 "BtnClose", card.transform, OurWorldUiKit.IconClose,
                 diameter: 46f, iconSize: 18f,
-                bgColor: new Color(0.14f, 0.19f, 0.27f, 0.94f),
+                bgColor: new Color(0.104f, 0.266f, 0.396f, 0.94f),
                 iconColor: OurWorldUiKit.TextSecondary,
                 borderColor: OurWorldUiKit.BorderSubtle,
                 onClick: Close);

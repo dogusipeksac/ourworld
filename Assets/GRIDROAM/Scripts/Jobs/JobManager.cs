@@ -1109,7 +1109,7 @@ namespace OurWorld.Jobs
                         _lastTaxiWarningTime = Time.time;
                         bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
                         if (dmg != null && dmg.IsStalled)
-                            NotifyToast(isEn ? "Vehicle stalled — repair at No:73 Auto Garage or ATM, or switch cars!" : "Araç ağır hasarlı — No:73 Oto Tamir'de veya ATM'den onar ya da başka bir araca bin!");
+                            NotifyToast(isEn ? "Vehicle stalled — repair at the Auto Service or ATM, or switch cars!" : "Araç ağır hasarlı — Oto Servis'te veya ATM'den onar ya da başka bir araca bin!");
                         else if (car.Fuel <= 0.01f)
                             NotifyToast(isEn ? "Out of fuel — refuel at a gas pump or switch cars!" : "Yakıt bitti — Seyyid Kutup benzin pompasından yakıt al ya da başka bir araca bin!");
                         else

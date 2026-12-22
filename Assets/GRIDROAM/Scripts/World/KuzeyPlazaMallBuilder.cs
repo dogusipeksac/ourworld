@@ -238,7 +238,7 @@ namespace OurWorld.World
             _facadeStone    = MakeMat(lit, "AVM_Stone",        new Color(0.84f, 0.81f, 0.75f), 0.28f);
             BindMallPbr(_facadeStone, "hamidiye_concrete_slab_albedo", "hamidiye_concrete_slab_normal", new Vector2(6f, 3f), 0.58f);
             _darkFrame      = MakeMat(lit, "AVM_DarkFrame",    new Color(0.13f, 0.14f, 0.16f), 0.62f, 0.58f);
-            BindMallPbr(_darkFrame, null, "metal_brushed_normal", new Vector2(3f, 6f), 0.45f);
+            BindMallPbr(_darkFrame, null, "metal_brushed_normal", new Vector2(3f, 6f), 0.08f);
             _storeWallLight = MakeMat(lit, "AVM_StoreWall",    new Color(0.90f, 0.88f, 0.84f), 0.20f);
             BindMallPbr(_storeWallLight, "facade_plaster_weathered_albedo", "ph_plaster_normal", new Vector2(4f, 2f), 0.32f);
             _cinemaDarkWall = MakeMat(lit, "AVM_CinemaWall",   new Color(0.09f, 0.09f, 0.12f), 0.14f);
@@ -523,19 +523,11 @@ namespace OurWorld.World
             Transform cabin = new GameObject("ElevatorCabin").transform;
             cabin.SetParent(elevRoot, false);
             cabin.localPosition = Vector3.zero;
-            Box("CabinFloor",       cabin, new Vector3(0f, 0.08f, 0f), new Vector3(2.48f, 0.16f, 2.30f), _marbleFloor, col: true, shadows: false);
-            Box("CabinFloorRim",    cabin, new Vector3(0f, 0.09f, 0f), new Vector3(2.54f, 0.14f, 2.36f), _goldAccent, col: false, shadows: false);
-            Box("CabinRoof",        cabin, new Vector3(0f, 2.72f, 0f), new Vector3(2.48f, 0.16f, 2.30f), _darkFrame, col: false, shadows: false);
-            Box("CabinGlow",        cabin, new Vector3(0f, 2.60f, 0f), new Vector3(2.0f, 0.06f, 1.8f), _ceilingGlow, col: false, shadows: false);
+            WorldKit.Solid("CabinFloor", cabin, new Vector3(0f, 0.08f, 0f), new Vector3(2.48f, 0.16f, 2.30f));
+            Kit("Mall_Cabin", cabin, Vector3.zero);
             Box("CabinGlassS",      cabin, new Vector3(0f, 1.40f, -1.12f), new Vector3(2.42f, 2.48f, 0.08f), _glassRailing, col: false, shadows: false);
             Box("CabinGlassW",      cabin, new Vector3(-1.20f, 1.40f, 0f), new Vector3(0.08f, 2.48f, 2.24f), _glassRailing, col: false, shadows: false);
             Box("CabinGlassE",      cabin, new Vector3( 1.20f, 1.40f, 0f), new Vector3(0.08f, 2.48f, 2.24f), _glassRailing, col: false, shadows: false);
-            // Luxury brushed-brass interior handrails & illuminated floor button console inside cabin
-            Box("CabinRailS",       cabin, new Vector3(0f, 0.96f, -1.04f), new Vector3(2.24f, 0.06f, 0.06f), _goldAccent, col: false, shadows: false);
-            Box("CabinRailW",       cabin, new Vector3(-1.12f, 0.96f, 0f), new Vector3(0.06f, 0.06f, 2.04f), _goldAccent, col: false, shadows: false);
-            Box("CabinRailE",       cabin, new Vector3( 1.12f, 0.96f, 0f), new Vector3(0.06f, 0.06f, 2.04f), _goldAccent, col: false, shadows: false);
-            Box("CabinConsole",     cabin, new Vector3(1.13f, 1.28f, 0.72f), new Vector3(0.07f, 0.72f, 0.28f), _darkFrame, col: false, shadows: false);
-            Box("CabinConsoleLed",  cabin, new Vector3(1.09f, 1.42f, 0.72f), new Vector3(0.03f, 0.16f, 0.20f), _neonTeal, col: false, shadows: false);
 
             _elevator = elevRoot.gameObject.AddComponent<MallElevatorController>();
             _elevator.CabinTransform = cabin;
@@ -547,7 +539,7 @@ namespace OurWorld.World
                 float fy = f * FloorH;
                 string fTag = f < 0 ? "B1" : f.ToString();
                 GameObject panel = Box($"ElevCallPanel_F{fTag}", interior, new Vector3(1.85f, fy + 1.25f, 6.25f), new Vector3(0.36f, 0.62f, 0.16f), _darkFrame, col: false, shadows: false);
-                Box($"ElevCallBtnGlow_F{fTag}", panel.transform, new Vector3(0f, 0.05f, 0.09f), new Vector3(0.18f, 0.24f, 0.04f), _neonTeal, col: false, shadows: false);
+                WorldKit.Dress(panel, "Mall_CallPanel", 1.25f);
 
                 InteractableTrigger trig = panel.AddComponent<InteractableTrigger>();
                 trig.Configure(InteractableKind.InspectObject, $"mall_elevator_{f}", "ui.btn.interact", 3.0f);
@@ -571,14 +563,12 @@ namespace OurWorld.World
             esc.localPosition = mid;
             esc.localRotation = rot;
 
-            Box("RampDeck", esc, new Vector3(0f, -0.14f, 0f), new Vector3(2.15f, 0.28f, len + 0.55f), _darkFrame, col: true, shadows: false);
-            GameObject strip = Box("MovingStrip", esc, new Vector3(0f, 0.02f, 0f), new Vector3(1.55f, 0.04f, len - 0.6f), _neonTeal, col: false, shadows: false);
-            _escalatorStrips.Add(strip.transform);
+            WorldKit.Solid("RampDeck", esc, new Vector3(0f, -0.14f, 0f), new Vector3(2.15f, 0.28f, len + 0.55f));
+            Kit("Mall_Escalator", esc, Vector3.zero, 0f, null, new Vector3(1f, 1f, len / 13.04f));
 
             foreach (float side in new[] { -1.04f, 1.04f })
             {
                 Box($"GlassSide_{side}", esc, new Vector3(side, 0.54f, 0f), new Vector3(0.08f, 1.05f, len), _glassRailing, col: true, shadows: false);
-                Box($"Handrail_{side}",  esc, new Vector3(side, 1.08f, 0f), new Vector3(0.14f, 0.08f, len + 0.25f), _darkFrame, col: false, shadows: false);
             }
 
             GameObject zoneGo = new GameObject("EscalatorTrigger");
@@ -634,7 +624,12 @@ namespace OurWorld.World
             Material wallMat = darkInterior ? _cinemaDarkWall : _storeWallLight;
 
             // Interior flooring inlay (slightly raised 0.03m over marble slab)
-            Box("FloorInlay", store, new Vector3(0f, 0.03f, 0f), new Vector3(width - 0.12f, 0.04f, depth - 0.12f), interiorFloorMat, col: false, shadows: false);
+            if (interiorFloorMat == _woodWarm) Kit("Mall_FloorOak", store, Vector3.zero, 0f, null, new Vector3(width / 11f, 1f, depth / 6.4f));
+            else Box("FloorInlay", store, new Vector3(0f, 0.03f, 0f), new Vector3(width - 0.12f, 0.04f, depth - 0.12f), interiorFloorMat, col: false, shadows: false);
+
+            // The south and east facades are closed behind the shops, so these rooms get a wall of their own.
+            if (!darkInterior && (Mathf.Approximately(facingYaw, 0f) || Mathf.Approximately(facingYaw, -90f)))
+                Kit("Mall_BackWall", store, new Vector3(0f, 0f, -hd + 0.08f), 0f, brandMat, new Vector3(width / 11f, 1f, 1f));
 
             // Side partition walls (solid so each shop is its own real room!)
             Box("SideWall_L", store, new Vector3(-hw, h * 0.5f, 0f), new Vector3(0.16f, h, depth), wallMat, col: true, shadows: false);
@@ -647,13 +642,11 @@ namespace OurWorld.World
                 float winCx = doorHalf + winW * 0.5f;
                 Box("FrontGlass_L", store, new Vector3(-winCx, 1.55f, hd), new Vector3(winW, 3.1f, 0.10f), _glassRailing, col: true, shadows: false);
                 Box("FrontGlass_R", store, new Vector3( winCx, 1.55f, hd), new Vector3(winW, 3.1f, 0.10f), _glassRailing, col: true, shadows: false);
-                Box("FrontBase_L",  store, new Vector3(-winCx, 0.14f, hd), new Vector3(winW, 0.28f, 0.16f), _darkFrame, col: false, shadows: false);
-                Box("FrontBase_R",  store, new Vector3( winCx, 0.14f, hd), new Vector3(winW, 0.28f, 0.16f), _darkFrame, col: false, shadows: false);
             }
 
             // Illuminated Brand Fascia Sign above storefront (+Z facing corridor!)
-            Box("StoreFascia",   store, new Vector3(0f, 3.68f, hd + 0.08f), new Vector3(width + 0.1f, 1.05f, 0.24f), brandMat, col: false, shadows: false);
-            Box("StoreTrimLine", store, new Vector3(0f, 3.14f, hd + 0.14f), new Vector3(width + 0.1f, 0.09f, 0.10f), _neonAmber, col: false, shadows: false);
+            string front = width > 15f ? "Mall_Front196" : width > 10f ? "Mall_Front110" : width > 8.6f ? "Mall_Front90" : "Mall_Front82";
+            Kit(front, store, new Vector3(0f, 0f, hd), 0f, brandMat);
             CreateSignText(signText, store, new Vector3(0f, 3.68f, hd + 0.24f), Quaternion.Euler(0f, 180f, 0f), width >= 9f ? 0.072f : 0.058f, Color.white);
 
             // Warm interior ceiling LED panel
@@ -680,9 +673,7 @@ namespace OurWorld.World
                 float counterZ = counterAtBack ? (-hd + 1.55f) : (hd - 1.35f);
                 float counterW = Mathf.Clamp(width * 0.44f, 2.4f, 4.4f);
                 GameObject counter = Box("ServiceCounter", store, new Vector3(0f, 0.54f, counterZ), new Vector3(counterW, 1.08f, 0.92f), brandMat, col: true, shadows: false);
-                Box("CounterTop",  counter.transform, new Vector3(0f, 0.57f, 0f), new Vector3(counterW + 0.14f, 0.08f, 1.08f), _marbleFloor, col: false, shadows: false);
-                Box("PosMonitor",  counter.transform, new Vector3(counterW * 0.25f, 0.80f, 0.08f), new Vector3(0.42f, 0.34f, 0.08f), _darkFrame, col: false, shadows: false);
-                Box("PosScreen",   counter.transform, new Vector3(counterW * 0.25f, 0.80f, 0.13f), new Vector3(0.36f, 0.26f, 0.03f), _neonTeal, col: false, shadows: false);
+                Skin(counter, "Mall_Counter", 0f, brandMat, new Vector3(counterW / 4.4f, 1.081f, 1f)); // worktop at 1.20 m, where the goods stand
 
                 if (isPhysicalCheckoutStore)
                 {
@@ -828,10 +819,9 @@ namespace OurWorld.World
             bench.localPosition = localPos;
             bench.localRotation = Quaternion.Euler(0f, yaw, 0f);
 
-            Box("SeatPlank", bench, new Vector3(0f, 0.45f, 0f), new Vector3(2.2f, 0.12f, 0.65f), _woodWarm, col: true, shadows: false);
-            Box("BackRest",  bench, new Vector3(0f, 0.82f, -0.28f), new Vector3(2.2f, 0.56f, 0.10f), _woodWarm, col: true, shadows: false);
-            Box("LegL",      bench, new Vector3(-0.92f, 0.22f, 0f), new Vector3(0.12f, 0.44f, 0.56f), _darkFrame, col: false, shadows: false);
-            Box("LegR",      bench, new Vector3( 0.92f, 0.22f, 0f), new Vector3(0.12f, 0.44f, 0.56f), _darkFrame, col: false, shadows: false);
+            WorldKit.Solid("SeatPlank", bench, new Vector3(0f, 0.45f, 0f), new Vector3(2.2f, 0.12f, 0.65f));
+            WorldKit.Solid("BackRest", bench, new Vector3(0f, 0.82f, -0.28f), new Vector3(2.2f, 0.56f, 0.10f));
+            Kit("Mall_Bench", bench, Vector3.zero);
 
             GameObject sp = new GameObject("SitPoint");
             sp.transform.SetParent(bench, false);
@@ -849,18 +839,13 @@ namespace OurWorld.World
             set.SetParent(parent, false);
             set.localPosition = localPos;
 
-            GameObject tableTop = Box("TableTop", set, new Vector3(0f, 0.78f, 0f), new Vector3(1.38f, 0.08f, 1.38f), _woodWarm, col: true, shadows: false);
-            Box("TableBrassRim", set, new Vector3(0f, 0.78f, 0f), new Vector3(1.42f, 0.04f, 1.42f), _goldAccent, col: false, shadows: false);
-            Cylinder("TableLeg", set, new Vector3(0f, 0.39f, 0f), new Vector3(0.16f, 0.39f, 0.16f), _darkFrame, col: true, shadows: false);
-            Cylinder("TableBase", set, new Vector3(0f, 0.03f, 0f), new Vector3(0.56f, 0.03f, 0.56f), _darkFrame, col: false, shadows: false);
+            GameObject tableTop = Bare(Box("TableTop", set, new Vector3(0f, 0.78f, 0f), new Vector3(1.38f, 0.08f, 1.38f), _woodWarm, col: true, shadows: false));
+            WorldKit.Solid("TableLeg", set, new Vector3(0f, 0.39f, 0f), new Vector3(0.16f, 0.78f, 0.16f));
+            Kit("Mall_Table", set, Vector3.zero);
 
             Material cm = chairMat ?? _tealAccent;
-            // Opposite companion chair (visual balance so tables look like real 2-seat mall dining sets)
-            GameObject oppChair = new GameObject("DiningChair_Opp");
-            oppChair.transform.SetParent(set, false);
-            oppChair.transform.localPosition = new Vector3(0f, 0f, -1.04f);
-            Box("OppSeat", oppChair.transform, new Vector3(0f, 0.45f, 0f), new Vector3(0.52f, 0.06f, 0.50f), cm, col: false, shadows: false);
-            Box("OppBack", oppChair.transform, new Vector3(0f, 0.72f, -0.22f), new Vector3(0.50f, 0.46f, 0.07f), cm, col: false, shadows: false);
+            WorldKit.Solid("OppSeat", set, new Vector3(0f, 0.45f, -1.04f), new Vector3(0.52f, 0.90f, 0.50f));
+            Kit("Mall_Chair", set, new Vector3(0f, 0f, -1.04f), 0f, cm);
 
             // Unscaled ChairRoot pivot (prevents squashing ChairBack & SitPoint under a flat Cube scale!)
             GameObject chairRoot = new GameObject("DiningChair");
@@ -868,12 +853,9 @@ namespace OurWorld.World
             chairRoot.transform.localPosition = new Vector3(0f, 0f, 1.08f);
             chairRoot.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
-            Box("ChairSeat", chairRoot.transform, new Vector3(0f, 0.45f, 0f), new Vector3(0.54f, 0.06f, 0.52f), cm, col: true, shadows: false);
-            Box("ChairBack", chairRoot.transform, new Vector3(0f, 0.72f, -0.23f), new Vector3(0.52f, 0.48f, 0.07f), cm, col: true, shadows: false);
-            Box("LegFL", chairRoot.transform, new Vector3(-0.21f, 0.22f,  0.20f), new Vector3(0.05f, 0.44f, 0.05f), _darkFrame, col: false, shadows: false);
-            Box("LegFR", chairRoot.transform, new Vector3( 0.21f, 0.22f,  0.20f), new Vector3(0.05f, 0.44f, 0.05f), _darkFrame, col: false, shadows: false);
-            Box("LegBL", chairRoot.transform, new Vector3(-0.21f, 0.22f, -0.20f), new Vector3(0.05f, 0.44f, 0.05f), _darkFrame, col: false, shadows: false);
-            Box("LegBR", chairRoot.transform, new Vector3( 0.21f, 0.22f, -0.20f), new Vector3(0.05f, 0.44f, 0.05f), _darkFrame, col: false, shadows: false);
+            WorldKit.Solid("ChairSeat", chairRoot.transform, new Vector3(0f, 0.45f, 0f), new Vector3(0.54f, 0.06f, 0.52f));
+            WorldKit.Solid("ChairBack", chairRoot.transform, new Vector3(0f, 0.72f, -0.23f), new Vector3(0.52f, 0.48f, 0.07f));
+            Kit("Mall_Chair", chairRoot.transform, Vector3.zero, 0f, cm);
 
             GameObject sp = new GameObject("SitPoint");
             sp.transform.SetParent(chairRoot.transform, false);
@@ -897,8 +879,9 @@ namespace OurWorld.World
             seat.localPosition = localPos;
             seat.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
-            Box("Cushion", seat, new Vector3(0f, 0.42f, 0f), new Vector3(0.90f, 0.22f, 0.74f), _cinemaRed, col: true, shadows: false);
-            Box("Back",    seat, new Vector3(0f, 0.88f, -0.32f), new Vector3(0.90f, 0.82f, 0.18f), _cinemaRed, col: true, shadows: false);
+            WorldKit.Solid("Cushion", seat, new Vector3(0f, 0.42f, 0f), new Vector3(0.90f, 0.22f, 0.74f));
+            WorldKit.Solid("Back", seat, new Vector3(0f, 0.88f, -0.32f), new Vector3(0.90f, 0.82f, 0.18f));
+            Kit("Mall_CinemaSeat", seat, Vector3.zero);
 
             GameObject sp = new GameObject("SitPoint");
             sp.transform.SetParent(seat, false);
@@ -908,6 +891,29 @@ namespace OurWorld.World
             InteractableTrigger trig = seat.gameObject.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.Seat, $"seat_{name}", "ui.btn.sit", 2.2f);
             seat.gameObject.AddComponent<SeatInteractable>().Configure(sp.transform, trig);
+        }
+
+        /// <summary>Places a kit model without a cast shadow; the brand material gives its colour to the painted parts.</summary>
+        private static GameObject Kit(string model, Transform parent, Vector3 localPos, float yaw = 0f, Material brand = null, Vector3? scale = null)
+        {
+            uint tint = brand != null ? WorldKit.Tint((Color32)(brand.HasProperty("_BaseColor") ? brand.GetColor("_BaseColor") : brand.color)) : 0u;
+            return WorldKit.Place(model, parent, localPos, Quaternion.Euler(0f, yaw, 0f), scale, tint, shadows: false);
+        }
+
+        /// <summary>Keeps collider, trigger and scripts of a primitive but not its look.</summary>
+        private static GameObject Bare(GameObject go)
+        {
+            if (go.TryGetComponent(out MeshRenderer r)) DestroyImmediate(r);
+            if (go.TryGetComponent(out MeshFilter f)) DestroyImmediate(f);
+            return go;
+        }
+
+        /// <summary>Shows a kit model in place of a box; the model stands on the bottom of the box.</summary>
+        private static GameObject Skin(GameObject box, string model, float yaw = 0f, Material brand = null, Vector3? scale = null)
+        {
+            Transform t = box.transform;
+            Kit(model, t.parent, t.localPosition - Vector3.up * (t.localScale.y * 0.5f), t.localEulerAngles.y + yaw, brand, scale);
+            return Bare(box);
         }
 
         private GameObject Box(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat, bool col = true, bool shadows = true)
@@ -1193,14 +1199,8 @@ namespace OurWorld.World
             {
                 foreach (float cz in new[] { -6.35f, 6.35f })
                 {
-                    Cylinder($"AtriumColShaft_{cx}_{cz}", archRoot, new Vector3(cx, totalColH * 0.5f, cz), new Vector3(0.56f, totalColH * 0.5f, 0.56f), _darkFrame, col: true, shadows: false);
-                    for (int f = 0; f < 4; f++)
-                    {
-                        float fy = f * FloorH;
-                        Box($"AtriumColPlinth_F{f}_{cx}_{cz}", archRoot, new Vector3(cx, fy + 0.36f, cz), new Vector3(0.76f, 0.72f, 0.76f), _facadeStone, col: false, shadows: false);
-                        Cylinder($"AtriumColBrassRing_F{f}_{cx}_{cz}", archRoot, new Vector3(cx, fy + 0.76f, cz), new Vector3(0.68f, 0.06f, 0.68f), _goldAccent, col: false, shadows: false);
-                        Cylinder($"AtriumColCapital_F{f}_{cx}_{cz}", archRoot, new Vector3(cx, fy + FloorH - 0.32f, cz), new Vector3(0.70f, 0.10f, 0.70f), _goldAccent, col: false, shadows: false);
-                    }
+                    Bare(Cylinder($"AtriumColShaft_{cx}_{cz}", archRoot, new Vector3(cx, totalColH * 0.5f, cz), new Vector3(0.56f, totalColH * 0.5f, 0.56f), _darkFrame, col: true, shadows: false));
+                    for (int f = 0; f < 4; f++) Kit("Mall_Column", archRoot, new Vector3(cx, f * FloorH, cz));
                 }
             }
 
@@ -1215,41 +1215,7 @@ namespace OurWorld.World
             }
 
             Vector3 chandCenter = new Vector3(0f, 0f, -1.2f);
-            // Central suspension cable from skylight down to lowest chandelier halo
-            Cylinder("ChandelierMainCable", archRoot, new Vector3(chandCenter.x, 17.5f, chandCenter.z), new Vector3(0.05f, 4.9f, 0.05f), _darkFrame, col: false, shadows: false);
-            Cylinder("ChandelierTopCanopy", archRoot, new Vector3(chandCenter.x, skyY - 0.45f, chandCenter.z), new Vector3(1.1f, 0.12f, 1.1f), _goldAccent, col: false, shadows: false);
-
-            float[] ringHeights = { 16.8f, 14.8f, 12.9f };
-            float[] ringRadii   = { 2.45f, 1.75f, 1.10f };
-            int[]   ringSegs    = { 12,    10,    8     };
-            for (int r = 0; r < ringHeights.Length; r++)
-            {
-                float ry = ringHeights[r];
-                float rad = ringRadii[r];
-                int segs = ringSegs[r];
-                float segLen = 2f * Mathf.PI * rad / segs + 0.06f;
-
-                for (int s = 0; s < segs; s++)
-                {
-                    float ang = (s / (float)segs) * Mathf.PI * 2f;
-                    float px = chandCenter.x + Mathf.Cos(ang) * rad;
-                    float pz = chandCenter.z + Mathf.Sin(ang) * rad;
-
-                    GameObject arc = Box($"ChandRing_{r}_{s}", archRoot, new Vector3(px, ry, pz), new Vector3(0.10f, 0.14f, segLen), _goldAccent, col: false, shadows: false);
-                    arc.transform.localRotation = Quaternion.Euler(0f, -ang * Mathf.Rad2Deg, 0f);
-
-                    // Alternating warm crystal light drops & slender suspension wires
-                    if (s % 2 == 0)
-                    {
-                        Cylinder($"ChandCrystal_{r}_{s}", archRoot, new Vector3(px, ry - 0.36f, pz), new Vector3(0.09f, 0.30f, 0.09f), _ceilingGlow, col: false, shadows: false);
-                    }
-                    if (s % (segs / 4 == 0 ? 1 : segs / 4) == 0)
-                    {
-                        float wireH = (skyY - 0.45f - ry) * 0.5f;
-                        Cylinder($"ChandWire_{r}_{s}", archRoot, new Vector3(px, ry + wireH, pz), new Vector3(0.025f, wireH, 0.025f), _darkFrame, col: false, shadows: false);
-                    }
-                }
-            }
+            Kit("Mall_Chandelier", archRoot, new Vector3(chandCenter.x, skyY - 9.7f, chandCenter.z));
 
             // 4. Concourse ceiling architectural timber baffles & recessed linear LED light troughs (Floors 0-3)
             for (int f = 0; f < 4; f++)
@@ -1286,21 +1252,15 @@ namespace OurWorld.World
                 island.localPosition = p;
 
                 // Travertine stone planter with brushed-brass inlay band
-                Box("PlanterBase",  island, new Vector3(0f, 0.34f, 0f), new Vector3(1.45f, 0.68f, 1.45f), _facadeStone, col: true, shadows: false);
-                Box("PlanterBrass", island, new Vector3(0f, 0.62f, 0f), new Vector3(1.50f, 0.07f, 1.50f), _goldAccent, col: false, shadows: false);
-                Box("PlanterSoil",  island, new Vector3(0f, 0.67f, 0f), new Vector3(1.22f, 0.06f, 1.22f), _woodDark, col: false, shadows: false);
+                WorldKit.Solid("PlanterBase", island, new Vector3(0f, 0.34f, 0f), new Vector3(1.45f, 0.68f, 1.45f));
+                Kit("Mall_Planter", island, Vector3.zero, i * 90f);
 
                 // Sculpted indoor ficus / olive tree
-                Cylinder("FicusTrunk", island, new Vector3(0f, 1.38f, 0f), new Vector3(0.14f, 0.72f, 0.14f), _woodDark, col: false, shadows: false);
-                Sphere("FicusCanopyC", island, new Vector3( 0.00f, 2.28f,  0.00f), new Vector3(1.25f, 1.05f, 1.25f), _foliageMat, shadows: false);
-                Sphere("FicusCanopyL", island, new Vector3(-0.36f, 2.02f,  0.24f), new Vector3(0.82f, 0.74f, 0.82f), _foliageMat, shadows: false);
-                Sphere("FicusCanopyR", island, new Vector3( 0.34f, 2.08f, -0.22f), new Vector3(0.86f, 0.76f, 0.86f), _foliageMat, shadows: false);
 
                 // Oak-slat & brass lounge bench tucked next to the planter (facing inward toward atrium)
                 float benchZ = p.z < 0f ? 1.28f : -1.28f;
-                Box("BenchSeat",  island, new Vector3(0f, 0.44f, benchZ), new Vector3(1.75f, 0.10f, 0.56f), _woodWarm, col: true, shadows: false);
-                Box("BenchLegL",  island, new Vector3(-0.72f, 0.21f, benchZ), new Vector3(0.10f, 0.42f, 0.48f), _goldAccent, col: false, shadows: false);
-                Box("BenchLegR",  island, new Vector3( 0.72f, 0.21f, benchZ), new Vector3(0.10f, 0.42f, 0.48f), _goldAccent, col: false, shadows: false);
+                WorldKit.Solid("BenchSeat", island, new Vector3(0f, 0.24f, benchZ), new Vector3(1.75f, 0.48f, 0.56f));
+                Kit("Mall_Bench", island, new Vector3(0f, 0f, benchZ), p.z < 0f ? 0f : 180f, null, new Vector3(0.80f, 0.95f, 0.95f));
             }
         }
 

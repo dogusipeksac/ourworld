@@ -45,7 +45,7 @@ namespace OurWorld.UI
         private readonly Text[] _gearBtnLabels = new Text[4];
         private Text _iapNeonCleatsTxt;
 
-        private static readonly Color CardBg      = new Color(0.085f, 0.140f, 0.215f, 0.96f);
+        private static readonly Color CardBg      = new Color(0.085f, 0.223f, 0.336f, 0.96f);
         private static readonly Color AccentGreen = new Color(0.18f,  0.80f,  0.48f,  1f);
         private static readonly Color AccentGold  = new Color(0.98f,  0.78f,  0.28f,  1f);
         private static readonly Color TextLight   = new Color(0.96f,  0.98f,  1f,     1f);
@@ -237,7 +237,7 @@ namespace OurWorld.UI
                 int row = i / 2; int col = i % 2;
                 Button b = CreateButton($"TrainStat_{i}", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
                     new Vector2(col * (cardW + 24f), -row * (cardH + 24f)), new Vector2(cardW, cardH),
-                    new Color(0.10f, 0.22f, 0.28f, 0.96f), string.Empty, 20, TextLight, out _statBtnLabels[i], pivotTopLeft: true);
+                    new Color(0.108f, 0.274f, 0.407f, 0.96f), string.Empty, 20, TextLight, out _statBtnLabels[i], pivotTopLeft: true);
                 b.onClick.AddListener(() =>
                 {
                     SportsCareerSimulation.TryTrainStat((AthleteStatKind)idx, out string fb);

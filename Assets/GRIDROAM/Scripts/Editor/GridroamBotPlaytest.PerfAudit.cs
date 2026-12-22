@@ -92,11 +92,10 @@ namespace OurWorld.EditorTools
                 {
                     float hourBefore = FarmRealism.Hour;
                     foreach (var plot in FarmPlotInteractable.AllPlots) plot.TickFarm();
-                    foreach (var animal in FarmAnimalController.AllAnimals) animal.TickFarm();
                     yield return 2f;
                     Time.timeScale = 1f;
                     yield return PerfAuditMeasure(() => FarmPlotInteractable.AllPlots.Count > 0, new PerfAuditSample(), baseline);
-                    Note($"farm plots={FarmPlotInteractable.AllPlots.Count}, animals={FarmAnimalController.AllAnimals.Count}, hour delta={FarmRealism.Hour - hourBefore:F3}");
+                    Note($"farm plots={FarmPlotInteractable.AllPlots.Count}, hour delta={FarmRealism.Hour - hourBefore:F3}");
                     if (FarmRealism.Hour <= hourBefore) Note("INCONCLUSIVE: farm clock did not advance");
                 }
 

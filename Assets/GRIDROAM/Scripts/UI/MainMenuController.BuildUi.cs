@@ -20,7 +20,8 @@ namespace OurWorld.UI
         private const float DefaultLogoMaxHeight = 132f;
         private float _activeLogoMaxWidth = DefaultLogoMaxWidth;
         private float _activeLogoMaxHeight = DefaultLogoMaxHeight;
-        private static readonly Color CtaInk = new Color(0.08f, 0.055f, 0.02f, 1f);
+        private static readonly Color NavRim = new Color(1f, 0.965f, 0.890f, 0.62f);
+        private static readonly Color CtaInk = OurWorldUiKit.InkDark;
 
         private RectTransform _brandLogoRect;
         private UnityEngine.UI.Image _brandLogoImage;
@@ -94,7 +95,7 @@ namespace OurWorld.UI
             GameObject btnGo = CreateRoundedPanel("Btn_MainMenu", parent, _roundedCardSprite,
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-18f, -100f), new Vector2(72f, 46f),
-                new Color(0.055f, 0.082f, 0.130f, 0.86f), addBorder: true);
+                PanelGlass, addBorder: true);
             UnityEngine.UI.Shadow btnSh = btnGo.AddComponent<UnityEngine.UI.Shadow>();
             btnSh.effectColor = new Color(0f, 0f, 0f, 0.36f);
             btnSh.effectDistance = new Vector2(0f, -2f);
@@ -125,7 +126,7 @@ namespace OurWorld.UI
             irt.sizeDelta = new Vector2(14f, 14f);
             UnityEngine.UI.Image iconImg = iconGo.GetComponent<UnityEngine.UI.Image>();
             iconImg.sprite = _iconMenuBarsSprite;
-            iconImg.color = AccentTeal;
+            iconImg.color = AccentGold;
             iconImg.raycastTarget = false;
 
             _hudMenuButtonLabel = CreateText("Label", btnGo.transform, "Menü", 15, FontStyle.Bold, TextPrimary, TextAnchor.MiddleCenter);
@@ -205,7 +206,7 @@ namespace OurWorld.UI
             flashGo.transform.SetParent(_canvasObj.transform, false);
             StretchFull((RectTransform)flashGo.transform, 0f, 0f);
             _vistaFlashScrim = flashGo.GetComponent<UnityEngine.UI.Image>();
-            _vistaFlashScrim.color = new Color(0.016f, 0.028f, 0.056f, 0f);
+            _vistaFlashScrim.color = new Color(0.020f, 0.075f, 0.130f, 0f);
             _vistaFlashScrim.raycastTarget = false;
             flashGo.SetActive(false);
 
@@ -308,7 +309,7 @@ namespace OurWorld.UI
             leadLine.GetComponent<UnityEngine.UI.Image>().type = UnityEngine.UI.Image.Type.Simple;
 
             _eyebrowText = CreateText("Eyebrow", eyebrowRow.transform, "KUZEYYAKA ADASI  ·  KUZEYYAKA  ·  ÇINARLI",
-                17, FontStyle.Bold, new Color(0.99f, 0.87f, 0.56f, 1f), TextAnchor.MiddleLeft, addShadow: true);
+                17, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft, addShadow: true);
             RectTransform eyRt = _eyebrowText.rectTransform;
             eyRt.anchorMin = Vector2.zero;
             eyRt.anchorMax = Vector2.one;
@@ -345,13 +346,14 @@ namespace OurWorld.UI
             UnityEngine.UI.Image glowImg = glowGo.GetComponent<UnityEngine.UI.Image>();
             glowImg.sprite = OurWorldUiKit.DropShadowSprite;
             glowImg.type = UnityEngine.UI.Image.Type.Sliced;
-            glowImg.color = new Color(1f, 0.68f, 0.16f, 0.34f);
+            glowImg.color = new Color(1f, 0.78f, 0.17f, 0.22f);
             glowImg.raycastTarget = false;
 
             GameObject playGo = CreateRoundedPanel("Btn_PrimaryPlay", playCard.transform, _ctaGradientSprite,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, Color.white, addBorder: false);
-            UnityEngine.UI.Image ctaRim = AddOutlineOverlay(playGo.transform, new Color(1f, 0.96f, 0.80f, 0.72f));
+            UnityEngine.UI.Image ctaRim = AddOutlineOverlay(playGo.transform, new Color(CtaInk.r, CtaInk.g, CtaInk.b, 0.80f));
+            OurWorldUiKit.AddCheckerStrip(playGo.transform);
 
             UnityEngine.UI.Image playImg = playGo.GetComponent<UnityEngine.UI.Image>();
             playImg.raycastTarget = true;
@@ -384,8 +386,7 @@ namespace OurWorld.UI
             // Compact left circular play emblem
             GameObject playGlyphBg = CreateRoundedPanel("PlayGlyphCircle", playGo.transform, _pillSprite,
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(20f, 0f), new Vector2(52f, 52f), CtaInk, addBorder: false);
-            AddOutlineOverlay(playGlyphBg.transform, new Color(1f, 0.86f, 0.42f, 0.55f), _pillOutlineSprite);
+                new Vector2(18f, 4f), new Vector2(50f, 50f), CtaInk, addBorder: false);
             CreateCenteredIcon("PlayIcon", playGlyphBg.transform, _iconPlaySprite, 20f, AccentGold);
 
             _primaryPlayLabel = CreateText("Title", playGo.transform, "OYUNA BAŞLA", 29, FontStyle.Bold, CtaInk, TextAnchor.MiddleLeft);
@@ -394,7 +395,7 @@ namespace OurWorld.UI
             playTitleRt.anchorMin = Vector2.zero;
             playTitleRt.anchorMax = Vector2.one;
             playTitleRt.pivot = new Vector2(0.5f, 0.5f);
-            playTitleRt.offsetMin = new Vector2(88f, 0f);
+            playTitleRt.offsetMin = new Vector2(84f, 8f);
             playTitleRt.offsetMax = new Vector2(-24f, 0f);
             FitSingleLineText(_primaryPlayLabel, 17);
 
@@ -406,7 +407,7 @@ namespace OurWorld.UI
             GameObject playChipGo = CreateRoundedPanel("PlayActionChip", playGo.transform, _pillSprite,
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(-14f, 0f), new Vector2(74f, 34f),
-                new Color(0.08f, 0.055f, 0.02f, 0.14f), addBorder: false);
+                new Color(CtaInk.r, CtaInk.g, CtaInk.b, 0.14f), addBorder: false);
             _primaryPlayChipLabel = CreateText("ChipLabel", playChipGo.transform, "›", 15, FontStyle.Bold, CtaInk, TextAnchor.MiddleCenter);
             StretchFull(_primaryPlayChipLabel.rectTransform, 4f, 0f);
             playChipGo.SetActive(false);
@@ -415,7 +416,7 @@ namespace OurWorld.UI
             playFb.Configure(_primaryPlayBtn, playImg);
             playFb.SetHoverScale(1.02f, 0.96f);
             playFb.ConfigureHoverAccent(null, slidePx: 0f, rimGraphic: ctaRim,
-                rimHoverColor: new Color(1f, 1f, 0.92f, 1f));
+                rimHoverColor: CtaInk);
 
             // --- 3. Section Separator (hidden for calm, minimal hierarchy) ---
             GameObject secRow = new GameObject("SectionDividerRow", typeof(RectTransform));
@@ -441,13 +442,13 @@ namespace OurWorld.UI
 
             (_navSimulationsBtn, _navSimulationsBg, _navSimulationsRim, _navSimulationsLabel, _navSimulationsSubLabel, _navSimulationsLayout) =
                 CreateMenuNavCard(
-                    "Btn_Simulations", colGo.transform, _iconSparkleSprite, AccentGold,
+                    "Btn_Simulations", colGo.transform, OurWorldUiKit.IconSteeringWheel, OurWorldUiKit.AccentCoral,
                     "Simülasyonlar", "",
                     () => OpenDrawer(MenuDrawer.Simulations));
 
             (_navSettingsBtn, _navSettingsBg, _navSettingsRim, _navSettingsLabel, _navSettingsSubLabel, _navSettingsLayout) =
                 CreateMenuNavCard(
-                    "Btn_Settings", colGo.transform, _iconSlidersSprite, AccentGold,
+                    "Btn_Settings", colGo.transform, OurWorldUiKit.IconMechanic, AccentSky,
                     "Ayarlar", "",
                     () => OpenDrawer(MenuDrawer.Settings));
 
@@ -467,7 +468,7 @@ namespace OurWorld.UI
             uhlg.childForceExpandHeight = true;
 
             (_navWhatsNewBtn, _, _navWhatsNewLabel) = CreateUtilityPillButton(
-                "Btn_WhatsNew", utilRow.transform, _iconSparkleSprite, AccentSky, "Yenilikler",
+                "Btn_WhatsNew", utilRow.transform, _iconSparkleSprite, AccentGold, "Yenilikler",
                 HandleOpenWhatsNew);
 
             (_navGuideBtn, _navGuideIcon, _navGuideLabel) = CreateUtilityPillButton(
@@ -491,14 +492,14 @@ namespace OurWorld.UI
                 string name, Transform parent, Sprite iconSprite, Color iconAccent,
                 string defaultLabel, string defaultSubtitle, Action onClick)
         {
-            GameObject go = CreateRoundedPanel(name, parent, _roundedCardSprite,
+            // Direction-sign plate: pointed end, cream keyline and a solid colour tile for the icon
+            GameObject go = CreateRoundedPanel(name, parent, OurWorldUiKit.SignSprite,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(0f, 54f), PanelGlass, addBorder: false);
             LayoutElement le = go.AddComponent<LayoutElement>();
             le.preferredHeight = 54f;
 
-            OurWorldUiKit.AddCardDropShadow(go.transform, spread: 14f, offsetY: -5f, alpha: 0.28f);
-            UnityEngine.UI.Image rim = AddOutlineOverlay(go.transform, BorderSubtle);
+            UnityEngine.UI.Image rim = AddOutlineOverlay(go.transform, NavRim, OurWorldUiKit.SignOutlineSprite);
 
             UnityEngine.UI.Image bg = go.GetComponent<UnityEngine.UI.Image>();
             bg.raycastTarget = true;
@@ -510,37 +511,35 @@ namespace OurWorld.UI
             // Compact tinted icon chip on left
             GameObject chip = CreateRoundedPanel("IconChip", go.transform, _roundedCardSprite,
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(17f, 0f), new Vector2(44f, 44f),
-                new Color(iconAccent.r, iconAccent.g, iconAccent.b, 0.16f), addBorder: false);
-            AddOutlineOverlay(chip.transform, new Color(iconAccent.r, iconAccent.g, iconAccent.b, 0.30f));
-            CreateCenteredIcon("Icon", chip.transform, iconSprite, 26f, iconAccent);
+                new Vector2(13f, 0f), new Vector2(46f, 46f), iconAccent, addBorder: false);
+            CreateCenteredIcon("Icon", chip.transform, iconSprite, 30f, CtaInk);
 
             UnityEngine.UI.Text lbl = CreateText("Label", go.transform, defaultLabel, 23, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
             RectTransform lrt = lbl.rectTransform;
             lrt.anchorMin = Vector2.zero;
             lrt.anchorMax = Vector2.one;
             lrt.pivot = new Vector2(0.5f, 0.5f);
-            lrt.offsetMin = new Vector2(78f, 0f);
-            lrt.offsetMax = new Vector2(-36f, 0f);
+            lrt.offsetMin = new Vector2(74f, 0f);
+            lrt.offsetMax = new Vector2(-46f, 0f);
             FitSingleLineText(lbl, 14);
 
             // Keep sublabel inactive for calm single-line navigation
             UnityEngine.UI.Text sub = CreateText("SubLabel", go.transform, defaultSubtitle, 12, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
             sub.gameObject.SetActive(false);
 
-            UnityEngine.UI.Text chev = CreateText("Chevron", go.transform, "›", 24, FontStyle.Bold, TextMuted, TextAnchor.MiddleCenter);
+            UnityEngine.UI.Text chev = CreateText("Chevron", go.transform, "›", 26, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
             RectTransform crt = chev.rectTransform;
             crt.anchorMin = new Vector2(1f, 0.5f);
             crt.anchorMax = new Vector2(1f, 0.5f);
             crt.pivot = new Vector2(1f, 0.5f);
-            crt.anchoredPosition = new Vector2(-12f, 1f);
+            crt.anchoredPosition = new Vector2(-20f, 1f);
             crt.sizeDelta = new Vector2(22f, 36f);
 
             UiButtonFeedback fb = go.AddComponent<UiButtonFeedback>();
             fb.Configure(btn, bg);
             fb.SetHoverScale(1.016f, 0.96f);
             fb.ConfigureHoverAccent(crt, slidePx: 3f, rimGraphic: rim,
-                rimHoverColor: new Color(iconAccent.r, iconAccent.g, iconAccent.b, 0.68f));
+                rimHoverColor: iconAccent);
 
             return (btn, bg, rim, lbl, sub, le);
         }
@@ -563,8 +562,8 @@ namespace OurWorld.UI
             GameObject chip = CreateRoundedPanel("IconDot", go.transform, _pillSprite,
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                 new Vector2(12f, 0f), new Vector2(32f, 32f),
-                new Color(accent.r, accent.g, accent.b, 0.18f), addBorder: false);
-            UnityEngine.UI.Image iconImg = CreateCenteredIcon("Icon", chip.transform, iconSprite, 18f, accent);
+                accent, addBorder: false);
+            UnityEngine.UI.Image iconImg = CreateCenteredIcon("Icon", chip.transform, iconSprite, 20f, CtaInk);
 
             UnityEngine.UI.Text lbl = CreateText("Label", go.transform, defaultLabel, 19, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
             RectTransform lrt = lbl.rectTransform;
@@ -717,6 +716,7 @@ namespace OurWorld.UI
             float navH = veryCompactH ? 60f : (compactH ? 69f : 77f);
             if (_navDistrictsLayout != null) _navDistrictsLayout.preferredHeight = navH;
             if (_navSportsLayout != null) _navSportsLayout.preferredHeight = navH;
+            if (_navSimulationsLayout != null) _navSimulationsLayout.preferredHeight = navH;
             if (_navSettingsLayout != null) _navSettingsLayout.preferredHeight = navH;
             if (_utilityRowLayout != null) _utilityRowLayout.preferredHeight = veryCompactH ? 50f : 62f;
 
@@ -739,6 +739,13 @@ namespace OurWorld.UI
                 {
                     float dColW = Mathf.Floor((drawerW - 60f - 18f) * 0.5f);
                     _districtsGridLayout.cellSize = new Vector2(Mathf.Max(200f, dColW), 104f);
+                }
+                if (_simulationsGrid != null)
+                {
+                    bool two = drawerW >= 600f;
+                    _simulationsGrid.constraintCount = two ? 2 : 1;
+                    float simW = two ? (drawerW - 54f - _simulationsGrid.spacing.x) * 0.5f : drawerW - 54f;
+                    _simulationsGrid.cellSize = new Vector2(Mathf.Floor(simW), 172f);
                 }
                 if (_sportsGridLayout != null)
                 {

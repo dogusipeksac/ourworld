@@ -24,7 +24,7 @@ namespace OurWorld.Fishing
 
         private GameHUDController _gameHud;
         private static bool En => LocalizationService.IsEnglish;
-        private static readonly Color Panel = new Color(.04f, .07f, .1f, .62f), Soft = new Color(.75f, .84f, .9f), Teal = OurWorldUiKit.AccentTeal;
+        private static readonly Color Panel = new Color(0.044f, 0.132f, 0.211f, .78f), Soft = new Color(.75f, .84f, .9f), Teal = OurWorldUiKit.AccentTeal;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Instance = null;
@@ -70,21 +70,21 @@ namespace OurWorld.Fishing
 
         private static Button Pill(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, string text, out Text label, System.Action go, Color? bg = null, Color? fg = null)
         {
-            Button b = OurWorldUiKit.CreatePillButton(name, parent, text, 17, bg ?? new Color(.06f, .1f, .14f, .78f), fg ?? Color.white, Color.clear, out label, go);
+            Button b = OurWorldUiKit.CreatePillButton(name, parent, text, 17, bg ?? new Color(0.058f, 0.163f, 0.254f, .78f), fg ?? OurWorldUiKit.TextPrimary, fg.HasValue ? Color.clear : OurWorldUiKit.BorderSubtle, out label, go);
             Rect(b.gameObject, parent, anchor, pos, size);
             return b;
         }
 
         private static HoldButton Hold(string name, Transform parent, Vector2 anchor, Vector2 pos, float d, string text, out Text label, out Image bg)
         {
-            var go = Box(name, parent, anchor, pos, new Vector2(d, d), new Color(.06f, .1f, .14f, .8f), OurWorldUiKit.CircleSprite);
+            var go = Box(name, parent, anchor, pos, new Vector2(d, d), new Color(0.058f, 0.163f, 0.254f, .8f), OurWorldUiKit.CircleSprite);
             bg = go.GetComponent<Image>();
             bg.type = Image.Type.Simple;
             bg.raycastTarget = true;
-            OurWorldUiKit.AddHairlineBorder(go.transform, OurWorldUiKit.CircleOutlineSprite, new Color(1, 1, 1, .22f));
+            OurWorldUiKit.AddHairlineBorder(go.transform, OurWorldUiKit.CircleOutlineSprite, OurWorldUiKit.BorderSubtle);
             label = OurWorldUiKit.CreateStretchText("Label", go.transform, text, d > 110 ? 23 : 26, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, 8f, 4f);
             var h = go.AddComponent<HoldButton>();
-            h.ConfigureVisual(bg, new Color(.06f, .1f, .14f, .8f), new Color(Teal.r * .8f, Teal.g * .8f, Teal.b * .8f, .92f));
+            h.ConfigureVisual(bg, new Color(0.058f, 0.163f, 0.254f, .8f), new Color(Teal.r * .8f, Teal.g * .8f, Teal.b * .8f, .92f));
             return h;
         }
 
@@ -151,14 +151,14 @@ namespace OurWorld.Fishing
             _toast = OurWorldUiKit.CreateStretchText("ToastText", _toastBg.transform, "", 17, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter, 14f, 2f);
 
             // Catch card, left of the angler.
-            _card = Box("CatchCard", t, new Vector2(0, .5f), new Vector2(46, 0), new Vector2(430, 356), new Color(.045f, .075f, .105f, .9f), OurWorldUiKit.CardSprite);
+            _card = Box("CatchCard", t, new Vector2(0, .5f), new Vector2(46, 0), new Vector2(430, 356), new Color(0.046f, 0.136f, 0.216f, .9f), OurWorldUiKit.CardSprite);
             _card.GetComponent<Image>().raycastTarget = true;
             _cardTitle = Label("Title", _card.transform, new Vector2(0, 1), new Vector2(28, -24), new Vector2(376, 62), 28, FontStyle.Bold, Color.white, TextAnchor.UpperLeft);
             _cardBody = Label("Body", _card.transform, new Vector2(0, 1), new Vector2(28, -96), new Vector2(376, 150), 18, FontStyle.Normal, Soft, TextAnchor.UpperLeft);
             _cardBody.lineSpacing = 1.15f;
             Pill("Keep", _card.transform, Vector2.zero, new Vector2(24, 82), new Vector2(186, 52), En ? "Keep" : "Çantaya Koy", out _, () => _s.Decide(FishingSession.CatchDecision.Keep), Teal, OurWorldUiKit.InkDark);
             _freeze = Pill("Freeze", _card.transform, Vector2.zero, new Vector2(220, 82), new Vector2(186, 52), En ? "Freeze at Home" : "Dondur (Ev)", out _, () => _s.Decide(FishingSession.CatchDecision.Freeze));
-            Pill("Release", _card.transform, Vector2.zero, new Vector2(24, 22), new Vector2(382, 52), En ? "Release" : "Suya Bırak", out _, () => _s.Decide(FishingSession.CatchDecision.Release), new Color(.12f, .24f, .34f, .95f));
+            Pill("Release", _card.transform, Vector2.zero, new Vector2(24, 22), new Vector2(382, 52), En ? "Release" : "Suya Bırak", out _, () => _s.Decide(FishingSession.CatchDecision.Release), new Color(0.122f, 0.306f, 0.451f, .95f));
             _root.SetActive(false);
         }
         private Text _standLabel;
@@ -281,7 +281,7 @@ namespace OurWorld.Fishing
             {
                 _actionLabel.text = st == FishingState.Waiting ? (En ? "Strike" : "Vur") : (En ? "Net" : "Kepçe");
                 bool hot = bite || (net && _s.Fight.Beaten(FishingCatalog.Tuning));
-                _actionBg.color = hot ? OurWorldUiKit.AccentCoral : new Color(.06f, .1f, .14f, .8f);
+                _actionBg.color = hot ? OurWorldUiKit.AccentCoral : new Color(0.058f, 0.163f, 0.254f, .8f);
             }
             bool meter = st == FishingState.Charging || st == FishingState.Fight;
             _meter.SetActive(meter);
@@ -310,7 +310,7 @@ namespace OurWorld.Fishing
             _stand.gameObject.SetActive(canStand || !inHand);
             _standLabel.text = inHand ? (En ? "Rod on Stand" : "Standa Koy") : (En ? "Pick Up Rod" : "Oltayı Al");
             _relaxLabel.text = relaxed ? (En ? "Relaxed: On" : "Rahat Mod: Açık") : (En ? "Relaxed: Off" : "Rahat Mod: Kapalı");
-            _relax.GetComponent<Image>().color = relaxed ? new Color(.08f, .34f, .32f, .88f) : new Color(.06f, .1f, .14f, .78f);
+            _relax.GetComponent<Image>().color = relaxed ? new Color(.08f, .34f, .32f, .88f) : new Color(0.058f, 0.163f, 0.254f, .78f);
 
             string wear = rig.LineWear > .3f ? $"\n<color=#F2A06B>{(En ? "Line worn" : "Misina yıprandı")} %{rig.LineWear * 100f:0}</color>" : "";
             string left = lure ? "" : st == FishingState.Waiting ? (_s.BaitOn ? $" · %{_s.BaitFreshness * 100f:0}" : (En ? " · gone" : " · yok")) : "";

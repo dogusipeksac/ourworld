@@ -401,7 +401,10 @@ namespace OurWorld.UI
             if (headerTitleText != null)
             {
                 RectTransform hrt = headerTitleText.rectTransform;
-                hrt.sizeDelta = new Vector2(Mathf.Min(hrt.sizeDelta.x, 260f), hrt.sizeDelta.y);
+                // Too low for two lines, so best fit keeps the title on one line under the awning.
+                hrt.sizeDelta = new Vector2(Mathf.Min(hrt.sizeDelta.x, 260f), 34f);
+                hrt.anchoredPosition = new Vector2(hrt.anchoredPosition.x, -30f);
+                headerTitleText.verticalOverflow = VerticalWrapMode.Truncate;
                 headerTitleText.resizeTextForBestFit = true;
                 headerTitleText.resizeTextMinSize = 18;
                 headerTitleText.resizeTextMaxSize = headerTitleText.fontSize;
@@ -696,7 +699,7 @@ namespace OurWorld.UI
             {
                 ("Kuzey Plaza AVM",  "Kuzey Plaza Mall",   new Vector3(-116f, 0.2f, -58f), new Color(0.97f, 0.75f, 0.24f)),
                 ("Oto Galeri", "Auto Gallery", new Vector3(-115f, 0.2f,  56f), new Color(0.24f, 0.90f, 0.84f)),
-                ("Çiftlik",    "Çamtepe Farm",   new Vector3( 148f, 0.2f,   0f), new Color(0.32f, 0.80f, 0.44f)),
+                ("Aydos Çiftliği", "Aydos Farm", new Vector3( 182f, 0.2f,   0f), new Color(0.32f, 0.80f, 0.44f)),
                 ("Gölet",      "Lake Pier",    new Vector3(-164f, 0.2f,   0f), new Color(0.22f, 0.76f, 0.96f)),
                 ("Saat Kulesi","Clock Tower",  new Vector3(   0f, 0.2f, 136f), new Color(0.96f, 0.56f, 0.28f)),
                 ("Havadis Sk.","Havadis St.",  new Vector3( -16f, 0.2f, 186f), new Color(0.14f, 0.78f, 0.70f)),
@@ -712,7 +715,7 @@ namespace OurWorld.UI
                 ("Çamtepe Kale", "Fener Castle", new Vector3( 236f, 0.2f,-138f), new Color(0.92f, 0.80f, 0.42f)),
                 ("Cezaevi",    "Prison",       new Vector3( 166f, 0.2f, -96f), new Color(0.92f, 0.28f, 0.26f)),
                 // Car services — always visible so a damaged car is never a scavenger hunt
-                ("🔧 Tamirci", "🔧 Repair",    RepairServiceLocator.GaragePosition,     new Color(0.98f, 0.56f, 0.20f)),
+                ("🔧 Oto Servis", "🔧 Auto Service", new Vector3( 133f, 0.2f,  32f), new Color(0.98f, 0.56f, 0.20f)),
                 ("🏧 ATM",     "🏧 ATM",       new Vector3(  10.8f, 0.2f,  4.2f),     new Color(0.40f, 0.86f, 0.46f)),
                 ("🧽 Yıkama",  "🧽 Car Wash",  CarWashStationController.StationWorldPos, new Color(0.36f, 0.78f, 0.98f)),
                 ("🅿️ Vale",    "🅿️ Valet",     ValetParkingJob.StandPosition,           new Color(0.98f, 0.84f, 0.30f)),
@@ -739,7 +742,7 @@ namespace OurWorld.UI
                 var lm = landmarks[i];
                 Button pinBtn = OurWorldUiKit.CreatePillButton(
                     $"MapLandmarkPin_{i}", mapViewportRect, lm.tr, 13,
-                    new Color(0.05f, 0.08f, 0.13f, 0.90f), lm.col, lm.col, out Text pinLbl, () =>
+                    new Color(0.054f, 0.155f, 0.243f, 0.90f), lm.col, lm.col, out Text pinLbl, () =>
                     {
                         SetCustomWaypoint(lm.pos, LocalizationService.IsEnglish ? lm.en : lm.tr);
                         FocusMapOnWorldPoint(lm.pos, zoom: 2.0f);
@@ -1503,7 +1506,7 @@ namespace OurWorld.UI
                 shadeRect.anchorMin = new Vector2(-1.5f,-1.5f);
                 shadeRect.anchorMax = new Vector2(2.5f,2.5f);
                 shadeRect.sizeDelta = Vector2.zero;
-                shade.GetComponent<Image>().color = new Color(.025f,.044f,.08f,.72f);
+                shade.GetComponent<Image>().color = new Color(0.037f, 0.116f, 0.189f, .72f);
             }
             if (opening)
             {

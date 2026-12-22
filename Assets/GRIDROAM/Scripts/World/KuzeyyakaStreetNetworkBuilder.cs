@@ -826,7 +826,7 @@ namespace OurWorld.World
             _curbYellowMat = CreatePbrMat("HamFull_CurbYellow", new Color(0.92f, 0.73f, 0.13f), 0.22f, 0f, null, "ph_plaster_normal", 0.22f);
             _laneWhiteMat = CreatePbrMat("HamFull_LaneWhite", new Color(0.94f, 0.93f, 0.90f), 0.18f);
             _guardrailGalvMat = CreatePbrMat("HamFull_GuardrailGalv", new Color(0.74f, 0.76f, 0.79f), 0.54f, 0.74f, null, "metal_brushed_normal", 0.28f);
-            _rawBrickMat = CreatePbrMat("HamFull_RawBrickWall", new Color(0.67f, 0.32f, 0.22f), 0.12f, 0f, null, "ph_cobblestone_normal", 0.62f);
+            _rawBrickMat = CreatePbrMat("HamFull_RawBrickWall", new Color(0.80f, 0.60f, 0.47f), 0.08f, 0f, "facade_plaster_weathered_albedo", "ph_plaster_normal", 0.6f);
             _manholeIronMat = CreatePbrMat("HamFull_ManholeIron", new Color(0.18f, 0.19f, 0.21f), 0.36f, 0.56f, null, "metal_brushed_normal", 0.34f);
             _iettBlueMat = CreatePbrMat("HamFull_IettBlue", new Color(0.08f, 0.35f, 0.69f), 0.42f, 0.14f);
             _lampWarmMat = CreatePbrMat("HamFull_LampWarm", new Color(0.99f, 0.90f, 0.64f), 0.72f);
@@ -1227,88 +1227,12 @@ namespace OurWorld.World
                 }
             }
 
-            // 2. Add ALL 820 collision-free stylized-realistic Istanbul buildings into chunk meshes!
+            // 2. Hand every building to its chunk; the models come from the WorldKit city archetypes below
             for (int i = 0; i < _layout.buildings.Length; i++)
             {
                 BuildingDto b = _layout.buildings[i];
                 ChunkBuilderData ch = GetOrCreateChunk(chunkMap, b.x, b.z);
                 ch.Buildings.Add(b);
-
-                Quaternion rot = Quaternion.Euler(0f, b.yaw, 0f);
-                Vector3 fwd = rot * Vector3.forward;
-                Vector3 right = rot * Vector3.right;
-                int pal = Mathf.Clamp(b.palette, 0, 5);
-                MeshAcc plaster = ch.Plaster[pal];
-
-                // Main building body + stepped stone plinth
-                plaster.AddBox(new Vector3(b.x, b.h * 0.5f, b.z), new Vector3(b.w, b.h, b.d), rot, uvScale: 0.24f);
-                ch.Curb.AddBox(new Vector3(b.x, 0.24f, b.z), new Vector3(b.w + 0.28f, 0.48f, b.d + 0.28f), rot, uvScale: 0.30f);
-
-                // Horizontal floor cornice string-courses + window bays & protruding white PVC sills on front & back!
-                int winCols = Mathf.Clamp(Mathf.FloorToInt(b.w / 3.1f), 2, 4);
-                for (int fl = 0; fl < b.floors; fl++)
-                {
-                    float fy = 0.45f + (fl + 1) * 3.05f;
-                    if (fy < b.h - 0.15f)
-                    {
-                        ch.WhiteTrim.AddBox(new Vector3(b.x, fy, b.z), new Vector3(b.w + 0.24f, 0.16f, b.d + 0.24f), rot, uvScale: 0.35f);
-                    }
-
-                    // Ground floor shopfront on major boulevards vs residential windows on upper floors
-                    if (fl == 0 && b.hasShop)
-                    {
-                        Vector3 shopC = new Vector3(b.x, 1.65f, b.z) + fwd * (b.d * 0.5f + 0.05f);
-                        ch.TrimDark.AddBox(shopC, new Vector3(b.w * 0.82f, 2.75f, 0.14f), rot, uvScale: 0.35f);
-                        ch.Glass.AddBox(shopC + fwd * 0.04f, new Vector3(b.w * 0.74f, 2.35f, 0.08f), rot, uvScale: 0.35f);
-
-                        // Angled Turkish shop awning canopy!
-                        MeshAcc awn = (i % 2 == 0) ? ch.AwningA : ch.AwningB;
-                        Quaternion awnRot = rot * Quaternion.Euler(18f, 0f, 0f);
-                        awn.AddBox(new Vector3(b.x, 3.10f, b.z) + fwd * (b.d * 0.5f + 0.62f), new Vector3(b.w * 0.84f, 0.12f, 1.15f), awnRot, uvScale: 0.45f);
-                    }
-                    else
-                    {
-                        float wz = 1.75f + fl * 3.05f;
-                        if (wz + 0.8f < b.h)
-                        {
-                            for (int c = 0; c < winCols; c++)
-                            {
-                                float ox = ((c + 0.5f) / winCols - 0.5f) * (b.w - 2.1f);
-                                // Front facade windows + sills
-                                Vector3 wp = new Vector3(b.x, wz, b.z) + right * ox + fwd * (b.d * 0.5f + 0.04f);
-                                ch.Glass.AddBox(wp, new Vector3(1.38f, 1.38f, 0.08f), rot, uvScale: 0.5f);
-                                ch.WhiteTrim.AddBox(wp + new Vector3(0f, -0.74f, 0f) + fwd * 0.06f, new Vector3(1.56f, 0.11f, 0.20f), rot, uvScale: 0.5f);
-
-                                // Alternate rear facade windows on even columns for full 360° street presence
-                                if (c % 2 == 0)
-                                {
-                                    Vector3 rwp = new Vector3(b.x, wz, b.z) + right * ox - fwd * (b.d * 0.5f + 0.04f);
-                                    ch.Glass.AddBox(rwp, new Vector3(1.32f, 1.32f, 0.08f), rot, uvScale: 0.5f);
-                                }
-                            }
-
-                            // Projecting Istanbul balcony on 2nd/3rd floor
-                            if (fl >= 1 && (fl % 2 == 1))
-                            {
-                                float balcW = Mathf.Min(3.4f, b.w * 0.36f);
-                                Vector3 bSlab = new Vector3(b.x, wz - 0.82f, b.z) + fwd * (b.d * 0.5f + 0.55f);
-                                ch.WhiteTrim.AddBox(bSlab, new Vector3(balcW, 0.16f, 1.05f), rot, uvScale: 0.4f);
-                                ch.TrimDark.AddBox(bSlab + new Vector3(0f, 0.50f, 0f) + fwd * 0.46f, new Vector3(balcW, 0.84f, 0.08f), rot, uvScale: 0.4f);
-                            }
-                        }
-                    }
-                }
-
-                // Roof: Pitched Mediterranean terracotta hip roof OR sculpted dark parapet!
-                if (b.pitchedRoof)
-                {
-                    ch.RoofTile.AddBox(new Vector3(b.x, b.h + 0.12f, b.z), new Vector3(b.w + 0.72f, 0.24f, b.d + 0.72f), rot, uvScale: 0.30f);
-                    ch.RoofTile.AddHipRoof(new Vector3(b.x, b.h + 0.24f, b.z), b.w + 0.64f, b.d + 0.64f, 1.35f, rot, uvScale: 0.30f);
-                }
-                else
-                {
-                    ch.RoofDark.AddBox(new Vector3(b.x, b.h + 0.24f, b.z), new Vector3(b.w + 0.36f, 0.48f, b.d + 0.36f), rot, uvScale: 0.28f);
-                }
             }
 
             // 3. Assign street signs to chunks
@@ -1383,6 +1307,7 @@ namespace OurWorld.World
                         bcGo.transform.SetPositionAndRotation(new Vector3(b.x, b.h * 0.5f, b.z), Quaternion.Euler(0f, b.yaw, 0f));
                         BoxCollider bc = bcGo.AddComponent<BoxCollider>();
                         bc.size = new Vector3(b.w, b.h, b.d);
+                        CityBlocks.Place(colRoot, new Vector3(b.x, 0f, b.z), b.yaw, b.w, b.d, b.h, b.floors, b.palette, b.hasShop, b.pitchedRoof);
                     }
                 }
 

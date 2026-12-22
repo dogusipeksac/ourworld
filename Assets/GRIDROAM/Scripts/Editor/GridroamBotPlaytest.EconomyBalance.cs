@@ -45,9 +45,6 @@ namespace OurWorld.EditorTools
             CheckEconomyPayout("Business order level 1", PlayerBusinessEmpireManager.CalculateOrderPay(1, true), 15);
             CheckEconomyPayout("Incorrect business order", PlayerBusinessEmpireManager.CalculateOrderPay(1, false), 0);
             // Oil, brakes and plugs; starter tools, perfect satisfaction, neutral reputation.
-            int repair = KuzeyyakaAutoServiceComplex.CalculateRepairPay(145 + 190 + 170, 1f, 1f, 100f, 1f, 1f);
-            int tip = KuzeyyakaAutoServiceComplex.CalculateRepairTip(repair);
-            CheckEconomyPayout("Three-fault car including tip", repair + tip, 413);
         }
     }
 }

@@ -40,7 +40,7 @@ namespace OurWorld.Agro
         {
             AgroField d = f.Data; Vector3 p = Mode.FootController.transform.position + Mode.FootController.transform.forward * .7f; int n = d.Soil.Length; FieldWork job = FieldWork.None; int best = -1; float near = 2.7f * 2.7f; if (_doneField != f.Def.id) { _done.Clear(); _doneField = f.Def.id; } CropDef crop = AgroCatalog.Crop(d.crop);
             for (int i = 0; i < n; i++) { Vector3 c = f.CellCentre(i) - p; float q = c.x * c.x + c.z * c.z; if (q >= near) continue; FieldWork w = Needs(d, crop, i); if (w == FieldWork.None) continue; near = q; best = i; job = w; }
-            if (best < 0) return false; _aim = f.CellCentre(best); if (job == FieldWork.Water && CanWater < .05f) { AgroManager.Say(T("Sulama kabı boş: su deposu, gölet ya da yalak yanında doldur", "The can is empty: fill it at the water tank or the pond")); Refill(); return false; }
+            if (best < 0) return false; _aim = f.CellCentre(best); if (job == FieldWork.Water && CanWater < .05f) { AgroManager.Say(T("Sulama kabı boş: su deposu, kuyu ya da yalak yanında doldur", "The can is empty: fill it at the water tank or the well")); Refill(); return false; }
             string material = job == FieldWork.Seed ? string.IsNullOrEmpty(d.crop) ? d.plan : d.crop : job == FieldWork.Fertilize ? AgroManager.Instance.Fleet.Fertilizer : "";
             if (job == FieldWork.Water) { if (!AgroSim.Work(S, d, best, job, "", 1f, out _, out _, out _)) return false; CanWater -= 12f / n; _done.Add(best); }
             else { if (!AgroManager.Instance.Work(f, best, job, material, out string item, out float amount, out float quality, out string why)) { if (why != "") AgroManager.Say(why); return false; } if (job == FieldWork.Fertilize) _done.Add(best); if (item != null) { float kept = AgroSim.Add(S, item, amount, quality, AgroManager.Now); _sum += kept; LastHarvest = $"{_sum:0.#} {AgroCatalog.Item(item).Name}"; if (kept < amount * .5f) AgroManager.Say(T("Depoda yer yok", "No storage room")); } }
@@ -58,8 +58,8 @@ namespace OurWorld.Agro
 
         public bool Refill()
         {
-            Vector3 p = Mode.ActiveWorldPosition; FarmBuildingDef w = AgroCatalog.Building("water_tank"); bool tank = AgroSim.Level(S, "water_tank", AgroManager.Now) > 0 && Vector2.Distance(new Vector2(p.x, p.z), new Vector2(w.x, w.z)) < 6f, pond = p.x > 156f && p.x < 216f && p.z > 275f && p.z < 302f, tap = AgroManager.Instance.FieldAt(p, 3f)?.Data.irrigation > 0;
-            if (!tank && !pond && !tap && S.tank < 1f) return false; float want = 10f - CanWater; if (!pond) { want = Mathf.Min(want, S.tank); S.tank -= want; } if (want < .1f) return false; CanWater += want; AgroManager.Say(T("Sulama kabı dolduruldu", "Watering can filled")); return true;
+            Vector3 p = Mode.ActiveWorldPosition; FarmBuildingDef w = AgroCatalog.Building("water_tank"); bool tank = AgroSim.Level(S, "water_tank", AgroManager.Now) > 0 && Vector2.Distance(new Vector2(p.x, p.z), new Vector2(w.x, w.z)) < 6f, well = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(AgroYard.Well.x, AgroYard.Well.z)) < 4f, tap = AgroManager.Instance.FieldAt(p, 3f)?.Data.irrigation > 0;
+            if (!tank && !well && !tap && S.tank < 1f) return false; float want = 10f - CanWater; if (!well) { want = Mathf.Min(want, S.tank); S.tank -= want; } if (want < .1f) return false; CanWater += want; AgroManager.Say(T("Sulama kabı dolduruldu", "Watering can filled")); return true;
         }
 
         // --- Body and props -----------------------------------------------------------------------------------------------

@@ -714,7 +714,7 @@ namespace OurWorld.World
             bool en = LocalizationService.IsEnglish;
             PlayerModeController.Instance?.RaiseStatusMessage(won
                 ? (en ? $"🏆 NIGHT RACE VICTORY ({_raceTimer:0.0}s)! Earned +{reward} ₺ & +55 Rep!" : $"🏆 GECE YARIŞI ZAFERİ ({_raceTimer:0.0}sn)! +{reward} ₺ & +55 Saygınlık!")
-                : (en ? $"🏁 Finished 2nd ({_raceTimer:0.0}s) — Earned +{reward} ₺! Upgrade Turbo/Nitro at No:73!" : $"🏁 2. Bitirdin ({_raceTimer:0.0}sn) — +{reward} ₺! No:73'te Turbo/Nitro takıp tekrar dene!"));
+                : (en ? $"🏁 Finished 2nd ({_raceTimer:0.0}s) — Earned +{reward} ₺! Upgrade Turbo/Nitro at the Auto Service!" : $"🏁 2. Bitirdin ({_raceTimer:0.0}sn) — +{reward} ₺! Oto Servis'te Turbo/Nitro takıp tekrar dene!"));
             CancelActiveEvent();
         }
 

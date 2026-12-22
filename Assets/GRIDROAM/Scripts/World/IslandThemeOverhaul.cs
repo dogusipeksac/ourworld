@@ -768,7 +768,7 @@ namespace OurWorld.World
                 (new Vector3(-160.0f, 0.02f, 18.0f), 1.22f, false),
                 (new Vector3(-160.0f, 0.02f, -18.0f),1.18f, false),
                 (new Vector3(-174.0f, 0.02f, 22.0f), 1.15f, true),
-                (new Vector3(132.0f,  0.02f, 8.5f),  1.20f, false),
+                (new Vector3(111.0f,  0.02f, 34.0f),  1.20f, false),
                 (new Vector3(132.0f,  0.02f, -8.5f), 1.16f, true)
             };
             for (int i = 0; i < trees.Length; i++)
@@ -815,7 +815,7 @@ namespace OurWorld.World
                 ("OW_GrassTuft",        new Vector3(-163.0f, 0.01f,  12.0f),  35f, 1.40f),
                 ("OW_GrassTuft",        new Vector3(-163.0f, 0.01f, -12.0f), 190f, 1.40f),
                 // Aydos Farm Entrance & Home Courtyard Borders
-                ("OW_FloweringShrub",   new Vector3( 128.5f, 0.02f,  11.0f),  40f, 1.20f),
+                ("OW_FloweringShrub",   new Vector3( 135.6f, 0.02f,   9.5f),  40f, 1.20f),
                 ("OW_BushCluster",      new Vector3( 128.5f, 0.02f, -11.0f), 130f, 1.25f),
                 ("OW_MossyRockCluster", new Vector3( 135.0f, 0.01f,  12.5f),  80f, 1.15f),
                 ("OW_FloweringShrub",   new Vector3(  -9.5f, 0.02f,  10.8f),  15f, 1.05f),
@@ -855,8 +855,8 @@ namespace OurWorld.World
                 post.transform.SetParent(root, false);
                 post.transform.position = new Vector3(lanternSpots[i].x, lanternSpots[i].y * 0.56f, lanternSpots[i].z);
                 post.transform.localScale = new Vector3(0.11f, lanternSpots[i].y * 0.58f, 0.11f);
-                MeshRenderer pmr = post.GetComponent<MeshRenderer>();
-                if (pmr != null) pmr.sharedMaterial = _wireMat;
+                Destroy(post.GetComponent<MeshRenderer>());
+                WorldKit.Place("Prop_FestoonPost", root, root.InverseTransformPoint(new Vector3(lanternSpots[i].x, 0f, lanternSpots[i].z)), Quaternion.identity, new Vector3(1f, lanternSpots[i].y * 1.14f / 3.3f, 1f));
 
                 OurWorldModelLibrary.InstantiateModel("OW_IstanbulLantern", root, lanternSpots[i], Quaternion.identity, Vector3.one, removeColliders: true);
             }
@@ -1166,25 +1166,7 @@ namespace OurWorld.World
             bench.transform.position = pos;
             bench.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            // 3 oak seat slats at Y = 0.44m (matches SitPoint Y = 0.48m cleanly!)
-            for (int s = 0; s < 3; s++)
-            {
-                float sz = -0.14f + s * 0.14f;
-                AddBenchPart($"SeatSlat_{s}", bench.transform, new Vector3(0f, 0.44f, sz), new Vector3(1.82f, 0.045f, 0.115f), Quaternion.identity, woodMat);
-            }
-            // 2 tilted oak backrest slats
-            AddBenchPart("BackSlatLo", bench.transform, new Vector3(0f, 0.68f, -0.24f), new Vector3(1.82f, 0.12f, 0.045f), Quaternion.Euler(-12f, 0f, 0f), woodMat);
-            AddBenchPart("BackSlatHi", bench.transform, new Vector3(0f, 0.84f, -0.28f), new Vector3(1.82f, 0.12f, 0.045f), Quaternion.Euler(-12f, 0f, 0f), woodMat);
-
-            // Cast-iron side frames, legs & armrests
-            foreach (float sx in new[] { -0.78f, 0.78f })
-            {
-                AddBenchPart($"LegF_{sx}", bench.transform, new Vector3(sx, 0.22f,  0.16f), new Vector3(0.06f, 0.44f, 0.07f), Quaternion.identity, ironMat);
-                AddBenchPart($"LegB_{sx}", bench.transform, new Vector3(sx, 0.22f, -0.18f), new Vector3(0.06f, 0.44f, 0.07f), Quaternion.identity, ironMat);
-                AddBenchPart($"Rail_{sx}", bench.transform, new Vector3(sx, 0.41f, -0.01f), new Vector3(0.055f, 0.05f, 0.42f), Quaternion.identity, ironMat);
-                AddBenchPart($"BackPost_{sx}", bench.transform, new Vector3(sx, 0.67f, -0.24f), new Vector3(0.055f, 0.50f, 0.055f), Quaternion.Euler(-12f, 0f, 0f), ironMat);
-                AddBenchPart($"ArmRest_{sx}", bench.transform, new Vector3(sx, 0.62f, -0.02f), new Vector3(0.065f, 0.045f, 0.44f), Quaternion.identity, ironMat);
-            }
+            WorldKit.Place("Prop_Bench", bench.transform, Vector3.zero);
             return bench;
         }
 

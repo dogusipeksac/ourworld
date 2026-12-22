@@ -22,7 +22,6 @@ namespace OurWorld.UI
             public float SpawnYaw;
             public Vector3 PreviewCamPos;
             public Vector3 PreviewLookAt;
-            public bool BringPlayerCarToLift1;
             /// <summary>Where the player's own car is parked on arrival; zero leaves it where it is.</summary>
             public Vector3 CarPos;
             public OurWorldIconId Icon;
@@ -34,49 +33,18 @@ namespace OurWorld.UI
         {
             new SimulationTeleportOption
             {
-                NameTr = "Oto Tamir & Modifiye",
+                NameTr = "Oto Servis & Modifiye",
                 NameEn = "Auto Service & Tuning",
-                BadgeTr = "LİFT 1 + ARACIM",
-                BadgeEn = "LIFT 1 + MY CAR",
-                TagTr = "OBD-II tamir, yıkama + kendi aracını boya, jant, neon & basık yap!",
-                TagEn = "OBD-II repair, car wash + customize your own car with paint, rims & neon!",
-                SpawnPos = new Vector3(113.5f, 0.25f, 25.5f),
-                SpawnYaw = 22f,
-                PreviewCamPos = new Vector3(122.0f, 6.2f, 15.5f),
-                PreviewLookAt = new Vector3(119.0f, 1.8f, 32.0f),
-                BringPlayerCarToLift1 = true,
-                Icon = OurWorldIconId.GarageWrench,
-                Updated = true
-            },
-            new SimulationTeleportOption
-            {
-                NameTr = "Aracımın Bakımı & Dyno",
-                NameEn = "My Car Bay & Dyno",
-                BadgeTr = "3. PERON + ARACIM",
-                BadgeEn = "BAY 3 + MY CAR",
-                TagTr = "Kendi aracını liftte adım adım tamir et, köpükle yıka, parça tak ve dynoda ölç!",
-                TagEn = "Repair your own car step by step on the lift, foam wash it, fit parts and run the dyno!",
+                BadgeTr = "TAMİR · DYNO · MÜŞTERİ",
+                BadgeEn = "REPAIR · DYNO · CUSTOMERS",
+                TagTr = "Kendi aracını liftte tamir et, yıka ve modifiye et; yanındaki tamirhanede müşteri araçlarından kazan!",
+                TagEn = "Repair, wash and tune your own car on the lift, then earn from customers' cars in the workshop next door!",
                 SpawnPos = new Vector3(138.1f, 0.25f, 27.8f),
                 SpawnYaw = 20f,
-                PreviewCamPos = new Vector3(133f, 5.5f, 20f),
-                PreviewLookAt = new Vector3(141.2f, 1.2f, 31.2f),
+                PreviewCamPos = new Vector3(131f, 8f, 9f),
+                PreviewLookAt = new Vector3(132f, 1.4f, 32f),
                 CarPos = new Vector3(141.2f, 0.22f, 31.2f),
                 Icon = OurWorldIconId.GarageTurbo,
-                Updated = true
-            },
-            new SimulationTeleportOption
-            {
-                NameTr = "Tamirhane İşletmesi",
-                NameEn = "Workshop Business",
-                BadgeTr = "MÜŞTERİ · PERSONEL · GELİR",
-                BadgeEn = "CUSTOMERS · STAFF · INCOME",
-                TagTr = "Kendi tamirhaneni al, personel tut, peronları büyüt ve müşteri başına kazan!",
-                TagEn = "Buy your own workshop, hire staff, add bays and earn from every customer!",
-                SpawnPos = new Vector3(316.6f, 0.25f, 320.8f),
-                SpawnYaw = 180f,
-                PreviewCamPos = new Vector3(300f, 8f, 332f),
-                PreviewLookAt = new Vector3(309f, 1.5f, 312f),
-                Icon = OurWorldIconId.BusinessShop,
                 Updated = true
             },
             new SimulationTeleportOption
@@ -96,31 +64,16 @@ namespace OurWorld.UI
             },
             new SimulationTeleportOption
             {
-                NameTr = "Aydos Çiftliği & Tarım",
-                NameEn = "Aydos Farm & Crops",
-                BadgeTr = "CANLI 3B TARIM & BORSA",
-                BadgeEn = "LIVE 3D FARM & MARKET",
-                TagTr = "Çapa, sulama kabı ve hasat sepetiyle sahada ek, sula, hasat et ve borsada sat!",
-                TagEn = "Walk the beds with 3D trowel, watering can & basket and trade on the crop exchange!",
-                SpawnPos = new Vector3(145.5f, 0.25f, 1.5f),
-                SpawnYaw = 85f,
-                PreviewCamPos = new Vector3(136.0f, 7.5f, -9.0f),
-                PreviewLookAt = new Vector3(162.0f, 1.6f, 2.5f),
-                Icon = OurWorldIconId.FarmSunflower,
-                Updated = true
-            },
-            new SimulationTeleportOption
-            {
-                NameTr = "Çiftliğim · Göl Kıyısı",
-                NameEn = "My Lakeside Farm",
+                NameTr = "Aydos Çiftliği",
+                NameEn = "Aydos Farm",
                 BadgeTr = "TRAKTÖR · HAYVAN · SÜT",
                 BadgeEn = "TRACTOR · ANIMALS · MILK",
                 TagTr = "Traktörle tarlanı sür, ek ve biç; hayvan besle, süt sağ ve sözleşmelerle sat!",
                 TagEn = "Plough, sow and harvest by tractor, raise animals, milk them and sell on contract!",
-                SpawnPos = new Vector3(126.5f, 0.25f, 236.2f),
-                SpawnYaw = 0f,
-                PreviewCamPos = new Vector3(112f, 9f, 226f),
-                PreviewLookAt = new Vector3(128f, 1.5f, 244f),
+                SpawnPos = new Vector3(167.4f, 0.25f, -9.3f),
+                SpawnYaw = 335f,
+                PreviewCamPos = new Vector3(150f, 11f, -8f),
+                PreviewLookAt = new Vector3(180f, 1f, 6f),
                 Icon = OurWorldIconId.FarmCow,
                 Updated = true
             },
@@ -242,6 +195,7 @@ namespace OurWorld.UI
         private Text _simHeaderText;
         private Text _simHintText;
         private Text _simGoBtnLabel;
+        private GridLayoutGroup _simulationsGrid;
         private int _selectedSimIndex;
         private readonly List<Image> _simCardBgs = new List<Image>(6);
         private readonly List<Image> _simCardBorders = new List<Image>(6);
@@ -309,8 +263,8 @@ namespace OurWorld.UI
             grt.sizeDelta = new Vector2(0f, 540f);
             sr.content = grt;
 
-            GridLayoutGroup grid = gridGo.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(320f, 146f);
+            GridLayoutGroup grid = _simulationsGrid = gridGo.AddComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(320f, 172f);
             grid.spacing = new Vector2(16f, 12f);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 2;
@@ -342,10 +296,11 @@ namespace OurWorld.UI
 
                 GameObject badgeGo = CreateRoundedPanel("SimBadge", card.transform, _pillSprite,
                     new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(14f, -12f), new Vector2(204f, 30f),
+                    new Vector2(14f, -12f), new Vector2(216f, 28f),
                     BadgeExploreBg, addBorder: false);
                 Text badgeLbl = CreateText("BadgeLabel", badgeGo.transform, opt.BadgeTr, 13, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
                 StretchFull(badgeLbl.rectTransform, 6f, 0f);
+                FitSingleLineText(badgeLbl, 10);
 
                 Image simIc = OurWorldItemIcons.AttachLeftIconBadge(card.transform, OurWorldItemIcons.Get(opt.Icon), 52f, 0f,
                     new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.42f));
@@ -367,10 +322,13 @@ namespace OurWorld.UI
                 RectTransform tagRt = tag.rectTransform;
                 tagRt.anchorMin = Vector2.zero;
                 tagRt.anchorMax = Vector2.one;
-                tagRt.offsetMin = new Vector2(14f, 36f);
-                tagRt.offsetMax = new Vector2(-14f, -82f);
+                tagRt.offsetMin = new Vector2(14f, 38f);
+                tagRt.offsetMax = new Vector2(-14f, -78f);
                 tag.horizontalOverflow = HorizontalWrapMode.Wrap;
-                tag.lineSpacing = 1.15f;
+                tag.verticalOverflow = VerticalWrapMode.Truncate;
+                tag.resizeTextForBestFit = true;
+                tag.resizeTextMinSize = 12;
+                tag.resizeTextMaxSize = 14;
 
                 // Update status pill, bottom-right: green "updated" for reworked sims, amber "coming soon" for the rest.
                 GameObject statusGo = CreateRoundedPanel("SimStatus", card.transform, _pillSprite,
@@ -391,9 +349,10 @@ namespace OurWorld.UI
             }
 
             // Bottom Primary Teleport CTA
-            GameObject goBtnObj = CreateRoundedPanel("Btn_SimTeleport", _simulationsPanel.transform, _pillSprite,
+            GameObject goBtnObj = CreateRoundedPanel("Btn_SimTeleport", _simulationsPanel.transform, _ctaGradientSprite,
                 new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 24f), new Vector2(-60f, 64f), AccentGold, addBorder: false);
+                new Vector2(0f, 24f), new Vector2(-60f, 64f), Color.white, addBorder: false);
+            AddOutlineOverlay(goBtnObj.transform, new Color(CtaInk.r, CtaInk.g, CtaInk.b, 0.80f));
             Image goBg = goBtnObj.GetComponent<Image>();
             goBg.raycastTarget = true;
             Button goBtn = goBtnObj.AddComponent<Button>();
@@ -403,7 +362,9 @@ namespace OurWorld.UI
             goFb.Configure(goBtn, goBg);
 
             _simGoBtnLabel = CreateText("Label", goBtnObj.transform, "IŞINLAN & BAŞLA", 22, FontStyle.Bold, CtaInk, TextAnchor.MiddleCenter);
-            StretchFull(_simGoBtnLabel.rectTransform, 12f, 0f);
+            OurWorldUiKit.UseDisplayFont(_simGoBtnLabel);
+            StretchFull(_simGoBtnLabel.rectTransform, 20f, 0f);
+            FitSingleLineText(_simGoBtnLabel, 13);
 
             _simulationsPanel.SetActive(false);
         }
@@ -455,8 +416,8 @@ namespace OurWorld.UI
             {
                 SimulationTeleportOption selOpt = SimulationOptions[_selectedSimIndex];
                 _simGoBtnLabel.text = en
-                    ? $"⚡ TELEPORT TO {(selOpt.NameEn).ToUpperInvariant()}"
-                    : $"⚡ {selOpt.NameTr.ToUpperInvariant()} KONUMUNA IŞINLAN";
+                    ? $"TELEPORT TO {(selOpt.NameEn).ToUpperInvariant()}"
+                    : $"{selOpt.NameTr.ToUpper(new System.Globalization.CultureInfo("tr-TR"))} KONUMUNA IŞINLAN";
             }
         }
 
@@ -487,11 +448,6 @@ namespace OurWorld.UI
 
             if (opt.CarPos != Vector3.zero && mode.PlayerSedan != null)
                 mode.PlayerSedan.TeleportAndReset(opt.CarPos, Quaternion.identity);
-
-            // Park beside the approach, leaving the customer lane and both bumpers accessible.
-            if (opt.BringPlayerCarToLift1 && mode.PlayerSedan != null)
-                mode.PlayerSedan.TeleportAndReset(
-                    KuzeyyakaAutoServiceComplex.Bay1Pos + new Vector3(3.15f,.22f,-4.55f), Quaternion.identity);
         }
     }
 }

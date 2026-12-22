@@ -262,13 +262,14 @@ namespace OurWorld.World
 
         private IEnumerator BuildHardSurfaceIndexRoutine()
         {
-            MeshRenderer[] rends = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude);
+            MeshRenderer[] rends = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include);
             float frameStart = Time.realtimeSinceStartup;
 
             for (int i = 0; i < rends.Length; i++)
             {
                 MeshRenderer r = rends[i];
-                if (r != null && IsFlatHardSurfaceRenderer(r))
+                // Squares of far districts are switched off while the player is elsewhere, but still have no grass between their slabs
+                if (r != null && (r.gameObject.activeInHierarchy || r.name.StartsWith("Plaza_", StringComparison.Ordinal)) && IsFlatHardSurfaceRenderer(r))
                 {
                     Bounds b = r.bounds;
                     HardRect rect = new HardRect

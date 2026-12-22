@@ -152,9 +152,6 @@ namespace OurWorld.World
         }
 
         private Transform _farmRoot;
-        private int _spawnedChickens;
-        private int _spawnedSheep;
-        private int _spawnedCows;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -186,9 +183,7 @@ namespace OurWorld.World
             BeautifyHamidiyePlazasAndAvenues();
             RedistributeClusteredSelmanCars();
 
-            FarmEconomyManager.OnExtraAnimalPurchased += HandleExtraAnimalPurchased;
             FarmEconomyManager.OnAutoSprinklerUnlocked += HandleSprinklerUnlocked;
-            FarmEconomyManager.OnFarmParcelUnlocked += HandleFarmParcelUnlocked;
 
             // Refresh PlayerModeController interactable cache so every new plot, animal & stand is immediately interactive!
             if (PlayerModeController.Instance != null)
@@ -204,13 +199,10 @@ namespace OurWorld.World
         private readonly System.Collections.Generic.List<Texture2D> _runtimeTextures =
             new System.Collections.Generic.List<Texture2D>(8);
 
-        private readonly GameObject[] _expansionParcelRoots = new GameObject[3];
 
         private void OnDestroy()
         {
-            FarmEconomyManager.OnExtraAnimalPurchased -= HandleExtraAnimalPurchased;
             FarmEconomyManager.OnAutoSprinklerUnlocked -= HandleSprinklerUnlocked;
-            FarmEconomyManager.OnFarmParcelUnlocked -= HandleFarmParcelUnlocked;
             for (int i = 0; i < _runtimeMats.Count; i++)
             {
                 if (_runtimeMats[i] != null) Destroy(_runtimeMats[i]);
@@ -954,9 +946,16 @@ namespace OurWorld.World
             CreateBox("HomeBostan_Path", homeRoot, new Vector3(-55.2f, 0.015f, 10.0f), new Vector3(6.4f, 0.03f, 7.2f), _stonePathMat, collider: false);
 
             // Low rustic whitewashed wooden garden fence (open south entry facing Selman St.!)
-            CreateBox("FenceW", homeRoot, new Vector3(-58.4f, 0.42f, 10.0f), new Vector3(0.14f, 0.84f, 7.2f), _whiteTrimMat, collider: true);
-            CreateBox("FenceE", homeRoot, new Vector3(-52.0f, 0.42f, 10.0f), new Vector3(0.14f, 0.84f, 7.2f), _whiteTrimMat, collider: true);
-            CreateBox("FenceN", homeRoot, new Vector3(-55.2f, 0.42f, 13.6f), new Vector3(6.5f, 0.84f, 0.14f), _whiteTrimMat, collider: true);
+            WorldKit.Solid("FenceW", homeRoot, new Vector3(-58.4f, 0.42f, 10.0f), new Vector3(0.14f, 0.84f, 7.2f));
+            WorldKit.Solid("FenceE", homeRoot, new Vector3(-52.0f, 0.42f, 10.0f), new Vector3(0.14f, 0.84f, 7.2f));
+            WorldKit.Solid("FenceN", homeRoot, new Vector3(-55.2f, 0.42f, 13.6f), new Vector3(6.5f, 0.84f, 0.14f));
+
+            for (int i = 0; i < 6; i++)
+            {
+                WorldKit.Place("Park_Picket", homeRoot, new Vector3(-58.4f, 0f, 7.0f + i * 1.2f), 180f);
+                WorldKit.Place("Park_Picket", homeRoot, new Vector3(-52.0f, 0f, 7.0f + i * 1.2f));
+                if (i < 5) WorldKit.Place("Park_Picket", homeRoot, new Vector3(-57.8f + i * 1.3f, 0f, 13.6f), Quaternion.Euler(0f, 90f, 0f), new Vector3(1f, 1f, 1.08f));
+            }
 
             // Entrance sign
             CreateWorldSign(homeRoot, "EVİMİN BOSTANI", new Vector3(-57.6f, 0f, 6.5f), 0f, _woodTimberMat, new Color(0.24f, 0.64f, 0.34f));
@@ -977,6 +976,10 @@ namespace OurWorld.World
                 SpawnFarmPlot(homeRoot, pid, homePlotCoords[i]);
             }
 
+            BuildFarmManagementBoard(homeRoot, new Vector3(-53.6f, 0f, 6.5f));
+            BuildSprinklerPole(homeRoot, new Vector3(-55.2f, 0f, 9.9f));
+            HandleSprinklerUnlocked();
+
             // Cute cherry-blossom tree + flowerbed + cozy warm garden lantern framing Deniz's home garden
             SpawnBlossomTree(homeRoot, new Vector3(-59.2f, 0f, 13.8f), 0.92f);
             SpawnFlowerBed(homeRoot, new Vector3(-55.2f, 0.02f, 14.4f), 0f);
@@ -993,116 +996,37 @@ namespace OurWorld.World
 
             // Scenic country road continuing straight East from Selman Sokağı (x = 108..148, z = 0)
             CreateBox("FarmCountryRoad", _farmRoot, new Vector3(128f, 0.02f, 0f), new Vector3(44f, 0.04f, 8.6f), _roadCountryMat, collider: false);
-            CreateBox("FarmCourtyard", _farmRoot, new Vector3(165f, 0.015f, 0f), new Vector3(42f, 0.03f, 14f), _stonePathMat, collider: false);
 
-            // Cypress & Blossom tree boulevard lining Aydos Çiftlik Yolu (keep south x=[116..132] clear for Aydos Car Wash!)
+            // Cypress & Blossom tree boulevard lining Aydos Çiftlik Yolu (the car wash to the south and the auto service to the north stay open)
             for (int i = 0; i < 4; i++)
             {
                 float rx = 113f + i * 7.8f;
-                SpawnBlossomTree(_farmRoot, new Vector3(rx, 0f, 6.8f), 0.95f);
+                if (rx < 114f || rx > 134f) SpawnBlossomTree(_farmRoot, new Vector3(rx, 0f, 6.8f), 0.95f);
                 if (rx + 2f < 116f || rx + 2f > 132f)
                 {
                     SpawnPineTree(_farmRoot, new Vector3(rx + 2f, 0f, -6.8f), 1.05f);
                 }
                 if (i % 2 == 0)
                 {
-                    SpawnFarmLantern(_farmRoot, new Vector3(rx + 3.5f, 0f, 5.2f));
+                    SpawnFarmLantern(_farmRoot, new Vector3(i == 0 ? 115.4f : 135.4f, 0f, 5.2f));
                 }
             }
 
             // Grand Wooden Entrance Archway at (138, 0, 0)
             BuildFarmArchway(_farmRoot, new Vector3(138f, 0f, 0f));
 
-            // Village Market Stand (Sell Harvest!) at (146, 0, -5.8) & Farm Management Board at (146, 0, +5.8)
-            BuildVillageMarketStand(_farmRoot, new Vector3(146f, 0f, -5.8f));
-            BuildFarmManagementBoard(_farmRoot, new Vector3(146f, 0f, 5.8f));
+            // The working farm itself (yard, fields, animals, machines) is Agro/AgroYard; here only what stands around it.
+            BuildRotatingWindmill(_farmRoot, new Vector3(228f, 0f, -40f));
+            BuildGazebo(_farmRoot, new Vector3(205f, 0f, -40f));
+            BuildShepherdDog(_farmRoot, new Vector3(180f, 0f, -22.5f));
+            SpawnFarmLantern(_farmRoot, new Vector3(144f, 0f, 4.2f));
+            SpawnFarmLantern(_farmRoot, new Vector3(204f, 0f, 3.8f));
+            SpawnFarmLantern(_farmRoot, new Vector3(201.5f, 0f, -36.5f));
 
-            // Farm workshop on the south edge of the courtyard (fronts face the courtyard, +Z):
-            // order board beside the market stand, then the paste & jam kettle and the dairy
-            BuildFarmOrderBoard(_farmRoot, new Vector3(151.5f, 0f, -5.9f));
-            BuildFarmKettle(_farmRoot, new Vector3(157.5f, 0f, -5.5f));
-            BuildFarmDairy(_farmRoot, new Vector3(164f, 0f, -5.5f));
-            BuildFarmMill(_farmRoot, new Vector3(170.5f, 0f, -5.5f));
-            BuildFarmLoom(_farmRoot, new Vector3(177.0f, 0f, -5.5f));
-
-            // --- 12 RAISED FARM PLOTS (2 rows x 6 beds, x = 152..177, z = +11.5 & +17.5) ---
-            int plotIdx = 1;
-            for (int row = 0; row < 2; row++)
-            {
-                float pz = row == 0 ? 11.5f : 17.5f;
-                for (int col = 0; col < 6; col++)
-                {
-                    float px = 152f + col * 4.6f;
-                    string pid = $"aydos_plot_{plotIdx:00}";
-                    if (plotIdx == 1) EnsureStarterCropIfFresh(pid, FarmCropType.Tomato, 1.0f);
-                    else if (plotIdx == 2) EnsureStarterCropIfFresh(pid, FarmCropType.Sunflower, 1.0f);
-                    else if (plotIdx == 3) EnsureStarterCropIfFresh(pid, FarmCropType.Strawberry, 0.65f);
-                    SpawnFarmPlot(_farmRoot, pid, new Vector3(px, 0.02f, pz));
-                    plotIdx++;
-                }
-            }
-
-            // --- 3 EXPANDABLE FARMVILLE LAND PARCELS (+6 real 3D plots each, z = 24.5, 30.5, 36.5) ---
-            int unlockedParcels = FarmEconomyManager.Data != null ? FarmEconomyManager.Data.unlockedFarmParcels : 0;
-            float[] parcelZ = { 24.5f, 30.5f, 36.5f };
-            for (int p = 0; p < 3; p++)
-            {
-                GameObject pRoot = new GameObject($"FarmExpansionParcel_{p + 1}");
-                pRoot.transform.SetParent(_farmRoot, false);
-                for (int col = 0; col < 6; col++)
-                {
-                    float px = 152f + col * 4.6f;
-                    string pid = $"parcel{p + 2}_plot_{col + 1:00}";
-                    SpawnFarmPlot(pRoot.transform, pid, new Vector3(px, 0.02f, parcelZ[p]));
-                }
-                pRoot.SetActive(unlockedParcels > p);
-                _expansionParcelRoots[p] = pRoot;
-            }
-
-            // Stone Water Well + Auto-Sprinkler poles in the garden
-            BuildStoneWaterWell(_farmRoot, new Vector3(163.5f, 0f, 5.8f));
-            BuildSprinklerPole(_farmRoot, new Vector3(156.6f, 0f, 14.5f));
-            BuildSprinklerPole(_farmRoot, new Vector3(170.4f, 0f, 14.5f));
-            HandleSprinklerUnlocked();
-
-            // --- CHICKEN COOP & RUN (x = 146..170, z = -30..-12) ---
-            BuildChickenCoopAndPasture(_farmRoot);
-
-            // --- RED TIMBER BARN & COW PASTURE (x = 184..220, z = +10..+42) ---
-            BuildRedBarnAndCowPasture(_farmRoot);
-
-            // --- SHEEP PEN & SHEPHERD DOG KARABAŞ (x = 180..216, z = -34..-10) ---
-            BuildSheepPenAndDog(_farmRoot);
-
-            // --- ICONIC ROTATING AYDOS WINDMILL at (215, 0, 0) ---
-            BuildRotatingWindmill(_farmRoot, new Vector3(215f, 0f, 0f));
-
-            // --- COZY FARM TEA GAZEBO & VINTAGE TRACTOR DECOR ---
-            BuildGazebo(_farmRoot, new Vector3(189.5f, 0f, -3.5f));
-            BuildFarmTractorDecor(_farmRoot, new Vector3(179f, 0f, 3.8f), 210f);
-
-            // Handcrafted Anatolian farmstead scenery (LakeScenery-grade batched timber fences, grain silo,
-            // hay wagon, dry-stone walls, irrigation pipes, hay bales, stepping stones & wildflower meadow!)
-            _farmRoot.gameObject.AddComponent<FarmScenery>().Build();
-
-            // Warm farmyard lanterns illuminating courtyard, crop plots, barn/cow pasture, chicken coop, sheep pen & windmill!
-            SpawnFarmLantern(_farmRoot, new Vector3(144f, 0f,  4.2f));
-            SpawnFarmLantern(_farmRoot, new Vector3(154f, 0f,  8.0f));
-            SpawnFarmLantern(_farmRoot, new Vector3(174f, 0f, 14.5f));
-            SpawnFarmLantern(_farmRoot, new Vector3(158f, 0f, -11.5f));
-            SpawnFarmLantern(_farmRoot, new Vector3(183f, 0f, -8.5f));
-            SpawnFarmLantern(_farmRoot, new Vector3(198f, 0f, -15.5f));
-            SpawnFarmLantern(_farmRoot, new Vector3(190f, 0f, 11.5f));
-            SpawnFarmLantern(_farmRoot, new Vector3(206f, 0f, 20.5f));
-            SpawnFarmLantern(_farmRoot, new Vector3(204f, 0f,  4.5f));
-
-            // Perimeter scenic pines & blossoms framing Aydos Farm Valley
             Vector3[] borderTrees =
             {
-                new Vector3(145f, 0f,  26f), new Vector3(158f, 0f,  28f), new Vector3(172f, 0f,  27f),
-                new Vector3(224f, 0f,  24f), new Vector3(226f, 0f,   8f), new Vector3(225f, 0f, -14f),
-                new Vector3(222f, 0f, -34f), new Vector3(196f, 0f, -40f), new Vector3(162f, 0f, -36f),
-                new Vector3(140f, 0f, -26f), new Vector3(140f, 0f,  18f)
+                new Vector3(145f, 0f, 39.5f), new Vector3(214f, 0f, -42f), new Vector3(196f, 0f, -42f),
+                new Vector3(140f, 0f, -26f), new Vector3(154.6f, 0f, -34f), new Vector3(111.5f, 0f, 25f)
             };
             for (int i = 0; i < borderTrees.Length; i++)
             {
@@ -1117,14 +1041,13 @@ namespace OurWorld.World
             arch.SetParent(parent, false);
             arch.position = pos;
 
-            CreateBox("PillarN", arch, new Vector3(0f, 2.4f,  4.8f), new Vector3(0.45f, 4.8f, 0.45f), _woodTimberMat, collider: true);
-            CreateBox("PillarS", arch, new Vector3(0f, 2.4f, -4.8f), new Vector3(0.45f, 4.8f, 0.45f), _woodTimberMat, collider: true);
-            CreateBox("TopBeam", arch, new Vector3(0f, 4.7f,  0.0f), new Vector3(0.55f, 0.65f, 10.6f), _woodTimberMat, collider: false);
-            CreateBox("SignBoard", arch, new Vector3(-0.30f, 4.7f, 0f), new Vector3(0.10f, 1.05f, 7.6f), _barnRedMat, collider: false);
+            WorldKit.Place("Farm_Arch", arch, Vector3.zero);
+            WorldKit.Solid("PillarN", arch, new Vector3(0f, 2.4f,  4.8f), new Vector3(0.45f, 4.8f, 0.45f));
+            WorldKit.Solid("PillarS", arch, new Vector3(0f, 2.4f, -4.8f), new Vector3(0.45f, 4.8f, 0.45f));
 
             GameObject txtObj = new GameObject("ArchText");
             txtObj.transform.SetParent(arch, false);
-            txtObj.transform.localPosition = new Vector3(-0.38f, 4.72f, 0f);
+            txtObj.transform.localPosition = new Vector3(-0.39f, 4.72f, 0f);
             txtObj.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             TextMesh tm = txtObj.AddComponent<TextMesh>();
             tm.text = "AYDOS ÇİFTLİĞİ · BOSTAN & MANDIRA";
@@ -1138,59 +1061,21 @@ namespace OurWorld.World
             SpawnHangingLantern(arch, new Vector3(0f, 4.15f, -3.6f));
         }
 
-        private void BuildVillageMarketStand(Transform parent, Vector3 pos)
-        {
-            GameObject stand = new GameObject("VillageFarmMarketStand");
-            stand.transform.SetParent(parent, false);
-            stand.transform.position = pos;
-
-            CreateBox("Counter", stand.transform, new Vector3(0f, 0.52f, 0f), new Vector3(4.2f, 1.04f, 1.4f), _woodLightMat, collider: true);
-            CreateBox("PostL", stand.transform, new Vector3(-1.9f, 1.4f, -0.55f), new Vector3(0.16f, 2.8f, 0.16f), _woodTimberMat, collider: false);
-            CreateBox("PostR", stand.transform, new Vector3( 1.9f, 1.4f, -0.55f), new Vector3(0.16f, 2.8f, 0.16f), _woodTimberMat, collider: false);
-            CreateBox("AwningRed", stand.transform, new Vector3(0f, 2.75f, 0.15f), new Vector3(4.6f, 0.14f, 2.1f), _barnRedMat, collider: false).transform.localRotation = Quaternion.Euler(14f, 0f, 0f);
-            CreateBox("AwningTrim", stand.transform, new Vector3(0f, 2.52f, 1.12f), new Vector3(4.6f, 0.24f, 0.08f), _whiteTrimMat, collider: false);
-
-            // Colorful produce crates on counter
-            CreateBox("CrateTom", stand.transform, new Vector3(-1.2f, 1.18f, 0f), new Vector3(0.7f, 0.28f, 0.6f), _woodTimberMat, collider: false);
-            CreateSphere("TomDisplay", stand.transform, new Vector3(-1.2f, 1.38f, 0f), new Vector3(0.55f, 0.22f, 0.45f), _flowerRedMat);
-            CreateBox("CrateSun", stand.transform, new Vector3(0f, 1.18f, 0f), new Vector3(0.7f, 0.28f, 0.6f), _woodTimberMat, collider: false);
-            CreateSphere("SunDisplay", stand.transform, new Vector3(0f, 1.38f, 0f), new Vector3(0.55f, 0.22f, 0.45f), _flowerYellowMat);
-            CreateBox("CrateMilk", stand.transform, new Vector3(1.2f, 1.24f, 0f), new Vector3(0.32f, 0.42f, 0.32f), _whiteTrimMat, collider: false);
-
-            InteractableTrigger trig = stand.AddComponent<InteractableTrigger>();
-            trig.Configure(InteractableKind.FarmMarket, "aydos_farm_market", "ui.btn.talk", 3.4f);
-            trig.SetCustomPrompt("Ürünleri Sat · Köy Tezgâhı", "Sell Crops · Village Market Stand");
-
-            // Overhead glowing stand sign (faces courtyard cleanly!)
-            GameObject signTxt = new GameObject("MarketSign");
-            signTxt.transform.SetParent(stand.transform, false);
-            signTxt.transform.localPosition = new Vector3(0f, 3.05f, 0.65f);
-            signTxt.transform.localRotation = Quaternion.identity;
-            TextMesh tm = signTxt.AddComponent<TextMesh>();
-            tm.text = "KÖY PAZARI TEZGÂHI";
-            tm.characterSize = 0.06f;
-            tm.fontSize = 42;
-            tm.fontStyle = FontStyle.Bold;
-            tm.anchor = TextAnchor.MiddleCenter;
-            tm.color = new Color(1f, 0.92f, 0.65f);
-        }
-
         private void BuildFarmManagementBoard(Transform parent, Vector3 pos)
         {
-            GameObject board = new GameObject("FarmManagementBoard");
+            GameObject board = new GameObject("HomeGardenBoard");
             board.transform.SetParent(parent, false);
             board.transform.position = pos;
 
-            CreateBox("PostL", board.transform, new Vector3(-1.1f, 1.15f, 0f), new Vector3(0.16f, 2.3f, 0.16f), _woodTimberMat, collider: true);
-            CreateBox("PostR", board.transform, new Vector3( 1.1f, 1.15f, 0f), new Vector3(0.16f, 2.3f, 0.16f), _woodTimberMat, collider: true);
-            CreateBox("Panel", board.transform, new Vector3(0f, 1.55f, 0f), new Vector3(2.2f, 1.25f, 0.12f), _woodLightMat, collider: false);
-            CreateBox("Roof", board.transform, new Vector3(0f, 2.32f, 0f), new Vector3(2.7f, 0.18f, 0.72f), _roofTileMat, collider: false);
+            WorldKit.Place("Park_Board", board.transform, Vector3.zero);
+            WorldKit.Solid("PostL", board.transform, new Vector3(-1.1f, 1.15f, 0f), new Vector3(0.16f, 2.3f, 0.16f));
+            WorldKit.Solid("PostR", board.transform, new Vector3( 1.1f, 1.15f, 0f), new Vector3(0.16f, 2.3f, 0.16f));
 
             GameObject txtObj = new GameObject("BoardText");
             txtObj.transform.SetParent(board.transform, false);
             txtObj.transform.localPosition = new Vector3(0f, 1.60f, -0.09f);
             TextMesh tm = txtObj.AddComponent<TextMesh>();
-            tm.text = "TOHUM & ÇİFTLİK\nYÖNETİMİ";
+            tm.text = "TOHUM &\nBOSTAN";
             tm.characterSize = 0.055f;
             tm.fontSize = 40;
             tm.fontStyle = FontStyle.Bold;
@@ -1199,300 +1084,8 @@ namespace OurWorld.World
             tm.color = new Color(0.12f, 0.24f, 0.14f);
 
             InteractableTrigger trig = board.AddComponent<InteractableTrigger>();
-            trig.Configure(InteractableKind.FarmBoard, "aydos_farm_board", "ui.btn.talk", 3.4f);
-            trig.SetCustomPrompt("Tohum & Çiftlik Yönetimi", "Seeds & Farm Management");
-        }
-
-        // --- FARM WORKSHOP: built in local space with the front at local -Z, then turned 180° to face the courtyard ---
-
-        private Transform BeginWorkshopObject(Transform parent, string name, Vector3 pos)
-        {
-            Transform t = new GameObject(name).transform;
-            t.SetParent(parent, false);
-            t.SetPositionAndRotation(pos, Quaternion.Euler(0f, 180f, 0f));
-            return t;
-        }
-
-        private TextMesh CreateWorkshopLabel(Transform root, Vector3 localPos, float charSize, Color col)
-        {
-            GameObject go = new GameObject("StatusLabel");
-            go.transform.SetParent(root, false);
-            go.transform.localPosition = localPos;
-            TextMesh tm = go.AddComponent<TextMesh>();
-            tm.characterSize = charSize;
-            tm.fontSize = 40;
-            tm.fontStyle = FontStyle.Bold;
-            tm.anchor = TextAnchor.MiddleCenter;
-            tm.alignment = TextAlignment.Center;
-            tm.color = col;
-            return tm;
-        }
-
-        private GameObject CreateReadyGlow(Transform root, Vector3 localPos)
-        {
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Sprites/Default");
-            Material m = MakeMat(unlit, "MAT_FarmReadyGlow", new Color(1f, 0.84f, 0.30f), 0f);
-            GameObject g = CreateSphere("ReadyGlow", root, localPos, Vector3.one * 0.30f, m);
-            g.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            g.SetActive(false);
-            return g;
-        }
-
-        private void FinishWorkshopObject(Transform root, InteractableKind kind, string id, bool isOrderBoard, FarmMachineKind machine, TextMesh label, GameObject glow)
-        {
-            InteractableTrigger trig = root.gameObject.AddComponent<InteractableTrigger>();
-            trig.Configure(kind, id, "ui.btn.talk", 3.2f);
-            FarmMachineStation st = root.gameObject.AddComponent<FarmMachineStation>();
-            st.Initialize(isOrderBoard, machine, trig, label, glow);
-        }
-
-        private void BuildFarmOrderBoard(Transform parent, Vector3 pos)
-        {
-            Transform b = BeginWorkshopObject(parent, "FarmOrderBoard", pos);
-            CreateBox("PostL", b, new Vector3(-1.2f, 1.2f, 0f), new Vector3(0.16f, 2.4f, 0.16f), _woodTimberMat, collider: true);
-            CreateBox("PostR", b, new Vector3( 1.2f, 1.2f, 0f), new Vector3(0.16f, 2.4f, 0.16f), _woodTimberMat, collider: true);
-            CreateBox("Cork", b, new Vector3(0f, 1.55f, 0f), new Vector3(2.3f, 1.3f, 0.10f), _woodLightMat, collider: false);
-            CreateBox("Roof", b, new Vector3(0f, 2.45f, 0f), new Vector3(2.8f, 0.16f, 0.70f), _roofTileMat, collider: false);
-            // Pinned paper order notes
-            CreateBox("NoteA", b, new Vector3(-0.72f, 1.42f, -0.065f), new Vector3(0.42f, 0.52f, 0.01f), _whiteTrimMat, collider: false);
-            CreateBox("NoteB", b, new Vector3( 0.00f, 1.36f, -0.065f), new Vector3(0.42f, 0.52f, 0.01f), _whiteTrimMat, collider: false);
-            CreateBox("NoteC", b, new Vector3( 0.72f, 1.44f, -0.065f), new Vector3(0.42f, 0.52f, 0.01f), _whiteTrimMat, collider: false);
-            TextMesh label = CreateWorkshopLabel(b, new Vector3(0f, 2.0f, -0.08f), 0.040f, new Color(0.14f, 0.22f, 0.12f));
-            GameObject glow = CreateReadyGlow(b, new Vector3(0f, 2.85f, 0f));
-            FinishWorkshopObject(b, InteractableKind.FarmOrderBoard, "aydos_farm_orders", true, FarmMachineKind.Dairy, label, glow);
-        }
-
-        private void BuildFarmKettle(Transform parent, Vector3 pos)
-        {
-            Transform k = BeginWorkshopObject(parent, "FarmPasteJamKettle", pos);
-            // Stone hearth with a big copper cauldron, wood pile and a little awning
-            CreateBox("Hearth", k, new Vector3(0f, 0.38f, 0f), new Vector3(1.6f, 0.76f, 1.4f), _stonePathMat, collider: true);
-            Material copper = MakeMat(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"), "MAT_FarmCopper", new Color(0.78f, 0.42f, 0.20f), 0.72f);
-            CreateCylinder("Cauldron", k, new Vector3(0f, 1.02f, 0f), new Vector3(1.05f, 0.30f, 1.05f), copper, collider: false);
-            CreateCylinder("Paste", k, new Vector3(0f, 1.33f, 0f), new Vector3(0.92f, 0.02f, 0.92f), _flowerRedMat, collider: false);
-            CreateBox("FireGlow", k, new Vector3(0f, 0.35f, -0.71f), new Vector3(0.7f, 0.32f, 0.02f), _tractorRedMat, collider: false);
-            CreateCylinder("LogA", k, new Vector3(-1.05f, 0.12f, -0.2f), new Vector3(0.16f, 0.45f, 0.16f), _woodTimberMat, collider: false).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            CreateCylinder("LogB", k, new Vector3(-1.05f, 0.30f, 0.1f), new Vector3(0.16f, 0.45f, 0.16f), _woodTimberMat, collider: false).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            CreateBox("PostL", k, new Vector3(-1.0f, 1.3f, 0.75f), new Vector3(0.12f, 2.6f, 0.12f), _woodTimberMat, collider: false);
-            CreateBox("PostR", k, new Vector3( 1.0f, 1.3f, 0.75f), new Vector3(0.12f, 2.6f, 0.12f), _woodTimberMat, collider: false);
-            CreateBox("Awning", k, new Vector3(0f, 2.62f, 0.25f), new Vector3(2.4f, 0.10f, 1.4f), _barnRedMat, collider: false).transform.localRotation = Quaternion.Euler(-12f, 0f, 0f);
-            CreateBox("Jars", k, new Vector3(1.05f, 0.92f, 0f), new Vector3(0.36f, 0.30f, 0.36f), _flowerRedMat, collider: false);
-            TextMesh label = CreateWorkshopLabel(k, new Vector3(0f, 2.15f, -0.2f), 0.036f, new Color(1f, 0.93f, 0.70f));
-            GameObject glow = CreateReadyGlow(k, new Vector3(0f, 2.95f, 0f));
-            FinishWorkshopObject(k, InteractableKind.FarmMachine, "aydos_farm_kettle", false, FarmMachineKind.Kettle, label, glow);
-        }
-
-        private void BuildFarmDairy(Transform parent, Vector3 pos)
-        {
-            Transform d = BeginWorkshopObject(parent, "FarmDairy", pos);
-            // Small white-washed dairy hut with steel milk churns and a cheese shelf
-            CreateBox("Hut", d, new Vector3(0f, 1.05f, 0.35f), new Vector3(2.4f, 2.1f, 1.3f), _whiteTrimMat, collider: true);
-            CreateBox("Roof", d, new Vector3(0f, 2.22f, 0.25f), new Vector3(2.8f, 0.18f, 1.8f), _roofTileMat, collider: false);
-            CreateBox("Counter", d, new Vector3(0f, 0.5f, -0.55f), new Vector3(2.4f, 1.0f, 0.5f), _woodLightMat, collider: true);
-            CreateBox("Window", d, new Vector3(0f, 1.45f, -0.31f), new Vector3(1.6f, 0.8f, 0.02f), _darkMetalMat, collider: false);
-            Material steel = MakeMat(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"), "MAT_FarmSteel", new Color(0.78f, 0.80f, 0.83f), 0.80f);
-            CreateCylinder("ChurnA", d, new Vector3(-1.5f, 0.42f, -0.3f), new Vector3(0.38f, 0.42f, 0.38f), steel, collider: false);
-            CreateCylinder("ChurnB", d, new Vector3(-1.5f, 0.42f, 0.25f), new Vector3(0.38f, 0.42f, 0.38f), steel, collider: false);
-            CreateCylinder("CheeseWheel", d, new Vector3(0.6f, 1.08f, -0.55f), new Vector3(0.40f, 0.08f, 0.40f), _hayGoldMat, collider: false);
-            CreateCylinder("YogurtPot", d, new Vector3(-0.4f, 1.10f, -0.55f), new Vector3(0.30f, 0.10f, 0.30f), _whiteTrimMat, collider: false);
-            TextMesh label = CreateWorkshopLabel(d, new Vector3(0f, 2.7f, -0.7f), 0.036f, new Color(0.18f, 0.30f, 0.55f));
-            GameObject glow = CreateReadyGlow(d, new Vector3(0f, 3.35f, 0.2f));
-            FinishWorkshopObject(d, InteractableKind.FarmMachine, "aydos_farm_dairy", false, FarmMachineKind.Dairy, label, glow);
-        }
-
-        private void BuildFarmMill(Transform parent, Vector3 pos)
-        {
-            Transform m = BeginWorkshopObject(parent, "FarmStoneMill", pos);
-            // Stone grinding platform + millstone wheel + flour sacks + golden oil press barrel
-            CreateBox("Base", m, new Vector3(0f, 0.42f, 0f), new Vector3(2.2f, 0.84f, 1.5f), _stonePathMat, collider: true);
-            CreateCylinder("MillStoneBottom", m, new Vector3(-0.3f, 0.98f, 0f), new Vector3(1.15f, 0.16f, 1.15f), _stonePathMat, collider: false);
-            CreateCylinder("MillStoneTop", m, new Vector3(-0.3f, 1.24f, 0f), new Vector3(1.05f, 0.14f, 1.05f), _whiteTrimMat, collider: false);
-            CreateCylinder("PressBarrel", m, new Vector3(0.75f, 1.12f, -0.1f), new Vector3(0.55f, 0.34f, 0.55f), _hayGoldMat, collider: false);
-            CreateBox("FlourSack", m, new Vector3(-1.35f, 0.36f, -0.2f), new Vector3(0.48f, 0.72f, 0.44f), _whiteTrimMat, collider: false);
-            CreateBox("PostL", m, new Vector3(-1.15f, 1.35f, 0.65f), new Vector3(0.14f, 2.7f, 0.14f), _woodTimberMat, collider: false);
-            CreateBox("PostR", m, new Vector3( 1.15f, 1.35f, 0.65f), new Vector3(0.14f, 2.7f, 0.14f), _woodTimberMat, collider: false);
-            CreateBox("Canopy", m, new Vector3(0f, 2.72f, 0.15f), new Vector3(2.7f, 0.14f, 1.6f), _roofTileMat, collider: false).transform.localRotation = Quaternion.Euler(-10f, 0f, 0f);
-            TextMesh label = CreateWorkshopLabel(m, new Vector3(0f, 2.25f, -0.35f), 0.035f, new Color(1f, 0.92f, 0.62f));
-            GameObject glow = CreateReadyGlow(m, new Vector3(0f, 3.15f, 0f));
-            FinishWorkshopObject(m, InteractableKind.FarmMachine, "aydos_farm_mill", false, FarmMachineKind.Mill, label, glow);
-        }
-
-        private void BuildFarmLoom(Transform parent, Vector3 pos)
-        {
-            Transform l = BeginWorkshopObject(parent, "FarmWeavingLoom", pos);
-            // Wooden Anatolian weaving loom with colorful crimson/gold rug in progress & wool yarn spools
-            CreateBox("Deck", l, new Vector3(0f, 0.12f, 0f), new Vector3(2.5f, 0.24f, 1.6f), _woodLightMat, collider: true);
-            CreateBox("FrameL", l, new Vector3(-0.95f, 1.25f, 0.15f), new Vector3(0.14f, 2.1f, 0.14f), _woodTimberMat, collider: true);
-            CreateBox("FrameR", l, new Vector3( 0.95f, 1.25f, 0.15f), new Vector3(0.14f, 2.1f, 0.14f), _woodTimberMat, collider: true);
-            CreateBox("TopBeam", l, new Vector3(0f, 2.25f, 0.15f), new Vector3(2.15f, 0.14f, 0.16f), _woodTimberMat, collider: false);
-            CreateBox("RugBody", l, new Vector3(0f, 1.28f, 0.15f), new Vector3(1.65f, 1.55f, 0.06f), _barnRedMat, collider: false);
-            CreateBox("RugMotif", l, new Vector3(0f, 1.32f, 0.11f), new Vector3(0.85f, 0.62f, 0.04f), _hayGoldMat, collider: false);
-            CreateCylinder("WoolSpoolA", l, new Vector3(-1.35f, 0.42f, -0.25f), new Vector3(0.32f, 0.24f, 0.32f), _whiteTrimMat, collider: false);
-            CreateCylinder("WoolSpoolB", l, new Vector3( 1.35f, 0.42f, -0.25f), new Vector3(0.32f, 0.24f, 0.32f), _flowerRedMat, collider: false);
-            CreateBox("Awning", l, new Vector3(0f, 2.68f, 0.15f), new Vector3(2.8f, 0.12f, 1.7f), _roofTileMat, collider: false).transform.localRotation = Quaternion.Euler(-10f, 0f, 0f);
-            TextMesh label = CreateWorkshopLabel(l, new Vector3(0f, 2.40f, -0.45f), 0.035f, new Color(1f, 0.90f, 0.72f));
-            GameObject glow = CreateReadyGlow(l, new Vector3(0f, 3.15f, 0f));
-            FinishWorkshopObject(l, InteractableKind.FarmMachine, "aydos_farm_loom", false, FarmMachineKind.Loom, label, glow);
-        }
-
-        private void BuildChickenCoopAndPasture(Transform parent)
-        {
-            Transform coopRoot = new GameObject("ChickenCoopAndRun").transform;
-            coopRoot.SetParent(parent, false);
-
-            // Rustic raised timber chicken coop at (158, 0, -26.5)
-            Vector3 cp = new Vector3(158f, 0f, -26.5f);
-            CreateBox("CoopBody", coopRoot, cp + new Vector3(0f, 1.35f, 0f), new Vector3(4.8f, 2.1f, 3.2f), _woodLightMat, collider: true);
-            CreateBox("CoopRoof", coopRoot, cp + new Vector3(0f, 2.65f, 0f), new Vector3(5.4f, 0.45f, 3.8f), _roofTileMat, collider: false);
-            CreateBox("CoopDoor", coopRoot, cp + new Vector3(0f, 0.9f, 1.62f), new Vector3(0.95f, 1.1f, 0.1f), _darkMetalMat, collider: false);
-            CreateBox("CoopRamp", coopRoot, cp + new Vector3(0f, 0.30f, 2.35f), new Vector3(0.9f, 0.10f, 1.6f), _woodTimberMat, collider: false).transform.localRotation = Quaternion.Euler(20f, 0f, 0f);
-
-            // Fenced yard (x = 146..170, z = -30..-12, wide open gate on North side at x = 158, z = -12)
-            BuildPaddockFence(coopRoot, 146f, 170f, -30f, -12f, gateSide: 0, gatePos: 158f, gateHalfW: 2.4f);
-            CreateWorldSign(coopRoot, "TAVUK KÜMESİ", new Vector3(154.5f, 0f, -11.5f), 180f, _woodTimberMat, new Color(0.86f, 0.56f, 0.16f));
-
-            int totalChickens = 5 + (FarmEconomyManager.Data != null ? FarmEconomyManager.Data.extraChickens : 0);
-            for (int i = 0; i < totalChickens; i++)
-            {
-                SpawnLivestock(FarmAnimalKind.Chicken, i);
-            }
-        }
-
-        private void BuildRedBarnAndCowPasture(Transform parent)
-        {
-            Transform barnRoot = new GameObject("RedBarnAndCowPasture").transform;
-            barnRoot.SetParent(parent, false);
-
-            // Iconic Red Timber Barn at (204, 0, 34)
-            Vector3 bp = new Vector3(204f, 0f, 34f);
-            CreateBox("BarnBody", barnRoot, bp + new Vector3(0f, 3.0f, 0f), new Vector3(12.5f, 6.0f, 9.2f), _barnRedMat, collider: true);
-            CreateBox("BarnRoofL", barnRoot, bp + new Vector3(0f, 7.1f, -2.5f), new Vector3(13.4f, 0.35f, 5.8f), _roofTileMat, collider: false).transform.localRotation = Quaternion.Euler(-26f, 0f, 0f);
-            CreateBox("BarnRoofR", barnRoot, bp + new Vector3(0f, 7.1f,  2.5f), new Vector3(13.4f, 0.35f, 5.8f), _roofTileMat, collider: false).transform.localRotation = Quaternion.Euler( 26f, 0f, 0f);
-            CreateBox("BarnDoorFrame", barnRoot, bp + new Vector3(0f, 2.2f, -4.64f), new Vector3(4.2f, 4.4f, 0.14f), _whiteTrimMat, collider: false);
-            CreateBox("BarnDoorInner", barnRoot, bp + new Vector3(0f, 2.2f, -4.70f), new Vector3(3.6f, 3.9f, 0.10f), _barnRedMat, collider: false);
-            CreateBox("HayLoftWin", barnRoot, bp + new Vector3(0f, 5.0f, -4.64f), new Vector3(1.8f, 1.4f, 0.14f), _whiteTrimMat, collider: false);
-
-            // Golden hay bales + water trough
-            SpawnHayBale(barnRoot, new Vector3(193f, 0.55f, 30f));
-            SpawnHayBale(barnRoot, new Vector3(194.6f, 0.55f, 30.8f));
-            SpawnHayBale(barnRoot, new Vector3(193.8f, 1.55f, 30.4f));
-            CreateBox("WaterTrough", barnRoot, new Vector3(190f, 0.38f, 24f), new Vector3(2.8f, 0.76f, 1.1f), _woodTimberMat, collider: true);
-            CreateBox("WaterTroughFill", barnRoot, new Vector3(190f, 0.72f, 24f), new Vector3(2.5f, 0.12f, 0.85f), _lakeWaterMat, collider: false);
-
-            // Pasture fence (x = 184..218, z = 10..40, open West gate at x = 184, z = 19)
-            BuildPaddockFence(barnRoot, 184f, 218f, 10f, 40f, gateSide: 2, gatePos: 19f, gateHalfW: 2.8f);
-            CreateWorldSign(barnRoot, "İNEK AHIRI · MANDIRA", new Vector3(183.5f, 0f, 14.5f), 90f, _woodTimberMat, new Color(0.72f, 0.19f, 0.16f));
-
-            int totalCows = 3 + (FarmEconomyManager.Data != null ? FarmEconomyManager.Data.extraCows : 0);
-            for (int i = 0; i < totalCows; i++)
-            {
-                SpawnLivestock(FarmAnimalKind.Cow, i);
-            }
-        }
-
-        private void BuildSheepPenAndDog(Transform parent)
-        {
-            Transform sheepRoot = new GameObject("SheepPenAndKarabas").transform;
-            sheepRoot.SetParent(parent, false);
-
-            // Timber shade shelter at (204, 0, -29)
-            Vector3 sp = new Vector3(204f, 0f, -29f);
-            CreateBox("ShelterBack", sheepRoot, sp + new Vector3(0f, 1.4f, -1.8f), new Vector3(7.6f, 2.8f, 0.24f), _woodTimberMat, collider: true);
-            CreateBox("ShelterRoof", sheepRoot, sp + new Vector3(0f, 2.95f, 0f), new Vector3(8.2f, 0.22f, 4.4f), _roofTileMat, collider: false).transform.localRotation = Quaternion.Euler(10f, 0f, 0f);
-            SpawnHayBale(sheepRoot, sp + new Vector3(-2.6f, 0.55f, 0.6f));
-            SpawnHayBale(sheepRoot, sp + new Vector3( 2.6f, 0.55f, 0.6f));
-
-            // Sheep paddock fence (x = 180..216, z = -34..-10, open West gate at x = 180, z = -18)
-            BuildPaddockFence(sheepRoot, 180f, 216f, -34f, -10f, gateSide: 2, gatePos: -18f, gateHalfW: 2.6f);
-            CreateWorldSign(sheepRoot, "KOYUN AĞILI", new Vector3(179.5f, 0f, -13.8f), 90f, _woodTimberMat, new Color(0.24f, 0.54f, 0.68f));
-
-            int totalSheep = 4 + (FarmEconomyManager.Data != null ? FarmEconomyManager.Data.extraSheep : 0);
-            for (int i = 0; i < totalSheep; i++)
-            {
-                SpawnLivestock(FarmAnimalKind.Sheep, i);
-            }
-
-            // Friendly Anatolian Shepherd Dog "Karabaş" guarding outside the sheep pen!
-            BuildShepherdDog(sheepRoot, new Vector3(177f, 0f, -22f));
-        }
-
-        private void HandleExtraAnimalPurchased(FarmAnimalKind kind)
-        {
-            if (kind == FarmAnimalKind.Chicken) SpawnLivestock(kind, _spawnedChickens);
-            else if (kind == FarmAnimalKind.Sheep) SpawnLivestock(kind, _spawnedSheep);
-            else SpawnLivestock(kind, _spawnedCows);
-
-            if (PlayerModeController.Instance != null)
-            {
-                PlayerModeController.Instance.RefreshInteractablesCache();
-            }
-        }
-
-        private void SpawnLivestock(FarmAnimalKind kind, int idx)
-        {
-            if (_farmRoot == null) return;
-
-            string[] chickenNames = { "Çilli", "Pamuk", "Kınalı", "Sarı", "Benekli", "Fındık", "Badem", "Zeytin", "Boncuk", "Şeker" };
-            string[] cowNames = { "Sarıkız", "Alaca", "Karakız", "Nazlı", "Sultan", "Gülbahar" };
-            string[] sheepNames = { "Yumak", "Bulut", "Kar", "Pofuduk", "Kuzu", "Duman", "İnci", "Tüylü" };
-
-            Vector3 center;
-            Vector2 half;
-            string name;
-            float radius;
-
-            if (kind == FarmAnimalKind.Chicken)
-            {
-                center = new Vector3(158f, 0.02f, -19.5f);
-                half = new Vector2(8.5f, 5.5f);
-                name = chickenNames[idx % chickenNames.Length];
-                radius = 2.6f;
-                _spawnedChickens++;
-            }
-            else if (kind == FarmAnimalKind.Cow)
-            {
-                center = new Vector3(198f, 0.02f, 21f);
-                half = new Vector2(11.0f, 7.5f);
-                name = cowNames[idx % cowNames.Length];
-                radius = 3.6f;
-                _spawnedCows++;
-            }
-            else
-            {
-                center = new Vector3(197f, 0.02f, -20.5f);
-                half = new Vector2(12.5f, 6.5f);
-                name = sheepNames[idx % sheepNames.Length];
-                radius = 3.0f;
-                _spawnedSheep++;
-            }
-
-            GameObject go = new GameObject($"FarmAnimal_{kind}_{name}_{idx}");
-            go.transform.SetParent(_farmRoot, false);
-            float ox = ((idx * 37) % 10 - 5) * (half.x * 0.16f);
-            float oz = ((idx * 53) % 10 - 5) * (half.y * 0.16f);
-            go.transform.position = center + new Vector3(ox, 0f, oz);
-            go.transform.rotation = Quaternion.Euler(0f, idx * 67f, 0f);
-
-            InteractableTrigger trig = go.AddComponent<InteractableTrigger>();
-            trig.Configure(InteractableKind.FarmAnimal, $"farm_animal_{kind}_{idx}", "ui.btn.talk", radius);
-
-            FarmAnimalController ctrl = go.AddComponent<FarmAnimalController>();
-            ctrl.Initialize(kind, name, center, half, trig, idx, startReady: idx < 3);
-        }
-
-        private void HandleFarmParcelUnlocked(int totalUnlocked)
-        {
-            for (int p = 0; p < _expansionParcelRoots.Length; p++)
-            {
-                if (_expansionParcelRoots[p] != null)
-                {
-                    _expansionParcelRoots[p].SetActive(totalUnlocked > p);
-                }
-            }
-            if (PlayerModeController.Instance != null)
-            {
-                PlayerModeController.Instance.RefreshInteractablesCache();
-            }
+            trig.Configure(InteractableKind.FarmBoard, "home_garden_board", "ui.btn.talk", 3.4f);
+            trig.SetCustomPrompt("Ev Bostanı · Tohum ve Satış", "Home Garden · Seeds & Sales");
         }
 
         private void SpawnFarmPlot(Transform parent, string plotId, Vector3 worldPos)
@@ -1502,10 +1095,7 @@ namespace OurWorld.World
             go.transform.position = worldPos;
 
             // Raised timber frame + rich soil top
-            CreateBox("FrameN", go.transform, new Vector3(0f, 0.14f,  0.96f), new Vector3(2.44f, 0.28f, 0.14f), _woodTimberMat, collider: false);
-            CreateBox("FrameS", go.transform, new Vector3(0f, 0.14f, -0.96f), new Vector3(2.44f, 0.28f, 0.14f), _woodTimberMat, collider: false);
-            CreateBox("FrameW", go.transform, new Vector3(-1.16f, 0.14f, 0f), new Vector3(0.14f, 0.28f, 1.84f), _woodTimberMat, collider: false);
-            CreateBox("FrameE", go.transform, new Vector3( 1.16f, 0.14f, 0f), new Vector3(0.14f, 0.28f, 1.84f), _woodTimberMat, collider: false);
+            WorldKit.Place("Park_PlotFrame", go.transform, Vector3.zero);
 
             GameObject soil = CreateBox("SoilBed", go.transform, new Vector3(0f, 0.12f, 0f), new Vector3(2.22f, 0.22f, 1.80f), _drySoilMat, collider: false);
             MeshRenderer soilMr = soil.GetComponent<MeshRenderer>();
@@ -1581,18 +1171,6 @@ namespace OurWorld.World
             }
         }
 
-        private void BuildStoneWaterWell(Transform parent, Vector3 pos)
-        {
-            Transform w = new GameObject("FarmWaterWell").transform;
-            w.SetParent(parent, false);
-            w.position = pos;
-            CreateCylinder("WellRing", w, new Vector3(0f, 0.55f, 0f), new Vector3(2.1f, 0.55f, 2.1f), _stonePathMat, collider: true);
-            CreateCylinder("WellWater", w, new Vector3(0f, 0.92f, 0f), new Vector3(1.65f, 0.10f, 1.65f), _lakeWaterMat, collider: false);
-            CreateBox("WellPostL", w, new Vector3(-0.95f, 1.6f, 0f), new Vector3(0.16f, 2.1f, 0.16f), _woodTimberMat, collider: false);
-            CreateBox("WellPostR", w, new Vector3( 0.95f, 1.6f, 0f), new Vector3(0.16f, 2.1f, 0.16f), _woodTimberMat, collider: false);
-            CreateBox("WellRoof", w, new Vector3(0f, 2.7f, 0f), new Vector3(2.6f, 0.24f, 1.8f), _roofTileMat, collider: false);
-        }
-
         private void BuildSprinklerPole(Transform parent, Vector3 pos)
         {
             Transform sp = new GameObject("AutoSprinkler").transform;
@@ -1617,32 +1195,6 @@ namespace OurWorld.World
                     _sprinklerHeads[i].parent.gameObject.SetActive(active);
                 }
             }
-        }
-
-        private void BuildFarmTractorDecor(Transform parent, Vector3 pos, float yaw)
-        {
-            Transform tr = new GameObject("VintageFarmTractor").transform;
-            tr.SetParent(parent, false);
-            tr.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
-
-            GameObject fbx = OurWorldModelLibrary.InstantiateModel("OW_FarmTractor", tr, Vector3.zero, Quaternion.identity);
-            if (fbx != null)
-            {
-                BoxCollider col = tr.gameObject.AddComponent<BoxCollider>();
-                col.center = new Vector3(0f, 1.2f, 0.1f);
-                col.size = new Vector3(2.0f, 2.4f, 3.3f);
-                return;
-            }
-
-            CreateBox("Hood", tr, new Vector3(0f, 1.15f, 0.75f), new Vector3(1.1f, 0.95f, 1.75f), _tractorRedMat, collider: true);
-            CreateBox("Cab", tr, new Vector3(0f, 1.65f, -0.55f), new Vector3(1.35f, 1.35f, 1.15f), _tractorRedMat, collider: true);
-            CreateBox("CabRoof", tr, new Vector3(0f, 2.38f, -0.55f), new Vector3(1.50f, 0.12f, 1.35f), _whiteTrimMat, collider: false);
-            CreateCylinder("Exhaust", tr, new Vector3(0.45f, 2.0f, 1.15f), new Vector3(0.12f, 0.55f, 0.12f), _darkMetalMat, collider: false);
-            // Big rear wheels + smaller front wheels
-            CreateCylinder("WheelRL", tr, new Vector3(-0.85f, 0.72f, -0.65f), new Vector3(1.44f, 0.24f, 1.44f), _darkMetalMat, collider: false).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            CreateCylinder("WheelRR", tr, new Vector3( 0.85f, 0.72f, -0.65f), new Vector3(1.44f, 0.24f, 1.44f), _darkMetalMat, collider: false).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            CreateCylinder("WheelFL", tr, new Vector3(-0.72f, 0.45f,  1.20f), new Vector3(0.90f, 0.18f, 0.90f), _darkMetalMat, collider: false).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            CreateCylinder("WheelFR", tr, new Vector3( 0.72f, 0.45f,  1.20f), new Vector3(0.90f, 0.18f, 0.90f), _darkMetalMat, collider: false).transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
         }
 
         private void BuildShepherdDog(Transform parent, Vector3 pos)
@@ -1884,7 +1436,8 @@ namespace OurWorld.World
 
         private void SpawnHayBale(Transform parent, Vector3 pos)
         {
-            CreateCylinder("HayBale", parent, pos, new Vector3(1.15f, 0.65f, 1.15f), _hayGoldMat, collider: true).transform.localRotation = Quaternion.Euler(0f, 25f, 90f);
+            WorldKit.Place("Farm_Bale", parent, pos - Vector3.up * 0.5f, 25f);
+            WorldKit.Solid("HayBale", parent, pos, new Vector3(1.2f, 1f, 1.1f));
         }
 
         private void BuildGazebo(Transform parent, Vector3 pos)
@@ -1892,13 +1445,13 @@ namespace OurWorld.World
             Transform g = new GameObject("ScenicGazebo").transform;
             g.SetParent(parent, false);
             g.position = pos;
-            CreateBox("Deck", g, new Vector3(0f, 0.10f, 0f), new Vector3(4.8f, 0.20f, 4.8f), _woodLightMat, collider: true);
+            WorldKit.Place("Park_Gazebo", g, Vector3.zero);
+            WorldKit.Solid("Deck", g, new Vector3(0f, 0.10f, 0f), new Vector3(4.8f, 0.20f, 4.8f));
             Vector3[] posts = { new Vector3(-2.1f, 1.55f, -2.1f), new Vector3(2.1f, 1.55f, -2.1f), new Vector3(-2.1f, 1.55f, 2.1f), new Vector3(2.1f, 1.55f, 2.1f) };
             for (int i = 0; i < posts.Length; i++) CreateBox("Post", g, posts[i], new Vector3(0.18f, 2.9f, 0.18f), _woodTimberMat, collider: true);
-            CreateBox("Roof", g, new Vector3(0f, 3.12f, 0f), new Vector3(5.6f, 0.28f, 5.6f), _roofTileMat, collider: false);
-            CreateBox("Table", g, new Vector3(0f, 0.72f, 0f), new Vector3(1.5f, 0.12f, 1.0f), _woodTimberMat, collider: true);
-            CreateBox("BenchN", g, new Vector3(0f, 0.45f,  1.2f), new Vector3(1.8f, 0.12f, 0.45f), _woodLightMat, collider: true);
-            CreateBox("BenchS", g, new Vector3(0f, 0.45f, -1.2f), new Vector3(1.8f, 0.12f, 0.45f), _woodLightMat, collider: true);
+            WorldKit.Solid("Table", g, new Vector3(0f, 0.72f, 0f), new Vector3(1.5f, 0.12f, 1.0f));
+            WorldKit.Solid("BenchN", g, new Vector3(0f, 0.45f,  1.2f), new Vector3(1.8f, 0.12f, 0.45f));
+            WorldKit.Solid("BenchS", g, new Vector3(0f, 0.45f, -1.2f), new Vector3(1.8f, 0.12f, 0.45f));
         }
 
         private void SpawnPineTree(Transform parent, Vector3 pos, float scale)
@@ -1947,15 +1500,8 @@ namespace OurWorld.World
             Transform fb = new GameObject("ScenicFlowerBed").transform;
             fb.SetParent(parent, false);
             fb.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
-            CreateBox("PlanterBorder", fb, new Vector3(0f, 0.16f, 0f), new Vector3(3.6f, 0.32f, 1.2f), _stonePathMat, collider: true);
-            CreateBox("PlanterSoil", fb, new Vector3(0f, 0.28f, 0f), new Vector3(3.2f, 0.12f, 0.9f), _wetSoilMat, collider: false);
-            Material[] fMats = { _flowerRedMat, _flowerYellowMat, _flowerPurpleMat };
-            for (int i = 0; i < 6; i++)
-            {
-                float fx = -1.25f + i * 0.50f;
-                CreateSphere($"Leaf_{i}", fb, new Vector3(fx, 0.42f, 0f), new Vector3(0.42f, 0.24f, 0.42f), _leafBrightMat);
-                CreateSphere($"Bloom_{i}", fb, new Vector3(fx, 0.56f, (i % 2 == 0 ? 0.10f : -0.10f)), new Vector3(0.24f, 0.18f, 0.24f), fMats[i % fMats.Length]);
-            }
+            WorldKit.Place("Park_FlowerBed", fb, Vector3.zero);
+            WorldKit.Solid("PlanterBorder", fb, new Vector3(0f, 0.16f, 0f), new Vector3(3.6f, 0.32f, 1.2f));
         }
 
         private void SpawnFarmLantern(Transform parent, Vector3 pos)
@@ -1963,8 +1509,8 @@ namespace OurWorld.World
             Transform l = new GameObject("FarmLanternPost").transform;
             l.SetParent(parent, false);
             l.position = pos;
-            CreateCylinder("Post", l, new Vector3(0f, 2.2f, 0f), new Vector3(0.16f, 2.2f, 0.16f), _woodTimberMat, collider: true);
-            CreateBox("Arm", l, new Vector3(0f, 4.25f, 0.35f), new Vector3(0.12f, 0.12f, 0.8f), _woodTimberMat, collider: false);
+            WorldKit.Place("Park_LanternPost", l, Vector3.zero);
+            WorldKit.Solid("Post", l, new Vector3(0f, 2.2f, 0f), new Vector3(0.16f, 4.4f, 0.16f));
             SpawnHangingLantern(l, new Vector3(0f, 4.0f, 0.65f));
         }
 
@@ -1974,7 +1520,7 @@ namespace OurWorld.World
             bulb.name = "WarmFarmLantern";
             bulb.transform.SetParent(parent, false);
             bulb.transform.localPosition = localPos;
-            bulb.transform.localScale = Vector3.one * 0.32f;
+            bulb.transform.localScale = Vector3.one * 0.22f;
             Destroy(bulb.GetComponent<Collider>());
             MeshRenderer mr = bulb.GetComponent<MeshRenderer>();
             mr.sharedMaterial = _whiteTrimMat;
@@ -1996,14 +1542,15 @@ namespace OurWorld.World
             }
         }
 
+        private const int AccentWater = 5, AccentFarm = 2; // kAccent of the kit shader
+
         private void CreateWorldSign(Transform parent, string text, Vector3 pos, float yaw, Material postMat, Color boardCol)
         {
             Transform s = new GameObject($"Sign_{text}").transform;
             s.SetParent(parent, false);
             s.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
-            CreateCylinder("Post", s, new Vector3(0f, 1.05f, 0f), new Vector3(0.14f, 1.05f, 0.14f), postMat, collider: true);
-            Material bm = MakeMat(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Simple Lit") ?? Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default"), "MAT_SignBoard", boardCol, 0.25f);
-            CreateBox("Board", s, new Vector3(0f, 2.0f, 0f), new Vector3(2.8f, 0.65f, 0.10f), bm, collider: false);
+            WorldKit.Place("Park_Sign", s, Vector3.zero, 0f, WorldKit.Accent(boardCol.b > 0.5f ? AccentWater : AccentFarm));
+            WorldKit.Solid("Post", s, new Vector3(0f, 1.05f, 0f), new Vector3(2.4f, 2.1f, 0.14f));
             GameObject to = new GameObject("Label");
             to.transform.SetParent(s, false);
             to.transform.localPosition = new Vector3(0f, 2.0f, -0.07f);
@@ -2080,7 +1627,7 @@ namespace OurWorld.World
             (string carName, Vector3 targetPos, float yaw)[] relocations =
             {
                 ("Car_No50_RedVanHatch",      new Vector3(-156.5f, 0.14f,    7.8f), 180f), // Sultanbeyli Göleti İskelesi kenarı
-                ("Car_No52_WhiteDeliveryVan", new Vector3( 154.5f, 0.14f,    5.2f),  90f), // Aydos Çiftliği avlusu kuzey park cebi (stant/duvar dışı!)
+                ("Car_No52_WhiteDeliveryVan", new Vector3( 143.2f, 0.14f,   -7.6f),  90f), // Aydos yolu güney cebi, çiftlik kapısından önce
                 ("Car_No58_MPV",              new Vector3( -32.0f, 0.14f,   38.6f),  90f), // Hamidiye Parkı · Mürşit Cd. sağ cep
                 ("Car_No48_DrivewayPickup",   new Vector3( -22.0f, 0.14f, -115.2f),  90f), // Aziziye Cd. · İlkokul Önü kenar cebi
                 ("Car_No66S_HafsaHatchback",  new Vector3(  41.0f, 0.14f,   -4.5f), 270f), // Selman Sk. güney kaldırım cebi

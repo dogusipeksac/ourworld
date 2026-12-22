@@ -174,7 +174,7 @@ namespace OurWorld.World
                     p.z += f.speed * f.dir * dt;
                     if (p.z > f.zMax) { p.z = f.zMax; f.dir = -1f; f.tr.rotation = Quaternion.Euler(0f, 180f, 0f); }
                     else if (p.z < f.zMin) { p.z = f.zMin; f.dir = 1f; f.tr.rotation = Quaternion.identity; }
-                    p.y = 0.25f + Mathf.Sin(Time.time * 1.8f + i * 2.1f) * 0.06f;
+                    p.y = 0.10f + Mathf.Sin(Time.time * 1.8f + i * 2.1f) * 0.06f;
                     f.tr.position = p;
                     _ferries[i] = f;
                 }
@@ -185,7 +185,7 @@ namespace OurWorld.World
                     _tramPhase += dt * 0.14f;
                     float t = Mathf.PingPong(_tramPhase, 1f);
                     float z = Mathf.Lerp(GalataPlazaCenter.z - 42f, GalataPlazaCenter.z + 42f, t);
-                    _istiklalTram.position = new Vector3(GalataPlazaCenter.x - 24f, 0.22f, z);
+                    _istiklalTram.position = new Vector3(GalataPlazaCenter.x - 24f, 0.09f, z);
                 }
 
                 if (_kizKulesiBeacon != null && _kizKulesiBeacon.gameObject.activeInHierarchy)
@@ -379,28 +379,6 @@ namespace OurWorld.World
             return go;
         }
 
-        private static void AddPitchedHipRoof(SceneryMesh roof, SceneryMesh chimneyMesh, Vector3 baseCenter, float w, float d, float h, Color roofCol)
-        {
-            float hw = w * 0.5f, hd = d * 0.5f;
-            float rw = Mathf.Max(0.35f, hw - h * 0.72f);
-            float rd = Mathf.Max(0.35f, hd - h * 0.72f);
-            Vector3 b0 = baseCenter + new Vector3(-hw, 0f, -hd);
-            Vector3 b1 = baseCenter + new Vector3( hw, 0f, -hd);
-            Vector3 b2 = baseCenter + new Vector3( hw, 0f,  hd);
-            Vector3 b3 = baseCenter + new Vector3(-hw, 0f,  hd);
-            Vector3 t0 = baseCenter + new Vector3(-rw, h, -rd);
-            Vector3 t1 = baseCenter + new Vector3( rw, h, -rd);
-            Vector3 t2 = baseCenter + new Vector3( rw, h,  rd);
-            Vector3 t3 = baseCenter + new Vector3(-rw, h,  rd);
-            roof.Face(b0, b1, t1, t0, roofCol); // south slope
-            roof.Face(b1, b2, t2, t1, roofCol); // east slope
-            roof.Face(b2, b3, t3, t2, roofCol); // north slope
-            roof.Face(b3, b0, t0, t3, roofCol); // west slope
-            roof.Face(t0, t1, t2, t3, roofCol); // ridge flat cap
-            // Brick chimney rising cleanly through the pitched roof
-            chimneyMesh.Box(baseCenter + new Vector3(hw * 0.35f, h * 0.72f, -hd * 0.25f), new Vector3(0.75f, h * 0.95f, 0.75f), StoneWarm);
-        }
-
         private static void AddSolid(Transform parent, string name, Vector3 pos, Vector3 size, Quaternion rot = default)
         {
             var go = new GameObject(name);
@@ -423,6 +401,9 @@ namespace OurWorld.World
             r.shadowCastingMode = ShadowCastingMode.Off;
             if (!withCollider) Destroy(go.GetComponent<Collider>());
         }
+
+        /// <summary>Kit plazas are 0.24 m thick; sunk so that their top meets the walkable ground.</summary>
+        private const float PlazaY = -0.19f;
 
         // =====================================================================
         // 1. TEM CONNECTION HIGHWAY, EUROPEAN/ASIAN COASTAL BOULEVARDS & BOSPHORUS
@@ -453,10 +434,7 @@ namespace OurWorld.World
                 mark.Box(new Vector3(-530f, 0.04f, z), new Vector3(0.22f, 0.014f, 5.5f), WhitePaint);
                 mark.Box(new Vector3(-785f, 0.04f, z), new Vector3(0.24f, 0.014f, 5.5f), GoldGlow);
             }
-            // Highway Gantry Arch at X = -420
-            mark.Box(new Vector3(-420f, 3.4f, -8.2f), new Vector3(0.45f, 6.8f, 0.45f), Steel);
-            mark.Box(new Vector3(-420f, 3.4f,  8.2f), new Vector3(0.45f, 6.8f, 0.45f), Steel);
-            mark.Box(new Vector3(-420f, 6.6f,  0f),   new Vector3(0.45f, 1.5f, 17.2f), new Color(0.06f, 0.44f, 0.24f));
+            WorldKit.Place("Street_HighwayGantry", root, new Vector3(-420f, 0f, 0f));
             CommitMesh(root, "Istanbul_RoadMarkings", mark, _detailPlainMat);
 
             // THE BOSPHORUS STRAIT (170m wide x 880m long realistic animated SWIMMABLE sea using BosphorusSurface.shader!)
@@ -497,29 +475,25 @@ namespace OurWorld.World
             // Layered Cobblestone Quay Seawalls (Rıhtım) with stone coping, iron bollards & waterfront lamps
             var quayStone = new SceneryMesh();
             var quayCap   = new SceneryMesh();
-            var quayTrim  = new SceneryMesh();
             quayStone.Box(new Vector3(-573.8f, 0.34f, 0f), new Vector3(3.6f, 0.72f, 880f), StoneWarm);
             quayStone.Box(new Vector3(-746.2f, 0.34f, 0f), new Vector3(3.6f, 0.72f, 880f), StoneWarm);
             quayCap.Box(new Vector3(-574.9f, 0.74f, 0f), new Vector3(1.1f, 0.14f, 880f), StoneCream);
             quayCap.Box(new Vector3(-745.1f, 0.74f, 0f), new Vector3(1.1f, 0.14f, 880f), StoneCream);
+            Transform quayProps = new GameObject("Bosphorus_QuayFurniture").transform;
+            quayProps.SetParent(root, false);
             for (float z = -340f; z <= 340f; z += 22f)
             {
                 if (Mathf.Abs(z) < 16f) continue; // keep bridge approach clear
-                // Iron mooring bollards (baba) along both shores
-                quayTrim.Tube(new Vector3(-574.9f, 0.78f, z), new Vector3(-574.9f, 1.18f, z), 0.18f, Iron, 8);
-                quayTrim.Tube(new Vector3(-745.1f, 0.78f, z), new Vector3(-745.1f, 1.18f, z), 0.18f, Iron, 8);
-                // Classic Bosphorus waterfront streetlamps every 44m
-                if (((int)Mathf.Round(z)) % 44 == 0)
+                bool lamp = Mathf.RoundToInt(z) % 44 == 0;
+                foreach (float side in new[] { 1f, -1f })
                 {
-                    quayTrim.Tube(new Vector3(-572.6f, 0.72f, z), new Vector3(-572.6f, 5.2f, z), 0.09f, Iron, 6);
-                    quayTrim.Box(new Vector3(-572.6f, 5.35f, z), new Vector3(0.42f, 0.42f, 0.42f), GoldGlow);
-                    quayTrim.Tube(new Vector3(-747.4f, 0.72f, z), new Vector3(-747.4f, 5.2f, z), 0.09f, Iron, 6);
-                    quayTrim.Box(new Vector3(-747.4f, 5.35f, z), new Vector3(0.42f, 0.42f, 0.42f), GoldGlow);
+                    float x = side > 0f ? -574.9f : -745.1f;
+                    WorldKit.Place("Prop_Bollard", quayProps, new Vector3(x, 0.81f, z));
+                    if (lamp) WorldKit.Place("Prop_QuayLamp", quayProps, new Vector3(x + side * 2.2f, 0.70f, z), 90f);
                 }
             }
             CommitMesh(root, "Bosphorus_Seawalls", quayStone, _detailStoneMat);
             CommitMesh(root, "Bosphorus_SeawallCap", quayCap, _detailPlasterMat);
-            CommitMesh(root, "Bosphorus_SeawallTrim", quayTrim, _detailPlainMat);
 
             // 3 Animated Iconic White-and-Yellow Şehir Hatları Istanbul Ferries!
             SpawnFerry(root, "SehirHatlari_Vapur_1", -605f, -340f, 340f, 8.5f,  1f, -80f);
@@ -534,108 +508,7 @@ namespace OurWorld.World
             go.transform.position = new Vector3(x, 0.14f, startZ);
             if (dir < 0f) go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
 
-            // Authentic multi-deck Istanbul Şehir Hatları Vapuru (tapered bow/stern hull, framed salon windows,
-            // teak promenade decks, lifeboats, lifebuoys, captain's bridge, radar mast & classic yellow funnel!)
-            var hull = new SceneryMesh();
-            var deck = new SceneryMesh();
-            var trim = new SceneryMesh();
-
-            Color hullRed  = new(0.56f, 0.14f, 0.12f);
-            Color hullNavy = new(0.11f, 0.15f, 0.22f);
-            Color buoyOrg  = new(0.96f, 0.34f, 0.08f);
-
-            // 1. Tapered Ship Hull built from 5 longitudinal cross-sections (pointed bow +13.5m -> curved stern -12.5m)
-            float[] zs = { -12.4f, -8.5f, 0f, 8.2f, 13.6f };
-            float[] hw = {   1.8f,  3.1f, 3.25f, 2.7f, 0.18f };
-            for (int i = 0; i < zs.Length - 1; i++)
-            {
-                float z0 = zs[i], z1 = zs[i + 1];
-                float w0 = hw[i], w1 = hw[i + 1];
-                // Red anti-fouling lower band (-0.30 -> +0.25), navy steel hull (+0.25 -> +1.15), white bulwark (+1.15 -> +1.78)
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    float s = side;
-                    Vector3 a0 = new(s * w0 * 0.88f, -0.30f, z0), a1 = new(s * w1 * 0.88f, -0.30f, z1);
-                    Vector3 b0 = new(s * w0 * 0.96f,  0.25f, z0), b1 = new(s * w1 * 0.96f,  0.25f, z1);
-                    Vector3 c0 = new(s * w0,          1.15f, z0), c1 = new(s * w1,          1.15f, z1);
-                    Vector3 d0 = new(s * w0,          1.78f, z0), d1 = new(s * w1,          1.78f, z1);
-                    if (side > 0)
-                    {
-                        trim.Face(a0, a1, b1, b0, hullRed);
-                        trim.Face(b0, b1, c1, c0, hullNavy);
-                        hull.Face(c0, c1, d1, d0, WhitePaint);
-                    }
-                    else
-                    {
-                        trim.Face(a1, a0, b0, b1, hullRed);
-                        trim.Face(b1, b0, c0, c1, hullNavy);
-                        hull.Face(c1, c0, d0, d1, WhitePaint);
-                    }
-                }
-                // Teak main deck surface between sections
-                deck.Face(new(-w0, 1.35f, z0), new(-w1, 1.35f, z1), new(w1, 1.35f, z1), new(w0, 1.35f, z0), WoodWarm);
-            }
-            // Transom stern wall
-            trim.Face(new(-1.8f, -0.30f, -12.4f), new(1.8f, -0.30f, -12.4f), new(1.8f, 1.15f, -12.4f), new(-1.8f, 1.15f, -12.4f), hullNavy);
-            hull.Face(new(-1.8f,  1.15f, -12.4f), new(1.8f,  1.15f, -12.4f), new(1.8f, 1.78f, -12.4f), new(-1.8f, 1.78f, -12.4f), WhitePaint);
-
-            // 2. Lower Enclosed Passenger Salon (15.5m long) with 7 individual framed glowing windows per side!
-            hull.Box(new Vector3(0f, 2.55f, -0.6f), new Vector3(5.0f, 1.65f, 15.6f), WhitePaint);
-            deck.Box(new Vector3(0f, 3.42f, -0.6f), new Vector3(5.8f, 0.14f, 17.2f), WoodWarm); // upper promenade deck
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float sx = side * 2.52f;
-                for (int w = -3; w <= 3; w++)
-                {
-                    float wz = -0.6f + w * 2.0f;
-                    trim.Box(new Vector3(sx, 2.62f, wz), new Vector3(0.08f, 0.78f, 1.25f), Iron);
-                    trim.Box(new Vector3(sx + side * 0.03f, 2.62f, wz), new Vector3(0.04f, 0.62f, 1.05f), GoldGlow);
-                }
-                // Upper deck railing + stanchions + orange lifebuoys
-                float rx = side * 2.84f;
-                trim.Tube(new Vector3(rx, 4.22f, -8.8f), new Vector3(rx, 4.22f, 7.6f), 0.045f, WhitePaint, 6);
-                for (float pz = -8.6f; pz <= 7.6f; pz += 2.7f)
-                    trim.Tube(new Vector3(rx, 3.45f, pz), new Vector3(rx, 4.22f, pz), 0.035f, WhitePaint, 5);
-                trim.Box(new Vector3(rx + side * 0.06f, 3.88f, -3.5f), new Vector3(0.10f, 0.45f, 0.45f), buoyOrg);
-                trim.Box(new Vector3(rx + side * 0.06f, 3.88f,  3.5f), new Vector3(0.10f, 0.45f, 0.45f), buoyOrg);
-            }
-
-            // 3. Upper Salon Cabin + Covered Canopy Roof + 2 Hanging White Lifeboats!
-            hull.Box(new Vector3(0f, 4.28f, -0.8f), new Vector3(4.3f, 1.52f, 11.4f), WhitePaint);
-            hull.Box(new Vector3(0f, 5.10f, -0.8f), new Vector3(5.4f, 0.18f, 13.8f), WhitePaint); // sun-deck awning roof
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float ux = side * 2.18f;
-                for (int w = -2; w <= 2; w++)
-                {
-                    float wz = -0.8f + w * 2.0f;
-                    trim.Box(new Vector3(ux, 4.35f, wz), new Vector3(0.08f, 0.70f, 1.18f), Iron);
-                    trim.Box(new Vector3(ux + side * 0.03f, 4.35f, wz), new Vector3(0.04f, 0.54f, 0.98f), GoldGlow);
-                }
-                // Hanging lifeboat on davits
-                hull.Box(new Vector3(side * 2.48f, 5.38f, -3.2f), new Vector3(0.85f, 0.55f, 2.8f), WhitePaint);
-                trim.Box(new Vector3(side * 2.48f, 5.66f, -3.2f), new Vector3(0.88f, 0.10f, 2.84f), buoyOrg);
-            }
-
-            // 4. Captain's Bridge Wheelhouse + Mast & Navigation Lights (Red Port, Green Starboard, White Masthead)
-            hull.Box(new Vector3(0f, 5.82f, 4.6f), new Vector3(3.6f, 1.28f, 3.0f), WhitePaint);
-            trim.Box(new Vector3(0f, 5.95f, 6.12f), new Vector3(3.1f, 0.62f, 0.08f), Iron); // panoramic front bridge glass
-            trim.Box(new Vector3(0f, 5.95f, 4.6f),  new Vector3(3.66f, 0.62f, 2.1f), Iron); // side bridge glass
-            trim.Tube(new Vector3(0f, 6.45f, 4.8f), new Vector3(0f, 9.4f, 4.4f), 0.07f, WhitePaint, 6); // mast
-            trim.Box(new Vector3(0f, 8.2f, 4.55f),  new Vector3(2.2f, 0.08f, 0.08f), WhitePaint); // yardarm
-            trim.Box(new Vector3(0f, 9.48f, 4.4f),  new Vector3(0.24f, 0.24f, 0.24f), GoldGlow); // masthead light
-            trim.Box(new Vector3( 1.92f, 6.18f, 5.2f), new Vector3(0.20f, 0.20f, 0.20f), new Color(0.15f, 0.95f, 0.35f)); // starboard green
-            trim.Box(new Vector3(-1.92f, 6.18f, 5.2f), new Vector3(0.20f, 0.20f, 0.20f), TramRed); // port red
-
-            // 5. Iconic Raked Yellow Şehir Hatları Steam Funnel with Black Top Collar & Red Band!
-            trim.Tube(new Vector3(0f, 5.10f, -0.6f), new Vector3(0f, 7.35f, -1.15f), 0.82f, GoldGlow, 12);
-            trim.Tube(new Vector3(0f, 6.75f, -1.00f), new Vector3(0f, 7.05f, -1.08f), 0.85f, TramRed, 12);
-            trim.Tube(new Vector3(0f, 7.35f, -1.15f), new Vector3(0f, 8.05f, -1.32f), 0.84f, Iron, 12);
-
-            CommitMesh(go.transform, name + "_Hull", hull, _detailPlasterMat);
-            CommitMesh(go.transform, name + "_Deck", deck, _detailWoodMat);
-            CommitMesh(go.transform, name + "_Trim", trim, _detailPlainMat);
-
+            WorldKit.Place("Vehicle_Ferry", go.transform, Vector3.zero);
             _ferries.Add((go.transform, x, zMin, zMax, spd, dir));
         }
 
@@ -816,56 +689,33 @@ namespace OurWorld.World
             GameObject root = new GameObject("Zone_UskudarMaidensTower");
             root.transform.SetParent(transform, false);
             _zones.Add(new CulledZone { Root = root, Center = UskudarShoreCenter, CullDistSq = 280f * 280f });
-
-            var stone   = new SceneryMesh();
-            var plaster = new SceneryMesh();
-            var roof    = new SceneryMesh();
-            var wood    = new SceneryMesh();
-            var detail  = new SceneryMesh();
-
-            // Üsküdar waterfront cobblestone promenade
-            Vector3 u = UskudarShoreCenter;
-            stone.Box(u + new Vector3(-8f, 0.14f, 0f), new Vector3(28f, 0.28f, 110f), StoneCream);
+            Transform t = root.transform;
+            Vector3 c = UskudarShoreCenter;
+            WorldKit.Place("Plaza_28x110", t, c + new Vector3(-8f, PlazaY, 0f));
             for (int i = -4; i <= 4; i++)
             {
-                Vector3 bp = u + new Vector3(-16f, 0.3f, i * 11f);
-                wood.Box(bp + new Vector3(0f, 0.35f, 0f), new Vector3(0.75f, 0.5f, 2.4f), WoodWarm);
-                detail.Box(bp + new Vector3(-2.5f, 2.2f, 0f), new Vector3(0.14f, 4.4f, 0.14f), Iron);
-                detail.Box(bp + new Vector3(-2.5f, 4.5f, 0f), new Vector3(0.45f, 0.45f, 0.45f), GoldGlow);
+                Vector3 bp = c + new Vector3(-16f, 0.05f, i * 11f);
+                WorldKit.Place("Prop_Bench", t, bp, -90f);
+                WorldKit.Place("Prop_QuayLamp", t, bp + new Vector3(-2.5f, 0f, 0f), 90f);
             }
 
-            // Iconic KIZ KULESİ (Maiden's Tower) on stone islet in the Bosphorus @ (-625, 0, -170)
+            // Maiden's Tower on its islet in the strait
             Vector3 k = MaidensTowerCenter;
-            stone.Box(k + new Vector3(0f, -0.55f, 0f), new Vector3(20f, 3.7f, 20f), StoneWarm); // grounded down to seabed
-            AddSolid(root.transform, "KizKulesiIslet", k + new Vector3(0f, -0.55f, 0f), new Vector3(20f, 3.7f, 20f));
-            plaster.Box(k + new Vector3(0f, 2.2f, 0f), new Vector3(13f, 2.8f, 13f), WhitePaint);
-            AddSolid(root.transform, "KizKulesiBastion", k + new Vector3(0f, 2.2f, 0f), new Vector3(13f, 2.8f, 13f));
-            roof.Box(k + new Vector3(0f, 4.0f, 0f), new Vector3(13.6f, 0.8f, 13.6f), TramRed); // terracotta bastion roof
-            // Central cylindrical weathered-plaster tower + stone gallery + slate spire + golden finial
-            plaster.Tube(k + new Vector3(0f, 3.8f, 0f), k + new Vector3(0f, 14.5f, 0f), 2.8f, WhitePaint, 14);
-            stone.Tube(k + new Vector3(0f, 14.5f, 0f), k + new Vector3(0f, 15.6f, 0f), 3.3f, StoneCream, 14);
-            plaster.Tube(k + new Vector3(0f, 15.6f, 0f), k + new Vector3(0f, 18.2f, 0f), 2.1f, WhitePaint, 14);
-            roof.Tube(k + new Vector3(0f, 18.2f, 0f), k + new Vector3(0f, 22.8f, 0f), 1.6f, DomeLead, 12);
-            detail.Tube(k + new Vector3(0f, 22.8f, 0f), k + new Vector3(0f, 24.8f, 0f), 0.18f, GoldGlow, 6);
+            WorldKit.Place("Land_KizKulesi", t, k);
+            AddSolid(t, "KizKulesiIslet", k + new Vector3(0f, -0.55f, 0f), new Vector3(20f, 3.7f, 20f));
+            AddSolid(t, "KizKulesiBastion", k + new Vector3(0f, 2.8f, 0f), new Vector3(13f, 4f, 13f));
 
-            // Rotating beacon on Kız Kulesi
             var beacon = new GameObject("KizKulesiBeacon");
-            beacon.transform.SetParent(root.transform, false);
+            beacon.transform.SetParent(t, false);
             beacon.transform.position = k + new Vector3(0f, 17.2f, 0f);
             var bsm = new SceneryMesh();
-            bsm.Box(Vector3.zero, new Vector3(7.5f, 0.28f, 0.28f), GoldGlow);
+            bsm.Box(Vector3.zero, new Vector3(5.6f, 0.16f, 0.16f), GoldGlow);
             CommitMesh(beacon.transform, "KizKulesi_Beam", bsm, _detailPlainMat);
             _kizKulesiBeacon = beacon.transform;
 
-            CommitMesh(root.transform, "Uskudar_Stone",   stone,   _detailStoneMat);
-            CommitMesh(root.transform, "Uskudar_Plaster", plaster, _detailPlasterMat);
-            CommitMesh(root.transform, "Uskudar_Roof",    roof,    _detailRoofMat);
-            CommitMesh(root.transform, "Uskudar_Wood",    wood,    _detailWoodMat);
-            CommitMesh(root.transform, "Uskudar_Details", detail,  _detailPlainMat);
-
             _uskudarTrigger = CreateKioskTrigger(
                 transform, "Uskudar_KizKulesiViewpoint",
-                u + new Vector3(-11f, 0.9f, 0f),
+                c + new Vector3(-11f, 0.9f, 0f),
                 "istanbul_uskudar_kizkulesi",
                 "🗼 Sazlık İskelesi Sahili · Fener Adacığı Manzarası & Çay (+30 ₺)",
                 "🗼 Sazlık İskelesi Shore · Lantern Islet Vista & Tea (+30 ₺)");
@@ -879,73 +729,19 @@ namespace OurWorld.World
             GameObject root = new GameObject("Zone_KadikoyBoga");
             root.transform.SetParent(transform, false);
             _zones.Add(new CulledZone { Root = root, Center = KadikoyPlazaCenter, CullDistSq = 240f * 240f });
-
+            Transform t = root.transform;
             Vector3 c = KadikoyPlazaCenter;
-            var stone   = new SceneryMesh();
-            var plaster = new SceneryMesh();
-            var roof    = new SceneryMesh();
-            var detail  = new SceneryMesh();
+            WorldKit.Place("Plaza_44x44", t, c + new Vector3(0f, PlazaY, 0f));
+            WorldKit.Place("Land_BullStatue", t, c + new Vector3(0f, 0.05f, 0f));
+            AddSolid(t, "BogaPedestal", c + new Vector3(0f, 1.4f, 0f), new Vector3(5.2f, 2.8f, 3.6f));
 
-            stone.Box(c + new Vector3(0f, 0.12f, 0f), new Vector3(44f, 0.24f, 44f), StoneCream);
-
-            // Iconic Bronze Kadıköy Bull Statue (Altıyol Boğa Heykeli) on stepped stone plinth
-            stone.Box(c + new Vector3(0f, 0.65f, 0f), new Vector3(5.2f, 1.3f, 3.6f), StoneWarm);
-            detail.Box(c + new Vector3(0f, 2.0f, 0f), new Vector3(3.0f, 1.4f, 1.4f), Bronze); // muscular torso
-            detail.Box(c + new Vector3(1.5f, 2.25f, 0f), new Vector3(1.1f, 1.0f, 1.0f), Bronze); // lowered charging head
-            detail.Box(c + new Vector3(2.1f, 2.75f,  0.55f), new Vector3(0.55f, 0.18f, 0.18f), GoldGlow); // horns
-            detail.Box(c + new Vector3(2.1f, 2.75f, -0.55f), new Vector3(0.55f, 0.18f, 0.18f), GoldGlow);
-            AddSolid(root.transform, "BogaPedestal", c + new Vector3(0f, 1.4f, 0f), new Vector3(5.2f, 2.8f, 3.6f));
-
-            // Detailed Kadıköy multi-story Istanbul apartments (cut-stone plinths, floor stringcourses, pitched terracotta hipped roofs,
-            // brick chimneys, window sills, mullions, wrought-iron balcony balustrades & shopfronts!)
-            Color[] awnings = { TealAccent, TramRed, GoldGlow, BridgeBlue };
-            Color[] facades = { new(0.92f, 0.87f, 0.78f), new(0.86f, 0.78f, 0.68f), new(0.90f, 0.84f, 0.76f), new(0.84f, 0.82f, 0.78f) };
             for (int i = 0; i < 4; i++)
             {
-                float x = -15f + i * 10f;
                 float bh = (i % 2 == 0) ? 9.6f : 11.4f;
-                int upperFloors = (i % 2 == 0) ? 2 : 3;
-                Vector3 bp = c + new Vector3(x, 0f, 24f);
-                // Cut-stone ground plinth + weathered plastered upper facade + horizontal floor ledges (kat silmesi)
-                stone.Box(bp + new Vector3(0f, 0.55f, 0f), new Vector3(8.85f, 1.1f, 8.45f), StoneWarm);
-                plaster.Box(bp + new Vector3(0f, bh * 0.5f, 0f), new Vector3(8.6f, bh, 8.2f), facades[i]);
-                for (int fl = 0; fl <= upperFloors; fl++)
-                {
-                    float ly = 3.4f + fl * 2.55f;
-                    if (ly < bh + 0.1f)
-                        stone.Box(bp + new Vector3(0f, ly, 0f), new Vector3(8.92f, 0.22f, 8.52f), StoneCream);
-                }
-                // Pitched terracotta hipped roof with overhanging eaves + brick chimney
-                AddPitchedHipRoof(roof, plaster, bp + new Vector3(0f, bh, 0f), 9.4f, 9.0f, 2.15f, new Color(0.68f, 0.32f, 0.22f));
-
-                // Ground-floor shopfront: framed vitrine, wooden door, sloped awning & support bars
-                detail.Box(bp + new Vector3(0f, 2.88f, -4.55f), new Vector3(7.9f, 0.22f, 1.85f), awnings[i]);
-                detail.Box(bp + new Vector3(0f, 1.62f, -4.16f), new Vector3(6.6f, 2.45f, 0.16f), Iron);
-                detail.Box(bp + new Vector3(0f, 1.62f, -4.22f), new Vector3(6.2f, 2.15f, 0.06f), new Color(0.95f, 0.84f, 0.58f));
-                for (int fl = 0; fl < upperFloors; fl++)
-                {
-                    float wy = 4.75f + fl * 2.55f;
-                    for (int wx = -1; wx <= 1; wx++)
-                    {
-                        float xx = wx * 2.5f;
-                        stone.Box(bp + new Vector3(xx, wy - 0.82f, -4.24f), new Vector3(1.58f, 0.14f, 0.26f), StoneCream); // stone sill
-                        detail.Box(bp + new Vector3(xx, wy, -4.16f), new Vector3(1.38f, 1.52f, 0.12f), Iron);
-                        detail.Box(bp + new Vector3(xx, wy, -4.22f), new Vector3(1.14f, 1.28f, 0.06f), GoldGlow);
-                        detail.Box(bp + new Vector3(xx, wy, -4.26f), new Vector3(0.08f, 1.32f, 0.06f), Iron); // center mullion
-                    }
-                    // Center balcony with stone slab + wrought-iron balusters
-                    stone.Box(bp + new Vector3(0f, wy - 0.84f, -4.72f), new Vector3(2.9f, 0.18f, 1.05f), StoneCream);
-                    detail.Box(bp + new Vector3(0f, wy - 0.02f, -5.18f), new Vector3(2.9f, 0.08f, 0.08f), Iron);
-                    for (int b = -3; b <= 3; b++)
-                        detail.Box(bp + new Vector3(b * 0.42f, wy - 0.42f, -5.18f), new Vector3(0.06f, 0.78f, 0.06f), Iron);
-                }
-                AddSolid(root.transform, $"KadikoyBuilding_{i}", bp + new Vector3(0f, bh * 0.5f, 0f), new Vector3(8.6f, bh, 8.2f));
+                Vector3 bp = c + new Vector3(-15f + i * 10f, 0f, 24f);
+                CityBlocks.Place(t, bp, 180f, 8.6f, 8.2f, bh, i % 2 == 0 ? 3 : 4, i, true, i != 2);
+                AddSolid(t, $"KadikoyBuilding_{i}", bp + new Vector3(0f, bh * 0.5f, 0f), new Vector3(8.6f, bh, 8.2f));
             }
-
-            CommitMesh(root.transform, "Kadikoy_Stone",   stone,   _detailStoneMat);
-            CommitMesh(root.transform, "Kadikoy_Plaster", plaster, _detailPlasterMat);
-            CommitMesh(root.transform, "Kadikoy_Roof",    roof,    _detailRoofMat);
-            CommitMesh(root.transform, "Kadikoy_Details", detail,  _detailPlainMat);
 
             _kadikoyTrigger = CreateKioskTrigger(
                 transform, "Kadikoy_BogaStand",
@@ -963,84 +759,35 @@ namespace OurWorld.World
             GameObject root = new GameObject("Zone_GalataBeyoglu");
             root.transform.SetParent(transform, false);
             _zones.Add(new CulledZone { Root = root, Center = GalataPlazaCenter, CullDistSq = 280f * 280f });
-
+            Transform t = root.transform;
             Vector3 c = GalataPlazaCenter;
-            var stone   = new SceneryMesh();
-            var plaster = new SceneryMesh();
-            var roof    = new SceneryMesh();
-            var detail  = new SceneryMesh();
+            WorldKit.Place("Plaza_68x96", t, c + new Vector3(0f, PlazaY, 0f));
 
-            // Cobblestone Galata Plaza & İstiklal Pedestrian Avenue
-            stone.Box(c + new Vector3(0f, 0.12f, 0f), new Vector3(68f, 0.24f, 96f), StoneCream);
+            Vector3 g = c + new Vector3(8f, 0.05f, 0f);
+            WorldKit.Place("Land_GalataTower", t, g, -90f);
+            AddSolid(t, "GözcüTowerBase", g + Vector3.up * 10f, new Vector3(10.2f, 20f, 10.2f));
 
-            // ICONIC GALATA TOWER (34m tall medieval Genoese cylindrical stone tower!)
-            Vector3 g = c + new Vector3(8f, 0.24f, 0f);
-            stone.Tube(g, g + Vector3.up * 22.5f, 5.2f, StoneWarm, 16);
-            stone.Tube(g + Vector3.up * 22.5f, g + Vector3.up * 24.0f, 5.9f, StoneCream, 16); // observation balcony
-            detail.Tube(g + Vector3.up * 23.6f, g + Vector3.up * 24.6f, 6.0f, Iron, 16); // iron railing
-            roof.Tube(g + Vector3.up * 24.0f, g + Vector3.up * 32.5f, 4.6f, DomeLead, 14); // conical slate spire
-            detail.Tube(g + Vector3.up * 32.5f, g + Vector3.up * 35.2f, 0.25f, GoldGlow, 6); // golden alem finial
-            AddSolid(root.transform, "GözcüTowerBase", g + Vector3.up * 10f, new Vector3(10.2f, 20f, 10.2f));
+            // Tramway: track bed and rails along the west side of the plaza
+            var track = new SceneryMesh();
+            track.Box(c + new Vector3(-24f, 0.055f, 0f), new Vector3(2.0f, 0.03f, 94f), SteelDark);
+            foreach (float x in new[] { -24.6f, -23.4f }) track.Box(c + new Vector3(x, 0.075f, 0f), new Vector3(0.12f, 0.03f, 94f), Steel);
+            CommitMesh(t, "Galata_TramTrack", track, _detailPlainMat);
 
-            // Tramway rails along İstiklal Caddesi (west side of plaza)
-            detail.Box(c + new Vector3(-24.6f, 0.26f, 0f), new Vector3(0.14f, 0.06f, 88f), Steel);
-            detail.Box(c + new Vector3(-23.4f, 0.26f, 0f), new Vector3(0.14f, 0.06f, 88f), Steel);
-
-            // Animated Red Nostalgic Taksim-İstiklal Tramway!
             var tram = new GameObject("Istiklal_NostalgicTram");
-            tram.transform.SetParent(root.transform, false);
-            tram.transform.position = c + new Vector3(-24f, 0.22f, 0f);
-            var tm = new SceneryMesh();
-            tm.Box(new Vector3(0f, 1.35f, 0f), new Vector3(2.3f, 2.3f, 8.6f), TramRed);
-            tm.Box(new Vector3(0f, 1.85f, 0f), new Vector3(2.36f, 0.85f, 7.6f), WhitePaint);
-            tm.Box(new Vector3(0f, 2.65f, 0f), new Vector3(2.1f, 0.24f, 8.2f), StoneCream);
-            tm.Box(new Vector3(0f, 3.1f, 0f),  new Vector3(0.14f, 0.85f, 1.4f), Iron);
-            CommitMesh(tram.transform, "Tram_Mesh", tm, _detailPlainMat);
+            tram.transform.SetParent(t, false);
+            tram.transform.position = c + new Vector3(-24f, 0.09f, 0f);
+            WorldKit.Place("Vehicle_Tram", tram.transform, Vector3.zero);
             _istiklalTram = tram.transform;
 
-            // Historic Beyoğlu Neo-Classical plastered apartment facades framing İstiklal (pitched mansard/slate roofs,
-            // cut-stone bases, floor ledges, stone window sills, mullions, wrought-iron balconies & warm shop vitrines!)
+            // Beyoğlu row: two narrow houses share each collider
             for (int i = 0; i < 4; i++)
             {
                 float bh = (i % 2 == 0) ? 11.8f : 13.4f;
                 Vector3 bp = c + new Vector3(-36f, 0f, -30f + i * 20f);
-                stone.Box(bp + new Vector3(0f, 0.65f, 0f), new Vector3(10.3f, 1.3f, 16.3f), StoneWarm);
-                plaster.Box(bp + new Vector3(0f, bh * 0.5f, 0f), new Vector3(10f, bh, 16f), (i % 2 == 0) ? StoneCream : new Color(0.84f, 0.78f, 0.70f));
-                for (int fl = 0; fl < 4; fl++)
-                {
-                    float ly = 3.6f + fl * 2.6f;
-                    if (ly < bh + 0.1f)
-                        stone.Box(bp + new Vector3(0f, ly, 0f), new Vector3(10.35f, 0.24f, 16.35f), StoneCream);
-                }
-                AddPitchedHipRoof(roof, plaster, bp + new Vector3(0f, bh, 0f), 10.8f, 16.8f, 2.35f, DomeLead);
-
-                detail.Box(bp + new Vector3(5.35f, 3.15f, 0f), new Vector3(1.85f, 0.22f, 13.2f), (i % 2 == 0) ? TramRed : TealAccent);
-                detail.Box(bp + new Vector3(5.06f, 1.65f, 0f), new Vector3(0.16f, 2.65f, 11.8f), Iron);
-                detail.Box(bp + new Vector3(5.12f, 1.65f, 0f), new Vector3(0.06f, 2.30f, 11.2f), new Color(0.96f, 0.85f, 0.60f));
-                for (int fl = 0; fl < 3; fl++)
-                {
-                    float wy = 5.0f + fl * 2.6f;
-                    for (int wz = -2; wz <= 2; wz++)
-                    {
-                        float zz = wz * 2.85f;
-                        stone.Box(bp + new Vector3(5.16f, wy - 0.82f, zz), new Vector3(0.26f, 0.14f, 1.56f), StoneCream);
-                        detail.Box(bp + new Vector3(5.06f, wy, zz), new Vector3(0.12f, 1.50f, 1.38f), Iron);
-                        detail.Box(bp + new Vector3(5.12f, wy, zz), new Vector3(0.06f, 1.24f, 1.12f), GoldGlow);
-                        detail.Box(bp + new Vector3(5.16f, wy, zz), new Vector3(0.06f, 1.28f, 0.08f), Iron);
-                    }
-                    // Center iron Juliet balcony
-                    stone.Box(bp + new Vector3(5.48f, wy - 0.84f, 0f), new Vector3(0.95f, 0.18f, 3.8f), StoneCream);
-                    detail.Box(bp + new Vector3(5.90f, wy - 0.02f, 0f), new Vector3(0.08f, 0.08f, 3.8f), Iron);
-                    for (int b = -4; b <= 4; b++)
-                        detail.Box(bp + new Vector3(5.90f, wy - 0.42f, b * 0.44f), new Vector3(0.06f, 0.78f, 0.06f), Iron);
-                }
-                AddSolid(root.transform, $"BeyogluFacade_{i}", bp + new Vector3(0f, bh * 0.5f, 0f), new Vector3(10f, bh, 16f));
+                for (int half = 0; half < 2; half++)
+                    CityBlocks.Place(t, bp + new Vector3(0f, 0f, half * 8f - 4f), 90f, 8f, 10f, bh - half * 0.9f, 4, i + half * 3, true, (i + half) % 3 != 0);
+                AddSolid(t, $"BeyogluFacade_{i}", bp + new Vector3(0f, bh * 0.5f, 0f), new Vector3(10f, bh, 16f));
             }
-
-            CommitMesh(root.transform, "Galata_Stone",   stone,   _detailStoneMat);
-            CommitMesh(root.transform, "Galata_Plaster", plaster, _detailPlasterMat);
-            CommitMesh(root.transform, "Galata_Roof",    roof,    _detailRoofMat);
-            CommitMesh(root.transform, "Galata_Details", detail,  _detailPlainMat);
 
             _galataTrigger = CreateKioskTrigger(
                 transform, "Galata_TowerEntry",
@@ -1058,75 +805,29 @@ namespace OurWorld.World
             GameObject root = new GameObject("Zone_Sultanahmet");
             root.transform.SetParent(transform, false);
             _zones.Add(new CulledZone { Root = root, Center = SultanahmetCenter, CullDistSq = 280f * 280f });
-
+            Transform t = root.transform;
             Vector3 c = SultanahmetCenter;
-            var stone   = new SceneryMesh();
-            var plaster = new SceneryMesh();
-            var roof    = new SceneryMesh();
-            var detail  = new SceneryMesh();
+            WorldKit.Place("Plaza_82x82", t, c + new Vector3(0f, PlazaY, 0f));
 
-            // Grand Sultanahmet Travertine Plaza
-            stone.Box(c + new Vector3(0f, 0.12f, 0f), new Vector3(82f, 0.24f, 82f), StoneCream);
+            Vector3 m = c + new Vector3(-16f, 0.05f, 0f);
+            WorldKit.Place("Land_BlueMosque", t, m, 90f);
+            AddSolid(t, "Eski MeydanMosque", m + new Vector3(0f, 6f, 0f), new Vector3(28f, 12f, 28f));
 
-            // ICONIC SULTANAHMET MOSQUE (Blue Mosque Silhouette with Central Lead Dome + 6 Minarets!)
-            Vector3 m = c + new Vector3(-16f, 0.24f, 0f);
-            plaster.Box(m + new Vector3(0f, 6.0f, 0f), new Vector3(28f, 12f, 28f), StoneCream);
-            roof.Tube(m + new Vector3(0f, 12.0f, 0f), m + new Vector3(0f, 18.5f, 0f), 9.5f, DomeLead, 16); // main dome
-            roof.Tube(m + new Vector3(0f, 18.5f, 0f), m + new Vector3(0f, 21.8f, 0f), 4.2f, DomeLead, 14);
-            detail.Tube(m + new Vector3(0f, 21.8f, 0f), m + new Vector3(0f, 24.0f, 0f), 0.22f, GoldGlow, 6);
-            // 4 semi-domes
-            Vector3[] semis = { new(9.5f, 11.5f, 0f), new(-9.5f, 11.5f, 0f), new(0f, 11.5f, 9.5f), new(0f, 11.5f, -9.5f) };
-            for (int s = 0; s < semis.Length; s++)
-                roof.Tube(m + semis[s], m + semis[s] + Vector3.up * 4.5f, 4.8f, DomeLead, 12);
-            // 6 slender Ottoman minarets!
-            Vector3[] mins =
-            {
-                new(-15f, 0f, -15f), new(-15f, 0f, 15f),
-                new(  0f, 0f, -16f), new(  0f, 0f, 16f),
-                new( 15f, 0f, -15f), new( 15f, 0f, 15f)
-            };
-            for (int i = 0; i < mins.Length; i++)
-            {
-                Vector3 mp = m + mins[i];
-                plaster.Tube(mp, mp + Vector3.up * 26f, 0.95f, StoneCream, 10);
-                detail.Tube(mp + Vector3.up * 16f, mp + Vector3.up * 16.9f, 1.35f, GoldGlow, 10); // şerefe 1
-                detail.Tube(mp + Vector3.up * 21f, mp + Vector3.up * 21.9f, 1.30f, GoldGlow, 10); // şerefe 2
-                roof.Tube(mp + Vector3.up * 26f, mp + Vector3.up * 30.5f, 0.85f, DomeLead, 8);  // külah spire
-            }
-            AddSolid(root.transform, "Eski MeydanMosque", m + new Vector3(0f, 6f, 0f), new Vector3(28f, 12f, 28f));
+            Vector3 ob = c + new Vector3(18f, 0.05f, 6f);
+            WorldKit.Place("Land_Obelisk", t, ob);
+            AddSolid(t, "DikilitasBase", ob + new Vector3(0f, 3f, 0f), new Vector3(3.6f, 6f, 3.6f));
 
-            // Dikilitaş (Egyptian Obelisk) & Cypress Trees in the square
-            Vector3 ob = c + new Vector3(18f, 0.24f, 6f);
-            stone.Box(ob + new Vector3(0f, 1.2f, 0f), new Vector3(3.6f, 2.4f, 3.6f), StoneWarm);
-            plaster.Box(ob + new Vector3(0f, 8.8f, 0f), new Vector3(1.5f, 13.2f, 1.5f), new Color(0.74f, 0.56f, 0.44f));
-            AddSolid(root.transform, "DikilitasBase", ob + new Vector3(0f, 3f, 0f), new Vector3(3.6f, 6f, 3.6f));
-
-            // Ornamental Animated Fountain Pool + Stone Rim + Cypress Garden
-            Vector3 poolC = c + new Vector3(18f, 0.24f, -14f);
-            stone.Box(poolC + new Vector3(0f, 0.22f,  5.6f), new Vector3(11.8f, 0.44f, 0.7f), StoneCream);
-            stone.Box(poolC + new Vector3(0f, 0.22f, -5.6f), new Vector3(11.8f, 0.44f, 0.7f), StoneCream);
-            stone.Box(poolC + new Vector3( 5.6f, 0.22f, 0f), new Vector3(0.7f, 0.44f, 10.6f), StoneCream);
-            stone.Box(poolC + new Vector3(-5.6f, 0.22f, 0f), new Vector3(0.7f, 0.44f, 10.6f), StoneCream);
+            Vector3 poolC = c + new Vector3(18f, 0.05f, -14f);
+            WorldKit.Place("Land_PoolRim", t, poolC);
             var poolWater = new SceneryMesh();
             int p0 = poolWater.Point(poolC + new Vector3(-5.3f, 0.34f, -5.3f), Color.white, new Vector2(0f, 0f));
-            int p1 = poolWater.Point(poolC + new Vector3(-5.3f, 0.34f,  5.3f), Color.white, new Vector2(0f, 1f));
-            int p2 = poolWater.Point(poolC + new Vector3( 5.3f, 0.34f,  5.3f), Color.white, new Vector2(1f, 1f));
-            int p3 = poolWater.Point(poolC + new Vector3( 5.3f, 0.34f, -5.3f), Color.white, new Vector2(1f, 0f));
+            int p1 = poolWater.Point(poolC + new Vector3(-5.3f, 0.34f, 5.3f), Color.white, new Vector2(0f, 1f));
+            int p2 = poolWater.Point(poolC + new Vector3(5.3f, 0.34f, 5.3f), Color.white, new Vector2(1f, 1f));
+            int p3 = poolWater.Point(poolC + new Vector3(5.3f, 0.34f, -5.3f), Color.white, new Vector2(1f, 0f));
             poolWater.Quad(p0, p1, p2, p3);
-            GameObject poolGo = CommitMesh(root.transform, "Sultanahmet_FountainWater", poolWater, _bosphorusMat);
-            var pwr = poolGo.GetComponent<MeshRenderer>();
-            if (pwr != null) pwr.receiveShadows = false;
+            CommitMesh(t, "Sultanahmet_FountainWater", poolWater, _bosphorusMat).GetComponent<MeshRenderer>().receiveShadows = false;
 
-            for (int t = 0; t < 6; t++)
-            {
-                Vector3 tp = c + new Vector3(28f, 0.24f, -24f + t * 9.5f);
-                detail.Tube(tp, tp + Vector3.up * 7.5f, 0.95f, PineGreen, 7);
-            }
-
-            CommitMesh(root.transform, "Sultanahmet_Stone",   stone,   _detailStoneMat);
-            CommitMesh(root.transform, "Sultanahmet_Plaster", plaster, _detailPlasterMat);
-            CommitMesh(root.transform, "Sultanahmet_Roof",    roof,    _detailRoofMat);
-            CommitMesh(root.transform, "Sultanahmet_Details", detail,  _detailPlainMat);
+            for (int i = 0; i < 6; i++) RealisticTreeUpgrader.Plant(RealisticTreeUpgrader.Kind.Cypress, t, c + new Vector3(28f, 0.05f, -24f + i * 9.5f));
 
             _sultanahmetTrigger = CreateKioskTrigger(
                 transform, "Sultanahmet_TourHub",
@@ -1144,45 +845,23 @@ namespace OurWorld.World
             GameObject root = new GameObject("Zone_ModaSahil");
             root.transform.SetParent(transform, false);
             _zones.Add(new CulledZone { Root = root, Center = ModaShoreCenter, CullDistSq = 250f * 250f });
-
+            Transform t = root.transform;
             Vector3 c = ModaShoreCenter;
-            var stone   = new SceneryMesh();
-            var plaster = new SceneryMesh();
-            var roof    = new SceneryMesh();
-            var wood    = new SceneryMesh();
-            var detail  = new SceneryMesh();
+            WorldKit.Place("Plaza_32x64", t, c + new Vector3(4f, PlazaY, 0f));
+            WorldKit.Place("Pier_36x7", t, c + new Vector3(-24f, 0.07f, 0f));
+            AddSolid(t, "ModaPierDeck", c + new Vector3(-24f, 0.20f, 0f), new Vector3(36f, 0.34f, 7.5f));
 
-            // Moda coastal park promenade + timber viewing pier projecting over Bosphorus
-            stone.Box(c + new Vector3(4f, 0.14f, 0f), new Vector3(32f, 0.28f, 64f), StoneCream);
-            wood.Box(c + new Vector3(-24f, 0.22f, 0f), new Vector3(36f, 0.28f, 7.5f), WoodWarm);
-            AddSolid(root.transform, "ModaPierDeck", c + new Vector3(-24f, 0.20f, 0f), new Vector3(36f, 0.34f, 7.5f));
-
-            // Historic Neo-Classical Moda Pier Pavilion at the end of the pier
             Vector3 pv = c + new Vector3(-40f, 0.36f, 0f);
-            plaster.Box(pv + new Vector3(0f, 2.4f, 0f), new Vector3(10f, 4.8f, 11f), WhitePaint);
-            roof.Box(pv + new Vector3(0f, 5.1f, 0f), new Vector3(10.8f, 0.7f, 11.8f), TealAccent);
-            roof.Tube(pv + new Vector3(0f, 5.5f, 0f), pv + new Vector3(0f, 7.6f, 0f), 2.6f, DomeLead, 10);
-            AddSolid(root.transform, "ModaPierPavilion", pv + new Vector3(0f, 2.4f, 0f), new Vector3(10f, 4.8f, 11f));
+            WorldKit.Place("Land_PierPavilion", t, pv, 90f);
+            AddSolid(t, "ModaPierPavilion", pv + new Vector3(0f, 2.4f, 0f), new Vector3(10f, 4.8f, 11f));
 
-            // Seaside park benches, parasols & pine trees
             for (int i = -2; i <= 2; i++)
             {
-                Vector3 bp = c + new Vector3(-4f, 0.28f, i * 11f);
-                wood.Box(bp + new Vector3(0f, 0.38f, 0f), new Vector3(0.8f, 0.55f, 2.5f), WoodWarm);
-                detail.Box(bp + new Vector3(5.5f, 2.5f, 0f), new Vector3(3.2f, 0.22f, 3.2f), (i % 2 == 0) ? GoldGlow : TealAccent);
-                detail.Box(bp + new Vector3(5.5f, 1.25f, 0f), new Vector3(0.12f, 2.5f, 0.12f), Iron);
+                Vector3 bp = c + new Vector3(-4f, 0.05f, i * 11f);
+                WorldKit.Place("Prop_Bench", t, bp, -90f);
+                WorldKit.Place("Prop_Parasol", t, bp + new Vector3(5.5f, 0f, 0f), i * 40f, WorldKit.Accent(i + 2));
             }
-            for (int t = 0; t < 4; t++)
-            {
-                Vector3 tp = c + new Vector3(14f, 0.28f, -20f + t * 13f);
-                detail.Tube(tp, tp + Vector3.up * 6.5f, 1.15f, PineGreen, 7);
-            }
-
-            CommitMesh(root.transform, "Moda_Stone",   stone,   _detailStoneMat);
-            CommitMesh(root.transform, "Moda_Plaster", plaster, _detailPlasterMat);
-            CommitMesh(root.transform, "Moda_Roof",    roof,    _detailRoofMat);
-            CommitMesh(root.transform, "Moda_Wood",    wood,    _detailWoodMat);
-            CommitMesh(root.transform, "Moda_Details", detail,  _detailPlainMat);
+            for (int i = 0; i < 4; i++) RealisticTreeUpgrader.Plant(RealisticTreeUpgrader.Kind.StonePine, t, c + new Vector3(14f, 0.05f, -20f + i * 13f));
 
             _modaTrigger = CreateKioskTrigger(
                 transform, "Moda_IceCreamStand",
@@ -1200,48 +879,20 @@ namespace OurWorld.World
             GameObject root = new GameObject("Zone_BesiktasDolmabahce");
             root.transform.SetParent(transform, false);
             _zones.Add(new CulledZone { Root = root, Center = BesiktasSquareCenter, CullDistSq = 260f * 260f });
-
+            Transform t = root.transform;
             Vector3 c = BesiktasSquareCenter;
-            var stone   = new SceneryMesh();
-            var plaster = new SceneryMesh();
-            var roof    = new SceneryMesh();
-            var detail  = new SceneryMesh();
+            WorldKit.Place("Plaza_38x46", t, c + new Vector3(0f, PlazaY, 0f));
+            WorldKit.Place("Land_EagleMonument", t, c + new Vector3(-2f, 0.05f, 0f));
+            AddSolid(t, "KartalMonument", c + new Vector3(-2f, 1.8f, 0f), new Vector3(4.6f, 3.6f, 4.6f));
 
-            // Beşiktaş Square & Çarşı Plaza
-            stone.Box(c + new Vector3(0f, 0.12f, 0f), new Vector3(38f, 0.24f, 46f), StoneCream);
+            WorldKit.Place("Pier_Stone26", t, c + new Vector3(44f, 0f, 0f));
+            WorldKit.Place("Land_PierHall", t, c + new Vector3(50f, 0.5f, 0f), -90f);
+            AddSolid(t, "Martı HarborPier", c + new Vector3(44f, 0.25f, 0f), new Vector3(26f, 0.5f, 12f));
+            AddSolid(t, "Martı HarborHall", c + new Vector3(50f, 2.8f, 0f), new Vector3(9.6f, 4.6f, 10.6f));
 
-            // Iconic Black & White Beşiktaş Eagle Monument (Kartal Heykeli)
-            stone.Box(c + new Vector3(-2f, 0.9f, 0f), new Vector3(4.6f, 1.8f, 4.6f), WhitePaint);
-            detail.Box(c + new Vector3(-2f, 2.8f, 0f), new Vector3(1.5f, 2.2f, 1.8f), Iron); // eagle body
-            detail.Box(c + new Vector3(-2f, 3.6f,  2.4f), new Vector3(0.45f, 1.4f, 3.6f), Iron); // spread wing L
-            detail.Box(c + new Vector3(-2f, 3.6f, -2.4f), new Vector3(0.45f, 1.4f, 3.6f), Iron); // spread wing R
-            detail.Box(c + new Vector3(-1.2f, 4.1f, 0f),  new Vector3(0.9f, 0.7f, 0.7f), WhitePaint); // crest
-            AddSolid(root.transform, "KartalMonument", c + new Vector3(-2f, 1.8f, 0f), new Vector3(4.6f, 3.6f, 4.6f));
-
-            // Beşiktaş Ferry Pier (İskele) projecting into the Bosphorus
-            stone.Box(c + new Vector3(44f, 0.25f, 0f), new Vector3(26f, 0.5f, 12f), StoneCream);
-            plaster.Box(c + new Vector3(50f, 2.6f, 0f),  new Vector3(11f, 4.6f, 10f), WhitePaint);
-            roof.Box(c + new Vector3(50f, 5.1f, 0f), new Vector3(11.6f, 0.6f, 10.6f), DomeLead);
-            AddSolid(root.transform, "Martı HarborPier", c + new Vector3(44f, 0.25f, 0f), new Vector3(26f, 0.5f, 12f));
-
-            // Iconic 24m Dolmabahçe Clock Tower (Dolmabahçe Saat Kulesi) on the coastal promenade!
             Vector3 ct = new Vector3(-766f, 0f, 64f);
-            plaster.Box(ct + new Vector3(0f, 3.0f, 0f),  new Vector3(6.2f, 6.0f, 6.2f), StoneCream);
-            plaster.Box(ct + new Vector3(0f, 8.5f, 0f),  new Vector3(4.8f, 5.2f, 4.8f), StoneWarm);
-            plaster.Box(ct + new Vector3(0f, 14.0f, 0f), new Vector3(3.8f, 5.8f, 3.8f), StoneCream);
-            plaster.Box(ct + new Vector3(0f, 19.0f, 0f), new Vector3(3.2f, 4.4f, 3.2f), WhitePaint);
-            // 4 glowing golden clock faces
-            detail.Box(ct + new Vector3( 1.68f, 19.0f, 0f), new Vector3(0.12f, 1.5f, 1.5f), GoldGlow);
-            detail.Box(ct + new Vector3(-1.68f, 19.0f, 0f), new Vector3(0.12f, 1.5f, 1.5f), GoldGlow);
-            detail.Box(ct + new Vector3(0f, 19.0f,  1.68f), new Vector3(1.5f, 1.5f, 0.12f), GoldGlow);
-            detail.Box(ct + new Vector3(0f, 19.0f, -1.68f), new Vector3(1.5f, 1.5f, 0.12f), GoldGlow);
-            roof.Tube(ct + new Vector3(0f, 21.2f, 0f), ct + new Vector3(0f, 24.4f, 0f), 1.6f, DomeLead, 10);
-            AddSolid(root.transform, "DolmabahceClockTower", ct + new Vector3(0f, 6f, 0f), new Vector3(6.2f, 12f, 6.2f));
-
-            CommitMesh(root.transform, "Besiktas_Stone",   stone,   _detailStoneMat);
-            CommitMesh(root.transform, "Besiktas_Plaster", plaster, _detailPlasterMat);
-            CommitMesh(root.transform, "Besiktas_Roof",    roof,    _detailRoofMat);
-            CommitMesh(root.transform, "Besiktas_Details", detail,  _detailPlainMat);
+            WorldKit.Place("Land_ClockTowerCoast", t, ct);
+            AddSolid(t, "DolmabahceClockTower", ct + new Vector3(0f, 6f, 0f), new Vector3(6.2f, 12f, 6.2f));
 
             _besiktasTrigger = CreateKioskTrigger(
                 transform, "Besiktas_CarsiBreakfast",
@@ -1259,57 +910,28 @@ namespace OurWorld.World
             GameObject root = new GameObject("Zone_Kapalicarsi");
             root.transform.SetParent(transform, false);
             _zones.Add(new CulledZone { Root = root, Center = GrandBazaarCenter, CullDistSq = 260f * 260f });
-
+            Transform t = root.transform;
             Vector3 c = GrandBazaarCenter;
-            var stone   = new SceneryMesh();
-            var plaster = new SceneryMesh();
-            var roof    = new SceneryMesh();
-            var wood    = new SceneryMesh();
-            var detail  = new SceneryMesh();
+            WorldKit.Place("Plaza_54x44", t, c + new Vector3(0f, PlazaY, 0f));
 
-            // Grand Bazaar cobblestone courtyard & arcade floor
-            stone.Box(c + new Vector3(0f, 0.12f, 0f), new Vector3(54f, 0.24f, 44f), StoneCream);
+            Vector3 gate = c + new Vector3(24f, 0.05f, 0f);
+            WorldKit.Place("Land_BazaarGate", t, gate);
+            AddSolid(t, "BazaarGate_N", gate + new Vector3(0f, 4.5f, 7.2f), new Vector3(3.2f, 9.0f, 5.2f));
+            AddSolid(t, "BazaarGate_S", gate + new Vector3(0f, 4.5f, -7.2f), new Vector3(3.2f, 9.0f, 5.2f));
 
-            // Iconic Nuruosmaniye Grand Portal Arch on the East entrance facing Sultanahmet
-            Vector3 gate = c + new Vector3(24f, 0.24f, 0f);
-            plaster.Box(gate + new Vector3(0f, 4.5f,  7.2f), new Vector3(3.2f, 9.0f, 5.2f), StoneWarm);
-            plaster.Box(gate + new Vector3(0f, 4.5f, -7.2f), new Vector3(3.2f, 9.0f, 5.2f), StoneWarm);
-            plaster.Box(gate + new Vector3(0f, 7.8f,  0f),   new Vector3(3.4f, 2.8f, 19.8f), StoneCream);
-            detail.Box(gate + new Vector3(1.75f, 7.8f, 0f), new Vector3(0.18f, 1.4f, 11.5f), TramRed); // Kapalıçarşı signboard
-            detail.Box(gate + new Vector3(1.85f, 7.8f, 0f), new Vector3(0.10f, 0.45f, 9.5f), GoldGlow);
-            AddSolid(root.transform, "BazaarGate_N", gate + new Vector3(0f, 4.5f,  7.2f), new Vector3(3.2f, 9.0f, 5.2f));
-            AddSolid(root.transform, "BazaarGate_S", gate + new Vector3(0f, 4.5f, -7.2f), new Vector3(3.2f, 9.0f, 5.2f));
-
-            // North & South Bazaar Halls with 10 Iconic Vaulted Lead Domes!
             for (int side = -1; side <= 1; side += 2)
             {
-                Vector3 wing = c + new Vector3(-2f, 0.24f, side * 14.5f);
-                plaster.Box(wing + new Vector3(0f, 3.6f, 0f), new Vector3(44f, 7.2f, 11f), StoneCream);
-                AddSolid(root.transform, side > 0 ? "BazaarWing_N" : "BazaarWing_S", wing + new Vector3(0f, 3.6f, 0f), new Vector3(44f, 7.2f, 11f));
-                for (int d = -2; d <= 2; d++)
-                {
-                    roof.Tube(wing + new Vector3(d * 8.5f, 7.2f, 0f), wing + new Vector3(d * 8.5f, 9.4f, 0f), 3.4f, DomeLead, 10);
-                }
+                Vector3 wing = c + new Vector3(-2f, 0.05f, side * 14.5f);
+                WorldKit.Place("Land_BazaarWing", t, wing, side > 0 ? 180f : 0f);
+                AddSolid(t, side > 0 ? "BazaarWing_N" : "BazaarWing_S", wing + new Vector3(0f, 3.6f, 0f), new Vector3(44f, 7.2f, 11f));
             }
 
-            // 8 Colorful Turkish Carpet, Mosaic Lantern & Spice Market Stalls lining the walkable central arcade!
-            Color[] stallColors = { TramRed, GoldGlow, TealAccent, BridgeBlue };
             for (int i = 0; i < 8; i++)
             {
-                float x = -15f + (i % 4) * 10f;
-                float z = (i < 4) ? 7.2f : -7.2f;
-                Vector3 sp = c + new Vector3(x, 0.24f, z);
-                wood.Box(sp + new Vector3(0f, 0.65f, 0f), new Vector3(4.6f, 1.3f, 2.2f), WoodWarm);
-                detail.Box(sp + new Vector3(0f, 2.7f, 0f),  new Vector3(5.0f, 0.35f, 2.8f), stallColors[i % stallColors.Length]);
-                detail.Box(sp + new Vector3(0f, 2.2f, 0f),  new Vector3(0.55f, 0.55f, 0.55f), GoldGlow); // hanging mosaic lantern
-                AddSolid(root.transform, $"BazaarStall_{i}", sp + new Vector3(0f, 0.7f, 0f), new Vector3(4.6f, 1.4f, 2.2f));
+                Vector3 sp = c + new Vector3(-15f + (i % 4) * 10f, 0.05f, i < 4 ? 7.2f : -7.2f);
+                WorldKit.Place("Fair_Stall", t, sp, i < 4 ? 180f : 0f, WorldKit.Accent(i));
+                AddSolid(t, $"BazaarStall_{i}", sp + new Vector3(0f, 0.7f, 0f), new Vector3(4.6f, 1.4f, 2.2f));
             }
-
-            CommitMesh(root.transform, "Kapalicarsi_Stone",   stone,   _detailStoneMat);
-            CommitMesh(root.transform, "Kapalicarsi_Plaster", plaster, _detailPlasterMat);
-            CommitMesh(root.transform, "Kapalicarsi_Roof",    roof,    _detailRoofMat);
-            CommitMesh(root.transform, "Kapalicarsi_Wood",    wood,    _detailWoodMat);
-            CommitMesh(root.transform, "Kapalicarsi_Details", detail,  _detailPlainMat);
 
             _grandBazaarTrigger = CreateKioskTrigger(
                 transform, "Kapalicarsi_MerchantStand",
@@ -1329,9 +951,7 @@ namespace OurWorld.World
             go.transform.SetParent(parent, false);
             go.transform.position = pos;
             go.transform.localScale = new Vector3(1.1f, 1.4f, 0.8f);
-            var r = go.GetComponent<MeshRenderer>();
-            r.sharedMaterial = _detailWoodMat;
-            r.shadowCastingMode = ShadowCastingMode.Off;
+            WorldKit.Dress(go, "Prop_Kiosk", pos.y - 0.05f, WorldKit.Accent(id.Length));
 
             var trig = go.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, id, "ui.btn.inspect", 3.8f);

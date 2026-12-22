@@ -1247,7 +1247,7 @@ namespace OurWorld.UI
             {
                 _backpackHudBg.color = hungryWithFood
                     ? new Color(0.24f, 0.15f, 0.05f, 0.94f)
-                    : new Color(0.055f, 0.082f, 0.130f, 0.86f);
+                    : new Color(0.054f, 0.155f, 0.243f, 0.86f);
             }
         }
 
@@ -1407,7 +1407,7 @@ namespace OurWorld.UI
                     safeArea,
                     LocalizationService.IsEnglish ? "Bag" : "Çanta",
                     15,
-                    new Color(0.055f, 0.082f, 0.130f, 0.86f),
+                    new Color(0.054f, 0.155f, 0.243f, 0.86f),
                     OurWorldUiKit.TextPrimary,
                     OurWorldUiKit.BorderSubtle,
                     out _backpackHudLabel,
@@ -1707,7 +1707,7 @@ namespace OurWorld.UI
                 _tennisScoreText.color = new Color(0.95f, 0.97f, 1.0f, 1f);
                 _tennisScoreText.raycastTarget = false;
                 Outline scoreOut = label.AddComponent<Outline>();
-                scoreOut.effectColor = new Color(0.02f, 0.04f, 0.07f, 0.85f);
+                scoreOut.effectColor = new Color(0.033f, 0.108f, 0.178f, 0.85f);
                 scoreOut.effectDistance = new Vector2(1.1f, -1.1f);
 
                 // Dynamic Sports Meter Strip (Power / Timing Sweet-Spot + Stamina + Highlight Callout Badge)
@@ -1729,7 +1729,7 @@ namespace OurWorld.UI
                 pTrack.anchoredPosition = Vector2.zero;
                 pTrack.sizeDelta = new Vector2(0f, 24f);
                 Image pTrackImg = _sportPrimaryTrackObj.GetComponent<Image>();
-                pTrackImg.color = new Color(0.05f, 0.08f, 0.12f, 0.88f);
+                pTrackImg.color = new Color(0.051f, 0.147f, 0.232f, 0.88f);
                 pTrackImg.raycastTarget = false;
 
                 // Sweet-Spot Golden Zone highlight inside track
@@ -1772,7 +1772,7 @@ namespace OurWorld.UI
                 _sportPrimaryLabel.color = Color.white;
                 _sportPrimaryLabel.raycastTarget = false;
                 Outline pLblOut = pLblGo.AddComponent<Outline>();
-                pLblOut.effectColor = new Color(0.03f, 0.05f, 0.09f, 0.96f);
+                pLblOut.effectColor = new Color(0.040f, 0.124f, 0.200f, 0.96f);
                 pLblOut.effectDistance = new Vector2(1.5f, -1.5f);
                 Shadow pLblShd = pLblGo.AddComponent<Shadow>();
                 pLblShd.effectColor = new Color(0f, 0f, 0f, 0.85f);
@@ -1788,7 +1788,7 @@ namespace OurWorld.UI
                 sTrack.anchoredPosition = new Vector2(0f, -29f);
                 sTrack.sizeDelta = new Vector2(0f, 8f);
                 Image sTrackImg = _sportStaminaTrackObj.GetComponent<Image>();
-                sTrackImg.color = new Color(0.05f, 0.08f, 0.12f, 0.76f);
+                sTrackImg.color = new Color(0.051f, 0.147f, 0.232f, 0.76f);
                 sTrackImg.raycastTarget = false;
 
                 GameObject sFillGo = new GameObject("StaminaFill", typeof(RectTransform), typeof(Image));
@@ -1832,7 +1832,7 @@ namespace OurWorld.UI
                 _sportCalloutText.color = Color.white;
                 _sportCalloutText.raycastTarget = false;
                 Outline cTxtOut = cTxtGo.AddComponent<Outline>();
-                cTxtOut.effectColor = new Color(0.02f, 0.04f, 0.08f, 0.92f);
+                cTxtOut.effectColor = new Color(0.037f, 0.116f, 0.189f, 0.92f);
                 cTxtOut.effectDistance = new Vector2(1.2f, -1.2f);
 
                 _sportMeterRoot.SetActive(false);

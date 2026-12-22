@@ -3,8 +3,6 @@ using UnityEngine;
 
 namespace OurWorld.World
 {
-    public enum VehicleCareService { Oil, Tyres, Brakes, Battery, Damage }
-
     // Distances are actual world kilometres. Service intervals are compressed for the island.
     public static class VehicleCare
     {
@@ -59,47 +57,6 @@ namespace OurWorld.World
             if ((mask & 32) != 0) result += en ? " BODY DAMAGE" : " KAPORTA";
             if ((mask & 64) != 0) result += en ? " ENGINE DAMAGE" : " MOTOR HASARI";
             return result;
-        }
-
-        public static int Quote(SaveData d, VehicleCareService service)
-        {
-            switch (service)
-            {
-                case VehicleCareService.Oil: return d.vehicleCareOilKm > .01f ? 90 : 0;
-                case VehicleCareService.Tyres: return d.vehicleCareTyreWear > .001f ? 240 : 0;
-                case VehicleCareService.Brakes: return d.vehicleCareBrakeWear > .001f ? 180 : 0;
-                case VehicleCareService.Battery: return d.vehicleCareBatteryWear > .001f ? 150 : 0;
-                case VehicleCareService.Damage:
-                    var damage = OurWorld.Player.PlayerModeController.Instance?.PlayerSedan?.CachedDamageSystem;
-                    float body = Mathf.Max(d.vehicleCareBodyDamage, damage != null ? 1f - damage.HealthNormalized : 0f);
-                    return Mathf.CeilToInt(body * 900f + d.vehicleCareEngineDamage * 1600f);
-                default: return 0;
-            }
-        }
-
-        public static bool TryService(VehicleCareService service)
-        {
-            var sm = SaveManager.Instance;
-            if (sm == null || sm.Data == null) return false;
-            var car = OurWorld.Player.PlayerModeController.Instance?.PlayerSedan;
-            if (car == null || car.SpeedKmh >= 3.5f ||
-                (car.transform.position - RepairServiceLocator.GaragePosition).sqrMagnitude >= 625f) return false;
-            var d = sm.Data;
-            int price = Quote(d, service);
-            if (price <= 0 || !sm.TrySpend(price)) return false;
-            switch (service)
-            {
-                case VehicleCareService.Oil: d.vehicleCareOilKm = 0f; break;
-                case VehicleCareService.Tyres: d.vehicleCareTyreWear = 0f; break;
-                case VehicleCareService.Brakes: d.vehicleCareBrakeWear = 0f; break;
-                case VehicleCareService.Battery: d.vehicleCareBatteryWear = 0f; break;
-                case VehicleCareService.Damage:
-                    d.vehicleCareBodyDamage = d.vehicleCareEngineDamage = 0f;
-                    OurWorld.Player.PlayerModeController.Instance?.PlayerSedan?.RepairVehicleCareVisuals();
-                    break;
-            }
-            sm.Save();
-            return true;
         }
     }
 }

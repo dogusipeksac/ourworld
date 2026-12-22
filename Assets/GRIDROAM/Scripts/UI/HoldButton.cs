@@ -12,7 +12,7 @@ namespace OurWorld.UI
     public class HoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
         [SerializeField] private Image targetGraphic;
-        [SerializeField] private Color normalColor = new Color(0.07f, 0.09f, 0.11f, 0.68f);
+        [SerializeField] private Color normalColor = new Color(0.047f, 0.140f, 0.222f, 0.68f);
         [SerializeField] private Color pressedColor = new Color(0.31f, 0.70f, 0.66f, 0.92f);
         [Tooltip("Keep false for driving pedals/steering so slight thumb drift on iPhone/Android does not drop input.")]
         [SerializeField] private bool releaseOnPointerExit = false;

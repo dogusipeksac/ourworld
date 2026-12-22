@@ -175,16 +175,13 @@ namespace OurWorld.Core
             screenClass = "panel";
             if (StreetGigPanel.Instance != null && StreetGigPanel.Instance.IsOpen)
                 return StreetGigPanelGame();
-            if (RepairMiniGamePanel.Instance != null && RepairMiniGamePanel.Instance.IsOpen) return "minigame_garage_repair";
             if (PhonePanelController.Instance != null && PhonePanelController.Instance.IsOpen) return "panel_phone";
             if (ShopMenuPanel.Instance != null && ShopMenuPanel.Instance.IsOpen) return "panel_shop";
             if (MallUiPanels.Instance != null && MallUiPanels.Instance.IsOpen) return "panel_mall";
             if (BackpackPanelController.Instance != null && BackpackPanelController.Instance.IsOpen) return "panel_backpack";
             if (BarberAndStylePanel.Instance != null && BarberAndStylePanel.Instance.IsOpen) return "panel_barber_style";
             if (DailyQuestsOverlay.Instance != null && DailyQuestsOverlay.Instance.IsOpen) return "panel_daily_quests";
-            if (AutoGaragePanelController.Instance != null && AutoGaragePanelController.Instance.IsOpen) return "panel_auto_garage";
             if (AutoDealershipManager.Instance != null && AutoDealershipManager.Instance.IsOpen) return "panel_car_dealer";
-            if (FarmWorkshopPanelController.Instance != null && FarmWorkshopPanelController.Instance.IsOpen) return "panel_farm_workshop";
             if (FarmPanelController.Instance != null && FarmPanelController.Instance.IsOpen) return "panel_farm";
             if (HomeDecorPanelController.Instance != null && HomeDecorPanelController.Instance.IsOpen) return "panel_home_decor";
             if (OpenWorldSandboxHubPanel.Instance != null && OpenWorldSandboxHubPanel.Instance.IsOpen) return "panel_sandbox_hub";

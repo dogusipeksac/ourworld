@@ -156,12 +156,12 @@ namespace OurWorld.Agro
 
         private void Update()
         {
-            AgroSave s = AgroManager.S; PlayerModeController m = PlayerModeController.Instance; if (s == null || m == null || !s.started) return; Vector3 p = m.ActiveWorldPosition; float away = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(140f, 285f)); bool here = away < 120f;
+            AgroSave s = AgroManager.S; PlayerModeController m = PlayerModeController.Instance; if (s == null || m == null || !s.started) return; Vector3 p = m.ActiveWorldPosition; float away = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(180f, 10f)); bool here = away < 120f;
             if (!here) { if (Actors.Count + _staff.Count > 0 && (_far += Time.deltaTime) > 8f) Clear(); return; } _far = 0f;
             if ((_sync -= Time.deltaTime) <= 0f)
             {
                 _sync = .5f; for (int i = Actors.Count - 1; i >= 0; i--) if (Actors[i] == null || !s.animals.Contains(Actors[i].Data)) { if (Actors[i] != null) Destroy(Actors[i].gameObject); Actors.RemoveAt(i); } int made = 0; foreach (AgroAnimal a in s.animals) { if (Actors.Count >= 48 || made >= 3) break; if (Actors.Exists(x => x.Data == a)) continue; Actors.Add(AgroAnimalActor.Create(a, transform)); made++; } foreach (AgroAnimalActor a in Actors) a.Rename();
-                foreach (int id in _staff.Keys.ToArray()) { AgroWorker w = s.workers.Find(x => x.uid == id); if (w == null || !Shown(w)) { if (_staff[id].h != null) Destroy(_staff[id].h.gameObject); _staff.Remove(id); } } foreach (AgroWorker w in s.workers) if (!_staff.ContainsKey(w.uid) && Shown(w)) { ProceduralHumanoid h = SimKit.Person("Worker_" + w.name, transform, w.uid, new Color(.25f, .38f, .3f)); if (h == null) break; h.transform.position = new Vector3(126f + w.uid % 5 * 6f, -.05f, 250f); _staff[w.uid] = (h, h.transform.position, 1f); break; }
+                foreach (int id in _staff.Keys.ToArray()) { AgroWorker w = s.workers.Find(x => x.uid == id); if (w == null || !Shown(w)) { if (_staff[id].h != null) Destroy(_staff[id].h.gameObject); _staff.Remove(id); } } foreach (AgroWorker w in s.workers) if (!_staff.ContainsKey(w.uid) && Shown(w)) { ProceduralHumanoid h = SimKit.Person("Worker_" + w.name, transform, w.uid, new Color(.25f, .38f, .3f)); if (h == null) break; h.transform.position = new Vector3(172f + w.uid % 5 * 5f, -.05f, .5f); _staff[w.uid] = (h, h.transform.position, 1f); break; }
             }
             float dt = Time.deltaTime; bool swim = Time.frameCount % 2 == 0; foreach (AgroAnimalActor a in Actors) { if (a == null) continue; float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(a.transform.position.x, a.transform.position.z)); if (d > 45f) { if ((Time.frameCount + a.Data.uid) % 4 == 0) a.Tick(dt * 4f, d, p); } else a.Tick(dt, d, p); } Staff(dt);
         }
@@ -184,7 +184,7 @@ namespace OurWorld.Agro
         /// <summary>Work places on the lanes in front of the buildings the role looks after.</summary>
         private static Vector3 Spot(AgroWorker w)
         {
-            string[] at = w.role == "caretaker" || w.role == "milker" ? AgroManager.S.buildings.Where(b => AgroCatalog.Building(b.def).pastureL > 0f && AgroCatalog.Building(b.def).z < 290f).Select(b => b.def).ToArray() : w.role == "maintenance" ? new[] { "workshop", "water_tank" } : new[] { "warehouse", "silo", "feed_store" }; if (at.Length == 0) at = new[] { "warehouse" }; FarmBuildingDef d = AgroCatalog.Building(at[Random.Range(0, at.Length)]); Vector3 p = AgroYard.Door(d); return new Vector3(p.x + Random.Range(-1.2f, 1.2f), -.05f, p.z);
+            string[] at = w.role == "caretaker" || w.role == "milker" ? AgroManager.S.buildings.Where(b => AgroCatalog.Building(b.def).pastureL > 0f && AgroCatalog.Building(b.def).z > 0f && AgroCatalog.Building(b.def).z < 40f).Select(b => b.def).ToArray() : w.role == "maintenance" ? new[] { "workshop", "water_tank" } : new[] { "warehouse", "silo", "feed_store" }; if (at.Length == 0) at = new[] { "warehouse" }; FarmBuildingDef d = AgroCatalog.Building(at[Random.Range(0, at.Length)]); Vector3 p = AgroYard.Door(d); return new Vector3(p.x + Random.Range(-1.2f, 1.2f), -.05f, p.z);
         }
     }
 }

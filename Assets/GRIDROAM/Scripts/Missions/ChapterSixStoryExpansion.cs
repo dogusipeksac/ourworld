@@ -287,7 +287,7 @@ namespace OurWorld.Missions
             SpawnStoryNpc("npc_cayci_riza", "NPC_CayciRiza", "Çaycı Rıza Usta ile Konuş", "Talk to Tea Master Rıza", template, new Vector3(-20.0f, 0.04f, 68.5f), 170f, new Color(0.14f, 0.56f, 0.62f));
             _captainTarik = SpawnStoryNpc("npc_kaptan_tarik", "NPC_KaptanTarik", "Kaptan Tarık ile Konuş", "Talk to Captain Tarık", template, _captainPierPos, 90f, new Color(0.16f, 0.28f, 0.52f));
             SpawnStoryNpc("npc_havuz_selin", "NPC_HakemSelin", "Yüzme Hakemi Selin ile Konuş", "Talk to Swim Referee Selin", template, new Vector3(8.8f, 1.44f, -34.6f), 145f, new Color(0.12f, 0.66f, 0.72f));
-            SpawnStoryNpc("npc_farmer_irfan", "NPC_CiftciIrfan", "Çiftçi İrfan Amca ile Konuş", "Talk to Farmer İrfan", template, new Vector3(160.2f, 0.04f, -10.2f), -45f, new Color(0.46f, 0.54f, 0.22f));
+            SpawnStoryNpc("npc_farmer_irfan", "NPC_CiftciIrfan", "Çiftçi İrfan Amca ile Konuş", "Talk to Farmer İrfan", template, new Vector3(163.0f, 0.04f, -4.6f), -45f, new Color(0.46f, 0.54f, 0.22f));
 
             // Sport WorldAnchors for M24 objective beacon guidance
             SpawnZoneAnchor("sport_swim_race", new Vector3(8.4f, 1.45f, -36.4f), 8f);
@@ -297,7 +297,7 @@ namespace OurWorld.Missions
             SpawnStoryPickup("m23_sunken_watch", "m23_goletin_batik_yadigari", new Vector3(-189.0f, -1.25f, 3.8f),
                 new Color(1.0f, 0.86f, 0.28f), new Vector3(0.56f, 0.36f, 0.42f),
                 "Batık Gümüş Cep Saati Sandığını Çıkar", "Retrieve Sunken Silver Pocket Watch Chest");
-            SpawnStoryPickup("m25_goat_cheese_crate", "m25_aydos_solen_sofrasi", new Vector3(163.5f, 0.06f, -11.5f),
+            SpawnStoryPickup("m25_goat_cheese_crate", "m25_aydos_solen_sofrasi", new Vector3(160.4f, 0.06f, -10.0f),
                 new Color(0.96f, 0.90f, 0.66f), new Vector3(0.58f, 0.38f, 0.46f),
                 "Taze Köy Peyniri Sepetini Al", "Pick Up Fresh Village Cheese Basket");
             SpawnStoryPickup("m25_festival_simit_tray", "m25_aydos_solen_sofrasi", new Vector3(-16.0f, 0.06f, 181.2f),

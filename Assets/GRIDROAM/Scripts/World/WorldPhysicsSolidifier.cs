@@ -338,7 +338,8 @@ namespace OurWorld.World
                              go.GetComponentInParent<DynamicWorldProp>() == null &&
                              go.GetComponentInParent<CarryableProp>() == null &&
                              go.GetComponentInChildren<Collider>(true) == null &&
-                             go.GetComponentInChildren<MeshRenderer>(true) != null)
+                             go.GetComponentInChildren<MeshRenderer>(true) != null &&
+                             !WorldKit.IsKit(go)) // UniversalColliderCoverage gives those boxes that follow their real shape
                     {
                         if (EnsureSolidBoundsCollider(go, minSize: 0.24f, shrinkXZ: 0.90f))
                         {
@@ -370,17 +371,6 @@ namespace OurWorld.World
             {
                 if (cats[i] == null) continue;
                 EnsureKinematicActorPhysics(cats[i].gameObject, radius: 0.17f, height: 0.38f, centerY: 0.19f);
-                upgradedActors++;
-            }
-
-            FarmAnimalController[] farmAnimals = FindObjectsByType<FarmAnimalController>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < farmAnimals.Length; i++)
-            {
-                if (farmAnimals[i] == null) continue;
-                FarmAnimalKind k = farmAnimals[i].Kind;
-                float r = k == FarmAnimalKind.Cow ? 0.56f : (k == FarmAnimalKind.Sheep ? 0.38f : 0.20f);
-                float h = k == FarmAnimalKind.Cow ? 1.45f : (k == FarmAnimalKind.Sheep ? 0.92f : 0.44f);
-                EnsureKinematicActorPhysics(farmAnimals[i].gameObject, radius: r, height: h, centerY: h * 0.5f);
                 upgradedActors++;
             }
 

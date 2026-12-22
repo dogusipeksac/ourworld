@@ -573,6 +573,9 @@ namespace OurWorld.Editor
                 // Mandatory Firebase static framework linker flag (-ObjC) & dSYM generation for Crashlytics
                 pbx.AddBuildProperty(mainTarget, "OTHER_LDFLAGS", "-ObjC");
                 pbx.AddBuildProperty(frameworkTarget, "OTHER_LDFLAGS", "-ObjC");
+                // The Firebase bridges use @try, which Unity's export switches off.
+                pbx.SetBuildProperty(mainTarget, "GCC_ENABLE_OBJC_EXCEPTIONS", "YES");
+                pbx.SetBuildProperty(frameworkTarget, "GCC_ENABLE_OBJC_EXCEPTIONS", "YES");
                 pbx.SetBuildProperty(mainTarget, "DEBUG_INFORMATION_FORMAT", "dwarf-with-dsym");
                 pbx.SetBuildProperty(frameworkTarget, "DEBUG_INFORMATION_FORMAT", "dwarf-with-dsym");
 

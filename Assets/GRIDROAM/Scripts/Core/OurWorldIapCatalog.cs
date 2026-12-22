@@ -177,8 +177,8 @@ namespace OurWorld.Core
                 Type = ProductType.NonConsumable,
                 TitleTr = "Altın Çiftlik Prestij Görünümü",
                 TitleEn = "Golden Farm Prestige Look",
-                DescTr = "Çiftliğinde parlayan Altın Çiftlik teması & hasat ışıltısı açar (sadece kozmetik).",
-                DescEn = "Unlocks gleaming Golden Farm visuals & golden harvest sparkles (cosmetic only).",
+                DescTr = "Aydos Çiftliği'ndeki traktörlerini ve makinelerini altın rengine boyar (sadece kozmetik).",
+                DescEn = "Paints your tractors and machines at Aydos Farm gold (cosmetic only).",
                 FallbackPriceTr = "₺14,99",
                 FallbackPriceEn = "$0.49",
                 AccentColor = new Color(0.99f, 0.80f, 0.22f)

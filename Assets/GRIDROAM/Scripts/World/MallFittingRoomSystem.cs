@@ -149,28 +149,16 @@ namespace OurWorld.World
             booth.localRotation = Quaternion.Euler(0f, localYaw, 0f);
 
             // Booth enclosure (width 2.2m, depth 1.9m, height 2.75m)
-            MakeBox("BoothFloor",    booth, new Vector3(0f, 0.04f, 0f),     new Vector3(2.20f, 0.06f, 1.90f), woodMat, col: false);
-            MakeBox("BoothWall_L",   booth, new Vector3(-1.06f, 1.38f, 0f), new Vector3(0.08f, 2.76f, 1.90f), wallMat, col: true);
-            MakeBox("BoothWall_R",   booth, new Vector3( 1.06f, 1.38f, 0f), new Vector3(0.08f, 2.76f, 1.90f), wallMat, col: true);
-            MakeBox("BoothWall_B",   booth, new Vector3(0f, 1.38f, -0.92f), new Vector3(2.20f, 2.76f, 0.08f), wallMat, col: true);
-            MakeBox("BoothHeader",   booth, new Vector3(0f, 2.66f,  0.90f), new Vector3(2.22f, 0.22f, 0.14f), brassMat, col: false);
-            MakeBox("BoothCeiling",  booth, new Vector3(0f, 2.74f,  0f),    new Vector3(2.16f, 0.06f, 1.84f), glowMat, col: false);
+            WorldKit.Solid("BoothWall_L", booth, new Vector3(-1.06f, 1.38f, 0f), new Vector3(0.08f, 2.76f, 1.90f));
+            WorldKit.Solid("BoothWall_R", booth, new Vector3( 1.06f, 1.38f, 0f), new Vector3(0.08f, 2.76f, 1.90f));
+            WorldKit.Solid("BoothWall_B", booth, new Vector3(0f, 1.38f, -0.92f), new Vector3(2.20f, 2.76f, 0.08f));
+            WorldKit.Place("Mall_FittingBooth", booth, Vector3.zero, Quaternion.identity, null, WorldKit.Tint((Color32)curtainMat.GetColor("_BaseColor")), shadows: false);
 
             // Parted velvet curtains flanking entrance
-            MakeBox("CurtainRod",    booth, new Vector3(0f, 2.46f, 0.90f),  new Vector3(2.08f, 0.05f, 0.05f), brassMat, col: false);
-            MakeBox("Curtain_L",     booth, new Vector3(-0.78f, 1.24f, 0.88f), new Vector3(0.46f, 2.38f, 0.08f), curtainMat, col: false);
-            MakeBox("Curtain_R",     booth, new Vector3( 0.78f, 1.24f, 0.88f), new Vector3(0.46f, 2.38f, 0.08f), curtainMat, col: false);
 
             // Full-length brass-framed mirror on back wall + warm vertical vanity light strips
-            MakeBox("MirrorFrame",   booth, new Vector3(0f, 1.32f, -0.84f), new Vector3(1.18f, 2.08f, 0.06f), brassMat, col: false);
-            MakeBox("MirrorGlass",   booth, new Vector3(0f, 1.32f, -0.80f), new Vector3(1.04f, 1.94f, 0.03f), mirrorMat, col: false);
-            MakeBox("VanityLight_L", booth, new Vector3(-0.62f, 1.32f, -0.81f), new Vector3(0.05f, 1.92f, 0.05f), glowMat, col: false);
-            MakeBox("VanityLight_R", booth, new Vector3( 0.62f, 1.32f, -0.81f), new Vector3(0.05f, 1.92f, 0.05f), glowMat, col: false);
 
             // Small velvet ottoman stool & clothing hook rail on side wall
-            MakeBox("StoolSeat",     booth, new Vector3(0.68f, 0.44f, -0.10f), new Vector3(0.46f, 0.14f, 0.46f), curtainMat, col: false);
-            MakeBox("StoolBase",     booth, new Vector3(0.68f, 0.21f, -0.10f), new Vector3(0.36f, 0.42f, 0.36f), brassMat, col: false);
-            MakeBox("CoatHookBar",   booth, new Vector3(-0.98f, 1.62f, -0.10f), new Vector3(0.06f, 0.08f, 0.72f), brassMat, col: false);
 
             // Overhead Sign
             GameObject signGo = new GameObject("BoothSign");

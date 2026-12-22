@@ -90,7 +90,7 @@ namespace OurWorld.Parking
                     else
                     {
                         line.Add(c + q * new Vector3(0f, 0f, b.Length * .5f), q, b.Width, .1f);
-                        SimKit.Box("WheelStop", root, c + q * new Vector3(0f, .05f, b.Length * .5f - .42f), new Vector3(1.6f, .1f, .16f), yellow, true, q);
+                        { WorldKit.Place("Prop_WheelStop", root, c + q * new Vector3(0f, 0f, b.Length * .5f - .42f), q); WorldKit.Solid("WheelStop", root, c + q * new Vector3(0f, .05f, b.Length * .5f - .42f), new Vector3(1.6f, .1f, .16f)).transform.localRotation = q; }
                     }
                     var num = SimKit.Sign(b.Label, root, c + q * new Vector3(0f, .008f, -b.Length * .5f + .45f), 0f, .055f, new Color(.9f, .9f, .9f)); num.transform.localRotation = q * Quaternion.Euler(90f, 0f, 0f);
                 }
@@ -111,14 +111,12 @@ namespace OurWorld.Parking
             // Pay sign with the prompt.
             float baseY = lot.existing && lot.y < -1f ? 0f : 0f;
             Transform sign = SimKit.Group("PaySign", root, new Vector3(lot.promptX, baseY, lot.promptZ), lot.street ? 0f : lot.promptX >= 0f ? 90f : -90f);
-            SimKit.Cyl("Pole", sign, new Vector3(0f, 1.15f, 0f), .045f, 2.3f, steel, true);
-            SimKit.Box("Board", sign, new Vector3(0f, 2.45f, 0f), new Vector3(1.05f, 1.15f, .06f), blue);
+            WorldKit.Place("Prop_ParkSign", sign, Vector3.zero); WorldKit.Solid("Pole", sign, new Vector3(0f, 1.15f, -.08f), new Vector3(.34f, 2.3f, .3f));
             string fee = lot.feePerHour > 0f ? $"{lot.feePerHour:0} ₺/{(En ? "h" : "saat")}" : En ? "FREE" : "ÜCRETSİZ";
             foreach (float yaw in new[] { 0f, 180f }) { float d = yaw == 0f ? -.035f : .035f; SimKit.Sign("P", sign, new Vector3(0f, 2.68f, d), yaw, .1f, Color.white); SimKit.Sign(lot.Name.Length > 22 ? lot.Name.Replace(" oto", "\noto").Replace(" yol", "\nyol").Replace(" car", "\ncar").Replace(" street", "\nstreet") : lot.Name, sign, new Vector3(0f, 2.26f, d), yaw, .02f, Color.white); SimKit.Sign(fee, sign, new Vector3(0f, 2.03f, d), yaw, .032f, new Color(1f, .86f, .35f)); }
-            SimKit.Box("Meter", sign, new Vector3(0f, 1.05f, -.12f), new Vector3(.3f, .42f, .18f), steel);
             // In front of the meter: at the pole itself the pole hid it from everyone further than half a metre.
             SimKit.Prompt("parking_" + lot.id, sign, new Vector3(0f, .1f, -.7f), 2.4f, "Otopark: " + lot.nameTr, "Parking: " + lot.nameEn);
-            if (!lot.existing && !lot.street) for (int i = 0; i < (lot.dark ? 1 : 2); i++) { Vector3 at = new Vector3((i - (lot.dark ? 0f : .5f)) * lot.w * .55f, 0f, lot.l * .5f - .2f); SimKit.Cyl("LampPole", root, at + Vector3.up * 2.4f, .06f, 4.8f, steel, true); SimKit.Box("LampHead", root, at + new Vector3(0f, 4.8f, -.35f), new Vector3(.3f, .08f, .8f), steel); SimKit.NightLamp(root, at + new Vector3(0f, 4.6f, -.5f), 18f, lot.dark ? 8f : 22f); }
+            if (!lot.existing && !lot.street) for (int i = 0; i < (lot.dark ? 1 : 2); i++) { Vector3 at = new Vector3((i - (lot.dark ? 0f : .5f)) * lot.w * .55f, 0f, lot.l * .5f - .2f); WorldKit.Place("Prop_LotLamp", root, at); WorldKit.Solid("LampPole", root, at + Vector3.up * 2.4f, new Vector3(.16f, 4.8f, .16f)); SimKit.NightLamp(root, at + new Vector3(0f, 4.6f, -.5f), 18f, lot.dark ? 8f : 22f); }
             Dress(lot, root, wall, steel, yellow, blue);
         }
 
@@ -130,34 +128,32 @@ namespace OurWorld.Parking
 
         private static void Dress(ParkingLotDef lot, Transform root, Material wall, Material steel, Material yellow, Material blue)
         {
-            Material glass = SimKit.Mat(new Color(.14f, .22f, .28f), .85f, .2f), roof = SimKit.Mat(new Color(.35f, .16f, .12f), .2f), orange = SimKit.Mat(new Color(.95f, .42f, .1f), .3f), glow = SimKit.Mat(new Color(1f, .88f, .62f), .3f, 0f, .9f);
             switch (lot.id)
             {
                 case "academy":
                     foreach (Vector3 p in new[] { new Vector3(-17.4f, 0f, 1.6f), new Vector3(3f, 0f, -7.6f), new Vector3(3f, 0f, -5f), new Vector3(.75f, 0f, 7.4f) }) {
                         // Light and loose, so a car that touches one pushes it over instead of stopping dead.
-                        Transform cone = SimKit.Group("Cone", root, p); SimKit.Box("ConeBase", cone, Vector3.up * .02f, new Vector3(.34f, .04f, .34f), orange); SimKit.Cyl("ConeBody", cone, Vector3.up * .3f, .11f, .56f, orange); SimKit.Cyl("ConeBand", cone, Vector3.up * .36f, .115f, .12f, SimKit.Mat(Color.white, .3f));
+                        Transform cone = SimKit.Group("Cone", root, p); WorldKit.Place("Prop_Cone", cone, Vector3.zero);
                         var box = cone.gameObject.AddComponent<BoxCollider>(); box.center = Vector3.up * .3f; box.size = new Vector3(.3f, .6f, .3f); var rb = cone.gameObject.AddComponent<Rigidbody>(); rb.mass = 1.5f; rb.centerOfMass = Vector3.up * .08f; rb.Sleep(); Cones.Add((cone, cone.position));
                     }
-                    Transform hut = SimKit.Group("Booth", root, new Vector3(-19.6f, 0f, 5f)); SimKit.Box("Hut", hut, new Vector3(0f, 1.2f, 0f), new Vector3(2.2f, 2.4f, 2.6f), wall, true); SimKit.Box("HutRoof", hut, new Vector3(0f, 2.46f, 0f), new Vector3(2.7f, .12f, 3.1f), roof); SimKit.Box("HutWindow", hut, new Vector3(1.11f, 1.5f, 0f), new Vector3(.03f, .8f, 1.5f), glass);
+                    Transform hut = SimKit.Group("Booth", root, new Vector3(-19.6f, 0f, 5f)); WorldKit.Place("Bld_Booth", hut, Vector3.zero); WorldKit.Solid("Hut", hut, new Vector3(0f, 1.2f, 0f), new Vector3(2.2f, 2.4f, 2.6f));
                     break;
                 case "hotel":
                     Transform h = SimKit.Group("Hotel", root, new Vector3(0f, 0f, 10.4f));
-                    SimKit.Box("HotelBody", h, new Vector3(0f, 5.2f, 0f), new Vector3(20f, 10.4f, 5f), wall, true); SimKit.Box("HotelRoof", h, new Vector3(0f, 10.55f, 0f), new Vector3(20.8f, .3f, 5.8f), roof);
-                    for (int f = 0; f < 3; f++) for (int i = 0; i < 8; i++) { if (f == 0 && (i == 3 || i == 4)) continue; Vector3 p = new Vector3(-8.4f + i * 2.4f, 1.9f + f * 3.2f, -2.52f); SimKit.Box("Window", h, p, new Vector3(1.3f, 1.6f, .06f), (i * 3 + f) % 4 == 0 ? glow : glass); SimKit.Box("Sill", h, p + new Vector3(0f, -.86f, -.06f), new Vector3(1.5f, .08f, .16f), steel); }
-                    SimKit.Box("Door", h, new Vector3(0f, 1.3f, -2.53f), new Vector3(3.4f, 2.6f, .06f), glass); SimKit.Box("Canopy", h, new Vector3(0f, 3f, -4.8f), new Vector3(7f, .2f, 4.6f), blue);
-                    foreach (float x in new[] { -3.2f, 3.2f }) SimKit.Cyl("CanopyPost", h, new Vector3(x, 1.5f, -6.8f), .09f, 3f, steel, true);
+                    WorldKit.Place("Bld_Hotel", h, Vector3.zero, 180f);
+                    WorldKit.Solid("HotelBody", h, new Vector3(0f, 5.2f, 0f), new Vector3(20f, 10.4f, 5f));
+                    foreach (float x in new[] { -3.2f, 3.2f }) WorldKit.Solid("CanopyPost", h, new Vector3(x, 1.5f, -6.8f), new Vector3(.2f, 3f, .2f));
                     SimKit.Sign(En ? "LAKE BOUTIQUE HOTEL" : "GÖL BUTİK OTEL", h, new Vector3(0f, 3.75f, -2.62f), 0f, .1f, new Color(.25f, .16f, .08f)); SimKit.NightLamp(h, new Vector3(0f, 2.7f, -5f), 10f, 12f);
                     break;
                 case "airport":
-                    Transform s = SimKit.Group("ShuttleStop", root, new Vector3(14.5f, 0f, 13f)); SimKit.Box("ShelterRoof", s, new Vector3(0f, 2.6f, 0f), new Vector3(5f, .12f, 1.8f), blue); SimKit.Box("ShelterBack", s, new Vector3(0f, 1.3f, .8f), new Vector3(5f, 2.4f, .06f), glass, true); SimKit.Box("Bench", s, new Vector3(0f, .45f, .4f), new Vector3(3f, .08f, .45f), steel);
-                    SimKit.Sign(En ? "AIRPORT SHUTTLE · PARK & RIDE" : "HAVALİMANI SERVİSİ · PARK ET DEVAM ET", s, new Vector3(0f, 2.85f, -.9f), 0f, .05f, Color.white);
+                    Transform s = SimKit.Group("ShuttleStop", root, new Vector3(14.5f, 0f, 13f)); WorldKit.Place("Prop_BusShelter", s, Vector3.zero, 180f); WorldKit.Solid("ShelterBack", s, new Vector3(0f, 1.3f, .82f), new Vector3(5f, 2.4f, .08f));
+                    SimKit.Sign(En ? "AIRPORT SHUTTLE · PARK & RIDE" : "HAVALİMANI SERVİSİ · PARK ET DEVAM ET", s, new Vector3(0f, 2.49f, -.985f), 0f, .02f, Color.white);
                     break;
                 case "office":
                     SimKit.Sign(En ? "ONE WAY" : "TEK YÖN", root, new Vector3(0f, 1.9f, 7.9f), 0f, .07f, Color.white); SimKit.Box("OneWayBoard", root, new Vector3(0f, 1.9f, 7.95f), new Vector3(2.4f, .6f, .05f), blue);
                     break;
                 case "beach":
-                    foreach (float z in new[] { -6.4f, -1.4f, 3.6f }) { SimKit.Cyl("Pole", root, new Vector3(z, 1.1f, -7.6f), .04f, 2.2f, steel, true); SimKit.Ball("Umbrella", root, new Vector3(z, 2.2f, -7.6f), new Vector3(2.2f, .6f, 2.2f), z > 0f ? yellow : orange); }
+                    foreach (float z in new[] { -6.4f, -1.4f, 3.6f }) { WorldKit.Place("Prop_Umbrella", root, new Vector3(z, 0f, -7.6f), z * 9f, WorldKit.Accent(z > 0f ? 3 : 5)); WorldKit.Solid("Pole", root, new Vector3(z, 1.1f, -7.6f), new Vector3(.1f, 2.2f, .1f)); }
                     break;
             }
         }
@@ -171,7 +167,7 @@ namespace OurWorld.Parking
         private GameObject Proto()
         {
             if (_proto != null) return _proto;
-            GameObject src = KuzeyyakaAutoServiceComplex.CreateCustomerCar(transform);
+            GameObject src = ServiceTools.CreateCustomerCar(transform);
             if (src == null) return null;
             src.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             var parts = new Dictionary<Material, List<CombineInstance>>(); bool readable = true;

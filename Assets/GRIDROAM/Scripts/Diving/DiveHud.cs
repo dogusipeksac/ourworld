@@ -13,7 +13,7 @@ namespace OurWorld.Diving
     public sealed class DiveHud : MonoBehaviour
     {
         private GameObject _root, _computer, _reticle, _fight, _diveBar;
-        private Text _depth, _air, _info, _aim, _fightText, _torchText, _records;
+        private Text _depth, _air, _info, _aim, _fightText, _torchText, _records, _downText, _startText, _marketText, _climbText;
         private Image _airFill, _ring, _dot, _strainFill;
         private HoldButton _down;
         private Button _collect, _torch, _climb;
@@ -24,7 +24,7 @@ namespace OurWorld.Diving
         public bool UpHeld => false;
 
         private static bool En => LocalizationService.IsEnglish;
-        private static readonly Color Panel = new Color(.03f, .07f, .10f, .62f), Soft = new Color(.72f, .85f, .92f), Aqua = new Color(.36f, .86f, .96f);
+        private static readonly Color Panel = new Color(0.044f, 0.132f, 0.211f, .78f), Soft = new Color(.72f, .85f, .92f), Aqua = new Color(.36f, .86f, .96f);
 
         private static RectTransform Put(GameObject go, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size)
         {
@@ -40,6 +40,7 @@ namespace OurWorld.Diving
             Put(go, parent, anchor, pos, size);
             Image i = OurWorldUiKit.ApplyRounded(go.GetComponent<Image>(), sprite, c);
             i.raycastTarget = false;
+            if (sprite == OurWorldUiKit.SubCardSprite) OurWorldUiKit.AddHairlineBorder(go.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
             return i;
         }
 
@@ -53,7 +54,7 @@ namespace OurWorld.Diving
 
         private static Button Pill(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, string text, out Text label, System.Action go, Color? bg = null, Color? fg = null)
         {
-            Button b = OurWorldUiKit.CreatePillButton(name, parent, text, 18, bg ?? new Color(.05f, .11f, .15f, .8f), fg ?? Color.white, Color.clear, out label, go);
+            Button b = OurWorldUiKit.CreatePillButton(name, parent, text, 18, bg ?? new Color(0.062f, 0.171f, 0.265f, .8f), fg ?? OurWorldUiKit.TextPrimary, fg.HasValue ? Color.clear : OurWorldUiKit.BorderSubtle, out label, go);
             Put(b.gameObject, parent, anchor, pos, size);
             return b;
         }
@@ -95,20 +96,21 @@ namespace OurWorld.Diving
             Image st = Box("StrainTrack", _fight.transform, low, new Vector2(0, 10), new Vector2(320, 8), new Color(1, 1, 1, .15f), OurWorldUiKit.PillSprite);
             _strainFill = Box("StrainFill", st.transform, new Vector2(0, .5f), Vector2.zero, new Vector2(320, 8), Aqua, OurWorldUiKit.PillSprite);
 
-            Image d = Box("DiveDown", rr, new Vector2(1, 0), new Vector2(-300, 196), new Vector2(104, 104), new Color(.05f, .11f, .15f, .78f), OurWorldUiKit.CircleSprite);
+            Image d = Box("DiveDown", rr, new Vector2(1, 0), new Vector2(-300, 196), new Vector2(104, 104), new Color(0.062f, 0.171f, 0.265f, .78f), OurWorldUiKit.CircleSprite);
             d.type = Image.Type.Simple; d.raycastTarget = true;
-            OurWorldUiKit.CreateStretchText("Label", d.transform, En ? "Down" : "Alçal", 20, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, 6f, 4f);
+            OurWorldUiKit.AddHairlineBorder(d.transform, OurWorldUiKit.CircleOutlineSprite, OurWorldUiKit.BorderSubtle);
+            _downText = OurWorldUiKit.CreateStretchText("Label", d.transform, En ? "Down" : "Alçal", 20, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter, 6f, 4f);
             _down = d.gameObject.AddComponent<HoldButton>();
-            _down.ConfigureVisual(d, new Color(.05f, .11f, .15f, .78f), new Color(.1f, .6f, .7f, .92f));
+            _down.ConfigureVisual(d, new Color(0.062f, 0.171f, 0.265f, .78f), new Color(.1f, .6f, .7f, .92f));
 
             _collect = Pill("DiveCollect", rr, low, new Vector2(0, 268), new Vector2(240, 58), "", out _collectText, () => DiveSystem.Instance.Collect(), OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark);
             _torch = Pill("DiveTorch", rr, new Vector2(1, 1), new Vector2(-30, -226), new Vector2(130, 48), "", out _torchText, () => DiveSystem.Instance.View.ToggleTorch());
 
             _diveBar = new GameObject("SurfaceBar", typeof(RectTransform));
             Put(_diveBar, rr, low, new Vector2(0, 184), new Vector2(520, 62));
-            Pill("DiveStart", _diveBar.transform, mid, new Vector2(-95, 0), new Vector2(180, 60), En ? "Dive" : "Dal", out _, () => DiveSystem.Instance.RequestDive(), OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark);
-            Pill("DiveMarket", _diveBar.transform, mid, new Vector2(95, 0), new Vector2(180, 60), En ? "Fish Market" : "Balık Pazarı", out _, () => FishMarketPanelController.EnsureInstance().Open(0));
-            _climb = Pill("DiveClimbAboard", rr, low, new Vector2(0, 256), new Vector2(260, 60), En ? "Climb Aboard" : "Tekneye Çık", out _, () => FishingSkiff.Instance.ClimbAboard(), OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark);
+            Pill("DiveStart", _diveBar.transform, mid, new Vector2(-95, 0), new Vector2(180, 60), "", out _startText, () => DiveSystem.Instance.RequestDive(), OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark);
+            Pill("DiveMarket", _diveBar.transform, mid, new Vector2(95, 0), new Vector2(180, 60), "", out _marketText, () => FishMarketPanelController.EnsureInstance().Open(0));
+            _climb = Pill("DiveClimbAboard", rr, low, new Vector2(0, 256), new Vector2(260, 60), "", out _climbText, () => FishingSkiff.Instance.ClimbAboard(), OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark);
             _root.SetActive(false);
         }
 
@@ -127,7 +129,13 @@ namespace OurWorld.Diving
             Show(_collect.gameObject, dive && s.NearItem != null);
             DiveHarpoon h = s.Harpoon;
             Show(_fight, dive && h.Hooked != null);
-            if (!dive) return;
+            if (!dive)
+            {
+                Set(_startText, En ? "Dive" : "Dal");
+                Set(_marketText, En ? "Fish Market" : "Balık Pazarı");
+                Set(_climbText, En ? "Climb Aboard" : "Tekneye Çık");
+                return;
+            }
 
             float air = s.Air01;
             bool critical = air < DiveTuning.Get.criticalAir, lowAir = air < DiveTuning.Get.lowAir;
@@ -156,6 +164,7 @@ namespace OurWorld.Diving
             _aim.color = f != null && f.Undersized ? OurWorldUiKit.AccentCoral : Color.white;
             if (h.Hooked != null) Set(_fightText, h.Surging && h.Strain > .55f ? En ? "It pulls: let go!" : "Asılıyor, bırak!" : h.Surging ? En ? "Running" : "Kaçıyor" : En ? "Hold to reel in" : "Basılı tut, ipi topla");
             if (s.NearItem != null) Set(_collectText, s.NearItem.Kind == DiveReef.ItemKind.Pearl ? En ? "Take pearl" : "İnciyi al" : s.NearItem.Kind == DiveReef.ItemKind.Amphora ? En ? "Take amphora" : "Amforayı al" : En ? "Open chest" : "Sandığı aç");
+            Set(_downText, En ? "Down" : "Alçal");
             Set(_torchText, s.View.Torch ? En ? "Torch off" : "Feneri kapat" : En ? "Torch" : "Fener");
         }
     }

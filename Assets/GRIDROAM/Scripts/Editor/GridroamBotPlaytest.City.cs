@@ -278,15 +278,18 @@ namespace OurWorld.EditorTools
         private static readonly HashSet<InteractableKind> PaidKinds = new HashSet<InteractableKind>
         {
             InteractableKind.ShopCounter, InteractableKind.VendingMachine, InteractableKind.FuelPump, InteractableKind.ShopItem,
-            InteractableKind.FarmMarket, InteractableKind.CarWashStation, InteractableKind.GarageModBoard, InteractableKind.HomeDecorBoard
+            InteractableKind.FarmMarket, InteractableKind.CarWashStation, InteractableKind.HomeDecorBoard
         };
 
         private static IEnumerator CityKinds()
         {
             Mode.RefreshInteractablesCache();
             var rng = new System.Random(77);
+            if (Arg("-botKindIds", "").Contains("mall")) { Mode.FootController.TeleportTo(KuzeyPlazaMallBuilder.MallCenter + new Vector3(3f, 0.2f, -9f), Quaternion.identity); yield return 3f; Mode.RefreshInteractablesCache(); } // the inside of the mall sleeps until you are near
             InteractableTrigger[] all = UnityEngine.Object.FindObjectsByType<InteractableTrigger>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
                 .Where(t => t != null && t.enabled).ToArray();
+            string only = Arg("-botKindIds", ""); // regular expression on the id: test just these (with a high -botPerKind)
+            if (only.Length > 0) all = all.Where(t => System.Text.RegularExpressions.Regex.IsMatch(t.InteractableId ?? "", only)).ToArray();
             int perKind = int.Parse(Arg("-botPerKind", "4"));
             var picks = all.GroupBy(t => t.Kind).SelectMany(g => g.OrderBy(_ => rng.Next()).Take(perKind)).ToList();
             Note($"[kinds] {all.Length} interactables in {all.Select(t => t.Kind).Distinct().Count()} kinds; testing {picks.Count} ({perKind}/kind)");
@@ -430,7 +433,7 @@ namespace OurWorld.EditorTools
 
             if (RepairServiceLocator.Instance != null)
             {
-                foreach (RepairServiceLocator.RepairSpot spot in RepairServiceLocator.Instance.Spots.ToList())
+                foreach (RepairServiceLocator.RepairSpot spot in RepairServiceLocator.Instance.Spots.Where(x => x.Position != RepairServiceLocator.ServicePosition).ToList()) // the bay has its own bot
                 {
                     _context = $"repair at {spot.NameTr} @ {spot.Position:F0}";
                     yield return EnsureDriving();
@@ -441,12 +444,6 @@ namespace OurWorld.EditorTools
                     Vector3 approach = SedanVehicleController.FindClearSpot(car, Ground(spot.Position) + Vector3.up * 0.3f, Quaternion.identity);
                     car.TeleportAndReset(approach, Quaternion.identity);
                     yield return 1f;
-                    // roll in slowly (only the garage repairs a car that drives in; elsewhere the car is parked)
-                    bool driveIn = spot.Position == RepairServiceLocator.GaragePosition;
-                    Hub.SetTouchGas(driveIn);
-                    double until = EditorApplication.timeSinceStartup + (driveIn ? 5 : 0);
-                    while (EditorApplication.timeSinceStartup < until && Vector3.Distance(Flat(car.transform.position), Flat(spot.Position)) > 2.5f) yield return 0.1f;
-                    Hub.ClearDrivingTouchInputs();
                     Hub.SetTouchBrake(true);
                     yield return 1.5f;
                     Hub.ClearDrivingTouchInputs();
@@ -577,10 +574,10 @@ namespace OurWorld.EditorTools
             MethodInfo travel = typeof(PhonePanelController).GetMethod("HandleFastTravelToWaypoint", BindingFlags.Instance | BindingFlags.NonPublic);
             var targets = new List<(string, Vector3)>
             {
-                ("Atlas AVM", new Vector3(-116f, 0.2f, -58f)), ("Oto Galeri", new Vector3(-115f, 0.2f, 56f)), ("Çiftlik", new Vector3(148f, 0.2f, 0f)),
+                ("Atlas AVM", new Vector3(-116f, 0.2f, -58f)), ("Oto Galeri", new Vector3(-115f, 0.2f, 56f)), ("Çiftlik", new Vector3(182f, 0.2f, 0f)),
                 ("Gölet", new Vector3(-164f, 0.2f, 0f)), ("Saat Kulesi", new Vector3(0f, 0.2f, 136f)), ("Havadis", new Vector3(-16f, 0.2f, 186f)),
                 ("Kadife", new Vector3(-12f, 0.2f, -186f)), ("4v4 Arena", new Vector3(96f, 0.2f, -206f)), ("Spor", new Vector3(-14f, 0.2f, -29f)),
-                ("Ev No:48", new Vector3(-62f, 0.2f, 4f)), ("Tamirci", RepairServiceLocator.GaragePosition), ("Yıkama", CarWashStationController.StationWorldPos),
+                ("Ev No:48", new Vector3(-62f, 0.2f, 4f)), ("Tamirci", RepairServiceLocator.ServicePosition), ("Yıkama", CarWashStationController.StationWorldPos),
                 ("Vale", ValetParkingJob.StandPosition),
             };
             int playerMask = ~LayerMask.GetMask("Ignore Raycast");

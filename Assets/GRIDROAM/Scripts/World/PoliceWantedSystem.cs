@@ -20,13 +20,13 @@ namespace OurWorld.World
     /// - Active Foot Police Officers deploying from cruisers to chase, fight, or BUST ("YAKALANDIN!")
     ///   on-foot suspects (who can also be dodged or knocked out in fair combat!).
     /// - Stealth & Line-of-Sight Evasion (crouching/hiding behind buildings breaks sight -> Evading timer -> Escaped!).
-    /// - Pay'n'Spray instant star clearing when repainting your vehicle at No:73 Oto Tamir & Modifiye!
+    /// - Pay'n'Spray instant star clearing when repainting your car at the auto service!
     /// </summary>
     public sealed class PoliceWantedSystem : MonoBehaviour
     {
         /// <summary>
         /// Master switch for the compact Sultanbeyli mobile Soft Wanted & Traffic Patrol system
-        /// (1..3 Stars, road-aligned cruisers & officers, alley evasion, No:73 Pay'n'Spray, and Pay Fine).
+        /// (1..3 Stars, road-aligned cruisers & officers, alley evasion, Pay'n'Spray, and Pay Fine).
         /// </summary>
         public static readonly bool PoliceSystemEnabled = true;
         public const int MaxWantedStars = 3;

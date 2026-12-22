@@ -2364,7 +2364,7 @@
   }
  ],
  "business": {
-  "repairPrice": 3500,
+  "repairPrice": 0,
   "washPrice": 2600,
   "repairTiers": [
    {

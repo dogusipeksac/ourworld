@@ -177,6 +177,8 @@ namespace OurWorld.World
             // Static-batched combined meshes span huge areas of empty air; their original parts already have exact colliders.
             if (r.isPartOfStaticBatch || mesh.name.StartsWith("Combined Mesh", StringComparison.OrdinalIgnoreCase)) return;
 
+            if (WorldKit.IsKit(r)) { CoverKit(r, mesh); return; }
+
             // Open 4-legged power pylons / gantries / lattice towers: only solidify the 4 corner legs so the
             // player, bicycles, and cars can walk/drive freely underneath!
             if (ContainsAny(n, OpenPylonKeywords) ||
@@ -195,23 +197,7 @@ namespace OurWorld.World
             if (size.y < FlatOverlayHeight) return;
 
             // Things that move or own their physics: characters, vehicles, dynamic/carryable props, animals, and batched scenery (own exact colliders).
-            if (go.GetComponentInParent<Rigidbody>() != null ||
-                go.GetComponentInParent<CharacterController>() != null ||
-                go.GetComponentInParent<Animator>() != null ||
-                go.GetComponentInParent<DynamicWorldProp>() != null ||
-                go.GetComponentInParent<CarryableProp>() != null ||
-                go.GetComponentInParent<OurWorld.IslandRules.SelmanCrossing>() != null ||
-                go.GetComponentInParent<KuzeyyakaAutoServiceComplex>() != null || // authored walls, posts and parked car hulls
-                go.GetComponentInParent<FarmScenery>() != null ||
-                go.GetComponentInParent<LakeScenery>() != null ||
-                go.GetComponentInParent<LakeFishSchool>() != null ||
-                go.GetComponentInParent<CityDistrictScenery>() != null ||
-                go.GetComponentInParent<SportsComplexScenery>() != null ||
-                go.GetComponentInParent<PrisonSystem>() != null ||
-                IsInsideAuthoredCompound(go.transform))
-            {
-                return;
-            }
+            if (OwnsItsPhysics(go)) return;
 
             if (IsCoveredByParentCollider(go.transform, wb))
             {
@@ -299,6 +285,53 @@ namespace OurWorld.World
                 Mathf.Max(lb.size.y, 0.05f),
                 Mathf.Max(lb.size.z * 0.94f, 0.05f));
             _boxColliders++;
+        }
+
+        private static bool OwnsItsPhysics(GameObject go) =>
+            go.GetComponentInParent<Rigidbody>() != null ||
+                go.GetComponentInParent<CharacterController>() != null ||
+                go.GetComponentInParent<Animator>() != null ||
+                go.GetComponentInParent<DynamicWorldProp>() != null ||
+                go.GetComponentInParent<CarryableProp>() != null ||
+                go.GetComponentInParent<OurWorld.IslandRules.SelmanCrossing>() != null ||
+                go.GetComponentInParent<OurWorld.Agro.AgroManager>() != null ||
+                go.GetComponentInParent<LakeScenery>() != null ||
+                go.GetComponentInParent<LakeFishSchool>() != null ||
+                go.GetComponentInParent<CityDistrictScenery>() != null ||
+                go.GetComponentInParent<SportsComplexScenery>() != null ||
+                go.GetComponentInParent<PrisonSystem>() != null ||
+                IsInsideAuthoredCompound(go.transform);
+
+        // Open structures are safe for kit models: their boxes only cover the posts, never the way through.
+        private static readonly string[] KitOpenKeywords = { "canopy", "pergola", "gazebo", "awning", "tente", "arch", "kemer", "entrance", "flag" };
+
+        /// <summary>WorldKit models bring a few boxes made from their real shape in Blender (WK_Colliders.json).</summary>
+        private void CoverKit(MeshRenderer r, Mesh mesh)
+        {
+            GameObject go = r.gameObject;
+            if (!mesh.name.EndsWith("_LOD0", StringComparison.Ordinal)) return;
+            if (ShouldSkipByName(r, go.name) && !ContainsAny(mesh.name, KitOpenKeywords)) return;
+            Bounds wb = r.bounds;
+            if (OwnsItsPhysics(go)) return;
+            if (IsCoveredByParentCollider(go.transform, wb)) { _skippedCovered++; return; }
+            // Something you can walk into and that already has its own walls.
+            if (Mathf.Min(wb.size.x, wb.size.z) > 4.5f && HasAuthoredCollidersInside(wb, go.transform)) return;
+            Bounds[] boxes = WorldKit.CollisionBoxes(mesh.name.Substring(0, mesh.name.Length - 5));
+            for (int i = 0; i < boxes.Length; i++)
+            {
+                Vector3 s = go.transform.lossyScale;
+                if (BlocksADoor(new Bounds(go.transform.TransformPoint(boxes[i].center), RotatedSize(go.transform, Vector3.Scale(boxes[i].size, s))))) continue;
+                BoxCollider bc = go.AddComponent<BoxCollider>();
+                bc.center = boxes[i].center;
+                bc.size = boxes[i].size;
+                _boxColliders++;
+            }
+        }
+
+        private static Vector3 RotatedSize(Transform t, Vector3 size)
+        {
+            Vector3 x = t.right * size.x, y = t.up * size.y, z = t.forward * size.z;
+            return new Vector3(Mathf.Abs(x.x) + Mathf.Abs(y.x) + Mathf.Abs(z.x), Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y), Mathf.Abs(x.z) + Mathf.Abs(y.z) + Mathf.Abs(z.z));
         }
 
         private void CoverOpenPylonLegs(GameObject go, Bounds lb)

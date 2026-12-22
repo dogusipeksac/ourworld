@@ -91,7 +91,7 @@ namespace OurWorld.IslandRules
                         t.GetComponentInParent<TownPedestrian>() != null ||
                         t.GetComponentInParent<LivingNpcColliderBridge>() != null ||
                         t.GetComponentInParent<StreetCatController>() != null ||
-                        t.GetComponentInParent<FarmAnimalController>() != null)
+                        t.GetComponentInParent<OurWorld.Agro.AgroAnimalActor>() != null)
                     {
                         // Ignore player when seated inside a vehicle
                         if (PlayerModeController.Instance != null && PlayerModeController.Instance.IsDriving &&

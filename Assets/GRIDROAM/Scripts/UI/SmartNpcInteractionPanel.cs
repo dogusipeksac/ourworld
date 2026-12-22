@@ -109,10 +109,10 @@ namespace OurWorld.UI
             },
             new LandmarkGuide
             {
-                NameTr = "Çamtepe Çiftliği & Yeşil Vadi",
-                NameEn = "Çamtepe Farm & Green Valley",
-                HintTr = "Selman Sokağı'nın doğu ucundan çıkınca Çamtepe Çiftliği'ne varırsın; inekler, keçiler ve bostan orada!",
-                HintEn = "Head out the east end of Selman Street to reach Çamtepe Farm with animals and crop plots!",
+                NameTr = "Aydos Çiftliği & Yeşil Vadi",
+                NameEn = "Aydos Farm & Green Valley",
+                HintTr = "Selman Sokağı'nın doğu ucundan çıkınca Aydos Çiftliği'ne varırsın; tarlalar, traktörler ve hayvanlar orada!",
+                HintEn = "Head out the east end of Selman Street to reach Aydos Farm with its fields, tractors and animals!",
                 Position = new Vector3(156.0f, 0.2f, 0.0f)
             },
             new LandmarkGuide
@@ -125,11 +125,11 @@ namespace OurWorld.UI
             },
             new LandmarkGuide
             {
-                NameTr = "Oto Tamir & Modifiye (No:73)",
-                NameEn = "Auto Repair & Tuning (No:73)",
-                HintTr = "Arabanı tamir ettirmek veya modifiye etmek için Selman Sokağı No:73'ü haritana işaretledim!",
-                HintEn = "I pinned Auto Repair No:73 on Selman Street if you want to repair or tune your car!",
-                Position = new Vector3(24.5f, 0.2f, 4.5f)
+                NameTr = "Oto Servis & Modifiye",
+                NameEn = "Auto Service & Tuning",
+                HintTr = "Arabanı tamir ettirmek veya modifiye etmek için Selman Sokağı'nın doğu ucundaki Oto Servis'i haritana işaretledim!",
+                HintEn = "I pinned the Auto Service at the east end of Selman Street if you want to repair or tune your car!",
+                Position = RepairServiceLocator.ServicePosition
             }
         };
 
@@ -502,7 +502,7 @@ namespace OurWorld.UI
             // Button 4: Wave & Close
             StyleChoiceSlot(3,
                 isEn ? "4. Wave & Goodbye" : "4. Selamlaş & Görüşürüz",
-                new Color(0.10f, 0.13f, 0.19f, 0.92f), OurWorldUiKit.BorderSubtle, OurWorldUiKit.TextSecondary, OurWorldUiKit.TextMuted);
+                new Color(0.076f, 0.203f, 0.309f, 0.92f), OurWorldUiKit.BorderSubtle, OurWorldUiKit.TextSecondary, OurWorldUiKit.TextMuted);
         }
 
         private void StyleChoiceSlot(int index, string text, Color bg, Color border, Color labelCol, Color dotCol)
@@ -982,7 +982,7 @@ namespace OurWorld.UI
             Button closeBtn = OurWorldUiKit.CreateCircularIconButton(
                 "Btn_Close", card.transform, OurWorldUiKit.IconClose,
                 diameter: 44f, iconSize: 17f,
-                bgColor: new Color(0.14f, 0.19f, 0.27f, 0.92f),
+                bgColor: new Color(0.104f, 0.266f, 0.396f, 0.92f),
                 iconColor: OurWorldUiKit.TextSecondary,
                 borderColor: OurWorldUiKit.BorderSubtle,
                 onClick: () => Close(withWave: false));

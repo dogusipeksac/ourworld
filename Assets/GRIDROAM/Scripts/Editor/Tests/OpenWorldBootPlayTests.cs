@@ -127,7 +127,7 @@ namespace OurWorld.Editor.Tests
                 "Player must not stand inside the arena compound at boot");
 
             string[] mustAudit = { "AutoDealership", "NightAutoMeet", "CarWashStation", "ÇınarlıMall", "LakeBoatDock",
-                "LakeHiddenIsland", "FishingPier", "HomeDecorCatalogBoard", "SwimRaceArena", "DivingBoard", "AutoGarageWorkshop",
+                "LakeHiddenIsland", "FishingPier", "HomeDecorCatalogBoard", "SwimRaceArena", "DivingBoard", 
                 "BasketballCourt", "VolleyballCourt", "TennisCourt" };
             // PetDoghouse is only built once the player owns a doghouse, so it is not expected on a fresh boot.
             StringBuilder notAudited = new StringBuilder();

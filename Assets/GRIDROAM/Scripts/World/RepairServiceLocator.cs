@@ -10,7 +10,7 @@ using UnityEngine.UI;
 namespace OurWorld.World
 {
     /// <summary>
-    /// Knows every place that services a car (No:73 garage, ATMs and car wash) and
+    /// Knows every place that services a car (auto service, ATMs and car wash) and
     /// helps the player find one: the phone map's 🔧 button routes to the nearest, and when the car the player is
     /// driving becomes badly damaged the nearest repair spot is announced and set as the GPS waypoint.
     /// </summary>
@@ -27,8 +27,11 @@ namespace OurWorld.World
             public string Price => LocalizationService.IsEnglish ? PriceEn : PriceTr;
         }
 
-        /// <summary>Front of No:73 Selman Sokağı Oto Tamir, the ownership service location.</summary>
-        public static readonly Vector3 GaragePosition = new Vector3(24.5f, 0.2f, 2.0f);
+        /// <summary>Forecourt of the auto service at the Aydos entrance: the repair place shown on the map.</summary>
+        public static readonly Vector3 ServicePosition = new Vector3(141.2f, 0.2f, 21f);
+
+        /// <summary>The drive in front of the own-car bay.</summary>
+        public static bool OnForecourt(Vector3 car) => Mathf.Abs(car.x - ServicePosition.x) < 5f && car.z > 7f && car.z < 35f;
 
         private const float BadDamageThreshold = 0.35f; // normalized vehicle health
         private const float RepairedThreshold = 0.90f;
@@ -109,8 +112,8 @@ namespace OurWorld.World
             _spots.Clear();
             _spots.Add(new RepairSpot
             {
-                Position = GaragePosition,
-                NameTr = "No:73 Oto Tamir", NameEn = "No:73 Auto Garage",
+                Position = ServicePosition,
+                NameTr = "Oto Servis", NameEn = "Auto Service",
                 PriceTr = "hasara göre", PriceEn = "damage-based"
             });
             AtmTerminalInteractable[] atms = FindObjectsByType<AtmTerminalInteractable>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);

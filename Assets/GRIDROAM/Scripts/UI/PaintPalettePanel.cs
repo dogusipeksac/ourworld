@@ -28,7 +28,7 @@ namespace OurWorld.UI
             new Color(0.66f, 0.78f, 0.65f, 1f), // 5. Adaçayı Yeşili
             new Color(0.95f, 0.89f, 0.60f, 1f), // 6. Açık Sarı
             new Color(0.79f, 0.72f, 0.88f, 1f), // 7. Lila
-            new Color(0.32f, 0.34f, 0.38f, 1f)  // 8. Antrasit
+            new Color(0.122f, 0.306f, 0.451f, 1f)  // 8. Antrasit
         };
 
         [SerializeField] private GameObject panelRoot;

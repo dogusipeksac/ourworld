@@ -10,7 +10,7 @@ namespace OurWorld.UI
 {
     /// <summary>
     /// Flagship swipeable "What's New in This Version" community release carousel.
-    /// Uses the unified Istanbul Night Slate + Turquoise + Golden Amber rounded design kit
+    /// Uses the shared OurWorldUiKit street-sign look
     /// with category SDF icons, scannable highlight chips, clickable capsule pagination,
     /// smooth open/slide motion, keyboard navigation, and direct "Fikir Yaz" CTA.
     /// </summary>
@@ -217,7 +217,7 @@ namespace OurWorld.UI
             vpRt.pivot = new Vector2(0f, 1f);
             vpRt.anchoredPosition = new Vector2(36f, -24f);
             vpRt.sizeDelta = new Vector2(288f, 40f);
-            OurWorldUiKit.ApplyRounded(verPill.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.11f, 0.16f, 0.24f, 0.92f));
+            OurWorldUiKit.ApplyRounded(verPill.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.094f, 0.243f, 0.364f, 0.92f));
             OurWorldUiKit.AddHairlineBorder(verPill.transform, OurWorldUiKit.PillOutlineSprite, OurWorldUiKit.BorderSubtle);
 
             GameObject liveDot = new GameObject("LiveDot", typeof(RectTransform), typeof(Image));
@@ -247,7 +247,7 @@ namespace OurWorld.UI
             cpRt.pivot = new Vector2(1f, 1f);
             cpRt.anchoredPosition = new Vector2(-94f, -25f);
             cpRt.sizeDelta = new Vector2(78f, 38f);
-            OurWorldUiKit.ApplyRounded(cntPill.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.11f, 0.16f, 0.24f, 0.85f));
+            OurWorldUiKit.ApplyRounded(cntPill.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(0.094f, 0.243f, 0.364f, 0.85f));
             OurWorldUiKit.AddHairlineBorder(cntPill.transform, OurWorldUiKit.PillOutlineSprite, OurWorldUiKit.BorderSubtle);
             _slideCounterText = OurWorldUiKit.CreateStretchText("CounterText", cntPill.transform, "1 / 4",
                 16, FontStyle.Bold, OurWorldUiKit.TextSecondary, TextAnchor.MiddleCenter);
@@ -256,7 +256,7 @@ namespace OurWorld.UI
             Button closeBtn = OurWorldUiKit.CreateCircularIconButton(
                 "Btn_Close", cardParent, OurWorldUiKit.IconClose,
                 diameter: 44f, iconSize: 17f,
-                bgColor: new Color(0.14f, 0.19f, 0.27f, 0.92f),
+                bgColor: new Color(0.104f, 0.266f, 0.396f, 0.92f),
                 iconColor: OurWorldUiKit.TextSecondary,
                 borderColor: OurWorldUiKit.BorderSubtle,
                 onClick: () =>
@@ -364,7 +364,7 @@ namespace OurWorld.UI
             string suggestLabel = LocalizationService.Tr("whatsnew.suggest", _isTr ? "Fikir Yaz" : "Suggest Idea");
             Button suggestBtn = OurWorldUiKit.CreatePillButton(
                 "Btn_SuggestIdea", cardParent, suggestLabel, 19,
-                bgColor: new Color(0.11f, 0.16f, 0.24f, 0.94f),
+                bgColor: new Color(0.094f, 0.243f, 0.364f, 0.94f),
                 textColor: OurWorldUiKit.AccentGold,
                 borderColor: new Color(OurWorldUiKit.AccentGold.r, OurWorldUiKit.AccentGold.g, OurWorldUiKit.AccentGold.b, 0.42f),
                 out Text sugLbl,

@@ -364,12 +364,12 @@ namespace OurWorld.Vehicle
             if (_health <= 0.01f && !_warnedStalled)
             {
                 _warnedStalled = true;
-                PlayerModeController.Instance.RaiseStatusMessage(isEn ? "Engine stalled! Switch cars or repair at No:73 Auto Garage." : "Motor ağır hasar gördü! Başka araca binebilir veya Tamirhane'ye çekebilirsin.");
+                PlayerModeController.Instance.RaiseStatusMessage(isEn ? "Engine stalled! Switch cars or repair at the Auto Service." : "Motor ağır hasar gördü! Başka araca binebilir veya Oto Servis'e çekebilirsin.");
             }
             else if (_health < 35f && !_warnedCritical)
             {
                 _warnedCritical = true;
-                PlayerModeController.Instance.RaiseStatusMessage(isEn ? "Engine smoking! Get it repaired at No:73 Auto Garage or an ATM service point." : "Araç duman çıkarıyor! No:73 Oto Tamir’de ya da ATM servis noktasında onarabilirsin.");
+                PlayerModeController.Instance.RaiseStatusMessage(isEn ? "Engine smoking! Get it repaired at the Auto Service or an ATM service point." : "Araç duman çıkarıyor! Oto Servis’te ya da ATM servis noktasında onarabilirsin.");
             }
         }
 

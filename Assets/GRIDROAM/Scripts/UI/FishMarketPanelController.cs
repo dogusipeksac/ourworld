@@ -68,7 +68,7 @@ namespace OurWorld.UI
             public Text SellAllTxt;
         }
 
-        private static readonly Color CardBg     = new Color(0.085f, 0.145f, 0.225f, 0.96f);
+        private static readonly Color CardBg     = new Color(0.088f, 0.231f, 0.347f, 0.96f);
         private static readonly Color CardActive = new Color(0.085f, 0.350f, 0.420f, 0.98f);
         private static readonly Color AccentAqua = new Color(0.18f,  0.78f,  0.88f,  1f);
         private static readonly Color AccentGold = new Color(0.98f,  0.78f,  0.28f,  1f);
@@ -190,7 +190,7 @@ namespace OurWorld.UI
                 new Vector2(34f, -52f), new Vector2(980f, 26f), 17, FontStyle.Bold, AccentGold, TextAnchor.MiddleLeft);
 
             GameObject walletPill = CreateRect("WalletPill", card.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-108f, -44f), new Vector2(190f, 44f), new Color(0.08f, 0.24f, 0.28f, 0.96f), OurWorldUiKit.PillSprite);
+                new Vector2(-108f, -44f), new Vector2(190f, 44f), new Color(0.108f, 0.274f, 0.407f, 0.96f), OurWorldUiKit.PillSprite);
             _moneyText = CreateText("Money", walletPill.transform, Vector2.zero, Vector2.one,
                 Vector2.zero, Vector2.zero, 22, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
 
@@ -204,8 +204,8 @@ namespace OurWorld.UI
             {
                 int idx = i;
                 Button tb = CreateButton($"Tab_{i}", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(34f + i * 316f, -110f), new Vector2(304f, 48f), CardBg,
-                    tabs[i], 20, TextLight, out Text tLbl, out Image tBg);
+                    new Vector2(34f + i * 316f, -86f), new Vector2(304f, 48f), CardBg,
+                    tabs[i], 20, TextLight, out Text tLbl, out Image tBg, pivotTopLeft: true);
                 _tabBgs[i] = tBg;
                 _tabLabels[i] = tLbl;
                 tb.onClick.AddListener(() => SelectTab((FishTab)idx));
@@ -284,7 +284,7 @@ namespace OurWorld.UI
 
             // Rod fishing has its own tackle shop; this tab keeps diving gear and store packs.
             Button rodBtn = CreateButton("OpenTackle", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, 0f), new Vector2(cardW, cardH), new Color(0.10f, 0.25f, 0.32f, 0.96f),
+                new Vector2(0f, 0f), new Vector2(cardW, cardH), new Color(0.122f, 0.306f, 0.451f, 0.96f),
                 string.Empty, 19, TextLight, out _rodBtnTxt, pivotTopLeft: true);
             rodBtn.onClick.AddListener(() => OpenFishingPanel(OurWorld.Fishing.FishingPanel.Tab.Tackle));
 
@@ -294,7 +294,7 @@ namespace OurWorld.UI
             harpBtn.onClick.AddListener(() => { FishingSimulationEconomy.TryUpgradeHarpoon(out string fb); ShowFooter(fb); RefreshAll(); });
 
             Button scubaBtn = CreateButton("UpgradeScuba", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2((cardW + 21f) * 2f, 0f), new Vector2(cardW, cardH), new Color(0.08f, 0.30f, 0.36f, 0.96f),
+                new Vector2((cardW + 21f) * 2f, 0f), new Vector2(cardW, cardH), new Color(0.122f, 0.306f, 0.451f, 0.96f),
                 string.Empty, 19, TextLight, out _scubaBtnTxt, pivotTopLeft: true);
             scubaBtn.onClick.AddListener(() => { FishingSimulationEconomy.TryUpgradeScuba(out string fb); ShowFooter(fb); RefreshAll(); });
 
@@ -552,7 +552,7 @@ namespace OurWorld.UI
         private Transform CreateScrollVertical(Transform parent, string name, Vector2 pos, Vector2 size, float spacing)
         {
             GameObject scrollGo = CreateRect(name, parent, new Vector2(0f, 1f), new Vector2(0f, 1f), pos, size,
-                new Color(0.05f, 0.09f, 0.14f, 0.72f), OurWorldUiKit.CardSprite, pivotTopLeft: true);
+                new Color(0.058f, 0.163f, 0.254f, 0.72f), OurWorldUiKit.CardSprite, pivotTopLeft: true);
             ScrollRect sr = scrollGo.AddComponent<ScrollRect>();
             sr.horizontal = false; sr.vertical = true; sr.scrollSensitivity = 28f;
 

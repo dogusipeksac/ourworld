@@ -20,6 +20,25 @@ namespace OurWorld.UI
         // INLINE OPEN-WORLD DRAWERS (DISTRICTS + SPORTS + SETTINGS)
         // =====================================================================
 
+        /// <summary>What each district is known for, in the order of Districts.</summary>
+        private static readonly OurWorldIconId[] DistrictIcons =
+        {
+            OurWorldIconId.RealEstateVilla, OurWorldIconId.CameraPhoto, OurWorldIconId.ShopBook, OurWorldIconId.BusinessShop,
+            OurWorldIconId.SportTennis, OurWorldIconId.SportSwimming, OurWorldIconId.FarmSunflower, OurWorldIconId.Speedboat,
+            OurWorldIconId.FoodSimit, OurWorldIconId.FoodCoffee, OurWorldIconId.StyleJacket, OurWorldIconId.CarSedan,
+            OurWorldIconId.MinibusDolmus, OurWorldIconId.MetroTrain, OurWorldIconId.ParkourBoot, OurWorldIconId.FoodFruit,
+            OurWorldIconId.FriendsHeart, OurWorldIconId.CameraPhoto
+        };
+
+        /// <summary>Indexed by MenuDrawer - 1.</summary>
+        private UnityEngine.UI.Image[] _drawerAwnings;
+
+        private void SetDrawerAwning(MenuDrawer drawer)
+        {
+            for (int i = 0; i < _drawerAwnings.Length; i++)
+                _drawerAwnings[i].gameObject.SetActive(i == (int)drawer - 1);
+        }
+
         private void BuildDrawerHost(Transform parent)
         {
             _drawerHost = CreateRoundedPanel("RightDrawerHost", parent, _roundedCardSprite,
@@ -27,8 +46,12 @@ namespace OurWorld.UI
                 new Vector2(-36f, 0f), new Vector2(724f, 780f), PanelDark, addBorder: true);
             _drawerHostRect = (RectTransform)_drawerHost.transform;
             OurWorldUiKit.AddCardDropShadow(_drawerHostRect, spread: 28f, offsetY: -12f, alpha: 0.56f);
-            OurWorldUiKit.AddSoftTopGlow(_drawerHostRect, AccentTeal, heightPx: 64f, alpha: 0.12f);
-            AddTopAccentStrip(_drawerHost.transform, AccentTeal);
+            // One shop awning per drawer, in the colour of its menu sign
+            _drawerAwnings = new[]
+            {
+                OurWorldUiKit.AddAwning(_drawerHostRect, AccentTeal), OurWorldUiKit.AddAwning(_drawerHostRect, AccentSky),
+                OurWorldUiKit.AddAwning(_drawerHostRect, AccentMint), OurWorldUiKit.AddAwning(_drawerHostRect, OurWorldUiKit.AccentCoral)
+            };
             _drawerGroup = _drawerHost.AddComponent<CanvasGroup>();
 
             BuildDistrictsDrawer(_drawerHost.transform);
@@ -147,7 +170,7 @@ namespace OurWorld.UI
             GameObject playBtnGo = CreateRoundedPanel("Btn_StartSelectedSport", _sportsPanel.transform, _ctaGradientSprite,
                 new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 24f), new Vector2(-60f, 64f), Color.white, addBorder: false);
-            UnityEngine.UI.Image sRim = AddOutlineOverlay(playBtnGo.transform, new Color(1f, 0.95f, 0.78f, 0.78f));
+            UnityEngine.UI.Image sRim = AddOutlineOverlay(playBtnGo.transform, new Color(CtaInk.r, CtaInk.g, CtaInk.b, 0.80f));
             UnityEngine.UI.Image sImg = playBtnGo.GetComponent<UnityEngine.UI.Image>();
             sImg.raycastTarget = true;
             _startSportBtn = playBtnGo.AddComponent<UnityEngine.UI.Button>();
@@ -157,7 +180,7 @@ namespace OurWorld.UI
             UiButtonFeedback sFb = playBtnGo.AddComponent<UiButtonFeedback>();
             sFb.Configure(_startSportBtn, sImg);
             sFb.SetHoverScale(1.02f, 0.96f);
-            sFb.ConfigureHoverAccent(null, 0f, rimGraphic: sRim, rimHoverColor: Color.white);
+            sFb.ConfigureHoverAccent(null, 0f, rimGraphic: sRim, rimHoverColor: CtaInk);
 
             _startSportBtnLabel = CreateText("Label", playBtnGo.transform, "▶   MAÇA BAŞLA", 21, FontStyle.Bold, CtaInk, TextAnchor.MiddleCenter);
             OurWorldUiKit.UseDisplayFont(_startSportBtnLabel);
@@ -257,7 +280,7 @@ namespace OurWorld.UI
                 UnityEngine.UI.Text badgeLbl = CreateText("BadgeLabel", badgeGo.transform, "•  KEŞFET", 13, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
                 StretchFull(badgeLbl.rectTransform, 6f, 0f);
 
-                Sprite distSprite = OurWorldItemIcons.GetForText($"{Districts[i].NameTr} {Districts[i].TagTr}");
+                Sprite distSprite = OurWorldItemIcons.Get(i < DistrictIcons.Length ? DistrictIcons[i] : OurWorldIconId.RealEstateVilla);
                 UnityEngine.UI.Image distIc = OurWorldItemIcons.AttachLeftIconBadge(card.transform, distSprite, 44f, 0f,
                     new Color(AccentTeal.r, AccentTeal.g, AccentTeal.b, 0.36f));
                 RectTransform distBox = (RectTransform)distIc.transform.parent;
@@ -294,7 +317,7 @@ namespace OurWorld.UI
             GameObject spawnBtnGo = CreateRoundedPanel("Btn_SpawnSelectedDistrict", _districtsPanel.transform, _ctaGradientSprite,
                 new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 24f), new Vector2(-60f, 64f), Color.white, addBorder: false);
-            UnityEngine.UI.Image sRim = AddOutlineOverlay(spawnBtnGo.transform, new Color(1f, 0.95f, 0.78f, 0.78f));
+            UnityEngine.UI.Image sRim = AddOutlineOverlay(spawnBtnGo.transform, new Color(CtaInk.r, CtaInk.g, CtaInk.b, 0.80f));
             UnityEngine.UI.Image sImg = spawnBtnGo.GetComponent<UnityEngine.UI.Image>();
             sImg.raycastTarget = true;
             _spawnDistrictBtn = spawnBtnGo.AddComponent<UnityEngine.UI.Button>();
@@ -304,7 +327,7 @@ namespace OurWorld.UI
             UiButtonFeedback sFb = spawnBtnGo.AddComponent<UiButtonFeedback>();
             sFb.Configure(_spawnDistrictBtn, sImg);
             sFb.SetHoverScale(1.02f, 0.96f);
-            sFb.ConfigureHoverAccent(null, 0f, rimGraphic: sRim, rimHoverColor: Color.white);
+            sFb.ConfigureHoverAccent(null, 0f, rimGraphic: sRim, rimHoverColor: CtaInk);
 
             _spawnDistrictBtnLabel = CreateText("Label", spawnBtnGo.transform, "▶   BURADA BAŞLA", 21, FontStyle.Bold, CtaInk, TextAnchor.MiddleCenter);
             OurWorldUiKit.UseDisplayFont(_spawnDistrictBtnLabel);
@@ -611,7 +634,7 @@ namespace OurWorld.UI
             GameObject go = CreateRoundedPanel(name, parent, _pillSprite,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, SegInactive, addBorder: false);
-            AddOutlineOverlay(go.transform, new Color(1f, 1f, 1f, 0.09f), _pillOutlineSprite);
+            AddOutlineOverlay(go.transform, new Color(1f, 0.965f, 0.890f, 0.18f), _pillOutlineSprite);
             UnityEngine.UI.Image img = go.GetComponent<UnityEngine.UI.Image>();
             img.raycastTarget = true;
             UnityEngine.UI.Button btn = go.AddComponent<UnityEngine.UI.Button>();
@@ -700,7 +723,7 @@ namespace OurWorld.UI
         {
             GameObject closeGo = CreateRoundedPanel("Btn_CloseDrawer", drawerRoot, _pillSprite,
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-24f, -20f), new Vector2(44f, 44f), CardSurface, addBorder: true);
+                new Vector2(-20f, -22f), new Vector2(52f, 52f), CardSurface, addBorder: true);
             UnityEngine.UI.Image img = closeGo.GetComponent<UnityEngine.UI.Image>();
             img.raycastTarget = true;
             UnityEngine.UI.Button btn = closeGo.AddComponent<UnityEngine.UI.Button>();
@@ -711,7 +734,7 @@ namespace OurWorld.UI
             fb.Configure(btn, img);
             fb.SetHoverScale(1.06f, 0.92f);
 
-            UnityEngine.UI.Text xTxt = CreateText("X", closeGo.transform, "✕", 20, FontStyle.Bold, TextSecondary, TextAnchor.MiddleCenter);
+            UnityEngine.UI.Text xTxt = CreateText("X", closeGo.transform, "✕", 22, FontStyle.Bold, TextPrimary, TextAnchor.MiddleCenter);
             StretchFull(xTxt.rectTransform, 0f, 0f);
         }
     }

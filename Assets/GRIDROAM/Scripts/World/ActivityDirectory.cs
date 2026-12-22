@@ -117,8 +117,8 @@ namespace OurWorld.World
                 case "job_moving": return CareerSystem.Moving;
                 case "gig_simit": return CareerSystem.Simit;
                 case "gig_busk": return CareerSystem.Busking;
-                case "farm_garage": return CareerSystem.Garage;
-                case "farm_orders": return CareerSystem.Farm;
+                case "own_car_bay": return CareerSystem.Garage;
+                case "agro_office": return CareerSystem.Farm;
                 default: return null;
             }
         }
@@ -184,12 +184,8 @@ namespace OurWorld.World
                     case InteractableKind.Tennis:
                         Add("sport_tennis", "Tenis Kortu", "Tennis Court", "Galibiyet 85+ ₺", "Win 85+ ₺", ActivityCategory.Sport, p);
                         break;
-                    case InteractableKind.GarageRepairBay:
-                        Add("farm_garage", "No:73 Oto Tamir", "No:73 Auto Repair", "145-220 ₺ / araç + bahşiş", "145-220 ₺ / car + tip", ActivityCategory.Farm, p);
-                        break;
                     case InteractableKind.FarmBoard:
-                    case InteractableKind.FarmOrderBoard:
-                        Add("farm_orders", "Çamtepe Çiftliği", "Çamtepe Farm", "Ürün yetiştir, sipariş teslim et", "Grow crops, fill orders", ActivityCategory.Farm, p);
+                        Add("home_garden", "Ev Bostanı (No:48)", "Home Garden (No:48)", "Ek, sula, topla ve sat", "Plant, water, pick and sell", ActivityCategory.Farm, p);
                         break;
                 }
             }
@@ -213,10 +209,9 @@ namespace OurWorld.World
             Add("job_courier", "📦 Moto Kurye (Sultan Kargo)", "📦 Moto Courier (Sultan Kargo)", "3 paket · 35–110 ₺/paket + zaman bonusu", "3 parcels · 35–110 ₺ each + on-time bonus", ActivityCategory.Job, OpenWorldDispatchJobs.DepotPosition(OpenWorldDispatchJobs.Kind.Courier));
             Add("job_roadside", "🔧 Yol Yardım", "🔧 Roadside Assistance", "Arıza başı 100–200 ₺ + hız bonusu", "100–200 ₺ per fix + speed bonus", ActivityCategory.Job, OpenWorldDispatchJobs.DepotPosition(OpenWorldDispatchJobs.Kind.Roadside));
             Add("job_moving", "🚚 Nakliyat", "🚚 Moving Job", "3 koli · 150–320 ₺ (araçla)", "3 boxes · 150–320 ₺ (by car)", ActivityCategory.Job, OpenWorldDispatchJobs.DepotPosition(OpenWorldDispatchJobs.Kind.Moving));
-            Add("own_car_bay", "Aracımın bakımı ve modifiyesi", "Service and tune my car", "Tamir, yıkama, parça, dyno", "Repairs, washing, parts, dyno", ActivityCategory.Farm, OurWorld.Automotive.OwnCarBay.Position + new Vector3(-3.1f, 0f, -3.4f));
-            Add("auto_business_repair", "Oto tamirhane işletmesi", "Workshop business", "Müşteri başı kâr, günlük gelir", "Profit per customer, daily income", ActivityCategory.Investment, OurWorld.Automotive.BusinessSite.Workshop + new Vector3(6f, 0f, 9f));
+            Add("own_car_bay", "Oto Servis & Modifiye", "Auto Service & Tuning", "Kendi aracın, dyno ve müşteri tamiri", "Your own car, dyno and customer repairs", ActivityCategory.Farm, OurWorld.Automotive.OwnCarBay.Position + new Vector3(-3.1f, 0f, -3.4f));
+            Add("agro_office", "Aydos Çiftliği", "Aydos Farm", "Ekin, hayvan, süt, sözleşme geliri", "Crops, animals, milk, contracts", ActivityCategory.Farm, OurWorld.Agro.AgroYard.Office);
             Add("auto_business_wash", "Oto yıkama işletmesi", "Car wash business", "Müşteri başı kâr, günlük gelir", "Profit per customer, daily income", ActivityCategory.Investment, OurWorld.Automotive.BusinessSite.Wash + new Vector3(-6f, 0f, 9f));
-            Add("agro_office", "Çiftliğim (Göl Kıyısı)", "My farm (Lakeside)", "Ekin, hayvan, süt, sözleşme geliri", "Crops, animals, milk, contracts", ActivityCategory.Farm, OurWorld.Agro.AgroYard.Office);
             Add("parking_academy", "Park sınavları", "Parking tests", "Sınav ödülü 15-90 ₺", "15-90 ₺ per test", ActivityCategory.Challenge, new Vector3(74f, 0f, 111f));
             Add("job_valet", "🅿️ AVM Vale", "🅿️ Mall Valet", "Araç başı 10–200 ₺ + bahşiş", "10–200 ₺ per car + tips", ActivityCategory.Job, ValetParkingJob.StandPosition);
             Add("job_iett_bus", "K10 ADA HATTI Otobüs Şoförlüğü", "K10 ADA HATTI City Bus Shift", "55-85 ₺ / durak · 6 durak", "55-85 ₺ / stop · 6 stops", ActivityCategory.Job, IslandBusSystem.Stops[0].ShelterPos);

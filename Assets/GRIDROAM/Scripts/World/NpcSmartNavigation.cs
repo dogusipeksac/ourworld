@@ -103,8 +103,8 @@ namespace OurWorld.World
             // Havadis Sokağı stone bakery porch & Kadife Kıraathane porch
             new Vector3(-22.0f, 0.06f, 181.2f),
             new Vector3(-16.0f, 0.06f, -181.2f),
-            // Aydos Farm barn & shelter
-            new Vector3(168.0f, 0.06f,   5.5f),
+            // Aydos gazebo
+            new Vector3(205.0f, 0.22f, -40.0f),
             // 6 Neighboring Sultanbeyli Districts (canopies, metro entrances, mosques, market awnings & pavilions)
             new Vector3(180.0f, 0.08f, 214.0f), // Abdurrahmangazi Belediye portico
             new Vector3(212.0f, 0.08f, 198.0f), // Abdurrahmangazi Merkez Camii courtyard portico

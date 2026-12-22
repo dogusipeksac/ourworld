@@ -132,12 +132,12 @@ namespace OurWorld.EditorTools
             IEnumerator boot = FishBoot(); while (boot.MoveNext()) yield return boot.Current;
             SaveData d = VehicleGarage.Live; d.money = 60000; DayNightCycle.Instance.SetTimeOfDay(9f);
             if (Mode.IsDriving) Mode.TryExitVehicle();
-            PlacePlayer(BusinessSite.Workshop + new Vector3(6f, .2f, 9f)); yield return 2f;
-            FishShot("Four_business_sale", BusinessSite.Workshop + new Vector3(9f, 7f, 34f), BusinessSite.Workshop + new Vector3(9f, 1f, 0f));
+            PlacePlayer(BusinessSite.Workshop + new Vector3(-6f, .2f, -9f)); yield return 2f;
+            FishShot("Four_business_sale", BusinessSite.Workshop + new Vector3(4f, 9f, -34f), BusinessSite.Workshop + new Vector3(8f, 1f, 0f));
             foreach (bool wash in new[] { false, true })
             {
                 _context = wash ? "carwash" : "workshop";
-                PlacePlayer(BusinessSite.Centre(wash) + new Vector3(0f, .2f, 9f)); yield return .5f;
+                PlacePlayer(BusinessSite.Centre(wash) + new Vector3(0f, .2f, wash ? 9f : -9f)); yield return .5f;
                 BusinessPanel.Open(wash); yield return .4f; Expect(FishPress("BuyBusinessBtn"), "buy button"); yield return .4f;
                 AutoBusiness b = BusinessSite.Data(wash); Expect(b.owned, "owned");
                 foreach (PartDef p in AutomotiveCatalog.Config.parts) PartsStore.Add(b.stock, p.id, 20, 1f);
@@ -152,8 +152,8 @@ namespace OurWorld.EditorTools
                 b.tier = 3; b.staff.Clear(); for (int i = 0; i < 4; i++) BusinessSim.Hire(b, wash, 2, new System.Random(i));
                 for (int i = 0; i < 6; i++) b.jobs.Add(new BusinessJob { uid = ++b.uid, customer = "Emre", car = "car_classic_sedan", service = wash ? "tunnel" : "oil_change", need = 1.4f, patience = 30f, estimate = 60, stage = BusinessSim.Queued, arrivedHour = PartsStore.Now });
             }
-            _context = "crew"; DayNightCycle.Instance.SetTimeOfDay(11f); yield return 14f;
-            FishShot("Four_business_busy", BusinessSite.Workshop + new Vector3(9f, 8f, 36f), BusinessSite.Workshop + new Vector3(9f, 1f, 4f));
+            _context = "crew"; DayNightCycle.Instance.SetTimeOfDay(11f); PlacePlayer(BusinessSite.Workshop + new Vector3(-6f, .2f, -9f)); yield return 24f;
+            FishShot("Four_business_busy", BusinessSite.Workshop + new Vector3(-4f, 9f, -36f), BusinessSite.Workshop + new Vector3(6f, 1f, -4f));
             Expect(d.automotive.workshop.jobs.Any(x => x.stage == BusinessSim.InBay) || d.automotive.workshop.ledger.Sum(x => x.served) > 1, "staff work by themselves");
             BusinessPanel.Open(false); foreach (int tab in new[] { 1, 2, 3, 4 }) { BusinessPanel.Instance.Select(tab); yield return .3f; FishShot("Four_business_tab" + tab); }
             int money = d.money, till = d.automotive.workshop.cash; Expect(FishPress("Collect") && d.money == money + till, "till collected"); SimPanel.CloseCurrent();

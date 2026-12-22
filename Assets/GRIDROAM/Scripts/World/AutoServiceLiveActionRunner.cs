@@ -60,10 +60,8 @@ namespace OurWorld.World
             Color fxColor,
             bool crouchForLowWork,
             float workDuration,
-            int reopenTabAfter,
             Action onComplete,
-            ServiceTool tool = ServiceTool.Ratchet,
-            bool hood = false, bool torque = false)
+            ServiceTool tool = ServiceTool.Ratchet, bool torque = false)
         {
             if (IsRunning || !isActiveAndEnabled) return;
             _kind = tool;
@@ -71,7 +69,7 @@ namespace OurWorld.World
             Torque = .5f;
             _activeRoutine = StartCoroutine(Guard(ActionRoutine(
                 standWorldPos, lookTargetPos, labelText, fxColor,
-                crouchForLowWork, Mathf.Clamp(workDuration, 1.2f, 3.2f), reopenTabAfter, onComplete, hood)));
+                crouchForLowWork, Mathf.Clamp(workDuration, 1.2f, 3.2f), onComplete)));
         }
 
         private IEnumerator Guard(IEnumerator work)
@@ -112,13 +110,14 @@ namespace OurWorld.World
             nodes[0] = from;
             nodes[1] = to;
             int count = 2;
-            for (int bay=0;bay<3;bay++)
+            for (int bay=0;bay<(ExtraBay.HasValue ? 2 : 1);bay++)
             {
-                Vector3 center = bay==0 ? KuzeyyakaAutoServiceComplex.Bay1Pos : bay==1 ? KuzeyyakaAutoServiceComplex.Bay2Pos : ExtraBay ?? OurWorld.Automotive.OwnCarBay.Position;
+                Vector3 center = bay==0 ? OurWorld.Automotive.OwnCarBay.Position : ExtraBay.Value;
                 for (int side=-1;side<=1;side+=2)
                 {
                     float lane = side*1.72f;
                     nodes[count++] = center + new Vector3(lane,0,-7.6f);
+                    nodes[count++] = center + new Vector3(lane,0,7.6f);
                     nodes[count++] = center + new Vector3(lane,0,-2.82f);
                     nodes[count++] = center + new Vector3(lane,0,2.82f);
                     for (int end=-1;end<=1;end+=2)
@@ -128,9 +127,6 @@ namespace OurWorld.World
                     }
                 }
             }
-            // The player sedan sits east of the lift entrance.
-            nodes[count++] = KuzeyyakaAutoServiceComplex.Bay1Pos + new Vector3(4.85f,0,-7.55f);
-            nodes[count++] = KuzeyyakaAutoServiceComplex.Bay1Pos + new Vector3(4.85f,0,-1.64f);
             for (int i=0;i<count;i++)
             {
                 visited[i] = false;
@@ -216,16 +212,13 @@ namespace OurWorld.World
             Color fxColor,
             bool crouchLow,
             float workDuration,
-            int reopenTabAfter,
-            Action onComplete, bool hood)
+            Action onComplete)
         {
             PlayerModeController mode = PlayerModeController.Instance;
             PlayerFootController foot = mode != null ? mode.FootController : null;
             ProceduralHumanoid hum = foot != null ? foot.Humanoid : null;
 
             // Minimize modal panel so player watches the full 3D garage action!
-            if (AutoServiceSimPanel.Instance != null && AutoServiceSimPanel.Instance.IsOpen)
-                AutoServiceSimPanel.Instance.Close();
 
             if (mode != null)
             {
@@ -297,38 +290,30 @@ namespace OurWorld.World
                 foot.transform.rotation = Quaternion.LookRotation(faceDir,Vector3.up);
             if (hum) hum.SetLocomotion(0,true,0);
 
-            var svc = KuzeyyakaAutoServiceComplex.Instance;
             _palm = hum ? hum.RightForearm : null;
             _camera = Camera.main;
-            _tool = svc ? svc.GetTool(_kind) : null;
+            _tool = ServiceTools.Instance.GetTool(_kind);
             _nozzle = _tool && IsJet ? _tool.Find("Nozzle") : null;
             Vector3 origin = foot.transform.position;
             Vector3 forward = Vector3.ProjectOnPlane(lookPos-origin,Vector3.up).normalized;
             if (forward.sqrMagnitude<.1f) forward = Vector3.forward;
             Vector3 right = Vector3.Cross(Vector3.up,forward);
             bool lift = _kind == ServiceTool.Lift;
-            bool inspect = _kind == ServiceTool.Inspection && !hood && (lookPos-OurWorld.Automotive.OwnCarBay.Position).sqrMagnitude >= 36f;
             _focus = Vector3.Lerp(origin+Vector3.up*(crouchLow?.78f:1.26f),lookPos,.62f);
             _head = origin+Vector3.up*(crouchLow ? 1.05f : 1.62f);
             _view = origin-forward*.68f+right*1.34f+Vector3.up*(crouchLow?1.1f:2.03f);
-            _overrideView = inspect || lift;
-            if (inspect || lift)
+            _overrideView = lift;
+            if (lift)
             {
-                bool own = (lookPos-OurWorld.Automotive.OwnCarBay.Position).sqrMagnitude < 36f;
-                Vector3 bay = own ? OurWorld.Automotive.OwnCarBay.Position : KuzeyyakaAutoServiceComplex.Bay1Pos;
-                _focus = bay+Vector3.up*(lift ? 1.46f : 1.38f);
-                _view = bay+ (lift ? new Vector3(-1.85f,1.68f,-5.9f) : new Vector3(-.42f,.56f,-3.32f));
+                Vector3 bay = OurWorld.Automotive.OwnCarBay.Position;
+                _focus = bay+Vector3.up*1.46f;
+                _view = bay+new Vector3(-1.85f,1.68f,-5.9f);
                 _head = _view;
             }
             if (IsJet) PrepareJet(fxColor);
-            if (_kind == ServiceTool.Water && svc)
-            {
-                _foamPatch = svc.FoamAt(lookPos);
-                if (_foamPatch) _foamScale = _foamPatch.localScale;
-            }
             GameFeelAudio.PlayUiClick();
             float elapsed = 0;
-            float lead = hood ? .55f : .36f;
+            float lead = .36f;
             bool started = false;
             int percent = -1;
             while (elapsed < lead+workDuration)
@@ -336,16 +321,14 @@ namespace OurWorld.World
                 if (!AtSpot(foot,standPos)) { PathBlocked(mode); yield break; }
                 elapsed += Time.deltaTime;
                 _blend = Mathf.SmoothStep(0,1,elapsed/lead);
-                if (hood && svc) svc.SetCover(Mathf.Max(svc.CoverRest,_blend));
                 if (elapsed<lead) { yield return null; continue; }
                 if (!started)
                 {
                     started = true;
                     if (_tool) _tool.gameObject.SetActive(true);
                     if (lift) onComplete?.Invoke();
-                    if (svc && (_kind == ServiceTool.Water || _kind == ServiceTool.Foam))
+                    if (_kind == ServiceTool.Water || _kind == ServiceTool.Foam)
                     {
-                        svc.WetPaint(true);
                         GameFeelAudio.PlayWaterSplash();
                     }
                 }
@@ -357,8 +340,6 @@ namespace OurWorld.World
                     percent = tick;
                     _hudLabel.text = $"{labelText}  %{tick}";
                 }
-                if (_foamPatch)
-                    _foamPatch.localScale = _foamScale * Mathf.Lerp(1,.09f,Mathf.SmoothStep(0,1,p));
                 float stroke = Mathf.Sin(p*4*Mathf.PI);
                 float twist = Mathf.Sin(p*8*Mathf.PI);
                 _aim = lookPos+right*(IsJet ? stroke*.34f : .025f*twist)+Vector3.up*(IsJet ? .075f*Mathf.Cos(p*6.28f) : 0);
@@ -417,25 +398,21 @@ namespace OurWorld.World
                 if (_tool) _tool.gameObject.SetActive(false);
                 if (hum) hum.SetDualHandAction(false,default,default,0,0);
             }
-            RestorePatch();
             if (!AtSpot(foot,standPos)) { PathBlocked(mode); yield break; }
             if (!lift && (!_timed || _pressed)) onComplete?.Invoke();
             for (float t=0;t<.72f;t+=Time.deltaTime)
             {
                 _blend = 1-Mathf.SmoothStep(0,1,(t-.16f)/.56f);
-                if (hood && svc) svc.SetCover(Mathf.Max(svc.CoverRest,1-Mathf.SmoothStep(0,1,t/.48f)));
                 yield return null;
             }
             ReleaseWork();
-            if (reopenTabAfter >= 0 && AutoServiceSimPanel.Instance != null)
-                AutoServiceSimPanel.Instance.Open(reopenTabAfter);
         }
 
         public float Torque { get; private set; }
         private bool _timed, _pressed;
         private Button _lockButton;
 
-        private Transform _tool, _palm, _nozzle, _foamPatch;
+        private Transform _tool, _palm, _nozzle;
         private Vector3 _contact;
 
         /// <summary>Distance from the grip point to the working tip, along the tool's forward axis.</summary>
@@ -451,7 +428,6 @@ namespace OurWorld.World
         public float LastTipGap { get; private set; }
         public float LastGripGap { get; private set; }
         public Vector3 LastCameraEye { get; private set; }
-        private Vector3 _foamScale;
         private ProceduralHumanoid _actor;
         private Camera _camera;
         private Vector3 _rigPosition, _view, _focus, _aim, _hand, _head;
@@ -604,15 +580,8 @@ namespace OurWorld.World
             ReleaseWork();
         }
 
-        private void RestorePatch()
-        {
-            if (_foamPatch) _foamPatch.localScale = _foamScale;
-            _foamPatch = null;
-        }
-
         private void ReleaseWork()
         {
-            RestorePatch();
             _blend = 0;
             RestoreCamera();
             if (_actor)
@@ -623,12 +592,6 @@ namespace OurWorld.World
             _actor = null;
             if (_tool) _tool.gameObject.SetActive(false);
             if (_spray) _spray.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
-            var svc = KuzeyyakaAutoServiceComplex.Instance;
-            if (svc && _activeRoutine != null)
-            {
-                svc.SetCover(svc.CoverRest);
-                if (_kind == ServiceTool.Water || _kind == ServiceTool.Foam) svc.WetPaint(false);
-            }
             if (_lockButton) _lockButton.enabled = false;
             if (_hudPill) _hudPill.SetActive(false);
             if (PlayerModeController.Instance) PlayerModeController.Instance.SetModalLock(this,false);

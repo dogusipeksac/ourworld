@@ -41,31 +41,6 @@ namespace OurWorld.World
             return Season <= 1;
         }
 
-        public static bool TryTractor(out string message)
-        {
-            SaveData d = FarmEconomyManager.Data;
-            bool en = LocalizationService.IsEnglish;
-            message = en ? "Tractor requires level 3 and 900 ₺." : "Traktör için seviye 3 ve 900 ₺ gerekli.";
-            if (d == null) return false;
-            if (!d.farmTractor)
-            {
-                if (FarmEconomyManager.GetFarmLevel() < 3 || !SaveManager.Instance.TrySpend(900)) return false;
-                d.farmTractor = true;
-                FarmEconomyManager.RecordSeedSpent(900);
-                SaveManager.Instance.Save();
-            }
-            if (d.farmTractorPaidDay != d.gameDayCount)
-            {
-                message = en ? "Tractor fuel needs 20 ₺." : "Traktör yakıtı için 20 ₺ gerekli.";
-                if (!SaveManager.Instance.TrySpend(20)) return false;
-                d.farmTractorPaidDay = d.gameDayCount;
-                FarmEconomyManager.RecordSeedSpent(20);
-                SaveManager.Instance.Save();
-            }
-            message = en ? "Tractor ready." : "Traktör hazır.";
-            return true;
-        }
-
         public static bool IrrigationActive()
         {
             SaveData d = FarmEconomyManager.Data;

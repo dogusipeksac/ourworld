@@ -146,11 +146,7 @@ namespace OurWorld.EditorTools
                 poolPos + new Vector3(0.0f, 0.9f, 1.5f), 52f, hideOverlayCanvas: true);
 
             // 7. Aydos Farm 2.0 (crop beds, red barn, windmill, real pine trees & animals)
-            FarmPlotInteractable farmPlot = UnityEngine.Object.FindAnyObjectByType<FarmPlotInteractable>();
-            FarmMachineStation farmMachine = UnityEngine.Object.FindAnyObjectByType<FarmMachineStation>();
-            Vector3 farmCenter = farmPlot != null
-                ? farmPlot.transform.position
-                : (farmMachine != null ? farmMachine.transform.position : new Vector3(135.0f, 0.5f, 55.0f));
+            Vector3 farmCenter = new Vector3(172f, 0.5f, 2f);
             yield return CaptureCameraShot("live_aydos_farm.png",
                 farmCenter + new Vector3(-12.5f, 6.2f, -12.0f),
                 farmCenter + new Vector3(5.0f, 1.4f, 5.0f), 52f, hideOverlayCanvas: true);

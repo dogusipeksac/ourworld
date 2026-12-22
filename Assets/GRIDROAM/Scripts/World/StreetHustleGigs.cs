@@ -35,7 +35,7 @@ namespace OurWorld.World
 
         public static readonly List<StreetGigStation> Stations = new List<StreetGigStation>();
 
-        private static Material _red, _cream, _wood, _metal, _glass, _rug, _brown, _dark;
+        private static Material _red, _cream, _metal, _glass;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -211,12 +211,8 @@ namespace OurWorld.World
             }
             _red = M(new Color(0.78f, 0.12f, 0.10f), 0.55f);
             _cream = M(new Color(0.97f, 0.93f, 0.82f));
-            _wood = M(new Color(0.52f, 0.34f, 0.18f));
             _metal = M(new Color(0.72f, 0.74f, 0.78f), 0.75f);
             _glass = M(new Color(0.82f, 0.92f, 0.96f), 0.95f);
-            _rug = M(new Color(0.62f, 0.10f, 0.16f));
-            _brown = M(new Color(0.70f, 0.44f, 0.18f), 0.2f);
-            _dark = M(new Color(0.12f, 0.12f, 0.14f));
         }
 
         private static GameObject Part(Transform parent, PrimitiveType type, Vector3 localPos, Vector3 scale, Material mat, Vector3 euler = default, bool keepCollider = false)
@@ -296,9 +292,7 @@ namespace OurWorld.World
                 Part(t, PrimitiveType.Cube, new Vector3(0f, 1.42f, 0f), new Vector3(1.46f, 0.05f, 0.74f), _red);
             }
             // Cool Ayran & Çay side table beside the simit cart
-            Part(t, PrimitiveType.Cylinder, new Vector3(1.05f, 0.45f, 0.1f), new Vector3(0.42f, 0.45f, 0.42f), _wood);
-            Part(t, PrimitiveType.Cylinder, new Vector3(0.98f, 0.95f, 0.05f), new Vector3(0.10f, 0.07f, 0.10f), _cream);
-            Part(t, PrimitiveType.Cylinder, new Vector3(1.14f, 0.95f, 0.14f), new Vector3(0.09f, 0.06f, 0.09f), _glass);
+            WorldKit.Place("Street_SimitTable", t, new Vector3(1.05f, 0f, 0.1f));
             Sign(t, new Vector3(0f, 2.25f, 0f), "SİMİT • AYRAN • ÇAY\n<size=40>Tezgaha geç, müşterilere sat!</size>", new Color(1f, 0.86f, 0.3f), 0.05f);
             AddTrigger(root, StreetGigKind.SimitStand, "Simit & Ayran tezgahında çalış (₺)", "Work the Simit & Ayran stand (₺)");
 
@@ -352,14 +346,7 @@ namespace OurWorld.World
         {
             GameObject root = Root("StreetGig_Busking", pos, face);
             Transform t = root.transform;
-            Part(t, PrimitiveType.Cube, new Vector3(0f, 0.01f, 0.3f), new Vector3(1.8f, 0.02f, 1.2f), _rug);
-            Part(t, PrimitiveType.Cylinder, new Vector3(0f, 0.25f, 0f), new Vector3(0.42f, 0.25f, 0.42f), _wood);           // stool
-            Part(t, PrimitiveType.Cylinder, new Vector3(0.55f, 0.07f, 0.75f), new Vector3(0.36f, 0.07f, 0.36f), _dark);     // hat for tips
-            Part(t, PrimitiveType.Cylinder, new Vector3(0.55f, 0.12f, 0.75f), new Vector3(0.22f, 0.05f, 0.22f), _dark);
-            // Bağlama leaning on the stool: pear body + long neck
-            Part(t, PrimitiveType.Sphere, new Vector3(-0.42f, 0.35f, 0.05f), new Vector3(0.28f, 0.36f, 0.16f), _wood, new Vector3(0f, 0f, -18f));
-            Part(t, PrimitiveType.Cube, new Vector3(-0.30f, 0.82f, 0.05f), new Vector3(0.04f, 0.72f, 0.03f), _brown, new Vector3(0f, 0f, -18f));
-            Part(t, PrimitiveType.Cube, new Vector3(0.8f, 0.55f, -0.2f), new Vector3(0.05f, 1.1f, 0.05f), _wood);
+            WorldKit.Place("Street_BuskSet", t, new Vector3(0f, 0.13f, 0f));
             Sign(t, new Vector3(0f, 1.9f, 0f), "SOKAK MÜZİSYENİ\n<size=40>Bağlama çal, şapka dolsun!</size>", new Color(0.55f, 0.95f, 1f), 0.05f);
             AddTrigger(root, StreetGigKind.Busking, "Bağlama çal (bahşiş topla)", "Busk with the bağlama (tips)");
             SpawnCrowdNpcs(t, isSimit: false);
@@ -386,7 +373,7 @@ namespace OurWorld.World
         private int _activeCustomerIdx = -1;
         private Transform _trayRoot;
         private readonly List<GameObject> _trayProps = new List<GameObject>(16);
-        private static Material _matSimit, _matTea, _matAyran, _matCheese;
+        private static Material _matSimit;
 
         public void Initialize(StreetGigKind kind)
         {
@@ -485,41 +472,9 @@ namespace OurWorld.World
                 {
                     float x = -0.34f + (slot % 4) * 0.22f;
                     float z = -0.10f + (slot / 4) * 0.18f;
-                    GameObject prop;
-                    if (kind == 0) // Crispy Simit ring
-                    {
-                        prop = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                        prop.transform.SetParent(_trayRoot, false);
-                        prop.transform.localPosition = new Vector3(x, 0.03f, z);
-                        prop.transform.localScale = new Vector3(0.16f, 0.028f, 0.16f);
-                        prop.GetComponent<Renderer>().sharedMaterial = _matSimit;
-                    }
-                    else if (kind == 1) // Tulip Tea Glass
-                    {
-                        prop = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                        prop.transform.SetParent(_trayRoot, false);
-                        prop.transform.localPosition = new Vector3(x, 0.065f, z);
-                        prop.transform.localScale = new Vector3(0.075f, 0.065f, 0.075f);
-                        prop.GetComponent<Renderer>().sharedMaterial = _matTea;
-                    }
-                    else if (kind == 2) // Cold Ayran Cup
-                    {
-                        prop = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                        prop.transform.SetParent(_trayRoot, false);
-                        prop.transform.localPosition = new Vector3(x, 0.075f, z);
-                        prop.transform.localScale = new Vector3(0.092f, 0.075f, 0.092f);
-                        prop.GetComponent<Renderer>().sharedMaterial = _matAyran;
-                    }
-                    else // White Cheese Triangle/Block
-                    {
-                        prop = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                        prop.transform.SetParent(_trayRoot, false);
-                        prop.transform.localPosition = new Vector3(x, 0.035f, z);
-                        prop.transform.localScale = new Vector3(0.11f, 0.055f, 0.09f);
-                        prop.GetComponent<Renderer>().sharedMaterial = _matCheese;
-                    }
-                    Collider col = prop.GetComponent<Collider>();
-                    if (col != null) Destroy(col);
+                    string[] food = { "Food_Simit", "Food_Tea", "Food_Ayran", "Food_Cheese" };
+                    GameObject prop = WorldKit.Place(food[kind], _trayRoot, new Vector3(x, 0.005f, z));
+                    if (prop == null) continue;
                     _trayProps.Add(prop);
                     slot++;
                 }
@@ -595,9 +550,6 @@ namespace OurWorld.World
                 return m;
             }
             _matSimit = Make(new Color(0.84f, 0.52f, 0.16f), 0.22f);
-            _matTea = Make(new Color(0.68f, 0.14f, 0.08f), 0.82f);
-            _matAyran = Make(new Color(0.95f, 0.97f, 0.99f), 0.45f);
-            _matCheese = Make(new Color(0.98f, 0.95f, 0.82f), 0.18f);
         }
 
         private void OnShiftFinished(int earned, float quality)

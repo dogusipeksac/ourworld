@@ -467,9 +467,9 @@ namespace OurWorld.UI
             le.preferredHeight = cardHeight;
 
             Color bgCol = isActive
-                ? new Color(0.08f, 0.24f, 0.26f, 0.96f)
+                ? new Color(0.101f, 0.258f, 0.385f, 0.96f)
                 : (isHeroFeatured
-                    ? new Color(0.14f, 0.17f, 0.26f, 0.96f)
+                    ? new Color(0.101f, 0.258f, 0.385f, 0.96f)
                     : OurWorldUiKit.SurfaceBg);
             Color borderCol = isActive
                 ? OurWorldUiKit.AccentTeal

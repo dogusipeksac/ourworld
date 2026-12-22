@@ -20,7 +20,9 @@ namespace OurWorld.UI
 
         protected static bool En => LocalizationService.IsEnglish;
         protected static string T(string tr, string en) => LocalizationService.IsEnglish ? en : tr;
-        protected static readonly Color Blue = new Color(.16f, .3f, .42f);
+        protected static readonly Color Blue = new Color(.16f, .42f, .6f);
+        /// <summary>Stripe colour of the shop awning over the panel.</summary>
+        protected virtual Color Awning => Teal;
         protected static Color Teal => OurWorldUiKit.AccentTeal;
         protected static Color Gold => OurWorldUiKit.AccentGold;
         protected static Color Red => OurWorldUiKit.AccentRed;
@@ -104,7 +106,7 @@ namespace OurWorld.UI
             {
                 var scrim = new GameObject("Scrim", typeof(RectTransform), typeof(Image));
                 Stretch(scrim, canvas.transform, 0, 0, 0, 0);
-                scrim.GetComponent<Image>().color = new Color(.02f, .035f, .05f, .72f);
+                scrim.GetComponent<Image>().color = OurWorldUiKit.Scrim;
             }
             RectTransform safe = OurWorldUiKit.EnsureSafeAreaContainer(canvas.transform);
             var card = new GameObject("Card", typeof(RectTransform), typeof(Image));
@@ -112,17 +114,20 @@ namespace OurWorld.UI
             _card.anchorMin = new Vector2(f.x, f.y); _card.anchorMax = new Vector2(f.z, f.w);
             OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
             OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.BorderSubtle);
-            _title = Label(_card, "", 28, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, new Vector2(0, 1), Vector2.one, new Vector2(34, -70), new Vector2(-100, -18));
+            OurWorldUiKit.AddCardDropShadow(card.transform, spread: 28f, offsetY: -12f, alpha: 0.56f);
+            OurWorldUiKit.AddAwning(card.transform, Awning);
+            _title = Label(_card, "", 28, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, new Vector2(0, 1), Vector2.one, new Vector2(34, -70), new Vector2(-100, -18));
+            OurWorldUiKit.UseDisplayFont(_title);
             _info = Label(_card, "", 16, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft, new Vector2(0, 1), Vector2.one, new Vector2(34, -100), new Vector2(-100, -68));
             _info.resizeTextForBestFit = true; _info.resizeTextMinSize = 11; _info.resizeTextMaxSize = 16;
-            Button x = OurWorldUiKit.CreateCircularIconButton("Close", _card, OurWorldUiKit.IconClose, 58f, 24f, OurWorldUiKit.SurfaceBg, Color.white, OurWorldUiKit.BorderSubtle, Close);
+            Button x = OurWorldUiKit.CreateCircularIconButton("Close", _card, OurWorldUiKit.IconClose, 58f, 24f, OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, Close);
             var xr = (RectTransform)x.transform;
             xr.anchorMin = xr.anchorMax = xr.pivot = Vector2.one; xr.anchoredPosition = new Vector2(-22, -18);
             int n = TabNames.Length;
             for (int i = 0; i < n; i++)
             {
                 int tab = i;
-                Button b = OurWorldUiKit.CreatePillButton("Tab_" + i, _card, TabNames[i], 17, OurWorldUiKit.SurfaceBg, Color.white, Color.clear, out Text l, () => { GameFeelAudio.PlayUiClick(); Select(tab); });
+                Button b = OurWorldUiKit.CreatePillButton("Tab_" + i, _card, TabNames[i], 17, OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, Color.clear, out Text l, () => { GameFeelAudio.PlayUiClick(); Select(tab); });
                 l.resizeTextForBestFit = true; l.resizeTextMinSize = 10; l.resizeTextMaxSize = 17;
                 var r = (RectTransform)b.transform;
                 r.anchorMin = new Vector2(i / (float)n, 1); r.anchorMax = new Vector2((i + 1) / (float)n, 1);
@@ -173,7 +178,7 @@ namespace OurWorld.UI
             {
                 bool on = i == Tab;
                 _tabs[i].GetComponent<Image>().color = on ? Teal : OurWorldUiKit.SurfaceBg;
-                _tabLabels[i].color = on ? OurWorldUiKit.InkDark : Color.white;
+                _tabLabels[i].color = on ? OurWorldUiKit.InkDark : OurWorldUiKit.TextPrimary;
                 _tabLabels[i].text = TabNames[i];
             }
             Rebuild(false);
@@ -230,7 +235,7 @@ namespace OurWorld.UI
             {
                 Act a = acts[i];
                 bool light = a.Bg == Teal || a.Bg == Gold;
-                Button b = OurWorldUiKit.CreatePillButton(a.Name, row, a.Text, 15, a.On ? a.Bg : OurWorldUiKit.SurfaceSoft, a.On ? light ? OurWorldUiKit.InkDark : Color.white : OurWorldUiKit.TextMuted, Color.clear, out Text l, () => a.Go?.Invoke());
+                Button b = OurWorldUiKit.CreatePillButton(a.Name, row, a.Text, 15, a.On ? a.Bg : OurWorldUiKit.SurfaceSoft, a.On ? light ? OurWorldUiKit.InkDark : OurWorldUiKit.TextPrimary : OurWorldUiKit.TextMuted, Color.clear, out Text l, () => a.Go?.Invoke());
                 l.resizeTextForBestFit = true; l.resizeTextMinSize = 10; l.resizeTextMaxSize = 15;
                 b.interactable = a.On;
                 var r = (RectTransform)b.transform;
@@ -254,7 +259,7 @@ namespace OurWorld.UI
                 left = 58;
             }
             float right = Buttons(go, acts, acts.Length > 2 ? 118 : 158);
-            Text t = Label(go, title, 19, FontStyle.Bold, Color.white, TextAnchor.LowerLeft, new Vector2(0, .5f), Vector2.one, new Vector2(left, 2), new Vector2(-right, -5));
+            Text t = Label(go, title, 19, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.LowerLeft, new Vector2(0, .5f), Vector2.one, new Vector2(left, 2), new Vector2(-right, -5));
             t.resizeTextForBestFit = true; t.resizeTextMinSize = 13; t.resizeTextMaxSize = 19;
             Text d = Label(go, detail, 15, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.UpperLeft, Vector2.zero, new Vector2(1, .5f), new Vector2(left, 3), new Vector2(-right, 1));
             d.resizeTextForBestFit = true; d.resizeTextMinSize = 11; d.resizeTextMaxSize = 15;
@@ -267,7 +272,7 @@ namespace OurWorld.UI
         {
             Transform go = Item(name, 54, OurWorldUiKit.SurfaceBg).transform;
             float right = Buttons(go, acts, 138);
-            Label(go, title, 17, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft, Vector2.zero, new Vector2(.34f, 1), new Vector2(20, 0), Vector2.zero);
+            Label(go, title, 17, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, Vector2.zero, new Vector2(.34f, 1), new Vector2(20, 0), Vector2.zero);
             var track = new GameObject("Track", typeof(RectTransform), typeof(Image));
             var tr = (RectTransform)track.transform; tr.SetParent(go, false);
             tr.anchorMin = new Vector2(.35f, .5f); tr.anchorMax = new Vector2(1, .5f); tr.offsetMin = new Vector2(0, -7); tr.offsetMax = new Vector2(-right - 96, 7);
@@ -285,7 +290,7 @@ namespace OurWorld.UI
             Transform go = Item(name, 62, OurWorldUiKit.SurfaceBg).transform;
             Buttons(go, new[] { new Act(name + "_Minus", "−", Blue, () => change(-1), on), new Act(name + "_Plus", "+", Blue, () => change(1), on) }, 62);
             Label(go, value, 18, FontStyle.Bold, on ? Gold : OurWorldUiKit.TextMuted, TextAnchor.MiddleRight, new Vector2(1, 0), Vector2.one, new Vector2(-330, 0), new Vector2(-170, 0));
-            Label(go, title, 17, FontStyle.Bold, on ? Color.white : OurWorldUiKit.TextMuted, TextAnchor.LowerLeft, new Vector2(0, .5f), Vector2.one, new Vector2(20, 0), new Vector2(-335, -3));
+            Label(go, title, 17, FontStyle.Bold, on ? OurWorldUiKit.TextPrimary : OurWorldUiKit.TextMuted, TextAnchor.LowerLeft, new Vector2(0, .5f), Vector2.one, new Vector2(20, 0), new Vector2(-335, -3));
             Text d = Label(go, detail, 14, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.UpperLeft, Vector2.zero, new Vector2(1, .5f), new Vector2(20, 3), new Vector2(-335, 0));
             d.resizeTextForBestFit = true; d.resizeTextMinSize = 10; d.resizeTextMaxSize = 14;
         }

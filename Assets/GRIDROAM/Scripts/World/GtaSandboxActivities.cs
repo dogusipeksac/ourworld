@@ -34,7 +34,8 @@ namespace OurWorld.World
 
         private static readonly StuntRampDef[] StuntRamps =
         {
-            new StuntRampDef { Id = "sj_fatih",        NameTr = "Fatih Bulvarı Atlayışı",       NameEn = "Fatih Blvd Leap",         Pos = new Vector3(  44f, 0.04f,  136f), Yaw =  90f },
+            // West of x = -86.5, where the city bus turns off this road: a ramp on IslandBusSystem.RouteLoop stops the bus for good.
+            new StuntRampDef { Id = "sj_fatih",        NameTr = "Fatih Bulvarı Atlayışı",       NameEn = "Fatih Blvd Leap",         Pos = new Vector3(-106f, 0.04f,  136f), Yaw = -90f },
             new StuntRampDef { Id = "sj_petrolyolu",   NameTr = "Petrol Yolu Rampa Atlayışı",   NameEn = "Petrol Yolu Jump",        Pos = new Vector3( -34f, 0.04f,  -78f), Yaw =  90f },
             new StuntRampDef { Id = "sj_ciftlik",      NameTr = "Aydos Çiftlik Vadisi",         NameEn = "Aydos Farm Valley Jump",  Pos = new Vector3( 138f, 0.04f,   82f), Yaw =   0f },
             new StuntRampDef { Id = "sj_golet",        NameTr = "Sultanbeyli Göleti Yolu",      NameEn = "Sultanbeyli Lake Launch", Pos = new Vector3(-142f, 0.04f,   74f), Yaw =   0f },
@@ -100,6 +101,7 @@ namespace OurWorld.World
         private Vector3 _stuntLaunchPos;
         private float _stuntPeakY;
         private float _stuntAirTime;
+        private bool _stuntLeftGround;
         private float _stuntSlowMoTimer;
         private float _stuntCooldown;
 
@@ -241,19 +243,16 @@ namespace OurWorld.World
                 deck.transform.localPosition = new Vector3(0f, 0.72f, 0f);
                 deck.transform.localRotation = Quaternion.Euler(-16.5f, 0f, 0f);
                 deck.transform.localScale = new Vector3(4.4f, 0.32f, 7.6f);
-                SetupMat(deck, _rampDarkMat, castShadows: true);
+                Destroy(deck.GetComponent<MeshRenderer>());
+                WorldKit.Place("Prop_StuntRamp", r.transform, Vector3.zero);
 
-                // High-visibility GTA yellow-black chevron rails + glowing launch edge!
-                MakeDecor(r.transform, "RailL", new Vector3(-2.15f, 0.88f, 0f), new Vector3(0.24f, 0.36f, 7.6f), Quaternion.Euler(-16.5f, 0f, 0f), _rampYellowMat);
-                MakeDecor(r.transform, "RailR", new Vector3( 2.15f, 0.88f, 0f), new Vector3(0.24f, 0.36f, 7.6f), Quaternion.Euler(-16.5f, 0f, 0f), _rampYellowMat);
-                MakeDecor(r.transform, "LaunchLipGlow", new Vector3(0f, 1.84f, 3.60f), new Vector3(4.35f, 0.14f, 0.35f), Quaternion.identity, _rampGlowMat);
                 // Solid rear support strut
                 GameObject support = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 support.name = "RampSupport";
                 support.transform.SetParent(r.transform, false);
                 support.transform.localPosition = new Vector3(0f, 0.86f, 3.35f);
                 support.transform.localScale = new Vector3(4.2f, 1.72f, 0.45f);
-                SetupMat(support, _rampDarkMat, castShadows: false);
+                Destroy(support.GetComponent<MeshRenderer>());
             }
         }
 
@@ -278,10 +277,9 @@ namespace OurWorld.World
                 pole.transform.SetParent(c.transform, false);
                 pole.transform.localPosition = new Vector3(0f, 1.9f, 0f);
                 pole.transform.localScale = new Vector3(0.18f, 1.9f, 0.18f);
-                SetupMat(pole, _radarMetalMat, castShadows: false);
+                Destroy(pole.GetComponent<MeshRenderer>());
+                WorldKit.Place("Prop_SpeedCam", c.transform, Vector3.zero);
 
-                MakeDecor(c.transform, "RadarBox", new Vector3(0f, 3.85f, 0f), new Vector3(0.58f, 0.72f, 0.44f), Quaternion.identity, _rampYellowMat);
-                MakeDecor(c.transform, "RadarLens", new Vector3(0f, 3.92f, 0.24f), new Vector3(0.24f, 0.24f, 0.06f), Quaternion.identity, _radarLensMat);
 
                 GameObject flashGo = new GameObject("RadarFlash");
                 flashGo.transform.SetParent(c.transform, false);
@@ -367,6 +365,7 @@ namespace OurWorld.World
                         _stuntLaunchPos = pos;
                         _stuntPeakY = pos.y;
                         _stuntAirTime = 0f;
+                        _stuntLeftGround = false;
 
                         // Iconic GTA Stunt Slow-Motion & FOV Kick!
                         _stuntSlowMoTimer = 1.45f;
@@ -383,6 +382,14 @@ namespace OurWorld.World
             {
                 _stuntAirTime += Time.unscaledDeltaTime;
                 if (pos.y > _stuntPeakY) _stuntPeakY = pos.y;
+                if (airborne) _stuntLeftGround = true;
+
+                // Still rolling up the deck is not a landing; a car that stops on the ramp never takes off.
+                if (!_stuntLeftGround)
+                {
+                    if (_stuntAirTime >= 2f) EndStuntFlight(mode, aborted: true);
+                    return;
+                }
 
                 // Landed cleanly after flight (or safety timeout)
                 if ((!airborne && _stuntAirTime >= 0.45f) || _stuntAirTime >= 5.2f)

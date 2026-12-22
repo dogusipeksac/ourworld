@@ -180,11 +180,6 @@ namespace OurWorld.World
 
         private void BuildWorldKiosks()
         {
-            Material metroRed = MakeMat(new Color(0.86f, 0.14f, 0.18f), new Color(0.65f, 0.08f, 0.10f) * 0.6f);
-            Material darkSteel = MakeMat(new Color(0.14f, 0.18f, 0.24f));
-            Material dolmusBlue = MakeMat(new Color(0.12f, 0.54f, 0.92f), new Color(0.10f, 0.44f, 0.85f) * 0.6f);
-            Material goldMat = MakeMat(new Color(0.98f, 0.78f, 0.22f), new Color(0.95f, 0.72f, 0.18f) * 0.7f);
-
             // 1. Place M5 Metro Turnstile Kiosks at all 4 Stations
             for (int i = 0; i < MetroStations.Length; i++)
             {
@@ -193,18 +188,8 @@ namespace OurWorld.World
                 k.transform.SetParent(transform, false);
                 k.transform.position = st.KioskPos;
 
-                GameObject pillar = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                pillar.transform.SetParent(k.transform, false);
-                pillar.transform.localPosition = new Vector3(0f, 1.35f, 0f);
-                pillar.transform.localScale = new Vector3(0.75f, 2.7f, 0.45f);
-                pillar.GetComponent<Renderer>().sharedMaterial = darkSteel;
-
-                GameObject cap = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                cap.transform.SetParent(k.transform, false);
-                cap.transform.localPosition = new Vector3(0f, 2.85f, 0f);
-                cap.transform.localScale = new Vector3(1.15f, 0.55f, 0.55f);
-                cap.GetComponent<Renderer>().sharedMaterial = metroRed;
-                Destroy(cap.GetComponent<Collider>());
+                WorldKit.Place("Prop_MetroTotem", k.transform, Vector3.zero);
+                WorldKit.Solid("Pillar", k.transform, new Vector3(0f, 1.35f, 0f), new Vector3(0.75f, 2.7f, 0.45f));
 
                 SphereCollider trigCol = k.AddComponent<SphereCollider>();
                 trigCol.isTrigger = true;
@@ -219,25 +204,8 @@ namespace OurWorld.World
             dStop.transform.SetParent(transform, false);
             dStop.transform.position = new Vector3(18.5f, 0.15f, 124.5f);
 
-            GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            pole.transform.SetParent(dStop.transform, false);
-            pole.transform.localPosition = new Vector3(0f, 1.4f, 0f);
-            pole.transform.localScale = new Vector3(0.14f, 1.4f, 0.14f);
-            pole.GetComponent<Renderer>().sharedMaterial = darkSteel;
-
-            GameObject sign = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            sign.transform.SetParent(dStop.transform, false);
-            sign.transform.localPosition = new Vector3(0f, 2.55f, 0f);
-            sign.transform.localScale = new Vector3(1.45f, 0.72f, 0.16f);
-            sign.GetComponent<Renderer>().sharedMaterial = dolmusBlue;
-            Destroy(sign.GetComponent<Collider>());
-
-            GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            crown.transform.SetParent(dStop.transform, false);
-            crown.transform.localPosition = new Vector3(0f, 2.98f, 0f);
-            crown.transform.localScale = new Vector3(1.1f, 0.16f, 0.22f);
-            crown.GetComponent<Renderer>().sharedMaterial = goldMat;
-            Destroy(crown.GetComponent<Collider>());
+            WorldKit.Place("Prop_DolmusSign", dStop.transform, Vector3.zero);
+            WorldKit.Solid("Pole", dStop.transform, new Vector3(0f, 1.4f, 0f), new Vector3(0.14f, 2.8f, 0.14f));
 
             SphereCollider dCol = dStop.AddComponent<SphereCollider>();
             dCol.isTrigger = true;

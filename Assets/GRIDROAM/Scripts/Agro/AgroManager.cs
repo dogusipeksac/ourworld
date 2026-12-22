@@ -63,10 +63,18 @@ namespace OurWorld.Agro
 
         private void Update()
         {
-            if ((_tick -= Time.deltaTime) > 0f) return; _tick = .5f; AgroSave s = S; if (s == null) return; Weather = Live(Now); if (!s.started) return;
+            if ((_tick -= Time.deltaTime) > 0f) return; _tick = .5f; AgroSave s = S; if (s == null) return; Weather = Live(Now); OldFarm(); if (!s.started) return;
             Simulate();
             int level = AgroCatalog.Level(s); if (_level > 0 && level > _level) { Say(T($"Çiftçilik seviyesi {level}", $"Farming level {level}")); GameFeelAudio.PlayMilestoneFanfare(); } _level = level;
             foreach (AgroAchievement a in AgroCatalog.Config.achievements) if (!s.achievements.Contains(a.id) && AgroSim.Stat(s, a.stat) >= a.need) { s.achievements.Add(a.id); Pay(-a.reward); Say(T($"Çiftlik başarımı: {a.nameTr} (+{a.reward} ₺)", $"Farm achievement: {a.nameEn} (+{a.reward} ₺)")); GameFeelAudio.PlayMilestoneFanfare(); break; }
+        }
+
+        /// <summary>Goods and money of the first Aydos farm: the refund is announced, bought feed goes to the new store.</summary>
+        private void OldFarm()
+        {
+            SaveData d = SaveManager.Instance.Data;
+            if (d.oldSitesRefund > 0 && PlayerModeController.Instance != null && !PlayerModeController.Instance.IsModalLocked) { Say(T($"Eski çiftlik ve oto servis yenilendi: ödediğin {d.oldSitesRefund} ₺ geri verildi", $"The old farm and car service were rebuilt: the {d.oldSitesRefund} ₺ you paid is refunded")); d.oldSitesRefund = 0; }
+            if (d.invAnimalFeed > 0 && S.started) { float got = AgroSim.Add(S, "feed", d.invAnimalFeed * 10f, 1f, Now); if (got > 0f) d.invAnimalFeed = Mathf.Max(0, d.invAnimalFeed - Mathf.CeilToInt(got / 10f)); }
         }
 
         /// <summary>Catches up with the game clock; also called right after sleeping or loading.</summary>

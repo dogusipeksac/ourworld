@@ -21,28 +21,30 @@ namespace OurWorld.UI
 
         private void BuildProceduralSprites()
         {
-            _roundedCardSprite = CreateRoundedRectSprite(96, 96, 20, outlineOnly: false, outlineThickness: 0f);
-            _roundedOutlineSprite = CreateRoundedRectSprite(96, 96, 20, outlineOnly: true, outlineThickness: 2.0f);
-            _pillSprite = CreateRoundedRectSprite(96, 48, 23, outlineOnly: false, outlineThickness: 0f);
-            _pillOutlineSprite = CreateRoundedRectSprite(96, 48, 23, outlineOnly: true, outlineThickness: 2.0f);
+            // Plates come from the shared kit (it owns them, so they are not destroyed with the menu)
+            OurWorldUiKit.EnsureInitialized();
+            _roundedCardSprite = OurWorldUiKit.SubCardSprite;
+            _roundedOutlineSprite = OurWorldUiKit.SubCardOutlineSprite;
+            _pillSprite = OurWorldUiKit.PillSprite;
+            _pillOutlineSprite = OurWorldUiKit.PillOutlineSprite;
 
-            // Deep cinematic Istanbul night-slate scrims for high text contrast over sunlit & sunset 3D vistas
+            // Sea-navy scrims keep the logo and signs readable over bright vistas
             _leftVignetteSprite = CreateHorizontalGradientSprite(256,
-                new Color(0.016f, 0.028f, 0.056f, 0.95f),
-                new Color(0.018f, 0.032f, 0.064f, 0.68f),
-                new Color(0.018f, 0.032f, 0.064f, 0.0f));
+                new Color(0.020f, 0.075f, 0.130f, 0.86f),
+                new Color(0.022f, 0.085f, 0.145f, 0.52f),
+                new Color(0.022f, 0.085f, 0.145f, 0.0f));
             _bottomVignetteSprite = CreateVerticalGradientSprite(96,
-                new Color(0.016f, 0.028f, 0.056f, 0.78f),
-                new Color(0.016f, 0.028f, 0.056f, 0.0f));
+                new Color(0.020f, 0.075f, 0.130f, 0.78f),
+                new Color(0.020f, 0.075f, 0.130f, 0.0f));
             _topVignetteSprite = CreateVerticalGradientSprite(96,
-                new Color(0.016f, 0.028f, 0.056f, 0.0f),
-                new Color(0.016f, 0.028f, 0.056f, 0.50f));
+                new Color(0.020f, 0.075f, 0.130f, 0.0f),
+                new Color(0.020f, 0.075f, 0.130f, 0.50f));
             _radialBackdropSprite = CreateRadialSoftGlowSprite(128,
-                new Color(0.020f, 0.034f, 0.068f, 0.68f));
+                new Color(0.020f, 0.075f, 0.130f, 0.68f));
 
-            // Hero CTA: rich warm golden-amber → vibrant sunset amber, specular top edge
-            _ctaGradientSprite = CreateRoundedGradientSprite(256, 104, 22,
-                new Color(1.00f, 0.83f, 0.30f, 1f), new Color(0.96f, 0.56f, 0.12f, 1f), topLighten: 0.25f);
+            // Primary buttons: flat taxi yellow with a slight enamel sheen
+            _ctaGradientSprite = CreateRoundedGradientSprite(256, 104, 13,
+                new Color(1.00f, 0.80f, 0.20f, 1f), new Color(1.00f, 0.74f, 0.12f, 1f), topLighten: 0.12f);
             _shineBandSprite = CreateHorizontalGradientSprite(64,
                 new Color(1f, 1f, 1f, 0f), new Color(1f, 1f, 1f, 1f), new Color(1f, 1f, 1f, 0f));
 
@@ -219,54 +221,6 @@ namespace OurWorld.UI
             return SmoothEdge(d) * insideMask;
         }
 
-        private static Sprite CreateRoundedRectSprite(int w, int h, int radius, bool outlineOnly, float outlineThickness)
-        {
-            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
-            {
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp
-            };
-
-            Color32[] pixels = new Color32[w * h];
-            float r = Mathf.Min(radius, Mathf.Min(w, h) * 0.5f - 1f);
-            float halfW = w * 0.5f;
-            float halfH = h * 0.5f;
-            float bx = halfW - r;
-            float by = halfH - r;
-
-            for (int y = 0; y < h; y++)
-            {
-                float py = Mathf.Abs(y + 0.5f - halfH) - by;
-                for (int x = 0; x < w; x++)
-                {
-                    float px = Mathf.Abs(x + 0.5f - halfW) - bx;
-                    float dist = Mathf.Sqrt(Mathf.Max(px, 0f) * Mathf.Max(px, 0f) + Mathf.Max(py, 0f) * Mathf.Max(py, 0f))
-                                 + Mathf.Min(Mathf.Max(px, py), 0f) - r;
-
-                    float alpha;
-                    if (outlineOnly)
-                    {
-                        float outer = Mathf.Clamp01(0.5f - dist);
-                        float inner = Mathf.Clamp01(0.5f - (dist + outlineThickness));
-                        alpha = Mathf.Clamp01(outer - inner);
-                    }
-                    else
-                    {
-                        alpha = Mathf.Clamp01(0.5f - dist);
-                    }
-
-                    byte a = (byte)Mathf.RoundToInt(alpha * 255f);
-                    pixels[y * w + x] = new Color32(255, 255, 255, a);
-                }
-            }
-
-            tex.SetPixels32(pixels);
-            tex.Apply(false, true);
-
-            int b = Mathf.Min(radius + 2, Mathf.Min(w, h) / 2 - 1);
-            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(b, b, b, b));
-        }
-
         private static Sprite CreateRoundedGradientSprite(int w, int h, int radius, Color left, Color right, float topLighten)
         {
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
@@ -364,23 +318,6 @@ namespace OurWorld.UI
             img.preserveAspect = true;
             img.raycastTarget = false;
             return img;
-        }
-
-        private void AddTopAccentStrip(Transform parent, Color accent)
-        {
-            GameObject strip = new GameObject("TopAccentStrip", typeof(RectTransform), typeof(UnityEngine.UI.Image));
-            strip.transform.SetParent(parent, false);
-            RectTransform rt = (RectTransform)strip.transform;
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(1f, 1f);
-            rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -1f);
-            rt.sizeDelta = new Vector2(-48f, 3f);
-            UnityEngine.UI.Image img = strip.GetComponent<UnityEngine.UI.Image>();
-            img.sprite = _pillSprite;
-            img.type = UnityEngine.UI.Image.Type.Sliced;
-            img.color = new Color(accent.r, accent.g, accent.b, 0.78f);
-            img.raycastTarget = false;
         }
 
         private GameObject CreateRoundedPanel(

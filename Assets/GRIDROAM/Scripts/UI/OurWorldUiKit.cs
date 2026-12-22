@@ -5,31 +5,32 @@ using UnityEngine.UI;
 namespace OurWorld.UI
 {
     /// <summary>
-    /// Shared flagship UI design kit (Istanbul Night Slate + Turquoise + Golden Amber)
-    /// providing cached anti-aliased 9-sliced rounded sprites, soft drop shadows, glass hairline borders,
-    /// top glow gradients, and crisp 64x64 SDF vector icons for all runtime overlays and panels.
+    /// Shared UI design kit in the look of the neighbourhood's street signs: enamel navy plates with an
+    /// inset cream keyline, taxi yellow for the main action, sea turquoise, roof-tile red and shop awnings.
+    /// Provides the palette, cached 9-sliced plate sprites, soft shadows and SDF icons for every runtime panel.
     /// </summary>
-    public static class OurWorldUiKit
+    public static partial class OurWorldUiKit
     {
         // --- Core Palette ---
-        public static readonly Color Scrim = new Color(0.025f, 0.042f, 0.075f, 0.86f);
-        public static readonly Color CardBg = new Color(0.062f, 0.088f, 0.138f, 0.98f);
-        public static readonly Color SurfaceBg = new Color(0.102f, 0.140f, 0.208f, 0.95f);
-        public static readonly Color SurfaceSoft = new Color(0.132f, 0.180f, 0.262f, 0.92f);
-        public static readonly Color SurfaceActive = new Color(0.088f, 0.305f, 0.295f, 0.98f);
-        public static readonly Color BorderSubtle = new Color(1f, 1f, 1f, 0.11f);
-        public static readonly Color Divider = new Color(1f, 1f, 1f, 0.08f);
+        public static readonly Color Scrim = new Color(0.020f, 0.065f, 0.110f, 0.80f);
+        public static readonly Color CardBg = new Color(0.055f, 0.165f, 0.267f, 0.98f);
+        public static readonly Color SurfaceBg = new Color(0.086f, 0.235f, 0.361f, 0.97f);
+        public static readonly Color SurfaceSoft = new Color(0.122f, 0.306f, 0.451f, 0.95f);
+        public static readonly Color SurfaceActive = new Color(0.075f, 0.400f, 0.420f, 0.98f);
+        public static readonly Color BorderSubtle = new Color(1f, 0.965f, 0.890f, 0.30f);
+        public static readonly Color Divider = new Color(1f, 0.965f, 0.890f, 0.16f);
 
-        public static readonly Color TextPrimary = new Color(0.96f, 0.975f, 0.995f, 1f);
-        public static readonly Color TextSecondary = new Color(0.75f, 0.82f, 0.89f, 1f);
-        public static readonly Color TextMuted = new Color(0.54f, 0.62f, 0.72f, 1f);
-        public static readonly Color InkDark = new Color(0.035f, 0.085f, 0.11f, 1f);
+        public static readonly Color TextPrimary = new Color(1f, 0.965f, 0.890f, 1f);
+        public static readonly Color TextSecondary = new Color(0.800f, 0.870f, 0.900f, 1f);
+        public static readonly Color TextMuted = new Color(0.620f, 0.720f, 0.780f, 1f);
+        public static readonly Color InkDark = new Color(0.035f, 0.110f, 0.180f, 1f);
 
-        public static readonly Color AccentTeal = new Color(0.14f, 0.78f, 0.70f, 1f);
-        public static readonly Color AccentGold = new Color(0.97f, 0.75f, 0.24f, 1f);
-        public static readonly Color AccentSky = new Color(0.24f, 0.69f, 0.98f, 1f);
-        public static readonly Color AccentCoral = new Color(0.96f, 0.44f, 0.34f, 1f);
-        public static readonly Color AccentRed = new Color(0.86f, 0.31f, 0.29f, 1f);
+        public static readonly Color AccentTeal = new Color(0.180f, 0.769f, 0.714f, 1f);
+        public static readonly Color AccentGold = new Color(1f, 0.780f, 0.173f, 1f);
+        public static readonly Color AccentSky = new Color(0.360f, 0.730f, 0.930f, 1f);
+        public static readonly Color AccentCoral = new Color(1f, 0.470f, 0.340f, 1f);
+        public static readonly Color AccentRed = new Color(0.880f, 0.290f, 0.220f, 1f);
+        public static readonly Color AccentGreen = new Color(0.390f, 0.780f, 0.500f, 1f);
 
         private static bool _initialized;
         private static Font _cachedFont;
@@ -196,12 +197,13 @@ namespace OurWorld.UI
             if (_initialized && CardSprite != null) return;
             _initialized = true;
 
-            CardSprite = CreateRoundedRectSprite(128, 128, 26, outlineOnly: false, outlineThickness: 0f);
-            CardOutlineSprite = CreateRoundedRectSprite(128, 128, 26, outlineOnly: true, outlineThickness: 2.0f);
-            SubCardSprite = CreateRoundedRectSprite(96, 96, 16, outlineOnly: false, outlineThickness: 0f);
-            SubCardOutlineSprite = CreateRoundedRectSprite(96, 96, 16, outlineOnly: true, outlineThickness: 1.6f);
-            PillSprite = CreateRoundedRectSprite(96, 48, 23, outlineOnly: false, outlineThickness: 0f);
-            PillOutlineSprite = CreateRoundedRectSprite(96, 48, 23, outlineOnly: true, outlineThickness: 1.8f);
+            // Plates: the outline sits inside the edge, like the cream line on an enamel street sign.
+            CardSprite = CreateRoundedRectSprite(128, 128, 20, outlineOnly: false, outlineThickness: 0f);
+            CardOutlineSprite = CreateRoundedRectSprite(128, 128, 20, outlineOnly: true, outlineThickness: 2.0f, inset: 5f);
+            SubCardSprite = CreateRoundedRectSprite(96, 96, 13, outlineOnly: false, outlineThickness: 0f);
+            SubCardOutlineSprite = CreateRoundedRectSprite(96, 96, 13, outlineOnly: true, outlineThickness: 1.6f, inset: 3.5f);
+            PillSprite = CreateRoundedRectSprite(96, 48, 12, outlineOnly: false, outlineThickness: 0f);
+            PillOutlineSprite = CreateRoundedRectSprite(96, 48, 12, outlineOnly: true, outlineThickness: 1.6f, inset: 3f);
             CircleSprite = CreateRoundedRectSprite(64, 64, 31, outlineOnly: false, outlineThickness: 0f);
             CircleOutlineSprite = CreateRoundedRectSprite(64, 64, 31, outlineOnly: true, outlineThickness: 2.0f);
             TopGlowSprite = CreateVerticalFadeSprite(96, topAlpha: 1f, bottomAlpha: 0f);
@@ -216,6 +218,7 @@ namespace OurWorld.UI
             IconSports = CreateVectorIconSprite(64, SampleTrophy);
             IconCommunity = CreateVectorIconSprite(64, SampleChatHeart);
             IconUpdate = CreateVectorIconSprite(64, SampleUpdateArrow);
+            BuildNeighborhoodSprites();
         }
 
         // =====================================================================
@@ -268,6 +271,7 @@ namespace OurWorld.UI
             return img;
         }
 
+        /// <summary>Tinted top of a card. Tall glows belong to full modals, which also get a shop awning in the same colour.</summary>
         public static Image AddSoftTopGlow(Transform cardTransform, Color accent, float heightPx = 180f, float alpha = 0.16f)
         {
             EnsureInitialized();
@@ -283,6 +287,7 @@ namespace OurWorld.UI
             img.sprite = TopGlowSprite;
             img.color = new Color(accent.r, accent.g, accent.b, alpha);
             img.raycastTarget = false;
+            if (heightPx >= ModalGlowHeight) AddAwning(cardTransform, accent);
             return img;
         }
 
@@ -474,7 +479,7 @@ namespace OurWorld.UI
         // PROCEDURAL ANTI-ALIASED SDF SPRITE GENERATORS
         // =====================================================================
 
-        private static Sprite CreateRoundedRectSprite(int w, int h, int radius, bool outlineOnly, float outlineThickness)
+        private static Sprite CreateRoundedRectSprite(int w, int h, int radius, bool outlineOnly, float outlineThickness, float inset = 0f)
         {
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
             {
@@ -496,7 +501,7 @@ namespace OurWorld.UI
                 {
                     float px = Mathf.Abs(x + 0.5f - halfW) - bx;
                     float dist = Mathf.Sqrt(Mathf.Max(px, 0f) * Mathf.Max(px, 0f) + Mathf.Max(py, 0f) * Mathf.Max(py, 0f))
-                                 + Mathf.Min(Mathf.Max(px, py), 0f) - r;
+                                 + Mathf.Min(Mathf.Max(px, py), 0f) - r + inset;
 
                     float alpha;
                     if (outlineOnly)

@@ -33,26 +33,25 @@ namespace OurWorld.UI
         public static MainMenuController Instance { get; private set; }
         public static bool IsMenuActive => Instance != null && (Instance.IsOpen || Instance.IsTransitioning);
 
-        // --- Design System Color Tokens (Istanbul Night Slate + Turquoise + Golden Amber) ---
-        private static readonly Color PanelDark = new Color(0.052f, 0.078f, 0.125f, 0.94f);
-        private static readonly Color PanelGlass = new Color(0.078f, 0.126f, 0.185f, 0.92f);
-        private static readonly Color CardSurface = new Color(0.102f, 0.146f, 0.224f, 0.92f);
-        private static readonly Color CardSelected = new Color(0.105f, 0.280f, 0.295f, 0.96f);
-        private static readonly Color BorderSubtle = new Color(1f, 1f, 1f, 0.14f);
-        private static readonly Color BorderActive = new Color(0.20f, 0.82f, 0.75f, 0.92f);
-        private static readonly Color AccentTeal = new Color(0.12f, 0.68f, 0.61f, 1f);
-        private static readonly Color AccentTealDark = new Color(0.09f, 0.50f, 0.46f, 1f);
-        private static readonly Color AccentGold = new Color(0.98f, 0.76f, 0.28f, 1f);
-        private static readonly Color AccentSky = new Color(0.32f, 0.72f, 0.98f, 1f);
-        private static readonly Color AccentMint = new Color(0.32f, 0.90f, 0.68f, 1f);
-        private static readonly Color BadgeFoundBg = new Color(0.07f, 0.25f, 0.19f, 0.96f);
-        private static readonly Color BadgeExploreBg = new Color(0.24f, 0.18f, 0.07f, 0.96f);
-        private static readonly Color DangerRed = new Color(0.84f, 0.29f, 0.27f, 1f);
-        private static readonly Color DangerSoft = new Color(0.38f, 0.13f, 0.14f, 0.94f);
-        private static readonly Color TextPrimary = new Color(0.96f, 0.97f, 0.99f, 1f);
-        private static readonly Color TextSecondary = new Color(0.77f, 0.83f, 0.91f, 1f);
-        private static readonly Color TextMuted = new Color(0.64f, 0.72f, 0.82f, 1f);
-        private static readonly Color SegInactive = new Color(0.13f, 0.18f, 0.26f, 0.95f);
+        // --- Design tokens: the shared street-sign palette, plus the few tints only the menu needs ---
+        private static readonly Color PanelDark = OurWorldUiKit.CardBg;
+        private static readonly Color PanelGlass = OurWorldUiKit.CardBg;
+        private static readonly Color CardSurface = OurWorldUiKit.SurfaceBg;
+        private static readonly Color CardSelected = OurWorldUiKit.SurfaceActive;
+        private static readonly Color BorderSubtle = OurWorldUiKit.BorderSubtle;
+        private static readonly Color BorderActive = OurWorldUiKit.AccentGold;
+        private static readonly Color AccentTeal = OurWorldUiKit.AccentTeal;
+        private static readonly Color AccentGold = OurWorldUiKit.AccentGold;
+        private static readonly Color AccentSky = OurWorldUiKit.AccentSky;
+        private static readonly Color AccentMint = OurWorldUiKit.AccentGreen;
+        private static readonly Color BadgeFoundBg = new Color(0.050f, 0.230f, 0.220f, 0.96f);
+        private static readonly Color BadgeExploreBg = new Color(0.035f, 0.110f, 0.180f, 0.96f);
+        private static readonly Color DangerRed = OurWorldUiKit.AccentRed;
+        private static readonly Color DangerSoft = new Color(0.460f, 0.150f, 0.140f, 0.96f);
+        private static readonly Color TextPrimary = OurWorldUiKit.TextPrimary;
+        private static readonly Color TextSecondary = OurWorldUiKit.TextSecondary;
+        private static readonly Color TextMuted = OurWorldUiKit.TextMuted;
+        private static readonly Color SegInactive = OurWorldUiKit.CardBg;
 
         private const string PrefMasterVolumeKey = "ow_master_volume";
         private const int DefaultTotalStoryMissions = 32;
@@ -136,8 +135,8 @@ namespace OurWorld.UI
             },
             new ScenicVista
             {
-                NameTr = "Çamtepe Vadisi · Çiftlik & Bostan",
-                NameEn = "Çamtepe Valley · Farm & Ranch",
+                NameTr = "Çamtepe Vadisi · Aydos Çiftliği",
+                NameEn = "Çamtepe Valley · Aydos Farm",
                 BasePos = new Vector3(132.0f, 6.2f, -14.0f),
                 LookAt = new Vector3(182.0f, 2.5f, 4.0f),
                 Fov = 56f,
@@ -219,8 +218,8 @@ namespace OurWorld.UI
                 LandmarkId = "lm_selman",
                 NameTr = "Selman Bakkal & Çarşı",
                 NameEn = "Selman Market & Shops",
-                TagTr = "Bakkal · ATM · Oto Tamir & Modifiye",
-                TagEn = "Market · ATM · Auto Repair & Tuning",
+                TagTr = "Bakkal · ATM · Çarşı",
+                TagEn = "Market · ATM · Shops",
                 SpawnPos = new Vector3(6.5f, 0.12f, 4.5f),
                 SpawnYaw = 0f,
                 PreviewCamPos = new Vector3(-3.0f, 3.6f, -3.2f),
@@ -253,10 +252,10 @@ namespace OurWorld.UI
             new DistrictOption
             {
                 LandmarkId = "lm_ciftlik",
-                NameTr = "Çamtepe Çiftliği & Bostan",
-                NameEn = "Çamtepe Farm & Ranch",
-                TagTr = "Tarım · Tavuk · İnek · Koyun",
-                TagEn = "Crops · Chickens · Cows · Sheep",
+                NameTr = "Aydos Çiftliği & Oto Servis",
+                NameEn = "Aydos Farm & Auto Service",
+                TagTr = "Tarla · Hayvan · Tamir & Modifiye",
+                TagEn = "Fields · Animals · Repair & Tuning",
                 SpawnPos = new Vector3(136.0f, 0.12f, 0.0f),
                 SpawnYaw = 90f,
                 PreviewCamPos = new Vector3(132.0f, 6.2f, -14.0f),
@@ -789,10 +788,6 @@ namespace OurWorld.UI
             if (_cameraRig != null) _cameraRig.ExternalCameraControl = false;
 
             // Additional segment label references for high-contrast active text states
-            DestroySpriteAndTex(_roundedCardSprite);
-            DestroySpriteAndTex(_roundedOutlineSprite);
-            DestroySpriteAndTex(_pillSprite);
-            DestroySpriteAndTex(_pillOutlineSprite);
             DestroySpriteAndTex(_leftVignetteSprite);
             DestroySpriteAndTex(_bottomVignetteSprite);
             DestroySpriteAndTex(_topVignetteSprite);
@@ -844,7 +839,7 @@ namespace OurWorld.UI
             if (_vistaFlashScrim != null && _vistaFlashAlpha > 0.002f)
             {
                 _vistaFlashAlpha = Mathf.Max(0f, _vistaFlashAlpha - dt * 3.8f);
-                _vistaFlashScrim.color = new Color(0.016f, 0.028f, 0.056f, _vistaFlashAlpha);
+                _vistaFlashScrim.color = new Color(0.020f, 0.075f, 0.130f, _vistaFlashAlpha);
                 if (_vistaFlashAlpha <= 0.002f) _vistaFlashScrim.gameObject.SetActive(false);
             }
 
@@ -946,11 +941,6 @@ namespace OurWorld.UI
             if (ShopMenuPanel.Instance != null && ShopMenuPanel.Instance.IsOpen)
             {
                 ShopMenuPanel.Instance.Close();
-                return;
-            }
-            if (AutoGaragePanelController.Instance != null && AutoGaragePanelController.Instance.IsOpen)
-            {
-                AutoGaragePanelController.Instance.Close();
                 return;
             }
             if (FarmPanelController.Instance != null && FarmPanelController.Instance.IsOpen)
@@ -1227,6 +1217,7 @@ namespace OurWorld.UI
             }
 
             ActiveDrawer = drawer;
+            SetDrawerAwning(drawer);
             ResetConfirmRowVisibility(confirming: false);
 
             if (drawer == MenuDrawer.Districts)

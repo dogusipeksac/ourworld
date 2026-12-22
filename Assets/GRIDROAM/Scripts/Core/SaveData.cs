@@ -202,7 +202,7 @@ namespace OurWorld.Core
         public int totalBreakIns;
         public int totalLootMoney;
 
-        // Phase 2 & 2b: No:73 Auto Repair Workshop & Detailed Car Modification / Dyno Simulation
+        // Look and stages of the active car (Automotive/VehicleGarage keeps them per car)
         public int carPaintIndex = -1;
         public int carPaintFinish;      // 0=Gloss, 1=Matte, 2=Metallic, 3=Chrome
         public int carRimIndex;

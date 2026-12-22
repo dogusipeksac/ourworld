@@ -154,7 +154,7 @@ namespace OurWorld.UI
             hlg.childForceExpandWidth = true;
             hlg.childForceExpandHeight = true;
 
-            Color softPillBg = new Color(0.055f, 0.082f, 0.130f, 0.72f);
+            Color softPillBg = new Color(0.054f, 0.155f, 0.243f, 0.72f);
 
             OurWorldUiKit.CreatePillButton("Btn_CarHorn", bar.transform, "Korna", 16,
                 softPillBg, OurWorldUiKit.AccentGold, OurWorldUiKit.BorderSubtle, out _hornLabel, () =>
@@ -215,7 +215,7 @@ namespace OurWorld.UI
             hlg.childForceExpandWidth = true;
             hlg.childForceExpandHeight = true;
 
-            Color calmTacticalBg = new Color(0.055f, 0.082f, 0.130f, 0.68f);
+            Color calmTacticalBg = new Color(0.054f, 0.155f, 0.243f, 0.68f);
 
             OurWorldUiKit.CreatePillButton("Btn_CrouchSlide", bar.transform, "Eğil", 15,
                 calmTacticalBg, OurWorldUiKit.AccentTeal, OurWorldUiKit.BorderSubtle, out _footCrouchLabel, () =>
@@ -239,7 +239,7 @@ namespace OurWorld.UI
         private void BuildPhotoModeControls(Transform hudRoot)
         {
             Transform safeArea = hudRoot.Find("SafeAreaRoot") ?? hudRoot;
-            Color toolbarPillBg = new Color(0.055f, 0.082f, 0.130f, 0.86f);
+            Color toolbarPillBg = new Color(0.054f, 0.155f, 0.243f, 0.86f);
 
             Button photoBtn = OurWorldUiKit.CreatePillButton("Btn_PhotoMode", safeArea, "Foto", 15,
                 toolbarPillBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _photoBtnLabel, EnterPhotoMode);
@@ -278,7 +278,7 @@ namespace OurWorld.UI
             RectTransform photoSafe = OurWorldUiKit.EnsureSafeAreaContainer(cGo.transform);
 
             Button exitBtn = OurWorldUiKit.CreatePillButton("Btn_ExitPhotoMode", photoSafe, "✕ Fotoğraf Modundan Çık", 22,
-                new Color(0.06f, 0.09f, 0.14f, 0.78f), OurWorldUiKit.AccentGold, OurWorldUiKit.BorderSubtle, out _photoExitLabel, () => ExitPhotoMode(true));
+                new Color(0.058f, 0.163f, 0.254f, 0.78f), OurWorldUiKit.AccentGold, OurWorldUiKit.BorderSubtle, out _photoExitLabel, () => ExitPhotoMode(true));
             RectTransform ert = (RectTransform)exitBtn.transform;
             ert.anchorMin = new Vector2(1f, 1f);
             ert.anchorMax = new Vector2(1f, 1f);

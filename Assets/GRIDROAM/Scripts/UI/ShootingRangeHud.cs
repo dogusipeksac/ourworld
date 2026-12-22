@@ -274,14 +274,14 @@ namespace OurWorld.UI
                     bool active = (int)_range.CurrentMode == i;
                     _modeBtnBgs[i].color = active
                         ? new Color(0.92f, 0.62f, 0.12f, 0.96f)
-                        : new Color(0.08f, 0.12f, 0.18f, 0.84f);
+                        : new Color(0.072f, 0.195f, 0.298f, 0.84f);
                 }
                 if (_weaponBtnBgs[i] != null)
                 {
                     bool active = (int)_range.CurrentWeapon == i;
                     _weaponBtnBgs[i].color = active
                         ? new Color(0.16f, 0.56f, 0.86f, 0.95f)
-                        : new Color(0.08f, 0.12f, 0.18f, 0.84f);
+                        : new Color(0.072f, 0.195f, 0.298f, 0.84f);
                 }
                 if (_weaponBtnLabels[i] != null)
                 {
@@ -334,7 +334,7 @@ namespace OurWorld.UI
                 {
                     _breathBtnBg.color = _range.IsHoldingBreath
                         ? new Color(0.18f, 0.72f, 0.44f, 0.96f)
-                        : new Color(0.10f, 0.24f, 0.36f, 0.90f);
+                        : new Color(0.122f, 0.306f, 0.451f, 0.90f);
                     _breathBtnLabel.text = _range.IsHoldingBreath ? "NEFES TUTULUYOR" : "NEFES TUT";
                 }
             }
@@ -440,11 +440,11 @@ namespace OurWorld.UI
             }
 
             // Live Rangefinder & Wind Telemetry Readout inside lower scope arc
-            GameObject telBg = MakeCenteredBox("ScopeTelemetryBg", _scopeRoot.transform, new Vector2(0f, -295f), new Vector2(540f, 66f), new Color(0.04f, 0.08f, 0.12f, 0.80f));
+            GameObject telBg = MakeCenteredBox("ScopeTelemetryBg", _scopeRoot.transform, new Vector2(0f, -295f), new Vector2(540f, 66f), new Color(0.051f, 0.147f, 0.232f, 0.80f));
             _scopeTelemetryText = MakeText("ScopeTelemetryText", telBg.transform, "ZOOM: 4.0x | MESAFE: 97.2m", 20, TextAnchor.MiddleCenter, new Color(0.45f, 0.96f, 0.82f));
 
             // Breath steadiness mini-bar below telemetry
-            GameObject bBarBg = MakeCenteredBox("ScopeBreathBg", _scopeRoot.transform, new Vector2(0f, -342f), new Vector2(280f, 10f), new Color(0.12f, 0.16f, 0.22f, 0.90f));
+            GameObject bBarBg = MakeCenteredBox("ScopeBreathBg", _scopeRoot.transform, new Vector2(0f, -342f), new Vector2(280f, 10f), new Color(0.086f, 0.227f, 0.342f, 0.90f));
             GameObject bFillGo = new GameObject("ScopeBreathFill");
             bFillGo.transform.SetParent(bBarBg.transform, false);
             RectTransform bfrt = bFillGo.AddComponent<RectTransform>();
@@ -516,7 +516,7 @@ namespace OurWorld.UI
             _targetCardRoot = MakePanel("ZoomedTargetCard", parent,
                 new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(22f, -380f), new Vector2(182f, -206f),
-                new Color(0.06f, 0.09f, 0.14f, 0.84f), raycast: false);
+                new Color(0.058f, 0.163f, 0.254f, 0.84f), raycast: false);
 
             Text title = MakeText("CardTitle", _targetCardRoot.transform, "HEDEF KARTI", 15, TextAnchor.UpperCenter, new Color(0.95f, 0.86f, 0.42f));
             title.GetComponent<RectTransform>().offsetMax = new Vector2(0f, -6f);
@@ -563,7 +563,7 @@ namespace OurWorld.UI
             GameObject strip = MakePanel("ModeStrip", parent,
                 new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(22f, -194f), new Vector2(534f, -124f),
-                new Color(0.05f, 0.08f, 0.13f, 0.72f), raycast: false);
+                new Color(0.054f, 0.155f, 0.243f, 0.72f), raycast: false);
 
             string[] modeNames = { "Hedef", "IPSC", "Trap", "100m" };
             for (int i = 0; i < 4; i++)
@@ -573,7 +573,7 @@ namespace OurWorld.UI
                 Button btn = MakeButton($"ModeBtn_{i}", strip.transform,
                     new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                     new Vector2(x0 + 42f, 0f), new Vector2(84f, 52f),
-                    modeNames[i], 19, new Color(0.08f, 0.12f, 0.18f, 0.88f), Color.white,
+                    modeNames[i], 19, new Color(0.072f, 0.195f, 0.298f, 0.88f), Color.white,
                     () => { if (_range != null) { _range.IsArmoryOpen = false; _armoryRoot?.SetActive(false); _range.SelectMode((ShootingModeId)idx); } });
                 _modeBtnBgs[i] = btn.GetComponent<Image>();
                 if (i == 0) _modeBtnLabels0 = btn.GetComponentInChildren<Text>();
@@ -601,7 +601,7 @@ namespace OurWorld.UI
             Button breathBtn = MakeButton("HoldBreathBtn", parent,
                 new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(326f, -242f), new Vector2(180f, 56f),
-                L("NEFES TUT", "HOLD BREATH"), 19, new Color(0.10f, 0.24f, 0.36f, 0.90f), Color.white,
+                L("NEFES TUT", "HOLD BREATH"), 19, new Color(0.122f, 0.306f, 0.451f, 0.90f), Color.white,
                 () => _range?.ToggleBreathHold());
             _breathBtnGo = breathBtn.gameObject;
             _breathBtnBg = breathBtn.GetComponent<Image>();
@@ -615,7 +615,7 @@ namespace OurWorld.UI
             GameObject bar = MakePanel("WeaponBar", parent,
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(-345f, 18f), new Vector2(345f, 128f),
-                new Color(0.05f, 0.08f, 0.13f, 0.84f), raycast: false);
+                new Color(0.054f, 0.155f, 0.243f, 0.84f), raycast: false);
 
             // Top row inside bar: Weapon title & big ammo count + Reload button
             _weaponSubText = MakeText("WeaponSubText", bar.transform, L("9mm Tabanca · Kişisel", "9mm Sport Pistol · Owned"), 18, TextAnchor.MiddleLeft, new Color(0.76f, 0.88f, 0.98f));
@@ -647,7 +647,7 @@ namespace OurWorld.UI
                 Button wb = MakeButton($"WeaponBtn_{i}", bar.transform,
                     new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                     new Vector2(cx, 31f), new Vector2(158f, 46f),
-                    $"{i + 1}", 18, new Color(0.08f, 0.12f, 0.18f, 0.88f), Color.white,
+                    $"{i + 1}", 18, new Color(0.072f, 0.195f, 0.298f, 0.88f), Color.white,
                     () => _range?.EquipWeapon((ShootingWeaponId)idx));
                 _weaponBtnBgs[i] = wb.GetComponent<Image>();
                 _weaponBtnLabels[i] = wb.GetComponentInChildren<Text>();
@@ -822,7 +822,7 @@ namespace OurWorld.UI
                         : (wOwned ? (isEn ? $"BUY ({u.Cost} ₺)" : $"AL ({u.Cost} ₺)") : (isEn ? "LOCKED" : "SİLAH KİLİTLİ"));
                     Color btnCol = uOwned
                         ? new Color(0.18f, 0.62f, 0.36f, 0.92f)
-                        : (wOwned ? new Color(0.18f, 0.50f, 0.84f, 0.95f) : new Color(0.28f, 0.30f, 0.34f, 0.85f));
+                        : (wOwned ? new Color(0.18f, 0.50f, 0.84f, 0.95f) : new Color(0.122f, 0.306f, 0.451f, 0.85f));
 
                     ShootingUpgradeId capU = u.Id;
                     AddArmoryRow(title, isEn ? u.EffectEn : u.EffectTr, btnLabel, btnCol, () =>
@@ -855,7 +855,7 @@ namespace OurWorld.UI
             LayoutElement le = row.AddComponent<LayoutElement>();
             le.preferredHeight = 64f;
             Image bg = row.AddComponent<Image>();
-            bg.color = new Color(0.12f, 0.16f, 0.24f, 0.92f);
+            bg.color = new Color(0.094f, 0.243f, 0.364f, 0.92f);
 
             Text t1 = MakeText("RowTitle", row.transform, title, 20, TextAnchor.UpperLeft, Color.white);
             RectTransform rt1 = t1.GetComponent<RectTransform>();

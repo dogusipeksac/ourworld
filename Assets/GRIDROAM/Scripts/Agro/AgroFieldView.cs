@@ -20,8 +20,8 @@ namespace OurWorld.Agro
             var go = new GameObject("Field_" + def.id); go.transform.SetParent(parent, false); go.transform.position = new Vector3(def.x, def.kind == "greenhouse" ? .02f : -.03f, def.z); var v = go.AddComponent<AgroFieldView>(); v.Def = def; v.Build(); return v;
         }
 
-        public Vector3 CellCentre(int i) { int s = AgroCatalog.Config.cellSize; return transform.position + new Vector3((i % Def.w - Def.w * .5f + .5f) * s, 0f, (i / Def.w - Def.l * .5f + .5f) * s); }
-        public int CellAt(Vector3 p) { int s = AgroCatalog.Config.cellSize; Vector3 d = p - transform.position; int x = Mathf.FloorToInt(d.x / s + Def.w * .5f), z = Mathf.FloorToInt(d.z / s + Def.l * .5f); return x < 0 || z < 0 || x >= Def.w || z >= Def.l ? -1 : z * Def.w + x; }
+        public Vector3 CellCentre(int i) { float s = AgroCatalog.Config.cellSize; return transform.position + new Vector3((i % Def.w - Def.w * .5f + .5f) * s, 0f, (i / Def.w - Def.l * .5f + .5f) * s); }
+        public int CellAt(Vector3 p) { float s = AgroCatalog.Config.cellSize; Vector3 d = p - transform.position; int x = Mathf.FloorToInt(d.x / s + Def.w * .5f), z = Mathf.FloorToInt(d.z / s + Def.l * .5f); return x < 0 || z < 0 || x >= Def.w || z >= Def.l ? -1 : z * Def.w + x; }
         public Vector2 Size => new Vector2(Def.w, Def.l) * AgroCatalog.Config.cellSize;
 
         private void Build()
@@ -35,7 +35,7 @@ namespace OurWorld.Agro
             Material wood = SimKit.Mat(new Color(.36f, .25f, .16f), .15f), board = SimKit.Mat(new Color(.86f, .8f, .66f), .15f);
             foreach (float x in new[] { -1f, 1f }) foreach (float z in new[] { -1f, 1f }) SimKit.Cyl("FieldPost", transform, new Vector3(x * (half.x + .5f), .45f, z * (half.y + .5f)), .05f, .95f, wood, true);
             // The sign faces the track between the fields.
-            float side = Def.z < 249f ? 1f : -1f; Transform s = SimKit.Group("FieldSign", transform, new Vector3(-half.x + 2.5f, 0f, side * (half.y + .9f)), side > 0f ? 180f : 0f); SimKit.Cyl("Pole", s, new Vector3(0f, .7f, 0f), .05f, 1.4f, wood, true); SimKit.Box("Board", s, new Vector3(0f, 1.5f, 0f), new Vector3(1.9f, .85f, .06f), board); _sign = SimKit.Sign("", s, new Vector3(0f, 1.5f, -.045f), 0f, .042f, new Color(.2f, .14f, .08f));
+            float side = Def.z < 3f ? 1f : -1f, along = Def.z > 35f && Def.x < AgroYard.FieldLane ? half.x - 2.5f : 2.5f - half.x; Transform s = SimKit.Group("FieldSign", transform, new Vector3(along, 0f, side * (half.y + .9f)), side > 0f ? 180f : 0f); SimKit.Cyl("Pole", s, new Vector3(0f, .7f, 0f), .05f, 1.4f, wood, true); SimKit.Box("Board", s, new Vector3(0f, 1.5f, 0f), new Vector3(1.9f, .85f, .06f), board); _sign = SimKit.Sign("", s, new Vector3(0f, 1.5f, -.045f), 0f, .042f, new Color(.2f, .14f, .08f));
             SimKit.Prompt("agro_field_" + Def.id, s, Vector3.zero, 2.6f, Def.nameTr, Def.nameEn);
         }
 
@@ -57,18 +57,18 @@ namespace OurWorld.Agro
 
         private void Refresh(AgroField f)
         {
-            CropDef c = AgroCatalog.Crop(f.crop); _plantCount = _weedCount = _swathCount = 0; _look = c != null ? c.look : "grain"; bool tree = _look == "tree"; float mean = AgroSim.Growth(f);
+            CropDef c = AgroCatalog.Crop(f.crop); _plantCount = _weedCount = _swathCount = 0; _look = c != null ? c.look : "grain"; bool tree = _look == "tree"; float cell = AgroCatalog.Config.cellSize, k = cell * .5f /* meshes are modelled for 2 m cells */, mean = AgroSim.Growth(f);
             for (int i = 0; i < f.Soil.Length; i++)
             {
                 bool planted = f.Soil[i] == AgroSim.Planted && c != null; float g = f.Grow[i] / 250f; _px[i] = new Color32((byte)Mathf.RoundToInt(f.Soil[i] * 63.75f), f.Moist[i], f.Weed[i], (byte)(planted ? 200f * Mathf.Clamp01(g * 1.4f) : 0f));
                 Vector3 at = CellCentre(i); Quaternion q = Quaternion.Euler(0f, (i * 7 % 4) * 90f, 0f);
-                if (f.Soil[i] == AgroSim.Swath) _swath[_swathCount++] = Matrix4x4.TRS(at, Quaternion.Euler(0f, i * 53 % 14 - 7, 0f), Vector3.one);
+                if (f.Soil[i] == AgroSim.Swath) _swath[_swathCount++] = Matrix4x4.TRS(at, Quaternion.Euler(0f, i * 53 % 14 - 7, 0f), new Vector3(k, 1f, k));
                 else if (planted && g > .045f && (!tree || i % Def.w % 2 == 0 && i / Def.w % 2 == 0))
                 {
                     // Seedlings are thin, then height follows growth; the last quarter only ripens.
-                    float h = Mathf.Clamp01(g / .78f); h = Mathf.Lerp(.05f, 1f, h * h * (3f - 2f * h) * .6f + h * .4f) * (.92f + (i * 31 % 17) * .01f) * Mathf.Lerp(.7f, 1f, f.health); if (tree) h = Mathf.Lerp(.35f, 1f, Mathf.Clamp01(g / .5f)); float w = tree ? h : Mathf.Lerp(.45f, 1f, Mathf.Clamp01(g * 1.8f)); _plant[_plantCount++] = Matrix4x4.TRS(at + (tree ? new Vector3(1f, 0f, 1f) : Vector3.zero), q, new Vector3(w, h, w));
+                    float h = Mathf.Clamp01(g / .78f); h = Mathf.Lerp(.05f, 1f, h * h * (3f - 2f * h) * .6f + h * .4f) * (.92f + (i * 31 % 17) * .01f) * Mathf.Lerp(.7f, 1f, f.health); if (tree) h = Mathf.Lerp(.35f, 1f, Mathf.Clamp01(g / .5f)); float w = tree ? h : Mathf.Lerp(.45f, 1f, Mathf.Clamp01(g * 1.8f)); _plant[_plantCount++] = Matrix4x4.TRS(at + (tree ? new Vector3(k, 0f, k) : Vector3.zero), q, tree ? Vector3.one * (h * .8f) : new Vector3(w * k, h, w * k));
                 }
-                if (f.Weed[i] > 70) { float s = f.Weed[i] / 255f; _weed[_weedCount++] = Matrix4x4.TRS(at + new Vector3((i * 13 % 7 - 3) * .1f, 0f, (i * 29 % 7 - 3) * .1f), q, new Vector3(.8f, .35f + s * .9f, .8f)); }
+                if (f.Weed[i] > 70) { float s = f.Weed[i] / 255f; _weed[_weedCount++] = Matrix4x4.TRS(at + new Vector3((i * 13 % 7 - 3) * .1f, 0f, (i * 29 % 7 - 3) * .1f), q, new Vector3(.8f * k, .35f + s * .9f, .8f * k)); }
             }
             _cells.SetPixels32(_px); _cells.Apply(false);
             if (c != null) { float sick = 1f - f.health; Color leaf = Color.Lerp(new Color(c.leaf[0], c.leaf[1], c.leaf[2]), new Color(.55f, .48f, .2f), sick * .7f); _plants.SetColor("_Leaf", leaf); _plants.SetColor("_Ripe", new Color(c.ripe[0], c.ripe[1], c.ripe[2])); _plants.SetColor("_Fruit", c.fruit.Length == 3 ? new Color(c.fruit[0], c.fruit[1], c.fruit[2]) : leaf); _plants.SetFloat("_Ripen", mean); _plants.SetFloat("_Bark", tree ? 1f : 0f); }
@@ -87,7 +87,7 @@ namespace OurWorld.Agro
             _irrigation = f.irrigation; if (_pipes != null) Destroy(_pipes.gameObject); _sprays.Clear(); _heads.Clear(); _pipes = null; if (f.irrigation == 0) return;
             _pipes = SimKit.Group("Irrigation", transform); Vector2 half = Size * .5f; Material pipe = SimKit.Mat(new Color(.12f, .13f, .14f), .4f), metal = SimKit.Mat(new Color(.6f, .63f, .66f), .6f, .7f), green = SimKit.Mat(new Color(.12f, .4f, .2f), .5f);
             if (f.irrigation == 1) { SimKit.Cyl("Reel", _pipes, new Vector3(-half.x - .9f, .6f, 0f), .5f, .35f, green, false, Quaternion.Euler(0f, 0f, 90f)); SimKit.Box("ReelStand", _pipes, new Vector3(-half.x - .9f, .3f, 0f), new Vector3(.5f, .6f, .1f), metal); SimKit.Cyl("Hose", _pipes, new Vector3(-half.x * .5f, .05f, 0f), .035f, half.x, green, false, Quaternion.Euler(0f, 0f, 90f)); Head(new Vector3(0f, .5f, 0f), metal, half.x * .85f); return; }
-            if (f.irrigation == 3) { for (int x = 0; x < Def.w; x += 2) SimKit.Cyl("DripLine", _pipes, new Vector3((x - Def.w * .5f + .5f) * 2f, .035f, 0f), .018f, Size.y, pipe, false, Quaternion.Euler(90f, 0f, 0f)); SimKit.Cyl("Main", _pipes, new Vector3(0f, .05f, -half.y), .04f, Size.x, pipe, false, Quaternion.Euler(0f, 0f, 90f)); return; }
+            if (f.irrigation == 3) { for (int x = 0; x < Def.w; x += 2) SimKit.Cyl("DripLine", _pipes, new Vector3((x - Def.w * .5f + .5f) * AgroCatalog.Config.cellSize, .035f, 0f), .018f, Size.y, pipe, false, Quaternion.Euler(90f, 0f, 0f)); SimKit.Cyl("Main", _pipes, new Vector3(0f, .05f, -half.y), .04f, Size.x, pipe, false, Quaternion.Euler(0f, 0f, 90f)); return; }
             bool small = Def.kind == "greenhouse"; int nx = small ? 2 : 3, nz = 2; for (int i = 0; i < nx * nz; i++) { var at = new Vector3(((i % nx + .5f) / nx - .5f) * Size.x, small ? .9f : 1.5f, ((i / nx + .5f) / nz - .5f) * Size.y); SimKit.Cyl("Riser", _pipes, new Vector3(at.x, at.y * .5f, at.z), .03f, at.y, metal, !small); Head(at, metal, small ? 2.6f : 6.4f); }
             if (f.irrigation == 4) { Transform box = SimKit.Group("Controller", _pipes, new Vector3(half.x + .7f, 0f, half.y - 1f)); SimKit.Cyl("Post", box, new Vector3(0f, .6f, 0f), .04f, 1.2f, metal, true); SimKit.Box("Case", box, new Vector3(0f, 1.25f, 0f), new Vector3(.4f, .5f, .18f), green); SimKit.Box("Solar", box, new Vector3(0f, 1.62f, 0f), new Vector3(.6f, .03f, .4f), SimKit.Mat(new Color(.05f, .08f, .2f), .9f, .3f), false, Quaternion.Euler(28f, 0f, 0f)); }
         }

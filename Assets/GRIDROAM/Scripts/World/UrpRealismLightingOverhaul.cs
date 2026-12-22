@@ -491,12 +491,6 @@ namespace OurWorld.World
             {
                 ApplyClearcoatToVehicleHierarchy(dealer.gameObject);
             }
-
-            AutoGarageWorkshopManager garage = FindAnyObjectByType<AutoGarageWorkshopManager>();
-            if (garage != null && _upgradedVehicleRoots.Add(garage.gameObject))
-            {
-                ApplyClearcoatToVehicleHierarchy(garage.gameObject);
-            }
         }
 
         // =====================================================================

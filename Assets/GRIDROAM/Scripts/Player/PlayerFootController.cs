@@ -825,7 +825,7 @@ namespace OurWorld.Player
                 }
 
                 // Ignore colliders belonging to farm/street animals here (handled by dedicated living-creature chain)
-                if (col.GetComponentInParent<FarmAnimalController>() != null ||
+                if (col.GetComponentInParent<OurWorld.Agro.AgroAnimalActor>() != null ||
                     col.GetComponentInParent<StreetCatController>() != null)
                 {
                     continue;
@@ -923,11 +923,6 @@ namespace OurWorld.Player
             if (!hitLiving)
             {
                 hitLiving = StreetCatController.TryReceivePlayerPunch(
-                    strikeCenter, radius, transform.position, transform.forward, step);
-            }
-            if (!hitLiving)
-            {
-                hitLiving = FarmAnimalController.TryReceivePlayerPunch(
                     strikeCenter, radius, transform.position, transform.forward, step);
             }
             if (!hitLiving && WorldExpansionAndFarmBuilder.Instance != null)

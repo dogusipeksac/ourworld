@@ -201,7 +201,7 @@ namespace OurWorld.UI
                     bgCircle = playerArrowRect.gameObject.AddComponent<Image>();
                 }
                 if (OurWorldUiKit.CircleSprite != null) bgCircle.sprite = OurWorldUiKit.CircleSprite;
-                bgCircle.color = new Color(0.05f, 0.09f, 0.14f, 0.90f);
+                bgCircle.color = new Color(0.058f, 0.163f, 0.254f, 0.90f);
                 bgCircle.raycastTarget = false;
                 playerArrowRect.sizeDelta = new Vector2(29f, 29f);
                 Text glyph = playerArrowRect.GetComponentInChildren<Text>(true);
@@ -223,7 +223,7 @@ namespace OurWorld.UI
             _northBadge.sizeDelta = new Vector2(22f, 22f);
             Image nImg = northGo.GetComponent<Image>();
             if (OurWorldUiKit.CircleSprite != null) nImg.sprite = OurWorldUiKit.CircleSprite;
-            nImg.color = new Color(0.06f, 0.09f, 0.14f, 0.96f);
+            nImg.color = new Color(0.058f, 0.163f, 0.254f, 0.96f);
             nImg.raycastTarget = false;
             OurWorldUiKit.AddHairlineBorder(northGo.transform, OurWorldUiKit.CircleOutlineSprite,
                 new Color(0.95f, 0.76f, 0.30f, 0.85f));
@@ -240,7 +240,7 @@ namespace OurWorld.UI
             sprt.anchoredPosition = new Vector2(0f, 4f);
             sprt.sizeDelta = new Vector2(158f, 28f);
             Image spImg = _streetPillRoot.GetComponent<Image>();
-            OurWorldUiKit.ApplyRounded(spImg, OurWorldUiKit.PillSprite, new Color(0.05f, 0.08f, 0.13f, 0.92f));
+            OurWorldUiKit.ApplyRounded(spImg, OurWorldUiKit.PillSprite, new Color(0.054f, 0.155f, 0.243f, 0.92f));
             spImg.raycastTarget = false;
             OurWorldUiKit.AddHairlineBorder(_streetPillRoot.transform, OurWorldUiKit.PillOutlineSprite,
                 new Color(0.31f, 0.78f, 0.74f, 0.48f));

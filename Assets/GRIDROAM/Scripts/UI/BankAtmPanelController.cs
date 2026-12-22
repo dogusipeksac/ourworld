@@ -47,7 +47,7 @@ namespace OurWorld.UI
         private AtmTerminalInteractable _activeAtm;
         private PlayerModeController _activeMode;
 
-        private static readonly Color CardBg = new Color(0.102f, 0.148f, 0.228f, 0.95f);
+        private static readonly Color CardBg = new Color(0.089f, 0.233f, 0.350f, 0.95f);
         private static readonly Color AccentTeal = new Color(0.14f, 0.74f, 0.66f, 1f);
         private static readonly Color AccentGold = new Color(0.98f, 0.78f, 0.28f, 1f);
         private static readonly Color AccentBlue = new Color(0.20f, 0.50f, 0.88f, 1f);
@@ -153,7 +153,7 @@ namespace OurWorld.UI
             Button closeBtn = OurWorldUiKit.CreateCircularIconButton(
                 "BtnClose", card.transform, OurWorldUiKit.IconClose,
                 diameter: 46f, iconSize: 18f,
-                bgColor: new Color(0.14f, 0.19f, 0.27f, 0.94f),
+                bgColor: new Color(0.104f, 0.266f, 0.396f, 0.94f),
                 iconColor: OurWorldUiKit.TextSecondary,
                 borderColor: OurWorldUiKit.BorderSubtle,
                 onClick: Close);

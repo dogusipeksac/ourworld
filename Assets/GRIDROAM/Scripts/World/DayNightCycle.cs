@@ -512,6 +512,8 @@ namespace OurWorld.World
                 NightFactor = 0f;
             }
 
+            WorldKit.SetNight(NightFactor);
+
             float lightningFlash = NeighborhoodWeatherSystem.Instance != null ? NeighborhoodWeatherSystem.Instance.LightningFlash01 : 0f;
             bool isUnderwater = PlayerModeController.Instance != null &&
                                 PlayerModeController.Instance.CurrentMode == ControlMode.OnFoot &&

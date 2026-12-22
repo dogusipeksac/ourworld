@@ -337,19 +337,14 @@ namespace OurWorld.World
                 stopRoot.transform.rotation = Quaternion.Euler(0f, s.ShelterYaw, 0f);
 
                 // Modern Istanbul Glass Rain Shelter (solid walls, bench & totem so player/cars never clip through!)
+                WorldKit.Place("Prop_BusShelter", stopRoot.transform, new Vector3(0f, 0.1f, 0f), Quaternion.identity, new Vector3(0.86f, 1f, 0.9f));
+                WorldKit.Place("Prop_StopTotem", stopRoot.transform, new Vector3(2.55f, 0f, 0.25f));
                 AddPart(stopRoot.transform, "BasePad", PrimitiveType.Cube, new Vector3(0f, 0.05f, 0f), new Vector3(4.4f, 0.10f, 1.75f), darkSteel, removeCollider: false);
-                AddPart(stopRoot.transform, "PostL", PrimitiveType.Cube, new Vector3(-1.9f, 1.25f, -0.55f), new Vector3(0.12f, 2.4f, 0.12f), darkSteel, removeCollider: false);
-                AddPart(stopRoot.transform, "PostR", PrimitiveType.Cube, new Vector3( 1.9f, 1.25f, -0.55f), new Vector3(0.12f, 2.4f, 0.12f), darkSteel, removeCollider: false);
-                AddPart(stopRoot.transform, "Roof", PrimitiveType.Cube, new Vector3(0f, 2.48f, -0.05f), new Vector3(4.3f, 0.14f, 1.85f), darkSteel);
-                AddPart(stopRoot.transform, "RoofAccentStripe", PrimitiveType.Cube, new Vector3(0f, 2.52f, 0.82f), new Vector3(4.25f, 0.12f, 0.10f), iettYellow);
-                AddPart(stopRoot.transform, "BackGlass", PrimitiveType.Cube, new Vector3(0f, 1.32f, -0.60f), new Vector3(3.65f, 1.95f, 0.06f), glass, removeCollider: false);
-                AddPart(stopRoot.transform, "BenchSeat", PrimitiveType.Cube, new Vector3(0f, 0.52f, -0.25f), new Vector3(2.8f, 0.10f, 0.45f), wood, removeCollider: false);
-
-                // Iconic Istanbul Blue-White "D" Totem Pole
-                AddPart(stopRoot.transform, "TotemPole", PrimitiveType.Cylinder, new Vector3(2.55f, 1.45f, 0.25f), new Vector3(0.11f, 1.45f, 0.11f), darkSteel, removeCollider: false);
-                AddPart(stopRoot.transform, "TotemSignBlue", PrimitiveType.Cube, new Vector3(2.55f, 2.65f, 0.25f), new Vector3(0.75f, 0.88f, 0.14f), iettBlue);
-                AddPart(stopRoot.transform, "TotemSignWhite", PrimitiveType.Cube, new Vector3(2.55f, 2.75f, 0.25f), new Vector3(0.45f, 0.45f, 0.16f), whiteMat);
-                AddPart(stopRoot.transform, "TotemRouteYellow", PrimitiveType.Cube, new Vector3(2.55f, 2.08f, 0.25f), new Vector3(0.70f, 0.28f, 0.15f), iettYellow);
+                WorldKit.Solid("PostL", stopRoot.transform, new Vector3(-1.9f, 1.25f, -0.55f), new Vector3(0.12f, 2.4f, 0.12f));
+                WorldKit.Solid("PostR", stopRoot.transform, new Vector3( 1.9f, 1.25f, -0.55f), new Vector3(0.12f, 2.4f, 0.12f));
+                WorldKit.Solid("BackGlass", stopRoot.transform, new Vector3(0f, 1.32f, -0.60f), new Vector3(3.65f, 1.95f, 0.06f));
+                WorldKit.Solid("BenchSeat", stopRoot.transform, new Vector3(0f, 0.52f, -0.25f), new Vector3(2.8f, 0.10f, 0.45f));
+                WorldKit.Solid("TotemPole", stopRoot.transform, new Vector3(2.55f, 1.45f, 0.25f), new Vector3(0.14f, 2.9f, 0.14f));
 
                 // Interactable trigger at every İETT stop
                 SphereCollider trigCol = stopRoot.AddComponent<SphereCollider>();
@@ -372,151 +367,31 @@ namespace OurWorld.World
             _busRoot = bus.transform;
 
             // Modern Istanbul İETT Materials (glossy automotive yellow, brushed gunmetal, real semi-transparent glass!)
-            Texture2D brushedNrm = Resources.Load<Texture2D>("OurWorldTheme/Textures/metal_brushed_normal");
-            Material iettYellow   = MakeMat(new Color(0.97f, 0.74f, 0.05f), 0.88f, 0.24f);
-            Material iettYellowDk = MakeMat(new Color(0.84f, 0.62f, 0.04f), 0.76f, 0.20f);
             Material iettTurq     = MakeMat(new Color(0.06f, 0.62f, 0.72f), 0.84f, 0.22f);
-            Material seatBlue     = MakeMat(new Color(0.11f, 0.34f, 0.58f), 0.25f, 0.02f);
-            Material poleYellow   = MakeMat(new Color(0.98f, 0.80f, 0.08f), 0.72f, 0.45f);
-            Material charcoal     = MakeMat(new Color(0.10f, 0.12f, 0.15f), 0.52f, 0.38f);
-            Material floorMat     = MakeMat(new Color(0.16f, 0.18f, 0.21f), 0.18f, 0.04f);
-            Material roofWhite    = MakeMat(new Color(0.92f, 0.94f, 0.96f), 0.58f, 0.12f);
-            Material chromeMat    = MakeMat(new Color(0.84f, 0.87f, 0.90f), 0.92f, 0.92f);
-            if (brushedNrm != null && charcoal.HasProperty("_BumpMap"))
-            {
-                charcoal.SetTexture("_BumpMap", brushedNrm);
-                charcoal.EnableKeyword("_NORMALMAP");
-            }
 
             Material sideGlass    = MakeGlassMat(new Color(0.08f, 0.18f, 0.24f, 0.40f), 0.95f);
             Material frontGlass   = MakeGlassMat(new Color(0.10f, 0.20f, 0.28f, 0.24f), 0.96f);
             Material doorGlass    = MakeGlassMat(new Color(0.12f, 0.24f, 0.32f, 0.44f), 0.94f);
             Material ledAmber     = MakeMat(new Color(1.0f, 0.68f, 0.08f), 0.30f, 0f, new Color(1.0f, 0.60f, 0.05f) * 2.5f);
-            Material drlWhite     = MakeMat(new Color(0.95f, 0.98f, 1.0f), 0.90f, 0f, new Color(0.95f, 0.98f, 1.0f) * 2.2f);
-            Material headlightMat = MakeMat(new Color(1.0f, 0.97f, 0.88f), 0.90f, 0f, new Color(1.0f, 0.94f, 0.80f) * 2.6f);
-            Material dashGlow     = MakeMat(new Color(0.16f, 0.84f, 0.78f), 0.40f, 0f, new Color(0.14f, 0.76f, 0.72f) * 1.4f);
-            Material cabinWarm    = MakeMat(new Color(1.0f, 0.94f, 0.80f), 0.40f, 0f, new Color(1.0f, 0.90f, 0.72f) * 1.1f);
-            Material plateWhite   = MakeMat(new Color(0.96f, 0.97f, 0.99f), 0.42f, 0.05f);
-            Material plateBlue    = MakeMat(new Color(0.08f, 0.24f, 0.68f), 0.42f, 0.05f);
             _brakeLightMat        = MakeMat(new Color(0.90f, 0.10f, 0.12f), 0.76f, 0f, new Color(0.96f, 0.10f, 0.10f) * 1.4f);
-            Material tireMat      = MakeMat(new Color(0.08f, 0.09f, 0.10f), 0.20f, 0.02f);
-            Material rimMat       = MakeMat(new Color(0.80f, 0.84f, 0.88f), 0.88f, 0.88f);
 
-            // 1. LOW-FLOOR CHASSIS, LOWER SKIRTS & SMOOTH ROUNDED CORNER FILLETS
-            AddPart(_busRoot, "ChassisFloor", PrimitiveType.Cube, new Vector3(0f, 0.56f, 0f), new Vector3(2.44f, 0.26f, 10.05f), floorMat);
-            // Left & Right lower yellow body panels (hollow cabin interior so you see inside!)
-            AddPart(_busRoot, "LowerSideL", PrimitiveType.Cube, new Vector3(-1.24f, 1.08f, -0.06f), new Vector3(0.12f, 0.92f, 9.92f), iettYellow);
-            AddPart(_busRoot, "LowerSideR_Rear", PrimitiveType.Cube, new Vector3(1.24f, 1.08f, -2.95f), new Vector3(0.12f, 0.92f, 4.10f), iettYellow);
-            AddPart(_busRoot, "LowerSideR_Mid", PrimitiveType.Cube, new Vector3(1.24f, 1.08f, 1.68f), new Vector3(0.12f, 0.92f, 2.75f), iettYellow);
-            AddPart(_busRoot, "LowerSideR_Front", PrimitiveType.Cube, new Vector3(1.24f, 1.08f, 4.58f), new Vector3(0.12f, 0.92f, 0.70f), iettYellow);
-            AddPart(_busRoot, "RearEngineWall", PrimitiveType.Cube, new Vector3(0f, 1.48f, -5.02f), new Vector3(2.44f, 1.78f, 0.18f), iettYellow);
-            // Rear engine cooling louvers
-            for (int lv = 0; lv < 4; lv++)
-            {
-                AddPart(_busRoot, $"RearLouver_{lv}", PrimitiveType.Cube, new Vector3(0f, 0.92f + lv * 0.14f, -5.12f), new Vector3(1.62f, 0.045f, 0.04f), charcoal);
-            }
-
-            // Rounded vertical corner fillets (eliminates boxy sharp corners!)
-            Vector3[] cornerFillets =
-            {
-                new(-1.22f, 1.82f,  4.92f), new( 1.22f, 1.82f,  4.92f),
-                new(-1.22f, 1.82f, -4.98f), new( 1.22f, 1.82f, -4.98f)
-            };
-            for (int c = 0; c < cornerFillets.Length; c++)
-            {
-                AddPart(_busRoot, $"CornerFillet_{c}", PrimitiveType.Cylinder, cornerFillets[c], new Vector3(0.22f, 1.18f, 0.22f), c < 2 ? charcoal : iettYellow);
-            }
-
-            // Side Skirt Rub Rails, Istanbul Turquoise Belt & Amber Side Marker LEDs
-            AddPart(_busRoot, "SideRubRailL", PrimitiveType.Cube, new Vector3(-1.31f, 0.72f, -0.04f), new Vector3(0.04f, 0.10f, 9.85f), charcoal);
-            AddPart(_busRoot, "SideRubRailR", PrimitiveType.Cube, new Vector3( 1.31f, 0.72f, -2.95f), new Vector3(0.04f, 0.10f, 4.05f), charcoal);
-            AddPart(_busRoot, "TurqBeltL", PrimitiveType.Cube, new Vector3(-1.30f, 1.54f, -0.04f), new Vector3(0.05f, 0.13f, 9.92f), iettTurq);
-            AddPart(_busRoot, "TurqBeltR_Rear", PrimitiveType.Cube, new Vector3(1.30f, 1.54f, -2.95f), new Vector3(0.05f, 0.13f, 4.10f), iettTurq);
-            AddPart(_busRoot, "TurqBeltR_Mid", PrimitiveType.Cube, new Vector3(1.30f, 1.54f, 1.68f), new Vector3(0.05f, 0.13f, 2.75f), iettTurq);
-            for (float mz = -3.8f; mz <= 3.8f; mz += 2.5f)
-            {
-                AddPart(_busRoot, "SideMarkerL", PrimitiveType.Cube, new Vector3(-1.31f, 0.62f, mz), new Vector3(0.03f, 0.05f, 0.14f), ledAmber);
-                AddPart(_busRoot, "SideMarkerR", PrimitiveType.Cube, new Vector3( 1.31f, 0.62f, mz), new Vector3(0.03f, 0.05f, 0.14f), ledAmber);
-            }
+            WorldKit.Place("Bus_Body", _busRoot, Vector3.zero); // hollow body with seats, poles, dashboard, lamps and roof units
 
             // 2. AERODYNAMIC RAKED FRONT MASK, PANORAMIC GLASS & WIPERS
-            AddPart(_busRoot, "FrontNoseMask", PrimitiveType.Cube, new Vector3(0f, 1.06f, 4.98f), new Vector3(2.48f, 0.86f, 0.34f), iettYellow, true, new Vector3(-8f, 0f, 0f));
-            AddPart(_busRoot, "FrontBumper", PrimitiveType.Cube, new Vector3(0f, 0.56f, 5.14f), new Vector3(2.54f, 0.30f, 0.24f), charcoal);
-            AddPart(_busRoot, "FrontGrilleRecess", PrimitiveType.Cube, new Vector3(0f, 0.98f, 5.16f), new Vector3(1.48f, 0.32f, 0.08f), charcoal);
-            AddPart(_busRoot, "FrontGrilleChrome1", PrimitiveType.Cube, new Vector3(0f, 1.06f, 5.20f), new Vector3(1.36f, 0.032f, 0.04f), chromeMat);
-            AddPart(_busRoot, "FrontGrilleChrome2", PrimitiveType.Cube, new Vector3(0f, 0.94f, 5.20f), new Vector3(1.36f, 0.032f, 0.04f), chromeMat);
             // Real TR "34 İETT 131" Plates front & back
-            AddPart(_busRoot, "FrontPlateBg", PrimitiveType.Cube, new Vector3(0f, 0.60f, 5.26f), new Vector3(0.58f, 0.14f, 0.03f), plateWhite);
-            AddPart(_busRoot, "FrontPlateTR", PrimitiveType.Cube, new Vector3(-0.26f, 0.60f, 5.27f), new Vector3(0.07f, 0.14f, 0.02f), plateBlue);
             AddBusSignText(_busRoot, "FrontPlateTxt", "34 ADA HATTI 131", new Vector3(0.03f, 0.60f, 5.282f), Quaternion.Euler(0f, 180f, 0f), Color.black, 0.018f);
-            AddPart(_busRoot, "RearPlateBg", PrimitiveType.Cube, new Vector3(0f, 0.68f, -5.13f), new Vector3(0.58f, 0.14f, 0.03f), plateWhite);
-            AddPart(_busRoot, "RearPlateTR", PrimitiveType.Cube, new Vector3(-0.26f, 0.68f, -5.14f), new Vector3(0.07f, 0.14f, 0.02f), plateBlue);
             AddBusSignText(_busRoot, "RearPlateTxt", "34 ADA HATTI 131", new Vector3(0.03f, 0.68f, -5.152f), Quaternion.identity, Color.black, 0.018f);
 
             // Panoramic Semi-Transparent Windshield + Twin Wiper Arms
             AddPart(_busRoot, "FrontWindshield", PrimitiveType.Cube, new Vector3(0f, 2.22f, 4.92f), new Vector3(2.38f, 1.32f, 0.04f), frontGlass, true, new Vector3(-9f, 0f, 0f));
-            AddPart(_busRoot, "WiperArmL", PrimitiveType.Cube, new Vector3(-0.46f, 1.66f, 5.02f), new Vector3(0.76f, 0.032f, 0.03f), charcoal, true, new Vector3(0f, 0f, 8f));
-            AddPart(_busRoot, "WiperArmR", PrimitiveType.Cube, new Vector3( 0.46f, 1.66f, 5.02f), new Vector3(0.76f, 0.032f, 0.03f), charcoal, true, new Vector3(0f, 0f, -8f));
 
-            // Recessed LED Headlights + White DRL Eyebrows + Amber Fog Lamps + Articulated Side Mirrors
-            AddPart(_busRoot, "HeadlightHousingL", PrimitiveType.Cube, new Vector3(-0.98f, 0.94f, 5.13f), new Vector3(0.46f, 0.22f, 0.08f), charcoal);
-            AddPart(_busRoot, "HeadlightHousingR", PrimitiveType.Cube, new Vector3( 0.98f, 0.94f, 5.13f), new Vector3(0.46f, 0.22f, 0.08f), charcoal);
-            AddPart(_busRoot, "HeadlightL", PrimitiveType.Cube, new Vector3(-0.98f, 0.93f, 5.17f), new Vector3(0.38f, 0.14f, 0.04f), headlightMat);
-            AddPart(_busRoot, "HeadlightR", PrimitiveType.Cube, new Vector3( 0.98f, 0.93f, 5.17f), new Vector3(0.38f, 0.14f, 0.04f), headlightMat);
-            AddPart(_busRoot, "DrlStripL", PrimitiveType.Cube, new Vector3(-0.98f, 1.03f, 5.18f), new Vector3(0.40f, 0.035f, 0.03f), drlWhite);
-            AddPart(_busRoot, "DrlStripR", PrimitiveType.Cube, new Vector3( 0.98f, 1.03f, 5.18f), new Vector3(0.40f, 0.035f, 0.03f), drlWhite);
-            AddPart(_busRoot, "FogLampL", PrimitiveType.Cube, new Vector3(-0.98f, 0.60f, 5.24f), new Vector3(0.22f, 0.10f, 0.04f), ledAmber);
-            AddPart(_busRoot, "FogLampR", PrimitiveType.Cube, new Vector3( 0.98f, 0.60f, 5.24f), new Vector3(0.22f, 0.10f, 0.04f), ledAmber);
-
-            AddPart(_busRoot, "MirrorArmL", PrimitiveType.Cube, new Vector3(-1.38f, 2.40f, 4.94f), new Vector3(0.30f, 0.045f, 0.045f), charcoal);
-            AddPart(_busRoot, "MirrorArmR", PrimitiveType.Cube, new Vector3( 1.38f, 2.40f, 4.94f), new Vector3(0.30f, 0.045f, 0.045f), charcoal);
-            AddPart(_busRoot, "MirrorL", PrimitiveType.Cube, new Vector3(-1.52f, 2.16f, 4.98f), new Vector3(0.14f, 0.48f, 0.12f), charcoal);
-            AddPart(_busRoot, "MirrorR", PrimitiveType.Cube, new Vector3( 1.52f, 2.16f, 4.98f), new Vector3(0.14f, 0.48f, 0.12f), charcoal);
-
-            // 3. PANORAMIC SEMI-TRANSPARENT SIDE & REAR WINDOWS + SLIM PILLARS
             AddPart(_busRoot, "SideWindowL", PrimitiveType.Cube, new Vector3(-1.26f, 2.22f, -0.08f), new Vector3(0.04f, 1.20f, 9.72f), sideGlass);
             AddPart(_busRoot, "SideWindowR_Rear", PrimitiveType.Cube, new Vector3(1.26f, 2.22f, -2.95f), new Vector3(0.04f, 1.20f, 4.00f), sideGlass);
             AddPart(_busRoot, "SideWindowR_Mid", PrimitiveType.Cube, new Vector3(1.26f, 2.22f, 1.68f), new Vector3(0.04f, 1.20f, 2.70f), sideGlass);
             AddPart(_busRoot, "RearWindow", PrimitiveType.Cube, new Vector3(0f, 2.46f, -5.06f), new Vector3(2.26f, 0.64f, 0.04f), sideGlass);
-            for (float pz = -4.3f; pz <= 4.3f; pz += 1.72f)
-            {
-                AddPart(_busRoot, "PillarL", PrimitiveType.Cube, new Vector3(-1.27f, 2.22f, pz), new Vector3(0.07f, 1.24f, 0.10f), charcoal);
-                AddPart(_busRoot, "PillarR", PrimitiveType.Cube, new Vector3( 1.27f, 2.22f, pz), new Vector3(0.07f, 1.24f, 0.10f), charcoal);
-            }
-
-            // 4. REAL VISIBLE INTERIOR CABIN (14 BLUE İETT SEATS, YELLOW GRAB POLES, LED CEILING, DRIVER COCKPIT!)
-            AddPart(_busRoot, "CabinCeilingStrip", PrimitiveType.Cube, new Vector3(0f, 2.90f, -0.20f), new Vector3(0.55f, 0.06f, 8.60f), cabinWarm);
-            // Yellow overhead grab rails running length of cabin
-            AddPart(_busRoot, "GrabRailL", PrimitiveType.Cylinder, new Vector3(-0.48f, 2.66f, -0.2f), new Vector3(0.04f, 4.1f, 0.04f), poleYellow, true, new Vector3(90f, 0f, 0f));
-            AddPart(_busRoot, "GrabRailR", PrimitiveType.Cylinder, new Vector3( 0.48f, 2.66f, -0.2f), new Vector3(0.04f, 4.1f, 0.04f), poleYellow, true, new Vector3(90f, 0f, 0f));
-            for (float gz = -3.4f; gz <= 2.8f; gz += 2.05f)
-            {
-                AddPart(_busRoot, "StanchionL", PrimitiveType.Cylinder, new Vector3(-0.48f, 1.74f, gz), new Vector3(0.04f, 0.96f, 0.04f), poleYellow);
-                AddPart(_busRoot, "StanchionR", PrimitiveType.Cylinder, new Vector3( 0.48f, 1.74f, gz), new Vector3(0.04f, 0.96f, 0.04f), poleYellow);
-            }
-            // 14 Iconic Blue İETT Passenger Seats (7 left, 7 right)
-            float[] seatZs = { -4.1f, -3.1f, -2.1f, -1.1f, 0.7f, 1.7f, 2.7f };
-            for (int s = 0; s < seatZs.Length; s++)
-            {
-                float sz = seatZs[s];
-                // Left seat pair
-                AddPart(_busRoot, $"SeatL_Base_{s}", PrimitiveType.Cube, new Vector3(-0.82f, 1.06f, sz), new Vector3(0.58f, 0.10f, 0.48f), seatBlue);
-                AddPart(_busRoot, $"SeatL_Back_{s}", PrimitiveType.Cube, new Vector3(-0.82f, 1.42f, sz - 0.21f), new Vector3(0.58f, 0.66f, 0.09f), seatBlue);
-                // Right seat pair (skip middle door cutout)
-                if (sz < -1.2f || sz > 0.5f)
-                {
-                    AddPart(_busRoot, $"SeatR_Base_{s}", PrimitiveType.Cube, new Vector3(0.82f, 1.06f, sz), new Vector3(0.58f, 0.10f, 0.48f), seatBlue);
-                    AddPart(_busRoot, $"SeatR_Back_{s}", PrimitiveType.Cube, new Vector3(0.82f, 1.42f, sz - 0.21f), new Vector3(0.58f, 0.66f, 0.09f), seatBlue);
-                }
-            }
 
             // Driver Cabin: Seat, Wrap-around Dashboard, Glowing Digital Cluster, İstanbulkart Validator & Rotating Wheel
-            AddPart(_busRoot, "DriverSeatBase", PrimitiveType.Cube, new Vector3(-0.72f, 1.12f, 3.62f), new Vector3(0.54f, 0.12f, 0.50f), charcoal);
-            AddPart(_busRoot, "DriverSeatBack", PrimitiveType.Cube, new Vector3(-0.72f, 1.56f, 3.38f), new Vector3(0.52f, 0.78f, 0.10f), charcoal);
-            AddPart(_busRoot, "CockpitDashboard", PrimitiveType.Cube, new Vector3(-0.36f, 1.52f, 4.46f), new Vector3(1.56f, 0.34f, 0.58f), charcoal);
-            AddPart(_busRoot, "GaugeClusterGlow", PrimitiveType.Cube, new Vector3(-0.72f, 1.66f, 4.42f), new Vector3(0.46f, 0.14f, 0.04f), dashGlow, true, new Vector3(-28f, 0f, 0f));
             // Iconic Blue/Yellow İstanbulkart Validator right by the front entry door!
-            AddPart(_busRoot, "Kuzeyyaka IslandkartPole", PrimitiveType.Cylinder, new Vector3(0.66f, 1.22f, 3.68f), new Vector3(0.05f, 0.56f, 0.05f), poleYellow);
             GameObject readerObj = AddPart(_busRoot, "Kuzeyyaka IslandkartReader", PrimitiveType.Cube, new Vector3(0.66f, 1.62f, 3.68f), new Vector3(0.18f, 0.24f, 0.14f), iettTurq);
             _validatorTransform = readerObj.transform;
             _validatorScreenMat = MakeMat(new Color(0.16f, 0.84f, 0.78f), 0.40f, 0f, new Color(0.14f, 0.76f, 0.72f) * 1.4f);
@@ -526,48 +401,24 @@ namespace OurWorld.World
             wheelPivot.transform.SetParent(_busRoot, false);
             wheelPivot.transform.localPosition = new Vector3(-0.72f, 1.72f, 4.18f);
             wheelPivot.transform.localRotation = Quaternion.Euler(42f, 0f, 0f);
-            AddPart(wheelPivot.transform, "WheelRim", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.46f, 0.035f, 0.46f), tireMat);
-            AddPart(wheelPivot.transform, "WheelHub", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.16f, 0.05f, 0.16f), charcoal);
-            AddPart(wheelPivot.transform, "WheelSpoke", PrimitiveType.Cube, Vector3.zero, new Vector3(0.44f, 0.04f, 0.06f), chromeMat);
+            WorldKit.Place("Bus_Steer", wheelPivot.transform, Vector3.zero);
             _steeringWheel = wheelPivot.transform;
 
-            // 5. STREAMLINED BEVELED ROOF CROWN, ROUNDED SHOULDERS & MODERN ROOFTOP AC PODS
-            AddPart(_busRoot, "UpperCrownYellow", PrimitiveType.Cube, new Vector3(0f, 2.94f, -0.06f), new Vector3(2.48f, 0.28f, 9.96f), iettYellow);
-            AddPart(_busRoot, "RoofShoulderL", PrimitiveType.Cylinder, new Vector3(-1.18f, 3.04f, -0.06f), new Vector3(0.22f, 4.95f, 0.22f), iettYellowDk, true, new Vector3(90f, 0f, 0f));
-            AddPart(_busRoot, "RoofShoulderR", PrimitiveType.Cylinder, new Vector3( 1.18f, 3.04f, -0.06f), new Vector3(0.22f, 4.95f, 0.22f), iettYellowDk, true, new Vector3(90f, 0f, 0f));
-            AddPart(_busRoot, "RoofDeck", PrimitiveType.Cube, new Vector3(0f, 3.12f, -0.08f), new Vector3(2.26f, 0.14f, 9.65f), roofWhite);
-            AddPart(_busRoot, "RoofAC_Front", PrimitiveType.Cube, new Vector3(0f, 3.28f, 1.75f), new Vector3(1.56f, 0.22f, 2.35f), roofWhite);
-            AddPart(_busRoot, "RoofAC_FrontVent", PrimitiveType.Cube, new Vector3(0f, 3.30f, 1.75f), new Vector3(1.62f, 0.10f, 1.72f), charcoal);
-            AddPart(_busRoot, "RoofAC_Rear", PrimitiveType.Cube, new Vector3(0f, 3.28f, -2.15f), new Vector3(1.56f, 0.22f, 2.35f), roofWhite);
-            AddPart(_busRoot, "RoofAC_RearVent", PrimitiveType.Cube, new Vector3(0f, 3.30f, -2.15f), new Vector3(1.62f, 0.10f, 1.72f), charcoal);
-
             // Glowing Amber LED Matrix Route Signs ("131S SULTANBEYLİ") + Crisp Side "İETT · 131S" Branding
-            // Backing box sits directly behind the LED text so backwards text never bleeds into the 1st-person driver cockpit!
-            AddPart(_busRoot, "FrontLedMatrixBg", PrimitiveType.Cube, new Vector3(0f, 2.90f, 4.972f), new Vector3(2.10f, 0.34f, 0.036f), charcoal);
             AddBusSignText(_busRoot, "FrontLedText", "K10  KUZEYYAKA", new Vector3(0f, 2.90f, 4.996f), Quaternion.Euler(0f, 180f, 0f), new Color(1.0f, 0.72f, 0.10f), 0.042f);
-            AddPart(_busRoot, "RearLedMatrixBg", PrimitiveType.Cube, new Vector3(0f, 2.90f, -5.08f), new Vector3(0.96f, 0.26f, 0.06f), charcoal);
             AddBusSignText(_busRoot, "RearLedText", "K10", new Vector3(0f, 2.90f, -5.125f), Quaternion.identity, new Color(1.0f, 0.72f, 0.10f), 0.048f);
             AddBusSignText(_busRoot, "SideBrandL", "ADA HATTI  ·  K10", new Vector3(-1.31f, 1.12f, 0.35f), Quaternion.Euler(0f, 90f, 0f), new Color(0.08f, 0.10f, 0.14f), 0.065f);
             AddBusSignText(_busRoot, "SideBrandR", "ADA HATTI  ·  K10", new Vector3( 1.31f, 1.12f, 1.65f), Quaternion.Euler(0f, -90f, 0f), new Color(0.08f, 0.10f, 0.14f), 0.065f);
 
-            // Split Vertical Modern LED Tail Light Clusters (Left + Right Brake, Amber Turn, White Reverse)
             GameObject tailL = AddPart(_busRoot, "TailLightL", PrimitiveType.Cube, new Vector3(-1.02f, 1.18f, -5.11f), new Vector3(0.24f, 0.52f, 0.07f), _brakeLightMat);
             AddPart(_busRoot, "TailLightR", PrimitiveType.Cube, new Vector3( 1.02f, 1.18f, -5.11f), new Vector3(0.24f, 0.52f, 0.07f), _brakeLightMat);
             AddPart(_busRoot, "RearTurnL", PrimitiveType.Cube, new Vector3(-1.02f, 1.50f, -5.11f), new Vector3(0.24f, 0.12f, 0.07f), ledAmber);
             AddPart(_busRoot, "RearTurnR", PrimitiveType.Cube, new Vector3( 1.02f, 1.50f, -5.11f), new Vector3(0.24f, 0.12f, 0.07f), ledAmber);
-            AddPart(_busRoot, "RearBumper", PrimitiveType.Cube, new Vector3(0f, 0.56f, -5.12f), new Vector3(2.50f, 0.28f, 0.18f), charcoal);
             _brakeLightsRenderer = tailL.GetComponent<Renderer>();
 
-            // Sliding Double Passenger Doors on the Curb (+X) Side with Black Rubber Frames
-            _frontDoorLeaf = AddPart(_busRoot, "FrontDoorLeaf", PrimitiveType.Cube, new Vector3(1.27f, 1.66f, 3.62f), new Vector3(0.07f, 2.18f, 1.14f), doorGlass).transform;
-            _midDoorLeaf   = AddPart(_busRoot, "MidDoorLeaf", PrimitiveType.Cube, new Vector3(1.27f, 1.66f, -0.35f), new Vector3(0.07f, 2.18f, 1.28f), doorGlass).transform;
-
-            // Recessed Dark Wheel Wells & Fender Arches
-            Vector3[] archPos = { new(-1.26f, 0.66f, 3.15f), new(1.26f, 0.66f, 3.15f), new(-1.26f, 0.66f, -2.75f), new(1.26f, 0.66f, -2.75f) };
-            for (int a = 0; a < archPos.Length; a++)
-            {
-                AddPart(_busRoot, $"WheelArch_{a}", PrimitiveType.Cube, archPos[a], new Vector3(0.16f, 0.66f, 1.32f), charcoal);
-            }
+            // Sliding double doors on the curb (+X) side
+            _frontDoorLeaf = BuildDoor("FrontDoorLeaf", new Vector3(1.27f, 1.66f, 3.62f), 1.14f, doorGlass);
+            _midDoorLeaf = BuildDoor("MidDoorLeaf", new Vector3(1.27f, 1.66f, -0.35f), 1.28f, doorGlass);
 
             SetupBusAudio(bus);
 
@@ -585,9 +436,7 @@ namespace OurWorld.World
                 GameObject wPivot = new GameObject($"BusWheel_{i}");
                 wPivot.transform.SetParent(_busRoot, false);
                 wPivot.transform.localPosition = wheelOffsets[i];
-                AddPart(wPivot.transform, "Tire", PrimitiveType.Cylinder, Vector3.zero, new Vector3(1.04f, 0.25f, 1.04f), tireMat, true, new Vector3(0f, 0f, 90f));
-                AddPart(wPivot.transform, "Rim", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.60f, 0.27f, 0.60f), rimMat, true, new Vector3(0f, 0f, 90f));
-                AddPart(wPivot.transform, "AxleHub", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.24f, 0.30f, 0.24f), charcoal, true, new Vector3(0f, 0f, 90f));
+                WorldKit.Place("Bus_Wheel", wPivot.transform, Vector3.zero, i % 2 == 0 ? 180f : 0f);
                 _wheels.Add(wPivot.transform);
             }
 
@@ -605,6 +454,16 @@ namespace OurWorld.World
             InteractableTrigger trig = bus.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, "iett_bus_131s", "ADA HATTI K10 Otobüsü", 5.0f);
             trig.SetCustomPrompt("131S İETT Otobüsüne Bin / Sür", "Board / Drive 131S İETT City Bus");
+        }
+
+        private Transform BuildDoor(string name, Vector3 at, float width, Material glass)
+        {
+            Transform door = new GameObject(name).transform;
+            door.SetParent(_busRoot, false);
+            door.localPosition = at;
+            AddPart(door, "Glass", PrimitiveType.Cube, new Vector3(0f, 0.18f, 0f), new Vector3(0.02f, 1.70f, width - 0.08f), glass);
+            WorldKit.Place("Bus_Door", door, Vector3.zero, Quaternion.identity, new Vector3(1f, 1f, width / 1.28f));
+            return door;
         }
 
         private static void AddBusSignText(Transform parent, string name, string text, Vector3 localPos, Quaternion localRot, Color col, float charSize)

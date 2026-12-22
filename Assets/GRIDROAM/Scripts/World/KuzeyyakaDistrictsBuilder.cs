@@ -523,7 +523,7 @@ namespace OurWorld.World
             d.SetParent(root, false);
 
             // Neighborhood Welcome Arch at West Entry
-            BuildWelcomeArch(d, new Vector3(144f, 0f, 186f), 90f, "ABDURRAHMANGAZİ MAH.", "KUZEYYAKA KENT MEYDANI", _istanbulBlueMat);
+            BuildWelcomeArch(d, new Vector3(144f, 0f, 186f), 90f, "ABDURRAHMANGAZİ MAH.", "KUZEYYAKA KENT MEYDANI", AccBlue);
 
             // Main Boulevard & Central Pedestrian Kent Meydanı Plaza
             BuildRoadSegment(d, "Road_Abdurrahman_Main", new Vector3(180f, 0f, 174f), 10.5f, 92f, alongZ: false);
@@ -544,7 +544,7 @@ namespace OurWorld.World
 
             // Interactive Meydan Çay & Simit Köşkü (158, 188)
             BuildInteractiveKiosk(d, new Vector3(158f, 0.10f, 188f), 90f,
-                "MEYDAN ÇAY & SİMİT", _canopyPalette[0],
+                "MEYDAN ÇAY & SİMİT", AccRed,
                 "district_abdurrahman_tea", "Taze Çay & Çıtır Simit Al (15 ₺)", "Buy Hot Tea & Simit (15 ₺)");
 
             // Surrounding 4–5 Story Istanbul Residential & Commercial Apartment Blocks
@@ -578,7 +578,7 @@ namespace OurWorld.World
             Transform d = new GameObject("District_02_MehmetAkif").transform;
             d.SetParent(root, false);
 
-            BuildWelcomeArch(d, new Vector3(-6f, 0f, 244f), 0f, "MEHMET AKİF MAH.", "FATİH BULVARI & M5 METRO", _metroRedMat);
+            BuildWelcomeArch(d, new Vector3(-6f, 0f, 244f), 0f, "MEHMET AKİF MAH.", "FATİH BULVARI & M5 METRO", AccRed);
 
             // Erdoğan Caddesi East-West Commercial Avenue + North Spine
             BuildRoadSegment(d, "Road_ErdoganCd_Main", new Vector3(-6f, 0f, 276f), 11.0f, 108f, alongZ: false);
@@ -599,7 +599,7 @@ namespace OurWorld.World
 
             // Interactive Pastane Counter outside Mehmet Akif Pastane
             BuildInteractiveKiosk(d, new Vector3(-24f, 0.10f, 285.5f), 180f,
-                "TAZE POĞAÇA & BÖREK", _canopyPalette[1],
+                "TAZE POĞAÇA & BÖREK", AccOrange,
                 "district_mehmetakif_bakery", "Sıcak Poğaça Paketi Al (25 ₺ · Çantaya)", "Buy Warm Pastry Pack (25 ₺ · Backpack)");
 
             // Mehmet Akif Ersoy İlkokulu (+24, +316) with Schoolyard, Flagpole & Basketball Hoop!
@@ -630,7 +630,7 @@ namespace OurWorld.World
             Transform d = new GameObject("District_03_Hasanpasa").transform;
             d.SetParent(root, false);
 
-            BuildWelcomeArch(d, new Vector3(-148f, 0f, 186f), -90f, "HASANPAŞA MAH.", "MİLLET PARKI & M5 METRO", _canopyPalette[3]);
+            BuildWelcomeArch(d, new Vector3(-148f, 0f, 186f), -90f, "HASANPAŞA MAH.", "MİLLET PARKI & M5 METRO", AccGreen);
 
             BuildRoadSegment(d, "Road_HasanpasaBlvd", new Vector3(-185f, 0f, 184f), 10.5f, 92f, alongZ: false);
             BuildSlab(d, "Hasanpasa_Metro_Plaza", new Vector3(-158f, 0.068f, 174f), new Vector3(24f, 0.10f, 16f), _plazaTravertineMat, solid: true);
@@ -653,7 +653,7 @@ namespace OurWorld.World
 
             // Interactive Park Büfesi
             BuildInteractiveKiosk(d, new Vector3(-168f, 0.08f, 194f), 180f,
-                "MİLLET PARKI BÜFE", _canopyPalette[2],
+                "MİLLET PARKI BÜFE", AccBlue,
                 "district_hasanpasa_kiosk", "Soğuk Ayran & Meyve Çantası Al (30 ₺)", "Buy Cold Ayran & Fruit Bag (30 ₺)");
 
             // Modern Urban-Renewal Anthracite & Cream Residence Towers
@@ -684,7 +684,7 @@ namespace OurWorld.World
             Transform d = new GameObject("District_04_Battalgazi").transform;
             d.SetParent(root, false);
 
-            BuildWelcomeArch(d, new Vector3(-148f, 0f, -186f), -90f, "BATTALGAZİ MAH.", "BOSNA BULVARI & SEMT PAZARI", _canopyPalette[1]);
+            BuildWelcomeArch(d, new Vector3(-148f, 0f, -186f), -90f, "BATTALGAZİ MAH.", "BOSNA BULVARI & SEMT PAZARI", AccOrange);
 
             BuildRoadSegment(d, "Road_BosnaBlvd_Main", new Vector3(-185f, 0f, -170f), 11.0f, 92f, alongZ: false);
             BuildSlab(d, "Battalgazi_Pazar_Plaza", new Vector3(-186f, 0.068f, -186f), new Vector3(44f, 0.10f, 22f), _sidewalkMat, solid: true);
@@ -708,7 +708,7 @@ namespace OurWorld.World
                 "Buy Fresh Bazaar Fruit Bag (35 ₺ · 3 Servings)");
             if (pazarTrig != null)
             {
-                BuildSignBoard(d, new Vector3(-186f, 3.05f, -180.0f), 180f, "BATTALGAZİ SEMT PAZARI", "TAZE MEYVE & SEBZE", _canopyPalette[0]);
+                BuildSignBoard(d, new Vector3(-186f, 3.05f, -180.0f), 180f, "BATTALGAZİ SEMT PAZARI", "TAZE MEYVE & SEBZE", AccRed);
             }
 
             // Neighborhood Street Football Mini-Pitch (-164, -206) with REAL Playable StreetFootball + 2 Goals!
@@ -742,7 +742,7 @@ namespace OurWorld.World
             Transform d = new GameObject("District_05_MimarSinan").transform;
             d.SetParent(root, false);
 
-            BuildWelcomeArch(d, new Vector3(-52f, 0f, -242f), 180f, "MİMAR SİNAN MAH.", "KÜLTÜR PARKI & ÇOCUK ALANI", _istanbulBlueMat);
+            BuildWelcomeArch(d, new Vector3(-52f, 0f, -242f), 180f, "MİMAR SİNAN MAH.", "KÜLTÜR PARKI & ÇOCUK ALANI", AccBlue);
 
             BuildRoadSegment(d, "Road_MimarSinanCd", new Vector3(-52f, 0f, -262f), 10.5f, 94f, alongZ: false);
 
@@ -761,7 +761,7 @@ namespace OurWorld.World
 
             // Interactive Maraş Dondurmacısı (Ice Cream Cart!)
             BuildInteractiveKiosk(d, new Vector3(-38f, 0.08f, -271f), 180f,
-                "MARAŞ DONDURMACISI", _canopyPalette[4],
+                "MARAŞ DONDURMACISI", AccOrange,
                 "district_mimarsinan_icecream", "Maraş Dondurması Al (20 ₺)", "Buy Maraş Ice Cream (20 ₺)");
 
             // Mimar Sinan İlkokulu (-88, -284) & Mimar Sinan Mescidi (-14, -290)
@@ -796,7 +796,7 @@ namespace OurWorld.World
             Transform d = new GameObject("District_06_TurgutReis_AydosKalesi").transform;
             d.SetParent(root, false);
 
-            BuildWelcomeArch(d, new Vector3(214f, 0f, -92f), 180f, "TURGUT REİS MAH.", "TARİHİ AYDOS KALESİ & ORMAN", _stoneDarkMat);
+            BuildWelcomeArch(d, new Vector3(214f, 0f, -92f), 180f, "TURGUT REİS MAH.", "TARİHİ AYDOS KALESİ & ORMAN", AccDark);
 
             BuildRoadSegment(d, "Road_DemokrasiCd", new Vector3(236f, 0f, -148f), 10.5f, 88f, alongZ: false);
 
@@ -807,7 +807,7 @@ namespace OurWorld.World
             BuildSlab(d, "TurgutReis_PineGrove_Lawn", new Vector3(230f, 0.04f, -118f), new Vector3(32f, 0.08f, 34f), _parkGrassMat, solid: true);
             BuildWoodenPergola(d, new Vector3(226f, 0.08f, -124f), 0f, "turgutreis_p0");
             BuildInteractiveKiosk(d, new Vector3(234f, 0.08f, -132f), 180f,
-                "AYDOS KALE ÇAY BAHÇESİ", _canopyPalette[3],
+                "AYDOS KALE ÇAY BAHÇESİ", AccGreen,
                 "district_turgutreis_tea", "Semaver Çayı & Gözleme Al (30 ₺)", "Buy Samovar Tea & Gözleme (30 ₺)");
 
             // Turgut Reis Akaryakıt İstasyonu (+214, -166) with REAL working FuelPump!
@@ -994,7 +994,7 @@ namespace OurWorld.World
 
             // 5. Giant Turkish Flag flying high above Aydos Castle!
             BuildFlagpole(castle.transform, new Vector3(10.5f, 11.4f, 9.5f), 6.2f);
-            BuildSignBoard(castle.transform, new Vector3(-11.75f, 7.8f, 0f), -90f, "TARİHİ AYDOS KALESİ", "325M · KUZEYYAKA", _stoneDarkMat);
+            BuildSignBoard(castle.transform, new Vector3(-11.75f, 7.8f, 0f), -90f, "TARİHİ AYDOS KALESİ", "325M · KUZEYYAKA", AccDark);
 
             // 6. Panoramic Wooden Viewing Deck + Interactive Viewpoint overlooking all of Sultanbeyli!
             BuildSlab(castle.transform, "Aydos_Panoramic_Deck", new Vector3(-4.5f, 3.22f, -4.5f), new Vector3(6.5f, 0.16f, 5.2f), _woodMat, solid: true);
@@ -1047,7 +1047,10 @@ namespace OurWorld.World
             }
         }
 
-        private void BuildWelcomeArch(Transform parent, Vector3 pos, float yaw, string titleTop, string subtitle, Material accentMat)
+        // Panel colours of the kit shader (kAccent).
+        private const int AccRed = 0, AccBlue = 1, AccGreen = 2, AccOrange = 3, AccDark = 7;
+
+        private void BuildWelcomeArch(Transform parent, Vector3 pos, float yaw, string titleTop, string subtitle, int accent)
         {
             GameObject arch = new GameObject($"WelcomeArch_{titleTop}");
             arch.transform.SetParent(parent, false);
@@ -1055,9 +1058,9 @@ namespace OurWorld.World
             arch.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
             // Left & right structural columns clear of road width (span = 12.6m)
-            BuildWall(arch.transform, "ArchPillarL", new Vector3(-6.3f, 2.75f, 0f), new Vector3(0.55f, 5.5f, 0.55f), _darkMetalMat);
-            BuildWall(arch.transform, "ArchPillarR", new Vector3( 6.3f, 2.75f, 0f), new Vector3(0.55f, 5.5f, 0.55f), _darkMetalMat);
-            BuildDecorativeBox(arch.transform, "ArchBeam", new Vector3(0f, 5.35f, 0f), new Vector3(13.4f, 1.25f, 0.48f), accentMat);
+            WorldKit.Place("Dist_Arch", arch.transform, Vector3.zero, 0f, WorldKit.Accent(accent));
+            WorldKit.Solid("ArchPillarL", arch.transform, new Vector3(-6.3f, 2.75f, 0f), new Vector3(0.55f, 5.5f, 0.55f));
+            WorldKit.Solid("ArchPillarR", arch.transform, new Vector3( 6.3f, 2.75f, 0f), new Vector3(0.55f, 5.5f, 0.55f));
 
             // Both front & back crisp readable labels
             BuildSignTextMesh(arch.transform, new Vector3(0f, 5.56f, -0.28f), Quaternion.identity, titleTop, 0.14f, 46, Color.white);
@@ -1074,23 +1077,13 @@ namespace OurWorld.World
             g.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
             // Main travertine civic mass + blue modern glass atrium centerpiece
-            BuildWall(g.transform, "Civic_Main_Facade", new Vector3(0f, 6.5f, 0f), new Vector3(26f, 13f, 13f), _plazaTravertineMat);
-            BuildDecorativeBox(g.transform, "Civic_GlassAtrium", new Vector3(0f, 6.8f, 6.58f), new Vector3(10.5f, 10.6f, 0.25f), _glassBlueMat);
-            BuildDecorativeBox(g.transform, "Civic_RoofCornice", new Vector3(0f, 13.3f, 0f), new Vector3(27.2f, 0.7f, 14.0f), _stoneDarkMat);
+            WorldKit.Place("Dist_CivicHall", g.transform, Vector3.zero);
+            WorldKit.Solid("Civic_Main_Facade", g.transform, new Vector3(0f, 6.5f, 0f), new Vector3(26f, 13f, 13f));
             // Entrance portico canopy & columns
-            BuildDecorativeBox(g.transform, "Civic_Canopy", new Vector3(0f, 3.6f, 7.9f), new Vector3(11.5f, 0.45f, 3.2f), _whiteTrimMat);
-            BuildWall(g.transform, "Civic_ColL", new Vector3(-4.8f, 1.8f, 8.9f), new Vector3(0.55f, 3.6f, 0.55f), _whiteTrimMat);
-            BuildWall(g.transform, "Civic_ColR", new Vector3( 4.8f, 1.8f, 8.9f), new Vector3(0.55f, 3.6f, 0.55f), _whiteTrimMat);
+            WorldKit.Solid("Civic_ColL", g.transform, new Vector3(-4.8f, 1.8f, 8.9f), new Vector3(0.55f, 3.6f, 0.55f));
+            WorldKit.Solid("Civic_ColR", g.transform, new Vector3( 4.8f, 1.8f, 8.9f), new Vector3(0.55f, 3.6f, 0.55f));
 
-            // Symmetric wings windows (picked up by NeighborhoodNightLighting!)
-            for (int floor = 0; floor < 3; floor++)
-            {
-                float wy = 3.2f + floor * 3.2f;
-                BuildDecorativeBox(g.transform, "Apt_Window_L", new Vector3(-9.2f, wy, 6.56f), new Vector3(4.2f, 1.7f, 0.12f), _windowLitMat);
-                BuildDecorativeBox(g.transform, "Apt_Window_R", new Vector3( 9.2f, wy, 6.56f), new Vector3(4.2f, 1.7f, 0.12f), _windowLitMat);
-            }
-
-            BuildSignBoard(g.transform, new Vector3(0f, 4.35f, 9.55f), 180f, title, sub, _istanbulBlueMat);
+            BuildSignBoard(g.transform, new Vector3(0f, 4.55f, 9.35f), 180f, title, sub, AccBlue);
         }
 
         private void BuildOttomanMosque(Transform parent, Vector3 pos, float yaw, string title, float scale = 1f)
@@ -1101,56 +1094,12 @@ namespace OurWorld.World
             m.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             m.transform.localScale = Vector3.one * scale;
 
-            // Main square sanctuary hall (warm travertine stone)
-            BuildWall(m.transform, "Camii_Sanctuary_Facade", new Vector3(0f, 4.8f, 0f), new Vector3(16f, 9.6f, 16f), _plazaTravertineMat);
+            WorldKit.Place("Dist_Mosque", m.transform, Vector3.zero);
+            WorldKit.Solid("Camii_Sanctuary_Facade", m.transform, new Vector3(0f, 4.8f, 0f), new Vector3(16f, 9.6f, 16f));
+            foreach (float x in new[] { -6.4f, -2.15f, 2.15f, 6.4f }) WorldKit.Solid("Camii_Col", m.transform, new Vector3(x, 2.2f, 11.1f), new Vector3(0.45f, 4.4f, 0.45f));
+            foreach (float x in new[] { -8.8f, 8.8f }) WorldKit.Solid("Camii_Minaret", m.transform, new Vector3(x, 5f, 7.8f), new Vector3(1.9f, 10f, 1.9f));
 
-            // Main Lead-Grey Dome + Golden Crescent Finial
-            GameObject dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            dome.name = "Camii_MainDome";
-            dome.transform.SetParent(m.transform, false);
-            dome.transform.localPosition = new Vector3(0f, 9.6f, 0f);
-            dome.transform.localScale = new Vector3(12.2f, 7.6f, 12.2f);
-            Destroy(dome.GetComponent<Collider>());
-            SetupMeshMat(dome, _mosqueDomeMat, castShadows: true);
-
-            BuildDecorativeBox(m.transform, "Dome_Alem", new Vector3(0f, 14.0f, 0f), new Vector3(0.24f, 1.4f, 0.24f), _goldAccentMat);
-
-            // Entrance Portico & 3 mini domes
-            BuildDecorativeBox(m.transform, "Camii_PorticoRoof", new Vector3(0f, 4.4f, 9.6f), new Vector3(13f, 0.45f, 3.8f), _whiteTrimMat);
-            for (int c = -1; c <= 1; c++)
-            {
-                BuildWall(m.transform, "Camii_Col", new Vector3(c * 4.8f, 2.2f, 11.1f), new Vector3(0.45f, 4.4f, 0.45f), _whiteTrimMat);
-            }
-
-            // Twin Slender Minarets with Şerefe Balconies & Conical Spires!
-            float[] mx = { -8.8f, 8.8f };
-            for (int i = 0; i < 2; i++)
-            {
-                GameObject shaft = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                shaft.name = $"Camii_Minaret_{i}";
-                shaft.transform.SetParent(m.transform, false);
-                shaft.transform.localPosition = new Vector3(mx[i], 10.5f, 7.8f);
-                shaft.transform.localScale = new Vector3(1.25f, 10.5f, 1.25f);
-                SetupMeshMat(shaft, _whiteTrimMat, castShadows: true);
-
-                GameObject serefe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                serefe.name = "Serefe";
-                serefe.transform.SetParent(m.transform, false);
-                serefe.transform.localPosition = new Vector3(mx[i], 15.8f, 7.8f);
-                serefe.transform.localScale = new Vector3(1.95f, 0.35f, 1.95f);
-                Destroy(serefe.GetComponent<Collider>());
-                SetupMeshMat(serefe, _plazaTravertineMat, castShadows: false);
-
-                GameObject spire = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                spire.name = "Spire";
-                spire.transform.SetParent(m.transform, false);
-                spire.transform.localPosition = new Vector3(mx[i], 22.0f, 7.8f);
-                spire.transform.localScale = new Vector3(0.75f, 1.8f, 0.75f);
-                Destroy(spire.GetComponent<Collider>());
-                SetupMeshMat(spire, _mosqueDomeMat, castShadows: false);
-            }
-
-            BuildSignBoard(m.transform, new Vector3(0f, 5.15f, 11.55f), 180f, title, "KUZEYYAKA", _stoneDarkMat);
+            BuildSignBoard(m.transform, new Vector3(0f, 5.5f, 11.45f), 180f, title, "KUZEYYAKA", AccDark);
         }
 
         private static void AddInvisibleColliderBox(Transform parent, string name, Vector3 localPos, Vector3 size)
@@ -1208,10 +1157,10 @@ namespace OurWorld.World
             s.transform.position = pos;
             s.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            BuildWall(s.transform, "StopBackGlass", new Vector3(0f, 1.35f, -0.75f), new Vector3(4.2f, 2.5f, 0.14f), _glassBlueMat);
-            BuildDecorativeBox(s.transform, "StopCanopy", new Vector3(0f, 2.65f, 0f), new Vector3(4.5f, 0.18f, 1.75f), _canopyPalette[4]);
-            BuildWall(s.transform, "StopBench", new Vector3(0f, 0.45f, -0.35f), new Vector3(3.2f, 0.12f, 0.45f), _woodMat);
-            BuildSignTextMesh(s.transform, new Vector3(0f, 2.66f, 0.90f), Quaternion.Euler(0f, 180f, 0f), stopName, 0.08f, 32, Color.black);
+            WorldKit.Place("Prop_BusShelter", s.transform, Vector3.zero);
+            WorldKit.Solid("StopBackGlass", s.transform, new Vector3(0f, 1.35f, -0.75f), new Vector3(4.2f, 2.5f, 0.14f));
+            WorldKit.Solid("StopBench", s.transform, new Vector3(0f, 0.45f, -0.35f), new Vector3(3.2f, 0.12f, 0.45f));
+            BuildSignTextMesh(s.transform, new Vector3(0f, 2.49f, 0.99f), Quaternion.Euler(0f, 180f, 0f), stopName, 0.045f, 32, Color.white);
         }
 
         private void BuildTurkishSchool(Transform parent, Vector3 pos, float yaw, string schoolName)
@@ -1222,23 +1171,18 @@ namespace OurWorld.World
             sc.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
             // Warm cream & terracotta 3-story Turkish school facade
-            BuildWall(sc.transform, "School_Main_Facade", new Vector3(0f, 4.8f, 0f), new Vector3(24f, 9.6f, 11f), _plasterPalette[0]);
-            BuildDecorativeBox(sc.transform, "School_Roof_Kiremit", new Vector3(0f, 10.1f, 0f), new Vector3(25.2f, 1.1f, 12.0f), _roofTileMat);
-            BuildDecorativeBox(sc.transform, "School_EntranceTrim", new Vector3(0f, 2.4f, 5.65f), new Vector3(5.6f, 4.8f, 0.45f), _plasterPalette[2]);
+            WorldKit.Place("Dist_School", sc.transform, Vector3.zero);
+            WorldKit.Solid("School_Entrance", sc.transform, new Vector3(0f, 5f, 6.1f), new Vector3(6.8f, 10f, 1.2f));
+            WorldKit.Solid("School_Main_Facade", sc.transform, new Vector3(0f, 4.8f, 0f), new Vector3(24f, 9.6f, 11f));
 
-            // Classroom window rows
-            for (int f = 0; f < 3; f++)
-            {
-                float wy = 2.1f + f * 2.9f;
-                for (int w = -3; w <= 3; w++)
-                {
-                    if (w == 0 && f == 0) continue;
-                    BuildDecorativeBox(sc.transform, "Apt_Window", new Vector3(w * 3.1f, wy, 5.56f), new Vector3(1.8f, 1.45f, 0.10f), _windowLitMat);
-                }
-            }
-
-            BuildSignBoard(sc.transform, new Vector3(0f, 5.35f, 5.95f), 180f, schoolName, "T.C. MİLLİ EĞİTİM BAKANLIĞI", _turkishRedMat);
+            BuildSignBoard(sc.transform, new Vector3(0f, 5.35f, 6.95f), 180f, schoolName, "T.C. MİLLİ EĞİTİM BAKANLIĞI", AccRed);
         }
+
+        private static readonly Color32[] AptWalls =
+        {
+            new Color32(230, 214, 184, 255), new Color32(214, 172, 140, 255), new Color32(196, 206, 196, 255),
+            new Color32(224, 196, 132, 255), new Color32(206, 160, 146, 255), new Color32(190, 200, 212, 255)
+        };
 
         private void BuildIstanbulApartment(Transform parent, Vector3 pos, float yaw, float width, float height, float depth, int plasterIdx, string shopLabel)
         {
@@ -1247,39 +1191,14 @@ namespace OurWorld.World
             apt.transform.position = pos;
             apt.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            Material wallMat = _plasterPalette[plasterIdx % _plasterPalette.Length];
-            BuildWall(apt.transform, "Apt_Building_Facade", new Vector3(0f, height * 0.5f, 0f), new Vector3(width, height, depth), wallMat);
-            BuildDecorativeBox(apt.transform, "Apt_Roof_Kiremit", new Vector3(0f, height + 0.55f, 0f), new Vector3(width + 0.9f, 1.1f, depth + 0.9f), _roofTileMat);
-
-            // Ground-floor stone plinth + shopfront fascia + real Blender OW_ShopAwning + display glass!
-            float frontZ = depth * 0.5f;
-            BuildDecorativeBox(apt.transform, "Apt_StonePlinth", new Vector3(0f, 0.35f, 0f), new Vector3(width + 0.18f, 0.70f, depth + 0.18f), _stoneDarkMat);
-            BuildDecorativeBox(apt.transform, "Shop_DisplayGlass", new Vector3(0f, 1.55f, frontZ + 0.08f), new Vector3(width * 0.72f, 2.35f, 0.14f), _glassBlueMat);
-            GameObject awningFbx = OurWorldModelLibrary.InstantiateModel("OW_ShopAwning", apt.transform,
-                new Vector3(0f, 2.95f, frontZ + 0.12f), Quaternion.identity, new Vector3(Mathf.Clamp(width * 0.18f, 1.8f, 2.8f), 1.0f, 1.15f), removeColliders: true);
-            if (awningFbx == null)
-            {
-                BuildDecorativeBox(apt.transform, "Shop_Awning", new Vector3(0f, 3.05f, frontZ + 0.85f), new Vector3(width * 0.76f, 0.24f, 1.65f), _canopyPalette[plasterIdx % _canopyPalette.Length]);
-            }
-            BuildSignTextMesh(apt.transform, new Vector3(0f, 3.56f, frontZ + 0.16f), Quaternion.Euler(0f, 180f, 0f), shopLabel, 0.10f, 36, Color.white);
-
-            // Upper residential floor windows & recessed balconies (auto-glow at night!)
-            int floors = Mathf.Clamp(Mathf.FloorToInt((height - 3.6f) / 3.0f), 2, 4);
-            for (int f = 0; f < floors; f++)
-            {
-                float wy = 4.9f + f * 3.0f;
-                for (int w = -1; w <= 1; w++)
-                {
-                    float wx = w * (width * 0.28f);
-                    BuildDecorativeBox(apt.transform, "Apt_Window", new Vector3(wx, wy, frontZ + 0.08f), new Vector3(2.1f, 1.45f, 0.10f), _windowLitMat);
-                    if (w == 0)
-                    {
-                        // Classic Istanbul front balcony
-                        BuildDecorativeBox(apt.transform, "Apt_BalconySlab", new Vector3(wx, wy - 0.85f, frontZ + 0.52f), new Vector3(3.1f, 0.18f, 0.95f), _whiteTrimMat);
-                        BuildDecorativeBox(apt.transform, "Apt_BalconyRail", new Vector3(wx, wy - 0.35f, frontZ + 0.96f), new Vector3(3.1f, 0.85f, 0.08f), _darkMetalMat);
-                    }
-                }
-            }
+            // Shop block from the kit: 15 x 11 m, four or five storeys, stretched a little to the plot.
+            int storeys = height < 14.8f ? 4 : 5;
+            float top = 3.8f + 3.1f * (storeys - 1);
+            string look = "Dist_Apt" + "ABC"[(plasterIdx + shopLabel.Length) % 3] + storeys;
+            Vector3 stretch = new Vector3(width / 15f, height / top, depth / 11f);
+            WorldKit.Place(look, apt.transform, Vector3.zero, Quaternion.identity, stretch, WorldKit.Tint(AptWalls[plasterIdx % AptWalls.Length], shopLabel.Length + plasterIdx));
+            WorldKit.Solid("Apt_Building_Facade", apt.transform, new Vector3(0f, height * 0.5f, 0f), new Vector3(width, height, depth));
+            BuildSignTextMesh(apt.transform, new Vector3(3.9f * stretch.x, 3.37f * stretch.y, depth * 0.5f + 0.18f), Quaternion.Euler(0f, 180f, 0f), shopLabel, 0.075f, 36, Color.white);
         }
 
         private void BuildPlazaFountain(Transform parent, Vector3 pos, float radius)
@@ -1288,38 +1207,18 @@ namespace OurWorld.World
             f.transform.SetParent(parent, false);
             f.transform.position = pos;
 
-            GameObject basin = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            basin.name = "Fountain_Basin";
-            basin.transform.SetParent(f.transform, false);
-            basin.transform.localPosition = new Vector3(0f, 0.42f, 0f);
-            basin.transform.localScale = new Vector3(radius * 2f, 0.42f, radius * 2f);
-            SetupMeshMat(basin, _plazaTravertineMat, castShadows: true);
-
-            GameObject water = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            water.name = "Fountain_WaterPool";
-            water.transform.SetParent(f.transform, false);
-            water.transform.localPosition = new Vector3(0f, 0.78f, 0f);
-            water.transform.localScale = new Vector3(radius * 1.78f, 0.08f, radius * 1.78f);
-            Destroy(water.GetComponent<Collider>());
-            SetupMeshMat(water, _waterBlueMat, castShadows: false);
-
-            GameObject tier = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            tier.name = "Fountain_CenterTier";
-            tier.transform.SetParent(f.transform, false);
-            tier.transform.localPosition = new Vector3(0f, 1.35f, 0f);
-            tier.transform.localScale = new Vector3(2.2f, 0.75f, 2.2f);
-            Destroy(tier.GetComponent<Collider>());
-            SetupMeshMat(tier, _whiteTrimMat, castShadows: false);
+            WorldKit.Place("Dist_Fountain", f.transform, Vector3.zero, Quaternion.identity, new Vector3(radius / 4.4f, 1f, radius / 4.4f));
+            for (int i = 0; i < 4; i++) WorldKit.Solid("Fountain_Basin", f.transform, new Vector3(0f, 0.42f, 0f), new Vector3(radius * 1.95f, 0.84f, radius * 0.8f)).transform.localRotation = Quaternion.Euler(0f, i * 45f, 0f);
 
             // Animated sparkling water jets
             for (int i = 0; i < 4; i++)
             {
-                float ang = i * Mathf.PI * 0.5f;
+                float ang = (i + 0.5f) * Mathf.PI * 0.5f;
                 GameObject jet = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 jet.name = $"Fountain_Jet_{i}";
                 jet.transform.SetParent(f.transform, false);
-                jet.transform.localPosition = new Vector3(Mathf.Cos(ang) * 1.15f, 1.65f, Mathf.Sin(ang) * 1.15f);
-                jet.transform.localScale = new Vector3(0.18f, 1.1f, 0.18f);
+                jet.transform.localPosition = new Vector3(Mathf.Cos(ang) * 2.7f, 1.2f, Mathf.Sin(ang) * 2.7f);
+                jet.transform.localScale = new Vector3(0.07f, 1.05f, 0.07f);
                 Destroy(jet.GetComponent<Collider>());
                 SetupMeshMat(jet, _waterBlueMat, castShadows: false);
                 _fountainJets.Add(jet.transform);
@@ -1363,19 +1262,15 @@ namespace OurWorld.World
             trig.SetCustomPrompt(promptTr, promptEn);
         }
 
-        private void BuildInteractiveKiosk(Transform parent, Vector3 pos, float yaw, string signText, Material canopyMat, string id, string promptTr, string promptEn)
+        private void BuildInteractiveKiosk(Transform parent, Vector3 pos, float yaw, string signText, int accent, string id, string promptTr, string promptEn)
         {
             GameObject k = new GameObject($"Kiosk_{id}");
             k.transform.SetParent(parent, false);
             k.transform.position = pos;
             k.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            BuildWall(k.transform, "Kiosk_Counter", new Vector3(0f, 0.60f, 0f), new Vector3(3.2f, 1.2f, 1.8f), _woodMat);
-            BuildDecorativeBox(k.transform, "Kiosk_Canopy", new Vector3(0f, 2.65f, 0f), new Vector3(3.6f, 0.28f, 2.4f), canopyMat);
-            BuildDecorativeBox(k.transform, "Kiosk_PostL", new Vector3(-1.48f, 1.85f,  0.78f), new Vector3(0.14f, 1.6f, 0.14f), _darkMetalMat);
-            BuildDecorativeBox(k.transform, "Kiosk_PostR", new Vector3( 1.48f, 1.85f,  0.78f), new Vector3(0.14f, 1.6f, 0.14f), _darkMetalMat);
-            BuildDecorativeBox(k.transform, "Kiosk_PostBL",new Vector3(-1.48f, 1.85f, -0.78f), new Vector3(0.14f, 1.6f, 0.14f), _darkMetalMat);
-            BuildDecorativeBox(k.transform, "Kiosk_PostBR",new Vector3( 1.48f, 1.85f, -0.78f), new Vector3(0.14f, 1.6f, 0.14f), _darkMetalMat);
+            WorldKit.Place("Dist_TeaKiosk", k.transform, Vector3.zero, 0f, WorldKit.Accent(accent));
+            WorldKit.Solid("Kiosk_Counter", k.transform, new Vector3(0f, 0.60f, 0f), new Vector3(3.2f, 1.2f, 1.8f));
             BuildSignTextMesh(k.transform, new Vector3(0f, 2.66f, 1.25f), Quaternion.Euler(0f, 180f, 0f), signText, 0.08f, 34, Color.white);
 
             InteractableTrigger trig = k.AddComponent<InteractableTrigger>();
@@ -1390,17 +1285,9 @@ namespace OurWorld.World
             st.transform.position = pos;
             st.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            Material canopyMat = _canopyPalette[idx % _canopyPalette.Length];
-            BuildWall(st.transform, "Stall_Table", new Vector3(0f, 0.52f, 0f), new Vector3(5.6f, 1.04f, 1.6f), _woodMat);
-            BuildDecorativeBox(st.transform, "Stall_Canopy", new Vector3(0f, 2.72f, 0f), new Vector3(6.2f, 0.16f, 3.0f), canopyMat);
-            BuildDecorativeBox(st.transform, "Stall_PoleL", new Vector3(-2.7f, 1.4f, 0f), new Vector3(0.10f, 2.7f, 0.10f), _darkMetalMat);
-            BuildDecorativeBox(st.transform, "Stall_PoleR", new Vector3( 2.7f, 1.4f, 0f), new Vector3(0.10f, 2.7f, 0.10f), _darkMetalMat);
+            WorldKit.Place("Dist_Stall", st.transform, Vector3.zero, 0f, WorldKit.Accent(idx));
+            WorldKit.Solid("Stall_Table", st.transform, new Vector3(0f, 0.52f, 0f), new Vector3(5.6f, 1.04f, 1.6f));
 
-            // Colorful fruit/veggie produce crates on the counter!
-            for (int c = -1; c <= 1; c++)
-            {
-                BuildDecorativeBox(st.transform, "ProduceCrate", new Vector3(c * 1.65f, 1.18f, 0f), new Vector3(1.25f, 0.30f, 1.05f), _producePalette[(idx + c + 4) % _producePalette.Length]);
-            }
         }
 
         private void BuildKidsPlayground(Transform parent, Vector3 pos)
@@ -1409,33 +1296,13 @@ namespace OurWorld.World
             pg.transform.SetParent(parent, false);
             pg.transform.position = pos;
 
-            // 1. Twin Swing Set (Blue frame + Red seats)
-            BuildWall(pg.transform, "Swing_PoleL", new Vector3(-3.2f, 1.4f, 0f), new Vector3(0.14f, 2.8f, 0.14f), _canopyPalette[2]);
-            BuildWall(pg.transform, "Swing_PoleR", new Vector3( 0.4f, 1.4f, 0f), new Vector3(0.14f, 2.8f, 0.14f), _canopyPalette[2]);
-            BuildDecorativeBox(pg.transform, "Swing_TopBar", new Vector3(-1.4f, 2.8f, 0f), new Vector3(3.8f, 0.14f, 0.14f), _canopyPalette[2]);
-            BuildDecorativeBox(pg.transform, "Swing_Seat1", new Vector3(-2.1f, 0.65f, 0f), new Vector3(0.65f, 0.08f, 0.32f), _canopyPalette[0]);
-            BuildDecorativeBox(pg.transform, "Swing_Seat2", new Vector3(-0.7f, 0.65f, 0f), new Vector3(0.65f, 0.08f, 0.32f), _canopyPalette[4]);
-
-            // 2. Colorful Slide Tower (Yellow deck + Red slide chute)
-            BuildWall(pg.transform, "Slide_Tower", new Vector3(3.4f, 1.25f, 0f), new Vector3(1.5f, 2.5f, 1.5f), _canopyPalette[4]);
-            BuildDecorativeBox(pg.transform, "Slide_Roof", new Vector3(3.4f, 2.75f, 0f), new Vector3(1.85f, 0.35f, 1.85f), _canopyPalette[0]);
-            GameObject chute = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            chute.name = "Slide_Chute";
-            chute.transform.SetParent(pg.transform, false);
-            chute.transform.localPosition = new Vector3(3.4f, 0.95f, 2.0f);
-            chute.transform.localRotation = Quaternion.Euler(34f, 0f, 0f);
-            chute.transform.localScale = new Vector3(0.85f, 0.12f, 3.2f);
-            SetupMeshMat(chute, _canopyPalette[0], castShadows: false);
-
-            // 3. Seesaw (Tahterevalli)
-            BuildWall(pg.transform, "Seesaw_Base", new Vector3(0.8f, 0.32f, 3.2f), new Vector3(0.35f, 0.64f, 0.35f), _darkMetalMat);
-            GameObject plank = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            plank.name = "Seesaw_Plank";
-            plank.transform.SetParent(pg.transform, false);
-            plank.transform.localPosition = new Vector3(0.8f, 0.68f, 3.2f);
-            plank.transform.localRotation = Quaternion.Euler(0f, 0f, 9f);
-            plank.transform.localScale = new Vector3(3.4f, 0.10f, 0.34f);
-            SetupMeshMat(plank, _canopyPalette[3], castShadows: false);
+            WorldKit.Place("Dist_Playground", pg.transform, Vector3.zero);
+            WorldKit.Solid("Swing_PoleL", pg.transform, new Vector3(-3.2f, 1.4f, 0f), new Vector3(0.14f, 2.8f, 0.14f));
+            WorldKit.Solid("Swing_PoleR", pg.transform, new Vector3(0.4f, 1.4f, 0f), new Vector3(0.14f, 2.8f, 0.14f));
+            WorldKit.Solid("Slide_Tower", pg.transform, new Vector3(3.4f, 1.25f, 0f), new Vector3(1.5f, 2.5f, 1.5f));
+            WorldKit.Solid("Slide_Chute", pg.transform, new Vector3(3.4f, 0.95f, 2.0f), new Vector3(0.85f, 0.12f, 3.2f)).transform.localRotation = Quaternion.Euler(34f, 0f, 0f);
+            WorldKit.Solid("Seesaw_Base", pg.transform, new Vector3(0.8f, 0.32f, 3.2f), new Vector3(0.35f, 0.64f, 0.35f));
+            WorldKit.Solid("Seesaw_Plank", pg.transform, new Vector3(0.8f, 0.68f, 3.2f), new Vector3(3.4f, 0.10f, 0.34f)).transform.localRotation = Quaternion.Euler(0f, 0f, 9f);
         }
 
         private void BuildSandbox(Transform parent, Vector3 pos)
@@ -1443,11 +1310,12 @@ namespace OurWorld.World
             GameObject sb = new GameObject("Playground_Sandbox");
             sb.transform.SetParent(parent, false);
             sb.transform.position = pos;
-            BuildSlab(sb.transform, "Sandbox_Sand", new Vector3(0f, 0.12f, 0f), new Vector3(4.6f, 0.24f, 4.6f), _sandMat, solid: true);
-            BuildWall(sb.transform, "Sandbox_RimN", new Vector3(0f, 0.22f,  2.35f), new Vector3(4.9f, 0.32f, 0.22f), _woodMat);
-            BuildWall(sb.transform, "Sandbox_RimS", new Vector3(0f, 0.22f, -2.35f), new Vector3(4.9f, 0.32f, 0.22f), _woodMat);
-            BuildWall(sb.transform, "Sandbox_RimE", new Vector3( 2.35f, 0.22f, 0f), new Vector3(0.22f, 0.32f, 4.7f), _woodMat);
-            BuildWall(sb.transform, "Sandbox_RimW", new Vector3(-2.35f, 0.22f, 0f), new Vector3(0.22f, 0.32f, 4.7f), _woodMat);
+            WorldKit.Solid("Sandbox_Sand", sb.transform, new Vector3(0f, 0.12f, 0f), new Vector3(4.6f, 0.24f, 4.6f));
+            WorldKit.Place("Dist_Sandbox", sb.transform, Vector3.zero);
+            WorldKit.Solid("Sandbox_RimN", sb.transform, new Vector3(0f, 0.22f,  2.35f), new Vector3(4.9f, 0.32f, 0.22f));
+            WorldKit.Solid("Sandbox_RimS", sb.transform, new Vector3(0f, 0.22f, -2.35f), new Vector3(4.9f, 0.32f, 0.22f));
+            WorldKit.Solid("Sandbox_RimE", sb.transform, new Vector3( 2.35f, 0.22f, 0f), new Vector3(0.22f, 0.32f, 4.7f));
+            WorldKit.Solid("Sandbox_RimW", sb.transform, new Vector3(-2.35f, 0.22f, 0f), new Vector3(0.22f, 0.32f, 4.7f));
         }
 
         private void BuildOutdoorFitnessArea(Transform parent, Vector3 pos)
@@ -1456,11 +1324,10 @@ namespace OurWorld.World
             fit.transform.SetParent(parent, false);
             fit.transform.position = pos;
             // Pull-up bar + elliptical + parallel bars in classic municipal yellow/blue steel
-            BuildWall(fit.transform, "PullupL", new Vector3(-2.2f, 1.25f, 0f), new Vector3(0.14f, 2.5f, 0.14f), _canopyPalette[2]);
-            BuildWall(fit.transform, "PullupR", new Vector3( 0.0f, 1.25f, 0f), new Vector3(0.14f, 2.5f, 0.14f), _canopyPalette[2]);
-            BuildDecorativeBox(fit.transform, "PullupBar", new Vector3(-1.1f, 2.42f, 0f), new Vector3(2.3f, 0.10f, 0.10f), _canopyPalette[4]);
-            BuildWall(fit.transform, "StepperPost", new Vector3(2.2f, 0.85f, 0f), new Vector3(0.22f, 1.7f, 0.22f), _canopyPalette[4]);
-            BuildDecorativeBox(fit.transform, "StepperHandle", new Vector3(2.2f, 1.45f, 0.35f), new Vector3(0.75f, 0.10f, 0.10f), _canopyPalette[2]);
+            WorldKit.Place("Dist_Fitness", fit.transform, Vector3.zero);
+            WorldKit.Solid("PullupL", fit.transform, new Vector3(-2.2f, 1.25f, 0f), new Vector3(0.14f, 2.5f, 0.14f));
+            WorldKit.Solid("PullupR", fit.transform, new Vector3( 0.0f, 1.25f, 0f), new Vector3(0.14f, 2.5f, 0.14f));
+            WorldKit.Solid("StepperPost", fit.transform, new Vector3(2.2f, 0.85f, 0f), new Vector3(0.22f, 1.7f, 0.22f));
         }
 
         private void BuildWoodenPergola(Transform parent, Vector3 pos, float yaw, string idTag)
@@ -1470,11 +1337,11 @@ namespace OurWorld.World
             p.transform.position = pos;
             p.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            BuildWall(p.transform, "Pergola_PostFL", new Vector3(-2.1f, 1.45f,  1.5f), new Vector3(0.22f, 2.9f, 0.22f), _woodMat);
-            BuildWall(p.transform, "Pergola_PostFR", new Vector3( 2.1f, 1.45f,  1.5f), new Vector3(0.22f, 2.9f, 0.22f), _woodMat);
-            BuildWall(p.transform, "Pergola_PostBL", new Vector3(-2.1f, 1.45f, -1.5f), new Vector3(0.22f, 2.9f, 0.22f), _woodMat);
-            BuildWall(p.transform, "Pergola_PostBR", new Vector3( 2.1f, 1.45f, -1.5f), new Vector3(0.22f, 2.9f, 0.22f), _woodMat);
-            BuildDecorativeBox(p.transform, "Pergola_Roof", new Vector3(0f, 2.95f, 0f), new Vector3(4.8f, 0.22f, 3.6f), _woodMat);
+            WorldKit.Place("Dist_Pergola", p.transform, Vector3.zero);
+            WorldKit.Solid("Pergola_PostFL", p.transform, new Vector3(-2.1f, 1.45f,  1.5f), new Vector3(0.22f, 2.9f, 0.22f));
+            WorldKit.Solid("Pergola_PostFR", p.transform, new Vector3( 2.1f, 1.45f,  1.5f), new Vector3(0.22f, 2.9f, 0.22f));
+            WorldKit.Solid("Pergola_PostBL", p.transform, new Vector3(-2.1f, 1.45f, -1.5f), new Vector3(0.22f, 2.9f, 0.22f));
+            WorldKit.Solid("Pergola_PostBR", p.transform, new Vector3( 2.1f, 1.45f, -1.5f), new Vector3(0.22f, 2.9f, 0.22f));
             BuildSittableBench(p.transform, Vector3.zero, 0f, idTag);
         }
 
@@ -1494,9 +1361,9 @@ namespace OurWorld.World
                 GameObject goal = new GameObject(side < 0 ? "Battalgazi_Goal_West" : "Battalgazi_Goal_East");
                 goal.transform.SetParent(pitch.transform, false);
                 goal.transform.localPosition = new Vector3(gx, 0.08f, 0f);
-                BuildWall(goal.transform, "PostL", new Vector3(0f, 1.15f, -1.9f), new Vector3(0.14f, 2.3f, 0.14f), _whiteTrimMat);
-                BuildWall(goal.transform, "PostR", new Vector3(0f, 1.15f,  1.9f), new Vector3(0.14f, 2.3f, 0.14f), _whiteTrimMat);
-                BuildDecorativeBox(goal.transform, "Crossbar", new Vector3(0f, 2.28f, 0f), new Vector3(0.14f, 0.14f, 3.94f), _whiteTrimMat);
+                WorldKit.Solid("PostL", goal.transform, new Vector3(0f, 1.15f, -1.9f), new Vector3(0.14f, 2.3f, 0.14f));
+                WorldKit.Solid("PostR", goal.transform, new Vector3(0f, 1.15f,  1.9f), new Vector3(0.14f, 2.3f, 0.14f));
+                WorldKit.Place("Dist_Goal", goal.transform, Vector3.zero, side > 0 ? 0f : 180f);
 
                 GameObject trigGo = new GameObject("GoalScoreTrigger");
                 trigGo.transform.SetParent(goal.transform, false);
@@ -1527,14 +1394,13 @@ namespace OurWorld.World
             st.transform.position = pos;
 
             BuildSlab(st.transform, "FuelForecourt_Asphalt", new Vector3(0f, 0.04f, 0f), new Vector3(18f, 0.08f, 14f), _asphaltMat, solid: true);
-            BuildDecorativeBox(st.transform, "FuelCanopy_Roof", new Vector3(0f, 4.8f, 0f), new Vector3(14f, 0.65f, 8.5f), _whiteTrimMat);
-            BuildDecorativeBox(st.transform, "FuelCanopy_RedStripe", new Vector3(0f, 4.8f, 4.30f), new Vector3(14.1f, 0.45f, 0.14f), _metroRedMat);
-            BuildWall(st.transform, "FuelColL", new Vector3(-5.2f, 2.4f, 0f), new Vector3(0.55f, 4.8f, 0.55f), _whiteTrimMat);
-            BuildWall(st.transform, "FuelColR", new Vector3( 5.2f, 2.4f, 0f), new Vector3(0.55f, 4.8f, 0.55f), _whiteTrimMat);
+            WorldKit.Place("Dist_FuelCanopy", st.transform, Vector3.zero);
+            WorldKit.Solid("FuelColL", st.transform, new Vector3(-5.2f, 2.4f, 0f), new Vector3(0.55f, 4.8f, 0.55f));
+            WorldKit.Solid("FuelColR", st.transform, new Vector3( 5.2f, 2.4f, 0f), new Vector3(0.55f, 4.8f, 0.55f));
 
             // Central Pump Island + Real Working FuelPump Trigger!
-            BuildWall(st.transform, "PumpIsland", new Vector3(0f, 0.95f, 0f), new Vector3(1.1f, 1.9f, 0.85f), _metroRedMat);
-            BuildSignTextMesh(st.transform, new Vector3(0f, 4.82f, 4.42f), Quaternion.Euler(0f, 180f, 0f), "AYDOS PETROL · 7/24", 0.12f, 40, Color.white);
+            WorldKit.Solid("PumpIsland", st.transform, new Vector3(0f, 0.95f, 0f), new Vector3(1.1f, 1.9f, 0.85f));
+            BuildSignTextMesh(st.transform, new Vector3(0f, 4.81f, 4.33f), Quaternion.Euler(0f, 180f, 0f), "AYDOS PETROL · 7/24", 0.12f, 40, Color.white);
 
             GameObject pumpTrigGo = new GameObject("TurgutReis_FuelPump");
             pumpTrigGo.transform.SetParent(st.transform, false);
@@ -1550,26 +1416,22 @@ namespace OurWorld.World
             h.transform.SetParent(parent, false);
             h.transform.position = pos;
             h.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-            BuildWall(h.transform, "HoopPole", new Vector3(0f, 1.8f, 0f), new Vector3(0.18f, 3.6f, 0.18f), _darkMetalMat);
-            BuildDecorativeBox(h.transform, "Backboard", new Vector3(0f, 3.25f, 0.45f), new Vector3(1.6f, 1.05f, 0.10f), _whiteTrimMat);
-            BuildDecorativeBox(h.transform, "Rim", new Vector3(0f, 2.90f, 0.82f), new Vector3(0.52f, 0.06f, 0.52f), _canopyPalette[1]);
+            WorldKit.Place("Dist_Hoop", h.transform, Vector3.zero);
+            WorldKit.Solid("HoopPole", h.transform, new Vector3(0f, 1.8f, 0f), new Vector3(0.18f, 3.6f, 0.18f));
         }
 
         private void BuildFlagpole(Transform parent, Vector3 localPos, float height)
         {
-            GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            pole.name = "Turkish_Flagpole";
+            GameObject pole = new GameObject("Turkish_Flagpole");
             pole.transform.SetParent(parent, false);
-            pole.transform.localPosition = localPos + Vector3.up * (height * 0.5f);
-            pole.transform.localScale = new Vector3(0.14f, height * 0.5f, 0.14f);
-            SetupMeshMat(pole, _whiteTrimMat, castShadows: false);
+            pole.transform.localPosition = localPos;
+            WorldKit.Place("Dist_Pole", pole.transform, Vector3.zero, Quaternion.identity, new Vector3(1f, height / 8f, 1f));
+            WorldKit.Solid("Pole", pole.transform, new Vector3(0f, height * 0.5f, 0f), new Vector3(0.14f, height, 0.14f));
 
             GameObject flagPivot = new GameObject("TurkishFlag_Pivot");
             flagPivot.transform.SetParent(parent, false);
             flagPivot.transform.localPosition = localPos + Vector3.up * (height - 0.65f);
-            BuildDecorativeBox(flagPivot.transform, "FlagCloth", new Vector3(0.95f, 0f, 0f), new Vector3(1.85f, 1.15f, 0.04f), _turkishRedMat);
-            BuildDecorativeBox(flagPivot.transform, "FlagCrescent", new Vector3(0.72f, 0f, 0.03f), new Vector3(0.32f, 0.36f, 0.02f), _whiteTrimMat);
-            BuildDecorativeBox(flagPivot.transform, "FlagCrescentBack", new Vector3(0.72f, 0f, -0.03f), new Vector3(0.32f, 0.36f, 0.02f), _whiteTrimMat);
+            WorldKit.Place("Dist_Flag", flagPivot.transform, Vector3.zero);
             _flags.Add(flagPivot.transform);
         }
 
@@ -1729,14 +1591,14 @@ namespace OurWorld.World
             nl.Configure(pt, mr != null ? new Renderer[] { mr } : Array.Empty<Renderer>(), new Color(1.0f, 0.82f, 0.48f) * 2.2f);
         }
 
-        private void BuildSignBoard(Transform parent, Vector3 localPos, float yaw, string line1, string line2, Material bgMat)
+        private void BuildSignBoard(Transform parent, Vector3 localPos, float yaw, string line1, string line2, int accent)
         {
             GameObject board = new GameObject($"Sign_{line1}");
             board.transform.SetParent(parent, false);
             board.transform.localPosition = localPos;
             board.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
 
-            BuildDecorativeBox(board.transform, "BoardBg", Vector3.zero, new Vector3(7.6f, 1.35f, 0.22f), bgMat);
+            WorldKit.Place("Dist_Board", board.transform, Vector3.zero, 0f, WorldKit.Accent(accent));
             BuildSignTextMesh(board.transform, new Vector3(0f, 0.22f, -0.14f), Quaternion.identity, line1, 0.10f, 40, Color.white);
             BuildSignTextMesh(board.transform, new Vector3(0f, -0.26f, -0.14f), Quaternion.identity, line2, 0.07f, 30, new Color(0.96f, 0.90f, 0.65f));
         }

@@ -110,11 +110,6 @@ namespace OurWorld.Player
                     CarWashStationController.Instance?.StartWash(this);
                     break;
 
-                case InteractableKind.GarageModBoard:
-                    _interactConsumedFrame = Time.frameCount;
-                    AutoGaragePanelController.EnsureInstance().Open(initialTab: 1);
-                    break;
-
                 case InteractableKind.AtmTerminal:
                 {
                     _interactConsumedFrame = Time.frameCount;
@@ -394,17 +389,9 @@ namespace OurWorld.Player
                     return true;
                 }
 
-                case InteractableKind.FarmAnimal:
-                {
-                    FarmAnimalController animal = target.GetComponentInParent<FarmAnimalController>();
-                    animal?.Interact(this);
-                    return true;
-                }
-
                 case InteractableKind.FarmMarket:
                 {
-                    // Basket items an order needs: open the panel instead of selling them at market price
-                    if (FarmEconomyManager.GetTotalProduceCount() > 0 && !FarmOrderManager.BasketHasOrderItems())
+                    if (FarmEconomyManager.GetTotalProduceCount() > 0)
                     {
                         FarmEconomyManager.SellAllProduce(target.transform.position);
                     }
@@ -432,23 +419,6 @@ namespace OurWorld.Player
                     stash?.Interact(this);
                     return true;
                 }
-
-                case InteractableKind.FarmMachine:
-                case InteractableKind.FarmOrderBoard:
-                {
-                    FarmMachineStation station = target.GetComponentInParent<FarmMachineStation>();
-                    if (station != null) station.Interact(this);
-                    else FarmWorkshopPanelController.EnsureInstance().Open(FarmWorkshopPanelController.Focus.Production);
-                    return true;
-                }
-
-                case InteractableKind.GarageRepairBay:
-                    AutoGaragePanelController.EnsureInstance().Open(initialTab: 0);
-                    return true;
-
-                case InteractableKind.GarageModBoard:
-                    AutoGaragePanelController.EnsureInstance().Open(initialTab: 1);
-                    return true;
 
                 case InteractableKind.CarWashStation:
                     CarWashStationController.Instance?.StartWash(this);
