@@ -153,8 +153,8 @@ namespace OurWorld.World
             GameFeelAudio.PlayCoinChime();
 
             bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-            string[] trNames = { "Zemin Kat (Market & Kafeler)", "1. Kat (Moda, Kabin & Teknoloji)", "2. Kat (Yemek Katı)", "3. Kat (CineAtlas & JoyPark)", "4. Kat (Teras Yemek Katı & Kafe)" };
-            string[] enNames = { "Ground Floor (Market & Cafes)", "1st Floor (Fashion, Fitting & Tech)", "2nd Floor (Food Court)", "3rd Floor (CineAtlas & JoyPark)", "4th Floor (Rooftop Food Court & Cafe)" };
+            string[] trNames = { "Zemin Kat (Market & Kafeler)", "1. Kat (Moda, Kabin & Teknoloji)", "2. Kat (Yemek Katı)", "3. Kat (Kuzey Perde & Neşe Dünyası)", "4. Kat (Teras Yemek Katı & Kafe)" };
+            string[] enNames = { "Ground Floor (Market & Cafes)", "1st Floor (Fashion, Fitting & Tech)", "2nd Floor (Food Court)", "3rd Floor (Kuzey Perde & Neşe Dünyası)", "4th Floor (Rooftop Food Court & Cafe)" };
             string arrived = targetFloor < 0
                 ? (isEn ? "B1 Underground Parking Garage" : "B1 Kapalı Otopark")
                 : (isEn ? enNames[targetFloor] : trNames[targetFloor]);
@@ -725,8 +725,8 @@ namespace OurWorld.World
             {
                 GameFeelAudio.PlayUiClick();
                 mode?.RaiseStatusMessage(isEn
-                    ? "Atlaspark Guide: 0 Market & StarBean · 1 Waikiki, TeknoCell, D&M · 2 Food Court · 3 CineAtlas & JoyPark · 4 Rooftop!"
-                    : "Kuzey Plaza AVM Rehberi: 0 5M Market & StarBean · 1 Waikiki, Mavi, TeknoCell, Karaca, D&M · 2 Yemek · 3 CineAtlas & JoyPark · 4 Teras!");
+                    ? "Kuzey Plaza Guide: 0 Market & Çekirdek Kahve · 1 Moda Kıyısı, Devre, Sayfa Kitap · 2 Food Court · 3 Kuzey Perde & Neşe Dünyası · 4 Rooftop!"
+                    : "Kuzey Plaza AVM Rehberi: 0 Kuzey Market & Çekirdek Kahve · 1 Moda Kıyısı, Lacivert Denim, Devre, Fincan Ev, Sayfa Kitap · 2 Yemek · 3 Kuzey Perde & Neşe Dünyası · 4 Teras!");
                 return;
             }
 
@@ -744,7 +744,7 @@ namespace OurWorld.World
                 SaveManager sm = SaveManager.Instance;
                 if (sm != null && !sm.TrySpend(10))
                 {
-                    mode?.RaiseStatusMessage(isEn ? "Need 10 ₺ JoyPark token!" : "JoyPark oyun jetonu 10 ₺!");
+                    mode?.RaiseStatusMessage(isEn ? "Need 10 ₺ Neşe Dünyası token!" : "Neşe Dünyası oyun jetonu 10 ₺!");
                     return;
                 }
 
@@ -762,8 +762,8 @@ namespace OurWorld.World
                 else GameFeelAudio.PlayUiClick();
                 GameFeelAudio.SpawnBurst(trig.transform.position + Vector3.up * 1.4f, OurWorldUiKit.AccentGold, 10, 0.55f);
                 mode?.RaiseStatusMessage(isEn
-                    ? $"JoyPark Score: {score} pts! Prize Ticket +{prize} ₺ (+{xp} XP)"
-                    : $"JoyPark Skoru: {score} puan! Ödül Bileti +{prize} ₺ (+{xp} XP)");
+                    ? $"Neşe Dünyası Score: {score} pts! Prize Ticket +{prize} ₺ (+{xp} XP)"
+                    : $"Neşe Dünyası Skoru: {score} puan! Ödül Bileti +{prize} ₺ (+{xp} XP)");
                 return;
             }
 
@@ -820,8 +820,8 @@ namespace OurWorld.World
                 DailyQuestAndAchievementSystem.RecordNpcChatOrArcade();
                 GameFeelAudio.PlayMilestoneFanfare();
                 mode?.RaiseStatusMessage(isEn
-                    ? $"Movie finished at CineAtlas! (+{Mathf.RoundToInt(energy)} Energy · +{xp} XP · +1.5h)"
-                    : $"CineAtlas seansı bitti! (+{Mathf.RoundToInt(energy)} Enerji · +{xp} Saygınlık · +1.5 saat)");
+                    ? $"Movie finished at Kuzey Perde! (+{Mathf.RoundToInt(energy)} Energy · +{xp} XP · +1.5h)"
+                    : $"Kuzey Perde seansı bitti! (+{Mathf.RoundToInt(energy)} Enerji · +{xp} Saygınlık · +1.5 saat)");
             });
         }
 
@@ -836,8 +836,8 @@ namespace OurWorld.World
             _catalogs["mall_shop_5m_market"] = new MallShopCatalog
             {
                 ShopId = "mall_5m",
-                TitleTr = "5M Atlas Market · Hipermarket",
-                TitleEn = "5M Atlas Market · Hypermarket",
+                TitleTr = "Kuzey Market · Hipermarket",
+                TitleEn = "Kuzey Market · Hypermarket",
                 SubtitleTr = "Zemin Kat · Taze meyve, içecek, atıştırmalık ve bahçe tohumu",
                 SubtitleEn = "Ground Floor · Fresh produce, cold drinks, snacks & garden seeds",
                 AccentColor = new Color(0.95f, 0.50f, 0.14f),
@@ -854,8 +854,8 @@ namespace OurWorld.World
             _catalogs["mall_shop_starbean"] = new MallShopCatalog
             {
                 ShopId = "mall_starbean",
-                TitleTr = "StarBean Coffee · Kahve Evi",
-                TitleEn = "StarBean Coffee House",
+                TitleTr = "Çekirdek Kahve · Kahve Evi",
+                TitleEn = "Çekirdek Coffee House",
                 SubtitleTr = "Zemin Kat · Kahveni al, koltuklara oturup yudumla!",
                 SubtitleEn = "Ground Floor · Order fresh coffee & relax in the lounge!",
                 AccentColor = new Color(0.08f, 0.48f, 0.30f),
@@ -872,8 +872,8 @@ namespace OurWorld.World
             _catalogs["mall_shop_kahve_diyari"] = new MallShopCatalog
             {
                 ShopId = "mall_kahvediyari",
-                TitleTr = "Kahve Diyarı · Kahve & Çikolata",
-                TitleEn = "Kahve Diyarı · Turkish Coffee & Chocolate",
+                TitleTr = "Cezve Keyfi · Kahve & Çikolata",
+                TitleEn = "Cezve Keyfi · Turkish Coffee & Chocolate",
                 SubtitleTr = "Zemin Kat · Bol köpüklü Türk kahvesi, lokum ve el yapımı çikolata",
                 SubtitleEn = "Ground Floor · Authentic Turkish coffee, lokum & artisan chocolate",
                 AccentColor = new Color(0.46f, 0.24f, 0.14f),
@@ -890,8 +890,8 @@ namespace OurWorld.World
             _catalogs["mall_shop_gratis"] = new MallShopCatalog
             {
                 ShopId = "mall_gratis",
-                TitleTr = "Gratis Beauty · Kozmetik & Bakım",
-                TitleEn = "Gratis Beauty & Personal Care",
+                TitleTr = "Işıltı Güzellik · Kozmetik & Bakım",
+                TitleEn = "Işıltı Beauty & Personal Care",
                 SubtitleTr = "Zemin Kat · Parfüm, cilt bakımı ve mahalle karizma ürünleri",
                 SubtitleEn = "Ground Floor · Perfumes, skincare & neighborhood charm",
                 AccentColor = new Color(0.66f, 0.26f, 0.68f),
@@ -940,8 +940,8 @@ namespace OurWorld.World
             _catalogs["mall_shop_waffle"] = new MallShopCatalog
             {
                 ShopId = "mall_waffle",
-                TitleTr = "Mado & Waffle Stop · Atrium",
-                TitleEn = "Mado & Waffle Stop · Atrium",
+                TitleTr = "Dondurma & Waffle Stop · Atrium",
+                TitleEn = "Ice Cream & Waffle Stop · Atrium",
                 SubtitleTr = "Zemin Kat · Maraş dondurması ve bol meyveli sıcak waffle",
                 SubtitleEn = "Ground Floor · Traditional Maraş ice cream & Belgian waffles",
                 AccentColor = new Color(0.92f, 0.44f, 0.56f),
@@ -956,8 +956,8 @@ namespace OurWorld.World
             _catalogs["mall_shop_mavi_koton"] = new MallShopCatalog
             {
                 ShopId = "mall_mavi",
-                TitleTr = "Mavi Denim & Kotonica · Sokak Modası",
-                TitleEn = "Mavi Denim & Kotonica · Streetwear",
+                TitleTr = "Lacivert Denim · Sokak Modası",
+                TitleEn = "Lacivert Denim · Streetwear",
                 SubtitleTr = "1. Kat · Denim koleksiyonu ve kalıcı Koşu Ayakkabısı yükseltmesi",
                 SubtitleEn = "1st Floor · Denim collection & permanent Running Shoes upgrade",
                 AccentColor = new Color(0.14f, 0.36f, 0.72f),
@@ -974,8 +974,8 @@ namespace OurWorld.World
             _catalogs["mall_shop_teknocell"] = new MallShopCatalog
             {
                 ShopId = "mall_teknocell",
-                TitleTr = "TeknoCell · Elektronik & Akıllı Cihazlar",
-                TitleEn = "TeknoCell · Electronics & Gadgets",
+                TitleTr = "Devre Teknoloji · Elektronik & Akıllı Cihazlar",
+                TitleEn = "Devre Teknoloji · Electronics & Gadgets",
                 SubtitleTr = "1. Kat · Telefon, kulaklık, konsol ve araç performans çipi",
                 SubtitleEn = "1st Floor · Smartphones, audio, consoles & car ECU Turbo Kit",
                 AccentColor = new Color(0.96f, 0.76f, 0.12f),
@@ -992,8 +992,8 @@ namespace OurWorld.World
             _catalogs["mall_shop_karaca"] = new MallShopCatalog
             {
                 ShopId = "mall_karaca",
-                TitleTr = "Karaca Home & English Living",
-                TitleEn = "Karaca Home & English Living",
+                TitleTr = "Fincan Ev & Yaşam",
+                TitleEn = "Fincan Home & Living",
                 SubtitleTr = "1. Kat · Ev dekorasyonu, porselen fincan ve çay takımları",
                 SubtitleEn = "1st Floor · Home decor, porcelain coffee sets & cozy textiles",
                 AccentColor = new Color(0.84f, 0.62f, 0.56f),
@@ -1010,8 +1010,8 @@ namespace OurWorld.World
             _catalogs["mall_shop_dm_kitap"] = new MallShopCatalog
             {
                 ShopId = "mall_dm",
-                TitleTr = "D&M · Kitap, Müzik & Kültür",
-                TitleEn = "D&M · Books, Vinyl & Culture",
+                TitleTr = "Sayfa Kitap · Kitap, Müzik & Kültür",
+                TitleEn = "Sayfa Kitap · Books, Vinyl & Culture",
                 SubtitleTr = "1. Kat · Romanlar, Kuzeyyaka Adası rehberleri ve nostaljik plaklar",
                 SubtitleEn = "1st Floor · Novels, Kuzeyyaka Island guides & classic vinyl records",
                 AccentColor = new Color(0.20f, 0.44f, 0.76f),
@@ -1028,14 +1028,14 @@ namespace OurWorld.World
             _catalogs["mall_food_burger"] = new MallShopCatalog
             {
                 ShopId = "mall_burger",
-                TitleTr = "Kral Burger · Yemek Katı",
-                TitleEn = "Kral Burger · Food Court",
+                TitleTr = "Usta Burger · Yemek Katı",
+                TitleEn = "Usta Burger · Food Court",
                 SubtitleTr = "2. Kat · Alevde ızgara burgerler, çıtır patates ve soğuk içecek",
                 SubtitleEn = "2nd Floor · Flame-grilled burgers, crispy fries & cold drinks",
                 AccentColor = new Color(0.92f, 0.32f, 0.16f),
                 Items = new[]
                 {
-                    new MallShopItemDef { NameTr = "Kral Double Menü", NameEn = "Double King Meal", DescTr = "+62 Enerji · Patates + İçecek", DescEn = "+62 Energy · Fries + Drink", Price = 48, EnergyRestore = 62f, ReputationXp = 6, ConsumeAnim = ConsumeAnimKind.EatFood, SwatchColor = new Color(0.92f, 0.32f, 0.16f) },
+                    new MallShopItemDef { NameTr = "Usta Double Menü", NameEn = "Usta Double Meal", DescTr = "+62 Enerji · Patates + İçecek", DescEn = "+62 Energy · Fries + Drink", Price = 48, EnergyRestore = 62f, ReputationXp = 6, ConsumeAnim = ConsumeAnimKind.EatFood, SwatchColor = new Color(0.92f, 0.32f, 0.16f) },
                     new MallShopItemDef { NameTr = "Çıtır Tavuk Burger Menü", NameEn = "Crispy Chicken Meal", DescTr = "+48 Enerji · Sıcak Menü", DescEn = "+48 Energy · Hot Meal", Price = 38, EnergyRestore = 48f, ConsumeAnim = ConsumeAnimKind.EatFood, SwatchColor = new Color(0.95f, 0.66f, 0.18f) },
                     new MallShopItemDef { NameTr = "Soğan Halkası & Patates", NameEn = "Onion Rings & Fries", DescTr = "+28 Enerji · Atıştırmalık", DescEn = "+28 Energy · Snack", Price = 22, EnergyRestore = 28f, ConsumeAnim = ConsumeAnimKind.EatFood, SwatchColor = new Color(0.88f, 0.72f, 0.24f) },
                     new MallShopItemDef { NameTr = "Çikolatalı Sundae", NameEn = "Chocolate Sundae", DescTr = "+24 Enerji · Tatlı", DescEn = "+24 Energy · Dessert", Price = 18, EnergyRestore = 24f, ConsumeAnim = ConsumeAnimKind.EatIceCream, SwatchColor = new Color(0.46f, 0.26f, 0.18f) }
@@ -1046,14 +1046,14 @@ namespace OurWorld.World
             _catalogs["mall_food_tavuk"] = new MallShopCatalog
             {
                 ShopId = "mall_tavuk",
-                TitleTr = "Tavuk Diyarı · Şefin Tavası",
-                TitleEn = "Tavuk Diyarı · Chef's Skillet",
+                TitleTr = "Çıtır Tavuk · Şefin Tavası",
+                TitleEn = "Çıtır Tavuk · Chef's Skillet",
                 SubtitleTr = "2. Kat · Kekikli tavuk, kremalı makarna ve Akdeniz salatası",
                 SubtitleEn = "2nd Floor · Herb-marinated chicken, creamy pasta & fresh salad",
                 AccentColor = new Color(0.90f, 0.56f, 0.12f),
                 Items = new[]
                 {
-                    new MallShopItemDef { NameTr = "Kekiklim Şef Tabağı", NameEn = "Thyme Chef's Plate", DescTr = "+66 Enerji · Makarna + Salata", DescEn = "+66 Energy · Pasta + Salad", Price = 52, EnergyRestore = 66f, ReputationXp = 8, ConsumeAnim = ConsumeAnimKind.EatFood, SwatchColor = new Color(0.90f, 0.58f, 0.14f) },
+                    new MallShopItemDef { NameTr = "Kekikli Şef Tabağı", NameEn = "Thyme Chef's Plate", DescTr = "+66 Enerji · Makarna + Salata", DescEn = "+66 Energy · Pasta + Salad", Price = 52, EnergyRestore = 66f, ReputationXp = 8, ConsumeAnim = ConsumeAnimKind.EatFood, SwatchColor = new Color(0.90f, 0.58f, 0.14f) },
                     new MallShopItemDef { NameTr = "Köri Soslu Tavuk Tava", NameEn = "Curry Chicken Skillet", DescTr = "+60 Enerji · Sıcak Tava", DescEn = "+60 Energy · Sizzling Pan", Price = 48, EnergyRestore = 60f, ConsumeAnim = ConsumeAnimKind.EatFood, SwatchColor = new Color(0.96f, 0.76f, 0.20f) },
                     new MallShopItemDef { NameTr = "Barbekü Soslu Tavuk", NameEn = "BBQ Grilled Chicken", DescTr = "+56 Enerji · Doyurucu", DescEn = "+56 Energy · Hearty", Price = 46, EnergyRestore = 56f, ConsumeAnim = ConsumeAnimKind.EatFood, SwatchColor = new Color(0.76f, 0.26f, 0.18f) },
                     new MallShopItemDef { NameTr = "Ev Yapımı Limonata", NameEn = "Homemade Mint Lemonade", DescTr = "+22 Enerji · Buz Gibi", DescEn = "+22 Energy · Ice Cold", Price = 16, EnergyRestore = 22f, ConsumeAnim = ConsumeAnimKind.DrinkWater, SwatchColor = new Color(0.95f, 0.88f, 0.26f) }
@@ -1064,8 +1064,8 @@ namespace OurWorld.World
             _catalogs["mall_food_doner"] = new MallShopCatalog
             {
                 ShopId = "mall_doner",
-                TitleTr = "Bereket Döner · Yaprak Döner",
-                TitleEn = "Bereket Döner · Turkish Grill",
+                TitleTr = "Yaprak Döner · Odun Ateşi",
+                TitleEn = "Yaprak Döner · Turkish Grill",
                 SubtitleTr = "2. Kat · Tereyağlı İskender, yaprak dürüm ve yayık ayran",
                 SubtitleEn = "2nd Floor · Sizzling İskender, döner wraps & cold ayran",
                 AccentColor = new Color(0.80f, 0.18f, 0.18f),
@@ -1082,8 +1082,8 @@ namespace OurWorld.World
             _catalogs["mall_food_pizza"] = new MallShopCatalog
             {
                 ShopId = "mall_pizza",
-                TitleTr = "Pizza Lazza · Taş Fırın Pizza",
-                TitleEn = "Pizza Lazza · Stone-Oven Pizza",
+                TitleTr = "Taş Fırın Pizza · İnce Hamur",
+                TitleEn = "Taş Fırın Pizza · Stone-Oven",
                 SubtitleTr = "2. Kat · İnce hamurlu sıcak pizzalar ve sufle",
                 SubtitleEn = "2nd Floor · Hot stone-baked pizzas & warm chocolate soufflé",
                 AccentColor = new Color(0.18f, 0.56f, 0.28f),
@@ -1100,8 +1100,8 @@ namespace OurWorld.World
             _catalogs["mall_food_cajun"] = new MallShopCatalog
             {
                 ShopId = "mall_cajun",
-                TitleTr = "Cajun Corner & Kovada Pilav",
-                TitleEn = "Cajun Corner & Pilav Bowl",
+                TitleTr = "Baharat Köşesi & Pilav",
+                TitleEn = "Spice Corner & Pilav Bowl",
                 SubtitleTr = "2. Kat · Çıtır cajun tavuk sepeti ve nohutlu tavuk pilav",
                 SubtitleEn = "2nd Floor · Crispy cajun chicken buckets & chickpea rice bowls",
                 AccentColor = new Color(0.92f, 0.46f, 0.14f),
@@ -1116,8 +1116,8 @@ namespace OurWorld.World
             _catalogs["mall_food_baklava"] = new MallShopCatalog
             {
                 ShopId = "mall_baklava",
-                TitleTr = "Sütlüce Kadayıf & Alaçatı Muhallebi",
-                TitleEn = "Sütlüce Kadayıf & Alaçatı Sweets",
+                TitleTr = "Künefe & Muhallebi Evi",
+                TitleEn = "Künefe & Pudding House",
                 SubtitleTr = "2. Kat · Sıcak künefe, fıstıklı kadayıf, sakızlı muhallebi ve çay",
                 SubtitleEn = "2nd Floor · Hot künefe, pistachio kadayıf, mastic pudding & tea",
                 AccentColor = new Color(0.14f, 0.64f, 0.60f),
@@ -1134,8 +1134,8 @@ namespace OurWorld.World
             _catalogs["mall_food_terrace"] = new MallShopCatalog
             {
                 ShopId = "mall_terrace",
-                TitleTr = "Ennjoy Lounge · Açık Çatı Teras Kafe",
-                TitleEn = "Ennjoy Lounge · Rooftop Sky Cafe",
+                TitleTr = "Seyir Lounge · Açık Çatı Teras Kafe",
+                TitleEn = "Seyir Lounge · Rooftop Sky Cafe",
                 SubtitleTr = "4. Kat Teras · Kuzeyyaka ve Çamtepe manzarasına karşı kahve & serpme keyfi",
                 SubtitleEn = "4th Floor Roof · Coffee, brunch & desserts overlooking Kuzeyyaka",
                 AccentColor = new Color(0.96f, 0.72f, 0.22f),

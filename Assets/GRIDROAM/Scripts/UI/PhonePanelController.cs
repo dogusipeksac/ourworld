@@ -722,8 +722,8 @@ namespace OurWorld.UI
                 // Outer Sultanbeyli Expansion districts (Çevre Yolu)
                 ("🔭 Fener Seyir","🔭 Lookout", OuterIslandExpansion.AydosLookoutCenter + new Vector3(24f, 0.2f, 14f), new Color(0.28f, 0.86f, 0.48f)),
                 ("🏁 Drift Pisti","🏁 Drift Track", OuterIslandExpansion.SanayiDriftCenter + new Vector3(-16f, 0.2f, 24f), new Color(0.96f, 0.34f, 0.26f)),
-                ("🏎️ Araba Pisti","🏎️ GT Circuit", KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn, new Color(0.98f, 0.78f, 0.24f)),
-                ("🏍️ Motor Pisti","🏍️ MotoGP Track", KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, new Color(0.22f, 0.90f, 0.84f)),
+                ("🏎️ Araba Pisti","🏎️ Car Circuit", KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn, new Color(0.98f, 0.78f, 0.24f)),
+                ("🏍️ Motor Pisti","🏍️ Bike Track", KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, new Color(0.22f, 0.90f, 0.84f)),
                 ("⚓ Mercan Koyu",    "⚓ Marina",  OuterIslandExpansion.PasakoyMarinaCenter + new Vector3(-20f, 0.2f, -28f), new Color(0.22f, 0.82f, 0.96f)),
                 ("🎡 Fuar Alanı", "🎡 Fairground", OuterIslandExpansion.YavuzFairCenter + new Vector3(34f, 0.2f, -32f), new Color(0.98f, 0.68f, 0.22f)),
                 // Istanbul Side Expansion (West of Sultanbeyli across Bosphorus Bridge)

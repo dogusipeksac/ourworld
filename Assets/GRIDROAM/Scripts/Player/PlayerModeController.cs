@@ -455,7 +455,7 @@ namespace OurWorld.Player
             ("No:48 Selman Sokağı · Benim Evim",    "No:48 Selman St · My Home",         new Vector3( -62.0f, 0.12f,    4.5f),   0f),
             ("Kuzey Plaza AVM · 5 Katlı",        "Kuzey Plaza Mall · 5 Levels",    new Vector3(-116.0f, 0.12f,  -58.0f),   0f),
             ("Çınarlı Oto Galeri & Garaj",         "Çınarlı Auto Gallery",             new Vector3(-115.0f, 0.12f,   52.5f),   0f),
-            ("Taktik Arena 4v4 · CS Maçı",          "Tactical Arena 4v4 · Match",        new Vector3(  96.0f, 0.14f, -206.0f), 180f),
+            ("Taktik Arena 4v4 · Maç",          "Tactical Arena 4v4 · Match",        new Vector3(  96.0f, 0.14f, -206.0f), 180f),
             ("Aydos Çiftliği",                      "Aydos Farm",                       new Vector3( 153.0f, 0.12f,    0.0f),  90f),
             ("Zümrüt Göleti & Balıkçılık",     "Emerald Lake & Fishing",        new Vector3(-164.0f, 0.12f,    0.0f), -90f),
             ("Çamtepe Oto Yıkama",           "Çamtepe Car Wash",           new Vector3( 124.0f, 0.12f,   -4.5f), 180f),

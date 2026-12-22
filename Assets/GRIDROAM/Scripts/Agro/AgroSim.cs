@@ -264,7 +264,7 @@ namespace OurWorld.Agro
         public static void MakeContracts(AgroSave s, float now, System.Random rnd)
         {
             s.contracts.RemoveAll(c => !c.taken && c.until < now + 6f); if (now < s.contractAt) return; s.contractAt = now + 24f;
-            string[] buyers = En ? new[] { "Lake Boutique Hotel", "Atlas Mall market", "Neighbourhood bakery", "Çamtepe dairy", "School kitchen" } : new[] { "Göl Butik Otel", "Atlas AVM marketi", "Mahalle fırını", "Çamtepe mandırası", "Okul yemekhanesi" };
+            string[] buyers = En ? new[] { "Lake Boutique Hotel", "Kuzey Plaza Mall market", "Neighbourhood bakery", "Çamtepe dairy", "School kitchen" } : new[] { "Göl Butik Otel", "Kuzey Plaza AVM marketi", "Mahalle fırını", "Çamtepe mandırası", "Okul yemekhanesi" };
             var goods = C.crops.Where(c => c.level <= AgroCatalog.Level(s) && c.harvest != "mow").Select(c => c.item).Concat(C.animals.Where(a => a.level <= AgroCatalog.Level(s) && a.product != "").Select(a => a.product)).Distinct().ToArray();
             while (s.contracts.Count(c => !c.taken) < 3) { string item = goods[rnd.Next(goods.Length)]; ItemDef d = AgroCatalog.Item(item); float amount = Mathf.Round(d.depth * (.12f + .25f * (float)rnd.NextDouble())); s.contracts.Add(new AgroContract { uid = ++s.uid, item = item, buyer = buyers[rnd.Next(buyers.Length)], amount = Mathf.Max(3f, amount), price = d.price * (1.2f + .35f * (float)rnd.NextDouble()), until = now + 24f * (3 + rnd.Next(5)), quality = rnd.Next(3) == 0 ? .7f : .45f }); }
         }

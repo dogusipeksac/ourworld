@@ -86,11 +86,6 @@ namespace OurWorld.Player
             float uniformScale = 1f,
             int jacketColorIndex = 1)
         {
-            if (_cachedShader == null)
-            {
-                _cachedShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Simple Lit") ?? Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            }
-
             GameObject root = new GameObject($"ShopProp_{visual}");
             if (parent != null)
             {
@@ -285,6 +280,11 @@ namespace OurWorld.Player
             return root;
         }
 
+        internal static void WorkPart(Transform parent, string label, Vector3 position, Vector3 size, Color tint)
+        {
+            Part(label, PrimitiveType.Cube, parent, position, size, Mat(tint, 0.28f, 0f));
+        }
+
         private static void Part(string name, PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, Material mat, Quaternion? rot = null)
         {
             GameObject go = GameObject.CreatePrimitive(type);
@@ -294,7 +294,7 @@ namespace OurWorld.Player
             go.transform.localScale = scale;
             if (rot.HasValue) go.transform.localRotation = rot.Value;
             Collider col = go.GetComponent<Collider>();
-            if (col != null) Object.Destroy(col);
+            if (col != null) { col.enabled = false; Object.Destroy(col); }
             Renderer r = go.GetComponent<Renderer>();
             if (r != null)
             {
@@ -305,6 +305,11 @@ namespace OurWorld.Player
 
         private static Material Mat(Color col, float smoothness, float metallic)
         {
+            if (_cachedShader == null)
+            {
+                _cachedShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Simple Lit") ?? Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+            }
+
             Color32 c32 = col;
             int key = (c32.r << 24) ^ (c32.g << 16) ^ (c32.b << 8) ^ c32.a
                       ^ (Mathf.RoundToInt(smoothness * 100f) * 397)
@@ -330,7 +335,7 @@ namespace OurWorld.Player
     /// level with both hands in front of chest for fruit crates/trays/bread) to the checkout register.
     /// Zero modal UI menus — everything happens physically in the 3D world!
     /// </summary>
-    [DefaultExecutionOrder(200)]
+    [DefaultExecutionOrder(245)] // Follow MixamoPoseRetargeter (220).
     public class PlayerShoppingCart : MonoBehaviour
     {
         private const int MaxCartItems = 4;
@@ -365,6 +370,7 @@ namespace OurWorld.Player
         private float _inspectTimer;
         private float _inspectYaw;
         private float _carryBlend;
+        private PlayerActionAnimator.PalmContact _rightPalm, _leftPalm;
         private bool _wasBusy;
 
         public static bool HasActiveItems => _activeInstance != null && _activeInstance._items.Count > 0;
@@ -475,10 +481,11 @@ namespace OurWorld.Player
                             if (twoHand)
                             {
                                 float spread = Mathf.Lerp(0.125f, 0.135f, settleU);
-                                Vector3 leftGrip = propCenter - transform.right * spread + Vector3.up * 0.045f;
-                                Vector3 rightGrip = propCenter + transform.right * spread + Vector3.up * 0.045f;
+                                Vector3 gripAxis = transform.rotation * Quaternion.Euler(0f, _inspectYaw, 0f) * Vector3.right;
+                                Vector3 leftGrip = propCenter - gripAxis * spread + Vector3.up * 0.045f;
+                                Vector3 rightGrip = propCenter + gripAxis * spread + Vector3.up * 0.045f;
                                 _foot.Humanoid.SetConsumePose(0, 0f, 0f);
-                                _foot.Humanoid.SetDualHandAction(true, leftGrip, rightGrip, 0.96f * _carryBlend, 0.96f * _carryBlend,
+                                _foot.Humanoid.SetDualHandAction(true, leftGrip, rightGrip, _carryBlend, _carryBlend,
                                     Mathf.Lerp(5f, 3f, settleU) * _carryBlend, Mathf.Lerp(14f, 5f, settleU) * _carryBlend, 0f);
                             }
                             else
@@ -501,7 +508,7 @@ namespace OurWorld.Player
                             Vector3 leftGrip = carryCenter - transform.right * 0.135f + Vector3.up * 0.045f;
                             Vector3 rightGrip = carryCenter + transform.right * 0.135f + Vector3.up * 0.045f;
                             _foot.Humanoid.SetConsumePose(0, 0f, 0f);
-                            _foot.Humanoid.SetDualHandAction(true, leftGrip, rightGrip, 0.96f * _carryBlend, 0.96f * _carryBlend,
+                            _foot.Humanoid.SetDualHandAction(true, leftGrip, rightGrip, _carryBlend, _carryBlend,
                                 3f * _carryBlend, 5f * _carryBlend, 0f);
                         }
                         else
@@ -526,12 +533,13 @@ namespace OurWorld.Player
             if (_heldProp == null || _items.Count == 0 || _foot == null || _foot.Humanoid == null) return;
 
             bool actionPulling = _wasBusy || PlayerActionAnimator.IsAnyPlaying || (_actionAnim != null && _actionAnim.IsPlaying);
-            if (actionPulling && _foot.Humanoid.RightForearm != null)
+            if (!_rightPalm.TryGet(_foot, false, out Vector3 palmPos)) return;
+            if (actionPulling)
             {
                 // During the shelf reach & pull-back, keep the item glued to the right palm so it only moves with the hand!
-                Vector3 palmPos = _foot.Humanoid.RightForearm.TransformPoint(new Vector3(0f, -0.305f, 0f));
                 _heldProp.transform.position = palmPos - Vector3.up * 0.055f + transform.forward * 0.02f;
                 _heldProp.transform.rotation = transform.rotation;
+                _foot.Humanoid.Grip?.HoldProp(false, _heldProp.transform, palmPos);
                 return;
             }
 
@@ -541,15 +549,20 @@ namespace OurWorld.Player
                 float settleU = !_inspectActive ? 1f : (_inspectTimer < InspectHoldDuration
                     ? 0f
                     : Mathf.SmoothStep(0f, 1f, (_inspectTimer - InspectHoldDuration) / InspectSettleDuration));
-                _heldProp.transform.position = Vector3.Lerp(GetInspectCenter(), GetTwoHandCarryCenter(), settleU);
+                Vector3 center = Vector3.Lerp(GetInspectCenter(), GetTwoHandCarryCenter(), settleU);
+                if (_leftPalm.TryGet(_foot, true, out Vector3 left))
+                    center = Vector3.Lerp(center, (left + palmPos) * 0.5f - Vector3.up * 0.045f, _carryBlend);
+                _heldProp.transform.position = center;
                 _heldProp.transform.rotation = transform.rotation * Quaternion.Euler(0f, _inspectYaw, 0f);
+                _foot.Humanoid.Grip?.HoldProp(true, _heldProp.transform, left);
+                _foot.Humanoid.Grip?.HoldProp(false, _heldProp.transform, palmPos);
             }
-            else if (_foot.Humanoid.RightForearm != null)
+            else
             {
                 // Upright cleanly on top of the right palm (never rotated upside-down along forearm bone!)
-                Vector3 palmPos = _foot.Humanoid.RightForearm.TransformPoint(new Vector3(0f, -0.305f, 0f));
                 _heldProp.transform.position = palmPos - Vector3.up * 0.06f + transform.forward * 0.02f;
                 _heldProp.transform.rotation = transform.rotation * Quaternion.Euler(0f, _inspectYaw, 0f);
+                _foot.Humanoid.Grip?.HoldProp(false, _heldProp.transform, palmPos);
             }
         }
 

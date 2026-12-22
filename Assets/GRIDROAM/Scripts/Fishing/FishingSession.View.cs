@@ -218,6 +218,15 @@ namespace OurWorld.Fishing
             {
                 Vector3 palm = hum != null && hum.RightForearm != null ? hum.RightForearm.TransformPoint(new Vector3(0f, -.28f, 0f)) : _handR;
                 _rod.transform.SetPositionAndRotation(palm, Quaternion.Euler(-_rodPitch, Spot.Yaw + _rodYaw, 0f));
+                HandGripLayer grip = hum != null ? hum.Grip : null;
+                if (grip != null)
+                {
+                    grip.Hold(false, HandHold.Rod(_rod.transform, Vector3.zero, Vector3.forward, .015f, .04f, 1));
+                    bool winding = _retrieve > .06f || (State == FishingState.Fight && Fight.Reel01 > .05f);
+                    if (_net != null && _net.activeSelf) grip.Hold(true, HandHold.Rod(_net.transform, Vector3.forward * .1f, Vector3.forward, .015f, .04f, 1));
+                    else if (winding) grip.Hold(true, HandHold.Rod(null, _rod.HandlePosition, _rod.transform.right, .011f));
+                    else grip.Hold(true, HandHold.Rod(_rod.transform, Vector3.forward * (State == FishingState.Charging || State == FishingState.Flying ? -.24f : .24f), Vector3.forward, .014f, .04f));
+                }
             }
             float load; Vector3 toward;
             if (State == FishingState.Fight) { load = Mathf.Max(.05f, Fight.RodLoad * 1.1f + (Fight.Bursting ? .02f * Mathf.Sin(Time.time * 31f) : 0f)); toward = _lineEnd; }
@@ -503,6 +512,12 @@ namespace OurWorld.Fishing
             float q = 1f - Mathf.Exp(-10f * dt);
             _handR = Vector3.Lerp(_handR, rh, q); _handL = Vector3.Lerp(_handL, lh, q);
             hum.SetDualHandAction(true, _handL, _handR, 1f, 1f, Mathf.Lerp(12f, -4f, lift), 6f, 0f);
+            if (lift > .7f && hum.Grip != null)
+            {
+                // The fish lies on two open palms.
+                hum.Grip.Hold(true, HandHold.Face(null, _handL + Vector3.up * .03f, Vector3.down));
+                hum.Grip.Hold(false, HandHold.Face(null, _handR + Vector3.up * .03f, Vector3.down));
+            }
             if (!Spot.Boat) hum.SetLocomotion(0f, true, 0f, f);
         }
 
@@ -517,6 +532,7 @@ namespace OurWorld.Fishing
             if (!_handsReady) { _handR = hand; _handL = b; _handsReady = true; }
             _handR = Vector3.Lerp(_handR, hand, 1f - Mathf.Exp(-10f * dt));
             hum.SetDualHandAction(true, b + Vector3.up * (.9f + seat) - r * .3f, _handR, 0f, 1f, -2f, 4f, 0f);
+            hum.Grip?.Hold(false, HandHold.Fingers(.016f));
             if (!Spot.Boat) hum.SetLocomotion(0f, true, 0f, f);
         }
 

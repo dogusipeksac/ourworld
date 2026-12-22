@@ -205,7 +205,7 @@ namespace OurWorld.World
                         aiSpikeSpeedScale: 1.16f, rewardMultiplier: 1.78f, xpMultiplier: 1.62f);
                 default:
                     return new VolleyballDifficultyProfile(
-                        4, "Şampiyonlar Altın", "Champions Gold", "Şampiyonlar Ligi", "Champions League",
+                        4, "Şampiyonlar Altın", "Champions Gold", "Şampiyonlar Kupası", "Champions Cup",
                         aiBaseSpeed: 4.65f, liberoSpeed: 5.40f, liberoDigReach: 2.02f,
                         blockerSpeed: 4.05f, blockerReachX: 1.24f, blockerHeightMeters: 3.18f,
                         aiJumpServeRate: 0.82f, aiServeFaultRisk: 0.05f, aiAttackErrorRisk: 0.05f,

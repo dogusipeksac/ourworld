@@ -864,6 +864,7 @@ namespace OurWorld.World
                     Vector3 origin = EyeWorld + aimDir * 0.55f;
                     Vector3 vel = aimDir * Mathf.Clamp(dBomb * 0.95f, 8f, 15.5f) + Vector3.up * 3.8f;
                     TacticalGrenadeProjectile.Throw(_match, TacticalGrenadeType.Smoke, origin, vel, transform);
+                    _hum?.PlayGrenadeLob();
                     return;
                 }
             }
@@ -879,6 +880,7 @@ namespace OurWorld.World
                     Vector3 origin = EyeWorld + aimDir * 0.55f;
                     Vector3 vel = aimDir * Mathf.Clamp(dLast * 0.94f, 9.5f, 16.5f) + Vector3.up * 3.8f;
                     TacticalGrenadeProjectile.Throw(_match, TacticalGrenadeType.He, origin, vel, transform);
+                    _hum?.PlayGrenadeLob();
                     if (_team == TacticalTeam.Blue)
                         _match.AddRadioCallout(DisplayName, "Siper arkasına HE atıyorum!", "Fragging behind cover!");
                     return;
@@ -896,6 +898,7 @@ namespace OurWorld.World
                     Vector3 origin = EyeWorld + aimDir * 0.55f;
                     Vector3 vel = aimDir * Mathf.Clamp(d * 0.92f, 10f, 16.5f) + Vector3.up * 3.4f;
                     TacticalGrenadeProjectile.Throw(_match, _utilityType, origin, vel, transform);
+                    _hum?.PlayGrenadeLob();
                     if (_team == TacticalTeam.Blue)
                     {
                         if (_utilityType == TacticalGrenadeType.Flash)

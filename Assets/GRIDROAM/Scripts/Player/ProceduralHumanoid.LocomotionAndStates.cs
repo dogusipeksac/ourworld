@@ -340,27 +340,31 @@ namespace OurWorld.Player
             // legs blur at 10+ steps/s (0.50 lateral scale doubled the cadence of every basketball/volleyball shuffle).
             float dirStrideScale = Mathf.Lerp(1f, 0.66f, lateralMag) * (p.fwdDot < 0f ? Mathf.Lerp(1f, 0.80f, -p.fwdDot) : 1f);
             float carryStrideScale = Mathf.Lerp(1f, 0.78f, _carryLoadBlend);
-            // Real runners lengthen their stride (not just cadence) above jogging speed: past RunSpeedRef grow the cycle
-            // toward 2.3 m at 7 m/s so a football sprint (6+ m/s) reads as long bounding strides instead of leg churn.
             float sprintStride = Mathf.Lerp(1.72f, 2.30f, Mathf.InverseLerp(RunSpeedRef, 7f, _speedMs));
             float baseStride = (p.tennisStance
                 ? Mathf.Lerp(1.12f, 1.46f, Mathf.InverseLerp(WalkSpeedRef, 5.5f, _speedMs))
                 : Mathf.Lerp(1.22f, sprintStride, p.runBlend)) * dirStrideScale * carryStrideScale;
-            p.strideLength = baseStride * Mathf.Max(0.28f, _gaitWeight);
+            // A cycle contains TWO footfalls. Keep the distance travelled in stance within
+            // leg reach, adding flight time instead of overextending the leg at sprint speed.
+            float scale = Mathf.Max(0.01f, Mathf.Abs(transform.lossyScale.y));
+            float contactStride = baseStride * Mathf.Max(0.28f, _gaitWeight);
+            float stepsPerSecond = Mathf.Lerp(3.15f, 3.85f, p.runBlend)
+                + Mathf.InverseLerp(RunSpeedRef, 7f, _speedMs) * 0.65f + lateralMag * 0.55f;
+            float cadenceStride = 2f * _speedMs / (stepsPerSecond * scale);
+            p.strideLength = Mathf.Max(contactStride, cadenceStride);
+            p.stance *= contactStride / p.strideLength;
 
             // Advance gait phase by distance travelled & fire footstep contact events
             if (_speedMs > 0.05f && _grounded)
             {
-                _phase += _speedMs * p.dt / (p.strideLength * transform.lossyScale.y) * TwoPi;
+                _phase += _speedMs * p.dt / (p.strideLength * scale) * TwoPi;
 
-                if (_speedMs > 0.25f)
+                // Track quiet steps too, so speeding up cannot replay an old footfall.
+                int currentStepCount = Mathf.FloorToInt(_phase / Mathf.PI);
+                if (currentStepCount != _lastStepCount)
                 {
-                    int currentStepCount = Mathf.FloorToInt(_phase / Mathf.PI);
-                    if (currentStepCount != _lastStepCount)
-                    {
-                        _lastStepCount = currentStepCount;
-                        OnFootstepContact?.Invoke(p.runBlend);
-                    }
+                    _lastStepCount = currentStepCount;
+                    if (_speedMs > 0.25f) OnFootstepContact?.Invoke(p.runBlend);
                 }
 
                 if (_phase > Mathf.PI * 200f)
@@ -439,7 +443,9 @@ namespace OurWorld.Player
                 ? Mathf.Lerp(3.5f, 12.5f, p.runBlend) * Mathf.Lerp(0.35f, 1f, p.fwdDot)
                 : Mathf.Lerp(1f, -4.5f, -p.fwdDot);
             float strafeLeanZ = -p.localTravel.x * Mathf.Lerp(3f, 6.5f, p.runBlend) * p.moveBlend;
-            float walkBobY = -Mathf.Cos(_phase * 2f) * Mathf.Lerp(0.020f, 0.042f, p.runBlend) * Mathf.Lerp(1f, 0.65f, lateralMag);
+            // Walking peaks at midstance. Running compresses under load and peaks in flight.
+            float bobPhase = _phase * 2f - p.runBlend * TwoPi * p.stance;
+            float walkBobY = -Mathf.Cos(bobPhase) * Mathf.Lerp(0.020f, 0.042f, p.runBlend) * Mathf.Lerp(1f, 0.65f, lateralMag);
             float walkHipYaw = Mathf.Cos(_phase) * Mathf.Lerp(6.2f, 10.5f, p.runBlend) * Mathf.Lerp(1f, 0.4f, lateralMag) * carrySwingDamp;
             float walkHipRoll = -Mathf.Sin(_phase) * Mathf.Lerp(3.4f, 4.6f, p.runBlend);
             float walkHipSwayX = -Mathf.Sin(_phase) * Mathf.Lerp(0.020f, 0.015f, p.runBlend);

@@ -357,7 +357,7 @@ namespace OurWorld.Automotive
             });
             Slide("r", T("Özel renk: kırmızı", "Custom colour: red"), l.r, v => l.r = v); Slide("g", T("Özel renk: yeşil", "Custom colour: green"), l.g, v => l.g = v); Slide("b", T("Özel renk: mavi", "Custom colour: blue"), l.b, v => l.b = v);
             Header(T("Gövde", "Body"));
-            Pick("wing", T("Arka kanat", "Rear wing"), En ? new[] { off, "Ducktail", "GT wing" } : new[] { off, "Alçak kanat", "GT kanat" }, l.wing, v => l.wing = v);
+            Pick("wing", T("Arka kanat", "Rear wing"), En ? new[] { off, "Ducktail", "Race wing" } : new[] { off, "Alçak kanat", "Yarış kanadı" }, l.wing, v => l.wing = v);
             Pick("scoop", T("Kaput", "Bonnet"), En ? new[] { "Stock", "Scoop", "Vents" } : new[] { "Stok", "Hava kepçesi", "Izgaralı" }, l.scoop, v => l.scoop = v);
             Pick("fender", T("Çamurluk", "Fenders"), En ? new[] { "Stock", "Wide", "Carbon wide" } : new[] { "Stok", "Geniş", "Karbon geniş" }, l.fender, v => l.fender = v);
             Pick("mirror", T("Ayna", "Mirrors"), En ? new[] { "Stock", "Carbon", "Chrome" } : new[] { "Stok", "Karbon", "Krom" }, l.mirror, v => l.mirror = v);

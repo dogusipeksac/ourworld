@@ -34,7 +34,7 @@ namespace OurWorld.Player
                 Vector3 fwd = tr.forward;
                 Vector3 right = tr.right;
                 Vector3 basePos = tr.position;
-                Vector3 bucketPos = basePos + fwd * 0.42f + right * 0.22f + Vector3.up * 0.26f;
+                Vector3 bucketPos = basePos + fwd * 0.42f + right * 0.24f + Vector3.up * 0.29f;
 
                 Vector3 leftTarget;
                 Vector3 rightTarget;
@@ -47,14 +47,15 @@ namespace OurWorld.Player
                     // Phase 1: Kneel slightly & dip the roller into the tinted paint bucket
                     float dipU = Mathf.Sin(Mathf.Clamp01(t / 0.48f) * Mathf.PI);
                     kneel = dipU * 0.45f * blend;
-                    rightTarget = Vector3.Lerp(basePos + fwd * 0.46f + right * 0.18f + Vector3.up * 0.95f, bucketPos, dipU);
+                    Vector3 dippedGrip = bucketPos - tr.rotation * Quaternion.Euler(74f, 0f, 0f) * Vector3.forward * 0.39f;
+                    rightTarget = Vector3.Lerp(basePos + fwd * 0.36f + right * 0.12f + Vector3.up * 0.96f, dippedGrip, dipU);
                     leftTarget = basePos + fwd * 0.28f - right * 0.20f + Vector3.up * Mathf.Lerp(0.95f, 0.68f, dipU);
                     spineLean = Mathf.Lerp(10f, 32f, dipU) * blend;
                     headPitch = Mathf.Lerp(8f, 28f, dipU) * blend;
                     hum.SetLookAtPoint(true, bucketPos);
-                    _heldPropLocalRot = Quaternion.Euler(Mathf.Lerp(-25f, 52f, dipU), 0f, 0f);
+                    _heldPropLocalRot = Quaternion.Euler(Mathf.Lerp(-12f, 74f, dipU), 0f, 0f);
 
-                    if (!dipSoundPlayed && t >= 0.18f)
+                    if (!dipSoundPlayed && t >= 0.23f)
                     {
                         dipSoundPlayed = true;
                         GameFeelAudio.PlayWaterSplash();
@@ -67,30 +68,33 @@ namespace OurWorld.Player
                     float rollTime = t - 0.48f;
                     float rollNorm = Mathf.Clamp01(rollTime / (total - 0.48f));
                     float strokeWave = Mathf.Sin(rollNorm * Mathf.PI * 2f - Mathf.PI * 0.5f) * 0.5f + 0.5f;
-                    float lateralShift = rollNorm < 0.5f ? -0.10f : 0.12f;
+                    float lateralShift = Mathf.SmoothStep(-0.10f, 0.12f, (rollNorm - 0.4f) / 0.2f);
                     float wallY = Mathf.Lerp(0.92f, 1.72f, strokeWave);
 
-                    Vector3 wallRollerPt = basePos + fwd * 0.62f + right * (0.10f + lateralShift) + Vector3.up * wallY;
-                    rightTarget = wallRollerPt;
-                    // Left hand braces lower on the telescopic roller handle for realistic two-handed leverage
-                    leftTarget = Vector3.Lerp(basePos + fwd * 0.42f - right * 0.08f + Vector3.up * (wallY - 0.22f), wallRollerPt - fwd * 0.14f - Vector3.up * 0.16f, 0.65f);
+                    Vector3 wallRollerPt = basePos + fwd * 0.74f + right * (0.10f + lateralShift) + Vector3.up * wallY;
+                    _heldPropLocalRot = Quaternion.Euler(Mathf.Lerp(-12f, -52f, strokeWave), 0f, 0f);
+                    Vector3 shaft = tr.rotation * _heldPropLocalRot * Vector3.forward;
+                    float engage = Mathf.SmoothStep(0f, 1f, rollTime / 0.08f);
+                    rightTarget = Vector3.Lerp(basePos + fwd * 0.36f + right * 0.12f + Vector3.up * 0.96f,
+                        wallRollerPt - shaft * 0.39f, engage);
+                    leftTarget = Vector3.Lerp(basePos + fwd * 0.28f - right * 0.20f + Vector3.up * 0.95f,
+                        rightTarget + shaft * 0.11f, engage);
                     spineLean = Mathf.Lerp(14f, -4f, strokeWave) * blend;
                     headPitch = Mathf.Lerp(12f, -16f, strokeWave) * blend;
-                    hum.SetLookAtPoint(true, wallRollerPt + fwd * 0.18f);
-                    _heldPropLocalRot = Quaternion.Euler(Mathf.Lerp(-12f, -52f, strokeWave), 0f, 0f);
+                    hum.SetLookAtPoint(true, wallRollerPt);
 
                     if (!stroke1Played && t >= 0.56f)
                     {
                         stroke1Played = true;
                         GameFeelAudio.PlayPaintRollerStroke();
-                        GameFeelAudio.SpawnBurst(wallRollerPt + fwd * 0.12f, paintCol, count: 9, spread: 0.34f);
+                        GameFeelAudio.SpawnBurst(wallRollerPt, paintCol, count: 9, spread: 0.34f);
                         triggerClimax();
                     }
                     if (!stroke2Played && t >= 1.28f)
                     {
                         stroke2Played = true;
                         GameFeelAudio.PlayPaintRollerStroke();
-                        GameFeelAudio.SpawnBurst(wallRollerPt + fwd * 0.12f, paintCol, count: 10, spread: 0.38f);
+                        GameFeelAudio.SpawnBurst(wallRollerPt, paintCol, count: 10, spread: 0.38f);
                     }
                 }
 
@@ -109,6 +113,7 @@ namespace OurWorld.Player
 
             Transform tr = _foot.transform;
             _heldLeftProp = SpawnThermalPizzaBoxProp(hum.LeftForearm);
+            _leftGrip = new Vector3(0f, -0.028f, 0.04f);
             _heldLeftPropLocalRot = Quaternion.Euler(0f, 0f, 0f);
 
             while (t < total)
@@ -149,8 +154,11 @@ namespace OurWorld.Player
                     // Phase 2: Present warm box forward with both hands for realistic handoff
                     float give = Mathf.Sin(Mathf.Clamp01((t - 0.52f) / 0.86f) * Mathf.PI);
                     Vector3 boxCenter = basePos + fwd * Mathf.Lerp(0.38f, 0.62f, give) + Vector3.up * Mathf.Lerp(1.06f, 1.14f, give);
+                    _twoHandSupport = Mathf.SmoothStep(0f, 1f, (t - 0.52f) / 0.21f);
+                    _leftGrip = Vector3.Lerp(new Vector3(0f, -0.028f, 0.04f), new Vector3(0.10f, -0.028f, 0.08f), _twoHandSupport);
                     leftTarget = boxCenter - right * 0.14f;
-                    rightTarget = boxCenter + right * 0.14f;
+                    rightTarget = Vector3.Lerp(basePos + fwd * 0.44f + right * 0.20f + Vector3.up * 1.34f,
+                        boxCenter + right * 0.14f, _twoHandSupport);
                     spineLean = Mathf.Lerp(8f, 15f, give) * blend;
                     headPitch = Mathf.Lerp(4f, 8f, give) * blend;
                     hum.SetLookAtPoint(true, basePos + fwd * 1.2f + Vector3.up * 1.52f);
@@ -215,6 +223,8 @@ namespace OurWorld.Player
                     {
                         grabbed = true;
                         _heldLeftProp = SpawnCargoCrateProp(hum.LeftForearm);
+                        _twoHandSupport = 1f;
+                        _leftGrip = new Vector3(0.16f, 0.06f, 0.06f);
                         _heldLeftPropLocalRot = Quaternion.identity;
                         GameFeelAudio.PlayHeavyCrateThud();
                         VisualEffectsManager.SpawnFootDust(basePos + fwd * 0.42f, heavyLanding: false);
@@ -238,8 +248,8 @@ namespace OurWorld.Player
                     }
                 }
 
-                Vector3 leftTarget = boxPos - right * 0.18f;
-                Vector3 rightTarget = boxPos + right * 0.18f;
+                Vector3 leftTarget = boxPos - right * 0.23f;
+                Vector3 rightTarget = boxPos + right * 0.23f;
                 hum.SetKneel(kneel);
                 hum.SetDualHandAction(true, leftTarget, rightTarget, blend, blend, spineLean, headPitch, 0.025f * blend);
                 yield return null;
@@ -254,6 +264,7 @@ namespace OurWorld.Player
 
             _heldProp = SpawnLitterTongsProp(hum.RightForearm);
             _heldLeftProp = SpawnTrashSackProp(hum.LeftForearm);
+            _leftGrip = new Vector3(0f, -0.03f, 0.02f);
             _heldPropLocalRot = Quaternion.Euler(28f, 0f, 0f);
             _heldLeftPropLocalRot = Quaternion.identity;
 
@@ -280,12 +291,14 @@ namespace OurWorld.Player
                     reachPt = Vector3.Lerp(reachPt, initialTrashWorld, 0.45f);
                 }
 
-                // Pinch down with tongs (0..0.5) -> drop into trash sack in left hand (0.5..1.0)
-                Vector3 rightTarget = norm < 0.52f
-                    ? Vector3.Lerp(basePos + fwd * 0.36f + right * 0.22f + Vector3.up * 0.92f, reachPt, Mathf.Sin((norm / 0.52f) * Mathf.PI * 0.5f))
-                    : Vector3.Lerp(reachPt, bagMouth + Vector3.up * 0.08f, Mathf.SmoothStep(0f, 1f, (norm - 0.52f) / 0.48f));
-
-                float dip = Mathf.Sin(norm * Mathf.PI);
+                // Move the claw tips, not the wrist, through the pickup point.
+                float pinch = Mathf.SmoothStep(0f, 1f, norm / 0.42f);
+                float drop = Mathf.SmoothStep(0f, 1f, (norm - 0.48f) / 0.34f);
+                float dip = pinch * (1f - drop);
+                _heldPropLocalRot = Quaternion.Euler(Mathf.Lerp(28f, 72f, pinch) - 25f * drop, -62f * drop, 0f);
+                Vector3 tip = Vector3.Lerp(reachPt, bagMouth + Vector3.up * 0.08f, drop);
+                Vector3 rightTarget = Vector3.Lerp(basePos + fwd * 0.36f + right * 0.22f + Vector3.up * 0.92f,
+                    tip - tr.rotation * _heldPropLocalRot * Vector3.forward * 0.46f, pinch);
                 if (!pinched && norm >= 0.42f)
                 {
                     pinched = true;
@@ -308,6 +321,7 @@ namespace OurWorld.Player
             Transform tr = _foot.transform;
             ThirdPersonCameraRig cam = FindAnyObjectByType<ThirdPersonCameraRig>();
             _heldProp = SpawnImpactWrenchProp(hum.RightForearm);
+            _rightGrip = new Vector3(0f, -0.04f, 0.02f);
             _heldPropLocalRot = Quaternion.identity;
 
             while (t < total)
@@ -321,27 +335,29 @@ namespace OurWorld.Player
                 Vector3 right = tr.right;
                 Vector3 basePos = tr.position;
 
-                float boltOffset = norm < 0.5f ? -0.10f : 0.12f;
+                float boltOffset = Mathf.SmoothStep(-0.10f, 0.12f, (t - 0.62f) / 0.34f);
                 float vib = ((t > 0.28f && t < 0.62f) || (t > 0.96f && t < 1.32f))
                     ? Mathf.Sin(t * 68f) * 0.018f
                     : 0f;
 
                 Vector3 workPt = basePos + fwd * (0.56f + vib) + right * (0.06f + boltOffset) + Vector3.up * (1.02f + vib * 0.5f);
                 Vector3 bracePt = basePos + fwd * 0.46f - right * 0.18f + Vector3.up * 1.10f;
-                hum.SetLookAtPoint(true, workPt + fwd * 0.15f);
+                Vector3 socket = workPt + fwd * 0.14f;
+                workPt = socket - tr.rotation * (new Vector3(0f, 0.04f, 0.215f) - _rightGrip);
+                hum.SetLookAtPoint(true, socket);
 
                 if (!burst1 && t >= 0.30f)
                 {
                     burst1 = true;
                     GameFeelAudio.PlayImpactWrenchBurst();
-                    VisualEffectsManager.SpawnCombatImpact(workPt + fwd * 0.14f, -fwd + Vector3.up * 0.4f, heavy: false, new Color(1.0f, 0.78f, 0.24f));
+                    VisualEffectsManager.SpawnCombatImpact(socket, -fwd + Vector3.up * 0.4f, heavy: false, new Color(1.0f, 0.78f, 0.24f));
                     cam?.AddFovImpulse(0.85f);
                 }
                 if (!burst2 && t >= 0.98f)
                 {
                     burst2 = true;
                     GameFeelAudio.PlayImpactWrenchBurst();
-                    VisualEffectsManager.SpawnCombatImpact(workPt + fwd * 0.14f, -fwd + Vector3.up * 0.4f, heavy: false, new Color(1.0f, 0.84f, 0.32f));
+                    VisualEffectsManager.SpawnCombatImpact(socket, -fwd + Vector3.up * 0.4f, heavy: false, new Color(1.0f, 0.84f, 0.32f));
                     cam?.AddFovImpulse(0.95f);
                     triggerClimax();
                 }

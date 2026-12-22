@@ -415,9 +415,9 @@ namespace OurWorld.UI
             int motoWins = d != null ? d.motoGpRacesWon : 0;
 
             AddCard(OurWorldIconId.RaceFlag, OurWorldUiKit.AccentGold,
-                en ? $"🏎️ Kuzeyyaka GT Car Autodrome (Wins: {gtWins})" : $"🏎️ Kuzeyyaka GT Araba Yarış Pisti (Şampiyonluk: {gtWins})",
-                en ? "Closed FIA GT asphalt circuit! 5-Light F1 start, slipstream nitro & 3 racing-line AI bots (up to +850 ₺)!" : "Kapalı GT pistinde 5 kırmızı ışık startı, rüzgâr tüneli nitro ve 3 akıllı bot rakiple tur yarışı (+850 ₺'ye kadar)!",
-                en ? "Race GT Cars" : "Piste Işınlan", OurWorldUiKit.AccentGold, () =>
+                en ? $"🏎️ Kuzeyyaka Car Autodrome (Wins: {gtWins})" : $"🏎️ Kuzeyyaka Araba Yarış Pisti (Şampiyonluk: {gtWins})",
+                en ? "Closed asphalt circuit! 5-light start, slipstream nitro & 3 racing-line AI bots (up to +850 ₺)!" : "Kapalı yarış pistinde 5 kırmızı ışık startı, rüzgâr tüneli nitro ve 3 akıllı bot rakiple tur yarışı (+850 ₺'ye kadar)!",
+                en ? "Race Cars" : "Piste Işınlan", OurWorldUiKit.AccentGold, () =>
                 {
                     Close();
                     PlayerModeController pm = PlayerModeController.Instance;
@@ -431,9 +431,9 @@ namespace OurWorld.UI
                 });
 
             AddCard(OurWorldIconId.GarageNitro, OurWorldUiKit.AccentTeal,
-                en ? $"🏍️ Kuzeyyaka MotoGP Supermoto Circuit (Wins: {motoWins})" : $"🏍️ Kuzeyyaka MotoGP Motor Yarış Pisti (Şampiyonluk: {motoWins})",
-                en ? "Mount a 1000cc race superbike & battle 3 leaning (37°) MotoGP AI riders through technical esses!" : "1000cc yarış motoruyla virajlara 37° yatan 3 MotoGP bot sürücüye karşı teknik şikanlarda yarış!",
-                en ? "Race MotoGP" : "Motor Pistine Git", OurWorldUiKit.AccentTeal, () =>
+                en ? $"🏍️ Kuzeyyaka Supermoto Circuit (Wins: {motoWins})" : $"🏍️ Kuzeyyaka Motor Yarış Pisti (Şampiyonluk: {motoWins})",
+                en ? "Mount a 1000cc race superbike & battle 3 leaning (37°) AI riders through technical esses!" : "1000cc yarış motoruyla virajlara 37° yatan 3 usta bot sürücüye karşı teknik şikanlarda yarış!",
+                en ? "Race Bikes" : "Motor Pistine Git", OurWorldUiKit.AccentTeal, () =>
                 {
                     Close();
                     PlayerModeController pm = PlayerModeController.Instance;

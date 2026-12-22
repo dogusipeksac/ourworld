@@ -292,7 +292,7 @@ namespace OurWorld.World
             Material adGold = MaterialFor(shader, "AdBoard DarkGold", new Color(0.52f, 0.36f, 0.08f), 0.28f);
             AddPerimeterAdBoard(pitch, new Vector3(-9.08f, 0.02f, -6.5f), -90f, 5.2f, 0.88f, adNavy,    whiteLine, "ÇINARLI SPOR", new Color(1.0f, 0.95f, 0.72f));
             AddPerimeterAdBoard(pitch, new Vector3(-9.08f, 0.02f,  0.0f), -90f, 5.2f, 0.88f, adEmerald, whiteLine, "KUZEYYAKA",   Color.white);
-            AddPerimeterAdBoard(pitch, new Vector3(-9.08f, 0.02f,  6.5f), -90f, 5.2f, 0.88f, adCrimson, whiteLine, "ATLAS AVM",     new Color(1.0f, 0.92f, 0.68f));
+            AddPerimeterAdBoard(pitch, new Vector3(-9.08f, 0.02f,  6.5f), -90f, 5.2f, 0.88f, adCrimson, whiteLine, "KUZEY PLAZA",     new Color(1.0f, 0.92f, 0.68f));
             AddPerimeterAdBoard(pitch, new Vector3( 9.08f, 0.02f, -6.5f),  90f, 5.2f, 0.88f, adGold,    whiteLine, "SELMAN OTO",    Color.white);
             AddPerimeterAdBoard(pitch, new Vector3( 9.08f, 0.02f,  0.0f),  90f, 5.2f, 0.88f, adNavy,    whiteLine, "AYDOS SU",      new Color(0.74f, 0.94f, 1.0f));
             AddPerimeterAdBoard(pitch, new Vector3( 9.08f, 0.02f,  6.5f),  90f, 5.2f, 0.88f, adEmerald, whiteLine, "HALI SAHA",     new Color(1.0f, 0.94f, 0.66f));

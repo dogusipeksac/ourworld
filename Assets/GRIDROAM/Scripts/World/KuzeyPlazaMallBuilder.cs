@@ -326,7 +326,7 @@ namespace OurWorld.World
             BuildAtlasExterior(ext);
 
             Box("RoofSignBoard_N", ext, new Vector3(0f, 20.6f, 16.15f), new Vector3(17.5f, 2.6f, 0.4f), _darkFrame, col: false);
-            CreateSignText("ATLAS AVM · 5 KAT", ext, new Vector3(0f, 20.6f, 16.42f), Quaternion.Euler(0f, 180f, 0f), 0.175f, new Color(1f, 0.88f, 0.44f));
+            CreateSignText("KUZEY PLAZA · 5 KAT", ext, new Vector3(0f, 20.6f, 16.42f), Quaternion.Euler(0f, 180f, 0f), 0.175f, new Color(1f, 0.88f, 0.44f));
 
         }
 

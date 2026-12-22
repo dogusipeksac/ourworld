@@ -62,7 +62,7 @@ namespace OurWorld.World
             new TacticalWeaponDef
             {
                 Id = TacticalWeaponId.Pistol9mm, VisualBase = ShootingWeaponId.Pistol9mm, ModelName = "OW_Weapon_Pistol",
-                NameTr = "USP 9mm Tabanca", NameEn = "USP 9mm Pistol", TagTr = "Hızlı · Bedava", TagEn = "Fast · Free",
+                NameTr = "Atmaca 9mm Tabanca", NameEn = "Hawk 9mm Pistol", TagTr = "Hızlı · Bedava", TagEn = "Fast · Free",
                 Price = 0, MagSize = 15, Damage = 29f, HeadshotMult = 3.8f, FireInterval = 0.16f, ReloadTime = 1.25f,
                 RecoilPitch = 1.2f, RecoilYaw = 0.30f, HipSpreadDeg = 1.0f, AdsSpreadDeg = 0.22f,
                 AdsFov = 50f, AdsSensScale = 0.65f, MoveSpeedMult = 1.06f,
@@ -73,7 +73,7 @@ namespace OurWorld.World
             new TacticalWeaponDef
             {
                 Id = TacticalWeaponId.Shotgun12G, VisualBase = ShootingWeaponId.TrapShotgun, ModelName = "OW_Weapon_Shotgun",
-                NameTr = "Nova 12G Pompalı", NameEn = "Nova 12G Shotgun", TagTr = "Yakın Mesafe · 8 Saçma", TagEn = "Close Quarters · 8 Pellets",
+                NameTr = "Poyraz 12G Pompalı", NameEn = "Gale 12G Shotgun", TagTr = "Yakın Mesafe · 8 Saçma", TagEn = "Close Quarters · 8 Pellets",
                 Price = 1200, MagSize = 6, Damage = 18f, HeadshotMult = 2.4f, FireInterval = 0.64f, ReloadTime = 1.75f,
                 RecoilPitch = 3.1f, RecoilYaw = 0.80f, HipSpreadDeg = 3.6f, AdsSpreadDeg = 2.3f,
                 AdsFov = 52f, AdsSensScale = 0.70f, MoveSpeedMult = 0.98f,
@@ -84,7 +84,7 @@ namespace OurWorld.World
             new TacticalWeaponDef
             {
                 Id = TacticalWeaponId.SmgMp7, VisualBase = ShootingWeaponId.TacticalCarbine, ModelName = "OW_Weapon_Carbine",
-                NameTr = "MP7 Taktik SMG", NameEn = "MP7 Tactical SMG", TagTr = "Seri Koşu Ateşi · 30 Mermi", TagEn = "Run & Gun · 30 Rds",
+                NameTr = "Kıvılcım Taktik SMG", NameEn = "Spark Tactical SMG", TagTr = "Seri Koşu Ateşi · 30 Mermi", TagEn = "Run & Gun · 30 Rds",
                 Price = 1400, MagSize = 30, Damage = 23f, HeadshotMult = 3.0f, FireInterval = 0.082f, ReloadTime = 1.45f,
                 RecoilPitch = 0.85f, RecoilYaw = 0.38f, HipSpreadDeg = 1.35f, AdsSpreadDeg = 0.45f,
                 AdsFov = 48f, AdsSensScale = 0.62f, MoveSpeedMult = 1.04f,
@@ -95,7 +95,7 @@ namespace OurWorld.World
             new TacticalWeaponDef
             {
                 Id = TacticalWeaponId.RifleAk, VisualBase = ShootingWeaponId.TacticalCarbine, ModelName = "OW_Weapon_Carbine",
-                NameTr = "AK-47 Ağır Tüfek", NameEn = "AK-47 Heavy Rifle", TagTr = "Tek Kafa Vuruşu · Yüksek Hasar", TagEn = "1-Tap Headshot · High Damage",
+                NameTr = "Kaya Ağır Tüfek", NameEn = "Boulder Heavy Rifle", TagTr = "Tek Kafa Vuruşu · Yüksek Hasar", TagEn = "1-Tap Headshot · High Damage",
                 Price = 2700, MagSize = 30, Damage = 36f, HeadshotMult = 4.0f, FireInterval = 0.105f, ReloadTime = 1.65f,
                 RecoilPitch = 1.32f, RecoilYaw = 0.52f, HipSpreadDeg = 1.65f, AdsSpreadDeg = 0.28f,
                 AdsFov = 42f, AdsSensScale = 0.52f, MoveSpeedMult = 0.95f,
@@ -106,7 +106,7 @@ namespace OurWorld.World
             new TacticalWeaponDef
             {
                 Id = TacticalWeaponId.CarbineM4S, VisualBase = ShootingWeaponId.TacticalCarbine, ModelName = "OW_Weapon_Carbine",
-                NameTr = "M4A1-S Susturuculu", NameEn = "M4A1-S Suppressed", TagTr = "Lazer İsabet · Susturuculu", TagEn = "Laser Accuracy · Suppressed",
+                NameTr = "Gölge Susturuculu", NameEn = "Shadow Suppressed", TagTr = "Lazer İsabet · Susturuculu", TagEn = "Laser Accuracy · Suppressed",
                 Price = 3100, MagSize = 25, Damage = 32f, HeadshotMult = 3.6f, FireInterval = 0.094f, ReloadTime = 1.55f,
                 RecoilPitch = 0.92f, RecoilYaw = 0.30f, HipSpreadDeg = 1.15f, AdsSpreadDeg = 0.18f,
                 AdsFov = 40f, AdsSensScale = 0.50f, MoveSpeedMult = 0.97f,
@@ -117,7 +117,7 @@ namespace OurWorld.World
             new TacticalWeaponDef
             {
                 Id = TacticalWeaponId.SniperAwp, VisualBase = ShootingWeaponId.Sniper100m, ModelName = "OW_Weapon_Sniper",
-                NameTr = "AWP 8x Sniper", NameEn = "AWP 8x Sniper", TagTr = "Tek Atış · 8x Dürbün", TagEn = "1-Shot Kill · 8x Scope",
+                NameTr = "Şahin 8x Sniper", NameEn = "Falcon 8x Sniper", TagTr = "Tek Atış · 8x Dürbün", TagEn = "1-Shot Kill · 8x Scope",
                 Price = 4750, MagSize = 5, Damage = 130f, HeadshotMult = 4.0f, FireInterval = 1.08f, ReloadTime = 2.05f,
                 RecoilPitch = 3.5f, RecoilYaw = 0.45f, HipSpreadDeg = 3.4f, AdsSpreadDeg = 0.04f,
                 AdsFov = 17f, AdsSensScale = 0.24f, MoveSpeedMult = 0.88f,
@@ -131,14 +131,15 @@ namespace OurWorld.World
 
         public static string GetShortKillTag(TacticalWeaponId id)
         {
+            bool en = OurWorld.Core.LocalizationService.IsEnglish;
             return id switch
             {
-                TacticalWeaponId.Pistol9mm => "USP",
-                TacticalWeaponId.Shotgun12G => "NOVA",
-                TacticalWeaponId.SmgMp7 => "MP7",
-                TacticalWeaponId.RifleAk => "AK-47",
-                TacticalWeaponId.CarbineM4S => "M4A1-S",
-                TacticalWeaponId.SniperAwp => "AWP",
+                TacticalWeaponId.Pistol9mm => en ? "HAWK" : "ATMACA",
+                TacticalWeaponId.Shotgun12G => en ? "GALE" : "POYRAZ",
+                TacticalWeaponId.SmgMp7 => en ? "SPARK" : "KIVILCIM",
+                TacticalWeaponId.RifleAk => en ? "BOULDER" : "KAYA",
+                TacticalWeaponId.CarbineM4S => en ? "SHADOW" : "GÖLGE",
+                TacticalWeaponId.SniperAwp => en ? "FALCON" : "ŞAHİN",
                 _ => "GUN"
             };
         }

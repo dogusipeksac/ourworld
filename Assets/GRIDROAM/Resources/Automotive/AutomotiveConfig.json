@@ -24,8 +24,8 @@
   },
   {
    "id": "car_hamidiye_pickup",
-   "nameTr": "Çınarlı Pikap GT",
-   "nameEn": "Çınarlı Pickup GT",
+   "nameTr": "Çınarlı Pikap Sport",
+   "nameEn": "Çınarlı Pickup Sport",
    "price": 850,
    "massKg": 1520,
    "torque": 1.18,
@@ -46,8 +46,8 @@
   },
   {
    "id": "car_turkuaz_gt",
-   "nameTr": "Kuzeyyaka Turkuaz GT",
-   "nameEn": "Kuzeyyaka Turquoise GT",
+   "nameTr": "Kuzeyyaka Turkuaz Sport",
+   "nameEn": "Kuzeyyaka Turquoise Sport",
    "price": 2200,
    "massKg": 1320,
    "torque": 1.42,

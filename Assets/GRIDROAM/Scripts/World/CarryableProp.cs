@@ -286,8 +286,11 @@ namespace OurWorld.World
             return _holder != null && _holder.Humanoid == rig && _reachStarted >= 0f;
         }
 
+        private ProceduralHumanoid _gripRig;
+
         internal float UpdateGrip(ProceduralHumanoid rig, Vector3 anchor, out Vector3 left, out Vector3 right)
         {
+            _gripRig = rig;
             Transform rigRoot = rig.transform;
             float elapsed = Time.time - _reachStarted;
 
@@ -407,6 +410,12 @@ namespace OurWorld.World
                 Vector3.up * (_shapeExtents.y * 0.17f);
             left = transform.TransformPoint(gripCenter - side);
             right = transform.TransformPoint(gripCenter + side);
+            HandGripLayer grip = _gripRig != null ? _gripRig.Grip : null;
+            if (grip == null) return;
+            // Palms flat on the two sides, on the surface itself (the targets above keep 2.5 cm of clearance for the old rig).
+            Vector3 outward = side.normalized, onSurface = side - outward * 0.022f;
+            grip.Hold(true, HandHold.Face(transform, gripCenter - onSurface, -outward));
+            grip.Hold(false, HandHold.Face(transform, gripCenter + onSurface, outward));
         }
 
         private float _thrownImpactExpiry;

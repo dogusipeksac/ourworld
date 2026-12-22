@@ -38,6 +38,9 @@ namespace OurWorld.Player
         /// <summary>Mocap one-shot clip player on this character's Mixamo skin (null without a skin).</summary>
         public MixamoActionClipPlayer ActionClips { get; set; }
 
+        /// <summary>Wrist, forearm and finger fitting on the visible body (null without a Mixamo skin).</summary>
+        public HandGripLayer Grip { get; set; }
+
         /// <summary>Active firearm transform driven directly by MixamoPoseRetargeter's 2-bone weapon IK in LateUpdate.</summary>
         public Transform ActiveWeaponTransform { get; set; }
         public Vector3 ActiveWeaponGripOffset { get; set; }
@@ -52,6 +55,13 @@ namespace OurWorld.Player
         public float WeaponAimPitchDeg => _weaponAimPitchDeg;
         public float WeaponRecoilKick => _weaponRecoilKick;
         public float WeaponReloadPhase => _weaponReloadPhase;
+
+        private const float LobDuration = 0.55f;
+        private float _lobStarted = -10f;
+        /// <summary>Support hand leaves the weapon and follows a grenade out; purely visual, the projectile is already on its way.</summary>
+        public void PlayGrenadeLob() => _lobStarted = Time.time;
+        /// <summary>0..1 while the throwing arm is out, 1 when it is back on the weapon.</summary>
+        public float WeaponLobPhase => Mathf.Clamp01((Time.time - _lobStarted) / LobDuration);
         public int WeaponReloadStyle => _weaponReloadStyle;
         public int WeaponActionKind => _weaponActionKind;
         public float WeaponActionPhase => _weaponActionPhase;
@@ -130,6 +140,8 @@ namespace OurWorld.Player
             if (_consumeMode != 0 || _consumeWeight > 0.02f || _hasShelfReach || _shelfReachWeight > 0.02f) return true;
             if (_doorHandle != null || _weaponAimActive || _weaponAimBlend > 0.02f) return true;
             if (_punchTimer >= 0f && _movingPunchRetarget) return true;
+            // The Mixamo wave clip is a 16-frame fragment (half a second of a 1.5 s wave), and the player's controller has none.
+            if (_waveTimer >= 0f) return true;
             return false;
         }
 
@@ -154,7 +166,7 @@ namespace OurWorld.Player
             if (CarryableProp.CurrentlyHeld != null && CarryableProp.CurrentlyHeld.UsesRig(this) && CarryableProp.CurrentlyHeld.PickupCrouch > 0.05f) return true;
             if (_hasDualAction && Mathf.Abs(_dualHipsDrop) > 0.04f) return true;
             if (_isLyingDown || _lyingBlend > 0.02f || _knockdownTimer >= 0f || _vaultTimer >= 0f) return true;
-            if (_isSprintSliding || _slideBlend > 0.02f) return true;
+            if (_isSprintSliding || _slideBlend > 0.02f || KickPlaying) return true;
             // The dodge roll is always procedural: Mixamo's DiveRoll clip lasts ~3.9 s (with baked root travel) while the
             // gameplay roll lasts ~0.5 s, so the clip kept rolling/sliding after the player had already stood up.
             // A downloaded mocap roll clip (MixamoActionClipLibrary "DodgeRoll") is fitted to the gameplay duration instead.

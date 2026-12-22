@@ -69,6 +69,25 @@ def mint_access_token(sa: dict) -> str:
         return json.loads(r.read().decode())["access_token"]
 
 
+def send(req, what: str, timeout: int, tries: int):
+    """Sends a request; when Google answers 5xx or the line drops it is sent again, up to `tries` times."""
+    for attempt in range(1, tries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                raw = r.read().decode("utf-8")
+                return r.status, (json.loads(raw) if raw else {})
+        except urllib.error.HTTPError as e:
+            err_raw = e.read().decode("utf-8", errors="replace")
+            if e.code < 500:
+                raise RuntimeError(f"HTTP {e.code} on {what}: {err_raw}") from e
+            if attempt == tries:
+                raise ConnectionError(f"HTTP {e.code} on {what}: {err_raw}") from e
+        except OSError:
+            if attempt == tries:
+                raise
+        time.sleep(5 * attempt)
+
+
 def api_json(method: str, url: str, token: str, payload=None):
     headers = {"Authorization": f"Bearer {token}"}
     body = None
@@ -76,28 +95,16 @@ def api_json(method: str, url: str, token: str, payload=None):
         headers["Content-Type"] = "application/json"
         body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(url, data=body, headers=headers, method=method)
-    try:
-        with urllib.request.urlopen(req, timeout=180) as r:
-            raw = r.read().decode("utf-8")
-            return r.status, (json.loads(raw) if raw else {})
-    except urllib.error.HTTPError as e:
-        err_raw = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"HTTP {e.code} on {method} {url}: {err_raw}") from e
+    return send(req, f"{method} {url}", 180, 1 if url.endswith(":commit") else 6)
 
 
-def api_upload_png(url: str, token: str, png_bytes: bytes):
+def api_upload_png(url: str, token: str, png_bytes: bytes, tries: int = 6):
     headers = {
         "Authorization": f"Bearer {token}",
         "Content-Type": "image/png",
     }
     req = urllib.request.Request(url, data=png_bytes, headers=headers, method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=240) as r:
-            raw = r.read().decode("utf-8")
-            return r.status, (json.loads(raw) if raw else {})
-    except urllib.error.HTTPError as e:
-        err_raw = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"HTTP {e.code} uploading image to {url}: {err_raw}") from e
+    return send(req, f"image upload to {url}", 240, tries)
 
 
 def build_512_icon_png() -> bytes:
@@ -162,7 +169,7 @@ def upload_image_set(set_url: str, upload_url: str, token: str, files) -> int:
         try:
             api_json("DELETE", set_url, token)
             for f in files:
-                api_upload_png(upload_url, token, f.read_bytes())
+                api_upload_png(upload_url, token, f.read_bytes(), tries=1)  # a repeat could add the picture twice
             return len(files)
         except OSError:
             if attempt == 3:

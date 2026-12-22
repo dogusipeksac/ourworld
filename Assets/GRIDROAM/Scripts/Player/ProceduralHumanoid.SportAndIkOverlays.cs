@@ -701,7 +701,7 @@ namespace OurWorld.Player
                 lAnkle != null && rAnkle != null)
             {
                 bool stationaryGround = _speedMs < 0.015f && p.absYawRate < 0.25f && _turnInPlaceWeight < 0.01f;
-                PlantFeet(p.strideLength, p.stance, p.runBlend, p.tennisStance, p.idleW, p.localTravel, p.dt,
+                PlantFeet(p.strideLength, p.stance, p.runBlend, p.tennisStance, p.localTravel, p.dt,
                     footPlantWeight, p.startledStepW, p.hitStaggerW, stationaryGround);
             }
             else
@@ -882,7 +882,10 @@ namespace OurWorld.Player
                     : 1f;
                 float weight = p.doorBodyWeight * reachFade;
                 if (weight > 0.005f)
+                {
                     AimHand(reachSh, reachElb, _doorHandle.position, transform.right * (_doorReachRight ? 1f : -1f), weight);
+                    Grip?.Hold(!_doorReachRight, HandHold.Fingers(0.018f));
+                }
                 if (elapsed >= _doorReachDuration) _doorHandle = null;
             }
 
@@ -895,6 +898,7 @@ namespace OurWorld.Player
                 if (_hasShelfReach && _shelfReachWeight > 0.01f)
                 {
                     AimHand(rShoulder, rElbow, _shelfReachWorldPos, transform.right, _shelfReachWeight);
+                    Grip?.Hold(false, HandHold.Fingers(0.042f));
                 }
                 else if (_consumeMode > 0 && _consumeWeight > 0.01f && head != null)
                 {

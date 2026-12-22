@@ -266,16 +266,19 @@ namespace OurWorld.World
                         _hudLabel.text = $"{labelText}  %{pct}";
                     }
 
-                    Vector3 bedTarget = plotPos + Vector3.up * 0.28f;
+                    // Work the near side of the bed: its centre is further away than an arm.
+                    Vector3 flatBed = plotPos - origin; flatBed.y = 0f;
+                    Vector3 bedTarget = origin + fwd * Mathf.Min(flatBed.magnitude, 0.60f);
+                    bedTarget.y = plotPos.y + 0.28f;
                     float sweep = Mathf.Sin(p * Mathf.PI * 4f);
                     float dip = Mathf.Abs(Mathf.Sin(p * Mathf.PI * 3f));
 
                     if (_currentKind == FarmToolKind.WateringCan)
                     {
                         if (hum != null) hum.SetKneel(0f, true);
-                        _handPos = origin + fwd * 0.48f + right * (0.14f + sweep * 0.18f) + Vector3.up * (0.94f + Mathf.Sin(p * 6.28f) * 0.03f);
-                        Vector3 lSupport = _handPos - right * 0.14f + fwd * 0.08f + Vector3.up * 0.04f;
+                        _handPos = origin + fwd * 0.42f + right * (0.10f + sweep * 0.15f) + Vector3.up * (0.94f + Mathf.Sin(p * 6.28f) * 0.03f);
                         _toolRot = Quaternion.LookRotation(fwd, Vector3.up) * Quaternion.Euler(34f, sweep * 14f, 0f);
+                        Vector3 lSupport = _handPos + _toolRot * (CanSide - CanHandle);
                         if (hum != null) hum.SetDualHandAction(true, lSupport, _handPos, 1f, 1f, 18f, 16f, 0.05f);
                     }
                     else if (_currentKind == FarmToolKind.SeedSack)
@@ -283,7 +286,8 @@ namespace OurWorld.World
                         if (hum != null) hum.SetKneel(0f, true);
                         Vector3 sackHold = origin + fwd * 0.28f - right * 0.18f + Vector3.up * 0.96f;
                         _handPos = origin + fwd * (0.46f + dip * 0.14f) + right * (0.16f + sweep * 0.22f) + Vector3.up * (0.88f - dip * 0.10f);
-                        _toolRot = Quaternion.LookRotation(fwd, Vector3.up) * Quaternion.Euler(18f, sweep * 24f, 0f);
+                        _toolRot = Quaternion.LookRotation(fwd, Vector3.up) * Quaternion.Euler(8f, sweep * 5f, 0f);
+                        _leftPos = sackHold;
                         if (hum != null) hum.SetDualHandAction(true, sackHold, _handPos, 1f, 1f, 16f, 18f, 0.04f);
                     }
                     else if (_currentKind == FarmToolKind.HarvestBasket)
@@ -293,6 +297,7 @@ namespace OurWorld.World
                         Vector3 basketHold = origin + fwd * 0.34f - right * 0.20f + Vector3.up * 0.52f;
                         _handPos = Vector3.Lerp(bedTarget + right * (sweep * 0.16f) + Vector3.up * 0.08f, basketHold + Vector3.up * 0.12f, dip);
                         _toolRot = Quaternion.LookRotation(fwd, Vector3.up);
+                        _leftPos = basketHold;
                         if (hum != null) hum.SetDualHandAction(true, basketHold, _handPos, 1f, 1f, 26f, 26f, 0.08f);
                     }
                     else // Trowel (Planting & Weeding)
@@ -369,21 +374,33 @@ namespace OurWorld.World
             _camOverridden = false;
         }
 
+        private static readonly Vector3 CanHandle = new Vector3(0f, 0.135f, 0.02f), CanSide = new Vector3(-0.11f, 0.0f, -0.03f);
+        private Vector3 _leftPos;
+
         private void LateUpdate()
         {
             if (_activeTool != null && _activeTool.gameObject.activeSelf)
             {
-                Vector3 palmPos = _palm != null ? _palm.TransformPoint(Vector3.down * 0.29f) : _handPos;
-                if (_currentKind == FarmToolKind.HarvestBasket && _actor != null && _actor.LeftForearm != null)
+                // The tool hangs from its own handle at the hand target; the hand layer closes the fingers there and
+                // takes the tool along on bodies whose arm is shorter.
+                bool inLeft = _currentKind == FarmToolKind.HarvestBasket || _currentKind == FarmToolKind.SeedSack;
+                HandHold hold = _currentKind == FarmToolKind.WateringCan ? HandHold.Rod(_activeTool, CanHandle, Vector3.forward, 0.013f, 0.05f, 1)
+                    : _currentKind == FarmToolKind.HarvestBasket ? HandHold.Rod(_activeTool, new Vector3(0f, 0.13f, 0.04f), Vector3.forward, 0.014f, 0.05f, 1)
+                    : _currentKind == FarmToolKind.SeedSack ? HandHold.Rod(_activeTool, new Vector3(0f, 0.085f, 0.04f), Vector3.up, 0.033f, 0f, 1)
+                    : HandHold.Rod(_activeTool, new Vector3(0f, 0f, -0.07f), Vector3.forward, 0.018f, 0.03f, 1);
+                _activeTool.SetPositionAndRotation((inLeft ? _leftPos : _handPos) - _toolRot * hold.point, _toolRot);
+                HandGripLayer grip = _actor != null ? _actor.Grip : null;
+                if (grip != null)
                 {
-                    palmPos = _actor.LeftForearm.TransformPoint(Vector3.down * 0.28f);
+                    grip.Hold(inLeft, hold.Carried());
+                    if (_currentKind == FarmToolKind.WateringCan) grip.Hold(true, HandHold.Face(_activeTool, CanSide, Vector3.left));
+                    else if (inLeft) grip.Hold(false, HandHold.Fingers(_currentKind == FarmToolKind.SeedSack ? 0.026f : 0.035f));
                 }
-                _activeTool.SetPositionAndRotation(palmPos, _toolRot);
 
                 if (_spoutTip != null && _pourParticles != null && Time.time >= _nextDropTime)
                 {
                     _nextDropTime = Time.time + 0.03f;
-                    EmitStream(_spoutTip.position, _focusPos);
+                    EmitStream(_currentKind == FarmToolKind.SeedSack ? _handPos : _spoutTip.position, _focusPos);
                 }
             }
 
@@ -476,7 +493,10 @@ namespace OurWorld.World
                 case FarmToolKind.WateringCan:
                 {
                     AddPrim(root.transform, PrimitiveType.Cylinder, new Vector3(0f, -0.08f, 0.04f), new Vector3(0.22f, 0.14f, 0.22f), Quaternion.identity, _steelMat);
-                    AddPrim(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.07f, -0.02f), new Vector3(0.026f, 0.03f, 0.22f), Quaternion.identity, _steelMat);
+                    // A bow handle with room for the fingers above the lid.
+                    AddPrim(root.transform, PrimitiveType.Cylinder, CanHandle, new Vector3(0.026f, 0.085f, 0.026f), Quaternion.Euler(90f, 0f, 0f), _steelMat);
+                    AddPrim(root.transform, PrimitiveType.Cylinder, CanHandle + new Vector3(0f, -0.04f, -0.08f), new Vector3(0.022f, 0.045f, 0.022f), Quaternion.identity, _steelMat);
+                    AddPrim(root.transform, PrimitiveType.Cylinder, CanHandle + new Vector3(0f, -0.04f, 0.08f), new Vector3(0.022f, 0.045f, 0.022f), Quaternion.identity, _steelMat);
                     AddPrim(root.transform, PrimitiveType.Cylinder, new Vector3(0f, -0.02f, 0.22f), new Vector3(0.034f, 0.14f, 0.034f), Quaternion.Euler(54f, 0f, 0f), _steelMat);
                     AddPrim(root.transform, PrimitiveType.Cylinder, new Vector3(0f, 0.06f, 0.33f), new Vector3(0.085f, 0.018f, 0.085f), Quaternion.Euler(54f, 0f, 0f), _woodMat);
                     GameObject tip = new GameObject("SpoutTip");
@@ -487,7 +507,7 @@ namespace OurWorld.World
                 case FarmToolKind.SeedSack:
                 {
                     AddPrim(root.transform, PrimitiveType.Sphere, new Vector3(0f, -0.04f, 0.04f), new Vector3(0.18f, 0.22f, 0.16f), Quaternion.identity, _linenMat);
-                    AddPrim(root.transform, PrimitiveType.Cylinder, new Vector3(0f, 0.08f, 0.04f), new Vector3(0.07f, 0.025f, 0.07f), Quaternion.identity, _woodMat);
+                    AddPrim(root.transform, PrimitiveType.Cylinder, new Vector3(0f, 0.095f, 0.04f), new Vector3(0.062f, 0.05f, 0.062f), Quaternion.identity, _linenMat);
                     GameObject tip = new GameObject("SpoutTip");
                     tip.transform.SetParent(root.transform, false);
                     tip.transform.localPosition = new Vector3(0f, -0.02f, 0.12f);
@@ -500,7 +520,9 @@ namespace OurWorld.World
                     AddPrim(root.transform, PrimitiveType.Cube, new Vector3(0f, -0.01f, -0.08f), new Vector3(0.34f, 0.14f, 0.025f), Quaternion.identity, _woodMat);
                     AddPrim(root.transform, PrimitiveType.Cube, new Vector3(-0.16f, -0.01f, 0.04f), new Vector3(0.025f, 0.14f, 0.26f), Quaternion.identity, _woodMat);
                     AddPrim(root.transform, PrimitiveType.Cube, new Vector3(0.16f, -0.01f, 0.04f), new Vector3(0.025f, 0.14f, 0.26f), Quaternion.identity, _woodMat);
-                    AddPrim(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.10f, 0.04f), new Vector3(0.025f, 0.08f, 0.26f), Quaternion.identity, _linenMat);
+                    AddPrim(root.transform, PrimitiveType.Cylinder, new Vector3(0f, 0.13f, 0.04f), new Vector3(0.028f, 0.125f, 0.028f), Quaternion.Euler(90f, 0f, 0f), _linenMat);
+                    AddPrim(root.transform, PrimitiveType.Cylinder, new Vector3(0f, 0.09f, 0.16f), new Vector3(0.022f, 0.045f, 0.022f), Quaternion.identity, _linenMat);
+                    AddPrim(root.transform, PrimitiveType.Cylinder, new Vector3(0f, 0.09f, -0.08f), new Vector3(0.022f, 0.045f, 0.022f), Quaternion.identity, _linenMat);
                     break;
                 }
             }

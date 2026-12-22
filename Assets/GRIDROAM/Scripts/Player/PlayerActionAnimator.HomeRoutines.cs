@@ -310,6 +310,7 @@ namespace OurWorld.Player
         private IEnumerator RunUseTvRemote(PlayerModeController mode, ProceduralHumanoid hum, Transform target, Action triggerClimax)
         {
             _heldProp = SpawnActionProp(hum.RightForearm, PlayerActionKind.UseTvRemote);
+            _rightGrip = new Vector3(0f, -0.023f, 0.018f);
             const float total = 1.15f;
             float t = 0f;
             bool clicked1 = false;
@@ -500,6 +501,7 @@ namespace OurWorld.Player
         private IEnumerator RunRefuelCar(PlayerModeController mode, ProceduralHumanoid hum, Transform target, Action triggerClimax)
         {
             _heldProp = SpawnActionProp(hum.RightForearm, PlayerActionKind.RefuelCar);
+            _rightGrip = new Vector3(0f, -0.02f, 0.02f);
             const float total = 2.45f;
             float t = 0f;
             float nextSplash = 0.55f;
@@ -525,7 +527,9 @@ namespace OurWorld.Player
                 Vector3 rightNozzle = basePos + fwd * nozzleFwd + right * 0.10f + Vector3.up * (tankLocal.y + pulse);
                 Vector3 leftSupport = basePos + fwd * 0.24f - right * 0.19f + Vector3.up * 0.98f;
                 _heldPropLocalRot = Quaternion.Euler(14f * insertU, 0f, 0f);
-                hum.SetLookAtPoint(true, rightNozzle + fwd * 0.10f);
+                hum.SetLookAtPoint(true, rightNozzle);
+                Vector3 spout = new Vector3(0f, 0.03f, 0.13f) + Quaternion.Euler(82f, 0f, 0f) * Vector3.up * 0.10f;
+                rightNozzle -= tr.rotation * _heldPropLocalRot * (spout - _rightGrip);
 
                 if (t >= nextSplash && t < total - 0.35f)
                 {

@@ -161,8 +161,8 @@ namespace OurWorld.World
             _menus["mall_order_ennjoy"] = new CounterMenu
             {
                 Id = "mall_order_ennjoy",
-                TitleTr = "ENNJOY TERAS KAFE · MANZARA",
-                TitleEn = "ENNJOY ROOFTOP CAFE",
+                TitleTr = "SEYİR TERAS KAFE · MANZARA",
+                TitleEn = "SEYİR ROOFTOP CAFE",
                 Accent = new Color(0.80f, 0.62f, 0.24f),
                 Items = new[]
                 {

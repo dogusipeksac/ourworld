@@ -21,7 +21,9 @@ namespace OurWorld.World
     {
         public static TableTennisMiniGame Instance { get; private set; }
 
-        public static readonly Vector3 TableCenter = new Vector3(-20.0f, 0.05f, 70.0f);
+        // Lawn north-west of the park plaza. The plaza centre (-20, 70) belongs to the stone fountain and the tea
+        // master: there the table stood inside the fountain and the people around it took the prompt.
+        public static readonly Vector3 TableCenter = new Vector3(-27.0f, 0.05f, 83.0f);
 
         private const float TableLength = 2.74f;
         private const float TableWidth = 1.525f;
@@ -304,7 +306,7 @@ namespace OurWorld.World
             trig.Configure(InteractableKind.InspectObject, "park_table_tennis", "Çınarlı Masa Tenisi", 3.2f);
             trig.SetCustomPrompt(
                 "🏓 Masa Tenisi Maçı Başlat (11 Sayı · Falso & Smash)",
-                "🏓 Play Table Tennis Match (11-pt ITTF · Spin & Smash)");
+                "🏓 Play Table Tennis Match (11-pt · Spin & Smash)");
         }
 
         private static Transform BuildPaddle(Transform parent, string name, Material rubberMat, Material woodMat, Vector3 localPos)

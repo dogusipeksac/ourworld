@@ -166,15 +166,42 @@ namespace OurWorld.Agro
             float dt = Time.deltaTime; bool swim = Time.frameCount % 2 == 0; foreach (AgroAnimalActor a in Actors) { if (a == null) continue; float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(a.transform.position.x, a.transform.position.z)); if (d > 45f) { if ((Time.frameCount + a.Data.uid) % 4 == 0) a.Tick(dt * 4f, d, p); } else a.Tick(dt, d, p); } Staff(dt);
         }
 
+        // Farm hands work the straw with a real hay fork; between spots it travels upright in the right hand.
+        private readonly Dictionary<int, Transform> _forks = new Dictionary<int, Transform>();
+
+        private Transform Fork(ProceduralHumanoid h, int id)
+        {
+            if (_forks.TryGetValue(id, out Transform fork) && fork != null) return fork;
+            return _forks[id] = AgroHands.Prop(HandTool.Fork, h.transform);
+        }
+
+        private void CarryFork(ProceduralHumanoid h, int id)
+        {
+            Transform t = h.transform, fork = Fork(h, id);
+            Vector3 hand = t.position + t.right * .3f + t.forward * .1f + Vector3.up * .92f;
+            fork.SetPositionAndRotation(hand, Quaternion.LookRotation(Vector3.up + t.forward * .12f, -t.forward));
+            h.SetDualHandAction(true, default, hand, 0f, 1f, 0f, 0f, 0f);
+            h.Grip?.Hold(false, HandHold.Rod(fork, Vector3.zero, Vector3.forward, .016f, .04f, 1));
+        }
+
+        private void WorkFork(ProceduralHumanoid h, int id)
+        {
+            Transform t = h.transform, fork = Fork(h, id);
+            AgroHands.Reach(t, HandTool.Fork, Time.time * .55f + id * .37f, out Vector3 a, out Vector3 b, out float lean, out float drop);
+            AgroHands.Place(HandTool.Fork, fork, a, b, t.forward, true);
+            h.SetDualHandAction(true, a, b, 1f, 1f, lean, 14f, drop);
+            AgroHands.Grasp(h.Grip, HandTool.Fork, fork, a, b);
+        }
+
         private void Staff(float dt)
         {
             foreach (int id in _staff.Keys.ToArray())
             {
                 (ProceduralHumanoid h, Vector3 goal, float wait) = _staff[id]; AgroWorker w = AgroManager.S.workers.Find(x => x.uid == id); if (h == null || w == null) continue; Vector3 d = goal - h.transform.position; d.y = 0f;
-                if (d.magnitude > .4f) { h.transform.rotation = Quaternion.RotateTowards(h.transform.rotation, Quaternion.LookRotation(d), 240f * dt); h.transform.position += d.normalized * (1.35f * dt); h.SetDualHandAction(false, default, default, 0f, 0f); h.SetKneel(0f); h.SetLocomotion(1.35f, true, 0f); }
+                if (d.magnitude > .4f) { h.transform.rotation = Quaternion.RotateTowards(h.transform.rotation, Quaternion.LookRotation(d), 240f * dt); h.transform.position += d.normalized * (1.35f * dt); h.SetKneel(0f); h.SetLocomotion(1.35f, true, 0f); CarryFork(h, id); }
                 else
                 {
-                    h.SetLocomotion(0f, true, 0f); wait -= dt; Vector3 f = h.transform.position + h.transform.forward * .5f, r = h.transform.right; float swing = Mathf.Sin(Time.time * 3f) * .16f; h.SetDualHandAction(true, f + r * -.16f + Vector3.up * (.95f + swing), f + r * .16f + Vector3.up * (.95f - swing * .5f), 1f, 1f, 10f, 14f, .02f);
+                    h.SetLocomotion(0f, true, 0f); wait -= dt; WorkFork(h, id);
                     if (wait <= 0f) { goal = Spot(w); wait = Random.Range(7f, 14f); }
                 }
                 _staff[id] = (h, goal, wait);

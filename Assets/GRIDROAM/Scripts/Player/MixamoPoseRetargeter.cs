@@ -23,6 +23,26 @@ namespace OurWorld.Player
         private Transform _mixRoot;
         private bool _animatorHandlesCrouchAndRoll;
         private bool _calibrated;
+        private bool _ownsCulling;
+        private AnimatorCullingMode _previousCulling;
+
+        // CullUpdateTransforms can restore the Animator pose at camera culling, after LateUpdate.
+        // Keep full evaluation only while a procedural layer owns visible bones.
+        private void SetPoseEvaluation(bool active)
+        {
+            if (_anim == null || active == _ownsCulling) return;
+            if (active)
+            {
+                _previousCulling = _anim.cullingMode;
+                _anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            }
+            else if (_anim.cullingMode == AnimatorCullingMode.AlwaysAnimate)
+                _anim.cullingMode = _previousCulling;
+            _ownsCulling = active;
+        }
+        /// <summary>HandGripLayer poses fingers after this component; the Animator must not restore them at culling.</summary>
+        internal bool KeepPose { get; set; }
+        private Vector3 _leftPalm, _rightPalm;
         private float _upperBlend;
         private float _lowerBlend;
 
@@ -46,8 +66,15 @@ namespace OurWorld.Player
         public Transform MixamoLeftHand => _lHand;
         public Transform MixamoHead => _head;
 
+        internal Vector3 PalmPosition(bool left)
+        {
+            Transform hand = left ? _lHand : _rHand;
+            return hand.TransformPoint(left ? _leftPalm : _rightPalm);
+        }
+
         private void OnDisable()
         {
+            SetPoseEvaluation(false);
             _upperBlend = 0f;
             _lowerBlend = 0f;
         }
@@ -59,6 +86,8 @@ namespace OurWorld.Player
             if (r == null) r = host.AddComponent<MixamoPoseRetargeter>();
             r.Initialize(hum, anim, mixRoot != null ? mixRoot : anim.transform, animatorHandlesCrouchAndRoll);
             hum.ActionClips = MixamoActionClipPlayer.Attach(host, anim);
+            if (!host.TryGetComponent(out HandGripLayer grip)) grip = host.AddComponent<HandGripLayer>();
+            grip.Bind(anim, hum, r);
             return r;
         }
 
@@ -107,6 +136,9 @@ namespace OurWorld.Player
             _rUArm = _anim.GetBoneTransform(HumanBodyBones.RightUpperArm);
             _rLArm = _anim.GetBoneTransform(HumanBodyBones.RightLowerArm);
             _rHand = _anim.GetBoneTransform(HumanBodyBones.RightHand);
+
+            _leftPalm = PalmOffset(_lLArm, _lHand, HumanBodyBones.LeftMiddleProximal);
+            _rightPalm = PalmOffset(_rLArm, _rHand, HumanBodyBones.RightMiddleProximal);
 
             _lULeg = _anim.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
             _lLLeg = _anim.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
@@ -176,14 +208,52 @@ namespace OurWorld.Player
             return toDown * (rootInv * boneWorldRot);
         }
 
-        private void LateUpdate()
+        private void LateUpdate() => ApplyPose(Time.deltaTime);
+
+        private Vector3 _reachLean;      // extra trunk rotation (root space axis * degrees) for bodies with shorter arms
+
+        /// <summary>People lean from the hips and turn a shoulder forward when a handle is a few centimetres too far.</summary>
+        private void LeanIntoReach(float weight, float dt)
+        {
+            Vector3 want = Vector3.zero;
+            if (_spine != null) want = Shortfall(_lUArm, _lLArm, _lHand, _leftPalm, _hum.LeftContact) + Shortfall(_rUArm, _rLArm, _rHand, _rightPalm, _hum.RightContact);
+            want = Vector3.ClampMagnitude(want, 17f);
+            _reachLean = Vector3.Lerp(_reachLean, want, 1f - Mathf.Exp(-9f * dt));
+            float angle = _reachLean.magnitude;
+            if (angle < 0.2f) return;
+            Vector3 axis = _mixRoot.rotation * (_reachLean / angle);
+            Quaternion neck = _neck != null ? _neck.rotation : Quaternion.identity;
+            _spine.rotation = Quaternion.AngleAxis(angle * weight, axis) * _spine.rotation;
+            // Eyes stay on the work instead of dropping with the chest.
+            if (_neck != null) _neck.rotation = Quaternion.Slerp(_neck.rotation, neck, 0.7f);
+        }
+
+        private Vector3 Shortfall(Transform upper, Transform lower, Transform hand, Vector3 palm, in ProceduralHumanoid.PalmContact contact)
+        {
+            if (contact.weight < 0.5f || upper == null || lower == null || hand == null) return Vector3.zero;
+            Vector3 shoulder = upper.position, to = contact.point - shoulder, lever = shoulder - _spine.position;
+            float arm = Vector3.Distance(shoulder, lower.position) + Vector3.Distance(lower.position, hand.position) + Vector3.Distance(hand.position, hand.TransformPoint(palm)) * 0.75f;
+            float missing = to.magnitude - arm * 0.97f;
+            // The current lean is not in the pose yet, so this is the full amount needed; far targets are not worth bowing for.
+            if (missing <= 0f || missing > 0.35f) return Vector3.zero;
+            Vector3 axis = Vector3.Cross(lever, to);
+            float across = axis.magnitude / Mathf.Max(0.01f, to.magnitude);      // lever arm that actually shortens the distance
+            if (across < 0.08f) return Vector3.zero;
+            return Quaternion.Inverse(_mixRoot.rotation) * axis.normalized * (missing / across * Mathf.Rad2Deg * contact.weight);
+        }
+
+#if UNITY_EDITOR
+        public float PreviewBlend => _upperBlend;
+        public void PreviewPose(float dt) => ApplyPose(dt);
+#endif
+
+        private void ApplyPose(float dt)
         {
             if (!_calibrated || _hum == null || _anim == null || _mixRoot == null || _hips == null) return;
             if (_hum.HipsPivot == null) return;
 
             bool wantUpper = _hum.NeedsProceduralRetarget(_animatorHandlesCrouchAndRoll);
             bool wantLower = wantUpper && _hum.NeedsLowerBodyProceduralRetarget(_animatorHandlesCrouchAndRoll);
-            float dt = Time.deltaTime;
             float inRate = (_hum.ProceduralSportActionPlaying || _hum.IsMovingPunchRetargeting) ? 30f : 11.5f;
             _upperBlend = Mathf.MoveTowards(_upperBlend, wantUpper ? 1f : 0f, dt * (wantUpper ? inRate : 7.5f));
             _lowerBlend = Mathf.MoveTowards(_lowerBlend, wantLower ? 1f : 0f, dt * (wantLower ? inRate : 7.5f));
@@ -196,6 +266,7 @@ namespace OurWorld.Player
                 _lowerBlend = procW;
             }
 
+            SetPoseEvaluation(_upperBlend > 0.001f || _lowerBlend > 0.001f || KeepPose);
             Quaternion humInv = Quaternion.Inverse(_hum.transform.rotation);
             Quaternion mixRot = _mixRoot.rotation;
 
@@ -286,6 +357,11 @@ namespace OurWorld.Player
                 ApplyBone(_rHand, mixRot, qRElbow, _qRHand, wUpper);
             }
 
+            // Rotations alone cannot preserve world-space contacts across different arm lengths.
+            LeanIntoReach(wUpper, dt);
+            CorrectPalm(_lUArm, _lLArm, _lHand, _leftPalm, _hum.LeftContact, wUpper);
+            CorrectPalm(_rUArm, _rLArm, _rHand, _rightPalm, _hum.RightContact, wUpper);
+
             // 5. Legs & Feet (Football kicks, Basketball jump, Sitting 90°, Cycling pedals, Namaz kneeling, Swimming kick!)
             if (wLower > 0.001f)
             {
@@ -308,6 +384,7 @@ namespace OurWorld.Player
                 Vector3 palmCenter = _rHand.position + handDir * (0.055f * _mixRoot.lossyScale.y);
                 Vector3 racketUp = racket.up;
                 racket.position = palmCenter - racketUp * (0.09f * _hum.transform.lossyScale.y);
+                if (_hum.Grip != null) _hum.Grip.Hold(false, HandHold.Rod(racket, Vector3.up * 0.09f, Vector3.up, 0.016f, 0.02f, 1));
             }
         }
 
@@ -322,7 +399,8 @@ namespace OurWorld.Player
             float pitchDeg = Mathf.Clamp(_hum.WeaponAimPitchDeg, -42f, 42f);
 
             // 1. Stabilize Spine / Chest / UpperChest over Mixamo's running legs so the weapon never twists off-target!
-            float torsoYaw = Mathf.Lerp(-6f, -16f, longW) - runW * 5f;
+            // Rifle stance: stock shoulder back, support shoulder toward the target, otherwise the left arm cannot reach the forend.
+            float torsoYaw = Mathf.Lerp(-6f, 24f, longW) - runW * 5f;
             float torsoPitch = 4f + runW * 7f - recoil * 3f + Mathf.Clamp(pitchDeg * 0.25f, -10f, 10f);
             Quaternion qTorso = Quaternion.Euler(torsoPitch, torsoYaw, 0f);
             if (_chest != null)
@@ -452,6 +530,16 @@ namespace OurWorld.Player
                 gripPos += aimUp * (0.055f * liftW) + aimRight * (0.05f * liftW) + aimFwd * (0.045f - 0.070f * pullBack);
             }
 
+            // Grenade: the free hand whips past the head, follows the throw down and returns to the weapon.
+            float lob = _hum.WeaponLobPhase, lobW = 0f;
+            if (lob < 1f)
+            {
+                lobW = Mathf.SmoothStep(0f, 1f, lob / 0.18f) * (1f - Mathf.SmoothStep(0f, 1f, (lob - 0.55f) / 0.45f));
+                float swing = Mathf.SmoothStep(0f, 1f, (lob - 0.10f) / 0.45f);
+                Vector3 outHand = lShPos + (aimFwd * Mathf.Lerp(0.42f, 0.86f, Mathf.Sin(swing * Mathf.PI * 0.75f)) + aimUp * Mathf.Lerp(0.72f, -0.18f, swing) - aimRight * 0.12f) * (lL1 + lL2);
+                leftGripTarget = Vector3.Lerp(leftGripTarget, outHand, lobW);
+            }
+
             // Offset targets from palm center back to wrist joint so Mixamo's fingers wrap directly onto the grip & foregrip!
             float wristBack = 0.052f * Mathf.Max(0.6f, _mixRoot.lossyScale.y);
             Vector3 rWristTarget = gripPos - aimFwd * wristBack;
@@ -468,11 +556,23 @@ namespace OurWorld.Player
             _rHand.rotation = weight >= 0.999f ? rHandTarget : Quaternion.Slerp(_rHand.rotation, rHandTarget, weight);
             Quaternion lHandLocal = isLong ? Quaternion.Euler(-90f, 18f, -55f) : Quaternion.Euler(-90f, 0f, 0f);
             Quaternion lHandTarget = aimRot * lHandLocal * _qLHand;
-            _lHand.rotation = weight >= 0.999f ? lHandTarget : Quaternion.Slerp(_lHand.rotation, lHandTarget, weight);
+            _lHand.rotation = Quaternion.Slerp(_lHand.rotation, lHandTarget, weight * (1f - lobW));      // the throwing hand follows its forearm
+
+            if (_hum.Grip != null)
+            {
+                _hum.Grip.Hold(false, HandHold.Fingers(0.017f, 1f));
+                _hum.Grip.Hold(true, HandHold.Fingers(isLong ? 0.026f : 0.030f));
+            }
 
             // 5. Anchor 3D weapon directly into the solved Right Hand palm in this exact LateUpdate frame (zero lag!)
             Vector3 solvedGripPos = Vector3.Lerp(gripPos, _rHand.position + aimFwd * wristBack, 0.85f);
             _hum.SetWeaponGripWorldPose(solvedGripPos, aimRot);
+            // Support hand cradles the forend from below; while it is away (magazine, shells) only its fingers are shaped.
+            if (_hum.Grip != null && isLong && reload <= 0.02f && lobW < 0.02f)
+            {
+                float slide = Vector3.Dot(leftGripTarget - gripPos, aimFwd);
+                _hum.Grip.Hold(true, HandHold.Rod(null, solvedGripPos + aimFwd * slide + aimUp * 0.030f, aimFwd, 0.030f, 0.16f).Under());
+            }
 
             Transform weaponTf = _hum.ActiveWeaponTransform;
             if (weaponTf != null && weaponTf.gameObject.activeInHierarchy)
@@ -482,10 +582,31 @@ namespace OurWorld.Player
             }
         }
 
-        private static void SolveMixamoTwoBoneIk(
+        private Vector3 PalmOffset(Transform elbow, Transform hand, HumanBodyBones finger)
+        {
+            if (hand == null || elbow == null) return Vector3.zero;
+            Transform knuckle = _anim.GetBoneTransform(finger);
+            Vector3 offset = knuckle != null ? (knuckle.position - hand.position) * 0.7f
+                                             : (hand.position - elbow.position) * 0.2f;
+            return hand.InverseTransformVector(offset);
+        }
+
+        private static void CorrectPalm(Transform upper, Transform mid, Transform hand, Vector3 offset,
+            ProceduralHumanoid.PalmContact contact, float blend)
+        {
+            float weight = contact.weight * blend;
+            if (weight <= 0.001f || upper == null || mid == null || hand == null) return;
+            // Treat forearm + palm as one rigid link so a correction never twists the wrist.
+            float arm = Vector3.Distance(upper.position, mid.position);
+            float forearm = Vector3.Distance(mid.position, hand.TransformPoint(offset));
+            if (arm < 0.01f || forearm < 0.01f) return;
+            SolveMixamoTwoBoneIk(upper, mid, hand, arm, forearm, contact.point, contact.pole, weight, offset);
+        }
+
+        internal static void SolveMixamoTwoBoneIk(
             Transform upper, Transform mid, Transform end,
             float len1, float len2,
-            Vector3 targetPos, Vector3 poleDir, float weight)
+            Vector3 targetPos, Vector3 poleDir, float weight, Vector3 endOffset = default)
         {
             if (upper == null || mid == null || end == null || weight <= 0.001f) return;
 
@@ -512,7 +633,7 @@ namespace OurWorld.Player
 
             Vector3 elbowPos = upperPos + dir * (len1 * cosA) + bend * (len1 * sinA);
             Vector3 desiredUpperDir = (elbowPos - upperPos).normalized;
-            Vector3 desiredLowerDir = (targetPos - elbowPos).normalized;
+            Vector3 desiredLowerDir = (upperPos + dir * dist - elbowPos).normalized;
 
             Vector3 curUpperDir = mid.position - upper.position;
             if (curUpperDir.sqrMagnitude > 1e-6f)
@@ -520,7 +641,7 @@ namespace OurWorld.Player
                 upper.rotation = Quaternion.FromToRotation(curUpperDir.normalized, desiredUpperDir) * upper.rotation;
             }
 
-            Vector3 curLowerDir = end.position - mid.position;
+            Vector3 curLowerDir = end.TransformPoint(endOffset) - mid.position;
             if (curLowerDir.sqrMagnitude > 1e-6f)
             {
                 mid.rotation = Quaternion.FromToRotation(curLowerDir.normalized, desiredLowerDir) * mid.rotation;

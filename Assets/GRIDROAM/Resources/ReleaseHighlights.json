@@ -1,9 +1,62 @@
 {
-  "version": "1.3.2",
-  "buildCode": 33,
-  "headerTr": "YENİLENEN DÜNYA, AYDOS ÇİFTLİĞİ, KENDİ TAMİRHANEN & DALIŞ · v1.3.2",
-  "headerEn": "REFRESHED WORLD, AYDOS FARM, YOUR OWN WORKSHOP & DIVING · v1.3.2",
+  "version": "1.3.3",
+  "buildCode": 34,
+  "headerTr": "CANLANAN KARAKTERLER, YENİLENEN MAHALLE & ÇİFTLİK · v1.3.3",
+  "headerEn": "LIVELIER CHARACTERS, REFRESHED TOWN & FARM · v1.3.3",
   "items": [
+    {
+      "id": "animations_v133",
+      "category": "visual",
+      "requestedBy": "Topluluk",
+      "titleTr": "Karakterler canlandı!",
+      "titleEn": "Characters come alive!",
+      "descriptionTr": "Yürüyüş, koşu, dönüş ve oturuş baştan ayarlandı. Ayaklar artık kaymıyor, karakterler yere tam basıyor.",
+      "descriptionEn": "Walking, running, turning and sitting were tuned from scratch. Feet no longer slide and characters stand firmly on the ground.",
+      "tagsTr": [
+        "Doğal Yürüyüş",
+        "Kaymayan Adımlar"
+      ],
+      "tagsEn": [
+        "Natural Walk",
+        "No Foot Sliding"
+      ]
+    },
+    {
+      "id": "grips_jobs_v133",
+      "category": "visual",
+      "requestedBy": "Topluluk",
+      "titleTr": "Eller işini biliyor!",
+      "titleEn": "Hands that know their job!",
+      "descriptionTr": "Alet, bardak, poşet ve direksiyon gerçekten kavranıyor. Tamir, oto yıkama, çiftlik, balık tutma ve alışveriş hareketleri yenilendi.",
+      "descriptionEn": "Tools, cups, bags and the steering wheel are properly held. Repair, car wash, farm, fishing and shopping motions are new.",
+      "tagsTr": [
+        "Gerçek Tutuş",
+        "İş Hareketleri"
+      ],
+      "tagsEn": [
+        "Real Grip",
+        "Job Motions"
+      ]
+    },
+    {
+      "id": "arena_v133",
+      "category": "mechanic",
+      "requestedBy": "Topluluk",
+      "titleTr": "Taktik arena daha gerçekçi!",
+      "titleEn": "A more realistic tactical arena!",
+      "descriptionTr": "Silah tutuşu, nişan alma, şarjör değiştirme ve bomba atma hareketleri düzeltildi. Tekme ve yumruk artık yerini buluyor.",
+      "descriptionEn": "Weapon hold, aiming, reloading and grenade throws were fixed. Kicks and punches now move as they should.",
+      "tagsTr": [
+        "Nişan",
+        "Şarjör",
+        "Bomba"
+      ],
+      "tagsEn": [
+        "Aiming",
+        "Reload",
+        "Grenades"
+      ]
+    },
     {
       "id": "world_models_v132",
       "category": "visual",
@@ -78,25 +131,6 @@
         "Diving",
         "Fishing",
         "Parking & Racing"
-      ]
-    },
-    {
-      "id": "fixes_v132",
-      "category": "visual",
-      "requestedBy": "Topluluk",
-      "titleTr": "Hatalar düzeltildi",
-      "titleEn": "Bugs fixed",
-      "descriptionTr": "Sokak tezgâhlarından alışveriş, vale işi, otobüs güzergâhı, rampa atlayışı ve ana menü manzaraları düzeltildi.",
-      "descriptionEn": "Shopping at street stalls, the valet job, the bus route, the stunt jump and the main menu views were fixed.",
-      "tagsTr": [
-        "Tezgâhlar",
-        "Otobüs & Vale",
-        "Ana Menü"
-      ],
-      "tagsEn": [
-        "Street Stalls",
-        "Bus & Valet",
-        "Main Menu"
       ]
     }
   ]

@@ -368,6 +368,7 @@ namespace OurWorld.World
                 }
                 _grip = Quaternion.LookRotation(forward)*Quaternion.Euler(_kind == ServiceTool.Ratchet ? twist*19 : 0,0,0);
                 Vector3 support = origin-right*.14f+forward*.44f+Vector3.up*(height-.05f);
+                if (IsTablet) { _hand += right*.02f; support = _hand-right*.17f; }
                 if (IsJet) support = _hand+(_aim-_hand).normalized*.14f-right*.055f;
                 // Lean over the fender / into the door for far parts, like a mechanic does, so the arm reaches.
                 float lean = crouchLow ? 23 : 12;
@@ -452,6 +453,26 @@ namespace OurWorld.World
             _overridden = false;
         }
 
+        private bool IsTablet => _kind == ServiceTool.Scanner || _kind == ServiceTool.Inspection;
+        private static readonly Vector3 TabletUp = Quaternion.Euler(-28f,0,0)*Vector3.up;
+
+        /// <summary>Every tool has its own handle: pistol grip and barrel, tablet edges, back of the pad, wrench shaft.</summary>
+        private void HoldTool(HandGripLayer grip)
+        {
+            if (IsJet)
+            {
+                grip.Hold(false,HandHold.Rod(_tool,new Vector3(0,-.02f,-.015f),new Vector3(0,.165f,.03f).normalized,.027f,0,1).Trigger(.55f));
+                grip.Hold(true,_kind == ServiceTool.Paint ? HandHold.Fingers(.05f) : HandHold.Rod(_tool,Vector3.forward*.25f,Vector3.forward,.0125f,.09f));
+            }
+            else if (IsTablet)
+            {
+                grip.Hold(false,HandHold.Rod(_tool,Vector3.right*.082f,TabletUp,.023f,.05f,1));
+                grip.Hold(true,HandHold.Rod(_tool,Vector3.left*.082f,TabletUp,.023f,.05f,1));
+            }
+            else if (_kind == ServiceTool.Pad) grip.Hold(false,HandHold.Face(_tool,Vector3.back*.034f,Vector3.back));
+            else grip.Hold(false,HandHold.Rod(_tool,Vector3.back*.02f,Vector3.forward,.021f,.05f));
+        }
+
         // Read the animated palm and the normal follow rig after both LateUpdates.
         private void LateUpdate()
         {
@@ -475,6 +496,7 @@ namespace OurWorld.World
                     LastTipGap = Vector3.Distance(grip+axis*reach,_contact);
                     LastGripGap = Vector3.Distance(grip,palm);
                 }
+                if (_actor && _actor.Grip) HoldTool(_actor.Grip);
                 if (_nozzle && Time.time >= _nextSpray)
                 {
                     _nextSpray = Time.time+.025f;

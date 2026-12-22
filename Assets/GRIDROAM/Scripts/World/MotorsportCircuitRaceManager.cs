@@ -1497,8 +1497,8 @@ namespace OurWorld.World
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
 
             _menuTitleText.text = isCar
-                ? (en ? "🏎️ KUZEYYAKA GT CAR AUTODROME" : "🏎️ KUZEYYAKA GT ARABA YARIŞ PİSTİ")
-                : (en ? "🏍️ KUZEYYAKA MOTOGP & SUPERMOTO CIRCUIT" : "🏍️ KUZEYYAKA MOTOGP MOTOR YARIŞ PİSTİ");
+                ? (en ? "🏎️ KUZEYYAKA CAR AUTODROME" : "🏎️ KUZEYYAKA ARABA YARIŞ PİSTİ")
+                : (en ? "🏍️ KUZEYYAKA SUPERBIKE & SUPERMOTO CIRCUIT" : "🏍️ KUZEYYAKA MOTOR YARIŞ PİSTİ");
 
             int wins = d != null ? (isCar ? d.gtCarRacesWon : d.motoGpRacesWon) : 0;
             float best = d != null ? (isCar ? d.bestGtCarLapSeconds : d.bestMotoGpLapSeconds) : 0f;
@@ -1509,7 +1509,7 @@ namespace OurWorld.World
 
             string[] carTiersTr =
             {
-                "🥉 Sokak GT Kupası (3 Tur · Ücretsiz Katılım)",
+                "🥉 Sokak Yarışı Kupası (3 Tur · Ücretsiz Katılım)",
                 "🥈 Pro Touring Şampiyonası (3 Tur · Katılım 60 ₺)",
                 "🥇 Kuzeyyaka Grand Prix (4 Tur · Katılım 120 ₺)"
             };
@@ -1517,7 +1517,7 @@ namespace OurWorld.World
             {
                 "🥉 Supermoto 450cc Kupası (3 Tur · Ücretsiz Katılım)",
                 "🥈 Supersport 600cc Ligi (3 Tur · Katılım 60 ₺)",
-                "🥇 MotoGP 1000cc Şampiyonlar Kupası (4 Tur · Katılım 120 ₺)"
+                "🥇 Superbike 1000cc Şampiyonlar Kupası (4 Tur · Katılım 120 ₺)"
             };
 
             for (int i = 0; i < 3; i++)

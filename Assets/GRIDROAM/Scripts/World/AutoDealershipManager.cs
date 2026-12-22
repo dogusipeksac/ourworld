@@ -102,8 +102,8 @@ namespace OurWorld.World
             new DealershipCarDef
             {
                 Id = "car_hamidiye_pickup",
-                NameTr = "Çınarlı Pikap GT",
-                NameEn = "Çınarlı Pickup GT",
+                NameTr = "Çınarlı Pikap Sport",
+                NameEn = "Çınarlı Pickup Sport",
                 SpecTr = "Güçlü iş ve teslimat canavarı · Altın jant · +%18 tork",
                 SpecEn = "Heavy-duty street hauler · Gold rims · +18% torque",
                 Price = 850,
@@ -123,8 +123,8 @@ namespace OurWorld.World
                 Id = "car_bogaz_coupe",
                 NameTr = "Boğaz Spor Coupe",
                 NameEn = "Göksu Strait Sport Coupe",
-                SpecTr = "Alçak spor gövde · GT Kanat · Xenon far · +%28 tork",
-                SpecEn = "Low sport stance · GT Wing · Ice Xenon · +28% torque",
+                SpecTr = "Alçak spor gövde · Yarış Kanadı · Xenon far · +%28 tork",
+                SpecEn = "Low sport stance · Race Wing · Ice Xenon · +28% torque",
                 Price = 1200,
                 PaintIndex = 1, // Fire Red
                 RimIndex = 1,
@@ -140,8 +140,8 @@ namespace OurWorld.World
             new DealershipCarDef
             {
                 Id = "car_turkuaz_gt",
-                NameTr = "Kuzeyyaka Turkuaz GT",
-                NameEn = "Kuzeyyaka Turquoise GT",
+                NameTr = "Kuzeyyaka Turkuaz Sport",
+                NameEn = "Kuzeyyaka Turquoise Sport",
                 SpecTr = "Amiral gemisi süper coupe · Full modifiye · +%42 tork",
                 SpecEn = "Flagship super-coupe · Full sport trim · +42% torque",
                 Price = 2200,

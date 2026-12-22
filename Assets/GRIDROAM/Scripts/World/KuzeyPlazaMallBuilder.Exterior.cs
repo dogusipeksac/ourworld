@@ -123,19 +123,18 @@ namespace OurWorld.World
             }
             m.Box(new(10.4f,4.67f,-18.6f),new(16.16f,.09f,.13f),Amber);
             var center=new Vector3(6.91f,12.78f,-18.72f);
-            m.Tube(center,center-Vector3.forward*.22f,2.22f,Claret,48);
-            // Two interlocking tapered leaves in the circular emblem.
-            for(int side=-1;side<=1;side+=2)
-            for(int k=0;k<32;k++)
+            m.Tube(center,center-Vector3.forward*.22f,2.22f,new Color(.05f,.24f,.33f,Claret.a),48);
+            // Compass rose: the long needle points north, each point has a light and a shaded half.
+            for(int k=0;k<4;k++)
             {
-                float t=Mathf.PI*k/32;
-                float u=Mathf.PI*(k+1)/32;
-                Vector3 Leaf(float a,bool inner) => center + new Vector3(
-                    side*(inner?.53f*Mathf.Sin(2*a):2.13f*Mathf.Sin(a)),side*2.13f*Mathf.Cos(a),-.24f);
-                var c=side>0 ? new Color(1,.57f,.075f,.1f) : new Color(.94f,.15f,.075f,.1f);
-                m.Face(Leaf(t,true),Leaf(t,false),Leaf(u,false),Leaf(u,true),c);
+                Quaternion turn=Quaternion.Euler(0,0,-90f*k);
+                float reach=k==0?1.98f:k==2?1.7f:1.12f;
+                Color lit=k==0?new Color(1,.57f,.075f,.1f):new Color(.96f,.94f,.88f,.1f);
+                Vector3 At(float x,float y)=>center+turn*new Vector3(x,y,0)-Vector3.forward*.24f;
+                m.Face(At(0,0),At(0,reach),At(.36f,.36f),At(0,0),lit);
+                m.Face(At(0,0),At(-.36f,.36f),At(0,reach),At(0,0),new Color(lit.r*.72f,lit.g*.72f,lit.b*.72f,.1f));
             }
-            CreateSignText("atlaspark",ext,new(6.99f,9.41f,-18.8f),Quaternion.identity,.312f,new Color(.19f,.18f,.19f));
+            CreateSignText("kuzey plaza",ext,new(6.99f,9.41f,-18.8f),Quaternion.identity,.312f,new Color(.19f,.18f,.19f));
         }
 
         void BuildForecourt(SceneryMesh m,Transform ext)

@@ -232,7 +232,22 @@ namespace OurWorld.Automotive
             Vector3 side = Bay(wash, i) + new Vector3(1.45f, 0f, Mathf.Sin(Time.time * .13f + i) > 0f ? 1.2f : -1.1f);
             w.transform.SetPositionAndRotation(side, Quaternion.Euler(0f, -90f, 0f));
             Vector3 hand = side + new Vector3(-.5f, 1.05f + Mathf.Sin(Time.time * 3f) * .12f, .12f);
-            w.SetDualHandAction(true, hand + new Vector3(0f, -.08f, -.26f), hand, 1f, 1f, 14f, 6f, 0f);
+            // Palms work on the car body itself; the panel is found with one ray per hand.
+            Vector3 rest = hand + new Vector3(0f, -.08f, -.26f);
+            bool onRight = Panel(side, ref hand, out Vector3 nr), onLeft = Panel(side, ref rest, out Vector3 nl);
+            w.SetDualHandAction(true, rest, hand, onLeft ? 1f : 0f, onRight ? 1f : 0f, 14f, 6f, 0f);
+            if (onRight) w.Grip?.Hold(false, HandHold.Face(null, hand, nr));
+            if (onLeft) w.Grip?.Hold(true, HandHold.Face(null, rest, nl));
+        }
+
+        private static bool Panel(Vector3 stand, ref Vector3 hand, out Vector3 normal)
+        {
+            normal = Vector3.right;
+            Vector3 from = new Vector3(stand.x - .15f, hand.y, hand.z);
+            if (!Physics.Raycast(from, Vector3.left, out RaycastHit hit, .75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+            hand = hit.point;
+            normal = hit.normal;
+            return true;
         }
 
         private void Remove(Guest g) { if (g.Person != null) Destroy(g.Person.gameObject); if (g.Car != null) Destroy(g.Car); }

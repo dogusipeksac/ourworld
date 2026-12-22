@@ -594,7 +594,7 @@ namespace OurWorld.UI
                 string uAmmo = pistolActive
                     ? (m.IsReloading ? $"<color=#FFD24A>{L("DOLDUR", "RELOAD")}</color>" : $"{m.Ammo}<size=12><color=#8BA2B8>/{m.MaxAmmo}</color></size>")
                     : "9mm";
-                _pistolSlotTxt.text = $"<size=12><color=#A9C0D6>2 · USP</color></size>\n<b>{uAmmo}</b>";
+                _pistolSlotTxt.text = $"<size=12><color=#A9C0D6>2 · 9mm</color></size>\n<b>{uAmmo}</b>";
             }
 
             if (_knifeSlotBg != null) _knifeSlotBg.color = knifeActive ? new Color(0.36f, 0.27f, 0.08f, 0.96f) : idleCardCol;
@@ -1165,7 +1165,7 @@ namespace OurWorld.UI
             pistBtn.targetGraphic = _pistolSlotBg;
             pistBtn.onClick.AddListener(() => { GameFeelAudio.PlayUiClick(); _match?.EquipPistolSlot(); });
             pist.AddComponent<UiButtonFeedback>().Configure(pistBtn, _pistolSlotBg);
-            _pistolSlotTxt = OurWorldUiKit.CreateStretchText("PistolTxt", pist.transform, "2 · USP\n15/15", 15, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter, 6f, 4f);
+            _pistolSlotTxt = OurWorldUiKit.CreateStretchText("PistolTxt", pist.transform, "2 · 9mm\n15/15", 15, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter, 6f, 4f);
             _pistolSlotTxt.supportRichText = true;
 
             // 4. Slot 3 — CS2 Karambit Knife (+16% Sprint Speed & Backstab!)

@@ -139,7 +139,11 @@ namespace OurWorld.World
                 GameObject meshInst = UnityEngine.Object.Instantiate(prefab, wrapper.transform, false);
                 meshInst.name = modelName + "_Mesh";
                 meshInst.transform.localPosition = Vector3.zero;
-                // Keep prefab's imported FBX localRotation (0,180,0) and localScale (100,100,100) intact!
+                // Keep the imported localScale (100,100,100). The imported yaw of 180 leaves the barrel on -Z, so hands, sights and
+                // muzzle flash (all built for +Z) had the gun back to front: turn it until the muzzle really points forward.
+                Transform muzzle = FindPart(wrapper.transform, "Part_Muzzle");
+                if (muzzle != null && wrapper.transform.InverseTransformPoint(muzzle.position).z < 0f)
+                    meshInst.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * meshInst.transform.localRotation;
 
                 if (removeColliders)
                 {

@@ -244,7 +244,13 @@ namespace OurWorld.Player
                 Material canMat = MakeSimpleMat(urpLit, new Color(0.12f, 0.66f, 0.64f), 0.48f, 0.20f);
                 Material brassMat = MakeSimpleMat(urpLit, new Color(0.90f, 0.74f, 0.26f), 0.70f, 0.80f);
                 CreatePropPart("CanBody", PrimitiveType.Cylinder, root.transform,
-                    new Vector3(0f, -0.10f, 0.06f), new Vector3(0.20f, 0.13f, 0.20f), canMat);
+                    new Vector3(0f, -0.15f, 0.06f), new Vector3(0.20f, 0.095f, 0.20f), canMat);
+                CreatePropPart("CanHandle", PrimitiveType.Cube, root.transform,
+                    new Vector3(0f, 0f, 0.06f), new Vector3(0.028f, 0.026f, 0.19f), canMat);
+                CreatePropPart("CanHandleRear", PrimitiveType.Cube, root.transform,
+                    new Vector3(0f, -0.04f, -0.022f), new Vector3(0.026f, 0.08f, 0.026f), canMat);
+                CreatePropPart("CanHandleFront", PrimitiveType.Cube, root.transform,
+                    new Vector3(0f, -0.04f, 0.142f), new Vector3(0.026f, 0.08f, 0.026f), canMat);
                 CreatePropPart("CanSpout", PrimitiveType.Cylinder, root.transform,
                     new Vector3(0f, -0.06f, 0.24f), new Vector3(0.035f, 0.14f, 0.035f), canMat,
                     Quaternion.Euler(64f, 0f, 0f));

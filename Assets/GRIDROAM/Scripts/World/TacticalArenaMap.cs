@@ -211,8 +211,8 @@ namespace OurWorld.World
             InteractableTrigger trig = trigGo.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.SportsArena, "sport_tactical_arena", "ui.btn.interact", 4.5f);
             trig.SetCustomPrompt(
-                "4v4 Taktik Arena'ya Gir (FPS / TPS CS Maçı)",
-                "Enter 4v4 Tactical Arena (FPS / TPS CS Match)");
+                "4v4 Taktik Arena'ya Gir (FPS / TPS Maçı)",
+                "Enter 4v4 Tactical Arena (FPS / TPS Match)");
 
             _walkInGateCenterWorld = transform.TransformPoint(new Vector3(0f, 0.2f, gz - 0.3f));
             Vector3 returnWorld = transform.TransformPoint(new Vector3(0f, 0.14f, gz + 7.5f));

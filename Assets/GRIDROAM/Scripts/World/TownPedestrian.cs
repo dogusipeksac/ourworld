@@ -264,6 +264,7 @@ namespace OurWorld.World
             if (!CanBeginWorkActivity || IsRaining()) return false;
             // Never stop to sweep, hammer, or make phone calls while standing in a vehicle lane!
             if (NpcSmartNavigation.IsOnVehicleRoadway(transform.position, out _, out _, extraMargin: 0.65f)) return false;
+            PrepareWork(ref pose, ref lookTarget);
             _activityCheckingPhone = pose == CitizenWorkPose.Phone;
             _activityWorkPose = pose;
             _activityLookTarget = lookTarget;
@@ -956,6 +957,7 @@ namespace OurWorld.World
 
         private void OnDisable()
         {
+            HideJobProp();
             ActiveCitizens.Remove(this);
             NpcWorldAwareness.OnViolenceOccurred -= HandleViolenceWitnessed;
             NpcWorldAwareness.OnHornHeard -= HandleHornHeard;
@@ -1207,6 +1209,7 @@ namespace OurWorld.World
 
         private void ClearDualHandPose()
         {
+            HideJobProp();
             _rainShieldWeight = 0f;
             _rainShieldActive = false;
             if (humanoid != null)
@@ -1300,6 +1303,7 @@ namespace OurWorld.World
         {
             if (_isFarCulled == culled) return;
             _isFarCulled = culled;
+            if (culled) HideJobProp();
 
             if (humanoid != null) humanoid.enabled = !culled;
 
@@ -1327,6 +1331,8 @@ namespace OurWorld.World
             float dt = Time.deltaTime;
             if (dt <= 0.00001f) return;
 
+            if (_jobProp != null && (_brainState != CitizenBrainState.DailyActivity || _activityTimer <= 0f))
+                HideJobProp();
             int frame = Time.frameCount;
             if (_budgetFrame != frame)
             {
@@ -1490,6 +1496,8 @@ namespace OurWorld.World
                 // Never stop to chat, watch, or check smartphone in the middle of an asphalt roadway!
                 if (_brainState == CitizenBrainState.ChattingWithNeighbor) EndNeighborChat();
                 _watchTimer = 0f;
+                if (_activityTimer > 0f) ClearDualHandPose();
+                _activityWorkPose = CitizenWorkPose.None;
                 _activityTimer = 0f;
                 _idleTimer = 0f;
             }
@@ -1926,6 +1934,8 @@ namespace OurWorld.World
                 return;
             }
 
+            if (_workWalk > 0f && StepUpToWork(dt)) return;
+
             Vector3 toTarget = _activityLookTarget - transform.position;
             toTarget.y = 0f;
             bool turning = false;
@@ -1947,7 +1957,9 @@ namespace OurWorld.World
                 {
                     // Realistic smartphone-checking posture: right hand raised in front of chest, head glancing down!
                     Vector3 phonePos = transform.position + transform.forward * 0.34f + transform.right * 0.08f + Vector3.up * 1.18f;
-                    humanoid.SetDualHandAction(true, Vector3.zero, phonePos, 0f, 0.85f, 16f, 0f, 0f);
+                    ShowJobProp(CitizenWorkPose.Phone).SetPositionAndRotation(phonePos, transform.rotation * Quaternion.Euler(32f, 0f, 0f));
+                    humanoid.SetDualHandAction(true, Vector3.zero, phonePos, 0f, 1f, 12f, 0f, 0f);
+                    humanoid.Grip?.Hold(false, HandHold.Rod(_jobProp, Vector3.down * 0.02f, Vector3.up, 0.028f, 0.01f, 1));
                     humanoid.SetLookAtPoint(true, phonePos);
                 }
                 else
@@ -1957,51 +1969,318 @@ namespace OurWorld.World
             }
         }
 
+        // A citizen reuses the same lightweight props across shifts. No colliders or gameplay items.
+        private Transform _jobProp, _stowedBroom;
+        private Transform[] _jobProps;
+
+        private void HideJobProp()
+        {
+            if (_jobProp != null) _jobProp.gameObject.SetActive(false);
+            _jobProp = null;
+            if (_stowedBroom != null) _stowedBroom.gameObject.SetActive(true);
+            _stowedBroom = null;
+        }
+
+        private Transform ShowJobProp(CitizenWorkPose pose)
+        {
+            _jobProps ??= new Transform[(int)CitizenWorkPose.Arrange + 1];
+            Transform prop = _jobProps[(int)pose];
+            if (prop != null && prop == _jobProp) return prop;
+            HideJobProp();
+            if (prop == null)
+            {
+                prop = new GameObject("Work_" + pose).transform;
+                prop.SetParent(transform, false);
+                _jobProps[(int)pose] = prop;
+                var wood = new Color(0.56f, 0.32f, 0.15f);
+                var dark = new Color(0.12f, 0.16f, 0.21f);
+                void Box(string label, Vector3 position, Vector3 dimensions, Color tint)
+                {
+                    ShopPropFactory.WorkPart(prop, label, position, dimensions, tint);
+                }
+                switch (pose)
+                {
+                    case CitizenWorkPose.Sweep:
+                        Box("Handle", Vector3.up * 0.69f, new Vector3(0.029f, 1.38f, 0.029f), wood);
+                        Box("Brush", Vector3.zero, new Vector3(0.31f, 0.095f, 0.075f), new Color(0.82f, 0.60f, 0.24f));
+                        break;
+                    case CitizenWorkPose.Carry:
+                        Box("Parcel", Vector3.zero, new Vector3(0.36f, 0.22f, 0.26f), new Color(0.74f, 0.54f, 0.34f));
+                        Box("Tape", Vector3.zero, new Vector3(0.045f, 0.222f, 0.262f), wood);
+                        break;
+                    case CitizenWorkPose.Phone:
+                        Box("Phone", Vector3.zero, new Vector3(0.075f, 0.15f, 0.014f), dark);
+                        Box("Screen", Vector3.back * 0.008f, new Vector3(0.066f, 0.128f, 0.003f), new Color(0.40f, 0.74f, 0.85f));
+                        break;
+                    case CitizenWorkPose.Hammer:
+                        Box("Handle", Vector3.up * 0.065f, new Vector3(0.032f, 0.30f, 0.032f), wood);
+                        Box("Head", Vector3.up * 0.21f, new Vector3(0.036f, 0.042f, HammerFace * 2f), dark);
+                        break;
+                    case CitizenWorkPose.Arrange:
+                        Box("Cloth", Vector3.zero, new Vector3(0.17f, 0.012f, 0.14f), new Color(0.86f, 0.88f, 0.82f));
+                        break;
+                }
+            }
+            if (pose == CitizenWorkPose.Sweep)
+            {
+                foreach (Transform part in humanoid.GetComponentsInChildren<Transform>(true))
+                    if (part.name == "Acc_StreetBroom" && part.gameObject.activeSelf)
+                    {
+                        _stowedBroom = part;
+                        part.gameObject.SetActive(false);
+                        break;
+                    }
+            }
+            _jobProp = prop;
+            prop.gameObject.SetActive(true);
+            return prop;
+        }
+
+        // --- Street work on real surfaces -----------------------------------------------------------------------------
+
+        private const float HammerFace = 0.062f, ChiselLength = 0.21f;
+        private static readonly RaycastHit[] WorkHits = new RaycastHit[8];
+        private Transform _chisel;
+        private Vector3 _workPoint, _workNormal, _workRest, _groundMid;
+        private float _groundLeft, _groundRight, _workWalk, _workClock;
+        private bool _workOnTop;
+
+        private float BodyScale => humanoid != null ? Mathf.Max(0.3f, humanoid.transform.lossyScale.y) : 1f;
+
+        /// <summary>
+        /// Chooses the real spot this job touches. Hammering and tidying need a wall, shelf or counter within a few steps;
+        /// without one the citizen carries a parcel or checks the phone instead of working on empty air.
+        /// </summary>
+        private void PrepareWork(ref CitizenWorkPose pose, ref Vector3 look)
+        {
+            _workWalk = 0f;
+            _workClock = 0f;
+            float s = BodyScale;
+            if (pose == CitizenWorkPose.Sweep)
+            {
+                Vector3 f = look - transform.position;
+                f.y = 0f;
+                f = f.sqrMagnitude > 0.04f ? f.normalized : transform.forward;
+                Vector3 r = Vector3.Cross(Vector3.up, f), mid = transform.position + f * (0.58f * s);
+                _groundMid = mid;
+                _groundMid.y = GroundUnder(mid);
+                _groundLeft = GroundUnder(mid - r * (0.24f * s));
+                _groundRight = GroundUnder(mid + r * (0.40f * s));
+            }
+            else if (pose == CitizenWorkPose.Hammer || pose == CitizenWorkPose.Arrange)
+            {
+                Vector3 dir = look - transform.position;
+                dir.y = 0f;
+                if (dir.sqrMagnitude < 0.01f) dir = transform.forward;
+                if (FindWorkFace(transform.position, dir.normalized, pose, 2.4f))
+                {
+                    look = _workPoint;
+                    _workWalk = 3f;
+                }
+                else pose = pose == CitizenWorkPose.Hammer ? CitizenWorkPose.Carry : CitizenWorkPose.Phone;
+            }
+        }
+
+        private float GroundUnder(Vector3 p)
+        {
+            float best = float.MaxValue, y = transform.position.y;
+            int n = Physics.RaycastNonAlloc(p + Vector3.up * 0.45f, Vector3.down, WorkHits, 0.9f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                if (WorkHits[i].distance >= best || WorkHits[i].normal.y < 0.6f || WorkHits[i].transform.IsChildOf(transform)) continue;
+                best = WorkHits[i].distance;
+                y = WorkHits[i].point.y;
+            }
+            return y;
+        }
+
+        private bool FindWorkFace(Vector3 from, Vector3 dir, CitizenWorkPose pose, float range)
+        {
+            float s = BodyScale;
+            Vector3 right = Vector3.Cross(Vector3.up, dir);
+            float height = pose == CitizenWorkPose.Hammer ? 1.24f : 1.20f, aside = pose == CitizenWorkPose.Hammer ? 0.03f : 0.16f;
+            // A counter or shelf top at hand height is where goods get tidied; otherwise the wall or window gets wiped.
+            if (pose == CitizenWorkPose.Arrange && FindShelfTop(from, dir, right, range)) return true;
+            if (!WorkRay(from + Vector3.up * (height * s) + right * (aside * s), dir, range, out RaycastHit hit) || Mathf.Abs(hit.normal.y) > 0.35f) return false;
+            _workOnTop = false;
+            _workPoint = hit.point;
+            _workNormal = hit.normal;
+            _workRest = hit.point - right * (0.34f * s);
+            return true;
+        }
+
+        /// <summary>First flat top between hip and chest height straight ahead, before any wall. Runs only when a job starts.</summary>
+        private bool FindShelfTop(Vector3 from, Vector3 dir, Vector3 right, float range)
+        {
+            float s = BodyScale;
+            Vector3 eye = from + Vector3.up * (1.38f * s) + right * (0.16f * s);
+            if (WorkRay(eye, dir, range, out RaycastHit wall)) range = wall.distance - 0.02f;
+            for (float d = 0.25f; d < range; d += 0.08f)
+            {
+                if (!WorkRay(eye + dir * d, Vector3.down, 0.66f * s, out RaycastHit top) || top.normal.y < 0.8f) continue;
+                _workOnTop = true;
+                _workPoint = top.point + dir * Mathf.Min(0.09f, Mathf.Max(0f, range - d - 0.04f));
+                _workNormal = top.normal;
+                _workRest = _workPoint - right * (0.34f * s);
+                return true;
+            }
+            return false;
+        }
+
+        private bool WorkRay(Vector3 from, Vector3 dir, float range, out RaycastHit best)
+        {
+            best = default;
+            float d = float.MaxValue;
+            int n = Physics.RaycastNonAlloc(from, dir, WorkHits, range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                RaycastHit h = WorkHits[i];
+                if (h.distance <= 0f || h.distance >= d || h.transform.IsChildOf(transform)) continue;
+                d = h.distance;
+                best = h;
+            }
+            // People and vehicles are not workpieces.
+            return d < float.MaxValue && best.rigidbody == null && !(best.collider is CharacterController);
+        }
+
+        /// <summary>Walks the last steps to the wall, then measures the contact again from where the feet really are.</summary>
+        private bool StepUpToWork(float dt)
+        {
+            _workWalk -= dt;
+            _activityTimer += dt;
+            float s = BodyScale, stand = (_activityWorkPose == CitizenWorkPose.Hammer ? 0.55f : 0.50f) * s;
+            Vector3 to = _activityLookTarget - transform.position;
+            to.y = 0f;
+            float gap = to.magnitude;
+            Vector3 dir = gap > 0.01f ? to / gap : transform.forward;
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-9f * dt));
+            bool facing = Vector3.Dot(transform.forward, dir) > 0.985f;
+            float left = gap - stand;
+            if (left > 0.03f && _workWalk > 0f)
+            {
+                _currentSpeed = Mathf.MoveTowards(_currentSpeed, Mathf.Clamp(left * 4f, 0.6f, 1.2f), 6f * dt);
+                Vector3 before = transform.position;
+                // Narrower probe than on the street: at this distance the wall itself must not push the worker aside.
+                NpcSmartNavigation.MoveActorSafely(transform, _rb, dir * Mathf.Min(left, _currentSpeed * dt), ref dir, false, 0.20f * s);
+                Vector3 moved = transform.position - before;
+                moved.y = 0f;
+                // Something is in the way: stop marching on the spot and see what is within reach from here.
+                if (Vector3.Dot(moved, dir) < 0.25f * Mathf.Min(left, _currentSpeed * dt)) _workWalk -= dt * 9f;
+                if (humanoid != null)
+                {
+                    humanoid.SetLocomotion(dt > 0f ? moved.magnitude / dt : 0f, true, 0f, dir);
+                    humanoid.SetLookAtPoint(true, _workPoint);
+                }
+                return true;
+            }
+            _currentSpeed = 0f;
+            if (humanoid != null) humanoid.SetLocomotion(0f, true, 0f);
+            if (!facing && _workWalk > 0f) return true;
+            _workWalk = 0f;
+            if (FindWorkFace(transform.position, dir, _activityWorkPose, stand + 0.14f * s)) return false;
+            // Blocked on the way or the surface is out of reach: do something that needs no wall.
+            _activityWorkPose = _activityWorkPose == CitizenWorkPose.Hammer ? CitizenWorkPose.Carry : CitizenWorkPose.Phone;
+            _activityCheckingPhone = _activityWorkPose == CitizenWorkPose.Phone;
+            return false;
+        }
+
         private void ApplyWorkPose()
         {
             Vector3 fwd = transform.forward;
             Vector3 right = transform.right;
             Vector3 root = transform.position;
-            float t = Time.time;
+            float s = BodyScale;
+            _workClock += Time.deltaTime;
+            // Hands travel to the tool and the tool to the work instead of appearing there.
+            float ready = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_workClock / 0.4f)) *
+                          Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_activityTimer / 0.3f));
+            HandGripLayer grip = humanoid.Grip;
             switch (_activityWorkPose)
             {
                 case CitizenWorkPose.Sweep:
                 {
-                    // Both hands low on an imaginary broom, swinging side to side.
-                    float sw = Mathf.Sin(t * 3.4f) * 0.28f;
-                    Vector3 l = root + fwd * 0.38f + right * (sw - 0.10f) + Vector3.up * 0.95f;
-                    Vector3 r = root + fwd * 0.48f + right * (sw * 1.4f + 0.12f) + Vector3.up * 0.62f;
-                    humanoid.SetDualHandAction(true, l, r, 0.8f, 0.8f, 14f, 18f, 0.04f);
-                    humanoid.SetLookAtPoint(true, root + fwd * 1.3f + right * sw);
+                    // Pivot about the brush. Both grip points stay on the same rigid shaft and the brush follows the ground.
+                    float wave = Mathf.Sin(_workClock * 3.4f), sw = wave * 0.29f * s;
+                    Vector3 brush = _groundMid + right * (sw + 0.08f * s);
+                    brush.y = Mathf.Lerp(_groundLeft, _groundRight, (sw / s + 0.32f) / 0.64f) + 0.048f + Mathf.Max(0f, -Mathf.Cos(_workClock * 3.4f)) * 0.022f;
+                    Vector3 slope = (right * (0.64f * s) + Vector3.up * (_groundRight - _groundLeft)).normalized;
+                    Vector3 shaft = (Vector3.up - fwd * 0.26f - right * (wave * 0.20f + 0.04f)).normalized;
+                    Transform broom = ShowJobProp(CitizenWorkPose.Sweep);
+                    broom.SetPositionAndRotation(brush, Quaternion.LookRotation(Vector3.ProjectOnPlane(fwd, shaft), shaft));
+                    broom.GetChild(1).rotation = Quaternion.LookRotation(Vector3.Cross(slope, Vector3.up), Vector3.Cross(fwd, slope));
+                    // Broom length follows the body; the upper fist stays at breastbone height, clear of the chin.
+                    float size = Mathf.Clamp(s, 0.7f, 1.08f) * 0.95f;
+                    broom.localScale = Vector3.one * (size / Mathf.Max(0.01f, broom.parent != null ? broom.parent.lossyScale.y : 1f));
+                    Vector3 high = Vector3.up * 1.24f, low = Vector3.up * 0.90f;
+                    humanoid.SetDualHandAction(true, broom.TransformPoint(high), broom.TransformPoint(low), ready, ready, 13f, 16f, 0.035f);
+                    grip?.Hold(true, HandHold.Rod(broom, high, Vector3.up, 0.0145f));
+                    grip?.Hold(false, HandHold.Rod(broom, low, Vector3.up, 0.0145f, 0.14f));
+                    humanoid.SetLookAtPoint(true, brush);
                     break;
                 }
                 case CitizenWorkPose.Hammer:
                 {
-                    // Left hand holds the work, right hand hammers up and down.
-                    float k = Mathf.Abs(Mathf.Sin(t * 5.2f));
-                    Vector3 l = root + fwd * 0.50f - right * 0.10f + Vector3.up * 1.05f;
-                    Vector3 r = root + fwd * 0.46f + right * 0.14f + Vector3.up * (1.05f + k * 0.38f);
-                    humanoid.SetDualHandAction(true, l, r, 0.75f, 0.9f, 8f, 12f, 0f);
-                    humanoid.SetLookAtPoint(true, l);
+                    // Raise, short pause at the top, fast strike that ends exactly on the chisel, small rebound.
+                    float phase = Mathf.Repeat(_workClock * 1.15f, 1f), lift;
+                    if (phase < 0.56f) lift = Mathf.SmoothStep(0.14f, 1f, phase / 0.56f);
+                    else if (phase < 0.63f) lift = 1f;
+                    else if (phase < 0.76f) { float k = (phase - 0.63f) / 0.13f; lift = 1f - k * k; }
+                    else if (phase < 0.80f) lift = 0f;
+                    else lift = 0.14f * Mathf.SmoothStep(0f, 1f, (phase - 0.80f) / 0.20f);
+                    float jolt = phase >= 0.76f && phase < 0.86f ? 0.004f * (1f - (phase - 0.76f) / 0.10f) : 0f;
+
+                    Vector3 outward = Vector3.ProjectOnPlane(_workNormal, Vector3.up).normalized;
+                    Transform hammer = ShowJobProp(CitizenWorkPose.Hammer);
+                    if (_chisel == null)
+                    {
+                        _chisel = new GameObject("Chisel").transform;
+                        _chisel.SetParent(hammer, false);
+                        ShopPropFactory.WorkPart(_chisel, "Steel", Vector3.forward * (ChiselLength * 0.5f), new Vector3(0.019f, 0.019f, ChiselLength), new Color(0.42f, 0.45f, 0.49f));
+                    }
+                    Quaternion aim = Quaternion.LookRotation(-outward, Vector3.up);
+                    Vector3 struck = _workPoint + outward * (ChiselLength - jolt);
+                    // The hammer swings in an arc about the wrist and forearm; at lift 0 its face sits on the chisel head.
+                    Quaternion swing = aim * Quaternion.Euler(-74f * lift, 0f, -14f);
+                    Vector3 handAtHit = struck - aim * Quaternion.Euler(0f, 0f, -14f) * new Vector3(0f, 0.21f, HammerFace);
+                    Vector3 hand = handAtHit + outward * (0.10f * lift * s) + Vector3.up * (0.17f * lift * s) + right * (0.05f * lift * s);
+                    Vector3 waiting = root + fwd * (0.26f * s) + right * (0.24f * s) + Vector3.up * (1.02f * s);
+                    hand = Vector3.Lerp(waiting, hand, ready);
+                    hammer.SetPositionAndRotation(hand, swing);
+                    _chisel.SetPositionAndRotation(struck, aim);
+                    Vector3 left = struck - outward * (ChiselLength * 0.52f);
+                    humanoid.SetDualHandAction(true, left, hand, ready, ready, 9f - 3f * lift, 6f, 0f);
+                    grip?.Hold(true, HandHold.Rod(_chisel, Vector3.forward * (ChiselLength * 0.52f), Vector3.forward, 0.010f));
+                    grip?.Hold(false, HandHold.Rod(hammer, Vector3.zero, Vector3.up, 0.016f, 0.04f, 1));
+                    humanoid.SetLookAtPoint(true, struck);
                     break;
                 }
                 case CitizenWorkPose.Carry:
                 {
-                    // Carrying a crate / bags in front of the chest.
-                    Vector3 l = root + fwd * 0.36f - right * 0.18f + Vector3.up * 1.08f;
-                    Vector3 r = root + fwd * 0.36f + right * 0.18f + Vector3.up * 1.08f;
-                    humanoid.SetDualHandAction(true, l, r, 0.85f, 0.85f, -4f, 0f, 0f);
+                    Transform box = ShowJobProp(CitizenWorkPose.Carry);
+                    float breathe = Mathf.Sin(_workClock * 1.7f) * 0.006f;
+                    box.SetPositionAndRotation(root + fwd * (0.33f * s) + Vector3.up * ((1.06f + breathe) * s), transform.rotation * Quaternion.Euler(-5f, 0f, 0f));
+                    Vector3 l = new Vector3(-0.18f, -0.045f, 0.01f), r = new Vector3(0.18f, -0.045f, 0.01f);
+                    humanoid.SetDualHandAction(true, box.TransformPoint(l), box.TransformPoint(r), ready, ready, -4f, 0f, 0f);
+                    grip?.Hold(true, HandHold.Face(box, l, Vector3.left));
+                    grip?.Hold(false, HandHold.Face(box, r, Vector3.right));
                     humanoid.SetLookAtPoint(true, _activityLookTarget);
                     break;
                 }
                 case CitizenWorkPose.Arrange:
                 {
-                    // Reaching out to a shelf / counter / tray and adjusting things.
-                    float k = Mathf.Sin(t * 2.2f);
-                    Vector3 l = root + fwd * 0.55f - right * (0.20f + k * 0.06f) + Vector3.up * 1.15f;
-                    Vector3 r = root + fwd * 0.58f + right * (0.20f - k * 0.06f) + Vector3.up * (1.20f + k * 0.08f);
-                    humanoid.SetDualHandAction(true, l, r, 0.7f, 0.8f, 10f, 8f, 0f);
-                    humanoid.SetLookAtPoint(true, root + fwd * 0.8f + Vector3.up * 1.1f);
+                    // Cloth in the right hand on the real surface, left hand resting on it.
+                    float k = _workClock * 3.1f;
+                    Vector3 along = Vector3.Cross(Vector3.up, -Vector3.ProjectOnPlane(_workOnTop ? -fwd : _workNormal, Vector3.up).normalized).normalized;
+                    Vector3 across = _workOnTop ? Vector3.Cross(along, _workNormal) : Vector3.Cross(_workNormal, along);
+                    Vector3 wipe = _workPoint + along * (Mathf.Sin(k) * 0.085f * s) + across * (Mathf.Cos(k) * (_workOnTop ? 0.022f : 0.06f) * s);
+                    Transform cloth = ShowJobProp(CitizenWorkPose.Arrange);
+                    Vector3 up = Vector3.ProjectOnPlane(_workOnTop ? fwd : Vector3.up, _workNormal);
+                    Vector3 palm = Vector3.Lerp(root + fwd * (0.3f * s) + right * (0.2f * s) + Vector3.up * (1.1f * s), wipe + _workNormal * 0.013f, ready);
+                    cloth.SetPositionAndRotation(palm - _workNormal * 0.006f, Quaternion.LookRotation(up, _workNormal));
+                    humanoid.SetDualHandAction(true, _workRest, palm, ready, ready, 9f, 6f, 0f);
+                    grip?.Hold(true, HandHold.Face(null, _workRest, _workNormal));
+                    grip?.Hold(false, HandHold.Face(null, palm, _workNormal));
+                    humanoid.SetLookAtPoint(true, wipe);
                     break;
                 }
             }

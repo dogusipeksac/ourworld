@@ -28,6 +28,7 @@ namespace OurWorld.Player
         private static PlayerConsumeAnimator _activeInstance;
 
         private PlayerFootController _foot;
+        private PlayerActionAnimator.PalmContact _rightPalm;
         private CharacterController _cc;
         private Coroutine _activeRoutine;
         private GameObject _heldProp;
@@ -652,28 +653,19 @@ namespace OurWorld.Player
             if (_heldProp.activeSelf == hideProp) _heldProp.SetActive(!hideProp);
             if (hideProp) return;
 
-            MixamoPoseRetargeter retarget = _foot.Humanoid.GetComponent<MixamoPoseRetargeter>();
-            Transform mixR = retarget != null && retarget.isActiveAndEnabled ? retarget.MixamoRightHand : null;
-            Vector3 palmWorld;
-            if (mixR != null)
-            {
-                palmWorld = mixR.position;
-            }
-            else if (_foot.Humanoid.RightForearm != null)
-            {
-                // RightForearm pivot is at the elbow; palm sits -0.305 m along bone -Y.
-                palmWorld = _foot.Humanoid.RightForearm.TransformPoint(new Vector3(0f, -0.305f, 0f));
-            }
-            else
-            {
-                return;
-            }
+            if (!_rightPalm.TryGet(_foot, false, out Vector3 palmWorld)) return;
             bool isDrink = _heldKind == ConsumeAnimKind.DrinkWater || _heldKind == ConsumeAnimKind.DrinkHotCup;
             float tiltX = isDrink ? Mathf.Lerp(0f, -58f, _sipTiltPhase) : Mathf.Lerp(0f, -20f, _sipTiltPhase);
-            _heldProp.transform.position = palmWorld - Vector3.up * (0.045f + _putAwayProgress * 0.04f) + _foot.transform.forward * 0.025f;
-            _heldProp.transform.rotation = _foot.transform.rotation * Quaternion.Euler(tiltX, 0f, 0f);
+            Quaternion rotation = _foot.transform.rotation * Quaternion.Euler(tiltX, 0f, 0f);
             float scaleFade = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((_putAwayProgress - 0.55f) / 0.45f));
-            _heldProp.transform.localScale = Vector3.one * Mathf.Max(0.01f, scaleFade * _heldPropBaseScale);
+            float scale = Mathf.Max(0.01f, scaleFade * _heldPropBaseScale);
+            // Rotate the vessel around its grip, including during the put-away fade.
+            float gripHeight = _heldKind == ConsumeAnimKind.DrinkWater ? 0.025f :
+                _heldKind == ConsumeAnimKind.DrinkHotCup ? 0.02f : 0f;
+            Vector3 grip = new Vector3(isDrink ? 0.027f : 0.018f, gripHeight, 0f);
+            _heldProp.transform.SetPositionAndRotation(palmWorld - rotation * (grip * scale), rotation);
+            _heldProp.transform.localScale = Vector3.one * scale;
+            if (scaleFade > 0.35f) _foot.Humanoid.Grip?.HoldProp(false, _heldProp.transform, palmWorld);
         }
 
         private static GameObject SpawnHandFruitProp(string itemLabel)

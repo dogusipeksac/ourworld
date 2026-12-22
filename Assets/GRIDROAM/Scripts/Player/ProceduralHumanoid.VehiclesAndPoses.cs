@@ -71,6 +71,9 @@ namespace OurWorld.Player
                         Vector3 rightTarget = rimCenter + (wheelRight * Mathf.Cos(rightAngle) + wheelUp * Mathf.Sin(rightAngle)) * rimRadius;
                         AimHand(lShoulder, lElbow, leftTarget, -transform.right - transform.up * 0.25f, 1f);
                         AimHand(rShoulder, rElbow, rightTarget, transform.right - transform.up * 0.25f, 1f);
+                        // Fingers wrap the rim: its tangent is the handle axis, thumbs point up the rim at ten to two.
+                        Grip?.Hold(true, HandHold.Rod(null, leftTarget, wheelRight * Mathf.Sin(leftAngle) - wheelUp * Mathf.Cos(leftAngle), 0.014f, 0f, 1));
+                        Grip?.Hold(false, HandHold.Rod(null, rightTarget, wheelUp * Mathf.Cos(rightAngle) - wheelRight * Mathf.Sin(rightAngle), 0.014f, 0f, 1));
                     }
                     else
                     {
@@ -628,12 +631,27 @@ namespace OurWorld.Player
             _tennisRacket.SetPositionAndRotation(handCenter - racketUp * (RacketHandleCenter * transform.lossyScale.y), rotation);
         }
 
+        // Preserve the intended contact, including unreachable targets, for differently proportioned skins.
+        internal struct PalmContact
+        {
+            public Vector3 point, pole;
+            public float weight;
+        }
+
+        internal PalmContact LeftContact, RightContact;
+
         private void AimHand(Transform shoulder, Transform elbow, Vector3 target, Vector3 outward, float weight)
         {
             if (shoulder == null || elbow == null) return;
+            var contact = new PalmContact
+            {
+                point = target, pole = -transform.up + outward * 0.55f, weight = Mathf.Clamp01(weight)
+            };
+            if (elbow == lElbow) LeftContact = contact;
+            else if (elbow == rElbow) RightContact = contact;
             Quaternion shoulderPose = shoulder.localRotation;
             Quaternion elbowPose = elbow.localRotation;
-            AimLimb(shoulder, elbow, target, -transform.up + outward * 0.55f, HandLength);
+            AimLimb(shoulder, elbow, target, contact.pole, HandLength);
             shoulder.localRotation = Quaternion.Slerp(shoulderPose, shoulder.localRotation, weight);
             elbow.localRotation = Quaternion.Slerp(elbowPose, elbow.localRotation, weight);
         }
@@ -679,6 +697,13 @@ namespace OurWorld.Player
             Vector3 rightHand = Vector3.Lerp(transform.TransformPoint(new Vector3(0.26f, 0.83f, 0.08f)), _rightGrip, mount);
             AimHand(lShoulder, lElbow, leftHand, -transform.right, 1f);
             AimHand(rShoulder, rElbow, rightHand, transform.right, 1f);
+            if (mount > 0.6f && Grip != null)
+            {
+                // Bar grips run sideways and slightly back; thumbs face the stem.
+                Vector3 bar = (_rightGrip - _leftGrip).normalized;
+                Grip.Hold(true, HandHold.Rod(null, leftHand, (bar + transform.forward * 0.12f).normalized, 0.017f, 0f, 1));
+                Grip.Hold(false, HandHold.Rod(null, rightHand, (-bar + transform.forward * 0.12f).normalized, 0.017f, 0f, 1));
+            }
         }
 
         private void AimLimb(Transform first, Transform second, Vector3 target, Vector3 bendToward, float lowerLength)

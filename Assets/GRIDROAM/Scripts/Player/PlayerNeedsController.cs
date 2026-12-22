@@ -194,8 +194,8 @@ namespace OurWorld.Player
                                 ? "🍽️ You're getting hungry! Open your Backpack (B) to eat a fruit or snack."
                                 : "🍽️ Karnın acıktı! Çantanı (B) açıp meyve ya da atıştırmalık yiyebilirsin.")
                             : (en
-                                ? "🍽️ You're getting hungry! Grab a Fruit Bag or snack from Selman Bakkal or Atlas Market."
-                                : "🍽️ Karnın acıktı! Selman Bakkal veya 5M Atlas Market'ten Meyve Çantası ya da atıştırmalık alabilirsin."));
+                                ? "🍽️ You're getting hungry! Grab a Fruit Bag or snack from Selman Bakkal or Kuzey Market."
+                                : "🍽️ Karnın acıktı! Selman Bakkal veya Kuzey Market'ten Meyve Çantası ya da atıştırmalık alabilirsin."));
                     }
                     _lastHungryState = hungryNow;
                     OnHungerChanged?.Invoke(_hunger, hungryNow);

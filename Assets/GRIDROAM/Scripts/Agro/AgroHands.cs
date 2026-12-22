@@ -66,39 +66,67 @@ namespace OurWorld.Agro
 
         private void Pose()
         {
-            ProceduralHumanoid h = Body; if (h == null) return; _posed = true; Transform t = Mode.FootController.transform; Vector3 f = t.forward, r = t.right, o = t.position; float s = Mathf.Sin(_swing * Mathf.PI * 2f), lift = Mathf.Max(0f, s); bool low = Tool == HandTool.Weeder || Tool == HandTool.Basket; Vector3 a, b; float lean = 14f, drop = .02f;
-            switch (Tool)
-            {
-                case HandTool.Hoe: a = o + f * .42f + r * -.12f + Vector3.up * (.95f + lift * .45f); b = o + f * (.3f - lift * .1f) + r * .16f + Vector3.up * (1.15f + lift * .5f); lean = 22f - lift * 18f; break;
-                case HandTool.Scythe: a = o + f * .45f + r * (-.3f + s * .3f) + Vector3.up * .95f; b = o + f * .4f + r * (.15f + s * .35f) + Vector3.up * 1.05f; lean = 14f; break;
-                case HandTool.Fork: a = o + f * (.5f + s * .12f) + r * -.12f + Vector3.up * (.7f + lift * .5f); b = o + f * .25f + r * .18f + Vector3.up * (1f + lift * .25f); lean = 26f - lift * 14f; break;
-                case HandTool.Seed: case HandTool.Fertilizer: a = o + f * .24f + r * -.2f + Vector3.up * .98f; b = o + f * (.35f + lift * .3f) + r * (.3f - s * .35f) + Vector3.up * (1f + lift * .1f); lean = 8f; break;
-                case HandTool.Can: a = o + f * .3f + r * .02f + Vector3.up * 1.12f; b = o + f * .38f + r * .2f + Vector3.up * 1.02f; lean = 8f; break;
-                default: a = o + f * .46f + r * -.18f + Vector3.up * .42f; b = o + f * (.5f + s * .1f) + r * .12f + Vector3.up * (.3f + lift * .22f); lean = 38f; drop = .08f; break;
-            }
+            ProceduralHumanoid h = Body; if (h == null) return; _posed = true; Transform t = Mode.FootController.transform; Vector3 f = t.forward; bool low = Tool == HandTool.Weeder || Tool == HandTool.Basket; Reach(t, Tool, _swing, out Vector3 a, out Vector3 b, out float lean, out float drop);
             h.SetKneel(low ? 1f : 0f); h.SetDualHandAction(true, a, b, 1f, 1f, lean, 16f, drop); Hold(a, b, f); SimSpray.Rate(_drops, Tool == HandTool.Can ? 120f : 0f); if (Tool == HandTool.Can && _prop != null) { _drops.transform.position = _prop.TransformPoint(new Vector3(0f, .16f, .42f)); _drops.transform.rotation = Quaternion.LookRotation(f + Vector3.down * .4f); }
         }
 
+        /// <summary>Hand positions of one tool stroke; left hand first.</summary>
+        public static void Reach(Transform t, HandTool tool, float swing, out Vector3 a, out Vector3 b, out float lean, out float drop)
+        {
+            Vector3 f = t.forward, r = t.right, o = t.position; float s = Mathf.Sin(swing * Mathf.PI * 2f), lift = Mathf.Max(0f, s); lean = 14f; drop = .02f;
+            switch (tool)
+            {
+                // Long tools: the right hand leads the butt of the shaft, the angle puts the working end exactly on the soil at the bottom of the stroke.
+                case HandTool.Hoe: b = o + f * (.12f + lift * .09f) + r * .15f + Vector3.up * (1.02f + lift * .16f); a = b + Shaft(f, 57f - lift * 66f, -14f) * .34f; lean = 27f - lift * 22f; break;
+                case HandTool.Scythe: b = o + f * .14f + r * (.17f + s * .06f) + Vector3.up * 1f; a = b + Shaft(f, 52f, -10f + s * 30f) * .36f; lean = 20f; break;
+                case HandTool.Fork: b = o + f * (.08f + s * .05f) + r * .17f + Vector3.up * (1f + lift * .12f); a = b + Shaft(f, 47f - lift * 37f, -12f) * .38f; lean = 26f - lift * 16f; break;
+                case HandTool.Seed: case HandTool.Fertilizer: a = o + f * .24f + r * -.2f + Vector3.up * .98f; b = o + f * (.35f + lift * .3f) + r * (.3f - s * .35f) + Vector3.up * (1f + lift * .1f); lean = 8f; break;
+                case HandTool.Can: b = o + f * .43f + r * .11f + Vector3.up * 1.06f; a = b - r * .125f - Vector3.up * .20f - f * .12f; lean = 9f; break;
+                default: a = o + f * .46f + r * -.18f + Vector3.up * .42f; b = o + f * (.5f + s * .1f) + r * .12f + Vector3.up * (.3f + lift * .22f); lean = 38f; drop = .08f; break;
+            }
+        }
+
+        private static Vector3 Shaft(Vector3 f, float down, float yaw) => Quaternion.AngleAxis(yaw, Vector3.up) * Quaternion.LookRotation(f) * Quaternion.Euler(down, 0f, 0f) * Vector3.forward;
+
         private void Hold(Vector3 a, Vector3 b, Vector3 f)
         {
-            if (_prop == null) return; Vector3 dir = (a - b).normalized; switch (_shown) { case HandTool.Hoe: case HandTool.Scythe: case HandTool.Fork: _prop.SetPositionAndRotation(b, Quaternion.LookRotation(dir.sqrMagnitude > .1f ? dir : f, Vector3.up)); break; case HandTool.Can: _prop.SetPositionAndRotation(b + Vector3.down * .22f, Quaternion.LookRotation(f) * Quaternion.Euler(_posed ? 32f : 0f, 0f, 0f)); break; case HandTool.Weeder: _prop.SetPositionAndRotation(b, Quaternion.LookRotation(f + Vector3.down)); break; case HandTool.Basket: _prop.SetPositionAndRotation(a + f * .1f + Vector3.down * .3f, Quaternion.LookRotation(f)); break; default: _prop.SetPositionAndRotation(a + Vector3.down * .16f, Quaternion.LookRotation(f)); break; }
+            if (_prop == null) return; Place(_shown, _prop, a, b, f, _posed); if (_posed) Grasp(Body?.Grip, _shown, _prop, a, b);
+        }
+
+        public static void Place(HandTool tool, Transform prop, Vector3 a, Vector3 b, Vector3 f, bool posed)
+        {
+            Vector3 dir = (a - b).normalized; switch (tool) { case HandTool.Hoe: case HandTool.Scythe: case HandTool.Fork: prop.SetPositionAndRotation(b, Quaternion.LookRotation(dir.sqrMagnitude > .1f ? dir : f, Vector3.up)); break; case HandTool.Can: { Quaternion q = Quaternion.LookRotation(f) * Quaternion.Euler(posed ? 32f : 0f, 0f, 0f); prop.SetPositionAndRotation(b - q * new Vector3(0f, .285f, 0f), q); break; } case HandTool.Weeder: prop.SetPositionAndRotation(b, Quaternion.LookRotation(f + Vector3.down)); break; case HandTool.Basket: prop.SetPositionAndRotation(a + f * .1f + Vector3.down * .3f, Quaternion.LookRotation(f)); break; default: prop.SetPositionAndRotation(a + Vector3.down * (tool == HandTool.Fertilizer ? .235f : .17f), Quaternion.LookRotation(f)); break; }
+        }
+
+        /// <summary>Which hand really holds the tool; the free one keeps its own relaxed or picking shape.</summary>
+        public static void Grasp(HandGripLayer grip, HandTool tool, Transform prop, Vector3 a, Vector3 b)
+        {
+            if (grip == null) return;
+            switch (tool)
+            {
+                case HandTool.Hoe: case HandTool.Scythe: case HandTool.Fork: grip.HoldProp(true, prop, a); grip.HoldProp(false, prop, b); break;
+                case HandTool.Can: grip.Hold(true, HandHold.Face(prop, new Vector3(-.12f, .05f, 0f), Vector3.left)); grip.Hold(false, HandHold.Rod(prop, new Vector3(0f, .285f, 0f), Vector3.forward, .013f, .04f, 1).Carried()); break;
+                case HandTool.Weeder: grip.HoldProp(false, prop, b); break;
+                case HandTool.Seed: case HandTool.Fertilizer: grip.HoldProp(true, prop, a); grip.Hold(false, HandHold.Fingers(.03f)); break;
+                case HandTool.Basket: grip.Hold(true, HandHold.Fingers(.02f)); grip.Hold(false, HandHold.Fingers(.035f)); break;
+            }
         }
 
         private void Show() { if (_shown != Tool || _prop == null) { Drop(); _shown = Tool; _prop = Prop(Tool, transform); } if (!_posed) { Transform t = Mode.FootController.transform; Vector3 b = t.position + t.right * .34f + Vector3.up * .82f; Hold(b + (Tool == HandTool.Hoe || Tool == HandTool.Scythe || Tool == HandTool.Fork ? Vector3.up * .4f + t.forward * .06f : Vector3.zero), b, t.forward); } }
         private void Drop() { if (_prop != null) Destroy(_prop.gameObject); _prop = null; _shown = HandTool.None; }
         private void Release() { _posed = false; ProceduralHumanoid h = Body; if (h != null) { h.SetDualHandAction(false, default, default, 0f, 0f); h.SetKneel(0f); } if (_drops != null) SimSpray.Rate(_drops, 0f); }
 
-        private static Transform Prop(HandTool t, Transform parent)
+        public static Transform Prop(HandTool t, Transform parent)
         {
             Transform p = SimKit.Group("HandTool", parent); Material wood = M(.5f, .35f, .2f), steel = M(.6f, .62f, .65f, .6f, .8f), tin = M(.55f, .6f, .62f, .5f, .5f), sack = M(.72f, .6f, .4f), green = M(.1f, .38f, .2f, .5f); void Handle(float len) => SimKit.Cyl("Handle", p, new Vector3(0f, 0f, len * .5f - .35f), .016f, len, wood, false, Quaternion.Euler(90f, 0f, 0f));
             switch (t)
             {
                 case HandTool.Hoe: Handle(1.5f); SimKit.Box("Blade", p, new Vector3(0f, -.08f, 1.13f), new Vector3(.18f, .16f, .015f), steel); break; case HandTool.Scythe: Handle(1.6f); SimKit.Box("Blade", p, new Vector3(-.34f, -.03f, 1.22f), new Vector3(.72f, .05f, .012f), steel, false, Quaternion.Euler(0f, -14f, 0f)); break; case HandTool.Fork: Handle(1.4f); SimKit.Box("Yoke", p, new Vector3(0f, 0f, 1.05f), new Vector3(.24f, .02f, .03f), steel); for (int i = 0; i < 4; i++) SimKit.Box("Tine", p, new Vector3((i - 1.5f) * .075f, 0f, 1.2f), new Vector3(.012f, .012f, .3f), steel); break;
-                case HandTool.Seed: SimKit.Ball("Sack", p, Vector3.zero, new Vector3(.3f, .3f, .2f), sack); SimKit.Cyl("Neck", p, new Vector3(0f, .15f, 0f), .09f, .06f, sack); break; case HandTool.Fertilizer: Bucket(p, tin, M(.8f, .78f, .7f)); break; case HandTool.Can: SimKit.Cyl("Body", p, new Vector3(0f, .05f, 0f), .12f, .24f, green); SimKit.Cyl("Spout", p, new Vector3(0f, .1f, .24f), .018f, .36f, green, false, Quaternion.Euler(62f, 0f, 0f)); SimKit.Cyl("Rose", p, new Vector3(0f, .18f, .4f), .045f, .03f, tin, false, Quaternion.Euler(62f, 0f, 0f)); SimKit.Box("Grip", p, new Vector3(0f, .22f, 0f), new Vector3(.025f, .02f, .24f), green); break; case HandTool.Weeder: SimKit.Cyl("Handle", p, Vector3.zero, .016f, .2f, wood, false, Quaternion.Euler(90f, 0f, 0f)); SimKit.Box("Hook", p, new Vector3(0f, -.03f, .16f), new Vector3(.06f, .08f, .012f), steel); break; default: Basket(p); break;
+                case HandTool.Seed: SimKit.Ball("Sack", p, Vector3.zero, new Vector3(.3f, .3f, .2f), sack); SimKit.Cyl("Neck", p, new Vector3(0f, .17f, 0f), .034f, .1f, sack); break; case HandTool.Fertilizer: Bucket(p, tin, M(.8f, .78f, .7f)); break; case HandTool.Can: SimKit.Cyl("Body", p, new Vector3(0f, .05f, 0f), .12f, .24f, green); SimKit.Cyl("Spout", p, new Vector3(0f, .1f, .24f), .018f, .36f, green, false, Quaternion.Euler(62f, 0f, 0f)); SimKit.Cyl("Rose", p, new Vector3(0f, .18f, .4f), .045f, .03f, tin, false, Quaternion.Euler(62f, 0f, 0f)); SimKit.Cyl("Grip", p, new Vector3(0f, .285f, 0f), .012f, .2f, green, false, Quaternion.Euler(90f, 0f, 0f)); foreach (float z in new[] { -.1f, .1f }) SimKit.Cyl("GripPost", p, new Vector3(0f, .225f, z), .011f, .125f, green); break; case HandTool.Weeder: SimKit.Cyl("Handle", p, Vector3.zero, .016f, .2f, wood, false, Quaternion.Euler(90f, 0f, 0f)); SimKit.Box("Hook", p, new Vector3(0f, -.03f, .16f), new Vector3(.06f, .08f, .012f), steel); break; default: Basket(p); break;
             }
             return p;
         }
-        private static void Bucket(Transform p, Material m, Material fill) { SimKit.Cyl("Bucket", p, Vector3.zero, .14f, .26f, m); SimKit.Cyl("Content", p, new Vector3(0f, .12f, 0f), .125f, .03f, fill); }
+        private static void Bucket(Transform p, Material m, Material fill) { SimKit.Cyl("Bucket", p, Vector3.zero, .14f, .26f, m); SimKit.Cyl("Content", p, new Vector3(0f, .12f, 0f), .125f, .03f, fill); SimKit.Cyl("Bail", p, new Vector3(0f, .235f, 0f), .011f, .13f, m, false, Quaternion.Euler(0f, 0f, 90f)); foreach (float s in new[] { -1f, 1f }) SimKit.Cyl("BailArm", p, new Vector3(s * .1f, .18f, 0f), .004f, .135f, m, false, Quaternion.Euler(0f, 0f, s * 33f)); }
         private static void Basket(Transform p) { Material w = M(.6f, .44f, .24f); SimKit.Cyl("Floor", p, new Vector3(0f, -.08f, 0f), .16f, .03f, w); for (int i = 0; i < 10; i++) { Quaternion q = Quaternion.Euler(0f, i * 36f, 0f); SimKit.Box("Wall", p, q * new Vector3(0f, 0f, .17f), new Vector3(.115f, .17f, .012f), w, false, q); } }
 
         // --- Chores with animals ------------------------------------------------------------------------------------------
@@ -138,10 +166,16 @@ namespace OurWorld.Agro
             {
                 Progress = t / seconds; ProceduralHumanoid h = Body; Vector3 f = foot.transform.forward, r = foot.transform.right, o = foot.transform.position; float s = Mathf.Sin(t * (milk ? 9f : 5f)), up = Mathf.Max(0f, s); Vector3 a, b; float lean = 14f, knee = 0f;
                 if (milk) { knee = 1f; a = o + f * .5f + r * -.08f + Vector3.up * (.5f + s * .05f); b = o + f * .5f + r * .08f + Vector3.up * (.5f - s * .05f); lean = 24f; prop.SetPositionAndRotation(o + f * .5f + Vector3.up * .13f, Quaternion.identity); bits.transform.position = (s > 0f ? a : b) + Vector3.down * .04f; bits.transform.rotation = Quaternion.LookRotation(Vector3.down); }
-                else if (kind == "clean") { a = o + f * (.5f + s * .15f) + r * -.12f + Vector3.up * (.7f + up * .4f); b = o + f * .25f + r * .18f + Vector3.up * (1f + up * .2f); lean = 26f - up * 12f; prop.SetPositionAndRotation(b, Quaternion.LookRotation(a - b)); bits.transform.localPosition = new Vector3(0f, 0f, 1.1f); }
+                else if (kind == "clean") { Reach(foot.transform, HandTool.Fork, t * 5f / (Mathf.PI * 2f), out a, out b, out lean, out _); prop.SetPositionAndRotation(b, Quaternion.LookRotation(a - b)); bits.transform.localPosition = new Vector3(0f, 0f, 1.1f); }
                 else if (kind == "feed" || kind == "water") { a = o + f * .42f + r * -.14f + Vector3.up * .92f; b = o + f * .36f + r * .14f + Vector3.up * 1.05f; lean = 20f; prop.SetPositionAndRotation((a + b) * .5f + f * .05f, Quaternion.LookRotation(f) * Quaternion.Euler(Mathf.Lerp(20f, 105f, t / seconds), 0f, 0f)); bits.transform.localPosition = new Vector3(0f, .14f, .06f); bits.transform.rotation = Quaternion.LookRotation(Vector3.down + f * .3f); }
                 else { knee = small || shear ? 1f : 0f; float y = small ? .28f : shear ? .55f : Mathf.Clamp(hold != null ? hold.Data.weight / 420f : .6f, .55f, 1.25f); a = o + f * .5f + r * (-.2f + s * .05f) + Vector3.up * y; b = o + f * (.55f + up * .06f) + r * (.12f + s * .16f) + Vector3.up * (y + s * .06f); lean = small ? 30f : 14f; prop.SetPositionAndRotation(b, Quaternion.LookRotation(f)); }
-                if (h != null) { h.SetKneel(knee); h.SetDualHandAction(true, a, b, 1f, 1f, lean, 16f, knee > 0f ? .08f : .02f); } yield return null;
+                if (h != null) { h.SetKneel(knee); h.SetDualHandAction(true, a, b, 1f, 1f, lean, 16f, knee > 0f ? .08f : .02f);
+                    if (h.Grip != null)
+                    {
+                        if (milk) { h.Grip.Hold(true, HandHold.Fingers(.014f)); h.Grip.Hold(false, HandHold.Fingers(.014f)); }
+                        else if (kind == "clean" || kind == "feed" || kind == "water") { h.Grip.HoldProp(true, prop, a); h.Grip.HoldProp(false, prop, b); }
+                        else if (shear || kind == "treat" || kind == "brush") h.Grip.HoldProp(false, prop, b);
+                    } } yield return null;
             }
             _sound.Stop(); _sound.loop = false; _sound.volume = 1f; Destroy(prop.gameObject); Release(); if (hold != null) hold.Hold = false; Mode.SetModalLock(this, false); Busy = false; Progress = 0f; done();
         }

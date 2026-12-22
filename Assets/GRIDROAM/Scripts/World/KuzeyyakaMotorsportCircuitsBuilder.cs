@@ -527,8 +527,8 @@ namespace OurWorld.World
                 "GT_RaceRegistrationKiosk",
                 new Vector3(-210f, 0f, 366.5f),
                 "motorsport_gt_car_track",
-                "🏎️ Kuzeyyaka GT Araba Pisti · Botlarla Yarışa Gir",
-                "🏎️ Kuzeyyaka GT Car Circuit · Race vs AI Bots");
+                "🏎️ Kuzeyyaka Araba Pisti · Botlarla Yarışa Gir",
+                "🏎️ Kuzeyyaka Car Circuit · Race vs AI Bots");
         }
 
         // =====================================================================
@@ -576,8 +576,8 @@ namespace OurWorld.World
                 "Moto_RaceRegistrationKiosk",
                 new Vector3(-10f, 0f, 366.5f),
                 "motorsport_motogp_bike_track",
-                "🏍️ Kuzeyyaka MotoGP Motor Pisti · Botlarla Yarışa Gir",
-                "🏍️ Kuzeyyaka MotoGP Circuit · Race vs AI Riders");
+                "🏍️ Kuzeyyaka Motor Pisti · Botlarla Yarışa Gir",
+                "🏍️ Kuzeyyaka Motorcycle Circuit · Race vs AI Riders");
         }
 
         // =====================================================================
@@ -1141,7 +1141,7 @@ namespace OurWorld.World
 
             InteractableTrigger trig = motor.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.Motorcycle, triggerId, "ui.btn.ride_motorcycle", 2.9f);
-            trig.SetCustomPrompt("🏍️ MotoGP Yarış Motoruna Bin (1000cc)", "🏍️ Mount MotoGP Superbike (1000cc)");
+            trig.SetCustomPrompt("🏍️ Yarış Motoruna Bin (1000cc)", "🏍️ Mount Superbike (1000cc)");
             return ctrl;
         }
 

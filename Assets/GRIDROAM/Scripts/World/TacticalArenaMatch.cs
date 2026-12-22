@@ -483,7 +483,7 @@ namespace OurWorld.World
             ApplyCamera();
             GameFeelAudio.PlayUiClick();
             Banner = IsFirstPerson
-                ? L("1. ŞAHIS (FPS CS GÖRÜNÜMÜ)", "1ST PERSON (CS FPS VIEW)")
+                ? L("1. ŞAHIS (FPS GÖRÜNÜMÜ)", "1ST PERSON (FPS VIEW)")
                 : L("3. ŞAHIS (TPS OMUZ GÖRÜNÜMÜ)", "3RD PERSON (TPS SHOULDER VIEW)");
             HudRevision++;
         }

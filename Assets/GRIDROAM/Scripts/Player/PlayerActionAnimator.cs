@@ -178,6 +178,7 @@ namespace OurWorld.Player
             Action<float> onProgress)
         {
             _foot = foot;
+            _activeKind = kind;
             if (_cc == null) _cc = foot.GetComponent<CharacterController>();
             CancelActive();
 
@@ -651,6 +652,8 @@ namespace OurWorld.Player
                 if (_extraProps[i] != null) Destroy(_extraProps[i]);
             }
             _extraProps.Clear();
+            _rightGrip = _leftGrip = Vector3.zero;
+            _twoHandSupport = 0f;
             _heldPropLocalRot = Quaternion.identity;
             _heldLeftPropLocalRot = Quaternion.identity;
 
@@ -661,41 +664,85 @@ namespace OurWorld.Player
             }
         }
 
-        private void LateUpdate()
+        // CharacterAnimator owns the visible avatar, which can be a sibling of
+        // the procedural skeleton. Resolve joints once per avatar, after retargeting.
+        internal struct PalmContact
         {
-            if (_foot == null || _foot.Humanoid == null) return;
-            MixamoPoseRetargeter retarget = _foot.Humanoid.GetComponent<MixamoPoseRetargeter>();
-            if (_heldProp != null)
+            private Animator _animator;
+            private Avatar _avatar;
+            private Transform _wrist, _knuckle, _elbow;
+
+            internal bool TryGet(PlayerFootController foot, bool left, out Vector3 point)
             {
-                Transform mixR = retarget != null && retarget.isActiveAndEnabled ? retarget.MixamoRightHand : null;
-                if (mixR != null)
+                Animator anim = foot.CharacterAnimator;
+                if (anim != null && anim.isActiveAndEnabled)
                 {
-                    _heldProp.transform.position = mixR.position + _foot.transform.forward * 0.03f;
-                    _heldProp.transform.rotation = _foot.transform.rotation * _heldPropLocalRot;
+                    if (anim != _animator || anim.avatar != _avatar)
+                    {
+                        _animator = anim;
+                        _avatar = anim.avatar;
+                        _wrist = _knuckle = _elbow = null;
+                        if (_avatar != null && _avatar.isValid && _avatar.isHuman)
+                        {
+                            _wrist = anim.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+                            _knuckle = anim.GetBoneTransform(left ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
+                            _elbow = anim.GetBoneTransform(left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
+                        }
+                    }
+                    if (_wrist != null)
+                    {
+                        point = _wrist.position;
+                        if (_knuckle != null)
+                            point = Vector3.Lerp(point, _knuckle.position, 0.7f);
+                        else if (_elbow != null)
+                            point += (point - _elbow.position) * 0.2f;
+                        return true;
+                    }
                 }
-                else if (_foot.Humanoid.RightForearm != null)
-                {
-                    Vector3 palmWorld = _foot.Humanoid.RightForearm.TransformPoint(new Vector3(0f, -0.305f, 0f));
-                    _heldProp.transform.position = palmWorld + _foot.transform.forward * 0.03f;
-                    _heldProp.transform.rotation = _foot.transform.rotation * _heldPropLocalRot;
-                }
-            }
-            if (_heldLeftProp != null)
-            {
-                Transform mixL = retarget != null && retarget.isActiveAndEnabled ? retarget.MixamoLeftHand : null;
-                if (mixL != null)
-                {
-                    _heldLeftProp.transform.position = mixL.position + _foot.transform.forward * 0.03f;
-                    _heldLeftProp.transform.rotation = _foot.transform.rotation * _heldLeftPropLocalRot;
-                }
-                else if (_foot.Humanoid.LeftForearm != null)
-                {
-                    Vector3 lPalmWorld = _foot.Humanoid.LeftForearm.TransformPoint(new Vector3(0f, -0.305f, 0f));
-                    _heldLeftProp.transform.position = lPalmWorld + _foot.transform.forward * 0.03f;
-                    _heldLeftProp.transform.rotation = _foot.transform.rotation * _heldLeftPropLocalRot;
-                }
+                Transform arm = left ? foot.Humanoid.LeftForearm : foot.Humanoid.RightForearm;
+                point = arm != null ? arm.TransformPoint(new Vector3(0f, -0.295f, 0.01f)) : Vector3.zero;
+                return arm != null;
             }
         }
 
+        private PalmContact _leftPalm, _rightPalm;
+        private Vector3 _rightGrip, _leftGrip;
+        private float _twoHandSupport;
+
+        private PlayerActionKind _activeKind;
+        private static readonly Vector3 WateringCanSide = new Vector3(-0.10f, -0.14f, 0.07f);
+
+        private void LateUpdate()
+        {
+            if (_activeRoutine != null && _activeKind == PlayerActionKind.AtmKeypad && _heldProp == null && _foot != null && _foot.Humanoid != null)
+                _foot.Humanoid.Grip?.Hold(false, HandHold.Fingers(0.024f, 1f));
+            if ((_heldProp == null && _heldLeftProp == null) || _foot == null || _foot.Humanoid == null) return;
+            Quaternion facing = _foot.transform.rotation;
+            bool hasRight = _rightPalm.TryGet(_foot, false, out Vector3 right);
+            if (_heldProp != null && hasRight)
+            {
+                Quaternion rot = facing * _heldPropLocalRot;
+                _heldProp.transform.SetPositionAndRotation(right - rot * _rightGrip, rot);
+                HandGripLayer grip = _foot.Humanoid.Grip;
+                if (grip != null && _activeKind == PlayerActionKind.FarmWatering)
+                {
+                    grip.Hold(false, HandHold.Rod(_heldProp.transform, new Vector3(0f, 0f, 0.05f), Vector3.forward, 0.014f, 0.045f, 1).Carried());
+                    grip.Hold(true, HandHold.Face(_heldProp.transform, WateringCanSide, Vector3.left));
+                }
+                else if (grip != null) grip.HoldProp(false, _heldProp.transform, right);
+            }
+            if (_heldLeftProp != null && _leftPalm.TryGet(_foot, true, out Vector3 left))
+            {
+                Quaternion rot = facing * _heldLeftPropLocalRot;
+                Vector3 contact = hasRight ? Vector3.Lerp(left, (left + right) * 0.5f, _twoHandSupport) : left;
+                _heldLeftProp.transform.SetPositionAndRotation(contact - rot * _leftGrip, rot);
+                HandGripLayer grip = _foot.Humanoid.Grip;
+                if (grip != null)
+                {
+                    grip.HoldProp(true, _heldLeftProp.transform, left);
+                    if (_heldProp == null && _twoHandSupport > 0.6f) grip.HoldProp(false, _heldLeftProp.transform, right);
+                }
+            }
+        }
     }
 }

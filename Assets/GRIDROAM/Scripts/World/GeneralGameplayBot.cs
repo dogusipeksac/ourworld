@@ -999,11 +999,11 @@ namespace OurWorld.World
                 yield return new WaitForSeconds(0.45f);
                 if (!raceMgr.IsRaceActive || !mode.IsDriving)
                 {
-                    RecordLogicIssue("gt_car_race_start_failed", "GT Araba Pisti yarışı başladığında oyuncu araç içinde grid'e yerleşmedi!");
+                    RecordLogicIssue("gt_car_race_start_failed", "Araba Pisti yarışı başladığında oyuncu araç içinde grid'e yerleşmedi!");
                 }
                 else
                 {
-                    RecordNote($"[OK] GT Araba Yarış Pisti aktif ({circuits.CarSpline.TotalLength:0}m tur uzunluğu, botlarla yarış başladı).");
+                    RecordNote($"[OK] Araba Yarış Pisti aktif ({circuits.CarSpline.TotalLength:0}m tur uzunluğu, botlarla yarış başladı).");
                 }
                 raceMgr.AbortRaceAndReturnToPaddock(showToast: false);
                 yield return new WaitForSeconds(0.25f);
@@ -1015,11 +1015,11 @@ namespace OurWorld.World
                 yield return new WaitForSeconds(0.45f);
                 if (!raceMgr.IsRaceActive || mode.CurrentMode != ControlMode.Cycling || mode.CurrentBicycle == null || !mode.CurrentBicycle.IsTrackSuperbike)
                 {
-                    RecordLogicIssue("motogp_race_start_failed", "MotoGP Motor Pisti yarışı başladığında oyuncu 1000cc yarış motoruna yerleşmedi!");
+                    RecordLogicIssue("motogp_race_start_failed", "Motor Pisti yarışı başladığında oyuncu 1000cc yarış motoruna yerleşmedi!");
                 }
                 else
                 {
-                    RecordNote($"[OK] MotoGP Motor Yarış Pisti aktif ({circuits.MotoSpline.TotalLength:0}m tur, 1000cc Superbike & 37° yatan botlar).");
+                    RecordNote($"[OK] Motor Yarış Pisti aktif ({circuits.MotoSpline.TotalLength:0}m tur, 1000cc Superbike & 37° yatan botlar).");
                 }
                 raceMgr.AbortRaceAndReturnToPaddock(showToast: false);
                 yield return new WaitForSeconds(0.25f);

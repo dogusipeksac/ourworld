@@ -266,8 +266,8 @@ namespace OurWorld.Player
 
                 _heldPropLocalRot = Quaternion.Euler(canTilt, sweep * 18f, -sweep * 6f);
                 Quaternion canWorldRot = tr.rotation * _heldPropLocalRot;
-                // Left hand supports the front/top of the can at weight 0.85
-                Vector3 lHand = rHand + canWorldRot * new Vector3(-0.05f, 0.01f, 0.12f);
+                // Left palm steadies the side of the can
+                Vector3 lHand = rHand + canWorldRot * WateringCanSide;
 
                 splashTimer -= dt;
                 if (splashTimer <= 0f && canTilt > 20f)
@@ -310,6 +310,7 @@ namespace OurWorld.Player
 
             // Left hand cradles a woven wicker harvest basket while right hand plucks ripe produce into it!
             _heldLeftProp = SpawnWickerBasket(hum.LeftForearm, withEggSlot: false, out _);
+            _leftGrip = new Vector3(0f, 0f, 0.02f);
             Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Simple Lit") ?? Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
             Material produceMat = MakeSimpleMat(urpLit, new Color(0.92f, 0.30f, 0.12f), 0.45f, 0.04f);
 
@@ -376,6 +377,7 @@ namespace OurWorld.Player
                         }
                         else Destroy(activeProduce);
                         activeProduce = null;
+                        _heldProp = null;
                     }
                     Vector3 cropPos = cycleIdx == 0 ? crop0 : crop1;
                     lHand = basketLow + Vector3.up * (Mathf.Sin(t * 2.4f) * 0.008f);
@@ -399,8 +401,7 @@ namespace OurWorld.Player
                             if (hum.RightForearm != null)
                             {
                                 activeProduce = new GameObject($"HarvestProduce_{cycleIdx}");
-                                activeProduce.transform.SetParent(hum.RightForearm, false);
-                                activeProduce.transform.localPosition = new Vector3(0f, -0.31f, 0.025f);
+                                _heldProp = activeProduce;
                                 activeProduce.transform.localRotation = Quaternion.identity;
                                 CreatePropPart("ProduceOrb", PrimitiveType.Sphere, activeProduce.transform,
                                     Vector3.zero, Vector3.one * 0.07f, produceMat);
@@ -448,6 +449,7 @@ namespace OurWorld.Player
                                     Destroy(activeProduce);
                                 }
                                 activeProduce = null;
+                                _heldProp = null;
                             }
                             GameFeelAudio.PlayEggPickup();
                             if (!fired && cycleIdx == 1)
@@ -476,6 +478,7 @@ namespace OurWorld.Player
                         }
                         else Destroy(activeProduce);
                         activeProduce = null;
+                        _heldProp = null;
                     }
                     if (!fired)
                     {
@@ -704,10 +707,7 @@ namespace OurWorld.Player
                             liftedPail = true;
                             _heldProp = _groundProp;
                             _groundProp = null;
-                            for (int c = 0; c < _heldProp.transform.childCount; c++)
-                            {
-                                _heldProp.transform.GetChild(c).localPosition += new Vector3(0f, -0.34f, 0.03f);
-                            }
+                            _rightGrip = new Vector3(0f, 0.36f, 0f);
                         }
 
                         float stand01 = Mathf.SmoothStep(0f, 1f, (norm - 0.85f) / 0.15f);
@@ -912,6 +912,7 @@ namespace OurWorld.Player
             // Left hand cradles a real woven wicker village basket lined with golden straw!
             GameObject basketEggVisual = null;
             _heldLeftProp = SpawnWickerBasket(hum.LeftForearm, withEggSlot: true, out basketEggVisual);
+            _leftGrip = new Vector3(0f, 0f, 0.02f);
             if (basketEggVisual != null) basketEggVisual.SetActive(false);
 
             // Capture the exact ground egg world coordinates before it gets hidden on handoff!
@@ -1083,6 +1084,7 @@ namespace OurWorld.Player
 
             // Left hand holds a wooden farm grain bowl while right hand scatters golden feed & warmly pets the animal!
             _heldLeftProp = SpawnGrainScoop(hum.LeftForearm);
+            _leftGrip = new Vector3(0f, -0.11f, 0.04f);
 
             while (t < total)
             {
@@ -1239,6 +1241,7 @@ namespace OurWorld.Player
             Vector2 grillLocal = ResolveHomeForwardAndHeight(target, 0.56f, 0.98f, 0.42f, 0.62f, 0.90f, 1.08f, surfacePullback: -0.06f);
 
             _heldProp = SpawnActionProp(hum.RightForearm, PlayerActionKind.GrillMangal);
+            _rightGrip = new Vector3(0f, 0f, 0.048f);
 
             while (t < total)
             {

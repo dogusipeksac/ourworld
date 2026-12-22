@@ -257,6 +257,99 @@ namespace OurWorld.EditorTools
             Note("artbus done");
         }
 
+        /// <summary>-botMode mallsigns: a picture of every shop name of the mall, inside and outside.</summary>
+        private static IEnumerator Play_mallsigns()
+        {
+            _context = "mallsigns";
+            Directory.CreateDirectory(ArtDir);
+            yield return 14f;
+            if (MainMenuController.IsMenuActive) MainMenuController.Instance.ResumeOrEnterWorld();
+            yield return 4f;
+            yield return CloseEverything();
+            DayNightCycle.Instance?.SetTimeOfDay(13f);
+            var csv = new StringBuilder(); int n = 0;
+            var signs = GameObject.Find("OurWorld_HamidiyeAtlasAVM").GetComponentsInChildren<TextMesh>(true).Where(t => t.text.Length > 7)
+                .GroupBy(t => t.text).Select(g => g.First()).OrderBy(t => t.transform.position.y).ToList();
+            foreach (TextMesh t in signs)
+            {
+                Vector3 c = t.GetComponent<Renderer>().bounds.center, back = -t.transform.forward; bool big = t.GetComponent<Renderer>().bounds.size.magnitude > 6f;
+                Mode.FootController.TeleportTo(c + back * 3f + Vector3.down * 2.2f, Quaternion.LookRotation(-back + Vector3.forward * .001f));
+                yield return .35f;
+                yield return ArtShot(new ArtView($"mall_{n++:00}", c, c + back * (big ? 14f : 4.5f) + Vector3.down * .4f, c), csv);
+                Note($"mall_{n - 1:00} '{t.text}' {c:F0}");
+            }
+            Note("mallsigns done");
+        }
+
+        /// <summary>-botMode tablebus: the park table tennis prompt from every side, and the bus behind a car that never moves.</summary>
+        private static IEnumerator Play_tablebus()
+        {
+            _context = "tablebus";
+            Directory.CreateDirectory(ArtDir);
+            yield return 14f;
+            if (MainMenuController.IsMenuActive) MainMenuController.Instance.ResumeOrEnterWorld();
+            yield return 4f;
+            yield return CloseEverything();
+            DayNightCycle.Instance?.SetTimeOfDay(13f);
+            Vector3 table = TableTennisMiniGame.TableCenter;
+            Mode.FootController.TeleportTo(Ground(table + Vector3.back * 7f), Quaternion.identity);
+            yield return 2f;
+            Mode.RefreshInteractablesCache();
+            string Names(Vector3 at, Vector3 half) => string.Join(", ", Physics.OverlapBox(at, half, Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                .Where(c => c.GetComponentInParent<TableTennisMiniGame>() == null && c.GetComponentInParent<OurWorld.Player.PlayerFootController>() == null).Select(c => c.name).Distinct());
+            Note("solids inside the table's play area: " + Names(table + Vector3.up * 1.3f, new Vector3(1.3f, 1f, 2.6f)));
+            var free = new List<string>();
+            for (float x = -32f; x <= -8f; x += 1f)
+                for (float z = 56f; z <= 86f; z += 1f)
+                    if (!Physics.CheckBox(new Vector3(x, 1.4f, z), new Vector3(2.1f, 1.1f, 3.2f), Quaternion.identity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) free.Add($"({x:0},{z:0})");
+            Note("free spots: " + string.Join(" ", free));
+            var csv = new StringBuilder();
+            yield return ArtShot(new ArtView("park_top", table, table + new Vector3(0f, 26f, -9f), table), csv);
+            yield return ArtShot(new ArtView("park_table", table, table + new Vector3(-4.5f, 2.6f, -5f), table + Vector3.up * .7f), csv);
+            InteractableTrigger trig = UnityEngine.Object.FindObjectsByType<InteractableTrigger>(FindObjectsSortMode.None).First(t => t.InteractableId == "park_table_tennis");
+            foreach (float far in new[] { 1.7f, 2.4f })
+            for (int a = 0; a < 360; a += 45)
+            {
+                Vector3 side = Quaternion.Euler(0f, a, 0f) * Vector3.back;
+                Mode.FootController.TeleportTo(Ground(trig.transform.position + side * far), Quaternion.LookRotation(-side));
+                yield return .3f;
+                bool ok = Mode.NearestInteractable == trig;
+                Note($"{(ok ? "table prompt" : "BUG: no table prompt")} at {a} deg {far} m, got {(Mode.NearestInteractable != null ? Mode.NearestInteractable.InteractableId : "none")}");
+            }
+            TableTennisMiniGame game = TableTennisMiniGame.Instance;
+            game.StartMatch(); yield return 2f;
+            Note($"match started={game.IsPlaying} player at {Mode.FootController.transform.position:F1}");
+            var cam = Camera.main; yield return ArtShot(new ArtView("park_match", table, cam.transform.position, cam.transform.position + cam.transform.forward * 4f, cam.fieldOfView), csv);
+            game.ExitMatch(); yield return 1f;
+            Note($"after the match: at {Mode.FootController.transform.position:F1} mode {Mode.CurrentMode}");
+
+            IslandBusSystem bus = IslandBusSystem.Instance;
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            Transform root = (Transform)typeof(IslandBusSystem).GetField("_busRoot", flags).GetValue(bus);
+            var toStop = typeof(IslandBusSystem).GetMethod("SnapBusToStop", flags);
+            var car = UnityEngine.Object.FindObjectsByType<OurWorld.Vehicle.SedanVehicleController>(FindObjectsSortMode.None).First(c => !c.IsPlayerDriving);
+            Vector3 carHome = car.transform.position; Quaternion carRot = car.transform.rotation;
+            foreach (float yaw in new[] { 0f, 90f })
+            {
+                Mode.FootController.TeleportTo(Ground(new Vector3(-100f, 0f, -30f)), Quaternion.Euler(0f, 90f, 0f));
+                toStop.Invoke(bus, new object[] { 3 });
+                Vector3 block = new Vector3(-86.5f, .6f, -28f);
+                car.TeleportAndReset(block, Quaternion.Euler(0f, yaw, 0f));
+                float t = 0f, minX = 999f, maxX = -999f; Vector3 carAt = Vector3.zero;
+                while (t < 60f && root.position.z < -10f)
+                {
+                    t += .25f; yield return .25f;
+                    if (t > 1.9f && t < 2.2f) carAt = car.transform.position;
+                    minX = Mathf.Min(minX, root.position.x); maxX = Mathf.Max(maxX, root.position.x);
+                }
+                Note($"{(root.position.z >= -10f ? "bus got past" : "BUG: bus still stuck behind")} the car (yaw {yaw}) after {t:F0} s, bus {root.position:F1}, side {minX:F1}..{maxX:F1}, car pushed {Vector3.Distance(carAt, car.transform.position):F2} m");
+                float w = 0f; while (w < 14f && Mathf.Abs(root.position.x + 86.5f) > .6f) { w += .25f; yield return .25f; }
+                Note($"back in lane: x {root.position.x:F1} after {w:F0} s more");
+            }
+            car.TeleportAndReset(carHome, carRot);
+            Note("tablebus done");
+        }
+
         /// <summary>Shows farm and service buildings that a new save does not have yet.</summary>
         private static void ArtOwnEverything(int level)
         {

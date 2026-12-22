@@ -148,7 +148,7 @@ namespace OurWorld.Player
         private float _turnYawSign = 1f;
         private float _idleShift;
         private float _idleShiftTarget;
-        private float _idleShiftCountdown = 7f;
+        private float _idleShiftCountdown;
         private int _idleGestureKind; // 0 = none, 1 = hands-on-hips, 2 = neck/shoulder stretch, 3 = check wrist
         private float _idleGestureTimer = -1f;
         private float _idleGestureDuration = 2.8f;
@@ -373,7 +373,9 @@ namespace OurWorld.Player
 
         private bool _movingPunchRetarget;
 
-        public bool IsMovingPunchRetargeting => _punchTimer >= 0f && _movingPunchRetarget;
+        public bool IsMovingPunchRetargeting => _punchTimer >= 0f && (_movingPunchRetarget || _combatMoveIndex == 2);
+        /// <summary>The third combo hit is a kick; the Animator only has a punch clip, so it must come from the procedural body.</summary>
+        private bool KickPlaying => _punchTimer >= 0f && _combatMoveIndex == 2;
 
         public void PlayCombatMove(int comboStep, bool movingUpperBodyOnly = false)
         {
@@ -793,6 +795,7 @@ namespace OurWorld.Player
             _smoothedTravelDir = transform.forward;
             _baseHipsLocalPos = hips != null ? hips.localPosition : new Vector3(0f, hipsBaseY, 0f);
             _noiseSeed = UnityEngine.Random.Range(0f, 100f);
+            _idleShiftCountdown = 2f + (_noiseSeed % 7f);
             _autoWaveCountdown = UnityEngine.Random.Range(4f, 10f);
             if (chestVisual != null)
             {
@@ -917,10 +920,10 @@ namespace OurWorld.Player
             if (!_initialized) InitializeRuntime();
 
             if (dt <= 0.00001f) return;
+            LeftContact = RightContact = default;
 
             if (_cycling)
             {
-                _idleTime += dt;
                 TickActionTimers(dt);
                 AnimateCycling(dt);
                 _baseHipsLocalPos = hips.localPosition;
@@ -964,7 +967,7 @@ namespace OurWorld.Player
             return delta.normalized * Mathf.Max(0f, delta.magnitude - reach);
         }
 
-        private void PlantFeet(float strideLength, float stance, float runBlend, bool tennisStance, float idleWeight,
+        private void PlantFeet(float strideLength, float stance, float runBlend, bool tennisStance,
             Vector3 localDirection, float dt, float weight, float startledStepW, float hitStaggerW, bool stationaryGround)
         {
             bool refreshGround = !stationaryGround || !_groundSampleValid;
@@ -983,9 +986,9 @@ namespace OurWorld.Player
             }
 
             Vector3 left = GaitFoot(Mathf.Repeat(_phase / TwoPi, 1f), -1f, localDirection,
-                strideLength, stance, runBlend, tennisStance, idleWeight, dt, refreshGround, out Quaternion leftRotation);
+                strideLength, stance, runBlend, tennisStance, dt, refreshGround, out Quaternion leftRotation);
             Vector3 right = GaitFoot(Mathf.Repeat(_phase / TwoPi + 0.5f, 1f), 1f, localDirection,
-                strideLength, stance, runBlend, tennisStance, idleWeight, dt, refreshGround, out Quaternion rightRotation);
+                strideLength, stance, runBlend, tennisStance, dt, refreshGround, out Quaternion rightRotation);
             if (_sampleGround && refreshGround) _groundSampleValid = true;
             else if (!_sampleGround) _groundSampleValid = false;
 
@@ -1096,7 +1099,7 @@ namespace OurWorld.Player
         }
 
         private Vector3 GaitFoot(float phase, float side, Vector3 direction, float strideLength, float stance,
-            float runBlend, bool tennisStance, float idleWeight, float dt, bool refreshGround, out Quaternion rotation)
+            float runBlend, bool tennisStance, float dt, bool refreshGround, out Quaternion rotation)
         {
             float halfStep = strideLength * stance * 0.5f;
             float offset;
@@ -1113,9 +1116,15 @@ namespace OurWorld.Player
             else
             {
                 float swing = (phase - stance) / (1f - stance);
-                offset = Mathf.SmoothStep(-halfStep, halfStep, swing);
-                // Slightly asymmetric knee-drive lift peaks earlier in swing for energetic human stride!
-                float liftArc = Mathf.Sin(Mathf.Pow(swing, 0.85f) * Mathf.PI);
+                // Match stance velocity at both ends of swing. Limit overshoot to the
+                // first/last eighth of the arc, including during a sudden acceleration.
+                float edge = Mathf.Min(swing, 1f - swing);
+                float edgeWeight = Mathf.Clamp01(1f - edge * 8f);
+                float tangent = Mathf.Min(2.8f, strideLength * (1f - stance)) * edge * edgeWeight * edgeWeight;
+                offset = Mathf.SmoothStep(-halfStep, halfStep, swing) + (swing < 0.5f ? -tangent : tangent);
+                // Bias toe clearance toward takeoff without an infinite slope at lift-off.
+                float arc = swing + 0.30f * swing * (1f - swing);
+                float liftArc = Mathf.Sin(arc * Mathf.PI);
                 lift = liftArc * (tennisStance ? 0.095f : Mathf.Lerp(0.125f, 0.24f, runBlend));
                 pitch = Mathf.Lerp(Mathf.Lerp(21f, 28f, runBlend), -15f, Mathf.SmoothStep(0f, 1f, swing));
             }
@@ -1126,7 +1135,9 @@ namespace OurWorld.Player
             float lateralMag = Mathf.Abs(direction.x);
             float lateralClearance = Mathf.Max(0f, halfStep * lateralMag * footOffsetWeight - (width - 0.065f));
 
-            Vector3 local = new Vector3(side * (width + lateralClearance), 0f, -side * idleWeight * 0.035f) +
+            // During idle the pelvis shifts over stationary feet. Moving the ankles
+            // with the weight shift made both shoes slide while standing still.
+            Vector3 local = new Vector3(side * (width + lateralClearance), 0f, 0f) +
                 direction * (offset * footOffsetWeight);
             local.x = side * Mathf.Max(0.052f, side * local.x);
 
@@ -1220,11 +1231,15 @@ namespace OurWorld.Player
 
             // Orient heel/toe pitch along forward/back travel component (flat sole during pure sideways strafe).
             pitch *= direction.z * _gaitWeight * (tennisStance ? 0.4f : 1f);
-            float soleReach = pitch > 0f ? 0.19f : 0.075f;
-            float soleLift = Mathf.Abs(Mathf.Sin(pitch * Mathf.Deg2Rad)) * soleReach;
-            rotation = Quaternion.FromToRotation(transform.up, normal) * transform.rotation *
-                Quaternion.Euler(pitch, side * Mathf.Lerp(6f, 2f, _gaitWeight) + turnFootYaw, 0f);
-            return ground + normal * ((AnkleHeight + soleLift + lift * _gaitWeight + turnLift) * scaleY);
+            // Roll around the heel/toe on the slope instead of rotating around the ankle.
+            // RigBuilder shoe extends from -0.07 to +0.18 m relative to the ankle.
+            float solePivot = pitch > 0f ? 0.18f : -0.07f;
+            Quaternion flat = Quaternion.FromToRotation(transform.up, normal) * transform.rotation *
+                Quaternion.Euler(0f, side * Mathf.Lerp(6f, 2f, _gaitWeight) + turnFootYaw, 0f);
+            rotation = flat * Quaternion.Euler(pitch, 0f, 0f);
+            Vector3 pivot = new Vector3(0f, -AnkleHeight, solePivot);
+            Vector3 rolledAnkle = flat * (Vector3.forward * solePivot) - rotation * pivot;
+            return ground + (rolledAnkle + normal * (lift * _gaitWeight + turnLift)) * scaleY;
         }
 
         private float LegExtension(Transform hip, Transform knee, Transform ankle, Vector3 target)

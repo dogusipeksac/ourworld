@@ -67,20 +67,20 @@ namespace OurWorld.UI
 
         private static readonly string[] FloorNamesTr =
         {
-            "0 · Zemin Kat — 5M Atlas Market · StarBean · Kahve Diyarı · Gratis · Eczane",
-            "1 · Moda & Teknoloji — Atlas Waikiki · Mavi & Kotonica · TeknoCell · Karaca · D&M",
-            "2 · Yemek Katı — Kral Burger · Tavuk Diyarı · Bereket Döner · Pizza Lazza · Sütlüce",
-            "3 · Sinema & Eğlence — CineAtlas Sinema · JoyPark Oyun Merkezi",
-            "4 · Açık Çatı Terası — Ennjoy Lounge Teras Kafe · Seyir Dürbünü"
+            "0 · Zemin Kat — Kuzey Market · Çekirdek Kahve · Cezve Keyfi · Işıltı · Eczane",
+            "1 · Moda & Teknoloji — Moda Kıyısı · Lacivert Denim · Devre Teknoloji · Fincan Ev · Sayfa Kitap",
+            "2 · Yemek Katı — Usta Burger · Çıtır Tavuk · Yaprak Döner · Taş Fırın Pizza · Künefe Evi",
+            "3 · Sinema & Eğlence — Kuzey Perde Sinema · Neşe Dünyası Oyun Merkezi",
+            "4 · Açık Çatı Terası — Seyir Lounge Teras Kafe · Seyir Dürbünü"
         };
 
         private static readonly string[] FloorNamesEn =
         {
-            "0 · Ground Floor — 5M Market · StarBean · Coffee · Gratis · Pharmacy",
-            "1 · Fashion & Tech — Atlas Waikiki · Mavi & Kotonica · TeknoCell · Karaca · D&M",
-            "2 · Food Court — Kral Burger · Tavuk Diyarı · Bereket Döner · Pizza Lazza · Kadayıf",
-            "3 · Cinema & Fun — CineAtlas Cinema · JoyPark Game Center",
-            "4 · Rooftop Terrace — Ennjoy Lounge Sky Cafe · Panorama Binoculars"
+            "0 · Ground Floor — Kuzey Market · Çekirdek Kahve · Cezve Keyfi · Işıltı · Pharmacy",
+            "1 · Fashion & Tech — Moda Kıyısı · Lacivert Denim · Devre Teknoloji · Fincan Ev · Sayfa Kitap",
+            "2 · Food Court — Usta Burger · Çıtır Tavuk · Yaprak Döner · Taş Fırın Pizza · Kadayıf",
+            "3 · Cinema & Fun — Kuzey Perde Cinema · Neşe Dünyası Game Center",
+            "4 · Rooftop Terrace — Seyir Lounge Sky Cafe · Panorama Binoculars"
         };
 
         private static readonly string[] OutfitNamesTr =
@@ -245,7 +245,7 @@ namespace OurWorld.UI
 
         private void BuildCinemaOverlay()
         {
-            _cinemaRoot = new GameObject("CineAtlasScreeningOverlay", typeof(RectTransform), typeof(Image));
+            _cinemaRoot = new GameObject("CinemaScreeningOverlay", typeof(RectTransform), typeof(Image));
             _cinemaRoot.transform.SetParent(_canvas.transform, false);
             RectTransform crt = (RectTransform)_cinemaRoot.transform;
             crt.anchorMin = Vector2.zero;
@@ -360,7 +360,7 @@ namespace OurWorld.UI
             bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
             _card.sizeDelta = new Vector2(900f, 690f);
             SetTopAccent(OurWorldUiKit.AccentTeal);
-            _titleText.text = isEn ? "Atlaspark Mall · Panoramic Elevator" : "Kuzey Plaza AVM · Panoramik Asansör";
+            _titleText.text = isEn ? "Kuzey Plaza Mall · Panoramic Elevator" : "Kuzey Plaza AVM · Panoramik Asansör";
             string curLabel = currentFloor < 0 ? "B1" : currentFloor.ToString();
             _subtitleText.text = isEn
                 ? $"Current level: Floor {curLabel} — Select your destination"
@@ -582,7 +582,7 @@ namespace OurWorld.UI
             bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
             _card.sizeDelta = new Vector2(840f, 620f);
             SetTopAccent(OurWorldUiKit.AccentSky);
-            _titleText.text = isEn ? "Atlas Waikiki · 1st Floor Fashion" : "Atlas Waikiki · 1. Kat Giyim Mağazası";
+            _titleText.text = isEn ? "Moda Kıyısı · 1st Floor Fashion" : "Moda Kıyısı · 1. Kat Giyim Mağazası";
             _subtitleText.text = isEn
                 ? "Try on & wear a new jacket style — 35 ₺ per change"
                 : "Yeni ceket stilini anında dene & giy — Değişim 35 ₺";
@@ -685,7 +685,7 @@ namespace OurWorld.UI
             bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
             _card.sizeDelta = new Vector2(860f, 560f);
             SetTopAccent(OurWorldUiKit.AccentCoral);
-            _titleText.text = isEn ? "CineAtlas · Dolby Atmos Cinema (3rd Floor)" : "CineAtlas · Dolby Atmos Sinema (3. Kat)";
+            _titleText.text = isEn ? "Kuzey Perde · Surround Cinema (3rd Floor)" : "Kuzey Perde · Çevresel Ses Sinema (3. Kat)";
             _subtitleText.text = isEn
                 ? "Pick a movie screening — Includes buttered popcorn & energy boost!"
                 : "Vizyondaki filmlerden birini seç — Patlamış mısır + enerji yenileme dahil!";
@@ -745,18 +745,18 @@ namespace OurWorld.UI
         private IEnumerator CinemaScreeningRoutine(int movieIdx, Action onFinished)
         {
             bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-            string[] titlesTr = { "CİNEATLAS · KUZEYYAKA ADASI GECELERİ", "CİNEATLAS · AYDOS'TA HIZ TUTKUSU", "CİNEATLAS · BOĞAZ'IN GİZEMİ" };
-            string[] titlesEn = { "CINEATLAS · KUZEYYAKA ISLAND NIGHTS", "CINEATLAS · AYDOS VELOCITY", "CINEATLAS · BOSPHORUS MYSTERY" };
+            string[] titlesTr = { "KUZEY PERDE · KUZEYYAKA ADASI GECELERİ", "KUZEY PERDE · AYDOS'TA HIZ TUTKUSU", "KUZEY PERDE · BOĞAZ'IN GİZEMİ" };
+            string[] titlesEn = { "KUZEY PERDE · KUZEYYAKA ISLAND NIGHTS", "KUZEY PERDE · AYDOS VELOCITY", "KUZEY PERDE · BOSPHORUS MYSTERY" };
             string[][] beatsTr =
             {
                 new[] { "Işıklar sönüyor... Patlamış mısırın hazır, perde açılıyor!", "Fener Adacığı ışıkları Boğaz'da parlıyor — muhteşem bir açılış sahnesi...", "Salon alkışlarla inliyor! Harika bir Kuzeyyaka Adası filmiydi." },
-                new[] { "Dolby Atmos motor sesleri tüm salonu titretiyor!", "Çamtepe virajlarında nefes kesen gece yarışı doruğa ulaşıyor...", "Bitiş çizgisi geçildi! Adrenalin dolu muhteşem final!" },
+                new[] { "Motor sesleri tüm salonu titretiyor!", "Çamtepe virajlarında nefes kesen gece yarışı doruğa ulaşıyor...", "Bitiş çizgisi geçildi! Adrenalin dolu muhteşem final!" },
                 new[] { "Sisli bir Kuzeyyaka Adası sabahında eski bir harita bulunuyor...", "Tarihi yarımadada soluksuz bir gizem çözülüyor...", "Büyük sır aydınlandı! İzleyiciler ayakta alkışlıyor!" }
             };
             string[][] beatsEn =
             {
-                new[] { "Lights dimming... Popcorn ready as the CineAtlas curtain rises!", "Lantern Islet glows over the Göksu Strait — breathtaking cinematography...", "Applause fills the auditorium! A timeless Kuzeyyaka Island classic." },
-                new[] { "Dolby Atmos engines roar across the theater!", "Midnight drifts through the Çamtepe mountain bends hit peak speed...", "Photo finish at the line! What an adrenaline rush!" },
+                new[] { "Lights dimming... Popcorn ready as the Kuzey Perde curtain rises!", "Lantern Islet glows over the Göksu Strait — breathtaking cinematography...", "Applause fills the auditorium! A timeless Kuzeyyaka Island classic." },
+                new[] { "Engines roar across the theater!", "Midnight drifts through the Çamtepe mountain bends hit peak speed...", "Photo finish at the line! What an adrenaline rush!" },
                 new[] { "An ancient Kuzeyyaka Island map surfaces in the morning mist...", "Clues unfold across historic streets at breakneck pace...", "The grand mystery is solved! Standing ovation in the hall!" }
             };
             Color[] sceneColors =

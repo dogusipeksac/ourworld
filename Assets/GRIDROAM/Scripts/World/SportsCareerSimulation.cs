@@ -1059,7 +1059,7 @@ namespace OurWorld.World
 
         public static string LeagueTierName(int tier, bool en) => tier switch
         {
-            2 => en ? "Champions League" : "Şampiyonlar Ligi",
+            2 => en ? "Champions Cup" : "Şampiyonlar Kupası",
             1 => en ? "Island Pro League" : "Ada Pro Ligi",
             _ => en ? "Amateur League" : "Acemi Ligi"
         };

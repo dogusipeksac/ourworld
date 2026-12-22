@@ -193,6 +193,23 @@ namespace OurWorld.World
         private float _autoBlockedSeconds;
         private float _autoHornCooldown;
 
+        // Going round something that never clears the lane (an abandoned car, a pile-up)
+        private enum DetourPhase { None, BackingUp, Passing }
+        private const float DetourAfterSeconds = 12f;
+        private const float DetourRunUp = 6.5f;       // free metres the nose needs to swing out
+        private const float BusHalfLength = 5.25f;
+        private static readonly float[] DetourSides = { -3.3f, 3.3f, -4.7f, 4.7f };
+        private static readonly Collider[] DetourHits = new Collider[32];
+        private DetourPhase _detour;
+        private Collider _autoBlocker;
+        private float _stuckSeconds;
+        private float _detourStall;
+        private float _detourSide;
+        private float _detourNear;      // ... where it begins
+        private float _detourEnd;       // metres along the current leg where the obstacle is behind the bus
+        private Vector3 _legStart;
+        private Vector3 _legDir;
+
         // Driver shift state
         private int _driverTargetStopIdx;
         private int _driverStopsServed;
@@ -353,8 +370,8 @@ namespace OurWorld.World
                 InteractableTrigger trig = stopRoot.AddComponent<InteractableTrigger>();
                 trig.Configure(InteractableKind.InspectObject, s.Id, s.NameTr, 3.5f);
                 trig.SetCustomPrompt(
-                    $"İETT 131S Otobüsü · {s.NameTr} (Bin / Sür)",
-                    $"İETT 131S City Bus · {s.NameEn} (Ride / Drive)");
+                    $"131S Şehir Otobüsü · {s.NameTr} (Bin / Sür)",
+                    $"131S City Bus · {s.NameEn} (Ride / Drive)");
             }
         }
 
@@ -453,7 +470,7 @@ namespace OurWorld.World
 
             InteractableTrigger trig = bus.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, "iett_bus_131s", "ADA HATTI K10 Otobüsü", 5.0f);
-            trig.SetCustomPrompt("131S İETT Otobüsüne Bin / Sür", "Board / Drive 131S İETT City Bus");
+            trig.SetCustomPrompt("131S Şehir Otobüsüne Bin / Sür", "Board / Drive 131S City Bus");
         }
 
         private Transform BuildDoor(string name, Vector3 at, float width, Material glass)
@@ -515,10 +532,10 @@ namespace OurWorld.World
             _choiceTitleText.text = en ? $"ADA HATTI K10 · {stopName}" : $"ADA HATTI K10 · {stopName}";
             _choiceBodyText.text = en
                 ? $"Choose how you want to experience the neighborhood bus:\n\n" +
-                  $"• Ride as Passenger ({PassengerFareTl} ₺ İstanbulkart): Enjoy the scenic loop and hop off at any stop.\n" +
+                  $"• Ride as Passenger ({PassengerFareTl} ₺ CityCard): Enjoy the scenic loop and hop off at any stop.\n" +
                   $"• Drive as ADA HATTI Driver (Free): Take the wheel, open doors at stops, and earn +55–85 ₺ per stop!"
                 : $"Mahalle otobüsünü nasıl kullanmak istersin?\n\n" +
-                  $"• Yolcu Olarak Bin ({PassengerFareTl} ₺ İstanbulkart): Otobüs kendi gider, istediğin durakta inersin.\n" +
+                  $"• Yolcu Olarak Bin ({PassengerFareTl} ₺ ŞehirKart): Otobüs kendi gider, istediğin durakta inersin.\n" +
                   $"• Otobüsü Kendin Sür (Ücretsiz): Direksiyona geç, duraklardan yolcu topla ve durak başı +55–85 ₺ kazan!";
 
             _choiceModal.SetActive(true);
@@ -602,8 +619,8 @@ namespace OurWorld.World
                 PlayAirHiss();
                 bool en = LocalizationService.IsEnglish;
                 pm.RaiseStatusMessage(en
-                    ? $"🚌 İETT 131S Driver Shift! Use Gas/Brake/Steer — Next stop: {Stops[_driverTargetStopIdx].NameEn}"
-                    : $"🚌 131S İETT Şoförlüğü! Gaz/Fren/Direksiyon ile sür — Sıradaki: {Stops[_driverTargetStopIdx].NameTr}");
+                    ? $"🚌 131S Driver Shift! Use Gas/Brake/Steer — Next stop: {Stops[_driverTargetStopIdx].NameEn}"
+                    : $"🚌 131S Otobüs Şoförlüğü! Gaz/Fren/Direksiyon ile sür — Sıradaki: {Stops[_driverTargetStopIdx].NameTr}");
             }
             else
             {
@@ -780,6 +797,7 @@ namespace OurWorld.World
             _routeIdx = (wp + 1) % RouteLoop.Length;
             _currentAtStopIdx = stopIdx;
             _dwellTimer = 1.5f;
+            EndDetour();
         }
 
         private static int FindNextRouteWaypoint(Vector3 pos)
@@ -815,6 +833,7 @@ namespace OurWorld.World
 
             if (CurrentMode == BusPlayerMode.Driver)
             {
+                if (_detour != DetourPhase.None) EndDetour();
                 UpdatePlayerDriver(dt);
                 DriverShift.Sample(_busRoot.position, Mathf.Abs(_busSpeed) * 3.6f, dt);
             }
@@ -892,6 +911,7 @@ namespace OurWorld.World
             }
 
             _doorsCommandOpen = false;
+            if (_detour != DetourPhase.None && UpdateDetour(dt)) return;
             Vector3 target = RouteLoop[_routeIdx];
             Vector3 toTarget = target - _busRoot.position;
             toTarget.y = 0f;
@@ -899,24 +919,7 @@ namespace OurWorld.World
 
             if (dist < 2.2f)
             {
-                int stopIdx = WaypointToStopIndex[_routeIdx];
-                if (stopIdx >= 0)
-                {
-                    _currentAtStopIdx = stopIdx;
-                    _dwellTimer = StopDwellSeconds;
-                    _doorsCommandOpen = true;
-
-                    if (CurrentMode == BusPlayerMode.Passenger && PlayerModeController.Instance != null)
-                    {
-                        bool en = LocalizationService.IsEnglish;
-                        int nextStop = (stopIdx + 1) % Stops.Length;
-                        PlayerModeController.Instance.RaiseStatusMessage(en
-                            ? $"🚏 Stop: {Stops[stopIdx].NameEn} · Next: {Stops[nextStop].NameEn}"
-                            : $"🚏 Durak: {Stops[stopIdx].NameTr} · Sonraki: {Stops[nextStop].NameTr}");
-                    }
-                }
-
-                _routeIdx = (_routeIdx + 1) % RouteLoop.Length;
+                ArriveAtWaypoint();
                 return;
             }
 
@@ -955,6 +958,13 @@ namespace OurWorld.World
                 _autoBlockedSeconds = Mathf.Max(0f, _autoBlockedSeconds - dt * 2f);
             }
 
+            if (obstacleAhead || immediateBlock) _stuckSeconds += dt;
+            else _stuckSeconds = 0f;
+            if (_stuckSeconds >= DetourAfterSeconds && !TryStartDetour())
+            {
+                _stuckSeconds = DetourAfterSeconds - 3f; // both sides are closed: look again in a moment
+            }
+
             // Strong air-brakes when obstacle ahead so the 10.2m bus stops BEFORE touching any car!
             float speedRate = (obstacleAhead || immediateBlock) ? 22f : 4.2f;
             _busSpeed = Mathf.MoveTowards(_busSpeed, desiredSpeed, speedRate * dt);
@@ -980,6 +990,140 @@ namespace OurWorld.World
             }
         }
 
+        /// <summary>Opens the doors when the waypoint is a stop, then aims at the next one.</summary>
+        private void ArriveAtWaypoint()
+        {
+            int stopIdx = WaypointToStopIndex[_routeIdx];
+            if (stopIdx >= 0)
+            {
+                _currentAtStopIdx = stopIdx;
+                _dwellTimer = StopDwellSeconds;
+                _doorsCommandOpen = true;
+
+                if (CurrentMode == BusPlayerMode.Passenger && PlayerModeController.Instance != null)
+                {
+                    bool en = LocalizationService.IsEnglish;
+                    int nextStop = (stopIdx + 1) % Stops.Length;
+                    PlayerModeController.Instance.RaiseStatusMessage(en
+                        ? $"🚏 Stop: {Stops[stopIdx].NameEn} · Next: {Stops[nextStop].NameEn}"
+                        : $"🚏 Durak: {Stops[stopIdx].NameTr} · Sonraki: {Stops[nextStop].NameTr}");
+                }
+            }
+
+            _routeIdx = (_routeIdx + 1) % RouteLoop.Length;
+        }
+
+        private float AlongLeg(Vector3 p) => Vector3.Dot(p - _legStart, _legDir);
+        private float SideOfLeg(Vector3 p) => Vector3.Dot(p - _legStart, Vector3.Cross(Vector3.up, _legDir));
+        private Vector3 LegPoint(float along, float side) => _legStart + _legDir * along + Vector3.Cross(Vector3.up, _legDir) * side;
+
+        /// <summary>True when a bus-wide strip of the road is empty between two distances along the current leg.</summary>
+        private bool IsStripFree(float from, float to, float side)
+        {
+            Vector3 centre = LegPoint((from + to) * 0.5f, side);
+            centre.y = 1.4f;
+            int n = Physics.OverlapBoxNonAlloc(centre, new Vector3(1.38f, 0.95f, (to - from) * 0.5f), DetourHits,
+                Quaternion.LookRotation(_legDir), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (n >= DetourHits.Length) return false;
+            for (int i = 0; i < n; i++)
+            {
+                if (!IsIgnoredBusObstacle(DetourHits[i])) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Picks the side on which the bus can pass whatever has been standing in its lane. False when none is free.</summary>
+        private bool TryStartDetour()
+        {
+            if (_autoBlocker == null) return false;
+            Vector3 a = RouteLoop[(_routeIdx + RouteLoop.Length - 1) % RouteLoop.Length];
+            Vector3 b = RouteLoop[_routeIdx];
+            a.y = b.y = 0f;
+            _legStart = a;
+            _legDir = (b - a).normalized;
+            // Still turning onto this leg: the strips below would not describe the road in front of the bus
+            if (Vector3.Dot(_busRoot.forward, _legDir) < 0.9f) return false;
+
+            Bounds bounds = _autoBlocker.bounds;
+            float half = Mathf.Abs(_legDir.x) * bounds.extents.x + Mathf.Abs(_legDir.z) * bounds.extents.z;
+            float mid = AlongLeg(bounds.center);
+            float bus = AlongLeg(_busRoot.position);
+            foreach (float side in DetourSides)
+            {
+                if (!IsStripFree(bus + 1f, mid + half + BusHalfLength + 2f, side)) continue;
+                _detourSide = side;
+                _detourEnd = mid + half + BusHalfLength + 1f;
+                _detourNear = mid - half;
+                _detourStall = 0f;
+                _detour = _detourNear - bus - BusHalfLength < DetourRunUp ? DetourPhase.BackingUp : DetourPhase.Passing;
+                return true;
+            }
+            return false;
+        }
+
+        private void EndDetour()
+        {
+            _detour = DetourPhase.None;
+            _stuckSeconds = 0f;
+            _autoBlockedSeconds = 0f;
+        }
+
+        /// <summary>Backs up for a run-up, swings out, passes and returns to the lane. False once normal cruising takes over.</summary>
+        private bool UpdateDetour(float dt)
+        {
+            float along = AlongLeg(_busRoot.position);
+            float legLength = Vector3.Distance(_legStart, new Vector3(RouteLoop[_routeIdx].x, 0f, RouteLoop[_routeIdx].z));
+            bool passed = along >= _detourEnd;
+            if (along >= legLength - 2.2f || (passed && Mathf.Abs(SideOfLeg(_busRoot.position)) < 0.35f))
+            {
+                EndDetour();
+                if (along < legLength - 2.2f) return false;
+                ArriveAtWaypoint();
+                return true;
+            }
+
+            if (_detour == DetourPhase.BackingUp)
+            {
+                bool roomy = _detourNear - along - BusHalfLength >= DetourRunUp;
+                Vector3 back = _busRoot.position - _busRoot.forward * (2.2f * dt);
+                back.y = 0.08f;
+                if (roomy || IsBusPathBlocked(back, movingForward: false))
+                {
+                    _detour = DetourPhase.Passing;
+                    _busSpeed = 0f;
+                    return true;
+                }
+                _busSpeed = -2.2f;
+                _busRoot.position = back;
+                return true;
+            }
+
+            // Return to the lane only where it is really empty (a queue can stand behind the first car)
+            float side = _detourSide;
+            if (passed && IsStripFree(along - 4f, along + 14f, 0f)) side = 0f;
+            Vector3 to = LegPoint(along + 7f, side) - _busRoot.position;
+            float yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+            _busSpeed = Mathf.MoveTowards(_busSpeed, 3.8f, 3f * dt);
+            Quaternion turned = Quaternion.Euler(0f, Mathf.MoveTowardsAngle(_busYaw, yaw, 32f * dt), 0f);
+            Quaternion before = _busRoot.rotation;
+            _busRoot.rotation = turned;
+            Vector3 next = _busRoot.position + turned * Vector3.forward * (_busSpeed * dt);
+            next.y = 0.08f;
+            if (IsBusPathBlocked(next, movingForward: true))
+            {
+                // Somebody stepped in: wait, and plan again if they stay
+                _busRoot.rotation = before;
+                _busSpeed = 0f;
+                _detourStall += dt;
+                if (_detourStall > 5f) { EndDetour(); _stuckSeconds = DetourAfterSeconds - 3f; }
+                return true;
+            }
+            _detourStall = 0f;
+            _busYaw = turned.eulerAngles.y;
+            _busRoot.position = next;
+            return true;
+        }
+
         private bool HasAutonomousForwardObstacle(out bool immediateBumperBlock, out bool blockedByVehicle)
         {
             immediateBumperBlock = false;
@@ -1001,6 +1145,7 @@ namespace OurWorld.World
                 Collider c = BusBumpHits[i];
                 if (IsIgnoredBusObstacle(c)) continue;
                 immediateBumperBlock = true;
+                _autoBlocker = c;
                 if (IsVehicleOrPlayerCollider(c)) blockedByVehicle = true;
                 return true;
             }
@@ -1023,6 +1168,7 @@ namespace OurWorld.World
                 if (h.collider == null || h.normal.y > 0.76f) continue;
                 if (IsIgnoredBusObstacle(h.collider)) continue;
                 if (h.distance < 1.35f) immediateBumperBlock = true;
+                _autoBlocker = h.collider;
                 if (IsVehicleOrPlayerCollider(h.collider)) blockedByVehicle = true;
                 return true;
             }
@@ -1745,8 +1891,8 @@ namespace OurWorld.World
                 int nextIdx = (_currentAtStopIdx + 1) % Stops.Length;
                 string nextStop = en ? Stops[nextIdx].NameEn : Stops[nextIdx].NameTr;
                 _busHudText.text = en
-                    ? $"🎫 131S İETT BUS · {kmh} km/h · Next Stop: {nextStop}"
-                    : $"🎫 131S İETT OTOBÜSÜ · {kmh} km/s · Sonraki: {nextStop}";
+                    ? $"🎫 131S CITY BUS · {kmh} km/h · Next Stop: {nextStop}"
+                    : $"🎫 131S ŞEHİR OTOBÜSÜ · {kmh} km/s · Sonraki: {nextStop}";
                 if (_busActionBtn != null) _busActionBtn.gameObject.SetActive(false);
                 if (_busExitBtnLabel != null) _busExitBtnLabel.text = en ? "Hop Off" : "İnecek Var!";
             }

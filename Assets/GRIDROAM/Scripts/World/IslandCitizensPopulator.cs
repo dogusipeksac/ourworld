@@ -593,7 +593,7 @@ namespace OurWorld.World
                 ("Berke",  new[] { new Vector3(-18f, 0.08f, 266f),  new Vector3(12f, 0.08f, 266f) }),    // M5 Sultanbeyli Metro
                 ("İlayda", new[] { new Vector3(-10f, 0.08f, 282f),  new Vector3(-36f, 0.08f, 282f) }),   // Mehmet Akif Shops
                 ("Tuna",   new[] { new Vector3(-156f, 0.08f, 174f), new Vector3(-196f, 0.08f, 174f) }),  // M5 Hasanpaşa Metro
-                ("Melis",  new[] { new Vector3(-126f, 0.08f, -54.98f), new Vector3(-106f, 0.08f, -54.98f) }),  // Atlas AVM Plaza
+                ("Melis",  new[] { new Vector3(-126f, 0.08f, -54.98f), new Vector3(-106f, 0.08f, -54.98f) }),  // Kuzey Plaza AVM Plaza
                 ("Batuhan",new[] { new Vector3(166f, 0.08f, 172f),  new Vector3(196f, 0.08f, 172f) }),   // Abdurrahmangazi
                 ("Sıla",   new[] { new Vector3(-68f, 0.08f, -272f), new Vector3(-28f, 0.08f, -272f) }),  // Mimar Sinan
                 ("Umut",   new[] { new Vector3(-198f, 0.08f, -166f),new Vector3(-164f, 0.08f, -166f) }), // Battalgazi Bosna Blv.

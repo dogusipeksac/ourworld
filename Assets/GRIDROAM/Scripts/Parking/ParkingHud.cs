@@ -150,7 +150,7 @@ namespace OurWorld.Parking
         {
             ParkingManager m = ParkingManager.Instance;
             Row("Valet", T("Vale: aracını park ettir", "Attendant: have your car parked"), T("Aracın otopark girişindeyken görevli onu en yakın boş yere sürer.", "With your car at the entrance, the attendant drives it to the nearest free space."), false, Gold, new Act("ValetGo", ParkingCatalog.Config.valetFee + " ₺", Gold, () => { if (m.Valet(out string why)) Close(); else Say(why, false); }));
-            Row("ValetJob", T("Vale olarak çalış", "Work as a valet"), T("Atlas AVM girişindeki vale mesaisi", "The valet shift at the Atlas Mall entrance"), false, null, new Act("ValetJobGo", T("Haritada göster", "Show on map"), Blue, () => { PhonePanelController.Instance?.SetCustomWaypoint(OurWorld.World.ValetParkingJob.StandPosition, T("Vale", "Valet")); Close(); }));
+            Row("ValetJob", T("Vale olarak çalış", "Work as a valet"), T("Kuzey Plaza AVM girişindeki vale mesaisi", "The valet shift at the Kuzey Plaza Mall entrance"), false, null, new Act("ValetJobGo", T("Haritada göster", "Show on map"), Blue, () => { PhonePanelController.Instance?.SetCustomWaypoint(OurWorld.World.ValetParkingJob.StandPosition, T("Vale", "Valet")); Close(); }));
             foreach (ParkingLotDef def in ParkingCatalog.Config.lots.OrderBy(l => l.id == _lot ? 0 : 1))
             {
                 ParkingLotDef l = def; int free = m.World.Bays.Count(b => b.Lot == l && !b.Occupied && !ParkingManager.Forbidden(b)); ParkingPass pass = S.passes.Find(p => p.lot == l.id && p.untilHour > ParkingManager.Now);

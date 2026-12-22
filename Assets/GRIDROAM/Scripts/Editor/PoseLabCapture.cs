@@ -99,6 +99,7 @@ namespace OurWorld.EditorTools
             cam.backgroundColor = new Color(0.78f, 0.84f, 0.9f);
             cam.fieldOfView = 34f;
 
+            if (set == "grips") CheckGrips(cam, outDir);
             List<Shot> shots = BuildShots(set);
             foreach (Shot shot in shots)
             {
@@ -122,6 +123,57 @@ namespace OurWorld.EditorTools
                 UnityEngine.Object.DestroyImmediate(hum.gameObject);
                 if (prop != null) UnityEngine.Object.DestroyImmediate(prop);
             }
+        }
+
+        // Batch-only pose regression. Exercise the imported avatars, not just a synthetic two-link chain.
+        private static void CheckGrips(Camera camera, string directory)
+        {
+            const string folder = "Assets/GRIDROAM/Art/Mixamo/";
+            var paths = new List<string> { folder + "Remy.fbx" };
+            foreach (string dir in Directory.GetDirectories(folder + "NPC"))
+            {
+                string path = dir + "/" + Path.GetFileName(dir) + ".fbx";
+                if (File.Exists(path)) paths.Add(path);
+            }
+            int failed = 0;
+            foreach (string path in paths)
+            {
+                var skin = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+                var anim = skin.GetComponentInChildren<Animator>();
+                if (!anim || !anim.isHuman) throw new InvalidOperationException(path);
+                anim.Rebind();
+                Transform Bone(HumanBodyBones bone) => anim.GetBoneTransform(bone);
+                skin.transform.localScale *= 0.95f / Bone(HumanBodyBones.Hips).position.y;
+                var hum = ProceduralHumanoid.Build(null, null, null, null, null, null);
+                foreach (var mesh in hum.GetComponentsInChildren<Renderer>()) mesh.enabled = false;
+                var retarget = skin.AddComponent<MixamoPoseRetargeter>();
+                retarget.Initialize(hum, anim, skin.transform, false);
+                Vector3 Palm(HumanBodyBones wrist, HumanBodyBones knuckle) =>
+                    Vector3.Lerp(Bone(wrist).position, Bone(knuckle).position, 0.7f);
+                float worst = 0;
+                var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                box.transform.localScale = new Vector3(0.42f, 0.18f, 0.18f);
+                for (int i = 0; i < 90; i++)
+                {
+                    Vector3 center = new Vector3(0, 1.20f + 0.075f * Mathf.Sin(i * 0.12f), 0.32f);
+                    box.transform.position = center;
+                    Vector3 left = center - Vector3.right * 0.21f, right = center + Vector3.right * 0.21f;
+                    hum.SetDualHandAction(true, left, right, 1f, 1f);
+                    hum.TickPose(Dt);
+                    retarget.PreviewPose(Dt);
+                    if (i < 15) continue;
+                    float l = Vector3.Distance(left, Palm(HumanBodyBones.LeftHand, HumanBodyBones.LeftMiddleProximal));
+                    float r = Vector3.Distance(right, Palm(HumanBodyBones.RightHand, HumanBodyBones.RightMiddleProximal));
+                    worst = Mathf.Max(worst, Mathf.Max(l, r));
+                }
+                Debug.Log($"[GripTest] {path} max gap {worst:F6} m");
+                if (!(worst < 0.01f)) failed++;
+                RenderViews(camera, Path.Combine(directory, Path.GetFileNameWithoutExtension(path) + ".png"));
+                UnityEngine.Object.DestroyImmediate(box);
+                UnityEngine.Object.DestroyImmediate(skin);
+                UnityEngine.Object.DestroyImmediate(hum.gameObject);
+            }
+            if (failed != 0) throw new InvalidOperationException($"Palm contact failed on {failed} avatars");
         }
 
         private static GameObject BuildRideable(string set, ProceduralHumanoid hum, Shot shot)
@@ -172,6 +224,12 @@ namespace OurWorld.EditorTools
             List<Shot> s = new List<Shot>();
             switch (set)
             {
+                case "grips":
+                    foreach (float speed in new[] { 2.25f, 4.25f, 7f })
+                        for (int i = 0; i < 4; i++)
+                            s.Add(new Shot { Name = $"stride_{speed}_{i}", Seconds = 1f + i * 0.075f,
+                                Setup = h => h.SetLocomotion(speed, true, 0f, Vector3.forward) });
+                    break;
                 case "prayer":
                     int[] stages = { 5, 1, 2, 6, 3, 4, 7, 8 };
                     string[] names = { "1_tekbir", "2_kiyam", "3_ruku", "4_kavme", "5_secde", "6_celse", "7_tahiyyat", "8_selam" };

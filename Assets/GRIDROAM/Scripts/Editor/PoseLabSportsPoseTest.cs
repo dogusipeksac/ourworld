@@ -50,6 +50,8 @@ namespace OurWorld.EditorTools
         private static int _phaseIdx;
         private static float _kindStart;
         private static int _frame;
+        private static float _minHip, _maxHip, _maxReach;
+        private static bool _failed, _finished;
         private static Texture2D _sheet;
         private static readonly List<string> Log = new List<string>();
 
@@ -86,10 +88,19 @@ namespace OurWorld.EditorTools
             {
                 foreach (string p in ks.Split(',')) if (int.TryParse(p, out int k)) Kinds.Add((SportAnimKind)k);
             }
+            _worker = null;
             _frame = 0;
             _kindIdx = -1;
             Time.captureFramerate = 120;
-            EditorApplication.update += Drive;
+            _finished = _failed = false;
+            Log.Clear();
+            new GameObject("PoseLab Capture").AddComponent<CaptureDriver>();
+        }
+
+        [DefaultExecutionOrder(1000)]
+        private sealed class CaptureDriver : MonoBehaviour
+        {
+            private void LateUpdate() => Drive();
         }
 
         private static void BuildStage()
@@ -117,25 +128,94 @@ namespace OurWorld.EditorTools
             _cam = camGo.AddComponent<Camera>();
             _cam.clearFlags = CameraClearFlags.SolidColor;
             _cam.backgroundColor = new Color(0.78f, 0.84f, 0.9f);
-            _cam.fieldOfView = 40f;
+            _cam.fieldOfView = 45f;
 
             _hum = ProceduralHumanoid.Build(null, Mat(new Color(0.86f, 0.66f, 0.52f)), Mat(new Color(0.25f, 0.42f, 0.78f)),
                 Mat(new Color(0.2f, 0.2f, 0.24f)), Mat(new Color(0.75f, 0.2f, 0.15f)), Mat(new Color(0.12f, 0.08f, 0.05f)));
             _hum.name = "PoseLab Sports Citizen";
             MixamoNpcSkin.TryAttach(_hum, CharacterArchetype.CasualMale, Color.white, leatherCoat: false);
-            foreach (Animator a in _hum.GetComponentsInChildren<Animator>(true)) a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             foreach (SkinnedMeshRenderer smr in _hum.GetComponentsInChildren<SkinnedMeshRenderer>(true)) smr.updateWhenOffscreen = true;
+        }
+
+        // Optional Play Mode fixture. Let the real daily activity timers handle entry and release.
+        private static readonly CitizenWorkPose[] Jobs = {
+            CitizenWorkPose.Sweep, CitizenWorkPose.Hammer, CitizenWorkPose.Carry, CitizenWorkPose.Phone
+        };
+        private static TownPedestrian _worker;
+        private static float _maxGap;
+
+        private static void DriveJobs(string directory)
+        {
+            if (_worker == null)
+            {
+                _worker = new GameObject("PoseLab Worker").AddComponent<TownPedestrian>();
+                _hum.transform.SetParent(_worker.transform, true);
+                _worker.ConfigureSchedule(null, null, _hum);
+                // The world road index also exists in an empty fixture. Work must start on a sidewalk.
+                for (int i = 0; i < 100; i++)
+                {
+                    var point = new Vector3(i % 10, 0f, i / 10);
+                    if (NpcSmartNavigation.IsOnVehicleRoadway(point, out _, out _, 0.8f)) continue;
+                    _worker.transform.position = point;
+                    break;
+                }
+            }
+            if (_kindIdx < 0 || Time.time - _kindStart > 1.7f)
+            {
+                if (_kindIdx >= 0)
+                {
+                    var current = Jobs[_kindIdx];
+                    var old = _worker.transform.Find("Work_" + current);
+                    if (!old || old.gameObject.activeSelf || _phaseIdx != Phases.Length)
+                        throw new InvalidOperationException("Missing or unreleased prop for " + current);
+                    Log.Add($"[JobTest] {current} max gap {_maxGap:F4} m");
+                    if (!(_maxGap < 0.025f)) _failed = true;
+                    _sheet.Apply();
+                    File.WriteAllBytes(Path.Combine(directory, current + ".png"), _sheet.EncodeToPNG());
+                    UnityEngine.Object.Destroy(_sheet);
+                }
+                if (++_kindIdx >= Jobs.Length) { Finish(_failed ? 1 : 0); return; }
+                _phaseIdx = 0;
+                _maxGap = 0f;
+                _kindStart = Time.time;
+                _sheet = new Texture2D(W * Phases.Length, H * 2, TextureFormat.RGB24, false);
+                if (!_worker.BeginWorkActivity(_worker.transform.position + Vector3.forward * 2f, 1.5f, Jobs[_kindIdx], null))
+                    throw new InvalidOperationException("Could not begin " + Jobs[_kindIdx]);
+                return;
+            }
+
+            float phase = (Time.time - _kindStart) / 1.5f;
+            if (phase < 0.12f || phase >= 0.95f) return;
+            var job = Jobs[_kindIdx];
+            Transform prop = _worker.transform.Find("Work_" + job);
+            if (!prop || !prop.gameObject.activeInHierarchy) throw new InvalidOperationException("Missing " + job);
+            var anim = _hum.GetComponentInChildren<Animator>();
+            Vector3 Palm(HumanBodyBones hand, HumanBodyBones finger) =>
+                Vector3.Lerp(anim.GetBoneTransform(hand).position, anim.GetBoneTransform(finger).position, 0.7f);
+            var right = Palm(HumanBodyBones.RightHand, HumanBodyBones.RightMiddleProximal);
+            Vector3 target = job == CitizenWorkPose.Sweep ? Vector3.up * 1.07f :
+                job == CitizenWorkPose.Carry ? Vector3.right * 0.18f : Vector3.zero;
+            _maxGap = Mathf.Max(_maxGap, Vector3.Distance(right, prop.TransformPoint(target)));
+            if (job == CitizenWorkPose.Carry || job == CitizenWorkPose.Sweep)
+            {
+                var left = Palm(HumanBodyBones.LeftHand, HumanBodyBones.LeftMiddleProximal);
+                target = job == CitizenWorkPose.Sweep ? Vector3.up * 1.33f : Vector3.left * 0.18f;
+                _maxGap = Mathf.Max(_maxGap, Vector3.Distance(left, prop.TransformPoint(target)));
+            }
+            if (_phaseIdx < Phases.Length && phase >= Phases[_phaseIdx]) Shot(_phaseIdx++);
         }
 
         private static void Drive()
         {
             try
             {
+                if (_finished) return;
                 _frame++;
                 if (_frame == 1) { BuildStage(); return; }
                 if (_frame < 50) return; // settle idle
                 string outDir = SessionState.GetString(OutKey, ".");
 
+                if (SessionState.GetString(KindsKey, "") == "jobs") { DriveJobs(outDir); return; }
                 if (_kindIdx < 0 || _phaseIdx >= Phases.Length)
                 {
                     if (_kindIdx >= 0 && _sheet != null)
@@ -148,8 +228,10 @@ namespace OurWorld.EditorTools
                     // let it recover between kinds
                     if (_kindIdx >= 0 && Time.time - _kindStart < Duration + 0.6f) return;
                     _kindIdx++;
-                    if (_kindIdx >= Kinds.Count) { Finish(0); return; }
+                    if (_kindIdx >= Kinds.Count) { Finish(_failed ? 1 : 0); return; }
                     _phaseIdx = 0;
+                    _minHip = float.PositiveInfinity;
+                    _maxHip = _maxReach = float.NegativeInfinity;
                     _hum.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                     Duration = GameDuration(Kinds[_kindIdx]);
                     _hum.PlaySportAnim(Kinds[_kindIdx], Duration, 1f);
@@ -161,10 +243,30 @@ namespace OurWorld.EditorTools
                 float sn = (Time.time - _kindStart) / Duration;
                 if (sn >= Phases[_phaseIdx])
                 {
-                    Shot(_phaseIdx);
+
                     Animator a = _hum.GetComponentInChildren<Animator>();
                     Transform hips = a != null && a.isHuman ? a.GetBoneTransform(HumanBodyBones.Hips) : null;
-                    Log.Add($"{Kinds[_kindIdx]} sn={sn:F2} procLegs={_hum.NeedsLowerBodyProceduralRetarget(false)} hips={(hips != null ? hips.position.ToString("F2") : "-")}");
+                    var bridge = _hum.GetComponentInChildren<MixamoPoseRetargeter>(true);
+                    if (!hips || !bridge || !bridge.isActiveAndEnabled || !bridge.MixamoRightHand)
+                        throw new InvalidOperationException($"Missing visible skeleton or retargeter for {Kinds[_kindIdx]}");
+                    float height = hips.position.y;
+                    float reach = bridge.MixamoRightHand.position.y - height;
+                    _minHip = Mathf.Min(_minHip, height);
+                    _maxHip = Mathf.Max(_maxHip, height);
+                    _maxReach = Mathf.Max(_maxReach, reach);
+                    Log.Add($"{Kinds[_kindIdx]} sn={sn:F2} proc={_hum.HipsPivot.position.y:F3} hips={height:F3} reach={reach:F3} blend={bridge.PreviewBlend:F2} arm={_hum.RightElbowPivot.position}");
+                    if (Kinds[_kindIdx] == SportAnimKind.BasketballJumpShot && _phaseIdx == Phases.Length - 1 &&
+                        (_maxHip - _minHip < 0.10f || _maxReach < 0.50f))
+                    {
+                        _failed = true;
+                        Log.Add("FAIL: jump shot did not raise hips and shooting hand");
+                    }
+                    Shot(_phaseIdx);
+                    if (Mathf.Abs(hips.position.y - height) > 0.005f)
+                    {
+                        _failed = true;
+                        Log.Add($"FAIL: render overwrote hips, after={hips.position.y:F3}");
+                    }
                     _phaseIdx++;
                 }
             }
@@ -202,10 +304,11 @@ namespace OurWorld.EditorTools
 
         private static void Finish(int code)
         {
-            EditorApplication.update -= Drive;
+            if (_finished) return;
+            _finished = true;
             Time.captureFramerate = 0;
             Debug.Log("[PoseLabSports] RESULT\n" + string.Join("\n", Log));
-            EditorApplication.Exit(code);
+            EditorApplication.delayCall += () => EditorApplication.Exit(code);
         }
 
         private static string Arg(string name)

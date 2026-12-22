@@ -143,6 +143,7 @@ namespace OurWorld.Player
         private float _bailOutTimer;
         private float _standingControllerHeight = 1.80f;
         private float _standingControllerCenterY = 0.90f;
+        private float _controllerRise;
         private readonly System.Collections.Generic.List<Material> _ownedAccessoryMats = new System.Collections.Generic.List<Material>(4);
         private readonly System.Collections.Generic.Dictionary<Renderer, UnityEngine.Rendering.ShadowCastingMode> _fpSavedShadows
             = new System.Collections.Generic.Dictionary<Renderer, UnityEngine.Rendering.ShadowCastingMode>(24);
@@ -248,7 +249,11 @@ namespace OurWorld.Player
             if (_controller != null)
             {
                 _standingControllerHeight = _controller.height;
-                _standingControllerCenterY = _controller.center.y;
+                // The capsule rests skinWidth (8 cm) above the ground; without this the whole body hovered by that much.
+                Vector3 seat = _controller.center;
+                if (Mathf.Abs(seat.y - _controller.height * 0.5f) < 0.01f) { seat.y += _controller.skinWidth; _controller.center = seat; }
+                _controllerRise = seat.y - _controller.height * 0.5f;
+                _standingControllerCenterY = seat.y;
             }
             _cameraRig = FindAnyObjectByType<ThirdPersonCameraRig>();
             if (InputHub.Instance != null)
@@ -379,7 +384,7 @@ namespace OurWorld.Player
             {
                 _controller.height = _isCrouching ? Mathf.Min(1.22f, _standingControllerHeight * 0.68f) : _standingControllerHeight;
                 Vector3 c = _controller.center;
-                c.y = _isCrouching ? _controller.height * 0.5f : _standingControllerCenterY;
+                c.y = _isCrouching ? _controller.height * 0.5f + _controllerRise : _standingControllerCenterY;
                 _controller.center = c;
             }
             GameFeelAudio.PlayUiClick();
@@ -752,7 +757,7 @@ namespace OurWorld.Player
             else
             {
                 // Stationary punch: trigger full-body Mixamo combat stance & controlled forward weight transfer.
-                TryTriggerMixamoAnimator(PunchTrigHash);
+                if (step != 2) TryTriggerMixamoAnimator(PunchTrigHash);      // the kick is played by the procedural body
                 _combatLungeVelocity = transform.forward * (step == 2 ? 2.4f : (step == 1 ? 1.8f : 1.3f));
             }
 
@@ -1766,6 +1771,21 @@ namespace OurWorld.Player
             }
         }
 
+        private float _gaitRate = 1f;
+
+        /// <summary>Stride and cadence that match the real ground speed; everything but plain locomotion plays at normal rate.</summary>
+        private void DriveGait(float speedMs, bool grounded, bool crouching, float dt)
+        {
+            float leg = characterAnimator.isHuman ? characterAnimator.humanScale * characterAnimator.transform.lossyScale.y : 1f;
+            GaitMatch.Solve(speedMs, GaitMatch.WalkNative * leg, GaitMatch.RunNative * leg, StreetRules.DenizSpeed(2.25f), StreetRules.DenizSpeed(4.25f), out float gait, out float rate);
+            if (crouching) rate = GaitMatch.Crouch(speedMs, GaitMatch.CrouchNative);
+            MixamoActionClipPlayer clips = humanoid != null ? humanoid.ActionClips : null;
+            if (!grounded || (clips != null && clips.IsPlaying)) rate = 1f;
+            characterAnimator.SetFloat(SpeedHash, gait, 0.08f, dt);
+            _gaitRate = Mathf.MoveTowards(_gaitRate, rate, 5f * dt);
+            characterAnimator.speed = _gaitRate;
+        }
+
         /// <summary>
         /// Drives the visible Mixamo character's walk/jog/sprint legs and camera stride bob while an external
         /// gameplay controller (such as the 4v4 Tactical Arena) owns planar movement in seated mode.
@@ -1774,11 +1794,10 @@ namespace OurWorld.Player
         {
             if (characterAnimator != null)
             {
-                characterAnimator.SetFloat(SpeedHash, StreetRules.DenizSpeed(speedMs), 0.08f, Time.deltaTime);
+                DriveGait(speedMs, grounded, false, Time.deltaTime);
                 characterAnimator.SetBool(GroundedHash, grounded);
                 TrySetMixamoAnimatorBool(CrouchingHash, false);
                 TrySetMixamoAnimatorBool(SwimmingHash, false);
-                characterAnimator.speed = speedMs > 4.6f ? Mathf.Min(1.36f, speedMs / 4.6f) : 1f;
             }
 
             if (_cameraRig != null)
@@ -2306,7 +2325,7 @@ namespace OurWorld.Player
 
             if (characterAnimator != null)
             {
-                characterAnimator.SetFloat(SpeedHash, StreetRules.DenizSpeed(actualSpeed), 0.08f, dt);
+                DriveGait(actualSpeed, _controller.isGrounded && !_isSwimming, _isCrouching, dt);
                 characterAnimator.SetBool(GroundedHash, _controller.isGrounded);
                 TrySetMixamoAnimatorBool(CrouchingHash, _isCrouching);
                 TrySetMixamoAnimatorBool(SwimmingHash, _isSwimming);

@@ -136,7 +136,7 @@ namespace OurWorld.World
                         rewardMultiplier: 1.82f, xpMultiplier: 1.65f);
                 default:
                     return new TennisDifficultyProfile(
-                        4, "Bora (Şampiyon)", "Bora (Grand Champion)", "Şampiyonlar Ligi", "Champions League",
+                        4, "Bora (Şampiyon)", "Bora (Grand Champion)", "Şampiyonlar Kupası", "Champions Cup",
                         TennisOpponentStyle.Baseliner,
                         moveSpeed: 5.20f, reactionTime: 0.13f, firstServeInRate: 0.76f, secondServeInRate: 0.95f,
                         servePaceScale: 1.26f, unforcedErrorRate: 0.05f, netRushChance: 0.35f,

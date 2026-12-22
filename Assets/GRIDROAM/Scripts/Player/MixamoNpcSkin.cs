@@ -243,10 +243,13 @@ namespace OurWorld.Player
             }
         }
 
+        private float _idleTempo = 1f;
+
         private void Start()
         {
             _spawnTime = Time.time;
             _started = HumanoidContact.PrimeNpc(_anim, Random.value);
+            _idleTempo = Random.Range(0.86f, 1.12f);
             if (!_started)
             {
                 if (_retargeter) _retargeter.enabled = false;
@@ -318,8 +321,11 @@ namespace OurWorld.Player
                     if (moved.Add(rootUnderLArm))
                     {
                         Vector3 procPalm = procLArm.TransformPoint(new Vector3(0f, -0.29f, 0f));
-                        rootUnderLArm.position += mixLHand.position - procPalm;
+                        Vector3 palm = _retargeter != null && _retargeter.MixamoLeftHand != null
+                            ? _retargeter.PalmPosition(true) : mixLHand.position;
+                        rootUnderLArm.position += palm - procPalm;
                         rootUnderLArm.SetParent(mixLHand, true);
+                        _hum.Grip?.HoldSticky(true, HandHold.Fingers(0.018f));
                     }
                     r.enabled = true;
                     continue;
@@ -332,8 +338,11 @@ namespace OurWorld.Player
                     if (moved.Add(rootUnderRArm))
                     {
                         Vector3 procPalm = procRArm.TransformPoint(new Vector3(0f, -0.29f, 0f));
-                        rootUnderRArm.position += mixRHand.position - procPalm;
+                        Vector3 palm = _retargeter != null && _retargeter.MixamoRightHand != null
+                            ? _retargeter.PalmPosition(false) : mixRHand.position;
+                        rootUnderRArm.position += palm - procPalm;
                         rootUnderRArm.SetParent(mixRHand, true);
+                        _hum.Grip?.HoldSticky(false, HandHold.Fingers(0.018f));
                     }
                     r.enabled = true;
                     continue;
@@ -472,8 +481,18 @@ namespace OurWorld.Player
             float scale = Mathf.Max(0.25f, transform.lossyScale.y);
             float speed = retargetingLegs ? 0f : (_hum.BridgeSpeed / scale);
             _smoothedSpeed = Mathf.MoveTowards(_smoothedSpeed, speed, Time.deltaTime * 6f);
-            _anim.SetFloat(SpeedId, _smoothedSpeed);
-            _anim.speed = _smoothedSpeed > 3.8f ? Mathf.Min(1.6f, _smoothedSpeed / 3.8f) : 1f;
+            if (_smoothedSpeed > 0.02f)
+            {
+                float leg = _anim.humanScale * _anim.transform.lossyScale.y / scale;
+                GaitMatch.Solve(_smoothedSpeed, GaitMatch.WalkNative * leg, GaitMatch.RunNative * leg, 1.35f, 3.8f, out float gait, out float rate);
+                _anim.SetFloat(SpeedId, gait);
+                _anim.speed = rate;
+            }
+            else
+            {
+                _anim.SetFloat(SpeedId, 0f);
+                _anim.speed = _idleTempo;      // two people standing together never breathe in step
+            }
 
             _anim.SetBool(TalkingId, !retargetingUpper && _hum.BridgeTalking && _smoothedSpeed < 0.35f);
             _anim.SetBool(StartledId, !retargetingUpper && _hum.BridgeStartled);

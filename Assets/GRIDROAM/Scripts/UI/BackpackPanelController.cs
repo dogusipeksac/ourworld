@@ -434,8 +434,8 @@ namespace OurWorld.UI
                 if (empty && _emptyStateText != null)
                 {
                     _emptyStateText.text = en
-                        ? "Your backpack is empty!\n\nVisit Selman Bakkal or 5M Atlas Market to buy a Fruit Bag, simit, toast, or cold drinks to carry with you."
-                        : "Çantan şu an boş!\n\nSelman Bakkal'dan veya 5M Atlas Market'ten Meyve Çantası, simit, tost ve soğuk içecek alıp çantanda taşıyabilirsin.";
+                        ? "Your backpack is empty!\n\nVisit Selman Bakkal or Kuzey Market to buy a Fruit Bag, simit, toast, or cold drinks to carry with you."
+                        : "Çantan şu an boş!\n\nSelman Bakkal'dan veya Kuzey Market'ten Meyve Çantası, simit, tost ve soğuk içecek alıp çantanda taşıyabilirsin.";
                 }
             }
             if (empty) return;
