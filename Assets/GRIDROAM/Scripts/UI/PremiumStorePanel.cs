@@ -175,6 +175,11 @@ namespace OurWorld.UI
             _statusText.color = color;
         }
 
+        // What each pack holds, one item per line. The full store texts stay in the catalogue.
+        private static readonly string[] ShortTr = { "Bütün silahlara 4 kaplama\nAltın, Neon, Karbon, Kırmızı", "3 ayna parlak araba boyası\nNeon alt aydınlatma\nGölette Altın Yat, %15 hızlı", "Altın taç, tasma ve papyon\nBahçede kraliyet kulübesi\nParlayan oyun topu" };
+        private static readonly string[] ShortEn = { "4 finishes for every weapon\nGold, Neon, Carbon, Crimson", "3 mirror gloss car paints\nNeon underglow\nGolden Yacht on the lake, 15% faster", "Gold crown, collar and bow tie\nRoyal pet house at home\nGlowing fetch ball" };
+        private static readonly string[] PackPhotos = { null, "gallery", null };
+
         private void BuildUi()
         {
             OurWorldUiKit.EnsureInitialized();
@@ -248,19 +253,20 @@ namespace OurWorld.UI
                 OurWorldUiKit.AddHairlineBorder(pCard.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(spec.AccentColor.r, spec.AccentColor.g, spec.AccentColor.b, 0.60f));
                 OurWorldUiKit.AddSoftTopGlow(pCard.transform, spec.AccentColor, 110f, 0.18f);
 
-                // Illustrated Top Icon Badge
-                OurWorldItemIcons.AttachTopIcon(pCard.transform, OurWorldItemIcons.Get(icons[i]), new Vector2(124f, 124f), 26f);
+                Color cardBg = pCard.GetComponent<Image>().color; cardBg.a = 1f; pCard.GetComponent<Image>().color = cardBg;
+                UiArt.Stage3D(pCard.transform, PackPhotos[i], icons[i], spec.AccentColor, cardBg, 196f);
+                if (PackPhotos[i] != null) UiArt.IconAt(pCard.transform, icons[i], 104f, new Vector2(0f, 1f), new Vector2(14f, -100f));
 
                 _cardTitleTexts[i] = OurWorldUiKit.CreateText("PackTitle", pCard.transform, "", 24, FontStyle.Bold, spec.AccentColor, TextAnchor.UpperCenter);
                 RectTransform ptRt = _cardTitleTexts[i].rectTransform;
                 ptRt.anchorMin = new Vector2(0f, 1f); ptRt.anchorMax = new Vector2(1f, 1f); ptRt.pivot = new Vector2(0.5f, 1f);
-                ptRt.anchoredPosition = new Vector2(0f, -166f); ptRt.sizeDelta = new Vector2(-30f, 62f);
+                ptRt.anchoredPosition = new Vector2(0f, -212f); ptRt.sizeDelta = new Vector2(-30f, 40f);
 
                 _cardDescTexts[i] = OurWorldUiKit.CreateText("PackDesc", pCard.transform, "", 18, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.UpperCenter);
                 RectTransform pdRt = _cardDescTexts[i].rectTransform;
                 pdRt.anchorMin = new Vector2(0f, 0f); pdRt.anchorMax = new Vector2(1f, 1f);
-                pdRt.offsetMin = new Vector2(22f, 168f); pdRt.offsetMax = new Vector2(-22f, -234f);
-                _cardDescTexts[i].lineSpacing = 1.24f;
+                pdRt.offsetMin = new Vector2(22f, 168f); pdRt.offsetMax = new Vector2(-22f, -254f);
+                _cardDescTexts[i].lineSpacing = 1.1f; _cardDescTexts[i].resizeTextForBestFit = true; _cardDescTexts[i].resizeTextMinSize = 13; _cardDescTexts[i].resizeTextMaxSize = 21;
 
                 // Style / Equip Button (visible once owned)
                 _styleBtns[i] = OurWorldUiKit.CreatePillButton($"BtnStyle_{i}", pCard.transform, "", 18,
@@ -430,10 +436,10 @@ namespace OurWorld.UI
             bool busy = iap != null && iap.IsBusy;
             bool storeReady = iap != null && iap.IsInitialized;
 
-            _titleText.text = L("★ VIP KOZMETİK & LÜKS MAĞAZA", "★ VIP COSMETIC & LUXURY STORE");
+            _titleText.text = L("VIP Mağaza", "VIP Store");
             _subtitleText.text = L(
-                "Tek seferlik kalıcı paketler · Oynanış dengesini bozmaz · Bulut kaydı ve Restore ile tüm cihazlarda korunur",
-                "Permanent one-time non-consumable packs · Pure cosmetic & luxury · Restorable across all devices");
+                "Bir kez al, hep senin",
+                "Buy once, keep forever");
             _restoreBtnLabel.text = L("Satın Alımları Geri Yükle", "Restore Purchases");
             _restoreBtn.interactable = !busy;
 
@@ -454,7 +460,7 @@ namespace OurWorld.UI
                     : (IsEn ? spec.FallbackPriceEn : spec.FallbackPriceTr);
 
                 _cardTitleTexts[i].text = IsEn ? spec.TitleEn : spec.TitleTr;
-                _cardDescTexts[i].text = IsEn ? spec.DescEn : spec.DescTr;
+                _cardDescTexts[i].text = IsEn ? ShortEn[i] : ShortTr[i];
 
                 if (owned)
                 {

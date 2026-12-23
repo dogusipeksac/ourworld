@@ -24,7 +24,7 @@ namespace OurWorld.UI
         {
             if (mapBar != null)
             {
-                OurWorldUiKit.CreatePillButton("Btn_Goals", mapBar, "★ Hedefler", 18,
+                OurWorldUiKit.CreatePillButton("Btn_Goals", mapBar, "Hedefler", 20,
                     OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _goalsBtnLabel, () =>
                     {
                         GameFeelAudio.PlayUiClick();
@@ -38,9 +38,9 @@ namespace OurWorld.UI
             Image bg = _goalsSheet.GetComponent<Image>();
             bg.sprite = OurWorldUiKit.CardSprite;
             bg.type = Image.Type.Sliced;
-            bg.color = OurWorldUiKit.CardBg;
+            Color solid = OurWorldUiKit.CardBg; solid.a = 1f; bg.color = solid;
 
-            _goalsTitle = OurWorldUiKit.CreateText("Title", _goalsSheet.transform, "", 26, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleLeft);
+            _goalsTitle = OurWorldUiKit.CreateText("Title", _goalsSheet.transform, "", 30, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleLeft);
             Place(_goalsTitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -64f), new Vector2(-180f, -12f));
             _goalsNetWorth = OurWorldUiKit.CreateText("NetWorth", _goalsSheet.transform, "", 17, FontStyle.Bold, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
             Place(_goalsNetWorth.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -100f), new Vector2(-24f, -66f));
@@ -96,8 +96,8 @@ namespace OurWorld.UI
         private void RefreshGoalsTexts()
         {
             bool en = LocalizationService.IsEnglish;
-            if (_goalsBtnLabel != null) _goalsBtnLabel.text = en ? "★ Goals" : "★ Hedefler";
-            if (_goalsTitle != null) _goalsTitle.text = en ? "BIG GOALS" : "BÜYÜK HEDEFLER";
+            if (_goalsBtnLabel != null) _goalsBtnLabel.text = en ? "Goals" : "Hedefler";
+            if (_goalsTitle != null) _goalsTitle.text = en ? "Big Goals" : "Büyük Hedefler";
             if (_goalsSheet != null && _goalsSheet.activeSelf) RebuildGoalsList();
         }
 
@@ -114,43 +114,45 @@ namespace OurWorld.UI
                     ? $"Net worth: {nw:N0} ₺   ·   Goals {ProgressionGoals.ClaimedCount()}/{ProgressionGoals.Goals.Count}   ·   Business income {hourly} ₺/h"
                     : $"Toplam servet: {nw:N0} ₺   ·   Hedef {ProgressionGoals.ClaimedCount()}/{ProgressionGoals.Goals.Count}   ·   İşletme geliri {hourly} ₺/saat";
 
-            SectionHeader(en ? "GOALS LADDER" : "HEDEF MERDİVENİ");
+            SectionHeader(en ? "GOALS" : "HEDEFLER");
             ProgressionGoals.GoalDef next = ProgressionGoals.NextGoal();
             foreach (ProgressionGoals.GoalDef g in ProgressionGoals.Goals)
             {
                 bool done = ProgressionGoals.IsClaimed(g);
                 bool isNext = g == next;
                 float p = done ? 1f : ProgressionGoals.Progress01(g);
-                GameObject row = Row("Goal_" + g.Id, 66f, isNext ? new Color(0.20f, 0.17f, 0.08f, 1f) : OurWorldUiKit.SurfaceBg);
+                GameObject row = Row("Goal_" + g.Id, 88f, isNext ? new Color(0.20f, 0.17f, 0.08f, 1f) : OurWorldUiKit.SurfaceBg);
 
-                Text name = OurWorldUiKit.CreateText("Name", row.transform, (done ? "✓ " : (isNext ? "★ " : "")) + g.Name, 18, FontStyle.Bold,
+                RowIcon(row.transform, done ? OurWorldIconId.UiCheck : GoalIcon(g.Name), done ? OurWorldUiKit.AccentGreen : isNext ? OurWorldUiKit.AccentGold : OurWorldUiKit.AccentSky, 72f);
+                Text name = OurWorldUiKit.CreateText("Name", row.transform, UiArt.Clean(g.Name), 21, FontStyle.Bold,
                     done ? OurWorldUiKit.AccentTeal : (isNext ? OurWorldUiKit.AccentGold : OurWorldUiKit.TextPrimary), TextAnchor.MiddleLeft);
-                Place(name.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(16f, 0f), new Vector2(-170f, -4f));
+                Place(name.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(96f, 0f), new Vector2(-170f, -8f));
 
                 int cur = Mathf.Min(g.Current(), g.Target);
                 string val = done ? (en ? "Completed" : "Tamamlandı") : $"{ProgressionGoals.FormatValue(g, cur)} / {ProgressionGoals.FormatValue(g, g.Target)}";
-                Text info = OurWorldUiKit.CreateText("Info", row.transform, val, 14, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleRight);
+                Text info = OurWorldUiKit.CreateText("Info", row.transform, val, 17, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleRight);
                 Place(info.rectTransform, new Vector2(0.55f, 0f), new Vector2(1f, 0.5f), new Vector2(0f, 4f), new Vector2(-170f, 0f));
 
-                Bar(row.transform, p, done ? OurWorldUiKit.AccentTeal : OurWorldUiKit.AccentGold, new Vector2(0f, 0f), new Vector2(0.55f, 0.5f), new Vector2(16f, 14f), new Vector2(-8f, -10f));
+                Bar(row.transform, p, done ? OurWorldUiKit.AccentTeal : OurWorldUiKit.AccentGold, new Vector2(0f, 0f), new Vector2(0.55f, 0.5f), new Vector2(96f, 18f), new Vector2(-8f, -12f));
 
                 string rw = g.Reward > 0 ? $"+{g.Reward:N0} ₺" : (en ? "Trophy" : "Kupa");
-                Text reward = OurWorldUiKit.CreateText("Reward", row.transform, rw, 18, FontStyle.Bold, done ? OurWorldUiKit.TextSecondary : OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter);
+                Text reward = OurWorldUiKit.CreateText("Reward", row.transform, rw, 22, FontStyle.Bold, done ? OurWorldUiKit.TextSecondary : OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter);
                 Place(reward.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-160f, 0f), new Vector2(-12f, 0f));
             }
 
-            SectionHeader(en ? "NEIGHBORHOOD INVESTMENTS (permanent)" : "MAHALLE YATIRIMLARI (kalıcı)");
+            SectionHeader(en ? "INVESTMENTS" : "YATIRIMLAR");
             int money = SaveManager.Instance != null && SaveManager.Instance.Data != null ? SaveManager.Instance.Data.money : 0;
             foreach (ProgressionGoals.InvestmentDef inv in ProgressionGoals.Investments)
             {
                 ProgressionGoals.InvestmentDef def = inv;
                 bool owned = ProgressionGoals.OwnsInvestment(def.Id);
-                GameObject row = Row("Inv_" + def.Id, 74f, OurWorldUiKit.SurfaceBg);
-                Text name = OurWorldUiKit.CreateText("Name", row.transform, (owned ? "✓ " : "") + (en ? def.NameEn : def.NameTr), 19, FontStyle.Bold,
+                GameObject row = Row("Inv_" + def.Id, 96f, OurWorldUiKit.SurfaceBg);
+                RowIcon(row.transform, GoalIcon(def.NameTr), owned ? OurWorldUiKit.AccentGreen : OurWorldUiKit.AccentGold, 80f);
+                Text name = OurWorldUiKit.CreateText("Name", row.transform, UiArt.Clean(en ? def.NameEn : def.NameTr), 22, FontStyle.Bold,
                     owned ? OurWorldUiKit.AccentTeal : OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
-                Place(name.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(16f, 0f), new Vector2(-190f, -6f));
-                Text desc = OurWorldUiKit.CreateText("Desc", row.transform, en ? def.DescEn : def.DescTr, 15, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
-                Place(desc.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(16f, 6f), new Vector2(-190f, 0f));
+                Place(name.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(104f, 0f), new Vector2(-190f, -10f));
+                Text desc = OurWorldUiKit.CreateText("Desc", row.transform, en ? def.DescEn : def.DescTr, 17, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
+                Place(desc.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(104f, 10f), new Vector2(-190f, 0f));
 
                 if (owned)
                 {
@@ -169,9 +171,20 @@ namespace OurWorld.UI
                             PlayerModeController.Instance?.RaiseStatusMessage(msg);
                             RebuildGoalsList();
                         });
-                    Place((RectTransform)buy.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-176f, -22f), new Vector2(-14f, 22f));
+                    Place((RectTransform)buy.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-176f, -30f), new Vector2(-14f, 30f));
                 }
             }
+        }
+
+        private static OurWorldIconId GoalIcon(string name)
+        {
+            string n = (name ?? "").ToLowerInvariant();
+            if (n.Contains("servet") || n.Contains("wealth") || n.Contains("₺")) return OurWorldIconId.UiCoins;
+            if (n.Contains("araba") || n.Contains("car") || n.Contains("galeri")) return OurWorldIconId.CarSedan;
+            if (n.Contains("mülk") || n.Contains("propert") || n.Contains("ev")) return OurWorldIconId.RealEstateVilla;
+            if (n.Contains("işletme") || n.Contains("business")) return OurWorldIconId.BusinessShop;
+            OurWorldIconId r = OurWorldItemIcons.ResolveIconIdForText(name);
+            return r != OurWorldIconId.GenericBag ? r : OurWorldIconId.TrophyStar;
         }
 
         private void SectionHeader(string label)

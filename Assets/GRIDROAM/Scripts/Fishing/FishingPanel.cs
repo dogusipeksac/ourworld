@@ -103,6 +103,7 @@ namespace OurWorld.Fishing
                 var r = (RectTransform)b.transform;
                 r.anchorMin = new Vector2(i / 5f, 1); r.anchorMax = new Vector2((i + 1) / 5f, 1);
                 r.offsetMin = new Vector2(i == 0 ? 30 : 6, -166); r.offsetMax = new Vector2(i == 4 ? -30 : -6, -114);
+                UiArt.AddTabIcon(b, l, new[] { OurWorldIconId.TackleRod, OurWorldIconId.TackleWorm, OurWorldIconId.GenericBag, OurWorldIconId.ShopBook, OurWorldIconId.TrophyStar }[i]);
                 _tabs.Add(b); _tabLabels.Add(l);
             }
 
@@ -203,23 +204,62 @@ namespace OurWorld.Fishing
 
         private static readonly Color Blue = new Color(.16f, .3f, .42f);
 
+        /// <summary>Picture of a species, by its catalogue id.</summary>
+        public static OurWorldIconId SpeciesIcon(string id)
+        {
+            switch (id)
+            {
+                case "common_carp": case "red_mullet": case "dentex": case "grouper": return OurWorldIconId.FishRed;
+                case "sea_bream": case "crucian_carp": return OurWorldIconId.FishGold;
+                case "catfish": return OurWorldIconId.FishCatfish;
+                case "trout": case "perch": return OurWorldIconId.FishTrout;
+                case "pike": case "tench": case "bass": case "grass_carp": return OurWorldIconId.FishGreen;
+                case "bluefish": case "tuna": return OurWorldIconId.FishBlue;
+                case "bonito": case "mackerel": return OurWorldIconId.FishBonito;
+                default: return OurWorldIconId.FishSilver;
+            }
+        }
+
+        private static OurWorldIconId IconFor(string row)
+        {
+            string id = row.Substring(row.IndexOf('_') + 1);
+            if (row == "Respool") return OurWorldIconId.TackleLine;
+            if (row.StartsWith("Species_")) return SpeciesIcon(id);
+            if (row.StartsWith("Fish_")) { int uid; CaughtFish f = int.TryParse(id, out uid) ? FishingProgress.Find(uid) : null; return f != null ? SpeciesIcon(f.species) : OurWorldIconId.UiFish; }
+            if (row.StartsWith("Task_")) return OurWorldIconId.UiCalendar;
+            if (row.StartsWith("Ach_")) return OurWorldIconId.TrophyStar;
+            if (row.StartsWith("Sell")) return OurWorldIconId.UiCoins;
+            BaitDef bait = FishingCatalog.Config.baits.FirstOrDefault(b => b.id == id);
+            if (bait != null)
+                return bait.IsLure ? OurWorldIconId.TackleLure : id == "bread" ? OurWorldIconId.FoodBread : id == "corn" ? OurWorldIconId.CropCorn : id == "shrimp" ? OurWorldIconId.FishLobster
+                    : id == "small_fish" ? OurWorldIconId.FishSilver : id == "boilies" || id == "mussel" ? OurWorldIconId.FarmJar : OurWorldIconId.TackleWorm;
+            GearDef gear = FishingCatalog.Config.gear.FirstOrDefault(g => g.id == id);
+            switch (gear != null ? gear.slot : "")
+            {
+                case "rod": return OurWorldIconId.TackleRod;
+                case "reel": return OurWorldIconId.TackleReel;
+                case "line": return OurWorldIconId.TackleLine;
+                case "hook": case "swivel": return OurWorldIconId.TackleHook;
+                case "float": case "sinker": return OurWorldIconId.TackleFloat;
+                case "net": return OurWorldIconId.TackleNet;
+                case "chair": return OurWorldIconId.DecorSofa;
+                case "baitbox": return OurWorldIconId.FarmJar;
+                case "bag": return OurWorldIconId.GenericBag;
+                default: return OurWorldIconId.UiFish;
+            }
+        }
+
         /// <summary>Row with a title, a detail line and up to three actions on the right.</summary>
         private void Row(string name, string title, string detail, bool active, Color? swatch, params Act[] acts)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             go.transform.SetParent(_content, false);
             OurWorldUiKit.ApplyRounded(go.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, active ? OurWorldUiKit.SurfaceActive : OurWorldUiKit.SurfaceBg).raycastTarget = false;
-            go.GetComponent<LayoutElement>().preferredHeight = 84;
+            go.GetComponent<LayoutElement>().preferredHeight = 96;
             float left = 20;
-            if (swatch.HasValue)
-            {
-                var dot = new GameObject("Dot", typeof(RectTransform), typeof(Image));
-                var dr = (RectTransform)dot.transform;
-                dr.SetParent(go.transform, false);
-                dr.anchorMin = dr.anchorMax = dr.pivot = new Vector2(0, .5f); dr.anchoredPosition = new Vector2(20, 0); dr.sizeDelta = new Vector2(22, 22);
-                OurWorldUiKit.ApplyRounded(dot.GetComponent<Image>(), OurWorldUiKit.CircleSprite, swatch.Value).raycastTarget = false;
-                left = 58;
-            }
+            Color tint = swatch ?? (active ? OurWorldUiKit.AccentTeal : OurWorldUiKit.AccentSky);
+            PhonePanelController.RowIcon(go.transform, IconFor(name), tint, 80);
+            left = 102;
             float right = 18;
             for (int i = acts.Length - 1; i >= 0; i--)
             {
@@ -232,9 +272,9 @@ namespace OurWorld.Fishing
                 r.anchorMin = r.anchorMax = r.pivot = new Vector2(1, .5f); r.anchoredPosition = new Vector2(-right, 0); r.sizeDelta = new Vector2(w, 54);
                 right += w + 10;
             }
-            Label(go.transform, title, 20, FontStyle.Bold, Color.white, TextAnchor.LowerLeft, new Vector2(0, .5f), Vector2.one, new Vector2(left, 3), new Vector2(-right, -6));
-            Text d = Label(go.transform, detail, 15, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.UpperLeft, Vector2.zero, new Vector2(1, .5f), new Vector2(left, 4), new Vector2(-right, 1));
-            d.resizeTextForBestFit = true; d.resizeTextMinSize = 11; d.resizeTextMaxSize = 15;
+            Label(go.transform, UiArt.Clean(title), 22, FontStyle.Bold, Color.white, TextAnchor.LowerLeft, new Vector2(0, .5f), Vector2.one, new Vector2(left, 3), new Vector2(-right, -6));
+            Text d = Label(go.transform, UiArt.Clean(detail), 17, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.UpperLeft, Vector2.zero, new Vector2(1, .5f), new Vector2(left, 4), new Vector2(-right, 1));
+            d.resizeTextForBestFit = true; d.resizeTextMinSize = 13; d.resizeTextMaxSize = 17;
         }
 
         private void Paragraph(string text, float height)

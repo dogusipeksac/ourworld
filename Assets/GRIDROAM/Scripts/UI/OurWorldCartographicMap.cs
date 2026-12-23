@@ -5,7 +5,7 @@ using UnityEngine;
 namespace OurWorld.UI
 {
     /// <summary>
-    /// Procedural dark-slate cartographic renderer for Kuzeyyaka Island (GTA V / Apple Maps Dark style).
+    /// Procedural map renderer for Kuzeyyaka Island.
     /// Frames the entire rounded island surrounded 360° by endless deserted ocean.
     /// </summary>
     public static class OurWorldCartographicMap
@@ -16,6 +16,7 @@ namespace OurWorld.UI
         public const float WorldMaxZ =   940f;
         public const float WorldSpan =  1880f;
         public const int TextureSize = 1024;
+        public const int BakedSize = 2048;
 
         internal static readonly (float ax, float az, float bx, float bz, float w)[] IstanbulRoads =
             {
@@ -55,36 +56,34 @@ namespace OurWorld.UI
 
         private static Texture2D _cachedTexture;
 
-        // Palette — Istanbul Night Slate Cartography
-        private static readonly Color32 ColLandBase       = new Color32(40, 58, 69, 255);
-        private static readonly Color32 ColLandOuter      = new Color32(29, 45, 57, 255);
-        private static readonly Color32 ColUrbanBlock     = new Color32(50, 66, 83, 255);
-        private static readonly Color32 ColParkFill       = new Color32(37, 98, 76, 255);
-        private static readonly Color32 ColParkBorder     = new Color32(54, 135, 96, 255);
-        private static readonly Color32 ColFarmFill       = new Color32(30, 62, 42, 255);
-        private static readonly Color32 ColFarmStrip      = new Color32(42, 74, 46, 255);
-        private static readonly Color32 ColWaterDeep      = new Color32(21, 103, 151, 255);
-        private static readonly Color32 ColWaterShallow   = new Color32(31, 150, 180, 255);
-        private static readonly Color32 ColWaterRim       = new Color32(94, 205, 215, 255);
-        private static readonly Color32 ColPoolWater      = new Color32(46, 186, 224, 255);
-        private static readonly Color32 ColPlaza          = new Color32(42, 52, 66, 255);
-        private static readonly Color32 ColRoadCasing     = new Color32(26, 38, 54, 255);
-        private static readonly Color32 ColRoadLocal      = new Color32(105, 126, 146, 255);
-        private static readonly Color32 ColRoadMajor      = new Color32(150, 172, 185, 255);
-        private static readonly Color32 ColRoadBlvd       = new Color32(208, 216, 215, 255);
-        private static readonly Color32 ColRoadCenterDash = new Color32(224, 235, 237, 255);
-        private static readonly Color32 ColBlvdGoldDash   = new Color32(226, 184, 86, 255);
-        private static readonly Color32 ColMetroLine      = new Color32(218, 56, 68, 255);
-        private static readonly Color32 ColBuildingShadow = new Color32(12, 18, 26, 255);
-        private static readonly Color32 ColBuildingFill   = new Color32(64, 82, 99, 255);
-        private static readonly Color32 ColBuildingRoof   = new Color32(77, 94, 110, 255);
-        private static readonly Color32 ColLandmarkGold   = new Color32(168, 132, 56, 255);
-        private static readonly Color32 ColLandmarkTeal   = new Color32(44, 148, 142, 255);
-        private static readonly Color32 ColLandmarkCoral  = new Color32(182, 82, 58, 255);
-        private static readonly Color32 ColLandmarkStone  = new Color32(126, 114, 96, 255);
-        private static readonly Color32 ColLandmarkIvory  = new Color32(186, 198, 214, 255);
-        private static readonly Color32 ColSportPitch     = new Color32(32, 102, 66, 255);
-        private static readonly Color32 ColTennisCourt    = new Color32(142, 74, 56, 255);
+        // Palette: a calm daylight map. Water, parks and streets differ in hue, buildings stay in the background.
+        private static readonly Color32 ColLandBase       = new Color32(132, 154, 128, 255);
+        private static readonly Color32 ColLandOuter      = new Color32(120, 144, 118, 255);
+        private static readonly Color32 ColUrbanBlock     = new Color32(146, 156, 142, 255);
+        private static readonly Color32 ColParkFill       = new Color32(88, 150, 86, 255);
+        private static readonly Color32 ColParkBorder     = new Color32(98, 160, 94, 255);
+        private static readonly Color32 ColFarmFill       = new Color32(150, 160, 92, 255);
+        private static readonly Color32 ColFarmStrip      = new Color32(188, 172, 98, 255);
+        private static readonly Color32 ColWaterDeep      = new Color32(52, 130, 184, 255);
+        private static readonly Color32 ColWaterShallow   = new Color32(80, 160, 204, 255);
+        private static readonly Color32 ColWaterRim       = new Color32(134, 200, 218, 255);
+        private static readonly Color32 ColPoolWater      = new Color32(96, 196, 226, 255);
+        private static readonly Color32 ColPlaza          = new Color32(178, 174, 158, 255);
+        private static readonly Color32 ColRoadCasing     = new Color32(98, 112, 102, 255);
+        private static readonly Color32 ColRoadLocal      = new Color32(172, 176, 162, 255);
+        private static readonly Color32 ColRoadMajor      = new Color32(202, 200, 184, 255);
+        private static readonly Color32 ColRoadBlvd       = new Color32(214, 206, 178, 255);
+        private static readonly Color32 ColMetroLine      = new Color32(204, 62, 72, 255);
+        private static readonly Color32 ColBuildingShadow = new Color32(112, 126, 112, 255);
+        private static readonly Color32 ColBuildingFill   = new Color32(134, 144, 132, 255);
+        private static readonly Color32 ColBuildingRoof   = new Color32(158, 166, 152, 255);
+        private static readonly Color32 ColLandmarkGold   = new Color32(206, 160, 66, 255);
+        private static readonly Color32 ColLandmarkTeal   = new Color32(58, 150, 142, 255);
+        private static readonly Color32 ColLandmarkCoral  = new Color32(196, 98, 72, 255);
+        private static readonly Color32 ColLandmarkStone  = new Color32(158, 144, 120, 255);
+        private static readonly Color32 ColLandmarkIvory  = new Color32(210, 208, 196, 255);
+        private static readonly Color32 ColSportPitch     = new Color32(70, 146, 78, 255);
+        private static readonly Color32 ColTennisCourt    = new Color32(190, 106, 72, 255);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatic()
@@ -104,28 +103,51 @@ namespace OurWorld.UI
             return new Vector3(WorldMinX + u * WorldSpan, 0.2f, WorldMinZ + v * WorldSpan);
         }
 
+        /// <summary>The baked, smoothed picture (GRIDROAM/Map menu). Drawn at run time only when the bake is missing.</summary>
         public static Texture2D GetOrBuildTexture()
         {
             if (_cachedTexture != null) return _cachedTexture;
-
-            // Synthesize live cartographic map (< 35ms once, cached in memory) so map always matches current world layout.
-            _cachedTexture = BuildTexture(TextureSize);
+            Texture2D baked = Resources.Load<Texture2D>("Maps/OurWorldCartographicMap");
+            _cachedTexture = baked != null && baked.width >= BakedSize ? baked : BuildTexture(TextureSize);
             return _cachedTexture;
+        }
+
+        /// <summary>Draws at twice the size and averages, which gives streets and coasts a smooth edge.</summary>
+        public static Texture2D BuildSmoothTexture(int size = BakedSize)
+        {
+            Texture2D big = BuildTexture(size * 2);
+            Color32[] a = big.GetPixels32();
+            UnityEngine.Object.DestroyImmediate(big);
+            var b = new Color32[size * size];
+            int w = size * 2;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    int i = y * 2 * w + x * 2;
+                    Color32 p = a[i], q = a[i + 1], r = a[i + w], t = a[i + w + 1];
+                    b[y * size + x] = new Color32((byte)((p.r + q.r + r.r + t.r + 2) >> 2), (byte)((p.g + q.g + r.g + t.g + 2) >> 2), (byte)((p.b + q.b + r.b + t.b + 2) >> 2), 255);
+                }
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.SetPixels32(b);
+            tex.Apply();
+            return tex;
         }
 
         public static Texture2D BuildTexture(int size = TextureSize)
         {
             Color32[] px = new Color32[size * size];
+            var roads = new System.Collections.Generic.List<RoadDef>(512);
+            LayoutDto layout = LoadHamidiyeLayout();
+            const float istanbulCutoffX = -465f;
 
             // 1. Rounded organic Kuzeyyaka Island surrounded 360° by endless deserted open ocean!
-            Color32 colOceanAbyss = new Color32(11, 56, 94, 255);
-            Color32 colBeachSand  = new Color32(158, 144, 112, 255);
+            Color32 colOceanAbyss = new Color32(34, 100, 156, 255);
+            Color32 colBeachSand  = new Color32(214, 198, 152, 255);
 
             float invSize = 1f / size;
             for (int y = 0; y < size; y++)
             {
                 float wz = WorldMinZ + (y + 0.5f) * invSize * WorldSpan;
-                bool majorGridY = (y % 64) == 0;
                 for (int x = 0; x < size; x++)
                 {
                     float wx = WorldMinX + (x + 0.5f) * invSize * WorldSpan;
@@ -149,10 +171,6 @@ namespace OurWorld.UI
                             c = Lerp32(ColWaterDeep, colOceanAbyss, t);
                         }
 
-                        if (majorGridY || (x % 64) == 0)
-                        {
-                            c = Blend32(c, new Color32(90, 165, 200, 24));
-                        }
                     }
                     else
                     {
@@ -167,10 +185,6 @@ namespace OurWorld.UI
                             c = Lerp32(ColLandBase, ColLandOuter, edgeT * 0.65f);
                         }
 
-                        if (majorGridY || (x % 64) == 0)
-                        {
-                            c = Blend32(c, new Color32(34, 48, 66, 44));
-                        }
                     }
 
                     px[y * size + x] = c;
@@ -256,6 +270,38 @@ namespace OurWorld.UI
             FillRectWorld(px, size, 357f, -400f, 411f, -352f, ColPlaza);
             FillDiscWorld(px, size, 368f, -378f, 9.5f, ColLandmarkGold);
 
+            // Houses go under the streets. Architectural Building Footprints — strictly clipped INSIDE the rounded island coastline!
+            if (layout != null && layout.buildings != null)
+            {
+                for (int i = 0; i < layout.buildings.Length; i++)
+                {
+                    BldgDto b = layout.buildings[i];
+                    if (b.x < istanbulCutoffX) continue;
+                    if (!IslandDesertedOceanBuilder.IsInsideBuildArea(b.x, b.z)) continue;
+                    DrawHouseWorld(px, size, b.x, b.z, Mathf.Clamp(b.w, 6f, 24f), Mathf.Clamp(b.d, 6f, 24f));
+                }
+            }
+
+            // Core residential block silhouettes along Selman / Mürşit / Atatürk / Petrol Yolu
+            float[] coreBlockZ = { 162f, 114f, 68f, 22f, -26f, -96f, -130f, -166f };
+            float[] coreBlockX = { -118f, -64f, -22f, 26f, 68f, 122f };
+            for (int iz = 0; iz < coreBlockZ.Length; iz++)
+            {
+                for (int ix = 0; ix < coreBlockX.Length; ix++)
+                {
+                    float bx = coreBlockX[ix];
+                    float bz = coreBlockZ[iz];
+                    // Skip parks, mall, gallery, pool, mosque, home footprints
+                    if (bx < -92f && bz > -72f && bz < 72f) continue;
+                    if (bx > -56f && bx < -26f && bz > -60f && bz < -4f) continue;
+                    if (bx > -38f && bx < -4f && bz > 54f && bz < 86f) continue;
+                    if (bx > 0f && bx < 34f && bz > -54f && bz < -24f) continue;
+                    if (bx > 64f && bx < 96f && bz > -56f && bz < -18f) continue;
+                    if (Mathf.Abs(bx - (-62f)) < 14f && Mathf.Abs(bz - 4f) < 14f) continue;
+                    DrawHouseWorld(px, size, bx, bz, 16f, 12f);
+                }
+            }
+
             // Outer Ring Highway (Sultanbeyli Çevre Yolu: X=±350, Z=±340) + 4 Radial Connectors + 2 North Motorsport Circuits
             // Paint GT Car Autodrome (-210, 418) & MotoGP Circuit (-10, 418) aprons and closed asphalt loops
             FillRectWorld(px, size, -292f, 366f, -128f, 470f, ColPlaza);
@@ -281,16 +327,21 @@ namespace OurWorld.UI
                 (-210f,  340f, -210f,  376f, 13f),
                 ( -10f,  340f,  -10f,  376f, 13f)
             };
-            for (int i = 0; i < outerRing.Length; i++)
-                DrawRoadLineWorld(px, size, outerRing[i].ax, outerRing[i].az, outerRing[i].bx, outerRing[i].bz, outerRing[i].w + 3.4f, ColRoadCasing);
-            for (int i = 0; i < outerRing.Length; i++)
-                DrawRoadLineWorld(px, size, outerRing[i].ax, outerRing[i].az, outerRing[i].bx, outerRing[i].bz, outerRing[i].w, ColRoadBlvd);
-            for (int i = 0; i < 4; i++)
-                DrawDashedLineWorld(px, size, outerRing[i].ax, outerRing[i].az, outerRing[i].bx, outerRing[i].bz, 1.6f, ColBlvdGoldDash, dashLen: 12f, gapLen: 8f);
+            foreach (var r in outerRing) roads.Add(new RoadDef { Ax = r.ax, Az = r.az, Bx = r.bx, Bz = r.bz, Width = r.w, Tier = 2 });
 
             // GÖKSU STRAIT: Connects north & south ocean cleanly through the rounded island!
-            FillRectWorld(px, size, -745f, -555f, -575f, 555f, ColWaterShallow);
-            FillRectWorld(px, size, -725f, -555f, -595f, 555f, ColWaterDeep);
+            // Only where there is land, so the channel opens into the sea without an edge.
+            for (int y = 0; y < size; y++)
+            {
+                float wz = WorldMinZ + (y + 0.5f) * invSize * WorldSpan;
+                for (int x = Mathf.Max(0, Mathf.FloorToInt(WxToPx(-745f, size))), x1 = Mathf.CeilToInt(WxToPx(-575f, size)); x <= x1; x++)
+                {
+                    float wx = WorldMinX + (x + 0.5f) * invSize * WorldSpan;
+                    if (IslandDesertedOceanBuilder.SignedDistanceToCoast(wx, wz) > 6.5f) continue;
+                    float shore = Mathf.Min(wx + 745f, -575f - wx);
+                    px[y * size + x] = shore < 6f ? ColWaterRim : Lerp32(ColWaterShallow, ColWaterDeep, Mathf.Clamp01((shore - 6f) / 36f));
+                }
+            }
             // Waterfront blocks and promenades are painted before the street casings.
             FillRectWorld(px,size,-987,-286,-757,300,ColUrbanBlock);
             FillRectWorld(px,size,-573,-286,-468,321,ColUrbanBlock);
@@ -310,68 +361,26 @@ namespace OurWorld.UI
             FillRectWorld(px, size, -896f, -236f, -814f, -154f, ColPlaza);
             FillDiscWorld(px, size, -871f, -195f, 14f, ColLandmarkTeal);
             FillRectWorld(px, size, -965f, -217f, -911f, -173f, ColLandmarkCoral); // Kapalıçarşı Grand Bazaar
-            // Istanbul Highways + Drivable Bosphorus Suspension Bridge
-            var istRoads = IstanbulRoads;
-            for (int i = 0; i < istRoads.Length; i++)
-                DrawRoadLineWorld(px, size, istRoads[i].ax, istRoads[i].az, istRoads[i].bx, istRoads[i].bz, istRoads[i].w + 3.6f, ColRoadCasing);
-            for (int i = 0; i < istRoads.Length; i++)
-                DrawRoadLineWorld(px, size, istRoads[i].ax, istRoads[i].az, istRoads[i].bx, istRoads[i].bz, istRoads[i].w, istRoads[i].w >= 14 ? ColRoadBlvd : (istRoads[i].w >= 10 ? ColRoadMajor : ColRoadLocal));
-            DrawDashedLineWorld(px, size, -350f, 0f, -785f, 0f, 2.0f, ColBlvdGoldDash, dashLen: 12f, gapLen: 8f);
+            foreach (var r in IstanbulRoads) roads.Add(new RoadDef { Ax = r.ax, Az = r.az, Bx = r.bx, Bz = r.bz, Width = r.w, Tier = r.w >= 14f ? 2 : r.w >= 10f ? 1 : 0 });
 
-            // 5. Island Streets & Buildings from JSON — strictly clipped INSIDE the rounded island coastline!
-            const float istanbulCutoffX = -465f;
-            LayoutDto layout = LoadHamidiyeLayout();
+            // 5. Island streets, clipped to the coastline, then the main avenues
             if (layout != null && layout.segments != null)
             {
-                // Draw casings first so intersections merge seamlessly like real vector maps!
-                for (int i = 0; i < layout.segments.Length; i++)
+                foreach (SegDto s in layout.segments)
                 {
-                    SegDto s = layout.segments[i];
                     if (Mathf.Min(s.x0, s.x1) < istanbulCutoffX) continue;
-                    if (!IslandDesertedOceanBuilder.IsInsideBuildArea(s.x0, s.z0) ||
-                        !IslandDesertedOceanBuilder.IsInsideBuildArea(s.x1, s.z1)) continue;
-                    float w = Mathf.Clamp(s.width, 5.5f, 13f);
-                    DrawRoadLineWorld(px, size, s.x0, s.z0, s.x1, s.z1, w + 2.6f, ColRoadCasing);
-                }
-                for (int i = 0; i < layout.segments.Length; i++)
-                {
-                    SegDto s = layout.segments[i];
-                    if (Mathf.Min(s.x0, s.x1) < istanbulCutoffX) continue;
-                    if (!IslandDesertedOceanBuilder.IsInsideBuildArea(s.x0, s.z0) ||
-                        !IslandDesertedOceanBuilder.IsInsideBuildArea(s.x1, s.z1)) continue;
+                    if (!IslandDesertedOceanBuilder.IsInsideBuildArea(s.x0, s.z0) || !IslandDesertedOceanBuilder.IsInsideBuildArea(s.x1, s.z1)) continue;
                     bool major = s.isMajor || s.roadType == 0;
-                    float w = Mathf.Clamp(s.width, 5.5f, 12.5f);
-                    DrawRoadLineWorld(px, size, s.x0, s.z0, s.x1, s.z1, w, major ? ColRoadMajor : ColRoadLocal);
+                    roads.Add(new RoadDef { Ax = s.x0, Az = s.z0, Bx = s.x1, Bz = s.z1, Width = major ? Mathf.Clamp(s.width, 6f, 9f) : 5f, Tier = major ? 1 : 0 });
                 }
             }
+            roads.AddRange(BuildCoreAndDistrictRoads());
 
-            // 6. Core Hamidiye Grid + 10 Connecting Sultanbeyli Boulevards (Layer B & C)
-            RoadDef[] coreRoads = BuildCoreAndDistrictRoads();
-            // Pass 1: Dark road casings
-            for (int i = 0; i < coreRoads.Length; i++)
-            {
-                RoadDef r = coreRoads[i];
-                DrawRoadLineWorld(px, size, r.Ax, r.Az, r.Bx, r.Bz, r.Width + 3.2f, ColRoadCasing);
-            }
-            // Pass 2: Road surface fills
-            for (int i = 0; i < coreRoads.Length; i++)
-            {
-                RoadDef r = coreRoads[i];
-                Color32 fill = r.Tier == 2 ? ColRoadBlvd : (r.Tier == 1 ? ColRoadMajor : ColRoadLocal);
-                DrawRoadLineWorld(px, size, r.Ax, r.Az, r.Bx, r.Bz, r.Width, fill);
-            }
-            // Pass 3: Subtle center-line dashes on boulevards & major roads
-            for (int i = 0; i < coreRoads.Length; i++)
-            {
-                RoadDef r = coreRoads[i];
-                if (r.Tier >= 1)
-                {
-                    DrawDashedLineWorld(px, size, r.Ax, r.Az, r.Bx, r.Bz,
-                        r.Tier == 2 ? 1.5f : 1.1f,
-                        r.Tier == 2 ? ColBlvdGoldDash : ColRoadCenterDash,
-                        dashLen: 9f, gapLen: 7f);
-                }
-            }
+            // 6. Every edge first, then side streets, main streets and boulevards, so crossings merge without seams
+            foreach (RoadDef r in roads) DrawRoadLineWorld(px, size, r.Ax, r.Az, r.Bx, r.Bz, r.Width + (r.Tier == 0 ? 1.6f : 2.6f), ColRoadCasing);
+            for (int tier = 0; tier <= 2; tier++)
+                foreach (RoadDef r in roads)
+                    if (r.Tier == tier) DrawRoadLineWorld(px, size, r.Ax, r.Az, r.Bx, r.Bz, r.Width, tier == 2 ? ColRoadBlvd : tier == 1 ? ColRoadMajor : ColRoadLocal);
 
             // 7. M5 Metro Line (Istanbul Crimson dashed rail linking Hasanpaşa -> Mehmet Akif -> Kent Meydanı)
             DrawDashedLineWorld(px, size, -174f, 188f, -6f, 266f, 2.4f, ColMetroLine, dashLen: 10f, gapLen: 6f);
@@ -380,18 +389,6 @@ namespace OurWorld.UI
             DrawMetroStationWorld(px, size, -174f, 188f);
             DrawMetroStationWorld(px, size,   -6f, 266f);
             DrawMetroStationWorld(px, size,  172f, 184f);
-
-            // 8. Architectural Building Footprints — strictly clipped INSIDE the rounded island coastline!
-            if (layout != null && layout.buildings != null)
-            {
-                for (int i = 0; i < layout.buildings.Length; i++)
-                {
-                    BldgDto b = layout.buildings[i];
-                    if (b.x < istanbulCutoffX) continue;
-                    if (!IslandDesertedOceanBuilder.IsInsideBuildArea(b.x, b.z)) continue;
-                    DrawBuildingWorld(px, size, b.x, b.z, Mathf.Clamp(b.w, 6f, 24f), Mathf.Clamp(b.d, 6f, 24f), ColBuildingFill, ColBuildingRoof);
-                }
-            }
 
             // 9. Hero Landmarks & District Buildings (visually recognizable silhouettes!)
             // Atlas AVM (large amber commercial mall)
@@ -425,26 +422,6 @@ namespace OurWorld.UI
             // Auto service: customer workshop and the player's own bay
             DrawBuildingWorld(px, size, OurWorld.Automotive.BusinessSite.Workshop.x, OurWorld.Automotive.BusinessSite.Workshop.z, 18f, 10f, ColLandmarkTeal, ColLandmarkIvory);
             DrawBuildingWorld(px, size, OurWorld.Automotive.OwnCarBay.Position.x, OurWorld.Automotive.OwnCarBay.Position.z, 9f, 11f, ColLandmarkTeal, ColLandmarkIvory);
-
-            // Core residential block silhouettes along Selman / Mürşit / Atatürk / Petrol Yolu
-            float[] coreBlockZ = { 162f, 114f, 68f, 22f, -26f, -96f, -130f, -166f };
-            float[] coreBlockX = { -118f, -64f, -22f, 26f, 68f, 122f };
-            for (int iz = 0; iz < coreBlockZ.Length; iz++)
-            {
-                for (int ix = 0; ix < coreBlockX.Length; ix++)
-                {
-                    float bx = coreBlockX[ix];
-                    float bz = coreBlockZ[iz];
-                    // Skip parks, mall, gallery, pool, mosque, home footprints
-                    if (bx < -92f && bz > -72f && bz < 72f) continue;
-                    if (bx > -56f && bx < -26f && bz > -60f && bz < -4f) continue;
-                    if (bx > -38f && bx < -4f && bz > 54f && bz < 86f) continue;
-                    if (bx > 0f && bx < 34f && bz > -54f && bz < -24f) continue;
-                    if (bx > 64f && bx < 96f && bz > -56f && bz < -18f) continue;
-                    if (Mathf.Abs(bx - (-62f)) < 14f && Mathf.Abs(bz - 4f) < 14f) continue;
-                    DrawBuildingWorld(px, size, bx, bz, 16f, 12f, ColBuildingFill, ColBuildingRoof);
-                }
-            }
 
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, mipChain: true)
             {
@@ -538,6 +515,10 @@ namespace OurWorld.UI
             FillDiscWorld(px, size, wx, wz, 7.2f, ColMetroLine);
             FillDiscWorld(px, size, wx, wz, 4.0f, new Color32(242, 246, 252, 255));
         }
+
+        /// <summary>An ordinary house: one quiet block, so landmarks and streets stand out.</summary>
+        private static void DrawHouseWorld(Color32[] px, int size, float cx, float cz, float w, float d) =>
+            FillRectWorld(px, size, cx - w * .5f, cz - d * .5f, cx + w * .5f, cz + d * .5f, ColBuildingRoof);
 
         private static void DrawBuildingWorld(Color32[] px, int size, float cx, float cz, float w, float d, Color32 fill, Color32 roof)
         {

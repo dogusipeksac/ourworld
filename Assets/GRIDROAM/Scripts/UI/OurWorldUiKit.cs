@@ -154,7 +154,7 @@ namespace OurWorld.UI
                 return;
             }
 
-            bool bold = t.fontStyle == FontStyle.Bold || t.fontStyle == FontStyle.BoldAndItalic;
+            bool bold = t.fontStyle == FontStyle.Bold || t.fontStyle == FontStyle.BoldAndItalic || (f == _bodyBoldFont && f != null);
             Font target = bold ? BodyBoldFont : body;
             t.font = target;
             if (bold && target != body)
@@ -389,6 +389,7 @@ namespace OurWorld.UI
             outLabel.resizeTextForBestFit = true;
             outLabel.resizeTextMaxSize = Mathf.Max(12, fontSize);
             outLabel.resizeTextMinSize = Mathf.Clamp(fontSize - 5, 11, outLabel.resizeTextMaxSize);
+            outLabel.gameObject.AddComponent<UiInkWeight>();
             return btn;
         }
 
@@ -464,7 +465,8 @@ namespace OurWorld.UI
 
             Text t = go.GetComponent<Text>();
             t.font = DefaultFont;
-            t.text = content;
+            string plain = UiArt.Clean(content);
+            t.text = string.IsNullOrEmpty(plain) ? content : plain; // a lone symbol stays
             t.fontSize = fontSize;
             t.fontStyle = style;
             t.color = color;
@@ -472,6 +474,12 @@ namespace OurWorld.UI
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Truncate;
             t.raycastTarget = false;
+            // Real bold face from the first frame; the font sweep would only bring it up to four seconds later.
+            if (style == FontStyle.Bold && !IsLegacyFont(BodyBoldFont))
+            {
+                t.font = BodyBoldFont;
+                t.fontStyle = FontStyle.Normal;
+            }
             return t;
         }
 

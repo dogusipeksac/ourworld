@@ -7,7 +7,7 @@ using UnityEngine;
 namespace OurWorld.Editor
 {
     /// <summary>
-    /// Bakes OurWorld's dark-slate Sultanbeyli cartographic map (1024x1024, 760m x 760m full-world bounds)
+    /// Bakes the city map (smoothed, 2048x2048; run again after streets or farm fields move)
     /// into both Assets/GRIDROAM/Art/Generated/TownMap.png and Assets/GRIDROAM/Resources/Maps/OurWorldCartographicMap.png.
     /// </summary>
     public static class CartographicMapBaker
@@ -18,17 +18,17 @@ namespace OurWorld.Editor
         [MenuItem("GRIDROAM/Map/Regenerate Cartographic TownMap.png")]
         public static void BakeCartographicMap()
         {
-            Texture2D tex = OurWorldCartographicMap.BuildTexture(OurWorldCartographicMap.TextureSize);
+            Texture2D tex = OurWorldCartographicMap.BuildSmoothTexture();
             byte[] png = tex.EncodeToPNG();
             Object.DestroyImmediate(tex);
 
-            WriteAndImport(GeneratedTownMapPath, png);
-            WriteAndImport(ResourcesMapPath, png);
+            WriteAndImport(GeneratedTownMapPath, png, 512);
+            WriteAndImport(ResourcesMapPath, png, 2048);
 
-            Debug.Log($"[OurWorld Map] Baked 1024x1024 cartographic Sultanbeyli map to {GeneratedTownMapPath} and {ResourcesMapPath}.");
+            Debug.Log($"[OurWorld Map] Baked the city map to {GeneratedTownMapPath} and {ResourcesMapPath}.");
         }
 
-        private static void WriteAndImport(string assetPath, byte[] pngBytes)
+        private static void WriteAndImport(string assetPath, byte[] pngBytes, int maxSize)
         {
             string fullPath = Path.GetFullPath(assetPath);
             string dir = Path.GetDirectoryName(fullPath);
@@ -48,8 +48,8 @@ namespace OurWorld.Editor
                 importer.wrapMode = TextureWrapMode.Clamp;
                 importer.filterMode = FilterMode.Bilinear;
                 importer.anisoLevel = 4;
-                importer.maxTextureSize = 1024;
-                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.maxTextureSize = maxSize;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
                 importer.SaveAndReimport();
             }
         }

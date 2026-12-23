@@ -52,13 +52,13 @@ namespace OurWorld.UI
             hlg.childControlWidth = hlg.childControlHeight = true;
             hlg.childForceExpandWidth = hlg.childForceExpandHeight = true;
 
-            OurWorldUiKit.CreatePillButton("Btn_ActivityList", bar.transform, "₺ Para Kazan", 18,
+            OurWorldUiKit.CreatePillButton("Btn_ActivityList", bar.transform, "Para Kazan", 20,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _activityListBtnLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
                     OpenActivitySheet();
                 });
-            OurWorldUiKit.CreatePillButton("Btn_ActivityToggle", bar.transform, "Pinler: Açık", 17,
+            OurWorldUiKit.CreatePillButton("Btn_ActivityToggle", bar.transform, "İşler: Açık", 18,
                 OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _activityToggleLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
@@ -67,6 +67,9 @@ namespace OurWorld.UI
                     RefreshActivityTexts();
                 });
             BuildGoalsUi(bar.transform);
+            UiArt.AddTabIcon(bar.transform.Find("Btn_ActivityList").GetComponent<Button>(), _activityListBtnLabel, OurWorldIconId.UiCoins);
+            UiArt.AddTabIcon(bar.transform.Find("Btn_ActivityToggle").GetComponent<Button>(), _activityToggleLabel, OurWorldIconId.UiPin);
+            UiArt.AddTabIcon(bar.transform.Find("Btn_Goals").GetComponent<Button>(), _goalsBtnLabel, OurWorldIconId.TrophyStar);
             bar.transform.SetAsLastSibling();
 
             BuildActivitySheet();
@@ -84,17 +87,12 @@ namespace OurWorld.UI
             {
                 ActivitySpot s = spot;
                 Color col = ActivityDirectory.CategoryColor(s.Category);
-                Button b = OurWorldUiKit.CreatePillButton("ActivityPin_" + s.Id, _activityPinLayer, ActivityDirectory.CategoryGlyph(s.Category), 14,
-                    col, OurWorldUiKit.InkDark, new Color(0f, 0f, 0f, 0.55f), out Text lbl, () =>
-                    {
-                        GameFeelAudio.PlayUiClick();
-                        SetCustomWaypoint(s.Position);
-                        PlayerModeController.Instance?.RaiseStatusMessage($"{s.Name} · {s.Pay}");
-                    });
-                lbl.rectTransform.offsetMin = lbl.rectTransform.offsetMax = Vector2.zero;
-                RectTransform rt = (RectTransform)b.transform;
-                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.sizeDelta = new Vector2(30f, 30f);
+                RectTransform rt = CreateMapPin("ActivityPin_" + s.Id, _activityPinLayer, ActivityIcon(s), col, 34f, () =>
+                {
+                    GameFeelAudio.PlayUiClick();
+                    SetCustomWaypoint(s.Position);
+                    PlayerModeController.Instance?.RaiseStatusMessage($"{s.Name} · {s.Pay}");
+                });
                 _activityPins.Add((rt, s));
             }
         }
@@ -104,23 +102,22 @@ namespace OurWorld.UI
         {
             if (_activityPinLayer == null || !_activityPinsVisible) return;
             if (Time.unscaledTime - _activityPinsBuiltAt > 8f) RebuildActivityPins();
-            float pulse = 1f + Mathf.Sin(Time.unscaledTime * 3f) * 0.06f;
             foreach (var p in _activityPins)
             {
                 if (p.rt == null) continue;
                 p.rt.anchoredPosition = WorldToViewportAnchored(p.spot.Position);
-                p.rt.localScale = new Vector3(pulse, pulse, 1f);
             }
         }
 
         private void RefreshActivityTexts()
         {
             bool en = LocalizationService.IsEnglish;
-            if (_activityListBtnLabel != null) _activityListBtnLabel.text = en ? "₺ Make Money" : "₺ Para Kazan";
+            if (_activityListBtnLabel != null) _activityListBtnLabel.text = en ? "Earn Money" : "Para Kazan";
             if (_activityToggleLabel != null)
-                _activityToggleLabel.text = en ? (_activityPinsVisible ? "Pins: On" : "Pins: Off") : (_activityPinsVisible ? "Pinler: Açık" : "Pinler: Kapalı");
+                _activityToggleLabel.text = en ? (_activityPinsVisible ? "Jobs: On" : "Jobs: Off") : (_activityPinsVisible ? "İşler: Açık" : "İşler: Kapalı");
+            SetButtonText(mapTabRoot, "Btn_OpenWorldHubMap", en ? "City Center" : "Şehir Merkezi");
             RefreshGoalsTexts();
-            if (_activitySheetTitle != null) _activitySheetTitle.text = en ? "MONEY-MAKING ACTIVITIES" : "PARA KAZANMA FIRSATLARI";
+            if (_activitySheetTitle != null) _activitySheetTitle.text = en ? "Earn Money" : "Para Kazan";
             foreach (var c in _activityChips)
             {
                 if (c.lbl != null) c.lbl.text = c.cat < 0 ? (en ? "All" : "Tümü") : ActivityDirectory.CategoryName((ActivityCategory)c.cat);
@@ -143,9 +140,9 @@ namespace OurWorld.UI
             Image bg = _activitySheet.GetComponent<Image>();
             bg.sprite = OurWorldUiKit.CardSprite;
             bg.type = Image.Type.Sliced;
-            bg.color = OurWorldUiKit.CardBg;
+            Color solid = OurWorldUiKit.CardBg; solid.a = 1f; bg.color = solid;
 
-            _activitySheetTitle = OurWorldUiKit.CreateText("Title", _activitySheet.transform, "PARA KAZANMA FIRSATLARI", 26, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleLeft);
+            _activitySheetTitle = OurWorldUiKit.CreateText("Title", _activitySheet.transform, "", 30, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleLeft);
             Place(_activitySheetTitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -64f), new Vector2(-180f, -12f));
 
             Button close = OurWorldUiKit.CreatePillButton("Close", _activitySheet.transform, "✕", 24, OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () =>
@@ -173,6 +170,7 @@ namespace OurWorld.UI
                     RefreshActivityTexts();
                     RebuildActivityList();
                 });
+                UiArt.AddTabIcon(b, lbl, CategoryIcon(cat), 38f);
                 _activityChips.Add((b, lbl, cat));
             }
 
@@ -236,26 +234,19 @@ namespace OurWorld.UI
                 rbg.sprite = OurWorldUiKit.SubCardSprite;
                 rbg.type = Image.Type.Sliced;
                 rbg.color = OurWorldUiKit.SurfaceBg;
-                row.GetComponent<LayoutElement>().preferredHeight = 74f;
+                row.GetComponent<LayoutElement>().preferredHeight = 96f;
 
-                GameObject dot = new GameObject("Dot", typeof(RectTransform), typeof(Image));
-                dot.transform.SetParent(row.transform, false);
-                Image di = dot.GetComponent<Image>();
-                di.sprite = OurWorldUiKit.CircleSprite;
-                di.color = col;
-                Place((RectTransform)dot.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, -20f), new Vector2(54f, 20f));
-                Text glyph = OurWorldUiKit.CreateText("Glyph", dot.transform, ActivityDirectory.CategoryGlyph(s.Category), 20, FontStyle.Bold, OurWorldUiKit.InkDark, TextAnchor.MiddleCenter);
-                Place(glyph.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                RowIcon(row.transform, ActivityIcon(s), col, 80f);
 
-                Text name = OurWorldUiKit.CreateText("Name", row.transform, s.Name, 20, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
-                Place(name.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(68f, 0f), new Vector2(-250f, -6f));
-                Text info = OurWorldUiKit.CreateText("Info", row.transform, $"{ActivityDirectory.CategoryName(s.Category)} · {s.Pay}", 15, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
-                Place(info.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(68f, 6f), new Vector2(-250f, 0f));
+                Text name = OurWorldUiKit.CreateText("Name", row.transform, UiArt.Clean(s.Name), 23, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+                Place(name.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(104f, 0f), new Vector2(-270f, -10f));
+                Text info = OurWorldUiKit.CreateText("Info", row.transform, UiArt.Clean(s.Pay), 18, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
+                Place(info.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(104f, 10f), new Vector2(-270f, 0f));
 
                 float dist = Vector3.Distance(new Vector3(from.x, 0f, from.z), new Vector3(s.Position.x, 0f, s.Position.z));
                 string distTxt = dist >= 1000f ? $"{dist / 1000f:0.0} km" : $"{Mathf.RoundToInt(dist / 10f) * 10} m";
                 Text d = OurWorldUiKit.CreateText("Dist", row.transform, distTxt, 17, FontStyle.Bold, col, TextAnchor.MiddleRight);
-                Place(d.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-240f, 0f), new Vector2(-132f, 0f));
+                Place(d.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-262f, 0f), new Vector2(-152f, 0f));
 
                 Button go = OurWorldUiKit.CreatePillButton("Go", row.transform, en ? "Go" : "Git", 18, OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _, () =>
                 {
@@ -265,7 +256,7 @@ namespace OurWorld.UI
                     _activitySheet.SetActive(false);
                     Close();
                 });
-                Place((RectTransform)go.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-120f, -22f), new Vector2(-14f, 22f));
+                Place((RectTransform)go.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-138f, -30f), new Vector2(-14f, 30f));
             }
         }
 

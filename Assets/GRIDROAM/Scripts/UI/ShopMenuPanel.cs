@@ -1,4 +1,3 @@
-using System.Collections;
 using OurWorld.Core;
 using OurWorld.Player;
 using UnityEngine;
@@ -25,7 +24,7 @@ namespace OurWorld.UI
         [SerializeField] private Button closeButton;
         [SerializeField] private Text closeLabel;
 
-        private readonly Image[] _itemIcons = new Image[5];
+        private UiShell _shell;
 
         private enum ShopOfferKind
         {
@@ -152,9 +151,8 @@ namespace OurWorld.UI
 
         private string _activeShopId = string.Empty;
         private int _openedFrame = -1;
-        private Coroutine _animRoutine;
 
-        public bool IsOpen => panelRoot != null && panelRoot.activeSelf;
+        public bool IsOpen => _shell != null && _shell.Root.activeSelf;
 
         public void WireReferences(
             GameObject root,
@@ -188,23 +186,6 @@ namespace OurWorld.UI
 
         private void Start()
         {
-            if (itemButtons != null)
-            {
-                for (int i = 0; i < itemButtons.Length; i++)
-                {
-                    int idx = i;
-                    if (itemButtons[i] != null)
-                    {
-                        itemButtons[i].onClick.AddListener(() => TryBuyItem(idx));
-                    }
-                }
-            }
-
-            if (closeButton != null)
-            {
-                closeButton.onClick.AddListener(Close);
-            }
-
             if (LocalizationService.Instance != null)
             {
                 LocalizationService.Instance.OnLanguageChanged += HandleLanguageChanged;
@@ -243,32 +224,21 @@ namespace OurWorld.UI
 
         public void Open(string shopId)
         {
-            if (panelRoot == null) return;
-
+            if (panelRoot != null) panelRoot.SetActive(false); // the old text list of the scene
+            _shell ??= UiShell.Create(new GameObject("OurWorld_CounterShop").transform, "CounterShop", 160, new Vector2(1240f, 790f), OurWorldIconId.FarmBasket, OurWorldUiKit.AccentGold, Close, 3, 306f);
             _activeShopId = shopId ?? string.Empty;
             _openedFrame = Time.frameCount;
+            _shell.Root.SetActive(true);
+            _shell.Say("");
             RefreshLabels();
-
-            if (PlayerModeController.Instance != null)
-            {
-                PlayerModeController.Instance.SetModalLock(this, true);
-            }
-
-            if (_animRoutine != null) StopCoroutine(_animRoutine);
-            _animRoutine = StartCoroutine(AnimatePanelRoutine(opening: true));
+            PlayerModeController.Instance?.SetModalLock(this, true);
         }
 
         public void Close()
         {
-            if (panelRoot == null || !panelRoot.activeSelf) return;
-
-            if (PlayerModeController.Instance != null)
-            {
-                PlayerModeController.Instance.SetModalLock(this, false);
-            }
-
-            if (_animRoutine != null) StopCoroutine(_animRoutine);
-            _animRoutine = StartCoroutine(AnimatePanelRoutine(opening: false));
+            if (!IsOpen) return;
+            PlayerModeController.Instance?.SetModalLock(this, false);
+            _shell.Root.SetActive(false);
         }
 
         private void TryBuyItem(int index)
@@ -398,99 +368,69 @@ namespace OurWorld.UI
             }
         }
 
+        private static readonly (string id, string tr, string en, string subTr, string subEn)[] Shops =
+        {
+            ("vendor_bakery", "Hasan Usta", "Hasan Usta", "Simit ve çay", "Simit and tea"), ("simit", "Hasan Usta", "Hasan Usta", "Simit ve çay", "Simit and tea"),
+            ("manav", "Selman Manav", "Selman Greengrocer", "Taze meyve ve sebze", "Fresh fruit and vegetables"), ("sarkuteri", "Selman Şarküteri", "Selman Deli", "Peynir, zeytin, sucuk", "Cheese, olives, sausage"),
+            ("dondurma", "Soğuk Dolap", "Cold Drinks", "İçecek ve dondurma", "Drinks and ice cream"), ("hafsa", "Hafsa Nalbur", "Hafsa Hardware", "Tesisat ve araç", "Tools and car parts"),
+            ("bakkal", "Selman Bakkal", "Selman Grocery", "Mahallenin bakkalı", "Your corner shop"), ("coffee", "Çay Ocağı", "Tea House", "Rıza Abi", "Rıza Abi"), ("cay", "Çay Ocağı", "Tea House", "Rıza Abi", "Rıza Abi"),
+            ("vendor_gear", "Kerem'in Tezgâhı", "Kerem's Stall", "Giyim ve spor", "Clothes and sport"), ("vendor_auto", "Tarık Oto", "Tarık Auto", "Parça ve modifiye", "Parts and tuning"),
+            ("market", "Selman Bakkal", "Selman Grocery", "Mahallenin bakkalı", "Your corner shop"), ("pizza", "Çınarlı Fırın", "Çınarlı Bakery", "Pide ve pizza", "Pide and pizza")
+        };
+
+        private static readonly System.Collections.Generic.Dictionary<string, string> OfferNamesEn = new System.Collections.Generic.Dictionary<string, string>
+        {
+            ["Türk Kahvesi"] = "Turkish Coffee", ["Soğuk Su (0.5L)"] = "Cold Water", ["Kaşarlı Tost"] = "Cheese Toast", ["Sıcak Yemek / Pizza"] = "Hot Pizza", ["Enerji İçeceği"] = "Energy Drink",
+            ["Koşu Ayakkabısı"] = "Running Shoes", ["Bordo Deri Ceket"] = "Burgundy Jacket", ["Zeytin Parka"] = "Olive Parka", ["Antrasit Ceket"] = "Charcoal Jacket", ["Soğuk Meyve Suyu"] = "Cold Fruit Juice",
+            ["Turbo Motor Kiti"] = "Turbo Kit", ["Acil Yakıt Bidonu"] = "Fuel Can", ["Klasik Lacivert Ceket"] = "Navy Jacket", ["Tamirci Kahvesi"] = "Mechanic's Coffee", ["Enerji Barı"] = "Energy Bar",
+            ["Sıcak Susamlı Simit"] = "Hot Sesame Simit", ["İnce Belli Demli Çay"] = "Turkish Tea", ["Sıcak Kaşarlı Poğaça"] = "Cheese Pastry", ["Simit + Ayran Menüsü"] = "Simit and Ayran", ["Büyük Termos Çay & Simit"] = "Tea Flask and Simit",
+            ["Taze Portakal & Mandalina"] = "Fresh Oranges", ["Tarla Domatesi & Biber"] = "Tomatoes and Peppers", ["Çamtepe Elması & Muz"] = "Apples and Bananas", ["Karışık Vitamin Sepeti"] = "Vitamin Basket", ["Aile Boyu Manav Kasası"] = "Family Fruit Crate",
+            ["Ezine Beyaz Peynir"] = "White Cheese", ["Gemlik Siyah Zeytin"] = "Black Olives", ["Kayseri Sucuklu Tost"] = "Sausage Toast", ["Taze Kaşar & Bal Kaymak"] = "Cheese, Honey and Cream", ["Serpme Kahvaltı Paketi"] = "Full Breakfast",
+            ["Külah Dondurma"] = "Ice Cream Cone", ["Buz Gibi Yayık Ayran"] = "Ice Cold Ayran", ["Soğuk Gazoz & Limonata"] = "Soda and Lemonade", ["Soğuk Enerji İçeceği"] = "Cold Energy Drink", ["Közde Türk Kahvesi"] = "Coal Brewed Coffee",
+            ["Oralet / Kuşburnu"] = "Rosehip Tea", ["Kaşarlı Karışık Tost"] = "Mixed Toast", ["Esnaf Kahvaltı Tabağı"] = "Breakfast Plate", ["Buz Gibi Ayran"] = "Ice Cold Ayran", ["Taze Somun Ekmek & Peynir"] = "Bread and Cheese",
+            ["Şarküteri Sucuklu Tost"] = "Sausage Toast", ["Haftalık Market Kumanyası"] = "Weekly Groceries", ["Turbo & Tesisat Kiti"] = "Turbo Kit", ["Rahat Yürüyüş Ayakkabısı"] = "Walking Shoes", ["Zeytin İş Parkası"] = "Olive Work Parka", ["Usta İkramı Çay & Kek"] = "Tea and Cake"
+        };
+
+        private static string OfferName(ShopOffer o, bool en)
+        {
+            int i = o.LabelTr.IndexOf(" · ", System.StringComparison.Ordinal);
+            string tr = i > 0 ? o.LabelTr.Substring(0, i) : o.LabelTr;
+            return en && OfferNamesEn.TryGetValue(tr, out string e) ? e : tr;
+        }
+
         public void RefreshLabels()
         {
-            string lowerId = (_activeShopId ?? string.Empty).ToLowerInvariant();
-            if (titleLabel != null)
-            {
-                if (lowerId.Contains("vendor_bakery") || lowerId.Contains("simit"))
-                    titleLabel.text = "HASAN USTA · Taze Simit & Çay Tezgâhı";
-                else if (lowerId.Contains("manav"))
-                    titleLabel.text = "SELMAN MANAV REYONU · Taze Meyve & Sebze";
-                else if (lowerId.Contains("sarkuteri"))
-                    titleLabel.text = "SELMAN ŞARKÜTERİ · Peynir, Zeytin & Sucuk";
-                else if (lowerId.Contains("dondurma"))
-                    titleLabel.text = "SOĞUK İÇECEK & DONDURMA DOLABI";
-                else if (lowerId.Contains("shop_hafsa") || lowerId.Contains("hafsa"))
-                    titleLabel.text = "HAFSA TESİSAT & NALBUR · Selman Sk. No:66";
-                else if (lowerId.Contains("shop_bakkal") || lowerId.Contains("bakkal"))
-                    titleLabel.text = "SELMAN BAKKAL & SÜPERMARKET · No:58";
-                else if (lowerId.Contains("coffee") || lowerId.Contains("cay"))
-                    titleLabel.text = "95 SELMAN ÇAY OCAĞI · Rıza Abi";
-                else if (lowerId.Contains("vendor_gear"))
-                    titleLabel.text = "Kerem · Giyim & Spor Tezgâhı";
-                else if (lowerId.Contains("vendor_auto"))
-                    titleLabel.text = "Tarık · Oto Parça & Modifiye";
-                else if (lowerId.Contains("market"))
-                    titleLabel.text = "SELMAN BAKKAL · No:58";
-                else if (lowerId.Contains("pizza"))
-                    titleLabel.text = "Çınarlı Fırın & Pide";
-                else
-                    titleLabel.text = "Selman Sokağı Esnafı";
-            }
+            if (!IsOpen) return;
+            bool en = LocalizationService.IsEnglish;
+            string id = _activeShopId.ToLowerInvariant();
+            _shell.Title.text = en ? "Street Shops" : "Mahalle Esnafı";
+            _shell.Sub.text = "";
+            foreach (var s in Shops)
+                if (id.Contains(s.id)) { _shell.Title.text = en ? s.en : s.tr; _shell.Sub.text = en ? s.subEn : s.subTr; break; }
 
             SaveData data = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            int money = data != null ? data.money : 250;
-            float energy = PlayerNeedsController.Instance != null ? PlayerNeedsController.Instance.Energy : 80f;
-
-            if (balanceSubLabel != null)
-            {
-                string subFmt = LocalizationService.Tr("ui.shop.status_line", "Bakiye: ₺ {0}   ·   Enerji: %{1}");
-                balanceSubLabel.text = string.Format(subFmt, money, Mathf.RoundToInt(energy));
-            }
-
+            int money = data != null ? data.money : 0;
+            _shell.SetMoney(money);
+            _shell.Clear();
+            float disc = OurWorld.World.DynamicStreetEventManager.GetMarketDiscountMultiplier() * OurWorld.World.SocialContactsAndSquadManager.GetActiveShopDiscountMultiplier();
             ShopOffer[] offers = GetActiveOffers();
-            if (itemLabels != null)
+            for (int i = 0; i < offers.Length; i++)
             {
-                for (int i = 0; i < itemLabels.Length; i++)
+                int index = i;
+                ShopOffer o = offers[i];
+                bool owned = data != null && ((o.Kind == ShopOfferKind.RunningShoes && data.hasRunningShoes) || (o.Kind == ShopOfferKind.TurboKit && data.hasTurboKit));
+                int price = Mathf.Max(1, Mathf.RoundToInt(o.Price * disc));
+                bool jacket = o.Kind == ShopOfferKind.JacketColor;
+                Color tint = jacket ? Color.Lerp(PlayerFootController.GetJacketColor(Mathf.RoundToInt(o.Param)), Color.white, .25f)
+                    : o.ConsumeKind == ConsumeAnimKind.DrinkWater ? OurWorldUiKit.AccentSky : o.ConsumeKind == ConsumeAnimKind.EatFood ? OurWorldUiKit.AccentGold : o.ConsumeKind == ConsumeAnimKind.None ? OurWorldUiKit.AccentTeal : OurWorldUiKit.AccentCoral;
+                string line = o.Kind == ShopOfferKind.RunningShoes ? (en ? "Run 22% faster, for good" : "Kalıcı olarak %22 hızlı koş") : o.Kind == ShopOfferKind.TurboKit ? (en ? "Car power +28%, for good" : "Araç gücü kalıcı +%28")
+                    : jacket ? (en ? "Changes your outfit" : "Kıyafetini değiştirir") : o.Kind == ShopOfferKind.FuelCan ? (en ? "Fills your tank" : "Depoyu doldurur") : o.ConsumeKind == ConsumeAnimKind.EatFood || o.ConsumeKind == ConsumeAnimKind.EatIceCream ? (en ? "Eat it now" : "Hemen yenir") : (en ? "Drink it now" : "Hemen içilir");
+                _shell.Add(new UiArt.Tile
                 {
-                    bool hasOffer = i < offers.Length;
-                    if (itemButtons != null && i < itemButtons.Length && itemButtons[i] != null)
-                    {
-                        itemButtons[i].gameObject.SetActive(hasOffer);
-                    }
-                    if (!hasOffer) continue;
-
-                    ShopOffer off = offers[i];
-                    bool alreadyOwned =
-                        (off.Kind == ShopOfferKind.RunningShoes && data != null && data.hasRunningShoes) ||
-                        (off.Kind == ShopOfferKind.TurboKit && data != null && data.hasTurboKit);
-
-                    if (itemLabels[i] != null)
-                    {
-                        itemLabels[i].text = alreadyOwned ? $"{off.LabelTr}  [ALINDI]" : off.LabelTr;
-                    }
-                    if (itemButtons != null && i < itemButtons.Length && itemButtons[i] != null)
-                    {
-                        itemButtons[i].interactable = !alreadyOwned && money >= off.Price;
-                        Sprite iconSprite = OurWorldItemIcons.GetForText(off.LabelTr);
-                        if (i < _itemIcons.Length)
-                        {
-                            if (_itemIcons[i] == null)
-                            {
-                                _itemIcons[i] = OurWorldItemIcons.AttachLeftIconBadge(
-                                    itemButtons[i].transform, iconSprite, 44f, 10f,
-                                    new Color(0.96f, 0.78f, 0.28f, 0.42f));
-                                if (itemLabels[i] != null)
-                                {
-                                    itemLabels[i].alignment = TextAnchor.MiddleLeft;
-                                    RectTransform lrt = itemLabels[i].rectTransform;
-                                    lrt.offsetMin = new Vector2(64f, lrt.offsetMin.y);
-                                    lrt.offsetMax = new Vector2(-12f, lrt.offsetMax.y);
-                                }
-                            }
-                            else
-                            {
-                                _itemIcons[i].sprite = iconSprite;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (closeLabel != null)
-            {
-                closeLabel.text = LocalizationService.Tr("ui.btn.close", "Kapat");
+                    Name = "Offer_" + i, Icon = jacket ? OurWorldIconId.StyleJacketPlain : OurWorldItemIcons.ResolveIconIdForText(o.LabelTr), IconTint = jacket ? tint : (Color?)null, Accent = tint, PictureHeight = 158f, Title = OfferName(o, en), TitleSize = 21, Line = line, Done = owned,
+                    Status = o.Kind == ShopOfferKind.Energy ? new UiArt.Chip($"+{Mathf.RoundToInt(o.Param)}", OurWorldIconId.UiEnergy) : (UiArt.Chip?)null, Value = owned ? (UiArt.Chip?)null : new UiArt.Chip($"{price} ₺", OurWorldIconId.UiCoins),
+                    Button = owned ? (en ? "Owned" : "Sahipsin") : money >= price ? (en ? "Buy" : "Satın Al") : (en ? "Not Enough Money" : "Paran Yetmiyor"), ButtonOn = !owned && money >= price, ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => TryBuyItem(index)
+                });
             }
         }
 
@@ -512,63 +452,6 @@ namespace OurWorld.UI
             if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) { TryBuyItem(2); return; }
             if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) { TryBuyItem(3); return; }
             if (kb.digit5Key.wasPressedThisFrame || kb.numpad5Key.wasPressedThisFrame) { TryBuyItem(4); }
-        }
-
-        private IEnumerator AnimatePanelRoutine(bool opening)
-        {
-            if (panelRoot == null) yield break;
-
-            RectTransform rt = panelRoot.GetComponent<RectTransform>();
-            if (opening)
-            {
-                panelRoot.SetActive(true);
-            }
-
-            const float duration = 0.20f;
-            float startAlpha = canvasGroup != null ? canvasGroup.alpha : (opening ? 0f : 1f);
-            float endAlpha = opening ? 1f : 0f;
-            Vector3 startScale = opening ? Vector3.one * 0.94f : Vector3.one;
-            Vector3 endScale = opening ? Vector3.one : Vector3.one * 0.94f;
-
-            if (opening && canvasGroup != null)
-            {
-                canvasGroup.alpha = 0f;
-            }
-            if (rt != null)
-            {
-                rt.localScale = startScale;
-            }
-
-            float elapsed = 0f;
-            while (elapsed < duration)
-            {
-                elapsed += Time.unscaledDeltaTime;
-                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
-                if (canvasGroup != null)
-                {
-                    canvasGroup.alpha = Mathf.Lerp(startAlpha, endAlpha, t);
-                }
-                if (rt != null)
-                {
-                    rt.localScale = Vector3.Lerp(startScale, endScale, t);
-                }
-                yield return null;
-            }
-
-            if (canvasGroup != null)
-            {
-                canvasGroup.alpha = endAlpha;
-            }
-            if (rt != null)
-            {
-                rt.localScale = opening ? Vector3.one : endScale;
-            }
-            if (!opening)
-            {
-                panelRoot.SetActive(false);
-            }
-
-            _animRoutine = null;
         }
     }
 }

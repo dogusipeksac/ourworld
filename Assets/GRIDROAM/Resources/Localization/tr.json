@@ -2195,7 +2195,7 @@
     },
     {
       "key": "ui.menu.districts_hint",
-      "value": "Bir mahalleye dokun, canlı kameradan incele ve oradan başla."
+      "value": "Nereden başlamak istersin?"
     },
     {
       "key": "ui.menu.start_here",
@@ -2339,7 +2339,7 @@
     },
     {
       "key": "ui.menu.sports_hint",
-      "value": "İstediğin zaman bir spor seç, canlı sahayı gör ve hemen maça başla!"
+      "value": "Sahanı seç ve maça başla"
     },
     {
       "key": "ui.menu.play_sport_now",

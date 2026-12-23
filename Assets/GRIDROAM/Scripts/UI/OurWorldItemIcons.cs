@@ -68,6 +68,7 @@ namespace OurWorld.UI
         ShopPerfume,
         ShopTicket,
         StyleJacket,
+        StyleJacketPlain,
         StylePants,
         StyleShoes,
         StyleSunglasses,
@@ -98,10 +99,20 @@ namespace OurWorld.UI
         PetCat,
         CameraPhoto,
         ParkourBoot,
-        FriendsHeart
+        FriendsHeart,
+        // Rendered set (scripts/blender/ui_icons): interface signs, more food and goods
+        UiCoins, UiEnergy, UiFood, UiHealth, UiMap, UiPin, UiCalendar, UiTarget, UiGift, UiLock, UiCheck, UiClock, UiBank,
+        UiSettings, UiChat, UiCloud, UiStats, UiStory, UiDelivery, UiTaxi, UiBroom, UiPaint, UiCompass, UiFish, UiDive,
+        UiParking, UiCrown, UiTractor, UiPlay, UiGps,
+        FoodTea, FoodAyran, FoodToast, FoodBread, FoodCheese, FoodEnergy, FoodMeal,
+        StyleWatch, GarageFuel, ShopPorcelain, ShopSeeds, CarMotorbike,
+        CropCorn, CropEggplant, CropGrape, CropOlive, CropWatermelon, CropWheat, FarmOil, FishBlue, FishBonito, FishCatfish, FishGold, FishGreen, FishLegend,
+        FishLobster, FishOctopus, FishRed, FishSilver, FishSword, FishTrout, PartBattery, PartBrake, PartEngine, PartExhaust, PartGearbox, PartRadiator, UiPeople,
+        TackleFloat, TackleHook, TackleLine, TackleLure, TackleNet, TackleReel, TackleRod, TackleWorm
     }
 
     /// <summary>
+    /// Icons rendered in Blender (Resources/UI/Items); the painter below only fills in when a picture is missing.
     /// Universal cached library of crisp, anti-aliased multi-tone 2D illustrated sprites for EVERY
     /// weapon, tactical grenade, armor, shop item, backpack food, mall product, garage mod, farm seed/animal,
     /// home decor piece, and fashion accessory in Our World — ensuring zero text-only cards anywhere in the UI.
@@ -116,7 +127,8 @@ namespace OurWorld.UI
         public static Sprite Get(OurWorldIconId id)
         {
             if (Cache.TryGetValue(id, out Sprite sp) && sp != null) return sp;
-            sp = BuildIcon(id);
+            sp = Resources.Load<Sprite>("UI/Items/" + id);
+            if (sp == null) sp = BuildIcon(id);
             Cache[id] = sp;
             return sp;
         }
@@ -158,11 +170,27 @@ namespace OurWorld.UI
             if (s.Contains("c4")) return OurWorldIconId.BombC4;
             if (s.Contains("bomba") || s.Contains("frag") || s.Contains("grenade")) return OurWorldIconId.GrenadeHe;
 
+            if (s.Contains("kumanya") || s.Contains("groceries")) return OurWorldIconId.FarmBasket;
+            // Crops and car parts with their own picture
+            if (s.Contains("yağ") && (s.Contains("zeytin") || s.Contains("ayçiç")) || s.Contains("olive oil") || s.Contains("sunflower oil")) return OurWorldIconId.FarmOil;
+            if (s.Contains("karpuz") || s.Contains("watermelon")) return OurWorldIconId.CropWatermelon;
+            if (s.Contains("mısır") || s.Contains("corn")) return OurWorldIconId.CropCorn;
+            if (s.Contains("buğday") || s.Contains("wheat") || s.Contains("arpa") || s.Contains("barley")) return OurWorldIconId.CropWheat;
+            if (s.Contains("patlıcan") || s.Contains("eggplant")) return OurWorldIconId.CropEggplant;
+            if (s.Contains("üzüm") || s.Contains("grape")) return OurWorldIconId.CropGrape;
+            if (s.Contains("pekmez") || s.Contains("molasses")) return OurWorldIconId.FarmJar;
+            if (s.StartsWith("zeytin") || s.StartsWith("olive")) return OurWorldIconId.CropOlive;
+
             // Food & Drinks
+            if (s.Contains("enerji içeceği") || s.Contains("energy drink") || s.Contains("energy_drink")) return OurWorldIconId.FoodEnergy;
+            if (s.Contains("ayran")) return OurWorldIconId.FoodAyran;
+            if ((s.Contains("çay") || s.Contains("tea")) && !(s.Contains("steak") || s.Contains("team") || s.Contains("çayır"))) return OurWorldIconId.FoodTea;
+            if (s.Contains("tost") || s.Contains("toast") || s.Contains("sandviç") || s.Contains("sandwich")) return OurWorldIconId.FoodToast;
+            if (s.Contains("ekmek") || s.Contains("bread") || s.Contains("poğaça") || s.Contains("pogaca") || s.Contains("açma") || s.Contains("fırın") || s.Contains("bakery") || s.Contains("börek")) return OurWorldIconId.FoodBread;
+            if (s.Contains("peynir") || s.Contains("cheese") || s.Contains("zeytin") || s.Contains("olive") || s.Contains("şarküteri")) return OurWorldIconId.FoodCheese;
+            if (s.Contains("öğün") || s.Contains("tepsi") || s.Contains("menü") || s.Contains("çorba") || s.Contains("meal") || s.Contains("soup") || s.Contains("yemek")) return OurWorldIconId.FoodMeal;
             if (s.Contains("simit") || s.Contains("poğaça") || s.Contains("pogaca") || s.Contains("börek") || s.Contains("ekmek") || s.Contains("bakery") || s.Contains("fırın") || s.Contains("açma"))
                 return OurWorldIconId.FoodSimit;
-            if (s.Contains("ayran"))
-                return OurWorldIconId.FarmDairy;
             if (s.Contains("kahve") || s.Contains("coffee") || s.Contains("latte") || s.Contains("espresso") || s.Contains("çay") || s.Contains("tea") || s.Contains("mocha") || s.Contains("salep"))
                 return OurWorldIconId.FoodCoffee;
             if (s.Contains("soğuk su") || s.Contains("water") || s.Contains("gazoz") || s.Contains("kola") || s.Contains("limonata") || s.Contains("soda") || s.Contains("meyve suyu") || s.Contains("drink") || s.Contains("juice"))
@@ -189,6 +217,8 @@ namespace OurWorld.UI
                 return OurWorldIconId.FarmSheep;
             if (s.Contains("inek") || s.Contains("cow")) return OurWorldIconId.FarmCow;
             if (s.Contains("sulama") || s.Contains("sprinkler")) return OurWorldIconId.FarmSprinkler;
+            if (s.Contains("tohum") || s.Contains("seed") || s.Contains("fide")) return OurWorldIconId.ShopSeeds;
+            if (s.Contains("traktör") || s.Contains("tractor") || s.Contains("biçerdöver") || s.Contains("harvester")) return OurWorldIconId.UiTractor;
             if (s.Contains("tohum") || s.Contains("seed") || s.Contains("hasat") || s.Contains("harvest") || s.Contains("sepet"))
                 return OurWorldIconId.FarmBasket;
 
@@ -200,6 +230,8 @@ namespace OurWorld.UI
             if (s.Contains("tavan") || s.Contains("rack")) return OurWorldIconId.GarageRoofRack;
             if (s.Contains("far") || s.Contains("headlight") || s.Contains("xenon")) return OurWorldIconId.GarageHeadlight;
             if (s.Contains("süspansiyon") || s.Contains("susp")) return OurWorldIconId.GarageSuspension;
+            if (s.Contains("yakıt") || s.Contains("fuel") || s.Contains("benzin")) return OurWorldIconId.GarageFuel;
+            if (s.Contains("motosiklet") || s.Contains("motorcycle") || s.Contains("superbike")) return OurWorldIconId.CarMotorbike;
             if (s.Contains("tamir") || s.Contains("repair") || s.Contains("motor") || s.Contains("oto") || s.Contains("wrench") || s.Contains("yakıt") || s.Contains("fuel") || s.Contains("tesisat") || s.Contains("nalbur") || s.Contains("matkap") || s.Contains("anahtar") || s.Contains("boya") || s.Contains("musluk"))
                 return OurWorldIconId.GarageWrench;
 
@@ -213,6 +245,8 @@ namespace OurWorld.UI
             if (s.Contains("saç") || s.Contains("berber") || s.Contains("hair")) return OurWorldIconId.StyleHair;
             if (s.Contains("parfüm") || s.Contains("kozmetik") || s.Contains("krem") || s.Contains("perfume") || s.Contains("beauty") || s.Contains("bakım") || s.Contains("sabun"))
                 return OurWorldIconId.ShopPerfume;
+            if ((s.Contains("kol saati") || s.Contains("watch") || s.Contains("saat")) && !(s.Contains("saatlik") || s.Contains("kulesi"))) return OurWorldIconId.StyleWatch;
+            if (s.Contains("porselen") || s.Contains("porcelain") || s.Contains("fincan") || s.Contains("vazo") || s.Contains("çini")) return OurWorldIconId.ShopPorcelain;
             if (s.Contains("telefon") || s.Contains("kulaklık") || s.Contains("akıllı") || s.Contains("phone") || s.Contains("tekno") || s.Contains("şarj") || s.Contains("saat") || s.Contains("watch"))
                 return OurWorldIconId.ShopPhone;
             if (s.Contains("kitaplık") || s.Contains("bookshelf")) return OurWorldIconId.DecorBookshelf;
@@ -228,8 +262,11 @@ namespace OurWorld.UI
             if (s.Contains("futbol") || s.Contains("halı saha") || s.Contains("football") || s.Contains("gol")) return OurWorldIconId.SportFootball;
             if (s.Contains("basket") || s.Contains("streetball")) return OurWorldIconId.SportBasketball;
             if (s.Contains("voleybol") || s.Contains("volleyball")) return OurWorldIconId.SportVolleyball;
+            if (s.Contains("dalış") || s.Contains("zıpkın") || s.Contains("scuba") || s.Contains("dalgıç") || s.Contains("diving") || s.Contains("oksijen")) return OurWorldIconId.UiDive;
             if (s.Contains("yüzme") || s.Contains("havuz") || s.Contains("swim") || s.Contains("dalış")) return OurWorldIconId.SportSwimming;
             if (s.Contains("taktik") || s.Contains("arena") || s.Contains("4v4") || s.Contains("çatışma")) return OurWorldIconId.WeaponAk;
+            if (s.Contains("taksi") || s.Contains("taxi")) return OurWorldIconId.UiTaxi;
+            if (s.Contains("park sensör") || s.Contains("otopark") || s.Contains("vale") || s.Contains("valet") || s.Contains("parking")) return OurWorldIconId.UiParking;
             if (s.Contains("görev") || s.Contains("başarım") || s.Contains("xp") || s.Contains("saygınlık") || s.Contains("quest") || s.Contains("taksi") || s.Contains("taxi"))
                 return OurWorldIconId.TrophyStar;
             if (s.Contains("polis") || s.Contains("zabıta") || s.Contains("devriye") || s.Contains("wanted") || s.Contains("ceza"))
@@ -258,6 +295,7 @@ namespace OurWorld.UI
                 return OurWorldIconId.FriendsHeart;
 
             // Home Decor
+            if ((s.Contains("balık") || s.Contains("fish") || s.Contains("olta") || s.Contains("yem")) && !s.Contains("akvaryum") && !s.Contains("aquarium")) return OurWorldIconId.UiFish;
             if (s.Contains("koltuk") || s.Contains("sofa") || s.Contains("kanepe")) return OurWorldIconId.DecorSofa;
             if (s.Contains("tv") || s.Contains("televizyon")) return OurWorldIconId.DecorTv;
             if (s.Contains("akvaryum") || s.Contains("aquarium") || s.Contains("balık") || s.Contains("fish")) return OurWorldIconId.DecorAquarium;
@@ -945,6 +983,7 @@ namespace OurWorld.UI
                     break;
 
                 case OurWorldIconId.StyleJacket:
+                case OurWorldIconId.StyleJacketPlain:
                     c.Rect(26, 16, 70, 74, cream, 8);
                     c.Capsule(26, 66, 14, 30, 9, cream);
                     c.Capsule(70, 66, 82, 30, 9, cream);

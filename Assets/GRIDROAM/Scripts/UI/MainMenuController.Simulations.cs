@@ -37,8 +37,8 @@ namespace OurWorld.UI
                 NameEn = "Auto Service & Tuning",
                 BadgeTr = "TAMİR · DYNO · MÜŞTERİ",
                 BadgeEn = "REPAIR · DYNO · CUSTOMERS",
-                TagTr = "Kendi aracını liftte tamir et, yıka ve modifiye et; yanındaki tamirhanede müşteri araçlarından kazan!",
-                TagEn = "Repair, wash and tune your own car on the lift, then earn from customers' cars in the workshop next door!",
+                TagTr = "Tamir et, yıka, modifiye et",
+                TagEn = "Repair, wash and tune",
                 SpawnPos = new Vector3(138.1f, 0.25f, 27.8f),
                 SpawnYaw = 20f,
                 PreviewCamPos = new Vector3(131f, 8f, 9f),
@@ -53,8 +53,8 @@ namespace OurWorld.UI
                 NameEn = "Car Wash Business",
                 BadgeTr = "MÜŞTERİ · PERSONEL · GELİR",
                 BadgeEn = "CUSTOMERS · STAFF · INCOME",
-                TagTr = "Oto yıkamanı aç, fiyatını belirle, sırayı yönet ve günlük gelirini topla!",
-                TagEn = "Open a car wash, set your prices, run the queue and collect the daily income!",
+                TagTr = "Aç, fiyat koy, gelirini topla",
+                TagEn = "Open it, set prices, earn",
                 SpawnPos = new Vector3(320.4f, 0.25f, 320.8f),
                 SpawnYaw = 180f,
                 PreviewCamPos = new Vector3(338f, 8f, 332f),
@@ -68,8 +68,8 @@ namespace OurWorld.UI
                 NameEn = "Aydos Farm",
                 BadgeTr = "TRAKTÖR · HAYVAN · SÜT",
                 BadgeEn = "TRACTOR · ANIMALS · MILK",
-                TagTr = "Traktörle tarlanı sür, ek ve biç; hayvan besle, süt sağ ve sözleşmelerle sat!",
-                TagEn = "Plough, sow and harvest by tractor, raise animals, milk them and sell on contract!",
+                TagTr = "Sür, ek, biç; hayvan besle",
+                TagEn = "Plough, sow, raise animals",
                 SpawnPos = new Vector3(167.4f, 0.25f, -9.3f),
                 SpawnYaw = 335f,
                 PreviewCamPos = new Vector3(150f, 11f, -8f),
@@ -83,8 +83,8 @@ namespace OurWorld.UI
                 NameEn = "Fishing & Lake Pier",
                 BadgeTr = "3B OLTA & BALIK PAZARI",
                 BadgeEn = "3D ROD & FISH MARKET",
-                TagTr = "Gerçek 3B misina/kalama ile iskeleden balık çek, tekneyle açıl ve pazarda sat!",
-                TagEn = "Fight fish with live 3D line tension from the pier or a boat & sell at the market!",
+                TagTr = "Oltanı at, pazarda sat",
+                TagEn = "Cast a line, sell the catch",
                 SpawnPos = new Vector3(-178.5f, 0.45f, 0.0f),
                 SpawnYaw = -90f,
                 PreviewCamPos = new Vector3(-168.0f, 5.2f, -10.5f),
@@ -98,8 +98,8 @@ namespace OurWorld.UI
                 NameEn = "Diving: Reef & Wreck",
                 BadgeTr = "ZIPKIN · İNCİ · BATIK",
                 BadgeEn = "SPEARGUN · PEARLS · WRECK",
-                TagTr = "İskeleden denize gir, mercanlarda zıpkınla avlan, 27 metredeki batığın sandığını bul!",
-                TagEn = "Jump off the pier, spearfish over the coral and find the wreck's chest 27 metres down!",
+                TagTr = "Mercanlar ve batık hazinesi",
+                TagEn = "Coral reef and a wreck",
                 SpawnPos = OurWorld.Diving.DiveReef.PierEntry,
                 SpawnYaw = 90f,
                 PreviewCamPos = OurWorld.Diving.DiveReef.PierEntry + new Vector3(-16f, 7f, -14f),
@@ -113,8 +113,8 @@ namespace OurWorld.UI
                 NameEn = "Mall Valet Parking",
                 BadgeTr = "VIP VALE & PARK SENSÖRÜ",
                 BadgeEn = "VIP VALET & PARK SENSOR",
-                TagTr = "Yanaşan müşteri araçlarından anahtar teslim al, sensörle P1-P8'e çiziksiz park et!",
-                TagEn = "Receive keys from arriving VIP drivers, park cleanly with sensor assist & earn tips!",
+                TagTr = "Araçları çiziksiz park et",
+                TagEn = "Park cars without a scratch",
                 SpawnPos = new Vector3(-106.0f, 0.25f, -66.5f),
                 SpawnYaw = -35f,
                 PreviewCamPos = new Vector3(-92.0f, 6.8f, -72.0f),
@@ -128,8 +128,8 @@ namespace OurWorld.UI
                 NameEn = "Parking Academy",
                 BadgeTr = "SINAV · SENSÖR · KARNE",
                 BadgeEn = "TESTS · SENSORS · RECORD",
-                TagTr = "Paralel, geri geri ve dar yer park sınavlarını geç, seviye atla ve ödülünü al!",
-                TagEn = "Pass parallel, reverse and tight-spot parking tests, level up and earn rewards!",
+                TagTr = "Park sınavlarını geç",
+                TagEn = "Pass the parking tests",
                 SpawnPos = new Vector3(58.6f, 0.25f, 111f),
                 SpawnYaw = -90f,
                 PreviewCamPos = new Vector3(50f, 10f, 96f),
@@ -143,8 +143,8 @@ namespace OurWorld.UI
                 NameEn = "Sports & Arenas",
                 BadgeTr = "FUTBOL · BASKET · TENİS · 4V4",
                 BadgeEn = "SOCCER · HOOPS · TENNIS · 4V4",
-                TagTr = "Kesintisiz 3v3 halı saha, 2v2 sokak basketbolu, 1v1 tenis ve takımlı 4v4 taktik arena!",
-                TagEn = "Non-stop 3v3 cage football, 2v2 street hoops, 1v1 clay tennis & 4v4 tactical arena!",
+                TagTr = "Futbol, basket, tenis, 4v4",
+                TagEn = "Football, hoops, tennis, 4v4",
                 SpawnPos = new Vector3(-14.0f, 0.25f, -33.5f),
                 SpawnYaw = 180f,
                 PreviewCamPos = new Vector3(-26.0f, 7.2f, -26.0f),
@@ -158,8 +158,8 @@ namespace OurWorld.UI
                 NameEn = "Car Racing Circuit",
                 BadgeTr = "PİST · 3 BOT RAKİP · NİTRO",
                 BadgeEn = "CIRCUIT · 3 AI BOTS · NITRO",
-                TagTr = "Kuzeyyaka Otodromu'nda 5 ışık startı, rüzgâr tüneli nitro ve 3 bot rakiple tur yarışı!",
-                TagEn = "Closed racing circuit with a 5-light launch, slipstream nitro & 3 racing-line AI bots!",
+                TagTr = "3 rakiple tur yarışı",
+                TagEn = "Lap race against 3 rivals",
                 SpawnPos = new Vector3(-210.0f, 0.25f, 363.5f),
                 SpawnYaw = 0f,
                 PreviewCamPos = new Vector3(-210.0f, 11.5f, 352.0f),
@@ -173,8 +173,8 @@ namespace OurWorld.UI
                 NameEn = "Motorcycle Racing Circuit",
                 BadgeTr = "1000cc · 37° YATIŞ · BOTLAR",
                 BadgeEn = "1000cc · 37° LEAN · AI RIDERS",
-                TagTr = "1000cc yarış motoruna bin, virajlara 37° yatan 3 usta bot rakiple şampiyonluk yarışı at!",
-                TagEn = "Mount a 1000cc race superbike and battle 3 leaning AI riders through technical esses!",
+                TagTr = "1000cc motorla yarış",
+                TagEn = "Race a 1000cc superbike",
                 SpawnPos = new Vector3(-10.0f, 0.25f, 364.5f),
                 SpawnYaw = 0f,
                 PreviewCamPos = new Vector3(-10.0f, 11.0f, 352.5f),
@@ -183,6 +183,8 @@ namespace OurWorld.UI
                 Updated = true
             }
         };
+
+        private static readonly string[] SimPhotos = { "service", "carwash", "tractor", "fishing", "dive", "valet", "academy", "sports", "circuit", "night_race" };
 
         private Button _navSimulationsBtn;
         private Image _navSimulationsBg;
@@ -214,11 +216,11 @@ namespace OurWorld.UI
             _simulationsPanel.transform.SetParent(parent, false);
             StretchFull((RectTransform)_simulationsPanel.transform, 0f, 0f);
 
-            _simHeaderText = CreateText("Header", _simulationsPanel.transform, "SİMÜLASYONLAR · HIZLI IŞINLAN", 26, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
+            _simHeaderText = CreateText("Header", _simulationsPanel.transform, "SİMÜLASYONLAR", 26, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
             OurWorldUiKit.UseDisplayFont(_simHeaderText);
             PlaceTopLeft(_simHeaderText.rectTransform, 30f, -24f, 560f, 36f);
 
-            _simHintText = CreateText("Hint", _simulationsPanel.transform, "Bir simülasyon seç ve tek tıkla doğrudan kapısına ışınlan!", 16, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
+            _simHintText = CreateText("Hint", _simulationsPanel.transform, "Seç ve kapısına ışınlan", 16, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
             RectTransform shRt = _simHintText.rectTransform;
             shRt.anchorMin = new Vector2(0f, 1f);
             shRt.anchorMax = new Vector2(1f, 1f);
@@ -302,13 +304,6 @@ namespace OurWorld.UI
                 StretchFull(badgeLbl.rectTransform, 6f, 0f);
                 FitSingleLineText(badgeLbl, 10);
 
-                Image simIc = OurWorldItemIcons.AttachLeftIconBadge(card.transform, OurWorldItemIcons.Get(opt.Icon), 52f, 0f,
-                    new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.42f));
-                RectTransform icBox = (RectTransform)simIc.transform.parent;
-                icBox.anchorMin = icBox.anchorMax = new Vector2(1f, 1f);
-                icBox.pivot = new Vector2(1f, 1f);
-                icBox.anchoredPosition = new Vector2(-12f, -10f);
-
                 Text title = CreateText("Title", card.transform, opt.NameTr, 20, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
                 RectTransform tRt = title.rectTransform;
                 tRt.anchorMin = new Vector2(0f, 1f);
@@ -340,6 +335,12 @@ namespace OurWorld.UI
                 StretchFull(statusLbl.rectTransform, 6f, 0f);
                 FitSingleLineText(statusLbl, 9);
                 _simCardStatus.Add(statusLbl);
+
+                UiArt.DressCard(card.transform, bg, idx < SimPhotos.Length ? SimPhotos[idx] : null, opt.Icon, AccentGold, title, tag, border.transform, null);
+                badgeGo.SetActive(false);                 // the line under the title says the same
+                statusGo.SetActive(!opt.Updated);
+                statusGo.transform.SetAsLastSibling();
+                ((RectTransform)statusGo.transform).anchoredPosition = new Vector2(-12f, 70f);
 
                 _simCardBgs.Add(bg);
                 _simCardBorders.Add(border);
@@ -395,10 +396,10 @@ namespace OurWorld.UI
         private void RefreshSimulationCards()
         {
             bool en = IsEnglish();
-            if (_simHeaderText != null) _simHeaderText.text = en ? "SIMULATIONS · FAST TELEPORT" : "SİMÜLASYONLAR · HIZLI IŞINLAN";
+            if (_simHeaderText != null) _simHeaderText.text = en ? "SIMULATIONS" : "SİMÜLASYONLAR";
             if (_simHintText != null) _simHintText.text = en
-                ? "Pick any simulation to preview & teleport right to its entrance!"
-                : "Bir simülasyon seç ve tek tıkla doğrudan kapısına ışınlan!";
+                ? "Pick one and jump to its door"
+                : "Seç ve kapısına ışınlan";
 
             for (int i = 0; i < _simCardBgs.Count && i < SimulationOptions.Length; i++)
             {
@@ -416,8 +417,8 @@ namespace OurWorld.UI
             {
                 SimulationTeleportOption selOpt = SimulationOptions[_selectedSimIndex];
                 _simGoBtnLabel.text = en
-                    ? $"TELEPORT TO {(selOpt.NameEn).ToUpperInvariant()}"
-                    : $"{selOpt.NameTr.ToUpper(new System.Globalization.CultureInfo("tr-TR"))} KONUMUNA IŞINLAN";
+                    ? $"GO TO {(selOpt.NameEn).ToUpperInvariant()}"
+                    : $"{selOpt.NameTr.ToUpper(new System.Globalization.CultureInfo("tr-TR"))} · IŞINLAN";
             }
         }
 

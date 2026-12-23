@@ -21,6 +21,9 @@ namespace OurWorld.Agro
 
         protected override string Title => T("Çiftlik Yönetimi", "Farm Management");
         protected override string Info => S == null || !S.started ? $"{Money:N0} ₺" : T($"{Money:N0} ₺  ·  seviye {AgroCatalog.Level(S)}  ·  {A.Weather.Name} {A.Weather.Air:0}°", $"{Money:N0} ₺  ·  level {AgroCatalog.Level(S)}  ·  {A.Weather.Name} {A.Weather.Air:0}°");
+        protected override OurWorldIconId PanelIcon => OurWorldIconId.UiTractor;
+        protected override OurWorldIconId[] TabIcons => Icons;
+        private static readonly OurWorldIconId[] Icons = { OurWorldIconId.UiMap, OurWorldIconId.FarmSunflower, OurWorldIconId.FarmCow, OurWorldIconId.FarmBasket, OurWorldIconId.UiTractor, OurWorldIconId.BusinessShop, OurWorldIconId.UiCoins, OurWorldIconId.UiPeople };
         protected override string[] TabNames => En ? new[] { "Overview", "Fields", "Animals", "Stores", "Machines", "Buildings", "Market", "Staff" } : new[] { "Genel", "Tarlalar", "Hayvanlar", "Depo", "Makineler", "Binalar", "Pazar", "Çalışanlar" };
         protected override float LiveRefresh => 3f;
 

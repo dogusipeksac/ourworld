@@ -125,6 +125,9 @@ namespace OurWorld.Parking
         public static void Open(string lot = null, int tab = 0) { Ensure(ref _instance)._lot = lot; _instance.Show(lot != null && tab == 0 ? 1 : tab); }
         private static ParkingSave S => ParkingManager.Save;
         protected override string Title => T("Park", "Parking");
+        protected override OurWorldIconId PanelIcon => OurWorldIconId.UiParking;
+        protected override OurWorldIconId[] TabIcons => Icons;
+        private static readonly OurWorldIconId[] Icons = { OurWorldIconId.UiTarget, OurWorldIconId.UiParking, OurWorldIconId.UiGps, OurWorldIconId.UiStats, OurWorldIconId.PoliceBadge };
         protected override string[] TabNames => En ? new[] { "Tests", "Car parks", "Assistance", "Record", "Tickets" } : new[] { "Sınavlar", "Otoparklar", "Yardımcılar", "Karne", "Cezalar" };
         protected override string Info { get { int l = ParkingCatalog.Level(S.xp), n = ParkingCatalog.NextXp(S.xp); return $"{Money:N0} ₺  ·  {T("park seviyesi", "parking level")} {l}  ·  {S.xp}{(n > 0 ? "/" + n : "")} XP  ·  {T("temassız seri", "clean streak")} {S.cleanStreak}"; } }
 

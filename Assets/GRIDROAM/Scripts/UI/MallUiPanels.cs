@@ -45,14 +45,7 @@ namespace OurWorld.UI
 
         private Canvas _canvas;
         private GameObject _root;
-        private CanvasGroup _cg;
-        private RectTransform _card;
-        private Image _topGlow;
-        private Text _titleText;
-        private Text _subtitleText;
-        private Text _balanceText;
-        private Transform _contentRoot;
-        private Coroutine _animRoutine;
+        private UiShell _shell;
 
         // Live CineAtlas Widescreen Screening Overlay
         private GameObject _cinemaRoot;
@@ -64,24 +57,6 @@ namespace OurWorld.UI
 
         public bool IsCinemaPlaying => _cinemaRoot != null && _cinemaRoot.activeSelf;
         public void SkipCinema() => _skipCinemaRequested = true;
-
-        private static readonly string[] FloorNamesTr =
-        {
-            "0 · Zemin Kat — Kuzey Market · Çekirdek Kahve · Cezve Keyfi · Işıltı · Eczane",
-            "1 · Moda & Teknoloji — Moda Kıyısı · Lacivert Denim · Devre Teknoloji · Fincan Ev · Sayfa Kitap",
-            "2 · Yemek Katı — Usta Burger · Çıtır Tavuk · Yaprak Döner · Taş Fırın Pizza · Künefe Evi",
-            "3 · Sinema & Eğlence — Kuzey Perde Sinema · Neşe Dünyası Oyun Merkezi",
-            "4 · Açık Çatı Terası — Seyir Lounge Teras Kafe · Seyir Dürbünü"
-        };
-
-        private static readonly string[] FloorNamesEn =
-        {
-            "0 · Ground Floor — Kuzey Market · Çekirdek Kahve · Cezve Keyfi · Işıltı · Pharmacy",
-            "1 · Fashion & Tech — Moda Kıyısı · Lacivert Denim · Devre Teknoloji · Fincan Ev · Sayfa Kitap",
-            "2 · Food Court — Usta Burger · Çıtır Tavuk · Yaprak Döner · Taş Fırın Pizza · Kadayıf",
-            "3 · Cinema & Fun — Kuzey Perde Cinema · Neşe Dünyası Game Center",
-            "4 · Rooftop Terrace — Seyir Lounge Sky Cafe · Panorama Binoculars"
-        };
 
         private static readonly string[] OutfitNamesTr =
         {
@@ -135,112 +110,22 @@ namespace OurWorld.UI
 
         private void BuildBaseShell()
         {
-            OurWorldUiKit.EnsureInitialized();
+            _shell = UiShell.Create(transform, "MallPanels", 148, new Vector2(1240f, 800f), OurWorldIconId.FarmBasket, OurWorldUiKit.AccentTeal, Close, 3, 312f);
+            _canvas = _shell.Root.GetComponentInParent<Canvas>(true);
+            _root = _shell.Root;
+        }
 
-            GameObject canvasGo = new GameObject("MallPanelsCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvasGo.transform.SetParent(transform, false);
-            _canvas = canvasGo.GetComponent<Canvas>();
-            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            _canvas.sortingOrder = 148;
+        private static bool En => LocalizationService.IsEnglish;
 
-            CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
-
-            _root = new GameObject("ModalScrim", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
-            _root.transform.SetParent(canvasGo.transform, false);
-            RectTransform rootRt = (RectTransform)_root.transform;
-            rootRt.anchorMin = Vector2.zero;
-            rootRt.anchorMax = Vector2.one;
-            rootRt.offsetMin = Vector2.zero;
-            rootRt.offsetMax = Vector2.zero;
-            _root.GetComponent<Image>().color = OurWorldUiKit.Scrim;
-            _cg = _root.GetComponent<CanvasGroup>();
-
-            Button scrimBtn = _root.AddComponent<Button>();
-            scrimBtn.transition = Selectable.Transition.None;
-            scrimBtn.onClick.AddListener(Close);
-
-            GameObject cardGo = new GameObject("MallModalCard", typeof(RectTransform), typeof(Image));
-            cardGo.transform.SetParent(_root.transform, false);
-            _card = (RectTransform)cardGo.transform;
-            _card.anchorMin = new Vector2(0.5f, 0.5f);
-            _card.anchorMax = new Vector2(0.5f, 0.5f);
-            _card.pivot = new Vector2(0.5f, 0.5f);
-            _card.sizeDelta = new Vector2(880f, 660f);
-            OurWorldUiKit.ApplyRounded(cardGo.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
-            OurWorldUiKit.AddCardDropShadow(cardGo.transform, 28f, -12f, 0.58f);
-            _topGlow = OurWorldUiKit.AddSoftTopGlow(cardGo.transform, OurWorldUiKit.AccentTeal, 150f, 0.18f);
-            OurWorldUiKit.AddHairlineBorder(cardGo.transform, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.BorderSubtle);
-
-            // Title
-            GameObject titleGo = new GameObject("Title", typeof(RectTransform), typeof(Text));
-            titleGo.transform.SetParent(cardGo.transform, false);
-            RectTransform tRt = (RectTransform)titleGo.transform;
-            tRt.anchorMin = new Vector2(0f, 1f);
-            tRt.anchorMax = new Vector2(1f, 1f);
-            tRt.pivot = new Vector2(0.5f, 1f);
-            tRt.anchoredPosition = new Vector2(-46f, -24f);
-            tRt.sizeDelta = new Vector2(-150f, 44f);
-            _titleText = titleGo.GetComponent<Text>();
-            _titleText.font = OurWorldUiKit.DefaultFont;
-            _titleText.fontSize = 31;
-            _titleText.fontStyle = FontStyle.Bold;
-            _titleText.color = OurWorldUiKit.TextPrimary;
-            _titleText.alignment = TextAnchor.MiddleLeft;
-            _titleText.raycastTarget = false;
-
-            // Subtitle
-            GameObject subGo = new GameObject("Subtitle", typeof(RectTransform), typeof(Text));
-            subGo.transform.SetParent(cardGo.transform, false);
-            RectTransform sRt = (RectTransform)subGo.transform;
-            sRt.anchorMin = new Vector2(0f, 1f);
-            sRt.anchorMax = new Vector2(1f, 1f);
-            sRt.pivot = new Vector2(0.5f, 1f);
-            sRt.anchoredPosition = new Vector2(-46f, -68f);
-            sRt.sizeDelta = new Vector2(-150f, 30f);
-            _subtitleText = subGo.GetComponent<Text>();
-            _subtitleText.font = OurWorldUiKit.DefaultFont;
-            _subtitleText.fontSize = 19;
-            _subtitleText.color = OurWorldUiKit.AccentGold;
-            _subtitleText.alignment = TextAnchor.MiddleLeft;
-            _subtitleText.raycastTarget = false;
-
-            // Balance Pill (top-right next to close)
-            GameObject balGo = new GameObject("BalancePill", typeof(RectTransform), typeof(Image));
-            balGo.transform.SetParent(cardGo.transform, false);
-            RectTransform bRt = (RectTransform)balGo.transform;
-            bRt.anchorMin = new Vector2(1f, 1f);
-            bRt.anchorMax = new Vector2(1f, 1f);
-            bRt.pivot = new Vector2(1f, 1f);
-            bRt.anchoredPosition = new Vector2(-86f, -26f);
-            bRt.sizeDelta = new Vector2(168f, 44f);
-            OurWorldUiKit.ApplyRounded(balGo.GetComponent<Image>(), OurWorldUiKit.PillSprite, OurWorldUiKit.SurfaceSoft);
-            OurWorldUiKit.AddHairlineBorder(balGo.transform, OurWorldUiKit.PillOutlineSprite, OurWorldUiKit.BorderSubtle);
-            _balanceText = OurWorldUiKit.CreateStretchText("BalText", balGo.transform, "₺ 250", 21, FontStyle.Bold, OurWorldUiKit.AccentGold);
-
-            Button closeBtn = OurWorldUiKit.CreateCircularIconButton(
-                "CloseBtn", cardGo.transform, OurWorldUiKit.IconClose, 48f, 22f,
-                OurWorldUiKit.SurfaceSoft, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, Close);
-            RectTransform closeRt = (RectTransform)closeBtn.transform;
-            closeRt.anchorMin = new Vector2(1f, 1f);
-            closeRt.anchorMax = new Vector2(1f, 1f);
-            closeRt.pivot = new Vector2(1f, 1f);
-            closeRt.anchoredPosition = new Vector2(-24f, -24f);
-
-            OurWorldUiKit.AddDividerLine(cardGo.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -110f), new Vector2(-28f, -108f));
-
-            GameObject contentGo = new GameObject("ContentRoot", typeof(RectTransform));
-            contentGo.transform.SetParent(cardGo.transform, false);
-            RectTransform cRt = (RectTransform)contentGo.transform;
-            cRt.anchorMin = new Vector2(0f, 0f);
-            cRt.anchorMax = new Vector2(1f, 1f);
-            cRt.offsetMin = new Vector2(28f, 24f);
-            cRt.offsetMax = new Vector2(-28f, -124f);
-            _contentRoot = contentGo.transform;
-
-            _root.SetActive(false);
+        private void Begin(string title, string sub, int columns, float cell, OurWorldIconId icon = OurWorldIconId.FarmBasket)
+        {
+            _shell.Title.text = UiArt.Clean(title);
+            _shell.Sub.text = UiArt.Clean(sub);
+            _shell.SetIcon(icon);
+            _shell.Say("");
+            _shell.SetMoney(SaveManager.Instance != null && SaveManager.Instance.Data != null ? SaveManager.Instance.Data.money : 0);
+            _shell.Clear(true);
+            _shell.Content.GetComponent<UiGridFill>().Set(columns, cell);
         }
 
         private void BuildCinemaOverlay()
@@ -332,85 +217,34 @@ namespace OurWorld.UI
             _cinemaRoot.SetActive(false);
         }
 
-        private void ClearContent()
-        {
-            for (int i = _contentRoot.childCount - 1; i >= 0; i--)
-            {
-                Destroy(_contentRoot.GetChild(i).gameObject);
-            }
-            VerticalLayoutGroup vlg = _contentRoot.GetComponent<VerticalLayoutGroup>();
-            if (vlg != null) DestroyImmediate(vlg);
-            GridLayoutGroup glg = _contentRoot.GetComponent<GridLayoutGroup>();
-            if (glg != null) DestroyImmediate(glg);
-        }
-
-        private void RefreshBalanceBadge()
-        {
-            int money = SaveManager.Instance != null && SaveManager.Instance.Data != null ? SaveManager.Instance.Data.money : 0;
-            if (_balanceText != null) _balanceText.text = $"₺ {money}";
-        }
-
         // =====================================================================
         // 1. PANORAMIC ELEVATOR FLOOR SELECTOR
         // =====================================================================
         public void ShowElevatorModal(int currentFloor, Action<int> onFloorSelected)
         {
-            ClearContent();
-            RefreshBalanceBadge();
-            bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-            _card.sizeDelta = new Vector2(900f, 690f);
-            SetTopAccent(OurWorldUiKit.AccentTeal);
-            _titleText.text = isEn ? "Kuzey Plaza Mall · Panoramic Elevator" : "Kuzey Plaza AVM · Panoramik Asansör";
-            string curLabel = currentFloor < 0 ? "B1" : currentFloor.ToString();
-            _subtitleText.text = isEn
-                ? $"Current level: Floor {curLabel} — Select your destination"
-                : $"Bulunduğun kat: {curLabel}. Kat — Gitmek istediğin katı seç";
-
-            VerticalLayoutGroup vlg = _contentRoot.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 10f;
-            vlg.childAlignment = TextAnchor.UpperCenter;
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = true;
-            vlg.childForceExpandWidth = true;
-            vlg.childForceExpandHeight = true;
-
-            string[] names = isEn ? FloorNamesEn : FloorNamesTr;
-            OurWorldIconId[] floorIcons =
-            {
-                OurWorldIconId.GenericBag,
-                OurWorldIconId.StyleJacket,
-                OurWorldIconId.FoodBurger,
-                OurWorldIconId.ShopTicket,
-                OurWorldIconId.DecorMangal
-            };
+            bool en = En;
+            Begin(en ? "Elevator" : "Asansör", currentFloor < 0 ? (en ? "You are in the car park" : "Otoparktasın") : (en ? $"You are on floor {currentFloor}" : currentFloor == 0 ? "Zemin kattasın" : $"{currentFloor}. kattasın"), 3, 290f, OurWorldIconId.UiCompass);
+            string[] tr = { "Otopark", "Zemin Kat", "Moda ve Teknoloji", "Yemek Katı", "Sinema ve Oyun", "Teras" };
+            string[] eng = { "Car Park", "Ground Floor", "Fashion and Tech", "Food Court", "Cinema and Games", "Rooftop" };
+            string[] lineTr = { "Aracın burada", "Market, kahve, eczane", "Giyim, telefon, ev, kitap", "Burger, döner, pizza, künefe", "Kuzey Perde, oyun salonu", "Kafe ve manzara dürbünü" };
+            string[] lineEn = { "Your car is here", "Market, coffee, pharmacy", "Clothes, phones, home, books", "Burger, doner, pizza, dessert", "Movies and game hall", "Cafe and city view" };
+            OurWorldIconId[] icons = { OurWorldIconId.CarSedan, OurWorldIconId.FarmBasket, OurWorldIconId.StyleJacket, OurWorldIconId.FoodBurger, OurWorldIconId.ShopTicket, OurWorldIconId.FoodCoffee };
+            Color[] tints = { OurWorldUiKit.AccentSky, OurWorldUiKit.AccentTeal, new Color(.80f, .46f, .66f), OurWorldUiKit.AccentGold, OurWorldUiKit.AccentCoral, OurWorldUiKit.AccentGreen };
             for (int f = 4; f >= -1; f--)
             {
-                int floorIndex = f;
-                bool isCurrent = floorIndex == currentFloor;
-                Color bg = isCurrent ? OurWorldUiKit.SurfaceActive : OurWorldUiKit.SurfaceBg;
-                Color border = isCurrent ? OurWorldUiKit.AccentTeal : OurWorldUiKit.BorderSubtle;
-                Color txtCol = isCurrent ? OurWorldUiKit.AccentGold : OurWorldUiKit.TextPrimary;
-                string floorName = floorIndex < 0
-                    ? (isEn ? "B1 — Underground Covered Parking Garage" : "B1 — Kapalı Yeraltı Otoparkı")
-                    : names[floorIndex];
-                string label = isCurrent
-                    ? (isEn ? $"●  {floorName}  (Here)" : $"●  {floorName}  (Buradasın)")
-                    : (floorIndex < 0 ? $"▼  {floorName}" : $"▲  {floorName}");
-
-                Button fBtn = OurWorldUiKit.CreatePillButton(
-                    $"FloorBtn_{floorIndex}", _contentRoot, label, 20, bg, txtCol, border, out Text lbl, () =>
+                int floor = f, i = f + 1;
+                bool here = floor == currentFloor;
+                _shell.Add(new UiArt.Tile
+                {
+                    Name = $"FloorBtn_{floor}", Icon = icons[i], Accent = tints[i], PictureHeight = 158f, Title = en ? eng[i] : tr[i], Line = en ? lineEn[i] : lineTr[i], Highlight = here,
+                    Status = new UiArt.Chip(floor < 0 ? "B1" : floor.ToString()), Button = here ? (en ? "You Are Here" : "Buradasın") : (en ? "Go" : "Çık"), ButtonOn = !here, ButtonColor = OurWorldUiKit.AccentTeal,
+                    OnButton = () =>
                     {
                         Close();
-                        onFloorSelected?.Invoke(floorIndex);
-                    });
-                OurWorldIconId ic = floorIndex < 0 ? OurWorldIconId.CarSedan : floorIcons[floorIndex];
-                OurWorldItemIcons.AttachLeftIconBadge(fBtn.transform, OurWorldItemIcons.Get(ic), 44f, 14f, border);
-                lbl.alignment = TextAnchor.MiddleLeft;
-                RectTransform lRt = lbl.rectTransform;
-                lRt.offsetMin = new Vector2(70f, 4f);
-                lRt.offsetMax = new Vector2(-24f, -4f);
+                        onFloorSelected?.Invoke(floor);
+                    }
+                });
             }
-
             OpenModal();
         }
 
@@ -419,62 +253,26 @@ namespace OurWorld.UI
         // =====================================================================
         public void ShowShopMenuModal(MallShopCatalog catalog, Transform counterTransform)
         {
-            ClearContent();
-            RefreshBalanceBadge();
-            bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-            _card.sizeDelta = new Vector2(880f, 640f);
-            SetTopAccent(catalog.AccentColor);
-            _titleText.text = isEn ? catalog.TitleEn : catalog.TitleTr;
-            _subtitleText.text = isEn ? catalog.SubtitleEn : catalog.SubtitleTr;
-
-            GridLayoutGroup glg = _contentRoot.gameObject.AddComponent<GridLayoutGroup>();
-            glg.cellSize = new Vector2(400f, 118f);
-            glg.spacing = new Vector2(20f, 16f);
-            glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            glg.constraintCount = 2;
-            glg.childAlignment = TextAnchor.UpperCenter;
-
+            bool en = En;
+            string full = en ? catalog.TitleEn : catalog.TitleTr;
+            int cut = full.IndexOf('·');
+            Begin(cut > 0 ? full.Substring(0, cut).Trim() : full, cut > 0 ? full.Substring(cut + 1).Trim() : (en ? "Tap to buy" : "Almak için dokun"), 3, 330f);
             if (catalog.Items != null)
             {
                 for (int i = 0; i < catalog.Items.Length; i++)
                 {
                     MallShopItemDef item = catalog.Items[i];
-                    bool alreadyOwned = IsPermanentUpgradeOwned(item.SpecialUpgradeId);
-
-                    GameObject row = new GameObject($"ShopItem_{i}", typeof(RectTransform), typeof(Image));
-                    row.transform.SetParent(_contentRoot, false);
-                    Image rowBg = OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite,
-                        alreadyOwned ? OurWorldUiKit.SurfaceActive : OurWorldUiKit.SurfaceBg);
-                    OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite,
-                        alreadyOwned ? OurWorldUiKit.AccentTeal : OurWorldUiKit.BorderSubtle);
-
-                    // Illustrated item icon badge on the left
-                    Color itemAccent = item.SwatchColor.a > 0.05f ? item.SwatchColor : catalog.AccentColor;
-                    Sprite itemIcon = OurWorldItemIcons.GetForText($"{item.SpecialUpgradeId} {item.NameTr} {item.NameEn} {catalog.ShopId}");
-                    OurWorldItemIcons.AttachLeftIconBadge(row.transform, itemIcon, 74f, 14f,
-                        new Color(itemAccent.r, itemAccent.g, itemAccent.b, 0.55f));
-
-                    string name = isEn ? item.NameEn : item.NameTr;
-                    string desc = isEn ? item.DescEn : item.DescTr;
-                    string priceTag = alreadyOwned
-                        ? (isEn ? "OWNED ✓" : "SAHİPSİN ✓")
-                        : $"{item.Price} ₺";
-                    string hexCol = alreadyOwned ? "24C7B3" : "F7BF3D";
-
-                    Text t = OurWorldUiKit.CreateStretchText(
-                        "Label", row.transform,
-                        $"<b>{name}</b>\n<size=15><color=#B8CBD9>{desc}</color></size>\n<size=18><color=#{hexCol}><b>{priceTag}</b></color></size>",
-                        20, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, 100f, 8f);
-                    t.supportRichText = true;
-
-                    Button btn = row.AddComponent<Button>();
-                    btn.targetGraphic = rowBg;
-                    UiButtonFeedback fb = row.AddComponent<UiButtonFeedback>();
-                    fb.Configure(btn, rowBg);
-                    btn.onClick.AddListener(() => PurchaseShopItem(catalog, item, counterTransform, isEn));
+                    bool owned = IsPermanentUpgradeOwned(item.SpecialUpgradeId);
+                    _shell.Add(new UiArt.Tile
+                    {
+                        Name = $"ShopItem_{i}", Icon = OurWorldItemIcons.ResolveIconIdForText($"{item.SpecialUpgradeId} {item.NameTr} {item.NameEn} {catalog.ShopId}"),
+                        Accent = item.SwatchColor.a > .05f ? item.SwatchColor : catalog.AccentColor, PictureHeight = 176f, Title = en ? item.NameEn : item.NameTr, TitleSize = 21, Line = en ? item.DescEn : item.DescTr, LineSize = 16, Done = owned,
+                        Status = item.EnergyRestore > 0f ? new UiArt.Chip($"+{Mathf.RoundToInt(item.EnergyRestore)}", OurWorldIconId.UiEnergy) : (UiArt.Chip?)null,
+                        Value = owned ? (UiArt.Chip?)null : new UiArt.Chip($"{item.Price} ₺", OurWorldIconId.UiCoins), Button = owned ? (en ? "Owned" : "Sahipsin") : (en ? "Buy" : "Satın Al"), ButtonOn = !owned,
+                        ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => PurchaseShopItem(catalog, item, counterTransform, en)
+                    });
                 }
             }
-
             OpenModal();
         }
 
@@ -577,64 +375,23 @@ namespace OurWorld.UI
         // =====================================================================
         public void ShowBoutiqueModal()
         {
-            ClearContent();
-            RefreshBalanceBadge();
-            bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-            _card.sizeDelta = new Vector2(840f, 620f);
-            SetTopAccent(OurWorldUiKit.AccentSky);
-            _titleText.text = isEn ? "Moda Kıyısı · 1st Floor Fashion" : "Moda Kıyısı · 1. Kat Giyim Mağazası";
-            _subtitleText.text = isEn
-                ? "Try on & wear a new jacket style — 35 ₺ per change"
-                : "Yeni ceket stilini anında dene & giy — Değişim 35 ₺";
-
-            GridLayoutGroup glg = _contentRoot.gameObject.AddComponent<GridLayoutGroup>();
-            glg.cellSize = new Vector2(378f, 96f);
-            glg.spacing = new Vector2(20f, 16f);
-            glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            glg.constraintCount = 2;
-            glg.childAlignment = TextAnchor.UpperCenter;
-
-            int currentIdx = SaveManager.Instance != null && SaveManager.Instance.Data != null
-                ? SaveManager.Instance.Data.playerJacketColorIndex
-                : 0;
-
-            int count = PlayerFootController.JacketColorCount;
-            string[] names = isEn ? OutfitNamesEn : OutfitNamesTr;
-
-            for (int i = 0; i < count; i++)
+            bool en = En;
+            Begin(en ? "Moda Kıyısı" : "Moda Kıyısı", en ? "Pick your jacket" : "Ceketini seç", 4, 290f, OurWorldIconId.StyleJacket);
+            int current = SaveManager.Instance != null && SaveManager.Instance.Data != null ? SaveManager.Instance.Data.playerJacketColorIndex : 0;
+            string[] names = en ? OutfitNamesEn : OutfitNamesTr;
+            for (int i = 0; i < PlayerFootController.JacketColorCount; i++)
             {
                 int idx = i;
-                bool active = idx == currentIdx;
-                Color swatch = PlayerFootController.GetJacketColor(idx);
-
-                GameObject row = new GameObject($"Outfit_{idx}", typeof(RectTransform), typeof(Image));
-                row.transform.SetParent(_contentRoot, false);
-                Image rowBg = OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite,
-                    active ? OurWorldUiKit.SurfaceActive : OurWorldUiKit.SurfaceBg);
-                OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite,
-                    active ? OurWorldUiKit.AccentTeal : OurWorldUiKit.BorderSubtle);
-
-                Image jacketIc = OurWorldItemIcons.AttachLeftIconBadge(row.transform, OurWorldItemIcons.Get(OurWorldIconId.StyleJacket), 64f, 14f, swatch);
-                jacketIc.color = Color.Lerp(swatch, Color.white, 0.22f);
-
-                string title = idx < names.Length ? names[idx] : $"Stil #{idx + 1}";
-                string tag = active
-                    ? (isEn ? "Currently Worn" : "Üzerinde")
-                    : (isEn ? "Wear · 35 ₺" : "Giy · 35 ₺");
-
-                Text t = OurWorldUiKit.CreateStretchText(
-                    "Label", row.transform,
-                    $"{title}\n<size=17><color=#{(active ? "24C7B3" : "F7BF3D")}>{tag}</color></size>",
-                    21, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, 92f, 8f);
-                t.supportRichText = true;
-
-                Button btn = row.AddComponent<Button>();
-                btn.targetGraphic = rowBg;
-                UiButtonFeedback fb = row.AddComponent<UiButtonFeedback>();
-                fb.Configure(btn, rowBg);
-                btn.onClick.AddListener(() => SelectOutfit(idx, title, isEn));
+                bool on = idx == current;
+                Color c = PlayerFootController.GetJacketColor(idx);
+                string title = idx < names.Length ? names[idx] : $"{idx + 1}";
+                _shell.Add(new UiArt.Tile
+                {
+                    Name = $"Outfit_{idx}", Icon = OurWorldIconId.StyleJacketPlain, IconTint = Color.Lerp(c, Color.white, .12f), Accent = Color.Lerp(c, Color.white, .25f), PictureHeight = 168f, Title = title, TitleSize = 19, Highlight = on, Done = on,
+                    Value = on ? (UiArt.Chip?)null : new UiArt.Chip("35 ₺", OurWorldIconId.UiCoins), Button = on ? (en ? "Wearing" : "Üzerinde") : (en ? "Wear" : "Giy"), ButtonOn = !on, ButtonColor = OurWorldUiKit.AccentGold,
+                    OnButton = () => SelectOutfit(idx, title, en)
+                });
             }
-
             OpenModal();
         }
 
@@ -680,60 +437,36 @@ namespace OurWorld.UI
         // =====================================================================
         public void ShowCinemaModal(Action<int> onWatchMovie)
         {
-            ClearContent();
-            RefreshBalanceBadge();
-            bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-            _card.sizeDelta = new Vector2(860f, 560f);
-            SetTopAccent(OurWorldUiKit.AccentCoral);
-            _titleText.text = isEn ? "Kuzey Perde · Surround Cinema (3rd Floor)" : "Kuzey Perde · Çevresel Ses Sinema (3. Kat)";
-            _subtitleText.text = isEn
-                ? "Pick a movie screening — Includes buttered popcorn & energy boost!"
-                : "Vizyondaki filmlerden birini seç — Patlamış mısır + enerji yenileme dahil!";
-
-            VerticalLayoutGroup vlg = _contentRoot.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 16f;
-            vlg.childAlignment = TextAnchor.UpperCenter;
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = true;
-            vlg.childForceExpandWidth = true;
-            vlg.childForceExpandHeight = true;
-
-            (string tr, string en, int price)[] movies =
+            bool en = En;
+            Begin(en ? "Kuzey Perde Cinema" : "Kuzey Perde Sineması", en ? "Popcorn included" : "Patlamış mısır dahil", 3, 420f, OurWorldIconId.ShopTicket);
+            (string tr, string eng, string kindTr, string kindEn, string photo, OurWorldIconId icon, int price, int energy)[] movies =
             {
-                ("1 · KUZEYYAKA ADASI GECELERİ  —  Romantik Dram  ·  35 ₺  (+45 Enerji · +15 XP)",
-                 "1 · KUZEYYAKA ISLAND NIGHTS  —  Romantic Drama  ·  35 ₺  (+45 Energy · +15 XP)", 35),
-                ("2 · AYDOS'TA HIZ TUTKUSU  —  Aksiyon & Yarış  ·  40 ₺  (+50 Enerji · +20 XP)",
-                 "2 · AYDOS VELOCITY  —  Action Racing  ·  40 ₺  (+50 Energy · +20 XP)", 40),
-                ("3 · BOĞAZ'IN GİZEMİ  —  Macera & Gerilim  ·  35 ₺  (+45 Enerji · +18 XP)",
-                 "3 · BOSPHORUS MYSTERY  —  Adventure  ·  35 ₺  (+45 Energy · +18 XP)", 35)
+                ("Ada Geceleri", "Island Nights", "Romantik dram", "Romantic drama", "lighthouse", OurWorldIconId.FriendsHeart, 35, 45),
+                ("Hız Tutkusu", "Velocity", "Aksiyon ve yarış", "Action and racing", "night_race", OurWorldIconId.RaceFlag, 40, 50),
+                ("Boğaz'ın Gizemi", "Bosphorus Mystery", "Macera ve gerilim", "Adventure and thriller", "castle", OurWorldIconId.StyleSunglasses, 35, 45)
             };
-
             for (int i = 0; i < movies.Length; i++)
             {
-                int movieIdx = i;
-                int price = movies[i].price;
-                Button mBtn = OurWorldUiKit.CreatePillButton(
-                    $"MovieBtn_{i}", _contentRoot, isEn ? movies[i].en : movies[i].tr, 20,
-                    OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentGold, out Text lbl, () =>
+                int movie = i;
+                var m = movies[i];
+                _shell.Add(new UiArt.Tile
+                {
+                    Name = $"MovieBtn_{i}", Photo = m.photo, Icon = m.icon, Accent = OurWorldUiKit.AccentCoral, PictureHeight = 240f, Title = en ? m.eng : m.tr, Line = en ? m.kindEn : m.kindTr,
+                    Status = new UiArt.Chip($"+{m.energy}", OurWorldIconId.UiEnergy), Value = new UiArt.Chip($"{m.price} ₺", OurWorldIconId.UiCoins), Button = en ? "Buy Ticket" : "Bilet Al", ButtonColor = OurWorldUiKit.AccentGold,
+                    OnButton = () =>
                     {
                         SaveManager sm = SaveManager.Instance;
-                        if (sm != null && !sm.TrySpend(price))
+                        if (sm != null && !sm.TrySpend(m.price))
                         {
                             GameFeelAudio.PlayUiClick();
-                            PlayerModeController.Instance?.RaiseStatusMessage(isEn
-                                ? $"Ticket costs {price} ₺!"
-                                : $"Sinema bileti {price} ₺!");
+                            _shell.Say(en ? $"The ticket costs {m.price} ₺." : $"Bilet {m.price} ₺, paran yetmiyor.");
                             return;
                         }
                         Close();
-                        onWatchMovie?.Invoke(movieIdx);
-                    });
-                OurWorldItemIcons.AttachLeftIconBadge(mBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.ShopTicket), 56f, 16f, OurWorldUiKit.AccentGold);
-                lbl.alignment = TextAnchor.MiddleLeft;
-                lbl.rectTransform.offsetMin = new Vector2(84f, 4f);
-                lbl.rectTransform.offsetMax = new Vector2(-24f, -4f);
+                        onWatchMovie?.Invoke(movie);
+                    }
+                });
             }
-
             OpenModal();
         }
 
@@ -792,59 +525,18 @@ namespace OurWorld.UI
             onFinished?.Invoke();
         }
 
-        private void SetTopAccent(Color accent)
-        {
-            if (_topGlow != null)
-            {
-                _topGlow.color = new Color(accent.r, accent.g, accent.b, 0.18f);
-            }
-        }
-
         private void OpenModal()
         {
             _root.SetActive(true);
             GameFeelAudio.PlayUiClick();
-            if (PlayerModeController.Instance != null)
-            {
-                PlayerModeController.Instance.SetModalLock(this, true);
-            }
-            if (_animRoutine != null) StopCoroutine(_animRoutine);
-            _animRoutine = StartCoroutine(AnimateRoutine(true));
+            PlayerModeController.Instance?.SetModalLock(this, true);
         }
 
         public void Close()
         {
             if (_root == null || !_root.activeSelf) return;
-            if (PlayerModeController.Instance != null)
-            {
-                PlayerModeController.Instance.SetModalLock(this, false);
-            }
-            if (_animRoutine != null) StopCoroutine(_animRoutine);
-            _animRoutine = StartCoroutine(AnimateRoutine(false));
-        }
-
-        private IEnumerator AnimateRoutine(bool opening)
-        {
-            const float dur = 0.15f;
-            float t = 0f;
-            float startA = opening ? 0f : 1f;
-            float endA = opening ? 1f : 0f;
-            Vector3 startS = opening ? Vector3.one * 0.94f : Vector3.one;
-            Vector3 endS = opening ? Vector3.one : Vector3.one * 0.95f;
-
-            while (t < dur)
-            {
-                t += Time.unscaledDeltaTime;
-                float u = Mathf.Clamp01(t / dur);
-                u = u * u * (3f - 2f * u);
-                if (_cg != null) _cg.alpha = Mathf.Lerp(startA, endA, u);
-                if (_card != null) _card.localScale = Vector3.Lerp(startS, endS, u);
-                yield return null;
-            }
-
-            if (_cg != null) _cg.alpha = endA;
-            if (_card != null) _card.localScale = endS;
-            if (!opening && _root != null) _root.SetActive(false);
+            PlayerModeController.Instance?.SetModalLock(this, false);
+            _root.SetActive(false);
         }
     }
 }

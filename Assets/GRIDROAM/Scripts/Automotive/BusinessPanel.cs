@@ -21,6 +21,9 @@ namespace OurWorld.Automotive
         private int Day => Mathf.FloorToInt(PartsStore.Now / 24f);
 
         protected override string Title => B.owned ? BusinessSim.Tier(B, _wash).Name : _wash ? T("Oto yıkama işletmesi", "Car wash business") : T("Oto tamirhane işletmesi", "Workshop business");
+        protected override OurWorldIconId PanelIcon => OurWorldIconId.BusinessShop;
+        protected override OurWorldIconId[] TabIcons => Icons;
+        private static readonly OurWorldIconId[] Icons = { OurWorldIconId.GarageWrench, OurWorldIconId.GarageRim, OurWorldIconId.UiPeople, OurWorldIconId.BusinessShop, OurWorldIconId.UiCoins };
         protected override string[] TabNames => En ? new[] { "Jobs", "Stock", "Staff", "Business", "Accounts" } : new[] { "İşler", "Stok", "Ekip", "İşletme", "Hesap" };
         protected override float LiveRefresh => 1f;
         protected override string Info => !B.owned ? $"{Money:N0} ₺" : T($"Cüzdan {Money:N0} ₺  ·  kasa {B.cash:N0} ₺  ·  itibar {B.reputation:0}/100  ·  memnuniyet %{B.satisfaction * 100:0}  ·  peron {B.jobs.Count(j => j.stage == 2)}/{BusinessSim.Tier(B, _wash).bays}", $"Wallet {Money:N0} ₺  ·  till {B.cash:N0} ₺  ·  reputation {B.reputation:0}/100  ·  satisfaction {B.satisfaction * 100:0}%  ·  bays {B.jobs.Count(j => j.stage == 2)}/{BusinessSim.Tier(B, _wash).bays}");

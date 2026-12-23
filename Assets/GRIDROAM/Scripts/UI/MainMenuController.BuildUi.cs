@@ -738,19 +738,19 @@ namespace OurWorld.UI
                 if (_districtsGridLayout != null)
                 {
                     float dColW = Mathf.Floor((drawerW - 60f - 18f) * 0.5f);
-                    _districtsGridLayout.cellSize = new Vector2(Mathf.Max(200f, dColW), 104f);
+                    _districtsGridLayout.cellSize = new Vector2(Mathf.Max(200f, dColW), 190f);
                 }
                 if (_simulationsGrid != null)
                 {
                     bool two = drawerW >= 600f;
                     _simulationsGrid.constraintCount = two ? 2 : 1;
                     float simW = two ? (drawerW - 54f - _simulationsGrid.spacing.x) * 0.5f : drawerW - 54f;
-                    _simulationsGrid.cellSize = new Vector2(Mathf.Floor(simW), 172f);
+                    _simulationsGrid.cellSize = new Vector2(Mathf.Floor(simW), 206f);
                 }
                 if (_sportsGridLayout != null)
                 {
                     float sColW = Mathf.Floor((drawerW - 60f - 18f) * 0.5f);
-                    float sRowH = Mathf.Clamp((drawerH - 250f) / 3f, 132f, 168f);
+                    float sRowH = Mathf.Clamp((drawerH - 250f) / 3f, 132f, 196f);
                     _sportsGridLayout.cellSize = new Vector2(Mathf.Max(200f, sColW), sRowH);
                 }
             }

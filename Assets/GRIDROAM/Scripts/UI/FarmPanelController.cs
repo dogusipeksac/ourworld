@@ -21,83 +21,16 @@ namespace OurWorld.UI
         public static FarmPanelController Instance { get; private set; }
         public bool IsOpen { get; private set; }
 
-        private enum FarmTab { Plots = 0, Market = 1, Upgrades = 2 }
+        private enum FarmTab { Plots = 0, Seeds = 1, Market = 2, Upgrades = 3 }
         private FarmTab _activeTab = FarmTab.Plots;
 
-        private GameObject _canvasObj;
-        private GameObject _panelRoot;
-        private Font _font;
-
-        // Header
-        private Text _titleText;
-        private Text _masteryText;
-        private Text _moneyText;
-        private Text _statusFooterText;
-
-        // Tab buttons & containers
-        private readonly Image[] _tabBgs = new Image[3];
-        private readonly Text[] _tabLabels = new Text[3];
-        private readonly GameObject[] _tabBodies = new GameObject[3];
-
-        // Tab 0: Plots (FarmVille Grid)
-        private readonly List<Image> _seedBtnBgs = new List<Image>(12);
-        private readonly List<Text> _seedBtnLabels = new List<Text>(12);
-        private Text _bulkPlantTxt;
-        private Text _bulkWaterTxt;
-        private Text _bulkFertTxt;
-        private Text _bulkHarvestTxt;
-        private Transform _plotGridContent;
-        private readonly List<PlotCardWidgets> _plotCards = new List<PlotCardWidgets>(36);
-
-        // Tab 1: Live Commodity Market
-        private Text _marketTickerText;
-        private Text _sellAllBtnText;
-        private Transform _marketListContent;
-        private readonly List<MarketRowWidgets> _marketRows = new List<MarketRowWidgets>(30);
-
-        // Tab 2: Expand & Livestock
-        private Text _aydosTitleText;
-        private Text _aydosBtnText;
-        private Text _sprinklerBtnText;
-        private Text _fertilizerBtnText;
-        private Text _iapFarmGoldTxt;
-        private Text _iapFarmBundleTxt;
-
+        private UiShell _shell;
+        private string _drawn;
         private float _liveRefreshTimer;
 
-        private struct PlotCardWidgets
-        {
-            public GameObject Root;
-            public Image Bg;
-            public Image ProgressFill;
-            public Text Label;
-            public Button Btn;
-            public FarmPlotInteractable Plot;
-        }
-
-        private struct MarketRowWidgets
-        {
-            public GameObject Root;
-            public FarmItem Item;
-            public Text NameAndStock;
-            public Text PriceAndTrend;
-            public Button SellOneBtn;
-            public Button SellAllBtn;
-            public Text SellOneTxt;
-            public Text SellAllTxt;
-        }
-
-        private static readonly Color CardBg       = new Color(0.085f, 0.223f, 0.336f, 0.96f);
-        private static readonly Color CardActive   = new Color(0.090f, 0.360f, 0.340f, 0.98f);
-        private static readonly Color PlotEmptyBg  = new Color(0.20f,  0.16f,  0.12f,  0.95f);
-        private static readonly Color PlotDryBg    = new Color(0.36f,  0.24f,  0.11f,  0.96f);
-        private static readonly Color PlotGrowBg   = new Color(0.10f,  0.30f,  0.22f,  0.96f);
-        private static readonly Color PlotRipeBg   = new Color(0.56f,  0.40f,  0.08f,  0.98f);
         private static readonly Color AccentTeal   = new Color(0.14f,  0.74f,  0.66f,  1f);
         private static readonly Color AccentGold   = new Color(0.98f,  0.78f,  0.28f,  1f);
         private static readonly Color AccentGreen  = new Color(0.22f,  0.80f,  0.46f,  1f);
-        private static readonly Color AccentRed    = new Color(0.92f,  0.36f,  0.34f,  1f);
-        private static readonly Color TextLight    = new Color(0.96f,  0.98f,  1f,     1f);
 
         private static bool IsEn =>
             LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
@@ -152,11 +85,11 @@ namespace OurWorld.UI
 
         public void Open()
         {
-            if (_panelRoot == null) BuildUi();
+            if (_shell == null) BuildUi();
             IsOpen = true;
             _liveRefreshTimer = 0f;
-            _panelRoot.SetActive(true);
-            if (_statusFooterText != null) _statusFooterText.text = string.Empty;
+            _shell.Root.SetActive(true);
+            _shell.Say("");
             if (PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.SetModalLock(this, true);
@@ -169,7 +102,7 @@ namespace OurWorld.UI
         {
             if (!IsOpen) return;
             IsOpen = false;
-            if (_panelRoot != null) _panelRoot.SetActive(false);
+            _shell?.Root.SetActive(false);
             if (PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.SetModalLock(this, false);
@@ -180,269 +113,15 @@ namespace OurWorld.UI
         private void SelectTab(FarmTab tab)
         {
             _activeTab = tab;
-            for (int i = 0; i < 3; i++)
-            {
-                bool active = i == (int)tab;
-                if (_tabBodies[i] != null) _tabBodies[i].SetActive(active);
-                if (_tabBgs[i] != null) _tabBgs[i].color = active ? AccentTeal : CardBg;
-                if (_tabLabels[i] != null) _tabLabels[i].color = active ? new Color(0.04f, 0.08f, 0.12f, 1f) : TextLight;
-            }
+            _drawn = null;
+            _shell.Content.anchoredPosition = Vector2.zero;
             RefreshAll();
             GameFeelAudio.PlayUiClick();
         }
 
-        // =====================================================================
-        // UI CONSTRUCTION
-        // =====================================================================
-        private void BuildUi()
-        {
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (_font == null) _font = Font.CreateDynamicFontFromOSFont("Arial", 22);
+        private void BuildUi() => _shell = UiShell.Create(transform, "Farm", 190, new Vector2(1400f, 870f), OurWorldIconId.FarmBasket, OurWorldUiKit.AccentGreen, Close, 5, 282f,
+            new[] { OurWorldIconId.FarmTomato, OurWorldIconId.ShopSeeds, OurWorldIconId.UiCoins, OurWorldIconId.FarmSprinkler }, tab => SelectTab((FarmTab)tab));
 
-            _canvasObj = new GameObject("Canvas_OurWorld_FarmPanel");
-            _canvasObj.layer = LayerMask.NameToLayer("UI");
-            _canvasObj.transform.SetParent(transform, false);
-            Canvas c = _canvasObj.AddComponent<Canvas>();
-            c.renderMode = RenderMode.ScreenSpaceOverlay;
-            c.sortingOrder = 190;
-
-            CanvasScaler cs = _canvasObj.AddComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
-            _canvasObj.AddComponent<GraphicRaycaster>();
-
-            OurWorldUiKit.EnsureInitialized();
-            _panelRoot = new GameObject("FarmModalRoot", typeof(RectTransform), typeof(Image));
-            _panelRoot.transform.SetParent(_canvasObj.transform, false);
-            RectTransform rootRt = (RectTransform)_panelRoot.transform;
-            rootRt.anchorMin = Vector2.zero;
-            rootRt.anchorMax = Vector2.one;
-            rootRt.offsetMin = Vector2.zero;
-            rootRt.offsetMax = Vector2.zero;
-            _panelRoot.GetComponent<Image>().color = OurWorldUiKit.Scrim;
-
-            // Spacious FarmVille Management Card (1420 x 880)
-            GameObject card = CreateRect("Card", _panelRoot.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(1420f, 880f), OurWorldUiKit.CardBg, OurWorldUiKit.CardSprite);
-            OurWorldUiKit.AddCardDropShadow(card.transform, spread: 28f, offsetY: -12f, alpha: 0.62f);
-            OurWorldUiKit.AddSoftTopGlow(card.transform, AccentTeal, heightPx: 140f, alpha: 0.14f);
-            OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, new Color(AccentTeal.r, AccentTeal.g, AccentTeal.b, 0.36f));
-
-            // Top Header
-            _titleText = CreateText("Title", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(34f, -14f), new Vector2(860f, 38f), 28, FontStyle.Bold, TextLight, TextAnchor.MiddleLeft);
-            _masteryText = CreateText("MasteryLine", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(34f, -52f), new Vector2(980f, 26f), 17, FontStyle.Bold, AccentGold, TextAnchor.MiddleLeft);
-
-            GameObject walletPill = CreateRect("WalletPill", card.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-108f, -44f), new Vector2(190f, 44f), new Color(0.08f, 0.24f, 0.22f, 0.96f), OurWorldUiKit.PillSprite);
-            _moneyText = CreateText("Money", walletPill.transform, Vector2.zero, Vector2.one,
-                Vector2.zero, Vector2.zero, 22, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
-
-            Button closeBtn = CreateButton("CloseBtn", card.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-42f, -44f), new Vector2(54f, 44f), new Color(0.55f, 0.18f, 0.20f, 0.95f),
-                "✕", 22, TextLight, out _);
-            closeBtn.onClick.AddListener(Close);
-
-            // 3 Navigation Tabs
-            string[] tabNames = { "🌱 Bostanım", "📈 Tarım Borsası", "🧺 Malzemeler" };
-            for (int i = 0; i < 3; i++)
-            {
-                int idx = i;
-                Button tb = CreateButton($"Tab_{i}", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(34f + i * 316f, -86f), new Vector2(304f, 48f), CardBg,
-                    tabNames[i], 20, TextLight, out Text tLbl, out Image tBg, pivotTopLeft: true);
-                _tabBgs[i] = tBg;
-                _tabLabels[i] = tLbl;
-                tb.onClick.AddListener(() => SelectTab((FarmTab)idx));
-            }
-
-            // Tab bodies (y: -146 down to -824 -> height 678)
-            for (int i = 0; i < 3; i++)
-            {
-                GameObject body = CreateRect($"TabBody_{i}", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(34f, -148f), new Vector2(1352f, 676f), Color.clear, null, pivotTopLeft: true);
-                _tabBodies[i] = body;
-            }
-
-            BuildPlotsTab(_tabBodies[0].transform);
-            BuildMarketTab(_tabBodies[1].transform);
-            BuildUpgradesTab(_tabBodies[2].transform);
-
-            // Status Footer
-            _statusFooterText = CreateText("StatusFooter", card.transform, new Vector2(0f, 0f), new Vector2(1f, 0f),
-                new Vector2(0f, 14f), new Vector2(-68f, 34f), 19, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
-            RectTransform sRt = _statusFooterText.rectTransform;
-            sRt.pivot = new Vector2(0.5f, 0f);
-            sRt.anchoredPosition = new Vector2(0f, 14f);
-
-            SelectTab(FarmTab.Plots);
-            _panelRoot.SetActive(false);
-        }
-
-        // ---------------------------------------------------------------------
-        // TAB 0: FARMVILLE INTERACTIVE PLOTS & BULK TOOLS
-        // ---------------------------------------------------------------------
-        private void BuildPlotsTab(Transform parent)
-        {
-            // 10-Crop Seed Selector (2 rows x 5 buttons)
-            FarmCropSpec[] crops = FarmEconomyManager.Crops;
-            _seedBtnBgs.Clear();
-            _seedBtnLabels.Clear();
-            for (int i = 0; i < crops.Length; i++)
-            {
-                int idx = i;
-                int row = i / 5;
-                int col = i % 5;
-                Button sb = CreateButton($"Seed_{i}", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(col * 272f, -row * 74f), new Vector2(262f, 66f), CardBg,
-                    string.Empty, 15, TextLight, out Text lbl, out Image bg, pivotTopLeft: true);
-                _seedBtnBgs.Add(bg);
-                _seedBtnLabels.Add(lbl);
-                sb.onClick.AddListener(() =>
-                {
-                    FarmEconomyManager.SelectedSeedIndex = idx;
-                    GameFeelAudio.PlayUiClick();
-                    FarmCropSpec sp = FarmEconomyManager.Crops[idx];
-                    ShowFooter(IsEn
-                        ? $"Selected seed: {sp.NameEn} ({sp.SeedCost} ₺)"
-                        : $"Seçili tohum: {sp.NameTr} ({sp.SeedCost} ₺)");
-                    RefreshAll();
-                });
-            }
-
-            // Bulk Action Bar (y = -156)
-            Button plantAllBtn = CreateButton("BulkPlantBtn", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, -156f), new Vector2(328f, 52f), new Color(0.14f, 0.56f, 0.34f, 0.98f),
-                string.Empty, 18, TextLight, out _bulkPlantTxt, pivotTopLeft: true);
-            plantAllBtn.onClick.AddListener(HandleBulkPlant);
-
-            Button waterAllBtn = CreateButton("BulkWaterBtn", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(340f, -156f), new Vector2(328f, 52f), new Color(0.12f, 0.48f, 0.72f, 0.98f),
-                string.Empty, 18, TextLight, out _bulkWaterTxt, pivotTopLeft: true);
-            waterAllBtn.onClick.AddListener(HandleBulkWater);
-
-            Button fertAllBtn = CreateButton("BulkFertBtn", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(680f, -156f), new Vector2(328f, 52f), new Color(0.56f, 0.38f, 0.14f, 0.98f),
-                string.Empty, 18, TextLight, out _bulkFertTxt, pivotTopLeft: true);
-            fertAllBtn.onClick.AddListener(HandleBulkFertilize);
-
-            Button harvestAllBtn = CreateButton("BulkHarvestBtn", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(1020f, -156f), new Vector2(332f, 52f), new Color(0.84f, 0.58f, 0.12f, 0.98f),
-                string.Empty, 18, new Color(0.06f, 0.08f, 0.10f, 1f), out _bulkHarvestTxt, pivotTopLeft: true);
-            harvestAllBtn.onClick.AddListener(HandleBulkHarvest);
-
-            // Scrollable Interactive Plot Grid (y = -218, height = 452)
-            _plotGridContent = CreateScrollGrid(parent, "PlotGridScroll", new Vector2(0f, -218f), new Vector2(1352f, 452f),
-                cellSize: new Vector2(212f, 84f), spacing: new Vector2(10f, 10f), columns: 6);
-        }
-
-        // ---------------------------------------------------------------------
-        // TAB 1: LIVE COMMODITY MARKET (BUY/SELL TRADING)
-        // ---------------------------------------------------------------------
-        private void BuildMarketTab(Transform parent)
-        {
-            GameObject topBar = CreateRect("MarketTopBar", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, 0f), new Vector2(1352f, 64f), CardBg, OurWorldUiKit.PillSprite, pivotTopLeft: true);
-
-            _marketTickerText = CreateText("MarketTicker", topBar.transform, new Vector2(0f, 0f), new Vector2(0f, 1f),
-                new Vector2(20f, 0f), new Vector2(780f, 0f), 19, FontStyle.Bold, AccentGold, TextAnchor.MiddleLeft);
-            _marketTickerText.rectTransform.pivot = new Vector2(0f, 0.5f);
-
-            Button sellAllBtn = CreateButton("MarketSellAllBtn", topBar.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-140f, 0f), new Vector2(256f, 46f), AccentGold,
-                string.Empty, 18, new Color(0.06f, 0.08f, 0.10f, 1f), out _sellAllBtnText);
-            sellAllBtn.onClick.AddListener(HandleSellAll);
-
-            // One-Tap Quick Artisan Crafting Strip (process raw crops into high-margin artisan goods!)
-            GameObject craftBar = CreateRect("QuickCraftStrip", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, -72f), new Vector2(1352f, 54f), new Color(0.094f, 0.243f, 0.364f, 0.94f), OurWorldUiKit.PillSprite, pivotTopLeft: true);
-            (FarmItem input, int qty, FarmItem output, string tr, string en)[] quickCrafts =
-            {
-                (FarmItem.Olive,  2, FarmItem.OliveOil,      "🫒 2 Zeytin → Zeytinyağı", "🫒 2 Olives → Olive Oil"),
-                (FarmItem.Grape,  2, FarmItem.GrapeMolasses, "🍇 2 Üzüm → Pekmez",       "🍇 2 Grapes → Molasses"),
-                (FarmItem.Tomato, 2, FarmItem.TomatoPaste,   "🥫 2 Domates → Salça",     "🥫 2 Tomato → Paste")
-            };
-            for (int cIdx = 0; cIdx < quickCrafts.Length; cIdx++)
-            {
-                var qc = quickCrafts[cIdx];
-                Button qBtn = CreateButton($"QuickCraft_{cIdx}", craftBar.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                    new Vector2(232f + cIdx * 444f, 0f), new Vector2(430f, 40f), new Color(0.15f, 0.34f, 0.30f, 0.96f),
-                    IsEn ? qc.en : qc.tr, 15, TextLight, out _);
-                qBtn.onClick.AddListener(() =>
-                {
-                    SaveData sd = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-                    if (sd == null || FarmItems.Count(sd, qc.input) < qc.qty)
-                    {
-                        ShowFooter(IsEn
-                            ? $"Need {qc.qty}x {FarmItems.Name(qc.input, true)} to craft {FarmItems.Name(qc.output, true)}!"
-                            : $"{FarmItems.Name(qc.output, false)} için {qc.qty}x {FarmItems.Name(qc.input, false)} gerekiyor!");
-                        return;
-                    }
-                    FarmItems.Add(sd, qc.input, -qc.qty);
-                    FarmItems.Add(sd, qc.output, 1);
-                    sd.farmXp += 18;
-                    SaveManager.Instance.Save();
-                    GameFeelAudio.PlayCoinChime();
-                    ShowFooter(IsEn
-                        ? $"🏭 Crafted 1x {FarmItems.Name(qc.output, true)}! (+18 Farm XP)"
-                        : $"🏭 1x {FarmItems.Name(qc.output, false)} üretildi! (+18 Çiftlik XP)");
-                    RefreshAll();
-                });
-            }
-
-            // Scrollable Market Commodity List (y = -136, height = 534)
-            _marketListContent = CreateScrollVertical(parent, "MarketListScroll", new Vector2(0f, -136f), new Vector2(1352f, 534f), spacing: 8f);
-        }
-
-        // ---------------------------------------------------------------------
-        // TAB 2: EXPAND LAND PARCELS, LIVESTOCK & SUPPLIES
-        // ---------------------------------------------------------------------
-        private void BuildUpgradesTab(Transform parent)
-        {
-            // The big farm has its own simulation in Aydos: one button goes there.
-            GameObject farmCard = CreateRect("AydosFarmCard", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, 0f), new Vector2(1352f, 118f), new Color(0.09f, 0.24f, 0.20f, 0.96f), OurWorldUiKit.CardSprite, pivotTopLeft: true);
-            OurWorldUiKit.AddHairlineBorder(farmCard.transform, OurWorldUiKit.CardOutlineSprite, new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.45f));
-            _aydosTitleText = CreateText("AydosInfo", farmCard.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(28f, 0f), new Vector2(900f, 88f), 20, FontStyle.Bold, TextLight, TextAnchor.MiddleLeft);
-            _aydosTitleText.rectTransform.pivot = new Vector2(0f, 0.5f);
-            Button aydosBtn = CreateButton("AydosFarmBtn", farmCard.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-200f, 0f), new Vector2(340f, 64f), AccentGold,
-                string.Empty, 20, new Color(0.06f, 0.08f, 0.10f, 1f), out _aydosBtnText);
-            aydosBtn.onClick.AddListener(() =>
-            {
-                Close();
-                PhonePanelController.Instance?.SetCustomWaypoint(OurWorld.Agro.AgroYard.Office);
-                PlayerModeController.Instance?.RaiseStatusMessage(IsEn ? "Aydos Farm is marked on your map" : "Aydos Çiftliği haritada işaretlendi");
-            });
-
-            float cardW = 666f;
-            float cardH = 128f;
-            float row2Y = -142f;
-            Button spBtn = CreateButton("BuySprinkler", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, row2Y), new Vector2(cardW, cardH), new Color(0.122f, 0.306f, 0.451f, 0.96f), string.Empty, 19, TextLight, out _sprinklerBtnText, pivotTopLeft: true);
-            spBtn.onClick.AddListener(() => { FarmEconomyManager.TryBuyAutoSprinkler(out string fb); ShowFooter(fb); RefreshAll(); });
-
-            Button fertBtn = CreateButton("BuyFert", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(686f, row2Y), new Vector2(cardW, cardH), new Color(0.14f, 0.32f, 0.18f, 0.96f), string.Empty, 19, TextLight, out _fertilizerBtnText, pivotTopLeft: true);
-            fertBtn.onClick.AddListener(() => { FarmEconomyManager.TryBuyFertilizerPack(out string fb); ShowFooter(fb); RefreshAll(); });
-
-            // Real-Money Micro-IAP Row (₺9,99 – ₺14,99 Cosmetic & Starter Packs)
-            float row3Y = row2Y - cardH - 24f;
-            Button iapGold = CreateButton("IapFarmGold", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, row3Y), new Vector2(666f, 118f), new Color(0.42f, 0.30f, 0.08f, 0.96f), string.Empty, 18, AccentGold, out _iapFarmGoldTxt, pivotTopLeft: true);
-            iapGold.onClick.AddListener(() => OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.FarmGoldenTractorId));
-
-            Button iapBundle = CreateButton("IapFarmBundle", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(686f, row3Y), new Vector2(666f, 118f), new Color(0.12f, 0.36f, 0.24f, 0.96f), string.Empty, 18, TextLight, out _iapFarmBundleTxt, pivotTopLeft: true);
-            iapBundle.onClick.AddListener(() => OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.FarmSeedBundleId));
-        }
-
-        // =====================================================================
-        // FARMVILLE BULK & SINGLE PLOT ACTIONS
-        // =====================================================================
         private List<FarmPlotInteractable> GetActivePlots()
         {
             var list = new List<FarmPlotInteractable>(FarmPlotInteractable.AllPlots.Count);
@@ -822,292 +501,221 @@ namespace OurWorld.UI
         // =====================================================================
         private void RefreshAll()
         {
-            if (!IsOpen || _panelRoot == null) return;
+            if (!IsOpen || _shell == null) return;
             bool en = IsEn;
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            int money = d != null ? d.money : 0;
-
             FarmEconomyManager.GetFarmLevelProgress(out int lv, out int curXp, out int nextXp);
-            FarmItem hotItem = FarmEconomyManager.GetHotDemandItem();
-            string hotName = FarmItems.Name(hotItem, en);
-            int netProfit = FarmEconomyManager.GetNetFarmProfit();
-            string profitStr = netProfit >= 0 ? $"+{netProfit} ₺" : $"{netProfit} ₺";
-            var activePlots = GetActivePlots();
+            var plots = GetActivePlots();
+            _shell.Title.text = en ? "My Garden" : "Bostanım";
+            _shell.Sub.text = en ? $"Level {lv}  ·  {curXp}/{nextXp} XP  ·  {FarmRealism.SeasonName(en)}" : $"Seviye {lv}  ·  {curXp}/{nextXp} XP  ·  {FarmRealism.SeasonName(en)}";
+            _shell.SetMoney(d != null ? d.money : 0);
+            _shell.SetTabs((int)_activeTab, en ? "Garden" : "Bostan", en ? "Seeds" : "Tohumlar", en ? "Market" : "Pazar", en ? "Supplies" : "Malzemeler");
 
-            _titleText.text = en ? "🌾 Home Garden & Crop Exchange" : "🌾 Ev Bostanı & Tarım Borsası";
-            _masteryText.text = en
-                ? $"Lv.{lv} ({curXp}/{nextXp} XP) · {FarmRealism.SeasonName(en)} · {activePlots.Count} Plots · Net Profit: {profitStr} · ★ Hot Deal: {hotName} (+20%)"
-                : $"Sv.{lv} ({curXp}/{nextXp} XP) · {FarmRealism.SeasonName(en)} · {activePlots.Count} Tarla · Net Kâr: {profitStr} · ★ Fırsat: {hotName} (+%20)";
-            _moneyText.text = $"{money} ₺";
-
-            _tabLabels[0].text = en ? "🌱 My Garden" : "🌱 Bostanım";
-            _tabLabels[1].text = en ? "📈 Crop Market" : "📈 Tarım Borsası";
-            _tabLabels[2].text = en ? "🧺 Supplies" : "🧺 Malzemeler";
-
-            if (_activeTab == FarmTab.Plots) RefreshPlotsTab(activePlots, d, en);
-            else if (_activeTab == FarmTab.Market) RefreshMarketTab(d, en);
-            else RefreshUpgradesTab(d, en);
+            // Redraw only when something on the cards changed: a rebuild under the finger would eat the tap.
+            string state = State(plots, d, en);
+            if (state == _drawn) return;
+            _drawn = state;
+            _shell.Clear();
+            if (_activeTab == FarmTab.Plots) FillPlots(plots, d, en);
+            else if (_activeTab == FarmTab.Seeds) FillSeeds(en);
+            else if (_activeTab == FarmTab.Market) FillMarket(d, en);
+            else FillSupplies(d, en);
         }
 
-        private void RefreshPlotsTab(List<FarmPlotInteractable> plots, SaveData d, bool en)
+        private string State(List<FarmPlotInteractable> plots, SaveData d, bool en)
         {
-            int selIdx = FarmEconomyManager.SelectedSeedIndex;
-            FarmCropSpec[] crops = FarmEconomyManager.Crops;
-            for (int i = 0; i < _seedBtnLabels.Count && i < crops.Length; i++)
-            {
-                FarmCropSpec sp = crops[i];
-                bool selected = i == selIdx;
-                _seedBtnBgs[i].color = selected ? CardActive : CardBg;
-                string dur = FarmRealism.CanPlant(sp.Type) ? $"{FarmRealism.GrowthDays(sp.Type)} {(en ? "days" : "gün")}" : (en ? "Out of season" : "Mevsim dışı");
-                FarmItem fItem = CropToFarmItem(sp.Type);
-                int livePrice = FarmEconomyManager.GetEffectiveSellPrice(fItem);
-                int trend = FarmEconomyManager.GetMarketTrendPercent(fItem);
-                string arrow = trend >= 15 ? $"▲{livePrice}₺" : (trend <= -10 ? $"▼{livePrice}₺" : $"{livePrice}₺");
-                _seedBtnLabels[i].text = $"{(selected ? "✓ " : "")}{(en ? sp.NameEn : sp.NameTr)}\n{sp.SeedCost}₺ · {dur} · {arrow}";
-            }
+            var sb = new System.Text.StringBuilder().Append((int)_activeTab).Append(en).Append(d != null ? d.money : 0).Append('|').Append(FarmEconomyManager.SelectedSeedIndex).Append('|').Append(d != null ? d.invFertilizer : 0);
+            if (_activeTab == FarmTab.Plots)
+                foreach (FarmPlotInteractable p in plots) sb.Append('|').Append((int)p.CurrentCrop).Append(p.IsRipe).Append(p.IsWatered).Append(p.IsFertilized).Append(Mathf.RoundToInt(p.GrowthProgress * 50f));
+            else if (_activeTab == FarmTab.Market)
+                foreach (FarmItem i in FarmItems.AllSellableItems) sb.Append('|').Append(FarmItems.Count(d, i)).Append(',').Append(FarmEconomyManager.GetEffectiveSellPrice(i));
+            else sb.Append(d != null && d.hasAutoSprinkler).Append(OurWorldIapManager.IsOwned(OurWorldIapCatalog.FarmGoldenTractorId));
+            return sb.ToString();
+        }
 
-            int emptyCount = 0, dryCount = 0, ripeCount = 0;
+        private static OurWorldIconId CropIcon(FarmCropType c) => c switch
+        {
+            FarmCropType.Pepper => OurWorldIconId.FarmPepper, FarmCropType.Strawberry => OurWorldIconId.FarmStrawberry, FarmCropType.Sunflower => OurWorldIconId.FarmSunflower, FarmCropType.Wheat => OurWorldIconId.CropWheat,
+            FarmCropType.Eggplant => OurWorldIconId.CropEggplant, FarmCropType.Corn => OurWorldIconId.CropCorn, FarmCropType.Watermelon => OurWorldIconId.CropWatermelon, FarmCropType.Grape => OurWorldIconId.CropGrape,
+            FarmCropType.Olive => OurWorldIconId.CropOlive, _ => OurWorldIconId.FarmTomato
+        };
+
+        private static OurWorldIconId ItemIcon(FarmItem i) => i switch
+        {
+            FarmItem.Pepper => OurWorldIconId.FarmPepper, FarmItem.Strawberry => OurWorldIconId.FarmStrawberry, FarmItem.Sunflower => OurWorldIconId.FarmSunflower, FarmItem.Egg => OurWorldIconId.FarmChicken,
+            FarmItem.Milk => OurWorldIconId.FarmDairy, FarmItem.Yogurt => OurWorldIconId.FarmDairy, FarmItem.Butter => OurWorldIconId.FarmDairy, FarmItem.Cheese => OurWorldIconId.FoodCheese, FarmItem.Wool => OurWorldIconId.FarmSheep,
+            FarmItem.TomatoPaste => OurWorldIconId.FarmJar, FarmItem.Jam => OurWorldIconId.FarmJar, FarmItem.MenemenSauce => OurWorldIconId.FarmJar, FarmItem.GrapeMolasses => OurWorldIconId.FarmJar,
+            FarmItem.Wheat => OurWorldIconId.CropWheat, FarmItem.Eggplant => OurWorldIconId.CropEggplant, FarmItem.RoastedEggplant => OurWorldIconId.CropEggplant, FarmItem.Flour => OurWorldIconId.ShopSeeds, FarmItem.AnimalFeed => OurWorldIconId.ShopSeeds,
+            FarmItem.SunflowerOil => OurWorldIconId.FarmOil, FarmItem.OliveOil => OurWorldIconId.FarmOil, FarmItem.WoolSweater => OurWorldIconId.StyleJacket, FarmItem.AnatolianRug => OurWorldIconId.DecorRug,
+            FarmItem.Corn => OurWorldIconId.CropCorn, FarmItem.Watermelon => OurWorldIconId.CropWatermelon, FarmItem.Grape => OurWorldIconId.CropGrape, FarmItem.Olive => OurWorldIconId.CropOlive, _ => OurWorldIconId.FarmTomato
+        };
+
+        private void FillPlots(List<FarmPlotInteractable> plots, SaveData d, bool en)
+        {
+            int empty = 0, dry = 0, ripe = 0;
+            foreach (FarmPlotInteractable p in plots)
+                if (p.CurrentCrop == FarmCropType.None) empty++; else if (p.IsRipe) ripe++; else if (!p.IsWatered) dry++;
+            FarmCropSpec seed = FarmEconomyManager.SelectedCropSpec;
+            int fert = d != null ? d.invFertilizer : 0;
+            _shell.Add(new UiArt.Tile
+            {
+                Name = "PlantAll", Icon = CropIcon(seed.Type), Accent = OurWorldUiKit.AccentGreen, PictureHeight = 132f, Highlight = empty > 0, Title = en ? seed.NameEn : seed.NameTr, Line = en ? "Chosen seed" : "Seçili tohum", Value = new UiArt.Chip($"{seed.SeedCost} ₺"),
+                Button = en ? "Change" : "Değiştir", ButtonColor = OurWorldUiKit.SurfaceActive, OnButton = () => SelectTab(FarmTab.Seeds), Button2 = en ? $"Plant {empty}" : $"Ek ({empty})", Button2Color = OurWorldUiKit.AccentGold, OnButton2 = HandleBulkPlant
+            });
+            _shell.Add(new UiArt.Tile
+            {
+                Name = "Water", Icon = OurWorldIconId.FarmSprinkler, Accent = OurWorldUiKit.AccentSky, PictureHeight = 132f, Highlight = dry > 0, Title = en ? "Water" : "Sulama", Line = dry > 0 ? (en ? $"{dry} plots are dry" : $"{dry} tarla kurudu") : (en ? "Soil is moist" : "Toprak nemli"),
+                Button = en ? "Water All" : "Hepsini Sula", ButtonOn = dry > 0, ButtonColor = OurWorldUiKit.AccentSky, OnButton = HandleBulkWater
+            });
+            _shell.Add(new UiArt.Tile
+            {
+                Name = "Fertilize", Icon = OurWorldIconId.ShopSeeds, Accent = new Color(.78f, .55f, .28f), PictureHeight = 132f, Title = en ? "Fertilizer" : "Gübre", Line = en ? "Grows faster" : "Daha hızlı büyür", Value = new UiArt.Chip("×" + fert),
+                Button = en ? "Spread" : "Serp", ButtonOn = fert > 0, OnButton = HandleBulkFertilize
+            });
+            _shell.Add(new UiArt.Tile
+            {
+                Name = "Harvest", Icon = OurWorldIconId.FarmBasket, Accent = OurWorldUiKit.AccentGold, PictureHeight = 132f, Highlight = ripe > 0, Title = en ? "Harvest" : "Hasat", Line = ripe > 0 ? (en ? $"{ripe} plots are ready" : $"{ripe} tarla hazır") : (en ? "Nothing ripe yet" : "Henüz olgun yok"),
+                Button = en ? "Pick All" : "Hepsini Topla", ButtonOn = ripe > 0, ButtonColor = OurWorldUiKit.AccentGold, OnButton = HandleBulkHarvest
+            });
             for (int i = 0; i < plots.Count; i++)
             {
-                if (plots[i].CurrentCrop == FarmCropType.None) emptyCount++;
-                else if (plots[i].IsRipe) ripeCount++;
-                else if (!plots[i].IsWatered) dryCount++;
-            }
-            int fertHave = d != null ? d.invFertilizer : 0;
-
-            _bulkPlantTxt.text = en ? $"🌱 Plant Empty ({emptyCount})" : $"🌱 Boşlara Ek ({emptyCount})";
-            _bulkWaterTxt.text   = en ? $"💧 Water All ({dryCount})" : $"💧 Tümünü Sula ({dryCount})";
-            _bulkFertTxt.text    = en ? $"✨ Fertilize (x{fertHave})" : $"✨ Gübrele (x{fertHave})";
-            _bulkHarvestTxt.text = en ? $"🌾 Harvest Ripe ({ripeCount})" : $"🌾 Hazırları Topla ({ripeCount})";
-
-            // Ensure plot card pool matches active plot count
-            while (_plotCards.Count < plots.Count)
-            {
-                int slot = _plotCards.Count;
-                GameObject cardGo = new GameObject($"PlotCard_{slot}", typeof(RectTransform), typeof(Image), typeof(Button));
-                cardGo.transform.SetParent(_plotGridContent, false);
-                Image bg = cardGo.GetComponent<Image>();
-                bg.sprite = OurWorldUiKit.PillSprite;
-                bg.type = Image.Type.Sliced;
-                bg.color = PlotEmptyBg;
-                Text lbl = CreateText("Lbl", cardGo.transform, Vector2.zero, Vector2.one, new Vector2(0f, 6f), new Vector2(-12f, -18f),
-                    15, FontStyle.Bold, TextLight, TextAnchor.MiddleCenter);
-
-                // Visual growth progress bar along the bottom of each plot card
-                GameObject pBg = new GameObject("ProgBg", typeof(RectTransform), typeof(Image));
-                pBg.transform.SetParent(cardGo.transform, false);
-                RectTransform pBgRt = (RectTransform)pBg.transform;
-                pBgRt.anchorMin = new Vector2(0.08f, 0.08f); pBgRt.anchorMax = new Vector2(0.92f, 0.18f);
-                pBgRt.offsetMin = Vector2.zero; pBgRt.offsetMax = Vector2.zero;
-                pBg.GetComponent<Image>().color = new Color(0.051f, 0.147f, 0.232f, 0.72f);
-
-                GameObject pFill = new GameObject("ProgFill", typeof(RectTransform), typeof(Image));
-                pFill.transform.SetParent(pBg.transform, false);
-                RectTransform pFillRt = (RectTransform)pFill.transform;
-                pFillRt.anchorMin = Vector2.zero; pFillRt.anchorMax = new Vector2(0f, 1f);
-                pFillRt.offsetMin = Vector2.zero; pFillRt.offsetMax = Vector2.zero;
-                Image pFillImg = pFill.GetComponent<Image>();
-                pFillImg.color = AccentGreen;
-
-                Button btn = cardGo.GetComponent<Button>();
-                btn.targetGraphic = bg;
-                int capturedSlot = slot;
-                btn.onClick.AddListener(() =>
-                {
-                    if (capturedSlot < _plotCards.Count) HandlePlotCardClick(_plotCards[capturedSlot].Plot);
-                });
-                _plotCards.Add(new PlotCardWidgets { Root = cardGo, Bg = bg, ProgressFill = pFillImg, Label = lbl, Btn = btn });
-            }
-
-            for (int i = 0; i < _plotCards.Count; i++)
-            {
-                PlotCardWidgets w = _plotCards[i];
-                if (i >= plots.Count)
-                {
-                    w.Root.SetActive(false);
-                    continue;
-                }
-                w.Root.SetActive(true);
                 FarmPlotInteractable p = plots[i];
-                w.Plot = p;
-                _plotCards[i] = w;
-
-                if (p.CurrentCrop == FarmCropType.None)
+                bool bare = p.CurrentCrop == FarmCropType.None, thirsty = !bare && !p.IsRipe && !p.IsWatered;
+                string left = bare || p.IsRipe ? "" : FarmEconomyManager.FormatDuration(p.RemainingSeconds, en);
+                _shell.Add(new UiArt.Tile
                 {
-                    w.Bg.color = PlotEmptyBg;
-                    if (w.ProgressFill != null) w.ProgressFill.rectTransform.anchorMax = new Vector2(0f, 1f);
-                    w.Label.text = en ? $"#{i + 1} Empty\nTap to Plant" : $"#{i + 1} Boş Tarla\nEkmek için Dokun";
-                }
-                else if (p.IsRipe)
-                {
-                    w.Bg.color = PlotRipeBg;
-                    if (w.ProgressFill != null) { w.ProgressFill.rectTransform.anchorMax = Vector2.one; w.ProgressFill.color = AccentGold; }
-                    w.Label.text = en
-                        ? $"✨ {FarmEconomyManager.GetCropName(p.CurrentCrop)}\nREADY · {p.HarvestGrade}"
-                        : $"✨ {FarmEconomyManager.GetCropName(p.CurrentCrop)}\nHAZIR · {p.HarvestGrade}";
-                }
-                else if (!p.IsWatered)
-                {
-                    w.Bg.color = PlotDryBg;
-                    if (w.ProgressFill != null) { w.ProgressFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(p.GrowthProgress), 1f); w.ProgressFill.color = new Color(0.92f, 0.54f, 0.20f, 1f); }
-                    w.Label.text = en
-                        ? $"{FarmEconomyManager.GetCropName(p.CurrentCrop)}\n💧 {p.SoilMoisture:P0} · Water"
-                        : $"{FarmEconomyManager.GetCropName(p.CurrentCrop)}\n💧 {p.SoilMoisture:P0} · Sula";
-                }
-                else
-                {
-                    w.Bg.color = PlotGrowBg;
-                    int pct = Mathf.RoundToInt(p.GrowthProgress * 100f);
-                    if (w.ProgressFill != null) { w.ProgressFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(p.GrowthProgress), 1f); w.ProgressFill.color = AccentGreen; }
-                    string left = FarmEconomyManager.FormatDuration(p.RemainingSeconds, en);
-                    string star = p.IsFertilized ? " ★" : "";
-                    w.Label.text = $"{FarmEconomyManager.GetCropName(p.CurrentCrop)}{star} · {pct}%\n{(en ? "Soil" : "Toprak")} {p.SoilFertility:P0} · {(en ? "Pests" : "Zararlı")} {p.Pests:P0}";
-                }
+                    Name = "Plot_" + i, Icon = bare ? OurWorldIconId.ShopSeeds : CropIcon(p.CurrentCrop), IconTint = bare ? new Color(1f, 1f, 1f, .35f) : (Color?)null, PictureHeight = 132f, Highlight = p.IsRipe,
+                    Accent = bare ? new Color(.58f, .42f, .28f) : p.IsRipe ? OurWorldUiKit.AccentGold : thirsty ? OurWorldUiKit.AccentSky : OurWorldUiKit.AccentGreen,
+                    Title = bare ? (en ? "Empty Plot" : "Boş Tarla") : FarmEconomyManager.GetCropName(p.CurrentCrop), Progress = bare ? -1f : Mathf.Clamp01(p.GrowthProgress), Status = new UiArt.Chip((i + 1).ToString()),
+                    Value = bare ? (UiArt.Chip?)null : p.IsRipe ? new UiArt.Chip(p.HarvestGrade, OurWorldIconId.TrophyStar) : new UiArt.Chip($"%{Mathf.RoundToInt(p.GrowthProgress * 100f)}"),
+                    Line = bare ? null : p.IsRipe ? (en ? "Ready" : "Hazır") : thirsty ? (en ? "Needs water" : "Su istiyor") : (en ? $"{left} left" : $"{left} kaldı"),
+                    Button = bare ? (en ? "Plant" : "Ek") : p.IsRipe ? (en ? "Harvest" : "Topla") : thirsty ? (en ? "Water" : "Sula") : (en ? "Tend" : "Bakım Yap"),
+                    ButtonColor = p.IsRipe ? OurWorldUiKit.AccentGold : thirsty ? OurWorldUiKit.AccentSky : OurWorldUiKit.AccentTeal, OnButton = () => HandlePlotCardClick(p)
+                });
             }
         }
 
-        private void RefreshMarketTab(SaveData d, bool en)
+        private void FillSeeds(bool en)
         {
-            int totalCount = FarmEconomyManager.GetTotalProduceCount();
-            int totalVal = FarmEconomyManager.GetTotalProduceValue();
-            string nextCycle = FarmEconomyManager.FormatDuration(FarmEconomyManager.GetMarketCycleSecondsRemaining(), en);
+            FarmCropSpec[] crops = FarmEconomyManager.Crops;
+            for (int i = 0; i < crops.Length; i++)
+            {
+                int idx = i;
+                FarmCropSpec sp = crops[i];
+                bool on = i == FarmEconomyManager.SelectedSeedIndex, season = FarmRealism.CanPlant(sp.Type);
+                FarmItem item = CropToFarmItem(sp.Type);
+                int trend = FarmEconomyManager.GetMarketTrendPercent(item);
+                _shell.Add(new UiArt.Tile
+                {
+                    Name = "Seed_" + i, Icon = CropIcon(sp.Type), Accent = season ? OurWorldUiKit.AccentGreen : new Color(.45f, .55f, .62f), PictureHeight = 132f, Highlight = on, Done = on, Locked = !season, Title = en ? sp.NameEn : sp.NameTr,
+                    Line = season ? (en ? $"{FarmRealism.GrowthDays(sp.Type)} days  ·  sells {FarmEconomyManager.GetEffectiveSellPrice(item)} ₺" : $"{FarmRealism.GrowthDays(sp.Type)} gün  ·  satış {FarmEconomyManager.GetEffectiveSellPrice(item)} ₺") : (en ? "Out of season" : "Mevsimi değil"),
+                    Status = new UiArt.Chip($"{sp.SeedCost} ₺"), Value = Trend(trend, false, en), Button = on ? (en ? "Chosen" : "Seçili") : (en ? "Choose" : "Seç"), ButtonOn = !on, OnButton = () =>
+                    {
+                        FarmEconomyManager.SelectedSeedIndex = idx;
+                        FarmCropSpec c = FarmEconomyManager.Crops[idx];
+                        ShowFooter(IsEn ? $"Chosen seed: {c.NameEn} ({c.SeedCost} ₺)" : $"Seçili tohum: {c.NameTr} ({c.SeedCost} ₺)");
+                        SelectTab(FarmTab.Plots);
+                    }
+                });
+            }
+        }
 
-            _marketTickerText.text = en
-                ? $"Live Exchange · Refresh: {nextCycle} · Silo Value: {totalVal} ₺ ({totalCount} items)"
-                : $"Canlı Tarım Borsası · Yeni Fiyat: {nextCycle} · Ambar: {totalVal} ₺ ({totalCount} ürün)";
-            _sellAllBtnText.text = en ? $"💰 Sell All (+{totalVal} ₺)" : $"💰 Hepsini Sat (+{totalVal} ₺)";
+        private static UiArt.Chip? Trend(int trend, bool hot, bool en) => hot ? new UiArt.Chip(en ? "Hot" : "Fırsat", OurWorldIconId.TrophyStar, OurWorldUiKit.AccentGold)
+            : trend == 0 ? (UiArt.Chip?)null : new UiArt.Chip(trend >= 0 ? $"▲ %{trend}" : $"▼ %{Mathf.Abs(trend)}", null, trend >= 0 ? OurWorldUiKit.AccentGreen : OurWorldUiKit.AccentCoral);
 
-            // Sort items: owned items first (highest value), then unowned market quotes
+        private void FillMarket(SaveData d, bool en)
+        {
+            int total = FarmEconomyManager.GetTotalProduceCount(), value = FarmEconomyManager.GetTotalProduceValue();
+            _shell.Add(new UiArt.Tile
+            {
+                Name = "MarketSellAllBtn", Photo = "farm", Icon = OurWorldIconId.FarmBasket, Accent = OurWorldUiKit.AccentGold, PictureHeight = 132f, Highlight = total > 0, Title = en ? "Your Store" : "Ambarın", Line = en ? $"{total} goods" : $"{total} ürün",
+                Value = new UiArt.Chip($"{value} ₺", OurWorldIconId.UiCoins), Button = en ? "Sell All" : "Hepsini Sat", ButtonOn = total > 0, ButtonColor = OurWorldUiKit.AccentGold, OnButton = HandleSellAll
+            });
+            void Craft(FarmItem input, FarmItem output)
+            {
+                int have = FarmItems.Count(d, input);
+                _shell.Add(new UiArt.Tile
+                {
+                    Name = "QuickCraft_" + output, Icon = ItemIcon(output), Accent = OurWorldUiKit.AccentTeal, PictureHeight = 132f, Title = FarmItems.Name(output, en), Line = en ? $"from 2 {FarmItems.Name(input, true)}" : $"2 {FarmItems.Name(input, false)} ile",
+                    Status = new UiArt.Chip($"{Mathf.Min(have, 2)}/2", ItemIcon(input)), Button = en ? "Make" : "Üret", ButtonOn = have >= 2, OnButton = () => CraftNow(input, output)
+                });
+            }
+            Craft(FarmItem.Olive, FarmItem.OliveOil); Craft(FarmItem.Grape, FarmItem.GrapeMolasses); Craft(FarmItem.Tomato, FarmItem.TomatoPaste);
+
             var ordered = new List<FarmItem>(FarmItems.AllSellableItems);
             ordered.Sort((a, b) =>
             {
-                int ca = FarmItems.Count(d, a);
-                int cb = FarmItems.Count(d, b);
-                if ((ca > 0) != (cb > 0)) return cb > 0 ? 1 : -1;
-                return FarmEconomyManager.GetMarketTrendPercent(b).CompareTo(FarmEconomyManager.GetMarketTrendPercent(a));
+                bool ha = FarmItems.Count(d, a) > 0, hb = FarmItems.Count(d, b) > 0;
+                if (ha != hb) return ha ? -1 : 1;
+                int t = FarmEconomyManager.GetMarketTrendPercent(b).CompareTo(FarmEconomyManager.GetMarketTrendPercent(a));
+                return t != 0 ? t : ((int)a).CompareTo((int)b);
             });
-
-            while (_marketRows.Count < ordered.Count)
-            {
-                int idx = _marketRows.Count;
-                GameObject row = new GameObject($"MarketRow_{idx}", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
-                row.transform.SetParent(_marketListContent, false);
-                LayoutElement le = row.GetComponent<LayoutElement>();
-                le.preferredHeight = 58f;
-                le.minHeight = 58f;
-                Image rBg = row.GetComponent<Image>();
-                rBg.sprite = OurWorldUiKit.PillSprite;
-                rBg.type = Image.Type.Sliced;
-                rBg.color = CardBg;
-
-                Text nameTxt = CreateText("Name", row.transform, new Vector2(0f, 0f), new Vector2(0f, 1f),
-                    new Vector2(22f, 0f), new Vector2(440f, 0f), 18, FontStyle.Bold, TextLight, TextAnchor.MiddleLeft);
-                nameTxt.rectTransform.pivot = new Vector2(0f, 0.5f);
-
-                Text priceTxt = CreateText("Price", row.transform, new Vector2(0f, 0f), new Vector2(0f, 1f),
-                    new Vector2(475f, 0f), new Vector2(400f, 0f), 18, FontStyle.Bold, AccentGold, TextAnchor.MiddleLeft);
-                priceTxt.rectTransform.pivot = new Vector2(0f, 0.5f);
-
-                int captured = idx;
-                Button s1 = CreateButton("SellOne", row.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                    new Vector2(-280f, 0f), new Vector2(140f, 42f), new Color(0.14f, 0.52f, 0.44f, 0.96f),
-                    "Sat (1)", 16, TextLight, out Text s1Txt);
-                s1.onClick.AddListener(() =>
-                {
-                    if (captured < _marketRows.Count)
-                    {
-                        Vector3 pos = PlayerModeController.Instance != null ? PlayerModeController.Instance.ActiveWorldPosition : Vector3.zero;
-                        FarmEconomyManager.SellSingleItem(_marketRows[captured].Item, 1, pos);
-                        RefreshAll();
-                    }
-                });
-
-                Button sAll = CreateButton("SellAllItem", row.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                    new Vector2(-110f, 0f), new Vector2(176f, 42f), AccentGold,
-                    "Hepsini Sat", 16, new Color(0.06f, 0.08f, 0.10f, 1f), out Text sAllTxt);
-                sAll.onClick.AddListener(() =>
-                {
-                    if (captured < _marketRows.Count)
-                    {
-                        Vector3 pos = PlayerModeController.Instance != null ? PlayerModeController.Instance.ActiveWorldPosition : Vector3.zero;
-                        FarmItem it = _marketRows[captured].Item;
-                        int have = FarmItems.Count(FarmEconomyManager.Data, it);
-                        if (have > 0) FarmEconomyManager.SellSingleItem(it, have, pos);
-                        RefreshAll();
-                    }
-                });
-
-                _marketRows.Add(new MarketRowWidgets
-                {
-                    Root = row,
-                    NameAndStock = nameTxt,
-                    PriceAndTrend = priceTxt,
-                    SellOneBtn = s1,
-                    SellAllBtn = sAll,
-                    SellOneTxt = s1Txt,
-                    SellAllTxt = sAllTxt
-                });
-            }
-
             FarmItem hot = FarmEconomyManager.GetHotDemandItem();
-            for (int i = 0; i < ordered.Count; i++)
+            Vector3 At() => PlayerModeController.Instance != null ? PlayerModeController.Instance.ActiveWorldPosition : Vector3.zero;
+            foreach (FarmItem it in ordered)
             {
-                FarmItem item = ordered[i];
-                MarketRowWidgets rw = _marketRows[i];
-                rw.Item = item;
-                _marketRows[i] = rw;
-
-                int have = FarmItems.Count(d, item);
-                int liveUnit = Mathf.RoundToInt(FarmEconomyManager.GetEffectiveSellPrice(item) * FarmEconomyManager.GetFarmPriceMultiplier());
-                int trend = FarmEconomyManager.GetMarketTrendPercent(item);
-                bool isHot = item == hot;
-
-                string tag = isHot ? (en ? "★ HOT +60%" : "★ FIRSAT +%60")
-                    : (trend >= 0 ? $"▲ +%{trend}" : $"▼ -%{Mathf.Abs(trend)}");
-
-                rw.NameAndStock.text = $"{FarmItems.Name(item, en)}   (Stok: {have})";
-                rw.PriceAndTrend.text = $"{liveUnit} ₺   [{tag}]";
-                rw.PriceAndTrend.color = isHot ? AccentGold : (trend >= 5 ? AccentGreen : (trend <= -5 ? AccentRed : TextLight));
-
-                rw.SellOneBtn.interactable = have > 0;
-                rw.SellAllBtn.interactable = have > 0;
-                rw.SellOneTxt.text = en ? "Sell 1" : "1 Sat";
-                rw.SellAllTxt.text = have > 0
-                    ? (en ? $"Sell {have} (+{have * liveUnit}₺)" : $"{have} Sat (+{have * liveUnit}₺)")
-                    : (en ? "No Stock" : "Stok Yok");
+                FarmItem item = it;
+                int have = FarmItems.Count(d, item), unit = Mathf.RoundToInt(FarmEconomyManager.GetEffectiveSellPrice(item) * FarmEconomyManager.GetFarmPriceMultiplier());
+                _shell.Add(new UiArt.Tile
+                {
+                    Name = "Item_" + item, Icon = ItemIcon(item), Accent = item == hot ? OurWorldUiKit.AccentGold : OurWorldUiKit.AccentGreen, PictureHeight = 132f, Highlight = have > 0, Title = FarmItems.Name(item, en), TitleSize = 21, Line = en ? $"{unit} ₺ each" : $"tanesi {unit} ₺",
+                    Status = have > 0 ? new UiArt.Chip("×" + have) : (UiArt.Chip?)null, Value = Trend(FarmEconomyManager.GetMarketTrendPercent(item), item == hot, en), Button = have > 0 ? (en ? "Sell 1" : "1 Sat") : (en ? "None" : "Sende yok"), ButtonOn = have > 0,
+                    OnButton = () => { FarmEconomyManager.SellSingleItem(item, 1, At()); RefreshAll(); }, Button2 = have > 0 ? $"+{have * unit} ₺" : null, OnButton2 = () => { int all = FarmItems.Count(FarmEconomyManager.Data, item); if (all > 0) FarmEconomyManager.SellSingleItem(item, all, At()); RefreshAll(); }
+                });
             }
         }
 
-        private void RefreshUpgradesTab(SaveData d, bool en)
+        private void CraftNow(FarmItem input, FarmItem output)
         {
-            _aydosTitleText.text = en
-                ? "🚜 The big farm is in Aydos\nFields, animals, machines and staff at the east end of Selman Street."
-                : "🚜 Büyük çiftlik Aydos'ta\nTarlalar, hayvanlar, makineler ve çalışanlar Selman Sokağı'nın doğu ucunda.";
-            _aydosBtnText.text = en ? "Show on the map" : "Haritada göster";
+            SaveData sd = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            if (sd == null || FarmItems.Count(sd, input) < 2)
+            {
+                ShowFooter(IsEn ? $"{FarmItems.Name(output, true)} needs 2 {FarmItems.Name(input, true)}" : $"{FarmItems.Name(output, false)} için 2 {FarmItems.Name(input, false)} gerekiyor");
+                return;
+            }
+            FarmItems.Add(sd, input, -2);
+            FarmItems.Add(sd, output, 1);
+            sd.farmXp += 18;
+            SaveManager.Instance.Save();
+            GameFeelAudio.PlayCoinChime();
+            ShowFooter(IsEn ? $"1 {FarmItems.Name(output, true)} made, +18 XP" : $"1 {FarmItems.Name(output, false)} üretildi, +18 XP");
+            RefreshAll();
+        }
 
-            bool sp = d != null && d.hasAutoSprinkler;
-            int fert = d != null ? d.invFertilizer : 0;
-
-            _sprinklerBtnText.text = sp
-                ? (en ? "💧 Auto-Sprinklers\n12 ₺/day" : "💧 Otomatik Fıskiye\n12 ₺/gün")
-                : (en ? $"💧 Auto-Sprinklers\n{FarmEconomyManager.AutoSprinklerCost} ₺" : $"💧 Otomatik Fıskiye\n{FarmEconomyManager.AutoSprinklerCost} ₺");
-
-            _fertilizerBtnText.text = en
-                ? $"✨ Organic Fertilizer x{FarmEconomyManager.FertilizerPackAmount}\n{FarmEconomyManager.FertilizerPackCost} ₺ (Have: {fert})"
-                : $"✨ Organik Gübre x{FarmEconomyManager.FertilizerPackAmount}\n{FarmEconomyManager.FertilizerPackCost} ₺ (Stok: {fert})";
-
+        private void FillSupplies(SaveData d, bool en)
+        {
+            bool sprinkler = d != null && d.hasAutoSprinkler, gold = OurWorldIapManager.IsOwned(OurWorldIapCatalog.FarmGoldenTractorId);
             var iap = OurWorldIapManager.Instance;
-            string pGold = iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.FarmGoldenTractorId) : "₺14,99";
-            string pBundle = iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.FarmSeedBundleId) : "₺9,99";
-            bool ownsGold = OurWorldIapManager.IsOwned(OurWorldIapCatalog.FarmGoldenTractorId);
-            if (_iapFarmGoldTxt != null)
-                _iapFarmGoldTxt.text = ownsGold
-                    ? (en ? "👑 Golden Tractors in Aydos\n✓ OWNED & ACTIVE" : "👑 Aydos'ta Altın Traktörler\n✓ SAHİPSİN & AKTİF")
-                    : (en ? $"👑 Golden Tractors in Aydos (Cosmetic)\nReal-Money Store · {pGold}" : $"👑 Aydos'ta Altın Traktörler (Kozmetik)\nMağaza Paketi · {pGold}");
-            if (_iapFarmBundleTxt != null)
-                _iapFarmBundleTxt.text = en
-                    ? $"🎁 Exotic Farm Starter Pack (+6 Fert, +6 Feed, +500 ₺)\nBuy Now · {pBundle}"
-                    : $"🎁 Egzotik Çiftlik Paketi (+6 Gübre, +6 Yem, +500 ₺)\nHemen Al · {pBundle}";
+            _shell.Add(new UiArt.Tile
+            {
+                Name = "AydosFarmBtn", Photo = "tractor", Icon = OurWorldIconId.UiTractor, Accent = OurWorldUiKit.AccentGold, PictureHeight = 132f, Title = en ? "Aydos Farm" : "Aydos Çiftliği", Line = en ? "Fields, animals, machines" : "Tarla, hayvan, makine", Button = en ? "Show on Map" : "Haritada Göster",
+                OnButton = () =>
+                {
+                    Close();
+                    PhonePanelController.Instance?.SetCustomWaypoint(OurWorld.Agro.AgroYard.Office);
+                    PlayerModeController.Instance?.RaiseStatusMessage(IsEn ? "Aydos Farm is marked on your map" : "Aydos Çiftliği haritada işaretlendi");
+                }
+            });
+            _shell.Add(new UiArt.Tile
+            {
+                Name = "BuySprinkler", Icon = OurWorldIconId.FarmSprinkler, Accent = OurWorldUiKit.AccentSky, PictureHeight = 132f, Title = en ? "Sprinklers" : "Fıskiye", Line = en ? "Waters by itself, 12 ₺ a day" : "Kendi sular, günde 12 ₺", Done = sprinkler,
+                Button = sprinkler ? (en ? "Owned" : "Sahipsin") : $"{FarmEconomyManager.AutoSprinklerCost} ₺", ButtonOn = !sprinkler, ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => { FarmEconomyManager.TryBuyAutoSprinkler(out string fb); ShowFooter(fb); RefreshAll(); }
+            });
+            _shell.Add(new UiArt.Tile
+            {
+                Name = "BuyFert", Icon = OurWorldIconId.ShopSeeds, Accent = OurWorldUiKit.AccentGreen, PictureHeight = 132f, Title = en ? "Fertilizer" : "Gübre", Line = en ? $"{FarmEconomyManager.FertilizerPackAmount} bags" : $"{FarmEconomyManager.FertilizerPackAmount} torba", Value = new UiArt.Chip("×" + (d != null ? d.invFertilizer : 0)),
+                Button = $"{FarmEconomyManager.FertilizerPackCost} ₺", ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => { FarmEconomyManager.TryBuyFertilizerPack(out string fb); ShowFooter(fb); RefreshAll(); }
+            });
+            _shell.Add(new UiArt.Tile
+            {
+                Name = "IapFarmGold", Icon = OurWorldIconId.UiCrown, Accent = OurWorldUiKit.AccentGold, PictureHeight = 132f, Title = en ? "Golden Tractors" : "Altın Traktörler", Line = en ? "Looks only" : "Yalnız görünüm", Done = gold,
+                Button = gold ? (en ? "Owned" : "Sahipsin") : iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.FarmGoldenTractorId) : "₺14,99", ButtonOn = !gold, ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.FarmGoldenTractorId)
+            });
+            _shell.Add(new UiArt.Tile
+            {
+                Name = "IapFarmBundle", Icon = OurWorldIconId.UiGift, Accent = OurWorldUiKit.AccentCoral, PictureHeight = 132f, Title = en ? "Starter Pack" : "Çiftlik Paketi", Line = en ? "6 fertilizer, 6 feed, 500 ₺" : "6 gübre, 6 yem, 500 ₺",
+                Button = iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.FarmSeedBundleId) : "₺9,99", ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.FarmSeedBundleId)
+            });
         }
 
         private static FarmItem CropToFarmItem(FarmCropType type)
@@ -1127,147 +735,6 @@ namespace OurWorld.UI
             }
         }
 
-        private void ShowFooter(string msg)
-        {
-            if (_statusFooterText != null) _statusFooterText.text = msg;
-        }
-
-        // =====================================================================
-        // UI HELPERS
-        // =====================================================================
-        private Transform CreateScrollGrid(Transform parent, string name, Vector2 pos, Vector2 size, Vector2 cellSize, Vector2 spacing, int columns)
-        {
-            GameObject scrollGo = CreateRect(name, parent, new Vector2(0f, 1f), new Vector2(0f, 1f), pos, size,
-                new Color(0.058f, 0.163f, 0.254f, 0.72f), OurWorldUiKit.CardSprite, pivotTopLeft: true);
-            ScrollRect sr = scrollGo.AddComponent<ScrollRect>();
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.scrollSensitivity = 28f;
-
-            GameObject viewport = CreateRect("Viewport", scrollGo.transform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-12f, -12f),
-                new Color(1f, 1f, 1f, 0.01f), null);
-            viewport.AddComponent<RectMask2D>();
-            sr.viewport = (RectTransform)viewport.transform;
-
-            GameObject content = new GameObject("Content", typeof(RectTransform), typeof(GridLayoutGroup), typeof(ContentSizeFitter));
-            content.transform.SetParent(viewport.transform, false);
-            RectTransform cRt = (RectTransform)content.transform;
-            cRt.anchorMin = new Vector2(0f, 1f);
-            cRt.anchorMax = new Vector2(1f, 1f);
-            cRt.pivot = new Vector2(0.5f, 1f);
-            cRt.anchoredPosition = Vector2.zero;
-            cRt.sizeDelta = new Vector2(0f, 0f);
-
-            GridLayoutGroup glg = content.GetComponent<GridLayoutGroup>();
-            glg.cellSize = cellSize;
-            glg.spacing = spacing;
-            glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            glg.constraintCount = columns;
-            glg.padding = new RectOffset(8, 8, 8, 8);
-
-            ContentSizeFitter csf = content.GetComponent<ContentSizeFitter>();
-            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            sr.content = cRt;
-            return content.transform;
-        }
-
-        private Transform CreateScrollVertical(Transform parent, string name, Vector2 pos, Vector2 size, float spacing)
-        {
-            GameObject scrollGo = CreateRect(name, parent, new Vector2(0f, 1f), new Vector2(0f, 1f), pos, size,
-                new Color(0.058f, 0.163f, 0.254f, 0.72f), OurWorldUiKit.CardSprite, pivotTopLeft: true);
-            ScrollRect sr = scrollGo.AddComponent<ScrollRect>();
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.scrollSensitivity = 28f;
-
-            GameObject viewport = CreateRect("Viewport", scrollGo.transform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-12f, -12f),
-                new Color(1f, 1f, 1f, 0.01f), null);
-            viewport.AddComponent<RectMask2D>();
-            sr.viewport = (RectTransform)viewport.transform;
-
-            GameObject content = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
-            content.transform.SetParent(viewport.transform, false);
-            RectTransform cRt = (RectTransform)content.transform;
-            cRt.anchorMin = new Vector2(0f, 1f);
-            cRt.anchorMax = new Vector2(1f, 1f);
-            cRt.pivot = new Vector2(0.5f, 1f);
-            cRt.anchoredPosition = Vector2.zero;
-            cRt.sizeDelta = new Vector2(0f, 0f);
-
-            VerticalLayoutGroup vlg = content.GetComponent<VerticalLayoutGroup>();
-            vlg.spacing = spacing;
-            vlg.padding = new RectOffset(8, 8, 8, 8);
-            vlg.childControlWidth = true;
-            vlg.childControlHeight = true;
-            vlg.childForceExpandWidth = true;
-            vlg.childForceExpandHeight = false;
-
-            ContentSizeFitter csf = content.GetComponent<ContentSizeFitter>();
-            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            sr.content = cRt;
-            return content.transform;
-        }
-
-        private GameObject CreateRect(string name, Transform parent, Vector2 aMin, Vector2 aMax, Vector2 pos, Vector2 size,
-            Color color, Sprite sprite, bool pivotTopLeft = false)
-        {
-            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(parent, false);
-            RectTransform rt = (RectTransform)go.transform;
-            rt.anchorMin = aMin;
-            rt.anchorMax = aMax;
-            if (pivotTopLeft) rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-            Image img = go.GetComponent<Image>();
-            img.color = color;
-            if (sprite != null)
-            {
-                img.sprite = sprite;
-                img.type = Image.Type.Sliced;
-            }
-            return go;
-        }
-
-        private Text CreateText(string name, Transform parent, Vector2 aMin, Vector2 aMax, Vector2 pos, Vector2 size,
-            int fontSize, FontStyle style, Color color, TextAnchor align)
-        {
-            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(parent, false);
-            RectTransform rt = (RectTransform)go.transform;
-            rt.anchorMin = aMin;
-            rt.anchorMax = aMax;
-            if (aMin == new Vector2(0f, 1f) && aMax == new Vector2(0f, 1f)) rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-            Text t = go.GetComponent<Text>();
-            t.font = _font;
-            t.fontSize = fontSize;
-            t.fontStyle = style;
-            t.color = color;
-            t.alignment = align;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Truncate;
-            return t;
-        }
-
-        private Button CreateButton(string name, Transform parent, Vector2 aMin, Vector2 aMax, Vector2 pos, Vector2 size,
-            Color bgColor, string label, int fontSize, Color textColor, out Text labelText, bool pivotTopLeft = false)
-        {
-            return CreateButton(name, parent, aMin, aMax, pos, size, bgColor, label, fontSize, textColor, out labelText, out _, pivotTopLeft);
-        }
-
-        private Button CreateButton(string name, Transform parent, Vector2 aMin, Vector2 aMax, Vector2 pos, Vector2 size,
-            Color bgColor, string label, int fontSize, Color textColor, out Text labelText, out Image bgImage, bool pivotTopLeft = false)
-        {
-            GameObject go = CreateRect(name, parent, aMin, aMax, pos, size, bgColor, OurWorldUiKit.PillSprite, pivotTopLeft);
-            bgImage = go.GetComponent<Image>();
-            Button btn = go.AddComponent<Button>();
-            btn.targetGraphic = bgImage;
-            labelText = CreateText("Label", go.transform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-12f, -6f),
-                fontSize, FontStyle.Bold, textColor, TextAnchor.MiddleCenter);
-            labelText.text = label;
-            return btn;
-        }
+        private void ShowFooter(string msg) => _shell?.Say(msg);
     }
 }

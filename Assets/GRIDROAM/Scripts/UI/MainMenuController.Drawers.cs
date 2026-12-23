@@ -30,6 +30,13 @@ namespace OurWorld.UI
             OurWorldIconId.FriendsHeart, OurWorldIconId.CameraPhoto
         };
 
+        /// <summary>Resources/UI/Places picture of each district and sport.</summary>
+        private static readonly string[] DistrictPhotos =
+        {
+            "home", "clock", "mosque", "market", "tennis", "pool", "farm", "lake", "havadis", "kadife", "mall", "gallery", "square", "metro", "park", "bazaar", "playground", "castle"
+        };
+        private static readonly string[] SportPhotos = { "tennis", "football", "basketball", "volleyball", "swim", "arena" };
+
         /// <summary>Indexed by MenuDrawer - 1.</summary>
         private UnityEngine.UI.Image[] _drawerAwnings;
 
@@ -71,7 +78,7 @@ namespace OurWorld.UI
             OurWorldUiKit.UseDisplayFont(_sportsHeaderText);
             PlaceTopLeft(_sportsHeaderText.rectTransform, 30f, -24f, 540f, 36f);
 
-            _sportsHintText = CreateText("Hint", _sportsPanel.transform, "İstediğin zaman bir spor seç, canlı sahayı gör ve hemen maça başla!", 16, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
+            _sportsHintText = CreateText("Hint", _sportsPanel.transform, "Sahanı seç ve maça başla", 16, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
             RectTransform shRt = _sportsHintText.rectTransform;
             shRt.anchorMin = new Vector2(0f, 1f);
             shRt.anchorMax = new Vector2(1f, 1f);
@@ -135,13 +142,6 @@ namespace OurWorld.UI
                     OurWorldIconId.WeaponAk
                 };
                 OurWorldIconId spIconId = idx < sportIcons.Length ? sportIcons[idx] : OurWorldIconId.TrophyStar;
-                UnityEngine.UI.Image spIc = OurWorldItemIcons.AttachLeftIconBadge(card.transform, OurWorldItemIcons.Get(spIconId), 54f, 0f,
-                    new Color(AccentMint.r, AccentMint.g, AccentMint.b, 0.42f));
-                RectTransform spBox = (RectTransform)spIc.transform.parent;
-                spBox.anchorMin = spBox.anchorMax = new Vector2(1f, 1f);
-                spBox.pivot = new Vector2(1f, 1f);
-                spBox.anchoredPosition = new Vector2(-12f, -10f);
-
                 UnityEngine.UI.Text title = CreateText("Title", card.transform, opt.NameTr, 20, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
                 RectTransform tRt = title.rectTransform;
                 tRt.anchorMin = new Vector2(0f, 1f);
@@ -159,6 +159,8 @@ namespace OurWorld.UI
                 tagRt.offsetMax = new Vector2(-14f, -82f);
                 tag.horizontalOverflow = HorizontalWrapMode.Wrap;
                 tag.lineSpacing = 1.15f;
+
+                UiArt.DressCard(card.transform, bg, idx < SportPhotos.Length ? SportPhotos[idx] : null, spIconId, AccentMint, title, tag, border.transform, badgeGo.transform);
 
                 _sportCardBgs.Add(bg);
                 _sportCardBorders.Add(border);
@@ -197,7 +199,7 @@ namespace OurWorld.UI
             OurWorldUiKit.UseDisplayFont(_districtsHeaderText);
             PlaceTopLeft(_districtsHeaderText.rectTransform, 30f, -24f, 540f, 36f);
 
-            _districtsHintText = CreateText("Hint", _districtsPanel.transform, "Bir mahalleye dokun, canlı kameradan incele ve oradan başla.", 16, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
+            _districtsHintText = CreateText("Hint", _districtsPanel.transform, "Nereden başlamak istersin?", 16, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
             RectTransform dhRt = _districtsHintText.rectTransform;
             dhRt.anchorMin = new Vector2(0f, 1f);
             dhRt.anchorMax = new Vector2(1f, 1f);
@@ -280,14 +282,6 @@ namespace OurWorld.UI
                 UnityEngine.UI.Text badgeLbl = CreateText("BadgeLabel", badgeGo.transform, "•  KEŞFET", 13, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
                 StretchFull(badgeLbl.rectTransform, 6f, 0f);
 
-                Sprite distSprite = OurWorldItemIcons.Get(i < DistrictIcons.Length ? DistrictIcons[i] : OurWorldIconId.RealEstateVilla);
-                UnityEngine.UI.Image distIc = OurWorldItemIcons.AttachLeftIconBadge(card.transform, distSprite, 44f, 0f,
-                    new Color(AccentTeal.r, AccentTeal.g, AccentTeal.b, 0.36f));
-                RectTransform distBox = (RectTransform)distIc.transform.parent;
-                distBox.anchorMin = distBox.anchorMax = new Vector2(1f, 1f);
-                distBox.pivot = new Vector2(1f, 1f);
-                distBox.anchoredPosition = new Vector2(-10f, -8f);
-
                 UnityEngine.UI.Text title = CreateText("Title", card.transform, Districts[i].NameTr, 18, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
                 RectTransform tRt = title.rectTransform;
                 tRt.anchorMin = new Vector2(0f, 1f);
@@ -305,6 +299,8 @@ namespace OurWorld.UI
                 tagRt.offsetMax = new Vector2(-12f, -68f);
                 tag.horizontalOverflow = HorizontalWrapMode.Wrap;
                 tag.verticalOverflow = VerticalWrapMode.Truncate;
+
+                UiArt.DressCard(card.transform, bg, i < DistrictPhotos.Length ? DistrictPhotos[i] : null, i < DistrictIcons.Length ? DistrictIcons[i] : OurWorldIconId.RealEstateVilla, AccentTeal, title, tag, border.transform, badgeGo.transform);
 
                 _districtCardBgs.Add(bg);
                 _districtCardBorders.Add(border);
@@ -598,11 +594,15 @@ namespace OurWorld.UI
                 Vector2.zero, new Vector2(0f, height), CardSurface, addBorder: true);
             row.AddComponent<LayoutElement>().preferredHeight = height;
 
-            captionOut = CreateText("Caption", row.transform, defaultCaption, 18, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
+            OurWorldIconId icon = name.EndsWith("Graphics") ? OurWorldIconId.DecorTv : name.EndsWith("Language") ? OurWorldIconId.UiChat : name.EndsWith("Audio") ? OurWorldIconId.ShopPhone
+                : name.EndsWith("Music") ? OurWorldIconId.CarSedan : name.EndsWith("Voiceover") ? OurWorldIconId.FriendsHeart : name.EndsWith("Sensitivity") ? OurWorldIconId.CameraPhoto
+                : name.EndsWith("InvertY") ? OurWorldIconId.UiCompass : name.EndsWith("Subtitles") ? OurWorldIconId.ShopBook : OurWorldIconId.UiStats;
+            UiArt.IconAt(row.transform, icon, 54f, new Vector2(0f, 0.5f), new Vector2(10f, 0f));
+            captionOut = CreateText("Caption", row.transform, defaultCaption, 20, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
             RectTransform crt = captionOut.rectTransform;
             crt.anchorMin = new Vector2(0f, 0f);
             crt.anchorMax = new Vector2(0.46f, 1f);
-            crt.offsetMin = new Vector2(20f, 0f);
+            crt.offsetMin = new Vector2(74f, 0f);
             crt.offsetMax = Vector2.zero;
             FitSingleLineText(captionOut, 13);
             return row;

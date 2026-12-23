@@ -2225,7 +2225,7 @@ namespace OurWorld.UI
 
         private IEnumerator ToastRoutine(string message)
         {
-            statusToastText.text = message;
+            statusToastText.text = UiArt.Clean(message);
             statusToastText.gameObject.SetActive(true);
             yield return new WaitForSecondsRealtime(2.8f);
             statusToastText.gameObject.SetActive(false);

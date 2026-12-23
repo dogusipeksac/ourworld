@@ -2195,7 +2195,7 @@
     },
     {
       "key": "ui.menu.districts_hint",
-      "value": "Tap any neighborhood to preview its live camera view and spawn there."
+      "value": "Where do you want to start?"
     },
     {
       "key": "ui.menu.start_here",
@@ -2339,7 +2339,7 @@
     },
     {
       "key": "ui.menu.sports_hint",
-      "value": "Pick any sport anytime to preview the live arena and jump straight into a match!"
+      "value": "Pick a pitch and play"
     },
     {
       "key": "ui.menu.play_sport_now",

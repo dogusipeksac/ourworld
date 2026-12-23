@@ -329,12 +329,12 @@ namespace OurWorld.UI
 
         private void RefreshTexts()
         {
-            _title.text = LocalizationService.Bi("BULUT YEDEK", "CLOUD BACKUP");
-            _codeLabel.text = LocalizationService.Bi("Kurtarma kodun (telefon değiştirince bununla geri yükle):", "Your recovery code (use it to restore on a new phone):");
-            _warnText.text = LocalizationService.Bi("Bu kodu kimseyle paylaşma: kodu bilen herkes kaydına erişebilir.", "Never share this code: anyone with it can access your save.");
+            _title.text = LocalizationService.Bi("Bulut Yedek", "Cloud Backup");
+            _codeLabel.text = LocalizationService.Bi("Kurtarma kodun", "Your recovery code");
+            _warnText.text = LocalizationService.Bi("Bu kodu kimseyle paylaşma", "Never share this code");
             _copyLbl.text = LocalizationService.Bi("Kodu Kopyala", "Copy Code");
             _backupLbl.text = LocalizationService.Bi("Şimdi Yedekle", "Back Up Now");
-            _restoreHeader.text = LocalizationService.Bi("Başka cihazdaki kaydı getir:", "Bring a save from another device:");
+            _restoreHeader.text = LocalizationService.Bi("Başka cihazdaki kaydı getir", "Bring a save from another device");
             _codePlaceholder.text = "XXXX-XXXX-XXXX-XXXX-XXXX";
             _fetchLbl.text = LocalizationService.Bi("Kodla Getir", "Fetch");
             _restoreOwnLbl.text = LocalizationService.Bi("Buluttakini Yükle", "Load Cloud Save");
@@ -412,8 +412,9 @@ namespace OurWorld.UI
             OurWorldUiKit.AddSoftTopGlow(card.transform, OurWorldUiKit.AccentSky, 165f, 0.16f);
             OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.BorderSubtle);
 
-            _title = Top(OurWorldUiKit.CreateText("Title", card.transform, string.Empty, 28, FontStyle.Bold, OurWorldUiKit.TextPrimary), 34f, -26f, -120f, 38f);
-            _statusLine = Top(OurWorldUiKit.CreateText("Status", card.transform, string.Empty, 17, FontStyle.Normal, OurWorldUiKit.TextSecondary), 34f, -66f, -120f, 26f);
+            _title = Top(OurWorldUiKit.CreateText("Title", card.transform, string.Empty, 28, FontStyle.Bold, OurWorldUiKit.TextPrimary), 110f, -26f, -120f, 38f);
+            UiArt.IconAt(card.transform, OurWorldIconId.UiCloud, 72f, new Vector2(0f, 1f), new Vector2(26f, -22f));
+            _statusLine = Top(OurWorldUiKit.CreateText("Status", card.transform, string.Empty, 17, FontStyle.Normal, OurWorldUiKit.TextSecondary), 110f, -66f, -120f, 26f);
 
             _closeBtn = OurWorldUiKit.CreateCircularIconButton("Btn_Close", card.transform, OurWorldUiKit.IconClose, 44f, 18f,
                 OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextSecondary, OurWorldUiKit.BorderSubtle,

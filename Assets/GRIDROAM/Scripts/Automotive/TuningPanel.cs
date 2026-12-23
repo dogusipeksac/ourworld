@@ -31,6 +31,9 @@ namespace OurWorld.Automotive
         public bool DynoRunning => _dynoRunning;
 
         protected override string Title => T("Modifiye garajı", "Tuning garage") + " · " + VehicleGarage.ActiveSpec.Name;
+        protected override OurWorldIconId PanelIcon => OurWorldIconId.GarageTurbo;
+        protected override OurWorldIconId[] TabIcons => Icons;
+        private static readonly OurWorldIconId[] Icons = { OurWorldIconId.GarageTurbo, OurWorldIconId.GarageSuspension, OurWorldIconId.UiPaint, OurWorldIconId.UiStats, OurWorldIconId.CarSedan, OurWorldIconId.RaceFlag };
         protected override string[] TabNames => En ? new[] { "Parts", "Setup", "Look", "Dyno", "Garage", "Races" } : new[] { "Parçalar", "Ayar", "Görünüm", "Dyno", "Garaj", "Yarışlar" };
         protected override Vector4 Frame => new Vector4(.015f, .03f, .585f, .97f);
         protected override string Info

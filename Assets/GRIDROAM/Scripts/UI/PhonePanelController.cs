@@ -224,29 +224,12 @@ namespace OurWorld.UI
             if (jobSelectButtons != null)
             {
                 JobType[] types = { JobType.PizzaDelivery, JobType.Taxi, JobType.StreetCleanup, JobType.HousePainting };
-                OurWorldIconId[] jobIcons =
-                {
-                    OurWorldIconId.FoodBurger,
-                    OurWorldIconId.GarageTurbo,
-                    OurWorldIconId.FarmBasket,
-                    OurWorldIconId.GarageWrench
-                };
                 for (int i = 0; i < jobSelectButtons.Length && i < types.Length; i++)
                 {
                     JobType captured = types[i];
                     if (jobSelectButtons[i] != null)
                     {
                         jobSelectButtons[i].onClick.AddListener(() => PinJobLocation(captured));
-                        OurWorldItemIcons.AttachLeftIconBadge(jobSelectButtons[i].transform,
-                            OurWorldItemIcons.Get(jobIcons[i]), 38f, 10f, new Color(0.96f, 0.78f, 0.28f, 0.42f));
-                        Text jLbl = jobSelectButtons[i].GetComponentInChildren<Text>(true);
-                        if (jLbl != null)
-                        {
-                            jLbl.alignment = TextAnchor.MiddleLeft;
-                            RectTransform jrt = jLbl.rectTransform;
-                            jrt.offsetMin = new Vector2(56f, jrt.offsetMin.y);
-                            jrt.offsetMax = new Vector2(-10f, jrt.offsetMax.y);
-                        }
                     }
                 }
             }
@@ -676,7 +659,7 @@ namespace OurWorld.UI
                     if (_mapChainMissionPinLabel != null)
                     {
                         bool en = LocalizationService.IsEnglish;
-                        _mapChainMissionPinLabel.text = en ? $"★ Mission (+{mReward} ₺)" : $"★ Görev (+{mReward} ₺)";
+                        _mapChainMissionPinLabel.text = en ? $"Mission  +{mReward} ₺" : $"Görev  +{mReward} ₺";
                     }
                     float s = 1f + Mathf.Sin(Time.unscaledTime * 5f) * 0.08f;
                     _mapChainMissionPin.localScale = new Vector3(s, s, 1f);
@@ -715,55 +698,49 @@ namespace OurWorld.UI
                 ("Çamtepe Kale", "Fener Castle", new Vector3( 236f, 0.2f,-138f), new Color(0.92f, 0.80f, 0.42f)),
                 ("Cezaevi",    "Prison",       new Vector3( 166f, 0.2f, -96f), new Color(0.92f, 0.28f, 0.26f)),
                 // Car services — always visible so a damaged car is never a scavenger hunt
-                ("🔧 Oto Servis", "🔧 Auto Service", new Vector3( 133f, 0.2f,  32f), new Color(0.98f, 0.56f, 0.20f)),
-                ("🏧 ATM",     "🏧 ATM",       new Vector3(  10.8f, 0.2f,  4.2f),     new Color(0.40f, 0.86f, 0.46f)),
-                ("🧽 Yıkama",  "🧽 Car Wash",  CarWashStationController.StationWorldPos, new Color(0.36f, 0.78f, 0.98f)),
-                ("🅿️ Vale",    "🅿️ Valet",     ValetParkingJob.StandPosition,           new Color(0.98f, 0.84f, 0.30f)),
+                ("Oto Servis", "Auto Service", new Vector3( 133f, 0.2f,  32f), new Color(0.98f, 0.56f, 0.20f)),
+                ("ATM",     "ATM",       new Vector3(  10.8f, 0.2f,  4.2f),     new Color(0.40f, 0.86f, 0.46f)),
+                ("Yıkama",  "Car Wash",  CarWashStationController.StationWorldPos, new Color(0.36f, 0.78f, 0.98f)),
+                ("Vale",    "Valet",     ValetParkingJob.StandPosition,           new Color(0.98f, 0.84f, 0.30f)),
                 // Outer Sultanbeyli Expansion districts (Çevre Yolu)
-                ("🔭 Fener Seyir","🔭 Lookout", OuterIslandExpansion.AydosLookoutCenter + new Vector3(24f, 0.2f, 14f), new Color(0.28f, 0.86f, 0.48f)),
-                ("🏁 Drift Pisti","🏁 Drift Track", OuterIslandExpansion.SanayiDriftCenter + new Vector3(-16f, 0.2f, 24f), new Color(0.96f, 0.34f, 0.26f)),
-                ("🏎️ Araba Pisti","🏎️ Car Circuit", KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn, new Color(0.98f, 0.78f, 0.24f)),
-                ("🏍️ Motor Pisti","🏍️ Bike Track", KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, new Color(0.22f, 0.90f, 0.84f)),
-                ("⚓ Mercan Koyu",    "⚓ Marina",  OuterIslandExpansion.PasakoyMarinaCenter + new Vector3(-20f, 0.2f, -28f), new Color(0.22f, 0.82f, 0.96f)),
-                ("🎡 Fuar Alanı", "🎡 Fairground", OuterIslandExpansion.YavuzFairCenter + new Vector3(34f, 0.2f, -32f), new Color(0.98f, 0.68f, 0.22f)),
+                ("Fener Seyir","Lookout", OuterIslandExpansion.AydosLookoutCenter + new Vector3(24f, 0.2f, 14f), new Color(0.28f, 0.86f, 0.48f)),
+                ("Drift Pisti","Drift Track", OuterIslandExpansion.SanayiDriftCenter + new Vector3(-16f, 0.2f, 24f), new Color(0.96f, 0.34f, 0.26f)),
+                ("Araba Pisti","Car Circuit", KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn, new Color(0.98f, 0.78f, 0.24f)),
+                ("Motor Pisti","Bike Track", KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, new Color(0.22f, 0.90f, 0.84f)),
+                ("Mercan Koyu",    "Marina",  OuterIslandExpansion.PasakoyMarinaCenter + new Vector3(-20f, 0.2f, -28f), new Color(0.22f, 0.82f, 0.96f)),
+                ("Fuar Alanı", "Fairground", OuterIslandExpansion.YavuzFairCenter + new Vector3(34f, 0.2f, -32f), new Color(0.98f, 0.68f, 0.22f)),
                 // Istanbul Side Expansion (West of Sultanbeyli across Bosphorus Bridge)
-                ("🌉 Göksu Köp.", "🌉 Göksu Bridge", new Vector3(-548f, 0.2f, 0f), new Color(0.32f, 0.76f, 1.00f)),
-                ("🗼 Fener Adacığı", "🗼 Maiden Twr", new Vector3(-548f, 0.2f, -170f), new Color(0.98f, 0.78f, 0.34f)),
-                ("🐂 Yelkenli",    "🐂 Yelkenli",   new Vector3(-530f, 0.2f,  204f), new Color(0.94f, 0.56f, 0.24f)),
-                ("🏰 Gözcü",     "🏰 Gözcü",    new Vector3(-855f, 0.2f,  195f), new Color(0.92f, 0.36f, 0.36f)),
-                ("🕌 Eski Meydan","🕌 Eski Meydan", new Vector3(-855f, 0.2f, -195f), new Color(0.36f, 0.88f, 0.76f)),
-                ("🍦 Moda",       "🍦 Kumsal Pier", new Vector3(-552f, 0.2f,  270f), new Color(0.46f, 0.88f, 0.62f)),
-                ("🦅 Martı Limanı",   "🦅 Martı Limanı",  new Vector3(-798f, 0.2f,  100f), new Color(0.90f, 0.92f, 0.96f)),
-                ("🏮 Kemerli Çarşı","🏮 Gr. Bazaar",new Vector3(-932f, 0.2f, -195f), new Color(0.98f, 0.62f, 0.22f))
+                ("Göksu Köp.", "Göksu Bridge", new Vector3(-548f, 0.2f, 0f), new Color(0.32f, 0.76f, 1.00f)),
+                ("Fener Adacığı", "Maiden Twr", new Vector3(-548f, 0.2f, -170f), new Color(0.98f, 0.78f, 0.34f)),
+                ("Yelkenli",    "Yelkenli",   new Vector3(-530f, 0.2f,  204f), new Color(0.94f, 0.56f, 0.24f)),
+                ("Gözcü",     "Gözcü",    new Vector3(-855f, 0.2f,  195f), new Color(0.92f, 0.36f, 0.36f)),
+                ("Eski Meydan","Eski Meydan", new Vector3(-855f, 0.2f, -195f), new Color(0.36f, 0.88f, 0.76f)),
+                ("Moda",       "Kumsal Pier", new Vector3(-552f, 0.2f,  270f), new Color(0.46f, 0.88f, 0.62f)),
+                ("Martı Limanı",   "Martı Limanı",  new Vector3(-798f, 0.2f,  100f), new Color(0.90f, 0.92f, 0.96f)),
+                ("Kemerli Çarşı","Gr. Bazaar",new Vector3(-932f, 0.2f, -195f), new Color(0.98f, 0.62f, 0.22f))
             };
 
             for (int i = 0; i < landmarks.Length; i++)
             {
                 var lm = landmarks[i];
-                Button pinBtn = OurWorldUiKit.CreatePillButton(
-                    $"MapLandmarkPin_{i}", mapViewportRect, lm.tr, 13,
-                    new Color(0.054f, 0.155f, 0.243f, 0.90f), lm.col, lm.col, out Text pinLbl, () =>
-                    {
-                        SetCustomWaypoint(lm.pos, LocalizationService.IsEnglish ? lm.en : lm.tr);
-                        FocusMapOnWorldPoint(lm.pos, zoom: 2.0f);
-                        GameFeelAudio.PlayUiClick();
-                    });
-                RectTransform prt = (RectTransform)pinBtn.transform;
-                prt.anchorMin = new Vector2(0.5f, 0.5f);
-                prt.anchorMax = new Vector2(0.5f, 0.5f);
-                prt.pivot = new Vector2(0.5f, 0.5f);
-                prt.sizeDelta = new Vector2(102f, 24f);
-                pinLbl.rectTransform.offsetMin = new Vector2(6f, 0f);
-                pinLbl.rectTransform.offsetMax = new Vector2(-6f, 0f);
+                RectTransform prt = CreateMapPin($"MapLandmarkPin_{i}", mapViewportRect, LandmarkLooks[i].icon, lm.col, 44f, () =>
+                {
+                    SetCustomWaypoint(lm.pos, LocalizationService.IsEnglish ? lm.en : lm.tr);
+                    FocusMapOnWorldPoint(lm.pos, zoom: 2.0f);
+                    GameFeelAudio.PlayUiClick();
+                });
+                Text pinLbl = CreateMapPinLabel(prt, lm.tr);
+                pinLbl.color = Color.white;
                 _mapLandmarkPins.Add((prt, pinLbl, lm.tr, lm.en, lm.pos));
+                _landmarkColors.Add(lm.col);
             }
 
             // Live clickable Sultanbeyli GTA Mission Contact Pin on the Map!
             Button missionPinBtn = OurWorldUiKit.CreatePillButton(
                 "MapPin_SultanbeyliMission",
                 mapViewportRect,
-                "★ Görev",
-                14,
+                "Görev",
+                17,
                 new Color(0.24f, 0.16f, 0.04f, 0.96f),
                 OurWorldUiKit.AccentGold,
                 OurWorldUiKit.AccentGold,
@@ -782,7 +759,9 @@ namespace OurWorld.UI
             _mapChainMissionPin.anchorMin = new Vector2(0.5f, 0.5f);
             _mapChainMissionPin.anchorMax = new Vector2(0.5f, 0.5f);
             _mapChainMissionPin.pivot = new Vector2(0.5f, 0.5f);
-            _mapChainMissionPin.sizeDelta = new Vector2(138f, 28f);
+            _mapChainMissionPin.sizeDelta = new Vector2(196f, 42f);
+            _mapChainMissionPin.pivot = new Vector2(.5f, -.75f); // floats above its spot, clear of the player arrow
+            UiArt.AddTabIcon(missionPinBtn, _mapChainMissionPinLabel, OurWorldIconId.UiStory, 34f);
             _mapChainMissionPin.SetAsLastSibling();
             _mapChainMissionPin.gameObject.SetActive(false);
 
@@ -834,9 +813,9 @@ namespace OurWorld.UI
                     Close();
                     OpenWorldSandboxHubPanel.OpenToTab(0);
                 });
-            OurWorldItemIcons.AttachLeftIconBadge(hubMapBtn.transform, OurWorldItemIcons.Get(OurWorldIconId.RaceFlag), 32f, 8f, new Color(0f, 0f, 0f, 0.25f));
-            Text hml = hubMapBtn.GetComponentInChildren<Text>();
-            if (hml != null) hml.rectTransform.offsetMin = new Vector2(46f, 2f);
+            UiArt.AddTabIcon(hubMapBtn, hubMapBtn.GetComponentInChildren<Text>(), OurWorldIconId.UiCompass);
+            UiArt.AddTabIcon(_fastTravelBtn, _fastTravelLabel, OurWorldIconId.UiTaxi);
+            UiArt.AddTabIcon(_callCarBtn, _callCarLabel, OurWorldIconId.CarSedan);
         }
 
         private void BuildStatsQuickActions()
@@ -844,16 +823,7 @@ namespace OurWorld.UI
             if (statsTabRoot == null) return;
             OurWorldUiKit.EnsureInitialized();
 
-            // Compact the 7 stat rows neatly so the 2x3 quick-action button grid has plenty of breathing room below!
-            for (int i = 1; i <= 7; i++)
-            {
-                Transform rowTf = statsTabRoot.transform.Find($"StatRow_{i}");
-                if (rowTf is RectTransform rrt)
-                {
-                    rrt.anchoredPosition = new Vector2(0f, -8f - (i - 1) * 68f);
-                    rrt.sizeDelta = new Vector2(1100f, 60f);
-                }
-            }
+            LayOutStatCards();
 
             // 2-Row x 3-Column Mobile-Ergonomic Grid (each button ~358x62px -> ZERO squished text!)
             GameObject grid = new GameObject("StatsQuickActionsBar", typeof(RectTransform));
@@ -863,7 +833,7 @@ namespace OurWorld.UI
             brt.anchorMax = new Vector2(0.5f, 0f);
             brt.pivot = new Vector2(0.5f, 0f);
             brt.anchoredPosition = new Vector2(0f, 10f);
-            brt.sizeDelta = new Vector2(1100f, 136f);
+            brt.sizeDelta = new Vector2(1180f, 212f);
 
             VerticalLayoutGroup vlg = grid.AddComponent<VerticalLayoutGroup>();
             vlg.spacing = 12f;
@@ -876,7 +846,7 @@ namespace OurWorld.UI
             Transform row2 = CreateStatsActionRow("StatsActionRow_2", grid.transform);
 
             OurWorldUiKit.CreatePillButton("Btn_OpenDailyQuests", row1,
-                "★ Günlük Görevler & Başarımlar", 19, OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear,
+                "Günlük Görevler", 21, OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear,
                 out _statsDailyBtnLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
@@ -885,7 +855,7 @@ namespace OurWorld.UI
                 });
 
             OurWorldUiKit.CreatePillButton("Btn_OpenStyleStudio", row1,
-                "Stil & Aksesuarlar", 19, OurWorldUiKit.SurfaceActive, OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentTeal,
+                "Stil", 21, OurWorldUiKit.SurfaceActive, OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentTeal,
                 out _statsStyleBtnLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
@@ -894,8 +864,8 @@ namespace OurWorld.UI
                 });
 
             OurWorldUiKit.CreatePillButton("Btn_LaunchCh78Story", row1,
-                LocalizationService.IsEnglish ? "🎯 All 38 Story & Action Missions" : "🎯 Görev Merkezi (38 Görev)", 19,
-                new Color(0.68f, 0.14f, 0.18f, 0.96f), OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentGold,
+                LocalizationService.IsEnglish ? "All Missions" : "Tüm Görevler", 21,
+                OurWorldUiKit.SurfaceActive, OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentCoral,
                 out _statsCh78BtnLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
@@ -906,16 +876,16 @@ namespace OurWorld.UI
             BuildMissionHubBannerOnJobsTab();
 
             OurWorldUiKit.CreatePillButton("Btn_OpenSandboxHubStats", row2,
-                LocalizationService.IsEnglish ? "🌍 Open World Hub" : "🌍 Şehir & Aktiviteler", 19,
-                OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _, () =>
+                LocalizationService.IsEnglish ? "City Guide" : "Şehir Rehberi", 21,
+                OurWorldUiKit.SurfaceActive, OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentTeal, out _, () =>
                 {
                     Close();
                     OpenWorldSandboxHubPanel.OpenToTab(0);
                 });
 
             OurWorldUiKit.CreatePillButton("Btn_OpenCloudBackup", row2,
-                LocalizationService.IsEnglish ? "Cloud Backup" : "Bulut Yedek", 19,
-                OurWorldUiKit.AccentSky, OurWorldUiKit.InkDark, Color.clear, out _statsCloudBtnLabel, () =>
+                LocalizationService.IsEnglish ? "Cloud Backup" : "Bulut Yedek", 21,
+                OurWorldUiKit.SurfaceActive, OurWorldUiKit.TextPrimary, OurWorldUiKit.AccentSky, out _statsCloudBtnLabel, () =>
                 {
                     GameFeelAudio.PlayUiClick();
                     Close();
@@ -923,13 +893,18 @@ namespace OurWorld.UI
                 });
 
             OurWorldUiKit.CreatePillButton("Btn_OpenVipStoreStats", row2,
-                LocalizationService.IsEnglish ? "★ VIP Store" : "★ VIP Mağaza", 19,
+                LocalizationService.IsEnglish ? "VIP Store" : "VIP Mağaza", 21,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () =>
                 {
                     GameFeelAudio.PlayUiClick();
                     Close();
                     PremiumStorePanel.OpenStore();
                 });
+            foreach ((string name, OurWorldIconId icon) in new[] { ("Btn_OpenDailyQuests", OurWorldIconId.UiCalendar), ("Btn_OpenStyleStudio", OurWorldIconId.StyleSunglasses), ("Btn_LaunchCh78Story", OurWorldIconId.UiStory), ("Btn_OpenSandboxHubStats", OurWorldIconId.UiCompass), ("Btn_OpenCloudBackup", OurWorldIconId.UiCloud), ("Btn_OpenVipStoreStats", OurWorldIconId.UiCrown) })
+            {
+                Transform b = row1.Find(name) != null ? row1.Find(name) : row2.Find(name);
+                UiArt.AddTabIcon(b.GetComponent<Button>(), b.GetComponentInChildren<Text>(), icon, 66f);
+            }
         }
 
         private void BuildMissionHubBannerOnJobsTab()
@@ -939,9 +914,9 @@ namespace OurWorld.UI
                 "Btn_OpenMissionHubFromJobs",
                 jobsTabRoot.transform,
                 LocalizationService.IsEnglish
-                    ? "🎯 Story, Syndicate & Speed Missions (38 Missions) ▸"
-                    : "🎯 Hikâye, Çete & Hız Görevleri Merkezi (38 Görev) ▸",
-                19,
+                    ? "Story Missions"
+                    : "Hikâye Görevleri",
+                23,
                 OurWorldUiKit.AccentGold,
                 OurWorldUiKit.InkDark,
                 Color.clear,
@@ -956,8 +931,10 @@ namespace OurWorld.UI
             rt.anchorMin = new Vector2(0.5f, 0f);
             rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
-            rt.anchoredPosition = new Vector2(0f, 12f);
-            rt.sizeDelta = new Vector2(560f, 54f);
+            rt.anchoredPosition = new Vector2(0f, 26f);
+            rt.sizeDelta = new Vector2(520f, 88f);
+            UiArt.AddTabIcon(hubBtn, hubBtn.GetComponentInChildren<Text>(), OurWorldIconId.UiStory, 70f);
+            LayOutJobCards();
         }
 
         private static Transform CreateStatsActionRow(string name, Transform parent)
@@ -1336,21 +1313,7 @@ namespace OurWorld.UI
         private void RefreshJobsTab()
         {
             JobType[] types = { JobType.PizzaDelivery, JobType.Taxi, JobType.StreetCleanup, JobType.HousePainting };
-            string[] descKeys =
-            {
-                "job.pizza.desc",
-                "job.taxi.desc",
-                "job.cleanup.desc",
-                "job.paint.desc"
-            };
-            string[] descFallbacks =
-            {
-                "Selman Bakkal No:58 · Araçla mahalleye sıcak teslimat (40 ₺ + bonus)",
-                "Ada Bulvarı · Saat Kulesi Taksi Durağı · 8 caddede yolcu taşı",
-                "Petrol Yolu Cd. · Cadde ve okul çevresinde 10 çöp topla (parça başı 5 ₺)",
-                "Zübeyde Hanım Cd. · İstenen evi seçilen renge boya (60 ₺)"
-            };
-
+            SetButtonText(jobsTabRoot, "Btn_OpenMissionHubFromJobs", LocalizationService.IsEnglish ? "Story Missions" : "Hikâye Görevleri");
             string pinLabel = LocalizationService.Tr("ui.phone.pin_job", "Konum İşaretle");
 
             for (int i = 0; i < 4; i++)
@@ -1361,7 +1324,7 @@ namespace OurWorld.UI
                 }
                 if (jobRowDescTexts != null && i < jobRowDescTexts.Length && jobRowDescTexts[i] != null)
                 {
-                    jobRowDescTexts[i].text = LocalizationService.Tr(descKeys[i], descFallbacks[i]);
+                    jobRowDescTexts[i].text = LocalizationService.IsEnglish ? JobLinesEn[i] : JobLinesTr[i];
                 }
                 if (jobRowPinBtnLabels != null && i < jobRowPinBtnLabels.Length && jobRowPinBtnLabels[i] != null)
                 {
@@ -1376,8 +1339,8 @@ namespace OurWorld.UI
                 if (hasActive && cancelActiveJobButton.transform is RectTransform cancelRt)
                 {
                     cancelRt.anchorMin = cancelRt.anchorMax = cancelRt.pivot = new Vector2(0.5f, 0f);
-                    cancelRt.anchoredPosition = new Vector2(215f, 12f);
-                    cancelRt.sizeDelta = new Vector2(250f, 52f);
+                    cancelRt.anchoredPosition = new Vector2(290f, 26f);
+                    cancelRt.sizeDelta = new Vector2(400f, 88f);
                 }
             }
             if (jobsTabRoot != null)
@@ -1385,14 +1348,21 @@ namespace OurWorld.UI
                 Transform hubTf = jobsTabRoot.transform.Find("Btn_OpenMissionHubFromJobs");
                 if (hubTf is RectTransform hubRt)
                 {
-                    hubRt.anchoredPosition = hasActive ? new Vector2(-130f, 12f) : new Vector2(0f, 12f);
-                    hubRt.sizeDelta = hasActive ? new Vector2(410f, 54f) : new Vector2(560f, 54f);
+                    hubRt.anchoredPosition = hasActive ? new Vector2(-240f, 26f) : new Vector2(0f, 26f);
+                    hubRt.sizeDelta = new Vector2(520f, 88f);
                 }
             }
             if (cancelActiveJobLabel != null)
             {
                 cancelActiveJobLabel.text = LocalizationService.Tr("ui.btn.cancel_job", "Aktif İşi İptal Et");
             }
+        }
+
+        private static void SetButtonText(GameObject tab, string button, string text)
+        {
+            if (tab == null) return;
+            foreach (Button b in tab.GetComponentsInChildren<Button>(true))
+                if (b.name == button) { b.GetComponentInChildren<Text>(true).text = text; return; }
         }
 
         private void RefreshStatsTab()
@@ -1413,9 +1383,8 @@ namespace OurWorld.UI
             int hours = Mathf.FloorToInt(playSec / 3600f);
             int mins = Mathf.FloorToInt((playSec % 3600f) / 60f);
             int secs = Mathf.FloorToInt(playSec % 60f);
-            string timeFormatted = hours > 0 ? $"{hours}s {mins:00}dk" : $"{mins:00}dk {secs:00}sn";
-
             bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
+            string timeFormatted = isEn ? (hours > 0 ? $"{hours}h {mins:00}m" : $"{mins:00}m {secs:00}s") : hours > 0 ? $"{hours}s {mins:00}dk" : $"{mins:00}dk {secs:00}sn";
             string[] labels = isEn
                 ? new[] { "Balance", "Reputation", "Story Progress", "Explore & Memories", "Pizza & Taxi", "Paint & Cleanup", "Play Time" }
                 : new[] { "Bakiye", "Mahalle Saygınlığı", "Hikâye İlerlemesi", "Keşif & Hatıralar", "Pizza & Taksi", "Boyama & Temizlik", "Oynama Süresi" };
@@ -1430,7 +1399,7 @@ namespace OurWorld.UI
                 $"₺ {money}",
                 $"{rankTitle} ({repXp} XP)",
                 $"{missionsDone}/{totalMissions}",
-                $"{landmarks}/{LandmarkDiscoverySystem.TotalCount}  ·  {memories}/{NeighborhoodCollectibleManager.TotalCount}  ·  🏆{stunts}/10",
+                $"{landmarks}/{LandmarkDiscoverySystem.TotalCount}  ·  {memories}/{NeighborhoodCollectibleManager.TotalCount}  ·  {stunts}/10",
                 $"{pizzas}  ·  {taxis}",
                 $"{painted}  ·  {litter}",
                 timeFormatted
@@ -1448,19 +1417,21 @@ namespace OurWorld.UI
                 }
             }
 
+            SetButtonText(statsTabRoot, "Btn_OpenSandboxHubStats", isEn ? "City Guide" : "Şehir Rehberi");
+            SetButtonText(statsTabRoot, "Btn_OpenVipStoreStats", isEn ? "VIP Store" : "VIP Mağaza");
             if (_statsDailyBtnLabel != null)
             {
                 int ready = DailyQuestAndAchievementSystem.GetUnclaimedReadyCount();
                 string badge = ready > 0 ? $" ({ready}!)" : string.Empty;
-                _statsDailyBtnLabel.text = (isEn ? "★ Daily Quests & Achievements" : "★ Günlük Görevler & Başarımlar") + badge;
+                _statsDailyBtnLabel.text = (isEn ? "Daily Quests" : "Günlük Görevler") + badge;
             }
             if (_statsStyleBtnLabel != null)
             {
-                _statsStyleBtnLabel.text = isEn ? "Style & Accessories" : "Stil & Aksesuarlar";
+                _statsStyleBtnLabel.text = isEn ? "Style" : "Stil";
             }
             if (_statsCh78BtnLabel != null)
             {
-                _statsCh78BtnLabel.text = isEn ? "🔥 Ch.7-8: Çamtepe Shadow" : "🔥 Bölüm 7-8: Çamtepe'un Gölgesi";
+                _statsCh78BtnLabel.text = isEn ? "All Missions" : "Tüm Görevler";
             }
             if (_statsCloudBtnLabel != null)
             {

@@ -17,7 +17,7 @@ namespace OurWorld.UI
     ///   Tab 3: Emlak            (Lake Cabin, Atlas Residence, Aydos Villa: Buy, Rest, Decor Upgrade, Rent Income)
     ///   Tab 4: Sosyal & Evcil   (6 Neighbor Contacts: Meet/Gift/Squad Invite + Adopt Dog/Cat, Play Fetch, Doghouse)
     ///   Tab 5: Keşif & Foto     (3 Parkour Courses, 8 Camera Photo Quests + Open Camera, 20/20 Hidden Memories)
-    /// Zero plain-text cards — every tab, card, and action pairs crisp OurWorldItemIcons illustrations!
+    /// Every entry is a picture card (UiArt.Tile): photo or large icon, short title, one line, price chip, buttons.
     /// </summary>
     public sealed class OpenWorldSandboxHubPanel : MonoBehaviour
     {
@@ -138,26 +138,25 @@ namespace OurWorld.UI
             OurWorldUiKit.AddSoftTopGlow(card.transform, OurWorldUiKit.AccentTeal, 150f, 0.16f);
             OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, new Color(0.18f, 0.86f, 0.80f, 0.42f));
 
-            _titleText = OurWorldUiKit.CreateText("Title", card.transform, "KUZEYYAKA AÇIK DÜNYA MERKEZİ", 28, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+            _titleText = OurWorldUiKit.CreateText("Title", card.transform, "Şehir Merkezi", 32, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+            OurWorldUiKit.UseDisplayFont(_titleText);
             _titleText.resizeTextForBestFit = true;
             _titleText.resizeTextMinSize = 18;
-            _titleText.resizeTextMaxSize = 28;
+            _titleText.resizeTextMaxSize = 32;
             RectTransform trt = _titleText.rectTransform;
             trt.anchorMin = new Vector2(0f, 1f); trt.anchorMax = new Vector2(1f, 1f); trt.pivot = new Vector2(0f, 1f);
             trt.anchoredPosition = new Vector2(32f, -20f); trt.sizeDelta = new Vector2(-548f, 48f);
 
-            _balanceText = OurWorldUiKit.CreateText("Balance", card.transform, "₺ 0", 24, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleRight);
-            RectTransform brt = _balanceText.rectTransform;
-            brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(1f, 1f);
-            brt.anchoredPosition = new Vector2(-308f, -22f); brt.sizeDelta = new Vector2(190f, 44f);
+            _balanceText = UiArt.AddWallet(card.transform, new Vector2(-300f, -20f), 190f);
 
             Button vipBtn = OurWorldUiKit.CreatePillButton("BtnOpenVipStore", card.transform,
-                LocalizationService.IsEnglish ? "★ VIP Store" : "★ VIP Mağaza", 18,
-                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () =>
+                LocalizationService.IsEnglish ? "Store" : "Mağaza", 20,
+                OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out Text vipLabel, () =>
                 {
                     Close();
                     PremiumStorePanel.OpenStore();
                 });
+            UiArt.AddTabIcon(vipBtn, vipLabel, OurWorldIconId.UiCrown, 40f);
             RectTransform vrt = (RectTransform)vipBtn.transform;
             vrt.anchorMin = vrt.anchorMax = vrt.pivot = new Vector2(1f, 1f);
             vrt.anchoredPosition = new Vector2(-94f, -18f); vrt.sizeDelta = new Vector2(196f, 52f);
@@ -190,17 +189,14 @@ namespace OurWorld.UI
             for (int i = 0; i < 6; i++)
             {
                 int tab = i;
-                _tabBtns[i] = OurWorldUiKit.CreatePillButton($"Tab_{i}", tabRow.transform, "", 16,
+                _tabBtns[i] = OurWorldUiKit.CreatePillButton($"Tab_{i}", tabRow.transform, "", 19,
                     OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextSecondary, OurWorldUiKit.BorderSubtle, out _tabLabels[i], () =>
                     {
                         GameFeelAudio.PlayUiClick();
                         _activeTab = tab;
                         RefreshView();
                     });
-                OurWorldItemIcons.AttachLeftIconBadge(_tabBtns[i].transform, OurWorldItemIcons.Get(tabIcons[i]), 36f, 8f, new Color(1f, 1f, 1f, 0.22f));
-                _tabLabels[i].alignment = TextAnchor.MiddleLeft;
-                _tabLabels[i].rectTransform.offsetMin = new Vector2(50f, 2f);
-                _tabLabels[i].rectTransform.offsetMax = new Vector2(-6f, -2f);
+                UiArt.AddTabIcon(_tabBtns[i], _tabLabels[i], tabIcons[i]);
             }
 
             // Scrollable Content Area
@@ -227,11 +223,7 @@ namespace OurWorld.UI
             _content.anchoredPosition = Vector2.zero; _content.sizeDelta = new Vector2(0f, 600f);
             sr.content = _content;
 
-            VerticalLayoutGroup vlg = cont.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 12f; vlg.padding = new RectOffset(4, 4, 4, 16);
-            vlg.childControlWidth = true; vlg.childControlHeight = false;
-            vlg.childForceExpandWidth = true; vlg.childForceExpandHeight = false;
-            cont.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            UiArt.UseGrid(_content, 3, 296f);
 
             _footerText = OurWorldUiKit.CreateText("Footer", card.transform, "", 19, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleCenter);
             RectTransform frt = _footerText.rectTransform;
@@ -243,18 +235,18 @@ namespace OurWorld.UI
 
         private void SetFooter(string msg)
         {
-            if (_footerText != null) _footerText.text = msg ?? string.Empty;
+            if (_footerText != null) _footerText.text = UiArt.Clean(msg) ?? string.Empty;
         }
 
         private void RefreshView()
         {
             bool en = LocalizationService.IsEnglish;
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            _titleText.text = en ? "KUZEYYAKA CITY HUB" : "KUZEYYAKA ŞEHİR MERKEZİ";
-            _balanceText.text = $"₺ {(d != null ? d.money : 0)}";
+            _titleText.text = en ? "City Center" : "Şehir Merkezi";
+            _balanceText.text = $"{(d != null ? d.money : 0):N0} ₺";
 
-            string[] namesTr = { "Olay & Ulaşım", "Yarış & Tekne", "İşletmeler", "Emlak", "Sosyal & Evcil", "Keşif & Foto" };
-            string[] namesEn = { "City & Transit", "Race & Boat", "Businesses", "Real Estate", "Social & Pet", "Explore & Photo" };
+            string[] namesTr = { "Şehir", "Yarış", "İşletme", "Emlak", "Dostlar", "Keşif" };
+            string[] namesEn = { "City", "Racing", "Business", "Homes", "Friends", "Explore" };
             for (int i = 0; i < 6; i++)
             {
                 bool act = i == _activeTab;
@@ -276,18 +268,14 @@ namespace OurWorld.UI
             }
         }
 
-        // ------------------------------------------------------------------ TAB 0: CITY EVENTS, WANTED & TRANSIT
+        // ------------------------------------------------------------------ TAB 0: CITY, WORK AND TRANSIT
         private void BuildTabCityAndTransit(bool en)
         {
             AgroSave farm = SaveManager.Instance != null ? SaveManager.Instance.Data.agro : null;
             bool founded = farm != null && farm.started;
-            AddCard(OurWorldIconId.FarmCow, OurWorldUiKit.AccentGold,
-                en ? "🌾 Aydos Farm" : "🌾 Aydos Çiftliği",
-                founded
-                    ? (en ? "Fields, animals, machines, staff and contracts: run your farm from here." : "Tarlalar, hayvanlar, makineler, çalışanlar ve sözleşmeler: çiftliğini buradan yönet.")
-                    : (en ? "Found your own farm at the east end of Selman Street." : "Selman Sokağı'nın doğu ucunda kendi çiftliğini kur."),
-                en ? "Open Farm" : "Çiftliği Aç",
-                OurWorldUiKit.AccentGold, () =>
+            Add("tractor", OurWorldIconId.UiTractor, OurWorldUiKit.AccentGold, en ? "Aydos Farm" : "Aydos Çiftliği",
+                founded ? (en ? "Fields, animals and machines" : "Tarla, hayvan ve makineler") : (en ? "Start your own farm" : "Kendi çiftliğini kur"),
+                en ? "Open Farm" : "Çiftliği Aç", OurWorldUiKit.AccentGold, () =>
                 {
                     Close();
                     PhonePanelController.Instance?.SetCustomWaypoint(OurWorld.Agro.AgroYard.Office);
@@ -295,68 +283,48 @@ namespace OurWorld.UI
                 });
 
             int coolerCnt = FishingSimulationEconomy.GetCoolerFishCount();
-            int coolerVal = FishingSimulationEconomy.GetCoolerTotalValue();
-            int discSp = FishingSimulationEconomy.GetDiscoveredSpeciesCount();
-            AddCard(OurWorldIconId.TrophyStar, OurWorldUiKit.AccentSky,
-                en ? "🎣 Fishing, Scuba Spearfishing & Fish Market" : "🎣 Balıkçılık, Dalış (Zıpkın) & Balık Pazarı",
-                en
-                    ? $"Ice Cooler: {coolerCnt} fish ({coolerVal} ₺) · {discSp}/{FishingSimulationEconomy.SpeciesCount} Species · Upgrade Rod/Harpoon/Scuba & trade live!"
-                    : $"Buzlu Kasa: {coolerCnt} balık ({coolerVal} ₺) · {discSp}/{FishingSimulationEconomy.SpeciesCount} Tür · Olta/Zıpkın/Dalgıç yükselt ve Balık Pazarı'nda sat!",
-                en ? "Fish Market" : "Balık Pazarı",
-                OurWorldUiKit.AccentSky, () =>
+            Add("fishing", OurWorldIconId.UiFish, OurWorldUiKit.AccentSky, en ? "Fishing & Diving" : "Balıkçılık ve Dalış",
+                en ? $"{FishingSimulationEconomy.GetDiscoveredSpeciesCount()}/{FishingSimulationEconomy.SpeciesCount} species found" : $"{FishingSimulationEconomy.GetDiscoveredSpeciesCount()}/{FishingSimulationEconomy.SpeciesCount} tür bulundu",
+                en ? "Fish Market" : "Balık Pazarı", OurWorldUiKit.AccentSky, () =>
                 {
                     Close();
                     FishMarketPanelController.EnsureInstance().Open(0);
-                });
+                }, status: coolerCnt > 0 ? new UiArt.Chip(en ? $"{coolerCnt} fish" : $"{coolerCnt} balık") : (UiArt.Chip?)null,
+                value: coolerCnt > 0 ? new UiArt.Chip($"{FishingSimulationEconomy.GetCoolerTotalValue()} ₺", OurWorldIconId.UiCoins) : (UiArt.Chip?)null);
 
+            var orange = new Color(0.95f, 0.54f, 0.18f);
             var shop = OurWorld.Automotive.BusinessSite.Data(false);
-            AddCard(OurWorldIconId.GarageTurbo, new Color(0.95f, 0.54f, 0.18f),
-                en ? "🔧 Auto Service & Tuning" : "🔧 Oto Servis & Modifiye",
-                shop.owned
-                    ? (en ? $"Your own car: repair, wash, tuning, dyno · Workshop: {shop.jobs.Count} customers, till {shop.cash} ₺" : $"Kendi aracın: tamir, yıkama, modifiye, dyno · Tamirhane: {shop.jobs.Count} müşteri, kasa {shop.cash} ₺")
-                    : (en ? "Your own car: repair, wash, tuning, dyno · Take over the workshop next door for free" : "Kendi aracın: tamir, yıkama, modifiye, dyno · Yandaki tamirhaneyi ücretsiz devral"),
-                en ? "Open Service" : "Servisi Aç",
-                new Color(0.95f, 0.54f, 0.18f), () =>
+            Add("service", OurWorldIconId.GarageWrench, orange, en ? "Auto Service" : "Oto Servis",
+                shop.owned ? (en ? $"{shop.jobs.Count} customers waiting" : $"{shop.jobs.Count} müşteri bekliyor") : (en ? "Repair, wash and tune your car" : "Aracını tamir et, yıka, modifiye et"),
+                en ? "Open Service" : "Servisi Aç", orange, () =>
                 {
                     Close();
                     PhonePanelController.Instance?.SetCustomWaypoint(RepairServiceLocator.ServicePosition);
                     OurWorld.Automotive.ServicePanel.Open(0);
-                });
+                }, value: shop.owned && shop.cash > 0 ? new UiArt.Chip($"{shop.cash} ₺", OurWorldIconId.UiCoins) : (UiArt.Chip?)null);
 
             SportsCareerSimulation.GetCareerLevel(out int spLv, out _, out _);
-            AddCard(OurWorldIconId.TrophyStar, new Color(0.18f, 0.80f, 0.48f),
-                en ? "🏆 Pro Sports Career, Training & Leagues" : "🏆 Spor Kariyeri, Antrenman & Ligler",
-                en
-                    ? $"Career Lv.{spLv} · Sponsor: {SportsCareerSimulation.SponsorNamesEn[SportsCareerSimulation.SponsorTier]} · Train Speed/Power/Technique for Football, Basketball, Volleyball, Tennis & Swim!"
-                    : $"Kariyer Sv.{spLv} · Sponsor: {SportsCareerSimulation.SponsorNamesTr[SportsCareerSimulation.SponsorTier]} · Hız/Güç/Teknik antrenmanı yap, Pro ekipman al & 5 sporda şampiyon ol!",
-                en ? "Sports Hub" : "Spor Kariyeri",
-                new Color(0.18f, 0.80f, 0.48f), () =>
+            Add("sports", OurWorldIconId.TrophyStar, OurWorldUiKit.AccentGreen, en ? "Sports Career" : "Spor Kariyeri",
+                en ? "5 sports, leagues and training" : "5 spor, ligler ve antrenman", en ? "Open Career" : "Kariyere Bak", OurWorldUiKit.AccentGreen, () =>
                 {
                     Close();
                     SportsCareerHubPanel.EnsureInstance().Open(0);
-                });
+                }, status: new UiArt.Chip(en ? $"Level {spLv}" : $"Seviye {spLv}"));
 
+            var violet = new Color(0.66f, 0.54f, 0.98f);
             ValetParkingJob.GetValetCareerLevel(out int valLv, out _, out _);
-            AddCard(OurWorldIconId.TrophyStar, new Color(0.58f, 0.42f, 0.96f),
-                en ? "🅿️ VIP Valet Career & Parking Hub" : "🅿️ VIP Vale Kariyeri & Park Merkezi",
-                en
-                    ? $"Valet Lv.{valLv} · Upgrade Park Sensor, VIP Radio & Red Carpet for huge Kuzey Plaza AVM tips!"
-                    : $"Vale Sv.{valLv} · Park Sensörü, VIP Telsiz & Kırmızı Halı yükseltmeleriyle Kuzey Plaza AVM'de yüksek bahşişler kazan!",
-                en ? "Valet Hub" : "Vale Kariyeri",
-                new Color(0.58f, 0.42f, 0.96f), () =>
+            Add("valet", OurWorldIconId.UiParking, violet, en ? "Valet Career" : "Vale Kariyeri", en ? "Park guests' cars, earn tips" : "Araçları park et, bahşiş kazan",
+                en ? "Open Valet" : "Valeye Bak", violet, () =>
                 {
                     Close();
                     ValetCareerHubPanel.EnsureInstance().Open();
-                });
+                }, status: new UiArt.Chip(en ? $"Level {valLv}" : $"Seviye {valLv}"));
 
             var ev = DynamicStreetEventManager.Instance;
-            string evStatus = ev != null && ev.HasActiveEvent
-                ? ev.GetActiveEventTitle(en)
-                : (en ? "Trigger a live street event nearby (Stranded Car, Lost Cat, Flash Sale, Urgent Pharmacy, Busker)!" : "Yakında canlı sokak olayı başlat (Yolda Kalan Sürücü, Kaçan Kedi, İndirim, Acil Eczane, Müzisyen)!");
-            AddCard(OurWorldIconId.TrophyStar, OurWorldUiKit.AccentTeal,
-                en ? "Dynamic Street Events" : "Dinamik Sokak Olayları", evStatus,
-                ev != null && ev.HasActiveEvent ? (en ? "Pin GPS" : "GPS İşaretle") : (en ? "Find Event" : "Olay Bul"),
-                OurWorldUiKit.AccentTeal, () =>
+            bool evOn = ev != null && ev.HasActiveEvent;
+            Add("street", OurWorldIconId.UiTarget, OurWorldUiKit.AccentTeal, en ? "Street Events" : "Sokak Olayları",
+                evOn ? ev.GetActiveEventTitle(en) : (en ? "Someone nearby needs help" : "Yakında yardım bekleyen var"),
+                evOn ? (en ? "Show on Map" : "Haritada Göster") : (en ? "Find Event" : "Olay Bul"), OurWorldUiKit.AccentTeal, () =>
                 {
                     if (ev != null)
                     {
@@ -364,60 +332,50 @@ namespace OurWorld.UI
                         else PhonePanelController.Instance?.SetCustomWaypoint(ev.ActiveEventTargetPos);
                     }
                     Close();
-                });
+                }, status: evOn ? new UiArt.Chip(en ? "Live" : "Canlı", null, OurWorldUiKit.AccentCoral) : (UiArt.Chip?)null);
+
+            Add("metro", OurWorldIconId.MetroTrain, OurWorldUiKit.AccentCoral, en ? "Metro" : "Metro", en ? "4 stations, fast travel" : "4 istasyon, hızlı ulaşım",
+                en ? "Choose Station" : "İstasyon Seç", OurWorldUiKit.AccentCoral, () =>
+                {
+                    Close();
+                    TransitAndDolmusManager.Instance?.OpenMetroModal(-1);
+                }, value: new UiArt.Chip("15 ₺", OurWorldIconId.UiCoins));
+
+            var tr = TransitAndDolmusManager.Instance;
+            bool dolActive = tr != null && tr.IsDolmusShiftActive;
+            Add("market", OurWorldIconId.MinibusDolmus, OurWorldUiKit.AccentSky, en ? "Minibus Driver" : "Dolmuş Şoförlüğü", en ? "6 stops, give the right change" : "6 durak, doğru para üstü ver",
+                dolActive ? (en ? "End Shift" : "Vardiyayı Bitir") : (en ? "Start Shift" : "Vardiyaya Başla"), dolActive ? OurWorldUiKit.AccentRed : OurWorldUiKit.AccentTeal, () =>
+                {
+                    Close();
+                    if (dolActive) tr.StopDolmusShift(false); else tr?.StartDolmusShift();
+                }, value: new UiArt.Chip("+140 ₺", OurWorldIconId.UiCoins));
 
             var pol = PoliceWantedSystem.Instance;
             bool wanted = pol != null && pol.IsWanted;
-            AddCard(OurWorldIconId.PoliceBadge, wanted ? new Color(0.96f, 0.28f, 0.28f) : OurWorldUiKit.AccentSky,
-                en ? "Traffic Patrol & Soft Wanted" : "Trafik Devriyesi & Aranma Durumu",
-                wanted
-                    ? (en ? $"Active {pol.WantedLevel}-Star Pursuit! Hide in alleys, respray at the Auto Service, or pay fine ({pol.CurrentFineAmount} ₺)." : $"Aktif {pol.WantedLevel} Yıldızlı Takip! Ara sokakta saklan, Oto Servis'te boyat veya cezayı öde ({pol.CurrentFineAmount} ₺).")
-                    : (en ? "Clean Record! Speed radars (>85 km/h), traffic wrecks & break-ins alert neighborhood patrol." : "Temiz Sicil! Hız radarı (>85 km/s), kazalar ve izinsiz eve girme devriyeyi harekete geçirir."),
-                wanted ? (en ? $"Pay {pol.CurrentFineAmount} ₺" : $"Öde {pol.CurrentFineAmount} ₺") : (en ? "Clean ✓" : "Temiz ✓"),
+            Add(null, OurWorldIconId.PoliceBadge, wanted ? OurWorldUiKit.AccentRed : OurWorldUiKit.AccentSky, en ? "Police Record" : "Polis Kaydı",
+                wanted ? (en ? "Hide, respray or pay the fine" : "Saklan, boyat ya da cezayı öde") : (en ? "Your record is clean" : "Sicilin temiz"),
+                wanted ? (en ? $"Pay {pol.CurrentFineAmount} ₺" : $"{pol.CurrentFineAmount} ₺ Öde") : (en ? "All Clear" : "Sorun Yok"),
                 wanted ? OurWorldUiKit.AccentGold : OurWorldUiKit.SurfaceSoft, () =>
                 {
                     if (wanted && pol.TryPayFineToClear()) RefreshView();
                     else if (!wanted)
                     {
-                        // "Clean ✓" looked like a button but did nothing when tapped.
+                        // A dead button feels broken, so it answers
                         GameFeelAudio.PlayUiClick();
-                        PlayerModeController.Instance?.RaiseStatusMessage(en ? "✓ Your record is clean — no fines to pay." : "✓ Sicilin temiz — ödenecek ceza yok.");
+                        PlayerModeController.Instance?.RaiseStatusMessage(en ? "Your record is clean, no fines to pay." : "Sicilin temiz, ödenecek ceza yok.");
                     }
-                });
-
-            AddCard(OurWorldIconId.MetroTrain, new Color(0.88f, 0.22f, 0.24f),
-                en ? "Working Ada Raylı Hattı (4 Stations · 15 ₺)" : "Çalışan Ada Raylı Hattısu (4 İstasyon · 15 ₺)",
-                en ? "Fast animated rail travel between Rüzgarlı, Zeytinlik, Clock Tower & Büyük Meydan!" : "Rüzgarlı, Zeytinlik, Saat Kulesi ve Büyük Meydan arasında hızlı metro yolculuğu!",
-                en ? "Metro Map" : "İstasyon Seç", OurWorldUiKit.AccentGold, () =>
-                {
-                    Close();
-                    TransitAndDolmusManager.Instance?.OpenMetroModal(-1);
-                });
-
-            var tr = TransitAndDolmusManager.Instance;
-            bool dolActive = tr != null && tr.IsDolmusShiftActive;
-            AddCard(OurWorldIconId.MinibusDolmus, OurWorldUiKit.AccentSky,
-                en ? "Kuzeyyaka Island Dolmuş Driver Shift (6 Stops)" : "Kuzeyyaka Minibüs / Dolmuş Şoförlüğü (6 Durak)",
-                en ? "Pick up passengers at blue stops and hand back exact change for extra tips!" : "Mavi duraklardan yolcu topla, doğru para üstü vererek bahşiş ve +140 ₺ hat bonusu kazan!",
-                dolActive ? (en ? "End Shift" : "Bitir") : (en ? "Start Shift" : "Vardiya Başlat"),
-                dolActive ? new Color(0.68f, 0.22f, 0.22f) : OurWorldUiKit.AccentTeal, () =>
-                {
-                    Close();
-                    if (dolActive) tr.StopDolmusShift(false); else tr?.StartDolmusShift();
-                });
+                }, status: wanted ? new UiArt.Chip(new string('★', Mathf.Clamp(pol.WantedLevel, 1, 5)), null, OurWorldUiKit.AccentCoral) : (UiArt.Chip?)null, done: !wanted);
         }
 
-        // ------------------------------------------------------------------ TAB 1: NIGHT RACING & BOATING
+        // ------------------------------------------------------------------ TAB 1: RACING AND BOATS
         private void BuildTabRacingAndBoat(bool en)
         {
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            int gtWins = d != null ? d.gtCarRacesWon : 0;
-            int motoWins = d != null ? d.motoGpRacesWon : 0;
+            UiArt.Chip? Wins(int n) => n > 0 ? new UiArt.Chip(en ? $"{n} wins" : $"{n} galibiyet", OurWorldIconId.TrophyStar) : (UiArt.Chip?)null;
+            UiArt.Chip Prize(int n) => new UiArt.Chip($"+{n} ₺", OurWorldIconId.UiCoins);
 
-            AddCard(OurWorldIconId.RaceFlag, OurWorldUiKit.AccentGold,
-                en ? $"🏎️ Kuzeyyaka Car Autodrome (Wins: {gtWins})" : $"🏎️ Kuzeyyaka Araba Yarış Pisti (Şampiyonluk: {gtWins})",
-                en ? "Closed asphalt circuit! 5-light start, slipstream nitro & 3 racing-line AI bots (up to +850 ₺)!" : "Kapalı yarış pistinde 5 kırmızı ışık startı, rüzgâr tüneli nitro ve 3 akıllı bot rakiple tur yarışı (+850 ₺'ye kadar)!",
-                en ? "Race Cars" : "Piste Işınlan", OurWorldUiKit.AccentGold, () =>
+            Add("circuit", OurWorldIconId.CarSupercar, OurWorldUiKit.AccentGold, en ? "Car Circuit" : "Araba Pisti", en ? "Lap race against 3 rivals" : "3 rakiple tur yarışı",
+                en ? "Go to Track" : "Piste Git", OurWorldUiKit.AccentGold, () =>
                 {
                     Close();
                     PlayerModeController pm = PlayerModeController.Instance;
@@ -428,12 +386,10 @@ namespace OurWorld.UI
                         else pm.FootController?.TeleportTo(KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn, Quaternion.identity);
                     }
                     MotorsportCircuitRaceManager.EnsureInstance().OpenTrackMenu(MotorsportDiscipline.CarGtCircuit);
-                });
+                }, status: Wins(d != null ? d.gtCarRacesWon : 0), value: Prize(850));
 
-            AddCard(OurWorldIconId.GarageNitro, OurWorldUiKit.AccentTeal,
-                en ? $"🏍️ Kuzeyyaka Supermoto Circuit (Wins: {motoWins})" : $"🏍️ Kuzeyyaka Motor Yarış Pisti (Şampiyonluk: {motoWins})",
-                en ? "Mount a 1000cc race superbike & battle 3 leaning (37°) AI riders through technical esses!" : "1000cc yarış motoruyla virajlara 37° yatan 3 usta bot sürücüye karşı teknik şikanlarda yarış!",
-                en ? "Race Bikes" : "Motor Pistine Git", OurWorldUiKit.AccentTeal, () =>
+            Add(null, OurWorldIconId.CarMotorbike, OurWorldUiKit.AccentTeal, en ? "Bike Circuit" : "Motor Pisti", en ? "1000cc bikes, 3 rivals" : "1000cc motorlar, 3 rakip",
+                en ? "Go to Track" : "Piste Git", OurWorldUiKit.AccentTeal, () =>
                 {
                     Close();
                     PlayerModeController pm = PlayerModeController.Instance;
@@ -444,110 +400,93 @@ namespace OurWorld.UI
                         else pm.FootController?.TeleportTo(KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, Quaternion.identity);
                     }
                     MotorsportCircuitRaceManager.EnsureInstance().OpenTrackMenu(MotorsportDiscipline.MotoGpCircuit);
-                });
+                }, status: Wins(d != null ? d.motoGpRacesWon : 0));
 
-            int wins = d != null ? d.nightRacesWon : 0;
+            var pink = new Color(0.98f, 0.42f, 0.64f);
             int bestDrift = d != null ? Mathf.RoundToInt(d.bestDriftScore) : 0;
-
-            AddCard(OurWorldIconId.RaceFlag, new Color(0.98f, 0.24f, 0.56f),
-                en ? $"Çamtepe Night Racing & Drift Club (Wins: {wins} · Best Drift: {bestDrift:N0})" : $"Çamtepe Gece Yarışları & Drift Kulübü (Galibiyet: {wins} · Rekor Drift: {bestDrift:N0})",
-                en ? "1v1 AI Rival Race (+350 ₺), Fatih Night Sprint (+300 ₺) & 75s Drift Attack (+450 ₺)!" : "1v1 Rakip Yarışı (+350 ₺), Fatih Gece Sprinti (+300 ₺) ve 75sn Drift Mücadelesi (+450 ₺)!",
-                en ? "Open Race Club" : "Yarış Seç", new Color(0.98f, 0.24f, 0.56f), () =>
+            Add("night_race", OurWorldIconId.RaceFlag, pink, en ? "Night Race Club" : "Gece Yarışları",
+                bestDrift > 0 ? (en ? $"Best drift {bestDrift:N0}" : $"En iyi drift {bestDrift:N0}") : (en ? "Rival race, sprint and drift" : "Rakip yarışı, sprint ve drift"),
+                en ? "Choose Race" : "Yarış Seç", pink, () =>
                 {
                     Close();
                     NightRacingAndDriftManager.Instance?.OpenRaceMenu();
-                });
+                }, status: Wins(d != null ? d.nightRacesWon : 0), value: Prize(450));
 
-            AddCard(OurWorldIconId.GarageNitro, OurWorldUiKit.AccentGold,
-                en ? "Instant 1v1 Çamtepe Night Race (Auto 20:30)" : "Hemen 1v1 Çamtepe Gece Yarışına Çık (20:30)",
-                en ? "Teleport your tuned car straight to the neon Auto Meet start arch and challenge the rival!" : "Modifiyeli aracınla neon Oto Buluşma başlangıcına geç ve rakibe meydan oku!",
+            Add("night", OurWorldIconId.GarageNitro, OurWorldUiKit.AccentGold, en ? "Quick 1v1 Race" : "Hemen 1'e 1 Yarış", en ? "Straight to the start line" : "Doğrudan başlangıç çizgisine",
                 en ? "Race Now" : "Hemen Yarış", OurWorldUiKit.AccentGold, () =>
                 {
                     Close();
                     NightRacingAndDriftManager.Instance?.StartNightEvent(NightRaceMode.AydosRival1v1);
-                });
+                }, value: Prize(350));
 
             bool islFound = d != null && d.discoveredLakeIsland;
-            int boatWins = d != null ? d.boatRacesWon : 0;
-            AddCard(OurWorldIconId.Speedboat, OurWorldUiKit.AccentTeal,
-                en ? $"Emerald Lake Speedboat & Hidden Island (Races Won: {boatWins})" : $"Zümrüt Göleti Sürat Teknesi & Gizli Ada (Parkur: {boatWins})",
-                islFound
-                    ? (en ? "Hidden Island Discovered ✓ · Board Speedboat for free roam or 8-Buoy Slalom (+250 ₺)!" : "Gizli Ada Keşfedildi ✓ · Tekneye bin veya 8 Şamandıralı Su Parkuru'nda yarış (+250 ₺)!")
-                    : (en ? "Rent a Speedboat (30 ₺), discover the NW Hidden Pine Island (+350 ₺ chest) & race buoys!" : "Tekne kirala (30 ₺), KB'deki Gizli Çam Adası hazinesini (+350 ₺) bul ve su parkurunda yarış!"),
-                en ? "Launch Boat" : "Tekneye Bin", OurWorldUiKit.AccentTeal, () =>
+            Add("lake", OurWorldIconId.Speedboat, OurWorldUiKit.AccentTeal, en ? "Lake Speedboat" : "Gölde Sürat Teknesi",
+                islFound ? (en ? "Hidden island found" : "Gizli ada bulundu") : (en ? "Find the hidden island" : "Gizli adayı bul"),
+                en ? "Board Boat" : "Tekneye Bin", OurWorldUiKit.AccentTeal, () =>
                 {
                     Close();
                     LakeBoatingManager.Instance?.BoardBoat(speedboat: true);
-                });
+                }, value: new UiArt.Chip("30 ₺", OurWorldIconId.UiCoins), done: islFound);
 
-            AddCard(OurWorldIconId.Speedboat, OurWorldUiKit.AccentGold,
-                en ? "Lake Buoy Slalom Speedboat Race (+250 ₺)" : "Gölet Şamandıra Parkur Yarışı (+250 ₺)",
-                en ? "Weave through 8 glowing water buoys across Emerald Lake!" : "Zümrüt Göleti üzerinde 8 ışıklı şamandıradan slalom yap!",
-                en ? "Start Slalom" : "Parkura Başla", OurWorldUiKit.AccentGold, () =>
+            Add("fishing", OurWorldIconId.UiTarget, OurWorldUiKit.AccentGold, en ? "Buoy Slalom" : "Şamandıra Slalomu", en ? "Weave through 8 buoys" : "8 şamandıranın arasından geç",
+                en ? "Start" : "Başla", OurWorldUiKit.AccentGold, () =>
                 {
                     Close();
                     LakeBoatingManager.Instance?.StartBuoySlalomRace();
-                });
+                }, status: Wins(d != null ? d.boatRacesWon : 0), value: Prize(250));
         }
 
-        // ------------------------------------------------------------------ TAB 2: PLAYER BUSINESSES
+        // ------------------------------------------------------------------ TAB 2: BUSINESSES
+        private static readonly string[] BusinessPhotos = { "cafe", "kebab", "washbiz" };
+        private static readonly string[] HomePhotos = { "home_lake", "home_mall", "home_villa" };
+        private static readonly string[] ParkourPhotos = { "parkour_castle", "parkour_street", "parkour_mall" };
+        private static readonly string[] PhotoQuestPhotos = { "clock", "lake", "castle", "mall", "farm", "drive", null, "night" };
+
         private void BuildTabBusinesses(bool en)
         {
             var mgr = PlayerBusinessEmpireManager.Instance;
             mgr?.AccruePassiveIncome();
             int pending = PlayerBusinessEmpireManager.PendingCash;
-            int hourly = PlayerBusinessEmpireManager.GetTotalHourlyPassiveIncome();
 
-            AddCard(OurWorldIconId.BusinessShop, OurWorldUiKit.AccentGold,
-                en ? $"Business Safe · Pending: {pending} ₺ ({hourly} ₺/hr passive)" : $"İşletme Kasası · Biriken: {pending} ₺ (Saatlik {hourly} ₺ pasif)",
-                en ? "Your hired staff earn real-time income even while you explore or close the game!" : "İşe aldığın çalışanlar sen gezerken veya oyun kapalıyken gerçek zamanlı gelir üretir!",
-                pending > 0 ? (en ? $"Collect {pending} ₺" : $"Topla {pending} ₺") : (en ? "0 ₺ Ready" : "0 ₺ Hazır"),
-                pending > 0 ? OurWorldUiKit.AccentGold : OurWorldUiKit.SurfaceSoft, () =>
+            Add(null, OurWorldIconId.UiBank, OurWorldUiKit.AccentGold, en ? "Business Safe" : "İşletme Kasası", en ? "Staff earn while you play" : "Çalışanların sen gezerken kazanır",
+                pending > 0 ? (en ? $"Collect {pending} ₺" : $"{pending} ₺ Topla") : (en ? "Safe is Empty" : "Kasa Boş"), pending > 0 ? OurWorldUiKit.AccentGold : OurWorldUiKit.SurfaceSoft, () =>
                 {
                     int got = mgr != null ? mgr.CollectPassiveIncome() : 0;
-                    SetFooter(got > 0 ? (en ? $"Collected +{got} ₺!" : $"+{got} ₺ kasadan alındı!") : (en ? "No passive cash ready yet." : "Henüz birikmiş nakit yok."));
+                    SetFooter(got > 0 ? (en ? $"Collected +{got} ₺" : $"+{got} ₺ kasadan alındı") : (en ? "Nothing to collect yet." : "Henüz birikmiş para yok."));
                     RefreshView();
-                });
+                }, value: new UiArt.Chip(en ? $"{PlayerBusinessEmpireManager.GetTotalHourlyPassiveIncome()} ₺/h" : $"{PlayerBusinessEmpireManager.GetTotalHourlyPassiveIncome()} ₺/saat", OurWorldIconId.UiClock));
 
             for (int i = 0; i < PlayerBusinessEmpireManager.Catalog.Length; i++)
             {
                 int idx = i;
                 var b = PlayerBusinessEmpireManager.Catalog[i];
-                bool owned = PlayerBusinessEmpireManager.IsOwned(i);
-                int lv = PlayerBusinessEmpireManager.GetLevel(i);
-                int st = PlayerBusinessEmpireManager.GetStaffCount(i);
-                string title = en ? b.NameEn : b.NameTr;
-                string sub = owned
-                    ? (en ? $"Lv.{lv}/3 · Staff: {st}/3 · Income: {PlayerBusinessEmpireManager.GetHourlyPassiveIncome(i)} ₺/hr" : $"Sv.{lv}/3 · Çalışan: {st}/3 · Pasif Gelir: {PlayerBusinessEmpireManager.GetHourlyPassiveIncome(i)} ₺/saat")
-                    : (en ? $"{b.SubtitleEn} · Buy: {b.BuyPrice} ₺" : $"{b.SubtitleTr} · Fiyat: {b.BuyPrice} ₺");
-
-                if (!owned)
+                string title = en ? b.NameEn : b.NameTr, photo = i < BusinessPhotos.Length ? BusinessPhotos[i] : null;
+                if (!PlayerBusinessEmpireManager.IsOwned(i))
                 {
-                    AddCard(b.IconId, b.BrandColor, title, sub,
-                        en ? $"Buy · {b.BuyPrice} ₺" : $"Satın Al · {b.BuyPrice} ₺", OurWorldUiKit.AccentGold, () =>
-                        {
-                            if (mgr != null && mgr.TryBuyBusiness(idx, out string msg)) SetFooter(msg); else SetFooter(en ? "Not enough cash!" : "Yetersiz bakiye!");
-                            RefreshView();
-                        });
+                    Add(photo, b.IconId, b.BrandColor, title, After(en ? b.SubtitleEn : b.SubtitleTr), en ? "Buy" : "Satın Al", OurWorldUiKit.AccentGold, () =>
+                    {
+                        if (mgr != null && mgr.TryBuyBusiness(idx, out string msg)) SetFooter(msg); else SetFooter(en ? "Not enough cash!" : "Yetersiz bakiye!");
+                        RefreshView();
+                    }, value: new UiArt.Chip($"{b.BuyPrice:N0} ₺", OurWorldIconId.UiCoins));
+                    continue;
                 }
-                else
-                {
-                    AddDualActionCard(b.IconId, b.BrandColor, title, sub,
-                        en ? "Serve Shift" : "Sipariş Hazırla", OurWorldUiKit.AccentTeal, () =>
-                        {
-                            Close();
-                            mgr?.StartServingShift(idx);
-                        },
-                        lv < 3 ? (en ? $"Upgrade ({b.UpgradeBaseCost * lv}₺)" : $"Geliştir ({b.UpgradeBaseCost * lv}₺)") : (st < 3 ? (en ? $"Hire Staff ({b.StaffCost}₺)" : $"Eleman Al ({b.StaffCost}₺)") : (en ? "MAX ✓" : "TAM ✓")),
-                        OurWorldUiKit.AccentGold, () =>
-                        {
-                            string msg = "";
-                            if (lv < 3) mgr?.TryUpgradeBusiness(idx, out msg);
-                            else if (st < 3) mgr?.TryHireStaff(idx, out msg);
-                            SetFooter(msg);
-                            RefreshView();
-                        });
-                }
+                int lv = PlayerBusinessEmpireManager.GetLevel(i), st = PlayerBusinessEmpireManager.GetStaffCount(i);
+                Add(photo, b.IconId, b.BrandColor, title, en ? $"Level {lv}/3   Staff {st}/3" : $"Seviye {lv}/3   Çalışan {st}/3",
+                    en ? "Serve" : "Çalış", OurWorldUiKit.AccentTeal, () =>
+                    {
+                        Close();
+                        mgr?.StartServingShift(idx);
+                    }, value: new UiArt.Chip(en ? $"{PlayerBusinessEmpireManager.GetHourlyPassiveIncome(i)} ₺/h" : $"{PlayerBusinessEmpireManager.GetHourlyPassiveIncome(i)} ₺/saat", OurWorldIconId.UiClock),
+                    done: lv >= 3 && st >= 3, progress: (lv + st) / 6f,
+                    btn2: lv < 3 ? (en ? $"Upgrade {b.UpgradeBaseCost * lv} ₺" : $"Geliştir {b.UpgradeBaseCost * lv} ₺") : st < 3 ? (en ? $"Hire {b.StaffCost} ₺" : $"Eleman {b.StaffCost} ₺") : null,
+                    go2: () =>
+                    {
+                        string msg = "";
+                        if (lv < 3) mgr?.TryUpgradeBusiness(idx, out msg);
+                        else if (st < 3) mgr?.TryHireStaff(idx, out msg);
+                        SetFooter(msg);
+                        RefreshView();
+                    });
             }
         }
 
@@ -556,14 +495,11 @@ namespace OurWorld.UI
         {
             var mgr = RealEstatePortfolioManager.Instance;
             int rentDue = RealEstatePortfolioManager.GetPendingRentTotal();
-            AddCard(OurWorldIconId.RealEstateVilla, OurWorldUiKit.AccentGold,
-                en ? $"Rental Income Portfolio · Ready: {rentDue} ₺" : $"Emlak Kira Geliri · Biriken: {rentDue} ₺",
-                en ? "Buy Lake Cabin, Atlas Residence & Çamtepe Villa — rest at home, upgrade exterior decor, or rent out!" : "Gölet Ahşap Evi, Atlas Rezidans ve Çamtepe Villası al — dinlen, dekore et veya kiraya ver!",
-                rentDue > 0 ? (en ? $"Collect {rentDue} ₺" : $"Kira Al {rentDue} ₺") : (en ? "0 ₺ Due" : "0 ₺ Hazır"),
-                rentDue > 0 ? OurWorldUiKit.AccentGold : OurWorldUiKit.SurfaceSoft, () =>
+            Add(null, OurWorldIconId.UiBank, OurWorldUiKit.AccentGold, en ? "Rent Income" : "Kira Geliri", en ? "Rent out the homes you own" : "Aldığın evleri kiraya ver",
+                rentDue > 0 ? (en ? $"Collect {rentDue} ₺" : $"{rentDue} ₺ Topla") : (en ? "No Rent Yet" : "Kira Yok"), rentDue > 0 ? OurWorldUiKit.AccentGold : OurWorldUiKit.SurfaceSoft, () =>
                 {
                     int got = mgr != null ? mgr.CollectAllRent() : 0;
-                    SetFooter(got > 0 ? (en ? $"Collected +{got} ₺ rent!" : $"+{got} ₺ kira toplandı!") : (en ? "Rent out an owned home first!" : "Önce bir evini kiraya ver!"));
+                    SetFooter(got > 0 ? (en ? $"Collected +{got} ₺ rent" : $"+{got} ₺ kira toplandı") : (en ? "Rent out one of your homes first." : "Önce bir evini kiraya ver."));
                     RefreshView();
                 });
 
@@ -571,83 +507,65 @@ namespace OurWorld.UI
             {
                 int idx = i;
                 var p = RealEstatePortfolioManager.Catalog[i];
-                bool owned = RealEstatePortfolioManager.IsOwned(i);
+                string title = en ? p.NameEn : p.NameTr, photo = i < HomePhotos.Length ? HomePhotos[i] : null;
+                if (!RealEstatePortfolioManager.IsOwned(i))
+                {
+                    Add(photo, OurWorldIconId.RealEstateVilla, OurWorldUiKit.AccentTeal, title, Before(en ? p.DescEn : p.DescTr), en ? "Buy" : "Satın Al", OurWorldUiKit.AccentGold, () =>
+                    {
+                        if (mgr != null && mgr.TryBuyProperty(idx, out string msg)) SetFooter(msg); else SetFooter(en ? "Not enough cash!" : "Yetersiz bakiye!");
+                        RefreshView();
+                    }, value: new UiArt.Chip($"{p.BuyPrice:N0} ₺", OurWorldIconId.UiCoins));
+                    continue;
+                }
                 bool rented = RealEstatePortfolioManager.IsRentedOut(i);
                 int tier = RealEstatePortfolioManager.GetDecorTier(i);
-                string title = en ? p.NameEn : p.NameTr;
-                string sub = owned
-                    ? (en ? $"Decor Tier {tier}/3 · {(rented ? $"RENTED ({RealEstatePortfolioManager.GetPropertyRentPerHour(i)} ₺/hr)" : "Private Residence")}" : $"Dekor Sv.{tier}/3 · {(rented ? $"KİRADA ({RealEstatePortfolioManager.GetPropertyRentPerHour(i)} ₺/saat)" : "Kişisel Ev")}")
-                    : (en ? $"{p.DescEn} · {p.BuyPrice} ₺" : $"{p.DescTr} · {p.BuyPrice} ₺");
-
-                if (!owned)
-                {
-                    AddCard(OurWorldIconId.RealEstateVilla, OurWorldUiKit.AccentTeal, title, sub,
-                        en ? $"Buy · {p.BuyPrice} ₺" : $"Satın Al · {p.BuyPrice} ₺", OurWorldUiKit.AccentGold, () =>
-                        {
-                            if (mgr != null && mgr.TryBuyProperty(idx, out string msg)) SetFooter(msg); else SetFooter(en ? "Not enough cash!" : "Yetersiz bakiye!");
-                            RefreshView();
-                        });
-                }
-                else
-                {
-                    AddDualActionCard(OurWorldIconId.RealEstateVilla, OurWorldUiKit.AccentTeal, title, sub,
-                        en ? "Go & Rest" : "Eve Git", OurWorldUiKit.AccentTeal, () =>
-                        {
-                            Close();
-                            mgr?.RestAtProperty(idx);
-                        },
-                        rented ? (en ? "Stop Rent" : "Kiradan Al") : (tier < 3 ? (en ? $"Decor ({p.DecorCost * tier}₺)" : $"Dekor ({p.DecorCost * tier}₺)") : (en ? "Rent Out" : "Kiraya Ver")),
-                        OurWorldUiKit.AccentGold, () =>
-                        {
-                            string msg = "";
-                            if (!rented && tier < 3) mgr?.TryUpgradeDecor(idx, out msg);
-                            else mgr?.ToggleRentOut(idx, out msg);
-                            SetFooter(msg);
-                            RefreshView();
-                        });
-                }
-            }
-        }
-
-        // ------------------------------------------------------------------ TAB 4: SOCIAL CONTACTS & PET COMPANION
-        private void BuildTabSocialAndPet(bool en)
-        {
-            var pet = PetCompanionManager.Instance;
-            bool hasPet = pet != null && pet.HasPet;
-            if (!hasPet)
-            {
-                AddDualActionCard(OurWorldIconId.PetDog, OurWorldUiKit.AccentGold,
-                    en ? "Adopt a Loyal Pet Companion (FREE!)" : "Evcil Köpek veya Kedi Sahiplen (ÜCRETSİZ!)",
-                    en ? "Follows you everywhere, rides in your car's passenger seat & plays Fetch!" : "Arkandan yürür, arabanın yan koltuğuna biner ve top atınca getirir!",
-                    en ? "Adopt Dog (Pati)" : "Köpek (Pati)", OurWorldUiKit.AccentGold, () =>
+                Add(photo, OurWorldIconId.RealEstateVilla, OurWorldUiKit.AccentTeal, title, en ? $"Decor {tier}/3" : $"Dekor {tier}/3", en ? "Go Home" : "Eve Git", OurWorldUiKit.AccentTeal, () =>
                     {
-                        string msg = string.Empty;
-                        pet?.AdoptPet("dog", "Pati", out msg);
-                        SetFooter(msg);
-                        RefreshView();
-                    },
-                    en ? "Adopt Cat (Pamuk)" : "Kedi (Pamuk)", OurWorldUiKit.AccentTeal, () =>
+                        Close();
+                        mgr?.RestAtProperty(idx);
+                    }, status: rented ? new UiArt.Chip(en ? "Rented" : "Kirada", null, OurWorldUiKit.AccentGreen) : new UiArt.Chip(en ? "Yours" : "Senin"),
+                    value: rented ? new UiArt.Chip(en ? $"{RealEstatePortfolioManager.GetPropertyRentPerHour(i)} ₺/h" : $"{RealEstatePortfolioManager.GetPropertyRentPerHour(i)} ₺/saat", OurWorldIconId.UiClock) : (UiArt.Chip?)null,
+                    progress: tier / 3f,
+                    btn2: rented ? (en ? "Stop Rent" : "Kiradan Al") : tier < 3 ? (en ? $"Decorate {p.DecorCost * tier} ₺" : $"Dekor {p.DecorCost * tier} ₺") : (en ? "Rent Out" : "Kiraya Ver"),
+                    go2: () =>
                     {
-                        string msg = string.Empty;
-                        pet?.AdoptPet("cat", "Pamuk", out msg);
+                        string msg = "";
+                        if (!rented && tier < 3) mgr?.TryUpgradeDecor(idx, out msg);
+                        else mgr?.ToggleRentOut(idx, out msg);
                         SetFooter(msg);
                         RefreshView();
                     });
             }
+        }
+
+        // ------------------------------------------------------------------ TAB 4: FRIENDS AND PET
+        private void BuildTabSocialAndPet(bool en)
+        {
+            var pet = PetCompanionManager.Instance;
+            if (pet == null || !pet.HasPet)
+            {
+                void Adopt(string kind, string name)
+                {
+                    string msg = string.Empty;
+                    pet?.AdoptPet(kind, name, out msg);
+                    SetFooter(msg);
+                    RefreshView();
+                }
+                Add(null, OurWorldIconId.PetDog, OurWorldUiKit.AccentGold, "Pati", en ? "Walks, rides and plays with you" : "Seninle gezer, biner ve oynar", en ? "Adopt Dog" : "Köpeği Sahiplen", OurWorldUiKit.AccentGold,
+                    () => Adopt("dog", "Pati"), value: new UiArt.Chip(en ? "Free" : "Ücretsiz", OurWorldIconId.UiGift));
+                Add(null, OurWorldIconId.PetCat, OurWorldUiKit.AccentTeal, "Pamuk", en ? "Walks, rides and plays with you" : "Seninle gezer, biner ve oynar", en ? "Adopt Cat" : "Kediyi Sahiplen", OurWorldUiKit.AccentTeal,
+                    () => Adopt("cat", "Pamuk"), value: new UiArt.Chip(en ? "Free" : "Ücretsiz", OurWorldIconId.UiGift));
+            }
             else
             {
-                AddDualActionCard(pet.PetKind == "cat" ? OurWorldIconId.PetCat : OurWorldIconId.PetDog, OurWorldUiKit.AccentTeal,
-                    en ? $"My Companion: {pet.PetName} (Affection: {pet.Affection})" : $"Yoldaşım: {pet.PetName} (Sevgi: {pet.Affection})",
-                    pet.HasDoghouse
-                        ? (en ? "No:48 Garden Doghouse Installed ✓ · Toss a tennis ball to play Fetch!" : "No:48 Bahçe Kulübesi Kurulu ✓ · Top atarak birlikte oyna!")
-                        : (en ? "Toss a ball to play Fetch or buy a wooden Doghouse for No:48 (180 ₺)!" : "Top atıp oyna veya No:48 bahçesine ahşap kulübe al (180 ₺)!"),
-                    en ? "🎾 Play Fetch" : "🎾 Top At", OurWorldUiKit.AccentTeal, () =>
+                Add(null, pet.PetKind == "cat" ? OurWorldIconId.PetCat : OurWorldIconId.PetDog, OurWorldUiKit.AccentTeal, pet.PetName,
+                    pet.HasDoghouse ? (en ? "Has a house in your garden" : "Bahçende kulübesi var") : (en ? "Would love a house" : "Bir kulübe istiyor"),
+                    en ? "Play" : "Top At", OurWorldUiKit.AccentTeal, () =>
                     {
                         Close();
                         pet.ThrowFetchBall(out _);
-                    },
-                    pet.HasDoghouse ? (en ? "House ✓" : "Kulübe ✓") : (en ? "Doghouse 180₺" : "Kulübe 180₺"),
-                    OurWorldUiKit.AccentGold, () =>
+                    }, value: new UiArt.Chip($"{pet.Affection}", OurWorldIconId.UiHealth),
+                    btn2: pet.HasDoghouse ? null : (en ? "House 180 ₺" : "Kulübe 180 ₺"), go2: () =>
                     {
                         if (!pet.HasDoghouse) { pet.TryBuyDoghouse(out string msg); SetFooter(msg); RefreshView(); }
                     });
@@ -659,17 +577,12 @@ namespace OurWorld.UI
                 int idx = i;
                 var f = SocialContactsAndSquadManager.Contacts[i];
                 int pts = SocialContactsAndSquadManager.GetPoints(f.Id);
-                string tier = SocialContactsAndSquadManager.GetTierLabel(pts, en);
-                string sub = $"{(en ? f.RoleEn : f.RoleTr)} · {pts}/100 ({tier})\n{(en ? f.PerkEn : f.PerkTr)}";
-
-                AddDualActionCard(f.IconId, OurWorldUiKit.AccentCoral, f.Name, sub,
-                    en ? "☕ Coffee" : "☕ Buluş", OurWorldUiKit.AccentTeal, () =>
+                Add(null, f.IconId, OurWorldUiKit.AccentCoral, f.Name, en ? f.PerkEn : f.PerkTr, en ? "Meet" : "Buluş", OurWorldUiKit.AccentTeal, () =>
                     {
                         Close();
                         soc?.TryMeetForCoffee(idx, out _);
-                    },
-                    pts >= 60 ? (en ? "⚔ Squad" : "⚔ Takıma Al") : (en ? "🎁 Gift 40₺" : "🎁 Hediye 40₺"),
-                    OurWorldUiKit.AccentGold, () =>
+                    }, status: new UiArt.Chip(SocialContactsAndSquadManager.GetTierLabel(pts, en)), value: new UiArt.Chip($"{pts}", OurWorldIconId.FriendsHeart), progress: pts / 100f,
+                    btn2: pts >= 60 ? (en ? "Join Squad" : "Takıma Al") : (en ? "Gift 40 ₺" : "Hediye 40 ₺"), go2: () =>
                     {
                         string msg = "";
                         if (pts >= 60) soc?.TryInviteToSquad(idx, out msg);
@@ -680,111 +593,59 @@ namespace OurWorld.UI
             }
         }
 
-        // ------------------------------------------------------------------ TAB 5: EXPLORE, PARKOUR & PHOTO QUESTS
+        // ------------------------------------------------------------------ TAB 5: PARKOUR AND PHOTOS
         private void BuildTabExploreAndPhoto(bool en)
         {
-            int memDone = NeighborhoodCollectibleManager.CollectedCount;
-            int memTot = NeighborhoodCollectibleManager.TotalCount;
-            int pkDone = ParkourAndPhotoQuestManager.CompletedParkourCount;
-            int phDone = ParkourAndPhotoQuestManager.CompletedPhotoCount;
-
-            AddCard(OurWorldIconId.CameraPhoto, OurWorldUiKit.AccentTeal,
-                en ? $"Photography Quests ({phDone}/{ParkourAndPhotoQuestManager.PhotoQuests.Length} · +120 ₺ each)" : $"Fotoğrafçılık Görevleri ({phDone}/{ParkourAndPhotoQuestManager.PhotoQuests.Length} · Her biri +120 ₺)",
-                en ? $"Hidden Memories: {memDone}/{memTot} · Parkours: {pkDone}/3 — Open Photo Mode & tap Snap Photo near landmarks, cars, pets, or night sky!" : $"Gizli Hatıralar: {memDone}/{memTot} · Parkurlar: {pkDone}/3 — Fotoğraf Modu'nda manzara/araba/hayvan çek!",
+            int total = ParkourAndPhotoQuestManager.PhotoQuests.Length, shot = ParkourAndPhotoQuestManager.CompletedPhotoCount;
+            Add("town", OurWorldIconId.CameraPhoto, OurWorldUiKit.AccentTeal, en ? "Photo Mode" : "Fotoğraf Modu",
+                en ? $"Hidden memories {NeighborhoodCollectibleManager.CollectedCount}/{NeighborhoodCollectibleManager.TotalCount}" : $"Gizli hatıralar {NeighborhoodCollectibleManager.CollectedCount}/{NeighborhoodCollectibleManager.TotalCount}",
                 en ? "Open Camera" : "Kamerayı Aç", OurWorldUiKit.AccentGold, () =>
                 {
                     Close();
                     MobileDrivingAndPhotoHud.Instance?.OpenPhotoModePublic();
-                });
+                }, value: new UiArt.Chip($"{shot}/{total}", OurWorldIconId.CameraPhoto), progress: total > 0 ? shot / (float)total : 0f);
 
-            // 3 Parkour Courses
             for (int i = 0; i < ParkourAndPhotoQuestManager.ParkourCourses.Length; i++)
             {
                 int idx = i;
                 var pk = ParkourAndPhotoQuestManager.ParkourCourses[i];
-                bool done = ParkourAndPhotoQuestManager.IsParkourCompleted(pk.Id);
-                AddCard(OurWorldIconId.ParkourBoot, done ? OurWorldUiKit.AccentTeal : OurWorldUiKit.AccentGold,
-                    (en ? pk.NameEn : pk.NameTr) + (done ? " ✓" : ""),
-                    en ? pk.DescEn : pk.DescTr,
-                    en ? "Start Parkour" : "Parkura Başla", OurWorldUiKit.AccentTeal, () =>
+                Add(i < ParkourPhotos.Length ? ParkourPhotos[i] : null, OurWorldIconId.ParkourBoot, OurWorldUiKit.AccentGold, en ? pk.NameEn : pk.NameTr,
+                    en ? $"{pk.Platforms.Length} jumps to the top" : $"{pk.Platforms.Length} atlayışla zirveye", en ? "Start" : "Başla", OurWorldUiKit.AccentTeal, () =>
                     {
                         Close();
                         ParkourAndPhotoQuestManager.Instance?.StartParkourCourse(idx);
-                    });
+                    }, value: new UiArt.Chip($"+{pk.RewardTl} ₺", OurWorldIconId.UiCoins), done: ParkourAndPhotoQuestManager.IsParkourCompleted(pk.Id));
             }
 
-            // 8 Photo Quest Checklist Cards with GPS Pin!
             for (int i = 0; i < ParkourAndPhotoQuestManager.PhotoQuests.Length; i++)
             {
                 var q = ParkourAndPhotoQuestManager.PhotoQuests[i];
                 bool done = ParkourAndPhotoQuestManager.IsPhotoCompleted(q.Id);
                 Vector3 pinPos = q.SubjectPos;
                 bool hasPos = !q.SpecialCar && !q.SpecialPet && !q.SpecialNight;
-                AddCard(q.IconId, done ? OurWorldUiKit.AccentTeal : OurWorldUiKit.BorderSubtle,
-                    (en ? q.NameEn : q.NameTr) + (done ? (en ? "  [SNAPPED ✓]" : "  [ÇEKİLDİ ✓]") : "  (+120 ₺)"),
-                    en ? q.HintEn : q.HintTr,
-                    done ? "✓" : (hasPos ? (en ? "Pin GPS" : "GPS İşaretle") : (en ? "Camera" : "Kamera")),
-                    done ? OurWorldUiKit.SurfaceSoft : OurWorldUiKit.AccentGold, () =>
+                Add(i < PhotoQuestPhotos.Length ? PhotoQuestPhotos[i] : null, q.SpecialPet ? OurWorldIconId.PetCat : OurWorldIconId.CameraPhoto, OurWorldUiKit.AccentSky, en ? q.NameEn : q.NameTr, en ? q.HintEn : q.HintTr,
+                    done ? (en ? "Done" : "Çekildi") : hasPos ? (en ? "Show on Map" : "Haritada Göster") : (en ? "Open Camera" : "Kamerayı Aç"), done ? OurWorldUiKit.SurfaceSoft : OurWorldUiKit.AccentGold, () =>
                     {
                         if (done) return;
                         if (hasPos) { PhonePanelController.Instance?.SetCustomWaypoint(pinPos); Close(); }
                         else { Close(); MobileDrivingAndPhotoHud.Instance?.OpenPhotoModePublic(); }
-                    });
+                    }, value: done ? (UiArt.Chip?)null : new UiArt.Chip("+120 ₺", OurWorldIconId.UiCoins), done: done);
             }
         }
 
-        // ------------------------------------------------------------------ CARD HELPERS
-        private void AddCard(OurWorldIconId icon, Color accent, string title, string desc, string btnText, Color btnColor, Action onClick)
+        // ------------------------------------------------------------------ CARDS
+        /// <summary>"Street · what it sells" keeps the second half, "view · extra" the first: one short line is enough on a card.</summary>
+        private static string After(string s) { int i = s.IndexOf('·'); return i < 0 ? s : s.Substring(i + 1).Trim(); }
+        private static string Before(string s) { int i = s.IndexOf('·'); return i < 0 ? s : s.Substring(0, i).Trim(); }
+
+        private void Add(string photo, OurWorldIconId icon, Color accent, string title, string line, string btn, Color btnColor, Action go,
+            UiArt.Chip? status = null, UiArt.Chip? value = null, bool done = false, float progress = -1f, string btn2 = null, Action go2 = null)
         {
-            GameObject row = new GameObject("HubRow", typeof(RectTransform), typeof(Image));
-            row.transform.SetParent(_content, false);
-            row.AddComponent<LayoutElement>().preferredHeight = 104f;
-            OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, OurWorldUiKit.SurfaceBg);
-            OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(accent.r, accent.g, accent.b, 0.42f));
-
-            OurWorldItemIcons.AttachLeftIconBadge(row.transform, OurWorldItemIcons.Get(icon), 66f, 14f, accent);
-
-            Text t = OurWorldUiKit.CreateStretchText("Info", row.transform,
-                $"<b>{title}</b>\n<size=15><color=#B8CBD9>{desc}</color></size>",
-                19, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, 94f, 6f);
-            t.supportRichText = true;
-            t.rectTransform.offsetMax = new Vector2(-236f, -6f);
-
-            Color ink = (btnColor == OurWorldUiKit.AccentGold || btnColor == OurWorldUiKit.AccentTeal) ? OurWorldUiKit.InkDark : Color.white;
-            Button btn = OurWorldUiKit.CreatePillButton("BtnAct", row.transform, btnText, 18, btnColor, ink, Color.clear, out _, () => onClick?.Invoke());
-            RectTransform brt = (RectTransform)btn.transform;
-            brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(1f, 0.5f);
-            brt.anchoredPosition = new Vector2(-14f, 0f); brt.sizeDelta = new Vector2(208f, 54f);
-        }
-
-        private void AddDualActionCard(OurWorldIconId icon, Color accent, string title, string desc,
-            string btn1Text, Color btn1Col, Action onBtn1, string btn2Text, Color btn2Col, Action onBtn2)
-        {
-            GameObject row = new GameObject("HubDualRow", typeof(RectTransform), typeof(Image));
-            row.transform.SetParent(_content, false);
-            row.AddComponent<LayoutElement>().preferredHeight = 106f;
-            OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, OurWorldUiKit.SurfaceBg);
-            OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(accent.r, accent.g, accent.b, 0.42f));
-
-            OurWorldItemIcons.AttachLeftIconBadge(row.transform, OurWorldItemIcons.Get(icon), 66f, 14f, accent);
-
-            Text t = OurWorldUiKit.CreateStretchText("Info", row.transform,
-                $"<b>{title}</b>\n<size=14><color=#B8CBD9>{desc}</color></size>",
-                18, FontStyle.Normal, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, 94f, 6f);
-            t.supportRichText = true;
-            t.rectTransform.offsetMax = new Vector2(-384f, -6f);
-
-            Color ink1 = (btn1Col == OurWorldUiKit.AccentGold || btn1Col == OurWorldUiKit.AccentTeal) ? OurWorldUiKit.InkDark : Color.white;
-            Button b1 = OurWorldUiKit.CreatePillButton("Btn1", row.transform, btn1Text, 16, btn1Col, ink1, Color.clear, out _, () => onBtn1?.Invoke());
-            RectTransform b1rt = (RectTransform)b1.transform;
-            b1rt.anchorMin = b1rt.anchorMax = b1rt.pivot = new Vector2(1f, 0.5f);
-            b1rt.anchoredPosition = new Vector2(-196f, 0f); b1rt.sizeDelta = new Vector2(170f, 54f);
-
-            Color ink2 = (btn2Col == OurWorldUiKit.AccentGold || btn2Col == OurWorldUiKit.AccentTeal) ? OurWorldUiKit.InkDark : Color.white;
-            Button b2 = OurWorldUiKit.CreatePillButton("Btn2", row.transform, btn2Text, 16, btn2Col, ink2, Color.clear, out _, () => onBtn2?.Invoke());
-            RectTransform b2rt = (RectTransform)b2.transform;
-            b2rt.anchorMin = b2rt.anchorMax = b2rt.pivot = new Vector2(1f, 0.5f);
-            b2rt.anchoredPosition = new Vector2(-14f, 0f); b2rt.sizeDelta = new Vector2(170f, 54f);
+            UiArt.AddTile(_content, new UiArt.Tile
+            {
+                Name = "HubTile", Photo = photo, Icon = icon, Accent = accent, Title = title, Line = line, Status = status, Value = value, Done = done, Progress = progress,
+                Button = btn, ButtonColor = btnColor, OnButton = go, Button2 = btn2, OnButton2 = go2, PictureHeight = 140f
+            });
         }
     }
 }

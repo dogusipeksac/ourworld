@@ -350,9 +350,9 @@ namespace OurWorld.UI
 
 
             if (_districtsHeaderText != null) _districtsHeaderText.text = Tr("ui.menu.districts_title", "BAŞLANGIÇ BÖLGESİ");
-            if (_districtsHintText != null) _districtsHintText.text = Tr("ui.menu.districts_hint", "Bir mahalleye dokun, canlı kameradan incele ve oradan başla.");
+            if (_districtsHintText != null) _districtsHintText.text = Tr("ui.menu.districts_hint", "Nereden başlamak istersin?");
             if (_sportsHeaderText != null) _sportsHeaderText.text = Tr("ui.menu.sports_title", "SPOR & MİNİ OYUNLAR");
-            if (_sportsHintText != null) _sportsHintText.text = Tr("ui.menu.sports_hint", "İstediğin zaman bir spor seç, canlı sahayı gör ve hemen maça başla!");
+            if (_sportsHintText != null) _sportsHintText.text = Tr("ui.menu.sports_hint", "Sahanı seç ve maça başla");
             if (_settingsHeaderText != null) _settingsHeaderText.text = Tr("ui.menu.settings_title", "AYARLAR & ATMOSFER");
             if (_setGfxCaption != null) _setGfxCaption.text = Tr("ui.menu.set_graphics", "Grafik Kalitesi");
             if (_gfxLowText != null) _gfxLowText.text = Tr("ui.menu.set_gfx_low", "Düşük");

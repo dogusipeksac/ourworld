@@ -31,12 +31,14 @@ namespace OurWorld.UI
         private float _dragAccumPx;
         private string _customWaypointLabel = string.Empty;
 
-        private Image[] _mapProGpsSegments;
+        private Image[] _mapProGpsSegments, _mapProGpsEdges;
         private readonly List<Vector3> _mapProRouteScratch = new List<Vector3>(24);
         private Vector3 _mapProLastFrom;
         private Vector3 _mapProLastTo;
         private bool _mapProHasRoute;
 
+        private Image _targetPhoto, _targetIcon;
+        private int _targetLook = -2;
         private Text _mapZoomBadgeLabel, _overviewLabel;
         private int _dragPointer;
         private int? _secondPointer;
@@ -47,7 +49,7 @@ namespace OurWorld.UI
             = new List<(Text, Text, string, string, Vector3)>();
         private float _nextQuickDirRefresh;
         private bool _mapProBuilt;
-        private bool _showCarsOnMap = true;
+        private bool _showCarsOnMap; // off until asked for: a dot per parked car hides the streets
         private Text _carsToggleLabel, _serviceLabel, _directoryHeading;
         private StreetNameTracker _mapStreet;
         private int _lastScale = -1;
@@ -110,51 +112,32 @@ namespace OurWorld.UI
 
             // 4. Pooled GPS route segments drawn cleanly on top of the cartographic texture, under all pins
             _mapProGpsSegments = new Image[22];
-            for (int i = 0; i < _mapProGpsSegments.Length; i++)
-            {
-                GameObject segGo = new GameObject($"MapPro_GpsSeg_{i}", typeof(RectTransform), typeof(Image));
-                segGo.transform.SetParent(mapViewportRect, false);
-                segGo.transform.SetSiblingIndex(0);
-                RectTransform srt = (RectTransform)segGo.transform;
-                srt.anchorMin = srt.anchorMax = new Vector2(0.5f, 0.5f);
-                srt.pivot = new Vector2(0.5f, 0.5f);
-                srt.sizeDelta = new Vector2(12f, 5.5f);
-                Image img = segGo.GetComponent<Image>();
-                img.raycastTarget = false;
-                img.color = OurWorldUiKit.AccentTeal;
-                segGo.SetActive(false);
-                _mapProGpsSegments[i] = img;
-            }
-
-            // 5. Polish existing landmark pins into readable, tappable mobile pills
-            for (int i = 0; i < _mapLandmarkPins.Count; i++)
-            {
-                var pin = _mapLandmarkPins[i];
-                if (pin.rt != null)
+            _mapProGpsEdges = new Image[22];
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < _mapProGpsSegments.Length; i++)
                 {
-                    pin.rt.sizeDelta = new Vector2(112f, 35f);
+                    // Second pass goes in below the first: the dark edge of the route
+                    Image img = UiArt.Picture(pass == 0 ? $"MapPro_GpsSeg_{i}" : $"MapPro_GpsEdge_{i}", mapViewportRect, OurWorldUiKit.PillSprite, Color.white, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, Vector2.zero, true);
+                    img.rectTransform.pivot = new Vector2(.5f, .5f);
+                    img.transform.SetSiblingIndex(0);
+                    img.gameObject.SetActive(false);
+                    (pass == 0 ? _mapProGpsSegments : _mapProGpsEdges)[i] = img;
                 }
-                if (pin.lbl != null)
-                {
-                    pin.lbl.fontSize = 16;
-                    pin.lbl.resizeTextForBestFit = true;
-                    pin.lbl.resizeTextMinSize = 12;
-                    pin.lbl.resizeTextMaxSize = 16;
-                    pin.lbl.fontStyle = FontStyle.Bold;
-                }
-            }
 
             // 6. Polish player arrow on the full map so it stands out sharply
             if (mapPlayerArrow != null)
             {
-                mapPlayerArrow.sizeDelta = new Vector2(34f, 34f);
+                mapPlayerArrow.sizeDelta = new Vector2(46f, 46f);
                 Image pBg = mapPlayerArrow.GetComponent<Image>();
-                if (pBg != null) pBg.color = new Color(0.058f, 0.163f, 0.254f, 0.96f);
+                if (pBg != null) { pBg.color = new Color(.12f, .47f, .95f); OurWorldUiKit.AddHairlineBorder(mapPlayerArrow, OurWorldUiKit.CircleOutlineSprite, Color.white); }
                 Text glyph = mapPlayerArrow.GetComponentInChildren<Text>(true);
                 if (glyph != null)
                 {
-                    glyph.color = new Color(0.34f, 0.96f, 0.90f, 1f);
-                    glyph.fontSize = 17;
+                    glyph.color = Color.white;
+                    glyph.fontSize = 24;
+                    glyph.alignment = TextAnchor.MiddleCenter;
+                    RectTransform gr = glyph.rectTransform;
+                    gr.anchorMin = Vector2.zero; gr.anchorMax = Vector2.one; gr.pivot = new Vector2(.5f, .5f); gr.offsetMin = new Vector2(0f, 3f); gr.offsetMax = new Vector2(0f, 3f);
                 }
                 mapPlayerArrow.SetAsLastSibling();
             }
@@ -164,7 +147,7 @@ namespace OurWorld.UI
 
             // 7b. Live moving Istanbul İETT 131S Bus pin on the Full-Screen Map
             Button busBtn = OurWorldUiKit.CreatePillButton(
-                "MapPro_LiveIettBusPin", mapViewportRect, "🚌 K10", 11,
+                "MapPro_LiveIettBusPin", mapViewportRect, "K10", 16,
                 new Color(0.98f, 0.78f, 0.10f, 0.98f), new Color(0.06f, 0.08f, 0.12f, 1f), Color.black, out Text busLbl, () =>
                 {
                     if (IslandBusSystem.Instance != null)
@@ -177,9 +160,8 @@ namespace OurWorld.UI
                 });
             _mapLiveBusPin = (RectTransform)busBtn.transform;
             _mapLiveBusPin.anchorMin = _mapLiveBusPin.anchorMax = _mapLiveBusPin.pivot = new Vector2(0.5f, 0.5f);
-            _mapLiveBusPin.sizeDelta = new Vector2(68f, 22f);
-            busLbl.rectTransform.offsetMin = new Vector2(4f, 0f);
-            busLbl.rectTransform.offsetMax = new Vector2(-4f, 0f);
+            _mapLiveBusPin.sizeDelta = new Vector2(92f, 36f);
+            UiArt.AddTabIcon(busBtn, busLbl, OurWorldIconId.MinibusDolmus, 34f);
             _mapLiveBusPin.gameObject.SetActive(false);
 
             // 7c. Translucent Gang Territory Zone Circles on the Full-Screen Map (Rival color -> Emerald when captured!)
@@ -220,7 +202,7 @@ namespace OurWorld.UI
             zrt.anchorMin = zrt.anchorMax = new Vector2(1f, 0f);
             zrt.pivot = new Vector2(1f, 0f);
             zrt.anchoredPosition = new Vector2(-14f, 14f);
-            zrt.sizeDelta = new Vector2(78f, 313f);
+            zrt.sizeDelta = new Vector2(78f, 340f);
             VerticalLayoutGroup vlg = zoomStack.GetComponent<VerticalLayoutGroup>();
             vlg.spacing = 6f;
             vlg.childControlWidth = vlg.childControlHeight = true;
@@ -267,10 +249,19 @@ namespace OurWorld.UI
                     _showCarsOnMap = !_showCarsOnMap;
                     if (_carsToggleLabel != null)
                     {
-                        _carsToggleLabel.color = _showCarsOnMap ? OurWorldUiKit.AccentSky : OurWorldUiKit.TextMuted;
+                        _carsToggleLabel.color = _showCarsOnMap ? OurWorldUiKit.AccentSky : OurWorldUiKit.TextSecondary;
                     }
                     UpdateMapMarkers();
                 });
+
+            foreach ((string name, OurWorldIconId icon) in new[] { ("Btn_RecenterPlayer", OurWorldIconId.UiGps), ("Btn_NearestRepair", OurWorldIconId.GarageWrench), ("Btn_ToggleCars", OurWorldIconId.CarSedan) })
+            {
+                Transform b = zoomStack.transform.Find(name);
+                UiArt.IconAt(b, icon, 42f, new Vector2(.5f, 1f), new Vector2(0f, -1f)).rectTransform.pivot = new Vector2(.5f, 1f);
+                Text word = b.GetComponentInChildren<Text>();
+                word.alignment = TextAnchor.LowerCenter; word.fontSize = 14; word.resizeTextMaxSize = 14; word.resizeTextMinSize = 10;
+                word.rectTransform.offsetMin = new Vector2(2f, 4f); word.rectTransform.offsetMax = new Vector2(-2f, -38f);
+            }
 
             var overview = OurWorldUiKit.CreatePillButton("Btn_MapOverview",frameParent,"Rota",16,
                 OurWorldUiKit.AccentTeal,OurWorldUiKit.InkDark,Color.clear,out _overviewLabel,ShowMapOverview);
@@ -316,38 +307,35 @@ namespace OurWorld.UI
             stRt.anchorMin = stRt.anchorMax = new Vector2(0.5f, 1f);
             stRt.pivot = new Vector2(0.5f, 1f);
             stRt.anchoredPosition = new Vector2(0f, -54f);
-            stRt.sizeDelta = new Vector2(434f, 64f);
+            stRt.sizeDelta = new Vector2(434f, 116f);
             OurWorldUiKit.ApplyRounded(statusCard.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.065f, 0.179f, 0.276f, 0.94f));
             OurWorldUiKit.AddHairlineBorder(statusCard.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(0.24f, 0.82f, 0.76f, 0.35f));
 
             _mapLiveStatusText = OurWorldUiKit.CreateStretchText("Text", statusCard.transform, "", 17,
                 FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
-            _mapLiveStatusText.rectTransform.offsetMin = new Vector2(14f, 6f);
+            RectTransform picture = UiArt.Box("Picture", statusCard.transform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(6f, 6f), new Vector2(142f, -6f));
+            picture.gameObject.AddComponent<RectMask2D>();
+            _targetPhoto = UiArt.Picture("Photo", picture, null, Color.white, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            _targetPhoto.preserveAspect = false;
+            _targetIcon = UiArt.IconAt(picture, OurWorldIconId.UiPin, 84f, new Vector2(.5f, .5f), Vector2.zero);
+            _mapLiveStatusText.rectTransform.offsetMin = new Vector2(156f, 6f);
             _mapLiveStatusText.rectTransform.offsetMax = new Vector2(-14f, -6f);
             _mapLiveStatusText.lineSpacing = 1.06f;
             _mapLiveStatusText.resizeTextForBestFit=true;
             _mapLiveStatusText.resizeTextMinSize=12;
             _mapLiveStatusText.resizeTextMaxSize=17;
 
-            // Compact Legend right below Status Card
-            if (mapLegendText != null)
-            {
-                RectTransform lrt = mapLegendText.rectTransform;
-                lrt.anchoredPosition = new Vector2(20f, -124f);
-                lrt.sizeDelta = new Vector2(430f, 44f);
-                mapLegendText.fontSize = 15;
-                mapLegendText.lineSpacing = 1.2f;
-                mapLegendText.color = OurWorldUiKit.TextSecondary;
-            }
+            // The icons explain themselves, so the old symbol legend stays hidden.
+            mapLegendText.gameObject.SetActive(false);
 
             // Section label for Quick Regions
-            Text dirHeader = OurWorldUiKit.CreateText("MapPro_DirHeader", sidebar, "HIZLI BÖLGELER & MAHALLELER", 13,
+            Text dirHeader = OurWorldUiKit.CreateText("MapPro_DirHeader", sidebar, "", 15,
                 FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleLeft);
             _directoryHeading = dirHeader;
             RectTransform dhrt = dirHeader.rectTransform;
             dhrt.anchorMin = dhrt.anchorMax = new Vector2(0f, 1f);
             dhrt.pivot = new Vector2(0f, 1f);
-            dhrt.anchoredPosition = new Vector2(20f, -174f);
+            dhrt.anchoredPosition = new Vector2(20f, -178f);
             dhrt.sizeDelta = new Vector2(430f, 22f);
 
             // Scrollable Quick Directory List between y=-200 from top and y=98 from bottom (above Btn_ClearWaypoint!)
@@ -388,7 +376,7 @@ namespace OurWorld.UI
             for (int i = 0; i < _mapLandmarkPins.Count; i++)
             {
                 var lm = _mapLandmarkPins[i];
-                Color accentCol = lm.lbl != null ? lm.lbl.color : OurWorldUiKit.AccentTeal;
+                Color accentCol = _landmarkColors[i];
                 Vector3 targetPos = lm.pos;
                 string trName = lm.tr;
                 string enName = lm.en;
@@ -396,7 +384,7 @@ namespace OurWorld.UI
                 GameObject row = new GameObject($"QuickRegionRow_{i}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
                 row.transform.SetParent(_quickRegionsContent, false);
                 OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.076f, 0.203f, 0.309f, 0.90f));
-                row.GetComponent<LayoutElement>().preferredHeight = 55f;
+                row.GetComponent<LayoutElement>().preferredHeight = 66f;
 
                 Button rowBtn = row.GetComponent<Button>();
                 rowBtn.onClick.AddListener(() =>
@@ -407,29 +395,18 @@ namespace OurWorld.UI
                     FocusMapOnWorldPoint(targetPos, zoom: 2.0f);
                 });
 
-                // Color dot
-                GameObject dot = new GameObject("Dot", typeof(RectTransform), typeof(Image));
-                dot.transform.SetParent(row.transform, false);
-                RectTransform drt = (RectTransform)dot.transform;
-                drt.anchorMin = drt.anchorMax = new Vector2(0f, 0.5f);
-                drt.pivot = new Vector2(0.5f, 0.5f);
-                drt.anchoredPosition = new Vector2(18f, 0f);
-                drt.sizeDelta = new Vector2(11f, 11f);
-                Image dImg = dot.GetComponent<Image>();
-                if (OurWorldUiKit.CircleSprite != null) dImg.sprite = OurWorldUiKit.CircleSprite;
-                dImg.color = accentCol;
-                dImg.raycastTarget = false;
+                RowIcon(row.transform, LandmarkLooks[i].icon, accentCol, 52f);
 
                 // Region Name
-                Text nLbl = OurWorldUiKit.CreateText("Name", row.transform, trName, 18, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+                Text nLbl = OurWorldUiKit.CreateText("Name", row.transform, trName, 20, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
                 nLbl.rectTransform.anchorMin = new Vector2(0f, 0f);
                 nLbl.rectTransform.anchorMax = new Vector2(1f, 1f);
-                nLbl.rectTransform.offsetMin = new Vector2(34f, 0f);
+                nLbl.rectTransform.offsetMin = new Vector2(72f, 0f);
                 nLbl.rectTransform.offsetMax = new Vector2(-96f, 0f);
                 nLbl.raycastTarget = false;
 
                 // Distance Label
-                Text distLbl = OurWorldUiKit.CreateText("Dist", row.transform, "— m", 17, FontStyle.Bold, accentCol, TextAnchor.MiddleRight);
+                Text distLbl = OurWorldUiKit.CreateText("Dist", row.transform, "", 17, FontStyle.Bold, OurWorldUiKit.TextSecondary, TextAnchor.MiddleRight);
                 distLbl.rectTransform.anchorMin = new Vector2(1f, 0f);
                 distLbl.rectTransform.anchorMax = new Vector2(1f, 1f);
                 distLbl.rectTransform.offsetMin = new Vector2(-92f, 0f);
@@ -711,7 +688,7 @@ namespace OurWorld.UI
                 _mapProHasRoute = false;
                 for (int i = 0; i < _mapProGpsSegments.Length; i++)
                 {
-                    if (_mapProGpsSegments[i].gameObject.activeSelf) _mapProGpsSegments[i].gameObject.SetActive(false);
+                    if (_mapProGpsSegments[i].gameObject.activeSelf) { _mapProGpsSegments[i].gameObject.SetActive(false); _mapProGpsEdges[i].gameObject.SetActive(false); }
                 }
                 return;
             }
@@ -728,8 +705,8 @@ namespace OurWorld.UI
             }
 
             Color lineCol = isAccent
-                ? new Color(0.24f, 0.90f, 0.82f, 0.94f)
-                : new Color(0.98f, 0.78f, 0.28f, 0.96f);
+                ? new Color(.14f, .50f, .98f)
+                : new Color(1f, .58f, .10f);
 
             int used = 0;
             for (int i = 0; i < _mapProRouteScratch.Count - 1 && used < _mapProGpsSegments.Length; i++)
@@ -742,22 +719,27 @@ namespace OurWorld.UI
                 float len = d.magnitude;
                 if (len < 1.5f) continue;
 
-                Image seg = _mapProGpsSegments[used++];
-                if (!seg.gameObject.activeSelf) seg.gameObject.SetActive(true);
+                Image edge = _mapProGpsEdges[used], seg = _mapProGpsSegments[used++];
+                if (!seg.gameObject.activeSelf) { seg.gameObject.SetActive(true); edge.gameObject.SetActive(true); }
                 seg.color = lineCol;
                 RectTransform rt = seg.rectTransform;
                 rt.anchoredPosition = (a + b) * 0.5f;
-                rt.sizeDelta = new Vector2(len + 3f, Mathf.Lerp(4.2f, 6.2f, (_mapZoom - 1f) / (MapMaxZoom - 1f)));
+                float thick = Mathf.Lerp(8f, 13f, (_mapZoom - 1f) / (MapMaxZoom - 1f));
+                rt.sizeDelta = new Vector2(len + thick, thick);
                 rt.localEulerAngles = new Vector3(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                edge.color = new Color(.04f, .12f, .20f);
+                edge.rectTransform.anchoredPosition = rt.anchoredPosition;
+                edge.rectTransform.sizeDelta = rt.sizeDelta + new Vector2(5f, 5f);
+                edge.rectTransform.localRotation = rt.localRotation;
             }
 
             for (int i = used; i < _mapProGpsSegments.Length; i++)
             {
-                if (_mapProGpsSegments[i].gameObject.activeSelf) _mapProGpsSegments[i].gameObject.SetActive(false);
+                if (_mapProGpsSegments[i].gameObject.activeSelf) { _mapProGpsSegments[i].gameObject.SetActive(false); _mapProGpsEdges[i].gameObject.SetActive(false); }
             }
         }
 
-        private const string ServicePinName = "🔧 Oto Servis";
+        private const string ServicePinName = "Oto Servis";
 
         /// <summary>The auto service must stay findable: its label moves a row up or down instead of hiding behind a neighbour.</summary>
         private bool NudgeIntoFreeSpace(RectTransform rt, ref Rect box, Rect view)
@@ -783,27 +765,41 @@ namespace OurWorld.UI
             {
                 if (item == null || !item.gameObject.activeSelf) return;
                 var size = item.rect.size + new Vector2(12,10);
-                _labelBounds.Add(new Rect(item.anchoredPosition-size*.5f,size));
+                _labelBounds.Add(new Rect(item.anchoredPosition-Vector2.Scale(size,item.pivot),size));
             }
             Reserve(mapPlayerArrow);
             Reserve(mapWaypointMarker);
             Reserve(_mapChainMissionPin);
             Reserve(_mapLiveBusPin);
-            _labelBounds.Add(new Rect(view.xMax-100,view.yMin,100,340));
+            _labelBounds.Add(new Rect(view.xMax-100,view.yMin,100,366));
             _labelBounds.Add(new Rect(view.xMin,view.yMin,310,70));
+            bool Free(Rect box)
+            {
+                if (!view.Contains(box.min) || !view.Contains(box.max)) return false;
+                for (int n = 0; n < _labelBounds.Count; n++) if (box.Overlaps(_labelBounds[n])) return false;
+                return true;
+            }
             for (int i=0;i<_mapLandmarkPins.Count;i++)
             {
                 var rt = _mapLandmarkPins[i].rt;
                 if (!rt) continue;
-                Vector2 size = rt.rect.size + new Vector2(8,6);
+                Vector2 size = rt.rect.size + new Vector2(6,6);
                 var box = new Rect(rt.anchoredPosition-size*.5f,size);
-                bool visible = view.Contains(box.min) && view.Contains(box.max) &&
-                    (_mapZoom>=1.8f || !ZoomDetailOnlyLandmarkIndices.Contains(i));
-                for(int n=0;visible && n<_labelBounds.Count;n++)
-                    if(box.Overlaps(_labelBounds[n])) visible=false;
+                bool visible = Free(box) && (_mapZoom>=1.8f || !ZoomDetailOnlyLandmarkIndices.Contains(i));
                 if (!visible && _mapLandmarkPins[i].tr == ServicePinName) visible = NudgeIntoFreeSpace(rt, ref box, view);
                 if (visible) _labelBounds.Add(box);
                 if (rt.gameObject.activeSelf != visible) rt.gameObject.SetActive(visible);
+            }
+            // Names come second: a name never pushes a pin away, it only appears where there is room for it.
+            for (int i=0;i<_mapLandmarkPins.Count;i++)
+            {
+                var pin = _mapLandmarkPins[i];
+                if (!pin.rt || !pin.rt.gameObject.activeSelf || pin.lbl == null) continue;
+                var tag = (RectTransform)pin.lbl.transform.parent;
+                var box = new Rect(pin.rt.anchoredPosition.x-tag.rect.width*.5f-3f, pin.rt.anchoredPosition.y-pin.rt.rect.height*.5f-tag.rect.height-2f, tag.rect.width+6f, tag.rect.height-2f);
+                bool show = Free(box);
+                if (show) _labelBounds.Add(box);
+                if (tag.gameObject.activeSelf != show) tag.gameObject.SetActive(show);
             }
             if (!_activityPinsVisible) return;
             foreach (var pin in _activityPins)
@@ -811,6 +807,7 @@ namespace OurWorld.UI
                 if (!pin.rt) continue;
                 var box = new Rect(pin.rt.anchoredPosition-new Vector2(18,18), new Vector2(36,36));
                 bool visible = view.Contains(box.min) && view.Contains(box.max);
+                if (_mapZoom < 2.2f) visible = false; // money pins belong to the close view
                 for(int n=0;visible && n<_labelBounds.Count;n++)
                     if(box.Overlaps(_labelBounds[n])) visible=false;
                 if(visible) _labelBounds.Add(box);
@@ -829,12 +826,12 @@ namespace OurWorld.UI
             if (_mapLiveStatusText != null)
             {
                 if (_overviewLabel) _overviewLabel.text = _mapProHasRoute ? (en?"Full route":"Tüm rota") : (en?"Whole city":"Tüm şehir");
-                if (_directoryHeading) _directoryHeading.text = en ? "NEAREST FIRST" : "YAKINDAN UZAĞA";
+                if (_directoryHeading) _directoryHeading.text = en ? "PLACES" : "YERLER";
                 if (_serviceLabel) _serviceLabel.text = en ? "Repair" : "Servis";
                 if (_carsToggleLabel)
                 {
                     _carsToggleLabel.text = en ? "Cars" : "Araçlar";
-                    _carsToggleLabel.color = _showCarsOnMap ? OurWorldUiKit.AccentSky : OurWorldUiKit.TextMuted;
+                    _carsToggleLabel.color = _showCarsOnMap ? OurWorldUiKit.AccentSky : OurWorldUiKit.TextSecondary;
                 }
                 if (!_mapStreet) _mapStreet=FindFirstObjectByType<StreetNameTracker>();
                 var tracker=_mapStreet;
@@ -842,7 +839,7 @@ namespace OurWorld.UI
                     ? tracker.CurrentStreetName
                     : (en ? "Kuzeyyaka Island" : "Kuzeyyaka Adası");
 
-                string line1 = en ? $"You: {street}" : $"Konum: {street}";
+                string line1 = street;
                 string line2;
                 if (ObjectiveWaypointIndicator.TryGetActiveNavigationTarget(out Vector3 targetPos, out bool isCustom))
                 {
@@ -851,13 +848,23 @@ namespace OurWorld.UI
                     string tName = !string.IsNullOrEmpty(_customWaypointLabel) && HasCustomWaypoint
                         ? _customWaypointLabel
                         : (isCustom ? (en ? "Custom Pin" : "İşaretli Hedef") : (en ? "Active Mission" : "Aktif Görev"));
-                    line2 = en ? $"Target: {tName} ({distStr})" : $"Hedef: {tName} ({distStr})";
+                    line2 = $"{UiArt.Clean(tName)}\n{distStr}";
                 }
                 else
                 {
-                    line2 = en ? "Tap any road or region to set GPS" : "Rota için yola veya bölgeye dokun";
+                    line2 = en ? "Tap the map or a place to set a route" : "Rota için haritaya ya da bir yere dokun";
                 }
-                _mapLiveStatusText.text = $"{line1}\n{line2}";
+                _mapLiveStatusText.text = $"<color=#8FB4C8>{line1}</color>\n{line2}";
+                int look = -1;
+                if (HasCustomWaypoint) for (int i = 0; i < _mapLandmarkPins.Count; i++) if ((_mapLandmarkPins[i].pos - CustomWaypointPosition).sqrMagnitude < 1f) { look = i; break; }
+                if (look != _targetLook)
+                {
+                    _targetLook = look;
+                    _targetPhoto.sprite = look >= 0 ? UiArt.Photo(LandmarkLooks[look].photo) : null;
+                    _targetPhoto.enabled = _targetPhoto.sprite != null;
+                    _targetIcon.sprite = OurWorldItemIcons.Get(look >= 0 ? LandmarkLooks[look].icon : HasCustomWaypoint ? OurWorldIconId.UiPin : OurWorldIconId.UiStory);
+                    _targetIcon.enabled = !_targetPhoto.enabled;
+                }
             }
 
             for (int i = 0; i < _quickRegionRows.Count; i++)

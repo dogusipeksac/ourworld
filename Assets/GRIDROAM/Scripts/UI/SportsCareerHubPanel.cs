@@ -19,36 +19,9 @@ namespace OurWorld.UI
         public bool IsOpen { get; private set; }
 
         private int _activeTab;
-        private GameObject _canvasObj;
-        private GameObject _panelRoot;
-        private Font _font;
+        private UiShell _shell;
 
-        private Text _titleText;
-        private Text _subText;
-        private Text _moneyText;
-        private Text _footerText;
-
-        private readonly Image[] _tabBgs = new Image[3];
-        private readonly Text[] _tabLabels = new Text[3];
-        private readonly GameObject[] _tabBodies = new GameObject[3];
-
-        // Tab 0: 5 Sport League Rows + Kuzeyyaka Cup Ladder
-        private readonly Text[] _sportRowLabels = new Text[5];
-        private Text _cupBannerTxt;
-
-        // Tab 1: 4 Athlete Stats
-        private readonly Text[] _statBtnLabels = new Text[4];
-
-        // Tab 2: Pro Gear + Sponsor
-        private Text _sponsorInfoTxt;
-        private Text _sponsorBtnTxt;
-        private readonly Text[] _gearBtnLabels = new Text[4];
-        private Text _iapNeonCleatsTxt;
-
-        private static readonly Color CardBg      = new Color(0.085f, 0.223f, 0.336f, 0.96f);
-        private static readonly Color AccentGreen = new Color(0.18f,  0.80f,  0.48f,  1f);
-        private static readonly Color AccentGold  = new Color(0.98f,  0.78f,  0.28f,  1f);
-        private static readonly Color TextLight   = new Color(0.96f,  0.98f,  1f,     1f);
+        private static readonly Color Green = new Color(.30f, .80f, .50f);
 
         private static bool IsEn => LocalizationService.IsEnglish;
 
@@ -92,10 +65,10 @@ namespace OurWorld.UI
 
         public void Open(int tab = 0)
         {
-            if (_panelRoot == null) BuildUi();
+            if (_shell == null) BuildUi();
             IsOpen = true;
-            _panelRoot.SetActive(true);
-            if (_footerText != null) _footerText.text = string.Empty;
+            _shell.Root.SetActive(true);
+            _shell.Say("");
             PlayerModeController.Instance?.SetModalLock(this, true);
             SelectTab(Mathf.Clamp(tab, 0, 2));
         }
@@ -104,7 +77,7 @@ namespace OurWorld.UI
         {
             if (!IsOpen) return;
             IsOpen = false;
-            if (_panelRoot != null) _panelRoot.SetActive(false);
+            _shell?.Root.SetActive(false);
             PlayerModeController.Instance?.SetModalLock(this, false);
             GameFeelAudio.PlayUiClick();
         }
@@ -112,407 +85,133 @@ namespace OurWorld.UI
         private void SelectTab(int tab)
         {
             _activeTab = tab;
-            for (int i = 0; i < 3; i++)
-            {
-                bool active = i == tab;
-                if (_tabBodies[i] != null) _tabBodies[i].SetActive(active);
-                if (_tabBgs[i] != null) _tabBgs[i].color = active ? AccentGreen : CardBg;
-                if (_tabLabels[i] != null) _tabLabels[i].color = active ? new Color(0.04f, 0.08f, 0.10f, 1f) : TextLight;
-            }
-            RefreshAll();
-            GameFeelAudio.PlayUiClick();
+            Fill(true);
         }
 
-        private void BuildUi()
+        private void BuildUi() => _shell = UiShell.Create(transform, "SportsCareer", 195, new Vector2(1400f, 860f), OurWorldIconId.TrophyStar, Green, Close, 3, 312f,
+            new[] { OurWorldIconId.SportFootball, OurWorldIconId.UiEnergy, OurWorldIconId.StyleShoes }, SelectTab);
+
+        private void RefreshAll() => Fill(false);
+
+        private void Fill(bool toTop)
         {
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (_font == null) _font = Font.CreateDynamicFontFromOSFont("Arial", 22);
-            OurWorldUiKit.EnsureInitialized();
-
-            _canvasObj = new GameObject("Canvas_SportsCareerHub");
-            _canvasObj.layer = LayerMask.NameToLayer("UI");
-            _canvasObj.transform.SetParent(transform, false);
-            Canvas c = _canvasObj.AddComponent<Canvas>();
-            c.renderMode = RenderMode.ScreenSpaceOverlay;
-            c.sortingOrder = 195;
-            CanvasScaler cs = _canvasObj.AddComponent<CanvasScaler>();
-            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(1920f, 1080f);
-            cs.matchWidthOrHeight = 0.5f;
-            _canvasObj.AddComponent<GraphicRaycaster>();
-
-            _panelRoot = new GameObject("SportsCareerRoot", typeof(RectTransform), typeof(Image));
-            _panelRoot.transform.SetParent(_canvasObj.transform, false);
-            RectTransform rootRt = (RectTransform)_panelRoot.transform;
-            rootRt.anchorMin = Vector2.zero; rootRt.anchorMax = Vector2.one;
-            rootRt.offsetMin = Vector2.zero; rootRt.offsetMax = Vector2.zero;
-            _panelRoot.GetComponent<Image>().color = OurWorldUiKit.Scrim;
-
-            GameObject card = CreateRect("Card", _panelRoot.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(1400f, 860f), OurWorldUiKit.CardBg, OurWorldUiKit.CardSprite);
-            OurWorldUiKit.AddCardDropShadow(card.transform, spread: 28f, offsetY: -12f, alpha: 0.62f);
-            OurWorldUiKit.AddSoftTopGlow(card.transform, AccentGreen, heightPx: 140f, alpha: 0.15f);
-            OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.CardOutlineSprite, new Color(AccentGreen.r, AccentGreen.g, AccentGreen.b, 0.36f));
-
-            _titleText = CreateText("Title", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(34f, -14f), new Vector2(880f, 38f), 28, FontStyle.Bold, TextLight, TextAnchor.MiddleLeft);
-            _subText = CreateText("Sub", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(34f, -52f), new Vector2(960f, 26f), 17, FontStyle.Bold, AccentGold, TextAnchor.MiddleLeft);
-
-            GameObject walletPill = CreateRect("WalletPill", card.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-108f, -44f), new Vector2(190f, 44f), new Color(0.08f, 0.24f, 0.18f, 0.96f), OurWorldUiKit.PillSprite);
-            _moneyText = CreateText("Money", walletPill.transform, Vector2.zero, Vector2.one,
-                Vector2.zero, Vector2.zero, 22, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
-
-            Button closeBtn = CreateButton("CloseBtn", card.transform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-42f, -44f), new Vector2(54f, 44f), new Color(0.55f, 0.18f, 0.20f, 0.95f),
-                "✕", 22, TextLight, out _);
-            closeBtn.onClick.AddListener(Close);
-
-            string[] tabs = { "🏆 Ligler & Sahalar", "💪 Antrenman", "👟 Pro Ekipman & Sponsor" };
-            for (int i = 0; i < 3; i++)
-            {
-                int idx = i;
-                Button tb = CreateButton($"Tab_{i}", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(34f + i * 336f, -110f), new Vector2(322f, 48f), CardBg,
-                    tabs[i], 19, TextLight, out Text tl, out Image tbg);
-                _tabBgs[i] = tbg; _tabLabels[i] = tl;
-                tb.onClick.AddListener(() => SelectTab(idx));
-            }
-
-            for (int i = 0; i < 3; i++)
-            {
-                _tabBodies[i] = CreateRect($"TabBody_{i}", card.transform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(34f, -148f), new Vector2(1332f, 656f), Color.clear, null, pivotTopLeft: true);
-            }
-
-            BuildLeaguesTab(_tabBodies[0].transform);
-            BuildTrainingTab(_tabBodies[1].transform);
-            BuildGearAndSponsorTab(_tabBodies[2].transform);
-
-            _footerText = CreateText("Footer", card.transform, new Vector2(0f, 0f), new Vector2(1f, 0f),
-                new Vector2(0f, 14f), new Vector2(-68f, 34f), 19, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
-            _footerText.rectTransform.pivot = new Vector2(0.5f, 0f);
-            _footerText.rectTransform.anchoredPosition = new Vector2(0f, 14f);
-
-            _panelRoot.SetActive(false);
-        }
-
-        private void BuildLeaguesTab(Transform parent)
-        {
-            // Live Kuzeyyaka Cup 3-Stage Tournament Bracket Banner
-            GameObject cupBar = CreateRect("CupBracketBanner", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                Vector2.zero, new Vector2(1332f, 68f), new Color(0.16f, 0.24f, 0.14f, 0.96f), OurWorldUiKit.PillSprite, pivotTopLeft: true);
-            OurWorldUiKit.AddHairlineBorder(cupBar.transform, OurWorldUiKit.PillOutlineSprite, new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.45f));
-            _cupBannerTxt = CreateText("CupTxt", cupBar.transform, new Vector2(0f, 0f), new Vector2(1f, 1f),
-                Vector2.zero, new Vector2(-32f, 0f), 18, FontStyle.Bold, AccentGold, TextAnchor.MiddleCenter);
-
-            for (int i = 0; i < 5; i++)
-            {
-                int idx = i;
-                GameObject row = CreateRect($"SportRow_{i}", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(0f, -80f - i * 108f), new Vector2(1332f, 96f), CardBg, OurWorldUiKit.CardSprite, pivotTopLeft: true);
-
-                _sportRowLabels[i] = CreateText("Lbl", row.transform, new Vector2(0f, 0f), new Vector2(0f, 1f),
-                    new Vector2(26f, 0f), new Vector2(960f, 0f), 19, FontStyle.Bold, TextLight, TextAnchor.MiddleLeft);
-                _sportRowLabels[i].rectTransform.pivot = new Vector2(0f, 0.5f);
-
-                Button gpsBtn = CreateButton("GpsBtn", row.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                    new Vector2(-150f, 0f), new Vector2(250f, 54f), AccentGreen,
-                    "📍 Sahaya Git (GPS)", 18, new Color(0.04f, 0.08f, 0.10f, 1f), out _);
-                gpsBtn.onClick.AddListener(() =>
-                {
-                    PhonePanelController.Instance?.SetCustomWaypoint(SportCoords[idx]);
-                    Close();
-                });
-            }
-        }
-
-        private void BuildTrainingTab(Transform parent)
-        {
-            float cardW = 654f; float cardH = 220f;
-            for (int i = 0; i < 4; i++)
-            {
-                int idx = i;
-                int row = i / 2; int col = i % 2;
-                Button b = CreateButton($"TrainStat_{i}", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(col * (cardW + 24f), -row * (cardH + 24f)), new Vector2(cardW, cardH),
-                    new Color(0.108f, 0.274f, 0.407f, 0.96f), string.Empty, 20, TextLight, out _statBtnLabels[i], pivotTopLeft: true);
-                b.onClick.AddListener(() =>
-                {
-                    SportsCareerSimulation.TryTrainStat((AthleteStatKind)idx, out string fb);
-                    ShowFooter(fb);
-                    RefreshAll();
-                });
-            }
-        }
-
-        private void BuildGearAndSponsorTab(Transform parent)
-        {
-            GameObject spBanner = CreateRect("SponsorBanner", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                Vector2.zero, new Vector2(1332f, 124f), new Color(0.14f, 0.22f, 0.14f, 0.96f), OurWorldUiKit.CardSprite, pivotTopLeft: true);
-            OurWorldUiKit.AddHairlineBorder(spBanner.transform, OurWorldUiKit.CardOutlineSprite, new Color(AccentGold.r, AccentGold.g, AccentGold.b, 0.45f));
-
-            _sponsorInfoTxt = CreateText("SponsorInfo", spBanner.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                new Vector2(28f, 0f), new Vector2(880f, 92f), 20, FontStyle.Bold, TextLight, TextAnchor.MiddleLeft);
-            _sponsorInfoTxt.rectTransform.pivot = new Vector2(0f, 0.5f);
-
-            Button spBtn = CreateButton("SignSponsorBtn", spBanner.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-190f, 0f), new Vector2(320f, 62f), AccentGold,
-                string.Empty, 19, new Color(0.06f, 0.08f, 0.10f, 1f), out _sponsorBtnTxt);
-            spBtn.onClick.AddListener(() =>
-            {
-                SportsCareerSimulation.TrySignNextSponsor(out string fb);
-                ShowFooter(fb);
-                RefreshAll();
-            });
-
-            float gW = 654f; float gH = 152f;
-            for (int i = 0; i < 4; i++)
-            {
-                int idx = i;
-                int row = i / 2; int col = i % 2;
-                Button gb = CreateButton($"Gear_{i}", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(col * (gW + 24f), -144f - row * (gH + 16f)), new Vector2(gW, gH), CardBg,
-                    string.Empty, 18, TextLight, out _gearBtnLabels[i], pivotTopLeft: true);
-                gb.onClick.AddListener(() =>
-                {
-                    SportsCareerSimulation.TryBuyProGear(idx, out string fb);
-                    ShowFooter(fb);
-                    RefreshAll();
-                });
-            }
-
-            // Purely Cosmetic Real-Money Micro-IAP (₺9,99 Neon Gold Cleats — ZERO pay-to-win!)
-            Button iapCleats = CreateButton("IapNeonCleats", parent, new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(0f, -490f), new Vector2(1332f, 112f), new Color(0.42f, 0.30f, 0.08f, 0.96f),
-                string.Empty, 19, AccentGold, out _iapNeonCleatsTxt, pivotTopLeft: true);
-            iapCleats.onClick.AddListener(() => OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.SportNeonCleatsId));
-        }
-
-        private void RefreshAll()
-        {
-            if (!IsOpen || _panelRoot == null) return;
+            if (!IsOpen || _shell == null) return;
             bool en = IsEn;
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            int money = d != null ? d.money : 0;
-
             SportsCareerSimulation.GetCareerLevel(out int lv, out int cxp, out int nxp);
-            int spTier = SportsCareerSimulation.SponsorTier;
-            string spName = en ? SportsCareerSimulation.SponsorNamesEn[spTier] : SportsCareerSimulation.SponsorNamesTr[spTier];
-
-            _titleText.text = en ? "🏆 Kuzeyyaka Pro Sports Career & Training Center" : "🏆 Kuzeyyaka Spor Kariyeri, Antrenman & Turnuva Merkezi";
-            _subText.text = en
-                ? $"Athlete Career Lv.{lv} ({cxp}/{nxp} XP) · Sponsor: {spName} · Matches: {(d != null ? d.sportsTotalMatchesPlayed : 0)} · Prizes: {(d != null ? d.sportsTotalPrizeMoney : 0)} ₺"
-                : $"Sporcu Kariyeri Sv.{lv} ({cxp}/{nxp} XP) · Sponsor: {spName} · Maç: {(d != null ? d.sportsTotalMatchesPlayed : 0)} · Ödül: {(d != null ? d.sportsTotalPrizeMoney : 0)} ₺";
-            _moneyText.text = $"{money} ₺";
-
-            if (_activeTab == 0) RefreshLeagues(d, en);
-            else if (_activeTab == 1) RefreshTraining(en);
-            else RefreshGearAndSponsor(d, lv, spTier, en);
+            _shell.Title.text = en ? "Sports Career" : "Spor Kariyeri";
+            _shell.Sub.text = en ? $"Level {lv}   {cxp}/{nxp} XP   {(d != null ? d.sportsTotalMatchesPlayed : 0)} matches" : $"Seviye {lv}   {cxp}/{nxp} XP   {(d != null ? d.sportsTotalMatchesPlayed : 0)} maç";
+            _shell.SetMoney(d != null ? d.money : 0);
+            _shell.SetTabs(_activeTab, en ? "Leagues" : "Ligler", en ? "Training" : "Antrenman", en ? "Gear" : "Ekipman");
+            _shell.Clear(toTop);
+            if (_activeTab == 0) FillLeagues(d, en);
+            else if (_activeTab == 1) FillTraining(en);
+            else FillGear(d, lv, en);
         }
 
-        private void RefreshLeagues(SaveData d, bool en)
+        private void FillLeagues(SaveData d, bool en)
         {
-            if (_cupBannerTxt != null)
+            SportsCareerSimulation.GetCupProgress(out int cups, out int stage);
+            string[] stages = en ? new[] { "Quarterfinal", "Semifinal", "Final" } : new[] { "Çeyrek final", "Yarı final", "Final" };
+            int[] prizes = { 250, 450, 900 };
+            stage = Mathf.Clamp(stage, 0, 2);
+            _shell.Add(new UiArt.Tile
             {
-                SportsCareerSimulation.GetCupProgress(out int cupsWon, out int stage);
-                string s0 = stage == 0 ? (en ? "▶ Quarterfinal (+250 ₺)" : "▶ Çeyrek Final (+250 ₺)") : (en ? "✓ Quarterfinal" : "✓ Çeyrek Final");
-                string s1 = stage == 1 ? (en ? "▶ Semifinal (+450 ₺)" : "▶ Yarı Final (+450 ₺)") : (stage > 1 ? (en ? "✓ Semifinal" : "✓ Yarı Final") : (en ? "🔒 Semifinal" : "🔒 Yarı Final"));
-                string s2 = stage == 2 ? (en ? "▶ FINAL (+900 ₺ 🏆)" : "▶ ŞAMPİYONLUK FİNALİ (+900 ₺ 🏆)") : (en ? "🔒 Final (+900 ₺)" : "🔒 Final (+900 ₺)");
-                _cupBannerTxt.text = en
-                    ? $"🏆 KUZEYYAKA CUP (Cups Won: {cupsWon})   |   {s0}   →   {s1}   →   {s2}"
-                    : $"🏆 KUZEYYAKA KUPASI (Kazanılan Kupa: {cupsWon})   |   {s0}   →   {s1}   →   {s2}";
-            }
-
-            int fw = d != null ? d.footballWins : 0; int fl = d != null ? d.footballLeagueTier : 0;
-            int fd = d != null ? d.footballDraws : 0; int floss = d != null ? d.footballLosses : 0;
-            int fpts = d != null ? d.footballLeaguePoints : 0;
-            float fbest = d != null ? d.footballBestRating : 0f;
-            FootballDifficultyProfile fDiff = FootballDifficultyProfile.GetProfile(SportsCareerSimulation.GetFootballDifficultyTier());
-            string fNextClub = en ? fDiff.ClubNameEn : fDiff.ClubNameTr;
-            string fBestStr = fbest > 0.1f ? $"{fbest:0.0}/10" : "—";
-            int bw = d != null ? d.basketballWins : 0; int bl = d != null ? d.basketballLeagueTier : 0;
-            int bloss = d != null ? d.basketballLosses : 0;
-            int bpts = d != null ? d.basketballLeaguePoints : 0;
-            int bBestPts = d != null ? d.basketballBestGamePoints : 0;
-            float bBestEff = d != null ? d.basketballBestEfficiency : 0f;
-            BasketballDifficultyProfile bDiff = BasketballDifficultyProfile.GetProfile(SportsCareerSimulation.GetBasketballDifficultyTier());
-            string bNextClub = en ? bDiff.ClubNameEn : bDiff.ClubNameTr;
-            string bBestStr = bBestPts > 0 ? $"{bBestPts} {(en ? "PTS" : "Sayı")} / EFF {bBestEff:0.0}" : "—";
-            int vw = d != null ? d.volleyballWins : 0; int vl = d != null ? d.volleyballLeagueTier : 0;
-            int vloss = d != null ? d.volleyballLosses : 0;
-            int vpts = d != null ? d.volleyballLeaguePoints : 0;
-            int vKills = d != null ? d.volleyballCareerKills : 0;
-            int vAces = d != null ? d.volleyballCareerAces : 0;
-            int vBlocks = d != null ? d.volleyballCareerBlocks : 0;
-            float vBestSpd = d != null ? d.volleyballBestSpikeKmh : 0f;
-            VolleyballDifficultyProfile vDiff = VolleyballDifficultyProfile.GetProfile(SportsCareerSimulation.GetVolleyballDifficultyTier());
-            string vNextClub = en ? vDiff.ClubNameEn : vDiff.ClubNameTr;
-            string vBestStr = vBestSpd > 10f ? $"{vBestSpd:0} km/s" : "—";
-            int tw = d != null ? d.tennisWins : 0; int tl = d != null ? d.tennisLeagueTier : 0;
-            int tloss = d != null ? d.tennisLosses : 0;
-            int tpts = d != null ? d.tennisLeaguePoints : 0;
-            int tAces = d != null ? d.tennisCareerAces : 0;
-            int tWin = d != null ? d.tennisCareerWinners : 0;
-            int ttW = d != null ? d.tableTennisWins : 0;
-            int ttL = d != null ? d.tableTennisLosses : 0;
-            TennisDifficultyProfile tDiff = TennisDifficultyProfile.GetProfile(SportsCareerSimulation.GetTennisDifficultyTier());
-            string tNextOpp = en ? tDiff.OpponentNameEn : tDiff.OpponentNameTr;
-            int sw = d != null ? d.swimWins : 0;
-            int sl = d != null ? d.swimLeagueTier : 0;
-            int sGold = d != null ? d.swimGoldMedals : 0;
-            int sSilv = d != null ? d.swimSilverMedals : 0;
-            int sBrz = d != null ? d.swimBronzeMedals : 0;
-            float pb50 = d != null && d.bestSwim50mSeconds >= SportsCareerSimulation.MinValidSwim50mSeconds ? d.bestSwim50mSeconds : 0f;
-            int shLic = d != null ? d.shootingLicenceTier : 0;
-            float shPb = d != null ? d.bestShooting25mPrecisionDecimal : 0f;
-            string shLicStr = ShootingRangeScoring.GetLicenceLabel(shLic, en);
-
-            _sportRowLabels[0].text = $"⚽ {(en ? "3v3 Football League (90' Match · Next: " : "3v3 Halı Saha Futbol Ligi (90' Maç · Rakip: ")}{fNextClub})\n" +
-                                      $"   {SportsCareerSimulation.LeagueTierName(fl, en)} · {(en ? "Record" : "Skor")}: {fw}G-{fd}B-{floss}M ({fpts} {(en ? "pts" : "p")}) · {(en ? "Best Rating" : "En İyi Puan")}: {fBestStr}";
-            _sportRowLabels[1].text = $"🏀 {(en ? "2v2 Basketball League (4Q · 24s Shot Clock · Next: " : "2v2 Basketbol Ligi (4Ç · 24sn Hücum · Rakip: ")}{bNextClub})\n" +
-                                      $"   {SportsCareerSimulation.LeagueTierName(bl, en)} · {(en ? "Record" : "Skor")}: {bw}G-{bloss}M ({bpts} {(en ? "pts" : "p")}) · {(en ? "Best" : "Rekor")}: {bBestStr}";
-            _sportRowLabels[2].text = $"🏐 {(en ? "2v2 Volleyball League (Bo3/Bo5 · 25pt Rally · Next: " : "2v2 Voleybol Ligi (Bo3/Bo5 · 25 Sayı · Rakip: ")}{vNextClub})\n" +
-                                      $"   {SportsCareerSimulation.LeagueTierName(vl, en)} · {(en ? "Record" : "Skor")}: {vw}G-{vloss}M ({vpts} {(en ? "pts" : "p")}) · {(en ? "Stats" : "İst.")}: {vKills}K/{vAces}A/{vBlocks}B · {(en ? "Peak" : "Rekor")}: {vBestStr}";
-            _sportRowLabels[3].text = $"🎾 {(en ? "1v1 Tennis Open & Ping-Pong (Next: " : "1v1 Tenis Açık & Masa Tenisi (Rakip: ")}{tNextOpp})\n" +
-                                      $"   {SportsCareerSimulation.LeagueTierName(tl, en)} · {tw}G-{tloss}M ({tpts}p) · {tAces}A/{tWin}W · {(en ? "Serve" : "Servis")}: {(d != null ? d.bestTennisServeKmh : 0f):0} km/s · 🏓 {ttW}G-{ttL}M";
-            _sportRowLabels[4].text = $"🏊 {(en ? "Swimming (50/100/200m) & 🎯 Shooting Range" : "Yüzme (50/100/200m) & 🎯 Atış Poligonu")}\n" +
-                                      $"   {SportsCareerSimulation.LeagueTierName(sl, en)} · {sw}W ({sGold}🥇/{sSilv}🥈/{sBrz}🥉) · 50m PB: {(pb50 > 0.1f ? $"{pb50:F2}s" : "—")} · 🎯 {shLicStr} (PB: {(shPb > 0.1f ? $"{shPb:F1}" : "—")})";
+                Icon = OurWorldIconId.TrophyStar, Accent = OurWorldUiKit.AccentGold, Highlight = true, PictureHeight = 150f, Title = en ? "Kuzeyyaka Cup" : "Kuzeyyaka Kupası", Line = en ? $"Next: {stages[stage]}" : $"Sırada: {stages[stage]}",
+                Progress = stage / 3f, Status = cups > 0 ? new UiArt.Chip(en ? $"{cups} won" : $"{cups} kupa") : (UiArt.Chip?)null, Value = new UiArt.Chip($"+{prizes[stage]} ₺", OurWorldIconId.UiCoins),
+                Button = en ? "Go to the Pitch" : "Sahaya Git", ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => GoTo(0)
+            });
+            FootballDifficultyProfile f = FootballDifficultyProfile.GetProfile(SportsCareerSimulation.GetFootballDifficultyTier());
+            BasketballDifficultyProfile b = BasketballDifficultyProfile.GetProfile(SportsCareerSimulation.GetBasketballDifficultyTier());
+            VolleyballDifficultyProfile v = VolleyballDifficultyProfile.GetProfile(SportsCareerSimulation.GetVolleyballDifficultyTier());
+            TennisDifficultyProfile t = TennisDifficultyProfile.GetProfile(SportsCareerSimulation.GetTennisDifficultyTier());
+            string Versus(string enName, string trName) => en ? $"Next: {enName}" : $"Rakip: {trName}";
+            League(0, "football", OurWorldIconId.SportFootball, en ? "Football 3v3" : "Futbol 3'e 3", Versus(f.ClubNameEn, f.ClubNameTr), d != null ? d.footballLeagueTier : 0, d != null ? d.footballWins : 0, en);
+            League(1, "basketball", OurWorldIconId.SportBasketball, en ? "Basketball 2v2" : "Basketbol 2'ye 2", Versus(b.ClubNameEn, b.ClubNameTr), d != null ? d.basketballLeagueTier : 0, d != null ? d.basketballWins : 0, en);
+            League(2, "volleyball", OurWorldIconId.SportVolleyball, en ? "Beach Volleyball" : "Plaj Voleybolu", Versus(v.ClubNameEn, v.ClubNameTr), d != null ? d.volleyballLeagueTier : 0, d != null ? d.volleyballWins : 0, en);
+            League(3, "tennis", OurWorldIconId.SportTennis, en ? "Tennis" : "Tenis", Versus(t.OpponentNameEn, t.OpponentNameTr), d != null ? d.tennisLeagueTier : 0, d != null ? d.tennisWins : 0, en);
+            float pb = d != null && d.bestSwim50mSeconds >= SportsCareerSimulation.MinValidSwim50mSeconds ? d.bestSwim50mSeconds : 0f;
+            League(4, "pool", OurWorldIconId.SportSwimming, en ? "Swimming" : "Yüzme", pb > .1f ? (en ? $"Best 50 m: {pb:F2} s" : $"En iyi 50 m: {pb:F2} sn") : (en ? "50, 100 and 200 metres" : "50, 100 ve 200 metre"), d != null ? d.swimLeagueTier : 0, d != null ? d.swimWins : 0, en);
         }
 
-        private void RefreshTraining(bool en)
+        private void League(int sport, string photo, OurWorldIconId icon, string title, string line, int tier, int wins, bool en) => _shell.Add(new UiArt.Tile
         {
-            string[] titlesTr = { "⚡ Hız & Çeviklik", "💥 Şut & Smaç Gücü", "🎯 Teknik & Falso", "❤️ Dayanıklılık" };
-            string[] titlesEn = { "⚡ Speed & Agility", "💥 Shot & Spike Power", "🎯 Technique & Curve", "❤️ Stamina" };
-            string[] descTr =
-            {
-                "Futbol, basketbol ve yüzmede daha yüksek koşu/yüzme hızı.",
-                "Futbolda 130 km/s'ye kadar şut hızı, güçlü smaç ve servisler.",
-                "Daha geniş altın şut/servis zamanlama bölgesi ve yüksek falso.",
-                "Sprint, bilek çalımı ve kayarak müdahale için hızlı enerji dolumu."
-            };
-            string[] descEn =
-            {
-                "Higher sprint & swim velocity across every arena.",
-                "Harder football shots (up to 130 km/h), spikes & serves.",
-                "Wider golden sweet-spot windows & sharper curve physics.",
-                "Faster stamina recovery for sprints, feints & dives."
-            };
+            Name = "SportRow_" + sport, Photo = photo, Icon = icon, Accent = Green, PictureHeight = 158f, Title = title, Line = line, Status = new UiArt.Chip(SportsCareerSimulation.LeagueTierName(tier, en)),
+            Value = wins > 0 ? new UiArt.Chip(en ? $"{wins} wins" : $"{wins} galibiyet", OurWorldIconId.TrophyStar) : (UiArt.Chip?)null, Button = en ? "Go to the Court" : "Sahaya Git", ButtonColor = Green, OnButton = () => GoTo(sport)
+        });
 
+        private void GoTo(int sport)
+        {
+            PhonePanelController.Instance?.SetCustomWaypoint(SportCoords[sport]);
+            Close();
+        }
+
+        private void FillTraining(bool en)
+        {
+            string[] tr = { "Hız", "Güç", "Teknik", "Dayanıklılık" }, eng = { "Speed", "Power", "Technique", "Stamina" };
+            string[] lineTr = { "Daha hızlı koş ve yüz", "Daha sert şut ve smaç", "Daha kolay isabet ve falso", "Enerjin daha çabuk dolar" };
+            string[] lineEn = { "Run and swim faster", "Harder shots and spikes", "Easier aim and curve", "Energy refills faster" };
+            OurWorldIconId[] icons = { OurWorldIconId.StyleShoes, OurWorldIconId.UiEnergy, OurWorldIconId.UiTarget, OurWorldIconId.UiHealth };
+            Color[] tints = { OurWorldUiKit.AccentSky, OurWorldUiKit.AccentGold, OurWorldUiKit.AccentTeal, OurWorldUiKit.AccentCoral };
             for (int i = 0; i < 4; i++)
             {
-                var st = (AthleteStatKind)i;
-                int lv = SportsCareerSimulation.GetStatLevel(st);
-                int cost = SportsCareerSimulation.GetTrainingCost(st);
-                string t = en ? titlesEn[i] : titlesTr[i];
-                string d = en ? descEn[i] : descTr[i];
-                _statBtnLabels[i].text = lv >= SportsCareerSimulation.MaxStatLevel
-                    ? $"{t}  [MAX Sv.10]\n{d}"
-                    : $"{t}  [Sv.{lv} / 10]\n{d}\n\nAntrenman Yap → {cost} ₺";
+                var stat = (AthleteStatKind)i;
+                int lv = SportsCareerSimulation.GetStatLevel(stat);
+                bool max = lv >= SportsCareerSimulation.MaxStatLevel;
+                _shell.Add(new UiArt.Tile
+                {
+                    Name = "TrainStat_" + i, Icon = icons[i], Accent = tints[i], PictureHeight = 146f, Title = en ? eng[i] : tr[i], Line = en ? lineEn[i] : lineTr[i], Progress = lv / (float)SportsCareerSimulation.MaxStatLevel, Done = max,
+                    Status = new UiArt.Chip($"{lv}/{SportsCareerSimulation.MaxStatLevel}"), Value = max ? (UiArt.Chip?)null : new UiArt.Chip($"{SportsCareerSimulation.GetTrainingCost(stat)} ₺", OurWorldIconId.UiCoins),
+                    Button = max ? (en ? "Complete" : "Tamamlandı") : (en ? "Train" : "Çalış"), ButtonOn = !max, ButtonColor = OurWorldUiKit.AccentGold, OnButton = () =>
+                    {
+                        SportsCareerSimulation.TryTrainStat(stat, out string fb);
+                        _shell.Say(fb);
+                        RefreshAll();
+                    }
+                });
             }
         }
 
-        private void RefreshGearAndSponsor(SaveData d, int careerLv, int spTier, bool en)
+        private void FillGear(SaveData d, int careerLv, bool en)
         {
-            if (spTier < SportsCareerSimulation.MaxSponsorTier)
+            int tier = SportsCareerSimulation.SponsorTier;
+            bool top = tier >= SportsCareerSimulation.MaxSponsorTier;
+            int next = Mathf.Min(tier + 1, SportsCareerSimulation.MaxSponsorTier), need = SportsCareerSimulation.SponsorRequiredCareerLv[next];
+            string[] names = en ? SportsCareerSimulation.SponsorNamesEn : SportsCareerSimulation.SponsorNamesTr;
+            _shell.Add(new UiArt.Tile
             {
-                int next = spTier + 1;
-                string nextNm = en ? SportsCareerSimulation.SponsorNamesEn[next] : SportsCareerSimulation.SponsorNamesTr[next];
-                int req = SportsCareerSimulation.SponsorRequiredCareerLv[next];
-                _sponsorInfoTxt.text = en
-                    ? $"🤝 Current Sponsor: {SportsCareerSimulation.SponsorNamesEn[spTier]}\nNext Contract: {nextNm} (Requires Career Lv.{req})"
-                    : $"🤝 Aktif Sponsor: {SportsCareerSimulation.SponsorNamesTr[spTier]}\nSıradaki Anlaşma: {nextNm} (Kariyer Sv.{req} gerekir)";
-                _sponsorBtnTxt.text = careerLv >= req ? (en ? "Sign Contract!" : "Anlaşmayı İmzala!") : $"Kariyer Sv.{req} Gerekir";
-            }
-            else
+                Icon = OurWorldIconId.UiCrown, Accent = OurWorldUiKit.AccentGold, Highlight = true, PictureHeight = 150f, Title = "Sponsor", Line = top ? names[tier] : (en ? $"Next: {names[next]}" : $"Sırada: {names[next]}"), Done = top,
+                Button = top ? (en ? "Best Sponsor" : "En İyi Sponsor") : careerLv >= need ? (en ? "Sign" : "İmzala") : (en ? $"Needs level {need}" : $"Seviye {need} gerekir"), ButtonOn = !top && careerLv >= need, ButtonColor = OurWorldUiKit.AccentGold, OnButton = () =>
+                {
+                    SportsCareerSimulation.TrySignNextSponsor(out string fb);
+                    _shell.Say(fb);
+                    RefreshAll();
+                }
+            });
+            Gear(0, OurWorldIconId.StyleShoes, "Pro Krampon", "Pro Cleats", "Hız +%8, şut gücü +%10", "Speed +8%, shot power +10%", SportsCareerSimulation.ProCleatsCost, d != null && d.ownsProCleats, en);
+            Gear(1, OurWorldIconId.SportBasketball, "Pro Basketbol Ayakkabısı", "Pro Hoops Shoes", "Hız +%8, daha kolay şut", "Speed +8%, easier shots", SportsCareerSimulation.ProHoopsShoesCost, d != null && d.ownsProHoopsShoes, en);
+            Gear(2, OurWorldIconId.SportTennis, "Karbon Raket", "Carbon Racket", "Servis gücü +%12", "Serve power +12%", SportsCareerSimulation.CarbonRacketCost, d != null && d.ownsCarbonRacket, en);
+            Gear(3, OurWorldIconId.SportSwimming, "Yarış Mayosu", "Race Swimsuit", "Yüzme hızı +%12", "Swim speed +12%", SportsCareerSimulation.ProSwimSuitCost, d != null && d.ownsProSwimSuit, en);
+
+            OurWorldIapManager iap = OurWorldIapManager.Instance;
+            bool owned = OurWorldIapManager.IsOwned(OurWorldIapCatalog.SportNeonCleatsId);
+            _shell.Add(new UiArt.Tile
             {
-                _sponsorInfoTxt.text = en
-                    ? "🏆 Top Champions Gold Sponsor Active!\nAll sports match prizes are multiplied by 2.3x!"
-                    : "🏆 En Üst Şampiyonlar Altın Sponsoru Aktif!\nTüm spor maç ödüllerin 2.3 katı ödeniyor!";
-                _sponsorBtnTxt.text = "✓ MAX Sponsor";
+                Icon = OurWorldIconId.StyleShoes, IconTint = new Color(1f, .86f, .42f), Accent = OurWorldUiKit.AccentGold, PictureHeight = 150f, Title = en ? "Neon Gold Cleats" : "Neon Altın Krampon", Line = en ? "Look only, no extra power" : "Sadece görünüş, ek güç vermez", Done = owned,
+                Status = new UiArt.Chip(en ? "Special" : "Özel", OurWorldIconId.UiCrown), Button = owned ? (en ? "Owned" : "Sahipsin") : iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.SportNeonCleatsId) : "₺9,99", ButtonOn = !owned,
+                ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.SportNeonCleatsId)
+            });
+        }
+
+        private void Gear(int idx, OurWorldIconId icon, string tr, string eng, string lineTr, string lineEn, int price, bool owned, bool en) => _shell.Add(new UiArt.Tile
+        {
+            Name = "Gear_" + idx, Icon = icon, Accent = OurWorldUiKit.AccentSky, PictureHeight = 150f, Title = en ? eng : tr, Line = en ? lineEn : lineTr, Done = owned, Value = owned ? (UiArt.Chip?)null : new UiArt.Chip($"{price:N0} ₺", OurWorldIconId.UiCoins),
+            Button = owned ? (en ? "Equipped" : "Kuşanıldı") : (en ? "Buy" : "Satın Al"), ButtonOn = !owned, ButtonColor = OurWorldUiKit.AccentGold, OnButton = () =>
+            {
+                SportsCareerSimulation.TryBuyProGear(idx, out string fb);
+                _shell.Say(fb);
+                RefreshAll();
             }
-
-            bool g0 = d != null && d.ownsProCleats;
-            bool g1 = d != null && d.ownsProHoopsShoes;
-            bool g2 = d != null && d.ownsCarbonRacket;
-            bool g3 = d != null && d.ownsProSwimSuit;
-
-            _gearBtnLabels[0].text = g0
-                ? "⚽ Pro Karbon Krampon\n✓ KUŞANILDI (+%8 Hız, +%10 Şut Gücü)"
-                : $"⚽ Pro Karbon Krampon ({SportsCareerSimulation.ProCleatsCost} ₺)\nFutbolda kalıcı +%8 koşu hızı & +%10 şut gücü!";
-            _gearBtnLabels[1].text = g1
-                ? "🏀 Pro Basketbol Ayakkabısı\n✓ KUŞANILDI (+%8 Hız, Geniş Yeşil Şut)"
-                : $"🏀 Pro Basketbol Ayakkabısı ({SportsCareerSimulation.ProHoopsShoesCost} ₺)\nBasketbolda daha geniş yeşil 3'lük penceresi & hız!";
-            _gearBtnLabels[2].text = g2
-                ? "🎾 Karbon Tenis Raketi\n✓ KUŞANILDI (+%12 Servis Gücü & Kontrol)"
-                : $"🎾 Karbon Tenis Raketi ({SportsCareerSimulation.CarbonRacketCost} ₺)\nTeniste kalıcı +%12 servis hızı & keskin kontrol!";
-            _gearBtnLabels[3].text = g3
-                ? "🏊 Hidrodinamik Yarış Mayosu\n✓ KUŞANILDI (+%12 Yüzme Hızı)"
-                : $"🏊 Hidrodinamik Yarış Mayosu ({SportsCareerSimulation.ProSwimSuitCost} ₺)\nYüzme yarışlarında kalıcı +%12 kulaç hızı!";
-
-            var iap = OurWorldIapManager.Instance;
-            string pCleats = iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.SportNeonCleatsId) : "₺9,99";
-            bool ownsCleats = OurWorldIapManager.IsOwned(OurWorldIapCatalog.SportNeonCleatsId);
-            if (_iapNeonCleatsTxt != null)
-                _iapNeonCleatsTxt.text = ownsCleats
-                    ? (en ? "✨ Neon Gold Cleats & Star Trail (Cosmetic Only)\n✓ OWNED & SHINING ON EVERY PITCH" : "✨ Neon Altın Krampon & Yıldız İzi (Sadece Görünüş)\n✓ SAHİPSİN & SAHALARDA PARLIYOR")
-                    : (en ? $"✨ Neon Gold Cleats & Star Trail (Purely Cosmetic · Zero Stat Boost!) · {pCleats}\nStand out on the football pitch & courts with gleaming neon gold style!"
-                          : $"✨ Neon Altın Krampon & Yıldız İzi (Sadece Görünüş · Ek Güç Vermez!) · {pCleats}\nFutbol ve spor sahalarında dikkat çekici neon altın görünümle fark yarat!");
-        }
-
-        private void ShowFooter(string msg)
-        {
-            if (_footerText != null) _footerText.text = msg;
-        }
-
-        private GameObject CreateRect(string name, Transform parent, Vector2 aMin, Vector2 aMax, Vector2 pos, Vector2 size,
-            Color color, Sprite sprite, bool pivotTopLeft = false)
-        {
-            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(parent, false);
-            RectTransform rt = (RectTransform)go.transform;
-            rt.anchorMin = aMin; rt.anchorMax = aMax;
-            if (pivotTopLeft) rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = pos; rt.sizeDelta = size;
-            Image img = go.GetComponent<Image>();
-            img.color = color;
-            if (sprite != null) { img.sprite = sprite; img.type = Image.Type.Sliced; }
-            return go;
-        }
-
-        private Text CreateText(string name, Transform parent, Vector2 aMin, Vector2 aMax, Vector2 pos, Vector2 size,
-            int fontSize, FontStyle style, Color color, TextAnchor align)
-        {
-            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(parent, false);
-            RectTransform rt = (RectTransform)go.transform;
-            rt.anchorMin = aMin; rt.anchorMax = aMax;
-            if (aMin == new Vector2(0f, 1f) && aMax == new Vector2(0f, 1f)) rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = pos; rt.sizeDelta = size;
-            Text t = go.GetComponent<Text>();
-            t.font = _font; t.fontSize = fontSize; t.fontStyle = style; t.color = color; t.alignment = align;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate;
-            return t;
-        }
-
-        private Button CreateButton(string name, Transform parent, Vector2 aMin, Vector2 aMax, Vector2 pos, Vector2 size,
-            Color bgColor, string label, int fontSize, Color textColor, out Text labelText, bool pivotTopLeft = false)
-        {
-            return CreateButton(name, parent, aMin, aMax, pos, size, bgColor, label, fontSize, textColor, out labelText, out _, pivotTopLeft);
-        }
-
-        private Button CreateButton(string name, Transform parent, Vector2 aMin, Vector2 aMax, Vector2 pos, Vector2 size,
-            Color bgColor, string label, int fontSize, Color textColor, out Text labelText, out Image bgImage, bool pivotTopLeft = false)
-        {
-            GameObject go = CreateRect(name, parent, aMin, aMax, pos, size, bgColor, OurWorldUiKit.PillSprite, pivotTopLeft);
-            bgImage = go.GetComponent<Image>();
-            Button btn = go.AddComponent<Button>();
-            btn.targetGraphic = bgImage;
-            labelText = CreateText("Label", go.transform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-12f, -6f),
-                fontSize, FontStyle.Bold, textColor, TextAnchor.MiddleCenter);
-            labelText.text = label;
-            return btn;
-        }
+        });
     }
 }

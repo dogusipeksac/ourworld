@@ -20,6 +20,9 @@ namespace OurWorld.Automotive
         private string _supplier = "local";
 
         protected override string Title => T("Oto Servis", "Auto Service") + " · " + VehicleGarage.ActiveSpec.Name;
+        protected override OurWorldIconId PanelIcon => OurWorldIconId.GarageWrench;
+        protected override OurWorldIconId[] TabIcons => Icons;
+        private static readonly OurWorldIconId[] Icons = { OurWorldIconId.CarSedan, OurWorldIconId.UiTarget, OurWorldIconId.GarageWrench, OurWorldIconId.GarageRim, OurWorldIconId.UiStory };
         protected override string[] TabNames => En ? new[] { "Status", "Diagnosis", "Repairs", "Parts", "History" } : new[] { "Durum", "Arıza tespiti", "Onarım", "Parça", "Geçmiş" };
         protected override float LiveRefresh => 1f;
         protected override string Info

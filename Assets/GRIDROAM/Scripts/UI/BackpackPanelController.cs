@@ -32,6 +32,7 @@ namespace OurWorld.UI
         private RectTransform _gridContent;
         private GameObject _emptyStateObj;
         private Text _emptyStateText;
+        private Text _emptyShopLabel;
         private readonly List<GameObject> _rowObjects = new List<GameObject>(24);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -216,14 +217,14 @@ namespace OurWorld.UI
 
             RectTransform safeHost = OurWorldUiKit.EnsureSafeAreaContainer(canvasGo.transform);
 
-            // Main Glassmorphic Backpack Card (940 x 680)
+            // Main Glassmorphic Backpack Card 
             GameObject card = new GameObject("BackpackCard", typeof(RectTransform), typeof(Image));
             card.transform.SetParent(safeHost, false);
             RectTransform crt = (RectTransform)card.transform;
             crt.anchorMin = new Vector2(0.5f, 0.5f);
             crt.anchorMax = new Vector2(0.5f, 0.5f);
             crt.pivot = new Vector2(0.5f, 0.5f);
-            crt.sizeDelta = new Vector2(940f, 680f);
+            crt.sizeDelta = new Vector2(1240f, 780f);
             ResponsiveTabletLayout.FitModalToSafeArea(crt);
             OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
             OurWorldUiKit.AddCardDropShadow(crt, spread: 28f, offsetY: -12f, alpha: 0.62f);
@@ -231,11 +232,13 @@ namespace OurWorld.UI
             OurWorldUiKit.AddHairlineBorder(crt, OurWorldUiKit.CardOutlineSprite, OurWorldUiKit.BorderSubtle);
 
             // Header Title + Subtitle + Close Button
-            _titleText = CreateText("Title", card.transform, font, "Sırt Çantam", 30, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
-            SetAnchoredRect(_titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(34f, -66f), new Vector2(-100f, -20f));
+            UiArt.IconAt(card.transform, OurWorldIconId.GenericBag, 92f, new Vector2(0f, 1f), new Vector2(26f, -14f));
+            _titleText = CreateText("Title", card.transform, font, "Çantam", 34, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
+            OurWorldUiKit.UseDisplayFont(_titleText);
+            SetAnchoredRect(_titleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(132f, -66f), new Vector2(-100f, -20f));
 
-            _subtitleText = CreateText("Subtitle", card.transform, font, "Acıktığında meyve, yiyecek veya içeceklerini buradan tüketebilirsin.", 17, FontStyle.Normal, OurWorldUiKit.AccentGold, TextAnchor.MiddleLeft);
-            SetAnchoredRect(_subtitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(34f, -96f), new Vector2(-100f, -64f));
+            _subtitleText = CreateText("Subtitle", card.transform, font, string.Empty, 19, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
+            SetAnchoredRect(_subtitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(132f, -98f), new Vector2(-100f, -66f));
 
             Button closeBtn = OurWorldUiKit.CreateCircularIconButton(
                 "Btn_CloseBackpack", card.transform, OurWorldUiKit.IconClose, 50f, 22f,
@@ -246,21 +249,16 @@ namespace OurWorld.UI
             closeRt.pivot = new Vector2(1f, 1f);
             closeRt.anchoredPosition = new Vector2(-26f, -26f);
 
-            // Live Needs Status Strip (Tokluk / Enerji / Can)
-            GameObject strip = new GameObject("NeedsStrip", typeof(RectTransform), typeof(Image));
-            strip.transform.SetParent(card.transform, false);
-            SetAnchoredRect((RectTransform)strip.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(30f, -162f), new Vector2(-30f, -106f));
-            OurWorldUiKit.ApplyRounded(strip.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.074f, 0.199f, 0.303f, 0.96f));
-            OurWorldUiKit.AddHairlineBorder(strip.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
-
-            BuildNeedGauge(strip.transform, font, "HungerGauge", 0.015f, 0.335f, new Color(0.98f, 0.66f, 0.18f), out _hungerFill, out _hungerValueText);
-            BuildNeedGauge(strip.transform, font, "EnergyGauge", 0.345f, 0.665f, OurWorldUiKit.AccentTeal, out _energyFill, out _energyValueText);
-            BuildNeedGauge(strip.transform, font, "HealthGauge", 0.675f, 0.985f, new Color(0.94f, 0.28f, 0.32f), out _healthFill, out _healthValueText);
+            // Hunger, energy and health: an icon, a bar and the number
+            RectTransform strip = UiArt.Box("NeedsStrip", card.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -190f), new Vector2(-28f, -116f));
+            BuildNeedGauge(strip, OurWorldIconId.UiFood, 0, new Color(0.98f, 0.66f, 0.18f), out _hungerFill, out _hungerValueText);
+            BuildNeedGauge(strip, OurWorldIconId.UiEnergy, 1, OurWorldUiKit.AccentTeal, out _energyFill, out _energyValueText);
+            BuildNeedGauge(strip, OurWorldIconId.UiHealth, 2, new Color(0.94f, 0.28f, 0.32f), out _healthFill, out _healthValueText);
 
             // ScrollView Area for Backpack Item Cards
             GameObject scrollGo = new GameObject("ItemsScroll", typeof(RectTransform), typeof(ScrollRect), typeof(Image));
             scrollGo.transform.SetParent(card.transform, false);
-            SetAnchoredRect((RectTransform)scrollGo.transform, Vector2.zero, Vector2.one, new Vector2(28f, 26f), new Vector2(-28f, -176f));
+            SetAnchoredRect((RectTransform)scrollGo.transform, Vector2.zero, Vector2.one, new Vector2(26f, 24f), new Vector2(-26f, -204f));
             scrollGo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.01f);
 
             GameObject viewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
@@ -273,7 +271,7 @@ namespace OurWorld.UI
             viewport.GetComponent<Image>().color = Color.white;
             viewport.GetComponent<Mask>().showMaskGraphic = false;
 
-            GameObject content = new GameObject("Content", typeof(RectTransform), typeof(GridLayoutGroup), typeof(ContentSizeFitter));
+            GameObject content = new GameObject("Content", typeof(RectTransform));
             content.transform.SetParent(viewport.transform, false);
             _gridContent = (RectTransform)content.transform;
             _gridContent.anchorMin = new Vector2(0f, 1f);
@@ -282,16 +280,7 @@ namespace OurWorld.UI
             _gridContent.anchoredPosition = Vector2.zero;
             _gridContent.sizeDelta = new Vector2(0f, 200f);
 
-            GridLayoutGroup grid = content.GetComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(432f, 108f);
-            grid.spacing = new Vector2(16f, 14f);
-            grid.padding = new RectOffset(2, 2, 4, 8);
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 2;
-
-            ContentSizeFitter fitter = content.GetComponent<ContentSizeFitter>();
-            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            UiArt.UseGrid(_gridContent, 4, 296f, 14f, 2f);
 
             ScrollRect sr = scrollGo.GetComponent<ScrollRect>();
             sr.viewport = vRt;
@@ -309,77 +298,49 @@ namespace OurWorld.UI
             ert.anchorMax = Vector2.one;
             ert.offsetMin = new Vector2(40f, 40f);
             ert.offsetMax = new Vector2(-40f, -40f);
-            _emptyStateText = CreateText("EmptyText", _emptyStateObj.transform, font, "", 20, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleCenter);
-            RectTransform etrt = _emptyStateText.rectTransform;
-            etrt.anchorMin = Vector2.zero;
-            etrt.anchorMax = Vector2.one;
-            etrt.offsetMin = Vector2.zero;
-            etrt.offsetMax = Vector2.zero;
+            UiArt.IconAt(ert, OurWorldIconId.GenericBag, 190f, new Vector2(0.5f, 0.5f), new Vector2(0f, 90f));
+            _emptyStateText = CreateText("EmptyText", _emptyStateObj.transform, font, "", 24, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter);
+            SetAnchoredRect(_emptyStateText.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, -78f), new Vector2(0f, -14f));
+            Button shop = OurWorldUiKit.CreatePillButton("Btn_ShowShop", ert, string.Empty, 21, OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _emptyShopLabel, () =>
+            {
+                Close();
+                if (OurWorld.Jobs.JobManager.Instance != null)
+                    PhonePanelController.Instance?.SetCustomWaypoint(OurWorld.Jobs.JobManager.Instance.GetJobBoardPosition(OurWorld.Jobs.JobType.PizzaDelivery), LocalizationService.IsEnglish ? "Market" : "Bakkal");
+            });
+            RectTransform shopRt = (RectTransform)shop.transform;
+            shopRt.anchorMin = shopRt.anchorMax = shopRt.pivot = new Vector2(0.5f, 0.5f);
+            shopRt.sizeDelta = new Vector2(330f, 58f); shopRt.anchoredPosition = new Vector2(0f, -116f);
             _emptyStateObj.SetActive(false);
 
             _rootObj.SetActive(false);
         }
 
-        private void BuildNeedGauge(
-            Transform parent,
-            Font font,
-            string name,
-            float xMin,
-            float xMax,
-            Color fillCol,
-            out Image fillImg,
-            out Text labelText)
+        private static void BuildNeedGauge(Transform parent, OurWorldIconId icon, int slot, Color fillCol, out Image fillImg, out Text valueText)
         {
-            GameObject host = new GameObject(name, typeof(RectTransform));
-            host.transform.SetParent(parent, false);
-            RectTransform rt = (RectTransform)host.transform;
-            rt.anchorMin = new Vector2(xMin, 0f);
-            rt.anchorMax = new Vector2(xMax, 1f);
-            rt.offsetMin = new Vector2(8f, 6f);
-            rt.offsetMax = new Vector2(-8f, -6f);
+            RectTransform host = UiArt.Box(icon + "Gauge", parent, new Vector2(slot / 3f, 0f), new Vector2((slot + 1) / 3f, 1f), new Vector2(slot == 0 ? 0f : 7f, 0f), new Vector2(slot == 2 ? 0f : -7f, 0f));
+            OurWorldUiKit.ApplyRounded(host.gameObject.AddComponent<Image>(), OurWorldUiKit.SubCardSprite, OurWorldUiKit.SurfaceBg).raycastTarget = false;
+            UiArt.IconAt(host, icon, 58f, new Vector2(0f, 0.5f), new Vector2(12f, 0f));
+            valueText = UiArt.Label("Value", host, "100", 26, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleRight, new Vector2(1f, 0f), Vector2.one, new Vector2(-82f, 0f), new Vector2(-18f, 0f));
+            fillImg = UiArt.AddProgress(host, 1f, fillCol, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(82f, -9f), new Vector2(-88f, 9f));
+        }
 
-            labelText = CreateText("Label", host.transform, font, "100%", 15, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.UpperLeft);
-            RectTransform lrt = labelText.rectTransform;
-            lrt.anchorMin = new Vector2(0f, 0.45f);
-            lrt.anchorMax = new Vector2(1f, 1f);
-            lrt.offsetMin = Vector2.zero;
-            lrt.offsetMax = Vector2.zero;
-
-            GameObject track = new GameObject("Track", typeof(RectTransform), typeof(Image));
-            track.transform.SetParent(host.transform, false);
-            RectTransform trt = (RectTransform)track.transform;
-            trt.anchorMin = new Vector2(0f, 0.08f);
-            trt.anchorMax = new Vector2(1f, 0.36f);
-            trt.offsetMin = Vector2.zero;
-            trt.offsetMax = Vector2.zero;
-            OurWorldUiKit.ApplyRounded(track.GetComponent<Image>(), OurWorldUiKit.PillSprite, new Color(1f, 1f, 1f, 0.14f));
-
-            GameObject fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-            fill.transform.SetParent(track.transform, false);
-            RectTransform frt = (RectTransform)fill.transform;
-            frt.anchorMin = Vector2.zero;
-            frt.anchorMax = Vector2.one;
-            frt.offsetMin = Vector2.zero;
-            frt.offsetMax = Vector2.zero;
-            fillImg = fill.GetComponent<Image>();
-            fillImg.sprite = OurWorldUiKit.PillSprite;
-            fillImg.type = Image.Type.Filled;
-            fillImg.fillMethod = Image.FillMethod.Horizontal;
-            fillImg.fillOrigin = (int)Image.OriginHorizontal.Left;
-            fillImg.color = fillCol;
-            fillImg.raycastTarget = false;
+        private static void SetGauge(Image fill, Text label, float value, Color color)
+        {
+            if (fill != null)
+            {
+                fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(value / 100f), 1f);
+                fill.enabled = value > 1f;
+                fill.color = value < 28f ? OurWorldUiKit.AccentCoral : color;
+            }
+            if (label != null) label.text = Mathf.RoundToInt(value).ToString();
         }
 
         private void RefreshAll()
         {
             bool en = LocalizationService.IsEnglish;
-            if (_titleText != null) _titleText.text = en ? "My Backpack" : "Sırt Çantam";
-            if (_subtitleText != null)
-            {
-                _subtitleText.text = en
-                    ? "Eat fruit bags, snacks, or drinks anytime you get hungry or low on energy."
-                    : "Acıktığında ya da enerjin düştüğünde meyve çantası, atıştırmalık ve içeceklerini buradan tüket.";
-            }
+            if (_titleText != null) _titleText.text = en ? "My Backpack" : "Çantam";
+            if (_subtitleText != null) _subtitleText.text = en ? "Tap to eat or drink" : "Yemek ya da içmek için dokun";
+            if (_emptyShopLabel != null) _emptyShopLabel.text = en ? "Show the Market" : "Bakkalı Göster";
 
             RefreshNeedsBars();
             RebuildItemRows(en);
@@ -387,33 +348,10 @@ namespace OurWorld.UI
 
         private void RefreshNeedsBars()
         {
-            bool en = LocalizationService.IsEnglish;
             PlayerNeedsController needs = PlayerNeedsController.Instance;
-            float hunger = needs != null ? needs.Hunger : 85f;
-            float energy = needs != null ? needs.Energy : 80f;
-            float health = needs != null ? needs.Health : 100f;
-
-            if (_hungerFill != null)
-            {
-                _hungerFill.fillAmount = Mathf.Clamp01(hunger / 100f);
-                _hungerFill.color = hunger < 28f ? OurWorldUiKit.AccentCoral : new Color(0.98f, 0.68f, 0.18f);
-            }
-            if (_hungerValueText != null)
-            {
-                _hungerValueText.text = en ? $"Food  {Mathf.RoundToInt(hunger)}%" : $"Tokluk  %{Mathf.RoundToInt(hunger)}";
-            }
-
-            if (_energyFill != null) _energyFill.fillAmount = Mathf.Clamp01(energy / 100f);
-            if (_energyValueText != null)
-            {
-                _energyValueText.text = en ? $"Energy  {Mathf.RoundToInt(energy)}%" : $"Enerji  %{Mathf.RoundToInt(energy)}";
-            }
-
-            if (_healthFill != null) _healthFill.fillAmount = Mathf.Clamp01(health / 100f);
-            if (_healthValueText != null)
-            {
-                _healthValueText.text = en ? $"Health  {Mathf.RoundToInt(health)}%" : $"Can  %{Mathf.RoundToInt(health)}";
-            }
+            SetGauge(_hungerFill, _hungerValueText, needs != null ? needs.Hunger : 85f, new Color(0.98f, 0.68f, 0.18f));
+            SetGauge(_energyFill, _energyValueText, needs != null ? needs.Energy : 80f, OurWorldUiKit.AccentTeal);
+            SetGauge(_healthFill, _healthValueText, needs != null ? needs.Health : 100f, new Color(0.94f, 0.28f, 0.32f));
         }
 
         private void RebuildItemRows(bool en)
@@ -433,9 +371,7 @@ namespace OurWorld.UI
                 _emptyStateObj.SetActive(empty);
                 if (empty && _emptyStateText != null)
                 {
-                    _emptyStateText.text = en
-                        ? "Your backpack is empty!\n\nVisit Selman Bakkal or Kuzey Market to buy a Fruit Bag, simit, toast, or cold drinks to carry with you."
-                        : "Çantan şu an boş!\n\nSelman Bakkal'dan veya Kuzey Market'ten Meyve Çantası, simit, tost ve soğuk içecek alıp çantanda taşıyabilirsin.";
+                    _emptyStateText.text = en ? "Your backpack is empty" : "Çantan boş";
                 }
             }
             if (empty) return;
@@ -449,53 +385,37 @@ namespace OurWorld.UI
             }
         }
 
+        /// <summary>Picture of the item, how many there are, and what it restores as icons with numbers.</summary>
         private GameObject BuildItemCard(BackpackDisplayItem item, Font font, bool en)
         {
-            GameObject card = new GameObject("BagItem_" + item.ItemId, typeof(RectTransform), typeof(Image));
-            card.transform.SetParent(_gridContent, false);
-            OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, OurWorldUiKit.SurfaceBg);
-            OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
-
-            Color accent = GetCategoryColor(item);
-
-            // Illustrated item icon badge on the left of the card
-            Sprite itemSprite = OurWorldItemIcons.GetForText($"{item.ItemId} {item.NameTr} {item.NameEn}");
-            OurWorldItemIcons.AttachLeftIconBadge(card.transform, itemSprite, 70f, 14f,
-                new Color(accent.r, accent.g, accent.b, 0.55f));
-
-            // Item name + quantity
-            string title = en ? item.NameEn : item.NameTr;
-            string farmSuffix = item.IsFromFarm ? (en ? " · Farm" : " · Çiftlik") : string.Empty;
-            Text nameTxt = CreateText("Name", card.transform, font, $"{title}  ×{item.Count}", 18, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft);
-            SetAnchoredRect(nameTxt.rectTransform, new Vector2(0f, 0.50f), new Vector2(1f, 1f), new Vector2(96f, 0f), new Vector2(-120f, -6f));
-
-            // Exact stat benefits
-            string statStr = en
-                ? $"+{Mathf.RoundToInt(item.HungerRestore)} Food · +{Mathf.RoundToInt(item.EnergyRestore)} Energy · +{Mathf.RoundToInt(item.HealthRestore)} HP{farmSuffix}"
-                : $"+{Mathf.RoundToInt(item.HungerRestore)} Tokluk · +{Mathf.RoundToInt(item.EnergyRestore)} Enerji · +{Mathf.RoundToInt(item.HealthRestore)} Can{farmSuffix}";
-            Text statTxt = CreateText("Stats", card.transform, font, statStr, 13, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
-            SetAnchoredRect(statTxt.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.50f), new Vector2(96f, 8f), new Vector2(-120f, 2f));
-
             bool isDrink = item.ConsumeKind == ConsumeAnimKind.DrinkWater || item.ConsumeKind == ConsumeAnimKind.DrinkHotCup;
-            string btnLabel = isDrink ? (en ? "Drink" : "İç") : (en ? "Eat" : "Ye");
             string capturedId = item.ItemId;
-
-            Button useBtn = OurWorldUiKit.CreatePillButton(
-                "Btn_UseItem", card.transform, btnLabel, 18,
-                accent, OurWorldUiKit.InkDark, new Color(1f, 1f, 1f, 0.22f),
-                out _,
-                () =>
+            GameObject card = UiArt.AddTile(_gridContent, new UiArt.Tile
+            {
+                Name = "BagItem_" + item.ItemId,
+                Icon = OurWorldItemIcons.ResolveIconIdForText($"{item.ItemId} {item.NameTr} {item.NameEn}"),
+                Accent = GetCategoryColor(item), Title = en ? item.NameEn : item.NameTr, TitleSize = 21, PictureHeight = 128f,
+                Value = new UiArt.Chip("×" + item.Count),
+                Status = item.IsFromFarm ? new UiArt.Chip(en ? "Farm" : "Çiftlik") : (UiArt.Chip?)null,
+                Line = " ", Button = isDrink ? (en ? "Drink" : "İç") : (en ? "Eat" : "Ye"), ButtonColor = OurWorldUiKit.AccentGold,
+                OnButton = () =>
                 {
                     Close();
                     PlayerBackpackInventory.EnsureInstance().TryConsumeItem(capturedId, PlayerModeController.Instance);
-                });
-            RectTransform brt = (RectTransform)useBtn.transform;
-            brt.anchorMin = new Vector2(1f, 0.5f);
-            brt.anchorMax = new Vector2(1f, 0.5f);
-            brt.pivot = new Vector2(1f, 0.5f);
-            brt.anchoredPosition = new Vector2(-14f, 0f);
-            brt.sizeDelta = new Vector2(96f, 44f);
-
+                }
+            });
+            float x = 14f;
+            void Gain(OurWorldIconId icon, float v)
+            {
+                if (v < 0.5f) return;
+                RectTransform r = UiArt.Box("Gain", card.transform, Vector2.zero, Vector2.zero, new Vector2(x, 68f), new Vector2(x + 78f, 102f));
+                UiArt.IconAt(r, icon, 32f, new Vector2(0f, 0.5f), Vector2.zero);
+                UiArt.Label("Text", r, "+" + Mathf.RoundToInt(v), 18, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(36f, 0f), Vector2.zero);
+                x += 82f;
+            }
+            Gain(OurWorldIconId.UiFood, item.HungerRestore);
+            Gain(OurWorldIconId.UiEnergy, item.EnergyRestore);
+            Gain(OurWorldIconId.UiHealth, item.HealthRestore);
             return card;
         }
 
