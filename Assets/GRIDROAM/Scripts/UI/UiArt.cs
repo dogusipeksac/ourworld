@@ -231,6 +231,7 @@ namespace OurWorld.UI
             var r = (RectTransform)b.transform;
             r.anchorMin = min; r.anchorMax = max; r.offsetMin = offMin; r.offsetMax = offMax;
             b.interactable = on;
+            ((Image)b.targetGraphic).raycastPadding = new Vector4(0f, -10f, 0f, -10f);
             return b;
         }
 

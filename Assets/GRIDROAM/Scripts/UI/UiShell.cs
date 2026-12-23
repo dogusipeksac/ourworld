@@ -129,7 +129,9 @@ namespace OurWorld.UI
         private void LateUpdate()
         {
             if (Card == null || !Content.gameObject.activeInHierarchy) return;
-            float h = Mathf.Clamp(Content.rect.height + Chrome, Min, Max);
+            float max = Max;
+            if (ResponsiveTabletLayout.IsTabletLayoutActive) max = Mathf.Max(Max, (ResponsiveTabletLayout.EffectiveSafeHeight - 40f) / Mathf.Max(.5f, Card.localScale.y));
+            float h = Mathf.Clamp(Content.rect.height + Chrome, Min, max);
             if (Content.childCount > 0 && Mathf.Abs(Card.sizeDelta.y - h) > 1f) Card.sizeDelta = new Vector2(Card.sizeDelta.x, h);
         }
     }

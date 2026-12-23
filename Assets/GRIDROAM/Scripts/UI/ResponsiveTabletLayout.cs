@@ -16,6 +16,11 @@ namespace OurWorld.UI
     {
         private const float BaseRefWidth = 1920f;
         private const float BaseRefHeight = 1080f;
+        // Tablet sizing: millimetres of glass per canvas unit, and the smallest canvas the HUD rows still fit into.
+        private const float TabletMmPerUnit = 0.1375f, TabletThumbMmPerUnit = 0.118f, TabletDefaultWidthMm = 220f;
+        private const float TabletMinWidth = 1480f, TabletMinHeight = 820f;
+        private const float TabletMaxModalScale = 1.35f, TouchMinMm = 7f;
+        private static float _mmPerUnit = TabletMmPerUnit;
 
         private CanvasScaler _hudScaler;
         private GameHUDController _hudController;
@@ -79,6 +84,13 @@ namespace OurWorld.UI
         public static float EffectiveCanvasHeight { get; private set; } = BaseRefHeight;
         public static float EffectiveSafeWidth { get; private set; } = BaseRefWidth;
         public static float EffectiveSafeHeight { get; private set; } = BaseRefHeight;
+        /// <summary>Extra factor for joystick, action buttons, steering and pedals.</summary>
+        public static float ThumbScale { get; private set; } = 1f;
+        /// <summary>Raised after every layout pass; HUDs with their own tablet sizes listen to it.</summary>
+        public static event System.Action LayoutChanged;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() { LayoutChanged = null; _missionCovered = false; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoAttach()
@@ -183,12 +195,62 @@ namespace OurWorld.UI
             if (panel == null) return 1f;
             ComputeCurrentProfile();
             Vector2 panelSize = panel.sizeDelta;
+            // Card windows change their height with their content; measure the design height so the zoom does not depend on it.
+            if (panel.GetComponentInParent<UiShellFit>(true) is UiShellFit shell && shell.Card == panel) panelSize.y = IsTabletLayoutActive ? shell.Max : Mathf.Min(panelSize.y, shell.Max);
             if (panelSize.x <= 120f || panelSize.y <= 120f) return 1f;
             float availW = Mathf.Max(480f, EffectiveSafeWidth - padX);
             float availH = Mathf.Max(360f, EffectiveSafeHeight - padY);
             float fitX = availW / panelSize.x;
             float fitY = availH / panelSize.y;
-            return Mathf.Clamp(Mathf.Min(fitX, fitY), 0.56f, panel.name == "PhonePanel" ? 1.27f : 1f);
+            return Mathf.Clamp(Mathf.Min(fitX, fitY), 0.56f, MaxModalScale(panel));
+        }
+
+        /// <summary>Phones never enlarge a card; tablets let the big centered windows grow into the free screen.</summary>
+        private static float MaxModalScale(RectTransform panel)
+        {
+            if (panel.name == "PhonePanel") return 1.27f;
+            bool window = panel.sizeDelta.x >= 900f && panel.anchorMin == panel.anchorMax && Mathf.Abs(panel.anchorMin.y - 0.5f) < 0.01f;
+            return IsTabletLayoutActive && window ? TabletMaxModalScale : 1f;
+        }
+
+        private static bool _missionCovered;
+
+        /// <summary>The wide match scoreboard lies over the mission card, so the card steps aside during a match.</summary>
+        public static void SetMissionCardCovered(bool covered)
+        {
+            _missionCovered = covered;
+            ResponsiveTabletLayout layout = FindAnyObjectByType<ResponsiveTabletLayout>();
+            if (layout != null) layout.ApplyMissionCardVisibility();
+        }
+
+        private void ApplyMissionCardVisibility()
+        {
+            if (_missionBox == null) return;
+            bool hide = _missionCovered;
+            CanvasGroup group = _missionBox.GetComponent<CanvasGroup>();
+            if (group == null) { if (!hide) return; group = _missionBox.gameObject.AddComponent<CanvasGroup>(); }
+            group.alpha = hide ? 0f : 1f;
+            group.blocksRaycasts = group.interactable = !hide;
+        }
+
+        /// <summary>
+        /// Tablets only: buttons that are still shorter than 7 mm of glass react to touches just above and below them.
+        /// Nothing changes on screen.
+        /// </summary>
+        public static void GrowTouchAreas(Transform root)
+        {
+            if (root == null || !IsTabletLayoutActive) return;
+            foreach (Button button in root.GetComponentsInChildren<Button>(true))
+            {
+                Graphic graphic = button.targetGraphic;
+                if (graphic == null || graphic.transform != button.transform) continue;
+                Vector2 size = graphic.rectTransform.rect.size;
+                if (size.x < 20f || size.y < 20f) continue;
+                float need = TouchMinMm / _mmPerUnit / Mathf.Max(0.5f, root.localScale.y);
+                float x = Mathf.Clamp((need - size.x) * 0.5f, 0f, 12f), y = Mathf.Clamp((need - size.y) * 0.5f, 0f, 12f);
+                Vector4 old = graphic.raycastPadding;
+                graphic.raycastPadding = new Vector4(Mathf.Min(old.x, -x), Mathf.Min(old.y, -y), Mathf.Min(old.z, -x), Mathf.Min(old.w, -y));
+            }
         }
 
         /// <summary>Applies safe-area modal fit scaling immediately to a centered modal card.</summary>
@@ -290,7 +352,9 @@ namespace OurWorld.UI
 
             bool isPhysicalTablet = trustPhysicalDpi && diagInches >= 7.2f;
             bool isTabletAspect = aspect <= 1.66f;
-            bool tabletMode = isPhysicalTablet || isTabletAspect;
+            // 7" 1024x600 tablets measure just under 7": wide phones of that size are 18:9 or longer.
+            bool isSmallWideTablet = trustPhysicalDpi && diagInches >= 6.9f && aspect <= 1.76f;
+            bool tabletMode = isPhysicalTablet || isTabletAspect || isSmallWideTablet;
             IsTabletLayoutActive = tabletMode;
 
             float targetRefW;
@@ -299,18 +363,16 @@ namespace OurWorld.UI
 
             if (tabletMode)
             {
-                float tabletBoost = 1.04f;
-                if (trustPhysicalDpi && diagInches >= 8.0f)
-                {
-                    tabletBoost = Mathf.Lerp(1.08f, 1.24f, Mathf.InverseLerp(8.0f, 13.0f, diagInches));
-                }
-                else if (isTabletAspect)
-                {
-                    tabletBoost = Mathf.Lerp(1.10f, 1.04f, Mathf.InverseLerp(1.25f, 1.66f, aspect));
-                }
-                targetRefW = BaseRefWidth * tabletBoost;
-                targetRefH = BaseRefHeight * tabletBoost;
-                match = isTabletAspect ? 0.0f : 0.25f;
+                // A tablet is held further away than a phone but fingers stay the same size, so the canvas width follows the
+                // real width of the glass (bigger glass = more units, never smaller buttons). The floor is what the HUD rows need.
+                float glassMm = diagInches > 0f ? w / dpi * 25.4f : TabletDefaultWidthMm;
+                targetRefW = Mathf.Clamp(glassMm / TabletMmPerUnit, TabletMinWidth, BaseRefWidth);
+                targetRefW = Mathf.Max(targetRefW, TabletMinHeight * aspect);
+                targetRefH = targetRefW / aspect;
+                match = 0f;
+                _mmPerUnit = glassMm / targetRefW;
+                // Thumb controls were already large enough on 10"+ glass: keep their physical size while the rest grows.
+                ThumbScale = Mathf.Clamp(TabletThumbMmPerUnit * targetRefW / glassMm, 0.84f, 1f);
             }
             else
             {
@@ -319,6 +381,7 @@ namespace OurWorld.UI
                 targetRefW = BaseRefWidth * phoneRefScale;
                 targetRefH = BaseRefHeight * phoneRefScale;
                 match = 0.88f;
+                ThumbScale = 1f;
             }
 
             CurrentRefWidth = targetRefW;
@@ -369,6 +432,10 @@ namespace OurWorld.UI
             ApplyMobileTouchControlErgonomics(tabletMode);
             ApplyTopQuadrantResponsiveWidths(tabletMode);
             FitAllRuntimeModalCards(scalers);
+            ApplyMissionCardVisibility();
+            GrowTouchAreas(_phonePanel);
+            GrowTouchAreas(_nextGoalCard);
+            LayoutChanged?.Invoke();
         }
 
         private void ApplyTopQuadrantResponsiveWidths(bool tabletMode)
@@ -531,11 +598,12 @@ namespace OurWorld.UI
 
         private void ApplyMobileTouchControlErgonomics(bool tabletMode)
         {
+            float k = ThumbScale; // 1 on phones and small tablets
             // 1. Movement Virtual Joystick — generous ergonomic thumb size for iOS & Android
-            float joySize = tabletMode ? 256f : 276f;
-            float knobSize = tabletMode ? 106f : 114f;
-            float joyRange = tabletMode ? 88f : 94f;
-            Vector2 joyRestPos = tabletMode ? new Vector2(180f, 172f) : new Vector2(188f, 178f);
+            float joySize = tabletMode ? 256f * k : 276f;
+            float knobSize = tabletMode ? 106f * k : 114f;
+            float joyRange = tabletMode ? 88f * k : 94f;
+            Vector2 joyRestPos = tabletMode ? new Vector2(180f, 172f) * k : new Vector2(188f, 178f);
             if (_joyBg != null)
             {
                 _joyBg.sizeDelta = new Vector2(joySize, joySize);
@@ -548,18 +616,18 @@ namespace OurWorld.UI
             // 2. On-Foot Right-Thumb Action Arc (Sprint / Attack / Jump) — large, easy-to-hit circles on iPhone & Android
             if (_sprintBtn != null)
             {
-                _sprintBtn.anchoredPosition = tabletMode ? new Vector2(-32f, 34f) : new Vector2(-28f, 32f);
-                _sprintBtn.sizeDelta = tabletMode ? new Vector2(152f, 152f) : new Vector2(164f, 164f);
+                _sprintBtn.anchoredPosition = tabletMode ? new Vector2(-32f, 34f) * k : new Vector2(-28f, 32f);
+                _sprintBtn.sizeDelta = tabletMode ? new Vector2(152f, 152f) * k : new Vector2(164f, 164f);
             }
             if (_jumpBtn != null)
             {
-                _jumpBtn.anchoredPosition = tabletMode ? new Vector2(-36f, 204f) : new Vector2(-32f, 214f);
-                _jumpBtn.sizeDelta = tabletMode ? new Vector2(142f, 142f) : new Vector2(154f, 154f);
+                _jumpBtn.anchoredPosition = tabletMode ? new Vector2(-36f, 204f) * k : new Vector2(-32f, 214f);
+                _jumpBtn.sizeDelta = tabletMode ? new Vector2(142f, 142f) * k : new Vector2(154f, 154f);
             }
             if (_attackBtn != null)
             {
-                _attackBtn.anchoredPosition = tabletMode ? new Vector2(-202f, 40f) : new Vector2(-210f, 36f);
-                _attackBtn.sizeDelta = tabletMode ? new Vector2(146f, 146f) : new Vector2(158f, 158f);
+                _attackBtn.anchoredPosition = tabletMode ? new Vector2(-202f, 40f) * k : new Vector2(-210f, 36f);
+                _attackBtn.sizeDelta = tabletMode ? new Vector2(146f, 146f) * k : new Vector2(158f, 158f);
             }
 
             // 3. On-Foot Center-Bottom Tactical Bar (Eğil, Takla, Kam) — taller mobile-friendly touch targets
@@ -576,33 +644,33 @@ namespace OurWorld.UI
             // 4. Driving Controls — large racing-game thumb steering & pedals
             if (_steerLeftBtn != null)
             {
-                _steerLeftBtn.anchoredPosition = tabletMode ? new Vector2(32f, 38f) : new Vector2(28f, 34f);
-                _steerLeftBtn.sizeDelta = tabletMode ? new Vector2(200f, 182f) : new Vector2(214f, 194f);
+                _steerLeftBtn.anchoredPosition = tabletMode ? new Vector2(32f, 38f) * k : new Vector2(28f, 34f);
+                _steerLeftBtn.sizeDelta = tabletMode ? new Vector2(200f, 182f) * k : new Vector2(214f, 194f);
             }
             if (_steerRightBtn != null)
             {
-                _steerRightBtn.anchoredPosition = tabletMode ? new Vector2(250f, 38f) : new Vector2(258f, 34f);
-                _steerRightBtn.sizeDelta = tabletMode ? new Vector2(200f, 182f) : new Vector2(214f, 194f);
+                _steerRightBtn.anchoredPosition = tabletMode ? new Vector2(250f, 38f) * k : new Vector2(258f, 34f);
+                _steerRightBtn.sizeDelta = tabletMode ? new Vector2(200f, 182f) * k : new Vector2(214f, 194f);
             }
             if (_gasBtn != null)
             {
-                _gasBtn.anchoredPosition = tabletMode ? new Vector2(-32f, 38f) : new Vector2(-28f, 34f);
-                _gasBtn.sizeDelta = tabletMode ? new Vector2(186f, 224f) : new Vector2(198f, 238f);
+                _gasBtn.anchoredPosition = tabletMode ? new Vector2(-32f, 38f) * k : new Vector2(-28f, 34f);
+                _gasBtn.sizeDelta = tabletMode ? new Vector2(186f, 224f) * k : new Vector2(198f, 238f);
             }
             if (_brakeBtn != null)
             {
-                _brakeBtn.anchoredPosition = tabletMode ? new Vector2(-236f, 38f) : new Vector2(-244f, 34f);
-                _brakeBtn.sizeDelta = tabletMode ? new Vector2(182f, 182f) : new Vector2(194f, 194f);
+                _brakeBtn.anchoredPosition = tabletMode ? new Vector2(-236f, 38f) * k : new Vector2(-244f, 34f);
+                _brakeBtn.sizeDelta = tabletMode ? new Vector2(182f, 182f) * k : new Vector2(194f, 194f);
             }
             if (_handbrakeBtn != null)
             {
-                _handbrakeBtn.anchoredPosition = tabletMode ? new Vector2(-236f, 236f) : new Vector2(-244f, 244f);
-                _handbrakeBtn.sizeDelta = tabletMode ? new Vector2(182f, 96f) : new Vector2(194f, 102f);
+                _handbrakeBtn.anchoredPosition = tabletMode ? new Vector2(-236f, 236f) * k : new Vector2(-244f, 244f);
+                _handbrakeBtn.sizeDelta = tabletMode ? new Vector2(182f, 96f) * k : new Vector2(194f, 102f);
             }
             if (_exitCarBtn != null)
             {
-                _exitCarBtn.anchoredPosition = tabletMode ? new Vector2(-32f, 280f) : new Vector2(-28f, 290f);
-                _exitCarBtn.sizeDelta = tabletMode ? new Vector2(186f, 96f) : new Vector2(198f, 102f);
+                _exitCarBtn.anchoredPosition = tabletMode ? new Vector2(-32f, 280f) * k : new Vector2(-28f, 290f);
+                _exitCarBtn.sizeDelta = tabletMode ? new Vector2(186f, 96f) * k : new Vector2(198f, 102f);
             }
 
             // Place Driving Utility Bar (Korna, Radyo, Far, Kam) cleanly above Left Steering buttons!
@@ -611,8 +679,8 @@ namespace OurWorld.UI
                 _drivingUtilBar.anchorMin = new Vector2(0f, 0f);
                 _drivingUtilBar.anchorMax = new Vector2(0f, 0f);
                 _drivingUtilBar.pivot = new Vector2(0f, 0f);
-                _drivingUtilBar.anchoredPosition = tabletMode ? new Vector2(32f, 234f) : new Vector2(28f, 242f);
-                _drivingUtilBar.sizeDelta = tabletMode ? new Vector2(396f, 62f) : new Vector2(416f, 68f);
+                _drivingUtilBar.anchoredPosition = tabletMode ? new Vector2(32f, 234f) * k : new Vector2(28f, 242f);
+                _drivingUtilBar.sizeDelta = tabletMode ? new Vector2(396f, 62f) * k : new Vector2(416f, 68f);
                 ExpandChildButtonHitAreas(_drivingUtilBar, 8f);
             }
 

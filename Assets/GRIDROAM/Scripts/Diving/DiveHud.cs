@@ -112,6 +112,18 @@ namespace OurWorld.Diving
             Pill("DiveMarket", _diveBar.transform, mid, new Vector2(95, 0), new Vector2(180, 60), "", out _marketText, () => FishMarketPanelController.EnsureInstance().Open(0));
             _climb = Pill("DiveClimbAboard", rr, low, new Vector2(0, 256), new Vector2(260, 60), "", out _climbText, () => FishingSkiff.Instance.ClimbAboard(), OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark);
             _root.SetActive(false);
+            ApplyTabletSizes();
+            ResponsiveTabletLayout.LayoutChanged += ApplyTabletSizes;
+        }
+
+        private void OnDestroy() => ResponsiveTabletLayout.LayoutChanged -= ApplyTabletSizes;
+
+        /// <summary>On tablets the dive computer sits below the mission card and the torch button is finger sized.</summary>
+        private void ApplyTabletSizes()
+        {
+            bool tab = ResponsiveTabletLayout.IsTabletLayoutActive;
+            ((RectTransform)_computer.transform).anchoredPosition = new Vector2(0f, tab ? -134f : -84f);
+            ((RectTransform)_torch.transform).sizeDelta = tab ? new Vector2(150f, 62f) : new Vector2(130f, 48f);
         }
 
         private void LateUpdate()

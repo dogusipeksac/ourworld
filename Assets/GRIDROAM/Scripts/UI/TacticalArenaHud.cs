@@ -163,6 +163,7 @@ namespace OurWorld.UI
         private Text _blueScoreTxt;
         private Text _redScoreTxt;
         private Text _timerTxt;
+        private RectTransform _utilityRow;
         private Text _roundSubTxt;
         private Image _timerBg;
         private readonly Text[] _bluePips = new Text[4];
@@ -273,7 +274,7 @@ namespace OurWorld.UI
         private static string L(string tr, string en) => LocalizationService.IsEnglish ? en : tr;
 
         private void Awake() => Instance = this;
-        private void OnDestroy() { if (Instance == this) Instance = null; }
+        private void OnDestroy() { ResponsiveTabletLayout.LayoutChanged -= ApplyTabletSizes; if (Instance == this) Instance = null; }
 
         public void Attach(TacticalArenaMatch match)
         {
@@ -930,6 +931,32 @@ namespace OurWorld.UI
             BuildScoreboardModal(_root.transform);
             BuildEndModal(_root.transform);
             FitModals();
+            ApplyTabletSizes();
+            ResponsiveTabletLayout.LayoutChanged += ApplyTabletSizes;
+        }
+
+        /// <summary>
+        /// Tablets show bigger buttons on a canvas that is less wide, so the top-right row becomes two rows
+        /// instead of sliding under the scoreboard.
+        /// </summary>
+        private void ApplyTabletSizes()
+        {
+            if (_utilityRow == null) return;
+            bool tab = ResponsiveTabletLayout.IsTabletLayoutActive;
+            _utilityRow.GetComponent<HorizontalLayoutGroup>().enabled = !tab;
+            _utilityRow.sizeDelta = tab ? new Vector2(348f, 130f) : new Vector2(510f, 50f);
+            _feed.rectTransform.anchoredPosition = new Vector2(-18f, tab ? -152f : -72f);
+            if (!tab) { LayoutRebuilder.MarkLayoutForRebuild(_utilityRow); return; }
+            const float w = 112f, h = 62f, gap = 6f;
+            for (int i = 0; i < _utilityRow.childCount; i++)
+            {
+                // Right to left and top to bottom, with Exit (the last child) in the corner.
+                int slot = _utilityRow.childCount - 1 - i;
+                var r = (RectTransform)_utilityRow.GetChild(i);
+                r.anchorMin = r.anchorMax = r.pivot = Vector2.one;
+                r.anchoredPosition = new Vector2(-(slot % 3) * (w + gap), -(slot / 3) * (h + gap));
+                r.sizeDelta = new Vector2(w, h);
+            }
         }
 
         private void BuildTopScorebar(Transform parent)
@@ -966,6 +993,7 @@ namespace OurWorld.UI
             OurWorldUiKit.AddHairlineBorder(tBox.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.BorderSubtle);
 
             _timerTxt = CreateHudText("Timer", tBox.transform, new Vector2(0f, 10f), new Vector2(158f, 30f), 24, OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter, displayFont: true);
+            _timerTxt.verticalOverflow = VerticalWrapMode.Overflow; // a rounded-up line height must not hide the clock on low-resolution screens
             _roundSubTxt = CreateHudText("RoundSub", tBox.transform, new Vector2(0f, -15f), new Vector2(158f, 20f), 13, OurWorldUiKit.TextSecondary, TextAnchor.MiddleCenter);
 
             // Red side
@@ -1072,6 +1100,7 @@ namespace OurWorld.UI
             brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(1f, 1f);
             brt.anchoredPosition = new Vector2(-16f, -12f);
             brt.sizeDelta = new Vector2(510f, 50f);
+            _utilityRow = brt;
 
             HorizontalLayoutGroup hlg = bar.AddComponent<HorizontalLayoutGroup>();
             hlg.spacing = 6f;

@@ -1481,6 +1481,8 @@ namespace OurWorld.UI
             }
             if (opening)
             {
+                // The panel is wide enough on tablets to reach the bag and menu buttons, so it has to lie on top of them.
+                if (ResponsiveTabletLayout.IsTabletLayoutActive) rt.SetAsLastSibling();
                 panelRoot.SetActive(true);
             }
 

@@ -1841,6 +1841,7 @@ namespace OurWorld.UI
             if (_tennisScoreText != null)
             {
                 _tennisScoreText.transform.parent.gameObject.SetActive(visible);
+                ResponsiveTabletLayout.SetMissionCardCovered(visible);
                 _tennisHudRevision = -1;
             }
             if (_sportMeterRoot != null && !visible)
@@ -1927,8 +1928,9 @@ namespace OurWorld.UI
             if (interactButtonLabel.text != clean) interactButtonLabel.text = clean;
             float textW = interactButtonLabel.preferredWidth;
             if (textW < 24f) textW = clean.Length * 10.5f;
-            float desiredW = Mathf.Clamp(textW + 68f, 162f, 316f);
-            float pillH = ResponsiveTabletLayout.IsTabletLayoutActive ? 52f : 54f;
+            bool tablet = ResponsiveTabletLayout.IsTabletLayoutActive;
+            float desiredW = Mathf.Clamp(textW + (tablet ? 90f : 68f), 162f, tablet ? 336f : 316f);
+            float pillH = tablet ? 64f : 54f;
             _interactRect.sizeDelta = new Vector2(desiredW, pillH);
         }
 

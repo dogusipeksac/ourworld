@@ -691,6 +691,7 @@ namespace OurWorld.UI
             }
             _lastSafeRectSize = safe;
 
+            bool tablet = ResponsiveTabletLayout.IsTabletLayoutActive;
             bool compactH = safe.y < 915f;
             bool veryCompactH = safe.y < 820f;
             float leftW = Mathf.Clamp(safe.x * 0.315f, 445f, 566f);
@@ -718,7 +719,7 @@ namespace OurWorld.UI
             if (_navSportsLayout != null) _navSportsLayout.preferredHeight = navH;
             if (_navSimulationsLayout != null) _navSimulationsLayout.preferredHeight = navH;
             if (_navSettingsLayout != null) _navSettingsLayout.preferredHeight = navH;
-            if (_utilityRowLayout != null) _utilityRowLayout.preferredHeight = veryCompactH ? 50f : 62f;
+            if (_utilityRowLayout != null) _utilityRowLayout.preferredHeight = veryCompactH ? 50f : (tablet ? 70f : 62f);
 
             // Lower-right camera controls
             if (_topVistaCardRect != null)
@@ -731,9 +732,16 @@ namespace OurWorld.UI
             if (_drawerHostRect != null)
             {
                 float availDrawerW = safe.x - leftW - 72f;
-                float drawerW = Mathf.Clamp(availDrawerW, 470f, 744f);
-                float drawerH = Mathf.Clamp(safe.y - 52f, 520f, 810f);
+                float drawerW = Mathf.Clamp(availDrawerW, 470f, tablet ? 940f : 744f);
+                float drawerH = Mathf.Clamp(safe.y - 52f, 520f, tablet ? 1080f : 810f);
                 _drawerHostRect.sizeDelta = new Vector2(drawerW, drawerH);
+                foreach (HorizontalLayoutGroup seg in _drawerHostRect.GetComponentsInChildren<HorizontalLayoutGroup>(true))
+                {
+                    if (seg.name != "Segments") continue;
+                    var segRect = (RectTransform)seg.transform; var rowRect = (RectTransform)segRect.parent;
+                    segRect.sizeDelta = new Vector2(segRect.sizeDelta.x, tablet ? 64f : 44f);
+                    if (rowRect.name.StartsWith("Row_") && rowRect.sizeDelta.y < 80f) rowRect.sizeDelta = new Vector2(rowRect.sizeDelta.x, tablet ? 78f : 64f);
+                }
 
                 if (_districtsGridLayout != null)
                 {
@@ -754,6 +762,7 @@ namespace OurWorld.UI
                     _sportsGridLayout.cellSize = new Vector2(Mathf.Max(200f, sColW), sRowH);
                 }
             }
+            ResponsiveTabletLayout.GrowTouchAreas(_safeAreaRect);
         }
     }
 }

@@ -347,6 +347,7 @@ namespace OurWorld.UI
             Image bg = go.GetComponent<Image>();
             bg.sprite = CircleSprite;
             bg.color = bgColor;
+            bg.raycastPadding = new Vector4(-10f, -10f, -10f, -10f);
 
             AddHairlineBorder(go.transform, CircleOutlineSprite, borderColor);
             AddIcon("Icon", go.transform, icon, safeIconSize, iconColor);
@@ -381,6 +382,7 @@ namespace OurWorld.UI
 
             Button btn = go.AddComponent<Button>();
             btn.targetGraphic = bg;
+            bg.raycastPadding = new Vector4(0f, -9f, 0f, -9f); // the finger may land a little above or below the pill
             UiButtonFeedback fb = go.AddComponent<UiButtonFeedback>();
             fb.Configure(btn, bg);
             if (onClick != null) btn.onClick.AddListener(() => onClick());

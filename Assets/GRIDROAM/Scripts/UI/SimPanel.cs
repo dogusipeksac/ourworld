@@ -155,6 +155,7 @@ namespace OurWorld.UI
             UiArt.IconAt(_card, PanelIcon, 82f, new Vector2(0, 1), new Vector2(24, -22));
             _title = Label(_card, "", 30, FontStyle.Bold, OurWorldUiKit.TextPrimary, TextAnchor.MiddleLeft, new Vector2(0, 1), Vector2.one, new Vector2(118, -70), new Vector2(-100, -22));
             OurWorldUiKit.UseDisplayFont(_title);
+            _title.resizeTextForBestFit = true; _title.resizeTextMinSize = 18; _title.resizeTextMaxSize = 30;
             _info = Label(_card, "", 19, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft, new Vector2(0, 1), Vector2.one, new Vector2(118, -102), new Vector2(-100, -68));
             _info.resizeTextForBestFit = true; _info.resizeTextMinSize = 12; _info.resizeTextMaxSize = 19;
             Button x = OurWorldUiKit.CreateCircularIconButton("Close", _card, OurWorldUiKit.IconClose, 58f, 24f, OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, Close);
@@ -172,6 +173,8 @@ namespace OurWorld.UI
                 r.offsetMin = new Vector2(i == 0 ? 28 : 4, -170); r.offsetMax = new Vector2(i == n - 1 ? -28 : -4, -114);
                 _tabs.Add(b); _tabLabels.Add(l);
             }
+            FitTabs();
+            ResponsiveTabletLayout.LayoutChanged += FitTabs;
             var view = new GameObject("Scroll", typeof(RectTransform), typeof(Image), typeof(RectMask2D), typeof(ScrollRect));
             Stretch(view, _card, 28, 58, -28, -184);
             view.GetComponent<Image>().color = new Color(0, 0, 0, .001f);
@@ -188,6 +191,39 @@ namespace OurWorld.UI
             _scroll.movementType = ScrollRect.MovementType.Clamped; _scroll.scrollSensitivity = 32;
             _message = Label(_card, "", 20, FontStyle.Bold, Gold, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(1, 0), new Vector2(28, 10), new Vector2(-28, 54));
             _message.resizeTextForBestFit = true; _message.resizeTextMinSize = 11; _message.resizeTextMaxSize = 20;
+        }
+
+        private void OnDestroy() => ResponsiveTabletLayout.LayoutChanged -= FitTabs;
+
+        /// <summary>Six or more tabs in a narrow window: the picture gets smaller so the word next to it fits on one line.</summary>
+        private void FitTabs()
+        {
+            if (TabIcons == null) return;
+            int n = _tabs.Count;
+            float card = (Frame.z - Frame.x) * ResponsiveTabletLayout.EffectiveSafeWidth;
+            bool compact = card / n < 190f;
+            const float side = 28f, gap = 8f;
+            float width = (card - 2f * side - gap * (n - 1)) / n, size = compact ? 28f : 38f;
+            for (int i = 0; i < n && i < TabIcons.Length; i++)
+            {
+                Text text = _tabLabels[i];
+                RectTransform label = text.rectTransform, tab = (RectTransform)_tabs[i].transform;
+                label.offsetMin = new Vector2(compact ? size + 8f : size + 14f, 2f); label.offsetMax = new Vector2(compact ? -5f : -10f, -2f);
+                if (tab.Find("Icon") is RectTransform icon) { icon.sizeDelta = new Vector2(size, size); icon.anchoredPosition = new Vector2(compact ? 5f : 10f, 0f); }
+                text.resizeTextForBestFit = !compact;
+                text.horizontalOverflow = compact ? HorizontalWrapMode.Overflow : HorizontalWrapMode.Wrap;
+                text.fontSize = 19;
+                if (!compact)
+                {
+                    tab.offsetMin = new Vector2(i == 0 ? side : 4f, tab.offsetMin.y); tab.offsetMax = new Vector2(i == n - 1 ? -side : -4f, tab.offsetMax.y);
+                    continue;
+                }
+                // Equal tabs (the outer ones used to lose the side margin), and the word shrinks instead of breaking.
+                float left = side + i * (width + gap);
+                tab.offsetMin = new Vector2(left - card * i / n, tab.offsetMin.y); tab.offsetMax = new Vector2(left + width - card * (i + 1) / n, tab.offsetMax.y);
+                float need = text.preferredWidth, room = width - size - 13f;
+                if (need > room) text.fontSize = Mathf.Max(12, Mathf.FloorToInt(19f * room / need));
+            }
         }
 
         protected static RectTransform Stretch(GameObject go, Transform parent, float l, float b, float r, float t)
@@ -219,6 +255,7 @@ namespace OurWorld.UI
                 _tabLabels[i].color = on ? OurWorldUiKit.InkDark : OurWorldUiKit.TextPrimary;
                 _tabLabels[i].text = TabNames[i];
             }
+            FitTabs();
             Rebuild(false);
         }
 

@@ -38,7 +38,7 @@ namespace OurWorld.Fishing
             FishingProgress.Milestone += Instance.Toast;
         }
 
-        private void OnDestroy() { FishingProgress.Milestone -= Toast; if (Instance == this) Instance = null; }
+        private void OnDestroy() { FishingProgress.Milestone -= Toast; ResponsiveTabletLayout.LayoutChanged -= ApplyTabletSizes; if (Instance == this) Instance = null; }
 
         private static RectTransform Rect(GameObject go, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size)
         {
@@ -160,8 +160,32 @@ namespace OurWorld.Fishing
             _freeze = Pill("Freeze", _card.transform, Vector2.zero, new Vector2(220, 82), new Vector2(186, 52), En ? "Freeze at Home" : "Dondur (Ev)", out _, () => _s.Decide(FishingSession.CatchDecision.Freeze));
             Pill("Release", _card.transform, Vector2.zero, new Vector2(24, 22), new Vector2(382, 52), En ? "Release" : "Suya Bırak", out _, () => _s.Decide(FishingSession.CatchDecision.Release), new Color(0.122f, 0.306f, 0.451f, .95f));
             _root.SetActive(false);
+            ApplyTabletSizes();
+            ResponsiveTabletLayout.LayoutChanged += ApplyTabletSizes;
         }
         private Text _standLabel;
+
+        /// <summary>Tablets are held further away: the small tools and plus/minus buttons grow, phones keep their compact sizes.</summary>
+        private void ApplyTabletSizes()
+        {
+            bool tab = ResponsiveTabletLayout.IsTabletLayoutActive;
+            float h = tab ? 62f : 48f, step = tab ? 70f : 56f, w = tab ? 186f : 164f;
+            var tools = (RectTransform)_tools.transform;
+            for (int i = 0; i < tools.childCount; i++)
+            {
+                var r = (RectTransform)tools.GetChild(i);
+                r.sizeDelta = new Vector2(w, h); r.anchoredPosition = new Vector2(0f, -step * i);
+            }
+            foreach (GameObject row in new[] { _dragRow, _depthRow })
+            {
+                ((RectTransform)row.transform).sizeDelta = tab ? new Vector2(290f, 74f) : new Vector2(250f, 58f);
+                foreach (string n in new[] { "Minus", "Plus" }) ((RectTransform)row.transform.Find(n)).sizeDelta = tab ? new Vector2(74f, 64f) : new Vector2(56f, 48f);
+                var value = (RectTransform)row.transform.Find("Value");
+                float inset = tab ? 80f : 62f;
+                value.offsetMin = new Vector2(inset, value.offsetMin.y); value.offsetMax = new Vector2(-inset, value.offsetMax.y);
+            }
+            _card.transform.localScale = Vector3.one * (tab ? 1.15f : 1f);
+        }
 
         private static Image Fill(Transform bar)
         {
