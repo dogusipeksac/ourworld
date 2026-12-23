@@ -1,10 +1,11 @@
 // Small clear pools and fountains: tiled floor seen through moving water, light net, sky reflection.
-// Opaque on purpose, so it does not matter what the water slab stands on.
+// Decorative basins simulate a floor. Swimming pools reveal the actual tiles and swimmers.
 Shader "GRIDROAM/ClearPoolSurface"
 {
     Properties
     {
         _Size ("Pool size in metres (u, v)", Vector) = (4, 4, 0, 0)
+        _WriteDepth ("Decorative basin", Float) = 1
         _Depth ("Apparent depth", Float) = 0.7
     }
     SubShader
@@ -13,6 +14,9 @@ Shader "GRIDROAM/ClearPoolSurface"
         Pass
         {
             Tags { "LightMode"="UniversalForward" }
+            ZWrite [_WriteDepth]
+            Blend SrcAlpha OneMinusSrcAlpha
+            Cull Off
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
@@ -33,13 +37,15 @@ Shader "GRIDROAM/ClearPoolSurface"
                 float4 clip  : SV_POSITION;
                 float3 world : TEXCOORD0;
                 float3 uvFog : TEXCOORD1;
+                half face : TEXCOORD2;
             };
 
-            Varyings Vert(float3 position : POSITION, float2 uv : TEXCOORD0)
+            Varyings Vert(float3 position : POSITION, float2 uv : TEXCOORD0, float3 normal : NORMAL)
             {
                 Varyings o;
                 o.world = TransformObjectToWorld(position);
                 o.clip  = TransformWorldToHClip(o.world);
+                o.face = TransformObjectToWorldNormal(normal).y;
                 o.uvFog = float3(uv, ComputeFogFactor(o.clip.z));
                 return o;
             }
@@ -57,10 +63,15 @@ Shader "GRIDROAM/ClearPoolSurface"
 
             half4 Frag(Varyings i) : SV_Target
             {
+                if (_Size.z > .5) clip(i.face-.5);
                 float t = _Time.y;
                 float2 p = i.world.xz - floor(unity_ObjectToWorld._m03_m23);
                 float2 s = float2(cos(p.x * 3.1 + p.y * 1.3 + t * 1.5) + 0.6 * cos(p.x * 6.7 - p.y * 4.1 - t * 2.1),
                                   cos(p.y * 3.5 - p.x * 1.1 - t * 1.3) + 0.6 * cos(p.y * 7.3 + p.x * 3.7 + t * 1.9)) * 0.035;
+                float2 delta = (i.uvFog.xy-.5)*_Size.xy;
+                float radius = max(.01,length(delta));
+                s += (delta/radius)*(.044*_Size.w*sin(radius*16-t*5.6)/(1+radius*.45));
+                s += SwimRipples(i.world.xz);
                 half3 n = normalize(half3(s.x, 1.0h, s.y));
                 half3 v = GetWorldSpaceNormalizeViewDir(i.world);
                 half3 r = reflect(-v, n);
@@ -68,17 +79,18 @@ Shader "GRIDROAM/ClearPoolSurface"
                 fresnel = fresnel * fresnel * fresnel;
 
                 // Floor, shifted by the refracted view ray.
-                float2 bend = -v.xz / max(v.y + 0.55, 0.6) * _Depth + s * 1.4;
+                float3 ray = refract(-v,n,.7519);
+                float2 bend = ray.xz / max(-ray.y,.35) * _Depth + s * .65;
                 float2 q = p + bend;
                 float2 w = fwidth(q) + 0.012;
                 float2 grid = abs(frac(q / 0.4) - 0.5) * 0.4;
                 float2 joint = 1.0 - smoothstep(0.0, w, 0.2 - grid);
                 half tileFade = saturate(1.0h - (half)max(w.x, w.y) * 7.0h);
-                half3 tiles = half3(0.30h, 0.74h, 0.78h) * (1.0h + 0.22h * (half)max(joint.x, joint.y) * tileFade);
+                half3 tiles = half3(.16h,.57h,.64h) * (1.0h + 0.22h * (half)max(joint.x, joint.y) * tileFade);
 
                 float2 rim = min(i.uvFog.xy, 1.0 - i.uvFog.xy) * _Size.xy;
                 half edge = smoothstep(0.0h, 0.55h, (half)min(rim.x, rim.y));
-                half3 body = lerp(half3(0.42h, 0.84h, 0.84h), tiles * half3(0.62h, 0.94h, 1.0h), edge);
+                half3 body = lerp(half3(.08h,.39h,.45h), tiles * half3(0.62h, 0.94h, 1.0h), edge);
 
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.world));
                 half shade = sun.shadowAttenuation;
@@ -88,14 +100,17 @@ Shader "GRIDROAM/ClearPoolSurface"
                 body += sun.color * half3(0.75h, 1.0h, 0.95h) * (LightNet(q, t) * 0.13h * shade * edge);
 
                 half day = saturate(dot(sun.color, half3(0.3h, 0.59h, 0.11h)) * 1.4h);
-                half3 col = lerp(body, SeaSky(r.y, day), 0.05h + 0.72h * fresnel);
+                if (_Size.z > .5 && v.y < 0) return WaterUnderside(n,v,body,day,i.uvFog.z);
+                half3 col = lerp(body, WaterReflection(r,day), .085h + .82h * fresnel);
+                half alpha = _Size.z > .5 ? saturate(.36h+.58h*fresnel+.14h*(1-edge)) : 1;
                 col += sun.color * (pow(saturate(dot(r, sun.direction)), 300.0h) * 0.9h * shade);
-                return half4(MixFog(col, i.uvFog.z), 1.0h);
+                return half4(MixFog(col, i.uvFog.z), alpha);
             }
             ENDHLSL
         }
         Pass
         {
+            Name "DepthOnly"
             Tags { "LightMode"="DepthOnly" }
             ColorMask R
             HLSLPROGRAM

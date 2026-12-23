@@ -2,55 +2,38 @@ using UnityEngine;
 
 namespace OurWorld.World
 {
-    /// <summary>
-    /// Gently animates the pool water normal-map UV offset and subtle vertical swell
-    /// so the neighborhood swimming pool surface shimmers naturally at zero GC cost.
-    /// </summary>
+    /// <summary>Bind the shared animated water shader to scene-authored pool and fountain slabs.</summary>
     public sealed class PoolWaterAnimator : MonoBehaviour
     {
-        [SerializeField] private Vector2 scrollSpeed = new Vector2(0.035f, 0.022f);
-        [SerializeField] private float swellAmplitude = 0.012f;
-        [SerializeField] private float swellFrequency = 1.6f;
-
-        private Renderer _renderer;
-        private Material _runtimeMat;
-        private Vector3 _baseLocalPos;
-        private Vector2 _offset;
-
-        private static readonly int BumpMapId = Shader.PropertyToID("_BumpMap");
+        private Material _water;
 
         private void Awake()
         {
-            _renderer = GetComponent<Renderer>();
-            _baseLocalPos = transform.localPosition;
-            if (_renderer != null && _renderer.sharedMaterial != null)
+            Shader shader = Resources.Load<Shader>("ClearPoolSurface");
+            if (shader == null || !TryGetComponent(out Renderer surface)) return;
+            Vector3 size = transform.lossyScale;
+            bool fountain = name == "Park_FountainWater";
+            _water = new Material(shader) { name = name + "_Water" };
+            _water.SetVector("_Size", new Vector4(size.x, size.z, fountain ? 0 : 1, fountain ? 1 : 0));
+            _water.SetFloat("_Depth", fountain ? .24f : 1.13f);
+            if (fountain)
             {
-                _runtimeMat = _renderer.material;
+                // The original slab ends 4 cm below the solid stone rim.
+                transform.localPosition += Vector3.up * .052f;
             }
+            else
+            {
+                _water.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 10;
+                _water.SetFloat("_WriteDepth", 0);
+                _water.SetShaderPassEnabled("DepthOnly", false);
+                _water.SetOverrideTag("RenderType", "Transparent");
+            }
+            surface.sharedMaterial = _water;
         }
 
         private void OnDestroy()
         {
-            if (_runtimeMat != null)
-            {
-                Destroy(_runtimeMat);
-            }
-        }
-
-        private void Update()
-        {
-            float dt = Time.deltaTime;
-            if (dt <= 0f) return;
-
-            if (_runtimeMat != null && _runtimeMat.HasProperty(BumpMapId))
-            {
-                _offset.x = Mathf.Repeat(_offset.x + scrollSpeed.x * dt, 10f);
-                _offset.y = Mathf.Repeat(_offset.y + scrollSpeed.y * dt, 10f);
-                _runtimeMat.SetTextureOffset(BumpMapId, _offset);
-            }
-
-            float y = Mathf.Sin(Time.time * swellFrequency) * swellAmplitude;
-            transform.localPosition = new Vector3(_baseLocalPos.x, _baseLocalPos.y + y, _baseLocalPos.z);
+            if (_water != null) Destroy(_water);
         }
     }
 }

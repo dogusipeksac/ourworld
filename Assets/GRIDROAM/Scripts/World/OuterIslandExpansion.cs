@@ -494,7 +494,7 @@ namespace OurWorld.World
             CommitMesh(root.transform, "PasakoyCove_Seabed", seabed, _detailPlainMat);
 
             var waterMesh = new SceneryMesh();
-            const int wCols = 8, wRows = 6;
+            const int wCols = 24, wRows = 16;
             int[,] wGrid = new int[wCols + 1, wRows + 1];
             Vector3 wCenter = c + new Vector3(-8f, 0.07f, -14f);
             for (int ix = 0; ix <= wCols; ix++)

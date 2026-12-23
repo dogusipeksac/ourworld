@@ -17,7 +17,7 @@ namespace OurWorld.World
         static Vector3 Radial(float a) => X*Mathf.Cos(a) + Z*Mathf.Sin(a);
 
         // Periodic filtered noise avoids the regular bands from repeated sine waves.
-        Texture2D BuildSlopes()
+        internal static Texture2D BuildSlopes(List<Object> owned)
         {
             const int size=128;
             var noise=new float[size*size];
@@ -53,7 +53,7 @@ namespace OurWorld.World
         {
             BuildBanks();
             BuildPier();
-            Publish(water,"LakeWater",BuildSlopes(),true);
+            Publish(water,"LakeWater",BuildSlopes(owned),true);
             Publish(shore,"LakeShore",Resources.Load<Texture2D>("OurWorldTheme/Textures/ph_sand_albedo"));
             Publish(plants,"LakeReedsAndLilies");
             Publish(timber,"LakePierWood",Resources.Load<Texture2D>("OurWorldTheme/Textures/ph_woodplanks_albedo"));
@@ -99,11 +99,16 @@ namespace OurWorld.World
                 float angle=2*Mathf.PI*j/count;
                 var p = Edge(angle);
                 var dir = (p-Center).normalized;
-                int k = water.Point(p-dir*5+Up*.08f,Color.white,Vector2.zero);
-                water.Point(p+Up*.08f,Color.white,Vector2.right);
-                int next = 1+(j+1)%count*2;
-                water.Tri(center,next,k);
-                water.Quad(k,next,next+1,k+1);
+                const int rings = 16;
+                for (int ring = 1; ring <= rings; ring++)
+                {
+                    Vector3 point = Vector3.Lerp(Center,p,ring/(float)rings);
+                    float bank = Mathf.Clamp01(1f - (p-point).magnitude / 5f);
+                    int k = water.Point(point+Up*.08f,Color.white,new Vector2(bank,0));
+                    int next = 1+(j+1)%count*rings+ring-1;
+                    if (ring == 1) water.Tri(center,next,k);
+                    else water.Quad(k-1,next-1,next,k);
+                }
                 bool path = p.x>-173;
                 int s = shore.Point(p-dir*.85f-Up*.18f,new Color(.44f,.54f,.48f));
                 shore.Point(p-dir*.12f+Up*.09f,new Color(.78f,.72f,.58f));

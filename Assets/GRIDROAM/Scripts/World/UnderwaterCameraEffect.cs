@@ -20,6 +20,9 @@ namespace OurWorld.World
         private static readonly Color UnderwaterFogNight = new Color(0.03f, 0.14f, 0.20f, 1f);
         private static readonly Color UnderwaterTintCol = new Color(0.05f, 0.36f, 0.44f, 1f);
 
+        private static readonly int Swimmer = Shader.PropertyToID("_GridroamSwimmer");
+        private Vector3 _lastPosition;
+        private float _wake;
         private Image _tintOverlay;
         private bool _isUnderwater;
         private float _tintAlpha;
@@ -76,8 +79,31 @@ namespace OurWorld.World
             _tintOverlay.enabled = false;
         }
 
+        private void OnDisable()
+        {
+            if (Instance == this) Shader.SetGlobalVector(Swimmer, Vector4.zero);
+        }
+
+        private void UpdateWake()
+        {
+            var mode = PlayerModeController.Instance;
+            var foot = mode != null ? mode.FootController : null;
+            bool active = foot != null && foot.IsSwimming && !foot.IsUnderwater;
+            if (!active && _wake == 0f) return;
+            Vector3 p = active ? foot.transform.position : _lastPosition;
+            Vector3 motion = p - _lastPosition;
+            motion.y = 0;
+            float speed = motion.magnitude / Mathf.Max(Time.deltaTime, .001f);
+            float strength = active ? Mathf.Lerp(.23f, 1f, speed / 2.5f) : 0f;
+            _wake = Mathf.MoveTowards(_wake, strength, Time.deltaTime * 2f);
+            _lastPosition = p;
+            Shader.SetGlobalVector(Swimmer, new Vector4(p.x, p.z, _wake,
+                foot != null ? foot.transform.eulerAngles.y * Mathf.Deg2Rad : 0f));
+        }
+
         private void LateUpdate()
         {
+            UpdateWake();
             Camera cam = Camera.main;
             if (cam == null) return;
 

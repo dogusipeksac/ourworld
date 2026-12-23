@@ -9,6 +9,7 @@ namespace OurWorld.Diving
         public float minDepthM = 1.55f, verticalSpeed = 1.5f, glide = 1.7f, idleAir = .6f, swimAir = 1f, sprintAir = 1.75f, airPerDepth = .045f, recoverPerSecond = .35f;
         public float lowAir = .3f, criticalAir = .12f, drownDamage = 7f, drownEvery = 1.35f, safeAscent = 1.75f, ascentGraceSeconds = 3f, bendsFromDepth = 9f, bendsDamage = 12f;
         public float spearDrag = .35f, reloadSeconds = 1.3f, aimAssistDegrees = 3.2f, reelSpeed = 2.6f, tearSeconds = 1.5f, fishNear = 9f, fishFar = 26f, fishForget = 40f, scareRadius = 5.5f, jellyDamage = 4f;
+        public float sharkAttackChance = .02f, sharkDamage = 18f;
         public float clarityDensity = .034f, deepDensity = .05f, freshDensity = .075f;
         public float[] swimSpeed = { 1.7f, 2.2f, 2.3f, 2.6f }, sprintSpeed = { 2.7f, 3.7f, 3.4f, 4.1f }, spearSpeed = { 15f, 19f, 24f, 30f }, spearHoldKg = { 6f, 14f, 45f, 230f };
         public int[] pearlReward = { 115, 265 };

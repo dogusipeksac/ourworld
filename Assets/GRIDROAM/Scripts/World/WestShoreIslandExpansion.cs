@@ -444,8 +444,8 @@ namespace OurWorld.World
             CommitMesh(root, "Istanbul_BosphorusSeabed", seabed, _detailPlainMat);
 
             var seaMesh = new SceneryMesh();
-            const int cols = 12;
-            const int rows = 44;
+            const int cols = 40;
+            const int rows = 200;
             float xMin = -745f, xMax = -575f;
             float zMin = -440f, zMax =  440f;
             int[,] grid = new int[cols + 1, rows + 1];
@@ -830,7 +830,7 @@ namespace OurWorld.World
             if (clearShader != null)
             {
                 fountainMat = new Material(clearShader) { name = "MAT_FountainClearWater" };
-                fountainMat.SetVector("_Size", new Vector4(10.6f, 10.6f, 0f, 0f));
+                fountainMat.SetVector("_Size", new Vector4(10.6f, 10.6f, 0f, 1f));
                 fountainMat.SetFloat("_Depth", 0.45f);
                 _owned.Add(fountainMat);
             }

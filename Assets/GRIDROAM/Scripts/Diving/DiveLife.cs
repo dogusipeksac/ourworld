@@ -42,6 +42,8 @@ namespace OurWorld.Diving
         private readonly List<Drifter> _drifters = new List<Drifter>();
         private float _sting;
         private bool _reefOn;
+        private MarineEncounter _visitor;
+        public bool SharkWarning => _visitor != null && _visitor.Warning;
 
         private static DiveTuning T => DiveTuning.Get;
 
@@ -51,9 +53,10 @@ namespace OurWorld.Diving
             _root.SetParent(transform, false);
             _mat = new Material(Resources.Load<Shader>("Diving/DiveCreature")) { name = "DiveCreature" };
             _owned.Add(_mat);
+            _visitor = new MarineEncounter(_root, _mat);
         }
 
-        private void OnDestroy() { foreach (Object o in _owned) if (o != null) Destroy(o); }
+        private void OnDestroy() { _visitor?.Dispose(); foreach (Object o in _owned) if (o != null) Destroy(o); }
 
         // --- Meshes ------------------------------------------------------------------
 
@@ -186,7 +189,7 @@ namespace OurWorld.Diving
             DiveSystem dive = DiveSystem.Instance;
             float dt = Time.deltaTime;
             bool on = dive != null && dive.IsDiving;
-            if (!on) { if (Fish.Count > 0) Clear(); SetReef(false); return; }
+            if (!on) { _visitor.Reset(); if (Fish.Count > 0) Clear(); SetReef(false); return; }
             if (dt <= 0f) return;
             Vector3 c = dive.Centre;
             _spawnClock -= dt;
@@ -204,6 +207,7 @@ namespace OurWorld.Diving
             }
             SetReef(c.x > DiveReef.X0 - 60f && Mathf.Abs(c.z) < 160f && dive.Salt);
             if (_reefOn) Drift(dive, dt);
+            _visitor.Tick(dive, dt);
         }
 
         private void Swim(DiveFish f, DiveSystem dive, float distance, float scare, bool probe, float dt)
@@ -290,11 +294,8 @@ namespace OurWorld.Diving
                 for (int i = 0; i < s.n; i++)
                 {
                     float a = R(0f, 6.28f), v = R(-1f, 1f), q = Mathf.Pow((float)r.NextDouble(), .4f), w = Mathf.Sqrt(1f - v * v);
-                    Vector3 p = new Vector3(Mathf.Cos(a) * w * 1.7f, v * 1.1f, Mathf.Sin(a) * w * 3f) * q; float l = s.len * R(.8f, 1.2f), ph = R(0f, 1f);
-                    Color back = s.c * .55f, side = s.c, belly = Color.Lerp(s.c, Color.white, .6f);
-                    int nose = m.V(p + new Vector3(0f, 0f, l * .5f), side, ph), up = m.V(p + new Vector3(0f, l * .2f, l * .08f), back, ph), lo = m.V(p + new Vector3(0f, -l * .19f, l * .08f), belly, ph), le = m.V(p + new Vector3(-l * .075f, 0f, l * .1f), side, ph), ri = m.V(p + new Vector3(l * .075f, 0f, l * .1f), side, ph);
-                    int root = m.V(p + new Vector3(0f, 0f, -l * .34f), side, ph + .5f), t1 = m.V(p + new Vector3(0f, l * .17f, -l * .54f), back, ph + .7f), t2 = m.V(p + new Vector3(0f, -l * .17f, -l * .54f), back, ph + .7f);
-                    m.T(nose, up, le); m.T(nose, ri, up); m.T(nose, le, lo); m.T(nose, lo, ri); m.T(root, le, up); m.T(root, up, ri); m.T(root, lo, le); m.T(root, ri, lo); m.T(root, t1, t2);
+                    Vector3 p = new Vector3(Mathf.Cos(a) * w * 1.7f, v * 1.1f, Mathf.Sin(a) * w * 3f) * q; float l = s.len * R(.8f, 1.2f);
+                    MarineModels.ShoalFish(m, p, l, s.c);
                 }
                 Transform t = Part("Shoal", _root, m, 1f);
                 _drifters.Add(new Drifter { Tr = t, Home = s.at, Size = new Vector3(R(6f, 11f), 1.3f, R(6f, 11f)), Rate = R(.1f, .16f), Phase = R(0f, 6f), Kind = 0 });

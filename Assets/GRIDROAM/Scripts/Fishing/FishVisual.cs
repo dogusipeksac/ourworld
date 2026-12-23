@@ -84,7 +84,7 @@ namespace OurWorld.Fishing
         /// <summary>One unit long, nose at +Z, back up.</summary>
         public static Mesh Build(FishSpeciesDef s)
         {
-            const int stations = 30, sides = 16;
+            const int stations = 44, sides = 24;
             const float bodyEnd = .84f;
             var pts = new List<Vector3>(); var cols = new List<Color>(); var uvs = new List<Vector2>(); var tris = new List<int>();
             Color top = FishingCatalog.ParseColor(s.topColor), side = FishingCatalog.ParseColor(s.sideColor), belly = FishingCatalog.ParseColor(s.bellyColor), fin = FishingCatalog.ParseColor(s.finColor);
@@ -114,7 +114,7 @@ namespace OurWorld.Fishing
                     Color c = up > 0f ? Color.Lerp(side, top, Mathf.Pow(up, 1.3f)) : Color.Lerp(side, belly, Mathf.Pow(-up, .6f));
                     c = Pattern(s, c, top, u, up, i, j);
                     if (u < .2f) c = Color.Lerp(c, top, .22f * (up * .5f + .5f));          // head plate
-                    if (Mathf.Abs(u - .215f) < .012f && up > -.75f && up < .7f) c *= .68f;   // gill edge
+                    if (Mathf.Abs(u - .215f + .035f * up * up) < .0115f && up > -.75f && up < .7f) c *= .68f;   // gill edge
                     Add(p, c);
                 }
                 if (i == 0) continue;
@@ -135,11 +135,11 @@ namespace OurWorld.Fishing
             float ZAt(float u) => .5f - u * bodyEnd;
             void Dorsal(float u0, float u1, float tall)
             {
-                const int n = 5;
+                const int n = 10;
                 for (int i = 0; i < n; i++)
                 {
                     float a = Mathf.Lerp(u0, u1, i / (float)n), b = Mathf.Lerp(u0, u1, (i + 1) / (float)n);
-                    float ha = tall * Mathf.Sin(Mathf.Clamp01((i + .55f) / n) * Mathf.PI * .8f + .35f), hb = tall * Mathf.Sin(Mathf.Clamp01((i + 1.3f) / n) * Mathf.PI * .8f + .35f);
+                    float ha = tall * Mathf.Sin(i * Mathf.PI / n), hb = tall * Mathf.Sin((i + 1) * Mathf.PI / n);
                     Blade(new Vector3(0, Height(a) * .95f, ZAt(a)), new Vector3(0, Height(a) + Mathf.Max(.004f, ha), ZAt(a) - .02f), new Vector3(0, Height(b) + Mathf.Max(.004f, hb), ZAt(b) - .02f), new Vector3(0, Height(b) * .95f, ZAt(b)), Color.Lerp(top, fin, .5f));
                 }
             }
@@ -165,12 +165,13 @@ namespace OurWorld.Fishing
             }
             void Eye(Vector3 c, float x, float r, Color ring, Color pupil)
             {
-                foreach (var (size, col, lift) in new[] { (r, ring, .002f), (r * .62f, pupil, .004f) })
+                foreach (var (size, col, lift) in new[] { (r, ring, .002f), (r * .67f, pupil, .005f), (r * .17f, Color.white, .007f) })
                 {
+                    if (size < r * .2f) c += new Vector3(0, r * .26f, r * .24f);
                     int k = Add(c + new Vector3(x * lift, 0, 0), col);
-                    for (int i = 0; i <= 8; i++)
+                    for (int i = 0; i <= 16; i++)
                     {
-                        float a = i / 8f * Mathf.PI * 2f;
+                        float a = i / 16f * Mathf.PI * 2f;
                         Add(c + new Vector3(x * (lift - .002f), Mathf.Sin(a) * size, Mathf.Cos(a) * size), col);
                         if (i > 0) { tris.Add(k); tris.Add(k + i); tris.Add(k + i + 1); }
                     }
@@ -179,8 +180,14 @@ namespace OurWorld.Fishing
             // Tail: two lobes whose notch follows the species' fork.
             float ph = Height(1f), tall = s.bodyHeight * Mathf.Lerp(.42f, .62f, s.tailFork) + .03f, zr = ZAt(1f), notch = Mathf.Lerp(-.5f, -.5f + .11f, s.tailFork);
             Color tailRoot = Color.Lerp(side, fin, .4f);
-            Blade(new Vector3(0, ph, zr + .01f), new Vector3(0, tall, -.5f), new Vector3(0, tall * .1f, notch), new Vector3(0, 0, zr + .015f), tailRoot);
-            Blade(new Vector3(0, 0, zr + .015f), new Vector3(0, -tall * .1f, notch), new Vector3(0, -tall, -.5f), new Vector3(0, -ph, zr + .01f), tailRoot);
+            // Continuous curved membrane and alternating fin rays across the fork.
+            Vector3 TailEdge(float t) => new Vector3(0, tall*t, Mathf.Lerp(notch,-.5f,t*t) - .01f*Mathf.Sin(Mathf.PI*Mathf.Abs(t)));
+            for (int i = 0; i < 20; i++)
+            {
+                float a = i*.1f-1f, b = (i+1)*.1f-1f;
+                Blade(new Vector3(0,ph*a,zr+.012f), TailEdge(a), TailEdge(b), new Vector3(0,ph*b,zr+.012f),
+                    tailRoot * (i%2 == 0 ? .86f : 1.06f));
+            }
 
             for (int i = 0; i < s.barbels; i++)
             {

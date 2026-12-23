@@ -1,4 +1,5 @@
 {
+  "sharkAttackChance": 0.02, "sharkDamage": 18,
   "minDepthM": 1.55,
   "swimSpeed": [1.7, 2.2, 2.3, 2.6],
   "sprintSpeed": [2.7, 3.7, 3.4, 4.1],

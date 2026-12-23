@@ -30,12 +30,17 @@ Shader "GRIDROAM/BosphorusSurface"
                 float4 clip  : SV_POSITION;
                 float3 world : TEXCOORD0;
                 half   fog   : TEXCOORD1;
+                half3 swell : TEXCOORD2;
             };
 
-            Varyings Vert(float3 position : POSITION)
+            Varyings Vert(float3 position : POSITION, float2 uv : TEXCOORD0)
             {
                 Varyings o;
                 o.world = TransformObjectToWorld(position);
+                float2 edge = min(uv,1-uv);
+                float weight = smoothstep(0,.07,min(edge.x,edge.y));
+                o.swell = Swell(o.world.xz,1.5,weight*(_Basin.z>0 ? .016 : .037));
+                o.world.y += o.swell.x;
                 o.clip  = TransformWorldToHClip(o.world);
                 o.fog   = (half)ComputeFogFactor(o.clip.z);
                 return o;
@@ -50,8 +55,9 @@ Shader "GRIDROAM/BosphorusSurface"
                 float2 uvB = float2(p.y * 0.135 - p.x * 0.045, p.x * 0.110 + p.y * 0.032);
                 half2 a = SAMPLE_TEXTURE2D(_Waves, sampler_Waves, uvA + _Time.y * float2(0.011, -0.026)).rg;
                 half2 b = SAMPLE_TEXTURE2D(_Waves, sampler_Waves, uvB + _Time.y * float2(-0.024, -0.019)).gr;
-                half2 c = SAMPLE_TEXTURE2D(_Waves, sampler_Waves, p * 0.24 + _Time.y * float2(0.018, -0.031)).rg;
-                half2 slope = (a - 0.5h) * 0.58h + (b - 0.5h) * 0.36h + (c - 0.5h) * 0.18h;
+                half2 slope = (a - 0.5h) * 0.58h + (b - 0.5h) * 0.42h;
+                slope *= _Basin.z > 0 ? .64h : 1.h;
+                slope += i.swell.yz + SwimRipples(p);
                 half3 n = normalize(half3(slope.x, 1.0h, slope.y));
 
                 half3 v = GetWorldSpaceNormalizeViewDir(i.world);
@@ -99,7 +105,8 @@ Shader "GRIDROAM/BosphorusSurface"
 
                 // Horizon-to-zenith sky reflection
                 half dayFactor   = saturate(sunLum * 1.4h);
-                half3 sky        = SeaSky(r.y, dayFactor);
+                half3 sky        = WaterReflection(r, dayFactor);
+                if (v.y < 0) return WaterUnderside(n,v,water,dayFactor,i.fog);
 
                 // Subtle silhouette reflection of Istanbul shoreline buildings
                 half shoreRefl = (1.0h - smoothstep(0.08h, 0.36h, r.y + slope.x * 0.25h)) * saturate(1.0h - (half)distBank / 42.0h);
@@ -108,23 +115,23 @@ Shader "GRIDROAM/BosphorusSurface"
                 half3 col = lerp(water * light, sky * lerp(half3(1,1,1), light, 0.35h), 0.09h + 0.76h * fresnel);
 
                 // Sun / Moon directional specular sparkle across ripples
-                half glint = saturate(dot(r, sun.direction));
-                col += max(sun.color, half3(0.28h, 0.34h, 0.45h)) * (pow(glint, 96.0h) * 0.28h + pow(glint, 380.0h) * 1.15h);
+                col += WaterGlint(r,sun);
 
                 // Warm architectural bridge-light & shoreline reflection shimmer at dusk/night
                 float bridgeZ = abs(p.y + slope.y * 7.5);
                 half bridgeShimmer = exp(-bridgeZ * 0.055h) * (0.35h + 0.65h * saturate(slope.x * 2.2h + 0.45h));
-                half nightBoost = saturate(1.15h - dayFactor * 0.85h);
+                half nightBoost = _Basin.z > 0 ? 0 : _WorldKitNight;
                 col += half3(0.95h, 0.68h, 0.28h) * bridgeShimmer * 0.22h * nightBoost;
 
                 // Subtle soft shadow cast directly underneath the Bosphorus Bridge deck (Z in [-7.5, +7.5])
                 half underBridge = 1.0h - smoothstep(5.5h, 11.5h, (half)abs(p.y + slope.y * 1.2));
-                col *= lerp(1.0h, 0.52h, underBridge * 0.75h);
+                col *= lerp(1.0h, 0.52h, _Basin.z > 0 ? 0 : underBridge * 0.75h);
 
                 // Crisp shoreline foam along seawalls & Maiden's Tower rocks
                 col = lerp(col, half3(0.76h, 0.85h, 0.90h) * light, foam * 0.55h);
 
-                return half4(MixFog(col, i.fog), 0.97h);
+                half alpha = saturate(.975h - .39h*shallow + .38h*fresnel + .46h*foam);
+                return half4(MixFog(col, i.fog), alpha);
             }
             ENDHLSL
         }

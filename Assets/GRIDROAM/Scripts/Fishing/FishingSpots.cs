@@ -252,7 +252,11 @@ namespace OurWorld.Fishing
             _owned.Add(Publish(root.transform, "StreamBridge", wood));
             GameObject waterGo = FishingProps.Make("StreamWater", root.transform, water);
             _owned.Add(waterGo.GetComponent<MeshFilter>().sharedMesh);
-            StartCoroutine(UseLakeWater(waterGo.GetComponent<MeshRenderer>()));
+            var flow = new Material(Resources.Load<Shader>("LakeSurface")) { name = "StreamWater" };
+            flow.SetTexture("_Waves", LakeScenery.BuildSlopes(_owned));
+            flow.SetFloat("_Stream", 1f);
+            _owned.Add(flow);
+            waterGo.GetComponent<MeshRenderer>().sharedMaterial = flow;
 
             var deck = new GameObject("StreamBridgeDeck");
             deck.transform.SetParent(root.transform, false);
@@ -287,20 +291,5 @@ namespace OurWorld.Fishing
 
         private static Mesh Publish(Transform parent, string name, SceneryMesh m) => FishingProps.Make(name, parent, m).GetComponent<MeshFilter>().sharedMesh;
 
-        /// <summary>The lake builds its rippled surface material at start-up; share it.</summary>
-        private IEnumerator UseLakeWater(MeshRenderer r)
-        {
-            r.enabled = false;
-            for (int i = 0; i < 40; i++)
-            {
-                GameObject lake = GameObject.Find("LakeWater");
-                if (lake != null && lake.TryGetComponent(out MeshRenderer src) && src.sharedMaterial != null) { r.sharedMaterial = src.sharedMaterial; r.enabled = true; yield break; }
-                yield return new WaitForSeconds(.5f);
-            }
-            var m = new Material(Resources.Load<Shader>("LakeSurface")) { name = "StreamWater" };
-            _owned.Add(m);
-            r.sharedMaterial = m;
-            r.enabled = true;
-        }
     }
 }

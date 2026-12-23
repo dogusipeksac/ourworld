@@ -109,6 +109,7 @@ namespace OurWorld.World
             if (Instance == this)
             {
                 Shader.SetGlobalVector(BoatPose, Vector4.zero);
+                Shader.SetGlobalFloat(BoatWake, 0f);
                 Instance = null;
             }
         }
@@ -181,10 +182,13 @@ namespace OurWorld.World
 
         static readonly int BoatPose = Shader.PropertyToID("_GridroamLakeBoat");
 
-        static void UpdateBoatShadow(Transform boat)
+        static readonly int BoatWake = Shader.PropertyToID("_GridroamLakeWake");
+
+        static void UpdateBoatShadow(Transform boat, float speed = 0f)
         {
             var f = boat.forward;
             var p = boat.position;
+            Shader.SetGlobalFloat(BoatWake, Mathf.Clamp(speed / 5f, -1f, 1f));
             Shader.SetGlobalVector(BoatPose, new Vector4(p.x, p.z, f.x, f.z));
         }
 
@@ -393,7 +397,7 @@ namespace OurWorld.World
             }
             next.y = 0.10f + Mathf.Sin(Time.time * 3.1f) * 0.045f;
             _boatRoot.position = next;
-            UpdateBoatShadow(_boatRoot);
+            UpdateBoatShadow(_boatRoot, _boatSpeed);
 
             // Ride player cleanly inside the boat
             pm.FootController.TeleportTo(next + Vector3.up * 0.48f, Quaternion.Euler(0f, _boatYaw, 0f));

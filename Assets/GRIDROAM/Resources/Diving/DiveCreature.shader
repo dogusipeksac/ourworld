@@ -6,6 +6,7 @@ Shader "GRIDROAM/DiveCreature"
         _WaterY ("Water height", Float) = 0
         _Fade ("Unused", Float) = 1
         _Swim ("Phase, amplitude, bend, gold", Vector) = (0,0,0,0)
+        _Vertical ("Vertical tail motion", Float) = 0
         _Alpha ("Opacity", Float) = 1
     }
     SubShader
@@ -21,14 +22,15 @@ Shader "GRIDROAM/DiveCreature"
             #include "DiveLight.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Swim;
-                float _WaterY, _Fade, _Alpha;
+                float _WaterY, _Fade, _Alpha, _Vertical;
             CBUFFER_END
             struct Varyings { float4 clip : SV_POSITION; half4 tint : TEXCOORD0; float3 world : TEXCOORD1; half3 normal : TEXCOORD2; };
             Varyings Vert(float3 position : POSITION, float3 normal : NORMAL, half4 color : COLOR, float2 uv : TEXCOORD0)
             {
                 Varyings o;
                 float along = uv.x;
-                position.x += sin(along * 5.2 - _Swim.x) * _Swim.y * (.12 + along * along) + _Swim.z * (along - .35) * (along - .35);
+                float wave = sin(along * 5.2 - _Swim.x) * _Swim.y * (.12 + along * along) + _Swim.z * (along - .35) * (along - .35);
+                position.xy += wave * float2(1.0 - _Vertical, _Vertical);
                 o.world = TransformObjectToWorld(position);
                 o.clip = TransformWorldToHClip(o.world);
                 o.normal = TransformObjectToWorldNormal(normal);

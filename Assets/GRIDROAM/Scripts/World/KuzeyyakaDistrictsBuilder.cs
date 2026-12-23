@@ -116,7 +116,7 @@ namespace OurWorld.World
         private Material _istanbulBlueMat;
         private Material _turkishRedMat;
         private Material _goldAccentMat;
-        private Material _waterBlueMat;
+        private Material _waterBlueMat, _basinWater;
         private Material _pineMat;
         private Material _planeLeafMat;
         private Material _trunkMat;
@@ -259,7 +259,11 @@ namespace OurWorld.World
                     if (j == null || !j.gameObject.activeInHierarchy) continue;
                     if ((j.position - p).sqrMagnitude > propAnimRadiusSq) continue;
                     Vector3 sc = j.localScale;
-                    sc.y = 1.05f + Mathf.Sin(Time.time * 4.6f + i * 1.1f) * 0.16f;
+                    // The short tap streams must stay attached to their spouts.
+                    if (sc.x < .05f)
+                        sc.x = sc.z = .036f + Mathf.Sin(Time.time * 9f + i) * .004f;
+                    else
+                        sc.y = 1.05f + Mathf.Sin(Time.time * 4.6f + i * 1.1f) * 0.16f;
                     j.localScale = sc;
                 }
             }
@@ -435,7 +439,10 @@ namespace OurWorld.World
             _istanbulBlueMat    = CreateMat(lit, "MAT_Dist_IstanbulBlue",     new Color(0.10f, 0.34f, 0.68f), 0.46f, 0.14f);
             _turkishRedMat      = CreateMat(lit, "MAT_Dist_TurkishRed",       new Color(0.86f, 0.08f, 0.12f), 0.22f);
             _goldAccentMat      = CreateMat(lit, "MAT_Dist_Gold",             new Color(0.92f, 0.74f, 0.24f), 0.82f, 0.78f);
-            _waterBlueMat       = CreateMat(lit, "MAT_Dist_FountainWater",    new Color(0.22f, 0.72f, 0.92f), 0.92f, 0.10f, new Color(0.08f, 0.26f, 0.36f));
+            _basinWater = CreateMat(Resources.Load<Shader>("ClearPoolSurface") ?? lit, "Basin", Color.cyan);
+            _basinWater.SetVector("_Size", new Vector4(1.5f, .45f, 0, 1));
+            _basinWater.SetFloat("_Depth", .13f);
+            _waterBlueMat = CreateMat(Resources.Load<Shader>("FountainFlow") ?? lit, "MAT_Dist_FountainWater",    new Color(0.22f, 0.72f, 0.92f), 0.92f, 0.10f, new Color(0.08f, 0.26f, 0.36f));
             _pineMat            = CreateMat(lit, "MAT_Dist_PineLeaf",         new Color(0.16f, 0.38f, 0.20f), 0.14f);
             _planeLeafMat       = CreateMat(lit, "MAT_Dist_PlaneLeaf",        new Color(0.26f, 0.52f, 0.22f), 0.16f);
             _trunkMat           = CreateMat(lit, "MAT_Dist_Trunk",            new Color(0.58f, 0.46f, 0.34f), 0.14f, 0.00f, null, "ph_woodplanks",  0.85f);
@@ -1251,7 +1258,7 @@ namespace OurWorld.World
                 BuildWall(f.transform, "Cesme_StoneBody", new Vector3(0f, 1.35f, 0f), new Vector3(2.4f, 2.7f, 1.2f), _stoneFortressMat);
                 BuildDecorativeBox(f.transform, "Cesme_Roof", new Vector3(0f, 2.85f, 0f), new Vector3(2.8f, 0.35f, 1.6f), _roofTileMat);
                 BuildDecorativeBox(f.transform, "Cesme_Basin", new Vector3(0f, 0.42f, 0.85f), new Vector3(1.8f, 0.55f, 0.65f), _stoneDarkMat);
-                BuildDecorativeBox(f.transform, "Cesme_Water", new Vector3(0f, 0.68f, 0.85f), new Vector3(1.5f, 0.08f, 0.45f), _waterBlueMat);
+                BuildDecorativeBox(f.transform, "Cesme_Water", new Vector3(0f, 0.68f, 0.85f), new Vector3(1.5f, 0.08f, 0.45f), _basinWater);
             }
 
             InteractableTrigger trig = f.AddComponent<InteractableTrigger>();

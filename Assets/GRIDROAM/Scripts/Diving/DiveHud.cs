@@ -17,7 +17,8 @@ namespace OurWorld.Diving
         private Image _airFill, _ring, _dot, _strainFill;
         private HoldButton _down;
         private Button _collect, _torch, _climb;
-        private Text _collectText;
+        private Text _collectText, _sharkText;
+        private GameObject _sharkAlert;
         private float _clock;
 
         public bool DownHeld => _down != null && _down.IsPressed;
@@ -77,6 +78,10 @@ namespace OurWorld.Diving
             var mid = new Vector2(.5f, .5f); var top = new Vector2(.5f, 1f); var low = new Vector2(.5f, 0f);
 
             _computer = Box("DiveComputer", rr, top, new Vector2(0, -84), new Vector2(430, 84), Panel, OurWorldUiKit.SubCardSprite).gameObject;
+            _sharkAlert = Box("SharkAlert", _computer.transform, low, new Vector2(0,-52), new Vector2(430,46),
+                new Color(.58f,.06f,.035f,.96f), OurWorldUiKit.SubCardSprite).gameObject;
+            _sharkText = Label("Warning", _sharkAlert.transform, mid, Vector2.zero, new Vector2(420,40),
+                19, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
             _depth = Label("Depth", _computer.transform, new Vector2(0, .5f), new Vector2(22, 8), new Vector2(130, 46), 36, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
             _info = Label("Info", _computer.transform, new Vector2(0, 0), new Vector2(23, 9), new Vector2(150, 18), 14, FontStyle.Normal, Soft, TextAnchor.MiddleLeft);
             _air = Label("Air", _computer.transform, new Vector2(1, 1), new Vector2(-22, -12), new Vector2(220, 26), 20, FontStyle.Bold, Color.white, TextAnchor.MiddleRight);
@@ -136,6 +141,9 @@ namespace OurWorld.Diving
             if (!on) return;
             bool dive = s.IsDiving;
             Show(_computer, dive); Show(_reticle, dive); Show(_down.gameObject, dive); Show(_torch.gameObject, dive);
+            bool danger = dive && s.Life.SharkWarning;
+            Show(_sharkAlert, danger);
+            if (danger) Set(_sharkText, En ? "Shark attack! Swim sideways!" : "Köpekbalığı saldırıyor! Yana yüz!");
             Show(_diveBar, !dive);
             Show(_climb.gameObject, !dive && FishingSkiff.Instance != null && FishingSkiff.Instance.CanClimb(s.Foot.transform.position));
             Show(_collect.gameObject, dive && s.NearItem != null);

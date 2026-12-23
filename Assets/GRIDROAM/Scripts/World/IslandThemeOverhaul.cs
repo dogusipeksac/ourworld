@@ -578,9 +578,7 @@ namespace OurWorld.World
             _festoonLitMat.SetColor(EmissionColorId, new Color(1.0f, 0.78f, 0.32f) * 2.6f);
             _festoonDayMat = new Material(lit) { color = new Color(0.96f, 0.94f, 0.86f, 1f) };
             _wireMat = new Material(lit) { color = new Color(0.14f, 0.15f, 0.17f, 1f) };
-            _fountainWaterMat = new Material(lit) { color = new Color(0.54f, 0.90f, 0.98f, 0.85f) };
-            _fountainWaterMat.EnableKeyword("_EMISSION");
-            _fountainWaterMat.SetColor(EmissionColorId, new Color(0.32f, 0.72f, 0.86f) * 0.45f);
+            _fountainWaterMat = new Material(Resources.Load<Shader>("FountainFlow") ?? lit);
             _ownedMaterials.Add(_festoonLitMat);
             _ownedMaterials.Add(_festoonDayMat);
             _ownedMaterials.Add(_wireMat);

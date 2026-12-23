@@ -1570,7 +1570,7 @@ namespace OurWorld.Editor
             // Translucent turquoise water surface + WaterZone swimming trigger
             CreateStaticBlock("Pool_WaterSurfaceVisual", poolRoot.transform,
                 new Vector3(cx, waterY - 0.03f, cz), new Vector3(9.94f, 0.06f, 15.94f),
-                mats.PoolWaterClear, addCollider: false);
+                mats.PoolWaterClear, addCollider: false).AddComponent<PoolWaterAnimator>();
 
             GameObject waterZoneGo = new GameObject("Pool_WaterZone");
             waterZoneGo.transform.SetParent(poolRoot.transform, false);

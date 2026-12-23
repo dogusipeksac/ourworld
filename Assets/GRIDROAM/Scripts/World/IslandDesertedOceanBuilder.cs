@@ -386,8 +386,11 @@ namespace OurWorld.World
             oceanRoot.SetParent(transform, false);
 
             // Radial ocean sheet hugging the exact rounded island coastline (-4m inside surf) out to +4,200m
-            const int segs = 128;
-            float[] ringOffsets = { -4f, 16f, 48f, 120f, 280f, 600f, 1200f, 2300f, OceanExtent };
+            // Concentrate vertices in the moving surf. The distant sheet stays flat.
+            const int segs = 768;
+            float[] ringOffsets = { -4f, 0f, 3f, 6f, 9f, 12f, 16f, 20f, 24f, 28f, 32f, 36f,
+                41f, 46f, 51f, 56f, 61f, 66f, 72f, 78f, 84f, 90f, 96f, 102f, 110f, 118f,
+                126f, 134f, 142f, 152f, 164f, 178f, 194f, 216f, 250f, 600f, 1200f, 2300f, OceanExtent };
 
             var oceanMesh = new SceneryMesh();
             int[,] grid = new int[segs + 1, ringOffsets.Length];
