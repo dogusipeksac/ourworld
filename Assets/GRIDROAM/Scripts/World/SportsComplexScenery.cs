@@ -68,7 +68,7 @@ namespace OurWorld.World
             _cullTimer = 0.6f;
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null || _root == null) return;
-            bool show = mode.ViewDistanceSq(ComplexCenter) <= 115f * 115f;
+            bool show = SoftCull.Show(_root, ComplexCenter, mode.ViewDistanceSq(ComplexCenter), 115f);
             if (_root.activeSelf != show) _root.SetActive(show);
         }
 

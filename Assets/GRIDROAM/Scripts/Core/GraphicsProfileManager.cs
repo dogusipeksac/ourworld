@@ -19,6 +19,8 @@ namespace OurWorld.Core
     /// </summary>
     public class GraphicsProfileManager : MonoBehaviour
     {
+        public const float WorldFarClip = 1850f;
+
         public static GraphicsProfileManager Instance { get; private set; }
 
         [Header("URP Pipeline Assets")]
@@ -355,10 +357,8 @@ namespace OurWorld.Core
             Camera mainCam = Camera.main;
             if (mainCam != null)
             {
-                float targetFarClip = isMobile
-                    ? (isAndroid ? (isLow ? 170f : 245f) : (isLow ? 240f : 360f))
-                    : (isLow ? 340f : 480f);
-                mainCam.farClipPlane = targetFarClip;
+                // One value for every tier: a nearer plane cuts buildings and the sea off in mid-view. What is drawn far away is limited by the LOD groups, which fade.
+                mainCam.farClipPlane = WorldFarClip;
                 if (isAndroid)
                 {
                     mainCam.allowHDR = false;

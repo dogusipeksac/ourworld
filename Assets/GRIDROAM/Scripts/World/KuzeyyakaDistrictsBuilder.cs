@@ -273,12 +273,11 @@ namespace OurWorld.World
 
             bool isLow = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
             float distCullR = isLow ? 185f : 235f;
-            float distCullSq = distCullR * distCullR;
             for (int i = 0; i < _culledDistrictRoots.Count; i++)
             {
                 var d = _culledDistrictRoots[i];
                 if (d.root == null) continue;
-                bool show = mode.ViewDistanceSq(d.center) <= distCullSq;
+                bool show = SoftCull.Show(d.root, d.center, mode.ViewDistanceSq(d.center), distCullR);
                 if (d.root.activeSelf != show) d.root.SetActive(show);
             }
 

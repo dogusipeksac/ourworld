@@ -302,14 +302,14 @@ namespace OurWorld.World
             }
 
             Vector3 camPos = _cachedCam.transform.position;
-            float maxDistSq = _cullDistanceSq;
+            float maxDist = Mathf.Sqrt(_cullDistanceSq);
 
             for (int i = 0; i < _cells.Count; i++)
             {
                 MeshRenderer mr = _cells[i].Renderer;
                 if (mr == null) continue;
                 Vector3 d = _cells[i].Center - camPos;
-                bool visible = (d.x * d.x + d.y * d.y + d.z * d.z) <= maxDistSq;
+                bool visible = SoftCull.Show(mr.gameObject, _cells[i].Center, d.sqrMagnitude, maxDist);
                 if (mr.enabled != visible)
                 {
                     mr.enabled = visible;

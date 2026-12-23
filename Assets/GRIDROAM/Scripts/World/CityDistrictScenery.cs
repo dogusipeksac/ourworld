@@ -102,7 +102,7 @@ namespace OurWorld.World
             {
                 DistrictZone z = _zones[i];
                 if (z.Root == null) continue;
-                bool show = mode.ViewDistanceSq(z.Center) <= z.CullDistSq;
+                bool show = SoftCull.Show(z.Root, z.Center, mode.ViewDistanceSq(z.Center), Mathf.Sqrt(z.CullDistSq));
                 if (z.Root.activeSelf != show) z.Root.SetActive(show);
             }
         }

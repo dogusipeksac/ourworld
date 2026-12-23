@@ -242,7 +242,7 @@ namespace OurWorld.World
                     _zoneCullTimer = 0.75f;
                     float dxF = playerPos.x - 182f;
                     float dzF = playerPos.z - (-4f);
-                    bool showFarm = (dxF * dxF + dzF * dzF) <= 210f * 210f;
+                    bool showFarm = SoftCull.Show(_farmRoot.gameObject, new Vector3(182f, 0f, -4f), dxF * dxF + dzF * dzF, 210f);
                     if (_farmRoot.gameObject.activeSelf != showFarm)
                     {
                         _farmRoot.gameObject.SetActive(showFarm);

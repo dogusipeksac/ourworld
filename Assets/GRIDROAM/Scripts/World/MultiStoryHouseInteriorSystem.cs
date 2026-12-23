@@ -87,7 +87,7 @@ namespace OurWorld.World
                          ?? Shader.Find("Universal Render Pipeline/Simple Lit")
                          ?? Shader.Find("Sprites/Default");
 
-            _oakMat       = MakeMat(lit, "HouseF2_Oak",      new Color(0.66f, 0.48f, 0.30f), 0.36f, "wood_oak_albedo", "wood_oak_normal");
+            _oakMat       = MakeMat(lit, "HouseF2_Oak",      new Color(0.66f, 0.48f, 0.30f), 0.36f, "wood_oak_albedo", null);
             _darkWoodMat  = MakeMat(lit, "HouseF2_DarkWood", new Color(0.32f, 0.22f, 0.14f), 0.38f, "wood_oak_albedo", "wood_oak_normal");
             _wallCreamMat = MakeMat(lit, "HouseF2_Wall",     new Color(0.92f, 0.89f, 0.84f), 0.20f, "facade_plaster_weathered_albedo", null);
             _rugMat       = MakeMat(lit, "HouseF2_Rug",      new Color(0.58f, 0.18f, 0.22f), 0.14f, "fabric_linen_albedo", "fabric_linen_normal");
@@ -190,6 +190,9 @@ namespace OurWorld.World
             float mainFloorW = Mathf.Max(2.2f, mainFloorMaxX - spec.MinX);
             float mainFloorCx = (spec.MinX + mainFloorMaxX) * 0.5f;
             Box("Floor2_MainSlab", f2Root, new Vector3(mainFloorCx, fy - 0.08f, cz), new Vector3(mainFloorW, 0.16f, d), _oakMat, col: true);
+
+            // The slab is seen from the ground floor too: a plastered ceiling hides its underside.
+            Box("Floor2_Ceiling", f2Root, new Vector3(mainFloorCx, fy - 0.175f, cz), new Vector3(mainFloorW, 0.03f, d), _wallCreamMat, col: false);
 
             // Top landing slab connecting the top of the stairs to the main 2nd floor
             float landingD = Mathf.Max(1.35f, stairZTop - spec.MinZ);

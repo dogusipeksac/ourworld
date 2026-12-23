@@ -12,7 +12,7 @@ namespace OurWorld.Editor
 
         private bool IsKit => assetPath.StartsWith(Folder, StringComparison.OrdinalIgnoreCase);
 
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
 
         private void OnPreprocessModel()
         {
@@ -78,9 +78,65 @@ namespace OurWorld.Editor
                 lods[i] = new LOD(h, new Renderer[] { rs[i] });
                 if (i > 0 && size < 3f) rs[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            g.fadeMode = LODFadeMode.None;
+            // A house you can walk into: the simplified level has no inner walls or floors, and the Low tier never shows level 0.
+            if (rs.Length > 1 && LosesRooms(rs[0], rs[1], b))
+            {
+                LOD near = new LOD(lods[0].screenRelativeTransitionHeight * 1.5f, lods[0].renderers);
+                ArrayUtility.Insert(ref lods, 0, near);
+                Debug.Log("[WorldKit] rooms kept near: " + root.name);
+            }
+            World.SoftCull.SetFade(lods);
+            g.fadeMode = LODFadeMode.CrossFade;
+            g.animateCrossFading = false;
             g.SetLODs(lods);
             g.RecalculateBounds();
+        }
+
+        /// <summary>True when somewhere at standing height the full model surrounds you with faces and the simplified one lets you see out.</summary>
+        private static bool LosesRooms(MeshRenderer full, MeshRenderer simple, Bounds b)
+        {
+            if (b.size.y < 2.4f || Mathf.Min(b.size.x, b.size.z) < 2.5f) return false;
+            Vector3[] a = Faces(full), s = Faces(simple);
+            for (int x = -2; x <= 2; x++)
+                for (int z = -2; z <= 2; z++)
+                {
+                    Vector3 eye = new Vector3(b.center.x + x * b.size.x * .16f, b.min.y + 1.6f, b.center.z + z * b.size.z * .16f);
+                    int inFull = 0, inSimple = 0;
+                    for (int k = 0; k < 16; k++)
+                    {
+                        float yaw = (k + .37f) * Mathf.PI / 8f, pitch = (k % 4 - 1.5f) * .3f;
+                        Vector3 dir = new Vector3(Mathf.Cos(yaw), pitch, Mathf.Sin(yaw)).normalized;
+                        if (SeesFront(a, eye, dir)) inFull++;
+                        if (SeesFront(s, eye, dir)) inSimple++;
+                    }
+                    if (inFull >= 9 && inFull - inSimple >= 5) return true;
+                }
+            return false;
+        }
+
+        private static Vector3[] Faces(MeshRenderer r)
+        {
+            Mesh m = r.GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] v = m.vertices; int[] t = m.triangles; var o = new Vector3[t.Length];
+            for (int i = 0; i < v.Length; i++) v[i] = r.transform.TransformPoint(v[i]);
+            for (int i = 0; i < t.Length; i++) o[i] = v[t[i]];
+            return o;
+        }
+
+        private static bool SeesFront(Vector3[] f, Vector3 eye, Vector3 dir)
+        {
+            float best = float.MaxValue; bool front = false;
+            for (int i = 0; i < f.Length; i += 3)
+            {
+                Vector3 e1 = f[i + 1] - f[i], e2 = f[i + 2] - f[i], p = Vector3.Cross(dir, e2);
+                float det = Vector3.Dot(e1, p);
+                if (Mathf.Abs(det) < 1e-9f) continue;
+                Vector3 to = eye - f[i], q = Vector3.Cross(to, e1);
+                float u = Vector3.Dot(to, p) / det, w = Vector3.Dot(dir, q) / det, d = Vector3.Dot(e2, q) / det;
+                if (u < 0f || w < 0f || u + w > 1f || d < .02f || d >= best) continue;
+                best = d; front = Vector3.Dot(Vector3.Cross(e1, e2), dir) < 0f;
+            }
+            return front;
         }
 
         [MenuItem("OurWorld/Art/Reimport WorldKit")]

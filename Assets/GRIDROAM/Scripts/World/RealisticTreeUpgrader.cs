@@ -583,6 +583,8 @@ namespace OurWorld.World
                 lodGroup.RecalculateBounds();
             }
 
+            SoftCull.Soften(lodGroup);
+
             return new UpgradedTreeRecord
             {
                 LodGroup = lodGroup,

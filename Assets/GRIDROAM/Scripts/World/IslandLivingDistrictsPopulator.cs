@@ -180,16 +180,15 @@ namespace OurWorld.World
 
             // Animate moving island traffic cars (skip Transform writes when culled!)
             float carCullR = isLow ? 130f : 165f;
-            float carCullSq = carCullR * carCullR;
             for (int i = 0; i < _trafficCars.Count; i++)
             {
                 MovingTrafficCar car = _trafficCars[i];
                 if (car.Root == null) continue;
                 Vector3 estPos = Vector3.Lerp(car.Start, car.End, car.T);
-                bool active = (playerPos - estPos).sqrMagnitude <= carCullSq;
-                if (doCull && car.Root.gameObject.activeSelf != active)
+                if (doCull)
                 {
-                    car.Root.gameObject.SetActive(active);
+                    bool active = SoftCull.Show(car.Root.gameObject, car.Root.position, (playerPos - estPos).sqrMagnitude, carCullR);
+                    if (car.Root.gameObject.activeSelf != active) car.Root.gameObject.SetActive(active);
                 }
                 if (!car.Root.gameObject.activeSelf) continue;
 
@@ -227,22 +226,20 @@ namespace OurWorld.World
             if (doCull)
             {
                 float parkedR = isLow ? 105f : 140f;
-                float parkedSq = parkedR * parkedR;
                 for (int i = 0; i < _parkedCars.Count; i++)
                 {
                     Transform pt = _parkedCars[i];
                     if (pt == null) continue;
-                    bool show = (playerPos - pt.position).sqrMagnitude <= parkedSq;
+                    bool show = SoftCull.Show(pt.gameObject, pt.position, (playerPos - pt.position).sqrMagnitude, parkedR);
                     if (pt.gameObject.activeSelf != show) pt.gameObject.SetActive(show);
                 }
 
                 float shopR = isLow ? 145f : 190f;
-                float shopSq = shopR * shopR;
                 for (int i = 0; i < _culledPropsAndShops.Count; i++)
                 {
                     Transform st = _culledPropsAndShops[i];
                     if (st == null) continue;
-                    bool show = (playerPos - st.position).sqrMagnitude <= shopSq;
+                    bool show = SoftCull.Show(st.gameObject, st.position, (playerPos - st.position).sqrMagnitude, shopR);
                     if (st.gameObject.activeSelf != show) st.gameObject.SetActive(show);
                 }
 

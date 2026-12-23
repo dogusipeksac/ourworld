@@ -352,13 +352,12 @@ namespace OurWorld.World
                            GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
             bool isAndroid = Application.platform == RuntimePlatform.Android;
             float maxDist = isAndroid ? (lowTier ? 225f : 275f) : (lowTier ? 280f : 520f);
-            float maxDistSq = maxDist * maxDist;
 
             for (int i = 0; i < _chunks.Count; i++)
             {
                 ChunkEntry c = _chunks[i];
                 if (c.Root == null) continue;
-                bool show = mode.ViewDistanceSq(c.Center) <= maxDistSq;
+                bool show = SoftCull.Show(c.Root, c.Center, mode.ViewDistanceSq(c.Center), maxDist);
                 if (show != c.Active)
                 {
                     c.Active = show;

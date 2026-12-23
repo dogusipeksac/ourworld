@@ -10,8 +10,12 @@ Shader "GRIDROAM/LakeDetails"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
+            #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #if defined(LOD_FADE_CROSSFADE)
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+            #endif
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
             struct Varyings
@@ -33,6 +37,9 @@ Shader "GRIDROAM/LakeDetails"
             }
             half4 Frag(Varyings i) : SV_Target
             {
+                #if defined(LOD_FADE_CROSSFADE)
+                LODFadeCrossFade(i.clip);
+                #endif
                 half3 tex = SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb;
                 tex = lerp(tex,dot(tex,half3(.3,.58,.12)).xxx,.48h);
                 return half4(MixFog(tex*i.tintFog.rgb,i.tintFog.w),1);

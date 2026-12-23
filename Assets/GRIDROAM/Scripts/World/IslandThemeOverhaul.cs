@@ -818,7 +818,6 @@ namespace OurWorld.World
                 ("OW_FloweringShrub",   new Vector3( 135.6f, 0.02f,   9.5f),  40f, 1.20f),
                 ("OW_BushCluster",      new Vector3( 128.5f, 0.02f, -11.0f), 130f, 1.25f),
                 ("OW_MossyRockCluster", new Vector3( 135.0f, 0.01f,  12.5f),  80f, 1.15f),
-                ("OW_FloweringShrub",   new Vector3(  -9.5f, 0.02f,  10.8f),  15f, 1.05f),
                 ("OW_BushCluster",      new Vector3(  22.5f, 0.02f,  10.2f), 175f, 1.10f)
             };
             for (int i = 0; i < homeNature.Length; i++)

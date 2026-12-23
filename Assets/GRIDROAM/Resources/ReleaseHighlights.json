@@ -1,9 +1,26 @@
 {
-  "version": "1.3.5",
-  "buildCode": 36,
-  "headerTr": "DAHA SAĞLAM BİR DÜNYA · v1.3.5",
-  "headerEn": "A MORE SOLID WORLD · v1.3.5",
+  "version": "1.3.6",
+  "buildCode": 37,
+  "headerTr": "DAHA YUMUŞAK BİR DÜNYA · v1.3.6",
+  "headerEn": "A SMOOTHER WORLD · v1.3.6",
   "items": [
+    {
+      "id": "smooth_world_v136",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Evler tamam, ufuk yumuşak!",
+      "titleEn": "Solid homes, softer horizon!",
+      "descriptionTr": "Evlerin içinde duvarlar ve zemin artık her grafik ayarında görünüyor. Uzaktaki binalar, ağaçlar ve yollar aniden değil, yavaşça beliriyor.",
+      "descriptionEn": "Walls and floors inside homes now show on every graphics setting. Distant buildings, trees and roads fade in instead of popping up.",
+      "tagsTr": [
+        "Ev İçleri",
+        "Yumuşak Geçiş"
+      ],
+      "tagsEn": [
+        "Home Interiors",
+        "Soft Fade-In"
+      ]
+    },
     {
       "id": "solid_world_v135",
       "category": "world",

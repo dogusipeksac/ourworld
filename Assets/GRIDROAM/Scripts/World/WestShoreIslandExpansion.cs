@@ -132,7 +132,7 @@ namespace OurWorld.World
                 for (int i = 0; i < _zones.Count; i++)
                 {
                     CulledZone z = _zones[i];
-                    if (z.Root != null) z.Root.SetActive((p0 - z.Center).sqrMagnitude <= z.CullDistSq);
+                    if (z.Root != null) z.Root.SetActive(SoftCull.Show(z.Root, z.Center, (p0 - z.Center).sqrMagnitude, Mathf.Sqrt(z.CullDistSq)));
                 }
                 mode.OnInteracted += HandleInteracted;
                 mode.RefreshInteractablesCache();
@@ -235,7 +235,7 @@ namespace OurWorld.World
                     {
                         CulledZone z = _zones[i];
                         if (z.Root == null) continue;
-                        bool show = (pos - z.Center).sqrMagnitude <= z.CullDistSq;
+                        bool show = SoftCull.Show(z.Root, z.Center, (pos - z.Center).sqrMagnitude, Mathf.Sqrt(z.CullDistSq));
                         if (z.Root.activeSelf != show) z.Root.SetActive(show);
                     }
                 }

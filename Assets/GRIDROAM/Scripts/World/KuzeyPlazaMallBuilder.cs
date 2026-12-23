@@ -143,7 +143,7 @@ namespace OurWorld.World
             bool isAnd = Application.platform == RuntimePlatform.Android;
             bool isLow = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
             float cullR = isAnd ? (isLow ? 195f : 245f) : 360f;
-            bool show = mode.ViewDistanceSq(MallCenter) <= cullR * cullR;
+            bool show = SoftCull.Show(_exteriorRootGo, MallCenter, mode.ViewDistanceSq(MallCenter), cullR);
             if (_exteriorRootGo.activeSelf != show) _exteriorRootGo.SetActive(show);
         }
 

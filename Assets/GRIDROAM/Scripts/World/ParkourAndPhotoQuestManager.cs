@@ -78,10 +78,10 @@ namespace OurWorld.World
                 DescTr = "Selman Sokağı üstünde 8 iskele & çatı atlayışı (+320 ₺)",
                 DescEn = "Leap across 8 elevated rooftop scaffolds above Selman St. (+320 ₺)",
                 RewardTl = 320,
-                StartPos = new Vector3(-46f, 0.25f, 12f),
+                StartPos = new Vector3(-39.5f, 0.25f, 9.6f), // the passage between No. 52 and No. 54
                 Platforms = new[]
                 {
-                    new Vector3(-43.8f, 0.72f, 14.0f),
+                    new Vector3(-39.5f, 0.72f, 12.8f),
                     new Vector3(-41.2f, 1.48f, 15.6f),
                     new Vector3(-38.3f, 2.24f, 16.8f),
                     new Vector3(-35.3f, 3.00f, 16.5f),

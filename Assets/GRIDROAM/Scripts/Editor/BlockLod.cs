@@ -31,7 +31,7 @@ namespace OurWorld.IslandRules.Editor
             int group = Undo.GetCurrentGroup();
             var lod = Undo.AddComponent<LODGroup>(root.gameObject);
             Undo.RecordObject(lod, "Configure mobile LOD");
-            lod.fadeMode = LODFadeMode.None;
+            lod.fadeMode = LODFadeMode.CrossFade;
             lod.SetLODs(levels);
             lod.RecalculateBounds();
             foreach (Renderer r in levels[2].renderers)
