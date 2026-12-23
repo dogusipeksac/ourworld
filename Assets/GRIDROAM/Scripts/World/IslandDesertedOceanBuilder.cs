@@ -363,13 +363,12 @@ namespace OurWorld.World
                 beachMesh.Quad(bm0, bm1, bo1, bo0);
             }
 
-            GameObject grassGo = CommitMesh(coastRoot, "Island_RoundedCoastGrass", grassMesh, _grassCoastMat);
-            var grassCol = grassGo.AddComponent<MeshCollider>();
-            grassCol.sharedMesh = grassGo.GetComponent<MeshFilter>().sharedMesh;
+            // The drawn meshes are not readable on a phone, so the ground needs its own collision copy.
+            Mesh grassGround = grassMesh.CopySurface(0, 0), beachGround = beachMesh.CopySurface(0, 0);
+            _owned.Add(grassGround); _owned.Add(beachGround);
+            CommitGround(coastRoot, "Island_RoundedCoastGrass", grassMesh, _grassCoastMat, grassGround);
 
-            GameObject beachGo = CommitMesh(coastRoot, "Island_RoundedSandyBeach", beachMesh, _sandBeachMat);
-            var beachCol = beachGo.AddComponent<MeshCollider>();
-            beachCol.sharedMesh = beachGo.GetComponent<MeshFilter>().sharedMesh;
+            CommitGround(coastRoot, "Island_RoundedSandyBeach", beachMesh, _sandBeachMat, beachGround);
 
             // Two scenic wooden coastal jetties jutting straight out into the deserted ocean (East & North)
             Vector2 eastCoast = CoastPointAtAngle(0.0f, 10f);
@@ -618,6 +617,15 @@ namespace OurWorld.World
             }
             _owned.Add(m);
             return m;
+        }
+
+        private void CommitGround(Transform parent, string name, SceneryMesh sm, Material mat, Mesh ground)
+        {
+            var filter = CommitMesh(parent, name, sm, mat).GetComponent<MeshFilter>();
+            Mesh drawn = filter.sharedMesh;
+            filter.sharedMesh = ground; // a new MeshCollider takes the mesh of the filter
+            filter.gameObject.AddComponent<MeshCollider>().sharedMesh = ground;
+            filter.sharedMesh = drawn;
         }
 
         private GameObject CommitMesh(Transform parent, string name, SceneryMesh sm, Material mat)

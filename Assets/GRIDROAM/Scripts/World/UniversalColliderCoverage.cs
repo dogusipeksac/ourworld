@@ -35,6 +35,15 @@ namespace OurWorld.World
             return c;
         }
 
+        /// <summary>A new MeshCollider takes the drawn mesh by itself, which a phone cannot read: show it the collision shape instead.</summary>
+        private static void AddShape(GameObject go, MeshFilter mf, Mesh body)
+        {
+            Mesh drawn = mf.sharedMesh;
+            mf.sharedMesh = body;
+            Add<MeshCollider>(go).sharedMesh = body;
+            mf.sharedMesh = drawn;
+        }
+
         private const float FrameBudgetSeconds = 0.0014f;
         private const float MinSolidSize = 0.25f;     // smaller than this: not an obstacle (bulbs, cups, wires)
         private const float FlatOverlayHeight = 0.12f; // thinner than this: ground overlay (roads, decals, markings)
@@ -244,7 +253,7 @@ namespace OurWorld.World
             Mesh body = SceneryMesh.CollisionOf(mesh);
             if (body != null)
             {
-                Add<MeshCollider>(go).sharedMesh = body;
+                AddShape(go, mf, body);
                 _meshColliders++;
                 return;
             }
