@@ -12,7 +12,7 @@ namespace OurWorld.Editor
 
         private bool IsKit => assetPath.StartsWith(Folder, StringComparison.OrdinalIgnoreCase);
 
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         private void OnPreprocessModel()
         {
@@ -20,7 +20,7 @@ namespace OurWorld.Editor
             context.DependsOnSourceAsset(MaterialPath);
             ModelImporter m = (ModelImporter)assetImporter;
             m.materialImportMode = ModelImporterMaterialImportMode.None;
-            m.isReadable = false;
+            string file = System.IO.Path.GetFileName(assetPath); m.isReadable = file.StartsWith("Nat_") || file == "Land_KizKulesi.fbx"; // rocks are climbed on their own surface
             m.addCollider = false;
             m.importAnimation = false;
             m.animationType = ModelImporterAnimationType.None;

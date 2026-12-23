@@ -22,9 +22,23 @@ namespace OurWorld.World
     {
         public static UniversalColliderCoverage Instance { get; private set; }
 
+#if UNITY_EDITOR
+        /// <summary>What this pass added (for the "ways" check of the bot).</summary>
+        public static readonly HashSet<Collider> Added = new HashSet<Collider>();
+#endif
+        private static T Add<T>(GameObject go) where T : Collider
+        {
+            T c = go.AddComponent<T>();
+#if UNITY_EDITOR
+            Added.Add(c);
+#endif
+            return c;
+        }
+
         private const float FrameBudgetSeconds = 0.0014f;
         private const float MinSolidSize = 0.25f;     // smaller than this: not an obstacle (bulbs, cups, wires)
         private const float FlatOverlayHeight = 0.12f; // thinner than this: ground overlay (roads, decals, markings)
+        private const float PavementHeight = 0.055f;
         private const int MaxMeshColliderTriangles = 60000;
         private const float BigObjectSize = 6f;
 
@@ -36,24 +50,29 @@ namespace OurWorld.World
         };
 
         private static readonly float[] SweepDelays = { 0.25f, 3f, 12f };
-        private static readonly Collider[] OverlapBuf = new Collider[16];
+        private static readonly Collider[] OverlapBuf = new Collider[64];
 
-        private static readonly string[] SkipKeywords =
+        // Never solid, whatever their shape: leaves, light, water, paint, cloth, wires. Matched at the start of a word.
+        private static readonly string[] SoftKeywords =
         {
-            "grass", "leaf", "leaves", "canopy", "foliage", "crown",
-            "decal", "shadow", "glow", "halo", "flare", "lightbeam", "light_beam", "lightcone", "light_cone", "bulb", "festoon",
-            "water", "lake", "ocean", "sea_", "skybox", "cloud", "steam", "smoke", "fog", "mist", "raindrop", "splash", "puddle",
-            "marking", "lane_", "_lane", "zebra", "crosswalk",
+            "grass", "leaf", "leaves", "foliage", "crown", "reeds", "ivy", "vine", "fish_", "tail_", "brush",
+            "decal", "shadow", "glow", "halo", "flare", "lightbeam", "beam_light", "lightcone", "bulb", "festoon",
+            "water", "ocean", "skybox", "cloud", "steam", "smoke", "fog", "mist", "raindrop", "splash", "puddle", "jet_",
+            "marking", "lane", "zebra", "crosswalk", "manhole",
             "marker", "arrow", "indicator", "waypoint", "highlight", "outline", "beacon",
-            "wire", "cable", "rope", "laundry", "flag", "curtain", "carpet", "rug", "cloth",
-            "blade", "propeller", "rotor", "_fan", "fan_",
-            "kapi", "gate", "entrance", "portal", "arch", "kemer", "portcullis",
-            "courtyard", "avlu", "canopy", "pergola", "awning", "tente", "gazebo", "bridge", "kopru", "tunnel",
-            "label", "_text", "text_", "hologram", "minimap", "icon"
+            "wire", "cable", "rope", "laundry", "flag", "pennant", "curtain", "carpet", "rug", "cloth", "prayer",
+            "propeller", "rotor", "fan_", "kapi", "portal", "portcullis",
+            "label", "text", "hologram", "minimap", "icon"
+        };
+
+        // Open shapes: their exact shape may block, but one box around them would close the way through.
+        private static readonly string[] OpenKeywords =
+        {
+            "gate", "entrance", "arch", "kemer", "courtyard", "avlu", "canopy", "pergola", "awning", "tente", "gazebo", "bridge", "kopru", "tunnel", "frame"
         };
 
         // Never skipped by name even if a skip keyword also matches (e.g. "FlagPole", "GatePost").
-        private static readonly string[] ForceSolidKeywords = { "pole", "post", "column", "pillar", "bollard", "direk" };
+        private static readonly string[] ForceSolidKeywords = { "pole", "post", "column", "pillar", "bollard", "direk", "mast", "bench", "stand", "table", "chair" };
 
         private static readonly string[] TrunkKeywords = { "bark", "trunk", "govde" };
         private static readonly string[] InteriorKeywords = { "interior", "room", "kitchen", "bedroom", "living", "salon", "mutfak", "bathroom" };
@@ -66,6 +85,7 @@ namespace OurWorld.World
         private int _trunkColliders;
         private int _skippedCovered;
         private readonly List<string> _skippedBigNames = new List<string>(24);
+        private readonly HashSet<int> _asleep = new HashSet<int>();
         private readonly List<Vector3> _doorPoints = new List<Vector3>(128);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -100,15 +120,42 @@ namespace OurWorld.World
             // Let IslandThemeOverhaul, district/mall/farm builders and WorldPhysicsSolidifier's first pass run first.
             for (int i = 0; i < 4; i++) yield return null;
 
-            float elapsed = 0f;
-            for (int s = 0; s < SweepDelays.Length; s++)
+            // Districts far from the start are switched off until the player comes near and streets are built on the way:
+            // look again after every 40 m (also after fast travel) and now and then in place. Objects already seen cost one hash lookup.
+            float begin = Time.time;
+            int round = 0, extra = 0;
+            float next = begin + SweepDelays[0];
+            _sweptAt = PlayerPosition();
+            var pause = new WaitForSeconds(0.4f);
+            while (true)
             {
-                float wait = SweepDelays[s] - elapsed;
-                if (wait > 0f) yield return new WaitForSeconds(wait);
-                elapsed = SweepDelays[s];
-                yield return SweepRoutine();
+                bool arrived = PlayerWentFar();
+                if (Time.time >= next || arrived)
+                {
+                    if (arrived) extra = 2; // districts switch themselves on a moment after the player is there
+                    else round++;
+                    do
+                    {
+                        _sweptAt = PlayerPosition();
+                        yield return SweepRoutine();
+                    }
+                    while (PlayerWentFar());
+                    next = extra > 0 ? Time.time + (extra-- == 2 ? 0.8f : 3f)
+                        : round < SweepDelays.Length ? Mathf.Max(Time.time, begin + SweepDelays[round]) : Time.time + 25f;
+                }
+                yield return pause;
             }
         }
+
+        private Vector3 _sweptAt;
+
+        private Vector3 PlayerPosition()
+        {
+            PlayerModeController mode = PlayerModeController.Instance;
+            return mode != null && mode.FootController != null ? mode.FootController.transform.position : _sweptAt;
+        }
+
+        private bool PlayerWentFar() => (PlayerPosition() - _sweptAt).sqrMagnitude > 40f * 40f;
 
         /// <summary>Call after spawning new world content at runtime to make it solid immediately.</summary>
         public void CoverHierarchy(Transform root)
@@ -119,6 +166,13 @@ namespace OurWorld.World
             for (int i = 0; i < rends.Length; i++) TryCover(rends[i]);
         }
 
+        /// <summary>One whole sweep in this frame (checks and tools; the game spreads it over frames).</summary>
+        public void SweepNow()
+        {
+            CollectDoorPoints();
+            foreach (MeshRenderer r in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude)) TryCover(r);
+        }
+
         private IEnumerator SweepRoutine()
         {
             int before = _meshColliders + _boxColliders + _trunkColliders;
@@ -126,15 +180,17 @@ namespace OurWorld.World
             MeshRenderer[] rends = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude);
             float frameStart = Time.realtimeSinceStartup;
 
-            for (int i = 0; i < rends.Length; i++)
-            {
-                TryCover(rends[i]);
-                if (Time.realtimeSinceStartup - frameStart >= FrameBudgetSeconds)
+            // What is around the player first, then the rest of the world.
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < rends.Length; i++)
                 {
+                    MeshRenderer r = rends[i];
+                    if (r != null && (pass == 1 || r.bounds.SqrDistance(_sweptAt) < 45f * 45f)) TryCover(r);
+                    if (Time.realtimeSinceStartup - frameStart < FrameBudgetSeconds) continue;
                     yield return null;
                     frameStart = Time.realtimeSinceStartup;
+                    if (pass == 1 && PlayerWentFar()) yield break; // the caller starts again at the new place
                 }
-            }
 
             int added = _meshColliders + _boxColliders + _trunkColliders - before;
             if (added > 0)
@@ -154,11 +210,13 @@ namespace OurWorld.World
             GameObject go = r.gameObject;
             int id = go.GetInstanceID();
             if (_processed.Contains(id)) return;
+            if (!r.enabled && _asleep.Contains(id)) return; // known, still switched off: no strings, no garbage
 
             MeshFilter mf = go.GetComponent<MeshFilter>();
             Mesh mesh = mf != null ? mf.sharedMesh : null;
             if (mesh == null) { _processed.Add(id); return; }
 
+            if (BrokenInstance(r)) { _processed.Add(id); return; }
             string n = go.name;
 
             // Tree trunks: capsule on the tree root (works for every LOD and even when LOD0 is disabled on Low tier).
@@ -169,15 +227,30 @@ namespace OurWorld.World
                 return;
             }
 
-            if (!r.enabled) return; // may become enabled later; re-checked on the next sweep
+            if (!r.enabled) { _asleep.Add(id); return; } // may become enabled later; re-checked on the next sweep
             _processed.Add(id);
 
             if (go.layer == 5) return; // UI
-            if (go.GetComponent<Collider>() != null) return;
+            if (go.TryGetComponent(out Collider own) && !own.isTrigger) return;
             // Static-batched combined meshes span huge areas of empty air; their original parts already have exact colliders.
             if (r.isPartOfStaticBatch || mesh.name.StartsWith("Combined Mesh", StringComparison.OrdinalIgnoreCase)) return;
 
+            if (IsMoving(go)) return;
             if (WorldKit.IsKit(r)) { CoverKit(r, mesh); return; }
+            if (IsSoft(r, n)) return;
+            if (IsTree(r)) { CoverTrunk(r); return; }
+
+            // Scenery built in code knows which of its parts are solid.
+            Mesh body = SceneryMesh.CollisionOf(mesh);
+            if (body != null)
+            {
+                Add<MeshCollider>(go).sharedMesh = body;
+                _meshColliders++;
+                return;
+            }
+            // Imported models: boxes measured from the real shape.
+            Bounds[] measured = WorldKit.MeshBoxes(mesh);
+            if (measured != null) { AddBoxes(go, r.bounds, measured); return; }
 
             // Open 4-legged power pylons / gantries / lattice towers: only solidify the 4 corner legs so the
             // player, bicycles, and cars can walk/drive freely underneath!
@@ -188,16 +261,14 @@ namespace OurWorld.World
                 return;
             }
 
-            if (ShouldSkipByName(r, n)) return;
-
             Bounds wb = r.bounds;
             Vector3 size = wb.size;
             float maxDim = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
             if (maxDim < MinSolidSize) return;
-            if (size.y < FlatOverlayHeight) return;
-
-            // Things that move or own their physics: characters, vehicles, dynamic/carryable props, animals, and batched scenery (own exact colliders).
-            if (OwnsItsPhysics(go)) return;
+            bool cube = string.Equals(mesh.name, "Cube", StringComparison.Ordinal);
+            // Pavements, kerbs and steps are thin but feet stand on them; anything thinner is a road skin or a decal.
+            if (size.y < (cube || mesh.isReadable ? PavementHeight : FlatOverlayHeight)) return;
+            if (!cube && HasOwnBuilder(go)) return;
 
             if (IsCoveredByParentCollider(go.transform, wb))
             {
@@ -207,7 +278,7 @@ namespace OurWorld.World
 
             // Fast analytical BoxCollider path for Unity primitives ("Cube", 24 verts) and compact rectangular props:
             // avoids cooking 1,300+ triangle BVH MeshColliders at runtime and speeds up PhysX SphereCasts 5-10x!
-            bool isExactUnitCube = string.Equals(mesh.name, "Cube", StringComparison.Ordinal);
+            bool isExactUnitCube = cube;
             bool isCompactBoxCandidate = !isExactUnitCube &&
                                          maxDim < 3.4f &&
                                          mesh.vertexCount <= 36 &&
@@ -216,7 +287,7 @@ namespace OurWorld.World
             if (isExactUnitCube || isCompactBoxCandidate)
             {
                 Bounds cubeLb = mesh.bounds;
-                BoxCollider fastBc = go.AddComponent<BoxCollider>();
+                BoxCollider fastBc = Add<BoxCollider>(go);
                 fastBc.center = cubeLb.center;
                 float inset = isExactUnitCube ? 1.0f : 0.94f;
                 fastBc.size = new Vector3(
@@ -232,7 +303,7 @@ namespace OurWorld.World
                 int tris = EstimateTriangles(mesh);
                 if (tris <= MaxMeshColliderTriangles)
                 {
-                    MeshCollider mc = go.AddComponent<MeshCollider>();
+                    MeshCollider mc = Add<MeshCollider>(go);
                     mc.convex = false;
                     mc.sharedMesh = mesh;
                     _meshColliders++;
@@ -241,6 +312,7 @@ namespace OurWorld.World
             }
 
             // Non-readable imported mesh -> oriented box.
+            if (ContainsWord(n, OpenKeywords) && maxDim > 1.5f) return;
             // Guard big shells/compounds/arches: slapping a solid BoxCollider onto a large non-readable multi-part
             // mesh creates huge invisible walls over empty streets, courtyards, and castle gateways!
             if (maxDim >= 4.5f || IsLargeInteriorSet(go.transform, size))
@@ -277,7 +349,7 @@ namespace OurWorld.World
             }
 
             Bounds lb = mesh.bounds;
-            BoxCollider bc = go.AddComponent<BoxCollider>();
+            BoxCollider bc = Add<BoxCollider>(go);
             bc.center = lb.center;
             // Slightly inset XZ by 6% on compact props so players never snag on invisible bounding-box air.
             bc.size = new Vector3(
@@ -287,45 +359,91 @@ namespace OurWorld.World
             _boxColliders++;
         }
 
-        private static bool OwnsItsPhysics(GameObject go) =>
+        /// <summary>Characters, vehicles, carried and dynamic things bring their own physics.</summary>
+        private static bool IsMoving(GameObject go) =>
             go.GetComponentInParent<Rigidbody>() != null ||
                 go.GetComponentInParent<CharacterController>() != null ||
                 go.GetComponentInParent<Animator>() != null ||
+                go.GetComponentInParent<ProceduralHumanoid>() != null ||
                 go.GetComponentInParent<DynamicWorldProp>() != null ||
                 go.GetComponentInParent<CarryableProp>() != null ||
-                go.GetComponentInParent<OurWorld.IslandRules.SelmanCrossing>() != null ||
+                go.GetComponentInParent<OurWorld.Agro.AgroMachineView>() != null ||
+                go.TryGetComponent(out LakeFishSchool _);
+
+        /// <summary>Areas whose builder already placed walls and leaves passages open: only exact shapes are added there, never a guessed box.</summary>
+        private static bool HasOwnBuilder(GameObject go) =>
+            go.GetComponentInParent<OurWorld.IslandRules.SelmanCrossing>() != null ||
                 go.GetComponentInParent<OurWorld.Agro.AgroManager>() != null ||
                 go.GetComponentInParent<LakeScenery>() != null ||
-                go.GetComponentInParent<LakeFishSchool>() != null ||
-                go.GetComponentInParent<CityDistrictScenery>() != null ||
-                go.GetComponentInParent<SportsComplexScenery>() != null ||
                 go.GetComponentInParent<PrisonSystem>() != null ||
                 IsInsideAuthoredCompound(go.transform);
 
-        // Open structures are safe for kit models: their boxes only cover the posts, never the way through.
-        private static readonly string[] KitOpenKeywords = { "canopy", "pergola", "gazebo", "awning", "tente", "arch", "kemer", "entrance", "flag" };
+        private static readonly string[] KitMovingKeywords = { "_Door", "Farm_Gate", "Pool_Gate", "PastureGate", "CellDoor", "_Flag" };
 
         /// <summary>WorldKit models bring a few boxes made from their real shape in Blender (WK_Colliders.json).</summary>
         private void CoverKit(MeshRenderer r, Mesh mesh)
         {
-            GameObject go = r.gameObject;
             if (!mesh.name.EndsWith("_LOD0", StringComparison.Ordinal)) return;
-            if (ShouldSkipByName(r, go.name) && !ContainsAny(mesh.name, KitOpenKeywords)) return;
-            Bounds wb = r.bounds;
-            if (OwnsItsPhysics(go)) return;
-            if (IsCoveredByParentCollider(go.transform, wb)) { _skippedCovered++; return; }
-            // Something you can walk into and that already has its own walls.
-            if (Mathf.Min(wb.size.x, wb.size.z) > 4.5f && HasAuthoredCollidersInside(wb, go.transform)) return;
-            Bounds[] boxes = WorldKit.CollisionBoxes(mesh.name.Substring(0, mesh.name.Length - 5));
+            if (ContainsAny(mesh.name, KitMovingKeywords) || IsDoorName(r.name)) return;
+            if (mesh.isReadable) // natural rock: walk on the rock itself
+            {
+                Add<MeshCollider>(r.gameObject).sharedMesh = mesh;
+                _meshColliders++;
+                return;
+            }
+            AddBoxes(r.gameObject, r.bounds, WorldKit.CollisionBoxes(mesh.name.Substring(0, mesh.name.Length - 5)));
+        }
+
+        private void AddBoxes(GameObject go, Bounds wb, Bounds[] boxes)
+        {
+            bool filled = IsFilledByParentCollider(go.transform, wb); // then only the steps in front are missing
+            if (filled) _skippedCovered++;
+            // Something you can walk into and that already has its own walls: only thin parts and steps are added, no filled volume.
+            bool enterable = !filled && Mathf.Min(wb.size.x, wb.size.z) > 4.5f && HasAuthoredCollidersInside(wb, go.transform);
+            int firstTread = WorldKit.FirstTread(boxes);
             for (int i = 0; i < boxes.Length; i++)
             {
-                Vector3 s = go.transform.lossyScale;
-                if (BlocksADoor(new Bounds(go.transform.TransformPoint(boxes[i].center), RotatedSize(go.transform, Vector3.Scale(boxes[i].size, s))))) continue;
-                BoxCollider bc = go.AddComponent<BoxCollider>();
+                Vector3 s = RotatedSize(go.transform, Vector3.Scale(boxes[i].size, go.transform.lossyScale));
+                bool step = i >= firstTread;
+                if (!step && filled) continue;
+                if (!step && enterable && Mathf.Min(s.x, s.z) > 1.2f) continue;
+                if (!step && BlocksADoor(new Bounds(go.transform.TransformPoint(boxes[i].center), s))) continue;
+                BoxCollider bc = Add<BoxCollider>(go);
                 bc.center = boxes[i].center;
                 bc.size = boxes[i].size;
                 _boxColliders++;
             }
+        }
+
+        /// <summary>True when a collider of a parent already fills most of this model (a small one somewhere inside does not count).</summary>
+        private static bool IsFilledByParentCollider(Transform t, Bounds wb)
+        {
+            float area = Mathf.Max(0.01f, wb.size.x * wb.size.z * wb.size.y), filled = 0f;
+            Transform p = t.parent;
+            for (int depth = 0; depth < 4 && p != null; depth++, p = p.parent)
+                foreach (Collider c in p.GetComponents<Collider>())
+                {
+                    if (c.isTrigger || !c.enabled) continue;
+                    Vector3 lo = Vector3.Max(c.bounds.min, wb.min), hi = Vector3.Min(c.bounds.max, wb.max), d = Vector3.Max(hi - lo, Vector3.zero);
+                    filled += d.x * d.y * d.z;
+                }
+            return filled > area * 0.7f;
+        }
+
+        // A renderer whose transform has no size would make PhysX reject the shape.
+        private static bool BrokenInstance(MeshRenderer r)
+        {
+            Vector3 s = r.transform.lossyScale;
+            return Mathf.Abs(s.x) < 1e-4f || Mathf.Abs(s.y) < 1e-4f || Mathf.Abs(s.z) < 1e-4f;
+        }
+
+        private static readonly string[] ShrubKeywords = { "bush", "shrub", "flower", "hedge" };
+
+        private static bool IsTree(MeshRenderer r)
+        {
+            if (ContainsAny(r.name, ShrubKeywords)) return false; // low and dense: a whole body, not a stem
+            foreach (Material m in r.sharedMaterials) if (m != null && ContainsAny(m.name, TrunkKeywords)) return true;
+            return false;
         }
 
         private static Vector3 RotatedSize(Transform t, Vector3 size)
@@ -368,7 +486,7 @@ namespace OurWorld.World
             };
             for (int i = 0; i < 4; i++)
             {
-                BoxCollider bc = go.AddComponent<BoxCollider>();
+                BoxCollider bc = Add<BoxCollider>(go);
                 bc.center = corners[i];
                 bc.size = new Vector3(legW, legH, legW);
                 _boxColliders++;
@@ -380,22 +498,22 @@ namespace OurWorld.World
             Transform host = r.transform;
             LODGroup lod = r.GetComponentInParent<LODGroup>();
             if (lod != null) host = lod.transform;
-            else if (host.parent != null) host = host.parent;
 
-            // The tree (or its upgraded root) already blocks: keep the authored collider.
+            // The tree (or its upgraded root) already blocks: keep the authored collider. A grove further up does not count.
+            Vector3 foot = new Vector3(host.position.x, r.bounds.min.y + 0.8f, host.position.z);
             Transform t = host;
             for (int depth = 0; depth < 3 && t != null; depth++, t = t.parent)
-            {
-                Collider existing = t.GetComponent<Collider>();
-                if (existing != null && !existing.isTrigger) return;
-            }
+                foreach (Collider existing in t.GetComponents<Collider>())
+                    if (!existing.isTrigger && existing.enabled && existing.bounds.Contains(foot) && existing.bounds.size.x < 5f && existing.bounds.size.z < 5f) return;
             if (host.GetComponentInParent<Rigidbody>() != null) return;
 
             Bounds wb = r.bounds;
             float height = Mathf.Clamp(wb.size.y * 0.45f, 1.6f, 3.4f);
-            float radius = Mathf.Clamp(Mathf.Min(wb.size.x, wb.size.z) * 0.06f, 0.18f, 0.55f);
+            // A cypress is green down to the ground: its column blocks, not just the thin stem inside.
+            bool column = wb.size.y > Mathf.Min(wb.size.x, wb.size.z) * 2.5f && Mathf.Min(wb.size.x, wb.size.z) > 0.7f;
+            float radius = Mathf.Clamp(Mathf.Min(wb.size.x, wb.size.z) * (column ? 0.3f : 0.06f), 0.18f, column ? 0.8f : 0.55f);
 
-            CapsuleCollider cc = host.gameObject.AddComponent<CapsuleCollider>();
+            CapsuleCollider cc = Add<CapsuleCollider>(host.gameObject);
             Vector3 lossy = host.lossyScale;
             float sy = Mathf.Max(0.01f, Mathf.Abs(lossy.y));
             float sxz = Mathf.Max(0.01f, Mathf.Max(Mathf.Abs(lossy.x), Mathf.Abs(lossy.z)));
@@ -408,33 +526,48 @@ namespace OurWorld.World
             _trunkColliders++;
         }
 
-        private static bool ShouldSkipByName(MeshRenderer r, string goName)
+        /// <summary>For the box generator: an imported model that should block and does not move.</summary>
+        public static bool WantsBoxes(MeshRenderer r) => !IsMoving(r.gameObject) && !IsSoft(r, r.name) && !IsTree(r) && !ContainsAny(r.name, TrunkKeywords);
+
+        private static bool IsSoft(MeshRenderer r, string goName)
         {
             if (ContainsAny(goName, ForceSolidKeywords)) return false;
-            if (IsDoorName(goName)) return true;
+            if (IsDoorName(goName) || ContainsWord(goName, SoftKeywords)) return true;
             // Tree LOD2 billboards are foliage; advertising billboards stay solid.
             if (goName.IndexOf("billboard", StringComparison.OrdinalIgnoreCase) >= 0 &&
                 goName.IndexOf("lod", StringComparison.OrdinalIgnoreCase) >= 0) return true;
-            if (ContainsAny(goName, SkipKeywords)) return true;
             Transform p = r.transform.parent;
-            if (p != null && (ContainsAny(p.name, SkipKeywords) || IsDoorName(p.name)) &&
-                !ContainsAny(p.name, ForceSolidKeywords)) return true;
+            if (p != null && IsDoorName(p.name)) return true;
             Material m = r.sharedMaterial;
             if (m != null)
             {
-                string mn = m.name;
-                if (ContainsAny(mn, SkipKeywords)) return true;
+                if (ContainsWord(m.name, SoftMaterials)) return true;
                 string sh = m.shader != null ? m.shader.name : string.Empty;
-                if (sh.IndexOf("Particle", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                if (sh.IndexOf("Particle", StringComparison.OrdinalIgnoreCase) >= 0 || sh.IndexOf("Water", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    sh.IndexOf("Ocean", StringComparison.OrdinalIgnoreCase) >= 0 || sh.IndexOf("Bosphorus", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     (sh.IndexOf("Unlit", StringComparison.OrdinalIgnoreCase) >= 0 && m.renderQueue >= 3000))
                 {
-                    return true; // transparent unlit VFX
+                    return true; // water and transparent unlit VFX
                 }
             }
-            if (goName.StartsWith("StreetDecals_Cell", StringComparison.Ordinal) ||
+            return goName.StartsWith("StreetDecals_Cell", StringComparison.Ordinal) ||
                 goName.StartsWith("FacadeKit_Cell", StringComparison.Ordinal) ||
                 goName.StartsWith("AtlasFacade", StringComparison.Ordinal) ||
-                goName.StartsWith("AtlasLettering", StringComparison.Ordinal)) return true;
+                goName.StartsWith("AtlasLettering", StringComparison.Ordinal);
+        }
+
+        private static readonly string[] SoftMaterials = { "grass", "leaf", "leaves", "foliage", "decal", "shadow", "glow", "halo", "water", "smoke" };
+
+        /// <summary>Like ContainsAny, but the keyword has to begin a word: "arch" is in Farm_Arch and not in March, "lane" not in Plane.</summary>
+        private static bool ContainsWord(string text, string[] keywords)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            for (int i = 0; i < keywords.Length; i++)
+            {
+                int at = -1;
+                while ((at = text.IndexOf(keywords[i], at + 1, StringComparison.OrdinalIgnoreCase)) >= 0)
+                    if (at == 0 || !char.IsLetter(text[at - 1]) || (char.IsUpper(text[at]) && !char.IsUpper(text[at - 1]))) return true;
+            }
             return false;
         }
 
@@ -529,6 +662,10 @@ namespace OurWorld.World
             Vector3 half = new Vector3(e.x * 0.8f, (wb.max.y - bottom) * 0.5f, e.z * 0.8f);
 
             int count = Physics.OverlapBoxNonAlloc(center, half, OverlapBuf, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            // One block standing in for the whole building: nobody gets in there anyway.
+            for (int i = 0; i < count; i++)
+                if (OverlapBuf[i] is BoxCollider block && block.transform != self && block.attachedRigidbody == null && block.bounds.size.y > 2f &&
+                    block.bounds.size.x > wb.size.x * 0.5f && block.bounds.size.z > wb.size.z * 0.5f) return false;
             for (int i = 0; i < count; i++)
             {
                 Collider col = OverlapBuf[i];

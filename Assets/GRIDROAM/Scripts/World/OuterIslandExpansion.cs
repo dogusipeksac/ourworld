@@ -507,6 +507,8 @@ namespace OurWorld.World
             for (int ix = 0; ix < wCols; ix++)
             for (int iz = 0; iz < wRows; iz++)
                 waterMesh.Quad(wGrid[ix, iz], wGrid[ix, iz + 1], wGrid[ix + 1, iz + 1], wGrid[ix + 1, iz]);
+            if (_waterMat != null && _waterMat.HasProperty("_Basin"))
+                _waterMat.SetVector("_Basin", new Vector4(wCenter.x, wCenter.z, 36f, 22f));
             GameObject waterGo = CommitMesh(root.transform, "PasakoyCove_Water", waterMesh, _waterMat);
             var wr = waterGo.GetComponent<MeshRenderer>();
             if (wr != null) wr.receiveShadows = false;

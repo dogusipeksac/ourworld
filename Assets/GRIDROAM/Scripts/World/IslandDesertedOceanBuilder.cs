@@ -543,10 +543,10 @@ namespace OurWorld.World
 
                 float foot = OurWorld.Diving.DiveReef.Contains(rp.x, rp.y) ? -30f : OceanFloorY;
                 if (foot < OceanFloorY) OurWorld.Diving.DiveReef.SeaStacks.Add(new Vector4(rp.x, foot, rp.y, r));
-                if (foot < OceanFloorY) AddTaperedCylinder(rocks, new Vector3(rp.x, foot, rp.y), r * 1.12f, r, OceanFloorY - foot, basaltDark, 7);
+                if (foot < OceanFloorY) AddTaperedCylinder(rocks, new Vector3(rp.x, foot, rp.y), r * 1.12f, r, OceanFloorY - foot, basaltDark, 18);
                 Vector3 basePos = new Vector3(rp.x, OceanFloorY, rp.y);
                 // Under water a plain cone is enough; what shows above the surface is a modelled islet.
-                AddTaperedCylinder(rocks, basePos, r, r * 0.8f, OceanSurfaceY - OceanFloorY - 0.3f, basaltDark, 7);
+                AddTaperedCylinder(rocks, basePos, r, r * 0.8f, OceanSurfaceY - OceanFloorY - 0.3f, basaltDark, 18);
                 WorldKit.Place("Nat_Islet", atmRoot, new Vector3(rp.x, OceanSurfaceY - 0.4f, rp.y), Quaternion.Euler(0f, i * 67f, 0f), new Vector3(r / 14f, h / 10f, r / 14f), shadows: false);
             }
             CommitMesh(atmRoot, "Ocean_BasaltSeaRocks", rocks, _rockMat);

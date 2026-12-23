@@ -76,7 +76,7 @@ class K:
 
     def __init__(self, lod=0, seed=1):
         self.lod, self.rng = lod, random.Random(seed)
-        self.v, self.f, self.m, self.uv, self.sm = [], [], [], [], []
+        self.v, self.f, self.m, self.uv, self.sm = [], [], [], [], []; self.vc = {}   # face index -> colour per corner (organic surfaces)
         self.x = Matrix.Identity(4); self.stack = []; self.wall_h = 9
 
     # transforms
@@ -92,10 +92,10 @@ class K:
     def hi(self): return self.lod == 0
 
     # raw faces; winding is counter clockwise seen from outside
-    def face(self, pts, mat, uv=None, smooth=None, seed=None, flat=False):
+    def face(self, pts, mat, uv=None, smooth=None, seed=None, flat=False, cols=None):
         pts = [Vector(p) for p in pts]
         w = [self.x @ p for p in pts]
-        if self.x.determinant() < 0: w.reverse(); pts.reverse(); uv = uv[::-1] if uv else None
+        if self.x.determinant() < 0: w.reverse(); pts.reverse(); uv = uv[::-1] if uv else None; cols = cols[::-1] if cols else None
         n = (pts[1] - pts[0]).cross(pts[2] - pts[0])
         if n.length < 1e-10 and len(pts) > 3: n = (pts[2] - pts[0]).cross(pts[3] - pts[0])
         if n.length < 1e-10: return
@@ -105,6 +105,7 @@ class K:
             if abs(n.z) > .8: uv = [(p.x, p.y) for p in pts]
             elif abs(n.x) > abs(n.y): uv = [(p.y, p.z / max(.3, math.hypot(n.x, n.y))) for p in pts]
             else: uv = [(p.x, p.z / max(.3, math.hypot(n.x, n.y))) for p in pts]
+        if cols: self.vc[len(self.f) - 1] = cols
         self.uv.append(uv); self.m.append((mat, seed, flat)); self.sm.append(smooth)
 
     def box(self, c, s, mat, bevel=0, skip='', top=None):
@@ -215,6 +216,7 @@ class K:
 
     def blob(self, c, r, mat, sub=1, jitter=.16, squash=1.0, shade_low=.72, seed=0):
         """Irregular leafy / rocky mass from a jittered icosphere with a darker underside."""
+        if jitter > 0 and mat.cls in (LEAF, STONE): return self.organic(c, r, mat, sub, jitter, squash, shade_low, seed)
         import bmesh
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=max(1, sub if self.hi else sub - 1), radius=1)
         rg = random.Random(seed * 7919 + 13); c = Vector(c); rr = r if isinstance(r, (tuple, list)) else (r, r, r * squash)
@@ -225,6 +227,66 @@ class K:
             zc = f.calc_center_median().z / rr[2]; col = shade(mat.col, shade_low + (1.12 - shade_low) * (zc * .5 + .5) + rg.uniform(-.05, .05))
             self.face([c + v.co for v in f.verts], Mat(mat.cls, col, mat.tint), None, [(m3 @ (v.normal * .75 + f.normal * .25)).normalized() for v in f.verts] if soft else None)
         bm.free()
+
+    def organic(self, c, r, mat, sub=1, jitter=.16, squash=1.0, shade_low=.72, seed=0):
+        """Foliage and boulders: a smooth lumpy body from coherent noise; near foliage also carries real little leaves."""
+        import bmesh
+        from mathutils import noise
+        leaf = mat.cls == LEAF; c = Vector(c); rr = r if isinstance(r, (tuple, list)) else (r, r, r * squash); big = max(rr)
+        n = max(1, min(sub, 2) + (1 if big > .16 else 0)) if self.hi else max(1, sub - (0 if big > .5 else 1))
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=n, radius=1); rg = random.Random(seed * 7919 + 13); off = Vector((seed * 3.7 + 1.3, seed * 1.9, seed * 5.1))
+        for v in bm.verts:
+            d = v.co.normalized(); w = noise.noise(d * 1.4 + off) + .5 * noise.noise(d * 3.1 + off) + (0 if leaf else .3 * abs(noise.noise(d * 5.0 + off)))
+            v.co = d * (1 + jitter * 1.7 * w); v.co = Vector((v.co.x * rr[0], v.co.y * rr[1], v.co.z * rr[2]))
+        bm.normal_update(); m3 = self.x.to_3x3().inverted().transposed(); keep = 1 if leaf else .86
+        def tone(v): m = v.co; return shade(mat.col, shade_low + (1.12 - shade_low) * (m.z / rr[2] * .5 + .5) + .22 * noise.noise(m * (2.2 / big) + off) + (.16 * noise.noise(m * (6 / big) + off)))
+        for f in bm.faces: self.face([c + v.co for v in f.verts], mat, None, [(m3 @ (v.normal * keep + f.normal * (1 - keep))).normalized() for v in f.verts], cols=[tone(v) for v in f.verts])
+        if leaf and self.hi and big > .16:
+            faces = [f for f in bm.faces if f.normal.z > -.55]; L = min(.13, max(.05, big * .24))
+            for q in range(int(min(170, 240 * big)) if big > .24 else 16):
+                f = rg.choice(faces); a, b = sorted((rg.random(), rg.random())); v = f.verts; p = v[0].co * a + v[1].co * (b - a) + v[2].co * (1 - b); nn = f.normal
+                t = Vector((rg.uniform(-1, 1), rg.uniform(-1, 1), rg.uniform(-.7, .5))); t = (t - nn * t.dot(nn)).normalized() if t.length > .1 else nn.orthogonal(); o = (t + nn * rg.uniform(.35, 1.0)).normalized(); s = nn.cross(o).normalized(); l = L * rg.uniform(.7, 1.25)
+                pts = [p - nn * L * .1, p + o * l * .5 - s * l * .3, p + o * l, p + o * l * .5 + s * l * .3]; up = (m3 @ (nn * .8 + Vector((0, 0, .5)))).normalized()
+                col = Mat(LEAF, shade(mat.col, .95 + .28 * (p.z / rr[2] * .5 + .5) + rg.uniform(-.14, .16)), mat.tint)
+                self.face([c + x for x in pts], col, None, [up] * 4, cols=[shade(col.col, .8), col.col, shade(col.col, 1.12), col.col])
+        bm.free()
+
+    def crag(self, rx, ry, h, seed=0, rock='#8C857A', moss='#5F7A48', base=-2.0, segs=92, rings=36):
+        """Sea rock as one eroded mass: ridges, ledges and gullies, wet dark foot, growth where it is flat enough to hold soil."""
+        from mathutils import noise
+        if not self.hi: segs, rings = segs // 2, rings // 2
+        off = Vector((seed * 11.3, seed * 4.7, seed * 2.9)); rg = random.Random(seed + 5)
+        def height(x, y):
+            u, v = x / rx, y / ry; p = Vector((u * 1.5, v * 1.5, 0)) + off; d = math.hypot(u, v); edge = 1 + .20 * noise.noise(Vector((math.cos(math.atan2(v, u)) * 1.3, math.sin(math.atan2(v, u)) * 1.3, 3)) + off)
+            t = max(0, 1 - (d / edge) ** 2.4); ridge = 1 - abs(noise.noise(p * 1.25)) * 1.9; big_ = .62 + .55 * noise.noise(p * .8 + Vector((7, 1, 0)))
+            z = h * t ** .62 * max(.12, big_ * .62 + ridge * .42) + h * .13 * (1 - 2.4 * abs(noise.noise(p * 3.1))) * min(1, t * 3) + h * .06 * (1 - 2.4 * abs(noise.noise(p * 7.5))) * min(1, t * 4)
+            step = h * .115; k = z / step; f = k - math.floor(k); return base + (h * .0 - base) * min(1, t * 5) + (math.floor(k) + (f * f * (3 - 2 * f)) * .55 + f * .45) * step
+        grid = []
+        for i in range(rings + 1):
+            q = (i / rings) ** .8; row = []
+            for j in range(segs):
+                a = 2 * math.pi * (j + .5 * (i % 2)) / segs; x, y = rx * 1.12 * q * math.cos(a), ry * 1.12 * q * math.sin(a); row.append(Vector((x, y, height(x, y))))
+            grid.append(row)
+        nor = [[Vector() for _ in range(segs)] for _ in range(rings + 1)]; tris = []
+        for i in range(rings):
+            for j in range(segs):
+                j2 = (j + 1) % segs; s = i % 2; A, B, C, D = (i, j), (i + 1, j), (i + 1, j2), (i, j2)
+                for t in (((A, B, D), (D, B, C)) if not s else ((A, B, C), (A, C, D))):
+                    p = [grid[a][b] for a, b in t]; n = (p[1] - p[0]).cross(p[2] - p[0])
+                    if i == 0 and n.length < 1e-6: continue
+                    tris.append((t, n.normalized() if n.length > 1e-9 else Vector((0, 0, 1))))
+                    for a, b in t: nor[a][b] += n
+        top = sum((nor[0][j] for j in range(segs)), Vector())
+        for j in range(segs): nor[0][j] = top
+        m3 = self.x.to_3x3().inverted().transposed()
+        for t, n in tris:
+            p = [grid[a][b] for a, b in t]; m = (p[0] + p[1] + p[2]) / 3; vn = [nor[a][b].normalized() for a, b in t]; green = 0; cols = []
+            for q, qn in zip(p, vn):
+                w = noise.noise(q * (6 / rx) + off); g2 = noise.noise(q * (17 / rx) + off); crack = max(0, 1 - abs(noise.noise(Vector((q.x * 14 / rx, q.y * 14 / rx, q.z * 5 / rx)) + off)) * 9); c = shade(rock, (.96 + .26 * w + .20 * g2 + .13 * math.sin(q.z * 26 / h + 3 * w) + .12 * qn.z) * (1 - .38 * crack))
+                a = max(0, min(1, (qn.z - .72 + .25 * w) * 5)) * max(0, min(1, (q.z / h - .16) * 6)); green += a / 3; c = mix(c, shade(moss, .95 + .4 * g2), a)
+                k = max(0, min(1, q.z / (h * (.13 + .04 * w)))); cols.append(mix(shade(rock, .40), c, k * k * (3 - 2 * k)))     # wet and weed-dark at the waterline
+            self.face(p, Mat(LEAF if green > .6 else STONE, rock), None, [(m3 @ (q * .74 + n * .26)).normalized() for q in vn], cols=cols)
+        self.crag_height = height
 
     # ---- architecture: a facade frame has x along the wall, y outwards, z up ------------------
     def side(self, which, w, d, cx=0, cy=0, z=0):
@@ -459,10 +521,11 @@ class K:
         me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in self.v], [], polys)
         col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); u0 = me.uv_layers.new(name='UV0'); u1 = me.uv_layers.new(name='UV1')
         loops = []; li = 0; colv, uv0v, uv1v = [], [], []
-        for f, (mat, seed, flat), uv, sm, n in zip(self.f, self.m, self.uv, self.sm, nrm):
+        for fi, (f, (mat, seed, flat), uv, sm, fn) in enumerate(zip(self.f, self.m, self.uv, self.sm, nrm)):
+            vc = self.vc.get(fi)
             cen = sum((self.v[i] for i in f), Vector()) / len(f)
             for k, i in enumerate(f):
-                p = self.v[i]; nn = sm[k] if sm else n; key = (round(p.x, 2), round(p.y, 2), round(p.z, 2), round(n.x, 1), round(n.y, 1), round(n.z, 1), flat)
+                p = self.v[i]; nn = sm[k] if sm else fn; n = nn if vc and sm else fn; key = (round(p.x, 2), round(p.y, 2), round(p.z, 2), round(n.x, 1), round(n.y, 1), round(n.z, 1), flat)
                 a = cache.get(key)
                 if a is None:
                     if mat.cls == EMIT: a = 1.0
@@ -476,7 +539,7 @@ class K:
                             occ += 1 - min(1, dist / ao) ** .7
                         a = max(.28, 1 - occ / len(hemi) * .92)
                     cache[key] = a
-                loops.append(tuple(nn)); colv += [*mat.col, a]; uv0v += list(uv[k]); uv1v += [mat.cls, seed if seed is not None else mat.tint]
+                loops.append(tuple(nn)); colv += [*(vc[k] if vc else mat.col), a]; uv0v += list(uv[k]); uv1v += [mat.cls, seed if seed is not None else mat.tint]
         col.data.foreach_set('color', colv); u0.data.foreach_set('uv', uv0v); u1.data.foreach_set('uv', uv1v)
         me.normals_split_custom_set(loops); me.materials.append(preview_material()); me.update()
         o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); return o

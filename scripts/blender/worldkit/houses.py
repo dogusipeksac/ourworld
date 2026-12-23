@@ -74,7 +74,13 @@ def arch(k, x, y, w, z0, rise, mat, r=.03, vine=False):
     pts = [(x + w / 2, y, 0), (x + w / 2, y, z0)] + [(x + w / 2 * math.cos(a), y, z0 + rise * math.sin(a)) for a in [math.pi * i / 8 for i in range(1, 8)]] + [(x - w / 2, y, z0), (x - w / 2, y, 0)]
     k.tube(pts, r, 5, mat)
     if vine and k.hi:
-        for i, p in enumerate(pts[1:-1]): k.blob((p[0], p[1], p[2] + .05), .27, VINE if i % 2 else SHRUB, 1, .2, seed=i)
+        # a climber that wraps the whole arch and thins out down the posts
+        rg = __import__('random').Random(int(w * 100)); run = [(pts[0][0], y, z0 * .35)] + pts[1:-1] + [(pts[-1][0], y, z0 * .35)]; i = 0
+        for a, b in zip(run, run[1:]):
+            n = max(1, round(math.dist(a, b) / .2))
+            for j in range(n):
+                t = (j + .5) / n; z = a[2] + (b[2] - a[2]) * t; q = rg.uniform(.15, .22) * (.7 if z < z0 * .7 else 1.05); i += 1
+                k.blob((a[0] + (b[0] - a[0]) * t + rg.uniform(-.05, .05), y + rg.uniform(-.06, .06), z), (q * 1.1, q, q * 1.15), (VINE, SHRUB, VINE.of('#5E7D38'))[i % 3], 0, .24, seed=i)
 
 
 def planter(k, u, v, w, y=.11):

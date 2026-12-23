@@ -3,6 +3,7 @@ Shader "GRIDROAM/BosphorusSurface"
     Properties
     {
         _Waves ("Ripple slopes", 2D) = "gray" {}
+        _Basin ("Closed basin: centre xz, half size xz (0 = the strait)", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -21,6 +22,8 @@ Shader "GRIDROAM/BosphorusSurface"
 
             TEXTURE2D(_Waves);
             SAMPLER(sampler_Waves);
+            #include "GridroamSea.hlsl"
+            float4 _Basin;
 
             struct Varyings
             {
@@ -65,35 +68,44 @@ Shader "GRIDROAM/BosphorusSurface"
                 float distIslet = length(p - float2(-625.0, -170.0)) - 10.5;
                 float edgeDist  = min(distBank, max(distIslet, 0.0));
 
-                half shallow = saturate(1.0h - smoothstep(0.0h, 16.0h, (half)edgeDist) + slope.y * 0.25h);
-                half foam    = (1.0h - smoothstep(0.0h, 3.2h, (half)edgeDist + slope.x * 1.4h)) * saturate(0.55h + slope.y * 1.2h);
+                float shelf     = 16.0;
+                float foamWidth = 3.2;
+
+                // A closed basin (Pasakoy cove) has its own four shores; the wobble hides the straight outline.
+                if (_Basin.z > 0.0)
+                {
+                    float2 inside = _Basin.zw - abs(p - _Basin.xy);
+                    float corner  = length(max(9.0 - inside, 0.0));
+                    edgeDist = max(9.0 - corner, min(inside.x, inside.y) - 9.0);
+                    edgeDist += 1.1 * sin(p.x * 0.31 + sin(p.y * 0.23)) + 0.9 * sin(p.y * 0.37 + p.x * 0.17) + 0.6;
+                    edgeDist = max(edgeDist, 0.0);
+                    distBank = edgeDist;
+                    shelf    = 8.0;
+                    foamWidth = 1.7;
+                }
+
+                half shallow = saturate(1.0h - smoothstep(0.0h, (half)shelf, (half)edgeDist) + slope.y * 0.25h);
+                half foam    = (1.0h - smoothstep(0.0h, (half)foamWidth, (half)edgeDist + slope.x * 1.4h)) * saturate(0.55h + slope.y * 1.2h);
 
                 // Deep Bosphorus navy-teal in channel -> translucent emerald-turquoise near stone quays
-                half3 deepCol    = half3(0.014, 0.072, 0.125);
-                half3 shallowCol = half3(0.065, 0.215, 0.235);
-                half3 water      = lerp(deepCol, shallowCol, shallow);
+                half patches = SeaPatches(TEXTURE2D_ARGS(_Waves, sampler_Waves), p);
+                half3 water  = SeaBody(shallow, smoothstep(20.0h, 80.0h, (half)edgeDist) * 0.35h, patches);
 
                 // Lighting adapts naturally to Day, Sunset & Night cycles
                 Light sun = GetMainLight();
                 half sunLum = dot(sun.color, half3(0.3h, 0.59h, 0.11h));
                 half3 amb   = max(unity_AmbientSky.rgb, half3(0.04h, 0.06h, 0.11h));
-                half3 light = saturate(0.08h + sun.color * 0.72h + amb * 0.65h);
+                half3 light = SeaLight(saturate(0.08h + sun.color * 0.72h + amb * 0.65h));
 
                 // Horizon-to-zenith sky reflection
-                half3 dayHoriz   = half3(0.50h, 0.68h, 0.80h);
-                half3 dayZenith  = half3(0.10h, 0.30h, 0.58h);
-                half3 nightHoriz = half3(0.11h, 0.17h, 0.28h);
-                half3 nightZen   = half3(0.03h, 0.06h, 0.13h);
                 half dayFactor   = saturate(sunLum * 1.4h);
-                half3 horizCol   = lerp(nightHoriz, dayHoriz, dayFactor);
-                half3 zenithCol  = lerp(nightZen, dayZenith, dayFactor);
-                half3 sky        = lerp(horizCol, zenithCol, saturate(r.y * 1.35h));
+                half3 sky        = SeaSky(r.y, dayFactor);
 
                 // Subtle silhouette reflection of Istanbul shoreline buildings
                 half shoreRefl = (1.0h - smoothstep(0.08h, 0.36h, r.y + slope.x * 0.25h)) * saturate(1.0h - (half)distBank / 42.0h);
                 sky = lerp(sky, half3(0.05h, 0.08h, 0.12h) * (0.4h + dayFactor), shoreRefl * 0.55h);
 
-                half3 col = lerp(water * light, sky * lerp(half3(1,1,1), light, 0.35h), 0.10h + 0.76h * fresnel);
+                half3 col = lerp(water * light, sky * lerp(half3(1,1,1), light, 0.35h), 0.09h + 0.76h * fresnel);
 
                 // Sun / Moon directional specular sparkle across ripples
                 half glint = saturate(dot(r, sun.direction));

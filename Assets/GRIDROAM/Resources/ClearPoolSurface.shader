@@ -1,0 +1,114 @@
+// Small clear pools and fountains: tiled floor seen through moving water, light net, sky reflection.
+// Opaque on purpose, so it does not matter what the water slab stands on.
+Shader "GRIDROAM/ClearPoolSurface"
+{
+    Properties
+    {
+        _Size ("Pool size in metres (u, v)", Vector) = (4, 4, 0, 0)
+        _Depth ("Apparent depth", Float) = 0.7
+    }
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        Pass
+        {
+            Tags { "LightMode"="UniversalForward" }
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile_fog
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "GridroamSea.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+            float4 _Size;
+            float _Depth;
+            CBUFFER_END
+
+            struct Varyings
+            {
+                float4 clip  : SV_POSITION;
+                float3 world : TEXCOORD0;
+                float3 uvFog : TEXCOORD1;
+            };
+
+            Varyings Vert(float3 position : POSITION, float2 uv : TEXCOORD0)
+            {
+                Varyings o;
+                o.world = TransformObjectToWorld(position);
+                o.clip  = TransformWorldToHClip(o.world);
+                o.uvFog = float3(uv, ComputeFogFactor(o.clip.z));
+                return o;
+            }
+
+            // Thin bright lines where the ripples focus the sun on the floor.
+            half LightNet(float2 p, float t)
+            {
+                p += 0.35 * float2(sin(p.y * 2.1 + t), cos(p.x * 1.9 - t * 0.8));
+                half a = abs(sin(p.x * 3.1 + sin(p.y * 2.3 + t * 0.9)));
+                half b = abs(sin(p.y * 3.4 + sin(p.x * 2.7 - t * 1.1)));
+                half n = 1.0h - min(a, b);
+                n *= n; n *= n;
+                return n * sqrt(n) * (0.35h + 0.65h * saturate(0.5h + 0.5h * (half)sin(p.x * 1.3 + p.y * 1.7 - t * 0.6)));
+            }
+
+            half4 Frag(Varyings i) : SV_Target
+            {
+                float t = _Time.y;
+                float2 p = i.world.xz - floor(unity_ObjectToWorld._m03_m23);
+                float2 s = float2(cos(p.x * 3.1 + p.y * 1.3 + t * 1.5) + 0.6 * cos(p.x * 6.7 - p.y * 4.1 - t * 2.1),
+                                  cos(p.y * 3.5 - p.x * 1.1 - t * 1.3) + 0.6 * cos(p.y * 7.3 + p.x * 3.7 + t * 1.9)) * 0.035;
+                half3 n = normalize(half3(s.x, 1.0h, s.y));
+                half3 v = GetWorldSpaceNormalizeViewDir(i.world);
+                half3 r = reflect(-v, n);
+                half fresnel = 1.0h - saturate(dot(n, v));
+                fresnel = fresnel * fresnel * fresnel;
+
+                // Floor, shifted by the refracted view ray.
+                float2 bend = -v.xz / max(v.y + 0.55, 0.6) * _Depth + s * 1.4;
+                float2 q = p + bend;
+                float2 w = fwidth(q) + 0.012;
+                float2 grid = abs(frac(q / 0.4) - 0.5) * 0.4;
+                float2 joint = 1.0 - smoothstep(0.0, w, 0.2 - grid);
+                half tileFade = saturate(1.0h - (half)max(w.x, w.y) * 7.0h);
+                half3 tiles = half3(0.30h, 0.74h, 0.78h) * (1.0h + 0.22h * (half)max(joint.x, joint.y) * tileFade);
+
+                float2 rim = min(i.uvFog.xy, 1.0 - i.uvFog.xy) * _Size.xy;
+                half edge = smoothstep(0.0h, 0.55h, (half)min(rim.x, rim.y));
+                half3 body = lerp(half3(0.42h, 0.84h, 0.84h), tiles * half3(0.62h, 0.94h, 1.0h), edge);
+
+                Light sun = GetMainLight(TransformWorldToShadowCoord(i.world));
+                half shade = sun.shadowAttenuation;
+                half3 amb = max(unity_AmbientSky.rgb, half3(0.04h, 0.06h, 0.11h));
+                half3 light = SeaLight(saturate(0.08h + sun.color * (0.62h * shade) + amb * 0.65h));
+                body *= light;
+                body += sun.color * half3(0.75h, 1.0h, 0.95h) * (LightNet(q, t) * 0.13h * shade * edge);
+
+                half day = saturate(dot(sun.color, half3(0.3h, 0.59h, 0.11h)) * 1.4h);
+                half3 col = lerp(body, SeaSky(r.y, day), 0.05h + 0.72h * fresnel);
+                col += sun.color * (pow(saturate(dot(r, sun.direction)), 300.0h) * 0.9h * shade);
+                return half4(MixFog(col, i.uvFog.z), 1.0h);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Tags { "LightMode"="DepthOnly" }
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+            float4 _Size;
+            float _Depth;
+            CBUFFER_END
+            float4 Vert(float3 position : POSITION) : SV_POSITION { return TransformObjectToHClip(position); }
+            half4 Frag(float4 clip : SV_POSITION) : SV_Target { return clip.z; }
+            ENDHLSL
+        }
+    }
+}

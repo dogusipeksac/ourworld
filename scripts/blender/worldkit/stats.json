@@ -99,7 +99,7 @@
 90
 ],
 "Bld_Hotel": [
-4654,
+5254,
 1312
 ],
 "Boardwalk_74x7": [
@@ -402,7 +402,7 @@
 236
 ],
 "Farm_GreenhouseFrame": [
-1782,
+6750,
 706
 ],
 "Farm_GrowLamp": [
@@ -640,7 +640,7 @@
 1057
 ],
 "Land_EagleMonument": [
-396,
+516,
 224
 ],
 "Land_GalataTower": [
@@ -648,8 +648,8 @@
 1520
 ],
 "Land_KizKulesi": [
-3384,
-1471
+4272,
+1411
 ],
 "Land_Lighthouse": [
 884,
@@ -793,7 +793,7 @@
 292
 ],
 "Mall_InfoDesk": [
-890,
+982,
 379
 ],
 "Mall_LoungeBar": [
@@ -817,7 +817,7 @@
 380
 ],
 "Mall_Planter": [
-382,
+1938,
 234
 ],
 "Mall_Popcorn": [
@@ -833,7 +833,7 @@
 376
 ],
 "Mall_RoofPlanter": [
-296,
+1582,
 132
 ],
 "Mall_Screen": [
@@ -885,14 +885,14 @@
 346
 ],
 "Nat_Islet": [
-800,
-200
+13376,
+1850
 ],
 "Park_Board": [
 102
 ],
 "Park_FlowerBed": [
-866,
+2482,
 258
 ],
 "Park_Gazebo": [
@@ -1004,7 +1004,7 @@
 168
 ],
 "Prop_Campfire": [
-310,
+850,
 296
 ],
 "Prop_Cone": [
@@ -1082,7 +1082,7 @@
 132
 ],
 "Prop_Planter": [
-274,
+826,
 58
 ],
 "Prop_QuayLamp": [
@@ -1297,7 +1297,7 @@
 208
 ],
 "Sultanbeyli_Balcony_CamBalkon": [
-418,
+612,
 289
 ],
 "Sultanbeyli_Balcony_ClassicIron": [
@@ -1305,7 +1305,7 @@
 345
 ],
 "Sultanbeyli_Balcony_MasonryCorner": [
-640,
+768,
 382
 ],
 "Sultanbeyli_BlueApartman81": [
@@ -1333,7 +1333,7 @@
 322
 ],
 "Sultanbeyli_GreyPinkHouse46": [
-2440,
+4376,
 614
 ],
 "Sultanbeyli_HalfBrickHouse": [
@@ -1341,11 +1341,11 @@
 528
 ],
 "Sultanbeyli_House66South_Hafsa": [
-1908,
+3508,
 634
 ],
 "Sultanbeyli_House66_Yellow": [
-1794,
+5768,
 514
 ],
 "Sultanbeyli_House81_Rose": [
@@ -1373,7 +1373,7 @@
 252
 ],
 "Sultanbeyli_Selman48_House": [
-1846,
+4986,
 660
 ],
 "Sultanbeyli_Shop58_ArchGate": [
@@ -1393,7 +1393,7 @@
 336
 ],
 "Tree_Bush": [
-60,
+1056,
 60
 ],
 "Vehicle_Ferry": [

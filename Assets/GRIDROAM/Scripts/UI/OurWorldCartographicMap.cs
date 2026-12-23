@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OurWorld.World;
 using UnityEngine;
 
@@ -278,6 +279,7 @@ namespace OurWorld.UI
                     BldgDto b = layout.buildings[i];
                     if (b.x < istanbulCutoffX) continue;
                     if (!IslandDesertedOceanBuilder.IsInsideBuildArea(b.x, b.z)) continue;
+                    if (!MarinaCoveGround.TryKeepHouse(ref b.x, ref b.z, b.yaw, b.w, b.d)) continue;
                     DrawHouseWorld(px, size, b.x, b.z, Mathf.Clamp(b.w, 6f, 24f), Mathf.Clamp(b.d, 6f, 24f));
                 }
             }
@@ -366,12 +368,15 @@ namespace OurWorld.UI
             // 5. Island streets, clipped to the coastline, then the main avenues
             if (layout != null && layout.segments != null)
             {
+                var dryParts = new List<Vector4>(2);
                 foreach (SegDto s in layout.segments)
                 {
                     if (Mathf.Min(s.x0, s.x1) < istanbulCutoffX) continue;
                     if (!IslandDesertedOceanBuilder.IsInsideBuildArea(s.x0, s.z0) || !IslandDesertedOceanBuilder.IsInsideBuildArea(s.x1, s.z1)) continue;
                     bool major = s.isMajor || s.roadType == 0;
-                    roads.Add(new RoadDef { Ax = s.x0, Az = s.z0, Bx = s.x1, Bz = s.z1, Width = major ? Mathf.Clamp(s.width, 6f, 9f) : 5f, Tier = major ? 1 : 0 });
+                    if (!MarinaCoveGround.ClipStreet(s.x0, s.z0, s.x1, s.z1, s.width * 0.5f + 3.5f, dryParts)) dryParts.Add(new Vector4(s.x0, s.z0, s.x1, s.z1));
+                    foreach (Vector4 p in dryParts)
+                        roads.Add(new RoadDef { Ax = p.x, Az = p.y, Bx = p.z, Bz = p.w, Width = major ? Mathf.Clamp(s.width, 6f, 9f) : 5f, Tier = major ? 1 : 0 });
                 }
             }
             roads.AddRange(BuildCoreAndDistrictRoads());
@@ -481,7 +486,7 @@ namespace OurWorld.UI
 
         // ---- Lightweight JSON loader for HamidiyeGoogleMapsLayout ----
         [Serializable] private sealed class SegDto { public float x0, z0, x1, z1, width; public bool isMajor; public int roadType; }
-        [Serializable] private sealed class BldgDto { public float x, z, w, d; }
+        [Serializable] private sealed class BldgDto { public float x, z, yaw, w, d; }
         [Serializable] private sealed class LayoutDto { public SegDto[] segments; public BldgDto[] buildings; }
 
         private static LayoutDto LoadHamidiyeLayout()

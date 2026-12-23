@@ -177,7 +177,7 @@ namespace OurWorld.World
             iron.Tube(pos + new Vector3(0f, 0.92f, -0.75f), pos + new Vector3(0f, 0.92f, 0.75f), 0.024f, Iron, 6, false);
             for (int b = -1; b <= 1; b++)
             {
-                fabric.Tube(pos + new Vector3(0f, 0.96f, b * 0.44f), pos + new Vector3(0f, 1.24f, b * 0.44f), 0.14f, OrangeSafety, 8);
+                fabric.Ball(pos + new Vector3(0f, 1.06f, b * 0.44f), Vector3.one * 0.13f, OrangeSafety);
             }
         }
 
@@ -229,7 +229,11 @@ namespace OurWorld.World
         private void AddStonePlanter(SceneryMesh stone, SceneryMesh fabric, Vector3 pos)
         {
             stone.Box(pos + Up * 0.28f, new Vector3(1.5f, 0.56f, 1.5f), StoneCream);
-            fabric.Tube(pos + Up * 0.54f, pos + Up * 1.15f, 0.55f, new Color(0.24f, 0.56f, 0.24f), 8);
+            for (int i = 0; i < 5; i++)
+            {
+                float a = i * 1.257f, r = i == 4 ? 0f : 0.36f;
+                fabric.Ball(pos + new Vector3(Mathf.Cos(a) * r, i == 4 ? 0.92f : 0.72f, Mathf.Sin(a) * r), new Vector3(0.36f, 0.32f, 0.36f), new Color(0.22f, 0.48f, 0.20f) * Range(0.85f, 1.15f), 0.22f, pos.x + i * 3.1f);
+            }
         }
 
         private void Publish(SceneryMesh batch, string label, Shader sh, Texture tex)

@@ -148,7 +148,15 @@ namespace OurWorld.World
             Material glass = MakeMat(new Color(0.28f, 0.56f, 0.74f));
             Material wood = MakeMat(new Color(0.45f, 0.28f, 0.16f));
             Material lantern = MakeMat(new Color(1.0f, 0.86f, 0.42f), new Color(1.0f, 0.78f, 0.30f) * 1.8f);
-            Material poolWater = MakeMat(new Color(0.16f, 0.80f, 0.92f), new Color(0.10f, 0.52f, 0.68f) * 0.5f);
+            Material poolWater;
+            Shader clearShader = Resources.Load<Shader>("ClearPoolSurface");
+            if (clearShader != null)
+            {
+                poolWater = new Material(clearShader) { name = "MAT_GardenPoolClearWater" };
+                poolWater.SetVector("_Size", new Vector4(3.2f, 4.2f, 0f, 0f));
+                _mats.Add(poolWater);
+            }
+            else poolWater = MakeMat(new Color(0.16f, 0.80f, 0.92f), new Color(0.10f, 0.52f, 0.68f) * 0.5f);
 
             for (int i = 0; i < Catalog.Length; i++)
             {

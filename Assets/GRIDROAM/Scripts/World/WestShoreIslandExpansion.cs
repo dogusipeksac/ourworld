@@ -825,7 +825,16 @@ namespace OurWorld.World
             int p2 = poolWater.Point(poolC + new Vector3(5.3f, 0.34f, 5.3f), Color.white, new Vector2(1f, 1f));
             int p3 = poolWater.Point(poolC + new Vector3(5.3f, 0.34f, -5.3f), Color.white, new Vector2(1f, 0f));
             poolWater.Quad(p0, p1, p2, p3);
-            CommitMesh(t, "Sultanahmet_FountainWater", poolWater, _bosphorusMat).GetComponent<MeshRenderer>().receiveShadows = false;
+            Material fountainMat = _bosphorusMat;
+            Shader clearShader = Resources.Load<Shader>("ClearPoolSurface");
+            if (clearShader != null)
+            {
+                fountainMat = new Material(clearShader) { name = "MAT_FountainClearWater" };
+                fountainMat.SetVector("_Size", new Vector4(10.6f, 10.6f, 0f, 0f));
+                fountainMat.SetFloat("_Depth", 0.45f);
+                _owned.Add(fountainMat);
+            }
+            CommitMesh(t, "Sultanahmet_FountainWater", poolWater, fountainMat);
 
             for (int i = 0; i < 6; i++) RealisticTreeUpgrader.Plant(RealisticTreeUpgrader.Kind.Cypress, t, c + new Vector3(28f, 0.05f, -24f + i * 9.5f));
 

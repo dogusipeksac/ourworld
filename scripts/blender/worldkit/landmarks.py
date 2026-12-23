@@ -536,6 +536,8 @@ def pstone(k):
 @model('Nat_Islet', cat='nature', ao=8)
 def islet(k):
     """Distant rocky islet, 1 unit wide masses scaled by the caller (about 40 m)."""
-    g = Mat(LEAF, '#5F7A48')
-    for i, (x, y, r, h) in enumerate(((0, 0, 13, 9), (9, 3, 8, 5.5), (-9, -2, 9, 6), (3, -8, 7, 4), (-4, 7, 7.5, 4.5))): k.blob((x, y, h * .18), (r, r * .85, h), Mat(STONE, '#8C857A'), 2, .2, seed=i + 3)
-    for i, (x, y, z, r) in enumerate(((0, .5, 8.0, 7), (8.5, 3, 4.9, 4.6), (-8.5, -1.5, 5.4, 5.2), (-4, 6, 4.2, 4), (3, -6, 3.6, 3.6))): k.blob((x, y, z), (r, r * .85, r * .34), g if i % 2 else g.of('#6E8A50'), 2 if k.hi else 1, .16, seed=i + 20)
+    k.crag(20, 15.5, 11, seed=4); rg = __import__('random').Random(11)
+    for i in range(16 if k.hi else 7):                                  # shrubs on the ledges
+        x, y = rg.uniform(-11, 11), rg.uniform(-8, 8); z = k.crag_height(x, y); r = rg.uniform(.5, 1.15)
+        if z > 3: k.blob((x, y, z + r * .25), (r, r, r * .72), P.leaf_d if i % 2 else P.leaf, 1, .2, seed=i)
+    for i, (x, y, r) in enumerate(((18.5, 7, 2.6), (-19, 5, 2.2), (14, -13, 3.0), (-15, -11.5, 2.4), (3, 16.5, 2.0))): k.blob((x, y, .1), (r, r * .8, r * .75), Mat(STONE, '#6F6A62'), 1, .2, seed=i + 3)

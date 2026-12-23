@@ -15,6 +15,7 @@ Shader "GRIDROAM/LakeSurface"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            half _WorldKitNight;
             TEXTURE2D(_Waves);
             SAMPLER(sampler_Waves);
             float4 _GridroamLakeBoat;
@@ -60,7 +61,8 @@ Shader "GRIDROAM/LakeSurface"
                 half bank = 1-smoothstep(.2h,3.2h,height + slope.x*4);
                 sky = lerp(sky,half3(.045,.115,.085),bank*.83h);
                 Light sun = GetMainLight();
-                half3 light = saturate(.09h + sun.color*.72h + unity_AmbientSky.rgb*.5h);
+                half3 light = saturate(.09h + sun.color*.72h + unity_AmbientSky.rgb*.5h) * lerp(1.h,.62h,_WorldKitNight);
+                sky *= lerp(1.h,.28h,_WorldKitNight);
                 half3 col = lerp(water,sky,.09h+.74h*fresnel)*light;
                 half glint = saturate(dot(r,sun.direction));
                 col += sun.color * (pow(glint,120)*.26h + pow(glint,480)*1.2h);

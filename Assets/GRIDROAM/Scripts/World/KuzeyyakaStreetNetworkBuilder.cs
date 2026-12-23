@@ -384,13 +384,20 @@ namespace OurWorld.World
             // Clip all JSON streets, buildings, signs, landmarks & routes strictly INSIDE the rounded Kuzeyyaka Island
             // coastline and east of Göksu Strait so ZERO roads or buildings ever spill out into the surrounding ocean!
             var keptSegments = new List<RoadSegmentDto>(_layout.segments.Length);
+            var dryParts = new List<Vector4>(2);
             for (int i = 0; i < _layout.segments.Length; i++)
             {
                 RoadSegmentDto s = _layout.segments[i];
                 if (Mathf.Min(s.x0, s.x1) < IstanbulWestCutoffX) continue;
                 if (!IslandDesertedOceanBuilder.IsInsideBuildArea(s.x0, s.z0) ||
                     !IslandDesertedOceanBuilder.IsInsideBuildArea(s.x1, s.z1)) continue;
-                keptSegments.Add(s);
+                if (!MarinaCoveGround.ClipStreet(s.x0, s.z0, s.x1, s.z1, s.width * 0.5f + 3.5f, dryParts))
+                {
+                    keptSegments.Add(s);
+                    continue;
+                }
+                foreach (Vector4 p in dryParts)
+                    keptSegments.Add(new RoadSegmentDto { name = s.name, x0 = p.x, z0 = p.y, x1 = p.z, z1 = p.w, width = s.width, isMajor = s.isMajor, roadType = s.roadType });
             }
             _layout.segments = keptSegments.ToArray();
 
@@ -402,6 +409,7 @@ namespace OurWorld.World
                     BuildingDto b = _layout.buildings[i];
                     if (b.x - Mathf.Max(b.w, b.d) * 0.5f < IstanbulWestCutoffX) continue;
                     if (!IslandDesertedOceanBuilder.IsInsideBuildArea(b.x, b.z)) continue;
+                    if (!MarinaCoveGround.TryKeepHouse(ref b.x, ref b.z, b.yaw, b.w, b.d)) continue;
                     keptBuildings.Add(b);
                 }
                 _layout.buildings = keptBuildings.ToArray();
@@ -415,6 +423,7 @@ namespace OurWorld.World
                     StreetSignDto sg = _layout.streetSigns[i];
                     if (sg.x < IstanbulWestCutoffX) continue;
                     if (!IslandDesertedOceanBuilder.IsInsideBuildArea(sg.x, sg.z)) continue;
+                    if (MarinaCoveGround.Distance(sg.x, sg.z) < 6f) continue;
                     keptSigns.Add(sg);
                 }
                 _layout.streetSigns = keptSigns.ToArray();
@@ -442,6 +451,12 @@ namespace OurWorld.World
                     if (Mathf.Min(r.ax, r.bx) < IstanbulWestCutoffX) continue;
                     if (!IslandDesertedOceanBuilder.IsInsideBuildArea(r.ax, r.az) ||
                         !IslandDesertedOceanBuilder.IsInsideBuildArea(r.bx, r.bz)) continue;
+                    if (MarinaCoveGround.ClipStreet(r.ax, r.az, r.bx, r.bz, 3f, dryParts))
+                    {
+                        if (dryParts.Count == 0) continue;
+                        Vector4 p = dryParts[dryParts.Count - 1];
+                        r.ax = p.x; r.az = p.y; r.bx = p.z; r.bz = p.w;
+                    }
                     keptRoutes.Add(r);
                 }
                 _layout.citizenRoutes = keptRoutes.ToArray();

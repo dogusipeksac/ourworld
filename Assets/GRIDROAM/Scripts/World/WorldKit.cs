@@ -112,7 +112,7 @@ namespace OurWorld.World
         }
 
         [System.Serializable] private sealed class BoxTable { public BoxRow[] m; }
-        [System.Serializable] private sealed class BoxRow { public string n; public float[] b; }
+        [System.Serializable] private sealed class BoxRow { public string n; public float[] b; public int s; }
         private static System.Collections.Generic.Dictionary<string, Bounds[]> _boxes;
 
         /// <summary>Simple collision boxes of a kit model in the space of its mesh (scripts/blender/worldkit/colliders.py).</summary>
@@ -127,14 +127,39 @@ namespace OurWorld.World
                     foreach (BoxRow row in table.m)
                     {
                         var list = new Bounds[row.b.Length / 6];
-                        // Blender x, y, z -> mesh -x, z, -y (the FBX front is -Z).
+                        // Blender x, y, z -> mesh x, z, y (checked against the mesh bounds of lopsided models: Dist_Goal, Interior_TvUnitVitrin).
                         for (int i = 0; i < list.Length; i++)
-                            list[i] = new Bounds(new Vector3(-row.b[i * 6], row.b[i * 6 + 2], -row.b[i * 6 + 1]), new Vector3(row.b[i * 6 + 3], row.b[i * 6 + 5], row.b[i * 6 + 4]));
-                        _boxes[row.n] = list;
+                            list[i] = new Bounds(new Vector3(row.b[i * 6], row.b[i * 6 + 2], row.b[i * 6 + 1]), new Vector3(row.b[i * 6 + 3], row.b[i * 6 + 5], row.b[i * 6 + 4]));
+                        _boxes[row.n] = list; Treads[list] = row.s;
                     }
             }
             return _boxes.TryGetValue(model, out Bounds[] found) ? found : System.Array.Empty<Bounds>();
         }
+
+        /// <summary>Boxes of the other imported models (scripts/blender/worldkit/mesh_boxes.py), already in mesh space. Null when unknown.</summary>
+        public static Bounds[] MeshBoxes(Mesh mesh)
+        {
+            if (_meshBoxes == null)
+            {
+                _meshBoxes = new System.Collections.Generic.Dictionary<string, Bounds[]>();
+                TextAsset file = Resources.Load<TextAsset>(Root + "Mesh_Colliders");
+                BoxTable table = file != null ? JsonUtility.FromJson<BoxTable>(file.text) : null;
+                if (table != null && table.m != null)
+                    foreach (BoxRow row in table.m)
+                    {
+                        var list = new Bounds[row.b.Length / 6];
+                        for (int i = 0; i < list.Length; i++)
+                            list[i] = new Bounds(new Vector3(row.b[i * 6], row.b[i * 6 + 1], row.b[i * 6 + 2]), new Vector3(row.b[i * 6 + 3], row.b[i * 6 + 4], row.b[i * 6 + 5]));
+                        _meshBoxes[row.n] = list; Treads[list] = row.s;
+                    }
+            }
+            return _meshBoxes.TryGetValue(MeshKey(mesh), out Bounds[] found) ? found : null;
+        }
+        private static System.Collections.Generic.Dictionary<string, Bounds[]> _meshBoxes;
+        private static readonly System.Collections.Generic.Dictionary<Bounds[], int> Treads = new System.Collections.Generic.Dictionary<Bounds[], int>();
+        /// <summary>From this index on the boxes are stairs and platforms people walk on.</summary>
+        public static int FirstTread(Bounds[] boxes) => boxes.Length - (Treads.TryGetValue(boxes, out int n) ? n : 0);
+        public static string MeshKey(Mesh mesh) => mesh.name + "#" + mesh.vertexCount;
 
         /// <summary>Invisible collision box.</summary>
         public static BoxCollider Solid(string name, Transform parent, Vector3 at, Vector3 size)

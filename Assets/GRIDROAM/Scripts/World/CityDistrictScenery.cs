@@ -431,7 +431,7 @@ namespace OurWorld.World
 
         private void StoneBlock(SceneryMesh stone, Vector3 p, float rx, float rz, float h, Color tint)
         {
-            int top = stone.Point(p + Up * h, tint);
+            int top = stone.Point(p + Up * h, tint), from = stone.IndexCount;
             for (int j = 0; j < 6; j++)
             {
                 Vector3 d = Vector3.Scale(Radial(2f * Mathf.PI * j / 6f), new Vector3(rx, 0f, rz));
@@ -441,6 +441,7 @@ namespace OurWorld.World
                 stone.Tri(top, n, k);
                 stone.Quad(k, n, n + 1, k + 1);
             }
+            if (h > 0.08f) stone.MarkSolid(from);
         }
 
         private (GameObject root, SceneryMesh timber, SceneryMesh stone, SceneryMesh iron, SceneryMesh foliage) BeginZone(string name, Vector3 center, float cullDist)

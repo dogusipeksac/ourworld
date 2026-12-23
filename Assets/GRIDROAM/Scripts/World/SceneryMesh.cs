@@ -3,13 +3,16 @@ using UnityEngine;
 
 namespace OurWorld.World
 {
-    internal sealed class SceneryMesh
+    public sealed class SceneryMesh
     {
         static readonly Vector3 Up = Vector3.up, X = Vector3.right, Z = Vector3.forward;
         List<Vector3> points = new();
         List<Vector2> uv = new();
         List<Color> colors = new();
         List<int> indices = new();
+        // Boxes and tubes thick enough to bump into; leaves, wires and flat paint stay out.
+        readonly List<int> solid = new();
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Mesh,Mesh> Collision = new();
 
         public int Point(Vector3 p,Color c,Vector2? tex=null)
         {
@@ -42,14 +45,18 @@ namespace OurWorld.World
                 Face(p-u-v,p+u-v,p+u+v,p-u+v,tint,offset);
             Side(center+y,z,x); Side(center-y,z,-x);
             Side(center+x,z,-y); Side(center-x,z,y);
+            int from=indices.Count-24;
             Side(center+z,x,y); Side(center-z,x,-y);
+            if (Mathf.Max(size.x,size.y,size.z)>.2f && size.y>.055f) MarkSolid(from);
         }
+        /// <summary>Everything drawn since that index also blocks the player.</summary>
+        public void MarkSolid(int fromIndex) => solid.AddRange(indices.GetRange(fromIndex,indices.Count-fromIndex));
         public void Tube(Vector3 a,Vector3 b,float radius,Color color,int sides=7,bool caps=true)
         {
             var axis = (b-a).normalized;
             var u = Vector3.Cross(axis,Mathf.Abs(axis.y)>.95f ? Z : Up).normalized;
             var v = Vector3.Cross(axis,u);
-            int start = points.Count;
+            int start = points.Count, from = indices.Count;
             for (int j=0;j<sides;j++)
             {
                 float t = 2*Mathf.PI*j/sides;
@@ -64,6 +71,28 @@ namespace OurWorld.World
                     Tri(start+1,k+1,next+1);
                 }
             }
+            if (radius>.02f && (b-a).magnitude+radius>.2f) MarkSolid(from);
+        }
+        /// <summary>Rounded body with shared normals: a ball (lump 0), a shrub or a stone (lump .2 - .4).</summary>
+        public void Ball(Vector3 center,Vector3 radii,Color tint,float lump=0,float seed=0,int sides=14,int rings=8)
+        {
+            int from=indices.Count, top=points.Count;
+            for(int l=0;l<=rings;l++)
+                for(int j=0;j<sides;j++)
+                {
+                    float a=Mathf.PI*l/rings, b=2*Mathf.PI*(j+.5f*(l%2))/sides;
+                    var d=new Vector3(Mathf.Sin(a)*Mathf.Cos(b),Mathf.Cos(a),Mathf.Sin(a)*Mathf.Sin(b));
+                    float w=lump<=0 ? .5f : Mathf.PerlinNoise(d.x*1.7f+seed+9,d.z*1.7f+d.y*1.3f+9)*.65f+Mathf.PerlinNoise(d.z*4+seed+5,d.x*4-d.y*3+5)*.35f;
+                    Point(center+Vector3.Scale(d,radii)*(1+lump*(w-.5f)*2),tint*(.72f+.22f*(d.y+1)+lump*(w-.5f)*1.4f));
+                }
+            for(int l=0;l<rings;l++)
+                for(int j=0;j<sides;j++)
+                {
+                    int n=(j+1)%sides, u=top+l*sides, b=u+sides;
+                    if(l%2==0) { if(l>0) Tri(u+j,u+n,b+j); if(l<rings-1) Tri(u+n,b+n,b+j); else Tri(u+j,u+n,b+j); }
+                    else { if(l<rings-1) Tri(u+j,b+n,b+j); Tri(u+j,u+n,b+n); }
+                }
+            if(Mathf.Min(radii.x,radii.y,radii.z)>.1f) MarkSolid(from);
         }
         public Mesh CopySurface(int startVertex,int startTriangle)
         {
@@ -85,8 +114,18 @@ namespace OurWorld.World
             mesh.RecalculateNormals();
             mesh.RecalculateTangents();
             mesh.UploadMeshData(true);
+            if (solid.Count>0)
+            {
+                var map=new Dictionary<int,int>(); var at=new List<Vector3>(); var faces=new List<int>(solid.Count);
+                foreach (int i in solid) { if (!map.TryGetValue(i,out int k)) { map[i]=k=at.Count; at.Add(points[i]); } faces.Add(k); }
+                var body=new Mesh { name=label+" collision", indexFormat=at.Count>65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+                body.SetVertices(at); body.SetTriangles(faces,0);
+                Collision.Add(mesh,body);
+            }
             points=null; colors=null; uv=null; indices=null;
             return mesh;
         }
+        /// <summary>Collision shape of a finished scenery mesh (null when nothing in it is solid).</summary>
+        public static Mesh CollisionOf(Mesh mesh) => Collision.TryGetValue(mesh,out Mesh body) ? body : null;
     }
 }

@@ -78,7 +78,7 @@ namespace OurWorld.World
             // instead of clustering everything outside No:48!
             (string objName, string triggerId, Vector3 pos, float yaw, Color color, bool useDefault)[] bikes =
             {
-                ("Gursu_CityBicycle",   "selman_city_bicycle",  new Vector3(-28.5f, 0.067f, -23.4f),  90f, new Color(0.24f, 0.36f, 0.32f), true),
+                ("Gursu_CityBicycle",   "selman_city_bicycle",  new Vector3(-31.6f, 0.067f, -23.4f),  90f, new Color(0.24f, 0.36f, 0.32f), true),
                 ("Park_CityBicycle",    "park_city_bicycle",    new Vector3(-20.0f, 0.067f,  63.4f),  90f, new Color(0.12f, 0.58f, 0.64f), false),
                 ("Fatih_CityBicycle",   "fatih_city_bicycle",   new Vector3( 18.0f, 0.067f, 132.4f), 270f, new Color(0.84f, 0.62f, 0.18f), false),
                 ("Havadis_CityBicycle", "havadis_city_bicycle", new Vector3(-32.0f, 0.067f, 180.6f),  90f, new Color(0.74f, 0.22f, 0.20f), false),

@@ -8,7 +8,7 @@ for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 import wk
 for f in sorted(glob.glob(W + '/*.py')):
     n = os.path.basename(f)[:-3]
-    if n not in ('wk', 'export', 'preview', 'world_docs', 'colliders'): importlib.import_module(n)
+    if n not in ('wk', 'export', 'preview', 'world_docs', 'colliders', 'mesh_boxes'): importlib.import_module(n)
 want = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 out = os.environ.get('WORLDKIT_OUT') or os.path.abspath(W + '/../../../Assets/GRIDROAM/Resources/WorldKit') + '/'
 stats, done = W + '/stats.json', {}

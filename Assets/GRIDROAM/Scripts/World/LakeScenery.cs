@@ -110,7 +110,9 @@ namespace OurWorld.World
                 shore.Point(p+dir*.38f+Up*(path?.12f:Range(.14f,.33f)),new Color(.95f,1.08f,.68f));
                 shore.Point(p+dir*(path?.9f:Range(1.5f,3.6f))-Up*.09f,new Color(.59f,.83f,.37f));
                 int n = (j+1)%count*4;
+                int from=shore.IndexCount;
                 for(int l=0;l<3;l++) shore.Quad(s+l,n+l,n+l+1,s+l+1);
+                shore.MarkSolid(from);
             }
             var island = LakeBoatingManager.HiddenIslandPos;
             island.y=0;
@@ -134,9 +136,38 @@ namespace OurWorld.World
                 for(int j=0;j<9;j++) Lily(p+Radial(j*2.4f)*Mathf.Sqrt(j)*.52f,j%5==0);
         }
 
+        /// <summary>Water-worn boulder: a lumpy rounded body with shared normals, darker and wet at the foot.</summary>
+        void Stone(Vector3 p,float rx,float rz,float h,Color tint)
+        {
+            const int sides=14, rings=6;
+            int start=shore.IndexCount;
+            float seed=Range(0,50);
+            float Lump(Vector3 d) => .74f+.36f*Mathf.PerlinNoise(d.x*1.3f+seed,d.z*1.3f+d.y*.9f)+.13f*Mathf.PerlinNoise(d.z*3.4f+seed,d.x*3.4f-d.y*2);
+            int top=shore.Point(p+Up*h*Lump(Up),tint*1.08f);
+            for(int l=1;l<=rings;l++)
+                for(int j=0;j<sides;j++)
+                {
+                    float a=(float)l/rings*1.95f;
+                    var d=Radial(2*Mathf.PI*(j+.5f*(l%2))/sides)*Mathf.Sin(a)+Up*Mathf.Cos(a);
+                    float lump=Lump(d), wet=Mathf.Clamp01(d.y*2.2f+.25f);
+                    shore.Point(p+Vector3.Scale(d,new Vector3(rx,h,rz))*lump,Color.Lerp(Color.white*.40f,tint*(.78f+.34f*lump),wet));
+                }
+            for(int l=0;l<rings;l++)
+                for(int j=0;j<sides;j++)
+                {
+                    int n=(j+1)%sides, b=top+1+l*sides;
+                    if(l==0) { shore.Tri(top,b+n,b+j); continue; }
+                    int u=b-sides;
+                    if(l%2==0) { shore.Tri(u+j,u+n,b+j); shore.Tri(u+n,b+n,b+j); }
+                    else { shore.Tri(u+j,b+n,b+j); shore.Tri(u+j,u+n,b+n); }
+                }
+            if(h>.25f) shore.MarkSolid(start);
+        }
+
         void Mound(Vector3 p,float rx,float rz,float h,int sides,bool island)
         {
             Color tint = island ? new Color(.62f,1.07f,.34f) : new Color(.88f,.94f,.98f)*Range(.5f,1.04f);
+            if(!island) { Stone(p,rx,rz,h,tint); return; }
             int start=shore.IndexCount;
             int top=shore.Point(p+Up*h,tint);
             for(int j=0;j<sides;j++)

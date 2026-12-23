@@ -21,6 +21,7 @@ Shader "GRIDROAM/IslandOceanSurface"
 
             TEXTURE2D(_Waves);
             SAMPLER(sampler_Waves);
+            #include "GridroamSea.hlsl"
 
             struct Varyings
             {
@@ -78,38 +79,30 @@ Shader "GRIDROAM/IslandOceanSurface"
                 half fresnel = pow(1.0h - ndotv, 3.4h);
 
                 // Coastal shallow turquoise -> deep deserted open-ocean navy
-                half shallow   = saturate(1.0h - smoothstep(0.0h, 38.0h, (half)distCoast) + slope.y * 0.18h);
+                half patches   = SeaPatches(TEXTURE2D_ARGS(_Waves, sampler_Waves), p);
+                half shore     = (half)distCoast + (patches - 0.5h) * 9.0h * smoothstep(2.0h, 18.0h, (half)min(distCoast, 500.0));
+                half shallow   = 1.0h - smoothstep(0.0h, 40.0h, shore);
+                shallow        = saturate(shallow * shallow + slope.y * 0.14h * shallow + 0.35h * shallow);
                 half shoreWave = 0.5h + 0.5h * sin((half)distCoast * 0.85h - (half)_Time.y * 2.1h + slope.x * 3.0h);
-                half foamEdge  = (1.0h - smoothstep(0.0h, 5.2h, (half)distCoast + slope.x * 1.6h)) * saturate(0.55h + slope.y * 1.1h);
-                half foamSurf  = (1.0h - smoothstep(4.5h, 15.0h, (half)distCoast)) * smoothstep(0.68h, 0.96h, shoreWave) * 0.45h;
+                half foamEdge  = (1.0h - smoothstep(0.0h, 4.2h, (half)distCoast + slope.x * 2.6h)) * saturate(0.55h + slope.y * 1.1h);
+                half foamSurf  = (1.0h - smoothstep(4.5h, 15.0h, (half)distCoast)) * smoothstep(0.68h, 0.96h, shoreWave) * smoothstep(0.42h, 0.62h, patches + slope.y * 0.6h) * 0.34h;
                 half openFoam  = smoothstep(0.36h, 0.52h, abs(slope.x + slope.y)) * smoothstep(28.0h, 90.0h, (half)distCoast) * 0.18h;
                 half foam      = saturate(foamEdge + foamSurf + openFoam);
 
-                half3 deepOcean  = half3(0.008h, 0.042h, 0.095h);
-                half3 midOcean   = half3(0.014h, 0.072h, 0.130h);
-                half3 shallowCol = half3(0.068h, 0.245h, 0.265h);
-
-                half farDepth  = smoothstep(34.0h, 240.0h, (half)distCoast);
-                half3 oceanBase = lerp(midOcean, deepOcean, farDepth);
-                half3 water     = lerp(oceanBase, shallowCol, shallow);
+                half farDepth = smoothstep(34.0h, 240.0h, (half)min(distCoast, 500.0));
+                half3 water   = SeaBody(shallow, farDepth, patches);
 
                 // Lighting adapts naturally to Day, Sunset & Night cycles
                 Light sun   = GetMainLight();
                 half sunLum = dot(sun.color, half3(0.3h, 0.59h, 0.11h));
                 half3 amb   = max(unity_AmbientSky.rgb, half3(0.04h, 0.06h, 0.11h));
-                half3 light = saturate(0.08h + sun.color * 0.72h + amb * 0.65h);
+                half3 light = SeaLight(saturate(0.08h + sun.color * 0.72h + amb * 0.65h));
 
                 // Horizon-to-zenith sky reflection
-                half3 dayHoriz   = half3(0.52h, 0.70h, 0.83h);
-                half3 dayZenith  = half3(0.09h, 0.28h, 0.58h);
-                half3 nightHoriz = half3(0.10h, 0.16h, 0.27h);
-                half3 nightZen   = half3(0.02h, 0.05h, 0.12h);
                 half dayFactor   = saturate(sunLum * 1.4h);
-                half3 horizCol   = lerp(nightHoriz, dayHoriz, dayFactor);
-                half3 zenithCol  = lerp(nightZen, dayZenith, dayFactor);
-                half3 sky        = lerp(horizCol, zenithCol, saturate(r.y * 1.30h));
+                half3 sky        = SeaSky(r.y, dayFactor);
 
-                half3 col = lerp(water * light, sky * lerp(half3(1, 1, 1), light, 0.35h), 0.12h + 0.78h * fresnel);
+                half3 col = lerp(water * light, sky * lerp(half3(1, 1, 1), light, 0.35h), 0.09h + 0.78h * fresnel);
 
                 // Sun / Moon directional specular sparkle across ocean swells
                 half glint = saturate(dot(r, sun.direction));
