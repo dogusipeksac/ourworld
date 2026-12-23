@@ -50,6 +50,8 @@ namespace OurWorld.EditorTools
             var shots = new (string name, Action open, Action close)[]
             {
                 ("hud", () => { }, () => { }),
+                ("whatsnew0", () => ReleaseNotesService.Instance.ShowNow(), null),
+                ("whatsnew1", () => Object.FindFirstObjectByType<WhatsNewOverlay>().GetComponentsInChildren<UnityEngine.UI.Button>().First(b => b.name == "Btn_Next").onClick.Invoke(), WhatsNewOverlay.Hide),
                 ("backpack", () => BackpackPanelController.EnsureInstance().Open(), () => BackpackPanelController.Instance.Close()),
                 ("phone_map", () => { PhonePanelController.Instance.Open(); PhonePanelController.Instance.SelectTab(0); }, null),
                 ("phone_jobs", () => { PhonePanelController.Instance.Open(); PhonePanelController.Instance.SelectTab(1); }, null),

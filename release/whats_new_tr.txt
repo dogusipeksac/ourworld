@@ -1,8 +1,9 @@
-Bizim Dünyamız 1.3.3
-• Karakterler artık çok daha doğal yürüyor, koşuyor ve dönüyor; ayaklar kaymıyor
-• Eller aletleri, silahları, bardağı ve direksiyonu gerçekten kavrıyor
-• Tamir, yıkama, çiftlik, balık tutma ve alışveriş hareketleri yenilendi
-• Taktik arenada nişan, şarjör ve bomba atma hareketleri düzeldi
-• 366 yeni modelle yenilenen mahalle, AVM ve simge yapılar
-• Traktörlü Aydos Çiftliği, kendi tamirhanen, resif dalışı ve yarış pistleri
+Bizim Dünyamız 1.3.4
+• Karakterler daha doğal yürüyor, koşuyor, dönüyor ve oturuyor; ayaklar kaymıyor
+• Eller aletleri, bardağı ve direksiyonu gerçekten kavrıyor
+• Tamir, yıkama, çiftlik, balık tutma ve alışverişe yeni hareketler
+• Arenada yeni nişan, şarjör, bomba, tekme ve yumruk hareketleri
+• Yeni arayüz: çanta, dükkânlar, banka ve görevler resimli kartlarla açılıyor
+• Yeni ikonlar, daha kısa yazılar
+• Yeni harita: sade renkler, her yere ayrı ikon, belirgin rota
 • Hata düzeltmeleri
