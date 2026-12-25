@@ -113,7 +113,7 @@ namespace OurWorld.Diving
             CameraCeiling = SurfaceY + 2.4f;
             LinePull = Vector3.zero;
             Vector3 p = foot.transform.position;
-            Salt = IslandDesertedOceanBuilder.SignedDistanceToCoast(p.x, p.z) > -8f;
+            Salt = WestShoreIslandExpansion.InStrait(p.x, p.z) || IslandDesertedOceanBuilder.SignedDistanceToCoast(p.x, p.z) > -8f;
             VisualEffectsManager.SpawnWaterSplash(new Vector3(p.x, SurfaceY, p.z), bigDive: true);
             DiveAudio.Plunge();
             View.Bubbles(p + Vector3.up * .8f, 34, .7f);
@@ -149,6 +149,12 @@ namespace OurWorld.Diving
         }
 
         public static string Clock(float s) => $"{(int)s / 60}:{(int)s % 60:00}";
+
+        /// <summary>Close enough to the surface to take hold of a quay.</summary>
+        public bool AtTop => !IsDiving || _foot != null && _foot.transform.position.y > SurfaceY - TopGap - .35f;
+
+        /// <summary>The swimmer climbs out: the dive ends here.</summary>
+        public void LeaveWater() { if (IsDiving) End(true); }
 
         // --- Movement (called by the foot controller every frame it swims) ----------
 
@@ -194,7 +200,8 @@ namespace OurWorld.Diving
                 Velocity = new Vector3(Velocity.x, 0f, Velocity.z);
             }
             Vector3 before = tr.position;
-            cc.Move(Velocity * dt);
+            cc.minMoveDistance = 0f;      // the first centimetres of a slow rise count too
+            CollisionFlags touched = cc.Move(Velocity * dt);
             Vector3 p = tr.position;
             // A swan or a boat drifting into the diver makes the controller jump out of the overlap. Water is soft:
             // let it slide aside at walking pace, and never pop out through the surface.
@@ -207,7 +214,12 @@ namespace OurWorld.Diving
             {
                 Vector3 real = (p - before) / dt;
                 // Scraping along rock takes the speed off.
-                if (real.sqrMagnitude < Velocity.sqrMagnitude) Velocity = Vector3.Lerp(Velocity, real, .5f);
+                if (real.sqrMagnitude < Velocity.sqrMagnitude)
+                {
+                    float rise = Velocity.y;
+                    Velocity = Vector3.Lerp(Velocity, real, .5f);
+                    if ((touched & (CollisionFlags.Above | CollisionFlags.Below)) == 0) Velocity = new Vector3(Velocity.x, rise, Velocity.z);   // a wall ahead does not hold anybody down
+                }
                 AscentRate = Mathf.Lerp(AscentRate, real.y, 1f - Mathf.Exp(-3f * dt));
             }
             Depth = Mathf.Max(0f, surfaceY - (p.y + BodyCentre));

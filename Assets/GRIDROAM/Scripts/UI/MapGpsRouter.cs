@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OurWorld.World;
 using UnityEngine;
 
 namespace OurWorld.UI
@@ -12,6 +13,7 @@ namespace OurWorld.UI
         private sealed class Node
         {
             public Vector2 Pos;
+            public bool Main;
             public readonly List<int> Neighbors = new List<int>(6);
         }
 
@@ -25,143 +27,85 @@ namespace OurWorld.UI
         private static readonly List<int> OpenSet = new List<int>(64);
         private static readonly List<Vector3> ReverseScratch = new List<Vector3>(32);
 
+        /// <summary>Every road of the island, cut where another one meets it. Built once for the phone and the radar.</summary>
         private static void EnsureGraph()
         {
             if (_nodes != null) return;
-            _nodes = new List<Node>(80);
+            var a = new List<Vector2>(320); var b = new List<Vector2>(320);
+            void Road(float ax, float az, float bx, float bz) { a.Add(new Vector2(ax, az)); b.Add(new Vector2(bx, bz)); }
+            foreach (IslandRoads.Road[] list in new[] { IslandRoads.Fixed, IslandRoads.West, IslandRoads.WestStreets })
+                foreach (IslandRoads.Road r in list) Road(r.Ax, r.Az, r.Bx, r.Bz);
+            OurWorldCartographicMap.EachIslandStreet(Road);
 
-            // Core Hamidiye road grid intersections (X x Z)
-            float[] xs = { -148f, -85f, 0f, 99f };
-            float[] zs = { -186f, -146f, -114f, -78f, 0f, 46f, 97f, 136f, 186f };
-            int[,] grid = new int[xs.Length, zs.Length];
-
-            for (int ix = 0; ix < xs.Length; ix++)
+            var nodes = new List<Node>(900);
+            _nodes = nodes;
+            var at = new Dictionary<Vector2Int, int>(900);
+            int NodeAt(Vector2 p)
             {
-                for (int iz = 0; iz < zs.Length; iz++)
+                // Ends that meet are written a few centimetres apart
+                Vector2Int c = Vector2Int.RoundToInt(p);
+                for (int x = -1; x <= 1; x++)
+                    for (int y = -1; y <= 1; y++)
+                        if (at.TryGetValue(c + new Vector2Int(x, y), out int near) && (nodes[near].Pos - p).sqrMagnitude < 1f) return near;
+                return at[c] = AddNode(p.x, p.y);
+            }
+            var cuts = new List<float>(16);
+            for (int i = 0; i < a.Count; i++)
+            {
+                Vector2 d = b[i] - a[i];
+                float l = d.magnitude;
+                if (l < 1f) continue;
+                d /= l;
+                cuts.Clear(); cuts.Add(0f); cuts.Add(l);
+                for (int j = 0; j < a.Count; j++)
                 {
-                    grid[ix, iz] = AddNode(xs[ix], zs[iz]);
+                    if (j == i) continue;
+                    Vector2 e = b[j] - a[j], v = a[j] - a[i];
+                    float m = e.magnitude;
+                    if (m < 1f) continue;
+                    e /= m;
+                    float k = d.x * e.y - d.y * e.x;
+                    if (Mathf.Abs(k) > .05f)
+                    {
+                        float t = (v.x * e.y - v.y * e.x) / k, u = (v.x * d.y - v.y * d.x) / k;
+                        if (t > -.9f && t < l + .9f && u > -.9f && u < m + .9f) cuts.Add(Mathf.Clamp(t, 0f, l));
+                    }
+                    foreach (Vector2 p in new[] { a[j], b[j] })
+                    {
+                        float t = Vector2.Dot(p - a[i], d);
+                        if (t > -.9f && t < l + .9f && Mathf.Abs((p.x - a[i].x) * d.y - (p.y - a[i].y) * d.x) < .9f) cuts.Add(Mathf.Clamp(t, 0f, l));
+                    }
+                }
+                // Long stretches get points in between, so that the nearest point of the net is near.
+                for (float t = 30f; t < l - 12f; t += 30f) cuts.Add(t);
+                cuts.Sort();
+                int last = -1;
+                foreach (float t in cuts)
+                {
+                    int id = NodeAt(a[i] + d * t);
+                    if (last >= 0) Connect(last, id);
+                    last = id;
                 }
             }
 
-            for (int ix = 0; ix < xs.Length; ix++)
+            // Only the net that hangs together counts.
+            int count = nodes.Count, main = 0, most = 0;
+            var part = new int[count];
+            var todo = new Stack<int>();
+            for (int i = 0, id = 1; i < count; i++)
             {
-                for (int iz = 0; iz < zs.Length; iz++)
-                {
-                    if (ix + 1 < xs.Length) Connect(grid[ix, iz], grid[ix + 1, iz]);
-                    if (iz + 1 < zs.Length) Connect(grid[ix, iz], grid[ix, iz + 1]);
-                }
+                if (part[i] != 0) continue;
+                int size = 0;
+                part[i] = id; todo.Push(i);
+                while (todo.Count > 0) { size++; foreach (int n in nodes[todo.Pop()].Neighbors) if (part[n] == 0) { part[n] = id; todo.Push(n); } }
+                if (size > most) { most = size; main = id; }
+                id++;
             }
-
-            // Outer Sultanbeyli District Hubs & Connectors (exact KuzeyyakaDistrictsBuilder road layout)
-            // 1. Mehmet Akif M5 Metro (North from Fatih Blv.)
-            int nFatihNorth = AddNode(-6f, 186f);
-            Connect(nFatihNorth, grid[1, 8]); // Seyyid Kutup & Havadis
-            Connect(nFatihNorth, grid[2, 8]); // Center & Havadis
-            int nMetro = AddNode(-6f, 266f);
-            Connect(nFatihNorth, nMetro);
-
-            // 2. Abdurrahmangazi Kent Meydanı (NE)
-            int nCiftlik = AddNode(138f, 0f);
-            Connect(nCiftlik, grid[3, 4]); // Abdülkadir Udeh & Selman
-            int nCiftlikNorth = AddNode(138f, 46f);
-            Connect(nCiftlik, nCiftlikNorth);
-            Connect(nCiftlikNorth, grid[3, 5]);
-            int nAbdurWest = AddNode(138f, 186f);
-            Connect(nCiftlikNorth, nAbdurWest);
-            Connect(nAbdurWest, grid[3, 8]);
-            int nKentMeydani = AddNode(180f, 186f);
-            Connect(nAbdurWest, nKentMeydani);
-
-            // 3. Hasanpaşa Millet Parkı (NW)
-            int nHasanpasa = AddNode(-185f, 186f);
-            Connect(nHasanpasa, grid[0, 8]); // Eyyubi & Havadis
-
-            // 4. Sultanbeyli Lake Pier (West)
-            int nLakePier = AddNode(-164f, 0f);
-            Connect(nLakePier, grid[0, 4]);
-
-            // 5. Battalgazi Semt Pazarı (SW)
-            int nBattalgazi = AddNode(-185f, -186f);
-            Connect(nBattalgazi, grid[0, 0]); // Eyyubi & Kadife
-
-            // 6. Mimar Sinan Kültür Parkı (South)
-            int nMimarJunction = AddNode(-40f, -186f);
-            Connect(nMimarJunction, grid[1, 0]);
-            Connect(nMimarJunction, grid[2, 0]);
-            int nMimarSinan = AddNode(-52f, -262f);
-            int nKadifeCorner = AddNode(-40f, -200f), nUdehBend = AddNode(-51f, -217f); // round Kadife No. 14, not through it
-            Connect(nMimarJunction, nKadifeCorner);
-            Connect(nKadifeCorner, nUdehBend);
-            Connect(nUdehBend, nMimarSinan);
-            int nDefneWest = AddNode(-69f, -262f);
-            Connect(nMimarSinan, nDefneWest);
-
-            // 7. 4v4 Tactical Arena (SE)
-            int nArena = AddNode(99f, -206f);
-            Connect(nArena, grid[3, 0]);
-
-            // 8. Turgut Reis & Aydos Castle (Far SE)
-            int nDemokrasiWest = AddNode(146f, -148f);
-            Connect(nDemokrasiWest, grid[3, 1]); // Abdülkadir Udeh & Zübeyde Hanım
-            int nTurgutJunction = AddNode(214f, -148f);
-            Connect(nDemokrasiWest, nTurgutJunction);
-            int nTurgutNorth = AddNode(214f, -42f);
-            Connect(nTurgutJunction, nTurgutNorth);
-            Connect(nTurgutNorth, nCiftlik);
-            int nAydosCastle = AddNode(238f, -142f);
-            Connect(nTurgutJunction, nAydosCastle);
-
-            // Join both shores to the actual ring roads, keeping the lake out of the route.
-            var junctions = AddIstanbulRoads();
-            int west = junctions[new Vector2(-350,0)];
-            int northWest = AddNode(-350,340), southWest = AddNode(-350,-340);
-            int northExit = AddNode(-6,340), southExit = AddNode(-69,-340);
-            Connect(west,northWest); Connect(northWest,northExit); Connect(northExit,nMetro);
-            Connect(west,southWest); Connect(southWest,southExit); Connect(southExit,nDefneWest);
-
-            int count = _nodes.Count;
+            for (int i = 0; i < count; i++) nodes[i].Main = part[i] == main;
             _gScore = new float[count];
             _fScore = new float[count];
             _cameFrom = new int[count];
             _closed = new bool[count];
-        }
-
-        // These streets are axis-aligned. Split at every junction, then join
-        // consecutive points in road order. Build once for the phone and radar.
-        private static Dictionary<Vector2,int> AddIstanbulRoads()
-        {
-            var nodes = new Dictionary<Vector2,int>();
-            var roads = OurWorldCartographicMap.IstanbulRoads;
-            var points = new List<float>();
-            foreach (var road in roads)
-            {
-                bool vertical = road.ax == road.bx;
-                float fixedAxis = vertical ? road.ax : road.az;
-                float a = vertical ? road.az : road.ax;
-                float b = vertical ? road.bz : road.bx;
-                points.Clear();
-                points.Add(a);
-                points.Add(b);
-                foreach (var cross in roads)
-                {
-                    if ((cross.ax == cross.bx) == vertical) continue;
-                    float cut = vertical ? cross.az : cross.ax;
-                    float c = vertical ? cross.ax : cross.az;
-                    float d = vertical ? cross.bx : cross.bz;
-                    if (cut >= Mathf.Min(a,b) && cut <= Mathf.Max(a,b) &&
-                        fixedAxis >= Mathf.Min(c,d) && fixedAxis <= Mathf.Max(c,d)) points.Add(cut);
-                }
-                points.Sort();
-                int previous = -1;
-                foreach(float t in points)
-                {
-                    Vector2 p = vertical ? new Vector2(fixedAxis,t) : new Vector2(t,fixedAxis);
-                    if (!nodes.TryGetValue(p,out int id)) nodes.Add(p,id=AddNode(p.x,p.y));
-                    if (previous>=0) Connect(previous,id);
-                    previous=id;
-                }
-            }
-            return nodes;
         }
 
         private static int AddNode(float x, float z)
@@ -323,6 +267,7 @@ namespace OurWorld.UI
             float bestSq = float.MaxValue;
             for (int i = 0; i < _nodes.Count; i++)
             {
+                if (!_nodes[i].Main) continue;
                 float sq = (_nodes[i].Pos - pos).sqrMagnitude;
                 if (sq < bestSq)
                 {

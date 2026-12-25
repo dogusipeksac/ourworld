@@ -61,6 +61,10 @@ namespace OurWorld.World
             public float Speed;
             public float Dir;
             public bool FollowsBridge;
+            /// <summary>Distance to the lane of the other direction, on the left; 0 on a street with one lane.</summary>
+            public float Gap;
+            /// <summary>0 while driving, 0 to 1 through the U-turn at the end of the route.</summary>
+            public float Turn;
         }
 
         private readonly Dictionary<InteractableTrigger, ShopSpec> _shopCounters = new(24);
@@ -198,27 +202,48 @@ namespace OurWorld.World
 
                 // Full physical obstacle radar: stop cleanly for player car (parked or driven!), buses, bikes, other traffic & pedestrians!
                 float moveSpeed = car.Speed;
-                bool blockedAhead = HasDistrictCarObstacle(car.Root, fwd, out bool immediateBlock);
+                Vector3 heading = fwd, left = Vector3.Cross(fwd, Vector3.up);
+                if (car.Turn > 0f) heading = fwd * Mathf.Cos(car.Turn * Mathf.PI) + left * Mathf.Sin(car.Turn * Mathf.PI);
+                // Looks along the road: level with the sea, the foot of the ramp was an obstacle and the cars stayed there for good.
+                Vector3 look = heading;
+                if (car.FollowsBridge)
+                {
+                    SampleBridgeRoadY(car.Root.position.x + heading.x * 2.5f, out float climb);
+                    look = (heading + Vector3.up * (climb * heading.x)).normalized;
+                }
+                bool blockedAhead = HasDistrictCarObstacle(car.Root, look, car.FollowsBridge, out bool immediateBlock);
                 if (immediateBlock || blockedAhead)
                 {
                     moveSpeed = 0f;
                 }
 
-                car.T += (moveSpeed * car.Dir / segLen) * dt;
-                if (car.T >= 1f) { car.T = 1f; car.Dir = -1f; }
-                else if (car.T <= 0f) { car.T = 0f; car.Dir = 1f; }
+                if (car.Turn > 0f)
+                {
+                    car.Turn += Mathf.Min(moveSpeed, 5f) * dt / (Mathf.PI * car.Gap * .5f);
+                    if (car.Turn >= 1f) { car.Turn = 0f; car.Dir = -car.Dir; fwd = -fwd; left = -left; heading = fwd; }
+                }
+                else
+                {
+                    car.T = Mathf.Clamp01(car.T + (moveSpeed * car.Dir / segLen) * dt);
+                    if (car.Dir > 0f ? car.T >= 1f : car.T <= 0f)
+                    {
+                        if (car.Gap > 0f) car.Turn = 1e-4f; else car.Dir = -car.Dir;
+                    }
+                }
 
-                Vector3 pos = Vector3.Lerp(car.Start, car.End, car.T);
+                // Each direction keeps to its own lane; the way back used to run against the traffic.
+                Vector3 pos = Vector3.Lerp(car.Start, car.End, car.T) + left * (car.Dir * car.Gap * .5f);      // middle of the road
+                pos += fwd * (Mathf.Sin(car.Turn * Mathf.PI) * car.Gap * .5f) - left * (Mathf.Cos(car.Turn * Mathf.PI) * car.Gap * .5f);
                 float pitchDeg = 0f;
                 if (car.FollowsBridge)
                 {
                     pos.y = SampleBridgeRoadY(pos.x, out float slopeGrad);
-                    pitchDeg = -Mathf.Atan(slopeGrad * (car.Dir * Mathf.Sign(car.End.x - car.Start.x))) * Mathf.Rad2Deg;
+                    pitchDeg = -Mathf.Atan(slopeGrad * heading.x) * Mathf.Rad2Deg;
                 }
                 car.Root.position = pos;
-                if (fwd.sqrMagnitude > 0.001f)
+                if (heading.sqrMagnitude > 0.001f)
                 {
-                    Quaternion yawRot = Quaternion.LookRotation(fwd, Vector3.up);
+                    Quaternion yawRot = Quaternion.LookRotation(heading, Vector3.up);
                     car.Root.rotation = pitchDeg != 0f ? yawRot * Quaternion.Euler(pitchDeg, 0f, 0f) : yawRot;
                 }
             }
@@ -254,7 +279,7 @@ namespace OurWorld.World
         private static readonly Collider[] DistrictCarOverlapHits = new Collider[8];
         private static readonly RaycastHit[] DistrictCarCastHits = new RaycastHit[8];
 
-        private static bool HasDistrictCarObstacle(Transform carTr, Vector3 fwd, out bool immediateBlock)
+        private static bool HasDistrictCarObstacle(Transform carTr, Vector3 fwd, bool onBridgeRoad, out bool immediateBlock)
         {
             immediateBlock = false;
             if (carTr == null || fwd.sqrMagnitude < 0.001f) return false;
@@ -297,6 +322,8 @@ namespace OurWorld.World
             {
                 RaycastHit h = DistrictCarCastHits[i];
                 if (h.collider == null || h.transform.IsChildOf(carTr) || h.normal.y > 0.76f) continue;
+                // Going down a ramp the look ends in the road itself; only what stands on the road is in the way.
+                if (onBridgeRoad && h.distance > 0f && h.point.y < SampleBridgeRoadY(h.point.x, out _) + 0.25f) continue;
                 if (h.distance < 1.3f) immediateBlock = true;
                 return true;
             }
@@ -306,23 +333,7 @@ namespace OurWorld.World
 
         private static float SampleBridgeRoadY(float x, out float slopeDyDx)
         {
-            // Matches WestShoreIslandExpansion Bosphorus Bridge: East ramp -555..-605 (0 -> 8.2), Center -605..-715 (8.2), West ramp -715..-765 (8.2 -> 0)
-            const float deckY = 8.42f;
-            if (x > -555f || x < -765f) { slopeDyDx = 0f; return 0.10f; }
-            if (x >= -605f)
-            {
-                float t = (-555f - x) / 50f;
-                slopeDyDx = -deckY / 50f;
-                return Mathf.Lerp(0.10f, deckY, t);
-            }
-            if (x >= -715f)
-            {
-                slopeDyDx = 0f;
-                return deckY;
-            }
-            float wt = (x - (-765f)) / 50f;
-            slopeDyDx = deckY / 50f;
-            return Mathf.Lerp(0.10f, deckY, wt);
+            return Mathf.Max(0.10f, WestShoreIslandExpansion.BridgeRoadY(x, out slopeDyDx));
         }
 
         // =====================================================================
@@ -603,10 +614,10 @@ namespace OurWorld.World
                 (new(-782f, 0.1f, -220f), new(-782f, 0.1f,  220f), 0.20f, 11.2f,  1f, false),
                 (new(-788f, 0.1f,  220f), new(-788f, 0.1f, -220f), 0.65f, 10.4f,  1f, false),
                 // Inner Istanbul Boulevards (Söğütlüçeşme, Barbaros, Kennedy Sahil, Tarlabaşı)
-                (new(-481f, 0.1f,   36f), new(-481f, 0.1f,  304f), 0.35f,  9.5f,  1f, false),
-                (new(-832f, 0.1f,   32f), new(-832f, 0.1f,  144f), 0.50f,  9.2f,  1f, false),
+                (new(-481f, 0.1f,   14f), new(-481f, 0.1f,  298f), 0.35f,  9.5f,  1f, false),
+                (new(-832f, 0.1f,   54f), new(-832f, 0.1f,  133f), 0.50f,  9.2f,  1f, false),
                 (new(-968f, 0.1f, -269f), new(-778f, 0.1f, -269f), 0.40f, 10.2f,  1f, false),
-                (new(-962f, 0.1f,   38f), new(-962f, 0.1f,  280f), 0.55f,  9.8f,  1f, false)
+                (new(-962f, 0.1f,   54f), new(-962f, 0.1f,  251f), 0.55f,  9.8f,  1f, false)
             };
 
             Color[] carPaints =
@@ -644,7 +655,8 @@ namespace OurWorld.World
                     T = r.t0,
                     Speed = r.speed,
                     Dir = r.dir,
-                    FollowsBridge = r.bridge
+                    FollowsBridge = r.bridge,
+                    Gap = r.bridge ? 6.4f : i < 8 ? 6f : 0f                    // the first eight routes run on two-way roads
                 });
             }
 

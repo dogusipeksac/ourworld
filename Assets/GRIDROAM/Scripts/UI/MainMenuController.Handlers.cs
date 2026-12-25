@@ -570,7 +570,7 @@ namespace OurWorld.UI
             if (_spawnDistrictBtnLabel != null && _selectedDistrictIndex >= 0 && _selectedDistrictIndex < Districts.Length)
             {
                 DistrictOption sel = Districts[_selectedDistrictIndex];
-                string action = isEn ? "SET GPS ROUTE" : "GPS ROTASI ÇİZ";
+                string action = PhonePanelController.DebugTeleport ? (isEn ? "TELEPORT" : "IŞINLAN") : isEn ? "SET GPS ROUTE" : "GPS ROTASI ÇİZ";
                 string place = isEn ? sel.NameEn : sel.NameTr;
                 _spawnDistrictBtnLabel.text = $"▶   {action}   ·   {place}";
             }

@@ -631,6 +631,8 @@ namespace OurWorld.World
                 if (c.TurnTimer > 0f && left.sqrMagnitude > 1f) way = NpcPathPlanner.Steer(tr, c.Goal, out steer);
                 if (way == NpcWay.Blocked)
                 {
+                    // Out over the water by whatever accident: gone at once, back on a pavement in a moment.
+                    if (NpcPathPlanner.OverWater(tr.position)) { c.Mind.Cancel(); c.TurnTimer = 0f; c.Root.SetActive(false); continue; }
                     c.TurnTimer = 40f;
                     float turn = (c.Turns++ & 3) == 3 ? 180f : UnityEngine.Random.Range(-70f, 70f);
                     c.Dir = Quaternion.Euler(0f, turn, 0f) * tr.forward;

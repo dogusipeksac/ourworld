@@ -730,55 +730,8 @@ namespace OurWorld.World
             if (!_staticRoadsIndexed)
             {
                 _staticRoadsIndexed = true;
-                // Core avenues & district boulevards
-                AddRoadToIndex(-168f,  186f,  162f,  186f, 10.5f);
-                AddRoadToIndex(-182f,  136f,  176f,  136f, 14.5f);
-                AddRoadToIndex(-172f,   97f,  166f,   97f, 10.5f);
-                AddRoadToIndex(-168f,   46f,  162f,   46f,  9.5f);
-                AddRoadToIndex(-160f,    0f,  146f,    0f, 10.0f);
-                AddRoadToIndex(-168f,  -78f,  162f,  -78f, 11.5f);
-                AddRoadToIndex(-168f, -114f,  162f, -114f,  9.5f);
-                AddRoadToIndex(-168f, -146f,  162f, -146f,  9.5f);
-                AddRoadToIndex(-168f, -186f,  162f, -186f, 10.5f);
-                AddRoadToIndex(-148f, -194f, -148f,  194f, 10.5f);
-                AddRoadToIndex( -85f, -194f,  -85f,  194f, 11.5f);
-                AddRoadToIndex(   0f, -186f,    0f,  186f,  8.5f);
-                AddRoadToIndex(  99f, -212f,   99f,  194f, 11.5f);
-                AddRoadToIndex(  -6f,  186f,   -6f,  340f, 12.5f);
-                AddRoadToIndex(  60f,  186f,  226f,  186f, 11.5f);
-                AddRoadToIndex( 138f,   46f,  138f,  186f, 10.5f);
-                AddRoadToIndex(-225f,  186f,  -64f,  186f, 11.5f);
-                AddRoadToIndex(-142f,   44f, -142f,  186f, 10.0f);
-                AddRoadToIndex(-142f, -186f, -142f,  -44f, 10.0f);
-                AddRoadToIndex(-225f, -186f,  -64f, -186f, 11.5f);
-                AddRoadToIndex( -52f, -262f,  -51f, -217f, 11.0f);
-                AddRoadToIndex( -51f, -217f,  -40f, -200f,  9.0f); // past the east wall of Kadife No. 14, which stands on x -52
-                AddRoadToIndex( -40f, -200f,  -40f, -186f,  8.0f);
-                AddRoadToIndex( -69f, -340f,  -69f, -262f,  9.0f);
-                AddRoadToIndex( 214f, -164f,  214f,  -42f, 11.0f);
-                AddRoadToIndex( 146f, -148f,  244f, -148f, 11.0f);
-                AddRoadToIndex( 134f,  174f,  226f,  174f, 10.5f);
-                AddRoadToIndex( -52f,  266f,   46f,  266f, 10.5f);
-                AddRoadToIndex( -96f, -268f,   -8f, -268f, 10.0f);
-                // Outer Ring Highway + Radial Connectors + Motorsport Access Roads
-                AddRoadToIndex(-350f,  340f,  350f,  340f, 14.0f);
-                AddRoadToIndex(-350f, -340f,  350f, -340f, 14.0f);
-                AddRoadToIndex( 350f, -340f,  350f,  340f, 14.0f);
-                AddRoadToIndex(-350f, -340f, -350f,  340f, 14.0f);
-                AddRoadToIndex( 208f,    0f,  350f,    0f, 11.0f);
-                AddRoadToIndex(-220f,    0f, -785f,    0f, 15.0f);
-                AddRoadToIndex(-210f,  340f, -210f,  378f, 14.0f);
-                AddRoadToIndex( -10f,  340f,  -10f,  378f, 14.0f);
-                // West Shore main avenues
-                var westRoads = OurWorld.UI.OurWorldCartographicMap.IstanbulRoads;
-                if (westRoads != null)
-                {
-                    for (int i = 0; i < westRoads.Length; i++)
-                    {
-                        var r = westRoads[i];
-                        AddRoadToIndex(r.ax, r.az, r.bx, r.bz, r.w);
-                    }
-                }
+                foreach (IslandRoads.Road r in IslandRoads.Fixed) AddRoadToIndex(r.Ax, r.Az, r.Bx, r.Bz, r.Width);
+                foreach (IslandRoads.Road r in IslandRoads.West) AddRoadToIndex(r.Ax, r.Az, r.Bx, r.Bz, r.Width);
             }
 
             if (!_networkRoadsIndexed && KuzeyyakaStreetNetworkBuilder.Instance != null && KuzeyyakaStreetNetworkBuilder.Instance.IsReady)

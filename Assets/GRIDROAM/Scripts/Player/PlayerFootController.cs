@@ -1226,6 +1226,39 @@ namespace OurWorld.Player
             return true;
         }
 
+        private static readonly Collider[] ClimbHits = new Collider[12];
+
+        /// <summary>Out of the water over a quay, a pool edge or a pier right ahead, up to a little over an arm's reach above the surface.</summary>
+        private bool TryClimbOut(float surfaceY, Vector3 dir)
+        {
+            dir.y = 0f;
+            var dive = OurWorld.Diving.DiveSystem.Instance;
+            if (dir.sqrMagnitude < .01f || dive != null && !dive.AtTop || _isUnderwater && (dive == null || !dive.IsDiving)) return false;
+            dir.Normalize();
+            Vector3 p = transform.position;
+            for (float d = .45f; d < 1.1f; d += .2f)
+            {
+                Vector3 over = new Vector3(p.x, surfaceY + 1.5f, p.z) + dir * d;
+                if (!Physics.Raycast(over, Vector3.down, out RaycastHit edge, 1.6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                if (edge.normal.y < .75f || edge.point.y < surfaceY - .1f || edge.point.y > surfaceY + 1.2f || edge.collider.transform.IsChildOf(transform) || edge.rigidbody != null) continue;
+                // A step further in, where there is room to stand.
+                Vector3 land = edge.point + dir * .38f;
+                if (Physics.Raycast(land + Vector3.up * .6f, Vector3.down, out RaycastHit ground, .9f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && ground.normal.y > .7f) land = ground.point;
+                else land = edge.point;
+                land.y += .04f;
+                int n = Physics.OverlapCapsuleNonAlloc(land + Vector3.up * .42f, land + Vector3.up * 1.5f, .28f, ClimbHits, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                bool room = true;
+                for (int i = 0; i < n; i++) room &= ClimbHits[i].transform.IsChildOf(transform);
+                if (!room) continue;
+                dive?.LeaveWater();
+                _isUnderwater = false;
+                transform.rotation = Quaternion.LookRotation(dir);
+                StartVault(land + Vector3.up * .25f, land, edge.point + Vector3.up * .028f);
+                return true;
+            }
+            return false;
+        }
+
         private void StartVault(Vector3 peakPos, Vector3 landPos, Vector3? support = null)
         {
             if (_vaultRoutine != null)
@@ -2094,6 +2127,8 @@ namespace OurWorld.Player
                 _jumpBufferTimer = 0f;
                 _planarVelocity = Vector3.zero;
                 if (_cameraRig != null) _cameraRig.SetSprintMotion(0f);
+                bool wantsOut = InputHub.Instance != null && InputHub.Instance.JumpHeld;
+                if (_movementEnabled && (wantsOut || inputMag > .55f) && TryClimbOut(surfaceY, inputMag > .25f ? _moveDirection : transform.forward)) return;
                 if (OurWorld.Diving.DiveSystem.Instance != null && _cameraRig != null &&
                     OurWorld.Diving.DiveSystem.Instance.Drive(this, _controller, _cameraRig.Yaw, _cameraRig.Pitch, surfaceY, floorY, _movementEnabled, sprint, dt, out float diveSpeed))
                 {
@@ -2159,19 +2194,7 @@ namespace OurWorld.Player
                 _verticalVelocity = Mathf.Lerp(_verticalVelocity, Mathf.Clamp(heightErr * 6.5f, -3.5f, 3.8f), 1f - Mathf.Exp(-8f * dt));
 
                 Vector3 swimVelocity = _moveDirection * _currentSpeed + Vector3.up * _verticalVelocity;
-                CollisionFlags swimFlags = _controller.Move(swimVelocity * dt);
-                // Smooth shore/seawall climb-out ONLY when there is a walkable ledge just ahead above water!
-                if (!_isUnderwater && inputMag > 0.25f && (swimFlags & CollisionFlags.Sides) != 0)
-                {
-                    Vector3 probe = transform.position + _moveDirection * 0.72f + Vector3.up * 1.45f;
-                    if (Physics.Raycast(probe, Vector3.down, out RaycastHit ledgeHit, 1.85f, ~0, QueryTriggerInteraction.Ignore)
-                        && ledgeHit.normal.y > 0.75f
-                        && ledgeHit.point.y >= surfaceY - 0.15f
-                        && ledgeHit.point.y <= surfaceY + 1.05f)
-                    {
-                        _controller.Move(Vector3.up * (4.6f * dt) + _moveDirection * (1.4f * dt));
-                    }
-                }
+                _controller.Move(swimVelocity * dt);
 
                 if (!_isUnderwater && _currentSpeed > 0.55f)
                 {

@@ -243,6 +243,24 @@ namespace OurWorld.UI
             bool isEn = IsEnglish();
             string arrivalToast = null;
 
+            // While testing (editor, development build) the choice takes the player there at once.
+            bool jump = PhonePanelController.DebugTeleport && !openGuideAfter && !StoryIntroOverlay.ShouldPlayForCurrentSave();
+            if (jump && launchSportIndex >= 0 && launchSportIndex < QuickSports.Length)
+            {
+                SportQuickOption s = QuickSports[launchSportIndex];
+                if (PhonePanelController.TeleportNow(s.ExitPos, s.ExitYaw)) { arrivalToast = (isEn ? "Teleported: " : "Işınlandın: ") + (isEn ? s.NameEn : s.NameTr); launchSportIndex = teleportToSimIndex = districtIndex = -1; }
+            }
+            else if (jump && teleportToSimIndex >= 0 && teleportToSimIndex < SimulationOptions.Length)
+            {
+                SimulationTeleportOption s = SimulationOptions[teleportToSimIndex];
+                if (PhonePanelController.TeleportNow(s.SpawnPos, s.SpawnYaw)) { arrivalToast = (isEn ? "Teleported: " : "Işınlandın: ") + (isEn ? s.NameEn : s.NameTr); teleportToSimIndex = districtIndex = -1; }
+            }
+            else if (jump && districtIndex >= 0 && districtIndex < Districts.Length)
+            {
+                DistrictOption s = Districts[districtIndex];
+                if (PhonePanelController.TeleportNow(s.SpawnPos, s.SpawnYaw)) { arrivalToast = (isEn ? "Teleported: " : "Işınlandın: ") + (isEn ? s.NameEn : s.NameTr); districtIndex = -1; }
+            }
+
             // Zero menu teleportation: selecting any district, career spot, or arena sets a live street-following GPS route instead!
             if (launchSportIndex >= 0 && launchSportIndex < QuickSports.Length)
             {

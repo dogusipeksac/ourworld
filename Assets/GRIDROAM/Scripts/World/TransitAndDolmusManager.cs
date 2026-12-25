@@ -40,19 +40,19 @@ namespace OurWorld.World
             {
                 Id = "metro_mehmetakif", NameTr = "Rüzgarlı Merkez", NameEn = "Rüzgarlı Central",
                 SubtitleTr = "Erdoğan Cd. & M5 Ana İstasyon", SubtitleEn = "Erdoğan Ave & Main M5 Hub",
-                KioskPos = new Vector3(-6f, 0.15f, 252f), ArrivalPos = new Vector3(-6f, 0.2f, 248f)
+                KioskPos = new Vector3(-14.5f, 0.15f, 253.5f), ArrivalPos = new Vector3(-14.5f, 0.2f, 250.5f)
             },
             new MetroStationDef
             {
                 Id = "metro_hasanpasa", NameTr = "Zeytinlik · Millet Parkı", NameEn = "Zeytinlik · Millet Park",
                 SubtitleTr = "Millet Parkı & Kuzeybatı Hat", SubtitleEn = "Millet Park & NW Line",
-                KioskPos = new Vector3(-180f, 0.15f, 186f), ArrivalPos = new Vector3(-176f, 0.2f, 184f)
+                KioskPos = new Vector3(-166f, 0.15f, 177.5f), ArrivalPos = new Vector3(-163f, 0.2f, 177f)
             },
             new MetroStationDef
             {
                 Id = "metro_saatkulesi", NameTr = "Çınarlı · Saat Kulesi", NameEn = "Çınarlı · Clock Tower",
                 SubtitleTr = "Ada Bulvarı & Mahalle Merkezi", SubtitleEn = "Island Blvd & Town Center",
-                KioskPos = new Vector3(14f, 0.15f, 134f), ArrivalPos = new Vector3(10f, 0.2f, 130f)
+                KioskPos = new Vector3(14f, 0.15f, 131.2f), ArrivalPos = new Vector3(10f, 0.2f, 130f)
             },
             new MetroStationDef
             {

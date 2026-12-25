@@ -565,48 +565,29 @@ namespace OurWorld.World
                     name = name, x0 = x0, z0 = z0, x1 = x1, z1 = z1,
                     width = width, isMajor = roadType <= 2, roadType = roadType
                 });
+                // Beside the kerb, away from the crossings
+                Vector2 dir = new Vector2(x1 - x0, z1 - z0).normalized, post = default;
+                foreach (float t in new[] { .5f, .42f, .58f, .34f, .66f, .26f, .74f })
+                {
+                    post = new Vector2(Mathf.Lerp(x0, x1, t), Mathf.Lerp(z0, z1, t)) + new Vector2(-dir.y, dir.x) * (width * .5f + 1.2f);
+                    bool free = true;
+                    foreach (IslandRoads.Road[] list in new[] { IslandRoads.West, IslandRoads.WestStreets })
+                        foreach (IslandRoads.Road r in list)
+                            free &= post.x < Mathf.Min(r.Ax, r.Bx) - r.Width || post.x > Mathf.Max(r.Ax, r.Bx) + r.Width || post.y < Mathf.Min(r.Az, r.Bz) - r.Width || post.y > Mathf.Max(r.Az, r.Bz) + r.Width
+                                || (Mathf.Abs(r.Ax - r.Bx) < .1f ? Mathf.Abs(post.x - r.Ax) : Mathf.Abs(post.y - r.Az)) > r.Width * .5f + .6f;
+                    if (free) break;
+                }
                 sList.Add(new StreetSignDto
                 {
                     name = name,
-                    x = (x0 + x1) * 0.5f + 4.5f,
-                    z = (z0 + z1) * 0.5f + 4.5f,
+                    x = post.x,
+                    z = post.y,
                     yaw = Mathf.Atan2(x1 - x0, z1 - z0) * Mathf.Rad2Deg
                 });
             }
 
-            // 1. ANADOLU YAKASI (Kadıköy, Moda, Üsküdar · X: -556 .. -468)
-            // North-South avenues parallel to Anadolu Sahil Yolu (X = -530)
-            AddRoad("Söğütlüçeşme Cd.",      -484f,   32f, -484f,  310f, 11.5f, 0);
-            AddRoad("Bahariye Cd.",          -508f,   32f, -508f,  175f,  9.5f, 2);
-            AddRoad("Kumsal Cd.",              -508f,  238f, -508f,  310f,  9.5f, 2);
-            AddRoad("Doğancılar Cd.",        -484f, -275f, -484f,  -32f, 11.0f, 0);
-            AddRoad("Hâkimiyeti Milliye Cd.",-508f, -275f, -508f,  -32f,  9.5f, 2);
-            // East-West cross streets linking Anadolu Sahil Yolu to inner Kadıköy/Üsküdar blocks
-            AddRoad("General Asım Gündüz Cd.",-552f,  86f, -472f,   86f,  9.5f, 2);
-            AddRoad("Caferağa Sk.",           -552f, 146f, -472f,  146f,  7.5f, 3);
-            AddRoad("Mühürdar Cd.",           -552f, 248f, -472f,  248f,  8.5f, 2);
-            AddRoad("Ferit Tek Sk.",          -532f, 306f, -472f,  306f,  7.5f, 3);
-            AddRoad("Salacak Sahil Yolu",     -552f, -86f, -472f,  -86f,  9.0f, 2);
-            AddRoad("Ahmediye Cd.",           -528f, -154f, -472f,-154f,  8.5f, 2);
-            AddRoad("Aziz Mahmud Hüdayi Sk.", -552f, -236f, -472f,-236f,  7.5f, 3);
-
-            // 2. AVRUPA YAKASI (Beşiktaş, Galata/Beyoğlu, Sultanahmet & Kapalıçarşı · X: -985 .. -768)
-            // North-South boulevards & avenues parallel to Avrupa Sahil Yolu (X = -785)
-            AddRoad("Barbaros Blv.",          -835f,   28f, -835f,  148f, 12.0f, 0);
-            AddRoad("Ihlamurdere Cd.",        -890f,   28f, -890f,  148f,  9.5f, 2);
-            AddRoad("Meşrutiyet Cd.",         -915f,  148f, -915f,  288f, 10.5f, 2);
-            AddRoad("Tarlabaşı Blv.",         -965f,   32f, -965f,  288f, 12.0f, 0);
-            AddRoad("Divanyolu Cd.",          -815f, -140f, -815f,  -30f, 11.0f, 0);
-            AddRoad("Beyazıt Meydanı Cd.",    -915f, -140f, -915f,  -30f, 10.0f, 2);
-            AddRoad("Nuruosmaniye Cd.",       -978f, -278f, -978f,  -30f, 10.5f, 2);
-            AddRoad("Küçük Ayasofya Sk.",     -895f, -278f, -895f, -242f,  7.5f, 3);
-            // East-West avenues linking European districts together
-            AddRoad("Çırağan Cd.",            -965f,   46f, -772f,   46f, 10.0f, 2);
-            AddRoad("Sinanpaşa Sk.",          -965f,  140f, -772f,  140f,  8.5f, 2);
-            AddRoad("Galip Dede Cd.",         -965f,  258f, -772f,  258f,  9.0f, 2);
-            AddRoad("Karaköy Kemeraltı Cd.",  -965f,  -46f, -772f,  -46f, 10.0f, 2);
-            AddRoad("Alemdar Cd.",            -978f, -118f, -772f, -118f,  9.5f, 2);
-            AddRoad("Kennedy Sahil Yolu",     -978f, -272f, -772f, -272f, 11.0f, 0);
+            // Both shores: the list every other user of these roads reads as well
+            foreach (IslandRoads.Road r in IslandRoads.WestStreets) AddRoad(r.Name, r.Ax, r.Az, r.Bx, r.Bz, r.Width, r.Type);
 
             segments.AddRange(istSegs);
 
@@ -1031,6 +1012,14 @@ namespace OurWorld.World
         {
             Dictionary<long, ChunkBuilderData> chunkMap = new Dictionary<long, ChunkBuilderData>(36);
 
+            // Pavements, kerbs and markings end where another road begins
+            var roads = new RoadCrossings();
+            foreach (RoadSegmentDto s in _layout.segments) roads.Add(s.x0, s.z0, s.x1, s.z1, s.width, .1f);
+            foreach (IslandRoads.Road r in IslandRoads.Fixed) roads.Add(r.Ax, r.Az, r.Bx, r.Bz, r.Width);
+            foreach (IslandRoads.Road r in IslandRoads.West) roads.Add(r.Ax, r.Az, r.Bx, r.Bz, r.Width);
+            _roads = roads;
+            var parts = new List<Vector2>(8);
+
             // 1. Add ALL 715 photo-matched Google Street View road segments (4 distinct Hamidiye road typologies!)
             for (int i = 0; i < _layout.segments.Length; i++)
             {
@@ -1066,9 +1055,36 @@ namespace OurWorld.World
 
                 // Seamless overlapping weathered asphalt with lane-calibrated UVs:
                 // 2-way boulevards/collectors get 2 tire-track lane pairs across width; narrow side streets get 1 center pair!
-                float roadLen = len + 1.70f;
+                float bend0 = roads.Bend(i, false), bend1 = roads.Bend(i, true);
+                float over0 = .3f + bend0 * s.width * .5f, over1 = .3f + bend1 * s.width * .5f;
+                float roadLen = len + over0 + over1;
+                Vector3 roadMid = mid + dir * ((over1 - over0) * .5f);
+
+                // One strip along the street, in as many pieces as the crossing roads leave
+                void Strip(MeshAcc acc, float lat, float width, float bottom, float height, float uv, float minLength = .5f, float gap = 0f, bool lanes = false)
+                {
+                    float reach = Mathf.Abs(lat) + width * .5f;
+                    roads.Free(i, -bend0 * reach, len + bend1 * reach, lat - width * .5f, lat + width * .5f, gap, parts);
+                    foreach (Vector2 p in parts)
+                    {
+                        if (p.y - p.x < minLength) continue;
+                        Vector3 at = segStart + dir * ((p.x + p.y) * .5f) + right * lat + new Vector3(0f, bottom + height * .5f, 0f);
+                        if (lanes) acc.AddBoxUV(at, new Vector3(width, height, p.y - p.x), rot, uv, uv, uv);
+                        else acc.AddBox(at, new Vector3(width, height, p.y - p.x), rot, uvScale: uv);
+                    }
+                }
+                void Dashes(float length, float pitch)
+                {
+                    roads.Free(i, 0f, len, -.3f, .3f, 2.4f, parts);
+                    foreach (Vector2 p in parts)
+                    {
+                        int n = Mathf.FloorToInt((p.y - p.x) / pitch);
+                        for (int d = 0; d < n; d++)
+                            ch.LaneWhite.AddBox(segStart + dir * Mathf.Lerp(p.x, p.y, (d + .5f) / n) + new Vector3(0f, roadTopY + .008f, 0f), new Vector3(.16f, .012f, length), rot, uvScale: .5f);
+                    }
+                }
                 float asphaltUvX = (rtype <= 2 ? 2.0f : 1.0f) / Mathf.Max(3f, s.width);
-                ch.Asphalt.AddBoxUV(mid, new Vector3(s.width, roadH, roadLen), rot, asphaltUvX, 0.25f, 0.16f);
+                ch.Asphalt.AddBoxUV(roadMid, new Vector3(s.width, roadH, roadLen), rot, asphaltUvX, 0.25f, 0.16f);
 
                 // Flush cast-iron manhole covers & curb gutter drain grates cleanly elevated above roadTopY
                 if (len >= 18f)
@@ -1078,6 +1094,8 @@ namespace OurWorld.World
                     {
                         float t = (m + 0.5f) / mhCount;
                         Vector3 baseP = segStart + dir * (len * t);
+                        roads.Free(i, len * t - 1f, len * t + 1f, -s.width * .5f, s.width * .5f, 0f, parts);
+                        if (parts.Count != 1 || parts[0].y - parts[0].x < 1.99f) continue;
                         float laneShift = (rtype == 0 ? 2.2f : (rtype == 3 ? 0.85f : 1.5f)) * ((m % 2 == 0) ? 1f : -1f);
                         ch.ManholeIron.AddBox(baseP + right * laneShift + new Vector3(0f, roadTopY + 0.007f, 0f), new Vector3(0.72f, 0.014f, 0.72f), rot, uvScale: 1.0f);
 
@@ -1098,7 +1116,6 @@ namespace OurWorld.World
                     if (len >= 10f)
                     {
                         float swWidth = 2.40f;
-                        float swLen = Mathf.Max(4f, len - 3.8f);
                         float swOff = s.width * 0.5f + swWidth * 0.5f + 0.09f;
                         float curbOff = s.width * 0.5f + 0.09f;
                         float swH = 0.092f + swYOff;
@@ -1106,21 +1123,19 @@ namespace OurWorld.World
 
                         for (int side = -1; side <= 1; side += 2)
                         {
-                            Vector3 swPos = new Vector3(mx, swH * 0.5f, mz) + right * (side * swOff);
-                            ch.SidewalkConcrete.AddBoxUV(swPos, new Vector3(swWidth, swH, swLen), rot, 0.36f, 0.36f, 0.36f);
-
-                            Vector3 cPos = new Vector3(mx, curbH * 0.5f, mz) + right * (side * curbOff);
-                            ch.Curb.AddBox(cPos, new Vector3(0.18f, curbH, swLen), rot, uvScale: 0.35f);
+                            Strip(ch.SidewalkConcrete, side * swOff, swWidth, 0f, swH, 0.36f, lanes: true);
+                            Strip(ch.Curb, side * curbOff, 0.18f, 0f, curbH, 0.35f);
 
                             // Chunky square concrete sidewalk bollards (beton duba) every ~6.8m along Petrol Yolu / Fatih Blv.
-                            if (swLen >= 10f)
+                            if (len >= 12f)
                             {
-                                int bolCount = Mathf.Clamp(Mathf.FloorToInt(swLen / 6.8f), 1, 20);
+                                int bolCount = Mathf.Clamp(Mathf.FloorToInt(len / 6.8f), 1, 20);
                                 float bolOff = curbOff + 0.26f;
                                 for (int bi = 0; bi < bolCount; bi++)
                                 {
-                                    float distAlong = 2.6f + (bi + 0.5f) * ((swLen - 1.2f) / bolCount);
+                                    float distAlong = (bi + 0.5f) * (len / bolCount);
                                     Vector3 bp = segStart + dir * distAlong + right * (side * bolOff);
+                                    if (roads.OnRoad(bp, .22f)) continue;
                                     if (Mathf.Abs(bp.x + 830f) < 5f && bp.z > 80f && bp.z < 110f) continue; // the two Beşiktaş shops stand here
                                     ch.Curb.AddBox(bp + new Vector3(0f, 0.32f, 0f), new Vector3(0.26f, 0.46f, 0.26f), rot, uvScale: 0.8f);
                                     ch.LaneWhite.AddBox(bp + new Vector3(0f, 0.47f, 0f), new Vector3(0.28f, 0.055f, 0.28f), rot, uvScale: 1.0f);
@@ -1132,33 +1147,26 @@ namespace OurWorld.World
                     // Alternating YELLOW & WHITE painted raised center median (orta refüj)
                     if (len >= 20f)
                     {
-                        float medSpan = len - 8.4f; // keep both intersections open for turns
-                        int blocks = Mathf.Max(2, Mathf.FloorToInt(medSpan / 1.85f));
-                        float blockLen = medSpan / blocks;
-                        for (int b = 0; b < blocks; b++)
+                        roads.Free(i, 0f, len, -.3f, .3f, 0f, parts);
+                        foreach (Vector2 p in parts)
                         {
-                            float along = 4.2f + (b + 0.5f) * blockLen;
-                            Vector3 mp = segStart + dir * along + new Vector3(0f, roadTopY + 0.068f, 0f);
-                            MeshAcc paintBucket = (b % 2 == 0) ? ch.CurbYellow : ch.LaneWhite;
-                            paintBucket.AddBox(mp, new Vector3(0.54f, 0.135f, blockLen - 0.04f), rot, uvScale: 0.5f);
-                        }
-                        // Continuous light-grey concrete spine cap along top of median
-                        ch.Curb.AddBox(new Vector3(mx, roadTopY + 0.144f, mz), new Vector3(0.36f, 0.032f, medSpan), rot, uvScale: 0.35f);
-                    }
-
-                    // Crisp white zebra crosswalks (yaya geçidi) near ends of long boulevard blocks
-                    if (len >= 32f)
-                    {
-                        for (int endIdx = 0; endIdx < 2; endIdx++)
-                        {
-                            float along = endIdx == 0 ? 3.0f : (len - 3.0f);
-                            Vector3 cwBase = segStart + dir * along + new Vector3(0f, roadTopY + 0.008f, 0f);
-                            for (int bar = -4; bar <= 4; bar++)
+                            // Open at both ends where a road crosses, for turning cars and the crosswalk; unbroken where the boulevard goes on.
+                            float a = p.x > .01f || bend0 == 0f ? p.x + 5.4f : p.x, b = p.y < len - .01f || bend1 == 0f ? p.y - 5.4f : p.y;
+                            if (b - a > 4f)
                             {
-                                if (bar == 0) continue; // split cleanly around center median alignment
-                                float lat = bar * 1.15f;
-                                if (Mathf.Abs(lat) > s.width * 0.5f - 0.55f) continue;
-                                ch.LaneWhite.AddBox(cwBase + right * lat, new Vector3(0.44f, 0.012f, 2.45f), rot, uvScale: 0.5f);
+                                int blocks = Mathf.Max(2, Mathf.FloorToInt((b - a) / 1.85f));
+                                float blockLen = (b - a) / blocks;
+                                for (int k = 0; k < blocks; k++)
+                                    (k % 2 == 0 ? ch.CurbYellow : ch.LaneWhite).AddBox(segStart + dir * (a + (k + .5f) * blockLen) + new Vector3(0f, roadTopY + .068f, 0f), new Vector3(.54f, .135f, blockLen - .04f), rot, uvScale: .5f);
+                                ch.Curb.AddBox(segStart + dir * ((a + b) * .5f) + new Vector3(0f, roadTopY + .144f, 0f), new Vector3(.36f, .032f, b - a), rot, uvScale: .35f);
+                            }
+                            if (p.y - p.x < 26f) continue;
+                            for (int end = 0; end < 2; end++)
+                            {
+                                if (end == 0 ? p.x < .01f : p.y > len - .01f) continue;                    // no crossing there
+                                Vector3 zebra = segStart + dir * (end == 0 ? p.x + 3f : p.y - 3f) + new Vector3(0f, roadTopY + .008f, 0f);
+                                for (int bar = -4; bar <= 4; bar++)
+                                    if (Mathf.Abs(bar * 1.15f) <= s.width * .5f - .55f) ch.LaneWhite.AddBox(zebra + right * (bar * 1.15f), new Vector3(.44f, .012f, 2.45f), rot, uvScale: .5f);
                             }
                         }
                     }
@@ -1167,7 +1175,7 @@ namespace OurWorld.World
                     AddStreetLampRun(ch, segStart, dir, right, rot, len, s.width * 0.5f + 0.45f, side: 1f, spacing: 28f, poleH: 6.6f, withWires: false);
 
                     // Authentic blue-white İETT bus stop shelter (max 1 per chunk on long boulevard segments)
-                    if (len >= 50f && ch.IettShelterCount < 1)
+                    if (len >= 50f && ch.IettShelterCount < 1 && !roads.OnRoad(new Vector3(mx, 0f, mz) + right * (s.width * 0.5f + 1.85f) + dir * 2.5f, 1.6f) && !roads.OnRoad(new Vector3(mx, 0f, mz) + right * (s.width * 0.5f + 1.85f) - dir * 2.5f, 1.6f))
                     {
                         Vector3 busBase = new Vector3(mx, 0.092f + swYOff, mz) + right * (s.width * 0.5f + 1.85f);
                         AddIettBusShelter(ch, busBase, dir, right, rot);
@@ -1184,50 +1192,38 @@ namespace OurWorld.World
                     // Continuous solid white edge lines on both sides
                     for (int side = -1; side <= 1; side += 2)
                     {
-                        Vector3 edgeP = new Vector3(mx, roadTopY + 0.008f, mz) + right * (side * (s.width * 0.5f - 0.34f));
-                        ch.LaneWhite.AddBox(edgeP, new Vector3(0.16f, 0.012f, len + 0.6f), rot, uvScale: 0.5f);
+                        Strip(ch.LaneWhite, side * (s.width * 0.5f - 0.34f), 0.16f, roadTopY + 0.002f, 0.012f, 0.5f);
                     }
 
                     // Dashed white centerline
-                    if (len >= 14f)
-                    {
-                        int dashes = Mathf.Clamp(Mathf.FloorToInt(len / 8.0f), 1, 24);
-                        for (int d = 0; d < dashes; d++)
-                        {
-                            float t = (d + 0.5f) / dashes;
-                            Vector3 dp = new Vector3(Mathf.Lerp(s.x0, s.x1, t), roadTopY + 0.008f, Mathf.Lerp(s.z0, s.z1, t));
-                            ch.LaneWhite.AddBox(dp, new Vector3(0.16f, 0.012f, 3.2f), rot, uvScale: 0.5f);
-                        }
-                    }
+                    Dashes(3.2f, 8.0f);
 
                     // Northern (+Z) TEM flank gets galvanized W-beam highway guardrail + concrete retaining wall
                     float temSide = (right.z >= 0f) ? 1f : -1f;
                     float guardOff = s.width * 0.5f + 0.52f;
-                    Vector3 guardMid = new Vector3(mx, 0f, mz) + right * (temSide * guardOff);
-                    ch.GuardrailGalv.AddWBeam(guardMid + new Vector3(0f, 0.635f, 0f), 0.35f, len + 0.4f, rot, -temSide);
+                    roads.Free(i, 0f, len, temSide * guardOff - .2f, temSide * guardOff + .2f, .6f, parts);
+                    foreach (Vector2 p in parts)
+                        if (p.y - p.x > 2f) ch.GuardrailGalv.AddWBeam(segStart + dir * ((p.x + p.y) * .5f) + right * (temSide * guardOff) + new Vector3(0f, 0.635f, 0f), 0.35f, p.y - p.x, rot, -temSide);
                     int posts = Mathf.Max(2, Mathf.FloorToInt(len / 3.2f));
                     for (int pi = 0; pi <= posts; pi++)
                     {
                         float t = (float)pi / posts;
                         Vector3 pp = segStart + dir * (len * t) + right * (temSide * (guardOff + 0.08f));
+                        if (roads.OnRoad(pp, .3f)) continue;
                         ch.GuardrailGalv.AddBox(pp + new Vector3(0f, 0.44f, 0f), new Vector3(0.10f, 0.88f, 0.10f), rot, uvScale: 0.8f);
                     }
                     // Concrete TEM highway retaining barrier wall behind guardrail
-                    Vector3 retMid = new Vector3(mx, 0.68f, mz) + right * (temSide * (s.width * 0.5f + 1.24f));
-                    ch.Curb.AddBox(retMid, new Vector3(0.36f, 1.36f, len + 0.4f), rot, uvScale: 0.28f);
+                    Strip(ch.Curb, temSide * (s.width * 0.5f + 1.24f), 0.36f, 0f, 1.36f, 0.28f, 2f, 1.2f);
 
                     // Opposite (neighborhood) flank gets concrete sidewalk + galvanized highway lamps
                     float townSide = -temSide;
                     if (len >= 10f)
                     {
                         float swWidth = 1.85f;
-                        float swLen = Mathf.Max(4f, len - 3.6f);
                         float swH = 0.092f + swYOff;
                         float curbH = 0.112f + swYOff;
-                        Vector3 swPos = new Vector3(mx, swH * 0.5f, mz) + right * (townSide * (s.width * 0.5f + swWidth * 0.5f + 0.09f));
-                        ch.SidewalkConcrete.AddBoxUV(swPos, new Vector3(swWidth, swH, swLen), rot, 0.36f, 0.36f, 0.36f);
-                        Vector3 cPos = new Vector3(mx, curbH * 0.5f, mz) + right * (townSide * (s.width * 0.5f + 0.09f));
-                        ch.Curb.AddBox(cPos, new Vector3(0.18f, curbH, swLen), rot, uvScale: 0.35f);
+                        Strip(ch.SidewalkConcrete, townSide * (s.width * 0.5f + swWidth * 0.5f + 0.09f), swWidth, 0f, swH, 0.36f, lanes: true);
+                        Strip(ch.Curb, townSide * (s.width * 0.5f + 0.09f), 0.18f, 0f, curbH, 0.35f);
                     }
                     AddStreetLampRun(ch, segStart, dir, right, rot, len, s.width * 0.5f + 0.42f, side: townSide, spacing: 30f, poleH: 7.2f, withWires: false);
                 }
@@ -1240,7 +1236,6 @@ namespace OurWorld.World
                     if (len >= 10f)
                     {
                         float swWidth = 1.85f;
-                        float swLen = Mathf.Max(4f, len - 3.6f);
                         float swOff = s.width * 0.5f + swWidth * 0.5f + 0.09f;
                         float curbOff = s.width * 0.5f + 0.09f;
                         float swH = 0.092f + swYOff;
@@ -1248,30 +1243,19 @@ namespace OurWorld.World
 
                         for (int side = -1; side <= 1; side += 2)
                         {
-                            Vector3 swPos = new Vector3(mx, swH * 0.5f, mz) + right * (side * swOff);
-                            ch.SidewalkKilitRed.AddBoxUV(swPos, new Vector3(swWidth, swH, swLen), rot, 0.42f, 0.42f, 0.42f);
+                            Strip(ch.SidewalkKilitRed, side * swOff, swWidth, 0f, swH, 0.42f, lanes: true);
                             TryAddUtilityBox(ch, segStart, dir, right, len, s.width * 0.5f + 0.09f + swWidth - 0.34f, side, i, swH);
                             TryAddStreetClutter(ch, segStart, dir, right, len, s.width * 0.5f + 0.09f, swWidth, side, i, swH, allowTeaSet: true);
 
-                            Vector3 cPos = new Vector3(mx, curbH * 0.5f, mz) + right * (side * curbOff);
-                            ch.Curb.AddBox(cPos, new Vector3(0.18f, curbH, swLen), rot, uvScale: 0.35f);
+                            Strip(ch.Curb, side * curbOff, 0.18f, 0f, curbH, 0.35f);
                         }
                     }
 
                     // Crisp dashed white centerline
-                    if (len >= 14f)
-                    {
-                        int dashes = Mathf.Clamp(Mathf.FloorToInt(len / 7.5f), 1, 24);
-                        for (int d = 0; d < dashes; d++)
-                        {
-                            float t = (d + 0.5f) / dashes;
-                            Vector3 dp = new Vector3(Mathf.Lerp(s.x0, s.x1, t), roadTopY + 0.008f, Mathf.Lerp(s.z0, s.z1, t));
-                            ch.LaneWhite.AddBox(dp, new Vector3(0.16f, 0.012f, 3.1f), rot, uvScale: 0.5f);
-                        }
-                    }
+                    Dashes(3.1f, 7.5f);
 
                     // Alternating yellow & black rubber speed bump (kasis) on select long collector stretches
-                    if (len >= 46f && (i % 3 == 0))
+                    if (len >= 46f && (i % 3 == 0) && BumpFree(roads, i, len, s.width, parts))
                     {
                         int tiles = 8;
                         float usableW = s.width - 0.7f;
@@ -1297,7 +1281,6 @@ namespace OurWorld.World
                     if (len >= 10f)
                     {
                         float swWidth = 1.38f;
-                        float swLen = Mathf.Max(4f, len - 3.4f);
                         float swOff = s.width * 0.5f + swWidth * 0.5f + 0.09f;
                         float curbOff = s.width * 0.5f + 0.09f;
                         float swH = 0.088f + swYOff;
@@ -1305,13 +1288,11 @@ namespace OurWorld.World
 
                         for (int side = -1; side <= 1; side += 2)
                         {
-                            Vector3 swPos = new Vector3(mx, swH * 0.5f, mz) + right * (side * swOff);
-                            ch.SidewalkKilitRed.AddBoxUV(swPos, new Vector3(swWidth, swH, swLen), rot, 0.44f, 0.44f, 0.44f);
+                            Strip(ch.SidewalkKilitRed, side * swOff, swWidth, 0f, swH, 0.44f, lanes: true);
                             TryAddUtilityBox(ch, segStart, dir, right, len, s.width * 0.5f + 0.09f + swWidth - 0.32f, side, i, swH);
                             TryAddStreetClutter(ch, segStart, dir, right, len, s.width * 0.5f + 0.09f, swWidth, side, i, swH, allowTeaSet: false);
 
-                            Vector3 cPos = new Vector3(mx, curbH * 0.5f, mz) + right * (side * curbOff);
-                            ch.Curb.AddBox(cPos, new Vector3(0.16f, curbH, swLen), rot, uvScale: 0.35f);
+                            Strip(ch.Curb, side * curbOff, 0.16f, 0f, curbH, 0.35f);
 
                             // Low Turkish hollow-brick (tuğla) / plastered concrete garden walls with driveway entry gaps
                             if (len >= 24f && ((i + (side > 0 ? 1 : 0)) % 2 == 0))
@@ -1326,6 +1307,7 @@ namespace OurWorld.World
                                 {
                                     float along = 4.5f + (wi + 0.5f) * pitch;
                                     Vector3 wp = segStart + dir * along + right * (side * wallOff);
+                                    if (roads.OnRoad(wp, 1f) || roads.OnRoad(wp + dir * (wLen * .5f), 1f) || roads.OnRoad(wp - dir * (wLen * .5f), 1f)) continue;
                                     wallAcc.AddBox(wp + new Vector3(0f, 0.54f, 0f), new Vector3(0.24f, 1.08f, wLen), rot, uvScale: 0.55f);
                                     ch.Curb.AddBox(wp + new Vector3(0f, 1.11f, 0f), new Vector3(0.30f, 0.07f, wLen + 0.08f), rot, uvScale: 0.4f);
                                 }
@@ -1341,7 +1323,7 @@ namespace OurWorld.World
                 if (s.isMajor && rtype != 1 && len >= 34f && ch.TreeSpots.Count < 8 && (i % 3 == 0))
                 {
                     Vector3 treePos = new Vector3(mx, 0.04f, mz) + right * (s.width * 0.5f + 2.75f);
-                    ch.TreeSpots.Add(treePos);
+                    if (!roads.OnRoad(treePos, 1f)) ch.TreeSpots.Add(treePos);
                 }
             }
 
@@ -1474,6 +1456,14 @@ namespace OurWorld.World
         /// Queues a realistic street electrical cabinet at the back edge of a sidewalk, door facing the road.
         /// Deterministic per segment/side and capped per chunk to stay cheap on mobile.
         /// </summary>
+        private static RoadCrossings _roads;
+
+        private static bool BumpFree(RoadCrossings roads, int road, float len, float width, List<Vector2> parts)
+        {
+            roads.Free(road, len * .5f - 8f, len * .5f + 8f, -width * .5f, width * .5f, 0f, parts);
+            return parts.Count == 1 && parts[0].y - parts[0].x > 15.9f;
+        }
+
         private static void TryAddUtilityBox(ChunkBuilderData ch, Vector3 segStart, Vector3 dir, Vector3 right,
             float len, float latOffset, int side, int segIndex, float sidewalkTop)
         {
@@ -1482,6 +1472,7 @@ namespace OurWorld.World
             if ((segIndex * 7 + (side > 0 ? 3 : 0)) % 9 != 0) return;
             float along = len * (side > 0 ? 0.36f : 0.62f);
             Vector3 pos = segStart + dir * along + right * (side * latOffset);
+            if (_roads.OnRoad(pos, .6f)) return;
             pos.y = sidewalkTop;
             Vector3 face = -right * side;   // doors toward the road
             face.y = 0f;
@@ -1510,6 +1501,7 @@ namespace OurWorld.World
             void Put(string model, float along, float lat, float yawDeg)
             {
                 Vector3 p = segStart + dir * along + right * (side * lat);
+                if (_roads.OnRoad(p, .3f)) return;
                 p.y = sidewalkTop;
                 Quaternion r = Quaternion.AngleAxis(yawDeg, Vector3.up) * Quaternion.LookRotation(-inward, Vector3.up); // front (-Z) toward the road
                 ch.ClutterSpots.Add(new KeyValuePair<string, Pose>(model, new Pose(p, r)));
@@ -1547,7 +1539,7 @@ namespace OurWorld.World
                 Put("OW_PlasticCrate", a + 0.53f, buildingLat + 0.12f, 0f);
                 Vector3 top = segStart + dir * (a + 0.26f) + right * (side * (buildingLat + 0.12f));
                 top.y = sidewalkTop + 0.26f;
-                ch.ClutterSpots.Add(new KeyValuePair<string, Pose>("OW_PlasticCrate",
+                if (!_roads.OnRoad(top, .9f)) ch.ClutterSpots.Add(new KeyValuePair<string, Pose>("OW_PlasticCrate",
                     new Pose(top, Quaternion.AngleAxis(8f, Vector3.up) * Quaternion.LookRotation(-inward, Vector3.up))));
             }
         }
@@ -1574,6 +1566,8 @@ namespace OurWorld.World
             {
                 float along = (count == 1) ? (len * 0.5f) : (3.0f + usable * pi / (count - 1));
                 Vector3 basePos = segStart + dir * along + right * (side * latOffset);
+
+                if (_roads.OnRoad(basePos, .25f)) { hasPrev = false; continue; }
 
                 // Tapered lower concrete collar + slim galvanized pole shaft
                 ch.Curb.AddBox(basePos + new Vector3(0f, 0.24f, 0f), new Vector3(0.24f, 0.48f, 0.24f), rot, uvScale: 0.8f);

@@ -35,7 +35,7 @@ namespace OurWorld.Diving
             haze = default; density = 0f;
             if (surfaceY > .5f) return false;
             float d = Mathf.Max(0f, surfaceY - eye.y);
-            bool salt = IslandDesertedOceanBuilder.SignedDistanceToCoast(eye.x, eye.z) > -8f;
+            bool salt = WestShoreIslandExpansion.InStrait(eye.x, eye.z) || IslandDesertedOceanBuilder.SignedDistanceToCoast(eye.x, eye.z) > -8f;
             float k = Mathf.Pow(Mathf.Clamp01(d / 27f), .8f);
             haze = salt ? Color.Lerp(new Color(.13f, .47f, .55f), new Color(.02f, .185f, .32f), k) : Color.Lerp(new Color(.20f, .33f, .20f), new Color(.06f, .14f, .09f), Mathf.Clamp01(d / 5f));
             haze *= Mathf.Lerp(1f, .07f, Night);

@@ -171,9 +171,12 @@ namespace OurWorld.World
                     var f = _ferries[i];
                     if (f.tr == null || !f.tr.gameObject.activeInHierarchy) continue;
                     Vector3 p = f.tr.position;
-                    p.z += f.speed * f.dir * dt;
-                    if (p.z > f.zMax) { p.z = f.zMax; f.dir = -1f; f.tr.rotation = Quaternion.Euler(0f, 180f, 0f); }
-                    else if (p.z < f.zMin) { p.z = f.zMin; f.dir = 1f; f.tr.rotation = Quaternion.identity; }
+                    if (p.z > f.zMax) f.dir = -1f;
+                    else if (p.z < f.zMin) f.dir = 1f;
+                    // Comes about on the spot before it sails back.
+                    Quaternion course = Quaternion.Euler(0f, f.dir < 0f ? 180f : 0f, 0f);
+                    f.tr.rotation = Quaternion.RotateTowards(f.tr.rotation, course, 16f * dt);
+                    if (Quaternion.Angle(f.tr.rotation, course) < 1f) p.z += f.speed * f.dir * dt;
                     p.y = 0.10f + Mathf.Sin(Time.time * 1.8f + i * 2.1f) * 0.06f;
                     f.tr.position = p;
                     _ferries[i] = f;
@@ -402,6 +405,9 @@ namespace OurWorld.World
             if (!withCollider) Destroy(go.GetComponent<Collider>());
         }
 
+        /// <summary>The water between the two shores.</summary>
+        public static bool InStrait(float x, float z) => x > -746f && x < -574f && Mathf.Abs(z) < 441f;
+
         /// <summary>Kit plazas are 0.24 m thick; sunk so that their top meets the walkable ground.</summary>
         private const float PlazaY = -0.19f;
 
@@ -417,10 +423,10 @@ namespace OurWorld.World
             AddRoad(root, "TEM_BosphorusHighway", new Vector3(-452.5f, 0.018f, 0f), new Vector3(208f, 0.03f, 14f));
             // Asian Side Coastal Boulevard (Üsküdar <-> Kadıköy <-> Moda, X = -530)
             // Interrupted by the bull square and the houses north of it (z 188 to 240)
-            AddRoad(root, "Anadolu_SahilYolu", new Vector3(-530f, 0.016f, -15f), new Vector3(12f, 0.03f, 410f));
-            AddRoad(root, "Anadolu_SahilYolu_Moda", new Vector3(-530f, 0.016f, 270.5f), new Vector3(12f, 0.03f, 59f));
+            AddRoad(root, "Anadolu_SahilYolu", new Vector3(-530f, 0.016f, -25f), new Vector3(12f, 0.03f, 430f));
+            AddRoad(root, "Anadolu_SahilYolu_Moda", new Vector3(-530f, 0.016f, 276f), new Vector3(12f, 0.03f, 67f));
             // European Side Coastal Boulevard (Galata <-> Beşiktaş <-> Bridge <-> Sultanahmet, X = -785)
-            AddRoad(root, "Avrupa_SahilYolu", new Vector3(-785f, 0.016f, 0f), new Vector3(14f, 0.03f, 460f));
+            AddRoad(root, "Avrupa_SahilYolu", new Vector3(-785f, 0.016f, -7.25f), new Vector3(14f, 0.03f, 540f));
             // European Branch Avenues into Galata (+195), Sultanahmet & Kapalıçarşı (-195)
             AddRoad(root, "Galata_Connector",      new Vector3(-820f, 0.016f,  195f), new Vector3(84f, 0.03f, 12f));
             AddRoad(root, "Sultanahmet_Connector", new Vector3(-862f, 0.016f, -195f), new Vector3(168f, 0.03f, 12f));
@@ -440,10 +446,18 @@ namespace OurWorld.World
             CommitMesh(root, "Istanbul_RoadMarkings", mark, _detailPlainMat);
 
             // THE BOSPHORUS STRAIT (170m wide x 880m long realistic animated SWIMMABLE sea using BosphorusSurface.shader!)
-            // Visual dark seabed sits just above the deep seabed collider (Y = -2.30m) so players can swim & dive!
+            // Dark base under the half transparent surface, seen from the air; the sandy bed a diver sees lies on it (DiveReef.BuildStrait).
             var seabed = new SceneryMesh();
             seabed.Box(new Vector3(-660f, -2.35f, 0f), new Vector3(174f, 0.2f, 884f), new Color(0.02f, 0.05f, 0.09f));
             CommitMesh(root, "Istanbul_BosphorusSeabed", seabed, _detailPlainMat);
+            // The quay goes down to the bed: nobody swims in under the town.
+            foreach (float x in new[] { -574.2f, -745.8f })
+            {
+                var foot = new GameObject("QuayFoot");
+                foot.transform.SetParent(root, false);
+                foot.transform.position = new Vector3(x, -1.32f, 0f);
+                foot.AddComponent<BoxCollider>().size = new Vector3(2.6f, 2.6f, 880f);
+            }
 
             var seaMesh = new SceneryMesh();
             const int cols = 40;
@@ -498,9 +512,10 @@ namespace OurWorld.World
             CommitMesh(root, "Bosphorus_SeawallCap", quayCap, _detailPlasterMat);
 
             // 3 Animated Iconic White-and-Yellow Şehir Hatları Istanbul Ferries!
-            SpawnFerry(root, "SehirHatlari_Vapur_1", -605f, -340f, 340f, 8.5f,  1f, -80f);
-            SpawnFerry(root, "SehirHatlari_Vapur_2", -660f, -340f, 340f, 7.2f, -1f, 140f);
-            SpawnFerry(root, "SehirHatlari_Vapur_3", -712f, -340f, 340f, 9.0f,  1f, -220f);
+            // Each keeps to its side of the bridge: they are taller than the deck is high, and hit the cars on it.
+            SpawnFerry(root, "SehirHatlari_Vapur_1", -605f, -340f, -45f, 8.5f,  1f, -120f);
+            SpawnFerry(root, "SehirHatlari_Vapur_2", -660f,   45f, 340f, 7.2f, -1f, 140f);
+            SpawnFerry(root, "SehirHatlari_Vapur_3", -712f, -340f, -45f, 9.0f,  1f, -220f);
         }
 
         private void SpawnFerry(Transform parent, string name, float x, float zMin, float zMax, float spd, float dir, float startZ)
@@ -517,32 +532,88 @@ namespace OurWorld.World
         // =====================================================================
         // 2. 15 TEMMUZ ŞEHİTLER / BOĞAZ KÖPRÜSÜ (REALISTIC SUSPENSION BRIDGE!)
         // =====================================================================
+        private const float BridgeX = -660f, BridgeDeckTop = 8.425f, BridgeFoot = -0.044f, BridgeHalfDeck = 55f, BridgeHalfLength = 109f, BridgeBend = 6f;
+
+        /// <summary>Joints of the kerb and the railing: close together where the road bends, far apart where it is straight.</summary>
+        private static readonly float[] BridgeJoints =
+        {
+            BridgeX - 109f, BridgeX - 107f, BridgeX - 105f, BridgeX - 103f, BridgeX - 61f, BridgeX - 59f, BridgeX - 57f, BridgeX - 55f,
+            BridgeX + 55f, BridgeX + 57f, BridgeX + 59f, BridgeX + 61f, BridgeX + 103f, BridgeX + 105f, BridgeX + 107f, BridgeX + 109f
+        };
+
+        /// <summary>Top of the road over the strait. Level deck, straight ramps and a 6 m bend at each end of a ramp: no step anywhere.
+        /// It ends level with the valley floor, which is what carries the wheels under the flat asphalt of the roads ashore.
+        /// The only source of this height; road, kerb, railing and the traffic all ask here.</summary>
+        public static float BridgeRoadY(float x, out float slopeDyDx)
+        {
+            float u = Mathf.Abs(x - BridgeX) - BridgeHalfDeck, side = Mathf.Sign(x - BridgeX);
+            const float length = BridgeHalfLength - BridgeHalfDeck, slope = (BridgeDeckTop - BridgeFoot) / (length - BridgeBend);
+            slopeDyDx = 0f;
+            if (u <= 0f) return BridgeDeckTop;
+            if (u >= length) return BridgeFoot;
+            float left = length - u;
+            float steep = slope * Mathf.Min(1f, Mathf.Min(u, left) / BridgeBend);
+            slopeDyDx = -side * steep;
+            if (u < BridgeBend) return BridgeDeckTop - slope * u * u / (2f * BridgeBend);
+            if (left < BridgeBend) return BridgeFoot + slope * left * left / (2f * BridgeBend);
+            return BridgeDeckTop - slope * (u - BridgeBend * .5f);
+        }
+
+        /// <summary>Middle, length and tilt of the straight piece between two points of the road surface.</summary>
+        private static Vector3 BridgeSpan(float x0, float x1, out float length, out float rollDegrees)
+        {
+            Vector3 a = new Vector3(x0, BridgeRoadY(x0, out _), 0f), b = new Vector3(x1, BridgeRoadY(x1, out _), 0f);
+            length = (b - a).magnitude;
+            rollDegrees = Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg;
+            return (a + b) * .5f;
+        }
+
+        private void BuildBridgeRoad(Transform parent)
+        {
+            var road = new SceneryMesh();
+            const int steps = (int)(BridgeHalfLength * 2f);
+            const float half = 7f, thick = 0.45f;
+            // The tiling of the asphalt is made for a 14 m wide box (18 x 2).
+            Vector2 Tex(float x, float v) => new Vector2(x / 108f, v / 14f);
+            // Top, underside and both edges have their own points, so that their light does not run into each other.
+            for (int face = 0; face < 4; face++)
+            {
+                int first = 0;
+                for (int i = 0; i <= steps; i++)
+                {
+                    float x = BridgeX - BridgeHalfLength + i, y = BridgeRoadY(x, out _);
+                    Vector3 a = face == 0 ? new Vector3(x, y, -half) : face == 1 ? new Vector3(x, y - thick, half) : face == 2 ? new Vector3(x, y, half) : new Vector3(x, y - thick, -half);
+                    Vector3 b = face == 0 ? new Vector3(x, y, half) : face == 1 ? new Vector3(x, y - thick, -half) : face == 2 ? new Vector3(x, y - thick, half) : new Vector3(x, y, -half);
+                    int k = road.Point(a, Color.white, Tex(x, face < 2 ? a.z : a.y));
+                    road.Point(b, Color.white, Tex(x, face < 2 ? b.z : b.y));
+                    if (i == 0) { first = k; continue; }
+                    int p = first + (i - 1) * 2;
+                    road.Quad(p, p + 1, p + 3, p + 2);
+                }
+            }
+            Mesh body = road.CopySurface(0, 0);
+            _owned.Add(body);
+            GameObject go = CommitMesh(parent, "Bridge_Road", road, _asphaltMat);
+            go.AddComponent<MeshCollider>().sharedMesh = body;
+        }
+
         private void BuildBosphorusSuspensionBridge()
         {
             GameObject root = new GameObject("Zone_BosphorusBridge");
             root.transform.SetParent(transform, false);
             // Keep bridge ALWAYS active (never culled) so cars can drive across from any distance & see its iconic skyline!
 
-            // East ramp: X = -555 (y=0) -> X = -605 (y=8.2) | slope angle ~9.3°
-            float deckY = 8.2f;
-            float rampLen = 52f;
-            float slopeDeg = Mathf.Atan2(deckY, 50f) * Mathf.Rad2Deg;
-            AddRoad(root.transform, "Bridge_EastRamp", new Vector3(-580f, deckY * 0.5f, 0f), new Vector3(rampLen, 0.45f, 14f),
-                withCollider: true, rot: Quaternion.Euler(0f, 0f, -slopeDeg));
-            // Center elevated suspension deck: X = -605 -> -715 (114m flat span at y=8.2m)
-            AddRoad(root.transform, "Bridge_CenterDeck", new Vector3(-660f, deckY, 0f), new Vector3(114f, 0.45f, 14f),
-                withCollider: true);
-            // West ramp: X = -715 (y=8.2) -> X = -765 (y=0) | slope angle ~+9.3°
-            AddRoad(root.transform, "Bridge_WestRamp", new Vector3(-740f, deckY * 0.5f, 0f), new Vector3(rampLen, 0.45f, 14f),
-                withCollider: true, rot: Quaternion.Euler(0f, 0f, slopeDeg));
+            const float deckY = BridgeDeckTop - 0.225f;                       // middle of the 45 cm slab
+            BuildBridgeRoad(root.transform);
 
             // Side guardrails along the entire bridge so vehicles never fall into the Bosphorus
-            AddSolid(root.transform, "BridgeRail_N", new Vector3(-660f, deckY + 0.9f,  7.1f), new Vector3(114f, 1.4f, 0.45f));
-            AddSolid(root.transform, "BridgeRail_S", new Vector3(-660f, deckY + 0.9f, -7.1f), new Vector3(114f, 1.4f, 0.45f));
-            AddSolid(root.transform, "RampRail_EN", new Vector3(-580f, deckY * 0.5f + 0.9f,  7.1f), new Vector3(rampLen, 1.4f, 0.45f), Quaternion.Euler(0f, 0f, -slopeDeg));
-            AddSolid(root.transform, "RampRail_ES", new Vector3(-580f, deckY * 0.5f + 0.9f, -7.1f), new Vector3(rampLen, 1.4f, 0.45f), Quaternion.Euler(0f, 0f, -slopeDeg));
-            AddSolid(root.transform, "RampRail_WN", new Vector3(-740f, deckY * 0.5f + 0.9f,  7.1f), new Vector3(rampLen, 1.4f, 0.45f), Quaternion.Euler(0f, 0f,  slopeDeg));
-            AddSolid(root.transform, "RampRail_WS", new Vector3(-740f, deckY * 0.5f + 0.9f, -7.1f), new Vector3(rampLen, 1.4f, 0.45f), Quaternion.Euler(0f, 0f,  slopeDeg));
+            for (int i = 0; i + 1 < BridgeJoints.Length; i++)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector3 mid = BridgeSpan(BridgeJoints[i], BridgeJoints[i + 1], out float length, out float roll);
+                    Quaternion tilt = Quaternion.Euler(0f, 0f, roll);
+                    AddSolid(root.transform, "BridgeRail", mid + tilt * new Vector3(0f, 0.68f, 0f) + Vector3.forward * (side * 7.1f), new Vector3(length, 1.4f, 0.45f), tilt);
+                }
 
             var concrete = new SceneryMesh();
             var towers   = new SceneryMesh();
@@ -606,27 +677,18 @@ namespace OurWorld.World
                 float z = side * 7.2f;
                 float cableZ = side * 8.1f;
 
-                // Concrete jersey barrier + top steel railing bar along center span
-                concrete.Box(new Vector3(-660f, deckY + 0.42f, z), new Vector3(114f, 0.58f, 0.38f), StoneCream);
-                cables.Box(new Vector3(-660f, deckY + 1.05f, z), new Vector3(114f, 0.12f, 0.14f), Steel);
-                cables.Box(new Vector3(-660f, deckY + 0.78f, z), new Vector3(114f, 0.08f, 0.10f), SteelDark);
-                // Vertical railing posts every 5m
-                for (float x = -714f; x <= -606f; x += 5.4f)
+                // Concrete jersey barrier + steel railing, in one line from shore to shore
+                for (int i = 0; i + 1 < BridgeJoints.Length; i++)
                 {
-                    cables.Box(new Vector3(x, deckY + 0.88f, z), new Vector3(0.10f, 0.60f, 0.12f), SteelDark);
+                    Vector3 mid = BridgeSpan(BridgeJoints[i], BridgeJoints[i + 1], out float length, out float roll) + Vector3.forward * z;
+                    Vector3 up = Quaternion.Euler(0f, 0f, roll) * Vector3.up;
+                    concrete.Box(mid + up * 0.195f, new Vector3(length, 0.58f, 0.38f), StoneCream, 0f, roll);
+                    cables.Box(mid + up * 0.825f, new Vector3(length, 0.12f, 0.14f), Steel, 0f, roll);
+                    cables.Box(mid + up * 0.555f, new Vector3(length, 0.08f, 0.10f), SteelDark, 0f, roll);
                 }
-
-                // The same railing goes on down both ramps, where the barrier could not be seen.
-                foreach (float down in new[] { 1f, -1f })
-                {
-                    Quaternion slope = Quaternion.Euler(0f, 0f, -down * slopeDeg);
-                    Vector3 mid = new Vector3(-660f + down * 80f, deckY * 0.5f, z);
-                    concrete.Box(mid + slope * new Vector3(0f, 0.42f, 0f), new Vector3(rampLen, 0.58f, 0.38f), StoneCream, 0f, -down * slopeDeg);
-                    cables.Box(mid + slope * new Vector3(0f, 1.05f, 0f), new Vector3(rampLen, 0.12f, 0.14f), Steel, 0f, -down * slopeDeg);
-                    cables.Box(mid + slope * new Vector3(0f, 0.78f, 0f), new Vector3(rampLen, 0.08f, 0.10f), SteelDark, 0f, -down * slopeDeg);
-                    for (float x = -rampLen * .5f + .4f; x < rampLen * .5f; x += 5.4f)
-                        cables.Box(mid + slope * new Vector3(x, 0.88f, 0f), new Vector3(0.10f, 0.60f, 0.12f), SteelDark, 0f, -down * slopeDeg);
-                }
+                // Railing posts every 5.4 m, upright on the ramps as well
+                for (float x = BridgeX - 108f; x <= BridgeX + 108f; x += 5.4f)
+                    cables.Box(new Vector3(x, BridgeRoadY(x, out _) + 0.655f, z), new Vector3(0.10f, 0.60f, 0.12f), SteelDark);
 
                 // Smooth 28-segment parabolic main suspension steel cable (-610 -> -710) + crisp vertical suspenders!
                 const int segs = 28;
@@ -669,7 +731,7 @@ namespace OurWorld.World
                     // Vertical backstay hangers down to approach ramps
                     if (s >= 2 && s <= 8 && s % 2 == 0)
                     {
-                        float rampY = Mathf.Lerp(deckY, 0.6f, t0);
+                        float rampY = BridgeRoadY(ex0, out _);
                         cables.Tube(new Vector3(ex0, rampY + 0.2f, z), new Vector3(ex0, ey0, cableZ), 0.06f, Steel, 5);
                         cables.Tube(new Vector3(wx0, rampY + 0.2f, z), new Vector3(wx0, ey0, cableZ), 0.06f, Steel, 5);
                     }
@@ -689,6 +751,12 @@ namespace OurWorld.World
             }
             for (float x = -708f; x <= -612f; x += 10f)
                 cables.Box(new Vector3(x, deckY + 0.25f, 0f), new Vector3(4.5f, 0.04f, 0.24f), GoldGlow);
+            for (float d = 66f; d <= 98f; d += 10f)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector3 mid = BridgeSpan(BridgeX + side * d - 2.25f, BridgeX + side * d + 2.25f, out float length, out float roll);
+                    cables.Box(mid + Vector3.up * 0.025f, new Vector3(length, 0.04f, 0.24f), GoldGlow, 0f, roll);
+                }
 
             CommitMesh(root.transform, "BosphorusBridge_Concrete", concrete, _concreteMat);
             CommitMesh(root.transform, "BosphorusBridge_Towers",   towers,   _bridgeSteelMat);

@@ -489,32 +489,17 @@ namespace OurWorld.World
             // 1. Fatih Bulvarı North Extension (Havadis Z=186 -> Mehmet Akif Z=276)
             BuildRoadSegment(roadRoot, "Road_FatihBlvd_North", new Vector3(-6f, 0f, 232f), 11.5f, 88f, alongZ: true);
 
-            // 2. Havadis -> Abdurrahmangazi East Boulevard (X=64 -> X=180 along Z=186)
-            BuildRoadSegment(roadRoot, "Road_Abdurrahman_West", new Vector3(114f, 0f, 186f), 11.0f, 108f, alongZ: false);
-
-            // 3. Aydos Çiftlik -> Abdurrahmangazi NE Connector (X=138, Z=50 -> Z=186)
-            BuildRoadSegment(roadRoot, "Road_Ciftlik_Abdurrahman", new Vector3(138f, 0f, 118f), 10.5f, 136f, alongZ: true);
-
-            // 4. Havadis -> Hasanpaşa West Boulevard (X=-185 -> X=-64 along Z=186)
-            BuildRoadSegment(roadRoot, "Road_Hasanpasa_East", new Vector3(-124f, 0f, 186f), 11.0f, 124f, alongZ: false);
-
-            // 5. NW Avenue (Lake/Oto Galeri gap X=-142, Z=44 -> Z=186)
-            BuildRoadSegment(roadRoot, "Road_NW_Hasanpasa", new Vector3(-142f, 0f, 115f), 10.0f, 142f, alongZ: true);
-
-            // 6. SW Avenue (West of Atlas AVM X=-142, Z=-186 -> Z=-44)
-            BuildRoadSegment(roadRoot, "Road_SW_Battalgazi", new Vector3(-142f, 0f, -115f), 10.0f, 142f, alongZ: true);
-
             // 7. Kadife Sk. -> Battalgazi Bosna Bulvarı (X=-186 -> X=-64 along Z=-186)
-            BuildRoadSegment(roadRoot, "Road_BosnaBlvd_East", new Vector3(-124f, 0f, -186f), 11.0f, 124f, alongZ: false);
+            BuildRoadSegment(roadRoot, "Road_BosnaBlvd_East", new Vector3(-159f, 0f, -186f), 11.0f, 14f, alongZ: false);
 
             // 8. Kadife Sk. -> Mimar Sinan South Connector (X=-52, Z=-262 -> Z=-186)
-            BuildRoadSegment(roadRoot, "Road_MimarSinan_North", new Vector3(-52f, 0f, -224f), 10.5f, 76f, alongZ: true);
+            BuildRoadSegment(roadRoot, "Road_MimarSinan_North", new Vector3(-52f, 0f, -237f), 10.5f, 50f, alongZ: true);
 
             // 9. Aydos Çiftlik -> Turgut Reis SE Boulevard (X=214, Z=-148 -> Z=-46)
             BuildRoadSegment(roadRoot, "Road_TurgutReis_North", new Vector3(214f, 0f, -97f), 10.5f, 102f, alongZ: true);
 
             // 10. Turgut Reis -> Hamidiye East Connector (X=146 -> X=214 along Z=-148, clear of Shooting Range X<=140!)
-            BuildRoadSegment(roadRoot, "Road_Demokrasi_West", new Vector3(184f, 0f, -148f), 10.5f, 74f, alongZ: false);
+            BuildRoadSegment(roadRoot, "Road_Demokrasi_West", new Vector3(172f, 0f, -148f), 10.5f, 40f, alongZ: false);
         }
 
         // =====================================================================
@@ -530,7 +515,7 @@ namespace OurWorld.World
             BuildWelcomeArch(d, new Vector3(144f, 0f, 186f), 90f, "ABDURRAHMANGAZİ MAH.", "KUZEYYAKA KENT MEYDANI", AccBlue);
 
             // Main Boulevard & Central Pedestrian Kent Meydanı Plaza
-            BuildRoadSegment(d, "Road_Abdurrahman_Main", new Vector3(180f, 0f, 174f), 10.5f, 92f, alongZ: false);
+            BuildRoadSegment(d, "Road_Abdurrahman_Main", new Vector3(189f, 0f, 174f), 10.5f, 74f, alongZ: false);
             BuildSlab(d, "Abdurrahman_KentMeydani_Plaza", new Vector3(180f, 0.068f, 198f), new Vector3(54f, 0.10f, 36f), _plazaTravertineMat, solid: true);
 
             // Illuminated Central Tiered Marble Fountain at (180, 196)
@@ -586,9 +571,13 @@ namespace OurWorld.World
 
             // Erdoğan Caddesi East-West Commercial Avenue + North Spine
             BuildRoadSegment(d, "Road_ErdoganCd_Main", new Vector3(-6f, 0f, 276f), 11.0f, 108f, alongZ: false);
-            BuildSlab(d, "MehmetAkif_Metro_Plaza", new Vector3(-6f, 0.068f, 258f), new Vector3(38f, 0.10f, 18f), _plazaTravertineMat, solid: true);
-            BuildSlab(d, "ErdoganCd_Sidewalk_North", new Vector3(-6f, 0.05f, 284f), new Vector3(106f, 0.10f, 5.5f), _sidewalkMat, solid: true);
-            BuildSlab(d, "ErdoganCd_Sidewalk_South", new Vector3(-6f, 0.05f, 268f), new Vector3(106f, 0.10f, 5.5f), _sidewalkMat, solid: true);
+            // Square and pavements lie on both sides of the boulevard, not across it
+            foreach (float side in new[] { -1f, 1f })
+            {
+                BuildSlab(d, "MehmetAkif_Metro_Plaza", new Vector3(-6f + side * 12.5f, 0.068f, 258f), new Vector3(13f, 0.10f, 18f), _plazaTravertineMat, solid: true);
+                BuildSlab(d, "ErdoganCd_Sidewalk_North", new Vector3(-6f + side * 29.25f, 0.05f, 284f), new Vector3(47.5f, 0.10f, 5.5f), _sidewalkMat, solid: true);
+                BuildSlab(d, "ErdoganCd_Sidewalk_South", new Vector3(-6f + side * 29.5f, 0.05f, 268f), new Vector3(47f, 0.10f, 5.5f), _sidewalkMat, solid: true);
+            }
 
             // Iconic M5 Sultanbeyli Metro Station Entrance + Red-White 'M' Totem + IETT Bus Stop
             BuildMetroStationEntrance(d, new Vector3(-24f, 0.10f, 256f), 0f, "M5 KUZEYYAKA METROSU");
@@ -673,9 +662,9 @@ namespace OurWorld.World
             Vector3[] pines = { new(-202f, 0.08f, 218f), new(-168f, 0.08f, 218f), new(-202f, 0.08f, 196f), new(-172f, 0.08f, 174f) };
             for (int i = 0; i < pines.Length; i++) BuildPineTree(d, pines[i], 1.05f + (i % 2) * 0.18f);
 
-            BuildStreetLamp(d, new Vector3(-164f, 0.08f, 189f));
-            BuildStreetLamp(d, new Vector3(-185f, 0.08f, 189f));
-            BuildStreetLamp(d, new Vector3(-204f, 0.08f, 189f));
+            BuildStreetLamp(d, new Vector3(-164f, 0.08f, 190.4f));
+            BuildStreetLamp(d, new Vector3(-185f, 0.08f, 190.4f));
+            BuildStreetLamp(d, new Vector3(-204f, 0.08f, 190.4f));
             BuildStreetLamp(d, new Vector3(-185f, 0.08f, 216f));
         }
 

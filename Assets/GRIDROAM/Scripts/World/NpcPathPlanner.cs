@@ -134,8 +134,27 @@ namespace OurWorld.World
         public static NpcWay Steer(Transform self, Vector3 goal, out Vector3 dir, bool avoidPlayer = true, bool avoidNeighbors = true)
         {
             NpcWay way = Guide(self, goal, out dir, out float reach);
-            if (way == NpcWay.Go) dir = NpcSmartNavigation.ComputeSmartSteering(self, dir, Mathf.Clamp(reach + .25f, .5f, 2.15f), .30f, avoidPlayer, avoidNeighbors);
-            return way;
+            if (way != NpcWay.Go) return way;
+            Vector3 straight = dir;
+            dir = NpcSmartNavigation.ComputeSmartSteering(self, dir, Mathf.Clamp(reach + .25f, .5f, 2.15f), .30f, avoidPlayer, avoidNeighbors);
+            // Nobody is pushed over the edge of a quay or a pier while making room for others.
+            if (!OverWater(self.position + dir * .7f) || OverWater(self.position)) return way;
+            dir = straight;
+            return OverWater(self.position + dir * .7f) ? NpcWay.Blocked : way;
+        }
+
+        /// <summary>True when feet at this place would be in the water, or above it with nothing to stand on: a quay is higher than the sea beside it.</summary>
+        public static bool OverWater(Vector3 feet)
+        {
+            if (WaterZone.TrySampleWater(feet, out float surface, out _)) return feet.y < surface + .02f || !Floor(feet);
+            return feet.y > 0f && WaterZone.TrySampleWater(new Vector3(feet.x, 0f, feet.z), out _, out _) && !Floor(feet);
+        }
+
+        private static bool Floor(Vector3 feet)
+        {
+            int n = Physics.RaycastNonAlloc(feet + Vector3.up * .5f, Vector3.down, Hits, 1.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (Hits[i].normal.y > .6f && Hits[i].point.y > -.1f && !NpcSmartNavigation.IsPerson(Hits[i].collider)) return true;
+            return false;
         }
 
         /// <summary>Feet follow a kerb or a step under them; nobody climbs or falls further than a step.</summary>
@@ -185,7 +204,7 @@ namespace OurWorld.World
             }
             if (clear)
                 for (float d = 1.5f; d < length + .74f; d += 1.5f)
-                    if (WaterZone.TrySampleWater(from + way * Mathf.Min(d, length), out _, out _)) { free = Mathf.Max(0f, d - 1.5f); return false; }
+                    if (OverWater(from + way * Mathf.Min(d, length))) { free = Mathf.Max(0f, d - 1.5f); return false; }
             return clear;
         }
 
@@ -269,7 +288,7 @@ namespace OurWorld.World
             int n = Physics.RaycastNonAlloc(new Vector3(at.x, fromY + 1.1f, at.z), Vector3.down, Hits, 2.4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
                 if (Hits[i].distance < near && Hits[i].normal.y > .6f && !NpcSmartNavigation.IsPerson(Hits[i].collider)) { near = Hits[i].distance; p.Y = Hits[i].point.y; }
-            if (p.Y - fromY > ClimbUp || fromY - p.Y > ClimbDown) p.Free = false;
+            if (near == float.MaxValue || p.Y - fromY > ClimbUp || fromY - p.Y > ClimbDown) p.Free = false;
             if (p.Free)
             {
                 n = Physics.OverlapSphereNonAlloc(new Vector3(at.x, p.Y + BodyCentre + .02f, at.z), BodyRadius + .04f, Touching, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
@@ -280,7 +299,7 @@ namespace OurWorld.World
                     if (Touching[i].attachedRigidbody != null) p.Until = Time.time + 4f;       // a car or a crate will not stay for ever
                 }
             }
-            if (p.Free && WaterZone.TrySampleWater(new Vector3(at.x, p.Y, at.z), out _, out _)) p.Free = false;
+            if (p.Free && OverWater(new Vector3(at.x, p.Y, at.z))) p.Free = false;
             if (p.Free) p.Road = NpcSmartNavigation.IsOnVehicleRoadway(at, out _, out _, 0f);
             return Probes[key] = p;
         }

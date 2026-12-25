@@ -88,6 +88,7 @@ namespace OurWorld.Diving
             Shader.SetGlobalFloat("_DiveSurfaceY", SurfaceY);
             BuildFloor();
             BuildLife(new Random(1907));
+            BuildStrait(new Random(1973));
             BuildWreck();
             BuildItems(new Random(77));
             foreach (SeaWrecks.Yard y in SeaWrecks.Yards) BuildYard(y, new Random(y.Id.Length * 31 + 5));
@@ -156,6 +157,58 @@ namespace OurWorld.Diving
                     for (int i = 0; i < nx; i++)
                         for (int j = 0; j < nz; j++) { int a = i * (nz + 1) + j; m.Q(a, a + 1, a + nz + 2, a + nz + 1); }
                     Commit("ReefFloor", m, true);
+                }
+        }
+
+        /// <summary>The strait between the shores: a shallow sandy bed with stones and weed, and the foot of the quays.</summary>
+        private void BuildStrait(Random r)
+        {
+            const float x0 = -745f, x1 = -575f, z0 = -440f, bed = -2.235f, w = 170f / 4f, l = 44f;
+            Color sand = new Color(.66f, .59f, .45f), dark = new Color(.42f, .42f, .33f), weed = new Color(.30f, .38f, .18f);
+            float Bed(float x, float z) => bed + .20f * Mathf.PerlinNoise(x * .07f + 40f, z * .07f + 60f) + .05f * Mathf.Abs(Mathf.Sin(x * .9f + Mathf.Sin(z * .21f) * 2.4f));
+            for (int cx = 0; cx < 4; cx++)
+                for (int cz = 0; cz < 20; cz++)
+                {
+                    var ground = new DiveMesh(); var stones = new DiveMesh();
+                    float ox = x0 + cx * w, oz = z0 + cz * l;
+                    const int n = 24;
+                    for (int i = 0; i <= n; i++)
+                        for (int j = 0; j <= n; j++)
+                        {
+                            float x = ox + w * i / n, z = oz + l * j / n, patch = Mathf.PerlinNoise(x * .05f + 9f, z * .05f + 3f);
+                            Color c = Color.Lerp(sand, dark, Mathf.Clamp01((patch - .5f) * 3f));
+                            c = Color.Lerp(c, weed, Mathf.Clamp01((Mathf.PerlinNoise(x * .13f + 70f, z * .13f) - .62f) * 5f)) * (.88f + .2f * Mathf.PerlinNoise(x * .8f, z * .8f));
+                            ground.V(new Vector3(x, Bed(x, z), z), c);
+                        }
+                    for (int i = 0; i < n; i++)
+                        for (int j = 0; j < n; j++) { int a = i * (n + 1) + j; ground.Q(a, a + 1, a + n + 2, a + n + 1); }
+                    // Courses of stone, green towards the bed.
+                    if (cx == 0 || cx == 3)
+                        for (int k = 0; k < 11; k++)
+                            for (int c = 0; c < 4; c++)
+                                ground.Box(new Vector3(cx == 0 ? x0 + .42f : x1 - .42f, -2.05f + c * .56f, oz + (k + .5f + (c & 1) * .5f) * 4f), new Vector3(.22f, .53f, 3.95f), Color.Lerp(new Color(.34f, .40f, .27f), new Color(.58f, .54f, .46f), c / 3f) * R(r, .82f, 1.08f));
+                    for (int k = 0; k < 9; k++)
+                    {
+                        float x = R(r, ox + 1.5f, ox + w - 1.5f), z = R(r, oz + 1.5f, oz + l - 1.5f), s = R(r, .22f, .62f);
+                        if (Mathf.PerlinNoise(x * .05f + 9f, z * .05f + 3f) < .42f) continue;
+                        stones.At = Matrix4x4.TRS(new Vector3(x, Bed(x, z) - .08f, z), Quaternion.Euler(0f, R(r, 0f, 360f), 0f), Vector3.one);
+                        stones.Blob(new Vector3(0f, s * .2f, 0f), new Vector3(s * R(r, .9f, 1.5f), s * R(r, .5f, .8f), s), new Color(.52f, .50f, .40f), new Color(.28f, .29f, .24f), .3f, k + cz * 9);
+                    }
+                    for (int k = 0; k < 90; k++)
+                    {
+                        float x = R(r, ox, ox + w), z = R(r, oz, oz + l);
+                        if (Mathf.PerlinNoise(x * .13f + 70f, z * .13f) < .60f) continue;
+                        ground.At = Matrix4x4.TRS(new Vector3(x, Bed(x, z) - .03f, z), Quaternion.Euler(0f, R(r, 0f, 360f), 0f), Vector3.one * R(r, .7f, 1.2f));
+                        ground.Phase = x * .4f + z * .3f;
+                        for (int b = 0; b < 5; b++)
+                        {
+                            float a = b * 1.257f, h = R(r, .3f, .62f); Vector3 at = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * .09f, side = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)) * .022f, tip = at * 2.2f + Vector3.up * h;
+                            Color g = new Color(.44f, .58f, .24f);
+                            ground.Q(ground.V(at - side, weed * .7f), ground.V(at + side, weed * .7f), ground.V(tip + side * .3f, g, .07f), ground.V(tip - side * .3f, g, .07f));
+                        }
+                    }
+                    Commit("StraitBed", ground, false);
+                    Commit("StraitStones", stones, true);
                 }
         }
 
@@ -504,7 +557,7 @@ namespace OurWorld.Diving
             // Nothing below the opaque surface can be seen from the air, and fog closes in at about 60 m.
             bool under = DiveSystem.Active;
             if (under != _under) { _under = under; IslandDesertedOceanBuilder.Instance?.ShowBed(under ? _mat : null); }
-            bool wet = p.y < SurfaceY + .3f && IslandDesertedOceanBuilder.SignedDistanceToCoast(p.x, p.z) > -8f;
+            bool wet = p.y < SurfaceY + .3f && (WestShoreIslandExpansion.InStrait(p.x, p.z) || IslandDesertedOceanBuilder.SignedDistanceToCoast(p.x, p.z) > -8f);
             foreach ((Renderer r, Vector3 c) in _chunks)
             {
                 bool on = wet && (c - p).sqrMagnitude < 74f * 74f;

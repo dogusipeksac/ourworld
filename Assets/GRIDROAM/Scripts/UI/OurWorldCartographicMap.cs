@@ -19,42 +19,6 @@ namespace OurWorld.UI
         public const int TextureSize = 1024;
         public const int BakedSize = 2048;
 
-        internal static readonly (float ax, float az, float bx, float bz, float w)[] IstanbulRoads =
-            {
-                (-350f,    0f, -785f,    0f, 16f), // TEM + Bosphorus Bridge!
-                (-530f, -275f, -530f,  310f, 13f), // Anadolu Sahil Yolu (Üsküdar <-> Kadıköy <-> Moda)
-                (-785f, -275f, -785f,  288f, 15f), // Avrupa Sahil Yolu (Galata <-> Beşiktaş <-> Sultanahmet)
-                (-785f,  195f, -860f,  195f, 13f), // Galata Connector
-                (-785f, -195f, -942f, -195f, 13f), // Sultanahmet -> Kapalıçarşı Connector
-                // Anadolu Yakası real city grid (Kadıköy, Moda, Üsküdar)
-                (-484f,   32f, -484f,  310f, 11f), // Söğütlüçeşme Cd.
-                (-508f,   32f, -508f,  175f,  9f), // Bahariye Cd.
-                (-508f,  238f, -508f,  310f,  9f), // Moda Cd.
-                (-484f, -275f, -484f,  -32f, 11f), // Doğancılar Cd.
-                (-508f, -275f, -508f,  -32f,  9f), // Hâkimiyeti Milliye Cd.
-                (-552f,   86f, -472f,   86f,  9f), // General Asım Gündüz Cd.
-                (-552f,  146f, -472f,  146f,  7f), // Caferağa Sk.
-                (-552f,  248f, -472f,  248f,  8f), // Mühürdar Cd.
-                (-532f,  306f, -472f,  306f,  7f), // Ferit Tek Sk.
-                (-552f,  -86f, -472f,  -86f,  9f), // Salacak Sahil Yolu
-                (-528f, -154f, -472f, -154f,  8f), // Ahmediye Cd.
-                (-552f, -236f, -472f, -236f,  7f), // Aziz Mahmud Hüdayi Sk.
-                // Avrupa Yakası real city grid (Beşiktaş, Galata/Beyoğlu, Sultanahmet, Kapalıçarşı)
-                (-835f,   28f, -835f,  148f, 12f), // Barbaros Blv.
-                (-890f,   28f, -890f,  148f,  9f), // Ihlamurdere Cd.
-                (-915f,  148f, -915f,  288f, 10f), // Meşrutiyet Cd.
-                (-965f,   32f, -965f,  288f, 12f), // Tarlabaşı Blv.
-                (-815f, -140f, -815f,  -30f, 11f), // Divanyolu Cd.
-                (-915f, -140f, -915f,  -30f, 10f), // Beyazıt Meydanı Cd.
-                (-978f, -278f, -978f,  -30f, 10f), // Nuruosmaniye Cd.
-                (-965f,   46f, -772f,   46f, 10f), // Çırağan Cd.
-                (-965f,  140f, -772f,  140f,  8f), // Sinanpaşa Sk.
-                (-965f,  258f, -772f,  258f,  9f), // Galip Dede Cd.
-                (-965f,  -46f, -772f,  -46f, 10f), // Karaköy Kemeraltı Cd.
-                (-978f, -118f, -772f, -118f,  9f), // Alemdar Cd.
-                (-978f, -272f, -772f, -272f, 11f)  // Kennedy Sahil Yolu
-            };
-
         private static Texture2D _cachedTexture;
 
         // Palette: a calm daylight map. Water, parks and streets differ in hue, buildings stay in the background.
@@ -316,21 +280,6 @@ namespace OurWorld.UI
             FillEllipseWorld(px, size, -10f, 420f, 56f, 34f, ColRoadMajor);
             FillEllipseWorld(px, size, -10f, 420f, 44f, 22f, ColParkFill);
 
-            (float ax, float az, float bx, float bz, float w)[] outerRing =
-            {
-                (-350f,  340f,  350f,  340f, 14f),
-                (-350f, -340f,  350f, -340f, 14f),
-                ( 350f, -340f,  350f,  340f, 14f),
-                (-350f, -340f, -350f,  340f, 14f),
-                (  -6f,  282f,   -6f,  340f, 11f),
-                ( -69f, -262f,  -69f, -340f, 11f),
-                ( 208f,    0f,  350f,    0f, 11f),
-                (-220f,    0f, -350f,    0f, 11f),
-                (-210f,  340f, -210f,  376f, 13f),
-                ( -10f,  340f,  -10f,  376f, 13f)
-            };
-            foreach (var r in outerRing) roads.Add(new RoadDef { Ax = r.ax, Az = r.az, Bx = r.bx, Bz = r.bz, Width = r.w, Tier = 2 });
-
             // GÖKSU STRAIT: Connects north & south ocean cleanly through the rounded island!
             // Only where there is land, so the channel opens into the sea without an edge.
             for (int y = 0; y < size; y++)
@@ -363,7 +312,8 @@ namespace OurWorld.UI
             FillRectWorld(px, size, -896f, -236f, -814f, -154f, ColPlaza);
             FillDiscWorld(px, size, -871f, -195f, 14f, ColLandmarkTeal);
             FillRectWorld(px, size, -965f, -217f, -911f, -173f, ColLandmarkCoral); // Kapalıçarşı Grand Bazaar
-            foreach (var r in IstanbulRoads) roads.Add(new RoadDef { Ax = r.ax, Az = r.az, Bx = r.bx, Bz = r.bz, Width = r.w, Tier = r.w >= 14f ? 2 : r.w >= 10f ? 1 : 0 });
+            foreach (IslandRoads.Road[] shore in new[] { IslandRoads.West, IslandRoads.WestStreets })
+                foreach (IslandRoads.Road r in shore) roads.Add(new RoadDef { Ax = r.Ax, Az = r.Az, Bx = r.Bx, Bz = r.Bz, Width = r.Width, Tier = r.Tier });
 
             // 5. Island streets, clipped to the coastline, then the main avenues
             if (layout != null && layout.segments != null)
@@ -448,40 +398,13 @@ namespace OurWorld.UI
 
         private static RoadDef[] BuildCoreAndDistrictRoads()
         {
-            return new[]
+            var all = new RoadDef[IslandRoads.Fixed.Length];
+            for (int i = 0; i < all.Length; i++)
             {
-                // Core East-West Avenues
-                new RoadDef { Ax = -168f, Az =  186f, Bx =  162f, Bz =  186f, Width = 10.5f, Tier = 1 }, // Havadis Sk.
-                new RoadDef { Ax = -182f, Az =  136f, Bx =  176f, Bz =  136f, Width = 14.5f, Tier = 2 }, // Fatih Bulvarı
-                new RoadDef { Ax = -172f, Az =   97f, Bx =  166f, Bz =   97f, Width = 10.5f, Tier = 1 }, // Atatürk Cd.
-                new RoadDef { Ax = -168f, Az =   46f, Bx =  162f, Bz =   46f, Width =  9.5f, Tier = 1 }, // Mürşit Cd.
-                new RoadDef { Ax = -160f, Az =    0f, Bx =  146f, Bz =    0f, Width = 10.0f, Tier = 2 }, // Selman Sk. + Lake/Farm axis
-                new RoadDef { Ax = -168f, Az =  -78f, Bx =  162f, Bz =  -78f, Width = 11.5f, Tier = 2 }, // Petrol Yolu Cd.
-                new RoadDef { Ax = -168f, Az = -114f, Bx =  162f, Bz = -114f, Width =  9.5f, Tier = 1 }, // Aziziye Cd.
-                new RoadDef { Ax = -168f, Az = -146f, Bx =  162f, Bz = -146f, Width =  9.5f, Tier = 1 }, // Zübeyde Hanım Cd.
-                new RoadDef { Ax = -168f, Az = -186f, Bx =  162f, Bz = -186f, Width = 10.5f, Tier = 1 }, // Kadife Sk.
-
-                // Core North-South Avenues
-                new RoadDef { Ax = -148f, Az = -194f, Bx = -148f, Bz =  194f, Width = 10.5f, Tier = 1 }, // Eyyubi Cd.
-                new RoadDef { Ax =  -85f, Az = -194f, Bx =  -85f, Bz =  194f, Width = 11.5f, Tier = 2 }, // Seyyid Kutup Cd.
-                new RoadDef { Ax =    0f, Az = -186f, Bx =    0f, Bz =  186f, Width =  8.5f, Tier = 0 }, // Central Connector
-                new RoadDef { Ax =   99f, Az = -212f, Bx =   99f, Bz =  194f, Width = 11.5f, Tier = 2 }, // Abdülkadir Udeh Cd. + 4v4 Arena
-
-                // 10 Sultanbeyli Connecting Boulevards (exact KuzeyyakaDistrictsBuilder coords!)
-                new RoadDef { Ax =   -6f, Az =  186f, Bx =   -6f, Bz =  292f, Width = 12.5f, Tier = 2 }, // Fatih Blv. North -> M5 Metro
-                new RoadDef { Ax =   60f, Az =  186f, Bx =  226f, Bz =  186f, Width = 11.5f, Tier = 2 }, // Havadis -> Abdurrahmangazi
-                new RoadDef { Ax =  138f, Az =   46f, Bx =  138f, Bz =  186f, Width = 10.5f, Tier = 1 }, // Çiftlik -> Abdurrahmangazi
-                new RoadDef { Ax = -225f, Az =  186f, Bx =  -64f, Bz =  186f, Width = 11.5f, Tier = 2 }, // Havadis -> Hasanpaşa
-                new RoadDef { Ax = -142f, Az =   44f, Bx = -142f, Bz =  186f, Width = 10.0f, Tier = 1 }, // NW Ave
-                new RoadDef { Ax = -142f, Az = -186f, Bx = -142f, Bz =  -44f, Width = 10.0f, Tier = 1 }, // SW Ave
-                new RoadDef { Ax = -225f, Az = -186f, Bx =  -64f, Bz = -186f, Width = 11.5f, Tier = 2 }, // Kadife -> Bosna Blv. / Battalgazi
-                new RoadDef { Ax =  -52f, Az = -292f, Bx =  -52f, Bz = -186f, Width = 11.0f, Tier = 2 }, // Kadife -> Mimar Sinan
-                new RoadDef { Ax =  214f, Az = -164f, Bx =  214f, Bz =  -42f, Width = 11.0f, Tier = 1 }, // Çiftlik -> Turgut Reis
-                new RoadDef { Ax =  146f, Az = -148f, Bx =  244f, Bz = -148f, Width = 11.0f, Tier = 2 }, // Demokrasi -> Aydos Castle
-                new RoadDef { Ax =  134f, Az =  174f, Bx =  226f, Bz =  174f, Width = 10.5f, Tier = 1 }, // Abdurrahmangazi Main
-                new RoadDef { Ax =  -52f, Az =  266f, Bx =   46f, Bz =  266f, Width = 10.5f, Tier = 1 }, // Mehmet Akif Metro Plaza Ave
-                new RoadDef { Ax =  -96f, Az = -268f, Bx =   -8f, Bz = -268f, Width = 10.0f, Tier = 1 }, // Mimar Sinan Park Ave
-            };
+                IslandRoads.Road r = IslandRoads.Fixed[i];
+                all[i] = new RoadDef { Ax = r.Ax, Az = r.Az, Bx = r.Bx, Bz = r.Bz, Width = r.Width, Tier = r.Tier };
+            }
+            return all;
         }
 
         // ---- Lightweight JSON loader for HamidiyeGoogleMapsLayout ----
@@ -501,6 +424,14 @@ namespace OurWorld.UI
             {
                 return null;
             }
+        }
+
+        /// <summary>The streets of the layout file that exist in the world.</summary>
+        internal static void EachIslandStreet(Action<float, float, float, float> street)
+        {
+            LayoutDto layout = LoadHamidiyeLayout();
+            if (layout?.segments == null) return;
+            foreach (SegDto s in layout.segments) street(s.x0, s.z0, s.x1, s.z1);
         }
 
         private static bool SegmentNearWorld(float x0, float z0, float x1, float z1)

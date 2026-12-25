@@ -641,7 +641,7 @@ namespace OurWorld.UI
             }
             if (_fastTravelBtn != null)
             {
-                _fastTravelBtn.interactable = HasCustomWaypoint;
+                _fastTravelBtn.interactable = true;      // without a pin it says what to do
             }
             for (int i = 0; i < _mapLandmarkPins.Count; i++)
             {
@@ -813,6 +813,9 @@ namespace OurWorld.UI
                     Close();
                     OpenWorldSandboxHubPanel.OpenToTab(0);
                 });
+            if (DebugTeleport)
+                OurWorldUiKit.CreatePillButton("Btn_DebugTeleport", actionBar.transform, LocalizationService.IsEnglish ? "Teleport" : "Işınlan", 17,
+                    OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _, HandleDebugTeleport);
             UiArt.AddTabIcon(hubMapBtn, hubMapBtn.GetComponentInChildren<Text>(), OurWorldIconId.UiCompass);
             UiArt.AddTabIcon(_fastTravelBtn, _fastTravelLabel, OurWorldIconId.UiTaxi);
             UiArt.AddTabIcon(_callCarBtn, _callCarLabel, OurWorldIconId.CarSedan);
@@ -993,10 +996,17 @@ namespace OurWorld.UI
 
         private void HandleFastTravelToWaypoint()
         {
-            if (!HasCustomWaypoint) return;
             PlayerModeController mode = PlayerModeController.Instance;
             bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
             if (mode == null || mode.FootController == null) return;
+            // The pin the player put on the map, else the place the current mission leads to.
+            Vector3 wanted = CustomWaypointPosition;
+            if (!HasCustomWaypoint && !ObjectiveWaypointIndicator.TryGetActiveNavigationTarget(out wanted, out _))
+            {
+                GameFeelAudio.PlayUiClick();
+                mode.RaiseStatusMessage(isEn ? "Tap the map first: where should the taxi go?" : "Önce haritada gitmek istediğin yere dokun, taksi seni oraya götürsün.");
+                return;
+            }
 
             if (PrisonSystem.IsPlayerInPrison)
             {
@@ -1037,22 +1047,12 @@ namespace OurWorld.UI
             }
 
             bool isDriving = mode.IsDriving && mode.CurrentVehicle != null;
-            if (!LandmarkDiscoverySystem.IsAreaDiscoveredNear(CustomWaypointPosition))
+            if (!TryResolveSafeLandingPosition(wanted, isDriving, out Vector3 safeDest))
             {
                 GameFeelAudio.PlayUiClick();
                 mode.RaiseStatusMessage(isEn
-                    ? "🚕 Taxi only travels to discovered districts! Follow your GPS route to explore this area first."
-                    : "🚕 Taksi sadece keşfettiğin bölgelere gider! Önce GPS rotasını takip edip orayı kendin keşfet.");
-                Close();
-                return;
-            }
-
-            if (!TryResolveSafeLandingPosition(CustomWaypointPosition, isDriving, out Vector3 safeDest))
-            {
-                GameFeelAudio.PlayUiClick();
-                mode.RaiseStatusMessage(isEn
-                    ? "That pin is inside a building or obstacle — tap a road or landmark badge!"
-                    : "İşaretli nokta bina veya engel içinde — haritada bir yola ya da bölge rozetine dokun!");
+                    ? "The taxi cannot get near that place. Tap a road close to it."
+                    : "Taksi oraya yaklaşamıyor. Yakınındaki bir yola dokun.");
                 return;
             }
 
@@ -1074,6 +1074,7 @@ namespace OurWorld.UI
             else
             {
                 mode.FootController.TeleportTo(safeDest, mode.FootController.transform.rotation);
+                mode.StartCoroutine(StepOutOfWalls(mode, wanted));
             }
 
             ClearCustomWaypoint();
@@ -1104,7 +1105,7 @@ namespace OurWorld.UI
                 // Bosphorus Strait: if targeting the Bosphorus Bridge (|Z| < 18), land on the bridge deck; else snap to nearest shore!
                 if (Mathf.Abs(probe.z) < 18f)
                 {
-                    probe = new Vector3(probe.x, 8.6f, 0f);
+                    probe = new Vector3(probe.x, WestShoreIslandExpansion.BridgeRoadY(probe.x, out _) + .1f, 3.4f);
                 }
                 else
                 {
@@ -1129,12 +1130,12 @@ namespace OurWorld.UI
                 probe = new Vector3(236f, 0.22f, -138f); // Historic Aydos Castle Trailhead
             }
 
-            bool onBridge = probe.x >= -765f && probe.x <= -555f && Mathf.Abs(probe.z) < 12f;
-            float[] radii = { 0f, 3.2f, 6.5f, 10.5f, 16f };
+            bool onBridge = probe.x >= -769f && probe.x <= -551f && Mathf.Abs(probe.z) < 7f;
+            float[] radii = { 0f, 3.2f, 6.5f, 10.5f, 16f, 22f, 29f, 37f, 46f, 58f };
             for (int rIdx = 0; rIdx < radii.Length; rIdx++)
             {
                 float rad = radii[rIdx];
-                int samples = rad <= 0.1f ? 1 : 8;
+                int samples = rad <= 0.1f ? 1 : rad < 12f ? 8 : 16;
                 for (int s = 0; s < samples; s++)
                 {
                     float ang = (s / (float)samples) * Mathf.PI * 2f;
@@ -1148,13 +1149,15 @@ namespace OurWorld.UI
                     if (cand.x >= -430f && cand.x <= -358f && cand.z >= -416f && cand.z <= -372f) continue;
                     if (!onBridge && cand.x >= -746f && cand.x <= -574f && cand.z >= -442f && cand.z <= 442f) continue;
 
+                    if (!onBridge && WaterZone.TrySampleWater(new Vector3(cand.x, 0f, cand.z), out _, out _)) continue;
+
                     // Raycast down from sky: reject rooftops (y > 1.55m unless landing on the elevated Bosphorus Bridge!)
-                    float groundY = onBridge ? 8.55f : 0.18f;
-                    if (Physics.Raycast(new Vector3(cand.x, 32f, cand.z), Vector3.down, out RaycastHit hit, 36f,
+                    float deckY = WestShoreIslandExpansion.BridgeRoadY(cand.x, out _);
+                    float groundY = onBridge ? deckY + .1f : 0.18f;
+                    if (Physics.Raycast(new Vector3(cand.x, 160f, cand.z), Vector3.down, out RaycastHit hit, 164f,
                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                     {
-                        float maxAllowedY = onBridge ? 9.2f : 1.55f;
-                        if (hit.point.y > maxAllowedY || hit.point.y < -0.4f) continue;
+                        if (onBridge ? Mathf.Abs(hit.point.y - deckY) > .4f : hit.point.y > 1.55f || hit.point.y < -0.4f) continue;
                         groundY = Mathf.Max(0.12f, hit.point.y + 0.08f);
                     }
 
@@ -1165,6 +1168,8 @@ namespace OurWorld.UI
                         : Physics.CheckCapsule(testPos + Vector3.up * 0.45f, testPos + Vector3.up * 1.65f, 0.36f,
                             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
 
+                    // Not into a closed yard or under a roof next to the place: somebody has to be able to walk on from here.
+                    if (!blocked && !onBridge && rIdx > 0 && !forVehicle && !WayOut(testPos)) continue;
                     if (!blocked)
                     {
                         safePos = testPos;
@@ -1175,6 +1180,58 @@ namespace OurWorld.UI
 
             safePos = probe;
             return false;
+        }
+
+        private static bool WayOut(Vector3 at)
+        {
+            for (int i = 0; i < 8; i++)
+                if (!Physics.SphereCast(at + Vector3.up * 1f, .3f, Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward, out _, 5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return true;
+            return false;
+        }
+
+        /// <summary>Far away towers and houses get their walls only when the player is near: look once more after the arrival, and step outside.</summary>
+        private static IEnumerator StepOutOfWalls(PlayerModeController mode, Vector3 wanted)
+        {
+            yield return new WaitForSeconds(.5f);
+            if (mode == null || mode.FootController == null || mode.CurrentMode != ControlMode.OnFoot) yield break;
+            Vector3 p = mode.FootController.transform.position;
+            bool under = Physics.Raycast(new Vector3(p.x, 160f, p.z), Vector3.down, out RaycastHit roof, 170f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                         roof.point.y > p.y + 2.2f && !roof.collider.transform.IsChildOf(mode.FootController.transform);
+            if ((under || p.y < -.6f) && TryResolveSafeLandingPosition(wanted, false, out Vector3 at)) mode.FootController.TeleportTo(at, mode.FootController.transform.rotation);
+        }
+
+        /// <summary>Free jumps over the map for whoever tests the game: in the editor and in development builds, never in a store build.</summary>
+        internal static bool DebugTeleport => Application.isEditor || Debug.isDebugBuild;
+
+        /// <summary>Moves the player, with the car when driving. No price, no police, no discovery.</summary>
+        internal static bool TeleportNow(Vector3 target, float? yaw = null)
+        {
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (!DebugTeleport || mode == null || mode.FootController == null) return false;
+            CarryableProp.DropHeldPropIfAny();
+            StreetCatController.CancelActivePet();
+            bool drive = mode.IsDriving && mode.CurrentVehicle != null;
+            if (!drive && mode.CurrentMode != ControlMode.OnFoot) mode.SetOnFootMode(snapCamera: false);
+            if (!TryResolveSafeLandingPosition(target, drive, out Vector3 at)) return false;
+            if (drive) mode.CurrentVehicle.TeleportAndReset(at + Vector3.up * .22f, yaw.HasValue ? Quaternion.Euler(0f, yaw.Value, 0f) : mode.CurrentVehicle.transform.rotation);
+            else
+            {
+                mode.FootController.TeleportTo(at, yaw.HasValue ? Quaternion.Euler(0f, yaw.Value, 0f) : mode.FootController.transform.rotation);
+                mode.StartCoroutine(StepOutOfWalls(mode, target));
+            }
+            return true;
+        }
+
+        private void HandleDebugTeleport()
+        {
+            bool en = LocalizationService.IsEnglish;
+            GameFeelAudio.PlayUiClick();
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode == null) return;
+            if (!HasCustomWaypoint) { mode.RaiseStatusMessage(en ? "Tap the map first" : "Önce haritada bir yere dokun"); return; }
+            if (!TeleportNow(CustomWaypointPosition)) { mode.RaiseStatusMessage(en ? "No free place near that pin" : "İşaretin yakınında boş yer yok"); return; }
+            ClearCustomWaypoint();
+            Close();
         }
 
         private void HandleCallPersonalCar()
@@ -1225,35 +1282,30 @@ namespace OurWorld.UI
 
             // Find an unobstructed spot near the player so the car never spawns inside a wall
             Transform ft = mode.FootController.transform;
-            Vector3[] candidates =
-            {
-                p + ft.forward * 4.8f,
-                p + ft.right * 4.8f,
-                p - ft.right * 4.8f,
-                p - ft.forward * 4.8f,
-                p + ft.forward * 7.5f
-            };
             Vector3 spawnPos = Vector3.zero;
             bool foundSpot = false;
             Quaternion spawnRot = Quaternion.Euler(0f, ft.eulerAngles.y, 0f);
-            for (int i = 0; i < candidates.Length; i++)
+            bool onDeck = Mathf.Abs(p.x + 660f) < 109f && Mathf.Abs(p.z) < 9f && p.y > 1f;
+            foreach (float reach in new[] { 4.8f, 7.5f, 11f, 15f, 20f, 26f })
             {
-                float cx = Mathf.Clamp(candidates[i].x, -412f, 412f);
-                float cz = Mathf.Clamp(candidates[i].z, -412f, 412f);
-                float groundY = 0.25f;
-                if (Physics.Raycast(new Vector3(cx, p.y + 4.0f, cz), Vector3.down, out RaycastHit gHit, 8.0f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && gHit.normal.y > 0.72f)
+                for (int i = 0; i < 12 && !foundSpot; i++)
                 {
-                    groundY = gHit.point.y + 0.28f;
+                    // In front of the player first, then to both sides of that
+                    float turn = (i + 1) / 2 * 30f * ((i & 1) == 0 ? 1f : -1f);
+                    Vector3 c = p + Quaternion.Euler(0f, turn, 0f) * ft.forward * reach;
+                    if (c.x < OurWorldCartographicMap.WorldMinX || c.x > OurWorldCartographicMap.WorldMaxX || c.z < OurWorldCartographicMap.WorldMinZ || c.z > OurWorldCartographicMap.WorldMaxZ) continue;
+                    if (onDeck) c.z = Mathf.Clamp(c.z, -4.6f, 4.6f);
+                    if (!Physics.Raycast(new Vector3(c.x, p.y + 4f, c.z), Vector3.down, out RaycastHit ground, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                    if (ground.normal.y < .72f || Mathf.Abs(ground.point.y - p.y) > 1.6f || ground.rigidbody != null) continue;
+                    if (WaterZone.TrySampleWater(ground.point, out float sea, out _) && ground.point.y < sea) continue;
+                    c.y = ground.point.y + .28f;
+                    Quaternion rot = onDeck ? Quaternion.LookRotation(c.z > 0f ? Vector3.left : Vector3.right) : spawnRot;
+                    if (Physics.CheckBox(c + Vector3.up * 1.1f, new Vector3(1.1f, .72f, 2.2f), rot, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                    // Not on the other side of a wall or a fence
+                    if (Physics.Linecast(p + Vector3.up * 1.2f, c + Vector3.up * 1.2f, out RaycastHit wall, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && !wall.collider.transform.IsChildOf(ft) && wall.rigidbody == null) continue;
+                    spawnPos = c; spawnRot = rot; foundSpot = true;
                 }
-                Vector3 c = new Vector3(cx, groundY, cz);
-                if (!Physics.CheckBox(c + Vector3.up * 1.1f, new Vector3(1.1f, 0.72f, 2.2f), spawnRot,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                {
-                    spawnPos = c;
-                    foundSpot = true;
-                    break;
-                }
+                if (foundSpot) break;
             }
             if (!foundSpot)
             {
