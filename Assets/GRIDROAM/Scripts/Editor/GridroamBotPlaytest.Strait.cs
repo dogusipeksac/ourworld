@@ -14,7 +14,7 @@ namespace OurWorld.EditorTools
 {
     public static partial class GridroamBotPlaytest
     {
-        /// <summary>-botMode strait, -botPart climb|walk|travel: out of the water at the quays, the bed under the bridge, nobody walking on the sea,
+        /// <summary>-botMode strait, -botPart climb|walk|float|travel: out of the water at the quays, the bed under the bridge, nobody walking on the sea,
         /// the taxi, the valet and the test teleport all over the map.</summary>
         private static IEnumerator Play_strait()
         {
@@ -25,6 +25,7 @@ namespace OurWorld.EditorTools
             if (part == "all" || part == "climb") System.IO.File.WriteAllBytes("Logs/map.png", OurWorldCartographicMap.BuildSmoothTexture().EncodeToPNG());
             if (part == "all" || part == "climb") yield return StraitClimb();
             if (part == "all" || part == "walk") yield return StraitWalkers();
+            if (part == "all" || part == "float") yield return StraitFloaters();
             if (part == "all" || part == "travel") yield return StraitTravel();
             Note("strait complete");
         }
@@ -107,6 +108,74 @@ namespace OurWorld.EditorTools
                 Expect(bad == 0, $"at {at:0}: {seen} looks at people, {bad} over the water {who}"); seen = 0;
             }
             Expect(looks > 100, $"{looks} looks in all");
+        }
+
+        /// <summary>How far the feet are above whatever is under them; 0 when nothing is found.</summary>
+        private static float FeetGap(Vector3 feet)
+        {
+            float best = float.MaxValue;
+            foreach (RaycastHit h in Physics.RaycastAll(feet + Vector3.up * .6f, Vector3.down, 6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (h.normal.y > .6f && h.distance < best && h.collider is not CharacterController && h.collider.GetComponentInParent<ProceduralHumanoid>() == null) best = h.distance;
+            return best == float.MaxValue ? 0f : best - .6f;
+        }
+
+        /// <summary>People who step off the quay come down on the grass, and nobody else walks in the air.</summary>
+        private static IEnumerator StraitFloaters()
+        {
+            var city = Object.FindAnyObjectByType<CityLifeOrchestrator>();
+            var crowd = (IList)Priv(city, "_crowd");
+            System.Type type = crowd[0].GetType();
+            FieldInfo root = type.GetField("Root"), goal = type.GetField("Goal");
+            foreach ((float x, float z, float side) in new[] { (-573f, 60f, 1f), (-573f, -120f, 1f), (-747f, 90f, -1f), (-747f, -73f, -1f) })
+            {
+                _context = $"step off the quay {x} {z}";
+                PlacePlayer(new Vector3(x + side * 9f, 1f, z - 6f));
+                yield return 5f;
+                float top = Ground(new Vector3(x, 3f, z)).y, edge = 0f;
+                for (float d = .25f; d < 30f && edge == 0f; d += .25f) if (Ground(new Vector3(x + side * d, 3f, z)).y < top - .35f) edge = d;
+                if (edge == 0f) { Note($"no edge from ({x}, {top:0.00}, {z})"); continue; }
+                object one = crowd.Cast<object>().FirstOrDefault(c => ((GameObject)root.GetValue(c)).activeInHierarchy);
+                if (one == null) { Expect(false, "nobody of the crowd is here"); continue; }
+                Transform tr = ((GameObject)root.GetValue(one)).transform;
+                tr.position = new Vector3(x + side * (edge - 1.2f), top + .02f, z);
+                float worst = 0f, air = 0f, past = 0f;
+                for (float t = 0f; t < 9f; t += .1f)
+                {
+                    goal.SetValue(one, new Vector3(x + side * (edge + 12f), 0f, z));
+                    yield return .1f;
+                    float gap = FeetGap(tr.position);
+                    worst = Mathf.Max(worst, gap); past = Mathf.Max(past, (tr.position.x - x) * side - edge);
+                    if (gap > .2f) air += .1f;
+                    if (t > 3.95f && t < 4.05f) FishShot($"Float_{x}_{z}", tr.position + new Vector3(3f, 1.6f, -4f), tr.position + Vector3.up * .5f);
+                }
+                Expect(past > 1f && air < 1f && FeetGap(tr.position) < .1f, $"edge {edge:0.0} m on, {top:0.00} m high: went {past:0.0} m past it, {air:0.0} s in the air, ends {FeetGap(tr.position):0.00} m above the ground");
+            }
+            foreach (Vector3 at in new[] { new Vector3(-560f, .5f, 60f), new Vector3(-762f, .5f, 60f), new Vector3(-20f, .4f, 2f), new Vector3(172f, .5f, 186f), new Vector3(-394f, .6f, -364f), new Vector3(-164f, .5f, 3f), new Vector3(-835f, .5f, 100f), new Vector3(350f, .5f, 120f) })
+            {
+                _context = "floaters at " + at;
+                PlacePlayer(at);
+                yield return 4f;
+                Time.timeScale = 3f;
+                var last = new Dictionary<Transform, Vector3>(); var time = new Dictionary<Transform, int>();
+                int looks = 0;
+                for (int i = 0; i < 25; i++)
+                {
+                    yield return 1f;
+                    foreach (ProceduralHumanoid h in Object.FindObjectsByType<ProceduralHumanoid>(FindObjectsInactive.Exclude))
+                    {
+                        Transform t = h.transform;
+                        if (t.IsChildOf(Mode.FootController.transform) || (t.position - at).sqrMagnitude > 90f * 90f) continue;
+                        bool walks = last.TryGetValue(t, out Vector3 was) && (t.position - was).magnitude > .5f && (t.position - was).magnitude < 6f;
+                        last[t] = t.position;
+                        if (!walks) continue;
+                        looks++;
+                        if (FeetGap(t.position) > .2f) { time.TryGetValue(t, out int k); time[t] = k + 1; }
+                    }
+                }
+                Time.timeScale = 1f;
+                var bad = time.Where(k => k.Value > 1 && k.Key != null).ToList();
+                Expect(bad.Count == 0, $"{looks} looks at walking people, {bad.Count} in the air " + string.Join("; ", bad.Take(6).Select(k => $"{k.Key.root.name}/{k.Key.name} x{k.Value} {k.Key.position:0.0} gap {FeetGap(k.Key.position):0.00}")));
+            }
         }
 
         private static IEnumerator StraitTravel()

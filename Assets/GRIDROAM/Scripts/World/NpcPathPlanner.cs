@@ -157,17 +157,22 @@ namespace OurWorld.World
             return false;
         }
 
-        /// <summary>Feet follow a kerb or a step under them; nobody climbs or falls further than a step.</summary>
+        private const float MaxDrop = 3.2f;
+
+        /// <summary>Feet follow a kerb or a step under them. Nobody climbs higher than a step, but who walks off a quay or a wall comes down.</summary>
         public static void SettleOnGround(Transform self, float dt)
         {
             if (((Time.frameCount + self.GetInstanceID()) & 3) != 0) return;
             Vector3 p = self.position;
             float best = float.MaxValue, y = p.y;
-            int n = Physics.RaycastNonAlloc(p + Vector3.up * .6f, Vector3.down, Hits, 1.2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int n = Physics.RaycastNonAlloc(p + Vector3.up * .6f, Vector3.down, Hits, .6f + MaxDrop, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
                 if (Hits[i].distance < best && Hits[i].normal.y > .6f && !Hits[i].collider.transform.IsChildOf(self) && !NpcSmartNavigation.IsPerson(Hits[i].collider)) { best = Hits[i].distance; y = Hits[i].point.y; }
-            if (best > 2f || Mathf.Abs(y - p.y) > .32f || Mathf.Abs(y - p.y) < .004f) return;
-            p.y = Mathf.MoveTowards(p.y, y, 6.4f * dt);
+            float gap = y - p.y;
+            if (best == float.MaxValue || gap > .32f || Mathf.Abs(gap) < .004f) return;
+            bool drop = gap < -.32f;
+            if (drop && y < -.1f) return;                                   // the bed of the sea is no place to land on
+            p.y = Mathf.MoveTowards(p.y, y, (drop ? 18f : 6.4f) * dt);      // every fourth frame, so a quarter of this per second
             self.position = p;
         }
 
