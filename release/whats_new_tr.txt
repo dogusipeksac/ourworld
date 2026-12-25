@@ -1,10 +1,11 @@
-Bizim Dünyamız 1.3.9
-• İki katlı evler: merdiveni çık, döşeli üst katı gez
-• Mahalleli canlandı: sohbet ediyor, banka oturuyor, fotoğraf çekiyor
-• 8 yeni balık: barakuda, aslan balığı, müren ve dahası
-• Dalışta tüp sesi kısıldı
-• 30 FPS'te takılı kalma düzeltildi
-• Görünmeyen engeller temizlendi
-• Yenilenen binalar, araçlar, kıyafetler ve saçlar
-• Yeni Mağaza: isteğe bağlı oyun parası ve destek
+Bizim Dünyamız 1.4.0
+• Batık dalışı: gemi, uçak ve denizaltıda sandıkları bul
+• 5 halk plajı: yüzenler, güneşlenenler ve cankurtaran
+• Haritanın her yerinde insanlar ve yeni görevler
+• Boğaz köprüsünden artık arabayla geçilebiliyor
+• Yollar ve harita baştan düzenlendi
+• Taksi her yere gidiyor, araban yanına geliyor
+• Denizden rıhtıma tırmanabilirsin
+• Yeni açılış filmi
+• Zıpkının balığa kilitlenmemesi düzeltildi
 • Hata düzeltmeleri

@@ -1,9 +1,62 @@
 {
-  "version": "1.3.9",
-  "buildCode": 41,
-  "headerTr": "YAŞAYAN MAHALLE · v1.3.9",
-  "headerEn": "LIVING NEIGHBOURHOOD · v1.3.9",
+  "version": "1.4.0",
+  "buildCode": 42,
+  "headerTr": "DENİZ VE ŞEHİR · v1.4.0",
+  "headerEn": "SEA AND CITY · v1.4.0",
   "items": [
+    {
+      "id": "wrecks_v140",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Denizde batıklar var!",
+      "titleEn": "There are wrecks in the sea!",
+      "descriptionTr": "Batık bir gemiye, uçağa ve denizaltıya dal; sandıkları ve kayıp eşyaları bul. Zıpkın da artık balığa kilitleniyor.",
+      "descriptionEn": "Dive to a sunken ship, a plane and a submarine to find chests and lost things. The speargun now locks on to fish too.",
+      "tagsTr": [
+        "Batıklar",
+        "Sandıklar"
+      ],
+      "tagsEn": [
+        "Wrecks",
+        "Chests"
+      ]
+    },
+    {
+      "id": "beaches_people_v140",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Plajlar açıldı, harita canlandı!",
+      "titleEn": "Beaches are open, the map is alive!",
+      "descriptionTr": "5 halk plajında insanlar yüzüyor ve güneşleniyor. Haritanın her bölgesinde sana iş veren sakinler var.",
+      "descriptionEn": "People swim and sunbathe on 5 public beaches. Residents all over the map now have errands for you.",
+      "tagsTr": [
+        "5 Plaj",
+        "Yeni Görevler"
+      ],
+      "tagsEn": [
+        "5 Beaches",
+        "New Errands"
+      ]
+    },
+    {
+      "id": "bridge_roads_v140",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Köprü açık, yollar düzenli!",
+      "titleEn": "The bridge is open, the roads are tidy!",
+      "descriptionTr": "Boğaz köprüsünden arabayla geç. Yollar ve harita baştan düzenlendi. Taksi her yere gidiyor, araban yanına geliyor.",
+      "descriptionEn": "Drive across the strait bridge. Roads and the map were tidied up. Taxis go everywhere and your car comes to you.",
+      "tagsTr": [
+        "Boğaz Köprüsü",
+        "Düzenli Yollar",
+        "Taksi"
+      ],
+      "tagsEn": [
+        "Strait Bridge",
+        "Tidy Roads",
+        "Taxi"
+      ]
+    },
     {
       "id": "two_storey_homes_v139",
       "category": "world",
