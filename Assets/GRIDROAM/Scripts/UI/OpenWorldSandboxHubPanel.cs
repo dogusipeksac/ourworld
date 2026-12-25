@@ -375,31 +375,35 @@ namespace OurWorld.UI
             UiArt.Chip Prize(int n) => new UiArt.Chip($"+{n} ₺", OurWorldIconId.UiCoins);
 
             Add("circuit", OurWorldIconId.CarSupercar, OurWorldUiKit.AccentGold, en ? "Car Circuit" : "Araba Pisti", en ? "Lap race against 3 rivals" : "3 rakiple tur yarışı",
-                en ? "Go to Track" : "Piste Git", OurWorldUiKit.AccentGold, () =>
+                en ? "Set GPS Route" : "GPS Rotası Çiz", OurWorldUiKit.AccentGold, () =>
                 {
                     Close();
                     PlayerModeController pm = PlayerModeController.Instance;
-                    if (pm != null)
+                    Vector3 paddock = KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn;
+                    if (pm != null && Vector3.Distance(pm.ActiveWorldPosition, paddock) <= 48f)
                     {
-                        if (pm.CurrentMode == ControlMode.Cycling) pm.ForceDismountBicycleImmediate(KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn, Quaternion.identity);
-                        else if (pm.IsDriving && pm.CurrentVehicle != null) pm.CurrentVehicle.TeleportAndReset(KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn + Vector3.up * 0.2f, Quaternion.identity);
-                        else pm.FootController?.TeleportTo(KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn, Quaternion.identity);
+                        MotorsportCircuitRaceManager.EnsureInstance().OpenTrackMenu(MotorsportDiscipline.CarGtCircuit);
                     }
-                    MotorsportCircuitRaceManager.EnsureInstance().OpenTrackMenu(MotorsportDiscipline.CarGtCircuit);
+                    else
+                    {
+                        PhonePanelController.Instance?.SetCustomWaypoint(paddock, en ? "Car Racing Circuit" : "Araba Yarış Pisti");
+                    }
                 }, status: Wins(d != null ? d.gtCarRacesWon : 0), value: Prize(850));
 
             Add(null, OurWorldIconId.CarMotorbike, OurWorldUiKit.AccentTeal, en ? "Bike Circuit" : "Motor Pisti", en ? "1000cc bikes, 3 rivals" : "1000cc motorlar, 3 rakip",
-                en ? "Go to Track" : "Piste Git", OurWorldUiKit.AccentTeal, () =>
+                en ? "Set GPS Route" : "GPS Rotası Çiz", OurWorldUiKit.AccentTeal, () =>
                 {
                     Close();
                     PlayerModeController pm = PlayerModeController.Instance;
-                    if (pm != null)
+                    Vector3 paddock = KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn;
+                    if (pm != null && Vector3.Distance(pm.ActiveWorldPosition, paddock) <= 48f)
                     {
-                        if (pm.CurrentMode == ControlMode.Cycling) pm.ForceDismountBicycleImmediate(KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, Quaternion.identity);
-                        else if (pm.IsDriving && pm.CurrentVehicle != null) { pm.SetOnFootMode(snapCamera: true); pm.FootController?.TeleportTo(KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, Quaternion.identity); }
-                        else pm.FootController?.TeleportTo(KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn, Quaternion.identity);
+                        MotorsportCircuitRaceManager.EnsureInstance().OpenTrackMenu(MotorsportDiscipline.MotoGpCircuit);
                     }
-                    MotorsportCircuitRaceManager.EnsureInstance().OpenTrackMenu(MotorsportDiscipline.MotoGpCircuit);
+                    else
+                    {
+                        PhonePanelController.Instance?.SetCustomWaypoint(paddock, en ? "Motorcycle Racing Circuit" : "Motor Yarış Pisti");
+                    }
                 }, status: Wins(d != null ? d.motoGpRacesWon : 0));
 
             var pink = new Color(0.98f, 0.42f, 0.64f);

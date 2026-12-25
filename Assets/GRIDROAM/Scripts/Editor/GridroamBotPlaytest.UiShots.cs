@@ -97,7 +97,10 @@ namespace OurWorld.EditorTools
                 ("menu_districts", () => { MainMenuController.Instance.OpenMenu(true, true); MainMenuController.Instance.OpenDrawer(MenuDrawer.Districts, true); }, null),
                 ("menu_settings", () => { MainMenuController.Instance.OpenMenu(true, true); MainMenuController.Instance.OpenDrawer(MenuDrawer.Settings, true); }, null),
                 ("menu_sports", () => { MainMenuController.Instance.OpenMenu(true, true); MainMenuController.Instance.OpenDrawer(MenuDrawer.Sports, true); }, null),
-                ("menu_sims", () => { MainMenuController.Instance.OpenMenu(true, true); MainMenuController.Instance.OpenDrawer(MenuDrawer.Simulations, true); }, null),
+                ("menu_sims", () => { MainMenuController.Instance.OpenMenu(true, true); MainMenuController.Instance.OpenDrawer(MenuDrawer.Simulations, true); }, () => MainMenuController.Instance.ResumeOrEnterWorld()),
+                ("menu_title", () => { d.hasSeenStoryIntro = false; d.completedMissionIds.Clear(); d.discoveredLandmarkIds.Clear(); d.totalPlayTimeSeconds = 0f; MainMenuController.Instance.OpenMenu(false, true); }, null),
+                ("menu_districts_new", () => { MainMenuController.Instance.OpenDrawer(MenuDrawer.Districts, true); }, () => MainMenuController.Instance.OpenDrawer(MenuDrawer.None, true)),
+                ("menu_prologue", () => { MainMenuController.Instance.ResumeOrEnterWorld(); }, () => StoryIntroOverlay.DismissIfShowing()),
             };
             foreach (var s in shots)
             {
@@ -108,6 +111,45 @@ namespace OurWorld.EditorTools
                 if (err != null) { Bug(s.name + ": " + err); continue; }
                 yield return 1.1f;
                 FishShot("UiShots/" + s.name);
+                if (s.name == "menu_prologue" && Arg("-uiFilm", "0") == "1")
+                {
+                    for (int shot = 2; shot <= 4; shot++)
+                    {
+                        float threshold = (shot - .65f) / 4f;
+                        yield return FishUntil(() => StoryIntroOverlay.IsShowing &&
+                            ((UnityEngine.UI.Image)Priv(StoryIntroOverlay.Instance, "_progressFill")).fillAmount >= threshold, 15f);
+                        FishShot("UiShots/menu_prologue_" + shot);
+                    }
+                    yield return FishUntil(() => !StoryIntroOverlay.IsShowing, 12f);
+                    yield return .6f;
+                    FishShot("UiShots/menu_handover");
+                    Expect(!StoryIntroOverlay.IsShowing && d.hasSeenStoryIntro && PhonePanelController.Instance.HasCustomWaypoint,
+                        "Prologue ended with GPS");
+
+                    var menu = MainMenuController.Instance;
+                    var phone = PhonePanelController.Instance;
+                    for (int route = 0; route < 3; route++)
+                    {
+                        phone.ClearCustomWaypoint();
+                        Vector3 origin = Mode.ActiveWorldPosition;
+                        menu.OpenMenu(false, true);
+                        yield return .4f;
+                        if (route == 0)
+                        {
+                            FishShot("UiShots/menu_continue");
+                            menu.ResumeOrEnterWorld();
+                        }
+                        else if (route == 1) menu.EnterWorldAtDistrict(1);
+                        else menu.EnterWorldAtSimulation(0);
+                        yield return FishUntil(() => !MainMenuController.IsMenuActive, 8f);
+                        Vector3 delta = Mode.ActiveWorldPosition - origin;
+                        delta.y = 0f;
+                        if (delta.sqrMagnitude > .25f || MainMenuController.IsMenuActive ||
+                            StoryIntroOverlay.IsShowing || (route != 0 && !phone.HasCustomWaypoint))
+                            Bug("Menu entry " + route + " failed, displacement " + delta);
+                        else Note("ok: menu entry " + route + " without relocation");
+                    }
+                }
                 yield return 0.1f;
                 try { s.close?.Invoke(); } catch (Exception e) { Bug(s.name + " close: " + e.Message); }
                 yield return 0.3f;

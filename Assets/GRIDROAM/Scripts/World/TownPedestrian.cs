@@ -1343,7 +1343,7 @@ namespace OurWorld.World
             PlayerModeController pmc = PlayerModeController.Instance;
             if (!urgentState && pmc != null)
             {
-                Vector3 pp = pmc.ActiveWorldPosition;
+                Vector3 pp = pmc.ViewFocus;
                 Vector3 mp = transform.position;
                 float dx = mp.x - pp.x;
                 float dz = mp.z - pp.z;

@@ -289,3 +289,37 @@ def prize(k):
     n = 16; r = .92
     for i in range(n): t0, t1 = TAU * i / n, TAU * (i + 1) / n; q = [(0, .08, 1.7), (r * math.cos(t0), .08, 1.7 + r * math.sin(t0)), (r * math.cos(t1), .08, 1.7 + r * math.sin(t1))]; k.face(q[::-1], c[i % 8]); k.face([(x, 0, z) for x, y, z in q], P.wood); k.beam((r * math.cos(t0), .04, 1.7 + r * math.sin(t0)), (r * math.cos(t1), .04, 1.7 + r * math.sin(t1)), .07, .12, P.gold, caps=False, up=(0, 1, 0)); k.box((r * math.cos(t0), .13, 1.7 + r * math.sin(t0)), (.06, .06, .06), P.lamp) if k.hi else None
     k.cyl((0, .06, 1.7), (0, .16, 1.7), .13, .1, 10, P.gold); k.face([(.1, .16, 2.8), (-.1, .16, 2.8), (0, .16, 2.52)], P.red); k.span(-.62, .62, .0, .1, 2.8, 3.12, P.red, bevel=.03); k.lettering(0, 2.96, 1.0, .2, .11, P.white, 'ŞANS')
+
+
+@model('Prop_ArrivalLuggage', cat='street')
+def arrival_luggage(k):
+    """Deniz's homecoming hard-surface leather suitcase, brass clasps and canvas duffel bag for the cinematic prologue."""
+    leather = Mat(FABRIC, '#6E4126')
+    leather_dark = Mat(FABRIC, '#462716')
+    strap = Mat(FABRIC, '#2C2119')
+    duffel = Mat(FABRIC, '#244A52', 1)
+    # Upright vintage hard-shell suitcase (0.58 x 0.24 x 0.42 m) slightly angled
+    with k.at(-.18, -.03, 0, rz=14):
+        k.box((0, 0, .22), (.58, .23, .40), leather, bevel=.035)
+        k.box((0, 0, .22), (.60, .035, .415), leather_dark, bevel=.01)
+        for sx in (-.21, .21):
+            k.box((sx, 0, .22), (.045, .248, .418), strap, bevel=.008)
+            if k.hi:
+                k.box((sx, .126, .27), (.06, .022, .055), P.gold, bevel=.006)
+        if k.hi:
+            for sx in (-.27, .27):
+                for sz in (.045, .395):
+                    k.box((sx, 0, sz), (.055, .246, .055), P.gold, bevel=.01)
+            k.tube([(-.09, 0, .42), (-.08, 0, .485), (.08, 0, .485), (.09, 0, .42)], .016, 5, leather_dark)
+            k.box((.12, .125, .33), (.085, .012, .055), P.white, bevel=.003)
+    # Rolled canvas travel duffel resting beside the suitcase
+    with k.at(.25, .07, 0, rz=-24):
+        k.cyl((-.24, 0, .145), (.24, 0, .145), .145, .145, 12 if k.hi else 8, duffel)
+        for sx in (-.245, .245):
+            k.cyl((sx - .012, 0, .145), (sx + .012, 0, .145), .138, .138, 10 if k.hi else 6, leather_dark)
+        for sx in (-.12, .12):
+            k.cyl((sx - .022, 0, .145), (sx + .022, 0, .145), .153, .153, 10 if k.hi else 6, strap)
+        if k.hi:
+            k.tube([(-.11, .04, .28), (-.05, .06, .35), (.05, .06, .35), (.11, .04, .28)], .015, 5, strap)
+            k.box((0, .148, .18), (.07, .016, .04), P.gold, bevel=.004)
+

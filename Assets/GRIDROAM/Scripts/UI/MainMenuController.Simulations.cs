@@ -216,11 +216,11 @@ namespace OurWorld.UI
             _simulationsPanel.transform.SetParent(parent, false);
             StretchFull((RectTransform)_simulationsPanel.transform, 0f, 0f);
 
-            _simHeaderText = CreateText("Header", _simulationsPanel.transform, "SİMÜLASYONLAR", 26, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
+            _simHeaderText = CreateText("Header", _simulationsPanel.transform, "İŞLER & KARİYER REHBERİ", 26, FontStyle.Bold, TextPrimary, TextAnchor.MiddleLeft);
             OurWorldUiKit.UseDisplayFont(_simHeaderText);
             PlaceTopLeft(_simHeaderText.rectTransform, 30f, -24f, 560f, 36f);
 
-            _simHintText = CreateText("Hint", _simulationsPanel.transform, "Seç ve kapısına ışınlan", 16, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
+            _simHintText = CreateText("Hint", _simulationsPanel.transform, "Hedefini GPS'e işaretle ve aracınla ulaş", 16, FontStyle.Normal, TextSecondary, TextAnchor.MiddleLeft);
             RectTransform shRt = _simHintText.rectTransform;
             shRt.anchorMin = new Vector2(0f, 1f);
             shRt.anchorMax = new Vector2(1f, 1f);
@@ -362,7 +362,7 @@ namespace OurWorld.UI
             UiButtonFeedback goFb = goBtnObj.AddComponent<UiButtonFeedback>();
             goFb.Configure(goBtn, goBg);
 
-            _simGoBtnLabel = CreateText("Label", goBtnObj.transform, "IŞINLAN & BAŞLA", 22, FontStyle.Bold, CtaInk, TextAnchor.MiddleCenter);
+            _simGoBtnLabel = CreateText("Label", goBtnObj.transform, "GPS ROTASI ÇİZ & YOLA ÇIK", 22, FontStyle.Bold, CtaInk, TextAnchor.MiddleCenter);
             OurWorldUiKit.UseDisplayFont(_simGoBtnLabel);
             StretchFull(_simGoBtnLabel.rectTransform, 20f, 0f);
             FitSingleLineText(_simGoBtnLabel, 13);
@@ -396,29 +396,36 @@ namespace OurWorld.UI
         private void RefreshSimulationCards()
         {
             bool en = IsEnglish();
-            if (_simHeaderText != null) _simHeaderText.text = en ? "SIMULATIONS" : "SİMÜLASYONLAR";
+            if (_simHeaderText != null) _simHeaderText.text = en ? "CAREER & HUSTLE DIRECTORY" : "İŞLER & KARİYER REHBERİ";
             if (_simHintText != null) _simHintText.text = en
-                ? "Pick one and jump to its door"
-                : "Seç ve kapısına ışınlan";
+                ? "Mark a career spot on GPS and drive or walk there"
+                : "Hedefini GPS'e işaretle, aracınla veya yürüyerek ulaş";
+
+            Vector3 playerPos = PlayerModeController.Instance != null
+                ? PlayerModeController.Instance.ActiveWorldPosition
+                : new Vector3(-58f, 0f, 4.5f);
 
             for (int i = 0; i < _simCardBgs.Count && i < SimulationOptions.Length; i++)
             {
                 bool sel = i == _selectedSimIndex;
                 SimulationTeleportOption opt = SimulationOptions[i];
+                float distMeters = Vector2.Distance(new Vector2(playerPos.x, playerPos.z), new Vector2(opt.SpawnPos.x, opt.SpawnPos.z));
+                string distLabel = distMeters >= 1000f ? $"{distMeters / 1000f:0.0} km" : $"{Mathf.Max(10, Mathf.RoundToInt(distMeters / 10f) * 10)} m";
+
                 _simCardBgs[i].color = sel ? CardSelected : CardSurface;
                 _simCardBorders[i].color = sel ? AccentGold : BorderSubtle;
                 _simCardBadges[i].text = en ? opt.BadgeEn : opt.BadgeTr;
                 if (i < _simCardStatus.Count) _simCardStatus[i].text = SimStatusText(opt, en);
                 _simCardTitles[i].text = en ? opt.NameEn : opt.NameTr;
-                _simCardTags[i].text = en ? opt.TagEn : opt.TagTr;
+                _simCardTags[i].text = $"{(en ? opt.TagEn : opt.TagTr)}  ·  {distLabel}";
             }
 
             if (_simGoBtnLabel != null && _selectedSimIndex >= 0 && _selectedSimIndex < SimulationOptions.Length)
             {
                 SimulationTeleportOption selOpt = SimulationOptions[_selectedSimIndex];
                 _simGoBtnLabel.text = en
-                    ? $"GO TO {(selOpt.NameEn).ToUpperInvariant()}"
-                    : $"{selOpt.NameTr.ToUpper(new System.Globalization.CultureInfo("tr-TR"))} · IŞINLAN";
+                    ? $"SET GPS ROUTE · {(selOpt.NameEn).ToUpperInvariant()}"
+                    : $"{selOpt.NameTr.ToUpper(new System.Globalization.CultureInfo("tr-TR"))} · GPS ROTASI ÇİZ";
             }
         }
 
@@ -428,27 +435,6 @@ namespace OurWorld.UI
             if (simIndex < 0 || simIndex >= SimulationOptions.Length) return;
             GameFeelAudio.PlayUiClick();
             StartEnterWorldTransition(teleportToDistrictIndex: -1, openGuideAfter: false, launchSportIndex: -1, teleportToSimIndex: simIndex);
-        }
-
-        private void TeleportPlayerToSimulation(SimulationTeleportOption opt)
-        {
-            PlayerModeController mode = PlayerModeController.Instance;
-            if (mode == null) return;
-
-            if (mode.CurrentMode != ControlMode.OnFoot)
-            {
-                mode.SetOnFootMode(snapCamera: false);
-            }
-            CarryableProp.DropHeldPropIfAny();
-            StreetCatController.CancelActivePet();
-
-            if (mode.FootController != null)
-            {
-                mode.FootController.TeleportTo(opt.SpawnPos, Quaternion.Euler(0f, opt.SpawnYaw, 0f));
-            }
-
-            if (opt.CarPos != Vector3.zero && mode.PlayerSedan != null)
-                mode.PlayerSedan.TeleportAndReset(opt.CarPos, Quaternion.identity);
         }
     }
 }

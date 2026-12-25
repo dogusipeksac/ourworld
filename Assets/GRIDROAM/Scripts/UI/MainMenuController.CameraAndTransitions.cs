@@ -52,6 +52,7 @@ namespace OurWorld.UI
             GameFeelAudio.PlayUiClick();
             if (DayNightCycle.Instance != null)
             {
+                DayNightCycle.Instance.PreviewArrival(false);
                 DayNightCycle.Instance.SetTimeOfDay(hour);
             }
             RefreshSettingsUiState();
@@ -129,9 +130,10 @@ namespace OurWorld.UI
             Vector3 vRight = Vector3.Cross(Vector3.up, vFwd).normalized;
             float t = _orbitClock * v.SwaySpeed;
             pos = v.BasePos
-                  + vRight * (Mathf.Sin(t) * v.SwayRadius)
-                  + Vector3.up * (Mathf.Sin(t * 0.72f) * 0.35f);
-            lookAt = v.LookAt;
+                  + vFwd * (Mathf.Sin(t * 0.54f) * 1.65f)
+                  + vRight * (Mathf.Sin(t) * (v.SwayRadius * 1.25f))
+                  + Vector3.up * (Mathf.Sin(t * 0.72f) * 0.42f);
+            lookAt = v.LookAt + vRight * (Mathf.Cos(t * 0.48f) * 0.55f);
             fov = v.Fov;
         }
 
@@ -238,30 +240,75 @@ namespace OurWorld.UI
             _menuCanvasGroup.interactable = false;
             _menuCanvasGroup.blocksRaycasts = false;
 
+            bool isEn = IsEnglish();
             string arrivalToast = null;
+
+            // Zero menu teleportation: selecting any district, career spot, or arena sets a live street-following GPS route instead!
             if (launchSportIndex >= 0 && launchSportIndex < QuickSports.Length)
             {
                 SportQuickOption sport = QuickSports[launchSportIndex];
-                LaunchQuickSport(launchSportIndex, sport);
-                bool isEn = IsEnglish();
-                arrivalToast = isEn ? $"Match Started: {sport.NameEn}" : $"Maç Başladı: {sport.NameTr}";
+                string sportName = isEn ? sport.NameEn : sport.NameTr;
+                PhonePanelController.Instance?.SetCustomWaypoint(sport.ExitPos, sportName);
+                arrivalToast = isEn
+                    ? $"GPS Route Set: {sportName} — Travel to the court to join the match!"
+                    : $"GPS Rotası Çizildi: {sportName} — Sahaya giderek maça katıl!";
             }
             else if (teleportToSimIndex >= 0 && teleportToSimIndex < SimulationOptions.Length)
             {
                 SimulationTeleportOption simOpt = SimulationOptions[teleportToSimIndex];
-                TeleportPlayerToSimulation(simOpt);
-                bool isEn = IsEnglish();
-                arrivalToast = isEn ? $"Teleported: {simOpt.NameEn}" : $"Işınlandın: {simOpt.NameTr}";
+                string simName = isEn ? simOpt.NameEn : simOpt.NameTr;
+                PhonePanelController.Instance?.SetCustomWaypoint(simOpt.SpawnPos, simName);
+                arrivalToast = isEn
+                    ? $"GPS Route Set: {simName} — Drive or walk there to start!"
+                    : $"GPS Rotası Çizildi: {simName} — Aracınla veya yürüyerek ulaş!";
             }
             else if (districtIndex >= 0 && districtIndex < Districts.Length)
             {
                 DistrictOption opt = Districts[districtIndex];
-                TeleportPlayerToDistrict(opt);
-                bool isEn = IsEnglish();
-                arrivalToast = isEn ? $"Arrived: {opt.NameEn}" : $"Başlangıç Noktası: {opt.NameTr}";
+                string distName = isEn ? opt.NameEn : opt.NameTr;
+                PhonePanelController.Instance?.SetCustomWaypoint(opt.SpawnPos, distName);
+                arrivalToast = isEn
+                    ? $"GPS Route Set: {distName} — Follow the radar route to explore!"
+                    : $"GPS Rotası Çizildi: {distName} — Keşfetmek için GPS rotasını takip et!";
             }
 
-            if (_cameraRig != null && launchSportIndex < 0)
+            // Brand-new save pressing Start Story -> seamless direct handover into the Real-Time Cinematic Opening Film!
+            if (!IsPauseMode && !openGuideAfter && StoryIntroOverlay.ShouldPlayForCurrentSave())
+            {
+                const float filmHandoverFade = 0.30f;
+                float fElapsed = 0f;
+                if (_vistaFlashScrim != null)
+                {
+                    _vistaFlashScrim.color = new Color(0.01f, 0.015f, 0.025f, 0f);
+                    _vistaFlashScrim.gameObject.SetActive(true);
+                }
+                while (fElapsed < filmHandoverFade)
+                {
+                    fElapsed += Time.unscaledDeltaTime;
+                    float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(fElapsed / filmHandoverFade));
+                    _menuCanvasGroup.alpha = 1f - k;
+                    if (_vistaFlashScrim != null)
+                        _vistaFlashScrim.color = new Color(0.01f, 0.015f, 0.025f, k);
+                    yield return null;
+                }
+
+                if (_vistaFlashScrim != null) _vistaFlashScrim.gameObject.SetActive(false);
+                _menuCanvasGroup.alpha = 0f;
+                _canvasObj.SetActive(false);
+                IsOpen = false;
+                IsTransitioning = false;
+                ActiveDrawer = MenuDrawer.None;
+                ReleaseGameplayLock();
+                _transitionRoutine = null;
+
+                DayNightCycle.Instance?.PreviewArrival(false);
+                if (StoryIntroOverlay.TryBeginPrologueImmediate())
+                {
+                    yield break;
+                }
+            }
+
+            if (_cameraRig != null)
             {
                 _cameraRig.SnapBehindTargetImmediate();
             }
@@ -275,20 +322,51 @@ namespace OurWorld.UI
             float endFov = 58f;
             bool hasTargetPose = _cameraRig != null && _cameraRig.TryGetGameplayPose(out endPos, out endRot, out endFov);
 
-            // If coming from a faraway landmark vista, lift cleanly over rooftops into a crisp aerial dive
             float travelDist = hasTargetPose ? Vector3.Distance(startPos, endPos) : 0f;
-            if (hasTargetPose && travelDist > 26f)
+            if (hasTargetPose && travelDist > 26f && !openGuideAfter)
             {
-                // Start the dive from an elevated neighborhood overlook above the player so it never clips through blocks
-                Vector3 diveOffset = (endPos - (endPos + (endRot * Vector3.forward) * 4.5f)).normalized * 12f;
-                startPos = endPos + diveOffset + Vector3.up * 11f;
-                startRot = Quaternion.LookRotation(((endPos + (endRot * Vector3.forward) * 4f) - startPos).normalized, Vector3.up);
-                startFov = 52f;
+                // GTA V 2-Stage Sky-Switch Swoop: lift toward the sky from the vista, then dive from an aerial overlook onto Deniz's shoulder
+                Vector3 liftPos = startPos + Vector3.up * 8.5f;
+                Quaternion liftRot = Quaternion.Slerp(startRot, Quaternion.Euler(22f, startRot.eulerAngles.y, 0f), 0.35f);
+                const float liftDur = 0.48f;
+                float lElapsed = 0f;
+                if (_vistaFlashScrim != null)
+                {
+                    _vistaFlashScrim.color = new Color(0.015f, 0.025f, 0.045f, 0f);
+                    _vistaFlashScrim.gameObject.SetActive(true);
+                }
+                while (lElapsed < liftDur)
+                {
+                    lElapsed += Time.unscaledDeltaTime;
+                    float u = Mathf.Clamp01(lElapsed / liftDur);
+                    float ease = u * u;
+                    _menuCanvasGroup.alpha = 1f - Mathf.SmoothStep(0f, 1f, u);
+                    if (_leftRailRect != null)
+                        _leftRailRect.anchoredPosition = new Vector2(Mathf.Lerp(0f, -36f, u), 0f);
+                    if (_mainCamera != null)
+                    {
+                        _mainCamera.transform.position = Vector3.Lerp(startPos, liftPos, ease);
+                        _mainCamera.transform.rotation = Quaternion.Slerp(startRot, liftRot, ease);
+                        _mainCamera.fieldOfView = Mathf.Lerp(startFov, 60f, ease);
+                    }
+                    if (_vistaFlashScrim != null && u > 0.45f)
+                    {
+                        float veil = Mathf.InverseLerp(0.45f, 1f, u);
+                        _vistaFlashScrim.color = new Color(0.015f, 0.025f, 0.045f, veil);
+                    }
+                    yield return null;
+                }
+
+                Vector3 diveOffset = (endPos - (endPos + (endRot * Vector3.forward) * 4.5f)).normalized * 15f;
+                startPos = endPos + diveOffset + Vector3.up * 19f;
+                startRot = Quaternion.LookRotation(((endPos + (endRot * Vector3.forward) * 3.5f) - startPos).normalized, Vector3.up);
+                startFov = 50f;
             }
 
-            float swoopDuration = hasTargetPose ? (openGuideAfter ? 0.32f : 0.72f) : 0.24f;
-            float fadeDuration = 0.24f;
-            float arcLift = hasTargetPose ? Mathf.Clamp(Vector3.Distance(startPos, endPos) * 0.12f, 0.35f, 3.2f) : 0f;
+            DayNightCycle.Instance?.PreviewArrival(false);
+            float swoopDuration = hasTargetPose ? (openGuideAfter ? 0.34f : (travelDist > 26f ? 1.25f : 0.74f)) : 0.24f;
+            float fadeDuration = 0.22f;
+            float arcLift = hasTargetPose ? Mathf.Clamp(Vector3.Distance(startPos, endPos) * 0.12f, 0.35f, 3.6f) : 0f;
 
             float elapsed = 0f;
             while (elapsed < swoopDuration)
@@ -297,11 +375,21 @@ namespace OurWorld.UI
                 float u = Mathf.Clamp01(elapsed / swoopDuration);
                 float smooth = u * u * (3f - 2f * u);
 
-                float uiAlpha = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / fadeDuration));
-                _menuCanvasGroup.alpha = uiAlpha;
-                if (_leftRailRect != null)
+                if (_menuCanvasGroup.alpha > 0.001f)
                 {
-                    _leftRailRect.anchoredPosition = new Vector2(Mathf.Lerp(0f, -32f, 1f - uiAlpha), 0f);
+                    float uiAlpha = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / fadeDuration));
+                    _menuCanvasGroup.alpha = uiAlpha;
+                    if (_leftRailRect != null)
+                    {
+                        _leftRailRect.anchoredPosition = new Vector2(Mathf.Lerp(0f, -32f, 1f - uiAlpha), 0f);
+                    }
+                }
+
+                if (_vistaFlashScrim != null && _vistaFlashScrim.gameObject.activeSelf)
+                {
+                    float veil = Mathf.Lerp(1f, 0f, Mathf.Clamp01(u / 0.45f));
+                    _vistaFlashScrim.color = new Color(0.015f, 0.025f, 0.045f, veil);
+                    if (veil <= 0.005f) _vistaFlashScrim.gameObject.SetActive(false);
                 }
 
                 if (_mainCamera != null && hasTargetPose)
@@ -315,6 +403,8 @@ namespace OurWorld.UI
 
                 yield return null;
             }
+
+            if (_vistaFlashScrim != null) _vistaFlashScrim.gameObject.SetActive(false);
 
             _menuCanvasGroup.alpha = 0f;
             _canvasObj.SetActive(false);
@@ -350,77 +440,6 @@ namespace OurWorld.UI
             }
 
             _transitionRoutine = null;
-        }
-
-        private static void LaunchQuickSport(int sportIndex, SportQuickOption sport)
-        {
-            PlayerModeController mode = PlayerModeController.Instance;
-            if (mode == null) return;
-            Quaternion exitRot = Quaternion.Euler(0f, sport.ExitYaw, 0f);
-
-            switch (sportIndex)
-            {
-                case 0:
-                {
-                    TennisCourt tennis = FindAnyObjectByType<TennisCourt>();
-                    if (tennis != null) mode.StartTennisMatch(tennis, sport.ExitPos, exitRot);
-                    break;
-                }
-                case 1:
-                {
-                    LiveFootballMatch football = FindAnyObjectByType<LiveFootballMatch>();
-                    if (football != null) mode.StartArenaSport(football, sport.ExitPos, exitRot);
-                    break;
-                }
-                case 2:
-                {
-                    LiveBasketballMatch basket = FindAnyObjectByType<LiveBasketballMatch>();
-                    if (basket != null) mode.StartArenaSport(basket, sport.ExitPos, exitRot);
-                    break;
-                }
-                case 3:
-                {
-                    LiveVolleyballMatch volley = FindAnyObjectByType<LiveVolleyballMatch>();
-                    if (volley != null) mode.StartArenaSport(volley, sport.ExitPos, exitRot);
-                    break;
-                }
-                case 4:
-                {
-                    LiveSwimRace swimRace = SwimWorldInstaller.ActiveSwimRace ?? FindAnyObjectByType<LiveSwimRace>();
-                    if (swimRace != null) mode.StartArenaSport(swimRace, sport.ExitPos, exitRot);
-                    break;
-                }
-                case 5:
-                {
-                    TacticalArenaMatch tactical = TacticalArenaInstaller.ActiveMatch ?? FindAnyObjectByType<TacticalArenaMatch>();
-                    if (tactical != null) mode.StartArenaSport(tactical, sport.ExitPos, exitRot);
-                    break;
-                }
-            }
-        }
-
-        private static void TeleportPlayerToDistrict(DistrictOption opt)
-        {
-            PlayerModeController mode = PlayerModeController.Instance;
-            if (mode == null) return;
-
-            CarryableProp.DropHeldPropIfAny();
-            StreetCatController.CancelActivePet();
-
-            if (mode.CurrentMode != ControlMode.OnFoot)
-            {
-                mode.SetOnFootMode(snapCamera: false);
-            }
-
-            if (mode.FootController != null)
-            {
-                mode.FootController.TeleportTo(opt.SpawnPos, Quaternion.Euler(0f, opt.SpawnYaw, 0f));
-            }
-
-            if (SaveManager.Instance != null)
-            {
-                SaveManager.Instance.Save();
-            }
         }
 
         private void ReleaseGameplayLock()

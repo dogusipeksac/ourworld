@@ -1347,6 +1347,7 @@ namespace OurWorld.World
 
             PlayerModeController mode = PlayerModeController.Instance;
             Vector3 focusPos = mode != null ? mode.ActiveWorldPosition : Vector3.zero;
+            Vector3 view = mode != null ? mode.ViewFocus : focusPos;
             bool isRaining = NeighborhoodWeatherSystem.Instance != null &&
                              NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.SummerShower;
             bool en = LocalizationService.IsEnglish;
@@ -1367,8 +1368,8 @@ namespace OurWorld.World
                 if (c == null || c.Root == null) continue;
 
                 Vector3 pos = c.Root.transform.position;
-                float dx = pos.x - focusPos.x;
-                float dz = pos.z - focusPos.z;
+                float dx = pos.x - view.x;
+                float dz = pos.z - view.z;
                 float distSq = dx * dx + dz * dz;
 
                 // Tier 3: Far distance cull + Hard Android Simultaneous Active Skinned Character Cap!
@@ -1392,7 +1393,9 @@ namespace OurWorld.World
                     stepDt = Mathf.Min(dt * 4f, 0.14f);
                 }
 
-                UpdateSingleCitizen(c, stepDt, focusPos, distSq, isRaining, en);
+                Vector3 toPlayer = pos - focusPos;
+                toPlayer.y = 0f;
+                UpdateSingleCitizen(c, stepDt, focusPos, toPlayer.sqrMagnitude, isRaining, en);
             }
         }
 

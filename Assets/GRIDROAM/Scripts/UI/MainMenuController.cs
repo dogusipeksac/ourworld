@@ -771,6 +771,7 @@ namespace OurWorld.UI
 
         private void OnDestroy()
         {
+            if (IsOpen) DayNightCycle.Instance?.PreviewArrival(false);
             if (InputHub.Instance != null)
             {
                 InputHub.Instance.OnMenuTogglePressed -= HandleEscapePressed;
@@ -1160,6 +1161,7 @@ namespace OurWorld.UI
                 _cameraRig.ExternalCameraControl = true;
             }
 
+            DayNightCycle.Instance?.PreviewArrival(!asPauseMenu);
             ConfigureInitialVistaForOpen(asPauseMenu);
 
             _canvasObj.SetActive(true);

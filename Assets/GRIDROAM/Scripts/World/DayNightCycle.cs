@@ -83,6 +83,18 @@ namespace OurWorld.World
         private float _dayBloomThreshold = 1.00f;
         private float _dayBloomIntensity = 0.48f;
 
+        internal const float ArrivalHour = 17.65f;
+        private bool _previewArrival;
+        private float LightingHour => _previewArrival ? ArrivalHour : _currentHour;
+
+        // A menu preview must never change the clock written by autosave.
+        internal void PreviewArrival(bool enabled)
+        {
+            if (_previewArrival == enabled) return;
+            _previewArrival = enabled;
+            ApplyLightingImmediate(forceNightToggle: true);
+        }
+
         public float CurrentHour => _currentHour;
         public bool IsNight => _currentHour >= 18.5f || _currentHour < 6.5f;
         public float NightFactor { get; private set; }
@@ -279,9 +291,12 @@ namespace OurWorld.World
             ApplyLightingImmediate(forceNightToggle: true);
         }
 
-        public string GetFormattedTime()
+        public string GetFormattedTime() => FormatHour(_currentHour);
+        internal string GetLightingTime() => FormatHour(LightingHour);
+
+        private static string FormatHour(float hour)
         {
-            int totalMinutes = Mathf.FloorToInt(_currentHour * 60f) % (24 * 60);
+            int totalMinutes = Mathf.FloorToInt(hour * 60f) % (24 * 60);
             if (totalMinutes < 0) totalMinutes += 24 * 60;
             int hh = totalMinutes / 60;
             int mm = totalMinutes % 60;
@@ -408,7 +423,7 @@ namespace OurWorld.World
 
         private void ApplyNightVolumeGrading(float nightFactor)
         {
-            float golden = IslandAtmosphereVFX.ComputeGoldenHourFactor(_currentHour) * (1f - nightFactor * 0.55f);
+            float golden = IslandAtmosphereVFX.ComputeGoldenHourFactor(LightingHour) * (1f - nightFactor * 0.55f);
             NeighborhoodWeatherState weather = NeighborhoodWeatherSystem.Instance != null
                 ? NeighborhoodWeatherSystem.Instance.CurrentWeather
                 : NeighborhoodWeatherState.Clear;
@@ -490,20 +505,20 @@ namespace OurWorld.World
 
         private void ApplyLightingImmediate(bool forceNightToggle)
         {
-            EvaluateAtmosphere(_currentHour, out AtmosphereKey sample);
+            EvaluateAtmosphere(LightingHour, out AtmosphereKey sample);
 
             // Compute smooth 0..1 evening/night factor (ramps in 18:15-19:30, out 05:30-06:45)
-            if (_currentHour >= 19.5f || _currentHour < 5.5f)
+            if (LightingHour >= 19.5f || LightingHour < 5.5f)
             {
                 NightFactor = 1f;
             }
-            else if (_currentHour >= 18.25f)
+            else if (LightingHour >= 18.25f)
             {
-                NightFactor = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(18.25f, 19.5f, _currentHour));
+                NightFactor = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(18.25f, 19.5f, LightingHour));
             }
-            else if (_currentHour < 6.75f)
+            else if (LightingHour < 6.75f)
             {
-                NightFactor = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5.5f, 6.75f, _currentHour));
+                NightFactor = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5.5f, 6.75f, LightingHour));
             }
             else
             {
@@ -520,7 +535,7 @@ namespace OurWorld.World
 
             if (_sunLight != null)
             {
-                float azimuth = sunAzimuthYaw + (_currentHour / 24f) * 36f;
+                float azimuth = sunAzimuthYaw + (LightingHour / 24f) * 36f;
                 _sunLight.transform.rotation = Quaternion.Euler(sample.SunPitch, azimuth, 0f);
                 _sunLight.color = Color.Lerp(sample.SunColor, new Color(0.86f, 0.92f, 1.0f), lightningFlash * 0.72f);
                 _sunLight.intensity = sample.SunIntensity + lightningFlash * 1.45f;
@@ -545,7 +560,7 @@ namespace OurWorld.World
             else
             {
                 RenderSettings.fogColor = Color.Lerp(sample.FogColor, new Color(0.74f, 0.82f, 0.94f), lightningFlash * 0.45f);
-                float dawn = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(_currentHour - 6.4f) / 1.5f);
+                float dawn = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(LightingHour - 6.4f) / 1.5f);
                 RenderSettings.fogDensity = Mathf.Lerp(_baseDayFogDensity, 0.00115f, NightFactor)
                     * rainMistMul * (1f + 0.28f * dawn);
             }
@@ -571,7 +586,7 @@ namespace OurWorld.World
 
             ApplyNightVolumeGrading(NightFactor);
 
-            bool nightNow = IsNight;
+            bool nightNow = !_previewArrival && IsNight;
             if (!_nightStateInitialized || forceNightToggle || nightNow != _lastNightState)
             {
                 _nightStateInitialized = true;
@@ -590,10 +605,10 @@ namespace OurWorld.World
                 : 0f;
             // _sunLight stays at positive pitch (34..46 deg) at night for readable moonlight and >= 16 deg at dawn/sunset;
             // combine with solar clock elevation so Night / Dawn / Day / Sunset panoramas transition accurately.
-            float clockSolarElevDeg = Mathf.Cos((_currentHour - 12.5f) * (Mathf.PI / 12f)) * 44f + 2f;
+            float clockSolarElevDeg = Mathf.Cos((LightingHour - 12.5f) * (Mathf.PI / 12f)) * 44f + 2f;
             float e = Mathf.Min(lightElevDeg, clockSolarElevDeg);
 
-            bool isMorning = _currentHour < 12f;
+            bool isMorning = LightingHour < 12f;
             Texture2D twilightTex = isMorning ? _skyDawnTex : _skySunsetTex;
             SkyPhase twilightPhase = isMorning ? SkyPhase.Dawn : SkyPhase.Sunset;
 

@@ -2074,7 +2074,8 @@ namespace OurWorld.UI
                 MissionManager mm = MissionManager.Instance;
                 missionTitleText.resizeTextForBestFit = true;
                 missionTitleText.resizeTextMinSize = 14;
-                missionTitleText.resizeTextMaxSize = Mathf.Max(18, missionTitleText.fontSize);
+                missionTitleText.resizeTextMaxSize = 19;
+                missionTitleText.verticalOverflow = VerticalWrapMode.Truncate;
                 if (mm != null && mm.ActiveMissionIndex > 0 && mm.TotalMissionCount > 0)
                 {
                     missionTitleText.text = $"{mm.ActiveMissionIndex}/{mm.TotalMissionCount} · {rawTitle}{medalBadge}";

@@ -84,16 +84,29 @@ namespace OurWorld.Player
                 : _currentBicycle != null ? _currentBicycle.transform.position
                 : (footController != null ? footController.transform.position : transform.position);
 
-        /// <summary>Squared ground distance from what is on screen to a place: the player, and in the main menu also the menu
-        /// camera, which shows places far from the player. Scenery that switches off with distance asks this.</summary>
+        // Use the filming camera for visual budgets. Interaction distances stay player-relative.
+        internal Vector3 ViewFocus
+        {
+            get
+            {
+                if (OurWorld.UI.MainMenuController.IsMenuActive || OurWorld.UI.StoryIntroOverlay.IsShowing)
+                {
+                    if (cameraRig != null) return cameraRig.transform.position;
+                    Camera cam = Camera.main;
+                    if (cam != null) return cam.transform.position;
+                }
+                return ActiveWorldPosition;
+            }
+        }
+
         public float ViewDistanceSq(Vector3 place)
         {
-            Vector3 d = ActiveWorldPosition - place; d.y = 0f;
+            Vector3 d = ActiveWorldPosition - place;
+            d.y = 0f;
             float sq = d.sqrMagnitude;
-            if (!OurWorld.UI.MainMenuController.IsMenuActive) return sq;
-            Camera cam = Camera.main;
-            if (cam == null) return sq;
-            d = cam.transform.position - place; d.y = 0f;
+            if (!OurWorld.UI.MainMenuController.IsMenuActive && !OurWorld.UI.StoryIntroOverlay.IsShowing) return sq;
+            d = ViewFocus - place;
+            d.y = 0f;
             return Mathf.Min(sq, d.sqrMagnitude);
         }
 

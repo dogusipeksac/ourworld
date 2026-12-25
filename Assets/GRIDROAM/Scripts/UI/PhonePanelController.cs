@@ -1037,6 +1037,16 @@ namespace OurWorld.UI
             }
 
             bool isDriving = mode.IsDriving && mode.CurrentVehicle != null;
+            if (!LandmarkDiscoverySystem.IsAreaDiscoveredNear(CustomWaypointPosition))
+            {
+                GameFeelAudio.PlayUiClick();
+                mode.RaiseStatusMessage(isEn
+                    ? "🚕 Taxi only travels to discovered districts! Follow your GPS route to explore this area first."
+                    : "🚕 Taksi sadece keşfettiğin bölgelere gider! Önce GPS rotasını takip edip orayı kendin keşfet.");
+                Close();
+                return;
+            }
+
             if (!TryResolveSafeLandingPosition(CustomWaypointPosition, isDriving, out Vector3 safeDest))
             {
                 GameFeelAudio.PlayUiClick();

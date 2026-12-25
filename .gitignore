@@ -72,3 +72,7 @@ release/store_screenshots/en-US/
 # Local Blender rig backup scratch folder (originals already tracked in git history)
 scripts/blender/reference_rigs/
 .codex/
+
+# Python bytecode and Mono crash dumps
+__pycache__/
+mono_crash.*

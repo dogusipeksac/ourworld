@@ -445,8 +445,8 @@ namespace OurWorld.UI
         /// <summary>The job line is one row under the mission text, or the whole text area when it is alone.</summary>
         public static void PlaceJobLine(RectTransform job, bool alone)
         {
-            job.anchoredPosition = new Vector2(16f, alone ? -36f : -78f);
-            job.sizeDelta = new Vector2(job.sizeDelta.x, alone ? 62f : 22f);
+            job.anchoredPosition = new Vector2(16f, alone ? -50f : -78f);
+            job.sizeDelta = new Vector2(job.sizeDelta.x, alone ? 48f : 22f);
         }
 
         private void ApplyTopQuadrantResponsiveWidths(bool tabletMode)
@@ -468,7 +468,7 @@ namespace OurWorld.UI
                 if (titleRt != null)
                 {
                     titleRt.anchoredPosition = new Vector2(16f, -8f);
-                    titleRt.sizeDelta = new Vector2(allowedW - 114f, 26f);
+                    titleRt.sizeDelta = new Vector2(allowedW - 32f, 40f);
                     Text t = titleRt.GetComponent<Text>();
                     if (t != null)
                     {
@@ -480,8 +480,8 @@ namespace OurWorld.UI
                 RectTransform objRt = FindChildRect(_missionBox, "MissionObjective");
                 if (objRt != null)
                 {
-                    objRt.anchoredPosition = new Vector2(16f, -36f);
-                    objRt.sizeDelta = new Vector2(allowedW - 114f, 40f);
+                    objRt.anchoredPosition = new Vector2(16f, -50f);
+                    objRt.sizeDelta = new Vector2(allowedW - 138f, 48f);
                     Text t = objRt.GetComponent<Text>();
                     if (t != null)
                     {
@@ -493,7 +493,7 @@ namespace OurWorld.UI
                 RectTransform jobRt = FindChildRect(_missionBox, "JobObjective");
                 if (jobRt != null)
                 {
-                    jobRt.sizeDelta = new Vector2(allowedW - 114f, 22f);
+                    jobRt.sizeDelta = new Vector2(allowedW - 138f, 22f);
                     PlaceJobLine(jobRt, alone: objRt != null && !objRt.gameObject.activeSelf);
                     Text t = jobRt.GetComponent<Text>();
                     if (t != null)
@@ -507,7 +507,7 @@ namespace OurWorld.UI
                 if (cancelRt != null)
                 {
                     cancelRt.anchoredPosition = new Vector2(-10f, 8f);
-                    cancelRt.sizeDelta = new Vector2(104f, 52f);
+                    cancelRt.sizeDelta = new Vector2(104f, 46f);
                     ExpandTouchHitArea(cancelRt, 8f);
                 }
             }

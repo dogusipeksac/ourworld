@@ -57,6 +57,16 @@ namespace OurWorld.UI
         {
             if (_selectedDistrictIndex < 0 || _selectedDistrictIndex >= Districts.Length) return;
             DistrictOption opt = Districts[_selectedDistrictIndex];
+            bool discovered = _selectedDistrictIndex == 0 || LandmarkDiscoverySystem.IsLandmarkDiscovered(opt.LandmarkId);
+            if (!discovered)
+            {
+                // Keep undiscovered regions unspoiled until the player physically explores them!
+                bool wasCustom = _usingCustomPreview;
+                _usingCustomPreview = false;
+                UpdateVistaLabel();
+                if (wasCustom && snapCamera) SnapCameraToActiveVista();
+                return;
+            }
             _usingCustomPreview = true;
             _customPreviewPos = opt.PreviewCamPos;
             _customPreviewLookAt = opt.PreviewLookAt;
@@ -206,6 +216,12 @@ namespace OurWorld.UI
             }
         }
 
+        private void HandleOpenStore()
+        {
+            GameFeelAudio.PlayUiClick();
+            PremiumStorePanel.OpenStore();
+        }
+
         private void HandleOpenTownGuide()
         {
             if (!IsOpen || IsTransitioning) return;
@@ -283,22 +299,28 @@ namespace OurWorld.UI
         {
             bool isEn = IsEnglish();
 
-            if (_eyebrowText != null) _eyebrowText.text = isEn ? "ISTANBUL   /   OPEN WORLD" : "İSTANBUL   /   AÇIK DÜNYA";
+            if (_eyebrowText != null)
+            {
+                _eyebrowText.text = IsPauseMode
+                    ? (isEn ? "ISTANBUL  ·  KUZEYYAKA" : "İSTANBUL  ·  KUZEYYAKA")
+                    : (isEn ? "ISTANBUL  ·  KUZEYYAKA  ·  OPEN WORLD" : "İSTANBUL  ·  KUZEYYAKA  ·  AÇIK DÜNYA");
+                _eyebrowText.rectTransform.offsetMax = new Vector2(IsPauseMode ? -156f : -8f, 0f);
+            }
             if (_brandTitleText != null) _brandTitleText.text = Tr("ui.menu.title", "BİZİM DÜNYAMIZ");
-            if (_brandSubtitleText != null) _brandSubtitleText.text = Tr("ui.menu.subtitle", "Yaşayan Açık Dünya · Mahalle Yaşamı");
+            if (_brandSubtitleText != null) _brandSubtitleText.text = Tr("ui.menu.subtitle", "Yaşayan Açık Dünya · Mahalle Hikâyesi");
             ApplyBrandLogoForLanguage();
             if (_pauseBadgeText != null) _pauseBadgeText.text = $"●  {Tr("ui.menu.pause_badge", "DURAKLATILDI")}";
             if (_pauseBadgeObj != null) _pauseBadgeObj.SetActive(IsPauseMode);
 
-            bool hasProgress = HasReturningProgress();
+            bool hasProgress = !StoryIntroOverlay.ShouldPlayForCurrentSave();
             if (_primaryPlayLabel != null)
             {
                 if (IsPauseMode)
-                    _primaryPlayLabel.text = Tr("ui.menu.play_resume", "OYUNA DÖN");
+                    _primaryPlayLabel.text = isEn ? "RESUME GAME" : "OYUNA DÖN";
                 else if (hasProgress)
-                    _primaryPlayLabel.text = (isEn ? "CONTINUE" : "DEVAM ET");
+                    _primaryPlayLabel.text = isEn ? "CONTINUE" : "DEVAM ET";
                 else
-                    _primaryPlayLabel.text = Tr("ui.menu.play_new", "OYUNA BAŞLA");
+                    _primaryPlayLabel.text = isEn ? "START STORY" : "HİKÂYEYE BAŞLA";
             }
             if (_primaryPlayChipLabel != null)
             {
@@ -307,9 +329,7 @@ namespace OurWorld.UI
 
             if (_navDistrictsLabel != null)
             {
-                _navDistrictsLabel.text = IsPauseMode
-                    ? (isEn ? "Fast Travel" : "Bölgeye Işınlan")
-                    : (isEn ? "Districts" : "Bölge Seç");
+                _navDistrictsLabel.text = isEn ? "EXPLORE & GPS" : "KEŞİF & GPS";
             }
 
             if (_navSportsLabel != null)
@@ -319,13 +339,13 @@ namespace OurWorld.UI
 
             if (_navSettingsLabel != null)
             {
-                _navSettingsLabel.text = isEn ? "Settings" : "Ayarlar";
+                _navSettingsLabel.text = isEn ? "SETTINGS" : "AYARLAR";
             }
 
-            if (_navSimulationsLabel != null) _navSimulationsLabel.text = isEn ? "Simulations" : "Simülasyonlar";
+            if (_navSimulationsLabel != null) _navSimulationsLabel.text = isEn ? "JOBS & CAREER" : "İŞLER & KARİYER";
             if (_navWhatsNewLabel != null)
             {
-                _navWhatsNewLabel.text = isEn ? "What's New" : "Yenilikler";
+                _navWhatsNewLabel.text = isEn ? "Store" : "Mağaza";
             }
             if (_navGuideBtn != null)
             {
@@ -349,10 +369,14 @@ namespace OurWorld.UI
             }
 
 
-            if (_districtsHeaderText != null) _districtsHeaderText.text = Tr("ui.menu.districts_title", "BAŞLANGIÇ BÖLGESİ");
-            if (_districtsHintText != null) _districtsHintText.text = Tr("ui.menu.districts_hint", "Nereden başlamak istersin?");
-            if (_sportsHeaderText != null) _sportsHeaderText.text = Tr("ui.menu.sports_title", "SPOR & MİNİ OYUNLAR");
-            if (_sportsHintText != null) _sportsHintText.text = Tr("ui.menu.sports_hint", "Sahanı seç ve maça başla");
+            if (_districtsHeaderText != null) _districtsHeaderText.text = isEn ? "CITY EXPLORATION & GPS" : "ŞEHİR KEŞFİ & GPS HARİTASI";
+            if (_districtsHintText != null) _districtsHintText.text = isEn
+                ? "Mark a district on GPS and drive or walk there (+150 ₺ discovery bonus)"
+                : "Bölgeyi GPS'e işaretle, sürerek veya yürüyerek keşfet (+150 ₺ ödül)";
+            if (_sportsHeaderText != null) _sportsHeaderText.text = isEn ? "SPORTS & ARENAS (GPS)" : "SPOR SAHALARI (GPS)";
+            if (_sportsHintText != null) _sportsHintText.text = isEn
+                ? "Mark any court or arena on your GPS radar and travel there in the city"
+                : "Sahayı GPS radarına işaretle ve şehirde oraya giderek maça başla";
             if (_settingsHeaderText != null) _settingsHeaderText.text = Tr("ui.menu.settings_title", "AYARLAR & ATMOSFER");
             if (_setGfxCaption != null) _setGfxCaption.text = Tr("ui.menu.set_graphics", "Grafik Kalitesi");
             if (_gfxLowText != null) _gfxLowText.text = Tr("ui.menu.set_gfx_low", "Düşük");
@@ -412,7 +436,7 @@ namespace OurWorld.UI
 
             if (_liveClockText != null)
             {
-                _liveClockText.text = DayNightCycle.Instance != null ? DayNightCycle.Instance.GetFormattedTime() : "09:00";
+                _liveClockText.text = DayNightCycle.Instance != null ? DayNightCycle.Instance.GetLightingTime() : "09:00";
             }
 
             if (_liveWeatherText != null)
@@ -497,6 +521,7 @@ namespace OurWorld.UI
             if (_statMissionsValue != null) _statMissionsValue.text = $"{missionsDone} / {totalMissions}";
             if (_statLandmarksValue != null) _statLandmarksValue.text = $"{landmarks} / {LandmarkDiscoverySystem.TotalCount}";
             if (_statMemoriesValue != null) _statMemoriesValue.text = $"{memories} / {NeighborhoodCollectibleManager.TotalCount}";
+
         }
 
         private void RefreshDistrictCards()
@@ -505,12 +530,17 @@ namespace OurWorld.UI
             List<string> discovered = SaveManager.Instance != null && SaveManager.Instance.Data != null
                 ? SaveManager.Instance.Data.discoveredLandmarkIds
                 : null;
+            Vector3 playerPos = PlayerModeController.Instance != null
+                ? PlayerModeController.Instance.ActiveWorldPosition
+                : new Vector3(-58f, 0f, 4.5f);
 
             for (int i = 0; i < Districts.Length && i < _districtCardBgs.Count; i++)
             {
                 DistrictOption d = Districts[i];
                 bool selected = i == _selectedDistrictIndex;
-                bool isDiscovered = discovered != null && discovered.Contains(d.LandmarkId);
+                bool isDiscovered = i == 0 || (discovered != null && discovered.Contains(d.LandmarkId));
+                float distMeters = Vector2.Distance(new Vector2(playerPos.x, playerPos.z), new Vector2(d.SpawnPos.x, d.SpawnPos.z));
+                string distLabel = distMeters >= 1000f ? $"{distMeters / 1000f:0.0} km" : $"{Mathf.Max(10, Mathf.RoundToInt(distMeters / 10f) * 10)} m";
 
                 Color targetBg = selected ? CardSelected : CardSurface;
                 Color targetRim = selected ? BorderActive : BorderSubtle;
@@ -526,11 +556,13 @@ namespace OurWorld.UI
                 }
 
                 _districtTitleTexts[i].text = isEn ? d.NameEn : d.NameTr;
-                _districtTagTexts[i].text = isEn ? d.TagEn : d.TagTr;
+                _districtTagTexts[i].text = isDiscovered
+                    ? $"{(isEn ? d.TagEn : d.TagTr)}  ·  {distLabel}"
+                    : (isEn ? $"Unexplored region · {distLabel} away" : $"Keşfedilmemiş bölge · {distLabel} mesafede");
 
                 _districtBadgeTexts[i].text = isDiscovered
                     ? $"✓  {Tr("ui.menu.discovered", "KEŞFEDİLDİ")}"
-                    : $"•  {Tr("ui.menu.unexplored", "KEŞFET")}";
+                    : (isEn ? "?  +150 ₺ BONUS" : "?  +150 ₺ KEŞİF");
                 _districtBadgeTexts[i].color = isDiscovered ? AccentMint : AccentGold;
                 _districtBadgeBgs[i].color = isDiscovered ? BadgeFoundBg : BadgeExploreBg;
             }
@@ -538,9 +570,7 @@ namespace OurWorld.UI
             if (_spawnDistrictBtnLabel != null && _selectedDistrictIndex >= 0 && _selectedDistrictIndex < Districts.Length)
             {
                 DistrictOption sel = Districts[_selectedDistrictIndex];
-                string action = IsPauseMode
-                    ? Tr("ui.menu.travel_here", "BURAYA IŞINLAN")
-                    : Tr("ui.menu.start_here", "BURADA BAŞLA");
+                string action = isEn ? "SET GPS ROUTE" : "GPS ROTASI ÇİZ";
                 string place = isEn ? sel.NameEn : sel.NameTr;
                 _spawnDistrictBtnLabel.text = $"▶   {action}   ·   {place}";
             }
@@ -630,7 +660,7 @@ namespace OurWorld.UI
             if (_startSportBtnLabel != null && _selectedSportIndex >= 0 && _selectedSportIndex < QuickSports.Length)
             {
                 SportQuickOption sel = QuickSports[_selectedSportIndex];
-                string action = Tr("ui.menu.play_sport_now", "MAÇA BAŞLA");
+                string action = isEn ? "SET GPS ROUTE" : "SAHAYI GPS'E İŞARETLE";
                 string sportName = isEn ? sel.NameEn : sel.NameTr;
                 _startSportBtnLabel.text = $"▶   {action}   ·   {sportName}";
             }
