@@ -6,7 +6,7 @@ from mathutils import Vector
 import wk
 for f in sorted(glob.glob(W+'/*.py')):
     n=os.path.basename(f)[:-3]
-    if n not in('wk','build','export','preview','world_docs','colliders','mesh_boxes'): importlib.import_module(n)
+    if n not in('wk','build','export','preview','world_docs','colliders','mesh_boxes','sea_wrecks'): importlib.import_module(n)
 a=sys.argv[sys.argv.index('--')+1:]; out=a[0]; az=float(a[1]); pre=a[2:]
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 s=bpy.context.scene; s.render.engine='BLENDER_EEVEE'

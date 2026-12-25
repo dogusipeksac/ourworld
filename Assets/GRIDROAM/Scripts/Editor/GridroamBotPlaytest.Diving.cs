@@ -221,7 +221,14 @@ namespace OurWorld.EditorTools
                     DiveLook(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -Mathf.Asin(to.normalized.y) * Mathf.Rad2Deg);
                     yield return .03f;
                 }
-                if (s.Harpoon.Target == null) continue;
+                if (s.Harpoon.Target == null)
+                {
+                    Transform eye = Camera.main.transform;
+                    Vector3 way = fish.Pos - eye.position;
+                    bool wall = Physics.Linecast(s.Centre, fish.Pos, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore);
+                    Note($"no target: {fish.Spec.NameTr} listed {s.Life.Fish.Contains(fish)} range {Vector3.Distance(fish.Pos, s.Centre):0.0} off axis {Vector3.Angle(way, eye.forward):0.0} blocked by {(wall ? hit.collider.name : "nothing")} state {s.Harpoon.Now} loaded gun, diver at {(s.Centre - stand).magnitude:0.0} from the stand");
+                    continue;
+                }
                 if (shots == 0) { yield return .15f; FishShot("Dive_aim"); }
                 shots++;
                 Hub.TriggerTouchAttack();

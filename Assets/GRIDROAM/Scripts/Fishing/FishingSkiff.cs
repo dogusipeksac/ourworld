@@ -1,4 +1,5 @@
 using OurWorld.Core;
+using OurWorld.Diving;
 using OurWorld.Input;
 using OurWorld.Player;
 using OurWorld.UI;
@@ -9,7 +10,7 @@ using UnityEngine.UI;
 
 namespace OurWorld.Fishing
 {
-    /// <summary>Small boat moored at the east ocean pier: drive it out, stop, and fish coastal or deep water.</summary>
+    /// <summary>Small boat moored at the ocean pier nearest to the player (east, and one ashore of every wreck): drive it out, stop, and fish coastal or deep water.</summary>
     public sealed class FishingSkiff : MonoBehaviour
     {
         public static FishingSkiff Instance { get; private set; }
@@ -22,8 +23,9 @@ namespace OurWorld.Fishing
 
         private const float MinOffshore = 26f, MaxOffshore = 285f, DeepFrom = 130f, TopSpeed = 13f;
         private Transform _boat;
-        private Vector3 _mooring, _pierExit;
-        private float _speed, _yaw, _wake;
+        private Vector3 _mooring, _pierExit, _out, _right;
+        private float _speed, _yaw, _wake, _angle, _homeYaw, _homeClock;
+        private Transform _post;
         private GameObject _hud;
         private Text _label;
         private bool _subscribed;
@@ -33,9 +35,7 @@ namespace OurWorld.Fishing
 
         private void Start()
         {
-            Vector2 c = IslandDesertedOceanBuilder.CoastPointAtAngle(0f, 10f);
-            _mooring = new Vector3(c.x + 6f, IslandDesertedOceanBuilder.OceanSurfaceY + .02f, c.y - 4.1f);
-            _pierExit = new Vector3(c.x + 5f, .6f, c.y);
+            Home(0f);
             var go = new GameObject("FishingSkiff");
             go.transform.SetParent(transform, false);
             go.AddComponent<LakeScenery>().BuildBoat(false, new Color(.86f, .84f, .78f));
@@ -43,7 +43,8 @@ namespace OurWorld.Fishing
             Moor();
             var post = new GameObject("FishingSkiffBoarding");
             post.transform.SetParent(transform, false);
-            post.transform.position = new Vector3(c.x + 6f, .56f, c.y - 1.7f);
+            _post = post.transform;
+            _post.position = PostAt;
             var trig = post.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, "fishing_skiff", "Balıkçı Teknesi", 2.6f);
             trig.SetCustomPrompt("Balıkçı Teknesiyle Açıl", "Take the Fishing Skiff Out");
@@ -65,10 +66,41 @@ namespace OurWorld.Fishing
             for (float t = 0f; t < 3f && !Board() && !Aboard; t += Time.deltaTime) yield return null;
         }
 
+        private Vector3 PostAt => _pierExit + _out - Vector3.up * .04f + _right * 1.7f;
+
+        /// <summary>Takes the pier on the shore at a polar angle as the home of the boat.</summary>
+        private void Home(float angle)
+        {
+            _angle = angle;
+            _out = SeaWrecks.Outward(angle);
+            _right = new Vector3(_out.z, 0f, -_out.x);
+            _homeYaw = Mathf.Atan2(_out.x, _out.z) * Mathf.Rad2Deg;
+            Vector3 c = SeaWrecks.PierAt(angle);
+            _mooring = c + _out * 6f + _right * 4.1f + Vector3.up * (IslandDesertedOceanBuilder.OceanSurfaceY + .02f);
+            _pierExit = c + _out * 5f + Vector3.up * .6f;
+        }
+
+        private void NearestHome(Vector3 me)
+        {
+            _homeClock -= Time.deltaTime;
+            if (_homeClock > 0f) return;
+            _homeClock = 1.5f;
+            float best = 0f, near = (SeaWrecks.PierAt(0f) - me).sqrMagnitude;
+            foreach (SeaWrecks.Yard y in SeaWrecks.Yards)
+            {
+                float d = (SeaWrecks.PierAt(y.Angle) - me).sqrMagnitude;
+                if (d < near) { near = d; best = y.Angle; }
+            }
+            if (Mathf.Approximately(best, _angle) || (_mooring - me).sqrMagnitude < 90f * 90f) return;
+            Home(best);
+            _post.position = PostAt;
+            Moor();
+        }
+
         private void Moor()
         {
-            _boat.SetPositionAndRotation(_mooring, Quaternion.Euler(0f, 90f, 0f));
-            _yaw = 90f;
+            _boat.SetPositionAndRotation(_mooring, Quaternion.Euler(0f, _homeYaw, 0f));
+            _yaw = _homeYaw;
             _speed = 0f;
         }
 
@@ -79,8 +111,7 @@ namespace OurWorld.Fishing
             if (pm.IsDriving) pm.TryExitVehicle();
             Aboard = true;
             Weigh();
-            Vector2 start = IslandDesertedOceanBuilder.CoastPointAtAngle(0f, 34f);
-            _boat.position = new Vector3(start.x, _mooring.y, start.y - 6f);
+            _boat.position = _mooring + _out * 18f + _right * 1.9f;
             pm.FootController.SetSeatedState(true);
             pm.FootController.Humanoid?.SetSitting(true, driving: false);
             Ride(pm);
@@ -103,7 +134,7 @@ namespace OurWorld.Fishing
             if (pm == null || pm.FootController == null) return;
             pm.FootController.Humanoid?.SetSitting(false);
             pm.FootController.SetSeatedState(false);
-            if (toPier) pm.FootController.TeleportTo(_pierExit, Quaternion.Euler(0f, 90f, 0f));
+            if (toPier) pm.FootController.TeleportTo(_pierExit, Quaternion.Euler(0f, _homeYaw, 0f));
         }
 
         /// <summary>Drops anchor and rolls the player over the side into a dive.</summary>
@@ -182,8 +213,7 @@ namespace OurWorld.Fishing
         /// <summary>Moves the boat for tests and fast positioning; keeps the offshore limits.</summary>
         public void PlaceOffshore(float metres)
         {
-            Vector2 p = IslandDesertedOceanBuilder.CoastPointAtAngle(0f, Mathf.Clamp(metres, MinOffshore, MaxOffshore));
-            _boat.position = new Vector3(p.x, _mooring.y, p.y - 6f);
+            _boat.position = _mooring + _out * (Mathf.Clamp(metres, MinOffshore, MaxOffshore) - 16f) + _right * 1.9f;
             _speed = 0f;
             Ride(PlayerModeController.Instance);
         }
@@ -196,6 +226,7 @@ namespace OurWorld.Fishing
             if (Anchored) { HoldAnchor(pm, bob); return; }
             if (!Aboard)
             {
+                if (pm != null) NearestHome(pm.ActiveWorldPosition);
                 Vector3 m = _mooring; m.y += bob; _boat.position = m;
                 return;
             }

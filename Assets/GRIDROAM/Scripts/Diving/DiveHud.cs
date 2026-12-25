@@ -183,7 +183,7 @@ namespace OurWorld.Diving
             Set(_aim, f == null ? h.Now == DiveHarpoon.State.Reloading ? En ? "Loading" : "Kuruluyor" : "" : $"{(En ? f.Spec.NameEn : f.Spec.NameTr)} · {(f.Undersized ? En ? "undersized" : "boy küçük" : $"~{f.Kg:0.0} kg")} · {h.TargetDistance:0} m");
             _aim.color = f != null && f.Undersized ? OurWorldUiKit.AccentCoral : Color.white;
             if (h.Hooked != null) Set(_fightText, h.Surging && h.Strain > .55f ? En ? "It pulls: let go!" : "Asılıyor, bırak!" : h.Surging ? En ? "Running" : "Kaçıyor" : En ? "Hold to reel in" : "Basılı tut, ipi topla");
-            if (s.NearItem != null) Set(_collectText, s.NearItem.Kind == DiveReef.ItemKind.Pearl ? En ? "Take pearl" : "İnciyi al" : s.NearItem.Kind == DiveReef.ItemKind.Amphora ? En ? "Take amphora" : "Amforayı al" : En ? "Open chest" : "Sandığı aç");
+            if (s.NearItem != null) Set(_collectText, s.NearItem.Kind == DiveReef.ItemKind.Pearl ? En ? "Take pearl" : "İnciyi al" : s.NearItem.Kind == DiveReef.ItemKind.Amphora ? En ? "Take amphora" : "Amforayı al" : s.NearItem.Kind == DiveReef.ItemKind.Relic ? SeaWrecks.NameOf(s.NearItem.Key) : En ? "Open chest" : "Sandığı aç");
             Set(_downText, En ? "Down" : "Alçal");
             Set(_torchText, s.View.Torch ? En ? "Torch off" : "Feneri kapat" : En ? "Torch" : "Fener");
         }

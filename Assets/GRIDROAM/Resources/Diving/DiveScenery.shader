@@ -16,16 +16,17 @@ Shader "GRIDROAM/DiveScenery"
             CBUFFER_START(UnityPerMaterial)
                 float _Grain;
             CBUFFER_END
-            struct Varyings { float4 clip : SV_POSITION; half4 tint : TEXCOORD0; float3 world : TEXCOORD1; half3 normal : TEXCOORD2; };
+            struct Varyings { float4 clip : SV_POSITION; half3 tint : TEXCOORD0; float4 world : TEXCOORD1; half3 normal : TEXCOORD2; };
             Varyings Vert(float3 position : POSITION, float3 normal : NORMAL, half4 color : COLOR, float2 uv : TEXCOORD0)
             {
                 Varyings o;
-                o.world = TransformObjectToWorld(position);
+                float3 world = TransformObjectToWorld(position);
                 float t = _Time.y;
-                o.world.xz += uv.x * float2(sin(t * 1.1 + uv.y + o.world.x * .35), .6 * cos(t * .83 + uv.y * 1.7 + o.world.z * .3));
-                o.clip = TransformWorldToHClip(o.world);
+                world.xz += uv.x * float2(sin(t * 1.1 + uv.y + world.x * .35), .6 * cos(t * .83 + uv.y * 1.7 + world.z * .3));
+                o.clip = TransformWorldToHClip(world);
+                o.world = float4(world, o.clip.z);          // fog per pixel: the flat sea bed is one huge quad
                 o.normal = TransformObjectToWorldNormal(normal);
-                o.tint = half4(color.rgb, ComputeFogFactor(o.clip.z));
+                o.tint = color.rgb;
                 return o;
             }
             float Hash(float2 p) { p = frac(p * float2(123.34, 345.45)); p += dot(p, p + 34.345); return frac(p.x * p.y); }
@@ -43,8 +44,8 @@ Shader "GRIDROAM/DiveScenery"
                 half blotch = Value(p * 1.6) * .6 + Value(p * 6.3) * .4;
                 half ripple = sin(p.x * 7.5 + p.y * 2.2 + Value(p * .7) * 7) * .5 + .5;
                 half detail = lerp(.62h + .7h * blotch, .84h + .2h * ripple * blotch + .1h * blotch, flat01);
-                half3 col = i.tint.rgb * lerp(1, detail, _Grain);
-                return half4(MixFog(DiveLit(col, n, i.world), i.tint.w), 1);
+                half3 col = i.tint * lerp(1, detail, _Grain);
+                return half4(MixFog(DiveLit(col, n, i.world.xyz), ComputeFogFactor(i.world.w)), 1);
             }
             ENDHLSL
         }

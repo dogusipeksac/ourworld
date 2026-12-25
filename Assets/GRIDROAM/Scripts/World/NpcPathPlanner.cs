@@ -208,6 +208,36 @@ namespace OurWorld.World
             return false;
         }
 
+        /// <summary>A random place in the open, dry, level with <paramref name="around"/> and with no roof above. By the kerb of a street unless
+        /// <paramref name="street"/> is false. For everything that has to turn up anywhere on the map: never in a house or a closed yard.</summary>
+        public static bool OpenSpot(Transform self, Vector3 around, float min, float max, out Vector3 spot, int tries = 24, bool street = true)
+        {
+            // Asking for the street is cheap, looking at the ground is not: only the second kind counts as a try.
+            for (int samples = tries * 8; samples > 0 && tries > 0; samples--)
+            {
+                float a = Random.value * 6.283f, r = Mathf.Lerp(min, max, Random.value);
+                Vector3 at = around + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r), toOpen = Flat(around - at).normalized;
+                if (street)
+                {
+                    if (!NpcSmartNavigation.IsOnVehicleRoadway(at, out _, out _, 9f)) continue;                             // too far from any street
+                    at = NpcSmartNavigation.SnapPointOffRoadwayToSidewalk(at);
+                    if (NpcSmartNavigation.IsOnVehicleRoadway(at, out Vector3 fromRoad, out _, 9f)) toOpen = -fromRoad;
+                }
+                tries--;
+                Probe p = Look(at, around.y);
+                if (!p.Free || p.Road) continue;
+                at.x = Mathf.Round(at.x / Cell) * Cell; at.z = Mathf.Round(at.z / Cell) * Cell; at.y = p.Y;
+                float back = Flat(at - around).magnitude;
+                if (back < min * .7f || back > max * 1.2f) continue;
+                if (Physics.Raycast(at + Vector3.up * 1.2f, Vector3.up, 14f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue; // indoors
+                if (!LineFree(self, at, at + toOpen * 3f, out float free) && free < 1.2f) continue;
+                spot = at;
+                return true;
+            }
+            spot = around;
+            return false;
+        }
+
         private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
 
         private static void Forget(float now)

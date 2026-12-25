@@ -140,7 +140,7 @@ namespace OurWorld.World
         private float _shiftCheckTimer;
         private float _beaconClock;
 
-        // Dynamic Proximity Living Crowd Ring (2 pooled citizens on Low, 4 on Medium — ALWAYS populates player's current street at O(1) cost!)
+        // Dynamic proximity crowd (5 pooled citizens on Low, 10 on Medium): tops up the street the player is in, anywhere on the map
         private sealed class RoamingCitizen
         {
             public GameObject Root;
@@ -204,8 +204,8 @@ namespace OurWorld.World
             yield return null;
             SpawnWorkingShiftNpc();
             SpawnServiceVan();
-            SpawnProximityCrowdPool();
             ApplyShiftForCurrentHour(force: true);
+            yield return SpawnProximityCrowdPool();
         }
 
         private void OnDestroy()
@@ -516,26 +516,30 @@ namespace OurWorld.World
             _vanBeaconRend = beacon != null ? beacon.GetComponent<Renderer>() : null;
         }
 
-        private void SpawnProximityCrowdPool()
+        private IEnumerator SpawnProximityCrowdPool()
         {
             ProceduralHumanoid template = PlayerModeController.Instance?.FootController?.Humanoid;
-            if (template == null) return;
+            if (template == null) yield break;
 
             bool lowTier = GraphicsProfileManager.Instance != null &&
                            GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
-            int poolCount = lowTier ? 2 : 4;
-            CharacterArchetype[] archs = { CharacterArchetype.CasualFemale, CharacterArchetype.CasualMale, CharacterArchetype.SportyYouth, CharacterArchetype.ElderMale };
+            int poolCount = lowTier ? 5 : 10;
+            CharacterArchetype[] archs =
+            {
+                CharacterArchetype.CasualFemale, CharacterArchetype.CasualMale, CharacterArchetype.SportyYouth, CharacterArchetype.ElderMale,
+                CharacterArchetype.ElderFemale, CharacterArchetype.CasualMale, CharacterArchetype.CasualFemale, CharacterArchetype.Worker,
+                CharacterArchetype.SportyYouth, CharacterArchetype.CasualFemale
+            };
             Color[] shirts =
             {
-                new Color(0.20f, 0.46f, 0.66f),
-                new Color(0.76f, 0.30f, 0.22f),
-                new Color(0.22f, 0.54f, 0.38f),
-                new Color(0.48f, 0.34f, 0.58f)
+                new Color(0.20f, 0.46f, 0.66f), new Color(0.76f, 0.30f, 0.22f), new Color(0.22f, 0.54f, 0.38f), new Color(0.48f, 0.34f, 0.58f),
+                new Color(0.62f, 0.52f, 0.42f), new Color(0.24f, 0.27f, 0.33f), new Color(0.84f, 0.70f, 0.34f), new Color(0.36f, 0.42f, 0.28f),
+                new Color(0.86f, 0.84f, 0.78f), new Color(0.70f, 0.34f, 0.46f)
             };
 
-            Vector3 origin = PlayerModeController.Instance != null ? PlayerModeController.Instance.ActiveWorldPosition : Vector3.zero;
             for (int i = 0; i < poolCount; i++)
             {
+                if (template == null) yield break;
                 ProceduralHumanoid hum = ProceduralHumanoid.CloneVisible(template, transform);
                 hum.name = $"CityLife_CrowdCitizen_{i + 1:00}";
                 Collider[] oldCols = hum.GetComponentsInChildren<Collider>(true);
@@ -547,26 +551,50 @@ namespace OurWorld.World
                 Rigidbody rb = WorldPhysicsSolidifier.EnsureKinematicRigidbody(hum.gameObject);
                 MixamoNpcSkin.TryAttach(hum, archs[i % archs.Length], shirts[i % shirts.Length], leatherCoat: false, tintStrength: 0.78f);
 
+                bool elder = archs[i % archs.Length] == CharacterArchetype.ElderMale || archs[i % archs.Length] == CharacterArchetype.ElderFemale;
                 var rc = new RoamingCitizen
                 {
                     Root = hum.gameObject,
                     Humanoid = hum,
                     Rb = rb,
                     Dir = Quaternion.Euler(0f, i * 90f, 0f) * Vector3.forward,
-                    Speed = 1.25f + (i % 3) * 0.22f,
-                    TurnTimer = 4f + i * 2.5f,
+                    Speed = elder ? 1.05f : 1.25f + (i % 3) * 0.22f,
+                    TurnTimer = 0f,
                     ChatTimer = 10f + i * 6.5f,
                     Seed = i
                 };
-                rc.Mind = new NpcDailyMind(hum.transform, rb, hum, LocalizationService.IsEnglish ? "Neighbor" : "Mahalleli", rc.Speed, 2.05f, elder: false, greetOnly: false);
-                RelocateCitizenNear(rc, origin);
+                rc.Mind = new NpcDailyMind(hum.transform, rb, hum, LocalizationService.IsEnglish ? "Neighbor" : "Mahalleli", rc.Speed, 2.05f, elder: elder, greetOnly: false);
+                hum.gameObject.SetActive(false);
                 _crowd.Add(rc);
+                yield return null;                                             // one body per frame: no hitch while the world opens
             }
+        }
+
+        // The regular people of the island live mostly round its centre. The crowd fills up what is missing where the player is, so every
+        // district has a lively street, and stays away where there are enough people already.
+        private const float CrowdRange = 52f;
+        private int _crowdWanted;
+        private float _crowdCount;
+
+        private int CrowdWanted(Vector3 at)
+        {
+            // Everybody counts, players on a pitch and guests at a stand too.
+            int others = 0;
+            foreach (ProceduralHumanoid h in FindObjectsByType<ProceduralHumanoid>(FindObjectsInactive.Exclude))
+                if (h.transform.parent != transform && (h.transform.position - at).sqrMagnitude < CrowdRange * CrowdRange) others++;
+            bool street = NpcSmartNavigation.IsOnVehicleRoadway(at, out _, out _, 30f);
+            float hour = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 12f;
+            int lively = !street ? 7 : hour < 6f ? 6 : hour < 7.5f || hour > 22.5f ? 9 : 14;
+            return Mathf.Clamp(lively - others, 0, _crowd.Count);
         }
 
         private void UpdateProximityCrowd(float dt, Vector3 playerPos)
         {
             if (_crowd.Count == 0 || PrisonSystem.IsPlayerInPrison) return;
+
+            _crowdCount -= dt;
+            if (_crowdCount <= 0f) { _crowdCount = 2.5f; _crowdWanted = CrowdWanted(playerPos); }
+            bool placed = false;
 
             for (int i = 0; i < _crowd.Count; i++)
             {
@@ -574,13 +602,22 @@ namespace OurWorld.World
                 if (c == null || c.Root == null) continue;
                 Transform tr = c.Root.transform;
                 float sqDist = (tr.position - playerPos).sqrMagnitude;
+                bool wanted = i < _crowdWanted;
 
-                // Smoothly recycle far-behind citizens ahead of the player so every street feels populated!
-                if (sqDist > 48f * 48f)
+                // Whoever is left behind turns up again further along the player's street; whoever is not needed goes when nobody looks.
+                if (c.Root.activeSelf && (sqDist > CrowdRange * CrowdRange || (!wanted && !InView(tr.position) && sqDist > 15f * 15f)))
                 {
                     c.Mind.Cancel();
+                    c.TurnTimer = 0f;                                          // still held the time of the last walk, up to 40 s
+                    c.Root.SetActive(false);
+                }
+                if (!c.Root.activeSelf)
+                {
+                    if (!wanted || placed || (c.TurnTimer -= dt) > 0f) continue;
+                    placed = true;                                             // at most one search for a free place per frame
+                    if (!RelocateCitizenNear(c, playerPos)) { c.TurnTimer = .5f; continue; }
                     c.TurnTimer = 0f;
-                    RelocateCitizenNear(c, playerPos);
+                    c.Root.SetActive(true);
                     continue;
                 }
 
@@ -618,35 +655,30 @@ namespace OurWorld.World
             }
         }
 
-        private static void RelocateCitizenNear(RoamingCitizen c, Vector3 playerPos)
+        private static bool InView(Vector3 at)
         {
-            for (int attempt = 0; attempt < 10; attempt++)
-            {
-                float ang = (c.Seed * 90f + attempt * 37f + UnityEngine.Random.Range(-15f, 15f)) * Mathf.Deg2Rad;
-                float dist = UnityEngine.Random.Range(16f, 32f);
-                Vector3 cand = new Vector3(
-                    Mathf.Clamp(playerPos.x + Mathf.Cos(ang) * dist, -380f, 380f),
-                    0.12f,
-                    Mathf.Clamp(playerPos.z + Mathf.Sin(ang) * dist, -380f, 380f));
-                // Keep out of lake & prison compound
-                if (cand.x >= -228f && cand.x <= -168f && cand.z >= -24f && cand.z <= 24f) continue;
-                if ((cand - PrisonSystem.CompoundCenter).sqrMagnitude < 22f * 22f) continue;
+            Camera cam = Camera.main;
+            if (cam == null) return false;
+            Vector3 v = cam.WorldToViewportPoint(at + Vector3.up);
+            return v.z > 0f && v.x > -0.05f && v.x < 1.05f && v.y > -0.1f && v.y < 1.1f;
+        }
 
-                if (Physics.Raycast(cand + Vector3.up * 10f, Vector3.down, out RaycastHit gHit, 16f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                {
-                    if (gHit.point.y > 1.8f || gHit.normal.y < 0.85f) continue;
-                    cand.y = gHit.point.y + 0.04f;
-                }
-                if (Physics.CheckCapsule(cand + Vector3.up * 0.45f, cand + Vector3.up * 1.60f, 0.90f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                {
-                    continue;
-                }
-                c.Root.transform.position = cand;
+        /// <summary>A place on a pavement 18 to 46 m away: nobody appears right in front of the player. No place at sea, on a bridge or indoors.</summary>
+        private static bool RelocateCitizenNear(RoamingCitizen c, Vector3 playerPos)
+        {
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                // Streets first; in parks, on squares and along the shore any open ground will do.
+                if (!NpcPathPlanner.OpenSpot(c.Root.transform, playerPos, 18f, 46f, out Vector3 at, 4, street: attempt < 2)) continue;
+                if ((at - playerPos).sqrMagnitude < 34f * 34f && InView(at)) continue;
+                if ((at - PrisonSystem.CompoundCenter).sqrMagnitude < 22f * 22f) continue;
+                c.Root.transform.position = at;
                 c.Dir = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f) * Vector3.forward;
-                return;
+                c.Root.transform.rotation = Quaternion.LookRotation(c.Dir);
+                c.Goal = at;
+                return true;
             }
+            return false;
         }
 
         private static GameObject PropBox(Transform parent, string name, Vector3 localPos, Vector3 scale, Material mat)

@@ -22,7 +22,7 @@ namespace OurWorld.World
         private static bool En => LocalizationService.IsEnglish;
 
         /// <summary>True when the job identified by <paramref name="jobKey"/> may start right now.</summary>
-        public enum Shift { SideJob, Dispatch, Valet, Dolmus, BusDriver }
+        public enum Shift { SideJob, Dispatch, Valet, Dolmus, BusDriver, Errand }
 
         /// <summary>One shift at a time: two of them would fight over the waypoint, the car and the HUD. Tells the player why.</summary>
         public static bool OtherShiftActive(Shift starting)

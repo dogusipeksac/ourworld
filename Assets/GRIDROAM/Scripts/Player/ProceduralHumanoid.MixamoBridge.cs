@@ -162,7 +162,7 @@ namespace OurWorld.Player
             if (_isSwimming || _cycling || _motorcyclePose) return true;
             if (_prayerStage != 0 || _prayerHandFade > 0.02f) return true;
             if ((_sportAnimTimer >= 0f && !_sportClipActive) || _tennisRacket != null) return true;
-            if (_petFadeBlend > 0.02f || _kneelBlend > 0.02f) return true;
+            if (_petFadeBlend > 0.02f || _kneelBlend > 0.02f || _kneelWeight > 0.02f) return true;
             if (CarryableProp.CurrentlyHeld != null && CarryableProp.CurrentlyHeld.UsesRig(this) && CarryableProp.CurrentlyHeld.PickupCrouch > 0.05f) return true;
             if (_hasDualAction && Mathf.Abs(_dualHipsDrop) > 0.04f) return true;
             if (_isLyingDown || _lyingBlend > 0.02f || _knockdownTimer >= 0f || _vaultTimer >= 0f) return true;

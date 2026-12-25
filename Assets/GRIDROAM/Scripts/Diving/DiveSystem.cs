@@ -292,6 +292,14 @@ namespace OurWorld.Diving
                     Reward(T.wreckReward, T.discoveryXp);
                     Say($"Batık gemiyi buldun! +{T.wreckReward} ₺", $"You found the shipwreck! +{T.wreckReward} ₺");
                 }
+                SeaWrecks.Yard yard = SeaWrecks.At(Centre.x, Centre.z);
+                if (yard != null && !s.wrecks.Contains(yard.Id) && (new Vector2(Centre.x, Centre.z) - yard.At).magnitude < 24f && Centre.y < DiveReef.FloorAt(yard.At.x, yard.At.y) + 11f)
+                {
+                    s.wrecks.Add(yard.Id);
+                    Reward(T.wreckReward, T.discoveryXp);
+                    ActivityDirectory.Invalidate();
+                    Say($"{yard.NameTr} bulundu! +{T.wreckReward} ₺ · sandığını ara", $"{yard.NameEn} discovered! +{T.wreckReward} ₺ · look for its chest");
+                }
             }
             Keyboard kb = Keyboard.current;
             if (kb != null && kb.eKey.wasPressedThisFrame) Collect();
@@ -317,14 +325,15 @@ namespace OurWorld.Diving
             View.Silt(it.Tr.position);
             if (it.Kind == DiveReef.ItemKind.Chest)
             {
-                s.chestOpened = true;
+                if (it.Key == null) s.chestOpened = true; else s.chests.Add(it.Key);
                 it.Lid.localRotation = Quaternion.Euler(-105f, 0f, 0f);
                 Reward(T.chestReward, T.discoveryXp);
                 Say($"Batığın sandığını açtın! +{T.chestReward} ₺", $"You opened the wreck's chest! +{T.chestReward} ₺");
                 return;
             }
-            s.takenToday.Add(it.Id);
             it.Tr.gameObject.SetActive(false);
+            if (it.Kind == DiveReef.ItemKind.Relic) { SeaWrecks.Found(it.Key); return; }
+            s.takenToday.Add(it.Id);
             int value = Random.Range(T.pearlReward[0], T.pearlReward[1] + 1);
             if (it.Kind == DiveReef.ItemKind.Pearl) s.pearls++;
             Reward(value, T.pearlXp);

@@ -58,6 +58,7 @@ namespace OurWorld.UI
 
         private static OurWorldIconId ActivityIcon(ActivitySpot s)
         {
+            if (s.Id != null && s.Id.StartsWith("errand_", System.StringComparison.Ordinal)) return OurWorldIconId.UiPeople;
             string n = (s.NameTr ?? "").ToLowerInvariant();
             if (n.Contains("boya")) return OurWorldIconId.UiPaint;
             if (n.Contains("temizl")) return OurWorldIconId.UiBroom;

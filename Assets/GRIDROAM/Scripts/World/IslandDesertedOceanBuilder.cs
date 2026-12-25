@@ -46,6 +46,9 @@ namespace OurWorld.World
         private Material _plainMat;
 
         private static bool En => LocalizationService.IsEnglish;
+        /// <summary>The sand of the coast, for the beaches.</summary>
+        public Material Sand => _sandBeachMat;
+        public Material PierWood => _woodPierMat;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Instance = null;
@@ -258,6 +261,12 @@ namespace OurWorld.World
                 "ph_grass_albedo", Vector2.one, "ph_grass_normal", 0.45f);
             _sandBeachMat  = MakeLitMat("MAT_IslandBeach",   new Color(0.84f, 0.77f, 0.61f), 0.14f,
                 "ph_sand_albedo", Vector2.one, "ph_sand_normal", 0.55f);
+            // The scanned sand is wet soil brown; a beach is pale.
+            Texture2D pale = BuildPaleSand();
+            _owned.Add(pale);
+            if (_sandBeachMat.HasProperty("_BaseMap")) _sandBeachMat.SetTexture("_BaseMap", pale); else _sandBeachMat.mainTexture = pale;
+            Color sand = new Color(.93f, .87f, .74f);
+            if (_sandBeachMat.HasProperty("_BaseColor")) _sandBeachMat.SetColor("_BaseColor", sand); else _sandBeachMat.color = sand;
             _stoneCurbMat  = MakeLitMat("MAT_IslandSeawall", new Color(0.76f, 0.73f, 0.67f), 0.20f,
                 "ph_cobblestone_albedo", Vector2.one, "ph_cobblestone_normal", 0.65f);
             _woodPierMat   = MakeLitMat("MAT_IslandPierWood", new Color(0.68f, 0.52f, 0.36f), 0.18f,
@@ -333,8 +342,8 @@ namespace OurWorld.World
                 // NOTE: Unity left-handed upward (+Y) winding for CCW angle a0 -> a1 is (in0, in1, out1, out0)!
                 Vector2 gIn0  = CoastPointAtAngle(a0, -inwardDist);
                 Vector2 gIn1  = CoastPointAtAngle(a1, -inwardDist);
-                Vector2 gOut0 = CoastPointAtAngle(a0,   -5f);
-                Vector2 gOut1 = CoastPointAtAngle(a1,   -5f);
+                Vector2 gOut0 = CoastPointAtAngle(a0, -6.6f);
+                Vector2 gOut1 = CoastPointAtAngle(a1, -6.6f);
 
                 // Sit cleanly below ExpandedValleyFloor_* (top Y = -0.045m) so the 240m inland overlap ring
                 // never z-fights with the island meadow slabs while still meeting the sandy beach smoothly.
@@ -430,12 +439,42 @@ namespace OurWorld.World
             AddSeabed(oceanRoot, holeX1, bedX1, holeZ0, holeZ1);
         }
 
+        private static Texture2D BuildPaleSand()
+        {
+            const int n = 256;
+            var tex = new Texture2D(n, n, TextureFormat.RGB24, true) { name = "BeachSandPale", wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
+            var px = new Color32[n * n];
+            var rng = new System.Random(5);
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    // Whole waves only, so that the tile repeats without a seam.
+                    float u = x * Mathf.PI * 2f / n, v = y * Mathf.PI * 2f / n;
+                    float soft = Mathf.Sin(u * 2f + Mathf.Sin(v * 3f)) * Mathf.Sin(v * 2f + Mathf.Sin(u) * 1.4f) * .035f + Mathf.Sin(u * 5f + v * 4f + Mathf.Sin(v * 2f) * 2f) * .018f;
+                    float l = .90f + soft + ((float)rng.NextDouble() - .5f) * .13f;
+                    if (rng.Next(170) == 0) l -= .22f;
+                    px[y * n + x] = new Color(l, l * .915f, l * .745f);
+                }
+            tex.SetPixels32(px);
+            tex.Apply(true, true);
+            return tex;
+        }
+
+        private readonly System.Collections.Generic.List<MeshRenderer> _beds = new System.Collections.Generic.List<MeshRenderer>();
+
+        /// <summary>From above the bed only darkens the water; a diver sees it as sand (null puts the dark one back).</summary>
+        public void ShowBed(Material sand)
+        {
+            foreach (MeshRenderer r in _beds) if (r != null) r.sharedMaterial = sand != null ? sand : _seabedMat;
+        }
+
         private void AddSeabed(Transform oceanRoot, float x0, float x1, float z0, float z1)
         {
-            // The dive site has its own deep floor: lay the flat bed around it.
-            const float rx0 = OurWorld.Diving.DiveReef.X0, rx1 = OurWorld.Diving.DiveReef.X1, rz0 = OurWorld.Diving.DiveReef.Z0, rz1 = OurWorld.Diving.DiveReef.Z1;
-            if (x1 > rx0 && x0 < rx1 && z1 > rz0 && z0 < rz1)
+            // The dive sites have their own deep floor: lay the flat bed around them.
+            foreach (Rect hole in OurWorld.Diving.SeaWrecks.Holes)
             {
+                float rx0 = hole.xMin, rx1 = hole.xMax, rz0 = hole.yMin, rz1 = hole.yMax;
+                if (x1 <= rx0 || x0 >= rx1 || z1 <= rz0 || z0 >= rz1) continue;
                 if (x0 < rx0) AddSeabed(oceanRoot, x0, rx0, z0, z1);
                 if (x1 > rx1) AddSeabed(oceanRoot, rx1, x1, z0, z1);
                 float mx0 = Mathf.Max(x0, rx0), mx1 = Mathf.Min(x1, rx1);
@@ -449,6 +488,18 @@ namespace OurWorld.World
             bed.transform.position = new Vector3((x0 + x1) * 0.5f, OceanFloorY - 0.25f, (z0 + z1) * 0.5f);
             bed.transform.localScale = new Vector3(x1 - x0, 0.5f, z1 - z0);
             var bedR = bed.GetComponent<MeshRenderer>();
+            // Only its top is ever seen; the colour is for the divers' material.
+            var top = new Mesh { name = "SeabedTop" };
+            top.vertices = new[] { new Vector3(-.5f, .5f, -.5f), new Vector3(-.5f, .5f, .5f), new Vector3(.5f, .5f, .5f), new Vector3(.5f, .5f, -.5f) };
+            top.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+            top.uv = new Vector2[4];
+            Color bedSand = new Color(.30f, .27f, .20f);
+            top.colors = new[] { bedSand, bedSand, bedSand, bedSand };
+            top.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            top.UploadMeshData(true);
+            _owned.Add(top);
+            bed.GetComponent<MeshFilter>().sharedMesh = top;
+            _beds.Add(bedR);
             bedR.sharedMaterial = _seabedMat;
             bedR.shadowCastingMode = ShadowCastingMode.Off;
             bedR.receiveShadows = false;
@@ -542,6 +593,7 @@ namespace OurWorld.World
                 Vector2 rp = CoastPointAtAngle(ang, off);
                 float r = 11f + (float)rng.NextDouble() * 13f;
                 float h = 9f + (float)rng.NextDouble() * 12f;
+                if (OurWorld.Diving.SeaWrecks.NearYard(rp.x, rp.y, r + 12f)) continue;      // a rock would stand on the wreck
 
                 float foot = OurWorld.Diving.DiveReef.Contains(rp.x, rp.y) ? -30f : OceanFloorY;
                 if (foot < OceanFloorY) OurWorld.Diving.DiveReef.SeaStacks.Add(new Vector4(rp.x, foot, rp.y, r));
@@ -553,10 +605,11 @@ namespace OurWorld.World
             }
             CommitMesh(atmRoot, "Ocean_BasaltSeaRocks", rocks, _rockMat);
 
-            for (int i = 0; i < 6; i++)
+            // Six round the island, then one over every wreck so it can be found from the air side.
+            for (int i = 0; i < 6 + OurWorld.Diving.SeaWrecks.Yards.Length; i++)
             {
                 float ang = (i / 6f) * Mathf.PI * 2f + 0.3f;
-                Vector2 bp = CoastPointAtAngle(ang, 62f);
+                Vector2 bp = i < 6 ? CoastPointAtAngle(ang, 62f) : OurWorld.Diving.SeaWrecks.Yards[i - 6].Buoy;
                 var bRoot = new GameObject($"OceanBuoy_{i:00}");
                 bRoot.transform.SetParent(atmRoot, false);
                 bRoot.transform.position = new Vector3(bp.x, OceanSurfaceY, bp.y);

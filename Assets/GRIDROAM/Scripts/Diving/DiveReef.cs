@@ -26,8 +26,8 @@ namespace OurWorld.Diving
             get { Vector2 c = IslandDesertedOceanBuilder.CoastPointAtAngle(0f, 10f); return new Vector3(c.x + 5f, .6f, c.y); }
         }
 
-        public enum ItemKind { Pearl, Amphora, Chest }
-        public sealed class Item { public int Id; public ItemKind Kind; public Transform Tr; public bool Taken; public Transform Lid; }
+        public enum ItemKind { Pearl, Amphora, Chest, Relic }
+        public sealed class Item { public string Key; public int Id; public ItemKind Kind; public Transform Tr; public bool Taken; public Transform Lid; }
         public readonly List<Item> Items = new List<Item>();
 
         private readonly List<(Renderer r, Vector3 c)> _chunks = new List<(Renderer, Vector3)>();
@@ -36,7 +36,9 @@ namespace OurWorld.Diving
         private float _cull;
         private int _day = -2;
 
-        public static bool Contains(float x, float z) => x > X0 && x < X1 && z > Z0 && z < Z1;
+        private static bool InReef(float x, float z) => x > X0 && x < X1 && z > Z0 && z < Z1;
+        /// <summary>Any site with a deep floor: the reef or one of the wreck yards.</summary>
+        public static bool Contains(float x, float z) => InReef(x, z) || SeaWrecks.At(x, z) != null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() { Instance = null; SeaStacks.Clear(); }
@@ -44,7 +46,7 @@ namespace OurWorld.Diving
         /// <summary>World height of the sea bed at a point of the site (the flat bed outside it).</summary>
         public static float FloorAt(float x, float z)
         {
-            if (!Contains(x, z)) return EdgeY;
+            if (!InReef(x, z)) return SeaWrecks.At(x, z)?.FloorAt(x, z) ?? EdgeY;
             float u = x - X0;
             // The drop-off line wanders so the wall has bays and noses.
             float wall = 47f + Mathf.Sin(z * .055f) * 9f + Mathf.Sin(z * .13f + 1.3f) * 4f;
@@ -88,6 +90,8 @@ namespace OurWorld.Diving
             BuildLife(new Random(1907));
             BuildWreck();
             BuildItems(new Random(77));
+            foreach (SeaWrecks.Yard y in SeaWrecks.Yards) BuildYard(y, new Random(y.Id.Length * 31 + 5));
+            BuildRelics();
             foreach (Vector4 s in SeaStacks)
             {
                 if (!Contains(s.x, s.z)) continue;
@@ -125,6 +129,11 @@ namespace OurWorld.Diving
 
         private void BuildFloor()
         {
+            BuildFloor(X0, X1, Z0, Z1, true);
+        }
+
+        private void BuildFloor(float X0, float X1, float Z0, float Z1, bool shelf)
+        {
             Color sand = new Color(.60f, .54f, .43f), deepSand = new Color(.60f, .57f, .49f), rock = new Color(.42f, .40f, .36f), algae = new Color(.36f, .42f, .22f), pink = new Color(.62f, .38f, .40f);
             const float chunk = 50f;
             for (float cx = X0 - Skirt; cx < X1 + Skirt - .1f; cx += chunk)
@@ -139,7 +148,7 @@ namespace OurWorld.Diving
                             float steep = 1f - Normal(x, z).y;
                             float patch = Mathf.PerlinNoise(x * .11f + 5f, z * .11f);
                             Color c = Color.Lerp(sand, deepSand, Mathf.InverseLerp(-6f, -24f, y));
-                            float stone = Mathf.Clamp01(steep * 5f - .25f) + (x - X0 < 62f ? Mathf.Clamp01((patch - .52f) * 5f) : 0f);
+                            float stone = Mathf.Clamp01(steep * 5f - .25f) + (shelf && x - X0 < 62f || !shelf && patch > .6f ? Mathf.Clamp01((patch - .52f) * 5f) : 0f);
                             c = Color.Lerp(c, Color.Lerp(Color.Lerp(rock, algae, Mathf.PerlinNoise(x * .3f, z * .3f)), pink, Mathf.Clamp01((patch - .62f) * 4f)), Mathf.Clamp01(stone));
                             // The skirt lies just above the ocean builder's flat bed.
                             m.V(new Vector3(x, Contains(x, z) ? y : EdgeY + .05f, z), c);
@@ -394,6 +403,75 @@ namespace OurWorld.Diving
             CreateItem(ItemKind.Chest, 40, new Vector3(cx, Top(cx, cz) - .04f, cz), 115f);
         }
 
+        // --- Wreck yards and one-time finds (SeaWrecks) ---------------------------------
+
+        private bool _under;
+
+        private GameObject Sunken(string model, Transform parent, Vector3 at, Quaternion turn, bool solid)
+        {
+            GameObject prefab = Resources.Load<GameObject>("Diving/Wrecks/" + model);
+            if (prefab == null) { Debug.LogError("Missing sunken model " + model); return null; }
+            GameObject go = Instantiate(prefab, parent, false);
+            go.name = model;
+            go.transform.SetPositionAndRotation(at, turn * Quaternion.Euler(0f, 180f, 0f) * prefab.transform.localRotation);
+            foreach (MeshFilter f in go.GetComponentsInChildren<MeshFilter>())
+            {
+                var r = f.GetComponent<MeshRenderer>();
+                r.sharedMaterial = _mat; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; r.enabled = false;
+                _chunks.Add((r, r.bounds.center));
+                if (solid) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
+            }
+            return go;
+        }
+
+        private void BuildYard(SeaWrecks.Yard y, Random r)
+        {
+            BuildFloor(y.Area.xMin, y.Area.xMax, y.Area.yMin, y.Area.yMax, false);
+            Sunken(y.Model, transform, new Vector3(y.At.x, FloorAt(y.At.x, y.At.y) - .25f, y.At.y), Quaternion.Euler(0f, y.Yaw, 0f), true);
+            DiveMesh rocks = new DiveMesh(), garden = new DiveMesh();
+            Color[] tones = { new Color(.80f, .40f, .30f), new Color(.72f, .52f, .26f), new Color(.68f, .34f, .44f), new Color(.46f, .36f, .54f), new Color(.40f, .52f, .40f) };
+            for (int i = 0; i < 260; i++)
+            {
+                float a = R(r, 0f, 6.283f), d = R(r, 9f, SeaWrecks.Half - 3f), x = y.At.x + Mathf.Cos(a) * d, z = y.At.y + Mathf.Sin(a) * d;
+                bool rock = i < 46;
+                if (rock && d < 24f || SeaWrecks.NearFind(x, z, rock ? 4.5f : 2.6f)) continue;   // room to swim round the wreck and to see the finds
+                DiveMesh m = rock ? rocks : garden;
+                m.Phase = R(r, 0f, 6f);
+                m.At = Matrix4x4.TRS(new Vector3(x, FloorAt(x, z) - (rock ? .3f : .05f), z), Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, Normal(x, z)), .5f) * Quaternion.Euler(0f, R(r, 0f, 360f), 0f), Vector3.one * (rock ? 1f : R(r, .8f, 2f)));
+                Color c = tones[r.Next(tones.Length)] * R(r, .75f, 1f), tip = Color.Lerp(c, Color.white, .4f);
+                if (rock) { float s = R(r, .5f, 2.2f); m.Blob(new Vector3(0f, s * .3f, 0f), new Vector3(s * R(r, .9f, 1.5f), s * R(r, .6f, 1f), s), new Color(.50f, .47f, .40f), new Color(.30f, .29f, .27f), .34f, i + 3); }
+                else if (i % 3 == 0) Staghorn(m, r, c, tip);
+                else if (i % 3 == 1) Fan(m, r, c, tip);
+                else m.Blob(new Vector3(0f, .16f, 0f), new Vector3(.42f, .32f, .4f), tip * .92f, c * .7f, .11f, i, 9, 16);
+            }
+            Commit("YardRocks", rocks, true);
+            Commit("YardGarden", garden, false);
+            Vector2 chest = y.Local(y.Chest);
+            CreateItem(ItemKind.Chest, 41, new Vector3(chest.x, Top(chest.x, chest.y) - .04f, chest.y), y.Yaw + 70f).Key = y.Id;
+            for (int i = 0; i < 3; i++)
+            {
+                float a = i * 2.1f + y.Yaw, x = y.At.x + Mathf.Cos(a) * 21f, z = y.At.y + Mathf.Sin(a) * 21f;
+                CreateItem(i == 0 ? ItemKind.Amphora : ItemKind.Pearl, 50 + System.Array.IndexOf(SeaWrecks.Yards, y) * 5 + i, new Vector3(x, Top(x, z), z), a * 60f);
+            }
+        }
+
+        private void BuildRelics()
+        {
+            for (int i = 0; i < SeaWrecks.Relics.Length; i++)
+            {
+                SeaWrecks.Relic f = SeaWrecks.Relics[i];
+                if (f.Ashore) continue;
+                Vector2 p = f.Place;
+                float y = Contains(p.x, p.y) ? Top(p.x, p.y) : EdgeY;
+                var root = new GameObject("DiveItem_Relic_" + f.Id).transform;
+                root.SetParent(transform, false);
+                root.position = new Vector3(p.x, y - .03f, p.y);
+                GameObject body = Sunken("Relic_" + f.Id, root, root.position, Quaternion.Euler(0f, i * 73f, 0f), false);
+                if (body != null) body.transform.localScale *= f.Size;
+                Items.Add(new Item { Id = 100 + i, Key = f.Id, Kind = ItemKind.Relic, Tr = root });
+            }
+        }
+
         /// <summary>Highest solid thing under a point, so nothing is buried in a boulder.</summary>
         private static float Top(float x, float z)
         {
@@ -409,7 +487,8 @@ namespace OurWorld.Diving
             if (d.diving.itemsDay != _day) { d.diving.itemsDay = _day; d.diving.takenToday.Clear(); }
             foreach (Item it in Items)
             {
-                it.Taken = it.Kind == ItemKind.Chest ? d.diving.chestOpened : d.diving.takenToday.Contains(it.Id);
+                it.Taken = it.Kind == ItemKind.Relic ? d.diving.relics.Contains(it.Key) : it.Kind != ItemKind.Chest ? d.diving.takenToday.Contains(it.Id)
+                    : it.Key == null ? d.diving.chestOpened : d.diving.chests.Contains(it.Key);
                 if (it.Kind == ItemKind.Chest) it.Lid.localRotation = Quaternion.Euler(it.Taken ? -105f : 0f, 0f, 0f); else it.Tr.gameObject.SetActive(!it.Taken);
             }
         }
@@ -423,7 +502,9 @@ namespace OurWorld.Diving
             if (cam == null) return;
             Vector3 p = cam.transform.position;
             // Nothing below the opaque surface can be seen from the air, and fog closes in at about 60 m.
-            bool wet = p.y < SurfaceY + .3f && p.x > X0 - 120f && p.x < X1 + 120f && Mathf.Abs(p.z) < 210f;
+            bool under = DiveSystem.Active;
+            if (under != _under) { _under = under; IslandDesertedOceanBuilder.Instance?.ShowBed(under ? _mat : null); }
+            bool wet = p.y < SurfaceY + .3f && IslandDesertedOceanBuilder.SignedDistanceToCoast(p.x, p.z) > -8f;
             foreach ((Renderer r, Vector3 c) in _chunks)
             {
                 bool on = wet && (c - p).sqrMagnitude < 74f * 74f;

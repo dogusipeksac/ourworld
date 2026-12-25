@@ -125,6 +125,14 @@ namespace OurWorld.Diving
         }
 
         public void Bubbles(Vector3 at, int n, float spread) => Emit(_bubbles, at, n, spread, .4f);
+        /// <summary>A thread of bubbles from the sea bed that ends at the surface: something lies there.</summary>
+        public void Trail(Vector3 at, float surfaceY)
+        {
+            if (!_bubbles.isPlaying) _bubbles.Play();
+            for (int i = 0; i < 3; i++)
+                _bubbles.Emit(new ParticleSystem.EmitParams { position = at + Random.insideUnitSphere * .12f, startLifetime = Mathf.Clamp((surfaceY - at.y) / 1.5f, .6f, 9f), startSize = Random.Range(.05f, .12f) }, 1);
+        }
+
         public void Silt(Vector3 at) => Emit(_silt, at, 22, .35f, .35f);
         public void Ink(Vector3 at)
         {

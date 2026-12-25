@@ -266,6 +266,9 @@ namespace OurWorld.World
                 }
             }
 
+            // The list covers the squares; everywhere else something can happen on any pavement.
+            if (!found) found = NpcPathPlanner.OpenSpot(transform, playerPos, 26f, 60f, out bestSpot);
+
             if (!found)
             {
                 _cooldown = 22f;
@@ -451,9 +454,9 @@ namespace OurWorld.World
             CompleteEvent();
         }
 
-        private static Vector3 PickDeliverySpot(Vector3 from)
+        private Vector3 PickDeliverySpot(Vector3 from)
         {
-            Vector3 best = SafeSidewalkSpots[0];
+            Vector3 best = from;
             float bestScore = float.MaxValue;
             for (int i = 0; i < SafeSidewalkSpots.Length; i++)
             {
@@ -464,6 +467,8 @@ namespace OurWorld.World
                     if (score < bestScore) { bestScore = score; best = SafeSidewalkSpots[i]; }
                 }
             }
+            // Out in the districts there was none in reach, and the first of the list, hundreds of metres away in the centre, was taken.
+            if (bestScore == float.MaxValue && NpcPathPlanner.OpenSpot(transform, from, 36f, 70f, out Vector3 near)) best = near;
             return best;
         }
 

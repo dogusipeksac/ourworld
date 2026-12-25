@@ -11,6 +11,8 @@ namespace OurWorld.Core
         public bool wreckFound, chestOpened;
         public int itemsDay = -1;
         public List<int> takenToday = new List<int>();
+        /// <summary>Wreck yards found, chests opened there and one-time finds (SeaWrecks).</summary>
+        public List<string> wrecks = new List<string>(), chests = new List<string>(), relics = new List<string>();
     }
 
     public partial class SaveData

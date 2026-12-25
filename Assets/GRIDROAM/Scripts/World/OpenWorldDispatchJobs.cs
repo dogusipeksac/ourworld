@@ -62,6 +62,21 @@ namespace OurWorld.World
             (new Vector3(-962f, 0.05f,  180f),   0f)
         };
 
+        /// <summary>Branches away from the centre, so that work is never on the other side of the map.</summary>
+        private static readonly (Kind kind, Vector3 pos)[] Branches =
+        {
+            (Kind.Courier, new Vector3(166f, 0.05f, 196f)), (Kind.Courier, new Vector3(-170f, 0.05f, -196f)),
+            (Kind.Moving, new Vector3(-172f, 0.05f, 206f)), (Kind.Moving, new Vector3(20f, 0.05f, -194f)),
+            (Kind.Roadside, new Vector3(-508f, 0.05f, 186f)), (Kind.Roadside, new Vector3(-816f, 0.05f, -180f)), (Kind.Roadside, new Vector3(-60f, 0.05f, -276f))
+        };
+
+        /// <summary>Every kiosk that stands somewhere, for the phone map.</summary>
+        public static IEnumerable<(Kind kind, Vector3 pos)> Kiosks()
+        {
+            if (Instance == null) yield break;
+            foreach (Depot d in Instance._depots) yield return (d.Kind, d.Position);
+        }
+
         private const int CourierParcelsCount = 3;
         private const int MovingItemsCount = 3;
         private const float RepairRange = 3.6f;
@@ -177,7 +192,14 @@ namespace OurWorld.World
         public static Vector3 DepotPosition(Kind kind)
         {
             if (Instance != null)
-                foreach (Depot d in Instance._depots) if (d.Kind == kind) return d.Position;
+            {
+                // Several branches: the one the player stands at or is closest to.
+                Vector3 me = PlayerModeController.Instance != null ? PlayerModeController.Instance.ActiveWorldPosition : Vector3.zero;
+                Depot best = null;
+                foreach (Depot d in Instance._depots)
+                    if (d.Kind == kind && (best == null || (d.Position - me).sqrMagnitude < (best.Position - me).sqrMagnitude)) best = d;
+                if (best != null) return best.Position;
+            }
             switch (kind)
             {
                 case Kind.Courier: return CourierDepotDesired;
@@ -205,6 +227,9 @@ namespace OurWorld.World
             BuildDepot(Kind.Courier, CourierDepotDesired, "KARGO · KURYE", new Color(1.0f, 0.62f, 0.15f));
             BuildDepot(Kind.Roadside, RoadsideDepotDesired, "YOL YARDIM", new Color(0.95f, 0.85f, 0.20f));
             BuildDepot(Kind.Moving, MovingDepotDesired, "NAKLİYAT", new Color(0.40f, 0.80f, 0.45f));
+            foreach ((Kind kind, Vector3 pos) in Branches)
+                BuildDepot(kind, pos, kind == Kind.Courier ? "KARGO · KURYE" : kind == Kind.Roadside ? "YOL YARDIM" : "NAKLİYAT",
+                    kind == Kind.Courier ? new Color(1.0f, 0.62f, 0.15f) : kind == Kind.Roadside ? new Color(0.95f, 0.85f, 0.20f) : new Color(0.40f, 0.80f, 0.45f));
             BuildMarker();
             BuildHud();
             _built = true;

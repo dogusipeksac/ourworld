@@ -91,6 +91,7 @@ namespace OurWorld.Core
         public List<string> discoveredLandmarkIds = new List<string>();
         public List<string> collectedMemoryIds = new List<string>();
         public int streetEventsHelpedCount;
+        public List<string> helpedDistrictIds = new List<string>();
 
         // E1: Economy
         public int money = 250;

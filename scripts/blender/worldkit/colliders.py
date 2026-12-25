@@ -9,7 +9,7 @@ import bpy, numpy as np
 import wk
 for f in sorted(glob.glob(W + '/*.py')):
     n = os.path.basename(f)[:-3]
-    if n not in ('wk', 'export', 'preview', 'world_docs', 'colliders', 'mesh_boxes'): importlib.import_module(n)
+    if n not in ('wk', 'export', 'preview', 'world_docs', 'colliders', 'mesh_boxes', 'sea_wrecks'): importlib.import_module(n)
 sys.modules['loft'].DRAW = False
 LOW, HIGH, MAX, FOOT, RISE, CLIMB, HANG = .28, 2.0, 20, .025, .3, 1.4, .85
 

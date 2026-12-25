@@ -86,6 +86,38 @@
 3798,
 2154
 ],
+"Beach_Bar": [
+1230,
+222
+],
+"Beach_Buoys": [
+316
+],
+"Beach_Cabin": [
+432,
+408
+],
+"Beach_Castle": [
+466
+],
+"Beach_Lounger": [
+252,
+180
+],
+"Beach_Pedalo": [
+778,
+210
+],
+"Beach_Ring": [
+256
+],
+"Beach_Towel": [
+190
+],
+"Beach_Tower": [
+488,
+438
+],
 "Biz_Pavilion": [
 795,
 340
@@ -1339,6 +1371,31 @@
 "Service_Washer": [
 332,
 204
+],
+"Ship_Aground": [
+1389,
+389
+],
+"Ship_Cargo": [
+6281,
+842,
+782
+],
+"Ship_Gulet": [
+2297,
+521
+],
+"Ship_Rowboat": [
+967,
+255
+],
+"Ship_Trawler": [
+2139,
+359
+],
+"Ship_Yacht": [
+1323,
+311
 ],
 "Site_Bricks": [
 255,

@@ -119,7 +119,11 @@ namespace OurWorld.World
                 case "gig_busk": return CareerSystem.Busking;
                 case "own_car_bay": return CareerSystem.Garage;
                 case "agro_office": return CareerSystem.Farm;
-                default: return null;
+                default:
+                {
+                    int branch = id.IndexOf('#');                                  // "job_courier#2": a branch of the same trade
+                    return branch > 0 ? CareerIdForSpot(id.Substring(0, branch)) : null;
+                }
             }
         }
 
@@ -205,10 +209,29 @@ namespace OurWorld.World
                 foreach (OurWorld.Fishing.FishingSpot fs in OurWorld.Fishing.FishingSpots.Instance.Spots)
                     Add("fish_" + fs.Loc.id, "Balık: " + fs.Loc.nameTr, "Fishing: " + fs.Loc.nameEn, $"Balıkçılık seviyesi {fs.Loc.level} · tuttuğunu sat", $"Fishing level {fs.Loc.level} · sell your catch", ActivityCategory.Challenge, fs.Stand);
             Add("dive_reef", "Dalış: Mercan Resifi ve Batık", "Diving: Coral Reef and Wreck", "Zıpkın, inci, batık sandığı", "Spearfishing, pearls, wreck chest", ActivityCategory.Challenge, OurWorld.Diving.DiveReef.PierEntry);
+            foreach (OurWorld.Diving.SeaWrecks.Yard y in OurWorld.Diving.SeaWrecks.Yards)
+                Add("dive_" + y.Id, "Dalış: " + y.NameTr, "Diving: " + y.NameEn, $"{y.Depth:0} m · sandık, antika eşya · iskelede tekne var", $"{y.Depth:0} m · chest, sunken finds · boat at the pier", ActivityCategory.Challenge, OurWorld.Diving.SeaWrecks.PierAt(y.Angle) + Vector3.up * .5f);
+            foreach (BeachLife.Beach b in BeachLife.Beaches)
+                Add("beach_" + b.Id, "Plaj: " + b.NameTr, "Beach: " + b.NameEn, "Yüz, şezlongda dinlen, büfeden içecek al", "Swim, rest on a lounger, grab a drink", ActivityCategory.Sport, b.Centre);
             Add("sport_table_tennis", "Masa Tenisi (Ping-Pong)", "Table Tennis (Ping-Pong)", "Galibiyet 95+ ₺ · Smash +10 ₺", "Win 95+ ₺ · Smash +10 ₺", ActivityCategory.Sport, TableTennisMiniGame.TableCenter);
-            Add("job_courier", "📦 Moto Kurye (Sultan Kargo)", "📦 Moto Courier (Sultan Kargo)", "3 paket · 35–110 ₺/paket + zaman bonusu", "3 parcels · 35–110 ₺ each + on-time bonus", ActivityCategory.Job, OpenWorldDispatchJobs.DepotPosition(OpenWorldDispatchJobs.Kind.Courier));
-            Add("job_roadside", "🔧 Yol Yardım", "🔧 Roadside Assistance", "Arıza başı 100–200 ₺ + hız bonusu", "100–200 ₺ per fix + speed bonus", ActivityCategory.Job, OpenWorldDispatchJobs.DepotPosition(OpenWorldDispatchJobs.Kind.Roadside));
-            Add("job_moving", "🚚 Nakliyat", "🚚 Moving Job", "3 koli · 150–320 ₺ (araçla)", "3 boxes · 150–320 ₺ (by car)", ActivityCategory.Job, OpenWorldDispatchJobs.DepotPosition(OpenWorldDispatchJobs.Kind.Moving));
+            var kiosks = new Dictionary<OpenWorldDispatchJobs.Kind, int>();
+            foreach ((OpenWorldDispatchJobs.Kind kind, Vector3 at) in OpenWorldDispatchJobs.Kiosks())
+            {
+                kiosks.TryGetValue(kind, out int n);
+                kiosks[kind] = n + 1;
+                string id = (kind == OpenWorldDispatchJobs.Kind.Courier ? "job_courier" : kind == OpenWorldDispatchJobs.Kind.Roadside ? "job_roadside" : "job_moving") + (n == 0 ? "" : "#" + n);
+                if (kind == OpenWorldDispatchJobs.Kind.Courier) Add(id, "📦 Moto Kurye (Sultan Kargo)", "📦 Moto Courier (Sultan Kargo)", "3 paket · 35–110 ₺/paket + zaman bonusu", "3 parcels · 35–110 ₺ each + on-time bonus", ActivityCategory.Job, at);
+                else if (kind == OpenWorldDispatchJobs.Kind.Roadside) Add(id, "🔧 Yol Yardım", "🔧 Roadside Assistance", "Arıza başı 100–200 ₺ + hız bonusu", "100–200 ₺ per fix + speed bonus", ActivityCategory.Job, at);
+                else Add(id, "🚚 Nakliyat", "🚚 Moving Job", "3 koli · 150–320 ₺ (araçla)", "3 boxes · 150–320 ₺ (by car)", ActivityCategory.Job, at);
+            }
+            foreach (DistrictErrands.Errand e in DistrictErrands.All)
+            {
+                int pay = DistrictErrands.PayFor(e);
+                bool done = DistrictErrands.HelpedBefore(e.Id);
+                Add("errand_" + e.Id, $"🤝 {e.AreaTr}: {e.Name}", $"🤝 {e.AreaEn}: {e.Name}",
+                    done ? $"Mahalle isteği · {pay} ₺ · ✓" : $"Mahalle isteği · {pay} ₺ + ilk yardım {DistrictErrands.FirstTimeBonusTl} ₺",
+                    done ? $"Neighbour's request · {pay} ₺ · ✓" : $"Neighbour's request · {pay} ₺ + first time {DistrictErrands.FirstTimeBonusTl} ₺", ActivityCategory.StreetGig, e.Place);
+            }
             Add("own_car_bay", "Oto Servis & Modifiye", "Auto Service & Tuning", "Kendi aracın, dyno ve müşteri tamiri", "Your own car, dyno and customer repairs", ActivityCategory.Farm, OurWorld.Automotive.OwnCarBay.Position + new Vector3(-3.1f, 0f, -3.4f));
             Add("agro_office", "Aydos Çiftliği", "Aydos Farm", "Ekin, hayvan, süt, sözleşme geliri", "Crops, animals, milk, contracts", ActivityCategory.Farm, OurWorld.Agro.AgroYard.Office);
             Add("auto_business_wash", "Oto yıkama işletmesi", "Car wash business", "Müşteri başı kâr, günlük gelir", "Profit per customer, daily income", ActivityCategory.Investment, OurWorld.Automotive.BusinessSite.Wash + new Vector3(-6f, 0f, 9f));

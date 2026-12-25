@@ -171,6 +171,10 @@ namespace OurWorld.Core
             {
                 Data.discoveredLandmarkIds = new List<string>();
             }
+            if (Data.helpedDistrictIds == null)
+            {
+                Data.helpedDistrictIds = new List<string>();
+            }
             if (Data.collectedMemoryIds == null)
             {
                 Data.collectedMemoryIds = new List<string>();

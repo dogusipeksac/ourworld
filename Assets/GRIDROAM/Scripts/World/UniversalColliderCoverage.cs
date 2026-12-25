@@ -390,6 +390,10 @@ namespace OurWorld.World
                 go.GetComponentInParent<ServiceTools>() != null ||
                 go.GetComponentInParent<Camera>() != null ||
                 go.GetComponentInParent<OurWorld.Agro.AgroMachineView>() != null ||
+                // Swimming fish: a solid body round every fish stopped the speargun from ever aiming at one.
+                go.TryGetComponent(out OurWorld.Fishing.FishVisual _) ||
+                go.GetComponentInParent<OurWorld.Diving.DiveLife>() != null ||
+                go.GetComponentInParent<SeaTraffic>() != null ||
                 go.TryGetComponent(out LakeFishSchool _);
 
         /// <summary>Areas whose builder already placed walls and leaves passages open: only exact shapes are added there, never a guessed box.</summary>
