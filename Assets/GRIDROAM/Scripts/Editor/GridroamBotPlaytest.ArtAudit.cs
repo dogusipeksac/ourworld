@@ -224,7 +224,7 @@ namespace OurWorld.EditorTools
             }
             // no ramp may stand on the bus route
             Vector3[] loop = IslandBusSystem.RouteLoop;
-            foreach (BoxCollider box in UnityEngine.Object.FindObjectsByType<BoxCollider>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(b => b.name == "RampDeck" && b.transform.parent.name.StartsWith("StuntRamp_")))
+            foreach (Collider box in UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(b => b.name == "RampDeck" && b.transform.parent.name.StartsWith("StuntRamp_")))
             {
                 Vector3 r = box.transform.parent.position; r.y = 0f; float near = float.MaxValue;
                 for (int i = 0; i < loop.Length; i++)

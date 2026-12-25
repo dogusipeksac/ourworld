@@ -190,17 +190,17 @@ def guard(k):
 
 @model('Prop_StuntRamp', cat='street')
 def ramp(k):
-    """4.4 x 7.6 m launch deck rising toward +y, 16.5 degrees; top face matches the collider."""
-    a = math.radians(16.5); c, s = math.cos(a), math.sin(a); top = lambda y: .72 + y * s / c + .16 / c; y0, y1 = -3.8 * c - .05, 3.8 * c - .05; z0, z1 = max(.02, top(y0)), top(y1)
-    d = Mat(PMETAL, '#4A5157'); n = 8 if k.hi else 4
-    for i in range(n): p, q = y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n; m = d if i % 2 else d.dark(.85); k.face([(-1.98, p, top(p)), (1.98, p, top(p)), (1.98, q, top(q)), (-1.98, q, top(q))], m)
-    k.face([(-2.2, y0, .01), (2.2, y0, .01), (2.2, y0, z0), (-2.2, y0, z0)], P.yellow); k.face([(2.2, y1, 0), (-2.2, y1, 0), (-2.2, y1, z1), (2.2, y1, z1)], d.dark(.6))
+    """4.4 x 10.2 m launch deck rising toward +y on an arc that leaves the road flat and ends at 19.5 degrees; the game builds its collider from the same numbers (GtaSandboxActivities.RampTop)."""
+    y0, y1 = -6.6, 3.6; R = (y1 - y0) / math.sin(math.radians(19.5)); top = lambda y: .01 + R - math.sqrt(R * R - (y - y0) ** 2); z1 = top(y1)
+    d = Mat(PMETAL, '#4A5157'); n = 12 if k.hi else 6; ys = [y0 + (y1 - y0) * i / n for i in range(n + 1)]
+    k.face([(2.2, y1, 0), (-2.2, y1, 0), (-2.2, y1, z1), (2.2, y1, z1)], d.dark(.6))
+    for i in range(n):
+        p, q = ys[i], ys[i + 1]; k.face([(-1.98, p, top(p)), (1.98, p, top(p)), (1.98, q, top(q)), (-1.98, q, top(q))], d if i % 2 else d.dark(.85))
+        for x in (-1, 1): w = [(x * 2.2, p, 0), (x * 2.2, q, 0), (x * 2.2, q, top(q)), (x * 2.2, p, top(p))]; k.face(w if x > 0 else w[::-1], d.dark(.75)); k.beam((x * 2.09, p, top(p) + .02), (x * 2.09, q, top(q) + .02), .22, .1, P.dark if i % 2 else P.yellow, caps=i in (0, n - 1))
     for x in (-1, 1):
-        q = [(x * 2.2, y0, 0), (x * 2.2, y1, 0), (x * 2.2, y1, z1), (x * 2.2, y0, z0)]; k.face(q if x > 0 else q[::-1], d.dark(.75)); m = 10 if k.hi else 5
-        for i in range(m): p, q = y0 + (y1 - y0) * i / m, y0 + (y1 - y0) * (i + 1) / m; k.beam((x * 2.09, p, top(p) + .06), (x * 2.09, q, top(q) + .06), .22, .14, P.dark if i % 2 else P.yellow, caps=i in (0, m - 1))
         for y in (-1.4, .4, 2.1): k.beam((x * 2.24, y, 0), (x * 2.24, y, top(y) - .05), .1, .06, P.galv)
-    k.span(-1.98, 1.98, y1 - .3, y1 + .03, z1 - .06, z1 + .03, Mat(EMIT, '#F2A33A'))
-    for i in range(3): y = -2.0 + i * 1.6; [k.face([(sx * .02, y + .42, top(y + .42) + .012), (sx * .02, y + .16, top(y + .16) + .012), (sx * .7, y - .3, top(y - .3) + .012), (sx * .7, y - .04, top(y - .04) + .012)][::1 if sx < 0 else -1][::-1], P.yellow) for sx in (-1, 1)]
+    k.span(-1.98, 1.98, y1 - .3, y1 + .03, z1 - .06, z1 + .015, Mat(EMIT, '#F2A33A'))
+    for i in range(4): y = -4.4 + i * 1.9; [k.face([(sx * .02, y + .42, top(y + .42) + .02), (sx * .02, y + .16, top(y + .16) + .02), (sx * .7, y - .3, top(y - .3) + .02), (sx * .7, y - .04, top(y - .04) + .02)][::1 if sx < 0 else -1][::-1], P.yellow) for sx in (-1, 1)]
 
 
 @model('Prop_SpeedCam', cat='street')

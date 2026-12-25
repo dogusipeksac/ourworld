@@ -752,9 +752,9 @@ namespace OurWorld.World
             }
         }
 
-        public void OnHitByVehicle(Vector3 carPos, Vector3 carVelocity, float carSpeedKmh)
+        public bool OnHitByVehicle(Vector3 carPos, Vector3 carVelocity, float carSpeedKmh)
         {
-            if (_vehicleHitCooldown > 0f) return;
+            if (_vehicleHitCooldown > 0f || (TryGetComponent(out OurWorld.Vehicle.StruckPerson struck) && struck.Busy)) return false;
             _vehicleHitCooldown = 0.70f;
             _hitCooldown = 1.0f;
 
@@ -780,15 +780,12 @@ namespace OurWorld.World
             }
             impactDir = impactDir.sqrMagnitude > 0.001f ? impactDir.normalized : Vector3.forward;
 
-            float horizSpeed = Mathf.Clamp(carSpeedKmh * 0.34f, 5.5f, 18.5f);
-            float upSpeed = Mathf.Clamp(carSpeedKmh * 0.14f, 2.4f, 7.6f);
-
-            _airVelocity = impactDir * horizSpeed + Vector3.up * upSpeed;
-            _isAirborne = true;
+            float downDuration = OurWorld.Vehicle.StruckPerson.Throw(transform, humanoid, carPos, carVelocity, carSpeedKmh);
+            if (downDuration <= 0f) return false;
+            _isAirborne = false;
             _stumbleVelocity = Vector3.zero;
             _idleTimer = 0f;
 
-            float downDuration = Mathf.Clamp(3.4f + carSpeedKmh * 0.045f, 3.6f, 6.0f);
             if (carSpeedKmh >= 8f)
             {
                 NeighborhoodConsequenceSystem.EnsureInstance().ReportOffense(
@@ -803,9 +800,6 @@ namespace OurWorld.World
             _fleeTimer = 7.5f;
             _fleeDirection = impactDir;
             _brainState = CitizenBrainState.KnockedDown;
-
-            transform.rotation = Quaternion.LookRotation(-impactDir, Vector3.up);
-            if (humanoid != null) humanoid.PlayKnockdown(downDuration);
 
             bool isEn = IsEnglish;
             string bubbleText = isEn ? "Watch the road!!" : "Önüne baksana!!";
@@ -830,6 +824,7 @@ namespace OurWorld.World
             {
                 PlayerModeController.Instance.RaiseStatusMessage(msg);
             }
+            return true;
         }
 
         public void Configure(Vector3 a, Vector3 b, ProceduralHumanoid hum, float speed = 1.3f, bool startHeadingToB = true)

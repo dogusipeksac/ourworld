@@ -240,6 +240,7 @@ namespace OurWorld.World
             _processed.Add(id);
 
             if (go.layer == 5) return; // UI
+            if (go.GetComponentInParent<CityHomes>() != null) return; // its rooms bring all their walls
             if (go.TryGetComponent(out Collider own) && !own.isTrigger)
             {
                 // A round slab made from the built-in cylinder comes with a capsule that swells into an invisible dome as wide as the slab.

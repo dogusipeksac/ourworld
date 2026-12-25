@@ -2086,11 +2086,11 @@ namespace OurWorld.World
             NpcSpeechBubbleManager.Say(c.Root.transform, c.DisplayName, line, 2.2f, NpcBubbleMood.Alert, c.BubbleHeight);
         }
 
-        public void OnDiverseNpcHitByVehicle(int idx, Vector3 carPos, Vector3 carVel, float speedKmh)
+        public bool OnDiverseNpcHitByVehicle(int idx, Vector3 carPos, Vector3 carVel, float speedKmh)
         {
-            if (idx < 0 || idx >= _citizens.Count) return;
+            if (idx < 0 || idx >= _citizens.Count) return false;
             DiverseCitizen c = _citizens[idx];
-            if (c == null || c.Root == null || c.VehicleHitCooldown > 0f) return;
+            if (c == null || c.Root == null || c.VehicleHitCooldown > 0f) return false;
             c.VehicleHitCooldown = 0.9f;
 
             bool en = LocalizationService.IsEnglish;
@@ -2101,6 +2101,13 @@ namespace OurWorld.World
             // Children safely leap aside instead of violent ragdoll + heavy reckless-driving fine!
             if (c.IsChild)
             {
+                // Out of the way of the car, not along in front of it
+                Vector3 heading = new Vector3(carVel.x, 0f, carVel.z);
+                if (heading.sqrMagnitude > 0.04f)
+                {
+                    Vector3 aside = Vector3.Cross(Vector3.up, heading.normalized);
+                    pushDir = (aside * (Vector3.Dot(away, aside) < 0f ? -1f : 1f) + heading.normalized * 0.15f).normalized;
+                }
                 c.SidestepDir = pushDir;
                 c.SidestepDuration = 0.85f;
                 c.SidestepTimer = 0.85f;
@@ -2121,7 +2128,7 @@ namespace OurWorld.World
                         immediateFineTl: suppressMissionHeat ? 25 : 120,
                         heatDelta: suppressMissionHeat ? 0f : 2.5f);
                 }
-                return;
+                return false;
             }
 
             Vector3 impactDir = carVel;
@@ -2129,15 +2136,13 @@ namespace OurWorld.World
             if (impactDir.sqrMagnitude < 0.04f) impactDir = pushDir;
             else impactDir = (impactDir.normalized * 0.72f + pushDir * 0.28f).normalized;
 
-            float horiz = Mathf.Clamp(speedKmh * 0.34f, 4.8f, 16.5f);
-            float up = Mathf.Clamp(speedKmh * 0.12f, 2.0f, 6.5f);
-            c.AirVel = impactDir * horiz + Vector3.up * up;
-            c.IsAirborne = true;
-            c.KnockdownTimer = Mathf.Clamp(3.0f + speedKmh * 0.04f, 3.2f, 5.2f);
+            float downDur = OurWorld.Vehicle.StruckPerson.Throw(c.Root.transform, c.Humanoid, carPos, carVel, speedKmh);
+            if (downDur <= 0f) return false;
+            c.IsAirborne = false;
+            c.StumbleVel = Vector3.zero;
+            c.KnockdownTimer = downDur;
             c.FleeTimer = 6.0f;
             c.FleeDir = impactDir;
-            c.Root.transform.rotation = Quaternion.LookRotation(-impactDir, Vector3.up);
-            c.Humanoid?.PlayKnockdown(c.KnockdownTimer);
 
             NpcSpeechBubbleManager.Say(c.Root.transform, c.DisplayName,
                 en ? "Watch the road!!" : "Önüne baksana!!", 3.0f, NpcBubbleMood.Alert, c.BubbleHeight);
@@ -2152,6 +2157,7 @@ namespace OurWorld.World
                     immediateFineTl: suppressMissionHeat ? 20 : 80,
                     heatDelta: suppressMissionHeat ? 0f : 1.8f);
             }
+            return true;
         }
 
         private static bool IsNonPoliceMissionStepActive()

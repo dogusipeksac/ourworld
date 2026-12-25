@@ -906,17 +906,11 @@ namespace OurWorld.World
             }
         }
 
-        public void NotifyHitByVehicle(Vector3 carPos, Vector3 carVelocity, float speedKmh)
-        {
-            if (IsDiverseCitizen)
-            {
-                IslandCitizensPopulator.Instance?.OnDiverseNpcHitByVehicle(NpcIndex, carPos, carVelocity, speedKmh);
-            }
-            else
-            {
-                LivingNeighborhoodPopulator.Instance?.OnLivingNpcHitByVehicle(NpcIndex, carPos, carVelocity, speedKmh);
-            }
-        }
+        /// <summary>False when they are still down from the last hit, or jumped aside.</summary>
+        public bool NotifyHitByVehicle(Vector3 carPos, Vector3 carVelocity, float speedKmh)
+            => IsDiverseCitizen
+                ? IslandCitizensPopulator.Instance != null && IslandCitizensPopulator.Instance.OnDiverseNpcHitByVehicle(NpcIndex, carPos, carVelocity, speedKmh)
+                : LivingNeighborhoodPopulator.Instance != null && LivingNeighborhoodPopulator.Instance.OnLivingNpcHitByVehicle(NpcIndex, carPos, carVelocity, speedKmh);
 
         public void NotifyHitByThrownProp(Vector3 impactPos, Vector3 impactVelocity, string propLabel)
         {

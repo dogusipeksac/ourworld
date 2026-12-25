@@ -63,13 +63,10 @@ namespace OurWorld.World
         {
             new Road(-350f,    0f, -785f,    0f, 14.0f, 2), // highway and bridge
             new Road(-530f, -236f, -530f,  190f, 12.0f, 2), // Anadolu Sahil Yolu, up to the bull square
-            new Road(-530f,  248f, -530f,  306f, 12.0f, 2),
-            new Road(-785f, -272f, -785f,  258f, 14.0f, 2), // Avrupa Sahil Yolu
-            new Road(-785f,  195f, -821f,  195f, 12.0f, 1), // Galata square
-            new Road(-785f, -195f, -942f, -195f, 12.0f, 1)  // Sultanahmet square and the bazaar
+            new Road(-530f,  248f, -530f,  306f, 12.0f, 2)
         };
 
-        /// <summary>Streets of the west shore, built with pavements and houses like the ones of the layout file. Every end lies on another road.</summary>
+        /// <summary>Streets of the west shore, built with pavements and houses like the ones of the layout file. Every end lies on another road or at a square.</summary>
         public static readonly Road[] WestStreets =
         {
             new Road(-484f,    0f, -484f,  306f, 11.5f, 1, "Söğütlüçeşme Cd.", 0),
@@ -91,7 +88,10 @@ namespace OurWorld.World
             new Road(-815f, -118f, -815f,  -46f, 11.0f, 1, "Divanyolu Cd.", 0),
             new Road(-915f, -118f, -915f,  -46f, 10.0f, 1, "Beyazıt Meydanı Cd.", 2),
             new Road(-978f, -272f, -978f,  -46f, 10.5f, 1, "Nuruosmaniye Cd.", 2),
-            new Road(-895f, -272f, -895f, -236f,  7.5f, 0, "Küçük Ayasofya Sk.", 3),
+            new Road(-903.5f, -272f, -903.5f, -118f, 8.5f, 0, "Küçük Ayasofya Cd.", 2), // between the mosque square and the bazaar
+            new Road(-785f, -272f, -785f,  258f, 14.0f, 2, "Avrupa Sahil Yolu", 2),
+            new Road(-785f,  195f, -821f,  195f, 10.0f, 1, "Gözcü Meydanı Cd.", 2),
+            new Road(-785f, -195f, -814f, -195f, 10.0f, 1, "Eski Meydan Cd.", 2),      // ends at the square: the mosque stands behind it
             new Road(-965f,   46f, -785f,   46f, 10.0f, 1, "Çırağan Cd.", 2),
             new Road(-965f,  140f, -785f,  140f,  8.5f, 0, "Sinanpaşa Sk.", 2),
             new Road(-965f,  258f, -785f,  258f,  9.0f, 0, "Galip Dede Cd.", 2),
@@ -170,6 +170,34 @@ namespace OurWorld.World
                 if (t > -s.Pad - margin && t < s.L + s.Pad + margin && Mathf.Abs(p.x * -s.D.y + p.y * s.D.x) < s.Half + margin) return true;
             }
             return false;
+        }
+
+        /// <summary>Two roads that end in the same place at a right angle: half the width of the other one, and which side of this road is the outer one
+        /// (1 is the side of (-D.y, D.x)). 0 where a road goes on past the corner.</summary>
+        public float Corner(int self, bool atEnd, out int outer)
+        {
+            outer = 0;
+            Slab s = _slabs[self];
+            Vector2 end = atEnd ? s.A + s.D * s.L : s.A;
+            float half = 0f;
+            for (int i = 0; i < _slabs.Count; i++)
+            {
+                if (i == self) continue;
+                Slab o = _slabs[i];
+                bool a = (o.A - end).sqrMagnitude < 1.2f, b = (o.A + o.D * o.L - end).sqrMagnitude < 1.2f;
+                if (!a && !b)
+                {
+                    Vector2 p = end - o.A;
+                    float t = Vector2.Dot(p, o.D);
+                    if (t > 0f && t < o.L && Mathf.Abs(p.x * -o.D.y + p.y * o.D.x) < o.Half) return 0f;
+                    continue;
+                }
+                Vector2 away = a ? o.D : -o.D;
+                if (half > 0f || Mathf.Abs(Vector2.Dot(away, s.D)) > .2f) return 0f;
+                half = o.Half;
+                outer = Vector2.Dot(away, new Vector2(-s.D.y, s.D.x)) > 0f ? -1 : 1;
+            }
+            return half;
         }
 
         /// <summary>How far the outer edge of a road must reach past its end to meet the next piece of a bent street (tangent of half the bend).</summary>

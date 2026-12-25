@@ -96,7 +96,7 @@ namespace OurWorld.Vehicle
         private Rigidbody _rb;
         private InteractableTrigger _selfTrigger;
         private VehicleDamageSystem _damageSystem;
-        private readonly Collider[] _pedOverlapBuffer = new Collider[8];
+        private readonly Collider[] _pedOverlapBuffer = new Collider[24];
         private float _rammedCoastTimer;
         private bool _isPlayerDriving;
         private bool _inputLocked;
@@ -998,6 +998,13 @@ namespace OurWorld.Vehicle
                 return;
             }
 
+            // Coming down on the belly after a jump: what counts is how fast it came down, not how fast it drives. A jump at 60 used to take 40% of the car.
+            if (contact.normal.y > 0.72f && transform.up.y > 0.7f)
+            {
+                relSpeed = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, contact.normal)) - 4f;
+                if (relSpeed < 3.2f) { _damageSystem?.PlayLanding(contact.point, _isPlayerDriving); return; }
+            }
+
             // If ramming another parked/moving vehicle, release its parked brake so it physically shoves & spins!
             if (collision.collider != null)
             {
@@ -1896,6 +1903,7 @@ namespace OurWorld.Vehicle
             float speedKmh = SpeedKmh;
             float forwardMs = ForwardSpeedMs;
 
+            if (_passed.Count > 0) RestorePassed();
             // Reliable high-speed pedestrian run-over & hood-launch physics sweep
             if (speedKmh >= 8f)
             {
@@ -2537,16 +2545,28 @@ namespace OurWorld.Vehicle
 
             Vector3 boxCenter = transform.TransformPoint(new Vector3(0f, 0.85f, 0.15f));
             Vector3 halfExtents = new Vector3(1.06f, 0.85f, 2.38f);
-            int count = Physics.OverlapBoxNonAlloc(boxCenter, halfExtents, _pedOverlapBuffer, transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+            // Whoever will be reached within the next steps is let through before the physics makes a wall of them
+            float reach = speedKmh / 3.6f * .08f + .4f;
+            Vector3 way = _rb.linearVelocity.normalized;
+            int count = Physics.OverlapBoxNonAlloc(boxCenter + way * (reach * .5f), halfExtents + new Vector3(.15f, .1f, reach * .5f), _pedOverlapBuffer, transform.rotation, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 Collider col = _pedOverlapBuffer[i];
-                if (col == null) continue;
+                if (col == null || !NpcSmartNavigation.IsPerson(col) || col.transform.IsChildOf(transform) || col.GetComponentInParent<PlayerFootController>() != null) continue;
+                PassThrough(col);
+            }
+
+            count = Physics.OverlapBoxNonAlloc(boxCenter, halfExtents, _pedOverlapBuffer, transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Collider col = _pedOverlapBuffer[i];
+                if (col == null || col.transform.IsChildOf(transform)) continue;
 
                 TownPedestrian ped = col.GetComponentInParent<TownPedestrian>();
                 if (ped != null)
                 {
-                    ped.OnHitByVehicle(transform.position, _rb.linearVelocity, speedKmh);
+                    if (!ped.OnHitByVehicle(transform.position, _rb.linearVelocity, speedKmh)) continue;
+                    LoseSpeedToPerson();
                     if (_damageSystem != null)
                     {
                         Vector3 hitPt = col.ClosestPoint(transform.position + transform.forward * 1.8f + Vector3.up * 0.75f);
@@ -2558,12 +2578,21 @@ namespace OurWorld.Vehicle
                 LivingNpcColliderBridge living = col.GetComponentInParent<LivingNpcColliderBridge>();
                 if (living != null)
                 {
-                    living.NotifyHitByVehicle(transform.position, _rb.linearVelocity, speedKmh);
+                    if (!living.NotifyHitByVehicle(transform.position, _rb.linearVelocity, speedKmh)) continue;
+                    LoseSpeedToPerson();
                     if (_damageSystem != null)
                     {
                         Vector3 hitPt = col.ClosestPoint(transform.position + transform.forward * 1.8f + Vector3.up * 0.75f);
                         _damageSystem.ApplyPedestrianHitFeedback(hitPt, -transform.forward, speedKmh, _isPlayerDriving);
                     }
+                    continue;
+                }
+
+                if (NpcSmartNavigation.IsPerson(col))
+                {
+                    if (col.GetComponentInParent<PlayerFootController>() != null || !StrikeAnybody(col, speedKmh)) continue;
+                    LoseSpeedToPerson();
+                    if (_damageSystem != null) _damageSystem.ApplyPedestrianHitFeedback(col.ClosestPoint(transform.position + transform.forward * 1.8f + Vector3.up * .75f), -transform.forward, speedKmh, _isPlayerDriving);
                     continue;
                 }
 

@@ -426,10 +426,10 @@ namespace OurWorld.World
             AddRoad(root, "Anadolu_SahilYolu", new Vector3(-530f, 0.016f, -25f), new Vector3(12f, 0.03f, 430f));
             AddRoad(root, "Anadolu_SahilYolu_Moda", new Vector3(-530f, 0.016f, 276f), new Vector3(12f, 0.03f, 67f));
             // European Side Coastal Boulevard (Galata <-> Beşiktaş <-> Bridge <-> Sultanahmet, X = -785)
-            AddRoad(root, "Avrupa_SahilYolu", new Vector3(-785f, 0.016f, -7.25f), new Vector3(14f, 0.03f, 540f));
-            // European Branch Avenues into Galata (+195), Sultanahmet & Kapalıçarşı (-195)
-            AddRoad(root, "Galata_Connector",      new Vector3(-820f, 0.016f,  195f), new Vector3(84f, 0.03f, 12f));
-            AddRoad(root, "Sultanahmet_Connector", new Vector3(-862f, 0.016f, -195f), new Vector3(168f, 0.03f, 12f));
+            // and its side streets to the squares: IslandRoads.WestStreets, with pavements and lamps. Here only the trees along the water.
+            for (float z = -252f; z <= 246f; z += 24f)
+                if (Mathf.Abs(z) > 24f && Mathf.Abs(z - 64f) > 9f && Mathf.Abs(z - 100f) > 14f)
+                    RealisticTreeUpgrader.Plant(RealisticTreeUpgrader.Kind.Plane, root, new Vector3(-770f, 0f, z), 0.85f + Mathf.Repeat(z * .37f, 1f) * .25f);
             // Bridge West exit into European Coastal Blvd
             AddRoad(root, "Bridge_WestExit", new Vector3(-775f, 0.018f, 0f), new Vector3(24f, 0.03f, 14f));
 
@@ -440,7 +440,6 @@ namespace OurWorld.World
             for (float z = -210f; z <= 210f; z += 14f)
             {
                 mark.Box(new Vector3(-530f, 0.04f, z), new Vector3(0.22f, 0.014f, 5.5f), WhitePaint);
-                mark.Box(new Vector3(-785f, 0.04f, z), new Vector3(0.24f, 0.014f, 5.5f), GoldGlow);
             }
             WorldKit.Place("Street_HighwayGantry", root, new Vector3(-420f, 0f, 0f));
             CommitMesh(root, "Istanbul_RoadMarkings", mark, _detailPlainMat);
@@ -925,7 +924,7 @@ namespace OurWorld.World
                 c + new Vector3(14f, 0.9f, 18f),
                 "istanbul_sultanahmet_tour",
                 "🕌 Eski Meydan · Kuzeyyaka Adası Turu Ödülü (+60 ₺ · +15 Saygınlık)",
-                "🕌 Eski Meydan Square · Historic Kuzeyyaka Island Tour Bonus (+60 ₺ · +15 Rep)");
+                "🕌 Eski Meydan · Historic Kuzeyyaka Island Tour Bonus (+60 ₺ · +15 Rep)");
         }
 
         // =====================================================================
@@ -958,8 +957,8 @@ namespace OurWorld.World
                 transform, "Moda_IceCreamStand",
                 c + new Vector3(-1.5f, 0.9f, -15f),
                 "istanbul_moda_sahil",
-                "🍦 Kumsal Burnui & İskele · Gün Batımı Dondurması (+25 ₺ · +30 Enerji)",
-                "🍦 Moda Waterfront & Pier · Sunset Gelato (+25 ₺ · +30 Energy)");
+                "🍦 Kumsal Burnu & İskele · Gün Batımı Dondurması (+25 ₺ · +30 Enerji)",
+                "🍦 Kumsal Waterfront & Pier · Sunset Gelato (+25 ₺ · +30 Energy)");
         }
 
         // =====================================================================
@@ -972,7 +971,8 @@ namespace OurWorld.World
             _zones.Add(new CulledZone { Root = root, Center = BesiktasSquareCenter, CullDistSq = 260f * 260f });
             Transform t = root.transform;
             Vector3 c = BesiktasSquareCenter;
-            WorldKit.Place("Plaza_38x46", t, c + new Vector3(0f, PlazaY, 0f));
+            // Pushed back from the coast road: it covered the lane towards the mosque
+            WorldKit.Place("Plaza_38x46", t, c + new Vector3(-3f, PlazaY, 0f), Quaternion.identity, new Vector3(32f / 38f, 1f, 1f));
             WorldKit.Place("Land_EagleMonument", t, c + new Vector3(-2f, 0.05f, 0f));
             AddSolid(t, "KartalMonument", c + new Vector3(-2f, 1.8f, 0f), new Vector3(4.6f, 3.6f, 4.6f));
 

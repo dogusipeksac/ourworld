@@ -267,6 +267,14 @@ namespace OurWorld.World
             MeshRenderer[] rends = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include);
             float frameStart = Time.realtimeSinceStartup;
 
+            // The street meshes of the far shore are switched off while the world opens; without this, grass grew on their asphalt.
+            foreach (IslandRoads.Road[] shore in new[] { IslandRoads.West, IslandRoads.WestStreets })
+                foreach (IslandRoads.Road r in shore)
+                {
+                    float half = r.Width * .5f + 2.5f;                         // with the pavement
+                    AddHardRect(Mathf.Min(r.Ax, r.Bx) - half, Mathf.Min(r.Az, r.Bz) - half, Mathf.Max(r.Ax, r.Bx) + half, Mathf.Max(r.Az, r.Bz) + half, .15f);
+                }
+
             for (int i = 0; i < rends.Length; i++)
             {
                 MeshRenderer r = rends[i];
@@ -274,33 +282,38 @@ namespace OurWorld.World
                 if (r != null && (r.gameObject.activeInHierarchy || r.name.StartsWith("Plaza_", StringComparison.Ordinal)) && IsFlatHardSurfaceRenderer(r))
                 {
                     Bounds b = r.bounds;
-                    HardRect rect = new HardRect
-                    {
-                        MinX = b.min.x - HardRectPad, MinZ = b.min.z - HardRectPad,
-                        MaxX = b.max.x + HardRectPad, MaxZ = b.max.z + HardRectPad,
-                        TopY = b.max.y
-                    };
-                    int x0 = Mathf.FloorToInt(rect.MinX / HardBucketSize), x1 = Mathf.FloorToInt(rect.MaxX / HardBucketSize);
-                    int z0 = Mathf.FloorToInt(rect.MinZ / HardBucketSize), z1 = Mathf.FloorToInt(rect.MaxZ / HardBucketSize);
-                    for (int bx = x0; bx <= x1; bx++)
-                    {
-                        for (int bz = z0; bz <= z1; bz++)
-                        {
-                            long key = ((long)bx << 32) ^ (uint)bz;
-                            if (!_hardRects.TryGetValue(key, out List<HardRect> list))
-                            {
-                                list = new List<HardRect>(4);
-                                _hardRects.Add(key, list);
-                            }
-                            list.Add(rect);
-                        }
-                    }
+                    AddHardRect(b.min.x, b.min.z, b.max.x, b.max.z, b.max.y);
                 }
 
                 if ((i & 31) == 31 && (Time.realtimeSinceStartup - frameStart) >= SetupFrameBudgetSeconds)
                 {
                     yield return null;
                     frameStart = Time.realtimeSinceStartup;
+                }
+            }
+        }
+
+        private void AddHardRect(float minX, float minZ, float maxX, float maxZ, float topY)
+        {
+            HardRect rect = new HardRect
+            {
+                MinX = minX - HardRectPad, MinZ = minZ - HardRectPad,
+                MaxX = maxX + HardRectPad, MaxZ = maxZ + HardRectPad,
+                TopY = topY
+            };
+            int x0 = Mathf.FloorToInt(rect.MinX / HardBucketSize), x1 = Mathf.FloorToInt(rect.MaxX / HardBucketSize);
+            int z0 = Mathf.FloorToInt(rect.MinZ / HardBucketSize), z1 = Mathf.FloorToInt(rect.MaxZ / HardBucketSize);
+            for (int bx = x0; bx <= x1; bx++)
+            {
+                for (int bz = z0; bz <= z1; bz++)
+                {
+                    long key = ((long)bx << 32) ^ (uint)bz;
+                    if (!_hardRects.TryGetValue(key, out List<HardRect> list))
+                    {
+                        list = new List<HardRect>(4);
+                        _hardRects.Add(key, list);
+                    }
+                    list.Add(rect);
                 }
             }
         }
@@ -569,7 +582,8 @@ namespace OurWorld.World
                             _colliderGrassLookup[hitCol.GetInstanceID()] = isGrass;
                         }
 
-                        if (isGrass)
+                        // Roofs are passed over above, so the lawn under a block looked like open ground and grew through its floor
+                        if (isGrass && !CityHomes.Covers(centerX, centerZ, .1f))
                         {
                             PopulateCellMatrices(cell, cx, cz, groundHit.point, groundHit.normal);
                         }

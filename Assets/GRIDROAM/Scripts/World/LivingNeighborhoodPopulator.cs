@@ -724,12 +724,12 @@ namespace OurWorld.World
             }
         }
 
-        public void OnLivingNpcHitByVehicle(int idx, Vector3 carPos, Vector3 carVelocity, float speedKmh)
+        public bool OnLivingNpcHitByVehicle(int idx, Vector3 carPos, Vector3 carVelocity, float speedKmh)
         {
-            if (idx < 0 || idx >= _npcs.Count) return;
+            if (idx < 0 || idx >= _npcs.Count) return false;
             LivingNpc npc = _npcs[idx];
-            if (npc == null || npc.Root == null || npc.Humanoid == null) return;
-            if (npc.VehicleHitCooldown > 0f) return;
+            if (npc == null || npc.Root == null || npc.Humanoid == null) return false;
+            if (npc.VehicleHitCooldown > 0f) return false;
 
             npc.VehicleHitCooldown = 0.75f;
             npc.HitCooldown = 1.0f;
@@ -750,18 +750,13 @@ namespace OurWorld.World
             else if (away.sqrMagnitude > 0.01f) impactDir = impactDir.normalized * 0.72f + away.normalized * 0.28f;
             impactDir = impactDir.sqrMagnitude > 0.001f ? impactDir.normalized : Vector3.forward;
 
-            float horizSpd = Mathf.Clamp(speedKmh * 0.34f, 5.2f, 17.5f);
-            float upSpd = Mathf.Clamp(speedKmh * 0.13f, 2.2f, 7.0f);
-            npc.AirVel = impactDir * horizSpd + Vector3.up * upSpd;
-            npc.IsAirborne = true;
+            float downDur = OurWorld.Vehicle.StruckPerson.Throw(npc.Root.transform, npc.Humanoid, carPos, carVelocity, speedKmh);
+            if (downDur <= 0f) return false;
+            npc.IsAirborne = false;
             npc.StumbleVel = Vector3.zero;
-            float downDur = Mathf.Clamp(3.2f + speedKmh * 0.04f, 3.4f, 5.6f);
             npc.KnockdownTimer = downDur;
             npc.FleeTimer = 6.5f;
             npc.FleeDir = impactDir;
-
-            npc.Root.transform.rotation = Quaternion.LookRotation(-impactDir, Vector3.up);
-            npc.Humanoid.PlayKnockdown(downDur);
 
             bool en = LocalizationService.IsEnglish;
             NpcSpeechBubbleManager.Say(npc.Root.transform, npc.DisplayName, en ? "Watch the road!!" : "Önüne baksana!!", 3.2f, NpcBubbleMood.Alert, 2.08f);
@@ -777,6 +772,7 @@ namespace OurWorld.World
                     immediateFineTl: 75,
                     heatDelta: 1.75f);
             }
+            return true;
         }
 
         public void OnLivingNpcHitByProp(int idx, Vector3 impactPos, Vector3 impactVelocity, string propLabel)

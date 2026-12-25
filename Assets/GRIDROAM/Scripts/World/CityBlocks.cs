@@ -28,6 +28,7 @@ namespace OurWorld.World
             string model = "City_" + n + style + (shop && n > 2 ? "S" : "");
             int wall = (hash / 11) % 3 == 0 ? 6 + (hash / 37) % 3 : Mathf.Clamp(palette, 0, 5);
             Vector3 scale = new Vector3(w / NominalW, h / Top[n], d / NominalD);
+            CityHomes.Register(model, parent.TransformPoint(pos), parent.eulerAngles.y + yaw, w, d, scale, null);
             return WorldKit.Place(model, parent, pos, Quaternion.Euler(0f, yaw, 0f), scale, WorldKit.Tint(Walls[wall], (hash / 5) % 8));
         }
 

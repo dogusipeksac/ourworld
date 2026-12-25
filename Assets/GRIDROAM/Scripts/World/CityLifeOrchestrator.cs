@@ -523,7 +523,7 @@ namespace OurWorld.World
 
             bool lowTier = GraphicsProfileManager.Instance != null &&
                            GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
-            int poolCount = lowTier ? 5 : 10;
+            int poolCount = lowTier ? 7 : 16;
             CharacterArchetype[] archs =
             {
                 CharacterArchetype.CasualFemale, CharacterArchetype.CasualMale, CharacterArchetype.SportyYouth, CharacterArchetype.ElderMale,
@@ -584,7 +584,7 @@ namespace OurWorld.World
                 if (h.transform.parent != transform && (h.transform.position - at).sqrMagnitude < CrowdRange * CrowdRange) others++;
             bool street = NpcSmartNavigation.IsOnVehicleRoadway(at, out _, out _, 30f);
             float hour = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 12f;
-            int lively = !street ? 7 : hour < 6f ? 6 : hour < 7.5f || hour > 22.5f ? 9 : 14;
+            int lively = !street ? 8 : hour < 6f ? 6 : hour < 7.5f || hour > 22.5f ? 11 : 20;
             return Mathf.Clamp(lively - others, 0, _crowd.Count);
         }
 

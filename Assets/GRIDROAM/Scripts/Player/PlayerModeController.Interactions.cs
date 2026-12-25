@@ -227,6 +227,7 @@ namespace OurWorld.Player
             {
                 case InteractableKind.Door:
                 {
+                    if (CityHomes.Instance != null && CityHomes.Instance.HandleDoor(target)) return true;
                     LockedHouseDoor lockedDoor = target.GetComponentInParent<LockedHouseDoor>();
                     if (lockedDoor != null && lockedDoor.HandleInteract(this)) return true;
                     DoorInteractable door = target.GetComponentInParent<DoorInteractable>();

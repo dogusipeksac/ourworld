@@ -305,7 +305,7 @@ namespace OurWorld.UI
             FillRectWorld(px, size, -552f,  188f, -508f,  232f, ColPlaza);
             FillRectWorld(px, size, -564f,  248f, -532f,  312f, ColParkFill);
             FillRectWorld(px, size, -596f,  275f, -564f,  285f, ColLandmarkStone); // Moda Pier
-            FillRectWorld(px, size, -824f,   77f, -786f,  123f, ColPlaza); // Beşiktaş Square
+            FillRectWorld(px, size, -824f,   77f, -792f,  123f, ColPlaza); // Beşiktaş Square
             FillRectWorld(px, size, -774f,   94f, -748f,  106f, ColLandmarkStone); // Beşiktaş Pier
             FillRectWorld(px, size, -889f,  147f, -821f,  243f, ColPlaza);
             FillDiscWorld(px, size, -847f,  195f, 10f, ColLandmarkCoral);
@@ -418,7 +418,16 @@ namespace OurWorld.UI
             if (asset == null || string.IsNullOrEmpty(asset.text)) return null;
             try
             {
-                return JsonUtility.FromJson<LayoutDto>(asset.text);
+                LayoutDto layout = JsonUtility.FromJson<LayoutDto>(asset.text);
+                TextAsset more = Resources.Load<TextAsset>("Maps/MoreHouses");
+                BldgDto[] added = more != null ? JsonUtility.FromJson<LayoutDto>(more.text)?.buildings : null;
+                if (layout != null && layout.buildings != null && added != null)
+                {
+                    int n = layout.buildings.Length;
+                    Array.Resize(ref layout.buildings, n + added.Length);
+                    added.CopyTo(layout.buildings, n);
+                }
+                return layout;
             }
             catch
             {

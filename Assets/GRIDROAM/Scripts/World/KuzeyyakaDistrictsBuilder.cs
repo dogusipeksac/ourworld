@@ -1189,6 +1189,7 @@ namespace OurWorld.World
             float top = 3.8f + 3.1f * (storeys - 1);
             string look = "Dist_Apt" + "ABC"[(plasterIdx + shopLabel.Length) % 3] + storeys;
             Vector3 stretch = new Vector3(width / 15f, height / top, depth / 11f);
+            CityHomes.Register(look, apt.transform.position, apt.transform.eulerAngles.y, width, depth, stretch, shopLabel);
             WorldKit.Place(look, apt.transform, Vector3.zero, Quaternion.identity, stretch, WorldKit.Tint(AptWalls[plasterIdx % AptWalls.Length], shopLabel.Length + plasterIdx));
             WorldKit.Solid("Apt_Building_Facade", apt.transform, new Vector3(0f, height * 0.5f, 0f), new Vector3(width, height, depth));
             BuildSignTextMesh(apt.transform, new Vector3(3.9f * stretch.x, 3.37f * stretch.y, depth * 0.5f + 0.18f), Quaternion.Euler(0f, 180f, 0f), shopLabel, 0.075f, 36, Color.white);

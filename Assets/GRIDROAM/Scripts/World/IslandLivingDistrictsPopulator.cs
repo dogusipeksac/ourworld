@@ -40,12 +40,15 @@ namespace OurWorld.World
         private sealed class StrollingNpc
         {
             public Transform Root;
+            public Rigidbody Rb;
             public ProceduralHumanoid Hum;
             public Vector3 Center;
             public Vector3 Axis;
             public float Span;
-            public float Phase;
             public float Speed;
+            public float Side;
+            public float Wait;
+            public float GiveUp;
             public string Name;
             public string LineTr;
             public string LineEn;
@@ -61,7 +64,7 @@ namespace OurWorld.World
             public float Speed;
             public float Dir;
             public bool FollowsBridge;
-            /// <summary>Distance to the lane of the other direction, on the left; 0 on a street with one lane.</summary>
+            /// <summary>Distance to the lane of the other direction, on the left.</summary>
             public float Gap;
             /// <summary>0 while driving, 0 to 1 through the U-turn at the end of the route.</summary>
             public float Turn;
@@ -158,24 +161,41 @@ namespace OurWorld.World
                 bool active = distSq <= npcCullSq && (activeIstNpcs < maxActiveIstNpcs || distSq <= 18f * 18f);
                 if (doCull && n.Root.gameObject.activeSelf != active)
                 {
+                    // The things on the squares stand by now: not inside one of them
+                    if (active && Physics.CheckSphere(n.Root.position + Vector3.up * .95f, .3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                        && NpcPathPlanner.NearestFree(n.Root.position, 9f, out Vector3 spot)) n.Root.position = spot;
                     n.Root.gameObject.SetActive(active);
                 }
                 if (!n.Root.gameObject.activeSelf) continue;
                 activeIstNpcs++;
 
-                n.Phase += dt * n.Speed;
-                float s = Mathf.Sin(n.Phase);
-                float ds = Mathf.Cos(n.Phase);
-                Vector3 nextPos = n.Center + n.Axis * (s * n.Span);
-                Vector3 dir = n.Axis * (ds >= 0f ? 1f : -1f);
-                n.Root.position = nextPos;
-                if (dir.sqrMagnitude > 0.001f)
+                // Up and down their stretch, round whatever stands on it; they used to glide on a line through the mosque and the stalls.
+                Vector3 goal = n.Center + n.Axis * (n.Side * n.Span), left = goal - n.Root.position;
+                left.y = 0f;
+                NpcWay way = NpcWay.Thinking;
+                Vector3 dir = n.Root.forward;
+                if ((n.Wait -= dt) <= 0f)
                 {
-                    n.Root.rotation = Quaternion.Slerp(n.Root.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-8f * dt));
+                    n.GiveUp -= dt;
+                    way = left.sqrMagnitude > 1.4f && n.GiveUp > 0f ? NpcPathPlanner.Steer(n.Root, goal, out dir) : NpcWay.Blocked;
+                    if (way == NpcWay.Blocked)
+                    {
+                        n.Side = -n.Side;
+                        n.Wait = Random.Range(1.5f, 5f);
+                        n.GiveUp = 45f;
+                    }
                 }
-                n.Hum?.SetLocomotion(1.45f, true, 0f, dir);
+                if (way == NpcWay.Go)
+                {
+                    n.Root.rotation = Quaternion.Slerp(n.Root.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-6f * dt));
+                    Vector3 keep = dir;
+                    NpcSmartNavigation.MoveActorSafely(n.Root, n.Rb, dir * (n.Speed * dt), ref keep, false, 0.28f);
+                    NpcPathPlanner.SettleOnGround(n.Root, dt);
+                    n.Hum?.SetLocomotion(NpcPathPlanner.ShownSpeed(n.Root, n.Speed, dt), true, 0f, dir);
+                }
+                else n.Hum?.SetLocomotion(0f, true, 0f);
 
-                if (Time.time >= n.NextChatAt && (playerPos - nextPos).sqrMagnitude <= 11f * 11f)
+                if (Time.time >= n.NextChatAt && (playerPos - n.Root.position).sqrMagnitude <= 11f * 11f)
                 {
                     n.NextChatAt = Time.time + 22f;
                     NpcSpeechBubbleManager.Say(n.Root, n.Name, En ? n.LineEn : n.LineTr, 3.6f, NpcBubbleMood.Friendly, 1.95f);
@@ -211,7 +231,7 @@ namespace OurWorld.World
                     SampleBridgeRoadY(car.Root.position.x + heading.x * 2.5f, out float climb);
                     look = (heading + Vector3.up * (climb * heading.x)).normalized;
                 }
-                bool blockedAhead = HasDistrictCarObstacle(car.Root, look, car.FollowsBridge, out bool immediateBlock);
+                bool blockedAhead = HasDistrictCarObstacle(car.Root, look, car.FollowsBridge, car.Turn > 0f ? .8f : 8.5f, out bool immediateBlock);
                 if (immediateBlock || blockedAhead)
                 {
                     moveSpeed = 0f;
@@ -227,7 +247,7 @@ namespace OurWorld.World
                     car.T = Mathf.Clamp01(car.T + (moveSpeed * car.Dir / segLen) * dt);
                     if (car.Dir > 0f ? car.T >= 1f : car.T <= 0f)
                     {
-                        if (car.Gap > 0f) car.Turn = 1e-4f; else car.Dir = -car.Dir;
+                        car.Turn = 1e-4f;
                     }
                 }
 
@@ -279,7 +299,7 @@ namespace OurWorld.World
         private static readonly Collider[] DistrictCarOverlapHits = new Collider[8];
         private static readonly RaycastHit[] DistrictCarCastHits = new RaycastHit[8];
 
-        private static bool HasDistrictCarObstacle(Transform carTr, Vector3 fwd, bool onBridgeRoad, out bool immediateBlock)
+        private static bool HasDistrictCarObstacle(Transform carTr, Vector3 fwd, bool onBridgeRoad, float ahead, out bool immediateBlock)
         {
             immediateBlock = false;
             if (carTr == null || fwd.sqrMagnitude < 0.001f) return false;
@@ -308,14 +328,14 @@ namespace OurWorld.World
                 return true;
             }
 
-            // 2. Forward BoxCast look-ahead (8.5m ahead of front bumper)
+            // 2. Forward BoxCast look-ahead (8.5m ahead of front bumper; in a U-turn only what is right ahead, or the houses across the street hold the car for good)
             int castCount = Physics.BoxCastNonAlloc(
                 carTr.position + fwd * 2.35f + Vector3.up * 0.85f,
                 new Vector3(0.95f, 0.55f, 0.30f),
                 fwd,
                 DistrictCarCastHits,
                 lookRot,
-                8.5f,
+                ahead,
                 Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Ignore);
             for (int i = 0; i < castCount; i++)
@@ -392,18 +412,18 @@ namespace OurWorld.World
             ShopSpec[] specs =
             {
                 // KADIKÖY & MODA (Anadolu Yakası)
-                new ShopSpec { Id = "ist_shop_kadikoy_market",   SignTr = "KADIKÖY SÜPERMARKET",  SignEn = "KADIKÖY SUPERMARKET",  ProductTr = "Taze Sandviç & İçecek",  ProductEn = "Fresh Sandwich & Drink", PriceTl = 25, EnergyGain = 35f, HealthGain = 15f, Pos = new(-504f, 0f, 198f), Yaw = -90f, BrandColor = new(0.14f, 0.66f, 0.34f), FacadeColor = new(0.94f, 0.90f, 0.84f), Floors = 3 },
-                new ShopSpec { Id = "ist_shop_kadikoy_eczane",   SignTr = "KADIKÖY ECZANESİ",     SignEn = "KADIKÖY PHARMACY",     ProductTr = "İlk Yardım & Vitamin",   ProductEn = "First-Aid & Vitamins",   PriceTl = 35, EnergyGain = 20f, HealthGain = 55f, Pos = new(-504f, 0f, 222f), Yaw = -90f, BrandColor = new(0.86f, 0.16f, 0.18f), FacadeColor = new(0.92f, 0.94f, 0.96f), Floors = 3 },
-                new ShopSpec { Id = "ist_shop_moda_firin",       SignTr = "MODA FIRIN & PASTANE", SignEn = "MODA BAKERY & CAFE",   ProductTr = "Sıcak Simit & Kahve",    ProductEn = "Warm Simit & Coffee",    PriceTl = 20, EnergyGain = 40f, HealthGain = 10f, Pos = new(-543.5f, 0f, 266f), Yaw = -90f, BrandColor = new(0.88f, 0.54f, 0.16f), FacadeColor = new(0.95f, 0.88f, 0.78f), Floors = 2 },
+                new ShopSpec { Id = "ist_shop_kadikoy_market",   SignTr = "YELKENLİ SÜPERMARKET",  SignEn = "YELKENLİ SUPERMARKET",  ProductTr = "Taze Sandviç & İçecek",  ProductEn = "Fresh Sandwich & Drink", PriceTl = 25, EnergyGain = 35f, HealthGain = 15f, Pos = new(-504f, 0f, 198f), Yaw = -90f, BrandColor = new(0.14f, 0.66f, 0.34f), FacadeColor = new(0.94f, 0.90f, 0.84f), Floors = 3 },
+                new ShopSpec { Id = "ist_shop_kadikoy_eczane",   SignTr = "YELKENLİ ECZANESİ",     SignEn = "YELKENLİ PHARMACY",     ProductTr = "İlk Yardım & Vitamin",   ProductEn = "First-Aid & Vitamins",   PriceTl = 35, EnergyGain = 20f, HealthGain = 55f, Pos = new(-504f, 0f, 222f), Yaw = -90f, BrandColor = new(0.86f, 0.16f, 0.18f), FacadeColor = new(0.92f, 0.94f, 0.96f), Floors = 3 },
+                new ShopSpec { Id = "ist_shop_moda_firin",       SignTr = "KUMSAL FIRIN & PASTANE", SignEn = "KUMSAL BAKERY & CAFE",   ProductTr = "Sıcak Simit & Kahve",    ProductEn = "Warm Simit & Coffee",    PriceTl = 20, EnergyGain = 40f, HealthGain = 10f, Pos = new(-543.5f, 0f, 266f), Yaw = -90f, BrandColor = new(0.88f, 0.54f, 0.16f), FacadeColor = new(0.95f, 0.88f, 0.78f), Floors = 2 },
                 // ÜSKÜDAR SAHİLİ
-                new ShopSpec { Id = "ist_shop_uskudar_market",   SignTr = "ÜSKÜDAR SAHİL MARKET", SignEn = "ÜSKÜDAR SHORE MARKET", ProductTr = "Sahil Atıştırmalığı",    ProductEn = "Waterfront Snack Pack",  PriceTl = 22, EnergyGain = 35f, HealthGain = 15f, Pos = new(-543.5f, 0f,-154f), Yaw = -90f, BrandColor = new(0.16f, 0.56f, 0.82f), FacadeColor = new(0.92f, 0.89f, 0.82f), Floors = 3 },
+                new ShopSpec { Id = "ist_shop_uskudar_market",   SignTr = "SAZLIK SAHİL MARKET", SignEn = "SAZLIK SHORE MARKET", ProductTr = "Sahil Atıştırmalığı",    ProductEn = "Waterfront Snack Pack",  PriceTl = 22, EnergyGain = 35f, HealthGain = 15f, Pos = new(-543.5f, 0f,-154f), Yaw = -90f, BrandColor = new(0.16f, 0.56f, 0.82f), FacadeColor = new(0.92f, 0.89f, 0.82f), Floors = 3 },
                 // BEŞİKTAŞ ÇARŞI
-                new ShopSpec { Id = "ist_shop_besiktas_market",  SignTr = "BEŞİKTAŞ ÇARŞI MARKET",SignEn = "BEŞİKTAŞ MARKET",      ProductTr = "Çarşı Kumanyası",        ProductEn = "Bazaar Snack Pack",      PriceTl = 25, EnergyGain = 35f, HealthGain = 15f, Pos = new(-820.8f, 0f, 114f), Yaw =  90f, BrandColor = new(0.14f, 0.64f, 0.58f), FacadeColor = new(0.90f, 0.90f, 0.92f), Floors = 3 },
-                new ShopSpec { Id = "ist_shop_besiktas_borek",   SignTr = "BEŞİKTAŞ BÖREK & KAFE",SignEn = "BEŞİKTAŞ PASTRY CAFE", ProductTr = "Su Böreği & Çay",        ProductEn = "Turkish Pastry & Tea",   PriceTl = 28, EnergyGain = 45f, HealthGain = 15f, Pos = new(-820.8f, 0f,  86f), Yaw =  90f, BrandColor = new(0.18f, 0.20f, 0.24f), FacadeColor = new(0.94f, 0.91f, 0.86f), Floors = 3 },
+                new ShopSpec { Id = "ist_shop_besiktas_market",  SignTr = "MARTI LİMANI MARKET",SignEn = "MARTI HARBOR MARKET",      ProductTr = "Çarşı Kumanyası",        ProductEn = "Bazaar Snack Pack",      PriceTl = 25, EnergyGain = 35f, HealthGain = 15f, Pos = new(-820.8f, 0f, 114f), Yaw =  90f, BrandColor = new(0.14f, 0.64f, 0.58f), FacadeColor = new(0.90f, 0.90f, 0.92f), Floors = 3 },
+                new ShopSpec { Id = "ist_shop_besiktas_borek",   SignTr = "MARTI BÖREK & KAFE",SignEn = "MARTI PASTRY CAFE", ProductTr = "Su Böreği & Çay",        ProductEn = "Turkish Pastry & Tea",   PriceTl = 28, EnergyGain = 45f, HealthGain = 15f, Pos = new(-820.8f, 0f,  86f), Yaw =  90f, BrandColor = new(0.18f, 0.20f, 0.24f), FacadeColor = new(0.94f, 0.91f, 0.86f), Floors = 3 },
                 // GALATA & İSTİKLAL
-                new ShopSpec { Id = "ist_shop_galata_butik",     SignTr = "GALATA KAFE & KİTABEVİ",SignEn = "GALATA CAFE & BOOKS", ProductTr = "Espresso & Kruvasan",    ProductEn = "Espresso & Croissant",   PriceTl = 30, EnergyGain = 45f, HealthGain = 10f, Pos = new(-826f, 0f, 224f), Yaw = 180f, BrandColor = new(0.76f, 0.20f, 0.24f), FacadeColor = new(0.88f, 0.80f, 0.72f), Floors = 4 },
+                new ShopSpec { Id = "ist_shop_galata_butik",     SignTr = "GÖZCÜ KAFE & KİTABEVİ",SignEn = "GÖZCÜ CAFE & BOOKS", ProductTr = "Espresso & Kruvasan",    ProductEn = "Espresso & Croissant",   PriceTl = 30, EnergyGain = 45f, HealthGain = 10f, Pos = new(-826f, 0f, 224f), Yaw = 180f, BrandColor = new(0.76f, 0.20f, 0.24f), FacadeColor = new(0.88f, 0.80f, 0.72f), Floors = 4 },
                 // SULTANAHMET & KAPALIÇARŞI
-                new ShopSpec { Id = "ist_shop_sultanahmet_lokum",SignTr = "SULTANAHMET MARKET & LOKUM",SignEn = "SULTANAHMET DELIGHTS",ProductTr = "Fıstıklı Lokum & Su",ProductEn = "Pistachio Delight & Water",PriceTl = 30, EnergyGain = 40f, HealthGain = 20f, Pos = new(-826f, 0f,-164f), Yaw =   0f, BrandColor = new(0.84f, 0.60f, 0.16f), FacadeColor = new(0.94f, 0.90f, 0.82f), Floors = 3 }
+                new ShopSpec { Id = "ist_shop_sultanahmet_lokum",SignTr = "ESKİ MEYDAN LOKUM",SignEn = "ESKİ MEYDAN DELIGHTS",ProductTr = "Fıstıklı Lokum & Su",ProductEn = "Pistachio Delight & Water",PriceTl = 30, EnergyGain = 40f, HealthGain = 20f, Pos = new(-826f, 0f,-164f), Yaw =   0f, BrandColor = new(0.84f, 0.60f, 0.16f), FacadeColor = new(0.94f, 0.90f, 0.82f), Floors = 3 }
             };
 
             Transform root = new GameObject("Istanbul_WalkInShops").transform;
@@ -478,7 +498,7 @@ namespace OurWorld.World
             {
                 ("atm_istanbul_kadikoy",     "Yelkenli Boğa ATM",    new(-520f, 0f,  198f), -90f),
                 ("atm_istanbul_uskudar",     "Sazlık Sahil ATM",   new(-522f, 0f, -162f), -90f),
-                ("atm_istanbul_besiktas",    "Martı Limanı Çarşı ATM",  new(-794f, 0f,   94f),  90f),
+                ("atm_istanbul_besiktas",    "Martı Limanı Çarşı ATM",  new(-795.6f, 0f,  91f),  90f),
                 ("atm_istanbul_galata",      "Gözcü Batı Çarşı ATM",  new(-824f, 0f,  186f), 180f),
                 ("atm_istanbul_sultanahmet", "Eski Meydan ATM",     new(-824f, 0f, -186f),   0f)
             };
@@ -517,32 +537,32 @@ namespace OurWorld.World
             {
                 ("Defne (Yelkenli)",    new(-522f, 0.08f,  206f), Vector3.forward, 10f, "Yelkenli Boğa'da arkadaşlarla buluşuyoruz!", "Meeting friends at Yelkenli Bull Square!", new(0.76f, 0.28f, 0.34f)),
                 ("Kaan (Yelkenli)",     new(-515f, 0.08f,  212f), Vector3.right,    8f, "Süpermarketten taze kahvaltılık aldım.", "Grabbed fresh groceries from the market.", new(0.18f, 0.34f, 0.56f)),
-                ("Selin (Moda)",       new(-548f, 0.08f,  276f), Vector3.forward, 12f, "Kumsal İskelesi'nde gün batımı bambaşka!", "Sunset at Kumsal Pier is unbeatable!", new(0.22f, 0.56f, 0.48f)),
-                ("Mert (Moda)",        new(-542f, 0.08f,  284f), Vector3.forward,  9f, "Moda Fırın'dan sıcak simit kokusu geliyor.", "Fresh simit smell from Moda Bakery!", new(0.42f, 0.34f, 0.26f)),
+                ("Selin (Kumsal)",       new(-548f, 0.08f,  276f), Vector3.forward, 12f, "Kumsal İskelesi'nde gün batımı bambaşka!", "Sunset at Kumsal Pier is unbeatable!", new(0.22f, 0.56f, 0.48f)),
+                ("Mert (Kumsal)",        new(-542f, 0.08f,  284f), Vector3.forward,  9f, "Kumsal Fırın'dan sıcak simit kokusu geliyor.", "Fresh simit smell from Kumsal Bakery!", new(0.42f, 0.34f, 0.26f)),
                 ("Hüseyin (Sazlık İskelesi)",  new(-552f, 0.08f, -168f), Vector3.forward, 14f, "Fener Adacığı'na karşı çay gibisi yok.", "Nothing beats tea facing Lantern Islet.", new(0.26f, 0.30f, 0.38f)),
                 ("Ayşe (Sazlık İskelesi)",     new(-544f, 0.08f, -174f), Vector3.forward, 11f, "Vapur birazdan iskeleye yanaşacak!", "The Göksu Strait ferry is arriving soon!", new(0.66f, 0.44f, 0.24f)),
                 ("Emre (Martı Limanı)",    new(-800f, 0.08f,  102f), Vector3.forward, 12f, "Martı Limanı Çarşı'da kahvaltı zamanı!", "Breakfast time in Martı Limanı Bazaar!", new(0.14f, 0.16f, 0.18f)),
                 ("Zeynep (Martı Limanı)",  new(-812f, 0.08f,   96f), Vector3.forward, 10f, "Sahil Sarayı Saat Kulesi harika görünüyor.", "Sahil Sarayı Clock Tower looks amazing.", new(0.82f, 0.78f, 0.72f)),
-                ("Can (Gözcü)",       new(-848f, 0.08f,  196f), Vector3.forward, 14f, "Tramvay Tramvayı geliyor, kenara!", "Here comes the Istiklal Tram!", new(0.48f, 0.20f, 0.24f)),
+                ("Can (Gözcü)",       new(-859f, 0.08f,  196f), Vector3.forward, 14f, "Tramvay geliyor, kenara!", "Here comes the tram, step aside!", new(0.48f, 0.20f, 0.24f)),
                 ("Elif (Batı Çarşı)",     new(-862f, 0.08f,  190f), Vector3.forward, 12f, "Gözcü Kulesi'nden tüm Kuzeyyaka Adası görünüyor!", "You can see all of Kuzeyyaka Island from Gözcü!", new(0.24f, 0.42f, 0.58f)),
                 ("Mustafa (Eski Meydan)", new(-842f, 0.08f,-192f), Vector3.forward, 14f, "Tarihi Yarımada'ya hoş geldiniz!", "Welcome to the Historic Peninsula!", new(0.32f, 0.36f, 0.28f)),
-                ("Elena (Turist)",     new(-852f, 0.08f, -182f), Vector3.right,   10f, "Eski Meydan Camii'nin 6 minaresi muhteşem!", "The 6 minarets of Blue Mosque are stunning!", new(0.74f, 0.52f, 0.26f)),
+                ("Elena (Turist)",     new(-846f, 0.08f, -187f), Vector3.right,    8f, "Eski Meydan Camii'nin 6 minaresi muhteşem!", "The mosque's 6 minarets are stunning!", new(0.74f, 0.52f, 0.26f)),
                 ("Kemal Usta (Çarşı)", new(-932f, 0.08f, -195f), Vector3.right,   10f, "Buyurun Kemerli Çarşı'ya, taze lokum ve halı var!", "Welcome to Arched Bazaar, fresh delight & carpets!", new(0.58f, 0.24f, 0.18f)),
                 ("Derya (Çarşı)",      new(-942f, 0.08f, -192f), Vector3.right,    8f, "Mozaik lambalar akşam çok güzel parlıyor.", "The mosaic lanterns glow beautifully!", new(0.28f, 0.50f, 0.56f)),
                 // Extra 14 neighborhood citizens so every avenue & square feels as bustling as Hamidiye!
                 ("Burak (Bahariye)",   new(-502f, 0.08f,  140f), Vector3.forward, 16f, "Bahariye'de akşam yürüyüşü harika.", "Evening walk on Bahariye Avenue is great.", new(0.22f, 0.32f, 0.44f)),
                 ("Ceren (Yelkenli)",    new(-492f, 0.08f,  218f), Vector3.forward, 14f, "Söğütlüçeşme'den metrobüse yetişiyorum!", "Catching the Metrobus at Söğütlüçeşme!", new(0.68f, 0.36f, 0.46f)),
-                ("Tarık (Moda)",       new(-544f, 0.08f,  256f), Vector3.right,   10f, "Moda sahilinde gitar çalanlar toplanmış.", "Street musicians gathered at Moda shore.", new(0.34f, 0.46f, 0.32f)),
-                ("Nazlı (Moda)",       new(-516f, 0.08f,  288f), Vector3.forward, 12f, "Moda kedileri hep bankların üstünde uyuyor.", "Moda cats always nap on the benches.", new(0.78f, 0.58f, 0.28f)),
+                ("Tarık (Kumsal)",       new(-544f, 0.08f,  256f), Vector3.right,   10f, "Kumsal sahilinde gitar çalanlar toplanmış.", "Street musicians gathered at Kumsal shore.", new(0.34f, 0.46f, 0.32f)),
+                ("Nazlı (Kumsal)",       new(-516f, 0.08f,  288f), Vector3.forward, 12f, "Kumsal kedileri hep bankların üstünde uyuyor.", "Kumsal cats always nap on the benches.", new(0.78f, 0.58f, 0.28f)),
                 ("Osman (Sazlık İskelesi)",    new(-504f, 0.08f, -120f), Vector3.forward, 16f, "Sazlık İskelesi çarşısı bugün çok canlı.", "Sazlık İskelesi bazaar is super lively today.", new(0.28f, 0.34f, 0.42f)),
                 ("Fatma (Salacak)",    new(-560f, 0.08f, -145f), Vector3.forward, 14f, "Boğaz rüzgarı bugün mis gibi esiyor.", "The Göksu Strait breeze feels wonderful today.", new(0.56f, 0.32f, 0.38f)),
                 ("Kerem (Martı Limanı)",   new(-828f, 0.08f,   64f), Vector3.forward, 16f, "Barbaros Bulvarı'ndan sahile iniyorum.", "Heading down Barbaros Blvd to the shore.", new(0.18f, 0.20f, 0.24f)),
                 ("İrem (Martı Limanı)",    new(-796f, 0.08f,  124f), Vector3.forward, 12f, "Martı Limanı iskelesinden Yelkenli vapuru kalkıyor!", "Yelkenli ferry is departing Martı Limanı pier!", new(0.62f, 0.26f, 0.28f)),
                 ("Arda (Gözcü)",      new(-844f, 0.08f,  226f), Vector3.right,   12f, "Gözcü sokakları fotoğraf çekmek için harika.", "Gözcü streets are amazing for photography.", new(0.30f, 0.38f, 0.48f)),
-                ("Sude (Batı Çarşı)",     new(-882f, 0.08f,  188f), Vector3.forward, 14f, "Tramvay'da sıcak kestane kokusu var!", "Smells like roasted chestnuts on Istiklal!", new(0.72f, 0.28f, 0.24f)),
-                ("Yusuf (Eski Meydan)",new(-822f, 0.08f, -152f), Vector3.forward, 14f, "Divanyolu'nda tarih her köşede yaşıyor.", "History lives on every corner of Divanyolu.", new(0.38f, 0.34f, 0.26f)),
-                ("Aylin (Eski Meydan)",new(-868f, 0.08f, -238f), Vector3.right,   12f, "Kennedy Sahili'nden Marmara görünüyor.", "You can see the Marmara from Kennedy Shore.", new(0.26f, 0.48f, 0.52f)),
-                ("Hakan (Kemerli Çarşı)",new(-924f, 0.08f, -178f), Vector3.right,   10f, "Nuruosmaniye Kapısı'ndan içeri buyurun!", "Step right in through Nuruosmaniye Gate!", new(0.46f, 0.28f, 0.20f)),
+                ("Sude (Batı Çarşı)",     new(-882f, 0.08f,  188f), Vector3.forward, 14f, "Batı Çarşı sıcak kestane kokuyor!", "The West Market smells of roasted chestnuts!", new(0.72f, 0.28f, 0.24f)),
+                ("Yusuf (Eski Meydan)",new(-846f, 0.08f, -157f), Vector3.right,   10f, "Divanyolu'nda tarih her köşede yaşıyor.", "History lives on every corner of Divanyolu.", new(0.38f, 0.34f, 0.26f)),
+                ("Aylin (Eski Meydan)",new(-868f, 0.08f, -230f), Vector3.right,   12f, "Kennedy Sahili'nden Marmara görünüyor.", "You can see the Marmara from Kennedy Shore.", new(0.26f, 0.48f, 0.52f)),
+                ("Hakan (Kemerli Çarşı)",new(-936f, 0.08f, -192.5f), Vector3.right, 14f, "Nuruosmaniye Kapısı'ndan içeri buyurun!", "Step right in through Nuruosmaniye Gate!", new(0.46f, 0.28f, 0.20f)),
                 ("Merve (Beyazıt)",    new(-912f, 0.08f, -110f), Vector3.forward, 14f, "Sahaflar ve Kemerli Çarşı her gün dopdolu.", "Book bazaar and Arched Bazaar are bustling daily.", new(0.52f, 0.38f, 0.58f))
             };
 
@@ -563,6 +583,9 @@ namespace OurWorld.World
                 hum.transform.position = c.center;
                 Collider[] cols = hum.GetComponentsInChildren<Collider>(true);
                 for (int k = 0; k < cols.Length; k++) Destroy(cols[k]);
+                CapsuleCollider cap = hum.gameObject.AddComponent<CapsuleCollider>();  // they were air to cars and to the player
+                cap.radius = 0.28f; cap.height = 1.74f; cap.center = new Vector3(0f, 0.87f, 0f);
+                Rigidbody body = WorldPhysicsSolidifier.EnsureKinematicRigidbody(hum.gameObject);
 
                 bool isFemale = c.name.StartsWith("Defne") || c.name.StartsWith("Selin") || c.name.StartsWith("Ayşe") ||
                                 c.name.StartsWith("Zeynep") || c.name.StartsWith("Elif") || c.name.StartsWith("Elena") || c.name.StartsWith("Derya");
@@ -574,12 +597,13 @@ namespace OurWorld.World
                 _npcs.Add(new StrollingNpc
                 {
                     Root = hum.transform,
+                    Rb = body,
                     Hum = hum,
                     Center = c.center,
                     Axis = c.axis.normalized,
                     Span = c.span,
-                    Phase = i * 1.1f,
-                    Speed = 0.22f + (i % 3) * 0.05f,
+                    Speed = 1.1f + (i % 3) * 0.15f,
+                    Side = (i & 1) == 0 ? 1f : -1f,
                     Name = c.name,
                     LineTr = c.tr,
                     LineEn = c.en,
@@ -608,16 +632,16 @@ namespace OurWorld.World
                 (new(-780f, 0.1f, -3.2f), new(-370f, 0.1f, -3.2f), 0.32f, 14.0f,  1f, true),
                 (new(-780f, 0.1f, -3.2f), new(-370f, 0.1f, -3.2f), 0.80f, 11.8f,  1f, true),
                 // Anadolu Sahil Yolu (Üsküdar <-> Kadıköy): the road ends at the bull square
-                (new(-527f, 0.1f, -210f), new(-527f, 0.1f,  182f), 0.25f, 10.5f,  1f, false),
-                (new(-533f, 0.1f,  182f), new(-533f, 0.1f, -210f), 0.45f, 11.0f,  1f, false),
+                (new(-526f, 0.1f, -210f), new(-526f, 0.1f,  182f), 0.25f, 10.5f,  1f, false),
+                (new(-534f, 0.1f,  182f), new(-534f, 0.1f, -210f), 0.45f, 11.0f,  1f, false),
                 // Avrupa Sahil Yolu (Sultanahmet <-> Beşiktaş <-> Galata)
-                (new(-782f, 0.1f, -220f), new(-782f, 0.1f,  220f), 0.20f, 11.2f,  1f, false),
-                (new(-788f, 0.1f,  220f), new(-788f, 0.1f, -220f), 0.65f, 10.4f,  1f, false),
+                (new(-780.6f, 0.1f, -250f), new(-780.6f, 0.1f, 240f), 0.20f, 11.2f,  1f, false),
+                (new(-789.4f, 0.1f,  240f), new(-789.4f, 0.1f, -250f), 0.65f, 10.4f,  1f, false),
                 // Inner Istanbul Boulevards (Söğütlüçeşme, Barbaros, Kennedy Sahil, Tarlabaşı)
-                (new(-481f, 0.1f,   14f), new(-481f, 0.1f,  298f), 0.35f,  9.5f,  1f, false),
-                (new(-832f, 0.1f,   54f), new(-832f, 0.1f,  133f), 0.50f,  9.2f,  1f, false),
-                (new(-968f, 0.1f, -269f), new(-778f, 0.1f, -269f), 0.40f, 10.2f,  1f, false),
-                (new(-962f, 0.1f,   54f), new(-962f, 0.1f,  251f), 0.55f,  9.8f,  1f, false)
+                (new(-481.6f, 0.1f,  11f), new(-481.6f, 0.1f, 299f), 0.35f,  9.5f,  1f, false),
+                (new(-832.6f, 0.1f,  54f), new(-832.6f, 0.1f, 133f), 0.50f,  9.2f,  1f, false),
+                (new(-969f, 0.1f, -274.4f), new(-794f, 0.1f, -274.4f), 0.40f, 10.2f,  1f, false),
+                (new(-962.6f, 0.1f,  54f), new(-962.6f, 0.1f, 251f), 0.55f,  9.8f,  1f, false)
             };
 
             Color[] carPaints =
@@ -656,8 +680,48 @@ namespace OurWorld.World
                     Speed = r.speed,
                     Dir = r.dir,
                     FollowsBridge = r.bridge,
-                    Gap = r.bridge ? 6.4f : i < 8 ? 6f : 0f                    // the first eight routes run on two-way roads
+                    Gap = r.bridge ? 6.4f : i < 6 ? 8f : i < 8 ? 8.8f : 4.8f   // the coast roads leave room for the ramp in their middle
                 });
+            }
+
+            // Cars for the outer districts of the island and the side streets of the west shore: middle of the road from a to b, distance between the lanes
+            (Vector2 a, Vector2 b, float gap, int cars)[] outer =
+            {
+                (new(-330f, 340f), new(330f, 340f), 8f, 4), (new(-330f, -340f), new(330f, -340f), 8f, 4),
+                (new(350f, -322f), new(350f, 322f), 8f, 4), (new(-350f, -322f), new(-350f, 322f), 8f, 4),
+                (new(216f, 0f), new(336f, 0f), 5.4f, 1), (new(-336f, 0f), new(-240f, 0f), 5.4f, 1),
+                (new(258f, 142f), new(338f, 141.4f), 6f, 1), (new(-250f, -76.2f), new(-168f, -77.8f), 6f, 1),
+                (new(-268f, 69.2f), new(-184f, 71.3f), 4.6f, 1), (new(162f, 72f), new(242f, 72f), 4.6f, 1),
+                (new(-92f, -262f), new(-12f, -262f), 5.4f, 1), (new(162f, -148f), new(272f, -148f), 5.4f, 1),
+                (new(182f, -331f), new(202.6f, -264f), 4.6f, 1), (new(-69f, -330f), new(-69f, -272f), 4.6f, 1),
+                (new(-484f, -228f), new(-484f, -10f), 5.6f, 2), (new(-915f, 150f), new(-915f, 250f), 5.4f, 1),
+                (new(-978f, -262f), new(-978f, -54f), 5.4f, 1), (new(-815f, -110f), new(-815f, -54f), 5.6f, 1)
+            };
+            var lanes = new List<(Vector3 a, Vector3 b, float t, float speed, float gap)>();
+            foreach (var o in outer)
+            {
+                Vector3 f = new Vector3(o.b.x - o.a.x, 0f, o.b.y - o.a.y).normalized, right = Vector3.Cross(Vector3.up, f) * (o.gap * .5f);
+                for (int k = 0; k < o.cars; k++)
+                {
+                    Vector3 p0 = new Vector3(o.a.x, .1f, o.a.y), p1 = new Vector3(o.b.x, .1f, o.b.y);
+                    if (k % 2 == 0) lanes.Add((p0 + right, p1 + right, (k + .7f) / (o.cars + .4f), 9.2f + lanes.Count % 5 * .7f, o.gap));
+                    else lanes.Add((p1 - right, p0 - right, 1f - (k + .7f) / (o.cars + .4f), 9.2f + lanes.Count % 5 * .7f, o.gap));
+                }
+            }
+            for (int i = 0; i < lanes.Count; i++)
+            {
+                var r = lanes[i];
+                GameObject carGo = Instantiate(prefab, trafficRoot);
+                carGo.name = $"DistrictTrafficCar_{i:00}";
+                carGo.SetActive(true);
+                WorldPhysicsSolidifier.EnsureKinematicRigidbody(carGo);
+                if (carGo.GetComponentInChildren<Collider>(true) == null)
+                    WorldPhysicsSolidifier.EnsureBoxCollider(carGo, new Vector3(0f, 0.72f, 0f), new Vector3(1.88f, 1.38f, 4.35f));
+                carGo.transform.position = Vector3.Lerp(r.a, r.b, r.t);
+                carGo.transform.rotation = Quaternion.LookRotation(r.b - r.a);
+                TintTrafficCarBody(carGo, carPaints[(i * 5 + 1) % carPaints.Length]);
+                EnsureDrivableTrigger(carGo, $"district_traffic_car_{i:00}");
+                _trafficCars.Add(new MovingTrafficCar { Root = carGo.transform, Start = r.a, End = r.b, T = r.t, Speed = r.speed, Dir = 1f, Gap = r.gap });
             }
 
             // 18 Parked Neighborhood Cars & Istanbul Yellow Taxis along Kadıköy, Moda, Üsküdar, Beşiktaş, Galata & Sultanahmet curbs!
@@ -670,17 +734,17 @@ namespace OurWorld.World
                 (new(-489f, 0.08f,  112f),   0f), (new(-489f, 0.08f,  168f),   0f),
                 (new(-536f, 0.08f,  260f),   0f), (new(-536f, 0.08f,  290f), 180f),
                 // Üsküdar
-                (new(-524f, 0.08f, -142f), 180f), (new(-524f, 0.08f, -196f),   0f),
+                (new(-522.7f, 0.08f, -142f), 180f), (new(-522.7f, 0.08f, -196f),   0f),
                 (new(-489f, 0.08f, -110f),   0f),
                 // Beşiktaş
-                (new(-792f, 0.08f,   82f),   0f), (new(-792f, 0.08f,  118f), 180f),
-                (new(-840f, 0.08f,   76f),   0f),
+                (new(-830.2f, 0.08f,   62f),   0f), (new(-830.2f, 0.08f,  128f), 0f),
+                (new(-839.9f, 0.08f,  76f), 180f),
                 // Galata & Beyoğlu
-                (new(-818f, 0.08f,  188f),  90f), (new(-838f, 0.08f,  252f), -90f),
+                (new(-806f, 0.08f,  191.2f),  90f), (new(-838f, 0.08f,  254.6f), 90f),
                 (new(-920f, 0.08f,  210f),   0f),
                 // Sultanahmet & Kapalıçarşı
-                (new(-818f, 0.08f, -188f), -90f), (new(-892f, 0.08f, -188f),  90f),
-                (new(-860f, 0.08f, -266f),  90f)
+                (new(-803f, 0.08f, -198.8f),  90f), (new(-906.6f, 0.08f, -176f), 180f),
+                (new(-860f, 0.08f, -267.4f), -90f)
             };
 
             for (int i = 0; i < parkedSpots.Length; i++)
@@ -791,13 +855,13 @@ namespace OurWorld.World
             // B. 7 ICONIC RED ISTANBUL SİMİTÇİ & KESTANECİ STREET CARTS (1 per neighborhood!)
             (Vector3 pos, float yaw, string id, string signTr, string signEn, string prodTr, string prodEn)[] carts =
             {
-                (new(-520f, 0.05f,  214f), 180f, "ist_cart_kadikoy",     "KADIKÖY SİMİTÇİSİ",     "KADIKÖY SIMIT CART",     "Çıtır Simit & Çay",     "Crispy Simit & Tea"),
-                (new(-544f, 0.05f,  282f), -90f, "ist_cart_moda",        "MODA KESTANECİSİ",      "MODA CHESTNUT CART",     "Közde Sıcak Kestane",   "Hot Roasted Chestnuts"),
-                (new(-554f, 0.05f, -160f), -90f, "ist_cart_uskudar",     "ÜSKÜDAR SİMİTÇİSİ",     "ÜSKÜDAR SIMIT CART",     "Sıcak Simit & Peynir",  "Warm Simit & Cheese"),
-                (new(-798f, 0.05f,  106f),  90f, "ist_cart_besiktas",    "BEŞİKTAŞ SİMİTÇİSİ",    "BEŞİKTAŞ SIMIT CART",    "Taze Susamlı Simit",    "Fresh Sesame Simit"),
-                (new(-848f, 0.05f,  204f), -90f, "ist_cart_galata",      "İSTİKLAL KESTANECİSİ",  "ISTIKLAL CHESTNUT CART", "Közde Kestane & Mısır", "Roasted Chestnuts & Corn"),
-                (new(-834f, 0.05f, -192f), -90f, "ist_cart_sultanahmet", "SULTANAHMET SİMİTÇİSİ", "SULTANAHMET SIMIT CART", "Tarihi Meydan Simidi",  "Historic Square Simit"),
-                (new(-922f, 0.05f, -195f),  90f, "ist_cart_kapalicarsi", "KAPALIÇARŞI ŞERBETÇİ",  "BAZAAR SHERBET CART",    "Osmanlı Şerbeti & Simit","Ottoman Sherbet & Simit")
+                (new(-520f, 0.05f,  214f), 180f, "ist_cart_kadikoy",     "YELKENLİ SİMİTÇİSİ",     "YELKENLİ SIMIT CART",     "Çıtır Simit & Çay",     "Crispy Simit & Tea"),
+                (new(-544f, 0.05f,  282f), -90f, "ist_cart_moda",        "KUMSAL KESTANECİSİ",      "KUMSAL CHESTNUT CART",     "Közde Sıcak Kestane",   "Hot Roasted Chestnuts"),
+                (new(-554f, 0.05f, -160f), -90f, "ist_cart_uskudar",     "SAZLIK SİMİTÇİSİ",     "SAZLIK SIMIT CART",     "Sıcak Simit & Peynir",  "Warm Simit & Cheese"),
+                (new(-798f, 0.05f,  106f),  90f, "ist_cart_besiktas",    "MARTI LİMANI SİMİTÇİSİ",    "MARTI HARBOR SIMIT CART",    "Taze Susamlı Simit",    "Fresh Sesame Simit"),
+                (new(-848f, 0.05f,  204f), -90f, "ist_cart_galata",      "BATI ÇARŞI KESTANECİSİ",  "WEST MARKET CHESTNUT CART", "Közde Kestane & Mısır", "Roasted Chestnuts & Corn"),
+                (new(-834f, 0.05f, -192f), -90f, "ist_cart_sultanahmet", "ESKİ MEYDAN SİMİTÇİSİ", "ESKİ MEYDAN SIMIT CART", "Tarihi Meydan Simidi",  "Historic Square Simit"),
+                (new(-922f, 0.05f, -195f),  90f, "ist_cart_kapalicarsi", "KEMERLİ ÇARŞI ŞERBETÇİSİ",  "BAZAAR SHERBET CART",    "Osmanlı Şerbeti & Simit","Ottoman Sherbet & Simit")
             };
 
             for (int i = 0; i < carts.Length; i++)
@@ -866,8 +930,8 @@ namespace OurWorld.World
             {
                 ("Tombili (Yelkenli)",    new(-526f, 0.05f,  208f), new(0.84f, 0.56f, 0.28f)),
                 ("Mırmır (Yelkenli)",     new(-508f, 0.05f,  198f), new(0.28f, 0.28f, 0.30f)),
-                ("Moda Tekiri",          new(-550f, 0.05f,  278f), new(0.68f, 0.58f, 0.46f)),
-                ("Pati (Moda)",          new(-532f, 0.05f,  266f), new(0.92f, 0.90f, 0.86f)),
+                ("Kumsal Tekiri",          new(-550f, 0.05f,  278f), new(0.68f, 0.58f, 0.46f)),
+                ("Pati (Kumsal)",          new(-532f, 0.05f,  266f), new(0.92f, 0.90f, 0.86f)),
                 ("Salacak Sarmanı",      new(-556f, 0.05f, -166f), new(0.90f, 0.58f, 0.22f)),
                 ("Kızkulesi (Sazlık İskelesi)",  new(-544f, 0.05f, -176f), new(0.86f, 0.84f, 0.80f)),
                 ("Kartal Kedi",          new(-802f, 0.05f,   98f), new(0.18f, 0.18f, 0.20f)),

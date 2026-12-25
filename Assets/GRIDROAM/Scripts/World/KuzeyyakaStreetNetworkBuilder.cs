@@ -415,6 +415,13 @@ namespace OurWorld.World
 
             _layout = JsonUtility.FromJson<LayoutRootDto>(asset.text);
             if (_layout == null || _layout.segments == null) return;
+            // Houses for the outer districts: plots beside the streets on which nothing stood (found by the bot -botMode fill)
+            TextAsset more = Resources.Load<TextAsset>("Maps/MoreHouses");
+            if (more != null)
+            {
+                BuildingDto[] added = JsonUtility.FromJson<LayoutRootDto>(more.text)?.buildings;
+                if (added != null) _layout.buildings = _layout.buildings == null ? added : System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(_layout.buildings, added));
+            }
 
             // Clip all JSON streets, buildings, signs, landmarks & routes strictly INSIDE the rounded Kuzeyyaka Island
             // coastline and east of Göksu Strait so ZERO roads or buildings ever spill out into the surrounding ocean!
@@ -502,7 +509,7 @@ namespace OurWorld.World
             // Populate FULL-DENSITY Sultanbeyli-grade Istanbul City Districts (Kadıköy, Moda, Üsküdar,
             // Beşiktaş, Galata/Beyoğlu, Sultanahmet & Kapalıçarşı) using the exact same realistic PBR
             // street, sidewalk, lamp, İETT bus stop, sign, and multi-story apartment/shop pipeline!
-            AppendIstanbulCityDistricts(keptSegments, out List<BuildingDto> istBuildings, out List<StreetSignDto> istSigns);
+            AppendIstanbulCityDistricts(keptSegments, _layout.buildings, out List<BuildingDto> istBuildings, out List<StreetSignDto> istSigns);
             _layout.segments = keptSegments.ToArray();
             if (istBuildings.Count > 0)
             {
@@ -551,6 +558,7 @@ namespace OurWorld.World
         /// </summary>
         private static void AppendIstanbulCityDistricts(
             List<RoadSegmentDto> segments,
+            BuildingDto[] standing,
             out List<BuildingDto> buildings,
             out List<StreetSignDto> signs)
         {
@@ -570,7 +578,7 @@ namespace OurWorld.World
                 foreach (float t in new[] { .5f, .42f, .58f, .34f, .66f, .26f, .74f })
                 {
                     post = new Vector2(Mathf.Lerp(x0, x1, t), Mathf.Lerp(z0, z1, t)) + new Vector2(-dir.y, dir.x) * (width * .5f + 1.2f);
-                    bool free = true;
+                    bool free = post.x > -890f || Mathf.Abs(post.y + 195f) > 12f;      // not in the gate of the bazaar
                     foreach (IslandRoads.Road[] list in new[] { IslandRoads.West, IslandRoads.WestStreets })
                         foreach (IslandRoads.Road r in list)
                             free &= post.x < Mathf.Min(r.Ax, r.Bx) - r.Width || post.x > Mathf.Max(r.Ax, r.Bx) + r.Width || post.y < Mathf.Min(r.Az, r.Bz) - r.Width || post.y > Mathf.Max(r.Az, r.Bz) + r.Width
@@ -591,69 +599,53 @@ namespace OurWorld.World
 
             segments.AddRange(istSegs);
 
-            // Exclusion zones: keep Bosphorus, plazas, landmarks & all 8 walk-in shops 100% clear!
+            // Kept free of houses: squares, sights, the walk-in shops, and everything that stands or happens beside a street
             (float x, float z, float rx, float rz)[] keepClear =
             {
-                // Plazas & landmarks
                 (-548f, -170f, 28f, 64f), // Üsküdar waterfront promenade
                 (-530f,  210f, 32f, 38f), // Kadıköy Boğa Square + facades
                 (-552f,  280f, 30f, 40f), // Moda shore & park
-                (-805f,  100f, 30f, 34f), // Beşiktaş Square
-                (-766f,   64f, 14f, 14f), // Dolmabahçe Clock Tower
-                (-855f,  195f, 52f, 56f), // Galata Plaza, İstiklal & Beyoğlu facades
-                (-855f, -195f, 50f, 50f), // Sultanahmet Square & Mosque
-                (-938f, -195f, 36f, 32f), // Kapalıçarşı Grand Bazaar
-                // 8 Walk-in shops from IslandLivingDistrictsPopulator
-                (-504f,  198f, 11f, 11f),
-                (-504f,  222f, 11f, 11f),
-                (-526f,  266f, 11f, 11f),
-                (-516f, -154f, 11f, 11f),
-                (-830f,  114f, 11f, 11f),
-                (-830f,   86f, 11f, 11f),
-                (-826f,  224f, 11f, 11f),
-                (-826f, -164f, 11f, 11f)
+                (-805f,  100f, 30f, 34f), // Beşiktaş Square and its two shops
+                (-855f,  195f, 44f, 50f), // Galata Plaza, İstiklal & Beyoğlu facades
+                (-855f, -195f, 43f, 43f), // Sultanahmet Square & Mosque
+                (-938f, -195f, 29f, 24f), // Kapalıçarşı Grand Bazaar
+                (-543.5f, 266f, 8f, 8f), (-543.5f, -154f, 8f, 8f), // shops of the east shore
+                // Tree planters outside the squares
+                (-494f, 162f, 2.5f, 2.5f), (-516f, 256f, 2.5f, 2.5f), (-500f, -168f, 2.5f, 2.5f), (-520f, -220f, 2.5f, 2.5f),
+                (-848f, 86f, 2.5f, 2.5f), (-902f, 172f, 2.5f, 2.5f), (-884f, -162f, 2.5f, 2.5f)
             };
 
-            bool IsSpotClear(float bx, float bz, float bw, float bd)
+            // Every street runs along an axis, so a house is a plain rectangle: hx, hz are its half sizes on the ground.
+            // It used to be measured as a circle round its longest side, wider than its distance to its own street, and nearly no house was left.
+            bool IsSpotClear(float bx, float bz, float hx, float hz)
             {
-                float halfMax = Mathf.Max(bw, bd) * 0.5f;
-                // Stay strictly outside the Bosphorus Strait & TEM Highway corridor
-                if (bx + halfMax > -564f && bx - halfMax < -764f) return false;
-                if (bx + halfMax > -464f) return false;
-                if (bx - halfMax < -996f) return false;
-                if (Mathf.Abs(bz) < 16f + halfMax) return false;
-                // Keep Anadolu Sahil Yolu (X=-530) & Avrupa Sahil Yolu (X=-785) clear
-                if (Mathf.Abs(bx - (-530f)) < 9.5f + halfMax) return false;
-                if (Mathf.Abs(bx - (-785f)) < 10.5f + halfMax) return false;
+                if (bx + hx > -464f || bx - hx < -1002f) return false;
+                if (bx + hx > -785f && bx - hx < -560f) return false;                    // the strait, and an open view of it from the coast road
+                if (Mathf.Abs(bz) < 16f + hz) return false;
+                if (Mathf.Abs(bx + 530f) < 9.5f + hx) return false;                      // Anadolu Sahil Yolu
 
-                for (int k = 0; k < keepClear.Length; k++)
+                foreach (var kc in keepClear)
+                    if (Mathf.Abs(bx - kc.x) < kc.rx + hx && Mathf.Abs(bz - kc.z) < kc.rz + hz) return false;
+
+                foreach (RoadSegmentDto s in istSegs)
                 {
-                    var kc = keepClear[k];
-                    if (Mathf.Abs(bx - kc.x) < kc.rx + halfMax && Mathf.Abs(bz - kc.z) < kc.rz + halfMax)
-                        return false;
+                    float half = s.width * .5f + 3.2f;                                   // with its pavement
+                    if (bx + hx > Mathf.Min(s.x0, s.x1) - half && bx - hx < Mathf.Max(s.x0, s.x1) + half
+                        && bz + hz > Mathf.Min(s.z0, s.z1) - half && bz - hz < Mathf.Max(s.z0, s.z1) + half) return false;
                 }
 
-                // Clear of every Istanbul street segment
-                for (int i = 0; i < istSegs.Count; i++)
-                {
-                    RoadSegmentDto s = istSegs[i];
-                    float vx = s.x1 - s.x0, vz = s.z1 - s.z0;
-                    float lenSq = vx * vx + vz * vz;
-                    if (lenSq < 1f) continue;
-                    float t = Mathf.Clamp01(((bx - s.x0) * vx + (bz - s.z0) * vz) / lenSq);
-                    float px = s.x0 + vx * t, pz = s.z0 + vz * t;
-                    float minClear = s.width * 0.5f + 3.0f + halfMax;
-                    float ddx = bx - px, ddz = bz - pz;
-                    if (ddx * ddx + ddz * ddz < minClear * minClear) return false;
-                }
+                if (standing != null && bx + hx > -500f)
+                    foreach (BuildingDto o in standing)                                  // the first houses of the island
+                    {
+                        float r = Mathf.Max(o.w, o.d) * .5f + 1.4f;
+                        if (Mathf.Abs(bx - o.x) < hx + r && Mathf.Abs(bz - o.z) < hz + r) return false;
+                    }
 
-                // Clear of already-placed Istanbul buildings
-                for (int i = 0; i < bList.Count; i++)
+                foreach (BuildingDto o in bList)
                 {
-                    BuildingDto o = bList[i];
-                    float minD = halfMax + Mathf.Max(o.w, o.d) * 0.5f + 1.8f;
-                    float ddx = bx - o.x, ddz = bz - o.z;
-                    if (ddx * ddx + ddz * ddz < minD * minD) return false;
+                    bool turned = Mathf.Abs(Mathf.Sin(o.yaw * Mathf.Deg2Rad)) > .7f;
+                    float ox = (turned ? o.d : o.w) * .5f, oz = (turned ? o.w : o.d) * .5f;
+                    if (Mathf.Abs(bx - o.x) < hx + ox + 1.4f && Mathf.Abs(bz - o.z) < hz + oz + 1.4f) return false;
                 }
                 return true;
             }
@@ -670,7 +662,7 @@ namespace OurWorld.World
                 float rx = -uz, rz = ux; // street right normal
                 float streetYaw = Mathf.Atan2(ux, uz) * Mathf.Rad2Deg;
 
-                for (float dist = 12f; dist <= len - 12f; dist += 16.5f)
+                for (float dist = 16f; dist <= len - 14f; dist += 16.5f)
                 {
                     for (int side = -1; side <= 1; side += 2)
                     {
@@ -679,12 +671,13 @@ namespace OurWorld.World
                         float offset = s.width * 0.5f + 3.6f + bd * 0.5f;
                         float bx = s.x0 + ux * dist + rx * (side * offset);
                         float bz = s.z0 + uz * dist + rz * (side * offset);
-                        if (!IsSpotClear(bx, bz, bw, bd)) continue;
+                        bool streetAlongZ = Mathf.Abs(uz) > .5f;
+                        if (!IsSpotClear(bx, bz, (streetAlongZ ? bd : bw) * .5f, (streetAlongZ ? bw : bd) * .5f)) continue;
 
                         int floors = (s.roadType == 0) ? rng.Next(4, 6) : rng.Next(3, 5);
                         float bh = floors * 3.05f + 0.55f;
-                        // Face toward the road
-                        float faceYaw = streetYaw + (side > 0 ? -90f : 90f);
+                        // Door and shop windows toward the road (they looked into the back yards)
+                        float faceYaw = streetYaw + (side > 0 ? 90f : -90f);
                         bList.Add(new BuildingDto
                         {
                             x = bx,
@@ -1057,6 +1050,10 @@ namespace OurWorld.World
                 // 2-way boulevards/collectors get 2 tire-track lane pairs across width; narrow side streets get 1 center pair!
                 float bend0 = roads.Bend(i, false), bend1 = roads.Bend(i, true);
                 float over0 = .3f + bend0 * s.width * .5f, over1 = .3f + bend1 * s.width * .5f;
+                // Where two streets of the west shore end in one corner, both go round it: the outer quarter had neither asphalt nor pavement
+                int outer0 = 0, outer1 = 0;
+                float turn0 = mx < -450f ? roads.Corner(i, false, out outer0) : 0f, turn1 = mx < -450f ? roads.Corner(i, true, out outer1) : 0f;
+                over0 = Mathf.Max(over0, turn0); over1 = Mathf.Max(over1, turn1);
                 float roadLen = len + over0 + over1;
                 Vector3 roadMid = mid + dir * ((over1 - over0) * .5f);
 
@@ -1064,7 +1061,9 @@ namespace OurWorld.World
                 void Strip(MeshAcc acc, float lat, float width, float bottom, float height, float uv, float minLength = .5f, float gap = 0f, bool lanes = false)
                 {
                     float reach = Mathf.Abs(lat) + width * .5f;
-                    roads.Free(i, -bend0 * reach, len + bend1 * reach, lat - width * .5f, lat + width * .5f, gap, parts);
+                    float past0 = turn0 > 0f && lat * outer0 > 0f ? turn0 + reach - s.width * .5f : bend0 * reach;
+                    float past1 = turn1 > 0f && lat * outer1 > 0f ? turn1 + reach - s.width * .5f : bend1 * reach;
+                    roads.Free(i, -past0, len + past1, lat - width * .5f, lat + width * .5f, gap, parts);
                     foreach (Vector2 p in parts)
                     {
                         if (p.y - p.x < minLength) continue;
@@ -1136,7 +1135,7 @@ namespace OurWorld.World
                                     float distAlong = (bi + 0.5f) * (len / bolCount);
                                     Vector3 bp = segStart + dir * distAlong + right * (side * bolOff);
                                     if (roads.OnRoad(bp, .22f)) continue;
-                                    if (Mathf.Abs(bp.x + 830f) < 5f && bp.z > 80f && bp.z < 110f) continue; // the two Beşiktaş shops stand here
+                                    if (Mathf.Abs(bp.x + 830f) < 5f && bp.z > 78f && bp.z < 122f) continue; // the two Beşiktaş shops stand here
                                     ch.Curb.AddBox(bp + new Vector3(0f, 0.32f, 0f), new Vector3(0.26f, 0.46f, 0.26f), rot, uvScale: 0.8f);
                                     ch.LaneWhite.AddBox(bp + new Vector3(0f, 0.47f, 0f), new Vector3(0.28f, 0.055f, 0.28f), rot, uvScale: 1.0f);
                                 }

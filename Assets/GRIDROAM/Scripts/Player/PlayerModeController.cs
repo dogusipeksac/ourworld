@@ -356,6 +356,10 @@ namespace OurWorld.Player
                     fp = _currentArenaSport.ReturnPosition;
                     yaw = _currentArenaSport.ReturnRotation.eulerAngles.y;
                 }
+                if (OurWorld.World.CityHomes.Instance != null && OurWorld.World.CityHomes.Instance.TryGetStreet(out Vector3 street, out float streetYaw))
+                {
+                    fp = street; yaw = streetYaw;                               // the rooms behind a city door exist only while one is in them
+                }
                 data.playerPosX = fp.x;
                 data.playerPosY = fp.y;
                 data.playerPosZ = fp.z;

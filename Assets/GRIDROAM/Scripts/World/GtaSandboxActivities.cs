@@ -40,15 +40,15 @@ namespace OurWorld.World
             new StuntRampDef { Id = "sj_ciftlik",      NameTr = "Aydos Çiftlik Vadisi",         NameEn = "Aydos Farm Valley Jump",  Pos = new Vector3( 138f, 0.04f,   82f), Yaw =   0f },
             new StuntRampDef { Id = "sj_golet",        NameTr = "Zümrüt Göleti Yolu",      NameEn = "Emerald Lake Launch", Pos = new Vector3(-144.3f, 0.04f,   74f), Yaw =   0f },
             new StuntRampDef { Id = "sj_abdurrahman",  NameTr = "Büyük Meydan Bulvarı",      NameEn = "Büyük Meydan Jump",    Pos = new Vector3( 116f, 0.04f,  186f), Yaw =  90f },
-            new StuntRampDef { Id = "sj_mehmetakif",   NameTr = "Mehmet Akif Bulvar Rampası",   NameEn = "Mehmet Akif Blvd Leap",   Pos = new Vector3(  52f, 0.04f,  186f), Yaw =  90f },
+            new StuntRampDef { Id = "sj_mehmetakif",   NameTr = "Mehmet Akif Bulvar Rampası",   NameEn = "Mehmet Akif Blvd Leap",   Pos = new Vector3(  -6f, 0.04f,  214f), Yaw =   0f },
             new StuntRampDef { Id = "sj_hasanpasa",    NameTr = "Hasanpaşa Bulvar Atlayışı",    NameEn = "Hasanpaşa Blvd Jump",     Pos = new Vector3(-106f, 0.04f,  186f), Yaw = -90f },
             new StuntRampDef { Id = "sj_battalgazi",   NameTr = "Bosna Bulvarı Stunt",          NameEn = "Bosna Blvd Stunt",        Pos = new Vector3(-114f, 0.04f, -186f), Yaw = -90f },
             new StuntRampDef { Id = "sj_mimarsinan",   NameTr = "Mimar Sinan Cadde Atlayışı",   NameEn = "Mimar Sinan Leap",        Pos = new Vector3( -52f, 0.04f, -214f), Yaw = 180f },
             new StuntRampDef { Id = "sj_aydoskale",    NameTr = "Aydos Kalesi Zirve Atlayışı",  NameEn = "Aydos Castle Ridge Jump", Pos = new Vector3( 214f, 0.04f,  -82f), Yaw = 180f },
             // Istanbul & Outer Ring Stunt Jumps!
             new StuntRampDef { Id = "sj_kadikoy",      NameTr = "Yelkenli Sahil Atlayışı",       NameEn = "Yelkenli Waterfront Jump", Pos = new Vector3(-530f, 0.04f,  110f), Yaw =   0f },
-            new StuntRampDef { Id = "sj_besiktas",     NameTr = "Martı Limanı Bulvar Rampası",      NameEn = "Martı Limanı Blvd Leap",      Pos = new Vector3(-785f, 0.04f,   45f), Yaw =   0f },
-            new StuntRampDef { Id = "sj_sultanahmet",  NameTr = "Tarihi Yarımada Atlayışı",     NameEn = "Historic Peninsula Jump", Pos = new Vector3(-785f, 0.04f, -110f), Yaw = 180f },
+            new StuntRampDef { Id = "sj_besiktas",     NameTr = "Martı Limanı Bulvar Rampası",      NameEn = "Martı Limanı Blvd Leap",      Pos = new Vector3(-785f, 0.04f,   26f), Yaw =   0f },
+            new StuntRampDef { Id = "sj_sultanahmet",  NameTr = "Tarihi Yarımada Atlayışı",     NameEn = "Historic Peninsula Jump", Pos = new Vector3(-785f, 0.04f,  -82f), Yaw = 180f },
             new StuntRampDef { Id = "sj_cevreyolu",    NameTr = "Çevre Yolu Sanayi Rampası",    NameEn = "Ring Highway Drift Leap", Pos = new Vector3(-220f, 0.04f,  340f), Yaw = -90f }
         };
 
@@ -223,6 +223,39 @@ namespace OurWorld.World
         // =====================================================================
         // 1. 10 ICONIC SULTANBEYLİ GTA STUNT RAMPS
         // =====================================================================
+        private const float RampFrom = -6.6f, RampTo = 3.6f, RampLip = 19.5f;
+        private Mesh _rampSolid;
+
+        /// <summary>Height of the deck: an arc that leaves the road flat. The old one was a plain slope, and the bumper ran into its foot before the wheels got there.
+        /// Same numbers as Prop_StuntRamp in scripts/blender/worldkit/street.py.</summary>
+        private static float RampTop(float z)
+        {
+            float r = (RampTo - RampFrom) / Mathf.Sin(RampLip * Mathf.Deg2Rad), d = z - RampFrom;
+            return .01f + r - Mathf.Sqrt(r * r - d * d);
+        }
+
+        private static Mesh BuildRampSolid()
+        {
+            const int n = 24;
+            var v = new List<Vector3>((n + 1) * 4);
+            var t = new List<int>(n * 18 + 6);
+            for (int i = 0; i <= n; i++)
+            {
+                float z = Mathf.Lerp(RampFrom, RampTo, i / (float)n), y = RampTop(z);
+                v.Add(new Vector3(-2.2f, y, z)); v.Add(new Vector3(2.2f, y, z)); v.Add(new Vector3(-2.2f, -.3f, z)); v.Add(new Vector3(2.2f, -.3f, z));
+                if (i == 0) continue;
+                int a = (i - 1) * 4, b = i * 4;
+                void Quad(int p, int q, int r, int s) { t.Add(p); t.Add(q); t.Add(r); t.Add(p); t.Add(r); t.Add(s); }
+                Quad(a, b, b + 1, a + 1);                      // deck
+                Quad(a + 2, b + 2, b, a);                      // left
+                Quad(a + 1, b + 1, b + 3, a + 3);              // right
+                if (i == n) Quad(b + 2, b + 3, b + 1, b);      // back
+            }
+            var mesh = new Mesh { name = "StuntRampSolid" };
+            mesh.SetVertices(v); mesh.SetTriangles(t, 0); mesh.RecalculateBounds();
+            return mesh;
+        }
+
         private void BuildAllStuntRamps()
         {
             Transform rampRoot = new GameObject("Sultanbeyli_GTA_StuntRamps").transform;
@@ -236,23 +269,10 @@ namespace OurWorld.World
                 r.transform.position = def.Pos;
                 r.transform.rotation = Quaternion.Euler(0f, def.Yaw, 0f);
 
-                // Smooth drivable 17-degree steel-and-concrete launch deck (wide 4.4m for easy cars/motorcycles!)
-                GameObject deck = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                deck.name = "RampDeck";
-                deck.transform.SetParent(r.transform, false);
-                deck.transform.localPosition = new Vector3(0f, 0.72f, 0f);
-                deck.transform.localRotation = Quaternion.Euler(-16.5f, 0f, 0f);
-                deck.transform.localScale = new Vector3(4.4f, 0.32f, 7.6f);
-                Destroy(deck.GetComponent<MeshRenderer>());
                 WorldKit.Place("Prop_StuntRamp", r.transform, Vector3.zero);
-
-                // Solid rear support strut
-                GameObject support = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                support.name = "RampSupport";
-                support.transform.SetParent(r.transform, false);
-                support.transform.localPosition = new Vector3(0f, 0.86f, 3.35f);
-                support.transform.localScale = new Vector3(4.2f, 1.72f, 0.45f);
-                Destroy(support.GetComponent<MeshRenderer>());
+                var deck = new GameObject("RampDeck");
+                deck.transform.SetParent(r.transform, false);
+                deck.AddComponent<MeshCollider>().sharedMesh = _rampSolid != null ? _rampSolid : _rampSolid = BuildRampSolid();
             }
         }
 

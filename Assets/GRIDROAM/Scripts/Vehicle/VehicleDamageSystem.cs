@@ -210,6 +210,19 @@ namespace OurWorld.Vehicle
             }
         }
 
+        /// <summary>The thud, a few sparks and a shake of a landing that does no harm.</summary>
+        public void PlayLanding(Vector3 point, bool playerIsDriving)
+        {
+            if (_crashCooldown > 0f) return;
+            _crashCooldown = 0.14f;
+            if (!_meshesInitialized) InitializeDeformableMeshes();
+            EmitSparks(point, Vector3.up, 6);
+            PlayImpactSound(isHeavy: false, volume: 0.3f);
+            if (!playerIsDriving) return;
+            if (_cameraRig == null) _cameraRig = FindAnyObjectByType<ThirdPersonCameraRig>();
+            _cameraRig?.AddShake(0.12f, 0.16f);
+        }
+
         /// <summary>
         /// Applies visible fender/door denting, physical rigidbody rocking, sparks & clang SFX
         /// when the player punches or kicks a car on foot.
