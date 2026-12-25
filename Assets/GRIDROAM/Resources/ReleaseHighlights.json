@@ -1,9 +1,60 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "buildCode": 42,
-  "headerTr": "DENİZ VE ŞEHİR · v1.4.0",
-  "headerEn": "SEA AND CITY · v1.4.0",
+  "headerTr": "YAŞAYAN ŞEHİR · v1.5.0",
+  "headerEn": "LIVING CITY · v1.5.0",
   "items": [
+    {
+      "id": "open_doors_v150",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Kapılar açıldı!",
+      "titleEn": "The doors are open!",
+      "descriptionTr": "1.100'den fazla ev ve dükkâna gir. Ev sahipleriyle sohbet et; berber, fırın, kasap ve kafeden alışveriş yap.",
+      "descriptionEn": "Walk into more than 1,100 homes and shops. Chat with the people at home and buy from the barber, bakery, butcher and café.",
+      "tagsTr": [
+        "Evlere Gir",
+        "Dükkânlar"
+      ],
+      "tagsEn": [
+        "Enter Homes",
+        "Shops"
+      ]
+    },
+    {
+      "id": "living_city_v150",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Şehir her yerde yaşıyor!",
+      "titleEn": "The city lives everywhere!",
+      "descriptionTr": "Boş mahallelere yaklaşık 300 yeni ev ve dükkân geldi. Sokaklarda daha çok insan ve araba var, karşı kıyı da düzenlendi.",
+      "descriptionEn": "About 300 new homes and shops fill the empty districts. There are more people and cars in the streets, and the far shore was tidied up.",
+      "tagsTr": [
+        "Yeni Evler",
+        "Canlı Sokaklar"
+      ],
+      "tagsEn": [
+        "New Homes",
+        "Busy Streets"
+      ]
+    },
+    {
+      "id": "ramps_crashes_v150",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Rampadan uç!",
+      "titleEn": "Fly off the ramps!",
+      "descriptionTr": "Rampalar yenilendi, arabalar artık gerçekten havalanıyor ve yumuşak iniyor. Çarpışmalar da daha gerçekçi.",
+      "descriptionEn": "The ramps are new: cars really take off now and land softly. Collisions are more realistic too.",
+      "tagsTr": [
+        "Rampalar",
+        "Çarpışmalar"
+      ],
+      "tagsEn": [
+        "Ramps",
+        "Collisions"
+      ]
+    },
     {
       "id": "wrecks_v140",
       "category": "world",
@@ -233,118 +284,6 @@
       "tagsEn": [
         "Natural Walk",
         "No Foot Sliding"
-      ]
-    },
-    {
-      "id": "grips_jobs_v133",
-      "category": "visual",
-      "requestedBy": "Topluluk",
-      "titleTr": "Eller işini biliyor!",
-      "titleEn": "Hands that know their job!",
-      "descriptionTr": "Alet, bardak, poşet ve direksiyon gerçekten kavranıyor. Tamir, oto yıkama, çiftlik, balık tutma ve alışveriş hareketleri yenilendi.",
-      "descriptionEn": "Tools, cups, bags and the steering wheel are properly held. Repair, car wash, farm, fishing and shopping motions are new.",
-      "tagsTr": [
-        "Gerçek Tutuş",
-        "İş Hareketleri"
-      ],
-      "tagsEn": [
-        "Real Grip",
-        "Job Motions"
-      ]
-    },
-    {
-      "id": "arena_v133",
-      "category": "mechanic",
-      "requestedBy": "Topluluk",
-      "titleTr": "Taktik arena daha gerçekçi!",
-      "titleEn": "A more realistic tactical arena!",
-      "descriptionTr": "Silah tutuşu, nişan alma, şarjör değiştirme ve bomba atma hareketleri düzeltildi. Tekme ve yumruk artık yerini buluyor.",
-      "descriptionEn": "Weapon hold, aiming, reloading and grenade throws were fixed. Kicks and punches now move as they should.",
-      "tagsTr": [
-        "Nişan",
-        "Şarjör",
-        "Bomba"
-      ],
-      "tagsEn": [
-        "Aiming",
-        "Reload",
-        "Grenades"
-      ]
-    },
-    {
-      "id": "world_models_v132",
-      "category": "visual",
-      "requestedBy": "Topluluk",
-      "titleTr": "Mahalle baştan aşağı yenilendi!",
-      "titleEn": "The whole neighbourhood has a new look!",
-      "descriptionTr": "Evler, dükkânlar, sokaklar, AVM ve simge yapılar 366 yeni modelle yeniden yapıldı. Saat Kulesi, Galata, Kız Kulesi ve göl kıyısını yeniden gez.",
-      "descriptionEn": "Homes, shops, streets, the mall and landmarks were rebuilt with 366 new models. Visit the Clock Tower, Galata, the Maiden's Tower and the lakeside again.",
-      "tagsTr": [
-        "366 Yeni Model",
-        "Simge Yapılar",
-        "Yeni Logo"
-      ],
-      "tagsEn": [
-        "366 New Models",
-        "Landmarks",
-        "New Logo"
-      ]
-    },
-    {
-      "id": "aydos_farm_v132",
-      "category": "mechanic",
-      "requestedBy": "Topluluk",
-      "titleTr": "Aydos Çiftliği: traktörle sür, ek ve biç!",
-      "titleEn": "Aydos Farm: plough, sow and harvest!",
-      "descriptionTr": "Tarlanı traktörle işle, ekinini biçerdöverle topla. Hayvanlarını besle, süt sağ, ürününü sözleşmeyle ya da pazarda sat.",
-      "descriptionEn": "Work your fields by tractor and bring in the crop with a combine. Feed and milk your animals, then sell on contract or at the market.",
-      "tagsTr": [
-        "Traktör",
-        "Biçerdöver",
-        "Hayvancılık"
-      ],
-      "tagsEn": [
-        "Tractor",
-        "Combine",
-        "Livestock"
-      ]
-    },
-    {
-      "id": "car_business_v132",
-      "category": "mechanic",
-      "requestedBy": "Topluluk",
-      "titleTr": "Tamirhane ve oto yıkama işletmesi aç!",
-      "titleEn": "Open a workshop and a car wash!",
-      "descriptionTr": "Aydos girişindeki serviste müşteri araçlarını tamir et, yıka ve para kazan. Kendi bölmende aracını onar ve modifiye et.",
-      "descriptionEn": "Repair and wash customers' cars at the Aydos entrance and earn money. Fix and tune your own car in your own bay.",
-      "tagsTr": [
-        "Tamir",
-        "Oto Yıkama",
-        "Modifiye"
-      ],
-      "tagsEn": [
-        "Repair",
-        "Car Wash",
-        "Tuning"
-      ]
-    },
-    {
-      "id": "water_parking_race_v132",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Resif dalışı, balıkçılık, park sınavı ve yarış!",
-      "titleEn": "Reef diving, fishing, parking tests and racing!",
-      "descriptionTr": "Ana menüdeki Simülasyonlar bölümünden resife dal, iskeleden olta at, park sınavlarını geç, pistte yarış.",
-      "descriptionEn": "From Simulations in the main menu, dive the reef, fish from the pier, pass parking tests and race on the circuit.",
-      "tagsTr": [
-        "Dalış",
-        "Balıkçılık",
-        "Park & Yarış"
-      ],
-      "tagsEn": [
-        "Diving",
-        "Fishing",
-        "Parking & Racing"
       ]
     }
   ]

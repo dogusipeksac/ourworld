@@ -1,11 +1,9 @@
-Bizim Dünyamız 1.4.0
-• Batık dalışı: gemi, uçak ve denizaltıda sandıkları bul
-• 5 halk plajı: yüzenler, güneşlenenler ve cankurtaran
-• Haritanın her yerinde insanlar ve yeni görevler
-• Boğaz köprüsünden artık arabayla geçilebiliyor
-• Yollar ve harita baştan düzenlendi
-• Taksi her yere gidiyor, araban yanına geliyor
-• Denizden rıhtıma tırmanabilirsin
-• Yeni açılış filmi
-• Zıpkının balığa kilitlenmemesi düzeltildi
+Bizim Dünyamız 1.5.0
+• Haritanın her yerinde yeni evler ve dükkânlar
+• 1.100'den fazla ev ve dükkânın kapısı açıldı: içeri gir, sohbet et, alışveriş yap
+• Berber, fırın, kasap, kafe ve daha fazlası
+• Sokaklarda daha çok insan ve trafik
+• Boğazın karşı kıyısı düzenlendi
+• Rampalarda arabalar artık gerçekten uçuyor
+• Daha gerçekçi çarpışmalar
 • Hata düzeltmeleri
