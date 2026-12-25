@@ -50,7 +50,7 @@ App Store inceleme notu (her ürün için kullanılabilir):
 - İki mağazada da ücretli uygulama sözleşmesi, banka ve vergi bilgileri tamamlanmış olmalı; yoksa ürünler oyuna gelmez.
 - 1.3.7 sürümünde bu ekran yok. Ürünler yeni bir sürümle birlikte incelemeye gönderilmeli.
 - Google Play'de ürünleri "Etkin" yap ve lisans testi hesabıyla dene. App Store için TestFlight ya da Sandbox hesabı kullan.
-- Gizlilik politikası: projedeki sayfa (`Docs/privacy_policy.html`) 24 Aralık 2026'da düzeltildi (satın alma, otomatik bulut yedeği, Analytics). **Yayındaki sayfa hâlâ eski metni gösteriyor** (https://dogusipeksac.com/privacy-policy/ourworld/); yeni sürümden önce bu dosya siteye yüklenmeli.
+- Gizlilik politikası: projedeki sayfa (`Docs/privacy_policy.html`) 24 Aralık 2026'da düzeltildi (satın alma, otomatik bulut yedeği, Analytics). Siteye 25 Aralık 2026'da konuldu: https://dogusipeksac.com/privacy-policy/ourworld/ (depo: `dogusipeksac/privacy-policy`).
 
 ## Gizlenen eski ürünler
 

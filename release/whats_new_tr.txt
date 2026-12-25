@@ -1,9 +1,10 @@
-Bizim Dünyamız 1.3.8
-• Görünmeyen engeller temizlendi, sokaklarda takılmadan yürü
-• Simit arabaları, çeşmeler, çay bahçeleri ve çiçeklikler artık yerinde
-• Karakterlerin kumaşı ve saçı daha gerçekçi
-• Yeni polis arabası, motosiklet, bisiklet ve traktör
-• Evler, cami, kale ve binalar yeni modellerle yenilendi
-• Denizde daha ayrıntılı canlılar
-• Yeni Mağaza: isteğe bağlı oyun parası ve geliştiriciye destek
+Bizim Dünyamız 1.3.9
+• İki katlı evler: merdiveni çık, döşeli üst katı gez
+• Mahalleli canlandı: sohbet ediyor, banka oturuyor, fotoğraf çekiyor
+• 8 yeni balık: barakuda, aslan balığı, müren ve dahası
+• Dalışta tüp sesi kısıldı
+• 30 FPS'te takılı kalma düzeltildi
+• Görünmeyen engeller temizlendi
+• Yenilenen binalar, araçlar, kıyafetler ve saçlar
+• Yeni Mağaza: isteğe bağlı oyun parası ve destek
 • Hata düzeltmeleri

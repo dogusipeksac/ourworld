@@ -1,9 +1,62 @@
 {
-  "version": "1.3.8",
-  "buildCode": 40,
-  "headerTr": "YENİLENEN MAHALLE · v1.3.8",
-  "headerEn": "RENEWED NEIGHBOURHOOD · v1.3.8",
+  "version": "1.3.9",
+  "buildCode": 41,
+  "headerTr": "YAŞAYAN MAHALLE · v1.3.9",
+  "headerEn": "LIVING NEIGHBOURHOOD · v1.3.9",
   "items": [
+    {
+      "id": "two_storey_homes_v139",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Evlerin ikinci katı açıldı!",
+      "titleEn": "Homes have a second floor!",
+      "descriptionTr": "Merdivenler artık gerçek bir üst kata çıkıyor: pencereli, perdeli ve döşeli. Senin evin No 48 de iki katlı oldu.",
+      "descriptionEn": "Stairs now lead to a real upper floor with windows, curtains and furniture. Your own home, No 48, has two storeys too.",
+      "tagsTr": [
+        "İki Katlı Evler",
+        "Döşeli Odalar"
+      ],
+      "tagsEn": [
+        "Two-Storey Homes",
+        "Furnished Rooms"
+      ]
+    },
+    {
+      "id": "lively_people_v139",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Mahalleli canlandı!",
+      "titleEn": "The neighbours come alive!",
+      "descriptionTr": "İnsanlar sohbet ediyor, banka oturuyor, telefona bakıyor ve fotoğraf çekiyor. Engellerin çevresinden daha akıllıca dolaşıyorlar.",
+      "descriptionEn": "People chat, sit on benches, check their phones and take photos. They also find smarter ways around obstacles.",
+      "tagsTr": [
+        "Sohbet",
+        "Akıllı Yürüyüş"
+      ],
+      "tagsEn": [
+        "Small Talk",
+        "Smarter Walking"
+      ]
+    },
+    {
+      "id": "reef_fish_v139",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "8 yeni balık!",
+      "titleEn": "8 new fish!",
+      "descriptionTr": "Barakuda, aslan balığı, müren, lambuka ve dahasını yakala. Dalışta tüp sesi kısıldı. Oyunun 30 FPS'te takılı kalması da düzeltildi.",
+      "descriptionEn": "Catch barracuda, lionfish, moray eel, mahi-mahi and more. The breathing sound is quieter when diving, and the game no longer stays stuck at 30 FPS.",
+      "tagsTr": [
+        "Yeni Balıklar",
+        "Sessiz Dalış",
+        "Akıcı Oyun"
+      ],
+      "tagsEn": [
+        "New Fish",
+        "Quieter Dives",
+        "Smoother Play"
+      ]
+    },
     {
       "id": "renewed_neighbourhood_v138",
       "category": "world",
