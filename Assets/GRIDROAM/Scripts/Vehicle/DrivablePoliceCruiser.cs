@@ -169,8 +169,8 @@ namespace OurWorld.Vehicle
                     if (changed) r.sharedMaterials = mats;
                 }
 
-                AddSideLabel(kit, "PolisLabel_L", new Vector3(-0.952f, 0.662f, 0.02f), Quaternion.Euler(0f, 90f, 0f));
-                AddSideLabel(kit, "PolisLabel_R", new Vector3( 0.952f, 0.662f, 0.02f), Quaternion.Euler(0f, -90f, 0f));
+                AddSideLabel(kit, "PolisLabel_L", new Vector3(-0.935f, 0.662f, 0.02f), Quaternion.Euler(0f, 90f, 0f));
+                AddSideLabel(kit, "PolisLabel_R", new Vector3( 0.935f, 0.662f, 0.02f), Quaternion.Euler(0f, -90f, 0f));
 
                 GameObject lightGo = new GameObject("StrobePointLight");
                 lightGo.transform.SetParent(kit, false);

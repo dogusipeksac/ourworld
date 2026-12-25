@@ -134,8 +134,11 @@ namespace OurWorld.UI
             ApplyResponsiveLayout(force: true);
         }
 
+        private bool _activityCovers;
+
         private void Update()
         {
+            if (_activityCovers != ActivityHud.CoversMissionCard) { _activityCovers = !_activityCovers; ApplyMissionCardVisibility(); }
             Rect sa = Screen.safeArea;
             if (Screen.width != _lastW || Screen.height != _lastH || !Mathf.Approximately(Screen.dpi, _lastDpi) || sa != _lastSafeArea)
             {
@@ -214,6 +217,7 @@ namespace OurWorld.UI
         }
 
         private static bool _missionCovered;
+        public static bool MissionCardHidden => _missionCovered || ActivityHud.CoversMissionCard;
 
         /// <summary>The wide match scoreboard lies over the mission card, so the card steps aside during a match.</summary>
         public static void SetMissionCardCovered(bool covered)
@@ -226,7 +230,7 @@ namespace OurWorld.UI
         private void ApplyMissionCardVisibility()
         {
             if (_missionBox == null) return;
-            bool hide = _missionCovered;
+            bool hide = _missionCovered || _activityCovers;
             CanvasGroup group = _missionBox.GetComponent<CanvasGroup>();
             if (group == null) { if (!hide) return; group = _missionBox.gameObject.AddComponent<CanvasGroup>(); }
             group.alpha = hide ? 0f : 1f;
@@ -438,6 +442,13 @@ namespace OurWorld.UI
             LayoutChanged?.Invoke();
         }
 
+        /// <summary>The job line is one row under the mission text, or the whole text area when it is alone.</summary>
+        public static void PlaceJobLine(RectTransform job, bool alone)
+        {
+            job.anchoredPosition = new Vector2(16f, alone ? -36f : -78f);
+            job.sizeDelta = new Vector2(job.sizeDelta.x, alone ? 62f : 22f);
+        }
+
         private void ApplyTopQuadrantResponsiveWidths(bool tabletMode)
         {
             float safeW = EffectiveSafeWidth;
@@ -482,8 +493,8 @@ namespace OurWorld.UI
                 RectTransform jobRt = FindChildRect(_missionBox, "JobObjective");
                 if (jobRt != null)
                 {
-                    jobRt.anchoredPosition = new Vector2(16f, -78f);
                     jobRt.sizeDelta = new Vector2(allowedW - 114f, 22f);
+                    PlaceJobLine(jobRt, alone: objRt != null && !objRt.gameObject.activeSelf);
                     Text t = jobRt.GetComponent<Text>();
                     if (t != null)
                     {

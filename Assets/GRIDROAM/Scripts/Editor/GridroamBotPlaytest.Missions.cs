@@ -526,6 +526,7 @@ namespace OurWorld.EditorTools
         }
 
         private static double _hiddenAt = -999;
+        private static int _hideTries;
 
         private static IEnumerator HideFromPolice()
         {
@@ -537,7 +538,9 @@ namespace OurWorld.EditorTools
                 _hiddenAt = EditorApplication.timeSinceStartup;
                 yield return EnsureOnFoot();
                 Vector3 p = Mode.ActiveWorldPosition;
-                Vector3 hide = Ground(new Vector3(p.x > 0 ? p.x - 120f : p.x + 120f, p.y, p.z + 60f));
+                // Another corner after each arrest: some of them lie in plain sight of the street.
+                float far = 120f + 35f * (_hideTries % 4), aside = 60f - 45f * (_hideTries++ % 5);
+                Vector3 hide = Ground(new Vector3(p.x > 0 ? p.x - far : p.x + far, p.y, p.z + aside));
                 Mode.FootController.TeleportTo(hide, Mode.FootController.transform.rotation);
                 Note($"hiding from police at {hide:F0} (wanted={pws.WantedLevel})");
                 yield return 0.5f;

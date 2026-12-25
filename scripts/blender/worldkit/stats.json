@@ -121,143 +121,143 @@
 192
 ],
 "City_2A": [
-1450,
+1985,
 432
 ],
 "City_2B": [
-1328,
+1739,
 426
 ],
 "City_2C": [
-1256,
+2151,
 434
 ],
 "City_2D": [
-1430,
+2174,
 478
 ],
 "City_2E": [
-1430,
+2025,
 452
 ],
 "City_3A": [
-2220,
+2917,
 628
 ],
 "City_3AS": [
-2390,
+3593,
 626
 ],
 "City_3B": [
-1974,
+3132,
 582
 ],
 "City_3BS": [
-2120,
+2671,
 580
 ],
 "City_3C": [
-1816,
+2628,
 600
 ],
 "City_3CS": [
-1950,
+2944,
 598
 ],
 "City_3D": [
-2088,
+3206,
 658
 ],
 "City_3DS": [
-2226,
+3553,
 656
 ],
 "City_3E": [
-2188,
+2867,
 660
 ],
 "City_3ES": [
-2352,
+2803,
 658
 ],
 "City_4A": [
-2950,
+4162,
 842
 ],
 "City_4AS": [
-3106,
+4357,
 840
 ],
 "City_4B": [
-2620,
+4043,
 738
 ],
 "City_4BS": [
-2752,
+3724,
 736
 ],
 "City_4C": [
-2376,
+3610,
 766
 ],
 "City_4CS": [
-2512,
+3564,
 764
 ],
 "City_4D": [
-2746,
+4564,
 838
 ],
 "City_4DS": [
-2896,
+4415,
 836
 ],
 "City_4E": [
-2946,
+3921,
 868
 ],
 "City_4ES": [
-3114,
+4149,
 866
 ],
 "City_5A": [
-3720,
+4891,
 1038
 ],
 "City_5AS": [
-3882,
+5108,
 1036
 ],
 "City_5B": [
-3266,
+4649,
 894
 ],
 "City_5BS": [
-3402,
+5200,
 892
 ],
 "City_5C": [
-2936,
+4816,
 932
 ],
 "City_5CS": [
-3094,
+5520,
 930
 ],
 "City_5D": [
-3404,
+5977,
 1018
 ],
 "City_5DS": [
-3536,
+6006,
 1016
 ],
 "City_5E": [
-3704,
+4793,
 1076
 ],
 "City_5ES": [
-3832,
+4981,
 1074
 ],
 "Dist_AptA4": [
@@ -559,6 +559,10 @@
 1960,
 494
 ],
+"Home_AquaFish": [
+152,
+112
+],
 "Home_Chest": [
 206,
 131
@@ -583,6 +587,14 @@
 644,
 257
 ],
+"Interior_BedroomSet": [
+3416,
+1534
+],
+"Interior_DiningSet": [
+3176,
+1532
+],
 "Interior_DrinkFridge": [
 942,
 206
@@ -599,9 +611,33 @@
 340,
 212
 ],
+"Interior_MarketShelf": [
+5074,
+2726
+],
+"Interior_PlumberBench": [
+1880,
+744
+],
+"Interior_StudyDesk": [
+2314,
+863
+],
 "Interior_TurkishKitchen": [
 996,
 467
+],
+"Interior_TurkishRugKilim": [
+1990,
+492
+],
+"Interior_TurkishSofaL": [
+2580,
+1234
+],
+"Interior_TurkishTeaTable": [
+2182,
+888
 ],
 "Interior_TvUnitVitrin": [
 519,
@@ -618,6 +654,10 @@
 "Istanbul_SimitCart": [
 1586,
 418
+],
+"Land_AydosCastle": [
+13380,
+3358
 ],
 "Land_BazaarGate": [
 500,
@@ -884,9 +924,33 @@
 726,
 346
 ],
+"Mosque_InteriorProps": [
+7500,
+2014
+],
+"Mosque_Sadirvan": [
+6672,
+1968
+],
 "Nat_Islet": [
 13376,
 1850
+],
+"OW_HomeAquariumAndPlant": [
+1904,
+384
+],
+"OW_HomeBackyardMangal": [
+8034,
+2145
+],
+"OW_HomeLuxurySofaSet": [
+5300,
+2058
+],
+"OW_HomeMediaAndConsole": [
+1918,
+530
 ],
 "Park_Board": [
 102
@@ -1284,6 +1348,10 @@
 140,
 140
 ],
+"Street_AvenueLamp": [
+320,
+96
+],
 "Street_BuskSet": [
 930,
 462
@@ -1291,6 +1359,10 @@
 "Street_HighwayGantry": [
 1156,
 452
+],
+"Street_Pylon": [
+2388,
+816
 ],
 "Street_SimitTable": [
 798,
@@ -1352,13 +1424,17 @@
 2255,
 491
 ],
+"Sultanbeyli_HzOsmanCamii": [
+29459,
+7183
+],
 "Sultanbeyli_MahalleApartman": [
 1810,
 418
 ],
 "Sultanbeyli_ModernApartman": [
-2234,
-508
+5364,
+512
 ],
 "Sultanbeyli_PeachCornerHouse": [
 1045,
@@ -1373,8 +1449,8 @@
 252
 ],
 "Sultanbeyli_Selman48_House": [
-4986,
-660
+7856,
+762
 ],
 "Sultanbeyli_Shop58_ArchGate": [
 698,
@@ -1385,7 +1461,7 @@
 716
 ],
 "Sultanbeyli_YellowApartman": [
-2036,
+5202,
 498
 ],
 "Track_Gantry": [

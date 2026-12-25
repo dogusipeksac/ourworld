@@ -58,6 +58,7 @@ namespace OurWorld.World
             public float PrevSpeed;
             public float BlockedByPlayerSeconds;
             public float HornCooldown;
+            public float JammedSeconds;
             public List<Renderer> HeadlightRenderers;
             public List<Renderer> TaillightRenderers;
             public List<Transform> WheelTransforms;
@@ -72,6 +73,30 @@ namespace OurWorld.World
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
         private MaterialPropertyBlock _lightMpb;
         public IReadOnlyList<TrafficStopLine> StopLines => stopLines;
+        private static bool IsInView(Vector3 p)
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return false;
+            Vector3 v = cam.WorldToViewportPoint(p + Vector3.up * 0.8f);
+            return v.z > -3f && v.x > -0.2f && v.x < 1.2f && v.y > -0.2f && v.y < 1.2f;
+        }
+
+        private Collider _lastObstacle;
+        /// <summary>What makes the given traffic car stand still, for the playtest bot.</summary>
+        public string WhyStanding(Transform car)
+        {
+            foreach (ActiveAgent a in _activeAgents)
+            {
+                if (a.Go == null || !car.IsChildOf(a.Go.transform)) continue;
+                Transform t = a.Go.transform;
+                Vector3 to = loopWaypoints[a.WaypointIndex].position - t.position; to.y = 0f;
+                _lastObstacle = null;
+                bool hit = HasForwardObstacle(t, to.normalized, 8f, out _, out _, out _);
+                float gap = StopLineGap(t.position, to.normalized, out bool red, out bool occupied);
+                return $"car {t.position} to waypoint {loopWaypoints[a.WaypointIndex].position}: red={red} crossing={occupied} gap={gap:0.0} obstacle={(hit && _lastObstacle != null ? _lastObstacle.transform.root.name + "/" + _lastObstacle.name + " " + _lastObstacle.bounds : "none")}";
+            }
+            return "";
+        }
         public int ActiveVehicleCount => _activeAgents.Count;
 
         public bool TryGetActiveVehicleState(int index, out Vector3 worldPos, out Vector3 forward, out float speedMs)
@@ -482,6 +507,20 @@ namespace OurWorld.World
                 float limit = StreetRules.ApproachSpeed(agent.TargetCruiseSpeed, gap, redLight, crossingOccupied, false);
                 bool mustStop = obstacle || immediateBumperBlock || limit < 0.01f;
 
+                // Two cars can wait for each other for ever at a corner: take one off the road while nobody looks at it
+                bool jammed = (obstacle || immediateBumperBlock) && !crossingHold && !blockedByPlayer && !blockedByPedOrAnimal;
+                agent.JammedSeconds = jammed ? agent.JammedSeconds + dt : 0f;
+                if (agent.JammedSeconds > 15f && distToPlayer > 20f && !IsInView(agent.Go.transform.position))
+                {
+                    if (agent.BodyVisual != null) agent.BodyVisual.localRotation = Quaternion.identity;
+                    _pool.Release(agent.Go);
+                    _activeAgents.RemoveAt(i);
+                    agent.Go = null;
+                    agent.Rb = null;
+                    _agentPool.Push(agent);
+                    continue;
+                }
+
                 if (agent.HornCooldown > 0f) agent.HornCooldown -= dt;
                 if (!crossingHold && !blockedByPedOrAnimal && blockedByPlayer && distToPlayer < 14f)
                 {
@@ -737,6 +776,7 @@ namespace OurWorld.World
                     cn.IndexOf("Terrain", StringComparison.OrdinalIgnoreCase) >= 0) continue;
 
                 immediateBumperBlock = true;
+                _lastObstacle = c;
                 ClassifyObstacleCollider(c.transform, ref blockedByPlayer, ref blockedByPedOrAnimal);
                 return true;
             }
@@ -768,6 +808,7 @@ namespace OurWorld.World
                 }
 
                 anyBlocked = true;
+                _lastObstacle = _castHits[i].collider;
                 if (_castHits[i].distance < 2.65f) immediateBumperBlock = true;
                 ClassifyObstacleCollider(hitTr, ref blockedByPlayer, ref blockedByPedOrAnimal);
             }
@@ -851,6 +892,7 @@ namespace OurWorld.World
                 recycled.CurrentSpeed = cruise * 0.5f;
                 recycled.PrevSpeed = recycled.CurrentSpeed;
                 recycled.BlockedByPlayerSeconds = 0f;
+                recycled.JammedSeconds = 0f;
                 recycled.HornCooldown = 0f;
                 recycled.BodyPitch = 0f;
                 recycled.RainSprayTimer = 0f;

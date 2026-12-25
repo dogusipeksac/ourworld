@@ -100,7 +100,7 @@ namespace OurWorld.Parking
             ParkingManager m = ParkingManager.Instance;
             if (m == null) return;
             if (ResultOpen && Keyboard.current != null && (Keyboard.current.escapeKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame)) HideResult();
-            bool show = m.Car != null && m.Lot != null && m.Sensors != null && !ResultOpen && !m.Replaying && !SimPanel.AnyOpen && !MainMenuController.IsMenuActive && m.Car.SpeedKmh < 30f;
+            bool show = m.Car != null && m.Lot != null && m.Sensors != null && !ResultOpen && !m.Replaying && !SimPanel.AnyOpen && !ActivityHud.ShiftStrip && !MainMenuController.IsMenuActive && m.Car.SpeedKmh < 30f;
             if (_strip.gameObject.activeSelf != show) _strip.gameObject.SetActive(show);
             if (!show) return;
             ParkingSensors s = m.Sensors; ParkingSave d = ParkingManager.Save; bool back = s.Reversing, assist = m.Assist.Active;

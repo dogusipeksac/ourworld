@@ -222,8 +222,6 @@ namespace OurWorld.World
         private TownPedestrian _helpingVictim;
         private float _helpTimer;
         private float _eventReactCooldown;
-        private Vector3 _lastProgressPos;
-        private float _stuckTimer;
 
         // Startled / combat / knockout / vehicle-impact ballistic state
         private float _startledCooldown;
@@ -889,7 +887,6 @@ namespace OurWorld.World
             _socialChatCooldown = Random.Range(6f, 18f);
             _curiosityCooldown = Random.Range(8f, 20f);
             _activityCooldown = Random.Range(10f, 24f);
-            _lastProgressPos = transform.position;
 
             // Realistic neighborhood variety: ~45% of non-vendor citizens will stand up and fight back if assaulted!
             if (!isBrave && string.IsNullOrEmpty(vendorShopId))
@@ -1595,6 +1592,7 @@ namespace OurWorld.World
             float effectiveWalkSpeed = isRaining ? Mathf.Max(walkSpeed * 1.9f, 2.55f) : (isNight ? walkSpeed * 1.25f : walkSpeed);
             if (onRoadway) effectiveWalkSpeed = Mathf.Max(effectiveWalkSpeed * 1.38f, 2.35f);
             bool turningInPlace = false;
+            float shownSpeed = -1f;
 
             if (yieldingToCar)
             {
@@ -1643,28 +1641,17 @@ namespace OurWorld.World
                     }
                     else
                     {
-                        Vector3 baseDir = toTarget / dist;
-                        Vector3 smartDir = ApplyPersonalSpaceAvoidance(baseDir);
+                        NpcWay way = NpcPathPlanner.Steer(transform, target, out Vector3 smartDir);
+                        if (way == NpcWay.Blocked) { AdvanceScheduleWaypoint(isRaining, isNight); _idleTimer = Mathf.Max(_idleTimer, .4f); }
                         Quaternion targetRot = Quaternion.LookRotation(smartDir, Vector3.up);
                         transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, 1f - Mathf.Exp(-turnSpeed * dt));
 
                         float facingDot = Mathf.Clamp01(Vector3.Dot(transform.forward, smartDir));
-                        desiredSpeed = effectiveWalkSpeed * Mathf.Lerp(0.35f, 1f, facingDot);
+                        desiredSpeed = way == NpcWay.Go ? effectiveWalkSpeed * Mathf.Lerp(0.35f, 1f, facingDot) : 0f;
                         Vector3 moveDir = transform.forward;
                         MoveSafely(moveDir * (_currentSpeed * dt), ref moveDir, false);
-
-                        // Stuck detector: if pinned behind a parked car/crowd for > 1.7s, smoothly advance waypoint
-                        _stuckTimer += dt;
-                        if (_stuckTimer >= 1.7f)
-                        {
-                            float movedSq = (transform.position - _lastProgressPos).sqrMagnitude;
-                            _lastProgressPos = transform.position;
-                            _stuckTimer = 0f;
-                            if (movedSq < 0.08f && _currentSpeed > 0.35f)
-                            {
-                                AdvanceScheduleWaypoint(isRaining, isNight);
-                            }
-                        }
+                        NpcPathPlanner.SettleOnGround(transform, dt);
+                        shownSpeed = NpcPathPlanner.ShownSpeed(transform, _currentSpeed, dt);
                     }
                 }
             }
@@ -1677,7 +1664,7 @@ namespace OurWorld.World
 
             if (humanoid != null)
             {
-                humanoid.SetLocomotion(turningInPlace ? Mathf.Max(_currentSpeed, 0.5f) : _currentSpeed, grounded: true, verticalVelocity: 0f);
+                humanoid.SetLocomotion(turningInPlace ? Mathf.Max(_currentSpeed, 0.5f) : shownSpeed >= 0f ? Mathf.Min(shownSpeed, _currentSpeed) : _currentSpeed, grounded: true, verticalVelocity: 0f);
             }
         }
 
@@ -1731,9 +1718,9 @@ namespace OurWorld.World
                     toApproach.y = 0f;
                     float dist = toApproach.magnitude;
 
-                    if (dist < 0.12f || _seatPhaseTimer >= 6f)
+                    if (dist < 0.12f || _seatPhaseTimer >= 14f)
                     {
-                        if (_seatPhaseTimer >= 6f && dist >= 0.12f)
+                        if (_seatPhaseTimer >= 14f && dist >= 0.12f)
                         {
                             transform.position = _seatApproachPoint;
                         }
@@ -1746,10 +1733,22 @@ namespace OurWorld.World
                     else
                     {
                         Vector3 dir = toApproach / dist;
+                        NpcWay way = dist > .8f ? NpcPathPlanner.Steer(transform, _seatApproachPoint, out dir) : NpcWay.Go;
+                        if (way == NpcWay.Blocked)
+                        {
+                            // no way to that bench: leave it to somebody else
+                            _occupiedSeat.SetOccupied(false);
+                            _occupiedSeat = null;
+                            _seatPhase = SeatPhase.None;
+                            _seatPhaseTimer = 0f;
+                            _idleTimer = .6f;
+                            _brainState = CitizenBrainState.Patrol;
+                            return;
+                        }
                         Quaternion walkRot = Quaternion.LookRotation(dir, Vector3.up);
                         transform.rotation = Quaternion.Slerp(transform.rotation, walkRot, 1f - Mathf.Exp(-turnSpeed * dt));
                         float facingDot = Mathf.Clamp01(Vector3.Dot(transform.forward, dir));
-                        float desiredWalk = walkSpeed * Mathf.Lerp(0.45f, 1f, facingDot);
+                        float desiredWalk = way == NpcWay.Go ? walkSpeed * Mathf.Lerp(0.45f, 1f, facingDot) : 0f;
                         _currentSpeed = Mathf.MoveTowards(_currentSpeed, desiredWalk, 5.2f * dt);
                         float stepDist = Mathf.Min(dist, _currentSpeed * dt);
                         Vector3 moveDir = dir;
@@ -1873,17 +1872,6 @@ namespace OurWorld.World
                 clampWorldBounds: true);
         }
 
-        private Vector3 ApplyPersonalSpaceAvoidance(Vector3 desiredDir)
-        {
-            return NpcSmartNavigation.ComputeSmartSteering(
-                transform,
-                desiredDir,
-                probeDistance: 2.25f,
-                bodyRadius: 0.32f,
-                avoidPlayer: true,
-                avoidNeighbors: true);
-        }
-
         private void UpdateRainShelterBehavior(float dt, bool yieldingToCar)
         {
             _brainState = CitizenBrainState.SeekingRainShelter;
@@ -1910,15 +1898,17 @@ namespace OurWorld.World
                 return;
             }
 
-            Vector3 smartDir = ApplyPersonalSpaceAvoidance(toShelter / dist);
+            NpcWay way = NpcPathPlanner.Steer(transform, _rainShelterTarget, out Vector3 smartDir);
+            if (way == NpcWay.Blocked) { _rainShelterTarget = transform.position; return; }      // nowhere to run to: wait here under the arm
             Quaternion targetRot = Quaternion.LookRotation(smartDir, Vector3.up);
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, 1f - Mathf.Exp(-8.5f * dt));
             float runSpd = Mathf.Max(walkSpeed * 1.95f, 2.75f);
-            _currentSpeed = Mathf.MoveTowards(_currentSpeed, runSpd, 5.5f * dt);
+            _currentSpeed = Mathf.MoveTowards(_currentSpeed, way == NpcWay.Go ? runSpd : 0f, 5.5f * dt);
             Vector3 moveDir = transform.forward;
             MoveSafely(moveDir * (_currentSpeed * dt), ref moveDir, false);
+            NpcPathPlanner.SettleOnGround(transform, dt);
             UpdateRainShieldPose(dt, true);
-            if (humanoid != null) humanoid.SetLocomotion(_currentSpeed, true, 0f, moveDir);
+            if (humanoid != null) humanoid.SetLocomotion(NpcPathPlanner.ShownSpeed(transform, _currentSpeed, dt), true, 0f, moveDir);
         }
 
         private void UpdateDailyActivity(float dt)
@@ -2304,12 +2294,14 @@ namespace OurWorld.World
             float dist = toVictim.magnitude;
             if (dist > 1.55f)
             {
-                Vector3 dir = ApplyPersonalSpaceAvoidance(toVictim / dist);
+                NpcWay way = NpcPathPlanner.Steer(transform, _helpingVictim.transform.position, out Vector3 dir);
+                if (way == NpcWay.Blocked) { _helpTimer = 0f; return; }
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-9f * dt));
-                _currentSpeed = Mathf.MoveTowards(_currentSpeed, 3.4f, 6.5f * dt);
+                _currentSpeed = Mathf.MoveTowards(_currentSpeed, way == NpcWay.Go ? 3.4f : 0f, 6.5f * dt);
                 Vector3 moveDir = transform.forward;
                 MoveSafely(moveDir * (_currentSpeed * dt), ref moveDir, false);
-                if (humanoid != null) humanoid.SetLocomotion(_currentSpeed, true, 0f, moveDir);
+                NpcPathPlanner.SettleOnGround(transform, dt);
+                if (humanoid != null) humanoid.SetLocomotion(NpcPathPlanner.ShownSpeed(transform, _currentSpeed, dt), true, 0f, moveDir);
             }
             else
             {
@@ -2618,14 +2610,16 @@ namespace OurWorld.World
             Vector3 moveDir = transform.forward;
             if (dist > 1.35f)
             {
-                Vector3 dir = toGoal / dist;
-                Vector3 smartDir = ApplyPersonalSpaceAvoidance(dir);
+                NpcWay way = NpcPathPlanner.Steer(transform, desiredPos, out Vector3 smartDir);
                 Quaternion targetRot = Quaternion.LookRotation(smartDir, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, 1f - Mathf.Exp(-8.5f * dt));
 
                 targetSpd = dist > 5.0f ? 3.9f : Mathf.Lerp(1.45f, 3.1f, Mathf.InverseLerp(1.35f, 5.0f, dist));
+                if (way != NpcWay.Go) targetSpd = 0f;
                 moveDir = transform.forward;
                 MoveSafely(moveDir * (targetSpd * dt), ref moveDir, false);
+                NpcPathPlanner.SettleOnGround(transform, dt);
+                targetSpd = NpcPathPlanner.ShownSpeed(transform, targetSpd, dt);
             }
             else
             {

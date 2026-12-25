@@ -70,6 +70,12 @@ namespace OurWorld.World
             _speed = Mathf.Min(capMs, Mathf.Max(_speed, 0f) + addKmh / 3.6f);
         }
 
+        /// <summary>Contact with another rider: moved a little to the side, but not through walls.</summary>
+        public void PushAside(Vector3 metres)
+        {
+            if (_body != null && _body.enabled) _body.Move(metres);
+        }
+
         public void TeleportBike(Vector3 worldPos, Quaternion worldRot, bool zeroSpeed = true)
         {
             bool wasEnabled = _body != null && _body.enabled;

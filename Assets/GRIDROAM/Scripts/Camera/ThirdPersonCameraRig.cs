@@ -358,6 +358,7 @@ namespace OurWorld.CameraSystem
 
         public void SetTarget(Transform newTarget, bool drivingMode, bool snapBehindTarget = false)
         {
+            ShowBody(true);
             target = newTarget;
             _isDrivingMode = drivingMode;
             if (drivingMode)
@@ -530,6 +531,7 @@ namespace OurWorld.CameraSystem
                 else
                 {
                     Vector3 aimBack = aimRot * Vector3.back;
+                    ShowBody(true);
                     float safeAimDist = ComputeCollisionAdjustedDistance(_smoothedPivot, aimBack, _currentDistance);
                     aimCamPos = _smoothedPivot + aimBack * safeAimDist + aimRot * aimShake;
                 }
@@ -898,7 +900,7 @@ namespace OurWorld.CameraSystem
             // Pinpoint secondary linecast guarantees camera stays cleanly inside walls even near tight doorway lintels
             if (Physics.Linecast(_smoothedPivot, finalPos, out RaycastHit lineHit, collisionMask, QueryTriggerInteraction.Ignore))
             {
-                if (lineHit.transform != null && lineHit.transform != target && !lineHit.transform.IsChildOf(target))
+                if (lineHit.transform != null && lineHit.transform != target && !lineHit.transform.IsChildOf(target) && !OurWorld.Player.PlayerModeController.IsPerson(lineHit.collider))
                 {
                     Vector3 toCam = finalPos - _smoothedPivot;
                     float safeDist = Mathf.Max(0.32f, lineHit.distance - 0.16f);
@@ -911,12 +913,32 @@ namespace OurWorld.CameraSystem
             }
 
             transform.position = finalPos;
+            ShowBody(_isDrivingMode || (finalPos - _smoothedPivot).sqrMagnitude > (_bodyHidden ? 0.8f * 0.8f : 0.65f * 0.65f));
             transform.LookAt(_smoothedPivot + worldShake * 0.45f);
             if (Mathf.Abs(_smoothedDriveRollDeg) > 0.01f)
             {
                 transform.Rotate(0f, 0f, _smoothedDriveRollDeg, Space.Self);
             }
         }
+
+        private bool _bodyHidden;
+        private readonly List<Renderer> _hiddenParts = new List<Renderer>();
+
+        /// <summary>With the back to a wall the camera ends up inside the head: the body is not drawn then.</summary>
+        private void ShowBody(bool show)
+        {
+            if (show != _bodyHidden) return;
+            _bodyHidden = !show;
+            if (show)
+            {
+                foreach (Renderer r in _hiddenParts) if (r != null) r.forceRenderingOff = false;
+                _hiddenParts.Clear();
+                return;
+            }
+            foreach (Renderer r in target.GetComponentsInChildren<Renderer>()) if (!r.forceRenderingOff) { r.forceRenderingOff = true; _hiddenParts.Add(r); }
+        }
+
+        private void OnDisable() => ShowBody(true);
 
         private float _shakeTimer;
         private float _shakeDuration;
@@ -948,7 +970,7 @@ namespace OurWorld.CameraSystem
             for (int i = 0; i < hitCount; i++)
             {
                 Transform hitTr = _sphereHits[i].transform;
-                if (hitTr == null || hitTr == target || hitTr.IsChildOf(target))
+                if (hitTr == null || hitTr == target || hitTr.IsChildOf(target) || OurWorld.Player.PlayerModeController.IsPerson(_sphereHits[i].collider))
                 {
                     continue;
                 }

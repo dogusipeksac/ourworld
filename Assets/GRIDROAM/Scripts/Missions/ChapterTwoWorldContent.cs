@@ -62,7 +62,7 @@ namespace OurWorld.Missions
             SpawnNpc("npc_ayse_teyze", "NPC_AyseTeyze", femaleTpl, new Vector3(12.0f, 0.04f, 51.4f), 180f, 0.97f, ShirtAyse);
             SpawnNpc("npc_efe", "NPC_Efe_Child", maleTpl, new Vector3(-22.0f, 0.04f, 66.5f), 0f, 0.74f, ShirtEfe);
             SpawnNpc("npc_pharmacist", "NPC_EczaciSelin", femaleTpl, new Vector3(-28.0f, 0.04f, -71.8f), 180f, 1.0f, ShirtPharmacist);
-            SpawnNpc("npc_muhtar", "NPC_MuhtarRemzi", maleTpl, new Vector3(-8.0f, 0.16f, 136.5f), 180f, 1.02f, ShirtMuhtar);
+            SpawnNpc("npc_muhtar", "NPC_MuhtarRemzi", maleTpl, new Vector3(-6.2f, 0.16f, 140.5f), 180f, 1.02f, ShirtMuhtar);
 
             _idleLines.Add(new NpcIdleLine { anchorId = "npc_ayse_teyze", speakerKey = "npc.ayse.name", lineKey = "npc.ayse.idle" });
             _idleLines.Add(new NpcIdleLine { anchorId = "npc_efe", speakerKey = "npc.efe.name", lineKey = "npc.efe.idle" });

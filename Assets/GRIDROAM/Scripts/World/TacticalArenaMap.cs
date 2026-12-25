@@ -202,8 +202,8 @@ namespace OurWorld.World
             TacticalArenaMap.BuildSandbagWall(ext, "EntrySandbagsR", new Vector3( 7.2f, 0.02f, gz + 1.5f), 2.8f);
             TacticalArenaMap.BuildFramedCrate(ext, "EntryCrateL1", new Vector3(-10.2f, 0.65f, gz + 1.9f), new Vector3(1.3f, 1.3f, 1.3f));
             TacticalArenaMap.BuildFramedCrate(ext, "EntryCrateR1", new Vector3( 10.2f, 0.65f, gz + 1.9f), new Vector3(1.3f, 1.3f, 1.3f));
-            TacticalArenaMap.BuildBarrel(ext, "EntryBarrelL", new Vector3(-9.2f, 0.52f, gz + 3.1f), 1);
-            TacticalArenaMap.BuildBarrel(ext, "EntryBarrelR", new Vector3( 9.2f, 0.52f, gz + 3.1f), 2);
+            TacticalArenaMap.BuildBarrel(ext, "EntryBarrelL", new Vector3(-9.7f, 0.52f, gz + 3.1f), 1);
+            TacticalArenaMap.BuildBarrel(ext, "EntryBarrelR", new Vector3( 9.7f, 0.52f, gz + 3.1f), 2);
 
             GameObject trigGo = new GameObject("TacticalArena_EntryTrigger");
             trigGo.transform.SetParent(match.transform, false);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using OurWorld.Fishing;
 using OurWorld.Player;
 using OurWorld.World;
@@ -25,15 +26,23 @@ namespace OurWorld.Diving
     /// </summary>
     public sealed class DiveLife : MonoBehaviour
     {
-        // Old catalogue index -> body from the fishing species data. 7, 9 and 10 have their own meshes.
-        private static readonly string[] Body = { "common_carp", "mackerel", "trout", "bonito", "sea_bass", "sea_bream", "catfish", null, "bluefish", null, null, "grouper", "common_carp", "tuna" };
-        private static readonly bool[] Schools = { true, true, false, true, false, true, false, false, true, false, false, false, false, false };
+        // Old catalogue index -> body from the fishing species data. 7, 9 and 10 have their own models (MarineLife).
+        private static readonly string[] Body = { "common_carp", "mackerel", "trout", "bonito", "sea_bass", "sea_bream", "catfish", null, "bluefish", null, null, "grouper", "common_carp", "tuna", null, null, null, null, null, null, null, null };
+        private static readonly bool[] Schools = { true, true, false, true, false, true, false, false, true, false, false, false, false, false, true, true, false, false, false, false, false, false };
+        // Blender bodies (MarineLife) by catalogue index: model, cruising speed m/s, body radius per metre of length.
+        private static readonly Dictionary<int, (MarineSpecies model, float speed, float girth)> Models = new Dictionary<int, (MarineSpecies, float, float)>
+        {
+            { 7, (MarineSpecies.Octopus, .5f, .2f) }, { 9, (MarineSpecies.Swordfish, 3f, .1f) }, { 10, (MarineSpecies.Lobster, .5f, .2f) },
+            { 14, (MarineSpecies.Garfish, 1.9f, .05f) }, { 15, (MarineSpecies.RedBream, 1.3f, .15f) }, { 16, (MarineSpecies.Barracuda, 2.3f, .07f) }, { 17, (MarineSpecies.Mahi, 2.6f, .12f) },
+            { 18, (MarineSpecies.Turbot, .7f, .2f) }, { 19, (MarineSpecies.Scorpionfish, .6f, .14f) }, { 20, (MarineSpecies.Moray, .8f, .06f) }, { 21, (MarineSpecies.Lionfish, .5f, .15f) }
+        };
+        private static bool OnBottom(int index) => index == 6 || index == 7 || index == 10 || index == 11 || (index >= 18 && index <= 20);
+        private static bool Crawls(int index) => index == 7 || index == 10 || index == 18;
 
         public readonly List<DiveFish> Fish = new List<DiveFish>();
         private readonly Stack<DiveFish> _pool = new Stack<DiveFish>();
         private readonly List<Object> _owned = new List<Object>();
         private Material _mat;
-        private Mesh _octopus, _lobster, _sword;
         private Transform _root;
         private float _spawnClock;
         private int _groups, _probe;
@@ -43,6 +52,7 @@ namespace OurWorld.Diving
         private float _sting;
         private bool _reefOn;
         private MarineEncounter _visitor;
+        private ReefFish _reefFish;
         public bool SharkWarning => _visitor != null && _visitor.Warning;
 
         private static DiveTuning T => DiveTuning.Get;
@@ -60,63 +70,12 @@ namespace OurWorld.Diving
 
         // --- Meshes ------------------------------------------------------------------
 
-        private Mesh Own(Mesh m) { m.bounds = new Bounds(Vector3.zero, Vector3.one * 1.8f); _owned.Add(m); return m; }
+        private readonly Dictionary<MarineSpecies, Mesh> _models = new Dictionary<MarineSpecies, Mesh>();
 
-        private Mesh Octopus()
+        private Mesh Model(MarineSpecies species)
         {
-            if (_octopus != null) return _octopus;
-            var m = new DiveMesh();
-            Color a = new Color(.72f, .36f, .28f), b = new Color(.88f, .62f, .48f);
-            m.Blob(new Vector3(0f, .17f, -.12f), new Vector3(.12f, .13f, .17f), a, b, .12f, 4, 8, 12);
-            m.Blob(new Vector3(0f, .11f, .04f), new Vector3(.09f, .08f, .08f), a, b, .08f, 5, 6, 10);
-            foreach (float s in new[] { -1f, 1f }) { m.Blob(new Vector3(s * .06f, .18f, .06f), Vector3.one * .024f, Color.white, Color.white, 0f, 1, 4, 6); m.Blob(new Vector3(s * .07f, .185f, .078f), Vector3.one * .014f, Color.black, Color.black, 0f, 1, 4, 5); }
-            for (int i = 0; i < 8; i++)
-            {
-                float an = (i + .5f) * Mathf.PI / 4f; Vector3 d = new Vector3(Mathf.Sin(an), 0f, Mathf.Cos(an)), side = new Vector3(d.z, 0f, -d.x) * (i % 2 == 0 ? 1f : -1f);
-                m.Branch(new[] { d * .05f + Vector3.up * .08f, d * .16f + Vector3.up * .035f, d * .3f + side * .05f + Vector3.up * .02f, d * .4f + side * .13f + Vector3.up * .03f, d * .42f + side * .22f + Vector3.up * .06f }, .036f, .006f, a, b, 6, .5f);
-            }
-            return _octopus = Own(m.Build("Octopus"));
-        }
-
-        private Mesh Lobster()
-        {
-            if (_lobster != null) return _lobster;
-            var m = new DiveMesh();
-            Color a = new Color(.55f, .16f, .10f), b = new Color(.85f, .36f, .16f), blue = new Color(.18f, .2f, .32f);
-            m.Blob(new Vector3(0f, .07f, .08f), new Vector3(.065f, .055f, .16f), a, b, .06f, 2, 8, 10);
-            for (int i = 0; i < 6; i++) m.Blob(new Vector3(0f, .062f - i * .004f, -.08f - i * .055f), new Vector3(.055f - i * .005f, .042f - i * .003f, .036f), i % 2 == 0 ? a : blue, b, .02f, i, 5, 9);
-            for (int i = -2; i <= 2; i++) m.Blob(new Vector3(i * .032f, .04f, -.42f + Mathf.Abs(i) * .015f), new Vector3(.018f, .006f, .045f), a, b, 0f, 1, 4, 6);
-            foreach (float s in new[] { -1f, 1f })
-            {
-                m.Branch(new[] { new Vector3(s * .05f, .06f, .18f), new Vector3(s * .13f, .07f, .26f), new Vector3(s * .1f, .07f, .36f) }, .018f, .022f, a, b, 6);
-                m.Blob(new Vector3(s * .1f, .07f, .42f), new Vector3(.04f, .022f, .08f), a, b, .1f, 3, 6, 8);
-                m.Branch(new[] { new Vector3(s * .02f, .1f, .22f), new Vector3(s * .16f, .24f, .4f), new Vector3(s * .3f, .22f, .62f) }, .006f, .002f, b, a, 4, .1f);
-                for (int i = 0; i < 4; i++) m.Branch(new[] { new Vector3(s * .05f, .05f, .14f - i * .055f), new Vector3(s * .13f, .08f, .15f - i * .065f), new Vector3(s * .17f, 0f, .16f - i * .075f) }, .009f, .004f, a, b, 4);
-            }
-            return _lobster = Own(m.Build("Lobster"));
-        }
-
-        private Mesh Swordfish()
-        {
-            if (_sword != null) return _sword;
-            var m = new DiveMesh();
-            Color top = new Color(.13f, .19f, .30f), side = new Color(.55f, .62f, .70f);
-            const int rings = 18, n = 12;
-            for (int i = 0; i <= rings; i++)
-            {
-                float u = i / (float)rings, z = .22f - u * .64f, h = .095f * Mathf.Pow(Mathf.Sin(Mathf.Clamp01(u * .86f + .1f) * Mathf.PI), .75f) + .006f;
-                for (int j = 0; j < n; j++) { float a = j * Mathf.PI * 2f / n; m.V(new Vector3(Mathf.Sin(a) * h * .72f, Mathf.Cos(a) * h, z), Color.Lerp(side, top, Mathf.Cos(a) * 1.4f + .35f), .5f - z); }
-                if (i == 0) continue;
-                for (int j = 0; j < n; j++) m.Q((i - 1) * n + j, (i - 1) * n + (j + 1) % n, i * n + (j + 1) % n, i * n + j);
-            }
-            void Fin(Vector3 a, Vector3 b, Vector3 c) => m.T(m.V(a, top, .5f - a.z), m.V(b, top, .5f - b.z), m.V(c, top * 1.3f, .5f - c.z));
-            m.Branch(new[] { new Vector3(0f, .005f, .2f), new Vector3(0f, .012f, .36f), new Vector3(0f, .014f, .5f) }, .026f, .003f, top, side, 6);
-            Fin(new Vector3(0f, .08f, .12f), new Vector3(0f, .09f, -.02f), new Vector3(0f, .24f, .01f));
-            Fin(new Vector3(0f, -.08f, -.18f), new Vector3(0f, -.06f, -.27f), new Vector3(0f, -.15f, -.27f));
-            Fin(new Vector3(0f, .02f, -.4f), new Vector3(0f, 0f, -.43f), new Vector3(0f, .19f, -.52f));
-            Fin(new Vector3(0f, -.02f, -.4f), new Vector3(0f, 0f, -.43f), new Vector3(0f, -.19f, -.52f));
-            foreach (float s in new[] { -1f, 1f }) { Fin(new Vector3(s * .05f, -.04f, .1f), new Vector3(s * .05f, -.05f, .05f), new Vector3(s * .13f, -.13f, -.08f)); m.Blob(new Vector3(s * .046f, .02f, .16f), Vector3.one * .014f, Color.black, Color.black, 0f, 1, 4, 6); }
-            return _sword = Own(m.Build("Swordfish"));
+            if (!_models.TryGetValue(species, out Mesh m)) { _models[species] = m = MarineModels.Build(species); _owned.Add(m); }
+            return m;
         }
 
         // --- Population ----------------------------------------------------------------
@@ -129,10 +88,10 @@ namespace OurWorld.Diving
             f.Undersized = FishingSimulationEconomy.LengthCm(spec.Index, kg) < FishingSimulationEconomy.MinimumSizes[spec.Index];
             FishSpeciesDef def = Body[spec.Index] != null ? FishingCatalog.Species(Body[spec.Index]) : null;
             if (def != null) f.Vis.Show(def, f.LengthCm, spec.Index == 12);
-            else f.Vis.ShowMesh(spec.Index == 7 ? Octopus() : spec.Index == 10 ? Lobster() : Swordfish(), f.LengthCm);
-            f.Speed = def != null ? def.speed : spec.Index == 9 ? 3f : .5f;
-            f.Radius = f.LengthCm * .01f * (def != null ? def.bodyHeight * .5f : spec.Index == 9 ? .1f : .2f) + .05f;
-            f.Bottom = spec.Index == 6 || spec.Index == 7 || spec.Index == 10 || spec.Index == 11;
+            else f.Vis.ShowMesh(Model(Models[spec.Index].model), f.LengthCm, spec.Index == 18);
+            f.Speed = def != null ? def.speed : Models[spec.Index].speed;
+            f.Radius = f.LengthCm * .01f * (def != null ? def.bodyHeight * .5f : Models[spec.Index].girth) + .05f;
+            f.Bottom = OnBottom(spec.Index);
             f.Pos = f.Target = pos; f.Vel = Random.onUnitSphere * .2f; f.Floor = floor; f.Group = group; f.Offset = Random.insideUnitSphere * 1.5f;
             f.Fear = f.Retarget = f.Turn = 0f; f.Speared = f.Dead = false; f.Stamina = 1f;
             f.Tr.SetPositionAndRotation(pos, Quaternion.Euler(0f, Random.value * 360f, 0f));
@@ -159,10 +118,10 @@ namespace OurWorld.Diving
             FishHabitat habitat = !dive.Salt ? FishHabitat.Lake : Random.value < (deep < 12f ? .7f : .4f) ? FishHabitat.StraitAndCoast : FishHabitat.DeepOceanAndDive;
             FishSpeciesSpec spec = FishingSimulationEconomy.RollHabitatCatch(habitat, FishingSimulationEconomy.HarpoonLevel, 2, false, true, out float kg);
             for (int i = 0; i < T.sizeRerolls && FishingSimulationEconomy.LengthCm(spec.Index, kg) < FishingSimulationEconomy.MinimumSizes[spec.Index]; i++) kg = FishingSimulationEconomy.RollWeight(spec);
-            if (deep < 12f && (spec.Index == 9 || spec.Index == 13)) return;
+            if (deep < 12f && (spec.Index == 9 || spec.Index == 13 || spec.Index == 17)) return;
             if (deep < 5f && spec.Index == 11) return;
-            bool bottom = spec.Index == 6 || spec.Index == 7 || spec.Index == 10 || spec.Index == 11;
-            p.y = spec.Index == 7 || spec.Index == 10 ? floor + .03f : bottom ? floor + .4f : Mathf.Clamp(c.y + Random.Range(-3f, 2.5f), floor + .7f, surf - 1f);
+            bool bottom = OnBottom(spec.Index);
+            p.y = Crawls(spec.Index) ? floor + .03f : bottom ? floor + .4f : Mathf.Clamp(c.y + Random.Range(-3f, 2.5f), floor + .7f, surf - 1f);
             int group = ++_groups, count = Schools[spec.Index] ? Random.Range(3, 6) : 1;
             for (int i = 0; i < count && Fish.Count < T.fishAround; i++)
                 Rent(spec, i == 0 ? kg : Mathf.Clamp(kg * Random.Range(.75f, 1.2f), spec.MinWeightKg, spec.MaxWeightKg), p + Random.insideUnitSphere * (i == 0 ? 0f : 1.2f), floor, group);
@@ -206,7 +165,7 @@ namespace OurWorld.Diving
                 Swim(f, dive, to.magnitude, noise * (f.Bottom ? .5f : 1f), (_probe + i) % 6 == 0, dt);
             }
             SetReef(c.x > DiveReef.X0 - 60f && Mathf.Abs(c.z) < 160f && dive.Salt);
-            if (_reefOn) Drift(dive, dt);
+            if (_reefOn) { Drift(dive, dt); _reefFish.Tick(dive, dt); }
             _visitor.Tick(dive, dt);
         }
 
@@ -216,8 +175,8 @@ namespace OurWorld.Diving
             f.Fear -= dt;
             f.Retarget -= dt;
             if (probe && WaterZone.TrySampleWater(new Vector3(f.Pos.x, dive.SurfaceY - .3f, f.Pos.z), out _, out float fl)) f.Floor = fl;
-            bool crawls = f.Spec.Index == 7 || f.Spec.Index == 10;
-            float low = f.Floor + (crawls ? .02f : f.Bottom ? .4f : .7f), high = crawls ? low + .02f : Mathf.Max(low + .1f, f.Bottom ? f.Floor + 1.8f : dive.SurfaceY - .9f);
+            bool crawls = Crawls(f.Spec.Index);
+            float low = f.Floor + (crawls ? .02f : f.Bottom ? (f.Spec.Index >= 19 ? .22f : .4f) : .7f), high = crawls ? low + .02f : Mathf.Max(low + .1f, f.Bottom ? f.Floor + 1.8f : dive.SurfaceY - .9f);
             if (f.Retarget <= 0f || (f.Target - f.Pos).sqrMagnitude < 1f)
             {
                 f.Retarget = Random.Range(4f, 9f);
@@ -251,7 +210,7 @@ namespace OurWorld.Diving
             Vector3 face = f.Vel;
             // Octopus and lobster shoot off backwards.
             if (f.Fear > 0f && (f.Spec.Index == 7 || f.Spec.Index == 10)) face = -face;
-            if (f.Bottom || f.Spec.Index == 10) face.y *= .3f;
+            if (f.Bottom || f.Spec.Index == 21) face.y *= .3f;
             if (face.sqrMagnitude > .0004f) f.Tr.rotation = Quaternion.Slerp(f.Tr.rotation, Quaternion.LookRotation(face), 1f - Mathf.Exp(-7f * dt));
             f.Tr.position = f.Pos;
             f.Turn = Mathf.Lerp(f.Turn, Mathf.Clamp(turnRate / 240f, -1f, 1f), 1f - Mathf.Exp(-5f * dt));
@@ -265,6 +224,11 @@ namespace OurWorld.Diving
             Mesh m = mesh.Build(name);
             if (room > 0f) m.bounds = new Bounds(m.bounds.center, m.bounds.size + Vector3.one * room);
             _owned.Add(m);
+            return Piece(name, parent, m);
+        }
+
+        private Transform Piece(string name, Transform parent, Mesh m)
+        {
             var go = new GameObject(name); go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = m;
             var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = _mat; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
@@ -277,6 +241,8 @@ namespace OurWorld.Diving
             _reefOn = on;
             if (on && _drifters.Count == 0) BuildDrifters();
             foreach (Drifter d in _drifters) d.Tr.gameObject.SetActive(on);
+            if (on) _reefFish ??= new ReefFish(_root, _mat, Model);
+            _reefFish?.Show(on);
         }
 
         private void BuildDrifters()
@@ -300,57 +266,33 @@ namespace OurWorld.Diving
                 Transform t = Part("Shoal", _root, m, 1f);
                 _drifters.Add(new Drifter { Tr = t, Home = s.at, Size = new Vector3(R(6f, 11f), 1.3f, R(6f, 11f)), Rate = R(.1f, .16f), Phase = R(0f, 6f), Kind = 0 });
             }
-            var body = new DiveMesh();
-            Color shell = new Color(.27f, .22f, .15f), plate = new Color(.38f, .31f, .20f), seam = new Color(.52f, .47f, .34f), skin = new Color(.36f, .38f, .24f);
-            TurtleShell(body, shell, plate, seam);
-            body.Blob(new Vector3(0f, .02f, .58f), new Vector3(.09f, .085f, .13f), skin * .8f, skin, .06f, 3, 7, 9);
-            body.Branch(new[] { new Vector3(0f, 0f, .38f), new Vector3(0f, .01f, .52f) }, .08f, .07f, skin, skin, 7);
-            Transform turtle = Part("Turtle", _root, body);
+            Transform turtle = null;                                     // Blender model: the body, then four flippers with their pivot at the shoulder
             var fins = new Transform[4];
-            for (int i = 0; i < 4; i++)
+            foreach (MeshFilter part in Resources.Load<GameObject>("MarineLife/Turtle").GetComponentsInChildren<MeshFilter>(true).OrderBy(x => x.name == "Turtle" ? 0 : 1))
             {
-                float s = i % 2 == 0 ? -1f : 1f, len = i < 2 ? .52f : .24f; var fin = new DiveMesh();
-                fin.At = Matrix4x4.Scale(new Vector3(1f, .2f, 1f));
-                fin.Branch(new[] { Vector3.zero, new Vector3(s * len * .4f, 0f, i < 2 ? len * .06f : -len * .2f), new Vector3(s * len * .8f, 0f, -len * .22f), new Vector3(s * len, 0f, -len * .55f) }, len * .2f, len * .05f, skin, skin * .7f, 8);
-                fins[i] = Part("Flipper", turtle, fin);
-                fins[i].localPosition = new Vector3(s * (i < 2 ? .27f : .2f), -.02f, i < 2 ? .26f : -.34f);
+                bool fin = turtle != null;
+                Transform t = Piece(part.name, fin ? turtle : _root, part.sharedMesh);
+                if (!fin) { turtle = t; continue; }
+                int i = part.name[part.name.Length - 1] - '0';
+                fins[i] = t; t.localPosition = new Vector3((i % 2 == 0 ? -1f : 1f) * (i < 2 ? .27f : .2f), -.02f, i < 2 ? .26f : -.34f);
             }
             _drifters.Add(new Drifter { Tr = turtle, Home = new Vector3(668f, -7f, 8f), Size = new Vector3(26f, 2.4f, 30f), Rate = .032f, Phase = 1f, Kind = 1, Fins = fins });
+            var bells = new Material[3];
+            for (int i = 0; i < bells.Length; i++)
+            {
+                bells[i] = new Material(_mat) { name = "Jellyfish" + i };
+                bells[i].SetColor("_Tint", i == 0 ? new Color(.78f, .66f, .98f) : i == 1 ? new Color(.98f, .78f, .86f) : new Color(.70f, .88f, .98f));
+                _owned.Add(bells[i]);
+            }
             for (int i = 0; i < 9; i++)
             {
-                var j = new DiveMesh();
-                Color c = Color.Lerp(new Color(.75f, .55f, .95f), new Color(.95f, .75f, .85f), (float)r.NextDouble());
-                j.Lathe(new[] { new Vector2(.01f, .16f), new Vector2(.11f, .14f), new Vector2(.19f, .06f), new Vector2(.21f, -.03f), new Vector2(.17f, -.05f), new Vector2(.15f, .03f), new Vector2(.02f, .1f) }, c * 1.25f, 14, c * .8f);
-                for (int k = 0; k < 8; k++) { float a = k * Mathf.PI / 4f; Vector3 e = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * .15f; j.Branch(new[] { e, e * .8f + Vector3.down * .3f, e * 1.1f + Vector3.down * .62f, e * .7f + Vector3.down * .95f }, .009f, .003f, c, c * .8f, 3, .6f); }
-                _drifters.Add(new Drifter { Tr = Part("Jellyfish", _root, j, .3f), Home = new Vector3(R(690f, 850f), R(-12f, -4f), R(-60f, 60f)), Size = new Vector3(5f, 1.5f, 5f), Rate = R(.03f, .06f), Phase = R(0f, 6f), Kind = 2 });
+                Transform j = Piece("Jellyfish", _root, Model(MarineSpecies.Jellyfish));
+                j.GetComponent<MeshRenderer>().sharedMaterial = bells[i % bells.Length];
+                j.rotation = Quaternion.Euler(R(-9f, 9f), R(0f, 360f), R(-9f, 9f));
+                _drifters.Add(new Drifter { Tr = j, Home = new Vector3(R(690f, 850f), R(-12f, -4f), R(-60f, 60f)), Size = new Vector3(5f, 1.5f, 5f), Rate = R(.03f, .06f), Phase = R(0f, 6f), Kind = 2 });
             }
             foreach (Drifter d in _drifters) d.Tr.gameObject.SetActive(false);
         }
-
-        /// <summary>Domed carapace with darker plates between pale seams, and a flat cream belly.</summary>
-        private static void TurtleShell(DiveMesh m, Color dark, Color plate, Color seam)
-        {
-            const int rings = 18, sides = 30;
-            foreach (bool top in new[] { true, false })
-            {
-                var id = new int[rings + 1, sides + 1];
-                for (int i = 0; i <= rings; i++)
-                    for (int j = 0; j <= sides; j++)
-                    {
-                        float q = i / (float)rings, a = j * Mathf.PI * 2f / sides, c = Mathf.Cos(a), s = Mathf.Sin(a);
-                        float x = c * q * .36f, z = s * q * (s < 0f ? .50f : .43f);
-                        float edge = Mathf.Abs(x) < .1f ? Mathf.Min(.1f - Mathf.Abs(x), Cell(z, .17f)) : q > .84f ? Mathf.Min((q - .84f) * .4f, Cell(a * .4f, .2f)) : Mathf.Min(Mathf.Min(Mathf.Abs(x) - .1f, (.84f - q) * .4f), Cell(z + .085f, .2f));
-                        Color col = top ? Color.Lerp(seam, Color.Lerp(plate, dark, Mathf.Clamp01(edge / .05f)), Mathf.Clamp01(edge / .012f)) : new Color(.80f, .74f, .54f);
-                        float y = top ? .17f * Mathf.Sqrt(Mathf.Max(0f, 1f - q * q)) - .02f : -.02f - .06f * (1f - q * q * q);
-                        id[i, j] = m.V(new Vector3(x, y, z), col);
-                    }
-                for (int i = 0; i < rings; i++)
-                    for (int j = 0; j < sides; j++)
-                        if (top) m.Q(id[i, j], id[i, j + 1], id[i + 1, j + 1], id[i + 1, j]); else m.Q(id[i, j], id[i + 1, j], id[i + 1, j + 1], id[i, j + 1]);
-            }
-        }
-
-        private static float Cell(float v, float size) { float f = Mathf.Repeat(v, size); return Mathf.Min(f, size - f); }
 
         private void Drift(DiveSystem dive, float dt)
         {

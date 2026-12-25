@@ -11,7 +11,7 @@ namespace OurWorld.Diving
         private static AudioLowPassFilter _muffle;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { _breath = _shots = null; _muffle = null; _tank = null; }
+        private static void ResetStatics() { _breath = _shots = null; _muffle = null; _tank = null; _heard = 0f; }
 
         private static AudioClip Clip(string name, float seconds, System.Func<float, System.Random, float> wave)
         {
@@ -23,6 +23,10 @@ namespace OurWorld.Diving
             return c;
         }
 
+        private const float BreathSeconds = 5f, ExhaleFrom = 2.1f;
+        private static float _heard;
+
+        private static float Swell(float x) { float s = Mathf.Sin(Mathf.Clamp01(x) * Mathf.PI); return s * s; }
         private static float N(System.Random r) => (float)r.NextDouble() * 2f - 1f;
 
         public static void Attach(GameObject host)
@@ -31,15 +35,21 @@ namespace OurWorld.Diving
             _shots = host.AddComponent<AudioSource>(); _breath = host.AddComponent<AudioSource>();
             foreach (AudioSource s in new[] { _shots, _breath }) { s.playOnAwake = false; s.spatialBlend = 0f; s.bypassListenerEffects = true; }
             _breath.loop = true; _breath.volume = 0f;
-            float lp = 0f, lp2 = 0f, bub = 0f;
-            _tank = Clip("Dive_Regulator", 4.4f, (t, r) =>
+            // Three calm breaths. Only a soft band around 150-700 Hz: the regulator used to be a bright hiss that tired the ear.
+            float a = 0f, b = 0f, low = 0f, deep = 0f, phase = 0f, level = 0f, target = 0f, tone = 200f, gap = 0f;
+            _tank = Clip("Dive_Regulator", BreathSeconds * 3f, (t, r) =>
             {
-                float n = N(r);
-                lp += .35f * (n - lp); lp2 += .06f * (n - lp2);
-                float inhale = Mathf.Clamp01(t / .15f) * Mathf.Clamp01((1.4f - t) / .2f), ex = Mathf.Clamp01((t - 1.9f) / .1f) * Mathf.Clamp01((3.9f - t) / .7f);
-                if (r.NextDouble() < .0016) bub = 1f;                // exhaled bubbles pop as chirps
-                bub *= .9975f;
-                return (n - lp) * .16f * inhale + ex * (lp2 * .7f + bub * Mathf.Sin(t * 6.283f * (260f + 420f * bub)) * .3f);
+                float n = N(r), k = t % BreathSeconds;
+                a += .18f * (n - a); b += .18f * (a - b); low += .042f * (b - low); deep += .03f * (n - deep);
+                float inhale = Swell(k / 1.5f), exhale = Swell((k - ExhaleFrom) / 2.2f);
+                gap -= 1f / Rate;
+                if (exhale > .15f && gap <= 0f)                      // round bubbles, never a click: each one swells and sinks
+                {
+                    gap = .07f + .2f * (float)r.NextDouble(); target = .5f + .5f * (float)r.NextDouble(); tone = 150f + 170f * (float)r.NextDouble();
+                    phase = level = 0f;
+                }
+                level += .012f * (target - level); target *= .99935f; phase += tone / Rate;
+                return (b - low) * (.42f + .05f * Mathf.Floor(t / BreathSeconds)) * inhale + exhale * (deep * .5f + level * Mathf.Sin(phase * 6.283f) * .17f);
             });
             _heart = Clip("Dive_Heart", 1f, (t, _) => { float A(float s) { float k = t - s; return k < 0f ? 0f : Mathf.Exp(-k * 22f) * Mathf.Sin(k * 6.283f * 54f); } return (A(.02f) + A(.27f) * .7f) * .9f; });
             _shot = Clip("Dive_Shot", .45f, (t, r) => Mathf.Exp(-t * 26f) * (Mathf.Sin(t * 6.283f * 190f) * .6f + N(r) * .35f) + Mathf.Exp(-t * 9f) * Mathf.Sin(t * 6.283f * (92f + 20f * Mathf.Sin(t * 60f))) * .35f);
@@ -55,8 +65,8 @@ namespace OurWorld.Diving
         private static void Play(AudioClip c, float v) { if (_shots != null && c != null) _shots.PlayOneShot(c, v); }
         public static void Shot() => Play(_shot, .8f);
         public static void Hit() => Play(_hit, .8f);
-        public static void Plunge() => Play(_plunge, .7f);
-        public static void Surface() => Play(_surface, .6f);
+        public static void Plunge() => Play(_plunge, .45f);
+        public static void Surface() => Play(_surface, .4f);
         public static void Click() => Play(_click, .7f);
         public static void Reload() => Play(_empty, .5f);
 
@@ -72,12 +82,15 @@ namespace OurWorld.Diving
             AudioClip want = tank ? _tank : _heart;
             if (_breath.clip != want) { _breath.Stop(); _breath.clip = want; }
             // The heart of a breath-hold diver gets louder as the air runs out.
-            float volume = !diving ? 0f : tank ? .42f : Mathf.Lerp(.75f, .08f, Mathf.InverseLerp(.1f, .7f, air01));
-            _breath.volume = Mathf.MoveTowards(_breath.volume, volume, Time.deltaTime * 1.5f);
-            _breath.pitch = tank ? .9f + effort * .25f : Mathf.Lerp(1.75f, .95f, Mathf.InverseLerp(.05f, .6f, air01));
+            // The regulator is heard at the start of a dive, then sinks into the background; hard work or little air brings it back a little.
+            _heard = diving ? _heard + Time.deltaTime : 0f;
+            float calm = Mathf.Lerp(.4f, .18f, Mathf.InverseLerp(6f, 18f, _heard));
+            float volume = !diving ? 0f : tank ? Mathf.Max(calm, .32f * Mathf.Max(Mathf.InverseLerp(.6f, 1f, effort), Mathf.InverseLerp(.25f, .1f, air01))) : Mathf.Lerp(.5f, .06f, Mathf.InverseLerp(.1f, .6f, air01));
+            _breath.volume = Mathf.MoveTowards(_breath.volume, volume, Time.deltaTime * (diving ? .4f : 1.5f));
+            _breath.pitch = tank ? Mathf.MoveTowards(_breath.pitch, .95f + effort * .15f, Time.deltaTime * .1f) : Mathf.Lerp(1.75f, .95f, Mathf.InverseLerp(.05f, .6f, air01));
             if (_breath.volume > .005f && !_breath.isPlaying) _breath.Play(); else if (_breath.volume <= .005f && _breath.isPlaying) _breath.Stop();
         }
         /// <summary>0..1 position in the regulator loop; bubbles leave on the exhale.</summary>
-        public static bool Exhaling => _breath != null && _breath.isPlaying && _breath.clip == _tank && _breath.time > 1.9f && _breath.time < 3.6f;
+        public static bool Exhaling => _breath != null && _breath.isPlaying && _breath.clip == _tank && _breath.time % BreathSeconds > ExhaleFrom + .2f && _breath.time % BreathSeconds < ExhaleFrom + 1.9f;
     }
 }

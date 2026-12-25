@@ -2304,13 +2304,7 @@ namespace OurWorld.World
         public void CycleEquippedWeaponSkin()
         {
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            if (d == null) return;
-            if (!d.ownsIapTacticalWeaponSkins)
-            {
-                Banner = L("Özel Silah Skinleri için VIP Mağaza'yı aç!", "Unlock Tactical Weapon Skins in VIP Store!");
-                HudRevision++;
-                return;
-            }
+            if (d == null || !d.ownsIapTacticalWeaponSkins) return;
             d.equippedTacticalWeaponSkin = (d.equippedTacticalWeaponSkin + 1) % TacticalWeaponCatalog.SkinNamesTr.Length;
             SaveManager.Instance.TrySave();
             RefreshPlayerWeaponSkinLive();

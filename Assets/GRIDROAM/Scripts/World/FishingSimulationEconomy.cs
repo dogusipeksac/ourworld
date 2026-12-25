@@ -34,7 +34,7 @@ namespace OurWorld.World
     /// </summary>
     public static partial class FishingSimulationEconomy
     {
-        public const int SpeciesCount = 14;
+        public const int SpeciesCount = 22;
         public const int MarketCycleMinutes = 3;
         public const float HotFishMultiplier = 1.65f;
         public const int MaxFishingLevel = 10;
@@ -80,7 +80,17 @@ namespace OurWorld.World
 
             // Legendary (12..13)
             new FishSpeciesSpec { Index = 12, NameTr = "Efsanevi Altın Sazan",   NameEn = "Legendary Golden Koi", Rarity = FishRarity.Legendary, Habitat = FishHabitat.Lake,             BasePrice =  180, MinWeightKg = 3.5f, MaxWeightKg = 14.0f, ScaleCol = new Color(0.99f, 0.80f, 0.16f), FinCol = new Color(0.96f, 0.30f, 0.14f), SizeScale = 1.52f },
-            new FishSpeciesSpec { Index = 13, NameTr = "Dev Mavi Orkinos",       NameEn = "Giant Bluefin Tuna",   Rarity = FishRarity.Legendary, Habitat = FishHabitat.DeepOceanAndDive, BasePrice =  200, MinWeightKg = 45.0f,MaxWeightKg =220.0f, ScaleCol = new Color(0.10f, 0.28f, 0.64f), FinCol = new Color(0.98f, 0.84f, 0.24f), SizeScale = 2.05f, DivePreferred = true }
+            new FishSpeciesSpec { Index = 13, NameTr = "Dev Mavi Orkinos",       NameEn = "Giant Bluefin Tuna",   Rarity = FishRarity.Legendary, Habitat = FishHabitat.DeepOceanAndDive, BasePrice =  200, MinWeightKg = 45.0f,MaxWeightKg =220.0f, ScaleCol = new Color(0.10f, 0.28f, 0.64f), FinCol = new Color(0.98f, 0.84f, 0.24f), SizeScale = 2.05f, DivePreferred = true },
+
+            // Sea fish that only divers meet; new kinds go to the end, saves keep their order
+            new FishSpeciesSpec { Index = 14, NameTr = "Zargana", NameEn = "Garfish", Rarity = FishRarity.Common, Habitat = FishHabitat.StraitAndCoast, BasePrice = 75, MinWeightKg = 0.15f, MaxWeightKg = 0.9f, ScaleCol = new Color(0.2f, 0.46f, 0.48f), FinCol = new Color(0.66f, 0.74f, 0.72f), SizeScale = 0.9f, DivePreferred = true },
+            new FishSpeciesSpec { Index = 15, NameTr = "Kırma Mercan", NameEn = "Red Porgy", Rarity = FishRarity.Rare, Habitat = FishHabitat.StraitAndCoast, BasePrice = 165, MinWeightKg = 0.3f, MaxWeightKg = 3f, ScaleCol = new Color(0.82f, 0.34f, 0.3f), FinCol = new Color(0.92f, 0.52f, 0.4f), SizeScale = 1.05f, DivePreferred = true },
+            new FishSpeciesSpec { Index = 16, NameTr = "Barakuda", NameEn = "Barracuda", Rarity = FishRarity.Rare, Habitat = FishHabitat.DeepOceanAndDive, BasePrice = 95, MinWeightKg = 1f, MaxWeightKg = 9f, ScaleCol = new Color(0.48f, 0.58f, 0.62f), FinCol = new Color(0.18f, 0.24f, 0.26f), SizeScale = 1.4f, DivePreferred = true },
+            new FishSpeciesSpec { Index = 17, NameTr = "Lambuka", NameEn = "Mahi-Mahi", Rarity = FishRarity.Epic, Habitat = FishHabitat.DeepOceanAndDive, BasePrice = 125, MinWeightKg = 1.8f, MaxWeightKg = 18f, ScaleCol = new Color(0.4f, 0.68f, 0.26f), FinCol = new Color(0.1f, 0.4f, 0.78f), SizeScale = 1.5f, DivePreferred = true },
+            new FishSpeciesSpec { Index = 18, NameTr = "Kalkan Balığı", NameEn = "Turbot", Rarity = FishRarity.Epic, Habitat = FishHabitat.StraitAndCoast, BasePrice = 180, MinWeightKg = 1.8f, MaxWeightKg = 9f, ScaleCol = new Color(0.46f, 0.36f, 0.22f), FinCol = new Color(0.66f, 0.54f, 0.36f), SizeScale = 1.3f, DivePreferred = true },
+            new FishSpeciesSpec { Index = 19, NameTr = "İskorpit", NameEn = "Scorpionfish", Rarity = FishRarity.Common, Habitat = FishHabitat.StraitAndCoast, BasePrice = 110, MinWeightKg = 0.25f, MaxWeightKg = 1.8f, ScaleCol = new Color(0.62f, 0.22f, 0.14f), FinCol = new Color(0.78f, 0.5f, 0.34f), SizeScale = 0.95f, DivePreferred = true },
+            new FishSpeciesSpec { Index = 20, NameTr = "Benekli Müren", NameEn = "Marbled Moray", Rarity = FishRarity.Rare, Habitat = FishHabitat.DeepOceanAndDive, BasePrice = 80, MinWeightKg = 0.9f, MaxWeightKg = 7f, ScaleCol = new Color(0.36f, 0.24f, 0.12f), FinCol = new Color(0.84f, 0.62f, 0.18f), SizeScale = 1.3f, DivePreferred = true },
+            new FishSpeciesSpec { Index = 21, NameTr = "Aslan Balığı", NameEn = "Lionfish", Rarity = FishRarity.Common, Habitat = FishHabitat.DeepOceanAndDive, BasePrice = 95, MinWeightKg = 0.25f, MaxWeightKg = 1.2f, ScaleCol = new Color(0.6f, 0.16f, 0.12f), FinCol = new Color(0.9f, 0.8f, 0.7f), SizeScale = 1f, DivePreferred = true },
         };
 
         public static event Action OnFishingDataChanged;

@@ -115,7 +115,7 @@ namespace OurWorld.World
                         rewardMultiplier: 1.00f, xpMultiplier: 1.00f);
                 case 1:
                     return new BasketballDifficultyProfile(
-                        1, "Hamidiye 3x3", "Hamidiye Ballers", "Mahalle Ligi", "District League",
+                        1, "Çınarlı 3x3", "Çınarlı Ballers", "Mahalle Ligi", "District League",
                         aiMoveSpeed: 3.45f, aiDecisionMinSec: 1.15f, aiDecisionMaxSec: 1.95f,
                         aiTwoPtSkill: 0.52f, aiThreePtSkill: 0.35f, aiFreeThrowPct: 0.74f,
                         aiDefenseTightness: 0.58f, aiStealAggression: 0.20f, aiReboundSkill: 0.54f,
@@ -129,7 +129,7 @@ namespace OurWorld.World
                         rewardMultiplier: 1.45f, xpMultiplier: 1.35f);
                 case 3:
                     return new BasketballDifficultyProfile(
-                        3, "Boğaz Kartalları", "Bosphorus Eagles", "Kupa Yarı Finali", "Cup Semifinal",
+                        3, "Boğaz Kartalları", "Göksu Eagles", "Kupa Yarı Finali", "Cup Semifinal",
                         aiMoveSpeed: 4.10f, aiDecisionMinSec: 0.80f, aiDecisionMaxSec: 1.40f,
                         aiTwoPtSkill: 0.63f, aiThreePtSkill: 0.44f, aiFreeThrowPct: 0.83f,
                         aiDefenseTightness: 0.84f, aiStealAggression: 0.32f, aiReboundSkill: 0.74f,

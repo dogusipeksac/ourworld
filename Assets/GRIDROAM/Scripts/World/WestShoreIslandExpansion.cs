@@ -347,7 +347,7 @@ namespace OurWorld.World
                 }
             }
             _owned.Add(m);
-            return m;
+            return WorldSurface.Adapt(m);
         }
 
         private Material MakeDetailMat(string name, string texName)
@@ -416,7 +416,9 @@ namespace OurWorld.World
             // TEM / Boğaz Bağlantı Otoyolu: Sultanbeyli West Ring (-350, 0) -> Bridge East Approach (-555, 0)
             AddRoad(root, "TEM_BosphorusHighway", new Vector3(-452.5f, 0.018f, 0f), new Vector3(208f, 0.03f, 14f));
             // Asian Side Coastal Boulevard (Üsküdar <-> Kadıköy <-> Moda, X = -530)
-            AddRoad(root, "Anadolu_SahilYolu", new Vector3(-530f, 0.016f, 40f), new Vector3(12f, 0.03f, 520f));
+            // Interrupted by the bull square and the houses north of it (z 188 to 240)
+            AddRoad(root, "Anadolu_SahilYolu", new Vector3(-530f, 0.016f, -15f), new Vector3(12f, 0.03f, 410f));
+            AddRoad(root, "Anadolu_SahilYolu_Moda", new Vector3(-530f, 0.016f, 270.5f), new Vector3(12f, 0.03f, 59f));
             // European Side Coastal Boulevard (Galata <-> Beşiktaş <-> Bridge <-> Sultanahmet, X = -785)
             AddRoad(root, "Avrupa_SahilYolu", new Vector3(-785f, 0.016f, 0f), new Vector3(14f, 0.03f, 460f));
             // European Branch Avenues into Galata (+195), Sultanahmet & Kapalıçarşı (-195)
@@ -614,6 +616,18 @@ namespace OurWorld.World
                     cables.Box(new Vector3(x, deckY + 0.88f, z), new Vector3(0.10f, 0.60f, 0.12f), SteelDark);
                 }
 
+                // The same railing goes on down both ramps, where the barrier could not be seen.
+                foreach (float down in new[] { 1f, -1f })
+                {
+                    Quaternion slope = Quaternion.Euler(0f, 0f, -down * slopeDeg);
+                    Vector3 mid = new Vector3(-660f + down * 80f, deckY * 0.5f, z);
+                    concrete.Box(mid + slope * new Vector3(0f, 0.42f, 0f), new Vector3(rampLen, 0.58f, 0.38f), StoneCream, 0f, -down * slopeDeg);
+                    cables.Box(mid + slope * new Vector3(0f, 1.05f, 0f), new Vector3(rampLen, 0.12f, 0.14f), Steel, 0f, -down * slopeDeg);
+                    cables.Box(mid + slope * new Vector3(0f, 0.78f, 0f), new Vector3(rampLen, 0.08f, 0.10f), SteelDark, 0f, -down * slopeDeg);
+                    for (float x = -rampLen * .5f + .4f; x < rampLen * .5f; x += 5.4f)
+                        cables.Box(mid + slope * new Vector3(x, 0.88f, 0f), new Vector3(0.10f, 0.60f, 0.12f), SteelDark, 0f, -down * slopeDeg);
+                }
+
                 // Smooth 28-segment parabolic main suspension steel cable (-610 -> -710) + crisp vertical suspenders!
                 const int segs = 28;
                 for (int s = 0; s < segs; s++)
@@ -765,7 +779,7 @@ namespace OurWorld.World
 
             Vector3 g = c + new Vector3(8f, 0.05f, 0f);
             WorldKit.Place("Land_GalataTower", t, g, -90f);
-            AddSolid(t, "GözcüTowerBase", g + Vector3.up * 10f, new Vector3(10.2f, 20f, 10.2f));
+            // The round tower blocks with the boxes measured from its own shape (a square one stuck out at the corners).
 
             // Tramway: track bed and rails along the west side of the plaza
             var track = new SceneryMesh();
@@ -842,7 +856,7 @@ namespace OurWorld.World
                 transform, "Sultanahmet_TourHub",
                 c + new Vector3(14f, 0.9f, 18f),
                 "istanbul_sultanahmet_tour",
-                "🕌 Eski Meydan Meydanı · Kuzeyyaka Adası Turu Ödülü (+60 ₺ · +15 Saygınlık)",
+                "🕌 Eski Meydan · Kuzeyyaka Adası Turu Ödülü (+60 ₺ · +15 Saygınlık)",
                 "🕌 Eski Meydan Square · Historic Kuzeyyaka Island Tour Bonus (+60 ₺ · +15 Rep)");
         }
 
@@ -874,7 +888,7 @@ namespace OurWorld.World
 
             _modaTrigger = CreateKioskTrigger(
                 transform, "Moda_IceCreamStand",
-                c + new Vector3(0f, 0.9f, -12f),
+                c + new Vector3(-1.5f, 0.9f, -15f),
                 "istanbul_moda_sahil",
                 "🍦 Kumsal Burnui & İskele · Gün Batımı Dondurması (+25 ₺ · +30 Enerji)",
                 "🍦 Moda Waterfront & Pier · Sunset Gelato (+25 ₺ · +30 Energy)");
@@ -937,7 +951,7 @@ namespace OurWorld.World
 
             for (int i = 0; i < 8; i++)
             {
-                Vector3 sp = c + new Vector3(-15f + (i % 4) * 10f, 0.05f, i < 4 ? 7.2f : -7.2f);
+                Vector3 sp = c + new Vector3(-15f + (i % 4) * 10f, 0.05f, i < 4 ? 6f : -6f);
                 WorldKit.Place("Fair_Stall", t, sp, i < 4 ? 180f : 0f, WorldKit.Accent(i));
                 AddSolid(t, $"BazaarStall_{i}", sp + new Vector3(0f, 0.7f, 0f), new Vector3(4.6f, 1.4f, 2.2f));
             }

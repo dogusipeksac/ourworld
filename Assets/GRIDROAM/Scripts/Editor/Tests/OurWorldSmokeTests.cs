@@ -736,7 +736,7 @@ namespace OurWorld.Editor.Tests
             Assert.AreEqual(5, OurWorldIapCatalog.DeveloperSupportTiers.Length, "Expected 5 developer support tiers");
             foreach (OurWorldIapProductSpec tier in OurWorldIapCatalog.DeveloperSupportTiers)
                 Assert.Greater(OurWorldIapCatalog.GetDeveloperSupportTlAmount(tier.ProductId), 0, tier.ProductId + " needs an amount");
-            Assert.AreEqual(OurWorldIapCatalog.All.Length + OurWorldIapCatalog.DeveloperSupportTiers.Length + OurWorldIapCatalog.SimulationMicroIaps.Length,
+            Assert.AreEqual(OurWorldIapCatalog.MoneyPacks.Length + OurWorldIapCatalog.All.Length + OurWorldIapCatalog.DeveloperSupportTiers.Length + OurWorldIapCatalog.SimulationMicroIaps.Length,
                 defs.Count, "Every catalog product must be registered with the store");
             HashSet<string> productIds = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < defs.Count; i++)

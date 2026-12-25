@@ -51,7 +51,7 @@ namespace OurWorld.Automotive
                     }
             if (l.tips > 0)
                 foreach (float x in l.tips == 1 ? new[] { -.55f, .55f } : new[] { -.09f, .09f })
-                    SimKit.Cyl("BodyPart_Tip", g, new Vector3(x, .25f, -Reach(car, -1f, x) - .04f), .055f, .2f, l.tips == 1 ? steel : blue, false, Quaternion.Euler(90f, 0f, 0f));
+                    SimKit.Cyl("BodyPart_Tip", g, new Vector3(x, .29f, -Reach(car, -1f, x) + .16f), .055f, .46f, /* runs in under the bumper: a short tip hung in the air behind it */ l.tips == 1 ? steel : blue, false, Quaternion.Euler(90f, 0f, 0f));
             if (l.mirror > 0) foreach (float x in new[] { -1f, 1f }) SimKit.Ball("BodyPart_Mirror", g, new Vector3(x * .97f, .98f, .62f), new Vector3(.2f, .14f, .13f), l.mirror == 1 ? carbon : steel);
             if (l.cage)
             {

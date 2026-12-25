@@ -8,6 +8,7 @@ Shader "GRIDROAM/DiveCreature"
         _Swim ("Phase, amplitude, bend, gold", Vector) = (0,0,0,0)
         _Vertical ("Vertical tail motion", Float) = 0
         _Alpha ("Opacity", Float) = 1
+        _Tint ("Tint", Color) = (1,1,1,1)
     }
     SubShader
     {
@@ -22,6 +23,7 @@ Shader "GRIDROAM/DiveCreature"
             #include "DiveLight.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Swim;
+                half4 _Tint;
                 float _WaterY, _Fade, _Alpha, _Vertical;
             CBUFFER_END
             struct Varyings { float4 clip : SV_POSITION; half4 tint : TEXCOORD0; float3 world : TEXCOORD1; half3 normal : TEXCOORD2; };
@@ -35,7 +37,7 @@ Shader "GRIDROAM/DiveCreature"
                 o.clip = TransformWorldToHClip(o.world);
                 o.normal = TransformObjectToWorldNormal(normal);
                 half3 gold = dot(color.rgb, half3(.35,.5,.15)) * half3(1.9,1.15,.28);
-                o.tint = half4(lerp(color.rgb, gold, _Swim.w), ComputeFogFactor(o.clip.z));
+                o.tint = half4(lerp(color.rgb * _Tint.rgb, gold, _Swim.w), ComputeFogFactor(o.clip.z));
                 return o;
             }
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target

@@ -83,8 +83,8 @@ namespace OurWorld.World
                 {
                     new Vector3(-39.5f, 0.72f, 12.8f),
                     new Vector3(-41.2f, 1.48f, 15.6f),
-                    new Vector3(-38.3f, 2.24f, 16.8f),
-                    new Vector3(-35.3f, 3.00f, 16.5f),
+                    new Vector3(-38.3f, 2.24f, 15.6f),
+                    new Vector3(-35.3f, 3.00f, 15.9f),
                     new Vector3(-32.3f, 3.76f, 16.0f),
                     new Vector3(-29.3f, 4.52f, 16.6f),
                     new Vector3(-26.3f, 5.28f, 17.4f),
@@ -116,13 +116,13 @@ namespace OurWorld.World
         public static readonly PhotoQuestDef[] PhotoQuests =
         {
             new PhotoQuestDef { Id = "photo_clocktower", NameTr = "Fatih Saat Kulesi", NameEn = "Fatih Clock Tower", HintTr = "Saat Kulesi Meydanı'nda kuleyi kadraja al", HintEn = "Frame the Clock Tower at Fatih Plaza", SubjectPos = new Vector3(0f, 6f, 138f), MaxDist = 52f, IconId = OurWorldIconId.CameraPhoto },
-            new PhotoQuestDef { Id = "photo_lake",       NameTr = "Sultanbeyli Göleti", NameEn = "Sultanbeyli Lake", HintTr = "Gölet iskelesinden su ve kuğuları çek", HintEn = "Snap the turquoise lake from the pier", SubjectPos = new Vector3(-196f, 1f, 0f), MaxDist = 64f, IconId = OurWorldIconId.Speedboat },
+            new PhotoQuestDef { Id = "photo_lake",       NameTr = "Zümrüt Göleti", NameEn = "Emerald Lake", HintTr = "Gölet iskelesinden su ve kuğuları çek", HintEn = "Snap the turquoise lake from the pier", SubjectPos = new Vector3(-196f, 1f, 0f), MaxDist = 64f, IconId = OurWorldIconId.Speedboat },
             new PhotoQuestDef { Id = "photo_castle",     NameTr = "Tarihi Aydos Kalesi", NameEn = "Historic Aydos Castle", HintTr = "Turgut Reis'te Aydos Kalesi'ni fotoğrafla", HintEn = "Capture historic Aydos Castle", SubjectPos = new Vector3(244f, 5f, -124f), MaxDist = 72f, IconId = OurWorldIconId.ParkourBoot },
-            new PhotoQuestDef { Id = "photo_mall",       NameTr = "5 Katlı Kuzey Plaza AVM", NameEn = "5-Level Kuzey Plaza Mall", HintTr = "Hamidiye Kuzey Plaza AVM ön meydanından çek", HintEn = "Shoot Hamidiye Kuzey Plaza Mall facade", SubjectPos = new Vector3(-116f, 9f, -38f), MaxDist = 68f, IconId = OurWorldIconId.BusinessShop },
+            new PhotoQuestDef { Id = "photo_mall",       NameTr = "5 Katlı Kuzey Plaza AVM", NameEn = "5-Level Kuzey Plaza Mall", HintTr = "Kuzey Plaza AVM ön meydanından çek", HintEn = "Shoot Kuzey Plaza Mall facade", SubjectPos = new Vector3(-116f, 9f, -38f), MaxDist = 68f, IconId = OurWorldIconId.BusinessShop },
             new PhotoQuestDef { Id = "photo_farm",       NameTr = "Aydos Çiftliği", NameEn = "Aydos Farm Valley", HintTr = "Aydos Yeşil Vadi Çiftliği'ni fotoğrafla", HintEn = "Capture Aydos Farm windmill & crops", SubjectPos = new Vector3(168f, 3f, 0f), MaxDist = 65f, IconId = OurWorldIconId.FarmSunflower },
             new PhotoQuestDef { Id = "photo_car",        NameTr = "Otomobil & Modifiye", NameEn = "Car & Tuning Shot", HintTr = "Herhangi bir arabanın yakın çekimini al", HintEn = "Snap a close-up of any car", SpecialCar = true, MaxDist = 22f, IconId = OurWorldIconId.CarCoupe },
             new PhotoQuestDef { Id = "photo_pet",        NameTr = "Evcil Hayvan / Dost", NameEn = "Pet or Street Animal", HintTr = "Evcil hayvanının veya sokak kedisinin fotosu", HintEn = "Photo of your pet or a street cat/dog", SpecialPet = true, MaxDist = 24f, IconId = OurWorldIconId.PetDog },
-            new PhotoQuestDef { Id = "photo_night",      NameTr = "Gece İstanbul Işıkları", NameEn = "Istanbul Night Lights", HintTr = "Akşam/Gece saatlerinde (18:30+) fotoğraf çek", HintEn = "Take any scenic shot at night (18:30+)", SpecialNight = true, MaxDist = 999f, IconId = OurWorldIconId.RaceFlag }
+            new PhotoQuestDef { Id = "photo_night",      NameTr = "Gece Ada Işıkları", NameEn = "Island Night Lights", HintTr = "Akşam/Gece saatlerinde (18:30+) fotoğraf çek", HintEn = "Take any scenic shot at night (18:30+)", SpecialNight = true, MaxDist = 999f, IconId = OurWorldIconId.RaceFlag }
         };
 
         public bool IsParkourActive => _activeCourseIdx >= 0;
@@ -437,7 +437,8 @@ namespace OurWorld.World
                 }
                 else if (q.SpecialPet)
                 {
-                    if (PetCompanionManager.Instance != null && PetCompanionManager.Instance.HasPet)
+                    Transform pet = PetCompanionManager.Instance != null ? PetCompanionManager.Instance.PetRoot : null;
+                    if (pet != null && pet.gameObject.activeInHierarchy && IsInCameraFrame(camPos, camFwd, pet.position + Vector3.up * .3f, q.MaxDist))
                     {
                         matched = true;
                     }

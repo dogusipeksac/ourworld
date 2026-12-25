@@ -104,6 +104,42 @@ namespace OurWorld.World
                 Tris.Add(i0); Tris.Add(i0 + 2); Tris.Add(i0 + 3);
             }
 
+            /// <summary>Open tapered tube between two points.</summary>
+            public void AddTube(Vector3 from, Vector3 to, float r0, float r1, int sides = 8)
+            {
+                Quaternion q = Quaternion.FromToRotation(Vector3.up, to - from); float v = (to - from).magnitude * .5f;
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = i * Mathf.PI * 2f / sides, b = (i + 1) * Mathf.PI * 2f / sides, c = (a + b) * .5f;
+                    Vector3 da = q * new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)), db = q * new Vector3(Mathf.Cos(b), 0f, Mathf.Sin(b)), n = q * new Vector3(Mathf.Cos(c), 0f, Mathf.Sin(c));
+                    int first = Verts.Count;
+                    AddQuad(from + db * r0, from + da * r0, to + da * r1, to + db * r1, n, new Vector2((i + 1f) / sides, 0f), new Vector2((float)i / sides, 0f), new Vector2((float)i / sides, v), new Vector2((i + 1f) / sides, v));
+                    Normals[first] = Normals[first + 3] = db; Normals[first + 1] = Normals[first + 2] = da; // round, not faceted
+                }
+            }
+
+            // Rolled steel guardrail section: height (-1..1) and depth of the two ribs and the valley between them.
+            private static readonly Vector2[] WBeam = { new Vector2(-1f, 0f), new Vector2(-.78f, .075f), new Vector2(-.42f, .075f), new Vector2(-.13f, 0f), new Vector2(.13f, 0f), new Vector2(.42f, .075f), new Vector2(.78f, .075f), new Vector2(1f, 0f) };
+
+            /// <summary>W-beam guardrail along local z; its ribs face <paramref name="side"/> (+1 = local +x).</summary>
+            public void AddWBeam(Vector3 center, float height, float length, Quaternion rot, float side)
+            {
+                Vector3 x = rot * Vector3.right * side, y = rot * Vector3.up, z = rot * Vector3.forward * (length * .5f);
+                for (int i = 0; i < WBeam.Length - 1; i++)
+                {
+                    Vector3 a = center + x * (WBeam[i].y - .03f) + y * (WBeam[i].x * height * .5f), b = center + x * (WBeam[i + 1].y - .03f) + y * (WBeam[i + 1].x * height * .5f);
+                    Vector3 n = Vector3.Cross(z, b - a).normalized; if (Vector3.Dot(n, x) < 0f) n = -n;
+                    float v0 = WBeam[i].x * height * .2f, v1 = WBeam[i + 1].x * height * .2f, u = length * .4f;
+                    bool flip = Vector3.Dot(Vector3.Cross(b - a, z), n) < 0f;
+                    for (int face = 0; face < 2; face++)
+                    {
+                        bool f = flip ^ (face == 1); Vector3 N = face == 0 ? n : -n;
+                        if (!f) AddQuad(a - z, b - z, b + z, a + z, N, new Vector2(0f, v0), new Vector2(0f, v1), new Vector2(u, v1), new Vector2(u, v0));
+                        else AddQuad(a + z, b + z, b - z, a - z, N, new Vector2(u, v0), new Vector2(u, v1), new Vector2(0f, v1), new Vector2(0f, v0));
+                    }
+                }
+            }
+
             public void AddBox(Vector3 center, Vector3 size, Quaternion rot, float uvScale = 0.28f, bool skipBottom = true)
             {
                 AddBoxUV(center, size, rot, uvScale, uvScale, uvScale, skipBottom);
@@ -409,8 +445,10 @@ namespace OurWorld.World
                     if (b.x - Mathf.Max(b.w, b.d) * 0.5f < IstanbulWestCutoffX) continue;
                     if (!IslandDesertedOceanBuilder.IsInsideBuildArea(b.x, b.z)) continue;
                     if (!MarinaCoveGround.TryKeepHouse(ref b.x, ref b.z, b.yaw, b.w, b.d)) continue;
+                    if (Mathf.Abs(b.x - 9.6f) < 1f && Mathf.Abs(b.z + 208f) < 1f) b.z -= 2.2f; // its back stood in the bedroom of Kadife Sokağı No. 24
                     keptBuildings.Add(b);
                 }
+                KeepRingRoadFree(keptBuildings);
                 _layout.buildings = keptBuildings.ToArray();
             }
 
@@ -722,6 +760,75 @@ namespace OurWorld.World
             return true;
         }
 
+        private const float RingKerb = 1.5f;
+
+        /// <summary>
+        /// The ring road came later than the street map, so houses stood on its asphalt: each one steps
+        /// to the nearer free side, and one that finds no room there is left out.
+        /// </summary>
+        private void KeepRingRoadFree(List<BuildingDto> houses)
+        {
+            int moved = 0, dropped = 0;
+            for (int i = houses.Count - 1; i >= 0; i--)
+            {
+                BuildingDto b = houses[i];
+                Vector2 half = HalfExtents(b);
+                int road = RingRoadUnder(b.x, b.z, half);
+                if (road < 0) continue;
+
+                Vector4 r = OuterIslandExpansion.RingRoads[road];
+                bool alongX = r.z > r.w;
+                float centre = alongX ? r.y : r.x;
+                float reach = (alongX ? r.w * 0.5f + half.y : r.z * 0.5f + half.x) + RingKerb + 0.1f;
+                float near = (alongX ? b.z : b.x) >= centre ? 1f : -1f;
+                bool placed = false;
+                for (int side = 0; side < 2 && !placed; side++)
+                {
+                    float to = centre + (side == 0 ? near : -near) * reach;
+                    float x = alongX ? b.x : to, z = alongX ? to : b.z;
+                    if (!IsFreeForHouse(houses, i, x, z, half)) continue;
+                    b.x = x;
+                    b.z = z;
+                    placed = true;
+                }
+                if (placed) moved++;
+                else { houses.RemoveAt(i); dropped++; }
+            }
+            Debug.Log($"[OurWorld] Ring road cleared: {moved} houses moved beside it, {dropped} left out.");
+        }
+
+        private static Vector2 HalfExtents(BuildingDto b)
+        {
+            float c = Mathf.Abs(Mathf.Cos(b.yaw * Mathf.Deg2Rad)), s = Mathf.Abs(Mathf.Sin(b.yaw * Mathf.Deg2Rad));
+            return new Vector2((b.w * c + b.d * s) * 0.5f, (b.w * s + b.d * c) * 0.5f);
+        }
+
+        private static int RingRoadUnder(float x, float z, Vector2 half)
+        {
+            for (int i = 0; i < OuterIslandExpansion.RingRoads.Length; i++)
+            {
+                Vector4 r = OuterIslandExpansion.RingRoads[i];
+                if (Mathf.Abs(x - r.x) < r.z * 0.5f + half.x + RingKerb &&
+                    Mathf.Abs(z - r.y) < r.w * 0.5f + half.y + RingKerb) return i;
+            }
+            return -1;
+        }
+
+        private bool IsFreeForHouse(List<BuildingDto> houses, int self, float x, float z, Vector2 half)
+        {
+            if (!IslandDesertedOceanBuilder.IsInsideBuildArea(x, z) || RingRoadUnder(x, z, half) >= 0) return false;
+            for (int i = 0; i < houses.Count; i++)
+            {
+                if (i == self) continue;
+                Vector2 o = HalfExtents(houses[i]);
+                if (Mathf.Abs(x - houses[i].x) < half.x + o.x + 1.5f && Mathf.Abs(z - houses[i].z) < half.y + o.y + 1.5f) return false;
+            }
+            float radius = Mathf.Max(half.x, half.y);
+            foreach (RoadSegmentDto s in _layout.segments)
+                if (DistPointToSegmentXZ(x, z, s.x0, s.z0, s.x1, s.z1) < s.width * 0.5f + radius + 1.5f) return false;
+            return true;
+        }
+
         /// <summary>
         /// Exact O(1) asphalt-footprint test across all 715 Google Maps road segments.
         /// Returns true if (x, z) lies inside any road's drivable asphalt (half-width minus insetMargin),
@@ -823,7 +930,7 @@ namespace OurWorld.World
             }
 
             _ownedMats.Add(m);
-            return m;
+            return WorldSurface.Adapt(m);
         }
 
         private void BuildSharedPbrMaterials()
@@ -1014,6 +1121,7 @@ namespace OurWorld.World
                                 {
                                     float distAlong = 2.6f + (bi + 0.5f) * ((swLen - 1.2f) / bolCount);
                                     Vector3 bp = segStart + dir * distAlong + right * (side * bolOff);
+                                    if (Mathf.Abs(bp.x + 830f) < 5f && bp.z > 80f && bp.z < 110f) continue; // the two Beşiktaş shops stand here
                                     ch.Curb.AddBox(bp + new Vector3(0f, 0.32f, 0f), new Vector3(0.26f, 0.46f, 0.26f), rot, uvScale: 0.8f);
                                     ch.LaneWhite.AddBox(bp + new Vector3(0f, 0.47f, 0f), new Vector3(0.28f, 0.055f, 0.28f), rot, uvScale: 1.0f);
                                 }
@@ -1096,8 +1204,7 @@ namespace OurWorld.World
                     float temSide = (right.z >= 0f) ? 1f : -1f;
                     float guardOff = s.width * 0.5f + 0.52f;
                     Vector3 guardMid = new Vector3(mx, 0f, mz) + right * (temSide * guardOff);
-                    ch.GuardrailGalv.AddBox(guardMid + new Vector3(0f, 0.54f, 0f), new Vector3(0.10f, 0.16f, len + 0.4f), rot, uvScale: 0.4f);
-                    ch.GuardrailGalv.AddBox(guardMid + new Vector3(0f, 0.73f, 0f), new Vector3(0.10f, 0.16f, len + 0.4f), rot, uvScale: 0.4f);
+                    ch.GuardrailGalv.AddWBeam(guardMid + new Vector3(0f, 0.635f, 0f), 0.35f, len + 0.4f, rot, -temSide);
                     int posts = Mathf.Max(2, Mathf.FloorToInt(len / 3.2f));
                     for (int pi = 0; pi <= posts; pi++)
                     {
@@ -1470,14 +1577,15 @@ namespace OurWorld.World
 
                 // Tapered lower concrete collar + slim galvanized pole shaft
                 ch.Curb.AddBox(basePos + new Vector3(0f, 0.24f, 0f), new Vector3(0.24f, 0.48f, 0.24f), rot, uvScale: 0.8f);
-                ch.GuardrailGalv.AddBox(basePos + new Vector3(0f, poleH * 0.5f, 0f), new Vector3(0.13f, poleH, 0.13f), rot, uvScale: 0.5f);
+                ch.GuardrailGalv.AddTube(basePos, basePos + new Vector3(0f, poleH, 0f), 0.085f, 0.048f);
 
                 // Angled cobra-head luminaire arm on every pole for boulevards, or alternating poles for narrow alleys
                 bool addLamp = !withWires || (pi % 2 == 0);
                 if (addLamp)
                 {
                     Vector3 armMid = basePos + new Vector3(0f, poleH - 0.12f, 0f) + inward * 0.68f;
-                    ch.GuardrailGalv.AddBox(armMid, new Vector3(0.08f, 0.08f, 1.38f), armRot * Quaternion.Euler(-10f, 0f, 0f), uvScale: 0.8f);
+                    Vector3 reach = armRot * Quaternion.Euler(-10f, 0f, 0f) * Vector3.forward * 0.69f;
+                    ch.GuardrailGalv.AddTube(armMid - reach, armMid + reach, 0.042f, 0.030f, 6);
                     Vector3 headPos = basePos + new Vector3(0f, poleH - 0.02f, 0f) + inward * 1.32f;
                     ch.GuardrailGalv.AddBox(headPos, new Vector3(0.24f, 0.10f, 0.46f), armRot, uvScale: 1.0f);
                     ch.LampWarm.AddBox(headPos + new Vector3(0f, -0.055f, 0f), new Vector3(0.20f, 0.04f, 0.36f), armRot, uvScale: 1.0f);
@@ -1651,6 +1759,16 @@ namespace OurWorld.World
             for (int i = 0; i < allSigns.Length; i++)
             {
                 ApplySignTextMaterial(allSigns[i]);
+                // Signs saved in the scene still carry the street's old name; missions and the map call it Ada Bulvarı
+                string t = allSigns[i].text;
+                if (!string.IsNullOrEmpty(t) && (t.Contains("FATİH BULVARI") || t.Contains("SULTANBEYLİ")))
+                    allSigns[i].text = t.Replace("FATİH BULVARI", "ADA BULVARI").Replace("SULTANBEYLİ", "KUZEYYAKA");
+            }
+            // The other scene signs are small canvases. The one on the clock tower was made for a wide board that is gone: short name only.
+            foreach (UnityEngine.UI.Text label in FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (label.transform.parent == null || !label.transform.parent.name.StartsWith("SignText_", StringComparison.Ordinal)) continue;
+                label.text = label.text.Replace("SULTANBEYLİ · ", "").Replace("SULTANBEYLİ", "KUZEYYAKA").Replace("FATİH BULVARI", "ADA BULVARI");
             }
         }
 

@@ -171,19 +171,23 @@ namespace OurWorld.World
             Material neonCyan = MakeMat(new Color(0.16f, 0.94f, 0.92f), new Color(0.14f, 0.90f, 0.88f) * 2.2f);
             Material neonMag = MakeMat(new Color(0.98f, 0.22f, 0.62f), new Color(0.98f, 0.18f, 0.56f) * 2.2f);
 
-            // Neon Start Arch flanking the Auto Meet
-            MakeBox(root.transform, "ArchL", new Vector3(-4.8f, 2.2f, 4.5f), new Vector3(0.45f, 4.4f, 0.45f), darkSteel);
-            MakeBox(root.transform, "ArchR", new Vector3( 4.8f, 2.2f, 4.5f), new Vector3(0.45f, 4.4f, 0.45f), darkSteel);
-            MakeBox(root.transform, "ArchTop", new Vector3(0f, 4.5f, 4.5f), new Vector3(10.2f, 0.65f, 0.55f), darkSteel);
-            MakeBox(root.transform, "NeonBarTop", new Vector3(0f, 4.18f, 4.22f), new Vector3(9.4f, 0.14f, 0.12f), neonCyan);
-            MakeBox(root.transform, "NeonBarSide", new Vector3(0f, 4.82f, 4.22f), new Vector3(9.4f, 0.12f, 0.12f), neonMag);
+            // Neon start arch across the avenue (its axis is z = 136, 14.5 m wide): the posts stand beside the road and the beam
+            // hangs above the city bus. Lengthwise on the road, the solid posts held the bus up for good.
+            MakeBox(root.transform, "ArchL", new Vector3(-1.5f, 2.8f, -4.2f), new Vector3(0.45f, 5.6f, 0.45f), darkSteel, solid: true);
+            MakeBox(root.transform, "ArchR", new Vector3(-1.5f, 2.8f, 12.2f), new Vector3(0.45f, 5.6f, 0.45f), darkSteel, solid: true);
+            MakeBox(root.transform, "ArchTop", new Vector3(-1.5f, 5.65f, 4f), new Vector3(0.55f, 0.65f, 17f), darkSteel);
+            MakeBox(root.transform, "NeonBarTop", new Vector3(-1.5f, 5.42f, 4f), new Vector3(0.63f, 0.12f, 15.8f), neonCyan);
+            MakeBox(root.transform, "NeonBarSide", new Vector3(-1.5f, 5.90f, 4f), new Vector3(0.63f, 0.12f, 15.8f), neonMag);
 
             // 3 Parked Tuned Auto-Meet Display Cars with Neon Underglow!
+            // They stand off the avenue and east of the kerbside parking bays (which end at x = 81).
             Color[] showColors = { new Color(0.95f, 0.22f, 0.34f), new Color(0.18f, 0.82f, 0.95f), new Color(0.96f, 0.72f, 0.14f) };
             for (int i = 0; i < 3; i++)
             {
-                Vector3 carPos = new Vector3(-6.2f + i * 6.2f, 0.06f, 8.8f);
-                SpawnShowroomTunerCar(root.transform, $"MeetCar_{i}", carPos, Quaternion.Euler(0f, 180f + (i - 1) * 14f, 0f), showColors[i], i % 2 == 0 ? neonCyan : neonMag);
+                Vector3 carPos = new Vector3(10.9f + i * 2.8f, 0.06f, 15f);
+                SpawnShowroomTunerCar(root.transform, $"MeetCar_{i}", carPos, Quaternion.Euler(0f, 180f, 0f), showColors[i], i % 2 == 0 ? neonCyan : neonMag);
+                // solid from the first moment: the general sweep comes by only later, and until then one walked through them
+                WorldPhysicsSolidifier.EnsureBoxCollider(root.transform.GetChild(root.transform.childCount - 1).gameObject, new Vector3(0f, 0.72f, 0f), new Vector3(1.92f, 1.32f, 4.35f));
             }
 
             SphereCollider trigCol = root.AddComponent<SphereCollider>();
@@ -265,14 +269,14 @@ namespace OurWorld.World
             MakeBox(c.transform, "Underglow", new Vector3(0f, 0.08f, 0f), new Vector3(1.52f, 0.03f, 3.45f), underglow);
         }
 
-        private static void MakeBox(Transform p, string n, Vector3 pos, Vector3 scl, Material m)
+        private static void MakeBox(Transform p, string n, Vector3 pos, Vector3 scl, Material m, bool solid = false)
         {
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = n;
             go.transform.SetParent(p, false);
             go.transform.localPosition = pos;
             go.transform.localScale = scl;
-            Destroy(go.GetComponent<Collider>());
+            if (!solid) Destroy(go.GetComponent<Collider>());
             Renderer renderer = go.GetComponent<Renderer>();
             renderer.sharedMaterial = m;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -458,7 +462,7 @@ namespace OurWorld.World
             if (_rivalCarGo != null) Destroy(_rivalCarGo);
             _rivalCarGo = new GameObject("NightRace_RivalTuner");
             _rivalCarGo.transform.SetParent(transform, false);
-            _rivalCarGo.transform.position = _activeCourse[0] - (_activeCourse[1] - _activeCourse[0]).normalized * 6f + Vector3.forward * 2f;
+            _rivalCarGo.transform.position = _activeCourse[0] - (_activeCourse[1] - _activeCourse[0]).normalized * 6f + Vector3.back * 2.2f; // beside the player, clear of the arch and the parked show cars
             _rivalCarGo.transform.rotation = Quaternion.LookRotation(_activeCourse[1] - _activeCourse[0]);
 
             WorldPhysicsSolidifier.EnsureBoxCollider(_rivalCarGo, new Vector3(0f, 0.72f, 0f), new Vector3(1.92f, 1.32f, 4.35f));

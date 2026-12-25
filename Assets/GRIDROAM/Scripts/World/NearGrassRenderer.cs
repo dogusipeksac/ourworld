@@ -205,7 +205,8 @@ namespace OurWorld.World
             Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             if (urpLit == null) return false;
 
-            _grassMat = new Material(urpLit)
+            Shader foliage = Resources.Load<Shader>("WorldSurface/Foliage");
+            _grassMat = new Material(foliage != null ? foliage : urpLit)
             {
                 name = "MAT_TR_InstancedGrass",
                 enableInstancing = true
@@ -217,7 +218,8 @@ namespace OurWorld.World
                 if (_grassMat.HasProperty(MainTexId)) _grassMat.SetTexture(MainTexId, atlas);
             }
             if (_grassMat.HasProperty(BaseColorId)) _grassMat.SetColor(BaseColorId, new Color(0.70f, 0.76f, 0.60f, 1f)); // tone toward Grass001 ground, avoid neon clumps
-            if (_grassMat.HasProperty(ColorId)) _grassMat.SetColor(ColorId, Color.white);
+            if (foliage == null && _grassMat.HasProperty(ColorId)) _grassMat.SetColor(ColorId, Color.white);
+            if (foliage != null) _grassMat.SetFloat("_Wind", .06f);
             if (_grassMat.HasProperty(SmoothnessId)) _grassMat.SetFloat(SmoothnessId, 0.12f);
             if (_grassMat.HasProperty(MetallicId)) _grassMat.SetFloat(MetallicId, 0.0f);
             if (_grassMat.HasProperty(SurfaceId)) _grassMat.SetFloat(SurfaceId, 0f);

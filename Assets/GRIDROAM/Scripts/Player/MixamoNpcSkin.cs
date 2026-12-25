@@ -202,45 +202,13 @@ namespace OurWorld.Player
                 ? tintStrength
                 : (leatherCoat || archetype == CharacterArchetype.BossKuzgun ? 0.85f
                     : (archetype == CharacterArchetype.Worker || archetype == CharacterArchetype.SportyYouth ? 0.78f : 0f));
-            if (autoTint > 0.01f)
-            {
-                s.TintTopGarment(effectiveTintCol, autoTint);
-            }
+            // Own complexion, hair and clothes; work clothes and team colours stay what they were given.
+            string who = hum.name + "/" + (hum.transform.parent != null ? hum.transform.parent.name : string.Empty);
+            CharacterLook.Dress(s._skinRenderers, CharacterLook.Seed(who) + rr * 7919, archetype == CharacterArchetype.ElderMale || archetype == CharacterArchetype.ElderFemale,
+                autoTint > 0.01f ? effectiveTintCol : (Color?)null, leatherCoat);
 
             s.ApplyVisibility(false, force: true);
             return s;
-        }
-
-        public void TintTopGarment(Color c, float strength = 0.82f)
-        {
-            if (_skinRenderers == null) return;
-            MaterialPropertyBlock mpb = new MaterialPropertyBlock();
-            Color tint = Color.Lerp(Color.white, c, Mathf.Clamp01(strength));
-            bool matchedSpecific = false;
-            for (int i = 0; i < _skinRenderers.Length; i++)
-            {
-                Renderer r = _skinRenderers[i];
-                if (r == null) continue;
-                string n = r.name;
-                if (n.EndsWith("Shirt") || n.EndsWith("Hoodie") || n.EndsWith("Suit") || n.EndsWith("Top"))
-                {
-                    r.GetPropertyBlock(mpb);
-                    mpb.SetColor(BaseColorId, tint);
-                    r.SetPropertyBlock(mpb);
-                    matchedSpecific = true;
-                }
-            }
-            if (!matchedSpecific)
-            {
-                for (int i = 0; i < _skinRenderers.Length; i++)
-                {
-                    Renderer r = _skinRenderers[i];
-                    if (r == null || r.name.EndsWith("Hair") || r.name.EndsWith("Beard") || r.name.EndsWith("Body")) continue;
-                    r.GetPropertyBlock(mpb);
-                    mpb.SetColor(BaseColorId, tint);
-                    r.SetPropertyBlock(mpb);
-                }
-            }
         }
 
         private float _idleTempo = 1f;

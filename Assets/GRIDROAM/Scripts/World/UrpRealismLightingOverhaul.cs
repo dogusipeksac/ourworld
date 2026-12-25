@@ -249,7 +249,7 @@ namespace OurWorld.World
                 if (tone != null)
                 {
                     tone.active = !isLow;
-                    tone.mode.Override(TonemappingMode.ACES);
+                    tone.mode.Override(TonemappingMode.Neutral);
                 }
 
                 if (prof.TryGet(out Bloom bloom) && bloom != null)

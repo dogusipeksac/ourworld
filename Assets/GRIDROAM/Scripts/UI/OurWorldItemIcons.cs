@@ -108,7 +108,8 @@ namespace OurWorld.UI
         StyleWatch, GarageFuel, ShopPorcelain, ShopSeeds, CarMotorbike,
         CropCorn, CropEggplant, CropGrape, CropOlive, CropWatermelon, CropWheat, FarmOil, FishBlue, FishBonito, FishCatfish, FishGold, FishGreen, FishLegend,
         FishLobster, FishOctopus, FishRed, FishSilver, FishSword, FishTrout, PartBattery, PartBrake, PartEngine, PartExhaust, PartGearbox, PartRadiator, UiPeople,
-        TackleFloat, TackleHook, TackleLine, TackleLure, TackleNet, TackleReel, TackleRod, TackleWorm
+        TackleFloat, TackleHook, TackleLine, TackleLure, TackleNet, TackleReel, TackleRod, TackleWorm,
+        FishGarfish, FishPorgy, FishBarracuda, FishMahi, FishTurbot, FishScorpion, FishMoray, FishLion
     }
 
     /// <summary>

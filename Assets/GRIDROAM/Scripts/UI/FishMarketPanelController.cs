@@ -30,7 +30,8 @@ namespace OurWorld.UI
         private static readonly OurWorldIconId[] FishIcons =
         {
             OurWorldIconId.FishSilver, OurWorldIconId.FishBlue, OurWorldIconId.FishTrout, OurWorldIconId.FishBonito, OurWorldIconId.FishGreen, OurWorldIconId.FishGold, OurWorldIconId.FishCatfish,
-            OurWorldIconId.FishOctopus, OurWorldIconId.FishBonito, OurWorldIconId.FishSword, OurWorldIconId.FishLobster, OurWorldIconId.FishRed, OurWorldIconId.FishLegend, OurWorldIconId.FishBlue
+            OurWorldIconId.FishOctopus, OurWorldIconId.FishBonito, OurWorldIconId.FishSword, OurWorldIconId.FishLobster, OurWorldIconId.FishRed, OurWorldIconId.FishLegend, OurWorldIconId.FishBlue,
+            OurWorldIconId.FishGarfish, OurWorldIconId.FishPorgy, OurWorldIconId.FishBarracuda, OurWorldIconId.FishMahi, OurWorldIconId.FishTurbot, OurWorldIconId.FishScorpion, OurWorldIconId.FishMoray, OurWorldIconId.FishLion
         };
 
         private static bool IsEn => LocalizationService.IsEnglish;
@@ -237,12 +238,12 @@ namespace OurWorld.UI
 
             var iap = OurWorldIapManager.Instance;
             bool owns = OurWorldIapManager.IsOwned(OurWorldIapCatalog.FishingCaptainRodId);
-            _shell.Add(new UiArt.Tile
+            if (OurWorldIapManager.IsVisibleInMenus(OurWorldIapCatalog.FishingCaptainRodId)) _shell.Add(new UiArt.Tile
             {
                 Name = "IapRod", Icon = OurWorldIconId.UiCrown, Accent = OurWorldUiKit.AccentGold, PictureHeight = 150f, Title = en ? "Golden Captain Rod" : "Altın Kaptan Oltası", TitleSize = 21, Line = en ? "With a neon harpoon, looks only" : "Neon zıpkınla, yalnız görünüm", Done = owns,
                 Button = owns ? (en ? "Owned" : "Sahipsin") : iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.FishingCaptainRodId) : "₺14,99", ButtonOn = !owns, ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.FishingCaptainRodId)
             });
-            _shell.Add(new UiArt.Tile
+            if (OurWorldIapManager.IsVisibleInMenus(OurWorldIapCatalog.FishingLegendaryBaitId)) _shell.Add(new UiArt.Tile
             {
                 Name = "IapBait", Icon = OurWorldIconId.UiGift, Accent = OurWorldUiKit.AccentGold, PictureHeight = 150f, Title = en ? "Legendary Bait Chest" : "Efsanevi Yem Sandığı", TitleSize = 21, Line = en ? "10 shrimp, 10 live garfish" : "10 karides, 10 canlı zargana",
                 Button = iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.FishingLegendaryBaitId) : "₺9,99", ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.FishingLegendaryBaitId)

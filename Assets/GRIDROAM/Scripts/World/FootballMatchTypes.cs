@@ -154,7 +154,7 @@ namespace OurWorld.World
                         rewardMultiplier: 1.45f, xpMultiplier: 1.35f);
                 case 3:
                     return new FootballDifficultyProfile(
-                        3, "Boğaz Yıldızları", "Bosphorus Stars", "Kupa Yarı Finali", "Cup Semifinal",
+                        3, "Boğaz Yıldızları", "Göksu Stars", "Kupa Yarı Finali", "Cup Semifinal",
                         aiMoveSpeed: 4.22f, aiSprintBonus: 1.12f,
                         aiDecisionMinSec: 0.68f, aiDecisionMaxSec: 1.12f,
                         aiPassErrorMeters: 0.46f, aiShotSpeed: 15.8f, aiShotErrorMeters: 0.34f,

@@ -706,12 +706,12 @@ namespace OurWorld.UI
                 Name = "BuyFert", Icon = OurWorldIconId.ShopSeeds, Accent = OurWorldUiKit.AccentGreen, PictureHeight = 132f, Title = en ? "Fertilizer" : "Gübre", Line = en ? $"{FarmEconomyManager.FertilizerPackAmount} bags" : $"{FarmEconomyManager.FertilizerPackAmount} torba", Value = new UiArt.Chip("×" + (d != null ? d.invFertilizer : 0)),
                 Button = $"{FarmEconomyManager.FertilizerPackCost} ₺", ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => { FarmEconomyManager.TryBuyFertilizerPack(out string fb); ShowFooter(fb); RefreshAll(); }
             });
-            _shell.Add(new UiArt.Tile
+            if (OurWorldIapManager.IsVisibleInMenus(OurWorldIapCatalog.FarmGoldenTractorId)) _shell.Add(new UiArt.Tile
             {
                 Name = "IapFarmGold", Icon = OurWorldIconId.UiCrown, Accent = OurWorldUiKit.AccentGold, PictureHeight = 132f, Title = en ? "Golden Tractors" : "Altın Traktörler", Line = en ? "Looks only" : "Yalnız görünüm", Done = gold,
                 Button = gold ? (en ? "Owned" : "Sahipsin") : iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.FarmGoldenTractorId) : "₺14,99", ButtonOn = !gold, ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.FarmGoldenTractorId)
             });
-            _shell.Add(new UiArt.Tile
+            if (OurWorldIapManager.IsVisibleInMenus(OurWorldIapCatalog.FarmSeedBundleId)) _shell.Add(new UiArt.Tile
             {
                 Name = "IapFarmBundle", Icon = OurWorldIconId.UiGift, Accent = OurWorldUiKit.AccentCoral, PictureHeight = 132f, Title = en ? "Starter Pack" : "Çiftlik Paketi", Line = en ? "6 fertilizer, 6 feed, 500 ₺" : "6 gübre, 6 yem, 500 ₺",
                 Button = iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.FarmSeedBundleId) : "₺9,99", ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.FarmSeedBundleId)

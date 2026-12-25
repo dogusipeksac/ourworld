@@ -597,7 +597,14 @@ namespace OurWorld.World
                 worldDir.y = 0f;
                 if (worldDir.sqrMagnitude > 0.001f) worldDir.Normalize();
 
-                Vector3 smartDir = NpcSmartNavigation.ComputeSmartSteering(s.Root, worldDir, probeDistance: 1.85f, bodyRadius: 0.28f, avoidPlayer: true, avoidNeighbors: false);
+                Vector3 worldTarget = s.Root.position + worldDir * dist;
+                NpcWay way = NpcPathPlanner.Steer(s.Root, worldTarget, out Vector3 smartDir, true, false);
+                if (way != NpcWay.Go)
+                {
+                    if (way == NpcWay.Blocked) { s.TargetIdx = (s.TargetIdx + 1) % s.LocalWaypoints.Length; s.PauseTimer = 0.8f; }
+                    s.Humanoid?.SetLocomotion(0f, true, 0f);
+                    continue;
+                }
                 // Separation from other shoppers on the same floor
                 for (int j = 0; j < Strollers.Count; j++)
                 {
@@ -627,19 +634,7 @@ namespace OurWorld.World
 
                 Quaternion desired = Quaternion.LookRotation(smartDir, Vector3.up);
                 s.Root.rotation = Quaternion.Slerp(s.Root.rotation, desired, dt * 6.5f);
-                s.Humanoid?.SetLocomotion(s.Speed * 0.55f, true, 0f);
-
-                s.StuckTimer += dt;
-                if (s.StuckTimer >= 2.0f)
-                {
-                    float movedSq = (s.Root.position - s.LastProgressPos).sqrMagnitude;
-                    s.LastProgressPos = s.Root.position;
-                    s.StuckTimer = 0f;
-                    if (movedSq < 0.08f)
-                    {
-                        s.TargetIdx = (s.TargetIdx + 1) % s.LocalWaypoints.Length;
-                    }
-                }
+                s.Humanoid?.SetLocomotion(NpcPathPlanner.ShownSpeed(s.Root, s.Speed, dt) * 0.55f, true, 0f);
             }
         }
 
@@ -739,14 +734,13 @@ namespace OurWorld.World
                     mode?.RaiseStatusMessage(isEn ? $"Machine resetting ({waitSec}s)!" : $"Oyun makinesi hazırlanıyor ({waitSec} sn)!");
                     return;
                 }
-                _lastArcadePlayTime = Time.time;
-
                 SaveManager sm = SaveManager.Instance;
                 if (sm != null && !sm.TrySpend(10))
                 {
                     mode?.RaiseStatusMessage(isEn ? "Need 10 ₺ Neşe Dünyası token!" : "Neşe Dünyası oyun jetonu 10 ₺!");
                     return;
                 }
+                _lastArcadePlayTime = Time.time; // only a paid game makes the machine wait
 
                 int roll = Random.Range(0, 100);
                 int score, prize, xp;

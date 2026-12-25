@@ -68,14 +68,23 @@ namespace OurWorld.EditorTools
             }
             Expect(seen.Count >= 4, $"{seen.Count} kinds of fish around the reef");
             Note($"legal size: {s.Life.Fish.Count(x => !x.Undersized)} of {s.Life.Fish.Count}");
-            foreach (string name in new[] { "Turtle", "Jellyfish", "Shoal" })
+            foreach (string name in new[] { "Turtle", "Jellyfish", "Shoal", "Reef_Clownfish", "Reef_BlueTang", "Reef_Butterflyfish", "Reef_Parrotfish", "Reef_Pufferfish", "Reef_Seahorse", "Reef_Stingray", "Reef_Manta", "Reef_Sunfish" })
             {
                 Transform a = s.Life.transform.Find("DiveLife/" + name);
                 Expect(a != null && a.gameObject.activeSelf, name + " swims at the reef");
-                float d = name == "Shoal" ? 6f : 2f;
+                float d = name == "Shoal" || name == "Reef_Manta" || name == "Reef_Sunfish" ? 6f : 2f;
                 if (a != null) { DiveTo(a.position.x + d, Mathf.Max(a.position.y, DiveReef.FloorAt(a.position.x + d, a.position.z) + 1f), a.position.z, -90f); yield return .4f; FishShot("DiveL_" + name, a.position + new Vector3(-d * .7f, d * .45f, d * .7f), a.position); }
             }
             DiveTo(DiveReef.WreckAt.x + 16f, DiveReef.FloorAt(DiveReef.WreckAt.x + 16f, DiveReef.WreckAt.z) + 6f, DiveReef.WreckAt.z, -90f); yield return 1.5f;
+            {   // every modelled animal in turn over the reef
+                Vector3 at = s.Centre + new Vector3(0f, 2f, 0f); Material skin = Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(r => r.name == "MarineVisitor").sharedMaterial;
+                foreach (string kind in new[] { "Dolphin", "Shark", "Whale", "Octopus", "Lobster", "Swordfish", "Garfish", "RedBream", "Barracuda", "Mahi", "Turbot", "Scorpionfish", "Moray", "Lionfish", "Parrotfish", "Clownfish", "BlueTang", "Butterflyfish", "Pufferfish", "Seahorse", "Stingray", "Manta", "Sunfish" })
+                {
+                    var g = new GameObject("BotVisitor", typeof(MeshFilter), typeof(MeshRenderer)); g.GetComponent<MeshFilter>().sharedMesh = Resources.Load<GameObject>("MarineLife/" + kind).GetComponentInChildren<MeshFilter>().sharedMesh; g.GetComponent<MeshRenderer>().sharedMaterial = skin;
+                    float size = kind == "Whale" ? 8f : kind == "Octopus" || kind == "Lobster" ? 1.2f : 3f; g.transform.position = at; g.transform.localScale = Vector3.one * size; yield return .2f;
+                    FishShot("DiveL_" + kind, at + new Vector3(size * .9f, size * .12f, size * .5f), at); Object.Destroy(g); yield return .2f;
+                }
+            }
             FishShot("DiveL_wreck", new Vector3(DiveReef.WreckAt.x + 13f, DiveReef.FloorAt(DiveReef.WreckAt.x + 13f, DiveReef.WreckAt.z - 9f) + 4f, DiveReef.WreckAt.z - 9f), new Vector3(DiveReef.WreckAt.x, DiveReef.FloorAt(DiveReef.WreckAt.x, DiveReef.WreckAt.z) + 1f, DiveReef.WreckAt.z));
             Mode.FootController.TeleportTo(DiveReef.PierEntry, Quaternion.identity); yield return 1.5f;
             foreach (Vector4 k in DiveReef.SeaStacks) { FishShot("DiveL_stack", new Vector3(k.x - 45f, 6f, k.z - 30f), new Vector3(k.x, 5f, k.z)); break; }

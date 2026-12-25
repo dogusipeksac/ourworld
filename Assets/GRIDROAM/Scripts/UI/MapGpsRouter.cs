@@ -85,11 +85,16 @@ namespace OurWorld.UI
             Connect(nBattalgazi, grid[0, 0]); // Eyyubi & Kadife
 
             // 6. Mimar Sinan Kültür Parkı (South)
-            int nMimarJunction = AddNode(-52f, -186f);
+            int nMimarJunction = AddNode(-40f, -186f);
             Connect(nMimarJunction, grid[1, 0]);
             Connect(nMimarJunction, grid[2, 0]);
-            int nMimarSinan = AddNode(-52f, -268f);
-            Connect(nMimarJunction, nMimarSinan);
+            int nMimarSinan = AddNode(-52f, -262f);
+            int nKadifeCorner = AddNode(-40f, -200f), nUdehBend = AddNode(-51f, -217f); // round Kadife No. 14, not through it
+            Connect(nMimarJunction, nKadifeCorner);
+            Connect(nKadifeCorner, nUdehBend);
+            Connect(nUdehBend, nMimarSinan);
+            int nDefneWest = AddNode(-69f, -262f);
+            Connect(nMimarSinan, nDefneWest);
 
             // 7. 4v4 Tactical Arena (SE)
             int nArena = AddNode(99f, -206f);
@@ -110,9 +115,9 @@ namespace OurWorld.UI
             var junctions = AddIstanbulRoads();
             int west = junctions[new Vector2(-350,0)];
             int northWest = AddNode(-350,340), southWest = AddNode(-350,-340);
-            int northExit = AddNode(-6,340), southExit = AddNode(-52,-340);
+            int northExit = AddNode(-6,340), southExit = AddNode(-69,-340);
             Connect(west,northWest); Connect(northWest,northExit); Connect(northExit,nMetro);
-            Connect(west,southWest); Connect(southWest,southExit); Connect(southExit,nMimarSinan);
+            Connect(west,southWest); Connect(southWest,southExit); Connect(southExit,nDefneWest);
 
             int count = _nodes.Count;
             _gScore = new float[count];

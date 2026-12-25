@@ -799,15 +799,13 @@ namespace OurWorld.UI
                 if (_buySkinBtnLabel != null)
                 {
                     SaveData sd = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-                    if (sd != null && sd.ownsIapTacticalWeaponSkins)
+                    bool owned = OurWorldIapManager.IsVisibleInMenus(OurWorldIapCatalog.TacticalWeaponSkinsId);
+                    _buySkinBtnLabel.transform.parent.gameObject.SetActive(owned);
+                    if (sd != null && owned)
                     {
                         int sk = Mathf.Clamp(sd.equippedTacticalWeaponSkin, 0, TacticalWeaponCatalog.SkinNamesTr.Length - 1);
                         string skName = LocalizationService.IsEnglish ? TacticalWeaponCatalog.SkinNamesEn[sk] : TacticalWeaponCatalog.SkinNamesTr[sk];
                         _buySkinBtnLabel.text = L($"★ SKİN: {skName}", $"★ SKIN: {skName}");
-                    }
-                    else
-                    {
-                        _buySkinBtnLabel.text = L("★ VIP SİLAH SKİNLERİ", "★ VIP WEAPON SKINS");
                     }
                 }
             }
@@ -1666,20 +1664,13 @@ namespace OurWorld.UI
             OurWorldUiKit.CreatePillButton("BtnAutoBuy", footRow.transform, L("⚡ OTOMATİK AL", "⚡ AUTO FULL-BUY"), 19,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () => _match?.AutoBuyBestLoadout());
 
-            OurWorldUiKit.CreatePillButton("BtnWeaponSkin", footRow.transform, L("★ VIP SİLAH SKİNLERİ", "★ VIP WEAPON SKINS"), 18,
+            // Only for players who already own the weapon finishes; the pack is not on sale.
+            OurWorldUiKit.CreatePillButton("BtnWeaponSkin", footRow.transform, string.Empty, 18,
                 OurWorldUiKit.SurfaceActive, OurWorldUiKit.AccentGold, OurWorldUiKit.AccentGold, out _buySkinBtnLabel, () =>
                 {
-                    SaveData sd = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-                    if (sd != null && sd.ownsIapTacticalWeaponSkins)
-                    {
-                        _match?.CycleEquippedWeaponSkin();
-                        _lastRev = -1;
-                        Refresh();
-                    }
-                    else
-                    {
-                        PremiumStorePanel.OpenStore();
-                    }
+                    _match?.CycleEquippedWeaponSkin();
+                    _lastRev = -1;
+                    Refresh();
                 });
 
             OurWorldUiKit.CreatePillButton("BtnBuyReady", footRow.transform, L("▶ MAÇI BAŞLAT", "▶ START ROUND"), 20,

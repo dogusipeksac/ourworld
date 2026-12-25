@@ -893,7 +893,7 @@ namespace OurWorld.UI
                 });
 
             OurWorldUiKit.CreatePillButton("Btn_OpenVipStoreStats", row2,
-                LocalizationService.IsEnglish ? "VIP Store" : "VIP Mağaza", 21,
+                LocalizationService.IsEnglish ? "Store" : "Mağaza", 21,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _, () =>
                 {
                     GameFeelAudio.PlayUiClick();
@@ -984,7 +984,7 @@ namespace OurWorld.UI
                 GameFeelAudio.PlayMilestoneFanfare();
                 Close();
                 bool isEn = LocalizationService.IsEnglish;
-                string title = mm.ActiveMission != null ? LocalizationService.Tr(mm.ActiveMission.titleKey) : "Çamtepe'un Gölgesi";
+                string title = mm.ActiveMission != null ? LocalizationService.Tr(mm.ActiveMission.titleKey) : (isEn ? "Shadow over Çamtepe" : "Çamtepe'nin Gölgesi");
                 PlayerModeController.Instance?.RaiseStatusMessage(isEn
                     ? $"🔥 Story Campaign Started: {title}! Follow the objective beacon!"
                     : $"🔥 Yeni Hikâye Başlatıldı: {title}! Haritadaki hedef ışığını takip et!");
@@ -1418,7 +1418,7 @@ namespace OurWorld.UI
             }
 
             SetButtonText(statsTabRoot, "Btn_OpenSandboxHubStats", isEn ? "City Guide" : "Şehir Rehberi");
-            SetButtonText(statsTabRoot, "Btn_OpenVipStoreStats", isEn ? "VIP Store" : "VIP Mağaza");
+            SetButtonText(statsTabRoot, "Btn_OpenVipStoreStats", isEn ? "Store" : "Mağaza");
             if (_statsDailyBtnLabel != null)
             {
                 int ready = DailyQuestAndAchievementSystem.GetUnclaimedReadyCount();

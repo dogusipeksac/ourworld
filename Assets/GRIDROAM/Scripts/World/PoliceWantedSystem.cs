@@ -589,7 +589,7 @@ namespace OurWorld.World
                         _speedRadarCooldown = 48f;
                         bool en = LocalizationService.IsEnglish;
                         pm.RaiseStatusMessage(en
-                            ? "📸 SPEED RADAR FLASH! Exceeded 85 km/h in downtown Sultanbeyli — Traffic Patrol alerted!"
+                            ? "📸 SPEED RADAR FLASH! Exceeded 85 km/h in downtown Kuzeyyaka — Traffic Patrol alerted!"
                             : "📸 HIZ RADARI ÇAKTI! Şehir içinde 85 km/s aşıldı — Trafik devriyesi peşinde!");
                         AddCrimeHeat(1.15f, vp, en ? "Speed Radar" : "Hız Radarı");
                     }
@@ -626,13 +626,17 @@ namespace OurWorld.World
             if (_dispatchTimer > 0f && !_hadUnitThisChase)
             {
                 _dispatchTimer = Mathf.Max(0f, _dispatchTimer - dt);
-                _lastSeenPos = playerPos;
-                _chasePos = playerPos;
+                // The report names a car, but a person on foot only by the place: whoever runs off and hides during
+                // the delay must not have the patrol drive straight to the hiding place.
+                if (playerDriving) _lastSeenPos = playerPos;
+                _chasePos = _lastSeenPos;
                 _inPoliceSight = true;
                 if (_dispatchTimer <= 0f)
                 {
                     TrySpawnPoliceCruiser(_chasePos);
                     _spawnCheckTimer = 3.5f;
+                    _inPoliceSight = false;
+                    _sightCheckTimer = 0f;
                 }
                 UpdateHudAnimations(redPhase);
                 return;
@@ -1278,8 +1282,8 @@ namespace OurWorld.World
                 wheels[3] = OurWorldModelLibrary.FindPart(fbxCar.transform, "Wheel_RR");
 
                 // Crisp flush "POLİS 155" side lettering centered inside the contoured royal-blue door band
-                AddPoliceLabel(root.transform, "PolisLabel_L", new Vector3(-0.952f, 0.662f, 0.02f), Quaternion.Euler(0f, 90f, 0f));
-                AddPoliceLabel(root.transform, "PolisLabel_R", new Vector3( 0.952f, 0.662f, 0.02f), Quaternion.Euler(0f, -90f, 0f));
+                AddPoliceLabel(root.transform, "PolisLabel_L", new Vector3(-0.935f, 0.662f, 0.02f), Quaternion.Euler(0f, 90f, 0f));
+                AddPoliceLabel(root.transform, "PolisLabel_R", new Vector3( 0.935f, 0.662f, 0.02f), Quaternion.Euler(0f, -90f, 0f));
             }
             else
             {
@@ -1414,8 +1418,6 @@ namespace OurWorld.World
             {
                 // Paint trousers/pants dark police navy & shirt bright Emniyet police blue for unmistakable uniform silhouette!
                 Renderer[] skinRends = skin.GetComponentsInChildren<Renderer>(true);
-                MaterialPropertyBlock uMpb = new MaterialPropertyBlock();
-                int baseColId = Shader.PropertyToID("_BaseColor");
                 for (int r = 0; r < skinRends.Length; r++)
                 {
                     Renderer sr = skinRends[r];
@@ -1427,9 +1429,7 @@ namespace OurWorld.World
                                    rn.IndexOf("Bottom", StringComparison.OrdinalIgnoreCase) >= 0 ||
                                    rn.IndexOf("Shoe", StringComparison.OrdinalIgnoreCase) >= 0;
                     Color uCol = isPants ? new Color(0.05f, 0.08f, 0.16f) : new Color(0.10f, 0.36f, 0.76f);
-                    sr.GetPropertyBlock(uMpb);
-                    uMpb.SetColor(baseColId, uCol);
-                    sr.SetPropertyBlock(uMpb);
+                    CharacterLook.Dye(sr, uCol);
                 }
             }
 

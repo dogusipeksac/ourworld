@@ -10,7 +10,7 @@ using UnityEngine.Purchasing;
 namespace OurWorld.Core
 {
     /// <summary>
-    /// Unity IAP v5.6+ StoreController manager for Our World's Non-Consumable Cosmetic &amp; Luxury Packs.
+    /// Unity IAP v5.6+ StoreController manager: game money packs, developer support, and the older packs past owners keep.
     /// Follows v5 two-step purchase contract (grant -> atomic SaveManager.TrySave -> ConfirmPurchase),
     /// duplicate transaction guard via SaveData.processedIapOrderIds, Ask-to-Buy deferred handling,
     /// Apple refund revocation handling, and mandatory iOS RestoreTransactions support.
@@ -29,7 +29,9 @@ namespace OurWorld.Core
 
         public bool IsInitialized { get; private set; }
         public bool IsProductsLoaded { get; private set; }
-        public bool IsBusy { get; private set; }
+        public bool IsBusy { get => _busy; private set { _busy = value; if (value) _busyUntil = Time.realtimeSinceStartup + BusySeconds; } }
+        /// <summary>The store cannot be reached or sent no products; <see cref="RetryStore"/> tries again.</summary>
+        public bool IsStoreUnavailable { get; private set; }
         public string LastStatusMessage { get; private set; } = string.Empty;
 
         public event Action OnInitialized;
@@ -42,6 +44,12 @@ namespace OurWorld.Core
         private StoreController _store;
         private readonly Dictionary<string, Product> _productsById = new Dictionary<string, Product>(4);
         private bool _connecting;
+        private bool _busy;
+        private float _busyUntil, _nextRetry;
+        private const float BusySeconds = 180f, RetrySeconds = 20f;
+        // Paid orders the store has not been told about yet (save failed, or confirming failed while offline).
+        private readonly Dictionary<string, PendingOrder> _openOrders = new Dictionary<string, PendingOrder>();
+        private readonly HashSet<string> _announceLater = new HashSet<string>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Instance = null;
@@ -77,17 +85,18 @@ namespace OurWorld.Core
         {
             if (_connecting || IsInitialized) return;
             _connecting = true;
+            IsStoreUnavailable = false;
             try
             {
+                UnsubscribeStoreEvents(); // the controller is shared; a second try must not listen twice
                 _store = UnityIAPServices.StoreController();
                 SubscribeStoreEvents();
                 await _store.Connect();
             }
             catch (Exception ex)
             {
-                _connecting = false;
-                LastStatusMessage = ex.Message;
                 Debug.LogWarning($"[OurWorldIAP] Connect exception: {ex.Message}");
+                StoreLost();
             }
         }
 
@@ -145,10 +154,28 @@ namespace OurWorld.Core
 
         private void HandleStoreDisconnected(StoreConnectionFailureDescription desc)
         {
-            _connecting = false;
             IsBusy = false;
-            LastStatusMessage = desc != null ? desc.Message : "Store disconnected";
-            Debug.LogWarning($"[OurWorldIAP] Store disconnected: {LastStatusMessage}");
+            Debug.LogWarning($"[OurWorldIAP] Store disconnected: {desc?.Message}");
+            StoreLost();
+        }
+
+        private void StoreLost()
+        {
+            _connecting = false;
+            IsInitialized = false;
+            IsStoreUnavailable = true;
+            OnProductsLoaded?.Invoke();
+        }
+
+        /// <summary>Connects or asks for the products again after a failure; does nothing while the store works.</summary>
+        public void RetryStore()
+        {
+            if (!IsInitialized) InitializeStore();
+            else if (!IsProductsLoaded && IsStoreUnavailable)
+            {
+                IsStoreUnavailable = false;
+                _store.FetchProducts(OurWorldIapCatalog.BuildProductDefinitions());
+            }
         }
 
         private void HandleProductsFetched(List<Product> products)
@@ -166,6 +193,7 @@ namespace OurWorld.Core
                 }
             }
             IsProductsLoaded = _productsById.Count > 0;
+            IsStoreUnavailable = !IsProductsLoaded;
             OnProductsLoaded?.Invoke();
 
             // Fetch existing purchases on startup to keep non-consumable entitlements synchronized
@@ -174,10 +202,11 @@ namespace OurWorld.Core
 
         private void HandleProductsFetchFailed(ProductFetchFailed failure)
         {
-            IsProductsLoaded = false;
-            string reason = failure != null ? failure.FailureReason : "Unknown";
-            LastStatusMessage = reason;
-            Debug.LogWarning($"[OurWorldIAP] Products fetch failed: {reason}");
+            // Also raised after a good fetch when only some IDs are missing in the store (the hidden packs), so keep what came.
+            IsProductsLoaded = _productsById.Count > 0;
+            IsStoreUnavailable = !IsProductsLoaded;
+            Debug.LogWarning($"[OurWorldIAP] Products missing from the store: {failure?.FailureReason}");
+            OnProductsLoaded?.Invoke();
         }
 
         private void HandlePurchasesFetched(Orders orders)
@@ -190,7 +219,8 @@ namespace OurWorld.Core
                 {
                     ConfirmedOrder order = orders.ConfirmedOrders[i];
                     Product prod = GetFirstProduct(order);
-                    if (prod == null || prod.definition == null) continue;
+                    // Used-up products were paid out when their order was open; listing them again must not pay again.
+                    if (prod == null || prod.definition == null || OurWorldIapCatalog.IsConsumableProduct(prod.definition.id)) continue;
                     if (ApplyEntitlementInSave(prod.definition.id, order.Info?.TransactionID))
                     {
                         changed = true;
@@ -204,6 +234,7 @@ namespace OurWorld.Core
                 ApplyAllCosmeticsLive();
                 OnEntitlementsChanged?.Invoke();
             }
+            if (orders.DeferredOrders != null && orders.DeferredOrders.Count > 0) HandlePurchaseDeferred(orders.DeferredOrders[0]);
         }
 
         private void HandlePurchasesFetchFailed(PurchasesFetchFailureDescription failure)
@@ -214,67 +245,97 @@ namespace OurWorld.Core
 
         private void HandlePurchasePending(PendingOrder pendingOrder)
         {
+            string txId = pendingOrder?.Info?.TransactionID;
             Product prod = GetFirstProduct(pendingOrder);
-            if (prod == null || prod.definition == null)
+            if (prod == null || prod.definition == null || string.IsNullOrEmpty(txId))
             {
+                // Without an order number we could neither confirm it nor tell a repeat from a new order.
                 IsBusy = false;
-                Debug.LogWarning("[OurWorldIAP] PendingOrder missing product.");
+                LastStatusMessage = LocalizationService.IsEnglish ? "The store did not send a valid order. Nothing was added." : "Mağaza geçerli bir sipariş göndermedi. Bir şey eklenmedi.";
+                Debug.LogWarning("[OurWorldIAP] PendingOrder without a product or transaction ID.");
+                OnPurchaseFailed?.Invoke(prod?.definition?.id ?? string.Empty, "InvalidOrder");
                 return;
             }
-
-            string productId = prod.definition.id;
-            string txId = pendingOrder.Info != null ? pendingOrder.Info.TransactionID : string.Empty;
-
-            // Duplicate grant prevention: skip re-granting if order ID already recorded, still confirm to clear queue
-            bool isSupportTip = OurWorldIapCatalog.IsDeveloperSupport(productId);
-            bool alreadyProcessed = IsOrderAlreadyProcessed(txId);
-            bool alreadyOwned = !isSupportTip && IsOwned(productId);
-            if (!alreadyProcessed && !alreadyOwned)
-            {
-                ApplyEntitlementInSave(productId, txId);
-            }
-            else if (!alreadyProcessed && !string.IsNullOrEmpty(txId))
-            {
-                RecordProcessedOrderId(txId);
-            }
-
-            // Save-before-confirm contract: NEVER confirm before local save succeeds
-            bool saved = SaveManager.Instance == null || SaveManager.Instance.TrySave();
-            if (!saved)
-            {
-                IsBusy = false;
-                Debug.LogError($"[OurWorldIAP] Save failed for {productId}; leaving order unconfirmed so store re-delivers.");
-                return;
-            }
-
-            ApplyAllCosmeticsLive();
-            _store?.ConfirmPurchase(pendingOrder);
-
+            _openOrders[txId] = pendingOrder;
             IsBusy = false;
+            SettleOrder(txId, pendingOrder);
+        }
+
+        public enum Settlement { NotReady, AlreadyPaid, Paid }
+
+        /// <summary>
+        /// Gives an order's content at most once and writes it to disk. The order number and the content go into the same
+        /// save file, so a crash leaves either both or neither. Only confirm the order with the store when the result is
+        /// not NotReady; otherwise the store delivers it again.
+        /// </summary>
+        public static Settlement Settle(SaveData d, Func<bool> save, string productId, string txId)
+        {
+            if (d == null || save == null || string.IsNullOrEmpty(txId) || OurWorldIapCatalog.Find(productId) == null) return Settlement.NotReady;
+            bool fresh = d.processedIapOrderIds == null || !d.processedIapOrderIds.Contains(txId);
+            if (fresh) ApplyEntitlement(d, productId, txId);
+            if (!save()) return Settlement.NotReady;
+            return fresh ? Settlement.Paid : Settlement.AlreadyPaid;
+        }
+
+        private void SettleOrder(string txId, PendingOrder order)
+        {
+            SaveManager saves = SaveManager.Instance;
+            string productId = GetFirstProduct(order).definition.id;
+            Settlement result = saves == null ? Settlement.NotReady : Settle(saves.Data, saves.TrySave, productId, txId);
             bool en = LocalizationService.IsEnglish;
-            OurWorldIapProductSpec spec = OurWorldIapCatalog.Find(productId);
-            string title = spec != null ? (en ? spec.TitleEn : spec.TitleTr) : productId;
-            LastStatusMessage = isSupportTip
-                ? (en ? $"❤ Thank you for supporting the developer ({title})!" : $"❤ Desteğin için çok teşekkürler ({title})!")
-                : (en ? $"Unlocked: {title}!" : $"Açıldı: {title}!");
+            if (result == Settlement.NotReady)
+            {
+                _announceLater.Add(txId);
+                // Stays in _openOrders: Update tries again, and the store delivers it again after a restart.
+                Debug.LogError($"[OurWorldIAP] Could not save {productId}; the order stays open.");
+                LastStatusMessage = en ? "Payment received, saving is not finished yet. We will keep trying." : "Ödeme alındı ama kayıt tamamlanamadı. Tekrar denenecek.";
+                OnPurchaseFailed?.Invoke(productId, "SaveFailed");
+                return;
+            }
+
+            _store?.ConfirmPurchase(order);
+            // The first save may have failed after the content was added, so a paid order can come back as AlreadyPaid.
+            bool late = _announceLater.Remove(txId);
+            if (result == Settlement.AlreadyPaid && !late) return;
+
+            int money = OurWorldIapCatalog.GetGameMoney(productId);
+            if (money > 0) saves.AnnounceMoneyAdded(money);
+            ApplyAllCosmeticsLive();
+            LastStatusMessage = SuccessMessage(productId, en);
             GameFeelAudio.PlayMilestoneFanfare();
             PlayerModeController.Instance?.RaiseStatusMessage(LastStatusMessage);
             OnEntitlementsChanged?.Invoke();
             OnPurchaseSuccess?.Invoke(productId);
         }
 
+        public static string SuccessMessage(string productId, bool en)
+        {
+            if (OurWorldIapCatalog.IsDeveloperSupport(productId)) return en ? "Thank you so much for your support!" : "Desteğin için çok teşekkürler!";
+            OurWorldIapProductSpec spec = OurWorldIapCatalog.Find(productId);
+            string title = spec != null ? (en ? spec.TitleEn : spec.TitleTr) : productId;
+            if (OurWorldIapCatalog.GetGameMoney(productId) > 0) return en ? $"{title} added to your wallet." : $"{title} cüzdanına eklendi.";
+            return en ? $"Unlocked: {title}" : $"Açıldı: {title}";
+        }
+
         private void HandlePurchaseConfirmed(Order order)
         {
-            switch (order)
+            IsBusy = false;
+            if (order is ConfirmedOrder && order.Info != null && !string.IsNullOrEmpty(order.Info.TransactionID)) _openOrders.Remove(order.Info.TransactionID);
+            else if (order is FailedOrder failed) Debug.LogWarning($"[OurWorldIAP] ConfirmPurchase failed: {failed.FailureReason} ({failed.Details})");
+        }
+
+        private void Update()
+        {
+            if (IsBusy && Time.realtimeSinceStartup > _busyUntil)
             {
-                case ConfirmedOrder _:
-                    IsBusy = false;
-                    break;
-                case FailedOrder failedOrder:
-                    IsBusy = false;
-                    Debug.LogWarning($"[OurWorldIAP] ConfirmPurchase failed: {failedOrder.FailureReason} ({failedOrder.Details})");
-                    break;
+                // The payment window went away without an answer. A late answer is still handled when it comes.
+                IsBusy = false;
+                LastStatusMessage = LocalizationService.IsEnglish ? "No answer from the store. If you paid, it will arrive by itself." : "Mağazadan yanıt gelmedi. Ödeme yaptıysan kendiliğinden gelir.";
+                OnPurchaseFailed?.Invoke(string.Empty, "Timeout");
             }
+            if (_openOrders.Count == 0 || Time.realtimeSinceStartup < _nextRetry) return;
+            _nextRetry = Time.realtimeSinceStartup + RetrySeconds;
+            foreach (KeyValuePair<string, PendingOrder> open in _openOrders.ToArray()) SettleOrder(open.Key, open.Value);
         }
 
         private void HandlePurchaseFailed(FailedOrder failedOrder)
@@ -282,13 +343,29 @@ namespace OurWorld.Core
             IsBusy = false;
             Product prod = GetFirstProduct(failedOrder);
             string productId = prod != null && prod.definition != null ? prod.definition.id : string.Empty;
-            string reason = failedOrder != null ? failedOrder.FailureReason.ToString() : "Unknown";
-            bool en = LocalizationService.IsEnglish;
-            bool cancelled = failedOrder != null && failedOrder.FailureReason == PurchaseFailureReason.UserCancelled;
-            LastStatusMessage = cancelled
-                ? (en ? "Purchase cancelled." : "Satın alma iptal edildi.")
-                : (en ? $"Purchase failed ({reason})." : $"Satın alma başarısız ({reason}).");
-            OnPurchaseFailed?.Invoke(productId, reason);
+            PurchaseFailureReason reason = failedOrder != null ? failedOrder.FailureReason : PurchaseFailureReason.Unknown;
+            LastStatusMessage = FailureMessage(reason, LocalizationService.IsEnglish);
+            // An earlier paid order of this product is still open: ask the store to deliver it.
+            if (reason == PurchaseFailureReason.ExistingPurchasePending || reason == PurchaseFailureReason.DuplicateTransaction || reason == PurchaseFailureReason.PurchaseMissing) _store?.FetchPurchases();
+            OnPurchaseFailed?.Invoke(productId, reason.ToString());
+        }
+
+        public static string FailureMessage(PurchaseFailureReason reason, bool en)
+        {
+            switch (reason)
+            {
+                case PurchaseFailureReason.UserCancelled:
+                case PurchaseFailureReason.OrderCancelled: return en ? "Purchase cancelled. You were not charged." : "Satın alma iptal edildi. Ücret alınmadı.";
+                case PurchaseFailureReason.PaymentDeclined: return en ? "The payment was declined." : "Ödeme kabul edilmedi.";
+                case PurchaseFailureReason.PurchasingUnavailable: return en ? "Purchases are turned off on this device." : "Bu cihazda satın alma kapalı.";
+                case PurchaseFailureReason.ProductUnavailable: return en ? "This item is not in the store right now." : "Bu ürün şu an mağazada yok.";
+                case PurchaseFailureReason.UserNotAuthenticated: return en ? "Sign in to your store account first." : "Önce mağaza hesabına giriş yap.";
+                case PurchaseFailureReason.StoreNotConnected: return en ? "Could not reach the store. Check your internet." : "Mağazaya ulaşılamadı. İnternetini kontrol et.";
+                case PurchaseFailureReason.ExistingPurchasePending:
+                case PurchaseFailureReason.DuplicateTransaction:
+                case PurchaseFailureReason.PurchaseMissing: return en ? "An earlier purchase is still being completed." : "Önceki satın alma henüz tamamlanıyor.";
+                default: return en ? "The purchase did not go through. Please try again." : "Satın alma tamamlanamadı. Tekrar dene.";
+            }
         }
 
         private void HandlePurchaseDeferred(DeferredOrder deferredOrder)
@@ -296,17 +373,16 @@ namespace OurWorld.Core
             IsBusy = false;
             Product prod = GetFirstProduct(deferredOrder);
             string productId = prod != null && prod.definition != null ? prod.definition.id : string.Empty;
-            bool en = LocalizationService.IsEnglish;
-            LastStatusMessage = en
-                ? "Purchase pending approval (Ask-to-Buy)."
-                : "Satın alma ebeveyn/mağaza onayı bekliyor.";
+            LastStatusMessage = WaitingMessage;
             OnPurchaseDeferred?.Invoke(productId);
         }
+
+        private static string WaitingMessage => LocalizationService.IsEnglish ? "Your payment is waiting for approval. It arrives once approved." : "Ödemen onay bekliyor. Onaylanınca kendiliğinden gelir.";
 
         private void HandleCheckEntitlement(Entitlement entitlement)
         {
             if (entitlement == null || entitlement.Product == null || entitlement.Product.definition == null) return;
-            if (entitlement.Status == EntitlementStatus.FullyEntitled)
+            if (entitlement.Status == EntitlementStatus.FullyEntitled && !OurWorldIapCatalog.IsConsumableProduct(entitlement.Product.definition.id))
             {
                 if (ApplyEntitlementInSave(entitlement.Product.definition.id, null))
                 {
@@ -353,6 +429,16 @@ namespace OurWorld.Core
             return _productsById.TryGetValue(productId, out Product p) && p != null && p.availableToPurchase;
         }
 
+        /// <summary>The price the store sent for this player, or null while the store has not answered.</summary>
+        public string GetStorePrice(string productId)
+        {
+            string price = !string.IsNullOrEmpty(productId) && _productsById.TryGetValue(productId, out Product p) ? p?.metadata?.localizedPriceString : null;
+            return string.IsNullOrEmpty(price) ? null : price;
+        }
+
+        /// <summary>Older packs are shown only to players who already own them.</summary>
+        public static bool IsVisibleInMenus(string productId) => OurWorldIapCatalog.IsOnSale(productId) || IsOwned(productId);
+
         public string GetLocalizedPrice(string productId)
         {
             if (_productsById.TryGetValue(productId, out Product p) && p != null && p.metadata != null &&
@@ -383,13 +469,7 @@ namespace OurWorld.Core
         public void Buy(string productId)
         {
             bool en = LocalizationService.IsEnglish;
-            if (string.IsNullOrEmpty(productId)) return;
-            if (!OurWorldIapCatalog.IsConsumableProduct(productId) && IsOwned(productId))
-            {
-                LastStatusMessage = en ? "Already owned!" : "Bu pakete zaten sahipsin!";
-                OnEntitlementsChanged?.Invoke();
-                return;
-            }
+            if (!OurWorldIapCatalog.IsOnSale(productId) || IsBusy) return;
             if (_store == null || !IsInitialized)
             {
                 LastStatusMessage = en ? "Connecting to store, please retry..." : "Mağazaya bağlanılıyor, lütfen tekrar dene...";
@@ -409,7 +489,6 @@ namespace OurWorld.Core
             if (!_productsById.TryGetValue(productId, out Product product) || product == null || !product.availableToPurchase)
             {
                 LastStatusMessage = en ? "Product unavailable in store right now." : "Ürün şu an mağazada erişilemiyor.";
-                _store.FetchProducts(OurWorldIapCatalog.BuildProductDefinitions());
                 OnPurchaseFailed?.Invoke(productId, "ProductUnavailable");
                 return;
             }
@@ -440,7 +519,7 @@ namespace OurWorld.Core
                     _store.FetchPurchases();
                     foreach (Product p in _productsById.Values)
                     {
-                        if (p != null) _store.CheckEntitlement(p);
+                        if (p != null && !OurWorldIapCatalog.IsConsumableProduct(p.definition.id)) _store.CheckEntitlement(p);
                     }
                     LastStatusMessage = en ? "Purchases restored." : "Satın alımlar kontrol edildi ve geri yüklendi.";
                 }
@@ -455,9 +534,10 @@ namespace OurWorld.Core
             });
         }
 
-        public static bool ApplyEntitlementInSave(string productId, string transactionId)
+        private static bool ApplyEntitlementInSave(string productId, string transactionId) => ApplyEntitlement(SaveManager.Instance != null ? SaveManager.Instance.Data : null, productId, transactionId);
+
+        private static bool ApplyEntitlement(SaveData d, string productId, string transactionId)
         {
-            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
             if (d == null) return false;
 
             bool changed = false;
@@ -479,6 +559,11 @@ namespace OurWorld.Core
                 d.ownsIapVipPetAccessories = true;
                 d.equipVipPetCrown = true;
                 d.equipVipPetCollarBowtie = true;
+                changed = true;
+            }
+            else if (OurWorldIapCatalog.GetGameMoney(productId) > 0)
+            {
+                d.money = (int)Math.Min(int.MaxValue, (long)d.money + OurWorldIapCatalog.GetGameMoney(productId));
                 changed = true;
             }
             else if (OurWorldIapCatalog.IsDeveloperSupport(productId))
@@ -530,7 +615,8 @@ namespace OurWorld.Core
 
             if (!string.IsNullOrEmpty(transactionId))
             {
-                RecordProcessedOrderId(transactionId);
+                if (d.processedIapOrderIds == null) d.processedIapOrderIds = new List<string>();
+                if (!d.processedIapOrderIds.Contains(transactionId)) d.processedIapOrderIds.Add(transactionId);
             }
             return changed;
         }
@@ -547,25 +633,6 @@ namespace OurWorld.Core
             LakeBoatingManager.Instance?.RefreshVipYachtVisuals();
             PetCompanionManager.Instance?.RefreshVipAccessories();
             TacticalArenaMatch.Instance?.RefreshPlayerWeaponSkinLive();
-        }
-
-        private static bool IsOrderAlreadyProcessed(string transactionId)
-        {
-            if (string.IsNullOrEmpty(transactionId)) return false;
-            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            return d != null && d.processedIapOrderIds != null && d.processedIapOrderIds.Contains(transactionId);
-        }
-
-        private static void RecordProcessedOrderId(string transactionId)
-        {
-            if (string.IsNullOrEmpty(transactionId)) return;
-            SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            if (d == null) return;
-            if (d.processedIapOrderIds == null) d.processedIapOrderIds = new List<string>();
-            if (!d.processedIapOrderIds.Contains(transactionId))
-            {
-                d.processedIapOrderIds.Add(transactionId);
-            }
         }
 
         private static Product GetFirstProduct(Order order)

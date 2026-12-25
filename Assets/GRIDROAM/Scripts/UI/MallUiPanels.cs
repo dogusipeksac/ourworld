@@ -443,7 +443,7 @@ namespace OurWorld.UI
             {
                 ("Ada Geceleri", "Island Nights", "Romantik dram", "Romantic drama", "lighthouse", OurWorldIconId.FriendsHeart, 35, 45),
                 ("Hız Tutkusu", "Velocity", "Aksiyon ve yarış", "Action and racing", "night_race", OurWorldIconId.RaceFlag, 40, 50),
-                ("Boğaz'ın Gizemi", "Bosphorus Mystery", "Macera ve gerilim", "Adventure and thriller", "castle", OurWorldIconId.StyleSunglasses, 35, 45)
+                ("Boğaz'ın Gizemi", "Göksu Mystery", "Macera ve gerilim", "Adventure and thriller", "castle", OurWorldIconId.StyleSunglasses, 35, 45)
             };
             for (int i = 0; i < movies.Length; i++)
             {

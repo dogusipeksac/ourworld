@@ -350,6 +350,7 @@ namespace OurWorld.World
             };
             _careerRecorded = false;
 
+            bool rematch = _isPlaying; // the camera rig is already off then: saving that state left the camera dead after the match
             _isPlaying = true;
             _rallyCount = 0;
             _playerX = 0f;
@@ -364,7 +365,7 @@ namespace OurWorld.World
             _cachedFoot.TeleportTo(TableCenter + new Vector3(0f, 0.04f, -HalfLen - 0.72f), Quaternion.identity);
 
             _cam = Camera.main;
-            if (_cam != null)
+            if (_cam != null && !rematch)
             {
                 _camRigBehaviour = _cam.GetComponentInParent<OurWorld.CameraSystem.ThirdPersonCameraRig>();
                 if (_camRigBehaviour != null)
@@ -677,6 +678,16 @@ namespace OurWorld.World
         private void Update()
         {
             if (!_isPlaying || _tableRoot == null) return;
+            // Something else moved the player away (fast travel, menu teleport, mission): the match is over.
+            PlayerModeController pm = PlayerModeController.Instance;
+            if (_cachedFoot != null && pm != null &&
+                (pm.CurrentMode != ControlMode.OnFoot || (_cachedFoot.transform.position - TableCenter).sqrMagnitude > 12f * 12f))
+            {
+                PlayerFootController foot = _cachedFoot;
+                ExitMatch(restorePlayer: false);
+                if (pm.CurrentMode == ControlMode.OnFoot) foot.SetMovementEnabled(!pm.IsModalLocked);
+                return;
+            }
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (dt <= 0f) return;
             if (_hudCooldown > 0f) _hudCooldown -= dt;
@@ -696,7 +707,6 @@ namespace OurWorld.World
                 else if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) move.x = -1f;
                 if (Keyboard.current.spaceKey.wasPressedThisFrame) TriggerStrikeOrServe();
                 if (Keyboard.current.eKey.wasPressedThisFrame || Keyboard.current.leftShiftKey.wasPressedThisFrame) CyclePlayerSpin();
-                if (Keyboard.current.escapeKey.wasPressedThisFrame) { ExitMatch(); return; }
             }
 
             _playerX = Mathf.Clamp(_playerX + move.x * 2.55f * _careerSpeedMul * dt, -HalfWid - 0.22f, HalfWid + 0.22f);
@@ -881,10 +891,10 @@ namespace OurWorld.World
                     ExitMatch();
                 });
             RectTransform ert = (RectTransform)exitBtn.transform;
-            ert.anchorMin = ert.anchorMax = new Vector2(1f, 1f);
-            ert.pivot = new Vector2(1f, 1f);
-            ert.anchoredPosition = new Vector2(-24f, -18f);
-            ert.sizeDelta = new Vector2(196f, 58f);
+            ert.anchorMin = ert.anchorMax = new Vector2(0.5f, 1f); // under the score, clear of the clock and money card
+            ert.pivot = new Vector2(0.5f, 1f);
+            ert.anchoredPosition = new Vector2(0f, -112f);
+            ert.sizeDelta = new Vector2(196f, 54f);
 
             _hudRoot.SetActive(false);
         }

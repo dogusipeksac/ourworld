@@ -55,3 +55,54 @@ Kararsız test: `HudOverlapPlayTests.MainMenuOpen_NoGameplayHudGraphicIsVisible`
 - Hareket hâlindeyken LOD geçişi gözle izlenmedi; yalnız duran görüntülere bakıldı.
 - İşletmede çalışan görevlinin yeni görünümü ekranda görülmedi.
 - Taktik arena için ayrı oynanış botu çalıştırılmadı; yalnız görüntüsüne bakıldı.
+
+## Gerçekçilik turu
+
+| Sınama | Sonuç |
+|---|---|
+| EditMode | 112 testin 111'i ilk koşuda geçti. `SportLocomotion_MixamoFeet_DoNotSlide` düştü, tek başına tekrar koşunca geçti (kare hızına bağlı kararsız test) |
+| Dalış, balık tutma, dalış canlıları | Tamam, hata bildirimi yok |
+| Otopark, araç bakımı, tünel yıkama, işletme, modifiye | Tamam, hata bildirimi yok |
+| Çarpışma (`solid`), yumuşak belirme (`softcull`), ev içleri | Tamam |
+| Şehir | Hata yok. İki televizyonda botun "etkileşim çıkmadı" notu var; bu tür notlar eski oyunda da vardı, bu iki tanesi ayrıca karşılaştırılmadı |
+| Gece (22.00), yağmur, Düşük grafik | Dörder görünüm gözle incelendi; pembe malzeme ya da siyah yüzey yok |
+| Konsol | Oyun kodundan istisna yok. Her koşuda görülen tek istisna Unity editörünün arama dizininden (`UnityEditor.Search`) geliyor |
+
+Bulunan ve düzeltilen: duvar kabartması lamba direğine de uygulanıyordu, metal buruşuk görünüyordu; boya ve metal artık düz.
+
+Bu turda oynanmayanlar: görevler, çiftlik, otobüs, taktik arena, çok oyunculu, kayıt dosyası yükleme. Bu sistemlerin kodu değişmedi. Telefon denenmedi.
+
+## Gerçekçilik turu 2 (24 Aralık 2026)
+
+| Sınama | Sonuç |
+|---|---|
+| EditMode | Son kodla 137 testin 136'sı geçti. Kalan: `SportLocomotion_MixamoFeet_DoNotSlide` (paket derlenirken düştü; tek başına tekrar koşunca geçti, bilinen kararsız test) |
+| İç içe geçen parça (`clash`) | 0 bulgu; minber ve vaaz kürsüsü taşındı |
+| Dalış canlıları (`divelife`), ev içleri (`inside`) | Tamam |
+| Android AAB | Derlendi; gölgelendirici hatası yok (GLES3 ve Vulkan) |
+
+Test kopyaları artık kendi kayıt klasörünü kullanmalı: `ProjectSettings.asset` içindeki `companyName` kopyada değiştirilir. Yoksa bot, ana projedeki editörün kayıt dosyasına yazar.
+
+Oynanmayanlar: çalınan polis arabasının yan yazısı, polis kovalamacası, traktör sürüşü, görevler, çok oyunculu. Telefon denenmedi.
+
+
+## Görünmez engel taraması (24 Aralık 2026)
+
+`unseen` botu oyuncunun gövdesini haritada her yarım metrede bir yürütür (61 + 62 durak, 4,66 milyon nokta) ve değdiği her yerde görünen bir yüzey arar.
+
+| | Önce | Sonra |
+|---|---|---|
+| Yürüyeni durduran görünmez engel | 136 | 4 |
+| Yalnız aracın takılacağı alçak engel | 26 | 1 |
+
+Kalanlar: Gürsu Sokağı kalesinin eğik filesinin arkası (2 kayıt), deniz tabanındaki kumsal kenarı (2 kayıt), taktik arenadaki A platformunun kenarı (alçak).
+
+Nedenler ve düzeltmeler:
+- 17 kadar model dosyası boyunu kök düğümünde (100 kat) taşıyordu; yerleştirirken bu silindiği için model yüzde bir boyda çiziliyor, çarpışması tam boyda kalıyordu (simit arabası, çeşme, çay masası, çiçeklik, tente, tramplen, domates, ayçiçeği, atış hedefleri, spoyler, port bagaj). `OurWorldModelLibrary.InstantiateModel` artık boyu koruyor; `ModelsPlacedByName_KeepTheirRealSize` testi bunu denetliyor.
+- Hamidiye binalarında eski modele göre konmuş, yeni binaya uymayan tek kutu vardı: ölçülmüş kutularla değişti (`WorldKitSceneSwap.DropOldBox`).
+- Kutu ölçen araç (`colliders.py`) havuz, kum havuzu gibi üstü açık şeyleri dolduruyor, şemsiye ve balkon gibi çıkıntıları yere kadar indiriyordu.
+- Tek tek: mahalle lambaları, köprü rampasının korkuluğu, yüksek gerilim direğinin ayak arası, kule ve dönme dolap kutuları, pist korkuluğu uçları, galeri döner tablası, camideki eski minber kutusu.
+
+Sınama: EditMode 138/138, `clash` 0, `solid` denetiminde yeni geçilir hale gelen yapı yok, `solidwalk` ve ev içleri tamam. Telefonda denenmedi.
+
+Çalıştırma: `-botMode unseen -part 0|1` ya da tek yer için `-at "x,z;x,z"`.

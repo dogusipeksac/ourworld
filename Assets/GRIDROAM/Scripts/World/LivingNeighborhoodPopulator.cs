@@ -37,6 +37,7 @@ namespace OurWorld.World
             public CrowdBudget Schedule;
             public float Pace = 1f;
             public bool OffDuty;
+            public NpcDailyMind Mind;
             public string DisplayName;
             public Vector3[] Route;
             public int WaypointIdx;
@@ -415,7 +416,7 @@ namespace OurWorld.World
             // C. 6 Iconic Istanbul Street Vendors spread across Saat Kulesi, Sports Complex, Park, Lake, Havadis & Kadife!
             (Vector3 pos, float yaw, string name, string[] lines)[] vendors =
             {
-                (new Vector3(-12.0f, 0.16f, 134.5f), 180f, "Saat Kulesi Simitçisi", new[] { "Saat Kulesi meydanında taze çıtır simit var!", "Sabah simidi 10 TL, susamlı çıtır!" }),
+                (new Vector3(-12.8f, 0.16f, 141.2f), 180f, "Saat Kulesi Simitçisi", new[] { "Saat Kulesi meydanında taze çıtır simit var!", "Sabah simidi 10 TL, susamlı çıtır!" }),
                 (new Vector3(-23.7f, 0.06f, -21.8f), -60f, "Simitçi Kemal", new[] { "Maç arası sıcak simit al, enerjin dolsun!", "Halı sahada gol atan simidi kapar!" }),
                 (new Vector3(-22.4f, 0.06f,  69.2f),  90f, "Park Çaycısı", new[] { "Çınarlı Parkı'nda tavşan kanı çaylar taze!", "Buyur otur komşu, çayın hemen geliyor!" }),
                 (new Vector3(-163.3f, 0.06f, -5.2f), -90f, "Gölet Simitçisi", new[] { "Gölet manzarasında sıcak simit gibisi yok!", "Kuğular da simit kokusuna geliyor!" }),
@@ -435,12 +436,12 @@ namespace OurWorld.World
             {
                 (new Vector3(-18.0f,   0.06f,   67.2f),  -90f, true),  // Hamidiye Parkı
                 (new Vector3(-18.0f,   0.06f,   71.4f),  -90f, true),  // Hamidiye Parkı
-                (new Vector3(  8.0f,   0.16f,  134.8f),  180f, true),  // Fatih Saat Kulesi
-                (new Vector3( 10.2f,   0.16f,  135.4f),  180f, true),  // Fatih Saat Kulesi (clear of flowerbed)
-                (new Vector3( -2.20f,  0.04f,  -23.50f), -90f, true),  // Spor Kompleksi Havuz Önü (kendi ahşap sandalyesiyle!)
-                (new Vector3(  3.10f,  0.04f,  -23.77f), -72f, true),  // Spor Kompleksi Havuz Önü (kendi ahşap sandalyesiyle!)
-                (new Vector3(-164.42f, 0.05f,    8.08f),-175f, true),  // Sultanbeyli Göleti (kendi ahşap sandalyesiyle!)
-                (new Vector3(-164.58f, 0.05f,   12.28f), 175f, true),  // Sultanbeyli Göleti (kendi ahşap sandalyesiyle!)
+                (new Vector3( 12.4f,   0.16f,  141.4f),  180f, true),  // Fatih Saat Kulesi, on the island and out of the bus lane
+                (new Vector3( 14.1f,   0.16f,  141.6f),  180f, true),  // Fatih Saat Kulesi
+                (new Vector3( -1.62f,  0.04f,  -23.50f), -90f, false), // Spor Kompleksi Havuz Önü, on the chair of the tea set
+                (new Vector3(  3.04f,  0.04f,  -23.77f), -72f, false), // Spor Kompleksi Havuz Önü, on the chair of the tea set
+                (new Vector3(-164.42f, 0.05f,    8.08f),-175f, false), // Sultanbeyli Göleti, on the chair of the tea set
+                (new Vector3(-164.58f, 0.05f,   12.28f), 175f, false), // Sultanbeyli Göleti, on the chair of the tea set
                 (new Vector3( 49.2f,   0.06f,  -15.0f),  -90f, true),  // Hz. Osman Camii
                 (new Vector3( 201.0f,  0.06f,    4.6f),  180f, true),  // Aydos Çiftliği
                 (new Vector3(-21.5f,   0.04f, -181.55f),   0f, true),  // Kadife Kıraathanesi Table 1 (faces +Z table at -180.5)
@@ -679,6 +680,7 @@ namespace OurWorld.World
                 Humanoid = hum,
                 Role = role,
                 DisplayName = displayName,
+                Mind = role == NpcRole.Stroller || role == NpcRole.Jogger ? new NpcDailyMind(hum.transform, npcRb, hum, displayName, Mathf.Min(speed, 1.5f), 2.08f, elder: false, greetOnly: role == NpcRole.Jogger) : null,
                 Route = route,
                 WaypointIdx = route.Length > 1 ? 1 : 0,
                 Speed = speed,
@@ -1780,6 +1782,8 @@ namespace OurWorld.World
                     }
                 }
 
+                if (npc.Mind != null && (inCombat || npc.SidestepTimer > 0f)) npc.Mind.Cancel();
+
                 // Active sidestep dodge away from approaching car/bike/horn
                 if (npc.SidestepTimer > 0f)
                 {
@@ -1801,6 +1805,7 @@ namespace OurWorld.World
 
                 if (npc.Role == NpcRole.Stroller || npc.Role == NpcRole.Jogger)
                 {
+                    if (npc.Mind != null && npc.Mind.Seated && npc.Mind.Tick(stepDt, playerPos, distSq, isRaining)) continue;
                     if (npc.Route != null && npc.Route.Length >= 2)
                     {
                         bool onRoadway = NpcSmartNavigation.IsOnVehicleRoadway(pos, out Vector3 roadToCurbDir, out _);
@@ -1832,6 +1837,12 @@ namespace OurWorld.World
                                     if (threat.Urgent) npc.Humanoid.PlayStartled(0.8f, threat.VehiclePos);
                                 }
                             }
+                        }
+
+                        if (npc.Mind != null)
+                        {
+                            if (yieldingToVeh || onRoadway || npc.PauseTimer > 3f) npc.Mind.Cancel();
+                            else if (npc.Mind.Tick(stepDt, playerPos, distSq, isRaining)) continue;
                         }
 
                         if (yieldingToVeh && !onRoadway)
@@ -1866,10 +1877,17 @@ namespace OurWorld.World
                             else
                             {
                                 Vector3 baseDir = delta / d;
-                                // Smart 5-whisker obstacle avoidance + right-hand sidewalk passing when within 34m!
-                                Vector3 dir = !farLod
-                                    ? NpcSmartNavigation.ComputeSmartSteering(npc.Root.transform, baseDir, probeDistance: 2.0f, bodyRadius: 0.29f, avoidPlayer: true, avoidNeighbors: true)
-                                    : baseDir;
+                                NpcWay way = NpcPathPlanner.Steer(npc.Root.transform, target, out Vector3 dir);
+                                if (way != NpcWay.Go)
+                                {
+                                    if (way == NpcWay.Blocked)
+                                    {
+                                        npc.WaypointIdx = (npc.WaypointIdx + 1) % npc.Route.Length;
+                                        npc.PauseTimer = 0.6f;
+                                    }
+                                    npc.Humanoid.SetLocomotion(0f, true, 0f);
+                                    continue;
+                                }
 
                                 // Polite separation from sibling LivingNPCs so strollers never clip through each other
                                 if (!farLod)
@@ -1899,20 +1917,8 @@ namespace OurWorld.World
                                 NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, dir * (moveSpd * stepDt), ref moveRef, false, bodyRadius: 0.29f);
                                 Quaternion rot = Quaternion.LookRotation(dir, Vector3.up);
                                 npc.Root.transform.rotation = Quaternion.Slerp(npc.Root.transform.rotation, rot, 1f - Mathf.Exp(-7.5f * stepDt));
-                                npc.Humanoid.SetLocomotion(moveSpd, true, 0f, dir, sampleGround: false);
-
-                                // Stuck detector so nobody ever walks in place behind a parked car or tree
-                                npc.StuckTimer += stepDt;
-                                if (npc.StuckTimer >= 2.0f)
-                                {
-                                    float movedSq = (npc.Root.transform.position - npc.LastProgressPos).sqrMagnitude;
-                                    npc.LastProgressPos = npc.Root.transform.position;
-                                    npc.StuckTimer = 0f;
-                                    if (movedSq < 0.09f)
-                                    {
-                                        npc.WaypointIdx = (npc.WaypointIdx + 1) % npc.Route.Length;
-                                    }
-                                }
+                                NpcPathPlanner.SettleOnGround(npc.Root.transform, stepDt);
+                                npc.Humanoid.SetLocomotion(NpcPathPlanner.ShownSpeed(npc.Root.transform, moveSpd, stepDt), true, 0f, dir, sampleGround: false);
 
                                 // Raise hand to shield head during Istanbul summer rain
                                 if (isRaining && !farLod)
@@ -2751,6 +2757,7 @@ namespace OurWorld.World
                             : $"😵 {npc.DisplayName} şu an baygın yatıyor...");
                         return;
                     }
+                    npc.Mind?.Interrupt();
                     npc.PauseTimer = Mathf.Max(npc.PauseTimer, 4.5f);
                     string roleTr = npc.Role == NpcRole.Jogger ? "Mahalle Koşucusu"
                         : npc.Role == NpcRole.Spectator ? "Spor İzleyicisi"

@@ -96,6 +96,7 @@ namespace OurWorld.Parking
         private void Around(PlayerModeController m)
         {
             Vector3 at = m.IsDriving && m.CurrentVehicle != null ? m.CurrentVehicle.transform.position : m.FootController.transform.position;
+            if (Challenge != null && (at - ParkingCatalog.Lot(Challenge.lot).Origin).magnitude > 140f) { EndChallenge(false); Say(T("Otoparktan uzaklaştın, sınav bitti", "You left the car park, the test is over")); }
             ParkingLotDef near = LotAt(at, World.Live != null ? 85f : 62f);
             if (Challenge != null) near = ParkingCatalog.Lot(Challenge.lot);
             if (near != World.Live && (near == null || LotAt(at, 20f) == near || World.Live == null || Challenge != null)) World.Populate(near, Challenge);
@@ -249,6 +250,7 @@ namespace OurWorld.Parking
             SedanVehicleController own = VehicleGarage.Car != null ? VehicleGarage.Car : m.PlayerSedan;
             if (string.IsNullOrEmpty(c.car) && (own == null || own.CachedDamageSystem != null && own.CachedDamageSystem.IsStalled)) { why = T("Aracın çalışmıyor", "Your car does not run"); return false; }
             CancelChallenge(); if (m.IsDriving) m.TryExitVehicle();
+            if (_loaner != null) RemoveLoaner(_loaner); // "Try again": the last loan car must be gone before the next one stands there
             Challenge = c; World.Populate(lot, c); Lot = lot;
             SedanVehicleController car = own; Vector3 start = lot.World(c.startX, c.startZ) + Vector3.up * .3f; Quaternion rot = Quaternion.Euler(0f, lot.yaw + c.startYaw, 0f);
             if (!string.IsNullOrEmpty(c.car))
@@ -276,9 +278,15 @@ namespace OurWorld.Parking
         {
             SedanVehicleController l = _loaner; yield return new WaitForSeconds(wait);
             while (Replaying || ParkingHud.Instance.ResultOpen) yield return null;
-            _loaner = null; if (l == null) yield break;
+            if (l != null) RemoveLoaner(l);
+        }
+
+        private void RemoveLoaner(SedanVehicleController l)
+        {
+            if (_loaner == l) _loaner = null;
             PlayerModeController m = PlayerModeController.Instance; if (m.CurrentVehicle == l && m.IsDriving) m.TryExitVehicle();
-            Take(null); Destroy(l.gameObject);
+            if (Car == l) Take(null);
+            l.gameObject.SetActive(false); Destroy(l.gameObject);
         }
 
         // --- Assistant and valet --------------------------------------------------------------------------------------------

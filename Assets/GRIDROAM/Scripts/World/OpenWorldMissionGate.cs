@@ -22,6 +22,21 @@ namespace OurWorld.World
         private static bool En => LocalizationService.IsEnglish;
 
         /// <summary>True when the job identified by <paramref name="jobKey"/> may start right now.</summary>
+        public enum Shift { SideJob, Dispatch, Valet, Dolmus, BusDriver }
+
+        /// <summary>One shift at a time: two of them would fight over the waypoint, the car and the HUD. Tells the player why.</summary>
+        public static bool OtherShiftActive(Shift starting)
+        {
+            bool busy =
+                (starting != Shift.SideJob && OurWorld.Jobs.JobManager.Instance != null && OurWorld.Jobs.JobManager.Instance.HasActiveJob) ||
+                (starting != Shift.Dispatch && OpenWorldDispatchJobs.IsBusy) ||
+                (starting != Shift.Valet && ValetParkingJob.Instance != null && ValetParkingJob.Instance.IsShiftActive) ||
+                (starting != Shift.Dolmus && TransitAndDolmusManager.Instance != null && TransitAndDolmusManager.Instance.IsDolmusShiftActive) ||
+                (starting != Shift.BusDriver && IslandBusSystem.Instance != null && IslandBusSystem.Instance.IsPlayerDrivingBus);
+            if (busy) PlayerModeController.Instance?.RaiseStatusMessage(En ? "Finish your current shift first." : "Önce elindeki vardiyayı bitir.");
+            return busy;
+        }
+
         public static bool AllowJobStart(string jobKey)
         {
             MissionManager mm = MissionManager.Instance;

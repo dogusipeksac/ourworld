@@ -254,7 +254,7 @@ desc_tr = <<~TEXT.strip
   • 5 spor: 3v3 halı saha, 2v2 basketbol, 2v2 voleybol, 1v1 tenis, 50 m yüzme ve atlama.
   • 4v4 Taktik Arena: Kapalı arenada botlarla takım maçı.
   • Evcil hayvan sahiplen, komşularla arkadaş ol, hikâye görevlerini bitir.
-  • Zorunlu reklam yok, çevrimdışı oynanır. İsteğe bağlı kozmetik paketler oyun dengesini bozmaz.
+  • Zorunlu reklam yok, çevrimdışı oynanır. İsteğe bağlı uygulama içi satın almalar vardır: oyun parası ve geliştiriciye destek.
 TEXT
 
 desc_en = <<~TEXT.strip
@@ -269,7 +269,7 @@ desc_en = <<~TEXT.strip
   • 5 sports: 3v3 football, 2v2 basketball, 2v2 volleyball, 1v1 tennis, 50 m swimming and diving.
   • 4v4 Tactical Arena: team matches with bots in a closed arena.
   • Adopt a pet, befriend your neighbours and finish the story missions.
-  • No forced ads, playable offline. Optional cosmetic packs never affect balance.
+  • No forced ads, playable offline. Optional in-app purchases: game money and developer support.
 TEXT
 
 NOTES_JSON = JSON.parse(File.read(File.join(__dir__, "release_notes.json"), encoding: "UTF-8"))
@@ -331,13 +331,11 @@ review_notes = <<~NOTES.strip
   How to review:
   1. Launch the app and tap "Mahalleye Gir / Enter Neighborhood" from the live 3D Main Menu.
   2. Walk/drive freely, play Basketball, Football, Volleyball, Tennis, Swimming/Diving, or enter the walled 4v4 Tactical Arena (cartoon/fantasy closed-arena bot match with zero open-world targeting).
-  3. How to test the 3 new optional Non-Consumable In-App Purchases (purely cosmetic/luxury):
-     - Open Phone (bottom-left) -> Stats tab -> tap "★ VIP Mağaza / ★ VIP Store" (also accessible from the top-right "Şehir / Hub" button -> "★ VIP Mağaza", or inside 4v4 Tactical Arena Buy Menu -> "★ VIP Silah Skinleri").
-     - The 3 Non-Consumable products are:
-       (a) com.dogusipeksac.ourworld.tactical_weapon_skins (4 luxury weapon finishes for 4v4 Tactical Arena)
-       (b) com.dogusipeksac.ourworld.luxury_garage_boat (3 VIP metallic car finishes + neon underglow + free Golden Yacht on Sultanbeyli Lake)
-       (c) com.dogusipeksac.ourworld.vip_pet_accessories (3D Golden Crown, Gold Collar & Bowtie, Royal Doghouse roof & Golden Fetch Ball for adopted pets)
-     - A "Satın Alımları Geri Yükle / Restore Purchases" button is permanently available in the bottom-right of the VIP Store panel.
+  3. How to test the optional In-App Purchases (all Consumable):
+     - Open the phone (bottom-left) -> Stats tab -> tap "Mağaza / Store".
+     - Money packs add in-game money: money_5000, money_10000, money_100000.
+     - Developer support items are optional tips and give nothing in the game: support_dev_10, _50, _100, _200, _500.
+     - Cosmetic packs sold in earlier versions are no longer offered; past owners keep them.
   4. No ads, no user accounts, no direct user-to-user messaging. Firebase Crashlytics & anonymous Cloud Backup recovery code only; no IDFA or cross-app tracking.
 NOTES
 

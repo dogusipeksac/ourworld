@@ -1,0 +1,457 @@
+using System.Collections.Generic;
+using OurWorld.Core;
+using OurWorld.Player;
+using UnityEngine;
+
+namespace OurWorld.World
+{
+    /// <summary>
+    /// What a passer-by does besides walking from one point to the next: stops to chat with somebody they meet, sits down on a free bench,
+    /// looks into a shop window, checks the phone, takes a picture of the view and nods to people going the other way.
+    /// One small object per person; the owner calls <see cref="Tick"/> and walks on by itself whenever that returns false.
+    /// </summary>
+    public sealed class NpcDailyMind
+    {
+        public enum Doing { Nothing, GoingToChat, Listening, Chatting, Phone, Photo, GoingToWindow, Window, GoingToBench, TurningToSit, SittingDown, Seated, StandingUp }
+
+        private static readonly List<NpcDailyMind> Minds = new List<NpcDailyMind>(128);
+        private static readonly List<Vector3> Shops = new List<Vector3>(96);
+        private static readonly Vector3[] Views = { new Vector3(0f, 9f, 142f), new Vector3(-192f, .5f, 0f) };
+        private static readonly Dictionary<int, float> BadBench = new Dictionary<int, float>();
+        private static float _shopsAt, _lineAt;
+        private static int _sweep;
+
+        private readonly Transform _self;
+        private readonly Rigidbody _rb;
+        private readonly ProceduralHumanoid _hum;
+        private readonly string _name;
+        private readonly float _speed, _bubble, _social, _tired, _phoneLove;
+        private readonly bool _short;                                            // joggers and children only greet
+
+        private Doing _doing;
+        private float _clock, _length, _nextIdea, _nextGreet, _greetClock, _speedNow, _turnAt, _chatAgain, _lookAgain;
+        private NpcDailyMind _with;
+        private bool _leads, _phoneSeated, _dirty;
+        private int _turn;
+        private string _answer;
+        private Vector3 _goal, _look, _seatFrom, _standAt;
+        private Quaternion _seatTurn;
+        private SeatInteractable _seat;
+        private float _seatFloor;
+        private Transform _phone;
+
+        public Doing Now => _doing;
+        public bool Seated => _doing >= Doing.TurningToSit;
+        /// <summary>The head is following somebody or something this mind chose.</summary>
+        public bool Looking => _greetClock > 0f || _doing != Doing.Nothing;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() { Minds.Clear(); Shops.Clear(); BadBench.Clear(); _shopsAt = _lineAt = 0f; _sweep = 0; }
+
+        public NpcDailyMind(Transform self, Rigidbody rb, ProceduralHumanoid hum, string name, float speed, float bubbleHeight, bool elder, bool greetOnly)
+        {
+            _self = self; _rb = rb; _hum = hum; _name = name; _speed = speed; _bubble = bubbleHeight; _short = greetOnly;
+            // Everybody has a character: some talk to the whole street, some live in their phone, some need every bench.
+            var dice = new System.Random((name ?? "").GetHashCode() * 31 + Minds.Count);
+            _social = .5f + (float)dice.NextDouble() * (elder ? 1.6f : 1f);
+            _tired = (elder ? 1.5f : .35f) + (float)dice.NextDouble() * .7f;
+            _phoneLove = elder ? .15f : .3f + (float)dice.NextDouble();
+            _nextIdea = 3f + (float)dice.NextDouble() * 14f;
+            Minds.Add(this);
+        }
+
+        /// <summary>The mind of this body, if it has one.</summary>
+        public static NpcDailyMind Of(Transform body) => Minds.Find(m => m._self == body);
+
+        /// <summary>True while this mind moves or poses the body itself.</summary>
+        public bool Tick(float dt, Vector3 player, float playerSq, bool raining)
+        {
+            Sweep();
+            float now = Time.time;
+            if (_greetClock > 0f && (_greetClock -= dt) <= 0f && _doing == Doing.Nothing) _hum.SetLookAtPoint(false, Vector3.zero);
+            if (_doing == Doing.Nothing)
+            {
+                if (now > _nextGreet) Greet(now);
+                if (_short || raining || playerSq > 50f * 50f) return false;
+                if ((_nextIdea -= dt) > 0f) return false;
+                _nextIdea = Random.Range(7f, 17f);
+                if (!HaveIdea(now)) return false;
+            }
+            else if (raining) { if (!Seated) { Cancel(); return false; } if (_doing == Doing.Seated) _length = 0f; }
+
+            _clock += dt;
+            switch (_doing)
+            {
+                case Doing.GoingToChat: GoToChat(dt); break;
+                case Doing.Listening:                                             // the other one is on the way here
+                    if (_with == null || _with._with != this || _clock > 9f) { Cancel(); break; }
+                    Stand(dt, _with._self.position);
+                    break;
+                case Doing.Chatting: Chat(dt, player, playerSq); break;
+                case Doing.Phone:
+                case Doing.Photo:
+                    if (_clock > _length) { Cancel(); break; }
+                    Stand(dt, _look);
+                    HoldPhone(_doing == Doing.Photo ? 1.46f : 1.18f, _doing == Doing.Photo ? .42f : .34f);
+                    break;
+                case Doing.GoingToWindow:
+                    if (_clock > 12f) Cancel();
+                    else if (Walk(dt, _goal, .4f, out bool shut)) { _doing = Doing.Window; _clock = 0f; }
+                    else if (shut) Cancel();
+                    break;
+                case Doing.Window:
+                    if (_clock > _length) { Cancel(); break; }
+                    Stand(dt, _look);
+                    if (_clock > _turnAt) { _turnAt = _clock + Random.Range(1.4f, 2.8f); _goal = _look + _self.right * Random.Range(-.9f, .9f) + Vector3.up * Random.Range(-.4f, .3f); }
+                    _hum.SetLookAtPoint(true, _goal);
+                    break;
+                default: Sit(dt, player, playerSq); break;
+            }
+            return _doing != Doing.Nothing;
+        }
+
+        /// <summary>Somebody speaks to this person: stop what they do, but nobody has to get up from a bench for it.</summary>
+        public void Interrupt()
+        {
+            if (_doing == Doing.Seated) { _length = Mathf.Max(_length, _clock + 8f); PutPhoneAway(); return; }
+            if (!Seated) Cancel();
+        }
+
+        /// <summary>Drops everything at once: a blow, a car, the rain, or the owner switching the body off.</summary>
+        public void Cancel()
+        {
+            if (_doing == Doing.Nothing) return;
+            NpcDailyMind other = _with;
+            _with = null;
+            if (_seat != null)
+            {
+                if (_doing > Doing.TurningToSit)
+                {
+                    if (_hum != null && _hum.IsSitting) _hum.SetSitting(false);
+                    _self.position = _standAt;
+                }
+                _seat.SetOccupied(false);
+                _seat = null;
+            }
+            _doing = Doing.Nothing; _speedNow = 0f;
+            _nextIdea = Mathf.Max(_nextIdea, Random.Range(6f, 14f));
+            PutPhoneAway();
+            if (_hum != null) _hum.SetLookAtPoint(false, Vector3.zero);
+            if (other != null && other._with == this) other.Cancel();
+        }
+
+        // Bodies are switched off when the player walks away; whoever was on a bench then must not keep it for ever.
+        private static void Sweep()
+        {
+            if (Minds.Count == 0) return;
+            _sweep = (_sweep + 1) % Minds.Count;
+            NpcDailyMind m = Minds[_sweep];
+            if (m._self == null) { Minds.RemoveAt(_sweep); return; }
+            if (m._doing != Doing.Nothing && !m._self.gameObject.activeInHierarchy) m.Cancel();
+        }
+
+        private void Begin(Doing what, float seconds)
+        {
+            _doing = what; _clock = 0f; _length = seconds; _turnAt = 0f; _turn = 0;
+        }
+
+        // --- What to do next ---------------------------------------------------------------------
+
+        private bool HaveIdea(float now)
+        {
+            Vector3 pos = _self.position;
+            if (NpcSmartNavigation.IsOnVehicleRoadway(pos, out _, out _, .4f)) return false;
+            float chat = now > _chatAgain ? _social : 0f, bench = _tired * .8f, phone = _phoneLove * .45f, window = .8f;
+            for (int tries = 0; tries < 3; tries++)
+            {
+                float pick = Random.value * (chat + bench + phone + window);
+                if (pick < chat) { if (FindCompany(now, pos)) return true; chat = 0f; }
+                else if (pick < chat + bench) { if (FindBench(now, pos)) return true; bench = 0f; }
+                else if (pick < chat + bench + window) { if (FindWindow(pos)) return true; window = 0f; }
+                else return TakePhone(pos);
+            }
+            return false;
+        }
+
+        private bool FindCompany(float now, Vector3 pos)
+        {
+            foreach (NpcDailyMind m in Minds)
+            {
+                if (m == this || m._short || m._doing != Doing.Nothing || now < m._chatAgain || m._self == null || !m._self.gameObject.activeInHierarchy || !m._hum.isActiveAndEnabled) continue;
+                Vector3 to = m._self.position - pos;
+                if (Mathf.Abs(to.y) > .6f || to.sqrMagnitude > 81f || to.sqrMagnitude < .3f) continue;
+                if (NpcSmartNavigation.IsOnVehicleRoadway(m._self.position, out _, out _, .4f) || !NpcPathPlanner.LineFree(_self, pos, m._self.position, out _)) continue;
+                _with = m; m._with = this; _leads = true; m._leads = false;
+                float seconds = Random.Range(11f, 24f);
+                Begin(Doing.GoingToChat, seconds); m.Begin(Doing.Listening, seconds);
+                _hum.PlayWave();
+                return true;
+            }
+            return false;
+        }
+
+        private bool FindBench(float now, Vector3 pos)
+        {
+            SeatInteractable best = null; float near = 12f * 12f;
+            foreach (SeatInteractable s in SeatInteractable.All)
+            {
+                if (s == null || s.IsOccupied) continue;
+                Vector3 p = s.SitPoint.position;
+                float d = (p - pos).sqrMagnitude, up = p.y - pos.y;
+                if (d >= near || up < .2f || up > .85f) continue;
+                if (BadBench.TryGetValue(s.GetInstanceID(), out float until) && now < until) continue;
+                if (s.GetComponentInParent<Rigidbody>() != null) continue;            // a seat in a car or on a bus
+                near = d; best = s;
+            }
+            if (best == null) return false;
+            // Sofas indoors are seats too: only what stands in the open belongs to everybody.
+            if (Physics.Raycast(best.SitPoint.position + Vector3.up * .5f, Vector3.up, 6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) { BadBench[best.GetInstanceID()] = now + 9999f; return false; }
+            _seat = best;
+            _seat.SetOccupied(true);
+            Vector3 f = Forward(best.SitPoint);
+            _goal = best.SitPoint.position + f * .55f;
+            _goal.y = pos.y;
+            _seatFloor = pos.y;
+            if (Physics.Raycast(best.SitPoint.position + f * .47f + Vector3.up * .2f, Vector3.down, out RaycastHit hit, 1.35f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.point.y < best.SitPoint.position.y - .15f) _seatFloor = hit.point.y;
+            _phoneSeated = Random.value < _phoneLove * .5f;
+            Begin(Doing.GoingToBench, Random.Range(16f, 38f));
+            return true;
+        }
+
+        private bool FindWindow(Vector3 pos)
+        {
+            if (Time.time > _shopsAt)
+            {
+                _shopsAt = Time.time + 180f;
+                Shops.Clear();
+                foreach (InteractableTrigger t in Object.FindObjectsByType<InteractableTrigger>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                {
+                    string id = t.InteractableId;
+                    if (!string.IsNullOrEmpty(id) && (id.StartsWith("shop_") || id.StartsWith("vendor_") || id.StartsWith("store_"))) Shops.Add(t.transform.position);
+                }
+            }
+            foreach (Vector3 at in Shops)
+            {
+                Vector3 to = at - pos; float up = to.y; to.y = 0f;
+                float d = to.magnitude;
+                if (d > 11f || d < 1.4f || Mathf.Abs(up) > 2.2f || Vector3.Dot(to / d, _self.forward) < -.5f) continue;
+                NpcPathPlanner.LineFree(_self, pos, pos + to, out float free);
+                float walk = Mathf.Min(free, d) - .65f;
+                if (d - free > 4f || walk < -.2f) continue;                              // something else stands between
+                _goal = pos + to / d * Mathf.Max(0f, walk);
+                if (NpcSmartNavigation.IsOnVehicleRoadway(_goal, out _, out _, .3f)) continue;
+                _look = at; _look.y = pos.y + 1.3f;
+                Begin(Doing.GoingToWindow, Random.Range(5f, 11f));
+                return true;
+            }
+            return false;
+        }
+
+        private bool TakePhone(Vector3 pos)
+        {
+            foreach (Vector3 v in Views)
+            {
+                Vector3 to = v - pos; to.y = 0f;
+                if (to.sqrMagnitude > 46f * 46f || to.sqrMagnitude < 36f) continue;
+                _look = v;
+                Begin(Doing.Photo, Random.Range(4f, 7f));
+                return true;
+            }
+            _look = pos + _self.forward * 3f;
+            Begin(Doing.Phone, Random.Range(5f, 12f));
+            return true;
+        }
+
+        private void Greet(float now)
+        {
+            _nextGreet = now + .4f;
+            Vector3 pos = _self.position;
+            foreach (NpcDailyMind m in Minds)
+            {
+                if (m == this || m._self == null || m._greetClock > 0f || !m._self.gameObject.activeInHierarchy) continue;
+                Vector3 to = m._self.position - pos;
+                if (to.sqrMagnitude > 3.2f * 3.2f || Mathf.Abs(to.y) > 1f || Vector3.Dot(to.normalized, _self.forward) < .55f || Vector3.Dot(m._self.forward, _self.forward) > .2f) continue;
+                _greetClock = m._greetClock = 1.7f;
+                _nextGreet = now + 22f; m._nextGreet = now + 22f;
+                _hum.SetLookAtPoint(true, m._self.position + Vector3.up * 1.5f);
+                m._hum.SetLookAtPoint(true, pos + Vector3.up * 1.5f);
+                if (_social > .9f) _hum.PlayWave();
+                return;
+            }
+        }
+
+        // --- Doing it --------------------------------------------------------------------------------
+
+        private void GoToChat(float dt)
+        {
+            if (_with == null || _with._with != this || _clock > 9f) { Cancel(); return; }
+            if (!Walk(dt, _with._self.position, 1.25f, out bool shut)) { if (shut) Cancel(); return; }
+            float seconds = _length;
+            Begin(Doing.Chatting, seconds); _with.Begin(Doing.Chatting, seconds);
+        }
+
+        private void Chat(float dt, Vector3 player, float playerSq)
+        {
+            if (_with == null || _with._with != this) { Cancel(); return; }
+            Stand(dt, _with._self.position);
+            // Somebody standing right next to them gets a look now and then; otherwise eyes stay on each other.
+            bool glance = playerSq < 2.6f * 2.6f && Mathf.Repeat(_clock + (_leads ? 0f : 2.3f), 5f) < 1.2f;
+            _hum.SetLookAtPoint(true, glance ? player + Vector3.up * 1.5f : _with._self.position + Vector3.up * 1.52f);
+            if (!_leads) return;
+            if (_clock > _length)
+            {
+                NpcDailyMind other = _with;
+                float again = Time.time + Random.Range(45f, 90f);
+                _chatAgain = again; other._chatAgain = again;
+                (Random.value < .5f ? _hum : other._hum).PlayWave();
+                Cancel();
+                return;
+            }
+            if (_clock < _turnAt) return;
+            NpcDailyMind speaker = (_turn & 1) == 0 ? this : _with;
+            float time = Random.Range(2.4f, 3.8f);
+            _turnAt = _clock + time + .35f;
+            speaker._hum.SetTalking(true, time);
+            if (playerSq < 15f * 15f)
+            {
+                bool en = LocalizationService.IsEnglish;
+                if ((_turn & 1) == 0)
+                {
+                    _answer = null;
+                    if (Time.time > _lineAt && NpcDialogueBrain.TryPickConversation(_self, en, null, out string a, out string b))
+                    {
+                        _answer = b; _lineAt = Time.time + 7f;
+                        NpcSpeechBubbleManager.Say(_self, _name, a, time, NpcBubbleMood.Friendly, _bubble);
+                    }
+                }
+                else if (!string.IsNullOrEmpty(_answer)) { NpcSpeechBubbleManager.Say(_with._self, _with._name, _answer, time, NpcBubbleMood.Friendly, _with._bubble); _answer = null; }
+            }
+            _turn++;
+        }
+
+        private void Sit(float dt, Vector3 player, float playerSq)
+        {
+            if (_seat == null) { Cancel(); return; }
+            Transform sit = _seat.SitPoint;
+            Vector3 f = Forward(sit);
+            switch (_doing)
+            {
+                case Doing.GoingToBench:
+                    if (_clock > 16f) { BadBench[_seat.GetInstanceID()] = Time.time + 60f; Cancel(); return; }
+                    if (Walk(dt, _goal, .16f, out bool shut)) { _doing = Doing.TurningToSit; _clock = 0f; _seatTurn = _self.rotation; _standAt = _self.position; }
+                    else if (shut) { BadBench[_seat.GetInstanceID()] = Time.time + 60f; Cancel(); }
+                    return;
+                case Doing.TurningToSit:
+                    float t = Mathf.Clamp01(_clock / .5f);
+                    _self.rotation = Quaternion.Slerp(_seatTurn, Quaternion.LookRotation(f), Mathf.SmoothStep(0f, 1f, t));
+                    _hum.SetLocomotion(.6f * (1f - t), true, 0f);
+                    if (t < 1f) return;
+                    _doing = Doing.SittingDown; _clock = 0f; _seatFrom = _self.position; _seatTurn = _self.rotation;
+                    _hum.SetLookAtPoint(false, Vector3.zero);
+                    _hum.BeginSeatTransition(_seatFloor, true, .9f);
+                    return;
+                case Doing.SittingDown:
+                    float d = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_clock / .9f));
+                    _self.SetPositionAndRotation(Vector3.Lerp(_seatFrom, sit.position, d), Quaternion.Slerp(_seatTurn, sit.rotation, d));
+                    _hum.SetLocomotion(0f, true, 0f);
+                    if (_clock < .9f) return;
+                    _doing = Doing.Seated; _clock = 0f; _turnAt = 1.5f; _lookAgain = 0f;
+                    return;
+                case Doing.Seated:
+                    _hum.SetLocomotion(0f, true, 0f);
+                    if (_clock > _length)
+                    {
+                        PutPhoneAway();
+                        _hum.SetLookAtPoint(false, Vector3.zero);
+                        _doing = Doing.StandingUp; _clock = 0f; _seatFrom = _self.position;
+                        _hum.BeginSeatTransition(_seatFloor, false, .85f);
+                        return;
+                    }
+                    if (_phoneSeated && _clock > 2f && _clock < _length - 2f && playerSq > 9f) { HoldPhone(.52f, .36f); return; }
+                    if (_dirty) PutPhoneAway();
+                    if (playerSq < 16f) { _hum.SetLookAtPoint(true, player + Vector3.up * 1.4f); return; }
+                    if (_clock < _lookAgain) return;
+                    _lookAgain = _clock + Random.Range(2f, 5f);                        // watches the street
+                    _hum.SetLookAtPoint(true, _self.position + Vector3.up * Random.Range(.4f, 1.2f) + f * 6f + _self.right * Random.Range(-5f, 5f));
+                    return;
+                case Doing.StandingUp:
+                    _self.position = Vector3.Lerp(_seatFrom, _standAt, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_clock / .85f)));
+                    _hum.SetLocomotion(0f, true, 0f);
+                    if (_clock < .85f || (_hum.IsSeatTransitionActive && _clock < 1.4f)) return;
+                    Cancel();
+                    _nextIdea = Random.Range(25f, 45f);
+                    return;
+            }
+        }
+
+        /// <summary>True when the place is reached.</summary>
+        private bool Walk(float dt, Vector3 goal, float reach, out bool shut)
+        {
+            shut = false;
+            Vector3 to = goal - _self.position; to.y = 0f;
+            float left = to.magnitude;
+            if (left < reach) { _speedNow = 0f; _hum.SetLocomotion(0f, true, 0f); return true; }
+            Vector3 dir = to / left;
+            if (left > .8f)
+            {
+                NpcWay way = NpcPathPlanner.Steer(_self, goal, out dir, true, left > 2.2f);
+                if (way == NpcWay.Blocked) { shut = true; return false; }
+                if (way == NpcWay.Thinking) { _speedNow = 0f; _hum.SetLocomotion(0f, true, 0f); return false; }
+            }
+            _speedNow = Mathf.MoveTowards(_speedNow, Mathf.Min(_speed, .5f + left), 4f * dt);
+            Vector3 keep = dir;
+            NpcSmartNavigation.MoveActorSafely(_self, _rb, dir * Mathf.Min(left, _speedNow * dt), ref keep, false, left > .8f ? .29f : .2f);
+            NpcPathPlanner.SettleOnGround(_self, dt);
+            _self.rotation = Quaternion.Slerp(_self.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-8f * dt));
+            _hum.SetLocomotion(left > .8f ? NpcPathPlanner.ShownSpeed(_self, _speedNow, dt) : _speedNow, true, 0f, dir);
+            return false;
+        }
+
+        private void Stand(float dt, Vector3 face)
+        {
+            _speedNow = 0f;
+            Vector3 to = face - _self.position; to.y = 0f;
+            bool turning = false;
+            if (to.sqrMagnitude > .04f)
+            {
+                Quaternion want = Quaternion.LookRotation(to.normalized, Vector3.up);
+                turning = Quaternion.Angle(_self.rotation, want) > 12f;
+                _self.rotation = Quaternion.Slerp(_self.rotation, want, 1f - Mathf.Exp(-6f * dt));
+            }
+            _hum.SetLocomotion(turning ? .45f : 0f, true, 0f);
+        }
+
+        private void HoldPhone(float height, float front)
+        {
+            if (_phone == null)
+            {
+                _phone = new GameObject("Mind_Phone").transform;
+                _phone.SetParent(_self, false);
+                ShopPropFactory.WorkPart(_phone, "Phone", Vector3.zero, new Vector3(.075f, .15f, .014f), new Color(.12f, .16f, .21f));
+                ShopPropFactory.WorkPart(_phone, "Screen", Vector3.back * .008f, new Vector3(.066f, .128f, .003f), new Color(.40f, .74f, .85f));
+            }
+            if (!_phone.gameObject.activeSelf) _phone.gameObject.SetActive(true);
+            _dirty = true;
+            float s = Mathf.Max(.3f, _hum.transform.lossyScale.y);
+            Vector3 at = _self.position + (_self.forward * front + _self.right * .08f + Vector3.up * height) * s;
+            _phone.SetPositionAndRotation(at, _self.rotation * Quaternion.Euler(height > 1.4f ? 4f : 32f, 0f, 0f));
+            _hum.SetDualHandAction(true, Vector3.zero, at, 0f, 1f, height > 1.4f ? 2f : 12f, 0f, 0f);
+            _hum.Grip?.Hold(false, HandHold.Rod(_phone, Vector3.down * .02f, Vector3.up, .028f, .01f, 1));
+            _hum.SetLookAtPoint(true, height > 1.4f ? _look : at);
+        }
+
+        private void PutPhoneAway()
+        {
+            if (!_dirty) return;
+            _dirty = false;
+            if (_phone != null) _phone.gameObject.SetActive(false);
+            if (_hum != null) _hum.SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f, 0f, 0f, 0f);
+        }
+
+        private static Vector3 Forward(Transform t)
+        {
+            Vector3 f = t.forward; f.y = 0f;
+            return f.sqrMagnitude > .001f ? f.normalized : Vector3.forward;
+        }
+    }
+}

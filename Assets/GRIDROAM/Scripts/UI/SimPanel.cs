@@ -49,7 +49,7 @@ namespace OurWorld.UI
         // Words the general resolver does not know; the first hit wins.
         private static readonly (string word, OurWorldIconId icon)[] Words =
         {
-            ("turbo", OurWorldIconId.GarageTurbo), ("nitro", OurWorldIconId.GarageNitro), ("piston", OurWorldIconId.PartEngine), ("transmission", OurWorldIconId.PartGearbox), ("gearbox", OurWorldIconId.PartGearbox), ("şanzıman", OurWorldIconId.PartGearbox), ("clutch", OurWorldIconId.PartGearbox), ("debriyaj", OurWorldIconId.PartGearbox), ("different", OurWorldIconId.PartGearbox), ("diferansiyel", OurWorldIconId.PartGearbox), ("dişli", OurWorldIconId.PartGearbox), ("soğut", OurWorldIconId.PartRadiator), ("oil", OurWorldIconId.GarageFuel), ("yağ", OurWorldIconId.GarageFuel), ("brake", OurWorldIconId.PartBrake), ("fren", OurWorldIconId.PartBrake), ("tyre", OurWorldIconId.GarageRim), ("lastik", OurWorldIconId.GarageRim), ("wheel", OurWorldIconId.GarageRim),
+            ("look_scoop", OurWorldIconId.CarSedan), /* or "coop" makes the bonnet a chicken */ ("turbo", OurWorldIconId.GarageTurbo), ("nitro", OurWorldIconId.GarageNitro), ("piston", OurWorldIconId.PartEngine), ("transmission", OurWorldIconId.PartGearbox), ("gearbox", OurWorldIconId.PartGearbox), ("şanzıman", OurWorldIconId.PartGearbox), ("clutch", OurWorldIconId.PartGearbox), ("debriyaj", OurWorldIconId.PartGearbox), ("different", OurWorldIconId.PartGearbox), ("diferansiyel", OurWorldIconId.PartGearbox), ("dişli", OurWorldIconId.PartGearbox), ("soğut", OurWorldIconId.PartRadiator), ("oil", OurWorldIconId.GarageFuel), ("yağ", OurWorldIconId.GarageFuel), ("brake", OurWorldIconId.PartBrake), ("fren", OurWorldIconId.PartBrake), ("tyre", OurWorldIconId.GarageRim), ("lastik", OurWorldIconId.GarageRim), ("wheel", OurWorldIconId.GarageRim),
             ("suspension", OurWorldIconId.GarageSuspension), ("battery", OurWorldIconId.PartBattery), ("akü", OurWorldIconId.PartBattery), ("electr", OurWorldIconId.PartBattery), ("exhaust", OurWorldIconId.PartExhaust), ("egzoz", OurWorldIconId.PartExhaust),
             ("engine", OurWorldIconId.PartEngine), ("motor", OurWorldIconId.PartEngine), ("intake", OurWorldIconId.GarageTurbo), ("supercharger", OurWorldIconId.GarageTurbo), ("kompresör", OurWorldIconId.GarageTurbo), ("water", OurWorldIconId.FarmSprinkler), ("su deposu", OurWorldIconId.FarmSprinkler), ("cool", OurWorldIconId.PartRadiator), ("radyat", OurWorldIconId.PartRadiator),
             ("paint", OurWorldIconId.UiPaint), ("boya", OurWorldIconId.UiPaint), ("vinyl", OurWorldIconId.UiPaint), ("wash", OurWorldIconId.UiBroom), ("clean", OurWorldIconId.UiBroom), ("temiz", OurWorldIconId.UiBroom), ("yıka", OurWorldIconId.UiBroom), ("body", OurWorldIconId.CarSedan), ("kaporta", OurWorldIconId.CarSedan), ("car_", OurWorldIconId.CarSedan), ("customer", OurWorldIconId.CarSedan),
@@ -57,15 +57,15 @@ namespace OurWorld.UI
             ("staff", OurWorldIconId.UiPeople), ("hire", OurWorldIconId.UiPeople), ("worker", OurWorldIconId.UiPeople), ("bank", OurWorldIconId.UiBank), ("rent", OurWorldIconId.UiCoins), ("price", OurWorldIconId.UiCoins), ("money", OurWorldIconId.UiCoins), ("cash", OurWorldIconId.UiCoins), ("loan", OurWorldIconId.UiBank),
             ("ach_", OurWorldIconId.TrophyStar), ("goal", OurWorldIconId.TrophyStar), ("level", OurWorldIconId.TrophyStar), ("seviye", OurWorldIconId.TrophyStar), ("test_", OurWorldIconId.UiTarget), ("lot_", OurWorldIconId.UiParking), ("valet", OurWorldIconId.UiParking), ("fine", OurWorldIconId.PoliceBadge), ("ticket", OurWorldIconId.PoliceBadge),
             ("fish", OurWorldIconId.UiFish), ("species", OurWorldIconId.UiFish), ("task", OurWorldIconId.UiCalendar), ("contract", OurWorldIconId.UiStory), ("field", OurWorldIconId.UiTractor), ("tarla", OurWorldIconId.UiTractor), ("machine", OurWorldIconId.UiTractor), ("plough", OurWorldIconId.UiTractor), ("egg", OurWorldIconId.FarmChicken), ("yumurta", OurWorldIconId.FarmChicken),
-            ("buğday", OurWorldIconId.CropWheat), ("wheat", OurWorldIconId.CropWheat), ("hay", OurWorldIconId.ShopSeeds), ("silo", OurWorldIconId.BusinessShop), ("barn", OurWorldIconId.FarmCow), ("ahır", OurWorldIconId.FarmCow), ("coop", OurWorldIconId.FarmChicken), ("kümes", OurWorldIconId.FarmChicken), ("milk", OurWorldIconId.FarmDairy)
+            ("feed", OurWorldIconId.ShopSeeds), ("yem", OurWorldIconId.ShopSeeds), ("buğday", OurWorldIconId.CropWheat), ("wheat", OurWorldIconId.CropWheat), ("hay", OurWorldIconId.ShopSeeds), ("silo", OurWorldIconId.BusinessShop), ("barn", OurWorldIconId.FarmCow), ("ahır", OurWorldIconId.FarmCow), ("coop", OurWorldIconId.FarmChicken), ("kümes", OurWorldIconId.FarmChicken), ("milk", OurWorldIconId.FarmDairy)
         };
 
         /// <summary>Picture of a row, from its id first and its title second.</summary>
         protected virtual OurWorldIconId? IconFor(string name, string title)
         {
-            string id = name.ToLowerInvariant(), text = (title ?? "").ToLowerInvariant();
+            string id = name.ToLowerInvariant(), text = (title ?? "").Split('·')[0].ToLowerInvariant(); // "Silo · level 2" is a silo, not a trophy
             foreach ((string word, OurWorldIconId icon) in Words) if ((word == "lot_" ? id.StartsWith(word) : id.Contains(word)) || text.Contains(word)) return icon;
-            OurWorldIconId r = OurWorldItemIcons.ResolveIconIdForText(title);
+            OurWorldIconId r = OurWorldItemIcons.ResolveIconIdForText(text);
             return r != OurWorldIconId.GenericBag ? r : PanelIcon;
         }
 

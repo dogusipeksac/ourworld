@@ -155,8 +155,8 @@ namespace OurWorld.UI
             },
             new ScenicVista
             {
-                NameTr = "Büyük Meydan · Büyük Ada Meydanı",
-                NameEn = "Büyük Meydan · Grand Island Square",
+                NameTr = "Büyük Meydan · Kent Meydanı",
+                NameEn = "Büyük Meydan · Kent Square",
                 BasePos = new Vector3(158.0f, 9.2f, 172.0f),
                 LookAt = new Vector3(186.0f, 4.5f, 204.0f),
                 Fov = 55f,
@@ -292,7 +292,7 @@ namespace OurWorld.UI
                 NameEn = "Kadife Street (New)",
                 TagTr = "Kıraathane · Çiçekçi · Gezilebilir Evler",
                 TagEn = "Tea House · Florist · Enterable Homes",
-                SpawnPos = new Vector3(-4.0f, 0.12f, -186.0f),
+                SpawnPos = new Vector3(-4.0f, 0.12f, -181.4f),
                 SpawnYaw = 180f,
                 PreviewCamPos = new Vector3(-28.0f, 4.6f, -183.0f),
                 PreviewLookAt = new Vector3(4.0f, 2.4f, -193.0f)
@@ -327,7 +327,7 @@ namespace OurWorld.UI
                 NameTr = "Büyük Meydan Mah. (Yeni)",
                 NameEn = "Büyük Meydan Dist. (New)",
                 TagTr = "Kent Meydanı · Belediye · Merkez Camii",
-                TagEn = "City Square · City Hall · Grand Mosque",
+                TagEn = "Kent Square · City Hall · Grand Mosque",
                 SpawnPos = new Vector3(172.0f, 0.14f, 184.0f),
                 SpawnYaw = 20f,
                 PreviewCamPos = new Vector3(158.0f, 9.2f, 172.0f),
@@ -895,6 +895,10 @@ namespace OurWorld.UI
                 return;
             }
 
+            if (StoryIntroOverlay.IsShowing) { StoryIntroOverlay.DismissIfShowing(); return; }
+            PlayerModeController player = PlayerModeController.Instance;
+            if (player != null && !player.IsModalLocked && player.ModalClosedThisFrame) return;
+
             // Android Back / Escape closes the topmost open modal panel cleanly before toggling Pause Menu
             // Prayer: the hint says "Cancel: E / Esc" — on phones Back must cancel it too instead of opening pause.
             if (StreetGigPanel.Instance != null && StreetGigPanel.Instance.IsOpen)
@@ -1002,6 +1006,18 @@ namespace OurWorld.UI
             if (OurWorld.Fishing.FishingSession.Instance != null && OurWorld.Fishing.FishingSession.Instance.IsFishing)
             {
                 OurWorld.Fishing.FishingSession.Instance.StopFishing();
+                return;
+            }
+            if (OurWorld.Fishing.FishingSkiff.Instance != null && OurWorld.Fishing.FishingSkiff.Instance.Aboard &&
+                (player == null || !player.IsModalLocked))
+            {
+                OurWorld.Fishing.FishingSkiff.Instance.Return();
+                return;
+            }
+            if (TableTennisMiniGame.Instance != null && TableTennisMiniGame.Instance.IsPlaying &&
+                (player == null || !player.IsModalLocked))
+            {
+                TableTennisMiniGame.Instance.ExitMatch();
                 return;
             }
             MissionManager mm = MissionManager.Instance;

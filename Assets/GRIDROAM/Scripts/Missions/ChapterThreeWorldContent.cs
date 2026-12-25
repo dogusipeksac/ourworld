@@ -49,7 +49,7 @@ namespace OurWorld.Missions
 
             // --- Chapter 3 Story NPCs at Fatih Bulvarı · Saat Kulesi Plaza ---
             SpawnNpc("npc_avukat_tarik", "NPC_AvukatTarik_SaatKulesi", maleTpl, new Vector3(-4.2f, 0.16f, 140.4f), 180f, 1.0f, ShirtTarik);
-            SpawnNpc("npc_muhtar_plaza", "NPC_MuhtarRemzi_SaatKulesi", maleTpl, new Vector3(4.5f, 0.16f, 140.4f), 180f, 1.02f, ShirtMuhtar);
+            SpawnNpc("npc_muhtar_plaza", "NPC_MuhtarRemzi_SaatKulesi", maleTpl, new Vector3(6.6f, 0.16f, 140.4f), 180f, 1.02f, ShirtMuhtar);
 
             // --- Chapter 3 Mission Pickups (visible only during their mission) ---
             SpawnStoryFolder("m11_zoning_dossier", "m11_saat_kulesi_dosyasi", new Vector3(-1.8f, 0.22f, 139.6f), new Color(0.92f, 0.36f, 0.16f));

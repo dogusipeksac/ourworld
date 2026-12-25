@@ -181,25 +181,6 @@ namespace OurWorld.World
             Instance._steamPs.Emit(ep, 1);
         }
 
-        public void RegisterSway(Transform target)
-        {
-            if (target == null || target.GetComponent<Collider>() != null) return;
-            for (int i = 0; i < _swayTargets.Count; i++)
-            {
-                if (_swayTargets[i].Target == target) return;
-            }
-            float h = Mathf.Abs(target.position.x * 13.7f + target.position.z * 29.3f);
-            _swayTargets.Add(new SwayEntry
-            {
-                Target = target,
-                BaseLocalRot = target.localRotation,
-                Phase = h % 6.283185f,
-                AmplitudeDeg = 1.65f,
-                Speed = 1.15f + (h % 0.55f)
-            });
-            _swayCollected = true;
-        }
-
         private void PlaceDecal(Vector3 pos, Quaternion rot, Vector3 scale, Material mat, Color color, float duration)
         {
             int count = _decalPool.Count;
@@ -418,24 +399,6 @@ namespace OurWorld.World
                             Phase = (float)(rng.NextDouble() * Math.PI * 2.0),
                             AmplitudeDeg = isUmbrellaFabric ? 1.15f : 1.95f,
                             Speed = isUmbrellaFabric ? 1.85f : (1.15f + (float)rng.NextDouble() * 0.55f)
-                        });
-                    }
-                }
-                else if (n.StartsWith("OW_PlaneTree", StringComparison.OrdinalIgnoreCase) ||
-                         n.StartsWith("OW_CypressTree", StringComparison.OrdinalIgnoreCase) ||
-                         n.StartsWith("OW_AydosPineTree", StringComparison.OrdinalIgnoreCase))
-                {
-                    // Tilt visual model (not collider root!) gently in Istanbul breeze
-                    Transform visChild = tr.childCount > 0 ? tr.GetChild(0) : tr;
-                    if (visChild != null && visChild.GetComponent<Collider>() == null && addedSway.Add(visChild) && _swayTargets.Count < 140)
-                    {
-                        _swayTargets.Add(new SwayEntry
-                        {
-                            Target = visChild,
-                            BaseLocalRot = visChild.localRotation,
-                            Phase = (float)(rng.NextDouble() * Math.PI * 2.0),
-                            AmplitudeDeg = 1.45f,
-                            Speed = 1.05f + (float)rng.NextDouble() * 0.45f
                         });
                     }
                 }

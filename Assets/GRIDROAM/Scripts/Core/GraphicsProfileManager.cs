@@ -44,6 +44,8 @@ namespace OurWorld.Core
         private float _thermalSampleTimer;
         private float _frameTimeAccum;
         private int _frameCountAccum;
+        private float _workAccum;
+        private int _workCount;
         private float _warmupRemaining = 6f;
         private int _preferredMobileFps = 60;
         private float _lastLowMemCleanupTime = -60f;
@@ -168,27 +170,40 @@ namespace OurWorld.Core
                 _thermalSampleTimer = 0f;
                 _frameTimeAccum = 0f;
                 _frameCountAccum = 0;
+                _workAccum = 0f;
+                _workCount = 0;
                 return;
             }
 
-            // Sample true frame work (prefer FrameTimingManager CPU/GPU work over VSync wait when available)
+            // Real work, without the idle wait for the frame cap. cpuFrameTime is not used: it includes that wait,
+            // so at the 30 FPS cap it always read 33 ms and the cap was never lifted.
             FrameTimingManager.CaptureFrameTimings();
-            float sampleMs = Time.unscaledDeltaTime * 1000f;
-            if (FrameTimingManager.GetLatestTimings(1, _frameTimings) > 0 && _frameTimings[0].cpuFrameTime > 0.1)
+            if (FrameTimingManager.GetLatestTimings(1, _frameTimings) > 0)
             {
-                sampleMs = (float)Math.Max(_frameTimings[0].cpuFrameTime, _frameTimings[0].gpuFrameTime);
+                FrameTiming t = _frameTimings[0];
+                double main = Math.Max(0.0, t.cpuMainThreadFrameTime - t.cpuMainThreadPresentWaitTime);
+                double work = Math.Max(main, Math.Max(t.cpuRenderThreadFrameTime, t.gpuFrameTime));
+                if (t.cpuMainThreadFrameTime > 0.1 && t.gpuFrameTime > 0.1) // without the GPU a slow GPU would look idle
+                {
+                    _workAccum += (float)work;
+                    _workCount++;
+                }
             }
 
-            _frameTimeAccum += sampleMs;
+            _frameTimeAccum += Time.unscaledDeltaTime * 1000f;
             _frameCountAccum++;
             _thermalSampleTimer += Time.unscaledDeltaTime;
 
             if (_thermalSampleTimer >= 1f && _frameCountAccum > 0)
             {
-                float avgMs = _frameTimeAccum / _frameCountAccum;
+                float frameMs = _frameTimeAccum / _frameCountAccum;
+                float workMs = _workCount * 2 >= _frameCountAccum ? _workAccum / _workCount : 0f;
+                float avgMs = workMs > 0f ? Mathf.Min(workMs, frameMs) : frameMs;
                 _thermalSampleTimer = 0f;
                 _frameTimeAccum = 0f;
                 _frameCountAccum = 0;
+                _workAccum = 0f;
+                _workCount = 0;
 
                 bool isMobile = Application.platform == RuntimePlatform.Android ||
                                 Application.platform == RuntimePlatform.IPhonePlayer;
@@ -198,11 +213,12 @@ namespace OurWorld.Core
                 if (isMobile)
                 {
                     float prevFactor = _dynamicScaleFactor;
-                    if (avgMs > 21.5f)
+                    float budgetMs = 1000f / Mathf.Max(1, Application.targetFrameRate);
+                    if (avgMs > budgetMs * 1.29f)
                     {
-                        _dynamicScaleFactor = Mathf.Max(0.82f, _dynamicScaleFactor - (avgMs > 29f ? 0.08f : 0.04f));
+                        _dynamicScaleFactor = Mathf.Max(0.82f, _dynamicScaleFactor - (avgMs > budgetMs * 1.74f ? 0.08f : 0.04f));
                     }
-                    else if (avgMs < 13.5f && _dynamicScaleFactor < 1.0f)
+                    else if (avgMs < budgetMs * 0.81f && _dynamicScaleFactor < 1.0f)
                     {
                         _dynamicScaleFactor = Mathf.Min(1.0f, _dynamicScaleFactor + 0.03f);
                     }
@@ -219,9 +235,7 @@ namespace OurWorld.Core
 
                 if (!isMobile) return;
 
-                // 60 FPS budget is 16.67 ms; trigger sustained overload above 22 ms and severe above 34 ms
-                bool overloaded = avgMs > 22.0f;
-                bool severe = avgMs > 34.0f;
+                HeatPolicy.Judge(frameMs, workMs, Application.targetFrameRate, out bool severe, out bool overloaded);
                 ApplyThermalSample(warning: false, severe: severe, overloaded: overloaded);
             }
         }
@@ -246,7 +260,7 @@ namespace OurWorld.Core
                             Application.platform == RuntimePlatform.IPhonePlayer;
             if (isMobile)
             {
-                Application.targetFrameRate = _heatPolicy.Level >= 2 ? 30 : _preferredMobileFps;
+                Application.targetFrameRate = _heatPolicy.Level >= 2 ? HeatPolicy.CappedFps : _preferredMobileFps;
             }
         }
 
@@ -289,6 +303,7 @@ namespace OurWorld.Core
                 ? (isAndroid ? 0f : lowShadowDistance)
                 : (isAndroid ? 20f : (isIos ? Mathf.Min(mediumShadowDistance, 34f) : Mathf.Min(mediumShadowDistance, 40f)));
             _baseTierRenderScale = effRenderScale;
+            Shader.SetGlobalFloat("_WorldRich", isLow ? 0f : 1f); // surface relief, wall weathering and road cracks
             _dynamicScaleFactor = 1.0f;
 
             UniversalRenderPipelineAsset targetAsset = isLow ? lowPipelineAsset : mediumPipelineAsset;

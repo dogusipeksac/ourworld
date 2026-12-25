@@ -1565,6 +1565,10 @@ namespace OurWorld.Vehicle
             if (TryValidateExitPoint(basePos - right * 1.65f - fwd * 2.2f, playerRadius, playerHeight, out safePos)) return safePos;
             if (TryValidateExitPoint(basePos + right * 1.65f - fwd * 2.2f, playerRadius, playerHeight, out safePos)) return safePos;
 
+            // hemmed in on both sides: before or behind the car, before giving up
+            if (TryValidateExitPoint(basePos - fwd * 3.2f, playerRadius, playerHeight, out safePos)) return safePos;
+            if (TryValidateExitPoint(basePos + fwd * 3.2f, playerRadius, playerHeight, out safePos)) return safePos;
+
             Vector3 fallback = basePos - right * 2.2f;
             if (Physics.Raycast(fallback + Vector3.up * 1.6f, Vector3.down, out RaycastHit hit, 4.0f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {

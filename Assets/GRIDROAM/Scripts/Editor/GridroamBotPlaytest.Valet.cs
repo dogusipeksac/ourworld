@@ -64,6 +64,7 @@ namespace OurWorld.EditorTools
             yield return WalkInto(kiosk.transform.position + new Vector3(-1.2f, 0f, -0.2f));
             Mode.RefreshInteractablesCache();
             yield return 0.8f;
+            if (Mode.NearestInteractable != kiosk) { Note($"at {Mode.ActiveWorldPosition:0.0}, kiosk {kiosk.transform.position:0.0} on={kiosk.isActiveAndEnabled} mode={Mode.CurrentMode} locked={Mode.IsModalLocked} between: {string.Join(", ", Physics.RaycastAll(Mode.ActiveWorldPosition + Vector3.up * 1.15f, kiosk.transform.position + Vector3.up * .85f - Mode.ActiveWorldPosition - Vector3.up * 1.15f, 2f, ~0, QueryTriggerInteraction.Ignore).Select(h => PathOf(h.transform) + h.collider.bounds.max.y.ToString("0.0")))}"); FishShot("Valet_kiosk"); }
             if (Mode.NearestInteractable != kiosk) Note($"BUG: valet kiosk is not the interact prompt (nearest={Mode.NearestInteractable?.InteractableId ?? "none"})");
             Hub.TriggerTouchInteract();
             yield return 2.5f;

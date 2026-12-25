@@ -79,8 +79,8 @@ namespace OurWorld.World
                 Id = "iett_stop_ciftlik",
                 NameTr = "Çamtepe Çiftlik Kavşağı",
                 NameEn = "Çamtepe Farm Junction",
-                RoadStopPos = new Vector3(97.5f, 0.1f, 4f),
-                ShelterPos  = new Vector3(105.0f, 0.05f, 4f),
+                RoadStopPos = new Vector3(97.5f, 0.1f, -10f),
+                ShelterPos  = new Vector3(106.4f, 0.05f, -10f),
                 ShelterYaw  = -90f
             },
             new BusStopDef
@@ -127,7 +127,7 @@ namespace OurWorld.World
         {
             new Vector3( 12.0f, 0.1f,  136.0f), // 0: Stop 0 (Fatih Saat Kulesi)
             new Vector3( 97.5f, 0.1f,  136.0f), // 1: NE corner
-            new Vector3( 97.5f, 0.1f,    4.0f), // 2: Stop 1 (Aydos Çiftlik)
+            new Vector3( 97.5f, 0.1f,  -10.0f), // 2: Stop 1 (Aydos Çiftlik)
             new Vector3( 97.5f, 0.1f, -186.5f), // 3: SE corner
             new Vector3( 52.0f, 0.1f, -186.5f), // 4: Stop 2 (4v4 Arena & Kadife)
             new Vector3(-86.5f, 0.1f, -186.5f), // 5: SW corner
@@ -146,6 +146,8 @@ namespace OurWorld.World
         public BusPlayerMode CurrentMode { get; private set; } = BusPlayerMode.None;
         public bool IsPlayerOnBus => CurrentMode != BusPlayerMode.None;
         public bool IsPlayerDrivingBus => CurrentMode == BusPlayerMode.Driver;
+        /// <summary>What holds the bus right now, for the playtest bot.</summary>
+        public string BlockedBy => _stuckSeconds > 0f && _autoBlocker != null ? $"{_autoBlocker.transform.root.name}/{_autoBlocker.name} {_autoBlocker.bounds}" : "";
         public Vector3 BusWorldPosition => _busRoot != null ? _busRoot.position : RouteLoop[0];
         public float BusHeadingYaw => _busYaw;
         public bool HasDriverWaypoint => CurrentMode == BusPlayerMode.Driver;
@@ -202,6 +204,7 @@ namespace OurWorld.World
         private static readonly Collider[] DetourHits = new Collider[32];
         private DetourPhase _detour;
         private Collider _autoBlocker;
+        public Collider Blocker => _stuckSeconds > 0f ? _autoBlocker : null;
         private float _stuckSeconds;
         private float _detourStall;
         private float _detourSide;
@@ -370,8 +373,8 @@ namespace OurWorld.World
                 InteractableTrigger trig = stopRoot.AddComponent<InteractableTrigger>();
                 trig.Configure(InteractableKind.InspectObject, s.Id, s.NameTr, 3.5f);
                 trig.SetCustomPrompt(
-                    $"131S Şehir Otobüsü · {s.NameTr} (Bin / Sür)",
-                    $"131S City Bus · {s.NameEn} (Ride / Drive)");
+                    $"K10 Şehir Otobüsü · {s.NameTr} (Bin / Sür)",
+                    $"K10 City Bus · {s.NameEn} (Ride / Drive)");
             }
         }
 
@@ -470,7 +473,7 @@ namespace OurWorld.World
 
             InteractableTrigger trig = bus.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, "iett_bus_131s", "ADA HATTI K10 Otobüsü", 5.0f);
-            trig.SetCustomPrompt("131S Şehir Otobüsüne Bin / Sür", "Board / Drive 131S City Bus");
+            trig.SetCustomPrompt("K10 Şehir Otobüsüne Bin / Sür", "Board / Drive K10 City Bus");
         }
 
         private Transform BuildDoor(string name, Vector3 at, float width, Material glass)
@@ -567,6 +570,8 @@ namespace OurWorld.World
                 return;
             }
 
+            if (mode == BusPlayerMode.Driver && OpenWorldMissionGate.OtherShiftActive(OpenWorldMissionGate.Shift.BusDriver)) return;
+
             if (mode == BusPlayerMode.Passenger)
             {
                 SaveManager sm = SaveManager.Instance;
@@ -619,8 +624,8 @@ namespace OurWorld.World
                 PlayAirHiss();
                 bool en = LocalizationService.IsEnglish;
                 pm.RaiseStatusMessage(en
-                    ? $"🚌 131S Driver Shift! Use Gas/Brake/Steer — Next stop: {Stops[_driverTargetStopIdx].NameEn}"
-                    : $"🚌 131S Otobüs Şoförlüğü! Gaz/Fren/Direksiyon ile sür — Sıradaki: {Stops[_driverTargetStopIdx].NameTr}");
+                    ? $"🚌 K10 Driver Shift! Use Gas/Brake/Steer — Next stop: {Stops[_driverTargetStopIdx].NameEn}"
+                    : $"🚌 K10 Otobüs Şoförlüğü! Gaz/Fren/Direksiyon ile sür — Sıradaki: {Stops[_driverTargetStopIdx].NameTr}");
             }
             else
             {
@@ -889,12 +894,6 @@ namespace OurWorld.World
                         return;
                     }
                     pm.FootController.TeleportTo(worldSeat, Quaternion.Euler(0f, _busYaw, 0f));
-
-                    if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !pm.IsModalLocked)
-                    {
-                        ExitBus();
-                        return;
-                    }
                 }
                 RefreshBusHud();
             }
@@ -1891,8 +1890,8 @@ namespace OurWorld.World
                 int nextIdx = (_currentAtStopIdx + 1) % Stops.Length;
                 string nextStop = en ? Stops[nextIdx].NameEn : Stops[nextIdx].NameTr;
                 _busHudText.text = en
-                    ? $"🎫 131S CITY BUS · {kmh} km/h · Next Stop: {nextStop}"
-                    : $"🎫 131S ŞEHİR OTOBÜSÜ · {kmh} km/s · Sonraki: {nextStop}";
+                    ? $"🎫 K10 CITY BUS · {kmh} km/h · Next Stop: {nextStop}"
+                    : $"🎫 K10 ŞEHİR OTOBÜSÜ · {kmh} km/s · Sonraki: {nextStop}";
                 if (_busActionBtn != null) _busActionBtn.gameObject.SetActive(false);
                 if (_busExitBtnLabel != null) _busExitBtnLabel.text = en ? "Hop Off" : "İnecek Var!";
             }

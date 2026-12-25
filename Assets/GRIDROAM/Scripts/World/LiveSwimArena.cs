@@ -156,7 +156,6 @@ namespace OurWorld.World
             diveRoot.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
 
             GameObject diveBoard = OurWorldModelLibrary.InstantiateModel("OW_DivingBoard", diveRoot.transform, Vector3.zero, Quaternion.identity, Vector3.one);
-            WorldPhysicsSolidifier.EnsureSolidBoundsCollider(diveBoard, minSize: 0.30f, shrinkXZ: 0.92f);
 
             AcrobaticDivingBoard diving = diveRoot.AddComponent<AcrobaticDivingBoard>();
             diving.ConfigurePool(PoolCenter, waterY: 1.18f);
@@ -535,7 +534,7 @@ namespace OurWorld.World
         {
             return _phase switch
             {
-                RacePhase.ReadyBlock => L("DALIŞ ÇIKIŞI!", "DIVE START!"),
+                RacePhase.ReadyBlock => L("DALIŞ!", "DIVE!"),
                 RacePhase.FlipWindow => L("TAKLALI DÖN!", "FLIP TURN!"),
                 RacePhase.Finished => L("Tekrar Yarış", "Race Again"),
                 _ => L("KULAÇ!", "STROKE!")
@@ -544,7 +543,7 @@ namespace OurWorld.World
 
         public string SecondaryButtonLabel()
         {
-            if (_phase == RacePhase.ReadyBlock) return L("Yarış Değiştir", "Switch Event");
+            if (_phase == RacePhase.ReadyBlock) return L("Yarış Seç", "Event");
             if (_oxygen < 68f) return L("Nefes Al!", "Breathe!");
             if (_eventSpec.ForcedBreaststroke) return L("Nefes / Tempo", "Breathe / Pace");
             return _breaststroke ? L("Serbest Stil", "Freestyle") : L("Kurbağalama", "Breaststroke");
@@ -575,7 +574,7 @@ namespace OurWorld.World
             string oxyStr = L($"O₂ %{Mathf.RoundToInt(_oxygen)}", $"O₂ {Mathf.RoundToInt(_oxygen)}%");
             string status = _phase switch
             {
-                RacePhase.ReadyBlock => L("Altın bölgede DALIŞ ÇIKIŞI yap! · İkinci Tuş: 50/100/200m veya Kurbağalama seç", "Tap DIVE START in GOLD zone! · Secondary: switch 50/100/200m or Breaststroke"),
+                RacePhase.ReadyBlock => L("Altın bölgede DALIŞ! tuşuna bas · İkinci Tuş: 50/100/200m veya Kurbağalama seç", "Tap DIVE! in the GOLD zone · Secondary: switch 50/100/200m or Breaststroke"),
                 RacePhase.DivingIn => L("SUYA DALDIK! Su altı süzülme — ritim kulaçlarına hazırlan!", "SPLASH IN! Streamline glide — get ready for rhythm strokes!"),
                 RacePhase.FlipWindow => L("DUVARA GELDİN! ŞİMDİ VUR -> Taklalı Dönüş Hızlanması (+O₂)!", "AT THE WALL! TAP NOW -> Flip Turn Boost (+O₂)!"),
                 RacePhase.Finished => _playerFinishRank == 1

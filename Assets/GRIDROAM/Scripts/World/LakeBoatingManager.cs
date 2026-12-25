@@ -281,6 +281,7 @@ namespace OurWorld.World
             pm.FootController.Humanoid?.SetSitting(true, driving: false);
             pm.FootController.TeleportTo(_boatRoot.position + Vector3.up * 0.45f, _boatRoot.rotation);
 
+            if (_hudEnglish != LocalizationService.IsEnglish) { Destroy(_canvas.gameObject); BuildBoatHud(); }
             _boatHud.SetActive(true);
             RefreshBoatHud();
             GameFeelAudio.PlayCoinChime();
@@ -290,7 +291,9 @@ namespace OurWorld.World
             return true;
         }
 
-        public void ExitBoatToPier()
+        public void ExitBoatToPier() => EndBoating(toPier: true);
+
+        private void EndBoating(bool toPier)
         {
             if (!_isBoating) return;
             _isBoating = false;
@@ -309,9 +312,9 @@ namespace OurWorld.World
             {
                 pm.FootController.Humanoid?.SetSitting(false);
                 pm.FootController.SetSeatedState(false);
-                pm.FootController.TeleportTo(new Vector3(-175.5f, 0.56f, 0f), Quaternion.Euler(0f, 90f, 0f));
+                if (toPier) pm.FootController.TeleportTo(new Vector3(-175.5f, 0.56f, 0f), Quaternion.Euler(0f, 90f, 0f));
             }
-            GameFeelAudio.PlayUiClick();
+            if (toPier) GameFeelAudio.PlayUiClick();
         }
 
         public void StartBuoySlalomRace()
@@ -347,7 +350,14 @@ namespace OurWorld.World
             bool rodOut = OurWorld.Fishing.FishingSession.Instance != null && OurWorld.Fishing.FishingSession.Instance.IsFishing;
             if (_boatHud != null && _boatHud.activeSelf == rodOut) _boatHud.SetActive(!rodOut);
             PlayerModeController pm = PlayerModeController.Instance;
-            if (pm == null || pm.FootController == null || pm.IsModalLocked) return;
+            if (pm == null || pm.FootController == null) return;
+            // Something else moved the player away (fast travel, menu teleport, mission): the trip is over.
+            if (pm.CurrentMode != ControlMode.OnFoot || (pm.FootController.transform.position - _boatRoot.position).sqrMagnitude > 12f * 12f)
+            {
+                EndBoating(toPier: false);
+                return;
+            }
+            if (pm.IsModalLocked) return;
 
             float dt = Time.deltaTime;
             Vector2 move = InputHub.Instance != null ? InputHub.Instance.MoveInput : Vector2.zero;
@@ -357,7 +367,6 @@ namespace OurWorld.World
                 else if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed) move.y = -1f;
                 if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed) move.x = 1f;
                 else if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) move.x = -1f;
-                if (Keyboard.current.escapeKey.wasPressedThisFrame) { ExitBoatToPier(); return; }
             }
 
             float maxSpd = _isSpeedboat ? (HasVipYacht ? 16.7f : 14.5f) : 7.5f;
@@ -494,11 +503,13 @@ namespace OurWorld.World
             else
             {
                 _boatHudText.text = en
-                    ? $"<b>SULTANBEYLİ LAKE BOAT</b> · {knots:0} kt\nExplore NW Hidden Island or tap Buoy Race!"
-                    : $"<b>SULTANBEYLİ GÖLETİ TEKNESİ</b> · {knots:0} knot\nKB'deki Gizli Ada'yı bul veya Parkur Yarışı'na bas!";
+                    ? $"<b>LAKE BOAT</b> · {knots:0} kt\nLook for Hidden Island, north-west"
+                    : $"<b>GÖLET TEKNESİ</b> · {knots:0} knot\nGizli Ada'yı ara: kuzeybatıda";
             }
             if (_slalomBtn != null) _slalomBtn.gameObject.SetActive(!_slalomActive);
         }
+
+        private bool _hudEnglish;
 
         private void BuildBoatHud()
         {
@@ -516,7 +527,7 @@ namespace OurWorld.World
             _boatHud.transform.SetParent(boatSafe, false);
             RectTransform rt = (RectTransform)_boatHud.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -78f); rt.sizeDelta = new Vector2(620f, 78f);
+            rt.anchoredPosition = new Vector2(0f, -78f); rt.sizeDelta = new Vector2(740f, 78f);
             OurWorldUiKit.ApplyRounded(_boatHud.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, new Color(0.05f, 0.11f, 0.18f, 0.92f));
             OurWorldUiKit.AddHairlineBorder(_boatHud.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.AccentTeal);
             OurWorldItemIcons.AttachLeftIconBadge(_boatHud.transform, OurWorldItemIcons.Get(OurWorldIconId.Speedboat), 54f, 10f, OurWorldUiKit.AccentTeal);
@@ -525,7 +536,7 @@ namespace OurWorld.World
             _boatHudText.supportRichText = true;
             _boatHudText.rectTransform.offsetMax = new Vector2(-296f, -6f);
 
-            bool en = LocalizationService.IsEnglish;
+            bool en = _hudEnglish = LocalizationService.IsEnglish;
             _slalomBtn = OurWorldUiKit.CreatePillButton("BtnSlalom", _boatHud.transform, en ? "Buoy Race" : "Su Parkuru", 17,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _slalomBtnLabel, StartBuoySlalomRace);
             RectTransform slrt = (RectTransform)_slalomBtn.transform;

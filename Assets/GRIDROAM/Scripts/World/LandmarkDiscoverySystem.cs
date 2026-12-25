@@ -39,7 +39,7 @@ namespace OurWorld.World
             new LandmarkDef { Id = "lm_golet",       NameTr = "Zümrüt Göleti & Çam Korusu",        NameEn = "Emerald Lake & Pine Grove",         Center = new Vector3(-172f, 0f,    0f), Radius = 26f },
             new LandmarkDef { Id = "lm_avm",             NameTr = "Kuzey Plaza AVM · 5 Katlı",             NameEn = "Kuzey Plaza Mall · 5 Levels",           Center = new Vector3(-116f, 0f,  -40f), Radius = 28f },
             new LandmarkDef { Id = "lm_otogaleri",       NameTr = "Çınarlı Oto Galeri & Garaj",            NameEn = "Çınarlı Auto Gallery & Garage",         Center = new Vector3(-115f, 0f,   71f), Radius = 24f },
-            new LandmarkDef { Id = "lm_abdurrahmangazi", NameTr = "Büyük Meydan · Kuzeyyaka Meydanı",      NameEn = "Grand Square · Kuzeyyaka Square",       Center = new Vector3( 180f, 0f,  195f), Radius = 36f },
+            new LandmarkDef { Id = "lm_abdurrahmangazi", NameTr = "Büyük Meydan · Kent Meydanı",           NameEn = "Büyük Meydan · Kent Square",            Center = new Vector3( 180f, 0f,  195f), Radius = 36f },
             new LandmarkDef { Id = "lm_mehmetakif",      NameTr = "Rüzgarlı · Ada Raylı İstasyonu",        NameEn = "Rüzgarlı · Island Rail Station",        Center = new Vector3(  -6f, 0f,  276f), Radius = 36f },
             new LandmarkDef { Id = "lm_hasanpasa",       NameTr = "Zeytinlik · Millet Parkı & İstasyon",   NameEn = "Zeytinlik · Millet Park & Station",     Center = new Vector3(-185f, 0f,  196f), Radius = 36f },
             new LandmarkDef { Id = "lm_battalgazi",      NameTr = "Taşköprü · Ada Çarşısı & Semt Pazarı",  NameEn = "Taşköprü · Island Bazaar & Market",     Center = new Vector3(-185f, 0f, -185f), Radius = 36f },

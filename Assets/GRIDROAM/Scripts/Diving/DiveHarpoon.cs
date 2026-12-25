@@ -97,7 +97,7 @@ namespace OurWorld.Diving
             mask.Box(new Vector3(0f, .13f, -.05f), new Vector3(.17f, .024f, .01f), rubber);
             if (level < T.firstTankLevel) mask.Branch(new[] { new Vector3(.03f, .045f, .13f), new Vector3(.105f, .05f, .1f), new Vector3(.125f, .16f, .03f), new Vector3(.12f, .36f, -.02f) }, .011f, .012f, rubber, accent, 7);
             else { mask.Blob(new Vector3(0f, .045f, .145f), new Vector3(.036f, .03f, .03f), accent, rubber, 0f, 1, 6, 9); mask.Branch(new[] { new Vector3(.03f, .045f, .14f), new Vector3(.15f, .02f, .06f), new Vector3(.12f, -.06f, -.14f) }, .011f, .011f, rubber, rubber, 6); }
-            _gear.Add(Make("DiveMask", h.HeadPivot, mask).gameObject);
+            Wear(Make("DiveMask", h.HeadPivot, mask), HumanBodyBones.Head);
             if (level >= 2)
                 foreach (Transform foot in new[] { h.LeftAnklePivot, h.RightAnklePivot })
                 {
@@ -108,7 +108,7 @@ namespace OurWorld.Diving
                     int a = fin.V(new Vector3(-.05f, -.06f, .14f), rubber), b = fin.V(new Vector3(.05f, -.06f, .14f), rubber), e = fin.V(new Vector3(.115f, -.065f, .14f + len), c), d = fin.V(new Vector3(-.115f, -.065f, .14f + len), c);
                     fin.Q(a, b, e, d);
                     foreach (float s in new[] { -1f, 1f }) fin.Branch(new[] { new Vector3(s * .05f, -.058f, .12f), new Vector3(s * .115f, -.062f, .14f + len) }, .009f, .005f, rubber, rubber, 4);
-                    _gear.Add(Make("Fin", foot, fin).gameObject);
+                    Wear(Make("Fin", foot, fin), foot == h.LeftAnklePivot ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
                 }
             if (level >= T.firstTankLevel && h.SpinePivot != null)
             {
@@ -121,8 +121,22 @@ namespace OurWorld.Diving
                 tank.At = Matrix4x4.identity;
                 foreach (float y in new[] { .14f, .32f }) tank.Box(new Vector3(0f, y, -.15f), new Vector3(.27f, .035f, .03f), rubber);
                 foreach (float s in new[] { -1f, 1f }) tank.Branch(new[] { new Vector3(s * .11f, .46f, -.14f), new Vector3(s * .12f, .5f, 0f), new Vector3(s * .12f, .36f, .135f), new Vector3(s * .13f, .12f, .12f) }, .02f, .018f, rubber, rubber, 5);
-                _gear.Add(Make("Tank", h.SpinePivot, tank).gameObject);
+                Wear(Make("Tank", h.SpinePivot, tank), HumanBodyBones.Spine);
             }
+        }
+
+        /// <summary>The old rig's pivots do not follow the skinned body's own swim clips, so the gear floated beside the diver.</summary>
+        private void Wear(Transform gear, HumanBodyBones joint)
+        {
+            _gear.Add(gear.gameObject);
+            MixamoPoseRetargeter skin = Skin();
+            if (skin != null && skin.isActiveAndEnabled) skin.Wear(gear, joint);
+        }
+
+        private MixamoPoseRetargeter Skin()
+        {
+            if (_skin == null && _body != null) _skin = _body.GetComponentInParent<MixamoPoseRetargeter>() ?? _body.GetComponentInChildren<MixamoPoseRetargeter>() ?? DiveSystem.Instance.Foot.GetComponentInChildren<MixamoPoseRetargeter>();
+            return _skin;
         }
 
         private void Undress() { foreach (GameObject g in _gear) if (g != null) Destroy(g); _gear.Clear(); _gearLevel = -1; }
@@ -318,8 +332,8 @@ namespace OurWorld.Diving
             DiveSystem d = DiveSystem.Instance;
             if (d == null || !d.IsDiving || _gun == null || _body == null) return;
             Transform arm = _body.RightForearm;
-            if (_skin == null) _skin = _body.GetComponentInParent<MixamoPoseRetargeter>() ?? _body.GetComponentInChildren<MixamoPoseRetargeter>() ?? d.Foot.GetComponentInChildren<MixamoPoseRetargeter>();
-            Transform hand = _skin != null && _skin.isActiveAndEnabled ? _skin.MixamoRightHand : null;
+            MixamoPoseRetargeter skin = Skin();
+            Transform hand = skin != null && skin.isActiveAndEnabled ? _skin.MixamoRightHand : null;
             Vector3 palm = hand != null ? hand.position + (hand.position - hand.parent.position).normalized * .085f : arm != null ? arm.TransformPoint(Vector3.down * .3f) : d.Centre;
             Vector3 aim = AimPoint.HasValue ? AimPoint.Value - palm : d.Foot.transform.forward;
             if (aim.sqrMagnitude < .01f) aim = d.Foot.transform.forward;

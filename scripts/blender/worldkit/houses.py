@@ -3,6 +3,7 @@ hollow FBX so furniture, colliders and doors keep working; everything outside is
 import math
 from wk import *
 from buildings import fac, grid, PV, PC
+from loft import Flight, around, clear_glass, loft, ring
 
 LILAC = Mat(PMETAL, '#9A8FB0'); TURQ = Mat(PMETAL, '#5E9C93'); MESH = Mat(PMETAL, '#33553E'); SHRUB = Mat(LEAF, '#4C6E38'); VINE = Mat(LEAF, '#6B8A3E')
 trim = PC('#F1ECE0')
@@ -15,7 +16,7 @@ def bars(k, u, v, w, h, mat, belly=.0):
     for z in (v + .12, v + h * .5, v + h - .12): k.span(u - w / 2 - .02, u + w / 2 + .02, .06, .08, z - .012, z + .012, mat, skip='b')
 
 
-def shell(k, x0, x1, yb, yf, z1, t, ext, inn, dx, dw, dh, wins=(), side=(), back=(), z0=.04, leaf=None, floor=None, frame=None, casing=None, ftrim=None):
+def shell(k, x0, x1, yb, yf, z1, t, ext, inn, dx, dw, dh, wins=(), side=(), back=(), z0=.04, leaf=None, floor=None, frame=None, casing=None, ftrim=None, well=None):
     """Hollow walk-in storey. Coordinates are world x / y; facade windows are given in world x too."""
     w, d = x1 - x0, yf - yb; cx, cy = (x0 + x1) / 2, (yb + yf) / 2; H = z1 - z0
     U = lambda x: x - cx   # the front frame of side('f') runs along +x
@@ -34,7 +35,7 @@ def shell(k, x0, x1, yb, yf, z1, t, ext, inn, dx, dw, dh, wins=(), side=(), back
     k.wall_done = True
     if k.hi:
         fl = floor or P.wood_l; e = t + .04; xa, xb, ya, yb2 = x0 + e, x1 - e, yb + e, yf - e
-        k.face([(x0, yb, z0 + .08), (x1, yb, z0 + .08), (x1, yf, z0 + .08), (x0, yf, z0 + .08)], fl); k.face([(xa, yb2, z1 - .1), (xb, yb2, z1 - .1), (xb, ya, z1 - .1), (xa, ya, z1 - .1)], inn)
+        k.face([(x0, yb, z0 + .08), (x1, yb, z0 + .08), (x1, yf, z0 + .08), (x0, yf, z0 + .08)], fl); around(k, xa, xb, ya, yb2, well or (xa, xa, ya, ya), z1 - .1, inn, up=False)
         for (px, py, rz, L) in ((cx, yf - e, 180, w - 2 * e), (cx, yb + e, 0, w - 2 * e), (x0 + e, cy, -90, d - 2 * e), (x1 - e, cy, 90, d - 2 * e)):
             with k.at(px, py, 0, rz):
                 hs = [(-(U(dx)) - dw / 2, -(U(dx)) + dw / 2, z0, z0 + dh)] if rz == 180 else []; k.wall(-L / 2, L / 2, z0 + .08, z1 - .1, inn, hs, reveal=0)
@@ -45,12 +46,20 @@ def shell(k, x0, x1, yb, yf, z1, t, ext, inn, dx, dw, dh, wins=(), side=(), back
             with k.at(b - .10, yf - .58, 0): k.span(-.035, .035, -.46, .46, z0 + .06, z0 + dh - .03, leaf); [k.span(-.05, .05, -.33, .33, z0 + a0, z0 + a1, leaf.dark(1.15), skip='td') for a0, a1 in ((.3, .95), (1.15, 2.0))]; k.span(-.09, .09, .34, .4, z0 + 1.0, z0 + 1.06, P.chrome)
 
 
-def upper(k, x0, x1, yb, yf, z0, z1, ext, front, side=(), back=(), bands=(), frame=None, ftrim=trim, extra=None):
+def upper(k, x0, x1, yb, yf, z0, z1, ext, front, side=(), back=(), bands=(), frame=None, ftrim=trim, extra=None, fl=None):
+    """fl: the first of these storeys is a real room (loft.py); its windows are open to the inside."""
     w, d = x1 - x0, yf - yb; cx, cy = (x0 + x1) / 2, (yb + yf) / 2
-    fac(k, 'f', w, d, z0, z1, ext, [(q[0] - cx, *q[1:]) for q in front], cx, cy, frame=frame, trim=ftrim, extra=extra)
-    for s in 'lr': fac(k, s, w, d, z0, z1, ext, side[s] if isinstance(side, dict) else side, cx, cy, frame=frame, extra=lambda k, L: k.downpipe(-L / 2 + .25, .1, z1))
-    fac(k, 'b', w, d, z0, z1, ext, back, cx, cy, frame=frame)
-    for z in bands: k.band(w, d, z - .09, z + .09, .06, trim, cx, cy)
+    lim = (fl.fy, fl.fy + 2.5) if fl else (0, 0)
+    with clear_glass(k, *lim):
+        fac(k, 'f', w, d, z0, z1, ext, [(q[0] - cx, *q[1:]) for q in front], cx, cy, frame=frame, trim=ftrim, extra=extra)
+        for s in 'lr': fac(k, s, w, d, z0, z1, ext, side[s] if isinstance(side, dict) else side, cx, cy, frame=frame, extra=lambda k, L: k.downpipe(-L / 2 + .25, .1, z1))
+        fac(k, 'b', w, d, z0, z1, ext, back, cx, cy, frame=frame)
+    for z in bands: (ring if fl and z < fl.fy + 2.6 else K.band)(k, w, d, z - .09, z + .09, .06, trim, cx, cy)
+
+
+def rooms(wins, z0, z1):
+    """The windows of one storey, as loft() wants them."""
+    return [tuple(q[:5]) for q in wins if z0 < q[1] < z1]
 
 
 def garden_wall(k, x0, x1, y, h, mat, t=.26, piers=True):
@@ -219,17 +228,26 @@ def hafsa(k):
             for i in range(4): k.cyl((1.7 + i * .12, .22, .02), (1.75 + i * .12, .08, 2.2), .045, .045, 6, (P.galv, Mat(PAINT, '#C9743B'), P.white, P.galv)[i])
 
 
+# Where the stairs stand: free of the furniture of the ground floor (checked by -botMode rooms). Same numbers in MultiStoryHouseInteriorSystem.cs.
+YELLOW = Flight('x', 1, -1.14, 2.26, 4.4, 3.30)
+MODERN = Flight('x', 1, -1.27, 2.46, 4.4, 3.35)
+SELMAN = Flight('x', 1, -.94, -.05, 4.1, 3.40)
+
+
 @model('Sultanbeyli_YellowApartman', cat='building')
 def yellow(k):
     w, o = PV('#DCCB9C', 1), PV('#BD8557', 2)
     fz = [1.08 + i * 3.05 for i in range(3)]
-    shell(k, -5.3, 5.3, -4.9, 4.9, 3.25, .26, w, PV('#EAE3D3'), 0, 1.6, 2.35, [(3, fz[0], 1.55, 1.4, 'pvc2'), (-3, fz[0], 1.55, 1.4, 'pvc2')], [(-2.9, fz[0], 1.25, 1.35, 'pvc2'), (2.9, fz[0], 1.25, 1.35, 'pvc2')], [(-3, fz[0], 1.4, 1.35, 'pvc2'), (3, fz[0], 1.4, 1.35, 'pvc2')], leaf=P.wood_d)
+    shell(k, -5.3, 5.3, -4.9, 4.9, 3.25, .26, w, PV('#EAE3D3'), 0, 1.6, 2.35, [(3, fz[0], 1.55, 1.4, 'pvc2'), (-3, fz[0], 1.55, 1.4, 'pvc2')], [(-2.9, fz[0], 1.25, 1.35, 'pvc2'), (2.9, fz[0], 1.25, 1.35, 'pvc2')], [(-3, fz[0], 1.4, 1.35, 'pvc2'), (3, fz[0], 1.4, 1.35, 'pvc2')], leaf=P.wood_d, well=YELLOW.well)
     def fe(k, L):
         for x in (-3, 3):
             for a, b in ((-1.1, -.86), (.86, 1.1)): k.span(x + a, x + b, 0, .16, 3.3, 9.45, trim, skip='bd')
             for z in (3.4, 6.55): k.span(x - .86, x + .86, 0, .06, z, z + .72, o, skip='b')
         k.span(-1.25, 1.25, 0, 1.2, 2.62, 2.76, P.slab, bevel=.03)
-    upper(k, -5.3, 5.3, -4.9, 4.9, 3.25, 9.62, w, [(x, z, 1.55, 1.45, 'pvc2t') for x in (-3, 3) for z in fz[1:]] + [(0, z - .72, 1.4, 2.2, 'pvc2t', dict(sill=False)) for z in fz[1:]], [(u, z, 1.25, 1.35, 'pvc2') for u in (-3.3, 3.3) for z in fz[1:]] + [(0, z + .2, .8, .8, 'pvc1') for z in fz[1:]], [(u, z, 1.4, 1.35, 'pvc2') for u in (-3.4, 0, 3.4) for z in fz[1:]], bands=(3.25, 6.3), extra=fe)
+    fr = [(x, z, 1.55, 1.45, 'pvc2t') for x in (-3, 3) for z in fz[1:]] + [(0, z - .72, 1.4, 2.2, 'pvc2t', dict(sill=False)) for z in fz[1:]]
+    sd = [(u, z, 1.25, 1.35, 'pvc2') for u in (-3.3, 3.3) for z in fz[1:]] + [(0, z + .2, .8, .8, 'pvc1') for z in fz[1:]]; bk = [(u, z, 1.4, 1.35, 'pvc2') for u in (-3.4, 0, 3.4) for z in fz[1:]]
+    upper(k, -5.3, 5.3, -4.9, 4.9, 3.25, 9.62, w, fr, sd, bk, bands=(3.25, 6.3), extra=fe, fl=YELLOW)
+    lv = (3.3, 5.9); loft(k, -5.3, 5.3, -4.9, 4.9, .26, 3.25, PV('#EAE0CB'), YELLOW, dict(f=rooms(fr, *lv), l=rooms(sd, *lv), r=rooms(sd, *lv), b=rooms(bk, *lv)), cloth=1)
     with k.at(0, 4.9, 0): [k.balcony(0, z - .72, 3.0, 1.1, 'iron') for z in fz[1:]]
     k.band(10.6, 9.8, 9.45, 9.65, .2, trim); k.hip(10.6, 9.8, 9.65, 1.5, .4, P.tile_old, fascia=.16); k.chimney(2.6, -1.6, 10.2, 1.2)
 
@@ -238,15 +256,19 @@ def yellow(k):
 def modern(k):
     w, g, wd = PV('#E6E3DA', 1), PV('#6E7F62', 2), Mat(WOOD, '#9A7350')
     fz = [1.1 + i * 3.05 for i in range(4)]
-    shell(k, -5.9, 5.9, -5.1, 5.1, 3.3, .26, PV('#8D8F8C'), PV('#ECEAE4'), 0, 1.7, 2.4, [(3.2, 1.0, 2.6, 1.5, 'pvc2', dict(frame=P.dark)), (-3.2, 1.0, 2.6, 1.5, 'pvc2', dict(frame=P.dark))], [(-3, 1.1, 1.3, 1.4, 'pvc2'), (3, 1.1, 1.3, 1.4, 'pvc2')], [(-3.4, 1.1, 1.5, 1.4, 'pvc2'), (3.4, 1.1, 1.5, 1.4, 'pvc2')], leaf=P.dark, frame=P.dark, casing=P.dark)
+    shell(k, -5.9, 5.9, -5.1, 5.1, 3.3, .26, PV('#8D8F8C'), PV('#ECEAE4'), 0, 1.7, 2.4, [(3.2, 1.0, 2.6, 1.5, 'pvc2', dict(frame=P.dark)), (-3.2, 1.0, 2.6, 1.5, 'pvc2', dict(frame=P.dark))], [(-3, 1.1, 1.3, 1.4, 'pvc2'), (3, 1.1, 1.3, 1.4, 'pvc2')], [(-3.4, 1.1, 1.5, 1.4, 'pvc2'), (3.4, 1.1, 1.5, 1.4, 'pvc2')], leaf=P.dark, frame=P.dark, casing=P.dark, well=MODERN.well)
     def fe(k, L):
         k.span(1.5, 4.9, 0, .30, 3.3, 12.6, g, skip='bd') if not k.hi else None
         for z in fz[1:]: k.span(-1.2, .9, 0, .05, z - .1, z + 1.6, wd, skip='b') if 0 else None
         k.span(-1.3, 1.3, 0, 1.3, 2.7, 2.84, P.dark, bevel=.03)
     # frame on the right is a projecting olive box, balconies on the left are glazed
-    upper(k, -5.9, 5.9, -5.1, 5.1, 3.3, 12.6, w, [(-3.2, z - .7, 2.4, 2.25, 'pvc3', dict(sill=False)) for z in fz[1:]] + [(-.15, z + .1, .9, 1.4, 'pvc1') for z in fz[1:]], [(u, z, 1.3, 1.4, 'pvc2') for u in (-3.3, 3.3) for z in fz[1:]] + [(0, z + .2, .9, .9, 'pvc1') for z in fz[1:]], [(u, z, 1.5, 1.4, 'pvc2') for u in (-3.6, 0, 3.6) for z in fz[1:]], frame=P.dark, ftrim=None, extra=None)
+    fr = [(-3.2, z - .7, 2.4, 2.25, 'pvc3', dict(sill=False)) for z in fz[1:]] + [(-.15, z + .1, .9, 1.4, 'pvc1') for z in fz[1:]] + [(3.2, fz[1], 2.2, 1.5, 'pvc2', dict(sill=False))]
+    sd = [(u, z, 1.3, 1.4, 'pvc2') for u in (-3.3, 3.3) for z in fz[1:]] + [(0, z + .2, .9, .9, 'pvc1') for z in fz[1:]]; bk = [(u, z, 1.5, 1.4, 'pvc2') for u in (-3.6, 0, 3.6) for z in fz[1:]]
+    upper(k, -5.9, 5.9, -5.1, 5.1, 3.3, 12.6, w, fr, sd, bk, frame=P.dark, ftrim=None, extra=None, fl=MODERN)
+    lv = (3.35, 6.0); loft(k, -5.9, 5.9, -5.1, 5.1, .26, 3.3, PV('#E9E7E1'), MODERN, dict(f=rooms(fr, *lv), l=rooms(sd, *lv), r=rooms(sd, *lv), b=rooms(bk, *lv)), cloth=0, frame=P.dark)
     with k.at(3.2, 5.1 + .35, 0):
-        k.wall(-1.75, 1.75, 3.3, 12.4, g, [k.hole(0, z, 2.2, 1.5) for z in fz[1:]]); [k.window(0, z, 2.2, 1.5, 'pvc2', frame=P.dark) for z in fz[1:]]
+        k.wall(-1.75, 1.75, 3.3, 12.4, g, [k.hole(0, z, 2.2, 1.5) for z in fz[1:]])
+        with clear_glass(k, MODERN.fy, 6.0): [k.window(0, z, 2.2, 1.5, 'pvc2', frame=P.dark) for z in fz[1:]]
         for sx in (-1, 1): k.face([(sx * 1.75, -.35, 3.3), (sx * 1.75, 0, 3.3), (sx * 1.75, 0, 12.4), (sx * 1.75, -.35, 12.4)][::sx], g)
         k.face([(-1.75, -.35, 3.3), (-1.75, 0, 3.3), (1.75, 0, 3.3), (1.75, -.35, 3.3)], g.dark(.7)); k.face([(1.75, -.35, 12.4), (1.75, 0, 12.4), (-1.75, 0, 12.4), (-1.75, -.35, 12.4)], g)
     with k.at(0, 5.1, 0):
@@ -351,32 +373,36 @@ def s58(k):
 def s48(k):
     sg, rd = PV('#A9B596', 1), PV('#A2503F')
     x0, x1, yb, yf, z1, rise = -4.2, 4.6, -6.4, .8, 3.35, 1.7
-    shell(k, x0, x1, yb, yf, z1, .24, sg, PV('#EAE3D3'), -2.65, 1.35, 2.35, [(2.4, 1.2, 2.0, 1.45, 'pvc3t', dict(bars=P.white)), (-.5, 1.3, 1.1, 1.35, 'pvc2t')], [(-1.8, 1.27, 1.25, 1.35, 'pvc2t'), (1.6, 1.27, 1.25, 1.35, 'pvc2t')], [(-2, 1.3, 1.3, 1.3, 'pvc2'), (2, 1.3, 1.3, 1.3, 'pvc2')], leaf=P.teal, ftrim=trim, casing=P.wood)
+    shell(k, x0, x1, yb, yf, z1, .24, sg, PV('#EAE3D3'), -2.65, 1.35, 2.35, [(2.4, 1.2, 2.0, 1.45, 'pvc3t', dict(bars=P.white)), (-.5, 1.3, 1.1, 1.35, 'pvc2t')], [(-1.8, 1.27, 1.25, 1.35, 'pvc2t'), (1.6, 1.27, 1.25, 1.35, 'pvc2t')], [(-2, 1.3, 1.3, 1.3, 'pvc2'), (2, 1.3, 1.3, 1.3, 'pvc2')], leaf=P.teal, ftrim=trim, casing=P.wood, well=SELMAN.well)
+    fz, zr = SELMAN.fy + .95, 6.3
+    fr = [(2.4, fz, 2.0, 1.45, 'pvc3t'), (-.5, fz, 1.1, 1.45, 'pvc2t'), (-2.65, fz, 1.1, 1.45, 'pvc2t')]; sd = [(-1.8, fz, 1.25, 1.35, 'pvc2t'), (1.6, fz, 1.25, 1.35, 'pvc2t')]; bk = [(-2, fz, 1.3, 1.35, 'pvc2'), (2, fz, 1.3, 1.35, 'pvc2')]
+    upper(k, x0, x1, yb, yf, z1, zr, sg, fr, sd, bk, bands=(z1,), fl=SELMAN)
+    mx = (x0 + x1) / 2; loft(k, x0, x1, yb, yf, .24, z1, PV('#EFE6D2'), SELMAN, dict(f=[(q[0] - mx, *q[1:]) for q in fr], l=sd, r=sd, b=bk), cloth=2)
     # red half of the two-tone front
     with k.at(0, yf, 0):
-        for q in ((.55, 1.28, .0, z1), (3.52, 4.62, 0, z1)): k.span(q[0], q[1], 0, .035, q[2], q[3], rd, skip='bd')
-        for q in ((0, 1.1), (2.78, z1)): k.span(1.28, 3.52, 0, .035, *q, rd, skip='bd')
-        k.span(.48, .62, 0, .08, 0, z1, trim, skip='bd')
+        for q in ((.55, 1.28, .0, zr), (3.52, 4.62, 0, zr)): k.span(q[0], q[1], 0, .035, q[2], q[3], rd, skip='bd')
+        for q in ((0, 1.1), (2.78, fz - .1), (fz + 1.58, zr)): k.span(1.28, 3.52, 0, .035, *q, rd, skip='bd')
+        k.span(.48, .62, 0, .08, 0, zr, trim, skip='bd')
     k.span(x1, x1 + .02, yb, yf + .035, 0, .9, rd, skip='ld')
     cx = (x0 + x1) / 2; hw = (x1 - x0) / 2
     # gable faces the street: ridge runs front to back
-    e = .5; za = z1 + rise; ze = z1 - e * rise / hw; t = .16; ov = .55
+    e = .5; za = zr + rise; ze = zr - e * rise / hw; t = .16; ov = .55
     for y, s in ((yf, 1), (yb, -1)):
-        q = [(x1, y, z1), (x0, y, z1), (cx, y, za)]; k.face(q if s > 0 else q[::-1], P.wood if s > 0 else sg)
+        q = [(x1, y, zr), (x0, y, zr), (cx, y, za)]; k.face(q if s > 0 else q[::-1], P.wood if s > 0 else sg)
         if s > 0:
             with k.at(cx, y, 0):
-                k.span(-hw, hw, 0, .08, z1 - .08, z1 + .1, trim, skip='b'); k.span(-.45, .45, 0, .05, z1 + .35, z1 + 1.0, trim, skip='b'); k.pane(-.37, .37, z1 + .42, z1 + .93, .06)
+                k.span(-hw, hw, 0, .08, zr - .08, zr + .1, trim, skip='b'); k.span(-.45, .45, 0, .05, zr + .35, zr + 1.0, trim, skip='b'); k.pane(-.37, .37, zr + .42, zr + .93, .06)
                 if k.hi:
                     for i in range(-7, 8):
                         x = i * .55; h = rise * (1 - abs(x) / hw) - .05
-                        if h > .15 and abs(x) > .5: k.span(x - .02, x + .02, 0, .03, z1 + .1, z1 + h, P.wood_d, skip='bd')
+                        if h > .15 and abs(x) > .5: k.span(x - .02, x + .02, 0, .03, zr + .1, zr + h, P.wood_d, skip='bd')
     for sx in (-1, 1):
         xe = cx + sx * (hw + e); y0, y1 = yb - ov, yf + ov; sl = math.hypot(hw + e, za - ze)
         q = [(xe, y0, ze + t), (xe, y1, ze + t), (cx, y1, za + t), (cx, y0, za + t)]; uv = [(y0, 0), (y1, 0), (y1, sl), (y0, sl)]
         k.face(q if sx > 0 else q[::-1], P.tile, uv if sx > 0 else uv[::-1]); u = [(p[0], p[1], p[2] - t) for p in q]; k.face(u[::-1] if sx > 0 else u, P.wood)
         q = [(xe, y0, ze), (xe, y1, ze), (xe, y1, ze + t), (xe, y0, ze + t)]; k.face(q if sx > 0 else q[::-1], P.tile.dark(.7))
         for y, s in ((y1, 1), (y0, -1)): q = [(xe, y, ze - .06), (cx, y, za - .06), (cx, y, za + t), (xe, y, ze + t)]; k.face(q if sx * s > 0 else q[::-1], trim)
-    k.beam((cx, yb - ov, za + t + .03), (cx, yf + ov, za + t + .03), .24, .12, P.tile.dark(.82)); k.chimney(cx + 2.0, -4.2, 4.2, 1.3)
+    k.beam((cx, yb - ov, za + t + .03), (cx, yf + ov, za + t + .03), .24, .12, P.tile.dark(.82)); k.chimney(cx + 2.0, -4.2, zr + .85, 1.3)
     k.span(-4.12, -3.96, .85, 1.25, 0, 3.0, P.wood, skip='dt') if 0 else None
     # vine pergola
     for x in (-2.8, .8, 4.4): k.span(x - .06, x + .06, 3.24, 3.36, 0, 2.72, P.wood_d, skip='d')

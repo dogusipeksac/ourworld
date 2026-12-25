@@ -80,16 +80,18 @@ namespace OurWorld.Player
             interactionRadius = radius;
         }
 
-        public void SetCustomPrompt(string text)
-        {
-            customPromptText = text ?? string.Empty;
-            _customPromptEn = string.Empty;
-        }
+        public void SetCustomPrompt(string text) => SetCustomPrompt(text, string.Empty);
 
         public void SetCustomPrompt(string textTr, string textEn)
         {
-            customPromptText = textTr ?? string.Empty;
-            _customPromptEn = textEn ?? string.Empty;
+            textTr ??= string.Empty;
+            textEn ??= string.Empty;
+            if (customPromptText == textTr && _customPromptEn == textEn) return;
+            customPromptText = textTr;
+            _customPromptEn = textEn;
+            // The pill on screen was only refreshed when the player walked to another trigger.
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode != null && mode.NearestInteractable == this) mode.RefreshCurrentInteractPrompt();
         }
 
         public string GetLocalizedPrompt()

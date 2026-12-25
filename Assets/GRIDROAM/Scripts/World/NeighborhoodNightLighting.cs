@@ -39,6 +39,7 @@ namespace OurWorld.World
             public bool Lit;
         }
         private int _windowCursor;
+        private float _windowHour = -1f;
         private float _windowTimer;
         public int AwakeWindowCount { get; private set; }
         private readonly List<WindowRendererEntry> _windowEntries = new List<WindowRendererEntry>(160);
@@ -741,6 +742,9 @@ namespace OurWorld.World
             DayNightCycle cycle = DayNightCycle.Instance;
             if (!cycle || _windowEntries.Count == 0) return;
             float hour = cycle.CurrentHour;
+            // Sleeping, a mission or a loaded save moves the clock: every window changes at once instead of twelve at a time.
+            if (_windowHour >= 0f && Mathf.Abs(Mathf.DeltaAngle(_windowHour * 15f, hour * 15f)) > 3f) initialize = true; // 12 minutes
+            _windowHour = hour;
             // Ease occupancy from late evening across midnight, then allow early risers.
             float sleep = hour >= 12f ? Mathf.InverseLerp(21.5f, 25f, hour)
                                       : Mathf.InverseLerp(-2.5f, 1f, hour);
@@ -752,9 +756,9 @@ namespace OurWorld.World
             {
                 int index = _windowCursor++ % _windowEntries.Count;
                 WindowRendererEntry e = _windowEntries[index];
-                bool lit = light >= e.Threshold;
-                if (!e.Renderer || e.Lit == lit) continue;
-                e.Renderer.sharedMaterials = lit ? e.NightMaterials : e.DayMaterials;
+                bool lit = e.Renderer && light >= e.Threshold; // a window that is gone is dark
+                if (e.Lit == lit) continue;
+                if (e.Renderer) e.Renderer.sharedMaterials = lit ? e.NightMaterials : e.DayMaterials;
                 e.Lit = lit;
                 _windowEntries[index] = e;
                 AwakeWindowCount += lit ? 1 : -1;

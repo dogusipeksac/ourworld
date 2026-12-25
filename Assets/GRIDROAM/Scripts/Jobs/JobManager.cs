@@ -511,11 +511,7 @@ namespace OurWorld.Jobs
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return false;
 
-            if (OurWorld.World.OpenWorldDispatchJobs.IsBusy)
-            {
-                NotifyToast(LocalizationService.IsEnglish ? "Finish your current shift first." : "Önce elindeki vardiyayı bitir.");
-                return false;
-            }
+            if (_activeJob != type && OurWorld.World.OpenWorldMissionGate.OtherShiftActive(OurWorld.World.OpenWorldMissionGate.Shift.SideJob)) return false;
 
             // If clicking same active job board, cancel it cleanly
             if (_activeJob == type)

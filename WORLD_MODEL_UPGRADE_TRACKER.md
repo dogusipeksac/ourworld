@@ -2,7 +2,7 @@
 
 > `scripts/blender/worldkit/world_docs.py` ile üretilir.
 
-**İlerleme: 366 / 366 WorldKit modeli modellendi, dışa aktarıldı ve oyuna bağlandı (%100).** Bilinçli olarak basit bırakılan eldeki küçük eşyalar `WORLD_MODEL_QA.md` içinde yazılı. Cihaz testi yapılmadı (bkz. `WORLD_PERFORMANCE_REPORT.md`).
+**İlerleme: 385 / 385 WorldKit modeli modellendi, dışa aktarıldı ve oyuna bağlandı (%100).** Bilinçli olarak basit bırakılan eldeki küçük eşyalar `WORLD_MODEL_QA.md` içinde yazılı. Cihaz testi yapılmadı (bkz. `WORLD_PERFORMANCE_REPORT.md`).
 
 - "Önceki seviye" D: küp, silindir ve düz yüzeylerle kodda kurulan yer tutucu. C: zayıf FBX.
 - "Önce" sütunu boşsa eski hâli tek bir dosya değildi; kodda parça parça kuruluyordu.
@@ -37,47 +37,47 @@
 | Biz_Pavilion | Bina | D | A | A |  | 795 / 340 | street.py |
 | Biz_Table | Sokak mobilyası | D | A | A |  | 284 / 225 | street.py |
 | Bld_Booth | Bina | D | A | A |  | 228 / 90 | props.py |
-| Bld_Hotel | Bina | D | A | A |  | 4654 / 1312 | props.py |
+| Bld_Hotel | Bina | D | A | A |  | 5254 / 1312 | props.py |
 | Boardwalk_74x7 | Bina | D | A | A |  | 1260 / 102 | wk.py |
 | Bus_Body | Araç | D | A | A |  | 4076 / 1984 | bus.py |
 | Bus_Door | Araç | D | A | A |  | 188 | bus.py |
 | Bus_Steer | Araç | D | A | A |  | 246 | bus.py |
 | Bus_Wheel | Araç | D | A | A |  | 744 / 192 | bus.py |
-| City_2A | Bina | D | A | A |  | 1450 / 432 | city.py |
-| City_2B | Bina | D | A | A |  | 1328 / 426 | city.py |
-| City_2C | Bina | D | A | A |  | 1256 / 434 | city.py |
-| City_2D | Bina | D | A | A |  | 1430 / 478 | city.py |
-| City_2E | Bina | D | A | A |  | 1430 / 452 | city.py |
-| City_3A | Bina | D | A | A |  | 2220 / 628 | city.py |
-| City_3AS | Bina | D | A | A |  | 2390 / 626 | city.py |
-| City_3B | Bina | D | A | A |  | 1974 / 582 | city.py |
-| City_3BS | Bina | D | A | A |  | 2120 / 580 | city.py |
-| City_3C | Bina | D | A | A |  | 1816 / 600 | city.py |
-| City_3CS | Bina | D | A | A |  | 1950 / 598 | city.py |
-| City_3D | Bina | D | A | A |  | 2088 / 658 | city.py |
-| City_3DS | Bina | D | A | A |  | 2226 / 656 | city.py |
-| City_3E | Bina | D | A | A |  | 2188 / 660 | city.py |
-| City_3ES | Bina | D | A | A |  | 2352 / 658 | city.py |
-| City_4A | Bina | D | A | A |  | 2950 / 842 | city.py |
-| City_4AS | Bina | D | A | A |  | 3106 / 840 | city.py |
-| City_4B | Bina | D | A | A |  | 2620 / 738 | city.py |
-| City_4BS | Bina | D | A | A |  | 2752 / 736 | city.py |
-| City_4C | Bina | D | A | A |  | 2376 / 766 | city.py |
-| City_4CS | Bina | D | A | A |  | 2512 / 764 | city.py |
-| City_4D | Bina | D | A | A |  | 2746 / 838 | city.py |
-| City_4DS | Bina | D | A | A |  | 2896 / 836 | city.py |
-| City_4E | Bina | D | A | A |  | 2946 / 868 | city.py |
-| City_4ES | Bina | D | A | A |  | 3114 / 866 | city.py |
-| City_5A | Bina | D | A | A |  | 3720 / 1038 | city.py |
-| City_5AS | Bina | D | A | A |  | 3882 / 1036 | city.py |
-| City_5B | Bina | D | A | A |  | 3266 / 894 | city.py |
-| City_5BS | Bina | D | A | A |  | 3402 / 892 | city.py |
-| City_5C | Bina | D | A | A |  | 2936 / 932 | city.py |
-| City_5CS | Bina | D | A | A |  | 3094 / 930 | city.py |
-| City_5D | Bina | D | A | A |  | 3404 / 1018 | city.py |
-| City_5DS | Bina | D | A | A |  | 3536 / 1016 | city.py |
-| City_5E | Bina | D | A | A |  | 3704 / 1076 | city.py |
-| City_5ES | Bina | D | A | A |  | 3832 / 1074 | city.py |
+| City_2A | Bina | D | A | A |  | 1985 / 432 | city.py |
+| City_2B | Bina | D | A | A |  | 1739 / 426 | city.py |
+| City_2C | Bina | D | A | A |  | 2151 / 434 | city.py |
+| City_2D | Bina | D | A | A |  | 2174 / 478 | city.py |
+| City_2E | Bina | D | A | A |  | 2025 / 452 | city.py |
+| City_3A | Bina | D | A | A |  | 2917 / 628 | city.py |
+| City_3AS | Bina | D | A | A |  | 3593 / 626 | city.py |
+| City_3B | Bina | D | A | A |  | 3132 / 582 | city.py |
+| City_3BS | Bina | D | A | A |  | 2671 / 580 | city.py |
+| City_3C | Bina | D | A | A |  | 2628 / 600 | city.py |
+| City_3CS | Bina | D | A | A |  | 2944 / 598 | city.py |
+| City_3D | Bina | D | A | A |  | 3206 / 658 | city.py |
+| City_3DS | Bina | D | A | A |  | 3553 / 656 | city.py |
+| City_3E | Bina | D | A | A |  | 2867 / 660 | city.py |
+| City_3ES | Bina | D | A | A |  | 2803 / 658 | city.py |
+| City_4A | Bina | D | A | A |  | 4162 / 842 | city.py |
+| City_4AS | Bina | D | A | A |  | 4357 / 840 | city.py |
+| City_4B | Bina | D | A | A |  | 4043 / 738 | city.py |
+| City_4BS | Bina | D | A | A |  | 3724 / 736 | city.py |
+| City_4C | Bina | D | A | A |  | 3610 / 766 | city.py |
+| City_4CS | Bina | D | A | A |  | 3564 / 764 | city.py |
+| City_4D | Bina | D | A | A |  | 4564 / 838 | city.py |
+| City_4DS | Bina | D | A | A |  | 4415 / 836 | city.py |
+| City_4E | Bina | D | A | A |  | 3921 / 868 | city.py |
+| City_4ES | Bina | D | A | A |  | 4149 / 866 | city.py |
+| City_5A | Bina | D | A | A |  | 4891 / 1038 | city.py |
+| City_5AS | Bina | D | A | A |  | 5108 / 1036 | city.py |
+| City_5B | Bina | D | A | A |  | 4649 / 894 | city.py |
+| City_5BS | Bina | D | A | A |  | 5200 / 892 | city.py |
+| City_5C | Bina | D | A | A |  | 4816 / 932 | city.py |
+| City_5CS | Bina | D | A | A |  | 5520 / 930 | city.py |
+| City_5D | Bina | D | A | A |  | 5977 / 1018 | city.py |
+| City_5DS | Bina | D | A | A |  | 6006 / 1016 | city.py |
+| City_5E | Bina | D | A | A |  | 4793 / 1076 | city.py |
+| City_5ES | Bina | D | A | A |  | 4981 / 1074 | city.py |
 | Dist_AptA4 | Bina | D | A | A |  | 3540 / 696 | civic.py |
 | Dist_AptA5 | Bina | D | A | A |  | 4312 / 872 | civic.py |
 | Dist_AptB4 | Bina | D | A | A |  | 3368 / 780 | civic.py |
@@ -115,7 +115,7 @@
 | Farm_Crate | Çiftlik | D | A | A |  | 446 / 158 | farm.py |
 | Farm_FeedStore | Çiftlik | D | A | A |  | 750 / 194 | farm.py |
 | Farm_Gate | Çiftlik | D | A | A |  | 384 / 236 | farm.py |
-| Farm_GreenhouseFrame | Çiftlik | D | A | A |  | 1782 / 706 | farm.py |
+| Farm_GreenhouseFrame | Çiftlik | D | A | A |  | 6750 / 706 | farm.py |
 | Farm_GrowLamp | Çiftlik | D | A | A |  | 30 | farm.py |
 | Farm_Heater | Çiftlik | D | A | A |  | 150 / 108 | farm.py |
 | Farm_House | Çiftlik | D | A | A |  | 1936 / 504 | farm.py |
@@ -157,29 +157,39 @@
 | Hamidiye_PetrolYoluBrandaBlock | Bina | C | A | A | 4628 | 2368 / 662 | buildings.py |
 | Hamidiye_SeyyidKutupApt | Bina | C | A | A | 5420 | 3354 / 810 | buildings.py |
 | Hamidiye_ZubeydeBlueHouse | Bina | C | A | A | 2696 | 1960 / 494 | buildings.py |
+| Home_AquaFish | İç mekân | D | A | A |  | 152 / 112 | home.py |
 | Home_Chest | İç mekân | D | A | A |  | 206 / 131 | mall.py |
 | Home_Drawer | İç mekân | D | A | A |  | 346 / 187 | mall.py |
 | Home_Dress | Ev | D | A | A |  | 2064 / 1854 | fittings.py |
 | Home_Wardrobe | İç mekân | D | A | A |  | 298 / 118 | mall.py |
 | Ind_Workshop | Endüstriyel | D | A | A |  | 1264 / 350 | landmarks.py |
 | Interior_BathroomSet | İç mekân | C | A | A | 696 | 644 / 257 | fittings.py |
+| Interior_BedroomSet | İç mekân | C | A | A | 656 | 3416 / 1534 | home.py |
+| Interior_DiningSet | İç mekân | C | A | A | 2032 | 3176 / 1532 | home.py |
 | Interior_DrinkFridge | İç mekân | C | A | A | 876 | 942 / 206 | fittings.py |
 | Interior_GarageTools | İç mekân | C | A | A | 928 | 888 / 397 | fittings.py |
 | Interior_KombiDisplay | İç mekân | C | A | A | 1080 | 770 / 273 | fittings.py |
 | Interior_MarketCounter | İç mekân | C | A | A | 600 | 340 / 212 | fittings.py |
+| Interior_MarketShelf | İç mekân | C | A | A | 2100 | 5074 / 2726 | home.py |
+| Interior_PlumberBench | İç mekân | C | A | A | 780 | 1880 / 744 | home.py |
+| Interior_StudyDesk | İç mekân | C | A | A | 756 | 2314 / 863 | home.py |
 | Interior_TurkishKitchen | İç mekân | C | A | A | 848 | 996 / 467 | fittings.py |
+| Interior_TurkishRugKilim | İç mekân | C | A | A | 360 | 1990 / 492 | home.py |
+| Interior_TurkishSofaL | İç mekân | C | A | A | 1040 | 2580 / 1234 | home.py |
+| Interior_TurkishTeaTable | İç mekân | C | A | A | 1120 | 2182 / 888 | home.py |
 | Interior_TvUnitVitrin | İç mekân | C | A | A | 720 | 519 / 218 | fittings.py |
 | Interior_Wardrobe | İç mekân | C | A | A | 360 | 256 / 134 | fittings.py |
 | Istanbul_ATM | Sokak mobilyası | C | A | A | 312 | 318 / 94 | fittings.py |
 | Istanbul_SimitCart | Sokak mobilyası | C | A | A | 2276 | 1586 / 418 | fittings.py |
+| Land_AydosCastle | Özel yapı | D | A | A |  | 13380 / 3358 | faith.py |
 | Land_BazaarGate | Özel yapı | D | A | A |  | 500 / 300 | landmarks.py |
 | Land_BazaarWing | Özel yapı | D | A | A |  | 4440 / 2002 | landmarks.py |
 | Land_BlueMosque | Özel yapı | D | A | A |  | 4979 / 3499 | landmarks.py |
 | Land_BullStatue | Özel yapı | D | A | A |  | 688 / 334 | landmarks.py |
 | Land_ClockTowerCoast | Özel yapı | D | A | A |  | 3802 / 1057 | landmarks.py |
-| Land_EagleMonument | Özel yapı | D | A | A |  | 396 / 224 | landmarks.py |
+| Land_EagleMonument | Özel yapı | D | A | A |  | 516 / 224 | landmarks.py |
 | Land_GalataTower | Özel yapı | D | A | A |  | 3153 / 1520 | landmarks.py |
-| Land_KizKulesi | Özel yapı | D | A | A |  | 3384 / 1471 | landmarks.py |
+| Land_KizKulesi | Özel yapı | D | A | A |  | 4272 / 1411 | landmarks.py |
 | Land_Lighthouse | Özel yapı | D | A | A |  | 884 / 461 | landmarks.py |
 | Land_Obelisk | Özel yapı | D | A | A |  | 314 / 98 | landmarks.py |
 | Land_PierHall | Bina | D | A | A |  | 988 / 337 | landmarks.py |
@@ -187,7 +197,7 @@
 | Land_PoolRim | Sokak mobilyası | D | A | A |  | 584 / 338 | landmarks.py |
 | Look_Tower | Özel yapı | D | A | A |  | 1146 / 805 | landmarks.py |
 | Mall_AirHockey | İç mekân | D | A | A |  | 510 / 250 | mall.py |
-| Mall_Arcade | İç mekân | D | A | A |  | 309 / 104 | mall.py |
+| Mall_Arcade | İç mekân | D | A | A |  | 293 / 104 | mall.py |
 | Mall_BackWall | İç mekân | D | A | A |  | 344 / 134 | mall.py |
 | Mall_Bench | İç mekân | D | A | A |  | 336 / 216 | mall.py |
 | Mall_Binoculars | İç mekân | D | A | A |  | 416 / 195 | mall.py |
@@ -216,17 +226,17 @@
 | Mall_Front90 | İç mekân | D | A | A |  | 388 / 182 | mall.py |
 | Mall_GatePost | İç mekân | D | A | A |  | 194 / 104 | mall.py |
 | Mall_Gondola | İç mekân | D | A | A |  | 1420 / 292 | mall.py |
-| Mall_InfoDesk | İç mekân | D | A | A |  | 890 / 379 | mall.py |
+| Mall_InfoDesk | İç mekân | D | A | A |  | 982 / 379 | mall.py |
 | Mall_LoungeBar | İç mekân | D | A | A |  | 1668 / 224 | mall.py |
 | Mall_Mannequin | İç mekân | D | A | A |  | 626 / 289 | mall.py |
 | Mall_Mirror | İç mekân | D | A | A |  | 38 / 14 | mall.py |
 | Mall_Pastry | İç mekân | D | A | A |  | 458 / 86 | mall.py |
 | Mall_Pergola | İç mekân | D | A | A |  | 988 / 380 | mall.py |
-| Mall_Planter | İç mekân | D | A | A |  | 382 / 234 | mall.py |
+| Mall_Planter | İç mekân | D | A | A |  | 1938 / 234 | mall.py |
 | Mall_Popcorn | İç mekân | D | A | A |  | 320 / 252 | mall.py |
 | Mall_Rack | İç mekân | D | A | A |  | 850 / 250 | mall.py |
 | Mall_RoofKiosk | İç mekân | D | A | A |  | 898 / 376 | mall.py |
-| Mall_RoofPlanter | İç mekân | D | A | A |  | 296 / 132 | mall.py |
+| Mall_RoofPlanter | İç mekân | D | A | A |  | 1582 / 132 | mall.py |
 | Mall_Screen | İç mekân | D | A | A |  | 382 / 118 | mall.py |
 | Mall_ShoeWall | İç mekân | D | A | A |  | 1746 / 422 | mall.py |
 | Mall_Showcase | İç mekân | D | A | A |  | 148 / 98 | mall.py |
@@ -239,9 +249,15 @@
 | Market_DondurmaDolabi | İç mekân | C | A | A | 540 | 462 / 130 | fittings.py |
 | Market_KasaBandi | İç mekân | C | A | A | 628 | 432 / 146 | fittings.py |
 | Market_SarkuteriDolabi | İç mekân | C | A | A | 900 | 726 / 346 | fittings.py |
-| Nat_Islet | Doğa | D | A | A |  | 800 / 200 | landmarks.py |
+| Mosque_InteriorProps | İç mekân | C | A | A | 2860 | 7500 / 2014 | faith.py |
+| Mosque_Sadirvan | Özel yapı | C | A | A | 3140 | 6672 / 1968 | faith.py |
+| Nat_Islet | Doğa | D | A | A |  | 13376 / 1850 | landmarks.py |
+| OW_HomeAquariumAndPlant | İç mekân | C | A | A | 2184 | 1904 / 384 | home.py |
+| OW_HomeBackyardMangal | İç mekân | C | A | A | 3196 | 8034 / 2145 | home.py |
+| OW_HomeLuxurySofaSet | İç mekân | C | A | A | 3664 | 5300 / 2058 | home.py |
+| OW_HomeMediaAndConsole | İç mekân | C | A | A | 1592 | 1918 / 530 | home.py |
 | Park_Board | Tabela | D | A | A |  | 102 | civic.py |
-| Park_FlowerBed | Doğa | D | A | A |  | 866 / 258 | civic.py |
+| Park_FlowerBed | Doğa | D | A | A |  | 2482 / 258 | civic.py |
 | Park_Gazebo | Sokak mobilyası | D | A | A |  | 706 / 519 | civic.py |
 | Park_LanternPost | Sokak mobilyası | D | A | A |  | 172 / 146 | civic.py |
 | Park_Picket | Çiftlik | D | A | A |  | 94 | civic.py |
@@ -273,7 +289,7 @@
 | Prop_Binocular | Sokak mobilyası | D | A | A |  | 420 / 244 | props.py |
 | Prop_Bollard | Sokak mobilyası | D | A | A |  | 130 / 65 | props.py |
 | Prop_BusShelter | Sokak mobilyası | D | A | A |  | 216 / 168 | props.py |
-| Prop_Campfire | Sokak mobilyası | D | A | A |  | 310 / 296 | landmarks.py |
+| Prop_Campfire | Sokak mobilyası | D | A | A |  | 850 / 296 | landmarks.py |
 | Prop_Cone | Sokak mobilyası | D | A | A |  | 106 / 54 | props.py |
 | Prop_DispatchKiosk | Sokak mobilyası | D | A | A |  | 148 / 76 | street.py |
 | Prop_DolmusSign | Sokak mobilyası | D | A | A |  | 362 / 256 | street.py |
@@ -293,7 +309,7 @@
 | Prop_ParkourStart | Sokak mobilyası | D | A | A |  | 244 / 156 | street.py |
 | Prop_PayKiosk | Sokak mobilyası | D | A | A |  | 174 / 82 | street.py |
 | Prop_PicnicTable | Sokak mobilyası | D | A | A |  | 168 / 132 | landmarks.py |
-| Prop_Planter | Sokak mobilyası | D | A | A |  | 274 / 58 | props.py |
+| Prop_Planter | Sokak mobilyası | D | A | A |  | 826 / 58 | props.py |
 | Prop_QuayLamp | Sokak mobilyası | D | A | A |  | 352 / 251 | props.py |
 | Prop_RoadLamp | Sokak mobilyası | D | A | A |  | 166 / 112 | street.py |
 | Prop_Sailboat | Araç | D | A | A |  | 300 / 232 | landmarks.py |
@@ -345,34 +361,37 @@
 | Service_Washer | Endüstriyel | D | A | A |  | 332 / 204 | farm.py |
 | Site_Bricks | Çiftlik | D | A | A |  | 255 / 138 | farm.py |
 | Site_Scaffold | Çiftlik | D | A | A |  | 140 / 140 | farm.py |
+| Street_AvenueLamp | Sokak mobilyası | D | A | A |  | 320 / 96 | street.py |
 | Street_BuskSet | Sokak mobilyası | D | A | A |  | 930 / 462 | bus.py |
 | Street_HighwayGantry | Sokak mobilyası | D | A | A |  | 1156 / 452 | landmarks.py |
+| Street_Pylon | Sokak mobilyası | D | A | A |  | 2388 / 816 | street.py |
 | Street_SimitTable | Sokak mobilyası | D | A | A |  | 798 / 208 | bus.py |
-| Sultanbeyli_Balcony_CamBalkon | Bina | C | A | A | 2464 | 418 / 289 | fittings.py |
+| Sultanbeyli_Balcony_CamBalkon | Bina | C | A | A | 2464 | 612 / 289 | fittings.py |
 | Sultanbeyli_Balcony_ClassicIron | Bina | C | A | A | 4236 | 724 / 345 | fittings.py |
-| Sultanbeyli_Balcony_MasonryCorner | Bina | C | A | A | 1836 | 640 / 382 | fittings.py |
+| Sultanbeyli_Balcony_MasonryCorner | Bina | C | A | A | 1836 | 768 / 382 | fittings.py |
 | Sultanbeyli_BlueApartman81 | Ev | C | A | A | 1856 | 2238 / 690 | houses.py |
 | Sultanbeyli_BrickConstruction | Bina | C | A | A | 4180 | 2204 / 1080 | houses.py |
 | Sultanbeyli_CoralHouse | Ev | C | A | A | 1088 | 1072 / 250 | houses.py |
 | Sultanbeyli_CornerShop95 | Ev | C | A | A | 744 | 730 / 274 | houses.py |
 | Sultanbeyli_Dumpster | Sokak mobilyası | C | A | A | 440 | 416 / 208 | fittings.py |
 | Sultanbeyli_Garage73_LilacGate | Ev | C | A | A | 612 | 576 / 322 | houses.py |
-| Sultanbeyli_GreyPinkHouse46 | Ev | C | A | A | 1740 | 2440 / 614 | houses.py |
+| Sultanbeyli_GreyPinkHouse46 | Ev | C | A | A | 1740 | 4376 / 614 | houses.py |
 | Sultanbeyli_HalfBrickHouse | Ev | C | A | A | 1216 | 1496 / 528 | houses.py |
-| Sultanbeyli_House66South_Hafsa | Ev | C | A | A | 2136 | 1908 / 634 | houses.py |
-| Sultanbeyli_House66_Yellow | Ev | C | A | A | 2016 | 1794 / 514 | houses.py |
+| Sultanbeyli_House66South_Hafsa | Ev | C | A | A | 2136 | 3508 / 634 | houses.py |
+| Sultanbeyli_House66_Yellow | Ev | C | A | A | 2016 | 5768 / 514 | houses.py |
 | Sultanbeyli_House81_Rose | Ev | C | A | A | 1720 | 2255 / 491 | houses.py |
+| Sultanbeyli_HzOsmanCamii | Özel yapı | C | A | A | 18702 | 29459 / 7183 | faith.py |
 | Sultanbeyli_MahalleApartman | Bina | C | A | A | 924 | 1810 / 418 | houses.py |
 | Sultanbeyli_ModernApartman | Bina | C | A | A | 1932 | 2234 / 508 | houses.py |
 | Sultanbeyli_PeachCornerHouse | Ev | C | A | A | 1188 | 1045 / 279 | houses.py |
 | Sultanbeyli_PinkApartman | Bina | C | A | A | 1320 | 1820 / 430 | houses.py |
 | Sultanbeyli_RustGarage63 | Ev | C | A | A | 788 | 596 / 252 | houses.py |
-| Sultanbeyli_Selman48_House | Ev | C | A | A | 3216 | 1846 / 660 | houses.py |
-| Sultanbeyli_Shop58_ArchGate | Ev | C | A | A | 1196 | 770 / 378 | houses.py |
+| Sultanbeyli_Selman48_House | Ev | C | A | A | 3216 | 4986 / 660 | houses.py |
+| Sultanbeyli_Shop58_ArchGate | Ev | C | A | A | 1196 | 698 / 306 | houses.py |
 | Sultanbeyli_WhiteVillaEast | Ev | C | A | A | 1184 | 2570 / 716 | houses.py |
 | Sultanbeyli_YellowApartman | Bina | C | A | A | 1492 | 2036 / 498 | houses.py |
 | Track_Gantry | Sokak mobilyası | D | A | A |  | 1312 / 336 | landmarks.py |
-| Tree_Bush | Doğa | D | A | A |  | 60 / 60 | props.py |
+| Tree_Bush | Doğa | D | A | A |  | 1056 / 60 | props.py |
 | Vehicle_Ferry | Araç | D | A | A |  | 2718 / 595 | props.py |
 | Vehicle_Tram | Araç | D | A | A |  | 1028 / 580 | props.py |
 | Wash_Apron | Yol ve zemin | D | A | A |  | 160 | fittings.py |
@@ -380,3 +399,88 @@
 ## Korunan modeller
 
 S ve A seviyesindeki mevcut modellerin biçimi değiştirilmedi. Ağır olanlara uzaklık için Unity Mesh LOD açıldı (`Editor/HeavyModelMeshLod.cs`).
+
+## Gerçekçilik turu
+
+78 model yeniden üretildi ya da ayrıntılandırıldı. Eski FBX sürümleri git geçmişinde; dosya yolları ve GUID değerleri aynı kaldı.
+
+| Model | Kategori | Eski yol | Yeni yol | Üçgen önce | Üçgen yeni | Malzeme | Doku | Blender kaynağı | Sınama |
+|---|---|---|---|---|---|---|---|---|---|
+| City_2A | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_2A.fbx` | 1450 / 432 | 1985 / 432 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_2B | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_2B.fbx` | 1328 / 426 | 1739 / 426 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_2C | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_2C.fbx` | 1256 / 434 | 2151 / 434 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_2D | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_2D.fbx` | 1430 / 478 | 2174 / 478 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_2E | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_2E.fbx` | 1430 / 452 | 2025 / 452 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_3A | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_3A.fbx` | 2220 / 628 | 2917 / 628 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_3AS | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_3AS.fbx` | 2390 / 626 | 3593 / 626 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_3B | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_3B.fbx` | 1974 / 582 | 3132 / 582 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_3BS | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_3BS.fbx` | 2120 / 580 | 2671 / 580 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_3C | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_3C.fbx` | 1816 / 600 | 2628 / 600 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_3CS | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_3CS.fbx` | 1950 / 598 | 2944 / 598 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_3D | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_3D.fbx` | 2088 / 658 | 3206 / 658 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_3DS | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_3DS.fbx` | 2226 / 656 | 3553 / 656 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_3E | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_3E.fbx` | 2188 / 660 | 2867 / 660 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_3ES | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_3ES.fbx` | 2352 / 658 | 2803 / 658 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_4A | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_4A.fbx` | 2950 / 842 | 4162 / 842 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_4AS | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_4AS.fbx` | 3106 / 840 | 4357 / 840 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_4B | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_4B.fbx` | 2620 / 738 | 4043 / 738 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_4BS | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_4BS.fbx` | 2752 / 736 | 3724 / 736 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_4C | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_4C.fbx` | 2376 / 766 | 3610 / 766 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_4CS | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_4CS.fbx` | 2512 / 764 | 3564 / 764 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_4D | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_4D.fbx` | 2746 / 838 | 4564 / 838 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_4DS | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_4DS.fbx` | 2896 / 836 | 4415 / 836 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_4E | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_4E.fbx` | 2946 / 868 | 3921 / 868 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_4ES | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_4ES.fbx` | 3114 / 866 | 4149 / 866 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_5A | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_5A.fbx` | 3720 / 1038 | 4891 / 1038 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_5AS | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_5AS.fbx` | 3882 / 1036 | 5108 / 1036 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_5B | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_5B.fbx` | 3266 / 894 | 4649 / 894 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_5BS | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_5BS.fbx` | 3402 / 892 | 5200 / 892 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_5C | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_5C.fbx` | 2936 / 932 | 4816 / 932 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_5CS | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_5CS.fbx` | 3094 / 930 | 5520 / 930 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_5D | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_5D.fbx` | 3404 / 1018 | 5977 / 1018 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_5DS | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_5DS.fbx` | 3536 / 1016 | 6006 / 1016 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_5E | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_5E.fbx` | 3704 / 1076 | 4793 / 1076 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| City_5ES | Bina | aynı | `Assets/GRIDROAM/Resources/WorldKit/City_5ES.fbx` | 3832 / 1074 | 4981 / 1074 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/city.py` | oyunda görüldü (sokak ve kuşbakışı) |
+| Street_AvenueLamp | Altyapı | sahnedeki Lamp_* parçaları | `Assets/GRIDROAM/Resources/WorldKit/Street_AvenueLamp.fbx` | sahne parçaları (4 mesh) | 320 / 96 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/street.py` | oyunda görüldü |
+| Street_Pylon | Altyapı | Assets/GRIDROAM/Art/Models/…/Sultanbeyli_HighVoltagePylon.fbx | `Assets/GRIDROAM/Resources/WorldKit/Street_Pylon.fbx` | 1532 | 2388 / 816 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/street.py` | oyunda görüldü |
+| Car_Sedan | Araç | aynı | `Assets/GRIDROAM/Art/Models/Blender/Car_Sedan.fbx` | 4414 | 7744 | 6 (SUV 7), eski sıra korundu | yok (malzeme rengi) | `scripts/blender/generate_cars_v2.py` | oyunda: park, sürüş, boya, cam filmi, kokpit, dyno |
+| Car_Hatchback | Araç | aynı | `Assets/GRIDROAM/Art/Models/Blender/Car_Hatchback.fbx` | 4400 | 7680 | 6 (SUV 7), eski sıra korundu | yok (malzeme rengi) | `scripts/blender/generate_cars_v2.py` | Blender önizlemesi; oyun içi yakın çekim yok |
+| Car_SportsCoupe | Araç | aynı | `Assets/GRIDROAM/Art/Models/Blender/Car_SportsCoupe.fbx` | 4410 | 7546 | 6 (SUV 7), eski sıra korundu | yok (malzeme rengi) | `scripts/blender/generate_cars_v2.py` | Blender önizlemesi; oyun içi yakın çekim yok |
+| Car_SUV | Araç | aynı | `Assets/GRIDROAM/Art/Models/Blender/Car_SUV.fbx` | 4352 | 8812 | 6 (SUV 7), eski sıra korundu | yok (malzeme rengi) | `scripts/blender/generate_cars_v2.py` | Blender önizlemesi; oyun içi yakın çekim yok |
+| Car_Pickup | Araç | aynı | `Assets/GRIDROAM/Art/Models/Blender/Car_Pickup.fbx` | 4354 | 7948 | 6 (SUV 7), eski sıra korundu | yok (malzeme rengi) | `scripts/blender/generate_cars_v2.py` | oyunda görüldü |
+| Car_DeliveryVan | Araç | aynı | `Assets/GRIDROAM/Art/Models/Blender/Car_DeliveryVan.fbx` | 4002 | 7672 | 6 (SUV 7), eski sıra korundu | yok (malzeme rengi) | `scripts/blender/generate_cars_v2.py` | Blender önizlemesi; oyun içi yakın çekim yok |
+| OW_CustomerCar | Araç | aynı | `Assets/GRIDROAM/Resources/OurWorldLife/OW_CustomerCar.fbx` | 5182 + 4×596 | sedan gövdesi + 4×596 | 8, eski sıra korundu | ortak normal dokular | `scripts/blender/generate_cars_v2.py` | oyunda: galeri |
+| Dolphin | Deniz canlısı | Scripts/Diving/MarineModels.cs (kod) | `Assets/GRIDROAM/Resources/MarineLife/Dolphin.fbx` | kodla kurulan mesh | 6480 | dalış malzemesi (ortak) | yok (vertex rengi) | `scripts/blender/generate_marine_life.py` | oyunda: dalış |
+| Shark | Deniz canlısı | Scripts/Diving/MarineModels.cs (kod) | `Assets/GRIDROAM/Resources/MarineLife/Shark.fbx` | kodla kurulan mesh | 7636 | dalış malzemesi (ortak) | yok (vertex rengi) | `scripts/blender/generate_marine_life.py` | oyunda: dalış |
+| Whale | Deniz canlısı | Scripts/Diving/MarineModels.cs (kod) | `Assets/GRIDROAM/Resources/MarineLife/Whale.fbx` | kodla kurulan mesh | 7416 | dalış malzemesi (ortak) | yok (vertex rengi) | `scripts/blender/generate_marine_life.py` | oyunda: dalış |
+| Turtle | Deniz canlısı | Scripts/Diving/DiveLife.cs (kod) | `Assets/GRIDROAM/Resources/MarineLife/Turtle.fbx` | kodla kurulan mesh | 9448 (5 parça) | dalış malzemesi (ortak) | yok (vertex rengi) | `scripts/blender/generate_marine_life.py` | oyunda: dalış |
+| TR_Cinar | Ağaç ve bitki | aynı | `Assets/GRIDROAM/Resources/OurWorldTrees/TR_Cinar.fbx` | 2648 / 784 / 6 | 2648 / 784 / 6 | GRIDROAM/Foliage | TR_LeafAtlas_Albedo 1024 (ortak), billboard | `scripts/blender/generate_flora_v2.py` | oyunda görüldü |
+| TR_Selvi | Ağaç ve bitki | aynı | `Assets/GRIDROAM/Resources/OurWorldTrees/TR_Selvi.fbx` | 1336 / 480 / 6 | 1336 / 480 / 6 | GRIDROAM/Foliage | TR_LeafAtlas_Albedo 1024 (ortak), billboard | `scripts/blender/generate_flora_v2.py` | oyunda görüldü |
+| TR_FistikCami | Ağaç ve bitki | aynı | `Assets/GRIDROAM/Resources/OurWorldTrees/TR_FistikCami.fbx` | 1652 / 660 / 6 | 1652 / 660 / 6 | GRIDROAM/Foliage | TR_LeafAtlas_Albedo 1024 (ortak), billboard | `scripts/blender/generate_flora_v2.py` | oyunda görüldü |
+| TR_GrassClump | Ağaç ve bitki | aynı | `Assets/GRIDROAM/Resources/OurWorldTrees/TR_GrassClump.fbx` | aynı | aynı | GRIDROAM/Foliage | TR_LeafAtlas_Albedo 1024 (ortak), billboard | `scripts/blender/generate_flora_v2.py` | oyunda görüldü |
+| TR_Shrub | Ağaç ve bitki | Assets/GRIDROAM/Resources/…/OW_BushCluster.fbx | `Assets/GRIDROAM/Resources/OurWorldTrees/TR_Shrub.fbx` | plastik görünüşlü eski çalı | 176 / 60 | GRIDROAM/Foliage | TR_LeafAtlas_Albedo (ortak) | `scripts/blender/generate_flora_v2.py` | oyunda görüldü |
+| TR_ShrubFlower | Ağaç ve bitki | Assets/GRIDROAM/Resources/…/OW_FloweringShrub.fbx | `Assets/GRIDROAM/Resources/OurWorldTrees/TR_ShrubFlower.fbx` | plastik görünüşlü eski çalı | 176 / 60 | GRIDROAM/Foliage | TR_LeafAtlas_Albedo (ortak) | `scripts/blender/generate_flora_v2.py` | oyunda görüldü |
+| OW_PoliceCruiser | Araç | aynı | `Assets/GRIDROAM/Resources/OurWorldLife/OW_PoliceCruiser.fbx` | 16078 | 15174 | OurWorldModelLibrary araç malzemeleri | yok | `scripts/blender/generate_vehicles_v2.py` | oyunda görüldü (park hâlinde) |
+| OW_Motorcycle | Araç | aynı | `Assets/GRIDROAM/Resources/OurWorldLife/OW_Motorcycle.fbx` | 6364 | 14030 | OurWorldModelLibrary araç malzemeleri | yok | `scripts/blender/generate_vehicles_v2.py` | oyunda görüldü |
+| OW_FarmTractor | Araç | aynı | `Assets/GRIDROAM/Resources/OurWorldLife/OW_FarmTractor.fbx` | 19352 | 22522 | OurWorldModelLibrary araç malzemeleri | yok | `scripts/blender/generate_vehicles_v2.py` | yalnız Blender önizlemesinde görüldü |
+| OW_Bicycle | Araç | aynı | `Assets/GRIDROAM/Resources/OurWorldLife/OW_Bicycle.fbx` | 5404 | 8798 | OurWorldModelLibrary araç malzemeleri | yok | `scripts/blender/generate_vehicles_v2.py` | oyunda görüldü |
+| Interior_TurkishSofaL | İç mekân | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/Interior_TurkishSofaL.fbx` | 1040 | 2580 / 1234 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/home.py` | oyunda görüldü |
+| Interior_TurkishTeaTable | İç mekân | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/Interior_TurkishTeaTable.fbx` | 1120 | 2182 / 888 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/home.py` | oyunda görüldü |
+| Interior_TurkishRugKilim | İç mekân | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/Interior_TurkishRugKilim.fbx` | 360 | 1990 / 492 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/home.py` | yalnız Blender önizlemesinde görüldü |
+| Interior_DiningSet | İç mekân | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/Interior_DiningSet.fbx` | 2032 | 3176 / 1532 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/home.py` | yalnız Blender önizlemesinde görüldü |
+| Interior_StudyDesk | İç mekân | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/Interior_StudyDesk.fbx` | 756 | 2314 / 863 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/home.py` | oyunda görüldü |
+| Interior_BedroomSet | İç mekân | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/Interior_BedroomSet.fbx` | 656 | 3416 / 1534 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/home.py` | oyunda uzaktan görüldü |
+| Interior_MarketShelf | İç mekân | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/Interior_MarketShelf.fbx` | 2100 | 5074 / 2726 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/home.py` | yalnız Blender önizlemesinde görüldü |
+| Interior_PlumberBench | İç mekân | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/Interior_PlumberBench.fbx` | 780 | 1880 / 744 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/home.py` | yalnız Blender önizlemesinde görüldü |
+| OW_HomeLuxurySofaSet | İç mekân | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/OW_HomeLuxurySofaSet.fbx` | 3664 | 5300 / 2058 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/home.py` | oyunda görüldü |
+| OW_HomeMediaAndConsole | İç mekân | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/OW_HomeMediaAndConsole.fbx` | 1592 | 1918 / 530 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/home.py` | oyunda görüldü |
+| OW_HomeAquariumAndPlant | İç mekân | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/OW_HomeAquariumAndPlant.fbx` | 2184 | 1904 / 384 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/home.py` | oyunda görüldü |
+| OW_HomeBackyardMangal | İç mekân | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/OW_HomeBackyardMangal.fbx` | 3196 | 8034 / 2145 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/home.py` | oyunda görüldü |
+| Sultanbeyli_HzOsmanCamii | Anıt | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/Sultanbeyli_HzOsmanCamii.fbx` | 18702 | 29459 / 7183 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/faith.py` | oyunda görüldü |
+| Mosque_InteriorProps | Anıt | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/Mosque_InteriorProps.fbx` | 2860 | 7500 / 2014 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/faith.py` | oyunda görüldü |
+| Mosque_Sadirvan | Anıt | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/Mosque_Sadirvan.fbx` | 3140 | 6672 / 1968 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/faith.py` | oyunda görüldü |
+| Land_AydosCastle | Anıt | eski FBX yerinde | `Assets/GRIDROAM/Resources/WorldKit/Land_AydosCastle.fbx` | 13340 | 13380 / 3358 | WK_Shared | WK_Detail (ortak) | `scripts/blender/worldkit/faith.py` | oyunda görüldü |
+| Octopus | Deniz canlısı | kod | `Assets/GRIDROAM/Resources/MarineLife/Octopus.fbx` | kodda kuruluyordu | 9236 | GRIDROAM/DiveCreature | yok (köşe rengi) | `scripts/blender/generate_marine_life.py` | dalış botunda görüldü |
+| Lobster | Deniz canlısı | kod | `Assets/GRIDROAM/Resources/MarineLife/Lobster.fbx` | kodda kuruluyordu | 7856 | GRIDROAM/DiveCreature | yok (köşe rengi) | `scripts/blender/generate_marine_life.py` | dalış botunda görüldü |
+| Swordfish | Deniz canlısı | kod | `Assets/GRIDROAM/Resources/MarineLife/Swordfish.fbx` | kodda kuruluyordu | 5724 | GRIDROAM/DiveCreature | yok (köşe rengi) | `scripts/blender/generate_marine_life.py` | dalış botunda görüldü |
+| Jellyfish | Deniz canlısı | kod | `Assets/GRIDROAM/Resources/MarineLife/Jellyfish.fbx` | kodda kuruluyordu | 4732 | GRIDROAM/DiveCreature | yok (köşe rengi) | `scripts/blender/generate_marine_life.py` | dalış botunda görüldü |

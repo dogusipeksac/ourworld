@@ -42,7 +42,8 @@ Shader "GRIDROAM/WorldKit"
 
             TEXTURE2D(_DetailTex); SAMPLER(sampler_DetailTex);
             half _WorldKitNight;
-            half _WorldKitWet;
+            half _WorldRich;   // 0 on the Low tier
+            half _WorldIndoor; // 1 while the player is in a room
 
             // x smoothness, y metallic, z detail strength, w detail repeats per metre
             static const half4 kSurface[16] =
@@ -182,6 +183,30 @@ Shader "GRIDROAM/WorldKit"
                 {
                     half d = dot(SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, i.uv * i.surface.w), i.channel);
                     albedo *= 1.0h + (d - .5h) * 2.0h * i.surface.z;
+                    if (_WorldRich > .5h && i.mode.x < 8.5h)
+                    {
+                        // The detail texture doubles as a height map: its screen slope tilts the normal, no normal map or tangents needed.
+                        float dist = distance(GetCameraPositionWS(), i.positionWS);
+                        float3 px = ddx(i.positionWS), py = ddy(i.positionWS);
+                        float hx = ddx((float)d), hy = ddy((float)d);
+                        float3 r1 = cross(py, n), r2 = cross(n, px);
+                        float det = dot(px, r1);
+                        bool sheet = i.mode.x < .5h || i.mode.x > 6.5h; // paint and metal are smooth sheet, no plaster grain
+                        float depth = sheet ? .0008 : .006 + .03 * i.surface.z; // metres
+                        n = normalize(abs(det) * (float3)n - sign(det) * (hx * r1 + hy * r2) * depth * saturate(1.4 - dist * .035));
+
+                        // Weather on walls: rain streaks below ledges, splashed dirt at the foot, faded patches.
+                        if (i.mode.x < 4.5h && abs(n.y) < .5h)
+                        {
+                            half streak = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, float2(i.uv.x * .61, i.uv.y * .045)).r;
+                            half patch = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, i.uv * .071 + .31).r;
+                            half rise = i.positionWS.y - GetObjectToWorldMatrix()._m13;
+                            half foot = saturate(1.0h - rise * .75h) * (.35h + patch);
+                            half wall = (i.mode.x < .5h ? .35h : 1.0h) * (1.0h - _WorldIndoor);
+                            albedo *= 1.0h - wall * (.15h * smoothstep(.55h, .85h, streak) + .12h * smoothstep(.45h, .85h, patch));
+                            albedo = lerp(albedo, albedo * half3(.62h, .55h, .46h), saturate(foot) * .55h * wall);
+                        }
+                    }
                     if (i.mode.x > 9.5h && i.mode.x < 10.5h)
                         emission = i.color.rgb * (.10h + 1.7h * _WorldKitNight);
                 }

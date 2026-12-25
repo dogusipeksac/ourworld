@@ -144,7 +144,7 @@ namespace OurWorld.Editor
             Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null)
             {
-                Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+                Shader lit = Shader.Find("GRIDROAM/Character") ?? Shader.Find("Universal Render Pipeline/Lit");
                 m = new Material(lit);
                 AssetDatabase.CreateAsset(m, path);
             }

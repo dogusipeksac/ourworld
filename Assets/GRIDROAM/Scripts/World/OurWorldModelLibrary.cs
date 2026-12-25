@@ -49,7 +49,9 @@ namespace OurWorld.World
         /// Multi-part vehicle FBX files exported from Blender with axis_forward='Z' declare FrontAxisSign=-1, so
         /// Unity's importer spins every top-level part 180° around Y (front ends up at -Z). The gameplay code
         /// (rider seat/grips/pegs, steering fork, wheel spin, police livery) assumes the authored +Z front, so the
-        /// conversion is baked back out of the direct children here. Single-mesh FBX roots are unaffected because
+        /// conversion is baked back out of the direct children here. Whether a file really is turned depends on how it was
+        /// exported last, so the front wheel or fork decides: a car exported the right way round must not be turned to
+        /// drive backwards (the race rivals did). Single-mesh FBX roots are unaffected because
         /// InstantiateModel already overwrites the root rotation.
         /// </summary>
         private static readonly HashSet<string> FrontAxisFlippedModels = new HashSet<string>(StringComparer.Ordinal)
@@ -91,6 +93,7 @@ namespace OurWorld.World
         private static void UndoFbxFrontAxisFlip(string modelName, Transform root)
         {
             if (root == null || !FrontAxisFlippedModels.Contains(modelName)) return;
+            if (FrontOf(root) > 0f) return;
             Quaternion undo = Quaternion.Euler(0f, 180f, 0f);
             for (int i = 0; i < root.childCount; i++)
             {
@@ -98,6 +101,23 @@ namespace OurWorld.World
                 c.localPosition = undo * c.localPosition;
                 c.localRotation = undo * c.localRotation;
             }
+        }
+
+        private static readonly string[] FrontParts = { "Wheel_FL", "Wheel_Front", "WheelFront", "Fork" };
+
+        /// <summary>Where the front axle sits along the model's own Z: below zero means the model faces backwards (0 = no such part).</summary>
+        public static float FrontOf(Transform root)
+        {
+            for (int i = 0; i < FrontParts.Length; i++)
+            {
+                Transform part = FindPart(root, FrontParts[i]);
+                if (part == null) continue;
+                Renderer r = part.GetComponentInChildren<Renderer>(true);
+                Vector3 at = r != null ? r.bounds.center : part.position;
+                float z = root.InverseTransformPoint(at).z;
+                if (Mathf.Abs(z) > .2f) return z;
+            }
+            return 0f;
         }
 
         public static GameObject InstantiateModel(
@@ -115,6 +135,25 @@ namespace OurWorld.World
             if (string.Equals(modelName, "OW_ParkBench", StringComparison.Ordinal))
             {
                 return BuildCleanParkBench(parent, localPos, localRot, localScale ?? Vector3.one);
+            }
+
+            if (modelName == "OW_BushCluster" || modelName == "OW_FloweringShrub")
+            {
+                GameObject shrub = RealisticTreeUpgrader.MakeShrub(modelName, modelName == "OW_FloweringShrub", parent, localPos, localRot, localScale ?? Vector3.one);
+                if (shrub != null) return shrub;
+            }
+
+            // Furniture the player buys and the castle have a WorldKit version; the holder keeps the old name and +Z as its front.
+            string kit = modelName == "OW_AydosCastle" ? "Land_AydosCastle" : modelName.StartsWith("OW_Home", StringComparison.Ordinal) ? modelName : null;
+            if (kit != null && WorldKit.Has(kit))
+            {
+                var holder = new GameObject(modelName);
+                holder.transform.SetParent(parent, false);
+                holder.transform.localPosition = localPos;
+                holder.transform.localRotation = localRot;
+                holder.transform.localScale = localScale ?? Vector3.one;
+                WorldKit.Place(kit, holder.transform, Vector3.zero);
+                return holder;
             }
 
             if (!PrefabCache.TryGetValue(modelName, out GameObject prefab) || prefab == null)
@@ -158,6 +197,27 @@ namespace OurWorld.World
                 return wrapper;
             }
 
+            // Some files keep their size on the root node (100 for a metre). Setting the root to the asked scale made
+            // them a hundred times too small to see, while their collision stayed full size: an invisible obstacle.
+            Vector3 own = prefab.transform.localScale;
+            if ((own - Vector3.one).sqrMagnitude > .01f)
+            {
+                GameObject sized = new GameObject(modelName);
+                if (parent != null) sized.transform.SetParent(parent, false);
+                sized.transform.localPosition = localPos;
+                sized.transform.localRotation = localRot;
+                sized.transform.localScale = localScale ?? Vector3.one;
+                GameObject body = UnityEngine.Object.Instantiate(prefab, sized.transform, false);
+                body.name = modelName + "_Mesh";
+                body.transform.localPosition = Vector3.zero;
+                body.transform.localRotation = Quaternion.identity;
+                body.transform.localScale = own;
+                if (removeColliders)
+                    foreach (Collider c in body.GetComponentsInChildren<Collider>(true)) UnityEngine.Object.Destroy(c);
+                EnsureUrpMaterials(sized);
+                return sized;
+            }
+
             GameObject inst = UnityEngine.Object.Instantiate(prefab, parent, false);
             inst.name = modelName;
             inst.transform.localPosition = localPos;
@@ -175,10 +235,8 @@ namespace OurWorld.World
             }
 
             EnsureUrpMaterials(inst);
-            if (string.Equals(modelName, "OW_FlowerPlanter", StringComparison.Ordinal))
-            {
-                WorldPhysicsSolidifier.EnsureBoxCollider(inst, new Vector3(0f, 0.38f, 0f), new Vector3(1.56f, 0.76f, 0.84f));
-            }
+            if (modelName == "OW_PlaneTree" || modelName == "OW_CypressTree" || modelName == "OW_AydosPineTree")
+                RealisticTreeUpgrader.UpgradeLate(inst.transform);
 
             if (RiggedReverseFrontModels.Contains(modelName))
             {
@@ -532,7 +590,7 @@ namespace OurWorld.World
             if (rawMatName.StartsWith("PoliceYellow", StringComparison.OrdinalIgnoreCase))
                 return GetOrCreatePbrSurfaceMaterial("PoliceYellowReflect", null, null, new Color(0.95f, 0.82f, 0.14f), 0.72f, 0.0f, Vector2.one, metallic: 0.10f);
             if (string.Equals(rawMatName, "TrimDark", StringComparison.OrdinalIgnoreCase))
-                return GetOrCreatePbrSurfaceMaterial("CarTrimCharcoal", null, null, new Color(0.11f, 0.12f, 0.14f), 0.36f, 0.0f, Vector2.one, metallic: 0.18f);
+                return GetOrCreatePbrSurfaceMaterial("TrimCharcoal", null, null, new Color(0.11f, 0.12f, 0.14f), 0.36f, 0.0f, Vector2.one, metallic: 0.18f);
             if (string.Equals(rawMatName, "StrobeRed", StringComparison.OrdinalIgnoreCase))
                 return GetOrCreateEmissiveMaterial("PoliceStrobeRed", new Color(1.0f, 0.10f, 0.10f), new Color(1.0f, 0.12f, 0.12f) * 3.0f, smoothness: 0.90f);
             if (string.Equals(rawMatName, "StrobeBlue", StringComparison.OrdinalIgnoreCase))
@@ -544,9 +602,9 @@ namespace OurWorld.World
             if (rawMatName.StartsWith("GearLeather", StringComparison.OrdinalIgnoreCase))
                 return GetOrCreatePbrSurfaceMaterial("GearLeather", null, "fabric_linen_normal", new Color(0.08f, 0.09f, 0.11f), 0.44f, 0.25f, new Vector2(2.5f, 2.5f), metallic: 0.10f);
             if (rawMatName.StartsWith("WheelRubber", StringComparison.OrdinalIgnoreCase))
-                return GetOrCreatePbrSurfaceMaterial("CarWheelRubber", null, "tractor_tire_normal", new Color(0.10f, 0.10f, 0.11f), 0.16f, 0.42f, new Vector2(2.0f, 2.0f), metallic: 0.0f);
+                return GetOrCreatePbrSurfaceMaterial("WheelRubber", null, "tractor_tire_normal", new Color(0.10f, 0.10f, 0.11f), 0.16f, 0.42f, new Vector2(2.0f, 2.0f), metallic: 0.0f);
             if (string.Equals(rawMatName, "Chrome", StringComparison.OrdinalIgnoreCase))
-                return GetOrCreatePbrSurfaceMaterial("CarAlloyChrome", null, "metal_brushed_normal", new Color(0.84f, 0.87f, 0.91f), 0.86f, 0.14f, new Vector2(2.0f, 2.0f), metallic: 0.88f);
+                return GetOrCreatePbrSurfaceMaterial("AlloyChrome", null, "metal_brushed_normal", new Color(0.84f, 0.87f, 0.91f), 0.86f, 0.14f, new Vector2(2.0f, 2.0f), metallic: 0.88f);
 
             // Phase 4 Emissive Lights, Screens & Glowing Fixtures
             if (rawMatName.StartsWith("OW_HeadlightGlow", StringComparison.OrdinalIgnoreCase) ||

@@ -4,14 +4,13 @@ using UnityEngine;
 namespace OurWorld.World
 {
     /// <summary>
-    /// Distance culling without popping. Scenery that used to be switched on in one frame dissolves in over the last
-    /// quarter of its view distance: every part gets a cross-fading LODGroup, and the root is only switched while all parts are faded out.
+    /// Distance culling without popping. Scenery that used to be switched on in one frame dissolves in within
+    /// a moment when it comes into range: every part gets a cross-fading LODGroup, and the root is only switched while all parts are faded out.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class SoftCull : MonoBehaviour
     {
         private const float CellSize = 30f;
-        private const float Band = 0.32f;          // fade from D / 1.32 to D
         private const float SwitchMargin = 25f;    // the owners check every 0.25-0.75 s and the player may be driving
         private const float ViewSlope = 1.1547f;   // 2 * tan(60 deg / 2)
 
@@ -25,7 +24,7 @@ namespace OurWorld.World
         private float _nextCollect;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { Claimed.Clear(); ClaimedGroups.Clear(); }
+        private static void ResetStatics() { Claimed.Clear(); ClaimedGroups.Clear(); LODGroup.crossFadeAnimationDuration = .7f; }
 
         /// <summary>True while the root has to be active for a viewer at this squared distance from its centre.</summary>
         public static bool Show(GameObject root, Vector3 center, float distanceSq, float viewDistance)
@@ -42,7 +41,7 @@ namespace OurWorld.World
             if (levels.Length == 0) return;
             SetFade(levels);
             group.fadeMode = LODFadeMode.CrossFade;
-            group.animateCrossFading = false;
+            group.animateCrossFading = true;
             float size = group.size; Vector3 at = group.localReferencePoint;
             group.SetLODs(levels);
             group.size = size; group.localReferencePoint = at;
@@ -56,7 +55,7 @@ namespace OurWorld.World
                 float top = i == 0 ? 1f : levels[i - 1].screenRelativeTransitionHeight, end = levels[i].screenRelativeTransitionHeight;
                 bool last = i == levels.Length - 1;
                 bool shared = !last && levels[i].renderers.Length > 0 && levels[i + 1].renderers.Length > 0 && levels[i].renderers[0] == levels[i + 1].renderers[0];
-                levels[i].fadeTransitionWidth = shared ? 0f : Mathf.Clamp01(end * (last ? Band : 0.15f) / Mathf.Max(0.0001f, top - end));
+                levels[i].fadeTransitionWidth = shared ? 0f : Mathf.Clamp01(end * 0.15f / Mathf.Max(0.0001f, top - end));
             }
         }
 
@@ -132,7 +131,7 @@ namespace OurWorld.World
                 if (p.Group == null) continue;
                 Vector3 s = p.Group.transform.lossyScale;
                 float scale = Mathf.Max(0.0001f, Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z))), d = _distance + p.Extent;
-                float size = p.Own ? d * .5f / scale : p.Group.size; // for own groups any size works, this keeps the threshold well inside 0-1
+                float size = p.Own ? d * .02f / scale : p.Group.size; // small, so the doubled first level only starts a step away from the centre
                 float height = size * scale * _bias / (ViewSlope * d);
                 LOD[] levels = (LOD[])p.Levels.Clone();
                 int last = levels.Length - 1;
@@ -141,7 +140,7 @@ namespace OurWorld.World
                     levels[i].screenRelativeTransitionHeight = Mathf.Max(levels[i].screenRelativeTransitionHeight, levels[i + 1].screenRelativeTransitionHeight * 1.01f);
                 SetFade(levels);
                 p.Group.fadeMode = LODFadeMode.CrossFade;
-                p.Group.animateCrossFading = false;
+                p.Group.animateCrossFading = true;
                 Vector3 at = p.Group.localReferencePoint;
                 p.Group.SetLODs(levels); // measures the renderers again, so the size goes in afterwards
                 p.Group.localReferencePoint = p.Own ? Vector3.zero : at;

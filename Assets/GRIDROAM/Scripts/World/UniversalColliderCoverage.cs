@@ -240,11 +240,20 @@ namespace OurWorld.World
             _processed.Add(id);
 
             if (go.layer == 5) return; // UI
-            if (go.TryGetComponent(out Collider own) && !own.isTrigger) return;
+            if (go.TryGetComponent(out Collider own) && !own.isTrigger)
+            {
+                // A round slab made from the built-in cylinder comes with a capsule that swells into an invisible dome as wide as the slab.
+                if (!(own is CapsuleCollider dome) || mesh.name != "Cylinder" || IsMoving(go)) return;
+                Vector3 wide = r.bounds.size;
+                if (dome.bounds.size.y < wide.y * 1.2f + .15f) return;
+                dome.enabled = false;
+                Destroy(dome);
+            }
             // Static-batched combined meshes span huge areas of empty air; their original parts already have exact colliders.
             if (r.isPartOfStaticBatch || mesh.name.StartsWith("Combined Mesh", StringComparison.OrdinalIgnoreCase)) return;
 
             if (IsMoving(go)) return;
+            if (n == "Details" && go.transform.parent != null && go.transform.parent.name.StartsWith("CityScenery_", StringComparison.Ordinal)) return; // loose flowers of a whole square in one mesh
             if (WorldKit.IsKit(r)) { CoverKit(r, mesh); return; }
             if (IsSoft(r, n)) return;
             if (IsTree(r)) { CoverTrunk(r); return; }
@@ -376,6 +385,10 @@ namespace OurWorld.World
                 go.GetComponentInParent<ProceduralHumanoid>() != null ||
                 go.GetComponentInParent<DynamicWorldProp>() != null ||
                 go.GetComponentInParent<CarryableProp>() != null ||
+                // Held in the hand, but not hung on the player: a solid rod pushed the angler off the pier.
+                go.GetComponentInParent<OurWorld.Fishing.FishingSession>() != null ||
+                go.GetComponentInParent<ServiceTools>() != null ||
+                go.GetComponentInParent<Camera>() != null ||
                 go.GetComponentInParent<OurWorld.Agro.AgroMachineView>() != null ||
                 go.TryGetComponent(out LakeFishSchool _);
 

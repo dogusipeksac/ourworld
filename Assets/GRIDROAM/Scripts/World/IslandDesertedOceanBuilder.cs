@@ -603,7 +603,7 @@ namespace OurWorld.World
                 }
             }
             _owned.Add(m);
-            return m;
+            return WorldSurface.Adapt(m);
         }
 
         private Material MakeDetailMat(string name, string texName)

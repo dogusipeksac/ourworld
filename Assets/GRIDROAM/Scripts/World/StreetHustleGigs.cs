@@ -35,7 +35,7 @@ namespace OurWorld.World
 
         public static readonly List<StreetGigStation> Stations = new List<StreetGigStation>();
 
-        private static Material _red, _cream, _metal, _glass;
+        private static Material _red, _cream, _metal, _glass, _board;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -109,10 +109,10 @@ namespace OurWorld.World
             List<Vector3> used = new List<Vector3>();
 
             // Prefer curated sidewalk / plaza spots clearly OFF the asphalt road (|z| >= 5.3m on Selman St.)
-            Vector3 preferredSimit = new Vector3(-47.5f, 0.05f, 5.5f);
+            Vector3 preferredSimit = new Vector3(-38.5f, 0.05f, 5.5f); // the gap between No. 52 and 54: room to stand behind the cart
             Vector3 preferredBusk  = new Vector3(-40.5f, 0.05f, -5.8f);
 
-            if (TryValidateSidewalkSpot(preferredSimit, out Vector3 simitPos) || FindSite(origin, used, out simitPos))
+            if (FindRoomySidewalk(preferredSimit, out Vector3 simitPos) || FindSite(origin, used, out simitPos) || TryValidateSidewalkSpot(preferredSimit, out simitPos))
             {
                 used.Add(simitPos);
                 BuildSimitStand(simitPos, origin);
@@ -122,7 +122,7 @@ namespace OurWorld.World
                 used.Add(buskPos);
                 BuildBuskingSpot(buskPos, origin);
             }
-            Debug.Log($"[StreetHustle] Installed {Stations.Count} street gig stations on sidewalks (clear of asphalt roads).");
+            Debug.Log($"[StreetHustle] Installed {Stations.Count} street gig stations ({string.Join(", ", used)}) on sidewalks (clear of asphalt roads).");
         }
 
         private static bool IsOnAsphaltRoad(Vector3 p, Collider hitCol)
@@ -147,10 +147,30 @@ namespace OurWorld.World
         private static bool TryValidateSidewalkSpot(Vector3 candidate, out Vector3 site)
         {
             if (Physics.Raycast(candidate + Vector3.up * 15f, Vector3.down, out RaycastHit hit, 30f, ~0, QueryTriggerInteraction.Ignore)
-                && hit.normal.y >= 0.94f && !IsOnAsphaltRoad(hit.point, hit.collider))
+                && hit.normal.y >= 0.94f && Mathf.Abs(hit.point.y - candidate.y) < 0.5f // a roof or awning is no sidewalk
+                && !IsOnAsphaltRoad(hit.point, hit.collider))
             {
                 site = hit.point;
                 return true;
+            }
+            site = default;
+            return false;
+        }
+
+        /// <summary>The seller works behind the cart: slide along the sidewalk until there is room for that, away from walls and lamp posts.</summary>
+        private static bool FindRoomySidewalk(Vector3 preferred, out Vector3 site)
+        {
+            for (int i = 0; i <= 60; i++)
+            {
+                float dx = (i + 1) / 2 * (i % 2 == 0 ? 1f : -1f);
+                if (!TryValidateSidewalkSpot(preferred + Vector3.right * dx, out site)) continue;
+                if (Physics.CheckBox(site + Vector3.up * 1.25f, new Vector3(1.7f, 1f, 1.7f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore)) continue;
+                bool nearOther = false;
+                foreach (Collider tc in Physics.OverlapSphere(site, 2.4f, ~0, QueryTriggerInteraction.Collide))
+                {
+                    if (tc.GetComponentInParent<InteractableTrigger>() != null) { nearOther = true; break; }
+                }
+                if (!nearOther) return true;
             }
             site = default;
             return false;
@@ -209,6 +229,7 @@ namespace OurWorld.World
                 if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
                 return m;
             }
+            _board = M(new Color(0.10f, 0.13f, 0.18f), 0.2f);
             _red = M(new Color(0.78f, 0.12f, 0.10f), 0.55f);
             _cream = M(new Color(0.97f, 0.93f, 0.82f));
             _metal = M(new Color(0.72f, 0.74f, 0.78f), 0.75f);
@@ -237,7 +258,7 @@ namespace OurWorld.World
             return root;
         }
 
-        private static void Sign(Transform parent, Vector3 localPos, string text, Color color, float size)
+        private static void Sign(Transform parent, Vector3 localPos, string textTr, string textEn, Color color, float size)
         {
             GameObject g = new GameObject("Sign");
             g.transform.SetParent(parent, false);
@@ -247,15 +268,22 @@ namespace OurWorld.World
             if (f != null)
             {
                 tm.font = f;
-                g.GetComponent<MeshRenderer>().sharedMaterial = f.material;
+                // The built-in font material ignores depth, so the letters shone through walls.
+                Shader depth = Resources.Load<Shader>("StreetSignText");
+                g.GetComponent<MeshRenderer>().sharedMaterial = depth != null ? new Material(depth) { mainTexture = f.material.mainTexture } : f.material;
             }
-            tm.text = text;
             tm.anchor = TextAnchor.MiddleCenter;
             tm.alignment = TextAlignment.Center;
             tm.fontSize = 64;
             tm.characterSize = size;
             tm.color = color;
-            g.AddComponent<StreetGigBillboard>();
+            g.AddComponent<StreetGigBillboard>().Configure(tm, textTr, textEn);
+            // Bare letters vanished against bright facades: a dark board behind them. The text faces away from +Z.
+            Quaternion turned = g.transform.rotation;
+            g.transform.rotation = Quaternion.identity;
+            Vector3 s = g.GetComponent<MeshRenderer>().bounds.size;
+            g.transform.rotation = turned;
+            if (s.x > 0.1f) Part(g.transform, PrimitiveType.Cube, new Vector3(0f, 0f, 0.04f), new Vector3(s.x + 0.3f, s.y + 0.2f, 0.04f), _board).name = "Sign_Billboard_LOD"; // turns to the camera: the collider pass must leave it alone
         }
 
         private static void AddTrigger(GameObject root, StreetGigKind kind, string tr, string en)
@@ -293,7 +321,7 @@ namespace OurWorld.World
             }
             // Cool Ayran & Çay side table beside the simit cart
             WorldKit.Place("Street_SimitTable", t, new Vector3(1.05f, 0f, 0.1f));
-            Sign(t, new Vector3(0f, 2.25f, 0f), "SİMİT • AYRAN • ÇAY\n<size=40>Tezgaha geç, müşterilere sat!</size>", new Color(1f, 0.86f, 0.3f), 0.05f);
+            Sign(t, new Vector3(0f, 2.25f, 0f), "SİMİT • AYRAN • ÇAY\n<size=40>Tezgaha geç, müşterilere sat!</size>", "SIMIT • AYRAN • TEA\n<size=40>Run the stand, serve customers!</size>", new Color(1f, 0.86f, 0.3f), 0.05f);
             AddTrigger(root, StreetGigKind.SimitStand, "Simit & Ayran tezgahında çalış (₺)", "Work the Simit & Ayran stand (₺)");
 
             // Spawn 3 living customer NPCs browsing & queuing at the Simit & Ayran stand!
@@ -347,7 +375,7 @@ namespace OurWorld.World
             GameObject root = Root("StreetGig_Busking", pos, face);
             Transform t = root.transform;
             WorldKit.Place("Street_BuskSet", t, new Vector3(0f, 0.13f, 0f));
-            Sign(t, new Vector3(0f, 1.9f, 0f), "SOKAK MÜZİSYENİ\n<size=40>Bağlama çal, şapka dolsun!</size>", new Color(0.55f, 0.95f, 1f), 0.05f);
+            Sign(t, new Vector3(0f, 1.9f, 0f), "SOKAK MÜZİSYENİ\n<size=40>Bağlama çal, şapka dolsun!</size>", "STREET MUSICIAN\n<size=40>Play the bağlama, fill the hat!</size>", new Color(0.55f, 0.95f, 1f), 0.05f);
             AddTrigger(root, StreetGigKind.Busking, "Bağlama çal (bahşiş topla)", "Busk with the bağlama (tips)");
             SpawnCrowdNpcs(t, isSimit: false);
         }
@@ -371,6 +399,7 @@ namespace OurWorld.World
         // Live 3D Simit Stand interactive counter state
         private StreetGigCrowdNpc[] _crowd;
         private int _activeCustomerIdx = -1;
+        private Vector3? _cameFrom;
         private Transform _trayRoot;
         private readonly List<GameObject> _trayProps = new List<GameObject>(16);
         private static Material _matSimit;
@@ -418,6 +447,7 @@ namespace OurWorld.World
             {
                 Vector3 behindPos = transform.TransformPoint(new Vector3(0f, 0f, -1.02f));
                 behindPos.y = transform.position.y;
+                _cameFrom = _player.FootController.transform.position;
                 CharacterController cc = _player.FootController.GetComponent<CharacterController>();
                 if (cc != null) cc.enabled = false;
                 _player.FootController.transform.position = behindPos;
@@ -517,6 +547,14 @@ namespace OurWorld.World
                 }
             }
             _activeCustomerIdx = -1;
+
+            // Step out from behind the cart again, but only if still there (a menu teleport may have ended the shift)
+            PlayerFootController foot = _player != null ? _player.FootController : null;
+            if (_cameFrom.HasValue && foot != null && (foot.transform.position - transform.position).sqrMagnitude < 9f)
+            {
+                foot.TeleportTo(_cameFrom.Value, foot.transform.rotation);
+            }
+            _cameFrom = null;
         }
 
         private void EnsureTrayRoot()
@@ -561,11 +599,11 @@ namespace OurWorld.World
             StreetHustleSystem.RegisterGigFinished(Kind, good);
 
             string careerId = Kind == StreetGigKind.SimitStand ? CareerSystem.Simit : CareerSystem.Busking;
-            int streakDays = GigsProgression.RegisterDailyActivity();
+            int streakDays = earned > 0 ? GigsProgression.RegisterDailyActivity() : 0; // opening and closing the stand is not a day's work
             float newRating = GigsProgression.UpdateRating(careerId, quality);
 
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
-            if (d != null)
+            if (d != null && earned > 0)
             {
                 if (Kind == StreetGigKind.SimitStand) d.simitShiftsDone++;
                 else d.buskingShiftsDone++;
@@ -611,9 +649,21 @@ namespace OurWorld.World
     {
         private Camera _cam;
         private float _nextCamLookup;
+        private TextMesh _text;
+        private string _tr, _en;
+        private bool _shownEn;
+
+        public void Configure(TextMesh text, string tr, string en)
+        {
+            _text = text; _tr = tr; _en = en;
+            Show(LocalizationService.IsEnglish);
+        }
+
+        private void Show(bool en) { _shownEn = en; _text.text = en ? _en : _tr; }
 
         private void LateUpdate()
         {
+            if (_text != null && _shownEn != LocalizationService.IsEnglish) Show(!_shownEn);
             if (_cam == null && Time.unscaledTime >= _nextCamLookup)
             {
                 _cam = Camera.main;

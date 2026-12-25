@@ -87,7 +87,7 @@ namespace OurWorld.World
             Vector3[] fbMasts =
             {
                 new(-26.5f, 0f, -43.5f), new(-1.5f, 0f, -43.5f),
-                new(-26.5f, 0f, -15.0f), new(-1.5f, 0f, -15.0f)
+                new(-26.5f, 0f, -17.05f), new(-1.5f, 0f, -17.3f) // south of the houses, which reach to z = -16.7
             };
             for (int i = 0; i < fbMasts.Length; i++) AddFloodlightTower(iron, stone, fbMasts[i], 7.4f);
 
@@ -98,8 +98,7 @@ namespace OurWorld.World
             AddTeamDugout(timber, iron, fabric, new Vector3(-27.2f, 0.04f, -19.5f), new Color(0.14f, 0.44f, 0.84f));
 
             // 2. STREETBALL BASKETBALL COURT (41, 0, -33.2)
-            AddFloodlightTower(iron, stone, new Vector3(31.5f, 0f, -43.5f), 6.6f);
-            AddFloodlightTower(iron, stone, new Vector3(50.5f, 0f, -43.5f), 6.6f);
+            AddFloodlightTower(iron, stone, new Vector3(31.0f, 0f, -42.2f), 6.6f); // the scene's own mast lights the south-east corner
             AddFloodlightTower(iron, stone, new Vector3(50.5f, 0f, -23.0f), 6.6f);
             // Courtside timber spectator bleachers on East edge of Streetball Court
             AddBleacher(timber, iron, new Vector3(51.4f, 0.04f, -33.2f), 8.2f, facingEast: false);
@@ -108,7 +107,7 @@ namespace OurWorld.World
 
             // 3. HAMİDİYE AÇIK YÜZME HAVUZU (16, 0, -40)
             // Elevated white timber Lifeguard Chair + lifebuoy ring on the South-East pool deck
-            AddLifeguardChair(timber, iron, fabric, new Vector3(26.8f, 0.06f, -45.5f));
+            AddLifeguardChair(timber, iron, fabric, new Vector3(25.3f, 0.06f, -48.6f));
             // 6 handcrafted poolside timber loungers + 3 striped turquoise/white parasols along the deck
             for (int i = 0; i < 6; i++)
             {

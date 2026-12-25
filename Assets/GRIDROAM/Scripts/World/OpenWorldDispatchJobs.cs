@@ -433,8 +433,7 @@ namespace OurWorld.World
             {
                 if (d.Trigger == null) continue;
                 string careerId = CareerFor(d.Kind);
-                string lv = CareerSystem.Badge(careerId);
-                string ratingTag = GigsProgression.FormatRatingBadge(careerId);
+                float rating = GigsProgression.GetRating(careerId); // level and contract are in the phone; the pill has two rows
                 if (Active == d.Kind)
                 {
                     d.Trigger.SetCustomPrompt("Vardiyayı bitir", "End shift");
@@ -443,13 +442,13 @@ namespace OurWorld.World
                 switch (d.Kind)
                 {
                     case Kind.Courier:
-                        d.Trigger.SetCustomPrompt($"📦 Moto Kurye: 80–450 ₺ ({lv} · {ratingTag})", $"📦 Moto Courier: 80–450 ₺ ({lv} · {ratingTag})");
+                        d.Trigger.SetCustomPrompt($"📦 Moto Kurye · 80–450 ₺ · ★{rating:0.0}", $"📦 Moto Courier · 80–450 ₺ · ★{rating:0.0}");
                         break;
                     case Kind.Roadside:
-                        d.Trigger.SetCustomPrompt($"🔧 Yol Yardım: 100–450 ₺ ({lv} · {ratingTag})", $"🔧 Roadside Assist: 100–450 ₺ ({lv} · {ratingTag})");
+                        d.Trigger.SetCustomPrompt($"🔧 Yol Yardım · 100–450 ₺ · ★{rating:0.0}", $"🔧 Roadside Assist · 100–450 ₺ · ★{rating:0.0}");
                         break;
                     case Kind.Moving:
-                        d.Trigger.SetCustomPrompt($"🚚 Nakliyat: 120–450 ₺ ({lv} · {ratingTag})", $"🚚 Moving Job: 120–450 ₺ ({lv} · {ratingTag})");
+                        d.Trigger.SetCustomPrompt($"🚚 Nakliyat · 120–450 ₺ · ★{rating:0.0}", $"🚚 Moving Job · 120–450 ₺ · ★{rating:0.0}");
                         break;
                 }
             }
@@ -476,16 +475,7 @@ namespace OurWorld.World
         {
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null || Active != Kind.None) return false;
-            if (JobManager.Instance != null && JobManager.Instance.HasActiveJob)
-            {
-                Toast(En ? "Finish your current job first." : "Önce elindeki işi bitir.");
-                return false;
-            }
-            if (ValetParkingJob.Instance != null && ValetParkingJob.Instance.IsShiftActive)
-            {
-                Toast(En ? "End your valet shift first." : "Önce vale vardiyanı bitir.");
-                return false;
-            }
+            if (OpenWorldMissionGate.OtherShiftActive(OpenWorldMissionGate.Shift.Dispatch)) return false;
             if (!OpenWorldMissionGate.AllowJobStart("dispatch_" + kind)) return false;
 
             _runEarned = 0;
@@ -1031,7 +1021,8 @@ namespace OurWorld.World
             if (near && _diagnosisWrongCount == 0)
             {
                 _diagnoseIdleTimer += Time.deltaTime;
-                if (_diagnoseIdleTimer >= 1.6f)
+                // Long enough to read the symptom and choose a tool; the help is only for a player who is stuck.
+                if (_diagnoseIdleTimer >= 15f)
                 {
                     _diagnosedAccurately = false;
                     StartRoadsideRepair(4.2f);

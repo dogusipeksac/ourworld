@@ -161,6 +161,24 @@ namespace OurWorld.World
         public static int FirstTread(Bounds[] boxes) => boxes.Length - (Treads.TryGetValue(boxes, out int n) ? n : 0);
         public static string MeshKey(Mesh mesh) => mesh.name + "#" + mesh.vertexCount;
 
+        /// <summary>Gives a placed kit model the boxes made from its real shape, so people can walk between its parts. False when it has none.</summary>
+        public static bool AddShapeColliders(GameObject go, string model)
+        {
+            Bounds[] boxes = go != null ? CollisionBoxes(model) : System.Array.Empty<Bounds>();
+            if (boxes.Length == 0) return false;
+            foreach (MeshFilter f in go.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (f.sharedMesh == null || f.sharedMesh.name != model + "_LOD0") continue;
+                foreach (Bounds b in boxes)
+                {
+                    BoxCollider c = f.gameObject.AddComponent<BoxCollider>();
+                    c.center = b.center; c.size = b.size;
+                }
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>Invisible collision box.</summary>
         public static BoxCollider Solid(string name, Transform parent, Vector3 at, Vector3 size)
         {

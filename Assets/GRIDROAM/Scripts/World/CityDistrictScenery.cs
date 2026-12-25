@@ -149,7 +149,9 @@ namespace OurWorld.World
             Vector3 c = new(-18f, 0.04f, 68f);
 
             // Tiered Octagonal Anatolian Stone Fountain at park centerpiece
-            WorldKit.Place("Dist_Fountain", root.transform, root.transform.InverseTransformPoint(c + new Vector3(0f, 0f, 4.5f)), Quaternion.identity, Vector3.one * 0.55f);
+            // takes the place of the scene's plain stone basin, at the crossing of the park paths
+            foreach (string old in new[] { "Park_FountainRim", "Park_FountainWater", "Park_FountainSpire" }) { GameObject o = GameObject.Find(old); if (o != null) o.SetActive(false); }
+            WorldKit.Place("Dist_Fountain", root.transform, root.transform.InverseTransformPoint(new Vector3(-20f, 0.04f, 70f)), Quaternion.identity, Vector3.one * 0.55f);
 
             // Cozy Tea Garden Pergola with warm hanging festoon bulbs
             Vector3 teaCenter = c + new Vector3(-7.5f, 0f, -4.5f);
@@ -163,12 +165,14 @@ namespace OurWorld.World
                 float a = i * (Mathf.PI * 0.5f) + 0.4f;
                 Vector3 bp = c + new Vector3(0f, 0f, 4.5f) + Radial(a) * 6.2f;
                 AddBench(timber, iron, bp, Mathf.Rad2Deg * (-a) - 90f);
-                AddClassicLamp(iron, bp + Radial(a + 0.35f) * 2.2f);
+                AddClassicLamp(iron, bp + Radial(a + (i == 0 ? 2.6f : 0.35f)) * 2.2f); // the first one would stand in the building
             }
             for (int f = 0; f < 14; f++)
             {
                 float a = f * (Mathf.PI * 2f / 14f);
-                AddFlowerTuft(foliage, c + new Vector3(0f, 0f, 4.5f) + Radial(a) * Range(7.8f, 11.2f), crimson: f % 2 == 0);
+                Vector3 tuft = c + new Vector3(0f, 0f, 4.5f) + Radial(a) * Range(7.8f, 11.2f);
+                if (Mathf.Abs(tuft.x + 25.5f) < 2.6f && Mathf.Abs(tuft.z - 70f) < 2.6f) continue; // under the tea pergola
+                AddFlowerTuft(foliage, tuft, crimson: f % 2 == 0);
             }
             FinishZone(root, timber, stone, iron, foliage);
         }
@@ -191,8 +195,8 @@ namespace OurWorld.World
             // Wooden street flower planters outside home street & neighborhood shops
             Vector3[] planters =
             {
-                new(-44f, 0.04f,  5.6f), new(-28f, 0.04f,  5.6f), new(-12f, 0.04f,  5.6f),
-                new(  4f, 0.04f,  5.6f), new( 22f, 0.04f,  5.6f), new( 32f, 0.04f,  5.6f),
+                new(-44f, 0.04f,  5.6f), new(-28f, 0.04f,  5.6f), new(-10f, 0.04f,  5.6f),
+                new(  4f, 0.04f,  5.6f), new( 23.5f, 0.04f,  5.6f), new( 32f, 0.04f,  5.6f),
                 new(-36f, 0.04f, -5.6f), new(-18f, 0.04f, -5.6f), new( 18f, 0.04f, -5.6f)
             };
             for (int i = 0; i < planters.Length; i++)
@@ -201,7 +205,7 @@ namespace OurWorld.World
             }
 
             // Traditional Turkish striped shopfront awnings along south & north shopfronts
-            AddShopAwning(iron, foliage, new Vector3( 24.5f, 2.95f, -6.2f), 5.2f, 1.45f, facingNorth: true,  new Color(0.84f, 0.18f, 0.16f));
+            AddShopAwning(iron, foliage, new Vector3( 25.0f, 2.95f, -6.2f), 5.2f, 1.45f, facingNorth: true,  new Color(0.84f, 0.18f, 0.16f));
             AddShopAwning(iron, foliage, new Vector3( -8.5f, 2.95f, -6.2f), 4.8f, 1.45f, facingNorth: true,  new Color(0.12f, 0.56f, 0.62f));
             AddShopAwning(iron, foliage, new Vector3( 16.0f, 2.95f,  6.2f), 4.8f, 1.45f, facingNorth: false, new Color(0.18f, 0.48f, 0.28f));
 
@@ -214,21 +218,11 @@ namespace OurWorld.World
         private void BuildBattalgaziBazaar()
         {
             var (root, timber, stone, iron, foliage) = BeginZone("TaşköprüSemtPazari", new Vector3(-176f, 0f, -174f), 120f);
-            // 8 handcrafted Turkish open-air street bazaar stalls in 2 parallel rows!
-            for (int row = 0; row < 2; row++)
-            {
-                float rz = -174f + (row == 0 ? -5.8f : 5.8f);
-                for (int col = 0; col < 4; col++)
-                {
-                    float rx = -190f + col * 8.6f;
-                    WorldKit.Place("Dist_Stall", root.transform, root.transform.InverseTransformPoint(new Vector3(rx, 0.06f, rz)), row == 0 ? 0f : 180f, WorldKit.Accent(row * 4 + col));
-                }
-            }
-            // Overhead festoon lights spanning the bazaar aisle
+            // The stalls themselves come from KuzeyyakaDistrictsBuilder; here only the festoon lights over the aisle between its two rows
             for (int f = 0; f < 4; f++)
             {
-                float fx = -190f + f * 8.6f;
-                AddFestoonString(iron, new Vector3(fx, 2.75f, -178.2f), new Vector3(fx, 2.75f, -169.8f), 6);
+                float fx = -202f + f * 10.5f;
+                AddFestoonString(iron, new Vector3(fx, 2.75f, -181.3f), new Vector3(fx, 2.75f, -189.7f), 6);
             }
             FinishZone(root, timber, stone, iron, foliage);
         }

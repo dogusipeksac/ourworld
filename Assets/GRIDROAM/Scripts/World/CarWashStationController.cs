@@ -120,8 +120,8 @@ namespace OurWorld.World
 
             GameFeelAudio.PlayUiClick();
             player.RaiseStatusMessage(IsEn
-                ? "Çamtepe Car Wash started! Active Foam & High-Pressure Brushes..."
-                : "Çamtepe Oto Yıkama başladı! Köpük, Dönen Fırçalar & Tazyikli Su...");
+                ? "Aydos Car Wash started! Active Foam & High-Pressure Brushes..."
+                : "Aydos Oto Yıkama başladı! Köpük, Dönen Fırçalar & Tazyikli Su...");
         }
 
         private void Update()
@@ -216,7 +216,7 @@ namespace OurWorld.World
 
         private void ReleaseCar()
         {
-            if (_held != null) { _held.isKinematic = _wasKinematic; _held.interpolation = RigidbodyInterpolation.Interpolate; _held = null; }
+            if (_held != null) { _held.isKinematic = _wasKinematic; _held.interpolation = RigidbodyInterpolation.Interpolate; _held.WakeUp(); _held = null; }
             foreach (ParticleSystem p in new[] { _foamJet, _waterJet, _airJet }) SimSpray.Rate(p, 0f);
             if (_hum != null) _hum.Stop();
         }
@@ -286,17 +286,9 @@ namespace OurWorld.World
                 if (_brushTop != null) _brushTopBasePos = _brushTop.localPosition;
             }
 
-            // Overhead readable sign facing South toward Selman/Lake Boulevard!
-            GameObject signObj = new GameObject("CarWashSignText");
-            signObj.transform.SetParent(root, false);
-            signObj.transform.localPosition = new Vector3(0f, 3.68f, -0.86f);
-            TextMesh tm = signObj.AddComponent<TextMesh>();
-            tm.text = "AYDOS OTO YIKAMA · 40 ₺";
-            tm.characterSize = 0.068f;
-            tm.fontSize = 44;
-            tm.fontStyle = FontStyle.Bold;
-            tm.anchor = TextAnchor.MiddleCenter;
-            tm.color = new Color(0.05f, 0.14f, 0.20f);
+            // White letters on the teal beam, dark letters on the white panel at the other end.
+            BuildSign(root, new Vector3(0f, 3.68f, -0.86f), 0f, new Color(0.96f, 0.98f, 1f));
+            BuildSign(root, new Vector3(0f, 3.68f, 0.86f), 180f, new Color(0.05f, 0.14f, 0.20f));
 
             // Side pay kiosk & interactable trigger (works BOTH driving inside bay & walking up!)
             WorldKit.Place("Prop_PayKiosk", root, new Vector3(-3.3f, 0f, -3.2f), 180f);
@@ -304,7 +296,7 @@ namespace OurWorld.World
 
             InteractableTrigger trig = root.gameObject.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.CarWashStation, "aydos_car_wash_station", "ui.btn.talk", 5.6f);
-            trig.SetCustomPrompt(IsEn ? $"High-Pressure Car Wash ({WashCostTl} ₺)" : $"Tazyikli Oto Yıkama ({WashCostTl} ₺)");
+            trig.SetCustomPrompt($"Tazyikli Oto Yıkama ({WashCostTl} ₺)", $"High-Pressure Car Wash ({WashCostTl} ₺)");
 
             // Bright crisp night bay light
             GameObject lampObj = new GameObject("CarWashNightLamp");
@@ -324,6 +316,21 @@ namespace OurWorld.World
                 NeighborhoodNightLighting.Instance.RegisterDynamicOutdoorLight(nl);
             }
             WorldPlacementValidator.AuditBuilt("CarWashStation", root);
+        }
+
+        private static void BuildSign(Transform root, Vector3 at, float yaw, Color color)
+        {
+            GameObject signObj = new GameObject("CarWashSignText");
+            signObj.transform.SetParent(root, false);
+            signObj.transform.localPosition = at;
+            signObj.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            TextMesh tm = signObj.AddComponent<TextMesh>();
+            tm.text = $"AYDOS OTO YIKAMA · {WashCostTl} ₺";
+            tm.characterSize = 0.068f;
+            tm.fontSize = 44;
+            tm.fontStyle = FontStyle.Bold;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.color = color;
         }
 
         private static GameObject CreateBox(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat, bool collider)

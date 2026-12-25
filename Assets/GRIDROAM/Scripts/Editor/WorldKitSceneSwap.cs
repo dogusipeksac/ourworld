@@ -100,6 +100,7 @@ namespace OurWorld.Editor
                     foreach (Transform t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = g.Layer;
                     if (g.Hidden) foreach (MeshRenderer r in go.GetComponentsInChildren<MeshRenderer>(true)) r.enabled = false;
                     models++;
+                    DropOldBox(g.Host, go);
                     if (g.Src.Kit.name.Contains("_Balcony_")) balconies.Add(go);
                     HideWindowGrids(g.Host);
                     if (g.Src.Parts.Count == 1 && g.Host.parent != null) HideWindowGrids(g.Host.parent);
@@ -114,6 +115,40 @@ namespace OurWorld.Editor
                 if (mr != null) Object.DestroyImmediate(mr);
                 Object.DestroyImmediate(f);
                 if (g.transform.childCount == 0 && g.GetComponents<Component>().Length == 1) Object.DestroyImmediate(g);
+            }
+        }
+
+        /// <summary>
+        /// Buildings stood in one box measured on the model they had first. Where that box does not fit the model of today
+        /// (turned by 90 degrees, wider than the walls) it was an invisible wall beside the house: it goes, and the boxes
+        /// measured from the new shape take its place.
+        /// </summary>
+        private static void DropOldBox(Transform host, GameObject kit)
+        {
+            string model = kit.name.Substring(3);
+            if (OurWorld.World.WorldKit.CollisionBoxes(model).Length == 0) return;
+            Bounds seen = default; bool any = false;
+            foreach (MeshRenderer r in kit.GetComponentsInChildren<MeshRenderer>(true))
+                if (r.name.EndsWith("_LOD0")) { if (any) seen.Encapsulate(r.bounds); else seen = r.bounds; any = true; }
+            if (!any || Mathf.Min(seen.size.x, seen.size.z) < 4f || seen.size.y < 3f) return;
+            Transform t = host;
+            for (int up = 0; up < 3 && t != null; up++, t = t.parent)
+            {
+                BoxCollider only = null; int solid = 0;
+                foreach (Collider c in t.GetComponents<Collider>()) if (!c.isTrigger && c.enabled) { solid++; only = c as BoxCollider; }
+                if (solid == 0) continue;
+                if (solid > 1 || only == null) return; // walk-in houses have a wall each
+                Vector3 e = Vector3.Scale(only.size, only.transform.lossyScale) * .5f, x = only.transform.right * e.x, y = only.transform.up * e.y, z = only.transform.forward * e.z;
+                Vector3 half = new Vector3(Mathf.Abs(x.x) + Mathf.Abs(y.x) + Mathf.Abs(z.x), Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y), Mathf.Abs(x.z) + Mathf.Abs(y.z) + Mathf.Abs(z.z));
+                Bounds box = new Bounds(only.transform.TransformPoint(only.center), half * 2f); // Collider.bounds is empty while a scene is processed
+                Vector3 lo = Vector3.Max(box.min, seen.min), hi = Vector3.Min(box.max, seen.max);
+                float share = Mathf.Max(0f, hi.x - lo.x) * Mathf.Max(0f, hi.z - lo.z) / (seen.size.x * seen.size.z);
+                float beyond = Mathf.Max(Mathf.Max(seen.min.x - box.min.x, box.max.x - seen.max.x), Mathf.Max(seen.min.z - box.min.z, box.max.z - seen.max.z));
+                if (beyond < .3f && (share > .8f || share < .5f)) return; // fits, or only a core well inside
+                Debug.Log($"[WorldKit] old box of {t.name} dropped for {model}: {beyond:0.0} m beyond the walls, {share:P0} of the footprint");
+                // At once, not in the first seconds of the game: things that look for a free place then would take the house for one.
+                if (OurWorld.World.WorldKit.AddShapeColliders(kit, model)) Object.DestroyImmediate(only);
+                return;
             }
         }
 
@@ -134,6 +169,7 @@ namespace OurWorld.Editor
                 foreach (Transform host in root.GetComponentsInChildren<Transform>(true))
                     if (host != null && host.name == "ExteriorRoofAndDetails") DressHome(host, ref models, ref parts);
                     else if (host != null && host.name == "Pool_ArchBeam") DressPoolGate(host, ref models, ref parts);
+                    else if (host != null && host.name == "HzOsmanCamii_Sanctuary") DropOldPulpits(host);
                     else foreach (var stand in BakedStands)
                     {
                         if (host == null || !host.name.StartsWith(stand.Prefix)) continue;
@@ -158,6 +194,13 @@ namespace OurWorld.Editor
                         if (accent != 0u) go.AddComponent<OurWorld.World.WorldKitTint>().value = accent;
                         models++; parts += removed;
                     }
+        }
+
+        /// <summary>The minber and the preacher's seat stand elsewhere in the new mosque and bring their own boxes.</summary>
+        private static void DropOldPulpits(Transform mosque)
+        {
+            foreach (BoxCollider b in mosque.GetComponents<BoxCollider>())
+                if (!b.isTrigger && Mathf.Abs(b.center.z + 4.8f) < .05f && b.size.x < 1.2f) Object.DestroyImmediate(b);
         }
 
         private static GameObject PlaceKit(string model, Transform host, Vector3 at, float yaw, Vector3 size)

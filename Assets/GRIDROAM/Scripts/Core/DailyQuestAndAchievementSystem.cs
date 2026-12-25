@@ -322,15 +322,15 @@ namespace OurWorld.Core
             return new[]
             {
                 new AchievementInfo { Id = "ach_story1", TitleTr = "Mahalleye İlk Adım", TitleEn = "First Steps", DescTr = "İlk hikâye görevini tamamla", DescEn = "Complete your first story mission", Current = Mathf.Min(missions, 1), Target = 1 },
-                new AchievementInfo { Id = "ach_explore", TitleTr = "Hamidiye Kâşifi", TitleEn = "District Explorer", DescTr = "5 farklı mahalle noktası keşfet", DescEn = "Discover 5 neighborhood landmarks", Current = Mathf.Min(landmarks, 5), Target = 5 },
+                new AchievementInfo { Id = "ach_explore", TitleTr = "Çınarlı Kâşifi", TitleEn = "District Explorer", DescTr = "5 farklı mahalle noktası keşfet", DescEn = "Discover 5 neighborhood landmarks", Current = Mathf.Min(landmarks, 5), Target = 5 },
                 new AchievementInfo { Id = "ach_memory", TitleTr = "Hatıra Koleksiyoncusu", TitleEn = "Memory Collector", DescTr = "5 mahalle hatırası topla", DescEn = "Collect 5 neighborhood memories", Current = Mathf.Min(memories, 5), Target = 5 },
                 new AchievementInfo { Id = "ach_worker", TitleTr = "Çalışkan Komşu", TitleEn = "Neighborhood Pro", DescTr = "Toplam 5 ek iş tamamla", DescEn = "Complete 5 side jobs", Current = Mathf.Min(jobs, 5), Target = 5 },
                 new AchievementInfo { Id = "ach_mall", TitleTr = "Kuzey Plaza AVM Müdavimi", TitleEn = "Kuzey Plaza Mall Regular", DescTr = "AVM mağazalarından 3 alışveriş yap", DescEn = "Make 3 purchases at Kuzey Plaza Mall", Current = Mathf.Min(mallBuys, 3), Target = 3 },
                 new AchievementInfo { Id = "ach_sport", TitleTr = "Saha Yıldızı", TitleEn = "Arena Star", DescTr = "3 spor galibiyeti veya gol kaydet", DescEn = "Score 3 sports wins or goals", Current = Mathf.Min(sports, 3), Target = 3 },
-                new AchievementInfo { Id = "ach_angler", TitleTr = "Gölet Usta Balıkçısı", TitleEn = "Lake Master Angler", DescTr = "Sultanbeyli Göleti'nde 3 balık tut", DescEn = "Catch 3 fish at Sultanbeyli Lake", Current = Mathf.Min(fish, 3), Target = 3 },
-                new AchievementInfo { Id = "ach_garage", TitleTr = "Oto Galeri Koleksiyoncusu", TitleEn = "Garage Collector", DescTr = "Hamidiye Oto Galeri'den yeni araç al (2+ araç)", DescEn = "Own 2+ cars from Hamidiye Auto Gallery", Current = Mathf.Min(carsOwned, 2), Target = 2 },
-                new AchievementInfo { Id = "ach_style", TitleTr = "İstanbul Tarzı", TitleEn = "Istanbul Style Icon", DescTr = "3D Güneş Gözlüğü veya Şapka edin", DescEn = "Own 3D Sunglasses or Street Cap", Current = Mathf.Min(styleAccessories, 1), Target = 1 },
-                new AchievementInfo { Id = "ach_legend", TitleTr = "Hamidiye Efsanesi", TitleEn = "Hamidiye Legend", DescTr = "500 Mahalle Saygınlığı XP'sine ulaş", DescEn = "Reach 500 Neighborhood Reputation XP", Current = Mathf.Min(repXp, 500), Target = 500 }
+                new AchievementInfo { Id = "ach_angler", TitleTr = "Gölet Usta Balıkçısı", TitleEn = "Lake Master Angler", DescTr = "Zümrüt Göleti'nde 3 balık tut", DescEn = "Catch 3 fish at Emerald Lake", Current = Mathf.Min(fish, 3), Target = 3 },
+                new AchievementInfo { Id = "ach_garage", TitleTr = "Oto Galeri Koleksiyoncusu", TitleEn = "Garage Collector", DescTr = "Çınarlı Oto Galeri'den yeni araç al (2+ araç)", DescEn = "Own 2+ cars from Çınarlı Auto Gallery", Current = Mathf.Min(carsOwned, 2), Target = 2 },
+                new AchievementInfo { Id = "ach_style", TitleTr = "Ada Tarzı", TitleEn = "Island Style Icon", DescTr = "3D Güneş Gözlüğü veya Şapka edin", DescEn = "Own 3D Sunglasses or Street Cap", Current = Mathf.Min(styleAccessories, 1), Target = 1 },
+                new AchievementInfo { Id = "ach_legend", TitleTr = "Çınarlı Efsanesi", TitleEn = "Çınarlı Legend", DescTr = "500 Mahalle Saygınlığı XP'sine ulaş", DescEn = "Reach 500 Neighborhood Reputation XP", Current = Mathf.Min(repXp, 500), Target = 500 }
             };
         }
     }

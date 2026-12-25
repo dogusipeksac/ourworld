@@ -89,7 +89,9 @@ namespace OurWorld.Fishing
             return true;
         }
 
-        public void Return()
+        public void Return() => Leave(toPier: true);
+
+        private void Leave(bool toPier)
         {
             if (!Aboard) return;
             FishingSession s = FishingSession.Instance;
@@ -101,7 +103,7 @@ namespace OurWorld.Fishing
             if (pm == null || pm.FootController == null) return;
             pm.FootController.Humanoid?.SetSitting(false);
             pm.FootController.SetSeatedState(false);
-            pm.FootController.TeleportTo(_pierExit, Quaternion.Euler(0f, 90f, 0f));
+            if (toPier) pm.FootController.TeleportTo(_pierExit, Quaternion.Euler(0f, 90f, 0f));
         }
 
         /// <summary>Drops anchor and rolls the player over the side into a dive.</summary>
@@ -199,6 +201,8 @@ namespace OurWorld.Fishing
             }
             if (pm == null || pm.FootController == null) return;
             if (pm.IsDriving || pm.FootController.IsSwimming) { Return(); return; }
+            // Something else moved the player away (fast travel, menu teleport, mission): the trip is over.
+            if (pm.CurrentMode != ControlMode.OnFoot || (pm.FootController.transform.position - _boat.position).sqrMagnitude > 12f * 12f) { Leave(toPier: false); return; }
             bool fishing = FishingSession.Instance != null && FishingSession.Instance.IsFishing && FishingSession.Instance.Spot.Boat;
             if (_hud.activeSelf == fishing) _hud.SetActive(!fishing);
             float dt = Time.deltaTime;

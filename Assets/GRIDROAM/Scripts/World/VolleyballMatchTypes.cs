@@ -184,7 +184,7 @@ namespace OurWorld.World
                         aiSpikeSpeedScale: 0.92f, rewardMultiplier: 1.00f, xpMultiplier: 1.00f);
                 case 1:
                     return new VolleyballDifficultyProfile(
-                        1, "Hamidiye Kum", "Hamidiye Sand", "Mahalle Ligi", "District League",
+                        1, "Çınarlı Kum", "Çınarlı Sand", "Mahalle Ligi", "District League",
                         aiBaseSpeed: 3.70f, liberoSpeed: 4.30f, liberoDigReach: 1.62f,
                         blockerSpeed: 2.95f, blockerReachX: 0.86f, blockerHeightMeters: 2.86f,
                         aiJumpServeRate: 0.42f, aiServeFaultRisk: 0.11f, aiAttackErrorRisk: 0.11f,

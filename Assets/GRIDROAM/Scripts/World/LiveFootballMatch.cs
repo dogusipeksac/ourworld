@@ -2378,7 +2378,9 @@ namespace OurWorld.World
             {
                 Vector3 dp = _playerLocalPos - _ballPos;
                 dp.y = 0f;
-                if (dp.magnitude < 1.65f)
+                // Not at once after the own pass: the ball is still beside the foot and would never leave it.
+                bool ownPass = _activePassByPlayer && Time.time - _lastRedPassTime < 0.7f;
+                if (dp.magnitude < 1.65f && !ownPass)
                 {
                     RecordPassCompletionIfValid(0, 1);
                     _carrierTeam = 0;
@@ -2402,6 +2404,7 @@ namespace OurWorld.World
                 for (int i = 0; i < team.Length; i++)
                 {
                     if (sentOff[i] || team[i] == null || !team[i].gameObject.activeSelf) continue;
+                    if (t == 0 && i == 1 && _activePassByPlayer && Time.time - _lastRedPassTime < 0.7f) continue;
                     Vector3 d = team[i].transform.localPosition - _ballPos;
                     d.y = 0f;
                     float dist = d.magnitude;

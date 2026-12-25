@@ -905,13 +905,11 @@ namespace OurWorld.Editor
             AddLocalBoxCollider(mosqueRoot, new Vector3(0f, 0.08f, 0f), new Vector3(15.6f, 0.16f, 15.6f));
             AddLocalBoxCollider(mosqueRoot, new Vector3(0f, 0.04f, 8.35f), new Vector3(4.4f, 0.08f, 1.3f));
 
-            // Colliders for the 4 interior marble columns, Minber & Vaaz Kürsüsü so players walk neatly around them
+            // Colliders for the 4 interior marble columns (minber and preacher's seat bring their own boxes)
             AddLocalBoxCollider(mosqueRoot, new Vector3(-3.8f, 3.0f, -3.8f), new Vector3(0.75f, 6.0f, 0.75f));
             AddLocalBoxCollider(mosqueRoot, new Vector3(3.8f, 3.0f, -3.8f), new Vector3(0.75f, 6.0f, 0.75f));
             AddLocalBoxCollider(mosqueRoot, new Vector3(-3.8f, 3.0f, 3.8f), new Vector3(0.75f, 6.0f, 0.75f));
             AddLocalBoxCollider(mosqueRoot, new Vector3(3.8f, 3.0f, 3.8f), new Vector3(0.75f, 6.0f, 0.75f));
-            AddLocalBoxCollider(mosqueRoot, new Vector3(-4.2f, 1.4f, -4.8f), new Vector3(1.1f, 2.8f, 3.4f));
-            AddLocalBoxCollider(mosqueRoot, new Vector3(4.4f, 1.0f, -4.8f), new Vector3(1.1f, 2.0f, 1.1f));
 
             // Warm Ottoman Chandelier & Mihrab interior accent lighting
             CreateInteriorLight("HzOsman_ChandelierLight", mosqueRoot.transform, new Vector3(0f, 4.3f, 0f), new Color(1.0f, 0.90f, 0.70f), 22f, 3.0f);

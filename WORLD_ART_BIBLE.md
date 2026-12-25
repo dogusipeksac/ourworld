@@ -4,7 +4,7 @@ Bu rehber oyundaki en iyi modellerden (çınar ve fıstık çamı, Atlaspark cep
 
 ## 1. Yön
 
-- **Premium stilize, temiz low/mid-poly.** Fotogerçekçi değil, karikatür de değil. İstanbul'un Sultanbeyli–Aydos dokusu ve kurgusal Kuzeyyaka adası.
+- **Yarı gerçekçi, telefona uygun açık dünya.** Gerçek oran, gerçek malzeme, yaşanmış yüzey; fotoğraf değil, oyuncak da değil. İstanbul'un Sultanbeyli–Aydos dokusu ve kurgusal Kuzeyyaka adası.
 - Öncelik sırası: silüet → oran → renk dağılımı → malzeme ayrımı → büyük ayrıntı → orta ayrıntı → vertex rengi ve pişmiş gölge → en son geometri.
 - Her ayrıntının görevi vardır: su indiren boru, camı koruyan denizlik, tabelayı taşıyan konsol. Görevi olmayan kutu eklenmez.
 - Zayıf model ışıkla saklanmaz.
@@ -72,7 +72,7 @@ Yeni modellerin tümü **tek malzeme** kullanır: `Resources/WorldKit/WK_Shared.
 - **Dükkân:** vitrin, eşik, tabela, tente. Tabela yazısı harf geometrisiyle; en az 28 cm.
 - **Sanayi ve servis:** taşıyıcı dikme, sac cephe, kepenk, sarı-siyah çarpma koruması, zeminde derz ve kılavuz çizgi.
 - **Çiftlik:** ahşap dikme ve çapraz, sac çatı, taş taban. Her hayvan barınağının silüeti farklıdır.
-- **Araç:** çamurluk kemeri, jant, far yuvası, cam çerçevesi, kapı çizgisi, ayna, tampon, plaka.
+- **Araç:** tek parça eğri sac, kesilmiş çamurluk ve kıvrık dudağı, cam fitili, kapı ve kaput aralığı, far yuvası, ayna, plaka. Sac yüzeye yapıştırılmış kutu tampon ya da boru kemer yok.
 - **Bitki:** gövdeden dala geçiş, katmanlı taç, altta koyu üstte açık ton, toprağa oturan taban.
 - **Yol ve altyapı:** bordür, derz, çizgi, ızgara, konsol. Direk tabanda flanşla biter, tabela yüzünü delip geçmez.
 - **AVM ve dükkân içi:** gövde + süpürgelik + tezgâh üstü (1,20 m); raflar dolu ve tek mesh. Ahşap açık meşe, metal koyu gri; mağaza rengi yalnız tezgâh cephesinde ve tabelada. Küçük nesne tezgâhın üstünde kalır.
@@ -88,7 +88,8 @@ Yeni modellerin tümü **tek malzeme** kullanır: `Resources/WorldKit/WK_Shared.
 | Sokak mobilyası | 50–300 | etkileşimli olanda (tezgâh, ATM, büfe) 900'e kadar |
 | Kaya | 30–200 | |
 | Ağaç | 100–500 | referans TR ağaçları LOD'lu olduğu için muaf |
-| Araç | 300–1.200 | içi gezilen otobüs, vapur ve oynanabilir araba özel sınıf |
+| Araç | 300–1.200 | oynanabilir araba 9.000'e kadar (kokpit dahil, Mesh LOD açık); otobüs ve vapur özel sınıf |
+| Deniz canlısı | 6.000–9.500 | aynı anda en çok bir ziyaretçi ve bir kaplumbağa görünür |
 | Küçük bina | 200–800 | |
 | Orta bina | 500–1.500 | içine girilen evde 2.600'e kadar |
 | Büyük bina | 1.000–3.000 | |

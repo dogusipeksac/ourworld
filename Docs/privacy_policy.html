@@ -149,7 +149,7 @@
         <span class="badge">BİZİM DÜNYAMIZ · OUR WORLD</span>
         <h1>Gizlilik Politikası</h1>
         <p>
-          <strong>Son Güncelleme:</strong> 25 Kasım 2026 ·
+          <strong>Son Güncelleme:</strong> 24 Aralık 2026 ·
           <strong>Paket / Bundle Kimliği (Android &amp; iOS):</strong> <code>com.dogusipeksac.ourworld</code> ·
           <strong>Geliştirici:</strong> Doğuş İpeksaç
         </p>
@@ -164,18 +164,21 @@
           <li><strong>Hesap veya Üyelik Gerekmez:</strong> Oyunu oynamak için kayıt olmanız, oturum açmanız veya profil oluşturmanız istenmez.</li>
           <li><strong>Kimlik ve İletişim Bilgisi Toplanmaz:</strong> Adınız, soyadınız, e-posta adresiniz veya telefon numaranız toplanmaz.</li>
           <li><strong>Hassas Cihaz İzinleri İstenmez:</strong> Hassas GPS konumu, rehber, kamera, mikrofon veya fotoğraf galerisi verilerine erişilmez.</li>
-          <li><strong>Reklam ve Takip Yoktur:</strong> Uygulamada üçüncü taraf reklam SDK'sı (AdMob vb.), reklam kimliği (IDFA/AAID) takibi, uygulamalar arası takip (cross-app tracking) veya uygulama içi satın alma bulunmaz.</li>
+          <li><strong>Reklam ve Takip Yoktur:</strong> Uygulamada üçüncü taraf reklam SDK'sı (AdMob vb.), reklam kimliği (IDFA/AAID) takibi veya uygulamalar arası takip (cross-app tracking) bulunmaz.</li>
+          <li><strong>Ödeme Bilgisi Görülmez:</strong> İsteğe bağlı satın almalar App Store veya Google Play üzerinden yapılır; kart ve ödeme bilgileriniz bize ulaşmaz (bkz. bölüm 5).</li>
         </ul>
       </div>
 
       <div class="card">
-        <h2>2. Cihaz İçi Kayıt (Yerel Depolama)</h2>
+        <h2>2. Oyun Kaydı ve Bulut Yedeği</h2>
         <p>
-          Oyun ilerlemeniz (oyun içi bakiye, tamamlanan hikâye ve yan görevler, çiftlik/hayvancılık/oto tamir/ev dekorasyonu kayıtları, araç yükseltmeleri, dil, ses ve grafik ayarları) yalnızca kendi cihazınızın yerel depolama alanında saklanır ve uzak sunuculara yedeklenmez.
+          Oyun ilerlemeniz (oyun içi bakiye, görevler, çiftlik, oto tamir ve ev kayıtları, araç yükseltmeleri, ayarlar) cihazınızda saklanır. İnternet varken aynı kaydın bir kopyası, telefon değiştirdiğinizde kaybolmaması için otomatik olarak <strong>Google Cloud Firestore</strong>'a yedeklenir.
         </p>
-        <p>
-          Uygulamayı cihazınızdan kaldırdığınızda veya oyun içindeki <strong>Sıfırla</strong> seçeneğini kullandığınızda tüm yerel oyun kayıtları kalıcı olarak silinir.
-        </p>
+        <ul>
+          <li>Yedekte oyun kaydı, oynama süresi, oyun içi bakiye, tamamlanan görev sayısı, oyun sürümü, platform, kayıt zamanı ve rastgele üretilmiş anonim kimlikler bulunur.</li>
+          <li>Yedek, adınızla veya e-postanızla değil anonim bir hesapla eşleşir. Oyunun size verdiği <strong>kurtarma kodunu</strong> bilen kişi yedeği açabilir; kodu kimseyle paylaşmayın.</li>
+          <li>Uygulamayı kaldırmak veya <strong>Sıfırla</strong> seçeneği cihazdaki kaydı siler, buluttaki yedeği silmez. Yedeğin silinmesi için bölüm 7'ye bakın.</li>
+        </ul>
       </div>
 
       <div class="card">
@@ -194,8 +197,9 @@
       </div>
 
       <div class="card">
-        <h2>4. Çökme Raporları ve Sürüm Kontrolü (Firebase)</h2>
+        <h2>4. Çökme Raporları, Kullanım İstatistikleri ve Sürüm Kontrolü (Firebase)</h2>
         <ul>
+          <li><strong>Google Firebase Analytics:</strong> Oyunu iyileştirmek için hangi ekranların ne kadar süre kullanıldığı, oyun içi para kazanma ve harcama gibi oyun olayları, oyun dili, cihaz modeli, işletim sistemi, yaklaşık bölge ve rastgele bir uygulama kimliği işlenir. Reklam kimliği toplanmaz, reklam kişiselleştirmesi kapalıdır.</li>
           <li><strong>Google Firebase Crashlytics:</strong> Uygulamadaki çökmeleri ve teknik hataları tespit edip gidermek amacıyla anonim çökme günlükleri (stack trace), ölümcül olmayan hata kayıtları, cihaz modeli, işletim sistemi sürümü, uygulama sürümü ve rastgele anonim oturum/kurulum kimliği TLS şifrelemesiyle işlenir.</li>
           <li><strong>Google Firebase Remote Config:</strong> Uygulama açılışında yeni sürüm veya bakım bilgilendirmelerini iletmek amacıyla kişisel veri içermeyen yapılandırma parametreleri alınır.</li>
         </ul>
@@ -207,16 +211,29 @@
       </div>
 
       <div class="card">
-        <h2>5. Çocukların Gizliliği</h2>
+        <h2>5. Uygulama İçi Satın Almalar</h2>
+        <p>
+          Oyun ücretsizdir. Mağaza ekranı bulunan sürümlerde isteğe bağlı <strong>oyun parası paketleri</strong> ve oyunda karşılığı olmayan <strong>geliştirici desteği</strong> satın alınabilir. Oyunu bitirmek için satın alma gerekmez.
+        </p>
+        <ul>
+          <li>Ödemeyi <strong>Apple App Store</strong> veya <strong>Google Play</strong> alır. Kart numaranız, adınız ve fatura bilgileriniz bize ulaşmaz.</li>
+          <li>Paketi doğru vermek ve aynı siparişi iki kez işlememek için yalnız ürün kimliği ve mağazanın sipariş numarası oyun kaydında tutulur; bu bilgi bulut yedeğinde de yer alır.</li>
+          <li>İade istekleri App Store veya Google Play üzerinden yapılır. Ebeveynler satın almaları cihazın ebeveyn denetimlerinden kapatabilir veya onaya bağlayabilir.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>6. Çocukların Gizliliği</h2>
         <p>
           <strong>Bizim Dünyamız (Our World)</strong> genel kitleye (4+ / PEGI 3) uygun olarak tasarlanmıştır ve 13 yaş altındaki çocuklardan bilerek hiçbir kişisel veri toplamaz. İsteğe bağlı öneri alanına yanlışlıkla kişisel bilgi girildiğini düşünüyorsanız derhal silinmesi için aşağıdaki iletişim adresinden bize ulaşabilirsiniz.
         </p>
       </div>
 
       <div class="card">
-        <h2>6. Veri Silme ve Haklarınız</h2>
+        <h2>7. Veri Silme ve Haklarınız</h2>
         <ul>
           <li><strong>Yerel veriler:</strong> Uygulama içi <strong>Sıfırla</strong> seçeneğini kullanarak veya uygulamayı cihazınızdan kaldırarak tüm yerel kayıtları anında silebilirsiniz.</li>
+          <li><strong>Bulut yedeği:</strong> Silinmesini istemek için aşağıdaki e-posta adresine yazın. Yedeği bulabilmemiz için oyundaki kurtarma kodunuz gerekir.</li>
           <li><strong>Gönderilen öneriler:</strong> Oyun içinden gönderdiğiniz bir önerinin Firestore'dan kalıcı olarak silinmesini talep etmek için aşağıdaki e-posta adresine yazabilirsiniz.</li>
         </ul>
       </div>
@@ -230,7 +247,7 @@
         <span class="badge">ENGLISH · PRIVACY POLICY</span>
         <h1>Our World (Bizim Dünyamız) — Privacy Policy</h1>
         <p>
-          <strong>Last Updated:</strong> November 25, 2026 ·
+          <strong>Last Updated:</strong> December 24, 2026 ·
           <strong>Package / Bundle ID (Android &amp; iOS):</strong> <code>com.dogusipeksac.ourworld</code> ·
           <strong>Developer:</strong> Doğuş İpeksaç
         </p>
@@ -245,18 +262,21 @@
           <li><strong>No Account Required:</strong> You do not need to create an account, log in, or provide a profile to play.</li>
           <li><strong>No Personal Identity Data:</strong> We do not collect your real name, email address, or phone number.</li>
           <li><strong>No Sensitive Device Permissions:</strong> The app does not access precise GPS location, contacts, camera, microphone, or photo library.</li>
-          <li><strong>No Ads, Tracking, or IAP:</strong> Version 1.0 contains zero third-party advertising SDKs, performs no cross-app tracking (no IDFA/AAID ad tracking), and includes no in-app purchases.</li>
+          <li><strong>No Ads or Tracking:</strong> The app contains no third-party advertising SDKs and performs no cross-app tracking (no IDFA/AAID ad tracking).</li>
+          <li><strong>No Payment Details:</strong> Optional purchases go through the App Store or Google Play; your card and payment details never reach us (see section 5).</li>
         </ul>
       </div>
 
       <div class="card">
-        <h2>2. Local Save Data</h2>
+        <h2>2. Game Save and Cloud Backup</h2>
         <p>
-          Your game progress (in-game currency, story and side missions, farming/livestock/garage/home customization state, vehicle upgrades, language, audio, and graphics preferences) is stored exclusively on your device and is never uploaded to cloud save servers.
+          Your game progress (in-game money, missions, farm, garage and home state, vehicle upgrades, settings) is stored on your device. When you are online, a copy of the same save is backed up automatically to <strong>Google Cloud Firestore</strong>, so that you can keep it when you change phones.
         </p>
-        <p>
-          Uninstalling the app or tapping <strong>Reset</strong> inside the game permanently deletes all locally stored save data.
-        </p>
+        <ul>
+          <li>The backup holds the game save, play time, in-game money, number of completed missions, game version, platform, save time and randomly generated anonymous identifiers.</li>
+          <li>It is linked to an anonymous account, not to your name or email. Anyone who knows the <strong>recovery code</strong> shown in the game can open the backup, so do not share it.</li>
+          <li>Uninstalling the app or using <strong>Reset</strong> deletes the save on your device, not the cloud backup. See section 7 to have the backup deleted.</li>
+        </ul>
       </div>
 
       <div class="card">
@@ -275,8 +295,9 @@
       </div>
 
       <div class="card">
-        <h2>4. Crash Diagnostics &amp; Version Checks (Google Firebase)</h2>
+        <h2>4. Crash Diagnostics, Usage Statistics &amp; Version Checks (Google Firebase)</h2>
         <ul>
+          <li><strong>Google Firebase Analytics:</strong> To improve the game we process which screens are used and for how long, game events such as earning and spending in-game money, game language, device model, OS version, approximate region and a random app identifier. The advertising ID is not collected and ad personalization is off.</li>
           <li><strong>Google Firebase Crashlytics:</strong> Automatically collects non-personal crash stack traces, non-fatal error logs, device model, OS version, app version, and a random anonymous installation/session ID over encrypted connections strictly to diagnose bugs and improve app stability.</li>
           <li><strong>Google Firebase Remote Config:</strong> Fetches non-personal configuration values (such as version update or maintenance notices) over HTTPS on app launch.</li>
         </ul>
@@ -288,16 +309,29 @@
       </div>
 
       <div class="card">
-        <h2>5. Children's Privacy</h2>
+        <h2>5. In-App Purchases</h2>
+        <p>
+          The game is free. Versions that include the Store screen offer optional <strong>in-game money packs</strong> and <strong>developer support</strong> items that give nothing in the game. No purchase is needed to finish the game.
+        </p>
+        <ul>
+          <li>Payment is handled by the <strong>Apple App Store</strong> or <strong>Google Play</strong>. Your card number, name and billing details never reach us.</li>
+          <li>To deliver a pack correctly and never process the same order twice, only the product ID and the store's order number are kept in the game save, which is also part of the cloud backup.</li>
+          <li>Refunds are requested through the App Store or Google Play. Parents can turn off purchases, or require approval for them, in the device's parental controls.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>6. Children's Privacy</h2>
         <p>
           <strong>Our World</strong> is designed for a general audience (4+ / Everyone) and does not knowingly collect personally identifiable information from children under the age of 13. If you believe personal information was inadvertently entered into the optional suggestions box, please contact us so we can delete it promptly.
         </p>
       </div>
 
       <div class="card">
-        <h2>6. Data Deletion &amp; Your Rights</h2>
+        <h2>7. Data Deletion &amp; Your Rights</h2>
         <ul>
           <li><strong>Local data:</strong> Delete all on-device save data anytime by using the in-game <strong>Reset</strong> option or uninstalling the application.</li>
+          <li><strong>Cloud backup:</strong> To have it deleted, email us at the address below. We need the recovery code shown in the game to find your backup.</li>
           <li><strong>Optional suggestions:</strong> To request permanent removal of any suggestion submitted via the Ideas tab, email us at the address below.</li>
         </ul>
       </div>

@@ -87,7 +87,7 @@ namespace OurWorld.UI
             {
                 NameTr = "Ada Bulvarı · Saat Kulesi Meydanı",
                 NameEn = "Island Blvd · Clock Tower Plaza",
-                HintTr = "Kuzeyyaka'nin kalbi Saat Kulesi Meydanı'nı haritana işaretledim; taksi durağı ve kafeler orada!",
+                HintTr = "Kuzeyyaka'nın kalbi Saat Kulesi Meydanı'nı haritana işaretledim; taksi durağı ve kafeler orada!",
                 HintEn = "I pinned Clock Tower Plaza on Island Blvd — great cafes and the taxi stand are right there!",
                 Position = new Vector3(0.0f, 0.2f, 136.0f)
             },
@@ -698,7 +698,7 @@ namespace OurWorld.UI
 
                     RefreshUiContent(isEn
                         ? $"Thanks for checking {spot} for me, Deniz! You're the best neighbor in Çınarlı. (+{reward} ₺, +12 Rep)"
-                        : $"{spot} için uğrayıp haber getirdiğin için sağ ol Deniz! Çınarlı'nin en iyi komşususun. (+{reward} ₺, +12 İtibar)");
+                        : $"{spot} için uğrayıp haber getirdiğin için sağ ol Deniz! Çınarlı'nın en iyi komşususun. (+{reward} ₺, +12 İtibar)");
                     break;
                 }
 

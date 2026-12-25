@@ -8,7 +8,7 @@ namespace OurWorld.Fishing
     public sealed class FishVisual : MonoBehaviour
     {
         private static readonly Dictionary<string, Mesh> Meshes = new Dictionary<string, Mesh>();
-        private static readonly int SwimId = Shader.PropertyToID("_Swim"), WaterId = Shader.PropertyToID("_WaterY"), FadeId = Shader.PropertyToID("_Fade");
+        private static readonly int SwimId = Shader.PropertyToID("_Swim"), WaterId = Shader.PropertyToID("_WaterY"), FadeId = Shader.PropertyToID("_Fade"), VerticalId = Shader.PropertyToID("_Vertical");
         private static Material _material;
 
         private MeshFilter _filter;
@@ -42,6 +42,7 @@ namespace OurWorld.Fishing
         public void Show(FishSpeciesDef species, float lengthCm, bool golden)
         {
             _filter.sharedMesh = MeshFor(species);
+            _block.SetFloat(VerticalId, 0f);
             transform.localScale = Vector3.one * (lengthCm * .01f);
             _gold = golden;
             _phase = Random.value * 6f;
@@ -51,8 +52,11 @@ namespace OurWorld.Fishing
         public void SetMaterial(Material m) => _renderer.sharedMaterial = m;
 
         /// <summary>A body that is not a fish of the catalogue (one unit long).</summary>
-        public void ShowMesh(Mesh mesh, float lengthCm)
+        /// <param name="flat">Lies flat, so the body waves up and down instead of sideways.</param>
+        public void ShowMesh(Mesh mesh, float lengthCm, bool flat = false)
         {
+            _block.SetFloat(VerticalId, flat ? 1f : 0f);
+            _phase = Random.value * 6f;
             _filter.sharedMesh = mesh;
             transform.localScale = Vector3.one * (lengthCm * .01f);
             _gold = false;

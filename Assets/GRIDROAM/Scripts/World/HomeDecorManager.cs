@@ -36,7 +36,7 @@ namespace OurWorld.World
     {
         public static HomeDecorManager Instance { get; private set; }
         // Placed cleanly beside the west garden wall of No:48 (clear of front door & car driveway!)
-        public static readonly Vector3 DecorBoardWorldPos = new Vector3(-70.8f, 0f, 6.2f);
+        public static readonly Vector3 DecorBoardWorldPos = new Vector3(-70.8f, 0f, 5.65f);
         public static readonly Vector3 BackyardMangalWorldPos = new Vector3(-76.2f, 0f, 10.6f);
 
         public static readonly HomeDecorCatalogItem[] Catalog =
@@ -274,6 +274,71 @@ namespace OurWorld.World
             }
         }
 
+        private static Transform Home() { GameObject h = GameObject.Find("Selman_No48_HeroHouse"); return h != null ? h.transform : null; }
+
+        private static Bounds BoundsIn(Transform frame, GameObject go)
+        {
+            Bounds b = default; bool any = false;
+            foreach (MeshFilter f in go.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (f.sharedMesh == null) continue;
+                Bounds p = RoomPlan.Local(frame, f.transform, f.sharedMesh.bounds);
+                if (any) b.Encapsulate(p); else { b = p; any = true; }
+            }
+            return b;
+        }
+
+        /// <summary>Bought furniture replaces the old piece instead of standing inside it. The old one keeps its seat and its prompt.</summary>
+        private static void TakePlaceOf(string oldName, GameObject bought)
+        {
+            Transform home = Home(), old = home != null ? OurWorldModelLibrary.FindPart(home, oldName) : null;
+            if (old == null || bought == null) return;
+            bought.transform.SetPositionAndRotation(old.position, old.rotation);
+            Bounds was = BoundsIn(old, old.gameObject), now = BoundsIn(old, bought);
+            // Same middle, backs flush, feet on the floor
+            bought.transform.position += old.TransformVector(new Vector3(was.center.x - now.center.x, was.min.y - now.min.y, was.min.z - now.min.z));
+            ClearAway(oldName);
+            bought.transform.SetParent(home, true); // counts as furniture for whatever is placed next
+        }
+
+        /// <summary>Takes the old piece out of sight and out of the way; seats and prompts on it stay.</summary>
+        private static void ClearAway(string oldName)
+        {
+            Transform home = Home(), old = home != null ? OurWorldModelLibrary.FindPart(home, oldName) : null;
+            if (old == null) return;
+            foreach (Renderer r in old.GetComponentsInChildren<Renderer>(true)) Destroy(r);
+            foreach (Collider c in old.GetComponentsInChildren<Collider>(true)) if (!c.isTrigger) Destroy(c);
+        }
+
+        private static void MakeSolid(GameObject bought, float minSize, float shrinkXZ)
+        {
+            if (bought != null && !WorldKit.AddShapeColliders(bought, bought.name))
+                WorldPhysicsSolidifier.EnsureSolidBoundsCollider(bought, minSize: minSize, shrinkXZ: shrinkXZ);
+        }
+
+        private static Transform AquariumFish(Transform tank, string part, float size, uint tint)
+        {
+            if (!WorldKit.Has("Home_AquaFish")) return null;
+            Transform t = new GameObject(part).transform;
+            t.SetParent(tank, false);
+            WorldKit.Place("Home_AquaFish", t, Vector3.zero, Quaternion.identity, Vector3.one * size, tint, false);
+            return t;
+        }
+
+        private static void PutAtFreeWall(GameObject bought)
+        {
+            Transform home = Home();
+            if (home == null) return;
+            var room = new Bounds(); room.SetMinMax(new Vector3(-4f, 0.09f, -6.2f), new Vector3(4.4f, 3.1f, 0.6f));
+            bought.transform.rotation = home.rotation;
+            Bounds b = BoundsIn(home, bought);
+            Vector3 centre = b.center - home.InverseTransformPoint(bought.transform.position); centre.y = b.min.y - home.InverseTransformPoint(bought.transform.position).y;
+            if (!new RoomPlan(home, room, -2.65f).FindWallSpot(b.size, out Vector3 floor, out float yaw)) return;
+            Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+            bought.transform.SetPositionAndRotation(home.TransformPoint(floor - turn * centre), home.rotation * turn);
+            bought.transform.SetParent(home, true);
+        }
+
         private void SyncAllUnlockedDecor(bool fx)
         {
             // Inside No:48 Hero House (world center ~ -68.0, 0.10, 12.2)
@@ -281,7 +346,9 @@ namespace OurWorld.World
             {
                 _sofaObj = OurWorldModelLibrary.InstantiateModel("OW_HomeLuxurySofaSet", transform,
                     new Vector3(-69.2f, 0.11f, 12.8f), Quaternion.Euler(0f, 180f, 0f), Vector3.one * 0.90f);
-                WorldPhysicsSolidifier.EnsureSolidBoundsCollider(_sofaObj, minSize: 0.35f, shrinkXZ: 0.90f);
+                TakePlaceOf("Flat11_SofaL", _sofaObj);
+                if (_sofaObj != null) { ClearAway("Flat11_TeaTable"); ClearAway("Flat11_Kilim"); } // the set brings its own table and rug
+                MakeSolid(_sofaObj, minSize: 0.35f, shrinkXZ: 0.90f);
                 if (fx && _sofaObj != null) GameFeelAudio.SpawnBurst(_sofaObj.transform.position + Vector3.up, new Color(0.16f, 0.80f, 0.76f), 14, 0.8f);
             }
 
@@ -289,7 +356,8 @@ namespace OurWorld.World
             {
                 _mediaObj = OurWorldModelLibrary.InstantiateModel("OW_HomeMediaAndConsole", transform,
                     new Vector3(-66.0f, 0.11f, 14.4f), Quaternion.Euler(0f, 180f, 0f), Vector3.one * 0.88f);
-                WorldPhysicsSolidifier.EnsureSolidBoundsCollider(_mediaObj, minSize: 0.30f, shrinkXZ: 0.92f);
+                TakePlaceOf("Flat11_TvUnit", _mediaObj);
+                MakeSolid(_mediaObj, minSize: 0.30f, shrinkXZ: 0.92f);
                 if (fx && _mediaObj != null) GameFeelAudio.SpawnBurst(_mediaObj.transform.position + Vector3.up, new Color(0.28f, 0.72f, 0.96f), 14, 0.8f);
             }
 
@@ -299,9 +367,10 @@ namespace OurWorld.World
                     new Vector3(-64.9f, 0.11f, 10.6f), Quaternion.Euler(0f, -90f, 0f), Vector3.one * 0.90f);
                 if (_aquariumObj != null)
                 {
-                    WorldPhysicsSolidifier.EnsureSolidBoundsCollider(_aquariumObj, minSize: 0.30f, shrinkXZ: 0.92f);
-                    _fishA = OurWorldModelLibrary.FindPart(_aquariumObj.transform, "FishSwimmerA");
-                    _fishB = OurWorldModelLibrary.FindPart(_aquariumObj.transform, "FishSwimmerB");
+                    PutAtFreeWall(_aquariumObj);
+                    MakeSolid(_aquariumObj, minSize: 0.30f, shrinkXZ: 0.92f);
+                    _fishA = OurWorldModelLibrary.FindPart(_aquariumObj.transform, "FishSwimmerA") ?? AquariumFish(_aquariumObj.transform, "FishSwimmerA", 1f, 0u);
+                    _fishB = OurWorldModelLibrary.FindPart(_aquariumObj.transform, "FishSwimmerB") ?? AquariumFish(_aquariumObj.transform, "FishSwimmerB", 0.85f, WorldKit.Tint(new Color32(200, 72, 44, 255)));
                     if (fx) GameFeelAudio.SpawnBurst(_aquariumObj.transform.position + Vector3.up, new Color(0.20f, 0.88f, 0.98f), 14, 0.7f);
                 }
             }
@@ -312,10 +381,10 @@ namespace OurWorld.World
                     BackyardMangalWorldPos, Quaternion.Euler(0f, 180f, 0f), Vector3.one);
                 if (_mangalObj != null)
                 {
-                    WorldPhysicsSolidifier.EnsureSolidBoundsCollider(_mangalObj, minSize: 0.35f, shrinkXZ: 0.90f);
+                    MakeSolid(_mangalObj, minSize: 0.35f, shrinkXZ: 0.90f);
                     InteractableTrigger mTrig = _mangalObj.AddComponent<InteractableTrigger>();
                     mTrig.Configure(InteractableKind.HomeMangal, "no48_backyard_mangal", "ui.btn.talk", 3.6f);
-                    mTrig.SetCustomPrompt(IsEn ? "Grill Fish / Brew Tea · Mangal" : "Balık Pişir / Semaver Çay · Mangal");
+                    mTrig.SetCustomPrompt("Balık Pişir / Semaver Çay · Mangal", "Grill Fish / Brew Tea · Mangal");
                     if (fx) GameFeelAudio.SpawnBurst(BackyardMangalWorldPos + Vector3.up * 1.4f, new Color(1.0f, 0.62f, 0.18f), 18, 1.0f);
                 }
             }
@@ -374,7 +443,7 @@ namespace OurWorld.World
             {
                 _farmLoungeObj = OurWorldModelLibrary.InstantiateModel("OW_HomeLuxurySofaSet", transform,
                     new Vector3(200.5f, 0.22f, -39.0f), Quaternion.Euler(0f, 90f, 0f), Vector3.one * 0.85f);
-                WorldPhysicsSolidifier.EnsureSolidBoundsCollider(_farmLoungeObj, minSize: 0.35f, shrinkXZ: 0.90f);
+                MakeSolid(_farmLoungeObj, minSize: 0.35f, shrinkXZ: 0.90f);
                 if (fx && _farmLoungeObj != null) GameFeelAudio.SpawnBurst(_farmLoungeObj.transform.position + Vector3.up, new Color(0.96f, 0.78f, 0.28f), 16, 0.9f);
             }
         }
@@ -419,7 +488,7 @@ namespace OurWorld.World
 
             InteractableTrigger trig = stand.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.HomeDecorBoard, "no48_home_decor_board", "ui.btn.talk", 3.4f);
-            trig.SetCustomPrompt(IsEn ? "Home Decor & Upgrades · No:48" : "Ev Dekorasyonu & Emlak · No:48");
+            trig.SetCustomPrompt("Ev Dekorasyonu & Emlak · No:48", "Home Decor & Upgrades · No:48");
             WorldPlacementValidator.AuditBuilt("HomeDecorCatalogBoard", stand.transform);
         }
     }

@@ -593,35 +593,31 @@ namespace OurWorld.World
             Renderer[] rends = go.GetComponentsInChildren<Renderer>(true);
             if (rends == null || rends.Length == 0) return false;
 
+            // Measured in the object's own axes: the world box of something turned by 45 degrees is far wider than the thing itself.
+            Transform t = go.transform;
             bool hasAny = false;
-            Bounds worldBounds = default;
+            Vector3 lo = Vector3.zero, hi = Vector3.zero;
             for (int i = 0; i < rends.Length; i++)
             {
                 Renderer r = rends[i];
                 if (r == null || !r.enabled || r is ParticleSystemRenderer || r is TrailRenderer) continue;
-                if (!hasAny)
+                Bounds b = r.localBounds;
+                Matrix4x4 m = t.worldToLocalMatrix * r.localToWorldMatrix;
+                for (int k = 0; k < 8; k++)
                 {
-                    worldBounds = r.bounds;
+                    Vector3 p = m.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents, new Vector3((k & 1) * 2 - 1, (k & 2) - 1, (k & 4) / 2 - 1)));
+                    lo = hasAny ? Vector3.Min(lo, p) : p;
+                    hi = hasAny ? Vector3.Max(hi, p) : p;
                     hasAny = true;
-                }
-                else
-                {
-                    worldBounds.Encapsulate(r.bounds);
                 }
             }
             if (!hasAny) return false;
 
-            Transform t = go.transform;
-            Vector3 localCenter = t.InverseTransformPoint(worldBounds.center);
-            Vector3 lossy = t.lossyScale;
-            float sx = Mathf.Max(0.01f, Mathf.Abs(lossy.x));
-            float sy = Mathf.Max(0.01f, Mathf.Abs(lossy.y));
-            float sz = Mathf.Max(0.01f, Mathf.Abs(lossy.z));
-
+            Vector3 localCenter = (lo + hi) * 0.5f;
             Vector3 localSize = new Vector3(
-                Mathf.Max(minSize, (worldBounds.size.x * shrinkXZ) / sx),
-                Mathf.Max(minSize, worldBounds.size.y / sy),
-                Mathf.Max(minSize, (worldBounds.size.z * shrinkXZ) / sz));
+                Mathf.Max(minSize, (hi.x - lo.x) * shrinkXZ),
+                Mathf.Max(minSize, hi.y - lo.y),
+                Mathf.Max(minSize, (hi.z - lo.z) * shrinkXZ));
 
             BoxCollider bc = go.AddComponent<BoxCollider>();
             bc.center = localCenter;

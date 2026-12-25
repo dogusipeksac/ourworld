@@ -54,7 +54,7 @@ namespace OurWorld.World
         private static void ResetStatics()
         {
             SteerCache.Clear();
-            IgnoredActorColliders.Clear();
+            IgnoredActorColliders.Clear(); People.Clear();
             IndexedRoads.Clear();
             RoadBuckets.Clear();
             _staticRoadsIndexed = false;
@@ -124,12 +124,46 @@ namespace OurWorld.World
             (new Vector3(  6.5f, 0.06f,   4.8f), new Vector3(  6.5f, 1.2f,   7.5f), "Selman Bakkal'da taze meyve gelmiş!", "Fresh fruit just arrived at Selman Market!"),
             (new Vector3( 47.5f, 0.06f, -17.2f), new Vector3( 47.5f, 1.2f, -15.0f), "Mahalle çeşmesinin suyu buz gibi.", "Water from the neighborhood fountain is ice cold."),
             (new Vector3( -8.5f, 0.06f, -20.3f), new Vector3( -8.5f, 1.2f, -22.5f), "Spordan sonra çeşmeden serinleyelim.", "Nothing beats cool fountain water after sports."),
-            (new Vector3(  0.0f, 0.16f, 134.5f), new Vector3(  0.0f, 4.0f, 142.0f), "Saat Kulesi meydanı bugün pek canlı.", "Clock Tower Plaza is bustling today."),
+            (new Vector3( -5.0f, 0.16f, 140.2f), new Vector3(  0.0f, 4.0f, 142.0f), "Saat Kulesi meydanı bugün pek canlı.", "Clock Tower Plaza is bustling today."),
             (new Vector3(-24.0f, 0.06f, 181.5f), new Vector3(-24.0f, 1.2f, 184.5f), "Taş fırından yeni börek çıkmış!", "Fresh pastry just came out of the stone oven!"),
             (new Vector3(-16.0f, 0.06f, -181.5f), new Vector3(-16.0f, 1.2f, -184.5f), "Kıraathanede çaylar taze demlenmiş.", "Fresh tea is brewing at the tea house."),
             (new Vector3(-116.0f, 0.08f, -54.0f), new Vector3(-116.0f, 2.5f, -45.0f), "Kuzey Plaza AVM'de bugün indirim varmış!", "Heard there's a big sale at Kuzey Plaza Mall today!"),
             (new Vector3(-164.0f, 0.06f,   0.0f), new Vector3(-188.0f, 0.4f,   0.0f), "Gölet manzarası insana huzur veriyor.", "The lake view is so peaceful.")
         };
+
+        private static readonly Dictionary<int, bool> People = new Dictionary<int, bool>(1024);
+
+        /// <summary>Somebody who walks about, the player included: they move on, so nobody plans a way round them.</summary>
+        internal static bool IsPerson(Collider col)
+        {
+            if (col == null) return false;
+            int id = col.GetInstanceID();
+            if (People.TryGetValue(id, out bool person)) return person;
+            person = IsIgnoredActorCollider(col) || col.GetComponentInParent<ProceduralHumanoid>() != null;
+            if (People.Count > 4096) People.Clear();
+            People[id] = person;
+            return person;
+        }
+
+        /// <summary>
+        /// A cast that starts inside a wall reports "blocked" for every direction, so somebody who touched a wall could never leave it.
+        /// This tells whether walking along <paramref name="dir"/> really goes deeper into the thing being touched.
+        /// </summary>
+        internal static bool TouchBlocks(Collider col, Vector3 origin, Vector3 dir, float radius, out Vector3 normal)
+        {
+            normal = -dir;
+            if (col is BoxCollider || col is SphereCollider || col is CapsuleCollider || (col is MeshCollider mesh && mesh.convex))
+            {
+                Vector3 away = origin - col.ClosestPoint(origin);
+                away.y = 0f;
+                if (away.sqrMagnitude < 1e-5f) return false;               // the middle of the body is inside: any way out is right
+                normal = away.normalized;
+                return Vector3.Dot(dir, normal) < -.05f;
+            }
+            if (!col.Raycast(new Ray(origin, dir), out RaycastHit hit, radius + .12f)) return false;
+            normal = hit.normal;
+            return true;
+        }
 
         /// <summary>
         /// 5-whisker dual-height local obstacle avoidance + polite right-hand sidewalk passing.
@@ -259,6 +293,7 @@ namespace OurWorld.World
                 if (hit.normal.y > 0.62f) continue; // Ignore walkable ground, ramps & curbs
                 if (hit.collider.transform == self || hit.collider.transform.IsChildOf(self)) continue;
                 if (IsIgnoredActorCollider(hit.collider)) continue;
+                if (hit.distance <= 0f && !TouchBlocks(hit.collider, origin, dir, r, out _)) continue;
 
                 float frac = Mathf.Clamp01(hit.distance / Mathf.Max(0.1f, probeDistance));
                 if (frac < worst) worst = frac;
@@ -391,6 +426,11 @@ namespace OurWorld.World
                     if (h.normal.y > 0.62f) continue; // Ignore walkable floor / curb ramps
                     if (h.collider.transform == self || h.collider.transform.IsChildOf(self)) continue;
                     if (IsIgnoredActorCollider(h.collider)) continue;
+                    if (h.distance <= 0f)
+                    {
+                        if (!TouchBlocks(h.collider, origin, dir, radius, out Vector3 normal)) continue;
+                        h.normal = normal;
+                    }
 
                     if (h.distance < bestDist)
                     {
@@ -469,7 +509,8 @@ namespace OurWorld.World
 
             float detectRange = Mathf.Clamp(6.2f + speedKmh * 0.22f, 6.2f, 18.5f);
             bool approaching = speedKmh > 1.8f && fwdDist > 0.25f && fwdDist <= detectRange && absLat <= laneHalfWidth + 0.45f;
-            bool blockingClose = dist <= 4.2f && Vector3.Dot(actorForward, -toPed / dist) > 0.25f;
+            // a car that stands still is something to walk round, not to jump away from
+            bool blockingClose = speedKmh > 1.8f && dist <= 4.2f && Vector3.Dot(actorForward, -toPed / dist) > 0.25f;
             if (!approaching && !blockingClose) return;
 
             bool urgent = approaching && speedKmh >= 14f && dist <= 10.5f && absLat <= laneHalfWidth;
@@ -710,7 +751,10 @@ namespace OurWorld.World
                 AddRoadToIndex(-142f,   44f, -142f,  186f, 10.0f);
                 AddRoadToIndex(-142f, -186f, -142f,  -44f, 10.0f);
                 AddRoadToIndex(-225f, -186f,  -64f, -186f, 11.5f);
-                AddRoadToIndex( -52f, -340f,  -52f, -186f, 11.0f);
+                AddRoadToIndex( -52f, -262f,  -51f, -217f, 11.0f);
+                AddRoadToIndex( -51f, -217f,  -40f, -200f,  9.0f); // past the east wall of Kadife No. 14, which stands on x -52
+                AddRoadToIndex( -40f, -200f,  -40f, -186f,  8.0f);
+                AddRoadToIndex( -69f, -340f,  -69f, -262f,  9.0f);
                 AddRoadToIndex( 214f, -164f,  214f,  -42f, 11.0f);
                 AddRoadToIndex( 146f, -148f,  244f, -148f, 11.0f);
                 AddRoadToIndex( 134f,  174f,  226f,  174f, 10.5f);
@@ -818,7 +862,7 @@ namespace OurWorld.World
 
             float step = Mathf.Max(1.4f, pushMeters + (sidewalkExtra - 1.55f));
             Vector3 candA = worldPos + toCurb * step;
-            if (!IsSidewalkCandidateBlocked(candA) && !IsOnVehicleRoadway(candA, out _, out _, -0.15f))
+            if (!IsSidewalkCandidateBlocked(candA) && !WallBetween(worldPos, candA) && !IsOnVehicleRoadway(candA, out _, out _, -0.15f))
             {
                 return candA;
             }
@@ -830,7 +874,20 @@ namespace OurWorld.World
                 return candB;
             }
 
-            return candA;
+            // A house stands right at the kerb: go as far as there is room, never into the wall.
+            for (float part = 0.8f; part > 0.15f; part -= 0.2f)
+            {
+                Vector3 shorter = worldPos + toCurb * (step * part);
+                if (!IsSidewalkCandidateBlocked(shorter) && !WallBetween(worldPos, shorter)) return shorter;
+            }
+            return worldPos;
+        }
+
+        private static bool WallBetween(Vector3 from, Vector3 to)
+        {
+            Vector3 up = Vector3.up * 1.2f;
+            return Physics.Linecast(from + up, to + up, out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                   !IsIgnoredActorCollider(hit.collider);
         }
 
         public static void SanitizePedestrianRouteToSidewalks(Vector3[] route)
@@ -853,7 +910,8 @@ namespace OurWorld.World
             {
                 Collider col = SweepHits[i].collider;
                 if (col == null || col.isTrigger) continue;
-                if (SweepHits[i].normal.y > 0.72f) continue;
+                // A cast that starts inside a solid reports distance 0 and an upward normal: that is a wall, not a floor.
+                if (SweepHits[i].distance > 0.001f && SweepHits[i].normal.y > 0.72f) continue;
                 if (IsIgnoredActorCollider(col)) continue;
                 return true;
             }

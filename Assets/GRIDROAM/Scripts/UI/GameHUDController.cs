@@ -1042,6 +1042,23 @@ namespace OurWorld.UI
             UpdateObjectiveCardIdleFade(unscaledDt);
         }
 
+        private bool _ownControls;
+
+        /// <summary>Fades the action buttons without touching their active state, which several other modes manage.</summary>
+        private void ShowFootActions(bool show)
+        {
+            if (onFootControlsRoot == null) return;
+            foreach (string n in new[] { "Btn_Sprint", "Btn_Attack", "Btn_Jump", "MobileGtaTacticalBar" })
+            {
+                Transform t = onFootControlsRoot.transform.Find(n);
+                if (t == null) continue;
+                CanvasGroup g = t.GetComponent<CanvasGroup>();
+                if (g == null) g = t.gameObject.AddComponent<CanvasGroup>();
+                g.alpha = show ? 1f : 0f;
+                g.blocksRaycasts = g.interactable = show;
+            }
+        }
+
         private void UpdateInteractPillAnimation(float dt)
         {
             bool onBus = IslandBusSystem.Instance != null && IslandBusSystem.Instance.IsPlayerOnBus;
@@ -1053,6 +1070,9 @@ namespace OurWorld.UI
                                   pm.CurrentMode != ControlMode.Cycling;
                 if (onFootControlsRoot.activeSelf != wantOnFoot) onFootControlsRoot.SetActive(wantOnFoot);
             }
+            bool ownControls = ActivityHud.OwnControls;
+            if (_ownControls != ownControls) { _ownControls = ownControls; ShowFootActions(!ownControls); }
+            onBus |= ownControls; // no interact pill here either
             if (onBus && interactButton != null && interactButton.gameObject.activeSelf)
             {
                 interactButton.gameObject.SetActive(false);
@@ -1104,6 +1124,7 @@ namespace OurWorld.UI
         private void UpdateObjectiveCardIdleFade(float dt)
         {
             if (objectiveCardCanvasGroup == null || dt <= 0f) return;
+            if (ResponsiveTabletLayout.MissionCardHidden) { objectiveCardCanvasGroup.alpha = 0f; return; } // the fade used to bring the card back under the scoreboard
 
             string mTitle = missionTitleText != null ? missionTitleText.text : string.Empty;
             string mObj = missionObjectiveText != null ? missionObjectiveText.text : string.Empty;
@@ -1464,6 +1485,7 @@ namespace OurWorld.UI
         {
             JobManager jm = JobManager.Instance;
             bool hasJob = jm != null && jm.HasActiveJob && !string.IsNullOrEmpty(jm.CurrentJobHudText);
+            if (_boardsShowQuit != (jm != null && jm.HasActiveJob)) RefreshJobBoardPrompts(jm);
 
             if (jobObjectiveText != null)
             {
@@ -1472,10 +1494,30 @@ namespace OurWorld.UI
                 {
                     jobObjectiveText.text = jm.CurrentJobHudText;
                 }
+                // A side job runs in free roam only: its line takes the place of the mission teaser, or addresses get cut off.
+                if (missionObjectiveText != null) missionObjectiveText.gameObject.SetActive(!hasJob);
+                ResponsiveTabletLayout.PlaceJobLine(jobObjectiveText.rectTransform, alone: hasJob);
             }
 
             RefreshCancelButtonState();
             _objectiveUnchangedSeconds = 0f;
+        }
+
+        private bool _boardsShowQuit;
+
+        /// <summary>The board of the running job ends it, so it must not say "start".</summary>
+        private void RefreshJobBoardPrompts(JobManager jm)
+        {
+            bool active = jm != null && jm.HasActiveJob;
+            if (!active && !_boardsShowQuit) return;
+            _boardsShowQuit = active;
+            foreach (OurWorld.Jobs.JobBoardPoint b in FindObjectsByType<OurWorld.Jobs.JobBoardPoint>(FindObjectsInactive.Include))
+            {
+                InteractableTrigger t = b.GetComponentInChildren<InteractableTrigger>(true);
+                if (t == null) continue;
+                bool mine = active && b.Type == jm.ActiveJob;
+                t.SetCustomPrompt(mine ? "İşi Bırak" : "", mine ? "Quit Job" : "");
+            }
         }
 
         private void RefreshCancelButtonState()

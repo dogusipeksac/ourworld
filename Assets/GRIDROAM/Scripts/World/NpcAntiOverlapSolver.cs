@@ -173,7 +173,7 @@ namespace OurWorld.World
 
         private void SolveNearbyOverlaps()
         {
-            if (_all.Count < 2) return;
+            if (_all.Count == 0) return;
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return;
             Vector3 playerPos = mode.ActiveWorldPosition;
@@ -201,6 +201,12 @@ namespace OurWorld.World
             {
                 Entry ea = _all[_nearby[a]];
                 if (ea.Tr == null || !ea.Tr.gameObject.activeInHierarchy) continue;
+                // a car parked or driven onto this person: they step out of it (a third of the people per pass)
+                if (!ea.Stationary && ((Time.frameCount >> 1) + a) % 3 == 0 &&
+                    VehicleBodyPush.Find(ea.Tr.position, 0.26f, 1.7f, ea.Tr, out Vector3 outOfCar, out _))
+                {
+                    ApplyPosition(ea, ea.Tr.position + Vector3.ClampMagnitude(outOfCar, 0.55f));
+                }
                 Vector3 pa = ea.Tr.position;
 
                 for (int b = a + 1; b < count; b++)

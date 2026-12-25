@@ -1,7 +1,6 @@
 using OurWorld.Core;
 using OurWorld.Player;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace OurWorld.World
 {
@@ -15,7 +14,7 @@ namespace OurWorld.World
     /// <summary>
     /// Mobile-friendly dynamic Istanbul weather cycle:
     /// - Mostly bright sunny sky (75%), occasional breezy overcast (15%), brief refreshing
-    ///   Istanbul summer rain shower (10%) with a lightweight 140-particle camera-orbiting rain emitter.
+    ///   Istanbul summer rain shower (10%); the drops themselves are drawn by <see cref="RainField"/>.
     /// - Soft rain audio ONLY plays while a summer shower is actually active (completely silent otherwise!).
     /// </summary>
     public sealed class NeighborhoodWeatherSystem : MonoBehaviour
@@ -25,10 +24,10 @@ namespace OurWorld.World
         public NeighborhoodWeatherState CurrentWeather { get; private set; } = NeighborhoodWeatherState.Clear;
         public float Wetness01 { get; private set; }
         public float LightningFlash01 { get; private set; }
+        /// <summary>How much of the sky is behind clouds; follows the weather over some seconds.</summary>
+        public float CloudCover01 { get; private set; }
 
-        private ParticleSystem _rainPs;
-        private ParticleSystem.EmissionModule _rainEmission;
-        private Material _rainMat;
+        private RainField _rain;
         private AudioSource _rainAudioSource;
         private AudioClip _rainClip;
         private Camera _cachedMainCam;
@@ -55,14 +54,15 @@ namespace OurWorld.World
             }
             Instance = this;
 
-            BuildRainEmitter();
+            var field = new GameObject("RainField");
+            field.transform.SetParent(transform, false);
+            _rain = field.AddComponent<RainField>();
             BuildRainAudio();
         }
 
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
-            if (_rainMat != null) Destroy(_rainMat);
             if (_rainClip != null) Destroy(_rainClip);
         }
 
@@ -73,6 +73,7 @@ namespace OurWorld.World
 
             bool raining = CurrentWeather == NeighborhoodWeatherState.SummerShower;
             bool sheltered = IsPlayerIndoors();
+            CloudCover01 = Mathf.MoveTowards(CloudCover01, raining ? 1f : CurrentWeather == NeighborhoodWeatherState.BreezyOvercast ? 0.5f : 0f, dt / 6f);
 
             // Smooth physical road/surface wetness buildup & sunlight evaporation
             bool isNight = DayNightCycle.Instance != null && DayNightCycle.Instance.IsNight;
@@ -123,24 +124,11 @@ namespace OurWorld.World
 
             if (_cachedMainCam == null) _cachedMainCam = Camera.main;
             Camera cam = _cachedMainCam;
-            if (cam != null && _rainPs != null)
+            if (_rain != null)
             {
-                Vector3 target = cam.transform.position + cam.transform.forward * 7f + Vector3.up * 11f;
-                _rainPs.transform.position = target;
-
-                // Slant rain streaks slightly along live Istanbul wind gusts
-                Vector3 wDir = IslandLivingSoundscape.WindDirection;
-                float slant = 8f + IslandLivingSoundscape.WindStrength01 * 11f;
-                _rainPs.transform.rotation = Quaternion.Euler(90f + wDir.z * slant, 0f, -wDir.x * slant);
-
-                // Stop rain particles whenever player is inside a house or enclosed floors 0..3 of Atlas AVM!
-                float desiredRate = (raining && !sheltered) ? 95f : 0f;
-                if (!Mathf.Approximately(_rainEmission.rateOverTime.constant, desiredRate))
-                {
-                    _rainEmission.rateOverTime = desiredRate;
-                    if (desiredRate > 0f && !_rainPs.isPlaying) _rainPs.Play();
-                    else if (desiredRate <= 0f && sheltered && _rainPs.particleCount > 0) _rainPs.Clear();
-                }
+                // a shower comes and goes, it is not switched on
+                _rain.Intensity = Mathf.MoveTowards(_rain.Intensity, raining ? 1f : 0f, dt / (raining ? 5f : 4f));
+                _rain.Tick(cam, IsPlayerEnclosed(), dt);
             }
 
             _stateTimer -= dt;
@@ -167,7 +155,8 @@ namespace OurWorld.World
 
         private static readonly RaycastHit[] OverheadRoofHits = new RaycastHit[8];
 
-        public static bool IsPositionSheltered(Vector3 p)
+        /// <summary>Closed rooms without a view of the sky. Under an awning or a bus stop it still rains outside.</summary>
+        private static bool IsEnclosed(Vector3 p)
         {
             if (InteriorZone.IsPlayerInsideAny) return true;
             // Hamidiye Atlas AVM enclosed levels 0..3 (Y < 17.8m; open-air 4th floor Rooftop Terrace stays outdoors!)
@@ -178,6 +167,12 @@ namespace OurWorld.World
             if (p.x >= 115f && p.x <= 146f && p.z >= 26f && p.z <= 40.5f && p.y < 5.8f) return true;
             // Inside the IETT bus cabin
             if (IslandBusSystem.Instance != null && IslandBusSystem.Instance.IsPlayerOnBus) return true;
+            return false;
+        }
+
+        public static bool IsPositionSheltered(Vector3 p)
+        {
+            if (IsEnclosed(p)) return true;
 
             // Universal overhead solid roof check (Prison cell block, pit garages, bus shelters, grandstands, houses & shops!)
             int hits = Physics.RaycastNonAlloc(
@@ -204,6 +199,12 @@ namespace OurWorld.World
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return false;
             return IsPositionSheltered(mode.ActiveWorldPosition);
+        }
+
+        private static bool IsPlayerEnclosed()
+        {
+            PlayerModeController mode = PlayerModeController.Instance;
+            return mode != null ? IsEnclosed(mode.ActiveWorldPosition) : InteriorZone.IsPlayerInsideAny;
         }
 
         private void AdvanceWeatherState()
@@ -239,57 +240,11 @@ namespace OurWorld.World
             CurrentWeather = state;
             bool raining = state == NeighborhoodWeatherState.SummerShower;
 
-            if (_rainPs != null)
-            {
-                bool sheltered = IsPlayerIndoors();
-                _rainEmission.rateOverTime = (raining && !sheltered) ? 95f : 0f;
-                if (raining && !sheltered && !_rainPs.isPlaying) _rainPs.Play();
-                else if (sheltered && _rainPs.particleCount > 0) _rainPs.Clear();
-            }
-
             if (raining && PlayerModeController.Instance != null)
             {
                 bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
                 PlayerModeController.Instance.RaiseStatusMessage(
-                    isEn ? "A refreshing Kuzeyyaka Island summer shower begins..." : "Çınarlı'ye serin bir Kuzeyyaka Adası yaz yağmuru başladı...");
-            }
-        }
-
-        private void BuildRainEmitter()
-        {
-            GameObject rainObj = new GameObject("RainEmitter");
-            rainObj.transform.SetParent(transform, false);
-            _rainPs = rainObj.AddComponent<ParticleSystem>();
-
-            ParticleSystem.MainModule main = _rainPs.main;
-            main.loop = true;
-            main.playOnAwake = false;
-            main.maxParticles = 140;
-            main.startLifetime = 0.85f;
-            main.startSpeed = 14.5f;
-            main.startSize = 0.045f;
-            main.startColor = new Color(0.76f, 0.86f, 0.96f, 0.55f);
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-
-            _rainEmission = _rainPs.emission;
-            _rainEmission.rateOverTime = 0f;
-
-            ParticleSystem.ShapeModule shape = _rainPs.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(18f, 0.5f, 18f);
-            rainObj.transform.rotation = Quaternion.Euler(96f, 0f, 0f);
-
-            ParticleSystemRenderer pr = _rainPs.GetComponent<ParticleSystemRenderer>();
-            if (pr != null)
-            {
-                pr.renderMode = ParticleSystemRenderMode.Stretch;
-                pr.lengthScale = 6.5f;
-                pr.shadowCastingMode = ShadowCastingMode.Off;
-                pr.receiveShadows = false;
-                Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
-                _rainMat = new Material(sh);
-                if (_rainMat.HasProperty("_BaseColor")) _rainMat.SetColor("_BaseColor", new Color(0.78f, 0.88f, 0.98f, 0.48f));
-                pr.sharedMaterial = _rainMat;
+                    isEn ? "A refreshing Kuzeyyaka Island summer shower begins..." : "Çınarlı'ya serin bir Kuzeyyaka Adası yaz yağmuru başladı...");
             }
         }
 

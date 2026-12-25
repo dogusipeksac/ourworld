@@ -61,6 +61,7 @@ namespace OurWorld.Automotive
             PlayerModeController m = PlayerModeController.Instance;
             if (m != null) { m.OnInteracted += Interacted; m.OnEnteredVehicle += Entered; m.RefreshInteractablesCache(); }
             if (SaveManager.Instance != null) SaveManager.Instance.OnSaveLoaded += Loaded;
+            ReturnUnfinishedInstall();
         }
 
         private void OnDestroy()
@@ -72,6 +73,17 @@ namespace OurWorld.Automotive
         }
 
         private void Loaded(SaveData d) => Cancel();
+
+        private static void ReturnUnfinishedInstall()
+        {
+            SaveData d = VehicleGarage.Live;
+            if (d == null || d.automotive == null || d.automotive.installPaid <= 0) return;
+            int back = d.automotive.installPaid;
+            d.automotive.installPaid = 0;
+            SaveManager.Instance.AddMoney(back);
+            SaveManager.Instance.Save();
+            Say(En ? $"The part was not fitted: {back} ₺ returned" : $"Parça takılmadı: {back} ₺ iade edildi");
+        }
 
         private void Interacted(InteractableTrigger t)
         {
@@ -251,6 +263,7 @@ namespace OurWorld.Automotive
             {
                 Action done = _install; _install = null;
                 done();
+                d.automotive.installPaid = 0;
                 d.mechanicXp += 18;
                 Op = null; _raised = false; _liftTarget = 0f;
                 Invoke(nameof(Release), _lift / .62f + .1f);
@@ -280,6 +293,7 @@ namespace OurWorld.Automotive
             _install = null;
             Op = null; _working = _paused = _raised = false; _lift = _liftTarget = 0f;
             Release();
+            ReturnUnfinishedInstall();
             Changed?.Invoke();
         }
 

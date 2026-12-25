@@ -48,8 +48,8 @@ namespace OurWorld.World
                 NameEn = "Deniz Coffee & Cafe",
                 SubtitleTr = "Mürşit Cd. Köşesi · Kahve, Tatlı & Sıcak Çay",
                 SubtitleEn = "Mürşit Ave Corner · Coffee, Pastries & Tea",
-                WorldPos = new Vector3(34f, 0.12f, 44f),
-                Yaw = 180f,
+                WorldPos = new Vector3(34f, 0.12f, 38f), // on the south side of Mürşit Caddesi, not in its lane
+                Yaw = 0f,
                 BuyPrice = 1200,
                 UpgradeBaseCost = 550,
                 StaffCost = 400,

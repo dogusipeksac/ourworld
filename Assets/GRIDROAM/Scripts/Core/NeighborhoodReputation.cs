@@ -17,7 +17,7 @@ namespace OurWorld.Core
             "Yeni Komşu",
             "Tanıdık Yüz",
             "Mahalle Dostu",
-            "Çınarlı'nin Gururu",
+            "Çınarlı'nın Gururu",
             "Çınarlı Efsanesi"
         };
 

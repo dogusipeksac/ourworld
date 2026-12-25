@@ -1,9 +1,43 @@
 {
-  "version": "1.3.6",
-  "buildCode": 37,
-  "headerTr": "DAHA YUMUŞAK BİR DÜNYA · v1.3.6",
-  "headerEn": "A SMOOTHER WORLD · v1.3.6",
+  "version": "1.3.8",
+  "buildCode": 40,
+  "headerTr": "YENİLENEN MAHALLE · v1.3.8",
+  "headerEn": "RENEWED NEIGHBOURHOOD · v1.3.8",
   "items": [
+    {
+      "id": "renewed_neighbourhood_v138",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Mahalle yenilendi!",
+      "titleEn": "The neighbourhood is renewed!",
+      "descriptionTr": "Görünmeyen engeller temizlendi. Simit arabaları, çeşmeler ve çay bahçeleri artık yerinde. Evler, cami, araçlar ve karakterler daha gerçekçi.",
+      "descriptionEn": "Invisible obstacles are gone. Simit carts, fountains and tea gardens are now in place. Homes, the mosque, vehicles and characters look more realistic.",
+      "tagsTr": [
+        "Engelsiz Yollar",
+        "Yeni Modeller"
+      ],
+      "tagsEn": [
+        "Clear Paths",
+        "New Models"
+      ]
+    },
+    {
+      "id": "living_waters_v137",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Deniz canlandı!",
+      "titleEn": "The sea comes alive!",
+      "descriptionTr": "Dalgalar kıyıya vuruyor, çeşmeler ve dere akıyor. Denize dalınca yunus, balina ve köpekbalığı görebilirsin. Uyarı çıkarsa köpekbalığından uzaklaş!",
+      "descriptionEn": "Waves roll onto the shore, and fountains and the stream flow. Dive in the sea to meet dolphins, whales and sharks. If you see the warning, get away from the shark!",
+      "tagsTr": [
+        "Dalgalar",
+        "Deniz Canlıları"
+      ],
+      "tagsEn": [
+        "Waves",
+        "Sea Life"
+      ]
+    },
     {
       "id": "smooth_world_v136",
       "category": "world",

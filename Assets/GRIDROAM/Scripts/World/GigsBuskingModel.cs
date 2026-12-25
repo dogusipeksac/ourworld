@@ -96,7 +96,7 @@ namespace OurWorld.World
             },
             new BuskingSongDef
             {
-                Index = 3, NameTr = "Boğaz Gece Makamı", NameEn = "Bosphorus Night Makam",
+                Index = 3, NameTr = "Boğaz Gece Makamı", NameEn = "Göksu Night Makam",
                 Bpm = 102f, NoteSpeed = 440f, TipMultiplier = 1.18f, NightSpecialty = true,
                 Pattern = new[] { 1, 2, 3, 2, 0, 2, 1, 3, 2, 1, 0, 1 }
             }

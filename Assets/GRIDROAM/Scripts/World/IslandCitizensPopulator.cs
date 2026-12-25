@@ -87,6 +87,8 @@ namespace OurWorld.World
             public bool RainShieldActive;
             public Vector3 LastProgressPos;
             public float StuckTimer;
+            public NpcDailyMind Mind;
+            public bool Sweeping;
 
             // Combat / flee / health / knockout reaction state (children NEVER get knocked down or hurt!)
             public float Health;
@@ -317,7 +319,7 @@ namespace OurWorld.World
             "Deniz Abi gel beraber maç yapalım!",
             "Bak kedi şurada uyuyor, çok tatlı!",
             "En hızlı ben koşuyorum, izle!",
-            "Büyük Meydan Meydanı'ndaki fıskiyeye gidelim!"
+            "Büyük Meydan'daki fıskiyeye gidelim!"
         };
         private static readonly string[] KidLinesEn =
         {
@@ -431,7 +433,7 @@ namespace OurWorld.World
 
         private static readonly string[] WorkerLinesTr =
         {
-            "Zeytinlik'da yeni binaların cephe işleri harika gidiyor!",
+            "Zeytinlik'te yeni binaların cephe işleri harika gidiyor!",
             "Baret takmadan sahaya girmeyiz usta, güvenlik önce gelir.",
             "Öğle paydosunda güzel bir çay ve börek iyi gider.",
             "Yeni kaldırım taşları mis gibi oturdu!"
@@ -782,7 +784,7 @@ namespace OurWorld.World
                     linesTr = new[]
                     {
                         $"Selamlar komşu! {st} civarında hava mis gibi.",
-                        "Çınarlı'nin her sokağını ezbere bilirim, aradığın yer varsa sor!",
+                        "Çınarlı'nın her sokağını ezbere bilirim, aradığın yer varsa sor!",
                         "Akşam üstü Petrol Yolu'ndan yürüyüp çay içeceğiz."
                     };
                     linesEn = new[]
@@ -844,7 +846,7 @@ namespace OurWorld.World
                     roleTr = "Mahalle Kuryesi";
                     roleEn = "Local Courier";
                     speed = 2.38f;
-                    linesTr = new[] { $"{st} teslimatına yetişiyorum, kolay gelsin!", "Çınarlı'nin her sokağına sıcak sipariş götürüyoruz!" };
+                    linesTr = new[] { $"{st} teslimatına yetişiyorum, kolay gelsin!", "Çınarlı'nın her sokağına sıcak sipariş götürüyoruz!" };
                     linesEn = CourierLinesEn;
                 }
                 else if (slot == 8)
@@ -1041,6 +1043,9 @@ namespace OurWorld.World
                 LinesEn = linesEn,
                 LastProgressPos = startPos
             };
+            if (!isChild)
+                citizen.Mind = new NpcDailyMind(hum.transform, rb, hum, displayName, Mathf.Min(speed, 1.5f), citizen.BubbleHeight,
+                    elder: arch == CitizenArchetype.ElderMan || arch == CitizenArchetype.ElderWoman, greetOnly: arch == CitizenArchetype.Courier);
 
             _citizens.Add(citizen);
             return citizen;
@@ -1354,6 +1359,7 @@ namespace OurWorld.World
             float nearDistSq = nearR * nearR;
             int maxActive = isLowMob ? 8 : 13;
             int activeCount = 0;
+            float hour = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 12f;
 
             for (int i = 0; i < _citizens.Count; i++)
             {
@@ -1371,7 +1377,11 @@ namespace OurWorld.World
                     if (c.Root.activeSelf) c.Root.SetActive(false);
                     continue;
                 }
-                if (!c.Root.activeSelf) c.Root.SetActive(true);
+                if (!c.Root.activeSelf)
+                {
+                    if (AtHome(c, i, hour)) continue;
+                    c.Root.SetActive(true);
+                }
                 activeCount++;
 
                 // Tier 2: Mid-range throttle (44..98m) — update 1/4th per frame with 4x dt
@@ -1397,6 +1407,12 @@ namespace OurWorld.World
             if (c.GreetingCooldown > 0f) c.GreetingCooldown -= dt;
             if (c.TalkTimer > 0f) c.TalkTimer -= dt;
             if (c.PunchCooldown > 0f) c.PunchCooldown -= dt;
+
+            if (c.Mind != null)
+            {
+                if (c.IsAirborne || c.KnockdownTimer > 0f || c.SidestepTimer > 0f || c.FleeTimer > 0f || c.FightTimer > 0f || c.StumbleVel.sqrMagnitude > 0.04f) c.Mind.Cancel();
+                else if (c.Mind.Seated && c.Mind.Tick(dt, focusPos, distSq, isRaining)) return;
+            }
 
             // 1. Airborne / knockdown recovery (adults only — children never get ragdolled!)
             if (c.IsAirborne)
@@ -1511,16 +1527,40 @@ namespace OurWorld.World
                 return;
             }
 
+            if (c.Mind != null)
+            {
+                if (onRoadway || c.PauseTimer > 4.8f) c.Mind.Cancel();
+                else if (c.Mind.Tick(dt, focusPos, distSq, isRaining)) return;
+            }
+
             // 5. Pause / chatting / sweeping / kid cheer moments
             if (c.PauseTimer > 0f)
             {
                 c.PauseTimer -= dt;
                 c.Humanoid?.SetLocomotion(0f, true, 0f);
+                if (c.Archetype == CitizenArchetype.Sweeper && c.Humanoid != null && distSq < 30f * 30f)
+                {
+                    // The broom is for sweeping, not for leaning on.
+                    c.Sweeping = c.PauseTimer > 0.25f;
+                    float swing = Mathf.Sin(Time.time * 3.2f);
+                    Vector3 right = tr.position + (tr.forward * 0.40f + tr.right * (0.14f + swing * 0.20f) + Vector3.up * 0.92f) * c.HeightScale;
+                    Vector3 left = tr.position + (tr.forward * 0.30f + tr.right * (0.02f + swing * 0.10f) + Vector3.up * 1.14f) * c.HeightScale;
+                    if (c.Sweeping) c.Humanoid.SetDualHandAction(true, left, right, 0.9f, 1f, 13f, 14f, 0f);
+                    else c.Humanoid.SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f, 0f, 0f, 0f);
+                    c.Humanoid.SetLookAtPoint(c.Sweeping, tr.position + tr.forward * 1.2f);
+                    return;
+                }
                 if (distSq < 9f * 9f)
                 {
                     c.Humanoid?.SetLookAtPoint(true, focusPos + Vector3.up * 1.45f);
                 }
                 return;
+            }
+
+            if (c.Sweeping)
+            {
+                c.Sweeping = false;
+                c.Humanoid?.SetDualHandAction(false, Vector3.zero, Vector3.zero, 0f, 0f, 0f, 0f, 0f);
             }
 
             // 6. Determine current movement goal based on Archetype!
@@ -1537,8 +1577,17 @@ namespace OurWorld.World
             }
 
             Vector3 desiredDir = toGoal / remainDist;
-            Vector3 steerDir = NpcSmartNavigation.ComputeSmartSteering(
-                tr, desiredDir, probeDistance: 2.1f, bodyRadius: c.IsChild ? 0.23f : 0.30f, avoidPlayer: true, avoidNeighbors: true);
+            NpcWay way = NpcPathPlanner.Steer(tr, goalPos, out Vector3 steerDir);
+            if (way != NpcWay.Go)
+            {
+                c.Humanoid?.SetLocomotion(0f, true, 0f);
+                if (way == NpcWay.Blocked && c.Archetype != CitizenArchetype.ChildWithParent && !c.RainShieldActive && c.Route != null && c.Route.Length > 1)
+                {
+                    c.WaypointIdx = (c.WaypointIdx + 1) % c.Route.Length;
+                    c.PauseTimer = 0.6f;
+                }
+                return;
+            }
 
             // Speed adjustment for rain hurrying, brisk street crossing, or parent catching-up
             if (onRoadway)
@@ -1564,19 +1613,7 @@ namespace OurWorld.World
             tr.position = pNow;
 
             tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(steerDir, Vector3.up), 1f - Mathf.Exp(-8.5f * dt));
-            c.Humanoid?.SetLocomotion(targetSpeed, true, 0f, steerDir);
-
-            // Stuck recovery
-            c.StuckTimer += dt;
-            if (c.StuckTimer >= 2.2f)
-            {
-                c.StuckTimer = 0f;
-                if ((tr.position - c.LastProgressPos).sqrMagnitude < 0.25f && c.Route != null && c.Route.Length > 1)
-                {
-                    c.WaypointIdx = (c.WaypointIdx + 1) % c.Route.Length;
-                }
-                c.LastProgressPos = tr.position;
-            }
+            c.Humanoid?.SetLocomotion(NpcPathPlanner.ShownSpeed(tr, targetSpeed, dt), true, 0f, steerDir);
 
             // Friendly close-range greeting & playful kid antics!
             UpdateProximityRealism(c, dt, focusPos, distSq, en);
@@ -1688,7 +1725,7 @@ namespace OurWorld.World
         {
             if (distSq < 9.5f * 9.5f)
             {
-                c.Humanoid?.SetLookAtPoint(true, focusPos + Vector3.up * 1.42f);
+                if (c.Mind == null || !c.Mind.Looking) c.Humanoid?.SetLookAtPoint(true, focusPos + Vector3.up * 1.42f);
 
                 if (distSq < 5.5f * 5.5f && c.GreetingCooldown <= 0f && _globalBubbleCooldown <= 0f)
                 {
@@ -1710,9 +1747,28 @@ namespace OurWorld.World
                     }
                 }
             }
-            else
+            else if (c.Mind == null || !c.Mind.Looking)
             {
                 c.Humanoid?.SetLookAtPoint(false, Vector3.zero);
+            }
+        }
+
+        /// <summary>Children, parents and the old are at home at night. Only decided while the body is out of sight.</summary>
+        private static bool AtHome(DiverseCitizen c, int index, float hour)
+        {
+            if (hour > 6.5f && hour < 20.5f) return false;
+            bool deepNight = hour > 22.5f || hour < 6f;
+            switch (c.Archetype)
+            {
+                case CitizenArchetype.ChildPlay:
+                case CitizenArchetype.ChildWithParent:
+                case CitizenArchetype.Mother:
+                case CitizenArchetype.Father: return deepNight || hour > 21f;
+                case CitizenArchetype.ElderMan:
+                case CitizenArchetype.ElderWoman:
+                case CitizenArchetype.Courier: return deepNight;
+                case CitizenArchetype.Zabita: return false;
+                default: return deepNight && index % 3 != 0;
             }
         }
 
@@ -1818,6 +1874,7 @@ namespace OurWorld.World
                     return;
                 }
 
+                c.Mind?.Interrupt();
                 c.PauseTimer = Mathf.Max(c.PauseTimer, 5.0f);
                 SmartNpcInteractionPanel.EnsureInstance().OpenForLivingNpc(
                     c.Root.transform, c.Humanoid, c.DisplayName, c.RoleTr, c.RoleEn,

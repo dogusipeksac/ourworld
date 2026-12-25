@@ -1314,7 +1314,7 @@ namespace OurWorld.World
             P(Topic.FirstMeet,
                 ("Merhaba komşu, yolun buralara düşmüş!", "Hello neighbor, what brings you around here?"),
                 ("Selam, ben de bu sokakta oturuyorum.", "Hi, I live on this street too."),
-                ("Hoş geldin, Çınarlı'ye alışabildin mi?", "Welcome — getting used to Çınarlı?"),
+                ("Hoş geldin, Çınarlı'ya alışabildin mi?", "Welcome — getting used to Çınarlı?"),
                 ("Seni ilk defa görüyorum, memnun oldum!", "First time I've seen you — nice to meet you!"));
             P(Topic.Recognized,
                 ("Seni tanıdım, geçen gün de buradaydın!", "I know you — you were here the other day!"),

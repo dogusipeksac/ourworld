@@ -12,6 +12,11 @@ namespace OurWorld.Player
         [SerializeField] private InteractableTrigger interactableTrigger;
         [SerializeField] private bool isOccupied;
 
+        /// <summary>Every seat that is in the world right now.</summary>
+        public static readonly System.Collections.Generic.List<SeatInteractable> All = new System.Collections.Generic.List<SeatInteractable>(256);
+        private void OnEnable() => All.Add(this);
+        private void OnDisable() => All.Remove(this);
+
         public Transform SitPoint => sitPoint != null ? sitPoint : transform;
         public bool IsOccupied => isOccupied;
 

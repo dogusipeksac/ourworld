@@ -1,9 +1,9 @@
-Bizim Dünyamız 1.3.4
-• Karakterler daha doğal yürüyor, koşuyor, dönüyor ve oturuyor; ayaklar kaymıyor
-• Eller aletleri, bardağı ve direksiyonu gerçekten kavrıyor
-• Tamir, yıkama, çiftlik, balık tutma ve alışverişe yeni hareketler
-• Arenada yeni nişan, şarjör, bomba, tekme ve yumruk hareketleri
-• Yeni arayüz: çanta, dükkânlar, banka ve görevler resimli kartlarla açılıyor
-• Yeni ikonlar, daha kısa yazılar
-• Yeni harita: sade renkler, her yere ayrı ikon, belirgin rota
+Bizim Dünyamız 1.3.8
+• Görünmeyen engeller temizlendi, sokaklarda takılmadan yürü
+• Simit arabaları, çeşmeler, çay bahçeleri ve çiçeklikler artık yerinde
+• Karakterlerin kumaşı ve saçı daha gerçekçi
+• Yeni polis arabası, motosiklet, bisiklet ve traktör
+• Evler, cami, kale ve binalar yeni modellerle yenilendi
+• Denizde daha ayrıntılı canlılar
+• Yeni Mağaza: isteğe bağlı oyun parası ve geliştiriciye destek
 • Hata düzeltmeleri

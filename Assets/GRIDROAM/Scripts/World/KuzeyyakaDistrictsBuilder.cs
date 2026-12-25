@@ -364,7 +364,7 @@ namespace OurWorld.World
             }
 
             _mats.Add(m);
-            return m;
+            return WorldSurface.Adapt(m);
         }
 
         private Material GetWorldTiledMaterial(Material baseMat, Vector3 scale)
@@ -547,13 +547,13 @@ namespace OurWorld.World
                 "district_abdurrahman_fountain", "Şadırvandan Su İç (Ücretsiz)", "Drink Cold Fountain Water (Free)");
 
             // Interactive Meydan Çay & Simit Köşkü (158, 188)
-            BuildInteractiveKiosk(d, new Vector3(158f, 0.10f, 188f), 90f,
+            BuildInteractiveKiosk(d, new Vector3(155f, 0.10f, 188f), 90f,
                 "MEYDAN ÇAY & SİMİT", AccRed,
                 "district_abdurrahman_tea", "Taze Çay & Çıtır Simit Al (15 ₺)", "Buy Hot Tea & Simit (15 ₺)");
 
             // Surrounding 4–5 Story Istanbul Residential & Commercial Apartment Blocks
             BuildIstanbulApartment(d, new Vector3(148f, 0f, 216f),   0f, 14f, 14.5f, 11f, 0, "ECZANE");
-            BuildIstanbulApartment(d, new Vector3(154f, 0f, 158f),   0f, 15f, 12.5f, 11f, 1, "KUYUMCU");
+            BuildIstanbulApartment(d, new Vector3(164.4f, 0f, 160.2f), 270f, 15f, 12.5f, 11f, 1, "KUYUMCU");
             BuildIstanbulApartment(d, new Vector3(180f, 0f, 158f),   0f, 16f, 15.0f, 11f, 2, "MEYDAN KAFE");
             BuildIstanbulApartment(d, new Vector3(206f, 0f, 158f),   0f, 14f, 13.0f, 11f, 3, "BÖREKÇİ");
             BuildIstanbulApartment(d, new Vector3(212f, 0f, 224f), 180f, 15f, 14.0f, 11f, 4, "SULTAN MARKET");
@@ -570,7 +570,7 @@ namespace OurWorld.World
             BuildStreetLamp(d, new Vector3(165f, 0.1f, 181f));
             BuildStreetLamp(d, new Vector3(195f, 0.1f, 181f));
             BuildStreetLamp(d, new Vector3(180f, 0.1f, 211f));
-            BuildStreetLamp(d, new Vector3(207f, 0.1f, 192f));
+            BuildStreetLamp(d, new Vector3(205.4f, 0.1f, 194.6f));
         }
 
         // =====================================================================
@@ -582,7 +582,7 @@ namespace OurWorld.World
             Transform d = new GameObject("District_02_MehmetAkif").transform;
             d.SetParent(root, false);
 
-            BuildWelcomeArch(d, new Vector3(-6f, 0f, 244f), 0f, "MEHMET AKİF MAH.", "FATİH BULVARI & M5 METRO", AccRed);
+            BuildWelcomeArch(d, new Vector3(-6f, 0f, 244f), 0f, "MEHMET AKİF MAH.", "ADA BULVARI & M5 METRO", AccRed);
 
             // Erdoğan Caddesi East-West Commercial Avenue + North Spine
             BuildRoadSegment(d, "Road_ErdoganCd_Main", new Vector3(-6f, 0f, 276f), 11.0f, 108f, alongZ: false);
@@ -597,7 +597,7 @@ namespace OurWorld.World
             // Erdoğan Caddesi Retail Apartments & Interactive Stone Bakery / Pastane!
             BuildIstanbulApartment(d, new Vector3(-44f, 0f, 294f), 180f, 15f, 13.5f, 11f, 1, "KIRTASİYE");
             BuildIstanbulApartment(d, new Vector3(-24f, 0f, 294f), 180f, 16f, 15.0f, 11f, 0, "MEHMET AKİF PASTANE");
-            BuildIstanbulApartment(d, new Vector3( -4f, 0f, 294f), 180f, 15f, 14.0f, 11f, 4, "NÖBETÇİ ECZANE");
+            BuildIstanbulApartment(d, new Vector3( 10f, 0f, 294f), 180f, 15f, 14.0f, 11f, 4, "NÖBETÇİ ECZANE");
             BuildIstanbulApartment(d, new Vector3(-42f, 0f, 254f),   0f, 15f, 12.5f, 11f, 2, "ERDOĞAN KAFE");
             BuildIstanbulApartment(d, new Vector3( 28f, 0f, 258f),   0f, 16f, 14.0f, 11f, 3, "FATİH MANAV");
 
@@ -614,14 +614,14 @@ namespace OurWorld.World
 
             BuildSittableBench(d, new Vector3(-16f, 0.10f, 261f), 0f, "mehmetakif_0");
             BuildSittableBench(d, new Vector3(  4f, 0.10f, 261f), 0f, "mehmetakif_1");
-            BuildSittableBench(d, new Vector3( 14f, 0.10f, 298f), 0f, "mehmetakif_2");
+            BuildSittableBench(d, new Vector3( 21f, 0.10f, 298f), 0f, "mehmetakif_2");
 
             Vector3[] trees = { new(-34f, 0.1f, 267f), new(14f, 0.1f, 267f), new(38f, 0.1f, 285f), new(-52f, 0.1f, 285f), new(10f, 0.1f, 310f) };
             for (int i = 0; i < trees.Length; i++) BuildPlaneTree(d, trees[i], 0.96f + (i % 2) * 0.16f);
 
             BuildStreetLamp(d, new Vector3(-26f, 0.1f, 270f));
             BuildStreetLamp(d, new Vector3(  8f, 0.1f, 270f));
-            BuildStreetLamp(d, new Vector3( -6f, 0.1f, 250f));
+            BuildStreetLamp(d, new Vector3(  2f, 0.1f, 250f));
             BuildStreetLamp(d, new Vector3( 24f, 0.1f, 295f));
         }
 
@@ -712,7 +712,7 @@ namespace OurWorld.World
                 "Buy Fresh Bazaar Fruit Bag (35 ₺ · 3 Servings)");
             if (pazarTrig != null)
             {
-                BuildSignBoard(d, new Vector3(-186f, 3.05f, -180.0f), 180f, "BATTALGAZİ SEMT PAZARI", "TAZE MEYVE & SEBZE", AccRed);
+                BuildSignBoard(d, new Vector3(-186f, 3.95f, -180.0f), 180f, "BATTALGAZİ SEMT PAZARI", "TAZE MEYVE & SEBZE", AccRed);
             }
 
             // Neighborhood Street Football Mini-Pitch (-164, -206) with REAL Playable StreetFootball + 2 Goals!
@@ -721,7 +721,7 @@ namespace OurWorld.World
             // Battalgazi Kültür Merkezi & Lively Family Apartments
             BuildCivicHall(d, new Vector3(-216f, 0.05f, -152f), 180f, "BATTALGAZİ KÜLTÜR MERKEZİ", "KÜTÜPHANE & SPOR");
             BuildIstanbulApartment(d, new Vector3(-186f, 0f, -152f), 180f, 16f, 14.0f, 11f, 2, "BOSNA FIRINI");
-            BuildIstanbulApartment(d, new Vector3(-158f, 0f, -152f), 180f, 15f, 13.5f, 11f, 1, "BERBER & MANAV");
+            BuildIstanbulApartment(d, new Vector3(-163.4f, 0f, -152f), 180f, 15f, 13.5f, 11f, 1, "BERBER & MANAV");
             BuildIstanbulApartment(d, new Vector3(-220f, 0f, -196f),  90f, 15f, 15.0f, 11f, 0, "BATTALGAZİ ÇARŞI");
             BuildIstanbulApartment(d, new Vector3(-196f, 0f, -214f),   0f, 16f, 13.0f, 11f, 3, "GÜL PASTANE");
 
@@ -751,7 +751,7 @@ namespace OurWorld.World
             BuildRoadSegment(d, "Road_MimarSinanCd", new Vector3(-52f, 0f, -262f), 10.5f, 94f, alongZ: false);
 
             // Mimar Sinan Kültür Parkı (-52, -286)
-            BuildSlab(d, "MimarSinan_Park_Lawn", new Vector3(-52f, 0.04f, -286f), new Vector3(42f, 0.08f, 34f), _parkGrassMat, solid: true);
+            BuildSlab(d, "MimarSinan_Park_Lawn", new Vector3(-47.4f, 0.04f, -286f), new Vector3(32.8f, 0.08f, 34f), _parkGrassMat, solid: true);
             BuildSlab(d, "MimarSinan_Park_Walkway", new Vector3(-52f, 0.07f, -286f), new Vector3(4.5f, 0.04f, 34f), _plazaTravertineMat, solid: false);
 
             // Full Colorful Kids' Playground + Sandbox + Wooden Pergola!
@@ -783,10 +783,10 @@ namespace OurWorld.World
             BuildSittableBench(d, new Vector3(-46f, 0.08f, -273f), 180f, "mimarsinan_1");
             BuildSittableBench(d, new Vector3(-58f, 0.08f, -296f),   0f, "mimarsinan_2");
 
-            Vector3[] trees = { new(-68f, 0.08f, -274f), new(-34f, 0.08f, -274f), new(-68f, 0.08f, -298f), new(-34f, 0.08f, -298f) };
+            Vector3[] trees = { new(-62f, 0.08f, -277f), new(-34f, 0.08f, -274f), new(-62f, 0.08f, -301f), new(-34f, 0.08f, -298f) };
             for (int i = 0; i < trees.Length; i++) BuildPlaneTree(d, trees[i], 1.05f);
 
-            BuildStreetLamp(d, new Vector3(-68f, 0.08f, -267f));
+            BuildStreetLamp(d, new Vector3(-62f, 0.08f, -268.5f));
             BuildStreetLamp(d, new Vector3(-36f, 0.08f, -267f));
             BuildStreetLamp(d, new Vector3(-52f, 0.08f, -288f));
         }
@@ -837,7 +837,7 @@ namespace OurWorld.World
 
             BuildStreetLamp(d, new Vector3(224f, 0.08f, -142f));
             BuildStreetLamp(d, new Vector3(250f, 0.08f, -142f));
-            BuildStreetLamp(d, new Vector3(246f, 0.08f, -118f));
+            BuildStreetLamp(d, new Vector3(241.5f, 0.08f, -113.4f));
         }
 
         private void BuildDistrictHeroBlenderProps(Transform root)
@@ -854,7 +854,7 @@ namespace OurWorld.World
                 (new Vector3( 192f, 0.10f,  204f), 180f),
                 (new Vector3( -18f, 0.10f,  261f),   0f), // Mehmet Akif M5 Metro Plaza
                 (new Vector3(   6f, 0.10f,  261f),   0f),
-                (new Vector3(-164f, 0.10f,  176f),   0f), // Hasanpaşa M5 Metro
+                (new Vector3(-162.4f, 0.10f, 176f),  0f), // Hasanpaşa M5 Metro
                 (new Vector3(-152f, 0.10f,  176f),   0f),
                 (new Vector3( -47f, 0.08f, -299f),   0f), // Mimar Sinan Park Fountain
                 (new Vector3( -57f, 0.08f, -299f),   0f)
@@ -862,7 +862,7 @@ namespace OurWorld.World
             for (int i = 0; i < planters.Length; i++)
             {
                 GameObject pl = OurWorldModelLibrary.InstantiateModel("OW_FlowerPlanter", propsRoot, planters[i].pos, Quaternion.Euler(0f, planters[i].yaw, 0f), Vector3.one, removeColliders: true);
-                if (pl != null) WorldPhysicsSolidifier.EnsureBoxCollider(pl, new Vector3(0f, 0.35f, 0f), new Vector3(1.1f, 0.70f, 1.1f));
+                if (pl != null) WorldPhysicsSolidifier.EnsureBoxCollider(pl, new Vector3(0f, 0.36f, 0f), new Vector3(1.62f, 0.72f, 0.80f));
             }
 
             // 2. Sculpted Turkish Tea Garden Umbrella Tables (OW_TeaGardenSet) at Kent Meydanı, Millet Parkı & Aydos Kale!
@@ -901,10 +901,10 @@ namespace OurWorld.World
             (string model, Vector3 pos, float yaw, float scale)[] natureClusters =
             {
                 // Abdurrahmangazi Kent Meydanı park borders
-                ("OW_FloweringShrub",   new Vector3( 159f, 0.04f,  188f),  18f, 1.15f),
-                ("OW_BushCluster",      new Vector3( 159f, 0.04f,  204f),  85f, 1.25f),
-                ("OW_FloweringShrub",   new Vector3( 199f, 0.04f,  188f), 140f, 1.10f),
-                ("OW_BushCluster",      new Vector3( 199f, 0.04f,  204f), 220f, 1.20f),
+                ("OW_FloweringShrub",   new Vector3( 159f, 0.04f,  183.2f),  18f, 1.15f),
+                ("OW_BushCluster",      new Vector3( 159f, 0.04f,  208f),  85f, 1.25f),
+                ("OW_FloweringShrub",   new Vector3( 200.5f, 0.04f,  183.2f), 140f, 1.10f),
+                ("OW_BushCluster",      new Vector3( 200.5f, 0.04f,  208f), 220f, 1.20f),
                 // Hasanpaşa Millet Parkı greenery
                 ("OW_BushCluster",      new Vector3(-166f, 0.04f,  196f),  32f, 1.30f),
                 ("OW_FloweringShrub",   new Vector3(-178f, 0.04f,  203f), 115f, 1.18f),
@@ -917,7 +917,7 @@ namespace OurWorld.World
                 ("OW_MossyRockCluster", new Vector3( 221f, 0.02f, -133f),  24f, 1.45f),
                 ("OW_MossyRockCluster", new Vector3( 238f, 0.02f, -122f), 142f, 1.35f),
                 ("OW_BushCluster",      new Vector3( 219f, 0.04f, -121f),  78f, 1.30f),
-                ("OW_FloweringShrub",   new Vector3( 236f, 0.04f, -135f), 210f, 1.15f),
+                ("OW_FloweringShrub",   new Vector3( 233.4f, 0.04f, -135.4f), 210f, 1.15f),
                 // M5 Metro green plaza edges
                 ("OW_FloweringShrub",   new Vector3( -23f, 0.04f,  265f),  45f, 1.05f),
                 ("OW_BushCluster",      new Vector3(  11f, 0.04f,  265f), 160f, 1.10f)
@@ -1546,19 +1546,20 @@ namespace OurWorld.World
             lamp.transform.SetParent(parent, false);
             lamp.transform.localPosition = localPos;
 
-            // Real sculpted Blender Istanbul Cast-Iron Street Lantern (OW_IstanbulLantern)!
-            GameObject fbx = OurWorldModelLibrary.InstantiateModel("OW_IstanbulLantern", lamp.transform, Vector3.zero, Quaternion.identity, Vector3.one, removeColliders: true);
+            // Three-armed cast-iron lamp. (OW_IstanbulLantern is a hand lantern of half a metre: it lay on the ground under a
+            // bulb in mid-air, and the post existed only as collision.)
+            GameObject post = WorldKit.Place("Prop_QuayLamp", lamp.transform, Vector3.zero);
             MeshRenderer mr = null;
-            float lightY = 4.6f;
+            float lightY = 4.2f;
 
-            if (fbx != null)
+            if (post != null)
             {
                 WorldPhysicsSolidifier.EnsureTrunkCollider(lamp, radius: 0.16f, height: 3.6f);
                 GameObject bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 bulb.name = "LampBulb";
                 bulb.transform.SetParent(lamp.transform, false);
                 bulb.transform.localPosition = new Vector3(0f, lightY, 0f);
-                bulb.transform.localScale = new Vector3(0.28f, 0.26f, 0.28f);
+                bulb.transform.localScale = new Vector3(0.16f, 0.2f, 0.16f);
                 Destroy(bulb.GetComponent<Collider>());
                 mr = SetupMeshMat(bulb, _lampBulbMat, castShadows: false);
             }

@@ -6,7 +6,49 @@
 
 Bütün sayılar **Unity editöründe, Apple M5 bilgisayarda, batchmode** ile ölçüldü. Telefon FPS'i, ısınma, pil ve %1 düşük FPS **ölçülmedi**. 60 FPS ve 30 FPS hedeflerinin tuttuğu ancak gerçek cihazda söylenebilir. Sayılar yalnızca önce/sonra karşılaştırması için kullanılmalı.
 
-## Yöntem
+## Gerçekçilik turu (son ölçüm)
+
+Aynı 30 kamera, saat 14.00, 1600×900; "önce" 1.3.7 sürümüdür. Editör ölçüsüdür, telefon ölçüsü değildir.
+
+| Ölçü (30 görünümün ortalaması) | Önce | Sonra | Fark |
+|---|---:|---:|---:|
+| Üçgen | 653.752 | 637.514 | −2% |
+| Köşe | 890.917 | 896.742 | +1% |
+| Çizim süresi (ms, CPU) | 2,60 | 2,40 | −8% |
+| SetPass | 117 | 117 | +0% |
+| Görünen renderer | 1.091 | 1.066 | −2% |
+| Görünen malzeme | 215 | 210 | −2% |
+| Gölge düşüren | 113 | 113 | +0% |
+| Grafik sürücüsü belleği (MB) | 475 | 470 | −1% |
+| Toplam ayrılan bellek (MB) | 835 | 833 | −0% |
+
+Üçgeni en çok artan görünümler: `19_service` +5% (çizim 1.66 → 1.37 ms), `26_pasakoy_marina` +4% (çizim 0.82 → 0.78 ms), `20_farm_yard` +3% (çizim 1.32 → 1.19 ms).
+
+| Ölçü | Önce | Sonra | Fark |
+|---|---:|---:|---:|
+| Android AAB (bayt) | 165.427.072 | 164.839.387 | −%0,4 (sınır +%10) |
+| Sıkıştırılmamış varlıklar (MB) | 170,2 | 171,5 | +%0,8 |
+| Boşta kare başına bellek ayırma (KB) | 56,5 | 56,6 | gürültü içinde |
+
+- AAB, bütün yeni modeller içindeyken alındı. Ardından yalnız `WorldKit.shader` içinde bir satır ve bir editör botu değişti.
+- Botta kare süresi 60 FPS'e sabitli olduğu için FPS karşılaştırması yapılamadı. iOS paketi bu tur için derlenmedi.
+- En büyük 50 varlık: `scripts/blender/worldkit/audit/build_top50.txt`. En büyüğü harita resmi (5,3 MB). `Nat_Islet.fbx` (1,6 MB) ileride küçültülebilir.
+
+## Gerçekçilik turu 2 (24 Aralık 2026)
+
+Aynı 12 kamera, saat 14.00, 1600×900; "önce" birinci turun sonudur. Tek koşu, editör ölçüsü.
+
+| Ölçü (12 görünümün ortalaması) | Önce | Sonra | Fark |
+|---|---:|---:|---:|
+| Üçgen | 584.250 | 596.506 | +2% |
+| Köşe | 877.997 | 896.877 | +2% |
+| Çizim süresi (ms, CPU) | 2,23 | 2,02 | artış görülmedi; fark ölçüm oynaması olabilir |
+| SetPass | 104 | 92 | −11% |
+| Gölge düşüren | 116 | 104 | −11% |
+
+Üçgeni en çok artan görünüm: Hz. Osman Camii, +%11. Android AAB 167.969.421 bayt (1.3.7'ye göre +%1,5). Karakter gölgelendiricisinin GPU maliyeti ölçülmedi.
+
+## Yöntem (ilk tur)
 
 - Aynı 15 kamera noktası, aynı saat (14.00), 1600×900, 4× kenar yumuşatma.
 - Önce: ana projenin değiştirilmemiş kopyası. Sonra: yeni modellerin bulunduğu kopya. İkisi de tek başına, art arda çalıştırıldı.

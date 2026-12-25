@@ -291,8 +291,12 @@ namespace OurWorld.World
             Material darkSteel= MakePbrMat("MAT_ValetDarkSteel", new Color(0.12f, 0.15f, 0.20f), 0.52f, "", Vector2.one, "metal_brushed_normal", metallic: 0.65f);
 
             Transform root = transform;
-            WorldKit.Place("Prop_ValetDesk", root, root.InverseTransformPoint(StandPosition));
-            GameObject kiosk = Box("ValetKiosk", root, StandPosition + new Vector3(0f, 0.64f, 0f), new Vector3(1.04f, 1.16f, 0.68f), woodPbr, collider: true);
+            // The desk with its canopy belongs to the prompt: as a stranger it counted as a wall in front of it.
+            GameObject stand = new GameObject("ValetStand");
+            stand.transform.SetParent(root, false);
+            stand.transform.position = StandPosition + new Vector3(0f, 0.64f, 0f);
+            WorldKit.Place("Prop_ValetDesk", stand.transform, stand.transform.InverseTransformPoint(StandPosition));
+            GameObject kiosk = Box("ValetKiosk", stand.transform, StandPosition + new Vector3(0f, 0.64f, 0f), new Vector3(1.04f, 1.16f, 0.68f), woodPbr, collider: true);
             Destroy(kiosk.GetComponent<MeshRenderer>());
 
 
@@ -325,7 +329,7 @@ namespace OurWorld.World
                 bayNum.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             }
 
-            _kioskTrigger = kiosk.AddComponent<InteractableTrigger>();
+            _kioskTrigger = stand.AddComponent<InteractableTrigger>();
             _kioskTrigger.Configure(InteractableKind.InspectObject, "valet_kiosk", "ui.btn.talk", 3.2f);
             RefreshKioskPrompt();
 
@@ -430,11 +434,7 @@ namespace OurWorld.World
             if (IsShiftActive) return;
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return;
-            if (OpenWorldDispatchJobs.IsBusy)
-            {
-                mode.RaiseStatusMessage(En ? "Finish your current shift first." : "Önce elindeki vardiyayı bitir.");
-                return;
-            }
+            if (OpenWorldMissionGate.OtherShiftActive(OpenWorldMissionGate.Shift.Valet)) return;
             if (AmbientTrafficManager.Instance == null || AmbientTrafficManager.Instance.DrivableCarPrefab == null)
             {
                 mode.RaiseStatusMessage(En ? "Valet desk is closed right now." : "Vale masası şu an kapalı.");

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 using NUnit.Framework;
 using OurWorld.UI;
@@ -182,7 +183,11 @@ namespace OurWorld.Editor.Tests
                 yield return null;
             }
 
-            // --- 4. Premium VIP Store ---
+            // --- 4. Store: only money packs and support are offered; the older packs are nowhere for a new player ---
+            CheckOldPacksHidden("farm supplies", FarmPanelController.EnsureInstance(), 3, problems);
+            CheckOldPacksHidden("fish market gear", FishMarketPanelController.EnsureInstance(), 1, problems);
+            CheckOldPacksHidden("sports gear", SportsCareerHubPanel.EnsureInstance(), 2, problems);
+            CheckOldPacksHidden("valet", ValetCareerHubPanel.EnsureInstance(), 0, problems);
             PremiumStorePanel.OpenStore();
             yield return WaitUnscaled(0.15f);
             Canvas.ForceUpdateCanvases();
@@ -194,6 +199,13 @@ namespace OurWorld.Editor.Tests
                 {
                     VerifyRectFitsScreen(storeCard, "PremiumStoreCard", problems);
                     CollectSelectableOverlapsUnder(storeCard, "PremiumStore", problems, ignoreMapPins: false);
+                    int offers = 0;
+                    foreach (Button b in storeCard.GetComponentsInChildren<Button>())
+                    {
+                        if (b.name == "BtnBuy") offers++;
+                        if (b.name.StartsWith("BtnStyle_")) problems.Add("[PremiumStore] old pack row is visible: " + b.name);
+                    }
+                    if (offers != 8) problems.Add($"[PremiumStore] expected 3 money packs and 5 support options, found {offers}");
                 }
                 store.Close();
                 yield return null;
@@ -315,6 +327,23 @@ namespace OurWorld.Editor.Tests
         {
             float end = Time.realtimeSinceStartup + seconds;
             while (Time.realtimeSinceStartup < end) yield return null;
+        }
+
+        /// <summary>Opens a panel on the tab that used to sell packs and looks for their cards (all named Iap...).</summary>
+        private static void CheckOldPacksHidden(string where, MonoBehaviour panel, int tab, List<string> problems)
+        {
+            const BindingFlags any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            MethodInfo open = panel.GetType().GetMethod("Open", any), select = panel.GetType().GetMethod("SelectTab", any);
+            open.Invoke(panel, open.GetParameters().Length == 0 ? null : new object[] { tab });
+            if (select != null) select.Invoke(panel, new[] { select.GetParameters()[0].ParameterType.IsEnum ? System.Enum.ToObject(select.GetParameters()[0].ParameterType, tab) : tab });
+            int cards = 0;
+            foreach (Button b in panel.GetComponentsInChildren<Button>())
+            {
+                cards++;
+                if (b.transform.parent != null && b.transform.parent.name.StartsWith("Iap")) problems.Add($"[{where}] old pack is still offered: {b.transform.parent.name}");
+            }
+            if (cards < 2) problems.Add($"[{where}] panel did not open, nothing was checked");
+            panel.GetType().GetMethod("Close", any).Invoke(panel, null);
         }
 
         private static void VerifyRectFitsScreen(RectTransform rt, string label, List<string> problems)

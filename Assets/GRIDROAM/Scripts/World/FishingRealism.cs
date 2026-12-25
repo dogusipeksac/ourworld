@@ -6,9 +6,10 @@ namespace OurWorld.World
     public static partial class FishingSimulationEconomy
     {
         // Local game regulations, expressed in centimetres.
-        public static readonly int[] MinimumSizes = { 40, 13, 25, 25, 25, 20, 90, 15, 20, 125, 20, 45, 40, 115 };
-        private static readonly int[] PreferredBait = { 0, 2, 1, 3, 3, 2, 1, 2, 3, 3, 2, 3, 0, 3 };
-        private static readonly float[] FightFactors = { 1, .8f, 1.2f, 1.4f, 1.3f, 1, 1.6f, .7f, 1.5f, 2, .6f, 1.5f, 1.1f, 2.2f };
+        public static readonly int[] MinimumSizes = { 40, 13, 25, 25, 25, 20, 90, 15, 20, 125, 20, 45, 40, 115, 40, 22, 60, 60, 45, 20, 70, 22 };
+        private static readonly int[] PreferredBait = { 0, 2, 1, 3, 3, 2, 1, 2, 3, 3, 2, 3, 0, 3, 2, 2, 3, 3, 2, 2, 2, 2 };
+        private static readonly float[] FightFactors = { 1, .8f, 1.2f, 1.4f, 1.3f, 1, 1.6f, .7f, 1.5f, 2, .6f, 1.5f, 1.1f, 2.2f, .7f, 1, 1.5f, 1.8f, 1.4f, .8f, 1.3f, .7f };
+        private const int FirstDiveOnly = 14;
         public static float CurrentHour => DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 12f;
         private static float AbsoluteHour => (Data != null ? Data.gameDayCount : 0) * 24f + CurrentHour;
         public static int CoolerCapacity => 6 + 4 * Mathf.Clamp(Data != null ? Data.fishingCoolerTier : 0, 0, 3);
@@ -21,8 +22,8 @@ namespace OurWorld.World
         private static void EnsureDaily(SaveData d)
         {
             if (d == null) return;
-            if (d.fishingDailyKept == null || d.fishingDailyKept.Length != SpeciesCount) d.fishingDailyKept = new int[SpeciesCount];
-            if (d.fishingDailySold == null || d.fishingDailySold.Length != SpeciesCount) d.fishingDailySold = new int[SpeciesCount];
+            if (d.fishingDailyKept == null || d.fishingDailyKept.Length != SpeciesCount) System.Array.Resize(ref d.fishingDailyKept, SpeciesCount);
+            if (d.fishingDailySold == null || d.fishingDailySold.Length != SpeciesCount) System.Array.Resize(ref d.fishingDailySold, SpeciesCount);
             if (d.fishingDay == d.gameDayCount) return;
             d.fishingDay = d.gameDayCount;
             System.Array.Clear(d.fishingDailyKept, 0, SpeciesCount);
@@ -50,13 +51,13 @@ namespace OurWorld.World
             for (int i = 0; i < SpeciesCount; i++)
             {
                 var spec = Catalog[i];
-                if (spec.Habitat != habitat) continue;
+                if (spec.Habitat != habitat || (i >= FirstDiveOnly && !dive)) continue;
                 if (habitat == FishHabitat.DeepOceanAndDive && !dive && (i == 7 || i == 10)) continue;
                 if (habitat == FishHabitat.Lake && !boat && !dive && i == 6) continue;
                 float chance = Mathf.Pow(.24f, (int)spec.Rarity) * (1 + .12f * (gear - 1));
                 if (dive && (i == 9 || i == 13)) chance *= .15f;
                 chance *= PreferredBait[i] == bait ? 2.8f : .65f;
-                bool nocturnal = i == 6 || i == 7;
+                bool nocturnal = i == 6 || i == 7 || i == 20;
                 chance *= nocturnal ? (hour < 7 || hour > 19 ? 2f : .4f) : (hour >= 5 && hour <= 20 ? 1f : .35f);
                 if (boat && i == 6) chance *= 3;
                 total += chance;
@@ -70,10 +71,10 @@ namespace OurWorld.World
         private static void EnsureStock(SaveData d)
         {
             EnsureArrays(d);
-            if (d.fishingUndersizedStock == null || d.fishingUndersizedStock.Length != SpeciesCount) d.fishingUndersizedStock = new int[SpeciesCount];
-            if (d.fishingStockKg == null || d.fishingStockKg.Length != SpeciesCount) d.fishingStockKg = new float[SpeciesCount];
-            if (d.fishingStockHourSum == null || d.fishingStockHourSum.Length != SpeciesCount) d.fishingStockHourSum = new float[SpeciesCount];
-            if (d.fishingTrackedCount == null || d.fishingTrackedCount.Length != SpeciesCount) d.fishingTrackedCount = new int[SpeciesCount];
+            if (d.fishingUndersizedStock == null || d.fishingUndersizedStock.Length != SpeciesCount) System.Array.Resize(ref d.fishingUndersizedStock, SpeciesCount);
+            if (d.fishingStockKg == null || d.fishingStockKg.Length != SpeciesCount) System.Array.Resize(ref d.fishingStockKg, SpeciesCount);
+            if (d.fishingStockHourSum == null || d.fishingStockHourSum.Length != SpeciesCount) System.Array.Resize(ref d.fishingStockHourSum, SpeciesCount);
+            if (d.fishingTrackedCount == null || d.fishingTrackedCount.Length != SpeciesCount) System.Array.Resize(ref d.fishingTrackedCount, SpeciesCount);
             for (int i = 0; i < SpeciesCount; i++)
             {
                 int count = d.fishSpeciesCounts[i], tracked = d.fishingTrackedCount[i];

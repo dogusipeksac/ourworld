@@ -197,7 +197,9 @@ namespace OurWorld.Automotive
                 OwnCarBay.Log(r, "upgrade", job.nameTr, job.nameEn, null, cost, -1f, -1f);
             }, out string why);
             if (!ok) { Say(why, false); return; }
-            Pay(cost);
+            // Kept in the save, so the money comes back if the job is dropped or the app closes before the part is on.
+            D.automotive.installPaid = cost;
+            if (!Pay(cost)) { D.automotive.installPaid = 0; OwnCarBay.Instance.Cancel(); Say(Need(cost), false); return; }
             Close();
         }
 
@@ -340,7 +342,7 @@ namespace OurWorld.Automotive
             string off = T("Yok", "None");
             Header(T("Boya", "Paint"));
             bool chrome = OurWorldIapManager.IsOwned(OurWorldIapCatalog.AutoGoldChromeKitId);
-            Row("GoldChrome", T("Altın Krom ve Gökkuşağı Köpük", "Gold Chrome and Rainbow Foam"), chrome ? T("Sende var: ücretsiz uygula. Yıkamada köpük renkli çıkar.", "Yours: apply it for free. Wash foam comes out in colours.") : T("Yalnız görünüm: altın krom boya ve yıkamada renkli köpük", "Looks only: gold chrome paint and coloured wash foam"), chrome, Gold,
+            if (OurWorldIapManager.IsVisibleInMenus(OurWorldIapCatalog.AutoGoldChromeKitId)) Row("GoldChrome", T("Altın Krom ve Gökkuşağı Köpük", "Gold Chrome and Rainbow Foam"), chrome ? T("Sende var: ücretsiz uygula. Yıkamada köpük renkli çıkar.", "Yours: apply it for free. Wash foam comes out in colours.") : T("Yalnız görünüm: altın krom boya ve yıkamada renkli köpük", "Looks only: gold chrome paint and coloured wash foam"), chrome, Gold,
                 new Act("GoldChromeGo", chrome ? T("Uygula", "Apply") : OurWorldIapManager.EnsureInstance().GetLocalizedPrice(OurWorldIapCatalog.AutoGoldChromeKitId), Gold, () =>
                 {
                     if (!chrome) { OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.AutoGoldChromeKitId); return; }

@@ -68,7 +68,7 @@ Step into a lively handcrafted neighborhood spanning 8 bustling avenues — driv
 ---
 
 ## 4. Store Compliance & Visual Assets
-- **Data Collection:** Optional anonymous community suggestions & Firebase Crashlytics only. Zero ads, zero tracking, zero IAP.
+- **Data Collection:** Optional anonymous community suggestions & Firebase Crashlytics only. Zero ads, zero tracking. Optional in-app purchases (game money and developer support), see `docs/IAP_PRODUCTS.md`.
 - **App Icon (`1024×1024` & `512×512`):** `StoreAssets/AppStore_Icon_1024.png`, `StoreAssets/GooglePlay_Icon_512.png`
 - **Google Play Store Header / Feature Graphic (`1024×500` TR + EN):** `StoreAssets/GooglePlay_FeatureGraphic_1024x500.png`, `release/store_screenshots/google_play_feature/`
 - **App Store & Google Play Posters (TR + EN across 6 device sizes):** `release/store_screenshots/`

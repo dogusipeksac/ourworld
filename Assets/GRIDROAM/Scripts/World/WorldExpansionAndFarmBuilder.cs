@@ -638,6 +638,7 @@ namespace OurWorld.World
                     m.EnableKeyword("_NORMALMAP");
                 }
             }
+            WorldSurface.Adapt(m);
         }
 
         private Texture2D BuildLakeRippleNormalMap(int size)
@@ -980,9 +981,8 @@ namespace OurWorld.World
             BuildSprinklerPole(homeRoot, new Vector3(-55.2f, 0f, 9.9f));
             HandleSprinklerUnlocked();
 
-            // Cute cherry-blossom tree + flowerbed + cozy warm garden lantern framing Deniz's home garden
+            // Cute cherry-blossom tree + cozy warm garden lantern framing Deniz's home garden
             SpawnBlossomTree(homeRoot, new Vector3(-59.2f, 0f, 13.8f), 0.92f);
-            SpawnFlowerBed(homeRoot, new Vector3(-55.2f, 0.02f, 14.4f), 0f);
             SpawnFarmLantern(homeRoot, new Vector3(-52.4f, 0f, 12.8f));
         }
 
@@ -1134,9 +1134,10 @@ namespace OurWorld.World
             GameObject fbx = OurWorldModelLibrary.InstantiateModel("OW_Windmill", wm, Vector3.zero, Quaternion.identity);
             if (fbx != null)
             {
-                BoxCollider col = wm.gameObject.AddComponent<BoxCollider>();
-                col.center = new Vector3(0f, 3.2f, 0f);
-                col.size = new Vector3(4.8f, 6.4f, 4.8f);
+                CapsuleCollider col = wm.gameObject.AddComponent<CapsuleCollider>(); // the tower is round
+                col.center = new Vector3(0f, 3.6f, 0f);
+                col.radius = 2.5f;
+                col.height = 13f;
                 _windmillBlades = OurWorldModelLibrary.FindPart(fbx.transform, "BladesPivot")
                                ?? OurWorldModelLibrary.FindPart(fbx.transform, "WindmillBlades");
                 // Decorative golden wheat & corn bundles framing the stone windmill base!
@@ -1323,8 +1324,8 @@ namespace OurWorld.World
             // Lakeside Gazebos + Warm Promenade Lanterns + Lush Aydos Pine & Cherry-Blossom Grove!
             BuildGazebo(lakeRoot, new Vector3(-168f, 0f,  15f));
             BuildGazebo(lakeRoot, new Vector3(-168f, 0f, -25.5f));
-            SpawnFarmLantern(lakeRoot, new Vector3(-164.5f, 0f,  11.8f));
-            SpawnFarmLantern(lakeRoot, new Vector3(-164.5f, 0f, -11.8f));
+            SpawnFarmLantern(lakeRoot, new Vector3(-164.5f, 0f,   9.3f));
+            SpawnFarmLantern(lakeRoot, new Vector3(-163.5f, 0f, -9.8f));
             SpawnFarmLantern(lakeRoot, new Vector3(-164.5f, 0f,   3.4f));
             SpawnFlowerBed(lakeRoot, new Vector3(-166f, 0.03f,  8.5f), 90f);
             SpawnFlowerBed(lakeRoot, new Vector3(-166f, 0.03f, -8.5f), 90f);
@@ -1362,21 +1363,21 @@ namespace OurWorld.World
             beautyRoot.SetParent(transform, false);
 
             // Vibrant flowerbeds & cherry-blossom accents framing Fatih Bulvarı Clock Tower Plaza!
-            SpawnFlowerBed(beautyRoot, new Vector3(-11.5f, 0.02f, 134.5f), 0f);
-            SpawnFlowerBed(beautyRoot, new Vector3( 11.5f, 0.02f, 134.5f), 0f);
-            SpawnFlowerBed(beautyRoot, new Vector3(-11.5f, 0.02f, 147.0f), 0f);
-            SpawnFlowerBed(beautyRoot, new Vector3( 11.5f, 0.02f, 147.0f), 0f);
+            // on the pavements: the plaza itself is the boulevard, and Fatih Kafe's stall and the corner block take the rest
+            SpawnFlowerBed(beautyRoot, new Vector3(-9f, 0.02f, 130.5f), 0f);
+            SpawnFlowerBed(beautyRoot, new Vector3( 9f, 0.02f, 130.5f), 0f);
+            SpawnFlowerBed(beautyRoot, new Vector3(-9f, 0.02f, 153.4f), 0f);
+            SpawnFlowerBed(beautyRoot, new Vector3( 1.5f, 0.02f, 153.4f), 0f);
             SpawnBlossomTree(beautyRoot, new Vector3(-17.5f, 0f, 145.5f), 1.05f);
             SpawnBlossomTree(beautyRoot, new Vector3( 17.5f, 0f, 145.5f), 1.05f);
             SpawnPineTree(beautyRoot, new Vector3(-26f, 0f, 148f), 1.2f);
             SpawnPineTree(beautyRoot, new Vector3( 26f, 0f, 148f), 1.2f);
 
             // Scenic directional guideposts on Selman Sokağı pointing East to Aydos Farm & West to Lake!
-            CreateWorldSign(beautyRoot, "AYDOS ÇİFTLİĞİ →", new Vector3(106f, 0f, 5.8f), 0f, _woodTimberMat, new Color(0.20f, 0.62f, 0.34f));
+            CreateWorldSign(beautyRoot, "AYDOS ÇİFTLİĞİ →", new Vector3(107.6f, 0f, 5.8f), 0f, _woodTimberMat, new Color(0.20f, 0.62f, 0.34f));
             CreateWorldSign(beautyRoot, "← KUZEYYAKA GÖLETİ", new Vector3(-106f, 0f, 5.8f), 0f, _woodTimberMat, new Color(0.14f, 0.56f, 0.68f));
 
             // Colorful flowerbeds & spring blossom trees near Sports Courts & Mosque approach
-            SpawnFlowerBed(beautyRoot, new Vector3(-28f, 0.02f, -26.5f), 0f);
             SpawnFlowerBed(beautyRoot, new Vector3(  2f, 0.02f, -26.5f), 0f);
             SpawnFlowerBed(beautyRoot, new Vector3( 30f, 0.02f, -26.5f), 0f);
             SpawnBlossomTree(beautyRoot, new Vector3( 70f, 0f, -21.5f), 0.96f);

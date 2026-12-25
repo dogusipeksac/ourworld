@@ -47,9 +47,9 @@ namespace OurWorld.World
                 DescTr = "Sokak müzisyeni bahşişleri x1.5", DescEn = "Busking tips x1.5" },
             new InvestmentDef { Id = InvSimitFirini, Cost = 6000, NameTr = "Mahalle Simit Fırını", NameEn = "Neighborhood Simit Bakery",
                 DescTr = "Simit tezgahı kazancı x1.5", DescEn = "Simit stand earnings x1.5" },
-            new InvestmentDef { Id = InvHolding, Cost = 25000, NameTr = "Sultanbeyli Holding", NameEn = "Sultanbeyli Holdings",
+            new InvestmentDef { Id = InvHolding, Cost = 25000, NameTr = "Kuzeyyaka Holding", NameEn = "Kuzeyyaka Holdings",
                 DescTr = "Tüm işletmelerin saatlik geliri +%25", DescEn = "+25% hourly income on all businesses" },
-            new InvestmentDef { Id = InvEfsane, Cost = 100000, NameTr = "Sultanbeyli'nin Efsanesi", NameEn = "Legend of Sultanbeyli",
+            new InvestmentDef { Id = InvEfsane, Cost = 100000, NameTr = "Kuzeyyaka'nın Efsanesi", NameEn = "Legend of Kuzeyyaka",
                 DescTr = "Altın heykel kupası · mahallenin en büyüğü sensin", DescEn = "Golden statue trophy · you run the neighborhood" },
         };
 
@@ -193,10 +193,10 @@ namespace OurWorld.World
                     new GoalDef { Id = "goal_nw_50k", NameTr = "50.000 ₺ servet", NameEn = "50,000 ₺ net worth", Reward = 2500, Current = NetWorth, Target = 50000, Money = true },
                     new GoalDef { Id = "goal_villa", NameTr = villa.NameTr + " senin olsun", NameEn = "Own the " + villa.NameEn, Reward = 2000,
                         Current = () => RealEstatePortfolioManager.IsOwned(MostExpensivePropertyIndex()) ? 1 : 0, Target = 1 },
-                    new GoalDef { Id = "goal_holding", NameTr = "Sultanbeyli Holding'i kur", NameEn = "Found Sultanbeyli Holdings", Reward = 3000,
+                    new GoalDef { Id = "goal_holding", NameTr = "Kuzeyyaka Holding'i kur", NameEn = "Found Kuzeyyaka Holdings", Reward = 3000,
                         Current = () => OwnsInvestment(InvHolding) ? 1 : 0, Target = 1 },
                     new GoalDef { Id = "goal_nw_250k", NameTr = "Çeyrek milyon: 250.000 ₺ servet", NameEn = "Quarter million: 250,000 ₺ net worth", Reward = 10000, Current = NetWorth, Target = 250000, Money = true },
-                    new GoalDef { Id = "goal_legend", NameTr = "Sultanbeyli'nin Efsanesi ol", NameEn = "Become the Legend of Sultanbeyli", Reward = 0,
+                    new GoalDef { Id = "goal_legend", NameTr = "Kuzeyyaka'nın Efsanesi ol", NameEn = "Become the Legend of Kuzeyyaka", Reward = 0,
                         Current = () => OwnsInvestment(InvEfsane) ? 1 : 0, Target = 1 },
                 };
                 return _goals;

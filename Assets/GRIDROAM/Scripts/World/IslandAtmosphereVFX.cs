@@ -65,8 +65,6 @@ namespace OurWorld.World
         private ParticleSystem.EmissionModule _firefliesEm;
         private ParticleSystem _leavesPs;
         private ParticleSystem.EmissionModule _leavesEm;
-        private ParticleSystem _rainSplashPs;
-        private ParticleSystem.EmissionModule _rainSplashEm;
 
         private Camera _cachedCam;
         private float _themeTimer;
@@ -373,12 +371,10 @@ namespace OurWorld.World
         private void BuildAmbientParticles()
         {
             Texture2D softGlow = BuildRadialTex(64, power: 1.9f);
-            Texture2D ringTex = BuildRippleTex(64);
             Shader partShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
 
             Material motesMat = MakeAdditiveGlowMat(partShader, softGlow, Color.white);
             Material leafMat = MakeAlphaParticleMat(partShader, softGlow, Color.white);
-            Material splashMat = MakeAdditiveGlowMat(partShader, ringTex, new Color(0.84f, 0.94f, 1.0f, 0.52f));
 
             // 1. Sunlit Golden Dust Motes / Pollen
             _dayMotesPs = BuildWorldBoxEmitter("Ambient_SunMotes", motesMat, maxP: IsLowTier ? 18 : 38,
@@ -403,16 +399,6 @@ namespace OurWorld.World
             leafVel.y = new ParticleSystem.MinMaxCurve(-0.55f, -0.22f);
             leafVel.z = new ParticleSystem.MinMaxCurve(0.2f, 0.6f);
 
-            // 4. Summer Shower Raindrop Ground Splash Ripples
-            _rainSplashPs = BuildWorldBoxEmitter("Ambient_RainRipples", splashMat, maxP: IsLowTier ? 18 : 42,
-                boxSize: new Vector3(16f, 0.1f, 16f), lifeMin: 0.28f, lifeMax: 0.45f, sizeMin: 0.18f, sizeMax: 0.34f,
-                speedMin: 0f, speedMax: 0.02f, colA: new Color(0.84f, 0.94f, 1.0f, 0.55f), colB: new Color(0.95f, 0.98f, 1.0f, 0.45f),
-                noiseStrength: 0f, out _rainSplashEm);
-            ParticleSystemRenderer rsr = _rainSplashPs.GetComponent<ParticleSystemRenderer>();
-            if (rsr != null) rsr.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
-            ParticleSystem.SizeOverLifetimeModule rsol = _rainSplashPs.sizeOverLifetime;
-            rsol.enabled = true;
-            rsol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.25f), new Keyframe(1f, 1.45f)));
         }
 
         private ParticleSystem BuildWorldBoxEmitter(
@@ -509,12 +495,6 @@ namespace OurWorld.World
                 float leafRate = indoors ? 0f : (overcast ? 4.5f : (raining ? 2.5f : 1.6f));
                 if (IsLowTier) leafRate *= 0.55f;
                 _leavesEm.rateOverTime = leafRate;
-            }
-
-            if (_rainSplashPs != null)
-            {
-                _rainSplashPs.transform.position = new Vector3(p.x, Mathf.Max(0.05f, p.y + 0.04f), p.z);
-                _rainSplashEm.rateOverTime = (!indoors && raining) ? (IsLowTier ? 16f : 38f) : 0f;
             }
         }
 
@@ -648,27 +628,6 @@ namespace OurWorld.World
                     float core = 1f - Mathf.SmoothStep(0.36f, 0.56f, d);
                     float halo = Mathf.Pow(Mathf.Clamp01(1f - d), 3.0f) * 0.55f;
                     pix[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(core + halo));
-                }
-            }
-            tex.SetPixels(pix);
-            tex.Apply();
-            return tex;
-        }
-
-        private Texture2D BuildRippleTex(int size)
-        {
-            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            _ownedTex.Add(tex);
-            Color[] pix = new Color[size * size];
-            for (int y = 0; y < size; y++)
-            {
-                float ny = (y / (float)(size - 1)) * 2f - 1f;
-                for (int x = 0; x < size; x++)
-                {
-                    float nx = (x / (float)(size - 1)) * 2f - 1f;
-                    float d = Mathf.Sqrt(nx * nx + ny * ny);
-                    float ring = Mathf.Exp(-Mathf.Pow((d - 0.76f) / 0.12f, 2f));
-                    pix[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(ring));
                 }
             }
             tex.SetPixels(pix);

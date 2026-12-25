@@ -10,6 +10,7 @@ Shader "OurWorld/Skybox/PanoramicBlend"
         _Rotation ("Rotation", Range(0.0, 360.0)) = 0.0
         _HorizonColor ("Horizon Color", Color) = (0.5, 0.55, 0.65, 1)
         _HorizonStrength ("Horizon Strength", Range(0.0, 1.0)) = 0.0
+        _Overcast ("Rain Clouds", Range(0.0, 1.0)) = 0.0
     }
 
     SubShader
@@ -47,6 +48,7 @@ Shader "OurWorld/Skybox/PanoramicBlend"
                 float _Exposure;
                 float _Rotation;
                 float _HorizonStrength;
+                float _Overcast;
             CBUFFER_END
 
             struct Attributes
@@ -135,6 +137,16 @@ Shader "OurWorld/Skybox/PanoramicBlend"
                     col = lerp(col, cloudTint, wisp * horizonFade * 0.24h);
                 }
 
+                // Rain: the blue disappears behind one grey, slowly drifting layer of cloud
+                if (_Overcast > 0.001)
+                {
+                    float2 deck = d.xz / (abs(d.y) + 0.34);
+                    half body = SkyFbm(deck * 0.9 + _Time.y * float2(0.014, 0.006));
+                    half lum = dot(col, half3(0.299h, 0.587h, 0.114h));
+                    half3 grey = lum * half3(0.97h, 1.0h, 1.05h) * (0.72h + 0.62h * body);
+                    col = lerp(col, grey, (half)_Overcast * 0.92h);
+                }
+
                 // Soft atmospheric Mie sun scatter & horizon haze synced to URP Main Light (un-rotated world direction!)
                 float3 rawD = normalize(IN.rawDir);
                 float3 sunDir = normalize(_MainLightPosition.xyz);
@@ -143,7 +155,7 @@ Shader "OurWorld/Skybox/PanoramicBlend"
                 half mieHalo = pow(sunDot, 10.0h) * 0.18h + pow(sunDot, 48.0h) * 0.22h;
                 half goldenW = saturate(1.0h - (half)sunDir.y * 2.4h);
                 half3 scatterCol = lerp(half3(1.0h, 0.97h, 0.90h), half3(1.0h, 0.62h, 0.32h), goldenW);
-                col += scatterCol * mieHalo * sunAbove;
+                col += scatterCol * mieHalo * sunAbove * (1.0h - (half)_Overcast * 0.9h);
 
                 // Smooth natural horizon aerial perspective blend
                 half h = pow(1.0h - saturate(abs((half)d.y) * 3.8h), 2.2h);

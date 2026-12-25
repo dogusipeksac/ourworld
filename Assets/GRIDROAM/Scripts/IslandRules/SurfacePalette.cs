@@ -35,9 +35,10 @@ namespace OurWorld.IslandRules
             if (Has("wood") || Has("plank") || Has("pier") || Has("deck") || Has("porch") ||
                 Has("dock") || Has("bench") || Has("bleacher")) return Ground.Timber;
             if (Has("sand") || Has("beach") || Has("volley") || Has("shore")) return Ground.Sand;
+            // Before the indoor words: the car park of the mall is outdoors.
+            if (Has("asphalt") || Has("parking")) return Ground.Asphalt;
             if (Has("tile") || Has("marble") || Has("mall") || Has("carpet") || Has("floor") ||
                 Has("interior") || Has("shop") || Has("house")) return Ground.Indoor;
-            if (Has("asphalt") || Has("parking")) return Ground.Asphalt;
             if (Has("grass") || Has("meadow") || Has("lawn") || Has("turf") || Has("farm") ||
                 Has("hill") || Has("valley") || Has("pitch") || Has("field") || Has("soil") ||
                 Has("dirt") || Has("parkground")) return Ground.Soil;

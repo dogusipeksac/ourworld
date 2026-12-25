@@ -206,6 +206,10 @@ namespace OurWorld.World
 
         private Shader _litShader;
         private Material _asphaltMat;
+        /// <summary>Gets dark and shiny in the rain like the streets.</summary>
+        public Material AsphaltMaterial => _asphaltMat;
+        /// <summary>World height of the asphalt of both circuits.</summary>
+        public const float AsphaltTop = 0.115f;
         private Material _turfMat;
         private Material _sandRunoffMat;
         private Material _plasterMat;
@@ -459,7 +463,7 @@ namespace OurWorld.World
             }
 
             _owned.Add(m);
-            return m;
+            return WorldSurface.Adapt(m);
         }
 
         private Material MakeSolidAccentMat(string name, Color col, float smoothness, float metallic = 0f, Color? emission = null)
@@ -492,7 +496,7 @@ namespace OurWorld.World
             BuildAccessBoulevard(root.transform, "GT_AccessBoulevard", -210f, 340f, 372f, 14f);
 
             // Continuous closed PBR Asphalt Ribbon + zero-overlap FIA Rumble Kerbs + continuous Armco Safety Barriers
-            BuildClosedRibbonMesh(root.transform, "GT_TrackAsphalt", CarSpline, -CarSpline.HalfWidth, CarSpline.HalfWidth, 0.115f, _asphaltMat, uvWorldScale: 0.14f, addMeshCollider: true);
+            BuildClosedRibbonMesh(root.transform, "GT_TrackAsphalt", CarSpline, -CarSpline.HalfWidth, CarSpline.HalfWidth, AsphaltTop, _asphaltMat, uvWorldScale: 0.14f, addMeshCollider: true);
             BuildRumbleKerbsAndGuardrails(root.transform, CarSpline, useMotoTeal: false, paddockGapMinX: -224f, paddockGapMaxX: -196f, paddockSideZ: 378f);
 
             // Start/Finish Gantry + 5 Live 3D Red/Green F1 Lights
@@ -543,7 +547,7 @@ namespace OurWorld.World
             BuildTexturedGroundPad(root.transform, "Moto_InfieldTurf", new Vector3(-10f, 0.080f, 419f), new Vector2(102f, 48f), _turfMat, withCollider: false);
             BuildAccessBoulevard(root.transform, "Moto_AccessBoulevard", -10f, 340f, 372f, 14f);
 
-            BuildClosedRibbonMesh(root.transform, "Moto_TrackAsphalt", MotoSpline, -MotoSpline.HalfWidth, MotoSpline.HalfWidth, 0.115f, _asphaltMat, uvWorldScale: 0.16f, addMeshCollider: true);
+            BuildClosedRibbonMesh(root.transform, "Moto_TrackAsphalt", MotoSpline, -MotoSpline.HalfWidth, MotoSpline.HalfWidth, AsphaltTop, _asphaltMat, uvWorldScale: 0.16f, addMeshCollider: true);
             BuildRumbleKerbsAndGuardrails(root.transform, MotoSpline, useMotoTeal: true, paddockGapMinX: -22f, paddockGapMaxX: 2f, paddockSideZ: 378f);
 
             BuildStartFinishGantry(root.transform, MotoSpline, _motoStartLightRends, isMoto: true);
@@ -804,6 +808,22 @@ namespace OurWorld.World
             rb.AddQuad(bInT, bInB, aInB, aInT, -nRight, 0f, 0.8f, v0, v1);
         }
 
+        /// <summary>
+        /// In a bend tighter than the offset, the line beside the track folds back over itself, and kerbs and rails
+        /// stood on the asphalt. A piece belongs there only if no other part of the track is nearer to it.
+        /// </summary>
+        private static bool EdgeIsClear(MotorsportTrackSpline spline, int i, int next, float offset)
+        {
+            Vector3 p = (spline.Samples[i] + spline.Rights[i] * offset + spline.Samples[next] + spline.Rights[next] * offset) * 0.5f;
+            float least = Mathf.Abs(offset) - 0.3f;
+            foreach (Vector3 s in spline.Samples)
+            {
+                float dx = s.x - p.x, dz = s.z - p.z;
+                if (dx * dx + dz * dz < least * least) return false;
+            }
+            return true;
+        }
+
         private void BuildRumbleKerbsAndGuardrails(
             Transform parent,
             MotorsportTrackSpline spline,
@@ -838,8 +858,10 @@ namespace OurWorld.World
                 // Exact vertex-matched alternating FIA rumble kerbs (0% overlap = 0% z-fighting on curves!)
                 int stripe = i % (useMotoTeal ? 3 : 2);
                 RibbonMeshBuilder targetKerb = stripe == 0 ? redMesh : (stripe == 1 ? whiteMesh : tealMesh);
-                AddSlopedKerbQuad(targetKerb, a, rA, b, rB, -spline.HalfWidth, -(spline.HalfWidth + kerbW), 0.122f, 0.155f, 0.045f, v0, v1);
-                AddSlopedKerbQuad(targetKerb, a, rA, b, rB,  spline.HalfWidth,  (spline.HalfWidth + kerbW), 0.122f, 0.155f, 0.045f, v0, v1);
+                if (EdgeIsClear(spline, i, next, -(spline.HalfWidth + kerbW)))
+                    AddSlopedKerbQuad(targetKerb, a, rA, b, rB, -spline.HalfWidth, -(spline.HalfWidth + kerbW), 0.122f, 0.155f, 0.045f, v0, v1);
+                if (EdgeIsClear(spline, i, next, spline.HalfWidth + kerbW))
+                    AddSlopedKerbQuad(targetKerb, a, rA, b, rB,  spline.HalfWidth,  (spline.HalfWidth + kerbW), 0.122f, 0.155f, 0.045f, v0, v1);
 
                 // Continuous extruded Armco Guardrail visual (exact vertex match = zero shimmering!)
                 Vector3 mid = (a + b) * 0.5f;
@@ -847,36 +869,33 @@ namespace OurWorld.World
                 Vector3 outerCheck = mid + midRight * railOffset;
                 bool inPaddockEntry = Mathf.Abs(outerCheck.z - paddockSideZ) < 12f &&
                                       outerCheck.x >= paddockGapMinX && outerCheck.x <= paddockGapMaxX;
-                if (!inPaddockEntry)
+                if (!inPaddockEntry && EdgeIsClear(spline, i, next, railOffset))
                 {
                     AddContinuousBarrierSegment(railMesh, a, rA, b, rB, railOffset, 0.12f, 0.12f, 0.84f, v0, v1);
                 }
-                AddContinuousBarrierSegment(railMesh, a, rA, b, rB, innerRailOffset, 0.12f, 0.12f, 0.78f, v0, v1);
+                if (EdgeIsClear(spline, i, next, innerRailOffset))
+                    AddContinuousBarrierSegment(railMesh, a, rA, b, rB, innerRailOffset, 0.12f, 0.12f, 0.78f, v0, v1);
 
                 // Smooth box colliders every 2 samples along outer & inner rails
                 if (i % 2 == 0)
                 {
                     Vector3 b2 = spline.Samples[(i + 2) % n];
-                    Vector3 mid2 = (a + b2) * 0.5f;
-                    Vector3 d2 = b2 - a;
-                    d2.y = 0f;
-                    float len2 = d2.magnitude;
-                    if (len2 > 0.1f)
+                    Vector3 r2 = spline.Rights[(i + 2) % n];
+                    // From end to end of the drawn rail (inside a bend it is much shorter than the track beside it).
+                    void Rail(string name, float offset, float y, float height, bool gap)
                     {
-                        Quaternion rot2 = Quaternion.LookRotation(d2 / len2, Vector3.up);
-                        Vector3 right2 = Vector3.Cross(Vector3.up, d2 / len2).normalized;
-
-                        Vector3 outerPos = new Vector3(mid2.x, 0.48f, mid2.z) + right2 * railOffset;
-                        bool inGap2 = Mathf.Abs(outerPos.z - paddockSideZ) < 12f &&
-                                      outerPos.x >= paddockGapMinX && outerPos.x <= paddockGapMaxX;
-                        if (!inGap2)
-                        {
-                            AddBarrierCollider(kerbsRoot.transform, "OuterRail_" + i, outerPos, rot2, new Vector3(0.38f, 1.35f, len2 * 1.04f));
-                        }
-
-                        Vector3 innerPos = new Vector3(mid2.x, 0.44f, mid2.z) + right2 * innerRailOffset;
-                        AddBarrierCollider(kerbsRoot.transform, "InnerRail_" + i, innerPos, rot2, new Vector3(0.38f, 1.30f, len2 * 1.04f));
+                        Vector3 from = a + rA * offset, to = b2 + r2 * offset, along = to - from, at = (from + to) * 0.5f;
+                        along.y = 0f; at.y = y;
+                        float length = along.magnitude;
+                        if (length < 0.1f || Vector3.Dot(along, b2 - a) <= 0f) return;
+                        // Neither half may lie in the open paddock entry, where no rail is drawn.
+                        bool Open(Vector3 p) => Mathf.Abs(p.z - paddockSideZ) < 12f && p.x >= paddockGapMinX && p.x <= paddockGapMaxX;
+                        if (gap && (Open((a + b) * 0.5f + (rA + rB) * 0.5f * offset) || Open((b + b2) * 0.5f + (rB + r2) * 0.5f * offset))) return;
+                        if (!EdgeIsClear(spline, i, next, offset) || !EdgeIsClear(spline, next, (i + 2) % n, offset)) return;
+                        AddBarrierCollider(kerbsRoot.transform, name + i, at, Quaternion.LookRotation(along / length, Vector3.up), new Vector3(0.38f, height, length));
                     }
+                    Rail("OuterRail_", railOffset, 0.48f, 1.35f, true);
+                    Rail("InnerRail_", innerRailOffset, 0.44f, 1.30f, false);
                 }
             }
 
@@ -1058,6 +1077,7 @@ namespace OurWorld.World
             c.transform.SetParent(parent, false);
             c.transform.SetPositionAndRotation(pos, rot);
 
+            WorldPhysicsSolidifier.EnsureBoxCollider(c, new Vector3(0f, 0.72f, 0f), new Vector3(1.92f, 1.32f, 4.35f));
             Material bodyMat = MakeSolidAccentMat(name + "_Paint", paint, 0.88f, metallic: 0.45f);
             GameObject fbx = OurWorldModelLibrary.InstantiateModel("OW_CustomerCar", c.transform, Vector3.zero, Quaternion.identity, new Vector3(1.04f, 0.94f, 1.04f), removeColliders: true);
             if (fbx != null)
@@ -1075,6 +1095,7 @@ namespace OurWorld.World
             GameObject m = new GameObject(name);
             m.transform.SetParent(parent, false);
             m.transform.SetPositionAndRotation(pos, rot);
+            WorldPhysicsSolidifier.EnsureBoxCollider(m, new Vector3(0f, 0.55f, 0f), new Vector3(0.5f, 1.1f, 2.0f));
 
             GameObject fbx = OurWorldModelLibrary.InstantiateModel("OW_Motorcycle", m.transform, Vector3.zero, Quaternion.identity, Vector3.one, removeColliders: true);
             if (fbx != null)

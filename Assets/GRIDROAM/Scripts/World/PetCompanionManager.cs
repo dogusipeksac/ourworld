@@ -21,6 +21,7 @@ namespace OurWorld.World
         private static readonly Vector3 DoghousePos = new Vector3(-57.5f, 0.12f, 4.5f);
 
         private Transform _petRoot;
+        public Transform PetRoot => _petRoot;
         private SkeletalClipPlayer _skel;
         private GameObject _vipAccessoriesRoot;
         private GameObject _doghouseGo;

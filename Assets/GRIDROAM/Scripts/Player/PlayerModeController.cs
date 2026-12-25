@@ -235,6 +235,9 @@ namespace OurWorld.Player
             return d.sqrMagnitude <= 10.5f * 10.5f;
         }
 
+        /// <summary>A panel closed itself earlier in this frame; the same Back press must not also open the pause menu.</summary>
+        public bool ModalClosedThisFrame => _dialogueClosedFrame == Time.frameCount;
+
         public void SetModalLock(object source, bool locked)
         {
             if (source == null) return;
@@ -660,6 +663,8 @@ namespace OurWorld.Player
                         facingBonus = (1f - dot) * weight;
                     }
                     float score = Mathf.Sqrt(distSq) + facingBonus - (isMissionTarget ? 1.5f : 0f);
+                    // A passer-by who happens to stand at a kiosk must not take its button
+                    if (trigger.InteractableId != null && trigger.InteractableId.StartsWith("diverse_npc_", System.StringComparison.Ordinal)) score += 1.2f;
                     if (score < bestScore)
                     {
                         best = trigger;
@@ -682,7 +687,10 @@ namespace OurWorld.Player
             {
                 if (!Physics.Linecast(from, to, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore)) return false;
                 Transform t = hit.transform;
-                bool own = t.IsChildOf(footController.transform) || t.IsChildOf(trigger) || trigger.IsChildOf(t);
+                bool own = t.IsChildOf(footController.transform) || t.IsChildOf(trigger) || trigger.IsChildOf(t) || IsPerson(hit.collider);
+                // The shell drawn round the trigger's own box (cash machine, kiosk) is no wall in front of it either
+                Bounds shell = hit.collider.bounds;
+                if (!own && shell.size.x < 3f && shell.size.z < 3f && shell.Contains(to)) own = true;
                 if (!own && hit.collider.bounds.max.y - feetY > 1.5f) return true;
                 Vector3 step = to - hit.point;
                 if (step.sqrMagnitude < 0.0025f) return false;
@@ -690,6 +698,10 @@ namespace OurWorld.Player
             }
             return false;
         }
+
+        /// <summary>People are no walls: neither for a prompt nor for the camera. The figure hangs above or below the collider.</summary>
+        public static bool IsPerson(Collider c) =>
+            c.GetComponentInParent<ProceduralHumanoid>() != null || (c is CapsuleCollider && c.GetComponentInChildren<ProceduralHumanoid>() != null);
 
         private void SetNearestInteractable(InteractableTrigger next)
         {

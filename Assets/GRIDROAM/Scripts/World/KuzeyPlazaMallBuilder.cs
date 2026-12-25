@@ -310,6 +310,7 @@ namespace OurWorld.World
                     m.EnableKeyword("_NORMALMAP");
                 }
             }
+            WorldSurface.Adapt(m);
         }
 
         // =====================================================================
@@ -1233,9 +1234,9 @@ namespace OurWorld.World
             // 5. Ground & 1st Floor luxury travertine planter islands + oak & brushed-brass mall benches
             Vector3[] loungeSpots =
             {
-                new Vector3(-9.6f, 0f, -8.2f),
+                new Vector3(-8.5f, 0f, -8.2f), // clear of the shop windows
                 new Vector3( 9.6f, 0f, -8.2f),
-                new Vector3(-9.6f, 0f,  8.2f),
+                new Vector3(-8.5f, 0f,  8.2f),
                 new Vector3( 9.6f, 0f,  8.2f),
                 new Vector3(-9.6f, FloorH, -8.2f),
                 new Vector3( 9.6f, FloorH,  8.2f)

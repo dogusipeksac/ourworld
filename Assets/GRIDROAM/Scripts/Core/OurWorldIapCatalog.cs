@@ -15,11 +15,15 @@ namespace OurWorld.Core
         public string FallbackPriceTr;
         public string FallbackPriceEn;
         public Color AccentColor;
+        /// <summary>In-game TL this product adds; 0 for everything that is not a money pack.</summary>
+        public int GameMoney;
     }
 
     /// <summary>
-    /// Single authoritative catalog of Our World Non-Consumable Cosmetic &amp; Luxury IAP packs.
-    /// Store IDs match App Store Connect (com.dogusipeksac.ourworld) and Google Play Console.
+    /// Single place for every store product ID. The same IDs go into App Store Connect and Google Play Console;
+    /// docs/IAP_PRODUCTS.md is the sheet to enter them from.
+    /// On sale: <see cref="MoneyPacks"/> and <see cref="DeveloperSupportTiers"/>. The older packs stay registered so
+    /// past owners keep them, but they are hidden from every menu and cannot be bought (see <see cref="IsOnSale"/>).
     /// </summary>
     public static class OurWorldIapCatalog
     {
@@ -27,7 +31,12 @@ namespace OurWorld.Core
         public const string LuxuryGarageBoatId = "com.dogusipeksac.ourworld.luxury_garage_boat";
         public const string VipPetAccessoriesId = "com.dogusipeksac.ourworld.vip_pet_accessories";
 
-        // Optional Consumable Developer Support / Tip Jar Tiers (10, 50, 100, 200, 500 TL)
+        // Game money packs (consumable)
+        public const string Money5000Id   = "com.dogusipeksac.ourworld.money_5000";
+        public const string Money10000Id  = "com.dogusipeksac.ourworld.money_10000";
+        public const string Money100000Id = "com.dogusipeksac.ourworld.money_100000";
+
+        // Developer support (consumable, gives nothing in the game): 10, 50, 100, 200, 500 TL
         public const string SupportDev10Id  = "com.dogusipeksac.ourworld.support_dev_10";
         public const string SupportDev50Id  = "com.dogusipeksac.ourworld.support_dev_50";
         public const string SupportDev100Id = "com.dogusipeksac.ourworld.support_dev_100";
@@ -42,6 +51,29 @@ namespace OurWorld.Core
         public const string AutoGoldChromeKitId    = "com.dogusipeksac.ourworld.auto_gold_chrome_kit";
         public const string SportNeonCleatsId      = "com.dogusipeksac.ourworld.sport_neon_cleats";
         public const string ValetVipTuxedoId       = "com.dogusipeksac.ourworld.valet_vip_tuxedo";
+
+        public static readonly OurWorldIapProductSpec[] MoneyPacks =
+        {
+            MoneyPack(Money5000Id, 5000, "5.000 Oyun TL", "5,000 Game TL", "Oyundaki cüzdanına 5.000 TL ekler.", "Adds 5,000 TL to your in-game wallet.", "₺25", new Color(0.24f, 0.78f, 0.96f)),
+            MoneyPack(Money10000Id, 10000, "10.000 Oyun TL", "10,000 Game TL", "Oyundaki cüzdanına 10.000 TL ekler.", "Adds 10,000 TL to your in-game wallet.", "₺50", new Color(0.28f, 0.86f, 0.72f)),
+            MoneyPack(Money100000Id, 100000, "100.000 Oyun TL", "100,000 Game TL", "Oyundaki cüzdanına 100.000 TL ekler.", "Adds 100,000 TL to your in-game wallet.", "₺250", new Color(0.98f, 0.76f, 0.22f)),
+        };
+
+        private static OurWorldIapProductSpec MoneyPack(string id, int money, string tr, string en, string descTr, string descEn, string price, Color accent) => new OurWorldIapProductSpec
+        {
+            ProductId = id, Type = ProductType.Consumable, GameMoney = money, TitleTr = tr, TitleEn = en, DescTr = descTr, DescEn = descEn,
+            FallbackPriceTr = price, FallbackPriceEn = price, AccentColor = accent
+        };
+
+        /// <summary>Only these can be bought. Everything else in the catalog is kept for past owners and stays out of the menus.</summary>
+        public static bool IsOnSale(string productId) => IsDeveloperSupport(productId) || GetGameMoney(productId) > 0;
+
+        public static int GetGameMoney(string productId)
+        {
+            foreach (OurWorldIapProductSpec pack in MoneyPacks)
+                if (pack.ProductId == productId) return pack.GameMoney;
+            return 0;
+        }
 
         public static readonly OurWorldIapProductSpec[] All =
         {
@@ -89,10 +121,10 @@ namespace OurWorld.Core
             {
                 ProductId = SupportDev10Id,
                 Type = ProductType.Consumable,
-                TitleTr = "Çay Ismarla (10 ₺)",
-                TitleEn = "Buy a Tea (₺10)",
-                DescTr = "Geliştiriciye 10 ₺ gönüllü destek.",
-                DescEn = "Optional ₺10 developer support tip.",
+                TitleTr = "Çay Ismarla",
+                TitleEn = "Buy Me a Tea",
+                DescTr = "Geliştiriciye küçük bir destek.",
+                DescEn = "A small thank-you to the developer.",
                 FallbackPriceTr = "₺10",
                 FallbackPriceEn = "$0.49",
                 AccentColor = new Color(0.28f, 0.86f, 0.72f)
@@ -101,10 +133,10 @@ namespace OurWorld.Core
             {
                 ProductId = SupportDev50Id,
                 Type = ProductType.Consumable,
-                TitleTr = "Kahve Ismarla (50 ₺)",
-                TitleEn = "Buy a Coffee (₺50)",
-                DescTr = "Geliştiriciye 50 ₺ gönüllü destek.",
-                DescEn = "Optional ₺50 developer support tip.",
+                TitleTr = "Kahve Ismarla",
+                TitleEn = "Buy Me a Coffee",
+                DescTr = "Geliştiriciye bir kahve desteği.",
+                DescEn = "A coffee for the developer.",
                 FallbackPriceTr = "₺50",
                 FallbackPriceEn = "$1.49",
                 AccentColor = new Color(0.24f, 0.78f, 0.96f)
@@ -113,10 +145,10 @@ namespace OurWorld.Core
             {
                 ProductId = SupportDev100Id,
                 Type = ProductType.Consumable,
-                TitleTr = "Geliştiriciye Destek (100 ₺)",
-                TitleEn = "Support Dev (₺100)",
-                DescTr = "Geliştiriciye 100 ₺ gönüllü destek.",
-                DescEn = "Optional ₺100 developer support tip.",
+                TitleTr = "Güzel Destek",
+                TitleEn = "Kind Support",
+                DescTr = "Yeni güncellemelere destek.",
+                DescEn = "Helps make new updates.",
                 FallbackPriceTr = "₺100",
                 FallbackPriceEn = "$2.99",
                 AccentColor = new Color(0.98f, 0.76f, 0.22f)
@@ -125,10 +157,10 @@ namespace OurWorld.Core
             {
                 ProductId = SupportDev200Id,
                 Type = ProductType.Consumable,
-                TitleTr = "Büyük Destek (200 ₺)",
-                TitleEn = "Big Support (₺200)",
-                DescTr = "Geliştiriciye 200 ₺ gönüllü destek.",
-                DescEn = "Optional ₺200 developer support tip.",
+                TitleTr = "Büyük Destek",
+                TitleEn = "Big Support",
+                DescTr = "Yeni güncellemelere büyük destek.",
+                DescEn = "Big help for new updates.",
                 FallbackPriceTr = "₺200",
                 FallbackPriceEn = "$5.99",
                 AccentColor = new Color(0.98f, 0.52f, 0.24f)
@@ -137,10 +169,10 @@ namespace OurWorld.Core
             {
                 ProductId = SupportDev500Id,
                 Type = ProductType.Consumable,
-                TitleTr = "Efsane Destekçi (500 ₺)",
-                TitleEn = "Legendary Tip (₺500)",
-                DescTr = "Geliştiriciye 500 ₺ gönüllü destek.",
-                DescEn = "Optional ₺500 developer support tip.",
+                TitleTr = "Efsane Destek",
+                TitleEn = "Legendary Support",
+                DescTr = "Geliştiriciye efsane destek.",
+                DescEn = "Legendary help for the developer.",
                 FallbackPriceTr = "₺500",
                 FallbackPriceEn = "$14.99",
                 AccentColor = new Color(0.96f, 0.34f, 0.56f)
@@ -259,13 +291,17 @@ namespace OurWorld.Core
 
         public static bool IsConsumableProduct(string productId)
         {
-            if (IsDeveloperSupport(productId)) return true;
+            if (IsOnSale(productId)) return true;
             return productId == FarmSeedBundleId || productId == FishingLegendaryBaitId;
         }
 
         public static List<ProductDefinition> BuildProductDefinitions()
         {
-            var list = new List<ProductDefinition>(All.Length + DeveloperSupportTiers.Length + SimulationMicroIaps.Length);
+            var list = new List<ProductDefinition>(MoneyPacks.Length + All.Length + DeveloperSupportTiers.Length + SimulationMicroIaps.Length);
+            for (int i = 0; i < MoneyPacks.Length; i++)
+            {
+                list.Add(new ProductDefinition(MoneyPacks[i].ProductId, MoneyPacks[i].Type));
+            }
             for (int i = 0; i < All.Length; i++)
             {
                 list.Add(new ProductDefinition(All[i].ProductId, All[i].Type));
@@ -284,6 +320,10 @@ namespace OurWorld.Core
         public static OurWorldIapProductSpec Find(string productId)
         {
             if (string.IsNullOrEmpty(productId)) return null;
+            for (int i = 0; i < MoneyPacks.Length; i++)
+            {
+                if (MoneyPacks[i].ProductId == productId) return MoneyPacks[i];
+            }
             for (int i = 0; i < All.Length; i++)
             {
                 if (All[i].ProductId == productId) return All[i];

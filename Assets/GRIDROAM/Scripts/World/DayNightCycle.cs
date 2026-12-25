@@ -24,6 +24,8 @@ namespace OurWorld.World
         private static readonly int TexBId = Shader.PropertyToID("_TexB");
         private static readonly int BlendId = Shader.PropertyToID("_Blend");
         private static readonly int TintId = Shader.PropertyToID("_Tint");
+        private static readonly int OvercastId = Shader.PropertyToID("_Overcast");
+        private float _lastCloud, _reflectedCloud;
         private static readonly int RotationId = Shader.PropertyToID("_Rotation");
         private static readonly int HorizonColorId = Shader.PropertyToID("_HorizonColor");
         private static readonly int HorizonStrengthId = Shader.PropertyToID("_HorizonStrength");
@@ -76,8 +78,6 @@ namespace OurWorld.World
         private ChromaticAberration _volChromatic;
         private float _impactChromaticPulse;
         private float _dayPostExposure = 0.10f;
-        private float _dayContrast = 14f;
-        private float _daySaturation = 12f;
         private Color _dayColorFilter = new Color(1.0f, 0.98f, 0.95f);
         private float _dayVignetteIntensity = 0.18f;
         private float _dayBloomThreshold = 1.00f;
@@ -358,8 +358,6 @@ namespace OurWorld.World
             if (_volColorAdj != null)
             {
                 if (_volColorAdj.postExposure.overrideState) _dayPostExposure = _volColorAdj.postExposure.value;
-                if (_volColorAdj.contrast.overrideState) _dayContrast = _volColorAdj.contrast.value;
-                if (_volColorAdj.saturation.overrideState) _daySaturation = _volColorAdj.saturation.value;
                 if (_volColorAdj.colorFilter.overrideState) _dayColorFilter = _volColorAdj.colorFilter.value;
             }
 
@@ -394,7 +392,7 @@ namespace OurWorld.World
             if (tone != null)
             {
                 tone.active = true;
-                tone.mode.Override(TonemappingMode.ACES);
+                tone.mode.Override(TonemappingMode.Neutral); // ACES crushed the shadow sides and pushed roofs to orange; phones without post match this better
             }
 
             if (!profile.TryGet(out _volWhiteBalance))
@@ -428,13 +426,13 @@ namespace OurWorld.World
             if (_volColorAdj != null)
             {
                 float dayExp = Mathf.Lerp(_dayPostExposure, _dayPostExposure - 0.08f, rainMood);
-                float dayCon = Mathf.Lerp(Mathf.Max(_dayContrast, 14f), 9f, rainMood);
-                float daySat = Mathf.Lerp(Mathf.Lerp(Mathf.Max(_daySaturation, 12f), 19f, golden), 4f, rainMood);
+                float dayCon = Mathf.Lerp(16f, 8f, rainMood);
+                float daySat = Mathf.Lerp(Mathf.Lerp(8f, 12f, golden), 0f, rainMood);
                 Color dayTint = Color.Lerp(Color.Lerp(_dayColorFilter, new Color(1.00f, 0.94f, 0.85f), golden), new Color(0.92f, 0.96f, 1.00f), rainMood);
 
                 float finalExp = Mathf.Lerp(dayExp, 0.30f, nightFactor) + lightning * 0.42f - (diving ? -0.12f : underwater ? 0.16f : 0f);
                 float finalCon = Mathf.Lerp(dayCon, 6f, nightFactor) + (underwater ? 4f : 0f);
-                float finalSat = Mathf.Lerp(daySat, 16f, nightFactor) - fatigue * 24f + (underwater ? 8f : 0f);
+                float finalSat = Mathf.Lerp(daySat, 6f, nightFactor) - fatigue * 24f + (underwater ? 8f : 0f);
                 Color finalTint = Color.Lerp(dayTint, new Color(0.95f, 0.97f, 1.00f), nightFactor);
                 if (underwater)
                 {
@@ -532,9 +530,9 @@ namespace OurWorld.World
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             float dayFactor = 1f - NightFactor;
             // Calibrated for URP Linear color space: crisp deep-indigo night ambience with clear readable surfaces
-            RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.36f, 0.45f, 0.65f), new Color(0.62f, 0.74f, 0.88f), dayFactor) * sample.AmbientIntensity;
-            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.34f, 0.35f, 0.45f), new Color(0.54f, 0.53f, 0.50f), dayFactor) * sample.AmbientIntensity;
-            RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.24f, 0.25f, 0.33f), new Color(0.28f, 0.24f, 0.20f), dayFactor) * sample.AmbientIntensity;
+            RenderSettings.ambientSkyColor = Color.Lerp(new Color(0.36f, 0.45f, 0.65f), new Color(0.52f, 0.63f, 0.78f), dayFactor) * sample.AmbientIntensity;
+            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.34f, 0.35f, 0.45f), new Color(0.50f, 0.51f, 0.51f), dayFactor) * sample.AmbientIntensity;
+            RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.24f, 0.25f, 0.33f), new Color(0.30f, 0.27f, 0.23f), dayFactor) * sample.AmbientIntensity;
             RenderSettings.ambientIntensity = sample.AmbientIntensity + lightningFlash * 0.35f;
             float rainMistMul = NeighborhoodWeatherSystem.Instance != null &&
                                 NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.SummerShower
@@ -662,11 +660,8 @@ namespace OurWorld.World
                 }
             }
 
-            NeighborhoodWeatherState weather = NeighborhoodWeatherSystem.Instance != null
-                ? NeighborhoodWeatherSystem.Instance.CurrentWeather
-                : NeighborhoodWeatherState.Clear;
-            float rain01 = weather == NeighborhoodWeatherState.SummerShower ? 1f
-                : (weather == NeighborhoodWeatherState.BreezyOvercast ? 0.5f : 0f);
+            float rain01 = NeighborhoodWeatherSystem.Instance != null ? NeighborhoodWeatherSystem.Instance.CloudCover01 : 0f;
+            _runtimeSkybox.SetFloat(OvercastId, rain01);
 
             Color tint = Color.Lerp(Color.white, new Color(0.62f, 0.66f, 0.72f, 1f), rain01);
             if (!ColorsNearlyEqual(tint, _lastTint))
@@ -689,9 +684,13 @@ namespace OurWorld.World
                 _lastHorizonStrength = horizonStrength;
             }
 
-            if (phase != _lastSkyPhase)
+            // Wet roads mirror the sky: once the clouds have come or gone, they must not go on mirroring the old blue one.
+            bool cloudsSettled = Mathf.Approximately(rain01, _lastCloud);
+            _lastCloud = rain01;
+            if (phase != _lastSkyPhase || (cloudsSettled && Mathf.Abs(rain01 - _reflectedCloud) > 0.1f))
             {
                 _lastSkyPhase = phase;
+                _reflectedCloud = rain01;
                 DynamicGI.UpdateEnvironment();
             }
         }

@@ -158,20 +158,20 @@ namespace OurWorld.Missions
 
             // --- MISSION 27: Karanlık Teklif: Kent Meydanı'nda Fırtına (7 Stages) ---
             T("m27.title",   "Bölüm 7 · Karanlık Teklif", "Chapter 7 · Dark Offer");
-            T("m27.summary", "Kuzgun çetesi Kuzeyyaka'ye sızdı. Kent Meydanı'nda iz sür, pusuyu kır ve çete konvoyundan kaç.", "The Kuzgun syndicate moved into Kuzeyyaka. Investigate City Square, survive the ambush, and outrun their getaway crew.");
-            T("m27.s1.obj",  "Büyük Meydan Kent Meydanı'nda Muhbir Emre ile buluş", "Meet Informant Emre at Büyük Meydan City Square");
-            T("m27.d1.1",    "Deniz, sonunda geldin! Kuzeyyaka'de büyük bir bela var — 'Kuzgun' lakaplı Bora Karahan bütün mahalleleri haraca bağlamak istiyor.", "Deniz, glad you made it! Big trouble in Kuzeyyaka — an underground boss named 'Kuzgun' Bora Karahan is extorting local shops.");
+            T("m27.summary", "Kuzgun çetesi Kuzeyyaka'ya sızdı. Kent Meydanı'nda iz sür, pusuyu kır ve çete konvoyundan kaç.", "The Kuzgun syndicate moved into Kuzeyyaka. Investigate City Square, survive the ambush, and outrun their getaway crew.");
+            T("m27.s1.obj",  "Kent Meydanı'nda Muhbir Emre ile buluş", "Meet Informant Emre at Kent Square");
+            T("m27.d1.1",    "Deniz, sonunda geldin! Kuzeyyaka'da büyük bir bela var — 'Kuzgun' lakaplı Bora Karahan bütün mahalleleri haraca bağlamak istiyor.", "Deniz, glad you made it! Big trouble in Kuzeyyaka — an underground boss named 'Kuzgun' Bora Karahan is extorting local shops.");
             T("m27.d1.2",    "Belediye binasının yan merdivenlerinde çetenin şifreli harita çantasını bıraktıklarını gördüm. Al ama dikkat et, gözcüleri etrafta!", "I spotted their encrypted map briefcase near City Hall steps. Grab it, but watch out — lookouts are watching!");
             T("m27.s2.obj",  "Belediye yanındaki Kuzgun Harita Çantasını incele", "Inspect the Kuzgun Map Briefcase near City Hall");
             T("m27.d2.1",    "Haritada 7 mahallenin tamamı işaretlenmiş... Hey, arkadan ayak sesleri geliyor — pusu kurmuşlar!", "All 7 districts are marked on this map... Wait, footsteps behind me — it's an ambush!");
             T("m27.s3.obj",  "Pusu kuran 2 Kuzgun Gözcüsünü dövüşte bayılt!", "Knock out the 2 Kuzgun Lookouts in the ambush!");
-            T("m27.d3.1",    "İkisi de yerde! Telsizden biri Rüzgarlı Ada Raylı Hattı'ya doğru kaçtıklarını söylüyor — hemen arabaya atlayıp yetişmeliyim!", "Both are down! Their radio says another courier is fleeing to Rüzgarlı Ada Raylı Hattı — gotta drive there fast!");
-            T("m27.s4.obj",  "Süre dolmadan araçla Rüzgarlı Ada Raylı Hattı'ya yetiş! (75 sn)", "Drive to Rüzgarlı Ada Raylı Hattı before time runs out! (75s)");
+            T("m27.d3.1",    "İkisi de yerde! Telsizden biri Rüzgarlı Ada Raylı Hattı'na doğru kaçtıklarını söylüyor — hemen arabaya atlayıp yetişmeliyim!", "Both are down! Their radio says another courier is fleeing to Rüzgarlı Ada Raylı Hattı — gotta drive there fast!");
+            T("m27.s4.obj",  "Süre dolmadan araçla Rüzgarlı Ada Raylı Hattı'na yetiş! (75 sn)", "Drive to Rüzgarlı Ada Raylı Hattı before time runs out! (75s)");
             T("m27.s5.obj",  "Ada Raylı Hattı girişindeki Korsan Telsizi ele geçir", "Grab the Pirate Radio at the Ada Raylı Hattı entrance");
             T("m27.d5.1",    "Telsiz elimizde! Kuzgun'un destek minibüsleri bulvara girdi — gaza basıp Kent Meydanı'na yetişmeliyiz!", "Got the radio! Kuzgun's backup vans just hit the boulevard — floor it back to City Square!");
-            T("m27.s6.obj",  "Süre dolmadan araçla Kent Meydanı'na kaçış sürüşü yap! (65 sn)", "Race back to Büyük Meydan Square by car before time runs out! (65s)");
+            T("m27.s6.obj",  "Süre dolmadan araçla Kent Meydanı'na kaçış sürüşü yap! (65 sn)", "Race back to Kent Square by car before time runs out! (65s)");
             T("m27.d6.1",    "Takipçileri geride bıraktık! Şimdi telsizdeki koordinatları Emre'ye çözdürelim.", "Left their crew in the dust! Time to bring these radio coordinates back to Emre.");
-            T("m27.s7.obj",  "Büyük Meydan Kent Meydanı'nda Emre'ye rapor ver", "Report back to Emre at Büyük Meydan Square");
+            T("m27.s7.obj",  "Kent Meydanı'nda Emre'ye rapor ver", "Report back to Emre at Kent Square");
             T("m27.d7.1",    "Helal olsun Deniz! Telsiz kaydına göre sıradaki hedefleri Taşköprü Semt Pazarı. Esnaf tehlikede, hemen oraya gitmelisin!", "Incredible work Deniz! According to the recording, their next hit is Taşköprü Bazaar. The vendors need you!");
 
             // --- MISSION 28: Bosna Bulvarı Baskını: Pazarın Koruyucusu (7 Stages) ---
@@ -189,7 +189,7 @@ namespace OurWorld.Missions
             T("m28.d5.1",    "Kurye gece 22:00'de Ada Raylı Hattı hattından kaçak sevkiyat yapılacağını söyledi... Eyvah, fark edildim!", "The courier just leaked a midnight smuggling run on the Ada Raylı Hattı line... Uh oh, spotted!");
             T("m28.s6.obj",  "Seni fark eden Kurye ve Korumasını bayılt!", "Knock out the Courier and Bodyguard who spotted you!");
             T("m28.s7.obj",  "Taşköprü Semt Pazarı'na dön ve parayı İsmail Amca'ya teslim et", "Return the cashbox to Vendor İsmail at Taşköprü Bazaar");
-            T("m28.d7.1",    "Allah senden razı olsun Deniz! Bütün Taşköprü senin arkanda! Bu gece Ada Raylı Hattı'da dikkatli ol aslanım.", "Bless you Deniz! All of Taşköprü has your back! Be careful tonight at the Ada Raylı Hattı.");
+            T("m28.d7.1",    "Allah senden razı olsun Deniz! Bütün Taşköprü senin arkanda! Bu gece Ada Raylı Hattı'nda dikkatli ol aslanım.", "Bless you Deniz! All of Taşköprü has your back! Be careful tonight at the Ada Raylı Hattı.");
 
             // --- MISSION 29: Geceyarısı M5 Hattı: Hızlı Kaçış (7 Stages · Night 22:00!) ---
             T("m29.title",   "Bölüm 7 · Geceyarısı M5 Hattı", "Chapter 7 · Midnight M5 Run");
@@ -198,17 +198,17 @@ namespace OurWorld.Missions
             T("m29.d1.1",    "Saat 22:00 oldu Deniz, sokaklar ıssız. Kuzgun'un kaçak sandığı az önce Zeytinlik Ada Raylı Hattı meydanına indirildi.", "It's 10 PM, streets are quiet. Kuzgun's smuggled crate was just dropped at Zeytinlik Ada Raylı Hattı Plaza.");
             T("m29.d1.2",    "Arabana atla, Ada Bulvarı'ndan son sürat basıp o sandığı dağıt — ama dikkat et, alarm tüm şehri ayağa kaldıracak!", "Hop in your car, blast down Island Blvd and sabotage that crate — just know the alarm will wake the whole district!");
             T("m29.s2.obj",  "Gece yarışı için aracına bin", "Get into a vehicle for the midnight run");
-            T("m29.s3.obj",  "Süre dolmadan araçla Zeytinlik Ada Raylı Hattı'ya yetiş! (60 sn)", "Race to Zeytinlik Ada Raylı Hattı before time runs out! (60s)");
+            T("m29.s3.obj",  "Süre dolmadan araçla Zeytinlik Ada Raylı Hattı'na yetiş! (60 sn)", "Race to Zeytinlik Ada Raylı Hattı before time runs out! (60s)");
             T("m29.s4.obj",  "Zeytinlik Ada Raylı Hattı önündeki Kaçak Sandığı sabote et", "Sabotage the Smuggled Crate at Zeytinlik Ada Raylı Hattı");
             T("m29.d4.1",    "Sandık patlatıldı, sevkiyat iptal! Alarm çalıyor — Gölet'e doğru son gaz kaç!", "Crate disabled, shipment ruined! Alarm's blaring — floor it toward Emerald Lake!");
             T("m29.s5.obj",  "Süre dolmadan araçla Zümrüt Göleti iskelesine kaç! (60 sn)", "Escape by car to Emerald Lake Pier! (60s)");
-            T("m29.s6.obj",  "Gece tam gaz! Süre dolmadan araçla Büyük Meydan Kent Meydanı'na dön! (75 sn)", "Midnight getaway! Race by car back to Büyük Meydan Square! (75s)");
+            T("m29.s6.obj",  "Gece tam gaz! Süre dolmadan araçla Kent Meydanı'na dön! (75 sn)", "Midnight getaway! Race by car back to Kent Square! (75s)");
             T("m29.d6.1",    "İnanılmaz bir gece sürüşüydü! Kuzgun'un bütün sevkiyat planı suya düştü.", "What an insane midnight getaway! Kuzgun's entire smuggling run is ruined.");
             T("m29.s7.obj",  "Kent Meydanı'nda Emre ile buluşup yeni istihbaratı al", "Meet Emre at Kent Square for the next lead");
             T("m29.d7.1",    "Kuzgun çıldırdı Deniz! Defne Kültür Parkı'ndaki çeşmeye son buluşmanın şifresini bırakmışlar. Kemal Dede seni bekliyor.", "Kuzgun is furious! His lieutenant hid the final meeting cipher at Defne Park fountain. Elder Kemal is waiting.");
 
             // --- MISSION 30: Mimar Sinan'ın Şifresi: Gizli Takip (7 Stages · Sunset 18:15!) ---
-            T("m30.title",   "Bölüm 8 · Defne'ın Şifresi", "Chapter 8 · Defne Cipher");
+            T("m30.title",   "Bölüm 8 · Defne'nin Şifresi", "Chapter 8 · Defne Cipher");
             T("m30.summary", "Defne Parkı'ndan şifreli planı sessizce çal, Kuzey Plaza AVM'de Kuzgun'un sağ kolunu durdur ve kalenin sırrını öğren.", "Stealthily steal the cipher at Defne Park, defeat Kuzgun's lieutenant at Kuzey Plaza Mall, and uncover the castle plot.");
             T("m30.s1.obj",  "Defne Kültür Parkı çeşmesinde Kemal Dede ile konuş", "Speak with Elder Kemal at Defne Park Fountain");
             T("m30.d1.1",    "Hoş geldin yavrum... Siyah paltolu bir adam az önce çeşmenin arkasına kırmızı mühürlü bir zarf sakladı.", "Welcome my child... A man in a black coat just hid a red-sealed envelope behind the stone fountain.");
@@ -220,30 +220,30 @@ namespace OurWorld.Missions
             T("m30.s5.obj",  "AVM meydanındaki 3 Elit Korumayı bayılt!", "Knock out Demir's 3 Elite Bodyguards outside Kuzey Plaza Mall!");
             T("m30.s6.obj",  "Teslim olan Demir'i sorgula", "Interrogate Demir after taking out his guards");
             T("m30.d6.1",    "Tamam, vurma! Söylüyorum... Bora bu gece saat 23:00'te Tarihi Fener Kalesi'nde tüm Kuzeyyaka esnafının tapu sandığını yakacak!", "Alright, don't hit me! I'll talk... Tonight at 11 PM Bora is burning all the Kuzeyyaka merchants' deeds atop Historic Fener Castle!");
-            T("m30.d6.2",    "Fenerburnu'ten kaleye çıkan taş rampada nöbetçiler var. Sakın tek başına dalma Deniz!", "Guards are posted on the stone ramp from Fenerburnu. Don't charge in blind!");
+            T("m30.d6.2",    "Fenerburnu'ndan kaleye çıkan taş rampada nöbetçiler var. Sakın tek başına dalma Deniz!", "Guards are posted on the stone ramp from Fenerburnu. Don't charge in blind!");
             T("m30.s7.obj",  "Araçla Fenerburnu · Demokrasi Caddesi buluşma noktasına git", "Drive to the Fenerburnu · Demokrasi Ave rally point");
 
             // --- MISSION 31: Aydos Kalesi Kuşatması (8 Stages · Night 23:00 · EPIC BOSS BATTLE!) ---
             T("m31.title",   "Bölüm 8 · Fener Kalesi Kuşatması", "Chapter 8 · Siege of Fener Castle");
             T("m31.summary", "Gece yarısı Tarihi Fener Kalesi'ne sız, Boss Kuzgun Bora Karahan'ı indir, esnaf tapularını kurtar ve zaferle meydana dön!", "Infiltrate Historic Fener Castle at midnight, defeat Boss Kuzgun Bora Karahan, recover the deeds, and race to victory!");
             T("m31.s1.obj",  "Fenerburnu Çam Korusu'nda Usta Haluk ile son planı yap", "Finalize the plan with Master Haluk in Fenerburnu Pine Grove");
-            T("m31.d1.1",    "Deniz, bu gece Kuzeyyaka'nin kaderi belirleniyor. Tarihi Fener Kalesi'nin surları Kuzgun'un en sert adamlarıyla dolu.", "Deniz, Kuzeyyaka's fate is decided tonight. Historic Fener Castle is crawling with Kuzgun's toughest crew.");
+            T("m31.d1.1",    "Deniz, bu gece Kuzeyyaka'nın kaderi belirleniyor. Tarihi Fener Kalesi'nin surları Kuzgun'un en sert adamlarıyla dolu.", "Deniz, Kuzeyyaka's fate is decided tonight. Historic Fener Castle is crawling with Kuzgun's toughest crew.");
             T("m31.d1.2",    "Önce taş rampanın dibine eğilerek sız, kapı nöbetçilerini indir, sonra avluda Bora'nın işini bitir. Arkandayız aslanım!", "Sneak to the ramp base first, knock out the gate guards, then finish Bora inside the courtyard. We're behind you!");
             T("m31.s2.obj",  "Eğilerek (C) Fener Kalesi taş rampasının eteklerine gizlice sız", "Crouch (C) and sneak to the base of Fener Castle's stone ramp");
             T("m31.s3.obj",  "Kale girişini tutan 2 Kale Nöbetçisini bayılt!", "Knock out the 2 Castle Gate Guards!");
             T("m31.s4.obj",  "Taş rampadan tırmanıp Tarihi Fener Kalesi Avlusuna gir", "Climb the stone ramp into Historic Fener Castle Courtyard");
-            T("m31.d4.1",    "Kuzgun Bora: 'Demek tüm planlarımı bozan meşhur Deniz sensin! Gel bakalım, Kuzeyyaka'nin tek hakimi kimmiş görelim!'", "Kuzgun Bora: 'So you're the famous Deniz ruining my plans! Step up — let's see who really owns Kuzeyyaka!'");
+            T("m31.d4.1",    "Kuzgun Bora: 'Demek tüm planlarımı bozan meşhur Deniz sensin! Gel bakalım, Kuzeyyaka'nın tek hakimi kimmiş görelim!'", "Kuzgun Bora: 'So you're the famous Deniz ruining my plans! Step up — let's see who really owns Kuzeyyaka!'");
             T("m31.s5.obj",  "FİNAL KAVGASI: Boss 'Kuzgun' Bora Karahan ve 3 Elit Adamını bayılt!", "BOSS FIGHT: Knock out 'Kuzgun' Bora Karahan & his 3 Elite Guards!");
             T("m31.d5.1",    "Kuzgun Bora yere serildi! Çete dağıldı! Hemen seyir terasındaki Tapu Sandığını alalım!", "Kuzgun Bora is knocked out cold! The syndicate is finished! Grab the Deeds Chest on the viewing deck!");
             T("m31.s6.obj",  "Fener Kalesi seyir terasındaki Esnaf Tapu Sandığını kurtar", "Recover the Merchants' Deeds Chest on the castle deck");
-            T("m31.d6.1",    "Sandık güvende! Kaleden hızla inip şafak sökmeden sandığı Kent Meydanı'na yetiştir!", "Got the chest! Race down from Fener Castle and deliver the deeds to Büyük Meydan Square!");
-            T("m31.s7.obj",  "Süre dolmadan araçla sandığı Büyük Meydan Kent Meydanı'na yetiştir! (85 sn)", "Deliver the chest by car to Büyük Meydan Square! (85s)");
+            T("m31.d6.1",    "Sandık güvende! Kaleden hızla inip şafak sökmeden sandığı Kent Meydanı'na yetiştir!", "Got the chest! Race down from Fener Castle and deliver the deeds to Kent Square!");
+            T("m31.s7.obj",  "Süre dolmadan araçla sandığı Kent Meydanı'na yetiştir! (85 sn)", "Deliver the chest by car to Kent Square! (85s)");
             T("m31.s8.obj",  "Son zafer koşusu: Araçla Ada Bulvarı Saat Kulesi Meydanı'na ulaş! (60 sn)", "Final victory dash: Drive to Island Blvd Clock Tower Plaza! (60s)");
 
             // --- MISSION 32: Sultanbeyli'nin Efsanesi (6 Stages · Sunrise 07:30 · 3-Choice Finale!) ---
-            T("m32.title",   "Bölüm 8 Final · Kuzeyyaka'nin Efsanesi", "Chapter 8 Finale · Legend of Kuzeyyaka");
+            T("m32.title",   "Bölüm 8 Final · Kuzeyyaka'nın Efsanesi", "Chapter 8 Finale · Legend of Kuzeyyaka");
             T("m32.summary", "Şafak vakti tüm Kuzeyyaka seni bekliyor! Tapuları teslim et, zafer turu at ve büyük final kararını ver.", "All of Kuzeyyaka awaits at sunrise! Return the deeds, take a victory lap, and choose your legend's path.");
-            T("m32.s1.obj",  "Şafak vakti Büyük Meydan Kent Meydanı'nda Usta Haluk ile buluş", "Meet Master Haluk at Büyük Meydan Square at sunrise");
+            T("m32.s1.obj",  "Şafak vakti Kent Meydanı'nda Usta Haluk ile buluş", "Meet Master Haluk at Kent Square at sunrise");
             T("m32.d1.1",    "Başardın Deniz!! Kuzgun çetesi bitti, 7 mahallenin tamamı sabah haberlerinde senin adını konuşuyor!", "You did it Deniz!! The Kuzgun syndicate is done — all 7 districts are chanting your name this morning!");
             T("m32.d1.2",    "Haydi tapu sandığını meydan kürsüsüne bırak da tüm esnaf derin bir nefes alsın!", "Place the deeds chest on the square podium so every shopkeeper can breathe easy!");
             T("m32.s2.obj",  "Esnaf Tapu Sandığını Kent Meydanı kürsüsüne teslim et", "Place the Deeds Chest on the City Square podium");
@@ -251,12 +251,12 @@ namespace OurWorld.Missions
             T("m32.s3.obj",  "Araçla Ada Bulvarı Saat Kulesi'nden zafer turu at", "Drive a victory lap past Island Blvd Clock Tower");
             T("m32.s4.obj",  "Selman Sokağı No:48 evinin önüne dön", "Return home to No:48 Selman Street");
             T("m32.s5.obj",  "Kent Meydanı'nda Usta Haluk ile büyük final kararını ver", "Make your final destiny choice with Master Haluk at Kent Square");
-            T("m32.d5.1",    "Deniz, Çınarlı'den Fener Kalesi'ne kadar tüm Kuzeyyaka'nin efsanesi oldun. Bundan sonra bu şehirde nasıl anılmak istersin?", "Deniz, from Çınarlı to Fener Castle, you've become a true legend. How will Kuzeyyaka remember your name?");
+            T("m32.d5.1",    "Deniz, Çınarlı'dan Fener Kalesi'ne kadar tüm Kuzeyyaka'nın efsanesi oldun. Bundan sonra bu şehirde nasıl anılmak istersin?", "Deniz, from Çınarlı to Fener Castle, you've become a true legend. How will Kuzeyyaka remember your name?");
             T("m32.c1.lbl",  "Mahallenin Koruyucusu (Esnafın ve sokakların güvenliği benden sorulur!)", "Guardian of the Streets (Every neighbor & shop stays safe on my watch!)");
             T("m32.c1.f1",   "Usta Haluk: 'İşte gerçek delikanlılık budur Deniz! 7 mahallenin kapısı sana her zaman açık!'", "Master Haluk: 'True heart right there, Deniz! Every door across all 7 districts is always open to you!'");
             T("m32.c2.lbl",  "Bulvarların Hız Kralı (Drift, nitro ve tüm Stunt rampaları benim!)", "King of the Boulevards (Drift, nitro & every Stunt Jump is mine!)");
-            T("m32.c2.f1",   "Usta Haluk: 'Egzozun sesi Çamtepe'tan duyulsun o zaman! Garajım her zaman bedava emrinde!'", "Master Haluk: 'Let that exhaust roar all the way to Çamtepe! My garage is always yours!'");
-            T("m32.c3.lbl",  "Çamtepe'tan Kuzeyyaka Adası'a (Hem ticaretimi hem kendi dünyamı büyüteceğim!)", "From Çamtepe to Kuzeyyaka Island (I'll grow my empire and my own world!)");
+            T("m32.c2.f1",   "Usta Haluk: 'Egzozun sesi Çamtepe'den duyulsun o zaman! Garajım her zaman bedava emrinde!'", "Master Haluk: 'Let that exhaust roar all the way to Çamtepe! My garage is always yours!'");
+            T("m32.c3.lbl",  "Çamtepe'den Kuzeyyaka Adası'a (Hem ticaretimi hem kendi dünyamı büyüteceğim!)", "From Çamtepe to Kuzeyyaka Island (I'll grow my empire and my own world!)");
             T("m32.c3.f1",   "Usta Haluk: 'Büyük düşünen büyük kazanır Deniz! Bizim Dünyamız seninle daha da parlayacak!'", "Master Haluk: 'Dream big, win big Deniz! Our World shines brighter because of you!'");
             T("m32.s6.obj",  "Kutlama için Fatih Saat Kulesi Meydanı'na uğra — Özgür Kuzeyyaka senin!", "Swing by Fatih Clock Tower Plaza for the celebration — Kuzeyyaka is yours!");
         }
@@ -1122,7 +1122,7 @@ namespace OurWorld.Missions
             if (trig.InteractableId == "npc_muhbir_emre")
             {
                 NpcSpeechBubbleManager.Say(trig.transform, en ? "Informant Emre" : "Muhbir Emre",
-                    en ? "Keep your phone handy, Deniz. Big moves happening across Kuzeyyaka!" : "Telefonun elinde olsun Deniz, Kuzeyyaka'de büyük işler dönüyor!", 3.0f, NpcBubbleMood.Mission, 2.08f);
+                    en ? "Keep your phone handy, Deniz. Big moves happening across Kuzeyyaka!" : "Telefonun elinde olsun Deniz, Kuzeyyaka'da büyük işler dönüyor!", 3.0f, NpcBubbleMood.Mission, 2.08f);
             }
             else if (trig.InteractableId == "npc_pazarci_ismail")
             {

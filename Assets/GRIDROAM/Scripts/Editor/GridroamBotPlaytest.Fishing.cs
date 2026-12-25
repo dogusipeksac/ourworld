@@ -27,13 +27,13 @@ namespace OurWorld.EditorTools
         }
 
         /// <summary>Renders the live gameplay camera with the HUD on top, without disturbing the frame.</summary>
-        private static void FishShot(string file, Vector3? eye = null, Vector3? look = null)
+        private static void FishShot(string file, Vector3? eye = null, Vector3? look = null, int width = 1600, int height = 900)
         {
             Camera cam = Camera.main;
             if (cam == null) return;
             var overlays = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(c => c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay).ToList();
             Vector3 pos = cam.transform.position; Quaternion rot = cam.transform.rotation;
-            var rt = new RenderTexture(1600, 900, 24);
+            var rt = new RenderTexture(width, height, 24);
             RenderTexture before = cam.targetTexture, active = RenderTexture.active;
             int mask = cam.cullingMask;
             if (eye.HasValue) { cam.transform.position = eye.Value; cam.transform.LookAt(look.Value); }
@@ -426,7 +426,9 @@ namespace OurWorld.EditorTools
             foreach (string id in new[] { "float_waggler", "worm" }) { FishingProgress.Equip(id); FishingProgress.SelectBait(id); }
             Mode.FootController.TeleportTo(pier.Stand + Vector3.up * .1f, Quaternion.Euler(0, 270, 0));
             yield return .5f;
-            s.BeginFishing(Mode, pier); yield return .5f;
+            s.BeginFishing(Mode, pier);
+            yield return 2f;
+            Expect((Mode.ActiveWorldPosition - pier.Stand).magnitude < .5f, "nothing pushes the angler off the pier");
             foreach (string row in new[] { "Drag", "Depth" })
             {
                 Transform r = Object.FindObjectsByType<Image>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).First(i => i.name == row).transform;
@@ -443,8 +445,9 @@ namespace OurWorld.EditorTools
             yield return .3f;
             main.OnPointerDown(new UnityEngine.EventSystems.PointerEventData(null)); yield return .8f;
             Expect(s.State == FishingState.Charging, "hold button charges");
-            main.OnPointerUp(new UnityEngine.EventSystems.PointerEventData(null)); yield return 3f;
-            Expect(s.State == FishingState.Waiting, "releasing casts");
+            main.OnPointerUp(new UnityEngine.EventSystems.PointerEventData(null)); yield return .3f; string cast = $"{s.State} {s.Charge:0.00} at {Mode.ActiveWorldPosition:0.0} stand {pier.Stand:0.0}";
+            yield return FishUntil(() => s.State == FishingState.Waiting, 8f);
+            Expect(s.State == FishingState.Waiting, $"releasing casts ({cast} > {s.State} at {Mode.ActiveWorldPosition:0.0} swim={Mode.FootController.IsSwimming} drive={Mode.IsDriving} {Mode.CurrentMode})");
             FishingPanel.Open(); yield return .2f;
             FishPress("Gear_rod_heavy"); yield return .1f;
             Expect(!FishingProgress.IsEquipped("rod_heavy"), "tackle is locked while the line is out");
@@ -514,6 +517,27 @@ namespace OurWorld.EditorTools
             if (newPrice >= price || sale1 <= sale2 || d.money <= cash) Note("BUG: market supply or payout");
             if (!record || d.fishBestWeights[0] <= pb || d.fishingXp <= xp) Note("BUG: journal or progression");
 
+            _context = "save from before the new fish";
+            {   // 14 kinds, two trout of 3 kg in the box: nothing may be lost when the lists grow
+                FishingSimulationEconomy.SellAllCoolerFish(Vector3.zero);
+                d.fishingCoolerTier = 2;
+                FishingSimulationEconomy.RecordCatch(FishingSimulationEconomy.Catalog[2], 3f, true, out _); FishingSimulationEconomy.RecordCatch(FishingSimulationEconomy.Catalog[2], 3f, true, out _);
+                float best = d.fishBestWeights[2]; int quote = FishingSimulationEconomy.QuoteSpecies(2, 2);
+                System.Array.Resize(ref d.fishSpeciesCounts, 14); System.Array.Resize(ref d.fishBestWeights, 14); System.Array.Resize(ref d.fishingStockKg, 14); System.Array.Resize(ref d.fishingStockHourSum, 14);
+                System.Array.Resize(ref d.fishingTrackedCount, 14); System.Array.Resize(ref d.fishingUndersizedStock, 14); System.Array.Resize(ref d.fishingDailyKept, 14); System.Array.Resize(ref d.fishingDailySold, 14);
+                Expect(FishingSimulationEconomy.QuoteSpecies(2, 2) == quote && quote > 0, $"old box keeps its value ({quote})");
+                Expect(d.fishSpeciesCounts[2] == 2 && Mathf.Approximately(d.fishBestWeights[2], best) && Mathf.Approximately(d.fishingStockKg[2], 6f), "old box keeps fish, weight and record");
+                for (int k = 14; k < FishingSimulationEconomy.SpeciesCount; k++)
+                {
+                    int got = FishingSimulationEconomy.RecordCatch(FishingSimulationEconomy.Catalog[k], FishingSimulationEconomy.Catalog[k].MaxWeightKg, true, out _);
+                    int paid = FishingSimulationEconomy.SellSingleSpecies(k, 1, Vector3.zero);
+                    Expect(got > 0 && paid > 0, $"{FishingSimulationEconomy.Catalog[k].NameTr}: caught and sold for {paid}");
+                }
+                bool surface = false;
+                for (int k = 0; k < 600; k++) surface |= FishingSimulationEconomy.RollHabitatCatch((FishHabitat)(k % 3), 5, k % 4, true, false, out _).Index >= 14;
+                Expect(!surface, "divers' fish are not offered to a rod");
+                FishingSimulationEconomy.SellAllCoolerFish(Vector3.zero);
+            }
             _context = "heavy catch valuation";
             FishingSimulationEconomy.SellAllCoolerFish(Vector3.zero);
             d.fishingDay = -1;

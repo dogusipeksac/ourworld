@@ -195,9 +195,9 @@ namespace OurWorld.UI
 
             OurWorldIapManager iap = OurWorldIapManager.Instance;
             bool owned = OurWorldIapManager.IsOwned(OurWorldIapCatalog.SportNeonCleatsId);
-            _shell.Add(new UiArt.Tile
+            if (OurWorldIapManager.IsVisibleInMenus(OurWorldIapCatalog.SportNeonCleatsId)) _shell.Add(new UiArt.Tile
             {
-                Icon = OurWorldIconId.StyleShoes, IconTint = new Color(1f, .86f, .42f), Accent = OurWorldUiKit.AccentGold, PictureHeight = 150f, Title = en ? "Neon Gold Cleats" : "Neon Altın Krampon", Line = en ? "Look only, no extra power" : "Sadece görünüş, ek güç vermez", Done = owned,
+                Name = "IapCleats", Icon = OurWorldIconId.StyleShoes, IconTint = new Color(1f, .86f, .42f), Accent = OurWorldUiKit.AccentGold, PictureHeight = 150f, Title = en ? "Neon Gold Cleats" : "Neon Altın Krampon", Line = en ? "Look only, no extra power" : "Sadece görünüş, ek güç vermez", Done = owned,
                 Status = new UiArt.Chip(en ? "Special" : "Özel", OurWorldIconId.UiCrown), Button = owned ? (en ? "Owned" : "Sahipsin") : iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.SportNeonCleatsId) : "₺9,99", ButtonOn = !owned,
                 ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.SportNeonCleatsId)
             });

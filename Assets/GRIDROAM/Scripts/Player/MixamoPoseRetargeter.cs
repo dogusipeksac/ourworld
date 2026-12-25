@@ -66,6 +66,28 @@ namespace OurWorld.Player
         public Transform MixamoLeftHand => _lHand;
         public Transform MixamoHead => _head;
 
+        /// <summary>Hangs worn gear on a bone of the visible body. The gear is modelled standing upright: +Y up, +Z forward, origin at the joint.</summary>
+        internal bool Wear(Transform gear, HumanBodyBones joint)
+        {
+            if (!_calibrated) return false;
+            Transform bone; Quaternion bind;
+            switch (joint)
+            {
+                case HumanBodyBones.Head: bone = _head; bind = _qHead; break;
+                case HumanBodyBones.LeftFoot: bone = _lFoot; bind = _qLFoot; break;
+                case HumanBodyBones.RightFoot: bone = _rFoot; bind = _qRFoot; break;
+                case HumanBodyBones.Chest when _chest != null: bone = _chest; bind = _qChest; break;
+                default: bone = _spine; bind = _qSpine; break;
+            }
+            if (bone == null) return false;
+            gear.SetParent(bone, false);
+            gear.localPosition = Vector3.zero;
+            gear.localRotation = Quaternion.Inverse(bind);
+            Vector3 s = bone.lossyScale;
+            gear.localScale = new Vector3(1f / s.x, 1f / s.y, 1f / s.z);
+            return true;
+        }
+
         internal Vector3 PalmPosition(bool left)
         {
             Transform hand = left ? _lHand : _rHand;
@@ -103,6 +125,7 @@ namespace OurWorld.Player
             bool isPlayer = hum != null && hum.GetComponentInParent<PlayerFootController>() != null;
             _anim.cullingMode = isPlayer ? AnimatorCullingMode.CullUpdateTransforms : AnimatorCullingMode.CullCompletely;
             SkinnedMeshRenderer[] smrs = _mixRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            if (!_mixRoot.name.StartsWith("MixamoSkin_", System.StringComparison.Ordinal)) CharacterLook.WearPlayer(smrs); // Remy: the player and copies of the player
             for (int i = 0; i < smrs.Length; i++)
             {
                 if (smrs[i] == null) continue;

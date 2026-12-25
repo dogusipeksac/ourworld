@@ -1,9 +1,14 @@
+using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
+using OurWorld.EditorTools;
 using OurWorld.World;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
 
 namespace OurWorld.Editor.Tests
 {
@@ -43,6 +48,51 @@ namespace OurWorld.Editor.Tests
             else _spawned.Add(go);
             Physics.SyncTransforms();
             return go;
+        }
+
+        /// <summary>
+        /// Some imported files keep their size on the root node (100 for a metre). Placed by name they must come out in
+        /// their real size: drawn a hundred times too small they were obstacles nobody could see.
+        /// </summary>
+        [Test]
+        public void ModelsPlacedByName_KeepTheirRealSize()
+        {
+            int sized = 0;
+            foreach (GameObject prefab in Resources.LoadAll<GameObject>("OurWorldLife"))
+            {
+                if (!prefab.name.StartsWith("OW_") || (prefab.transform.localScale - Vector3.one).sqrMagnitude < .01f) continue;
+                Vector3 real = Vector3.zero;
+                foreach (MeshFilter f in prefab.GetComponentsInChildren<MeshFilter>(true))
+                    if (f.sharedMesh != null) real = Vector3.Max(real, Vector3.Scale(f.sharedMesh.bounds.size, f.transform.lossyScale));
+                GameObject go = OurWorldModelLibrary.InstantiateModel(prefab.name, null, Vector3.zero, Quaternion.identity, Vector3.one);
+                if (go == null) continue;
+                _spawned.Add(go);
+                Bounds seen = default; bool any = false;
+                foreach (Renderer r in go.GetComponentsInChildren<Renderer>()) { if (any) seen.Encapsulate(r.bounds); else seen = r.bounds; any = true; }
+                float want = Mathf.Max(real.x, Mathf.Max(real.y, real.z)), got = Mathf.Max(seen.size.x, Mathf.Max(seen.size.y, seen.size.z));
+                Assert.That(got, Is.GreaterThan(want * .6f).And.LessThan(want * 1.8f), $"{prefab.name} is drawn {got:0.000} m large instead of {want:0.00} m");
+                sized++;
+            }
+            Assert.That(sized, Is.GreaterThan(8), "models with a scaled root were expected in Resources/OurWorldLife");
+        }
+
+        private static List<WorldClashScan.Hit> Scan()
+        {
+            var found = new List<WorldClashScan.Hit>();
+            for (IEnumerator scan = WorldClashScan.Run(found); scan.MoveNext();) { }
+            return found;
+        }
+
+        [Test]
+        public void ClashScan_FindsPlanterInsideBleacher_ButNotBesideIt()
+        {
+            Transform stand = new GameObject("Bleacher").transform, bed = new GameObject("Planter").transform;
+            _spawned.Add(stand.gameObject); _spawned.Add(bed.gameObject);
+            Box("Tier", new Vector3(0f, 0.5f, 0f), new Vector3(0.6f, 0.1f, 11f), stand);
+            Box("Border", new Vector3(0.2f, 0.4f, 0f), new Vector3(3.6f, 0.8f, 1.2f), bed);
+            Assert.AreEqual(1, Scan().Count(h => h.What.Contains("Tier") && h.What.Contains("Border")), "planter through a bleacher");
+            bed.position = new Vector3(2.2f, 0f, 0f);
+            Assert.AreEqual(0, Scan().Count(h => h.What.Contains("Tier") && h.What.Contains("Border")), "planter beside the bleacher");
         }
 
         [Test]
@@ -167,6 +217,26 @@ namespace OurWorld.Editor.Tests
         {
             Assert.GreaterOrEqual(TacticalArenaInstaller.FootprintHalfExtents.x, TacticalArenaMap.HalfWidth);
             Assert.GreaterOrEqual(TacticalArenaInstaller.FootprintHalfExtents.z, TacticalArenaMap.HalfDepth + 2.5f, "north gatehouse at local z 26.5..28.5");
+        }
+    }
+
+    /// <summary>A class of its own: the set-up above opens an empty scene, which is not possible in play mode.</summary>
+    public sealed class BuiltWorldTests
+    {
+        /// <summary>Boots the real world: nothing that one builder puts down may stand inside what another one built.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator BuiltWorld_NothingStandsInsideAnotherThing()
+        {
+            EditorSceneManager.OpenScene(EditorBuildSettings.scenes[0].path, OpenSceneMode.Single);
+            yield return new EnterPlayMode();
+            float until = Time.realtimeSinceStartup + 12f;
+            while (Time.realtimeSinceStartup < until) yield return null;
+            var found = new List<WorldClashScan.Hit>();
+            for (IEnumerator scan = WorldClashScan.Run(found); scan.MoveNext();) yield return null;
+            Assert.Greater(WorldClashScan.Pieces, 10000, "the world must have been built");
+            string clashes = string.Join("\n", found.Where(h => !h.Meant));
+            Assert.AreEqual(string.Empty, clashes, "Move one of each pair, or list it in WorldClashScan.Together if it belongs together");
+            yield return new ExitPlayMode();
         }
     }
 }

@@ -38,25 +38,25 @@ namespace OurWorld.World
         {
             new MetroStationDef
             {
-                Id = "metro_mehmetakif", NameTr = "M5 Sultanbeyli Merkez (Mehmet Akif)", NameEn = "M5 Sultanbeyli Central (Mehmet Akif)",
+                Id = "metro_mehmetakif", NameTr = "Rüzgarlı Merkez", NameEn = "Rüzgarlı Central",
                 SubtitleTr = "Erdoğan Cd. & M5 Ana İstasyon", SubtitleEn = "Erdoğan Ave & Main M5 Hub",
                 KioskPos = new Vector3(-6f, 0.15f, 252f), ArrivalPos = new Vector3(-6f, 0.2f, 248f)
             },
             new MetroStationDef
             {
-                Id = "metro_hasanpasa", NameTr = "M5 Hasanpaşa & Millet Parkı", NameEn = "M5 Hasanpaşa & Millet Park",
+                Id = "metro_hasanpasa", NameTr = "Zeytinlik · Millet Parkı", NameEn = "Zeytinlik · Millet Park",
                 SubtitleTr = "Millet Parkı & Kuzeybatı Hat", SubtitleEn = "Millet Park & NW Line",
                 KioskPos = new Vector3(-180f, 0.15f, 186f), ArrivalPos = new Vector3(-176f, 0.2f, 184f)
             },
             new MetroStationDef
             {
-                Id = "metro_saatkulesi", NameTr = "M5 Hamidiye · Saat Kulesi", NameEn = "M5 Hamidiye · Clock Tower",
+                Id = "metro_saatkulesi", NameTr = "Çınarlı · Saat Kulesi", NameEn = "Çınarlı · Clock Tower",
                 SubtitleTr = "Ada Bulvarı & Mahalle Merkezi", SubtitleEn = "Island Blvd & Town Center",
                 KioskPos = new Vector3(14f, 0.15f, 134f), ArrivalPos = new Vector3(10f, 0.2f, 130f)
             },
             new MetroStationDef
             {
-                Id = "metro_abdurrahmangazi", NameTr = "M5 Abdurrahmangazi Meydan", NameEn = "M5 Abdurrahmangazi Square",
+                Id = "metro_abdurrahmangazi", NameTr = "Büyük Meydan", NameEn = "Büyük Meydan Square",
                 SubtitleTr = "Kent Meydanı & Belediye", SubtitleEn = "City Square & Municipality",
                 KioskPos = new Vector3(172f, 0.15f, 186f), ArrivalPos = new Vector3(168f, 0.2f, 182f)
             }
@@ -75,8 +75,8 @@ namespace OurWorld.World
             new DolmusStopDef { NameTr = "Selman Sokağı · Bakkal Önü", NameEn = "Selman St. · Market",       Pos = new Vector3(   4f, 0.15f,   8f) },
             new DolmusStopDef { NameTr = "Kuzey Plaza AVM Kapısı",  NameEn = "Kuzey Plaza Mall Gate",  Pos = new Vector3(-116f, 0.15f, -58f) },
             new DolmusStopDef { NameTr = "Taşköprü Semt Pazarı",     NameEn = "Taşköprü Open Market",    Pos = new Vector3(-176f, 0.15f,-174f) },
-            new DolmusStopDef { NameTr = "Büyük Meydan Meydanı",    NameEn = "Büyük Meydan Square",    Pos = new Vector3( 172f, 0.15f, 180f) },
-            new DolmusStopDef { NameTr = "M5 Rüzgarlı Son Durak",   NameEn = "M5 Rüzgarlı Terminal",   Pos = new Vector3( -12f, 0.15f, 266f) }
+            new DolmusStopDef { NameTr = "Büyük Meydan",    NameEn = "Büyük Meydan Square",    Pos = new Vector3( 172f, 0.15f, 180f) },
+            new DolmusStopDef { NameTr = "Rüzgarlı Son Durak",   NameEn = "Rüzgarlı Terminal",   Pos = new Vector3( -12f, 0.15f, 266f) }
         };
 
         private const int MetroFareTl = 15;
@@ -97,6 +97,7 @@ namespace OurWorld.World
         private int _onboardCount;
         private int _shiftEarned, _terminalFare;
         private GameObject _stopBeaconGo;
+        private GameObject _stopRiderGo;
         private GameObject _dolmusHatGo;
         private SedanVehicleController _dolmusVehicle;
 
@@ -196,7 +197,7 @@ namespace OurWorld.World
                 trigCol.radius = 2.8f;
                 InteractableTrigger trig = k.AddComponent<InteractableTrigger>();
                 trig.Configure(InteractableKind.InspectObject, st.Id, st.NameTr, 3.0f);
-                trig.SetCustomPrompt($"Ada Raylı Hattı'ya Bin ({MetroFareTl} ₺) · {st.NameTr}", $"Ride Ada Raylı Hattı ({MetroFareTl} ₺) · {st.NameEn}");
+                trig.SetCustomPrompt($"Ada Raylı Hattı'na Bin ({MetroFareTl} ₺) · {st.NameTr}", $"Ride Ada Raylı Hattı ({MetroFareTl} ₺) · {st.NameEn}");
             }
 
             // 2. Place Dolmuş Durağı Board near Clock Tower (16, 0.15, 126)
@@ -319,7 +320,7 @@ namespace OurWorld.World
                 if (_metroRideText != null)
                 {
                     _metroRideText.text = u < 0.45f
-                        ? (en ? $"🚇 M5 Metro departing...\nNext Stop: {destName}" : $"🚇 M5 Metrosu hareket ediyor...\nSonraki İstasyon: {destName}")
+                        ? (en ? $"🚇 The Island Line is departing...\nNext Stop: {destName}" : $"🚇 Ada Raylı Hattı hareket ediyor...\nSonraki İstasyon: {destName}")
                         : (en ? $"🚇 Arriving at {destName}...\nDoors opening on the right." : $"🚇 {destName} istasyonuna varılıyor...\nKapılar sağdan açılacaktır.");
                 }
                 yield return null;
@@ -348,7 +349,7 @@ namespace OurWorld.World
             if (IsDolmusShiftActive) return;
             bool en = LocalizationService.IsEnglish;
             PlayerModeController mode = PlayerModeController.Instance;
-            if (mode == null) return;
+            if (mode == null || OpenWorldMissionGate.OtherShiftActive(OpenWorldMissionGate.Shift.Dolmus)) return;
 
             // Ensure player is driving a car (summon/board personal car cleanly with blue Istanbul Dolmuş roof hat!)
             SedanVehicleController car = mode.IsDriving ? mode.CurrentVehicle : mode.PlayerSedan;
@@ -395,6 +396,7 @@ namespace OurWorld.World
             IsDolmusShiftActive = false;
             _waitingForChange = false;
             if (_stopBeaconGo != null) Destroy(_stopBeaconGo);
+            if (_stopRiderGo != null) Destroy(_stopRiderGo);
             if (_dolmusHatGo != null) Destroy(_dolmusHatGo);
             if (_dolmusHud != null) _dolmusHud.SetActive(false);
             if (_changeModal != null) _changeModal.SetActive(false);
@@ -450,12 +452,18 @@ namespace OurWorld.World
             ring.GetComponent<Renderer>().sharedMaterial = blueMat;
 
             // Waiting passenger visual figure beside the stop
-            GameObject rider = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            rider.transform.SetParent(_stopBeaconGo.transform, false);
-            rider.transform.localPosition = new Vector3(2.4f, 0.92f, 0f);
-            rider.transform.localScale = new Vector3(0.55f, 0.90f, 0.55f);
-            Destroy(rider.GetComponent<Collider>());
-            rider.GetComponent<Renderer>().sharedMaterial = MakeMat(new Color(0.95f, 0.72f, 0.24f));
+            if (_stopRiderGo != null) Destroy(_stopRiderGo);
+            ProceduralHumanoid template = PlayerModeController.Instance?.FootController?.Humanoid;
+            if (template == null) return;
+            // Not a child of the beacon, which pulses in size.
+            ProceduralHumanoid rider = ProceduralHumanoid.CloneVisible(template, transform);
+            rider.name = "DolmusStopRider";
+            _stopRiderGo = rider.gameObject;
+            rider.transform.SetPositionAndRotation(pos + new Vector3(2.9f, 0f, 0f), Quaternion.Euler(0f, -90f, 0f));
+            foreach (Collider c in rider.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            bool woman = _stopIdx % 2 == 1;
+            MixamoNpcSkin.TryAttach(rider, woman ? CharacterArchetype.CasualFemale : CharacterArchetype.CasualMale,
+                woman ? new Color(0.74f, 0.24f, 0.26f) : new Color(0.18f, 0.44f, 0.68f), leatherCoat: false, tintStrength: 0.78f);
         }
 
         private void Update()

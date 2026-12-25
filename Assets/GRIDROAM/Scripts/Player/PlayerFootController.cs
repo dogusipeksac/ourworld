@@ -558,6 +558,38 @@ namespace OurWorld.Player
             {
                 ApplyFirstPersonVisualHiding(wantFpHide);
             }
+
+            if (mode != null && mode.CurrentMode == ControlMode.OnFoot) StepOutOfCars();
+        }
+
+        private Rigidbody _touchingCar;
+        private Vector3 _touchingCarAt;
+        private float _carHitCooldown;
+
+        /// <summary>Traffic, rivals and police are moved by code and would slide over the player: whoever is inside a car body is put outside of it.</summary>
+        private void StepOutOfCars()
+        {
+            float dt = Time.deltaTime;
+            _carHitCooldown -= dt;
+            if (dt <= 0f || !_controller.enabled || _isVaulting || _isSwimming) return;
+            Vector3 feet = transform.TransformPoint(_controller.center) + Vector3.down * (_controller.height * .5f);
+            if (!VehicleBodyPush.Find(feet, _controller.radius, _controller.height, transform, out Vector3 move, out Rigidbody car))
+            {
+                _touchingCar = null;
+                return;
+            }
+            _controller.Move(move + move.normalized * .02f);
+
+            // A moving car also knocks aside, so that it does not carry the player along on its bumper.
+            Vector3 speed = car == _touchingCar ? (car.position - _touchingCarAt) / dt : Vector3.zero;
+            _touchingCar = car;
+            _touchingCarAt = car.position;
+            speed.y = 0f;
+            if (_carHitCooldown > 0f || speed.magnitude < 2.2f || speed.magnitude > 60f || Vector3.Dot(speed, transform.position - car.position) < 0f) return;
+            _carHitCooldown = 1.2f;
+            Vector3 side = Vector3.Cross(Vector3.up, speed.normalized);
+            if (Vector3.Dot(side, transform.position - car.position) < 0f) side = -side;
+            ApplyCombatHitImpact(side + speed.normalized * .5f, speed.magnitude > 7f);
         }
 
         private void ApplyFirstPersonVisualHiding(bool hide)

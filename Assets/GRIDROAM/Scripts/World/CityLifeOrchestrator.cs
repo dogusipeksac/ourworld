@@ -146,7 +146,9 @@ namespace OurWorld.World
             public GameObject Root;
             public ProceduralHumanoid Humanoid;
             public Rigidbody Rb;
-            public Vector3 Dir;
+            public Vector3 Dir, Goal;
+            public NpcDailyMind Mind;
+            public int Turns;
             public float Speed;
             public float TurnTimer;
             public float ChatTimer;
@@ -307,11 +309,18 @@ namespace OurWorld.World
 
             Vector3 dir = toTarget / dist;
             float speed = _currentShift == ShiftRole.AfternoonPorter ? 1.55f : 1.38f;
-            tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-7f * dt));
-            Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, dir, 1.8f, 0.30f, avoidPlayer: true);
+            NpcWay way = NpcPathPlanner.Steer(tr, target, out Vector3 steer);
+            tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(steer, Vector3.up), 1f - Mathf.Exp(-7f * dt));
+            if (way != NpcWay.Go)
+            {
+                if (way == NpcWay.Blocked) { _workerWpIdx = (_workerWpIdx + 1) % route.Length; _workerPauseTimer = 0.8f; }
+                _workerHumanoid?.SetLocomotion(0f, true, 0f);
+                return;
+            }
             Vector3 pRef = steer;
             NpcSmartNavigation.MoveActorSafely(tr, _workerRb, steer * (speed * dt), ref pRef, false, 0.30f);
-            _workerHumanoid?.SetLocomotion(speed, true, 0f, steer);
+            NpcPathPlanner.SettleOnGround(tr, dt);
+            _workerHumanoid?.SetLocomotion(NpcPathPlanner.ShownSpeed(tr, speed, dt), true, 0f, steer);
 
             // Friendly contextual greeting when player walks nearby (throttled every 16-22s)
             _workerGreetTimer -= dt;
@@ -549,6 +558,7 @@ namespace OurWorld.World
                     ChatTimer = 10f + i * 6.5f,
                     Seed = i
                 };
+                rc.Mind = new NpcDailyMind(hum.transform, rb, hum, LocalizationService.IsEnglish ? "Neighbor" : "Mahalleli", rc.Speed, 2.05f, elder: false, greetOnly: false);
                 RelocateCitizenNear(rc, origin);
                 _crowd.Add(rc);
             }
@@ -568,25 +578,34 @@ namespace OurWorld.World
                 // Smoothly recycle far-behind citizens ahead of the player so every street feels populated!
                 if (sqDist > 48f * 48f)
                 {
+                    c.Mind.Cancel();
+                    c.TurnTimer = 0f;
                     RelocateCitizenNear(c, playerPos);
                     continue;
                 }
 
-                c.TurnTimer -= dt;
-                if (c.TurnTimer <= 0f)
-                {
-                    c.TurnTimer = UnityEngine.Random.Range(5.5f, 10.5f);
-                    c.Dir = Quaternion.Euler(0f, UnityEngine.Random.Range(-65f, 65f), 0f) * c.Dir;
-                    c.Dir.y = 0f;
-                    if (c.Dir.sqrMagnitude > 0.01f) c.Dir.Normalize();
-                }
+                if (c.Mind.Tick(dt, playerPos, sqDist, false)) continue;
 
-                Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, c.Dir, 1.8f, 0.28f, avoidPlayer: true);
+                // Everybody is on the way somewhere: along the pavement they walk on, 14 to 25 m further, then the next place.
+                c.TurnTimer -= dt;
+                Vector3 left = c.Goal - tr.position; left.y = 0f;
+                NpcWay way = NpcWay.Blocked;
+                Vector3 steer = tr.forward;
+                if (c.TurnTimer > 0f && left.sqrMagnitude > 1f) way = NpcPathPlanner.Steer(tr, c.Goal, out steer);
+                if (way == NpcWay.Blocked)
+                {
+                    c.TurnTimer = 40f;
+                    float turn = (c.Turns++ & 3) == 3 ? 180f : UnityEngine.Random.Range(-70f, 70f);
+                    c.Dir = Quaternion.Euler(0f, turn, 0f) * tr.forward;
+                    c.Dir.y = 0f;
+                    c.Goal = NpcSmartNavigation.SnapPointOffRoadwayToSidewalk(tr.position + c.Dir.normalized * UnityEngine.Random.Range(14f, 25f));
+                }
+                if (way != NpcWay.Go) { c.Humanoid?.SetLocomotion(0f, true, 0f); continue; }
                 tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(steer, Vector3.up), 1f - Mathf.Exp(-6f * dt));
                 Vector3 pRef = steer;
                 NpcSmartNavigation.MoveActorSafely(tr, c.Rb, steer * (c.Speed * dt), ref pRef, false, 0.28f);
-                c.Dir = pRef;
-                c.Humanoid?.SetLocomotion(c.Speed, true, 0f, steer);
+                NpcPathPlanner.SettleOnGround(tr, dt);
+                c.Humanoid?.SetLocomotion(NpcPathPlanner.ShownSpeed(tr, c.Speed, dt), true, 0f, steer);
 
                 c.ChatTimer -= dt;
                 if (c.ChatTimer <= 0f && sqDist <= 11f * 11f)

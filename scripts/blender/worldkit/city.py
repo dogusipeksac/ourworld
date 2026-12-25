@@ -132,7 +132,75 @@ def style_e(k, n, shop):
     k.hip(W, D, top, 2.0, .75, P.tile, soffit=wd, fascia=.14); k.chimney(2.8, -1.4, top + .8, 1.4)
 
 
+# ---- signs of life: everything here is LOD0 only and never touches the collision boxes ----------
+CLOTH = ['#C9CED6', '#8FA7BF', '#B65B4C', '#E6E0D0', '#5B6E86', '#C7A25A', '#7F9A7C', '#D9B7B0']
+BALCONY = dict(A=[(0, 3.7, 1.15)], B=[(-3.4, 3.0, 1.1)], C=[(-3.55, 2.7, 1.05)], D=[(-3.55, 3.0, 1.15), (3.55, 3.0, 1.15)], E=[])
+
+
+def dish(k, u, y, v):
+    """Satellite dish on a short wall arm, looking up and out."""
+    k.beam((u, y, v), (u, y + .28, v), .04, .04, P.galv, caps=False)
+    with k.at(u, y + .3, v + .1, rx=-58): k.lathe([(0, .0), (.2, .03), (.36, .11)], 10, P.white); k.lathe([(.36, .11), (.2, .02), (0, -.01)][::-1], 10, P.white.dark(.8)); k.beam((0, -.3, .06), (0, 0, .42), .02, .02, P.galv, caps=False)
+
+
+def laundry(k, rng, a, b, y, z):
+    k.beam((a, y, z), (b, y, z), .012, .012, P.white, caps=False); u = a + .15
+    while u < b - .3:
+        w, h = rng.uniform(.26, .5), rng.uniform(.4, .8); m = Mat(FABRIC, rng.choice(CLOTH)); w = min(w, b - .08 - u); sag = rng.uniform(-.03, .05)
+        q = [(u, y, z), (u + w, y, z), (u + w - .02, y + sag, z - h), (u + .02, y + sag, z - h)]; k.face(q, m); k.face(q[::-1], m.dark(.8)); u += w + rng.uniform(.04, .22)
+
+
+def planter(k, rng, u, y, z, w=.8):
+    k.span(u - w / 2, u + w / 2, y - .09, y + .09, z, z + .17, P.tile_old, bevel=.01, skip='d')
+    for i in range(4):
+        x = u - w / 2 + (i + .5) * w / 4; r = rng.uniform(.09, .14); k.lathe_at(x, y, z + .15, [(r * .7, 0), (r, r * .8), (r * .6, r * 1.7), (0, r * 1.9)], 5, rng.choice((P.leaf, P.leaf_d, P.leaf_l)))
+        if rng.random() < .6: k.lathe_at(x + .03, y + r * .6, z + .15 + r, [(.05, 0), (0, .05)], 5, Mat(FABRIC, rng.choice(('#C2415A', '#E3A8B8', '#D9812F'))))
+
+
+def closed_in(k, u, w, d, v, h):
+    """A balcony that the owner glazed later: white frames from the parapet up to the slab above."""
+    fr = P.pvc; a, b = u - w / 2, u + w / 2; z0, z1 = v + 1.0, v + h
+    for (p, q, n) in (((b, d - .05), (a, d - .05), 4), ((a, d - .05), (a, .02), 1), ((b, .02), (b, d - .05), 1)):
+        k.face([(*p, z0), (*q, z0), (*q, z1), (*p, z1)], P.glass, seed=.3)
+        for i in range(n + 1):
+            t = i / n; x, y = p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t; k.beam((x, y, z0), (x, y, z1), .06, .08, fr, caps=False)
+        for z in (z0 + .03, z1 - .03): k.beam((*p, z), (*q, z), .06, .07, fr, caps=False, up=(0, 0, 1))
+
+
+def lived_in(k, n, letter, shop):
+    if not k.hi: return
+    import random; rng = random.Random(f'{n}{letter}{shop}'); fl = storeys(n); top = TOP[n]; hip = letter in 'ABE'
+    with k.side('f', W, D)[0]:
+        for u, w, d in BALCONY[letter]:
+            for i, z in enumerate(fl):
+                r = rng.random(); v = z + .08; head = 2.72 if i < len(fl) - 1 else 2.6
+                if r < .26 and letter in 'AD': closed_in(k, u, w - .06, d, v, head)
+                elif r < .46: laundry(k, rng, u - w / 2 + .15, u + w / 2 - .15, d + .10, v + 1.02)
+                elif r < .74: [planter(k, rng, u + q, d + .12, v + .78) for q in (-w / 4, w / 4)]
+                if rng.random() < .3: dish(k, u + w / 2 - .2, d - .05, v + 1.15)
+        if not shop: k.span(1.0, 1.22, 0, .05, 1.35, 1.75, P.galv, skip='b')   # doorbells
+        k.span(-W / 2 + .3, -W / 2 + .85, 0, .16, .7, 1.5, P.galv, bevel=.02, skip='b') if not shop else None
+    for s in 'lrb':
+        ctx, L = k.side(s, W, D)
+        with ctx:
+            for z in fl:
+                for u in ((-.85, .85) if s != 'b' else (-1.9, 1.9)):
+                    r = rng.random()
+                    if r < .34: k.ac(u, z + 1.05)
+                    elif r < .42: dish(k, u, 0, z + 1.6)
+            if s == 'l':                                   # natural gas riser with a branch to every flat
+                g = Mat(PMETAL, '#D9A928'); x = 1.35; k.cyl((x, .07, .9), (x, .07, fl[-1] + .8), .022, .022, 5, g, caps='')
+                k.span(x - .22, x + .22, 0, .2, .35, .95, P.galv, bevel=.02, skip='b'); [k.beam((x, .07, z + .5), (x + .55, .07, z + .5), .035, .035, g, caps=False) for z in fl]
+    if hip:                                                # eaves gutter and the two front downpipes
+        e = dict(A=.45, B=.55, E=.75)[letter]; a, b, z = W / 2 + e + .07, D / 2 + e + .07, top + .1
+        for p, q in (((-a, b), (a, b)), ((a, -b), (-a, -b)), ((a, b), (a, -b)), ((-a, -b), (-a, b))): k.beam((*p, z), (*q, z), .12, .1, P.galv.dark(.8), caps=False)
+        k.lathe_at(-1.2, .8, top + 1.5, [(.03, 0), (.03, 1.5), (0, 1.5)], 5, P.galv); [k.beam((-1.2 - w, .8, top + h), (-1.2 + w, .8, top + h), .025, .025, P.galv, caps=False) for w, h in ((.6, 2.9), (.45, 2.7), (.3, 2.5))]
+    else:
+        for x in (-4.2, -3.4, 4.3): 
+            with k.at(x, 3.2, top + .15): k.beam((0, 0, 0), (0, 0, .5), .05, .05, P.galv, caps=False); dish(k, 0, 0, .5)
+
+
 for _n in (2, 3, 4, 5):
     for _s, _fn in zip('ABCDE', (style_a, style_b, style_c, style_d, style_e)):
         for _shop in ((False, True) if _n > 2 else (False,)):
-            model(f'City_{_n}{_s}{"S" if _shop else ""}', cat='city', ao=1.8)(lambda k, fn=_fn, n=_n, sh=_shop: fn(k, n, sh))
+            model(f'City_{_n}{_s}{"S" if _shop else ""}', cat='city', ao=1.8)(lambda k, fn=_fn, n=_n, sh=_shop, s=_s: (fn(k, n, sh), lived_in(k, n, s, sh)))

@@ -76,24 +76,24 @@ namespace OurWorld.UI
             if (d == null) return;
             if (which == 0)
             {
-                if (d.hasValetParkSensor) { ShowFooter("Zaten kurulu!"); return; }
-                if (!SaveManager.Instance.TrySpend(380)) { ShowFooter("380 ₺ gerekiyor!"); return; }
+                if (d.hasValetParkSensor) { ShowFooter(IsEn ? "Already installed!" : "Zaten kurulu!"); return; }
+                if (!SaveManager.Instance.TrySpend(380)) { ShowFooter(IsEn ? "You need 380 ₺!" : "380 ₺ gerekiyor!"); return; }
                 d.hasValetParkSensor = true;
-                ShowFooter("📱 Dijital Park Sensörü kuruldu! Kusursuz park hassasiyeti +%18 arttı!");
+                ShowFooter(IsEn ? "📱 Park sensor installed! Parking score is 18% higher." : "📱 Park sensörü kuruldu! Park puanın %18 arttı.");
             }
             else if (which == 1)
             {
-                if (d.hasValetVipRadio) { ShowFooter("Zaten kurulu!"); return; }
-                if (!SaveManager.Instance.TrySpend(650)) { ShowFooter("650 ₺ gerekiyor!"); return; }
+                if (d.hasValetVipRadio) { ShowFooter(IsEn ? "Already installed!" : "Zaten kurulu!"); return; }
+                if (!SaveManager.Instance.TrySpend(650)) { ShowFooter(IsEn ? "You need 650 ₺!" : "650 ₺ gerekiyor!"); return; }
                 d.hasValetVipRadio = true;
-                ShowFooter("🦺 VIP Vale Telsizi kuruldu! Lüks araç müşterileri daha sık gelecek!");
+                ShowFooter(IsEn ? "🦺 VIP radio installed! Luxury cars will come more often." : "🦺 VIP telsiz kuruldu! Lüks araçlar daha sık gelecek.");
             }
             else
             {
-                if (d.hasValetRedCarpet) { ShowFooter("Zaten kurulu!"); return; }
-                if (!SaveManager.Instance.TrySpend(1200)) { ShowFooter("1.200 ₺ gerekiyor!"); return; }
+                if (d.hasValetRedCarpet) { ShowFooter(IsEn ? "Already installed!" : "Zaten kurulu!"); return; }
+                if (!SaveManager.Instance.TrySpend(1200)) { ShowFooter(IsEn ? "You need 1,200 ₺!" : "1.200 ₺ gerekiyor!"); return; }
                 d.hasValetRedCarpet = true;
-                ShowFooter("☂️ Kırmızı Halı VIP Karşılama kuruldu! Tüm vale bahşişleri +%25 arttı!");
+                ShowFooter(IsEn ? "☂️ Red carpet laid! Tips are 25% higher." : "☂️ Kırmızı halı serildi! Bahşişler %25 arttı.");
             }
             SaveManager.Instance.Save();
             GameFeelAudio.PlayMilestoneFanfare();
@@ -128,9 +128,9 @@ namespace OurWorld.UI
 
             OurWorldIapManager iap = OurWorldIapManager.Instance;
             bool owned = OurWorldIapManager.IsOwned(OurWorldIapCatalog.ValetVipTuxedoId);
-            _shell.Add(new UiArt.Tile
+            if (OurWorldIapManager.IsVisibleInMenus(OurWorldIapCatalog.ValetVipTuxedoId)) _shell.Add(new UiArt.Tile
             {
-                Icon = OurWorldIconId.StyleJacketPlain, IconTint = new Color(1f, .86f, .42f), Accent = OurWorldUiKit.AccentGold, PictureHeight = 156f, Title = en ? "Gold Tuxedo" : "Altın Smokin", Line = en ? "Look only, no extra power" : "Sadece görünüş, ek güç vermez",
+                Name = "IapTuxedo", Icon = OurWorldIconId.StyleJacketPlain, IconTint = new Color(1f, .86f, .42f), Accent = OurWorldUiKit.AccentGold, PictureHeight = 156f, Title = en ? "Gold Tuxedo" : "Altın Smokin", Line = en ? "Look only, no extra power" : "Sadece görünüş, ek güç vermez",
                 Status = new UiArt.Chip(en ? "Special" : "Özel", OurWorldIconId.UiCrown), Done = owned, Button = owned ? (en ? "Owned" : "Sahipsin") : iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.ValetVipTuxedoId) : "₺9,99",
                 ButtonColor = OurWorldUiKit.AccentGold, ButtonOn = !owned, OnButton = () => OurWorldIapManager.EnsureInstance().Buy(OurWorldIapCatalog.ValetVipTuxedoId)
             });

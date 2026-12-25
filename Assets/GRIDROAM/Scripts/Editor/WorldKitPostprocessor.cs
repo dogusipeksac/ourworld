@@ -12,7 +12,7 @@ namespace OurWorld.Editor
 
         private bool IsKit => assetPath.StartsWith(Folder, StringComparison.OrdinalIgnoreCase);
 
-        public override uint GetVersion() => 5;
+        public override uint GetVersion() => 6;
 
         private void OnPreprocessModel()
         {
@@ -87,7 +87,7 @@ namespace OurWorld.Editor
             }
             World.SoftCull.SetFade(lods);
             g.fadeMode = LODFadeMode.CrossFade;
-            g.animateCrossFading = false;
+            g.animateCrossFading = true;
             g.SetLODs(lods);
             g.RecalculateBounds();
         }

@@ -182,7 +182,7 @@ namespace OurWorld.Diving
                 Color low = new Color(.30f, .29f, .27f), top = Color.Lerp(new Color(.50f, .47f, .40f), new Color(.66f, .42f, .42f), (float)r.NextDouble());
                 m.Blob(new Vector3(0f, s * .3f, 0f), new Vector3(s * R(r, .9f, 1.5f), s * R(r, .6f, 1.05f), s * R(r, .8f, 1.3f)), top, low, .34f, i + 3);
             }
-            Color[] corals = { new Color(.95f, .42f, .30f), new Color(.93f, .62f, .22f), new Color(.82f, .32f, .55f), new Color(.56f, .36f, .74f), new Color(.92f, .84f, .52f), new Color(.36f, .66f, .60f) };
+            Color[] corals = { new Color(.80f, .40f, .30f), new Color(.72f, .52f, .26f), new Color(.68f, .34f, .44f), new Color(.46f, .36f, .54f), new Color(.74f, .68f, .46f), new Color(.40f, .52f, .40f) }; // reef tones: ochre, rust, wine
             for (int i = 0; i < 980; i++)
             {
                 float x = R(r, X0 + 6f, X0 + 84f), z = R(r, Z0 + 8f, Z1 - 8f);
@@ -196,7 +196,7 @@ namespace OurWorld.Diving
                 switch (r.Next(5))
                 {
                     case 0: Staghorn(m, r, c, tip); break;
-                    case 1: m.Blob(new Vector3(0f, .16f, 0f), new Vector3(.42f, .32f, .4f), tip * .92f, c * .7f, .16f, i, 6, 11); break;
+                    case 1: m.Blob(new Vector3(0f, .16f, 0f), new Vector3(.42f, .32f, .4f), tip * .92f, c * .7f, .11f, i, 9, 16); break;
                     case 2: Fan(m, r, c, tip); break;
                     case 3: for (int k = 0; k < 4; k++)                  // tube sponges
                         {

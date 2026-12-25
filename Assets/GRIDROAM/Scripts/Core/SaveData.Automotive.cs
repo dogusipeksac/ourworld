@@ -129,6 +129,8 @@ namespace OurWorld.Core
         /// <summary>Remaining uses of opened shampoo, foam, wax and interior kits.</summary>
         public List<PartStack> opened = new List<PartStack>();
         public int garageCapacity;
+        /// <summary>Paid for a tuning part that is not fitted yet; returned if the work never finishes.</summary>
+        public int installPaid;
         public List<RaceLogEntry> raceLog = new List<RaceLogEntry>();
         public AutoBusiness workshop = new AutoBusiness();
         public AutoBusiness wash = new AutoBusiness();

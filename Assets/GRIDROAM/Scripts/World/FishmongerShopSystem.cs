@@ -625,7 +625,7 @@ namespace OurWorld.World
             invVal += OurWorld.Fishing.FishingProgress.CarriedValue();
             int retailEst = Mathf.RoundToInt(invVal * ConsignmentBonusMul);
 
-            _titleText.text = en ? "SULTANBEYLI FISHMONGER · CAPTAIN HASAN" : "KUZEYYAKA BALIKÇISI · REİS HASAN";
+            _titleText.text = en ? "KUZEYYAKA FISHMONGER · CAPTAIN HASAN" : "KUZEYYAKA BALIKÇISI · REİS HASAN";
             _playerFishText.text = en
                 ? $"🐟 Your Caught Fish: {invCount}  (Base Value: {invVal} ₺)"
                 : $"🐟 Tuttuğun Balıklar: {invCount} adet  (Toptan Değer: {invVal} ₺)";

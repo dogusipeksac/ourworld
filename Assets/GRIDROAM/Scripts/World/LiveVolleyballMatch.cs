@@ -471,8 +471,8 @@ namespace OurWorld.World
             if (_awaitingPlayerServe)
             {
                 return _playerServeType == VolleyballServeType.Jump
-                    ? SportLoc.L("Tür: Float'a Geç", "Mode: Float")
-                    : SportLoc.L("Tür: Smaç'a Geç", "Mode: Jump");
+                    ? SportLoc.L("Float", "Float")
+                    : SportLoc.L("Smaç", "Jump");
             }
             if (IsPlayerAttackSet) return SportLoc.L("Plase!", "Drop Tip!");
             if (CanPlayerNetBlock) return SportLoc.L("Blok!", "Block!");
@@ -495,9 +495,8 @@ namespace OurWorld.World
             string touchInfo = _phase == VolleyballMatchPhase.InRally
                 ? SportLoc.L($" · Dokunuş {_teamTouches}/3", $" · Touch {_teamTouches}/3")
                 : string.Empty;
-            string rotInfo = SportLoc.L($" · Rot R{_tealRotation}", $" · Rot R{_tealRotation}");
-            string serveMark = _servingTeam == 0 ? "●" : "○";
-            string rivalServeMark = _servingTeam == 1 ? "●" : "○";
+            string serveMark = _servingTeam == 0 ? "● " : ""; // the dot marks who serves
+            string rivalServeMark = _servingTeam == 1 ? " ●" : "";
 
             string status;
             if (_matchOver)
@@ -528,8 +527,8 @@ namespace OurWorld.World
                 string typeStr = _playerServeType == VolleyballServeType.Jump
                     ? SportLoc.L("Sıçramalı", "Jump")
                     : SportLoc.L("Float", "Float");
-                status = SportLoc.L($"Servis [{typeStr}] (Basılı Tut) · İkinci Tuş ile servis türü değiştir · Joystick ile hedefle",
-                                    $"Serve [{typeStr}] (Hold) · Secondary toggles Float/Jump · Aim with joystick");
+                status = SportLoc.L($"Servis: {typeStr} · basılı tut, altın bölgede bırak",
+                                    $"Serve: {typeStr} · hold, release in the gold zone");
             }
             else if (IsPlayerAttackSet)
             {
@@ -554,7 +553,7 @@ namespace OurWorld.World
                 status = SportLoc.L("Fileye koşup Blok kur veya arka sahayı koru!", "Rush net to Block or defend the back court!");
             }
 
-            _cachedHudText = $"{title} [{GetLeagueLabel()} · Bo{_bestOfSets}]  Set {_currentSet} ({targetPts})  |  {serveMark}{you} {_tealSetsWon}({_tealScore}) - ({_burgundyScore}){_burgundySetsWon} {rival}{rivalServeMark}{rotInfo}{touchInfo}\n{status}";
+            _cachedHudText = $"{title} · Set {_currentSet} ({_tealSetsWon}-{_burgundySetsWon})  |  {serveMark}{you} {_tealScore} - {_burgundyScore} {rival}{rivalServeMark}{touchInfo}\n{status}";
             return _cachedHudText;
         }
 

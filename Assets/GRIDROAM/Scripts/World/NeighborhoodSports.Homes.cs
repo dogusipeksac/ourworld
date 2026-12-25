@@ -39,6 +39,9 @@ namespace OurWorld.World
                     AddLoftAndStair(loft, 4.95f, 5.35f, -1.50f, 4.18f, stairZ, oak, walnut, plaster);
                     BuildMusicRoom(loft, stairZ, oak, walnut, plaster, clay, green, linen);
                     ceiling.gameObject.SetActive(false);
+                    // The stairs run along the wall the piano stood at: it moves to the front wall beside the door.
+                    Transform piano = atelier.Find("InteriorFurniture/AcousticPiano");
+                    if (piano != null) piano.SetPositionAndRotation(atelier.position + new Vector3(3.35f, 0f, 4.52f), Quaternion.Euler(0f, 180f, 0f));
                 }
             }
 

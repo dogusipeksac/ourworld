@@ -383,12 +383,12 @@ namespace OurWorld.World
                 // KADIKÖY & MODA (Anadolu Yakası)
                 new ShopSpec { Id = "ist_shop_kadikoy_market",   SignTr = "KADIKÖY SÜPERMARKET",  SignEn = "KADIKÖY SUPERMARKET",  ProductTr = "Taze Sandviç & İçecek",  ProductEn = "Fresh Sandwich & Drink", PriceTl = 25, EnergyGain = 35f, HealthGain = 15f, Pos = new(-504f, 0f, 198f), Yaw = -90f, BrandColor = new(0.14f, 0.66f, 0.34f), FacadeColor = new(0.94f, 0.90f, 0.84f), Floors = 3 },
                 new ShopSpec { Id = "ist_shop_kadikoy_eczane",   SignTr = "KADIKÖY ECZANESİ",     SignEn = "KADIKÖY PHARMACY",     ProductTr = "İlk Yardım & Vitamin",   ProductEn = "First-Aid & Vitamins",   PriceTl = 35, EnergyGain = 20f, HealthGain = 55f, Pos = new(-504f, 0f, 222f), Yaw = -90f, BrandColor = new(0.86f, 0.16f, 0.18f), FacadeColor = new(0.92f, 0.94f, 0.96f), Floors = 3 },
-                new ShopSpec { Id = "ist_shop_moda_firin",       SignTr = "MODA FIRIN & PASTANE", SignEn = "MODA BAKERY & CAFE",   ProductTr = "Sıcak Simit & Kahve",    ProductEn = "Warm Simit & Coffee",    PriceTl = 20, EnergyGain = 40f, HealthGain = 10f, Pos = new(-526f, 0f, 266f), Yaw = -90f, BrandColor = new(0.88f, 0.54f, 0.16f), FacadeColor = new(0.95f, 0.88f, 0.78f), Floors = 2 },
+                new ShopSpec { Id = "ist_shop_moda_firin",       SignTr = "MODA FIRIN & PASTANE", SignEn = "MODA BAKERY & CAFE",   ProductTr = "Sıcak Simit & Kahve",    ProductEn = "Warm Simit & Coffee",    PriceTl = 20, EnergyGain = 40f, HealthGain = 10f, Pos = new(-543.5f, 0f, 266f), Yaw = -90f, BrandColor = new(0.88f, 0.54f, 0.16f), FacadeColor = new(0.95f, 0.88f, 0.78f), Floors = 2 },
                 // ÜSKÜDAR SAHİLİ
-                new ShopSpec { Id = "ist_shop_uskudar_market",   SignTr = "ÜSKÜDAR SAHİL MARKET", SignEn = "ÜSKÜDAR SHORE MARKET", ProductTr = "Sahil Atıştırmalığı",    ProductEn = "Waterfront Snack Pack",  PriceTl = 22, EnergyGain = 35f, HealthGain = 15f, Pos = new(-516f, 0f,-154f), Yaw = -90f, BrandColor = new(0.16f, 0.56f, 0.82f), FacadeColor = new(0.92f, 0.89f, 0.82f), Floors = 3 },
+                new ShopSpec { Id = "ist_shop_uskudar_market",   SignTr = "ÜSKÜDAR SAHİL MARKET", SignEn = "ÜSKÜDAR SHORE MARKET", ProductTr = "Sahil Atıştırmalığı",    ProductEn = "Waterfront Snack Pack",  PriceTl = 22, EnergyGain = 35f, HealthGain = 15f, Pos = new(-543.5f, 0f,-154f), Yaw = -90f, BrandColor = new(0.16f, 0.56f, 0.82f), FacadeColor = new(0.92f, 0.89f, 0.82f), Floors = 3 },
                 // BEŞİKTAŞ ÇARŞI
-                new ShopSpec { Id = "ist_shop_besiktas_market",  SignTr = "BEŞİKTAŞ ÇARŞI MARKET",SignEn = "BEŞİKTAŞ MARKET",      ProductTr = "Çarşı Kumanyası",        ProductEn = "Bazaar Snack Pack",      PriceTl = 25, EnergyGain = 35f, HealthGain = 15f, Pos = new(-830f, 0f, 114f), Yaw =  90f, BrandColor = new(0.14f, 0.64f, 0.58f), FacadeColor = new(0.90f, 0.90f, 0.92f), Floors = 3 },
-                new ShopSpec { Id = "ist_shop_besiktas_borek",   SignTr = "BEŞİKTAŞ BÖREK & KAFE",SignEn = "BEŞİKTAŞ PASTRY CAFE", ProductTr = "Su Böreği & Çay",        ProductEn = "Turkish Pastry & Tea",   PriceTl = 28, EnergyGain = 45f, HealthGain = 15f, Pos = new(-830f, 0f,  86f), Yaw =  90f, BrandColor = new(0.18f, 0.20f, 0.24f), FacadeColor = new(0.94f, 0.91f, 0.86f), Floors = 3 },
+                new ShopSpec { Id = "ist_shop_besiktas_market",  SignTr = "BEŞİKTAŞ ÇARŞI MARKET",SignEn = "BEŞİKTAŞ MARKET",      ProductTr = "Çarşı Kumanyası",        ProductEn = "Bazaar Snack Pack",      PriceTl = 25, EnergyGain = 35f, HealthGain = 15f, Pos = new(-820.8f, 0f, 114f), Yaw =  90f, BrandColor = new(0.14f, 0.64f, 0.58f), FacadeColor = new(0.90f, 0.90f, 0.92f), Floors = 3 },
+                new ShopSpec { Id = "ist_shop_besiktas_borek",   SignTr = "BEŞİKTAŞ BÖREK & KAFE",SignEn = "BEŞİKTAŞ PASTRY CAFE", ProductTr = "Su Böreği & Çay",        ProductEn = "Turkish Pastry & Tea",   PriceTl = 28, EnergyGain = 45f, HealthGain = 15f, Pos = new(-820.8f, 0f,  86f), Yaw =  90f, BrandColor = new(0.18f, 0.20f, 0.24f), FacadeColor = new(0.94f, 0.91f, 0.86f), Floors = 3 },
                 // GALATA & İSTİKLAL
                 new ShopSpec { Id = "ist_shop_galata_butik",     SignTr = "GALATA KAFE & KİTABEVİ",SignEn = "GALATA CAFE & BOOKS", ProductTr = "Espresso & Kruvasan",    ProductEn = "Espresso & Croissant",   PriceTl = 30, EnergyGain = 45f, HealthGain = 10f, Pos = new(-826f, 0f, 224f), Yaw = 180f, BrandColor = new(0.76f, 0.20f, 0.24f), FacadeColor = new(0.88f, 0.80f, 0.72f), Floors = 4 },
                 // SULTANAHMET & KAPALIÇARŞI
@@ -466,7 +466,7 @@ namespace OurWorld.World
             (string id, string bank, Vector3 pos, float yaw)[] atms =
             {
                 ("atm_istanbul_kadikoy",     "Yelkenli Boğa ATM",    new(-520f, 0f,  198f), -90f),
-                ("atm_istanbul_uskudar",     "Üsküdar Sahil ATM",   new(-522f, 0f, -162f), -90f),
+                ("atm_istanbul_uskudar",     "Sazlık Sahil ATM",   new(-522f, 0f, -162f), -90f),
                 ("atm_istanbul_besiktas",    "Martı Limanı Çarşı ATM",  new(-794f, 0f,   94f),  90f),
                 ("atm_istanbul_galata",      "Gözcü Batı Çarşı ATM",  new(-824f, 0f,  186f), 180f),
                 ("atm_istanbul_sultanahmet", "Eski Meydan ATM",     new(-824f, 0f, -186f),   0f)
@@ -508,7 +508,7 @@ namespace OurWorld.World
                 ("Kaan (Yelkenli)",     new(-515f, 0.08f,  212f), Vector3.right,    8f, "Süpermarketten taze kahvaltılık aldım.", "Grabbed fresh groceries from the market.", new(0.18f, 0.34f, 0.56f)),
                 ("Selin (Moda)",       new(-548f, 0.08f,  276f), Vector3.forward, 12f, "Kumsal İskelesi'nde gün batımı bambaşka!", "Sunset at Kumsal Pier is unbeatable!", new(0.22f, 0.56f, 0.48f)),
                 ("Mert (Moda)",        new(-542f, 0.08f,  284f), Vector3.forward,  9f, "Moda Fırın'dan sıcak simit kokusu geliyor.", "Fresh simit smell from Moda Bakery!", new(0.42f, 0.34f, 0.26f)),
-                ("Hüseyin (Sazlık İskelesi)",  new(-552f, 0.08f, -168f), Vector3.forward, 14f, "Fener Adacığı'ne karşı çay gibisi yok.", "Nothing beats tea facing Lantern Islet.", new(0.26f, 0.30f, 0.38f)),
+                ("Hüseyin (Sazlık İskelesi)",  new(-552f, 0.08f, -168f), Vector3.forward, 14f, "Fener Adacığı'na karşı çay gibisi yok.", "Nothing beats tea facing Lantern Islet.", new(0.26f, 0.30f, 0.38f)),
                 ("Ayşe (Sazlık İskelesi)",     new(-544f, 0.08f, -174f), Vector3.forward, 11f, "Vapur birazdan iskeleye yanaşacak!", "The Göksu Strait ferry is arriving soon!", new(0.66f, 0.44f, 0.24f)),
                 ("Emre (Martı Limanı)",    new(-800f, 0.08f,  102f), Vector3.forward, 12f, "Martı Limanı Çarşı'da kahvaltı zamanı!", "Breakfast time in Martı Limanı Bazaar!", new(0.14f, 0.16f, 0.18f)),
                 ("Zeynep (Martı Limanı)",  new(-812f, 0.08f,   96f), Vector3.forward, 10f, "Sahil Sarayı Saat Kulesi harika görünüyor.", "Sahil Sarayı Clock Tower looks amazing.", new(0.82f, 0.78f, 0.72f)),
@@ -528,7 +528,7 @@ namespace OurWorld.World
                 ("Kerem (Martı Limanı)",   new(-828f, 0.08f,   64f), Vector3.forward, 16f, "Barbaros Bulvarı'ndan sahile iniyorum.", "Heading down Barbaros Blvd to the shore.", new(0.18f, 0.20f, 0.24f)),
                 ("İrem (Martı Limanı)",    new(-796f, 0.08f,  124f), Vector3.forward, 12f, "Martı Limanı iskelesinden Yelkenli vapuru kalkıyor!", "Yelkenli ferry is departing Martı Limanı pier!", new(0.62f, 0.26f, 0.28f)),
                 ("Arda (Gözcü)",      new(-844f, 0.08f,  226f), Vector3.right,   12f, "Gözcü sokakları fotoğraf çekmek için harika.", "Gözcü streets are amazing for photography.", new(0.30f, 0.38f, 0.48f)),
-                ("Sude (Batı Çarşı)",     new(-882f, 0.08f,  188f), Vector3.forward, 14f, "Tramvay'de sıcak kestane kokusu var!", "Smells like roasted chestnuts on Istiklal!", new(0.72f, 0.28f, 0.24f)),
+                ("Sude (Batı Çarşı)",     new(-882f, 0.08f,  188f), Vector3.forward, 14f, "Tramvay'da sıcak kestane kokusu var!", "Smells like roasted chestnuts on Istiklal!", new(0.72f, 0.28f, 0.24f)),
                 ("Yusuf (Eski Meydan)",new(-822f, 0.08f, -152f), Vector3.forward, 14f, "Divanyolu'nda tarih her köşede yaşıyor.", "History lives on every corner of Divanyolu.", new(0.38f, 0.34f, 0.26f)),
                 ("Aylin (Eski Meydan)",new(-868f, 0.08f, -238f), Vector3.right,   12f, "Kennedy Sahili'nden Marmara görünüyor.", "You can see the Marmara from Kennedy Shore.", new(0.26f, 0.48f, 0.52f)),
                 ("Hakan (Kemerli Çarşı)",new(-924f, 0.08f, -178f), Vector3.right,   10f, "Nuruosmaniye Kapısı'ndan içeri buyurun!", "Step right in through Nuruosmaniye Gate!", new(0.46f, 0.28f, 0.20f)),
@@ -596,9 +596,9 @@ namespace OurWorld.World
                 (new(-370f, 0.1f,  3.2f), new(-780f, 0.1f,  3.2f), 0.68f, 12.2f,  1f, true),
                 (new(-780f, 0.1f, -3.2f), new(-370f, 0.1f, -3.2f), 0.32f, 14.0f,  1f, true),
                 (new(-780f, 0.1f, -3.2f), new(-370f, 0.1f, -3.2f), 0.80f, 11.8f,  1f, true),
-                // Anadolu Sahil Yolu (Üsküdar <-> Kadıköy <-> Moda)
-                (new(-527f, 0.1f, -210f), new(-527f, 0.1f,  270f), 0.25f, 10.5f,  1f, false),
-                (new(-533f, 0.1f,  270f), new(-533f, 0.1f, -210f), 0.45f, 11.0f,  1f, false),
+                // Anadolu Sahil Yolu (Üsküdar <-> Kadıköy): the road ends at the bull square
+                (new(-527f, 0.1f, -210f), new(-527f, 0.1f,  182f), 0.25f, 10.5f,  1f, false),
+                (new(-533f, 0.1f,  182f), new(-533f, 0.1f, -210f), 0.45f, 11.0f,  1f, false),
                 // Avrupa Sahil Yolu (Sultanahmet <-> Beşiktaş <-> Galata)
                 (new(-782f, 0.1f, -220f), new(-782f, 0.1f,  220f), 0.20f, 11.2f,  1f, false),
                 (new(-788f, 0.1f,  220f), new(-788f, 0.1f, -220f), 0.65f, 10.4f,  1f, false),

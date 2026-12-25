@@ -14,6 +14,11 @@ namespace OurWorld.UI
     {
         private GameObject _rootCanvas;
         private bool _holdingLock;
+        private static StoryIntroOverlay _open;
+        public static bool IsShowing => _open != null && _open._rootCanvas != null;
+
+        /// <summary>Android Back / Escape: same as the card's own button.</summary>
+        public static void DismissIfShowing() { if (IsShowing) _open.Dismiss(); }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -44,14 +49,12 @@ namespace OurWorld.UI
             if (sm.Data.hasSeenStoryIntro || sm.Data.completedMissionIds.Count > 0) yield break;
 
             // Wait while the Main Menu, any higher-priority modal (Update / What's New), or an active Sport Match is in progress
-            int guard = 0;
             while ((MainMenuController.IsMenuActive ||
                     (PlayerModeController.Instance != null &&
                      (PlayerModeController.Instance.IsModalLocked ||
                       PlayerModeController.Instance.CurrentMode == ControlMode.Tennis ||
-                      PlayerModeController.Instance.CurrentMode == ControlMode.ArenaSport))) && guard < 1200)
+                      PlayerModeController.Instance.CurrentMode == ControlMode.ArenaSport))))
             {
-                guard++;
                 yield return new WaitForSecondsRealtime(0.25f);
             }
 
@@ -63,6 +66,7 @@ namespace OurWorld.UI
 
         private void ShowCard()
         {
+            _open = this;
             if (PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.SetModalLock(this, true);
@@ -154,7 +158,7 @@ namespace OurWorld.UI
             OurWorldUiKit.AddIcon("WorldIcon", medGo.transform, OurWorldUiKit.IconWorld, 34f, OurWorldUiKit.AccentGold);
 
             AddText(card.transform, "Title", font, 40, FontStyle.Bold, OurWorldUiKit.TextPrimary,
-                isEn ? "The Wind of Çınarlı" : "Çınarlı'nin Rüzgârı",
+                isEn ? "The Wind of Çınarlı" : "Çınarlı'nın Rüzgârı",
                 new Vector2(40f, -86f), new Vector2(820f, 54f), TextAnchor.MiddleLeft);
 
             OurWorldUiKit.AddDividerLine(card.transform,
@@ -164,10 +168,10 @@ namespace OurWorld.UI
 
             string body = isEn
                 ? "After years away, you've returned to your grandfather's corner house on Selman Street.\n\n" +
-                  "Warm corner shops, stray cats, kids playing football, the swimming pool, tennis court, Fatih Boulevard's Clock Tower, Havadis Street's stone bakery, and Kadife Street's tea house beat with life — yet Kaya Holding wants to buy up the old deeds.\n\n" +
+                  "Warm corner shops, stray cats, kids playing football, the swimming pool, tennis court, Island Boulevard's Clock Tower, Havadis Street's stone bakery, and Kadife Street's tea house beat with life — yet Kaya Holding wants to buy up the old deeds.\n\n" +
                   "Master Kemal is waiting outside Auto Repair No:73 with your grandfather's freshly tuned sedan. Explore all 10 avenues and streets, chat with smart neighbors, and save Çınarlı together!"
                 : "Yıllar sonra dedenden kalan Selman Sokağı'ndaki bahçeli eve döndün.\n\n" +
-                  "Sıcak mahalle esnafı, sokak kedileri, tenis kortu, açık yüzme havuzu, Hz. Osman Camii, Fatih Bulvarı Saat Kulesi, Havadis Sokağı taş fırını ve Kadife Sokağı kıraathanesi yaşam dolu — ancak Kaya Holding mahallenin eski tapularının peşinde.\n\n" +
+                  "Sıcak mahalle esnafı, sokak kedileri, tenis kortu, açık yüzme havuzu, Hz. Osman Camii, Ada Bulvarı Saat Kulesi, Havadis Sokağı taş fırını ve Kadife Sokağı kıraathanesi yaşam dolu — ancak Kaya Holding mahallenin eski tapularının peşinde.\n\n" +
                   "Usta Kemal, No:73 Oto Tamir'in önünde dedenin bakımdan çıkan sedanıyla seni bekliyor. Tüm caddeleri keşfet, zeki komşularla sohbet et ve mahallemizi birlikte koru!";
 
             AddText(card.transform, "Body", font, 23, FontStyle.Normal, OurWorldUiKit.TextSecondary,

@@ -118,7 +118,7 @@ namespace OurWorld.EditorTools
                     yield return WalkInto(TargetPos(jobs));
                     int before = d.money;
                     yield return InteractWithStop($"fix {call}");
-                    yield return 7f;
+                    for (int w = 0; w < 24 && d.money == before; w++) yield return 1f; // the owner pays when the repair is done
                     Note($"call {call}: money +{d.money - before}, fixed total {d.roadsideCarsFixed - fixed0}");
                     if (d.money - before < 100) Note($"BUG: roadside fix {call} paid {d.money - before} ₺");
                 }
@@ -220,14 +220,20 @@ namespace OurWorld.EditorTools
             if (Mode.CurrentMode != ControlMode.OnFoot) { Mode.TryExitVehicle(); yield return 1.5f; }
             InteractableTrigger k = FindTrigger(id);
             if (k == null) { Note($"BUG: kiosk {id} missing"); yield break; }
+            yield return CloseEverything(); // a neighbour's chat from the kiosk before may still be open
             yield return WalkInto(k.transform.position + (Mode.ActiveWorldPosition - k.transform.position).normalized * 1.4f);
+            Vector3 face = k.transform.position - Mode.ActiveWorldPosition; face.y = 0f;
+            if (Mode.CurrentMode == ControlMode.OnFoot && face.sqrMagnitude > 0.01f) Mode.FootController.transform.rotation = Quaternion.LookRotation(face);
             Mode.RefreshInteractablesCache();
             yield return 0.8f;
             if (Mode.NearestInteractable != k)
             {
                 Vector3 pp = Mode.ActiveWorldPosition, kp = k.transform.position;
                 string los = Physics.Linecast(pp + Vector3.up * 1.15f, kp + Vector3.up * 0.85f, out RaycastHit h, ~0, QueryTriggerInteraction.Ignore) ? $"{h.collider.name}@{h.point:F1}" : "clear";
-                Note($"BUG: kiosk {id} is not the interact prompt (nearest={Mode.NearestInteractable?.InteractableId ?? "none"}) player={pp:F2} kiosk={kp:F2} dist={Vector3.Distance(pp, kp):F2} los={los} mode={Mode.CurrentMode}");
+                Note($"BUG: kiosk {id} is not the interact prompt (nearest={Mode.NearestInteractable?.InteractableId ?? "none"}) player={pp:F2} kiosk={kp:F2} dist={Vector3.Distance(pp, kp):F2} los={los} mode={Mode.CurrentMode} modal={Mode.IsModalLocked} on={k.isActiveAndEnabled} r={k.InteractionRadius}");
+                Vector3 a = pp + Vector3.up * 1.15f, b = kp + Vector3.up * 0.85f;
+                foreach (RaycastHit x in Physics.RaycastAll(a, b - a, Vector3.Distance(a, b), ~0, QueryTriggerInteraction.Ignore))
+                    Note($"  between: {x.collider.name} under {x.transform.parent?.name} own={x.transform.IsChildOf(k.transform)} {x.collider.bounds}");
             }
             var mm = OurWorld.Missions.MissionManager.Instance;
             string last = null;

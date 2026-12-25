@@ -65,6 +65,9 @@ def main():
          '- Blender kaynağı `scripts/blender/worldkit/` altındadır; Unity dosyası `' + KIT + '<ad>.fbx`.', '', line('Model', 'Kategori', 'Önce', 'Hedef', 'Şimdi', 'Üçgen önce', 'Üçgen yeni (LOD0 / LOD1…)', 'Kaynak'), '|---|---|:-:|:-:|:-:|---:|---|---|']
     for n in kit: b, g = before(n); t.append(line(n, cat(n), g, 'A', 'A', b or '', ' / '.join(map(str, T[n])), source(n)))
     t += ['', '## Korunan modeller', '', 'S ve A seviyesindeki mevcut modellerin biçimi değiştirilmedi. Ağır olanlara uzaklık için Unity Mesh LOD açıldı (`Editor/HeavyModelMeshLod.cs`).']
+    Q = json.load(open(H + '/audit/realism_models.json'))
+    t += ['', '## Gerçekçilik turu', '', f'{len(Q)} model yeniden üretildi ya da ayrıntılandırıldı. Eski FBX sürümleri git geçmişinde; dosya yolları ve GUID değerleri aynı kaldı.', '', line('Model', 'Kategori', 'Eski yol', 'Yeni yol', 'Üçgen önce', 'Üçgen yeni', 'Malzeme', 'Doku', 'Blender kaynağı', 'Sınama'), '|' + '---|' * 10]
+    t += [line(x['model'], x['cat'], x['old_path'], '`' + x['path'] + '`', x['old'], x['new'], x['materials'], x['textures'], '`' + x['source'] + '`', x['test']) for x in Q]
     open(R + '/WORLD_MODEL_UPGRADE_TRACKER.md', 'w').write('\n'.join(t) + '\n')
     print(len(kit), 'kit', len(keep), 'kept', 'unknown:', unknown)
 
@@ -90,7 +93,13 @@ def perf():
     m = [line('Ölçü (15 görünümün ortalaması)', 'Önce', 'Sonra', 'Fark'), '|---|---:|---:|---:|']
     for k, l in (('tris', 'Üçgen'), ('verts', 'Köşe'), ('render_ms', 'Çizim süresi (ms, CPU)'), ('setpass', 'SetPass'), ('visible_renderers', 'Görünen renderer'), ('visible_materials', 'Görünen malzeme'), ('shadow_casters', 'Gölge düşüren'), ('tex_mb', 'Grafik sürücüsü belleği (MB)'), ('mesh_mb', 'Toplam ayrılan bellek (MB)')):
         x, y = (sum(float(r[k]) for r in q.values()) / len(q) for q in (b, a)); f = (lambda z: f'{z:.2f}'.replace('.', ',')) if k == 'render_ms' else n; m.append(line(l, f(x), f(y), d(x, y)))
-    s = open(H + '/audit/perf_head.md').read().replace('{MEAN}', '\n'.join(m)).replace('{VIEWS}', '\n'.join(t)); open(R + '/WORLD_PERFORMANCE_REPORT.md', 'w').write(s)
+    rb, ra = L('realism_before.csv'), L('realism_after.csv'); ks = [k for k in rb if k in ra]
+    rm = [line(f'Ölçü ({len(ks)} görünümün ortalaması)', 'Önce', 'Sonra', 'Fark'), '|---|---:|---:|---:|']
+    for k, l in (('tris', 'Üçgen'), ('verts', 'Köşe'), ('render_ms', 'Çizim süresi (ms, CPU)'), ('setpass', 'SetPass'), ('visible_renderers', 'Görünen renderer'), ('visible_materials', 'Görünen malzeme'), ('shadow_casters', 'Gölge düşüren'), ('tex_mb', 'Grafik sürücüsü belleği (MB)'), ('mesh_mb', 'Toplam ayrılan bellek (MB)')):
+        x, y = (sum(float(q[v][k]) for v in ks) / len(ks) for q in (rb, ra)); f = (lambda z: f'{z:.2f}'.replace('.', ',')) if k == 'render_ms' else n; rm.append(line(l, f(x), f(y), d(x, y)))
+    ws = sorted(ks, key=lambda v: -float(ra[v]['tris']) / max(1, float(rb[v]['tris'])))[:3]
+    worst = ', '.join(f"`{v}` {d(float(rb[v]['tris']), float(ra[v]['tris']))} (çizim {rb[v]['render_ms']} → {ra[v]['render_ms']} ms)" for v in ws)
+    s = open(H + '/audit/perf_head.md').read().replace('{RMEAN}', '\n'.join(rm)).replace('{RWORST}', worst).replace('{MEAN}', '\n'.join(m)).replace('{VIEWS}', '\n'.join(t)); open(R + '/WORLD_PERFORMANCE_REPORT.md', 'w').write(s)
 
 
 if __name__ == '__main__': main(); qa(); perf()

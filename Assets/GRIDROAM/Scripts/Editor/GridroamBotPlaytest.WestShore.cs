@@ -205,7 +205,7 @@ namespace OurWorld.EditorTools
                 Bug("SedanVehicleController not found");
             }
 
-            // 6. HeatPolicy & GraphicsProfileManager thermal guard + 45s recovery (without mutating saved preference!)
+            // 6. HeatPolicy & GraphicsProfileManager thermal guard + recovery (without mutating saved preference!)
             _context = "istanbul_thermal";
             GraphicsProfileManager gpm = GraphicsProfileManager.Instance;
             if (gpm != null)
@@ -220,8 +220,8 @@ namespace OurWorld.EditorTools
                 GraphicsTier tierAtLv1 = gpm.CurrentTier;
                 GraphicsTier prefAtLv1 = gpm.UserPreferredTier;
 
-                // 1 severe second -> Level 2
-                gpm.ApplyThermalSample(false, true, false);
+                // 3 severe seconds -> Level 2
+                for (int s = 0; s < 3; s++) gpm.ApplyThermalSample(false, true, false);
                 int lv2 = gpm.ThermalLevel;
 
                 // 90 clean seconds -> Level 0, CurrentTier restores to Medium

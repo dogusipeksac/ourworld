@@ -281,7 +281,7 @@ namespace OurWorld.World
                 }
             }
             _owned.Add(m);
-            return m;
+            return WorldSurface.Adapt(m);
         }
 
         private Material MakeDetailMat(string name, string texName)
@@ -337,6 +337,15 @@ namespace OurWorld.World
         // =====================================================================
         // 1. SULTANBEYLİ ÇEVRE YOLU (2.8 km Outer Ring Highway + 4 Connectors)
         // =====================================================================
+        /// <summary>The ring and its four connectors as (centre x, centre z, size x, size z); the houses of the street map keep off them.</summary>
+        internal static readonly Vector4[] RingRoads =
+        {
+            new Vector4(0f, 340f, 712f, 12f), new Vector4(0f, -340f, 712f, 12f),
+            new Vector4(350f, 0f, 12f, 692f), new Vector4(-350f, 0f, 12f, 692f),
+            new Vector4(-6f, 312f, 10f, 60f), new Vector4(-69f, -303f, 9f, 80f),
+            new Vector4(280f, 0f, 144f, 10f), new Vector4(-286f, 0f, 132f, 10f)
+        };
+
         private void BuildOuterRingHighway()
         {
             Transform root = new GameObject("OuterRingHighway").transform;
@@ -350,9 +359,11 @@ namespace OurWorld.World
 
             // 4 radial connectors linking inner Sultanbeyli roads directly to the Outer Ring
             AddRoadStrip(root, "Connector_North", new Vector3(-6f, 0.014f, 312f),  new Vector3(10f, 0.03f, 60f));
-            AddRoadStrip(root, "Connector_South", new Vector3(-52f, 0.014f, -312f), new Vector3(10f, 0.03f, 60f));
+            AddRoadStrip(root, "Connector_South", new Vector3(-69f, 0.014f, -303f), new Vector3(9f, 0.03f, 80f)); // between the school and the park, not through its playground
             AddRoadStrip(root, "Connector_East",  new Vector3(280f, 0.014f, 0f),   new Vector3(144f, 0.03f, 10f));
             AddRoadStrip(root, "Connector_West",  new Vector3(-286f, 0.014f, 0f),  new Vector3(132f, 0.03f, 10f));
+
+            AddRoadStrip(root, "Kadife_Udeh_Link", new Vector3(-39.8f, 0.013f, -195.5f), new Vector3(8f, 0.03f, 17f)); // the street map stops short of Kadife here
 
             // Painted dashed centerlines & milestone bollards (1 batched draw call!)
             var markings = new SceneryMesh();
@@ -581,7 +592,6 @@ namespace OurWorld.World
             // Iconic Spinning Ferris Wheel (Dönme Dolap) Landmark on the South-West edge!
             Vector3 fw = c + new Vector3(-16f, 0f, -2f);
             WorldKit.Place("Fair_WheelBase", root.transform, fw);
-            AddSolid(root.transform, "FerrisBase", fw + new Vector3(0f, 1.5f, 0f), new Vector3(7f, 3f, 5.5f));
 
             GameObject wheelGo = new GameObject("FerrisWheel_Spinner");
             wheelGo.transform.SetParent(root.transform, false);

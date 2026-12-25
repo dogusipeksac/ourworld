@@ -373,8 +373,10 @@ namespace OurWorld.Core
             }
             if (parsed == null) return false;
 
+            SaveData before = Data;
             Data = parsed;
             SanitizeAndMigrateLoadedData();
+            KeepPurchases(before, Data);
             LastMoneyDelta = 0;
             _suppressSceneCapture = true;
             Save();
@@ -382,6 +384,34 @@ namespace OurWorld.Core
             OnMoneyChanged?.Invoke(Data.money);
             OnSaveLoaded?.Invoke(Data);
             return true;
+        }
+
+        /// <summary>
+        /// Starting over or restoring a backup must not lose a paid permanent pack, and must not forget which store
+        /// orders were already paid out (the same order would then give its money twice).
+        /// </summary>
+        public static void KeepPurchases(SaveData from, SaveData to)
+        {
+            if (from == null || to == null || ReferenceEquals(from, to)) return;
+            if (to.processedIapOrderIds == null) to.processedIapOrderIds = new List<string>();
+            if (from.processedIapOrderIds != null)
+                foreach (string id in from.processedIapOrderIds)
+                    if (!to.processedIapOrderIds.Contains(id)) to.processedIapOrderIds.Add(id);
+            to.ownsIapTacticalWeaponSkins |= from.ownsIapTacticalWeaponSkins;
+            to.ownsIapLuxuryGarageBoat |= from.ownsIapLuxuryGarageBoat;
+            to.ownsIapVipPetAccessories |= from.ownsIapVipPetAccessories;
+            to.ownsIapFarmGoldenTractor |= from.ownsIapFarmGoldenTractor;
+            to.ownsIapFishingCaptainRod |= from.ownsIapFishingCaptainRod;
+            to.ownsIapAutoGoldChromeKit |= from.ownsIapAutoGoldChromeKit;
+            to.ownsIapSportNeonCleats |= from.ownsIapSportNeonCleats;
+            to.ownsIapValetVipTuxedo |= from.ownsIapValetVipTuxedo;
+        }
+
+        /// <summary>Tells the HUD about money that was already added to the save and written to disk (store purchases).</summary>
+        public void AnnounceMoneyAdded(int amount)
+        {
+            LastMoneyDelta = amount;
+            OnMoneyChanged?.Invoke(Data.money);
         }
 
         public void AddMoney(int amount)
@@ -537,6 +567,7 @@ namespace OurWorld.Core
 
         public void ResetSave()
         {
+            SaveData before = Data;
             Data = new SaveData
             {
                 sultanbeyliChainInitialized = true,
@@ -545,6 +576,7 @@ namespace OurWorld.Core
                 oldSitesClosed = true
             };
             Data.ownedVehicleIds.Add("car_classic_sedan");
+            KeepPurchases(before, Data);
             OurWorld.World.ShootingRangeStore.ResetAll();
             LastMoneyDelta = 0;
 

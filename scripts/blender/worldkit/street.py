@@ -214,3 +214,48 @@ def notice(k):
     k.span(-.52, .52, -.045, .03, .98, 1.78, P.wood, bevel=.015); card(k, 0, .034, 1.38, .9, .66, Mat(FABRIC, '#B99463'))
     for y, s in ((-.24, 1), (.24, -1)): q = [(-.68, y, 1.8), (.68, y, 1.8), (.68, 0, 1.98), (-.68, 0, 1.98)]; q = q if s > 0 else q[::-1]; k.face(q, P.tile); k.face(q[::-1], P.wood_d)
     for i, (x, z, w, h, c) in enumerate(((-.26, 1.46, .28, .38, '#EFEADC'), (.08, 1.52, .26, .3, '#DCE6EA'), (.32, 1.34, .2, .34, '#EED98C'), (-.02, 1.2, .24, .22, '#EFEADC'), (-.3, 1.17, .22, .14, '#D8B7A6'))): card(k, x, .04, z, w, h, Mat(PAINT, c)); [card(k, x, .043, z + h * .3 - j * .06, w * .7, .02, steel) for j in range(3 if k.hi else 0)]
+
+
+@model('Street_AvenueLamp', cat='street')
+def avenue_lamp(k):
+    """Galvanised avenue light. Same light point as the old model: y 1.5, z 6.07 (the night light and its glow sit there)."""
+    n = 10 if k.hi else 6; g = Mat(PMETAL, '#8D9498')
+    k.span(-.21, .21, -.21, .21, 0, .035, g.dark(.8), bevel=.01, skip='d')
+    k.lathe([(.115, .03), (.115, .95), (.085, 1.02), (.052, 5.5)], n, g, crease=30)
+    k.tube([(0, 0, 5.46), (0, .05, 5.78), (0, .24, 6.0), (0, .6, 6.1), (0, 1.18, 6.13)], [.05, .046, .042, .036, .032], 8 if k.hi else 5, g)
+    k.prism([(-.045, 1.08), (.045, 1.08), (.135, 1.28), (.14, 1.62), (.09, 1.76), (-.09, 1.76), (-.14, 1.62), (-.135, 1.28)], 6.095, 6.17, g.dark(.62), bottom=True)
+    k.face([(-.1, 1.3, 6.09), (-.1, 1.7, 6.09), (.1, 1.7, 6.09), (.1, 1.3, 6.09)], P.lamp)
+    if k.hi:
+        k.span(-.05, .05, .108, .12, .32, .62, g.dark(.7), skip='b')
+        [k.cyl((x, y, .03), (x, y, .065), .02, .02, 5, P.galv) for x in (-.16, .16) for y in (-.16, .16)]
+        [k.span(x - .008, x + .008, 1.3, 1.66, 6.17, 6.2, g.dark(.5), skip='d') for x in (-.08, -.04, 0, .04, .08)]
+
+
+@model('Street_Pylon', cat='street')
+def pylon(k):
+    """28.8 m lattice pylon, arms along x. Wires hang at x 5.1 / z 17.95 and x 4.0 / z 22.45, as on the old model."""
+    st = Mat(PMETAL, '#7E8689'); ins = Mat(PAINT, '#5E3A2C'); w = .13
+    def half(z): return 3.2 + (.72 - 3.2) * min(1, z / 24.5)
+    zs = [0, 4.6, 8.6, 12.0, 14.9, 17.4, 19.6, 21.6, 23.2, 24.5]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            k.span(sx * 3.2 - .45, sx * 3.2 + .45, sy * 3.2 - .45, sy * 3.2 + .45, 0, .35, P.concrete, bevel=.04, skip='d')
+            k.beam((sx * 3.2, sy * 3.2, .3), (sx * .72, sy * .72, 24.5), w * 1.5, w * 1.5, st, caps=False); k.beam((sx * .72, sy * .72, 24.5), (0, 0, 28.8), w, w, st, caps=False)
+    levels = list(zip(zs, zs[1:])) if k.hi else [(0, 8.6), (8.6, 14.9), (14.9, 19.6), (19.6, 24.5)]
+    for z0, z1 in levels:
+        a, b = half(z0), half(z1); c, d = max(z0, .35), z1; t = w * .7
+        for p, q in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+            k.beam((p[0] * a, p[1] * a, c), (q[0] * b, q[1] * b, d), t, t, st, caps=False); k.beam((q[0] * a, q[1] * a, c), (p[0] * b, p[1] * b, d), t, t, st, caps=False)
+            k.beam((p[0] * b, p[1] * b, d), (q[0] * b, q[1] * b, d), t, t, st, caps=False)
+    for z, reach, wx in ((18.95, 5.6, 5.1), (23.4, 4.4, 4.0)):
+        h, h2 = half(z), half(z + 1.0)
+        for s in (-1, 1):
+            tip = (s * reach, 0, z + .1)
+            for y in (-1, 1):
+                k.beam((s * h, y * h, z), tip, w, w, st, caps=False); k.beam((s * h2, y * h2, z + 1.0), tip, w * .8, w * .8, st, caps=False)
+                if k.hi:
+                    m = lambda t, up: ((s * (h + (reach - h) * t)), y * h * (1 - t), z + (1.0 - .9 * t if up else .1 * t))
+                    [k.beam(m(t, i % 2), m(t + .25, not i % 2), .06, .06, st, caps=False) for i, t in enumerate((0, .25, .5, .75))]
+            k.lathe_at(s * wx, 0, z - 1.0, [(.03, 0)] + [(r, .12 * i + o) for i in range(8 if k.hi else 2) for r, o in ((.11, .02), (.04, .07))] + [(.03, 1.05)], 7 if k.hi else 4, ins)
+    if k.hi:
+        q = [(-.35, 3.05, 2.6), (.35, 3.05, 2.6), (.35, 3.05, 3.2), (-.35, 3.05, 3.2)]; k.face(q[::-1], P.yellow); k.face(q, st)   # danger plate

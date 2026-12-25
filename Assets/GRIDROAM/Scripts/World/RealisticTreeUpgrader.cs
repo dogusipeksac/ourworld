@@ -77,12 +77,50 @@ namespace OurWorld.World
             else Planted.Enqueue((t, kind, scale));
         }
 
+        /// <summary>A tree model placed after the first pass (a district loading later) gets its LOD tree at once.</summary>
+        public static void UpgradeLate(Transform root)
+        {
+            if (Instance != null && Instance._leavesMat != null && root.gameObject.activeInHierarchy)
+                Instance.UpgradeSingleTreeRoot(root, ActiveTier == GraphicsTier.Low);
+        }
+
+        private static Material _shrubMat;
+
+        /// <summary>A leafy shrub with two levels of detail; it uses the leaf atlas of the trees.</summary>
+        public static GameObject MakeShrub(string name, bool flowers, Transform parent, Vector3 localPos, Quaternion localRot, Vector3 localScale)
+        {
+            GameObject prefab = Resources.Load<GameObject>(TreeResourceRoot + (flowers ? "TR_ShrubFlower" : "TR_Shrub"));
+            if (prefab == null) return null;
+            if (_shrubMat == null)
+            {
+                Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+                _shrubMat = CreateAlphaClipMaterial(lit, "MAT_TR_Shrub", Resources.Load<Texture2D>(TreeResourceRoot + "TR_LeafAtlas_Albedo"), null, .15f, 0f);
+                _shrubMat.SetFloat("_Wind", .05f);
+            }
+            GameObject shrub = new GameObject(name);
+            shrub.transform.SetParent(parent, false);
+            shrub.transform.localPosition = localPos;
+            shrub.transform.localRotation = localRot;
+            shrub.transform.localScale = localScale;
+            GameObject look = Instantiate(prefab, shrub.transform, false);
+            foreach (MeshRenderer r in look.GetComponentsInChildren<MeshRenderer>(true)) r.sharedMaterial = _shrubMat;
+            LODGroup group = look.GetComponent<LODGroup>();
+            if (group != null)
+            {
+                LOD[] levels = group.GetLODs();
+                for (int i = 0; i < levels.Length; i++) levels[i].screenRelativeTransitionHeight = i == levels.Length - 1 ? .02f : .16f;
+                group.SetLODs(levels);
+                SoftCull.Soften(group);
+            }
+            return shrub;
+        }
+
         private Material _barkMat;
         private Material _leavesMat;
         private bool _subscribedTier;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { Instance = null; Planted.Clear(); }
+        private static void ResetStatics() { Instance = null; Planted.Clear(); _shrubMat = null; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -225,7 +263,7 @@ namespace OurWorld.World
                 urpLit,
                 "MAT_TR_SharedLeaves",
                 Resources.Load<Texture2D>(TreeResourceRoot + "TR_LeafAtlas_Albedo"),
-                Resources.Load<Texture2D>(TreeResourceRoot + "TR_LeafAtlas_Normal"),
+                null,
                 smoothness: 0.18f,
                 bumpScale: 0.75f);
 
@@ -265,11 +303,17 @@ namespace OurWorld.World
             float smoothness,
             float bumpScale)
         {
-            Material mat = new Material(shader)
+            Shader foliage = Resources.Load<Shader>("WorldSurface/Foliage"); // sways on the GPU, lets light through
+            Material mat = new Material(foliage != null ? foliage : shader)
             {
                 name = matName,
                 enableInstancing = true
             };
+            if (foliage != null)
+            {
+                ApplyTexture(mat, albedo);
+                return mat;
+            }
 
             ApplyTexture(mat, albedo);
             if (normal != null)
@@ -319,7 +363,7 @@ namespace OurWorld.World
             List<Transform> results = new List<Transform>(128);
             HashSet<Transform> unique = new HashSet<Transform>();
 
-            Transform[] allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Exclude);
+            Transform[] allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Include); // districts far away are switched off, not absent
 
             // Pass 1: Direct OW_PlaneTree / OW_CypressTree / OW_AydosPineTree roots & BlenderPlaneTreeMesh parents
             for (int i = 0; i < allTransforms.Length; i++)
@@ -330,7 +374,8 @@ namespace OurWorld.World
 
                 if (n.StartsWith("OW_PlaneTree", StringComparison.OrdinalIgnoreCase) ||
                     n.StartsWith("OW_CypressTree", StringComparison.OrdinalIgnoreCase) ||
-                    n.StartsWith("OW_AydosPineTree", StringComparison.OrdinalIgnoreCase))
+                    n.StartsWith("OW_AydosPineTree", StringComparison.OrdinalIgnoreCase) ||
+                    n == "ÇamtepePine" || n == "Kuzeyyaka IslandCypress")
                 {
                     AddRootIfNotNested(tr, unique, results);
                 }
@@ -478,8 +523,8 @@ namespace OurWorld.World
             // Deterministic per-position +-10 deg yaw and +-8% scale variation
             Vector3 worldPos = root.position;
             uint hash = HashPosition(worldPos);
-            float yawOffsetDeg = (((hash & 0xFFFFu) / 65535f) * 2f - 1f) * 10f;
-            float scaleJitter = 1f + ((((hash >> 16) & 0xFFFFu) / 65535f) * 2f - 1f) * 0.08f;
+            float yawOffsetDeg = (((hash & 0xFFFFu) / 65535f) * 2f - 1f) * 180f;
+            float scaleJitter = 1f + ((((hash >> 16) & 0xFFFFu) / 65535f) * 2f - 1f) * 0.12f;
             float targetWorldScale = Mathf.Clamp(baseScale * plantedScale * scaleJitter, 0.80f, 1.25f);
 
             GameObject inst = Instantiate(prefab, root, false);
@@ -515,7 +560,6 @@ namespace OurWorld.World
             List<MeshRenderer> lod2Billboard = new List<MeshRenderer>(1);
 
             Material bbMat = _billboardMats[(int)species] ?? _billboardMats[0];
-            WorldRealismAtmosphere atmo = WorldRealismAtmosphere.Instance;
 
             for (int i = 0; i < rends.Length; i++)
             {
@@ -546,11 +590,6 @@ namespace OurWorld.World
                     else
                     {
                         lod0Canopy.Add(mr);
-                    }
-
-                    if (atmo != null)
-                    {
-                        atmo.RegisterSway(mr.transform);
                     }
                 }
                 else

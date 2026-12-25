@@ -198,7 +198,7 @@ namespace OurWorld.World
                 }
             }
             _ownedMats.Add(m);
-            return m;
+            return WorldSurface.Adapt(m);
         }
 
         private Material MakeEmissiveMat(string name, Color baseCol, Color emissiveCol)

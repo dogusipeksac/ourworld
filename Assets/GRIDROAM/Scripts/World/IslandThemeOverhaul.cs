@@ -200,6 +200,8 @@ namespace OurWorld.World
             RegisterWettable(net.RoadAsphaltMaterial, 0.86f, 0.70f);
             RegisterWettable(net.RoadSidewalkConcreteMaterial, 0.78f, 0.76f);
             RegisterWettable(net.RoadSidewalkKilitMaterial, 0.82f, 0.74f);
+            if (KuzeyyakaMotorsportCircuitsBuilder.Instance != null)
+                RegisterWettable(KuzeyyakaMotorsportCircuitsBuilder.Instance.AsphaltMaterial, 0.58f, 0.62f);
         }
 
         private void RegisterWettable(Material m, float wetSmooth, float wetDarken)
@@ -561,7 +563,7 @@ namespace OurWorld.World
 
             _upgradedMatCache[key] = m;
             _ownedMaterials.Add(m);
-            return m;
+            return WorldSurface.Adapt(m);
         }
 
         // =====================================================================
@@ -697,7 +699,7 @@ namespace OurWorld.World
             // D. 8 Sculpted Istanbul Cast-Iron & Oak Slat Park Benches (replaces old workbench-shaped OW_ParkBench so seated players sit cleanly ON the slats!)
             (Vector3 pos, float yaw)[] benches =
             {
-                (new Vector3(-28.0f, 0.04f, -25.0f), 180f),
+                (new Vector3(-28.5f, 0.04f, -22.4f), 180f),
                 (new Vector3(-19.0f, 0.04f, -25.0f), 180f),
                 (new Vector3(31.0f, 0.04f, -24.5f), 180f),
                 (new Vector3(48.5f, 0.04f, -24.5f), 180f),
@@ -788,7 +790,7 @@ namespace OurWorld.World
                 (new Vector3(45.5f,  0.03f, -26.5f), 0f),
                 (new Vector3(55.5f,  0.03f, -27.0f), 0f),
                 (new Vector3(62.5f,  0.03f, -27.0f), 0f),
-                (new Vector3(9.6f,   0.03f, 5.8f),   90f),
+                (new Vector3(9.6f,   0.03f, 7.6f),   90f),
                 (new Vector3(11.0f,  0.03f, 11.5f),  0f),
                 (new Vector3(16.6f,  0.03f, 6.4f),   0f),
                 (new Vector3(-6.0f,  0.03f, 8.5f),   0f),
@@ -814,9 +816,8 @@ namespace OurWorld.World
                 ("OW_GrassTuft",        new Vector3(-163.0f, 0.01f, -12.0f), 190f, 1.40f),
                 // Aydos Farm Entrance & Home Courtyard Borders
                 ("OW_FloweringShrub",   new Vector3( 135.6f, 0.02f,   9.5f),  40f, 1.20f),
-                ("OW_BushCluster",      new Vector3( 128.5f, 0.02f, -11.0f), 130f, 1.25f),
-                ("OW_MossyRockCluster", new Vector3( 135.0f, 0.01f,  12.5f),  80f, 1.15f),
-                ("OW_BushCluster",      new Vector3(  22.5f, 0.02f,  10.2f), 175f, 1.10f)
+                ("OW_BushCluster",      new Vector3( 129.7f, 0.02f, -11.0f), 130f, 1.25f),
+                ("OW_MossyRockCluster", new Vector3( 135.0f, 0.01f,  12.5f),  80f, 1.15f)
             };
             for (int i = 0; i < homeNature.Length; i++)
             {

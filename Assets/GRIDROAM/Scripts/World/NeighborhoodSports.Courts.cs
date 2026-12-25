@@ -34,7 +34,7 @@ namespace OurWorld.World
             Vector3 streetPitchCenter = new Vector3(-41.0f, 0.055f, -12.6f);
             TextMesh boardText = AddDigitalScoreboard(
                 transform,
-                new Vector3(-37.2f, 1.95f, -12.6f),
+                new Vector3(-38.4f, 1.95f, -12.6f),
                 "MAHALLE SPOR PANOSU\nTOPLANAN: 0 KOMŞU",
                 shader,
                 new Color(0.14f, 0.78f, 0.70f),
@@ -60,7 +60,7 @@ namespace OurWorld.World
         {
             Material homeBadgeMat = MaterialFor(shader, "Player Home Sign Backing", new Color(0.11f, 0.42f, 0.34f), 0.35f);
             // Mounted cleanly overhead on the west facade of No:48 — clear of both the front door and car driveway!
-            TextMesh tm = AddLiveScoreboard(transform, new Vector3(-68.6f, 2.85f, 6.2f), "BENİM EVİM\nSELMAN SK. NO:48", homeBadgeMat, new Color(1.0f, 0.94f, 0.66f));
+            TextMesh tm = AddLiveScoreboard(transform, new Vector3(-68.6f, 2.85f, 5.65f), "BENİM EVİM\nSELMAN SK. NO:48", homeBadgeMat, new Color(1.0f, 0.94f, 0.66f));
             if (tm != null && tm.transform.parent != null)
             {
                 // Face South (-Z) toward Selman Sokağı so it reads cleanly from the street!

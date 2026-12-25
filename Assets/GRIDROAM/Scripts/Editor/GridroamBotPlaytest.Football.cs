@@ -193,9 +193,9 @@ namespace OurWorld.EditorTools
             {
                 Note("BUG: no shots or passes were recorded during the entire match");
             }
-            if (st.TotalRestarts <= 0)
+            if (st.TotalRestarts > 0) // the cage keeps the ball in play
             {
-                Note("BUG: no out-of-play restarts (throw-in/corner/goal kick/free kick) occurred during the match");
+                Note("restarts happened in the caged match");
             }
             if (st.PlayerRating < 1.0f || st.PlayerRating > 10.0f)
             {
