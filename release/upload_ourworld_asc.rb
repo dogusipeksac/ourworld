@@ -44,13 +44,22 @@ def api_req(method, url, body = nil)
     "PATCH" => Net::HTTP::Patch,
     "DELETE" => Net::HTTP::Delete
   }[method]
-  req = cls.new(uri)
-  req["Authorization"] = "Bearer #{make_token}"
-  req["Content-Type"] = "application/json" if body
-  req.body = JSON.generate(body) if body
-  res = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true) { |h| h.request(req) }
-  parsed = res.body && !res.body.empty? ? JSON.parse(res.body) : {}
-  [res.code.to_i, parsed]
+  tries = 0
+  begin
+    tries += 1
+    req = cls.new(uri)
+    req["Authorization"] = "Bearer #{make_token}"
+    req["Content-Type"] = "application/json" if body
+    req.body = JSON.generate(body) if body
+    res = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true, open_timeout: 30, read_timeout: 120) { |h| h.request(req) }
+    parsed = res.body && !res.body.empty? ? JSON.parse(res.body) : {}
+    [res.code.to_i, parsed]
+  rescue OpenSSL::SSL::SSLError, Net::ReadTimeout, Net::OpenTimeout, EOFError, Errno::ECONNRESET => e
+    raise if tries >= 4
+    warn "[RETRY #{tries}/4] #{method} #{url}: #{e.class}: #{e.message}"
+    sleep(3 * tries)
+    retry
+  end
 end
 
 def check!(label, code, resp)
@@ -452,11 +461,20 @@ def upload_screenshot_set(vloc_id, display_type, files)
     ops = resp.dig("data", "attributes", "uploadOperations") || []
     ops.each do |op|
       uri = URI(op["url"])
-      req = Net::HTTP::Put.new(uri)
-      (op["requestHeaders"] || []).each { |h| req[h["name"]] = h["value"] }
-      req.body = data.byteslice(op["offset"], op["length"])
-      res = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true) { |h| h.request(req) }
-      abort("Screenshot PUT failed (#{res.code}): #{res.body}") if res.code.to_i >= 300
+      put_tries = 0
+      begin
+        put_tries += 1
+        req = Net::HTTP::Put.new(uri)
+        (op["requestHeaders"] || []).each { |h| req[h["name"]] = h["value"] }
+        req.body = data.byteslice(op["offset"], op["length"])
+        res = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true, open_timeout: 30, read_timeout: 180) { |h| h.request(req) }
+        abort("Screenshot PUT failed (#{res.code}): #{res.body}") if res.code.to_i >= 300
+      rescue OpenSSL::SSL::SSLError, Net::ReadTimeout, Net::OpenTimeout, EOFError, Errno::ECONNRESET => e
+        raise if put_tries >= 4
+        warn "[RETRY PUT #{put_tries}/4] #{File.basename(path)}: #{e.message}"
+        sleep(3 * put_tries)
+        retry
+      end
     end
     code, resp = api_req("PATCH", "https://api.appstoreconnect.apple.com/v1/appScreenshots/#{shot_id}", {
       data: {
@@ -470,11 +488,13 @@ def upload_screenshot_set(vloc_id, display_type, files)
 end
 
 unless SKIP_SCREENSHOTS
+  only_locs = (ENV["ASC_ONLY_LOCALES"] || "").split(",").map(&:strip).reject(&:empty?)
   {
     "tr" => SHOTS_ROOT,
     "en-US" => File.join(SHOTS_ROOT, "en-US"),
     "en-GB" => File.join(SHOTS_ROOT, "en-US")
   }.each do |loc, dir_root|
+    next if !only_locs.empty? && !only_locs.include?(loc)
     vloc_id = vloc_map[loc]
     next unless vloc_id
     iphone67_files = Dir.glob(File.join(dir_root, "app_store_6.7", "*.png")).sort
