@@ -51,12 +51,17 @@ namespace OurWorld.World
                 Vector3 half = z.zoneSize * 0.5f;
                 if (Mathf.Abs(worldPos.x - c.x) <= half.x &&
                     Mathf.Abs(worldPos.z - c.z) <= half.z &&
-                    worldPos.y <= z.waterSurfaceWorldY + 0.12f &&
-                    worldPos.y >= z.poolFloorWorldY - 0.6f)
+                    worldPos.y <= z.waterSurfaceWorldY + 0.12f)
                 {
-                    surfaceY = z.waterSurfaceWorldY;
-                    floorY = z.poolFloorWorldY;
-                    return true;
+                    float sampledFloor = z.waterSurfaceWorldY < 0.25f && WestShoreIslandExpansion.InStrait(worldPos.x, worldPos.z)
+                        ? OurWorld.Diving.BosphorusBathymetry.FloorAt(worldPos.x, worldPos.z)
+                        : z.poolFloorWorldY;
+                    if (worldPos.y >= sampledFloor - 1.5f)
+                    {
+                        surfaceY = z.waterSurfaceWorldY;
+                        floorY = sampledFloor;
+                        return true;
+                    }
                 }
             }
 

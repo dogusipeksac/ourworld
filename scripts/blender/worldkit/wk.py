@@ -91,6 +91,9 @@ class K:
     @property
     def hi(self): return self.lod == 0
 
+    @property
+    def far(self): return self.lod >= 2
+
     # raw faces; winding is counter clockwise seen from outside
     def face(self, pts, mat, uv=None, smooth=None, seed=None, flat=False, cols=None):
         pts = [Vector(p) for p in pts]
@@ -189,7 +192,10 @@ class K:
         with self.at(x, y, z): self.lathe(prof, n, mat, **kw)
 
     def tube(self, pts, r, n, mat, caps=True):
-        if self.lod: n = max(3, n * 2 // 3)
+        if self.lod: n = max(3, n * 2 // (3 if self.lod == 1 else 5))
+        if self.far and len(pts) > 3:
+            pts = [pts[0], pts[len(pts) // 2], pts[-1]]
+            if isinstance(r, (list, tuple)): r = [r[0], r[len(r) // 2], r[-1]]
         pts = [Vector(p) for p in pts]; rings = []; ref = None
         for i, p in enumerate(pts):
             d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
@@ -319,6 +325,9 @@ class K:
     def window(self, u, v, w, h, style='pvc2', frame=None, sill=True, trim=None, recess=.16, sash=.07):
         """Window centred on u with its bottom at v. Style pvc1/pvc2/pvc3 = number of lights, 't' adds a transom, 'french' reaches the floor."""
         fr = frame or P.pvc; a, b, c, d = u - w / 2, u + w / 2, v, v + h
+        if self.far:
+            self.pane(a, b, c, d, .018)
+            return
         if not self.hi:
             y = .015
             self.face([(b, y, c), (a, y, c), (a, y, d), (b, y, d)], fr)
@@ -342,6 +351,9 @@ class K:
 
     def door(self, u, w, h, mat, v=0, recess=.22, glass=True, frame=None, step=True, canopy=None, leafs=1):
         fr = frame or P.dark; a, b = u - w / 2, u + w / 2; y = -recess + .05 if self.hi else .015
+        if self.far:
+            self.face([(b, .018, v), (a, .018, v), (a, .018, v + h), (b, .018, v + h)], mat)
+            return
         self.face([(b, y, v), (a, y, v), (a, y, v + h), (b, y, v + h)], fr)
         lw = (w - .10 * (leafs + 1)) / leafs
         for i in range(leafs):
@@ -357,6 +369,12 @@ class K:
     def balcony(self, u, v, w, d, kind='iron', slab=None, rail=None, body=None):
         """Balcony slab with its top at height v. kind: iron | solid | glass | mixed"""
         s = slab or P.slab; r = rail or P.iron; a, b = u - w / 2, u + w / 2
+        if self.far:
+            self.span(a, b, 0, d, v - .16, v, s, skip='bd')
+            if kind in ('solid', 'mixed'):
+                m = body or P.white; hh = 1.0 if kind == 'solid' else .55
+                self.face([(b, d, v), (a, d, v), (a, d, v + hh), (b, d, v + hh)], m)
+            return
         self.span(a, b, 0, d, v - .16, v, s, bevel=.03, skip='b' if not self.hi else '')
         H = 1.0
         if kind == 'solid' or kind == 'mixed':
@@ -373,6 +391,7 @@ class K:
 
     def rail_run(self, pts, z, h, mat, bars=True, gap=.24):
         """Railing along a 2D path. Bars are double sided strips so a balcony stays inside the budget."""
+        if self.far: return
         for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
             L = math.hypot(x1 - x0, y1 - y0)
             self.beam((x0, y0, z + h), (x1, y1, z + h), .05, .05, mat, caps=False)
@@ -393,6 +412,13 @@ class K:
     def shopfront(self, u, w, h, sign=None, awn=None, frame=None, door_at=.72, v=0, recess=.30, sign_h=.62, plinth=.42, awn_d=1.05, base=None):
         """Glazed shop bay: stall riser, display window, recessed door, fascia sign and awning."""
         fr = frame or P.dark; a, b = u - w / 2, u + w / 2; top = v + h - sign_h; y = -recess + .06 if self.hi else .015
+        if self.far:
+            self.pane(a, b, v + plinth * .5, top, .018, P.shop)
+            if sign: self.face([(b, .06, top + .04), (a, .06, top + .04), (a, .06, v + h), (b, .06, v + h)], sign)
+            if awn:
+                z1, z0 = top + .02, top - .42
+                self.face([(b, awn_d, z0), (a, awn_d, z0), (a, .02, z1), (b, .02, z1)], awn)
+            return
         dw = min(1.0, w * .36); dc = a + w * door_at; dl, dr = dc - dw / 2, dc + dw / 2
         self.face([(b, y, v), (a, y, v), (a, y, top), (b, y, top)], fr)
         for (p, q) in ((a, dl), (dr, b)):
@@ -427,7 +453,11 @@ class K:
             x -= ad * cw
 
     def shutter(self, u, w, h, mat, v=0, recess=.18):
-        a, b = u - w / 2, u + w / 2; y = -recess + .05 if self.hi else .015; n = 9 if self.hi else 1
+        a, b = u - w / 2, u + w / 2; y = -recess + .05 if self.hi else .015
+        if self.far:
+            self.face([(b, .018, v), (a, .018, v), (a, .018, v + h), (b, .018, v + h)], mat)
+            return
+        n = 9 if self.hi else 1
         for i in range(n):
             z0, z1 = v + h * i / n, v + h * (i + 1) / n
             self.face([(b, y, z0), (a, y, z0), (a, y + (.035 if self.hi else 0), z1), (b, y + (.035 if self.hi else 0), z1)], mat)
@@ -435,6 +465,7 @@ class K:
 
     def band(self, w, d, z0, z1, out, mat, cx=0, cy=0, bevel=0):
         """Horizontal string course / cornice around a footprint."""
+        if self.far and (z1 - z0) < .28: return
         a, b = w / 2 + out, d / 2 + out
         self.span(cx - a, cx + a, cy - b, cy + b, z0, z1, mat, bevel=bevel, skip='' if out > .12 else 'd')
 
@@ -442,8 +473,9 @@ class K:
         """Hipped roof with overhang, fascia, soffit and ridge caps. w is the long side when w >= d."""
         a, b = w / 2 + eave, d / 2 + eave; f = fascia; s = soffit or P.white
         with self.at(cx, cy, z):
-            self.face([(-a, -b, 0), (-a, b, 0), (a, b, 0), (a, -b, 0)], s)
-            for p, q in (((-a, -b), (a, -b)), ((a, -b), (a, b)), ((a, b), (-a, b)), ((-a, b), (-a, -b))): self.face([(*p, 0), (*q, 0), (*q, f), (*p, f)], s)
+            if not self.far:
+                self.face([(-a, -b, 0), (-a, b, 0), (a, b, 0), (a, -b, 0)], s)
+                for p, q in (((-a, -b), (a, -b)), ((a, -b), (a, b)), ((a, b), (-a, b)), ((-a, b), (-a, -b))): self.face([(*p, 0), (*q, 0), (*q, f), (*p, f)], s)
             if w >= d: r0, r1 = (-(a - b), 0), (a - b, 0)
             else: r0, r1 = (0, -(b - a)), (0, b - a)
             T = f + rise; e = .05; A, B = a + e, b + e; c = [(-A, -B, f), (A, -B, f), (A, B, f), (-A, B, f)]; R0, R1 = (*r0, T), (*r1, T)
@@ -452,7 +484,8 @@ class K:
                 L = [(q[0] if along == 'x' else q[1]) for q in p]; return [(l, (q[2] - f) / max(rise, .01) * sl) for l, q in zip(L, p)]
             faces = [([c[0], c[1], R1, R0], 'x'), ([c[2], c[3], R0, R1], 'x'), ([c[1], c[2], R1], 'y'), ([c[3], c[0], R0], 'y')] if w >= d else [([c[0], c[1], R0], 'x'), ([c[2], c[3], R1], 'x'), ([c[1], c[2], R1, R0], 'y'), ([c[3], c[0], R0, R1], 'y')]
             for p, al in faces: self.face(p, mat, slope(p, al))
-            for p, q in ((c[0], c[1]), (c[1], c[2]), (c[2], c[3]), (c[3], c[0])): self.face([(q[0] * .985, q[1] * .985, f - .03), (p[0] * .985, p[1] * .985, f - .03), p, q], mat.dark(.7))
+            if not self.far:
+                for p, q in ((c[0], c[1]), (c[1], c[2]), (c[2], c[3]), (c[3], c[0])): self.face([(q[0] * .985, q[1] * .985, f - .03), (p[0] * .985, p[1] * .985, f - .03), p, q], mat.dark(.7))
             if ridge and self.hi:
                 m = mat.dark(.82); up = .03
                 for p, q in ((R0, R1), (c[0], R0), (c[3], R0) if w >= d else (c[1], R0), (c[1], R1) if w >= d else (c[3], R1), (c[2], R1)):
@@ -470,10 +503,11 @@ class K:
                 e = (sy * b, -dz); lo = [(a, e[0], e[1] + t), (-a, e[0], e[1] + t)]; hi = [(-a, 0, rise + t), (a, 0, rise + t)]
                 q = lo + hi; uv = [(a, 0), (-a, 0), (-a, sl), (a, sl)]
                 self.face(q if sy > 0 else q[::-1], mat, uv if sy > 0 else uv[::-1])
-                q = [(x, y, zz - t) for x, y, zz in q]; self.face(q[::-1] if sy > 0 else q, s)
-                q = [(a, e[0], e[1]), (-a, e[0], e[1]), (-a, e[0], e[1] + t), (a, e[0], e[1] + t)]; self.face(q if sy > 0 else q[::-1], mat.dark(.7))
-                for sx in (1, -1):
-                    q = [(sx * a, e[0], e[1]), (sx * a, 0, rise), (sx * a, 0, rise + t), (sx * a, e[0], e[1] + t)]; self.face(q if sx * sy < 0 else q[::-1], s)
+                if not self.far:
+                    q = [(x, y, zz - t) for x, y, zz in q]; self.face(q[::-1] if sy > 0 else q, s)
+                    q = [(a, e[0], e[1]), (-a, e[0], e[1]), (-a, e[0], e[1] + t), (a, e[0], e[1] + t)]; self.face(q if sy > 0 else q[::-1], mat.dark(.7))
+                    for sx in (1, -1):
+                        q = [(sx * a, e[0], e[1]), (sx * a, 0, rise), (sx * a, 0, rise + t), (sx * a, e[0], e[1] + t)]; self.face(q if sx * sy < 0 else q[::-1], s)
             if self.hi: self.beam((-a, 0, rise + t + .03), (a, 0, rise + t + .03), .22, .11, mat.dark(.82))
 
     def flat_roof(self, w, d, z, mat, par, h=.55, t=.18, cx=0, cy=0, cop=None):
@@ -481,17 +515,22 @@ class K:
         a, b = w / 2, d / 2; c = cop or P.slab
         with self.at(cx, cy, z):
             self.face([(-a, -b, .04), (a, -b, .04), (a, b, .04), (-a, b, .04)], mat)
-            for q in ((-a, a, b - t, b), (-a, a, -b, -b + t), (-a, -a + t, -b + t, b - t), (a - t, a, -b + t, b - t)): self.span(*q, 0, h, par, skip='dt'); 
+            if self.far:
+                self.span(-a, a, -b, b, 0, h, par, skip='dt')
+                return
+            for q in ((-a, a, b - t, b), (-a, a, -b, -b + t), (-a, -a + t, -b + t, b - t), (a - t, a, -b + t, b - t)): self.span(*q, 0, h, par, skip='dt');
             o = .05
             for q in ((-a - o, a + o, b - t - o, b + o), (-a - o, a + o, -b - o, -b + t + o), (-a - o, -a + t + o, -b + t + o, b - t - o), (a - t - o, a + o, -b + t + o, b - t - o)): self.span(*q, h, h + .08, c, skip='')
 
     def chimney(self, x, y, z, h=1.2, s=.55, mat=None):
+        if self.far: return
         m = mat or P.brick; self.span(x - s / 2, x + s / 2, y - s / 2, y + s / 2, z, z + h, m, skip='d'); self.span(x - s / 2 - .07, x + s / 2 + .07, y - s / 2 - .07, y + s / 2 + .07, z + h, z + h + .10, P.slab)
         if self.hi:
             for q in (-.13, .13): self.cyl((x + q, y, z + h + .1), (x + q, y, z + h + .36), .08, .07, 6, P.tile_old, caps='b')
 
     def ac(self, u, v, y=0):
         """Split air conditioner outdoor unit on wall brackets."""
+        if self.far: return
         self.span(u - .4, u + .4, y + .06, y + .34, v, v + .55, P.white, bevel=.03, skip='')
         if self.hi:
             with self.at(u + .10, y + .345, v + .275, rx=-90): self.lathe([(.21, 0), (.21, .012), (0, .012)], 10, P.dark, smooth=False)
@@ -499,6 +538,7 @@ class K:
             self.tube([(u - .4, y + .15, v + .1), (u - .5, y + .05, v), (u - .5, y + .03, v - .6)], .018, 4, P.white, caps=False)
 
     def downpipe(self, u, z0, z1, y=.07, mat=None):
+        if self.far: return
         m = mat or P.galv; self.cyl((u, y, z0), (u, y, z1), .05, .05, 6, m, caps='')
         if self.hi:
             for z in (z0 + .6, (z0 + z1) / 2, z1 - .5): self.span(u - .08, u + .08, 0, .13, z, z + .05, m, skip='b')

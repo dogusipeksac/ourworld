@@ -5,12 +5,8 @@ namespace OurWorld.World
 {
     public sealed partial class NeighborhoodSports
     {
-        private void BuildMotorcycles(Shader shader, Material rubber, Material cream, Material steel)
+        private void BuildMotorcycles()
         {
-            Material leather = MaterialFor(shader, "Stitched black motorcycle saddle", new Color(0.065f, 0.043f, 0.037f), 0.27f);
-            Material glass = MaterialFor(shader, "Warm headlamp lens", new Color(1f, 0.77f, 0.33f), 0.63f);
-            glass.EnableKeyword("_EMISSION");
-            glass.SetColor("_EmissionColor", new Color(0.30f, 0.16f, 0.05f));
             AudioClip sharedEngineLoop = CreateMotorcycleEngineLoop();
 
             // 5 distinct motorcycles spread across Petrol Yolu, Fatih Blvd, Havadis St., Kadife St., and Eyyubi Ave
@@ -27,23 +23,12 @@ namespace OurWorld.World
             for (int i = 0; i < bikes.Length; i++)
             {
                 var m = bikes[i];
-                Material paint = MaterialFor(shader, m.objName + " Enamel", m.paintColor, 0.7f);
-                BuildMotorcycleAt(m.objName, m.triggerId, m.pos, m.yaw, paint, leather, glass, rubber, cream, steel, sharedEngineLoop);
+                BuildMotorcycleAt(m.objName, m.triggerId, m.pos, m.yaw, m.paintColor, sharedEngineLoop);
             }
         }
 
-        private void BuildMotorcycleAt(
-            string objName,
-            string triggerId,
-            Vector3 worldPos,
-            float yaw,
-            Material paint,
-            Material leather,
-            Material glass,
-            Material rubber,
-            Material cream,
-            Material steel,
-            AudioClip engineLoop)
+        private void BuildMotorcycleAt(string objName, string triggerId, Vector3 worldPos, float yaw,
+            Color paint, AudioClip engineLoop)
         {
             Transform motor = Child(transform, objName, worldPos);
             motor.localRotation = Quaternion.Euler(0f, yaw, 0f);
@@ -51,91 +36,7 @@ namespace OurWorld.World
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 motor.position = surface.point + Vector3.up * 0.018f;
             Transform visual = Child(motor, "Leaning frame", Vector3.zero);
-            GameObject motoFbx = OurWorldModelLibrary.InstantiateModel("OW_Motorcycle", visual, Vector3.zero, Quaternion.identity);
-            if (motoFbx != null)
-            {
-                Color paintCol = paint != null && paint.HasProperty("_BaseColor") ? paint.GetColor("_BaseColor") : new Color(0.64f, 0.13f, 0.08f);
-                OurWorldModelLibrary.TintMaterialByKeyword(motoFbx, "BikePaint", paintCol);
-
-                Transform fbxFork = OurWorldModelLibrary.FindPart(motoFbx.transform, "Fork");
-                Transform fbxFrontW = OurWorldModelLibrary.FindPart(motoFbx.transform, "Wheel_Front");
-                Transform fbxRearW = OurWorldModelLibrary.FindPart(motoFbx.transform, "Wheel_Rear");
-                if (fbxFork != null && fbxFrontW != null)
-                {
-                    fbxFrontW.SetParent(fbxFork, true);
-                }
-
-                AudioSource fbxEngine = motor.gameObject.AddComponent<AudioSource>();
-                fbxEngine.clip = engineLoop;
-                fbxEngine.loop = true;
-                fbxEngine.playOnAwake = false;
-                fbxEngine.spatialBlend = 0.8f;
-                fbxEngine.minDistance = 1.5f;
-                fbxEngine.maxDistance = 24f;
-                fbxEngine.volume = 0.14f;
-                motor.gameObject.AddComponent<BicycleController>().ConfigureMotorcycle(visual, fbxFork, fbxFrontW, fbxRearW, fbxEngine);
-                motor.gameObject.AddComponent<InteractableTrigger>()
-                    .Configure(InteractableKind.Motorcycle, triggerId, "ui.btn.ride_motorcycle", 2.7f);
-                return;
-            }
-
-            Vector3 front = new Vector3(0f, 0.36f, 0.73f);
-            Vector3 rear = new Vector3(0f, 0.36f, -0.73f);
-            MeshParts frame = new MeshParts(this);
-            frame.Add(paint, _sphere, new Vector3(0f, 0.81f, 0.13f), Quaternion.Euler(-10f, 0f, 0f), new Vector3(0.41f, 0.31f, 0.65f));
-            frame.Add(leather, _sphere, new Vector3(0f, 0.842f, -0.37f), Quaternion.identity, new Vector3(0.36f, 0.115f, 0.68f));
-            frame.Add(paint, _sphere, new Vector3(0f, 0.72f, -0.60f), Quaternion.identity, new Vector3(0.32f, 0.19f, 0.60f));
-            frame.Box(rubber, new Vector3(0f, 0.49f, 0.02f), new Vector3(0.25f, 0.29f, 0.31f));
-            for (int fin = 0; fin < 5; fin++)
-                frame.Box(steel, new Vector3(0f, 0.47f + fin * 0.034f, 0.06f), new Vector3(0.33f, 0.014f, 0.27f));
-            foreach (float side in new[] { -1f, 1f })
-            {
-                frame.Rod(rubber, _cylinder, new Vector3(side * 0.14f, 0.46f, -0.04f),
-                    rear + Vector3.right * (side * 0.14f), 0.034f);
-                frame.Box(rubber, new Vector3(side * 0.25f, 0.31f, -0.10f), new Vector3(0.15f, 0.035f, 0.085f));
-                frame.Rod(steel, _cylinder, new Vector3(side * 0.195f, 0.34f, 0.23f),
-                    new Vector3(side * 0.195f, 0.30f, -0.81f), 0.042f);
-                frame.Box(glass, new Vector3(side * 0.175f, 0.72f, -0.91f), new Vector3(0.08f, 0.053f, 0.038f));
-            }
-            frame.Box(paint, new Vector3(0f, 0.74f, -0.91f), new Vector3(0.23f, 0.071f, 0.047f));
-            frame.Box(cream, new Vector3(0f, 0.58f, -0.91f), new Vector3(0.18f, 0.095f, 0.022f));
-            frame.Emit(visual, "Motorcycle frame and engine");
-
-            Transform fork = Child(visual, "Steering fork", front);
-            MeshParts steering = new MeshParts(this);
-            foreach (float side in new[] { -1f, 1f })
-            {
-                steering.Rod(steel, _cylinder, new Vector3(side * 0.106f, 0f, 0f),
-                    new Vector3(side * 0.11f, 0.56f, -0.23f), 0.026f);
-                steering.Rod(steel, _cylinder, new Vector3(side * 0.10f, 0.57f, -0.235f),
-                    new Vector3(side * 0.31f, 0.70f, -0.38f), 0.016f);
-                steering.Rod(rubber, _cylinder, new Vector3(side * 0.26f, 0.70f, -0.38f),
-                    new Vector3(side * 0.40f, 0.70f, -0.38f), 0.026f);
-                Vector3 mirror = new Vector3(side * 0.34f, 0.87f, -0.26f);
-                steering.Rod(steel, _cylinder, new Vector3(side * 0.25f, 0.70f, -0.35f), mirror, 0.011f);
-                steering.Add(steel, _sphere, mirror, Quaternion.identity, new Vector3(0.18f, 0.092f, 0.034f));
-            }
-            steering.Add(paint, _sphere, new Vector3(0f, 0.305f, 0.015f), Quaternion.identity, new Vector3(0.19f, 0.13f, 0.61f));
-            steering.Add(rubber, _sphere, new Vector3(0f, 0.49f, -0.09f), Quaternion.identity, new Vector3(0.275f, 0.245f, 0.15f));
-            steering.Add(glass, _sphere, new Vector3(0f, 0.49f, -0.015f), Quaternion.identity, new Vector3(0.218f, 0.203f, 0.056f));
-            steering.Emit(fork, "Handlebar and headlamp");
-
-            MeshParts wheel = new MeshParts(this);
-            Quaternion sideView = Quaternion.Euler(0f, 90f, 0f);
-            wheel.Ring(rubber, 0.307f, 0.307f, 0.053f, 32, sideView);
-            wheel.Ring(steel, 0.259f, 0.259f, 0.017f, 28, sideView);
-            for (int spoke = 0; spoke < 5; spoke++)
-            {
-                float angle = spoke * Mathf.PI * 2f / 5f;
-                wheel.Rod(steel, _cylinder, Vector3.zero, new Vector3(0f, Mathf.Cos(angle), Mathf.Sin(angle)) * 0.26f, 0.018f);
-            }
-            wheel.Rod(steel, _cylinder, Vector3.left * 0.105f, Vector3.right * 0.105f, 0.067f);
-            var wheelMeshes = wheel.CreateMeshes("Motorcycle tire");
-            Transform frontWheel = Child(fork, "Front wheel", Vector3.zero);
-            Transform rearWheel = Child(visual, "Rear wheel", rear);
-            MeshParts.AddRenderers(frontWheel, wheelMeshes, "Motorcycle tire");
-            MeshParts.AddRenderers(rearWheel, wheelMeshes, "Motorcycle tire");
-
+            var model = Vehicle.VehicleRig.StreetRide(visual, objName, true, paint);
             AudioSource engine = motor.gameObject.AddComponent<AudioSource>();
             engine.clip = engineLoop;
             engine.loop = true;
@@ -144,7 +45,8 @@ namespace OurWorld.World
             engine.minDistance = 1.5f;
             engine.maxDistance = 24f;
             engine.volume = 0.14f;
-            motor.gameObject.AddComponent<BicycleController>().ConfigureMotorcycle(visual, fork, frontWheel, rearWheel, engine);
+            motor.gameObject.AddComponent<BicycleController>().ConfigureMotorcycle(visual,
+                model.Find("Fork"), model.Find("Fork/Wheel_Front"), model.Find("Wheel_Rear"), engine);
             motor.gameObject.AddComponent<InteractableTrigger>()
                 .Configure(InteractableKind.Motorcycle, triggerId, "ui.btn.ride_motorcycle", 2.7f);
         }

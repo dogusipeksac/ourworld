@@ -174,8 +174,8 @@ namespace OurWorld.Vehicle
         private float _tuningTurboMult = 1.0f;
         private float _dealershipTorqueMult = 1.0f;
         private float _tuningBrakeMult = 1.0f;
-        private Vector3 _baseBodyScale = Vector3.one;
-        private bool _baseBodyScaleCached;
+        private VehicleRig _rig;
+
         private GameObject _spoilerObj;
         private GameObject _roofRackObj;
         private GameObject _aeroKitObj;
@@ -389,6 +389,11 @@ namespace OurWorld.Vehicle
             _currentRearSidewaysStiffness = baseRearSidewaysStiffness;
             _mpb = new MaterialPropertyBlock();
 
+            if (bodyVisualRoot && axleInfos?.Count == 2)
+            {
+                _rig = VehicleRig.Install(transform, bodyVisualRoot, WheelVisuals, VehicleRig.Model(name));
+                SetDimensions(_rig.Style);
+            }
             CacheVisualReferences();
             UpdateSeatedDriverVisibility();
         }
@@ -648,7 +653,12 @@ namespace OurWorld.Vehicle
                     _spoilerObj = OurWorldModelLibrary.InstantiateModel(
                         "OW_CarSpoilerSport", attachRoot, new Vector3(0f, 0.96f, -1.96f), Quaternion.identity, Vector3.one * 0.92f);
                 }
-                if (_spoilerObj != null) _spoilerObj.SetActive(true);
+                if (_spoilerObj != null)
+                {
+                    var c = Chassis.Of(_rig ? _rig.Style : CoachStyle.Classic);
+                    _spoilerObj.transform.localPosition = new Vector3(0, c.belt, .23f - c.length / 2);
+                    _spoilerObj.SetActive(true);
+                }
             }
             else if (_spoilerObj != null)
             {
@@ -662,7 +672,12 @@ namespace OurWorld.Vehicle
                     _roofRackObj = OurWorldModelLibrary.InstantiateModel(
                         "OW_CarRoofRack", attachRoot, new Vector3(0f, 1.44f, -0.18f), Quaternion.identity, Vector3.one * 0.95f);
                 }
-                if (_roofRackObj != null) _roofRackObj.SetActive(true);
+                if (_roofRackObj != null)
+                {
+                    var c = Chassis.Of(_rig ? _rig.Style : CoachStyle.Classic);
+                    _roofRackObj.transform.localPosition = new Vector3(0, c.height - .02f, (c.roofFront + c.roofRear) / 2);
+                    _roofRackObj.SetActive(true);
+                }
             }
             else if (_roofRackObj != null)
             {
@@ -672,33 +687,29 @@ namespace OurWorld.Vehicle
             // 4b. Carbon Front Splitter Lip + Side Skirts (Aero Kit)
             if (data.carHasAeroKit)
             {
+                var chAero = Chassis.Of(_rig ? _rig.Style : CoachStyle.Classic);
                 if (_aeroKitObj == null)
                 {
                     _aeroKitObj = new GameObject("AeroKit_Carbon");
                     _aeroKitObj.transform.SetParent(attachRoot, false);
-                    Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                    Material carbon = new Material(sh) { name = "MAT_CarbonAero" };
-                    if (carbon.HasProperty("_BaseColor")) carbon.SetColor("_BaseColor", new Color(0.08f, 0.09f, 0.11f));
-                    if (carbon.HasProperty("_Metallic")) carbon.SetFloat("_Metallic", 0.35f);
-                    if (carbon.HasProperty("_Smoothness")) carbon.SetFloat("_Smoothness", 0.72f);
-
-                    GameObject lip = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    lip.name = "AeroKit_FrontLip";
-                    lip.transform.SetParent(_aeroKitObj.transform, false);
-                    lip.transform.localPosition = new Vector3(0f, 0.17f, 1.88f);
-                    lip.transform.localScale = new Vector3(1.74f, 0.07f, 0.22f);
-                    Destroy(lip.GetComponent<Collider>());
-                    lip.GetComponent<Renderer>().sharedMaterial = carbon;
-
-                    for (int s = -1; s <= 1; s += 2)
+                    GameObject splitKit = OurWorld.World.WorldKit.Place(
+                        "Mod_AeroSplitter", _aeroKitObj.transform,
+                        new Vector3(0f, 0.16f, chAero.length * 0.5f - 0.08f), 0f, shadows: false);
+                    if (splitKit != null)
                     {
-                        GameObject skirt = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                        skirt.name = s < 0 ? "AeroKit_SkirtL" : "AeroKit_SkirtR";
-                        skirt.transform.SetParent(_aeroKitObj.transform, false);
-                        skirt.transform.localPosition = new Vector3(s * 0.94f, 0.19f, 0.0f);
-                        skirt.transform.localScale = new Vector3(0.09f, 0.08f, 2.35f);
-                        Destroy(skirt.GetComponent<Collider>());
-                        skirt.GetComponent<Renderer>().sharedMaterial = carbon;
+                        OurWorld.World.WorldKit.Place("Mod_SideSkirt", _aeroKitObj.transform, new Vector3(-0.92f, 0.18f, 0f), 180f, shadows: false);
+                        OurWorld.World.WorldKit.Place("Mod_SideSkirt", _aeroKitObj.transform, new Vector3( 0.92f, 0.18f, 0f),   0f, shadows: false);
+                    }
+                    else
+                    {
+                        Material carbon = OurWorld.World.PbrMaterialLibrary.Get(OurWorld.World.PbrSurfaceId.CarbonFiber);
+                        GameObject lip = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        lip.name = "AeroKit_FrontLip";
+                        lip.transform.SetParent(_aeroKitObj.transform, false);
+                        lip.transform.localPosition = new Vector3(0f, 0.17f, 1.88f);
+                        lip.transform.localScale = new Vector3(1.74f, 0.07f, 0.22f);
+                        Destroy(lip.GetComponent<Collider>());
+                        lip.GetComponent<Renderer>().sharedMaterial = carbon;
                     }
                 }
                 _aeroKitObj.SetActive(true);
@@ -708,26 +719,27 @@ namespace OurWorld.Vehicle
             // 4c. Dual Chrome Sport Exhaust Tips
             if (data.carHasSportExhaust)
             {
+                var chExh = Chassis.Of(_rig ? _rig.Style : CoachStyle.Classic);
                 if (_sportExhaustObj == null)
                 {
                     _sportExhaustObj = new GameObject("SportExhaust_Dual");
                     _sportExhaustObj.transform.SetParent(attachRoot, false);
-                    Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                    Material chrome = new Material(sh) { name = "MAT_ChromeExhaust" };
-                    if (chrome.HasProperty("_BaseColor")) chrome.SetColor("_BaseColor", new Color(0.84f, 0.86f, 0.90f));
-                    if (chrome.HasProperty("_Metallic")) chrome.SetFloat("_Metallic", 0.92f);
-                    if (chrome.HasProperty("_Smoothness")) chrome.SetFloat("_Smoothness", 0.95f);
-
-                    for (int s = -1; s <= 1; s += 2)
+                    if (OurWorld.World.WorldKit.Place(
+                            "Mod_DualExhaust", _sportExhaustObj.transform,
+                            new Vector3(0f, 0.23f, -chExh.length * 0.5f + 0.10f), 0f, shadows: false) == null)
                     {
-                        GameObject pipe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                        pipe.name = s < 0 ? "SportExhaust_L" : "SportExhaust_R";
-                        pipe.transform.SetParent(_sportExhaustObj.transform, false);
-                        pipe.transform.localPosition = new Vector3(s * 0.52f, 0.24f, -1.78f);
-                        pipe.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                        pipe.transform.localScale = new Vector3(0.10f, 0.15f, 0.10f);
-                        Destroy(pipe.GetComponent<Collider>());
-                        pipe.GetComponent<Renderer>().sharedMaterial = chrome;
+                        Material chrome = OurWorld.World.PbrMaterialLibrary.Get(OurWorld.World.PbrSurfaceId.Chrome);
+                        for (int s = -1; s <= 1; s += 2)
+                        {
+                            GameObject pipe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                            pipe.name = s < 0 ? "SportExhaust_L" : "SportExhaust_R";
+                            pipe.transform.SetParent(_sportExhaustObj.transform, false);
+                            pipe.transform.localPosition = new Vector3(s * 0.52f, 0.24f, -1.78f);
+                            pipe.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                            pipe.transform.localScale = new Vector3(0.10f, 0.15f, 0.10f);
+                            Destroy(pipe.GetComponent<Collider>());
+                            pipe.GetComponent<Renderer>().sharedMaterial = chrome;
+                        }
                     }
                 }
                 _sportExhaustObj.SetActive(true);
@@ -815,15 +827,21 @@ namespace OurWorld.Vehicle
                     }
                 }
 
-                // Golden hood star crest
-                GameObject crest = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                crest.name = "VipLuxuryHoodCrest";
-                Destroy(crest.GetComponent<Collider>());
-                crest.transform.SetParent(_vipLuxuryTrimRoot.transform, false);
-                crest.transform.localPosition = new Vector3(0f, 0.86f, 1.98f);
-                crest.transform.localScale = new Vector3(0.12f, 0.06f, 0.12f);
-                Renderer cr = crest.GetComponent<Renderer>();
-                if (cr != null) cr.sharedMaterial = neonMat;
+                // Sculpted gilded luxury hood star crest
+                var chVip = Chassis.Of(_rig ? _rig.Style : CoachStyle.Classic);
+                if (OurWorld.World.WorldKit.Place(
+                        "Mod_HoodCrest", _vipLuxuryTrimRoot.transform,
+                        new Vector3(0f, chVip.belt + 0.04f, chVip.length * 0.5f - 0.16f), 0f, shadows: false) == null)
+                {
+                    GameObject crest = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    crest.name = "VipLuxuryHoodCrest";
+                    Destroy(crest.GetComponent<Collider>());
+                    crest.transform.SetParent(_vipLuxuryTrimRoot.transform, false);
+                    crest.transform.localPosition = new Vector3(0f, 0.86f, 1.98f);
+                    crest.transform.localScale = new Vector3(0.12f, 0.06f, 0.12f);
+                    Renderer cr = crest.GetComponent<Renderer>();
+                    if (cr != null) cr.sharedMaterial = neonMat;
+                }
             }
             else if (_vipLuxuryTrimRoot != null)
             {
@@ -833,40 +851,67 @@ namespace OurWorld.Vehicle
 
         public void ApplyDealershipChassisFromId(string vehicleId)
         {
-            if (bodyVisualRoot != null && !_baseBodyScaleCached)
+            var style = VehicleRig.Model(vehicleId);
+            _dealershipTorqueMult = style switch
             {
-                _baseBodyScale = bodyVisualRoot.localScale;
-                _baseBodyScaleCached = true;
-            }
+                CoachStyle.Utility => 1.14f, CoachStyle.Pickup => 1.18f,
+                CoachStyle.Coupe => 1.28f, CoachStyle.GT => 1.42f, _ => 1f
+            };
+            ApplyTrafficModel(style);
+        }
 
-            Vector3 stance = Vector3.one;
-            switch (vehicleId)
+        public void ApplyTrafficModel(CoachStyle style)
+        {
+            if (_rig && _rig.Style != style)
             {
-                case "car_aydos_suv":
-                    _dealershipTorqueMult = 1.14f;
-                    stance = new Vector3(1.04f, 1.14f, 1.02f);
-                    break;
-                case "car_hamidiye_pickup":
-                    _dealershipTorqueMult = 1.18f;
-                    stance = new Vector3(1.06f, 1.08f, 1.08f);
-                    break;
-                case "car_bogaz_coupe":
-                    _dealershipTorqueMult = 1.28f;
-                    stance = new Vector3(1.05f, 0.91f, 1.02f);
-                    break;
-                case "car_turkuaz_gt":
-                    _dealershipTorqueMult = 1.42f;
-                    stance = new Vector3(1.09f, 0.88f, 1.05f);
-                    break;
-                default:
-                    _dealershipTorqueMult = 1.0f;
-                    stance = Vector3.one;
-                    break;
+                _rig.Fit(style);
+                SetDimensions(style);
+                _damageSystem?.ResetShell();
             }
+        }
 
-            if (bodyVisualRoot != null && _baseBodyScaleCached)
+        private void SetDimensions(CoachStyle style)
+        {
+            var c = Chassis.Of(style);
+            wheelbase = c.axle - c.backAxle;
+            trackWidth = c.track * 2;
+            float seatHeight = Mathf.Clamp(c.height - 1.01f, .266f, .68f);
+            float seatZ = style == CoachStyle.Van ? .86f : style == CoachStyle.Pickup ? .12f :
+                style == CoachStyle.GT ? -.086f : -.25f;
+            if (seatedDriverObject)
+                seatedDriverObject.transform.localPosition = new Vector3(-.38f, seatHeight, seatZ);
+            if (steeringWheelTransform)
             {
-                bodyVisualRoot.localScale = Vector3.Scale(_baseBodyScale, stance);
+                var pivot = new Vector3(-.38f, seatHeight + .54f, seatZ + .58f);
+                Vector3 shift = pivot - steeringWheelTransform.localPosition;
+                steeringWheelTransform.localPosition = pivot;
+                foreach (var part in new[] { "Cockpit_GaugeGlow", "Cockpit_NavGlow" })
+                {
+                    var t = bodyVisualRoot.Find(part);
+                    if (t) t.localPosition += shift;
+                }
+            }
+            if (_headlightBeam) _headlightBeam.transform.localPosition = new Vector3(0, c.belt - .2f, c.length / 2 + .06f);
+            for (int i = 0; i < 2; i++)
+            {
+                var a = axleInfos[i];
+                Align(a.leftWheel, -1);
+                Align(a.rightWheel, 1);
+                void Align(WheelCollider wheel, int sign)
+                {
+                    if (!wheel) return;
+                    float ride = wheel.transform.localPosition.y - wheel.radius;
+                    wheel.radius = c.radius;
+                    wheel.transform.localPosition = new Vector3(sign * c.track, c.radius + ride, i == 0 ? c.axle : c.backAxle);
+                }
+            }
+            _wheelVisualsSynced = false;
+            var box = transform.Find("ChassisCollider")?.GetComponent<BoxCollider>();
+            if (box)
+            {
+                float height = c.height - .46f;
+                box.size = new Vector3(c.width, height, c.length);
+                box.center = Vector3.up * (.225f + height * .5f);
             }
         }
 
@@ -2118,7 +2163,7 @@ namespace OurWorld.Vehicle
                         if (_cachedCamRig == null) _cachedCamRig = FindAnyObjectByType<OurWorld.CameraSystem.ThirdPersonCameraRig>();
                         _cachedCamRig?.AddFovImpulse(1.25f);
                         _engineAudio?.PlayGearShiftClick(upshift: true);
-                        Vector3 shiftExhaust = transform.TransformPoint(new Vector3(-0.42f, 0.30f, -2.28f));
+                        Vector3 shiftExhaust = _rig ? _rig.Exhaust : transform.TransformPoint(new Vector3(-0.42f, 0.30f, -2.28f));
                         VisualEffectsManager.SpawnNitroExhaust(shiftExhaust, -transform.forward, _response.Backfire(EngineRpm, effectiveThrottle));
                     }
                 }
@@ -2440,7 +2485,7 @@ namespace OurWorld.Vehicle
                     if (_exhaustWispTimer <= 0f)
                     {
                         _exhaustWispTimer = 0.16f;
-                        Vector3 exhaustPos = transform.TransformPoint(new Vector3(-0.42f, 0.30f, -2.28f));
+                        Vector3 exhaustPos = _rig ? _rig.Exhaust : transform.TransformPoint(new Vector3(-0.42f, 0.30f, -2.28f));
                         VisualEffectsManager.SpawnNitroExhaust(exhaustPos, -transform.forward, isNitro: false);
                     }
                 }
@@ -2493,7 +2538,7 @@ namespace OurWorld.Vehicle
                     if (_nitroFxTimer <= 0f)
                     {
                         _nitroFxTimer = 0.055f;
-                        Vector3 exhaustPos = transform.TransformPoint(new Vector3(-0.42f, 0.30f, -2.35f));
+                        Vector3 exhaustPos = _rig ? _rig.Exhaust : transform.TransformPoint(new Vector3(-0.42f, 0.30f, -2.35f));
                         VisualEffectsManager.SpawnNitroExhaust(exhaustPos, -transform.forward, isNitro: true);
                         DayNightCycle.Instance?.PulseImpactChromatic(0.11f);
                     }
@@ -2718,6 +2763,7 @@ namespace OurWorld.Vehicle
             _bodyRoll = Mathf.Lerp(_bodyRoll, targetRoll, blend);
 
             bodyVisualRoot.localRotation = Quaternion.Euler(_bodyPitch, 0f, _bodyRoll);
+            if (_rig) _rig.EngineMotion(_isPlayerDriving && fuel > 0 ? EngineRpm : 0);
 
             if (_isPlayerDriving)
             {
@@ -2765,7 +2811,8 @@ namespace OurWorld.Vehicle
                 Material m = r.material;
                 if (m != null && m.HasProperty("_Smoothness"))
                 {
-                    m.SetFloat("_Smoothness", gloss);
+                    if (m.HasProperty("_RoadDust")) m.SetFloat("_RoadDust", _dirtiness01);
+                    else m.SetFloat("_Smoothness", gloss);
                 }
             }
         }
@@ -2940,6 +2987,11 @@ namespace OurWorld.Vehicle
                 AxleInfo axle = axleInfos[i];
                 if (axle.leftWheel != null) ApplyLocalPositionToVisuals(axle.leftWheel, axle.leftWheelVisual);
                 if (axle.rightWheel != null) ApplyLocalPositionToVisuals(axle.rightWheel, axle.rightWheelVisual);
+                if (_rig)
+                {
+                    _rig.SyncBrake(i * 2, axle.leftWheel, axle.leftWheelVisual);
+                    _rig.SyncBrake(i * 2 + 1, axle.rightWheel, axle.rightWheelVisual);
+                }
             }
             _wheelVisualsSynced = true;
         }

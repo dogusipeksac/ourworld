@@ -78,7 +78,15 @@ namespace OurWorld.Diving
                 AudioListener ear = Object.FindAnyObjectByType<AudioListener>();
                 if (ear != null) { _muffle = ear.GetComponent<AudioLowPassFilter>(); if (_muffle == null) _muffle = ear.gameObject.AddComponent<AudioLowPassFilter>(); _muffle.enabled = false; }
             }
-            else if (_muffle.enabled != diving) { _muffle.enabled = diving; _muffle.cutoffFrequency = 750f; }
+            else
+            {
+                if (_muffle.enabled != diving) _muffle.enabled = diving;
+                if (diving)
+                {
+                    float d = DiveSystem.Instance != null ? DiveSystem.Instance.Depth : 0f;
+                    _muffle.cutoffFrequency = Mathf.Lerp(820f, 360f, Mathf.Clamp01(d / 14f));
+                }
+            }
             AudioClip want = tank ? _tank : _heart;
             if (_breath.clip != want) { _breath.Stop(); _breath.clip = want; }
             // The heart of a breath-hold diver gets louder as the air runs out.

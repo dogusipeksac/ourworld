@@ -498,7 +498,7 @@ namespace OurWorld.Core
 
         public void SetGraphicsTier(int tierIndex)
         {
-            Data.graphicsTierIndex = Mathf.Clamp(tierIndex, 0, 1);
+            Data.graphicsTierIndex = Mathf.Clamp(tierIndex, 0, 3);
             Save();
         }
 

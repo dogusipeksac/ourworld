@@ -244,6 +244,7 @@ namespace OurWorld.World
             Solid(root, "F2_Ceiling", new Vector3(cx, fy + RoomH + 0.08f, cz), new Vector3(w, 0.16f, d));
 
             Furnish(root, o, hole);
+            DressArchitecturalFixtures(root, o, cx, cz, fy);
 
             Light light = new GameObject("F2_Light").AddComponent<Light>();
             light.transform.SetParent(root, false);
@@ -254,6 +255,33 @@ namespace OurWorld.World
             zone.localPosition = new Vector3(cx, wy, cz);
             zone.gameObject.AddComponent<BoxCollider>().size = new Vector3(w - 0.1f, RoomH, d - 0.1f);
             zone.gameObject.AddComponent<InteriorZone>().Configure(new[] { light }, 2.25f);
+        }
+
+        private static void DressArchitecturalFixtures(Transform root, Loft o, float cx, float cz, float fy)
+        {
+            // 1. Flush brass & opal-glass ceiling luminaire right above room center (and ground floor center)
+            WorldKit.Place("Interior_CeilingLamp", root, new Vector3(cx, fy + RoomH - 0.01f, cz), Quaternion.identity, shadows: false);
+            WorldKit.Place("Interior_CeilingLamp", root, new Vector3(cx, fy - 0.12f, cz), Quaternion.identity, shadows: false);
+
+            // 2. Wall light switches & Schuko electrical outlets on interior perimeter clear of openings
+            WorldKit.Place("Interior_WallSwitchSet", root, new Vector3(o.MinX + 0.01f, fy, cz), 90f);
+            WorldKit.Place("Interior_WallSwitchSet", root, new Vector3(o.MaxX - 0.01f, fy, cz), -90f);
+            WorldKit.Place("Interior_WallSwitchSet", root, new Vector3(o.MinX + 0.01f, GroundY, cz), 90f);
+
+            // 3. Sheer tulle & linen window curtains on upper-floor windows (clear of balcony door)
+            uint drapeAccent = WorldKit.Accent(o == Selman ? 4 : o == Yellow ? 3 : 1);
+            foreach (Vector2 v in o.Back)
+            {
+                Vector3 scale = new Vector3(Mathf.Clamp((v.y * 2f) / 1.85f, 0.72f, 1.35f), 1f, 1f);
+                WorldKit.Place("Interior_WindowCurtain", root, new Vector3(v.x, fy + 0.02f, o.MinZ + 0.03f), Quaternion.identity, scale, drapeAccent, shadows: false);
+            }
+            for (int i = 0; i < o.Side.Length && i < 2; i++)
+            {
+                Vector2 v = o.Side[i];
+                Vector3 scale = new Vector3(Mathf.Clamp((v.y * 2f) / 1.85f, 0.72f, 1.25f), 1f, 1f);
+                WorldKit.Place("Interior_WindowCurtain", root, new Vector3(o.MinX + 0.03f, fy + 0.02f, v.x), Quaternion.Euler(0f, 90f, 0f), scale, drapeAccent, shadows: false);
+                WorldKit.Place("Interior_WindowCurtain", root, new Vector3(o.MaxX - 0.03f, fy + 0.02f, v.x), Quaternion.Euler(0f, -90f, 0f), scale, drapeAccent, shadows: false);
+            }
         }
 
         /// <summary>Bedroom, study corner and sitting corner from the same models as downstairs, along the walls and clear of the stairs and the windows.</summary>

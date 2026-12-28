@@ -162,7 +162,6 @@ namespace OurWorld.World
         private readonly List<Transform> _wheels = new List<Transform>(6);
         private readonly List<ProceduralHumanoid> _busPaxPool = new List<ProceduralHumanoid>(6);
         private bool _boardingInProgress;
-        private Renderer _brakeLightsRenderer;
         private Material _brakeLightMat;
         private GameObject _driverStopBeacon;
 
@@ -389,10 +388,7 @@ namespace OurWorld.World
             // Modern Istanbul İETT Materials (glossy automotive yellow, brushed gunmetal, real semi-transparent glass!)
             Material iettTurq     = MakeMat(new Color(0.06f, 0.62f, 0.72f), 0.84f, 0.22f);
 
-            Material sideGlass    = MakeGlassMat(new Color(0.08f, 0.18f, 0.24f, 0.40f), 0.95f);
-            Material frontGlass   = MakeGlassMat(new Color(0.10f, 0.20f, 0.28f, 0.24f), 0.96f);
             Material doorGlass    = MakeGlassMat(new Color(0.12f, 0.24f, 0.32f, 0.44f), 0.94f);
-            Material ledAmber     = MakeMat(new Color(1.0f, 0.68f, 0.08f), 0.30f, 0f, new Color(1.0f, 0.60f, 0.05f) * 2.5f);
             _brakeLightMat        = MakeMat(new Color(0.90f, 0.10f, 0.12f), 0.76f, 0f, new Color(0.96f, 0.10f, 0.10f) * 1.4f);
 
             WorldKit.Place("Bus_Body", _busRoot, Vector3.zero); // hollow body with seats, poles, dashboard, lamps and roof units
@@ -402,13 +398,9 @@ namespace OurWorld.World
             AddBusSignText(_busRoot, "FrontPlateTxt", "34 ADA HATTI 131", new Vector3(0.03f, 0.60f, 5.282f), Quaternion.Euler(0f, 180f, 0f), Color.black, 0.018f);
             AddBusSignText(_busRoot, "RearPlateTxt", "34 ADA HATTI 131", new Vector3(0.03f, 0.68f, -5.152f), Quaternion.identity, Color.black, 0.018f);
 
-            // Panoramic Semi-Transparent Windshield + Twin Wiper Arms
-            AddPart(_busRoot, "FrontWindshield", PrimitiveType.Cube, new Vector3(0f, 2.22f, 4.92f), new Vector3(2.38f, 1.32f, 0.04f), frontGlass, true, new Vector3(-9f, 0f, 0f));
-
-            AddPart(_busRoot, "SideWindowL", PrimitiveType.Cube, new Vector3(-1.26f, 2.22f, -0.08f), new Vector3(0.04f, 1.20f, 9.72f), sideGlass);
-            AddPart(_busRoot, "SideWindowR_Rear", PrimitiveType.Cube, new Vector3(1.26f, 2.22f, -2.95f), new Vector3(0.04f, 1.20f, 4.00f), sideGlass);
-            AddPart(_busRoot, "SideWindowR_Mid", PrimitiveType.Cube, new Vector3(1.26f, 2.22f, 1.68f), new Vector3(0.04f, 1.20f, 2.70f), sideGlass);
-            AddPart(_busRoot, "RearWindow", PrimitiveType.Cube, new Vector3(0f, 2.46f, -5.06f), new Vector3(2.26f, 0.64f, 0.04f), sideGlass);
+            var glazing = Vehicle.VehicleRig.Commercial(_busRoot, "Transit", Color.white);
+            foreach (var light in glazing.GetComponentsInChildren<MeshRenderer>())
+                if (light.name == "Car_Taillights") light.sharedMaterial = _brakeLightMat;
 
             // Driver Cabin: Seat, Wrap-around Dashboard, Glowing Digital Cluster, İstanbulkart Validator & Rotating Wheel
             // Iconic Blue/Yellow İstanbulkart Validator right by the front entry door!
@@ -430,12 +422,6 @@ namespace OurWorld.World
             AddBusSignText(_busRoot, "SideBrandL", "ADA HATTI  ·  K10", new Vector3(-1.31f, 1.12f, 0.35f), Quaternion.Euler(0f, 90f, 0f), new Color(0.08f, 0.10f, 0.14f), 0.065f);
             AddBusSignText(_busRoot, "SideBrandR", "ADA HATTI  ·  K10", new Vector3( 1.31f, 1.12f, 1.65f), Quaternion.Euler(0f, -90f, 0f), new Color(0.08f, 0.10f, 0.14f), 0.065f);
 
-            GameObject tailL = AddPart(_busRoot, "TailLightL", PrimitiveType.Cube, new Vector3(-1.02f, 1.18f, -5.11f), new Vector3(0.24f, 0.52f, 0.07f), _brakeLightMat);
-            AddPart(_busRoot, "TailLightR", PrimitiveType.Cube, new Vector3( 1.02f, 1.18f, -5.11f), new Vector3(0.24f, 0.52f, 0.07f), _brakeLightMat);
-            AddPart(_busRoot, "RearTurnL", PrimitiveType.Cube, new Vector3(-1.02f, 1.50f, -5.11f), new Vector3(0.24f, 0.12f, 0.07f), ledAmber);
-            AddPart(_busRoot, "RearTurnR", PrimitiveType.Cube, new Vector3( 1.02f, 1.50f, -5.11f), new Vector3(0.24f, 0.12f, 0.07f), ledAmber);
-            _brakeLightsRenderer = tailL.GetComponent<Renderer>();
-
             // Sliding double doors on the curb (+X) side
             _frontDoorLeaf = BuildDoor("FrontDoorLeaf", new Vector3(1.27f, 1.66f, 3.62f), 1.14f, doorGlass);
             _midDoorLeaf = BuildDoor("MidDoorLeaf", new Vector3(1.27f, 1.66f, -0.35f), 1.28f, doorGlass);
@@ -456,7 +442,7 @@ namespace OurWorld.World
                 GameObject wPivot = new GameObject($"BusWheel_{i}");
                 wPivot.transform.SetParent(_busRoot, false);
                 wPivot.transform.localPosition = wheelOffsets[i];
-                WorldKit.Place("Bus_Wheel", wPivot.transform, Vector3.zero, i % 2 == 0 ? 180f : 0f);
+                Vehicle.VehicleRig.IndustrialWheel(wPivot.transform, .52f, .29f, false);
                 _wheels.Add(wPivot.transform);
             }
 
@@ -863,7 +849,7 @@ namespace OurWorld.World
             if (_frontDoorLeaf != null) _frontDoorLeaf.localPosition = new Vector3(1.29f + _doorOpen01 * 0.10f, 1.62f, 3.65f + _doorOpen01 * 0.85f);
             if (_midDoorLeaf != null) _midDoorLeaf.localPosition = new Vector3(1.29f + _doorOpen01 * 0.10f, 1.62f, -0.35f + _doorOpen01 * 0.90f);
 
-            float wheelSpinDeg = (_busSpeed * dt / 0.51f) * Mathf.Rad2Deg;
+            float wheelSpinDeg = (_busSpeed * dt / 0.52f) * Mathf.Rad2Deg;
             for (int i = 0; i < _wheels.Count; i++)
             {
                 if (_wheels[i] != null) _wheels[i].Rotate(wheelSpinDeg, 0f, 0f, Space.Self);

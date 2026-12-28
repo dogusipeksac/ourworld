@@ -280,7 +280,7 @@ whats_new_en = NOTES_JSON["en"]
 version_locs = {
   "tr" => {
     whatsNew: whats_new_tr,
-    promotionalText: "Yenilenen dünya: 366 yeni model, traktörlü çiftlik, tamirhane ve oto yıkama işletmesi, resif dalışı!",
+    promotionalText: "Büyük görsel yenileme v1.6: 335+ yenilenen model, gemi dalga izleri, Boğaz dalışı, Batık Taka görevi ve özgün çocuk karakterler!",
     description: desc_tr,
     keywords: "oto tamir,modifiye,araba,yıkama,açık dünya,ada,simülasyon,çiftlik,balık,futbol,basketbol,tenis",
     supportUrl: "https://dogusipeksac.com",
@@ -288,7 +288,7 @@ version_locs = {
   },
   "en-US" => {
     whatsNew: whats_new_en,
-    promotionalText: "Refreshed world: 366 new models, tractor farming, your own workshop and car wash, and reef diving!",
+    promotionalText: "Major visual overhaul v1.6: 335+ upgraded models, realistic ship wakes, Bosphorus diving, Sunken Taka mission and authentic child NPCs!",
     description: desc_en,
     keywords: "car mechanic,tuning,car wash,open world,island,sandbox,farming,fishing,football,basketball,offline",
     supportUrl: "https://dogusipeksac.com",
@@ -296,7 +296,7 @@ version_locs = {
   },
   "en-GB" => {
     whatsNew: whats_new_en,
-    promotionalText: "Refreshed world: 366 new models, tractor farming, your own workshop and car wash, and reef diving!",
+    promotionalText: "Major visual overhaul v1.6: 335+ upgraded models, realistic ship wakes, Bosphorus diving, Sunken Taka mission and authentic child NPCs!",
     description: desc_en,
     keywords: "auto repair,garage,drift,island,city,driving,farming,fishing,soccer,tennis,sim,rpg,offline",
     supportUrl: "https://dogusipeksac.com",

@@ -60,6 +60,13 @@ namespace OurWorld.Automotive
             if (l.customPaint) Touched.Add(car.GetInstanceID());
             else if (factory && Touched.Contains(car.GetInstanceID())) Paint(car, new Color(.14f, .56f, .58f), .22f, .84f);
             BodyParts.Apply(car, l);
+            foreach (Renderer r in car.BodyVisualRoot.GetComponentsInChildren<Renderer>(true))
+                if (r.name == "Body" && r.sharedMaterial && r.sharedMaterial.HasProperty("_Pearl"))
+                {
+                    r.SetPropertyBlock(null, 0);
+                    r.material.SetFloat("_Pearl", l.customPaint ? l.pearl : 0);
+                    r.material.SetColor(Emission, Color.black);
+                }
             Glass(car, l.tint);
             if (l.customPaint)
                 foreach (Renderer r in car.BodyVisualRoot.GetComponentsInChildren<Renderer>(true))
@@ -72,7 +79,7 @@ namespace OurWorld.Automotive
                         if (m.HasProperty(Base)) m.SetColor(Base, c);
                         if (m.HasProperty(Metallic)) m.SetFloat(Metallic, l.metallic);
                         if (m.HasProperty(Smooth)) m.SetFloat(Smooth, l.smoothness);
-                        if (m.HasProperty(Emission) && l.pearl > 0f) { m.EnableKeyword("_EMISSION"); Color.RGBToHSV(c, out float h, out float s, out float v); m.SetColor(Emission, Color.HSVToRGB(Mathf.Repeat(h + .12f, 1f), s * .6f, v) * (.10f * l.pearl)); }
+                        if (!m.HasProperty("_Pearl") && m.HasProperty(Emission) && l.pearl > 0f) { m.EnableKeyword("_EMISSION"); Color.RGBToHSV(c, out float h, out float s, out float v); m.SetColor(Emission, Color.HSVToRGB(Mathf.Repeat(h + .12f, 1f), s * .6f, v) * (.10f * l.pearl)); }
                     }
                     r.materials = mats;
                 }

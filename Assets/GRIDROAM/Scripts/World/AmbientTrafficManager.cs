@@ -298,9 +298,12 @@ namespace OurWorld.World
             Vector3 pos;
             Quaternion rot;
             Color? preservedPaint = null;
+            var originalRig = trafficCarObj.GetComponentInParent<VehicleRig>();
+            var preservedModel = originalRig ? originalRig.Style : CoachStyle.Classic;
 
             if (isLoopTraffic)
             {
+                preservedPaint = TrySampleCarBodyColor(found.Go);
                 pos = found.Go.transform.position;
                 rot = found.Go.transform.rotation;
                 if (_pool != null)
@@ -327,6 +330,8 @@ namespace OurWorld.World
             GameObject drivableGo = Instantiate(drivableReplacementPrefab, pos + Vector3.up * 0.14f, rot);
             drivableGo.name = $"HijackedTrafficCar_{_hijackedCounter:00}";
             drivableGo.SetActive(true);
+            if (drivableGo.TryGetComponent<SedanVehicleController>(out var replacement))
+                replacement.ApplyTrafficModel(preservedModel);
             if (preservedPaint.HasValue)
             {
                 ApplyCarBodyColor(drivableGo, preservedPaint.Value);
@@ -421,10 +426,23 @@ namespace OurWorld.World
 
         private void HandleGraphicsTierChanged(GraphicsTier tier)
         {
-            int target = tier == GraphicsTier.Low ? maxActiveLowTier : maxActiveMediumTier;
+            int target = tier switch
+            {
+                GraphicsTier.Low => maxActiveLowTier,
+                GraphicsTier.High => maxActiveMediumTier + 2,
+                GraphicsTier.Ultra => maxActiveMediumTier + 4,
+                _ => maxActiveMediumTier
+            };
             if (Application.platform == RuntimePlatform.Android)
             {
-                target = tier == GraphicsTier.Low ? Mathf.Min(target, 4) : Mathf.Min(target, 7);
+                int androidCap = tier switch
+                {
+                    GraphicsTier.Low => 4,
+                    GraphicsTier.High => 9,
+                    GraphicsTier.Ultra => 11,
+                    _ => 7
+                };
+                target = Mathf.Min(target, androidCap);
             }
             _currentMaxActive = target;
             // Let excess cars leave through the normal distance cull instead of popping out.
@@ -557,9 +575,9 @@ namespace OurWorld.World
                 UpdateAgentBrakeLights(agent, brakingNow, isNight);
 
                 // Spin all 4 wheel meshes proportional to real forward travel speed
-                if (agent.WheelTransforms != null && agent.CurrentSpeed > 0.05f)
+                if (agent.WheelTransforms != null && agent.WheelTransforms.Count > 0 && agent.CurrentSpeed > 0.05f)
                 {
-                    float spinDeg = (agent.CurrentSpeed * dt / 0.34f) * Mathf.Rad2Deg;
+                    float spinDeg = (agent.CurrentSpeed * dt / Mathf.Max(.2f, agent.WheelTransforms[0].localPosition.y)) * Mathf.Rad2Deg;
                     for (int w = 0; w < agent.WheelTransforms.Count; w++)
                     {
                         if (agent.WheelTransforms[w] != null)
@@ -655,6 +673,7 @@ namespace OurWorld.World
         {
             if (_visualCache.TryGetValue(go, out CachedVehicleVisuals cached)) return cached;
 
+            VehicleRig.Traffic(go, _visualCache.Count);
             cached = new CachedVehicleVisuals
             {
                 HeadlightRenderers = new List<Renderer>(4),
@@ -689,7 +708,7 @@ namespace OurWorld.World
             {
                 if (allT[t] == null || allT[t] == go.transform) continue;
                 string n = allT[t].name;
-                if (n.IndexOf("Wheel", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                if ((n.StartsWith("TrafficWheel_") || n.StartsWith("Wheel_")) &&
                     n.IndexOf("Steering", StringComparison.OrdinalIgnoreCase) < 0 &&
                     allT[t].GetComponent<WheelCollider>() == null)
                 {

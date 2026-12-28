@@ -77,6 +77,7 @@ namespace OurWorld.World
         private GameObject _checkpointGateGo;
         private GameObject _rivalCarGo;
         private int _rivalWpIdx;
+        private Vehicle.VehicleRig _rivalRig;
         private float _rivalSpeed;
         private bool _rivalFinished;
         private int _tier;
@@ -471,6 +472,7 @@ namespace OurWorld.World
             Material mag = MakeMat(new Color(0.98f, 0.22f, 0.56f), new Color(0.96f, 0.18f, 0.50f) * 1.8f);
             SpawnShowroomTunerCar(_rivalCarGo.transform, "Visual", Vector3.zero, Quaternion.identity, new Color(0.86f, 0.10f, 0.24f), mag);
             _rivalWpIdx = 1;
+            _rivalRig = _rivalCarGo.GetComponentInChildren<Vehicle.VehicleRig>();
             _rivalSpeed = 12.5f;
         }
 
@@ -570,6 +572,7 @@ namespace OurWorld.World
                         }
                     }
 
+                    if (_rivalRig) _rivalRig.Roll(_rivalSpeed * dt);
                     Vector3 nextRPos = Vector3.MoveTowards(_rivalCarGo.transform.position, moveTarget, _rivalSpeed * dt);
                     _rivalCarGo.transform.position = nextRPos;
                 }

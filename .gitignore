@@ -63,11 +63,17 @@ Thumbs.db
 # Auto-generated multi-resolution store poster exports (regenerated via release/store_screenshots/generate_store_posters.py)
 release/store_screenshots/app_store_6.5/
 release/store_screenshots/app_store_6.7/
+release/store_screenshots/app_store_6.9/
 release/store_screenshots/app_store_ipad_12.9/
+release/store_screenshots/app_store_ipad_13/
 release/store_screenshots/google_play_phone/
 release/store_screenshots/google_play_tablet_7/
 release/store_screenshots/google_play_tablet_10/
 release/store_screenshots/en-US/
+
+# Intermediate Blender work-in-progress files, QA captures and reports
+Art/_WIP/
+Art/_Exports/
 
 # Local Blender rig backup scratch folder (originals already tracked in git history)
 scripts/blender/reference_rigs/

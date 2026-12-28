@@ -786,6 +786,10 @@ namespace OurWorld.Jobs
         private GameObject BuildCarriedPizzaBoxVisual()
         {
             GameObject root = new GameObject("PlayerCarriedPizzaBox");
+            if (OurWorld.World.WorldKit.Place("Item_PizzaBox", root.transform, new Vector3(0f, -0.026f, 0f), Quaternion.identity, shadows: false) != null)
+            {
+                return root;
+            }
             Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Sprites/Default");
             _pizzaBoxMat = new Material(lit);
             _pizzaStripeMat = new Material(lit);
@@ -1407,9 +1411,11 @@ namespace OurWorld.Jobs
             }
 
             int variant = index % 3;
-            GameObject modelTrash = variant == 0
-                ? OurWorldModelLibrary.InstantiateModel("OW_TrashBag", root.transform, Vector3.zero, Quaternion.identity, Vector3.one * 0.68f, removeColliders: true)
-                : null;
+            string litterKit = variant == 0 ? "Prop_TrashLitterBag" : variant == 1 ? "Prop_CrushedCan" : "Prop_CardboardCarton";
+            GameObject modelTrash = OurWorld.World.WorldKit.Place(litterKit, root.transform, Vector3.zero, (index * 47f) % 360f)
+                ?? (variant == 0
+                    ? OurWorldModelLibrary.InstantiateModel("OW_TrashBag", root.transform, Vector3.zero, Quaternion.identity, Vector3.one * 0.68f, removeColliders: true)
+                    : null);
 
             if (modelTrash == null)
             {

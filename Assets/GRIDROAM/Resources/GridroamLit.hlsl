@@ -4,6 +4,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
 half _WorldRich; // 0 on the Low tier: skips the optional samples
+half _GlobalWetness; // 0..1 physical rain wetness driven by NeighborhoodWeatherSystem
 
 half3 LampLight(float3 positionWS, float4 positionCS, half3 n, half3 view)
 {

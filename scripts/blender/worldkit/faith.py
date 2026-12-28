@@ -210,10 +210,16 @@ def script(k, a, b, z, y, mat):
         u = a + p * (i + .5); w = z - s * .020; f([(u + .055, w), (u, w - .028), (u - .055, w), (u, w + .028)]); u = a + p * i; f([(u + .016, z), (u, z - .10 * .6), (u - .016, z), (u, z + .10 * .6)])
 
 
-@model('Mosque_InteriorProps', cat='interior', ao=1.6)
+@model('Mosque_InteriorProps', cat='interior', lods=3, ao=1.6)
 def props(k):
     """Carpet, mihrab, minber, lectern, chandelier, shoe racks and reading stands inside the mosque."""
     g, g2 = Mat(FABRIC, '#1F5C46'), Mat(FABRIC, '#2A6E54'); line = Mat(FABRIC, '#C9A95C'); z = .175
+    if k.far:
+        k.face([(-7.5, -7.45, z), (7.5, -7.45, z), (7.5, 7.45, z), (-7.5, 7.45, z)], g)
+        k.span(-1.45, 1.45, -7.52, -6.96, .16, 4.12, marble, skip='d')
+        k.span(-5.24, -4.36, -7.25, -4.15, .16, 2.4, walnut, skip='d')
+        k.lathe([(2.35, 4.0), (2.45, 4.12), (2.35, 4.12)], 10, brassm)
+        return
     m = 11                                                                                     # carpet: prayer rows, each place with its own niche
     for j in range(m):
         y0, y1 = -7.45 + j * 14.9 / m, -7.45 + (j + 1) * 14.9 / m; k.face([(-7.5, y0, z), (7.5, y0, z), (7.5, y1, z), (-7.5, y1, z)], g if j % 2 else g2); k.face([(-7.5, y1 - .09, z + .002), (7.5, y1 - .09, z + .002), (7.5, y1 - .02, z + .002), (-7.5, y1 - .02, z + .002)], line)
@@ -271,10 +277,16 @@ def props(k):
             for q in (-1, 1): v = [(0, -.13, .24), (0, .13, .24), (q * .21, .13, .365), (q * .21, -.13, .365)]; k.face(v if q < 0 else v[::-1], cream)
 
 
-@model('Mosque_Sadirvan', cat='landmark', ao=1.4)
+@model('Mosque_Sadirvan', cat='landmark', lods=3, ao=1.4)
 def sadirvan(k):
     """Octagonal ablution fountain: stepped base, panelled basin with taps, eight columns, arches and a lead dome."""
     f = math.pi / 8; O = lambda r: [(r * math.cos(TAU * i / 8 + f), r * math.sin(TAU * i / 8 + f)) for i in range(8)]; ap = math.cos(f)
+    if k.far:
+        k.prism(O(2.65), 0, .20, marble)
+        k.prism(O(1.60), .20, 1.15, marble, water)
+        for i in range(8): a = TAU * i / 8 + f; k.cyl((2.18 * math.cos(a), 2.18 * math.sin(a), .20), (2.18 * math.cos(a), 2.18 * math.sin(a), 3.22), .10, .10, 4, marble, caps='')
+        k.lathe([(3.0, 3.22), (1.85, 3.74), (1.82, 4.12), (0, 5.22)], 8, lead, smooth=False, start=f)
+        return
     k.prism(O(2.75), 0, .10, lime2); k.prism(O(2.58), .10, .20, marble); k.lathe([(1.98, .20), (1.98, .26), (1.86, .26), (1.84, .205)], 8, marble, smooth=False, start=f); k.lathe([(1.62, .20), (1.62, .34), (1.52, .38), (1.52, 1.02), (1.66, 1.06), (1.66, 1.16), (1.40, 1.16), (1.38, .96)], 8, marble, smooth=False, start=f); k.face([(x, y, .98) for x, y in O(1.40)], water)
     n = 18 if k.hi else 8; k.lathe([(.20, .9), (.13, 1.0), (.10, 1.35), (.16, 1.42), (.62, 1.56), (.66, 1.60), (.52, 1.58), (0, 1.54)], n, marble, crease=40); k.lathe([(0, 1.565), (.55, 1.59)][::-1], n, water); k.lathe_at(0, 0, 1.55, [(.05, 0), (.03, .14), (.08, .20), (0, .30)], 10 if k.hi else 5, brassm)
     for i in range(8):
@@ -331,10 +343,17 @@ def tower(k, x, y, r, z0, z1, n, seed, start=0., roof=None):
             k.lathe([(r * 1.22, z1 + .62), (r * 1.24, z1 + .70), (r * .62, z1 + 1.75), (.0, roof)], 16 if k.hi else 8, P.tile, crease=60); k.lathe([(0, z1 + 1.4), (r * 1.22, z1 + .62)], 16 if k.hi else 8, oakd); k.lathe_at(0, 0, roof - .12, [(.07, 0), (.14, .16), (.03, .34), (0, .62)], 8, gild)
 
 
-@model('Land_AydosCastle', cat='landmark', ao=3)
+@model('Land_AydosCastle', cat='landmark', lods=3, ao=3)
 def castle(k):
     """Fortress court 21 x 19 (wall centre lines), open gate at -x; standing level 3.05."""
     z0, z1 = 3.05, 7.5; T = 1.6
+    if k.far:
+        for q in ((-10.5, 10.5, 8.7, 10.3), (-10.5, 10.5, -10.3, -8.7), (9.7, 11.3, -9.5, 9.5), (-11.3, -9.7, -9.5, -2.95), (-11.3, -9.7, 2.95, 9.5)):
+            k.span(*q, 1.85, z1 + .6, wallc, skip='d')
+        for tx, ty, tr, tz in ((10.5, 9.5, 2.4, 12.1), (10.5, -9.5, 2.35, 11.2), (-10.5, 9.5, 2.1, 10.5), (-10.5, -9.5, 2.1, 10.1)):
+            k.cyl((tx, ty, 1.82), (tx, ty, tz), tr * 1.1, tr, 8, wallc)
+        k.lathe_at(10.5, -9.5, 11.2, [(2.7, 0), (0, 3.4)], 8, P.tile)
+        return
     def run(s, a, b, seed):
         with k.side(s, 22.6, 20.6)[0]:
             for y, r in ((0, 0), (-T, 180)):

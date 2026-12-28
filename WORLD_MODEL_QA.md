@@ -23,7 +23,7 @@ BlueApartman81, GreyPinkHouse46, HalfBrickHouse, House66South_Hafsa, ModernApart
 
 ## Bilinçli bırakılanlar
 
-- Oyuncunun eline aldığı küçük eşya, animasyon parçaları ve mini oyun aletleri (yemek, bardak, fırça gibi) kodla kurulan basit biçimlerini korudu. Ekranda birkaç piksel kaplıyor ve kare kare hareket ettiriliyorlar.
+- Market/mağaza raflarından sepete eklenen 24 ürün (`Item_<ShopPropVisual>`) ve oto servis / oto yıkama el aletlerinin 7'si de (`Tool_<ServiceTool>`) artık Blender 5.3 ile modellenmiş WorldKit parçalarıdır (`scripts/blender/worldkit/everyday_props.py`). Yalnız süpürge sapı, olta misinası, fıskiye su huzmesi gibi ince çizgisel efekt parçaları hafiflik için prosedürel kaldı.
 - AVM'de cam korkuluk, cam duvar, tavan ışığı ve ince tavan kirişleri düz biçimde kaldı; gerçekte de düz levhalar. Tezgâh, raf, masa, koltuk, asansör, yürüyen merdiven, havuzlu fıskiye ve çatı katı yeni modellerle kuruluyor.
 - `Istanbul_StreetCat.fbx` hâlâ bazı sahne kedilerinde kullanılıyor; davranış kodu parça adlarına bağlı olduğu için değiştirilmedi.
 
@@ -107,13 +107,35 @@ Sınama: EditMode 138/138, `clash` 0, `solid` denetiminde yeni geçilir hale gel
 
 Çalıştırma: `-botMode unseen -part 0|1` ya da tek yer için `-at "x,z;x,z"`.
 
+## Kapsamlı Görsel Kalite Yükseltmesi – Tur 3 (26 Aralık 2026)
+
+Bu turda 62 yeni/yükseltilmiş WorldKit FBX modeli (`bridge_infra.py`, `everyday_props.py`, `civic.py`, `home.py`, `landmarks.py`, `sea.py`), 31 adet 3-LOD `Fleet` kara/iki teker/binilebilir deniz taşıtı (`Resources/Fleet/*.fbx` + 29 binilebilir gemi/tekne), merkezi 33-yüzeyli `PbrMaterialLibrary`, `_GlobalWetness` yağmur ıslaklığı, 13 kutu yansıtmalı bölge yansıma probu (`UrpRealismLightingOverhaul`) ve 4 grafik kalite profili (`Low`, `Medium`, `High`, `Ultra`) entegre edilip doğrulandı.
+
+| Sınama | Sonuç |
+|---|---|
+| `WorldKitSceneSwap.VerifyBounds` | 462 WorldKit modelinin tamamında 0 derleyici hatası, 0 `[WKB] COLLIDER` taşması |
+| EditMode NUnit Test Paketi | **144 / 144 geçti (%100, 0 hata)** — `BuiltWorld_NothingStandsInsideAnotherThing` (10.000+ sahne parçasında 0 çakışma), `FleetTests` (4/4), `HudOverlapPlayTests`, `SportLocomotion_MixamoFeet_DoNotSlide` dahil |
+| Boğaz Köprüsü Botu (`-botMode bridge`) | **Tamamı geçti (0 BUG):** 5 şeridin tamamında en büyük yol basamağı 3,5 cm; 4 trafik aracı kesintisiz akıyor; doğu/batı yönlerinde 30 km/sa ve 95 km/sa sürüş testleri eksiksiz tamamlandı |
+| Kara ve Deniz Filosu (`FleetDriveCheck.Run`) | **Çıkış kodu 0:** 5 araç şasi değişimi + **29 binilebilir gemi/tekne** canlı sahnede 0 oyun istisnası ile doğrulandı |
+| Çoklu Işık, Hava ve Kalite Görüntü Denetimi | Öğle (`14:00`, 17 kamera + 4 yakın çekim), Altın Saat (`17:45`, 6 kamera), Gece (`22:00`, 7 kamera), Yaz Yağmuru (`SummerShower`, `_GlobalWetness=0,92`, 6 kamera) ve `Low` / `Ultra` kalite profilleri (4'er kamera) tek tek render edilip gözle incelendi |
+
+Görsel denetimde yakalanıp aynı turda düzeltilen hatalar:
+1. Eğik kiremit çatılı WorldKit binalarının düz `BoxCollider` tavanına ışın düşmesi yüzünden havada asılı duran su depoları ve güneş enerjisi panelleri (`FacadeDetailDresser`) kaldırıldı.
+2. Boğaz Köprüsü ankraj odalarındaki (`Land_BridgeAnchorage`) dökme demir kablo manşetleri `+35°` kule açısına getirildi; ana taşıyıcı kablolar doğrudan manşet ağzına bağlandı.
+3. Boğaz Köprüsü H-kuleleri ve HGS gantrileri için şeritleri tamamen açık bırakan özel ikiz ayak çarpışma kutuları (`CUSTOM_BOXES`) tanımlandı.
+4. Kuzeyyaka Balıkçısı (`Shop_Fishmonger`) içine giren göl kenarı çınar ağacı dükkan arkasına taşındı; spor kompleksi şezlong/şemsiye ve projektör çevre boşlukları sıfır çakışmaya getirildi.
+5. `OW_Weapon_Sniper.fbx` üzerindeki 9 cm ayrık duran bipod ayakları gövdeye çelik Picatinny/Harris boyunduruğu ile birleştirildi.
+
+Doğrulanmayanlar: Gerçek fiziksel Android/iOS telefon üzerinde uzun süreli termal (20 dk) FPS ve bellek ölçümü henüz bağlı cihaz olmadığı için yapılmadı.
+
 ## Bütçeyi aşan yeni modeller
 
-91 model (toplam 385). Gerekçesi olmayan aşım bırakılmadı.
+101 model (toplam 462). Gerekçesi olmayan aşım bırakılmadı.
 
 | Model | Kategori | LOD0 | Son LOD | Gerekçe |
 |---|---|---:|---:|---|
 | Arena_Van | Araç | 1508 | 796 | içi gezilen ya da tek örnek taşıt |
+| Beach_Bar | Sokak mobilyası | 1230 | 222 | etkileşimli ya da büyük taşıyıcı (gantri, tezgâh); mahallede birkaç adet |
 | Bld_Hotel | Bina | 5254 | 1312 | dört cephesi de pencereli 4–5 katlı blok; yakında birkaç tanesi LOD0, uzakta 700–1.100 üçgen |
 | Bus_Body | Araç | 4076 | 1984 | koltuk, tutamak ve şoför bölümü olan içi gezilir otobüs; eskiden 100’den fazla ayrı parçaydı |
 | City_3AS | Bina | 3593 | 626 | dört cephesi de pencereli 4–5 katlı blok; yakında birkaç tanesi LOD0, uzakta 700–1.100 üçgen |
@@ -147,6 +169,7 @@ Sınama: EditMode 138/138, `clash` 0, `solid` denetiminde yeni geçilir hale gel
 | Dist_AptC4 | Bina | 3072 | 608 | dört cephesi de pencereli 4–5 katlı blok; yakında birkaç tanesi LOD0, uzakta 700–1.100 üçgen |
 | Dist_AptC5 | Bina | 3750 | 724 | dört cephesi de pencereli 4–5 katlı blok; yakında birkaç tanesi LOD0, uzakta 700–1.100 üçgen |
 | Dist_CivicHall | Bina | 4032 | 1250 | dört cephesi de pencereli 4–5 katlı blok; yakında birkaç tanesi LOD0, uzakta 700–1.100 üçgen |
+| Dist_Mosque | Özel yapı | 7174 | 2478 | Abdurrahmangazi Merkez Camii: kubbe kasnağı, pandantif kubbeleri, üç gözlü son cemaat revakı ve çift şerefeli minareler; uzakta 2.478 üçgen |
 | Dist_Stall | Sokak mobilyası | 1390 | 494 | etkileşimli ya da büyük taşıyıcı (gantri, tezgâh); mahallede birkaç adet |
 | Dist_TeaKiosk | Sokak mobilyası | 1116 | 276 | etkileşimli ya da büyük taşıyıcı (gantri, tezgâh); mahallede birkaç adet |
 | Fair_Stage | Lunapark | 3784 | 312 | tek örnek, silüeti belirleyen parça |
@@ -159,16 +182,18 @@ Sınama: EditMode 138/138, `clash` 0, `solid` denetiminde yeni geçilir hale gel
 | Hamidiye_FatihCommercialBlock | Bina | 4204 | 1050 | eski hâli 19.676 üçgendi |
 | Hamidiye_SeyyidKutupApt | Bina | 3354 | 810 | eski hâli 5.420 üçgendi |
 | Ind_Workshop | Endüstriyel | 1264 | 350 | tek örnek, uzaktan LOD’a düşer |
+| Interior_AcousticPiano | İç mekân | 2262 | 358 | 88 tuşlu konsol piyano ve tabure birleşik tek model; yalnız iç mekânda 1 örnek, uzakta 358 üçgen |
 | Interior_BedroomSet | İç mekân | 3416 | 1534 | tek örnek, uzaktan LOD’a düşer |
 | Interior_DiningSet | İç mekân | 3176 | 1532 | tek örnek, uzaktan LOD’a düşer |
-| Interior_MarketShelf | İç mekân | 5074 | 2726 | tek örnek, uzaktan LOD’a düşer |
+| Interior_MarketShelf | İç mekân | 5074 | 2726 | market içi dolu çift yüzlü raf ünitesi; uzakta 2.726 üçgen |
 | Interior_PlumberBench | İç mekân | 1880 | 744 | tek örnek, uzaktan LOD’a düşer |
 | Interior_StudyDesk | İç mekân | 2314 | 863 | tek örnek, uzaktan LOD’a düşer |
 | Interior_TurkishRugKilim | İç mekân | 1990 | 492 | tek örnek, uzaktan LOD’a düşer |
 | Interior_TurkishSofaL | İç mekân | 2580 | 1234 | tek örnek, uzaktan LOD’a düşer |
 | Interior_TurkishTeaTable | İç mekân | 2182 | 888 | tek örnek, uzaktan LOD’a düşer |
 | Istanbul_SimitCart | Sokak mobilyası | 1586 | 418 | eski hâli 2.276 üçgen ve çok malzemeliydi |
-| Land_AydosCastle | Özel yapı | 13380 | 3358 | tek örnek, uzaktan LOD’a düşer |
+| Land_AydosCastle | Özel yapı | 13380 | 3358 | Aydos Kalesi burç ve sur kompleksi, tek örnek; uzakta 3.358 üçgen |
+| Land_BridgePortalGantry | Sokak mobilyası | 1576 | 224 | etkileşimli ya da büyük taşıyıcı (gantri, tezgâh); mahallede birkaç adet |
 | Mall_Bookcase | İç mekân | 1458 | 254 | raflardaki bütün kitaplar içinde; uzakta 254 üçgen |
 | Mall_Chandelier | İç mekân | 1668 | 588 | atriyumun tek avizesi |
 | Mall_Cooler | İç mekân | 3594 | 1032 | cam kapaklı dolap; içindeki ürünler tek mesh. Yakında LOD0, uzakta 1.032 üçgen |
@@ -180,12 +205,12 @@ Sınama: EditMode 138/138, `clash` 0, `solid` denetiminde yeni geçilir hale gel
 | Mall_RoofPlanter | İç mekân | 1582 | 132 | tek örnek, uzaktan LOD’a düşer |
 | Mall_ShoeWall | İç mekân | 1746 | 422 | tek mesh hâlinde bütün ayakkabı duvarı |
 | Mall_WallShelf | İç mekân | 1240 | 212 | dolu duvar rafı; uzakta 212 üçgen |
-| Mosque_InteriorProps | İç mekân | 7500 | 2014 | tek örnek, uzaktan LOD’a düşer |
-| Mosque_Sadirvan | Özel yapı | 6672 | 1968 | tek örnek, uzaktan LOD’a düşer |
+| Mosque_InteriorProps | İç mekân | 7500 | 2014 | cami içi mihrap, minber, vaaz kürsüsü ve avize tek paket; yalnız içeride görünür, uzakta 2.014 üçgen |
+| Mosque_Sadirvan | Özel yapı | 6672 | 1968 | avlunun mermer şadırvanı, tek örnek; uzakta 1.968 üçgen |
 | Nat_Islet | Doğa | 13376 | 1850 | ufuktaki adacık; yakına gidilmez, çoğunlukla son LOD |
 | OW_HomeAquariumAndPlant | İç mekân | 1904 | 384 | tek örnek, uzaktan LOD’a düşer |
-| OW_HomeBackyardMangal | İç mekân | 8034 | 2145 | tek örnek, uzaktan LOD’a düşer |
-| OW_HomeLuxurySofaSet | İç mekân | 5300 | 2058 | tek örnek, uzaktan LOD’a düşer |
+| OW_HomeBackyardMangal | İç mekân | 8034 | 2145 | oyuncunun bahçesindeki taş barbekü ve çardak, tek örnek; uzakta 2.145 üçgen |
+| OW_HomeLuxurySofaSet | İç mekân | 5300 | 2058 | satın alınan salon koltuk takımı ve sehpa birleşik; yalnız ev içinde, uzakta 2.058 üçgen |
 | OW_HomeMediaAndConsole | İç mekân | 1918 | 530 | tek örnek, uzaktan LOD’a düşer |
 | Park_FlowerBed | Doğa | 2482 | 258 | tek örnek, uzaktan LOD’a düşer |
 | Pier_Stone26 | Yol ve zemin | 910 | 562 | tek örnek, uzaktan LOD’a düşer |
@@ -193,14 +218,20 @@ Sınama: EditMode 138/138, `clash` 0, `solid` denetiminde yeni geçilir hale gel
 | Prop_SimitCart | Sokak mobilyası | 1586 | 418 | Istanbul_SimitCart ile aynı aile |
 | Race_Flood | Sokak mobilyası | 938 | 214 | etkileşimli ya da büyük taşıyıcı (gantri, tezgâh); mahallede birkaç adet |
 | Race_Gantry | Sokak mobilyası | 1788 | 476 | etkileşimli ya da büyük taşıyıcı (gantri, tezgâh); mahallede birkaç adet |
-| Street_BuskSet | Sokak mobilyası | 930 | 462 | etkileşimli ya da büyük taşıyıcı (gantri, tezgâh); mahallede birkaç adet |
+| Ship_Aground | Araç | 1677 | 389 | içi gezilen ya da tek örnek taşıt |
+| Ship_Cargo | Araç | 6281 | 782 | içi gezilen ya da tek örnek taşıt |
+| Ship_Gulet | Araç | 2297 | 521 | içi gezilen ya da tek örnek taşıt |
+| Ship_Trawler | Araç | 2139 | 359 | içi gezilen ya da tek örnek taşıt |
+| Ship_Yacht | Araç | 1323 | 311 | içi gezilen ya da tek örnek taşıt |
 | Street_HighwayGantry | Sokak mobilyası | 1156 | 452 | etkileşimli ya da büyük taşıyıcı (gantri, tezgâh); mahallede birkaç adet |
 | Street_Pylon | Sokak mobilyası | 2388 | 816 | etkileşimli ya da büyük taşıyıcı (gantri, tezgâh); mahallede birkaç adet |
-| Sultanbeyli_GreyPinkHouse46 | Ev | 4376 | 614 | tek örnek, uzaktan LOD’a düşer |
-| Sultanbeyli_House66South_Hafsa | Ev | 3508 | 634 | tek örnek, uzaktan LOD’a düşer |
-| Sultanbeyli_House66_Yellow | Ev | 5768 | 514 | tek örnek, uzaktan LOD’a düşer |
-| Sultanbeyli_HzOsmanCamii | Özel yapı | 29459 | 7183 | tek örnek, uzaktan LOD’a düşer |
-| Sultanbeyli_Selman48_House | Ev | 4986 | 660 | tek örnek, uzaktan LOD’a düşer |
+| Sultanbeyli_GreyPinkHouse46 | Ev | 4376 | 614 | Selman Sokağı çok katlı konut, tek örnek; uzakta 614 üçgen |
+| Sultanbeyli_House66South_Hafsa | Ev | 3508 | 634 | Selman Sokağı bahçeli ev, tek örnek; uzakta 634 üçgen |
+| Sultanbeyli_House66_Yellow | Ev | 5768 | 514 | Selman Sokağı köşe evi, tek örnek; uzakta 514 üçgen |
+| Sultanbeyli_HzOsmanCamii | Özel yapı | 29459 | 7183 | mahallenin ana camisi, tek örnek; uzakta 7.183 üçgen |
+| Sultanbeyli_ModernApartman | Bina | 5364 | 512 | dört cephesi de pencereli 4–5 katlı blok; yakında birkaç tanesi LOD0, uzakta 700–1.100 üçgen |
+| Sultanbeyli_Selman48_House | Ev | 7856 | 762 | oyuncunun içine girilen ana evi, tek örnek; uzakta 762 üçgen |
+| Sultanbeyli_YellowApartman | Bina | 5202 | 498 | dört cephesi de pencereli 4–5 katlı blok; yakında birkaç tanesi LOD0, uzakta 700–1.100 üçgen |
 | Track_Gantry | Sokak mobilyası | 1312 | 336 | etkileşimli ya da büyük taşıyıcı (gantri, tezgâh); mahallede birkaç adet |
 | Tree_Bush | Doğa | 1056 | 60 | tek örnek, uzaktan LOD’a düşer |
 | Vehicle_Ferry | Araç | 2718 | 595 | eski vapur 6.860 üçgendi |

@@ -30,9 +30,15 @@ def plinth(k, w, d, h=.1): k.span(-w / 2 + .05, w / 2 - .05, -d / 2 + .05, d / 2
 
 
 # ---------------------------------------------------------------- counters
-@model('Mall_Counter', cat='interior', ao=1.4)
+@model('Mall_Counter', cat='interior', lods=3, ao=1.4)
 def counter(k):
     """Till counter 4.4 x 0.92, worktop at 1.11; brand coloured front."""
+    if k.far:
+        k.span(-2.2, 2.2, -.42, .46, 0, 1.05, oak, skip='dt')
+        k.span(-2.14, 2.14, .46, .47, .16, .98, brand, skip='b')
+        k.span(-2.27, 2.27, -.52, .54, 1.05, 1.11, st)
+        k.box((1.1, 0, 1.40), (.44, .06, .34), bk)
+        return
     plinth(k, 4.4, .92); k.span(-2.2, 2.2, -.4, .42, .1, 1.05, oak, skip='dt'); k.span(-2.12, 2.12, .42, .46, .18, .98, brand, bevel=.012, skip='b'); k.span(-2.27, 2.27, -.52, .54, 1.05, 1.11, st, bevel=.02)
     k.span(-2.12, 2.12, .455, .47, .52, .55, br, skip='b'); k.span(-2.1, 2.1, .4, .47, .1, .13, led, skip='db')
     for x in (-2.2, 2.2): k.span(x - .04, x + .04, -.42, .47, .1, 1.05, bk, skip='dt')
@@ -68,9 +74,14 @@ def food(k):
     for i in range(n): a, b = -1.55 + 3.1 * i / n, -1.55 + 3.1 * (i + 1) / n; both(k, [(b, .76, 2.5), (a, .76, 2.5), (a, .74, 2.76), (b, .74, 2.76)], brandf if i % 2 else Mat(FABRIC, '#EFE8D8'))
 
 
-@model('Mall_RoofKiosk', cat='interior', ao=2)
+@model('Mall_RoofKiosk', cat='interior', lods=3, ao=2)
 def roofk(k):
     """Terrace restaurant 4.6 m wide: counter, grill wall with menu, timber canopy and fascia (sign plane y 0.75, z 3.08)."""
+    if k.far:
+        k.span(-2.3, 2.3, -.5, .52, 0, 1.08, oak, skip='dt'); k.span(-2.4, 2.4, -.62, .64, 1.08, 1.17, st)
+        k.span(-2.4, 2.4, -1.74, -1.56, 0, 2.95, Mat(TILE, '#E8E2D4'), skip='d')
+        k.span(-2.55, 2.55, -1.85, .74, 2.82, 3.38, brand)
+        return
     plinth(k, 4.6, 1.1); k.span(-2.3, 2.3, -.5, .5, .1, 1.08, oak, skip='dt'); k.span(-2.22, 2.22, .5, .55, .18, 1.0, brand, bevel=.012, skip='b'); k.span(-2.4, 2.4, -.62, .64, 1.08, 1.17, st, bevel=.02); k.span(-2.22, 2.22, .545, .56, .56, .59, br, skip='b')
     k.span(-2.4, 2.4, -1.74, -1.56, 0, 2.95, Mat(TILE, '#E8E2D4'), skip='d'); k.span(-2.4, 2.4, -1.56, -1.0, .0, .9, P.galv, bevel=.02, skip='d'); k.span(-2.42, 2.42, -1.58, -.98, .9, .94, P.chrome)
     k.span(-1.85, 1.85, -1.56, -1.5, 1.62, 2.5, bk, bevel=.02)
@@ -118,9 +129,14 @@ def stand(k):
     for y in ((-.95, -.35, .35, .95) if k.hi else (0,)): w = .27 if k.hi else 1.3; k.span(-.3, .3, y - w, y + w, .24, .56, Mat(WOOD, '#A87C4C'), skip='dt', bevel=0); k.span(-.27, .27, y - w + .03, y + w - .03, .5, .54, Mat(FABRIC, G[int(abs(y) * 10) % 8]), skip='d')
 
 
-@model('Mall_ClothTable', cat='interior', ao=1.1)
+@model('Mall_ClothTable', cat='interior', lods=3, ao=1.1)
 def ctable(k):
     """Folded clothes table 0.9 x 3.8, top 0.90: brand coloured panel ends and stacks on the lower shelf."""
+    if k.far:
+        k.span(-.44, .44, -1.9, 1.9, .83, .9, wh)
+        for y in (-1.84, 1.84): k.span(-.4, .4, y - .04, y + .04, 0, .83, oak, skip='td')
+        k.span(-.32, .32, -1.6, 1.6, .14, .76, Mat(FABRIC, G[1]), skip='d')
+        return
     for y in (-1.86, 0, 1.86): k.span(-.4, .4, y - .03, y + .03, 0, .83, oak, skip='td')
     k.span(-.44, .44, -1.9, 1.9, .83, .9, wh, bevel=.015); k.span(-.38, .38, -1.84, 1.84, .1, .14, oak); k.span(-.38, .38, -1.84, 1.84, .46, .49, oak)
     for z in (.14, .49):
@@ -129,9 +145,14 @@ def ctable(k):
             for j in range(3 if k.hi else 1): k.span(-.3, .3, y - w, y + w, z + j * .085, z + .08 + j * .085, Mat(FABRIC, G[(i * 3 + j * 2 + int(z * 10)) % 8]), bevel=0, skip='d')
 
 
-@model('Mall_Rack', cat='interior', ao=1.1)
+@model('Mall_Rack', cat='interior', lods=3, ao=1.1)
 def rack(k):
     """Wall rail with hanging clothes, 0.55 x 3.6, 1.75 high; clothes hang free on both sides."""
+    if k.far:
+        for y in (-1.76, 1.76): k.span(-.04, .04, y - .04, y + .04, 0, 1.72, bk, skip='d')
+        k.span(-.24, .24, -1.68, 1.68, .65, 1.62, Mat(FABRIC, '#33475E'))
+        k.span(-.22, .22, -1.74, 1.74, .22, .26, oak)
+        return
     for y in (-1.76, 1.76): k.beam((0, y, 0), (0, y, 1.72), .05, .05, bk); k.span(-.26, .26, y - .03, y + .03, 0, .05, bk)
     k.cyl((0, -1.8, 1.7), (0, 1.8, 1.7), .022, .022, 6, br); k.span(-.22, .22, -1.74, 1.74, .22, .26, oak); n = n_(k, 20, 6)
     for i in range(n):
@@ -142,9 +163,15 @@ def rack(k):
     for i in range(5 if k.hi else 1): k.span(-.17, .17, -1.5 + i * .72, -1.2 + i * .72, .26, .4, Mat(PAINT, G[i]), skip='d')
 
 
-@model('Mall_WallShelf', cat='interior', ao=1.2)
+@model('Mall_WallShelf', cat='interior', lods=3, ao=1.2)
 def wshelf(k):
     """Wall unit 2.6 m along y, 0.6 deep, 2.2 high; front +x. Brand crown, stocked glass shelves with light strips."""
+    if k.far:
+        k.span(-.3, .28, -1.3, 1.3, 0, 1.98, wh, skip='d')
+        k.span(-.3, .3, -1.32, 1.32, 1.98, 2.2, brand)
+        for j, z in enumerate((.55, 1.0, 1.45)):
+            k.face([(.29, -1.24, z - .12), (.29, 1.24, z - .12), (.29, 1.24, z + .14), (.29, -1.24, z + .14)], Mat(PAINT, G[j * 2]))
+        return
     k.span(-.3, -.26, -1.3, 1.3, 0, 2.2, wh, skip='d'); k.span(-.3, .28, -1.3, 1.3, 0, .4, wh, skip='d', bevel=0); k.span(-.3, .3, -1.32, 1.32, 1.98, 2.2, brand, bevel=.02); k.span(.28, .295, -1.28, 1.28, .19, .21, br, skip='b')
     for y in (-1.3, 0, 1.3): k.span(-.28, .22, y - .02, y + .02, .4, 1.98, wh, skip='d')
     for j, z in enumerate((.4, .8, 1.2, 1.6)):
@@ -238,19 +265,30 @@ def cooler(k):
         for j, z in enumerate((.26, .74, 1.2, 1.64)): k.span(a, a + 1.0, -.14, .12, z, z + .02, P.chrome); row(k, a + .04, a + .98, -.08, .08, z + .02, (.2, .34), i + j * 3, .2, .35)
 
 
-@model('Mall_Vanity', cat='interior', ao=1)
+@model('Mall_Vanity', cat='interior', lods=3, ao=1)
 def vanity(k):
     """Low goods cabinet 0.78 x 2.2, top 0.92, drawers and brand edge on both long sides."""
-    k.span(-.33, .33, -1.04, 1.04, 0, .1, bk, skip='td'); k.span(-.37, .37, -1.08, 1.08, .1, .84, wh, skip='td'); k.span(-.39, .39, -1.1, 1.1, .84, .92, st, bevel=.015); k.span(-.385, .385, -1.095, 1.095, .815, .84, brand, skip='td')
+    if k.far:
+        k.span(-.37, .37, -1.08, 1.08, 0, .84, wh, skip='d')
+        k.span(-.39, .39, -1.1, 1.1, .84, .92, st)
+        return
+    k.span(-.33, .33, -1.04, 1.04, 0, .1, bk, skip='td'); k.span(-.37, .37, -1.08, 1.08, .1, .84, wh, skip='td'); k.span(-.39, .39, -1.1, 1.1, .84, .92, st, bevel=.015 if k.hi else 0); k.span(-.385, .385, -1.095, 1.095, .815, .84, brand, skip='td')
     for s in (-1, 1):
-        for i in range(3):
-            y = -.7 + i * .7
-            for z0, z1 in ((.14, .46), (.49, .79)): k.span(*sorted((s * .37, s * .385)), y - .33, y + .33, z0, z1, oak, bevel=0, skip='d'); k.span(*sorted((s * .385, s * .405)), y - .1, y + .1, z1 - .07, z1 - .045, br, skip='')
+        for i in range(3 if k.hi else 1):
+            y = (-.7 + i * .7) if k.hi else 0
+            hw = .33 if k.hi else 1.02
+            for z0, z1 in ((.14, .46), (.49, .79)):
+                k.span(*sorted((s * .37, s * .385)), y - hw, y + hw, z0, z1, oak, bevel=0, skip='d')
+                if k.hi: k.span(*sorted((s * .385, s * .405)), y - .1, y + .1, z1 - .07, z1 - .045, br, skip='')
 
 
-@model('Mall_GatePost', cat='interior', ao=.8)
+@model('Mall_GatePost', cat='interior', lods=3, ao=.8)
 def gpost(k):
     """Goods alarm post 1.56 high, 0.34 deep along y; the lamp strip itself stays in the game."""
+    if k.far:
+        k.span(-.07, .07, -.15, .15, 0, 1.54, bk, skip='d')
+        k.span(-.08, .08, -.12, .12, 1.02, 1.12, brand)
+        return
     k.span(-.1, .1, -.19, .19, 0, .05, P.chrome, bevel=.012); k.span(-.07, .07, -.15, .15, .05, .14, bk, bevel=.012); n = n_(k, 6, 3); p = [(-.13, .1)] + [(-.13 * math.cos(math.pi * i / n), 1.4 + .15 * math.sin(math.pi * i / n)) for i in range(n + 1)] + [(.13, .1)]
     for a, b in zip(p, p[1:]): k.beam((0, a[0], a[1]), (0, b[0], b[1]), .07, .05, bk)
     for x, sg in ((.012, 1), (-.012, -1)): q = [(x, a, b) for a, b in p]; k.face(q[::-1] if sg > 0 else q, gl)
@@ -293,9 +331,16 @@ def pdeck(k):
 
 
 # ---------------------------------------------------------------- small shop pieces
-@model('Mall_Mannequin', cat='interior', ao=.8)
+@model('Mall_Mannequin', cat='interior', lods=3, ao=.8)
 def mann(k):
     """Dressed dummy on a round plinth: slot 1 = top, trousers from the accent slot."""
+    if k.far:
+        tr = Mat(FABRIC, '#3A4658', 2)
+        k.lathe_at(0, 0, 0, [(.33, 0), (.33, .14), (0, .14)], 6, st)
+        k.span(-.16, .16, -.10, .10, .14, .92, tr, skip='d')
+        k.span(-.22, .22, -.11, .11, .92, 1.50, brandf)
+        k.box((0, 0, 1.69), (.16, .16, .24), skin)
+        return
     n = n_(k, 14, 8); k.lathe_at(0, 0, 0, [(.33, 0), (.33, .12), (.31, .14), (0, .14)], n, st); k.lathe_at(0, 0, .1, [(.335, 0), (.335, .025)], n, br); m = n_(k, 8, 6); tr = Mat(FABRIC, '#3A4658', 2); top = brandf
     for s in (-1, 1):
         k.tube([(s * .1, .02, .2), (s * .105, 0, .55), (s * .095, 0, .92)], .066, m, tr); k.span(s * .1 - .045, s * .1 + .045, -.07, .17, .14, .21, bk, bevel=.015)
@@ -336,18 +381,28 @@ def popcorn(k):
 
 
 # ---------------------------------------------------------------- seating
-@model('Mall_Table', cat='interior', ao=1)
+@model('Mall_Table', cat='interior', lods=3, ao=1)
 def table(k):
     """Food court table, top 0.82, 1.38 square with rounded corners."""
+    if k.far:
+        k.span(-.68, .68, -.68, .68, .77, .82, oak)
+        k.span(-.06, .06, -.06, .06, .02, .77, bk, skip='td')
+        k.span(-.32, .32, -.32, .32, 0, .03, bk, skip='d')
+        return
     n = n_(k, 4, 1); p = []
     for q, (cx, cy_) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
         for i in range(n + 1): a = TAU / 4 * q + TAU / 4 * i / n; p.append((cx * .52 + .17 * math.cos(a), cy_ * .52 + .17 * math.sin(a)))
     k.prism(p, .775, .82, oak, bottom=True); k.prism([(x * 1.012, y * 1.012) for x, y in p], .765, .785, br, bottom=True); k.lathe_at(0, 0, 0, [(.33, 0), (.33, .025), (.08, .07), (.05, .12), (.05, .7), (.16, .765)], n_(k, 12, 7), bk)
 
 
-@model('Mall_Chair', cat='interior', ao=.8)
+@model('Mall_Chair', cat='interior', lods=3, ao=.8)
 def chair(k):
     """Shell chair in the brand colour, seat 0.48, front +y."""
+    if k.far:
+        k.span(-.24, .24, -.22, .24, .42, .48, brand)
+        k.span(-.24, .24, -.28, -.22, .46, .88, brand)
+        for s in (-1, 1): [k.span(s * .19 - .02, s * .19 + .02, y * .19 - .02, y * .19 + .02, 0, .42, oak_d, skip='td') for y in (-1, 1)]
+        return
     for s in (-1, 1): [k.beam((s * .17, y * .15, .44), (s * .22, y * .22, 0), .032, .032, oak_d) for y in (-1, 1)]
     k.span(-.25, .25, -.22, .25, .42, .48, brand, bevel=.02); n = 6 if k.hi else 2
     def P_(i, z): t = -1 + 2 * i / n; return (t * (.255 - .03 * z), -.24 + .07 * t * t - .1 * z, .46 + .42 * z)
@@ -355,36 +410,59 @@ def chair(k):
     for i in (0, n): a, b = P_(i, 0), P_(i, 1); both(k, [a, b, (b[0], b[1] - .025, b[2]), (a[0], a[1] - .025, a[2])], brand)
 
 
-@model('Mall_Bench', cat='interior', ao=1)
+@model('Mall_Bench', cat='interior', lods=3, ao=1)
 def bench(k):
     """Oak slat bench 2.2 m, seat 0.51, back at -y."""
-    for i in range(5): y = -.24 + i * .125; k.span(-1.1, 1.1, y - .052, y + .052, .46, .51, oak, bevel=.008)
-    for i in range(3): z = .62 + i * .15; k.beam((-1.1, -.3 - i * .025, z), (1.1, -.3 - i * .025, z), .03, .11, oak)
+    if k.far:
+        k.span(-1.1, 1.1, -.28, .28, .45, .51, oak)
+        k.span(-1.1, 1.1, -.36, -.30, .58, .98, oak)
+        for x in (-.88, .88): k.span(x - .04, x + .04, -.26, .26, 0, .45, bk, skip='td')
+        return
+    for i in range(5 if k.hi else 2): y = (-.24 + i * .125) if k.hi else (-.14 + i * .28); hw = .052 if k.hi else .12; k.span(-1.1, 1.1, y - hw, y + hw, .46, .51, oak, bevel=.008 if k.hi else 0)
+    for i in range(3 if k.hi else 1): z = (.62 + i * .15) if k.hi else .78; hh = .11 if k.hi else .36; k.beam((-1.1, -.3 - i * .025, z), (1.1, -.3 - i * .025, z), .03, hh, oak)
     for x in (-.88, .88): k.beam((x, .26, .44), (x, .26, 0), .05, .05, bk); k.beam((x, -.28, 1.02), (x, -.22, 0), .05, .05, bk); k.beam((x, -.26, .435), (x, .28, .435), .05, .05, bk); k.beam((x, .3, .7), (x, -.3, .7), .06, .04, oak_d); k.beam((x, .27, .7), (x, .27, .46), .04, .04, bk)
 
 
-@model('Mall_Planter', cat='interior', ao=1.4)
+@model('Mall_Planter', cat='interior', lods=3, ao=1.4)
 def planter(k):
-    """Travertine planter 1.45 with an indoor olive tree, 2.9 high."""
-    k.span(-.72, .72, -.72, .72, 0, .66, st, bevel=.04, skip='d'); k.span(-.735, .735, -.735, .735, .56, .6, br, skip='td'); k.span(-.66, .66, -.66, .66, .66, .68, st_d, skip='d'); k.span(-.6, .6, -.6, .6, .67, .69, soil, skip='d')
-    k.tube([(0, 0, .6), (.05, .02, 1.1), (-.02, .04, 1.55), (.03, 0, 1.95)], .06, n_(k, 7, 5), P.bark); [k.tube([(-.01, .03, 1.5), (a * .5, b * .5, 1.95)], .032, 5, P.bark) for a, b in ((-.8, .3), (.7, -.5))]
-    for i, (x, y, z, r) in enumerate(((0, 0, 2.4, .56), (-.42, .22, 2.08, .42), (.42, -.26, 2.12, .44), (.18, .4, 2.2, .36), (-.25, -.38, 2.3, .38))): k.blob((x, y, z), (r, r, r * .8), [P.leaf, P.leaf_l, P.leaf][i % 3], n_(k, 1, 0), .22, seed=i)
-    for i in range(7 if k.hi else 3): a = TAU * i / 7; k.blob((.42 * math.cos(a), .42 * math.sin(a), .75), (.2, .2, .14), P.leaf_d if i % 2 else P.leaf, 0, .25, seed=i + 9)
+    """Travertine planter 1.45 with an indoor olive tree, 2.9 high (mobile-budgeted canopy)."""
+    if k.far:
+        k.span(-.72, .72, -.72, .72, 0, .68, st, skip='d')
+        k.span(-.06, .06, -.06, .06, .66, 1.95, P.bark, skip='td')
+        k.blob((0, 0, 2.28), (.76, .74, .58), P.leaf, 0, .18, seed=0)
+        return
+    k.span(-.72, .72, -.72, .72, 0, .66, st, bevel=.04 if k.hi else 0, skip='d'); k.span(-.735, .735, -.735, .735, .56, .6, br, skip='td'); k.span(-.66, .66, -.66, .66, .66, .68, st_d, skip='d'); k.span(-.6, .6, -.6, .6, .67, .69, soil, skip='d')
+    k.tube([(0, 0, .6), (.05, .02, 1.1), (-.02, .04, 1.55), (.03, 0, 1.95)], .06, n_(k, 7, 5), P.bark); [k.tube([(-.01, .03, 1.5), (a * .5, b * .5, 1.95)], .032, 5 if k.hi else 4, P.bark) for a, b in ((-.8, .3), (.7, -.5))]
+    for i, (x, y, z, r) in enumerate(((0, 0, 2.4, .56), (-.42, .22, 2.08, .42), (.42, -.26, 2.12, .44), (.18, .4, 2.2, .36), (-.25, -.38, 2.3, .38))):
+        k.blob((x, y, z), (r, r, r * .8), [P.leaf, P.leaf_l, P.leaf][i % 3], 0, .22, seed=i)
+    for i in range(4 if k.hi else 2): a = TAU * i / (4 if k.hi else 2); k.blob((.42 * math.cos(a), .42 * math.sin(a), .75), (.2, .2, .14), P.leaf_d if i % 2 else P.leaf, 0, .22, seed=i + 9)
 
 
-@model('Mall_RoofPlanter', cat='interior', ao=1.4)
+@model('Mall_RoofPlanter', cat='interior', lods=3, ao=1.4)
 def rplanter(k):
-    k.span(-.8, .8, -.8, .8, 0, .66, st, bevel=.04, skip='d'); k.span(-.84, .84, -.84, .84, .6, .7, st_d, bevel=.02); k.span(-.7, .7, -.7, .7, .69, .71, soil, skip='d')
-    for i, (x, y, r) in enumerate(((0, 0, .55), (-.4, .35, .38), (.42, .3, .36), (.35, -.4, .4), (-.38, -.36, .37))): k.blob((x, y, .7 + r * .75), (r, r, r * .85), [P.leaf, P.leaf_d, P.leaf_l][i % 3], n_(k, 1, 0), .22, seed=i)
-    for i in range(8 if k.hi else 0): a = TAU * i / 8; k.lathe_at(.62 * math.cos(a), .62 * math.sin(a), .8 + .1 * (i % 3), [(.02, 0), (.06, .04), (0, .08)], 5, Mat(FABRIC, ['#E8D7DF', '#C8473A', '#D9B348'][i % 3]))
+    if k.far:
+        k.span(-.8, .8, -.8, .8, 0, .70, st, skip='d')
+        k.blob((0, 0, 1.12), (.72, .72, .48), P.leaf, 0, .18, seed=0)
+        return
+    k.span(-.8, .8, -.8, .8, 0, .66, st, bevel=.04 if k.hi else 0, skip='d'); k.span(-.84, .84, -.84, .84, .6, .7, st_d, bevel=.02 if k.hi else 0); k.span(-.7, .7, -.7, .7, .69, .71, soil, skip='d')
+    for i, (x, y, r) in enumerate(((0, 0, .55), (-.4, .35, .38), (.42, .3, .36), (.35, -.4, .4), (-.38, -.36, .37))):
+        k.blob((x, y, .7 + r * .75), (r, r, r * .85), [P.leaf, P.leaf_d, P.leaf_l][i % 3], 0, .22, seed=i)
+    for i in range(6 if k.hi else 0): a = TAU * i / 6; k.lathe_at(.62 * math.cos(a), .62 * math.sin(a), .8 + .1 * (i % 3), [(.02, 0), (.06, .04), (0, .08)], 5, Mat(FABRIC, ['#E8D7DF', '#C8473A', '#D9B348'][i % 3]))
 
 
-@model('Mall_CinemaSeat', cat='interior', ao=.9)
+@model('Mall_CinemaSeat', cat='interior', lods=3, ao=.9)
 def cseat(k):
     """Plush seat, cushion top 0.53, front +y."""
-    r = Mat(FABRIC, '#8E2430'); k.span(-.36, .36, -.24, .38, .36, .53, r, bevel=.04); k.span(-.4, .4, -.26, .34, .28, .36, bk); [k.span(x - .05, x + .05, -.32, .32, 0, .62, bk, bevel=.015) for x in (-.42, .42)]
+    r = Mat(FABRIC, '#8E2430')
+    if k.far:
+        k.span(-.42, .42, -.28, .38, .28, .53, r)
+        k.span(-.38, .38, -.42, -.26, .52, 1.24, r)
+        [k.span(x - .05, x + .05, -.30, .30, 0, .62, bk, skip='d') for x in (-.42, .42)]
+        return
+    k.span(-.36, .36, -.24, .38, .36, .53, r, bevel=.04 if k.hi else 0); k.span(-.4, .4, -.26, .34, .28, .36, bk); [k.span(x - .05, x + .05, -.32, .32, 0, .62, bk, bevel=.015 if k.hi else 0) for x in (-.42, .42)]
     for i, x in enumerate((-.24, 0, .24)): k.beam((x, -.3, .5), (x, -.4, 1.2), .235, .13, r)
-    k.beam((-.24, -.42, 1.25), (.24, -.42, 1.25), .13, .16, r.dark(1.15)); [k.span(x - .06, x + .06, -.3, .34, .62, .67, oak_d, bevel=.012) for x in (-.42, .42)]; k.lathe_at(.42, .26, .67, [(.045, 0), (.045, .02), (.035, .02), (0, .005)], 8, bk)
+    k.beam((-.24, -.42, 1.25), (.24, -.42, 1.25), .13, .16, r.dark(1.15)); [k.span(x - .06, x + .06, -.3, .34, .62, .67, oak_d, bevel=.012 if k.hi else 0) for x in (-.42, .42)]
+    if k.hi: k.lathe_at(.42, .26, .67, [(.045, 0), (.045, .02), (.035, .02), (0, .005)], 8, bk)
 
 
 @model('Mall_Screen', cat='interior', ao=1.2)
@@ -398,9 +476,14 @@ def screen(k):
     k.span(-8.1, 8.1, -.02, .26, 1.68, 2.0, r.dark(.85), bevel=.03); k.span(-8.1, 8.1, .25, .275, 1.68, 1.72, br, skip='b')
 
 
-@model('Mall_Arcade', cat='interior', ao=1)
+@model('Mall_Arcade', cat='interior', lods=3, ao=1)
 def arcade(k):
     """Arcade cabinet 1.15 x 1.05 x 2.1, front +y; side art in the slot 1 colour."""
+    if k.far:
+        k.span(-.56, .56, -.50, .42, 0, 2.1, brand, skip='d')
+        k.face([(.44, .425, 1.20), (-.44, .425, 1.20), (-.44, .425, 1.72), (.44, .425, 1.72)], Mat(EMIT, '#2E5E8E'))
+        k.face([(.48, .425, 1.82), (-.48, .425, 1.82), (-.48, .425, 2.08), (.48, .425, 2.08)], Mat(EMIT, '#E8A23C'))
+        return
     pf = [(-.5, 0), (.4, 0), (.4, .82), (.62, .92), (.62, 1.02), (.28, 1.16), (.16, 1.72), (.42, 1.8), (.42, 2.1), (-.5, 2.1)]
     for s in (-1, 1):
         x = s * .56; o = [(x, y, z) for y, z in pf]; k.face(o if s > 0 else o[::-1], brand); i = [(x - s * .06, y, z) for y, z in pf]; k.face(i[::-1] if s > 0 else i, bk)
@@ -445,9 +528,14 @@ def jet(k):
     for i in range(8): a = TAU * i / 8; c, s = math.cos(a), math.sin(a); k.tube([(c * .3, s * .3, 1.42), (c * .5, s * .5, 1.72), (c * .72, s * .72, 1.6), (c * .84, s * .84, 1.0)], .018, 4, w, caps=False)
 
 
-@model('Mall_Column', cat='interior', ao=1.2)
+@model('Mall_Column', cat='interior', lods=3, ao=1.2)
 def column(k):
     """One storey (4.6 m) of the atrium column."""
+    if k.far:
+        k.span(-.38, .38, -.38, .38, 0, .7, st, skip='d')
+        k.cyl((0, 0, .7), (0, 0, 4.5), .28, .28, 6, Mat(PMETAL, '#4A4E52'), caps='')
+        k.span(-.43, .43, -.43, .43, 4.46, 4.6, st, skip='t')
+        return
     n = n_(k, 16, 8); k.span(-.38, .38, -.38, .38, 0, .7, st, bevel=.03, skip='d'); k.lathe_at(0, 0, .7, [(.36, 0), (.36, .06), (.29, .1), (.27, .12), (.27, 3.5), (.31, 3.56), (.36, 3.66), (.36, 3.74), (.42, 3.86)], n, Mat(PMETAL, '#4A4E52')); k.lathe_at(0, 0, .74, [(.375, 0), (.375, .04)], n, br); k.lathe_at(0, 0, 4.2, [(.3, 0), (.38, .1), (.38, .16)], n, br); k.span(-.43, .43, -.43, .43, 4.5, 4.6, st, skip='t')
     for i in range(8 if k.hi else 0): a = TAU * i / 8; k.beam((.275 * math.cos(a), .275 * math.sin(a), .85), (.275 * math.cos(a), .275 * math.sin(a), 4.15), .02, .02, Mat(PMETAL, '#5E6368'), caps=False)
 
@@ -464,10 +552,15 @@ def chand(k):
         for i in range(4): a = TAU * i / 4; k.beam((r * math.cos(a), r * math.sin(a), z), (r * .15 * math.cos(a), r * .15 * math.sin(a), 9.35), .02, .02, bk, caps=False)
 
 
-@model('Mall_Escalator', cat='interior', ao=1)
+@model('Mall_Escalator', cat='interior', lods=3, ao=1)
 def esc(k):
     """Escalator along +y, 13.04 m long, pivot in the middle of the slope: truss, steps, glass-side skirts, handrails and comb plates."""
-    L = 13.04 / 2; k.span(-1.08, 1.08, -L - .27, L + .27, -.34, -.06, Mat(PMETAL, '#4A4E52'), bevel=0); k.span(-.8, .8, -L - .1, L + .1, -.06, .0, Mat(PMETAL, '#6B7075'), skip='d'); n = n_(k, 44, 0)
+    L = 13.04 / 2
+    if k.far:
+        k.span(-1.08, 1.08, -L - .25, L + .25, -.34, .06, Mat(PMETAL, '#4A4E52'))
+        for s in (-1, 1): k.span(s * 1.04 - .07, s * 1.04 + .07, -L - .15, L + .15, 1.02, 1.12, bk)
+        return
+    k.span(-1.08, 1.08, -L - .27, L + .27, -.34, -.06, Mat(PMETAL, '#4A4E52'), bevel=0); k.span(-.8, .8, -L - .1, L + .1, -.06, .0, Mat(PMETAL, '#6B7075'), skip='d'); n = n_(k, 44, 0)
     for i in range(n): y = -L + .5 + (2 * L - 1) * i / (n - 1); k.span(-.78, .78, y - .11, y + .09, .0, .035, Mat(PMETAL, '#3E4246') if i % 2 else Mat(PMETAL, '#565B60'), skip='d'); k.span(-.78, .78, y + .09, y + .12, .0, .04, Mat(PMETAL, '#D9B348'), skip='d')
     for s in (-1, 1):
         k.span(*sorted((s * .8, s * 1.1)), -L - .2, L + .2, -.06, .12, P.chrome, bevel=.02, skip='d'); k.span(s * 1.04 - .07, s * 1.04 + .07, -L - .15, L + .15, 1.04, 1.12, bk, bevel=.025); k.span(s * 1.04 - .04, s * 1.04 + .04, -L - .1, L + .1, .99, 1.04, P.chrome, skip='t')
@@ -517,9 +610,16 @@ def bino(k):
 def front(w):
     def f(k):
         """Shop front: brand fascia, steel frame round the glass, pilasters. y 0 = glass line; opening 3.5 m."""
-        a = w / 2; d = 1.75 if a > 2.6 else a - .85; k.span(-a - .05, a + .05, -.04, .2, 3.2, 4.2, brand, bevel=.02, skip='b'); k.span(-a - .06, a + .06, -.05, .25, 4.2, 4.26, bk); k.span(-a - .06, a + .06, -.05, .24, 3.12, 3.2, br); k.span(-a, a, .06, .18, 3.09, 3.12, led)
+        a = w / 2; d = 1.75 if a > 2.6 else a - .85
+        if k.far:
+            k.span(-a - .05, a + .05, -.04, .22, 3.16, 4.24, brand, skip='b')
+            for s in (-1, 1):
+                k.span(s * a - .11, s * a + .11, -.1, .16, 0, 3.16, st, skip='td')
+                p, q = sorted((s * d, s * a)); k.span(p, q, -.08, .1, 0, .34, bk, skip='d')
+            return
+        k.span(-a - .05, a + .05, -.04, .2, 3.2, 4.2, brand, bevel=.02 if k.hi else 0, skip='b'); k.span(-a - .06, a + .06, -.05, .25, 4.2, 4.26, bk); k.span(-a - .06, a + .06, -.05, .24, 3.12, 3.2, br); k.span(-a, a, .06, .18, 3.09, 3.12, led)
         for s in (-1, 1):
-            k.span(s * a - .1, s * a + .1, -.1, .16, 0, 3.12, st, bevel=.012, skip='td'); k.span(s * a - .13, s * a + .13, -.12, .19, 0, .3, st_d, skip='d'); k.span(s * d - .05, s * d + .05, -.07, .09, 0, 3.12, bk, skip='td')
+            k.span(s * a - .1, s * a + .1, -.1, .16, 0, 3.12, st, bevel=.012 if k.hi else 0, skip='td'); k.span(s * a - .13, s * a + .13, -.12, .19, 0, .3, st_d, skip='d'); k.span(s * d - .05, s * d + .05, -.07, .09, 0, 3.12, bk, skip='td')
             p, q = sorted((s * d, s * a)); k.span(p, q, -.08, .1, 0, .3, bk, skip='d'); k.span(p, q, -.05, .07, .3, .36, br); k.span(p, q, -.05, .07, 2.52, 2.58, bk)
             m = int((a - d) / 1.5)
             for i in range(1, m + 1): x = p + (q - p) * i / (m + 1); k.span(x - .025, x + .025, -.05, .07, .3, 3.12, bk, skip='td')
@@ -527,7 +627,7 @@ def front(w):
     return f
 
 
-for _w, _n in ((11, '110'), (9, '90'), (8.2, '82'), (19.6, '196')): model('Mall_Front' + _n, cat='interior', ao=1)(front(_w))
+for _w, _n in ((11, '110'), (9, '90'), (8.2, '82'), (19.6, '196')): model('Mall_Front' + _n, cat='interior', lods=3, ao=1)(front(_w))
 
 
 @model('Mall_FloorOak', cat='interior', lods=1, ao=.3)
@@ -540,9 +640,14 @@ def oakfloor(k):
             e = min(5.44, x + L); e = 5.44 if 5.44 - e < .4 else e; y = -3.14 + j * h; m = oak.dark((.62, .7, .66, .74)[(c * 5 + j) % 4]); k.face([(x + .008, y + .008, .05), (e - .008, y + .008, .05), (e - .008, y + h - .008, .05), (x + .008, y + h - .008, .05)], m); x = e; L = 2.6; c += 1
 
 
-@model('Mall_BackWall', cat='interior', ao=1.4)
+@model('Mall_BackWall', cat='interior', lods=3, ao=1.4)
 def backwall(k):
     """Store back wall 10.9 x 4.1: plaster, oak slats behind the till, brand band and light line. Front +y."""
+    if k.far:
+        k.span(-5.44, 5.44, -.06, .0, 0, 4.1, Mat(PLASTER, '#E4DDCF'), skip='d')
+        k.span(-5.44, 5.44, 0, .05, 3.0, 3.5, brand, skip='b')
+        k.span(-2.6, 2.6, 0, .04, .16, 2.95, oak, skip='bdt')
+        return
     k.span(-5.44, 5.44, -.06, .0, 0, 4.1, Mat(PLASTER, '#E4DDCF'), skip='d'); k.span(-5.44, 5.44, 0, .03, 0, .16, bk, skip='bd'); k.span(-5.44, 5.44, 0, .05, 3.0, 3.5, brand, bevel=.012, skip='b'); k.span(-5.44, 5.44, 0, .06, 2.95, 3.0, br, skip='b'); k.span(-5.3, 5.3, .0, .03, 3.52, 3.56, led, skip='b')
     k.span(-2.6, 2.6, 0, .03, .16, 2.95, oak_d.dark(.8), skip='bdt'); n = n_(k, 22, 0)
     for i in range(n): x = -2.5 + 5.0 * i / (n - 1); k.span(x - .06, x + .06, .03, .07, .16, 2.95, oak, skip='bdt')
@@ -564,24 +669,40 @@ def booth(k):
 
 
 # ---------------------------------------------------------------- things to search in locked houses
-@model('Home_Drawer', cat='interior', ao=.8)
+@model('Home_Drawer', cat='interior', lods=3, ao=.8)
 def drawer(k):
     """Chest of drawers 0.55 x 0.42 x 0.76, front +y."""
-    w = Mat(WOOD, '#7A4E2E'); [k.beam((x, y, 0), (x, y, .1), .045, .045, w.dark(.7)) for x in (-.23, .23) for y in (-.16, .16)]; k.span(-.27, .27, -.21, .2, .09, .72, w, skip=''); k.span(-.29, .29, -.22, .23, .72, .76, w.dark(1.12), bevel=.012)
-    for i in range(3): z = .12 + i * .2; k.span(-.245, .245, .2, .218, z, z + .18, w.dark(1.15), bevel=.006, skip='b'); [k.span(x - .035, x + .035, .218, .238, z + .1, z + .118, br) for x in ((-.12, .12) if k.hi else (0,))]
-    k.lathe_at(-.14, 0, .76, [(.05, 0), (.065, .07), (.03, .13), (.04, .16), (0, .16)], 8, Mat(PAINT, '#8FA9B8')); k.span(.04, .2, -.05, -.03, .77, .95, br); k.face([(.185, -.028, .785), (.055, -.028, .785), (.055, -.028, .935), (.185, -.028, .935)], Mat(PAINT, '#E8DFCB'))
+    w = Mat(WOOD, '#7A4E2E')
+    if k.far:
+        k.span(-.28, .28, -.21, .22, 0, .76, w, skip='d')
+        return
+    [k.beam((x, y, 0), (x, y, .1), .045, .045, w.dark(.7)) for x in (-.23, .23) for y in (-.16, .16)]; k.span(-.27, .27, -.21, .2, .09, .72, w, skip=''); k.span(-.29, .29, -.22, .23, .72, .76, w.dark(1.12), bevel=.012 if k.hi else 0)
+    for i in range(3): z = .12 + i * .2; k.span(-.245, .245, .2, .218, z, z + .18, w.dark(1.15), bevel=.006 if k.hi else 0, skip='b'); [k.span(x - .035, x + .035, .218, .238, z + .1, z + .118, br) for x in ((-.12, .12) if k.hi else (0,))]
+    if k.hi: k.lathe_at(-.14, 0, .76, [(.05, 0), (.065, .07), (.03, .13), (.04, .16), (0, .16)], 8, Mat(PAINT, '#8FA9B8')); k.span(.04, .2, -.05, -.03, .77, .95, br); k.face([(.185, -.028, .785), (.055, -.028, .785), (.055, -.028, .935), (.185, -.028, .935)], Mat(PAINT, '#E8DFCB'))
 
 
-@model('Home_Wardrobe', cat='interior', ao=1)
+@model('Home_Wardrobe', cat='interior', lods=3, ao=1)
 def ward(k):
     """Two door wardrobe 0.75 x 0.45 x 1.7, front +y."""
-    w = Mat(WOOD, '#8A5F3C'); k.span(-.36, .36, -.21, .2, 0, .08, w.dark(.6), skip='d'); k.span(-.375, .375, -.225, .2, .08, 1.64, w); k.span(-.4, .4, -.23, .25, 1.64, 1.7, w.dark(1.15), bevel=.015)
-    for s in (-1, 1): p, q = sorted((s * .008, s * .355)); k.span(p, q, .2, .222, .1, 1.62, w.dark(1.12), bevel=.006, skip='b'); [k.span(p + .06, q - .06, .222, .23, z0, z1, w.dark(.9), bevel=.004, skip='b') for z0, z1 in ((.17, .74), (.82, 1.54))]; k.span(s * .045 - .01, s * .045 + .01, .222, .25, .78, .94, br)
+    w = Mat(WOOD, '#8A5F3C')
+    if k.far:
+        k.span(-.38, .38, -.225, .24, 0, 1.70, w, skip='d')
+        return
+    k.span(-.36, .36, -.21, .2, 0, .08, w.dark(.6), skip='d'); k.span(-.375, .375, -.225, .2, .08, 1.64, w); k.span(-.4, .4, -.23, .25, 1.64, 1.7, w.dark(1.15), bevel=.015 if k.hi else 0)
+    for s in (-1, 1):
+        p, q = sorted((s * .008, s * .355)); k.span(p, q, .2, .222, .1, 1.62, w.dark(1.12), bevel=.006 if k.hi else 0, skip='b')
+        if k.hi: [k.span(p + .06, q - .06, .222, .23, z0, z1, w.dark(.9), bevel=.004, skip='b') for z0, z1 in ((.17, .74), (.82, 1.54))]
+        k.span(s * .045 - .01, s * .045 + .01, .222, .25, .78, .94, br)
 
 
-@model('Home_Chest', cat='interior', ao=.7)
+@model('Home_Chest', cat='interior', lods=3, ao=.7)
 def chest(k):
     """Steel strong box 0.5 x 0.36 x 0.34, front +y."""
-    m = Mat(PMETAL, '#4C545C'); k.span(-.25, .25, -.18, .18, .03, .34, m, bevel=.015); [k.span(x - .03, x + .03, y - .03, y + .03, 0, .03, bk) for x in (-.2, .2) for y in (-.13, .13)]; k.span(-.21, .21, .18, .195, .07, .3, m.dark(1.2), bevel=.006, skip='b')
+    m = Mat(PMETAL, '#4C545C')
+    if k.far:
+        k.span(-.25, .25, -.18, .19, 0, .34, m, skip='d')
+        return
+    k.span(-.25, .25, -.18, .18, .03, .34, m, bevel=.015 if k.hi else 0); [k.span(x - .03, x + .03, y - .03, y + .03, 0, .03, bk) for x in (-.2, .2) for y in (-.13, .13)]; k.span(-.21, .21, .18, .195, .07, .3, m.dark(1.2), bevel=.006 if k.hi else 0, skip='b')
     with k.at(.06, .195, .19, rx=-90): k.lathe([(.05, 0), (.045, .02), (.02, .025), (0, .025)], n_(k, 10, 6), P.chrome, smooth=False)
-    k.span(-.13, -.09, .195, .22, .13, .25, P.chrome); [k.span(.215, .25, .15, .2, z, z + .05, bk) for z in (.09, .23)]
+    k.span(-.13, -.09, .195, .22, .13, .25, P.chrome)
+    if k.hi: [k.span(.215, .25, .15, .2, z, z + .05, bk) for z in (.09, .23)]

@@ -32,8 +32,8 @@ ModelImporter:
     clipAnimations:
     - serializedVersion: 16
       name: Happy
-      takeName: CatArmature|Happy
-      internalID: 1580925708957888904
+      takeName: CatArmature|CatArmature|CatArmature|Happy
+      internalID: 3336667236833514474
       firstFrame: 0
       lastFrame: 23
       wrapMode: 0
@@ -61,8 +61,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Idle
-      takeName: CatArmature|Idle
-      internalID: -1966236120547240182
+      takeName: CatArmature|CatArmature|CatArmature|Idle
+      internalID: -1035450804841046954
       firstFrame: 0
       lastFrame: 47
       wrapMode: 0
@@ -90,8 +90,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Sit
-      takeName: CatArmature|Sit
-      internalID: -476743636675800757
+      takeName: CatArmature|CatArmature|CatArmature|Sit
+      internalID: 1684670299568028163
       firstFrame: 0
       lastFrame: 47
       wrapMode: 0
@@ -119,8 +119,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Walk
-      takeName: CatArmature|Walk
-      internalID: -7336206987661207231
+      takeName: CatArmature|CatArmature|CatArmature|Walk
+      internalID: 8546082836521129768
       firstFrame: 0
       lastFrame: 23
       wrapMode: 0
@@ -157,8 +157,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 1
-    importLights: 1
+    importCameras: 0
+    importLights: 0
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0

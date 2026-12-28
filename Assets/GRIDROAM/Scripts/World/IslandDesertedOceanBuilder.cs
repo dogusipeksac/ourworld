@@ -470,6 +470,19 @@ namespace OurWorld.World
 
         private void AddSeabed(Transform oceanRoot, float x0, float x1, float z0, float z1)
         {
+            // Carve out the Bosphorus Strait (-745..-575, -440..+440) so DiveReef's sculpted bathymetry (-1.85..-14.2m) has no flat -3.15m ceiling/floor cutting across it.
+            {
+                const float bx0 = StraitMinX, bx1 = StraitMaxX, bz0 = -440f, bz1 = 440f;
+                if (x1 > bx0 && x0 < bx1 && z1 > bz0 && z0 < bz1)
+                {
+                    if (x0 < bx0) AddSeabed(oceanRoot, x0, bx0, z0, z1);
+                    if (x1 > bx1) AddSeabed(oceanRoot, bx1, x1, z0, z1);
+                    float mx0 = Mathf.Max(x0, bx0), mx1 = Mathf.Min(x1, bx1);
+                    if (z0 < bz0) AddSeabed(oceanRoot, mx0, mx1, z0, bz0);
+                    if (z1 > bz1) AddSeabed(oceanRoot, mx0, mx1, bz1, z1);
+                    return;
+                }
+            }
             // The dive sites have their own deep floor: lay the flat bed around them.
             foreach (Rect hole in OurWorld.Diving.SeaWrecks.Holes)
             {

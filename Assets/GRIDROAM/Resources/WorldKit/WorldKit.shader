@@ -44,6 +44,7 @@ Shader "GRIDROAM/WorldKit"
             half _WorldKitNight;
             half _WorldRich;   // 0 on the Low tier
             half _WorldIndoor; // 1 while the player is in a room
+            half _GlobalWetness; // 0..1 dynamic rain surface wetness
 
             // x smoothness, y metallic, z detail strength, w detail repeats per metre
             static const half4 kSurface[16] =
@@ -209,6 +210,19 @@ Shader "GRIDROAM/WorldKit"
                     }
                     if (i.mode.x > 9.5h && i.mode.x < 10.5h)
                         emission = i.color.rgb * (.10h + 1.7h * _WorldKitNight);
+
+                    if (_WorldRich > .5h)
+                    {
+                        half rainWet = saturate(_GlobalWetness) * (1.0h - _WorldIndoor);
+                        if (rainWet > .01h && (i.mode.x < 8.5h || i.mode.x > 10.5h))
+                        {
+                            // Porous masonry, wood, tile, fabric and asphalt darken when wet; upward faces form a glossy water film.
+                            half porous = (i.mode.x > .5h && i.mode.x < 6.5h) || i.mode.x > 10.5h ? 1.0h : .25h;
+                            half upFilm = saturate(n.y * .75h + .25h) * rainWet;
+                            albedo *= 1.0h - rainWet * porous * .26h;
+                            smooth = lerp(smooth, max(smooth, .84h), upFilm * .70h);
+                        }
+                    }
                 }
 
                 float4 shadowCoord = TransformWorldToShadowCoord(i.positionWS);

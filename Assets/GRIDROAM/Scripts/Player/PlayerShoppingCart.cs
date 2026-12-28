@@ -95,6 +95,14 @@ namespace OurWorld.Player
             root.transform.localRotation = Quaternion.identity;
             root.transform.localScale = Vector3.one * uniformScale;
 
+            uint kitTint = visual == ShopPropVisual.JacketFolded
+                ? OurWorld.World.WorldKit.Tint((Color32)PlayerFootController.GetJacketColor(jacketColorIndex))
+                : 0u;
+            if (OurWorld.World.WorldKit.Place($"Item_{visual}", root.transform, Vector3.zero, Quaternion.identity, null, kitTint, shadows: false) != null)
+            {
+                return root;
+            }
+
             switch (visual)
             {
                 case ShopPropVisual.WaterBottle:

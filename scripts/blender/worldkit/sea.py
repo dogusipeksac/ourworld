@@ -150,6 +150,13 @@ def trawler_(k, old=False):
     if k.hi and not old:
         [k.box((x, y, 1.42), (.62, .42, .3), Mat(PAINT, c), bevel=.02) for x, y, c in ((-1.2, -1.6, '#3F78A8'), (-1.2, -1.6 - .5, '#C8553A'), (1.25, -1.5, '#3F78A8'), (1.2, 2.7, '#D9A53A'))]; [ring(k, s * 1.25, .4, 1.85, .28, orange, ry=90) for s in (-1, 1)]; [ring(k, s * 2.28, y, .75, .26, P.rubber, ry=90, t=.1) for s in (-1, 1) for y in (-3, 0)]
         P1 = [H(y) for y in (2.4, 4.4, 6)]; [k.rail_run([(s * (p.x - .05), p.y) for p in P1], 1.7, .65, white, gap=.8) for s in (-1, 1)]
+    elif k.hi and old:
+        # Weathered storm-wreck details: exposed hull ribs in breach, broken bulwark rails, rusted lifebuoy & spilled timber crates
+        [k.beam((2.05, y, -.35), (2.18, y, .82), .08, .10, rust_d) for y in (-3.1, -2.3, -1.5, -.8)]
+        ring(k, -1.24, .35, 1.82, .27, rust_l, ry=90)
+        k.beam((.5, .8, 6.1), (-1.1, -5.25, 4.25), .03, .03, rust_d, caps=False)
+        with k.at(-.95, -2.1, 1.34, 22): k.box((0, 0, 0), (.58, .40, .26), P.wood_d, bevel=.02)
+        P1 = [H(y) for y in (2.4, 4.4)]; [k.rail_run([(s * (p.x - .05), p.y) for p in P1], 1.68, .58, rust_d, gap=.9) for s in (-1, 1)]
 
 
 @model('Ship_Trawler', cat='vehicle')
@@ -170,99 +177,137 @@ def rowboat(k):
 
 
 # ------------------------------------------------------------------------------------------------ beach
-@model('Beach_Lounger', cat='street')
+@model('Beach_Lounger', cat='street', lods=3)
 def lounger(k):
     f = Mat(WOOD, '#C49A66'); c = Mat(FABRIC, '#EDE7D8', 2); s_ = Mat(FABRIC, '#3E86A0', 2)
+    if k.far:
+        k.span(-.31, .31, -.95, .32, .28, .41, c, skip='d')
+        with k.at(0, .3, .37, rx=34): k.span(-.30, .30, 0, .72, -.04, .05, c, skip='d')
+        [k.span(-.31, .31, y - .04, y + .04, 0, .28, f, skip='td') for y in (-.8, .6)]
+        return
     for x in (-.31, .31): k.beam((x, -.95, .3), (x, .95, .3), .05, .07, f); [k.beam((x, y, 0), (x, y, .3), .05, .05, f) for y in (-.8, .6)]
     k.span(-.29, .29, -.95, .3, .33, .41, c, bevel=.03)
     with k.at(0, .3, .37, rx=34): k.span(-.29, .29, 0, .72, -.04, .04, c, bevel=.03); k.span(-.2, .2, .48, .68, .04, .11, s_, bevel=.03); [k.beam((x, 0, -.06), (x, .74, -.06), .05, .05, f) for x in (-.31, .31)]
     [k.span(-.292, .292, y, y + .1, .335, .416, s_) for y in (-.7, -.25)]; k.beam((-.31, .78, .3), (-.31, .78, .7), .04, .04, f); k.beam((.31, .78, .3), (.31, .78, .7), .04, .04, f)
 
 
-@model('Beach_Towel', cat='street', lods=1)
+@model('Beach_Towel', cat='street', lods=2)
 def towel(k):
     a, b = Mat(FABRIC, '#D95F45', 2), Mat(FABRIC, '#F1ECE0')
+    if not k.hi:
+        k.span(-.45, .45, -.95, .95, 0, .022, a, skip='d'); k.box((-.2, .78, .08), (.36, .22, .12), b)
+        return
     for i in range(9): k.span(-.45, .45, -.95 + i * .211, -.95 + (i + 1) * .211, 0, .02 + .006 * (i % 2), a if i % 2 else b, skip='d')
     k.box((-.2, .78, .08), (.36, .22, .12), b, bevel=.04); k.box((.62, .5, .13), (.3, .2, .26), Mat(FABRIC, '#C9A56A'), bevel=.05); k.tube([(.5, .5, .25), (.55, .5, .42), (.69, .5, .42), (.74, .5, .25)], .012, 4, P.wood_d)
 
 
-@model('Beach_Tower', cat='street')
+@model('Beach_Tower', cat='street', lods=3)
 def tower(k):
     """Lifeguard tower, seat deck at 2 m, ladder in front."""
     w = Mat(WOOD, '#E5DFD0'); r = Mat(WOOD, '#C23F2E')
+    if k.far:
+        [k.beam((x * 1.1, y * 1.0, 0), (x * .9, y * .85, 4.0), .14, .14, w, caps=False) for x in (-1, 1) for y in (-1, 1)]
+        k.span(-1.1, 1.1, -1, 1.15, 2, 2.15, w); k.span(-.95, .95, -.95, .9, 2.1, 3.9, r)
+        k.span(-1.25, 1.25, -1.2, 1.2, 3.95, 4.45, r)
+        return
     for x in (-1, 1):
         for y in (-1, 1): k.beam((x * 1.15, y * 1.05, 0), (x * .9, y * .85, 2), .13, .13, w)
-        k.beam((x * 1.1, -1, .4), (x * .93, .85, 1.85), .06, .1, w); k.beam((x * .9, .85, 2), (x * .9, .85, 4), .1, .1, w); k.beam((x * .9, -.85, 2), (x * .9, -.85, 4.2), .1, .1, w)
+        if k.hi: k.beam((x * 1.1, -1, .4), (x * .93, .85, 1.85), .06, .1, w)
+        k.beam((x * .9, .85, 2), (x * .9, .85, 4), .1, .1, w); k.beam((x * .9, -.85, 2), (x * .9, -.85, 4.2), .1, .1, w)
     k.span(-1.1, 1.1, -1, 1.15, 2, 2.1, w); k.span(-.9, .9, -.9, -.8, 2.1, 3.9, r); [k.span(*sorted((s * .86, s * .94)), -.85, .4, 2.1, 2.95, r) for s in (-1, 1)]
-    k.gable(2.5, 2.3, 3.95, .55, .2, r, w) if False else [out(k, q, r, (0, 0, 3)) for q in ([(-1.25, -1.2, 3.95), (1.25, -1.2, 3.95), (1.25, 0, 4.6), (-1.25, 0, 4.6)], [(-1.25, 1.2, 3.95), (1.25, 1.2, 3.95), (1.25, 0, 4.6), (-1.25, 0, 4.6)])]; [out(k, q, w, (0, 0, 9)) for q in ([(-1.25, -1.2, 3.93), (1.25, -1.2, 3.93), (1.25, 0, 4.58), (-1.25, 0, 4.58)], [(-1.25, 1.2, 3.93), (1.25, 1.2, 3.93), (1.25, 0, 4.58), (-1.25, 0, 4.58)])]
-    k.span(-.5, .5, -.6, 0, 2.5, 2.58, w); k.span(-.5, .5, -.65, -.58, 2.5, 3.2, w); [k.beam((x, y, 2.1), (x, y, 2.5), .06, .06, w) for x in (-.45, .45) for y in (-.55, -.05)]
+    [out(k, q, r, (0, 0, 3)) for q in ([(-1.25, -1.2, 3.95), (1.25, -1.2, 3.95), (1.25, 0, 4.6), (-1.25, 0, 4.6)], [(-1.25, 1.2, 3.95), (1.25, 1.2, 3.95), (1.25, 0, 4.6), (-1.25, 0, 4.6)])]
+    if k.hi:
+        [out(k, q, w, (0, 0, 9)) for q in ([(-1.25, -1.2, 3.93), (1.25, -1.2, 3.93), (1.25, 0, 4.58), (-1.25, 0, 4.58)], [(-1.25, 1.2, 3.93), (1.25, 1.2, 3.93), (1.25, 0, 4.58), (-1.25, 0, 4.58)])]
+        k.span(-.5, .5, -.6, 0, 2.5, 2.58, w); k.span(-.5, .5, -.65, -.58, 2.5, 3.2, w); [k.beam((x, y, 2.1), (x, y, 2.5), .06, .06, w) for x in (-.45, .45) for y in (-.55, -.05)]
+        [k.beam((-.35, 1.9 - .8 * t, 2.1 * t), (.35, 1.9 - .8 * t, 2.1 * t), .05, .05, w) for t in (.15, .33, .51, .69, .87)]
+        ring(k, 1.0, .1, 2.6, .27, orange, ry=90)
     for x in (-.35, .35): k.beam((x, 1.9, 0), (x, 1.1, 2.1), .07, .07, w)
-    [k.beam((-.35, 1.9 - .8 * t, 2.1 * t), (.35, 1.9 - .8 * t, 2.1 * t), .05, .05, w) for t in (.15, .33, .51, .69, .87)]
-    ring(k, 1.0, .1, 2.6, .27, orange, ry=90); k.beam((-1.1, -1, 3.9), (-1.1, -1, 5.7), .05, .05, w); [k.face(q, P.red) for q in ([(-1.1, -1, 5.1), (-1.1, -.1, 5.2), (-1.1, -.1, 5.6), (-1.1, -1, 5.65)], [(-1.1, -1, 5.65), (-1.1, -.1, 5.6), (-1.1, -.1, 5.2), (-1.1, -1, 5.1)])]
+    k.beam((-1.1, -1, 3.9), (-1.1, -1, 5.7), .05, .05, w); [k.face(q, P.red) for q in ([(-1.1, -1, 5.1), (-1.1, -.1, 5.2), (-1.1, -.1, 5.6), (-1.1, -1, 5.65)], [(-1.1, -1, 5.65), (-1.1, -.1, 5.6), (-1.1, -.1, 5.2), (-1.1, -1, 5.1)])]
 
 
-@model('Beach_Cabin', cat='street')
+@model('Beach_Cabin', cat='street', lods=3)
 def cabin(k):
     """Three striped changing cabins in a row."""
+    if k.far:
+        k.span(-2.4, 2.4, -.78, .78, 0, 2.3, Mat(WOOD, '#E8DFCF'), skip='d')
+        k.span(-2.45, 2.45, -.85, .85, 2.3, 2.8, Mat(WOOD, '#3E86A0'))
+        return
     for i, c in enumerate(('#3E86A0', '#D2573F', '#D9A53A')):
         with k.at((i - 1) * 1.6):
             m, w = Mat(WOOD, c), Mat(WOOD, '#F0EBDF')
-            for s in range(10): x = -.75 + s * .15; k.span(x, x + .15, .7, .75, .1, 2.25, m if s % 2 else w, skip='lr') if not 2 <= s <= 7 else k.span(x, x + .15, .66, .7, .15, 2.0, m if s % 2 else w, skip='lr')
-            k.span(-.75, .75, -.75, .66, .1, 2.25, w, skip='f'); k.span(-.45, .45, .66, .75, 2.0, 2.25, w); k.span(-.8, .8, -.8, .8, 0, .1, P.wood); k.cyl((.32, .7, 1.05), (.32, .76, 1.05), .035, .035, 6, P.gold)
-            for s in (-1, 1): out(k, [(0, -.9, 2.85), (0, .92, 2.85), (s * .9, .92, 2.2), (s * .9, -.9, 2.2)], m, (0, 0, 0)); out(k, [(0, -.9, 2.8), (0, .92, 2.8), (s * .9, .92, 2.15), (s * .9, -.9, 2.15)], w, (0, 0, 9))
+            if k.hi:
+                for s in range(10): x = -.75 + s * .15; k.span(x, x + .15, .7, .75, .1, 2.25, m if s % 2 else w, skip='lr') if not 2 <= s <= 7 else k.span(x, x + .15, .66, .7, .15, 2.0, m if s % 2 else w, skip='lr')
+                k.cyl((.32, .7, 1.05), (.32, .76, 1.05), .035, .035, 6, P.gold)
+            else:
+                k.span(-.75, .75, .66, .74, .1, 2.25, m, skip='b')
+            k.span(-.75, .75, -.75, .66, .1, 2.25, w, skip='f'); k.span(-.45, .45, .66, .75, 2.0, 2.25, w); k.span(-.8, .8, -.8, .8, 0, .1, P.wood)
+            for s in (-1, 1): out(k, [(0, -.9, 2.85), (0, .92, 2.85), (s * .9, .92, 2.2), (s * .9, -.9, 2.2)], m, (0, 0, 0)); (out(k, [(0, -.9, 2.8), (0, .92, 2.8), (s * .9, .92, 2.15), (s * .9, -.9, 2.15)], w, (0, 0, 9)) if k.hi else None)
             out(k, [(-.8, .75, 2.25), (.8, .75, 2.25), (0, .75, 2.8)], w, (0, 0, 2.3)); out(k, [(-.8, -.75, 2.25), (.8, -.75, 2.25), (0, -.75, 2.8)], w, (0, 0, 2.3))
 
 
-@model('Beach_Bar', cat='street')
+@model('Beach_Bar', cat='street', lods=3)
 def bar(k):
     """Beach snack bar, 4.4 x 3 m, counter to +y."""
     w = Mat(WOOD, '#D9C6A0'); t = Mat(FABRIC, '#B99A5B'); b = Mat(WOOD, '#3E86A0', 2)
+    if k.far:
+        k.span(-2.2, 2.2, -1.5, 1.5, 0, 1.12, b, skip='d'); k.span(-2.1, 2.1, -1.4, -1.2, 1.1, 2.6, w)
+        k.lathe_at(0, 0, 2.5, [(3.2, 0), (.3, 1.5)], 4, t, start=math.pi / 4, smooth=False)
+        return
     k.span(-2.2, 2.2, -1.5, 1.5, 0, .14, P.wood); k.span(-2.1, 2.1, 1.0, 1.4, .14, 1.05, b); k.span(-2.25, 2.25, .9, 1.55, 1.05, 1.13, P.wood_l, bevel=.02); k.span(-2.1, 2.1, -1.4, -1.3, .14, 2.6, w); [k.span(*sorted((s * 2.0, s * 2.1)), -1.4, .9, .14, 1.5, w) for s in (-1, 1)]
-    [k.cyl((x, y, .14), (x, y, 2.7), .08, .08, 8, P.wood_l) for x in (-2.05, 2.05) for y in (-1.35, 1.35)]
+    [k.cyl((x, y, .14), (x, y, 2.7), .08, .08, 8 if k.hi else 5, P.wood_l) for x in (-2.05, 2.05) for y in (-1.35, 1.35)]
     for i in range(3 if k.hi else 1):          # thatch in layers
         e, z, tz = 3.1 - i * .75 if k.hi else 3.1, 2.5 + i * .42, 3.1 + i * .42 if k.hi else 4.0; q = e * .62; f = .55 if k.hi else .1
         for s in (-1, 1): out(k, [(-e, s * q, z), (e, s * q, z), (e * f, s * q * f, tz), (-e * f, s * q * f, tz)], t.dark(.85 + .12 * i), (0, 0, 0)); out(k, [(s * e, -q, z), (s * e, q, z), (s * e * f, q * f, tz), (s * e * f, -q * f, tz)], t.dark(.8 + .12 * i), (0, 0, 0))
         k.face([(-e, q, z), (e, q, z), (e, -q, z), (-e, -q, z)], P.wood_d)
         if i == (2 if k.hi else 0): k.face([(-e * f, -q * f, tz), (e * f, -q * f, tz), (e * f, q * f, tz), (-e * f, q * f, tz)], t)
-    k.span(-1.9, 1.9, -1.3, -1.05, 1.5, 1.56, P.wood_l); k.span(-1.9, 1.9, -1.3, -1.05, 2.0, 2.06, P.wood_l); k.span(.9, 1.8, -1.25, -.6, .14, 1.9, Mat(PMETAL, '#E4E7E6')); k.pane(1.0, 1.7, .4, 1.7, -.58) if False else None
+    k.span(-1.9, 1.9, -1.3, -1.05, 1.5, 1.56, P.wood_l); k.span(-1.9, 1.9, -1.3, -1.05, 2.0, 2.06, P.wood_l); k.span(.9, 1.8, -1.25, -.6, .14, 1.9, Mat(PMETAL, '#E4E7E6'))
     if k.hi:
         cs = ('#C8452F', '#3F8A56', '#D9A53A', '#3E78A8', '#E6E0D0'); [k.cyl((-1.8 + i * .2, -1.17, z), (-1.8 + i * .2, -1.17, z + .26), .045, .03, 6, Mat(PMETAL, cs[(i * 3 + int(z)) % 5])) for i in range(13) for z in (1.56, 2.06)]
         k.box((-1.4, 1.2, 1.3), (.5, .4, .34), P.chrome, bevel=.03); [k.lathe_at(x, 1.25, 1.13, [(.05, 0), (.07, .2), (.06, .2), (.04, .03), (0, .03)], 8, Mat(PMETAL, c)) for x, c in ((.2, '#D9A53A'), (.45, '#C8452F'), (.9, '#3F8A56'))]
         for x in (-1.3, 0, 1.3): k.cyl((x, 2.15, 0), (x, 2.15, .72), .04, .04, 6, P.chrome); k.cyl((x, 2.15, .72), (x, 2.15, .8), .2, .2, 10, P.wood)
-    with k.at(0, 1.62, 2.3): k.span(-1.15, 1.15, -.03, .03, -.22, .22, Mat(WOOD, '#F0EBDF'), bevel=.02); k.lettering(0, 0, 1.9, .28, .04, Mat(WOOD, '#C23F2E'), 'KAFE')
+        k.box((0, 1.1, 2.44), (.9, .14, .08), P.lamp)
+    with k.at(0, 1.62, 2.3): k.span(-1.15, 1.15, -.03, .03, -.22, .22, Mat(WOOD, '#F0EBDF'), bevel=.02); (k.lettering(0, 0, 1.9, .28, .04, Mat(WOOD, '#C23F2E'), 'KAFE') if k.hi else None)
 
 
-@model('Beach_Buoys', cat='street', lods=1, ground=False)
+@model('Beach_Buoys', cat='street', lods=2, ground=False)
 def buoys(k):
     """10 m of the swimming line, along x at the water surface."""
-    [k.cyl((x - .17, 0, .02), (x + .17, 0, .02), .13, .13, 8, orange if i % 2 else white) for i, x in enumerate([-4.7 + .95 * j for j in range(11)])]; k.beam((-5, 0, 0), (5, 0, 0), .03, .03, rope, caps=False)
+    n = 11 if k.hi else 6; seg = 8 if k.hi else 4
+    [k.cyl((x - .17, 0, .02), (x + .17, 0, .02), .13, .13, seg, orange if i % 2 else white) for i, x in enumerate([-4.7 + 9.4 * j / max(1, n - 1) for j in range(n)])]; k.beam((-5, 0, 0), (5, 0, 0), .03, .03, rope, caps=False)
 
 
-@model('Beach_Ring', cat='street', lods=1, ground=False)
+@model('Beach_Ring', cat='street', lods=2, ground=False)
 def swim_ring(k):
     """Swimming ring lying flat."""
-    n, m = 16, 8; a, b = Mat(RUBBER, '#E4573D', 2), Mat(RUBBER, '#F3EEE2'); f = lambda i, j: Vector(((.36 + .13 * math.cos(TAU * j / m)) * math.cos(TAU * i / n), (.36 + .13 * math.cos(TAU * j / m)) * math.sin(TAU * i / n), .1 + .12 * math.sin(TAU * j / m))); g = lambda i, j: Vector((math.cos(TAU * j / m) * math.cos(TAU * i / n), math.cos(TAU * j / m) * math.sin(TAU * i / n), math.sin(TAU * j / m)))
+    n, m = (16, 8) if k.hi else (8, 5); a, b = Mat(RUBBER, '#E4573D', 2), Mat(RUBBER, '#F3EEE2'); f = lambda i, j: Vector(((.36 + .13 * math.cos(TAU * j / m)) * math.cos(TAU * i / n), (.36 + .13 * math.cos(TAU * j / m)) * math.sin(TAU * i / n), .1 + .12 * math.sin(TAU * j / m))); g = lambda i, j: Vector((math.cos(TAU * j / m) * math.cos(TAU * i / n), math.cos(TAU * j / m) * math.sin(TAU * i / n), math.sin(TAU * j / m)))
     [k.face([f(i, j), f(i + 1, j), f(i + 1, j + 1), f(i, j + 1)], a if i // 2 % 2 else b, smooth=[g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)]) for i in range(n) for j in range(m)]
 
 
-@model('Beach_Castle', cat='street', lods=1)
+@model('Beach_Castle', cat='street', lods=2)
 def castle(k):
-    s = Mat(SOIL, '#CDB483'); k.lathe([(1.0, 0), (.85, .1), (0, .12)], 14, s); k.span(-.32, .32, -.32, .32, .08, .42, s, bevel=.04)
+    s = Mat(SOIL, '#CDB483')
+    if not k.hi:
+        k.lathe([(1.0, 0), (.85, .1), (0, .12)], 8, s); k.span(-.45, .45, -.45, .45, .08, .58, s, skip='d'); k.lathe_at(0, 0, .4, [(.2, 0), (.16, .5), (0, .52)], 6, s)
+        return
+    k.lathe([(1.0, 0), (.85, .1), (0, .12)], 14, s); k.span(-.32, .32, -.32, .32, .08, .42, s, bevel=.04)
     for x in (-.42, .42):
         for y in (-.42, .42): k.lathe_at(x, y, .06, [(.19, 0), (.15, .5), (.19, .52), (.19, .6), (0, .6)], 8, s)
     k.lathe_at(0, 0, .4, [(.2, 0), (.16, .4), (.2, .42), (.2, .52), (0, .52)], 8, s); k.beam((0, 0, .9), (0, 0, 1.2), .015, .015, P.wood); k.face([(0, 0, 1.2), (.18, 0, 1.13), (0, 0, 1.06)], P.red); k.face([(0, 0, 1.06), (.18, 0, 1.13), (0, 0, 1.2)], P.red)
     k.lathe_at(.95, .5, 0, [(.11, 0), (.15, .24), (.13, .24), (.1, .03), (0, .03)], 10, Mat(PMETAL, '#3E86A0', 2)); k.beam((-.95, .3, .03), (-.75, .62, .05), .03, .03, P.yellow); k.box((-.68, .74, .04), (.13, .18, .03), P.yellow)
 
 
-@model('Beach_Pedalo', cat='vehicle', lods=2, ground=False)
+@model('Beach_Pedalo', cat='vehicle', lods=3, ground=False)
 def pedalo(k):
     """Two-seat pedal boat, waterline at z 0."""
     a, b = Mat(PMETAL, '#E3B23C', 2), Mat(PMETAL, '#F1EEE4')
+    if k.far:
+        k.span(-.85, .85, -1.5, 1.6, -.12, .38, a); k.span(-.52, .52, -.85, -.3, .38, .95, b)
+        return
     for s in (-1, 1):
         with k.at(s * .62): hull(k, [(-1.5, .24, .34, -.1), (-.8, .28, .34, -.18), (.8, .28, .34, -.18), (1.7, .05, .46, .1)], [(-1, b), (.12, a)], a, .5)
     k.span(-.55, .55, -1.2, .9, .24, .36, b, bevel=.03)
-    for s in (-1, 1): k.span(s * .3 - .22, s * .3 + .22, -.75, -.3, .36, .55, a, bevel=.04); k.span(s * .3 - .22, s * .3 + .22, -.85, -.73, .4, 1.0, a, bevel=.04); [k.beam((s * .3 - .1, .45 + .1 * q, .52 - .1 * q), (s * .3 + .1, .45 + .1 * q, .52 - .1 * q), .05, .05, P.dark) for q in (-1, 1)]
-    k.lathe_at(0, -1.35, .1, [(0, -.0)], 4, b) if False else None; k.span(-.3, .3, -1.5, -1.0, .2, .62, b, bevel=.06); k.beam((0, .1, .36), (0, .22, .85), .04, .04, P.chrome); k.box((0, .24, .87), (.3, .05, .05), P.dark)
+    for s in (-1, 1): k.span(s * .3 - .22, s * .3 + .22, -.75, -.3, .36, .55, a, bevel=.04); k.span(s * .3 - .22, s * .3 + .22, -.85, -.73, .4, 1.0, a, bevel=.04); ([k.beam((s * .3 - .1, .45 + .1 * q, .52 - .1 * q), (s * .3 + .1, .45 + .1 * q, .52 - .1 * q), .05, .05, P.dark) for q in (-1, 1)] if k.hi else None)
+    k.span(-.3, .3, -1.5, -1.0, .2, .62, b, bevel=.06); k.beam((0, .1, .36), (0, .22, .85), .04, .04, P.chrome); k.box((0, .24, .87), (.3, .05, .05), P.dark)
 
 
 # ------------------------------------------------------------------------------------------------ on the sea bed

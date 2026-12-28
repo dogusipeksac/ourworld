@@ -67,12 +67,17 @@ Shader "GRIDROAM/BosphorusSurface"
                 half ndotv = saturate(dot(n, v));
                 half fresnel = pow(1.0h - ndotv, 3.2h);
 
-                // Distance to Asian shore (-575), European shore (-745), and Maiden's Tower islet (-625, -170)
+                // Distance to Asian shore (-575), European shore (-745), Maiden's Tower islet (-625, -170), and Bosphorus Bridge granite caissons (-610 & -710)
                 float distEast  = abs(p.x - (-575.0));
                 float distWest  = abs(p.x - (-745.0));
                 float distBank  = min(distEast, distWest);
                 float distIslet = length(p - float2(-625.0, -170.0)) - 10.5;
-                float edgeDist  = min(distBank, max(distIslet, 0.0));
+                float2 pPylonE1 = float2((p.x - (-610.0)) * 0.72, p.y - 8.45);
+                float2 pPylonE2 = float2((p.x - (-610.0)) * 0.72, p.y + 8.45);
+                float2 pPylonW1 = float2((p.x - (-710.0)) * 0.72, p.y - 8.45);
+                float2 pPylonW2 = float2((p.x - (-710.0)) * 0.72, p.y + 8.45);
+                float distPylon = min(min(length(pPylonE1), length(pPylonE2)), min(length(pPylonW1), length(pPylonW2))) - 2.65;
+                float edgeDist  = min(distBank, min(max(distIslet, 0.0), max(distPylon, 0.0)));
 
                 float shelf     = 16.0;
                 float foamWidth = 3.2;

@@ -9,7 +9,9 @@ namespace OurWorld.Core
     public enum GraphicsTier
     {
         Low = 0,
-        Medium = 1
+        Medium = 1,
+        High = 2,
+        Ultra = 3
     }
 
     /// <summary>
@@ -125,7 +127,7 @@ namespace OurWorld.Core
                     savedTier = (int)GraphicsTier.Low;
                 }
             }
-            UserPreferredTier = (GraphicsTier)Mathf.Clamp(savedTier, 0, 1);
+            UserPreferredTier = (GraphicsTier)Mathf.Clamp(savedTier, 0, 3);
             ApplyTier(UserPreferredTier, persist: false);
         }
 
@@ -267,7 +269,7 @@ namespace OurWorld.Core
         public void CycleTier()
         {
             PlayerPrefs.SetInt("OW_UserPickedTier", 1);
-            GraphicsTier next = UserPreferredTier == GraphicsTier.Low ? GraphicsTier.Medium : GraphicsTier.Low;
+            GraphicsTier next = (GraphicsTier)(((int)UserPreferredTier + 1) % 4);
             ApplyTier(next, persist: true);
         }
 
@@ -281,7 +283,7 @@ namespace OurWorld.Core
             if (updatePreference)
             {
                 UserPreferredTier = tier;
-                if (_heatPolicy.Level > 0 && tier == GraphicsTier.Medium)
+                if (_heatPolicy.Level > 0 && tier > GraphicsTier.Low)
                 {
                     // Respect user preference in SaveData, but keep active thermal guard until cooldown clears
                     if (persist && SaveManager.Instance != null)
@@ -292,16 +294,56 @@ namespace OurWorld.Core
 
             CurrentTier = tier;
             bool isLow = tier == GraphicsTier.Low;
+            bool isHigh = tier == GraphicsTier.High;
+            bool isUltra = tier == GraphicsTier.Ultra;
+            bool isHighOrUltra = isHigh || isUltra;
             bool isAndroid = Application.platform == RuntimePlatform.Android;
             bool isIos = Application.platform == RuntimePlatform.IPhonePlayer;
             bool isMobile = isAndroid || isIos;
 
-            float effRenderScale = isLow
-                ? (isAndroid ? 0.65f : lowRenderScale)
-                : (isAndroid ? 0.80f : (isIos ? Mathf.Min(mediumRenderScale, 0.95f) : 1.0f));
-            float effShadowDist = isLow
-                ? (isAndroid ? 0f : lowShadowDistance)
-                : (isAndroid ? 20f : (isIos ? Mathf.Min(mediumShadowDistance, 34f) : Mathf.Min(mediumShadowDistance, 40f)));
+            float effRenderScale;
+            float effShadowDist;
+            int effCascades;
+            int effMsaa;
+            float effLodBias;
+            int effAdditionalLights;
+
+            switch (tier)
+            {
+                case GraphicsTier.Low:
+                    effRenderScale = isAndroid ? 0.65f : lowRenderScale;
+                    effShadowDist = isAndroid ? 0f : lowShadowDistance;
+                    effCascades = 1;
+                    effMsaa = 1;
+                    effLodBias = isAndroid ? 0.55f : 0.70f;
+                    effAdditionalLights = isAndroid ? 0 : (isIos ? 2 : 2);
+                    break;
+                case GraphicsTier.High:
+                    effRenderScale = isAndroid ? 0.92f : 1.00f;
+                    effShadowDist = isAndroid ? 38f : (isIos ? 58f : 75f);
+                    effCascades = 2;
+                    effMsaa = 2;
+                    effLodBias = isAndroid ? 0.90f : 1.12f;
+                    effAdditionalLights = isAndroid ? 2 : 4;
+                    break;
+                case GraphicsTier.Ultra:
+                    effRenderScale = 1.00f;
+                    effShadowDist = isAndroid ? 52f : (isIos ? 82f : 115f);
+                    effCascades = isMobile ? 2 : 4;
+                    effMsaa = isAndroid ? 2 : 4;
+                    effLodBias = isAndroid ? 1.05f : 1.35f;
+                    effAdditionalLights = isAndroid ? 3 : 6;
+                    break;
+                default: // GraphicsTier.Medium
+                    effRenderScale = isAndroid ? 0.80f : (isIos ? Mathf.Min(mediumRenderScale, 0.95f) : 1.0f);
+                    effShadowDist = isAndroid ? 20f : (isIos ? Mathf.Min(mediumShadowDistance, 34f) : Mathf.Min(mediumShadowDistance, 45f));
+                    effCascades = isAndroid ? 1 : 2;
+                    effMsaa = isAndroid ? 1 : 2;
+                    effLodBias = isAndroid ? 0.72f : 0.90f;
+                    effAdditionalLights = isAndroid ? 1 : 3;
+                    break;
+            }
+
             _baseTierRenderScale = effRenderScale;
             Shader.SetGlobalFloat("_WorldRich", isLow ? 0f : 1f); // surface relief, wall weathering and road cracks
             _dynamicScaleFactor = 1.0f;
@@ -321,33 +363,30 @@ namespace OurWorld.Core
             {
                 activeUrp.renderScale = effRenderScale;
                 activeUrp.shadowDistance = effShadowDist;
-                activeUrp.shadowCascadeCount = (isAndroid || isLow) ? 1 : 2;
+                activeUrp.shadowCascadeCount = effCascades;
                 activeUrp.supportsCameraOpaqueTexture = false;
                 activeUrp.supportsCameraDepthTexture = false;
-
-                // Trim heavy GPU features on mobile (especially Android Adreno/Mali GPUs):
-                // MSAA + 2-3 shadow cascades + per-pixel lights cause severe frame drops on mobile.
+                activeUrp.msaaSampleCount = effMsaa;
+                activeUrp.maxAdditionalLightsCount = effAdditionalLights;
                 if (isMobile)
                 {
-                    activeUrp.msaaSampleCount = isAndroid ? 1 : (isLow ? 1 : 2);
-                    activeUrp.supportsHDR = false;
-                    activeUrp.maxAdditionalLightsCount = isAndroid ? (isLow ? 0 : 1) : (isLow ? 2 : 3);
+                    activeUrp.supportsHDR = isUltra && !isAndroid;
                 }
                 else
                 {
-                    activeUrp.msaaSampleCount = isLow ? 1 : 2;
+                    activeUrp.supportsHDR = !isLow;
                 }
             }
 
-            // Keep anisotropic filtering active on Medium/High across all platforms so grazing-angle
+            // Keep anisotropic filtering active on Medium/High/Ultra across all platforms so grazing-angle
             // ground, asphalt & tile textures stay rock-solid without swimming or moire as you walk.
             QualitySettings.anisotropicFiltering = (isAndroid && isLow)
                 ? AnisotropicFiltering.Disable
-                : AnisotropicFiltering.Enable;
-            QualitySettings.lodBias = isAndroid ? (isLow ? 0.55f : 0.72f) : (isLow ? 0.70f : 0.90f);
+                : (isUltra ? AnisotropicFiltering.ForceEnable : AnisotropicFiltering.Enable);
+            QualitySettings.lodBias = effLodBias;
             QualitySettings.maximumLODLevel = isLow ? 1 : 0;
             // 2-bone skinning + callback reuse cuts CPU/GPU character overhead across all platforms
-            QualitySettings.skinWeights = SkinWeights.TwoBones;
+            QualitySettings.skinWeights = isUltra && !isMobile ? SkinWeights.FourBones : SkinWeights.TwoBones;
             Physics.reuseCollisionCallbacks = true;
             Time.maximumDeltaTime = 0.066f;
             if (isMobile)
@@ -357,14 +396,18 @@ namespace OurWorld.Core
                 if (isAndroid)
                 {
                     QualitySettings.antiAliasing = 0;
-                    QualitySettings.shadows = isLow ? UnityEngine.ShadowQuality.Disable : UnityEngine.ShadowQuality.HardOnly;
-                    QualitySettings.particleRaycastBudget = isLow ? 16 : 48;
+                    QualitySettings.shadows = isLow
+                        ? UnityEngine.ShadowQuality.Disable
+                        : (isHighOrUltra ? UnityEngine.ShadowQuality.All : UnityEngine.ShadowQuality.HardOnly);
+                    QualitySettings.particleRaycastBudget = isLow ? 16 : (isHighOrUltra ? 64 : 48);
                     QualitySettings.anisotropicFiltering = isLow ? AnisotropicFiltering.Disable : AnisotropicFiltering.Enable;
                     Time.fixedDeltaTime = isLow ? 0.025f : 0.02f;
                     Physics.defaultSolverIterations = isLow ? 4 : 6;
                     if (RenderSettings.sun != null)
                     {
-                        RenderSettings.sun.shadows = isLow ? LightShadows.None : LightShadows.Hard;
+                        RenderSettings.sun.shadows = isLow
+                            ? LightShadows.None
+                            : (isHighOrUltra ? LightShadows.Soft : LightShadows.Hard);
                     }
                 }
             }
@@ -377,14 +420,15 @@ namespace OurWorld.Core
                 if (isAndroid)
                 {
                     mainCam.allowHDR = false;
-                    mainCam.allowMSAA = false;
+                    mainCam.allowMSAA = isHighOrUltra;
                 }
 
                 UniversalAdditionalCameraData camData = mainCam.GetUniversalAdditionalCameraData();
                 if (camData != null)
                 {
-                    camData.renderPostProcessing = !isLow && !isAndroid;
-                    camData.antialiasing = (!isLow && !isAndroid)
+                    bool enablePost = !isLow && (!isAndroid || isHighOrUltra);
+                    camData.renderPostProcessing = enablePost;
+                    camData.antialiasing = enablePost
                         ? AntialiasingMode.FastApproximateAntialiasing
                         : AntialiasingMode.None;
                     if (isAndroid)

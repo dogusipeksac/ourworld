@@ -894,8 +894,8 @@ namespace OurWorld.World
                 ("OW_BushCluster",      new Vector3( 159f, 0.04f,  208f),  85f, 1.25f),
                 ("OW_FloweringShrub",   new Vector3( 200.5f, 0.04f,  183.2f), 140f, 1.10f),
                 ("OW_BushCluster",      new Vector3( 200.5f, 0.04f,  208f), 220f, 1.20f),
-                // Hasanpaşa Millet Parkı greenery
-                ("OW_BushCluster",      new Vector3(-166f, 0.04f,  196f),  32f, 1.30f),
+                // Hasanpaşa Millet Parkı greenery (placed on inner lawn clear of Dist_TeaKiosk at -168,194 & jogging track)
+                ("OW_BushCluster",      new Vector3(-169.2f, 0.08f, 202.0f),  32f, 1.30f),
                 ("OW_FloweringShrub",   new Vector3(-178f, 0.04f,  203f), 115f, 1.18f),
                 ("OW_MossyRockCluster", new Vector3(-176f, 0.02f,  191f),  48f, 1.20f),
                 // Mimar Sinan Park Fountain corners
@@ -1003,20 +1003,31 @@ namespace OurWorld.World
 
         private void BuildWatchtower(Transform parent, Vector3 localPos, float height)
         {
+            GameObject kit = WorldKit.Place(
+                "Land_CastleWatchtower",
+                parent,
+                localPos,
+                Quaternion.identity,
+                new Vector3(1f, height / 8.0f, 1f),
+                name: "Castle_Watchtower");
+            if (kit != null)
+            {
+                if (!WorldKit.AddShapeColliders(kit, "Land_CastleWatchtower"))
+                {
+                    CapsuleCollider cap = kit.AddComponent<CapsuleCollider>();
+                    cap.center = new Vector3(0f, 4.0f, 0f);
+                    cap.radius = 2.35f;
+                    cap.height = 8.4f;
+                }
+                return;
+            }
+
             GameObject t = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             t.name = "Castle_Watchtower";
             t.transform.SetParent(parent, false);
             t.transform.localPosition = localPos + Vector3.up * (height * 0.5f);
             t.transform.localScale = new Vector3(4.6f, height * 0.5f, 4.6f);
             SetupMeshMat(t, GetWorldTiledMaterial(_stoneFortressMat, new Vector3(14f, height, 14f)), castShadows: true);
-
-            GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            crown.name = "Watchtower_Crown";
-            crown.transform.SetParent(parent, false);
-            crown.transform.localPosition = localPos + Vector3.up * (height + 0.35f);
-            crown.transform.localScale = new Vector3(5.2f, 0.45f, 5.2f);
-            Destroy(crown.GetComponent<Collider>());
-            SetupMeshMat(crown, _stoneDarkMat, castShadows: false);
         }
 
         private void BuildRoadSegment(Transform parent, string name, Vector3 center, float width, float length, bool alongZ)

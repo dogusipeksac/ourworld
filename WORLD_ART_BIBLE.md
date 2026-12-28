@@ -43,9 +43,10 @@ Orta doygunluk; duvarlar açık ve sıcak, vurgu rengi küçük alanda.
 - Bir modelde en çok 1 ana renk + 1 ikinci renk + 1 vurgu.
 - Saf siyah ve saf beyaz yok. En koyu `#23252A`, en açık `#EFEEEA`.
 
-## 4. Malzeme
+## 4. Malzeme ve Aydınlatma Standartları
 
-Yeni modellerin tümü **tek malzeme** kullanır: `Resources/WorldKit/WK_Shared.mat`.
+1. **WorldKit Ortak Malzemesi (`Resources/WorldKit/WK_Shared.mat` — `GRIDROAM/WorldKit`):**
+   Yeni dünya, yapı, köprü parçası, iç mekân ve küçük eşya modellerinin tümü tek malzeme kullanır:
 
 | Veri | Yeri |
 |---|---|
@@ -53,12 +54,25 @@ Yeni modellerin tümü **tek malzeme** kullanır: `Resources/WorldKit/WK_Shared.
 | Pişmiş gölge (AO) | vertex rengi A, Blender'da ışın izlemeyle |
 | Yüzey sınıfı | UV1.x: boya, sıva, beton, taş, tuğla, kiremit, ahşap, boyalı metal, metal, pencere, ışık, kumaş, lastik, yaprak, vitrin, toprak |
 | Renk yuvası / pencere tohumu | UV1.y |
-| Yüzey dokusu | 512 px tek doku, kanallara paketli, ASTC 5×5, mipmap açık |
+| Yüzey dokusu | 512 px tek doku (`WK_Detail`), kanallara paketli, ASTC, mipmap açık |
+| Küresel yağmur ıslaklığı | `_GlobalWetness` (`0..1`, `NeighborhoodWeatherSystem` sürer; iç mekânda `_WorldIndoor=1` ile otomatik sıfırlanır) |
+
+2. **Merkezi 33-Yüzeyli PBR Malzeme Kütüphanesi (`Scripts/World/PbrMaterialLibrary.cs`):**
+   Kodla üretilen yol, köprü tabliyesi, rıhtım, iç mekân döşemesi ve özel yüzeyler yeni malzeme kopyası üretmek yerine `PbrMaterialLibrary.Get(PbrSurfaceId)` üzerinden paylaşımlı, GPU-instanced ve mevcut `Resources/OurWorldTheme/Textures/` dokularını kullanan (0 MB paket şişmesi) 33 fiziksel yüzeyden seçilir:
+   - **Metaller (8):** `BrushedAluminum`, `StainlessSteel`, `PaintedMetal`, `GalvanizedSteel`, `Chrome`, `Iron`, `WeatheredMetal`, `Copper`.
+   - **Yapı / İnşaat (9):** `Concrete`, `Plaster`, `Brick`, `NaturalStone`, `Marble`, `Granite`, `CeramicTiles`, `Asphalt`, `PavingStones`.
+   - **Organik (8):** `NaturalWood`, `PaintedWood`, `Leather`, `Fabric`, `Carpet`, `Soil`, `Grass`, `TreeBark`.
+   - **Üretim / Endüstriyel (8):** `Rubber`, `MattePlastic`, `GlossyPlastic`, `CarbonFiber`, `AutomotivePaint`, `Glass`, `Acrylic`, `ElectronicDisplay`.
+
+3. **Aydınlatma, Hava Durumu ve Yansıma Probları (`UrpRealismLightingOverhaul.cs`):**
+   - **6 Zaman Evresi:** Sabah (`05:30–08:30`), Öğle (`08:30–14:30`), İkindi (`14:30–16:48`), Altın Saat (`16:48–18:30`), Gün Batımı (`18:30–19:48`) ve Gece (`19:48–05:30`) + Bulutlu ve Yaz Yağmuru (`SummerShower`).
+   - **13 Kutu Yansıtmalı (Box-Projected) Bölge Yansıma Probu + Dinamik Oyuncu/Araç Probu:** Doğu Adası (9 bölge) ve Boğaz Köprüsü + Batı Yakası (Üsküdar–Kadıköy, Galata–Beşiktaş, Sultanahmet–Kapalıçarşı, Boğaz Köprüsü) genelinde zaman dilimli (`IndividualFaces`) güncellenir.
+   - **4 Grafik Kalite Profili (`GraphicsTier`):** `Low` (`Düşük`), `Medium` (`Orta`), `High` (`Yüksek`), `Ultra` (`Ultra`) — tüm kademelerde aynı sanatsal kimlik korunur; gölge mesafesi, kaskad sayısı, MSAA, LOD bias, `_WorldRich`, yansıma çözünürlüğü (128 / 256 px) ve trafik yoğunluğu donanıma göre ölçeklenir.
 
 - Pürüzlülük sınıftan gelir; aynı malzeme her modelde aynı parlaklıktadır.
 - Renk çeşidi yeni malzemeyle değil `MeshRenderer.SetShaderUserValue` ile verilir. Böylece SRP Batcher bozulmaz.
 - Pencere, vitrin ve lamba gece kendiliğinden ışır.
-- Saydamlık yalnız gerçekten içi görülen camda: araç ve otobüs camı, seranın camı.
+- Saydamlık yalnız gerçekten içi görülen camda: araç, tekne ve otobüs camı, seranın camı.
 
 ## 5. Kenar
 

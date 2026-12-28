@@ -32,8 +32,8 @@ ModelImporter:
     clipAnimations:
     - serializedVersion: 16
       name: Eating
-      takeName: Armature|Eating
-      internalID: -3715609151880130241
+      takeName: Armature|Armature|Armature|Eating
+      internalID: 1658783782461174159
       firstFrame: 0
       lastFrame: 60
       wrapMode: 0
@@ -61,8 +61,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Happy
-      takeName: Armature|Happy
-      internalID: -8544982944672715099
+      takeName: Armature|Armature|Armature|Happy
+      internalID: -1861439357838434754
       firstFrame: 0
       lastFrame: 27
       wrapMode: 0
@@ -90,8 +90,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Idle
-      takeName: Armature|Idle
-      internalID: -8945691123924629249
+      takeName: Armature|Armature|Armature|Idle
+      internalID: 9003578906191587930
       firstFrame: 0
       lastFrame: 150
       wrapMode: 0
@@ -119,8 +119,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Walk
-      takeName: Armature|Walk
-      internalID: 8349542763059015795
+      takeName: Armature|Armature|Armature|Walk
+      internalID: -8009762979154779912
       firstFrame: 0
       lastFrame: 32
       wrapMode: 0
@@ -157,8 +157,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 1
-    importLights: 1
+    importCameras: 0
+    importLights: 0
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0

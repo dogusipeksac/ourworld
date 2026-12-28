@@ -353,28 +353,36 @@ namespace OurWorld.World
             switch (_activeKind)
             {
                 case StreetEventKind.StrandedDriver:
-                    // Stranded car with raised hood & blinking amber hazard light!
-                    GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    body.transform.SetParent(_activeEventGo.transform, false);
-                    body.transform.localPosition = new Vector3(0f, 0.56f, 0f);
-                    body.transform.localScale = new Vector3(1.75f, 0.62f, 3.65f);
-                    Destroy(body.GetComponent<Collider>());
-                    body.GetComponent<Renderer>().sharedMaterial = _carBodyMat;
-
-                    GameObject hood = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    hood.transform.SetParent(_activeEventGo.transform, false);
-                    hood.transform.localPosition = new Vector3(0f, 1.05f, 1.15f);
-                    hood.transform.localRotation = Quaternion.Euler(-38f, 0f, 0f);
-                    hood.transform.localScale = new Vector3(1.55f, 0.08f, 1.15f);
-                    Destroy(hood.GetComponent<Collider>());
-                    hood.GetComponent<Renderer>().sharedMaterial = _carBodyMat;
+                    // Realistic stranded vehicle with roadside hazard warning triangle, jerrycan & blinking amber hazard strip
+                    GameObject strandedCar = OurWorld.Vehicle.VehicleRig.Display(
+                        _activeEventGo.transform,
+                        OurWorld.Vehicle.CoachStyle.Compact,
+                        Vector3.zero,
+                        Quaternion.identity);
+                    if (strandedCar != null)
+                    {
+                        OurWorldModelLibrary.TintMaterialByKeyword(strandedCar, "BodyPaint", new Color(0.76f, 0.24f, 0.18f));
+                        WorldKit.Place("Prop_WarningTriangle", _activeEventGo.transform, new Vector3(0.42f, 0f, -3.15f), 180f);
+                        WorldKit.Place("Item_FuelCan", _activeEventGo.transform, new Vector3(1.18f, 0f, 0.85f), 25f);
+                    }
+                    else
+                    {
+                        GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        body.transform.SetParent(_activeEventGo.transform, false);
+                        body.transform.localPosition = new Vector3(0f, 0.56f, 0f);
+                        body.transform.localScale = new Vector3(1.75f, 0.62f, 3.65f);
+                        Destroy(body.GetComponent<Collider>());
+                        body.GetComponent<Renderer>().sharedMaterial = _carBodyMat;
+                    }
 
                     GameObject haz = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    haz.name = "HazardBlinkStrip";
                     haz.transform.SetParent(_activeEventGo.transform, false);
-                    haz.transform.localPosition = new Vector3(0f, 0.65f, 1.86f);
-                    haz.transform.localScale = new Vector3(1.45f, 0.16f, 0.10f);
+                    haz.transform.localPosition = new Vector3(0f, 0.58f, 2.02f);
+                    haz.transform.localScale = new Vector3(1.36f, 0.08f, 0.05f);
                     Destroy(haz.GetComponent<Collider>());
                     _hazardRenderer = haz.GetComponent<Renderer>();
+                    _hazardRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     _hazardRenderer.sharedMaterial = _hazardOnMat;
                     break;
 
@@ -382,49 +390,44 @@ namespace OurWorld.World
                     GameObject cat = OurWorldModelLibrary.InstantiateModel("OW_StreetCat", _activeEventGo.transform, Vector3.zero, Quaternion.identity, Vector3.one * 1.15f, removeColliders: true);
                     if (cat == null)
                     {
-                        GameObject fallback = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                        fallback.transform.SetParent(_activeEventGo.transform, false);
-                        fallback.transform.localPosition = new Vector3(0f, 0.25f, 0f);
-                        fallback.transform.localScale = new Vector3(0.42f, 0.34f, 0.56f);
-                        Destroy(fallback.GetComponent<Collider>());
-                        fallback.GetComponent<Renderer>().sharedMaterial = _propMat;
+                        WorldKit.Place("Prop_PetBowl", _activeEventGo.transform, Vector3.zero, 0f);
                     }
                     break;
 
                 case StreetEventKind.UrgentPharmacy:
-                    GameObject medBox = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    medBox.transform.SetParent(_activeEventGo.transform, false);
-                    medBox.transform.localPosition = new Vector3(0f, 0.34f, 0f);
-                    medBox.transform.localScale = new Vector3(0.56f, 0.42f, 0.40f);
-                    Destroy(medBox.GetComponent<Collider>());
-                    medBox.GetComponent<Renderer>().sharedMaterial = _medMat;
+                    if (WorldKit.Place("Item_FirstAidCase", _activeEventGo.transform, Vector3.zero, Quaternion.identity, Vector3.one * 1.45f) == null)
+                    {
+                        GameObject medBox = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        medBox.transform.SetParent(_activeEventGo.transform, false);
+                        medBox.transform.localPosition = new Vector3(0f, 0.34f, 0f);
+                        medBox.transform.localScale = new Vector3(0.56f, 0.42f, 0.40f);
+                        Destroy(medBox.GetComponent<Collider>());
+                        medBox.GetComponent<Renderer>().sharedMaterial = _medMat;
+                    }
                     break;
 
                 case StreetEventKind.StreetMusician:
-                    // Acoustic guitar stand & tip case
-                    GameObject amp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    amp.transform.SetParent(_activeEventGo.transform, false);
-                    amp.transform.localPosition = new Vector3(0f, 0.36f, 0f);
-                    amp.transform.localScale = new Vector3(0.55f, 0.68f, 0.38f);
-                    Destroy(amp.GetComponent<Collider>());
-                    amp.GetComponent<Renderer>().sharedMaterial = _propMat;
-
-                    GameObject guitar = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                    guitar.transform.SetParent(_activeEventGo.transform, false);
-                    guitar.transform.localPosition = new Vector3(0.45f, 0.68f, 0f);
-                    guitar.transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
-                    guitar.transform.localScale = new Vector3(0.28f, 0.52f, 0.14f);
-                    Destroy(guitar.GetComponent<Collider>());
-                    guitar.GetComponent<Renderer>().sharedMaterial = _deliveryRingMat;
+                    if (WorldKit.Place("Street_BuskSet", _activeEventGo.transform, Vector3.zero, 0f) == null)
+                    {
+                        GameObject amp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        amp.transform.SetParent(_activeEventGo.transform, false);
+                        amp.transform.localPosition = new Vector3(0f, 0.36f, 0f);
+                        amp.transform.localScale = new Vector3(0.55f, 0.68f, 0.38f);
+                        Destroy(amp.GetComponent<Collider>());
+                        amp.GetComponent<Renderer>().sharedMaterial = _propMat;
+                    }
                     break;
 
                 default:
-                    GameObject prop = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    prop.transform.SetParent(_activeEventGo.transform, false);
-                    prop.transform.localPosition = new Vector3(0f, 0.26f, 0f);
-                    prop.transform.localScale = new Vector3(0.48f, 0.38f, 0.38f);
-                    Destroy(prop.GetComponent<Collider>());
-                    prop.GetComponent<Renderer>().sharedMaterial = _propMat;
+                    if (WorldKit.Place("Prop_ArrivalLuggage", _activeEventGo.transform, Vector3.zero, 0f) == null)
+                    {
+                        GameObject prop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        prop.transform.SetParent(_activeEventGo.transform, false);
+                        prop.transform.localPosition = new Vector3(0f, 0.26f, 0f);
+                        prop.transform.localScale = new Vector3(0.48f, 0.38f, 0.38f);
+                        Destroy(prop.GetComponent<Collider>());
+                        prop.GetComponent<Renderer>().sharedMaterial = _propMat;
+                    }
                     break;
             }
         }

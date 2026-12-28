@@ -160,7 +160,12 @@ namespace OurWorld.Editor
             ("NoticeBoardStand", "Prop_NoticeBoard", 0f, Vector3.one),
             ("Pool_SunLounger_", "Prop_Lounger", 0f, Vector3.one),
             ("Pool_Umbrella_", "Prop_Umbrella", 0f, new Vector3(1.08f, 1.08f, 1.08f)),
-            ("Pool_LifeguardTower", "Prop_Lifeguard", 0f, Vector3.one)
+            ("Pool_LifeguardTower", "Prop_Lifeguard", 0f, Vector3.one),
+            ("Atelier_Easel_Main", "Interior_ArtEasel", 0f, Vector3.one),
+            ("Atelier_Easel_Small", "Interior_ArtEasel", 0f, new Vector3(0.88f, 0.88f, 0.88f)),
+            ("AcousticPiano", "Interior_AcousticPiano", 0f, Vector3.one),
+            ("Atelier_Rug", "Interior_TurkishRugKilim", 0f, new Vector3(1.12f, 1f, 1.15f)),
+            ("Atelier_Workbench", "Interior_StudyDesk", 0f, Vector3.one)
         };
 
         private static void SwapBakedStands(Scene scene, ref int models, ref int parts)
@@ -179,6 +184,15 @@ namespace OurWorld.Editor
                         for (int i = host.childCount - 1; i >= 0; i--)
                         {
                             Transform c = host.GetChild(i);
+                            if (host.name == "AcousticPiano" && c.name == "PianoBench")
+                            {
+                                for (int j = c.childCount - 1; j >= 0; j--)
+                                {
+                                    Transform sub = c.GetChild(j);
+                                    if (sub.TryGetComponent(out MeshRenderer sr)) { Object.DestroyImmediate(sr); removed++; }
+                                    if (sub.TryGetComponent(out MeshFilter sf)) Object.DestroyImmediate(sf);
+                                }
+                            }
                             if (!c.TryGetComponent(out MeshFilter f) || f.sharedMesh == null || !c.TryGetComponent(out MeshRenderer r) || c.GetComponent<TextMesh>() != null) continue;
                             if (f.sharedMesh.name != "Cube" && f.sharedMesh.name != "Cylinder" && f.sharedMesh.name != "Sphere") continue;
                             if (c.name == "CanopyAwning" || c.name == "Canopy" || c.name == "Cushion") accent = AccentOf(r.sharedMaterial);
@@ -301,7 +315,7 @@ namespace OurWorld.Editor
         private static void HideWindowGrids(Transform building)
         {
             foreach (Transform t in building)
-                if (t.name.Contains("_WinE") || t.name.Contains("_WinW"))
+                if (t.name.Contains("_WinE") || t.name.Contains("_WinW") || t.name.Contains("_VitrinFront"))
                     foreach (MeshRenderer r in t.GetComponentsInChildren<MeshRenderer>(true)) r.enabled = false;
         }
 

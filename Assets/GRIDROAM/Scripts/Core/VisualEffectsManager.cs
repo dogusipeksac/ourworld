@@ -27,6 +27,7 @@ namespace OurWorld.Core
         private Material _additiveSparkMat;
         private Material _alphaDustMat;
         private Material _ringAdditiveMat;
+        private Material _foamAlphaMat;
 
         private ParticleSystem _sparkPs;
         private ParticleSystem _dustPs;
@@ -82,6 +83,7 @@ namespace OurWorld.Core
             if (_additiveSparkMat != null) Destroy(_additiveSparkMat);
             if (_alphaDustMat != null) Destroy(_alphaDustMat);
             if (_ringAdditiveMat != null) Destroy(_ringAdditiveMat);
+            if (_foamAlphaMat != null) Destroy(_foamAlphaMat);
             if (_softCircleTex != null) Destroy(_softCircleTex);
             if (_ringTex != null) Destroy(_ringTex);
             if (Instance == this) Instance = null;
@@ -291,6 +293,99 @@ namespace OurWorld.Core
             fx._ringFlatPs.Emit(rip, 1);
         }
 
+        /// <summary>
+        /// Mobile-safe beam-scaled bow wave spray and stern propeller mist/foam using the existing pooled VFX emitters.
+        /// Works alongside MarineWakeSystem's single-draw-call world-space Kelvin V-wake ribbon.
+        /// </summary>
+        public static void SpawnShipWake(Vector3 bowPos, Vector3 sternPos, Vector3 fwd, Vector3 right, float halfBeam, float speed01)
+            => SpawnShipWake(bowPos, sternPos, fwd, right, halfBeam, speed01, reverse: false, propIntensity: 0.9f, sprayStrength: 0.85f);
+
+        public static void SpawnShipWake(
+            Vector3 bowPos,
+            Vector3 sternPos,
+            Vector3 fwd,
+            Vector3 right,
+            float halfBeam,
+            float speed01,
+            bool reverse,
+            float propIntensity,
+            float sprayStrength)
+        {
+            VisualEffectsManager fx = EnsureInstance();
+            Camera cam = fx._cachedCam != null ? fx._cachedCam : (fx._cachedCam = Camera.main);
+            float maxDist = IsLowTier ? 115f : 195f;
+            if (cam != null && (sternPos - cam.transform.position).sqrMagnitude > maxDist * maxDist) return;
+
+            float s01 = Mathf.Clamp01(speed01);
+            float beamScale = Mathf.Clamp(halfBeam, 0.85f, 5.2f);
+            float night = OurWorld.World.DayNightCycle.Instance != null ? OurWorld.World.DayNightCycle.Instance.NightFactor : 0f;
+            float lit = Mathf.Lerp(1.0f, 0.42f, night);
+            Color sprayCol = new Color(0.92f * lit, 0.97f * lit, 1.0f * lit, Mathf.Lerp(0.45f, 0.84f, s01));
+            Color foamCol = new Color(0.94f * lit, 0.98f * lit, 1.0f * lit, Mathf.Lerp(0.32f, 0.64f, s01) * Mathf.Clamp01(propIntensity));
+
+            // 1. Churning stern propeller wash puffs (in reverse, boils forward along stern quarters!)
+            if (propIntensity > 0.15f)
+            {
+                int sternCount = IsLowTier ? 1 : (propIntensity > 0.85f ? 2 : 1);
+                for (int i = 0; i < sternCount; i++)
+                {
+                    float side = sternCount == 1 ? Random.Range(-0.35f, 0.35f) : (i == 0 ? -0.32f : 0.32f);
+                    Vector3 washPos = sternPos + right * (side * beamScale * 0.65f) + Vector3.up * 0.04f;
+                    Vector3 washVel = (reverse ? fwd : -fwd) * (0.55f + 0.95f * s01) + right * (side * (0.65f + 0.6f * s01));
+                    washVel.y = 0f;
+                    ParticleSystem.EmitParams puff = new ParticleSystem.EmitParams
+                    {
+                        position = washPos,
+                        velocity = washVel,
+                        startSize = Mathf.Clamp(beamScale * 0.72f, 0.75f, 3.1f) * (0.72f + 0.42f * s01),
+                        startLifetime = Mathf.Lerp(0.70f, 1.35f, s01),
+                        startColor = foamCol
+                    };
+                    fx._ringFlatPs.Emit(puff, 1);
+                }
+
+                // Lively rooster-tail / prop mist droplets at higher speeds on motorized vessels
+                if (!reverse && s01 > 0.35f && propIntensity > 0.75f)
+                {
+                    int mist = IsLowTier ? 1 : 2;
+                    for (int i = 0; i < mist; i++)
+                    {
+                        ParticleSystem.EmitParams sp = new ParticleSystem.EmitParams
+                        {
+                            position = sternPos + right * Random.Range(-beamScale * 0.25f, beamScale * 0.25f) + Vector3.up * 0.08f,
+                            velocity = -fwd * Random.Range(0.9f, 2.2f) * s01 + Vector3.up * Random.Range(0.65f, 1.65f) * s01 * sprayStrength + right * Random.Range(-0.55f, 0.55f),
+                            startSize = Random.Range(0.11f, 0.22f) * Mathf.Clamp(beamScale * 0.40f, 0.75f, 1.6f),
+                            startLifetime = Random.Range(0.28f, 0.52f),
+                            startColor = sprayCol
+                        };
+                        fx._splashPs.Emit(sp, 1);
+                    }
+                }
+            }
+
+            // 2. Bow wave arching spray droplets (ONLY when moving forward — never fake bow spray in reverse!)
+            if (!reverse && s01 > 0.22f && sprayStrength > 0.2f)
+            {
+                int bowDrops = IsLowTier ? 2 : Mathf.Clamp(Mathf.RoundToInt(4f * sprayStrength), 2, 5);
+                for (int i = 0; i < bowDrops; i++)
+                {
+                    float side = (i % 2 == 0) ? 1f : -1f;
+                    float shoulder = Random.Range(0.18f, 0.48f);
+                    ParticleSystem.EmitParams sp = new ParticleSystem.EmitParams
+                    {
+                        position = bowPos - fwd * (shoulder * beamScale * 0.7f) + right * (side * beamScale * shoulder) + Vector3.up * 0.09f,
+                        velocity = right * (side * Random.Range(0.95f, 2.35f) * s01 * sprayStrength)
+                                 + Vector3.up * (Random.Range(0.85f, 2.25f) * s01 * sprayStrength)
+                                 + fwd * (0.28f * s01),
+                        startSize = Random.Range(0.10f, 0.22f) * Mathf.Clamp(beamScale * 0.45f, 0.80f, 1.75f),
+                        startLifetime = Random.Range(0.34f, 0.62f),
+                        startColor = sprayCol
+                    };
+                    fx._splashPs.Emit(sp, 1);
+                }
+            }
+        }
+
         public static void SpawnTireSmoke(Vector3 wheelWorldPos, Vector3 carVelocity, float intensity = 1f)
         {
             VisualEffectsManager fx = EnsureInstance();
@@ -429,6 +524,9 @@ namespace OurWorld.Core
             _additiveSparkMat = MakeParticleMat(partShader, _softCircleTex, additive: true);
             _alphaDustMat = MakeParticleMat(partShader, _softCircleTex, additive: false);
             _ringAdditiveMat = MakeParticleMat(partShader, _ringTex, additive: true);
+            _foamAlphaMat = MakeParticleMat(partShader, _softCircleTex, additive: false);
+            _foamAlphaMat.renderQueue = (int)RenderQueue.Transparent + 6;
+            _alphaDustMat.renderQueue = (int)RenderQueue.Transparent + 6;
         }
 
         private void BuildParticleEmitters()
@@ -444,7 +542,7 @@ namespace OurWorld.Core
             SetAlphaFade(_dustPs, fadeInEnd: 0.14f, fadeOutStart: 0.38f);
 
             // 3. Water splash droplets
-            _splashPs = CreateEmitter("VFX_WaterSplash", _alphaDustMat, maxParticles: 120, gravity: 0.95f, stretch: true);
+            _splashPs = CreateEmitter("VFX_WaterSplash", _alphaDustMat, maxParticles: 180, gravity: 0.95f, stretch: true);
             SetSizeCurve(_splashPs, new AnimationCurve(new Keyframe(0f, 0.85f), new Keyframe(0.6f, 1.0f), new Keyframe(1f, 0.15f)));
             SetAlphaFade(_splashPs, fadeInEnd: 0.05f, fadeOutStart: 0.60f);
 
@@ -458,8 +556,8 @@ namespace OurWorld.Core
             SetSizeCurve(_ringBillboardPs, new AnimationCurve(new Keyframe(0f, 0.18f), new Keyframe(0.45f, 0.82f), new Keyframe(1f, 1.25f)));
             SetAlphaFade(_ringBillboardPs, fadeInEnd: 0.05f, fadeOutStart: 0.25f);
 
-            // 6. Horizontal flat rings (water ripples & landing shock rings!)
-            _ringFlatPs = CreateEmitter("VFX_GroundRippleRings", _ringAdditiveMat, maxParticles: 40, gravity: 0f, stretch: false);
+            // 6. Horizontal flat foam & surface ripples (renders cleanly above sea shaders without frustum-culling)
+            _ringFlatPs = CreateEmitter("VFX_GroundRippleRings", _foamAlphaMat, maxParticles: 96, gravity: 0f, stretch: false);
             ParticleSystemRenderer flatRend = _ringFlatPs.GetComponent<ParticleSystemRenderer>();
             if (flatRend != null)
             {
@@ -481,6 +579,7 @@ namespace OurWorld.Core
             main.maxParticles = maxParticles;
             main.gravityModifier = gravity;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
 
             ParticleSystem.EmissionModule em = ps.emission;
             em.enabled = false;

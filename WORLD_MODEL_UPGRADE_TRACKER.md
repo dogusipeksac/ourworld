@@ -2,7 +2,7 @@
 
 > `scripts/blender/worldkit/world_docs.py` ile üretilir.
 
-**İlerleme: 385 / 385 WorldKit modeli modellendi, dışa aktarıldı ve oyuna bağlandı (%100).** Bilinçli olarak basit bırakılan eldeki küçük eşyalar `WORLD_MODEL_QA.md` içinde yazılı. Cihaz testi yapılmadı (bkz. `WORLD_PERFORMANCE_REPORT.md`).
+**İlerleme: 462 / 462 WorldKit modeli modellendi, dışa aktarıldı ve oyuna bağlandı (%100).** Bilinçli olarak basit bırakılan eldeki küçük eşyalar `WORLD_MODEL_QA.md` içinde yazılı. Cihaz testi yapılmadı (bkz. `WORLD_PERFORMANCE_REPORT.md`).
 
 - "Önceki seviye" D: küp, silindir ve düz yüzeylerle kodda kurulan yer tutucu. C: zayıf FBX.
 - "Önce" sütunu boşsa eski hâli tek bir dosya değildi; kodda parça parça kuruluyordu.
@@ -34,6 +34,15 @@
 | Arena_Tower | Özel yapı | D | A | A |  | 496 / 335 | arena.py |
 | Arena_Van | Araç | D | A | A |  | 1508 / 796 | arena.py |
 | Arena_Walls | Özel yapı | D | A | A |  | 3798 / 2154 | arena.py |
+| Beach_Bar | Sokak mobilyası | D | A | A |  | 1230 / 222 | sea.py |
+| Beach_Buoys | Sokak mobilyası | D | A | A |  | 316 | sea.py |
+| Beach_Cabin | Sokak mobilyası | D | A | A |  | 432 / 408 | sea.py |
+| Beach_Castle | Sokak mobilyası | D | A | A |  | 466 | sea.py |
+| Beach_Lounger | Sokak mobilyası | D | A | A |  | 252 / 180 | sea.py |
+| Beach_Pedalo | Araç | D | A | A |  | 778 / 210 | sea.py |
+| Beach_Ring | Sokak mobilyası | D | A | A |  | 256 | sea.py |
+| Beach_Towel | Sokak mobilyası | D | A | A |  | 190 | sea.py |
+| Beach_Tower | Sokak mobilyası | D | A | A |  | 488 / 438 | sea.py |
 | Biz_Pavilion | Bina | D | A | A |  | 795 / 340 | street.py |
 | Biz_Table | Sokak mobilyası | D | A | A |  | 284 / 225 | street.py |
 | Bld_Booth | Bina | D | A | A |  | 228 / 90 | props.py |
@@ -93,7 +102,7 @@
 | Dist_FuelCanopy | Bina | D | A | A |  | 738 / 324 | civic.py |
 | Dist_Goal | Sokak mobilyası | D | A | A |  | 344 | civic.py |
 | Dist_Hoop | Sokak mobilyası | D | A | A |  | 380 | civic.py |
-| Dist_Mosque | Özel yapı | D | A | A |  | 4881 / 2244 | civic.py |
+| Dist_Mosque | Özel yapı | D | A | A |  | 7174 / 2478 | civic.py |
 | Dist_Pergola | Sokak mobilyası | D | A | A |  | 398 / 230 | civic.py |
 | Dist_Playground | Sokak mobilyası | D | A | A |  | 874 / 633 | civic.py |
 | Dist_Pole | Sokak mobilyası | D | A | A |  | 88 | civic.py |
@@ -163,8 +172,11 @@
 | Home_Dress | Ev | D | A | A |  | 2064 / 1854 | fittings.py |
 | Home_Wardrobe | İç mekân | D | A | A |  | 298 / 118 | mall.py |
 | Ind_Workshop | Endüstriyel | D | A | A |  | 1264 / 350 | landmarks.py |
+| Interior_AcousticPiano | İç mekân | D | A | A |  | 2262 / 358 | home.py |
+| Interior_ArtEasel | İç mekân | D | A | A |  | 222 / 90 | home.py |
 | Interior_BathroomSet | İç mekân | C | A | A | 696 | 644 / 257 | fittings.py |
 | Interior_BedroomSet | İç mekân | C | A | A | 656 | 3416 / 1534 | home.py |
+| Interior_CeilingLamp | İç mekân | D | A | A |  | 280 / 95 | home.py |
 | Interior_DiningSet | İç mekân | C | A | A | 2032 | 3176 / 1532 | home.py |
 | Interior_DrinkFridge | İç mekân | C | A | A | 876 | 942 / 206 | fittings.py |
 | Interior_GarageTools | İç mekân | C | A | A | 928 | 888 / 397 | fittings.py |
@@ -178,14 +190,46 @@
 | Interior_TurkishSofaL | İç mekân | C | A | A | 1040 | 2580 / 1234 | home.py |
 | Interior_TurkishTeaTable | İç mekân | C | A | A | 1120 | 2182 / 888 | home.py |
 | Interior_TvUnitVitrin | İç mekân | C | A | A | 720 | 519 / 218 | fittings.py |
+| Interior_WallSwitchSet | İç mekân | D | A | A |  | 268 | home.py |
 | Interior_Wardrobe | İç mekân | C | A | A | 360 | 256 / 134 | fittings.py |
+| Interior_WindowCurtain | İç mekân | D | A | A |  | 204 / 116 | home.py |
 | Istanbul_ATM | Sokak mobilyası | C | A | A | 312 | 318 / 94 | fittings.py |
 | Istanbul_SimitCart | Sokak mobilyası | C | A | A | 2276 | 1586 / 418 | fittings.py |
+| Item_AyranCup | İç mekân | D | A | A |  | 126 / 45 | everyday_props.py |
+| Item_BookStack | İç mekân | D | A | A |  | 192 / 96 | everyday_props.py |
+| Item_BreadLoaf | İç mekân | D | A | A |  | 120 / 60 | everyday_props.py |
+| Item_CheeseOlives | İç mekân | D | A | A |  | 304 / 179 | everyday_props.py |
+| Item_EnergyDrink | İç mekân | D | A | A |  | 154 / 55 | everyday_props.py |
+| Item_FirstAidCase | İç mekân | D | A | A |  | 164 / 116 | everyday_props.py |
+| Item_FreshFruit | İç mekân | D | A | A |  | 678 / 172 | everyday_props.py |
+| Item_FuelCan | İç mekân | D | A | A |  | 180 / 63 | everyday_props.py |
+| Item_IceCreamCone | İç mekân | D | A | A |  | 240 / 65 | everyday_props.py |
+| Item_JacketFolded | İç mekân | D | A | A |  | 192 / 72 | everyday_props.py |
+| Item_MealTray | İç mekân | D | A | A |  | 442 / 141 | everyday_props.py |
+| Item_MedicineBox | İç mekân | D | A | A |  | 96 / 72 | everyday_props.py |
+| Item_PerfumeBottle | İç mekân | D | A | A |  | 156 / 59 | everyday_props.py |
+| Item_PizzaBox | İç mekân | D | A | A |  | 102 | everyday_props.py |
+| Item_PorcelainSet | İç mekân | D | A | A |  | 466 / 167 | everyday_props.py |
+| Item_RunningShoes | İç mekân | D | A | A |  | 312 / 96 | everyday_props.py |
+| Item_Simit | İç mekân | D | A | A |  | 320 / 100 | everyday_props.py |
+| Item_StreetCap | İç mekân | D | A | A |  | 148 / 64 | everyday_props.py |
+| Item_Sunglasses | İç mekân | D | A | A |  | 264 / 126 | everyday_props.py |
+| Item_TechGadget | İç mekân | D | A | A |  | 90 / 26 | everyday_props.py |
+| Item_ToastSandwich | İç mekân | D | A | A |  | 220 / 60 | everyday_props.py |
+| Item_TurboKit | İç mekân | D | A | A |  | 492 / 154 | everyday_props.py |
+| Item_TurkishCoffee | İç mekân | D | A | A |  | 282 / 108 | everyday_props.py |
+| Item_TurkishTea | İç mekân | D | A | A |  | 304 / 100 | everyday_props.py |
+| Item_WaterBottle | İç mekân | D | A | A |  | 266 / 95 | everyday_props.py |
+| Item_Wristwatch | İç mekân | D | A | A |  | 212 / 78 | everyday_props.py |
 | Land_AydosCastle | Özel yapı | D | A | A |  | 13380 / 3358 | faith.py |
 | Land_BazaarGate | Özel yapı | D | A | A |  | 500 / 300 | landmarks.py |
 | Land_BazaarWing | Özel yapı | D | A | A |  | 4440 / 2002 | landmarks.py |
 | Land_BlueMosque | Özel yapı | D | A | A |  | 4979 / 3499 | landmarks.py |
+| Land_BosphorusPylon | Özel yapı | D | A | A |  | 1570 / 492 | bridge_infra.py |
+| Land_BridgeAnchorage | Özel yapı | D | A | A |  | 424 / 160 | bridge_infra.py |
+| Land_BridgePortalGantry | Sokak mobilyası | D | A | A |  | 1576 / 224 | bridge_infra.py |
 | Land_BullStatue | Özel yapı | D | A | A |  | 688 / 334 | landmarks.py |
+| Land_CastleWatchtower | Özel yapı | D | A | A |  | 1570 / 372 | landmarks.py |
 | Land_ClockTowerCoast | Özel yapı | D | A | A |  | 3802 / 1057 | landmarks.py |
 | Land_EagleMonument | Özel yapı | D | A | A |  | 516 / 224 | landmarks.py |
 | Land_GalataTower | Özel yapı | D | A | A |  | 3153 / 1520 | landmarks.py |
@@ -249,6 +293,10 @@
 | Market_DondurmaDolabi | İç mekân | C | A | A | 540 | 462 / 130 | fittings.py |
 | Market_KasaBandi | İç mekân | C | A | A | 628 | 432 / 146 | fittings.py |
 | Market_SarkuteriDolabi | İç mekân | C | A | A | 900 | 726 / 346 | fittings.py |
+| Mod_AeroSplitter | Araç | D | A | A |  | 70 / 54 | everyday_props.py |
+| Mod_DualExhaust | Araç | D | A | A |  | 464 / 164 | everyday_props.py |
+| Mod_HoodCrest | Araç | D | A | A |  | 274 | everyday_props.py |
+| Mod_SideSkirt | Araç | D | A | A |  | 76 / 28 | everyday_props.py |
 | Mosque_InteriorProps | İç mekân | C | A | A | 2860 | 7500 / 2014 | faith.py |
 | Mosque_Sadirvan | Özel yapı | C | A | A | 3140 | 6672 / 1968 | faith.py |
 | Nat_Islet | Doğa | D | A | A |  | 13376 / 1850 | landmarks.py |
@@ -285,12 +333,15 @@
 | Prison_Walls | Özel yapı | D | A | A |  | 2152 / 1772 | prison.py |
 | Prison_Yard | Özel yapı | D | A | A |  | 958 | prison.py |
 | Prop_ATM | Sokak mobilyası | D | A | A |  | 318 / 94 | props.py |
+| Prop_ArrivalLuggage | Sokak mobilyası | D | A | A |  | 692 / 112 | props.py |
 | Prop_Bench | Sokak mobilyası | D | A | A |  | 252 / 160 | props.py |
 | Prop_Binocular | Sokak mobilyası | D | A | A |  | 420 / 244 | props.py |
 | Prop_Bollard | Sokak mobilyası | D | A | A |  | 130 / 65 | props.py |
 | Prop_BusShelter | Sokak mobilyası | D | A | A |  | 216 / 168 | props.py |
 | Prop_Campfire | Sokak mobilyası | D | A | A |  | 850 / 296 | landmarks.py |
+| Prop_CardboardCarton | Sokak mobilyası | D | A | A |  | 72 | everyday_props.py |
 | Prop_Cone | Sokak mobilyası | D | A | A |  | 106 / 54 | props.py |
+| Prop_CrushedCan | Sokak mobilyası | D | A | A |  | 120 | everyday_props.py |
 | Prop_DispatchKiosk | Sokak mobilyası | D | A | A |  | 148 / 76 | street.py |
 | Prop_DolmusSign | Sokak mobilyası | D | A | A |  | 362 / 256 | street.py |
 | Prop_FestoonPost | Sokak mobilyası | D | A | A |  | 68 | street.py |
@@ -308,6 +359,8 @@
 | Prop_ParkourPost | Sokak mobilyası | D | A | A |  | 8 | street.py |
 | Prop_ParkourStart | Sokak mobilyası | D | A | A |  | 244 / 156 | street.py |
 | Prop_PayKiosk | Sokak mobilyası | D | A | A |  | 174 / 82 | street.py |
+| Prop_PetBowl | Sokak mobilyası | D | A | A |  | 112 | everyday_props.py |
+| Prop_PetDoghouse | Sokak mobilyası | D | A | A |  | 166 / 64 | everyday_props.py |
 | Prop_PicnicTable | Sokak mobilyası | D | A | A |  | 168 / 132 | landmarks.py |
 | Prop_Planter | Sokak mobilyası | D | A | A |  | 826 / 58 | props.py |
 | Prop_QuayLamp | Sokak mobilyası | D | A | A |  | 352 / 251 | props.py |
@@ -320,16 +373,23 @@
 | Prop_Stanchion | Sokak mobilyası | D | A | A |  | 104 / 65 | street.py |
 | Prop_StopTotem | Sokak mobilyası | D | A | A |  | 336 / 206 | street.py |
 | Prop_StreetSign | Sokak mobilyası | D | A | A |  | 108 / 81 | street.py |
-| Prop_StuntRamp | Sokak mobilyası | D | A | A |  | 296 / 208 | street.py |
+| Prop_StuntRamp | Sokak mobilyası | D | A | A |  | 382 / 250 | street.py |
+| Prop_TeaChair | Sokak mobilyası | D | A | A |  | 366 / 136 | home.py |
+| Prop_TrashLitterBag | Sokak mobilyası | D | A | A |  | 136 | everyday_props.py |
 | Prop_Umbrella | Sokak mobilyası | D | A | A |  | 80 / 72 | props.py |
 | Prop_ValetDesk | Sokak mobilyası | D | A | A |  | 598 / 304 | street.py |
 | Prop_VendorStall | Sokak mobilyası | D | A | A |  | 556 / 236 | street.py |
+| Prop_WarningTriangle | Sokak mobilyası | D | A | A |  | 144 | everyday_props.py |
 | Prop_WheelStop | Sokak mobilyası | D | A | A |  | 76 | farm.py |
 | Race_Flood | Sokak mobilyası | D | A | A |  | 938 / 214 | civic.py |
 | Race_Gantry | Sokak mobilyası | D | A | A |  | 1788 / 476 | civic.py |
 | Race_Kiosk | Sokak mobilyası | D | A | A |  | 304 / 164 | civic.py |
 | Race_Pit | Bina | D | A | A |  | 2574 / 1234 | civic.py |
 | Race_Stand | Bina | D | A | A |  | 1568 / 344 | civic.py |
+| Road_AsphaltPatch | Sokak mobilyası | D | A | A |  | 20 | bridge_infra.py |
+| Road_ManholeCover | Sokak mobilyası | D | A | A |  | 260 | bridge_infra.py |
+| Road_StormDrain | Sokak mobilyası | D | A | A |  | 142 | bridge_infra.py |
+| Road_TactileRamp | Sokak mobilyası | D | A | A |  | 526 | bridge_infra.py |
 | Sea_Buoy | Sokak mobilyası | D | A | A |  | 296 / 158 | civic.py |
 | Sea_Keeper | Bina | D | A | A |  | 414 / 102 | civic.py |
 | Service_Balancer | Endüstriyel | D | A | A |  | 348 / 148 | farm.py |
@@ -359,10 +419,20 @@
 | Service_Wash3 | Bina | D | A | A |  | 758 / 388 | wk.py |
 | Service_Wash4 | Bina | D | A | A |  | 746 / 392 | wk.py |
 | Service_Washer | Endüstriyel | D | A | A |  | 332 / 204 | farm.py |
+| Ship_Aground | Araç | D | A | A |  | 1677 / 389 | sea.py |
+| Ship_Cargo | Araç | D | A | A |  | 6281 / 842 / 782 | sea.py |
+| Ship_Gulet | Araç | D | A | A |  | 2297 / 521 | sea.py |
+| Ship_Rowboat | Araç | D | A | A |  | 967 / 255 | sea.py |
+| Ship_Trawler | Araç | D | A | A |  | 2139 / 359 | sea.py |
+| Ship_Yacht | Araç | D | A | A |  | 1323 / 311 | sea.py |
+| Shop_Fishmonger | Bina | D | A | A |  | 1082 / 383 | civic.py |
 | Site_Bricks | Çiftlik | D | A | A |  | 255 / 138 | farm.py |
 | Site_Scaffold | Çiftlik | D | A | A |  | 140 / 140 | farm.py |
+| Sport_BallRack | Sokak mobilyası | D | A | A |  | 792 / 288 | bridge_infra.py |
+| Sport_Bleacher3Tier | Sokak mobilyası | D | A | A |  | 648 / 456 | bridge_infra.py |
+| Sport_TeamDugout | Sokak mobilyası | D | A | A |  | 670 / 266 | bridge_infra.py |
 | Street_AvenueLamp | Sokak mobilyası | D | A | A |  | 320 / 96 | street.py |
-| Street_BuskSet | Sokak mobilyası | D | A | A |  | 930 / 462 | bus.py |
+| Street_BuskSet | Sokak mobilyası | D | A | A |  | 410 / 145 | bus.py |
 | Street_HighwayGantry | Sokak mobilyası | D | A | A |  | 1156 / 452 | landmarks.py |
 | Street_Pylon | Sokak mobilyası | D | A | A |  | 2388 / 816 | street.py |
 | Street_SimitTable | Sokak mobilyası | D | A | A |  | 798 / 208 | bus.py |
@@ -382,14 +452,21 @@
 | Sultanbeyli_House81_Rose | Ev | C | A | A | 1720 | 2255 / 491 | houses.py |
 | Sultanbeyli_HzOsmanCamii | Özel yapı | C | A | A | 18702 | 29459 / 7183 | faith.py |
 | Sultanbeyli_MahalleApartman | Bina | C | A | A | 924 | 1810 / 418 | houses.py |
-| Sultanbeyli_ModernApartman | Bina | C | A | A | 1932 | 2234 / 508 | houses.py |
+| Sultanbeyli_ModernApartman | Bina | C | A | A | 1932 | 5364 / 512 | houses.py |
 | Sultanbeyli_PeachCornerHouse | Ev | C | A | A | 1188 | 1045 / 279 | houses.py |
 | Sultanbeyli_PinkApartman | Bina | C | A | A | 1320 | 1820 / 430 | houses.py |
 | Sultanbeyli_RustGarage63 | Ev | C | A | A | 788 | 596 / 252 | houses.py |
-| Sultanbeyli_Selman48_House | Ev | C | A | A | 3216 | 4986 / 660 | houses.py |
+| Sultanbeyli_Selman48_House | Ev | C | A | A | 3216 | 7856 / 762 | houses.py |
 | Sultanbeyli_Shop58_ArchGate | Ev | C | A | A | 1196 | 698 / 306 | houses.py |
 | Sultanbeyli_WhiteVillaEast | Ev | C | A | A | 1184 | 2570 / 716 | houses.py |
-| Sultanbeyli_YellowApartman | Bina | C | A | A | 1492 | 2036 / 498 | houses.py |
+| Sultanbeyli_YellowApartman | Bina | C | A | A | 1492 | 5202 / 498 | houses.py |
+| Tool_FoamCannon | İç mekân | D | A | A |  | 296 / 148 | everyday_props.py |
+| Tool_ObdScanner | İç mekân | D | A | A |  | 202 / 74 | everyday_props.py |
+| Tool_PolisherPad | İç mekân | D | A | A |  | 240 / 75 | everyday_props.py |
+| Tool_PressureLance | İç mekân | D | A | A |  | 158 / 85 | everyday_props.py |
+| Tool_RatchetWrench | İç mekân | D | A | A |  | 226 / 98 | everyday_props.py |
+| Tool_SprayGun | İç mekân | D | A | A |  | 344 / 177 | everyday_props.py |
+| Tool_WorkLamp | İç mekân | D | A | A |  | 136 / 52 | everyday_props.py |
 | Track_Gantry | Sokak mobilyası | D | A | A |  | 1312 / 336 | landmarks.py |
 | Tree_Bush | Doğa | D | A | A |  | 1056 / 60 | props.py |
 | Vehicle_Ferry | Araç | D | A | A |  | 2718 / 595 | props.py |

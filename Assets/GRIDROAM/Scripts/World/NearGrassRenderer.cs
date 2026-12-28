@@ -153,7 +153,7 @@ namespace OurWorld.World
                 _subscribedTier = true;
             }
 
-            _isActiveTier = ActiveTier == GraphicsTier.Medium;
+            _isActiveTier = ActiveTier >= GraphicsTier.Medium;
             if (!_isActiveTier)
             {
                 yield break;
@@ -185,7 +185,7 @@ namespace OurWorld.World
 
         private void HandleTierChanged(GraphicsTier tier)
         {
-            _isActiveTier = tier == GraphicsTier.Medium;
+            _isActiveTier = tier >= GraphicsTier.Medium;
             if (!_isActiveTier)
             {
                 ReleaseAllCachedCells();

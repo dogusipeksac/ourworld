@@ -65,7 +65,7 @@ namespace OurWorld.World
         private static readonly string[] SoftKeywords =
         {
             "grass", "leaf", "leaves", "foliage", "crown", "reeds", "ivy", "vine", "fish_", "tail_", "brush",
-            "decal", "shadow", "glow", "halo", "flare", "lightbeam", "beam_light", "lightcone", "bulb", "festoon",
+            "decal", "streak", "weathering", "stain", "scuff", "grime", "shadow", "glow", "halo", "flare", "lightbeam", "beam_light", "lightcone", "bulb", "festoon",
             "water", "ocean", "skybox", "cloud", "steam", "smoke", "fog", "mist", "raindrop", "splash", "puddle", "jet_",
             "marking", "lane", "zebra", "crosswalk", "manhole",
             "marker", "arrow", "indicator", "waypoint", "highlight", "outline", "beacon",
@@ -411,6 +411,7 @@ namespace OurWorld.World
         private void CoverKit(MeshRenderer r, Mesh mesh)
         {
             if (!mesh.name.EndsWith("_LOD0", StringComparison.Ordinal)) return;
+            if (r.gameObject.GetComponent<Collider>() != null) return;
             if (ContainsAny(mesh.name, KitMovingKeywords) || IsDoorName(r.name)) return;
             if (mesh.isReadable) // natural rock: walk on the rock itself
             {
@@ -564,7 +565,7 @@ namespace OurWorld.World
             if (goName.IndexOf("billboard", StringComparison.OrdinalIgnoreCase) >= 0 &&
                 goName.IndexOf("lod", StringComparison.OrdinalIgnoreCase) >= 0) return true;
             Transform p = r.transform.parent;
-            if (p != null && IsDoorName(p.name)) return true;
+            if (p != null && (IsDoorName(p.name) || p.name.IndexOf("Weathering", StringComparison.OrdinalIgnoreCase) >= 0)) return true;
             Material m = r.sharedMaterial;
             if (m != null)
             {

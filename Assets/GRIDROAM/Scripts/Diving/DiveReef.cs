@@ -37,8 +37,8 @@ namespace OurWorld.Diving
         private int _day = -2;
 
         private static bool InReef(float x, float z) => x > X0 && x < X1 && z > Z0 && z < Z1;
-        /// <summary>Any site with a deep floor: the reef or one of the wreck yards.</summary>
-        public static bool Contains(float x, float z) => InReef(x, z) || SeaWrecks.At(x, z) != null;
+        /// <summary>Any site with a deep floor: the reef, the Bosphorus Strait or one of the wreck yards.</summary>
+        public static bool Contains(float x, float z) => InReef(x, z) || BosphorusBathymetry.InStrait(x, z) || SeaWrecks.At(x, z) != null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() { Instance = null; SeaStacks.Clear(); }
@@ -46,6 +46,7 @@ namespace OurWorld.Diving
         /// <summary>World height of the sea bed at a point of the site (the flat bed outside it).</summary>
         public static float FloorAt(float x, float z)
         {
+            if (BosphorusBathymetry.InStrait(x, z)) return BosphorusBathymetry.FloorAt(x, z);
             if (!InReef(x, z)) return SeaWrecks.At(x, z)?.FloorAt(x, z) ?? EdgeY;
             float u = x - X0;
             // The drop-off line wanders so the wall has bays and noses.
@@ -160,56 +161,267 @@ namespace OurWorld.Diving
                 }
         }
 
-        /// <summary>The strait between the shores: a shallow sandy bed with stones and weed, and the foot of the quays.</summary>
+        /// <summary>
+        /// The Bosphorus Strait seabed: real sculpted bathymetry (coastal shallows, basalt drop-off,
+        /// deep central shipping channel &amp; discovery pockets) with solid MeshColliders and 3-LOD
+        /// Blender underwater kit props (Sunken Taka, amphorae, basalt reefs, Posidonia kelp &amp; starfish).
+        /// </summary>
         private void BuildStrait(Random r)
         {
-            const float x0 = -745f, x1 = -575f, z0 = -440f, bed = -2.235f, w = 170f / 4f, l = 44f;
-            Color sand = new Color(.66f, .59f, .45f), dark = new Color(.42f, .42f, .33f), weed = new Color(.30f, .38f, .18f);
-            float Bed(float x, float z) => bed + .20f * Mathf.PerlinNoise(x * .07f + 40f, z * .07f + 60f) + .05f * Mathf.Abs(Mathf.Sin(x * .9f + Mathf.Sin(z * .21f) * 2.4f));
+            const float x0 = BosphorusBathymetry.XMin, x1 = BosphorusBathymetry.XMax, z0 = BosphorusBathymetry.ZMin;
+            const float w = (x1 - x0) / 4f, l = 44f;
+            Color shallowSand = new Color(.64f, .57f, .44f);
+            Color slopeRock = new Color(.35f, .37f, .33f);
+            Color deepSilt = new Color(.25f, .31f, .30f);
+            Color weed = new Color(.27f, .38f, .19f);
+
             for (int cx = 0; cx < 4; cx++)
                 for (int cz = 0; cz < 20; cz++)
                 {
-                    var ground = new DiveMesh(); var stones = new DiveMesh();
+                    var ground = new DiveMesh();
+                    var stones = new DiveMesh();
                     float ox = x0 + cx * w, oz = z0 + cz * l;
-                    const int n = 24;
+                    const int n = 20;
                     for (int i = 0; i <= n; i++)
                         for (int j = 0; j <= n; j++)
                         {
-                            float x = ox + w * i / n, z = oz + l * j / n, patch = Mathf.PerlinNoise(x * .05f + 9f, z * .05f + 3f);
-                            Color c = Color.Lerp(sand, dark, Mathf.Clamp01((patch - .5f) * 3f));
-                            c = Color.Lerp(c, weed, Mathf.Clamp01((Mathf.PerlinNoise(x * .13f + 70f, z * .13f) - .62f) * 5f)) * (.88f + .2f * Mathf.PerlinNoise(x * .8f, z * .8f));
-                            ground.V(new Vector3(x, Bed(x, z), z), c);
+                            float x = ox + w * i / n, z = oz + l * j / n;
+                            float y = BosphorusBathymetry.FloorAt(x, z);
+                            float steep = 1f - BosphorusBathymetry.NormalAt(x, z).y;
+                            float patch = Mathf.PerlinNoise(x * .055f + 9f, z * .055f + 3f);
+                            Color c = Color.Lerp(shallowSand, deepSilt, Mathf.InverseLerp(-2.5f, -12.5f, y));
+                            float rockMask = Mathf.Clamp01(steep * 4.2f - 0.12f) + Mathf.Clamp01((patch - 0.62f) * 2.2f) * 0.45f;
+                            c = Color.Lerp(c, slopeRock, Mathf.Clamp01(rockMask));
+                            if (y > -6.5f)
+                            {
+                                float weedMask = Mathf.Clamp01((Mathf.PerlinNoise(x * .12f + 70f, z * .12f) - .56f) * 4.5f);
+                                c = Color.Lerp(c, weed, weedMask * 0.72f);
+                            }
+                            c *= (.90f + .18f * Mathf.PerlinNoise(x * .6f, z * .6f));
+                            ground.V(new Vector3(x, y, z), c);
                         }
                     for (int i = 0; i < n; i++)
                         for (int j = 0; j < n; j++) { int a = i * (n + 1) + j; ground.Q(a, a + 1, a + n + 2, a + n + 1); }
-                    // Courses of stone, green towards the bed.
+
+                    // Quay masonry courses extending down into the coastal shelf
                     if (cx == 0 || cx == 3)
-                        for (int k = 0; k < 11; k++)
-                            for (int c = 0; c < 4; c++)
-                                ground.Box(new Vector3(cx == 0 ? x0 + .42f : x1 - .42f, -2.05f + c * .56f, oz + (k + .5f + (c & 1) * .5f) * 4f), new Vector3(.22f, .53f, 3.95f), Color.Lerp(new Color(.34f, .40f, .27f), new Color(.58f, .54f, .46f), c / 3f) * R(r, .82f, 1.08f));
-                    for (int k = 0; k < 9; k++)
                     {
-                        float x = R(r, ox + 1.5f, ox + w - 1.5f), z = R(r, oz + 1.5f, oz + l - 1.5f), s = R(r, .22f, .62f);
-                        if (Mathf.PerlinNoise(x * .05f + 9f, z * .05f + 3f) < .42f) continue;
-                        stones.At = Matrix4x4.TRS(new Vector3(x, Bed(x, z) - .08f, z), Quaternion.Euler(0f, R(r, 0f, 360f), 0f), Vector3.one);
-                        stones.Blob(new Vector3(0f, s * .2f, 0f), new Vector3(s * R(r, .9f, 1.5f), s * R(r, .5f, .8f), s), new Color(.52f, .50f, .40f), new Color(.28f, .29f, .24f), .3f, k + cz * 9);
+                        float qx = cx == 0 ? x0 + .42f : x1 - .42f;
+                        for (int k = 0; k < 11; k++)
+                        {
+                            float qz = oz + (k + .5f) * 4f;
+                            float bedY = BosphorusBathymetry.FloorAt(qx, qz);
+                            for (int c = 0; c < 6; c++)
+                            {
+                                float cy = bedY + 0.15f + c * .54f;
+                                if (cy > -0.08f) break;
+                                ground.Box(
+                                    new Vector3(qx, cy, oz + (k + .5f + (c & 1) * .5f) * 4f),
+                                    new Vector3(.24f, .52f, 3.95f),
+                                    Color.Lerp(new Color(.26f, .34f, .22f), new Color(.56f, .52f, .44f), c / 5f) * R(r, .84f, 1.06f));
+                            }
+                        }
                     }
-                    for (int k = 0; k < 90; k++)
+
+                    // Natural scattered seabed stones (keeping discovery pocket centers clear)
+                    for (int k = 0; k < 7; k++)
+                    {
+                        float x = R(r, ox + 1.8f, ox + w - 1.8f), z = R(r, oz + 1.8f, oz + l - 1.8f);
+                        if (Vector2.Distance(new Vector2(x, z), BosphorusBathymetry.TakaPocketCenter) < 9.5f) continue;
+                        if (Mathf.PerlinNoise(x * .055f + 9f, z * .055f + 3f) < .46f) continue;
+                        float s = R(r, .28f, .78f);
+                        stones.At = Matrix4x4.TRS(new Vector3(x, BosphorusBathymetry.FloorAt(x, z) - .10f, z), Quaternion.Euler(0f, R(r, 0f, 360f), 0f), Vector3.one);
+                        stones.Blob(new Vector3(0f, s * .22f, 0f), new Vector3(s * R(r, .9f, 1.5f), s * R(r, .5f, .85f), s), new Color(.46f, .44f, .37f), new Color(.24f, .26f, .23f), .3f, k + cz * 7);
+                    }
+
+                    // Shallow & mid Posidonia ribbon grass swaying in the current
+                    for (int k = 0; k < 56; k++)
                     {
                         float x = R(r, ox, ox + w), z = R(r, oz, oz + l);
-                        if (Mathf.PerlinNoise(x * .13f + 70f, z * .13f) < .60f) continue;
-                        ground.At = Matrix4x4.TRS(new Vector3(x, Bed(x, z) - .03f, z), Quaternion.Euler(0f, R(r, 0f, 360f), 0f), Vector3.one * R(r, .7f, 1.2f));
+                        float y = BosphorusBathymetry.FloorAt(x, z);
+                        if (y < -8.8f) continue;
+                        if (Mathf.PerlinNoise(x * .12f + 70f, z * .12f) < .56f) continue;
+                        ground.At = Matrix4x4.TRS(new Vector3(x, y - .03f, z), Quaternion.Euler(0f, R(r, 0f, 360f), 0f), Vector3.one * R(r, .75f, 1.25f));
                         ground.Phase = x * .4f + z * .3f;
                         for (int b = 0; b < 5; b++)
                         {
-                            float a = b * 1.257f, h = R(r, .3f, .62f); Vector3 at = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * .09f, side = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)) * .022f, tip = at * 2.2f + Vector3.up * h;
-                            Color g = new Color(.44f, .58f, .24f);
-                            ground.Q(ground.V(at - side, weed * .7f), ground.V(at + side, weed * .7f), ground.V(tip + side * .3f, g, .07f), ground.V(tip - side * .3f, g, .07f));
+                            float a = b * 1.257f, h = R(r, .32f, .68f);
+                            Vector3 at = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * .09f;
+                            Vector3 side = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)) * .024f;
+                            Vector3 tip = at * 2.1f + Vector3.up * h;
+                            Color g = new Color(.40f, .55f, .23f);
+                            ground.Q(ground.V(at - side, weed * .7f), ground.V(at + side, weed * .7f), ground.V(tip + side * .3f, g, .08f), ground.V(tip - side * .3f, g, .08f));
                         }
                     }
-                    Commit("StraitBed", ground, false);
+
+                    Commit("StraitBed", ground, true);
                     Commit("StraitStones", stones, true);
                 }
+
+            BuildBosphorusKitPropsAndItems(r);
+        }
+
+        private GameObject PlaceBosphorusKitAsset(string modelName, Transform parent, Vector3 pos, Quaternion rot, Vector3 scale, bool solidLod0)
+        {
+            GameObject prefab = Resources.Load<GameObject>("Diving/BosphorusKit/" + modelName);
+            if (prefab == null) return null;
+            GameObject go = Instantiate(prefab, parent, false);
+            go.name = "Bosph_" + modelName;
+            go.transform.SetPositionAndRotation(pos, rot);
+            go.transform.localScale = scale;
+            MeshFilter lod0Filter = null;
+            foreach (MeshFilter mf in go.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mr = mf.GetComponent<MeshRenderer>();
+                if (mr != null)
+                {
+                    mr.sharedMaterial = _mat;
+                    mr.shadowCastingMode = ShadowCastingMode.Off;
+                    mr.receiveShadows = false;
+                    mr.enabled = false;
+                    _chunks.Add((mr, pos));
+                }
+                if (lod0Filter == null || mf.name.Contains("LOD0")) lod0Filter = mf;
+            }
+            if (solidLod0 && lod0Filter != null && lod0Filter.sharedMesh != null)
+            {
+                var mc = lod0Filter.gameObject.AddComponent<MeshCollider>();
+                mc.sharedMesh = lod0Filter.sharedMesh;
+            }
+            return go;
+        }
+
+        private void BuildBosphorusKitPropsAndItems(Random r)
+        {
+            Transform kitRoot = new GameObject("Bosphorus_UnderwaterKit").transform;
+            kitRoot.SetParent(transform, false);
+
+            // 1. Primary Discovery Landmark: Kiz Kulesi Sunken Wooden Taka at (-604, -8.2m, -148)
+            Vector2 taka = BosphorusBathymetry.TakaPocketCenter;
+            float takaY = BosphorusBathymetry.FloorAt(taka.x, taka.y);
+            PlaceBosphorusKitAsset(
+                "Sea_SunkenBoat_Taka",
+                kitRoot,
+                new Vector3(taka.x, takaY - 0.08f, taka.y),
+                Quaternion.Euler(4f, 32f, 11f),
+                Vector3.one,
+                solidLod0: true);
+
+            // 2. Ancient Amphora Clusters scattered beside the sunken Taka
+            Vector2[] amphoraSpots =
+            {
+                taka + new Vector2(3.1f, -1.9f),
+                taka + new Vector2(-3.4f, 1.8f),
+                taka + new Vector2(1.4f, 3.6f),
+                BosphorusBathymetry.BridgeDeepPocketCenter + new Vector2(-2.6f, 1.8f)
+            };
+            for (int i = 0; i < amphoraSpots.Length; i++)
+            {
+                Vector2 p = amphoraSpots[i];
+                float y = BosphorusBathymetry.FloorAt(p.x, p.y);
+                PlaceBosphorusKitAsset(
+                    "Sea_AmphoraCluster",
+                    kitRoot,
+                    new Vector3(p.x, y - 0.04f, p.y),
+                    Quaternion.Euler(0f, i * 87f + 22f, 0f),
+                    Vector3.one * (0.95f + (i % 2) * 0.18f),
+                    solidLod0: false);
+            }
+
+            // 3. Sculpted 3-LOD Basalt Reef Rocks along coastal drop-offs, Taka rim, Kiz Kulesi shoal & deep pocket
+            var rockSpots = new List<(Vector2 pos, float scale)>();
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * (Mathf.PI * 2f / 12f) + 0.18f;
+                float dist = 12.5f + (i % 3) * 2.4f;
+                rockSpots.Add((taka + new Vector2(Mathf.Cos(a) * dist, Mathf.Sin(a) * dist), 1.05f + (i % 3) * 0.35f));
+            }
+            for (int i = 0; i < 10; i++)
+            {
+                float rx = -583.5f - (i % 3) * 4.8f;
+                float rz = -172f + i * 6.8f;
+                rockSpots.Add((new Vector2(rx, rz), 0.85f + (i % 4) * 0.25f));
+            }
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * (Mathf.PI * 2f / 8f);
+                rockSpots.Add((BosphorusBathymetry.KizKulesiCenter + new Vector2(Mathf.Cos(a) * 16.5f, Mathf.Sin(a) * 16.5f), 1.35f + (i % 2) * 0.4f));
+            }
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * (Mathf.PI * 2f / 8f) + 0.4f;
+                float dist = 10.5f + (i % 2) * 5.2f;
+                rockSpots.Add((BosphorusBathymetry.BridgeDeepPocketCenter + new Vector2(Mathf.Cos(a) * dist, Mathf.Sin(a) * dist), 1.25f + (i % 3) * 0.35f));
+            }
+            rockSpots.Add((BosphorusBathymetry.BridgeDeepPocketCenter + new Vector2(-4.4f, -3.4f), 1.35f));
+            rockSpots.Add((BosphorusBathymetry.BridgeDeepPocketCenter + new Vector2(0.8f, -5.2f), 1.15f));
+            for (int i = 0; i < rockSpots.Count; i++)
+            {
+                Vector2 p = rockSpots[i].pos;
+                float y = BosphorusBathymetry.FloorAt(p.x, p.y);
+                Quaternion slopeRot = Quaternion.FromToRotation(Vector3.up, BosphorusBathymetry.NormalAt(p.x, p.y));
+                PlaceBosphorusKitAsset(
+                    "Sea_ReefRock_Basalt",
+                    kitRoot,
+                    new Vector3(p.x, y - 0.14f, p.y),
+                    slopeRot * Quaternion.Euler(0f, R(r, 0f, 360f), 0f),
+                    Vector3.one * rockSpots[i].scale,
+                    solidLod0: true);
+            }
+
+            // 4. Swaying 3-LOD Posidonia Kelp clusters in shallow shelf, drop-off & Taka rim
+            for (int i = 0; i < 42; i++)
+            {
+                Vector2 p;
+                if (i < 16)
+                    p = new Vector2(R(r, -595f, -578f), R(r, -172f, -124f));
+                else if (i < 30)
+                {
+                    float a = R(r, 0f, 6.283f), d = R(r, 7.5f, 16.5f);
+                    p = taka + new Vector2(Mathf.Cos(a) * d, Mathf.Sin(a) * d);
+                }
+                else
+                {
+                    float a = R(r, 0f, 6.283f), d = R(r, 5.5f, 14f);
+                    p = BosphorusBathymetry.BridgeDeepPocketCenter + new Vector2(Mathf.Cos(a) * d, Mathf.Sin(a) * d);
+                }
+                float y = BosphorusBathymetry.FloorAt(p.x, p.y);
+                PlaceBosphorusKitAsset(
+                    "Sea_Kelp_Posidonia",
+                    kitRoot,
+                    new Vector3(p.x, y - 0.04f, p.y),
+                    Quaternion.Euler(0f, R(r, 0f, 360f), 0f),
+                    Vector3.one * R(r, 0.85f, 1.45f),
+                    solidLod0: false);
+            }
+
+            // 5. Mediterranean Red Starfish resting on shallow rocks & near the Taka
+            for (int i = 0; i < 14; i++)
+            {
+                Vector2 p = i < 7
+                    ? new Vector2(R(r, -594f, -579f), R(r, -162f, -134f))
+                    : taka + new Vector2(R(r, -8f, 8f), R(r, -8f, 8f));
+                float y = BosphorusBathymetry.FloorAt(p.x, p.y);
+                Quaternion slopeRot = Quaternion.FromToRotation(Vector3.up, BosphorusBathymetry.NormalAt(p.x, p.y));
+                PlaceBosphorusKitAsset(
+                    "Sea_Starfish_Red",
+                    kitRoot,
+                    new Vector3(p.x, y + 0.02f, p.y),
+                    slopeRot * Quaternion.Euler(0f, R(r, 0f, 360f), 0f),
+                    Vector3.one * R(r, 0.9f, 1.35f),
+                    solidLod0: false);
+            }
+
+            // 6. Bosphorus Discovery Collectibles (integrated into DiveReef.Items!)
+            Vector2 chestAt = taka + new Vector2(2.4f, 0.9f);
+            CreateItem(ItemKind.Chest, 60, new Vector3(chestAt.x, BosphorusBathymetry.FloorAt(chestAt.x, chestAt.y) - 0.02f, chestAt.y), 118f).Key = "bosphorus_taka";
+            Vector2 ampAt = taka + new Vector2(-2.2f, -1.6f);
+            CreateItem(ItemKind.Amphora, 61, new Vector3(ampAt.x, BosphorusBathymetry.FloorAt(ampAt.x, ampAt.y), ampAt.y), 42f);
+            CreateItem(ItemKind.Pearl, 62, new Vector3(-586.5f, BosphorusBathymetry.FloorAt(-586.5f, -145f), -145f), 25f);
+            Vector2 deepChest = BosphorusBathymetry.BridgeDeepPocketCenter + new Vector2(-1.4f, -1.1f);
+            CreateItem(ItemKind.Chest, 63, new Vector3(deepChest.x, BosphorusBathymetry.FloorAt(deepChest.x, deepChest.y) - 0.02f, deepChest.y), 75f).Key = "bosphorus_bridge_deep";
+            Vector2 deepAmp = BosphorusBathymetry.BridgeDeepPocketCenter + new Vector2(2.4f, 1.5f);
+            CreateItem(ItemKind.Amphora, 64, new Vector3(deepAmp.x, BosphorusBathymetry.FloorAt(deepAmp.x, deepAmp.y), deepAmp.y), 155f);
         }
 
         // --- Coral, sponge, rock and seagrass ---------------------------------------
@@ -546,21 +758,23 @@ namespace OurWorld.Diving
             }
         }
 
+        private bool _lastWet;
+
         private void Update()
         {
-            _cull -= Time.deltaTime;
-            if (_cull > 0f) return;
-            _cull = .3f;
             Camera cam = Camera.main;
             if (cam == null) return;
             Vector3 p = cam.transform.position;
-            // Nothing below the opaque surface can be seen from the air, and fog closes in at about 60 m.
+            bool wet = p.y < SurfaceY + .35f && (WestShoreIslandExpansion.InStrait(p.x, p.z) || IslandDesertedOceanBuilder.SignedDistanceToCoast(p.x, p.z) > -8f);
             bool under = DiveSystem.Active;
             if (under != _under) { _under = under; IslandDesertedOceanBuilder.Instance?.ShowBed(under ? _mat : null); }
-            bool wet = p.y < SurfaceY + .3f && (WestShoreIslandExpansion.InStrait(p.x, p.z) || IslandDesertedOceanBuilder.SignedDistanceToCoast(p.x, p.z) > -8f);
+            _cull -= Time.deltaTime;
+            if (_cull > 0f && wet == _lastWet) return;
+            _lastWet = wet;
+            _cull = .25f;
             foreach ((Renderer r, Vector3 c) in _chunks)
             {
-                bool on = wet && (c - p).sqrMagnitude < 74f * 74f;
+                bool on = wet && (c - p).sqrMagnitude < 80f * 80f;
                 if (r.enabled != on) r.enabled = on;
             }
             if (wet) Refresh();

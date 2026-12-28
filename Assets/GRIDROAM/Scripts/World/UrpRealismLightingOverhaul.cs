@@ -47,14 +47,21 @@ namespace OurWorld.World
 
         private static readonly DistrictProbeDef[] LandmarkProbes =
         {
-            new DistrictProbeDef { Name = "Probe_Hamidiye_Center",   Pos = new Vector3(   0f,  7.5f,   32f), Size = new Vector3(195f, 48f, 225f) },
-            new DistrictProbeDef { Name = "Probe_Sultanbeyli_Lake",  Pos = new Vector3(-184f,  6.5f,    0f), Size = new Vector3(115f, 42f, 115f) },
-            new DistrictProbeDef { Name = "Probe_Abdurrahmangazi",   Pos = new Vector3( 180f,  8.5f,  195f), Size = new Vector3(145f, 52f, 145f) },
-            new DistrictProbeDef { Name = "Probe_MehmetAkif_Metro",  Pos = new Vector3(  -6f,  8.5f,  282f), Size = new Vector3(155f, 52f, 135f) },
-            new DistrictProbeDef { Name = "Probe_Hasanpasa_Park",    Pos = new Vector3(-185f,  8.0f,  195f), Size = new Vector3(145f, 52f, 145f) },
-            new DistrictProbeDef { Name = "Probe_Battalgazi_Pazar",  Pos = new Vector3(-185f,  8.0f, -185f), Size = new Vector3(145f, 52f, 145f) },
-            new DistrictProbeDef { Name = "Probe_MimarSinan_Park",   Pos = new Vector3( -52f,  8.0f, -282f), Size = new Vector3(145f, 52f, 145f) },
-            new DistrictProbeDef { Name = "Probe_TurgutReis_Aydos",  Pos = new Vector3( 246f, 11.0f, -124f), Size = new Vector3(155f, 62f, 155f) }
+            // East Island (Kuzeyyaka / Sultanbeyli Districts)
+            new DistrictProbeDef { Name = "Probe_Hamidiye_Center",    Pos = new Vector3(   0f,  7.5f,   32f), Size = new Vector3(195f, 48f, 225f) },
+            new DistrictProbeDef { Name = "Probe_Sultanbeyli_Lake",   Pos = new Vector3(-184f,  6.5f,    0f), Size = new Vector3(115f, 42f, 115f) },
+            new DistrictProbeDef { Name = "Probe_Abdurrahmangazi",    Pos = new Vector3( 180f,  8.5f,  195f), Size = new Vector3(145f, 52f, 145f) },
+            new DistrictProbeDef { Name = "Probe_MehmetAkif_Metro",   Pos = new Vector3(  -6f,  8.5f,  282f), Size = new Vector3(155f, 52f, 135f) },
+            new DistrictProbeDef { Name = "Probe_Hasanpasa_Park",     Pos = new Vector3(-185f,  8.0f,  195f), Size = new Vector3(145f, 52f, 145f) },
+            new DistrictProbeDef { Name = "Probe_Battalgazi_Pazar",   Pos = new Vector3(-185f,  8.0f, -185f), Size = new Vector3(145f, 52f, 145f) },
+            new DistrictProbeDef { Name = "Probe_MimarSinan_Park",    Pos = new Vector3( -52f,  8.0f, -282f), Size = new Vector3(145f, 52f, 145f) },
+            new DistrictProbeDef { Name = "Probe_TurgutReis_Aydos",   Pos = new Vector3( 246f, 11.0f, -124f), Size = new Vector3(155f, 62f, 155f) },
+            new DistrictProbeDef { Name = "Probe_Pasakoy_Marina",     Pos = new Vector3(-335f,  7.5f, -325f), Size = new Vector3(170f, 48f, 170f) },
+            // Bosphorus Strait & West Shore (Üsküdar, Kadıköy, Galata, Beşiktaş, Sultanahmet, Grand Bazaar)
+            new DistrictProbeDef { Name = "Probe_Bosphorus_Bridge",   Pos = new Vector3(-660f, 14.0f,    0f), Size = new Vector3(255f, 68f, 145f) },
+            new DistrictProbeDef { Name = "Probe_Uskudar_Kadikoy",    Pos = new Vector3(-535f,  9.0f,   20f), Size = new Vector3(175f, 56f, 460f) },
+            new DistrictProbeDef { Name = "Probe_Galata_Besiktas",    Pos = new Vector3(-825f, 11.0f,  130f), Size = new Vector3(195f, 68f, 240f) },
+            new DistrictProbeDef { Name = "Probe_Sultanahmet_Bazaar", Pos = new Vector3(-875f, 10.5f, -180f), Size = new Vector3(210f, 64f, 230f) }
         };
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -65,7 +72,7 @@ namespace OurWorld.World
         private static readonly int ClearCoatMaskId = Shader.PropertyToID("_ClearCoatMask");
         private static readonly int ClearCoatSmoothnessId = Shader.PropertyToID("_ClearCoatSmoothness");
 
-        private readonly List<ReflectionProbe> _landmarkProbes = new List<ReflectionProbe>(8);
+        private readonly List<ReflectionProbe> _landmarkProbes = new List<ReflectionProbe>(16);
         private readonly List<WetSurfaceMat> _districtWetMats = new List<WetSurfaceMat>(48);
         private readonly HashSet<GameObject> _upgradedVehicleRoots = new HashSet<GameObject>();
 
@@ -109,14 +116,28 @@ namespace OurWorld.World
             yield return null;
 
             bool isAndroid = Application.platform == RuntimePlatform.Android;
-            bool isLow = GraphicsProfileManager.Instance != null &&
-                         GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
+            OurWorld.Core.GraphicsTier tier = GraphicsProfileManager.Instance != null
+                ? GraphicsProfileManager.Instance.CurrentTier
+                : OurWorld.Core.GraphicsTier.Medium;
+            bool isLow = tier == OurWorld.Core.GraphicsTier.Low;
+            bool probesOff = isLow || (isAndroid && (int)tier <= 1);
 
             ApplyUrpLightingAndSsao(isLow || isAndroid);
             EnsureAcesFilmicAndBloomQuality(isLow || isAndroid);
+            BuildDistrictReflectionProbes(probesOff, (int)tier >= 3 && !isAndroid ? 256 : 128);
             UpgradeAllVehiclesWithClearcoat();
             yield return UpgradeScenePlaneTreesToBotanicalAlphaLeavesRoutine();
             CollectDistrictWettableMaterials();
+
+            if (!probesOff)
+            {
+                _lastLightingPhase = ComputeLightingAndWeatherKey();
+                _staggeredProbeIdx = 0;
+                _staggeredProbeTimer = 0.08f;
+                ForceRefreshProbesNear(PlayerModeController.Instance != null
+                    ? PlayerModeController.Instance.ActiveWorldPosition
+                    : Vector3.zero);
+            }
 
             if (GraphicsProfileManager.Instance != null)
             {
@@ -137,14 +158,29 @@ namespace OurWorld.World
         {
             bool isAndroid = Application.platform == RuntimePlatform.Android;
             bool isLow = tier == OurWorld.Core.GraphicsTier.Low;
+            bool probesOff = isLow || (isAndroid && (int)tier <= 1);
+            int res = (int)tier >= 3 && !isAndroid ? 256 : 128;
+
             ApplyUrpLightingAndSsao(isLow || isAndroid);
             EnsureAcesFilmicAndBloomQuality(isLow || isAndroid);
 
             for (int i = 0; i < _landmarkProbes.Count; i++)
             {
-                if (_landmarkProbes[i] != null) _landmarkProbes[i].enabled = !isLow && !isAndroid;
+                ReflectionProbe rp = _landmarkProbes[i];
+                if (rp == null) continue;
+                rp.resolution = res;
+                rp.enabled = !probesOff;
             }
-            if (_dynamicCarProbe != null) _dynamicCarProbe.enabled = !isLow && !isAndroid;
+            if (_dynamicCarProbe != null)
+            {
+                _dynamicCarProbe.resolution = res;
+                _dynamicCarProbe.enabled = !probesOff;
+            }
+            if (!probesOff && _landmarkProbes.Count > 0)
+            {
+                _staggeredProbeIdx = 0;
+                _staggeredProbeTimer = 0.05f;
+            }
         }
 
         // =====================================================================
@@ -261,10 +297,11 @@ namespace OurWorld.World
         }
 
         // =====================================================================
-        // 3. 8 BOX-PROJECTED DISTRICT REFLECTION PROBES + DYNAMIC CAR PROBE
+        // 3. 13 BOX-PROJECTED DISTRICT REFLECTION PROBES + DYNAMIC CAR PROBE
         // =====================================================================
-        private void BuildDistrictReflectionProbes(bool isLow)
+        private void BuildDistrictReflectionProbes(bool probesOff, int resolution = 128)
         {
+            if (_landmarkProbes.Count > 0) return;
             Transform probeRoot = new GameObject("Sultanbeyli_ReflectionProbes").transform;
             probeRoot.SetParent(transform, false);
 
@@ -281,22 +318,22 @@ namespace OurWorld.World
                 rp.mode = ReflectionProbeMode.Realtime;
                 rp.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
                 rp.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
-                rp.resolution = 128;
+                rp.resolution = resolution;
                 rp.hdr = true;
                 rp.boxProjection = true;
                 rp.size = def.Size;
-                rp.blendDistance = 14f;
+                rp.blendDistance = 16f;
                 rp.intensity = 1.18f;
                 rp.importance = 1;
                 rp.nearClipPlane = 0.6f;
-                rp.farClipPlane = 260f;
+                rp.farClipPlane = 320f;
                 rp.cullingMask = probeMask;
-                rp.enabled = !isLow;
+                rp.enabled = !probesOff;
 
                 _landmarkProbes.Add(rp);
             }
 
-            // Dedicated local probe that follows the player's car for live Clearcoat hood/door reflections!
+            // Dedicated local probe that follows the player/car for live Clearcoat hood/door & wet-street reflections!
             GameObject carProbeGo = new GameObject("PlayerCar_DynamicReflectionProbe");
             carProbeGo.transform.SetParent(probeRoot, false);
             carProbeGo.transform.position = new Vector3(0f, 3.2f, 0f);
@@ -304,17 +341,54 @@ namespace OurWorld.World
             _dynamicCarProbe.mode = ReflectionProbeMode.Realtime;
             _dynamicCarProbe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
             _dynamicCarProbe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
-            _dynamicCarProbe.resolution = 128;
+            _dynamicCarProbe.resolution = resolution;
             _dynamicCarProbe.hdr = true;
             _dynamicCarProbe.boxProjection = false;
-            _dynamicCarProbe.size = new Vector3(28f, 16f, 28f);
-            _dynamicCarProbe.blendDistance = 5f;
-            _dynamicCarProbe.intensity = 1.28f;
+            _dynamicCarProbe.size = new Vector3(32f, 18f, 32f);
+            _dynamicCarProbe.blendDistance = 6f;
+            _dynamicCarProbe.intensity = 1.24f;
             _dynamicCarProbe.importance = 2;
             _dynamicCarProbe.nearClipPlane = 2.6f; // Excludes the car's own hood/roof from self-occluding reflection
-            _dynamicCarProbe.farClipPlane = 210f;
+            _dynamicCarProbe.farClipPlane = 260f;
             _dynamicCarProbe.cullingMask = probeMask;
-            _dynamicCarProbe.enabled = !isLow;
+            _dynamicCarProbe.enabled = !probesOff;
+        }
+
+        /// <summary>
+        /// Immediately refreshes the nearest landmark probe and local player probe (used after teleports, time-of-day shifts, or art-audit captures).
+        /// </summary>
+        public void ForceRefreshProbesNear(Vector3 worldPos, bool synchronous = false)
+        {
+            if (_dynamicCarProbe != null && _dynamicCarProbe.enabled)
+            {
+                _dynamicCarProbe.transform.position = worldPos + Vector3.up * 2.8f;
+                _lastDynamicProbePos = worldPos;
+                var prevSlice = _dynamicCarProbe.timeSlicingMode;
+                if (synchronous) _dynamicCarProbe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+                _dynamicCarProbe.RenderProbe();
+                if (synchronous) _dynamicCarProbe.timeSlicingMode = prevSlice;
+            }
+
+            ReflectionProbe best = null;
+            float bestDistSq = float.MaxValue;
+            for (int i = 0; i < _landmarkProbes.Count; i++)
+            {
+                ReflectionProbe rp = _landmarkProbes[i];
+                if (rp == null || !rp.enabled) continue;
+                float d2 = (rp.transform.position - worldPos).sqrMagnitude;
+                if (d2 < bestDistSq)
+                {
+                    bestDistSq = d2;
+                    best = rp;
+                }
+            }
+            if (best != null)
+            {
+                var prevSlice = best.timeSlicingMode;
+                if (synchronous) best.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+                best.RenderProbe();
+                if (synchronous) best.timeSlicingMode = prevSlice;
+            }
         }
 
         // =====================================================================
@@ -592,8 +666,11 @@ namespace OurWorld.World
             if (dt <= 0f) return;
 
             bool isAndroid = Application.platform == RuntimePlatform.Android;
-            bool isLow = GraphicsProfileManager.Instance != null &&
-                         GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
+            OurWorld.Core.GraphicsTier tier = GraphicsProfileManager.Instance != null
+                ? GraphicsProfileManager.Instance.CurrentTier
+                : OurWorld.Core.GraphicsTier.Medium;
+            bool isLow = tier == OurWorld.Core.GraphicsTier.Low;
+            bool probesOff = isLow || (isAndroid && (int)tier <= 1);
 
             // 1. Bounded startup catch-up for late-spawned dealership/gallery vehicles (no infinite scene scans!)
             if (_vehicleRescansRemaining > 0)
@@ -607,7 +684,7 @@ namespace OurWorld.World
                 }
             }
 
-            // 2. Sync rain wetness sheen across all 6 districts (zero work when dry & unchanged)
+            // 2. Sync rain wetness sheen across all districts (zero work when dry & unchanged)
             float wet = NeighborhoodWeatherSystem.Instance != null ? NeighborhoodWeatherSystem.Instance.Wetness01 : 0f;
             if (Mathf.Abs(wet - _lastAppliedWetness) >= 0.025f && _districtWetMats.Count > 0)
             {
@@ -626,16 +703,66 @@ namespace OurWorld.World
                     }
                 }
             }
+
+            // 3. Time-sliced Reflection Probe refresh across Morning/Midday/Afternoon/GoldenHour/Sunset/Night & Weather
+            if (!probesOff && _landmarkProbes.Count > 0)
+            {
+                int phaseKey = ComputeLightingAndWeatherKey();
+                if (phaseKey != _lastLightingPhase)
+                {
+                    _lastLightingPhase = phaseKey;
+                    _staggeredProbeIdx = 0;
+                    _staggeredProbeTimer = 0.05f;
+                    if (_dynamicCarProbe != null && _dynamicCarProbe.enabled)
+                    {
+                        _dynamicCarProbe.RenderProbe();
+                    }
+                }
+
+                if (_staggeredProbeIdx >= 0 && _staggeredProbeIdx < _landmarkProbes.Count)
+                {
+                    _staggeredProbeTimer -= dt;
+                    if (_staggeredProbeTimer <= 0f)
+                    {
+                        ReflectionProbe rp = _landmarkProbes[_staggeredProbeIdx++];
+                        if (rp != null && rp.enabled) rp.RenderProbe();
+                        _staggeredProbeTimer = 0.55f;
+                        if (_staggeredProbeIdx >= _landmarkProbes.Count) _staggeredProbeIdx = -1;
+                    }
+                }
+
+                if (_dynamicCarProbe != null && _dynamicCarProbe.enabled && PlayerModeController.Instance != null)
+                {
+                    if (_dynamicProbeCooldown > 0f) _dynamicProbeCooldown -= dt;
+                    Vector3 p = PlayerModeController.Instance.ActiveWorldPosition;
+                    _dynamicCarProbe.transform.position = p + Vector3.up * 2.8f;
+                    if (_dynamicProbeCooldown <= 0f && (p - _lastDynamicProbePos).sqrMagnitude > 36f * 36f)
+                    {
+                        _lastDynamicProbePos = p;
+                        _dynamicProbeCooldown = 2.5f;
+                        _dynamicCarProbe.RenderProbe();
+                    }
+                }
+            }
+        }
+
+        private static int ComputeLightingAndWeatherKey()
+        {
+            int phase = ComputeLightingPhase();
+            int weather = NeighborhoodWeatherSystem.Instance != null ? (int)NeighborhoodWeatherSystem.Instance.CurrentWeather : 0;
+            return phase * 8 + weather;
         }
 
         private static int ComputeLightingPhase()
         {
             if (DayNightCycle.Instance == null) return 2;
             float h = DayNightCycle.Instance.CurrentHour;
-            if (h >= 19.5f || h < 5.5f) return 0;      // Night
-            if (h >= 5.5f && h < 7.8f) return 1;       // Dawn
-            if (h >= 16.5f && h < 19.5f) return 3;     // Golden Hour / Sunset
-            return 2;                                   // Bright Mediterranean Day
+            if (h >= 19.8f || h < 5.5f) return 0;      // Night
+            if (h >= 5.5f && h < 8.5f) return 1;       // Morning / Dawn
+            if (h >= 8.5f && h < 14.5f) return 2;      // Midday
+            if (h >= 14.5f && h < 16.8f) return 3;     // Afternoon
+            if (h >= 16.8f && h < 18.5f) return 4;     // Golden Hour
+            return 5;                                   // Sunset / Dusk
         }
     }
 }

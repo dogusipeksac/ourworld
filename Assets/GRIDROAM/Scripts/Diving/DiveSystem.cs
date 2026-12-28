@@ -33,6 +33,8 @@ namespace OurWorld.Diving
         public float FloorY { get; private set; }
         public float AscentRate { get; private set; }
         public Vector3 Velocity { get; private set; }
+        public float CurrentSpeed { get; private set; }
+        public bool EmergencyAscending { get; private set; }
         public Vector3 Centre => _foot != null ? _foot.transform.position + Vector3.up * BodyCentre : Vector3.zero;
         public PlayerFootController Foot => _foot;
         public bool Salt { get; private set; }
@@ -56,7 +58,7 @@ namespace OurWorld.Diving
 
         private PlayerFootController _foot;
         private CharacterController _cc;
-        private float _ccHeight, _ccCentre, _autoDown, _drown, _ascentTime, _itemClock, _pitch, _tempClock, _temp;
+        private float _ccHeight, _ccCentre, _autoDown, _drown, _ascentTime, _itemClock, _pitch, _tempClock, _temp, _trailClock;
         private int _lastDrive = -10, _catches;
         private bool _request, _upLatch, _lowWarned, _bent, _tipShown;
 
@@ -106,7 +108,8 @@ namespace OurWorld.Diving
             cc.height = SlimHeight;
             Vector3 c = cc.center; c.y = BodyCentre; cc.center = c;
             _autoDown = .9f;
-            _upLatch = true; _lowWarned = _bent = AscendingTooFast = false;
+            _upLatch = true; _lowWarned = _bent = AscendingTooFast = EmergencyAscending = false;
+            CurrentSpeed = 0f;
             _catches = 0; _ascentTime = 0f;
             Seconds = DeepestThisDive = 0f;
             Velocity = foot.transform.forward * .8f + Vector3.down * 1.6f;
@@ -117,10 +120,17 @@ namespace OurWorld.Diving
             VisualEffectsManager.SpawnWaterSplash(new Vector3(p.x, SurfaceY, p.z), bigDive: true);
             DiveAudio.Plunge();
             View.Bubbles(p + Vector3.up * .8f, 34, .7f);
-            SaveManager.Instance.Data.diving.dives++;
+            DivingSave dSave = SaveManager.Instance.Data.diving;
+            dSave.dives++;
+            if (BosphorusBathymetry.InStrait(p.x, p.z) && !dSave.bosphorusMissionDone && dSave.bosphorusMissionStep == 0)
+            {
+                dSave.bosphorusMissionStep = 1;
+                Say("İlk Boğaz Keşfi: Kız Kulesi açıklarındaki batık takayı (-8 m) bul!", "First Bosphorus Dive: Find the sunken Taka (-8 m) off Maiden's Tower!");
+                return;
+            }
             if (_tipShown) return;
             _tipShown = true;
-            Say("Baktığın yöne yüzersin · Yüksel: Boşluk · Alçal: C · Zıpkın: ateş tuşu", "You swim where you look · Up: Space · Down: C · Speargun: attack");
+            Say("Baktığın yöne yüzersin · Yüksel: Boşluk / ▲ · Alçal: C / ▼ · Fener: L", "You swim where you look · Up: Space / ▲ · Down: C / ▼ · Torch: L");
         }
 
         private void End(bool surfaced)
@@ -130,6 +140,8 @@ namespace OurWorld.Diving
             _upLatch = true;      // the held button that brought us up must not start the next dive
             CameraCeiling = 999f;
             AscendingTooFast = false;
+            EmergencyAscending = false;
+            CurrentSpeed = 0f;
             NearItem = null;
             LinePull = Vector3.zero;
             Harpoon.Cancel();
@@ -139,11 +151,24 @@ namespace OurWorld.Diving
             bool record = DeepestThisDive > d.deepestM + .1f && DeepestThisDive > 4f;
             d.deepestM = Mathf.Max(d.deepestM, DeepestThisDive);
             d.longestSeconds = Mathf.Max(d.longestSeconds, Seconds);
-            SaveManager.Instance.Save();
+            bool completedMission = false;
+            if (surfaced && !d.bosphorusMissionDone && d.bosphorusMissionStep >= 3)
+            {
+                d.bosphorusMissionDone = true;
+                d.bosphorusMissionStep = 4;
+                completedMission = true;
+                Reward(350, 80);
+            }
+            else
+            {
+                SaveManager.Instance.Save();
+            }
             if (!surfaced) return;
             DiveAudio.Surface();
             VisualEffectsManager.SpawnWaterSplash(new Vector3(_foot.transform.position.x, SurfaceY, _foot.transform.position.z), bigDive: false);
-            if (Seconds > 5f)
+            if (completedMission)
+                Say("Boğaz Keşif Görevi tamamlandı! +350 ₺ · +80 XP", "Bosphorus Discovery Mission complete! +350 ₺ · +80 XP");
+            else if (Seconds > 5f)
                 Say($"Dalış: {DeepestThisDive:0.0} m · {Clock(Seconds)} · {_catches} av{(record ? " · yeni derinlik rekoru" : "")}",
                     $"Dive: {DeepestThisDive:0.0} m · {Clock(Seconds)} · {_catches} caught{(record ? " · new depth record" : "")}");
         }
@@ -188,15 +213,35 @@ namespace OurWorld.Diving
             if (up) want.y += T.verticalSpeed;
             if (down) want.y -= T.verticalSpeed;
             if (_autoDown > 0f) { _autoDown -= dt; want.y = Mathf.Min(want.y, -1.5f); }
-            // Lungs squeeze with depth: a breath-hold diver floats near the surface and sinks below about 12 m.
-            if (!HasTank) want.y += Mathf.Lerp(.28f, -.22f, Mathf.Clamp01(Depth / 24f));
+            // Graded depth buoyancy: buoyant near the surface, neutral mid-water, slight sink in deep water.
+            if (!HasTank)
+                want.y += Mathf.Lerp(.32f, -.24f, Mathf.Clamp01(Depth / 16f));
+            else
+                want.y += Depth < 3f ? Mathf.Lerp(.14f, 0f, Depth / 3f) : Depth > 9.5f ? Mathf.Lerp(0f, -.14f, Mathf.Clamp01((Depth - 9.5f) / 6f)) : 0f;
+
+            // Real Bosphorus southward current drift (sheltered inside discovery pockets)
+            Vector3 current = BosphorusBathymetry.InStrait(foot.transform.position.x, foot.transform.position.z)
+                ? BosphorusBathymetry.CurrentAt(Centre)
+                : Vector3.zero;
+            CurrentSpeed = current.magnitude;
+            want += current * 0.55f;
+
+            // Safe emergency surface return when air drops to critical floor (prevents underwater soft-lock)
+            if (EmergencyAscending)
+            {
+                want.y = Mathf.Max(want.y, 4.4f);
+                want.x *= 0.45f;
+                want.z *= 0.45f;
+                if (Random.value < dt * 8f) View?.Bubbles(Centre + Vector3.up * .3f, 3, .22f);
+            }
+
             Velocity = Vector3.Lerp(Velocity, want, 1f - Mathf.Exp(-T.glide * dt)) + LinePull * dt;
 
             Transform tr = foot.transform;
             float topY = surfaceY - TopGap;
             if (_autoDown <= 0f && tr.position.y > topY - .05f && Velocity.y > .05f)
             {
-                if (up || want.y > .5f) { End(true); return false; }
+                if (up || EmergencyAscending || want.y > .5f) { End(true); return false; }
                 Velocity = new Vector3(Velocity.x, 0f, Velocity.z);
             }
             Vector3 before = tr.position;
@@ -248,6 +293,12 @@ namespace OurWorld.Diving
             {
                 _lowWarned = true;
                 Say(HasTank ? "Havan azaldı, çıkışa geç." : "Nefesin azaldı, yukarı dön.", HasTank ? "Air is low, start your ascent." : "Breath is low, turn back up.");
+            }
+            if (Air01 <= 0.04f && !EmergencyAscending)
+            {
+                EmergencyAscending = true;
+                View?.Bubbles(Centre, 18, .4f);
+                Say("Hava kritik! Acil güvenli çıkış devrede.", "Critical air! Emergency safe ascent engaged.");
             }
             if (Air > 0f) { _drown = .25f; return; }
             _drown -= dt;
@@ -312,6 +363,31 @@ namespace OurWorld.Diving
                     ActivityDirectory.Invalidate();
                     Say($"{yard.NameTr} bulundu! +{T.wreckReward} ₺ · sandığını ara", $"{yard.NameEn} discovered! +{T.wreckReward} ₺ · look for its chest");
                 }
+                // First Bosphorus Discovery Mission: Kiz Kulesi Sunken Taka at (-604, -148)
+                if (BosphorusBathymetry.InStrait(Centre.x, Centre.z))
+                {
+                    float distTaka = Vector2.Distance(new Vector2(Centre.x, Centre.z), BosphorusBathymetry.TakaPocketCenter);
+                    if (distTaka < 16f && Depth > 3.2f && !s.wrecks.Contains("bosphorus_taka"))
+                    {
+                        s.wrecks.Add("bosphorus_taka");
+                        if (!s.bosphorusMissionDone) s.bosphorusMissionStep = Mathf.Max(s.bosphorusMissionStep, 2);
+                        Reward(250, 45);
+                        ActivityDirectory.Invalidate();
+                        Say("Batık Boğaz Takası bulundu! +250 ₺ · Sandığı veya amforayı topla", "Sunken Bosphorus Taka discovered! +250 ₺ · Collect the chest or amphora");
+                    }
+                }
+            }
+            // Subtle bubble trail hints rising from uncollected Bosphorus collectibles
+            _trailClock -= Time.deltaTime;
+            if (_trailClock <= 0f && DiveReef.Instance != null)
+            {
+                _trailClock = 1.6f;
+                foreach (DiveReef.Item it in DiveReef.Instance.Items)
+                {
+                    if (it.Taken || it.Tr == null) continue;
+                    if ((it.Tr.position - Centre).sqrMagnitude < 26f * 26f)
+                        View?.Trail(it.Tr.position + Vector3.up * 0.25f, SurfaceY);
+                }
             }
             Keyboard kb = Keyboard.current;
             if (kb != null && kb.eKey.wasPressedThisFrame) Collect();
@@ -338,14 +414,25 @@ namespace OurWorld.Diving
             if (it.Kind == DiveReef.ItemKind.Chest)
             {
                 if (it.Key == null) s.chestOpened = true; else s.chests.Add(it.Key);
+                if ((it.Key == "bosphorus_taka" || it.Id == 60) && !s.bosphorusMissionDone)
+                {
+                    if (!s.wrecks.Contains("bosphorus_taka")) s.wrecks.Add("bosphorus_taka");
+                    s.bosphorusMissionStep = Mathf.Max(s.bosphorusMissionStep, 3);
+                }
                 it.Lid.localRotation = Quaternion.Euler(-105f, 0f, 0f);
                 Reward(T.chestReward, T.discoveryXp);
-                Say($"Batığın sandığını açtın! +{T.chestReward} ₺", $"You opened the wreck's chest! +{T.chestReward} ₺");
+                Say(it.Key == "bosphorus_taka" ? $"Batık taka sandığını açtın! +{T.chestReward} ₺ · Güvenle yüzeye çık" : $"Batığın sandığını açtın! +{T.chestReward} ₺",
+                    it.Key == "bosphorus_taka" ? $"Opened the sunken Taka chest! +{T.chestReward} ₺ · Surface safely" : $"You opened the wreck's chest! +{T.chestReward} ₺");
                 return;
             }
             it.Tr.gameObject.SetActive(false);
             if (it.Kind == DiveReef.ItemKind.Relic) { SeaWrecks.Found(it.Key); return; }
             s.takenToday.Add(it.Id);
+            if (it.Id == 61 && !s.bosphorusMissionDone)
+            {
+                if (!s.wrecks.Contains("bosphorus_taka")) s.wrecks.Add("bosphorus_taka");
+                s.bosphorusMissionStep = Mathf.Max(s.bosphorusMissionStep, 3);
+            }
             int value = Random.Range(T.pearlReward[0], T.pearlReward[1] + 1);
             if (it.Kind == DiveReef.ItemKind.Pearl) s.pearls++;
             Reward(value, T.pearlXp);

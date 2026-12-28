@@ -56,11 +56,13 @@ float3 Swell(float2 p, float scale, float amplitude)
     return amplitude*float3(sn.x+.48*sn.y, -k0*cs.x-.48*k1*cs.y);
 }
 
+half _GlobalWetness;
 half3 WaterReflection(half3 r, half day)
 {
     half3 sky = SeaSky(r.y,day);
+    sky = lerp(sky, half3(0.32h, 0.37h, 0.42h) * (0.35h + 0.65h * day), saturate(_GlobalWetness) * 0.45h);
     half3 probe = GlossyEnvironmentReflection(r,.18h,1.h);
-    return lerp(sky, min(probe,2.h), .46h * (1.h-.72h*_WorldKitNight));
+    return lerp(sky, min(probe,2.h), .52h * (1.h-.72h*_WorldKitNight));
 }
 
 half3 WaterGlint(half3 r, Light sun)

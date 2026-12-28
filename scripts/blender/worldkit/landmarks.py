@@ -41,9 +41,13 @@ def dome(k, r, h, n, mat, z=0, ribs=True, fin=True, drum=0, dm=None):
     if fin: k.lathe_at(0, 0, z + h - .05, [(r * .05, 0), (r * .05, r * .08), (r * .1, r * .14), (r * .04, r * .2), (r * .07, r * .26), (.0, r * .42)], 6, gild)
 
 
-@model('Land_GalataTower', cat='landmark', ao=3)
+@model('Land_GalataTower', cat='landmark', lods=3, ao=3)
 def galata(k):
-    n = 24; s1, s2 = Mat(STONE, '#B9A78A'), Mat(STONE, '#A8967A')
+    n = 24 if k.hi else 14; s1, s2 = Mat(STONE, '#B9A78A'), Mat(STONE, '#A8967A')
+    if k.far:
+        k.lathe([(6.0, 0), (5.25, 1.5), (4.95, 19.4), (5.95, 21.35), (4.45, 21.35), (4.45, 25.4)], 10, s1, crease=30)
+        k.lathe([(5.35, 25.4), (.25, 33.2), (0, 35.2)], 10, lead, crease=30)
+        return
     k.lathe([(6.0, 0), (6.0, .5), (5.6, .5), (5.5, 1.4), (5.25, 1.5)], n, s2, crease=30)
     k.lathe([(5.25, 1.5), (5.1, 8.2), (5.0, 15.6)], n, s1); k.lathe([(5.0, 15.6), (5.3, 15.75), (5.3, 16.1), (5.0, 16.25), (4.95, 19.4)], n, s1, crease=35)
     # corbelled gallery
@@ -66,9 +70,16 @@ def galata(k):
         with k.at(0, .7, .3): arch_win(k, 1.5, 3.1, 0, lime2, P.wood_d, .2)
 
 
-@model('Land_KizKulesi', cat='landmark', ao=2.5)
+@model('Land_KizKulesi', cat='landmark', lods=3, ao=2.5)
 def kiz(k):
     rk = Mat(STONE, '#8D857A')
+    if k.far:
+        k.prism([(9.2 * math.cos(TAU * i / 8), 9.2 * math.sin(TAU * i / 8)) for i in range(8)], -2.4, 1.3, lime2, P.slab)
+        k.span(-6.5, 6.5, -6.5, 6.5, 1.25, 4.4, PV('#E3DAC6'), skip='d', top=P.tile)
+        k.span(-2.8, 2.8, -2.8, 2.8, 4.4, 14.9, white, skip='d')
+        k.lathe([(2.15, 14.9), (2.15, 18.2)], 8, white)
+        dome(k, 2.35, 2.9, 8, lead, z=18.2, ribs=False, fin=False)
+        return
     k.prism([(9.2 * math.cos(a) * (1 + .07 * math.sin(3 * a)), 9.2 * math.sin(a) * (1 + .07 * math.cos(2 * a))) for a in [TAU * i / 16 for i in range(16)]], -2.4, 1.3, lime2, P.slab)
     for i, a, x, y, rz in ring(k, 18 if k.hi else 9, 9.6, .1): k.blob((x, y, -.1 + .3 * math.sin(i * 2.1)), (1.5 + .4 * math.sin(i * 5), 1.3, 1.0), rk, 1, .2, seed=i)
     # bastion courtyard: battered walls, tiled lean-to roof all round, corner turrets
@@ -109,9 +120,17 @@ def minaret(k, x, y, h, r=.95):
         k.lathe_at(0, 0, h - .1, [(.1, 0), (.18, .35), (.07, .6), (0, 1.3)], 6, gild)
 
 
-@model('Land_BlueMosque', cat='landmark', ao=3)
+@model('Land_BlueMosque', cat='landmark', lods=3, ao=3)
 def mosque(k):
     H = 9.0; W = 28
+    if k.far:
+        k.span(-14, 14, -14, 14, 0, H, lime, skip='d', top=lead)
+        k.span(-10.6, 10.6, -10.6, 10.6, H, 11.6, lime, skip='d', top=lead)
+        dome(k, 8.3, 7.6, 10, lead, z=13.5, drum=1.8, ribs=False, fin=False)
+        for x, y in ((-15, -15), (-15, 15), (0, -16), (0, 16), (15, -15), (15, 15)):
+            k.cyl((x, y, 0), (x, y, 27.0), 1.0, .75, 5, lime, caps='')
+            k.cyl((x, y, 27.0), (x, y, 30.8), .85, .02, 5, lead, caps='')
+        return
     for s in 'fblr':
         ctx, L = k.side(s, W, W)
         with ctx:
@@ -163,8 +182,14 @@ def obelisk(k):
                     z = 3.6 + i * 1.18; y = a + (b - a) * (z - z0) / (z1 - z0) + .012; w = .18 + .1 * ((i * 7 + s) % 3); k.face([(w, y, z), (-w, y, z), (-w * .7, y - .012, z + .42), (w * .7, y - .012, z + .42)], g.dark(.62)); k.face([(.1, y - .014, z + .55), (-.1, y - .014, z + .55), (-.1, y - .024, z + .85), (.1, y - .024, z + .85)], g.dark(.62))
 
 
-@model('Land_ClockTowerCoast', cat='landmark', ao=2.4)
+@model('Land_ClockTowerCoast', cat='landmark', lods=3, ao=2.4)
 def dolma(k):
+    if k.far:
+        k.span(-3.6, 3.6, -3.6, 3.6, 0, .66, lime2, skip='d')
+        for z0, z1, h in ((.66, 6.8, 2.5), (6.8, 12.2, 2.05), (12.2, 17.4, 1.7), (17.4, 21.8, 1.4)):
+            k.span(-h, h, -h, h, z0, z1, marble, skip='d')
+        dome(k, 1.35, 1.7, 8, lead, z=21.8, ribs=False, fin=False)
+        return
     for i, e in enumerate((3.9, 3.6, 3.3)): k.span(-e, e, -e, e, i * .22, i * .22 + .22, lime2)
     T = ((.66, 6.6, 2.5, 3.0), (7.0, 12.0, 2.05, 2.7), (12.4, 17.2, 1.7, 2.6), (17.6, 21.4, 1.4, 0))
     for n, (z0, z1, h, ah) in enumerate(T):
@@ -217,9 +242,15 @@ def pool(k):
     k.lathe([(1.5, 0), (1.5, .3), (.5, .5), (.35, 1.1), (1.7, 1.45), (1.75, 1.6), (1.6, 1.6), (.3, 1.4), (.22, 2.2), (.85, 2.45), (.88, 2.55), (.1, 2.5), (.12, 2.9), (0, 3.1)], 16, marble, crease=35)
 
 
-@model('Land_Lighthouse', cat='landmark')
+@model('Land_Lighthouse', cat='landmark', lods=3)
 def light(k):
-    k.prism([(3.5 * math.cos(TAU * (i + .5) / 8), 3.5 * math.sin(TAU * (i + .5) / 8)) for i in range(8)], 0, 1.2, lime2, P.slab); n = 18; R = lambda z: 2.15 - .85 * (z - 1.2) / 11.4; zs = [1.2 + 1.9 * i for i in range(7)]
+    if k.far:
+        k.prism([(3.5 * math.cos(TAU * (i + .5) / 6), 3.5 * math.sin(TAU * (i + .5) / 6)) for i in range(6)], 0, 1.2, lime2, P.slab)
+        k.lathe([(2.15, 1.2), (1.3, 12.8), (1.9, 13.15)], 8, white)
+        k.lathe([(.98, 13.15), (.98, 14.5)], 6, P.lamp, smooth=False)
+        k.lathe([(1.25, 14.5), (0, 16.0)], 6, red)
+        return
+    k.prism([(3.5 * math.cos(TAU * (i + .5) / 8), 3.5 * math.sin(TAU * (i + .5) / 8)) for i in range(8)], 0, 1.2, lime2, P.slab); n = 18 if k.hi else 10; R = lambda z: 2.15 - .85 * (z - 1.2) / 11.4; zs = [1.2 + 1.9 * i for i in range(7)]
     k.lathe([(R(z), z, white if i % 2 == 0 else Mat(PLASTER, '#B4392C')) for i, z in enumerate(zs)], n, white); k.lathe([(1.3, 12.5), (1.75, 12.9), (1.95, 12.95), (1.95, 13.15), (1.0, 13.15)], n, white, crease=30)
     [k.beam((1.88 * math.cos(a), 1.88 * math.sin(a), 13.1), (1.88 * math.cos(a), 1.88 * math.sin(a), 14.0), .05, .05, P.iron, caps=False) for i, a, *_ in ring(k, 12 if k.hi else 0, 1)]; k.lathe([(1.9, 13.95), (1.9, 14.03), (1.84, 14.03)], n, P.iron, crease=20)
     k.lathe([(.98, 13.15), (.98, 14.5)], 10, P.lamp, smooth=False); [k.beam((1.0 * math.cos(a), 1.0 * math.sin(a), 13.15), (1.0 * math.cos(a), 1.0 * math.sin(a), 14.5), .06, .06, red, caps=False) for i, a, *_ in ring(k, 10 if k.hi else 0, 1)]
@@ -230,9 +261,14 @@ def light(k):
     if k.hi: [k.beam((x, .0, .0), (x, .0, .0), .1, .1, P.iron) for x in ()]
 
 
-@model('Land_BazaarWing', cat='landmark', ao=2.4)
+@model('Land_BazaarWing', cat='landmark', lods=3, ao=2.4)
 def bazaar(k):
     """44 x 11 m vaulted bazaar hall; shop arcade faces +y, five lead domes on top."""
+    if k.far:
+        k.span(-22, 22, -5.5, 5.5, 0, 7.2, lime, skip='d', top=lead)
+        for x in range(-2, 3):
+            with k.at(x * 8.5, 0, 7.2): dome(k, 3.3, 2.0, 8, lead, drum=.45, ribs=False, fin=False)
+        return
     for s in 'fblr':
         ctx, L = k.side(s, 44, 11)
         with ctx:
@@ -280,9 +316,14 @@ def gate(k):
             k.lathe_at(sx, -1.7, 9.4, [(1.7, 0), (1.7, .5), (1.2, 1.4), (0, 1.9)], 12, lead, crease=40)
 
 
-@model('Land_PierPavilion', cat='landmark')
+@model('Land_PierPavilion', cat='landmark', lods=3)
 def pav(k):
     """Neo-classical pier pavilion 10 x 11 m, front and back glazed."""
+    if k.far:
+        k.span(-4.7, 4.7, -5.2, 5.2, 0, 4.85, white, skip='d')
+        k.hip(9.4, 10.4, 4.85, 1.0, .6, Mat(TILE, '#4F8583'), fascia=.2)
+        dome(k, 2.7, 1.8, 8, lead, z=6.2, drum=1.2, ribs=False, fin=False)
+        return
     for s in 'fblr':
         ctx, L = k.side(s, 9.4, 10.4)
         with ctx:
@@ -298,10 +339,15 @@ def pav(k):
     with k.at(0, 0, 6.4): dome(k, 2.7, 1.8, 16, lead, drum=.05)
 
 
-@model('Land_PierHall', cat='building')
+@model('Land_PierHall', cat='building', lods=3)
 def hall(k):
     """Ferry terminal 11 x 10 m with a deep canopy."""
     b = PC('#1F5F86')
+    if k.far:
+        k.span(-5.3, 5.3, -4.8, 4.8, 0, 4.6, white, skip='d')
+        k.hip(10.6, 9.6, 4.6, 1.5, 1.0, P.tile, soffit=P.white, fascia=.2)
+        k.span(-.9, .9, -.9, .9, 5.7, 7.3, white); k.lathe([(1.35, 7.3), (0, 8.6)], 4, P.tile, start=math.pi / 4, smooth=False)
+        return
     for s in 'fblr':
         ctx, L = k.side(s, 10.6, 9.6)
         with ctx:
@@ -310,9 +356,17 @@ def hall(k):
     k.hip(10.6, 9.6, 4.6, 1.5, 1.0, P.tile, soffit=P.white, fascia=.2); k.span(-.9, .9, -.9, .9, 5.7, 7.2, white); [k.span(-1.0 - e, 1.0 + e, -1.0 - e, 1.0 + e, 7.2 + e * .0, 7.35, b) for e in (.1,)]; k.lathe([(1.35, 7.35), (0, 8.6)], 4, P.tile, start=math.pi / 4, smooth=False)
 
 
-@model('Fair_Stage', cat='fair', ao=2.5)
+@model('Fair_Stage', cat='fair', lods=3, ao=2.5)
 def stage(k):
-    st = P.galv; k.span(-6, 6, -9, 9, 0, .95, Mat(PAINT, '#2C3036'), skip='d'); k.span(-6.05, 6.05, -9.05, 9.05, .95, 1.1, deck_d)
+    st = P.galv
+    if k.far:
+        k.span(-6.05, 6.05, -9.05, 9.05, 0, 1.1, Mat(PAINT, '#2C3036'), skip='d', top=deck_d)
+        for x in (-5.5, 5.5):
+            for y in (-8.4, 8.4): k.beam((x, y, 1.1), (x, y, 7.6), .4, .4, st, caps=False)
+        k.span(-6.2, 6.2, -9.2, 9.2, 7.6, 9.4, Mat(FABRIC, '#8E3B6B'))
+        k.span(5.0, 5.2, -7.6, 7.6, 1.3, 7.2, Mat(FABRIC, '#26313F'))
+        return
+    k.span(-6, 6, -9, 9, 0, .95, Mat(PAINT, '#2C3036'), skip='d'); k.span(-6.05, 6.05, -9.05, 9.05, .95, 1.1, deck_d)
     for x in (-5.5, 5.5):
         for y in (-8.4, 8.4): truss(k, (x, y, 1.1), (x, y, 7.6), .5, st); k.span(x - .45, x + .45, y - .45, y + .45, 1.1, 1.2, P.dark)
     for y in (-8.4, 8.4): truss(k, (-5.5, y, 7.6), (5.5, y, 7.6), .5, st)
@@ -339,10 +393,18 @@ def truss(k, a, b, w, m):
             p, q = (c[j], c[(j + 1) % 4]) if i % 2 else (c[(j + 1) % 4], c[j]); k.beam(a + d * L * i / n + p, a + d * L * (i + 1) / n + q, .035, .035, m, caps=False)
 
 
-@model('Fair_Stall', cat='fair')
+@model('Fair_Stall', cat='fair', lods=3)
 def stall(k):
     """Festival stall 4.2 x 2.4 m with a striped tent roof (tint slot 2)."""
-    k.span(-2.1, 2.1, -1.2, 1.2, 0, .12, deck_d, skip='d'); a = Mat(FABRIC, '#B8362B', 2); cr = Mat(FABRIC, '#EFE8D8')
+    a = Mat(FABRIC, '#B8362B', 2); cr = Mat(FABRIC, '#EFE8D8')
+    if k.far:
+        k.span(-2.1, 2.1, -1.2, 1.2, 0, 1.06, P.wood_l, skip='d')
+        [k.beam((x, y, 0), (x, y, 2.5), .08, .08, P.wood_d, caps=False) for x in (-2.02, 2.02) for y in (-1.12, 1.12)]
+        W2, D2, z0, z1 = 2.45, 1.6, 2.5, 3.55; per = [(-W2, D2), (W2, D2), (W2, -D2), (-W2, -D2)]
+        for i in range(4):
+            p0, p1 = per[i], per[(i + 1) % 4]; k.face([(*p1, z0), (*p0, z0), (0, 0, z1)], a if i % 2 == 0 else cr)
+        return
+    k.span(-2.1, 2.1, -1.2, 1.2, 0, .12, deck_d, skip='d')
     for s, L in (('f', 4.2), ('l', 2.4), ('r', 2.4)):
         with k.side(s, 4.2, 2.4)[0]: k.span(-L / 2, L / 2, -.35 if s == 'f' else -.08, 0, .12, 1.0, P.wood_l, skip='d'); k.span(-L / 2 - .08, L / 2 + .08, -.5 if s == 'f' else -.12, .12, 1.0, 1.08, P.wood, bevel=.02); [k.span(-L / 2 + .1 + i * (L - .2) / 6, -L / 2 + .14 + i * (L - .2) / 6, 0, .012, .15, .98, P.wood_d, skip='bd') for i in range(7)] if k.hi else None
     k.span(-2.1, 2.1, -1.2, -1.14, .12, 2.5, cr)
@@ -361,41 +423,61 @@ def stall(k):
         for z in (1.5, 2.0): k.span(-1.8, 1.8, -1.14, -.85, z, z + .05, P.wood); [k.box((-1.5 + i * .6, -1.0, z + .17), (.3, .22, .24), Mat(PAINT, ('#5E8FA8', '#C98A4B', '#B8595B')[i % 3])) for i in range(6)]
 
 
-@model('Fair_WheelBase', cat='fair')
+@model('Fair_WheelBase', cat='fair', lods=3)
 def wbase(k):
     m = Mat(PMETAL, '#E4DFD2')
+    if k.far:
+        k.span(-4.4, 4.4, -3.3, 3.3, 0, .35, P.concrete, skip='d')
+        for y in (-1, 1):
+            for x in (-3.5, 3.5): k.beam((x, y * 2.6, .3), (0, y * 1.35, 13.5), .55, .45, m, caps=False)
+        k.cyl((0, -1.4, 13.5), (0, 1.4, 13.5), .3, .3, 6, P.dark)
+        return
     k.span(-4.4, 4.4, -3.3, 3.3, 0, .3, P.concrete, bevel=.05)
     for y in (-1, 1):
         for x in (-3.5, 3.5): k.beam((x, y * 2.6, .3), (0, y * 1.35, 13.5), .55, .45, m); k.box((x, y * 2.6, .42), (1.0, 1.0, .25), P.dark)
         k.beam((-1.95, y * 2.05, 6.2), (1.95, y * 2.05, 6.2), .3, .3, m); k.beam((-2.7, y * 2.3, 3.3), (1.0, y * 1.7, 9.6), .16, .16, m); k.beam((2.7, y * 2.3, 3.3), (-1.0, y * 1.7, 9.6), .16, .16, m)
-        with k.at(0, y * 1.35, 13.5, rx=-90 * y): k.lathe([(.95, -.1), (.95, .3), (.5, .5), (0, .5)], 14, red, crease=30)
-    k.cyl((0, -1.4, 13.5), (0, 1.4, 13.5), .3, .3, 8, P.dark)
+        with k.at(0, y * 1.35, 13.5, rx=-90 * y): k.lathe([(.95, -.1), (.95, .3), (.5, .5), (0, .5)], 14 if k.hi else 8, red, crease=30)
+    k.cyl((0, -1.4, 13.5), (0, 1.4, 13.5), .3, .3, 8 if k.hi else 6, P.dark)
     # boarding platform and ticket booth
     k.span(-2.4, 2.4, -1.4, 1.4, .3, 1.15, deck_d); [k.span(2.4 + i * .4, 2.8 + i * .4, -1.2, 1.2, .3, .95 - i * .22, deck) for i in range(3)]; k.rail_run([(-2.3, 1.3), (2.3, 1.3)], 1.15, .9, m); k.rail_run([(-2.3, -1.3), (2.3, -1.3)], 1.15, .9, m)
 
 
-@model('Fair_WheelRing', cat='fair')
+@model('Fair_WheelRing', cat='fair', lods=3)
 def wring(k):
     """Spinning ring in the x / z plane, 10.5 m radius, twelve gondolas."""
-    m = Mat(PMETAL, '#E4DFD2'); R = 10.5; n = 24 if k.hi else 12; cols = ('#B8362B', '#2B8583', '#D9A032', '#6B4C8A')
+    m = Mat(PMETAL, '#E4DFD2'); R = 10.5; cols = ('#B8362B', '#2B8583', '#D9A032', '#6B4C8A')
+    if k.far:
+        n = 12; c = lambda i, r, y: (r * math.cos(TAU * i / n), y, r * math.sin(TAU * i / n))
+        for y in (-.75, .75): [k.beam(c(i, R, y), c(i + 1, R, y), .24, .24, m, caps=False, up=(0, 1, 0)) for i in range(n)]
+        for i in range(6): a = TAU * i / 6; k.beam((-R * math.cos(a), 0, -R * math.sin(a)), (R * math.cos(a), 0, R * math.sin(a)), .18, .18, m, caps=False, up=(0, 1, 0))
+        for i in range(12): a = TAU * i / 12; k.box((R * math.cos(a), 0, R * math.sin(a) - .75), (1.3, 1.3, 1.4), Mat(PMETAL, cols[i % 4]))
+        return
+    n = 24 if k.hi else 12
     c = lambda i, r, y: (r * math.cos(TAU * i / n), y, r * math.sin(TAU * i / n))
     for y in (-.75, .75):
         for r in ((R, 8.2) if k.hi else (R,)): [k.beam(c(i, r, y), c(i + 1, r, y), .16, .16, m, caps=False, up=(0, 1, 0)) for i in range(n)]
         for i in range(12): a = TAU * i / 12; k.beam((.5 * math.cos(a), y, .5 * math.sin(a)), (R * math.cos(a), y, R * math.sin(a)), .1, .1, m, caps=False, up=(0, 1, 0))
         if k.hi: [k.beam(c(i, 8.2, y), c(i + 1, R, y) if i % 2 else c(i - 1 + 2, R, y), .06, .06, m, caps=False, up=(0, 1, 0)) for i in range(n)]
-    with k.at(0, 0, 0, rx=-90): k.lathe([(0, -.95), (.85, -.95), (.85, .95), (0, .95)], 14, red, crease=20)
+    with k.at(0, 0, 0, rx=-90): k.lathe([(0, -.95), (.85, -.95), (.85, .95), (0, .95)], 14 if k.hi else 8, red, crease=20)
     for i in range(12):
         a = TAU * i / 12; g = Mat(PMETAL, cols[i % 4])
         with k.at(R * math.cos(a), 0, R * math.sin(a)):
-            k.beam((0, -.8, 0), (0, .8, 0), .12, .12, P.dark); k.lathe_at(0, 0, -1.45, [(.35, 0), (.78, .12), (.85, .75), (.8, .8)], 10, g, crease=40); k.lathe_at(0, 0, -.3, [(.92, 0), (.9, .08), (0, .42)], 10, g.dark(1.12), crease=40); k.lathe_at(0, 0, -.72, [(.74, 0), (.0, .0)], 8, dk)
+            k.beam((0, -.8, 0), (0, .8, 0), .12, .12, P.dark); k.lathe_at(0, 0, -1.45, [(.35, 0), (.78, .12), (.85, .75), (.8, .8)], 10 if k.hi else 6, g, crease=40); k.lathe_at(0, 0, -.3, [(.92, 0), (.9, .08), (0, .42)], 10 if k.hi else 6, g.dark(1.12), crease=40); k.lathe_at(0, 0, -.72, [(.74, 0), (.0, .0)], 8 if k.hi else 5, dk)
             if k.hi: [k.beam((.76 * math.cos(q), .76 * math.sin(q), -.7), (.76 * math.cos(q), .76 * math.sin(q), -.25), .05, .05, P.white, caps=False) for q in [TAU * j / 5 for j in range(5)]]
     if k.hi: [k.box(c(i, R + .12, 0), (.14, .14, .14), P.lamp) for i in range(24)]
 
 
-@model('Look_Tower', cat='landmark')
+@model('Look_Tower', cat='landmark', lods=3)
 def look(k):
     """Timber lookout 5.6 m square, deck top at 4.33; stair climbs from -x exactly on the collider steps."""
     p = deck_d
+    if k.far:
+        for sx in (-2.4, 2.4):
+            for sy in (-2.4, 2.4): k.span(sx - .19, sx + .19, sy - .19, sy + .19, 0, 7.0, p, skip='d')
+        k.span(-2.85, 2.85, -2.85, 2.85, 3.95, 4.33, deck)
+        k.hip(5.4, 5.4, 6.95, 1.5, .55, P.tile, soffit=deck, fascia=.16)
+        k.beam((-10.5, 0, 0), (-2.85, 0, 4.1), 2.1, .28, deck)
+        return
     for sx in (-2.4, 2.4):
         for sy in (-2.4, 2.4): k.span(sx - .19, sx + .19, sy - .19, sy + .19, 0, 7.0, p, bevel=.03, skip='d'); k.span(sx - .32, sx + .32, sy - .32, sy + .32, 0, .35, P.concrete, bevel=.04)
     for s in 'fbr':
@@ -410,8 +492,9 @@ def look(k):
         k.beam((-10.6, sy, -.05), (-2.85, sy, 4.0), .1, .32, p); k.beam((-10.4, sy, 1.15), (-2.8, sy, 5.2), .09, .09, p); [k.beam((-10.3 + i * 1.5, sy, .1 + i * .78), (-10.3 + i * 1.5, sy, 1.2 + i * .8), .08, .08, p, caps=False) for i in range(6)]
 
 
-@model('Prop_PicnicTable', cat='street')
+@model('Prop_PicnicTable', cat='street', lods=3)
 def picnic(k):
+    if k.far: k.box((0, 0, .81), (2.4, 1.1, .08), deck); [k.box((0, y, .47), (2.4, .32, .07), deck) for y in (-.85, .85)]; return
     for i in range(4 if k.hi else 1): w = 1.1 / (4 if k.hi else 1); y = -.55 + w * (i + .5); k.box((0, y, .81), (2.4, w - .03, .07), deck if i % 2 else deck.dark(1.08))
     for y in (-.85, .85): k.box((0, y, .47), (2.4, .32, .07), deck)
     for x in (-.85, .85):
@@ -419,17 +502,29 @@ def picnic(k):
         k.beam((x, -.95, .4), (x, .95, .4), .09, .1, deck_d); k.beam((x, -.5, .74), (x, .5, .74), .09, .08, deck_d)
 
 
-@model('Prop_Campfire', cat='street')
+@model('Prop_Campfire', cat='street', lods=3)
 def fire(k):
-    for i, a, x, y, rz in ring(k, 9, 1.1): k.blob((x, y, .16), (.32, .28, .24), P.rock, 1, .16, seed=i)
-    k.lathe([(.95, .02), (0, .06)], 10, Mat(SOIL, '#2A2522')); [k.beam((.55 * math.cos(a), .55 * math.sin(a), .1), (-.12 * math.cos(a), -.12 * math.sin(a), .7), .13, .13, P.wood_d) for i, a, *_ in ring(k, 5, 1)]
-    for r, h, c in ((.3, .85, '#F08A2C'), (.17, .6, '#FFD36A')): k.lathe_at(.02, 0, .25, [(r * .6, 0), (r, h * .3), (r * .45, h * .7), (0, h)], 6, Mat(EMIT, c))
+    if k.far:
+        k.lathe([(1.15, 0), (1.15, .22), (0, .14)], 7, P.rock)
+        k.lathe_at(0, 0, .20, [(.3, 0), (0, .82)], 5, Mat(EMIT, '#F08A2C'))
+        return
+    for i, a, x, y, rz in ring(k, 9 if k.hi else 6, 1.1): k.lathe_at(x, y, 0, [(.26, 0), (.30, .15), (.20, .28), (0, .32)], 6 if k.hi else 5, P.rock)
+    k.lathe([(.95, .02), (0, .06)], 10 if k.hi else 6, Mat(SOIL, '#2A2522')); [k.beam((.55 * math.cos(a), .55 * math.sin(a), .1), (-.12 * math.cos(a), -.12 * math.sin(a), .7), .13, .13, P.wood_d) for i, a, *_ in ring(k, 5 if k.hi else 3, 1)]
+    for r, h, c in ((.3, .85, '#F08A2C'), (.17, .6, '#FFD36A')): k.lathe_at(.02, 0, .25, [(r * .6, 0), (r, h * .3), (r * .45, h * .7), (0, h)], 6 if k.hi else 4, Mat(EMIT, c))
 
 
-@model('Prop_Parasol', cat='street')
+@model('Prop_Parasol', cat='street', lods=3)
 def parasol(k):
     """Cafe table, two stools and an octagonal parasol (tint slot 2)."""
-    k.lathe([(.42, 0), (.42, .05), (.06, .1), (.05, .7), (.72, .72), (.72, .78), (0, .78)], 12, Mat(PAINT, '#E6E0D2'), crease=30); k.beam((0, 0, .7), (0, 0, 2.75), .05, .05, P.wood_l, caps=False); a = Mat(FABRIC, '#2B8583', 2); n = 8; r = 1.55
+    a = Mat(FABRIC, '#2B8583', 2); r = 1.55
+    if k.far:
+        k.cyl((0, 0, 0), (0, 0, 2.75), .05, .04, 4, P.wood_l, caps='')
+        k.lathe([(.72, .72), (.72, .78), (0, .78)], 6, Mat(PAINT, '#E6E0D2'))
+        n = 6
+        for i in range(n):
+            t0, t1 = TAU * i / n, TAU * (i + 1) / n; p, q = (r * math.cos(t0), r * math.sin(t0)), (r * math.cos(t1), r * math.sin(t1)); m = a if i % 2 else Mat(FABRIC, '#EFE8D8'); k.face([(*p, 2.35), (*q, 2.35), (0, 0, 2.85)], m)
+        return
+    k.lathe([(.42, 0), (.42, .05), (.06, .1), (.05, .7), (.72, .72), (.72, .78), (0, .78)], 12 if k.hi else 8, Mat(PAINT, '#E6E0D2'), crease=30); k.beam((0, 0, .7), (0, 0, 2.75), .05, .05, P.wood_l, caps=False); n = 8
     for i in range(n):
         t0, t1 = TAU * i / n, TAU * (i + 1) / n; p, q = (r * math.cos(t0), r * math.sin(t0)), (r * math.cos(t1), r * math.sin(t1)); m = a if i % 2 else Mat(FABRIC, '#EFE8D8'); k.face([(*p, 2.35), (*q, 2.35), (0, 0, 2.85)], m); k.face([(*q, 2.35), (*p, 2.35), (0, 0, 2.85)], m.dark(.6)); k.face([(*p, 2.18), (*q, 2.18), (*q, 2.35), (*p, 2.35)], m); k.face([(*q, 2.18), (*p, 2.18), (*p, 2.35), (*q, 2.35)], m.dark(.6))
     for x, y in ((1.0, .1), (-1.0, -.1)): k.span(x - .2, x + .2, y - .2, y + .2, .42, .47, P.wood_l, bevel=.02); [k.beam((x + sx * .16, y + sy * .16, .43), (x + sx * .2, y + sy * .2, 0), .035, .035, P.dark, caps=False) for sx in (-1, 1) for sy in (-1, 1)]
@@ -486,14 +581,22 @@ def gantry(k):
             k.lettering(0, 5.65, 3.4, .5, .36, P.white, 'START'); [k.box((x, .4, 5.65), (.36, .1, .36), Mat(EMIT, '#E25440')) for x in (-4.4, -3.7, 3.7, 4.4)]
 
 
-@model('Street_HighwayGantry', cat='street')
+@model('Street_HighwayGantry', cat='street', lods=3)
 def hgantry(k):
     """Overhead sign across a 16.4 m road running along x; signs face +x and -x."""
-    for y in (-8.2, 8.2): k.cyl((0, y, 0), (0, y, 7.6), .22, .16, 8, P.galv); k.span(-.5, .5, y - .5, y + .5, 0, .4, P.concrete, bevel=.05)
-    truss(k, (0, -8.2, 7.0), (0, 8.2, 7.0), .6, P.galv); g = Mat(PMETAL, '#1E6B45'); b = Mat(PMETAL, '#22588F')
+    g = Mat(PMETAL, '#1E6B45'); b = Mat(PMETAL, '#22588F')
+    if k.far:
+        for y in (-8.2, 8.2): k.cyl((0, y, 0), (0, y, 7.6), .22, .16, 4, P.galv, caps='')
+        k.beam((0, -8.2, 7.0), (0, 8.2, 7.0), .5, .5, P.galv, caps=False)
+        k.span(-.4, .4, -6.4, -.8, 5.7, 7.7, g); k.span(-.4, .4, .7, 5.7, 5.7, 7.7, b)
+        return
+    for y in (-8.2, 8.2): k.cyl((0, y, 0), (0, y, 7.6), .22, .16, 8 if k.hi else 5, P.galv); k.span(-.5, .5, y - .5, y + .5, 0, .4, P.concrete, bevel=.05)
+    truss(k, (0, -8.2, 7.0), (0, 8.2, 7.0), .6, P.galv)
     for s in (0, 180):
         with k.at(0, 0, 0, rz=s + 90):
-            for u, w, m, t in ((-3.6, 5.6, g, 'BATI YAKASI'), (3.2, 5.0, b, 'KÖPRÜ')): k.span(u - w / 2, u + w / 2, .34, .42, 5.7, 7.7, m, bevel=.02); [k.span(u - w / 2 + a, u + w / 2 - a, .42, .43, 5.7 + c, 5.74 + c, P.white, skip='b') for a, c in ((.12, .1), (.12, 1.84))]; k.lettering(u, 6.95, w - .9, .55, .435, P.white, t); k.beam((u, .44, 5.95), (u, .44, 6.45), .1, .02, P.white); k.face([(u + .24, .45, 6.16), (u - .24, .45, 6.16), (u, .45, 5.86)], P.white)
+            for u, w, m, t in ((-3.6, 5.6, g, 'BATI YAKASI'), (3.2, 5.0, b, 'KÖPRÜ')):
+                k.span(u - w / 2, u + w / 2, .34, .42, 5.7, 7.7, m, bevel=.02)
+                if k.hi: [k.span(u - w / 2 + a, u + w / 2 - a, .42, .43, 5.7 + c, 5.74 + c, P.white, skip='b') for a, c in ((.12, .1), (.12, 1.84))]; k.lettering(u, 6.95, w - .9, .55, .435, P.white, t); k.beam((u, .44, 5.95), (u, .44, 6.45), .1, .02, P.white); k.face([(u + .24, .45, 6.16), (u - .24, .45, 6.16), (u, .45, 5.86)], P.white)
 
 
 def _plaza(name, w, d, cell=4.0, tone=0):
@@ -533,11 +636,48 @@ def pstone(k):
     [k.lathe_at(x, sy * 6.12, -.6, [(.1, 0), (.36, .12), (.36, .5), (.1, .62)], 8, P.rubber) for x in (-9, 0, 9) for sy in (-1, 1)]
 
 
-@model('Nat_Islet', cat='nature', ao=8)
+@model('Nat_Islet', cat='nature', lods=3, ao=8)
 def islet(k):
-    """Distant rocky islet, 1 unit wide masses scaled by the caller (about 40 m)."""
-    k.crag(20, 15.5, 11, seed=4); rg = __import__('random').Random(11)
-    for i in range(16 if k.hi else 7):                                  # shrubs on the ledges
+    """Distant rocky islet, 1 unit wide masses scaled by the caller (about 40 m). Mobile-budgeted crag mesh."""
+    segs, rings = (44, 18) if k.hi else (24, 10) if k.lod == 1 else (12, 5)
+    k.crag(20, 15.5, 11, seed=4, segs=segs, rings=rings)
+    if k.far: return
+    rg = __import__('random').Random(11)
+    for i in range(12 if k.hi else 5):                                  # shrubs on the ledges
         x, y = rg.uniform(-11, 11), rg.uniform(-8, 8); z = k.crag_height(x, y); r = rg.uniform(.5, 1.15)
-        if z > 3: k.blob((x, y, z + r * .25), (r, r, r * .72), P.leaf_d if i % 2 else P.leaf, 1, .2, seed=i)
-    for i, (x, y, r) in enumerate(((18.5, 7, 2.6), (-19, 5, 2.2), (14, -13, 3.0), (-15, -11.5, 2.4), (3, 16.5, 2.0))): k.blob((x, y, .1), (r, r * .8, r * .75), Mat(STONE, '#6F6A62'), 1, .2, seed=i + 3)
+        if z > 3: k.blob((x, y, z + r * .25), (r, r, r * .72), P.leaf_d if i % 2 else P.leaf, 0, .2, seed=i)
+    for i, (x, y, r) in enumerate(((18.5, 7, 2.6), (-19, 5, 2.2), (14, -13, 3.0), (-15, -11.5, 2.4), (3, 16.5, 2.0))):
+        k.blob((x, y, .1), (r, r * .8, r * .75), Mat(STONE, '#6F6A62'), 0, .2, seed=i + 3)
+
+
+@model('Land_CastleWatchtower', cat='landmark', ao=2.6)
+def watchtower(k):
+    """Medieval ashlar stone watchtower for Aydos Castle, radius 2.35 m, nominal parapet height 8.0 m."""
+    n = 16 if k.hi else 10
+    s_base = Mat(STONE, '#9A8E7A'); s_wall = Mat(STONE, '#B4A68E'); s_trim = Mat(STONE, '#C8BCA4')
+    # Flared battered stone plinth + tapered cylindrical masonry shaft + stone belt courses
+    k.lathe([(2.56, 0), (2.52, .55), (2.36, 1.15), (2.28, 3.90), (2.34, 3.96), (2.34, 4.14), (2.24, 4.20), (2.18, 7.10)], n, s_wall, crease=32)
+    k.lathe([(2.58, 0), (2.54, .58), (2.38, 1.16)], n, s_base, crease=30)
+    # Corbelled machicolation crown & parapet walk floor at z = 7.65
+    k.lathe([(2.18, 7.10), (2.36, 7.35), (2.54, 7.58), (2.58, 7.82), (2.05, 7.82), (2.05, 7.62), (0, 7.62)], n, s_trim, crease=32)
+    k.lathe([(2.04, 7.63), (0, 7.63)], n, deck_d)
+    if k.hi:
+        # Stone corbel brackets around the crown
+        for i, a, x, y, rz in ring(k, 16, 2.22):
+            with k.at(x, y, 6.95, rz): k.span(-.14, .14, -.08, .32, 0, .62, s_base, skip='b')
+        # Narrow recessed arrow-slit embrasures (mazgal) at two staggered tiers
+        for z0, off in ((2.45, 0), (5.05, math.pi / 4)):
+            for i, a, x, y, rz in ring(k, 4, 2.26, off):
+                with k.at(x, y, z0, rz):
+                    k.span(-.22, .22, -.12, .06, -.08, 1.18, s_trim, skip='b')
+                    k.span(-.07, .07, -.14, .08, .06, 1.04, dk, skip='b')
+    # Crenellated stone merlons around the circular battlement
+    merlons = 10 if k.hi else 6
+    for i, a, x, y, rz in ring(k, merlons, 2.34):
+        with k.at(x, y, 7.82, rz):
+            k.span(-.44, .44, -.22, .22, 0, .78, s_wall, bevel=.03, skip='d')
+            k.span(-.47, .47, -.25, .25, .74, .84, s_trim, bevel=.02)
+    # Central conical timber-and-slate sentinel roof turret
+    k.lathe([(1.15, 7.63), (1.12, 9.15)], 10 if k.hi else 6, s_base)
+    k.lathe([(1.42, 9.08), (1.45, 9.18), (.06, 10.75), (0, 10.80)], 12 if k.hi else 6, P.slate, crease=30)
+    k.lathe_at(0, 0, 10.76, [(.07, 0), (.11, .14), (.03, .30), (0, .55)], 6, bronze)

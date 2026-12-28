@@ -1,0 +1,267 @@
+{
+  "project_name": "GRIDROAM",
+  "pipeline_version": "2.0.0-gridroam-urp-mobile",
+  "engine": "Unity",
+  "render_pipeline": "URP",
+  "target_platform": "Mobile_OpenWorld_iOS_Android",
+  "baseline_scene_profile": {
+    "reference_scene": "Assets/GRIDROAM/Scenes/OurWorld_Prototype.unity",
+    "reference_view": "01_selman_east",
+    "gameplay_camera": {
+      "on_foot_distance_m": 4.6,
+      "driving_distance_m": 7.4,
+      "pitch_deg": 14.0,
+      "base_fov_deg": 58.0,
+      "eye_height_m": 1.62
+    },
+    "measured_16view_avg_tris": 549326,
+    "measured_16view_avg_setpass": 113.94,
+    "measured_selman_low_tris": 695337,
+    "measured_selman_ultra_tris": 1473033
+  },
+  "units": {
+    "system": "METRIC",
+    "length_unit": "METERS",
+    "scale_length": 1.0
+  },
+  "export_presets": {
+    "worldkit": {
+      "description": "GRIDROAM WorldKit static buildings, facade modules, and street props using single shared WK_Shared.mat (vertex color RGB=sRGB albedo, A=ray-cast AO, UV0=world meters, UV1.x=surface class 0..15, UV1.y=tint/window seed).",
+      "blender_front_axis": "+Y",
+      "blender_up_axis": "+Z",
+      "unity_target_folder": "Assets/GRIDROAM/Resources/WorldKit",
+      "shader_family": "GRIDROAM/WorldKit",
+      "fbx_settings": {
+        "use_selection": true,
+        "object_types": ["MESH"],
+        "global_scale": 1.0,
+        "apply_unit_scale": true,
+        "apply_scale_options": "FBX_SCALE_ALL",
+        "axis_forward": "Z",
+        "axis_up": "Y",
+        "bake_space_transform": true,
+        "use_mesh_modifiers": true,
+        "mesh_smooth_type": "OFF",
+        "use_tspace": false,
+        "colors_type": "LINEAR",
+        "add_leaf_bones": false,
+        "bake_anim": false,
+        "path_mode": "AUTO"
+      },
+      "required_uv_layers": ["UV0", "UV1"],
+      "required_color_attribute": "Col",
+      "max_materials_per_lod": 1
+    },
+    "fleet": {
+      "description": "GRIDROAM Fleet drivable vehicles, motorcycles, bicycles, and ships using Coachwork.shader (vertices mapped via u2b(-x,-z,y), child naming <Group>_L<0|1|2>_<Finish>, UV0=(metallic,gloss), UV1=(emit,carbon), Col=(linear RGB, ray-cast AO)).",
+      "blender_front_axis": "-Y (mapped via u2b from Unity +Z)",
+      "blender_up_axis": "+Z",
+      "unity_target_folder": "Assets/GRIDROAM/Resources/Fleet",
+      "shader_family": "GRIDROAM/Coachwork",
+      "fbx_settings": {
+        "use_selection": true,
+        "object_types": ["MESH"],
+        "global_scale": 1.0,
+        "apply_unit_scale": true,
+        "apply_scale_options": "FBX_SCALE_ALL",
+        "axis_forward": "-Z",
+        "axis_up": "Y",
+        "bake_space_transform": false,
+        "use_mesh_modifiers": false,
+        "mesh_smooth_type": "OFF",
+        "use_tspace": false,
+        "colors_type": "LINEAR",
+        "add_leaf_bones": false,
+        "bake_anim": false,
+        "path_mode": "AUTO"
+      },
+      "required_uv_layers": ["UV0", "UV1"],
+      "required_color_attribute": "Col",
+      "max_materials_per_lod": 8
+    },
+    "standard_urp_static": {
+      "description": "Standard URP Lit / PbrMaterialLibrary / foliage static meshes with deterministic material-ordered polygons and MikkTSpace tangents.",
+      "blender_front_axis": "+Y",
+      "blender_up_axis": "+Z",
+      "unity_target_folder": "Assets/GRIDROAM/Art/Models/Blender",
+      "shader_family": "Universal Render Pipeline/Lit",
+      "fbx_settings": {
+        "use_selection": true,
+        "object_types": ["MESH"],
+        "global_scale": 1.0,
+        "apply_unit_scale": true,
+        "apply_scale_options": "FBX_SCALE_ALL",
+        "axis_forward": "Z",
+        "axis_up": "Y",
+        "bake_space_transform": true,
+        "use_mesh_modifiers": true,
+        "mesh_smooth_type": "FACE",
+        "use_tspace": true,
+        "colors_type": "SRGB",
+        "add_leaf_bones": false,
+        "bake_anim": false,
+        "path_mode": "COPY",
+        "order_faces_by_material": true
+      },
+      "required_uv_layers": ["UVMap"],
+      "required_color_attribute": null,
+      "max_materials_per_lod": 4
+    },
+    "rigged_skeletal": {
+      "description": "Humanoid characters and Generic rigged animals. NEVER enable bake_space_transform on armatures.",
+      "blender_front_axis": "-Y",
+      "blender_up_axis": "+Z",
+      "unity_target_folder": "Assets/GRIDROAM/Resources/OurWorldCharacters",
+      "shader_family": "Universal Render Pipeline/Lit",
+      "fbx_settings": {
+        "use_selection": true,
+        "object_types": ["ARMATURE", "MESH"],
+        "global_scale": 1.0,
+        "apply_unit_scale": true,
+        "apply_scale_options": "FBX_SCALE_NONE",
+        "axis_forward": "-Z",
+        "axis_up": "Y",
+        "bake_space_transform": false,
+        "use_mesh_modifiers": true,
+        "mesh_smooth_type": "FACE",
+        "use_tspace": true,
+        "colors_type": "SRGB",
+        "add_leaf_bones": false,
+        "primary_bone_axis": "Y",
+        "secondary_bone_axis": "X",
+        "armature_nodetype": "NULL",
+        "bake_anim": true,
+        "bake_anim_use_nla_strips": false,
+        "bake_anim_use_all_actions": true,
+        "bake_anim_force_startend_keying": true,
+        "path_mode": "COPY"
+      },
+      "required_uv_layers": ["UVMap"],
+      "required_color_attribute": null,
+      "max_materials_per_lod": 3
+    }
+  },
+  "paths": {
+    "references_dir": "Art/_References",
+    "wip_dir": "Art/_WIP",
+    "approved_dir": "Art/_Approved",
+    "exports_dir": "Art/_Exports",
+    "art_standard_doc": "Tools/BlenderPipeline/ART_DIRECTION_STANDARD.md"
+  },
+  "qa": {
+    "require_applied_scale": true,
+    "require_applied_rotation": true,
+    "require_uv_map": true,
+    "max_zero_area_faces": 0,
+    "max_zero_length_edges": 0,
+    "max_non_manifold_edges_organic": 0,
+    "max_inverted_normal_ratio": 0.02,
+    "max_uv_overlap_ratio_baked": 0.03,
+    "lod_bounds_tolerance_ratio": 0.06,
+    "lod_min_reduction_ratio": 0.35,
+    "pivot_ground_tolerance_m": 0.05,
+    "min_visual_score": 4
+  },
+  "categories": {
+    "vehicles": {
+      "default_export_preset": "fleet",
+      "max_tris_lod0": 11500,
+      "max_tris_lod1": 5200,
+      "max_tris_lod2": 1400,
+      "max_materials": 7,
+      "max_draw_calls_lod0": 7,
+      "max_texture_size": 1024,
+      "max_exclusive_vram_kb": 1366,
+      "require_lods": true,
+      "lod_screen_heights": [0.22, 0.07, 0.015],
+      "subtiers": {
+        "hero": { "max_tris_lod0": 11500, "max_tris_lod1": 5200, "max_tris_lod2": 1400, "max_materials": 7 },
+        "traffic": { "max_tris_lod0": 4500, "max_tris_lod1": 2000, "max_tris_lod2": 750, "max_materials": 6 },
+        "two_wheeler": { "max_tris_lod0": 6800, "max_tris_lod1": 3100, "max_tris_lod2": 950, "max_materials": 5 }
+      }
+    },
+    "characters": {
+      "default_export_preset": "rigged_skeletal",
+      "max_tris_lod0": 6500,
+      "max_tris_lod1": 3000,
+      "max_tris_lod2": 1200,
+      "max_materials": 2,
+      "max_draw_calls_lod0": 2,
+      "max_texture_size": 1024,
+      "max_exclusive_vram_kb": 1366,
+      "require_lods": true,
+      "lod_screen_heights": [0.18, 0.06, 0.015],
+      "subtiers": {
+        "hero": { "max_tris_lod0": 6500, "max_tris_lod1": 3000, "max_tris_lod2": 1200, "max_materials": 2 },
+        "pedestrian": { "max_tris_lod0": 3200, "max_tris_lod1": 1500, "max_tris_lod2": 650, "max_materials": 1 }
+      }
+    },
+    "animals": {
+      "default_export_preset": "rigged_skeletal",
+      "max_tris_lod0": 4500,
+      "max_tris_lod1": 2100,
+      "max_tris_lod2": 850,
+      "max_materials": 1,
+      "max_draw_calls_lod0": 1,
+      "max_texture_size": 1024,
+      "max_exclusive_vram_kb": 683,
+      "require_lods": true,
+      "lod_screen_heights": [0.14, 0.05, 0.015],
+      "subtiers": {
+        "livestock": { "max_tris_lod0": 4500, "max_tris_lod1": 2100, "max_tris_lod2": 850, "max_materials": 1 },
+        "small_pet": { "max_tris_lod0": 2000, "max_tris_lod1": 950, "max_tris_lod2": 400, "max_materials": 1 }
+      }
+    },
+    "environment": {
+      "default_export_preset": "worldkit",
+      "max_tris_lod0": 3800,
+      "max_tris_lod1": 1750,
+      "max_tris_lod2": 650,
+      "max_materials": 1,
+      "max_draw_calls_lod0": 1,
+      "max_texture_size": 512,
+      "max_exclusive_vram_kb": 0,
+      "require_lods": true,
+      "lod_screen_heights": [0.17, 0.055, 0.012],
+      "subtiers": {
+        "walkable_hero_building": { "max_tris_lod0": 3800, "max_tris_lod1": 1750, "max_tris_lod2": 650, "max_materials": 1 },
+        "facade_module": { "max_tris_lod0": 2800, "max_tris_lod1": 1300, "max_tris_lod2": 480, "max_materials": 1 },
+        "landmark": { "max_tris_lod0": 6500, "max_tris_lod1": 2900, "max_tris_lod2": 1050, "max_materials": 1 },
+        "foliage_tree": { "max_tris_lod0": 2400, "max_tris_lod1": 1050, "max_tris_lod2": 360, "max_materials": 2 }
+      }
+    },
+    "machinery": {
+      "default_export_preset": "fleet",
+      "max_tris_lod0": 9500,
+      "max_tris_lod1": 4300,
+      "max_tris_lod2": 1200,
+      "max_materials": 6,
+      "max_draw_calls_lod0": 6,
+      "max_texture_size": 1024,
+      "max_exclusive_vram_kb": 1366,
+      "require_lods": true,
+      "lod_screen_heights": [0.20, 0.065, 0.014],
+      "subtiers": {
+        "drivable_heavy": { "max_tris_lod0": 9500, "max_tris_lod1": 4300, "max_tris_lod2": 1200, "max_materials": 6 },
+        "static_industrial": { "max_tris_lod0": 3200, "max_tris_lod1": 1450, "max_tris_lod2": 520, "max_materials": 1 }
+      }
+    },
+    "props": {
+      "default_export_preset": "worldkit",
+      "max_tris_lod0": 1500,
+      "max_tris_lod1": 700,
+      "max_tris_lod2": 260,
+      "max_materials": 1,
+      "max_draw_calls_lod0": 1,
+      "max_texture_size": 512,
+      "max_exclusive_vram_kb": 0,
+      "require_lods": true,
+      "lod_screen_heights": [0.12, 0.055, 0.018],
+      "subtiers": {
+        "interactive_street": { "max_tris_lod0": 1500, "max_tris_lod1": 700, "max_tris_lod2": 260, "max_materials": 1 },
+        "street_furniture": { "max_tris_lod0": 650, "max_tris_lod1": 300, "max_tris_lod2": 120, "max_materials": 1 },
+        "small_decor": { "max_tris_lod0": 260, "max_tris_lod1": 120, "max_tris_lod2": 50, "max_materials": 1 }
+      }
+    }
+  }
+}

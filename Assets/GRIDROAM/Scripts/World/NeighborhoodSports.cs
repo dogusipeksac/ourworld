@@ -64,15 +64,15 @@ namespace OurWorld.World
             Material green = MaterialFor(shader, "Tennis Ball Felt", new Color(0.72f, 0.84f, 0.20f), 0.18f);
             green.EnableKeyword("_EMISSION");
             green.SetColor("_EmissionColor", new Color(0.16f, 0.20f, 0.04f));
-            BuildBicycles(shader, paintedSteel, rubber, cream, metal);
-            BuildMotorcycles(shader, rubber, cream, metal);
+            BuildBicycles(paintedSteel);
+            BuildMotorcycles();
             BuildCourt(playerModel, shader, paintedSteel, rubber, cream, metal, asphalt, clay, green);
             BuildCommunitySportsArenas(playerModel, shader, paintedSteel, rubber, cream, metal, asphalt, clay);
             BuildMahalleStreetSports(playerModel, shader, paintedSteel, cream);
             BuildDuplexHomes(shader, cream, paintedSteel);
         }
 
-        private void BuildBicycles(Shader shader, Material defaultFrame, Material rubber, Material cream, Material metal)
+        private void BuildBicycles(Material defaultFrame)
         {
             // 7 rideable City Bicycles distributed across the entire expanded map so players discover bikes everywhere
             // instead of clustering everything outside No:48!
@@ -90,14 +90,13 @@ namespace OurWorld.World
             for (int i = 0; i < bikes.Length; i++)
             {
                 var b = bikes[i];
-                Material frameMat = b.useDefault
-                    ? defaultFrame
-                    : MaterialFor(shader, b.objName + " Frame", b.color, 0.45f);
-                BuildBicycleAt(b.objName, b.triggerId, b.pos, b.yaw, frameMat, rubber, cream, metal);
+                Color frame = b.useDefault && defaultFrame && defaultFrame.HasProperty("_BaseColor")
+                    ? defaultFrame.GetColor("_BaseColor") : b.color;
+                BuildBicycleAt(b.objName, b.triggerId, b.pos, b.yaw, frame);
             }
         }
 
-        private void BuildBicycleAt(string objName, string triggerId, Vector3 worldPos, float yaw, Material frame, Material rubber, Material cream, Material metal)
+        private void BuildBicycleAt(string objName, string triggerId, Vector3 worldPos, float yaw, Color frame)
         {
             Transform bike = Child(transform, objName, worldPos);
             bike.localRotation = Quaternion.Euler(0f, yaw, 0f);
@@ -105,92 +104,9 @@ namespace OurWorld.World
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 bike.position = surface.point + Vector3.up * 0.015f;
             Transform visual = Child(bike, "BicycleVisual", Vector3.zero);
-            GameObject bikeFbx = OurWorldModelLibrary.InstantiateModel("OW_Bicycle", visual, Vector3.zero, Quaternion.identity);
-            if (bikeFbx != null)
-            {
-                Color paintCol = frame != null && frame.HasProperty("_BaseColor") ? frame.GetColor("_BaseColor") : new Color(0.14f, 0.44f, 0.56f);
-                OurWorldModelLibrary.TintMaterialByKeyword(bikeFbx, "BikePaint", paintCol);
-
-                Transform fbxFork = OurWorldModelLibrary.FindPart(bikeFbx.transform, "Fork");
-                Transform fbxFrontW = OurWorldModelLibrary.FindPart(bikeFbx.transform, "Wheel_Front");
-                Transform fbxRearW = OurWorldModelLibrary.FindPart(bikeFbx.transform, "Wheel_Rear");
-                Transform fbxCrank = OurWorldModelLibrary.FindPart(bikeFbx.transform, "Crank");
-                // Parent front wheel under steering fork so turning handlebars steers the wheel smoothly!
-                if (fbxFork != null && fbxFrontW != null)
-                {
-                    fbxFrontW.SetParent(fbxFork, true);
-                }
-
-                BicycleController fbxCtrl = bike.gameObject.AddComponent<BicycleController>();
-                fbxCtrl.Configure(visual, fbxFork, fbxFrontW, fbxRearW, fbxCrank);
-                bike.gameObject.AddComponent<InteractableTrigger>()
-                    .Configure(InteractableKind.Bicycle, triggerId, "ui.btn.ride_bike", 2.6f);
-                return;
-            }
-
-            Vector3 frontAxle = new Vector3(0f, 0.34f, 0.57f);
-            Vector3 rearAxle = new Vector3(0f, 0.34f, -0.55f);
-            Vector3 bottomBracket = new Vector3(0f, 0.36f, -0.07f);
-            Vector3 headTube = new Vector3(0f, 0.87f, 0.43f);
-            Vector3 seatTube = new Vector3(0f, 0.82f, -0.24f);
-
-            MeshParts body = new MeshParts(this);
-            body.Rod(frame, _cylinder, bottomBracket, seatTube, 0.024f);
-            body.Rod(frame, _cylinder, bottomBracket, headTube, 0.033f);
-            body.Rod(frame, _cylinder, seatTube, headTube, 0.018f);
-            body.Rod(frame, _cylinder, seatTube, rearAxle, 0.016f);
-            body.Rod(frame, _cylinder, bottomBracket, rearAxle, 0.018f);
-            body.Rod(metal, _cylinder, seatTube, seatTube + Vector3.up * 0.145f, 0.016f);
-            body.Box(rubber, new Vector3(0f, 0.965f, -0.235f), new Vector3(0.17f, 0.065f, 0.27f));
-            body.Box(frame, new Vector3(0f, 0.73f, -0.57f), new Vector3(0.16f, 0.035f, 0.42f));
-            body.Rod(frame, _cylinder, rearAxle, new Vector3(0.07f, 0.72f, -0.70f), 0.013f);
-            body.Rod(frame, _cylinder, rearAxle, new Vector3(-0.07f, 0.72f, -0.70f), 0.013f);
-            body.Box(cream, new Vector3(0f, 0.715f, -0.788f), new Vector3(0.08f, 0.028f, 0.02f));
-            body.Emit(visual, "Frame");
-
-            Transform fork = Child(visual, "Steering", frontAxle);
-            MeshParts handlebars = new MeshParts(this);
-            foreach (float side in new[] { -1f, 1f })
-            {
-                handlebars.Rod(frame, _cylinder, new Vector3(side * 0.055f, 0f, 0f),
-                    new Vector3(side * 0.033f, 0.51f, -0.12f), 0.018f);
-                handlebars.Rod(rubber, _cylinder, new Vector3(side * 0.155f, 0.69f, -0.18f),
-                    new Vector3(side * 0.27f, 0.69f, -0.18f), 0.022f);
-            }
-
-            handlebars.Rod(metal, _cylinder, new Vector3(0f, 0.51f, -0.12f), new Vector3(0f, 0.69f, -0.14f), 0.019f);
-            handlebars.Rod(metal, _cylinder, new Vector3(-0.19f, 0.69f, -0.18f), new Vector3(0.19f, 0.69f, -0.18f), 0.015f);
-            handlebars.Box(cream, new Vector3(0f, 0.55f, -0.055f), new Vector3(0.063f, 0.051f, 0.048f));
-            handlebars.Emit(fork, "Fork and bars");
-
-            Transform frontWheel = Child(fork, "Front wheel", Vector3.zero);
-            Transform rearWheel = Child(visual, "Rear wheel", rearAxle);
-            MeshParts wheel = new MeshParts(this);
-            wheel.Ring(rubber, 0.315f, 0.315f, 0.025f, 28, Quaternion.Euler(0f, 90f, 0f));
-            wheel.Ring(metal, 0.286f, 0.286f, 0.012f, 28, Quaternion.Euler(0f, 90f, 0f));
-            for (int i = 0; i < 8; i++)
-            {
-                float angle = i * Mathf.PI / 8f;
-                Vector3 spoke = new Vector3(0f, Mathf.Sin(angle), Mathf.Cos(angle)) * 0.286f;
-                wheel.Rod(metal, _cylinder, -spoke, spoke, 0.004f);
-            }
-
-            var wheelMeshes = wheel.CreateMeshes("Bicycle wheel");
-            MeshParts.AddRenderers(frontWheel, wheelMeshes, "Wheel");
-            MeshParts.AddRenderers(rearWheel, wheelMeshes, "Wheel");
-
-            Transform crank = Child(visual, "Crank", bottomBracket);
-            MeshParts pedals = new MeshParts(this);
-            foreach (float side in new[] { -1f, 1f })
-            {
-                Vector3 pedal = new Vector3(side * 0.16f, 0f, side * 0.15f);
-                pedals.Rod(metal, _cylinder, new Vector3(side * 0.08f, 0f, 0f), pedal, 0.014f);
-                pedals.Box(rubber, pedal, new Vector3(0.12f, 0.027f, 0.074f));
-            }
-            pedals.Emit(crank, "Pedals");
-
-            BicycleController controller = bike.gameObject.AddComponent<BicycleController>();
-            controller.Configure(visual, fork, frontWheel, rearWheel, crank);
+            var model = Vehicle.VehicleRig.StreetRide(visual, objName, false, frame);
+            bike.gameObject.AddComponent<BicycleController>().Configure(visual, model.Find("Fork"),
+                model.Find("Fork/Wheel_Front"), model.Find("Wheel_Rear"), model.Find("Crank"));
             bike.gameObject.AddComponent<InteractableTrigger>()
                 .Configure(InteractableKind.Bicycle, triggerId, "ui.btn.ride_bike", 2.6f);
         }

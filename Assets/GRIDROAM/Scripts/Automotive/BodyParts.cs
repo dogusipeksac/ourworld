@@ -94,6 +94,11 @@ namespace OurWorld.Automotive
 
         private static void Rims(SedanVehicleController car, VehicleLook l)
         {
+            if (car.TryGetComponent(out VehicleRig rig))
+            {
+                rig.Fit(rig.Style, l);
+                return;
+            }
             Color c = l.rim >= 0 && l.rim < SedanVehicleController.TuningRimColors.Length ? SedanVehicleController.TuningRimColors[l.rim] : Color.gray;
             int index = 0;
             foreach (Transform w in car.WheelVisuals.ToArray())

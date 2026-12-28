@@ -71,6 +71,7 @@ Shader "GRIDROAM/Ground"
                 half mid = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, i.ws.zx * .041 + .37).r;
                 half3 a = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb;
                 half3 col; half smooth = _Smoothness; half bump = _BumpScale;
+                half rainWet = _WorldRich > .5h ? saturate(_GlobalWetness) : 0.0h;
                 if (_Asphalt < .5h)
                 {
                     // Turned second scale for the dry layer, so the two patterns never repeat together.
@@ -82,6 +83,11 @@ Shader "GRIDROAM/Ground"
                     // Blades seen from the side catch more light than soil seen from above.
                     half graze = 1.0h - saturate(dot(geo, view));
                     col *= 1.0h + .22h * graze * graze;
+                    if (rainWet > .01h)
+                    {
+                        col *= 1.0h - .16h * rainWet;
+                        smooth = max(smooth, .44h * rainWet);
+                    }
                 }
                 else
                 {
@@ -97,6 +103,13 @@ Shader "GRIDROAM/Ground"
                         smooth += .12h * crack;
                     }
                     smooth += (.5h - mid) * .10h;
+                    if (rainWet > .01h)
+                    {
+                        half puddle = smoothstep(.38h, .68h, slow * .62h + (1.0h - mid) * .38h) * rainWet;
+                        col *= 1.0h - (.30h * rainWet + .12h * puddle);
+                        smooth = lerp(smooth, .90h, .46h * rainWet + .44h * puddle);
+                        bump *= 1.0h - .58h * puddle;
+                    }
                 }
 
                 half3 t = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv), bump);

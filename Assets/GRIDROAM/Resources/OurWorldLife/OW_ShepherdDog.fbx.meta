@@ -32,8 +32,8 @@ ModelImporter:
     clipAnimations:
     - serializedVersion: 16
       name: Eating
-      takeName: AnimalArmature|Eating
-      internalID: 5845618705403835542
+      takeName: AnimalArmature|AnimalArmature|AnimalArmature|Eating
+      internalID: -3344703500148145360
       firstFrame: 0
       lastFrame: 80
       wrapMode: 0
@@ -61,8 +61,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Gallop
-      takeName: AnimalArmature|Gallop
-      internalID: -7666980397028532464
+      takeName: AnimalArmature|AnimalArmature|AnimalArmature|Gallop
+      internalID: 5647582266791160013
       firstFrame: 0
       lastFrame: 17
       wrapMode: 0
@@ -90,8 +90,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Happy
-      takeName: AnimalArmature|Happy
-      internalID: -3531605913379572595
+      takeName: AnimalArmature|AnimalArmature|AnimalArmature|Happy
+      internalID: 3955192182967966242
       firstFrame: 0
       lastFrame: 40
       wrapMode: 0
@@ -119,8 +119,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Idle
-      takeName: AnimalArmature|Idle
-      internalID: -5105944257485555118
+      takeName: AnimalArmature|AnimalArmature|AnimalArmature|Idle
+      internalID: -3139318931099021752
       firstFrame: 0
       lastFrame: 100
       wrapMode: 0
@@ -148,8 +148,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Idle_2
-      takeName: AnimalArmature|Idle_2
-      internalID: 9203789705941672436
+      takeName: AnimalArmature|AnimalArmature|AnimalArmature|Idle_2
+      internalID: 2939452359933011610
       firstFrame: 0
       lastFrame: 100
       wrapMode: 0
@@ -177,8 +177,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Walk
-      takeName: AnimalArmature|Walk
-      internalID: -4864718358596981803
+      takeName: AnimalArmature|AnimalArmature|AnimalArmature|Walk
+      internalID: 6845075774388015246
       firstFrame: 0
       lastFrame: 32
       wrapMode: 0
@@ -215,8 +215,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 1
-    importLights: 1
+    importCameras: 0
+    importLights: 0
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0

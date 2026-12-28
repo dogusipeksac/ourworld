@@ -275,7 +275,8 @@ namespace OurWorld.World
         private void HandleTierChanged(GraphicsTier tier)
         {
             bool isLow = tier == GraphicsTier.Low;
-            float dist = isLow ? CullDistanceLow : CullDistanceMedium;
+            float scale = tier == GraphicsTier.Ultra ? 1.45f : (tier == GraphicsTier.High ? 1.22f : 1.0f);
+            float dist = isLow ? CullDistanceLow : CullDistanceMedium * scale;
             _cullDistanceSq = dist * dist;
             ShadowCastingMode shadowMode = isLow ? ShadowCastingMode.Off : ShadowCastingMode.On;
 
@@ -585,7 +586,8 @@ namespace OurWorld.World
                 }
 
                 // 2e. Rooftop placement: raycast down from TopY + 2m
-                if (totalParts < maxTotalParts)
+                // Skip WorldKit pitched-roof buildings whose simplified BoxCollider top sits at ridge/chimney height above sloped eaves.
+                if (totalParts < maxTotalParts && !WorldKit.IsKit(b.Root.gameObject))
                 {
                     float roofMaxDist = Mathf.Clamp(b.Height * 0.5f + 3.0f, 4.0f, 10.0f);
                     Vector3 centerRayStart = new Vector3(b.ObbCenter.x, b.TopY + 2.0f, b.ObbCenter.z);

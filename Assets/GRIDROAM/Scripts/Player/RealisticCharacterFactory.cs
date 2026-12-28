@@ -218,7 +218,8 @@ namespace OurWorld.Player
             float height = 1.78f,
             bool leatherCoat = false,
             bool goldAccents = false,
-            Color? backpackOrBeltColor = null)
+            Color? backpackOrBeltColor = null,
+            string displayNameHint = null)
         {
             bool narrowFrame = archetype == CharacterArchetype.CasualFemale
                             || archetype == CharacterArchetype.Child
@@ -237,7 +238,7 @@ namespace OurWorld.Player
                     shoulderX: shldrX,
                     hipX: hipX,
                     shoulderY: 0.382f);
-                if (MixamoNpcSkin.TryAttach(mixHum, archetype, shirtColor, leatherCoat) != null)
+                if (MixamoNpcSkin.TryAttach(mixHum, archetype, shirtColor, leatherCoat, displayNameHint: displayNameHint) != null)
                 {
                     return mixHum;
                 }
@@ -303,7 +304,7 @@ namespace OurWorld.Player
                 hipX: hipX,
                 shoulderY: 0.382f);
 
-            MixamoNpcSkin.TryAttach(hum, archetype, shirtColor, leatherCoat);
+            MixamoNpcSkin.TryAttach(hum, archetype, shirtColor, leatherCoat, displayNameHint: displayNameHint);
             return hum;
         }
     }

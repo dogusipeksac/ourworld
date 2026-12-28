@@ -923,6 +923,7 @@ namespace OurWorld.UI
 
             // 3. Circular Speedometer + Gear + Fuel Bar while driving
             PlayerModeController player = PlayerModeController.Instance;
+            UpdateCycleStyle(player != null && !player.IsModalLocked ? player.CurrentBicycle : null);
             if (player != null && player.CurrentBicycle != null)
             {
                 float kmh = player.CurrentBicycle.SpeedKmh;
@@ -1541,6 +1542,59 @@ namespace OurWorld.UI
                     ? (en ? "Cancel Job" : "İşi İptal")
                     : (en ? "Cancel" : "Görevi İptal");
             }
+        }
+
+        private Button _cycleStyle;
+        private readonly Button[] _cycleParts = new Button[5];
+        private readonly Text[] _cycleLabels = new Text[5];
+        private BicycleController _editingRide;
+        private bool _cycleOpen;
+        private int _shownOptions = -1;
+
+        private void UpdateCycleStyle(BicycleController ride)
+        {
+            if (!ride || !ride.CanStyle)
+            {
+                if (_cycleStyle && _cycleStyle.gameObject.activeSelf) _cycleStyle.gameObject.SetActive(false);
+                _editingRide = null;
+                _cycleOpen = false;
+                return;
+            }
+            if (!_cycleStyle)
+            {
+                _cycleStyle = OurWorldUiKit.CreatePillButton("RideStyle", drivingControlsRoot.transform,
+                    LocalizationService.IsEnglish ? "CUSTOMIZE" : "MODİFİYE", 18, OurWorldUiKit.SurfaceActive,
+                    OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle, out _, () => _cycleOpen = !_cycleOpen);
+                var root = (RectTransform)_cycleStyle.transform;
+                root.anchorMin = root.anchorMax = new Vector2(.5f, 1);
+                root.anchoredPosition = new Vector2(0, -105);
+                root.sizeDelta = new Vector2(184, 48);
+                for (int i = 0; i < 5; i++)
+                {
+                    int slot = i;
+                    var b = _cycleParts[i] = OurWorldUiKit.CreatePillButton("CyclePart" + i, root, "", 18,
+                        OurWorldUiKit.SurfaceBg, OurWorldUiKit.TextPrimary, OurWorldUiKit.BorderSubtle,
+                        out _cycleLabels[i], () => _editingRide?.CyclePart(slot));
+                    var rect = (RectTransform)b.transform;
+                    rect.anchorMin = rect.anchorMax = Vector2.one * .5f;
+                    rect.anchoredPosition = new Vector2(0, -54 * (i + 1));
+                    rect.sizeDelta = new Vector2(254, 49);
+                }
+            }
+            if (!_cycleStyle.gameObject.activeSelf) _cycleStyle.gameObject.SetActive(true);
+            bool refresh = ride != _editingRide || ride.Styles != _shownOptions;
+            _editingRide = ride;
+            _shownOptions = ride.Styles;
+            for (int i = 0; i < 5; i++)
+                if (_cycleParts[i].gameObject.activeSelf != _cycleOpen) _cycleParts[i].gameObject.SetActive(_cycleOpen);
+            if (!refresh) return;
+            bool m = ride.IsMotorcycle;
+            var labels = LocalizationService.IsEnglish
+                ? new[] { "Paint", m ? "Fairing" : "Frame", "Bars", "Saddle", m ? "Accessories" : "Components" }
+                : new[] { "Boya", m ? "Grenaj" : "Kadro", "Gidon", "Sele", m ? "Aksesuar" : "Parçalar" };
+            int value = ride.Styles;
+            for (int i = 0; i < 5; i++, value /= 10)
+                _cycleLabels[i].text = labels[i] + "   " + (1 + value % 10) + "/" + (i == 0 ? 6 : 3) + "  ›";
         }
 
         private static bool RidingMotorcycle => PlayerModeController.Instance?.CurrentBicycle?.IsMotorcycle == true;
@@ -2232,9 +2286,13 @@ namespace OurWorld.UI
         {
             if (graphicsTierLabel != null)
             {
-                graphicsTierLabel.text = tier == GraphicsTier.Low
-                    ? LocalizationService.Tr("ui.btn.gfx_low", "Kalite: Düşük")
-                    : LocalizationService.Tr("ui.btn.gfx_med", "Kalite: Orta");
+                graphicsTierLabel.text = tier switch
+                {
+                    GraphicsTier.Low => LocalizationService.Tr("ui.btn.gfx_low", "Kalite: Düşük"),
+                    GraphicsTier.High => LocalizationService.Tr("ui.btn.gfx_high", "Kalite: Yüksek"),
+                    GraphicsTier.Ultra => LocalizationService.Tr("ui.btn.gfx_ultra", "Kalite: Ultra"),
+                    _ => LocalizationService.Tr("ui.btn.gfx_med", "Kalite: Orta")
+                };
             }
         }
 

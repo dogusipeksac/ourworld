@@ -87,36 +87,45 @@
 2154
 ],
 "Beach_Bar": [
-1230,
-222
+1242,
+180,
+32
 ],
 "Beach_Buoys": [
-316
+316,
+80
 ],
 "Beach_Cabin": [
 432,
-408
+150,
+22
 ],
 "Beach_Castle": [
-466
+466,
+40
 ],
 "Beach_Lounger": [
 252,
-180
+180,
+36
 ],
 "Beach_Pedalo": [
 778,
-210
+162,
+24
 ],
 "Beach_Ring": [
-256
+256,
+80
 ],
 "Beach_Towel": [
-190
+190,
+22
 ],
 "Beach_Tower": [
 488,
-438
+188,
+68
 ],
 "Biz_Pavilion": [
 795,
@@ -124,7 +133,8 @@
 ],
 "Biz_Table": [
 284,
-225
+225,
+83
 ],
 "Bld_Booth": [
 228,
@@ -132,7 +142,8 @@
 ],
 "Bld_Hotel": [
 5254,
-1312
+1312,
+26
 ],
 "Boardwalk_74x7": [
 1260,
@@ -153,241 +164,303 @@
 192
 ],
 "City_2A": [
-1985,
-432
+2021,
+432,
+64
 ],
 "City_2B": [
-1739,
-426
+1811,
+426,
+110
 ],
 "City_2C": [
-2151,
-434
+2054,
+434,
+124
 ],
 "City_2D": [
-2174,
-478
+2156,
+478,
+128
 ],
 "City_2E": [
-2025,
-452
+2097,
+452,
+144
 ],
 "City_3A": [
-2917,
-628
+2861,
+628,
+100
 ],
 "City_3AS": [
-3593,
-626
+3619,
+626,
+128
 ],
 "City_3B": [
-3132,
-582
+2975,
+582,
+160
 ],
 "City_3BS": [
-2671,
-580
+2697,
+580,
+188
 ],
 "City_3C": [
-2628,
-600
+2646,
+600,
+180
 ],
 "City_3CS": [
-2944,
-598
+2880,
+598,
+208
 ],
 "City_3D": [
-3206,
-658
+3188,
+658,
+188
 ],
 "City_3DS": [
-3553,
-656
+3192,
+656,
+216
 ],
 "City_3E": [
-2867,
-660
+2921,
+660,
+212
 ],
 "City_3ES": [
-2803,
-658
+2847,
+658,
+240
 ],
 "City_4A": [
-4162,
-842
+4143,
+842,
+138
 ],
 "City_4AS": [
-4357,
-840
+4329,
+840,
+166
 ],
 "City_4B": [
-4043,
-738
+4049,
+738,
+210
 ],
 "City_4BS": [
-3724,
-736
+3587,
+736,
+238
 ],
 "City_4C": [
 3610,
-766
+766,
+236
 ],
 "City_4CS": [
-3564,
-764
+3518,
+764,
+264
 ],
 "City_4D": [
-4564,
-838
+4546,
+838,
+248
 ],
 "City_4DS": [
-4415,
-836
+4584,
+836,
+276
 ],
 "City_4E": [
-3921,
-868
+3957,
+868,
+280
 ],
 "City_4ES": [
-4149,
-866
+4157,
+866,
+308
 ],
 "City_5A": [
-4891,
-1038
+4945,
+1038,
+174
 ],
 "City_5AS": [
-5108,
-1036
+5389,
+1036,
+202
 ],
 "City_5B": [
-4649,
-894
+4667,
+894,
+260
 ],
 "City_5BS": [
-5200,
-892
+4879,
+892,
+288
 ],
 "City_5C": [
-4816,
-932
+4690,
+932,
+292
 ],
 "City_5CS": [
-5520,
-930
+4802,
+930,
+320
 ],
 "City_5D": [
-5977,
-1018
+5418,
+1018,
+308
 ],
 "City_5DS": [
-6006,
-1016
+5380,
+1016,
+336
 ],
 "City_5E": [
-4793,
-1076
+4829,
+1076,
+348
 ],
 "City_5ES": [
-4981,
-1074
+4989,
+1074,
+376
 ],
 "Dist_AptA4": [
-3540,
-696
+3560,
+696,
+186
 ],
 "Dist_AptA5": [
-4312,
-872
+4332,
+872,
+232
 ],
 "Dist_AptB4": [
-3368,
-780
+3388,
+780,
+220
 ],
 "Dist_AptB5": [
-4152,
-972
+4172,
+972,
+276
 ],
 "Dist_AptC4": [
-3072,
-608
+3092,
+608,
+200
 ],
 "Dist_AptC5": [
-3750,
-724
+3770,
+724,
+248
 ],
 "Dist_Arch": [
 740,
-326
+326,
+52
 ],
 "Dist_Board": [
 76
 ],
 "Dist_CivicHall": [
-4032,
-1250
+4056,
+1250,
+188
 ],
 "Dist_Fitness": [
-448
+448,
+156,
+42
 ],
 "Dist_Flag": [
-160
+160,
+24
 ],
 "Dist_Fountain": [
-1488,
-342
+1632,
+342,
+80
 ],
 "Dist_FuelCanopy": [
 738,
 324
 ],
 "Dist_Goal": [
-344
+344,
+88,
+32
 ],
 "Dist_Hoop": [
-380
+380,
+144,
+20
 ],
 "Dist_Mosque": [
-4881,
-2244
+6047,
+2465,
+231
 ],
 "Dist_Pergola": [
-398,
-230
+410,
+230,
+54
 ],
 "Dist_Playground": [
 874,
-633
+557,
+147
 ],
 "Dist_Pole": [
 88
 ],
 "Dist_Sandbox": [
-404
+404,
+42,
+10
 ],
 "Dist_School": [
-2558,
-566
+2582,
+566,
+138
 ],
 "Dist_Stall": [
 1390,
-494
+494,
+60
 ],
 "Dist_TeaKiosk": [
 1116,
-276
+276,
+36
 ],
 "District_Shop2": [
 1424,
-480
+472,
+54
 ],
 "District_Shop3": [
 2000,
-600
+592,
+82
 ],
 "District_Shop4": [
 2576,
-720
+712,
+110
 ],
 "Fair_PrizeWheel": [
 531,
@@ -395,77 +468,94 @@
 ],
 "Fair_Stage": [
 3784,
-312
+312,
+66
 ],
 "Fair_Stall": [
 1010,
-167
+167,
+46
 ],
 "Fair_WheelBase": [
 612,
-358
+314,
+54
 ],
 "Fair_WheelRing": [
 3488,
-1272
+1148,
+384
 ],
 "Farm_Arch": [
-244,
-180
+340,
+180,
+60
 ],
 "Farm_Bale": [
-60,
-36
+56,
+32,
+10
 ],
 "Farm_Barn": [
-1140,
-329
+1152,
+329,
+24
 ],
 "Farm_Crate": [
-446,
-158
+566,
+158,
+10
 ],
 "Farm_FeedStore": [
-750,
-194
+762,
+194,
+16
 ],
 "Farm_Gate": [
-384,
-236
+634,
+210,
+66
 ],
 "Farm_GreenhouseFrame": [
-6750,
-706
+1652,
+700,
+206
 ],
 "Farm_GrowLamp": [
 30
 ],
 "Farm_Heater": [
 150,
-108
+66,
+10
 ],
 "Farm_House": [
-1936,
-504
+1886,
+424,
+32
 ],
 "Farm_House2": [
-2130,
-618
+2080,
+538,
+44
 ],
 "Farm_MilkStore": [
-814,
-210
+826,
+210,
+24
 ],
 "Farm_Nest": [
 82
 ],
 "Farm_Office": [
-152,
-128
+400,
+204,
+78
 ],
 "Farm_PastureGate": [
-120,
-120
+132,
+68,
+26
 ],
 "Farm_Perch": [
 84
@@ -478,70 +568,86 @@
 ],
 "Farm_Rail": [
 48,
-49
+32,
+24
 ],
 "Farm_Silo": [
 2272,
-262
+182,
+15
 ],
 "Farm_Stall": [
 78
 ],
 "Farm_Tank": [
 812,
-260
+260,
+25
 ],
 "Farm_Trough": [
-116,
-116
+148,
+92,
+26
 ],
 "Farm_Vat": [
 352,
-232
+132,
+15
 ],
 "Farm_Warehouse": [
-1022,
-210
+1034,
+210,
+24
 ],
 "Farm_WaterTrough": [
-132,
-116
+134,
+42,
+10
 ],
 "Farm_Well": [
-609,
-223
+709,
+219,
+47
 ],
 "Farm_Workshop": [
-1496,
-210
+1508,
+210,
+24
 ],
 "Farm_chicken_coop": [
-694,
-246
+706,
+246,
+52
 ],
 "Farm_cow_shed": [
-806,
-246
+818,
+246,
+52
 ],
 "Farm_goat_shelter": [
-694,
-246
+706,
+246,
+52
 ],
 "Farm_pig_pen": [
-694,
-246
+706,
+246,
+52
 ],
 "Farm_rabbit_hutch": [
-574,
-212
+586,
+212,
+52
 ],
 "Farm_sheep_shelter": [
-774,
-246
+786,
+246,
+52
 ],
 "Farm_stable": [
-774,
-246
+786,
+246,
+52
 ],
 "Food_Ayran": [
 63
@@ -561,35 +667,43 @@
 ],
 "Hamidiye_AziziyeShopBlock": [
 2752,
-692
+692,
+52
 ],
 "Hamidiye_EyyubiBufeBlock": [
 1640,
-468
+468,
+34
 ],
 "Hamidiye_FatihCommercialBlock": [
 4204,
-1050
+1050,
+32
 ],
 "Hamidiye_FatihSaatKulesi": [
 3250,
-1703
+1583,
+50
 ],
 "Hamidiye_MursitTrafoAndGreyApt": [
 2175,
-551
+551,
+40
 ],
 "Hamidiye_PetrolYoluBrandaBlock": [
 2368,
-662
+662,
+26
 ],
 "Hamidiye_SeyyidKutupApt": [
 3354,
-810
+810,
+22
 ],
 "Hamidiye_ZubeydeBlueHouse": [
 1960,
-494
+494,
+24
 ],
 "Home_AquaFish": [
 152,
@@ -597,23 +711,35 @@
 ],
 "Home_Chest": [
 206,
-131
+107,
+10
 ],
 "Home_Drawer": [
 346,
-187
+138,
+10
 ],
 "Home_Dress": [
 2064,
-1854
+804,
+26
 ],
 "Home_Wardrobe": [
 298,
-118
+78,
+10
 ],
 "Ind_Workshop": [
 1264,
 350
+],
+"Interior_AcousticPiano": [
+2262,
+358
+],
+"Interior_ArtEasel": [
+222,
+90
 ],
 "Interior_BathroomSet": [
 644,
@@ -623,13 +749,20 @@
 3416,
 1534
 ],
+"Interior_CeilingLamp": [
+280,
+80,
+15
+],
 "Interior_DiningSet": [
-3176,
-1532
+1878,
+593,
+268
 ],
 "Interior_DrinkFridge": [
 942,
-206
+164,
+14
 ],
 "Interior_GarageTools": [
 888,
@@ -641,55 +774,177 @@
 ],
 "Interior_MarketCounter": [
 340,
-212
+158,
+46
 ],
 "Interior_MarketShelf": [
-5074,
-2726
+1726,
+226,
+30
 ],
 "Interior_PlumberBench": [
 1880,
-744
+352,
+80
 ],
 "Interior_StudyDesk": [
-2314,
-863
+1482,
+615,
+68
 ],
 "Interior_TurkishKitchen": [
 996,
 467
 ],
 "Interior_TurkishRugKilim": [
-1990,
-492
+608,
+172,
+12
 ],
 "Interior_TurkishSofaL": [
 2580,
 1234
 ],
 "Interior_TurkishTeaTable": [
-2182,
-888
+1627,
+700,
+56
 ],
 "Interior_TvUnitVitrin": [
 519,
-218
+218,
+34
+],
+"Interior_WallSwitchSet": [
+268,
+24
 ],
 "Interior_Wardrobe": [
 256,
-134
+86,
+12
+],
+"Interior_WindowCurtain": [
+204,
+76,
+6
 ],
 "Istanbul_ATM": [
 318,
 94
 ],
 "Istanbul_SimitCart": [
-1586,
-418
+1138,
+392,
+24
+],
+"Item_AyranCup": [
+126,
+45
+],
+"Item_BookStack": [
+192,
+96
+],
+"Item_BreadLoaf": [
+120,
+60
+],
+"Item_CheeseOlives": [
+304,
+179
+],
+"Item_EnergyDrink": [
+154,
+55
+],
+"Item_FirstAidCase": [
+164,
+116
+],
+"Item_FreshFruit": [
+678,
+172
+],
+"Item_FuelCan": [
+180,
+63
+],
+"Item_IceCreamCone": [
+240,
+65
+],
+"Item_JacketFolded": [
+192,
+72
+],
+"Item_MealTray": [
+442,
+141
+],
+"Item_MedicineBox": [
+96,
+72
+],
+"Item_PerfumeBottle": [
+156,
+59
+],
+"Item_PizzaBox": [
+102
+],
+"Item_PorcelainSet": [
+466,
+167
+],
+"Item_RunningShoes": [
+312,
+96
+],
+"Item_Simit": [
+320,
+100
+],
+"Item_StreetCap": [
+148,
+64
+],
+"Item_Sunglasses": [
+264,
+126
+],
+"Item_TechGadget": [
+90,
+26
+],
+"Item_ToastSandwich": [
+220,
+60
+],
+"Item_TurboKit": [
+492,
+154
+],
+"Item_TurkishCoffee": [
+282,
+108
+],
+"Item_TurkishTea": [
+304,
+100
+],
+"Item_WaterBottle": [
+266,
+95
+],
+"Item_Wristwatch": [
+212,
+78
 ],
 "Land_AydosCastle": [
 13380,
-3358
+3358,
+103
 ],
 "Land_BazaarGate": [
 500,
@@ -697,19 +952,40 @@
 ],
 "Land_BazaarWing": [
 4440,
-2002
+2002,
+235
 ],
 "Land_BlueMosque": [
 4979,
-3499
+3499,
+181
+],
+"Land_BosphorusPylon": [
+1570,
+492,
+72
+],
+"Land_BridgeAnchorage": [
+424,
+160
+],
+"Land_BridgePortalGantry": [
+1576,
+224,
+48
 ],
 "Land_BullStatue": [
 688,
 334
 ],
+"Land_CastleWatchtower": [
+1570,
+372
+],
 "Land_ClockTowerCoast": [
-3802,
-1057
+3658,
+1009,
+75
 ],
 "Land_EagleMonument": [
 516,
@@ -717,15 +993,18 @@
 ],
 "Land_GalataTower": [
 3153,
-1520
+1163,
+65
 ],
 "Land_KizKulesi": [
 4272,
-1411
+1411,
+77
 ],
 "Land_Lighthouse": [
 884,
-461
+317,
+51
 ],
 "Land_Obelisk": [
 314,
@@ -733,11 +1012,13 @@
 ],
 "Land_PierHall": [
 988,
-337
+337,
+33
 ],
 "Land_PierPavilion": [
-1340,
-745
+1148,
+685,
+61
 ],
 "Land_PoolRim": [
 584,
@@ -745,7 +1026,8 @@
 ],
 "Look_Tower": [
 1146,
-805
+805,
+70
 ],
 "Mall_AirHockey": [
 510,
@@ -753,15 +1035,18 @@
 ],
 "Mall_Arcade": [
 293,
-104
+104,
+14
 ],
 "Mall_BackWall": [
 344,
-134
+134,
+26
 ],
 "Mall_Bench": [
 336,
-216
+156,
+40
 ],
 "Mall_Binoculars": [
 416,
@@ -784,7 +1069,8 @@
 ],
 "Mall_Chair": [
 128,
-80
+80,
+56
 ],
 "Mall_Chandelier": [
 1668,
@@ -796,15 +1082,18 @@
 ],
 "Mall_CinemaSeat": [
 280,
-145
+120,
+44
 ],
 "Mall_ClothTable": [
 564,
-100
+100,
+38
 ],
 "Mall_Column": [
 456,
-130
+130,
+28
 ],
 "Mall_Cooler": [
 3594,
@@ -812,11 +1101,13 @@
 ],
 "Mall_Counter": [
 262,
-134
+134,
+42
 ],
 "Mall_Escalator": [
 1142,
-174
+174,
+36
 ],
 "Mall_Espresso": [
 480,
@@ -842,23 +1133,28 @@
 ],
 "Mall_Front110": [
 404,
-198
+198,
+46
 ],
 "Mall_Front196": [
 452,
-246
+246,
+46
 ],
 "Mall_Front82": [
 388,
-182
+182,
+46
 ],
 "Mall_Front90": [
 388,
-182
+182,
+46
 ],
 "Mall_GatePost": [
 194,
-104
+104,
+22
 ],
 "Mall_Gondola": [
 1420,
@@ -874,7 +1170,8 @@
 ],
 "Mall_Mannequin": [
 626,
-289
+289,
+49
 ],
 "Mall_Mirror": [
 38,
@@ -889,8 +1186,9 @@
 380
 ],
 "Mall_Planter": [
-1938,
-234
+1482,
+214,
+38
 ],
 "Mall_Popcorn": [
 320,
@@ -898,15 +1196,18 @@
 ],
 "Mall_Rack": [
 850,
-250
+250,
+44
 ],
 "Mall_RoofKiosk": [
 898,
-376
+376,
+42
 ],
 "Mall_RoofPlanter": [
-1582,
-132
+1252,
+132,
+30
 ],
 "Mall_Screen": [
 382,
@@ -926,7 +1227,8 @@
 ],
 "Mall_Table": [
 272,
-106
+106,
+30
 ],
 "Mall_TechTable": [
 208,
@@ -934,11 +1236,13 @@
 ],
 "Mall_Vanity": [
 324,
-300
+76,
+22
 ],
 "Mall_WallShelf": [
 1240,
-212
+212,
+28
 ],
 "Mall_WallTV": [
 53,
@@ -946,27 +1250,48 @@
 ],
 "Market_DondurmaDolabi": [
 462,
-130
+62,
+24
 ],
 "Market_KasaBandi": [
 432,
-146
+146,
+44
 ],
 "Market_SarkuteriDolabi": [
 726,
-346
+228,
+24
+],
+"Mod_AeroSplitter": [
+70,
+54
+],
+"Mod_DualExhaust": [
+464,
+164
+],
+"Mod_HoodCrest": [
+274
+],
+"Mod_SideSkirt": [
+76,
+28
 ],
 "Mosque_InteriorProps": [
 7500,
-2014
+2014,
+42
 ],
 "Mosque_Sadirvan": [
 6672,
-1968
+1968,
+133
 ],
 "Nat_Islet": [
-13376,
-1850
+5714,
+308,
+18
 ],
 "OW_HomeAquariumAndPlant": [
 1904,
@@ -988,19 +1313,23 @@
 102
 ],
 "Park_FlowerBed": [
-2482,
-258
+1464,
+178,
+20
 ],
 "Park_Gazebo": [
 706,
-519
+519,
+47
 ],
 "Park_LanternPost": [
 172,
-146
+98,
+28
 ],
 "Park_Picket": [
-94
+94,
+20
 ],
 "Park_PlotFrame": [
 328
@@ -1081,117 +1410,152 @@
 ],
 "Prop_ATM": [
 318,
-94
+76,
+12
 ],
 "Prop_ArrivalLuggage": [
 692,
 112
 ],
 "Prop_Bench": [
-252,
-160
+292,
+160,
+40
 ],
 "Prop_Binocular": [
 420,
 244
 ],
 "Prop_Bollard": [
-130,
-65
+150,
+65,
+15
 ],
 "Prop_BusShelter": [
 216,
 168
 ],
 "Prop_Campfire": [
-850,
-296
+400,
+241,
+20
+],
+"Prop_CardboardCarton": [
+72
 ],
 "Prop_Cone": [
 106,
 54
 ],
+"Prop_CrushedCan": [
+120
+],
 "Prop_DispatchKiosk": [
 148,
-76
+76,
+22
 ],
 "Prop_DolmusSign": [
 362,
-256
+76,
+20
 ],
 "Prop_FestoonPost": [
 68
 ],
 "Prop_FireBarrel": [
 406,
-151
+151,
+15
 ],
 "Prop_FloodMast": [
 320,
-101
+101,
+20
 ],
 "Prop_Kiosk": [
 518,
-232
+168,
+16
 ],
 "Prop_Lifeguard": [
 332,
-244
+160,
+12
 ],
 "Prop_LotLamp": [
 122,
-71
+71,
+22
 ],
 "Prop_Lounger": [
 162,
-138
+96,
+10
 ],
 "Prop_MetroTotem": [
 278,
-114
+94,
+22
 ],
 "Prop_NoticeBoard": [
 130,
-76
+72,
+28
 ],
 "Prop_Parasol": [
 324,
-232
+199,
+29
 ],
 "Prop_ParkSign": [
 160,
-88
+84,
+20
 ],
 "Prop_ParkourPad": [
 170,
-86
+86,
+12
 ],
 "Prop_ParkourPost": [
 8
 ],
 "Prop_ParkourStart": [
 244,
-156
+64,
+20
 ],
 "Prop_PayKiosk": [
 174,
-82
+74,
+22
+],
+"Prop_PetBowl": [
+112
+],
+"Prop_PetDoghouse": [
+166,
+64
 ],
 "Prop_PicnicTable": [
 168,
-132
+132,
+36
 ],
 "Prop_Planter": [
 826,
 58
 ],
 "Prop_QuayLamp": [
-352,
-251
+368,
+251,
+52
 ],
 "Prop_RoadLamp": [
 166,
-112
+112,
+30
 ],
 "Prop_Sailboat": [
 300,
@@ -1199,19 +1563,23 @@
 ],
 "Prop_ShopCounter": [
 360,
-106
+106,
+10
 ],
 "Prop_ShopShelf": [
 938,
-290
+290,
+10
 ],
 "Prop_SimitCart": [
-1586,
-418
+1138,
+392,
+52
 ],
 "Prop_SpeedCam": [
 220,
-82
+82,
+20
 ],
 "Prop_Stanchion": [
 104,
@@ -1223,34 +1591,52 @@
 ],
 "Prop_StreetSign": [
 108,
-81
+81,
+20
 ],
 "Prop_StuntRamp": [
 382,
-250
+250,
+20
+],
+"Prop_TeaChair": [
+366,
+136,
+56
+],
+"Prop_TrashLitterBag": [
+136
 ],
 "Prop_Umbrella": [
 80,
-72
+30,
+13
 ],
 "Prop_ValetDesk": [
 598,
-304
+224,
+16
 ],
 "Prop_VendorStall": [
 556,
-236
+188,
+46
+],
+"Prop_WarningTriangle": [
+144
 ],
 "Prop_WheelStop": [
 76
 ],
 "Race_Flood": [
 938,
-214
+214,
+22
 ],
 "Race_Gantry": [
 1788,
-476
+476,
+28
 ],
 "Race_Kiosk": [
 304,
@@ -1258,15 +1644,34 @@
 ],
 "Race_Pit": [
 2574,
-1234
+1234,
+30
 ],
 "Race_Stand": [
 1568,
-344
+344,
+34
+],
+"Road_AsphaltPatch": [
+20
+],
+"Road_ManholeCover": [
+280,
+60,
+15
+],
+"Road_StormDrain": [
+152,
+90,
+10
+],
+"Road_TactileRamp": [
+526
 ],
 "Sea_Buoy": [
 296,
-158
+158,
+18
 ],
 "Sea_Keeper": [
 414,
@@ -1274,11 +1679,13 @@
 ],
 "Service_Balancer": [
 348,
-148
+140,
+22
 ],
 "Service_Bench": [
 474,
-354
+66,
+40
 ],
 "Service_Brush": [
 76,
@@ -1286,18 +1693,21 @@
 ],
 "Service_Compressor": [
 242,
-154
+100,
+24
 ],
 "Service_Counter": [
 184,
-112
+112,
+12
 ],
 "Service_Diag": [
 74
 ],
 "Service_Drum": [
 370,
-137
+125,
+12
 ],
 "Service_Extinguisher": [
 119
@@ -1307,77 +1717,94 @@
 ],
 "Service_LiftCarriage": [
 448,
-288
+260,
+56
 ],
 "Service_LiftFrame": [
 276,
-156
+120,
+32
 ],
 "Service_OwnBay": [
-318,
-162
+342,
+162,
+60
 ],
 "Service_PartBox": [
 58
 ],
 "Service_Repair0": [
 794,
-376
+362,
+22
 ],
 "Service_Repair1": [
 852,
-402
+388,
+22
 ],
 "Service_Repair2": [
 910,
-428
+414,
+22
 ],
 "Service_Repair3": [
 968,
-454
+440,
+22
 ],
 "Service_Repair4": [
 1026,
-480
+466,
+22
 ],
 "Service_Shelf": [
+468,
 72,
-72
+12
 ],
 "Service_ToolChest": [
 306,
-150
+134,
+10
 ],
 "Service_TyreStack": [
 588,
-210
+210,
+12
 ],
 "Service_Wash0": [
 794,
-376
+362,
+22
 ],
 "Service_Wash1": [
 782,
-380
+366,
+22
 ],
 "Service_Wash2": [
 770,
-384
+370,
+22
 ],
 "Service_Wash3": [
 758,
-388
+374,
+22
 ],
 "Service_Wash4": [
 746,
-392
+378,
+22
 ],
 "Service_Washer": [
 332,
-204
+138,
+12
 ],
 "Ship_Aground": [
-1389,
+1677,
 389
 ],
 "Ship_Cargo": [
@@ -1401,6 +1828,11 @@
 1323,
 311
 ],
+"Shop_Fishmonger": [
+1082,
+383,
+50
+],
 "Site_Bricks": [
 255,
 138
@@ -1409,21 +1841,38 @@
 140,
 140
 ],
+"Sport_BallRack": [
+792,
+288
+],
+"Sport_Bleacher3Tier": [
+648,
+456,
+68
+],
+"Sport_TeamDugout": [
+670,
+266,
+44
+],
 "Street_AvenueLamp": [
 320,
-96
+96,
+30
 ],
 "Street_BuskSet": [
-930,
-462
+410,
+145
 ],
 "Street_HighwayGantry": [
 1156,
-452
+104,
+48
 ],
 "Street_Pylon": [
 2388,
-816
+816,
+80
 ],
 "Street_SimitTable": [
 798,
@@ -1431,15 +1880,18 @@
 ],
 "Sultanbeyli_Balcony_CamBalkon": [
 612,
-289
+281,
+40
 ],
 "Sultanbeyli_Balcony_ClassicIron": [
 724,
-345
+345,
+58
 ],
 "Sultanbeyli_Balcony_MasonryCorner": [
 768,
-382
+382,
+56
 ],
 "Sultanbeyli_BlueApartman81": [
 2238,
@@ -1525,6 +1977,34 @@
 5202,
 498
 ],
+"Tool_FoamCannon": [
+296,
+148
+],
+"Tool_ObdScanner": [
+202,
+74
+],
+"Tool_PolisherPad": [
+240,
+75
+],
+"Tool_PressureLance": [
+158,
+85
+],
+"Tool_RatchetWrench": [
+226,
+98
+],
+"Tool_SprayGun": [
+344,
+177
+],
+"Tool_WorkLamp": [
+136,
+52
+],
 "Track_Gantry": [
 1312,
 336
@@ -1539,7 +2019,8 @@
 ],
 "Vehicle_Tram": [
 1028,
-580
+580,
+48
 ],
 "Wash_Apron": [
 160

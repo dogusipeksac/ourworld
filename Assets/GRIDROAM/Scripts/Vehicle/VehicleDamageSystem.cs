@@ -93,7 +93,6 @@ namespace OurWorld.Vehicle
         private void Start()
         {
             _cameraRig = FindAnyObjectByType<ThirdPersonCameraRig>();
-            InitializeDeformableMeshes();
             CreateSmokeAndSparkParticles();
             UpdateSmokeState();
         }
@@ -105,6 +104,16 @@ namespace OurWorld.Vehicle
                 _crashCooldown -= Time.deltaTime;
             }
         }
+
+        internal void ResetShell()
+        {
+            foreach (var part in _parts)
+                if (part.RuntimeMesh) Destroy(part.RuntimeMesh);
+            _parts.Clear();
+            _meshesInitialized = false;
+        }
+
+        private void OnDestroy() => ResetShell();
 
         private void InitializeDeformableMeshes()
         {
@@ -124,7 +133,7 @@ namespace OurWorld.Vehicle
 
                 // Skip interior driver, steering wheel, and wheel visuals
                 string n = mf.gameObject.name;
-                if (n.Contains("Wheel") || n.Contains("Steering") || n.Contains("Driver") || n.Contains("Humanoid"))
+                if (n == "DirtSkin" || n.Contains("Wheel") || n.Contains("Steering") || n.Contains("Driver") || n.Contains("Humanoid"))
                 {
                     continue;
                 }

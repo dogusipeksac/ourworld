@@ -31,6 +31,7 @@ namespace OurWorld.World
         private AudioSource _rainAudioSource;
         private AudioClip _rainClip;
         private Camera _cachedMainCam;
+        private static readonly int GlobalWetnessId = Shader.PropertyToID("_GlobalWetness");
         private float _stateTimer = 210f; // Start with 3.5 minutes of calm, quiet sunny weather
         private float _lightningCooldown = 14f;
         private float _secondFlashTimer;
@@ -57,6 +58,7 @@ namespace OurWorld.World
             var field = new GameObject("RainField");
             field.transform.SetParent(transform, false);
             _rain = field.AddComponent<RainField>();
+            Shader.SetGlobalFloat(GlobalWetnessId, 0f);
             BuildRainAudio();
         }
 
@@ -88,6 +90,7 @@ namespace OurWorld.World
                     : (isNight ? 0.012f : 0.028f);
                 Wetness01 = Mathf.Max(0f, Wetness01 - dt * dryRate);
             }
+            Shader.SetGlobalFloat(GlobalWetnessId, Wetness01);
 
             // Atmospheric summer sheet lightning + realistic speed-of-sound thunder delay
             if (LightningFlash01 > 0f)
@@ -233,6 +236,15 @@ namespace OurWorld.World
             }
 
             SetWeather(next);
+        }
+
+        public void SetWeatherImmediate(NeighborhoodWeatherState state, float wetness01)
+        {
+            CurrentWeather = state;
+            Wetness01 = Mathf.Clamp01(wetness01);
+            CloudCover01 = state == NeighborhoodWeatherState.SummerShower ? 1f : state == NeighborhoodWeatherState.BreezyOvercast ? 0.5f : 0f;
+            if (_rain != null) _rain.Intensity = state == NeighborhoodWeatherState.SummerShower ? 1f : 0f;
+            Shader.SetGlobalFloat(GlobalWetnessId, Wetness01);
         }
 
         public void SetWeather(NeighborhoodWeatherState state)

@@ -32,8 +32,8 @@ ModelImporter:
     clipAnimations:
     - serializedVersion: 16
       name: Swim
-      takeName: SwanArmature|Swim
-      internalID: -6494778630364549922
+      takeName: SwanArmature|SwanArmature|SwanArmature|Swim
+      internalID: 8652100843372382127
       firstFrame: 0
       lastFrame: 47
       wrapMode: 0
@@ -61,8 +61,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: WingSpread
-      takeName: SwanArmature|WingSpread
-      internalID: 4208197348341411544
+      takeName: SwanArmature|SwanArmature|SwanArmature|WingSpread
+      internalID: -5930797455270948423
       firstFrame: 0
       lastFrame: 35
       wrapMode: 0
@@ -99,8 +99,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 1
-    importLights: 1
+    importCameras: 0
+    importLights: 0
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0

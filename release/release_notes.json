@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
-  "tr": "• Haritanın her yerinde yeni evler ve dükkânlar\n• 1.100'den fazla ev ve dükkânın kapısı açıldı: içeri gir, sohbet et, alışveriş yap\n• Berber, fırın, kasap, kafe ve daha fazlası\n• Sokaklarda daha çok insan ve trafik\n• Boğazın karşı kıyısı düzenlendi\n• Rampalarda arabalar artık gerçekten uçuyor\n• Daha gerçekçi çarpışmalar\n• Hata düzeltmeleri",
-  "en": "• New homes and shops all over the map\n• More than 1,100 homes and shops now open: go in, chat and buy things\n• Barber, bakery, butcher, café and more\n• More people and traffic in the streets\n• The far shore of the strait was tidied up\n• Cars now really fly off the ramps\n• More realistic collisions\n• Bug fixes"
+  "version": "1.6.0",
+  "tr": "• Tüm kara ve deniz araçları (otomobil, motor, bisiklet, vapur, gulet, yelkenli, trol ve yatlar) baştan modellendi\n• Gemi ve teknelere gerçekçi baş dalgası ve kıvrılan V-dümen suyu efektleri eklendi\n• Boğaz su altı ve dalış yenilendi: 13 m derinlik, yeni balık sürüleri, su altı feneri ve Batık Taka keşif görevi\n• 4 yeni özgün çocuk karakter, yenilenen şehir binaları, AVM, çiftlik, İETT durakları ve ağaçlar\n• Performans iyileştirmeleri ve hata düzeltmeleri",
+  "en": "• Overhauled all land and sea vehicles (cars, motorbikes, bicycles, ferry, gulet, sailboat, trawler and yachts)\n• Added realistic bow waves and curving Kelvin V-wakes for player and NPC vessels\n• Redesigned Bosphorus diving: 13 m depth, local fish schools, underwater torch and Sunken Taka discovery mission\n• Added 4 authentic child characters plus upgraded city blocks, mall, farm, bus stops and trees\n• Performance optimisations and bug fixes"
 }

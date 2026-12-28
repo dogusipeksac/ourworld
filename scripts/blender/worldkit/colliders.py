@@ -177,6 +177,19 @@ def both(o):
     return bx + up + st, len(st)
 
 
+CUSTOM_BOXES = {
+    'Land_BosphorusPylon': (
+        [0.0, -8.45, 22.0, 2.7, 2.1, 44.0,
+         0.0,  8.45, 22.0, 2.7, 2.1, 44.0,
+         0.0,  0.0,  0.45, 4.1, 11.6, 0.9], 0),
+    'Land_BridgeAnchorage': (
+        [-8.45, 0.0, 2.82, 2.9, 12.2, 5.64,
+          8.45, 0.0, 2.82, 2.9, 12.2, 5.64], 0),
+    'Land_BridgePortalGantry': (
+        [-7.58, 0.0, 3.2, 0.72, 0.84, 6.4,
+          7.58, 0.0, 3.2, 0.72, 0.84, 6.4], 0),
+}
+
 if __name__ == '__main__':
     want = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     out = (os.environ.get('WORLDKIT_OUT') or os.path.abspath(W + '/../../../Assets/GRIDROAM/Resources/WorldKit')) + '/WK_Colliders.json'
@@ -184,9 +197,13 @@ if __name__ == '__main__':
     better = want[:1] == ['--better']; part = [int(x) for x in want[1:3]] if better else None; want = [] if better else want; log = []
     if better: table = {m['n']: (m['b'], m.get('s', 0)) for m in json.load(open(out))['m']}; out += '.part%d' % part[0]; change = {}
     for at, n in enumerate(wk.MODELS):
-        if better and (at % part[1] != part[0] or n not in table or n.startswith(('City_', 'Land_AydosCastle'))): continue   # hand-made boxes
+        if better and (at % part[1] != part[0] or n not in table or n.startswith(('City_', 'Land_AydosCastle')) or n in CUSTOM_BOXES): continue   # hand-made boxes
         if want and not any(n.startswith(x) for x in want): continue
-        if n.startswith(('Mall_', 'Pool_Deck', 'Home_Drawer', 'Home_Wardrobe', 'Home_Chest', 'Prop_StuntRamp')): continue   # the game code gives these their own boxes
+        if n in CUSTOM_BOXES:
+            table[n] = CUSTOM_BOXES[n]
+            print('COL_CUSTOM', n, len(CUSTOM_BOXES[n][0]) // 6)
+            continue
+        if n.startswith(('Mall_', 'Pool_Deck', 'Home_Drawer', 'Home_Wardrobe', 'Home_Chest', 'Prop_StuntRamp', 'Item_', 'Tool_', 'Mod_', 'Road_', 'Interior_Ceiling', 'Interior_Window', 'Interior_Wall', 'Prop_PetBowl', 'Prop_WarningTriangle', 'Prop_TrashLitter', 'Prop_CrushedCan', 'Prop_Cardboard')): continue   # handheld, flush, or custom-collider pieces
         wk.clear(); o, _ = wk.make(n, only=0)[0]; b, k = both(o)
         if better:
             old = table[n][0]; old = [old[i:i + 6] for i in range(0, len(old), 6)]; g0, g1 = ghost(o, old), ghost(o, b)

@@ -194,6 +194,9 @@ namespace OurWorld.Diving
             Vector3 q = Outward(AgroundAngle), ship = ShoreAt(AgroundAngle, 0f, -3f);
             Quaternion lie = Quaternion.LookRotation(Quaternion.Euler(0f, 142f, 0f) * q) * Quaternion.Euler(-6f, 0f, 13f);
             WorldKit.Place("Ship_Aground", transform, ship, lie);
+            Vector3 alongBeach = new Vector3(-q.z, 0f, q.x);
+            WorldKit.Place("Beach_Ring", transform, ship - q * 3.8f + alongBeach * 2.4f + Vector3.up * 0.04f, 35f);
+            WorldKit.Place("Nat_RockCluster", transform, ship + q * 2.8f - alongBeach * 4.2f, 110f);
             BoxCollider hull = WorldKit.Solid("AgroundHull", transform, ship + lie * Vector3.up * .05f, new Vector3(3.7f, 2.6f, 11.4f));
             hull.transform.rotation = lie;
             BoxCollider house = WorldKit.Solid("AgroundHouse", transform, ship + lie * new Vector3(0f, 2.4f, .6f), new Vector3(2.5f, 2.6f, 2.8f));

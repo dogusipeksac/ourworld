@@ -70,8 +70,8 @@ namespace OurWorld.World
             return wall.r | ((uint)wall.g << 8) | ((uint)wall.b << 16) | ((uint)(8 + (accent & 7)) << 24);
         }
 
-        public static GameObject Place(string model, Transform parent, Vector3 localPos, float yaw = 0f, uint tint = 0u)
-            => Place(model, parent, localPos, Quaternion.Euler(0f, yaw, 0f), null, tint);
+        public static GameObject Place(string model, Transform parent, Vector3 localPos, float yaw = 0f, uint tint = 0u, Vector3? scale = null, bool shadows = true, string name = null)
+            => Place(model, parent, localPos, Quaternion.Euler(0f, yaw, 0f), scale, tint, shadows, name);
 
         /// <summary>Only a joinery / fabric accent (0..7); the wall keeps the colour of the model.</summary>
         public static uint Accent(int accent) => (uint)(16 + (accent & 7)) << 24;
@@ -169,6 +169,7 @@ namespace OurWorld.World
             foreach (MeshFilter f in go.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (f.sharedMesh == null || f.sharedMesh.name != model + "_LOD0") continue;
+                if (f.gameObject.GetComponent<BoxCollider>() != null) return true;
                 foreach (Bounds b in boxes)
                 {
                     BoxCollider c = f.gameObject.AddComponent<BoxCollider>();

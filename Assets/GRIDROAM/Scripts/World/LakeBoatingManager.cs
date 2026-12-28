@@ -209,29 +209,12 @@ namespace OurWorld.World
             b.transform.SetParent(parent, false);
             b.transform.position = pos;
 
-            b.AddComponent<LakeScenery>().BuildBoat(vipTrim, vipTrim ? new Color(.96f,.78f,.22f) : stripe);
-
-            if (vipTrim)
-            {
-                // VIP Yacht Windshield Arch + Glowing Cyan Stern Beacon
-                Material glass = MakeMat(new Color(0.14f, 0.72f, 0.92f), new Color(0.06f, 0.34f, 0.48f));
-                GameObject shield = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                shield.name = "VipYachtWindshield";
-                shield.transform.SetParent(b.transform, false);
-                shield.transform.localPosition = new Vector3(0f, 0.72f, 0.85f);
-                shield.transform.localRotation = Quaternion.Euler(-26f, 0f, 0f);
-                shield.transform.localScale = new Vector3(1.54f, 0.36f, 0.08f);
-                Destroy(shield.GetComponent<Collider>());
-                shield.GetComponent<Renderer>().sharedMaterial = glass;
-
-                GameObject beacon = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                beacon.name = "VipYachtBeacon";
-                beacon.transform.SetParent(b.transform, false);
-                beacon.transform.localPosition = new Vector3(0f, 0.92f, -1.95f);
-                beacon.transform.localScale = Vector3.one * 0.22f;
-                Destroy(beacon.GetComponent<Collider>());
-                beacon.GetComponent<Renderer>().sharedMaterial = MakeMat(new Color(1f, 0.86f, 0.28f), new Color(1f, 0.82f, 0.20f) * 1.6f);
-            }
+            var rig = OurWorld.Vehicle.VehicleRig.Marine(
+                b.transform,
+                vipTrim ? OurWorld.Vehicle.MarineStyle.Yacht : OurWorld.Vehicle.MarineStyle.Speedboat,
+                vipTrim ? new Color(0.96f, 0.78f, 0.22f) : stripe);
+            // Scale smoothly to Sultanbeyli park lake dock & slalom proportions while keeping crisp 3D naval detail
+            rig.transform.localScale = Vector3.one * (vipTrim ? 0.36f : 0.84f);
 
             return b.transform;
         }
@@ -263,6 +246,8 @@ namespace OurWorld.World
                 return false;
             }
 
+            if (NavalFleetManager.Instance != null && NavalFleetManager.Instance.IsPiloting)
+                NavalFleetManager.Instance.DockToNearestPier();
             if (pm.IsDriving) pm.TryExitVehicle();
             _isBoating = true;
             _isSpeedboat = speedboat || vipYacht;

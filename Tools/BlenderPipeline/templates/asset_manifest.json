@@ -1,0 +1,48 @@
+{
+  "asset_id": "prop_vendingMachine_selman",
+  "target_unity_name": "Town_VendingMachine",
+  "category": "props",
+  "subtier": "interactive_street",
+  "export_preset": "worldkit",
+  "shader_family": "GRIDROAM/WorldKit",
+  "style": "GRIDROAM Unified Istanbul Open-World Mobile URP",
+  "dimensions_m": {
+    "width": 1.00,
+    "depth": 0.80,
+    "height": 1.98
+  },
+  "pivot": "bottom_center",
+  "forward_axis_blender": "+Y",
+  "forward_axis_unity": "+Z",
+  "budgets": {
+    "max_tris_lod0": 1500,
+    "max_tris_lod1": 700,
+    "max_tris_lod2": 260,
+    "max_materials": 1,
+    "max_draw_calls_lod0": 1,
+    "max_exclusive_vram_kb": 0
+  },
+  "deliverables": {
+    "blend_file": "Art/_WIP/Props/prop_vendingMachine_selman/prop_vendingMachine_selman.blend",
+    "fbx_file": "Art/_Exports/Props/Town_VendingMachine.fbx",
+    "clay_ortho_sheet": "Art/_WIP/Props/prop_vendingMachine_selman/qa_clay_ortho.png",
+    "pbr_gameplay_sheet": "Art/_WIP/Props/prop_vendingMachine_selman/qa_pbr_gameplay.png",
+    "blender_qa_report": "Art/_WIP/Props/prop_vendingMachine_selman/blender_qa.json"
+  },
+  "measured_metrics": {
+    "tris_lod0": 0,
+    "tris_lod1": 0,
+    "tris_lod2": 0,
+    "materials_lod0": 1,
+    "draw_calls_lod0": 1,
+    "exclusive_vram_kb": 0,
+    "shared_atlas_vram_kb": 213
+  },
+  "status": {
+    "blockout_approved": false,
+    "clay_ortho_qa_passed": false,
+    "blender_technical_qa_passed": false,
+    "unity_import_qa_passed": false,
+    "gameplay_camera_day_night_passed": false
+  }
+}

@@ -1,9 +1,6 @@
-Bizim Dünyamız 1.5.0
-• Haritanın her yerinde yeni evler ve dükkânlar
-• 1.100'den fazla ev ve dükkânın kapısı açıldı: içeri gir, sohbet et, alışveriş yap
-• Berber, fırın, kasap, kafe ve daha fazlası
-• Sokaklarda daha çok insan ve trafik
-• Boğazın karşı kıyısı düzenlendi
-• Rampalarda arabalar artık gerçekten uçuyor
-• Daha gerçekçi çarpışmalar
-• Hata düzeltmeleri
+Bizim Dünyamız 1.6.0
+• Tüm kara ve deniz araçları (otomobil, motor, bisiklet, vapur, gulet, yelkenli, trol ve yatlar) baştan modellendi
+• Gemi ve teknelere gerçekçi baş dalgası ve kıvrılan V-dümen suyu efektleri eklendi
+• Boğaz su altı ve dalış yenilendi: 13 m derinlik, yeni balık sürüleri, su altı feneri ve Batık Taka keşif görevi
+• 4 yeni özgün çocuk karakter, yenilenen şehir binaları, AVM, çiftlik, İETT durakları ve ağaçlar
+• Performans iyileştirmeleri ve hata düzeltmeleri

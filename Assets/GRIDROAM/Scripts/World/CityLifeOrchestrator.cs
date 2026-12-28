@@ -127,6 +127,7 @@ namespace OurWorld.World
         private Renderer _vanBeaconRend;
         private int _vanWpIdx;
         private float _vanStopTimer;
+        private Vehicle.VehicleRig _vanRig;
         private float _vanSpeed;
 
         private Material _orangeVestMat;
@@ -435,6 +436,7 @@ namespace OurWorld.World
             if (_vanSpeed > 0.02f)
             {
                 tr.position += tr.forward * (_vanSpeed * dt);
+                _vanRig?.Roll(_vanSpeed * dt);
             }
         }
 
@@ -482,12 +484,13 @@ namespace OurWorld.World
             _serviceVanRoot.transform.position = ServiceVanRoute[0];
             _serviceVanRoot.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
 
-            WorldPhysicsSolidifier.EnsureBoxCollider(_serviceVanRoot, new Vector3(0f, 0.72f, 0f), new Vector3(1.90f, 1.34f, 4.30f));
+            WorldPhysicsSolidifier.EnsureBoxCollider(_serviceVanRoot, new Vector3(0f, 0.72f, 0f), new Vector3(1.99f, 1.82f, 5.04f));
             WorldPhysicsSolidifier.EnsureKinematicRigidbody(_serviceVanRoot);
 
             GameObject fbx = OurWorldModelLibrary.InstantiateModel("OW_CustomerCar", _serviceVanRoot.transform, Vector3.zero, Quaternion.identity, Vector3.one, removeColliders: true);
             if (fbx != null)
             {
+                _vanRig = fbx.GetComponent<Vehicle.VehicleRig>();
                 Renderer[] rends = fbx.GetComponentsInChildren<Renderer>(true);
                 for (int r = 0; r < rends.Length; r++)
                 {
@@ -512,7 +515,7 @@ namespace OurWorld.World
             }
 
             // Emissive amber municipal work beacon on roof (0 PointLights!)
-            GameObject beacon = PropBox(_serviceVanRoot.transform, "AmberWorkBeacon", new Vector3(0f, 1.60f, -0.15f), new Vector3(0.46f, 0.14f, 0.22f), _amberOnMat);
+            GameObject beacon = PropBox(_serviceVanRoot.transform, "AmberWorkBeacon", new Vector3(0f, 2.28f, -0.15f), new Vector3(0.46f, 0.14f, 0.22f), _amberOnMat);
             _vanBeaconRend = beacon != null ? beacon.GetComponent<Renderer>() : null;
         }
 

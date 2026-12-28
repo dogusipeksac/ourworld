@@ -38,7 +38,7 @@ namespace OurWorld.Fishing
             Home(0f);
             var go = new GameObject("FishingSkiff");
             go.transform.SetParent(transform, false);
-            go.AddComponent<LakeScenery>().BuildBoat(false, new Color(.86f, .84f, .78f));
+            OurWorld.Vehicle.VehicleRig.Marine(go.transform, OurWorld.Vehicle.MarineStyle.Skiff, new Color(0.16f, 0.42f, 0.62f));
             _boat = go.transform;
             Moor();
             var post = new GameObject("FishingSkiffBoarding");
@@ -108,6 +108,8 @@ namespace OurWorld.Fishing
         {
             PlayerModeController pm = PlayerModeController.Instance;
             if (Aboard || pm == null || pm.FootController == null || pm.IsModalLocked) return false;
+            if (NavalFleetManager.Instance != null && NavalFleetManager.Instance.IsPiloting)
+                NavalFleetManager.Instance.DockToNearestPier();
             if (pm.IsDriving) pm.TryExitVehicle();
             Aboard = true;
             Weigh();
@@ -261,8 +263,17 @@ namespace OurWorld.Fishing
                     float here = Offshore;
                     if ((off < MinOffshore && off > here) || (off > MaxOffshore && off < here)) _boat.position = next; else _speed *= .85f;
                 }
-                _wake -= dt;
-                if (_wake <= 0f && Mathf.Abs(_speed) > 4f) { _wake = .24f; VisualEffectsManager.SpawnWaterSplash(_boat.position - _boat.forward * 2.2f, bigDive: false); }
+                MarineWakeSystem.EnsureInstance().ReportVessel(
+                    _boat,
+                    OurWorld.Vehicle.MarineStyle.Skiff,
+                    _boat.position,
+                    _boat.forward,
+                    _boat.right,
+                    4.9f,
+                    0.91f,
+                    _speed,
+                    TopSpeed,
+                    IslandDesertedOceanBuilder.OceanSurfaceY);
             }
             else _speed = 0f;
             Vector3 p = _boat.position; p.y = _mooring.y + bob; _boat.position = p;

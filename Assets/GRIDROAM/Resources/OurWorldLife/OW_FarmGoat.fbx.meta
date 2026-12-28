@@ -32,8 +32,8 @@ ModelImporter:
     clipAnimations:
     - serializedVersion: 16
       name: Eating
-      takeName: GoatArmature|Eating
-      internalID: -8397586627472798936
+      takeName: GoatArmature|GoatArmature|GoatArmature|Eating
+      internalID: 3948749526030912167
       firstFrame: 0
       lastFrame: 35
       wrapMode: 0
@@ -61,8 +61,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Happy
-      takeName: GoatArmature|Happy
-      internalID: -4927646402915710104
+      takeName: GoatArmature|GoatArmature|GoatArmature|Happy
+      internalID: -5273171920811602110
       firstFrame: 0
       lastFrame: 23
       wrapMode: 0
@@ -90,8 +90,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Idle
-      takeName: GoatArmature|Idle
-      internalID: -2823028764874307480
+      takeName: GoatArmature|GoatArmature|GoatArmature|Idle
+      internalID: 2861935665809863881
       firstFrame: 0
       lastFrame: 47
       wrapMode: 0
@@ -119,8 +119,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Walk
-      takeName: GoatArmature|Walk
-      internalID: -2110253591188541429
+      takeName: GoatArmature|GoatArmature|GoatArmature|Walk
+      internalID: 445385184828538847
       firstFrame: 0
       lastFrame: 23
       wrapMode: 0
@@ -157,8 +157,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 1
-    importLights: 1
+    importCameras: 0
+    importLights: 0
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0

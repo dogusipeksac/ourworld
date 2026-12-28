@@ -326,7 +326,8 @@ namespace OurWorld.World
 
         private void HandleTierChanged(GraphicsTier tier)
         {
-            float dist = tier == GraphicsTier.Low ? CullDistanceLow : CullDistanceMedium;
+            float scale = tier == GraphicsTier.Ultra ? 1.45f : (tier == GraphicsTier.High ? 1.22f : 1.0f);
+            float dist = tier == GraphicsTier.Low ? CullDistanceLow : CullDistanceMedium * scale;
             _cullDistanceSq = dist * dist;
         }
 

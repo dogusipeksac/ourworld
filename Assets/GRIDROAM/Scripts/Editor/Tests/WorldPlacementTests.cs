@@ -235,6 +235,7 @@ namespace OurWorld.Editor.Tests
             for (IEnumerator scan = WorldClashScan.Run(found); scan.MoveNext();) yield return null;
             Assert.Greater(WorldClashScan.Pieces, 10000, "the world must have been built");
             string clashes = string.Join("\n", found.Where(h => !h.Meant));
+            if (clashes.Length > 0) Debug.Log("[CLASH_FULL]\n" + clashes);
             Assert.AreEqual(string.Empty, clashes, "Move one of each pair, or list it in WorldClashScan.Together if it belongs together");
             yield return new ExitPlayMode();
         }

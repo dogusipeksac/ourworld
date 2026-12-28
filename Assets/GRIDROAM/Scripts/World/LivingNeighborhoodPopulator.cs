@@ -529,19 +529,22 @@ namespace OurWorld.World
             chair.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
             // Seat top rests cleanly at Y = +0.47m (matches SeatedTeaGuest root Y = groundY + 0.47f)
-            CreateChairPart("Seat", chair.transform, new Vector3(0f, 0.445f, 0f), new Vector3(0.48f, 0.05f, 0.46f), _teaChairWoodMat);
-            CreateChairPart("BackSlatUpper", chair.transform, new Vector3(0f, 0.80f, -0.21f), new Vector3(0.46f, 0.16f, 0.04f), _teaChairWoodMat);
-            CreateChairPart("BackSlatLower", chair.transform, new Vector3(0f, 0.62f, -0.21f), new Vector3(0.44f, 0.09f, 0.035f), _teaChairWoodMat);
-            CreateChairPart("BackPostL", chair.transform, new Vector3(-0.20f, 0.67f, -0.21f), new Vector3(0.04f, 0.46f, 0.04f), _teaChairFrameMat);
-            CreateChairPart("BackPostR", chair.transform, new Vector3( 0.20f, 0.67f, -0.21f), new Vector3(0.04f, 0.46f, 0.04f), _teaChairFrameMat);
-
-            float[] lx = { -0.19f, 0.19f };
-            float[] lz = { -0.18f, 0.18f };
-            for (int ix = 0; ix < 2; ix++)
+            if (WorldKit.Place("Prop_TeaChair", chair.transform, Vector3.zero, 0f) == null)
             {
-                for (int iz = 0; iz < 2; iz++)
+                CreateChairPart("Seat", chair.transform, new Vector3(0f, 0.445f, 0f), new Vector3(0.48f, 0.05f, 0.46f), _teaChairWoodMat);
+                CreateChairPart("BackSlatUpper", chair.transform, new Vector3(0f, 0.80f, -0.21f), new Vector3(0.46f, 0.16f, 0.04f), _teaChairWoodMat);
+                CreateChairPart("BackSlatLower", chair.transform, new Vector3(0f, 0.62f, -0.21f), new Vector3(0.44f, 0.09f, 0.035f), _teaChairWoodMat);
+                CreateChairPart("BackPostL", chair.transform, new Vector3(-0.20f, 0.67f, -0.21f), new Vector3(0.04f, 0.46f, 0.04f), _teaChairFrameMat);
+                CreateChairPart("BackPostR", chair.transform, new Vector3( 0.20f, 0.67f, -0.21f), new Vector3(0.04f, 0.46f, 0.04f), _teaChairFrameMat);
+
+                float[] lx = { -0.19f, 0.19f };
+                float[] lz = { -0.18f, 0.18f };
+                for (int ix = 0; ix < 2; ix++)
                 {
-                    CreateChairPart($"Leg_{ix}_{iz}", chair.transform, new Vector3(lx[ix], 0.22f, lz[iz]), new Vector3(0.042f, 0.44f, 0.042f), _teaChairFrameMat);
+                    for (int iz = 0; iz < 2; iz++)
+                    {
+                        CreateChairPart($"Leg_{ix}_{iz}", chair.transform, new Vector3(lx[ix], 0.22f, lz[iz]), new Vector3(0.042f, 0.44f, 0.042f), _teaChairFrameMat);
+                    }
                 }
             }
 

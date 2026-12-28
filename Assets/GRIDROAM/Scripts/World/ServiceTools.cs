@@ -103,6 +103,27 @@ namespace OurWorld.World
             tool = Group(kind.ToString(),transform);
             tools.Add(kind,tool);
             Vector3 f = Vector3.forward, u = Vector3.up;
+            string kitModel = kind switch
+            {
+                ServiceTool.Water => "Tool_PressureLance",
+                ServiceTool.Foam => "Tool_FoamCannon",
+                ServiceTool.Paint => "Tool_SprayGun",
+                ServiceTool.Scanner => "Tool_ObdScanner",
+                ServiceTool.Inspection => "Tool_WorkLamp",
+                ServiceTool.Pad => "Tool_PolisherPad",
+                _ => "Tool_RatchetWrench"
+            };
+            if (WorldKit.Place(kitModel, tool, Vector3.zero, Quaternion.identity, shadows: false) != null)
+            {
+                if (kind == ServiceTool.Water || kind == ServiceTool.Foam || kind == ServiceTool.Paint)
+                {
+                    float length = kind == ServiceTool.Paint ? .16f : .43f;
+                    Group("Nozzle", tool, f * length);
+                }
+                tool.gameObject.SetActive(false);
+                return tool;
+            }
+
             switch (kind)
             {
                 case ServiceTool.Water:
@@ -156,49 +177,7 @@ namespace OurWorld.World
         public static GameObject CreateCustomerCar(Transform parent) => InstantiateRealCarVisualClone(parent);
 
         private static GameObject InstantiateRealCarVisualClone(Transform parent)
-        {
-            GameObject source = null;
-            if (AmbientTrafficManager.Instance != null)
-            {
-                source = AmbientTrafficManager.Instance.DrivableCarPrefab != null
-                    ? AmbientTrafficManager.Instance.DrivableCarPrefab
-                    : AmbientTrafficManager.Instance.TrafficVehiclePrefab;
-            }
-            if (source == null && PlayerModeController.Instance != null && PlayerModeController.Instance.PlayerSedan != null)
-            {
-                source = PlayerModeController.Instance.PlayerSedan.gameObject;
-            }
-            if (source == null) return null;
-
-            // Only copy the render hierarchy. No controller Awake, physics or audio side effects.
-            GameObject clone = new GameObject("CustomerSedanModel");
-            clone.transform.SetParent(parent,false);
-            CopyCarVisuals(source.transform,clone.transform);
-            return clone;
-        }
-
-        private static void CopyCarVisuals(Transform source, Transform target)
-        {
-            if (source.TryGetComponent<MeshFilter>(out var filter) && source.TryGetComponent<MeshRenderer>(out var renderer))
-            {
-                target.gameObject.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
-                MeshRenderer copy = target.gameObject.AddComponent<MeshRenderer>();
-                copy.sharedMaterials = renderer.sharedMaterials;
-                copy.shadowCastingMode = ShadowCastingMode.Off;
-                copy.enabled = renderer.enabled;
-            }
-            for (int i=0;i<source.childCount;i++)
-            {
-                Transform child = source.GetChild(i);
-                if (child.name is "PlayerCustomUnderglow" or "WheelColliders" or "DirtSkin") continue;
-                var node = new GameObject(child.name).transform;
-                node.SetParent(target,false);
-                node.SetLocalPositionAndRotation(child.localPosition,child.localRotation);
-                node.localScale = child.localScale;
-                node.gameObject.SetActive(child.gameObject.activeSelf);
-                CopyCarVisuals(child,node);
-            }
-        }
+            => Vehicle.VehicleRig.Display(parent, Vehicle.CoachStyle.Executive, Vector3.zero, Quaternion.identity);
 
         private Material MakePbrMat(string name, Color col, float smooth, string tex, Vector2 tile, string norm)
         {

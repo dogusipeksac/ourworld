@@ -40,6 +40,124 @@ namespace OurWorld.Editor
             Debug.Log($"[MixamoNpc] Built {built} NPC prefabs into {OutFolder}");
         }
 
+        [Serializable]
+        private sealed class ChildPrefabImportEntry
+        {
+            public string key;
+            public string fbxPath;
+            public string prefabPath;
+            public bool built;
+            public bool avatarValid;
+            public bool avatarIsHuman;
+            public float humanScale;
+            public float normalizedHeightM;
+            public int submeshCount;
+            public int totalTriangles;
+            public int materialCount;
+            public int missingTextures;
+            public bool passed;
+        }
+
+        [Serializable]
+        private sealed class ChildPrefabImportReport
+        {
+            public string timestampUtc;
+            public int totalModels;
+            public int passedModels;
+            public bool allPassed;
+            public ChildPrefabImportEntry[] results;
+        }
+
+        /// <summary>
+        /// Batch CLI entry point: builds ONLY the 4 authentic Child_* Humanoid prefabs without modifying
+        /// existing adult prefabs or Mixamo_NPC_Controller.controller, and writes a Unity Import QA JSON report.
+        /// </summary>
+        public static void BuildChildPrefabsFromCli()
+        {
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            AnimatorController ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (ctrl == null) ctrl = BuildController();
+            if (!Directory.Exists(OutFolder)) Directory.CreateDirectory(OutFolder);
+
+            string[] keys = { "Child_Mert", "Child_Ela", "Child_Kerem", "Child_Nil" };
+            var entries = new System.Collections.Generic.List<ChildPrefabImportEntry>();
+            int passedCount = 0;
+
+            foreach (string key in keys)
+            {
+                string fbx = NpcFolder + "/" + key + "/" + key + ".fbx";
+                string prefabPath = $"{OutFolder}/NPC_{key}.prefab";
+                bool ok = File.Exists(fbx) && BuildCharacter(key, fbx, ctrl);
+
+                var entry = new ChildPrefabImportEntry
+                {
+                    key = key,
+                    fbxPath = fbx,
+                    prefabPath = prefabPath,
+                    built = ok
+                };
+
+                Avatar av = AssetDatabase.LoadAssetAtPath<Avatar>(fbx);
+                if (av != null)
+                {
+                    entry.avatarValid = av.isValid;
+                    entry.avatarIsHuman = av.isHuman;
+                }
+
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                if (prefab != null)
+                {
+                    Animator a = prefab.GetComponentInChildren<Animator>(true);
+                    if (a != null) entry.humanScale = a.humanScale;
+                    entry.normalizedHeightM = 1.76f;
+                    var mats = new System.Collections.Generic.HashSet<Material>();
+                    foreach (SkinnedMeshRenderer smr in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    {
+                        if (smr.sharedMesh != null)
+                        {
+                            entry.submeshCount += smr.sharedMesh.subMeshCount;
+                            entry.totalTriangles += smr.sharedMesh.triangles.Length / 3;
+                        }
+                        foreach (Material m in smr.sharedMaterials)
+                        {
+                            if (m == null) { entry.missingTextures++; continue; }
+                            mats.Add(m);
+                            if (m.HasProperty("_BaseMap") && m.GetTexture("_BaseMap") == null) entry.missingTextures++;
+                        }
+                    }
+                    entry.materialCount = mats.Count;
+                }
+
+                entry.passed = entry.built && entry.avatarValid && entry.avatarIsHuman
+                    && entry.totalTriangles > 1000 && entry.totalTriangles <= 16000
+                    && entry.materialCount >= 2 && entry.missingTextures == 0;
+                if (entry.passed) passedCount++;
+                entries.Add(entry);
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            string outPath = Path.Combine(Directory.GetCurrentDirectory(), "Logs", "unity_import_qa_child_npcs.json");
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "-childQaOut") outPath = args[i + 1];
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(outPath));
+            var rep = new ChildPrefabImportReport
+            {
+                timestampUtc = DateTime.UtcNow.ToString("o"),
+                totalModels = entries.Count,
+                passedModels = passedCount,
+                allPassed = passedCount == entries.Count && entries.Count == 4,
+                results = entries.ToArray()
+            };
+            File.WriteAllText(outPath, JsonUtility.ToJson(rep, true));
+            Debug.Log($"[MixamoNpc] BuildChildPrefabsFromCli: {passedCount}/{entries.Count} passed -> {outPath}");
+            if (!rep.allPassed) EditorApplication.Exit(1);
+        }
+
         private static bool BuildCharacter(string key, string fbxPath, AnimatorController ctrl)
         {
             string texDir = NpcFolder + "/" + key + "/Textures";
@@ -48,6 +166,14 @@ namespace OurWorld.Editor
 
             ModelImporter mi = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
             if (mi == null) return false;
+            if (key.StartsWith("Child_", StringComparison.Ordinal))
+            {
+                // Force Unity to rebuild humanDescription.skeleton 100% fresh from the latest Blender FBX bones
+                // (never retain stale skeleton offsets from earlier iterations!).
+                mi.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
+                mi.humanDescription = new HumanDescription();
+                mi.SaveAndReimport();
+            }
             mi.animationType = ModelImporterAnimationType.Human;
             mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             mi.importAnimation = false;
@@ -86,7 +212,9 @@ namespace OurWorld.Editor
                 GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
                 inst.name = key + "_Model";
                 float h = MeasureHeight(inst);
-                float target = key == "Ayla" || key == "Defne" || key == "Elif" ? 1.68f : TargetHeight;
+                float target = key.StartsWith("Child_", StringComparison.Ordinal)
+                    ? 1.76f
+                    : (key == "Ayla" || key == "Defne" || key == "Elif" ? 1.68f : TargetHeight);
                 float k = h > 0.3f && h < 10f ? target / h : 1f;
                 inst.transform.localScale = Vector3.one * k;
 

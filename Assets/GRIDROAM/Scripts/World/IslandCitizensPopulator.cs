@@ -960,7 +960,8 @@ namespace OurWorld.World
                 parent, meshArch, template, shirtCol, pantsCol, hairCol, skinCol,
                 height: 1.78f,
                 goldAccents: arch == CitizenArchetype.Zabita,
-                backpackOrBeltColor: packCol);
+                backpackOrBeltColor: packCol,
+                displayNameHint: displayName);
             if (hum == null) hum = ProceduralHumanoid.CloneVisible(template, parent);
             hum.name = $"DiverseCitizen_{serial:00}_{arch}_{displayName}";
 

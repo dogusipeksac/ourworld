@@ -117,7 +117,13 @@ namespace OurWorld.World
             Put("Beach_Bar", 6f, -23f, 0f, 0f, WorldKit.Accent(n), new Vector3(4.4f, 2.6f, 3f));
             Put("Beach_Castle", -7.6f, -7f);
             Put("Beach_Ring", -15f, -7.4f, 0f, 0f, WorldKit.Accent(n + 1));
-            Put("Ship_Rowboat", 30f, -9f, 24f, .16f, WorldKit.Accent(n + 2), new Vector3(1.4f, .6f, 4f));
+            {
+                Vector3 skiffAt = b.On(30f, -9f) + Vector3.up * .16f;
+                Quaternion skiffRot = b.ToSea(30f) * Quaternion.Euler(0f, 24f, 0f);
+                Color[] skiffHulls = { new Color(0.16f, 0.42f, 0.62f), new Color(0.64f, 0.20f, 0.14f), new Color(0.16f, 0.48f, 0.40f) };
+                OurWorld.Vehicle.VehicleRig.Marine(t, OurWorld.Vehicle.MarineStyle.Skiff, skiffHulls[n % skiffHulls.Length], skiffAt, skiffRot);
+                WorldKit.Solid("Ship_Rowboat_Solid", t, skiffAt + Vector3.up * .3f, new Vector3(1.4f, .6f, 4f)).transform.rotation = skiffRot;
+            }
             Put("Beach_Pedalo", 27f, 7f, 20f, IslandDesertedOceanBuilder.OceanSurfaceY, WorldKit.Accent(n + 3));
             Put("Beach_Pedalo", 30.5f, 6.5f, -8f, IslandDesertedOceanBuilder.OceanSurfaceY, WorldKit.Accent(n));
             for (int i = -2; i <= 2; i++) Put("Beach_Buoys", i * 10f, 27f, 0f, IslandDesertedOceanBuilder.OceanSurfaceY);
@@ -208,7 +214,7 @@ namespace OurWorld.World
             if (!low)
                 plan.AddRange(new[]
                 {
-                    (Role.Lounger, CharacterArchetype.ElderMale, new Color(.62f, .70f, .74f)), (Role.Child, CharacterArchetype.CasualFemale, new Color(.95f, .74f, .22f)), (Role.Swimmer, CharacterArchetype.SportyYouth, new Color(.85f, .62f, .18f)),
+                    (Role.Lounger, CharacterArchetype.ElderMale, new Color(.62f, .70f, .74f)), (Role.Child, CharacterArchetype.Child, new Color(.95f, .74f, .22f)), (Role.Swimmer, CharacterArchetype.SportyYouth, new Color(.85f, .62f, .18f)),
                     (Role.Lounger, CharacterArchetype.CasualMale, new Color(.40f, .60f, .44f)), (Role.Stroller, CharacterArchetype.CasualFemale, new Color(.86f, .44f, .54f)), (Role.Towel, CharacterArchetype.CasualFemale, new Color(.96f, .86f, .54f))
                 });
             var slots = new Dictionary<Role, int>();

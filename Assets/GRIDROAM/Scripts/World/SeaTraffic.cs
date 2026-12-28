@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using OurWorld.Diving;
 using OurWorld.Player;
+using OurWorld.Vehicle;
 using UnityEngine;
 
 namespace OurWorld.World
@@ -9,7 +10,7 @@ namespace OurWorld.World
     /// <summary>Ships round the island: coasters and a gulet under way outside the rocks, others at anchor off the beaches and piers.</summary>
     public sealed class SeaTraffic : MonoBehaviour
     {
-        private sealed class Ship { public Transform Tr; public Vector3 At; public float Yaw, Phase, Roll, Angle, Off, Speed; }
+        private sealed class Ship { public Transform Tr; public Vector3 At; public float Yaw, Phase, Roll, Angle, Off, Speed; public MarineStyle Style; public MarineSpec Spec; }
 
         private readonly List<Ship> _ships = new List<Ship>();
         private const float Y = IslandDesertedOceanBuilder.OceanSurfaceY;
@@ -42,19 +43,42 @@ namespace OurWorld.World
             Anchor("Ship_Gulet", 268f, 92f, 230f, new Vector3(5.6f, 4f, 21f));
             Anchor("Ship_Gulet", 139f, 66f, 310f, new Vector3(5.6f, 4f, 21f));
             yield return null;
-            // Along the strait, clear of the ferry lanes.
-            Moor("Ship_Trawler", new Vector3(-583f, Y, -146f), 4f, new Vector3(4.4f, 4f, 13f));
-            Moor("Ship_Trawler", new Vector3(-737.5f, Y, 150f), 182f, new Vector3(4.4f, 4f, 13f));
+            // Along the strait, clear of the ferry lanes & Beşiktaş Gulet departure lane!
+            Moor("Ship_Trawler", new Vector3(-584.5f, Y, -146f), 4f, new Vector3(4.4f, 4f, 13f));
+            Moor("Ship_Trawler", new Vector3(-736.5f, Y, 198f), 182f, new Vector3(4.4f, 4f, 13f));
         }
+
+        private static readonly Color[] HullPalette =
+        {
+            new Color(0.13f, 0.25f, 0.38f),
+            new Color(0.52f, 0.18f, 0.14f),
+            new Color(0.14f, 0.38f, 0.34f),
+            new Color(0.88f, 0.90f, 0.93f),
+            new Color(0.20f, 0.32f, 0.50f),
+            new Color(0.46f, 0.23f, 0.12f)
+        };
 
         private Ship Add(string model, Vector3 at, float yaw)
         {
+            int idx = _ships.Count;
             var go = new GameObject("Sea_" + model);
             go.transform.SetParent(transform, false);
             go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
-            WorldKit.Place(model, go.transform, Vector3.zero, Quaternion.identity, null, WorldKit.Accent(_ships.Count), shadows: false);
-            var s = new Ship { Tr = go.transform, At = at, Yaw = yaw, Phase = _ships.Count * 1.9f, Roll = model == "Ship_Cargo" ? .5f : 1.7f };
+
+            MarineStyle style = VehicleRig.ParseMarineStyle(model);
+            Color paint = style == MarineStyle.Yacht
+                ? (idx % 2 == 0 ? new Color(0.92f, 0.94f, 0.96f) : new Color(0.14f, 0.24f, 0.38f))
+                : HullPalette[idx % HullPalette.Length];
+            VehicleRig.Marine(go.transform, style, paint, castShadows: false);
+
+            var s = new Ship { Tr = go.transform, At = at, Yaw = yaw, Phase = idx * 1.9f, Roll = style == MarineStyle.Cargo ? .5f : 1.7f, Style = style, Spec = MarineSpec.Of(style) };
             _ships.Add(s);
+            NavalFleetManager.EnsureInstance()?.RegisterVessel(
+                go.transform,
+                style,
+                $"sea_{idx}_{style.ToString().ToLowerInvariant()}",
+                addHullCollider: true,
+                isTrafficShip: true);
             return s;
         }
 
@@ -86,6 +110,7 @@ namespace OurWorld.World
             float t = Time.time, dt = Time.deltaTime;
             foreach (Ship s in _ships)
             {
+                if (s.Tr == null || NavalFleetManager.IsTrafficPausedFor(s.Tr)) continue;
                 if (s.Speed != 0f)
                 {
                     Vector2 a = IslandDesertedOceanBuilder.CoastPointAtAngle(s.Angle, s.Off), b = IslandDesertedOceanBuilder.CoastPointAtAngle(s.Angle + .002f * Mathf.Sign(s.Speed), s.Off);
@@ -96,6 +121,20 @@ namespace OurWorld.World
                 }
                 else if ((s.At - eye).sqrMagnitude > 260f * 260f) continue;
                 s.Tr.SetPositionAndRotation(s.At + Vector3.up * (Mathf.Sin(t * .8f + s.Phase) * .06f), Quaternion.Euler(Mathf.Sin(t * .7f + s.Phase) * s.Roll * .5f, s.Yaw, Mathf.Sin(t * .55f + s.Phase * 2f) * s.Roll));
+                if (s.Speed != 0f)
+                {
+                    MarineWakeSystem.Instance?.ReportVessel(
+                        s.Tr,
+                        s.Style,
+                        s.At,
+                        s.Tr.forward,
+                        s.Tr.right,
+                        s.Spec.length,
+                        s.Spec.halfBeam,
+                        Mathf.Abs(s.Speed),
+                        s.Spec.maxSpeed,
+                        Y);
+                }
             }
         }
     }

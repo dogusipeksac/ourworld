@@ -129,6 +129,28 @@ namespace OurWorld.World
             bool removeColliders = true)
         {
             if (string.IsNullOrEmpty(modelName)) return null;
+            if (modelName == "OW_FarmTractor")
+            {
+                var tractor = Vehicle.VehicleRig.Commercial(parent, "Tractor", new Color(.75f,.074f,.048f));
+                tractor.transform.localPosition = localPos;
+                tractor.transform.localRotation = localRot;
+                tractor.transform.localScale = localScale ?? Vector3.one;
+                return tractor;
+            }
+            if (modelName == "OW_Motorcycle" || modelName == "OW_Bicycle")
+            {
+                var ride = Vehicle.VehicleRig.TwoWheeler(parent, modelName == "OW_Motorcycle" ?
+                    Vehicle.CycleStyle.Sport : Vehicle.CycleStyle.City, 0, Color.red);
+                ride.transform.localPosition = localPos;
+                ride.transform.localRotation = localRot;
+                return ride.gameObject;
+            }
+            if (modelName == "OW_PoliceCruiser" || modelName == "OW_CustomerCar")
+            {
+                var style = modelName == "OW_PoliceCruiser" ? Vehicle.CoachStyle.Patrol :
+                    parent && parent.name.Contains("MunicipalService") ? Vehicle.CoachStyle.Van : Vehicle.CoachStyle.GT;
+                return Vehicle.VehicleRig.Display(parent, style, localPos, localRot);
+            }
 
             // Replace legacy workbench-shaped OW_ParkBench FBX globally with a real, properly proportioned
             // cast-iron & oak-slat Istanbul park bench (seat height 0.44m) so seated characters never clip!

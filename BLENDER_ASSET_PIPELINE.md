@@ -6,9 +6,12 @@ Bütün modeller Blender 5.3 ile, arayüz açılmadan, betikten üretilir. Aynı
 
 | Ne | Betik | Komut | Çıktı |
 |---|---|---|---|
-| Bina, sokak, çiftlik, AVM (WorldKit) | `scripts/blender/worldkit/*.py` | `$BL -b --factory-startup --python scripts/blender/worldkit/export.py -- Ad` | `Resources/WorldKit/Ad.fbx` |
-| Araç gövdeleri | `scripts/blender/generate_cars_v2.py` | `$BL -b --factory-startup --python scripts/blender/generate_cars_v2.py -- <klasör> [Car_Sedan …]` | 6 gövde + `OW_CustomerCar.fbx` |
-| Polis arabası, motosiklet, traktör, bisiklet | `scripts/blender/generate_vehicles_v2.py` | `$BL -b --factory-startup --python scripts/blender/generate_vehicles_v2.py -- <klasör> [OW_Bicycle …]` | `Resources/OurWorldLife/` |
+| Bina, sokak, çiftlik, AVM, köprü, iç mekân, market eşyaları ve servis aletleri (462 WorldKit modeli) | `scripts/blender/worldkit/*.py` (`bridge_infra.py`, `everyday_props.py`, `civic.py`, `home.py`, `landmarks.py`, `sea.py` dahil) | `$BL -b --factory-startup --python scripts/blender/worldkit/export.py -- Ad` | `Resources/WorldKit/Ad.fbx` + `stats.json` |
+| WorldKit çarpışma kutuları (özel köprü ayak/ankraj/gantri açıklıkları dahil) | `scripts/blender/worldkit/colliders.py` | `$BL -b --factory-startup --python scripts/blender/worldkit/colliders.py -- Ad` | `Resources/WorldKit/WK_Colliders.json` |
+| Filo araçları, motosikletler, bisikletler, ticari/tarım araçları, 8 binilebilir gemi/tekne ve jant kütüphanesi (31 çok-LOD FBX) | `scripts/blender/fleetkit/*.py` | `$BL -b --factory-startup --python scripts/blender/fleetkit/export_fleet.py` | `Resources/Fleet/*.fbx` (L0/L1/L2) |
+| Keskin nişancı tüfeği bipod bağlantı boyunduruğu onarımı | `scripts/blender/fix_weapon_sniper.py` | `$BL -b --factory-startup --python scripts/blender/fix_weapon_sniper.py` | `Resources/OurWorldLife/OW_Weapon_Sniper.fbx` |
+| Eski uyumluluk araç gövdeleri | `scripts/blender/generate_cars_v2.py` | `$BL -b --factory-startup --python scripts/blender/generate_cars_v2.py -- <klasör> [Car_Sedan …]` | 6 gövde + `OW_CustomerCar.fbx` |
+| Polis arabası, motosiklet, traktör, bisiklet (eski uyumluluk) | `scripts/blender/generate_vehicles_v2.py` | `$BL -b --factory-startup --python scripts/blender/generate_vehicles_v2.py -- <klasör> [OW_Bicycle …]` | `Resources/OurWorldLife/` |
 | Deniz canlıları (sekiz tür) | `scripts/blender/generate_marine_life.py` | `$BL -b --factory-startup --python scripts/blender/generate_marine_life.py -- [önizleme klasörü] [Turtle …]` | `Resources/MarineLife/` |
 | Ağaç, çalı, ot, yaprak atlası | `scripts/blender/generate_flora_v2.py` | `$BL -b --factory-startup --python scripts/blender/generate_flora_v2.py` | `Resources/OurWorldTrees/` |
 

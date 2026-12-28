@@ -32,8 +32,8 @@ ModelImporter:
     clipAnimations:
     - serializedVersion: 16
       name: Eating
-      takeName: ChickenArmature|Eating
-      internalID: -5094464033639057367
+      takeName: ChickenArmature|ChickenArmature|ChickenArmature|Eating
+      internalID: -2497303220806786388
       firstFrame: 0
       lastFrame: 48
       wrapMode: 0
@@ -61,8 +61,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Happy
-      takeName: ChickenArmature|Happy
-      internalID: 53154226638917298
+      takeName: ChickenArmature|ChickenArmature|ChickenArmature|Happy
+      internalID: 4259834811552316418
       firstFrame: 0
       lastFrame: 24
       wrapMode: 0
@@ -90,8 +90,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Idle
-      takeName: ChickenArmature|Idle
-      internalID: 1999390314411134956
+      takeName: ChickenArmature|ChickenArmature|ChickenArmature|Idle
+      internalID: -8767866682092521453
       firstFrame: 0
       lastFrame: 60
       wrapMode: 0
@@ -119,8 +119,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Walk
-      takeName: ChickenArmature|Walk
-      internalID: 6213622306913940786
+      takeName: ChickenArmature|ChickenArmature|ChickenArmature|Walk
+      internalID: -4479900488440659699
       firstFrame: 0
       lastFrame: 24
       wrapMode: 0
@@ -157,8 +157,8 @@ ModelImporter:
     importPhysicalCameras: 1
     importVisibility: 1
     importBlendShapes: 1
-    importCameras: 1
-    importLights: 1
+    importCameras: 0
+    importLights: 0
     nodeNameCollisionStrategy: 1
     fileIdsGeneration: 2
     swapUVChannels: 0

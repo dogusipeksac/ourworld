@@ -44,20 +44,23 @@ def before(n):
 def line(*c): return '| ' + ' | '.join(str(x) for x in c) + ' |'
 def main():
     kit = sorted(T); keep = [(c.strip(), g, n) for c, (g, l) in KEEP.items() for n in l.split()]
+    fleet = sorted(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(R + '/Assets/GRIDROAM/Resources/Fleet/*.fbx'))
     unknown = sorted(set(FBX) - set(kit) - {n for _, _, n in keep} - set(SUPERSEDED))
     cats = {}
     for n in kit: cats.setdefault(cat(n), [0, 0])[0] += 1
     for c, _, n in keep: cats.setdefault(c, [0, 0])[1] += 1
     o = ['# GRIDROAM – Dünya model envanteri', '', '> Bu dosya `scripts/blender/worldkit/world_docs.py` ile üretilir. Elle değiştirme; veriyi ya da betiği değiştir.', '',
-         f'- Toplam benzersiz model: **{len(kit) + len(keep) + len(SUPERSEDED)}** ({len(kit)} WorldKit, {len(keep)} korunan, {len(SUPERSEDED)} yerini WorldKit modeline bırakan eski dosya)',
+         f'- Toplam benzersiz model: **{len(kit) + len(fleet) + len(keep) + len(SUPERSEDED)}** ({len(kit)} WorldKit, {len(fleet)} Fleet 3-LOD taşıt/deniz filosu, {len(keep)} korunan, {len(SUPERSEDED)} yerini WorldKit modeline bırakan eski dosya)',
          '- Başlangıç ölçümü (editör): 23.101 görünür/görünmez renderer, 1.580 benzersiz mesh. Bunların 1.023 tanesi dosyası olmayan, kodla kurulan mesh; 14 bin kadar renderer Unity küpü, silindiri ya da küresiydi.',
-         '- Hedef platformlar: Android ve iOS (URP, `URP_Mobile_Low` / `URP_Mobile_Medium`). Kamera: üçüncü şahıs, oyuncunun 4–6 m arkasında; binalar 10–120 m, sokak eşyası 2–40 m arasından görülür.',
+         '- Hedef platformlar: Android ve iOS (URP, 4 kalite profili: `Low` / `Medium` / `High` / `Ultra`). Kamera: üçüncü şahıs, oyuncunun 4–6 m arkasında; binalar 10–120 m, sokak eşyası 2–40 m arasından görülür.',
          '- Seviye: **S** referans, **A** hedef düzey, **B** belirgin iyileştirme ister, **C** ciddi yeniden modelleme ister, **D** yer tutucu.', '', '## Kategoriler', '', line('Kategori', 'WorldKit modeli', 'Korunan model'), '|---|---:|---:|']
     o += [line(c, *v) for c, v in sorted(cats.items())]
     o += ['', '## Korunan modeller', '', line('Model', 'Kategori', 'Seviye', 'Üçgen', 'Malzeme', 'Sahnede (en çok)', 'Yol'), '|---|---|:-:|---:|---:|---:|---|']
     for c, g, n in keep: f = FBX.get(n, {}); s = SCENE.get(n, {}); o.append(line(n, c, g, f.get('tris', s.get('tris', '–')), f.get('mats', '–'), s.get('count', 'kodla'), '`' + f.get('path', s.get('path', '')) + '`'))
     o += ['', '## Yerini yeni modele bırakan eski dosyalar', '', 'Dosyalar silinmedi; eski kaynaklar geri alınabilir.', '', line('Eski model', 'Yeni model'), '|---|---|'] + [line(a, b) for a, b in SUPERSEDED.items()]
     o += ['', '## WorldKit modelleri', '', 'Tamamı `' + KIT + '` klasöründe, tek malzeme (`WK_Shared.mat`) ve tek dokuyla. Ayrıntı: `WORLD_MODEL_UPGRADE_TRACKER.md`.', '', ', '.join('`' + n + '`' for n in kit)]
+    if fleet:
+        o += ['', '## Fleet taşıt, iki teker ve deniz filosu (3-LOD FBX)', '', 'Tamamı `Assets/GRIDROAM/Resources/Fleet/` klasöründe (`scripts/blender/fleetkit/`), L0/L1/L2 LOD zinciri ve paylaşımlı `GRIDROAM/Coachwork` malzemesiyle:', '', ', '.join('`' + n + '`' for n in fleet)]
     if unknown: o += ['', '## Sınıflandırılmamış', '', ', '.join(unknown)]
     open(R + '/WORLD_ASSET_INVENTORY.md', 'w').write('\n'.join(o) + '\n')
     t = ['# GRIDROAM – Model yükseltme takibi', '', '> `scripts/blender/worldkit/world_docs.py` ile üretilir.', '', f'**İlerleme: {len(kit)} / {len(kit)} WorldKit modeli modellendi, dışa aktarıldı ve oyuna bağlandı (%100).** Bilinçli olarak basit bırakılan eldeki küçük eşyalar `WORLD_MODEL_QA.md` içinde yazılı. Cihaz testi yapılmadı (bkz. `WORLD_PERFORMANCE_REPORT.md`).', '',

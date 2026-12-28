@@ -1,5 +1,7 @@
 using System;
 using OurWorld.Input;
+using OurWorld.Core;
+using OurWorld.Vehicle;
 using OurWorld.Player;
 using UnityEngine;
 
@@ -8,6 +10,51 @@ namespace OurWorld.World
     [RequireComponent(typeof(CharacterController))]
     public sealed class BicycleController : MonoBehaviour
     {
+        private VehicleRig _rig;
+        private float _frontTravel, _rearTravel, _wispTime;
+        public bool CanStyle => _rig && !IsTrackSuperbike && !IsMounting && _dismountFinished == null && SpeedKmh < .5f;
+        public int Styles => _rig ? _rig.Options : 0;
+
+        public void CyclePart(int slot)
+        {
+            if (!CanStyle || slot < 0 || slot > 4) return;
+            int unit = (int)Mathf.Pow(10, slot);
+            int count = slot == 0 ? 6 : 3;
+            int old = Styles / unit % 10;
+            int next = Styles + ((old + 1) % count - old) * unit;
+            var replacement = VehicleRig.TwoWheeler(_visual, _rig.Cycle, next, _rig.FactoryColor);
+            _rig.gameObject.SetActive(false);
+            Destroy(_rig.gameObject);
+            _rig = replacement;
+            _frontTravel = _rearTravel = 0f;
+            _fork = _rig.transform.Find("Fork");
+            _frontWheel = _fork.Find("Wheel_Front");
+            _rearWheel = _rig.transform.Find("Wheel_Rear");
+            _crank = _rig.transform.Find("Crank");
+            var save = SaveManager.Instance;
+            if (!save || save.Data == null) return;
+            var data = save.Data;
+            if (data.cycleStyles == null || data.cycleStyles.Length < 10) Array.Resize(ref data.cycleStyles, 10);
+            data.cycleStyles[(int)_rig.Cycle] = next;
+            save.Save();
+        }
+
+        private void Contact(Transform wheel, ref float travel, float dt)
+        {
+            var p = wheel.localPosition;
+            p.y -= travel;
+            var center = wheel.parent.TransformPoint(p);
+            float target = 0;
+            if (Physics.Raycast(center + Vector3.up * .1f, Vector3.down, out var hit, _rig.Radius + .28f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.collider != _body)
+            {
+                float limit = _rig.Cycle == CycleStyle.Mountain || _rig.Cycle == CycleStyle.Dirt ? .126f : .075f;
+                target = Mathf.Clamp(hit.point.y + _rig.Radius - center.y, -limit, limit);
+            }
+            travel = Mathf.Lerp(travel, target, 1 - Mathf.Exp(-25 * dt));
+            wheel.localPosition = p + Vector3.up * travel;
+        }
+
         private const float WheelRadius = 0.34f;
         private const float TopSpeed = 7.8f;
         private const float CrankRadius = 0.15f;
@@ -37,7 +84,13 @@ namespace OurWorld.World
         private AudioSource _engine;
 
         public float SpeedKmh => Mathf.Abs(_speed) * 3.6f;
-        public float MaxSpeedKmh => IsTrackSuperbike ? _trackSuperbikeMaxKmh : ((IsMotorcycle ? 22f : TopSpeed) * 3.6f);
+        public float MaxSpeedKmh => IsTrackSuperbike ? _trackSuperbikeMaxKmh : 3.6f * (_rig ? _rig.Cycle switch
+        {
+            CycleStyle.Sport => 29f, CycleStyle.Naked => 24f, CycleStyle.Touring => 23f,
+            CycleStyle.Cruiser => 21f, CycleStyle.Dirt => 19f, CycleStyle.BMX => 6.4f,
+            CycleStyle.Road => 11.6f, CycleStyle.Mountain => 8.3f, CycleStyle.Electric => 9.6f,
+            _ => TopSpeed
+        } : IsMotorcycle ? 22f : TopSpeed);
         public bool IsMotorcycle { get; private set; }
         public bool IsTrackSuperbike { get; private set; }
         public bool HoldStartGridLock { get; set; }
@@ -102,6 +155,7 @@ namespace OurWorld.World
         public void Configure(Transform visual, Transform fork, Transform frontWheel, Transform rearWheel, Transform crank)
         {
             _visual = visual;
+            _rig = visual.GetComponentInChildren<VehicleRig>();
             _fork = fork;
             _frontWheel = frontWheel;
             _rearWheel = rearWheel;
@@ -252,6 +306,12 @@ namespace OurWorld.World
             bool wantReverse = !locked && !input.HandbrakeHeld && brake > 0.05f && throttle <= 0.01f && _speed <= 0.12f;
             float targetSpeed = wantReverse ? -1.85f * brake : (brake > 0f ? 0f : throttle * topSpeed);
             float accelRate = IsTrackSuperbike ? 12.6f : (IsMotorcycle ? 7.4f : 3.5f);
+            if (_rig && !IsTrackSuperbike)
+                accelRate *= _rig.Cycle switch
+                {
+                    CycleStyle.Electric => 1.34f, CycleStyle.Sport => 1.26f,
+                    CycleStyle.Cruiser => .82f, CycleStyle.Touring => .91f, _ => 1f
+                };
             float brakeRate = IsTrackSuperbike ? 23.5f : (IsMotorcycle ? 16f : 10f);
             float coastRate = IsTrackSuperbike ? 3.1f : (IsMotorcycle ? 2.2f : 1.0f);
             float rate = wantReverse ? 4.2f :
@@ -320,7 +380,7 @@ namespace OurWorld.World
             Vector3 travel = transform.position - before;
             travel.y = 0f;
             float signedTravel = Vector3.Dot(travel, transform.forward);
-            float tireRadius = IsMotorcycle ? 0.36f : WheelRadius;
+            float tireRadius = _rig ? _rig.Radius : IsMotorcycle ? 0.36f : WheelRadius;
             float wheelDegrees = signedTravel / tireRadius * Mathf.Rad2Deg;
             _wheelAngle = Mathf.Repeat(_wheelAngle + wheelDegrees, 360f);
             if (_crank != null)
@@ -349,9 +409,24 @@ namespace OurWorld.World
 
             float leanDir = _speed >= 0f ? 1f : 0f;
             float maxLeanAngle = IsTrackSuperbike ? 37f : (IsMotorcycle ? 28f : 15f);
-            _lean = Mathf.Lerp(_lean, -_smoothedSteer * maxLeanAngle * speedFactor * leanDir, 1f - Mathf.Exp(-9.5f * dt));
+            _lean = Mathf.Lerp(_lean, -Mathf.Clamp(Mathf.Atan(absSpeed * _smoothedSteer * turnRate * Mathf.Deg2Rad / 9.81f) * Mathf.Rad2Deg, -maxLeanAngle, maxLeanAngle) * leanDir, 1f - Mathf.Exp(-9.5f * dt));
             _visual.localRotation = Quaternion.Euler(_pitch, 0f, _lean);
             _fork.localRotation = Quaternion.Euler(0f, _smoothedSteer * Mathf.Lerp(23f, 11f, IsMotorcycle ? Mathf.Clamp01(absSpeed / Mathf.Max(1f, topSpeed)) : 0.25f * absSpeed / Mathf.Max(1f, topSpeed)), 0f);
+            if (_rig)
+            {
+                Contact(_frontWheel, ref _frontTravel, dt);
+                Contact(_rearWheel, ref _rearTravel, dt);
+                if (IsMotorcycle)
+                {
+                    _rig.Vibrate(absSpeed);
+                    if (Time.time >= _wispTime && absSpeed < 4f)
+                    {
+                        _wispTime = Time.time + .32f;
+                        var outlet = new Vector3(.236f, _rig.Cycle == CycleStyle.Cruiser ? .247f : .49f, -.817f);
+                        VisualEffectsManager.SpawnNitroExhaust(_visual.TransformPoint(outlet), -transform.forward, false);
+                    }
+                }
+            }
             _frontWheel.localRotation = Quaternion.Euler(_wheelAngle, 0f, 0f);
             _rearWheel.localRotation = _frontWheel.localRotation;
             if (_crank != null) _crank.localRotation = Quaternion.Euler(_crankAngle, 0f, 0f);
@@ -444,8 +519,8 @@ namespace OurWorld.World
                 _rider.Humanoid.SetMotorcyclePose(
                     Vector3.Lerp(leftStand, leftPeg, footPeg),
                     _visual.TransformPoint(new Vector3(0.235f, 0.355f, -0.12f)),
-                    _fork.TransformPoint(new Vector3(-0.35f, 0.695f, -0.345f)),
-                    _fork.TransformPoint(new Vector3(0.35f, 0.695f, -0.345f)), mount, footPeg, _smoothedSteer, _accelLean);
+                    _fork.TransformPoint(_rig ? Vector3.Scale(_rig.Grip, new Vector3(-1, 1, 1)) : new Vector3(-0.35f, 0.695f, -0.345f)),
+                    _fork.TransformPoint(_rig ? _rig.Grip : new Vector3(0.35f, 0.695f, -0.345f)), mount, footPeg, _smoothedSteer, _accelLean);
             }
             else
             {
@@ -458,8 +533,8 @@ namespace OurWorld.World
                 }
                 Vector3 leftPedal = _crank.TransformPoint(new Vector3(-0.16f, 0f, -CrankRadius));
                 Vector3 rightPedal = _crank.TransformPoint(new Vector3(0.16f, 0f, CrankRadius));
-                Vector3 leftGrip = _fork.TransformPoint(new Vector3(-0.24f, 0.69f, -0.18f));
-                Vector3 rightGrip = _fork.TransformPoint(new Vector3(0.24f, 0.69f, -0.18f));
+                Vector3 leftGrip = _fork.TransformPoint(_rig ? Vector3.Scale(_rig.Grip, new Vector3(-1, 1, 1)) : new Vector3(-0.24f, 0.69f, -0.18f));
+                Vector3 rightGrip = _fork.TransformPoint(_rig ? _rig.Grip : new Vector3(0.24f, 0.69f, -0.18f));
                 _rider.Humanoid.SetCycling(true, Vector3.Lerp(leftStand, leftPedal, footPeg), rightPedal, leftGrip, rightGrip,
                     mount, footPeg, _smoothedSteer, _accelLean);
             }

@@ -123,7 +123,7 @@ namespace OurWorld.EditorTools
             {
                 Mesh m = r.TryGetComponent(out MeshFilter f) ? f.sharedMesh : null;
                 if (m == null || r.bounds.size.y < .1f || !UniversalColliderCoverage.WantsBoxes(r)) continue;
-                if (r.name.StartsWith("BlenderTraffic") || r.name.StartsWith("BlenderWheel") || r.name.StartsWith("NightFloodCone") || r.GetComponentInParent<OurWorld.Player.ProceduralHumanoid>() != null || r.GetComponentInParent<OurWorld.Vehicle.SedanVehicleController>() != null) continue;
+                if (r.name.StartsWith("BlenderTraffic") || r.name.StartsWith("BlenderWheel") || r.name.StartsWith("NightFloodCone") || r.GetComponentInParent<OurWorld.Player.ProceduralHumanoid>(true) != null || r.GetComponentInParent<OurWorld.Vehicle.SedanVehicleController>(true) != null || r.GetComponentInParent<OurWorld.Vehicle.VehicleRig>(true) != null) continue;
                 string n = r.name; if (n.Contains("LOD1") || n.Contains("LOD2") || n.Contains("LOD3") || n.IndexOf("road", System.StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("terrain", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
                 Transform own = r.transform;
                 if (Small(own)) { while (own.parent != null && Small(own.parent)) own = own.parent; } else if (own.parent != null) own = own.parent;

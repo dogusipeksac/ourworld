@@ -98,98 +98,141 @@ def sofa(k):
         for i in range(7): x0 = .60 + i * .094; k.face([(x0, 1.00, .519), (x0 + .094, 1.00, .519), (x0 + .094, 1.275, .512), (x0, 1.275, .512)], cream if i % 2 else must.of('#CDB48A')); k.face([(x0 + .094, 1.318, .29), (x0, 1.318, .29), (x0, 1.275, .512), (x0 + .094, 1.275, .512)], cream if i % 2 else must.of('#CDB48A'))
 
 
-@model('Interior_TurkishTeaTable', cat='interior', ao=.6)
+@model('Interior_TurkishTeaTable', cat='interior', lods=3, ao=.6)
 def teatable(k):
-    z = .465; table_top(k, 1.15, .68, z, .034, oak, .012); k.span(-.50, .50, -.27, .27, .395, .432, wal, skip='t'); k.box((0, 0, .175), (1.0, .54, .020), wal, bevel=.006)
+    z = .465
+    if k.far:
+        k.box((0, 0, z - .017), (1.15, .68, .034), oak)
+        k.box((0, 0, .175), (1.0, .54, .020), wal)
+        for x in (-.515, .515):
+            for y in (-.285, .285): k.cyl((x, y, 0), (x, y, .432), .020, .025, 4, wal, caps='')
+        return
+    table_top(k, 1.15, .68, z, .034, oak, .012); k.span(-.50, .50, -.27, .27, .395, .432, wal, skip='t'); k.box((0, 0, .175), (1.0, .54, .020), wal, bevel=.006)
     for x in (-.515, .515):
-        for y in (-.285, .285): k.cyl((x * 1.015, y * 1.02, 0), (x, y, .432), .017, .027, 8 if k.hi else 5, wal, caps='')
-    n = 26 if k.hi else 12; m = Mat(METAL, '#C2C6C6'); k.lathe_at(-.12, .02, z, [(.205, 0), (.232, .012), (.236, .016), (.226, .014), (.200, .004), (0, .004)], n, m, crease=35); [k.tube([(-.12 + s * .222, -.03, z + .014), (-.12 + s * .258, -.02, z + .026), (-.12 + s * .258, .06, z + .026), (-.12 + s * .222, .07, z + .014)], .005, 4, m, caps=False) for s in (-1, 1)]
+        for y in (-.285, .285): k.cyl((x * 1.015, y * 1.02, 0), (x, y, .432), .017, .027, 6 if k.hi else 4, wal, caps='')
+    n = 14 if k.hi else 8; m = Mat(METAL, '#C2C6C6'); k.lathe_at(-.12, .02, z, [(.205, 0), (.234, .014), (.200, .004), (0, .004)], n, m, crease=35)
+    if k.hi: [k.tube([(-.12 + s * .222, -.03, z + .014), (-.12 + s * .258, -.02, z + .026), (-.12 + s * .258, .06, z + .026), (-.12 + s * .222, .07, z + .014)], .005, 3, m, caps=False) for s in (-1, 1)]
     caydanlik(k, -.19, .06, z + .004)
     for x, y in ((-.02, .115), (.02, -.02), (-.075, -.125), (.30, .10)): glass_tea(k, x, y, z + (.004 if x < .1 else 0))
-    k.lathe_at(-.235, -.105, z + .004, [(.022, 0), (.032, .012), (.030, .030), (.0, .036)], 10 if k.hi else 6, china); [k.box((-.235 + .010 * a, -.105 + .012 * b, z + .040), (.012, .012, .010), papers) for a, b in ((-1, 0), (1, .6), (.2, -1))] if k.hi else None
-    k.lathe_at(.33, -.12, z, [(.070, 0), (.118, .012), (.122, .016), (.080, .006), (0, .006)], n - 6, china, crease=35)
-    for i in range(7 if k.hi else 4): a = i * 2.4; r = .025 + .055 * (i % 3) / 2; k.lathe_at(.33 + r * math.cos(a), -.12 + r * math.sin(a), z + .007 + .010 * (i // 5), [(.026, 0), (.028, .008), (.018, .016), (0, .017)], 8 if k.hi else 5, Mat(PAINT, ('#C98B45', '#B8743A', '#D6A25C')[i % 3]))
+    if k.hi:
+        k.lathe_at(-.235, -.105, z + .004, [(.024, 0), (.031, .024), (.0, .034)], 6, china)
+    k.lathe_at(.33, -.12, z, [(.070, 0), (.120, .014), (.080, .006), (0, .006)], 10 if k.hi else 7, china, crease=35)
+    for i in range(5 if k.hi else 2): a = i * 2.4; r = .025 + .05 * (i % 3) / 2; k.lathe_at(.33 + r * math.cos(a), -.12 + r * math.sin(a), z + .007, [(.026, 0), (.026, .010), (0, .017)], 5, Mat(PAINT, ('#C98B45', '#B8743A', '#D6A25C')[i % 3]))
     k.box((-.36, .02, .197), (.22, .30, .022), papers.of('#A34A36'), bevel=.003); k.box((-.35, .03, .216), (.20, .27, .016), papers.of('#3D5F78'), bevel=.003); k.box((.34, -.02, .190), (.24, .32, .010), papers)
 
 
-@model('Interior_TurkishRugKilim', cat='interior', lods=2, ao=.4)
+@model('Interior_TurkishRugKilim', cat='interior', lods=3, ao=.4)
 def kilim(k):
-    """Woven flat rug: hooked medallions between running-dog borders; the pattern is the mesh."""
-    W, D = 2.80, 1.95; nx, ny = (56, 39) if k.hi else (28, 19); cw, cd = W / nx, D / ny; col = dict(r='#8E2F27', n='#2C3E58', c='#D8C8A6', o='#B9762F', g='#5E6B4A', d='#5B211C')
+    """Woven flat rug: hooked medallions between running-dog borders; mobile-budget mesh."""
+    W, D = 2.80, 1.95; col = dict(r='#8E2F27', n='#2C3E58', c='#D8C8A6', o='#B9762F', g='#5E6B4A', d='#5B211C')
+    if k.far:
+        k.span(-W / 2, W / 2, -D / 2, D / 2, 0, .016, Mat(FABRIC, col['r']), skip='d')
+        k.face([(-W * .35, -D * .32, .018), (W * .35, -D * .32, .018), (W * .35, D * .32, .018), (-W * .35, D * .32, .018)], Mat(FABRIC, col['n']))
+        return
+    nx, ny = (28, 20) if k.hi else (14, 10); cw, cd = W / nx, D / ny
     def motif(i, j):
         u, v = (i + .5) / nx * 56, (j + .5) / ny * 39; a, b = min(u, 56 - u), min(v, 39 - v); e = min(a, b)
-        if e < 1: return 'd'
-        if e < 2: return 'c'
-        if e < 5: t = (u if b < a else v); return 'c' if abs((t % 4) - 2) > (e - 2) * .62 else 'n'
-        if e < 6: return 'o'
-        if e < 7: return 'd'
+        if e < 1.5: return 'd'
+        if e < 2.5: return 'c'
+        if e < 5.5: t = (u if b < a else v); return 'c' if abs((t % 4) - 2) > (e - 2) * .62 else 'n'
+        if e < 6.5: return 'o'
+        if e < 7.5: return 'd'
         x = abs(((u - 7) % 14) - 7); y = abs(v - 19.5); q = x + y * .78
-        if q < 1.6: return 'o'
-        if q < 3.2: return 'c'
-        if q < 5.0: return 'n'
-        if q < 6.0: return 'c'
-        if q < 7.4: return 'g' if int((u - 7) // 14) % 2 else 'o'
-        if q < 8.2: return 'd'
+        if q < 1.8: return 'o'
+        if q < 3.4: return 'c'
+        if q < 5.2: return 'n'
+        if q < 6.2: return 'c'
+        if q < 7.6: return 'g' if int((u - 7) // 14) % 2 else 'o'
+        if q < 8.4: return 'd'
         w = abs((u % 7) - 3.5) + abs((v % 6) - 3); return 'c' if w < 1.1 else 'o' if w < 1.9 else 'r'
     for j in range(ny):
         i = 0; y0 = -D / 2 + j * cd
         while i < nx:
             m = motif(i, j); q = i
             while q < nx and motif(q, j) == m: q += 1
-            x0, x1 = -W / 2 + i * cw, -W / 2 + q * cw; f = lambda x, y: .017 + (.004 * noise.noise(Vector((x * 1.6, y * 1.6, 1))) if k.hi else 0); s = .94 + .10 * ((j * 7 + i * 3) % 5) / 5
+            x0, x1 = -W / 2 + i * cw, -W / 2 + q * cw; f = lambda x, y: .017 + (.003 * noise.noise(Vector((x * 1.6, y * 1.6, 1))) if k.hi else 0); s = .94 + .10 * ((j * 7 + i * 3) % 5) / 5
             k.face([(x0, y0, f(x0, y0)), (x1, y0, f(x1, y0)), (x1, y0 + cd, f(x1, y0 + cd)), (x0, y0 + cd, f(x0, y0 + cd))], Mat(FABRIC, shade(col[m], s)), None, [Vector((0, 0, 1))] * 4); i = q
     for a, b in (((-W / 2, -D / 2), (W / 2, -D / 2)), ((W / 2, -D / 2), (W / 2, D / 2)), ((W / 2, D / 2), (-W / 2, D / 2)), ((-W / 2, D / 2), (-W / 2, -D / 2))): k.face([(*a, 0), (*b, 0), (*b, .017), (*a, .017)], Mat(FABRIC, col['d']))
-    n = 44 if k.hi else 6
+    n = 18 if k.hi else 4
     for s in (-1, 1):
-        for i in range(n): y = -D / 2 + D * (i + .5) / n; w = D / n * (.30 if k.hi else .46); q = [(s * W / 2, y - w, .012), (s * (W / 2 + .075), y - w * .7 + .006 * math.sin(i * 2.1), .004), (s * (W / 2 + .078), y + w * .7 + .006 * math.sin(i * 2.1), .004), (s * W / 2, y + w, .012)]; k.face(q if s > 0 else q[::-1], Mat(FABRIC, '#D8CBAE'))
+        for i in range(n): y = -D / 2 + D * (i + .5) / n; w = D / n * .36; q = [(s * W / 2, y - w, .012), (s * (W / 2 + .075), y - w * .7, .004), (s * (W / 2 + .078), y + w * .7, .004), (s * W / 2, y + w, .012)]; k.face(q if s > 0 else q[::-1], Mat(FABRIC, '#D8CBAE'))
 
 
 def chair(k, x, y, rz):
     """Dining chair, seat top .47, back towards -y of its own frame."""
     with k.at(x, y, 0, rz):
-        for sx in (-1, 1): k.cyl((sx * .185, .185, 0), (sx * .180, .165, .43), .014, .020, 8 if k.hi else 5, wal, caps=''); k.tube([(sx * .185, -.235, 0), (sx * .182, -.180, .42), (sx * .178, -.205, .72), (sx * .168, -.245, .99)], [.014, .020, .018, .013], 7 if k.hi else 4, wal)
-        k.span(-.20, .20, -.19, .19, .385, .425, wal, skip='t'); soft(k, (0, 0, .447), (.43, .42, .055), cream, .024, .010, seed=x)
-        for i, z in enumerate((.64, .78, .925) if k.hi else (.68, .90)): yy = -.198 - .05 * max(0, z - .70) / .28; h = .045 if i < 2 else .085; pts = [(-.176, yy), (-.09, yy - .026), (.09, yy - .026), (.176, yy)]; [k.beam((*a, z), (*b, z), .016, h, wal, caps=False) for a, b in zip(pts, pts[1:])]
+        if k.far:
+            k.box((0, 0, .44), (.42, .42, .06), cream)
+            k.box((0, -.21, .76), (.38, .05, .42), wal)
+            [k.span(sx * .18 - .02, sx * .18 + .02, sy * .18 - .02, sy * .18 + .02, 0, .42, wal, skip='td') for sx in (-1, 1) for sy in (-1, 1)]
+            return
+        for sx in (-1, 1): k.cyl((sx * .185, .185, 0), (sx * .180, .165, .43), .014, .020, 6 if k.hi else 4, wal, caps=''); k.tube([(sx * .185, -.235, 0), (sx * .182, -.180, .42), (sx * .178, -.205, .72), (sx * .168, -.245, .99)], [.014, .020, .018, .013], 5 if k.hi else 4, wal)
+        k.span(-.20, .20, -.19, .19, .385, .425, wal, skip='t')
+        if k.hi: soft(k, (0, 0, .447), (.43, .42, .055), cream, .024, .010, seed=x)
+        else: k.box((0, 0, .447), (.42, .41, .055), cream)
+        for i, z in enumerate((.66, .80, .93) if k.hi else (.70, .91)): yy = -.20 - .05 * max(0, z - .70) / .28; h = .045 if i < 2 else .085; k.beam((-.176, yy, z), (.176, yy, z), .018, h, wal, caps=False)
 
 
-@model('Interior_DiningSet', cat='interior', ao=.8)
+@model('Interior_DiningSet', cat='interior', lods=3, ao=.8)
 def dining(k):
     """Table 1.56 x .90 at .78 and four chairs on the long sides."""
-    z = .78; table_top(k, 1.56, .90, z, .036, oak_l, .012); k.span(-.68, .68, -.36, .36, .665, .744, wal, skip='td')
+    z = .78
+    if k.far:
+        k.box((0, 0, z - .018), (1.56, .90, .036), oak_l)
+        for x in (-.68, .68):
+            for y in (-.36, .36): k.span(x - .03, x + .03, y - .03, y + .03, 0, .74, wal, skip='td')
+        for x in (-.42, .42): chair(k, x, -.545, 0); chair(k, x, .545, 180)
+        return
+    table_top(k, 1.56, .90, z, .036, oak_l, .012); k.span(-.68, .68, -.36, .36, .665, .744, wal, skip='td')
     for x in (-.68, .68):
-        for y in (-.36, .36): k.cyl((x * 1.02, y * 1.03, 0), (x, y, .744), .022, .036, 10 if k.hi else 5, wal, caps='')
+        for y in (-.36, .36): k.cyl((x * 1.02, y * 1.03, 0), (x, y, .744), .022, .036, 7 if k.hi else 5, wal, caps='')
     for x in (-.42, .42): chair(k, x, -.545, 0); chair(k, x, .545, 180)
     k.span(-.62, .62, -.16, .16, z, z + .003, linen, skip='d'); [k.span(s * .60 - .012, s * .60 + .012, -.16, .16, z + .003, z + .004, brick_, skip='d') for s in (-1, 1)]
-    n = 18 if k.hi else 9; k.lathe_at(0, 0, z + .003, [(.055, 0), (.075, .006), (.140, .050), (.172, .078), (.166, .080), (.120, .044), (0, .022)], n, china, crease=60)
-    for i, (a, r, c) in enumerate(((0, .075, '#C24E2E'), (1.5, .078, '#D8932E'), (3.1, .074, '#B7B94A'), (4.6, .076, '#C24E2E'), (0, 0, '#D8932E'))): k.blob((r * math.cos(a), r * math.sin(a), z + (.078 if i < 4 else .115)), .040, Mat(PAINT, c), 2, 0, .92, .8, i)
+    n = 10 if k.hi else 6; k.lathe_at(0, 0, z + .003, [(.055, 0), (.155, .062), (.172, .078), (.120, .044), (0, .022)], n, china, crease=60)
+    if k.hi:
+        for i, (a, r, c) in enumerate(((0, .075, '#C24E2E'), (1.5, .078, '#D8932E'), (3.1, .074, '#B7B94A'), (4.6, .076, '#C24E2E'), (0, 0, '#D8932E'))): k.lathe_at(r * math.cos(a), r * math.sin(a), z + (.052 if i < 4 else .090), [(.024, 0), (.040, .032), (.028, .062), (0, .070)], 6, Mat(PAINT, c))
     for x in (-.42, .42):
-        for s in (-1, 1): k.lathe_at(x, s * .29, z, [(.060, 0), (.104, .008), (.108, .012), (.070, .005), (0, .005)], n, china, crease=35); k.lathe_at(x + .16, s * .22, z, [(.022, 0), (.026, .06), (.029, .095), (.027, .095), (.021, .008), (0, .008)], 10 if k.hi else 6, Mat(PAINT, '#C6D2D3'), crease=60); k.beam((x - .135, s * .22, z + .004), (x - .135, s * .38, z + .004), .010, .004, steel)
+        for s in (-1, 1):
+            k.lathe_at(x, s * .29, z, [(.060, 0), (.108, .012), (.070, .005), (0, .005)], n, china, crease=35)
+            if k.hi: k.lathe_at(x + .16, s * .22, z, [(.022, 0), (.028, .092), (.021, .008), (0, .008)], 6, Mat(PAINT, '#C6D2D3'), crease=60); k.beam((x - .135, s * .22, z + .004), (x - .135, s * .38, z + .004), .010, .004, steel)
 
 
-@model('Interior_StudyDesk', cat='interior', ao=.8)
+@model('Interior_StudyDesk', cat='interior', lods=3, ao=.8)
 def desk(k):
     """Desk 1.36 x .66 with drawers at +x; the user sits on the +y side."""
-    z = .77; k.box((0, 0, z - .016), (1.36, .66, .032), oak, bevel=.008); k.span(.23, .65, -.29, .29, .05, .735, shell, bevel=.006, skip='td'); k.span(.25, .63, -.27, .27, 0, .05, drk, skip='td')
+    z = .77
+    if k.far:
+        k.box((0, 0, z - .016), (1.36, .66, .032), oak)
+        k.span(.23, .65, -.29, .29, 0, .74, shell, skip='d')
+        k.span(-.64, -.60, -.28, .28, 0, .74, drk, skip='d')
+        k.box((-.12, -.185, 1.065), (.62, .03, .37), drk)
+        k.box((-.12, .53, .46), (.46, .46, .08), teal); k.box((-.12, .74, .78), (.44, .07, .44), teal)
+        return
+    k.box((0, 0, z - .016), (1.36, .66, .032), oak, bevel=.008); k.span(.23, .65, -.29, .29, .05, .735, shell, bevel=.006, skip='td'); k.span(.25, .63, -.27, .27, 0, .05, drk, skip='td')
     for i, (a, b) in enumerate(((.57, .715), (.41, .555), (.08, .395))): k.span(.245, .635, .29, .306, a, b, shell.dark(.97), bevel=.005, skip='b'); k.span(.38, .50, .306, .320, b - .035, b - .022, steel)
     for y in (-.265, .265): k.beam((-.62, y, 0), (-.62, y, .738), .035, .035, drk)
     k.beam((-.62, -.265, .03), (-.62, .265, .03), .035, .03, drk, caps=False); k.beam((-.62, -.265, .70), (.23, -.265, .70), .02, .06, drk, caps=False)
     # monitor, keyboard, mouse on a mat, lamp, books, mug
     k.box((-.12, -.185, 1.065), (.62, .022, .37), drk, bevel=.006); k.box((-.12, -.200, 1.06), (.30, .02, .20), drk, bevel=.008); k.face([(.18, -.1735, .895), (-.42, -.1735, .895), (-.42, -.1735, 1.238), (.18, -.1735, 1.238)], Mat(EMIT, '#3E6F86'))
     if k.hi:   # what is on the screen: an open window with text and a side bar
-        q = lambda a, b, c, d, m: k.face([(b, -.1722, c), (a, -.1722, c), (a, -.1722, d), (b, -.1722, d)], m); q(-.40, -.02, .93, 1.21, Mat(EMIT, '#E8ECEA')); q(-.40, -.02, 1.19, 1.21, Mat(EMIT, '#28536B')); [q(-.05 - .28 * w, -.05, 1.155 - i * .028, 1.164 - i * .028, Mat(EMIT, '#7E9299')) for i, w in enumerate((.9, 1, .7, .95, .5, 1, .8))]; q(.01, .16, 1.05, 1.20, Mat(EMIT, '#D8A24A')); q(.01, .16, .93, 1.03, Mat(EMIT, '#6FA07C'))
+        q = lambda a, b, c, d, m: k.face([(b, -.1722, c), (a, -.1722, c), (a, -.1722, d), (b, -.1722, d)], m); q(-.40, -.02, .93, 1.21, Mat(EMIT, '#E8ECEA')); q(-.40, -.02, 1.19, 1.21, Mat(EMIT, '#28536B')); q(.01, .16, 1.05, 1.20, Mat(EMIT, '#D8A24A')); q(.01, .16, .93, 1.03, Mat(EMIT, '#6FA07C'))
     k.beam((-.12, -.20, .78), (-.12, -.20, 1.0), .04, .022, drk); k.box((-.12, -.17, .776), (.24, .17, .010), drk, bevel=.004); k.box((-.12, .10, .7715), (.62, .27, .003), Mat(FABRIC, '#3A3F45')); k.box((-.17, .09, .782), (.40, .125, .014), drk, bevel=.004)
-    if k.hi: [k.box((-.345 + i * .0345, .05 + j * .027, .7915), (.028, .021, .006), Mat(PAINT, '#4B5056')) for i in range(11) for j in range(4)]
-    k.blob((.11, .09, .783), (.028, .046, .017), Mat(PAINT, '#2C3034'), 2, 0, 1)
-    k.lathe_at(.55, -.20, z, [(.075, 0), (.075, .012), (.012, .018)], 14 if k.hi else 7, drk); k.tube([(.55, -.20, .785), (.58, -.22, 1.00), (.44, -.16, 1.17)], .008, 5 if k.hi else 3, drk)
-    with k.at(.42, -.15, 1.165, 20, -25): k.lathe([(.072, -.075), (.066, -.06), (.030, .0), (.018, .012), (0, .014)], 14 if k.hi else 7, Mat(PMETAL, '#B0442F')); k.lathe([(0, -.060), (.064, -.066)], 14 if k.hi else 7, Mat(EMIT, '#FFE6B4'))
+    if k.hi:
+        [k.box((-.17, .05 + j * .027, .7915), (.37, .019, .006), Mat(PAINT, '#4B5056')) for j in range(4)]
+    k.box((.11, .09, .783), (.056, .090, .028), Mat(PAINT, '#2C3034'), bevel=.010)
+    k.lathe_at(.55, -.20, z, [(.075, 0), (.075, .012), (.012, .018)], 9 if k.hi else 6, drk); k.tube([(.55, -.20, .785), (.58, -.22, 1.00), (.44, -.16, 1.17)], .008, 4 if k.hi else 3, drk)
+    with k.at(.42, -.15, 1.165, 20, -25): k.lathe([(.072, -.075), (.066, -.06), (.030, .0), (0, .014)], 9 if k.hi else 6, Mat(PMETAL, '#B0442F')); k.lathe([(0, -.060), (.064, -.066)], 9 if k.hi else 6, Mat(EMIT, '#FFE6B4'))
     for i, (w, c, a) in enumerate(((.20, '#9B3A2C', 4), (.19, '#31567A', -5), (.17, '#C2A057', 8))):
         with k.at(.40, .11, z + .002 + i * .032, a): k.box((0, 0, .015), (w, .145, .030), Mat(PAINT, c), bevel=.003); k.box((.004, .003, .015), (w - .004, .145, .022), papers)
-    k.lathe_at(-.52, .02, z, [(.034, 0), (.037, .005), (.038, .092), (.034, .092), (.032, .070), (0, .070)], 14 if k.hi else 7, Mat(PAINT, '#3E6E6A'), crease=40); k.tube([(-.558, .02, z + .076), (-.590, .02, z + .066), (-.590, .02, z + .032), (-.557, .02, z + .022)], .006, 5 if k.hi else 3, Mat(PAINT, '#3E6E6A'), caps=False)
+    k.lathe_at(-.52, .02, z, [(.036, 0), (.038, .092), (.032, .070), (0, .070)], 8 if k.hi else 5, Mat(PAINT, '#3E6E6A'), crease=40)
     # swivel chair, seat .50, turned to the desk
     with k.at(-.12, .53, 0):
-        for i in range(5): a = TAU * i / 5 + .3; x, y = .235 * math.cos(a), .235 * math.sin(a); k.beam((0, 0, .085), (x, y, .062), .034, .024, drk); k.cyl((x - .014 * math.sin(a), y + .014 * math.cos(a), .026), (x + .014 * math.sin(a), y - .014 * math.cos(a), .026), .026, .026, 9 if k.hi else 5, P.rubber)
-        k.cyl((0, 0, .07), (0, 0, .42), .030, .022, 10 if k.hi else 5, drk); k.span(-.12, .12, -.12, .12, .405, .430, drk, bevel=.01); soft(k, (0, -.01, .465), (.47, .46, .080), teal, .036, .014, seed=2); k.tube([(0, .12, .42), (0, .235, .45), (0, .255, .62)], .018, 5 if k.hi else 3, drk); soft(k, (0, .222, .80), (.44, .070, .46), teal, .034, .016, seed=4, rx=-7)
-        for s in (-1, 1): k.tube([(s * .20, .05, .42), (s * .268, .04, .46), (s * .268, .02, .64)], .012, 5 if k.hi else 3, drk); k.box((s * .268, .0, .652), (.052, .24, .026), drk, bevel=.010)
+        for i in range(5): a = TAU * i / 5 + .3; x, y = .235 * math.cos(a), .235 * math.sin(a); k.beam((0, 0, .085), (x, y, .062), .034, .024, drk); k.cyl((x - .014 * math.sin(a), y + .014 * math.cos(a), .026), (x + .014 * math.sin(a), y - .014 * math.cos(a), .026), .026, .026, 6 if k.hi else 4, P.rubber)
+        k.cyl((0, 0, .07), (0, 0, .42), .030, .022, 6 if k.hi else 4, drk); k.span(-.12, .12, -.12, .12, .405, .430, drk, bevel=.01)
+        if k.hi: soft(k, (0, -.01, .465), (.47, .46, .080), teal, .036, .014, seed=2); soft(k, (0, .222, .80), (.44, .070, .46), teal, .034, .016, seed=4, rx=-7)
+        else: k.box((0, -.01, .465), (.46, .45, .080), teal); k.box((0, .222, .80), (.44, .070, .46), teal)
+        k.tube([(0, .12, .42), (0, .235, .45), (0, .255, .62)], .018, 4 if k.hi else 3, drk)
+        for s in (-1, 1): k.tube([(s * .20, .05, .42), (s * .268, .04, .46), (s * .268, .02, .64)], .012, 4 if k.hi else 3, drk); k.box((s * .268, .0, .652), (.052, .24, .026), drk, bevel=.010)
 
 
 @model('Interior_BedroomSet', cat='interior', ao=.9)
@@ -218,60 +261,81 @@ def bed(k):
 
 
 def pack(k, x, y, z, w, d, h, c, kind, seed):
-    """One article on a shelf: bottle, can, jar, carton or bag."""
-    m = Mat(PAINT, c); lab = Mat(PAINT, mix(c, '#F3EBD6', .75)); n = 8 if k.hi else 5; r = w / 2
-    if kind == 'bottle': k.lathe_at(x, y, z, [(r * .9, 0), (r, .01), (r, h * .58), (r * .36, h * .82), (r * .36, h * .94), (r * .42, h * .95), (r * .40, h), (0, h)], n, m, crease=45); k.lathe_at(x, y, z, [(r * 1.02, h * .18), (r * 1.02, h * .48)], n, lab)
-    elif kind == 'can': k.lathe_at(x, y, z, [(r * .92, 0), (r, .008), (r, h - .010), (r * .92, h), (0, h - .004)], n, m, crease=35); k.lathe_at(x, y, z, [(r * 1.015, h * .25), (r * 1.015, h * .75)], n, lab)
-    elif kind == 'jar': k.lathe_at(x, y, z, [(r * .9, 0), (r, .012), (r, h * .74), (r * .78, h * .82)], n, m, crease=60); k.lathe_at(x, y, z, [(r * .84, h * .82), (r * .84, h), (0, h)], n, Mat(METAL, '#C9A24A' if seed % 2 else '#B33A2C'), crease=35)
-    elif kind == 'bag': k.box((x, y, z + h * .42), (w * .96, d * .72, h * .84), m, bevel=.02); k.box((x, y, z + h * .91), (w * .84, .012, h * .16), m.dark(.85)); k.span(x - w * .32, x + w * .32, y + d * .36, y + d * .37, z + h * .28, z + h * .62, lab, skip='b')
-    else: k.box((x, y, z + h / 2), (w * .97, d, h), m, bevel=.003); k.span(x - w * .34, x + w * .34, y + d / 2, y + d / 2 + .002, z + h * .30, z + h * .72, lab, skip='b')
+    """One article on a shelf: bottle, can, jar, carton or bag (mobile-budget)."""
+    m = Mat(PAINT, c); lab = Mat(PAINT, mix(c, '#F3EBD6', .75)); n = 6 if k.hi else 4; r = w / 2
+    if kind == 'bottle': k.lathe_at(x, y, z, [(r, 0), (r, h * .60), (r * .38, h * .84), (r * .38, h), (0, h)], n, m, crease=45)
+    elif kind == 'can': k.lathe_at(x, y, z, [(r, 0), (r, h), (0, h)], n, m, crease=35)
+    elif kind == 'jar': k.lathe_at(x, y, z, [(r, 0), (r, h * .76), (r * .80, h * .82)], n, m, crease=60); k.lathe_at(x, y, z, [(r * .84, h * .82), (r * .84, h), (0, h)], n, Mat(METAL, '#C9A24A' if seed % 2 else '#B33A2C'), crease=35)
+    elif kind == 'bag': k.box((x, y, z + h * .44), (w * .94, d * .70, h * .86), m); k.span(x - w * .32, x + w * .32, y + d * .355, y + d * .365, z + h * .28, z + h * .62, lab, skip='b')
+    else: k.box((x, y, z + h / 2), (w * .95, d, h), m); k.span(x - w * .34, x + w * .34, y + d / 2, y + d / 2 + .002, z + h * .30, z + h * .72, lab, skip='b')
 
 
-@model('Interior_MarketShelf', cat='interior', ao=.6)
+@model('Interior_MarketShelf', cat='interior', lods=3, ao=.6)
 def gondola(k):
     """Shop shelf 1.92 x .51 x 1.84, stocked by kind: water and soda, tins, jars, cartons and bags."""
+    if k.far:
+        k.span(-.95, .95, -.245, .24, 0, 1.84, wht, skip='d')
+        k.span(-.95, .95, -.04, .248, 1.795, 1.84, Mat(PMETAL, '#A8342A'))
+        for j, z in enumerate((.26, .74, 1.18, 1.60)):
+            k.face([(.90, .244, z - .12), (-.90, .244, z - .12), (-.90, .244, z + .14), (.90, .244, z + .14)], Mat(PAINT, ('#8FB9C4', '#A6372B', '#4C7A56', '#D1A33A')[j]))
+        return
     k.span(-.95, .95, -.245, -.215, .04, 1.84, wht, bevel=.004); [k.box((x, .0, .92), (.035, .49, 1.84), wht.dark(.86), bevel=.004) for x in (-.94, .94)]; k.span(-.92, .92, -.21, .235, 0, .13, wht.dark(.80), skip='td')
     k.span(-.95, .95, -.04, .245, 1.795, 1.84, Mat(PMETAL, '#A8342A'), bevel=.004); import random; rg = random.Random(12)
-    rows = ((.13, (('bottle', .092, .30, ('#8FB9C4', '#B7D3D6')), ('bottle', .088, .29, ('#A8432E', '#33241F')), ('carton', .16, .24, ('#C9A13B', '#9C4A2D')), ('bag', .20, .27, ('#D8CBA8', '#B9A67A')))),
-            (.62, (('can', .078, .115, ('#A6372B', '#3D6B48')), ('jar', .082, .13, ('#8C3A22', '#B7802F')), ('can', .080, .16, ('#2F5C86', '#C7A33E')), ('carton', .11, .22, ('#E3D9BE', '#5E88A3')))),
-            (1.06, (('carton', .13, .25, ('#4C7A56', '#B24A33')), ('carton', .105, .21, ('#C98E36', '#7A3F6B')), ('jar', .085, .15, ('#C9A25A', '#6B3B22')), ('bag', .16, .24, ('#A33C31', '#D2A443')))),
-            (1.48, (('bag', .17, .25, ('#D1A33A', '#B4452F')), ('can', .072, .12, ('#7E4A9A', '#C4572E')), ('carton', .12, .19, ('#EDE4CC', '#3E6E87')), ('bottle', .070, .24, ('#C5A23C', '#7E9A3E')))))
+    rows = ((.13, (('bottle', .11, .30, ('#8FB9C4', '#B7D3D6')), ('bottle', .105, .29, ('#A8432E', '#33241F')), ('carton', .16, .24, ('#C9A13B', '#9C4A2D')), ('bag', .20, .27, ('#D8CBA8', '#B9A67A')))),
+            (.62, (('can', .095, .12, ('#A6372B', '#3D6B48')), ('jar', .10, .135, ('#8C3A22', '#B7802F')), ('can', .095, .16, ('#2F5C86', '#C7A33E')), ('carton', .12, .22, ('#E3D9BE', '#5E88A3')))),
+            (1.06, (('carton', .14, .25, ('#4C7A56', '#B24A33')), ('carton', .115, .21, ('#C98E36', '#7A3F6B')), ('jar', .10, .15, ('#C9A25A', '#6B3B22')), ('bag', .17, .24, ('#A33C31', '#D2A443')))),
+            (1.48, (('bag', .18, .25, ('#D1A33A', '#B4452F')), ('can', .09, .125, ('#7E4A9A', '#C4572E')), ('carton', .13, .19, ('#EDE4CC', '#3E6E87')), ('bottle', .09, .24, ('#C5A23C', '#7E9A3E')))))
     for z, kinds in rows:
         if z > .2: k.span(-.92, .92, -.21, .23, z - .028, z, wht, bevel=.003); k.face([(.92, .232, z - .034), (-.92, .232, z - .034), (-.92, .246, z + .004), (.92, .246, z + .004)], Mat(PAINT, '#D8B83C'))
         elif k.hi: k.face([(.92, .236, .08), (-.92, .236, .08), (-.92, .240, .125), (.92, .240, .125)], Mat(PAINT, '#D8B83C'))
-        if z > .2 and k.hi: [k.span(-.84 + i * .186, -.84 + i * .186 + .07, .2465, .2485, z - .026, z - .002, papers, skip='b') for i in range(10)]
-        x = -.90
-        for q, (kind, w, h, cs) in enumerate(kinds):
-            end = -.90 + (q + 1) * .45; j = 0
-            while x + w < end + .01:
-                c = cs[0 if (j // 2) % 2 == 0 else 1]; gap = rg.random() < .07
-                if not gap:
-                    pack(k, x + w / 2, .15 - rg.random() * .012, z, w * .95, min(.16, w * 1.2), h, shade(c, .95 + rg.random() * .1), kind, j)
-                    if k.hi and kind in ('carton', 'bag'): k.span(x + .01, x + w - .01, -.18, .05, z, z + h * .96, Mat(PAINT, shade(c, .7)), skip='db')
-                x += w + .006; j += 1
-            x = end
-    k.span(-.90, .90, -.20, -.02, .14, .40, Mat(PAINT, '#4E5A5E'), skip='db') if not k.hi else None
+        if k.hi:
+            x = -.90
+            for q, (kind, w, h, cs) in enumerate(kinds):
+                end = -.90 + (q + 1) * .45; j = 0
+                while x + w < end + .01:
+                    c = cs[0 if (j // 2) % 2 == 0 else 1]; gap = rg.random() < .07
+                    if not gap:
+                        pack(k, x + w / 2, .15 - rg.random() * .012, z, w * .95, min(.16, w * 1.2), h, shade(c, .95 + rg.random() * .1), kind, j)
+                    x += w + .010; j += 1
+                k.span(-.90 + q * .45 + .01, end - .01, -.18, .02, z, z + h * .92, Mat(PAINT, shade(cs[0], .72)), skip='db')
+                x = end
+        else:
+            for q, (kind, w, h, cs) in enumerate(kinds):
+                x0 = -.90 + q * .45 + .01; x1 = x0 + .43
+                k.span(x0, x1, -.14, .20, z, z + h, Mat(PAINT, cs[0]), skip='db')
 
 
-@model('Interior_PlumberBench', cat='interior', ao=.8)
+@model('Interior_PlumberBench', cat='interior', lods=3, ao=.8)
 def bench(k):
     """Fitter's workbench 1.80 x .75, top .89, tools and pipes on it."""
-    [k.box((0, y, .862), (1.80, .245, .055), oak.of(c), bevel=.006) for y, c in ((-.25, '#8A6240'), (0, '#946A45'), (.25, '#835B3A'))]; st = Mat(PMETAL, '#37587A')
+    st = Mat(PMETAL, '#37587A'); red = Mat(PMETAL, '#A93226')
+    if k.far:
+        k.box((0, 0, .862), (1.80, .75, .055), oak)
+        k.box((0, 0, .255), (1.70, .64, .03), P.galv)
+        for x in (-.84, .84): [k.span(x - .03, x + .03, y - .03, y + .03, 0, .835, st, skip='td') for y in (-.31, .31)]
+        k.box((-.52, -.06, .99), (.50, .25, .20), red)
+        k.box((.62, .22, .98), (.20, .20, .18), Mat(PMETAL, '#2F4A66'))
+        return
+    [k.box((0, y, .862), (1.80, .245, .055), oak.of(c), bevel=.006 if k.hi else 0) for y, c in ((-.25, '#8A6240'), (0, '#946A45'), (.25, '#835B3A'))]
     for x in (-.84, .84):
         for y in (-.31, .31): k.beam((x, y, 0), (x, y, .835), .055, .055, st); k.box((x, y, .006), (.09, .09, .012), st)
         k.beam((x, -.31, .22), (x, .31, .22), .045, .045, st, caps=False)
     for y in (-.31, .31): k.beam((-.84, y, .80), (.84, y, .80), .03, .065, st, caps=False)
-    k.box((0, 0, .255), (1.70, .64, .022), P.galv, bevel=.004); n = 12 if k.hi else 6
-    for i, y in enumerate((-.23, -.155, -.08, -.005)): k.cyl((-.83 + .03 * i, y, .303), (.80 + .02 * (i % 2), y, .303), .033, .033, n, wht if i % 2 == 0 else Mat(PAINT, '#C77B3A'))
-    for i in range(4 if k.hi else 2): k.tube([(.45 + (.15 - .012 * i) * math.cos(TAU * j / 14), .12 + (.15 - .012 * i) * math.sin(TAU * j / 14), .280 + i * .020) for j in range(15)], .009, 5 if k.hi else 3, Mat(METAL, '#B0683C'), caps=False)
-    red = Mat(PMETAL, '#A93226'); z = .89   # toolbox with cantilever lid, vice, wrench, fittings, tray
-    k.box((-.52, -.06, z + .085), (.50, .25, .17), red, bevel=.010); k.face([(-.28, .065, z + .17), (-.76, .065, z + .17), (-.76, -.03, z + .245), (-.28, -.03, z + .245)], red); k.face([(-.76, -.185, z + .17), (-.28, -.185, z + .17), (-.28, -.09, z + .245), (-.76, -.09, z + .245)], red); k.span(-.76, -.28, -.09, -.03, z + .235, z + .247, red.dark(.8)); [k.face(([(s * .24 - .52, -.185, z + .17), (s * .24 - .52, .065, z + .17), (s * .24 - .52, -.03, z + .245), (s * .24 - .52, -.09, z + .245)])[::s], red.dark(.9)) for s in (-1, 1)]
-    k.tube([(-.64, -.06, z + .245), (-.63, -.06, z + .30), (-.41, -.06, z + .30), (-.40, -.06, z + .245)], .010, 5 if k.hi else 3, P.chrome); [k.box((x, .070, z + .15), (.045, .012, .045), P.chrome, bevel=.004) for x in (-.66, -.38)]
-    cast = Mat(PMETAL, '#2F4A66'); k.box((.62, .20, z + .025), (.20, .20, .05), cast, bevel=.012); k.box((.62, .22, z + .095), (.13, .15, .10), cast, bevel=.018); k.box((.62, .20, z + .165), (.17, .055, .055), cast, bevel=.010); k.box((.62, .285, z + .165), (.17, .055, .055), cast, bevel=.010); [k.box((.62, y, z + .180), (.16, .010, .040), P.galv) for y in (.230, .252)]; k.cyl((.62, .31, z + .11), (.62, .42, z + .11), .014, .014, 8 if k.hi else 5, P.chrome); k.cyl((.52, .41, z + .11), (.72, .41, z + .11), .007, .007, 6 if k.hi else 4, P.chrome)
-    with k.at(.20, .15, z + .014, 24): k.box((-.05, 0, 0), (.26, .030, .020), red, bevel=.006); k.box((.105, .010, 0), (.075, .070, .024), steel, bevel=.008); k.box((.135, -.030, 0), (.030, .050, .022), steel, bevel=.006)
-    with k.at(.02, -.16, z + .012, -12): k.cyl((-.13, 0, 0), (.02, 0, 0), .013, .013, 8 if k.hi else 5, Mat(PAINT, '#C9862C')); k.cyl((.02, 0, 0), (.16, 0, 0), .005, .005, 6 if k.hi else 4, steel)
+    k.box((0, 0, .255), (1.70, .64, .022), P.galv, bevel=.004 if k.hi else 0); n = 12 if k.hi else 5
+    for i, y in enumerate((-.23, -.155, -.08, -.005) if k.hi else (-.18, -.04)): k.cyl((-.83 + .03 * i, y, .303), (.80 + .02 * (i % 2), y, .303), .033, .033, n, wht if i % 2 == 0 else Mat(PAINT, '#C77B3A'))
+    if k.hi:
+        for i in range(4): k.tube([(.45 + (.15 - .012 * i) * math.cos(TAU * j / 14), .12 + (.15 - .012 * i) * math.sin(TAU * j / 14), .280 + i * .020) for j in range(15)], .009, 5, Mat(METAL, '#B0683C'), caps=False)
+    z = .89   # toolbox with cantilever lid, vice, wrench, fittings, tray
+    k.box((-.52, -.06, z + .085), (.50, .25, .17), red, bevel=.010 if k.hi else 0); k.face([(-.28, .065, z + .17), (-.76, .065, z + .17), (-.76, -.03, z + .245), (-.28, -.03, z + .245)], red); k.face([(-.76, -.185, z + .17), (-.28, -.185, z + .17), (-.28, -.09, z + .245), (-.76, -.09, z + .245)], red); k.span(-.76, -.28, -.09, -.03, z + .235, z + .247, red.dark(.8)); [k.face(([(s * .24 - .52, -.185, z + .17), (s * .24 - .52, .065, z + .17), (s * .24 - .52, -.03, z + .245), (s * .24 - .52, -.09, z + .245)])[::s], red.dark(.9)) for s in (-1, 1)]
+    if k.hi: k.tube([(-.64, -.06, z + .245), (-.63, -.06, z + .30), (-.41, -.06, z + .30), (-.40, -.06, z + .245)], .010, 5, P.chrome); [k.box((x, .070, z + .15), (.045, .012, .045), P.chrome, bevel=.004) for x in (-.66, -.38)]
+    cast = Mat(PMETAL, '#2F4A66'); k.box((.62, .20, z + .025), (.20, .20, .05), cast, bevel=.012 if k.hi else 0); k.box((.62, .22, z + .095), (.13, .15, .10), cast, bevel=.018 if k.hi else 0); k.box((.62, .20, z + .165), (.17, .055, .055), cast, bevel=.010 if k.hi else 0); k.box((.62, .285, z + .165), (.17, .055, .055), cast, bevel=.010 if k.hi else 0)
+    if k.hi: [k.box((.62, y, z + .180), (.16, .010, .040), P.galv) for y in (.230, .252)]; k.cyl((.62, .31, z + .11), (.62, .42, z + .11), .014, .014, 8, P.chrome); k.cyl((.52, .41, z + .11), (.72, .41, z + .11), .007, .007, 6, P.chrome)
+    if k.hi:
+        with k.at(.20, .15, z + .014, 24): k.box((-.05, 0, 0), (.26, .030, .020), red, bevel=.006); k.box((.105, .010, 0), (.075, .070, .024), steel, bevel=.008); k.box((.135, -.030, 0), (.030, .050, .022), steel, bevel=.006)
+        with k.at(.02, -.16, z + .012, -12): k.cyl((-.13, 0, 0), (.02, 0, 0), .013, .013, 8, Mat(PAINT, '#C9862C')); k.cyl((.02, 0, 0), (.16, 0, 0), .005, .005, 6, steel)
     k.span(.26, .56, -.30, -.08, z, z + .045, P.galv, skip='t'); k.face([(.265, -.295, z + .012), (.555, -.295, z + .012), (.555, -.085, z + .012), (.265, -.085, z + .012)], drk)
-    for i in range(9 if k.hi else 4): x, y = .30 + .055 * (i % 5), -.25 + .10 * (i // 5) + .02 * (i % 2); k.cyl((x - .016, y, z + .032), (x + .016, y + .01, z + .032), .017, .017, 6, brass if i % 3 else Mat(METAL, '#B0683C'))
+    if k.hi:
+        for i in range(9): x, y = .30 + .055 * (i % 5), -.25 + .10 * (i // 5) + .02 * (i % 2); k.cyl((x - .016, y, z + .032), (x + .016, y + .01, z + .032), .017, .017, 6, brass if i % 3 else Mat(METAL, '#B0683C'))
     k.lathe_at(-.10, .25, z, [(.040, 0), (.042, .006), (.042, .085), (.024, .100), (.024, .120), (0, .122)], n, Mat(PAINT, '#3C6E54'), crease=35); k.lathe_at(-.20, .27, z, [(.034, 0), (.034, .070), (0, .072)], n, Mat(PAINT, '#C9B23C'), crease=35)
 
 
@@ -379,3 +443,146 @@ def mangal(k):
     k.lathe_at(1.12, .12, z + .404, [(.050, 0), (.072, .030), (.068, .062), (.036, .084), (.026, .088), (0, .104)], N, china, crease=60); k.tube([(1.185, .12, z + .43), (1.215, .12, z + .455), (1.228, .12, z + .478)], [.010, .008, .006], 5 if k.hi else 3, china)
     [glass_tea(k, x, y, z) for x, y in ((.92, -.28), (.62, -.30), (.58, .30), (.98, .36))]; k.lathe_at(.50, .0, z, [(.10, 0), (.150, .040), (.156, .044), (.110, .012), (0, .010)], N, china, crease=45); [k.blob((.50 + .06 * math.cos(i * 1.3), .06 * math.sin(i * 1.3), z + .045), .036, Mat(PAINT, ('#B3341F', '#5C8A3C', '#C9C4A6')[i % 3]), 1, 0, .85) for i in range(5)]
     with k.at(.72, .02, z, 20): k.box((0, 0, .010), (.30, .19, .020), oak, bevel=.005); k.box((-.02, 0, .045), (.22, .10, .055), Mat(PAINT, '#B9803F'), bevel=.022)
+
+
+# ------------------------------------------------------------------ architectural interior fixtures & tea chair
+@model('Interior_CeilingLamp', cat='interior', lods=3, ao=0.4, ground=False)
+def ceiling_lamp(k):
+    """Brushed-brass & warm opal-glass semi-flush ceiling pendant; pivot at z=0 against ceiling."""
+    gl = Mat(EMIT, '#FFE8BA')
+    if k.far:
+        k.lathe_at(0, 0, -.06, [(.04, 0), (.20, -.12), (0, -.24)], 5, gl)
+        return
+    n = 16 if k.hi else 8
+    k.lathe_at(0, 0, 0, [(0, 0), (.11, 0), (.11, -.028), (.035, -.036), (.022, -.12)], n, brass, crease=40)
+    k.lathe_at(0, 0, -.11, [(.04, 0), (.19, -.055), (.21, -.115), (.15, -.185), (.06, -.215), (0, -.22)], n, gl)
+    if k.hi: k.lathe_at(0, 0, -.33, [(.045, 0), (.022, -.018), (0, -.022)], 8, brass)
+
+
+@model('Interior_WindowCurtain', cat='interior', lods=3, ao=0.5)
+def window_curtain(k):
+    """1.85 m window curtain assembly: brushed brass rod, sheer white tulle (tül), and pleated linen side drapes."""
+    rod_z = 2.28; sheer = Mat(FABRIC, '#F4F1E8'); drape = Mat(FABRIC, '#C8B89E', 2)
+    if k.far:
+        k.face([(-.58, .04, .18), (.58, .04, .18), (.58, .04, rod_z - .02), (-.58, .04, rod_z - .02)], sheer)
+        for sx in (-1, 1):
+            xa, xb = (sx * .52, sx * .90) if sx > 0 else (sx * .90, sx * .52)
+            k.face([(xa, .07, .03), (xb, .07, .03), (xb, .07, rod_z + .01), (xa, .07, rod_z + .01)], drape)
+        return
+    k.cyl((-.98, .055, rod_z), (.98, .055, rod_z), .012, .012, 8 if k.hi else 5, brass)
+    if k.hi: [k.blob((sx * 1.0, .055, rod_z), .024, brass, 1, 0) for sx in (-1, 1)]
+    [k.beam((sx * .72, 0, rod_z), (sx * .72, .06, rod_z), .014, .014, brass) for sx in (-1, 1)]
+    # Sheer inner tulle panel with subtle vertical folds
+    nf = 14 if k.hi else 4
+    for i in range(nf):
+        x0, x1 = -.58 + 1.16 * i / nf, -.58 + 1.16 * (i + 1) / nf
+        y0, y1 = .035 + .012 * math.sin(i * 1.9), .035 + .012 * math.sin((i + 1) * 1.9)
+        q = [(x0, y0, .18), (x1, y1, .18), (x1, y1, rod_z - .02), (x0, y0, rod_z - .02)]
+        k.face(q, sheer); k.face(q[::-1], sheer.dark(.92))
+    # Pleated side drapes left and right
+    pf = 7 if k.hi else 3
+    for sx in (-1, 1):
+        for i in range(pf):
+            u0, u1 = i / pf, (i + 1) / pf
+            x0 = sx * (.52 + .38 * u0); x1 = sx * (.52 + .38 * u1)
+            xa, xb = (x0, x1) if sx > 0 else (x1, x0)
+            ya = .065 + .022 * math.sin(i * 2.4); yb = .065 + .022 * math.sin((i + 1) * 2.4)
+            q = [(xa, ya, .03), (xb, yb, .03), (xb, yb, rod_z + .01), (xa, ya, rod_z + .01)]
+            k.face(q, drape); k.face(q[::-1], drape.dark(.86))
+
+
+@model('Interior_WallSwitchSet', cat='interior', lods=2, ao=0.3, ground=False)
+def wall_switch_set(k):
+    """Flush European twin light switch at z=1.12 m and grounded twin electrical outlet at z=0.32 m against wall y=0."""
+    pl = Mat(PAINT, '#F3F1EC'); fr = Mat(PAINT, '#DCD8CE')
+    if not k.hi:
+        k.box((0, .006, 1.12), (.086, .012, .086), fr)
+        k.box((0, .007, .32), (.148, .014, .084), fr)
+        return
+    # Double rocker light switch at standing hand height 1.12 m
+    k.box((0, .006, 1.12), (.086, .012, .086), fr, bevel=.004)
+    for sx in (-.018, .018):
+        with k.at(sx, .013, 1.12, rx=5): k.box((0, 0, 0), (.028, .008, .054), pl, bevel=.002)
+    # Twin Schuko wall socket near baseboard at 0.32 m
+    k.box((0, .007, .32), (.148, .014, .084), fr, bevel=.004)
+    for sx in (-.036, .036):
+        with k.at(sx, .014, .32, rx=-90): k.lathe([(.021, 0), (.021, -.005), (0, -.005)], 10, pl.dark(.88))
+        [k.cyl((sx + px, .010, .32), (sx + px, .016, .32), .0025, .0025, 5, drk) for px in (-.009, .009)]
+
+
+@model('Interior_AcousticPiano', cat='interior', ao=0.9)
+def acoustic_piano(k):
+    """Polished mahogany upright acoustic piano (1.48 x 0.60 x 1.18 m) with 88 keys, brass pedals, sheet music & cushioned bench."""
+    mah = Mat(WOOD, '#4A2419'); mah_l = Mat(WOOD, '#633224'); iv = Mat(PAINT, '#F6F3EA'); eb = Mat(PAINT, '#1C1E22')
+    # Main upright soundboard cabinet & plinth
+    k.span(-.74, .74, -.28, .08, 0, 1.18, mah, bevel=.016, skip='d')
+    k.span(-.76, .76, -.30, .10, 1.16, 1.21, mah_l, bevel=.012)
+    k.span(-.75, .75, -.29, .14, 0, .08, mah.dark(.82), bevel=.008, skip='d')
+    # Cheek blocks, keybed & 88 sculpted white/black keys
+    k.span(-.72, .72, .06, .31, .68, .75, mah, bevel=.010)
+    for sx in (-1, 1):
+        k.span(*sorted((sx * .67, sx * .73)), .06, .31, .75, .86, mah_l, bevel=.008)
+        k.beam((sx * .69, .26, .08), (sx * .69, .26, .68), .055, .055, mah)
+    if k.hi:
+        nw = 26
+        for i in range(nw):
+            x = -.64 + 1.28 * (i + .5) / nw
+            k.box((x, .20, .758), (1.28 / nw - .003, .16, .018), iv, bevel=.002)
+            if (i % 7) not in (2, 6) and i < nw - 1:
+                k.box((x + .64 / nw, .16, .772), (.024, .095, .018), eb, bevel=.002)
+    else:
+        k.box((0, .20, .758), (1.28, .16, .018), iv); k.box((0, .16, .772), (1.22, .09, .016), eb)
+    # Recessed front panel mouldings, music stand & open score, 3 brass pedals
+    for z0, z1 in ((.14, .62), (.84, 1.10)):
+        k.span(-.62, .62, .08, .098, z0, z1, mah_l, bevel=.006, skip='b')
+    with k.at(0, .105, .92, rx=-12):
+        k.box((0, 0, 0), (.52, .016, .22), mah_l, bevel=.004)
+        for sx in (-.12, .12): k.box((sx, .012, .01), (.21, .008, .24), papers, bevel=.002)
+    for px in (-.09, 0, .09): k.beam((px, .06, .05), (px, .15, .04), .022, .014, brass)
+    # Matching cushioned piano bench at y = +0.58
+    with k.at(0, .58, 0):
+        k.span(-.38, .38, -.17, .17, .39, .45, mah, skip='t')
+        soft(k, (0, 0, .475), (.78, .36, .065), Mat(FABRIC, '#2C2320'), .025, .010, seed=6)
+        [leg(k, sx * .34, sy * .13, .40, mah, .022) for sx in (-1, 1) for sy in (-1, 1)]
+
+
+@model('Interior_ArtEasel', cat='interior', ao=0.6)
+def art_easel(k):
+    """Beechwood A-frame artist studio easel with stretched Bosphorus sunset canvas, palette & brushes."""
+    bch = Mat(WOOD, '#C49A64'); bch_d = Mat(WOOD, '#9E7646')
+    for sx in (-1, 1): k.beam((sx * .31, .16, 0), (sx * .07, -.04, 1.66), .036, .036, bch)
+    k.beam((0, -.42, 0), (0, -.05, 1.56), .036, .036, bch_d)
+    k.beam((0, .10, .38), (0, -.03, 1.74), .042, .032, bch_d)
+    k.box((0, .08, .66), (.68, .085, .038), bch, bevel=.005)
+    k.box((0, -.02, 1.44), (.16, .065, .036), bch_d, bevel=.004)
+    # Stretched linen canvas tilted with the easel mast
+    with k.at(0, .055, 1.05, rx=-8):
+        k.box((0, 0, 0), (.62, .028, .76), linen, bevel=.004)
+        for i, (z0, z1, col) in enumerate(((-.35, -.08, '#264E68'), (-.08, .08, '#E69A58'), (.08, .35, '#5C82A6'))):
+            k.face([(.29, .016, z0), (-.29, .016, z0), (-.29, .016, z1), (.29, .016, z1)], Mat(PAINT, col))
+    if k.hi:
+        k.lathe_at(.22, .10, .68, [(.028, 0), (.032, .07), (0, .07)], 8, china)
+        [k.beam((.22, .10, .74), (.22 + dx, .11, .87), .005, .005, wal) for dx in (-.018, 0, .016)]
+
+
+@model('Prop_TeaChair', cat='street', lods=3, ao=0.6)
+def tea_chair(k):
+    """Turkish tea-garden bentwood & wrought-iron chair; seat top at 0.47 m matching seated tea guests."""
+    ir = Mat(PMETAL, '#242C30')
+    if k.far:
+        k.box((0, 0, .45), (.44, .38, .05), oak_l); k.box((0, -.21, .76), (.40, .04, .28), oak)
+        [k.span(sx * .19 - .02, sx * .19 + .02, sy * .18 - .02, sy * .18 + .02, 0, .43, ir, skip='td') for sx in (-1, 1) for sy in (-1, 1)]
+        return
+    for sx in (-1, 1):
+        k.cyl((sx * .195, .185, 0), (sx * .185, .175, .44), .016, .018, 8 if k.hi else 5, ir)
+        k.tube([(sx * .195, -.20, 0), (sx * .188, -.185, .44), (sx * .192, -.215, .88)], .017, 7 if k.hi else 4, ir)
+    k.tube([(-.192, -.215, .88), (0, -.23, .92), (.192, -.215, .88)], .016, 6 if k.hi else 4, ir)
+    k.span(-.21, .21, -.19, .19, .41, .44, ir, skip='t')
+    # Warm slatted oak seat (top = 0.47 m) + curved backrest slats
+    ns = 4 if k.hi else 1
+    for i in range(ns):
+        y0 = -.185 + .37 * (i + .5) / ns
+        k.box((0, y0, .455), (.45, .37 / ns - .012, .030), oak_l, bevel=.005)
+    for zc, h in ((.63, .085), (.79, .125)):
+        pts = [(-.19, -.195), (-.09, -.218), (.09, -.218), (.19, -.195)]
+        [k.beam((*a, zc), (*b, zc), .018, h, oak, caps=False) for a, b in zip(pts, pts[1:])]

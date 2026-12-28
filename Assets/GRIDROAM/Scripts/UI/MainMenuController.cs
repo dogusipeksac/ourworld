@@ -639,6 +639,10 @@ namespace OurWorld.UI
         private UnityEngine.UI.Text _gfxLowText;
         private UnityEngine.UI.Image _gfxMedBg;
         private UnityEngine.UI.Text _gfxMedText;
+        private UnityEngine.UI.Image _gfxHighBg;
+        private UnityEngine.UI.Text _gfxHighText;
+        private UnityEngine.UI.Image _gfxUltraBg;
+        private UnityEngine.UI.Text _gfxUltraText;
         private UnityEngine.UI.Text _setLangCaption;
         private UnityEngine.UI.Image _langTrBg;
         private UnityEngine.UI.Text _langTrText;

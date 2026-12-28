@@ -379,8 +379,10 @@ namespace OurWorld.UI
                 : "Sahayı GPS radarına işaretle ve şehirde oraya giderek maça başla";
             if (_settingsHeaderText != null) _settingsHeaderText.text = Tr("ui.menu.settings_title", "AYARLAR & ATMOSFER");
             if (_setGfxCaption != null) _setGfxCaption.text = Tr("ui.menu.set_graphics", "Grafik Kalitesi");
-            if (_gfxLowText != null) _gfxLowText.text = Tr("ui.menu.set_gfx_low", "Düşük");
-            if (_gfxMedText != null) _gfxMedText.text = Tr("ui.menu.set_gfx_med", "Orta");
+            if (_gfxLowText != null) _gfxLowText.text = Tr("ui.menu.set_gfx_low", isEn ? "Low" : "Düşük");
+            if (_gfxMedText != null) _gfxMedText.text = Tr("ui.menu.set_gfx_med", isEn ? "Medium" : "Orta");
+            if (_gfxHighText != null) _gfxHighText.text = Tr("ui.menu.set_gfx_high", isEn ? "High" : "Yüksek");
+            if (_gfxUltraText != null) _gfxUltraText.text = Tr("ui.menu.set_gfx_ultra", "Ultra");
             if (_setLangCaption != null) _setLangCaption.text = Tr("ui.menu.set_language", "Dil");
             if (_setAudioCaption != null) _setAudioCaption.text = Tr("ui.menu.set_audio", "Ses Seviyesi");
             if (_setVoiceCaption != null) _setVoiceCaption.text = Tr("ui.menu.set_voice", "Seslendirme");
@@ -583,6 +585,8 @@ namespace OurWorld.UI
                 : GraphicsTier.Medium;
             SetSegState(_gfxLowBg, _gfxLowText, tier == GraphicsTier.Low);
             SetSegState(_gfxMedBg, _gfxMedText, tier == GraphicsTier.Medium);
+            SetSegState(_gfxHighBg, _gfxHighText, tier == GraphicsTier.High);
+            SetSegState(_gfxUltraBg, _gfxUltraText, tier == GraphicsTier.Ultra);
 
             bool isEn = IsEnglish();
             SetSegState(_langTrBg, _langTrText, !isEn);

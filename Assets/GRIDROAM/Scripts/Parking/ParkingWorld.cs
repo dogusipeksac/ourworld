@@ -17,7 +17,7 @@ namespace OurWorld.Parking
         private readonly List<(GameObject go, ParkingBay bay)> _cars = new List<(GameObject, ParkingBay)>();
         private readonly List<ParkingWalker> _walkers = new List<ParkingWalker>();
         private GameObject _proto; private readonly Dictionary<Color, Material> _paint = new Dictionary<Color, Material>();
-        private Material _paintBase; private readonly List<int> _paintSlots = new List<int>(); private readonly HashSet<Material> _paintMats = new HashSet<Material>();
+        private Material _paintBase;
         private readonly Dictionary<string, Transform> _roots = new Dictionary<string, Transform>();
         private static readonly Color[] Paints = { new Color(.75f, .76f, .78f), new Color(.12f, .13f, .15f), new Color(.86f, .86f, .84f), new Color(.45f, .1f, .1f), new Color(.12f, .22f, .42f), new Color(.33f, .35f, .37f), new Color(.2f, .32f, .25f), new Color(.62f, .55f, .42f) };
         private static bool En => LocalizationService.IsEnglish;
@@ -170,31 +170,43 @@ namespace OurWorld.Parking
             GameObject src = ServiceTools.CreateCustomerCar(transform);
             if (src == null) return null;
             src.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            var parts = new Dictionary<Material, List<CombineInstance>>(); bool readable = true;
-            foreach (MeshFilter f in src.GetComponentsInChildren<MeshFilter>())
+            // Keep each distance tier separate when batching the parked fleet.
+            var model = new GameObject("ParkedCarModel");
+            model.transform.SetParent(transform, false);
+            var group = model.AddComponent<LODGroup>();
+            var levels = src.GetComponent<LODGroup>().GetLODs();
+            for (int level = 0; level < levels.Length; level++)
             {
-                MeshRenderer r = f.GetComponent<MeshRenderer>();
-                if (f.sharedMesh == null || r == null || !r.enabled) continue;
-                if (!f.sharedMesh.isReadable) { readable = false; break; }
-                for (int i = 0; i < f.sharedMesh.subMeshCount; i++)
+                var parts = new Dictionary<Material, List<CombineInstance>>();
+                foreach (Renderer r in levels[level].renderers)
                 {
-                    Material m = r.sharedMaterials[Mathf.Min(i, r.sharedMaterials.Length - 1)]; if (m == null) continue;
-                    if (OurWorld.Automotive.VehicleLookApplier.IsPaint(r, m)) { _paintBase = m; _paintMats.Add(m); }
-                    if (!parts.TryGetValue(m, out List<CombineInstance> l)) parts[m] = l = new List<CombineInstance>();
-                    l.Add(new CombineInstance { mesh = f.sharedMesh, subMeshIndex = i, transform = f.transform.localToWorldMatrix });
+                    var m = r.sharedMaterial;
+                    if (OurWorld.Automotive.VehicleLookApplier.IsPaint(r, m)) _paintBase = m;
+                    if (!parts.TryGetValue(m, out var batch)) parts.Add(m, batch = new List<CombineInstance>());
+                    batch.Add(new CombineInstance { mesh = r.GetComponent<MeshFilter>().sharedMesh,
+                        transform = src.transform.worldToLocalMatrix * r.localToWorldMatrix });
                 }
+                var renderers = new List<Renderer>();
+                foreach (var pair in parts)
+                {
+                    var child = new GameObject(pair.Key.name);
+                    child.transform.SetParent(model.transform, false);
+                    var mesh = new Mesh { name = "ParkedCar", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                    mesh.CombineMeshes(pair.Value.ToArray());
+                    child.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var r = child.AddComponent<MeshRenderer>();
+                    r.sharedMaterial = pair.Key;
+                    if (level == 2) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    renderers.Add(r);
+                }
+                levels[level] = new LOD(levels[level].screenRelativeTransitionHeight, renderers.ToArray());
             }
-            if (readable)
-            {
-                var go = new GameObject("ParkedCarModel"); go.transform.SetParent(transform, false);
-                var subs = new List<CombineInstance>(); var mats = new List<Material>();
-                foreach (var p in parts) { var m = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; m.CombineMeshes(p.Value.ToArray(), true, true); subs.Add(new CombineInstance { mesh = m }); if (_paintMats.Contains(p.Key)) _paintSlots.Add(mats.Count); mats.Add(p.Key); }
-                var all = new Mesh { name = "ParkedCar", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; all.CombineMeshes(subs.ToArray(), false, false);
-                foreach (CombineInstance c in subs) Destroy(c.mesh);
-                go.AddComponent<MeshFilter>().sharedMesh = all; go.AddComponent<MeshRenderer>().sharedMaterials = mats.ToArray();
-                Destroy(src); src = go;
-            }
-            BoxCollider box = src.AddComponent<BoxCollider>(); box.center = new Vector3(0f, .75f, 0f); box.size = new Vector3(1.74f, 1.2f, 4.2f);
+            group.SetLODs(levels);
+            group.RecalculateBounds();
+            src.SetActive(false);
+            Destroy(src);
+            src = model;
+            BoxCollider box = src.AddComponent<BoxCollider>(); box.center = new Vector3(0f, .75f, 0f); box.size = new Vector3(1.91f, 1.2f, 4.83f);
             src.name = "ParkedCar"; src.SetActive(false);
             return _proto = src;
         }
@@ -211,13 +223,8 @@ namespace OurWorld.Parking
             {
                 Color paint = Paints[Mathf.Abs(b.Index * 5 + b.Row * 3 + b.Lot.id.Length) % Paints.Length];
                 if (!_paint.TryGetValue(paint, out Material m)) { m = new Material(_paintBase); m.SetColor("_BaseColor", paint); _paint[paint] = m; }
-                if (_paintSlots.Count > 0) { MeshRenderer r = go.GetComponent<MeshRenderer>(); Material[] mats = r.sharedMaterials; foreach (int k in _paintSlots) mats[k] = m; r.sharedMaterials = mats; }
-                else foreach (MeshRenderer r in go.GetComponentsInChildren<MeshRenderer>())
-                {
-                    Material[] mats = r.sharedMaterials; bool hit = false;
-                    for (int i = 0; i < mats.Length; i++) if (OurWorld.Automotive.VehicleLookApplier.IsPaint(r, mats[i])) { mats[i] = m; hit = true; }
-                    if (hit) r.sharedMaterials = mats;
-                }
+                foreach (MeshRenderer r in go.GetComponentsInChildren<MeshRenderer>())
+                    if (r.sharedMaterial == _paintBase) r.sharedMaterial = m;
             }
             b.Occupied = true; _cars.Add((go, b));
         }

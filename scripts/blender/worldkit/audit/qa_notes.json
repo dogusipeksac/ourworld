@@ -22,5 +22,18 @@
  "Mall_WallShelf": "dolu duvar rafı; uzakta 212 üçgen",
  "Mall_Chandelier": "atriyumun tek avizesi",
  "Mall_Escalator": "basamakları modellenmiş yürüyen merdiven",
- "Mall_Fountain": "giriş salonunun odak noktası, tek örnek"
+ "Mall_Fountain": "giriş salonunun odak noktası, tek örnek",
+ "Dist_Mosque": "Abdurrahmangazi Merkez Camii: kubbe kasnağı, pandantif kubbeleri, üç gözlü son cemaat revakı ve çift şerefeli minareler; uzakta 2.478 üçgen",
+ "Interior_AcousticPiano": "88 tuşlu konsol piyano ve tabure birleşik tek model; yalnız iç mekânda 1 örnek, uzakta 358 üçgen",
+ "Sultanbeyli_HzOsmanCamii": "mahallenin ana camisi, tek örnek; uzakta 7.183 üçgen",
+ "Mosque_InteriorProps": "cami içi mihrap, minber, vaaz kürsüsü ve avize tek paket; yalnız içeride görünür, uzakta 2.014 üçgen",
+ "Mosque_Sadirvan": "avlunun mermer şadırvanı, tek örnek; uzakta 1.968 üçgen",
+ "Land_AydosCastle": "Aydos Kalesi burç ve sur kompleksi, tek örnek; uzakta 3.358 üçgen",
+ "OW_HomeBackyardMangal": "oyuncunun bahçesindeki taş barbekü ve çardak, tek örnek; uzakta 2.145 üçgen",
+ "OW_HomeLuxurySofaSet": "satın alınan salon koltuk takımı ve sehpa birleşik; yalnız ev içinde, uzakta 2.058 üçgen",
+ "Interior_MarketShelf": "market içi dolu çift yüzlü raf ünitesi; uzakta 2.726 üçgen",
+ "Sultanbeyli_Selman48_House": "oyuncunun içine girilen ana evi, tek örnek; uzakta 762 üçgen",
+ "Sultanbeyli_House66_Yellow": "Selman Sokağı köşe evi, tek örnek; uzakta 514 üçgen",
+ "Sultanbeyli_GreyPinkHouse46": "Selman Sokağı çok katlı konut, tek örnek; uzakta 614 üçgen",
+ "Sultanbeyli_House66South_Hafsa": "Selman Sokağı bahçeli ev, tek örnek; uzakta 634 üçgen"
 }

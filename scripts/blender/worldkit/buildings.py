@@ -30,10 +30,17 @@ def quoins(k, w, d, z0, z1, mat, cx=0, cy=0, step=.62):
             k.box((cx + sx * (w / 2 - a / 2 + .03), cy + d / 2 + .02, z0 + step * (i + .5)), (a, .08, step - .06), mat, skip='bdt' if i else 'bd')
 
 
-@model('Hamidiye_FatihCommercialBlock')
+@model('Hamidiye_FatihCommercialBlock', lods=3)
 def fatih(k):
     w, d, g, top = 14.4, 9.6, 3.45, 13.45; f = (top - g) / 3
     peach, cream, trim = PV('#D8B8A2', 1), PV('#EDE3CE'), PC('#F3ECDD'); fl = [g + i * f for i in range(3)]
+    if k.far:
+        k.span(-w / 2, w / 2, -d / 2, d / 2, 0, g, P.stone, skip='td')
+        k.span(-w / 2, w / 2, -d / 2, d / 2, g, top, peach, skip='td')
+        k.span(-w / 2, -w / 2 + 4.8, d / 2 - .1, d / 2 + .5, g, top, cream, skip='b')
+        k.hip(w, d, top, 2.65, .5, P.tile, soffit=PC('#E8DDC8'), fascia=.2)
+        k.chimney(3.9, -1.6, top + 1.2, 1.9)
+        return
     # ground floor: three shops between stone piers
     with k.side('f', w, d)[0]:
         for i, (s, a) in enumerate(((Mat(PMETAL, '#1F4F86'), Mat(FABRIC, '#27609B')), (Mat(PMETAL, '#8C6A1E'), Mat(FABRIC, '#D49A2C')), (Mat(PMETAL, '#8E2A22'), Mat(FABRIC, '#B8362B')))):
@@ -80,10 +87,16 @@ def fatih(k):
     if k.hi: k.box((0.6, -2.6, top + 1.7), (1.0, 1.1, .1), P.dark)
 
 
-@model('Hamidiye_AziziyeShopBlock')
+@model('Hamidiye_AziziyeShopBlock', lods=3)
 def aziziye(k):
     w, d, g, top = 13.5, 9.1, 3.95, 12.35; f = (top - g) / 3; fl = [g + i * f for i in range(3)]
     wall, red, trim = PV('#E9E2D2', 1), PV('#A8604E', 2), PC('#F4F0E6')
+    if k.far:
+        k.span(-w / 2, w / 2, -d / 2, d / 2, 0, g, wall.dark(.92), skip='td')
+        k.span(-w / 2, w / 2, -d / 2, d / 2, g, top, wall, skip='td')
+        for z in fl: k.span(-w / 2 - .04, w / 2 + .04, d / 2, d / 2 + .12, z + .1, z + .78, red, skip='b')
+        k.hip(w, d, top, 2.05, .5, P.tile_old, fascia=.2)
+        return
     with k.side('f', w, d)[0]:
         k.shopfront(3.1, 6.6, g - .1, Mat(PMETAL, '#1E5A9A'), None, frame=P.blue, base=P.blue, door_at=.5, sign_h=.8)
         k.shopfront(-3.45, 6.0, g - .1, Mat(PMETAL, '#2B2F33'), Mat(FABRIC, '#2F6B4A'), door_at=.2, sign_h=.8)
@@ -114,10 +127,16 @@ def aziziye(k):
         for x in (2.2, 3.6): k.box((x, 1.9, top + 1.25), (.9, 1.0, .08), P.dark)
 
 
-@model('Hamidiye_EyyubiBufeBlock')
+@model('Hamidiye_EyyubiBufeBlock', lods=3)
 def eyyubi(k):
     w, d, g, top = 13.4, 7.7, 3.2, 6.05
     wall, trim = PV('#E6DECD', 1), PC('#F2ECDF'); brick = P.brick
+    if k.far:
+        k.span(-w / 2, w / 2, -d / 2, d / 2, 0, top, wall, skip='td')
+        k.span(-2.7, 1.5, d / 2, d / 2 + .12, g, top, brick, skip='b')
+        k.hip(w, d, top, 1.95, .45, P.tile, fascia=.18)
+        k.span(w / 2, 12.2, 3.36, 3.6, 0, 1.6, wall.dark(.95), skip='d')
+        return
     with k.side('f', w, d)[0]:
         # kiosk on one side, roller shutter workshop next to it
         k.shopfront(-.6, 4.0, g - .05, P.red, Mat(FABRIC, '#B8362B'), door_at=.78, base=brick, sign_h=.6)
@@ -146,10 +165,17 @@ def eyyubi(k):
         if k.hi: k.face([(8.5, .02, .15), (7.12, .02, .15), (7.12, .02, .7), (8.5, .02, .7)], P.blue); k.face([(7.12, -.02, .15), (8.5, -.02, .15), (8.5, -.02, .7), (7.12, -.02, .7)], P.blue)
 
 
-@model('Hamidiye_MursitTrafoAndGreyApt')
+@model('Hamidiye_MursitTrafoAndGreyApt', lods=3)
 def mursit(k):
     cx, w, d, top = 3.6, 10.4, 8.6, 9.35; f = 3.0; fl = [.45 + i * f for i in range(3)]
     wall, dark, trim = PV('#B4BABC', 1), PV('#6F7E88'), PC('#EEF0EE')
+    if k.far:
+        k.span(cx - w / 2, cx + w / 2, -d / 2, d / 2, 0, top, wall, skip='td')
+        k.span(cx - 1.2, cx + 1.2, d / 2, d / 2 + .16, .45, top, dark, skip='b')
+        k.hip(w, d, top, 1.45, .4, P.slate, cx=cx, fascia=.18)
+        k.span(-7.95, -3.65, -2.05, 2.05, 0, 4.05, PV('#D8D3C4'), skip='d')
+        k.gable(4.3, 4.1, 4.05, .75, .35, P.slate, PV('#D8D3C4'), cx=-5.8)
+        return
     us = (-3.45, 0, 3.45)
     def fe(k, L):
         k.span(-1.15, 1.15, 0, .10, 3.2, top - .25, dark, skip='b')
@@ -187,10 +213,15 @@ def mursit(k):
         for x in (-6.8, -5.8, -4.8): k.lathe_at(x, -1.1, kt + .75, [(.06, 0), (.13, .08), (.06, .16), (.13, .24), (.06, .32), (.04, .5), (0, .5)], 8, P.wood_d)
 
 
-@model('Hamidiye_PetrolYoluBrandaBlock')
+@model('Hamidiye_PetrolYoluBrandaBlock', lods=3)
 def petrol(k):
     w, d, g, top = 11.3, 9.3, 3.65, 12.6; f = (top - g) / 3; fl = [g + i * f for i in range(3)]
     wall, trim, acc = PV('#C9C2B2', 1), PC('#EDE9DF'), PV('#8E6D55', 2)
+    if k.far:
+        k.span(-w / 2, w / 2, -d / 2, d / 2, 0, top, wall, skip='td')
+        k.span(-4.35, 5.05, d / 2, d / 2 + 1.0, g - .9, g - .1, Mat(FABRIC, '#D9792E'))
+        k.hip(w, d, top, 1.75, .35, P.slate, fascia=.2)
+        return
     with k.side('f', w, d)[0]:
         k.shopfront(.35, 9.4, g - .1, Mat(PMETAL, '#C4672A'), Mat(FABRIC, '#D9792E'), door_at=.5, sign_h=.75, awn_d=1.15, v=.0, plinth=.75)
         for x in (-5.35, 5.35): k.span(x - .3, x + .3, -.3, .14, 0, g - .1, P.stone, bevel=.03, skip='b')
@@ -211,10 +242,15 @@ def petrol(k):
     k.span(-1.2, 1.2, -1.9, .3, top + .8, top + 2.45, wall.dark(.92), skip='d'); k.span(-1.4, 1.4, -2.1, .5, top + 2.45, top + 2.6, P.slab)
 
 
-@model('Hamidiye_SeyyidKutupApt')
+@model('Hamidiye_SeyyidKutupApt', lods=3)
 def seyyid(k):
     w, d, b0, top = 12.6, 9.2, 1.55, 10.55; f = 3.0; fl = [b0 + i * f for i in range(3)]
     wall, trim, base = PV('#DCCDA6', 1), PC('#F3EEDF'), P.stone
+    if k.far:
+        k.span(-w / 2, w / 2, -d / 2, d / 2, 0, b0, base, skip='td')
+        k.span(-w / 2, w / 2, -d / 2, d / 2, b0, top, wall, skip='td')
+        k.hip(w, d, top, 2.05, .4, P.tile_old, fascia=.2)
+        return
     us = (-4.75, -1.95, 1.95, 4.75)
     with k.side('f', w, d)[0]:
         bs = [(u, .45, 1.5, .75, 'pvc2', dict(sill=False)) for u in (-4.75, -2.3, 2.3, 4.75)]
@@ -247,10 +283,15 @@ def seyyid(k):
     k.band(w, d, top - .32, top, .22, trim); k.hip(w, d, top, 2.05, .4, P.tile_old, fascia=.2); k.chimney(-3.0, .9, top + .9, 1.4)
 
 
-@model('Hamidiye_ZubeydeBlueHouse')
+@model('Hamidiye_ZubeydeBlueHouse', lods=3)
 def zubeyde(k):
     w, d, top = 9.5, 8.7, 9.2; f = 3.05; fl = [.05 + i * f for i in range(3)]
     wall, wood, trim = PV('#A9C0C8', 1), Mat(WOOD, '#8A5A34', 0), PC('#F1EEE4')
+    if k.far:
+        k.span(-w / 2, w / 2, -d / 2, d / 2, 0, top, wall, skip='td')
+        k.span(-3.6, 3.6, d / 2, d / 2 + .85, fl[1], top - .3, wood, skip='b')
+        k.hip(w, d, top, 2.2, .75, P.tile, soffit=P.wood, fascia=.16)
+        return
     with k.side('f', w, d)[0]:
         gw = [(2.55, 1.05, 2.2, 1.45, 'pvc2', dict(frame=P.wood))]; gw2 = [(-3.0, 1.05, 1.5, 1.45, 'pvc2', dict(frame=P.wood))]
         k.wall(-w / 2, w / 2, .5, fl[1], wall, [k.hole(*q[:4]) for q in gw + gw2] + [(-1.35, .15, .5, 2.5)]); [k.window(*q[:5], frame=P.wood, trim=trim) for q in gw + gw2]
@@ -279,10 +320,16 @@ def zubeyde(k):
     k.hip(w, d, top, 2.2, .75, P.tile, soffit=P.wood, fascia=.16); k.chimney(-2.0, -1.2, top + 1.0, 1.7)
 
 
-@model('Hamidiye_FatihSaatKulesi', cat='landmark', lods=2)
+@model('Hamidiye_FatihSaatKulesi', cat='landmark', lods=3)
 def saat(k):
     st, tr, dk = Mat(STONE, '#D8CDB5'), Mat(STONE, '#EFE8D8'), Mat(STONE, '#B4A68A')
-    n = 24
+    if k.far:
+        k.lathe([(3.3, 0), (2.6, .51), (0, .51)], 8, dk, smooth=False)
+        k.span(-1.65, 1.65, -1.65, 1.65, .51, 5.62, st, skip='d')
+        k.span(-1.45, 1.45, -1.45, 1.45, 5.62, 9.46, tr, skip='d')
+        k.lathe([(1.35, 9.46), (.5, 10.4), (0, 11.2)], 8, Mat(METAL, '#6E8B86'))
+        return
+    n = 24 if k.hi else 12
     for i, (r, z) in enumerate(((3.3, 0), (2.95, .17), (2.6, .34))): k.lathe([(r, z), (r, z + .13), (r - .04, z + .17), (0, z + .17)], n, dk if i % 2 else st, smooth=False)
     if k.hi:
         for i in range(8): a = math.pi / 8 + i * math.pi / 4; k.at(3.08 * math.cos(a), 3.08 * math.sin(a), .17); k.lathe([(.13, 0), (.13, .4), (.08, .45), (.11, .56), (.06, .68), (0, .7)], 8, tr); k.__exit__()

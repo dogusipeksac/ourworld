@@ -170,16 +170,29 @@ namespace OurWorld.World
                 {
                     var f = _ferries[i];
                     if (f.tr == null || !f.tr.gameObject.activeInHierarchy) continue;
+                    if (NavalFleetManager.IsTrafficPausedFor(f.tr)) continue;
                     Vector3 p = f.tr.position;
                     if (p.z > f.zMax) f.dir = -1f;
                     else if (p.z < f.zMin) f.dir = 1f;
                     // Comes about on the spot before it sails back.
                     Quaternion course = Quaternion.Euler(0f, f.dir < 0f ? 180f : 0f, 0f);
                     f.tr.rotation = Quaternion.RotateTowards(f.tr.rotation, course, 16f * dt);
-                    if (Quaternion.Angle(f.tr.rotation, course) < 1f) p.z += f.speed * f.dir * dt;
+                    bool aligned = Quaternion.Angle(f.tr.rotation, course) < 1f;
+                    if (aligned) p.z += f.speed * f.dir * dt;
                     p.y = 0.10f + Mathf.Sin(Time.time * 1.8f + i * 2.1f) * 0.06f;
                     f.tr.position = p;
                     _ferries[i] = f;
+                    MarineWakeSystem.Instance?.ReportVessel(
+                        f.tr,
+                        OurWorld.Vehicle.MarineStyle.Ferry,
+                        p,
+                        f.tr.forward,
+                        f.tr.right,
+                        length: 27.2f,
+                        halfBeam: 3.9f,
+                        signedSpeed: aligned ? f.speed : 1.4f,
+                        maxSpeed: 11.5f,
+                        waterY: 0.08f);
                 }
 
                 // Animate Nostalgic Red İstiklal Tramway
@@ -369,7 +382,7 @@ namespace OurWorld.World
             return m;
         }
 
-        private GameObject CommitMesh(Transform parent, string name, SceneryMesh sm, Material mat)
+        private GameObject CommitMesh(Transform parent, string name, SceneryMesh sm, Material mat, bool castShadows = false)
         {
             Mesh mesh = sm.Finish(name);
             _owned.Add(mesh);
@@ -378,7 +391,7 @@ namespace OurWorld.World
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = mat;
-            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             return go;
         }
 
@@ -445,17 +458,17 @@ namespace OurWorld.World
             CommitMesh(root, "Istanbul_RoadMarkings", mark, _detailPlainMat);
 
             // THE BOSPHORUS STRAIT (170m wide x 880m long realistic animated SWIMMABLE sea using BosphorusSurface.shader!)
-            // Dark base under the half transparent surface, seen from the air; the sandy bed a diver sees lies on it (DiveReef.BuildStrait).
+            // Dark deep abyss backdrop under the sculpted Bosphorus bathymetry (never blocks or clips diving at -2..-14.2m).
             var seabed = new SceneryMesh();
-            seabed.Box(new Vector3(-660f, -2.35f, 0f), new Vector3(174f, 0.2f, 884f), new Color(0.02f, 0.05f, 0.09f));
+            seabed.Box(new Vector3(-660f, -16.8f, 0f), new Vector3(174f, 0.2f, 884f), new Color(0.015f, 0.04f, 0.08f));
             CommitMesh(root, "Istanbul_BosphorusSeabed", seabed, _detailPlainMat);
-            // The quay goes down to the bed: nobody swims in under the town.
+            // The quay foot extends all the way down past the deepest channel: nobody swims in under the town.
             foreach (float x in new[] { -574.2f, -745.8f })
             {
                 var foot = new GameObject("QuayFoot");
                 foot.transform.SetParent(root, false);
-                foot.transform.position = new Vector3(x, -1.32f, 0f);
-                foot.AddComponent<BoxCollider>().size = new Vector3(2.6f, 2.6f, 880f);
+                foot.transform.position = new Vector3(x, -8.2f, 0f);
+                foot.AddComponent<BoxCollider>().size = new Vector3(2.6f, 16.6f, 880f);
             }
 
             var seaMesh = new SceneryMesh();
@@ -483,9 +496,9 @@ namespace OurWorld.World
             GameObject seaGo = CommitMesh(root, "Istanbul_BosphorusStrait", seaMesh, _bosphorusMat);
             var seaRenderer = seaGo.GetComponent<MeshRenderer>();
             if (seaRenderer != null) seaRenderer.receiveShadows = false;
-            // Real swimmable WaterZone (surface Y = 0.08m, seabed Y = -2.30m; bridge deck at Y = 8.2m stays above water!)
+            // Real swimmable & diveable WaterZone (surface Y = 0.08m, dynamic BosphorusBathymetry floor -1.85..-14.2m; bridge deck at Y = 8.2m stays above water!)
             var bosphorusWaterZone = seaGo.AddComponent<WaterZone>();
-            bosphorusWaterZone.Configure(new Vector3(-660f, 0f, 0f), new Vector3(170f, 3.2f, 880f), surfaceY: 0.08f, floorY: -2.30f);
+            bosphorusWaterZone.Configure(new Vector3(-660f, -7.5f, 0f), new Vector3(170f, 17.5f, 880f), surfaceY: 0.08f, floorY: -15.5f);
 
             // Layered Cobblestone Quay Seawalls (Rıhtım) with stone coping, iron bollards & waterfront lamps
             var quayStone = new SceneryMesh();
@@ -521,10 +534,18 @@ namespace OurWorld.World
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            go.transform.position = new Vector3(x, 0.14f, startZ);
+            go.transform.position = new Vector3(x, 0.10f, startZ);
             if (dir < 0f) go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
 
-            WorldKit.Place("Vehicle_Ferry", go.transform, Vector3.zero);
+            OurWorld.Vehicle.VehicleRig.Marine(go.transform, OurWorld.Vehicle.MarineStyle.Ferry, new Color(0.10f, 0.17f, 0.29f));
+            NavalFleetManager.EnsureInstance()?.RegisterVessel(
+                go.transform,
+                OurWorld.Vehicle.MarineStyle.Ferry,
+                name.ToLowerInvariant(),
+                addHullCollider: true,
+                isTrafficShip: true,
+                harborTr: "Göksu Boğazı Hattı",
+                harborEn: "Göksu Strait Line");
             _ferries.Add((go.transform, x, zMin, zMax, spd, dir));
         }
 
@@ -592,7 +613,7 @@ namespace OurWorld.World
             }
             Mesh body = road.CopySurface(0, 0);
             _owned.Add(body);
-            GameObject go = CommitMesh(parent, "Bridge_Road", road, _asphaltMat);
+            GameObject go = CommitMesh(parent, "Bridge_Road", road, _asphaltMat, castShadows: true);
             go.AddComponent<MeshCollider>().sharedMesh = body;
         }
 
@@ -602,7 +623,6 @@ namespace OurWorld.World
             root.transform.SetParent(transform, false);
             // Keep bridge ALWAYS active (never culled) so cars can drive across from any distance & see its iconic skyline!
 
-            const float deckY = BridgeDeckTop - 0.225f;                       // middle of the 45 cm slab
             BuildBridgeRoad(root.transform);
 
             // Side guardrails along the entire bridge so vehicles never fall into the Bosphorus
@@ -615,151 +635,225 @@ namespace OurWorld.World
                 }
 
             var concrete = new SceneryMesh();
-            var towers   = new SceneryMesh();
+            var girder   = new SceneryMesh();
             var cables   = new SceneryMesh();
 
-            // 1. Massive Concrete Sea Piers (under towers), Viaduct Support Columns (under ramps), and Cable Anchorages!
+            // 1. Twin 45m Blender 5.3 Bosphorus Pylons (-610 & -710) with -2.55m seabed granite cutwater caissons,
+            //    plus twin shore cable anchorage chambers (-551 & -769) and HGS motorway portal gantries!
             float[] pylonX = { -610f, -710f };
             for (int p = 0; p < pylonX.Length; p++)
             {
                 float px = pylonX[p];
-                // Concrete sea pier foundation rising cleanly out of the Bosphorus
-                concrete.Box(new Vector3(px, 1.7f,  8.2f), new Vector3(6.2f, 4.4f, 4.4f), StoneWarm);
-                concrete.Box(new Vector3(px, 1.7f, -8.2f), new Vector3(6.2f, 4.4f, 4.4f), StoneWarm);
-                concrete.Box(new Vector3(px, 0.9f,  0f),   new Vector3(5.0f, 2.8f, 15.0f), StoneWarm); // tie beam in water
-
-                // Tapered Twin 42m Steel Suspension Tower Legs (classic 15 Temmuz Şehitler Köprüsü proportions!)
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    float lz = side * 8.2f;
-                    towers.Box(new Vector3(px, 11.0f, lz), new Vector3(3.1f, 14.0f, 2.3f), WhitePaint); // lower leg
-                    towers.Box(new Vector3(px, 24.5f, lz), new Vector3(2.6f, 13.0f, 1.95f), WhitePaint); // mid leg
-                    towers.Box(new Vector3(px, 36.5f, lz), new Vector3(2.15f, 11.0f, 1.65f), WhitePaint); // upper leg
-                    towers.Box(new Vector3(px, 42.3f, lz), new Vector3(2.45f, 0.75f, 2.0f), SteelDark); // cable saddle cap
-                }
-                // 4 Architectural Portal Cross-Beams connecting twin legs
-                towers.Box(new Vector3(px,  6.2f, 0f), new Vector3(2.2f, 1.9f, 16.0f), WhitePaint); // under-deck portal
-                towers.Box(new Vector3(px, 21.5f, 0f), new Vector3(1.9f, 2.1f, 15.6f), WhitePaint); // mid portal
-                towers.Box(new Vector3(px, 32.5f, 0f), new Vector3(1.7f, 1.9f, 15.2f), WhitePaint); // upper portal
-                towers.Box(new Vector3(px, 40.4f, 0f), new Vector3(1.8f, 2.2f, 15.6f), WhitePaint); // crown portal
-
-                // Subtle architectural warm-gold uplight trim on portal beams
-                cables.Box(new Vector3(px, 22.65f, 0f), new Vector3(2.05f, 0.16f, 14.8f), GoldGlow);
-                cables.Box(new Vector3(px, 33.55f, 0f), new Vector3(1.85f, 0.16f, 14.4f), GoldGlow);
-                cables.Box(new Vector3(px, 41.65f, 0f), new Vector3(1.95f, 0.18f, 14.8f), GoldGlow);
+                GameObject pylon = WorldKit.Place("Land_BosphorusPylon", root.transform, new Vector3(px, 0f, 0f), 0f, name: $"Bosphorus_Pylon_{p}");
+                if (pylon != null) WorldKit.AddShapeColliders(pylon, "Land_BosphorusPylon");
             }
 
-            // Viaduct support piers beneath East & West approach ramps so the ramps are solidly grounded
-            float[] rampPierX = { -570f, -590f, -730f, -750f };
+            GameObject ancEast = WorldKit.Place("Land_BridgeAnchorage", root.transform, new Vector3(-551f, 0f, 0f), -90f, name: "Bosphorus_Anchorage_East");
+            if (ancEast != null) WorldKit.AddShapeColliders(ancEast, "Land_BridgeAnchorage");
+            GameObject ancWest = WorldKit.Place("Land_BridgeAnchorage", root.transform, new Vector3(-769f, 0f, 0f),  90f, name: "Bosphorus_Anchorage_West");
+            if (ancWest != null) WorldKit.AddShapeColliders(ancWest, "Land_BridgeAnchorage");
+
+            float eastGantryY = BridgeRoadY(-556f, out _);
+            float westGantryY = BridgeRoadY(-764f, out _);
+            WorldKit.Place("Land_BridgePortalGantry", root.transform, new Vector3(-556f, eastGantryY, 0f),  90f, name: "Bridge_PortalGantry_East");
+            WorldKit.Place("Land_BridgePortalGantry", root.transform, new Vector3(-764f, westGantryY, 0f), -90f, name: "Bridge_PortalGantry_West");
+
+            // 2. Continuous Full-Length Aerodynamic Orthotropic Hexagonal Steel Box-Girder Deck (x = -767 .. -553)
+            //    Main-span soffit stays at 7.80 m (BridgeDeckTop 8.425 - 0.625) so 7.52 m ferries sail cleanly underneath!
+            const int deckSteps = 108;
+            const float xStart = BridgeX - BridgeHalfLength + 2f;
+            const float xEnd   = BridgeX + BridgeHalfLength - 2f;
+            Color fairingLit  = new Color(0.68f, 0.72f, 0.77f);
+            Color fairingMid  = new Color(0.54f, 0.58f, 0.63f);
+            Color fairingDeep = new Color(0.38f, 0.42f, 0.47f);
+
+            for (int i = 0; i < deckSteps; i++)
+            {
+                float xa = Mathf.Lerp(xStart, xEnd, i / (float)deckSteps);
+                float xb = Mathf.Lerp(xStart, xEnd, (i + 1) / (float)deckSteps);
+                float ya = BridgeRoadY(xa, out _);
+                float yb = BridgeRoadY(xb, out _);
+                // Smoothly taper box-girder depth near the shore abutments so it never pokes below ground
+                float da = Mathf.Clamp((ya + 0.05f) * 0.45f, 0.14f, 0.625f);
+                float db = Mathf.Clamp((yb + 0.05f) * 0.45f, 0.14f, 0.625f);
+
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector3 topA  = new Vector3(xa, ya - 0.04f, side * 7.02f);
+                    Vector3 topB  = new Vector3(xb, yb - 0.04f, side * 7.02f);
+                    Vector3 noseA = new Vector3(xa, ya - da * 0.46f, side * 7.64f);
+                    Vector3 noseB = new Vector3(xb, yb - db * 0.46f, side * 7.64f);
+                    Vector3 botA  = new Vector3(xa, ya - da, side * 5.85f);
+                    Vector3 botB  = new Vector3(xb, yb - db, side * 5.85f);
+
+                    int u0 = girder.Point(topA, fairingLit, new Vector2(xa * 0.12f, 0f));
+                    int u1 = girder.Point(topB, fairingLit, new Vector2(xb * 0.12f, 0f));
+                    int u2 = girder.Point(noseB, fairingMid, new Vector2(xb * 0.12f, 0.5f));
+                    int u3 = girder.Point(noseA, fairingMid, new Vector2(xa * 0.12f, 0.5f));
+                    if (side > 0) girder.Quad(u0, u1, u2, u3); else girder.Quad(u1, u0, u3, u2);
+
+                    int l0 = girder.Point(noseA, fairingMid, new Vector2(xa * 0.12f, 0.5f));
+                    int l1 = girder.Point(noseB, fairingMid, new Vector2(xb * 0.12f, 0.5f));
+                    int l2 = girder.Point(botB, fairingDeep, new Vector2(xb * 0.12f, 1f));
+                    int l3 = girder.Point(botA, fairingDeep, new Vector2(xa * 0.12f, 1f));
+                    if (side > 0) girder.Quad(l0, l1, l2, l3); else girder.Quad(l1, l0, l3, l2);
+                }
+
+                // Bottom soffit plate closing the aerodynamic box girder
+                int b0 = girder.Point(new Vector3(xa, ya - da, -5.85f), fairingDeep, new Vector2(xa * 0.1f, -1f));
+                int b1 = girder.Point(new Vector3(xb, yb - db, -5.85f), fairingDeep, new Vector2(xb * 0.1f, -1f));
+                int b2 = girder.Point(new Vector3(xb, yb - db,  5.85f), fairingDeep, new Vector2(xb * 0.1f,  1f));
+                int b3 = girder.Point(new Vector3(xa, ya - da,  5.85f), fairingDeep, new Vector2(xa * 0.1f,  1f));
+                girder.Quad(b1, b0, b3, b2);
+
+                // Transverse under-deck steel stiffener ribs every ~6 m
+                if (i % 3 == 0 && da > 0.35f)
+                {
+                    girder.Box(new Vector3(xa, ya - da - 0.035f, 0f), new Vector3(0.24f, 0.08f, 11.6f), SteelDark);
+                }
+            }
+
+            // 3. Grounded Hammerhead Viaduct Support Piers beneath East & West approach ramps (-2.45m seabed -> exact soffit!)
+            float[] rampPierX = { -572f, -591f, -729f, -748f };
             for (int i = 0; i < rampPierX.Length; i++)
             {
                 float rx = rampPierX[i];
-                float t = rx > -660f ? Mathf.Clamp01((-555f - rx) / 50f) : Mathf.Clamp01((rx - (-765f)) / 50f);
-                float h = Mathf.Max(1.6f, t * deckY - 0.3f);
-                concrete.Box(new Vector3(rx, h * 0.5f,  5.6f), new Vector3(1.8f, h, 1.8f), StoneWarm);
-                concrete.Box(new Vector3(rx, h * 0.5f, -5.6f), new Vector3(1.8f, h, 1.8f), StoneWarm);
-                concrete.Box(new Vector3(rx, h - 0.45f, 0f),   new Vector3(2.2f, 0.9f, 13.6f), StoneCream);
+                float roadAtPier = BridgeRoadY(rx, out float slope);
+                float da = Mathf.Clamp((roadAtPier + 0.05f) * 0.45f, 0.14f, 0.625f);
+                float soffitY = roadAtPier - da;
+                const float seabedY = -2.45f;
+                float capH = 0.72f;
+                float colTop = soffitY - capH * 0.85f;
+                float colH = Mathf.Max(0.8f, colTop - seabedY);
+                float colMidY = seabedY + colH * 0.5f;
+
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    float cz = side * 4.85f;
+                    concrete.Box(new Vector3(rx, -1.05f, cz), new Vector3(2.55f, 2.80f, 2.55f), StoneWarm * 0.78f); // submerged footing
+                    concrete.Box(new Vector3(rx, colMidY, cz), new Vector3(1.85f, colH, 1.95f), StoneWarm);
+                }
+                // Flared hammerhead cross-head beam + elastomeric bridge bearings cradling the inclined box girder
+                float pierRoll = Mathf.Atan(slope) * Mathf.Rad2Deg;
+                concrete.Box(new Vector3(rx, soffitY - capH * 0.45f, 0f), new Vector3(2.35f, capH, 12.2f), StoneCream, 0f, pierRoll);
+                cables.Box(new Vector3(rx, soffitY - 0.04f, -4.4f), new Vector3(1.10f, 0.12f, 1.25f), Iron, 0f, pierRoll);
+                cables.Box(new Vector3(rx, soffitY - 0.04f,  4.4f), new Vector3(1.10f, 0.12f, 1.25f), Iron, 0f, pierRoll);
             }
 
-            // Massive Concrete Cable Anchorage Blocks at East (-554) and West (-766) ends
+            // 4. Crash Barriers, Central Median Divider, Catenary Main Suspension Cables, Clamp Bands & Twin Suspenders
+            const float saddleY = 43.92f;
             for (int side = -1; side <= 1; side += 2)
             {
-                float z = side * 8.2f;
-                concrete.Box(new Vector3(-554f, 2.1f, z), new Vector3(7.0f, 4.2f, 3.8f), StoneWarm);
-                concrete.Box(new Vector3(-766f, 2.1f, z), new Vector3(7.0f, 4.2f, 3.8f), StoneWarm);
-            }
+                float z = side * 7.20f;
+                float cableZ = side * 8.45f;
 
-            // 2. Aerodynamic Steel Box-Girder Deck Underside + Concrete Curbs + Iron Railing Posts
-            cables.Box(new Vector3(-660f, deckY - 0.65f, 0f), new Vector3(114f, 0.95f, 13.6f), SteelDark);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float z = side * 7.2f;
-                float cableZ = side * 8.1f;
-
-                // Concrete jersey barrier + steel railing, in one line from shore to shore
+                // Continuous New-Jersey concrete edge barrier + galvanized twin safety rails
                 for (int i = 0; i + 1 < BridgeJoints.Length; i++)
                 {
                     Vector3 mid = BridgeSpan(BridgeJoints[i], BridgeJoints[i + 1], out float length, out float roll) + Vector3.forward * z;
                     Vector3 up = Quaternion.Euler(0f, 0f, roll) * Vector3.up;
-                    concrete.Box(mid + up * 0.195f, new Vector3(length, 0.58f, 0.38f), StoneCream, 0f, roll);
-                    cables.Box(mid + up * 0.825f, new Vector3(length, 0.12f, 0.14f), Steel, 0f, roll);
-                    cables.Box(mid + up * 0.555f, new Vector3(length, 0.08f, 0.10f), SteelDark, 0f, roll);
+                    concrete.Box(mid + up * 0.22f, new Vector3(length, 0.56f, 0.42f), StoneCream, 0f, roll);
+                    cables.Box(mid + up * 0.86f, new Vector3(length, 0.09f, 0.11f), Steel, 0f, roll);
+                    cables.Box(mid + up * 0.60f, new Vector3(length, 0.07f, 0.09f), SteelDark, 0f, roll);
                 }
-                // Railing posts every 5.4 m, upright on the ramps as well
-                for (float x = BridgeX - 108f; x <= BridgeX + 108f; x += 5.4f)
-                    cables.Box(new Vector3(x, BridgeRoadY(x, out _) + 0.655f, z), new Vector3(0.10f, 0.60f, 0.12f), SteelDark);
+                for (float x = BridgeX - 106f; x <= BridgeX + 106f; x += 4.5f)
+                {
+                    cables.Box(new Vector3(x, BridgeRoadY(x, out _) + 0.66f, z), new Vector3(0.09f, 0.58f, 0.11f), SteelDark);
+                }
 
-                // Smooth 28-segment parabolic main suspension steel cable (-610 -> -710) + crisp vertical suspenders!
-                const int segs = 28;
+                // 40-segment parabolic main suspension cable (-610 -> -710) + upper maintenance hand-rope + twin suspenders!
+                const int segs = 40;
                 for (int s = 0; s < segs; s++)
                 {
                     float t0 = s / (float)segs;
                     float t1 = (s + 1) / (float)segs;
                     float x0 = Mathf.Lerp(-610f, -710f, t0);
                     float x1 = Mathf.Lerp(-610f, -710f, t1);
-                    float y0 = deckY + 3.4f + 30.2f * Mathf.Pow(2f * t0 - 1f, 2f);
-                    float y1 = deckY + 3.4f + 30.2f * Mathf.Pow(2f * t1 - 1f, 2f);
-                    cables.Tube(new Vector3(x0, y0, cableZ), new Vector3(x1, y1, cableZ), 0.29f, Steel, 8);
-                    // Slender steel suspender rope connecting cable to deck edge
-                    if (s > 0 && s < segs)
+                    float u0 = 2f * t0 - 1f;
+                    float u1 = 2f * t1 - 1f;
+                    float y0 = (BridgeDeckTop + 3.15f) + (saddleY - (BridgeDeckTop + 3.15f)) * (u0 * u0);
+                    float y1 = (BridgeDeckTop + 3.15f) + (saddleY - (BridgeDeckTop + 3.15f)) * (u1 * u1);
+
+                    cables.Tube(new Vector3(x0, y0, cableZ), new Vector3(x1, y1, cableZ), 0.34f, Steel, 10);
+                    cables.Tube(new Vector3(x0, y0 + 0.88f, cableZ), new Vector3(x1, y1 + 0.88f, cableZ), 0.032f, SteelDark, 5);
+
+                    if (s > 0 && s < segs && s % 2 == 0)
                     {
-                        cables.Tube(new Vector3(x0, deckY + 0.35f, z), new Vector3(x0, y0, cableZ), 0.065f, Steel, 5);
-                        if (s % 2 == 0)
-                            cables.Box(new Vector3(x0, y0 - 0.15f, cableZ), new Vector3(0.24f, 0.24f, 0.24f), GoldGlow);
+                        // Cast-steel cable clamp band + twin vertical wire-rope suspenders + stanchion post to hand-rope
+                        cables.Tube(new Vector3(x0 - 0.24f, y0, cableZ), new Vector3(x0 + 0.24f, y0, cableZ), 0.40f, SteelDark, 8);
+                        cables.Tube(new Vector3(x0, y0, cableZ), new Vector3(x0, y0 + 0.88f, cableZ), 0.030f, SteelDark, 4);
+                        Vector3 deckAnchor = new Vector3(x0, BridgeDeckTop - 0.08f, side * 7.42f);
+                        cables.Tube(deckAnchor + Vector3.right * -0.11f, new Vector3(x0 - 0.11f, y0 - 0.12f, cableZ), 0.045f, Steel, 5);
+                        cables.Tube(deckAnchor + Vector3.right *  0.11f, new Vector3(x0 + 0.11f, y0 - 0.12f, cableZ), 0.045f, Steel, 5);
+                        if (s % 4 == 0)
+                            cables.Box(new Vector3(x0, y0 - 0.24f, cableZ), new Vector3(0.22f, 0.18f, 0.22f), GoldGlow);
                     }
                 }
 
-                // Smooth curved backstay cables descending from tower crowns (41.8m) to concrete anchor blocks (3.5m)
-                const int backSegs = 10;
+                // 16-segment curved backstay cables descending cleanly from tower saddles (43.92m) into angled cast-iron anchorage splay collars (4.75m)
+                const int backSegs = 16;
                 for (int s = 0; s < backSegs; s++)
                 {
                     float t0 = s / (float)backSegs;
                     float t1 = (s + 1) / (float)backSegs;
-                    // East backstay (-610 -> -555)
-                    float ex0 = Mathf.Lerp(-610f, -555f, t0);
-                    float ex1 = Mathf.Lerp(-610f, -555f, t1);
-                    float ey0 = Mathf.Lerp(41.8f, 3.6f, t0) - 2.6f * t0 * (1f - t0);
-                    float ey1 = Mathf.Lerp(41.8f, 3.6f, t1) - 2.6f * t1 * (1f - t1);
-                    cables.Tube(new Vector3(ex0, ey0, cableZ), new Vector3(ex1, ey1, cableZ), 0.27f, Steel, 8);
+                    float ex0 = Mathf.Lerp(-610f, -555.4f, t0);
+                    float ex1 = Mathf.Lerp(-610f, -555.4f, t1);
+                    float wx0 = Mathf.Lerp(-710f, -764.6f, t0);
+                    float wx1 = Mathf.Lerp(-710f, -764.6f, t1);
+                    float ey0 = Mathf.Lerp(saddleY, 4.75f, t0) - 1.45f * t0 * (1f - t0);
+                    float ey1 = Mathf.Lerp(saddleY, 4.75f, t1) - 1.45f * t1 * (1f - t1);
 
-                    // West backstay (-710 -> -765)
-                    float wx0 = Mathf.Lerp(-710f, -765f, t0);
-                    float wx1 = Mathf.Lerp(-710f, -765f, t1);
-                    cables.Tube(new Vector3(wx0, ey0, cableZ), new Vector3(wx1, ey1, cableZ), 0.27f, Steel, 8);
+                    cables.Tube(new Vector3(ex0, ey0, cableZ), new Vector3(ex1, ey1, cableZ), 0.32f, Steel, 10);
+                    cables.Tube(new Vector3(wx0, ey0, cableZ), new Vector3(wx1, ey1, cableZ), 0.32f, Steel, 10);
 
-                    // Vertical backstay hangers down to approach ramps
-                    if (s >= 2 && s <= 8 && s % 2 == 0)
+                    if (s >= 2 && s <= 13 && s % 2 == 0)
                     {
-                        float rampY = BridgeRoadY(ex0, out _);
-                        cables.Tube(new Vector3(ex0, rampY + 0.2f, z), new Vector3(ex0, ey0, cableZ), 0.06f, Steel, 5);
-                        cables.Tube(new Vector3(wx0, rampY + 0.2f, z), new Vector3(wx0, ey0, cableZ), 0.06f, Steel, 5);
+                        float eRampY = BridgeRoadY(ex0, out _);
+                        float wRampY = BridgeRoadY(wx0, out _);
+                        cables.Tube(new Vector3(ex0 - 0.20f, ey0, cableZ), new Vector3(ex0 + 0.20f, ey0, cableZ), 0.38f, SteelDark, 8);
+                        cables.Tube(new Vector3(wx0 - 0.20f, ey0, cableZ), new Vector3(wx0 + 0.20f, ey0, cableZ), 0.38f, SteelDark, 8);
+                        cables.Tube(new Vector3(ex0, eRampY - 0.05f, side * 7.38f), new Vector3(ex0, ey0 - 0.1f, cableZ), 0.045f, Steel, 5);
+                        cables.Tube(new Vector3(wx0, wRampY - 0.05f, side * 7.38f), new Vector3(wx0, ey0 - 0.1f, cableZ), 0.045f, Steel, 5);
                     }
                 }
             }
 
-            // 3. Bridge Highway Streetlamps + Center Lane Dashes
-            for (float x = -704f; x <= -616f; x += 22f)
+            // 5. Tapered WorldKit Highway Streetlamps, Steel Expansion Joints & Dual 2+2 Motorway Lane Markings
+            for (float x = -748f; x <= -572f; x += 22f)
             {
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    float z = side * 7.15f;
-                    cables.Tube(new Vector3(x, deckY + 0.5f, z), new Vector3(x, deckY + 6.4f, z), 0.09f, SteelDark, 6);
-                    cables.Box(new Vector3(x, deckY + 6.4f, z - side * 1.1f), new Vector3(0.14f, 0.14f, 2.2f), SteelDark);
-                    cables.Box(new Vector3(x, deckY + 6.28f, z - side * 2.0f), new Vector3(0.55f, 0.16f, 0.35f), GoldGlow);
-                }
+                if (Mathf.Abs(x - (-610f)) < 5f || Mathf.Abs(x - (-710f)) < 5f) continue;
+                float ly = BridgeRoadY(x, out _);
+                WorldKit.Place("Prop_RoadLamp", root.transform, new Vector3(x, ly + 0.44f,  7.18f), 180f);
+                WorldKit.Place("Prop_RoadLamp", root.transform, new Vector3(x, ly + 0.44f, -7.18f),   0f);
             }
-            for (float x = -708f; x <= -612f; x += 10f)
-                cables.Box(new Vector3(x, deckY + 0.25f, 0f), new Vector3(4.5f, 0.04f, 0.24f), GoldGlow);
-            for (float d = 66f; d <= 98f; d += 10f)
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    Vector3 mid = BridgeSpan(BridgeX + side * d - 2.25f, BridgeX + side * d + 2.25f, out float length, out float roll);
-                    cables.Box(mid + Vector3.up * 0.025f, new Vector3(length, 0.04f, 0.24f), GoldGlow, 0f, roll);
-                }
 
-            CommitMesh(root.transform, "BosphorusBridge_Concrete", concrete, _concreteMat);
-            CommitMesh(root.transform, "BosphorusBridge_Towers",   towers,   _bridgeSteelMat);
-            CommitMesh(root.transform, "BosphorusBridge_Cables",   cables,   _detailPlainMat);
+            // Steel finger expansion joints at tower portals (-610 & -710)
+            for (int p = 0; p < pylonX.Length; p++)
+            {
+                cables.Box(new Vector3(pylonX[p], BridgeDeckTop + 0.008f, 0f), new Vector3(0.52f, 0.016f, 13.8f), Iron);
+            }
+
+            // Continuous double yellow center median lines, crisp white shoulder edge lines & 2+2 lane divider dashes
+            for (int i = 0; i + 1 < BridgeJoints.Length; i++)
+            {
+                Vector3 mid = BridgeSpan(BridgeJoints[i], BridgeJoints[i + 1], out float length, out float roll);
+                Vector3 up = Quaternion.Euler(0f, 0f, roll) * Vector3.up;
+                cables.Box(mid + up * 0.010f + Vector3.forward * -0.15f, new Vector3(length, 0.014f, 0.13f), GoldGlow, 0f, roll);
+                cables.Box(mid + up * 0.010f + Vector3.forward *  0.15f, new Vector3(length, 0.014f, 0.13f), GoldGlow, 0f, roll);
+                cables.Box(mid + up * 0.010f + Vector3.forward * -6.58f, new Vector3(length, 0.014f, 0.15f), WhitePaint, 0f, roll);
+                cables.Box(mid + up * 0.010f + Vector3.forward *  6.58f, new Vector3(length, 0.014f, 0.15f), WhitePaint, 0f, roll);
+            }
+            for (float x = BridgeX - 102f; x <= BridgeX + 102f; x += 9f)
+            {
+                Vector3 mid = BridgeSpan(x - 1.9f, x + 1.9f, out float length, out float roll);
+                Vector3 up = Quaternion.Euler(0f, 0f, roll) * Vector3.up;
+                cables.Box(mid + up * 0.011f + Vector3.forward * -3.35f, new Vector3(length, 0.014f, 0.15f), WhitePaint, 0f, roll);
+                cables.Box(mid + up * 0.011f + Vector3.forward *  3.35f, new Vector3(length, 0.014f, 0.15f), WhitePaint, 0f, roll);
+            }
+
+            CommitMesh(root.transform, "BosphorusBridge_Concrete", concrete, _concreteMat, castShadows: true);
+            CommitMesh(root.transform, "BosphorusBridge_Girder",   girder,   _bridgeSteelMat, castShadows: true);
+            CommitMesh(root.transform, "BosphorusBridge_Cables",   cables,   _detailPlainMat, castShadows: true);
         }
 
         // =====================================================================

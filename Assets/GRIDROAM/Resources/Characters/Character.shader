@@ -53,7 +53,9 @@ Shader "GRIDROAM/Character"
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
-            half _WorldRich;   // 0 on the Low tier
+            half _WorldRich;      // 0 on the Low tier
+            half _GlobalWetness;  // 0..1 rain wetness from NeighborhoodWeatherSystem
+            half _WorldIndoor;    // 1 indoors so rain never wets people inside buildings
 
             struct Attributes
             {
@@ -150,31 +152,35 @@ Shader "GRIDROAM/Character"
                 half ndh = saturate(dot(n, h));
                 half3 lit = sun.color * sun.shadowAttenuation, ambient = SampleSH(n) * cavity;
                 half3 wrap = 0, spec = 0; half gloss = .1h, mirror = 0;
+                half rain = _WorldRich > .5h ? saturate(_GlobalWetness) * (1.0h - saturate(_WorldIndoor)) : 0.0h;
 
                 if (hair)
                 {
                     // Two bands of shine across the strands: a pale one on the surface, a coloured one from inside.
                     wrap = .30h;
+                    albedo *= 1.0h - .10h * rain;
                     half shift = (lum - .12h) * .6h;
                     half3 s1 = normalize(b + n * (.10h + shift)), s2 = normalize(b + n * (-.14h + shift));
                     half a1 = dot(s1, h), a2 = dot(s2, h);
                     half edge = saturate(ndl * 2.0h + .4h);
-                    spec = (.045h * pow(saturate(1.0h - a1 * a1), 42.0h) + (albedo * 1.4h + .008h) * pow(saturate(1.0h - a2 * a2), 14.0h) * .45h) * edge;
+                    spec = (.045h * pow(saturate(1.0h - a1 * a1), 42.0h) + (albedo * 1.4h + .008h) * pow(saturate(1.0h - a2 * a2), 14.0h) * .45h) * edge * (1.0h + .45h * rain);
                     ambient *= .80h;
                 }
                 else if (skin)
                 {
                     half wet = (1.0h - smoothstep(.08h, .20h, chroma)) * smoothstep(.02h, .10h, lum); // eyes
+                    half skinWet = saturate(wet + rain * .42h);
                     wrap = half3(.42h, .20h, .12h) * flesh;
                     half fres = .028h + .55h * pow(1.0h - saturate(dot(h, view)), 5.0h);
-                    spec = fres * saturate(ndl) * (1.9h * pow(ndh, 22.0h) + 3.2h * pow(ndh, 64.0h) + wet * 60.0h * pow(ndh, 420.0h));
+                    spec = fres * saturate(ndl) * (1.9h * pow(ndh, 22.0h) + (3.2h + 2.8h * rain) * pow(ndh, 64.0h) + wet * 60.0h * pow(ndh, 420.0h));
                     ambient += SampleSH(-n) * half3(.10h, .035h, .02h) * flesh;
-                    gloss = lerp(.42h, .92h, wet); mirror = .05h + .25h * wet;
+                    gloss = lerp(.42h, .92h, skinWet); mirror = .05h + .25h * wet + .09h * rain;
                 }
                 else if (i.part.x > 2.5h)
                 {
-                    spec = .05h * saturate(ndl) * (3.0h * pow(ndh, 28.0h) + 9.0h * pow(ndh, 120.0h));
-                    gloss = .55h; mirror = .16h;
+                    albedo *= 1.0h - .08h * rain;
+                    spec = (.05h + .035h * rain) * saturate(ndl) * (3.0h * pow(ndh, 28.0h) + 9.0h * pow(ndh, 120.0h));
+                    gloss = lerp(.55h, .84h, rain); mirror = lerp(.16h, .30h, rain);
                 }
                 else
                 {
@@ -185,9 +191,11 @@ Shader "GRIDROAM/Character"
                         float2 th = i.uv * 1500.0; half fade = saturate(1.2h - (half)max(fwidth(th.x), fwidth(th.y)) * .45h);
                         albedo *= 1.0h + .16h * fade * (half)(sin(th.x) * sin(th.y));
                     }
-                    half fuzz = pow(1.0h - ndv, 3.0h);
+                    albedo *= 1.0h - .16h * rain;
+                    half fuzz = pow(1.0h - ndv, 3.0h) * (1.0h - .35h * rain);
                     ambient *= 1.0h + .55h * fuzz;
-                    spec = (albedo * .5h + .02h) * fuzz * saturate(ndl + .35h) * .6h;
+                    spec = (albedo * .5h + .02h) * fuzz * saturate(ndl + .35h) * .6h + (.035h * rain) * saturate(ndl) * pow(ndh, 42.0h);
+                    gloss = lerp(.10h, .48h, rain); mirror = .065h * rain;
                 }
 
                 half3 col = albedo * (ambient + lit * Wrapped(ndl, wrap) + i.fogLight.rgb) + lit * spec;

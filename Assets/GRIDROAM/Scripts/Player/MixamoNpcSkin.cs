@@ -45,6 +45,7 @@ namespace OurWorld.Player
         private bool _started;
         public bool IsFemaleModel { get; private set; }
         public bool IsElderModel { get; private set; }
+        public bool IsChildModel { get; private set; }
 
         private bool _showingSkin;
         private bool _secondAdoptDone;
@@ -71,7 +72,7 @@ namespace OurWorld.Player
                 case CharacterArchetype.CasualFemale: return new[] { "Elif", "Defne", "Ayla" };
                 case CharacterArchetype.ElderFemale:  return new[] { "Ayla", "Defne" };
                 case CharacterArchetype.BossKuzgun:   return new[] { "Selim", "Emre" };
-                case CharacterArchetype.Child:        return new[] { "Kaan", "Elif", "Defne" };
+                case CharacterArchetype.Child:        return new[] { "Child_Mert", "Child_Ela", "Child_Kerem", "Child_Nil" };
                 default:                              return new[] { "Baris", "Emre", "Kaan" };
             }
         }
@@ -148,8 +149,30 @@ namespace OurWorld.Player
             return Color.white;
         }
 
+        private static string PickChildKey(string nameHint, int rr)
+        {
+            string lower = string.IsNullOrEmpty(nameHint) ? string.Empty : nameHint.ToLowerInvariant();
+            bool isGirl = lower.Contains("zeynep") || lower.Contains("ece") || lower.Contains("ecrin") ||
+                          lower.Contains("elif") || lower.Contains("miray") || lower.Contains("ela") ||
+                          lower.Contains("nil") || lower.Contains("defne") || lower.Contains("azra") ||
+                          lower.Contains("nehir") || lower.Contains("asya") || lower.Contains("ceren") ||
+                          lower.Contains("melis") || lower.Contains("duru") || lower.Contains("ada") ||
+                          lower.Contains("selin") || lower.Contains("yağmur") || lower.Contains("yagmur") ||
+                          lower.Contains("kız") || lower.Contains("kiz");
+            bool isBoy = lower.Contains("mert") || lower.Contains("kerem") || lower.Contains("ali") ||
+                         lower.Contains("efe") || lower.Contains("emir") || lower.Contains("yusuf") ||
+                         lower.Contains("arda") || lower.Contains("can") || lower.Contains("çınar") ||
+                         lower.Contains("cinar") || lower.Contains("ömer") || lower.Contains("omer") ||
+                         lower.Contains("kaan") || lower.Contains("ege") || lower.Contains("alp") ||
+                         lower.Contains("berat") || lower.Contains("ayaz");
+            if (isGirl && !isBoy) return (rr & 1) == 0 ? "Child_Ela" : "Child_Nil";
+            if (isBoy && !isGirl) return (rr & 1) == 0 ? "Child_Mert" : "Child_Kerem";
+            string[] all = KeysFor(CharacterArchetype.Child);
+            return all[rr % all.Length];
+        }
+
         /// <summary>Attaches a Mixamo body + live pose retargeter to any citizen/NPC/athlete.</summary>
-        public static MixamoNpcSkin TryAttach(ProceduralHumanoid hum, CharacterArchetype archetype, Color shirtColor, bool leatherCoat, float tintStrength = -1f)
+        public static MixamoNpcSkin TryAttach(ProceduralHumanoid hum, CharacterArchetype archetype, Color shirtColor, bool leatherCoat, float tintStrength = -1f, string displayNameHint = null)
         {
             if (!Enabled || hum == null) return null;
             if (hum.GetComponentInParent<PlayerFootController>() != null) return null;
@@ -162,7 +185,12 @@ namespace OurWorld.Player
 
             RoundRobin.TryGetValue(archetype, out int rr);
             RoundRobin[archetype] = rr + 1;
-            string key = keys[rr % keys.Length];
+            string whoHint = !string.IsNullOrEmpty(displayNameHint)
+                ? displayNameHint
+                : (hum.name + " " + (hum.transform.parent != null ? hum.transform.parent.name : string.Empty));
+            string key = archetype == CharacterArchetype.Child
+                ? PickChildKey(whoHint, rr)
+                : keys[rr % keys.Length];
 
             if (!PrefabCache.TryGetValue(key, out GameObject prefab))
             {
@@ -194,7 +222,8 @@ namespace OurWorld.Player
             s._retargeter = retargeter;
             s._bodyRenderers = body;
             s._skinRenderers = skin.GetComponentsInChildren<Renderer>(true);
-            s.IsFemaleModel = key == "Elif" || key == "Defne" || key == "Ayla";
+            s.IsChildModel = archetype == CharacterArchetype.Child || key.StartsWith("Child_", System.StringComparison.Ordinal);
+            s.IsFemaleModel = key == "Elif" || key == "Defne" || key == "Ayla" || key == "Child_Ela" || key == "Child_Nil";
             s.IsElderModel = archetype == CharacterArchetype.ElderMale || archetype == CharacterArchetype.ElderFemale || key == "Selim" || key == "Ayla";
 
             Color effectiveTintCol = leatherCoat && tintStrength < 0f ? new Color(0.15f, 0.16f, 0.19f) : shirtColor;
@@ -203,9 +232,9 @@ namespace OurWorld.Player
                 : (leatherCoat || archetype == CharacterArchetype.BossKuzgun ? 0.85f
                     : (archetype == CharacterArchetype.Worker || archetype == CharacterArchetype.SportyYouth ? 0.78f : 0f));
             // Own complexion, hair and clothes; work clothes and team colours stay what they were given.
-            string who = hum.name + "/" + (hum.transform.parent != null ? hum.transform.parent.name : string.Empty);
+            string who = (!string.IsNullOrEmpty(displayNameHint) ? displayNameHint : hum.name) + "/" + (hum.transform.parent != null ? hum.transform.parent.name : string.Empty);
             CharacterLook.Dress(s._skinRenderers, CharacterLook.Seed(who) + rr * 7919, archetype == CharacterArchetype.ElderMale || archetype == CharacterArchetype.ElderFemale,
-                autoTint > 0.01f ? effectiveTintCol : (Color?)null, leatherCoat);
+                autoTint > 0.01f ? effectiveTintCol : (Color?)null, leatherCoat, s.IsChildModel);
 
             s.ApplyVisibility(false, force: true);
             return s;
@@ -217,7 +246,7 @@ namespace OurWorld.Player
         {
             _spawnTime = Time.time;
             _started = HumanoidContact.PrimeNpc(_anim, Random.value);
-            _idleTempo = Random.Range(0.86f, 1.12f);
+            _idleTempo = IsChildModel ? Random.Range(1.04f, 1.20f) : Random.Range(0.86f, 1.12f);
             if (!_started)
             {
                 if (_retargeter) _retargeter.enabled = false;
@@ -452,7 +481,10 @@ namespace OurWorld.Player
             if (_smoothedSpeed > 0.02f)
             {
                 float leg = _anim.humanScale * _anim.transform.lossyScale.y / scale;
-                GaitMatch.Solve(_smoothedSpeed, GaitMatch.WalkNative * leg, GaitMatch.RunNative * leg, 1.35f, 3.8f, out float gait, out float rate);
+                // Children have shorter strides and brisker cadence so feet plant cleanly without sliding.
+                float walkNative = GaitMatch.WalkNative * leg * (IsChildModel ? 0.88f : 1f);
+                float runNative = GaitMatch.RunNative * leg * (IsChildModel ? 0.86f : 1f);
+                GaitMatch.Solve(_smoothedSpeed, walkNative, runNative, IsChildModel ? 1.18f : 1.35f, IsChildModel ? 3.25f : 3.8f, out float gait, out float rate);
                 _anim.SetFloat(SpeedId, gait);
                 _anim.speed = rate;
             }

@@ -548,9 +548,27 @@ namespace OurWorld.World
             CommitMesh(beaconGo.transform, "BeaconBeam", bm, _detailPlainMat);
             _lighthouseBeacon = beaconGo.transform;
 
-            // 3 Realistic Moored Sailboats in the cove (tapered hulls, teak decks, coachroofs, booms & triangular linen sails!)
+            // 3 Realistic Blender 5.3 Moored Sailboats in the cove (boardable & sailable inside Mercan Cove Marina!)
             Vector3[] boats = { c + new Vector3(-22f, 0.08f, -12f), c + new Vector3(-8f, 0.08f, -20f), c + new Vector3(-30f, 0.08f, -22f) };
-            for (int b = 0; b < boats.Length; b++) WorldKit.Place("Prop_Sailboat", root.transform, boats[b], b * 14f - 10f, WorldKit.Accent(b * 3));
+            Color[] boatColors = { new Color(0.12f, 0.30f, 0.54f), new Color(0.62f, 0.16f, 0.14f), new Color(0.12f, 0.44f, 0.38f) };
+            for (int b = 0; b < boats.Length; b++)
+            {
+                var sbGo = new GameObject($"Pasakoy_Sailboat_{b}");
+                sbGo.transform.SetParent(root.transform, false);
+                sbGo.transform.SetPositionAndRotation(boats[b], Quaternion.Euler(0f, b * 14f - 10f, 0f));
+                OurWorld.Vehicle.VehicleRig.Marine(sbGo.transform, OurWorld.Vehicle.MarineStyle.Sailboat, boatColors[b % boatColors.Length]);
+                NavalFleetManager.EnsureInstance()?.RegisterVessel(
+                    sbGo.transform,
+                    OurWorld.Vehicle.MarineStyle.Sailboat,
+                    $"pasakoy_sailboat_{b}",
+                    addHullCollider: true,
+                    isTrafficShip: false,
+                    isMarinaBasin: true,
+                    nearestPierLandPos: c + new Vector3(4f, 0.36f, -10f),
+                    nearestPierLandYaw: 0f,
+                    harborTr: "Mercan Koyu Marinası",
+                    harborEn: "Mercan Cove Marina");
+            }
 
             for (int i = 0; i < 4; i++) WorldKit.Place("Prop_Parasol", root.transform, c + new Vector3(-24f + i * 8.5f, 0.30f, 11.2f), i * 50f, WorldKit.Accent(i * 2));
 

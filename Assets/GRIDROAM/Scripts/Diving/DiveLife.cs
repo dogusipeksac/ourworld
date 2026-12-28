@@ -53,6 +53,7 @@ namespace OurWorld.Diving
         private bool _reefOn;
         private MarineEncounter _visitor;
         private ReefFish _reefFish;
+        private BosphorusMarineLife _bosphorusLife;
         public bool SharkWarning => _visitor != null && _visitor.Warning;
 
         private static DiveTuning T => DiveTuning.Get;
@@ -64,6 +65,7 @@ namespace OurWorld.Diving
             _mat = new Material(Resources.Load<Shader>("Diving/DiveCreature")) { name = "DiveCreature" };
             _owned.Add(_mat);
             _visitor = new MarineEncounter(_root, _mat);
+            _bosphorusLife = new BosphorusMarineLife(_root, _mat);
         }
 
         private void OnDestroy() { _visitor?.Dispose(); foreach (Object o in _owned) if (o != null) Destroy(o); }
@@ -113,7 +115,7 @@ namespace OurWorld.Diving
             float a = Random.value * Mathf.PI * 2f, d = Random.Range(first ? T.fishNear * .8f : T.fishFar * .7f, T.fishFar);
             Vector3 c = dive.Centre, p = new Vector3(c.x + Mathf.Cos(a) * d, dive.SurfaceY - .5f, c.z + Mathf.Sin(a) * d);
             if (!WaterZone.TrySampleWater(p, out float surf, out float floor) || surf > .5f || surf - floor < 1.3f) return;
-            if (dive.Salt && IslandDesertedOceanBuilder.SignedDistanceToCoast(p.x, p.z) < 6f) return;
+            if (dive.Salt && !BosphorusBathymetry.InStrait(p.x, p.z) && IslandDesertedOceanBuilder.SignedDistanceToCoast(p.x, p.z) < 6f) return;
             float deep = surf - floor;
             FishHabitat habitat = !dive.Salt ? FishHabitat.Lake : Random.value < (deep < 12f ? .7f : .4f) ? FishHabitat.StraitAndCoast : FishHabitat.DeepOceanAndDive;
             FishSpeciesSpec spec = FishingSimulationEconomy.RollHabitatCatch(habitat, FishingSimulationEconomy.HarpoonLevel, 2, false, true, out float kg);
@@ -148,7 +150,7 @@ namespace OurWorld.Diving
             DiveSystem dive = DiveSystem.Instance;
             float dt = Time.deltaTime;
             bool on = dive != null && dive.IsDiving;
-            if (!on) { _visitor.Reset(); if (Fish.Count > 0) Clear(); SetReef(false); return; }
+            if (!on) { _visitor.Reset(); if (Fish.Count > 0) Clear(); SetReef(false); _bosphorusLife?.SetActive(false); return; }
             if (dt <= 0f) return;
             Vector3 c = dive.Centre;
             _spawnClock -= dt;
@@ -166,6 +168,9 @@ namespace OurWorld.Diving
             }
             SetReef(c.x > DiveReef.X0 - 60f && Mathf.Abs(c.z) < 160f && dive.Salt);
             if (_reefOn) { Drift(dive, dt); _reefFish.Tick(dive, dt); }
+            bool inBosphorus = BosphorusBathymetry.InStrait(c.x, c.z);
+            _bosphorusLife?.SetActive(inBosphorus);
+            if (inBosphorus) _bosphorusLife.Tick(dive, dt);
             _visitor.Tick(dive, dt);
         }
 
@@ -198,7 +203,8 @@ namespace OurWorld.Diving
                 f.Target = f.Pos + off * 5f; f.Flee = off; f.Retarget = 4f;
             }
             Vector3 old = f.Vel;
-            f.Vel = Vector3.Lerp(f.Vel, dir * speed, 1f - Mathf.Exp(-(fleeing ? 5f : 1.5f) * dt));
+            Vector3 drift = BosphorusBathymetry.InStrait(f.Pos.x, f.Pos.z) ? BosphorusBathymetry.CurrentAt(f.Pos) * (f.Bottom ? 0.1f : 0.35f) : Vector3.zero;
+            f.Vel = Vector3.Lerp(f.Vel, dir * speed + drift, 1f - Mathf.Exp(-(fleeing ? 5f : 1.5f) * dt));
             f.Pos += f.Vel * dt;
             if (f.Pos.y < low) { f.Pos.y = low; f.Vel.y = Mathf.Max(0f, f.Vel.y); }
             if (f.Pos.y > high) { f.Pos.y = Mathf.MoveTowards(f.Pos.y, high, 2f * dt); f.Vel.y = Mathf.Min(0f, f.Vel.y); }

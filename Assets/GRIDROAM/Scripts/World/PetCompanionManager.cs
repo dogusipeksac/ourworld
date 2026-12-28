@@ -289,6 +289,19 @@ namespace OurWorld.World
             _doghouseGo.transform.position = DoghousePos;
 
             bool vip = HasVipAccessories;
+            uint houseTint = vip ? WorldKit.Tint(new Color32(242, 235, 220, 255), 3) : 0u;
+            GameObject kitHouse = WorldKit.Place("Prop_PetDoghouse", _doghouseGo.transform, Vector3.zero, 0f, houseTint);
+            if (kitHouse != null)
+            {
+                if (!WorldKit.AddShapeColliders(kitHouse, "Prop_PetDoghouse"))
+                {
+                    WorldKit.Solid("DoghouseSolid", _doghouseGo.transform, new Vector3(0f, 0.48f, 0f), new Vector3(0.95f, 0.96f, 1.15f));
+                }
+                WorldKit.Place("Prop_PetBowl", _doghouseGo.transform, new Vector3(0.76f, 0f, 0.42f), 0f, houseTint, shadows: false);
+                WorldPlacementValidator.AuditBuilt("PetDoghouse", _doghouseGo.transform);
+                return;
+            }
+
             Material wood = MakeMat(vip ? new Color(0.95f, 0.92f, 0.86f) : new Color(0.62f, 0.40f, 0.22f));
             Material roofMat = vip
                 ? MakeMat(new Color(0.98f, 0.78f, 0.20f), new Color(0.32f, 0.22f, 0.03f))

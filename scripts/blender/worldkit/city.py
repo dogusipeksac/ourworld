@@ -19,10 +19,16 @@ def ground(k, shop, wall, acc, w=W):
         k.shopfront(2.45, 4.6, h, acc, Mat(FABRIC, acc.col, 2), door_at=.25, base=P.stone); k.shopfront(-3.15, 3.3, h, P.dark, None, door_at=.6, base=P.stone)
         k.door(-.65, 1.15, 2.4, P.wood_d, v=.05, step=False); k.wall(-1.5, .15, 0, h, wall, [(-1.225, -.075, .05, 2.45)])
         for x in (-w / 2 + .16, w / 2 - .16): k.span(x - .16, x + .16, -.3, .1, 0, h, P.stone, skip='b')
+        if k.hi:
+            k.span(-w / 2 - .06, w / 2 + .06, 0, .14, h - .02, F0 + .06, trim, skip='bd')
+            k.box((-.65, .09, 2.58), (.18, .10, .14), P.lamp)
         k.wall(-w / 2, w / 2, h, F0, trim)
     else:
         ws = [(u, 1.1, 1.6, 1.45, 'pvc2') for u in (-3.3, 3.3)]; k.wall(-w / 2, w / 2, 0, F0, wall, [k.hole(*q[:4]) for q in ws] + [(-.8, .8, .1, 2.5)])
         [k.window(*q, trim=trim) for q in ws]; k.door(0, 1.6, 2.4, P.wood_d, v=.1, leafs=2, canopy=P.slab)
+        if k.hi:
+            for sx in (-1, 1): k.box((sx * 1.02, .08, 2.22), (.11, .12, .20), P.lamp)
+            k.span(-w / 2 - .05, w / 2 + .05, 0, .10, F0 - .08, F0 + .06, trim, skip='bd')
 
 
 def rest(k, n, wall, z0=0, back='balcony', frame=None):
@@ -33,14 +39,21 @@ def rest(k, n, wall, z0=0, back='balcony', frame=None):
 
 
 def plinth(k, shop):
+    if k.far: return
     for s in 'lrb':
         ctx, L = k.side(s, W, D)
-        with ctx: k.span(-L / 2 - .05, L / 2 + .05, 0, .06, 0, .5, P.plinth, skip='b')
+        with ctx:
+            k.span(-L / 2 - .05, L / 2 + .05, 0, .06, 0, .5, P.plinth, skip='b')
+            if k.hi: k.span(-L / 2 - .07, L / 2 + .07, 0, .09, .5, .56, P.slab, skip='bd')
     if not shop:
-        with k.side('f', W, D)[0]: [k.span(a, b, 0, .06, 0, .5, P.plinth, skip='b') for a, b in ((-W / 2 - .05, -.95), (.95, W / 2 + .05))]
+        with k.side('f', W, D)[0]:
+            for a, b in ((-W / 2 - .05, -.95), (.95, W / 2 + .05)):
+                k.span(a, b, 0, .06, 0, .5, P.plinth, skip='b')
+                if k.hi: k.span(a - .02, b + .02, 0, .09, .5, .56, P.slab, skip='bd')
 
 
 def belts(k, zs, sides='flrb', out=.07, h=.16, mat=None):
+    if k.far: return
     for s in sides:
         ctx, L = k.side(s, W, D)
         with ctx: [k.span(-L / 2 - out, L / 2 + out, 0, out, z - h / 2, z + h / 2, mat or trim, skip='b') for z in zs]
@@ -140,7 +153,7 @@ BALCONY = dict(A=[(0, 3.7, 1.15)], B=[(-3.4, 3.0, 1.1)], C=[(-3.55, 2.7, 1.05)],
 def dish(k, u, y, v):
     """Satellite dish on a short wall arm, looking up and out."""
     k.beam((u, y, v), (u, y + .28, v), .04, .04, P.galv, caps=False)
-    with k.at(u, y + .3, v + .1, rx=-58): k.lathe([(0, .0), (.2, .03), (.36, .11)], 10, P.white); k.lathe([(.36, .11), (.2, .02), (0, -.01)][::-1], 10, P.white.dark(.8)); k.beam((0, -.3, .06), (0, 0, .42), .02, .02, P.galv, caps=False)
+    with k.at(u, y + .3, v + .1, rx=-58): k.lathe([(0, .0), (.2, .03), (.36, .11)], 7, P.white); k.lathe([(.36, .11), (.2, .02), (0, -.01)][::-1], 7, P.white.dark(.8)); k.beam((0, -.3, .06), (0, 0, .42), .02, .02, P.galv, caps=False)
 
 
 def laundry(k, rng, a, b, y, z):
@@ -151,10 +164,9 @@ def laundry(k, rng, a, b, y, z):
 
 
 def planter(k, rng, u, y, z, w=.8):
-    k.span(u - w / 2, u + w / 2, y - .09, y + .09, z, z + .17, P.tile_old, bevel=.01, skip='d')
-    for i in range(4):
-        x = u - w / 2 + (i + .5) * w / 4; r = rng.uniform(.09, .14); k.lathe_at(x, y, z + .15, [(r * .7, 0), (r, r * .8), (r * .6, r * 1.7), (0, r * 1.9)], 5, rng.choice((P.leaf, P.leaf_d, P.leaf_l)))
-        if rng.random() < .6: k.lathe_at(x + .03, y + r * .6, z + .15 + r, [(.05, 0), (0, .05)], 5, Mat(FABRIC, rng.choice(('#C2415A', '#E3A8B8', '#D9812F'))))
+    k.span(u - w / 2, u + w / 2, y - .09, y + .09, z, z + .17, P.tile_old, skip='d')
+    for i in range(3):
+        x = u - w / 2 + (i + .5) * w / 3; r = rng.uniform(.10, .14); k.lathe_at(x, y, z + .15, [(r * .7, 0), (r, r * .9), (0, r * 1.8)], 5, rng.choice((P.leaf, P.leaf_d, P.leaf_l)))
 
 
 def closed_in(k, u, w, d, v, h):
@@ -203,4 +215,4 @@ def lived_in(k, n, letter, shop):
 for _n in (2, 3, 4, 5):
     for _s, _fn in zip('ABCDE', (style_a, style_b, style_c, style_d, style_e)):
         for _shop in ((False, True) if _n > 2 else (False,)):
-            model(f'City_{_n}{_s}{"S" if _shop else ""}', cat='city', ao=1.8)(lambda k, fn=_fn, n=_n, sh=_shop, s=_s: (fn(k, n, sh), lived_in(k, n, s, sh)))
+            model(f'City_{_n}{_s}{"S" if _shop else ""}', cat='city', lods=3, ao=1.8)(lambda k, fn=_fn, n=_n, sh=_shop, s=_s: (fn(k, n, sh), lived_in(k, n, s, sh)))

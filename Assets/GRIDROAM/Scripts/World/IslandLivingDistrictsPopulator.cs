@@ -57,6 +57,7 @@ namespace OurWorld.World
 
         private sealed class MovingTrafficCar
         {
+            public Vehicle.VehicleRig Rig;
             public Transform Root;
             public Vector3 Start;
             public Vector3 End;
@@ -260,6 +261,7 @@ namespace OurWorld.World
                     pos.y = SampleBridgeRoadY(pos.x, out float slopeGrad);
                     pitchDeg = -Mathf.Atan(slopeGrad * heading.x) * Mathf.Rad2Deg;
                 }
+                if (car.Rig) car.Rig.Roll(Vector3.Dot(pos - car.Root.position, heading));
                 car.Root.position = pos;
                 if (heading.sqrMagnitude > 0.001f)
                 {
@@ -668,12 +670,13 @@ namespace OurWorld.World
                 Vector3 p = Vector3.Lerp(r.a, r.b, r.t0);
                 if (r.bridge) p.y = SampleBridgeRoadY(p.x, out _);
                 carGo.transform.position = p;
+                Vehicle.VehicleRig.Traffic(carGo, i);
                 TintTrafficCarBody(carGo, carPaints[i % carPaints.Length]);
                 EnsureDrivableTrigger(carGo, $"ist_traffic_car_{i:00}");
 
                 _trafficCars.Add(new MovingTrafficCar
                 {
-                    Root = carGo.transform,
+                    Root = carGo.transform, Rig = carGo.GetComponent<Vehicle.VehicleRig>(),
                     Start = r.a,
                     End = r.b,
                     T = r.t0,
@@ -719,9 +722,10 @@ namespace OurWorld.World
                     WorldPhysicsSolidifier.EnsureBoxCollider(carGo, new Vector3(0f, 0.72f, 0f), new Vector3(1.88f, 1.38f, 4.35f));
                 carGo.transform.position = Vector3.Lerp(r.a, r.b, r.t);
                 carGo.transform.rotation = Quaternion.LookRotation(r.b - r.a);
+                Vehicle.VehicleRig.Traffic(carGo, i);
                 TintTrafficCarBody(carGo, carPaints[(i * 5 + 1) % carPaints.Length]);
                 EnsureDrivableTrigger(carGo, $"district_traffic_car_{i:00}");
-                _trafficCars.Add(new MovingTrafficCar { Root = carGo.transform, Start = r.a, End = r.b, T = r.t, Speed = r.speed, Dir = 1f, Gap = r.gap });
+                _trafficCars.Add(new MovingTrafficCar { Root = carGo.transform, Rig = carGo.GetComponent<Vehicle.VehicleRig>(), Start = r.a, End = r.b, T = r.t, Speed = r.speed, Dir = 1f, Gap = r.gap });
             }
 
             // 18 Parked Neighborhood Cars & Istanbul Yellow Taxis along Kadıköy, Moda, Üsküdar, Beşiktaş, Galata & Sultanahmet curbs!
@@ -761,6 +765,7 @@ namespace OurWorld.World
                 {
                     WorldPhysicsSolidifier.EnsureBoxCollider(pc, new Vector3(0f, 0.72f, 0f), new Vector3(1.88f, 1.38f, 4.35f));
                 }
+                Vehicle.VehicleRig.Traffic(pc, i);
                 TintTrafficCarBody(pc, carPaints[(i + 2) % carPaints.Length]);
                 EnsureDrivableTrigger(pc, $"ist_parked_car_{i:00}");
                 _parkedCars.Add(pc.transform);

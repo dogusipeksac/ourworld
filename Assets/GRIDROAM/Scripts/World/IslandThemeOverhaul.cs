@@ -117,6 +117,7 @@ namespace OurWorld.World
             UpgradeWorldSurfaceMaterials();
             RegisterHamidiyeNetworkWettableMaterials();
             BuildIstanbulStreetscapeHeroProps();
+            ApplyShop58AndStreetAtmPolish();
             BuildRainPuddles();
             ConfigureAtmosphericDepth();
 
@@ -704,7 +705,7 @@ namespace OurWorld.World
                 (new Vector3(31.0f, 0.04f, -24.5f), 180f),
                 (new Vector3(48.5f, 0.04f, -24.5f), 180f),
                 (new Vector3(-22.8f, 0.04f, 5.6f), 180f),
-                (new Vector3(13.2f, 0.04f, 5.6f), 180f),
+                (new Vector3(13.75f, 0.04f, 5.6f), 180f), // Tur 3: shifted +0.55 m east of Selman_Vending_58 (+12 cm gap, clear sidewalk)
                 (new Vector3(-164.5f, 0.05f, -9.5f), -90f),
                 (new Vector3(-164.5f, 0.05f, 15.5f), -90f)
             };
@@ -799,7 +800,12 @@ namespace OurWorld.World
             };
             for (int i = 0; i < planters.Length; i++)
             {
-                GameObject plGo = OurWorldModelLibrary.InstantiateModel("OW_FlowerPlanter", root, planters[i].pos, Quaternion.Euler(0f, planters[i].yaw, 0f), Vector3.one);
+                Quaternion plRot = Quaternion.Euler(0f, planters[i].yaw, 0f);
+                GameObject plGo = WorldKit.Place("Prop_Planter", root, root.InverseTransformPoint(planters[i].pos), plRot, Vector3.one);
+                if (plGo == null)
+                    plGo = OurWorldModelLibrary.InstantiateModel("OW_FlowerPlanter", root, planters[i].pos, plRot, Vector3.one);
+                else
+                    plGo.name = $"OW_FlowerPlanter_{i}";
                 WorldPhysicsSolidifier.EnsureBoxCollider(plGo, new Vector3(0f, 0.36f, 0f), new Vector3(1.62f, 0.72f, 0.80f));
             }
 
@@ -860,12 +866,11 @@ namespace OurWorld.World
             }
 
             // Striped Shop Awnings (Tente) mounted flush on Selman Sokağı shopfront facades
+            // (Shop 58 & Garage 73 have their own integrated architectural eaves/signboards on their WorldKit FBXs.)
             (Vector3 pos, float yaw, bool teal)[] awnings =
             {
                 (new Vector3(-32.5f, 3.05f, 6.45f),  180f, false),
                 (new Vector3(-16.5f, 3.05f, 6.25f),  180f, true),
-                (new Vector3(2.6f,   3.05f, 5.05f),  180f, false),
-                (new Vector3(22.9f,  3.05f, 6.05f),  180f, true),
                 (new Vector3(-31.2f, 3.05f, -6.45f), 0f, true),
                 (new Vector3(44.0f,  3.05f, -6.85f), 0f, false)
             };
@@ -876,6 +881,78 @@ namespace OurWorld.World
                 if (aGo != null && aw.teal)
                 {
                     OurWorldModelLibrary.TintMaterialByKeyword(aGo, "Kuzeyyaka IslandCrimson", new Color(0.10f, 0.56f, 0.62f));
+                }
+            }
+        }
+
+        /// <summary>
+        /// Hides Shop 58's legacy blue primitive storefront overlay while preserving its window colliders,
+        /// swaps Selman_Vending_58 onto the 3-LOD WorldKit Town_VendingMachine, and softens street ATM
+        /// screen glow lights so ATMs never wash out into neon-blue blocks at night.
+        /// </summary>
+        private static void ApplyShop58AndStreetAtmPolish()
+        {
+            // Night QA Fix: NPC_Mechanic stood dead-center in front of OTO TAMIR NO:73 bay (X=24.50, Z=5.20),
+            // blocking walk-in access to Garage 73. Shift +1.35 m east to flank the doorway cleanly while preserving npc_mechanic trigger.
+            GameObject mech = GameObject.Find("NPC_Mechanic");
+            if (mech != null && Mathf.Abs(mech.transform.position.x - 24.50f) < 0.35f && Mathf.Abs(mech.transform.position.z - 5.20f) < 0.80f)
+            {
+                Vector3 mp = mech.transform.position;
+                mech.transform.position = new Vector3(25.85f, mp.y, mp.z);
+            }
+
+            GameObject shop58 = GameObject.Find("Selman_No58_OrangeShop_ArchGate");
+            if (shop58 != null)
+            {
+                Transform vitrin = shop58.transform.Find("Bakkal_VitrinFront");
+                if (vitrin != null)
+                {
+                    MeshRenderer[] vRends = vitrin.GetComponentsInChildren<MeshRenderer>(true);
+                    for (int i = 0; i < vRends.Length; i++)
+                    {
+                        if (vRends[i] != null) vRends[i].enabled = false;
+                    }
+                }
+            }
+
+            // Swap legacy Selman_Vending_58 mesh with the 3-LOD WorldKit Town_VendingMachine (preserving collider & trigger)
+            GameObject vm58 = GameObject.Find("Selman_Vending_58");
+            if (vm58 != null && vm58.transform.Find("WK_Town_VendingMachine") == null)
+            {
+                GameObject wkVm = WorldKit.Place("Town_VendingMachine", vm58.transform, Vector3.zero, 0f);
+                if (wkVm != null)
+                {
+                    Transform oldVm = vm58.transform.Find("VendingMachineMesh");
+                    if (oldVm != null)
+                    {
+                        MeshRenderer[] oldRends = oldVm.GetComponentsInChildren<MeshRenderer>(true);
+                        for (int i = 0; i < oldRends.Length; i++)
+                        {
+                            if (oldRends[i] != null) oldRends[i].enabled = false;
+                        }
+                    }
+                }
+            }
+
+            AtmTerminalInteractable[] atms = FindObjectsByType<AtmTerminalInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Color softLcdColor = new Color(0.76f, 0.88f, 0.96f);
+            for (int i = 0; i < atms.Length; i++)
+            {
+                if (atms[i] == null) continue;
+                Transform glowTf = atms[i].transform.Find("ATM_ScreenGlow");
+                if (glowTf == null) continue;
+                glowTf.localPosition = new Vector3(0f, 1.48f, -0.56f);
+                Light al = glowTf.GetComponent<Light>();
+                if (al != null)
+                {
+                    al.color = softLcdColor;
+                    al.range = 2.6f;
+                    al.intensity = 0.38f;
+                }
+                NightLight nl = glowTf.GetComponent<NightLight>();
+                if (nl != null && al != null)
+                {
+                    nl.Configure(al, null, softLcdColor * 0.42f);
                 }
             }
         }
@@ -1164,7 +1241,8 @@ namespace OurWorld.World
             bench.transform.position = pos;
             bench.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            WorldKit.Place("Prop_Bench", bench.transform, Vector3.zero);
+            if (WorldKit.Place("Town_ParkBench", bench.transform, Vector3.zero, 0f) == null)
+                WorldKit.Place("Prop_Bench", bench.transform, Vector3.zero);
             return bench;
         }
 

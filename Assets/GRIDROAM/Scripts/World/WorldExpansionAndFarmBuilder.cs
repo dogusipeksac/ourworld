@@ -916,8 +916,8 @@ namespace OurWorld.World
                 new Vector3(54f, 0.50f, 42f), _sandShoreMat, collider: true);
             lakeBed.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 
-            // Deep seabed colliders under the Bosphorus Strait (top Y = -2.30m) & Paşaköy Marina Cove (top Y = -1.90m)
-            GameObject bosphorusBed = CreateBox("BosphorusSeabedFloor", envRoot, new Vector3(-660f, -2.55f, 0f),
+            // Safety abyss floor beneath the sculpted BosphorusBathymetry seabed (-1.85..-14.2m) & Paşaköy Marina Cove (top Y = -1.90m)
+            GameObject bosphorusBed = CreateBox("BosphorusSeabedFloor", envRoot, new Vector3(-660f, -16.5f, 0f),
                 new Vector3(176f, 0.50f, 886f), _sandShoreMat, collider: true);
             bosphorusBed.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             GameObject pasakoyBed = CreateBox("PasakoyCoveBedFloor", envRoot, new Vector3(-394f, -2.15f, -394f),

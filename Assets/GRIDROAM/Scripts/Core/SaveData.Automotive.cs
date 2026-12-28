@@ -50,7 +50,7 @@ namespace OurWorld.Core
         public int wing, scoop, fender, tips, rimDesign, tail, cabin, mirror;
         public bool cage, seats;
         /// <summary>Steps above the factory size, 0 = stock. Real hardware: they change grip, weight and steering as well.</summary>
-        public int rimSize, rimWidth, tyreWidth;
+        public int rimSize, rimWidth, tyreWidth, tread, bumper;
         public int steering, shifter, gauges;
         public float decalR = 1f, decalG = 1f, decalB = 1f;
     }
@@ -138,6 +138,7 @@ namespace OurWorld.Core
 
     public partial class SaveData
     {
+        public int[] cycleStyles = new int[10];
         public AutomotiveSave automotive = new AutomotiveSave();
     }
 }

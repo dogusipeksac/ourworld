@@ -385,9 +385,9 @@ namespace OurWorld.UI
             ContentSizeFitter csf = listGo.AddComponent<ContentSizeFitter>();
             csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            // 1. Graphics Quality Row
+            // 1. Graphics Quality Row (4 Profiles: Low / Medium / High / Ultra)
             GameObject gfxRow = CreateSettingRow(listGo.transform, "Row_Graphics", 64f, out _setGfxCaption, "Grafik Kalitesi");
-            GameObject gfxSegs = CreateRightSegmentContainer(gfxRow.transform, 276f);
+            GameObject gfxSegs = CreateRightSegmentContainer(gfxRow.transform, 356f);
             (_gfxLowBg, _gfxLowText) = CreateSegmentButton(gfxSegs.transform, "Btn_GfxLow", "Düşük", () =>
             {
                 GameFeelAudio.PlayUiClick();
@@ -398,6 +398,18 @@ namespace OurWorld.UI
             {
                 GameFeelAudio.PlayUiClick();
                 if (GraphicsProfileManager.Instance != null) GraphicsProfileManager.Instance.ApplyTier(GraphicsTier.Medium, persist: true);
+                RefreshSettingsUiState();
+            });
+            (_gfxHighBg, _gfxHighText) = CreateSegmentButton(gfxSegs.transform, "Btn_GfxHigh", "Yüksek", () =>
+            {
+                GameFeelAudio.PlayUiClick();
+                if (GraphicsProfileManager.Instance != null) GraphicsProfileManager.Instance.ApplyTier(GraphicsTier.High, persist: true);
+                RefreshSettingsUiState();
+            });
+            (_gfxUltraBg, _gfxUltraText) = CreateSegmentButton(gfxSegs.transform, "Btn_GfxUltra", "Ultra", () =>
+            {
+                GameFeelAudio.PlayUiClick();
+                if (GraphicsProfileManager.Instance != null) GraphicsProfileManager.Instance.ApplyTier(GraphicsTier.Ultra, persist: true);
                 RefreshSettingsUiState();
             });
 

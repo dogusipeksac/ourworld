@@ -184,44 +184,69 @@ namespace OurWorld.World
             _shopRoot.SetParent(transform, false);
             _shopRoot.position = ShopWorldPos;
             _shopRoot.rotation = Quaternion.Euler(0f, ShopYaw, 0f);
+            RelocateOverlappingTrees();
+            StartCoroutine(DeferredRelocateOverlappingTrees());
 
-            // Stone shop deck & back kiosk cabin
-            Box("ShopFloor",   _shopRoot, new Vector3(0f, 0.05f, 0f),     new Vector3(7.2f, 0.12f, 5.2f), stoneMat, col: true);
-            Box("BackWall",    _shopRoot, new Vector3(0f, 1.55f, -2.15f), new Vector3(6.8f, 3.0f, 0.22f),  stoneMat, col: true);
-            Box("SideWall_L",  _shopRoot, new Vector3(-3.3f, 1.55f, -0.45f), new Vector3(0.22f, 3.0f, 3.6f), woodMat, col: true);
-            Box("SideWall_R",  _shopRoot, new Vector3( 3.3f, 1.55f, -0.45f), new Vector3(0.22f, 3.0f, 3.6f), woodMat, col: true);
-            Box("RoofSlab",    _shopRoot, new Vector3(0f, 3.12f, -0.25f), new Vector3(7.4f, 0.22f, 4.4f),  navyMat, col: false);
-
-            // Classic coastal blue-and-white striped awning over the iced fish display
-            for (int s = -3; s <= 3; s++)
+            GameObject kitShop = WorldKit.Place("Shop_Fishmonger", _shopRoot, Vector3.zero, 0f, name: "WK_Shop_Fishmonger");
+            if (kitShop != null)
             {
-                GameObject stripe = Box($"AwningStripe_{s}", _shopRoot, new Vector3(s * 0.98f, 2.86f, 2.25f), new Vector3(0.96f, 0.08f, 1.75f), (s % 2 == 0) ? navyMat : whiteMat, col: false);
-                stripe.transform.localRotation = Quaternion.Euler(14f, 0f, 0f);
+                WorldKit.Solid("ShopFloor", _shopRoot, new Vector3(0f, 0.05f, 0f), new Vector3(7.2f, 0.12f, 5.2f));
+                WorldKit.Solid("BackWall", _shopRoot, new Vector3(0f, 1.55f, -2.15f), new Vector3(6.8f, 3.0f, 0.24f));
+                WorldKit.Solid("SideWall_L", _shopRoot, new Vector3(-3.3f, 1.55f, -0.45f), new Vector3(0.24f, 3.0f, 3.6f));
+                WorldKit.Solid("SideWall_R", _shopRoot, new Vector3( 3.3f, 1.55f, -0.45f), new Vector3(0.24f, 3.0f, 3.6f));
+                WorldKit.Solid("Crate_L", _shopRoot, new Vector3(-2.35f, 0.45f, -1.35f), new Vector3(0.95f, 0.85f, 0.65f));
+                WorldKit.Solid("Crate_R", _shopRoot, new Vector3( 2.35f, 0.34f, -1.35f), new Vector3(0.95f, 0.55f, 0.65f));
+                CreateSign("KUZEYYAKA BALIKÇISI · TAZE BALIK", _shopRoot, new Vector3(0f, 3.46f, 2.01f), Quaternion.Euler(0f, 180f, 0f), 0.055f, Color.white);
+
+                GameObject counter = WorldKit.Solid("FishCounterBase", _shopRoot, new Vector3(0f, 0.52f, 1.05f), new Vector3(4.8f, 0.98f, 1.25f)).gameObject;
+                GameObject iceAnchor = new GameObject("CrushedIceBed");
+                iceAnchor.transform.SetParent(_shopRoot, false);
+                iceAnchor.transform.localPosition = new Vector3(0f, 1.04f, 1.08f);
+                iceAnchor.transform.localRotation = Quaternion.Euler(8f, 0f, 0f);
+                iceAnchor.transform.localScale = new Vector3(4.45f, 0.10f, 1.06f);
+                _iceBedRoot = iceAnchor.transform;
+
+                InteractableTrigger trigKit = counter.AddComponent<InteractableTrigger>();
+                trigKit.Configure(InteractableKind.InspectObject, "fishmonger_shop_counter", "ui.btn.interact", 3.4f);
+                trigKit.SetCustomPrompt(
+                    "Kuzeyyaka Balıkçısı · Balık Ver & Kazanç Topla",
+                    "Kuzeyyaka Fishmonger · Deliver Fish & Collect Earnings");
             }
+            else
+            {
+                // Stone shop deck & back kiosk cabin fallback
+                Box("ShopFloor",   _shopRoot, new Vector3(0f, 0.05f, 0f),     new Vector3(7.2f, 0.12f, 5.2f), stoneMat, col: true);
+                Box("BackWall",    _shopRoot, new Vector3(0f, 1.55f, -2.15f), new Vector3(6.8f, 3.0f, 0.22f),  stoneMat, col: true);
+                Box("SideWall_L",  _shopRoot, new Vector3(-3.3f, 1.55f, -0.45f), new Vector3(0.22f, 3.0f, 3.6f), woodMat, col: true);
+                Box("SideWall_R",  _shopRoot, new Vector3( 3.3f, 1.55f, -0.45f), new Vector3(0.22f, 3.0f, 3.6f), woodMat, col: true);
+                Box("RoofSlab",    _shopRoot, new Vector3(0f, 3.12f, -0.25f), new Vector3(7.4f, 0.22f, 4.4f),  navyMat, col: false);
 
-            // Illuminated sign header
-            Box("SignBoard", _shopRoot, new Vector3(0f, 3.45f, 1.85f), new Vector3(6.6f, 0.72f, 0.22f), navyMat, col: false);
-            Box("SignStrip", _shopRoot, new Vector3(0f, 3.06f, 1.94f), new Vector3(6.4f, 0.07f, 0.08f), glowMat, col: false);
-            CreateSign("KUZEYYAKA BALIKÇISI · TAZE BALIK", _shopRoot, new Vector3(0f, 3.46f, 2.02f), Quaternion.Euler(0f, 180f, 0f), 0.055f, Color.white);
+                for (int s = -3; s <= 3; s++)
+                {
+                    GameObject stripe = Box($"AwningStripe_{s}", _shopRoot, new Vector3(s * 0.98f, 2.86f, 2.25f), new Vector3(0.96f, 0.08f, 1.75f), (s % 2 == 0) ? navyMat : whiteMat, col: false);
+                    stripe.transform.localRotation = Quaternion.Euler(14f, 0f, 0f);
+                }
 
-            // Slanted Stainless-Steel & Crushed-Ice Fish Display Counter (Front!)
-            GameObject counter = Box("FishCounterBase", _shopRoot, new Vector3(0f, 0.52f, 1.05f), new Vector3(4.8f, 0.98f, 1.25f), whiteMat, col: true);
-            Box("CounterTrim", _shopRoot, new Vector3(0f, 0.98f, 1.05f), new Vector3(4.92f, 0.09f, 1.35f), steelMat, col: false);
-            GameObject iceBed = Box("CrushedIceBed", _shopRoot, new Vector3(0f, 1.04f, 1.08f), new Vector3(4.45f, 0.10f, 1.06f), iceMat, col: false);
-            iceBed.transform.localRotation = Quaternion.Euler(8f, 0f, 0f);
-            _iceBedRoot = iceBed.transform;
+                Box("SignBoard", _shopRoot, new Vector3(0f, 3.45f, 1.85f), new Vector3(6.6f, 0.72f, 0.22f), navyMat, col: false);
+                Box("SignStrip", _shopRoot, new Vector3(0f, 3.06f, 1.94f), new Vector3(6.4f, 0.07f, 0.08f), glowMat, col: false);
+                CreateSign("KUZEYYAKA BALIKÇISI · TAZE BALIK", _shopRoot, new Vector3(0f, 3.46f, 2.02f), Quaternion.Euler(0f, 180f, 0f), 0.055f, Color.white);
 
-            // Wooden fish crates & weighing scale behind counter
-            Box("Crate_L", _shopRoot, new Vector3(-2.35f, 0.34f, -1.35f), new Vector3(0.95f, 0.55f, 0.65f), woodMat, col: true);
-            Box("Crate_R", _shopRoot, new Vector3( 2.35f, 0.34f, -1.35f), new Vector3(0.95f, 0.55f, 0.65f), woodMat, col: true);
-            Box("ScaleBase", _shopRoot, new Vector3(1.85f, 1.09f, 0.78f), new Vector3(0.36f, 0.14f, 0.34f), steelMat, col: false);
+                GameObject counter = Box("FishCounterBase", _shopRoot, new Vector3(0f, 0.52f, 1.05f), new Vector3(4.8f, 0.98f, 1.25f), whiteMat, col: true);
+                Box("CounterTrim", _shopRoot, new Vector3(0f, 0.98f, 1.05f), new Vector3(4.92f, 0.09f, 1.35f), steelMat, col: false);
+                GameObject iceBed = Box("CrushedIceBed", _shopRoot, new Vector3(0f, 1.04f, 1.08f), new Vector3(4.45f, 0.10f, 1.06f), iceMat, col: false);
+                iceBed.transform.localRotation = Quaternion.Euler(8f, 0f, 0f);
+                _iceBedRoot = iceBed.transform;
 
-            // Interactive Trigger on the Fish Counter
-            InteractableTrigger trig = counter.AddComponent<InteractableTrigger>();
-            trig.Configure(InteractableKind.InspectObject, "fishmonger_shop_counter", "ui.btn.interact", 3.4f);
-            trig.SetCustomPrompt(
-                "Kuzeyyaka Balıkçısı · Balık Ver & Kazanç Topla",
-                "Kuzeyyaka Fishmonger · Deliver Fish & Collect Earnings");
+                Box("Crate_L", _shopRoot, new Vector3(-2.35f, 0.34f, -1.35f), new Vector3(0.95f, 0.55f, 0.65f), woodMat, col: true);
+                Box("Crate_R", _shopRoot, new Vector3( 2.35f, 0.34f, -1.35f), new Vector3(0.95f, 0.55f, 0.65f), woodMat, col: true);
+                Box("ScaleBase", _shopRoot, new Vector3(1.85f, 1.09f, 0.78f), new Vector3(0.36f, 0.14f, 0.34f), steelMat, col: false);
+
+                InteractableTrigger trig = counter.AddComponent<InteractableTrigger>();
+                trig.Configure(InteractableKind.InspectObject, "fishmonger_shop_counter", "ui.btn.interact", 3.4f);
+                trig.SetCustomPrompt(
+                    "Kuzeyyaka Balıkçısı · Balık Ver & Kazanç Topla",
+                    "Kuzeyyaka Fishmonger · Deliver Fish & Collect Earnings");
+            }
 
             // Spawn Fishmonger NPC (Reis Hasan) standing behind the iced counter
             ProceduralHumanoid tpl = PlayerModeController.Instance?.FootController?.Humanoid;
@@ -767,6 +792,38 @@ namespace OurWorld.World
             Material m = MakeMat(sh, name, col, 0.5f, null, null, Vector2.one);
             if (m.HasProperty("_EmissionColor")) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", col * intensity); }
             return m;
+        }
+
+        private System.Collections.IEnumerator DeferredRelocateOverlappingTrees()
+        {
+            yield return null;
+            yield return null;
+            RelocateOverlappingTrees();
+            yield return new WaitForSeconds(1.2f);
+            RelocateOverlappingTrees();
+        }
+
+        private void RelocateOverlappingTrees()
+        {
+            if (_shopRoot == null) return;
+            LODGroup[] lods = FindObjectsByType<LODGroup>(FindObjectsInactive.Include);
+            for (int i = 0; i < lods.Length; i++)
+            {
+                LODGroup lg = lods[i];
+                if (lg == null || lg.transform.IsChildOf(_shopRoot)) continue;
+                Transform root = lg.transform;
+                if (root.parent != null && (root.parent.name.StartsWith("PlantedTree_", StringComparison.Ordinal) || root.parent.name.Contains("Pine_") || root.parent.name.Contains("Tree_")))
+                {
+                    root = root.parent;
+                }
+                Vector3 local = _shopRoot.InverseTransformPoint(root.position);
+                if (Mathf.Abs(local.x) < 4.3f && local.z > -3.4f && local.z < 3.5f)
+                {
+                    Vector3 moved = _shopRoot.TransformPoint(new Vector3(local.x < 0f ? -5.1f : 5.1f, 0f, -4.1f));
+                    moved.y = root.position.y;
+                    root.position = moved;
+                }
+            }
         }
     }
 }

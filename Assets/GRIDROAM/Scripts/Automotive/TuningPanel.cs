@@ -308,6 +308,8 @@ namespace OurWorld.Automotive
             int c = 0;
             bool rgb = b.customPaint && (!a.customPaint || a.r != b.r || a.g != b.g || a.b != b.b || a.metallic != b.metallic || a.smoothness != b.smoothness || a.pearl != b.pearl);
             if (rgb) c += b.pearl > 0f ? 260 : 160; else if (a.paint != b.paint && !b.customPaint || a.finish != b.finish || a.customPaint && !b.customPaint) c += 85;
+            if (a.tread != b.tread) c += 75;
+            if (a.bumper != b.bumper) c += 120;
             if (a.rim != b.rim) c += 110; if (a.rimDesign != b.rimDesign && b.rimDesign > 0) c += 240; if (a.tint != b.tint) c += 60; if (a.headlight != b.headlight) c += 90; if (a.tail != b.tail) c += 45;
             if (a.neon != b.neon && b.neon > 0) c += 120; if (a.plate != b.plate) c += 80;
             if (a.wing != b.wing && b.wing > 0) c += b.wing * 130; if (a.scoop != b.scoop && b.scoop > 0) c += 140; if (a.fender != b.fender && b.fender > 0) c += 190; if (a.tips != b.tips && b.tips > 0) c += 85; if (a.mirror != b.mirror && b.mirror > 0) c += 55;
@@ -370,6 +372,8 @@ namespace OurWorld.Automotive
             Pick("rack", T("Tavan rayı", "Roof rack"), new[] { off, T("Var", "Fitted") }, l.rack ? 1 : 0, v => l.rack = v == 1);
             Pick("drop", T("Gövde alçaltma", "Body drop"), new[] { T("Stok", "Stock"), "-4 cm", "-8 cm" }, l.drop, v => l.drop = v);
             Header(T("Jant, cam ve ışık", "Wheels, glass and lights"));
+            Pick("bumper", T("Tampon", "Bumper"), En ? new[] { "Factory", "Sport", "Splitter" } : new[] { "Standart", "Spor", "Splitter" }, l.bumper, v => l.bumper = v);
+            Pick("tread", T("Lastik deseni", "Tread"), En ? new[] { "Factory", "Road", "Trail" } : new[] { "Standart", "Yol", "Arazi" }, l.tread, v => l.tread = v);
             Pick("rimDesign", T("Jant tasarımı", "Rim design"), En ? new[] { "Stock", "Five spoke", "Multi spoke", "Three blade" } : new[] { "Stok", "Beş kollu", "Çok kollu", "Üç kanatlı" }, l.rimDesign, v => l.rimDesign = v);
             Pick("rim", T("Jant rengi", "Rim colour"), En ? new[] { "Silver", "Black", "Gold", "Teal" } : new[] { "Gümüş", "Siyah", "Altın", "Turkuaz" }, l.rim, v => l.rim = v);
             string code = VehiclePerformanceCalculator.TyreCode(l), fit = Mathf.Abs(l.tyreWidth - l.rimWidth) > 1 ? T(" · lastik janta uymuyor", " · tyre does not suit the rim") : "";

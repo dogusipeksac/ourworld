@@ -81,8 +81,15 @@ namespace OurWorld.EditorTools
             yield return 4f;
             yield return CloseEverything();
             if (Mode == null || Mode.FootController == null) { Note("INCONCLUSIVE: player unavailable"); yield break; }
-            NeighborhoodWeatherSystem.Instance?.SetWeather((NeighborhoodWeatherState)Enum.Parse(typeof(NeighborhoodWeatherState), Arg("-artWeather", "Clear")));
-            if (Arg("-artLow", "0") == "1") UnityEngine.Object.FindAnyObjectByType<OurWorld.Core.GraphicsProfileManager>()?.ApplyTier(OurWorld.Core.GraphicsTier.Low, false);
+            var weatherState = (NeighborhoodWeatherState)Enum.Parse(typeof(NeighborhoodWeatherState), Arg("-artWeather", "Clear"));
+            string wetArg = Arg("-artWet", "");
+            if (wetArg.Length > 0)
+                NeighborhoodWeatherSystem.Instance?.SetWeatherImmediate(weatherState, float.Parse(wetArg, CultureInfo.InvariantCulture));
+            else
+                NeighborhoodWeatherSystem.Instance?.SetWeather(weatherState);
+            string tierArg = Arg("-artTier", Arg("-artLow", "0") == "1" ? "Low" : "");
+            if (tierArg.Length > 0 && Enum.TryParse(tierArg, true, out OurWorld.Core.GraphicsTier parsedTier))
+                UnityEngine.Object.FindAnyObjectByType<OurWorld.Core.GraphicsProfileManager>()?.ApplyTier(parsedTier, false);
             if (Arg("-artFarm", "0") is string fl && fl != "0") ArtOwnEverything(int.Parse(fl));
             if (Arg("-artDecor", "0") == "1" && OurWorld.Core.SaveManager.Instance?.Data is OurWorld.Core.SaveData home) // all bought furniture
             {
@@ -122,6 +129,7 @@ namespace OurWorld.EditorTools
                 yield return CloseEverything();
                 DayNightCycle.Instance?.SetTimeOfDay(hour);
                 Mode.FootController.TeleportTo(v.Stand, Mode.FootController.transform.rotation);
+                UrpRealismLightingOverhaul.Instance?.ForceRefreshProbesNear(v.Stand, synchronous: true);
                 yield return .5f;
                 yield return ArtShot(v, csv);
                 if (Arg("-artPrims", "0") == "1")

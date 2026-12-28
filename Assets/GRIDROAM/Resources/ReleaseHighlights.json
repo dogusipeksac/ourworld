@@ -1,9 +1,77 @@
 {
-  "version": "1.5.0",
-  "buildCode": 43,
-  "headerTr": "YAŞAYAN ŞEHİR · v1.5.0",
-  "headerEn": "LIVING CITY · v1.5.0",
+  "version": "1.6.0",
+  "buildCode": 44,
+  "headerTr": "BÜYÜK GÖRSEL YENİLEME · v1.6.0",
+  "headerEn": "MAJOR VISUAL OVERHAUL · v1.6.0",
   "items": [
+    {
+      "id": "fleet_overhaul_v160",
+      "category": "visual",
+      "requestedBy": "Topluluk",
+      "titleTr": "Tüm araçlar ve gemiler yenilendi!",
+      "titleEn": "All vehicles and ships overhauled!",
+      "descriptionTr": "Otomobiller, motosikletler, bisikletler, otobüs, traktör ve 8 tekne/gemi 3-LOD ve gerçekçi detaylarla baştan modellendi.",
+      "descriptionEn": "Cars, motorbikes, bicycles, bus, tractor and all 8 boats & ships were rebuilt with realistic detail and smooth mobile LODs.",
+      "tagsTr": [
+        "Yeni Araçlar",
+        "Deniz Filosu"
+      ],
+      "tagsEn": [
+        "New Vehicles",
+        "Sea Fleet"
+      ]
+    },
+    {
+      "id": "ship_wakes_v160",
+      "category": "visual",
+      "requestedBy": "Topluluk",
+      "titleTr": "Gemilerde gerçekçi dalga izi!",
+      "titleEn": "Realistic ship wakes on the sea!",
+      "descriptionTr": "Vapur, gulet, sürat teknesi ve tüm tekneler artık baş dalgası ve dönüşte kıvrılan geniş V-dümen suyu bırakıyor.",
+      "descriptionEn": "Ferries, gulets, speedboats and all NPC vessels now carve realistic bow waves and curving Kelvin V-wakes across the Bosphorus.",
+      "tagsTr": [
+        "Dümen Suyu",
+        "Baş Dalgası"
+      ],
+      "tagsEn": [
+        "Ship Wakes",
+        "Bow Waves"
+      ]
+    },
+    {
+      "id": "bosphorus_diving_v160",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Boğaz dalışı ve Batık Taka!",
+      "titleEn": "Bosphorus diving & Sunken Taka!",
+      "descriptionTr": "13 metre derinliğe dal, hamsi/lüfer sürüleri arasında su altı feneriyle Batık Taka hazinesini keşfet. Mobil alçal/yüksel butonları eklendi.",
+      "descriptionEn": "Dive down to 13 m through local fish schools with your underwater torch to uncover the Sunken Taka wreck, with new mobile up/down dive controls.",
+      "tagsTr": [
+        "Boğaz Dalışı",
+        "Batık Görevi"
+      ],
+      "tagsEn": [
+        "Deep Diving",
+        "Wreck Mission"
+      ]
+    },
+    {
+      "id": "city_and_kids_v160",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Yeni şehir, AVM ve çocuk karakterler!",
+      "titleEn": "Upgraded city, mall & child NPCs!",
+      "descriptionTr": "Mahalle binaları, Kuzey Plaza AVM, çiftlik, İETT durakları, ağaçlar ve 4 özgün çocuk karakter baştan yenilendi.",
+      "descriptionEn": "Neighbourhood buildings, Kuzey Plaza mall, farm, bus shelters, trees and 4 authentic new child characters were rebuilt.",
+      "tagsTr": [
+        "Çocuk NPC",
+        "Yeni Şehir"
+      ],
+      "tagsEn": [
+        "Child NPCs",
+        "Refreshed City"
+      ]
+    },
     {
       "id": "open_doors_v150",
       "category": "world",
@@ -210,80 +278,6 @@
       "tagsEn": [
         "Home Interiors",
         "Soft Fade-In"
-      ]
-    },
-    {
-      "id": "solid_world_v135",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Artık içinden geçilmiyor!",
-      "titleEn": "No more walking through things!",
-      "descriptionTr": "Binalar, kayalar, ağaçlar ve eşyalar artık gerçekten katı. Ayaklar merdivene tam basıyor, kayalar daha doğal, deniz ve gölet suyu birbirine uyumlu.",
-      "descriptionEn": "Buildings, rocks, trees and props are now truly solid. Feet land on the steps, rocks look more natural, and the sea matches the lake.",
-      "tagsTr": [
-        "Katı Nesneler",
-        "Doğal Kayalar",
-        "Uyumlu Sular"
-      ],
-      "tagsEn": [
-        "Solid Objects",
-        "Natural Rocks",
-        "Matching Water"
-      ]
-    },
-    {
-      "id": "new_ui_v134",
-      "category": "visual",
-      "requestedBy": "Topluluk",
-      "titleTr": "Menüler resimlendi!",
-      "titleEn": "Menus full of pictures!",
-      "descriptionTr": "Çanta, dükkânlar, banka, görevler, bostan ve balık pazarı artık resimli kartlarla açılıyor. Uzun yazılar kısaldı, ikonlar baştan çizildi.",
-      "descriptionEn": "Your bag, shops, bank, missions, garden and fish market now open as picture cards. Long texts are shorter and the icons are all new.",
-      "tagsTr": [
-        "Resimli Kartlar",
-        "Yeni İkonlar",
-        "Kısa Yazılar"
-      ],
-      "tagsEn": [
-        "Picture Cards",
-        "New Icons",
-        "Shorter Texts"
-      ]
-    },
-    {
-      "id": "new_map_v134",
-      "category": "world",
-      "requestedBy": "Topluluk",
-      "titleTr": "Harita artık çok daha anlaşılır!",
-      "titleEn": "A map you can read at a glance!",
-      "descriptionTr": "Açık renkli yeni haritada her yer kendi ikonuyla görünüyor. Rotan daha kalın; listeden bir yer seç, yolun hemen çizilsin.",
-      "descriptionEn": "On the new light map every place has its own icon. Your route is bolder: pick a place from the list and the way is drawn at once.",
-      "tagsTr": [
-        "Sade Harita",
-        "Yer İkonları",
-        "Net Rota"
-      ],
-      "tagsEn": [
-        "Cleaner Map",
-        "Place Icons",
-        "Clear Route"
-      ]
-    },
-    {
-      "id": "animations_v133",
-      "category": "visual",
-      "requestedBy": "Topluluk",
-      "titleTr": "Karakterler canlandı!",
-      "titleEn": "Characters come alive!",
-      "descriptionTr": "Yürüyüş, koşu, dönüş ve oturuş baştan ayarlandı. Ayaklar artık kaymıyor, karakterler yere tam basıyor.",
-      "descriptionEn": "Walking, running, turning and sitting were tuned from scratch. Feet no longer slide and characters stand firmly on the ground.",
-      "tagsTr": [
-        "Doğal Yürüyüş",
-        "Kaymayan Adımlar"
-      ],
-      "tagsEn": [
-        "Natural Walk",
-        "No Foot Sliding"
       ]
     }
   ]

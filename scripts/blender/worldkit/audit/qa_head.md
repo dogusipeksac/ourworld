@@ -23,7 +23,7 @@ BlueApartman81, GreyPinkHouse46, HalfBrickHouse, House66South_Hafsa, ModernApart
 
 ## Bilinçli bırakılanlar
 
-- Oyuncunun eline aldığı küçük eşya, animasyon parçaları ve mini oyun aletleri (yemek, bardak, fırça gibi) kodla kurulan basit biçimlerini korudu. Ekranda birkaç piksel kaplıyor ve kare kare hareket ettiriliyorlar.
+- Market/mağaza raflarından sepete eklenen 24 ürün (`Item_<ShopPropVisual>`) ve oto servis / oto yıkama el aletlerinin 7'si de (`Tool_<ServiceTool>`) artık Blender 5.3 ile modellenmiş WorldKit parçalarıdır (`scripts/blender/worldkit/everyday_props.py`). Yalnız süpürge sapı, olta misinası, fıskiye su huzmesi gibi ince çizgisel efekt parçaları hafiflik için prosedürel kaldı.
 - AVM'de cam korkuluk, cam duvar, tavan ışığı ve ince tavan kirişleri düz biçimde kaldı; gerçekte de düz levhalar. Tezgâh, raf, masa, koltuk, asansör, yürüyen merdiven, havuzlu fıskiye ve çatı katı yeni modellerle kuruluyor.
 - `Istanbul_StreetCat.fbx` hâlâ bazı sahne kedilerinde kullanılıyor; davranış kodu parça adlarına bağlı olduğu için değiştirilmedi.
 
@@ -106,3 +106,24 @@ Nedenler ve düzeltmeler:
 Sınama: EditMode 138/138, `clash` 0, `solid` denetiminde yeni geçilir hale gelen yapı yok, `solidwalk` ve ev içleri tamam. Telefonda denenmedi.
 
 Çalıştırma: `-botMode unseen -part 0|1` ya da tek yer için `-at "x,z;x,z"`.
+
+## Kapsamlı Görsel Kalite Yükseltmesi – Tur 3 (26 Aralık 2026)
+
+Bu turda 62 yeni/yükseltilmiş WorldKit FBX modeli (`bridge_infra.py`, `everyday_props.py`, `civic.py`, `home.py`, `landmarks.py`, `sea.py`), 31 adet 3-LOD `Fleet` kara/iki teker/binilebilir deniz taşıtı (`Resources/Fleet/*.fbx` + 29 binilebilir gemi/tekne), merkezi 33-yüzeyli `PbrMaterialLibrary`, `_GlobalWetness` yağmur ıslaklığı, 13 kutu yansıtmalı bölge yansıma probu (`UrpRealismLightingOverhaul`) ve 4 grafik kalite profili (`Low`, `Medium`, `High`, `Ultra`) entegre edilip doğrulandı.
+
+| Sınama | Sonuç |
+|---|---|
+| `WorldKitSceneSwap.VerifyBounds` | 462 WorldKit modelinin tamamında 0 derleyici hatası, 0 `[WKB] COLLIDER` taşması |
+| EditMode NUnit Test Paketi | **144 / 144 geçti (%100, 0 hata)** — `BuiltWorld_NothingStandsInsideAnotherThing` (10.000+ sahne parçasında 0 çakışma), `FleetTests` (4/4), `HudOverlapPlayTests`, `SportLocomotion_MixamoFeet_DoNotSlide` dahil |
+| Boğaz Köprüsü Botu (`-botMode bridge`) | **Tamamı geçti (0 BUG):** 5 şeridin tamamında en büyük yol basamağı 3,5 cm; 4 trafik aracı kesintisiz akıyor; doğu/batı yönlerinde 30 km/sa ve 95 km/sa sürüş testleri eksiksiz tamamlandı |
+| Kara ve Deniz Filosu (`FleetDriveCheck.Run`) | **Çıkış kodu 0:** 5 araç şasi değişimi + **29 binilebilir gemi/tekne** canlı sahnede 0 oyun istisnası ile doğrulandı |
+| Çoklu Işık, Hava ve Kalite Görüntü Denetimi | Öğle (`14:00`, 17 kamera + 4 yakın çekim), Altın Saat (`17:45`, 6 kamera), Gece (`22:00`, 7 kamera), Yaz Yağmuru (`SummerShower`, `_GlobalWetness=0,92`, 6 kamera) ve `Low` / `Ultra` kalite profilleri (4'er kamera) tek tek render edilip gözle incelendi |
+
+Görsel denetimde yakalanıp aynı turda düzeltilen hatalar:
+1. Eğik kiremit çatılı WorldKit binalarının düz `BoxCollider` tavanına ışın düşmesi yüzünden havada asılı duran su depoları ve güneş enerjisi panelleri (`FacadeDetailDresser`) kaldırıldı.
+2. Boğaz Köprüsü ankraj odalarındaki (`Land_BridgeAnchorage`) dökme demir kablo manşetleri `+35°` kule açısına getirildi; ana taşıyıcı kablolar doğrudan manşet ağzına bağlandı.
+3. Boğaz Köprüsü H-kuleleri ve HGS gantrileri için şeritleri tamamen açık bırakan özel ikiz ayak çarpışma kutuları (`CUSTOM_BOXES`) tanımlandı.
+4. Kuzeyyaka Balıkçısı (`Shop_Fishmonger`) içine giren göl kenarı çınar ağacı dükkan arkasına taşındı; spor kompleksi şezlong/şemsiye ve projektör çevre boşlukları sıfır çakışmaya getirildi.
+5. `OW_Weapon_Sniper.fbx` üzerindeki 9 cm ayrık duran bipod ayakları gövdeye çelik Picatinny/Harris boyunduruğu ile birleştirildi.
+
+Doğrulanmayanlar: Gerçek fiziksel Android/iOS telefon üzerinde uzun süreli termal (20 dk) FPS ve bellek ölçümü henüz bağlı cihaz olmadığı için yapılmadı.
