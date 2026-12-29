@@ -150,42 +150,76 @@ namespace OurWorld.IslandRules
             Destroy(lamp);
 
             for (int i = -5; i <= 5; i++)
-                Part(cube, new Vector3(0f, 0.009f, i * 0.66f), new Vector3(2.7f, 0.006f, 0.34f));
+                Part(cube, new Vector3(0f, 0.012f, i * 0.66f), new Vector3(2.85f, 0.010f, 0.40f));
             for (int side = -1; side <= 1; side += 2)
-                Part(cube, new Vector3(side * 2.7f, 0.009f, side * 1.88f), new Vector3(0.3f, 0.006f, 3.4f));
-            Finish("Selman zebra", paint);
+                Part(cube, new Vector3(side * 2.85f, 0.012f, side * 1.88f), new Vector3(0.36f, 0.010f, 3.5f));
+            // White backing plates behind each signal head for crisp daylight contrast
             for (int side = -1; side <= 1; side += 2)
             {
-                Vector3 origin = new Vector3(side * 1.8f, 0f, side * 4.05f);
-                Part(cube, origin + Vector3.up * 1.65f, new Vector3(0.095f, 3.3f, 0.095f));
-                Part(cube, origin + Vector3.up * 0.24f, new Vector3(0.17f, 0.48f, 0.17f));
-                Part(cube, origin + Vector3.up * 3.25f, new Vector3(0.28f, 1.06f, 0.39f));
+                Vector3 origin = new Vector3(side * 1.8f, 0f, side * 4.15f);
+                Part(cube, origin + new Vector3(-side * 0.08f, 3.45f, 0f), new Vector3(0.05f, 1.24f, 0.50f));
+                Part(cube, origin + new Vector3(-side * 0.08f, 4.60f, -side * 1.95f), new Vector3(0.05f, 1.32f, 0.56f));
+                Part(cube, origin + new Vector3(0f, 2.35f, -side * 0.12f), new Vector3(0.38f, 0.68f, 0.04f));
+            }
+            Finish("Selman zebra", paint);
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 origin = new Vector3(side * 1.8f, 0f, side * 4.15f);
+                // Tall dark-steel cantilever mast + overhead boom extending over the lane
+                Part(cube, origin + Vector3.up * 2.55f, new Vector3(0.14f, 5.10f, 0.14f));
+                Part(cube, origin + Vector3.up * 0.24f, new Vector3(0.34f, 0.48f, 0.34f));
+                Part(cube, origin + new Vector3(0f, 5.05f, -side * 1.05f), new Vector3(0.12f, 0.12f, 2.20f));
+                // Eye-level side vehicle signal housing + visors
+                Part(cube, origin + Vector3.up * 3.45f, new Vector3(0.32f, 1.12f, 0.40f));
                 for (int i = -1; i <= 1; i++)
-                    Part(cube, origin + new Vector3(side * 0.2f, 3.4f + i * 0.32f, 0f), new Vector3(0.18f, 0.03f, 0.35f));
+                    Part(cube, origin + new Vector3(side * 0.24f, 3.60f + i * 0.34f, 0f), new Vector3(0.22f, 0.035f, 0.34f));
+                // Overhead lane vehicle signal housing + visors
+                Vector3 overHead = origin + new Vector3(0f, 4.60f, -side * 1.95f);
+                Part(cube, overHead, new Vector3(0.36f, 1.20f, 0.44f));
+                for (int i = -1; i <= 1; i++)
+                    Part(cube, overHead + new Vector3(side * 0.26f, 0.16f + i * 0.36f, 0f), new Vector3(0.24f, 0.035f, 0.36f));
+                // Dedicated Pedestrian DUR / GEÇ signal box facing across the crosswalk
+                Part(cube, origin + new Vector3(0f, 2.35f, -side * 0.22f), new Vector3(0.30f, 0.62f, 0.22f));
 
                 // Individual thin pole collider so only the metal post blocks — never a giant combined BoxCollider across the crosswalk.
                 var postColGo = new GameObject(side < 0 ? "SignalPost_Collider_S" : "SignalPost_Collider_N");
                 postColGo.transform.SetParent(transform, false);
-                postColGo.transform.localPosition = origin + Vector3.up * 1.65f;
+                postColGo.transform.localPosition = origin + Vector3.up * 2.55f;
                 var cap = postColGo.AddComponent<CapsuleCollider>();
                 cap.radius = 0.14f;
-                cap.height = 3.3f;
+                cap.height = 5.10f;
                 cap.direction = 1;
             }
             Finish("Signal posts", metal);
 
-            Renderer Pair(string label, float height)
+            Renderer Pair(string label, float sideY, float overY)
             {
                 for (int side = -1; side <= 1; side += 2)
-                    Part(sphere, new Vector3(side * 1.95f, height, side * 4.05f), new Vector3(0.10f, 0.245f, 0.245f));
+                {
+                    Part(sphere, new Vector3(side * 1.97f, sideY, side * 4.15f), new Vector3(0.11f, 0.27f, 0.27f));
+                    Part(sphere, new Vector3(side * 1.99f, overY, side * 2.20f), new Vector3(0.12f, 0.30f, 0.30f));
+                }
+                return Finish(label, lens);
+            }
+            Renderer PedPair(string label, float y)
+            {
+                for (int side = -1; side <= 1; side += 2)
+                    Part(sphere, new Vector3(side * 1.80f, y, side * 3.82f), new Vector3(0.21f, 0.21f, 0.09f));
                 return Finish(label, lens);
             }
             Signal = gameObject.AddComponent<TrafficLightCycler>();
-            Signal.Configure(Pair("Red", 3.57f), Pair("Amber", 3.25f), Pair("Green", 2.93f));
+            Signal.Configure(
+                Pair("Red",   3.79f, 4.96f),
+                Pair("Amber", 3.45f, 4.60f),
+                Pair("Green", 3.11f, 4.24f),
+                offsetSeconds: 0f,
+                cycleHalfSeconds: 9.5f);
+            Signal.AddPedestrianLensRenderers(PedPair("PedRed", 2.49f), PedPair("PedGreen", 2.21f));
             for (int side = -1; side <= 1; side += 2)
                 lines.Add(new TrafficStopLine
                 {
-                    stopPosition = transform.position + new Vector3(side * 2.7f, 0f, side * 1.2f),
+                    stopPosition = transform.position + new Vector3(side * 2.85f, 0f, side * 1.2f),
                     approachDirection = Vector3.left * side,
                     trafficLight = Signal
                 });

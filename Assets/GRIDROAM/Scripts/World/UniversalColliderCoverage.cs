@@ -400,6 +400,7 @@ namespace OurWorld.World
         /// <summary>Areas whose builder already placed walls and leaves passages open: only exact shapes are added there, never a guessed box.</summary>
         private static bool HasOwnBuilder(GameObject go) =>
             go.GetComponentInParent<OurWorld.IslandRules.SelmanCrossing>() != null ||
+                go.GetComponentInParent<TrafficSignalNetwork>() != null ||
                 go.GetComponentInParent<OurWorld.Agro.AgroManager>() != null ||
                 go.GetComponentInParent<LakeScenery>() != null ||
                 go.GetComponentInParent<PrisonSystem>() != null ||

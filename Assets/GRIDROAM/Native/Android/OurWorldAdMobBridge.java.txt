@@ -1,0 +1,455 @@
+package com.dogusipeksac.ourworld.ads;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.util.DisplayMetrics;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+
+import androidx.annotation.NonNull;
+
+import com.google.android.gms.ads.AdError;
+import com.google.android.gms.ads.AdListener;
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.AdSize;
+import com.google.android.gms.ads.AdView;
+import com.google.android.gms.ads.FullScreenContentCallback;
+import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.RequestConfiguration;
+import com.google.android.gms.ads.interstitial.InterstitialAd;
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
+import com.google.android.gms.ads.rewarded.RewardedAd;
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
+import com.google.android.ump.ConsentDebugSettings;
+import com.google.android.ump.ConsentInformation;
+import com.google.android.ump.ConsentRequestParameters;
+import com.google.android.ump.UserMessagingPlatform;
+import com.unity3d.player.UnityPlayer;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Native Android Google Mobile Ads (v25+) + Google UMP (v4+) bridge for OurWorldAdsManager.
+ * Injected into unityLibrary/src/main/java/com/dogusipeksac/ourworld/ads/OurWorldAdMobBridge.java
+ * automatically by OurWorldAndroidPostprocess whenever Assets/GRIDROAM/Resources/AdMobConfig.json has enabled=true.
+ */
+public final class OurWorldAdMobBridge {
+    private static final String TAG = "OurWorldAdMob";
+    private static final ExecutorService INIT_EXECUTOR = Executors.newSingleThreadExecutor();
+
+    private static volatile String callbackObject = "OurWorld_AdsCallbackBridge";
+    private static volatile boolean sdkInitialized = false;
+
+    private static RewardedAd cachedRewarded;
+    private static InterstitialAd cachedInterstitial;
+    private static AdView bannerView;
+    private static FrameLayout bannerContainer;
+
+    private OurWorldAdMobBridge() {}
+
+    public static void setCallbackObject(String gameObjectName) {
+        if (gameObjectName != null && !gameObjectName.isEmpty()) {
+            callbackObject = gameObjectName;
+        }
+    }
+
+    private static void sendToUnity(String method, String payload) {
+        try {
+            UnityPlayer.UnitySendMessage(callbackObject, method, payload != null ? payload : "");
+        } catch (Throwable t) {
+            Log.w(TAG, "UnitySendMessage failed for " + method + ": " + t.getMessage());
+        }
+    }
+
+    private static Activity getActivity() {
+        try {
+            return UnityPlayer.currentActivity;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static List<String> parseCsv(String csv) {
+        List<String> list = new ArrayList<>();
+        if (csv == null || csv.trim().isEmpty()) return list;
+        for (String part : csv.split(",")) {
+            String trimmed = part.trim();
+            if (!trimmed.isEmpty()) list.add(trimmed);
+        }
+        return list;
+    }
+
+    private static int mapConsentStatus(int umpStatus) {
+        // Maps UMP ConsentStatus -> C# AdConsentStatus (0=Unknown,1=NotRequired,2=Required,3=Obtained)
+        switch (umpStatus) {
+            case ConsentInformation.ConsentStatus.NOT_REQUIRED:
+                return 1;
+            case ConsentInformation.ConsentStatus.REQUIRED:
+                return 2;
+            case ConsentInformation.ConsentStatus.OBTAINED:
+                return 3;
+            default:
+                return 0;
+        }
+    }
+
+    public static void requestConsent(final boolean tagUnderAge, final boolean debugEea, final String testDevicesCsv) {
+        final Activity activity = getActivity();
+        if (activity == null) {
+            sendToUnity("OnNativeConsent", "1|0|0");
+            return;
+        }
+
+        activity.runOnUiThread(() -> {
+            try {
+                ConsentRequestParameters.Builder paramsBuilder = new ConsentRequestParameters.Builder()
+                        .setTagForUnderAgeOfConsent(tagUnderAge);
+
+                if (debugEea) {
+                    ConsentDebugSettings.Builder dbg = new ConsentDebugSettings.Builder(activity)
+                            .setDebugGeography(ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA);
+                    for (String id : parseCsv(testDevicesCsv)) {
+                        dbg.addTestDeviceHashedId(id);
+                    }
+                    paramsBuilder.setConsentDebugSettings(dbg.build());
+                }
+
+                final ConsentInformation consentInfo = UserMessagingPlatform.getConsentInformation(activity);
+                consentInfo.requestConsentInfoUpdate(
+                        activity,
+                        paramsBuilder.build(),
+                        () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity, formError -> {
+                            if (formError != null) {
+                                Log.w(TAG, "UMP consent form warning: " + formError.getMessage());
+                            }
+                            emitConsentState(consentInfo);
+                        }),
+                        requestError -> {
+                            Log.w(TAG, "UMP consent update failed: " + requestError.getMessage());
+                            emitConsentState(consentInfo);
+                        }
+                );
+            } catch (Throwable t) {
+                Log.w(TAG, "requestConsent exception: " + t.getMessage());
+                sendToUnity("OnNativeConsent", "1|1|0");
+            }
+        });
+    }
+
+    private static void emitConsentState(ConsentInformation consentInfo) {
+        int status = mapConsentStatus(consentInfo.getConsentStatus());
+        int canReq = consentInfo.canRequestAds() ? 1 : 0;
+        int privReq = consentInfo.getPrivacyOptionsRequirementStatus()
+                == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED ? 1 : 0;
+        sendToUnity("OnNativeConsent", status + "|" + canReq + "|" + privReq);
+    }
+
+    public static void showPrivacyOptionsForm() {
+        final Activity activity = getActivity();
+        if (activity == null) {
+            sendToUnity("OnNativePrivacyFormClosed", "ActivityUnavailable");
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                UserMessagingPlatform.showPrivacyOptionsForm(activity, formError -> {
+                    final ConsentInformation info = UserMessagingPlatform.getConsentInformation(activity);
+                    emitConsentState(info);
+                    sendToUnity("OnNativePrivacyFormClosed", formError != null ? formError.getMessage() : "");
+                });
+            } catch (Throwable t) {
+                sendToUnity("OnNativePrivacyFormClosed", t.getMessage() != null ? t.getMessage() : "Error");
+            }
+        });
+    }
+
+    public static void initialize(final String maxRating, final boolean tagChildDirected, final boolean tagUnderAge, final String testDevicesCsv) {
+        final Activity activity = getActivity();
+        if (activity == null) {
+            sendToUnity("OnNativeInitialized", "0|ActivityUnavailable");
+            return;
+        }
+        if (sdkInitialized) {
+            sendToUnity("OnNativeInitialized", "1|AlreadyInitialized");
+            return;
+        }
+
+        // Apply RequestConfiguration on main thread, then initialize MobileAds on a background thread (prevents ANRs).
+        activity.runOnUiThread(() -> {
+            try {
+                RequestConfiguration.Builder rc = new RequestConfiguration.Builder();
+                if ("G".equals(maxRating)) {
+                    rc.setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G);
+                } else if ("T".equals(maxRating)) {
+                    rc.setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_T);
+                } else if ("MA".equals(maxRating)) {
+                    rc.setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_MA);
+                } else {
+                    rc.setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_PG);
+                }
+
+                rc.setTagForChildDirectedTreatment(tagChildDirected
+                        ? RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_TRUE
+                        : RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_UNSPECIFIED);
+
+                rc.setTagForUnderAgeOfConsent(tagUnderAge
+                        ? RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE
+                        : RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_UNSPECIFIED);
+
+                List<String> testDevices = parseCsv(testDevicesCsv);
+                if (!testDevices.isEmpty()) {
+                    rc.setTestDeviceIds(testDevices);
+                }
+                MobileAds.setRequestConfiguration(rc.build());
+
+                INIT_EXECUTOR.execute(() -> {
+                    try {
+                        MobileAds.initialize(activity, status -> {
+                            sdkInitialized = true;
+                            sendToUnity("OnNativeInitialized", "1|OK");
+                        });
+                    } catch (Throwable t) {
+                        Log.e(TAG, "MobileAds.initialize failed: " + t.getMessage());
+                        sendToUnity("OnNativeInitialized", "0|" + t.getMessage());
+                    }
+                });
+            } catch (Throwable t) {
+                Log.e(TAG, "initialize config failed: " + t.getMessage());
+                sendToUnity("OnNativeInitialized", "0|" + t.getMessage());
+            }
+        });
+    }
+
+    // ==================== REWARDED ====================
+
+    public static void loadRewarded(final String adUnitId) {
+        final Activity activity = getActivity();
+        if (activity == null) {
+            sendToUnity("OnNativeRewardedFailedToLoad", "ActivityUnavailable");
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                AdRequest req = new AdRequest.Builder().build();
+                RewardedAd.load(activity, adUnitId, req, new RewardedAdLoadCallback() {
+                    @Override
+                    public void onAdLoaded(@NonNull RewardedAd ad) {
+                        cachedRewarded = ad;
+                        sendToUnity("OnNativeRewardedLoaded", "");
+                    }
+
+                    @Override
+                    public void onAdFailedToLoad(@NonNull LoadAdError error) {
+                        cachedRewarded = null;
+                        sendToUnity("OnNativeRewardedFailedToLoad", error.getCode() + ":" + error.getMessage());
+                    }
+                });
+            } catch (Throwable t) {
+                cachedRewarded = null;
+                sendToUnity("OnNativeRewardedFailedToLoad", t.getMessage());
+            }
+        });
+    }
+
+    public static boolean showRewarded() {
+        final Activity activity = getActivity();
+        final RewardedAd ad = cachedRewarded;
+        if (activity == null || ad == null) return false;
+        cachedRewarded = null;
+
+        activity.runOnUiThread(() -> {
+            try {
+                ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                    @Override
+                    public void onAdShowedFullScreenContent() {
+                        sendToUnity("OnNativeRewardedOpened", "");
+                    }
+
+                    @Override
+                    public void onAdDismissedFullScreenContent() {
+                        sendToUnity("OnNativeRewardedClosed", "");
+                    }
+
+                    @Override
+                    public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
+                        sendToUnity("OnNativeRewardedFailedToShow", adError.getCode() + ":" + adError.getMessage());
+                    }
+                });
+                ad.show(activity, rewardItem -> {
+                    String type = rewardItem != null && rewardItem.getType() != null ? rewardItem.getType() : "reward";
+                    int amount = rewardItem != null ? rewardItem.getAmount() : 1;
+                    sendToUnity("OnNativeRewardedEarned", type + "|" + amount);
+                });
+            } catch (Throwable t) {
+                sendToUnity("OnNativeRewardedFailedToShow", t.getMessage());
+            }
+        });
+        return true;
+    }
+
+    // ==================== INTERSTITIAL ====================
+
+    public static void loadInterstitial(final String adUnitId) {
+        final Activity activity = getActivity();
+        if (activity == null) {
+            sendToUnity("OnNativeInterstitialFailedToLoad", "ActivityUnavailable");
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                AdRequest req = new AdRequest.Builder().build();
+                InterstitialAd.load(activity, adUnitId, req, new InterstitialAdLoadCallback() {
+                    @Override
+                    public void onAdLoaded(@NonNull InterstitialAd ad) {
+                        cachedInterstitial = ad;
+                        sendToUnity("OnNativeInterstitialLoaded", "");
+                    }
+
+                    @Override
+                    public void onAdFailedToLoad(@NonNull LoadAdError error) {
+                        cachedInterstitial = null;
+                        sendToUnity("OnNativeInterstitialFailedToLoad", error.getCode() + ":" + error.getMessage());
+                    }
+                });
+            } catch (Throwable t) {
+                cachedInterstitial = null;
+                sendToUnity("OnNativeInterstitialFailedToLoad", t.getMessage());
+            }
+        });
+    }
+
+    public static boolean showInterstitial() {
+        final Activity activity = getActivity();
+        final InterstitialAd ad = cachedInterstitial;
+        if (activity == null || ad == null) return false;
+        cachedInterstitial = null;
+
+        activity.runOnUiThread(() -> {
+            try {
+                ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                    @Override
+                    public void onAdShowedFullScreenContent() {
+                        sendToUnity("OnNativeInterstitialOpened", "");
+                    }
+
+                    @Override
+                    public void onAdDismissedFullScreenContent() {
+                        sendToUnity("OnNativeInterstitialClosed", "");
+                    }
+
+                    @Override
+                    public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
+                        sendToUnity("OnNativeInterstitialFailedToShow", adError.getCode() + ":" + adError.getMessage());
+                    }
+                });
+                ad.show(activity);
+            } catch (Throwable t) {
+                sendToUnity("OnNativeInterstitialFailedToShow", t.getMessage());
+            }
+        });
+        return true;
+    }
+
+    // ==================== ADAPTIVE BANNER ====================
+
+    public static void showBanner(final String adUnitId, final int position) {
+        final Activity activity = getActivity();
+        if (activity == null) {
+            sendToUnity("OnNativeBannerFailedToLoad", "ActivityUnavailable");
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                destroyBannerInternal();
+
+                FrameLayout root = activity.findViewById(android.R.id.content);
+                if (root == null) {
+                    sendToUnity("OnNativeBannerFailedToLoad", "RootViewUnavailable");
+                    return;
+                }
+
+                bannerContainer = new FrameLayout(activity);
+                bannerContainer.setBackgroundColor(Color.TRANSPARENT);
+                FrameLayout.LayoutParams containerParams = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                containerParams.gravity = (position == 1 ? Gravity.TOP : Gravity.BOTTOM) | Gravity.CENTER_HORIZONTAL;
+
+                DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+                int adWidthDp = Math.max(320, (int) (metrics.widthPixels / Math.max(1f, metrics.density)));
+                AdSize adSize;
+                try {
+                    adSize = AdSize.getLargeAnchoredAdaptiveBannerAdSize(activity, adWidthDp);
+                } catch (Throwable ignored) {
+                    adSize = AdSize.BANNER;
+                }
+
+                bannerView = new AdView(activity);
+                bannerView.setAdUnitId(adUnitId);
+                bannerView.setAdSize(adSize);
+                bannerView.setAdListener(new AdListener() {
+                    @Override
+                    public void onAdLoaded() {
+                        if (bannerContainer != null) bannerContainer.setVisibility(View.VISIBLE);
+                        sendToUnity("OnNativeBannerLoaded", "");
+                    }
+
+                    @Override
+                    public void onAdFailedToLoad(@NonNull LoadAdError error) {
+                        sendToUnity("OnNativeBannerFailedToLoad", error.getCode() + ":" + error.getMessage());
+                    }
+
+                    @Override
+                    public void onAdClicked() {
+                        sendToUnity("OnNativeBannerClicked", "");
+                    }
+                });
+
+                bannerContainer.addView(bannerView);
+                root.addView(bannerContainer, containerParams);
+                bannerView.loadAd(new AdRequest.Builder().build());
+            } catch (Throwable t) {
+                sendToUnity("OnNativeBannerFailedToLoad", t.getMessage());
+            }
+        });
+    }
+
+    public static void hideBanner() {
+        final Activity activity = getActivity();
+        if (activity == null) return;
+        activity.runOnUiThread(() -> {
+            if (bannerContainer != null) {
+                bannerContainer.setVisibility(View.GONE);
+            }
+        });
+    }
+
+    public static void destroyBanner() {
+        final Activity activity = getActivity();
+        if (activity == null) return;
+        activity.runOnUiThread(OurWorldAdMobBridge::destroyBannerInternal);
+    }
+
+    private static void destroyBannerInternal() {
+        try {
+            if (bannerView != null) {
+                bannerView.destroy();
+                bannerView = null;
+            }
+            if (bannerContainer != null) {
+                ViewGroup parent = (ViewGroup) bannerContainer.getParent();
+                if (parent != null) parent.removeView(bannerContainer);
+                bannerContainer = null;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "destroyBannerInternal warning: " + t.getMessage());
+        }
+    }
+}

@@ -321,6 +321,17 @@ namespace OurWorld.World
             if (dist < 0.0001f || self == null) return false;
 
             Vector3 dir = displacement / dist;
+
+            // Obey signalized pedestrian crosswalks: wait calmly at the curb on RED, cross cleanly on GREEN.
+            if (TrafficSignalNetwork.ShouldPedestrianWait(self.position, dir, out Vector3 faceAcross))
+            {
+                if (faceAcross.sqrMagnitude > 0.001f)
+                {
+                    self.rotation = Quaternion.Slerp(self.rotation, Quaternion.LookRotation(faceAcross, Vector3.up), 0.16f);
+                }
+                return false;
+            }
+
             float checkDist = dist + bodyRadius + 0.14f;
 
             bool blocked = FindClosestBlockingHit(self, dir, checkDist, bodyRadius, lowHeight, highHeight, out RaycastHit closest);

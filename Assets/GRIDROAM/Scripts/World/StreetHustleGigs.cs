@@ -108,21 +108,54 @@ namespace OurWorld.World
             EnsureMaterials();
             List<Vector3> used = new List<Vector3>();
 
-            // Prefer curated sidewalk / plaza spots clearly OFF the asphalt road (|z| >= 5.3m on Selman St.)
+            // Prefer curated Selman Sokağı sidewalk spots clearly OFF the asphalt road (|z| >= 5.3m) and far from any lake/water.
             Vector3 preferredSimit = new Vector3(-38.5f, 0.05f, 5.5f); // the gap between No. 52 and 54: room to stand behind the cart
             Vector3 preferredBusk  = new Vector3(-40.5f, 0.05f, -5.8f);
 
-            if (FindRoomySidewalk(preferredSimit, out Vector3 simitPos) || FindSite(origin, used, out simitPos) || TryValidateSidewalkSpot(preferredSimit, out simitPos))
+            if (FindRoomySidewalk(preferredSimit, out Vector3 simitPos)
+                || TryValidateSidewalkSpot(preferredSimit, out simitPos)
+                || FindSite(origin, used, out simitPos))
             {
                 used.Add(simitPos);
-                BuildSimitStand(simitPos, origin);
+                Vector3 face = (origin - simitPos).sqrMagnitude < 400f ? origin : simitPos + Vector3.back * 4f;
+                BuildSimitStand(simitPos, face);
             }
             if (TryValidateSidewalkSpot(preferredBusk, out Vector3 buskPos) || FindSite(origin, used, out buskPos))
             {
                 used.Add(buskPos);
-                BuildBuskingSpot(buskPos, origin);
+                Vector3 face = (origin - buskPos).sqrMagnitude < 400f ? origin : buskPos + Vector3.forward * 4f;
+                BuildBuskingSpot(buskPos, face);
             }
-            Debug.Log($"[StreetHustle] Installed {Stations.Count} street gig stations ({string.Join(", ", used)}) on sidewalks (clear of asphalt roads).");
+            Debug.Log($"[StreetHustle] Installed {Stations.Count} street gig stations ({string.Join(", ", used)}) on sidewalks (clear of asphalt roads & water).");
+        }
+
+        private static bool IsInOrNearWater(Vector3 p, Collider hitCol)
+        {
+            // Explicit Zümrüt Göleti basin + island + west grass guard (works even before WaterZone initializes)
+            if (p.x >= -245f && p.x <= -169f && p.z >= -28f && p.z <= 28f) return true;
+            // Çınarlı Open Swimming Pool guard
+            if (p.x >= 2f && p.x <= 30f && p.z >= -54f && p.z <= -26f) return true;
+
+            if (hitCol != null)
+            {
+                string n = hitCol.name.ToLowerInvariant();
+                if (n.Contains("water") || n.Contains("lake") || n.Contains("pond") || n.Contains("pool") ||
+                    n.Contains("pier") || n.Contains("seabed") || n.Contains("bank") || n.Contains("island") ||
+                    n.Contains("fountain") || n.Contains("cove") || n.Contains("strait") || n.Contains("shore"))
+                {
+                    return true;
+                }
+            }
+
+            // Sample WaterZone at center + 4m safety ring so neither cart nor crowd NPCs ever touch water
+            Vector3 probe = new Vector3(p.x, p.y + 0.25f, p.z);
+            if (WaterZone.TrySampleWater(probe, out _, out _)) return true;
+            const float pad = 4.0f;
+            if (WaterZone.TrySampleWater(probe + new Vector3(pad, 0f, 0f), out _, out _)) return true;
+            if (WaterZone.TrySampleWater(probe + new Vector3(-pad, 0f, 0f), out _, out _)) return true;
+            if (WaterZone.TrySampleWater(probe + new Vector3(0f, 0f, pad), out _, out _)) return true;
+            if (WaterZone.TrySampleWater(probe + new Vector3(0f, 0f, -pad), out _, out _)) return true;
+            return false;
         }
 
         private static bool IsOnAsphaltRoad(Vector3 p, Collider hitCol)
@@ -148,7 +181,8 @@ namespace OurWorld.World
         {
             if (Physics.Raycast(candidate + Vector3.up * 15f, Vector3.down, out RaycastHit hit, 30f, ~0, QueryTriggerInteraction.Ignore)
                 && hit.normal.y >= 0.94f && Mathf.Abs(hit.point.y - candidate.y) < 0.5f // a roof or awning is no sidewalk
-                && !IsOnAsphaltRoad(hit.point, hit.collider))
+                && !IsOnAsphaltRoad(hit.point, hit.collider)
+                && !IsInOrNearWater(hit.point, hit.collider))
             {
                 site = hit.point;
                 return true;
@@ -163,8 +197,19 @@ namespace OurWorld.World
             for (int i = 0; i <= 60; i++)
             {
                 float dx = (i + 1) / 2 * (i % 2 == 0 ? 1f : -1f);
-                if (!TryValidateSidewalkSpot(preferred + Vector3.right * dx, out site)) continue;
-                if (Physics.CheckBox(site + Vector3.up * 1.25f, new Vector3(1.7f, 1f, 1.7f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore)) continue;
+                Vector3 candidate = preferred + Vector3.right * dx;
+                if (!Physics.Raycast(candidate + Vector3.up * 15f, Vector3.down, out RaycastHit hit, 30f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                if (hit.normal.y < 0.94f || Mathf.Abs(hit.point.y - candidate.y) >= 0.5f) continue;
+                if (IsOnAsphaltRoad(hit.point, hit.collider) || IsInOrNearWater(hit.point, hit.collider)) continue;
+
+                site = hit.point;
+                Collider[] blockers = Physics.OverlapBox(site + Vector3.up * 1.05f, new Vector3(1.1f, 0.85f, 0.85f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+                bool blocked = false;
+                for (int b = 0; b < blockers.Length; b++)
+                {
+                    if (blockers[b] != null && blockers[b] != hit.collider) { blocked = true; break; }
+                }
+                if (blocked) continue;
                 bool nearOther = false;
                 foreach (Collider tc in Physics.OverlapSphere(site, 2.4f, ~0, QueryTriggerInteraction.Collide))
                 {
@@ -176,7 +221,7 @@ namespace OurWorld.World
             return false;
         }
 
-        /// <summary>Flat, free sidewalk/plaza ground 7..24 m from the spawn (never on asphalt roads!).</summary>
+        /// <summary>Flat, free sidewalk/plaza ground 7..24 m from the spawn (never on asphalt roads or water!).</summary>
         private static bool FindSite(Vector3 origin, List<Vector3> used, out Vector3 site)
         {
             for (float r = 7f; r <= 24f; r += 2.5f)
@@ -188,7 +233,7 @@ namespace OurWorld.World
                     Vector3 c = origin + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r;
                     if (!Physics.Raycast(c + Vector3.up * 25f, Vector3.down, out RaycastHit hit, 60f, ~0, QueryTriggerInteraction.Ignore)) continue;
                     if (hit.normal.y < 0.96f || Mathf.Abs(hit.point.y - origin.y) > 0.6f) continue;
-                    if (IsOnAsphaltRoad(hit.point, hit.collider)) continue;
+                    if (IsOnAsphaltRoad(hit.point, hit.collider) || IsInOrNearWater(hit.point, hit.collider)) continue;
                     // Keep clear of other interaction points (sport arenas, job boards, doors...) so prompts never overlap.
                     bool nearOther = false;
                     foreach (Collider tc in Physics.OverlapSphere(hit.point, 4.5f, ~0, QueryTriggerInteraction.Collide))

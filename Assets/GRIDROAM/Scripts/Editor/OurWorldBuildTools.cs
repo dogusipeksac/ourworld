@@ -85,6 +85,30 @@ namespace OurWorld.Editor
             else
                 warn.Add("Firebase Crashlytics native köprü dosyaları eksik!");
 
+            OurWorld.Core.Ads.AdMobConfig adCfg = OurWorld.Core.Ads.AdMobConfig.LoadFromResources();
+            bool hasAdBridges = File.Exists("Assets/GRIDROAM/Native/Android/OurWorldAdMobBridge.java.txt")
+                                && File.Exists("Assets/Plugins/iOS/OurWorldAdMob.mm");
+            if (!hasAdBridges)
+            {
+                warn.Add("Google AdMob native köprü dosyaları eksik (OurWorldAdMobBridge.java.txt / OurWorldAdMob.mm)!");
+            }
+            else if (!adCfg.enabled)
+            {
+                ok.Add("Google AdMob Altyapısı (Android + iOS + UMP/ATT): Hazır, şu an pasif (enabled=false).");
+            }
+            else if (adCfg.useTestIds)
+            {
+                warn.Add("Google AdMob etkin ama useTestIds=true! Store yayını öncesi gerçek App ID / Unit ID girip useTestIds=false yap.");
+            }
+            else if (!adCfg.HasProductionAppId(false) || !adCfg.HasProductionAppId(true))
+            {
+                warn.Add("Google AdMob etkin ama Android veya iOS üretim App ID eksik (Resources/AdMobConfig.json).");
+            }
+            else
+            {
+                ok.Add("Google AdMob Altyapısı (Android + iOS + UMP/ATT): Üretim modunda hazır.");
+            }
+
             if (File.Exists("firestore.rules"))
                 ok.Add("Cloud Firestore güvenlik kuralları (firestore.rules): Mevcut.");
             else
@@ -452,7 +476,122 @@ namespace OurWorld.Editor
                 Debug.Log($"[OurWorld Android Postprocess] Copied google-services.json -> {dst}");
             }
 
-            DisableAnalyticsAdId(Path.Combine(unityLibraryPath, "src", "main", "AndroidManifest.xml"));
+            string manifestPath = Path.Combine(unityLibraryPath, "src", "main", "AndroidManifest.xml");
+            OurWorld.Core.Ads.AdMobConfig adCfg = LoadAdMobConfigFromDisk();
+            if (adCfg != null && adCfg.enabled)
+            {
+                ConfigureAndroidAdMob(unityLibraryPath, manifestPath, adCfg);
+            }
+            else
+            {
+                DisableAnalyticsAdId(manifestPath);
+            }
+        }
+
+        private const string AndroidPlayServicesAdsDep = "com.google.android.gms:play-services-ads:25.6.0";
+        private const string AndroidUmpDep = "com.google.android.ump:user-messaging-platform:4.0.0";
+
+        private static OurWorld.Core.Ads.AdMobConfig LoadAdMobConfigFromDisk()
+        {
+            string cfgPath = Path.GetFullPath("Assets/GRIDROAM/Resources/AdMobConfig.json");
+            if (!File.Exists(cfgPath)) return null;
+            try
+            {
+                return JsonUtility.FromJson<OurWorld.Core.Ads.AdMobConfig>(File.ReadAllText(cfgPath));
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[OurWorld Android Postprocess] Failed reading AdMobConfig.json: {ex.Message}");
+                return null;
+            }
+        }
+
+        private static void ConfigureAndroidAdMob(string unityLibraryPath, string manifestPath, OurWorld.Core.Ads.AdMobConfig adCfg)
+        {
+            // 1. Copy native Java AdMob + UMP bridge into unityLibrary Java sources
+            string bridgeSrc = Path.GetFullPath("Assets/GRIDROAM/Native/Android/OurWorldAdMobBridge.java.txt");
+            if (File.Exists(bridgeSrc))
+            {
+                string bridgeDstDir = Path.Combine(unityLibraryPath, "src", "main", "java", "com", "dogusipeksac", "ourworld", "ads");
+                Directory.CreateDirectory(bridgeDstDir);
+                string bridgeDst = Path.Combine(bridgeDstDir, "OurWorldAdMobBridge.java");
+                File.Copy(bridgeSrc, bridgeDst, overwrite: true);
+                Debug.Log($"[OurWorld Android Postprocess] Injected OurWorldAdMobBridge.java -> {bridgeDst}");
+            }
+            else
+            {
+                Debug.LogWarning("[OurWorld Android Postprocess] Assets/GRIDROAM/Native/Android/OurWorldAdMobBridge.java.txt missing!");
+            }
+
+            // 2. Inject Google Mobile Ads + UMP Gradle dependencies into unityLibrary/build.gradle
+            string gradlePath = Path.Combine(unityLibraryPath, "build.gradle");
+            if (File.Exists(gradlePath))
+            {
+                string gradle = File.ReadAllText(gradlePath);
+                bool modified = false;
+                if (!gradle.Contains("play-services-ads"))
+                {
+                    gradle = gradle.Replace("dependencies {",
+                        "dependencies {\n    implementation '" + AndroidPlayServicesAdsDep + "'\n    implementation '" + AndroidUmpDep + "'");
+                    modified = true;
+                }
+                if (modified)
+                {
+                    File.WriteAllText(gradlePath, gradle);
+                    Debug.Log($"[OurWorld Android Postprocess] Added {AndroidPlayServicesAdsDep} & {AndroidUmpDep} to unityLibrary/build.gradle.");
+                }
+            }
+
+            // 3. Inject AdMob APPLICATION_ID, ANR-prevention optimization flags, and AD_ID permission into AndroidManifest.xml
+            if (!File.Exists(manifestPath)) return;
+            const string androidNs = "http://schemas.android.com/apk/res/android";
+            System.Xml.XmlDocument doc = new System.Xml.XmlDocument();
+            doc.Load(manifestPath);
+            System.Xml.XmlElement manifest = doc.DocumentElement;
+            if (manifest == null) return;
+
+            bool hasAdId = false;
+            foreach (System.Xml.XmlNode n in manifest.SelectNodes("uses-permission"))
+            {
+                if (n is System.Xml.XmlElement e && e.GetAttribute("name", androidNs) == "com.google.android.gms.permission.AD_ID")
+                {
+                    e.RemoveAttribute("node", "http://schemas.android.com/tools");
+                    hasAdId = true;
+                }
+            }
+            if (!hasAdId)
+            {
+                System.Xml.XmlElement perm = doc.CreateElement("uses-permission");
+                perm.SetAttribute("name", androidNs, "com.google.android.gms.permission.AD_ID");
+                manifest.AppendChild(perm);
+            }
+
+            System.Xml.XmlElement app = manifest.SelectSingleNode("application") as System.Xml.XmlElement;
+            if (app != null)
+            {
+                string appId = adCfg.ResolveAppId(RuntimePlatform.Android);
+                SetOrAddMeta(doc, app, androidNs, "com.google.android.gms.ads.APPLICATION_ID", appId);
+                SetOrAddMeta(doc, app, androidNs, "com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION", "true");
+                SetOrAddMeta(doc, app, androidNs, "com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING", "true");
+            }
+            doc.Save(manifestPath);
+            Debug.Log($"[OurWorld Android Postprocess] Configured Google AdMob (useTestIds={adCfg.useTestIds}, appId={adCfg.ResolveAppId(RuntimePlatform.Android)}).");
+        }
+
+        private static void SetOrAddMeta(System.Xml.XmlDocument doc, System.Xml.XmlElement app, string androidNs, string name, string value)
+        {
+            foreach (System.Xml.XmlNode n in app.SelectNodes("meta-data"))
+            {
+                if (n is System.Xml.XmlElement e && e.GetAttribute("name", androidNs) == name)
+                {
+                    e.SetAttribute("value", androidNs, value);
+                    return;
+                }
+            }
+            System.Xml.XmlElement meta = doc.CreateElement("meta-data");
+            meta.SetAttribute("name", androidNs, name);
+            meta.SetAttribute("value", androidNs, value);
+            app.AppendChild(meta);
         }
 
         /// <summary>
@@ -517,6 +656,41 @@ namespace OurWorld.Editor
     {
         private const string FirebaseIosSdkUrl = "https://github.com/firebase/firebase-ios-sdk";
         private const string FirebaseIosSdkVersion = "13.2.0";
+        private const string GoogleMobileAdsIosSpmUrl = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+        private const string GoogleMobileAdsIosSpmVersion = "13.13.0";
+
+        // Official Google Mobile Ads SKAdNetwork identifiers for iOS attribution.
+        private static readonly string[] GoogleSkAdNetworkIds =
+        {
+            "cstr6suwn9.skadnetwork", "4fzdc2evr5.skadnetwork", "2fnua5tdw4.skadnetwork", "ydx93a7ass.skadnetwork",
+            "p78axxw29g.skadnetwork", "v72qych5uu.skadnetwork", "ludvb6z3bs.skadnetwork", "cp8zw746q7.skadnetwork",
+            "3sh42y64q3.skadnetwork", "c6k4g5qg8m.skadnetwork", "s39g8k73mm.skadnetwork", "3qy4746246.skadnetwork",
+            "f38h382jlk.skadnetwork", "hs6bdukanm.skadnetwork", "mlmmfzh3r3.skadnetwork", "v4nxqhlyqp.skadnetwork",
+            "wzmmz9fp6w.skadnetwork", "su67r6k2v3.skadnetwork", "yclnxrl5pm.skadnetwork", "t38b2kh725.skadnetwork",
+            "7ug5zh24hu.skadnetwork", "gta9lk7p23.skadnetwork", "vutu7akeur.skadnetwork", "y5ghdn5j9k.skadnetwork",
+            "v9wttpbfk9.skadnetwork", "n38lu8286q.skadnetwork", "47vhws6wlr.skadnetwork", "kbd757ywx3.skadnetwork",
+            "9t245vhmpl.skadnetwork", "a2p9lx4jpn.skadnetwork", "22mmun2rn5.skadnetwork", "44jx6755aq.skadnetwork",
+            "k674qkevps.skadnetwork", "4468km3ulz.skadnetwork", "2u9pt9hc89.skadnetwork", "8s468mfl3y.skadnetwork",
+            "klf5c3l5u5.skadnetwork", "ppxm28t8ap.skadnetwork", "kbmxgpxpgc.skadnetwork", "uw77j35x4d.skadnetwork",
+            "578prtvx9j.skadnetwork", "4dzt52r2t5.skadnetwork", "tl55sbb4fm.skadnetwork", "c3frkrj4fj.skadnetwork",
+            "e5fvkxwrpn.skadnetwork", "8c4e2ghe7u.skadnetwork", "3rd42ekr43.skadnetwork", "97r2b46745.skadnetwork",
+            "3qcr597p9d.skadnetwork"
+        };
+
+        private static OurWorld.Core.Ads.AdMobConfig LoadIosAdMobConfigFromDisk()
+        {
+            string cfgPath = Path.GetFullPath("Assets/GRIDROAM/Resources/AdMobConfig.json");
+            if (!File.Exists(cfgPath)) return null;
+            try
+            {
+                return JsonUtility.FromJson<OurWorld.Core.Ads.AdMobConfig>(File.ReadAllText(cfgPath));
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[OurWorld iOS Postprocess] Failed reading AdMobConfig.json: {ex.Message}");
+                return null;
+            }
+        }
 
         public int callbackOrder => 100;
 
@@ -541,9 +715,26 @@ namespace OurWorld.Editor
             root.SetString("CFBundleDisplayName", "Our World");
             root.SetBoolean("ITSAppUsesNonExemptEncryption", false);
             root.SetBoolean("UIRequiresFullScreen", true);
-            // Firebase Analytics without IDFA / ad personalization (no ATT prompt needed, NSPrivacyTracking stays false)
-            root.SetBoolean("GOOGLE_ANALYTICS_ADID_COLLECTION_ENABLED", false);
-            root.SetBoolean("GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS", false);
+
+            OurWorld.Core.Ads.AdMobConfig adCfg = LoadIosAdMobConfigFromDisk();
+            bool adsEnabled = adCfg != null && adCfg.enabled;
+            if (adsEnabled)
+            {
+                root.SetString("GADApplicationIdentifier", adCfg.ResolveAppId(RuntimePlatform.IPhonePlayer));
+                string attText = !string.IsNullOrWhiteSpace(adCfg.attDescriptionTr)
+                    ? adCfg.attDescriptionTr
+                    : (!string.IsNullOrWhiteSpace(adCfg.attDescriptionEn)
+                        ? adCfg.attDescriptionEn
+                        : "This identifier will be used to deliver personalized ads to you.");
+                root.SetString("NSUserTrackingUsageDescription", attText);
+                AddSkAdNetworkItems(root, GoogleSkAdNetworkIds);
+            }
+            else
+            {
+                // Firebase Analytics without IDFA / ad personalization (no ATT prompt needed, NSPrivacyTracking stays false)
+                root.SetBoolean("GOOGLE_ANALYTICS_ADID_COLLECTION_ENABLED", false);
+                root.SetBoolean("GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS", false);
+            }
 
             plist.WriteToFile(plistPath);
 
@@ -579,6 +770,12 @@ namespace OurWorld.Editor
                 pbx.SetBuildProperty(mainTarget, "DEBUG_INFORMATION_FORMAT", "dwarf-with-dsym");
                 pbx.SetBuildProperty(frameworkTarget, "DEBUG_INFORMATION_FORMAT", "dwarf-with-dsym");
 
+                if (adsEnabled)
+                {
+                    pbx.AddFrameworkToProject(mainTarget, "AppTrackingTransparency.framework", true);
+                    pbx.AddFrameworkToProject(frameworkTarget, "AppTrackingTransparency.framework", true);
+                }
+
                 // Official Firebase Crashlytics dSYM upload Run Script Build Phase
                 pbx.AddShellScriptBuildPhase(
                     mainTarget,
@@ -600,25 +797,57 @@ namespace OurWorld.Editor
 
             // Wire FirebaseCore + FirebaseCrashlytics + FirebaseAnalytics via Swift Package Manager helper
             // (GoogleService-Info.plist is already added cleanly to mainTarget above via PBXProject.AddFile)
-            TryAttachFirebaseSpm(report.summary.outputPath, null);
-            StripStrayGameAssemblyCrashlyticsRunPhase(pbxPath);
-            EnsureFirebaseSpmOnMainAppTarget(pbxPath);
+            TryAttachSpmPackage(report.summary.outputPath, FirebaseIosSdkUrl, FirebaseIosSdkVersion,
+                new[] { "FirebaseCore", "FirebaseCrashlytics", "FirebaseAnalytics" });
 
-            Debug.Log("[OurWorld iOS Postprocess] Configured Info.plist, GoogleService-Info.plist, -ObjC, dSYM upload phase, and FirebaseCore/Crashlytics/Analytics SPM on Unity-iPhone.");
+            var spmProducts = new List<string> { "FirebaseCore", "FirebaseCrashlytics", "FirebaseAnalytics" };
+            if (adsEnabled)
+            {
+                // GoogleMobileAds 13.13.0 SPM automatically bundles GoogleUserMessagingPlatform (UMP).
+                TryAttachSpmPackage(report.summary.outputPath, GoogleMobileAdsIosSpmUrl, GoogleMobileAdsIosSpmVersion,
+                    new[] { "GoogleMobileAds" });
+                spmProducts.Add("GoogleMobileAds");
+            }
+
+            StripStrayGameAssemblyCrashlyticsRunPhase(pbxPath);
+            EnsureSpmProductsOnMainAppTarget(pbxPath, spmProducts.ToArray());
+
+            Debug.Log($"[OurWorld iOS Postprocess] Configured Info.plist, GoogleService-Info.plist, -ObjC, dSYM upload phase, and SPM products ({string.Join(", ", spmProducts)}) on Unity-iPhone (adsEnabled={adsEnabled}).");
+        }
+
+        private static void AddSkAdNetworkItems(PlistElementDict root, string[] networkIds)
+        {
+            PlistElementArray arr = root["SKAdNetworkItems"] as PlistElementArray ?? root.CreateArray("SKAdNetworkItems");
+            var existing = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            foreach (PlistElement el in arr.values)
+            {
+                if (el is PlistElementDict d && d.values.TryGetValue("SKAdNetworkIdentifier", out PlistElement idEl))
+                {
+                    string s = idEl.AsString();
+                    if (!string.IsNullOrEmpty(s)) existing.Add(s);
+                }
+            }
+            for (int i = 0; i < networkIds.Length; i++)
+            {
+                if (existing.Add(networkIds[i]))
+                {
+                    PlistElementDict item = arr.AddDict();
+                    item.SetString("SKAdNetworkIdentifier", networkIds[i]);
+                }
+            }
         }
 
         /// <summary>
         /// xcode_spm_setup picks `pbxproj.nativeTargets.first`, which in Unity exports is often `Unity-iPhone Tests`
-        /// instead of `Unity-iPhone`! This deterministically moves FirebaseCore, FirebaseCrashlytics &amp; FirebaseAnalytics
+        /// instead of `Unity-iPhone`! This deterministically moves Firebase &amp; optional GoogleMobileAds
         /// packageProductDependencies + Frameworks build-phase entries onto the real `Unity-iPhone` main app target.
         /// </summary>
-        private static void EnsureFirebaseSpmOnMainAppTarget(string pbxPath)
+        private static void EnsureSpmProductsOnMainAppTarget(string pbxPath, string[] wantedProducts)
         {
-            if (string.IsNullOrEmpty(pbxPath) || !File.Exists(pbxPath)) return;
+            if (string.IsNullOrEmpty(pbxPath) || !File.Exists(pbxPath) || wantedProducts == null || wantedProducts.Length == 0) return;
             try
             {
                 string txt = File.ReadAllText(pbxPath);
-                string[] wantedProducts = { "FirebaseCore", "FirebaseCrashlytics", "FirebaseAnalytics" };
                 var prodDeps = new List<(string guid, string name)>();
                 var buildFiles = new List<(string guid, string name)>();
 
@@ -758,20 +987,20 @@ namespace OurWorld.Editor
             }
         }
 
-        private static void TryAttachFirebaseSpm(string xcodeOutputDir, string plistPath)
+        private static void TryAttachSpmPackage(string xcodeOutputDir, string repoUrl, string version, string[] products)
         {
             string xcodeProj = Path.Combine(xcodeOutputDir, "Unity-iPhone.xcodeproj");
             string spmToolDir = Path.Combine(
                 System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile),
                 ".gemini/config/plugins/firebase/skills/xcode_project_setup/scripts/xcode_spm_setup");
 
-            if (!Directory.Exists(xcodeProj) || !Directory.Exists(spmToolDir))
+            if (!Directory.Exists(xcodeProj) || !Directory.Exists(spmToolDir) || products == null || products.Length == 0)
             {
                 return;
             }
 
-            string plistArg = !string.IsNullOrEmpty(plistPath) ? $" --plist \"{plistPath}\"" : string.Empty;
-            string args = $"run --package-path \"{spmToolDir}\" xcode_spm_setup \"{xcodeProj}\" {FirebaseIosSdkUrl} {FirebaseIosSdkVersion}{plistArg} FirebaseCore FirebaseCrashlytics FirebaseAnalytics";
+            string productsArg = string.Join(" ", products);
+            string args = $"run --package-path \"{spmToolDir}\" xcode_spm_setup \"{xcodeProj}\" {repoUrl} {version} {productsArg}";
 
             try
             {
@@ -790,11 +1019,11 @@ namespace OurWorld.Editor
                     proc.WaitForExit(120000);
                     if (proc.ExitCode == 0)
                     {
-                        Debug.Log($"[OurWorld iOS Postprocess] Swift Package FirebaseCrashlytics linked successfully.\n{stdout}");
+                        Debug.Log($"[OurWorld iOS Postprocess] Swift Package ({productsArg}) linked successfully.\n{stdout}");
                     }
                     else
                     {
-                        Debug.LogWarning($"[OurWorld iOS Postprocess] xcode_spm_setup exited with {proc.ExitCode}: {stderr}");
+                        Debug.LogWarning($"[OurWorld iOS Postprocess] xcode_spm_setup ({productsArg}) exited with {proc.ExitCode}: {stderr}");
                     }
                 }
             }

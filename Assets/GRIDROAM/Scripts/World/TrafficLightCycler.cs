@@ -1,94 +1,245 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace OurWorld.World
 {
     /// <summary>
-    /// Lightweight runtime traffic light cycler using MaterialPropertyBlock emission
-    /// so mobile draw calls stay batched with zero per-instance material allocation.
-    /// Exposes current signal state so AmbientTrafficManager stops cleanly at red lights.
+    /// Lightweight runtime traffic light cycler using MaterialPropertyBlock (_BaseColor + _EmissionColor)
+    /// so signals pop vividly in both bright daylight and night with zero per-instance material allocation.
+    ///
+    /// Supports realistic 4-phase Turkish intersection timing:
+    ///   0 = Vehicle Green (Pedestrian Red)
+    ///   1 = Vehicle Amber (Pedestrian Red)
+    ///   2 = All-Red Clearance (Vehicle Red, Pedestrian Red)
+    ///   3 = Vehicle Red + Pedestrian Green (last 1.8s blinks pedestrian green before clearance)
+    ///
+    /// Backward-compatible with existing AmbientTrafficManager, RealWorldDetailsSystem, TransportShift, and SelmanCrossing.
     /// </summary>
     public class TrafficLightCycler : MonoBehaviour
     {
         [SerializeField] private Renderer redRenderer;
         [SerializeField] private Renderer amberRenderer;
         [SerializeField] private Renderer greenRenderer;
-        [SerializeField] private float phaseSeconds = 8f;
-        [SerializeField] private float amberSeconds = 1.5f;
+        [SerializeField] private float phaseSeconds = 10f;
+        [SerializeField] private float amberSeconds = 1.8f;
+        [SerializeField] private float allRedSeconds = 1.0f;
         [SerializeField] private float phaseOffsetSeconds;
 
+        private readonly List<Renderer> _redRenderers = new List<Renderer>(4);
+        private readonly List<Renderer> _amberRenderers = new List<Renderer>(4);
+        private readonly List<Renderer> _greenRenderers = new List<Renderer>(4);
+        private readonly List<Renderer> _pedRedRenderers = new List<Renderer>(4);
+        private readonly List<Renderer> _pedGreenRenderers = new List<Renderer>(4);
+        private readonly List<Renderer> _redHaloRenderers = new List<Renderer>(4);
+        private readonly List<Renderer> _amberHaloRenderers = new List<Renderer>(4);
+        private readonly List<Renderer> _greenHaloRenderers = new List<Renderer>(4);
+
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
-        private static readonly Color RedOn = new Color(1.0f, 0.10f, 0.08f) * 3.8f;
-        private static readonly Color AmberOn = new Color(1.0f, 0.68f, 0.08f) * 3.5f;
-        private static readonly Color GreenOn = new Color(0.12f, 1.0f, 0.30f) * 3.5f;
-        private static readonly Color OffColor = Color.black;
+        // Vivid albedo + HDR emission so lights read clearly even in midday sunlight without blowing out bloom
+        private static readonly Color RedBaseOn     = new Color(1.00f, 0.14f, 0.10f, 1f);
+        private static readonly Color AmberBaseOn   = new Color(1.00f, 0.72f, 0.08f, 1f);
+        private static readonly Color GreenBaseOn   = new Color(0.10f, 0.96f, 0.36f, 1f);
+
+        private static readonly Color RedBaseOff    = new Color(0.18f, 0.05f, 0.05f, 1f);
+        private static readonly Color AmberBaseOff  = new Color(0.18f, 0.13f, 0.04f, 1f);
+        private static readonly Color GreenBaseOff  = new Color(0.05f, 0.16f, 0.08f, 1f);
+
+        private static readonly Color RedEmissOn    = new Color(1.00f, 0.12f, 0.08f) * 4.2f;
+        private static readonly Color AmberEmissOn  = new Color(1.00f, 0.68f, 0.06f) * 3.8f;
+        private static readonly Color GreenEmissOn  = new Color(0.10f, 1.00f, 0.34f) * 3.8f;
+        private static readonly Color OffEmiss      = Color.black;
+
+        private static readonly Color HaloRedOn     = new Color(1.00f, 0.16f, 0.10f, 0.58f);
+        private static readonly Color HaloAmberOn   = new Color(1.00f, 0.74f, 0.10f, 0.52f);
+        private static readonly Color HaloGreenOn   = new Color(0.12f, 1.00f, 0.38f, 0.54f);
+        private static readonly Color HaloOff       = new Color(0f, 0f, 0f, 0f);
 
         private MaterialPropertyBlock _mpb;
         private int _lastState = -1;
+        private bool _pedGreen;
+        private bool _pedBlinkVisible = true;
+        private bool _lastPedGreen;
+        private bool _lastPedBlinkVisible = true;
+        private float _pedGreenRemaining;
 
+        // Public API (0 = Green, 1 = Amber, 2 = Red — preserves exact contract for existing systems)
         public int CurrentState => _lastState;
         public bool IsGreen => _lastState == 0;
         public bool IsAmber => _lastState == 1;
         public bool IsRed => _lastState == 2;
         public bool IsRedOrAmber => _lastState == 1 || _lastState == 2;
+        public bool IsPedestrianGreen => _pedGreen;
+        public bool IsPedestrianFlashing => _pedGreen && _pedGreenRemaining <= 1.8f;
+        public float PedestrianGreenRemainingSeconds => _pedGreenRemaining;
+        public float PhaseSeconds => Mathf.Max(4f, phaseSeconds);
 
-        public void Configure(Renderer red, Renderer amber, Renderer green, float offsetSeconds = 0f)
+        public void Configure(Renderer red, Renderer amber, Renderer green, float offsetSeconds = 0f, float cycleHalfSeconds = 10f)
         {
             redRenderer = red;
             amberRenderer = amber;
             greenRenderer = green;
             phaseOffsetSeconds = offsetSeconds;
+            phaseSeconds = Mathf.Max(4f, cycleHalfSeconds);
+            RebuildPrimaryLists();
+            ForceEvaluateAt(Time.time);
+        }
+
+        public void AddVehicleLensRenderers(Renderer red, Renderer amber, Renderer green, Renderer redHalo = null, Renderer amberHalo = null, Renderer greenHalo = null)
+        {
+            if (red != null && !_redRenderers.Contains(red)) _redRenderers.Add(red);
+            if (amber != null && !_amberRenderers.Contains(amber)) _amberRenderers.Add(amber);
+            if (green != null && !_greenRenderers.Contains(green)) _greenRenderers.Add(green);
+            if (redHalo != null && !_redHaloRenderers.Contains(redHalo)) _redHaloRenderers.Add(redHalo);
+            if (amberHalo != null && !_amberHaloRenderers.Contains(amberHalo)) _amberHaloRenderers.Add(amberHalo);
+            if (greenHalo != null && !_greenHaloRenderers.Contains(greenHalo)) _greenHaloRenderers.Add(greenHalo);
+            ApplyVisuals(_lastState >= 0 ? _lastState : 0, _pedGreen, _pedBlinkVisible);
+        }
+
+        public void AddPedestrianLensRenderers(Renderer pedRed, Renderer pedGreen)
+        {
+            if (pedRed != null && !_pedRedRenderers.Contains(pedRed)) _pedRedRenderers.Add(pedRed);
+            if (pedGreen != null && !_pedGreenRenderers.Contains(pedGreen)) _pedGreenRenderers.Add(pedGreen);
+            ApplyVisuals(_lastState >= 0 ? _lastState : 0, _pedGreen, _pedBlinkVisible);
+        }
+
+        private void RebuildPrimaryLists()
+        {
+            _redRenderers.Clear();
+            _amberRenderers.Clear();
+            _greenRenderers.Clear();
+            if (redRenderer != null) _redRenderers.Add(redRenderer);
+            if (amberRenderer != null) _amberRenderers.Add(amberRenderer);
+            if (greenRenderer != null) _greenRenderers.Add(greenRenderer);
         }
 
         private void Awake()
         {
             _mpb = new MaterialPropertyBlock();
-            ApplyState(0);
+            if (_redRenderers.Count == 0 && redRenderer != null) RebuildPrimaryLists();
+            ForceEvaluateAt(Time.time);
         }
 
         private void Update()
         {
-            float halfCycle = Mathf.Max(2f, phaseSeconds);
+            EvaluateAt(Time.time);
+        }
+
+        /// <summary>
+        /// Deterministic phase evaluator (also callable from EditMode unit tests).
+        /// </summary>
+        public void ForceEvaluateAt(float timeSeconds)
+        {
+            _lastState = -1;
+            EvaluateAt(timeSeconds);
+        }
+
+        public void EvaluateAt(float timeSeconds)
+        {
+            float halfCycle = Mathf.Max(4f, phaseSeconds);
             float fullCycle = halfCycle * 2f;
-            float t = (Time.time + phaseOffsetSeconds) % fullCycle;
+            float t = (timeSeconds + phaseOffsetSeconds) % fullCycle;
             if (t < 0f) t += fullCycle;
 
+            float clearance = Mathf.Clamp(allRedSeconds, 0.5f, halfCycle * 0.25f);
+            float amber = Mathf.Clamp(amberSeconds, 0.8f, halfCycle * 0.30f);
+            float greenEnd = halfCycle - amber - clearance;
+            float amberEnd = halfCycle - clearance;
+
             int state;
-            if (t < halfCycle - amberSeconds)
+            bool pedGreen = false;
+            float pedRemaining = 0f;
+
+            if (t < greenEnd)
             {
-                state = 0; // Green
+                state = 0; // Vehicle Green
+            }
+            else if (t < amberEnd)
+            {
+                state = 1; // Vehicle Amber
             }
             else if (t < halfCycle)
             {
-                state = 1; // Amber
+                state = 2; // All-Red clearance before cross-traffic / pedestrian walk
             }
             else
             {
-                state = 2; // Red
+                state = 2; // Vehicle Red
+                float redElapsed = t - halfCycle;
+                float pedWalkDuration = Mathf.Max(2f, halfCycle - clearance);
+                if (redElapsed < pedWalkDuration)
+                {
+                    pedGreen = true;
+                    pedRemaining = pedWalkDuration - redElapsed;
+                }
             }
 
-            if (state != _lastState)
+            bool pedBlinkVisible = !pedGreen || pedRemaining > 1.8f || (Mathf.FloorToInt(timeSeconds * 4f) % 2 == 0);
+            _pedGreen = pedGreen;
+            _pedGreenRemaining = pedRemaining;
+            _pedBlinkVisible = pedBlinkVisible;
+
+            if (state != _lastState || pedGreen != _lastPedGreen || pedBlinkVisible != _lastPedBlinkVisible)
             {
-                ApplyState(state);
+                _lastState = state;
+                _lastPedGreen = pedGreen;
+                _lastPedBlinkVisible = pedBlinkVisible;
+                ApplyVisuals(state, pedGreen, pedBlinkVisible);
             }
         }
 
-        private void ApplyState(int state)
+        private void ApplyVisuals(int state, bool pedGreen, bool pedBlinkVisible)
         {
-            _lastState = state;
             if (_mpb == null) _mpb = new MaterialPropertyBlock();
 
-            SetRendererEmission(greenRenderer, state == 0 ? GreenOn : OffColor);
-            SetRendererEmission(amberRenderer, state == 1 ? AmberOn : OffColor);
-            SetRendererEmission(redRenderer, state == 2 ? RedOn : OffColor);
+            bool gOn = state == 0;
+            bool aOn = state == 1;
+            bool rOn = state == 2;
+
+            SetListLens(_greenRenderers, gOn ? GreenBaseOn : GreenBaseOff, gOn ? GreenEmissOn : OffEmiss);
+            SetListLens(_amberRenderers, aOn ? AmberBaseOn : AmberBaseOff, aOn ? AmberEmissOn : OffEmiss);
+            SetListLens(_redRenderers,   rOn ? RedBaseOn   : RedBaseOff,   rOn ? RedEmissOn   : OffEmiss);
+
+            bool pgVisualOn = pedGreen && pedBlinkVisible;
+            bool prVisualOn = !pedGreen;
+            SetListLens(_pedGreenRenderers, pgVisualOn ? GreenBaseOn : GreenBaseOff, pgVisualOn ? GreenEmissOn : OffEmiss);
+            SetListLens(_pedRedRenderers,   prVisualOn ? RedBaseOn   : RedBaseOff,   prVisualOn ? RedEmissOn   : OffEmiss);
+
+            SetListHalo(_greenHaloRenderers, gOn ? HaloGreenOn : HaloOff, gOn);
+            SetListHalo(_amberHaloRenderers, aOn ? HaloAmberOn : HaloOff, aOn);
+            SetListHalo(_redHaloRenderers,   rOn ? HaloRedOn   : HaloOff, rOn);
         }
 
-        private void SetRendererEmission(Renderer target, Color emission)
+        private void SetListLens(List<Renderer> list, Color baseCol, Color emission)
         {
-            if (target == null) return;
-            target.GetPropertyBlock(_mpb);
-            _mpb.SetColor(EmissionColorId, emission);
-            target.SetPropertyBlock(_mpb);
+            for (int i = 0; i < list.Count; i++)
+            {
+                Renderer r = list[i];
+                if (r == null) continue;
+                r.GetPropertyBlock(_mpb);
+                _mpb.SetColor(BaseColorId, baseCol);
+                _mpb.SetColor(ColorId, baseCol);
+                _mpb.SetColor(EmissionColorId, emission);
+                r.SetPropertyBlock(_mpb);
+            }
+        }
+
+        private void SetListHalo(List<Renderer> list, Color haloCol, bool active)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                Renderer r = list[i];
+                if (r == null) continue;
+                r.enabled = active;
+                if (!active) continue;
+                r.GetPropertyBlock(_mpb);
+                _mpb.SetColor(BaseColorId, haloCol);
+                _mpb.SetColor(ColorId, haloCol);
+                _mpb.SetColor(EmissionColorId, haloCol * 2.5f);
+                r.SetPropertyBlock(_mpb);
+            }
         }
     }
 }

@@ -155,6 +155,20 @@ namespace OurWorld.World
             stopLines = signalStops != null ? signalStops : new List<TrafficStopLine>();
         }
 
+        public void RegisterStopLines(IReadOnlyList<TrafficStopLine> additional)
+        {
+            if (additional == null || additional.Count == 0) return;
+            if (stopLines == null) stopLines = new List<TrafficStopLine>(additional.Count);
+            for (int i = 0; i < additional.Count; i++)
+            {
+                TrafficStopLine line = additional[i];
+                if (line != null && !stopLines.Contains(line))
+                {
+                    stopLines.Add(line);
+                }
+            }
+        }
+
         private void Awake()
         {
             Instance = this;
@@ -644,7 +658,8 @@ namespace OurWorld.World
                 if (line == null || line.trafficLight == null) continue;
 
                 bool lineRed = line.trafficLight.IsRedOrAmber;
-                bool lineOcc = crossingPed && crossing.OwnsStopLine(line);
+                bool lineOcc = (crossingPed && crossing.OwnsStopLine(line))
+                               || TrafficSignalNetwork.IsCrosswalkOccupiedForStopLine(line);
                 if (!lineRed && !lineOcc) continue;
 
                 // Check same lane direction

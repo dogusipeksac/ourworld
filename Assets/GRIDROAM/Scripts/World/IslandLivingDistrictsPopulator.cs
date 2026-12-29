@@ -237,6 +237,14 @@ namespace OurWorld.World
                 {
                     moveSpeed = 0f;
                 }
+                else if (car.Turn <= 0f && !car.FollowsBridge)
+                {
+                    float sigGap = TrafficSignalNetwork.QueryVehicleStopGap(car.Root.position, heading, out bool sigRed, out bool sigOcc);
+                    if (sigGap < 18f)
+                    {
+                        moveSpeed = OurWorld.IslandRules.StreetRules.ApproachSpeed(moveSpeed, sigGap, sigRed, sigOcc, false);
+                    }
+                }
 
                 if (car.Turn > 0f)
                 {

@@ -14,9 +14,154 @@ namespace OurWorld.EditorTools
 {
     public static partial class GridroamBotPlaytest
     {
+        private static IEnumerator Play_mapvisit()
+        {
+            yield return 12f;
+            if (MainMenuController.IsMenuActive && MainMenuController.Instance != null)
+                MainMenuController.Instance.ResumeOrEnterWorld();
+            yield return 4f;
+            yield return CloseEverything();
+
+            if (Mode == null || Mode.FootController == null)
+            {
+                OnLog("Play_mapvisit: Mode.FootController is null; aborting.", "", LogType.Error);
+                yield break;
+            }
+
+            var phone = UnityEngine.Object.FindAnyObjectByType<PhonePanelController>(FindObjectsInactive.Include);
+            var field = typeof(PhonePanelController).GetField("_mapLandmarkPins", BindingFlags.Instance | BindingFlags.NonPublic);
+            var pins = phone == null ? null : field?.GetValue(phone) as List<(RectTransform rt, UnityEngine.UI.Text lbl, string tr, string en, Vector3 pos)>;
+            var targets = new List<(string kind, string name, Vector3 pos, string discoveryId)>();
+            int pinCount = pins?.Count ?? 0;
+            if (pinCount == 0)
+                OnLog("Map visit: no phone pins found.", "", LogType.Error);
+            else
+                foreach (var pin in pins) targets.Add(("pin", pin.tr, pin.pos, null));
+
+            int landmarkCount = LandmarkDiscoverySystem.Landmarks.Length;
+            if (landmarkCount == 0)
+                OnLog("Map visit: no discovery landmarks found.", "", LogType.Error);
+            foreach (var lm in LandmarkDiscoverySystem.Landmarks)
+                targets.Add(("landmark", lm.Id, lm.Center, lm.Id));
+
+            int okCount = 0;
+            int raycastMissCount = 0;
+            int fallCount = 0;
+            int planarMissCount = 0;
+            int discoveredCount = 0;
+            int discoveryFailCount = 0;
+
+            var footTransform = Mode.FootController.transform;
+
+            for (int i = 0; i < targets.Count; i++)
+            {
+                var t = targets[i];
+                _context = t.kind + " " + t.name;
+                var rayOrigin = new Vector3(t.pos.x, 35f, t.pos.z);
+                var hits = Physics.RaycastAll(rayOrigin, Vector3.down, 200f, ~0, QueryTriggerInteraction.Ignore);
+
+                bool hasHit = false;
+                RaycastHit bestHit = default;
+                float bestDist = float.MaxValue;
+                for (int h = 0; h < hits.Length; h++)
+                {
+                    var col = hits[h].collider;
+                    if (col == null)
+                        continue;
+                    if (col.transform == footTransform || col.transform.IsChildOf(footTransform) || footTransform.IsChildOf(col.transform))
+                        continue;
+                    if (hits[h].distance < bestDist)
+                    {
+                        bestDist = hits[h].distance;
+                        bestHit = hits[h];
+                        hasHit = true;
+                    }
+                }
+
+                if (!hasHit)
+                {
+                    raycastMissCount++;
+                    string missMsg = $"mapvisit [{t.kind}] {t.name} xz=({t.pos.x:F1},{t.pos.z:F1}) col=NONE h=NaN actual=N/A planar=NaN RAYCAST_MISS";
+                    Note(missMsg);
+                    OnLog(missMsg, "", LogType.Error);
+
+                    if (t.kind == "landmark") discoveryFailCount++;
+                    continue;
+                }
+
+                Vector3 surface = bestHit.point;
+                string colName = bestHit.collider != null ? bestHit.collider.name : "null";
+
+                // Pins can be centred on a roof or prop. Prefer a nearby standing spot at street level.
+                if ((surface.y > t.pos.y + 1.2f || WorldPlacementValidator.IsStandingSpotBlocked(surface, out _)) &&
+                    WorldPlacementValidator.TryFindFreeStandingSpot(t.pos, 6f, out var nearby))
+                {
+                    Note($"Approach {t.name}: {colName} -> {nearby:F1}");
+                    surface = nearby;
+                }
+                Mode.FootController.TeleportTo(surface + Vector3.up * 0.2f, Quaternion.identity);
+                yield return 0.4f;
+
+                Vector3 actual = footTransform.position;
+                float planar = Vector2.Distance(new Vector2(actual.x, actual.z), new Vector2(surface.x, surface.z));
+                bool fell = actual.y < surface.y - 0.5f || actual.y < -5f;
+                bool planarMiss = planar > 2.0f;
+
+                string visitMsg = $"mapvisit [{t.kind}] {t.name} xz=({t.pos.x:F1},{t.pos.z:F1}) overhead={colName} h={surface.y:F2} actual=({actual.x:F1},{actual.y:F2},{actual.z:F1}) planar={planar:F2}";
+                Note(visitMsg);
+
+                if (fell)
+                {
+                    fallCount++;
+                    OnLog($"Play_mapvisit FALL: {visitMsg}", "", LogType.Error);
+                }
+                if (planarMiss)
+                {
+                    planarMissCount++;
+                    OnLog($"Play_mapvisit PLANAR_MISS: {visitMsg}", "", LogType.Error);
+                }
+                if (!fell && !planarMiss)
+                {
+                    okCount++;
+                }
+
+                if (t.kind == "landmark")
+                {
+                    if (string.IsNullOrEmpty(t.discoveryId))
+                    {
+                        discoveryFailCount++;
+                        OnLog($"Play_mapvisit DISCOVERY_FAIL: landmark '{t.name}' has null/empty Id.", "", LogType.Error);
+                    }
+                    else
+                    {
+                        float deadline = Time.realtimeSinceStartup + 4f;
+                        while (!LandmarkDiscoverySystem.IsLandmarkDiscovered(t.discoveryId) && Time.realtimeSinceStartup < deadline)
+                            yield return null;
+
+                        bool discovered = LandmarkDiscoverySystem.IsLandmarkDiscovered(t.discoveryId);
+                        if (discovered)
+                        {
+                            discoveredCount++;
+                            Note($"mapvisit [discovery] {t.discoveryId} discovered=true");
+                        }
+                        else
+                        {
+                            discoveryFailCount++;
+                            string timeoutMsg = $"Play_mapvisit DISCOVERY_TIMEOUT: '{t.discoveryId}' not discovered within 4s at xz=({t.pos.x:F1},{t.pos.z:F1})";
+                            Note(timeoutMsg);
+                            OnLog(timeoutMsg, "", LogType.Error);
+                        }
+                    }
+                }
+            }
+
+            Note($"mapvisit TOTALS: pins={pinCount} landmarks={landmarkCount} visited={targets.Count - raycastMissCount} ok={okCount} raycastMisses={raycastMissCount} falls={fallCount} planarMisses={planarMissCount} discovered={discoveredCount}/{landmarkCount} discoveryFails={discoveryFailCount}");
+            yield return SweepLandGrid();
+        }
+
         /// <summary>
         /// Omni-map playtest bot (-botMode fullsweep):
-        /// 1. Steps on every 60m grid sector across the full expanded 1080x1080m world (225 sectors), verifying ground & zero falls.
+        /// 1. Samples land across the full cartographic bounds on a 32 by 32 grid, verifying ground & zero falls.
         /// 2. Audits Atlas AVM Valet kiosk visibility & interaction.
         /// 3. Visits & interacts with all 4 new Outer Sultanbeyli Expansion districts + Outer Ring Highway.
         /// 4. Enters every playable Sports Arena (Football, Basketball, Volleyball, Tennis, Swimming, Shooting, 4v4) and
@@ -174,20 +319,48 @@ namespace OurWorld.EditorTools
             }
 
             // ------------------------------------------------------------------ 4. Full Map Grid Footstep Sweep (Sultanbeyli + Istanbul!)
+            yield return SweepLandGrid();
+            Note($"FullSweep complete: arenas={arenas.Count}");
+        }
+
+        private static IEnumerator SweepLandGrid()
+        {
             _context = "fullsweep-grid";
             int sectorsTested = 0;
             int missingGround = 0;
             int fellOut = 0;
 
-            for (float x = -420f; x <= 420f; x += 60f)
+            const float WorldSpan = OurWorldCartographicMap.WorldSpan;
+            const int GridCells = 32;
+            float cellSize = WorldSpan / GridCells;
+            for (int ix = 0; ix < GridCells; ix++)
             {
-                for (float z = -420f; z <= 420f; z += 60f)
+                float x = OurWorldCartographicMap.WorldMinX + (ix + 0.5f) * cellSize;
+                for (int iz = 0; iz < GridCells; iz++)
                 {
-                    // Skip deep lake center water pocket where swimming is expected
-                    if (x > -225f && x < -170f && z > -25f && z < 25f) continue;
+                    float z = OurWorldCartographicMap.WorldMinZ + (iz + 0.5f) * cellSize;
+                    if (x > -225f && x < -170f && z > -25f && z < 25f)
+                        continue;
+                    // The bridge deck is tested separately at z = 0.
+                    if (WestShoreIslandExpansion.InStrait(x, z) || IslandDesertedOceanBuilder.SignedDistanceToCoast(x, z) > 0f)
+                        continue;
 
                     Vector3 probe = new Vector3(x, 30f, z);
                     bool hitGround = Physics.Raycast(probe, Vector3.down, out RaycastHit hit, 45f, ~0, QueryTriggerInteraction.Ignore);
+                    // The previous cell is already near the target. Let distance-based
+                    // culling refresh before moving the player over potentially empty space.
+                    if (!hitGround)
+                    {
+                        float deadline = Time.realtimeSinceStartup + 1.5f;
+                        while (!hitGround && Time.realtimeSinceStartup < deadline)
+                        {
+                            yield return 0.1f;
+                            Physics.SyncTransforms();
+                            hitGround = Physics.Raycast(probe, Vector3.down, out hit, 45f, ~0, QueryTriggerInteraction.Ignore);
+                        }
+                        if (hitGround)
+                            Note($"Ground retry at ({x:F1}, {z:F1}): {hit.collider.name} y={hit.point.y:F2}");
+                    }
                     if (!hitGround)
                     {
                         missingGround++;
@@ -211,7 +384,7 @@ namespace OurWorld.EditorTools
             }
 
             _context = "fullsweep-summary";
-            Note($"FullSweep complete: sectors={sectorsTested}, missingGround={missingGround}, fellOut={fellOut}, arenas={arenas.Count}");
+            Note($"Grid complete: sectors={sectorsTested}, missingGround={missingGround}, fellOut={fellOut}");
         }
 
         private static IEnumerator PlayPoliceTest()
