@@ -802,7 +802,7 @@ namespace OurWorld.UI
             hlg.childForceExpandHeight = true;
 
             _fastTravelBtn = OurWorldUiKit.CreatePillButton("Btn_FastTravelTaxi", actionBar.transform,
-                LocalizationService.IsEnglish ? "Taxi / Travel" : "Taksi / Ulaşım", 17, OurWorldUiKit.SurfaceActive, OurWorldUiKit.AccentGold, OurWorldUiKit.AccentTeal,
+                LocalizationService.IsEnglish ? "Free Teleport" : "Ücretsiz Işınlan", 17, OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear,
                 out _fastTravelLabel, HandleFastTravelToWaypoint);
 
             _callCarBtn = OurWorldUiKit.CreatePillButton("Btn_CallMyCar", actionBar.transform,
@@ -816,11 +816,8 @@ namespace OurWorld.UI
                     Close();
                     OpenWorldSandboxHubPanel.OpenToTab(0);
                 });
-            if (DebugTeleport)
-                OurWorldUiKit.CreatePillButton("Btn_DebugTeleport", actionBar.transform, LocalizationService.IsEnglish ? "Teleport" : "Işınlan", 17,
-                    OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _, HandleDebugTeleport);
             UiArt.AddTabIcon(hubMapBtn, hubMapBtn.GetComponentInChildren<Text>(), OurWorldIconId.UiCompass);
-            UiArt.AddTabIcon(_fastTravelBtn, _fastTravelLabel, OurWorldIconId.UiTaxi);
+            UiArt.AddTabIcon(_fastTravelBtn, _fastTravelLabel, OurWorldIconId.UiGps);
             UiArt.AddTabIcon(_callCarBtn, _callCarLabel, OurWorldIconId.CarSedan);
         }
 
@@ -1106,7 +1103,17 @@ namespace OurWorld.UI
             }
 
             GameFeelAudio.PlayUiClick();
-            FastTravelChoiceModal.Show(wanted, destLabel, null, _ => Close());
+            if (!TryValidateFastTravel(wanted, out string err, out bool isDriving, out Vector3 safeDest))
+            {
+                mode.RaiseStatusMessage(err);
+                return;
+            }
+
+            ExecuteFastTravelLanding(safeDest, wanted, null, isDriving);
+            GameFeelAudio.PlayCoinChime();
+            mode.RaiseStatusMessage(isEn ? $"Teleported to {destLabel}" : $"Işınlandın: {destLabel}");
+            AnalyticsService.LogEvent("fast_travel_teleport", ("method", "free"), ("destination", destLabel));
+            Close();
         }
 
         private static bool TryResolveSafeLandingPosition(Vector3 rawTarget, bool forVehicle, out Vector3 safePos)
@@ -1226,26 +1233,51 @@ namespace OurWorld.UI
             if ((under || p.y < -.6f) && TryResolveSafeLandingPosition(wanted, false, out Vector3 at)) mode.FootController.TeleportTo(at, mode.FootController.transform.rotation);
         }
 
-        /// <summary>Free jumps over the map for whoever tests the game: in the editor and in development builds, never in a store build.</summary>
+        /// <summary>Free jumps over the map (kept true in editor/dev for legacy test helpers; free teleport is enabled in all builds).</summary>
         internal static bool DebugTeleport => Application.isEditor || Debug.isDebugBuild;
 
-        /// <summary>Moves the player, with the car when driving. No price, no police, no discovery.</summary>
-        internal static bool TeleportNow(Vector3 target, float? yaw = null)
+        /// <summary>
+        /// Free instant teleport from Main Menu / Pause Menu (works in all Release and Editor builds).
+        /// Cleanly exits active sports, bus, prayer, or sitting states and resolves a safe ground/road spot.
+        /// </summary>
+        internal static bool TeleportFreeFromMenu(Vector3 target, float? yaw = null)
         {
             PlayerModeController mode = PlayerModeController.Instance;
-            if (!DebugTeleport || mode == null || mode.FootController == null) return false;
+            if (mode == null || mode.FootController == null) return false;
+
             CarryableProp.DropHeldPropIfAny();
             StreetCatController.CancelActivePet();
+            if (MosquePrayerInteractable.IsPlayerPraying)
+                MosquePrayerInteractable.CancelActivePrayerIfAny();
+            if (IslandBusSystem.Instance != null && IslandBusSystem.Instance.IsPlayerOnBus)
+                IslandBusSystem.Instance.ExitBus();
+
             bool drive = mode.IsDriving && mode.CurrentVehicle != null;
             if (!drive && mode.CurrentMode != ControlMode.OnFoot) mode.SetOnFootMode(snapCamera: false);
             if (!TryResolveSafeLandingPosition(target, drive, out Vector3 at)) return false;
-            if (drive) mode.CurrentVehicle.TeleportAndReset(at + Vector3.up * .22f, yaw.HasValue ? Quaternion.Euler(0f, yaw.Value, 0f) : mode.CurrentVehicle.transform.rotation);
+
+            if (drive)
+            {
+                mode.CurrentVehicle.TeleportAndReset(
+                    at + Vector3.up * .22f,
+                    yaw.HasValue ? Quaternion.Euler(0f, yaw.Value, 0f) : mode.CurrentVehicle.transform.rotation);
+            }
             else
             {
-                mode.FootController.TeleportTo(at, yaw.HasValue ? Quaternion.Euler(0f, yaw.Value, 0f) : mode.FootController.transform.rotation);
+                mode.FootController.TeleportTo(
+                    at,
+                    yaw.HasValue ? Quaternion.Euler(0f, yaw.Value, 0f) : mode.FootController.transform.rotation);
                 mode.StartCoroutine(StepOutOfWalls(mode, target));
             }
+
+            Instance?.ClearCustomWaypoint();
             return true;
+        }
+
+        /// <summary>Moves the player, with the car when driving. Free in all builds.</summary>
+        internal static bool TeleportNow(Vector3 target, float? yaw = null)
+        {
+            return TeleportFreeFromMenu(target, yaw);
         }
 
         private void HandleDebugTeleport()
@@ -1380,7 +1412,7 @@ namespace OurWorld.UI
                 var pin = _mapLandmarkPins[i];
                 if (pin.lbl != null) pin.lbl.text = isEnMap ? pin.en : pin.tr;
             }
-            if (_fastTravelLabel != null) _fastTravelLabel.text = isEnMap ? "Taxi / Travel" : "Taksi / Ulaşım";
+            if (_fastTravelLabel != null) _fastTravelLabel.text = isEnMap ? "Free Teleport" : "Ücretsiz Işınlan";
             if (_callCarLabel != null) _callCarLabel.text = isEnMap ? "Call My Car · Valet (15 ₺)" : "Arabamı Çağır · Vale (15 ₺)";
             if (mapLegendText != null)
             {

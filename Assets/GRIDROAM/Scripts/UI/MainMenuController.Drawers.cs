@@ -178,7 +178,7 @@ namespace OurWorld.UI
             _startSportBtn = playBtnGo.AddComponent<UnityEngine.UI.Button>();
             _startSportBtn.targetGraphic = sImg;
             _startSportBtn.transition = Selectable.Transition.None;
-            _startSportBtn.onClick.AddListener(() => PromptSportTravel(_selectedSportIndex));
+            _startSportBtn.onClick.AddListener(() => EnterWorldAndStartSport(_selectedSportIndex));
             UiButtonFeedback sFb = playBtnGo.AddComponent<UiButtonFeedback>();
             sFb.Configure(_startSportBtn, sImg);
             sFb.SetHoverScale(1.02f, 0.96f);
@@ -319,7 +319,7 @@ namespace OurWorld.UI
             _spawnDistrictBtn = spawnBtnGo.AddComponent<UnityEngine.UI.Button>();
             _spawnDistrictBtn.targetGraphic = sImg;
             _spawnDistrictBtn.transition = Selectable.Transition.None;
-            _spawnDistrictBtn.onClick.AddListener(() => PromptDistrictTravel(_selectedDistrictIndex));
+            _spawnDistrictBtn.onClick.AddListener(() => EnterWorldAtDistrict(_selectedDistrictIndex));
             UiButtonFeedback sFb = spawnBtnGo.AddComponent<UiButtonFeedback>();
             sFb.Configure(_spawnDistrictBtn, sImg);
             sFb.SetHoverScale(1.02f, 0.96f);

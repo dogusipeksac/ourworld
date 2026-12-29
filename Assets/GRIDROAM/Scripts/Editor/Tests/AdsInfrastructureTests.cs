@@ -10,15 +10,15 @@ namespace OurWorld.Tests
     public class AdsInfrastructureTests
     {
         [Test]
-        public void AdMobConfig_DefaultResource_IsEnabledWithProductionIdsAndFastTravelCost()
+        public void AdMobConfig_DefaultResource_IsEnabledWithProductionIds()
         {
             AdMobConfig cfg = AdMobConfig.LoadFromResources();
             Assert.IsNotNull(cfg);
-            Assert.IsTrue(cfg.enabled, "AdMob must be enabled now that Fast Travel Rewarded Ad placement is wired");
+            Assert.IsTrue(cfg.enabled, "AdMob must be enabled for optional rewarded placements (e.g. farm construction speedup)");
             Assert.IsFalse(cfg.useTestIds, "AdMobConfig.json stores production Android & iOS unit IDs");
-            Assert.IsTrue(cfg.autoInitializeOnBoot, "Ads should auto-init on boot to preload rewarded fast travel");
-            Assert.AreEqual(200, OurWorld.UI.FastTravelChoiceModal.CashTeleportCost, "Cash fast travel must cost 200 TL");
-            Assert.AreEqual("rewarded_fast_travel", AdPlacements.RewardedFastTravel);
+            Assert.IsTrue(cfg.autoInitializeOnBoot, "Ads should auto-init on boot to preload optional rewarded placements");
+            Assert.AreEqual(200, OurWorld.UI.FastTravelChoiceModal.CashTeleportCost, "Optional taxi ride fare remains 200 TL");
+            Assert.AreEqual("rewarded_agro_construction_speedup", AdPlacements.RewardedAgroConstructionSpeedup);
 
             // Android production IDs
             Assert.IsTrue(cfg.HasProductionAppId(false));
@@ -252,22 +252,22 @@ namespace OurWorld.Tests
                 Assert.IsFalse(AudioListener.pause);
                 Assert.AreEqual(1f, Time.timeScale, 0.001f);
 
-                // Rewarded Fast Travel placement works cleanly in normal, reversed, and early-dismiss flows
-                int ftGrants = 0;
-                AdShowResult ftResult = AdShowResult.Failed;
-                mgr.ShowRewarded(AdPlacements.RewardedFastTravel, _ => ftGrants++, r => ftResult = r);
-                Assert.AreEqual(1, ftGrants, "RewardedFastTravel must grant once on normal ad completion");
-                Assert.AreEqual(AdShowResult.Rewarded, ftResult);
+                // Rewarded Farm Construction Speedup placement works cleanly in normal, reversed, and early-dismiss flows
+                int agroGrants = 0;
+                AdShowResult agroResult = AdShowResult.Failed;
+                mgr.ShowRewarded(AdPlacements.RewardedAgroConstructionSpeedup, _ => agroGrants++, r => agroResult = r);
+                Assert.AreEqual(1, agroGrants, "RewardedAgroConstructionSpeedup must grant once on normal ad completion");
+                Assert.AreEqual(AdShowResult.Rewarded, agroResult);
 
                 mock.SimulateReversedRewardOrder = true;
-                mgr.ShowRewarded(AdPlacements.RewardedFastTravel, _ => ftGrants++, _ => { });
-                Assert.AreEqual(2, ftGrants, "RewardedFastTravel must grant once even when Close arrives before Reward");
+                mgr.ShowRewarded(AdPlacements.RewardedAgroConstructionSpeedup, _ => agroGrants++, _ => { });
+                Assert.AreEqual(2, agroGrants, "RewardedAgroConstructionSpeedup must grant once even when Close arrives before Reward");
                 mock.SimulateReversedRewardOrder = false;
 
                 mock.SimulateRewardEarned = false;
                 AdShowResult dismissedResult = AdShowResult.Rewarded;
-                mgr.ShowRewarded(AdPlacements.RewardedFastTravel, _ => ftGrants++, r => dismissedResult = r);
-                Assert.AreEqual(2, ftGrants, "RewardedFastTravel must NOT grant when dismissed early");
+                mgr.ShowRewarded(AdPlacements.RewardedAgroConstructionSpeedup, _ => agroGrants++, r => dismissedResult = r);
+                Assert.AreEqual(2, agroGrants, "RewardedAgroConstructionSpeedup must NOT grant when dismissed early");
                 Assert.AreEqual(AdShowResult.DismissedWithoutReward, dismissedResult);
                 mock.SimulateRewardEarned = true;
 
@@ -362,6 +362,8 @@ namespace OurWorld.Tests
                 Transform scrim = root.Find("ScrimBackdrop");
                 Assert.IsNotNull(scrim, "ScrimBackdrop sibling must exist");
                 Assert.IsNotNull(scrim.GetComponent<UnityEngine.UI.Button>(), "ScrimBackdrop must handle outside-card dismiss");
+                Assert.IsNull(FindChildByName(root, "Btn_TeleportAd"), "FastTravelChoiceModal must NOT have a rewarded-ad teleport button");
+                Assert.IsNotNull(FindChildByName(root, "Btn_TeleportFree"), "FastTravelChoiceModal must expose free instant teleport button");
 
                 var store = storeGo.AddComponent<OurWorld.UI.PremiumStorePanel>();
                 InvokeNonPublic(store, "BuildUi");
@@ -381,6 +383,16 @@ namespace OurWorld.Tests
                 UnityEngine.Object.DestroyImmediate(storeGo);
                 UnityEngine.Object.DestroyImmediate(cloudGo);
             }
+        }
+
+        private static Transform FindChildByName(Transform parent, string name)
+        {
+            if (parent == null) return null;
+            foreach (Transform t in parent.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == name) return t;
+            }
+            return null;
         }
 
         private static void InvokeNonPublic(object target, string methodName)

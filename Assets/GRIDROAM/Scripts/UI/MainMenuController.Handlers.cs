@@ -329,7 +329,7 @@ namespace OurWorld.UI
 
             if (_navDistrictsLabel != null)
             {
-                _navDistrictsLabel.text = isEn ? "TRAVEL & GPS" : "IŞINLAN & GPS";
+                _navDistrictsLabel.text = isEn ? "FAST TRAVEL" : "IŞINLANMA";
             }
 
             if (_navSportsLabel != null)
@@ -369,14 +369,14 @@ namespace OurWorld.UI
             }
 
 
-            if (_districtsHeaderText != null) _districtsHeaderText.text = isEn ? "CITY TRAVEL & GPS MAP" : "ŞEHİR SEYAHATİ & IŞINLANMA";
+            if (_districtsHeaderText != null) _districtsHeaderText.text = isEn ? "FAST TRAVEL · DISTRICTS" : "BÖLGELERE IŞINLAN";
             if (_districtsHintText != null) _districtsHintText.text = isEn
-                ? "Teleport via Rewarded Ad / 200 ₺, or get free GPS directions (+150 ₺ discovery)"
-                : "Ödüllü reklam veya 200 ₺ ile ışınlan, ya da ücretsiz yol tarifi al (+150 ₺ keşif ödülü)";
+                ? "Pick any district and teleport instantly for free (+150 ₺ discovery bonus)"
+                : "İstediğin bölgeyi seç, ücretsiz olarak anında ışınlan (+150 ₺ keşif ödülü)";
             if (_sportsHeaderText != null) _sportsHeaderText.text = isEn ? "SPORTS & ARENAS" : "SPOR SAHALARI";
             if (_sportsHintText != null) _sportsHintText.text = isEn
-                ? "Teleport to any arena via Ad / 200 ₺ or follow free GPS directions"
-                : "Sahaya ödüllü reklam / 200 ₺ ile ışınlan veya ücretsiz yol tarifi al";
+                ? "Pick any court or arena and teleport there for free"
+                : "İstediğin sahayı seç ve ücretsiz olarak hemen ışınlan";
             if (_settingsHeaderText != null) _settingsHeaderText.text = Tr("ui.menu.settings_title", "AYARLAR & ATMOSFER");
             if (_setGfxCaption != null) _setGfxCaption.text = Tr("ui.menu.set_graphics", "Grafik Kalitesi");
             if (_gfxLowText != null) _gfxLowText.text = Tr("ui.menu.set_gfx_low", isEn ? "Low" : "Düşük");
@@ -572,7 +572,7 @@ namespace OurWorld.UI
             if (_spawnDistrictBtnLabel != null && _selectedDistrictIndex >= 0 && _selectedDistrictIndex < Districts.Length)
             {
                 DistrictOption sel = Districts[_selectedDistrictIndex];
-                string action = isEn ? "TRAVEL / GPS" : "IŞINLAN / TARİF";
+                string action = isEn ? "TELEPORT FREE" : "ÜCRETSİZ IŞINLAN";
                 string place = isEn ? sel.NameEn : sel.NameTr;
                 _spawnDistrictBtnLabel.text = $"▶   {action}   ·   {place}";
             }
@@ -664,7 +664,7 @@ namespace OurWorld.UI
             if (_startSportBtnLabel != null && _selectedSportIndex >= 0 && _selectedSportIndex < QuickSports.Length)
             {
                 SportQuickOption sel = QuickSports[_selectedSportIndex];
-                string action = isEn ? "SET GPS ROUTE" : "SAHAYI GPS'E İŞARETLE";
+                string action = isEn ? "TELEPORT FREE" : "SAHAYA IŞINLAN";
                 string sportName = isEn ? sel.NameEn : sel.NameTr;
                 _startSportBtnLabel.text = $"▶   {action}   ·   {sportName}";
             }

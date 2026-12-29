@@ -1243,69 +1243,6 @@ namespace OurWorld.UI
             StartEnterWorldTransition(teleportToDistrictIndex: -1, openGuideAfter: false, launchSportIndex: sportIndex);
         }
 
-        private void PromptDistrictTravel(int districtIndex)
-        {
-            if (!IsOpen || IsTransitioning) return;
-            if (districtIndex < 0 || districtIndex >= Districts.Length) return;
-            if (!IsPauseMode && StoryIntroOverlay.ShouldPlayForCurrentSave())
-            {
-                EnterWorldAtDistrict(districtIndex);
-                return;
-            }
-            GameFeelAudio.PlayUiClick();
-            DistrictOption opt = Districts[districtIndex];
-            string label = IsEnglish() ? opt.NameEn : opt.NameTr;
-            FastTravelChoiceModal.Show(opt.SpawnPos, label, opt.SpawnYaw, _ =>
-            {
-                if (IsOpen && !IsTransitioning)
-                {
-                    StartEnterWorldTransition(teleportToDistrictIndex: -1, openGuideAfter: false);
-                }
-            });
-        }
-
-        private void PromptSportTravel(int sportIndex)
-        {
-            if (!IsOpen || IsTransitioning) return;
-            if (sportIndex < 0 || sportIndex >= QuickSports.Length) return;
-            if (!IsPauseMode && StoryIntroOverlay.ShouldPlayForCurrentSave())
-            {
-                EnterWorldAndStartSport(sportIndex);
-                return;
-            }
-            GameFeelAudio.PlayUiClick();
-            SportQuickOption opt = QuickSports[sportIndex];
-            string label = IsEnglish() ? opt.NameEn : opt.NameTr;
-            FastTravelChoiceModal.Show(opt.ExitPos, label, opt.ExitYaw, _ =>
-            {
-                if (IsOpen && !IsTransitioning)
-                {
-                    StartEnterWorldTransition(teleportToDistrictIndex: -1, openGuideAfter: false);
-                }
-            });
-        }
-
-        private void PromptSimulationTravel(int simIndex)
-        {
-            if (!IsOpen || IsTransitioning) return;
-            if (simIndex < 0 || simIndex >= SimulationOptions.Length) return;
-            if (!IsPauseMode && StoryIntroOverlay.ShouldPlayForCurrentSave())
-            {
-                EnterWorldAtSimulation(simIndex);
-                return;
-            }
-            GameFeelAudio.PlayUiClick();
-            SimulationTeleportOption opt = SimulationOptions[simIndex];
-            string label = IsEnglish() ? opt.NameEn : opt.NameTr;
-            FastTravelChoiceModal.Show(opt.SpawnPos, label, opt.SpawnYaw, _ =>
-            {
-                if (IsOpen && !IsTransitioning)
-                {
-                    StartEnterWorldTransition(teleportToDistrictIndex: -1, openGuideAfter: false);
-                }
-            });
-        }
-
         public void OpenDrawer(MenuDrawer drawer, bool instant = false)
         {
             if (!IsOpen || IsTransitioning) return;

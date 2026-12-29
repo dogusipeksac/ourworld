@@ -242,56 +242,73 @@ namespace OurWorld.UI
 
             bool isEn = IsEnglish();
             string arrivalToast = null;
+            bool hasExplicitTeleport = !openGuideAfter &&
+                (launchSportIndex >= 0 || teleportToSimIndex >= 0 || districtIndex >= 0);
 
-            // While testing (editor, development build) the choice takes the player there at once.
-            bool jump = PhonePanelController.DebugTeleport && !openGuideAfter && !StoryIntroOverlay.ShouldPlayForCurrentSave();
-            if (jump && launchSportIndex >= 0 && launchSportIndex < QuickSports.Length)
+            // Free instant teleport from Main / Pause Menu (works in every build — no ads, no fee).
+            if (hasExplicitTeleport)
             {
-                SportQuickOption s = QuickSports[launchSportIndex];
-                if (PhonePanelController.TeleportNow(s.ExitPos, s.ExitYaw)) { arrivalToast = (isEn ? "Teleported: " : "Işınlandın: ") + (isEn ? s.NameEn : s.NameTr); launchSportIndex = teleportToSimIndex = districtIndex = -1; }
-            }
-            else if (jump && teleportToSimIndex >= 0 && teleportToSimIndex < SimulationOptions.Length)
-            {
-                SimulationTeleportOption s = SimulationOptions[teleportToSimIndex];
-                if (PhonePanelController.TeleportNow(s.SpawnPos, s.SpawnYaw)) { arrivalToast = (isEn ? "Teleported: " : "Işınlandın: ") + (isEn ? s.NameEn : s.NameTr); teleportToSimIndex = districtIndex = -1; }
-            }
-            else if (jump && districtIndex >= 0 && districtIndex < Districts.Length)
-            {
-                DistrictOption s = Districts[districtIndex];
-                if (PhonePanelController.TeleportNow(s.SpawnPos, s.SpawnYaw)) { arrivalToast = (isEn ? "Teleported: " : "Işınlandın: ") + (isEn ? s.NameEn : s.NameTr); districtIndex = -1; }
+                if (PrisonSystem.IsPlayerInPrison)
+                {
+                    arrivalToast = isEn
+                        ? "You are in prison! Pay bail or finish community service first."
+                        : "Cezaevindesin! Önce kefalet öde veya toplum hizmetini tamamla.";
+                }
+                else if (launchSportIndex >= 0 && launchSportIndex < QuickSports.Length)
+                {
+                    SportQuickOption s = QuickSports[launchSportIndex];
+                    string sportName = isEn ? s.NameEn : s.NameTr;
+                    if (PhonePanelController.TeleportFreeFromMenu(s.ExitPos, s.ExitYaw))
+                    {
+                        arrivalToast = (isEn ? "Teleported: " : "Işınlandın: ") + sportName;
+                        AnalyticsService.LogEvent("menu_fast_travel", ("kind", "sport"), ("destination", sportName));
+                    }
+                    else
+                    {
+                        PhonePanelController.Instance?.SetCustomWaypoint(s.ExitPos, sportName);
+                        arrivalToast = isEn
+                            ? $"GPS Route Set: {sportName}"
+                            : $"GPS Rotası Çizildi: {sportName}";
+                    }
+                }
+                else if (teleportToSimIndex >= 0 && teleportToSimIndex < SimulationOptions.Length)
+                {
+                    SimulationTeleportOption s = SimulationOptions[teleportToSimIndex];
+                    string simName = isEn ? s.NameEn : s.NameTr;
+                    if (PhonePanelController.TeleportFreeFromMenu(s.SpawnPos, s.SpawnYaw))
+                    {
+                        arrivalToast = (isEn ? "Teleported: " : "Işınlandın: ") + simName;
+                        AnalyticsService.LogEvent("menu_fast_travel", ("kind", "simulation"), ("destination", simName));
+                    }
+                    else
+                    {
+                        PhonePanelController.Instance?.SetCustomWaypoint(s.SpawnPos, simName);
+                        arrivalToast = isEn
+                            ? $"GPS Route Set: {simName}"
+                            : $"GPS Rotası Çizildi: {simName}";
+                    }
+                }
+                else if (districtIndex >= 0 && districtIndex < Districts.Length)
+                {
+                    DistrictOption s = Districts[districtIndex];
+                    string distName = isEn ? s.NameEn : s.NameTr;
+                    if (PhonePanelController.TeleportFreeFromMenu(s.SpawnPos, s.SpawnYaw))
+                    {
+                        arrivalToast = (isEn ? "Teleported: " : "Işınlandın: ") + distName;
+                        AnalyticsService.LogEvent("menu_fast_travel", ("kind", "district"), ("destination", distName));
+                    }
+                    else
+                    {
+                        PhonePanelController.Instance?.SetCustomWaypoint(s.SpawnPos, distName);
+                        arrivalToast = isEn
+                            ? $"GPS Route Set: {distName}"
+                            : $"GPS Rotası Çizildi: {distName}";
+                    }
+                }
             }
 
-            // Zero menu teleportation: selecting any district, career spot, or arena sets a live street-following GPS route instead!
-            if (launchSportIndex >= 0 && launchSportIndex < QuickSports.Length)
-            {
-                SportQuickOption sport = QuickSports[launchSportIndex];
-                string sportName = isEn ? sport.NameEn : sport.NameTr;
-                PhonePanelController.Instance?.SetCustomWaypoint(sport.ExitPos, sportName);
-                arrivalToast = isEn
-                    ? $"GPS Route Set: {sportName} — Travel to the court to join the match!"
-                    : $"GPS Rotası Çizildi: {sportName} — Sahaya giderek maça katıl!";
-            }
-            else if (teleportToSimIndex >= 0 && teleportToSimIndex < SimulationOptions.Length)
-            {
-                SimulationTeleportOption simOpt = SimulationOptions[teleportToSimIndex];
-                string simName = isEn ? simOpt.NameEn : simOpt.NameTr;
-                PhonePanelController.Instance?.SetCustomWaypoint(simOpt.SpawnPos, simName);
-                arrivalToast = isEn
-                    ? $"GPS Route Set: {simName} — Drive or walk there to start!"
-                    : $"GPS Rotası Çizildi: {simName} — Aracınla veya yürüyerek ulaş!";
-            }
-            else if (districtIndex >= 0 && districtIndex < Districts.Length)
-            {
-                DistrictOption opt = Districts[districtIndex];
-                string distName = isEn ? opt.NameEn : opt.NameTr;
-                PhonePanelController.Instance?.SetCustomWaypoint(opt.SpawnPos, distName);
-                arrivalToast = isEn
-                    ? $"GPS Route Set: {distName} — Follow the radar route to explore!"
-                    : $"GPS Rotası Çizildi: {distName} — Keşfetmek için GPS rotasını takip et!";
-            }
-
-            // Brand-new save pressing Start Story -> seamless direct handover into the Real-Time Cinematic Opening Film!
-            if (!IsPauseMode && !openGuideAfter && StoryIntroOverlay.ShouldPlayForCurrentSave())
+            // Brand-new save pressing Start Story (not explicit menu teleport) -> seamless handover into the Opening Film!
+            if (!IsPauseMode && !openGuideAfter && !hasExplicitTeleport && StoryIntroOverlay.ShouldPlayForCurrentSave())
             {
                 const float filmHandoverFade = 0.30f;
                 float fElapsed = 0f;

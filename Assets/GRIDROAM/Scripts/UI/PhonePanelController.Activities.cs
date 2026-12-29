@@ -248,15 +248,25 @@ namespace OurWorld.UI
                 Text d = OurWorldUiKit.CreateText("Dist", row.transform, distTxt, 17, FontStyle.Bold, col, TextAnchor.MiddleRight);
                 Place(d.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-262f, 0f), new Vector2(-152f, 0f));
 
-                Button go = OurWorldUiKit.CreatePillButton("Go", row.transform, en ? "Go" : "Git", 18, OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _, () =>
+                Button go = OurWorldUiKit.CreatePillButton("Go", row.transform, en ? "Teleport" : "Işınlan", 18, OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _, () =>
                 {
                     GameFeelAudio.PlayUiClick();
-                    FastTravelChoiceModal.Show(s.Position, s.Name, null, teleported =>
+                    string cleanName = UiArt.Clean(s.Name);
+                    if (PhonePanelController.TryValidateFastTravel(s.Position, out string err, out bool isDriving, out Vector3 safeDest))
                     {
-                        AnalyticsService.LogEvent(teleported ? "activity_fast_travel" : "activity_route_set", ("activity_id", s.Id), ("category", s.Category.ToString().ToLowerInvariant()), ("distance_m", Mathf.RoundToInt(dist)));
-                        _activitySheet.SetActive(false);
-                        Close();
-                    });
+                        PhonePanelController.ExecuteFastTravelLanding(safeDest, s.Position, null, isDriving);
+                        GameFeelAudio.PlayCoinChime();
+                        PlayerModeController.Instance?.RaiseStatusMessage(en ? $"Teleported to {cleanName}" : $"Işınlandın: {cleanName}");
+                        AnalyticsService.LogEvent("activity_fast_travel", ("activity_id", s.Id), ("category", s.Category.ToString().ToLowerInvariant()), ("distance_m", Mathf.RoundToInt(dist)));
+                    }
+                    else
+                    {
+                        SetCustomWaypoint(s.Position, cleanName);
+                        PlayerModeController.Instance?.RaiseStatusMessage(err);
+                        AnalyticsService.LogEvent("activity_route_set", ("activity_id", s.Id), ("category", s.Category.ToString().ToLowerInvariant()), ("distance_m", Mathf.RoundToInt(dist)));
+                    }
+                    _activitySheet.SetActive(false);
+                    Close();
                 });
                 Place((RectTransform)go.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-138f, -30f), new Vector2(-14f, 30f));
             }

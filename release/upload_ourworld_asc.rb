@@ -347,7 +347,7 @@ review_notes = <<~NOTES.strip
      - Tab 3 (Game Money — 3 Consumable): money_5000, money_10000, money_100000.
      - Tab 4 (Support — 5 Consumable): optional thank-you tips (support_dev_10, _50, _100, _200, _500).
      - "Restore Purchases" button is prominently placed at the bottom of the Store panel and restores all Non-Consumable upgrades and outfits.
-  4. Optional rewarded ads (Google AdMob) are user-initiated only (free Fast Travel teleport or 2-hour farm construction speedup). ATT permission is requested once cleanly via ATTrackingManager.
+  4. Optional rewarded ads (Google AdMob) are user-initiated only (optional 2-hour farm construction speedup). ATT permission is requested once cleanly via ATTrackingManager.
   5. No user accounts and no direct player-to-player messaging; the Phone includes a moderated developer feedback & bug report board.
 NOTES
 

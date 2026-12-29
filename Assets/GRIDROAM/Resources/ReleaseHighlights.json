@@ -84,19 +84,19 @@
       "id": "fast_travel_v161",
       "category": "mechanic",
       "requestedBy": "Topluluk",
-      "titleTr": "Işınlanma geri döndü — 3 özgür seçenek!",
-      "titleEn": "Fast Travel is back — 3 ways to go!",
-      "descriptionTr": "Menüden, telefon haritasından veya aktivite listesinden istediğin yere ödüllü reklam izleyerek ücretsiz ışınlan, 200 ₺ ile anında git ya da ücretsiz GPS yol tarifi al.",
-      "descriptionEn": "Pick any district, activity, or map pin and choose: watch a rewarded ad to teleport for free, pay 200 ₺ for instant travel, or follow a free GPS route.",
+      "titleTr": "Menüden ve haritadan anında ücretsiz ışınlanma!",
+      "titleEn": "Free instant fast travel from Menu & Map!",
+      "descriptionTr": "Ana menüden, duraklatma menüsünden, telefon haritasından veya aktivite listesinden istediğin bölgeye, spora ya da mesleğe reklamsız ve ücretsiz olarak anında ışınlan.",
+      "descriptionEn": "Teleport directly to any district, sport arena, career hub, or map pin straight from the Menu or Phone Map — instant, free, and ad-free.",
       "tagsTr": [
-        "Ödüllü Işınlanma",
-        "200 ₺ Hızlı Git",
-        "Ücretsiz GPS"
+        "Ücretsiz Işınlanma",
+        "Menüden Hızlı Git",
+        "Harita & GPS"
       ],
       "tagsEn": [
-        "Rewarded Travel",
-        "200 ₺ Instant",
-        "Free GPS"
+        "Free Fast Travel",
+        "Menu Teleport",
+        "Map & GPS"
       ]
     },
     {

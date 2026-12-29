@@ -358,11 +358,11 @@ namespace OurWorld.UI
             goBg.raycastTarget = true;
             Button goBtn = goBtnObj.AddComponent<Button>();
             goBtn.targetGraphic = goBg;
-            goBtn.onClick.AddListener(() => PromptSimulationTravel(_selectedSimIndex));
+            goBtn.onClick.AddListener(() => EnterWorldAtSimulation(_selectedSimIndex));
             UiButtonFeedback goFb = goBtnObj.AddComponent<UiButtonFeedback>();
             goFb.Configure(goBtn, goBg);
 
-            _simGoBtnLabel = CreateText("Label", goBtnObj.transform, "GPS ROTASI ÇİZ & YOLA ÇIK", 22, FontStyle.Bold, CtaInk, TextAnchor.MiddleCenter);
+            _simGoBtnLabel = CreateText("Label", goBtnObj.transform, "▶   ÜCRETSİZ IŞINLAN", 22, FontStyle.Bold, CtaInk, TextAnchor.MiddleCenter);
             OurWorldUiKit.UseDisplayFont(_simGoBtnLabel);
             StretchFull(_simGoBtnLabel.rectTransform, 20f, 0f);
             FitSingleLineText(_simGoBtnLabel, 13);
@@ -398,8 +398,8 @@ namespace OurWorld.UI
             bool en = IsEnglish();
             if (_simHeaderText != null) _simHeaderText.text = en ? "CAREER & HUSTLE DIRECTORY" : "İŞLER & KARİYER REHBERİ";
             if (_simHintText != null) _simHintText.text = en
-                ? "Teleport via Rewarded Ad / 200 ₺ or get free GPS directions"
-                : "Ödüllü reklam / 200 ₺ ile ışınlan ya da ücretsiz yol tarifi al";
+                ? "Pick any job or activity and teleport there instantly for free"
+                : "İstediğin işi veya etkinliği seç, ücretsiz olarak anında ışınlan";
 
             Vector3 playerPos = PlayerModeController.Instance != null
                 ? PlayerModeController.Instance.ActiveWorldPosition
@@ -424,8 +424,8 @@ namespace OurWorld.UI
             {
                 SimulationTeleportOption selOpt = SimulationOptions[_selectedSimIndex];
                 _simGoBtnLabel.text = en
-                    ? $"FAST TRAVEL / GPS · {(selOpt.NameEn).ToUpperInvariant()}"
-                    : $"{selOpt.NameTr.ToUpper(new System.Globalization.CultureInfo("tr-TR"))} · IŞINLAN / TARİF";
+                    ? $"▶   FREE TELEPORT   ·   {(selOpt.NameEn).ToUpperInvariant()}"
+                    : $"▶   ÜCRETSİZ IŞINLAN   ·   {selOpt.NameTr.ToUpper(new System.Globalization.CultureInfo("tr-TR"))}";
             }
         }
 

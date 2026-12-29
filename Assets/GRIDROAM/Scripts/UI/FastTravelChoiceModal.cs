@@ -1,6 +1,5 @@
 using System;
 using OurWorld.Core;
-using OurWorld.Core.Ads;
 using OurWorld.Player;
 using OurWorld.World;
 using UnityEngine;
@@ -9,13 +8,8 @@ using UnityEngine.UI;
 namespace OurWorld.UI
 {
     /// <summary>
-    /// Shared mobile-ergonomic travel choice modal shown whenever the player selects a destination
-    /// from the Main/Pause Menu (Districts, Sports, Jobs/Career), Phone Map, Activity List, or Hub.
-    ///
-    /// Offers three clear choices:
-    /// 1. Watch a Rewarded Ad to teleport for free (AdPlacements.RewardedFastTravel).
-    /// 2. Ride a taxi for 200 TL, charged upon boarding.
-    /// 3. Get free GPS directions (street-following waypoint route).
+    /// Optional travel choice modal offering free instant teleport, live NPC taxi ride,
+    /// or free street-following GPS directions — completely ad-free.
     /// </summary>
     public sealed class FastTravelChoiceModal : MonoBehaviour
     {
@@ -33,8 +27,8 @@ namespace OurWorld.UI
         private Text _titleText;
         private Text _subtitleText;
         private Text _feedbackText;
-        private Button _adBtn;
-        private Text _adBtnLabel;
+        private Button _freeBtn;
+        private Text _freeBtnLabel;
         private Button _cashBtn;
         private Text _cashBtnLabel;
         private Button _routeBtn;
@@ -45,7 +39,6 @@ namespace OurWorld.UI
         private float? _targetYaw;
         private string _destinationName = string.Empty;
         private Action<bool> _onFinished; // arg: true for taxi or teleport, false if GPS route set
-        private bool _adFlowInFlight;
         private readonly object _modalLockToken = new object();
 
         public static FastTravelChoiceModal EnsureInstance()
@@ -57,8 +50,8 @@ namespace OurWorld.UI
         }
 
         /// <summary>
-        /// Opens the 3-choice fast travel dialog for <paramref name="destinationName"/> at <paramref name="targetPos"/>.
-        /// <paramref name="onFinished"/> receives true for taxi or teleport, or false when free GPS directions were chosen.
+        /// Opens the ad-free travel dialog for <paramref name="destinationName"/> at <paramref name="targetPos"/>.
+        /// <paramref name="onFinished"/> receives true for free teleport or taxi, or false when GPS directions were chosen.
         /// </summary>
         public static void Show(Vector3 targetPos, string destinationName, float? targetYaw = null, Action<bool> onFinished = null)
         {
@@ -176,11 +169,11 @@ namespace OurWorld.UI
             vlg.childForceExpandWidth = true;
             vlg.childForceExpandHeight = true;
 
-            // 1. Rewarded Ad Teleport (Free)
-            _adBtn = OurWorldUiKit.CreatePillButton("Btn_TeleportAd", stack.transform, "", 22,
-                OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _adBtnLabel, HandleAdTeleport);
+            // 1. Instant Free Teleport (No Ads)
+            _freeBtn = OurWorldUiKit.CreatePillButton("Btn_TeleportFree", stack.transform, "", 22,
+                OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _freeBtnLabel, HandleFreeTeleport);
 
-            // 2. Taxi ride
+            // 2. Live Taxi Ride (Optional immersion)
             _cashBtn = OurWorldUiKit.CreatePillButton("Btn_TeleportCash", stack.transform, "", 22,
                 OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _cashBtnLabel, HandleTaxi);
 
@@ -208,15 +201,6 @@ namespace OurWorld.UI
                 ? (LocalizationService.IsEnglish ? "Selected Destination" : "Seçilen Hedef")
                 : destinationName;
             _onFinished = onFinished;
-            _adFlowInFlight = false;
-
-            // Ensure ads manager is initialized & rewarded ad preloaded
-            OurWorldAdsManager ads = OurWorldAdsManager.EnsureInstance();
-            if (ads.IsEnabled)
-            {
-                if (!ads.IsInitialized) ads.RequestConsentAndInitialize();
-                else ads.PreloadRewarded(AdPlacements.RewardedFastTravel);
-            }
 
             RefreshLabels(feedback: string.Empty);
             SetButtonsInteractable(true);
@@ -227,7 +211,7 @@ namespace OurWorld.UI
 
         private void SetButtonsInteractable(bool interactable)
         {
-            if (_adBtn != null) _adBtn.interactable = interactable;
+            if (_freeBtn != null) _freeBtn.interactable = interactable;
             if (_cashBtn != null) _cashBtn.interactable = interactable;
             if (_routeBtn != null) _routeBtn.interactable = interactable;
         }
@@ -248,11 +232,11 @@ namespace OurWorld.UI
                     : $"Mesafe: {distTxt}   ·   Cüzdan: {balance:N0} ₺   ·   Nasıl gitmek istersin?";
             }
 
-            if (_adBtnLabel != null)
+            if (_freeBtnLabel != null)
             {
-                _adBtnLabel.text = en
-                    ? "Watch Rewarded Ad · Teleport (Free)"
-                    : "Ödüllü Reklam İzle · Işınlan (Ücretsiz)";
+                _freeBtnLabel.text = en
+                    ? "Teleport Instantly (Free)"
+                    : "Anında Işınlan (Ücretsiz)";
             }
 
             if (_cashBtnLabel != null)
@@ -273,92 +257,21 @@ namespace OurWorld.UI
             if (_feedbackText != null) _feedbackText.text = feedback ?? string.Empty;
         }
 
-        private void HandleAdTeleport()
+        private void HandleFreeTeleport()
         {
-            if (_adFlowInFlight) return;
             GameFeelAudio.PlayUiClick();
-            bool en = LocalizationService.IsEnglish;
 
-            // Validate gameplay rules BEFORE showing an ad so the player never wastes an ad watch!
             if (!PhonePanelController.TryValidateFastTravel(_targetPos, out string err, out bool isDriving, out Vector3 safeDest))
             {
                 RefreshLabels(err);
                 return;
             }
 
-            OurWorldAdsManager ads = OurWorldAdsManager.EnsureInstance();
-            if (!ads.IsEnabled)
-            {
-                RefreshLabels(en
-                    ? "Rewarded ads are currently disabled. Use 200 ₺ or GPS Directions."
-                    : "Ödüllü reklam şu an kapalı. 200 ₺ ile taksiye binebilir veya Yol Tarifi alabilirsin.");
-                return;
-            }
-
-            if (!ads.IsInitialized)
-            {
-                ads.RequestConsentAndInitialize();
-                RefreshLabels(en
-                    ? "Loading ad service... Try again in a moment, or use 200 ₺ / GPS."
-                    : "Reklam hazırlanıyor... Birkaç saniye sonra tekrar dene veya 200 ₺ / Yol Tarifi kullan.");
-                return;
-            }
-
-            _adFlowInFlight = true;
-            SetButtonsInteractable(false);
-            bool rewarded = false;
-            bool closed = false;
-            bool teleported = false;
-            ads.ShowRewarded(
-                AdPlacements.RewardedFastTravel,
-                onRewarded: _ =>
-                {
-                    rewarded = true;
-                    // Reversed SDK callback order (Close arrived before Reward): complete teleport now!
-                    if (closed && !teleported && _root != null && _root.activeSelf)
-                    {
-                        teleported = true;
-                        _adFlowInFlight = false;
-                        SetButtonsInteractable(true);
-                        CompleteTeleport(safeDest, isDriving);
-                    }
-                },
-                onCompleted: result =>
-                {
-                    closed = true;
-                    _adFlowInFlight = false;
-                    SetButtonsInteractable(true);
-                    if (teleported) return;
-                    if (rewarded || result == AdShowResult.Rewarded)
-                    {
-                        teleported = true;
-                        CompleteTeleport(safeDest, isDriving);
-                    }
-                    else if (result == AdShowResult.DismissedWithoutReward)
-                    {
-                        RefreshLabels(en
-                            ? "Watch the full ad to teleport for free!"
-                            : "Ücretsiz ışınlanmak için reklamı sonuna kadar izlemelisin!");
-                    }
-                    else if (result == AdShowResult.NotReady || result == AdShowResult.BlockedByPacing)
-                    {
-                        ads.PreloadRewarded(AdPlacements.RewardedFastTravel);
-                        RefreshLabels(en
-                            ? "Ad is loading — try again shortly, or use 200 ₺ / GPS Directions."
-                            : "Reklam yükleniyor — birazdan tekrar dene ya da 200 ₺ / Yol Tarifi seç.");
-                    }
-                    else
-                    {
-                        RefreshLabels(en
-                            ? "Ad unavailable right now. Use 200 ₺ or free GPS Directions."
-                            : "Şu an reklam bulunamadı. 200 ₺ ile taksiye binebilir veya Yol Tarifi alabilirsin.");
-                    }
-                });
+            CompleteTeleport(safeDest, isDriving);
         }
 
         private void HandleTaxi()
         {
-            if (_adFlowInFlight) return;
             GameFeelAudio.PlayUiClick();
             bool en = LocalizationService.IsEnglish;
 
@@ -388,8 +301,8 @@ namespace OurWorld.UI
             PhonePanelController.ExecuteFastTravelLanding(safeDest, _targetPos, _targetYaw, isDriving);
             GameFeelAudio.PlayCoinChime();
             PlayerModeController.Instance?.RaiseStatusMessage(LocalizationService.IsEnglish
-                ? $"Teleported to {_destinationName} (Rewarded Ad)" : $"Işınlandın: {_destinationName} (Ödüllü Reklam)");
-            AnalyticsService.LogEvent("fast_travel_teleport", ("method", "rewarded_ad"), ("destination", _destinationName));
+                ? $"Teleported to {_destinationName}" : $"Işınlandın: {_destinationName}");
+            AnalyticsService.LogEvent("fast_travel_teleport", ("method", "free"), ("destination", _destinationName));
 
             Action<bool> cb = _onFinished;
             Close();
@@ -398,7 +311,6 @@ namespace OurWorld.UI
 
         private void HandleGpsDirections()
         {
-            if (_adFlowInFlight) return;
             GameFeelAudio.PlayUiClick();
             bool en = LocalizationService.IsEnglish;
 
@@ -416,14 +328,12 @@ namespace OurWorld.UI
 
         private void HandleCancel()
         {
-            if (_adFlowInFlight) return;
             GameFeelAudio.PlayUiClick();
             Close();
         }
 
         public void Close()
         {
-            _adFlowInFlight = false;
             _onFinished = null;
             SetButtonsInteractable(true);
             PlayerModeController.Instance?.SetModalLock(_modalLockToken, false);

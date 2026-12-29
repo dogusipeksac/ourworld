@@ -375,34 +375,50 @@ namespace OurWorld.UI
             UiArt.Chip Prize(int n) => new UiArt.Chip($"+{n} ₺", OurWorldIconId.UiCoins);
 
             Add("circuit", OurWorldIconId.CarSupercar, OurWorldUiKit.AccentGold, en ? "Car Circuit" : "Araba Pisti", en ? "Lap race against 3 rivals" : "3 rakiple tur yarışı",
-                en ? "Go / Teleport" : "Git / Işınlan", OurWorldUiKit.AccentGold, () =>
+                en ? "Teleport" : "Işınlan", OurWorldUiKit.AccentGold, () =>
                 {
                     Close();
                     PlayerModeController pm = PlayerModeController.Instance;
                     Vector3 paddock = KuzeyyakaMotorsportCircuitsBuilder.CarPaddockSpawn;
+                    string label = en ? "Car Racing Circuit" : "Araba Yarış Pisti";
                     if (pm != null && Vector3.Distance(pm.ActiveWorldPosition, paddock) <= 48f)
                     {
                         MotorsportCircuitRaceManager.EnsureInstance().OpenTrackMenu(MotorsportDiscipline.CarGtCircuit);
                     }
+                    else if (PhonePanelController.TryValidateFastTravel(paddock, out string err, out bool isDriving, out Vector3 safeDest))
+                    {
+                        PhonePanelController.ExecuteFastTravelLanding(safeDest, paddock, null, isDriving);
+                        GameFeelAudio.PlayCoinChime();
+                        pm?.RaiseStatusMessage(en ? $"Teleported to {label}" : $"Işınlandın: {label}");
+                    }
                     else
                     {
-                        FastTravelChoiceModal.Show(paddock, en ? "Car Racing Circuit" : "Araba Yarış Pisti");
+                        PhonePanelController.Instance?.SetCustomWaypoint(paddock, label);
+                        pm?.RaiseStatusMessage(err);
                     }
                 }, status: Wins(d != null ? d.gtCarRacesWon : 0), value: Prize(850));
 
             Add(null, OurWorldIconId.CarMotorbike, OurWorldUiKit.AccentTeal, en ? "Bike Circuit" : "Motor Pisti", en ? "1000cc bikes, 3 rivals" : "1000cc motorlar, 3 rakip",
-                en ? "Go / Teleport" : "Git / Işınlan", OurWorldUiKit.AccentTeal, () =>
+                en ? "Teleport" : "Işınlan", OurWorldUiKit.AccentTeal, () =>
                 {
                     Close();
                     PlayerModeController pm = PlayerModeController.Instance;
                     Vector3 paddock = KuzeyyakaMotorsportCircuitsBuilder.MotoPaddockSpawn;
+                    string label = en ? "Motorcycle Racing Circuit" : "Motor Yarış Pisti";
                     if (pm != null && Vector3.Distance(pm.ActiveWorldPosition, paddock) <= 48f)
                     {
                         MotorsportCircuitRaceManager.EnsureInstance().OpenTrackMenu(MotorsportDiscipline.MotoGpCircuit);
                     }
+                    else if (PhonePanelController.TryValidateFastTravel(paddock, out string err, out bool isDriving, out Vector3 safeDest))
+                    {
+                        PhonePanelController.ExecuteFastTravelLanding(safeDest, paddock, null, isDriving);
+                        GameFeelAudio.PlayCoinChime();
+                        pm?.RaiseStatusMessage(en ? $"Teleported to {label}" : $"Işınlandın: {label}");
+                    }
                     else
                     {
-                        FastTravelChoiceModal.Show(paddock, en ? "Motorcycle Racing Circuit" : "Motor Yarış Pisti");
+                        PhonePanelController.Instance?.SetCustomWaypoint(paddock, label);
+                        pm?.RaiseStatusMessage(err);
                     }
                 }, status: Wins(d != null ? d.motoGpRacesWon : 0));
 
