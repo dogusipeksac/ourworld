@@ -89,7 +89,8 @@ namespace OurWorld.Player
                 {
                     m = new Material(shader) { name = old.name + "_Character", enableInstancing = true };
                     m.SetTexture("_BaseMap", old.GetTexture("_BaseMap"));
-                    m.SetColor("_BaseColor", old.GetColor("_BaseColor"));
+                    // Keep _BaseColor white on Characters/Character so per-renderer dye (SetShaderUserValue) is never suppressed!
+                    m.SetColor("_BaseColor", Color.white);
                     if (hair)
                     {
                         m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_Cull", 0f); m.SetFloat("_Cutoff", .42f); m.renderQueue = 2450;
@@ -104,6 +105,26 @@ namespace OurWorld.Player
 
         /// <summary>One garment in exactly this colour (uniforms).</summary>
         public static void Dye(Renderer garment, Color colour) => Set(garment, Pack(Cloth, colour, 1f));
+
+        /// <summary>
+        /// Applies a player wardrobe or barber colour onto a <c>GRIDROAM/Character</c> renderer using the shader's
+        /// luminance-normalized dye channel so even pitch-black base textures (Remy Tops/Bottoms/Hair) take vivid,
+        /// natural colours while preserving every fabric fold, seam, normal map and hair highlight.
+        /// </summary>
+        public static void DyePlayerPart(Renderer partRenderer, bool isHair, Color colour, float strength = 1f)
+        {
+            if (partRenderer == null) return;
+            Material m = partRenderer.sharedMaterial;
+            if (m != null && m.shader != null && m.shader.name == "GRIDROAM/Character" && m.HasProperty("_BaseColor"))
+            {
+                Color cur = m.GetColor("_BaseColor");
+                if (Mathf.Abs(cur.r - 1f) + Mathf.Abs(cur.g - 1f) + Mathf.Abs(cur.b - 1f) > 0.02f)
+                {
+                    m.SetColor("_BaseColor", Color.white);
+                }
+            }
+            Set(partRenderer, Pack(isHair ? Hair : Cloth, colour, strength));
+        }
 
         /// <summary>The same name always gives the same person.</summary>
         public static int Seed(string name)

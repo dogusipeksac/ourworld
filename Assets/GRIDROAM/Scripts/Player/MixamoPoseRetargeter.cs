@@ -120,9 +120,9 @@ namespace OurWorld.Player
             _mixRoot = mixRoot != null ? mixRoot : anim.transform;
             _animatorHandlesCrouchAndRoll = animatorHandlesCrouchAndRoll;
 
-            // Only the Player needs CullUpdateTransforms (for crouching, Secde prayer, swimming);
+            // Only the Player (on-foot or seated behind the wheel) needs CullUpdateTransforms;
             // ALL NPCs use CullCompletely so off-screen/behind-camera NPCs cost 0.00 ms of Mecanim & skinning on Android!
-            bool isPlayer = hum != null && hum.GetComponentInParent<PlayerFootController>() != null;
+            bool isPlayer = hum != null && (hum.GetComponentInParent<PlayerFootController>() != null || hum.GetComponent<SeatedPlayerDriverSkin>() != null);
             _anim.cullingMode = isPlayer ? AnimatorCullingMode.CullUpdateTransforms : AnimatorCullingMode.CullCompletely;
             SkinnedMeshRenderer[] smrs = _mixRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             if (!_mixRoot.name.StartsWith("MixamoSkin_", System.StringComparison.Ordinal)) CharacterLook.WearPlayer(smrs); // Remy: the player and copies of the player

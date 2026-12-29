@@ -36,8 +36,18 @@ All 12 phases of the mobile photorealism overhaul were executed directly inside 
 
 ---
 
-## 3. Honest Disclosure of Remaining Limitations
+## 3. Wave 2 Completion Update (Same Day — Full Closure Pass)
 
-1. **Physical Mobile Device Profiling Pending:** No physical Android (`adb`) or iOS (`iPhone 11` unavailable via `xcrun devicectl`) device was attached during this run. Real-device 30/60 FPS soak testing, RAM/Jetsam monitoring, and thermal throttling checks must be executed once a physical device is connected over USB.
-2. **Legacy Pre-Baked Materials:** The 33 new shared `GRIDROAM/MobilePBR` materials and 13 `MAES` maps are ready and verified; incrementally migrating remaining legacy `Assets/GRIDROAM/Art/Materials/MAT_*.mat` assets onto `GRIDROAM/MobilePBR` can continue per-district as future art drops arrive without risking scene GUID regressions.
-3. **No Release Build Triggered:** Per the Release & Build Policy, no Android `.aab` or iOS `.ipa` release package was built or uploaded.
+Following the gap audit, the remaining high-impact items were implemented, imported, and verified in real rendered Metal PlayMode:
+1. **Live Scene Material Migration (142 Legacy Materials):** Upgraded `142` eligible opaque `URP/Lit` materials under `Assets/GRIDROAM/Art/Materials/` in-place to `GRIDROAM/MobilePBR` (preserving every `.meta` GUID), binding packed `MAES` masks, GPU Instancing, automotive clearcoat, rain porosity, and 3-tier Shader LODs.
+2. **All 4 Water Shaders + Wet Shoreline:** Added fast Low-tier `LOD 100` SubShaders to `BosphorusSurface`, `LakeSurface`, `IslandOceanSurface`, and `ClearPoolSurface` (preserving `WaterUnderside` for diving), registered all 4 in `GraphicsProfileManager.MultiLodShaders`, and added Bosphorus/Lake wet shoreline darkening & sheen to `Ground.shader`.
+3. **Blender 5.3 Wave 2 Remodeling + Cycles High→Low Baking:** Remodeled 7 ubiquitous street/interior FBXs (`Sultanbeyli_Dumpster`, `Street_TrashCan`, `Market_KasaBandi`, `Interior_DrinkFridge`, `Interior_MarketCounter`, `Street_Lamp`, `Interior_GarageTools` — fixing its `1.5 cm` float) with `.blend` sources & 3-LOD variants; baked high-poly → low-poly Cycles Tangent Normal (+Y), AO, and worn metallic `MAES` maps for **ISKI Cast-Iron Manhole Covers** (`188` tris) & **Curbside Storm Drain Grates** (`44` tris) and spawned them GPU-instanced & LOD-culled along Selman Sokağı and all signalized intersections.
+4. **Axis Bug Caught & Eliminated:** Caught a `90°` orientation bug on pre-baked/runtime meshes during real PlayMode visual QA, fixed `bake_space_transform=True` across all 12 Blender exports, added automated Y-up bounds assertions in `RealismOverhaulTests`, and re-verified visually (`Art/_WIP/RealismOverhaul/wave2_realism_verification_gallery.jpg`).
+5. **Mobile Memory & Streaming Optimizations:** Enabled Unity **Texture Mipmap Streaming** (`streamingMipmapsActive: 1`, `256 MB` mobile budget) in `QualitySettings.asset` + `OurWorldPbrTexturePostprocessor.cs`, eliminated per-vehicle material leaks & per-tick GC arrays in `ParkingSensors.cs` and `SedanVehicleController.cs`, and verified `TrafficSignalNetwork.cs` runs on GPU-instanced `GRIDROAM/MobilePBR`.
+6. **Measured Real Build Sizes (`v1.6.1`):** Android signed AAB dropped from `178 MB` (`v1.6.0`) to **`168 MB`** (`-10 MB`); iOS signed IPA dropped from `279 MB` (`v1.6.0`) to **`267 MB`** (`-12 MB`) even after adding AdMob + Photorealism PBR!
+
+## 4. Honest Remaining Limitations
+
+1. **Physical Mobile Device Profiling Pending:** No physical Android (`adb`) or iOS (`iPhone 11` unavailable via `xcrun devicectl`) device was attached during this run. Real-device 30/60 FPS soak testing, RAM/Jetsam monitoring, and thermal throttling checks remain pending physical USB device connection.
+2. **Optional Future Art Polish (Incremental):** Baked static Occlusion Culling / Baked Lightmaps (limited by runtime-generated district blocks), distant tree billboard LOD3 impostors, and bespoke high-poly sculpted bakes for remaining low-priority secondary interior props & adult NPC clothing stitches can be iterated incrementally in future art drops.
+3. **v1.6.1 Packages Note:** The existing `Builds/Android/OurWorld_1.6.1_20.aab` and `Builds/OurWorld_1.6.1_45.ipa` were built prior to this Wave 2 pass; re-building packages after committing Wave 2 requires your explicit instruction (per Release & Build Policy).

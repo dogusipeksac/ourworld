@@ -8,6 +8,7 @@ Shader "GRIDROAM/LakeSurface"
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent-10" }
+        LOD 200
         Pass
         {
             Cull Off
@@ -102,6 +103,72 @@ Shader "GRIDROAM/LakeSurface"
                 col += wake*light*smoothstep(.43h,.64h,b.x)*.24h;
                 half alpha = saturate(.92h-.41h*shallow+.4h*fresnel+.14h*fringe);
                 return half4(MixFog(col,i.bankFog.y),alpha);
+            }
+            ENDHLSL
+        }
+    }
+
+    // =========================================================================
+    // SUBSHADER LOD 100 — LOW (Single Wave Lookup, Fast Mobile Lake Water)
+    // =========================================================================
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent-10" }
+        LOD 100
+        Pass
+        {
+            Cull Off
+            ZWrite Off
+            Blend SrcAlpha OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma vertex VertLow
+            #pragma fragment FragLow
+            #pragma multi_compile_fog
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "GridroamSea.hlsl"
+            float _Stream;
+            TEXTURE2D(_Waves);
+            SAMPLER(sampler_Waves);
+
+            struct VaryingsLow
+            {
+                float4 clip : SV_POSITION;
+                float3 world : TEXCOORD0;
+                half3 bankFresFog : TEXCOORD1;
+            };
+
+            VaryingsLow VertLow(float3 position : POSITION, float2 uv : TEXCOORD0)
+            {
+                VaryingsLow o;
+                o.world = TransformObjectToWorld(position);
+                o.clip = TransformWorldToHClip(o.world);
+                half3 v = GetWorldSpaceNormalizeViewDir(o.world);
+                half fres = pow(1.0h - saturate(v.y), 3.0h);
+                o.bankFresFog = half3(uv.x, fres, (half)ComputeFogFactor(o.clip.z));
+                return o;
+            }
+
+            half4 FragLow(VaryingsLow i) : SV_Target
+            {
+                float2 p = i.world.xz + float2(198, 0);
+                float2 flow = p - float2(_Stream * _Time.y * 0.86, 0);
+                half2 a = SAMPLE_TEXTURE2D(_Waves, sampler_Waves, flow * 0.14 + _Time.y * float2(0.017, 0.029)).rg;
+                half2 slope = (a - 0.5h) * 0.48h;
+                half3 n = normalize(half3(slope.x, 1.0h, slope.y));
+                half3 v = GetWorldSpaceNormalizeViewDir(i.world);
+                half shallow = saturate(i.bankFresFog.x);
+                half3 water = lerp(half3(0.012h, 0.105h, 0.128h), half3(0.125h, 0.284h, 0.213h), shallow);
+                Light sun = GetMainLight();
+                half day = saturate(dot(sun.color, half3(0.3h, 0.59h, 0.11h)) * 1.4h);
+                if (v.y < 0) return WaterUnderside(n, v, water, day, i.bankFresFog.z);
+                half3 r = reflect(-v, n);
+                half3 sky = SeaSky(r.y, day);
+                half3 light = saturate(0.10h + sun.color * 0.72h + unity_AmbientSky.rgb * 0.5h) * lerp(1.0h, 0.62h, _WorldKitNight);
+                half3 col = lerp(water, sky, 0.10h + 0.68h * i.bankFresFog.y) * light;
+                col += SeaLight(sun.color) * (0.25h * pow(saturate(dot(r, (half3)sun.direction)), 48.0h));
+                half alpha = saturate(0.90h - 0.34h * shallow + 0.35h * i.bankFresFog.y);
+                return half4(MixFog(col, i.bankFresFog.z), alpha);
             }
             ENDHLSL
         }

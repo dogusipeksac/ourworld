@@ -22,6 +22,13 @@ namespace OurWorld.Parking
         public RenderTexture TopView { get; private set; }
         public int Beeps { get; private set; }
 
+        private static readonly float[] ScanLateralOffsets = { -0.78f, -0.28f, 0.28f, 0.78f };
+        private static readonly float[] ScanYawAngles = { -24f, -5f, 5f, 24f };
+        private static Material _sharedGuideMat;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticMats() => _sharedGuideMat = null;
+
         private Camera _rear, _top; private AudioSource _beep; private float _nextBeep, _nextScan, _nextFrame;
         private readonly RaycastHit[] _hits = new RaycastHit[12];
         private readonly LineRenderer[] _lines = new LineRenderer[5]; private LineRenderer _box; private Transform _guides;
@@ -65,7 +72,15 @@ namespace OurWorld.Parking
         {
             var go = new GameObject(name) { layer = GuideLayer }; go.transform.SetParent(_guides, false); go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             LineRenderer l = go.AddComponent<LineRenderer>(); l.useWorldSpace = true; l.alignment = LineAlignment.TransformZ; l.widthMultiplier = w; l.numCapVertices = 0; l.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; l.positionCount = 0;
-            l.material = new Material(sh); l.material.color = c; if (l.material.HasProperty("_BaseColor")) l.material.SetColor("_BaseColor", c);
+            if (_sharedGuideMat == null && sh != null)
+            {
+                _sharedGuideMat = new Material(sh) { name = "MAT_ParkingGuideShared", enableInstancing = true };
+                if (_sharedGuideMat.HasProperty("_BaseColor")) _sharedGuideMat.SetColor("_BaseColor", Color.white);
+                _sharedGuideMat.color = Color.white;
+            }
+            l.sharedMaterial = _sharedGuideMat;
+            l.startColor = c;
+            l.endColor = c;
             return l;
         }
 
@@ -99,8 +114,8 @@ namespace OurWorld.Parking
         {
             for (int i = 0; i < 8; i++)
             {
-                bool rear = i > 3; float x = new[] { -.78f, -.28f, .28f, .78f }[i % 4] * Half.x;
-                Vector3 dir = Quaternion.Euler(0f, new[] { -24f, -5f, 5f, 24f }[i % 4] * (rear ? -1f : 1f), 0f) * (rear ? Vector3.back : Vector3.forward);
+                bool rear = i > 3; float x = ScanLateralOffsets[i & 3] * Half.x;
+                Vector3 dir = Quaternion.Euler(0f, ScanYawAngles[i & 3] * (rear ? -1f : 1f), 0f) * (rear ? Vector3.back : Vector3.forward);
                 Vector3 from = transform.TransformPoint(new Vector3(x, .5f, CentreZ + (rear ? -Half.z : Half.z) + (rear ? .25f : -.25f)));
                 int n = Physics.SphereCastNonAlloc(from, .16f, transform.TransformDirection(dir), _hits, Range + .25f, ~0, QueryTriggerInteraction.Ignore);
                 float best = Range;

@@ -935,6 +935,257 @@ namespace OurWorld.Player
             if (cameraRig != null) cameraRig.SetSportCameraOverride(false);
         }
 
+        private bool _isHijackingVehicle;
+        public bool IsHijackingVehicle => _isHijackingVehicle;
+
+        public void BeginGtaHijackTakeover(
+            SedanVehicleController vehicle,
+            VehicleOccupants.OccupantSnapshot evictedOccupants,
+            Action onSeated = null)
+        {
+            if (vehicle == null) return;
+            if ((!evictedOccupants.HasDriver && !evictedOccupants.HasPassenger) || footController == null)
+            {
+                TryEnterVehicle(vehicle);
+                onSeated?.Invoke();
+                return;
+            }
+            if (_isHijackingVehicle) return;
+            StartCoroutine(GtaHijackTakeoverRoutine(vehicle, evictedOccupants, onSeated));
+        }
+
+        private System.Collections.IEnumerator GtaHijackTakeoverRoutine(
+            SedanVehicleController vehicle,
+            VehicleOccupants.OccupantSnapshot evictedOccupants,
+            Action onSeated)
+        {
+            _isHijackingVehicle = true;
+            Rigidbody vehRb = vehicle.GetComponent<Rigidbody>();
+            bool wasKinematic = vehRb != null && vehRb.isKinematic;
+            CharacterController playerCc = footController.GetComponent<CharacterController>();
+            bool playerCcWasEnabled = playerCc != null && playerCc.enabled;
+            HijackSwingingDoor leftDoor = null;
+            HijackSwingingDoor rightDoor = null;
+            EvictedVehicleOccupantActor driverActor = null;
+            EvictedVehicleOccupantActor paxActor = null;
+
+            try
+            {
+                ClearActiveSport();
+                ClearActiveSeatImmediate();
+                _closestWithin4m = null;
+                SetNearestInteractable(null);
+
+                // Keep stolen vehicle stationary while player walks to the door, opens it, pulls the driver out & gets in
+                if (vehRb != null)
+                {
+                    vehRb.linearVelocity = Vector3.zero;
+                    vehRb.angularVelocity = Vector3.zero;
+                    vehRb.isKinematic = true;
+                }
+
+                Transform carTr = vehicle.transform;
+                Vector3 carFwd = carTr.forward;
+                carFwd.y = 0f;
+                if (carFwd.sqrMagnitude < 0.001f) carFwd = Vector3.forward;
+                carFwd.Normalize();
+                Vector3 carRight = Vector3.Cross(Vector3.up, carFwd).normalized;
+
+                VehicleRig rig = vehicle.GetComponentInChildren<VehicleRig>(true);
+                CoachStyle style = rig != null ? rig.Style : CoachStyle.Classic;
+                Chassis ch = Chassis.Of(style);
+                float halfW = ch.width * 0.5f;
+                float baseSeatZ = style == CoachStyle.Van ? 0.86f : style == CoachStyle.Pickup ? 0.12f : style == CoachStyle.GT ? -0.086f : -0.25f;
+                VehicleOccupants.GetSteeringWheelSpec(style, out Vector3 swCenter, out _, out _);
+                float seatZ = Mathf.Clamp(swCenter.z - 0.50f, baseSeatZ - 0.04f, swCenter.z - 0.42f);
+
+                // 0. Spawn articulated paint-matched door(s) + keep the EXACT Mixamo driver/passenger SEATED inside (ZERO pop!)
+                leftDoor = HijackSwingingDoor.Attach(vehicle, leftSide: true);
+                if (evictedOccupants.HasPassenger)
+                {
+                    rightDoor = HijackSwingingDoor.Attach(vehicle, leftSide: false);
+                }
+                (driverActor, paxActor) = VehicleHijackEjection.SpawnStagedOccupants(
+                    carTr, evictedOccupants, vehicle, startSeatedInside: true);
+
+                footController.SetMovementEnabled(false);
+
+                // 1. SMOOTH APPROACH TO DRIVER'S DOOR (zero player teleport!)
+                // Stand cleanly behind the open door swing (even on long Coupe/GT doors) & clear of the driver's pull-out lane
+                float standAft = (style == CoachStyle.Coupe || style == CoachStyle.GT) ? 0.46f : 0.38f;
+                Vector3 doorStandPos = carTr.position - carRight * (halfW + 0.60f) + carFwd * (seatZ - standAft);
+                doorStandPos.y = footController.transform.position.y;
+                Quaternion faceDoorRot = Quaternion.LookRotation((carRight + carFwd * 0.28f).normalized, Vector3.up);
+
+                // If player pressed Drive from the right side of the car, arc cleanly around the closer bumper first
+                Vector3 relPlayer = footController.transform.position - carTr.position;
+                if (Vector3.Dot(relPlayer, carRight) > 0.15f)
+                {
+                    float bumperSign = Vector3.Dot(relPlayer, carFwd) >= 0f ? 1f : -1f;
+                    Vector3 bumperWp = carTr.position + carFwd * (bumperSign * (ch.length * 0.5f + 0.58f)) - carRight * (halfW + 0.54f);
+                    yield return WalkPlayerSmoothlyTo(bumperWp, carTr.position, playerCc, maxDuration: 0.58f, arriveDist: 0.34f);
+                }
+
+                yield return WalkPlayerSmoothlyTo(doorStandPos, carTr.position + carFwd * seatZ, playerCc, maxDuration: 0.65f, arriveDist: 0.16f);
+
+                // Smoothly turn to face the left door handle
+                float turnT = 0f;
+                while (turnT < 0.12f && vehicle != null)
+                {
+                    float dt = Time.deltaTime;
+                    turnT += dt;
+                    footController.transform.rotation = Quaternion.Slerp(footController.transform.rotation, faceDoorRot, 1f - Mathf.Exp(-18f * dt));
+                    footController.SetExternalLocomotionVisual(0f, true, false);
+                    footController.Humanoid?.SetLocomotion(0f, true, 0f);
+                    yield return null;
+                }
+
+                // 2. REACH FOR CHROME HANDLE & SWING DRIVER DOOR WIDE OPEN (0° -> +68°)
+                if (leftDoor != null && footController.Humanoid != null)
+                {
+                    footController.Humanoid.PlayDoorReach(leftDoor.HandleTransform, duration: 0.46f, reachTime: 0.11f);
+                }
+                yield return new WaitForSeconds(0.10f);
+
+                GameFeelAudio.PlayCarDoorOpenAndClose();
+                vehicle.TriggerDoorSuspensionJolt(leftSide: true, strength: 0.95f);
+                leftDoor?.Open(68f, speedDegPerSec: 320f);
+                driverActor?.NotifyDoorOpened(footController.transform.position);
+                yield return new WaitForSeconds(0.22f);
+
+                // 3. GRAB & CONTINUOUSLY PULL DRIVER OUT OF SEAT THROUGH OPEN DOOR ONTO ASPHALT!
+                //    At the same beat, any front passenger opens the right door & steps out onto the street!
+                footController.Humanoid?.PlayPunch();
+                vehicle.TriggerDoorSuspensionJolt(leftSide: true, strength: 1.45f);
+                cameraRig?.AddLandingDip(0.15f);
+                driverActor?.BeginPullOut();
+
+                yield return new WaitForSeconds(0.12f);
+                if (paxActor != null)
+                {
+                    rightDoor?.Open(-64f, speedDegPerSec: 320f);
+                    paxActor.BeginPassengerBailOut(fromSeated: true);
+                }
+
+                // Let the player watch the driver get pulled continuously out of the seat & hit the street
+                yield return new WaitForSeconds(evictedOccupants.HasPassenger ? 0.44f : 0.38f);
+
+                // 4. PLAYER STEPS TO OPEN THRESHOLD, DUCKS INTO DRIVER SEAT (ZERO ROOF CLIP / ZERO POP!) & SLAMS DOOR SHUT
+                if (playerCc != null) playerCc.enabled = false;
+                Vector3 stepFrom = footController.transform.position;
+                Vector3 thresholdPos = carTr.position - carRight * (halfW + 0.28f) + carFwd * (seatZ - 0.04f);
+                thresholdPos.y = stepFrom.y;
+                float seatHeight = Mathf.Clamp(ch.height - 1.01f, 0.266f, 0.68f);
+                Vector3 seatEntryPos = carTr.TransformPoint(new Vector3(-0.38f, seatHeight, seatZ));
+
+                // 4a. Step cleanly to the open door sill (outside roofline)
+                float stepDurA = 0.14f;
+                float stepT = 0f;
+                while (stepT < stepDurA && vehicle != null)
+                {
+                    float dt = Time.deltaTime;
+                    stepT += dt;
+                    float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(stepT / stepDurA));
+                    footController.transform.position = Vector3.Lerp(stepFrom, thresholdPos, u);
+                    footController.transform.rotation = Quaternion.Slerp(
+                        faceDoorRot,
+                        Quaternion.LookRotation((carRight * 0.85f + carFwd * 0.52f).normalized, Vector3.up),
+                        u);
+                    footController.SetExternalLocomotionVisual(2.2f, true, false);
+                    footController.Humanoid?.SetLocomotion(2.2f, true, 0f, carRight);
+                    yield return null;
+                }
+
+                // 4b. Duck into seated posture while sliding into driver's seat so head clears roofline cleanly
+                footController.SetExternalLocomotionVisual(0f, true, false);
+                footController.Humanoid?.SetLocomotion(0f, true, 0f);
+                footController.Humanoid?.SetSitting(true, driving: false);
+                float stepDurB = 0.16f;
+                stepT = 0f;
+                Quaternion midRot = footController.transform.rotation;
+                Quaternion fwdRot = Quaternion.LookRotation(carFwd, Vector3.up);
+                while (stepT < stepDurB && vehicle != null)
+                {
+                    float dt = Time.deltaTime;
+                    stepT += dt;
+                    float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(stepT / stepDurB));
+                    footController.transform.position = Vector3.Lerp(thresholdPos, seatEntryPos, u);
+                    footController.transform.rotation = Quaternion.Slerp(midRot, fwdRot, u);
+                    yield return null;
+                }
+            }
+            finally
+            {
+                // Safety: restore foot humanoid upright state before handing off to SeatedDriverRoot or OnFoot
+                footController?.Humanoid?.SetSitting(false, driving: false);
+                // Ensure occupants aren't left frozen inside if interrupted
+                if (driverActor != null && driverActor.IsSeatedOrBeingPulled) driverActor.BeginPullOut();
+                if (paxActor != null && paxActor.IsSteppingOut) paxActor.BeginPassengerBailOut(fromSeated: true);
+                if (playerCc != null && playerCcWasEnabled && CurrentMode == ControlMode.OnFoot) playerCc.enabled = true;
+                if (vehRb != null && !wasKinematic)
+                {
+                    vehRb.isKinematic = false;
+                }
+                _isHijackingVehicle = false;
+            }
+
+            if (vehicle != null)
+            {
+                TryEnterVehicle(vehicle, snapCamera: false);
+                // Slam left door shut behind Deniz & close passenger door cleanly after passenger clears it!
+                leftDoor?.CloseAndDestroy(delaySeconds: 0.02f, speedDegPerSec: 360f);
+                rightDoor?.CloseAndDestroy(delaySeconds: 0.35f, speedDegPerSec: 320f);
+                onSeated?.Invoke();
+            }
+            else
+            {
+                if (leftDoor != null) Destroy(leftDoor.gameObject);
+                if (rightDoor != null) Destroy(rightDoor.gameObject);
+                if (footController != null) footController.SetMovementEnabled(!IsModalLocked);
+            }
+        }
+
+        private System.Collections.IEnumerator WalkPlayerSmoothlyTo(
+            Vector3 targetPos,
+            Vector3 lookRefPos,
+            CharacterController cc,
+            float maxDuration,
+            float arriveDist)
+        {
+            float elapsed = 0f;
+            while (elapsed < maxDuration && footController != null)
+            {
+                Vector3 delta = targetPos - footController.transform.position;
+                delta.y = 0f;
+                float dist = delta.magnitude;
+                if (dist <= arriveDist) break;
+
+                float dt = Time.deltaTime;
+                elapsed += dt;
+                Vector3 dir = delta / Mathf.Max(0.001f, dist);
+                float spd = Mathf.Clamp(dist * 5.2f, 1.85f, 3.65f);
+
+                footController.transform.rotation = Quaternion.Slerp(
+                    footController.transform.rotation,
+                    Quaternion.LookRotation(dir, Vector3.up),
+                    1f - Mathf.Exp(-14f * dt));
+
+                if (cc != null && cc.enabled)
+                {
+                    cc.Move((dir * spd + Vector3.down * 4.5f) * dt);
+                }
+                else
+                {
+                    Vector3 p = footController.transform.position + dir * (spd * dt);
+                    footController.transform.position = p;
+                }
+
+                footController.SetExternalLocomotionVisual(spd, true, spd > 3.1f);
+                footController.Humanoid?.SetLocomotion(spd, true, 0f, dir);
+                yield return null;
+            }
+        }
+
         public void TryEnterVehicle()
         {
             TryEnterVehicle(playerSedan, snapCamera: false);

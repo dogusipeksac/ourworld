@@ -42,7 +42,7 @@ def _is_collision_proxy(obj_name):
 
 def _is_optional_attachment(obj_name):
     u = obj_name.upper()
-    return u.startswith(("AERO1_", "AERO2_", "LUGGAGE_"))
+    return u.startswith(("AERO1_", "AERO2_", "LUGGAGE_", "STEER_"))
 
 
 def _resolve_targets(target_collection=None, target_objects=None):

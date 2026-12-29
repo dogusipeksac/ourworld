@@ -45,7 +45,12 @@ namespace OurWorld.EditorTools
             if (data.money != 1000 || taxi.RequestRide(end, "AVM", out _)) TaxiFailure("early charge or double booking");
             float until = Time.realtimeSinceStartup + 155f;
             float report = 0;
-            bool rode = false;
+            bool rode = false, stopped = false;
+            float peak = 0f;
+            var barrier = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            barrier.name = "TaxiTestBarrier";
+            barrier.transform.position = new Vector3(-35f, 1f, 1.35f);
+            barrier.transform.localScale = new Vector3(.1f, 2f, 5f);
             while (taxi.RideActive && Time.realtimeSinceStartup < until)
             {
                 if (!taxi.HasRider && Mode.IsModalLocked)
@@ -54,10 +59,25 @@ namespace OurWorld.EditorTools
                     StoryIntroOverlay.DismissIfShowing();
                     if (Mode.IsModalLocked) yield return CloseEverything();
                 }
+                if (taxi.HasRider)
+                {
+                    peak = Mathf.Max(peak, taxi.RideSpeedKmh);
+                    if (!stopped && taxi.LiveTaxi.transform.position.x < -33f)
+                    {
+                        TaxiFailure("taxi crossed or clipped barrier");
+                        break;
+                    }
+                    if (!stopped && taxi.RideObstacle == barrier.GetComponent<Collider>() && taxi.RideSpeedKmh < .2f)
+                    {
+                        Note($"Stopped at {taxi.LiveTaxi.transform.position} before barrier");
+                        stopped = true;
+                        barrier.SetActive(false);
+                    }
+                }
                 if (Time.realtimeSinceStartup > report)
                 {
                     report = Time.realtimeSinceStartup + 5;
-                    Note($"Taxi progress {taxi.LiveTaxi.transform.position:F2} player={Mode.ActiveWorldPosition:F2} locked={Mode.IsModalLocked} time={Time.timeScale} active={taxi.isActiveAndEnabled}");
+                    Note($"Taxi progress {taxi.RideSpeedKmh:F1} km/h obstacle={taxi.RideObstacle?.name} {taxi.RideObstacle?.bounds} {taxi.RideObstacle?.transform.root.name} {taxi.LiveTaxi.transform.position:F2} player={Mode.ActiveWorldPosition:F2} locked={Mode.IsModalLocked} time={Time.timeScale} active={taxi.isActiveAndEnabled}");
                 }
                 if (taxi.HasRider && !rode)
                 {
@@ -69,6 +89,9 @@ namespace OurWorld.EditorTools
                 }
                 yield return .2f;
             }
+            Object.Destroy(barrier);
+            Note($"Peak taxi speed {peak:F1} km/h");
+            if (!stopped || peak < 50f) TaxiFailure("taxi braking or cruising speed");
             if (expenses != null) expenses.enabled = expenseEnabled;
             Note($"Taxi end {Mode.ActiveWorldPosition} car={taxi.LiveTaxi.transform.position} cash={data.money} locked={Mode.IsModalLocked}");
             if (!rode || taxi.RideActive || Mode.IsModalLocked || !Mode.FootController.enabled ||

@@ -22,7 +22,14 @@ namespace OurWorld.World
         private ThirdPersonCameraRig _rig;
         private Camera _camera;
         private float _clip, _fov, _yaw, _pitch, _wait, _speed;
-        private int _next;
+        private const float RideSpeed = 16.5f, PickupSpeed = 11f, Brake = 8f;
+        private readonly RaycastHit[] _rideHits = new RaycastHit[32];
+        private readonly Collider[] _rideOverlaps = new Collider[32];
+        private Vector3 _bodyHalf;
+        public float RideSpeedKmh => RideActive ? _speed * 3.6f : 0f;
+        public Collider RideObstacle { get; private set; }
+        private int _next, _passingUntil;
+        private float _retryPass;
         private string _destination;
         private GameObject _controls;
         private Text _button;
@@ -56,12 +63,18 @@ namespace OurWorld.World
             _destination = label;
             _target = target;
             _phase = RidePhase.Coming;
-            _speed = _wait = 0;
+            _speed = _wait = _retryPass = 0;
+            _passingUntil = 0;
             _next = 1;
             _boardTrigger.enabled = false;
             _aiDriverVisual.SetActive(true);
             _pickup = Road(_approach[^1]);
             var car = _liveTaxi.transform;
+            var box = car.Find("ChassisCollider")?.GetComponent<BoxCollider>();
+            _bodyHalf = box ? Vector3.Scale(box.size, box.transform.lossyScale) * .5f : new Vector3(.96f, .55f, 2.35f);
+            _bodyHalf.x = Mathf.Max(.94f, _bodyHalf.x);
+            _bodyHalf.y = Mathf.Max(.54f, _bodyHalf.y);
+            _bodyHalf.z = Mathf.Max(2.2f, _bodyHalf.z);
             // Sync the kinematic pose too. Otherwise interpolation can put the cab
             // back on its old cruise route during the next physics step.
             _liveTaxiRb.position = Road(_approach[0]);
@@ -177,10 +190,23 @@ namespace OurWorld.World
             float distance = delta.magnitude;
             bool last = _next == path.Count - 1;
             bool stopping = _phase == RidePhase.Stopping && !WestShoreIslandExpansion.InStrait(car.position.x, car.position.z);
-            float limit = HasRider ? 12f : 8f;
-            if (last) limit = Mathf.Min(limit, Mathf.Sqrt(9f * distance));
-            else if (distance < 10f && Vector3.Angle(delta, path[_next + 1] - path[_next]) > 25f)
-                limit = Mathf.Min(limit, 3f + distance * .65f);
+            float limit = HasRider ? RideSpeed : PickupSpeed;
+            // Brake before the bend even when a short waypoint precedes it.
+            float aheadDistance = distance;
+            Vector3 incoming = delta.normalized;
+            for (int i = _next; aheadDistance < 22f; i++)
+            {
+                bool end = i == path.Count - 1;
+                Vector3 leg = end ? Vector3.zero : path[i + 1] - path[i];
+                if (end || Vector3.Dot(incoming, leg.normalized) < .95f)
+                {
+                    float corner = end ? 0f : 4f;
+                    limit = Mathf.Min(limit, Mathf.Sqrt(corner * corner + 2f * Brake * aheadDistance));
+                    break;
+                }
+                aheadDistance += leg.magnitude;
+                incoming = leg.normalized;
+            }
             if (!HasRider && distance < 7f && last && Vector3.Distance(car.position, _rider.ActiveWorldPosition) < 3.6f)
             {
                 _phase = RidePhase.Waiting;
@@ -209,14 +235,30 @@ namespace OurWorld.World
                         gap = Mathf.Min(gap, Mathf.Max(0, ahead - 5f));
                 }
             }
-            limit = Mathf.Min(limit, Mathf.Sqrt(9f * Mathf.Max(0, gap - .3f)));
             float angle = Vector3.Angle(car.forward, delta);
-            if (distance > .001f) car.rotation = Quaternion.RotateTowards(car.rotation, Quaternion.LookRotation(delta), 100f * dt);
-            _speed = Mathf.MoveTowards(_speed, stopping || angle > 55f ? 0 : limit, dt * (_speed > limit || stopping ? 6f : 3.8f));
-            if (angle < 55f)
+            Quaternion rotation = distance > .001f
+                ? Quaternion.RotateTowards(car.rotation, Quaternion.LookRotation(delta), 115f * dt) : car.rotation;
+            Vector3 direction = delta.normalized;
+            // Kinematic movement bypasses collision response. Sweep the whole body
+            // along the actual translation, including when steering lags the route.
+            RideObstacle = null;
+            float look = Mathf.Min(straight, Mathf.Max(13f, 2f + _speed * _speed / (2f * Brake)));
+            if (distance > .001f)
+                gap = Mathf.Min(gap, ObstacleGap(car, direction, rotation, look));
+            if (_next < _passingUntil) limit = Mathf.Min(limit, 6f);
+            else if (RideObstacle != null && Time.time >= _retryPass && angle < 15f)
             {
-                float step = Mathf.Min(_speed * dt, Mathf.Min(distance, gap));
-                car.position = Road(car.position + delta.normalized * step);
+                _retryPass = Time.time + .5f;
+                if (TryPassParkedCar(car, path, direction, straight)) return;
+            }
+            limit = Mathf.Min(limit, Mathf.Sqrt(2f * Brake * Mathf.Max(0, gap - .3f)));
+            if (stopping || angle > 55f) limit = 0;
+            _speed = Mathf.MoveTowards(_speed, limit, dt * (_speed > limit ? Brake : 5.5f));
+            float step = angle < 55f ? Mathf.Min(_speed * dt, Mathf.Min(distance, gap)) : 0f;
+            Vector3 next = Road(car.position + direction * step);
+            if (BodyClear(car, next, rotation))
+            {
+                car.SetPositionAndRotation(next, rotation);
                 foreach (var axle in _liveTaxi.AxleInfos)
                 {
                     float spin = step * Mathf.Rad2Deg / .33f;
@@ -224,6 +266,7 @@ namespace OurWorld.World
                     axle.rightWheelVisual?.Rotate(spin, 0, 0);
                 }
             }
+            else _speed = 0;
             if (HasRider) Seat();
             if (stopping && _speed < .05f) { EndRide(false); return; }
             if (distance > (last ? .15f : .45f)) return;
@@ -232,6 +275,91 @@ namespace OurWorld.World
             if (HasRider) { EndRide(true); return; }
             _phase = RidePhase.Waiting;
             _rider.RaiseStatusMessage(English ? "Taxi here. Approach to board for 200 ₺." : "Taksi geldi. Binmek için yaklaş. Ücret 200 ₺.");
+        }
+
+        // Only leave the lane for a stationary car, never a pedestrian, signal or
+        // wall. Check all three legs first and keep sweeping as traffic changes.
+        private bool TryPassParkedCar(Transform car, List<Vector3> path, Vector3 direction, float straight)
+        {
+            var parked = RideObstacle.GetComponentInParent<OurWorld.Vehicle.SedanVehicleController>();
+            if (parked == null || parked.IsPlayerDriving || parked.SpeedKmh > .5f) return false;
+            Vector3 right = Vector3.Cross(Vector3.up, direction).normalized;
+            Vector3 origin = car.position;
+            Bounds bounds = RideObstacle.bounds;
+            float along = Vector3.Dot(bounds.center - origin, direction);
+            float side = Vector3.Dot(bounds.center - origin, right);
+            float length = Mathf.Abs(direction.x) * bounds.extents.x + Mathf.Abs(direction.z) * bounds.extents.z;
+            float width = Mathf.Abs(right.x) * bounds.extents.x + Mathf.Abs(right.z) * bounds.extents.z;
+            float lead = along - length - 1.4f, tail = along + length + 1.4f;
+            float resume = tail + 6f;
+            if (lead < 3f || resume > straight) return false;
+            Collider obstacle = RideObstacle;
+            for (int sign = -1; sign <= 1; sign += 2)
+            {
+                float lateral = side + sign * (width + _bodyHalf.x + .55f);
+                if (lateral < -3.5f || lateral > 1.5f) continue;
+                Vector3 a = origin + direction * lead + right * lateral;
+                Vector3 b = origin + direction * tail + right * lateral;
+                Vector3 c = origin + direction * resume;
+                if (!ClearLeg(origin, a) || !ClearLeg(a, b) || !ClearLeg(b, c)) continue;
+                while (_next < path.Count - 1 && Vector3.Dot(path[_next] - origin, direction) < resume)
+                    path.RemoveAt(_next);
+                path.Insert(_next, a);
+                path.Insert(_next + 1, b);
+                path.Insert(_next + 2, c);
+                _passingUntil = _next + 3;
+                return true;
+            }
+            RideObstacle = obstacle;
+            return false;
+
+            bool ClearLeg(Vector3 start, Vector3 finish)
+            {
+                Vector3 leg = finish - start;
+                Quaternion facing = Quaternion.LookRotation(leg);
+                return BodyClear(car, start, facing) && BodyClear(car, finish, facing) &&
+                    ObstacleGap(car, leg.normalized, facing, leg.magnitude, start) >= leg.magnitude;
+            }
+        }
+
+        private Vector3 BodyCenter(Vector3 position, Quaternion rotation)
+            => position + rotation * Vector3.up * (_bodyHalf.y + .12f);
+
+        // Mission markers can acquire colliders during world construction.
+        // They are visual guidance, not physical roadside furniture.
+        private static bool IgnoreRideCollider(Collider c, Transform car)
+            => c.transform.IsChildOf(car) || c.GetComponentInParent<OurWorld.Missions.ObjectiveBeacon>() != null;
+
+        private float ObstacleGap(Transform car, Vector3 direction, Quaternion rotation, float range, Vector3? from = null)
+        {
+            int count = Physics.BoxCastNonAlloc(BodyCenter(from ?? car.position, rotation), _bodyHalf,
+                direction, _rideHits, rotation, range, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            if (count == _rideHits.Length) return 0f;
+            float gap = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = _rideHits[i];
+                if (hit.normal.y > .75f || hit.distance >= gap || IgnoreRideCollider(hit.collider, car)) continue;
+                gap = hit.distance;
+                RideObstacle = hit.collider;
+            }
+            return Mathf.Max(0f, gap - .2f);
+        }
+
+        // Also check the rotated corners and colliders already touching the sweep.
+        private bool BodyClear(Transform car, Vector3 position, Quaternion rotation)
+        {
+            int count = Physics.OverlapBoxNonAlloc(BodyCenter(position, rotation), _bodyHalf,
+                _rideOverlaps, rotation, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            if (count == _rideOverlaps.Length) return false;
+            for (int i = 0; i < count; i++)
+            {
+                Collider other = _rideOverlaps[i];
+                if (IgnoreRideCollider(other, car)) continue;
+                RideObstacle = other;
+                return false;
+            }
+            return true;
         }
 
         private void Board()
@@ -247,6 +375,8 @@ namespace OurWorld.World
                 return;
             }
             _phase = RidePhase.Riding;
+            _passingUntil = 0;
+            _retryPass = 0;
             _next = 1;
             _clip = _camera.nearClipPlane;
             _fov = _camera.fieldOfView;
@@ -297,6 +427,7 @@ namespace OurWorld.World
         {
             bool seated = HasRider;
             _phase = RidePhase.Idle;
+            RideObstacle = null;
             _resumeAiTimer = 4;
             _aiSpeed = 0;
             if (_controls != null) Destroy(_controls);

@@ -33,11 +33,13 @@
    - **Fix:** Tuned `gravel` to neutral stone `(0.88, 0.86, 0.82)` and `track` to sunlit earth `(0.78, 0.66, 0.51)`. Verified in `realism_after_props_v2/40_farm_house.jpg`.
 4. **Defect #4 (Compile — Caught by `RealismOverhaulTests`):** `GRIDROAM/MobilePBR` URP 17 `Meta` pass used 3-argument `UnityMetaVertexPosition` and ShaderLab `HLSLINCLUDE` duplicated `CBUFFER` in secondary LOD SubShaders.
    - **Fix:** Updated to 5-argument URP 17 `UnityMetaVertexPosition` and removed duplicate declarations across all 5 multi-LOD shaders. Verified `31/31 EditMode PASS` with `0` shader errors.
+5. **Defect #5 (Critical — Caught on Wave 2 Visual Inspection `03_selman_crossing.jpg` & `16_gas_station.jpg`):** Missing `bake_space_transform=True` in Blender FBX exporters caused pre-baked scene instances (`Istanbul_WaterJug`, `Istanbul_ATM`, `Gas_FuelPump`) and runtime `sharedMesh` road props (`Street_ManholeCover`, `Street_StormDrain`) to rotate 90° onto their side / stand vertically out of the road.
+   - **Fix:** Enabled `bake_space_transform=True` in both `Tools/Blender/remodel_realism_props.py` and `Tools/Blender/remodel_realism_wave2.py`, re-exported all 12 models, added automated Y-up local mesh height assertions to `RealismOverhaulTests.cs`, and visually re-verified every prop standing upright & flush on asphalt in `wave2_yup_verified/` + `wave2_realism_verification_gallery.jpg`.
 
 ---
 
-## 3. Automated Test Results
+## 3. Wave 2 Full-Map & Low-Tier Water/Material Visual Verification
 
-- **`RealismOverhaulTests`:** `4/4 PASS` (All 9 core shaders compile with 0 errors; all 13 MAES maps Linear + ASTC 6×6 + `<= 512px`; all 33 shared `MobilePBR` materials GPU-instanced; all remodeled Blender FBXs valid with preserved scene node names & normals/UVs).
-- **`OurWorldSmokeTests` + `AdsInfrastructureTests` + `TrafficSignalSystemTests`:** `27/27 PASS` (`0` regressions to existing gameplay, privacy/release metadata, Ads, or Traffic Signal systems).
-- **Combined EditMode Suite:** **`31/31 PASS` (`0` failures)**.
+- **18-Region Full-Map Day High Sweep (`wave2_fullmap_day_high`):** Selman Sokağı, Crossing, Clock Square, Dealership, Mall, Gas Station, Garage/Service, Prison, Lake, Paşaköy Marina, Üsküdar, Galata, Sultanahmet, Aydos Farm, Bosphorus Bridge, Grand Mosque, Castle, Bakkal -> **`0` pink shaders, `0` game exceptions**.
+- **6-Region Night High (`wave2_night_high`) & Low Tier (`wave2_day_low`):** Verified all **142 migrated `GRIDROAM/MobilePBR` materials** + all **4 Low-tier `LOD 100` water shaders** (`BosphorusSurface`, `LakeSurface`, `IslandOceanSurface`, `ClearPoolSurface`) + **Texture Streaming (`256 MB` mobile budget)** -> **`0` pink shaders**, Low-tier Editor texture residency dropped from `530 MB` to `324–344 MB` (`61_bridge` Low: `1.03 ms`, `65` SetPass; `29_uskudar` Low: `1.01 ms`, `73` SetPass).
+- **Combined EditMode Suite:** **`31/31 PASS` (`0` failures)** including all 11 shader compilations, `streamingMipmapsActive`, >=120 migrated legacy materials on `GRIDROAM/MobilePBR`, Cycles-baked `RoadInfra` materials, and Y-up mesh height bounds across all remodeled FBXs.

@@ -98,7 +98,7 @@ Shader "GRIDROAM/MobilePBR"
 
             #pragma shader_feature_local _NORMALMAP
             #pragma shader_feature_local _MASKMAP
-            #pragma shader_feature_local _EMISSION_ON
+            #pragma shader_feature_local _ _EMISSION _EMISSION_ON
             #pragma shader_feature_local _CLEARCOAT_ON
             #pragma shader_feature_local _WEATHERING_ON
             #pragma shader_feature_local _ALPHATEST_ON
@@ -190,11 +190,10 @@ Shader "GRIDROAM/MobilePBR"
 
                 #if defined(_MASKMAP)
                 half4 maes = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);
-                metallic = saturate(maes.r * max(_Metallic, 0.001h) + (_Metallic < 0.001h ? 0.0h : 0.0h));
                 // If _Metallic slider is set > 0 use as multiplier; if 0 on dielectric still respect map R when material expects map
                 metallic = _Metallic > 0.01h ? saturate(maes.r * _Metallic) : maes.r;
                 ao = lerp(1.0h, maes.g, _OcclusionStrength);
-                emissionMask = maes.b;
+                emissionMask = maes.b > 0.004h ? maes.b : 1.0h;
                 smoothness = saturate(maes.a * _Smoothness);
                 #endif
 
@@ -248,7 +247,7 @@ Shader "GRIDROAM/MobilePBR"
                 surfaceData.normalTS = half3(0.0h, 0.0h, 1.0h);
                 surfaceData.alpha = 1.0h;
 
-                #if defined(_EMISSION_ON)
+                #if defined(_EMISSION_ON) || defined(_EMISSION)
                 half nightFactor = lerp(1.0h, max(1.0h, _EmissionNightBoost), saturate(_WorldKitNight));
                 surfaceData.emission = _EmissionColor.rgb * emissionMask * nightFactor;
                 #endif
@@ -401,7 +400,7 @@ Shader "GRIDROAM/MobilePBR"
             HLSLPROGRAM
             #pragma vertex MetaVert
             #pragma fragment MetaFrag
-            #pragma shader_feature_local _EMISSION_ON
+            #pragma shader_feature_local _ _EMISSION _EMISSION_ON
             #pragma shader_feature_local _MASKMAP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MetaInput.hlsl"
 
@@ -420,10 +419,11 @@ Shader "GRIDROAM/MobilePBR"
             {
                 UnityMetaInput meta = (UnityMetaInput)0;
                 meta.Albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _BaseColor.rgb;
-                #if defined(_EMISSION_ON)
+                #if defined(_EMISSION_ON) || defined(_EMISSION)
                 half eMask = 1.0h;
                 #if defined(_MASKMAP)
-                eMask = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv).b;
+                half mb = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv).b;
+                eMask = mb > 0.004h ? mb : 1.0h;
                 #endif
                 meta.Emission = _EmissionColor.rgb * eMask;
                 #endif
@@ -454,7 +454,7 @@ Shader "GRIDROAM/MobilePBR"
 
             #pragma shader_feature_local _NORMALMAP
             #pragma shader_feature_local _MASKMAP
-            #pragma shader_feature_local _EMISSION_ON
+            #pragma shader_feature_local _ _EMISSION _EMISSION_ON
             #pragma shader_feature_local _ALPHATEST_ON
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
@@ -525,7 +525,7 @@ Shader "GRIDROAM/MobilePBR"
                 half4 maes = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);
                 metallic = _Metallic > 0.01h ? saturate(maes.r * _Metallic) : maes.r;
                 ao = lerp(1.0h, maes.g, _OcclusionStrength);
-                emissionMask = maes.b;
+                emissionMask = maes.b > 0.004h ? maes.b : 1.0h;
                 smoothness = saturate(maes.a * _Smoothness);
                 #endif
 
@@ -555,7 +555,7 @@ Shader "GRIDROAM/MobilePBR"
                 surfaceData.occlusion = ao;
                 surfaceData.normalTS = half3(0.0h, 0.0h, 1.0h);
                 surfaceData.alpha = 1.0h;
-                #if defined(_EMISSION_ON)
+                #if defined(_EMISSION_ON) || defined(_EMISSION)
                 surfaceData.emission = _EmissionColor.rgb * emissionMask * lerp(1.0h, max(1.0h, _EmissionNightBoost), saturate(_WorldKitNight));
                 #endif
 
@@ -590,7 +590,7 @@ Shader "GRIDROAM/MobilePBR"
             #pragma vertex Vert
             #pragma fragment Frag
 
-            #pragma shader_feature_local _EMISSION_ON
+            #pragma shader_feature_local _ _EMISSION _EMISSION_ON
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS
             #pragma multi_compile _ LIGHTMAP_ON
@@ -657,7 +657,7 @@ Shader "GRIDROAM/MobilePBR"
                 half3 f0 = lerp(0.04h, albedo, _Metallic);
                 col += sun.color * f0 * pow(saturate(dot(n, h)), power) * (power * 0.05h) * ndl * sun.shadowAttenuation;
 
-                #if defined(_EMISSION_ON)
+                #if defined(_EMISSION_ON) || defined(_EMISSION)
                 col += _EmissionColor.rgb * lerp(1.0h, max(1.0h, _EmissionNightBoost), saturate(_WorldKitNight));
                 #endif
 

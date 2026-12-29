@@ -31,7 +31,8 @@ namespace OurWorld.Editor
             "PavingStones070",
             "Concrete034",
             "Ground037",
-            "Grass001"
+            "Grass001",
+            "BakedRoadInfra"
         };
 
         private void OnPreprocessTexture()
@@ -60,8 +61,9 @@ namespace OurWorld.Editor
             if (importer == null) return;
 
             string fileName = Path.GetFileName(normalized);
-            bool isNormal = fileName.IndexOf("_NormalGL", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool isNormal = fileName.IndexOf("_Normal", StringComparison.OrdinalIgnoreCase) >= 0;
             bool isPackedMaes = !isNormal && fileName.IndexOf("_MAES", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool isBakedRoad = string.Equals(subfolder, "BakedRoadInfra", StringComparison.OrdinalIgnoreCase);
             bool isMetalSmooth = !isNormal && (isPackedMaes || fileName.IndexOf("_MetalSmooth", StringComparison.OrdinalIgnoreCase) >= 0);
             bool isLinearMask = !isNormal && (
                 isMetalSmooth ||
@@ -90,9 +92,10 @@ namespace OurWorld.Editor
                 importer.sRGBTexture = true;
             }
 
-            int targetMaxSize = isPackedMaes ? 512 : MaxTextureSize;
+            int targetMaxSize = (isPackedMaes || isBakedRoad) ? 512 : MaxTextureSize;
             importer.maxTextureSize = targetMaxSize;
             importer.mipmapEnabled = true;
+            importer.streamingMipmaps = true;
 
             if (IsHighAnisoFolder(subfolder))
             {

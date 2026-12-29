@@ -95,6 +95,9 @@ class CarArchitect:
         self.floor_y = 0.225 if self.tall else (0.118 if self.gt else (0.132 if self.coupe else 0.158))
         self.nose_sweep = 0.175 if self.gt else (0.145 if self.coupe else (0.088 if self.tall else (0.095 if self.classic else 0.128)))
         self.tail_sweep = 0.130 if self.sport else (0.058 if (self.van or self.pickup) else 0.096)
+        self.interior_stage = 3
+        self.interior_named_parts = None
+        self.include_steering_wheel_in_body = True
 
     def plan_hw(self, z):
         """Half-width plan curve: subtle Coke-bottle waist tuck between axles + aerodynamic nose/tail taper."""
@@ -676,54 +679,13 @@ class CarArchitect:
                     pb.box((side * 0.46, y, z), (0.20, 0.018, 0.075), M.Carbon, rot_deg=(18.0, 0, -8.0 * side), bevel=0.003)
 
     def _build_interior(self):
-        pb = self.pb
-        seat_mat = M.LeatherTan if (self.classic or self.exec_) else M.LeatherBlack
-        seat_y = min(0.68, max(0.26, self.H - 0.98))
-        seat_z = 0.84 if self.van else (0.14 if self.pickup else (-0.06 if self.gt else -0.22))
-        dash_z = self.c["front"] - 0.28
-        dash_y = self.c["belt"] - 0.08
-
-        # Dark cabin tub floor, inner ceiling headliner & center transmission console
-        cab_len = max(1.1, self.c["front"] - self.c["rear"] - 0.25)
-        cab_cz = (self.c["front"] + self.c["rear"]) * 0.5
-        pb.box((0.0, self.floor_y + 0.09, cab_cz), (self.hw * 1.56, 0.08, cab_len), M.DeepWell, bevel=0.0)
-        pb.box((0.0, seat_y + 0.06, seat_z + 0.14), (0.24, 0.22, 0.95), M.SatinBlack, bevel=0.018)
-
-        # Sculpted dual-binnacle dashboard + glowing instrument cluster & infotainment screen
-        pb.box((0.0, dash_y, dash_z), (self.hw * 1.58, 0.24, 0.48), M.SatinBlack, bevel=0.032)
-        if pb.hi:
-            pb.box((-0.38, dash_y + 0.13, dash_z - 0.05), (0.34, 0.11, 0.18), M.SatinBlack, bevel=0.018)
-            pb.box((-0.38, dash_y + 0.12, dash_z - 0.142), (0.26, 0.075, 0.015), M.DashGlow, bevel=0.0)
-            pb.box((0.04, dash_y + 0.11, dash_z - 0.18), (0.24, 0.13, 0.03), M.SatinBlack, rot_deg=(-10, -8, 0), bevel=0.005)
-            pb.box((0.04, dash_y + 0.11, dash_z - 0.196), (0.21, 0.10, 0.01), M.DashGlow, rot_deg=(-10, -8, 0), bevel=0.0)
-
-        # Driver 3D Steering Column & Circular Steering Wheel Rim (left-hand drive x = -0.38)
-        sw_center = Vector((-0.38, dash_y + 0.07, dash_z - 0.30))
-        pb.cyl((-0.38, dash_y + 0.02, dash_z - 0.06), sw_center, 0.034, M.DarkMetal, segs=10)
-        if pb.hi:
-            ring_pts = []
-            tilt = math.radians(24.0)
-            r_sw = 0.175
-            for i in range(16):
-                a = 2.0 * math.pi * i / 16.0
-                dy = math.cos(a) * r_sw
-                dx = math.sin(a) * r_sw
-                ring_pts.append(sw_center + Vector((dx, dy * math.cos(tilt), dy * math.sin(tilt))))
-            pb.tube(ring_pts, 0.017, M.LeatherTan if self.classic else M.LeatherBlack, segs=8, closed=True, smooth_path=False)
-            pb.cyl(sw_center - Vector((0, 0, 0.015)), sw_center + Vector((0, 0, 0.02)), 0.048, M.SatinBlack, segs=10)
-
-        # Bolstered Front Bucket Seats + Headrests
-        for side in (-1.0, 1.0):
-            sx = side * 0.39
-            pb.box((sx, seat_y + 0.04, seat_z + 0.04), (0.48, 0.13, 0.50), seat_mat, rot_deg=(5, 0, 0), bevel=0.028)
-            pb.box((sx, seat_y + 0.34, seat_z - 0.19), (0.46, 0.56, 0.14), seat_mat, rot_deg=(-16, 0, 0), bevel=0.030)
-            pb.box((sx, seat_y + 0.68, seat_z - 0.29), (0.24, 0.19, 0.11), seat_mat, rot_deg=(-10, 0, 0), bevel=0.024)
-
-        # Rear Passenger Bench Seat on 4-door models
-        if not (self.sport or self.van) and (seat_z - self.c["rear"]) > 0.85:
-            rz = seat_z - 0.84
-            pb.box((0.0, seat_y + 0.05, rz + 0.05), (self.hw * 1.42, 0.14, 0.46), seat_mat, bevel=0.026)
-            pb.box((0.0, seat_y + 0.33, rz - 0.16), (self.hw * 1.40, 0.52, 0.14), seat_mat, rot_deg=(-14, 0, 0), bevel=0.028)
+        from interior import build_car_interior
+        build_car_interior(
+            self,
+            stage=self.interior_stage,
+            named_parts=self.interior_named_parts,
+            include_steering_wheel=self.include_steering_wheel_in_body,
+        )
 
     def _build_front_face(self):
         pb = self.pb

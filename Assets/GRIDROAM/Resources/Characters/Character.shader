@@ -340,7 +340,12 @@ Shader "GRIDROAM/Character"
                 if (i.dye.w > 0.01h)
                 {
                     if (skin) albedo = lerp(albedo, i.dye.rgb * (lum * 1.9h + 0.02h), i.dye.w * 0.7h);
-                    else albedo = lerp(albedo, i.dye.rgb * clamp(lum * 2.2h, 0.35h, 1.5h), i.dye.w);
+                    else
+                    {
+                        half mean = dot(SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, 4).rgb, half3(0.30h, 0.59h, 0.11h));
+                        half detail = clamp((lum + 0.012h) / (mean + 0.012h), 0.45h, 1.55h);
+                        albedo = lerp(albedo, i.dye.rgb * detail, i.dye.w);
+                    }
                 }
                 albedo *= _BaseColor.rgb;
                 half3 n = normalize(i.normalWS);

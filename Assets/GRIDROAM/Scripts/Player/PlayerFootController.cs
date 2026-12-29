@@ -69,10 +69,10 @@ namespace OurWorld.Player
         private static readonly Color[] HairColors =
         {
             new Color(0.09f, 0.07f, 0.06f, 1f), // 0: Gece Siyahı
-            new Color(0.26f, 0.15f, 0.08f, 1f), // 1: Kestane Kahve
-            new Color(0.60f, 0.46f, 0.24f, 1f), // 2: Karamel Sarı
+            new Color(0.24f, 0.14f, 0.08f, 1f), // 1: Kestane Kahve
+            new Color(0.55f, 0.42f, 0.22f, 1f), // 2: Karamel Sarı
             new Color(0.56f, 0.58f, 0.62f, 1f), // 3: Gümüş Kır
-            new Color(0.52f, 0.18f, 0.12f, 1f), // 4: Bakır Kızıl
+            new Color(0.44f, 0.15f, 0.09f, 1f), // 4: Bakır Kızıl
             new Color(0.12f, 0.24f, 0.44f, 1f)  // 5: Gece Mavisi
         };
 
@@ -83,6 +83,23 @@ namespace OurWorld.Player
 
         private GameObject _sunglassesObj;
         private GameObject _streetCapObj;
+        private int _jacketColorIndex;
+        private int _pantsColorIndex;
+        private int _hairColorIndex;
+        private bool _showSunglasses;
+        private bool _showStreetCap;
+        private bool _hasLiveStyle;
+
+        private static PlayerFootController _activePlayer;
+        private static GameObject _seatedPlayerVisualTemplate;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSeatedPlayerStatics()
+        {
+            _activePlayer = null;
+            _seatedPlayerVisualTemplate = null;
+            SeatedPlayerDriverSkin.ClearRegistry();
+        }
 
         private static readonly AudioClip[,] FootBank = new AudioClip[7, 3];
         private readonly int[] _lastStep = { -1, -1, -1, -1, -1, -1, -1 };
@@ -175,6 +192,7 @@ namespace OurWorld.Player
 
         private void Awake()
         {
+            _activePlayer = this;
             _controller = GetComponent<CharacterController>();
             if (characterAnimator == null && visualRoot != null)
             {
@@ -186,8 +204,33 @@ namespace OurWorld.Player
                 humanoid = GetComponentInChildren<ProceduralHumanoid>();
             }
 
+            // Capture Deniz's Mixamo visual hierarchy in pure T-pose BEFORE Animator/MixamoPoseRetargeter mutate any bones,
+            // so entering ANY car (owned, parked, or hijacked!) puts the EXACT same Deniz behind the steering wheel!
+            CapturePristineSeatedVisualTemplate();
+
             EnsureMixamoPoseRetargeter();
             EnsureFootstepAudio();
+        }
+
+        private void CapturePristineSeatedVisualTemplate()
+        {
+            if (!Application.isPlaying || visualRoot == null || _seatedPlayerVisualTemplate != null) return;
+            Animator srcAnim = visualRoot.GetComponentInChildren<Animator>(true);
+            if (srcAnim == null || !srcAnim.isHuman) return;
+
+            GameObject tpl = Instantiate(visualRoot.gameObject);
+            tpl.name = "__DenizSeatedVisualTemplate";
+            tpl.SetActive(false);
+
+            // Strip any runtime-only controllers/colliders just in case, keeping pure T-pose Mixamo mesh + Animator
+            foreach (Collider col in tpl.GetComponentsInChildren<Collider>(true)) DestroyImmediate(col);
+            foreach (MixamoPoseRetargeter r in tpl.GetComponentsInChildren<MixamoPoseRetargeter>(true)) DestroyImmediate(r);
+            foreach (HumanoidContact hc in tpl.GetComponentsInChildren<HumanoidContact>(true)) DestroyImmediate(hc);
+            foreach (HandGripLayer hg in tpl.GetComponentsInChildren<HandGripLayer>(true)) DestroyImmediate(hg);
+
+            Animator tplAnim = tpl.GetComponentInChildren<Animator>(true);
+            if (tplAnim != null) tplAnim.applyRootMotion = false;
+            _seatedPlayerVisualTemplate = tpl;
         }
 
         private void EnsureMixamoPoseRetargeter()
@@ -324,6 +367,12 @@ namespace OurWorld.Player
 
         private void OnDestroy()
         {
+            if (_activePlayer == this) _activePlayer = null;
+            if (_seatedPlayerVisualTemplate != null)
+            {
+                Destroy(_seatedPlayerVisualTemplate);
+                _seatedPlayerVisualTemplate = null;
+            }
             if (InputHub.Instance != null)
             {
                 InputHub.Instance.OnAttackPressed -= HandleAttackPressed;
@@ -461,61 +510,266 @@ namespace OurWorld.Player
 
         public void ApplyJacketColor(int colorIndex)
         {
-            ApplyMaterialTint("MAT_Char_Shirt", "Top", JacketColors[Mathf.Clamp(colorIndex, 0, JacketColors.Length - 1)]);
+            _hasLiveStyle = true;
+            _jacketColorIndex = Mathf.Clamp(colorIndex, 0, JacketColors.Length - 1);
+            ApplyMaterialTintToRoot(visualRoot, "MAT_Char_Shirt", "Top", isHair: false, JacketColors[_jacketColorIndex]);
+            SyncAllSeatedPlayerDrivers();
         }
 
         public void ApplyPantsColor(int colorIndex)
         {
-            ApplyMaterialTint("MAT_Char_Pants", "Bottom", PantsColors[Mathf.Clamp(colorIndex, 0, PantsColors.Length - 1)]);
+            _hasLiveStyle = true;
+            _pantsColorIndex = Mathf.Clamp(colorIndex, 0, PantsColors.Length - 1);
+            ApplyMaterialTintToRoot(visualRoot, "MAT_Char_Pants", "Bottom", isHair: false, PantsColors[_pantsColorIndex]);
+            SyncAllSeatedPlayerDrivers();
         }
 
         public void ApplyHairColor(int colorIndex)
         {
-            ApplyMaterialTint("MAT_Char_Hair", "Hair", HairColors[Mathf.Clamp(colorIndex, 0, HairColors.Length - 1)]);
+            _hasLiveStyle = true;
+            _hairColorIndex = Mathf.Clamp(colorIndex, 0, HairColors.Length - 1);
+            ApplyMaterialTintToRoot(visualRoot, "MAT_Char_Hair", "Hair", isHair: true, HairColors[_hairColorIndex]);
+            SyncAllSeatedPlayerDrivers();
         }
 
-        private void ApplyMaterialTint(string materialToken, string mixamoToken, Color col)
+        internal static void ApplyMaterialTintToRoot(Transform targetRoot, string materialToken, string mixamoToken, bool isHair, Color col)
         {
-            if (visualRoot == null) return;
-            Renderer[] renderers = visualRoot.GetComponentsInChildren<Renderer>(true);
+            if (targetRoot == null) return;
+
+            // Ensure Mixamo player meshes are upgraded to GRIDROAM/Character first so luminance-normalized dye works
+            // even on Remy's pitch-black base textures (Remy_Top/Bottom/Hair_Diffuse ~1% linear reflectance)
+            // and never gets overwritten later by MixamoPoseRetargeter.
+            SkinnedMeshRenderer[] smrs = targetRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            if (smrs != null && smrs.Length > 0)
+            {
+                CharacterLook.WearPlayer(smrs);
+            }
+
+            Renderer[] renderers = targetRoot.GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < renderers.Length; i++)
             {
                 Renderer r = renderers[i];
                 if (r == null) continue;
-                Material[] mats = r.materials;
-                bool changed = false;
+                Material shared = r.sharedMaterial;
+                string smn = shared != null ? shared.name : string.Empty;
+                bool isMixMatch = !string.IsNullOrEmpty(mixamoToken) &&
+                                  (r.name.IndexOf(mixamoToken, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                   smn.IndexOf(mixamoToken, StringComparison.OrdinalIgnoreCase) >= 0);
+
+                // Primary path for Mixamo player (GRIDROAM/Character shader): recolor via normalized shader dye!
+                // Zero material cloning, crisp fabric folds/weave & hair highlights on every quality tier.
+                if (isMixMatch && shared != null && shared.shader != null && shared.shader.name == "GRIDROAM/Character")
+                {
+                    CharacterLook.DyePlayerPart(r, isHair, col, strength: 1f);
+                    continue;
+                }
+
+                // Fallback path for legacy procedural/Lit renderers
+                Material[] mats = r.sharedMaterials;
+                bool anyMatch = false;
                 for (int m = 0; m < mats.Length; m++)
                 {
                     if (mats[m] == null) continue;
                     string mn = mats[m].name;
+                    if (mn.Contains(materialToken) || isMixMatch)
+                    {
+                        anyMatch = true;
+                        break;
+                    }
+                }
+                if (!anyMatch) continue;
+
+                Material[] instMats = r.materials;
+                bool changed = false;
+                for (int m = 0; m < instMats.Length; m++)
+                {
+                    if (instMats[m] == null) continue;
+                    string mn = instMats[m].name;
                     bool isProc = mn.Contains(materialToken);
-                    bool isMix = !isProc && !string.IsNullOrEmpty(mixamoToken) &&
-                                 (mn.IndexOf(mixamoToken, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                  r.name.IndexOf(mixamoToken, StringComparison.OrdinalIgnoreCase) >= 0);
+                    bool isMix = !isProc && isMixMatch;
                     if (isProc || isMix)
                     {
-                        // On textured Mixamo garments, blend toward white slightly so fabric detail stays crisp!
-                        Color applied = isMix ? Color.Lerp(Color.white, col, 0.72f) : col;
-                        if (mats[m].HasProperty(BaseColorId))
+                        Color applied = isMix ? Color.Lerp(Color.white, col, 0.85f) : col;
+                        if (instMats[m].HasProperty(BaseColorId))
                         {
-                            mats[m].SetColor(BaseColorId, applied);
+                            instMats[m].SetColor(BaseColorId, applied);
                             changed = true;
                         }
                     }
                 }
-                if (changed) r.materials = mats;
+                if (changed) r.materials = instMats;
             }
         }
 
         public void ApplyHeadAccessories(bool showSunglasses, bool showCap)
         {
+            _hasLiveStyle = true;
+            _showSunglasses = showSunglasses;
+            _showStreetCap = showCap;
+
+            Transform headTf = GetOrCreateHeadAccessoryMount();
+            if (headTf != null)
+            {
+                if (showSunglasses && _sunglassesObj == null)
+                {
+                    _sunglassesObj = BuildSunglassesRig(headTf, _ownedAccessoryMats);
+                }
+                if (_sunglassesObj != null) _sunglassesObj.SetActive(showSunglasses);
+
+                if (showCap && _streetCapObj == null)
+                {
+                    _streetCapObj = BuildStreetCapRig(headTf, _ownedAccessoryMats);
+                }
+                if (_streetCapObj != null) _streetCapObj.SetActive(showCap);
+                if (_isVisualHiddenForFirstPerson)
+                {
+                    ApplyFirstPersonVisualHiding(true);
+                }
+            }
+
+            SyncAllSeatedPlayerDrivers();
+        }
+
+        private void GetLiveStyleState(out int jacketIdx, out int pantsIdx, out int hairIdx, out bool sunglasses, out bool cap)
+        {
+            jacketIdx = _jacketColorIndex;
+            pantsIdx = _pantsColorIndex;
+            hairIdx = _hairColorIndex;
+            sunglasses = _showSunglasses;
+            cap = _showStreetCap;
+        }
+
+        /// <summary>
+        /// Replaces any generic/NPC mesh inside a drivable vehicle's <c>SeatedDriverRoot</c> with Deniz's own
+        /// <c>Mixamo_Deniz_Rig</c> (Remy) so entering or stealing ANY car keeps the exact same player character,
+        /// face, clothes, hair color, sunglasses, and street cap behind the steering wheel!
+        /// </summary>
+        public static void EnsureSeatedPlayerDriverVisual(GameObject seatedDriverRoot, ProceduralHumanoid seatedHumanoid)
+        {
+            if (!Application.isPlaying || seatedDriverRoot == null || seatedHumanoid == null) return;
+            if (_seatedPlayerVisualTemplate == null) return;
+
+            SeatedPlayerDriverSkin skin = seatedHumanoid.GetComponent<SeatedPlayerDriverSkin>();
+            if (skin != null && skin.VisualRoot != null)
+            {
+                skin.EnsureLegacyHidden();
+                return;
+            }
+
+            // Remove any NPC skin that may have been attached earlier (e.g. if an AI farm worker used this seat)
+            MixamoNpcSkin oldNpc = seatedHumanoid.GetComponent<MixamoNpcSkin>();
+            if (oldNpc != null) Destroy(oldNpc);
+            for (int i = seatedHumanoid.transform.childCount - 1; i >= 0; i--)
+            {
+                Transform ch = seatedHumanoid.transform.GetChild(i);
+                if (ch != null && ch.name.StartsWith("MixamoSkin_", StringComparison.Ordinal))
+                {
+                    Destroy(ch.gameObject);
+                }
+            }
+
+            // Collect and hide all legacy procedural/Blender body renderers BEFORE attaching Deniz's Mixamo visual
+            Renderer[] legacyBody = seatedHumanoid.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < legacyBody.Length; i++)
+            {
+                if (legacyBody[i] != null) legacyBody[i].enabled = false;
+            }
+
+            GameObject mixVis = Instantiate(_seatedPlayerVisualTemplate, seatedHumanoid.transform, false);
+            mixVis.name = "MixamoVisualRoot_PlayerDriver";
+            mixVis.transform.localPosition = Vector3.zero;
+            mixVis.transform.localRotation = Quaternion.identity;
+            mixVis.transform.localScale = _seatedPlayerVisualTemplate.transform.localScale;
+            mixVis.SetActive(true);
+
+            if (skin == null) skin = seatedHumanoid.gameObject.AddComponent<SeatedPlayerDriverSkin>();
+            Animator anim = mixVis.GetComponentInChildren<Animator>(true);
+            MixamoPoseRetargeter retargeter = null;
+            if (anim != null && anim.isHuman)
+            {
+                anim.applyRootMotion = false;
+                anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+                retargeter = MixamoPoseRetargeter.Attach(
+                    anim.gameObject,
+                    seatedHumanoid,
+                    anim,
+                    mixVis.transform,
+                    animatorHandlesCrouchAndRoll: true);
+            }
+
+            skin.Bind(mixVis.transform, anim, retargeter, legacyBody);
+        }
+
+        /// <summary>
+        /// Syncs the player's current wardrobe dye (jacket, pants, hair) and head accessories (sunglasses, street cap)
+        /// onto the seated Deniz model inside <paramref name="seatedDriverRoot"/>.
+        /// </summary>
+        public static void SyncSeatedPlayerDriverAppearance(GameObject seatedDriverRoot)
+        {
+            if (seatedDriverRoot == null) return;
+            SeatedPlayerDriverSkin skin = seatedDriverRoot.GetComponentInChildren<SeatedPlayerDriverSkin>(true);
+            if (skin == null) return;
+            SyncSingleSeatedPlayerDriver(skin);
+        }
+
+        private static void SyncAllSeatedPlayerDrivers()
+        {
+            var list = SeatedPlayerDriverSkin.ActiveSkins;
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                SeatedPlayerDriverSkin skin = list[i];
+                if (skin == null) { list.RemoveAt(i); continue; }
+                SyncSingleSeatedPlayerDriver(skin);
+            }
+        }
+
+        private static void SyncSingleSeatedPlayerDriver(SeatedPlayerDriverSkin skin)
+        {
+            if (skin == null || skin.VisualRoot == null) return;
+            int jacket = 0, pants = 0, hair = 0;
+            bool sunglasses = false, cap = false;
+            if (_activePlayer != null && _activePlayer._hasLiveStyle)
+            {
+                _activePlayer.GetLiveStyleState(out jacket, out pants, out hair, out sunglasses, out cap);
+            }
+            else if (SaveManager.Instance != null && SaveManager.Instance.Data != null)
+            {
+                SaveData d = SaveManager.Instance.Data;
+                jacket = d.playerJacketColorIndex;
+                pants = d.playerPantsColorIndex;
+                hair = d.playerHairColorIndex;
+                sunglasses = d.ownsSunglasses && d.equipSunglasses;
+                cap = d.ownsStreetCap && d.equipStreetCap;
+            }
+            skin.ApplyStyle(jacket, pants, hair, sunglasses, cap);
+        }
+
+        private Transform _headAccessoryMount;
+
+        private Transform GetOrCreateHeadAccessoryMount()
+        {
+            if (_headAccessoryMount != null) return _headAccessoryMount;
+
+            // Preferred path for Mixamo characters: MixamoPoseRetargeter.Wear aligns +Y up, +Z forward, 1.0 world-meter scale!
+            MixamoPoseRetargeter retargeter = characterAnimator != null
+                ? characterAnimator.GetComponent<MixamoPoseRetargeter>()
+                : GetComponentInChildren<MixamoPoseRetargeter>(true);
+            if (retargeter != null)
+            {
+                GameObject mount = new GameObject("HeadAccessoryMount");
+                if (retargeter.Wear(mount.transform, HumanBodyBones.Head))
+                {
+                    _headAccessoryMount = mount.transform;
+                    return _headAccessoryMount;
+                }
+                Destroy(mount);
+            }
+
             Transform headTf = null;
-            // Mixamo / humanoid-avatar rig: mount accessories on the real head bone
             if (characterAnimator != null && characterAnimator.isHuman && characterAnimator.avatar != null)
             {
                 headTf = characterAnimator.GetBoneTransform(HumanBodyBones.Head);
             }
-            if (headTf == null && humanoid != null && humanoid.gameObject.activeInHierarchy) headTf = humanoid.HeadPivot;
             if (headTf == null && humanoid != null) headTf = humanoid.HeadPivot;
             if (headTf == null && visualRoot != null)
             {
@@ -524,23 +778,16 @@ namespace OurWorld.Player
                     if (t.name == "Head") { headTf = t; break; }
                 }
             }
-            if (headTf == null) return;
+            if (headTf == null) return null;
 
-            if (showSunglasses && _sunglassesObj == null)
-            {
-                _sunglassesObj = BuildSunglassesRig(headTf);
-            }
-            if (_sunglassesObj != null) _sunglassesObj.SetActive(showSunglasses);
-
-            if (showCap && _streetCapObj == null)
-            {
-                _streetCapObj = BuildStreetCapRig(headTf);
-            }
-            if (_streetCapObj != null) _streetCapObj.SetActive(showCap);
-            if (_isVisualHiddenForFirstPerson)
-            {
-                ApplyFirstPersonVisualHiding(true);
-            }
+            GameObject fallbackMount = new GameObject("HeadAccessoryMount");
+            fallbackMount.transform.SetParent(headTf, false);
+            float invScale = 1f / Mathf.Max(0.005f, headTf.lossyScale.y);
+            fallbackMount.transform.localPosition = Vector3.zero;
+            fallbackMount.transform.localRotation = Quaternion.identity;
+            fallbackMount.transform.localScale = Vector3.one * invScale;
+            _headAccessoryMount = fallbackMount.transform;
+            return _headAccessoryMount;
         }
 
         private void LateUpdate()
@@ -634,24 +881,25 @@ namespace OurWorld.Player
             }
         }
 
-        private GameObject BuildSunglassesRig(Transform headTf)
+        internal static GameObject BuildSunglassesRig(Transform headTf, System.Collections.Generic.List<Material> ownedMats)
         {
             Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             Material lensMat = new Material(sh);
-            _ownedAccessoryMats.Add(lensMat);
+            ownedMats?.Add(lensMat);
             if (lensMat.HasProperty(BaseColorId)) lensMat.SetColor(BaseColorId, new Color(0.05f, 0.08f, 0.14f, 1f));
             if (lensMat.HasProperty("_Smoothness")) lensMat.SetFloat("_Smoothness", 0.92f);
             if (lensMat.HasProperty("_Metallic")) lensMat.SetFloat("_Metallic", 0.45f);
 
             Material frameMat = new Material(sh);
-            _ownedAccessoryMats.Add(frameMat);
+            ownedMats?.Add(frameMat);
             if (frameMat.HasProperty(BaseColorId)) frameMat.SetColor(BaseColorId, new Color(0.86f, 0.70f, 0.26f, 1f));
             if (frameMat.HasProperty("_Smoothness")) frameMat.SetFloat("_Smoothness", 0.85f);
             if (frameMat.HasProperty("_Metallic")) frameMat.SetFloat("_Metallic", 0.80f);
 
             GameObject root = new GameObject("Accessory_Sunglasses");
             root.transform.SetParent(headTf, false);
-            root.transform.localPosition = new Vector3(0f, 0.122f, 0.105f);
+            root.transform.localScale = Vector3.one;
+            root.transform.localPosition = new Vector3(0f, 0.068f, 0.100f);
             root.transform.localRotation = Quaternion.identity;
 
             CreateAccessoryPart("LensL", PrimitiveType.Cube, root.transform, new Vector3(-0.044f, 0f, 0.008f), new Vector3(0.068f, 0.038f, 0.014f), lensMat);
@@ -663,23 +911,24 @@ namespace OurWorld.Player
             return root;
         }
 
-        private GameObject BuildStreetCapRig(Transform headTf)
+        internal static GameObject BuildStreetCapRig(Transform headTf, System.Collections.Generic.List<Material> ownedMats)
         {
             Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             Material capMat = new Material(sh);
-            _ownedAccessoryMats.Add(capMat);
+            ownedMats?.Add(capMat);
             if (capMat.HasProperty(BaseColorId)) capMat.SetColor(BaseColorId, new Color(0.10f, 0.24f, 0.48f, 1f));
             if (capMat.HasProperty("_Smoothness")) capMat.SetFloat("_Smoothness", 0.25f);
 
             Material accentMat = new Material(sh);
-            _ownedAccessoryMats.Add(accentMat);
+            ownedMats?.Add(accentMat);
             if (accentMat.HasProperty(BaseColorId)) accentMat.SetColor(BaseColorId, new Color(0.95f, 0.72f, 0.20f, 1f));
             if (accentMat.HasProperty("_Smoothness")) accentMat.SetFloat("_Smoothness", 0.35f);
 
             GameObject root = new GameObject("Accessory_StreetCap");
             root.transform.SetParent(headTf, false);
-            root.transform.localPosition = new Vector3(0f, 0.175f, 0.008f);
-            root.transform.localRotation = Quaternion.Euler(-6f, 0f, 0f);
+            root.transform.localScale = Vector3.one;
+            root.transform.localPosition = new Vector3(0f, 0.144f, 0.004f);
+            root.transform.localRotation = Quaternion.Euler(4f, 0f, 0f);
 
             CreateAccessoryPart("Crown", PrimitiveType.Sphere, root.transform, new Vector3(0f, 0.010f, -0.012f), new Vector3(0.248f, 0.145f, 0.252f), capMat);
             CreateAccessoryPart("Visor", PrimitiveType.Cube, root.transform, new Vector3(0f, -0.014f, 0.140f), new Vector3(0.195f, 0.014f, 0.115f), capMat, Quaternion.Euler(10f, 0f, 0f));
@@ -2447,6 +2696,125 @@ namespace OurWorld.Player
                 if (_contact) _contact.Grounded = sampleGround && !_isCrouching && !_isSwimming && !IsSprintSliding;
                 humanoid.SetLocomotion(actualSpeed, _controller.isGrounded, _verticalVelocity, travel.normalized, sampleGround: sampleGround);
             }
+        }
+    }
+
+    /// <summary>
+    /// Mounted on a drivable vehicle's <c>SeatedDriverRoot</c> when the player enters any car so the seated driver
+    /// uses Deniz's exact <c>Mixamo_Deniz_Rig</c> (Remy), custom wardrobe dyes, hair color, sunglasses, and street cap
+    /// instead of falling back to a random NPC model.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class SeatedPlayerDriverSkin : MonoBehaviour
+    {
+        internal static readonly System.Collections.Generic.List<SeatedPlayerDriverSkin> ActiveSkins
+            = new System.Collections.Generic.List<SeatedPlayerDriverSkin>(8);
+
+        internal static void ClearRegistry() => ActiveSkins.Clear();
+
+        public Transform VisualRoot { get; private set; }
+        private Animator _anim;
+        private MixamoPoseRetargeter _retargeter;
+        private Renderer[] _legacyBody;
+        private Transform _headAccessoryMount;
+        private GameObject _sunglassesObj;
+        private GameObject _streetCapObj;
+        private readonly System.Collections.Generic.List<Material> _ownedMats
+            = new System.Collections.Generic.List<Material>(4);
+
+        internal void Bind(Transform visualRoot, Animator anim, MixamoPoseRetargeter retargeter, Renderer[] legacyBody)
+        {
+            VisualRoot = visualRoot;
+            _anim = anim;
+            _retargeter = retargeter;
+            _legacyBody = legacyBody;
+            if (!ActiveSkins.Contains(this)) ActiveSkins.Add(this);
+            EnsureLegacyHidden();
+        }
+
+        internal void EnsureLegacyHidden()
+        {
+            if (_legacyBody == null) return;
+            for (int i = 0; i < _legacyBody.Length; i++)
+            {
+                if (_legacyBody[i] != null && _legacyBody[i].enabled) _legacyBody[i].enabled = false;
+            }
+        }
+
+        internal void ApplyStyle(int jacketIdx, int pantsIdx, int hairIdx, bool showSunglasses, bool showCap)
+        {
+            if (VisualRoot == null) return;
+            EnsureLegacyHidden();
+
+            PlayerFootController.ApplyMaterialTintToRoot(
+                VisualRoot, "MAT_Char_Shirt", "Top", isHair: false, PlayerFootController.GetJacketColor(jacketIdx));
+            PlayerFootController.ApplyMaterialTintToRoot(
+                VisualRoot, "MAT_Char_Pants", "Bottom", isHair: false, PlayerFootController.GetPantsColor(pantsIdx));
+            PlayerFootController.ApplyMaterialTintToRoot(
+                VisualRoot, "MAT_Char_Hair", "Hair", isHair: true, PlayerFootController.GetHairColor(hairIdx));
+
+            if (showSunglasses || showCap || _headAccessoryMount != null)
+            {
+                Transform headMount = GetOrCreateHeadMount();
+                if (headMount != null)
+                {
+                    if (showSunglasses && _sunglassesObj == null)
+                    {
+                        _sunglassesObj = PlayerFootController.BuildSunglassesRig(headMount, _ownedMats);
+                    }
+                    if (_sunglassesObj != null) _sunglassesObj.SetActive(showSunglasses);
+
+                    if (showCap && _streetCapObj == null)
+                    {
+                        _streetCapObj = PlayerFootController.BuildStreetCapRig(headMount, _ownedMats);
+                        // Seat the cap snugger inside low-roof car cabins so the crown button stays well below the headliner
+                        _streetCapObj.transform.localPosition = new Vector3(0f, 0.128f, 0.004f);
+                        _streetCapObj.transform.localScale = Vector3.one * 0.92f;
+                    }
+                    if (_streetCapObj != null) _streetCapObj.SetActive(showCap);
+                }
+            }
+        }
+
+        private Transform GetOrCreateHeadMount()
+        {
+            if (_headAccessoryMount != null) return _headAccessoryMount;
+            if (_retargeter != null)
+            {
+                GameObject mount = new GameObject("HeadAccessoryMount");
+                if (_retargeter.Wear(mount.transform, HumanBodyBones.Head))
+                {
+                    _headAccessoryMount = mount.transform;
+                    return _headAccessoryMount;
+                }
+                Destroy(mount);
+            }
+            if (_anim != null && _anim.isHuman)
+            {
+                Transform headBone = _anim.GetBoneTransform(HumanBodyBones.Head);
+                if (headBone != null)
+                {
+                    GameObject mount = new GameObject("HeadAccessoryMount");
+                    mount.transform.SetParent(headBone, false);
+                    float invScale = 1f / Mathf.Max(0.005f, headBone.lossyScale.y);
+                    mount.transform.localPosition = Vector3.zero;
+                    mount.transform.localRotation = Quaternion.identity;
+                    mount.transform.localScale = Vector3.one * invScale;
+                    _headAccessoryMount = mount.transform;
+                    return _headAccessoryMount;
+                }
+            }
+            return null;
+        }
+
+        private void OnDestroy()
+        {
+            ActiveSkins.Remove(this);
+            for (int i = 0; i < _ownedMats.Count; i++)
+            {
+                if (_ownedMats[i] != null) Destroy(_ownedMats[i]);
+            }
+            _ownedMats.Clear();
         }
     }
 }

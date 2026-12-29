@@ -83,6 +83,23 @@ class M:
     PlateWhite = MatSpec(FIN_TRIM, "#ECEEF2", metal=0.12, gloss=0.65)
     PlateBlue = MatSpec(FIN_TRIM, "#144BA6", metal=0.25, gloss=0.68)
 
+    # Premium Multi-Material Automotive Interior Palette (0 extra draw calls via Coachwork vertex channels)
+    IntLeather = MatSpec(FIN_TRIM, "#16181D", metal=0.04, gloss=0.46)
+    IntLeatherInsert = MatSpec(FIN_TRIM, "#101216", metal=0.04, gloss=0.28, carbon=0.35)
+    IntStitchRed = MatSpec(FIN_TRIM, "#A81B1E", metal=0.05, gloss=0.34)
+    IntMattePlastic = MatSpec(FIN_TRIM, "#22262E", metal=0.05, gloss=0.28)
+    IntLowerPlastic = MatSpec(FIN_TRIM, "#171A20", metal=0.04, gloss=0.22)
+    IntPianoBlack = MatSpec(FIN_TRIM, "#08090C", metal=0.14, gloss=0.94)
+    IntBrushedAlu = MatSpec(FIN_TRIM, "#BAC4D0", metal=0.90, gloss=0.72)
+    IntCarpet = MatSpec(FIN_TRIM, "#111317", metal=0.01, gloss=0.08, carbon=0.22)
+    IntHeadliner = MatSpec(FIN_TRIM, "#ABAFA8", metal=0.01, gloss=0.14)
+    IntScreenBase = MatSpec(FIN_TRIM, "#091320", metal=0.08, gloss=0.92, emit=0.18, no_ao=True)
+    IntScreenUi = MatSpec(FIN_TRIM, "#34C4DF", metal=0.05, gloss=0.88, emit=0.52, no_ao=True)
+    IntGaugeNeedle = MatSpec(FIN_TRIM, "#F24423", metal=0.05, gloss=0.82, emit=0.72, no_ao=True)
+    IntButtonGlow = MatSpec(FIN_TRIM, "#D4E0EE", metal=0.05, gloss=0.82, emit=0.38, no_ao=True)
+    IntMirrorGlass = MatSpec(FIN_TRIM, "#B4C0CC", metal=0.95, gloss=0.97)
+    IntSeatbelt = MatSpec(FIN_TRIM, "#1A1D22", metal=0.03, gloss=0.24)
+
 
 def u2b(p):
     """Maps Unity (x=right, y=up, z=fwd) to Blender (-x, -z, y). Determinant = +1 so CCW winding is preserved!

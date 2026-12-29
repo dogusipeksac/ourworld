@@ -177,14 +177,15 @@ namespace OurWorld.World
                         PlayerActionAnimator.Play(mode, transform, PlayerActionKind.ChangeOutfit, onClimax: () =>
                         {
                             if (SaveManager.Instance == null || mode.FootController == null) return;
-                            int nextColor = (SaveManager.Instance.Data.playerJacketColorIndex + 1) % 4;
+                            string[] outfitNames = en
+                                ? new[] { "Classic Navy", "Burgundy Leather", "Olive Parka", "Charcoal Street", "Istanbul Turquoise", "Saffron Mustard", "Cream Linen", "Plum Velvet" }
+                                : new[] { "Klasik Lacivert", "Bordo Deri", "Zeytin Parka", "Antrasit Sokak", "İstanbul Turkuazı", "Safran Hardal", "Krem Keten", "Mürdüm Kadife" };
+                            int count = Mathf.Min(outfitNames.Length, OurWorld.Player.PlayerFootController.JacketColorCount);
+                            int nextColor = (SaveManager.Instance.Data.playerJacketColorIndex + 1) % count;
                             SaveManager.Instance.Data.playerJacketColorIndex = nextColor;
                             SaveManager.Instance.Save();
                             mode.FootController.ApplyJacketColor(nextColor);
-                            GameFeelAudio.SpawnBurst(mode.ActiveWorldPosition + Vector3.up * 1.15f, new Color(0.38f, 0.85f, 0.80f), count: 12, spread: 0.45f);
-                            string[] outfitNames = en
-                                ? new[] { "Classic Navy Jacket", "Burgundy Leather Jacket", "Olive Parka", "Charcoal Coat" }
-                                : new[] { "Klasik Lacivert Ceket", "Bordo Deri Ceket", "Zeytin Parka", "Antrasit Mont" };
+                            GameFeelAudio.SpawnBurst(mode.ActiveWorldPosition + Vector3.up * 1.15f, OurWorld.Player.PlayerFootController.GetJacketColor(nextColor), count: 12, spread: 0.45f);
                             mode.RaiseStatusMessage(en
                                 ? $"Changed outfit from wardrobe: {outfitNames[nextColor]}"
                                 : $"Gardıroptan kıyafet değiştirdin: {outfitNames[nextColor]}");

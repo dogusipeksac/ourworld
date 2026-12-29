@@ -23,6 +23,8 @@ namespace OurWorld.Editor.Tests
                 "GRIDROAM/AtlasExterior",
                 "GRIDROAM/LakeSurface",
                 "GRIDROAM/BosphorusSurface",
+                "GRIDROAM/IslandOceanSurface",
+                "GRIDROAM/ClearPoolSurface",
             };
 
             foreach (string name in shaderNames)
@@ -76,6 +78,25 @@ namespace OurWorld.Editor.Tests
                 Assert.AreEqual("GRIDROAM/MobilePBR", mat.shader.name, $"Material should use GRIDROAM/MobilePBR: {p}");
                 Assert.IsTrue(mat.enableInstancing, $"GPU Instancing must be enabled: {p}");
             }
+
+            // Also verify legacy world materials under Art/Materials were migrated in-place to GRIDROAM/MobilePBR
+            string[] allMats = AssetDatabase.FindAssets("t:Material", new[] { "Assets/GRIDROAM/Art/Materials" });
+            int mobilePbrLegacy = 0;
+            int maskMapCount = 0;
+            foreach (string g in allMats)
+            {
+                string p = AssetDatabase.GUIDToAssetPath(g).Replace('\\', '/');
+                if (p.Contains("/MobilePBR/")) continue;
+                Material m = AssetDatabase.LoadAssetAtPath<Material>(p);
+                if (m != null && m.shader != null && m.shader.name == "GRIDROAM/MobilePBR")
+                {
+                    mobilePbrLegacy++;
+                    Assert.IsTrue(m.enableInstancing, $"Migrated material must enable GPU Instancing: {p}");
+                    if (m.IsKeywordEnabled("_MASKMAP") && m.GetTexture("_MaskMap") != null) maskMapCount++;
+                }
+            }
+            Assert.GreaterOrEqual(mobilePbrLegacy, 120, $"Expected >=120 migrated legacy materials on GRIDROAM/MobilePBR, found {mobilePbrLegacy}");
+            Assert.GreaterOrEqual(maskMapCount, 45, $"Expected >=45 migrated materials bound to packed MAES masks, found {maskMapCount}");
         }
 
         [Test]
@@ -87,7 +108,29 @@ namespace OurWorld.Editor.Tests
                 ("Assets/GRIDROAM/Art/Models/Blender/Istanbul_ATM.fbx", new[] { "ATM_Body", "ATM_Fascia", "ATM_Screen" }),
                 ("Assets/GRIDROAM/Art/Models/Blender/Gas_FuelPump.fbx", new[] { "Gas_FuelPump" }),
                 ("Assets/GRIDROAM/Art/Models/Blender/LODs/Istanbul_WaterJug_LOD.fbx", new[] { "Damacana_LOD0", "Damacana_LOD1", "Damacana_LOD2" }),
+                ("Assets/GRIDROAM/Art/Models/Blender/Sultanbeyli_Dumpster.fbx", new[] { "Sultanbeyli_Dumpster" }),
+                ("Assets/GRIDROAM/Art/Models/Blender/Street_TrashCan.fbx", new[] { "Street_TrashCan" }),
+                ("Assets/GRIDROAM/Art/Models/Blender/Market_KasaBandi.fbx", new[] { "Market_KasaBandi" }),
+                ("Assets/GRIDROAM/Art/Models/Blender/Interior_DrinkFridge.fbx", new[] { "Interior_DrinkFridge" }),
+                ("Assets/GRIDROAM/Art/Models/Blender/Interior_MarketCounter.fbx", new[] { "Interior_MarketCounter" }),
+                ("Assets/GRIDROAM/Art/Models/Blender/Street_Lamp.fbx", new[] { "Street_Lamp" }),
+                ("Assets/GRIDROAM/Art/Models/Blender/Interior_GarageTools.fbx", new[] { "Interior_GarageTools" }),
+                ("Assets/GRIDROAM/Resources/RoadInfra/Street_ManholeCover.fbx", new[] { "Street_ManholeCover" }),
+                ("Assets/GRIDROAM/Resources/RoadInfra/Street_StormDrain.fbx", new[] { "Street_StormDrain" }),
             };
+
+            Assert.IsTrue(QualitySettings.streamingMipmapsActive, "Texture Streaming (streamingMipmapsActive) must be enabled for mobile VRAM control");
+
+            foreach (string resMat in new[] { "RoadInfra/M_PBR_ManholeCover", "RoadInfra/M_PBR_StormDrain" })
+            {
+                Material rm = Resources.Load<Material>(resMat);
+                Assert.IsNotNull(rm, $"Missing Cycles-baked road infra material: {resMat}");
+                Assert.AreEqual("GRIDROAM/MobilePBR", rm.shader.name);
+                Assert.IsTrue(rm.enableInstancing);
+                Assert.IsNotNull(rm.GetTexture("_BaseMap"), $"Missing Albedo on {resMat}");
+                Assert.IsNotNull(rm.GetTexture("_BumpMap"), $"Missing Baked Normal on {resMat}");
+                Assert.IsNotNull(rm.GetTexture("_MaskMap"), $"Missing Baked MAES on {resMat}");
+            }
 
             foreach (var (path, requiredNodes) in expected)
             {
@@ -110,6 +153,26 @@ namespace OurWorld.Editor.Tests
                     Assert.Greater(mf.sharedMesh.uv.Length, 0, $"Missing UVs on {mf.name} in {path}");
                 }
             }
+
+            // Guard against missing bake_space_transform=True (90-deg tipped meshes!) by verifying Y-up local mesh bounds
+            void AssertHeightY(string assetPath, float minY, float maxY)
+            {
+                GameObject go = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+                Assert.IsNotNull(go, $"Missing FBX: {assetPath}");
+                MeshFilter[] mfs = go.GetComponentsInChildren<MeshFilter>(true);
+                float maxBoundY = mfs.Max(f => f.sharedMesh.bounds.max.y) - mfs.Min(f => f.sharedMesh.bounds.min.y);
+                Assert.IsTrue(maxBoundY >= minY && maxBoundY <= maxY,
+                    $"FBX '{assetPath}' local mesh height Y={maxBoundY:0.000}m outside expected [{minY:0.00}..{maxY:0.00}]m (missing bake_space_transform=True?)");
+            }
+
+            AssertHeightY("Assets/GRIDROAM/Art/Models/Blender/Istanbul_WaterJug.fbx", 0.40f, 0.60f);
+            AssertHeightY("Assets/GRIDROAM/Art/Models/Blender/Istanbul_ATM.fbx", 1.70f, 2.30f);
+            AssertHeightY("Assets/GRIDROAM/Art/Models/Blender/Gas_FuelPump.fbx", 1.90f, 2.30f);
+            AssertHeightY("Assets/GRIDROAM/Art/Models/Blender/Street_Lamp.fbx", 4.50f, 5.50f);
+            AssertHeightY("Assets/GRIDROAM/Art/Models/Blender/Sultanbeyli_Dumpster.fbx", 1.10f, 1.45f);
+            AssertHeightY("Assets/GRIDROAM/Art/Models/Blender/Street_TrashCan.fbx", 0.80f, 1.05f);
+            AssertHeightY("Assets/GRIDROAM/Resources/RoadInfra/Street_ManholeCover.fbx", 0.005f, 0.045f);
+            AssertHeightY("Assets/GRIDROAM/Resources/RoadInfra/Street_StormDrain.fbx", 0.005f, 0.045f);
         }
     }
 }

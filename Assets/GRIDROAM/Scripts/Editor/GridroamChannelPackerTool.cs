@@ -48,9 +48,446 @@ namespace OurWorld.Editor
         {
             int packedCount = PackAllSourceSets();
             int matCount = BuildMaterialLibrary();
+            int roadInfra = BuildBakedRoadInfraResources();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log($"[GridroamChannelPackerTool] Packed {packedCount} MAES maps and synced {matCount} shared Mobile PBR materials.");
+            Debug.Log($"[GridroamChannelPackerTool] Packed {packedCount} MAES maps, synced {matCount} Mobile PBR materials, and built {roadInfra} Cycles-baked road infra materials.");
+        }
+
+        [MenuItem("GRIDROAM/Realism/Build Baked Road Infra Resources")]
+        public static int BuildBakedRoadInfraResources()
+        {
+            Shader shader = Shader.Find(MobilePbrShaderName);
+            if (shader == null) return 0;
+
+            const string resDir = "Assets/GRIDROAM/Resources/RoadInfra";
+            const string texDir = "Assets/GRIDROAM/Art/Textures/BakedRoadInfra";
+            Directory.CreateDirectory(resDir);
+
+            // Ensure runtime-loadable copies of the low-poly Cycles-baked FBX meshes exist in Resources/RoadInfra
+            string[] fbxNames = { "Street_ManholeCover.fbx", "Street_StormDrain.fbx" };
+            for (int i = 0; i < fbxNames.Length; i++)
+            {
+                string src = $"Assets/GRIDROAM/Art/Models/Blender/{fbxNames[i]}";
+                string dst = $"{resDir}/{fbxNames[i]}";
+                if (File.Exists(src))
+                {
+                    File.Copy(src, dst, overwrite: true);
+                    AssetDatabase.ImportAsset(dst, ImportAssetOptions.ForceUpdate);
+                }
+            }
+
+            var defs = new[]
+            {
+                ("M_PBR_ManholeCover", "Street_Manhole_Albedo.png", "Street_Manhole_Normal.png", "Street_Manhole_MAES.png", 1.15f, 0.25f),
+                ("M_PBR_StormDrain",   "Street_StormDrain_Albedo.png", "Street_StormDrain_Normal.png", "Street_StormDrain_MAES.png", 1.25f, 0.30f),
+            };
+
+            int created = 0;
+            for (int i = 0; i < defs.Length; i++)
+            {
+                var (matName, alb, nrm, maes, bumpScale, porosity) = defs[i];
+                string matPath = $"{resDir}/{matName}.mat";
+                Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+                if (mat == null)
+                {
+                    mat = new Material(shader) { name = matName };
+                    AssetDatabase.CreateAsset(mat, matPath);
+                }
+                else
+                {
+                    mat.shader = shader;
+                }
+
+                Texture2D albTex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/{alb}");
+                Texture2D nrmTex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/{nrm}");
+                Texture2D maesTex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{texDir}/{maes}");
+
+                mat.SetTexture("_BaseMap", albTex);
+                mat.SetColor("_BaseColor", Color.white);
+                mat.SetTexture("_BumpMap", nrmTex);
+                mat.SetFloat("_BumpScale", bumpScale);
+                mat.SetFloat("_UseNormalMap", nrmTex != null ? 1f : 0f);
+                SetKw(mat, "_NORMALMAP", nrmTex != null);
+
+                mat.SetTexture("_MaskMap", maesTex);
+                mat.SetFloat("_UseMaskMap", maesTex != null ? 1f : 0f);
+                SetKw(mat, "_MASKMAP", maesTex != null);
+
+                mat.SetFloat("_Metallic", 1.0f);
+                mat.SetFloat("_Smoothness", 1.0f);
+                mat.SetFloat("_OcclusionStrength", 0.92f);
+                mat.SetFloat("_UseWeathering", 1f);
+                mat.SetFloat("_Porosity", porosity);
+                mat.SetFloat("_WearStrength", 0.06f);
+                SetKw(mat, "_WEATHERING_ON", true);
+                mat.enableInstancing = true;
+                EditorUtility.SetDirty(mat);
+                created++;
+            }
+
+            AssetDatabase.SaveAssets();
+            return created;
+        }
+
+        [MenuItem("GRIDROAM/Realism/Migrate Legacy Opaque Materials to MobilePBR")]
+        public static void MigrateLegacyMaterialsMenu()
+        {
+            int migrated = MigrateLegacyMaterialsToMobilePbr();
+            Debug.Log($"[GridroamChannelPackerTool] Migrated {migrated} legacy opaque materials in-place to GRIDROAM/MobilePBR (GUIDs preserved).");
+        }
+
+        /// <summary>
+        /// Upgrades eligible opaque URP/Lit materials under Assets/GRIDROAM/Art/Materials/ in-place
+        /// to GRIDROAM/MobilePBR with packed MAES masks, physically calibrated PBR parameters,
+        /// rain wetness, automotive clearcoat, GPU Instancing, and 3-tier Shader LODs.
+        /// Preserves every asset path, .meta GUID, Albedo texture, UV tiling/offset, tint, normal map, and emission.
+        /// </summary>
+        public static int MigrateLegacyMaterialsToMobilePbr()
+        {
+            Shader mobilePbr = Shader.Find(MobilePbrShaderName);
+            if (mobilePbr == null)
+            {
+                Debug.LogError($"[GridroamChannelPackerTool] Missing shader {MobilePbrShaderName}.");
+                return 0;
+            }
+
+            string[] guids = AssetDatabase.FindAssets("t:Material", new[] { "Assets/GRIDROAM/Art/Materials" });
+            int count = 0;
+
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]).Replace('\\', '/');
+                if (path.Contains("/MobilePBR/")) continue;
+
+                Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (mat == null || mat.shader == null) continue;
+
+                string shaderName = mat.shader.name;
+                bool isUrpLit = shaderName == "Universal Render Pipeline/Lit";
+                bool alreadyMigrated = shaderName == MobilePbrShaderName;
+                if (!isUrpLit && !alreadyMigrated) continue;
+
+                string fileName = Path.GetFileNameWithoutExtension(path);
+                string key = fileName.ToLowerInvariant();
+                if (key.Contains("water") || key.Contains("sea_") || key.Contains("weather_")) continue;
+
+                if (isUrpLit)
+                {
+                    if ((mat.HasProperty("_Surface") && mat.GetFloat("_Surface") >= 0.5f) ||
+                        mat.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT"))
+                    {
+                        continue;
+                    }
+                }
+
+                // Snapshot existing visual properties BEFORE changing shader
+                Texture baseTex = mat.HasProperty("_BaseMap") ? mat.GetTexture("_BaseMap") : null;
+                Vector2 baseScale = mat.HasProperty("_BaseMap") ? mat.GetTextureScale("_BaseMap") : Vector2.one;
+                Vector2 baseOffset = mat.HasProperty("_BaseMap") ? mat.GetTextureOffset("_BaseMap") : Vector2.zero;
+                Color baseColor = mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Color.white;
+                Texture bumpTex = mat.HasProperty("_BumpMap") ? mat.GetTexture("_BumpMap") : null;
+                float bumpScale = mat.HasProperty("_BumpScale") ? mat.GetFloat("_BumpScale") : 1f;
+                float metallic = mat.HasProperty("_Metallic") ? mat.GetFloat("_Metallic") : 0f;
+                float smoothness = mat.HasProperty("_Smoothness") ? mat.GetFloat("_Smoothness") : 0.42f;
+                float cutoff = mat.HasProperty("_Cutoff") ? mat.GetFloat("_Cutoff") : 0.5f;
+                bool alphaClip = mat.IsKeywordEnabled("_ALPHATEST_ON") || (mat.HasProperty("_AlphaClip") && mat.GetFloat("_AlphaClip") > 0.5f);
+                float cull = mat.HasProperty("_Cull") ? mat.GetFloat("_Cull") : 2f;
+                Color emissionColor = mat.HasProperty("_EmissionColor") ? mat.GetColor("_EmissionColor") : Color.black;
+                bool hasEmission = mat.IsKeywordEnabled("_EMISSION") || mat.IsKeywordEnabled("_EMISSION_ON") ||
+                                   (emissionColor.maxColorComponent > 0.01f);
+
+                // Switch shader in-place (preserves .mat asset & .meta GUID!)
+                mat.shader = mobilePbr;
+                mat.SetTexture("_BaseMap", baseTex);
+                mat.SetTextureScale("_BaseMap", baseScale);
+                mat.SetTextureOffset("_BaseMap", baseOffset);
+                mat.SetColor("_BaseColor", baseColor);
+                mat.SetFloat("_Cutoff", cutoff);
+                mat.SetFloat("_AlphaClip", alphaClip ? 1f : 0f);
+                SetKw(mat, "_ALPHATEST_ON", alphaClip);
+                mat.SetFloat("_Cull", cull);
+
+                // Classify material into physical PBR profile & optional packed MAES mask
+                string maesSet = null;
+                string fallbackNormalPath = null;
+                float porosity = 0.35f;
+                float wear = 0.07f;
+                float occlusionStrength = 0.85f;
+                bool useClearcoat = false;
+                float clearcoatMask = 0f;
+                float clearcoatSmooth = 0.92f;
+                bool useWeathering = true;
+                float nightEmissionBoost = 1.0f;
+
+                if (key.Contains("car_") || key.Contains("sedan_body") || key.Contains("tramred") || key.Contains("brake_caliper"))
+                {
+                    metallic = key.Contains("caliper") ? 0.35f : Mathf.Max(metallic, 0.48f);
+                    smoothness = 0.84f;
+                    useClearcoat = true;
+                    clearcoatMask = 0.88f;
+                    clearcoatSmooth = 0.94f;
+                    porosity = 0.05f;
+                    wear = 0.02f;
+                }
+                else if (key.Contains("chrome") || key.Contains("brass") || key.Contains("gold"))
+                {
+                    metallic = 0.95f;
+                    smoothness = 0.90f;
+                    porosity = 0.05f;
+                    wear = 0.03f;
+                }
+                else if (key.Contains("glass"))
+                {
+                    metallic = 0.08f;
+                    smoothness = 0.94f;
+                    useClearcoat = true;
+                    clearcoatMask = 0.70f;
+                    clearcoatSmooth = 0.96f;
+                    porosity = 0.04f;
+                    wear = 0.02f;
+                }
+                else if (key.Contains("galvanized") || key.Contains("roofmetal") || key.Contains("bridgesteel") ||
+                         key.Contains("gantry") || key.Contains("rust") || key.Contains("container") ||
+                         key.Contains("leadroof") || key.Contains("metal_trash") || key.Contains("barrel") || key.Contains("hydrant"))
+                {
+                    maesSet = "CorrugatedSteel005";
+                    metallic = key.Contains("rust") ? 0.58f : Mathf.Max(metallic, 0.82f);
+                    smoothness = key.Contains("rust") ? 0.55f : 0.78f;
+                    porosity = 0.16f;
+                    wear = 0.10f;
+                }
+                else if (key.Contains("brick"))
+                {
+                    maesSet = "Bricks059";
+                    fallbackNormalPath = $"{ThemeTexturesRoot}/ph_brick_normal.png";
+                    metallic = 0f;
+                    smoothness = 0.90f;
+                    porosity = 0.62f;
+                    wear = 0.09f;
+                }
+                else if (key.Contains("plaster") || key.Contains("apartment") || key.Contains("facade") ||
+                         key.Contains("walls") || key.Contains("interiorpaint"))
+                {
+                    maesSet = "Plaster003";
+                    fallbackNormalPath = $"{ThemeTexturesRoot}/ph_plaster_normal.png";
+                    metallic = 0f;
+                    smoothness = 0.88f;
+                    porosity = key.Contains("interior") ? 0.15f : 0.52f;
+                    wear = key.Contains("interior") ? 0.04f : 0.09f;
+                }
+                else if (key.Contains("kilitparke") || key.Contains("paving") || key.Contains("cobble"))
+                {
+                    maesSet = "PavingStones070";
+                    fallbackNormalPath = $"{ThemeTexturesRoot}/ph_cobblestone_normal.png";
+                    metallic = 0f;
+                    smoothness = 0.92f;
+                    porosity = 0.58f;
+                    wear = 0.09f;
+                }
+                else if (key.Contains("asphalt") || key.Contains("ground_urban") || key.Contains("road"))
+                {
+                    maesSet = "Asphalt012";
+                    fallbackNormalPath = $"{ThemeTexturesRoot}/hamidiye_asphalt_normal.png";
+                    metallic = 0f;
+                    smoothness = 0.92f;
+                    porosity = 0.68f;
+                    wear = 0.10f;
+                }
+                else if (key.Contains("concrete") || key.Contains("sidewalk") || key.Contains("dock") || key.Contains("barrier"))
+                {
+                    maesSet = "Concrete034";
+                    fallbackNormalPath = $"{ThemeTexturesRoot}/ph_plaster_normal.png";
+                    metallic = 0f;
+                    smoothness = 0.88f;
+                    porosity = 0.56f;
+                    wear = 0.10f;
+                }
+                else if (key.Contains("rooftile"))
+                {
+                    maesSet = "RoofingTiles006";
+                    fallbackNormalPath = $"{ThemeTexturesRoot}/ph_rooftiles_normal.png";
+                    metallic = 0f;
+                    smoothness = 0.88f;
+                    porosity = 0.35f;
+                    wear = 0.08f;
+                }
+                else if (key.Contains("rock") || key.Contains("cliff") || key.Contains("travertine") || key.Contains("stone"))
+                {
+                    maesSet = "Rock030";
+                    metallic = 0f;
+                    smoothness = key.Contains("travertine") ? 0.95f : 0.86f;
+                    porosity = 0.45f;
+                    wear = 0.08f;
+                }
+                else if (key.Contains("earth") || key.Contains("soil"))
+                {
+                    maesSet = "Ground037";
+                    metallic = 0f;
+                    smoothness = 0.80f;
+                    porosity = 0.70f;
+                    wear = 0.10f;
+                }
+                else if (key.Contains("foliage") || key.Contains("hedge") || key.Contains("grass") || key.Contains("meshgreen"))
+                {
+                    maesSet = "Grass001";
+                    metallic = 0f;
+                    smoothness = 0.82f;
+                    porosity = 0.48f;
+                    wear = 0.08f;
+                }
+                else if (key.Contains("rubber") || key.Contains("tyre") || key.Contains("shoesole"))
+                {
+                    metallic = 0f;
+                    smoothness = 0.24f;
+                    porosity = 0.35f;
+                    wear = 0.07f;
+                }
+                else if (key.Contains("wood") || key.Contains("bark") || key.Contains("furniture") || key.Contains("door"))
+                {
+                    fallbackNormalPath = key.Contains("bark") ? $"{ThemeTexturesRoot}/bark_tree_normal.png" : $"{ThemeTexturesRoot}/ph_woodplanks_normal.png";
+                    metallic = 0f;
+                    smoothness = key.Contains("bark") ? 0.18f : 0.36f;
+                    porosity = 0.48f;
+                    wear = 0.07f;
+                }
+                else if (key.Contains("fabric") || key.Contains("awning") || key.Contains("curtain") ||
+                         key.Contains("pants") || key.Contains("shirt") || key.Contains("undershirt"))
+                {
+                    metallic = 0f;
+                    smoothness = 0.15f;
+                    porosity = 0.60f;
+                    wear = 0.05f;
+                }
+                else if (key.Contains("char_skin") || key.Contains("char_lips"))
+                {
+                    metallic = 0f;
+                    smoothness = key.Contains("lips") ? 0.44f : 0.34f;
+                    porosity = 0.10f;
+                    wear = 0.02f;
+                    useWeathering = false;
+                }
+                else if (key.Contains("char_eye"))
+                {
+                    metallic = 0f;
+                    smoothness = 0.92f;
+                    useClearcoat = true;
+                    clearcoatMask = 0.65f;
+                    clearcoatSmooth = 0.96f;
+                    porosity = 0f;
+                    wear = 0f;
+                    useWeathering = false;
+                }
+                else if (key.Contains("char_hair"))
+                {
+                    metallic = 0f;
+                    smoothness = 0.42f;
+                    porosity = 0.20f;
+                    wear = 0.03f;
+                    useWeathering = false;
+                }
+                else if (key.Contains("char_belt") || key.Contains("char_shoes"))
+                {
+                    metallic = 0f;
+                    smoothness = 0.48f;
+                    porosity = 0.22f;
+                    wear = 0.06f;
+                }
+                else if (key.Contains("can_") || key.Contains("paintcan") || key.Contains("sign") || key.Contains("pvc"))
+                {
+                    metallic = key.Contains("can_") ? 0.72f : 0.05f;
+                    smoothness = 0.74f;
+                    porosity = 0.08f;
+                    wear = 0.04f;
+                }
+                else if (key.Contains("window_lit") || key.Contains("streetlamp_glow"))
+                {
+                    hasEmission = true;
+                    if (emissionColor.maxColorComponent <= 0.01f)
+                        emissionColor = baseColor * 1.4f;
+                    nightEmissionBoost = 1.65f;
+                    useWeathering = false;
+                    metallic = 0f;
+                    smoothness = 0.80f;
+                }
+                else if (key.Contains("taillight") || key.Contains("reverselight") || key.Contains("trafficlight") ||
+                         key.Contains("beacon") || key.Contains("ringteal") || key.Contains("flood_lights"))
+                {
+                    nightEmissionBoost = 1.0f; // runtime scripts control intensity directly
+                    useWeathering = false;
+                    smoothness = Mathf.Max(smoothness, 0.75f);
+                }
+
+                // Bind Normal Map (preserve existing or assign matched fallback only when mesh has texture/surface)
+                if (bumpTex == null && !string.IsNullOrEmpty(fallbackNormalPath) && baseTex != null)
+                {
+                    bumpTex = AssetDatabase.LoadAssetAtPath<Texture2D>(fallbackNormalPath);
+                    bumpScale = 0.75f;
+                }
+                if (bumpTex != null)
+                {
+                    mat.SetTexture("_BumpMap", bumpTex);
+                    mat.SetFloat("_BumpScale", Mathf.Clamp(bumpScale, 0.25f, 1.35f));
+                    mat.SetFloat("_UseNormalMap", 1f);
+                    SetKw(mat, "_NORMALMAP", true);
+                }
+                else
+                {
+                    mat.SetTexture("_BumpMap", null);
+                    mat.SetFloat("_UseNormalMap", 0f);
+                    SetKw(mat, "_NORMALMAP", false);
+                }
+
+                // Bind Packed MAES Mask (skip on pure emissive bulbs so B channel doesn't attenuate glow)
+                Texture2D maesTex = (!hasEmission && !string.IsNullOrEmpty(maesSet))
+                    ? AssetDatabase.LoadAssetAtPath<Texture2D>($"{PackedMasksRoot}/{maesSet}_MAES.png")
+                    : null;
+                if (maesTex != null)
+                {
+                    mat.SetTexture("_MaskMap", maesTex);
+                    mat.SetFloat("_UseMaskMap", 1f);
+                    SetKw(mat, "_MASKMAP", true);
+                }
+                else
+                {
+                    mat.SetTexture("_MaskMap", null);
+                    mat.SetFloat("_UseMaskMap", 0f);
+                    SetKw(mat, "_MASKMAP", false);
+                }
+
+                mat.SetFloat("_Metallic", Mathf.Clamp01(metallic));
+                mat.SetFloat("_Smoothness", Mathf.Clamp01(smoothness));
+                mat.SetFloat("_OcclusionStrength", occlusionStrength);
+
+                mat.SetColor("_EmissionColor", emissionColor);
+                mat.SetFloat("_UseEmission", hasEmission ? 1f : 0f);
+                mat.SetFloat("_EmissionNightBoost", nightEmissionBoost);
+                SetKw(mat, "_EMISSION_ON", hasEmission);
+                SetKw(mat, "_EMISSION", hasEmission);
+
+                mat.SetFloat("_UseClearcoat", useClearcoat ? 1f : 0f);
+                mat.SetFloat("_ClearCoatMask", clearcoatMask);
+                mat.SetFloat("_ClearCoatSmoothness", clearcoatSmooth);
+                SetKw(mat, "_CLEARCOAT_ON", useClearcoat);
+
+                mat.SetFloat("_UseWeathering", useWeathering ? 1f : 0f);
+                mat.SetFloat("_Porosity", porosity);
+                mat.SetFloat("_WearStrength", wear);
+                SetKw(mat, "_WEATHERING_ON", useWeathering);
+
+                mat.enableInstancing = true;
+                EditorUtility.SetDirty(mat);
+                count++;
+            }
+
+            AssetDatabase.SaveAssets();
+            return count;
+        }
+
+        private static void SetKw(Material mat, string kw, bool on)
+        {
+            if (on) mat.EnableKeyword(kw);
+            else mat.DisableKeyword(kw);
         }
 
         public static int PackAllSourceSets()

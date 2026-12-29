@@ -12,7 +12,7 @@ namespace OurWorld.Player
     {
         private void HandleInteractPressed()
         {
-            if (IsModalLocked || Time.frameCount == _dialogueClosedFrame || _isSeatTransitioning)
+            if (IsModalLocked || Time.frameCount == _dialogueClosedFrame || _isSeatTransitioning || _isHijackingVehicle)
             {
                 return;
             }
@@ -188,20 +188,29 @@ namespace OurWorld.Player
                 case InteractableKind.TownVehicle:
                 {
                     SedanVehicleController vehicle = target.GetComponentInParent<SedanVehicleController>();
+                    VehicleOccupants.OccupantSnapshot evicted = default;
                     if (vehicle == null && target.Kind == InteractableKind.TownVehicle &&
                         PoliceWantedSystem.Instance != null && PoliceWantedSystem.Instance.IsHijackablePoliceCruiser(target.gameObject))
                     {
+                        VehicleOccupants.TryCaptureOccupants(target.gameObject, out evicted);
                         vehicle = PoliceWantedSystem.Instance.TryHijackPoliceCruiser(target.gameObject);
                     }
                     if (vehicle == null && target.Kind == InteractableKind.TownVehicle && AmbientTrafficManager.Instance != null)
                     {
-                        vehicle = AmbientTrafficManager.Instance.TryHijackTrafficCar(target.gameObject);
+                        vehicle = AmbientTrafficManager.Instance.TryHijackTrafficCar(target.gameObject, out evicted, autoEjectOccupants: false);
                     }
                     if (vehicle == null && target.Kind == InteractableKind.PlayerVehicle)
                     {
                         vehicle = playerSedan;
                     }
-                    TryEnterVehicle(vehicle);
+                    if (evicted.HasDriver || evicted.HasPassenger)
+                    {
+                        BeginGtaHijackTakeover(vehicle, evicted);
+                    }
+                    else
+                    {
+                        TryEnterVehicle(vehicle);
+                    }
                     return true;
                 }
 

@@ -46,10 +46,25 @@ namespace OurWorld.World
 
         private const float FrameBudgetSeconds = 0.0014f;
         private const float MinSolidSize = 0.25f;     // smaller than this: not an obstacle (bulbs, cups, wires)
-        private const float FlatOverlayHeight = 0.12f; // thinner than this: ground overlay (roads, decals, markings)
+        private const float FlatOverlayHeight = 0.12f; // thinner than this: ground overlay (decals, markings)
         private const float PavementHeight = 0.055f;
+        private const float WalkableRoadMinHeight = 0.018f; // real road/asphalt/path slabs (1.8-5.5 cm) above -4.5 cm valley floor
         private const int MaxMeshColliderTriangles = 60000;
         private const float BigObjectSize = 6f;
+
+        private static readonly string[] WalkableGroundKeywords =
+        {
+            "road", "asphalt", "boulevard", "blvd", "avenue", "promenade", "plaza", "walkway",
+            "sidewalk", "path", "paving", "apron", "driveway", "drivelane", "track", "courtyard",
+            "ring_", "connector_", "parking"
+        };
+
+        private static readonly string[] NonSolidGroundAccents =
+        {
+            "stripe", "dash", "line", "divider", "marking", "paint", "sign", "bayline",
+            "crosswalk", "zebra", "manhole", "inlay", "rug", "carpet", "mat", "border",
+            "trim", "gutter", "drain", "puddle", "shadow", "stop"
+        };
 
         private static readonly string[] SlopedOrCurvedMeshKeywords =
         {
@@ -285,13 +300,28 @@ namespace OurWorld.World
             float maxDim = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
             if (maxDim < MinSolidSize) return;
             bool cube = string.Equals(mesh.name, "Cube", StringComparison.Ordinal);
-            // Pavements, kerbs and steps are thin but feet stand on them; anything thinner is a road skin or a decal.
-            if (size.y < (cube || mesh.isReadable ? PavementHeight : FlatOverlayHeight)) return;
+            bool walkableRoad = (cube || mesh.isReadable) && IsWalkableGroundSlab(n, wb);
+            // Pavements, kerbs, roads and steps are thin but feet stand on them; anything thinner (or non-road) is a decal/marking.
+            if (!walkableRoad && size.y < (cube || mesh.isReadable ? PavementHeight : FlatOverlayHeight)) return;
             if (!cube && HasOwnBuilder(go)) return;
 
             if (IsCoveredByParentCollider(go.transform, wb))
             {
                 _skippedCovered++;
+                return;
+            }
+
+            // Analytical BoxCollider for rectangular walkable road/plaza slabs (both Unity Cubes and 24-vert tiled meshes):
+            // keeps exact visual top (0 mm foot sink) while extending downward >= 6 cm to prevent high-speed wheel tunneling.
+            if (walkableRoad && (cube || mesh.vertexCount <= 24))
+            {
+                Bounds roadLb = mesh.bounds;
+                BoxCollider roadBc = Add<BoxCollider>(go);
+                float sy = Mathf.Max(0.001f, Mathf.Abs(go.transform.lossyScale.y));
+                float thickY = Mathf.Max(roadLb.size.y, 0.06f / sy);
+                roadBc.center = new Vector3(roadLb.center.x, roadLb.max.y - thickY * 0.5f, roadLb.center.z);
+                roadBc.size = new Vector3(roadLb.size.x, thickY, roadLb.size.z);
+                _boxColliders++;
                 return;
             }
 
@@ -420,7 +450,77 @@ namespace OurWorld.World
                 _meshColliders++;
                 return;
             }
-            AddBoxes(r.gameObject, r.bounds, WorldKit.CollisionBoxes(mesh.name.Substring(0, mesh.name.Length - 5)));
+            string modelName = mesh.name.Substring(0, mesh.name.Length - 5);
+            AddBoxes(r.gameObject, r.bounds, WorldKit.CollisionBoxes(modelName));
+            CoverBuiltInBalconies(r.gameObject, modelName);
+        }
+
+        /// <summary>
+        /// WK_Colliders.json only samples the ground band (0.28..2.0 m), so upper-floor cantilevered balconies
+        /// and entrance canopies built into house meshes lack colliders. Add exact local slab + 3-side railing
+        /// BoxColliders matching scripts/blender/worldkit/houses.py so players can never pass through balconies.
+        /// </summary>
+        private void CoverBuiltInBalconies(GameObject go, string modelName)
+        {
+            switch (modelName)
+            {
+                case "Sultanbeyli_ModernApartman":
+                    AddBalconyColliders(go, -3.20f, 5.10f, 1f, 3.43f, 3.50f, 1.15f);
+                    AddBalconyColliders(go, -3.20f, 5.10f, 1f, 6.48f, 3.50f, 1.15f);
+                    AddBalconyColliders(go, -3.20f, 5.10f, 1f, 9.53f, 3.50f, 1.15f);
+                    AddLocalSolidBox(go, new Vector3(0f, 2.77f, 5.75f), new Vector3(2.60f, 0.14f, 1.30f)); // entrance canopy
+                    break;
+                case "Sultanbeyli_YellowApartman":
+                    AddBalconyColliders(go, 0f, 4.90f, 1f, 3.41f, 3.00f, 1.10f);
+                    AddBalconyColliders(go, 0f, 4.90f, 1f, 6.46f, 3.00f, 1.10f);
+                    AddLocalSolidBox(go, new Vector3(0f, 2.69f, 5.50f), new Vector3(2.50f, 0.14f, 1.20f)); // entrance canopy
+                    break;
+                case "Sultanbeyli_House81_Rose":
+                    AddBalconyColliders(go, 0f, -0.40f, 1f, 3.40f, 2.90f, 1.10f);
+                    break;
+                case "Sultanbeyli_BlueApartman81":
+                    AddBalconyColliders(go, 1.60f, 0.90f, 1f, 3.38f, 4.20f, 1.25f);
+                    break;
+                case "Sultanbeyli_GreyPinkHouse46":
+                    AddBalconyColliders(go, -1.80f, 0.80f, 1f, 3.68f, 3.40f, 1.10f);
+                    AddBalconyColliders(go, -1.80f, 0.80f, 1f, 6.68f, 3.40f, 1.10f);
+                    break;
+                case "Sultanbeyli_WhiteVillaEast":
+                    AddBalconyColliders(go, 0f, 1.20f, 1f, 3.40f, 3.60f, 1.35f);
+                    break;
+                case "Sultanbeyli_PinkApartman":
+                    AddBalconyColliders(go, 0f, -4.40f, -1f, 3.30f, 2.60f, 1.00f);
+                    AddBalconyColliders(go, 0f, -4.40f, -1f, 6.40f, 2.60f, 1.00f);
+                    break;
+                case "Sultanbeyli_MahalleApartman":
+                    AddBalconyColliders(go, 0f, 4.80f, 1f, 3.47f, 3.60f, 1.10f);
+                    AddBalconyColliders(go, 0f, 4.80f, 1f, 6.82f, 3.60f, 1.10f);
+                    break;
+            }
+        }
+
+        private void AddBalconyColliders(GameObject go, float u, float wallZ, float outSign, float topY, float width, float depth)
+        {
+            const float slabH = 0.16f;
+            const float railH = 1.00f;
+            const float railT = 0.10f;
+            float midZ = wallZ + outSign * (depth * 0.5f);
+            float outerZ = wallZ + outSign * (depth - railT * 0.5f);
+            float railCenterY = topY + railH * 0.5f;
+
+            // Walkable concrete floor slab + solid front, left and right perimeter railings
+            AddLocalSolidBox(go, new Vector3(u, topY - slabH * 0.5f, midZ), new Vector3(width, slabH, depth));
+            AddLocalSolidBox(go, new Vector3(u, railCenterY, outerZ), new Vector3(width, railH, railT));
+            AddLocalSolidBox(go, new Vector3(u - width * 0.5f + railT * 0.5f, railCenterY, midZ), new Vector3(railT, railH, depth));
+            AddLocalSolidBox(go, new Vector3(u + width * 0.5f - railT * 0.5f, railCenterY, midZ), new Vector3(railT, railH, depth));
+        }
+
+        private void AddLocalSolidBox(GameObject go, Vector3 center, Vector3 size)
+        {
+            BoxCollider bc = Add<BoxCollider>(go);
+            bc.center = center;
+            bc.size = size;
+            _boxColliders++;
         }
 
         private void AddBoxes(GameObject go, Bounds wb, Bounds[] boxes)
@@ -557,6 +657,16 @@ namespace OurWorld.World
 
         /// <summary>For the box generator: an imported model that should block and does not move.</summary>
         public static bool WantsBoxes(MeshRenderer r) => !IsMoving(r.gameObject) && !IsSoft(r, r.name) && !IsTree(r) && !ContainsAny(r.name, TrunkKeywords);
+
+        private static bool IsWalkableGroundSlab(string goName, Bounds wb)
+        {
+            Vector3 s = wb.size;
+            if (s.y < WalkableRoadMinHeight || s.y >= PavementHeight) return false;
+            if (wb.min.y < -0.30f || wb.max.y > 0.40f) return false;
+            if (Mathf.Min(s.x, s.z) < 1.5f || Mathf.Max(s.x, s.z) < 3.0f) return false;
+            if (ContainsWord(goName, NonSolidGroundAccents)) return false;
+            return ContainsWord(goName, WalkableGroundKeywords);
+        }
 
         private static bool IsSoft(MeshRenderer r, string goName)
         {

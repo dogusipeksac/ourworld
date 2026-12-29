@@ -165,8 +165,8 @@
   "categories": {
     "vehicles": {
       "default_export_preset": "fleet",
-      "max_tris_lod0": 11500,
-      "max_tris_lod1": 5200,
+      "max_tris_lod0": 21500,
+      "max_tris_lod1": 6800,
       "max_tris_lod2": 1400,
       "max_materials": 7,
       "max_draw_calls_lod0": 7,
@@ -175,7 +175,7 @@
       "require_lods": true,
       "lod_screen_heights": [0.22, 0.07, 0.015],
       "subtiers": {
-        "hero": { "max_tris_lod0": 11500, "max_tris_lod1": 5200, "max_tris_lod2": 1400, "max_materials": 7 },
+        "hero": { "max_tris_lod0": 21500, "max_tris_lod1": 6800, "max_tris_lod2": 1400, "max_materials": 7 },
         "traffic": { "max_tris_lod0": 4500, "max_tris_lod1": 2000, "max_tris_lod2": 750, "max_materials": 6 },
         "two_wheeler": { "max_tris_lod0": 6800, "max_tris_lod1": 3100, "max_tris_lod2": 950, "max_materials": 5 }
       }

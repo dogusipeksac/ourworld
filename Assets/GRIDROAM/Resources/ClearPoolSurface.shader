@@ -11,6 +11,7 @@ Shader "GRIDROAM/ClearPoolSurface"
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        LOD 200
         Pass
         {
             Tags { "LightMode"="UniversalForward" }
@@ -123,6 +124,69 @@ Shader "GRIDROAM/ClearPoolSurface"
             CBUFFER_END
             float4 Vert(float3 position : POSITION) : SV_POSITION { return TransformObjectToHClip(position); }
             half4 Frag(float4 clip : SV_POSITION) : SV_Target { return clip.z; }
+            ENDHLSL
+        }
+    }
+
+    // =========================================================================
+    // SUBSHADER LOD 100 — LOW (Fast Mobile Pool Water without Caustic Loop)
+    // =========================================================================
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        LOD 100
+        Pass
+        {
+            Tags { "LightMode"="UniversalForward" }
+            ZWrite [_WriteDepth]
+            Blend SrcAlpha OneMinusSrcAlpha
+            Cull Off
+            HLSLPROGRAM
+            #pragma vertex VertLow
+            #pragma fragment FragLow
+            #pragma multi_compile_fog
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "GridroamSea.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+            float4 _Size;
+            float _Depth;
+            CBUFFER_END
+
+            struct VaryingsLow
+            {
+                float4 clip : SV_POSITION;
+                float3 world : TEXCOORD0;
+                half3 fresFogFace : TEXCOORD1;
+            };
+
+            VaryingsLow VertLow(float3 position : POSITION, float3 normal : NORMAL)
+            {
+                VaryingsLow o;
+                o.world = TransformObjectToWorld(position);
+                o.clip = TransformWorldToHClip(o.world);
+                half3 v = GetWorldSpaceNormalizeViewDir(o.world);
+                half fres = pow(1.0h - saturate(v.y), 3.0h);
+                o.fresFogFace = half3(fres, (half)ComputeFogFactor(o.clip.z), TransformObjectToWorldNormal(normal).y);
+                return o;
+            }
+
+            half4 FragLow(VaryingsLow i) : SV_Target
+            {
+                if (_Size.z > 0.5 && i.fresFogFace.z < 0.5h) discard;
+                half3 body = half3(0.12h, 0.52h, 0.60h);
+                Light sun = GetMainLight();
+                half3 amb = max(unity_AmbientSky.rgb, half3(0.04h, 0.06h, 0.11h));
+                half3 light = SeaLight(saturate(0.10h + sun.color * 0.65h + amb * 0.65h));
+                half day = saturate(dot(sun.color, half3(0.3h, 0.59h, 0.11h)) * 1.4h);
+                half3 v = GetWorldSpaceNormalizeViewDir(i.world);
+                if (_Size.z > 0.5 && v.y < 0) return WaterUnderside(half3(0, 1, 0), v, body * light, day, i.fresFogFace.y);
+                half3 sky = SeaSky(max(v.y, 0.1h), day);
+                half3 col = lerp(body * light, sky, 0.10h + 0.72h * i.fresFogFace.x);
+                half alpha = _Size.z > 0.5 ? saturate(0.42h + 0.50h * i.fresFogFace.x) : 1.0h;
+                return half4(MixFog(col, i.fresFogFace.y), alpha);
+            }
             ENDHLSL
         }
     }

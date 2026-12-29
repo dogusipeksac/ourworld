@@ -634,10 +634,10 @@ namespace OurWorld.World
             // Hasanpaşa Millet Parkı (-185, +208): Green Lawn + Rubberized Jogging Track + Fitness + Playground + Pergolas!
             BuildSlab(d, "Hasanpasa_Park_Lawn", new Vector3(-185f, 0.04f, 208f), new Vector3(48f, 0.08f, 34f), _parkGrassMat, solid: true);
             // Terracotta jogging track perimeter strips (non-overlapping corners cleanly above park lawn Y=0.08)
-            BuildSlab(d, "Hasanpasa_Track_N", new Vector3(-185f, 0.088f, 222f), new Vector3(42.8f, 0.036f, 2.8f), _joggingTrackMat, solid: false);
-            BuildSlab(d, "Hasanpasa_Track_S", new Vector3(-185f, 0.088f, 194f), new Vector3(42.8f, 0.036f, 2.8f), _joggingTrackMat, solid: false);
-            BuildSlab(d, "Hasanpasa_Track_W", new Vector3(-205f, 0.088f, 208f), new Vector3(2.8f, 0.036f, 25.2f), _joggingTrackMat, solid: false);
-            BuildSlab(d, "Hasanpasa_Track_E", new Vector3(-165f, 0.088f, 208f), new Vector3(2.8f, 0.036f, 25.2f), _joggingTrackMat, solid: false);
+            BuildSlab(d, "Hasanpasa_Track_N", new Vector3(-185f, 0.088f, 222f), new Vector3(42.8f, 0.036f, 2.8f), _joggingTrackMat, solid: true);
+            BuildSlab(d, "Hasanpasa_Track_S", new Vector3(-185f, 0.088f, 194f), new Vector3(42.8f, 0.036f, 2.8f), _joggingTrackMat, solid: true);
+            BuildSlab(d, "Hasanpasa_Track_W", new Vector3(-205f, 0.088f, 208f), new Vector3(2.8f, 0.036f, 25.2f), _joggingTrackMat, solid: true);
+            BuildSlab(d, "Hasanpasa_Track_E", new Vector3(-165f, 0.088f, 208f), new Vector3(2.8f, 0.036f, 25.2f), _joggingTrackMat, solid: true);
 
             // Kids' Playground & Outdoor Fitness Equipment inside Millet Parkı
             BuildKidsPlayground(d, new Vector3(-192f, 0.08f, 208f));
@@ -741,7 +741,7 @@ namespace OurWorld.World
 
             // Mimar Sinan Kültür Parkı (-52, -286)
             BuildSlab(d, "MimarSinan_Park_Lawn", new Vector3(-47.4f, 0.04f, -286f), new Vector3(32.8f, 0.08f, 34f), _parkGrassMat, solid: true);
-            BuildSlab(d, "MimarSinan_Park_Walkway", new Vector3(-52f, 0.07f, -286f), new Vector3(4.5f, 0.04f, 34f), _plazaTravertineMat, solid: false);
+            BuildSlab(d, "MimarSinan_Park_Walkway", new Vector3(-52f, 0.07f, -286f), new Vector3(4.5f, 0.04f, 34f), _plazaTravertineMat, solid: true);
 
             // Full Colorful Kids' Playground + Sandbox + Wooden Pergola!
             BuildKidsPlayground(d, new Vector3(-56f, 0.08f, -282f));
@@ -1034,7 +1034,7 @@ namespace OurWorld.World
         {
             float roadH = alongZ ? 0.052f : 0.062f;
             Vector3 size = alongZ ? new Vector3(width, roadH, length) : new Vector3(length, roadH, width);
-            BuildSlab(parent, name + "_Asphalt", new Vector3(center.x, roadH * 0.5f, center.z), size, _asphaltMat, solid: false);
+            BuildSlab(parent, name + "_Asphalt", new Vector3(center.x, roadH * 0.5f, center.z), size, _asphaltMat, solid: true);
 
             // Dashed center lane markings
             int dashes = Mathf.Max(2, Mathf.FloorToInt(length / 9f));

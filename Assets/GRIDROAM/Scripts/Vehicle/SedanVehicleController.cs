@@ -168,6 +168,19 @@ namespace OurWorld.Vehicle
         private Quaternion _steeringWheelBaseRot = Quaternion.identity;
         private bool _steeringWheelCached;
         private bool _cockpitUpgraded;
+        private static Material _sharedCockpitGaugeMat;
+        private static Material _sharedCargoWoodMat;
+        private static Material _sharedCargoStrapMat;
+        private static Material _sharedCargoWarmBoxMat;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSharedVehicleVisualMats()
+        {
+            _sharedCockpitGaugeMat = null;
+            _sharedCargoWoodMat = null;
+            _sharedCargoStrapMat = null;
+            _sharedCargoWarmBoxMat = null;
+        }
         private bool _wheelVisualsSynced;
 
         // Phase 2 Tuning & Car Wash state + Phase 4 Oto Galeri vehicle spec
@@ -875,16 +888,26 @@ namespace OurWorld.Vehicle
             var c = Chassis.Of(style);
             wheelbase = c.axle - c.backAxle;
             trackWidth = c.track * 2;
-            float seatHeight = Mathf.Clamp(c.height - 1.01f, .266f, .68f);
-            float seatZ = style == CoachStyle.Van ? .86f : style == CoachStyle.Pickup ? .12f :
+            bool lowSport = style == CoachStyle.GT || style == CoachStyle.Coupe;
+            float seatHeight = lowSport
+                ? Mathf.Clamp(c.height - 1.10f, .17f, .64f)
+                : Mathf.Clamp(c.height - 1.04f, .24f, .66f);
+            float baseSeatZ = style == CoachStyle.Van ? .86f : style == CoachStyle.Pickup ? .12f :
                 style == CoachStyle.GT ? -.086f : -.25f;
+            // Align rotating OW_SteeringWheel coaxially with the Blender Coach_*.fbx interior steering column
+            // (eliminating any double-wheel gap on Compact/Executive/Utility/GT) and place driver at ergonomic reach.
+            VehicleOccupants.GetSteeringWheelSpec(style, out Vector3 swCenter, out _, out _);
+            float seatZ = Mathf.Clamp(swCenter.z - .50f, baseSeatZ - .04f, swCenter.z - .42f);
             if (seatedDriverObject)
                 seatedDriverObject.transform.localPosition = new Vector3(-.38f, seatHeight, seatZ);
             if (steeringWheelTransform)
             {
-                var pivot = new Vector3(-.38f, seatHeight + .54f, seatZ + .58f);
+                var pivot = swCenter + new Vector3(0f, .002f, -.006f);
                 Vector3 shift = pivot - steeringWheelTransform.localPosition;
                 steeringWheelTransform.localPosition = pivot;
+                steeringWheelTransform.localRotation = Quaternion.Euler(114f, 0f, 0f);
+                _steeringWheelBaseRot = steeringWheelTransform.localRotation;
+                _steeringWheelCached = true;
                 foreach (var part in new[] { "Cockpit_GaugeGlow", "Cockpit_NavGlow" })
                 {
                     var t = bodyVisualRoot.Find(part);
@@ -1208,6 +1231,7 @@ namespace OurWorld.Vehicle
 
             if (steeringWheelTransform != null && !_steeringWheelCached)
             {
+                steeringWheelTransform.localRotation = Quaternion.Euler(114f, 0f, 0f);
                 _steeringWheelBaseRot = steeringWheelTransform.localRotation;
                 _steeringWheelCached = true;
             }
@@ -1220,9 +1244,10 @@ namespace OurWorld.Vehicle
         }
 
         /// <summary>
-        /// Replaces primitive cylinder/cube steering wheel with sculpted Blender OW_SteeringWheel.fbx
-        /// (contoured leather rim, red 12-o'clock sport stripe, brushed 3-spoke chrome hub)
-        /// and adds subtle glowing cockpit dashboard gauge & infotainment accents for 1st-Person Cockpit view!
+        /// Replaces primitive cylinder/cube steering wheel with sculpted 37cm Blender OW_SteeringWheel.fbx
+        /// (contoured leather rim, crimson 12-o'clock sport stripe, brushed 3-spoke aluminum hub, multifunction buttons &amp; paddles).
+        /// Legacy flat cyan Cockpit_GaugeGlow/Cockpit_NavGlow placeholder quads are omitted because every Coach_*.fbx
+        /// now includes real sculpted recessed dual gauges, digital trip TFT, and an angled widescreen infotainment display.
         /// </summary>
         private void UpgradeCockpitSteeringWheelAndGlow()
         {
@@ -1241,53 +1266,13 @@ namespace OurWorld.Vehicle
                 }
             }
 
-            // Subtle glowing cockpit instrument cluster & center infotainment screen accent (visible through windshield & in 1st Person!)
-            if (bodyVisualRoot != null && bodyVisualRoot.Find("Cockpit_GaugeGlow") == null)
+            // Clean up any legacy placeholder glow quads if present on a pre-existing scene instance
+            if (bodyVisualRoot != null)
             {
-                Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                if (lit != null)
+                foreach (var oldQuad in new[] { "Cockpit_GaugeGlow", "Cockpit_NavGlow" })
                 {
-                    Material gaugeMat = new Material(lit) { name = "MAT_Cockpit_GaugeGlow" };
-                    Color cyanGlow = new Color(0.28f, 0.86f, 1.0f, 1f);
-                    if (gaugeMat.HasProperty("_BaseColor")) gaugeMat.SetColor("_BaseColor", new Color(0.08f, 0.14f, 0.18f, 1f));
-                    if (gaugeMat.HasProperty("_EmissionColor"))
-                    {
-                        gaugeMat.EnableKeyword("_EMISSION");
-                        gaugeMat.SetColor("_EmissionColor", cyanGlow * 1.45f);
-                    }
-
-                    Vector3 swPos = steeringWheelTransform.localPosition;
-                    GameObject dashGlow = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                    dashGlow.name = "Cockpit_GaugeGlow";
-                    Collider dc = dashGlow.GetComponent<Collider>();
-                    if (dc != null) DestroyImmediate(dc); // before parenting under the dynamic Rigidbody (deferred Destroy logs a concave-MeshCollider error)
-                    dashGlow.transform.SetParent(bodyVisualRoot, false);
-                    dashGlow.transform.localPosition = new Vector3(swPos.x, swPos.y + 0.055f, swPos.z + 0.22f);
-                    dashGlow.transform.localRotation = Quaternion.Euler(10f, 180f, 0f);
-                    dashGlow.transform.localScale = new Vector3(0.26f, 0.072f, 1f);
-
-                    Renderer dr = dashGlow.GetComponent<Renderer>();
-                    if (dr != null)
-                    {
-                        dr.sharedMaterial = gaugeMat;
-                        dr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    }
-
-                    GameObject navGlow = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                    navGlow.name = "Cockpit_NavGlow";
-                    Collider nc = navGlow.GetComponent<Collider>();
-                    if (nc != null) DestroyImmediate(nc); // before parenting under the dynamic Rigidbody (deferred Destroy logs a concave-MeshCollider error)
-                    navGlow.transform.SetParent(bodyVisualRoot, false);
-                    navGlow.transform.localPosition = new Vector3(0.02f, swPos.y + 0.055f, swPos.z + 0.21f);
-                    navGlow.transform.localRotation = Quaternion.Euler(8f, 180f, 0f);
-                    navGlow.transform.localScale = new Vector3(0.19f, 0.105f, 1f);
-
-                    Renderer nr = navGlow.GetComponent<Renderer>();
-                    if (nr != null)
-                    {
-                        nr.sharedMaterial = gaugeMat;
-                        nr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    }
+                    Transform t = bodyVisualRoot.Find(oldQuad);
+                    if (t != null) t.gameObject.SetActive(false);
                 }
             }
         }
@@ -1314,7 +1299,20 @@ namespace OurWorld.Vehicle
         {
             if (seatedDriverObject != null)
             {
+                if (_isPlayerDriving)
+                {
+                    if (_seatedDriverHumanoid == null)
+                    {
+                        _seatedDriverHumanoid = seatedDriverObject.GetComponentInChildren<ProceduralHumanoid>(true);
+                        _seatedDriverHumanoid?.SetSitting(true, driving: true);
+                    }
+                    PlayerFootController.EnsureSeatedPlayerDriverVisual(seatedDriverObject, _seatedDriverHumanoid);
+                }
                 seatedDriverObject.SetActive(_isPlayerDriving);
+                if (_isPlayerDriving)
+                {
+                    PlayerFootController.SyncSeatedPlayerDriverAppearance(seatedDriverObject);
+                }
             }
             UpdateHeadlightState();
         }
@@ -1486,6 +1484,13 @@ namespace OurWorld.Vehicle
                     _seatedPassengerObj.name = "SeatedPassengerRoot";
                     _seatedPassengerObj.transform.localPosition = passengerLocalPos;
                     _seatedPassengerObj.transform.localRotation = passengerLocalRot;
+                    // Strip any player-driver skin so taxi/escort passengers remain distinct NPCs (never a clone of Deniz!)
+                    SeatedPlayerDriverSkin clonedPlayerSkin = _seatedPassengerObj.GetComponentInChildren<SeatedPlayerDriverSkin>(true);
+                    if (clonedPlayerSkin != null)
+                    {
+                        if (clonedPlayerSkin.VisualRoot != null) Destroy(clonedPlayerSkin.VisualRoot.gameObject);
+                        Destroy(clonedPlayerSkin);
+                    }
                     _seatedPassengerHumanoid = _seatedPassengerObj.GetComponentInChildren<ProceduralHumanoid>(true);
                 }
                 else
@@ -1557,20 +1562,20 @@ namespace OurWorld.Vehicle
                 _trunkCargoObj.transform.SetParent(parentRoot, false);
                 _trunkCargoObj.transform.localPosition = new Vector3(0f, 0.92f, -1.62f);
 
-                Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Sprites/Default");
-                Material woodMat = new Material(lit);
-                Material strapMat = new Material(lit);
-                Material warmBoxMat = new Material(lit);
-                if (woodMat.HasProperty("_BaseColor")) woodMat.SetColor("_BaseColor", new Color(0.68f, 0.48f, 0.26f));
-                if (strapMat.HasProperty("_BaseColor")) strapMat.SetColor("_BaseColor", new Color(0.14f, 0.48f, 0.74f));
-                if (warmBoxMat.HasProperty("_BaseColor")) warmBoxMat.SetColor("_BaseColor", new Color(0.84f, 0.22f, 0.18f));
-                _passengerAndCargoMats.Add(woodMat);
-                _passengerAndCargoMats.Add(strapMat);
-                _passengerAndCargoMats.Add(warmBoxMat);
+                if (_sharedCargoWoodMat == null)
+                {
+                    Shader lit = Shader.Find("GRIDROAM/MobilePBR") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Sprites/Default");
+                    _sharedCargoWoodMat = new Material(lit) { name = "MAT_TrunkCargoWood", enableInstancing = true };
+                    _sharedCargoStrapMat = new Material(lit) { name = "MAT_TrunkCargoStrap", enableInstancing = true };
+                    _sharedCargoWarmBoxMat = new Material(lit) { name = "MAT_TrunkCargoBox", enableInstancing = true };
+                    if (_sharedCargoWoodMat.HasProperty("_BaseColor")) _sharedCargoWoodMat.SetColor("_BaseColor", new Color(0.68f, 0.48f, 0.26f));
+                    if (_sharedCargoStrapMat.HasProperty("_BaseColor")) _sharedCargoStrapMat.SetColor("_BaseColor", new Color(0.14f, 0.48f, 0.74f));
+                    if (_sharedCargoWarmBoxMat.HasProperty("_BaseColor")) _sharedCargoWarmBoxMat.SetColor("_BaseColor", new Color(0.84f, 0.22f, 0.18f));
+                }
 
-                BuildCargoPart("CrateL", PrimitiveType.Cube, _trunkCargoObj.transform, new Vector3(-0.22f, 0.12f, 0f), new Vector3(0.38f, 0.22f, 0.34f), woodMat);
-                BuildCargoPart("CrateR", PrimitiveType.Cube, _trunkCargoObj.transform, new Vector3( 0.22f, 0.10f, 0.02f), new Vector3(0.36f, 0.18f, 0.34f), warmBoxMat);
-                BuildCargoPart("Strap", PrimitiveType.Cube, _trunkCargoObj.transform, new Vector3(0f, 0.13f, 0f), new Vector3(0.84f, 0.24f, 0.035f), strapMat);
+                BuildCargoPart("CrateL", PrimitiveType.Cube, _trunkCargoObj.transform, new Vector3(-0.22f, 0.12f, 0f), new Vector3(0.38f, 0.22f, 0.34f), _sharedCargoWoodMat);
+                BuildCargoPart("CrateR", PrimitiveType.Cube, _trunkCargoObj.transform, new Vector3( 0.22f, 0.10f, 0.02f), new Vector3(0.36f, 0.18f, 0.34f), _sharedCargoWarmBoxMat);
+                BuildCargoPart("Strap", PrimitiveType.Cube, _trunkCargoObj.transform, new Vector3(0f, 0.13f, 0f), new Vector3(0.84f, 0.24f, 0.035f), _sharedCargoStrapMat);
             }
 
             if (!_trunkCargoObj.activeSelf)

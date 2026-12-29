@@ -947,7 +947,7 @@ namespace OurWorld.World
             homeRoot.SetParent(transform, false);
 
             // Cozy sunlit lawn & stepping stones at x=[-58.4..-52.0], z=[6.4..13.6] right beside No:48 driveway!
-            CreateBox("HomeBostan_Path", homeRoot, new Vector3(-55.2f, 0.015f, 10.0f), new Vector3(6.4f, 0.03f, 7.2f), _stonePathMat, collider: false);
+            CreateBox("HomeBostan_Path", homeRoot, new Vector3(-55.2f, 0.015f, 10.0f), new Vector3(6.4f, 0.03f, 7.2f), _stonePathMat, collider: true);
 
             // Low rustic whitewashed wooden garden fence (open south entry facing Selman St.!)
             WorldKit.Solid("FenceW", homeRoot, new Vector3(-58.4f, 0.42f, 10.0f), new Vector3(0.14f, 0.84f, 7.2f));
@@ -998,7 +998,7 @@ namespace OurWorld.World
             _farmRoot.SetParent(transform, false);
 
             // Scenic country road continuing straight East from Selman Sokağı (x = 108..148, z = 0)
-            CreateBox("FarmCountryRoad", _farmRoot, new Vector3(128f, 0.02f, 0f), new Vector3(44f, 0.04f, 8.6f), _roadCountryMat, collider: false);
+            CreateBox("FarmCountryRoad", _farmRoot, new Vector3(128f, 0.02f, 0f), new Vector3(44f, 0.04f, 8.6f), _roadCountryMat, collider: true);
 
             // Cypress & Blossom tree boulevard lining Aydos Çiftlik Yolu (the car wash to the south and the auto service to the north stay open)
             for (int i = 0; i < 4; i++)
@@ -1257,8 +1257,8 @@ namespace OurWorld.World
             lakeRoot.SetParent(transform, false);
 
             // Scenic boulevard connecting West end of Selman Sokağı (x = -112..-168, z = 0)
-            CreateBox("LakeBoulevard", lakeRoot, new Vector3(-138f, 0.02f, 0f), new Vector3(56f, 0.04f, 8.6f), _roadCountryMat, collider: false);
-            CreateBox("LakePromenade", lakeRoot, new Vector3(-168f, 0.025f, 0f), new Vector3(8.5f, 0.05f, 38f), _stonePathMat, collider: false);
+            CreateBox("LakeBoulevard", lakeRoot, new Vector3(-138f, 0.02f, 0f), new Vector3(56f, 0.04f, 8.6f), _roadCountryMat, collider: true);
+            CreateBox("LakePromenade", lakeRoot, new Vector3(-168f, 0.025f, 0f), new Vector3(8.5f, 0.05f, 38f), _stonePathMat, collider: true);
 
             // Gentle sandy underwater shore slopes around all 4 edges leading down to the deep -3.50m lakebed!
             CreateBox("LakeBankRamp_East",  lakeRoot, new Vector3(-177.8f, -1.72f,   0f), new Vector3(10.2f, 0.24f, 38f), _sandShoreMat, collider: true).transform.localRotation = Quaternion.Euler(0f, 0f, 20f);

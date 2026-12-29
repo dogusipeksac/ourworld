@@ -320,7 +320,7 @@ namespace OurWorld.World
         {
             // Expanded Front Parking Asphalt (56m wide so both sides have extra parking bays & west perimeter drive!)
             Box("ParkingAsphalt", ext, new Vector3(0f, 0.025f, -26.5f), new Vector3(56f, 0.05f, 21f), _asphaltMat, col: true, shadows: false);
-            Box("DrivewayApron", ext, new Vector3(0f, 0.022f, -38.5f), new Vector3(16f, 0.044f, 5f), _asphaltMat, col: false, shadows: false);
+            Box("DrivewayApron", ext, new Vector3(0f, 0.022f, -38.5f), new Vector3(16f, 0.044f, 5f), _asphaltMat, col: true, shadows: false);
             // South-East bridge deck set back to z = -14.4 (leaves generous 4.5m headroom above the ramp descent!)
             Box("EastWalkwayApron", ext, new Vector3(21.5f, 0.03f, -14.4f), new Vector3(9.6f, 0.14f, 4.4f), _terraceTile, col: true, shadows: false);
 

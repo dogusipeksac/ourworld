@@ -19,6 +19,7 @@ namespace OurWorld.Vehicle
         [SerializeField] Transform[] brakes = new Transform[4];
         [field: SerializeField] public CoachStyle Style { get; private set; }
         [field: SerializeField] public float Radius { get; private set; }
+        public Transform Shell => shell;
         [SerializeField] Transform shell;
         [SerializeField] LODGroup group;
         [SerializeField] bool cycle;
@@ -190,16 +191,40 @@ namespace OurWorld.Vehicle
             return t.gameObject;
         }
 
-        public static VehicleRig Traffic(GameObject go, int seed)
+        public static VehicleRig Traffic(GameObject go, int seed, bool withOccupants = false)
         {
-            if (go.TryGetComponent(out VehicleRig existing)) return existing;
+            if (go.TryGetComponent(out VehicleRig existing))
+            {
+                if (withOccupants) VehicleOccupants.AttachToRig(existing, seed);
+                return existing;
+            }
             var body = go.transform.Find("VisualRoot");
             if (!body) return null;
             var parts = new Transform[4];
             int i = 0;
             foreach (string suffix in new[] { "FL", "FR", "RL", "RR" })
                 parts[i++] = World.OurWorldModelLibrary.FindPart(go.transform, "TrafficWheel_" + suffix);
-            return Install(go.transform, body, parts, (CoachStyle)(Mathf.Abs(seed) % 8));
+            var rig = Install(go.transform, body, parts, (CoachStyle)(Mathf.Abs(seed) % 8));
+            if (withOccupants && rig != null) VehicleOccupants.AttachToRig(rig, seed);
+            return rig;
+        }
+
+        /// <summary>
+        /// Registers lightweight cabin interior renderers (such as seated traffic drivers/passengers)
+        /// into LOD0 and LOD1 of this vehicle's <see cref="LODGroup"/> so distant LOD2 drops them automatically.
+        /// </summary>
+        public void RegisterCabinRenderers(IList<Renderer> cabinRenderers)
+        {
+            if (cabinRenderers == null || cabinRenderers.Count == 0) return;
+            RestoreSlots();
+            for (int i = 0; i < cabinRenderers.Count; i++)
+            {
+                Renderer r = cabinRenderers[i];
+                if (r == null) continue;
+                if (!levels[0].Contains(r)) levels[0].Add(r);
+                if (!levels[1].Contains(r)) levels[1].Add(r);
+            }
+            Finish();
         }
 
         public void EngineMotion(float rpm)
@@ -296,10 +321,22 @@ namespace OurWorld.Vehicle
                 panel = (bumper, lamp);
                 string carAsset = "Coach_" + style;
                 string aero = style != CoachStyle.Patrol && bumper == 1 ? "Aero1" : (style != CoachStyle.Patrol && bumper >= 2 ? "Aero2" : null);
-                FleetPart(shell, $"FleetPanel {style} {bumper}",
-                    lod => aero == null
-                        ? FleetLibrary.BuildComposite(carAsset, lod, carAsset + " Body", "Body")
-                        : FleetLibrary.BuildComposite(carAsset, lod, $"{carAsset} Body+{aero}", "Body", aero));
+                // Drivable cars mount the live rotating 37cm OW_SteeringWheel on SteeringWheel; static traffic/display cars merge the matching Steer submesh with 0 extra draw calls!
+                bool hasRotatingWheel = TryGetComponent<SedanVehicleController>(out _);
+                string wheelTag = hasRotatingWheel ? "" : "+Steer";
+                FleetPart(shell, $"FleetPanel {style} {bumper}{wheelTag}",
+                    lod =>
+                    {
+                        if (hasRotatingWheel)
+                        {
+                            return aero == null
+                                ? FleetLibrary.BuildComposite(carAsset, lod, carAsset + " Body", "Body")
+                                : FleetLibrary.BuildComposite(carAsset, lod, $"{carAsset} Body+{aero}", "Body", aero);
+                        }
+                        return aero == null
+                            ? FleetLibrary.BuildComposite(carAsset, lod, carAsset + " Body+Steer", "Body", "Steer")
+                            : FleetLibrary.BuildComposite(carAsset, lod, $"{carAsset} Body+Steer+{aero}", "Body", "Steer", aero);
+                    });
             }
             bool sport = style == CoachStyle.GT || style == CoachStyle.Coupe;
             bool trail = tread == 2 || tread == 0 && (style == CoachStyle.Utility || style == CoachStyle.Pickup);

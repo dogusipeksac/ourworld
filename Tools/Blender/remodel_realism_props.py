@@ -150,6 +150,7 @@ def export_fbx(filepath, blend_name=None):
         filepath=filepath,
         use_selection=False,
         apply_scale_options="FBX_SCALE_ALL",
+        bake_space_transform=True,
         axis_forward="-Z",
         axis_up="Y",
         mesh_smooth_type="FACE",

@@ -164,6 +164,7 @@ namespace OurWorld.World
         private bool _boardingInProgress;
         private Material _brakeLightMat;
         private GameObject _driverStopBeacon;
+        private GameObject _aiBusDriverVisual;
 
         private int _routeIdx = 1;
         private float _busYaw = 90f;
@@ -412,9 +413,32 @@ namespace OurWorld.World
             GameObject wheelPivot = new GameObject("BusSteeringWheel");
             wheelPivot.transform.SetParent(_busRoot, false);
             wheelPivot.transform.localPosition = new Vector3(-0.72f, 1.72f, 4.18f);
-            wheelPivot.transform.localRotation = Quaternion.Euler(42f, 0f, 0f);
-            WorldKit.Place("Bus_Steer", wheelPivot.transform, Vector3.zero);
+            // Tilt bus wheel -38 deg so the steering shaft plugs forward into the dashboard (z=4.43)
+            // and the rim slopes cleanly toward the seated driver (matching real city-bus ergonomics).
+            wheelPivot.transform.localRotation = Quaternion.Euler(-38f, 0f, 0f);
+            GameObject busSteerGo = WorldKit.Place("Bus_Steer", wheelPivot.transform, Vector3.zero);
+            if (busSteerGo != null)
+            {
+                // Keep the driver's steering wheel visible immediately whenever the bus is visible (never delayed by tiny-prop crossfade).
+                LODGroup steerLod = busSteerGo.GetComponentInChildren<LODGroup>(true);
+                if (steerLod != null) Destroy(steerLod);
+            }
             _steeringWheel = wheelPivot.transform;
+
+            // Uniformed AI Bus Driver (hidden cleanly when player takes the wheel so 1st-person cockpit is unobstructed)
+            // plus seated window passengers visible through the panoramic glass while cruising!
+            _aiBusDriverVisual = Vehicle.VehicleOccupants.CreateStandaloneDriver(
+                _busRoot,
+                "AiBusDriver",
+                new Vector3(-0.72f, 1.19f, 3.68f),
+                scale: 0.96f,
+                seed: 11,
+                useUniform: true,
+                wheelCenterInParent: new Vector3(-0.72f, 1.72f, 4.18f),
+                wheelRadius: 0.23f,
+                wheelTiltDeg: 52f,
+                poseBucketTag: "Bus_K10");
+            Vehicle.VehicleOccupants.CreateBusPassengers(_busRoot);
 
             // Glowing Amber LED Matrix Route Signs ("131S SULTANBEYLİ") + Crisp Side "İETT · 131S" Branding
             AddBusSignText(_busRoot, "FrontLedText", "K10  KUZEYYAKA", new Vector3(0f, 2.90f, 4.996f), Quaternion.Euler(0f, 180f, 0f), new Color(1.0f, 0.72f, 0.10f), 0.042f);
@@ -577,6 +601,7 @@ namespace OurWorld.World
             }
 
             CurrentMode = mode;
+            if (_aiBusDriverVisual != null) _aiBusDriverVisual.SetActive(mode != BusPlayerMode.Driver);
             _doorsCommandOpen = false;
             _touchGas = _touchBrake = _touchLeft = _touchRight = false;
             // Default to authentic 1st-Person İETT Driver Cockpit when driving so you see the wheel, road & boarding passengers!
@@ -632,6 +657,7 @@ namespace OurWorld.World
         {
             if (DriverShift.Active) pm?.RaiseStatusMessage(DriverShift.Finish(CareerSystem.Bus, 22f));
             CurrentMode = BusPlayerMode.None;
+            if (_aiBusDriverVisual != null) _aiBusDriverVisual.SetActive(true);
             _touchGas = _touchBrake = _touchLeft = _touchRight = false;
             _doorsCommandOpen = true;
             _dwellTimer = 2.4f;
@@ -652,6 +678,7 @@ namespace OurWorld.World
             BusPlayerMode prevMode = CurrentMode;
             string summary = DriverShift.Active ? DriverShift.Finish(CareerSystem.Bus, 22f) : "";
             CurrentMode = BusPlayerMode.None;
+            if (_aiBusDriverVisual != null) _aiBusDriverVisual.SetActive(true);
             _touchGas = _touchBrake = _touchLeft = _touchRight = false;
             _doorsCommandOpen = true;
             _dwellTimer = 2.4f;
@@ -1166,12 +1193,20 @@ namespace OurWorld.World
             if (c == null || _busRoot == null) return true;
             if (c.transform.IsChildOf(_busRoot)) return true;
             if (IsPlayerOnBus && c.GetComponentInParent<PlayerFootController>() != null) return true;
+            if (c.bounds.max.y <= _busRoot.position.y + 0.16f) return true;
             string n = c.name;
             if (n.IndexOf("Road", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 n.IndexOf("Ground", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 n.IndexOf("Asphalt", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 n.IndexOf("Terrain", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                n.IndexOf("Sidewalk", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                n.IndexOf("Sidewalk", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Boulevard", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Promenade", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Plaza", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Walkway", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Apron", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Ring_", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("Connector_", System.StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 return true;
             }
@@ -1240,7 +1275,7 @@ namespace OurWorld.World
             _steerSmooth = Mathf.Lerp(_steerSmooth, move.x, 1f - Mathf.Exp(-7.5f * dt));
             if (_steeringWheel != null)
             {
-                _steeringWheel.localRotation = Quaternion.Euler(42f, 0f, -_steerSmooth * 185f);
+                _steeringWheel.localRotation = Quaternion.Euler(-38f, _steerSmooth * 185f, 0f);
             }
 
             float steerFactor = Mathf.Clamp01(Mathf.Abs(_busSpeed) / 3.0f) * (_busSpeed >= -0.1f ? 1f : -1f);

@@ -187,7 +187,7 @@ namespace OurWorld.Automotive
             {
                 string n = r.gameObject.name;
                 if (!r.TryGetComponent(out MeshFilter mf) || mf.sharedMesh == null) continue;
-                if (Has(n, "Driver") || Has(n, "Seat") || Has(n, "Steering") || Has(n, "Neon") || Has(n, "Beam") || Has(n, "Plate") || Has(n, "Interior") || Has(n, "Passenger") || Has(n, "Cargo") || r.GetComponentInParent<OurWorld.Player.ProceduralHumanoid>(true) != null) continue;
+                if (Has(n, "Driver") || Has(n, "Seat") || Has(n, "Steering") || Has(n, "Neon") || Has(n, "Beam") || Has(n, "Plate") || Has(n, "Interior") || Has(n, "Passenger") || Has(n, "Cargo") || Has(n, "Trim") || Has(n, "Headlight") || Has(n, "Taillight") || Has(n, "ReverseLight") || Has(n, "Strobe") || r.GetComponentInParent<OurWorld.Player.ProceduralHumanoid>(true) != null) continue;
                 var group = r.GetComponentInParent<LODGroup>();
                 if (group && mf.sharedMesh.name.Contains(" L") && !mf.sharedMesh.name.Contains(" L0 ")) continue;
                 found.Add(r);

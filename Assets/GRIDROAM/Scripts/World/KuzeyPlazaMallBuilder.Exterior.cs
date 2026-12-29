@@ -141,7 +141,7 @@ namespace OurWorld.World
         {
             var paving=MakeMat(Shader.Find("Universal Render Pipeline/Lit"),"Atlas plaza",new(.79f,.79f,.76f),.35f);
             BindMallPbr(paving,"hamidiye_concrete_slab_albedo",null,new(12,2));
-            Box("EntrancePlaza",ext,new(0,.05f,-18.86f),new(37.9f,.054f,5.7f),paving,false,false);
+            Box("EntrancePlaza",ext,new(0,.05f,-18.86f),new(37.9f,.054f,5.7f),paving,true,false);
             for(int j=0;j<11;j++)
                 m.Box(new(0,.069f,-22.25f-j*.84f),new(3.88f,.015f,.41f),Pearl);
             var yellow=new Color(1,.72f,.18f);

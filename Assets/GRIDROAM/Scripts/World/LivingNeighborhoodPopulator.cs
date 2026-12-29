@@ -308,16 +308,33 @@ namespace OurWorld.World
 
             int idx = 0;
 
-            // A. 36 Wide-Spread Sidewalk, Avenue, Plaza, Sports, Park, Lake, Farm & Outer Hamidiye Strollers!
-            // Spread across longer multi-block routes so citizens feel naturally distributed across the whole world.
+            // A. 50 Lively Sidewalk, Avenue, Plaza, Sports, Park, Lake, Farm & Outer Hamidiye Strollers & Joggers!
+            // Dense staggered sidewalk walkers right along Selman Sokağı, Bakkal, Kuzey Plaza AVM, Mürşit Cd. & Gölet
+            // make the player's core neighborhoods immediately feel like a living, breathing Istanbul city!
             Vector3[][] strollRoutes =
             {
-                // Selman Sokağı (wide full-street walk instead of short central bunching!)
-                new[] { new Vector3(-76f, 0.06f, 4.5f), new Vector3(84f, 0.06f, 4.5f) },
-                new[] { new Vector3(78f, 0.06f, -4.5f), new Vector3(-74f, 0.06f, -4.5f) },
+                // Selman Sokağı — North Sidewalk (4 staggered commuters/strollers + 1 brisk jogger!)
+                new[] { new Vector3(-74f, 0.06f,  4.8f), new Vector3(-16f, 0.06f,  4.8f) },
+                new[] { new Vector3(-28f, 0.06f,  4.8f), new Vector3( 28f, 0.06f,  4.8f) },
+                new[] { new Vector3( 66f, 0.06f,  4.8f), new Vector3(  6f, 0.06f,  4.8f) },
+                new[] { new Vector3(-68f, 0.06f,  5.1f), new Vector3( 76f, 0.06f,  5.1f) }, // Jogger
+                // Selman Sokağı — South Sidewalk (4 staggered shoppers/neighbors around Home No:48 & Bakkal!)
+                new[] { new Vector3( 74f, 0.06f, -4.8f), new Vector3( 14f, 0.06f, -4.8f) },
+                new[] { new Vector3( 30f, 0.06f, -4.8f), new Vector3(-26f, 0.06f, -4.8f) },
+                new[] { new Vector3(-12f, 0.06f, -4.8f), new Vector3(-72f, 0.06f, -4.8f) },
+                new[] { new Vector3(-36f, 0.06f, -5.0f), new Vector3( 46f, 0.06f, -5.0f) },
+                // Kuzey Plaza AVM & Seyyid Kutup Bus Stop Corridor (4 busy mall shoppers & commuters!)
+                new[] { new Vector3(-90.4f, 0.06f, -58f), new Vector3(-90.4f, 0.06f,  16f) },
+                new[] { new Vector3(-90.4f, 0.06f,  54f), new Vector3(-90.4f, 0.06f, -22f) },
+                new[] { new Vector3(-126f,  0.06f, -54.8f), new Vector3(-92f, 0.06f, -54.8f) },
+                new[] { new Vector3(-96f,   0.06f,  -4.8f), new Vector3(-138f, 0.06f, -4.8f) },
+                // Mürşit Cd., Auto Gallery & Park Entrance (2 extra brisk walkers)
+                new[] { new Vector3(-72f, 0.06f, 51.2f), new Vector3( 18f, 0.06f, 51.2f) },
+                new[] { new Vector3( 76f, 0.06f, 51.2f), new Vector3(-14f, 0.06f, 51.2f) },
                 // Fatih Bulvarı · Saat Kulesi Meydanı (full width -138..+140!)
                 new[] { new Vector3(-136f, 0.06f, 132.4f), new Vector3(136f, 0.06f, 132.4f) },
                 new[] { new Vector3(124f, 0.06f, 152.0f), new Vector3(-124f, 0.06f, 152.0f) },
+                new[] { new Vector3(-34f, 0.06f, 132.4f), new Vector3( 36f, 0.06f, 132.4f) },
                 // Atatürk Caddesi (wide TEM pine avenue!)
                 new[] { new Vector3(-134f, 0.06f, 90.2f), new Vector3(132f, 0.06f, 90.2f) },
                 new[] { new Vector3(118f, 0.06f, 101.6f), new Vector3(-118f, 0.06f, 101.6f) },
@@ -327,6 +344,7 @@ namespace OurWorld.World
                 // Petrol Yolu Caddesi (full wide commercial strip -138..+138!)
                 new[] { new Vector3(-138f, 0.06f, -71.8f), new Vector3(138f, 0.06f, -71.8f) },
                 new[] { new Vector3(128f, 0.06f, -84.2f), new Vector3(-128f, 0.06f, -84.2f) },
+                new[] { new Vector3(-42f, 0.06f, -71.8f), new Vector3( 48f, 0.06f, -71.8f) },
                 // Aziziye Caddesi · İTO İlkokulu (-134..+134!)
                 new[] { new Vector3(-134f, 0.06f, -119.5f), new Vector3(132f, 0.06f, -119.5f) },
                 new[] { new Vector3(118f, 0.06f, -108.5f), new Vector3(-118f, 0.06f, -108.5f) },
@@ -366,15 +384,15 @@ namespace OurWorld.World
             bool isAndroidSpawn = Application.platform == RuntimePlatform.Android;
             for (int r = 0; r < strollRoutes.Length; r++)
             {
-                // Trim 45% of redundant outer multi-route background clones on Android to save 60+ MB of bone hierarchies
-                if (isAndroidSpawn && r >= 2 && (r & 1) == 1) continue;
-                bool isJogger = (r == 2 || r == 7 || r == 14 || r == 17 || r == 22 || r == 25 || r == 29 || r == 33);
+                // Preserve ALL 14 core Selman / AVM / Mürşit walkers even on Android; trim only redundant outer clones
+                if (isAndroidSpawn && r >= 16 && (r & 1) == 1) continue;
+                bool isJogger = (r == 3 || r == 14 || r == 20 || r == 28 || r == 31 || r == 36 || r == 39 || r == 43 || r == 47);
                 SpawnNpcInstance(
                     npcRoot, template, shirtMats[idx % shirtMats.Length],
                     NeighborNames[idx % NeighborNames.Length],
                     isJogger ? NpcRole.Jogger : NpcRole.Stroller,
                     strollRoutes[r],
-                    isJogger ? UnityEngine.Random.Range(3.2f, 3.85f) : UnityEngine.Random.Range(1.45f, 2.05f),
+                    isJogger ? UnityEngine.Random.Range(3.25f, 3.85f) : UnityEngine.Random.Range(1.58f, 2.15f),
                     0f,
                     StreetGreetings,
                     idx++);
@@ -1592,9 +1610,9 @@ namespace OurWorld.World
             float walk = StreetRules.Demand(Role.Stroll, hour, wet);
             float activity = Mathf.Max(Mathf.Max(commute, walk), StreetRules.Demand(Role.Shop, hour, wet) * 0.75f);
             bool isLowMob = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == GraphicsTier.Low;
-            float cullDist = isLowMob ? 46f : 58f;
+            float cullDist = isLowMob ? 56f : 78f;
             float cullDistSq = cullDist * cullDist;
-            int maxActiveNpcs = isLowMob ? 9 : 15;
+            int maxActiveNpcs = isLowMob ? 12 : 24;
             int activeNpcCount = 0;
 
             for (int i = 0; i < _npcs.Count; i++)
@@ -1619,7 +1637,7 @@ namespace OurWorld.World
                     bool due = npc.Schedule.Due(i, distSq, Time.time, out _);
                     if (!npc.Root.activeSelf && (distSq > 32f * 32f || due))
                     {
-                        float fraction = jog ? 0.10f + activity * 0.90f : 0.35f + activity * 0.65f;
+                        float fraction = jog ? 0.35f + activity * 0.65f : 0.65f + activity * 0.35f;
                         npc.OffDuty = ((i * 37 + 13) % 100) >= fraction * 100f;
                     }
                     if (npc.OffDuty && !npc.Root.activeSelf) continue;
@@ -1871,7 +1889,7 @@ namespace OurWorld.World
                             if (d < 0.55f)
                             {
                                 npc.WaypointIdx = (npc.WaypointIdx + 1) % npc.Route.Length;
-                                npc.PauseTimer = isRaining ? 0f : (npc.Role == NpcRole.Jogger ? 0.1f : UnityEngine.Random.Range(0.4f, 1.8f));
+                                npc.PauseTimer = isRaining ? 0f : (npc.Role == NpcRole.Jogger ? 0.08f : UnityEngine.Random.Range(0.25f, 1.05f));
                             }
                             else
                             {

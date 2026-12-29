@@ -346,6 +346,7 @@ namespace OurWorld.World
                    ContainsIgnoreCase(text, "concrete") || ContainsIgnoreCase(text, "lane") ||
                    ContainsIgnoreCase(text, "marking") || ContainsIgnoreCase(text, "crosswalk") ||
                    ContainsIgnoreCase(text, "zebra") || ContainsIgnoreCase(text, "boulevard") ||
+                   ContainsIgnoreCase(text, "parkour") || ContainsIgnoreCase(text, "parkur") ||
                    ContainsIgnoreCase(text, "water") || ContainsIgnoreCase(text, "lake");
         }
 
@@ -408,12 +409,14 @@ namespace OurWorld.World
                 return true;
             }
 
-            // Match "park" while avoiding Turkish "parke" (cobblestone), "parking", "atlaspark", "joypark"
+            // Match "park" while avoiding Turkish "parke" (cobblestone), "parking", "parkour", "atlaspark", "joypark"
             int idx = text.IndexOf("park", StringComparison.OrdinalIgnoreCase);
             if (idx >= 0)
             {
                 if (ContainsIgnoreCase(text, "parke") ||
                     ContainsIgnoreCase(text, "parking") ||
+                    ContainsIgnoreCase(text, "parkour") ||
+                    ContainsIgnoreCase(text, "parkur") ||
                     ContainsIgnoreCase(text, "atlaspark") ||
                     ContainsIgnoreCase(text, "joypark"))
                 {

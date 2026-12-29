@@ -1101,7 +1101,7 @@ namespace OurWorld.World
                 {
                     continue;
                 }
-                float groundY = hit.point.y + 0.032f;
+                float groundY = hit.point.y > -0.01f ? hit.point.y + 0.008f : hit.point.y + 0.032f;
 
                 GameObject go = new GameObject($"RainPuddle_{i:00}");
                 go.transform.SetParent(puddleRoot, false);

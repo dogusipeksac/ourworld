@@ -62,7 +62,11 @@ namespace OurWorld.Core
             "GRIDROAM/Coachwork",
             "GRIDROAM/Ground",
             "GRIDROAM/Foliage",
-            "GRIDROAM/Character"
+            "GRIDROAM/Character",
+            "GRIDROAM/BosphorusSurface",
+            "GRIDROAM/LakeSurface",
+            "GRIDROAM/IslandOceanSurface",
+            "GRIDROAM/ClearPoolSurface"
         };
 
         private static void ApplyCustomShaderLod(int maxLod)

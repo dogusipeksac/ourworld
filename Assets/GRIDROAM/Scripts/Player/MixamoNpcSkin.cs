@@ -87,8 +87,9 @@ namespace OurWorld.Player
             MixamoNpcSkin existing = hum.GetComponent<MixamoNpcSkin>();
             if (existing != null) return existing;
 
-            // Never attach NPC skin onto the Player's own hidden ProceduralHumanoid rig!
+            // Never attach NPC skin onto the Player's own hidden ProceduralHumanoid rig or seated player car driver!
             if (hum.GetComponentInParent<PlayerFootController>() != null) return null;
+            if (hum.GetComponent<SeatedPlayerDriverSkin>() != null) return null;
 
             TownPedestrian ped = hum.GetComponentInParent<TownPedestrian>();
             string combined = (hum.name + " " +
@@ -236,6 +237,61 @@ namespace OurWorld.Player
             CharacterLook.Dress(s._skinRenderers, CharacterLook.Seed(who) + rr * 7919, archetype == CharacterArchetype.ElderMale || archetype == CharacterArchetype.ElderFemale,
                 autoTint > 0.01f ? effectiveTintCol : (Color?)null, leatherCoat, s.IsChildModel);
 
+            s.ApplyVisibility(false, force: true);
+            return s;
+        }
+
+        /// <summary>
+        /// Attaches an EXACT Mixamo character model key (e.g. "Baris", "Elif") and EXACT
+        /// <see cref="CharacterLook"/> seed/uniform so an evicted vehicle driver/passenger matches
+        /// the seated occupant inside the car 1:1 with zero visual swap!
+        /// </summary>
+        public static MixamoNpcSkin TryAttachExact(
+            ProceduralHumanoid hum,
+            string exactModelKey,
+            int exactLookSeed,
+            bool isElder,
+            Color? uniformColor = null)
+        {
+            if (!Enabled || hum == null || string.IsNullOrEmpty(exactModelKey)) return null;
+            if (hum.GetComponentInParent<PlayerFootController>() != null) return null;
+
+            MixamoNpcSkin existing = hum.GetComponent<MixamoNpcSkin>();
+            if (existing != null) return existing;
+
+            if (!PrefabCache.TryGetValue(exactModelKey, out GameObject prefab))
+            {
+                prefab = Resources.Load<GameObject>(ResourceFolder + "NPC_" + exactModelKey);
+                PrefabCache[exactModelKey] = prefab;
+            }
+            if (prefab == null) return null;
+
+            Renderer[] body = hum.GetComponentsInChildren<Renderer>(true);
+            GameObject skin = Instantiate(prefab, hum.transform, false);
+            skin.name = "MixamoSkin_" + exactModelKey;
+            skin.transform.localPosition = Vector3.zero;
+            skin.transform.localRotation = Quaternion.identity;
+            skin.transform.localScale = Vector3.one;
+
+            Animator anim = skin.GetComponentInChildren<Animator>(true);
+            MixamoPoseRetargeter retargeter = null;
+            if (anim != null && anim.isHuman)
+            {
+                retargeter = MixamoPoseRetargeter.Attach(skin, hum, anim, skin.transform, animatorHandlesCrouchAndRoll: false);
+            }
+
+            MixamoNpcSkin s = hum.gameObject.AddComponent<MixamoNpcSkin>();
+            s._hum = hum;
+            s._skin = skin;
+            s._anim = anim;
+            s._retargeter = retargeter;
+            s._bodyRenderers = body;
+            s._skinRenderers = skin.GetComponentsInChildren<Renderer>(true);
+            s.IsChildModel = exactModelKey.StartsWith("Child_", System.StringComparison.Ordinal);
+            s.IsFemaleModel = exactModelKey == "Elif" || exactModelKey == "Defne" || exactModelKey == "Ayla";
+            s.IsElderModel = isElder || exactModelKey == "Selim" || exactModelKey == "Ayla";
+
+            CharacterLook.Dress(s._skinRenderers, exactLookSeed, s.IsElderModel, uniformColor, darkCoat: false, isChild: s.IsChildModel);
             s.ApplyVisibility(false, force: true);
             return s;
         }

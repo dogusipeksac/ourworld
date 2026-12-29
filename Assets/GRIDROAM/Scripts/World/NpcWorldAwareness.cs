@@ -40,6 +40,11 @@ namespace OurWorld.World
             OnViolenceOccurred?.Invoke(incidentPos, attackerPos, victim);
         }
 
+        public static void NotifyHorn(Vector3 carPos, Vector3 carForward)
+        {
+            OnHornHeard?.Invoke(carPos, carForward);
+        }
+
         public static void NotifySportHighlight(Vector3 arenaPos)
         {
             OnSportHighlight?.Invoke(arenaPos);

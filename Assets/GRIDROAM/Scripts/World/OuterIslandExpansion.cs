@@ -331,7 +331,14 @@ namespace OurWorld.World
             var r = go.GetComponent<MeshRenderer>();
             r.sharedMaterial = _asphaltMat;
             r.shadowCastingMode = ShadowCastingMode.Off;
-            Destroy(go.GetComponent<Collider>()); // Valley ground slab right underneath already provides smooth collider!
+            // Keep BoxCollider aligned to visual top (extends downward >= 6 cm so fast cars & feet never sink/tunnel into valley floor).
+            BoxCollider bc = go.GetComponent<BoxCollider>();
+            if (bc != null && size.y > 0.001f)
+            {
+                float thickLocalY = Mathf.Max(1f, 0.06f / size.y);
+                bc.center = new Vector3(0f, 0.5f - thickLocalY * 0.5f, 0f);
+                bc.size = new Vector3(1f, thickLocalY, 1f);
+            }
         }
 
         // =====================================================================

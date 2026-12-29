@@ -73,22 +73,23 @@ namespace OurWorld.World
             new ParkourCourseDef
             {
                 Id = "pk_hamidiye_rooftops",
-                NameTr = "Çınarlı Çatı & İskele Parkuru",
-                NameEn = "Çınarlı Rooftop & Scaffold Parkour",
-                DescTr = "Selman Sokağı üstünde 8 iskele & çatı atlayışı (+320 ₺)",
-                DescEn = "Leap across 8 elevated rooftop scaffolds above Selman St. (+320 ₺)",
+                NameTr = "Çınarlı Açık Alan İskele Parkuru",
+                NameEn = "Çınarlı Open-Air Scaffold Parkour",
+                DescTr = "Çınarlı Parkı güneyindeki açık alanda 8 iskele atlayışı (+320 ₺)",
+                DescEn = "Leap across 8 ascending open-air scaffolds beside Çınarlı Park (+320 ₺)",
                 RewardTl = 320,
-                StartPos = new Vector3(-39.5f, 0.25f, 9.6f), // the passage between No. 52 and No. 54
+                // Open grassy recreation strip between Selman blocks and Mürşit Cd. — completely clear of buildings, balconies, trees & roads.
+                StartPos = new Vector3(-13.5f, 0.25f, 35.0f),
                 Platforms = new[]
                 {
-                    new Vector3(-39.5f, 0.72f, 12.8f),
-                    new Vector3(-41.2f, 1.48f, 15.6f),
-                    new Vector3(-38.3f, 2.24f, 15.6f),
-                    new Vector3(-35.3f, 3.00f, 15.9f),
-                    new Vector3(-32.3f, 3.76f, 16.0f),
-                    new Vector3(-29.3f, 4.52f, 16.6f),
-                    new Vector3(-26.3f, 5.28f, 17.4f),
-                    new Vector3(-23.2f, 6.04f, 17.0f)
+                    new Vector3(-10.5f, 0.72f, 35.0f),
+                    new Vector3( -7.5f, 1.48f, 35.4f),
+                    new Vector3( -4.5f, 2.24f, 34.8f),
+                    new Vector3( -1.5f, 3.00f, 35.4f),
+                    new Vector3(  1.5f, 3.76f, 34.8f),
+                    new Vector3(  4.5f, 4.52f, 35.3f),
+                    new Vector3(  7.5f, 5.28f, 34.8f),
+                    new Vector3( 10.8f, 6.04f, 35.0f)
                 }
             },
             new ParkourCourseDef

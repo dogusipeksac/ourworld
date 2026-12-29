@@ -43,6 +43,8 @@ namespace OurWorld.World
         private int _routeIdx = 1;
         private float _aiSpeed;
         private float _resumeAiTimer;
+        private float _aiJammedSeconds;
+        private float _aiHornCooldown;
         private bool _playerDrivingLiveTaxi;
 
         // Magnetic roof topper attached to player's own car if they start a taxi job in a non-taxi vehicle
@@ -216,12 +218,23 @@ namespace OurWorld.World
             // Attach illuminated "TAKSİ" roof topper + side checkered strips
             AttachTaxiRoofAndCheckers(taxiGo.transform, "LiveTaxiSign");
 
-            // Simple driver silhouette inside cabin (hidden when player drives!)
-            _aiDriverVisual = new GameObject("AiTaxiDriver");
-            _aiDriverVisual.transform.SetParent(taxiGo.transform, false);
-            _aiDriverVisual.transform.localPosition = new Vector3(-0.36f, 0.92f, 0.05f);
-            MakePart(PrimitiveType.Sphere, "Head", _aiDriverVisual.transform, new Vector3(0f, 0.34f, 0f), new Vector3(0.24f, 0.26f, 0.24f), _taxiBlackMat);
-            MakePart(PrimitiveType.Cube, "Torso", _aiDriverVisual.transform, new Vector3(0f, 0.06f, 0f), new Vector3(0.36f, 0.36f, 0.22f), _taxiBlackMat);
+            // Realistic seated Mixamo taxi driver inside cabin with IK-locked hands on the taxi's actual steering wheel
+            VehicleRig taxiRig = taxiGo.GetComponentInChildren<VehicleRig>(true);
+            CoachStyle taxiStyle = taxiRig != null ? taxiRig.Style : CoachStyle.Classic;
+            Vector3 taxiSeatPos = VehicleOccupants.GetSeatLocalPosition(taxiStyle, isPassenger: false, out float taxiHeadroom);
+            VehicleOccupants.GetSteeringWheelSpec(taxiStyle, out Vector3 taxiWheelCenter, out float taxiWheelRadius, out float taxiWheelTilt);
+            Transform taxiSeatParent = (taxiRig != null && taxiRig.Shell != null) ? taxiRig.Shell : taxiGo.transform;
+            _aiDriverVisual = VehicleOccupants.CreateStandaloneDriver(
+                taxiSeatParent,
+                "AiTaxiDriver",
+                taxiSeatPos,
+                scale: Mathf.Clamp(taxiHeadroom / 0.87f, 0.84f, 0.96f),
+                seed: 7,
+                useTaxiShirt: true,
+                wheelCenterInParent: taxiWheelCenter,
+                wheelRadius: taxiWheelRadius,
+                wheelTiltDeg: taxiWheelTilt,
+                poseBucketTag: $"Car_{taxiStyle}");
 
             // Replace cloned vehicle's default enter triggers with dedicated Taxi Shift trigger
             InteractableTrigger[] existingTrigs = taxiGo.GetComponentsInChildren<InteractableTrigger>(true);
@@ -348,29 +361,60 @@ namespace OurWorld.World
                 return;
             }
 
-            // Politely stop if player is nearby on foot (so player can hail & board easily!)
+            // Politely stop if player is stepping right beside/in front of the taxi to hail & board
+            // (never freeze mid-road when the player is just walking down the sidewalk 6-7m away!)
             bool yieldForPlayer = false;
             if (mode != null)
             {
                 Vector3 toPlayer = mode.ActiveWorldPosition - pos;
                 toPlayer.y = 0f;
                 float distSq = toPlayer.sqrMagnitude;
-                if (distSq < 7.5f * 7.5f && mode.CurrentMode == ControlMode.OnFoot)
+                float lat = Mathf.Abs(Vector3.Dot(toPlayer, tr.right));
+                float fwdDist = Vector3.Dot(toPlayer, tr.forward);
+                if (distSq < 4.2f * 4.2f && mode.CurrentMode == ControlMode.OnFoot)
                 {
                     yieldForPlayer = true;
                 }
-                else if (distSq < 10.5f * 10.5f && Vector3.Dot(tr.forward, toPlayer.normalized) > 0.55f)
+                else if (fwdDist > 0.5f && fwdDist < 9.0f && lat < 2.1f)
                 {
                     yieldForPlayer = true;
                 }
             }
 
+            // Obey red lights and occupied crosswalks smoothly!
+            float sigGap = TrafficSignalNetwork.QueryVehicleStopGap(pos, tr.forward, out bool sigRed, out bool sigOcc);
+            bool signalStop = (sigRed || sigOcc) && sigGap < 14f;
+
             // Brake cleanly if another vehicle, barrier, or obstacle is directly ahead (zero-GC BoxCastNonAlloc)
             bool blockedAhead = !yieldForPlayer && IsBlockedAhead(tr, pos);
+            if (_aiHornCooldown > 0f) _aiHornCooldown -= dt;
+            if (blockedAhead && !signalStop)
+            {
+                _aiJammedSeconds += dt;
+                if (_aiJammedSeconds > 2.4f && _aiHornCooldown <= 0f)
+                {
+                    _aiHornCooldown = 5.5f;
+                    NpcWorldAwareness.NotifyHorn(pos, tr.forward);
+                }
+                if (_aiJammedSeconds > 7.0f)
+                {
+                    // Break any long mid-road deadlock cleanly so the city taxi keeps circulating!
+                    blockedAhead = false;
+                    _aiJammedSeconds = 0f;
+                }
+            }
+            else
+            {
+                _aiJammedSeconds = 0f;
+            }
 
             bool shouldStop = yieldForPlayer || blockedAhead;
-            float targetSpeed = shouldStop ? 0f : 7.8f; // ~28 km/h relaxed city taxi cruise
-            _aiSpeed = Mathf.MoveTowards(_aiSpeed, targetSpeed, (shouldStop ? 16f : 5.5f) * dt);
+            float targetSpeed = shouldStop ? 0f : 8.4f; // ~30 km/h relaxed city taxi cruise
+            if (!shouldStop && signalStop)
+            {
+                targetSpeed = OurWorld.IslandRules.StreetRules.ApproachSpeed(targetSpeed, sigGap, sigRed, sigOcc, false);
+            }
+            _aiSpeed = Mathf.MoveTowards(_aiSpeed, targetSpeed, (shouldStop || targetSpeed < _aiSpeed ? 16f : 5.8f) * dt);
 
             Vector3 target = CityRoute[_routeIdx];
             Vector3 delta = target - pos;
@@ -405,15 +449,17 @@ namespace OurWorld.World
 
         private static bool IsBlockedAhead(Transform taxiTransform, Vector3 pos)
         {
-            Vector3 origin = pos + Vector3.up * 0.85f;
-            Vector3 halfExtents = new Vector3(0.95f, 0.62f, 0.40f);
+            Vector3 fwd = taxiTransform.forward;
+            Vector3 right = taxiTransform.right;
+            Vector3 origin = pos + Vector3.up * 0.82f + fwd * 0.85f;
+            Vector3 halfExtents = new Vector3(0.74f, 0.54f, 0.36f);
             int hitCount = Physics.BoxCastNonAlloc(
                 origin,
                 halfExtents,
-                taxiTransform.forward,
+                fwd,
                 ObstacleHits,
                 taxiTransform.rotation,
-                7.2f,
+                6.2f,
                 Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Ignore);
 
@@ -422,7 +468,49 @@ namespace OurWorld.World
                 Collider col = ObstacleHits[i].collider;
                 if (col == null) continue;
                 if (col.transform == taxiTransform || col.transform.IsChildOf(taxiTransform)) continue;
-                if (ObstacleHits[i].normal.y > 0.65f) continue; // Ignore road/ground surface
+                if (ObstacleHits[i].normal.y > 0.68f) continue; // Ignore road/ground surface
+                if (col.bounds.max.y <= pos.y + 0.16f) continue;
+
+                string cn = col.name;
+                if (cn.IndexOf("Road", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Ground", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Asphalt", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Sidewalk", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Curb", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Boulevard", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Promenade", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Plaza", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Walkway", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Apron", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Ring_", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Connector_", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+
+                Vector3 rel = col.bounds.center - pos;
+                rel.y = 0f;
+                float lat = Mathf.Abs(Vector3.Dot(rel, right));
+
+                // Ignore oncoming traffic in opposite lane
+                if (col.GetComponentInParent<VehicleRig>() != null ||
+                    col.GetComponentInParent<SedanVehicleController>() != null ||
+                    col.GetComponentInParent<IslandBusSystem>() != null)
+                {
+                    Transform otherRoot = col.attachedRigidbody != null ? col.attachedRigidbody.transform : col.transform.root;
+                    if (Vector3.Dot(otherRoot.forward, fwd) < -0.45f && lat > 1.50f) continue;
+                    if (lat > 1.85f) continue;
+                    return true;
+                }
+
+                // Ignore pedestrians standing safely on the sidewalk
+                if (col.GetComponentInParent<TownPedestrian>() != null ||
+                    col.GetComponentInParent<LivingNpcColliderBridge>() != null ||
+                    col.GetComponentInParent<CrosswalkCitizenActor>() != null)
+                {
+                    if (lat > 1.25f && !NpcSmartNavigation.IsOnVehicleRoadway(col.bounds.center, out _, out _)) continue;
+                    return true;
+                }
+
+                // Ignore static sidewalk poles/props outside lane center
+                if (col.attachedRigidbody == null && lat > 1.15f) continue;
                 return true;
             }
             return false;
@@ -469,8 +557,16 @@ namespace OurWorld.World
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return;
 
-            if (_aiDriverVisual != null) _aiDriverVisual.SetActive(false);
+            bool hadAiDriver = _aiDriverVisual != null && _aiDriverVisual.activeSelf;
+            VehicleOccupants.OccupantSnapshot taxiDriverSnap = default;
+            if (hadAiDriver)
+            {
+                VehicleOccupants.TryCaptureOccupants(_aiDriverVisual, out taxiDriverSnap);
+                _aiDriverVisual.SetActive(false);
+            }
             if (_boardTrigger != null) _boardTrigger.enabled = false;
+            _aiSpeed = 0f;
+            _resumeAiTimer = 6.0f;
             if (_liveTaxiRb != null)
             {
                 _liveTaxiRb.isKinematic = false;
@@ -478,19 +574,29 @@ namespace OurWorld.World
                 _liveTaxiRb.angularVelocity = Vector3.zero;
             }
 
-            mode.TryEnterVehicle(_liveTaxi, snapCamera: true);
-
-            // Auto-start Taxi Job if no job is currently active!
-            if (JobManager.Instance != null && !JobManager.Instance.HasActiveJob)
+            void OnSeatedInTaxi()
             {
-                JobManager.Instance.TryStartJob(JobType.Taxi);
+                if (JobManager.Instance != null && !JobManager.Instance.HasActiveJob)
+                {
+                    JobManager.Instance.TryStartJob(JobType.Taxi);
+                }
+                else
+                {
+                    bool en = LocalizationService.IsEnglish;
+                    mode.RaiseStatusMessage(en
+                        ? "🚖 You're driving Yellow Taxi 34 TKS 131!"
+                        : "🚖 Sarı Kuzeyyaka Adası Taksisi (34 TKS 131) direksiyonundasın!");
+                }
+            }
+
+            if (hadAiDriver && taxiDriverSnap.HasDriver)
+            {
+                mode.BeginGtaHijackTakeover(_liveTaxi, taxiDriverSnap, OnSeatedInTaxi);
             }
             else
             {
-                bool en = LocalizationService.IsEnglish;
-                mode.RaiseStatusMessage(en
-                    ? "🚖 You're driving Yellow Taxi 34 TKS 131!"
-                    : "🚖 Sarı Kuzeyyaka Adası Taksisi (34 TKS 131) direksiyonundasın!");
+                mode.TryEnterVehicle(_liveTaxi, snapCamera: true);
+                OnSeatedInTaxi();
             }
         }
 

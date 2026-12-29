@@ -96,6 +96,20 @@ Shader "GRIDROAM/Ground"
                         col *= 1.0h - 0.16h * rainWet;
                         smooth = max(smooth, 0.44h * rainWet);
                     }
+
+                    // Natural damp shoreline darkening & subtle glossy wet sand/stone near Bosphorus banks & Sultanbeyli Lake
+                    if (_WorldRich > 0.5h)
+                    {
+                        float dBosphorus = min(abs(i.ws.x - (-575.0)), abs(i.ws.x - (-745.0)));
+                        float dLake = abs(length((i.ws.xz - float2(-198.0, 0.0)) * float2(1.0, 1.3)) - 26.0);
+                        half shoreBand = max(1.0h - smoothstep(0.0h, 4.2h, (half)dBosphorus), 1.0h - smoothstep(0.0h, 3.2h, (half)dLake));
+                        shoreBand *= saturate(1.0h - (half)max(i.ws.y - 0.12, 0.0) * 1.4h);
+                        if (shoreBand > 0.01h)
+                        {
+                            col *= 1.0h - 0.28h * shoreBand;
+                            smooth = max(smooth, 0.62h * shoreBand);
+                        }
+                    }
                 }
                 else
                 {

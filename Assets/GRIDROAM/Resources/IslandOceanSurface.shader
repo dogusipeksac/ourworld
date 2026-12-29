@@ -7,6 +7,7 @@ Shader "GRIDROAM/IslandOceanSurface"
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent-10" }
+        LOD 200
         Pass
         {
             Cull Off
@@ -119,6 +120,89 @@ Shader "GRIDROAM/IslandOceanSurface"
 
                 half alpha = saturate(lerp(.39h,.986h,smoothstep(0.h,21.h,(half)distCoast)) + foam*.49h + fresnel*.46h);
                 return half4(MixFog(col, i.fog), alpha);
+            }
+            ENDHLSL
+        }
+    }
+
+    // =========================================================================
+    // SUBSHADER LOD 100 — LOW (Single Wave Lookup, Fast Mobile Ocean Water)
+    // =========================================================================
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Transparent" "Queue"="Transparent-10" }
+        LOD 100
+        Pass
+        {
+            Cull Off
+            ZWrite Off
+            Blend SrcAlpha OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma vertex VertLow
+            #pragma fragment FragLow
+            #pragma multi_compile_fog
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            TEXTURE2D(_Waves);
+            SAMPLER(sampler_Waves);
+            #include "GridroamSea.hlsl"
+
+            float SignedDistToIslandCoastLow(float2 p)
+            {
+                float2 d = p - float2(-275.0, 0.0);
+                float nx = abs(d.x) / 845.0;
+                float nz = abs(d.y) / 540.0;
+                float norm = pow(pow(nx, 2.5) + pow(nz, 2.5), 0.4);
+                float avgR = lerp(540.0, 845.0, nx / (nx + nz + 0.0001));
+                return (norm - 1.0) * avgR;
+            }
+
+            struct VaryingsLow
+            {
+                float4 clip : SV_POSITION;
+                float3 world : TEXCOORD0;
+                half3 coastFresFog : TEXCOORD1;
+            };
+
+            VaryingsLow VertLow(float3 position : POSITION)
+            {
+                VaryingsLow o;
+                o.world = TransformObjectToWorld(position);
+                o.clip = TransformWorldToHClip(o.world);
+                half3 v = GetWorldSpaceNormalizeViewDir(o.world);
+                half fres = pow(1.0h - saturate(v.y), 3.2h);
+                half c = (half)max(SignedDistToIslandCoastLow(o.world.xz), 0.0);
+                o.coastFresFog = half3(c, fres, (half)ComputeFogFactor(o.clip.z));
+                return o;
+            }
+
+            half4 FragLow(VaryingsLow i) : SV_Target
+            {
+                float2 p = i.world.xz;
+                half2 s0 = SAMPLE_TEXTURE2D(_Waves, sampler_Waves, p * 0.025 + _Time.y * float2(0.008, -0.014)).rg;
+                half2 slope = (s0 - 0.5h) * 0.55h;
+                half3 n = normalize(half3(slope.x, 1.0h, slope.y));
+                half3 v = GetWorldSpaceNormalizeViewDir(i.world);
+
+                half distCoast = i.coastFresFog.x;
+                half shallow = 1.0h - smoothstep(0.0h, 36.0h, distCoast);
+                half farDepth = smoothstep(34.0h, 220.0h, distCoast);
+                half3 water = SeaBody(shallow, farDepth, 0.5h);
+                Light sun = GetMainLight();
+                half dayFactor = saturate(dot(sun.color, half3(0.3h, 0.59h, 0.11h)) * 1.4h);
+                if (v.y < 0) return WaterUnderside(n, v, water, dayFactor, i.coastFresFog.z);
+
+                half3 amb = max(unity_AmbientSky.rgb, half3(0.04h, 0.06h, 0.11h));
+                half3 light = SeaLight(saturate(0.10h + sun.color * 0.72h + amb * 0.65h));
+                half3 r = reflect(-v, n);
+                half3 sky = SeaSky(r.y, dayFactor);
+                half3 col = lerp(water * light, sky, 0.10h + 0.72h * i.coastFresFog.y);
+                col += SeaLight(sun.color) * (0.28h * pow(saturate(dot(r, (half3)sun.direction)), 48.0h));
+                half foam = 1.0h - smoothstep(0.0h, 3.0h, distCoast);
+                col = lerp(col, half3(0.82h, 0.90h, 0.94h) * light, foam * 0.50h);
+                half alpha = saturate(lerp(0.45h, 0.98h, smoothstep(0.0h, 20.0h, distCoast)) + foam * 0.40h + i.coastFresFog.y * 0.40h);
+                return half4(MixFog(col, i.coastFresFog.z), alpha);
             }
             ENDHLSL
         }

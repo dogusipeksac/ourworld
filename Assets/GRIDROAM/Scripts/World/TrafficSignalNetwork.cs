@@ -86,7 +86,9 @@ namespace OurWorld.World
             _nextProbeTime = now + 0.10f;
 
             Quaternion rot = Quaternion.LookRotation(RoadAxis, Vector3.up);
-            Vector3 halfExtents = new Vector3(HalfRoadWidth - 0.15f, 1.25f, CrosswalkHalfSpan + 0.45f);
+            // Keep a 0.48m buffer inside the curb so pedestrians politely waiting on the sidewalk
+            // at RED never clip the roadway probe and falsely hold green-light traffic!
+            Vector3 halfExtents = new Vector3(Mathf.Max(0.8f, HalfRoadWidth - 0.48f), 1.25f, CrosswalkHalfSpan + 0.35f);
             int count = Physics.OverlapBoxNonAlloc(
                 Center + Vector3.up * 1.15f,
                 halfExtents,
@@ -227,6 +229,9 @@ namespace OurWorld.World
             // Spawn living crosswalk citizens at high-visibility Selman Sokağı crossings
             SpawnCrosswalkCitizens();
 
+            // Spawn Cycles-baked cast-iron ISKI manhole covers & curbside storm drain grates along main roads (GPU-instanced, LOD-culled)
+            SpawnRoadMicroDetails();
+
             Debug.Log($"[TrafficSignalNetwork] Built {_crosswalks.Count} signalized crosswalks & {_allStopLines.Count} vehicle stop lines ({_crosswalkCitizens.Count} crosswalk citizens).");
         }
 
@@ -328,19 +333,22 @@ namespace OurWorld.World
 
         private void PrepareSharedAssets()
         {
-            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Shader lit = Shader.Find("GRIDROAM/MobilePBR") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? lit;
 
             Material MakeLit(string name, Color col, float metallic, float smooth, bool emissive = false)
             {
-                Material m = new Material(lit) { name = name };
+                Material m = new Material(lit) { name = name, enableInstancing = true };
                 if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
                 m.color = col;
                 if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
                 if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+                if (m.HasProperty("_EmissionNightBoost")) m.SetFloat("_EmissionNightBoost", 1.0f);
                 if (emissive)
                 {
                     m.EnableKeyword("_EMISSION");
+                    m.EnableKeyword("_EMISSION_ON");
+                    if (m.HasProperty("_UseEmission")) m.SetFloat("_UseEmission", 1f);
                     if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", Color.black);
                 }
                 _owned.Add(m);
@@ -902,10 +910,18 @@ namespace OurWorld.World
             bool isLow = GraphicsProfileManager.Instance != null &&
                          GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
 
-            // Pick 4 high-visibility Selman Sokağı crosswalks where the player immediately sees obeying pedestrians!
+            // Pick 6 high-visibility neighborhood crosswalks where the player immediately sees lively obeying pedestrians!
             string[] targetIds = isLow
-                ? new[] { "Selman_Center_Crossing", "SelmanCrossing_Existing" }
-                : new[] { "Selman_Center_Crossing", "SelmanCrossing_Existing", "Int_Selman_SeyyidKutup_CW_E", "Int_Selman_AbdulkadirUdeh_CW_W" };
+                ? new[] { "Selman_Center_Crossing", "SelmanCrossing_Existing", "Int_Selman_SeyyidKutup_CW_E" }
+                : new[]
+                {
+                    "Selman_Center_Crossing",
+                    "SelmanCrossing_Existing",
+                    "Int_Selman_SeyyidKutup_CW_E",
+                    "Int_Selman_AbdulkadirUdeh_CW_W",
+                    "Int_SeyyidKutup_Mursit_CW_S",
+                    "Int_SeyyidKutup_PetrolYolu_CW_N"
+                };
 
             Transform citRoot = new GameObject("CrosswalkCitizens").transform;
             citRoot.SetParent(transform, false);
@@ -966,7 +982,7 @@ namespace OurWorld.World
                     }
 
                     CrosswalkCitizenActor actor = npcGo.AddComponent<CrosswalkCitizenActor>();
-                    actor.Initialize(zone, hum, rb, names[idx % names.Length], side, side * 0.65f, 1.55f + (idx % 3) * 0.15f);
+                    actor.Initialize(zone, hum, rb, names[idx % names.Length], side, side * 0.65f, 1.70f + (idx % 3) * 0.16f);
                     _crosswalkCitizens.Add(actor);
                     idx++;
                 }
@@ -981,6 +997,83 @@ namespace OurWorld.World
                     return _crosswalks[i];
             }
             return null;
+        }
+
+        /// <summary>
+        /// Spawns GPU-instanced, LOD-distance-culled Cycles-baked cast-iron ISKI manhole covers
+        /// and curbside storm drain grates along Selman Sokağı and major signalized intersections.
+        /// Zero colliders and flush Y=+0.014m offset eliminate physics bumps and Z-fighting.
+        /// </summary>
+        private void SpawnRoadMicroDetails()
+        {
+            GameObject manholePrefab = Resources.Load<GameObject>("RoadInfra/Street_ManholeCover");
+            GameObject drainPrefab = Resources.Load<GameObject>("RoadInfra/Street_StormDrain");
+            Material manholeMat = Resources.Load<Material>("RoadInfra/M_PBR_ManholeCover");
+            Material drainMat = Resources.Load<Material>("RoadInfra/M_PBR_StormDrain");
+
+            Mesh manholeMesh = manholePrefab != null ? manholePrefab.GetComponentInChildren<MeshFilter>(true)?.sharedMesh : null;
+            Mesh drainMesh = drainPrefab != null ? drainPrefab.GetComponentInChildren<MeshFilter>(true)?.sharedMesh : null;
+            if ((manholeMesh == null || manholeMat == null) && (drainMesh == null || drainMat == null))
+            {
+                return;
+            }
+
+            Transform infraRoot = new GameObject("RoadSurfaceMicroDetails").transform;
+            infraRoot.SetParent(transform, false);
+
+            void PlaceProp(string name, Mesh mesh, Material mat, Vector3 pos, float yawDeg, float cullHeightPct)
+            {
+                if (mesh == null || mat == null) return;
+                GameObject go = new GameObject(name);
+                go.transform.SetParent(infraRoot, false);
+                go.transform.position = pos;
+                go.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+                MeshFilter mf = go.AddComponent<MeshFilter>();
+                mf.sharedMesh = mesh;
+                MeshRenderer mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                mr.receiveShadows = true;
+                LODGroup lg = go.AddComponent<LODGroup>();
+                lg.SetLODs(new[] { new LOD(cullHeightPct, new Renderer[] { mr }) });
+                lg.RecalculateBounds();
+            }
+
+            int manholeCount = 0;
+            int drainCount = 0;
+
+            // 1. Along Selman Sokağı (Z = 0, road width +-3.8m) every 26m: manhole in right lane + curbside storm drains
+            for (float x = -72f; x <= 84f; x += 26f)
+            {
+                if (Mathf.Abs(x - (-3.5f)) < 5.5f) continue; // Keep clear of mid-block crosswalk zebra
+                PlaceProp($"ISKI_Manhole_Selman_{manholeCount++}", manholeMesh, manholeMat,
+                    new Vector3(x, 0.014f, 1.35f), (x * 17f) % 360f, 0.014f);
+                PlaceProp($"StormDrain_SelmanN_{drainCount++}", drainMesh, drainMat,
+                    new Vector3(x + 6.5f, 0.014f, 3.35f), 0f, 0.016f);
+                PlaceProp($"StormDrain_SelmanS_{drainCount++}", drainMesh, drainMat,
+                    new Vector3(x - 6.5f, 0.014f, -3.35f), 180f, 0.016f);
+            }
+
+            // 2. Pair every signalized crosswalk with curbside storm drain grates & nearby utility manhole
+            for (int i = 0; i < _crosswalks.Count; i++)
+            {
+                TrafficCrosswalkZone z = _crosswalks[i];
+                if (z == null) continue;
+                float yaw = Mathf.Atan2(z.RoadAxis.x, z.RoadAxis.z) * Mathf.Rad2Deg;
+                Vector3 curbA = z.Center + z.CrossAxis * (z.HalfRoadWidth - 0.35f) + z.RoadAxis * 3.8f;
+                Vector3 curbB = z.Center - z.CrossAxis * (z.HalfRoadWidth - 0.35f) - z.RoadAxis * 3.8f;
+                curbA.y = 0.014f;
+                curbB.y = 0.014f;
+                PlaceProp($"StormDrain_CW_{i}_A", drainMesh, drainMat, curbA, yaw + 90f, 0.016f);
+                PlaceProp($"StormDrain_CW_{i}_B", drainMesh, drainMat, curbB, yaw - 90f, 0.016f);
+
+                if (i % 2 == 0)
+                {
+                    Vector3 mhPos = z.Center + z.RoadAxis * 5.2f + z.CrossAxis * 1.25f;
+                    mhPos.y = 0.014f;
+                    PlaceProp($"ISKI_Manhole_CW_{manholeCount++}", manholeMesh, manholeMat, mhPos, (i * 47f) % 360f, 0.014f);
+                }
+            }
         }
     }
 

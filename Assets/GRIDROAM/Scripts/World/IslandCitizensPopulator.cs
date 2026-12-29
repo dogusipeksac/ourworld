@@ -521,6 +521,7 @@ namespace OurWorld.World
             // -----------------------------------------------------------------
             (string parentName, bool isMother, string childName, Vector3[] route)[] familyConfigs =
             {
+                ("Derya Hanım",  true,  "Mert",   new[] { new Vector3(-46f, 0.06f, -4.9f),   new Vector3(42f, 0.06f, -4.9f) }),     // Selman Sokağı Main Sidewalk!
                 ("Zeliha Hanım", true,  "Ali",    new[] { new Vector3(-38f, 0.06f, 132.8f),  new Vector3(36f, 0.06f, 132.8f) }),   // Fatih Saat Kulesi
                 ("Murat Bey",    false, "Zeynep", new[] { new Vector3(156f, 0.08f, 180f),    new Vector3(204f, 0.08f, 180f) }),    // Abdurrahmangazi Meydan
                 ("Sema Hanım",   true,  "Ömer",   new[] { new Vector3(-42f, 0.08f, 274f),    new Vector3(30f, 0.08f, 274f) }),     // Mehmet Akif Erdoğan Cd.
@@ -529,7 +530,7 @@ namespace OurWorld.World
                 ("Fatma Hanım",  true,  "Ecrin",  new[] { new Vector3(-84f, 0.08f, -264f),   new Vector3(-16f, 0.08f, -264f) })    // Mimar Sinan Caddesi
             };
 
-            int maxFamilies = lowTier ? 4 : familyConfigs.Length;
+            int maxFamilies = lowTier ? 5 : familyConfigs.Length;
             for (int f = 0; f < maxFamilies; f++)
             {
                 var fc = familyConfigs[f];
@@ -560,6 +561,7 @@ namespace OurWorld.World
             // -----------------------------------------------------------------
             (string name, bool isMan, Vector3[] route)[] elderConfigs =
             {
+                ("Süleyman Amca",true,  new[] { new Vector3(12f, 0.06f, -4.9f),   new Vector3(72f, 0.06f, -4.9f) }),      // Selman Sokağı East
                 ("Ahmet Dede",   true,  new[] { new Vector3(68f, 0.06f, -22f),    new Vector3(92f, 0.06f, -22f) }),      // Hz. Osman Camii
                 ("Nermin Teyze", false, new[] { new Vector3(-36f, 0.06f, 51.4f),  new Vector3(14f, 0.06f, 51.4f) }),     // Mürşit Cd. & Park
                 ("Hüseyin Dede", true,  new[] { new Vector3(198f, 0.08f, 206f),   new Vector3(216f, 0.08f, 206f) }),     // Abdurrahmangazi Merkez Camii
@@ -572,7 +574,7 @@ namespace OurWorld.World
                 ("Remziye Hanım",false, new[] { new Vector3(-162f, 0.06f, -14f),  new Vector3(-162f, 0.06f, 14f) })      // Sultanbeyli Göleti
             };
 
-            int maxElders = lowTier ? 6 : elderConfigs.Length;
+            int maxElders = lowTier ? 7 : elderConfigs.Length;
             for (int e = 0; e < maxElders; e++)
             {
                 var ec = elderConfigs[e];
@@ -592,6 +594,8 @@ namespace OurWorld.World
             // -----------------------------------------------------------------
             (string name, Vector3[] route)[] studentConfigs =
             {
+                ("Ece",    new[] { new Vector3(-62f, 0.06f, 4.9f),  new Vector3( 22f, 0.06f, 4.9f) }),   // Selman Sokağı North!
+                ("Yusuf",  new[] { new Vector3(-90.4f, 0.06f, -48f),new Vector3(-90.4f, 0.06f, 18f) }),  // Seyyid Kutup -> Kuzey Plaza AVM
                 ("Berke",  new[] { new Vector3(-18f, 0.08f, 266f),  new Vector3(12f, 0.08f, 266f) }),    // M5 Sultanbeyli Metro
                 ("İlayda", new[] { new Vector3(-10f, 0.08f, 282f),  new Vector3(-36f, 0.08f, 282f) }),   // Mehmet Akif Shops
                 ("Tuna",   new[] { new Vector3(-156f, 0.08f, 174f), new Vector3(-196f, 0.08f, 174f) }),  // M5 Hasanpaşa Metro
@@ -602,7 +606,7 @@ namespace OurWorld.World
                 ("Beren",  new[] { new Vector3(206f, 0.08f, -152f), new Vector3(244f, 0.08f, -152f) })   // Turgut Reis Demokrasi Cd.
             };
 
-            int maxStudents = lowTier ? 5 : studentConfigs.Length;
+            int maxStudents = lowTier ? 7 : studentConfigs.Length;
             for (int s = 0; s < maxStudents; s++)
             {
                 SpawnCitizen(
@@ -619,13 +623,14 @@ namespace OurWorld.World
             // -----------------------------------------------------------------
             (string name, Vector3[] route)[] sweeperConfigs =
             {
+                ("Hüseyin Usta",new[] { new Vector3(-52f, 0.06f, 4.85f),   new Vector3(54f, 0.06f, 4.85f) }),    // Selman Sokağı
                 ("Salih Usta",  new[] { new Vector3(-34f, 0.06f, 141.5f),  new Vector3(34f, 0.06f, 141.5f) }),   // Fatih Bulvarı
                 ("Metin Abi",   new[] { new Vector3(164f, 0.08f, 195f),    new Vector3(196f, 0.08f, 195f) }),    // Abdurrahmangazi Kent Meydanı
                 ("İsmail Abi",  new[] { new Vector3(-28f, 0.08f, 272f),    new Vector3(22f, 0.08f, 272f) }),     // Mehmet Akif Erdoğan Cd.
                 ("Recep Usta",  new[] { new Vector3(-206f, 0.08f, -184f),  new Vector3(-166f, 0.08f, -184f) })   // Battalgazi Semt Pazarı
             };
 
-            int maxSweepers = lowTier ? 2 : sweeperConfigs.Length;
+            int maxSweepers = lowTier ? 3 : sweeperConfigs.Length;
             for (int w = 0; w < maxSweepers; w++)
             {
                 SpawnCitizen(
@@ -642,13 +647,14 @@ namespace OurWorld.World
             // -----------------------------------------------------------------
             (string name, Vector3[] route)[] courierConfigs =
             {
-                ("Kurye Onur",  new[] { new Vector3(-24f, 0.06f, 4.9f),    new Vector3(44f, 0.06f, 4.9f) }),     // Selman Sokağı
+                ("Kurye Onur",  new[] { new Vector3(-24f, 0.06f, 4.9f),    new Vector3(44f, 0.06f, 4.9f) }),     // Selman Sokağı North
+                ("Kurye Mert",  new[] { new Vector3( 56f, 0.06f, -4.9f),   new Vector3(-48f, 0.06f, -4.9f) }),   // Selman Sokağı South
                 ("Kurye Furkan",new[] { new Vector3(-44f, 0.08f, 279f),    new Vector3(32f, 0.08f, 279f) }),     // Mehmet Akif
                 ("Kurye Enes",  new[] { new Vector3(154f, 0.08f, 174f),    new Vector3(212f, 0.08f, 174f) }),    // Abdurrahmangazi
                 ("Kurye Gökhan",new[] { new Vector3(-212f, 0.08f, -170f),  new Vector3(-156f, 0.08f, -170f) })   // Battalgazi
             };
 
-            int maxCouriers = lowTier ? 2 : courierConfigs.Length;
+            int maxCouriers = lowTier ? 3 : courierConfigs.Length;
             for (int c = 0; c < maxCouriers; c++)
             {
                 SpawnCitizen(
@@ -665,6 +671,7 @@ namespace OurWorld.World
             // -----------------------------------------------------------------
             (string name, Vector3[] route)[] zabitaConfigs =
             {
+                ("Zabıta Hakan",  new[] { new Vector3(-34f, 0.06f, 5.05f), new Vector3(46f, 0.06f, 5.05f) }),    // Selman Sokağı Patrol
                 ("Zabıta Erkan",  new[] { new Vector3(168f, 0.08f, 204f),  new Vector3(196f, 0.08f, 204f), new Vector3(196f, 0.08f, 184f), new Vector3(168f, 0.08f, 184f) }), // Belediye Meydanı
                 ("Zabıta Volkan", new[] { new Vector3(-206f, 0.08f, -178f),new Vector3(-164f, 0.08f, -178f) }), // Battalgazi Semt Pazarı
                 ("Zabıta Cengiz", new[] { new Vector3(-22f, 0.06f, 133f),  new Vector3(26f, 0.06f, 133f) })     // Fatih Saat Kulesi
@@ -1355,11 +1362,11 @@ namespace OurWorld.World
 
             _lodFrameBucket = (_lodFrameBucket + 1) & 3;
             bool isLowMob = GraphicsProfileManager.Instance != null && GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
-            float cullR = isLowMob ? 48f : 62f;
-            float nearR = isLowMob ? 22f : 28f;
+            float cullR = isLowMob ? 54f : 76f;
+            float nearR = isLowMob ? 24f : 32f;
             float cullDistSq = cullR * cullR;
             float nearDistSq = nearR * nearR;
-            int maxActive = isLowMob ? 8 : 13;
+            int maxActive = isLowMob ? 10 : 20;
             int activeCount = 0;
             float hour = DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 12f;
 
@@ -1688,15 +1695,15 @@ namespace OurWorld.World
                 c.WaypointIdx = (c.WaypointIdx + 1) % c.Route.Length;
             }
 
-            // Archetype-specific natural micro-pauses
+            // Archetype-specific natural micro-pauses (brief so sidewalks stay lively & active)
             c.PauseTimer = c.Archetype switch
             {
-                CitizenArchetype.ElderMan or CitizenArchetype.ElderWoman => UnityEngine.Random.Range(2.4f, 4.8f),
-                CitizenArchetype.Sweeper => UnityEngine.Random.Range(1.8f, 3.6f),
-                CitizenArchetype.ChildPlay => UnityEngine.Random.Range(0.5f, 1.4f),
-                CitizenArchetype.Zabita => UnityEngine.Random.Range(2.0f, 4.0f),
-                CitizenArchetype.Courier => UnityEngine.Random.Range(0.4f, 1.0f),
-                _ => UnityEngine.Random.Range(1.0f, 2.5f)
+                CitizenArchetype.ElderMan or CitizenArchetype.ElderWoman => UnityEngine.Random.Range(1.2f, 2.6f),
+                CitizenArchetype.Sweeper => UnityEngine.Random.Range(1.2f, 2.4f),
+                CitizenArchetype.ChildPlay => UnityEngine.Random.Range(0.3f, 0.9f),
+                CitizenArchetype.Zabita => UnityEngine.Random.Range(1.0f, 2.2f),
+                CitizenArchetype.Courier => UnityEngine.Random.Range(0.25f, 0.7f),
+                _ => UnityEngine.Random.Range(0.45f, 1.35f)
             };
 
             if (c.Archetype == CitizenArchetype.ChildPlay && distSq < 25f * 25f)
