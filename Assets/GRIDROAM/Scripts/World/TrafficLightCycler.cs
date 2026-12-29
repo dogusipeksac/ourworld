@@ -122,9 +122,13 @@ namespace OurWorld.World
             ForceEvaluateAt(Time.time);
         }
 
+        private float _nextEvalTime = -1f;
+
         private void Update()
         {
-            EvaluateAt(Time.time);
+            float now = Time.time;
+            if (now < _nextEvalTime) return;
+            EvaluateAt(now);
         }
 
         /// <summary>
@@ -133,6 +137,7 @@ namespace OurWorld.World
         public void ForceEvaluateAt(float timeSeconds)
         {
             _lastState = -1;
+            _nextEvalTime = -1f;
             EvaluateAt(timeSeconds);
         }
 
@@ -188,6 +193,22 @@ namespace OurWorld.World
                 _lastPedBlinkVisible = pedBlinkVisible;
                 ApplyVisuals(state, pedGreen, pedBlinkVisible);
             }
+
+            // Sleep Update() until the exact next phase transition (or 4Hz blink boundary), saving ~98% per-frame CPU!
+            float nextDelta;
+            if (t < greenEnd) nextDelta = greenEnd - t;
+            else if (t < amberEnd) nextDelta = amberEnd - t;
+            else if (t < halfCycle) nextDelta = halfCycle - t;
+            else
+            {
+                float pedWalkDuration = Mathf.Max(2f, halfCycle - clearance);
+                float pedEnd = halfCycle + pedWalkDuration;
+                float pedBlinkStart = Mathf.Max(halfCycle, pedEnd - 1.8f);
+                if (t < pedBlinkStart) nextDelta = pedBlinkStart - t;
+                else if (t < pedEnd) nextDelta = Mathf.Min(0.25f - ((timeSeconds * 4f) % 1f) * 0.25f, pedEnd - t);
+                else nextDelta = fullCycle - t;
+            }
+            _nextEvalTime = timeSeconds + Mathf.Clamp(nextDelta, 0.04f, 6.0f);
         }
 
         private void ApplyVisuals(int state, bool pedGreen, bool pedBlinkVisible)

@@ -194,6 +194,22 @@ namespace OurWorld.World
             StartCoroutine(BuildAfterWorldReady());
         }
 
+        private void Update()
+        {
+            int n = _crosswalkCitizens.Count;
+            if (n == 0) return;
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+
+            PlayerModeController mode = PlayerModeController.Instance;
+            Vector3 playerPos = mode != null ? mode.ActiveWorldPosition : Vector3.zero;
+            for (int i = 0; i < n; i++)
+            {
+                CrosswalkCitizenActor c = _crosswalkCitizens[i];
+                if (c != null) c.TickFromManager(dt, playerPos);
+            }
+        }
+
         private void OnDestroy()
         {
             for (int i = 0; i < _owned.Count; i++)
@@ -333,7 +349,10 @@ namespace OurWorld.World
 
         private void PrepareSharedAssets()
         {
-            Shader lit = Shader.Find("GRIDROAM/MobilePBR") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Shader lit = Resources.Load<Shader>("Shaders/GridroamMobilePBR")
+                         ?? Shader.Find("GRIDROAM/MobilePBR")
+                         ?? Shader.Find("Universal Render Pipeline/Lit")
+                         ?? Shader.Find("Standard");
             Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? lit;
 
             Material MakeLit(string name, Color col, float metallic, float smooth, bool emissive = false)
@@ -346,7 +365,6 @@ namespace OurWorld.World
                 if (m.HasProperty("_EmissionNightBoost")) m.SetFloat("_EmissionNightBoost", 1.0f);
                 if (emissive)
                 {
-                    m.EnableKeyword("_EMISSION");
                     m.EnableKeyword("_EMISSION_ON");
                     if (m.HasProperty("_UseEmission")) m.SetFloat("_UseEmission", 1f);
                     if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", Color.black);
@@ -1021,6 +1039,10 @@ namespace OurWorld.World
             Transform infraRoot = new GameObject("RoadSurfaceMicroDetails").transform;
             infraRoot.SetParent(transform, false);
 
+            bool isMobile = Application.platform == RuntimePlatform.Android ||
+                            Application.platform == RuntimePlatform.IPhonePlayer;
+            float mobileCullScale = isMobile ? 1.65f : 1.0f;
+
             void PlaceProp(string name, Mesh mesh, Material mat, Vector3 pos, float yawDeg, float cullHeightPct)
             {
                 if (mesh == null || mat == null) return;
@@ -1035,7 +1057,7 @@ namespace OurWorld.World
                 mr.shadowCastingMode = ShadowCastingMode.Off;
                 mr.receiveShadows = true;
                 LODGroup lg = go.AddComponent<LODGroup>();
-                lg.SetLODs(new[] { new LOD(cullHeightPct, new Renderer[] { mr }) });
+                lg.SetLODs(new[] { new LOD(cullHeightPct * mobileCullScale, new Renderer[] { mr }) });
                 lg.RecalculateBounds();
             }
 
@@ -1110,14 +1132,10 @@ namespace OurWorld.World
             _nextChatAt = Time.time + UnityEngine.Random.Range(10f, 24f);
         }
 
-        private void Update()
+        internal void TickFromManager(float dt, Vector3 playerPos)
         {
-            if (_zone == null || _zone.Signal == null) return;
-            float dt = Time.deltaTime;
-            if (dt <= 0f) return;
+            if (_zone == null || _zone.Signal == null || dt <= 0f) return;
 
-            PlayerModeController mode = PlayerModeController.Instance;
-            Vector3 playerPos = mode != null ? mode.ActiveWorldPosition : Vector3.zero;
             float distSq = (playerPos - _zone.Center).sqrMagnitude;
 
             _cullTimer -= dt;

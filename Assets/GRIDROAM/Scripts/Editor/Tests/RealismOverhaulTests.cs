@@ -174,6 +174,25 @@ namespace OurWorld.Editor.Tests
             AssertHeightY("Assets/GRIDROAM/Resources/RoadInfra/Street_ManholeCover.fbx", 0.005f, 0.045f);
             AssertHeightY("Assets/GRIDROAM/Resources/RoadInfra/Street_StormDrain.fbx", 0.005f, 0.045f);
         }
+
+        [Test]
+        public void MobilePerformanceGuards_ShadersStripperAndHotPaths_StayOptimal()
+        {
+            string pbrSrc = File.ReadAllText("Assets/GRIDROAM/Resources/Shaders/GridroamMobilePBR.shader");
+            Assert.IsFalse(pbrSrc.Contains("UsePass \"Universal Render Pipeline/Lit/"),
+                "GridroamMobilePBR LOD 200/100 must reuse its own ShadowCaster/DepthOnly passes to preserve SRP Batcher on Mobile Low/Medium");
+            Assert.IsFalse(pbrSrc.Contains("_ _EMISSION _EMISSION_ON"),
+                "GridroamMobilePBR must use 2-state _EMISSION_ON instead of 3-state _ _EMISSION _EMISSION_ON");
+
+            string stripperSrc = File.ReadAllText("Assets/GRIDROAM/Scripts/Editor/GridroamShaderVariantStripper.cs");
+            foreach (string kw in new[] { "_CLUSTER_LIGHT_LOOP", "LIGHTMAP_ON", "DIRLIGHTMAP_COMBINED", "_ADDITIONAL_LIGHTS_VERTEX", "_CLEARCOAT_ON", "_SHADOWS_SOFT_HIGH" })
+            {
+                Assert.IsTrue(stripperSrc.Contains($"\"{kw}\""), $"GridroamShaderVariantStripper must strip unused mobile keyword: {kw}");
+            }
+
+            string crewSrc = File.ReadAllText("Assets/GRIDROAM/Scripts/Agro/AgroConstructionCrew.cs");
+            Assert.IsFalse(crewSrc.Contains("using System.Linq;"), "AgroConstructionCrew must not use LINQ in runtime budget rebalancing");
+        }
     }
 }
 #endif

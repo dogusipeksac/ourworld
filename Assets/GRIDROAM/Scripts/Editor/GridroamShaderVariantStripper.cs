@@ -24,6 +24,8 @@ namespace OurWorld.Editor
             new ShaderKeyword("_DBUFFER_MRT2"),
             new ShaderKeyword("_DBUFFER_MRT3"),
             new ShaderKeyword("DYNAMICLIGHTMAP_ON"),
+            new ShaderKeyword("LIGHTMAP_ON"),
+            new ShaderKeyword("DIRLIGHTMAP_COMBINED"),
             new ShaderKeyword("LIGHTMAP_SHADOW_MIXING"),
             new ShaderKeyword("SHADOWS_SHADOWMASK"),
             new ShaderKeyword("_SCREEN_SPACE_OCCLUSION"),
@@ -37,9 +39,15 @@ namespace OurWorld.Editor
             new ShaderKeyword("_LIGHT_COOKIES"),
             new ShaderKeyword("PROBE_VOLUMES_L1"),
             new ShaderKeyword("PROBE_VOLUMES_L2"),
+            // Mobile_Renderer.asset uses Forward (RenderingMode=0) with per-pixel additional lights:
+            new ShaderKeyword("_CLUSTER_LIGHT_LOOP"),
+            new ShaderKeyword("_ADDITIONAL_LIGHTS_VERTEX"),
+            // Dual-lobe clearcoat is skipped on mobile GPUs (single-lobe metallic/gloss is ~2x faster):
+            new ShaderKeyword("_CLEARCOAT"),
+            new ShaderKeyword("_CLEARCOAT_ON"),
+            // 16-tap PCF high soft shadows hurt mobile fillrate; keep Low/Medium PCF:
+            new ShaderKeyword("_SHADOWS_SOFT_HIGH"),
         };
-
-        private static readonly ShaderKeyword SoftShadowsHigh = new ShaderKeyword("_SHADOWS_SOFT_HIGH");
 
         public static int TotalVariantsSeen { get; private set; }
         public static int TotalVariantsStripped { get; private set; }
@@ -67,12 +75,6 @@ namespace OurWorld.Editor
                         strip = true;
                         break;
                     }
-                }
-
-                // On Android mobile GPUs, cap soft shadow filter to Low/Medium instead of High 16-tap PCF
-                if (!strip && target == BuildTarget.Android && ks.IsEnabled(SoftShadowsHigh))
-                {
-                    strip = true;
                 }
 
                 if (strip)

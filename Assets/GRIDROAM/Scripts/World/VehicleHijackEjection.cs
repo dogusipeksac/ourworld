@@ -232,10 +232,34 @@ namespace OurWorld.World
             return null;
         }
 
+        private static Shader _cachedDoorLitShader;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSharedDoorAssets()
+        {
+            void SafeDestroy(ref Material m)
+            {
+                if (m == null) return;
+                if (Application.isPlaying) Destroy(m);
+                else DestroyImmediate(m);
+                m = null;
+            }
+            SafeDestroy(ref _sharedTrimMat);
+            SafeDestroy(ref _sharedChromeMat);
+            SafeDestroy(ref _sharedGlassMat);
+            _cachedDoorLitShader = null;
+        }
+
         private static void EnsureSharedDoorMats()
         {
             if (_sharedTrimMat != null && _sharedGlassMat != null && _sharedChromeMat != null) return;
-            Shader lit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            if (_cachedDoorLitShader == null)
+            {
+                _cachedDoorLitShader = Shader.Find("Universal Render Pipeline/Lit")
+                                       ?? Resources.Load<Shader>("Shaders/GridroamMobilePBR")
+                                       ?? Shader.Find("Standard");
+            }
+            Shader lit = _cachedDoorLitShader;
             if (lit == null) return;
 
             if (_sharedTrimMat == null)

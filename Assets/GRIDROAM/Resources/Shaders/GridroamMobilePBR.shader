@@ -98,17 +98,16 @@ Shader "GRIDROAM/MobilePBR"
 
             #pragma shader_feature_local _NORMALMAP
             #pragma shader_feature_local _MASKMAP
-            #pragma shader_feature_local _ _EMISSION _EMISSION_ON
+            #pragma shader_feature_local _EMISSION_ON
             #pragma shader_feature_local _CLEARCOAT_ON
             #pragma shader_feature_local _WEATHERING_ON
             #pragma shader_feature_local _ALPHATEST_ON
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
-            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ LIGHTMAP_ON
-            #pragma multi_compile _ DIRLIGHTMAP_COMBINED
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
@@ -400,7 +399,7 @@ Shader "GRIDROAM/MobilePBR"
             HLSLPROGRAM
             #pragma vertex MetaVert
             #pragma fragment MetaFrag
-            #pragma shader_feature_local _ _EMISSION _EMISSION_ON
+            #pragma shader_feature_local _EMISSION_ON
             #pragma shader_feature_local _MASKMAP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MetaInput.hlsl"
 
@@ -454,12 +453,11 @@ Shader "GRIDROAM/MobilePBR"
 
             #pragma shader_feature_local _NORMALMAP
             #pragma shader_feature_local _MASKMAP
-            #pragma shader_feature_local _ _EMISSION _EMISSION_ON
+            #pragma shader_feature_local _EMISSION_ON
             #pragma shader_feature_local _ALPHATEST_ON
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
-            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
-            #pragma multi_compile _ LIGHTMAP_ON
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
@@ -566,8 +564,80 @@ Shader "GRIDROAM/MobilePBR"
             ENDHLSL
         }
 
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0 Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+
+            float3 _LightDirection;
+
+            struct A { float3 p : POSITION; half3 n : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 p : SV_POSITION; float2 uv : TEXCOORD0; };
+
+            V ShadowVert(A v)
+            {
+                V o;
+                UNITY_SETUP_INSTANCE_ID(v);
+                float3 ws = TransformObjectToWorld(v.p);
+                float3 nws = TransformObjectToWorldNormal(v.n);
+                o.p = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(ws, nws, _LightDirection)));
+                o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
+                return o;
+            }
+
+            half4 ShadowFrag(V i) : SV_Target
+            {
+                #if defined(_ALPHATEST_ON)
+                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff);
+                #endif
+                return 0;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On ColorMask R Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma multi_compile_instancing
+
+            struct A { float3 p : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 p : SV_POSITION; float2 uv : TEXCOORD0; };
+
+            V DepthVert(A v)
+            {
+                V o;
+                UNITY_SETUP_INSTANCE_ID(v);
+                o.p = TransformObjectToHClip(v.p);
+                o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
+                return o;
+            }
+
+            half4 DepthFrag(V i) : SV_Target
+            {
+                #if defined(_ALPHATEST_ON)
+                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff);
+                #endif
+                return i.p.z;
+            }
+            ENDHLSL
+        }
     }
 
     // =========================================================================
@@ -590,10 +660,9 @@ Shader "GRIDROAM/MobilePBR"
             #pragma vertex Vert
             #pragma fragment Frag
 
-            #pragma shader_feature_local _ _EMISSION _EMISSION_ON
+            #pragma shader_feature_local _EMISSION_ON
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS
-            #pragma multi_compile _ LIGHTMAP_ON
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
@@ -666,8 +735,80 @@ Shader "GRIDROAM/MobilePBR"
             ENDHLSL
         }
 
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0 Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+
+            float3 _LightDirection;
+
+            struct A { float3 p : POSITION; half3 n : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 p : SV_POSITION; float2 uv : TEXCOORD0; };
+
+            V ShadowVert(A v)
+            {
+                V o;
+                UNITY_SETUP_INSTANCE_ID(v);
+                float3 ws = TransformObjectToWorld(v.p);
+                float3 nws = TransformObjectToWorldNormal(v.n);
+                o.p = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(ws, nws, _LightDirection)));
+                o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
+                return o;
+            }
+
+            half4 ShadowFrag(V i) : SV_Target
+            {
+                #if defined(_ALPHATEST_ON)
+                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff);
+                #endif
+                return 0;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On ColorMask R Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma multi_compile_instancing
+
+            struct A { float3 p : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 p : SV_POSITION; float2 uv : TEXCOORD0; };
+
+            V DepthVert(A v)
+            {
+                V o;
+                UNITY_SETUP_INSTANCE_ID(v);
+                o.p = TransformObjectToHClip(v.p);
+                o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
+                return o;
+            }
+
+            half4 DepthFrag(V i) : SV_Target
+            {
+                #if defined(_ALPHATEST_ON)
+                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff);
+                #endif
+                return i.p.z;
+            }
+            ENDHLSL
+        }
     }
 
     Fallback "Universal Render Pipeline/Simple Lit"

@@ -115,17 +115,15 @@ namespace OurWorld.World
             yield return null;
             yield return null;
 
-            bool isAndroid = Application.platform == RuntimePlatform.Android;
+            bool isMobile = IsMobilePlatform();
             OurWorld.Core.GraphicsTier tier = GraphicsProfileManager.Instance != null
                 ? GraphicsProfileManager.Instance.CurrentTier
                 : OurWorld.Core.GraphicsTier.Medium;
-            bool isLow = tier == OurWorld.Core.GraphicsTier.Low;
-            bool isHighOrUltra = tier == OurWorld.Core.GraphicsTier.High || tier == OurWorld.Core.GraphicsTier.Ultra;
-            bool probesOff = isLow || (isAndroid && !isHighOrUltra);
+            ResolveProbeBudget(tier, isMobile, out bool probesOff, out int probeRes);
 
             ApplyUrpLightingAndSsao(tier);
             EnsureAcesFilmicAndBloomQuality(tier);
-            BuildDistrictReflectionProbes(probesOff, (int)tier >= 3 && !isAndroid ? 256 : 128);
+            BuildDistrictReflectionProbes(probesOff, probeRes, isMobile);
             UpgradeAllVehiclesWithClearcoat();
             yield return UpgradeScenePlaneTreesToBotanicalAlphaLeavesRoutine();
             CollectDistrictWettableMaterials();
@@ -134,7 +132,7 @@ namespace OurWorld.World
             {
                 _lastLightingPhase = ComputeLightingAndWeatherKey();
                 _staggeredProbeIdx = 0;
-                _staggeredProbeTimer = 0.08f;
+                _staggeredProbeTimer = isMobile ? 0.25f : 0.08f;
                 ForceRefreshProbesNear(PlayerModeController.Instance != null
                     ? PlayerModeController.Instance.ActiveWorldPosition
                     : Vector3.zero);
@@ -146,22 +144,43 @@ namespace OurWorld.World
             }
         }
 
+        private static bool IsMobilePlatform()
+        {
+            return Application.platform == RuntimePlatform.Android ||
+                   Application.platform == RuntimePlatform.IPhonePlayer;
+        }
+
+        private static void ResolveProbeBudget(OurWorld.Core.GraphicsTier tier, bool isMobile, out bool probesOff, out int resolution)
+        {
+            bool isLow = tier == OurWorld.Core.GraphicsTier.Low;
+            bool isHighOrUltra = tier == OurWorld.Core.GraphicsTier.High || tier == OurWorld.Core.GraphicsTier.Ultra;
+            // On mobile (Android & iOS), disable realtime cubemap probes on Low & Medium to prevent frame spikes and VRAM bloat;
+            // on High & Ultra mobile, use lightweight 64px LDR probes (~16x cheaper than 256px HDR).
+            probesOff = isLow || (isMobile && !isHighOrUltra);
+            if (isMobile)
+            {
+                resolution = 64;
+            }
+            else
+            {
+                resolution = (int)tier >= 3 ? 256 : 128;
+            }
+        }
+
         private void OnDestroy()
         {
             if (GraphicsProfileManager.Instance != null)
             {
                 GraphicsProfileManager.Instance.OnTierChanged -= HandleTierChanged;
             }
+            DestroyRuntimeMaterialVariants();
             if (Instance == this) Instance = null;
         }
 
         private void HandleTierChanged(OurWorld.Core.GraphicsTier tier)
         {
-            bool isAndroid = Application.platform == RuntimePlatform.Android;
-            bool isLow = tier == OurWorld.Core.GraphicsTier.Low;
-            bool isHighOrUltra = tier == OurWorld.Core.GraphicsTier.High || tier == OurWorld.Core.GraphicsTier.Ultra;
-            bool probesOff = isLow || (isAndroid && !isHighOrUltra);
-            int res = (int)tier >= 3 && !isAndroid ? 256 : 128;
+            bool isMobile = IsMobilePlatform();
+            ResolveProbeBudget(tier, isMobile, out bool probesOff, out int res);
 
             ApplyUrpLightingAndSsao(tier);
             EnsureAcesFilmicAndBloomQuality(tier);
@@ -171,17 +190,19 @@ namespace OurWorld.World
                 ReflectionProbe rp = _landmarkProbes[i];
                 if (rp == null) continue;
                 rp.resolution = res;
+                rp.hdr = !isMobile;
                 rp.enabled = !probesOff;
             }
             if (_dynamicCarProbe != null)
             {
                 _dynamicCarProbe.resolution = res;
+                _dynamicCarProbe.hdr = !isMobile;
                 _dynamicCarProbe.enabled = !probesOff;
             }
             if (!probesOff && _landmarkProbes.Count > 0)
             {
                 _staggeredProbeIdx = 0;
-                _staggeredProbeTimer = 0.05f;
+                _staggeredProbeTimer = isMobile ? 0.20f : 0.05f;
             }
         }
 
@@ -328,7 +349,7 @@ namespace OurWorld.World
         // =====================================================================
         // 3. 13 BOX-PROJECTED DISTRICT REFLECTION PROBES + DYNAMIC CAR PROBE
         // =====================================================================
-        private void BuildDistrictReflectionProbes(bool probesOff, int resolution = 128)
+        private void BuildDistrictReflectionProbes(bool probesOff, int resolution = 128, bool isMobile = false)
         {
             if (_landmarkProbes.Count > 0) return;
             Transform probeRoot = new GameObject("Sultanbeyli_ReflectionProbes").transform;
@@ -348,14 +369,14 @@ namespace OurWorld.World
                 rp.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
                 rp.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
                 rp.resolution = resolution;
-                rp.hdr = true;
+                rp.hdr = !isMobile;
                 rp.boxProjection = true;
                 rp.size = def.Size;
                 rp.blendDistance = 16f;
                 rp.intensity = 1.18f;
                 rp.importance = 1;
                 rp.nearClipPlane = 0.6f;
-                rp.farClipPlane = 320f;
+                rp.farClipPlane = isMobile ? 160f : 320f;
                 rp.cullingMask = probeMask;
                 rp.enabled = !probesOff;
 
@@ -371,14 +392,14 @@ namespace OurWorld.World
             _dynamicCarProbe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
             _dynamicCarProbe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
             _dynamicCarProbe.resolution = resolution;
-            _dynamicCarProbe.hdr = true;
+            _dynamicCarProbe.hdr = !isMobile;
             _dynamicCarProbe.boxProjection = false;
-            _dynamicCarProbe.size = new Vector3(32f, 18f, 32f);
+            _dynamicCarProbe.size = isMobile ? new Vector3(28f, 16f, 28f) : new Vector3(32f, 18f, 32f);
             _dynamicCarProbe.blendDistance = 6f;
             _dynamicCarProbe.intensity = 1.24f;
             _dynamicCarProbe.importance = 2;
             _dynamicCarProbe.nearClipPlane = 2.6f; // Excludes the car's own hood/roof from self-occluding reflection
-            _dynamicCarProbe.farClipPlane = 260f;
+            _dynamicCarProbe.farClipPlane = isMobile ? 110f : 260f;
             _dynamicCarProbe.cullingMask = probeMask;
             _dynamicCarProbe.enabled = !probesOff;
         }
@@ -519,6 +540,19 @@ namespace OurWorld.World
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetMaterialVariantCache()
         {
+            DestroyRuntimeMaterialVariants();
+        }
+
+        private static void DestroyRuntimeMaterialVariants()
+        {
+            foreach (Material m in RuntimeVariants)
+            {
+                if (m != null)
+                {
+                    if (Application.isPlaying) Destroy(m);
+                    else DestroyImmediate(m);
+                }
+            }
             ClearcoatVariants.Clear();
             ChromeVariants.Clear();
             RuntimeVariants.Clear();
@@ -694,12 +728,11 @@ namespace OurWorld.World
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
-            bool isAndroid = Application.platform == RuntimePlatform.Android;
+            bool isMobile = IsMobilePlatform();
             OurWorld.Core.GraphicsTier tier = GraphicsProfileManager.Instance != null
                 ? GraphicsProfileManager.Instance.CurrentTier
                 : OurWorld.Core.GraphicsTier.Medium;
-            bool isLow = tier == OurWorld.Core.GraphicsTier.Low;
-            bool probesOff = isLow || (isAndroid && (int)tier <= 1);
+            ResolveProbeBudget(tier, isMobile, out bool probesOff, out _);
 
             // 1. Bounded startup catch-up for late-spawned dealership/gallery vehicles (no infinite scene scans!)
             if (_vehicleRescansRemaining > 0)
@@ -755,7 +788,7 @@ namespace OurWorld.World
                     {
                         ReflectionProbe rp = _landmarkProbes[_staggeredProbeIdx++];
                         if (rp != null && rp.enabled) rp.RenderProbe();
-                        _staggeredProbeTimer = 0.55f;
+                        _staggeredProbeTimer = isMobile ? 0.90f : 0.55f;
                         if (_staggeredProbeIdx >= _landmarkProbes.Count) _staggeredProbeIdx = -1;
                     }
                 }
@@ -765,10 +798,11 @@ namespace OurWorld.World
                     if (_dynamicProbeCooldown > 0f) _dynamicProbeCooldown -= dt;
                     Vector3 p = PlayerModeController.Instance.ActiveWorldPosition;
                     _dynamicCarProbe.transform.position = p + Vector3.up * 2.8f;
-                    if (_dynamicProbeCooldown <= 0f && (p - _lastDynamicProbePos).sqrMagnitude > 36f * 36f)
+                    float distThresholdSq = isMobile ? 85f * 85f : 36f * 36f;
+                    if (_dynamicProbeCooldown <= 0f && (p - _lastDynamicProbePos).sqrMagnitude > distThresholdSq)
                     {
                         _lastDynamicProbePos = p;
-                        _dynamicProbeCooldown = 2.5f;
+                        _dynamicProbeCooldown = isMobile ? 6.0f : 2.5f;
                         _dynamicCarProbe.RenderProbe();
                     }
                 }

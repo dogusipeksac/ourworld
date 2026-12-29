@@ -916,11 +916,42 @@ namespace OurWorld.World
             return anyBlocked;
         }
 
-        private static bool ShouldIgnoreObstacleCollider(Transform selfTr, Vector3 dir, Vector3 right, Collider c, Vector3 hitPoint, bool isImmediateBumper)
+        private enum ObstacleColliderKind : byte
         {
-            if (c == null || c.transform == selfTr || c.transform.IsChildOf(selfTr)) return true;
+            RoadOrGround = 0,
+            Vehicle = 1,
+            Pedestrian = 2,
+            PlayerOrBike = 3,
+            Animal = 4,
+            StaticOrOther = 5
+        }
 
-            if (c.bounds.max.y <= selfTr.position.y + 0.16f) return true;
+        private struct CachedObstacleInfo
+        {
+            public ObstacleColliderKind Kind;
+            public Transform VehicleRoot;
+        }
+
+        private static readonly Dictionary<int, CachedObstacleInfo> ObstacleInfoCache = new Dictionary<int, CachedObstacleInfo>(256);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetObstacleInfoCache()
+        {
+            ObstacleInfoCache.Clear();
+        }
+
+        private static CachedObstacleInfo GetCachedObstacleInfo(Collider c)
+        {
+            int id = c.GetInstanceID();
+            if (ObstacleInfoCache.TryGetValue(id, out CachedObstacleInfo cached))
+            {
+                if (cached.Kind != ObstacleColliderKind.Vehicle || cached.VehicleRoot != null)
+                {
+                    return cached;
+                }
+            }
+
+            if (ObstacleInfoCache.Count > 1024) ObstacleInfoCache.Clear();
 
             string cn = c.name;
             if (cn.IndexOf("Road", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -937,20 +968,61 @@ namespace OurWorld.World
                 cn.IndexOf("Ring_", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 cn.IndexOf("Connector_", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return true;
+                cached = new CachedObstacleInfo { Kind = ObstacleColliderKind.RoadOrGround };
+                ObstacleInfoCache[id] = cached;
+                return cached;
             }
 
             Transform rootTr = c.transform;
+            if (rootTr.GetComponentInParent<PlayerFootController>() != null ||
+                rootTr.GetComponentInParent<BicycleController>() != null)
+            {
+                cached = new CachedObstacleInfo { Kind = ObstacleColliderKind.PlayerOrBike };
+            }
+            else if (rootTr.GetComponentInParent<VehicleRig>() != null ||
+                     rootTr.GetComponentInParent<SedanVehicleController>() != null ||
+                     rootTr.GetComponentInParent<IslandBusSystem>() != null)
+            {
+                Transform vehTr = rootTr.GetComponentInParent<Rigidbody>()?.transform ?? rootTr.root;
+                cached = new CachedObstacleInfo { Kind = ObstacleColliderKind.Vehicle, VehicleRoot = vehTr };
+            }
+            else if (rootTr.GetComponentInParent<TownPedestrian>() != null ||
+                     rootTr.GetComponentInParent<LivingNpcColliderBridge>() != null ||
+                     rootTr.GetComponentInParent<CrosswalkCitizenActor>() != null)
+            {
+                cached = new CachedObstacleInfo { Kind = ObstacleColliderKind.Pedestrian };
+            }
+            else if (rootTr.GetComponentInParent<StreetCatController>() != null ||
+                     rootTr.GetComponentInParent<OurWorld.Agro.AgroAnimalActor>() != null)
+            {
+                cached = new CachedObstacleInfo { Kind = ObstacleColliderKind.Animal };
+            }
+            else
+            {
+                cached = new CachedObstacleInfo { Kind = ObstacleColliderKind.StaticOrOther };
+            }
+
+            ObstacleInfoCache[id] = cached;
+            return cached;
+        }
+
+        private static bool ShouldIgnoreObstacleCollider(Transform selfTr, Vector3 dir, Vector3 right, Collider c, Vector3 hitPoint, bool isImmediateBumper)
+        {
+            if (c == null || c.transform == selfTr || c.transform.IsChildOf(selfTr)) return true;
+
+            if (c.bounds.max.y <= selfTr.position.y + 0.16f) return true;
+
+            CachedObstacleInfo info = GetCachedObstacleInfo(c);
+            if (info.Kind == ObstacleColliderKind.RoadOrGround) return true;
+
             Vector3 relCenter = c.bounds.center - selfTr.position;
             relCenter.y = 0f;
             float lateralCenter = Mathf.Abs(Vector3.Dot(relCenter, right));
 
             // Ignore opposing-lane traffic cars/buses passing safely in the opposite lane!
-            if (rootTr.GetComponentInParent<VehicleRig>() != null ||
-                rootTr.GetComponentInParent<SedanVehicleController>() != null ||
-                rootTr.GetComponentInParent<IslandBusSystem>() != null)
+            if (info.Kind == ObstacleColliderKind.Vehicle)
             {
-                Transform vehTr = rootTr.GetComponentInParent<Rigidbody>()?.transform ?? rootTr.root;
+                Transform vehTr = info.VehicleRoot != null ? info.VehicleRoot : c.transform.root;
                 Vector3 otherFwd = vehTr.forward;
                 otherFwd.y = 0f;
                 if (otherFwd.sqrMagnitude > 0.01f)
@@ -971,10 +1043,7 @@ namespace OurWorld.World
             }
 
             // Ignore pedestrians standing safely on the sidewalk (outside roadway & laterally clear of lane)!
-            bool isPed = rootTr.GetComponentInParent<TownPedestrian>() != null ||
-                         rootTr.GetComponentInParent<LivingNpcColliderBridge>() != null ||
-                         rootTr.GetComponentInParent<CrosswalkCitizenActor>() != null;
-            if (isPed)
+            if (info.Kind == ObstacleColliderKind.Pedestrian)
             {
                 Vector3 pedPos = c.bounds.center;
                 if (!isImmediateBumper && lateralCenter > 1.25f && !NpcSmartNavigation.IsOnVehicleRoadway(pedPos, out _, out _))
@@ -985,8 +1054,7 @@ namespace OurWorld.World
             }
 
             // Player & cyclists always get full safety priority
-            if (rootTr.GetComponentInParent<PlayerFootController>() != null ||
-                rootTr.GetComponentInParent<BicycleController>() != null)
+            if (info.Kind == ObstacleColliderKind.PlayerOrBike)
             {
                 return false;
             }
@@ -1008,6 +1076,22 @@ namespace OurWorld.World
 
         private static void ClassifyObstacleCollider(Transform hitTr, ref bool blockedByPlayer, ref bool blockedByPedOrAnimal)
         {
+            Collider col = hitTr != null ? hitTr.GetComponent<Collider>() : null;
+            if (col != null)
+            {
+                ObstacleColliderKind k = GetCachedObstacleInfo(col).Kind;
+                if (k == ObstacleColliderKind.PlayerOrBike)
+                {
+                    blockedByPlayer = true;
+                    blockedByPedOrAnimal = true;
+                }
+                else if (k == ObstacleColliderKind.Pedestrian || k == ObstacleColliderKind.Animal)
+                {
+                    blockedByPedOrAnimal = true;
+                }
+                return;
+            }
+
             if (hitTr.GetComponentInParent<PlayerFootController>() != null ||
                 hitTr.GetComponentInParent<BicycleController>() != null)
             {
