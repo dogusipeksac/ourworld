@@ -80,10 +80,10 @@ def fit_font(path, text, size, max_w, min_size=14):
     return f
 
 
-def load_and_grade_screenshot(raw_path, crop_bottom_px=0, warm_night_boost=False):
-    """Loads a raw gameplay capture, optionally trims desktop bottom key-hint bar,
-    and applies vibrant sunlit OLED studio color grading so shots pop in Store & Search."""
-    cache_key = (raw_path, crop_bottom_px, warm_night_boost)
+def load_and_grade_screenshot(raw_path, crop_bottom_px=0, warm_night_boost=False, cockpit_lift=False, underwater_boost=False):
+    """Loads a raw 2.5K gameplay capture and applies vibrant OLED studio color grading
+    tailored to sunlit, sunset, night, cockpit interior, or underwater scenes."""
+    cache_key = (raw_path, crop_bottom_px, warm_night_boost, cockpit_lift, underwater_boost)
     if cache_key in _RAW_CACHE:
         return _RAW_CACHE[cache_key]
 
@@ -101,42 +101,46 @@ def load_and_grade_screenshot(raw_path, crop_bottom_px=0, warm_night_boost=False
         cw, ch = im.size
         im = im.crop((0, 0, cw, ch - crop_bottom_px))
 
-    if warm_night_boost:
-        # Lift dark night asphalt/buildings cleanly while saturating warm evening amber lights
-        im = ImageEnhance.Brightness(im).enhance(1.38)
-        im = ImageEnhance.Contrast(im).enhance(1.16)
-        im = ImageEnhance.Color(im).enhance(1.36)
-        im = ImageEnhance.Sharpness(im).enhance(1.20)
+    if cockpit_lift:
+        # Lift dark interior dashboard cleanly so gauges, steering wheel & sunlit avenue all shine!
+        im = im.point([round(255 * (v / 255) ** 0.62) for v in range(256)] * 3)
+        im = ImageEnhance.Contrast(im).enhance(1.12)
+        im = ImageEnhance.Color(im).enhance(1.26)
+        im = ImageEnhance.Sharpness(im).enhance(1.25)
         rgba = im.convert("RGBA")
-        # Add subtle warm golden streetlamp atmospheric glow halos along the avenue lamps
+    elif underwater_boost:
+        # Vivid turquoise clarity + sunlit god-ray pop without washing out deep blues
+        im = im.point([round(255 * (v / 255) ** 0.72) for v in range(256)] * 3)
+        im = ImageEnhance.Contrast(im).enhance(1.16)
+        im = ImageEnhance.Color(im).enhance(1.30)
+        im = ImageEnhance.Sharpness(im).enhance(1.24)
+        rgba = im.convert("RGBA")
+    elif warm_night_boost:
+        # Lift dark night asphalt/buildings cleanly while saturating warm evening amber & red traffic lights
+        im = ImageEnhance.Brightness(im).enhance(1.34)
+        im = ImageEnhance.Contrast(im).enhance(1.16)
+        im = ImageEnhance.Color(im).enhance(1.34)
+        im = ImageEnhance.Sharpness(im).enhance(1.22)
+        rgba = im.convert("RGBA")
         glow = Image.new("RGBA", rgba.size, (0, 0, 0, 0))
         gdraw = ImageDraw.Draw(glow)
         gw, gh = rgba.size
-        lamp_spots = [
-            (0.41, 0.25, 0.08),
-            (0.55, 0.35, 0.07),
-            (0.64, 0.43, 0.06),
-            (0.89, 0.45, 0.07),
-            (0.52, 0.56, 0.14),
-            (0.28, 0.64, 0.16),
-        ]
-        for lx, ly, lr in lamp_spots:
+        for lx, ly, lr in [(0.45, 0.32, 0.08), (0.62, 0.42, 0.07), (0.34, 0.66, 0.14)]:
             cx, cy, r = int(gw * lx), int(gh * ly), int(gw * lr)
-            gdraw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 198, 92, 68))
+            gdraw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 198, 92, 56))
         glow = glow.filter(ImageFilter.GaussianBlur(max(12, gw // 24)))
         rgba = Image.alpha_composite(rgba, glow)
     else:
         # Vibrant, crisp sunlit OLED store color grade
-        im = im.point([round(255 * (v / 255) ** .74) for v in range(256)] * 3)
-        im = ImageEnhance.Contrast(im).enhance(1.08)
-        im = ImageEnhance.Color(im).enhance(1.24)
-        im = ImageEnhance.Sharpness(im).enhance(1.22)
+        im = im.point([round(255 * (v / 255) ** 0.76) for v in range(256)] * 3)
+        im = ImageEnhance.Contrast(im).enhance(1.10)
+        im = ImageEnhance.Color(im).enhance(1.26)
+        im = ImageEnhance.Sharpness(im).enhance(1.24)
         rgba = im.convert("RGBA")
-        # Gentle warm top sunlight glaze
         sun = Image.new("RGBA", rgba.size, (0, 0, 0, 0))
         sdraw = ImageDraw.Draw(sun)
         sw, sh = rgba.size
-        sdraw.ellipse([int(sw * 0.55), -int(sh * 0.35), int(sw * 1.25), int(sh * 0.55)], fill=(255, 224, 150, 26))
+        sdraw.ellipse([int(sw * 0.52), -int(sh * 0.32), int(sw * 1.25), int(sh * 0.52)], fill=(255, 224, 150, 28))
         sun = sun.filter(ImageFilter.GaussianBlur(max(16, sw // 18)))
         rgba = Image.alpha_composite(rgba, sun)
 
@@ -319,11 +323,14 @@ def ui_scale(width, height, is_tablet=False):
     return s * (1.16 if is_tablet else 1.0)
 
 
-def draw_text_with_glow(draw, x, y, text, font, fill, shadow_col=(4, 10, 22, 230), sh_off=4):
-    # Clean crisp drop shadow + crisp foreground for instant readability at tiny Search sizes
-    for ox, oy in [(sh_off, sh_off), (0, sh_off), (sh_off // 2, sh_off)]:
-        draw.text((x + ox, y + oy), text, font=font, fill=shadow_col)
-    draw.text((x, y), text, font=font, fill=fill)
+def draw_text_with_glow(draw, x, y, text, font, fill, shadow_col=(4, 10, 22, 240), sh_off=5, stroke_w=0):
+    # Clean crisp drop shadow + optional dark keyline stroke for instant readability at small Store Search sizes
+    for ox, oy in [(sh_off, sh_off + 1), (0, sh_off + 2), (-sh_off // 2, sh_off)]:
+        draw.text((x + ox, y + oy), text, font=font, fill=shadow_col, stroke_width=stroke_w, stroke_fill=shadow_col)
+    if stroke_w > 0:
+        draw.text((x, y), text, font=font, fill=fill, stroke_width=stroke_w, stroke_fill=(6, 12, 26, 235))
+    else:
+        draw.text((x, y), text, font=font, fill=fill)
 
 
 def draw_modern_header(canvas, width, height, spec, is_tablet=False, show_icon=False):
@@ -357,13 +364,13 @@ def draw_modern_header(canvas, width, height, spec, is_tablet=False, show_icon=F
     draw.text((bx + (bw - tw) // 2 - bb[0], y + (bh - th) // 2 - bb[1]), spec["badge"], font=f_badge, fill=(242, 250, 255, 255))
     y += bh + int(16 * s)
 
-    # Giant Search-stopping Headline (split highlight word in golden/accent tint!)
+    # Giant Search-stopping Headline (split highlight word in golden/accent tint with crisp outline!)
     title = spec["title"]
-    f_title = fit_font(FONT_BOLD_PATH, title, int(92 * s), max_w, 30)
+    f_title = fit_font(FONT_BOLD_PATH, title, int(102 * s), max_w, 32)
     tbb = f_title.getbbox(title)
     title_w, title_h = tbb[2] - tbb[0], tbb[3] - tbb[1]
 
-    icon_sz = int(title_h * 1.15) if show_icon else 0
+    icon_sz = int(title_h * 1.18) if show_icon else 0
     icon_gap = int(20 * s) if show_icon else 0
     total_row_w = title_w + (icon_sz + icon_gap if show_icon else 0)
     start_x = (width - total_row_w) // 2
@@ -377,29 +384,30 @@ def draw_modern_header(canvas, width, height, spec, is_tablet=False, show_icon=F
     tx = start_x - tbb[0]
     ty = y - tbb[1]
     highlight = spec.get("highlight", "")
-    sh = max(3, int(5 * s))
+    sh = max(4, int(6 * s))
+    sw_title = max(2, int(3.5 * s))
     if highlight and highlight in title:
         before, after = title.split(highlight, 1)
         cur_x = tx
         if before:
-            draw_text_with_glow(draw, cur_x, ty, before, f_title, (255, 255, 255, 255), sh_off=sh)
+            draw_text_with_glow(draw, cur_x, ty, before, f_title, (255, 255, 255, 255), sh_off=sh, stroke_w=sw_title)
             cur_x += int(draw.textlength(before, font=f_title))
-        draw_text_with_glow(draw, cur_x, ty, highlight, f_title, accent2 + (255,), sh_off=sh)
+        draw_text_with_glow(draw, cur_x, ty, highlight, f_title, accent2 + (255,), sh_off=sh, stroke_w=sw_title)
         cur_x += int(draw.textlength(highlight, font=f_title))
         if after:
-            draw_text_with_glow(draw, cur_x, ty, after, f_title, (255, 255, 255, 255), sh_off=sh)
+            draw_text_with_glow(draw, cur_x, ty, after, f_title, (255, 255, 255, 255), sh_off=sh, stroke_w=sw_title)
     else:
-        draw_text_with_glow(draw, tx, ty, title, f_title, (255, 255, 255, 255), sh_off=sh)
+        draw_text_with_glow(draw, tx, ty, title, f_title, (255, 255, 255, 255), sh_off=sh, stroke_w=sw_title)
 
-    y += title_h + int(30 * s)
+    y += title_h + int(28 * s)
 
     # Crisp legible subtitle
     sub = spec["sub"]
-    f_sub = fit_font(FONT_MED_PATH, sub, int(46 * s), width * 0.88, 16)
+    f_sub = fit_font(FONT_MED_PATH, sub, int(48 * s), width * 0.88, 16)
     sbb = f_sub.getbbox(sub)
     sw, sh_h = sbb[2] - sbb[0], sbb[3] - sbb[1]
     sx = (width - sw) // 2 - sbb[0]
-    draw_text_with_glow(draw, sx, y - sbb[1], sub, f_sub, (226, 244, 255, 255), shadow_col=(4, 10, 22, 210), sh_off=max(2, int(3 * s)))
+    draw_text_with_glow(draw, sx, y - sbb[1], sub, f_sub, (238, 248, 255, 255), shadow_col=(4, 10, 22, 235), sh_off=max(2, int(3.5 * s)), stroke_w=max(1, int(1.6 * s)))
     return y + sh_h + int(16 * s)
 
 
@@ -543,14 +551,42 @@ def _apply_cinematic_scrims(canvas, accent_rgb, accent2_rgb):
     return Image.alpha_composite(out, glow)
 
 
-def _compose_fullbleed_dual_split(front_img, back_img, width, height, accent_rgb, accent2_rgb):
-    """Full-bleed AAA diagonal split-screen showing two live gameplay views separated by a glowing beam."""
-    left_full = _cover_crop(front_img, width, height, x_bias=0.38, y_bias=0.52)
-    right_full = _cover_crop(back_img, width, height, x_bias=0.62, y_bias=0.52)
+def _compose_fullbleed_dual_split(front_img, back_img, width, height, accent_rgb, accent2_rgb, left_x=0.42, right_x=0.56, left_focus=None, right_focus=None):
+    """Full-bleed AAA diagonal split-screen showing two live gameplay views separated by a glowing beam.
+    When left_focus / right_focus (0..1 horizontal subject anchor) is given, places each subject squarely
+    in the visual center of its half (~27% and ~74%) while guaranteeing 100% edge-to-edge fill."""
+    x_top = int(width * 0.54)
+    x_bot = int(width * 0.46)
 
-    # Diagonal split line from (56% top) to (44% bottom)
-    x_top = int(width * 0.56)
-    x_bot = int(width * 0.44)
+    if left_focus is not None:
+        iw, ih = front_img.size
+        scale = max(height / float(ih), (x_top + 40) / float(iw))
+        nw, nh = max(x_top + 40, int(round(iw * scale))), max(height, int(round(ih * scale)))
+        res = front_img.resize((nw, nh), Image.Resampling.LANCZOS)
+        # Keep x=0 covered (paste_x <= 0) AND x=x_top covered (paste_x + nw >= x_top)
+        paste_x = int(width * 0.27 - nw * left_focus)
+        paste_x = min(0, max(x_top - nw, paste_x))
+        oy = max(0, (nh - height) // 2)
+        left_full = Image.new("RGBA", (width, height), (8, 14, 24, 255))
+        left_full.paste(res.crop((0, oy, nw, oy + height)), (paste_x, 0))
+    else:
+        left_full = _cover_crop(front_img, width, height, x_bias=left_x, y_bias=0.52)
+
+    if right_focus is not None:
+        iw, ih = back_img.size
+        min_w = width - x_bot + 40
+        scale = max(height / float(ih), min_w / float(iw))
+        nw, nh = max(min_w, int(round(iw * scale))), max(height, int(round(ih * scale)))
+        res = back_img.resize((nw, nh), Image.Resampling.LANCZOS)
+        # Keep x=x_bot covered (paste_x <= x_bot) AND x=width covered (paste_x + nw >= width)
+        paste_x = int(width * 0.74 - nw * right_focus)
+        paste_x = min(x_bot, max(width - nw, paste_x))
+        oy = max(0, (nh - height) // 2)
+        right_full = Image.new("RGBA", (width, height), (8, 14, 24, 255))
+        right_full.paste(res.crop((0, oy, nw, oy + height)), (paste_x, 0))
+    else:
+        right_full = _cover_crop(back_img, width, height, x_bias=right_x, y_bias=0.52)
+
     mask = Image.new("L", (width, height), 0)
     md = ImageDraw.Draw(mask)
     md.polygon([(x_top, 0), (width, 0), (width, height), (x_bot, height)], fill=255)
@@ -563,24 +599,110 @@ def _compose_fullbleed_dual_split(front_img, back_img, width, height, accent_rgb
     beam = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     bd = ImageDraw.Draw(beam)
     lw = max(8, width // 180)
-    bd.line([(x_top, 0), (x_bot, height)], fill=accent_rgb + (215,), width=lw * 3)
+    bd.line([(x_top, 0), (x_bot, height)], fill=accent_rgb + (225,), width=lw * 3)
     beam = beam.filter(ImageFilter.GaussianBlur(max(8, lw * 2)))
     canvas = Image.alpha_composite(canvas, beam)
 
     core = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     cd = ImageDraw.Draw(core)
-    cd.line([(x_top, 0), (x_bot, height)], fill=(255, 255, 255, 235), width=max(3, lw // 2))
+    cd.line([(x_top, 0), (x_bot, height)], fill=(255, 255, 255, 240), width=max(3, lw // 2))
     return Image.alpha_composite(canvas, core)
 
 
+def _crop_portrait_panel(img, panel_w, panel_h, focus_x=0.52, focus_y=0.36):
+    """Crops a 16:9 hero character shot cleanly into a tall triptych showcase panel centered on the character."""
+    iw, ih = img.size
+    # Scale slightly taller than target so character fills vertical frame dramatically with headroom
+    scale = max(panel_h / float(ih), panel_w / float(iw * 0.58))
+    nw, nh = max(panel_w, int(round(iw * scale))), max(panel_h, int(round(ih * scale)))
+    resized = img.resize((nw, nh), Image.Resampling.LANCZOS)
+    cx = int(nw * focus_x)
+    cy = int(nh * focus_y)
+    ox = max(0, min(nw - panel_w, cx - panel_w // 2))
+    oy = max(0, min(nh - panel_h, cy - int(panel_h * 0.44)))
+    return resized.crop((ox, oy, ox + panel_w, oy + panel_h))
+
+
+def _compose_fullbleed_triptych(left_img, mid_img, right_img, width, height, accent_rgb, accent2_rgb):
+    """3-panel AAA diagonal hero showcase for 3D luxury outfits separated by twin luminous beams."""
+    # Each panel gets an oversized slice so diagonal cuts stay filled edge-to-edge
+    pw = int(width * 0.48)
+    p_left = _crop_portrait_panel(left_img, pw, height, focus_x=0.50, focus_y=0.40)
+    p_mid = _crop_portrait_panel(mid_img, pw, height, focus_x=0.50, focus_y=0.40)
+    p_right = _crop_portrait_panel(right_img, pw, height, focus_x=0.50, focus_y=0.40)
+
+    canvas = Image.new("RGBA", (width, height), (8, 14, 24, 255))
+    # Paste Left panel anchored left
+    canvas.paste(p_left, (-int(width * 0.04), 0))
+
+    # Diagonal dividers at ~36%/30% and ~70%/64%
+    x1_t, x1_b = int(width * 0.365), int(width * 0.305)
+    x2_t, x2_b = int(width * 0.695), int(width * 0.635)
+
+    # Center panel (Neon Cyber Jacket!)
+    mid_layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    mid_layer.paste(p_mid, ((width - pw) // 2, 0))
+    m_mid = Image.new("L", (width, height), 0)
+    ImageDraw.Draw(m_mid).polygon([(x1_t, 0), (x2_t, 0), (x2_b, height), (x1_b, height)], fill=255)
+    m_mid = m_mid.filter(ImageFilter.GaussianBlur(1.5))
+    canvas.paste(mid_layer, (0, 0), m_mid)
+
+    # Right panel (GT Racer!)
+    right_layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    right_layer.paste(p_right, (width - pw + int(width * 0.05), 0))
+    m_right = Image.new("L", (width, height), 0)
+    ImageDraw.Draw(m_right).polygon([(x2_t, 0), (width, 0), (width, height), (x2_b, height)], fill=255)
+    m_right = m_right.filter(ImageFilter.GaussianBlur(1.5))
+    canvas.paste(right_layer, (0, 0), m_right)
+
+    # Twin glowing diagonal energy beams
+    lw = max(7, width // 190)
+    for (xt, xb, col) in [(x1_t, x1_b, accent_rgb), (x2_t, x2_b, accent2_rgb)]:
+        beam = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        ImageDraw.Draw(beam).line([(xt, 0), (xb, height)], fill=col + (225,), width=lw * 3)
+        beam = beam.filter(ImageFilter.GaussianBlur(max(7, lw * 2)))
+        canvas = Image.alpha_composite(canvas, beam)
+        core = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        ImageDraw.Draw(core).line([(xt, 0), (xb, height)], fill=(255, 255, 255, 240), width=max(3, lw // 2))
+        canvas = Image.alpha_composite(canvas, core)
+
+    return canvas
+
+
 def build_poster(spec, width, height, is_tablet=False):
-    if spec["layout"] == "dual":
-        front_img = load_and_grade_screenshot(spec["front_raw"], spec.get("front_crop_bot", 0), spec.get("front_night", False))
-        back_img = load_and_grade_screenshot(spec["back_raw"], spec.get("back_crop_bot", 0), spec.get("back_night", False))
-        canvas = _compose_fullbleed_dual_split(front_img, back_img, width, height, spec["accent_rgb"], spec["accent2_rgb"])
+    if spec["layout"] == "triptych":
+        l_img = load_and_grade_screenshot(spec["left_raw"])
+        m_img = load_and_grade_screenshot(spec["mid_raw"], warm_night_boost=True)
+        r_img = load_and_grade_screenshot(spec["right_raw"])
+        canvas = _compose_fullbleed_triptych(l_img, m_img, r_img, width, height, spec["accent_rgb"], spec["accent2_rgb"])
+    elif spec["layout"] == "dual":
+        front_img = load_and_grade_screenshot(
+            spec["front_raw"],
+            spec.get("front_crop_bot", 0),
+            spec.get("front_night", False),
+            cockpit_lift=spec.get("front_cockpit", False),
+            underwater_boost=spec.get("underwater", False),
+        )
+        back_img = load_and_grade_screenshot(
+            spec["back_raw"],
+            spec.get("back_crop_bot", 0),
+            spec.get("back_night", False),
+            cockpit_lift=spec.get("back_cockpit", False),
+            underwater_boost=spec.get("underwater", False),
+        )
+        canvas = _compose_fullbleed_dual_split(
+            front_img, back_img, width, height, spec["accent_rgb"], spec["accent2_rgb"],
+            left_x=spec.get("left_x", 0.42), right_x=spec.get("right_x", 0.56),
+            left_focus=spec.get("left_focus"), right_focus=spec.get("right_focus"),
+        )
     else:
-        front_img = load_and_grade_screenshot(spec["raw"], spec.get("crop_bot", 0), spec.get("night", False))
-        canvas = _cover_crop(front_img, width, height, x_bias=0.5, y_bias=0.54)
+        front_img = load_and_grade_screenshot(
+            spec["raw"],
+            spec.get("crop_bot", 0),
+            spec.get("night", False),
+            underwater_boost=spec.get("underwater", False),
+        )
+        canvas = _cover_crop(front_img, width, height, x_bias=spec.get("x_bias", 0.50), y_bias=spec.get("y_bias", 0.52))
 
     canvas = _apply_cinematic_scrims(canvas, spec["accent_rgb"], spec["accent2_rgb"])
     draw_modern_header(canvas, width, height, spec, is_tablet=is_tablet, show_icon=spec.get("show_icon", False))
@@ -590,26 +712,29 @@ def build_poster(spec, width, height, is_tablet=False):
 
 def build_feature_graphic(lang="tr"):
     """Generates a razor-sharp, luminous 1024x500 Google Play Store Header / Feature Graphic
-    with zero text overflow, matching the App Icon palette and showcasing a 3-shot dynamic action collage."""
+    combining Golden Sunset Bosphorus Bridge & Hero Open World Street with glowing brand logo."""
     os.makedirs(OUT_FEATURE, exist_ok=True)
     w, h = 1024, 500
 
-    fg = _cover_crop(load_and_grade_screenshot(os.path.join(RAW_DIR, "aerial_town.png")), w, h, 0.5, 0.75)
+    left_bg = load_and_grade_screenshot(os.path.join(RAW_DIR, "hero_bridge_sunset.png"))
+    right_bg = load_and_grade_screenshot(os.path.join(RAW_DIR, "hero_drive_action.png"))
+    fg = _compose_fullbleed_dual_split(left_bg, right_bg, w, h, SUN, TEAL, left_focus=0.58, right_focus=0.55)
+
     scrim = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     sc_px = scrim.load()
     for x in range(w):
-        a = int(215 * max(0.0, 1.0 - x / (w * 0.72)) ** 0.8)
+        a = int(228 * max(0.0, 1.0 - x / (w * 0.68)) ** 0.78)
         for y in range(h):
             sc_px[x, y] = (6, 14, 34, a)
     fg = Image.alpha_composite(fg, scrim)
 
     logo = Image.open(os.path.join(PROJECT_DIR, "Assets/GRIDROAM/Resources/UI/Branding", "ourworld_logo_en.png" if lang == "en" else "ourworld_logo_tr.png")).convert("RGBA")
     logo = logo.crop(logo.getbbox())
-    logo = logo.resize((640, round(logo.height * 640 / logo.width)), Image.Resampling.LANCZOS)
-    fg.alpha_composite(logo, (30, 40))
+    logo = logo.resize((580, round(logo.height * 580 / logo.width)), Image.Resampling.LANCZOS)
+    fg.alpha_composite(logo, (28, 36))
     draw = ImageDraw.Draw(fg)
-    line = "Drive  •  Farm  •  Dive  •  Play" if lang == "en" else "Sür  •  Ek  •  Dal  •  Oyna"
-    draw_text_with_glow(draw, 44, 418, line, get_font(FONT_BOLD_PATH, 32), (255, 224, 140, 255), sh_off=3)
+    line = "Drive  •  Dive  •  Farm  •  Style" if lang == "en" else "Sür  •  Dal  •  Çiftlik  •  Stil"
+    draw_text_with_glow(draw, 42, 412, line, get_font(FONT_BOLD_PATH, 34), (255, 224, 140, 255), sh_off=3, stroke_w=2)
     is_en = lang == "en"
 
     fname = "feature_graphic_en_1024x500.png" if is_en else "feature_graphic_1024x500.png"
@@ -621,37 +746,59 @@ def build_feature_graphic(lang="tr"):
     return out_file
 
 
-def _spec(id_, lang, tr, en, accent, accent2, raw=None, front=None, back=None, night=False, icon=False):
-    """One poster. tr / en are (badge, title, highlighted words, subtitle, three chips); raw is one picture, front + back a split."""
+def _spec(id_, lang, tr, en, accent, accent2, raw=None, front=None, back=None, triptych=None, night=False, icon=False, **extra):
+    """One poster. tr / en are (badge, title, highlighted words, subtitle, three chips)."""
     badge, title, highlight, sub, chips = en if lang == "en" else tr
     p = lambda n: os.path.join(RAW_DIR, n + ".png")
     spec = {"id": id_, "badge": badge, "title": title, "highlight": highlight, "sub": sub, "chips": chips, "show_icon": icon,
-            "accent_rgb": accent, "accent2_rgb": accent2, "layout": "single" if raw else "dual"}
-    spec.update({"raw": p(raw), "night": night} if raw else {"front_raw": p(front), "back_raw": p(back)})
+            "accent_rgb": accent, "accent2_rgb": accent2}
+    if triptych:
+        spec.update({"layout": "triptych", "left_raw": p(triptych[0]), "mid_raw": p(triptych[1]), "right_raw": p(triptych[2])})
+    elif raw:
+        spec.update({"layout": "single", "raw": p(raw), "night": night})
+    else:
+        spec.update({"layout": "dual", "front_raw": p(front), "back_raw": p(back)})
+    spec.update(extra)
     return spec
 
 
-TEAL, SUN, LEAF, CORAL = (48, 232, 216), (255, 204, 72), (86, 240, 142), (255, 142, 92)
+TEAL, SUN, LEAF, CORAL, CYAN_NEON = (48, 232, 216), (255, 204, 72), (86, 240, 142), (255, 126, 82), (82, 224, 255)
 
 
 def poster_specs(lang):
     return [
-        _spec("01_world", lang, ("BİZİM DÜNYAMIZ", "YAŞAYAN BİR AÇIK DÜNYA", "AÇIK DÜNYA", "Mahallende yürü, arabana atla, istediğin işi yap", ["SERBEST DOLAŞ", "ÖZGÜR KEŞİF", "ÇEVRİMDIŞI"]),
-              ("OUR WORLD", "A LIVING OPEN WORLD", "OPEN WORLD", "Walk your neighbourhood, jump in your car, do what you like", ["ROAM FREELY", "EXPLORE ALL", "OFFLINE"]), TEAL, SUN, raw="aerial_town", icon=True),
-        _spec("02_drive", lang, ("SÜRÜŞ", "SOKAKLARDA ÖZGÜRCE SÜR", "ÖZGÜRCE SÜR", "Trafiğe karış, park sınavlarını geç, pistte yarış", ["GERÇEK KONTROLLER", "PARK SINAVLARI", "YARIŞ PİSTLERİ"]),
-              ("DRIVING", "DRIVE ANYWHERE YOU LIKE", "ANYWHERE", "Join the traffic, pass parking tests, race on the circuit", ["REAL CONTROLS", "PARKING TESTS", "RACE CIRCUITS"]), TEAL, SUN, raw="drive_day"),
-        _spec("03_farm", lang, ("AYDOS ÇİFTLİĞİ", "TRAKTÖRLE SÜR, EK VE BİÇ", "EK VE BİÇ", "Tarlanı işle, hayvanlarını besle, ürününü sat", ["TRAKTÖR & BİÇERDÖVER", "HAYVANCILIK", "SÖZLEŞMELİ SATIŞ"]),
-              ("AYDOS FARM", "PLOUGH, SOW AND HARVEST", "HARVEST", "Work your fields, feed your animals, sell your crops", ["TRACTOR & COMBINE", "LIVESTOCK", "CONTRACTS"]), LEAF, SUN, raw="farm_tractor"),
-        _spec("04_garage", lang, ("KENDİ İŞİNİ KUR", "TAMİRHANE VE OTO YIKAMA", "OTO YIKAMA", "Müşteri araçlarından kazan, kendi aracını modifiye et", ["TAMİR", "MODİFİYE", "GÜNLÜK GELİR"]),
-              ("RUN YOUR OWN BUSINESS", "WORKSHOP AND CAR WASH", "CAR WASH", "Earn from customers' cars and tune your own", ["REPAIR", "TUNING", "DAILY INCOME"]), CORAL, SUN, raw="own_bay"),
-        _spec("05_sports", lang, ("5 SPOR", "SAHAYA ÇIK, MAÇA KATIL", "MAÇA KATIL", "Halı saha, basketbol, voleybol, tenis ve yüzme", ["3v3 HALI SAHA", "2v2 BASKETBOL", "50 M YÜZME"]),
-              ("5 SPORTS", "GET ON THE PITCH AND PLAY", "AND PLAY", "Football, basketball, volleyball, tennis and swimming", ["3v3 FOOTBALL", "2v2 BASKETBALL", "50 M SWIM"]), LEAF, CORAL, front="football", back="basket"),
-        _spec("06_water", lang, ("GÖL VE DERİN DENİZ", "BALIK TUT, 30 M DERİNE DAL", "30 M DERİNE DAL", "İskeleden olta at, dev balıklar ve batıkları keşfet", ["3B BALIKÇILIK", "DEV BALIKLAR", "30 M RESİF & BATIK"]),
-              ("LAKE AND DEEP SEA", "GO FISHING, DIVE 30 M DEEP", "DIVE 30 M DEEP", "Cast from the pier, meet marine giants and explore wrecks", ["3D FISHING", "MARINE GIANTS", "30 M REEF & WRECK"]), TEAL, SUN, front="lake", back="dive_0"),
-        _spec("07_istanbul", lang, ("KARŞI YAKA", "KÖPRÜYÜ GEÇ, İSTANBUL'U GEZ", "İSTANBUL'U GEZ", "Galata, Sultanahmet, Kız Kulesi ve vapurlar", ["BOĞAZ KÖPRÜSÜ", "GALATA", "KIZ KULESİ"]),
-              ("ACROSS THE BRIDGE", "CROSS THE BRIDGE TO ISTANBUL", "ISTANBUL", "Galata, Sultanahmet, the Maiden's Tower and ferries", ["BOSPHORUS BRIDGE", "GALATA", "MAIDEN'S TOWER"]), SUN, TEAL, front="bridge", back="galata"),
-        _spec("08_night", lang, ("GECE VE GÜNDÜZ", "MAHALLEDE HAYAT DURMAZ", "HAYAT DURMAZ", "Gece ışıkları, komşular, dükkânlar ve hikâye görevleri", ["GECE GÜNDÜZ", "KOMŞULAR", "HİKÂYE GÖREVLERİ"]),
-              ("NIGHT AND DAY", "THE STREETS NEVER SLEEP", "NEVER SLEEP", "Night lights, neighbours, shops and story missions", ["DAY & NIGHT", "NEIGHBOURS", "STORY MISSIONS"]), SUN, CORAL, raw="drive_night", night=True),
+        _spec("01_world", lang,
+              ("BİZİM DÜNYAMIZ · AÇIK DÜNYA", "KENDİ HAYATINI YAŞA", "YAŞA", "Mahallende yürü, arabana atla, işini kur ve şehri keşfet", ["DEV AÇIK DÜNYA", "ÖZGÜR KEŞİF", "ÇEVRİMDIŞI"]),
+              ("OUR WORLD · OPEN WORLD", "LIVE YOUR OWN WORLD", "OWN WORLD", "Roam the streets, drive any car, start businesses & explore", ["HUGE OPEN WORLD", "EXPLORE FREELY", "OFFLINE"]),
+              TEAL, SUN, raw="hero_world", icon=True, x_bias=0.45, y_bias=0.46),
+        _spec("02_drive", lang,
+              ("GERÇEKÇİ SÜRÜŞ & KOKPİT", "DİREKSİYONA GEÇ, SÜR", "SÜR", "Detaylı 3D araç iç mekânı, canlı trafik ve yarış pistleri", ["3D KOKPİT İÇ MEKÂN", "CANLI TRAFİK", "YARIŞ & PARK"]),
+              ("REALISTIC DRIVING & COCKPIT", "TAKE THE WHEEL & DRIVE", "DRIVE", "Detailed 3D car interiors, live city traffic & race circuits", ["3D CAR COCKPIT", "LIVE TRAFFIC", "RACING & PARKING"]),
+              CYAN_NEON, SUN, front="hero_cockpit", back="hero_drive_action", front_cockpit=True, left_focus=0.42, right_focus=0.54),
+        _spec("03_diving", lang,
+              ("30 M DERİN BOĞAZ DALIŞI", "DEV BALIKLAR & RESİFLER", "RESİFLER", "Çekiç başlı köpekbalığı, dev kartal vatoz ve batıklarla yüz", ["30 M DERİN RESİF", "8 DEV DENİZ CANLISI", "ÖZEL DALIŞ TÜPÜ"]),
+              ("30 M DEEP BOSPHORUS DIVING", "SWIM WITH SEA GIANTS", "SEA GIANTS", "Dive beside Hammerhead sharks, Eagle Rays & sunken wrecks", ["30 M DEEP REEF", "8 SEA GIANTS", "1-HR SCUBA TANK"]),
+              TEAL, SUN, raw="hero_dive_coral_giants", underwater=True, x_bias=0.52, y_bias=0.58),
+        _spec("04_istanbul", lang,
+              ("İSTANBUL & BOĞAZ", "KÖPRÜYÜ GEÇ, KEŞFET", "KEŞFET", "Gün batımında Boğaz Köprüsü, vapurlar ve Galata Kulesi", ["BOĞAZ KÖPRÜSÜ", "VAPUR & TEKNE", "GALATA KULESİ"]),
+              ("ISTANBUL & BOSPHORUS", "CROSS THE BRIDGE", "BRIDGE", "Golden sunset Bosphorus Bridge, ferries & Galata Tower", ["BOSPHORUS BRIDGE", "FERRIES & BOATS", "GALATA TOWER"]),
+              SUN, TEAL, front="hero_bridge_sunset", back="hero_galata_golden", left_x=0.54, right_x=0.48),
+        _spec("05_style", lang,
+              ("8 ÖZEL 3D LÜKS KOLEKSİYON", "TARZINI YARAT, PARLA", "PARLA", "VIP smokin, ışıklı siber ceket, GT kaskı ve altın saatler", ["3D LÜKS KIYAFETLER", "GECE PARLAYAN STİL", "BERBER & BUTİK"]),
+              ("8 BESPOKE 3D LUXURY OUTFITS", "STAND OUT IN 3D STYLE", "3D STYLE", "VIP tuxedo, glowing cyber jacket, GT helmet & gold watches", ["3D LUXURY OUTFITS", "NEON NIGHT STYLE", "BARBER & BOUTIQUE"]),
+              CYAN_NEON, SUN, triptych=("hero_outfit_tux", "hero_outfit_cyber", "hero_outfit_racer")),
+        _spec("06_farm", lang,
+              ("AYDOS ÇİFTLİĞİ", "TRAKTÖRLE EK VE BİÇ", "EK VE BİÇ", "Biçerdöver sür, hayvan besle, inşaat ustalarıyla büyü", ["TRAKTÖR & BİÇERDÖVER", "İNŞAAT USTALARI", "HAYVANCILIK"]),
+              ("AYDOS FARM", "PLOUGH, SOW & HARVEST", "HARVEST", "Drive tractors & combines, raise animals & grow your farm", ["TRACTOR & COMBINE", "BUILD CREW", "LIVESTOCK"]),
+              LEAF, SUN, raw="hero_farm_action", x_bias=0.50, y_bias=0.50),
+        _spec("07_garage", lang,
+              ("OTO SERVİS & MODİFİYE", "TAMİR ET, İŞİNİ BÜYÜT", "İŞİNİ BÜYÜT", "Aracını hidrolik lifte kaldır, modifiye et ve kâr kazan", ["HİDROLİK LİFT", "MODİFİYE & BOYA", "OTO YIKAMA"]),
+              ("GARAGE, TUNING & CAR WASH", "BUILD YOUR CAR EMPIRE", "CAR EMPIRE", "Lift cars on the hoist, tune engines & grow your business", ["HYDRAULIC LIFT", "TUNING & PAINT", "CAR WASH"]),
+              CORAL, SUN, raw="hero_garage_lift", x_bias=0.52, y_bias=0.50),
+        _spec("08_night", lang,
+              ("GECE HAYATI & 5 SPOR", "ŞEHİRDE HEYECAN DURMAZ", "DURMAZ", "Trafik ışıkları, gece sokakları, halı saha ve basketbol", ["TRAFİK IŞIKLARI", "GECE ATMOSFERİ", "5 CANLI SPOR"]),
+              ("NIGHT LIFE & 5 LIVE SPORTS", "NON-STOP CITY ACTION", "CITY ACTION", "Glowing traffic lights, night cruising, football & basketball", ["TRAFFIC LIGHTS", "NIGHT CRUISING", "5 LIVE SPORTS"]),
+              SUN, CORAL, front="hero_night_traffic", back="hero_football", front_night=True, left_x=0.38, right_x=0.56),
     ]
 
 

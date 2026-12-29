@@ -430,10 +430,15 @@ def upload_screenshot_set(vloc_id, display_type, files)
   set = (sets["data"] || []).find { |s| s.dig("attributes", "screenshotDisplayType") == display_type }
   if set
     set_id = set["id"]
-    # Clear existing screenshots in this set so order & count are exact
-    _, existing = api_req("GET", "https://api.appstoreconnect.apple.com/v1/appScreenshotSets/#{set_id}/appScreenshots")
-    (existing["data"] || []).each do |sh|
-      api_req("DELETE", "https://api.appstoreconnect.apple.com/v1/appScreenshots/#{sh['id']}")
+    # Clear existing screenshots cleanly and verify set is empty before reserving new ones (prevents Apple 409 race)
+    3.times do
+      _, existing = api_req("GET", "https://api.appstoreconnect.apple.com/v1/appScreenshotSets/#{set_id}/appScreenshots?limit=20")
+      items = existing["data"] || []
+      break if items.empty?
+      items.each do |sh|
+        api_req("DELETE", "https://api.appstoreconnect.apple.com/v1/appScreenshots/#{sh['id']}")
+      end
+      sleep 2
     end
   else
     code, resp = api_req("POST", "https://api.appstoreconnect.apple.com/v1/appScreenshotSets", {
