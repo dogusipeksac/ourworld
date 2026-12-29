@@ -28,13 +28,13 @@ half3 DiveLit(half3 albedo, half3 n, float3 world)
 {
     float depth = max(0, _DiveSurfaceY - world.y);
     half day = saturate(_DiveDay);
-    half3 through = exp(-depth * half3(.082h, .032h, .018h));
+    half3 through = exp(-depth * half3(.062h, .025h, .014h));
     Light sun = GetMainLight();
     half up = saturate(n.y * .5h + .5h);
     half3 sky = SampleSH(half3(0, 1, 0)) * lerp(.65h, 1.25h, up) * lerp(.12h, 1.0h, day);
-    half caustic = DiveCaustics(world.xz + world.y * .35) * saturate(n.y * 1.4h + .1h) * exp(-depth * .085) * (day * .95h);
+    half caustic = DiveCaustics(world.xz + world.y * .35) * saturate(n.y * 1.4h + .1h) * exp(-depth * .065) * (day * .95h);
     half3 sunTerm = sun.color * (.18h + .56h * saturate(n.y) + caustic) * lerp(.08h, 1.0h, day);
-    half3 ambientDeep = half3(.032h, .072h, .105h) * lerp(.18h, 1.0h, day);
+    half3 ambientDeep = half3(.042h, .092h, .135h) * lerp(.18h, 1.0h, day);
     half3 light = (sky + sunTerm) * through + ambientDeep;
     float3 d = world - _DiveTorchPos.xyz;
     float dist = max(.05, length(d));

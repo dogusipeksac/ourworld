@@ -154,6 +154,8 @@ namespace OurWorld.Automotive
 
         // --- Repair ----------------------------------------------------------------------------------------------------
 
+        public static int EffectiveLabour(RepairDef op) => op == null ? 0 : (OurWorldIapManager.HasSimAutoProKit ? Mathf.RoundToInt(op.labour * 0.5f) : op.labour);
+
         public bool CanStart(RepairDef op, out string why)
         {
             SaveData d = VehicleGarage.Live;
@@ -163,7 +165,8 @@ namespace OurWorld.Automotive
             if (level < op.level) { why = En ? $"Needs mechanic level {op.level}" : $"Tamirci seviyesi {op.level} gerekli"; return false; }
             foreach (string part in op.parts)
                 if (PartsStore.Count(d.automotive.parts, part) <= 0) { why = (En ? "Missing part: " : "Eksik parça: ") + AutomotiveCatalog.Get<PartDef>(part).Name; return false; }
-            if (d.money < op.labour) { why = En ? $"Bay fee is {op.labour} ₺" : $"Peron ücreti {op.labour} ₺"; return false; }
+            int labour = EffectiveLabour(op);
+            if (d.money < labour) { why = En ? $"Bay fee is {labour} ₺" : $"Peron ücreti {labour} ₺"; return false; }
             why = ""; return true;
         }
 
@@ -184,8 +187,9 @@ namespace OurWorld.Automotive
         {
             if (!CanStart(op, out why)) return false;
             SaveData d = VehicleGarage.Live;
-            if (!SaveManager.Instance.TrySpend(op.labour)) { why = En ? "Not enough money" : "Paran yetmiyor"; return false; }
-            _cost = op.labour; _partQuality = 1f;
+            int labour = EffectiveLabour(op);
+            if (!SaveManager.Instance.TrySpend(labour)) { why = En ? "Not enough money" : "Paran yetmiyor"; return false; }
+            _cost = labour; _partQuality = 1f;
             foreach (string part in op.parts)
             {
                 PartsStore.Take(d.automotive.parts, part, out float q);
@@ -234,7 +238,7 @@ namespace OurWorld.Automotive
             if (!liftStep && s.at != "tail") part.y += _lift;
             Enum.TryParse(s.tool, out ServiceTool tool);
             ServiceTools.GetMechanicLevel(out int level, out _, out _);
-            float seconds = s.seconds * Mathf.Lerp(1.1f, .75f, Mathf.InverseLerp(1f, 8f, level));
+            float seconds = s.seconds * Mathf.Lerp(1.1f, .75f, Mathf.InverseLerp(1f, 8f, level)) * (OurWorldIapManager.HasSimAutoProKit ? 0.50f : 1f);
             _started = true;
             RepairDef op = Op; int index = Step;
             AutoServiceLiveActionRunner runner = AutoServiceLiveActionRunner.EnsureInstance();
@@ -244,7 +248,7 @@ namespace OurWorld.Automotive
                 if (liftStep) { _raised = !_raised; _liftTarget = _raised ? LiftHeight : 0f; }
                 if (s.torque)
                 {
-                    bool good = runner.Torque >= .37f && runner.Torque <= .63f;
+                    bool good = OurWorldIapManager.HasSimAutoProKit || (runner.Torque >= .37f && runner.Torque <= .63f);
                     _quality += good ? 1f : .72f; _checks++;
                     Say(good ? (En ? "Torque is right" : "Tork tam yerinde") : (En ? "Torque was off: the repair will not last as long" : "Tork kaçtı: onarım daha kısa dayanır"));
                 }
@@ -277,7 +281,7 @@ namespace OurWorld.Automotive
             if (op.id == "dent" || op.id == "panel") VehicleGarage.Car.RepairVehicleCareVisuals();
             VehicleComponent c = AutomotiveCatalog.Component(op.component);
             Log(r, "repair", op.nameTr, op.nameEn, op.parts, _cost, _conditionBefore, VehicleHealth.Get(d, r, c));
-            d.mechanicXp += 14 + op.level * 8;
+            d.mechanicXp += (14 + op.level * 8) * (OurWorldIapManager.HasSimAutoProKit ? 2 : 1);
             Op = null; _raised = false; _liftTarget = 0f;
             Invoke(nameof(Release), _lift / .62f + .1f);
             VehicleGarage.Apply();

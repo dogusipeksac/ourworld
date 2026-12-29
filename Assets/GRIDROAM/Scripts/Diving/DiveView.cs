@@ -40,22 +40,22 @@ namespace OurWorld.Diving
             bool salt = inStrait || IslandDesertedOceanBuilder.SignedDistanceToCoast(eye.x, eye.z) > -8f;
             if (inStrait)
             {
-                // Bosphorus/Marmara depth-stratified color absorption (0..14m): coastal emerald-teal -> Marmara blue -> deep channel navy
-                float k = Mathf.Pow(Mathf.Clamp01(d / 14f), 0.82f);
-                Color shallowCol = new Color(0.09f, 0.42f, 0.48f);
-                Color midCol = new Color(0.045f, 0.26f, 0.39f);
-                Color deepCol = new Color(0.018f, 0.115f, 0.23f);
+                // Bosphorus/Marmara depth-stratified color absorption (0..23m): coastal emerald-teal -> Marmara cobalt -> deep trench navy
+                float k = Mathf.Pow(Mathf.Clamp01(d / 23f), 0.80f);
+                Color shallowCol = new Color(0.09f, 0.43f, 0.49f);
+                Color midCol = new Color(0.042f, 0.25f, 0.40f);
+                Color deepCol = new Color(0.015f, 0.105f, 0.24f);
                 haze = k < 0.5f ? Color.Lerp(shallowCol, midCol, k * 2f) : Color.Lerp(midCol, deepCol, (k - 0.5f) * 2f);
                 haze *= Mathf.Lerp(1f, 0.08f, Night);
                 haze.a = 1f;
-                density = Mathf.Lerp(0.030f, 0.046f, k);
+                density = Mathf.Lerp(0.026f, 0.042f, k);
                 return true;
             }
-            float k2 = Mathf.Pow(Mathf.Clamp01(d / 27f), .8f);
-            haze = salt ? Color.Lerp(new Color(.13f, .47f, .55f), new Color(.02f, .185f, .32f), k2) : Color.Lerp(new Color(.20f, .33f, .20f), new Color(.06f, .14f, .09f), Mathf.Clamp01(d / 5f));
+            float k2 = Mathf.Pow(Mathf.Clamp01(d / 38f), .8f);
+            haze = salt ? Color.Lerp(new Color(.13f, .47f, .55f), new Color(.018f, .165f, .31f), k2) : Color.Lerp(new Color(.20f, .33f, .20f), new Color(.06f, .14f, .09f), Mathf.Clamp01(d / 5f));
             haze *= Mathf.Lerp(1f, .07f, Night);
             haze.a = 1f;
-            density = salt ? Mathf.Lerp(T.clarityDensity, T.deepDensity, k2) : T.freshDensity;
+            density = salt ? Mathf.Lerp(0.028f, 0.044f, k2) : T.freshDensity;
             return true;
         }
 
@@ -197,12 +197,12 @@ namespace OurWorld.Diving
                 Vector3 from = cam.transform.position + cam.transform.right * .22f - cam.transform.up * .12f;
                 Shader.SetGlobalVector(TorchPos, new Vector4(from.x, from.y, from.z, 6.8f));
                 Vector3 dir = cam.transform.forward;
-                Shader.SetGlobalVector(TorchDir, new Vector4(dir.x, dir.y, dir.z, 28f));
+                Shader.SetGlobalVector(TorchDir, new Vector4(dir.x, dir.y, dir.z, 34f));
                 if (_torchLight != null)
                 {
                     _torchLight.enabled = true;
-                    _torchLight.intensity = 9.5f;
-                    _torchLight.range = 26f;
+                    _torchLight.intensity = 10.5f;
+                    _torchLight.range = 32f;
                     _torchLight.transform.SetPositionAndRotation(from, Quaternion.LookRotation(dir));
                 }
             }
@@ -224,7 +224,7 @@ namespace OurWorld.Diving
             Vector3 fall = sun != null ? sun.transform.forward : Vector3.down;
             // Refraction bends the light toward the vertical.
             fall = new Vector3(fall.x * .55f, -Mathf.Max(.75f, Mathf.Abs(fall.y)), fall.z * .55f).normalized;
-            float deep = surf - eye.y, strength = (1f - Night) * Mathf.Exp(-deep * .11f) * .11f;
+            float deep = surf - eye.y, strength = (1f - Night) * Mathf.Exp(-deep * .078f) * .12f;
             if (dive == null || !dive.Salt) strength *= .25f;
             Shader.SetGlobalFloat(DayId, 1f - Night);
             _shaftMat.SetFloat(GainId, strength);
@@ -239,7 +239,7 @@ namespace OurWorld.Diving
                 Transform t = _shafts[i];
                 t.SetPositionAndRotation(top, Quaternion.LookRotation(toEye, -fall));
                 float near = Mathf.InverseLerp(3f, 7f, toEye.magnitude) * Mathf.InverseLerp(20f, 13f, toEye.magnitude), shimmer = .5f + .5f * Mathf.Sin(Time.time * (.35f + i * .037f) + s.y);
-                t.localScale = new Vector3((1.35f + i % 4 * .48f) * near * (.5f + shimmer * .7f), 11f + i % 5 * 2f, 1f);
+                t.localScale = new Vector3((1.45f + i % 4 * .52f) * near * (.5f + shimmer * .7f), 14f + i % 5 * 2.5f, 1f);
             }
         }
     }

@@ -23,7 +23,7 @@ namespace OurWorld.World
         public const float StraitMaxX    = -575f;
         public const float OceanExtent   = 4200f;
         public const float OceanSurfaceY =  0.08f;
-        public const float OceanFloorY   = -3.15f;
+        public const float OceanFloorY   = -5.60f;
         private const float MaxSwimOffshore = 290f;
 
         private readonly List<Object> _owned = new(48);
@@ -353,23 +353,28 @@ namespace OurWorld.World
                 int go0 = grassMesh.Point(new Vector3(gOut0.x, -0.072f, gOut0.y), Color.white, gOut0 * 0.08f);
                 grassMesh.Quad(gi0, gi1, go1, go0);
 
-                // Walkable sloping golden sandy beach from dry rim (-7m, Y=-0.02m) down into surf (+24m, Y=-2.15m)
-                Vector2 bIn0  = CoastPointAtAngle(a0,  -7f);
-                Vector2 bIn1  = CoastPointAtAngle(a1,  -7f);
-                Vector2 bMid0 = CoastPointAtAngle(a0,   4f);
-                Vector2 bMid1 = CoastPointAtAngle(a1,   4f);
-                Vector2 bOut0 = CoastPointAtAngle(a0,  24f);
-                Vector2 bOut1 = CoastPointAtAngle(a1,  24f);
+                // Walkable sloping golden sandy beach from dry rim (-7m, Y=-0.02m) -> shallow surf (+18m, Y=-2.15m) -> deeper seabed shelf (+28m, Y=-5.70m)
+                Vector2 bIn0   = CoastPointAtAngle(a0,  -7f);
+                Vector2 bIn1   = CoastPointAtAngle(a1,  -7f);
+                Vector2 bMid0  = CoastPointAtAngle(a0,   4f);
+                Vector2 bMid1  = CoastPointAtAngle(a1,   4f);
+                Vector2 bOut0  = CoastPointAtAngle(a0,  18f);
+                Vector2 bOut1  = CoastPointAtAngle(a1,  18f);
+                Vector2 bDeep0 = CoastPointAtAngle(a0,  28f);
+                Vector2 bDeep1 = CoastPointAtAngle(a1,  28f);
 
-                int bi0 = beachMesh.Point(new Vector3(bIn0.x,  -0.02f, bIn0.y),  Color.white, bIn0  * 0.14f);
-                int bi1 = beachMesh.Point(new Vector3(bIn1.x,  -0.02f, bIn1.y),  Color.white, bIn1  * 0.14f);
-                int bm1 = beachMesh.Point(new Vector3(bMid1.x, -0.35f, bMid1.y), Color.white, bMid1 * 0.14f);
-                int bm0 = beachMesh.Point(new Vector3(bMid0.x, -0.35f, bMid0.y), Color.white, bMid0 * 0.14f);
-                int bo1 = beachMesh.Point(new Vector3(bOut1.x, -2.15f, bOut1.y), Color.white, bOut1 * 0.14f);
-                int bo0 = beachMesh.Point(new Vector3(bOut0.x, -2.15f, bOut0.y), Color.white, bOut0 * 0.14f);
+                int bi0 = beachMesh.Point(new Vector3(bIn0.x,   -0.02f, bIn0.y),   Color.white, bIn0   * 0.14f);
+                int bi1 = beachMesh.Point(new Vector3(bIn1.x,   -0.02f, bIn1.y),   Color.white, bIn1   * 0.14f);
+                int bm1 = beachMesh.Point(new Vector3(bMid1.x,  -0.35f, bMid1.y),  Color.white, bMid1  * 0.14f);
+                int bm0 = beachMesh.Point(new Vector3(bMid0.x,  -0.35f, bMid0.y),  Color.white, bMid0  * 0.14f);
+                int bo1 = beachMesh.Point(new Vector3(bOut1.x,  -2.15f, bOut1.y),  Color.white, bOut1  * 0.14f);
+                int bo0 = beachMesh.Point(new Vector3(bOut0.x,  -2.15f, bOut0.y),  Color.white, bOut0  * 0.14f);
+                int bd1 = beachMesh.Point(new Vector3(bDeep1.x, -5.70f, bDeep1.y), Color.white, bDeep1 * 0.14f);
+                int bd0 = beachMesh.Point(new Vector3(bDeep0.x, -5.70f, bDeep0.y), Color.white, bDeep0 * 0.14f);
 
                 beachMesh.Quad(bi0, bi1, bm1, bm0);
                 beachMesh.Quad(bm0, bm1, bo1, bo0);
+                beachMesh.Quad(bo0, bo1, bd1, bd0);
             }
 
             // The drawn meshes are not readable on a phone, so the ground needs its own collision copy.
@@ -608,7 +613,7 @@ namespace OurWorld.World
                 float h = 9f + (float)rng.NextDouble() * 12f;
                 if (OurWorld.Diving.SeaWrecks.NearYard(rp.x, rp.y, r + 12f)) continue;      // a rock would stand on the wreck
 
-                float foot = OurWorld.Diving.DiveReef.Contains(rp.x, rp.y) ? -30f : OceanFloorY;
+                float foot = OurWorld.Diving.DiveReef.Contains(rp.x, rp.y) ? -42f : OceanFloorY;
                 if (foot < OceanFloorY) OurWorld.Diving.DiveReef.SeaStacks.Add(new Vector4(rp.x, foot, rp.y, r));
                 if (foot < OceanFloorY) AddTaperedCylinder(rocks, new Vector3(rp.x, foot, rp.y), r * 1.12f, r, OceanFloorY - foot, basaltDark, 18);
                 Vector3 basePos = new Vector3(rp.x, OceanFloorY, rp.y);

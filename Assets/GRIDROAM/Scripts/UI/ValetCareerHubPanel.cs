@@ -127,6 +127,25 @@ namespace OurWorld.UI
             Gear(2, OurWorldIconId.DecorRug, "Kırmızı Halı", "Red Carpet", "Bahşişler +%25", "Tips +25%", 1200, d != null && d.hasValetRedCarpet);
 
             OurWorldIapManager iap = OurWorldIapManager.Instance;
+            bool vipMaster = OurWorldIapManager.HasSimValetVip;
+            OurWorldIapProductSpec vipSpec = OurWorldIapCatalog.Find(OurWorldIapCatalog.SimValetVipId);
+            string vipPrice = iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.SimValetVipId) : (en ? vipSpec.FallbackPriceEn : vipSpec.FallbackPriceTr);
+            _shell.Add(new UiArt.Tile
+            {
+                Name = "SimValetVip", Icon = OurWorldIconId.UiCrown, Accent = OurWorldUiKit.AccentGold, PictureHeight = 156f,
+                Title = en ? vipSpec.TitleEn : vipSpec.TitleTr, Line = en ? vipSpec.DetailEn : vipSpec.DetailTr, Highlight = !vipMaster, Done = vipMaster,
+                Status = new UiArt.Chip(en ? "SPECIAL · STORE" : "ÖZEL · MAĞAZA", OurWorldIconId.UiCrown, OurWorldUiKit.AccentGold),
+                Value = vipMaster ? (UiArt.Chip?)null : new UiArt.Chip(vipPrice, OurWorldIconId.UiCrown),
+                Button = vipMaster ? (en ? "Active" : "Aktif") : (en ? $"Buy · {vipPrice}" : $"Satın Al · {vipPrice}"),
+                ButtonColor = OurWorldUiKit.AccentGold, ButtonOn = !vipMaster, OnButton = () =>
+                {
+                    OurWorldIapManager mgr = OurWorldIapManager.EnsureInstance();
+                    mgr.Buy(OurWorldIapCatalog.SimValetVipId);
+                    if (!string.IsNullOrEmpty(mgr.LastStatusMessage)) ShowFooter(mgr.LastStatusMessage);
+                    RefreshAll();
+                }
+            });
+
             bool owned = OurWorldIapManager.IsOwned(OurWorldIapCatalog.ValetVipTuxedoId);
             if (OurWorldIapManager.IsVisibleInMenus(OurWorldIapCatalog.ValetVipTuxedoId)) _shell.Add(new UiArt.Tile
             {

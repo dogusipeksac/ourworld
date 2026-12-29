@@ -135,8 +135,8 @@ namespace OurWorld.Automotive
 
         // --- Diagnosis ---------------------------------------------------------------------------------------------
 
-        /// <summary>Highest fault difficulty the player can identify: mechanic skill, plus one with the professional scanner.</summary>
-        public static int ScanSkill(int mechanicLevel, bool proScanner) => 1 + mechanicLevel / 3 + (proScanner ? 1 : 0);
+        /// <summary>Highest fault difficulty the player can identify: mechanic skill, plus one with the professional scanner (4/4 instantly with Master Auto Repair Kit).</summary>
+        public static int ScanSkill(int mechanicLevel, bool proScanner) => OurWorldIapManager.HasSimAutoProKit ? 4 : 1 + mechanicLevel / 3 + (proScanner ? 1 : 0);
 
         /// <summary>Reveals the faults this mechanic can read; returns how many stay unexplained.</summary>
         public static int Scan(VehicleRecord r, int skill, List<FaultDef> found)

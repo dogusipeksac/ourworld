@@ -49,7 +49,7 @@ namespace OurWorld.UI
         // Words the general resolver does not know; the first hit wins.
         private static readonly (string word, OurWorldIconId icon)[] Words =
         {
-            ("look_scoop", OurWorldIconId.CarSedan), /* or "coop" makes the bonnet a chicken */ ("turbo", OurWorldIconId.GarageTurbo), ("nitro", OurWorldIconId.GarageNitro), ("piston", OurWorldIconId.PartEngine), ("transmission", OurWorldIconId.PartGearbox), ("gearbox", OurWorldIconId.PartGearbox), ("şanzıman", OurWorldIconId.PartGearbox), ("clutch", OurWorldIconId.PartGearbox), ("debriyaj", OurWorldIconId.PartGearbox), ("different", OurWorldIconId.PartGearbox), ("diferansiyel", OurWorldIconId.PartGearbox), ("dişli", OurWorldIconId.PartGearbox), ("soğut", OurWorldIconId.PartRadiator), ("oil", OurWorldIconId.GarageFuel), ("yağ", OurWorldIconId.GarageFuel), ("brake", OurWorldIconId.PartBrake), ("fren", OurWorldIconId.PartBrake), ("tyre", OurWorldIconId.GarageRim), ("lastik", OurWorldIconId.GarageRim), ("wheel", OurWorldIconId.GarageRim),
+            ("simspecial_", OurWorldIconId.UiCrown), ("look_scoop", OurWorldIconId.CarSedan), /* or "coop" makes the bonnet a chicken */ ("turbo", OurWorldIconId.GarageTurbo), ("nitro", OurWorldIconId.GarageNitro), ("piston", OurWorldIconId.PartEngine), ("transmission", OurWorldIconId.PartGearbox), ("gearbox", OurWorldIconId.PartGearbox), ("şanzıman", OurWorldIconId.PartGearbox), ("clutch", OurWorldIconId.PartGearbox), ("debriyaj", OurWorldIconId.PartGearbox), ("different", OurWorldIconId.PartGearbox), ("diferansiyel", OurWorldIconId.PartGearbox), ("dişli", OurWorldIconId.PartGearbox), ("soğut", OurWorldIconId.PartRadiator), ("oil", OurWorldIconId.GarageFuel), ("yağ", OurWorldIconId.GarageFuel), ("brake", OurWorldIconId.PartBrake), ("fren", OurWorldIconId.PartBrake), ("tyre", OurWorldIconId.GarageRim), ("lastik", OurWorldIconId.GarageRim), ("wheel", OurWorldIconId.GarageRim),
             ("suspension", OurWorldIconId.GarageSuspension), ("battery", OurWorldIconId.PartBattery), ("akü", OurWorldIconId.PartBattery), ("electr", OurWorldIconId.PartBattery), ("exhaust", OurWorldIconId.PartExhaust), ("egzoz", OurWorldIconId.PartExhaust),
             ("engine", OurWorldIconId.PartEngine), ("motor", OurWorldIconId.PartEngine), ("intake", OurWorldIconId.GarageTurbo), ("supercharger", OurWorldIconId.GarageTurbo), ("kompresör", OurWorldIconId.GarageTurbo), ("water", OurWorldIconId.FarmSprinkler), ("su deposu", OurWorldIconId.FarmSprinkler), ("cool", OurWorldIconId.PartRadiator), ("radyat", OurWorldIconId.PartRadiator),
             ("paint", OurWorldIconId.UiPaint), ("boya", OurWorldIconId.UiPaint), ("vinyl", OurWorldIconId.UiPaint), ("wash", OurWorldIconId.UiBroom), ("clean", OurWorldIconId.UiBroom), ("temiz", OurWorldIconId.UiBroom), ("yıka", OurWorldIconId.UiBroom), ("body", OurWorldIconId.CarSedan), ("kaporta", OurWorldIconId.CarSedan), ("car_", OurWorldIconId.CarSedan), ("customer", OurWorldIconId.CarSedan),
@@ -103,6 +103,7 @@ namespace OurWorld.UI
             _root.SetActive(true);
             _message.text = "";
             PlayerModeController.Instance?.SetModalLock(this, true);
+            HookIap(true);
             OnShown();
             Select(tab);
         }
@@ -112,12 +113,54 @@ namespace OurWorld.UI
             if (!IsOpen) return;
             _root.SetActive(false);
             PlayerModeController.Instance?.SetModalLock(this, false);
+            HookIap(false);
             OnClosed();
             GameFeelAudio.PlayUiClick();
         }
 
-        protected virtual void OnDisable() { if (_root != null) _root.SetActive(false); PlayerModeController.Instance?.SetModalLock(this, false); }
+        protected virtual void OnDisable() { HookIap(false); if (_root != null) _root.SetActive(false); PlayerModeController.Instance?.SetModalLock(this, false); }
         protected void MarkDirty() => _dirty = true;
+
+        private OurWorldIapManager _iapHooked;
+        private void HookIap(bool on)
+        {
+            if (on)
+            {
+                OurWorldIapManager iap = OurWorldIapManager.Instance;
+                if (iap == null || _iapHooked == iap) return;
+                HookIap(false);
+                _iapHooked = iap;
+                iap.OnEntitlementsChanged += OnIapChanged;
+                iap.OnProductsLoaded += OnIapChanged;
+            }
+            else if (_iapHooked != null)
+            {
+                _iapHooked.OnEntitlementsChanged -= OnIapChanged;
+                _iapHooked.OnProductsLoaded -= OnIapChanged;
+                _iapHooked = null;
+            }
+        }
+        private void OnIapChanged() { if (IsOpen) MarkDirty(); }
+
+        /// <summary>Renders the simulation's permanent real-money special booster card with 1-tap Store IAP purchase.</summary>
+        protected void SimSpecialRow(string productId)
+        {
+            OurWorldIapProductSpec spec = OurWorldIapCatalog.Find(productId);
+            if (spec == null) return;
+            bool owned = OurWorldIapManager.IsOwned(productId);
+            OurWorldIapManager iap = OurWorldIapManager.Instance;
+            string price = iap != null ? iap.GetLocalizedPrice(productId) : (En ? spec.FallbackPriceEn : spec.FallbackPriceTr);
+            string title = (owned ? "✓ " : "★ ") + (En ? spec.TitleEn : spec.TitleTr) + (owned ? T(" (Aktif)", " (Active)") : T(" · Özel", " · Pro"));
+            string detail = En ? (string.IsNullOrEmpty(spec.DetailEn) ? spec.DescEn : spec.DetailEn) : (string.IsNullOrEmpty(spec.DetailTr) ? spec.DescTr : spec.DetailTr);
+            Row("SimSpecial_" + productId.Substring(productId.LastIndexOf('.') + 1), title, detail, true, owned ? Teal : Gold,
+                new Act("BuySimSpecial", owned ? T("Aktif", "Active") : price, owned ? Teal : Gold, () =>
+                {
+                    OurWorldIapManager mgr = OurWorldIapManager.EnsureInstance();
+                    HookIap(true);
+                    mgr.Buy(productId);
+                    if (!string.IsNullOrEmpty(mgr.LastStatusMessage)) Say(mgr.LastStatusMessage, false);
+                }, !owned));
+        }
 
         protected virtual void Update()
         {
@@ -341,7 +384,7 @@ namespace OurWorld.UI
 
         protected void Row(string name, string title, string detail, bool active, Color? swatch, params Act[] acts)
         {
-            Transform go = Item(name, 96, active ? OurWorldUiKit.SurfaceActive : OurWorldUiKit.SurfaceBg, acts.Length < 2).transform;
+            Transform go = Item(name, 96, active ? OurWorldUiKit.SurfaceActive : OurWorldUiKit.SurfaceBg, acts.Length < 2 && !name.StartsWith("SimSpecial_")).transform;
             float left = 104;
             OurWorldIconId? icon = IconFor(name, title);
             if (icon.HasValue) IconStage(go, icon.Value, swatch ?? Teal, 80);

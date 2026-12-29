@@ -395,12 +395,33 @@ namespace OurWorld.Core
         public bool ownsIapVipPetAccessories;
         public bool equipVipPetCrown = true;
         public bool equipVipPetCollarBowtie = true;
-        // Simulation Cosmetic & Starter Micro-IAPs (9.99 - 14.99 TL)
+        // Simulation Cosmetic & Starter Micro-IAPs (9.99 - 14.99 TL — legacy)
         public bool ownsIapFarmGoldenTractor;
         public bool ownsIapFishingCaptainRod;
         public bool ownsIapAutoGoldChromeKit;
         public bool ownsIapSportNeonCleats;
         public bool ownsIapValetVipTuxedo;
+        // Simulation Special Permanent Pro Packs (Non-Consumable real-money IAPs)
+        public bool ownsIapSimDivingScuba;
+        public bool ownsIapSimAgroMaster;
+        public bool ownsIapSimFishingSonar;
+        public bool ownsIapSimAutoProKit;
+        public bool ownsIapSimWashTurbo;
+        public bool ownsIapSimValetVip;
+        public bool ownsIapSimParkingPilot;
+        public bool ownsIapSimSportsPro;
+        public bool ownsIapSimCarRaceNitro;
+        public bool ownsIapSimMotoRaceGp;
+        // Premium Luxury 3D Outfits (Non-Consumable 20–30 TL IAPs)
+        public bool ownsIapOutfitGoldTuxedo;
+        public bool ownsIapOutfitCyberStreet;
+        public bool ownsIapOutfitBosphorusCaptain;
+        public bool ownsIapOutfitGtRacer;
+        public bool ownsIapOutfitStreetKing;
+        public bool ownsIapOutfitObsidianBiker;
+        public bool ownsIapOutfitRoyalOttoman;
+        public bool ownsIapOutfitRivieraBoss;
+        public string equippedPremiumOutfitId = string.Empty;
         // VIP Valet Career & Upgrades
         public int valetCareerXp;
         public int valetTotalDelivered;

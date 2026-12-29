@@ -31,7 +31,8 @@ namespace OurWorld.UI
         {
             OurWorldIconId.FishSilver, OurWorldIconId.FishBlue, OurWorldIconId.FishTrout, OurWorldIconId.FishBonito, OurWorldIconId.FishGreen, OurWorldIconId.FishGold, OurWorldIconId.FishCatfish,
             OurWorldIconId.FishOctopus, OurWorldIconId.FishBonito, OurWorldIconId.FishSword, OurWorldIconId.FishLobster, OurWorldIconId.FishRed, OurWorldIconId.FishLegend, OurWorldIconId.FishBlue,
-            OurWorldIconId.FishGarfish, OurWorldIconId.FishPorgy, OurWorldIconId.FishBarracuda, OurWorldIconId.FishMahi, OurWorldIconId.FishTurbot, OurWorldIconId.FishScorpion, OurWorldIconId.FishMoray, OurWorldIconId.FishLion
+            OurWorldIconId.FishGarfish, OurWorldIconId.FishPorgy, OurWorldIconId.FishBarracuda, OurWorldIconId.FishMahi, OurWorldIconId.FishTurbot, OurWorldIconId.FishScorpion, OurWorldIconId.FishMoray, OurWorldIconId.FishLion,
+            OurWorldIconId.FishAmberjack, OurWorldIconId.FishDentex, OurWorldIconId.FishSailfish
         };
 
         private static bool IsEn => LocalizationService.IsEnglish;
@@ -137,9 +138,9 @@ namespace OurWorld.UI
         {
             var sb = new System.Text.StringBuilder().Append((int)_activeTab).Append(en).Append(d != null ? d.money : 0);
             FishingSimulationEconomy.GetActiveRestaurantOrder(out int sp, out int req, out int reward);
-            sb.Append('|').Append(sp).Append(',').Append(req).Append(',').Append(reward).Append(FishingSimulationEconomy.HarpoonLevel).Append(FishingSimulationEconomy.ScubaLevel);
+            sb.Append('|').Append(sp).Append(',').Append(req).Append(',').Append(reward).Append(FishingSimulationEconomy.HarpoonLevel).Append(FishingSimulationEconomy.ScubaLevel).Append(FishingSimulationEconomy.HasSpecialTank);
             for (int i = 0; i < FishingSimulationEconomy.SpeciesCount; i++) sb.Append('|').Append(Have(d, i)).Append(',').Append(FishingSimulationEconomy.GetLiveUnitPrice(i)).Append(',').Append(Best(d, i));
-            if (_activeTab == FishTab.Gear) sb.Append(OurWorld.Fishing.FishingProgress.CarriedCount).Append(OurWorldIapManager.IsOwned(OurWorldIapCatalog.FishingCaptainRodId));
+            if (_activeTab == FishTab.Gear) sb.Append(OurWorld.Fishing.FishingProgress.CarriedCount).Append(OurWorldIapManager.HasSimFishingSonar).Append(OurWorldIapManager.IsOwned(OurWorldIapCatalog.FishingCaptainRodId));
             return sb.ToString();
         }
 
@@ -206,6 +207,47 @@ namespace OurWorld.UI
             void Link(string name, OurWorldIconId icon, string photo, Color accent, string title, string line, string button, System.Action go, UiArt.Chip? value = null) =>
                 _shell.Add(new UiArt.Tile { Name = name, Icon = icon, Photo = photo, Accent = accent, PictureHeight = 150f, Title = title, Line = line, Value = value, Button = button, OnButton = go, OnTap = go });
             string open = en ? "Open" : "Aç";
+            var iap = OurWorldIapManager.Instance;
+            bool hasSpecialTank = FishingSimulationEconomy.HasSpecialTank;
+            OurWorldIapProductSpec diveSpec = OurWorldIapCatalog.Find(OurWorldIapCatalog.SimDivingScubaId);
+            string divePrice = iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.SimDivingScubaId) : (en ? diveSpec.FallbackPriceEn : diveSpec.FallbackPriceTr);
+            _shell.Add(new UiArt.Tile
+            {
+                Name = "SpecialScubaTank", Icon = OurWorldIconId.DiveSpecialTank, Accent = OurWorldUiKit.AccentGold, PictureHeight = 150f,
+                Title = en ? diveSpec.TitleEn : diveSpec.TitleTr, TitleSize = 21, Highlight = !hasSpecialTank, Done = hasSpecialTank,
+                Line = en ? diveSpec.DescEn : diveSpec.DescTr,
+                Status = new UiArt.Chip(en ? "SPECIAL · STORE" : "ÖZEL · MAĞAZA", OurWorldIconId.UiCrown, OurWorldUiKit.AccentGold),
+                Value = hasSpecialTank ? (UiArt.Chip?)null : new UiArt.Chip(divePrice, OurWorldIconId.UiCrown),
+                Button = hasSpecialTank ? (en ? "Active (60:00)" : "Aktif (1 Saat)") : (en ? $"Buy · {divePrice}" : $"Satın Al · {divePrice}"),
+                ButtonOn = !hasSpecialTank, ButtonColor = OurWorldUiKit.AccentGold,
+                OnButton = () =>
+                {
+                    OurWorldIapManager mgr = OurWorldIapManager.EnsureInstance();
+                    mgr.Buy(OurWorldIapCatalog.SimDivingScubaId);
+                    if (!string.IsNullOrEmpty(mgr.LastStatusMessage)) ShowFooter(mgr.LastStatusMessage);
+                    RefreshAll();
+                }
+            });
+            bool hasFishingSonar = OurWorldIapManager.HasSimFishingSonar;
+            OurWorldIapProductSpec fishSpec = OurWorldIapCatalog.Find(OurWorldIapCatalog.SimFishingSonarId);
+            string fishPrice = iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.SimFishingSonarId) : (en ? fishSpec.FallbackPriceEn : fishSpec.FallbackPriceTr);
+            _shell.Add(new UiArt.Tile
+            {
+                Name = "SimFishingSonar", Icon = OurWorldIconId.TackleRod, Accent = AccentAqua, PictureHeight = 150f,
+                Title = en ? fishSpec.TitleEn : fishSpec.TitleTr, TitleSize = 21, Highlight = !hasFishingSonar, Done = hasFishingSonar,
+                Line = en ? fishSpec.DescEn : fishSpec.DescTr,
+                Status = new UiArt.Chip(en ? "SPECIAL · STORE" : "ÖZEL · MAĞAZA", OurWorldIconId.UiCrown, OurWorldUiKit.AccentGold),
+                Value = hasFishingSonar ? (UiArt.Chip?)null : new UiArt.Chip(fishPrice, OurWorldIconId.UiCrown),
+                Button = hasFishingSonar ? (en ? "Active" : "Aktif") : (en ? $"Buy · {fishPrice}" : $"Satın Al · {fishPrice}"),
+                ButtonOn = !hasFishingSonar, ButtonColor = OurWorldUiKit.AccentGold,
+                OnButton = () =>
+                {
+                    OurWorldIapManager mgr = OurWorldIapManager.EnsureInstance();
+                    mgr.Buy(OurWorldIapCatalog.SimFishingSonarId);
+                    if (!string.IsNullOrEmpty(mgr.LastStatusMessage)) ShowFooter(mgr.LastStatusMessage);
+                    RefreshAll();
+                }
+            });
             Link("OpenTackle", OurWorldIconId.TackleRod, "fishing", AccentAqua, en ? "Tackle Shop" : "Olta Takımı", $"{rig.Rod.Name} · {rig.Reel.Name}", open, () => OpenFishingPanel(OurWorld.Fishing.FishingPanel.Tab.Tackle));
 
             int h = FishingSimulationEconomy.HarpoonLevel; bool hMax = h >= 4;
@@ -231,12 +273,11 @@ namespace OurWorld.UI
                 RefreshAll();
             });
             Link("FishingTab_Bait", OurWorldIconId.TackleWorm, null, OurWorldUiKit.AccentGreen, en ? "Bait" : "Yem", $"{rig.Bait.Name} ×{OurWorld.Fishing.FishingProgress.BaitCount(rig.Bait.id)}", open, () => OpenFishingPanel(OurWorld.Fishing.FishingPanel.Tab.Bait));
-            Link("FishingTab_Bag", OurWorldIconId.GenericBag, null, OurWorldUiKit.AccentGold, en ? "Fish Bag" : "Balık Çantası", $"{OurWorld.Fishing.FishingProgress.CarriedCount}/{rig.Bag.capacity}  ·  {OurWorld.Fishing.FishingProgress.CarriedValue()} ₺", open, () => OpenFishingPanel(OurWorld.Fishing.FishingPanel.Tab.Bag));
+            Link("FishingTab_Bag", OurWorldIconId.GenericBag, null, OurWorldUiKit.AccentGold, en ? "Fish Bag" : "Balık Çantası", $"{OurWorld.Fishing.FishingProgress.CarriedCount}/{OurWorld.Fishing.FishingProgress.BagCapacity}  ·  {OurWorld.Fishing.FishingProgress.CarriedValue()} ₺", open, () => OpenFishingPanel(OurWorld.Fishing.FishingPanel.Tab.Bag));
             Link("FishingTab_Species", OurWorldIconId.TrophyStar, null, OurWorldUiKit.AccentGold, en ? "Records" : "Rekorlar", en ? $"{OurWorld.Fishing.FishingProgress.Save.records.Count} of {OurWorld.Fishing.FishingCatalog.AllSpecies.Length} species" : $"{OurWorld.Fishing.FishingProgress.Save.records.Count} / {OurWorld.Fishing.FishingCatalog.AllSpecies.Length} tür", open, () => OpenFishingPanel(OurWorld.Fishing.FishingPanel.Tab.Species));
             Link("FishingTab_Goals", OurWorldIconId.UiCalendar, null, OurWorldUiKit.AccentCoral, en ? "Goals" : "Hedefler", en ? "Daily and weekly" : "Günlük ve haftalık", open, () => OpenFishingPanel(OurWorld.Fishing.FishingPanel.Tab.Goals));
             Link("Tournament", OurWorldIconId.RaceFlag, "sea", OurWorldUiKit.AccentSky, en ? "Tournament" : "Turnuva", en ? "Collect your prize" : "Ödülünü al", en ? "Claim" : "Ödülü Al", () => { ShowFooter((IsEn ? "Tournament prize: " : "Turnuva ödülü: ") + FishingSimulationEconomy.ClaimTournament() + " ₺"); RefreshAll(); });
 
-            var iap = OurWorldIapManager.Instance;
             bool owns = OurWorldIapManager.IsOwned(OurWorldIapCatalog.FishingCaptainRodId);
             if (OurWorldIapManager.IsVisibleInMenus(OurWorldIapCatalog.FishingCaptainRodId)) _shell.Add(new UiArt.Tile
             {

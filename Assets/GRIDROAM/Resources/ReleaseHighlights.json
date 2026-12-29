@@ -1,9 +1,85 @@
 {
-  "version": "1.6.1",
+  "version": "1.7.0",
   "buildCode": 45,
-  "headerTr": "YENİ ÖZELLİKLER & FOTOGERÇEKÇİ GÖRÜNÜM · v1.6.1",
-  "headerEn": "FAST TRAVEL, TRAFFIC & REALISM · v1.6.1",
+  "headerTr": "BÜYÜK GERÇEKÇİLİK, DERİN DALIŞ & LÜKS KOLEKSİYON · v1.7.0",
+  "headerEn": "REALISM, DEEP DIVING & LUXURY COLLECTION · v1.7.0",
   "items": [
+    {
+      "id": "sim_specials_outfits_v170",
+      "category": "mechanic",
+      "requestedBy": "Topluluk",
+      "titleTr": "10 kalıcı simülasyon paketi ve 8 özel 3D kıyafet!",
+      "titleEn": "10 permanent sim upgrades & 8 bespoke 3D outfits!",
+      "descriptionTr": "Mağazada her simülasyona özel kalıcı paketler (1 saatlik Özel Dalış Tüpü, Süper Çiftlik, Pro Balıkçı, Usta Tamir, VIP Vale ve daha fazlası) ile 3D aksesuarlı 8 premium kıyafet (Altın VIP Smokin, Gece Siber Ceket, Yat Kaptanı, GT Tulumu, Sultan Kaftanı...) eklendi.",
+      "descriptionEn": "Explore 10 permanent simulation boosters (1-Hour Scuba Tank, Super Farm, Pro Angler, Master Auto, VIP Valet and more) plus 8 bespoke 3D luxury outfits with custom headwear, jackets and watches in the refreshed Store, Barber and Boutique.",
+      "tagsTr": [
+        "10 Simülasyon Paketi",
+        "8 3D Kıyafet",
+        "Kalıcı Sahiplik"
+      ],
+      "tagsEn": [
+        "10 Sim Upgrades",
+        "8 3D Outfits",
+        "Permanent Unlock"
+      ]
+    },
+    {
+      "id": "deep_diving_giants_v170",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "30 metre derin Boğaz ve 8 yeni dev deniz canlısı!",
+      "titleEn": "30 m deep Bosphorus & 8 new marine giants!",
+      "descriptionTr": "Deniz tabanı 30 metreye kadar derinleştirildi. Çekiç başlı köpekbalığı, kartal vatoz, dev orkinos, yelken balığı, dev orfoz, sarıkuyruk, sinarit ve çipura artık doğal sürüleriyle yüzüyor.",
+      "descriptionEn": "Dive down to 30 meters across new deep reef trenches teeming with Hammerhead sharks, Eagle Rays, Giant Tuna, Sailfish, Giant Grouper, Amberjack, Dentex and Sea Bream.",
+      "tagsTr": [
+        "30 m Derinlik",
+        "8 Yeni Balık",
+        "Özel Dalış Tüpü"
+      ],
+      "tagsEn": [
+        "30 m Depth",
+        "8 New Species",
+        "1-Hr Scuba Tank"
+      ]
+    },
+    {
+      "id": "living_cars_interiors_v170",
+      "category": "vehicle",
+      "requestedBy": "Topluluk",
+      "titleTr": "Detaylı araç içi, canlı sürücüler ve gerçekçi araç alma!",
+      "titleEn": "Overhauled car interiors, live drivers & realistic hijack!",
+      "descriptionTr": "Tüm araçlara direksiyon, gösterge, koltuk ve kapı içi detayları modellendi. Trafikteki araçlarda artık sürücüler var; araç alırken kapı açılarak sürücü ve yolcu gerçekçi şekilde indiriliyor.",
+      "descriptionEn": "Cars now feature fully modeled dashboards, steering wheels, seats and door panels. Traffic is driven by lively NPCs, with realistic door-open car-taking and synchronized passenger exit.",
+      "tagsTr": [
+        "Yeni Araç İçi",
+        "Canlı Sürücüler",
+        "Gerçekçi Etkileşim"
+      ],
+      "tagsEn": [
+        "New Interiors",
+        "Live Drivers",
+        "Realistic Action"
+      ]
+    },
+    {
+      "id": "farm_crew_community_v170",
+      "category": "community",
+      "requestedBy": "Topluluk",
+      "titleTr": "Çiftlik inşaat ustaları, 2 saat hızlandırma ve Bug Panosu!",
+      "titleEn": "Farm construction crew, 2h boost & Live Bug Board!",
+      "descriptionTr": "Çiftlik inşaatlarında baretli ustalar aktif çalışıyor ve isteğe bağlı ödüllü reklamla 2 saat hızlandırılabiliyor. Telefondaki Öneri sekmesine tek geliştirici notuyla birlikte canlı Hata & Bug Panosu eklendi.",
+      "descriptionEn": "Hard-hat workers now build your farm upgrades on site with an optional 2-hour rewarded boost. The Phone now includes a dedicated live Bug Report Board alongside Ideas so we can polish the game together.",
+      "tagsTr": [
+        "İnşaat Ekibi",
+        "2 Saat Hızlandır",
+        "Bug Panosu"
+      ],
+      "tagsEn": [
+        "Build Crew",
+        "2h Boost",
+        "Bug Board"
+      ]
+    },
     {
       "id": "fast_travel_v161",
       "category": "mechanic",

@@ -26,15 +26,18 @@ namespace OurWorld.Diving
     /// </summary>
     public sealed class DiveLife : MonoBehaviour
     {
-        // Old catalogue index -> body from the fishing species data. 7, 9 and 10 have their own models (MarineLife).
-        private static readonly string[] Body = { "common_carp", "mackerel", "trout", "bonito", "sea_bass", "sea_bream", "catfish", null, "bluefish", null, null, "grouper", "common_carp", "tuna", null, null, null, null, null, null, null, null };
-        private static readonly bool[] Schools = { true, true, false, true, false, true, false, false, true, false, false, false, false, false, true, true, false, false, false, false, false, false };
+        // Old catalogue index -> body from the fishing species data. Entries set to null use bespoke Blender MarineLife models below.
+        private static readonly string[] Body = { "common_carp", "mackerel", "trout", "bonito", "sea_bass", null, "catfish", null, "bluefish", null, null, null, "common_carp", null, null, null, null, null, null, null, null, null, null, null, null };
+        private static readonly bool[] Schools = { true, true, false, true, false, true, false, false, true, false, false, false, false, true, true, true, false, false, false, false, false, false, true, true, false };
         // Blender bodies (MarineLife) by catalogue index: model, cruising speed m/s, body radius per metre of length.
         private static readonly Dictionary<int, (MarineSpecies model, float speed, float girth)> Models = new Dictionary<int, (MarineSpecies, float, float)>
         {
+            { 5, (MarineSpecies.SeaBream, 1.35f, .15f) },
             { 7, (MarineSpecies.Octopus, .5f, .2f) }, { 9, (MarineSpecies.Swordfish, 3f, .1f) }, { 10, (MarineSpecies.Lobster, .5f, .2f) },
+            { 11, (MarineSpecies.GiantGrouper, 1.05f, .18f) }, { 13, (MarineSpecies.GiantTuna, 3.1f, .14f) },
             { 14, (MarineSpecies.Garfish, 1.9f, .05f) }, { 15, (MarineSpecies.RedBream, 1.3f, .15f) }, { 16, (MarineSpecies.Barracuda, 2.3f, .07f) }, { 17, (MarineSpecies.Mahi, 2.6f, .12f) },
-            { 18, (MarineSpecies.Turbot, .7f, .2f) }, { 19, (MarineSpecies.Scorpionfish, .6f, .14f) }, { 20, (MarineSpecies.Moray, .8f, .06f) }, { 21, (MarineSpecies.Lionfish, .5f, .15f) }
+            { 18, (MarineSpecies.Turbot, .7f, .2f) }, { 19, (MarineSpecies.Scorpionfish, .6f, .14f) }, { 20, (MarineSpecies.Moray, .8f, .06f) }, { 21, (MarineSpecies.Lionfish, .5f, .15f) },
+            { 22, (MarineSpecies.Amberjack, 2.5f, .12f) }, { 23, (MarineSpecies.Dentex, 1.55f, .15f) }, { 24, (MarineSpecies.Sailfish, 3.3f, .11f) }
         };
         private static bool OnBottom(int index) => index == 6 || index == 7 || index == 10 || index == 11 || (index >= 18 && index <= 20);
         private static bool Crawls(int index) => index == 7 || index == 10 || index == 18;
@@ -120,11 +123,11 @@ namespace OurWorld.Diving
             FishHabitat habitat = !dive.Salt ? FishHabitat.Lake : Random.value < (deep < 12f ? .7f : .4f) ? FishHabitat.StraitAndCoast : FishHabitat.DeepOceanAndDive;
             FishSpeciesSpec spec = FishingSimulationEconomy.RollHabitatCatch(habitat, FishingSimulationEconomy.HarpoonLevel, 2, false, true, out float kg);
             for (int i = 0; i < T.sizeRerolls && FishingSimulationEconomy.LengthCm(spec.Index, kg) < FishingSimulationEconomy.MinimumSizes[spec.Index]; i++) kg = FishingSimulationEconomy.RollWeight(spec);
-            if (deep < 12f && (spec.Index == 9 || spec.Index == 13 || spec.Index == 17)) return;
+            if (deep < 9.5f && (spec.Index == 9 || spec.Index == 13 || spec.Index == 17 || spec.Index == 22 || spec.Index == 24)) return;
             if (deep < 5f && spec.Index == 11) return;
             bool bottom = OnBottom(spec.Index);
-            p.y = Crawls(spec.Index) ? floor + .03f : bottom ? floor + .4f : Mathf.Clamp(c.y + Random.Range(-3f, 2.5f), floor + .7f, surf - 1f);
-            int group = ++_groups, count = Schools[spec.Index] ? Random.Range(3, 6) : 1;
+            p.y = Crawls(spec.Index) ? floor + .03f : bottom ? floor + .45f : Mathf.Clamp(c.y + Random.Range(-3.5f, 3f), floor + .8f, surf - 1f);
+            int group = ++_groups, count = Schools[spec.Index] ? (spec.Index == 13 || spec.Index == 22 ? Random.Range(2, 4) : Random.Range(3, 6)) : 1;
             for (int i = 0; i < count && Fish.Count < T.fishAround; i++)
                 Rent(spec, i == 0 ? kg : Mathf.Clamp(kg * Random.Range(.75f, 1.2f), spec.MinWeightKg, spec.MaxWeightKg), p + Random.insideUnitSphere * (i == 0 ? 0f : 1.2f), floor, group);
         }

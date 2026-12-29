@@ -74,8 +74,11 @@ namespace OurWorld.World
         public static int GetTrainingCost(AthleteStatKind stat)
         {
             int lv = GetStatLevel(stat);
-            return 90 + (lv - 1) * 75;
+            int cost = 90 + (lv - 1) * 75;
+            return OurWorldIapManager.HasSimSportsPro ? Mathf.RoundToInt(cost * 0.50f) : cost;
         }
+
+        public static void NotifyChanged() => OnSportsCareerChanged?.Invoke();
 
         // =====================================================================
         // REAL ON-COURT / ON-PITCH PHYSICS MULTIPLIERS
@@ -89,6 +92,7 @@ namespace OurWorld.World
                 if (sport == SportDiscipline.Football && d.ownsProCleats) baseMul += 0.08f;
                 if (sport == SportDiscipline.Basketball && d.ownsProHoopsShoes) baseMul += 0.08f;
                 if (sport == SportDiscipline.Swimming && d.ownsProSwimSuit) baseMul += 0.12f;
+                if (d.ownsIapSimSportsPro) baseMul += 0.20f;
             }
             return baseMul;
         }
@@ -101,11 +105,12 @@ namespace OurWorld.World
             {
                 if (sport == SportDiscipline.Football && d.ownsProCleats) baseMul += 0.10f;
                 if (sport == SportDiscipline.Tennis && d.ownsCarbonRacket) baseMul += 0.12f;
+                if (d.ownsIapSimSportsPro) baseMul += 0.20f;
             }
             return baseMul;
         }
 
-        /// <summary>Expands golden sweet-spot timing windows (0.00 .. 0.24).</summary>
+        /// <summary>Expands golden sweet-spot timing windows (0.00 .. 0.36).</summary>
         public static float GetTechniqueSweetSpotBonus(SportDiscipline sport = SportDiscipline.Football)
         {
             float bonus = (GetStatLevel(AthleteStatKind.Technique) - 1) * 0.022f;
@@ -114,16 +119,17 @@ namespace OurWorld.World
             {
                 if (sport == SportDiscipline.Basketball && d.ownsProHoopsShoes) bonus += 0.05f;
                 if (sport == SportDiscipline.Tennis && d.ownsCarbonRacket) bonus += 0.06f;
+                if (d.ownsIapSimSportsPro) bonus += 0.12f;
             }
-            return Mathf.Clamp(bonus, 0f, 0.26f);
+            return Mathf.Clamp(bonus, 0f, 0.36f);
         }
 
         public static float GetStaminaRegenMultiplier() =>
-            1f + (GetStatLevel(AthleteStatKind.Stamina) - 1) * 0.065f; // up to 1.58x
+            (1f + (GetStatLevel(AthleteStatKind.Stamina) - 1) * 0.065f) * (OurWorldIapManager.HasSimSportsPro ? 2.0f : 1f);
 
-        /// <summary>Lower multiplier means slower sprint/action stamina drain (1.00 at Lv.1 down to 0.64 at Lv.10).</summary>
+        /// <summary>Lower multiplier means slower sprint/action stamina drain (1.00 at Lv.1 down to 0.36 with Pro Athlete Booster).</summary>
         public static float GetStaminaDrainMultiplier() =>
-            Mathf.Clamp(1f - (GetStatLevel(AthleteStatKind.Stamina) - 1) * 0.04f, 0.60f, 1.0f);
+            Mathf.Clamp((1f - (GetStatLevel(AthleteStatKind.Stamina) - 1) * 0.04f) * (OurWorldIapManager.HasSimSportsPro ? 0.60f : 1f), 0.35f, 1.0f);
 
         /// <summary>Returns the current opponent difficulty tier (0..4) linked to football league tier and cup stage.</summary>
         public static int GetFootballDifficultyTier()
@@ -337,6 +343,11 @@ namespace OurWorld.World
                     ? Mathf.Lerp(32f, 52f, tierFrac) + perf * 12f
                     : (draw ? Mathf.Lerp(22f, 34f, tierFrac) + perf * 8f : Mathf.Lerp(15f, 24f, tierFrac) + perf * 6f);
                 xpEarned = Mathf.Clamp(Mathf.RoundToInt(baseXp * Mathf.Clamp(eventScale, 0.90f, 1.15f)), 15, 65);
+                if (d != null && d.ownsIapSimSportsPro)
+                {
+                    prize = Mathf.RoundToInt(prize * 1.50f);
+                    xpEarned *= 2;
+                }
                 return prize;
             }
 
@@ -388,6 +399,11 @@ namespace OurWorld.World
                 ? Mathf.Lerp(58f, 96f, tierFrac) + perf * 24f + (isTopTierCupFinal ? 45f : 0f)
                 : (draw ? Mathf.Lerp(40f, 64f, tierFrac) + perf * 14f : Mathf.Lerp(26f, 44f, tierFrac) + perf * 10f);
             xpEarned = Mathf.Clamp(Mathf.RoundToInt(fullBaseXp), 25, isTopTierCupFinal ? 180 : 120);
+            if (d != null && d.ownsIapSimSportsPro)
+            {
+                fullPrize = Mathf.RoundToInt(fullPrize * 1.50f);
+                xpEarned *= 2;
+            }
             return fullPrize;
         }
 

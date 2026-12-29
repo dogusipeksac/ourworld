@@ -143,6 +143,7 @@ namespace OurWorld.Parking
 
         private void Tests()
         {
+            SimSpecialRow(OurWorldIapCatalog.SimParkingPilotId);
             if (ParkingManager.Instance.Challenge != null) Row("Running", T("Sınav sürüyor: ", "Test running: ") + ParkingManager.Instance.Challenge.Name, "", true, Gold, new Act("TestCancel", T("Bırak", "Give up"), Red, () => { ParkingManager.Instance.CancelChallenge(); MarkDirty(); }));
             Test(ParkingCatalog.Daily(ParkingManager.Day, ParkingCatalog.Level(S.xp)));
             foreach ((string tier, string tr, string en) in new[] { ("beginner", "Başlangıç", "Beginner"), ("intermediate", "Orta", "Intermediate"), ("advanced", "İleri", "Advanced"), ("expert", "Usta", "Expert") })
@@ -169,6 +170,7 @@ namespace OurWorld.Parking
 
         private void Help()
         {
+            SimSpecialRow(OurWorldIapCatalog.SimParkingPilotId);
             Toggle("FrontSensors", "Ön park sensörü", "Front sensors", "Dört ön sensör, 1,8 metreye kadar", "Four sensors in front, up to 1.8 m", S.frontSensors, () => S.frontSensors = !S.frontSensors);
             Toggle("RearSensors", "Arka park sensörü", "Rear sensors", "Dört arka sensör, 1,8 metreye kadar", "Four sensors at the back, up to 1.8 m", S.rearSensors, () => S.rearSensors = !S.rearSensors);
             Toggle("Beeps", "Uyarı sesi", "Warning tone", "Yaklaştıkça sıklaşır ve incelir", "Faster and higher as you get closer", S.beeps, () => S.beeps = !S.beeps);

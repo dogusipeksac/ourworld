@@ -13,7 +13,7 @@ namespace OurWorld.Diving
     /// </summary>
     public sealed class BosphorusMarineLife
     {
-        private enum SpeciesKind { Istavrit, Lufer, Palamut, Kalkan, Crab }
+        private enum SpeciesKind { Istavrit, Lufer, Palamut, Kalkan, Crab, SeaBream, Dentex, GiantGrouper, Amberjack, GiantTuna, Sailfish, EagleRay, Hammerhead }
 
         private sealed class Agent
         {
@@ -51,10 +51,10 @@ namespace OurWorld.Diving
             if (_gpm == null) _gpm = Object.FindAnyObjectByType<GraphicsProfileManager>();
             if (_gpm != null)
             {
-                if (_gpm.CurrentTier == OurWorld.Core.GraphicsTier.Low) return 24;
-                if (_gpm.CurrentTier == OurWorld.Core.GraphicsTier.Medium) return 36;
+                if (_gpm.CurrentTier == OurWorld.Core.GraphicsTier.Low) return 34;
+                if (_gpm.CurrentTier == OurWorld.Core.GraphicsTier.Medium) return 52;
             }
-            return 52;
+            return 74;
         }
 
         private void EnsureBuilt()
@@ -68,7 +68,15 @@ namespace OurWorld.Diving
                 { SpeciesKind.Lufer, Resources.Load<GameObject>("Diving/BosphorusKit/Sea_Fish_Lufer") },
                 { SpeciesKind.Palamut, Resources.Load<GameObject>("Diving/BosphorusKit/Sea_Fish_Palamut") },
                 { SpeciesKind.Kalkan, Resources.Load<GameObject>("Diving/BosphorusKit/Sea_Fish_Kalkan") },
-                { SpeciesKind.Crab, Resources.Load<GameObject>("Diving/BosphorusKit/Sea_Crab_Marmara") }
+                { SpeciesKind.Crab, Resources.Load<GameObject>("Diving/BosphorusKit/Sea_Crab_Marmara") },
+                { SpeciesKind.SeaBream, Resources.Load<GameObject>("MarineLife/SeaBream") },
+                { SpeciesKind.Dentex, Resources.Load<GameObject>("MarineLife/Dentex") },
+                { SpeciesKind.GiantGrouper, Resources.Load<GameObject>("MarineLife/GiantGrouper") },
+                { SpeciesKind.Amberjack, Resources.Load<GameObject>("MarineLife/Amberjack") },
+                { SpeciesKind.GiantTuna, Resources.Load<GameObject>("MarineLife/GiantTuna") },
+                { SpeciesKind.Sailfish, Resources.Load<GameObject>("MarineLife/Sailfish") },
+                { SpeciesKind.EagleRay, Resources.Load<GameObject>("MarineLife/EagleRay") },
+                { SpeciesKind.Hammerhead, Resources.Load<GameObject>("MarineLife/Hammerhead") }
             };
 
             var rng = new System.Random(2026);
@@ -125,20 +133,33 @@ namespace OurWorld.Diving
             Vector2 taka = BosphorusBathymetry.TakaPocketCenter;
             Vector2 deep = BosphorusBathymetry.BridgeDeepPocketCenter;
 
-            // 1. Shallow coastal Istavrit school near Uskudar dive entry (-585, -148)
-            AddSchool(SpeciesKind.Istavrit, new Vector2(-586f, -147f), 11, 1, 1.1f, 3.6f, 1.35f, 0.95f, 1.35f, 6.5f, false);
-            // 2. Iconic Bosphorus Lufer pack hunting around the Sunken Taka (-604, -148)
-            AddSchool(SpeciesKind.Lufer, taka, 10, 2, 3.8f, 7.6f, 1.75f, 1.05f, 1.40f, 7.5f, false);
-            // 3. Second Lufer/Istavrit mixed shoal on the slope between shallow shelf and Taka
-            AddSchool(SpeciesKind.Istavrit, new Vector2(-596f, -145f), 8, 3, 2.4f, 5.8f, 1.45f, 0.95f, 1.30f, 6.0f, false);
-            // 4. Fast deep-channel Palamut bonito school around the Bridge Deep Pocket (-660, -45)
-            AddSchool(SpeciesKind.Palamut, deep, 11, 4, 6.2f, 12.6f, 2.15f, 1.10f, 1.45f, 9.5f, false);
-            // 5. Benthic Marmara Crabs scuttling on shallow rocks & around Taka seabed
-            AddSchool(SpeciesKind.Crab, new Vector2(-588f, -148f), 4, 5, 1.8f, 5.0f, 0.42f, 1.0f, 1.35f, 5.5f, true);
-            AddSchool(SpeciesKind.Crab, taka, 3, 6, 6.5f, 8.5f, 0.40f, 1.0f, 1.35f, 6.5f, true);
-            // 6. Benthic Black Sea Kalkan turbot hugging sand near Taka & deep channel
-            AddSchool(SpeciesKind.Kalkan, taka + new Vector2(-2f, 2f), 2, 7, 6.5f, 8.6f, 0.65f, 1.05f, 1.35f, 6.0f, true);
-            AddSchool(SpeciesKind.Kalkan, deep, 3, 8, 10.5f, 14.0f, 0.72f, 1.10f, 1.45f, 8.0f, true);
+            // Core diverse showcase first so even Low graphics tier sees both coastal schools and large deep-sea giants!
+            // 1. Shallow coastal Istavrit & golden SeaBream near Uskudar dive entry (-586, -147)
+            AddSchool(SpeciesKind.Istavrit, new Vector2(-586f, -147f), 8, 1, 1.2f, 4.2f, 1.35f, 0.90f, 1.25f, 6.5f, false);
+            AddSchool(SpeciesKind.SeaBream, new Vector2(-589f, -144f), 4, 9, 1.8f, 5.2f, 1.30f, 0.52f, 0.72f, 6.5f, false);
+            // 2. Iconic Bosphorus Lufer pack & Sinarit (Dentex) hunting around the Sunken Taka (-604, -148, -11.2m)
+            AddSchool(SpeciesKind.Lufer, taka, 7, 2, 4.5f, 9.8f, 1.75f, 1.00f, 1.35f, 8.0f, false);
+            AddSchool(SpeciesKind.Dentex, taka + new Vector2(4f, -3f), 4, 10, 5.5f, 10.4f, 1.55f, 0.88f, 1.22f, 8.5f, false);
+            // 3. Large Reef/Wreck Giant Groupers (Dev Kaya Orfozu, 1.5-1.9m) patrolling Taka & deep rocks
+            AddSchool(SpeciesKind.GiantGrouper, taka + new Vector2(-3f, 2f), 2, 11, 7.2f, 10.6f, 0.95f, 1.48f, 1.92f, 7.5f, false);
+            AddSchool(SpeciesKind.GiantGrouper, deep + new Vector2(6f, -5f), 2, 12, 14.5f, 20.5f, 0.92f, 1.65f, 2.05f, 9.5f, false);
+            // 4. BIG Pelagic Deep-Channel Giants in the deepened -15..-22.6m Bosphorus trench!
+            AddSchool(SpeciesKind.GiantTuna, deep, 3, 13, 10.5f, 19.5f, 2.55f, 2.05f, 2.75f, 15.0f, false);
+            AddSchool(SpeciesKind.Amberjack, new Vector2(-628f, -118f), 3, 14, 8.5f, 16.5f, 2.25f, 1.45f, 1.98f, 12.0f, false);
+            AddSchool(SpeciesKind.Sailfish, deep + new Vector2(-8f, 12f), 2, 15, 9.0f, 17.5f, 2.75f, 2.45f, 3.05f, 18.0f, false);
+            AddSchool(SpeciesKind.EagleRay, deep + new Vector2(5f, 8f), 2, 16, 12.5f, 20.8f, 1.45f, 2.25f, 2.75f, 16.0f, false);
+            AddSchool(SpeciesKind.Hammerhead, deep + new Vector2(-12f, -14f), 1, 17, 13.5f, 20.5f, 1.85f, 3.45f, 3.85f, 22.0f, false);
+            // 5. Fast deep-channel Palamut bonito school & mid-slope shoals (Medium/High/Ultra density fill)
+            AddSchool(SpeciesKind.Palamut, deep, 10, 4, 7.0f, 18.5f, 2.15f, 1.05f, 1.42f, 11.0f, false);
+            AddSchool(SpeciesKind.Istavrit, new Vector2(-596f, -145f), 8, 3, 2.6f, 6.8f, 1.45f, 0.90f, 1.28f, 6.5f, false);
+            AddSchool(SpeciesKind.Amberjack, deep + new Vector2(10f, 14f), 3, 18, 10.0f, 18.5f, 2.30f, 1.50f, 2.00f, 13.0f, false);
+            AddSchool(SpeciesKind.GiantTuna, new Vector2(-642f, -140f), 2, 19, 11.5f, 19.0f, 2.50f, 2.15f, 2.70f, 15.0f, false);
+            AddSchool(SpeciesKind.EagleRay, taka + new Vector2(-14f, 6f), 1, 20, 8.2f, 12.5f, 1.40f, 2.15f, 2.55f, 13.5f, false);
+            // 6. Benthic Marmara Crabs & Black Sea Kalkan turbot hugging sand
+            AddSchool(SpeciesKind.Crab, new Vector2(-588f, -148f), 4, 5, 2.0f, 5.5f, 0.42f, 1.0f, 1.35f, 5.5f, true);
+            AddSchool(SpeciesKind.Crab, taka, 3, 6, 8.0f, 11.5f, 0.40f, 1.0f, 1.35f, 6.5f, true);
+            AddSchool(SpeciesKind.Kalkan, taka + new Vector2(-2f, 2f), 2, 7, 8.5f, 11.5f, 0.65f, 1.05f, 1.35f, 6.0f, true);
+            AddSchool(SpeciesKind.Kalkan, deep, 3, 8, 16.0f, 22.8f, 0.72f, 1.15f, 1.55f, 9.0f, true);
 
             SetActive(false);
         }
@@ -250,10 +271,18 @@ namespace OurWorld.Diving
                 // Zero-GC vertex swim shader animation via reused MaterialPropertyBlock
                 float spd = a.Vel.magnitude;
                 float turn = Mathf.Clamp(Vector3.SignedAngle(prevVel, a.Vel, Vector3.up) / (Mathf.Max(dt, 0.005f) * 200f), -0.45f, 0.45f);
-                float swimAmp = a.Kind == SpeciesKind.Crab ? 0.015f : Mathf.Clamp(0.035f + spd * 0.025f, 0.03f, 0.11f);
-                float swimFreq = a.Kind == SpeciesKind.Crab ? 7f : (5.5f + spd * 2.8f);
+                bool wingFlap = a.Kind == SpeciesKind.EagleRay || a.Kind == SpeciesKind.Kalkan;
+                bool bigSlow = a.Kind == SpeciesKind.Hammerhead || a.Kind == SpeciesKind.GiantGrouper || a.Kind == SpeciesKind.EagleRay;
+                float swimAmp = a.Kind == SpeciesKind.Crab ? 0.015f
+                    : a.Kind == SpeciesKind.EagleRay ? 0.13f
+                    : bigSlow ? 0.065f
+                    : Mathf.Clamp(0.035f + spd * 0.025f, 0.03f, 0.11f);
+                float swimFreq = a.Kind == SpeciesKind.Crab ? 7f
+                    : a.Kind == SpeciesKind.EagleRay ? 2.1f
+                    : bigSlow ? (2.6f + spd * 1.1f)
+                    : (5.5f + spd * 2.8f);
                 _mpb.SetVector(SwimId, new Vector4(t * swimFreq + a.Phase, swimAmp, turn, 0f));
-                _mpb.SetFloat(VerticalId, a.Kind == SpeciesKind.Kalkan ? 1f : 0f);
+                _mpb.SetFloat(VerticalId, wingFlap ? 1f : 0f);
                 _mpb.SetColor(TintId, Color.white);
                 for (int m = 0; m < a.Renderers.Length; m++)
                     a.Renderers[m].SetPropertyBlock(_mpb);

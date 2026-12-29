@@ -2019,7 +2019,7 @@
     },
     {
       "key": "ui.tab.feedback",
-      "value": "Öneri"
+      "value": "Öneri & Bug"
     },
     {
       "key": "feedback.title",
@@ -2030,8 +2030,32 @@
       "value": "Oyunda ne olsun istersin? Fikrini yaz, her güncellemede en çok istenenleri ekliyoruz."
     },
     {
+      "key": "feedback.dev_note_title",
+      "value": "OYUNU BERABER GELİŞTİRİYORUZ · TEK GELİŞTİRİCİDEN NOT"
+    },
+    {
+      "key": "feedback.dev_note_body",
+      "value": "Merhaba! Bu oyunu tek bir geliştirici olarak yapıyorum. Fikirlerini veya bulduğun bugları aşağıdaki iki panoya yazarak bana çok büyük destek olabilirsin — her mesajı tek tek okuyorum!"
+    },
+    {
+      "key": "feedback.support_btn",
+      "value": "Destek Ol"
+    },
+    {
+      "key": "feedback.board_ideas",
+      "value": "Yeni Neler Ekleyelim?"
+    },
+    {
+      "key": "feedback.board_bugs",
+      "value": "Hata & Bug Panosu"
+    },
+    {
       "key": "feedback.placeholder",
-      "value": "Örn: Bir otobüs durağı ve şoförlük işi olsun…"
+      "value": "Örn: Yeni bir meslek, araç ya da mahalle etkinliği olsun…"
+    },
+    {
+      "key": "feedback.bug_placeholder",
+      "value": "Nerede, ne yaparken hangi hatayla karşılaştın? Adım adım yazabilirsin…"
     },
     {
       "key": "feedback.cat.idea",
@@ -2043,11 +2067,19 @@
     },
     {
       "key": "feedback.cat.other",
-      "value": "Diğer"
+      "value": "Genel Sohbet"
     },
     {
       "key": "feedback.send",
       "value": "Gönder"
+    },
+    {
+      "key": "feedback.send_idea",
+      "value": "Öneri Gönder"
+    },
+    {
+      "key": "feedback.send_bug",
+      "value": "Bug Bildir"
     },
     {
       "key": "feedback.sending",
@@ -2058,16 +2090,20 @@
       "value": "Teşekkürler! Önerin bize ulaştı."
     },
     {
+      "key": "feedback.bug_sent",
+      "value": "Bug bildirimin ulaştı! Birlikte düzelteceğiz, teşekkürler."
+    },
+    {
       "key": "feedback.queued",
       "value": "İnternet yok — önerin kaydedildi, bağlanınca gönderilecek."
     },
     {
       "key": "feedback.empty",
-      "value": "Lütfen en az 5 karakterlik bir öneri yaz."
+      "value": "Lütfen en az 5 karakterlik bir mesaj yaz."
     },
     {
       "key": "feedback.too_soon",
-      "value": "Biraz bekle, az önce öneri gönderdin."
+      "value": "Biraz bekle, az önce mesaj gönderdin."
     },
     {
       "key": "feedback.error",
@@ -2075,7 +2111,11 @@
     },
     {
       "key": "feedback.privacy",
-      "value": "Takma adın, mesajın ve oyun sürümün anonim olarak Firestore'a kaydedilir."
+      "value": "Takma adın ve mesajın canlı topluluk panosuna anonim olarak kaydedilir."
+    },
+    {
+      "key": "feedback.bug_privacy",
+      "value": "Hızlıca çözebilmem için oyun sürümü ve cihaz platformu otomatik eklenir."
     },
     {
       "key": "feedback.name_placeholder",
@@ -2083,7 +2123,11 @@
     },
     {
       "key": "feedback.feed_title",
-      "value": "Canlı Oyuncu Mesajları"
+      "value": "Yeni Neler Ekleyelim? · Canlı Pano"
+    },
+    {
+      "key": "feedback.bug_feed_title",
+      "value": "Bulunan Hatalar & Buglar · Canlı Pano"
     },
     {
       "key": "feedback.refresh",

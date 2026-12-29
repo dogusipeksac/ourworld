@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OurWorld.Player;
 using OurWorld.UI;
 using OurWorld.World;
@@ -11,7 +12,7 @@ namespace OurWorld.Diving
         private readonly Transform _body;
         private readonly MeshRenderer _renderer;
         private readonly MeshFilter _filter;
-        private readonly Mesh[] _models = new Mesh[3];
+        private readonly Dictionary<MarineSpecies, Mesh> _models = new Dictionary<MarineSpecies, Mesh>();
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
         private static readonly int Swim = Shader.PropertyToID("_Swim");
         private static readonly int Vertical = Shader.PropertyToID("_Vertical");
@@ -35,7 +36,8 @@ namespace OurWorld.Diving
 
         public void Dispose()
         {
-            foreach (Mesh model in _models) if (model != null) Object.Destroy(model);
+            foreach (Mesh model in _models.Values) if (model != null) Object.Destroy(model);
+            _models.Clear();
         }
 
         public void Reset()
@@ -53,7 +55,8 @@ namespace OurWorld.Diving
 
         private static bool ClearWater(Vector3 p, float clearance)
         {
-            return IslandDesertedOceanBuilder.SignedDistanceToCoast(p.x,p.z) > 2f &&
+            bool openSea = BosphorusBathymetry.InStrait(p.x, p.z) || IslandDesertedOceanBuilder.SignedDistanceToCoast(p.x, p.z) > 2f;
+            return openSea &&
                 WaterZone.TrySampleWater(p,out float surface,out float floor) &&
                 surface < .5f && p.y < surface-clearance && p.y > floor+clearance;
         }
@@ -64,10 +67,11 @@ namespace OurWorld.Diving
             bool attack = !_rolled && Random.value < tuning.sharkAttackChance;
             _rolled = true;
             float roll = Random.value;
-            _species = attack || roll < .28f ? MarineSpecies.Shark :
-                roll < .58f && dive.Depth > 5f ? MarineSpecies.Whale : MarineSpecies.Dolphin;
+            _species = attack || roll < .22f ? MarineSpecies.Shark :
+                roll < .44f && dive.Depth > 6.5f ? MarineSpecies.Hammerhead :
+                roll < .68f && dive.Depth > 6f ? MarineSpecies.Whale : MarineSpecies.Dolphin;
             bool whale = _species == MarineSpecies.Whale;
-            _length = whale ? 8f : _species == MarineSpecies.Shark ? 3.1f : 2.35f;
+            _length = whale ? 8.5f : _species == MarineSpecies.Hammerhead ? 3.85f : _species == MarineSpecies.Shark ? 3.2f : 2.4f;
             Vector3 forward = dive.Foot.transform.forward;
             forward.y = 0;
             forward.Normalize();
@@ -86,9 +90,9 @@ namespace OurWorld.Diving
             }
             _attack = attack;
             _elapsed = _phase = 0;
-            int index = (int)_species;
-            if (_models[index] == null) _models[index] = MarineModels.Build(_species);
-            _filter.sharedMesh = _models[index];
+            if (!_models.TryGetValue(_species, out Mesh mesh) || mesh == null)
+                _models[_species] = mesh = MarineModels.Build(_species);
+            _filter.sharedMesh = mesh;
             _body.localScale = Vector3.one*_length;
             _body.SetPositionAndRotation(start,Quaternion.LookRotation(_course));
             _body.gameObject.SetActive(true);
@@ -111,7 +115,7 @@ namespace OurWorld.Diving
             dt = Mathf.Min(dt,.1f);
             _elapsed += dt;
             bool charge = _attack && _elapsed >= warningSeconds;
-            bool shark = _species == MarineSpecies.Shark;
+            bool shark = _species == MarineSpecies.Shark || _species == MarineSpecies.Hammerhead;
             float speed = charge ? 7f : _attack ? 1.1f : shark ? 2.1f : 2.75f;
             Vector3 p = _body.position + _course*(speed*dt);
             Vector3 nose = p + _course*(_length*.5f);

@@ -156,6 +156,31 @@ namespace OurWorld.Editor.Tests
                     CollectSelectableOverlapsUnder(prt, "Phone Stats Tab", problems, ignoreMapPins: false);
                     CheckNonOverlappingNamedPairs(prt, "Phone Stats Tab", problems,
                         ("StatRow_7", "StatsQuickActionsBar"));
+
+                    phone.SelectTab(3); // Feedback & Bug Boards Tab
+                    yield return null;
+                    Canvas.ForceUpdateCanvases();
+                    FeedbackTabView fbView = prt.GetComponentInChildren<FeedbackTabView>(true);
+                    if (fbView != null)
+                    {
+                        fbView.SelectBoard(FeedbackTabView.BoardIdeas);
+                        yield return null;
+                        Canvas.ForceUpdateCanvases();
+                        CollectSelectableOverlapsUnder(prt, "Phone Feedback Ideas Board", problems, ignoreMapPins: false);
+                        CheckNonOverlappingNamedPairs(prt, "Phone Feedback Ideas Board", problems,
+                            ("SoloDevBanner", "Btn_Board_Ideas"),
+                            ("Btn_Board_Ideas", "Btn_Board_Bugs"),
+                            ("Btn_SoloDevSupport", "Btn_WhatsNew"),
+                            ("CommunityFeedPanel", "FeedbackInput"));
+
+                        fbView.SelectBoard(FeedbackTabView.BoardBugs);
+                        yield return null;
+                        Canvas.ForceUpdateCanvases();
+                        CollectSelectableOverlapsUnder(prt, "Phone Feedback Bugs Board", problems, ignoreMapPins: false);
+                        CheckNonOverlappingNamedPairs(prt, "Phone Feedback Bugs Board", problems,
+                            ("Btn_Board_Bugs", "CommunityFeedPanel"),
+                            ("Btn_BugIncludeLocation", "FeedbackInput"));
+                    }
                 }
                 phone.Close();
                 yield return WaitUnscaled(0.30f);
@@ -183,12 +208,20 @@ namespace OurWorld.Editor.Tests
                 yield return null;
             }
 
-            // --- 4. Store: only money packs and support are offered; the older packs are nowhere for a new player ---
+            // --- 4. Store: 10 simulation specials, 8 luxury outfits, 3 money packs and 5 support tiers across 4 tabs; older packs stay hidden ---
+            OurWorld.Core.SaveManager.SuppressPersistence = true;
+            var saveData = OurWorld.Core.SaveManager.Instance != null ? OurWorld.Core.SaveManager.Instance.Data : null;
+            if (saveData != null)
+            {
+                saveData.ownsIapTacticalWeaponSkins = saveData.ownsIapLuxuryGarageBoat = saveData.ownsIapVipPetAccessories =
+                    saveData.ownsIapFarmGoldenTractor = saveData.ownsIapFishingCaptainRod = saveData.ownsIapAutoGoldChromeKit =
+                    saveData.ownsIapSportNeonCleats = saveData.ownsIapValetVipTuxedo = false;
+            }
             CheckOldPacksHidden("farm supplies", FarmPanelController.EnsureInstance(), 3, problems);
             CheckOldPacksHidden("fish market gear", FishMarketPanelController.EnsureInstance(), 1, problems);
             CheckOldPacksHidden("sports gear", SportsCareerHubPanel.EnsureInstance(), 2, problems);
             CheckOldPacksHidden("valet", ValetCareerHubPanel.EnsureInstance(), 0, problems);
-            PremiumStorePanel.OpenStore();
+            PremiumStorePanel.OpenStore(PremiumStorePanel.TabSimSpecials);
             yield return WaitUnscaled(0.15f);
             Canvas.ForceUpdateCanvases();
             PremiumStorePanel store = Object.FindFirstObjectByType<PremiumStorePanel>();
@@ -197,15 +230,22 @@ namespace OurWorld.Editor.Tests
                 RectTransform storeCard = FindDescendantRect(store.transform, "PremiumStoreCard");
                 if (storeCard != null)
                 {
-                    VerifyRectFitsScreen(storeCard, "PremiumStoreCard", problems);
-                    CollectSelectableOverlapsUnder(storeCard, "PremiumStore", problems, ignoreMapPins: false);
-                    int offers = 0;
-                    foreach (Button b in storeCard.GetComponentsInChildren<Button>())
+                    int[] expectedPerTab = { 10, 8, 3, 5 };
+                    for (int tab = 0; tab < expectedPerTab.Length; tab++)
                     {
-                        if (b.name == "BtnBuy") offers++;
-                        if (b.name.StartsWith("BtnStyle_")) problems.Add("[PremiumStore] old pack row is visible: " + b.name);
+                        store.SelectTab(tab);
+                        yield return null;
+                        Canvas.ForceUpdateCanvases();
+                        VerifyRectFitsScreen(storeCard, $"PremiumStoreCard_Tab{tab}", problems);
+                        CollectSelectableOverlapsUnder(storeCard, $"PremiumStore_Tab{tab}", problems, ignoreMapPins: false);
+                        int offers = 0;
+                        foreach (Button b in storeCard.GetComponentsInChildren<Button>())
+                        {
+                            if (b.name == "BtnBuy") offers++;
+                            if (b.name.StartsWith("BtnStyle_")) problems.Add("[PremiumStore] old pack row is visible: " + b.name);
+                        }
+                        if (offers != expectedPerTab[tab]) problems.Add($"[PremiumStore] tab {tab} expected {expectedPerTab[tab]} offers, found {offers}");
                     }
-                    if (offers != 8) problems.Add($"[PremiumStore] expected 3 money packs and 5 support options, found {offers}");
                 }
                 store.Close();
                 yield return null;

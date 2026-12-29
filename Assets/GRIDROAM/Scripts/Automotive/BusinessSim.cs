@@ -131,7 +131,9 @@ namespace OurWorld.Automotive
             }
         }
 
-        public static float Speed(AutoBusiness b, Worker w, bool wash) => (.55f + .25f * w.skill) * (.8f + .2f * w.mood) * (1f + .16f * (Tier(b, wash).equipment - 1));
+        private static bool HasProBoost(bool wash) => wash ? OurWorldIapManager.HasSimWashTurbo : OurWorldIapManager.HasSimAutoProKit;
+
+        public static float Speed(AutoBusiness b, Worker w, bool wash) => (.55f + .25f * w.skill) * (.8f + .2f * w.mood) * (1f + .16f * (Tier(b, wash).equipment - 1)) * (HasProBoost(wash) ? 2.0f : 1f);
 
         private static void Arrive(AutoBusiness b, bool wash, float now, System.Random rnd)
         {
@@ -157,11 +159,12 @@ namespace OurWorld.Automotive
             return false;
         }
 
-        public static string MissingPart(AutoBusiness b, BusinessJob j, bool wash) => Materials(j, wash).FirstOrDefault(p => !Has(b, p, wash));
-        private static bool Has(AutoBusiness b, string part, bool wash) => PartsStore.Count(b.stock, part) > 0 || wash && b.stock.Exists(s => s.id == "open_" + part && s.count > 0);
+        public static string MissingPart(AutoBusiness b, BusinessJob j, bool wash) => wash && OurWorldIapManager.HasSimWashTurbo ? null : Materials(j, wash).FirstOrDefault(p => !Has(b, p, wash));
+        private static bool Has(AutoBusiness b, string part, bool wash) => (wash && OurWorldIapManager.HasSimWashTurbo) || PartsStore.Count(b.stock, part) > 0 || wash && b.stock.Exists(s => s.id == "open_" + part && s.count > 0);
 
         private static float Use(AutoBusiness b, string part, bool wash)
         {
+            if (wash && OurWorldIapManager.HasSimWashTurbo) return 1f;
             if (!wash || PartsStore.UsesPerPack(part) == 1) { PartsStore.Take(b.stock, part, out float q); return q; }
             PartStack open = b.stock.Find(s => s.id == "open_" + part);
             if (open == null) b.stock.Add(open = new PartStack { id = "open_" + part });
@@ -201,11 +204,12 @@ namespace OurWorld.Automotive
             float q = Mathf.Clamp01(quality * Mathf.Clamp(j.partQuality <= 0f ? 1f : j.partQuality, .7f, 1.05f));
             float waited = Mathf.Max(0f, now - j.arrivedHour - j.need);
             float happy = Mathf.Clamp01(q * 1.12f - waited * (wash ? .1f : .035f) - Mathf.Max(0f, b.priceFactor - 1f) * .35f);
-            int tip = happy > .85f ? Mathf.CeilToInt(j.estimate * .08f) : 0;
+            int gross = HasProBoost(wash) ? Mathf.RoundToInt(j.estimate * 1.40f) : j.estimate;
+            int tip = happy > .85f ? Mathf.CeilToInt(gross * .08f) : 0;
             BusinessDay day = Today(b, Mathf.FloorToInt(now / 24f));
-            b.cash += j.estimate + tip; day.revenue += j.estimate + tip; day.served++;
+            b.cash += gross + tip; day.revenue += gross + tip; day.served++;
             Rate(b, happy, 1f);
-            return j.estimate + tip;
+            return gross + tip;
         }
 
         private static void Rate(AutoBusiness b, float happy, float weight)

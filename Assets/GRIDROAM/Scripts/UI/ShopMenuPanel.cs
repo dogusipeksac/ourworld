@@ -32,7 +32,8 @@ namespace OurWorld.UI
             RunningShoes,
             TurboKit,
             JacketColor,
-            FuelCan
+            FuelCan,
+            SpecialScubaTank
         }
 
         private struct ShopOffer
@@ -55,11 +56,11 @@ namespace OurWorld.UI
 
         private static readonly ShopOffer[] GearVendorOffers =
         {
+            new ShopOffer { LabelTr = "Özel Dalış Tüpü (1 Saat) · 50 ₺ (1 Saat Su Altı)", Price = 50, Kind = ShopOfferKind.SpecialScubaTank, Param = 0f, ConsumeKind = ConsumeAnimKind.None },
             new ShopOffer { LabelTr = "Koşu Ayakkabısı · 180 ₺ (Kalıcı +%22 Hız)",   Price = 180, Kind = ShopOfferKind.RunningShoes, Param = 0f,  ConsumeKind = ConsumeAnimKind.None },
             new ShopOffer { LabelTr = "Bordo Deri Ceket · 220 ₺ (Kıyafet Değiştir)", Price = 220, Kind = ShopOfferKind.JacketColor,  Param = 1f,  ConsumeKind = ConsumeAnimKind.None },
             new ShopOffer { LabelTr = "Zeytin Parka · 220 ₺ (Kıyafet Değiştir)",     Price = 220, Kind = ShopOfferKind.JacketColor,  Param = 2f,  ConsumeKind = ConsumeAnimKind.None },
-            new ShopOffer { LabelTr = "Antrasit Ceket · 220 ₺ (Kıyafet Değiştir)",   Price = 220, Kind = ShopOfferKind.JacketColor,  Param = 3f,  ConsumeKind = ConsumeAnimKind.None },
-            new ShopOffer { LabelTr = "Soğuk Meyve Suyu · 20 ₺ (+30 Enerji)",        Price = 20,  Kind = ShopOfferKind.Energy,       Param = 30f, ConsumeKind = ConsumeAnimKind.DrinkWater }
+            new ShopOffer { LabelTr = "Antrasit Ceket · 220 ₺ (Kıyafet Değiştir)",   Price = 220, Kind = ShopOfferKind.JacketColor,  Param = 3f,  ConsumeKind = ConsumeAnimKind.None }
         };
 
         private static readonly ShopOffer[] AutoVendorOffers =
@@ -261,6 +262,20 @@ namespace OurWorld.UI
                 }
                 return;
             }
+            if (offer.Kind == ShopOfferKind.SpecialScubaTank)
+            {
+                if (OurWorld.World.FishingSimulationEconomy.HasSpecialTank)
+                {
+                    PlayerModeController.Instance?.RaiseStatusMessage(en ? "Special 1-Hour Scuba Tank is already active!" : "Özel 1 Saatlik Dalış Tüpü zaten aktif!");
+                    return;
+                }
+                OurWorldIapManager iap = OurWorldIapManager.EnsureInstance();
+                iap.Buy(OurWorldIapCatalog.SimDivingScubaId);
+                if (!string.IsNullOrEmpty(iap.LastStatusMessage))
+                    PlayerModeController.Instance?.RaiseStatusMessage(iap.LastStatusMessage);
+                RefreshLabels();
+                return;
+            }
             if (offer.Kind == ShopOfferKind.TurboKit && data.hasTurboKit)
             {
                 if (PlayerModeController.Instance != null)
@@ -381,6 +396,7 @@ namespace OurWorld.UI
         private static readonly System.Collections.Generic.Dictionary<string, string> OfferNamesEn = new System.Collections.Generic.Dictionary<string, string>
         {
             ["Türk Kahvesi"] = "Turkish Coffee", ["Soğuk Su (0.5L)"] = "Cold Water", ["Kaşarlı Tost"] = "Cheese Toast", ["Sıcak Yemek / Pizza"] = "Hot Pizza", ["Enerji İçeceği"] = "Energy Drink",
+            ["Özel Dalış Tüpü (1 Saat)"] = "Special 1-Hour Scuba Tank",
             ["Koşu Ayakkabısı"] = "Running Shoes", ["Bordo Deri Ceket"] = "Burgundy Jacket", ["Zeytin Parka"] = "Olive Parka", ["Antrasit Ceket"] = "Charcoal Jacket", ["Soğuk Meyve Suyu"] = "Cold Fruit Juice",
             ["Turbo Motor Kiti"] = "Turbo Kit", ["Acil Yakıt Bidonu"] = "Fuel Can", ["Klasik Lacivert Ceket"] = "Navy Jacket", ["Tamirci Kahvesi"] = "Mechanic's Coffee", ["Enerji Barı"] = "Energy Bar",
             ["Sıcak Susamlı Simit"] = "Hot Sesame Simit", ["İnce Belli Demli Çay"] = "Turkish Tea", ["Sıcak Kaşarlı Poğaça"] = "Cheese Pastry", ["Simit + Ayran Menüsü"] = "Simit and Ayran", ["Büyük Termos Çay & Simit"] = "Tea Flask and Simit",
@@ -418,18 +434,26 @@ namespace OurWorld.UI
             {
                 int index = i;
                 ShopOffer o = offers[i];
-                bool owned = data != null && ((o.Kind == ShopOfferKind.RunningShoes && data.hasRunningShoes) || (o.Kind == ShopOfferKind.TurboKit && data.hasTurboKit));
-                int price = Mathf.Max(1, Mathf.RoundToInt(o.Price * disc));
+                bool isSpecialIap = o.Kind == ShopOfferKind.SpecialScubaTank;
+                bool owned = data != null && ((o.Kind == ShopOfferKind.RunningShoes && data.hasRunningShoes) || (o.Kind == ShopOfferKind.TurboKit && data.hasTurboKit) || (isSpecialIap && OurWorld.World.FishingSimulationEconomy.HasSpecialTank));
+                int price = isSpecialIap ? OurWorld.World.FishingSimulationEconomy.SpecialTankCost : Mathf.Max(1, Mathf.RoundToInt(o.Price * disc));
+                string iapPrice = isSpecialIap
+                    ? (OurWorldIapManager.Instance != null ? OurWorldIapManager.Instance.GetLocalizedPrice(OurWorldIapCatalog.SimDivingScubaId) : "₺50")
+                    : null;
                 bool jacket = o.Kind == ShopOfferKind.JacketColor;
                 Color tint = jacket ? Color.Lerp(PlayerFootController.GetJacketColor(Mathf.RoundToInt(o.Param)), Color.white, .25f)
+                    : isSpecialIap ? OurWorldUiKit.AccentGold
                     : o.ConsumeKind == ConsumeAnimKind.DrinkWater ? OurWorldUiKit.AccentSky : o.ConsumeKind == ConsumeAnimKind.EatFood ? OurWorldUiKit.AccentGold : o.ConsumeKind == ConsumeAnimKind.None ? OurWorldUiKit.AccentTeal : OurWorldUiKit.AccentCoral;
-                string line = o.Kind == ShopOfferKind.RunningShoes ? (en ? "Run 22% faster, for good" : "Kalıcı olarak %22 hızlı koş") : o.Kind == ShopOfferKind.TurboKit ? (en ? "Car power +28%, for good" : "Araç gücü kalıcı +%28")
+                string line = isSpecialIap ? (en ? "1-hr air, faster swim & +50% dive rewards (Store)" : "1 saat oksijen, hızlı yüzme ve +%50 ödül (Mağaza)")
+                    : o.Kind == ShopOfferKind.RunningShoes ? (en ? "Run 22% faster, for good" : "Kalıcı olarak %22 hızlı koş") : o.Kind == ShopOfferKind.TurboKit ? (en ? "Car power +28%, for good" : "Araç gücü kalıcı +%28")
                     : jacket ? (en ? "Changes your outfit" : "Kıyafetini değiştirir") : o.Kind == ShopOfferKind.FuelCan ? (en ? "Fills your tank" : "Depoyu doldurur") : o.ConsumeKind == ConsumeAnimKind.EatFood || o.ConsumeKind == ConsumeAnimKind.EatIceCream ? (en ? "Eat it now" : "Hemen yenir") : (en ? "Drink it now" : "Hemen içilir");
                 _shell.Add(new UiArt.Tile
                 {
                     Name = "Offer_" + i, Icon = jacket ? OurWorldIconId.StyleJacketPlain : OurWorldItemIcons.ResolveIconIdForText(o.LabelTr), IconTint = jacket ? tint : (Color?)null, Accent = tint, PictureHeight = 158f, Title = OfferName(o, en), TitleSize = 21, Line = line, Done = owned,
-                    Status = o.Kind == ShopOfferKind.Energy ? new UiArt.Chip($"+{Mathf.RoundToInt(o.Param)}", OurWorldIconId.UiEnergy) : (UiArt.Chip?)null, Value = owned ? (UiArt.Chip?)null : new UiArt.Chip($"{price} ₺", OurWorldIconId.UiCoins),
-                    Button = owned ? (en ? "Owned" : "Sahipsin") : money >= price ? (en ? "Buy" : "Satın Al") : (en ? "Not Enough Money" : "Paran Yetmiyor"), ButtonOn = !owned && money >= price, ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => TryBuyItem(index)
+                    Status = o.Kind == ShopOfferKind.Energy ? new UiArt.Chip($"+{Mathf.RoundToInt(o.Param)}", OurWorldIconId.UiEnergy) : isSpecialIap ? new UiArt.Chip(en ? "STORE · PRO" : "ÖZEL · MAĞAZA", OurWorldIconId.UiCrown, OurWorldUiKit.AccentGold) : (UiArt.Chip?)null,
+                    Value = owned ? (UiArt.Chip?)null : new UiArt.Chip(isSpecialIap ? iapPrice : $"{price} ₺", isSpecialIap ? OurWorldIconId.UiCrown : OurWorldIconId.UiCoins),
+                    Button = owned ? (en ? "Owned" : "Sahipsin") : isSpecialIap ? (en ? $"Buy · {iapPrice}" : $"Al · {iapPrice}") : money >= price ? (en ? "Buy" : "Satın Al") : (en ? "Not Enough Money" : "Paran Yetmiyor"),
+                    ButtonOn = !owned && (isSpecialIap || money >= price), ButtonColor = OurWorldUiKit.AccentGold, OnButton = () => TryBuyItem(index)
                 });
             }
         }

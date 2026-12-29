@@ -886,9 +886,19 @@ namespace OurWorld.UI
         {
             if (IsTransitioning) return;
             if (AppUpdateOverlay.IsShowing || WhatsNewOverlay.IsShowing) return;
+            if (CloudBackupOverlay.Instance != null && CloudBackupOverlay.Instance.IsOpen)
+            {
+                if (CloudBackupOverlay.Instance.CanClose) CloudBackupOverlay.Instance.Close();
+                return;
+            }
             if (FastTravelChoiceModal.IsOpen)
             {
                 FastTravelChoiceModal.CloseIfOpen();
+                return;
+            }
+            if (PremiumStorePanel.Instance != null && PremiumStorePanel.Instance.IsOpen)
+            {
+                PremiumStorePanel.Instance.Close();
                 return;
             }
 

@@ -51,8 +51,8 @@ namespace OurWorld.Diving
             float u = x - X0;
             // The drop-off line wanders so the wall has bays and noses.
             float wall = 47f + Mathf.Sin(z * .055f) * 9f + Mathf.Sin(z * .13f + 1.3f) * 4f;
-            float shelf = Mathf.Lerp(-4.2f, -8.6f, Mathf.SmoothStep(0f, 1f, u / wall));
-            float plain = Mathf.Lerp(-17.5f, -27.5f, Mathf.SmoothStep(0f, 1f, (u - wall) / 120f));
+            float shelf = Mathf.Lerp(-5.8f, -11.4f, Mathf.SmoothStep(0f, 1f, u / wall));
+            float plain = Mathf.Lerp(-22.5f, -35.8f, Mathf.SmoothStep(0f, 1f, (u - wall) / 120f));
             float y = Mathf.Lerp(shelf, plain, Mathf.SmoothStep(0f, 1f, (u - wall) / 13f));
             float rough = Mathf.Lerp(1f, .35f, Mathf.InverseLerp(wall + 8f, wall + 30f, u));
             y += (Mathf.PerlinNoise(x * .06f + 11f, z * .06f + 4f) - .5f) * 4.6f * rough + (Mathf.PerlinNoise(x * .19f, z * .19f + 9f) - .5f) * 1.9f * rough;
@@ -99,9 +99,9 @@ namespace OurWorld.Diving
                 if (!Contains(s.x, s.z)) continue;
                 var go = new GameObject("SeaStackCollider");
                 go.transform.SetParent(transform, false);
-                go.transform.position = new Vector3(s.x, -10f, s.z);
+                go.transform.position = new Vector3(s.x, -18f, s.z);
                 var cap = go.AddComponent<CapsuleCollider>();
-                cap.radius = s.w * .82f; cap.height = 60f;
+                cap.radius = s.w * .82f; cap.height = 80f;
             }
         }
 
@@ -149,7 +149,7 @@ namespace OurWorld.Diving
                             float x = cx + i * Cell, z = cz + j * Cell, y = FloorAt(x, z);
                             float steep = 1f - Normal(x, z).y;
                             float patch = Mathf.PerlinNoise(x * .11f + 5f, z * .11f);
-                            Color c = Color.Lerp(sand, deepSand, Mathf.InverseLerp(-6f, -24f, y));
+                            Color c = Color.Lerp(sand, deepSand, Mathf.InverseLerp(-6f, -34f, y));
                             float stone = Mathf.Clamp01(steep * 5f - .25f) + (shelf && x - X0 < 62f || !shelf && patch > .6f ? Mathf.Clamp01((patch - .52f) * 5f) : 0f);
                             c = Color.Lerp(c, Color.Lerp(Color.Lerp(rock, algae, Mathf.PerlinNoise(x * .3f, z * .3f)), pink, Mathf.Clamp01((patch - .62f) * 4f)), Mathf.Clamp01(stone));
                             // The skirt lies just above the ocean builder's flat bed.
@@ -189,7 +189,7 @@ namespace OurWorld.Diving
                             float y = BosphorusBathymetry.FloorAt(x, z);
                             float steep = 1f - BosphorusBathymetry.NormalAt(x, z).y;
                             float patch = Mathf.PerlinNoise(x * .055f + 9f, z * .055f + 3f);
-                            Color c = Color.Lerp(shallowSand, deepSilt, Mathf.InverseLerp(-2.5f, -12.5f, y));
+                            Color c = Color.Lerp(shallowSand, deepSilt, Mathf.InverseLerp(-2.5f, -21.5f, y));
                             float rockMask = Mathf.Clamp01(steep * 4.2f - 0.12f) + Mathf.Clamp01((patch - 0.62f) * 2.2f) * 0.45f;
                             c = Color.Lerp(c, slopeRock, Mathf.Clamp01(rockMask));
                             if (y > -6.5f)
@@ -239,7 +239,7 @@ namespace OurWorld.Diving
                     {
                         float x = R(r, ox, ox + w), z = R(r, oz, oz + l);
                         float y = BosphorusBathymetry.FloorAt(x, z);
-                        if (y < -8.8f) continue;
+                        if (y < -12.5f) continue;
                         if (Mathf.PerlinNoise(x * .12f + 70f, z * .12f) < .56f) continue;
                         ground.At = Matrix4x4.TRS(new Vector3(x, y - .03f, z), Quaternion.Euler(0f, R(r, 0f, 360f), 0f), Vector3.one * R(r, .75f, 1.25f));
                         ground.Phase = x * .4f + z * .3f;

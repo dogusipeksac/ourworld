@@ -324,5 +324,71 @@ namespace OurWorld.Tests
                     $"iOS bridge sends '{methodName}' which is missing in AdMobNativeProvider.CallbackReceiver");
             }
         }
+
+        [Test]
+        public void MainMenuModals_RenderAboveMainMenuCanvasAndBelowSystemOverlays()
+        {
+            const int whatsNewOrder = 900;
+            int menuOrder = OurWorld.UI.MainMenuController.MenuCanvasSortingOrder;
+
+            Assert.Greater(OurWorld.UI.PremiumStorePanel.CanvasSortingOrder, menuOrder,
+                "PremiumStorePanel must render above MainMenuController so Mağaza is never hidden behind the menu");
+            Assert.Less(OurWorld.UI.PremiumStorePanel.CanvasSortingOrder, whatsNewOrder);
+
+            Assert.Greater(OurWorld.UI.FastTravelChoiceModal.CanvasSortingOrder, menuOrder,
+                "FastTravelChoiceModal must render above MainMenuController so travel choices are never covered by the drawer");
+            Assert.Less(OurWorld.UI.FastTravelChoiceModal.CanvasSortingOrder, whatsNewOrder);
+
+            Assert.Greater(OurWorld.UI.CloudBackupOverlay.CanvasSortingOrder, menuOrder,
+                "CloudBackupOverlay must render above MainMenuController so startup restore prompts are never hidden");
+            Assert.Less(OurWorld.UI.CloudBackupOverlay.CanvasSortingOrder, whatsNewOrder);
+
+            // Instantiate live modal UIs in EditMode to verify actual Canvas.sortingOrder and sibling scrim hierarchy
+            GameObject ftGo = new GameObject("Test_FastTravelChoiceModal");
+            GameObject storeGo = new GameObject("Test_PremiumStorePanel");
+            GameObject cloudGo = new GameObject("Test_CloudBackupOverlay");
+            try
+            {
+                var ft = ftGo.AddComponent<OurWorld.UI.FastTravelChoiceModal>();
+                InvokeNonPublic(ft, "BuildUi");
+                Canvas ftCanvas = ftGo.GetComponent<Canvas>();
+                Assert.IsNotNull(ftCanvas, "FastTravelChoiceModal must create a Canvas");
+                Assert.Greater(ftCanvas.sortingOrder, menuOrder, "FastTravelChoiceModal Canvas.sortingOrder must exceed MainMenu");
+
+                Transform root = ftGo.transform.Find("ModalRoot");
+                Assert.IsNotNull(root, "FastTravelChoiceModal must have ModalRoot");
+                Assert.IsNull(root.GetComponent<UnityEngine.UI.Button>(),
+                    "ModalRoot must not carry a Button directly so tapping inside TravelCard never bubbles to scrim cancel");
+                Transform scrim = root.Find("ScrimBackdrop");
+                Assert.IsNotNull(scrim, "ScrimBackdrop sibling must exist");
+                Assert.IsNotNull(scrim.GetComponent<UnityEngine.UI.Button>(), "ScrimBackdrop must handle outside-card dismiss");
+
+                var store = storeGo.AddComponent<OurWorld.UI.PremiumStorePanel>();
+                InvokeNonPublic(store, "BuildUi");
+                Canvas storeCanvas = storeGo.GetComponentInChildren<Canvas>(true);
+                Assert.IsNotNull(storeCanvas, "PremiumStorePanel must create a Canvas");
+                Assert.Greater(storeCanvas.sortingOrder, menuOrder, "PremiumStorePanel Canvas.sortingOrder must exceed MainMenu");
+
+                var cloud = cloudGo.AddComponent<OurWorld.UI.CloudBackupOverlay>();
+                InvokeNonPublic(cloud, "BuildUi");
+                Canvas cloudCanvas = cloudGo.GetComponent<Canvas>();
+                Assert.IsNotNull(cloudCanvas, "CloudBackupOverlay must create a Canvas");
+                Assert.Greater(cloudCanvas.sortingOrder, menuOrder, "CloudBackupOverlay Canvas.sortingOrder must exceed MainMenu");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(ftGo);
+                UnityEngine.Object.DestroyImmediate(storeGo);
+                UnityEngine.Object.DestroyImmediate(cloudGo);
+            }
+        }
+
+        private static void InvokeNonPublic(object target, string methodName)
+        {
+            var mi = target.GetType().GetMethod(methodName,
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.IsNotNull(mi, $"Expected non-public method {target.GetType().Name}.{methodName}");
+            mi.Invoke(target, null);
+        }
     }
 }

@@ -14,6 +14,7 @@ namespace OurWorld.Agro
         public const float FieldLane = 219.35f;
         public static readonly Rect Loading = Rect.MinMaxRect(157f, -12f, 197f, 11f);
         private sealed class Site { public AgroBuilding Data; public FarmBuildingDef Def; public Transform Root, Feed, Water, Dirt, Eggs; public int Shown = -1; public bool Building; }
+        public AgroConstructionCrew Crew { get; private set; }
         private readonly Dictionary<string, Site> _sites = new Dictionary<string, Site>(); private float _tick; private bool _cleared; private Transform _base; private TextMesh _sign;
         private static bool En => LocalizationService.IsEnglish;
         private static Material M(float r, float g, float b, float smooth = .15f, float metal = 0f) => SimKit.Mat(new Color(r, g, b), smooth, metal);
@@ -55,12 +56,16 @@ namespace OurWorld.Agro
             Transform well = SimKit.Group("Well", _base, Well);
             WorldKit.Place("Farm_Well", well, Vector3.zero);
             var ring = well.gameObject.AddComponent<CapsuleCollider>(); ring.radius = 1f; ring.height = 3f; ring.center = new Vector3(0f, 1f, 0f);
+            Crew = gameObject.GetComponent<AgroConstructionCrew>() ?? gameObject.AddComponent<AgroConstructionCrew>();
             Rebuild(); Invoke(nameof(ClearTrees), 4f);
         }
 
         private void ClearTrees() { if (_cleared) return; _cleared = true; SimKit.ClearPlants(new Bounds(new Vector3(177f, 0f, 9.5f), new Vector3(41f, 10f, 112f))); foreach (FieldDef f in AgroCatalog.Config.fields.Where(f => f.kind == "field")) SimKit.ClearPlants(new Bounds(new Vector3(f.x, 0f, f.z), new Vector3(f.w * AgroCatalog.Config.cellSize + 2f, 10f, f.l * AgroCatalog.Config.cellSize + 2f))); }
 
-        public void Rebuild() { foreach (Site s in _sites.Values) if (s.Root != null) Destroy(s.Root.gameObject); _sites.Clear(); _tick = 0f; }
+        public void Rebuild() { Crew?.ClearAll(); foreach (Site s in _sites.Values) if (s.Root != null) Destroy(s.Root.gameObject); _sites.Clear(); _tick = 0f; }
+
+        /// <summary>Immediately synchronizes all farm buildings and active construction crews (e.g. after ad speedup completion).</summary>
+        public void RefreshNow() { _tick = 0f; SyncSites(); }
 
         public static Vector3 Door(FarmBuildingDef d) => new Vector3(d.x, 0f, d.z + (d.pastureL > 0f ? d.l * .5f + .8f : d.z < 0f && d.id != "greenhouse" ? d.l * .5f + 1f : -d.l * .5f - 1f));
         /// <summary>Fenced ground behind a shelter.</summary>
@@ -70,8 +75,32 @@ namespace OurWorld.Agro
 
         private void Update()
         {
-            if ((_tick -= Time.deltaTime) > 0f) return; _tick = .5f; AgroSave s = AgroManager.S; if (s == null) return; float now = AgroManager.Now;
-            _sign.text = s.started ? (En ? "FARM OFFICE\nlevel " : "ÇİFTLİK OFİSİ\nseviye ") + AgroCatalog.Level(s) : En ? "FARMLAND FOR LEASE\nStart your own farm\n" + AgroFarm.StartCost + " ₺" : "KİRALIK TARIM ARAZİSİ\nKendi çiftliğini kur\n" + AgroFarm.StartCost + " ₺";
+            if ((_tick -= Time.deltaTime) > 0f) return; _tick = .5f;
+            SyncSites();
+        }
+
+        private void SyncSites()
+        {
+            AgroSave s = AgroManager.S; if (s == null) return; float now = AgroManager.Now;
+            if (_sign != null) _sign.text = s.started ? (En ? "FARM OFFICE\nlevel " : "ÇİFTLİK OFİSİ\nseviye ") + AgroCatalog.Level(s) : En ? "FARMLAND FOR LEASE\nStart your own farm\n" + AgroFarm.StartCost + " ₺" : "KİRALIK TARIM ARAZİSİ\nKendi çiftliğini kur\n" + AgroFarm.StartCost + " ₺";
+            if (_sites.Count > 0)
+            {
+                List<string> stale = null;
+                foreach (KeyValuePair<string, Site> kv in _sites)
+                {
+                    if (!s.buildings.Exists(b => b.def == kv.Key)) (stale ??= new List<string>()).Add(kv.Key);
+                }
+                if (stale != null)
+                {
+                    for (int i = 0; i < stale.Count; i++)
+                    {
+                        Site old = _sites[stale[i]];
+                        if (old.Root != null) Destroy(old.Root.gameObject);
+                        Crew?.SetSiteActive(old.Def, false);
+                        _sites.Remove(stale[i]);
+                    }
+                }
+            }
             foreach (AgroBuilding b in s.buildings)
             {
                 if (!_sites.TryGetValue(b.def, out Site site)) _sites[b.def] = site = new Site { Data = b, Def = AgroCatalog.Building(b.def) }; site.Data = b; bool work = b.ready > now; if (site.Shown != b.level || site.Building != work) Make(site, work); Fill(s, site);
@@ -86,7 +115,9 @@ namespace OurWorld.Agro
 
         private void Make(Site x, bool work)
         {
+            bool wasBuilding = x.Building && x.Shown > 0;
             if (x.Root != null) Destroy(x.Root.gameObject); x.Shown = x.Data.level; x.Building = work; x.Feed = x.Water = x.Dirt = x.Eggs = null; FarmBuildingDef d = x.Def; Transform r = x.Root = SimKit.Group(d.id, transform, new Vector3(d.x, 0f, d.z), d.yaw); int level = x.Data.level;
+            Crew?.SetSiteActive(d, work, emitCompletionBurst: wasBuilding && !work);
             if (d.id == "fence") { if (!work) Fences(r); else Scaffold(r, 4f, 4f, 1.5f); return; }
             float w = d.w, l = d.l, h = d.h * (1f + .06f * (level - 1)); if (work) Scaffold(r, w, l, h);
             if (!work || level > 1) switch (d.look)
@@ -218,6 +249,9 @@ namespace OurWorld.Agro
             Transform s = SimKit.Group("Scaffold", r); int n = Mathf.CeilToInt((l + 1f) / 2f), up = Mathf.Max(1, Mathf.CeilToInt((h - .6f) / 2f));
             for (int i = 0; i < n; i++) for (int k = 0; k < up; k++) foreach (float x in new[] { -1f, 1f }) WorldKit.Place("Site_Scaffold", s, new Vector3(x * (w * .5f + .75f), k * 1.98f, (i - (n - 1) * .5f) * 2f), x > 0f ? 0f : 180f);
             WorldKit.Place("Site_Bricks", s, new Vector3(0f, 0f, l * .5f + 1.2f), 12f); WorldKit.Place("Site_Bricks", s, new Vector3(-w * .3f, .1f, 0f), 95f);
+            foreach (float cx in new[] { -(w * .5f + 1.35f), w * .5f + 1.35f })
+                foreach (float cz in new[] { -(l * .5f + 1.35f), l * .5f + 1.35f })
+                    WorldKit.Place("Prop_Cone", s, new Vector3(cx, 0f, cz), 0f);
             SimKit.Box("Slab", s, new Vector3(0f, .05f, 0f), new Vector3(w, .1f, l), M(.6f, .6f, .58f));
         }
 

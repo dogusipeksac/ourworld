@@ -36,6 +36,19 @@ namespace OurWorld.UI
         private Transform _barberPoleStripe;
         private bool _isOpen;
         private bool _subscribed;
+        private OurWorldIapManager _iap;
+
+        private static readonly OurWorldIconId[] PremiumOutfitIcons =
+        {
+            OurWorldIconId.OutfitGoldTuxedo,
+            OurWorldIconId.OutfitCyberStreet,
+            OurWorldIconId.OutfitBosphorusCaptain,
+            OurWorldIconId.OutfitGtRacer,
+            OurWorldIconId.OutfitStreetKing,
+            OurWorldIconId.OutfitObsidianBiker,
+            OurWorldIconId.OutfitRoyalOttoman,
+            OurWorldIconId.OutfitRivieraBoss,
+        };
 
         public bool IsOpen => _isOpen;
 
@@ -70,6 +83,7 @@ namespace OurWorld.UI
 
         private void OnDestroy()
         {
+            UnsubscribeIap();
             if (_subscribed && PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.OnInteracted -= HandleInteracted;
@@ -79,6 +93,29 @@ namespace OurWorld.UI
                 PlayerModeController.Instance.SetModalLock(this, false);
             }
             if (Instance == this) Instance = null;
+        }
+
+        private void SubscribeIap()
+        {
+            OurWorldIapManager iap = OurWorldIapManager.EnsureInstance();
+            if (_iap == iap) return;
+            UnsubscribeIap();
+            _iap = iap;
+            iap.OnProductsLoaded += HandleIapChanged;
+            iap.OnEntitlementsChanged += HandleIapChanged;
+        }
+
+        private void UnsubscribeIap()
+        {
+            if (_iap == null) return;
+            _iap.OnProductsLoaded -= HandleIapChanged;
+            _iap.OnEntitlementsChanged -= HandleIapChanged;
+            _iap = null;
+        }
+
+        private void HandleIapChanged()
+        {
+            if (_isOpen) RefreshView();
         }
 
         private void Update()
@@ -173,6 +210,8 @@ namespace OurWorld.UI
         public void Show()
         {
             if (_root == null) BuildUi();
+            SubscribeIap();
+            _iap?.RetryStore();
             _isOpen = true;
             _root.SetActive(true);
             PlayerModeController.Instance?.SetModalLock(this, true);
@@ -299,7 +338,7 @@ namespace OurWorld.UI
             vlg.spacing = 14f;
             vlg.padding = new RectOffset(4, 4, 4, 14);
             vlg.childControlWidth = true;
-            vlg.childControlHeight = false;
+            vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
             vlg.childForceExpandHeight = false;
             ContentSizeFitter csf = cont.AddComponent<ContentSizeFitter>();
@@ -322,6 +361,10 @@ namespace OurWorld.UI
             {
                 Destroy(_content.GetChild(i).gameObject);
             }
+
+            // 0. Premium 3D Luxury Outfits Collection (20–30 TL permanent IAPs)
+            AddSectionHeader(en ? "PREMIUM 3D OUTFITS · BUY ONCE, WEAR FOREVER" : "PREMİUM 3D KIYAFETLER (20–30 ₺ · KALICI)", OurWorldUiKit.AccentGold);
+            BuildPremiumOutfitsGrid(en);
 
             // 1. Hair Color (Berber Tuncay 25 ₺)
             AddSectionHeader(en ? "HAIR COLOR · BARBER TUNCAY (25 ₺)" : "SAÇ RENGİ · BERBER TUNCAY (25 ₺)", OurWorldUiKit.AccentGold);
@@ -353,6 +396,95 @@ namespace OurWorld.UI
                 d != null ? d.playerJacketColorIndex : 0,
                 idx => ApplyJacketChoice(idx, en),
                 OurWorldIconId.StyleJacket);
+        }
+
+        private void BuildPremiumOutfitsGrid(bool en)
+        {
+            string equippedId = PlayerPremiumOutfitSystem.GetEquippedProductId();
+            if (!string.IsNullOrEmpty(equippedId))
+            {
+                GameObject bar = new GameObject("ClassicReturnBar", typeof(RectTransform));
+                bar.transform.SetParent(_content, false);
+                bar.AddComponent<LayoutElement>().preferredHeight = 46f;
+                Button backBtn = OurWorldUiKit.CreatePillButton("Btn_ReturnClassic", bar.transform,
+                    en ? "Switch Back to Classic Wardrobe" : "Klasik Gardıroba Dön (Ücretsiz)",
+                    16, OurWorldUiKit.SurfaceActive, OurWorldUiKit.AccentTeal, OurWorldUiKit.AccentTeal, out _, () =>
+                    {
+                        PlayerPremiumOutfitSystem.Equip(string.Empty, playFeedback: true);
+                        PlayerModeController.Instance?.RaiseStatusMessage(en ? "Switched back to classic wardrobe." : "Klasik kıyafete dönüldü.");
+                        RefreshView();
+                    });
+                RectTransform brt = (RectTransform)backBtn.transform;
+                brt.anchorMin = Vector2.zero;
+                brt.anchorMax = Vector2.one;
+                brt.offsetMin = Vector2.zero;
+                brt.offsetMax = Vector2.zero;
+            }
+
+            OurWorldIapProductSpec[] list = OurWorldIapCatalog.PremiumOutfits;
+            int rows = Mathf.CeilToInt(list.Length / 4f);
+            float gridH = rows * 184f + Mathf.Max(0, rows - 1) * 10f;
+            GameObject gridGo = new GameObject("PremiumOutfitsGrid", typeof(RectTransform));
+            gridGo.transform.SetParent(_content, false);
+            ((RectTransform)gridGo.transform).sizeDelta = new Vector2(0f, gridH);
+            LayoutElement gridLe = gridGo.AddComponent<LayoutElement>();
+            gridLe.minHeight = gridH;
+            gridLe.preferredHeight = gridH;
+
+            GridLayoutGroup glg = gridGo.AddComponent<GridLayoutGroup>();
+            glg.cellSize = new Vector2(208f, 184f);
+            glg.spacing = new Vector2(10f, 10f);
+            glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            glg.constraintCount = 4;
+            glg.childAlignment = TextAnchor.UpperLeft;
+
+            for (int i = 0; i < list.Length; i++)
+            {
+                OurWorldIapProductSpec spec = list[i];
+                bool owned = OurWorldIapManager.IsOwned(spec.ProductId);
+                bool wearing = owned && equippedId == spec.ProductId;
+
+                GameObject card = new GameObject("PremOutfit_" + spec.ProductId.Substring(spec.ProductId.LastIndexOf('.') + 1), typeof(RectTransform), typeof(Image));
+                card.transform.SetParent(gridGo.transform, false);
+                Image bg = OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.SubCardSprite,
+                    wearing ? OurWorldUiKit.SurfaceActive : OurWorldUiKit.SurfaceBg);
+                OurWorldUiKit.AddSoftTopGlow(card.transform, spec.AccentColor, 54f, 0.22f);
+                OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.SubCardOutlineSprite,
+                    wearing ? OurWorldUiKit.AccentGold : new Color(spec.AccentColor.r, spec.AccentColor.g, spec.AccentColor.b, 0.50f));
+
+                Image pic = UiArt.Picture("Icon", card.transform, OurWorldItemIcons.Get(PremiumOutfitIcons[i % PremiumOutfitIcons.Length]),
+                    Color.white, Vector2.zero, Vector2.one, new Vector2(8f, 70f), new Vector2(-8f, -6f));
+                pic.preserveAspect = true;
+
+                Text title = UiArt.Label("Title", card.transform, en ? spec.TitleEn : spec.TitleTr, 14, FontStyle.Bold,
+                    OurWorldUiKit.TextPrimary, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(1f, 0f), new Vector2(6f, 44f), new Vector2(-6f, 68f), 10);
+                title.raycastTarget = false;
+
+                string priceStr = _iap != null ? _iap.GetLocalizedPrice(spec.ProductId) : (en ? spec.FallbackPriceEn : spec.FallbackPriceTr);
+                string btnLabel = wearing ? (en ? "✓ Wearing" : "✓ Üzerinde") : owned ? (en ? "Wear" : "Giy") : priceStr;
+                Color btnColor = wearing ? OurWorldUiKit.AccentGold : owned ? OurWorldUiKit.AccentTeal : spec.AccentColor;
+
+                UiArt.AddButton(card.transform, "BtnOutfit", btnLabel, btnColor, () => HandlePremiumOutfitClick(spec, en),
+                    Vector2.zero, new Vector2(1f, 0f), new Vector2(8f, 6f), new Vector2(-8f, 40f), true, 14);
+            }
+        }
+
+        private void HandlePremiumOutfitClick(OurWorldIapProductSpec spec, bool en)
+        {
+            if (spec == null) return;
+            if (OurWorldIapManager.IsOwned(spec.ProductId))
+            {
+                bool wearing = PlayerPremiumOutfitSystem.GetEquippedProductId() == spec.ProductId;
+                PlayerPremiumOutfitSystem.Equip(wearing ? string.Empty : spec.ProductId, playFeedback: true);
+                string name = en ? spec.TitleEn : spec.TitleTr;
+                PlayerModeController.Instance?.RaiseStatusMessage(wearing
+                    ? (en ? "Switched back to classic wardrobe." : "Klasik kıyafete dönüldü.")
+                    : (en ? $"Equipped premium outfit: {name}" : $"Premium kıyafet giyildi: {name}"));
+                RefreshView();
+                return;
+            }
+            SubscribeIap();
+            _iap.Buy(spec.ProductId);
         }
 
         private void AddSectionHeader(string text, Color accent)
@@ -483,9 +615,12 @@ namespace OurWorld.UI
         {
             SaveManager sm = SaveManager.Instance;
             if (sm == null || sm.Data == null) return;
+            bool wasPremium = !string.IsNullOrEmpty(sm.Data.equippedPremiumOutfitId);
+            sm.Data.equippedPremiumOutfitId = string.Empty;
             sm.Data.playerPantsColorIndex = idx;
             sm.Save();
-            PlayerModeController.Instance?.FootController?.ApplyPantsColor(idx);
+            if (wasPremium) PlayerModeController.Instance?.FootController?.ApplySavedAppearance();
+            else PlayerModeController.Instance?.FootController?.ApplyPantsColor(idx);
             GameFeelAudio.PlayUiClick();
             PlayerModeController.Instance?.RaiseStatusMessage(en ? $"Pants updated: {PantsNamesEn[idx]}" : $"Pantolon değiştirildi: {PantsNamesTr[idx]}");
             RefreshView();
@@ -495,9 +630,12 @@ namespace OurWorld.UI
         {
             SaveManager sm = SaveManager.Instance;
             if (sm == null || sm.Data == null) return;
+            bool wasPremium = !string.IsNullOrEmpty(sm.Data.equippedPremiumOutfitId);
+            sm.Data.equippedPremiumOutfitId = string.Empty;
             sm.Data.playerJacketColorIndex = idx;
             sm.Save();
-            PlayerModeController.Instance?.FootController?.ApplyJacketColor(idx);
+            if (wasPremium) PlayerModeController.Instance?.FootController?.ApplySavedAppearance();
+            else PlayerModeController.Instance?.FootController?.ApplyJacketColor(idx);
             GameFeelAudio.PlayUiClick();
             PlayerModeController.Instance?.RaiseStatusMessage(en ? $"Jacket updated: {JacketNamesEn[idx]}" : $"Ceket değiştirildi: {JacketNamesTr[idx]}");
             RefreshView();

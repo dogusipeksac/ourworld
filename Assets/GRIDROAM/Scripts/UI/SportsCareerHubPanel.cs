@@ -148,6 +148,7 @@ namespace OurWorld.UI
 
         private void FillTraining(bool en)
         {
+            AddSportsProTile(en);
             string[] tr = { "Hız", "Güç", "Teknik", "Dayanıklılık" }, eng = { "Speed", "Power", "Technique", "Stamina" };
             string[] lineTr = { "Daha hızlı koş ve yüz", "Daha sert şut ve smaç", "Daha kolay isabet ve falso", "Enerjin daha çabuk dolar" };
             string[] lineEn = { "Run and swim faster", "Harder shots and spikes", "Easier aim and curve", "Energy refills faster" };
@@ -172,8 +173,33 @@ namespace OurWorld.UI
             }
         }
 
+        private void AddSportsProTile(bool en)
+        {
+            OurWorldIapManager iap = OurWorldIapManager.Instance;
+            bool proOwned = OurWorldIapManager.HasSimSportsPro;
+            OurWorldIapProductSpec spec = OurWorldIapCatalog.Find(OurWorldIapCatalog.SimSportsProId);
+            if (spec == null) return;
+            string price = iap != null ? iap.GetLocalizedPrice(OurWorldIapCatalog.SimSportsProId) : (en ? spec.FallbackPriceEn : spec.FallbackPriceTr);
+            _shell.Add(new UiArt.Tile
+            {
+                Name = "SimSportsPro", Icon = OurWorldIconId.UiCrown, Accent = OurWorldUiKit.AccentGold, PictureHeight = 150f,
+                Title = en ? spec.TitleEn : spec.TitleTr, Line = en ? spec.DetailEn : spec.DetailTr, Highlight = !proOwned, Done = proOwned,
+                Status = new UiArt.Chip(en ? "SPECIAL · STORE" : "ÖZEL · MAĞAZA", OurWorldIconId.UiCrown, OurWorldUiKit.AccentGold),
+                Value = proOwned ? (UiArt.Chip?)null : new UiArt.Chip(price, OurWorldIconId.UiCrown),
+                Button = proOwned ? (en ? "Active" : "Aktif") : (en ? $"Buy · {price}" : $"Satın Al · {price}"),
+                ButtonOn = !proOwned, ButtonColor = OurWorldUiKit.AccentGold, OnButton = () =>
+                {
+                    OurWorldIapManager mgr = OurWorldIapManager.EnsureInstance();
+                    mgr.Buy(OurWorldIapCatalog.SimSportsProId);
+                    if (!string.IsNullOrEmpty(mgr.LastStatusMessage)) _shell.Say(mgr.LastStatusMessage);
+                    RefreshAll();
+                }
+            });
+        }
+
         private void FillGear(SaveData d, int careerLv, bool en)
         {
+            AddSportsProTile(en);
             int tier = SportsCareerSimulation.SponsorTier;
             bool top = tier >= SportsCareerSimulation.MaxSponsorTier;
             int next = Mathf.Min(tier + 1, SportsCareerSimulation.MaxSponsorTier), need = SportsCareerSimulation.SponsorRequiredCareerLv[next];

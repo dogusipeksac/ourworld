@@ -9,6 +9,7 @@ namespace OurWorld.Agro
     public static class AgroFarm
     {
         public const int StartCost = 250;
+        public const float ConstructionAdSpeedupHours = 2f;
         private static bool En => LocalizationService.IsEnglish;
         private static AgroConfig C => AgroCatalog.Config;
         private static string T(string tr, string en) => En ? en : tr;
@@ -86,7 +87,28 @@ namespace OurWorld.Agro
         public static bool Build(AgroSave s, string def, float now, Func<float, bool> pay, out string why)
         {
             FarmBuildingDef d = AgroCatalog.Building(def); AgroBuilding b = AgroSim.Building(s, def); int next = (b?.level ?? 0) + 1; if (next > (def == "fence" ? 1 : d.max)) return Fail(out why, "En üst seviyede", "Already at the top level"); if (b != null && b.ready > now) return Fail(out why, "İnşaat sürüyor", "Under construction"); if (Locked(s, d.level + next - 1, out why)) return false;
-            float cost = BuildCost(s, d); if (!pay(cost)) return Poor(out why, cost); if (b == null) { b = new AgroBuilding { def = def }; s.buildings.Add(b); } b.level = next; b.ready = now + d.hours; AgroSim.Today(s, now).other += cost; s.xp += 15; AgroSim.Log(s, now, d.nameTr + " inşaatı başladı", "Work on the " + d.nameEn.ToLowerInvariant() + " began"); return true;
+            float buildHours = d.hours * (OurWorldIapManager.HasSimAgroMaster ? 0.5f : 1f);
+            float cost = BuildCost(s, d); if (!pay(cost)) return Poor(out why, cost); if (b == null) { b = new AgroBuilding { def = def }; s.buildings.Add(b); } b.level = next; b.ready = now + buildHours; AgroSim.Today(s, now).other += cost; s.xp += 15; AgroSim.Log(s, now, d.nameTr + " inşaatı başladı", "Work on the " + d.nameEn.ToLowerInvariant() + " began"); return true;
+        }
+
+        /// <summary>Shortens an active farm building construction by <paramref name="hours"/> (e.g. 2 h via rewarded ad).</summary>
+        public static bool SpeedUpBuilding(AgroSave s, string def, float now, float hours, out float remaining, out bool completed, out string why)
+        {
+            remaining = 0f; completed = false; why = "";
+            if (s == null || string.IsNullOrEmpty(def) || hours <= 0f) return Fail(out why, "Geçersiz inşaat", "Invalid construction");
+            FarmBuildingDef d = AgroCatalog.Building(def);
+            AgroBuilding b = AgroSim.Building(s, def);
+            if (d == null || b == null || b.ready <= now) return Fail(out why, "Bu bina şu an inşaatta değil", "This building is not under construction");
+            b.ready = Mathf.Max(now, b.ready - hours);
+            remaining = Mathf.Max(0f, b.ready - now);
+            completed = remaining <= 0.001f;
+            if (completed)
+            {
+                b.ready = now;
+                remaining = 0f;
+                AgroSim.Log(s, now, d.nameTr + " inşaatı tamamlandı", d.nameEn + " construction finished");
+            }
+            return true;
         }
 
         public static bool Hire(AgroSave s, string role, float now, System.Random rnd, out string why)

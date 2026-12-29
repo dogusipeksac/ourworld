@@ -88,6 +88,8 @@ namespace OurWorld.Player
         private int _hairColorIndex;
         private bool _showSunglasses;
         private bool _showStreetCap;
+        private string _equippedPremiumOutfitId = string.Empty;
+        private PlayerPremiumOutfitSystem.RuntimeState _premiumOutfitState;
         private bool _hasLiveStyle;
 
         private static PlayerFootController _activePlayer;
@@ -316,10 +318,36 @@ namespace OurWorld.Player
         {
             SaveData data = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
             if (data == null) return;
-            ApplyJacketColor(data.playerJacketColorIndex);
-            ApplyPantsColor(data.playerPantsColorIndex);
-            ApplyHairColor(data.playerHairColorIndex);
-            ApplyHeadAccessories(data.ownsSunglasses && data.equipSunglasses, data.ownsStreetCap && data.equipStreetCap);
+            _hasLiveStyle = true;
+            _jacketColorIndex = Mathf.Clamp(data.playerJacketColorIndex, 0, JacketColors.Length - 1);
+            _pantsColorIndex = Mathf.Clamp(data.playerPantsColorIndex, 0, PantsColors.Length - 1);
+            _hairColorIndex = Mathf.Clamp(data.playerHairColorIndex, 0, HairColors.Length - 1);
+            _showSunglasses = data.ownsSunglasses && data.equipSunglasses;
+            _showStreetCap = data.ownsStreetCap && data.equipStreetCap;
+
+            string activeOutfit = PlayerPremiumOutfitSystem.GetEquippedProductId();
+            _equippedPremiumOutfitId = activeOutfit;
+
+            MixamoPoseRetargeter retargeter = characterAnimator != null
+                ? characterAnimator.GetComponent<MixamoPoseRetargeter>()
+                : GetComponentInChildren<MixamoPoseRetargeter>(true);
+            bool usingPremium = PlayerPremiumOutfitSystem.ApplyToCharacter(
+                visualRoot, retargeter, characterAnimator, activeOutfit, ref _premiumOutfitState, isSeatedInVehicle: false);
+
+            ApplyHairColor(_hairColorIndex);
+            if (usingPremium)
+            {
+                if (_sunglassesObj != null) _sunglassesObj.SetActive(false);
+                if (_streetCapObj != null) _streetCapObj.SetActive(false);
+                if (_isVisualHiddenForFirstPerson) ApplyFirstPersonVisualHiding(true);
+                SyncAllSeatedPlayerDrivers();
+            }
+            else
+            {
+                ApplyJacketColor(_jacketColorIndex);
+                ApplyPantsColor(_pantsColorIndex);
+                ApplyHeadAccessories(_showSunglasses, _showStreetCap);
+            }
         }
 
         // Animator.parameters allocates a new array on every read: cache it per controller.
@@ -380,6 +408,7 @@ namespace OurWorld.Player
                 InputHub.Instance.OnCrouchSlidePressed -= ToggleCrouchOrSlide;
                 InputHub.Instance.OnDodgeRollPressed -= TriggerDodgeRoll;
             }
+            _premiumOutfitState?.ClearGear();
             for (int i = 0; i < _ownedAccessoryMats.Count; i++)
             {
                 if (_ownedAccessoryMats[i] != null) Destroy(_ownedAccessoryMats[i]);
@@ -630,13 +659,14 @@ namespace OurWorld.Player
             SyncAllSeatedPlayerDrivers();
         }
 
-        private void GetLiveStyleState(out int jacketIdx, out int pantsIdx, out int hairIdx, out bool sunglasses, out bool cap)
+        private void GetLiveStyleState(out int jacketIdx, out int pantsIdx, out int hairIdx, out bool sunglasses, out bool cap, out string premiumOutfitId)
         {
             jacketIdx = _jacketColorIndex;
             pantsIdx = _pantsColorIndex;
             hairIdx = _hairColorIndex;
             sunglasses = _showSunglasses;
             cap = _showStreetCap;
+            premiumOutfitId = _equippedPremiumOutfitId ?? string.Empty;
         }
 
         /// <summary>
@@ -728,9 +758,10 @@ namespace OurWorld.Player
             if (skin == null || skin.VisualRoot == null) return;
             int jacket = 0, pants = 0, hair = 0;
             bool sunglasses = false, cap = false;
+            string premiumOutfitId = string.Empty;
             if (_activePlayer != null && _activePlayer._hasLiveStyle)
             {
-                _activePlayer.GetLiveStyleState(out jacket, out pants, out hair, out sunglasses, out cap);
+                _activePlayer.GetLiveStyleState(out jacket, out pants, out hair, out sunglasses, out cap, out premiumOutfitId);
             }
             else if (SaveManager.Instance != null && SaveManager.Instance.Data != null)
             {
@@ -740,8 +771,9 @@ namespace OurWorld.Player
                 hair = d.playerHairColorIndex;
                 sunglasses = d.ownsSunglasses && d.equipSunglasses;
                 cap = d.ownsStreetCap && d.equipStreetCap;
+                premiumOutfitId = PlayerPremiumOutfitSystem.GetEquippedProductId();
             }
-            skin.ApplyStyle(jacket, pants, hair, sunglasses, cap);
+            skin.ApplyStyle(jacket, pants, hair, sunglasses, cap, premiumOutfitId);
         }
 
         private Transform _headAccessoryMount;
@@ -2719,6 +2751,7 @@ namespace OurWorld.Player
         private Transform _headAccessoryMount;
         private GameObject _sunglassesObj;
         private GameObject _streetCapObj;
+        private PlayerPremiumOutfitSystem.RuntimeState _premiumOutfitState;
         private readonly System.Collections.Generic.List<Material> _ownedMats
             = new System.Collections.Generic.List<Material>(4);
 
@@ -2741,17 +2774,28 @@ namespace OurWorld.Player
             }
         }
 
-        internal void ApplyStyle(int jacketIdx, int pantsIdx, int hairIdx, bool showSunglasses, bool showCap)
+        internal void ApplyStyle(int jacketIdx, int pantsIdx, int hairIdx, bool showSunglasses, bool showCap, string premiumOutfitId = "")
         {
             if (VisualRoot == null) return;
             EnsureLegacyHidden();
+
+            bool usingPremium = PlayerPremiumOutfitSystem.ApplyToCharacter(
+                VisualRoot, _retargeter, _anim, premiumOutfitId, ref _premiumOutfitState, isSeatedInVehicle: true);
+
+            PlayerFootController.ApplyMaterialTintToRoot(
+                VisualRoot, "MAT_Char_Hair", "Hair", isHair: true, PlayerFootController.GetHairColor(hairIdx));
+
+            if (usingPremium)
+            {
+                if (_sunglassesObj != null) _sunglassesObj.SetActive(false);
+                if (_streetCapObj != null) _streetCapObj.SetActive(false);
+                return;
+            }
 
             PlayerFootController.ApplyMaterialTintToRoot(
                 VisualRoot, "MAT_Char_Shirt", "Top", isHair: false, PlayerFootController.GetJacketColor(jacketIdx));
             PlayerFootController.ApplyMaterialTintToRoot(
                 VisualRoot, "MAT_Char_Pants", "Bottom", isHair: false, PlayerFootController.GetPantsColor(pantsIdx));
-            PlayerFootController.ApplyMaterialTintToRoot(
-                VisualRoot, "MAT_Char_Hair", "Hair", isHair: true, PlayerFootController.GetHairColor(hairIdx));
 
             if (showSunglasses || showCap || _headAccessoryMount != null)
             {
@@ -2810,6 +2854,7 @@ namespace OurWorld.Player
         private void OnDestroy()
         {
             ActiveSkins.Remove(this);
+            _premiumOutfitState?.ClearGear();
             for (int i = 0; i < _ownedMats.Count; i++)
             {
                 if (_ownedMats[i] != null) Destroy(_ownedMats[i]);

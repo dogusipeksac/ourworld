@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using OurWorld.Core;
+using OurWorld.Core.Ads;
 using OurWorld.UI;
 using UnityEngine;
 
@@ -10,7 +11,7 @@ namespace OurWorld.Agro
     public sealed class AgroPanel : SimPanel
     {
         protected override Color Awning => OurWorldUiKit.AccentGreen;
-        private static AgroPanel _instance; public static AgroPanel Instance => _instance; private string _field, _building, _item; private int _animal, _line;
+        private static AgroPanel _instance; public static AgroPanel Instance => _instance; private string _field, _building, _item; private int _animal, _line; private bool _adSpeedupInFlight;
         private static AgroSave S => AgroManager.S; private static AgroManager A => AgroManager.Instance; private static float Now => AgroManager.Now; private static AgroConfig C => AgroCatalog.Config;
         private static readonly Color Leaf = new Color(.35f, .65f, .25f), Sky1 = new Color(.3f, .6f, .85f), Clay = new Color(.62f, .42f, .26f);
 
@@ -26,6 +27,26 @@ namespace OurWorld.Agro
         private static readonly OurWorldIconId[] Icons = { OurWorldIconId.UiMap, OurWorldIconId.FarmSunflower, OurWorldIconId.FarmCow, OurWorldIconId.FarmBasket, OurWorldIconId.UiTractor, OurWorldIconId.BusinessShop, OurWorldIconId.UiCoins, OurWorldIconId.UiPeople };
         protected override string[] TabNames => En ? new[] { "Overview", "Fields", "Animals", "Stores", "Machines", "Buildings", "Market", "Staff" } : new[] { "Genel", "Tarlalar", "Hayvanlar", "Depo", "Makineler", "Binalar", "Pazar", "Çalışanlar" };
         protected override float LiveRefresh => 3f;
+
+        protected override void OnShown()
+        {
+            _adSpeedupInFlight = false;
+            PreloadConstructionAdIfNeeded();
+        }
+
+        protected override void OnClosed()
+        {
+            _adSpeedupInFlight = false;
+        }
+
+        private static void PreloadConstructionAdIfNeeded()
+        {
+            if (S == null || S.buildings == null || !S.buildings.Exists(b => b != null && b.ready > Now)) return;
+            OurWorldAdsManager ads = OurWorldAdsManager.EnsureInstance();
+            if (!ads.IsEnabled) return;
+            if (!ads.IsInitialized) ads.RequestConsentAndInitialize();
+            else ads.PreloadRewarded(AdPlacements.RewardedAgroConstructionSpeedup);
+        }
 
         private static string Season => (En ? new[] { "Spring", "Summer", "Autumn", "Winter" } : new[] { "İlkbahar", "Yaz", "Sonbahar", "Kış" })[AgroWeather.SeasonOf(Now)];
         private void Try(bool ok, string why, string good = "") { Say(ok ? string.IsNullOrEmpty(why) ? good : why : why, ok); if (ok) GameFeelAudio.PlayUiClick(); MarkDirty(); }
@@ -43,6 +64,7 @@ namespace OurWorld.Agro
             if (S == null) return; AgroSim.Ensure(S);
             if (!S.started)
             {
+                SimSpecialRow(OurWorldIapCatalog.SimAgroMasterId);
                 Header(T("Aydos vadisinde kendi çiftliğin", "Your own farm in Aydos valley")); Paragraph(T("Başlangıç paketi: Güney tarla 5 günlüğüne kiralık, 10 birim tohum, 10 birim organik gübre ve el aletleri. Buradan tarla alır, hayvan yetiştirir, makine sürer ve ürünü pazarda satarsın.", "Starter pack: the south field leased for 5 days, 10 units of seed, 10 units of organic fertilizer and hand tools. From here you buy land, raise animals, drive machines and sell at the market."), 84);
                 Row("Start", T("Çiftliği kur", "Found the farm"), T("Pazarda ürün satınca ve sözleşme teslim edince büyürsün", "Grow by selling produce and delivering contracts"), false, Leaf, new Act("AgroStart", AgroFarm.StartCost + " ₺", Teal, () => { bool ok = AgroFarm.Start(S, Now, A.Pay, out string why); Try(ok, why, T("Çiftlik kuruldu! Tarlalar sekmesinden çapayla başla", "The farm is yours! Start with the hoe in the Fields tab")); if (ok) SaveManager.Instance.Save(); })); return;
             }
@@ -51,6 +73,7 @@ namespace OurWorld.Agro
 
         private void Overview()
         {
+            SimSpecialRow(OurWorldIapCatalog.SimAgroMasterId);
             AgroDay t = AgroSim.Today(S, Now); int next = AgroCatalog.NextXp(S), xp = S.xp + S.animalXp; Header($"{Season} · {A.Weather.Name} {A.Weather.Air:0}°  ·  " + T($"toprak {A.Weather.Soil:0}°", $"soil {A.Weather.Soil:0}°")); Bar("Level", T("Çiftçilik seviyesi ", "Farming level ") + AgroCatalog.Level(S), next < 0 ? 1f : xp / (float)next, next < 0 ? T("en üst", "top") : $"{xp}/{next}", Teal); Bar("Tank", T("Su deposu", "Water tank"), S.tank / AgroSim.TankSize(S, Now), $"{S.tank:0}/{AgroSim.TankSize(S, Now):0}", Sky1, new Act("TankFill", T("Doldur", "Fill"), Blue, () => Try(AgroFarm.FillTank(S, Now, A.Pay, out string why), why, T("Depo doldu", "Tank filled"))));
             Row("Today", T($"Bugün: +{t.income:0} ₺  −{t.Expense:0} ₺", $"Today: +{t.income:0} ₺  −{t.Expense:0} ₺"), T($"tohum {t.seed:0} · yem {t.feed:0} · maaş {t.wages:0} · mazot {t.fuel:0} · bakım {t.care:0} · nakliye {t.transport:0} · kira {t.rent:0} · diğer {t.other:0}", $"seed {t.seed:0} · feed {t.feed:0} · wages {t.wages:0} · fuel {t.fuel:0} · care {t.care:0} · transport {t.transport:0} · rent {t.rent:0} · other {t.other:0}"), t.income > t.Expense, null);
             if (S.ledger.Count > 1) { float[] net = S.ledger.Take(14).Reverse().Select(x => x.income - x.Expense).ToArray(); Header(T("Son günlerin kârı", "Profit of the last days")); foreach (AgroDay d in S.ledger.Skip(1).Take(4)) Row("Day" + d.day, T($"{d.day}. gün: {d.income - d.Expense:+0;-0} ₺", $"Day {d.day}: {d.income - d.Expense:+0;-0} ₺"), T($"gelir {d.income:0} · gider {d.Expense:0}", $"income {d.income:0} · costs {d.Expense:0}"), false, d.income >= d.Expense ? Leaf : Red); }
@@ -131,7 +154,110 @@ namespace OurWorld.Agro
 
         private void Buildings()
         {
-            foreach (FarmBuildingDef d in C.buildings) { AgroBuilding b = AgroSim.Building(S, d.id); string id = d.id; int max = id == "fence" ? 1 : d.max; bool work = b != null && b.ready > Now, top = b != null && b.level >= max; Row("Building_" + id, d.Name + (b != null ? T($" · seviye {b.level}", $" · level {b.level}") : ""), work ? T($"inşaat: {b.ready - Now:0.#} saat kaldı", $"under construction: {b.ready - Now:0.#} h left") : d.Note + (AgroCatalog.Level(S) < d.level ? T($" (çiftçilik {d.level})", $" (farming {d.level})") : ""), b != null, null, new Act("Build_" + id, top ? T("En üst", "Top") : work ? T("Sürüyor", "Building") : (b == null ? T("Kur ", "Build ") : T("Büyüt ", "Extend ")) + $"{AgroFarm.BuildCost(S, d):N0} ₺", Gold, () => Try(AgroFarm.Build(S, id, Now, A.Pay, out string why), why, T($"İnşaat başladı, {d.hours:0} saat sürer", $"Work began, takes {d.hours:0} h")), !top && !work)); }
+            PreloadConstructionAdIfNeeded();
+            SimSpecialRow(OurWorldIapCatalog.SimAgroMasterId);
+            foreach (FarmBuildingDef d in C.buildings)
+            {
+                AgroBuilding b = AgroSim.Building(S, d.id); string id = d.id; int max = id == "fence" ? 1 : d.max; bool work = b != null && b.ready > Now, top = b != null && b.level >= max;
+                Act action = work
+                    ? new Act("SpeedUp_" + id, T("Reklam (-2 sa)", "Ad (-2h)"), Teal, () => WatchAdSpeedUp(id), !_adSpeedupInFlight)
+                    : new Act("Build_" + id, top ? T("En üst", "Top") : (b == null ? T("Kur ", "Build ") : T("Büyüt ", "Extend ")) + $"{AgroFarm.BuildCost(S, d):N0} ₺", Gold, () => Try(AgroFarm.Build(S, id, Now, A.Pay, out string why), why, T($"İnşaat başladı, {d.hours:0} saat sürer", $"Work began, takes {d.hours:0} h")), !top);
+                Row("Building_" + id, d.Name + (b != null ? T($" · seviye {b.level}", $" · level {b.level}") : ""), work ? T($"inşaat: {b.ready - Now:0.#} saat kaldı", $"under construction: {b.ready - Now:0.#} h left") : d.Note + (AgroCatalog.Level(S) < d.level ? T($" (çiftçilik {d.level})", $" (farming {d.level})") : ""), b != null, null, action);
+            }
+        }
+
+        private void WatchAdSpeedUp(string buildingId)
+        {
+            if (_adSpeedupInFlight || S == null) return;
+            AgroBuilding b = AgroSim.Building(S, buildingId);
+            if (b == null || b.ready <= Now) { MarkDirty(); return; }
+
+            OurWorldAdsManager ads = OurWorldAdsManager.EnsureInstance();
+            if (!ads.IsEnabled)
+            {
+                Say(T("Ödüllü reklam şu an kapalı.", "Rewarded ads are currently disabled."), false);
+                return;
+            }
+            if (!ads.IsInitialized)
+            {
+                ads.RequestConsentAndInitialize();
+                Say(T("Reklam hazırlanıyor, birkaç saniye sonra tekrar dene.", "Ad is loading, try again in a moment."), false);
+                return;
+            }
+
+            _adSpeedupInFlight = true;
+            MarkDirty();
+            bool rewarded = false;
+            bool closed = false;
+            bool applied = false;
+            string placement = AdPlacements.RewardedAgroConstructionSpeedup + "_" + buildingId;
+
+            void ApplySpeedupReward()
+            {
+                if (applied) return;
+                applied = true;
+                FarmBuildingDef def = AgroCatalog.Building(buildingId);
+                if (AgroFarm.SpeedUpBuilding(S, buildingId, Now, AgroFarm.ConstructionAdSpeedupHours, out float rem, out bool completed, out string why))
+                {
+                    A?.Yard?.RefreshNow();
+                    SaveManager.Instance?.Save();
+                    if (completed) GameFeelAudio.PlayMilestoneFanfare(); else GameFeelAudio.PlayCoinChime();
+                    AnalyticsService.LogEvent("agro_construction_speedup", ("building", buildingId), ("hours", "2"), ("completed", completed ? "1" : "0"));
+                    string name = def != null ? def.Name : buildingId;
+                    Say(completed
+                        ? T($"{name} inşaatı 2 saat hızlandırıldı ve tamamlandı!", $"{name} sped up by 2h and completed!")
+                        : T($"{name} 2 saat hızlandırıldı ({rem:0.#} saat kaldı)", $"{name} sped up by 2h ({rem:0.#} h left)"), true);
+                }
+                else
+                {
+                    Say(why, false);
+                }
+                MarkDirty();
+            }
+
+            ads.ShowRewarded(
+                placement,
+                onRewarded: _ =>
+                {
+                    rewarded = true;
+                    if (closed && !applied)
+                    {
+                        _adSpeedupInFlight = false;
+                        ApplySpeedupReward();
+                    }
+                },
+                onCompleted: result =>
+                {
+                    closed = true;
+                    _adSpeedupInFlight = false;
+                    if (applied) { MarkDirty(); return; }
+                    if (rewarded || result == AdShowResult.Rewarded)
+                    {
+                        ApplySpeedupReward();
+                    }
+                    else if (result == AdShowResult.DismissedWithoutReward)
+                    {
+                        Say(T("2 saat hızlandırmak için reklamı sonuna kadar izlemelisin!", "Watch the full ad to speed up construction by 2h!"), false);
+                        MarkDirty();
+                    }
+                    else if (result == AdShowResult.BlockedByPacing)
+                    {
+                        int waitSec = Mathf.Max(1, Mathf.CeilToInt(ads.Pacing.GetRewardedCooldownRemaining(placement, Time.realtimeSinceStartupAsDouble)));
+                        Say(T($"Bu bina için sonraki reklam {waitSec} sn sonra hazır.", $"Next ad for this building in {waitSec}s."), false);
+                        MarkDirty();
+                    }
+                    else if (result == AdShowResult.NotReady)
+                    {
+                        ads.PreloadRewarded(AdPlacements.RewardedAgroConstructionSpeedup);
+                        Say(T("Reklam yükleniyor, birkaç saniye sonra tekrar dene.", "Ad is loading, try again shortly."), false);
+                        MarkDirty();
+                    }
+                    else
+                    {
+                        Say(T("Şu an reklam bulunamadı, daha sonra tekrar dene.", "Ad unavailable right now, try again later."), false);
+                        MarkDirty();
+                    }
+                });
         }
 
         private void Market()

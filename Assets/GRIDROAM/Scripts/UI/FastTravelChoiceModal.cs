@@ -20,6 +20,7 @@ namespace OurWorld.UI
     public sealed class FastTravelChoiceModal : MonoBehaviour
     {
         public const int CashTeleportCost = IslandTaxiSystem.PassengerFare;
+        public const int CanvasSortingOrder = 340;
 
         public static FastTravelChoiceModal Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance._root != null && Instance._root.activeSelf;
@@ -93,39 +94,51 @@ namespace OurWorld.UI
 
             _canvas = gameObject.AddComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            _canvas.sortingOrder = 265; // Above MainMenu (220) and PhonePanel (180)
+            _canvas.sortingOrder = CanvasSortingOrder; // Above MainMenu (300), PremiumStore (320) & PhonePanel; below WhatsNew (900)
             CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            OurWorldUiKit.ApplyResponsiveScaler(scaler);
             gameObject.AddComponent<GraphicRaycaster>();
 
-            // Dim scrim (tap outside to close)
-            _root = new GameObject("ModalRoot", typeof(RectTransform), typeof(Image), typeof(Button));
+            // Root container (hosts sibling dim scrim + safe-area card so tapping inside card never bubbles to scrim cancel)
+            _root = new GameObject("ModalRoot", typeof(RectTransform));
             _root.transform.SetParent(transform, false);
             RectTransform rootRt = (RectTransform)_root.transform;
             rootRt.anchorMin = Vector2.zero;
             rootRt.anchorMax = Vector2.one;
             rootRt.offsetMin = Vector2.zero;
             rootRt.offsetMax = Vector2.zero;
-            _root.GetComponent<Image>().color = new Color(0.02f, 0.03f, 0.05f, 0.78f);
-            Button scrimBtn = _root.GetComponent<Button>();
+
+            // Dim scrim sibling behind card (tap outside card to close)
+            GameObject scrim = new GameObject("ScrimBackdrop", typeof(RectTransform), typeof(Image), typeof(Button));
+            scrim.transform.SetParent(_root.transform, false);
+            RectTransform scrimRt = (RectTransform)scrim.transform;
+            scrimRt.anchorMin = Vector2.zero;
+            scrimRt.anchorMax = Vector2.one;
+            scrimRt.offsetMin = Vector2.zero;
+            scrimRt.offsetMax = Vector2.zero;
+            scrim.GetComponent<Image>().color = new Color(0.02f, 0.03f, 0.05f, 0.78f);
+            Button scrimBtn = scrim.GetComponent<Button>();
             scrimBtn.transition = Selectable.Transition.None;
             scrimBtn.onClick.AddListener(HandleCancel);
 
+            RectTransform safeHost = OurWorldUiKit.EnsureSafeAreaContainer(_root.transform);
+
             // Centered Card
             GameObject card = new GameObject("TravelCard", typeof(RectTransform), typeof(Image));
-            card.transform.SetParent(_root.transform, false);
+            card.transform.SetParent(safeHost, false);
             RectTransform cardRt = (RectTransform)card.transform;
             cardRt.anchorMin = new Vector2(0.5f, 0.5f);
             cardRt.anchorMax = new Vector2(0.5f, 0.5f);
             cardRt.pivot = new Vector2(0.5f, 0.5f);
-            cardRt.sizeDelta = new Vector2(680f, 520f);
+            cardRt.sizeDelta = new Vector2(720f, 520f);
+            ResponsiveTabletLayout.FitModalToSafeArea(cardRt);
             Image cardImg = card.GetComponent<Image>();
             cardImg.sprite = OurWorldUiKit.SubCardSprite;
             cardImg.type = Image.Type.Sliced;
             cardImg.color = new Color(0.09f, 0.11f, 0.15f, 0.98f);
             cardImg.raycastTarget = true;
+            OurWorldUiKit.AddCardDropShadow(card.transform, 28f, -12f, 0.62f);
+            OurWorldUiKit.AddHairlineBorder(card.transform, OurWorldUiKit.SubCardOutlineSprite, new Color(1.0f, 0.80f, 0.24f, 0.42f));
 
             // Gold accent header bar
             GameObject bar = new GameObject("AccentBar", typeof(RectTransform), typeof(Image));
@@ -148,6 +161,9 @@ namespace OurWorld.UI
 
             _subtitleText = OurWorldUiKit.CreateText("Subtitle", card.transform, "", 19, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleCenter);
             Place(_subtitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(28f, -112f), new Vector2(-28f, -74f));
+            _subtitleText.resizeTextForBestFit = true;
+            _subtitleText.resizeTextMinSize = 14;
+            _subtitleText.resizeTextMaxSize = 19;
 
             // Button Stack
             GameObject stack = new GameObject("ButtonsStack", typeof(RectTransform), typeof(VerticalLayoutGroup));

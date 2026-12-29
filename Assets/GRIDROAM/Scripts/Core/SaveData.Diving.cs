@@ -9,6 +9,7 @@ namespace OurWorld.Core
         public int dives, pearls, speared;
         public float deepestM, longestSeconds, biggestKg;
         public bool wreckFound, chestOpened;
+        public bool specialTankOwned;
         public bool bosphorusMissionDone;
         public int bosphorusMissionStep;
         public int itemsDay = -1;

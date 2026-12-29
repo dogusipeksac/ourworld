@@ -15,7 +15,7 @@ APP_ID = ENV.fetch("ASC_APP_ID", "6838324963")
 KEY_ID = ENV.fetch("ASC_KEY_ID")
 ISSUER_ID = ENV.fetch("ASC_ISSUER_ID")
 KEY_PATH = ENV.fetch("ASC_KEY_PATH")
-VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.3.2")
+VERSION_STR = ENV.fetch("IOS_MARKETING_VERSION", "1.7.0")
 BUILD_NUM = ENV["IOS_BUILD_NUMBER"]
 ATTACH_BUILD = ARGV.include?("--attach-build")
 SKIP_SCREENSHOTS = ARGV.include?("--skip-screenshots")
@@ -178,7 +178,7 @@ if app_info
         type: "ageRatingDeclarations",
         id: ard_id,
         attributes: {
-          advertising: false,
+          advertising: true,
           ageAssurance: false,
           alcoholTobaccoOrDrugUseOrReferences: "NONE",
           contests: "NONE",
@@ -258,12 +258,12 @@ desc_tr = <<~TEXT.strip
   • Yaşayan açık dünya: Mahalle sokakları, 5 katlı AVM, göl, deniz feneri, marina, çiftlik vadisi ve Boğaz'ın karşı yakasındaki İstanbul semtleri. Otobüs, metro, taksi ve gece gündüz döngüsü.
   • Aydos Çiftliği: Traktörle tarlanı sür, ek ve biç; hayvanlarını besle, süt sağ, ürünlerini sözleşmeyle sat.
   • Araba ve işletme: Kendi aracını liftte tamir et, yıka, boya ve modifiye et. Tamirhane ve oto yıkama açıp müşterilerden kazan.
-  • Balıkçılık ve dalış: Olta ve misina gerginliğiyle balık tut, tekneyle açıl, resifte dal ve batığı keşfet.
+  • Balıkçılık ve derin dalış: Olta ve misina gerginliğiyle balık tut, tekneyle açıl, 30 metre derin Boğaz resifinde 8 yeni dev tür arasında dal ve batıkları keşfet.
   • Park sınavları, vale ve yarış pistleri: Dar yere park et, vale vardiyası tut, bot rakiplere karşı araba ve motorla yarış.
   • 5 spor: 3v3 halı saha, 2v2 basketbol, 2v2 voleybol, 1v1 tenis, 50 m yüzme ve atlama.
   • 4v4 Taktik Arena: Kapalı arenada botlarla takım maçı.
-  • Evcil hayvan sahiplen, komşularla arkadaş ol, hikâye görevlerini bitir.
-  • Zorunlu reklam yok, çevrimdışı oynanır. İsteğe bağlı uygulama içi satın almalar vardır: oyun parası ve geliştiriciye destek.
+  • Evcil hayvan sahiplen, komşularla arkadaş ol, hikâye görevlerini bitir, yeni Öneri ve Hata/Bug panosundan oyunu birlikte geliştir.
+  • Zorunlu reklam yok, çevrimdışı oynanır. İsteğe bağlı ödüllü reklamlar ve uygulama içi satın almalar (kalıcı simülasyon paketleri, 3D kıyafetler, oyun parası ve geliştirici desteği) vardır.
 TEXT
 
 desc_en = <<~TEXT.strip
@@ -273,12 +273,12 @@ desc_en = <<~TEXT.strip
   • Living open world: neighbourhood streets, a 5-storey mall, a lake, a lighthouse, a marina, a farm valley and the Istanbul districts across the Bosphorus. City bus, metro, taxis and a day and night cycle.
   • Aydos Farm: plough, sow and harvest by tractor, feed and milk your animals, and sell on contract.
   • Cars and business: repair, wash, paint and tune your own car on the lift. Open a workshop and a car wash and earn from customers.
-  • Fishing and diving: fight fish with rod and line tension, take a boat out, dive the reef and find the wreck.
+  • Fishing and deep diving: fight fish with rod and line tension, take a boat out, dive 30 m deep among 8 new marine giants and uncover sunken wrecks.
   • Parking tests, valet and race circuits: park in tight spots, work a valet shift, and race cars and motorbikes against bots.
   • 5 sports: 3v3 football, 2v2 basketball, 2v2 volleyball, 1v1 tennis, 50 m swimming and diving.
   • 4v4 Tactical Arena: team matches with bots in a closed arena.
-  • Adopt a pet, befriend your neighbours and finish the story missions.
-  • No forced ads, playable offline. Optional in-app purchases: game money and developer support.
+  • Adopt a pet, befriend your neighbours, finish story missions and shape the game together via the live Ideas & Bug Board.
+  • No forced ads, playable offline. Includes optional rewarded ads and optional in-app purchases (permanent simulation kits, 3D outfits, game money and developer support).
 TEXT
 
 NOTES_JSON = JSON.parse(File.read(File.join(__dir__, "release_notes.json"), encoding: "UTF-8"))
@@ -289,7 +289,7 @@ whats_new_en = NOTES_JSON["en"]
 version_locs = {
   "tr" => {
     whatsNew: whats_new_tr,
-    promotionalText: "Büyük görsel yenileme v1.6: 335+ yenilenen model, gemi dalga izleri, Boğaz dalışı, Batık Taka görevi ve özgün çocuk karakterler!",
+    promotionalText: "v1.7: 30 m derin Boğaz dalışı, 8 yeni dev deniz canlısı, detaylı araç içleri, 10 simülasyon paketi, 8 3D lüks kıyafet ve canlı Bug Panosu!",
     description: desc_tr,
     keywords: "oto tamir,modifiye,araba,yıkama,açık dünya,ada,simülasyon,çiftlik,balık,futbol,basketbol,tenis",
     supportUrl: "https://dogusipeksac.com",
@@ -297,7 +297,7 @@ version_locs = {
   },
   "en-US" => {
     whatsNew: whats_new_en,
-    promotionalText: "Major visual overhaul v1.6: 335+ upgraded models, realistic ship wakes, Bosphorus diving, Sunken Taka mission and authentic child NPCs!",
+    promotionalText: "v1.7: 30 m deep Bosphorus diving, 8 new marine giants, detailed car interiors, 10 sim kits, 8 3D luxury outfits & live Bug Board!",
     description: desc_en,
     keywords: "car mechanic,tuning,car wash,open world,island,sandbox,farming,fishing,football,basketball,offline",
     supportUrl: "https://dogusipeksac.com",
@@ -305,7 +305,7 @@ version_locs = {
   },
   "en-GB" => {
     whatsNew: whats_new_en,
-    promotionalText: "Major visual overhaul v1.6: 335+ upgraded models, realistic ship wakes, Bosphorus diving, Sunken Taka mission and authentic child NPCs!",
+    promotionalText: "v1.7: 30 m deep Bosphorus diving, 8 new marine giants, detailed car interiors, 10 sim kits, 8 3D luxury outfits & live Bug Board!",
     description: desc_en,
     keywords: "auto repair,garage,drift,island,city,driving,farming,fishing,soccer,tennis,sim,rpg,offline",
     supportUrl: "https://dogusipeksac.com",
@@ -335,17 +335,20 @@ end
 
 # 4. Update App Store Review Detail
 review_notes = <<~NOTES.strip
-  Our World (Bizim Dünyamız) is an offline-playable, ad-free 3D open-world neighborhood life, farming, auto-repair, driving, sports, and 4v4 tactical arena game. No account or login is required.
+  Our World (Bizim Dünyamız) is an offline-playable 3D open-world neighborhood life, farming, auto-repair, driving, deep diving, sports, and 4v4 tactical arena game. No account or login is required.
 
   How to review:
-  1. Launch the app and tap "Mahalleye Gir / Enter Neighborhood" from the live 3D Main Menu.
-  2. Walk/drive freely, play Basketball, Football, Volleyball, Tennis, Swimming/Diving, or enter the walled 4v4 Tactical Arena (cartoon/fantasy closed-arena bot match with zero open-world targeting).
-  3. How to test the optional In-App Purchases (all Consumable):
-     - Open the phone (bottom-left) -> Stats tab -> tap "Mağaza / Store".
-     - Money packs add in-game money: money_5000, money_10000, money_100000.
-     - Developer support items are optional tips and give nothing in the game: support_dev_10, _50, _100, _200, _500.
-     - Cosmetic packs sold in earlier versions are no longer offered; past owners keep them.
-  4. No ads, no user accounts, no direct user-to-user messaging. Firebase Crashlytics & anonymous Cloud Backup recovery code only; no IDFA or cross-app tracking.
+  1. Launch the app and tap "Devam Et / Continue" from the live 3D Main Menu.
+  2. Walk/drive freely, explore traffic lights & detailed car interiors, dive the 30 m Bosphorus reef, play Football/Basketball/Volleyball/Tennis/Swimming, or enter the walled 4v4 Tactical Arena.
+  3. How to test the 26 optional In-App Purchases (Store -> 4 tabs + Restore Purchases button):
+     - Open the Main Menu -> tap "Store / Mağaza" (or open Phone -> Stats -> Store, Barber & Style Studio, Moda Kıyısı Boutique, or any Simulation panel).
+     - Tab 1 (Sim Specials — 10 Non-Consumable): permanent gameplay upgrades (sim_diving_scuba, sim_agro_master, sim_fishing_sonar, sim_auto_prokit, sim_wash_turbo, sim_valet_vip, sim_parking_pilot, sim_sports_pro, sim_carrace_nitro, sim_motorace_gp).
+     - Tab 2 (Outfits — 8 Non-Consumable): permanent 3D cosmetic outfits (outfit_gold_tuxedo, outfit_cyber_street, outfit_bosphorus_captain, outfit_gt_racer, outfit_street_king, outfit_obsidian_biker, outfit_royal_ottoman, outfit_riviera_boss).
+     - Tab 3 (Game Money — 3 Consumable): money_5000, money_10000, money_100000.
+     - Tab 4 (Support — 5 Consumable): optional thank-you tips (support_dev_10, _50, _100, _200, _500).
+     - "Restore Purchases" button is prominently placed at the bottom of the Store panel and restores all Non-Consumable upgrades and outfits.
+  4. Optional rewarded ads (Google AdMob) are user-initiated only (free Fast Travel teleport or 2-hour farm construction speedup). ATT permission is requested once cleanly via ATTrackingManager.
+  5. No user accounts and no direct player-to-player messaging; the Phone includes a moderated developer feedback & bug report board.
 NOTES
 
 _, rev_get = api_req("GET", "https://api.appstoreconnect.apple.com/v1/appStoreVersions/#{ver_id}/appStoreReviewDetail")
@@ -580,8 +583,8 @@ if ATTACH_BUILD
           }
         })
         if check!("Add AppStoreVersion to ReviewSubmission", c_item, r_item)
-          # Also submit all READY_TO_SUBMIT Non-Consumable IAPs alongside this App Store version
-          _, iap_list = api_req("GET", "https://api.appstoreconnect.apple.com/v1/apps/#{APP_ID}/inAppPurchasesV2?limit=50")
+          # Also submit all READY_TO_SUBMIT IAPs alongside this App Store version
+          _, iap_list = api_req("GET", "https://api.appstoreconnect.apple.com/v1/apps/#{APP_ID}/inAppPurchasesV2?limit=200")
           (iap_list["data"] || []).each do |iap|
             iap_id = iap["id"]
             iap_pid = iap.dig("attributes", "productId")

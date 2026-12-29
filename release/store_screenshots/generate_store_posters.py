@@ -636,8 +636,8 @@ TEAL, SUN, LEAF, CORAL = (48, 232, 216), (255, 204, 72), (86, 240, 142), (255, 1
 
 def poster_specs(lang):
     return [
-        _spec("01_world", lang, ("BİZİM DÜNYAMIZ", "YAŞAYAN BİR AÇIK DÜNYA", "AÇIK DÜNYA", "Mahallende yürü, arabana atla, istediğin işi yap", ["SERBEST DOLAŞ", "REKLAMSIZ", "ÇEVRİMDIŞI"]),
-              ("OUR WORLD", "A LIVING OPEN WORLD", "OPEN WORLD", "Walk your neighbourhood, jump in your car, do what you like", ["ROAM FREELY", "NO ADS", "OFFLINE"]), TEAL, SUN, raw="aerial_town", icon=True),
+        _spec("01_world", lang, ("BİZİM DÜNYAMIZ", "YAŞAYAN BİR AÇIK DÜNYA", "AÇIK DÜNYA", "Mahallende yürü, arabana atla, istediğin işi yap", ["SERBEST DOLAŞ", "ÖZGÜR KEŞİF", "ÇEVRİMDIŞI"]),
+              ("OUR WORLD", "A LIVING OPEN WORLD", "OPEN WORLD", "Walk your neighbourhood, jump in your car, do what you like", ["ROAM FREELY", "EXPLORE ALL", "OFFLINE"]), TEAL, SUN, raw="aerial_town", icon=True),
         _spec("02_drive", lang, ("SÜRÜŞ", "SOKAKLARDA ÖZGÜRCE SÜR", "ÖZGÜRCE SÜR", "Trafiğe karış, park sınavlarını geç, pistte yarış", ["GERÇEK KONTROLLER", "PARK SINAVLARI", "YARIŞ PİSTLERİ"]),
               ("DRIVING", "DRIVE ANYWHERE YOU LIKE", "ANYWHERE", "Join the traffic, pass parking tests, race on the circuit", ["REAL CONTROLS", "PARKING TESTS", "RACE CIRCUITS"]), TEAL, SUN, raw="drive_day"),
         _spec("03_farm", lang, ("AYDOS ÇİFTLİĞİ", "TRAKTÖRLE SÜR, EK VE BİÇ", "EK VE BİÇ", "Tarlanı işle, hayvanlarını besle, ürününü sat", ["TRAKTÖR & BİÇERDÖVER", "HAYVANCILIK", "SÖZLEŞMELİ SATIŞ"]),
@@ -646,8 +646,8 @@ def poster_specs(lang):
               ("RUN YOUR OWN BUSINESS", "WORKSHOP AND CAR WASH", "CAR WASH", "Earn from customers' cars and tune your own", ["REPAIR", "TUNING", "DAILY INCOME"]), CORAL, SUN, raw="own_bay"),
         _spec("05_sports", lang, ("5 SPOR", "SAHAYA ÇIK, MAÇA KATIL", "MAÇA KATIL", "Halı saha, basketbol, voleybol, tenis ve yüzme", ["3v3 HALI SAHA", "2v2 BASKETBOL", "50 M YÜZME"]),
               ("5 SPORTS", "GET ON THE PITCH AND PLAY", "AND PLAY", "Football, basketball, volleyball, tennis and swimming", ["3v3 FOOTBALL", "2v2 BASKETBALL", "50 M SWIM"]), LEAF, CORAL, front="football", back="basket"),
-        _spec("06_water", lang, ("GÖL VE DENİZ", "BALIK TUT, RESİFE DAL", "RESİFE DAL", "İskeleden olta at, tekneyle açıl, batığı bul", ["3B BALIKÇILIK", "TEKNE", "RESİF & BATIK"]),
-              ("LAKE AND SEA", "GO FISHING, DIVE THE REEF", "DIVE THE REEF", "Cast from the pier, take the boat out, find the wreck", ["3D FISHING", "BOAT", "REEF & WRECK"]), TEAL, SUN, front="lake", back="dive_0"),
+        _spec("06_water", lang, ("GÖL VE DERİN DENİZ", "BALIK TUT, 30 M DERİNE DAL", "30 M DERİNE DAL", "İskeleden olta at, dev balıklar ve batıkları keşfet", ["3B BALIKÇILIK", "DEV BALIKLAR", "30 M RESİF & BATIK"]),
+              ("LAKE AND DEEP SEA", "GO FISHING, DIVE 30 M DEEP", "DIVE 30 M DEEP", "Cast from the pier, meet marine giants and explore wrecks", ["3D FISHING", "MARINE GIANTS", "30 M REEF & WRECK"]), TEAL, SUN, front="lake", back="dive_0"),
         _spec("07_istanbul", lang, ("KARŞI YAKA", "KÖPRÜYÜ GEÇ, İSTANBUL'U GEZ", "İSTANBUL'U GEZ", "Galata, Sultanahmet, Kız Kulesi ve vapurlar", ["BOĞAZ KÖPRÜSÜ", "GALATA", "KIZ KULESİ"]),
               ("ACROSS THE BRIDGE", "CROSS THE BRIDGE TO ISTANBUL", "ISTANBUL", "Galata, Sultanahmet, the Maiden's Tower and ferries", ["BOSPHORUS BRIDGE", "GALATA", "MAIDEN'S TOWER"]), SUN, TEAL, front="bridge", back="galata"),
         _spec("08_night", lang, ("GECE VE GÜNDÜZ", "MAHALLEDE HAYAT DURMAZ", "HAYAT DURMAZ", "Gece ışıkları, komşular, dükkânlar ve hikâye görevleri", ["GECE GÜNDÜZ", "KOMŞULAR", "HİKÂYE GÖREVLERİ"]),

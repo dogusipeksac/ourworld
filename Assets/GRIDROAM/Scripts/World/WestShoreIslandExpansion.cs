@@ -458,17 +458,17 @@ namespace OurWorld.World
             CommitMesh(root, "Istanbul_RoadMarkings", mark, _detailPlainMat);
 
             // THE BOSPHORUS STRAIT (170m wide x 880m long realistic animated SWIMMABLE sea using BosphorusSurface.shader!)
-            // Dark deep abyss backdrop under the sculpted Bosphorus bathymetry (never blocks or clips diving at -2..-14.2m).
+            // Dark deep abyss backdrop under the sculpted Bosphorus bathymetry (never blocks or clips diving down to -24.2m).
             var seabed = new SceneryMesh();
-            seabed.Box(new Vector3(-660f, -16.8f, 0f), new Vector3(174f, 0.2f, 884f), new Color(0.015f, 0.04f, 0.08f));
+            seabed.Box(new Vector3(-660f, -28.0f, 0f), new Vector3(174f, 0.2f, 884f), new Color(0.012f, 0.032f, 0.068f));
             CommitMesh(root, "Istanbul_BosphorusSeabed", seabed, _detailPlainMat);
             // The quay foot extends all the way down past the deepest channel: nobody swims in under the town.
             foreach (float x in new[] { -574.2f, -745.8f })
             {
                 var foot = new GameObject("QuayFoot");
                 foot.transform.SetParent(root, false);
-                foot.transform.position = new Vector3(x, -8.2f, 0f);
-                foot.AddComponent<BoxCollider>().size = new Vector3(2.6f, 16.6f, 880f);
+                foot.transform.position = new Vector3(x, -13.5f, 0f);
+                foot.AddComponent<BoxCollider>().size = new Vector3(2.6f, 27.4f, 880f);
             }
 
             var seaMesh = new SceneryMesh();
@@ -496,9 +496,9 @@ namespace OurWorld.World
             GameObject seaGo = CommitMesh(root, "Istanbul_BosphorusStrait", seaMesh, _bosphorusMat);
             var seaRenderer = seaGo.GetComponent<MeshRenderer>();
             if (seaRenderer != null) seaRenderer.receiveShadows = false;
-            // Real swimmable & diveable WaterZone (surface Y = 0.08m, dynamic BosphorusBathymetry floor -1.85..-14.2m; bridge deck at Y = 8.2m stays above water!)
+            // Real swimmable & diveable WaterZone (surface Y = 0.08m, dynamic BosphorusBathymetry floor -2.05..-24.2m; bridge deck at Y = 8.2m stays above water!)
             var bosphorusWaterZone = seaGo.AddComponent<WaterZone>();
-            bosphorusWaterZone.Configure(new Vector3(-660f, -7.5f, 0f), new Vector3(170f, 17.5f, 880f), surfaceY: 0.08f, floorY: -15.5f);
+            bosphorusWaterZone.Configure(new Vector3(-660f, -13.0f, 0f), new Vector3(170f, 28.5f, 880f), surfaceY: 0.08f, floorY: -26.0f);
 
             // Layered Cobblestone Quay Seawalls (Rıhtım) with stone coping, iron bollards & waterfront lamps
             var quayStone = new SceneryMesh();

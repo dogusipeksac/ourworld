@@ -59,9 +59,9 @@ namespace OurWorld.Diving
 
         public static readonly Yard[] Yards =
         {
-            Make("steamer", "Marmara Vapuru Batığı", "Wreck of the Marmara Steamer", "Wreck_Steamer", 61f, 21f, 35f, new Vector2(-7f, 3f)),
-            Make("plane", "Posta Uçağı Batığı", "Sunken Mail Plane", "Wreck_Plane", 188f, 14f, 120f, new Vector2(3.5f, -6f)),
-            Make("submarine", "Kayıp Denizaltı", "The Lost Submarine", "Wreck_Submarine", 283f, 25f, 70f, new Vector2(5f, 6.5f))
+            Make("steamer", "Marmara Vapuru Batığı", "Wreck of the Marmara Steamer", "Wreck_Steamer", 61f, 26f, 35f, new Vector2(-7f, 3f)),
+            Make("plane", "Posta Uçağı Batığı", "Sunken Mail Plane", "Wreck_Plane", 188f, 18f, 120f, new Vector2(3.5f, -6f)),
+            Make("submarine", "Kayıp Denizaltı", "The Lost Submarine", "Wreck_Submarine", 283f, 33f, 70f, new Vector2(5f, 6.5f))
         };
 
         /// <summary>Holes in the flat sea bed.</summary>

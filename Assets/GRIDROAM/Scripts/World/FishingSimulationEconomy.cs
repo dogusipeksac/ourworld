@@ -34,7 +34,7 @@ namespace OurWorld.World
     /// </summary>
     public static partial class FishingSimulationEconomy
     {
-        public const int SpeciesCount = 22;
+        public const int SpeciesCount = 25;
         public const int MarketCycleMinutes = 3;
         public const float HotFishMultiplier = 1.65f;
         public const int MaxFishingLevel = 10;
@@ -52,6 +52,8 @@ namespace OurWorld.World
         public static readonly float[] ScubaOxygenSecs   = { 28f, 55f, 105f, 190f };
         public static readonly string[] ScubaNamesTr     = { "Nefesli Dalış", "Şnorkel & Palet", "Dalgıç Tüpü", "Derin Deniz Ekipmanı" };
         public static readonly string[] ScubaNamesEn     = { "Breath Hold", "Snorkel & Fins", "Scuba Tank", "Deep Sea Rig" };
+        public const int SpecialTankCost                 = 50;
+        public const float SpecialTankDurationSeconds    = 3600f; // 1 full hour (60:00) underwater!
 
         public static readonly int[] BaitPackCosts       = { 0, 18, 48, 98 };
         public static readonly int[] BaitPackAmounts     = { 0, 5, 5, 5 };
@@ -91,6 +93,9 @@ namespace OurWorld.World
             new FishSpeciesSpec { Index = 19, NameTr = "İskorpit", NameEn = "Scorpionfish", Rarity = FishRarity.Common, Habitat = FishHabitat.StraitAndCoast, BasePrice = 110, MinWeightKg = 0.25f, MaxWeightKg = 1.8f, ScaleCol = new Color(0.62f, 0.22f, 0.14f), FinCol = new Color(0.78f, 0.5f, 0.34f), SizeScale = 0.95f, DivePreferred = true },
             new FishSpeciesSpec { Index = 20, NameTr = "Benekli Müren", NameEn = "Marbled Moray", Rarity = FishRarity.Rare, Habitat = FishHabitat.DeepOceanAndDive, BasePrice = 80, MinWeightKg = 0.9f, MaxWeightKg = 7f, ScaleCol = new Color(0.36f, 0.24f, 0.12f), FinCol = new Color(0.84f, 0.62f, 0.18f), SizeScale = 1.3f, DivePreferred = true },
             new FishSpeciesSpec { Index = 21, NameTr = "Aslan Balığı", NameEn = "Lionfish", Rarity = FishRarity.Common, Habitat = FishHabitat.DeepOceanAndDive, BasePrice = 95, MinWeightKg = 0.25f, MaxWeightKg = 1.2f, ScaleCol = new Color(0.6f, 0.16f, 0.12f), FinCol = new Color(0.9f, 0.8f, 0.7f), SizeScale = 1f, DivePreferred = true },
+            new FishSpeciesSpec { Index = 22, NameTr = "Büyük Akya", NameEn = "Greater Amberjack", Rarity = FishRarity.Epic, Habitat = FishHabitat.DeepOceanAndDive, BasePrice = 145, MinWeightKg = 8.0f, MaxWeightKg = 68.0f, ScaleCol = new Color(0.76f, 0.62f, 0.22f), FinCol = new Color(0.88f, 0.70f, 0.18f), SizeScale = 1.80f, DivePreferred = true },
+            new FishSpeciesSpec { Index = 23, NameTr = "Sinarit", NameEn = "Common Dentex", Rarity = FishRarity.Rare, Habitat = FishHabitat.StraitAndCoast, BasePrice = 165, MinWeightKg = 2.0f, MaxWeightKg = 14.5f, ScaleCol = new Color(0.28f, 0.42f, 0.78f), FinCol = new Color(0.84f, 0.52f, 0.62f), SizeScale = 1.38f, DivePreferred = true },
+            new FishSpeciesSpec { Index = 24, NameTr = "Yelken Balığı", NameEn = "Atlantic Sailfish", Rarity = FishRarity.Legendary, Habitat = FishHabitat.DeepOceanAndDive, BasePrice = 215, MinWeightKg = 24.0f, MaxWeightKg = 115.0f, ScaleCol = new Color(0.08f, 0.34f, 0.76f), FinCol = new Color(0.05f, 0.22f, 0.66f), SizeScale = 2.25f, DivePreferred = true },
         };
 
         public static event Action OnFishingDataChanged;
@@ -127,9 +132,10 @@ namespace OurWorld.World
         public static int RodLevel      => Data != null ? Mathf.Clamp(Data.fishingRodLevel, 1, 5) : 1;
         public static int HarpoonLevel  => Data != null ? Mathf.Clamp(Data.harpoonLevel, 1, 4) : 1;
         public static int ScubaLevel    => Data != null ? Mathf.Clamp(Data.scubaTankLevel, 1, 4) : 1;
+        public static bool HasSpecialTank => (Data != null && Data.ownsIapSimDivingScuba) || (Data != null && Data.diving != null && Data.diving.specialTankOwned);
         public static int SelectedBait  => Data != null ? Mathf.Clamp(Data.selectedBaitIndex, 0, 3) : 0;
-        public static float MaxOxygenSeconds => ScubaOxygenSecs[ScubaLevel - 1];
-        public static float CurrentHarpoonRange => HarpoonRanges[HarpoonLevel - 1];
+        public static float MaxOxygenSeconds => HasSpecialTank ? SpecialTankDurationSeconds : ScubaOxygenSecs[ScubaLevel - 1];
+        public static float CurrentHarpoonRange => HarpoonRanges[HarpoonLevel - 1] * (HasSpecialTank ? 1.35f : 1f);
 
         public static int GetBaitCount(int idx)
         {
@@ -188,8 +194,12 @@ namespace OurWorld.World
         public static float GetFishingPriceBonus()
         {
             GetFishingLevelProgress(out int lv, out _, out _);
-            return 1f + (lv - 1) * 0.05f;
+            float bonus = 1f + (lv - 1) * 0.05f;
+            if (OurWorldIapManager.HasSimFishingSonar) bonus *= 1.40f;
+            return bonus;
         }
+
+        public static void NotifyChanged() => OnFishingDataChanged?.Invoke();
 
         public static int GetDiscoveredSpeciesCount()
         {
@@ -439,6 +449,33 @@ namespace OurWorld.World
             SaveManager.Instance.Save();
             GameFeelAudio.PlayMilestoneFanfare();
             feedback = IsEn ? $"🤿 Upgraded to {ScubaNamesEn[lv]} ({ScubaOxygenSecs[lv]:0}s O₂)!" : $"🤿 Yeni ekipman: {ScubaNamesTr[lv]} ({ScubaOxygenSecs[lv]:0} sn O₂)!";
+            OnFishingDataChanged?.Invoke();
+            return true;
+        }
+
+        public static bool TryBuySpecialTank(out string feedback)
+        {
+            SaveData d = Data; EnsureArrays(d); feedback = string.Empty;
+            if (d == null) return false;
+            if (d.diving == null) d.diving = new DivingSave();
+            if (d.diving.specialTankOwned)
+            {
+                feedback = IsEn ? "You already own the Special 1-Hour Scuba Tank!" : "Özel 1 Saatlik Dalış Tüpü zaten sende!";
+                return false;
+            }
+            if (!SaveManager.Instance.TrySpend(SpecialTankCost))
+            {
+                feedback = IsEn ? $"Need {SpecialTankCost} ₺ for the Special 1-Hour Scuba Tank." : $"Özel 1 Saatlik Dalış Tüpü için {SpecialTankCost} ₺ gerekiyor.";
+                return false;
+            }
+            d.diving.specialTankOwned = true;
+            d.ownsIapSimDivingScuba = true;
+            SaveManager.Instance.Save();
+            OurWorld.Diving.DiveSystem.Instance?.OnSpecialTankPurchased();
+            if (Application.isPlaying) GameFeelAudio.PlayMilestoneFanfare();
+            feedback = IsEn
+                ? "🤿 Special Pro Scuba Tank equipped! You can now stay underwater for 1 full hour (60:00)!"
+                : "🤿 Özel Dalış Tüpü alındı ve takıldı! Artık su altında tam 1 saat (60:00) kalabilirsin!";
             OnFishingDataChanged?.Invoke();
             return true;
         }

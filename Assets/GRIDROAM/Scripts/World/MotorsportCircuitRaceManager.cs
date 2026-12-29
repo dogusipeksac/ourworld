@@ -125,6 +125,11 @@ namespace OurWorld.World
         private GameObject _menuModal;
         private Text _menuTitleText;
         private Text _menuRecordText;
+        private Text _proKitTitleText;
+        private Text _proKitSubText;
+        private Button _proKitBuyBtn;
+        private Image _proKitBuyBg;
+        private Text _proKitBuyLabel;
         private readonly Text[] _tierCardTitles = new Text[3];
         private readonly Text[] _tierCardSubs = new Text[3];
 
@@ -233,6 +238,22 @@ namespace OurWorld.World
             GameFeelAudio.PlayUiClick();
         }
 
+        public static bool HasTrackProPack(MotorsportDiscipline discipline) =>
+            discipline == MotorsportDiscipline.CarGtCircuit
+                ? OurWorldIapManager.HasSimCarRaceNitro
+                : OurWorldIapManager.HasSimMotoRaceGp;
+
+        public static string TrackProProductId(MotorsportDiscipline discipline) =>
+            discipline == MotorsportDiscipline.CarGtCircuit
+                ? OurWorldIapCatalog.SimCarRaceNitroId
+                : OurWorldIapCatalog.SimMotoRaceGpId;
+
+        public static int GetEffectiveEntryFee(MotorsportDiscipline discipline, int tier) =>
+            HasTrackProPack(discipline) ? 0 : GetEntryFee(tier);
+
+        public static int GetEffectiveFirstPlacePrize(MotorsportDiscipline discipline, int tier) =>
+            HasTrackProPack(discipline) ? Mathf.RoundToInt(GetFirstPlacePrize(tier) * 1.50f) : GetFirstPlacePrize(tier);
+
         public bool StartRace(MotorsportDiscipline discipline, int leagueTier)
         {
             KuzeyyakaMotorsportCircuitsBuilder builder = KuzeyyakaMotorsportCircuitsBuilder.Instance;
@@ -252,7 +273,7 @@ namespace OurWorld.World
                 ? mode.CurrentBicycle
                 : builder.TrackRaceMotorcycle;
             if (discipline == MotorsportDiscipline.CarGtCircuit ? sedan == null : raceBike == null) return false;
-            int entryFee = GetEntryFee(leagueTier);
+            int entryFee = GetEffectiveEntryFee(discipline, leagueTier);
             if (entryFee > 0 && SaveManager.Instance != null && !SaveManager.Instance.TrySpend(entryFee))
             {
                 bool en = LocalizationService.IsEnglish;
@@ -289,7 +310,7 @@ namespace OurWorld.World
             _currentLapStartTime = 0f;
             _bestLapThisRace = float.MaxValue;
             _lastLapSeconds = 0f;
-            _nitroCharge = 0.50f;
+            _nitroCharge = HasTrackProPack(discipline) ? 1.00f : 0.50f;
             _nitroBurnTimer = 0f;
             _isSlipstreaming = false;
             _isOffTrack = false;
@@ -537,13 +558,13 @@ namespace OurWorld.World
             _isOffTrack = Mathf.Abs(lateralOffset) > (_activeSpline.HalfWidth + 1.35f);
             if (_discipline == MotorsportDiscipline.MotoGpCircuit && mode.CurrentBicycle != null)
             {
-                mode.CurrentBicycle.SetOffTrackDrag(_isOffTrack ? 0.64f : 1f);
+                mode.CurrentBicycle.SetOffTrackDrag(_isOffTrack ? (HasTrackProPack(_discipline) ? 0.84f : 0.64f) : 1f);
             }
             else if (_discipline == MotorsportDiscipline.CarGtCircuit && _isOffTrack && _playerCarRb != null)
             {
                 if (_playerCarRb.linearVelocity.sqrMagnitude > 10f * 10f)
                 {
-                    _playerCarRb.AddForce(-_playerCarRb.linearVelocity * 1.65f, ForceMode.Acceleration);
+                    _playerCarRb.AddForce(-_playerCarRb.linearVelocity * (HasTrackProPack(_discipline) ? 0.75f : 1.65f), ForceMode.Acceleration);
                 }
             }
 
@@ -586,25 +607,28 @@ namespace OurWorld.World
                 ResetPlayerOntoTrack();
             }
 
+            bool proKit = HasTrackProPack(_discipline);
             if (_nitroBurnTimer > 0f)
             {
                 _nitroBurnTimer -= dt;
                 if (_discipline == MotorsportDiscipline.CarGtCircuit && mode.IsDriving && mode.CurrentVehicle != null && _playerCarRb != null)
                 {
-                    if (mode.CurrentVehicle.SpeedKmh < 138f)
+                    float maxNitroKmh = proKit ? 158f : 138f;
+                    if (mode.CurrentVehicle.SpeedKmh < maxNitroKmh)
                     {
-                        _playerCarRb.AddForce(mode.CurrentVehicle.transform.forward * 14.5f, ForceMode.Acceleration);
+                        _playerCarRb.AddForce(mode.CurrentVehicle.transform.forward * (proKit ? 19.5f : 14.5f), ForceMode.Acceleration);
                     }
                 }
                 else if (_discipline == MotorsportDiscipline.MotoGpCircuit && mode.CurrentBicycle != null)
                 {
-                    mode.CurrentBicycle.ApplyRaceSpeedBoost(24f * dt, mode.CurrentBicycle.MaxSpeedKmh + 16f);
+                    mode.CurrentBicycle.ApplyRaceSpeedBoost((proKit ? 32f : 24f) * dt, mode.CurrentBicycle.MaxSpeedKmh + (proKit ? 26f : 16f));
                 }
             }
             else
             {
-                // Passive slow trickle + slipstream / clean cornering charge
+                // Passive slow trickle + slipstream / clean cornering charge (2x faster with Pro Track Kit!)
                 float passiveRate = _playerSpeedMs < 4f ? 0f : _isSlipstreaming ? 0.24f : (!_isOffTrack ? 0.045f : 0f);
+                if (proKit) passiveRate *= 2.0f;
                 _nitroCharge = Mathf.Clamp01(_nitroCharge + passiveRate * dt);
             }
 
@@ -1086,7 +1110,7 @@ namespace OurWorld.World
         private void TriggerNitroBoost()
         {
             if (_phase != RacePhase.Racing || _nitroCharge < 0.30f || _nitroBurnTimer > 0.1f) return;
-            _nitroBurnTimer = Mathf.Lerp(1.2f, 2.6f, _nitroCharge);
+            _nitroBurnTimer = Mathf.Lerp(1.2f, 2.6f, _nitroCharge) * (HasTrackProPack(_discipline) ? 1.35f : 1f);
             _nitroCharge = 0f;
             GameFeelAudio.PlayUiClick();
 
@@ -1191,10 +1215,10 @@ namespace OurWorld.World
             for (int i = 0; i < _standings.Length; i++)
                 if (!_standings[i].Finished) _standings[i].TimeSeconds = CircuitRaceMath.EstimateFinish(_raceElapsed, _standings[i].ProgressScore, raceLength);
 
-            int firstPrize = GetFirstPlacePrize(_leagueTier);
+            int firstPrize = GetEffectiveFirstPlacePrize(_discipline, _leagueTier);
             int payout = rank == 1 ? firstPrize
                 : (rank == 2 ? Mathf.RoundToInt(firstPrize * 0.55f)
-                : (rank == 3 ? Mathf.RoundToInt(firstPrize * 0.30f) : 40));
+                : (rank == 3 ? Mathf.RoundToInt(firstPrize * 0.30f) : (HasTrackProPack(_discipline) ? 60 : 40)));
 
             bool newBestLap = false;
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
@@ -1353,7 +1377,7 @@ namespace OurWorld.World
             card.transform.SetParent(safe, false);
             RectTransform crt = (RectTransform)card.transform;
             crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
-            crt.sizeDelta = new Vector2(1020f, 620f);
+            crt.sizeDelta = new Vector2(1020f, 718f);
             ResponsiveTabletLayout.FitModalToSafeArea(crt);
             OurWorldUiKit.ApplyRounded(card.GetComponent<Image>(), OurWorldUiKit.CardSprite, OurWorldUiKit.CardBg);
             OurWorldUiKit.AddCardDropShadow(card.transform, 26f, -10f, 0.6f);
@@ -1391,8 +1415,8 @@ namespace OurWorld.World
                 rowRt.anchorMin = new Vector2(0f, 1f);
                 rowRt.anchorMax = new Vector2(1f, 1f);
                 rowRt.pivot = new Vector2(0.5f, 1f);
-                rowRt.anchoredPosition = new Vector2(0f, -118f - i * 144f);
-                rowRt.sizeDelta = new Vector2(-60f, 128f);
+                rowRt.anchoredPosition = new Vector2(0f, -112f - i * 136f);
+                rowRt.sizeDelta = new Vector2(-60f, 122f);
 
                 OurWorldUiKit.ApplyRounded(row.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, OurWorldUiKit.SurfaceBg);
                 OurWorldUiKit.AddHairlineBorder(row.transform, OurWorldUiKit.SubCardOutlineSprite,
@@ -1423,6 +1447,48 @@ namespace OurWorld.World
                 sbRt.anchoredPosition = new Vector2(-22f, 0f);
                 sbRt.sizeDelta = new Vector2(196f, 58f);
             }
+
+            // Dedicated Special Pro Track Kit IAP banner (Car GT Nitro / MotoGP Pro Kit)
+            GameObject proRow = new GameObject("ProKitBanner", typeof(RectTransform), typeof(Image));
+            proRow.transform.SetParent(card.transform, false);
+            RectTransform proRt = (RectTransform)proRow.transform;
+            proRt.anchorMin = new Vector2(0f, 1f);
+            proRt.anchorMax = new Vector2(1f, 1f);
+            proRt.pivot = new Vector2(0.5f, 1f);
+            proRt.anchoredPosition = new Vector2(0f, -522f);
+            proRt.sizeDelta = new Vector2(-60f, 108f);
+            OurWorldUiKit.ApplyRounded(proRow.GetComponent<Image>(), OurWorldUiKit.SubCardSprite, OurWorldUiKit.SurfaceActive);
+            OurWorldUiKit.AddHairlineBorder(proRow.transform, OurWorldUiKit.SubCardOutlineSprite, OurWorldUiKit.AccentGold);
+
+            _proKitTitleText = OurWorldUiKit.CreateText("ProKitTitle", proRow.transform, string.Empty, 20, FontStyle.Bold, OurWorldUiKit.AccentGold, TextAnchor.MiddleLeft);
+            RectTransform ptRt = _proKitTitleText.rectTransform;
+            ptRt.anchorMin = new Vector2(0f, 0.54f);
+            ptRt.anchorMax = new Vector2(1f, 0.94f);
+            ptRt.offsetMin = new Vector2(24f, 0f);
+            ptRt.offsetMax = new Vector2(-240f, 0f);
+
+            _proKitSubText = OurWorldUiKit.CreateText("ProKitSub", proRow.transform, string.Empty, 15, FontStyle.Normal, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
+            RectTransform psRt = _proKitSubText.rectTransform;
+            psRt.anchorMin = new Vector2(0f, 0.08f);
+            psRt.anchorMax = new Vector2(1f, 0.54f);
+            psRt.offsetMin = new Vector2(24f, 0f);
+            psRt.offsetMax = new Vector2(-240f, 0f);
+
+            _proKitBuyBtn = OurWorldUiKit.CreatePillButton("BtnBuyProKit", proRow.transform,
+                string.Empty, 18, OurWorldUiKit.AccentGold, OurWorldUiKit.InkDark, Color.clear, out _proKitBuyLabel, () =>
+                {
+                    string pid = TrackProProductId(_discipline);
+                    OurWorldIapManager mgr = OurWorldIapManager.EnsureInstance();
+                    mgr.Buy(pid);
+                    if (!string.IsNullOrEmpty(mgr.LastStatusMessage))
+                        PlayerModeController.Instance?.RaiseStatusMessage(mgr.LastStatusMessage);
+                    RefreshMenuTexts();
+                });
+            _proKitBuyBg = (Image)_proKitBuyBtn.targetGraphic;
+            RectTransform pbRt = (RectTransform)_proKitBuyBtn.transform;
+            pbRt.anchorMin = pbRt.anchorMax = pbRt.pivot = new Vector2(1f, 0.5f);
+            pbRt.anchoredPosition = new Vector2(-22f, 0f);
+            pbRt.sizeDelta = new Vector2(196f, 56f);
 
             // Quick switch between Car GT Circuit & MotoGP Circuit right from the paddock modal!
             Button switchBtn = OurWorldUiKit.CreatePillButton("BtnSwitchTrack", card.transform,
@@ -1680,25 +1746,36 @@ namespace OurWorld.World
                 ? $"Wins: {wins}   ·   Personal best lap: {bestStr}   ·   3 rivals, slipstream and nitro"
                 : $"Birincilik: {wins}   ·   En iyi turun: {bestStr}   ·   3 rakip, rüzgâr tüneli ve nitro";
 
+            bool proOwned = HasTrackProPack(_discipline);
             string[] carTiersTr =
             {
                 "Sokak Yarışı Kupası (3 Tur · Ücretsiz Katılım)",
-                "Pro Touring Şampiyonası (3 Tur · Katılım 60 ₺)",
-                "Kuzeyyaka Grand Prix (4 Tur · Katılım 120 ₺)"
+                proOwned ? "Pro Touring Şampiyonası (3 Tur · Ücretsiz · Pro)" : "Pro Touring Şampiyonası (3 Tur · Katılım 60 ₺)",
+                proOwned ? "Kuzeyyaka Grand Prix (4 Tur · Ücretsiz · Pro)" : "Kuzeyyaka Grand Prix (4 Tur · Katılım 120 ₺)"
             };
             string[] motoTiersTr =
             {
                 "Supermoto 450cc Kupası (3 Tur · Ücretsiz Katılım)",
-                "Supersport 600cc Ligi (3 Tur · Katılım 60 ₺)",
-                "Superbike 1000cc Şampiyonlar Kupası (4 Tur · Katılım 120 ₺)"
+                proOwned ? "Supersport 600cc Ligi (3 Tur · Ücretsiz · Pro)" : "Supersport 600cc Ligi (3 Tur · Katılım 60 ₺)",
+                proOwned ? "Superbike 1000cc Şampiyonlar Kupası (4 Tur · Ücretsiz · Pro)" : "Superbike 1000cc Şampiyonlar Kupası (4 Tur · Katılım 120 ₺)"
             };
 
-            string[] carTiersEn = { "Street Racing Cup (3 laps · free entry)", "Pro Touring Championship (3 laps · entry 60 ₺)", "Kuzeyyaka Grand Prix (4 laps · entry 120 ₺)" };
-            string[] motoTiersEn = { "Supermoto 450cc Cup (3 laps · free entry)", "Supersport 600cc League (3 laps · entry 60 ₺)", "Superbike 1000cc Champions Cup (4 laps · entry 120 ₺)" };
+            string[] carTiersEn =
+            {
+                "Street Racing Cup (3 laps · free entry)",
+                proOwned ? "Pro Touring Championship (3 laps · free · Pro)" : "Pro Touring Championship (3 laps · entry 60 ₺)",
+                proOwned ? "Kuzeyyaka Grand Prix (4 laps · free · Pro)" : "Kuzeyyaka Grand Prix (4 laps · entry 120 ₺)"
+            };
+            string[] motoTiersEn =
+            {
+                "Supermoto 450cc Cup (3 laps · free entry)",
+                proOwned ? "Supersport 600cc League (3 laps · free · Pro)" : "Supersport 600cc League (3 laps · entry 60 ₺)",
+                proOwned ? "Superbike 1000cc Champions Cup (4 laps · free · Pro)" : "Superbike 1000cc Champions Cup (4 laps · entry 120 ₺)"
+            };
 
             for (int i = 0; i < 3; i++)
             {
-                int prize = GetFirstPlacePrize(i);
+                int prize = GetEffectiveFirstPlacePrize(_discipline, i);
                 _tierCardTitles[i].text = isCar ? (en ? carTiersEn : carTiersTr)[i] : (en ? motoTiersEn : motoTiersTr)[i];
                 if (en)
                 {
@@ -1708,6 +1785,20 @@ namespace OurWorld.World
                 _tierCardSubs[i].text = isCar
                     ? $"Rakipler: Rüzgâr Berk, Asfalt Kaan, Turbo Selin  ·  1.'lik Ödülü: +{prize} ₺"
                     : $"Rakipler: Apex Emre, Viraj Denizhan, Şimşek Ece  ·  1.'lik Ödülü: +{prize} ₺";
+            }
+
+            string proPid = TrackProProductId(_discipline);
+            OurWorldIapProductSpec proSpec = OurWorldIapCatalog.Find(proPid);
+            if (_proKitTitleText != null && proSpec != null)
+            {
+                string price = OurWorldIapManager.Instance != null
+                    ? OurWorldIapManager.Instance.GetLocalizedPrice(proPid)
+                    : (en ? proSpec.FallbackPriceEn : proSpec.FallbackPriceTr);
+                _proKitTitleText.text = (proOwned ? "✓ " : "★ ") + (en ? proSpec.TitleEn : proSpec.TitleTr) + (proOwned ? (en ? " (Active)" : " (Aktif)") : (en ? " · Pro Store Pack" : " · Özel Pist Paketi"));
+                _proKitSubText.text = en ? proSpec.DetailEn : proSpec.DetailTr;
+                _proKitBuyLabel.text = proOwned ? (en ? "✓ Active" : "✓ Aktif") : (en ? $"Buy · {price}" : $"Al · {price}");
+                _proKitBuyBtn.interactable = !proOwned;
+                if (_proKitBuyBg != null) _proKitBuyBg.color = proOwned ? OurWorldUiKit.AccentTeal : OurWorldUiKit.AccentGold;
             }
         }
 

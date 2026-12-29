@@ -6,18 +6,18 @@ namespace OurWorld.World
     public static partial class FishingSimulationEconomy
     {
         // Local game regulations, expressed in centimetres.
-        public static readonly int[] MinimumSizes = { 40, 13, 25, 25, 25, 20, 90, 15, 20, 125, 20, 45, 40, 115, 40, 22, 60, 60, 45, 20, 70, 22 };
-        private static readonly int[] PreferredBait = { 0, 2, 1, 3, 3, 2, 1, 2, 3, 3, 2, 3, 0, 3, 2, 2, 3, 3, 2, 2, 2, 2 };
-        private static readonly float[] FightFactors = { 1, .8f, 1.2f, 1.4f, 1.3f, 1, 1.6f, .7f, 1.5f, 2, .6f, 1.5f, 1.1f, 2.2f, .7f, 1, 1.5f, 1.8f, 1.4f, .8f, 1.3f, .7f };
+        public static readonly int[] MinimumSizes = { 40, 13, 25, 25, 25, 20, 90, 15, 20, 125, 20, 45, 40, 115, 40, 22, 60, 60, 45, 20, 70, 22, 75, 42, 140 };
+        private static readonly int[] PreferredBait = { 0, 2, 1, 3, 3, 2, 1, 2, 3, 3, 2, 3, 0, 3, 2, 2, 3, 3, 2, 2, 2, 2, 3, 2, 3 };
+        private static readonly float[] FightFactors = { 1, .8f, 1.2f, 1.4f, 1.3f, 1, 1.6f, .7f, 1.5f, 2, .6f, 1.5f, 1.1f, 2.2f, .7f, 1, 1.5f, 1.8f, 1.4f, .8f, 1.3f, .7f, 1.9f, 1.4f, 2.3f };
         private const int FirstDiveOnly = 14;
         public static float CurrentHour => DayNightCycle.Instance != null ? DayNightCycle.Instance.CurrentHour : 12f;
         private static float AbsoluteHour => (Data != null ? Data.gameDayCount : 0) * 24f + CurrentHour;
-        public static int CoolerCapacity => 6 + 4 * Mathf.Clamp(Data != null ? Data.fishingCoolerTier : 0, 0, 3);
+        public static int CoolerCapacity => (6 + 4 * Mathf.Clamp(Data != null ? Data.fishingCoolerTier : 0, 0, 3)) * (OurWorldIapManager.HasSimFishingSonar ? 2 : 1);
         public static int DailyLimit(int index) => Catalog[index].Rarity >= FishRarity.Epic ? 2 : 5;
         public static float LengthCm(int index, float kg) => MinimumSizes[index] * Mathf.Pow(Mathf.Max(0, kg) / Catalog[index].MinWeightKg, 1f / 3f);
         public static float FightStrength(int index, float kg) => FightFactors[index] * Mathf.Sqrt(Mathf.Max(.05f, kg));
-        public static float LineStrength => 1.4f + RodLevel * .35f + (Data != null ? Mathf.Clamp(Data.fishingLineTier, 0, 3) * .85f : 0);
-        public static float ReelSpeed => 1f + (Data != null ? Mathf.Clamp(Data.fishingReelTier, 0, 3) * .15f : 0);
+        public static float LineStrength => (1.4f + RodLevel * .35f + (Data != null ? Mathf.Clamp(Data.fishingLineTier, 0, 3) * .85f : 0)) * (OurWorldIapManager.HasSimFishingSonar ? 1.60f : 1f);
+        public static float ReelSpeed => (1f + (Data != null ? Mathf.Clamp(Data.fishingReelTier, 0, 3) * .15f : 0)) * (OurWorldIapManager.HasSimFishingSonar ? 1.50f : 1f);
 
         private static void EnsureDaily(SaveData d)
         {
@@ -35,7 +35,7 @@ namespace OurWorld.World
             float hour = CurrentHour;
             float twilight = Mathf.Max(Mathf.Clamp01(1 - Mathf.Abs(hour - 6) / 4), Mathf.Clamp01(1 - Mathf.Abs(hour - 18) / 4));
             float weather = NeighborhoodWeatherSystem.Instance != null && NeighborhoodWeatherSystem.Instance.CurrentWeather == NeighborhoodWeatherState.BreezyOvercast ? .8f : 1f;
-            return Random.Range(5f, 10f) * Mathf.Lerp(1.6f, .65f, twilight) * weather;
+            return Random.Range(5f, 10f) * Mathf.Lerp(1.6f, .65f, twilight) * weather * (OurWorldIapManager.HasSimFishingSonar ? 0.50f : 1f);
         }
 
         public static float RollWeight(FishSpeciesSpec spec)
@@ -55,7 +55,7 @@ namespace OurWorld.World
                 if (habitat == FishHabitat.DeepOceanAndDive && !dive && (i == 7 || i == 10)) continue;
                 if (habitat == FishHabitat.Lake && !boat && !dive && i == 6) continue;
                 float chance = Mathf.Pow(.24f, (int)spec.Rarity) * (1 + .12f * (gear - 1));
-                if (dive && (i == 9 || i == 13)) chance *= .15f;
+                if (dive && (i == 9 || i == 13 || i == 24)) chance *= .38f;
                 chance *= PreferredBait[i] == bait ? 2.8f : .65f;
                 bool nocturnal = i == 6 || i == 7 || i == 20;
                 chance *= nocturnal ? (hour < 7 || hour > 19 ? 2f : .4f) : (hour >= 5 && hour <= 20 ? 1f : .35f);

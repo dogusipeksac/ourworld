@@ -143,6 +143,8 @@ namespace OurWorld.UI
         // UI HIERARCHY BUILDER (uGUI · Responsive Safe-Area + Aspect-Aware)
         // =====================================================================
 
+        public const int MenuCanvasSortingOrder = 300;
+
         private void BuildMenuCanvas()
         {
             OurWorldUiKit.EnsureInitialized();
@@ -153,7 +155,7 @@ namespace OurWorld.UI
 
             _menuCanvas = _canvasObj.AddComponent<Canvas>();
             _menuCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            _menuCanvas.sortingOrder = 300;
+            _menuCanvas.sortingOrder = MenuCanvasSortingOrder;
 
             CanvasScaler scaler = _canvasObj.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;

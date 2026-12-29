@@ -33,11 +33,15 @@ namespace OurWorld.Diving
                 (MarineSpecies.Butterflyfish, Life.Reef, new Vector3(640f, 1.4f, 16f), .21f, 4, 3.5f), (MarineSpecies.Butterflyfish, Life.Reef, new Vector3(701f, 1.5f, -51f), .21f, 4, 3.5f),
                 (MarineSpecies.Parrotfish, Life.Reef, new Vector3(643f, 1.3f, -12f), .52f, 3, 7f), (MarineSpecies.Pufferfish, Life.Reef, new Vector3(626f, 1.1f, -16f), .34f, 2, 3f),
                 (MarineSpecies.Seahorse, Life.Upright, new Vector3(622f, .55f, 4f), .22f, 3, .7f), (MarineSpecies.Stingray, Life.Sand, new Vector3(690f, .22f, 14f), 1.3f, 2, 9f),
-                (MarineSpecies.Manta, Life.Open, new Vector3(705f, 9f, 4f), 3.1f, 1, 34f), (MarineSpecies.Sunfish, Life.Open, new Vector3(765f, 11f, -14f), 2.3f, 1, 22f)
+                (MarineSpecies.Manta, Life.Open, new Vector3(705f, 11f, 4f), 3.3f, 1, 34f), (MarineSpecies.Sunfish, Life.Open, new Vector3(765f, 13f, -14f), 2.5f, 1, 22f),
+                (MarineSpecies.SeaBream, Life.Reef, new Vector3(636f, 2.2f, 18f), .56f, 5, 7f), (MarineSpecies.Dentex, Life.Reef, new Vector3(662f, 3.0f, -14f), 1.02f, 3, 9f),
+                (MarineSpecies.GiantGrouper, Life.Reef, new Vector3(726f, 2.4f, 16f), 1.72f, 2, 8f), (MarineSpecies.Amberjack, Life.Open, new Vector3(692f, 8.5f, -24f), 1.75f, 3, 18f),
+                (MarineSpecies.GiantTuna, Life.Open, new Vector3(752f, 14f, 8f), 2.45f, 3, 28f), (MarineSpecies.Sailfish, Life.Open, new Vector3(782f, 16f, -6f), 2.95f, 2, 32f),
+                (MarineSpecies.EagleRay, Life.Open, new Vector3(716f, 6.5f, 26f), 2.65f, 2, 24f), (MarineSpecies.Hammerhead, Life.Open, new Vector3(798f, 12f, 18f), 3.75f, 1, 36f)
             };
             foreach (var p in plan)
             {
-                var g = new Group { Kind = p.kind, Life = p.life, Home = p.at, Size = p.size, Roam = p.roam, Rate = (p.life == Life.Open ? 1.1f : p.life == Life.Upright ? .12f : .42f) / Mathf.Max(1f, p.roam), Phase = R(0f, 6f), Flat = p.kind == MarineSpecies.Stingray || p.kind == MarineSpecies.Manta };
+                var g = new Group { Kind = p.kind, Life = p.life, Home = p.at, Size = p.size, Roam = p.roam, Rate = (p.life == Life.Open ? 1.1f : p.life == Life.Upright ? .12f : .42f) / Mathf.Max(1f, p.roam), Phase = R(0f, 6f), Flat = p.kind == MarineSpecies.Stingray || p.kind == MarineSpecies.Manta || p.kind == MarineSpecies.EagleRay };
                 for (int i = 0; i < p.count; i++)
                 {
                     var go = new GameObject("Reef_" + p.kind); go.transform.SetParent(root, false);
@@ -105,7 +109,7 @@ namespace OurWorld.Diving
                 }
                 bool wings = g.Flat;
                 f.Beat += dt * (wings ? 1.9f : g.Kind == MarineSpecies.Sunfish ? 1.6f : g.Life == Life.Upright ? 1.4f : 5f + speed * 9f);
-                _block.SetVector(Swim, new Vector4(f.Beat, wings ? (g.Kind == MarineSpecies.Manta ? .16f : .11f) : g.Life == Life.Upright ? .02f : g.Kind == MarineSpecies.Sunfish ? .10f : .06f, 0f, 0f));
+                _block.SetVector(Swim, new Vector4(f.Beat, wings ? (g.Kind == MarineSpecies.Manta || g.Kind == MarineSpecies.EagleRay ? .15f : .11f) : g.Life == Life.Upright ? .02f : g.Kind == MarineSpecies.Sunfish ? .10f : .06f, 0f, 0f));
                 _block.SetFloat(Vertical, wings ? 1f : 0f);
                 f.Skin.SetPropertyBlock(_block);
             }

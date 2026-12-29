@@ -53,10 +53,15 @@ namespace OurWorld.Fishing
             GameFeelAudio.PlayUiClick();
         }
 
-        private void OnEnable() => FishingProgress.Changed += OnChanged;
+        private void OnEnable()
+        {
+            FishingProgress.Changed += OnChanged;
+            if (OurWorldIapManager.Instance != null) OurWorldIapManager.Instance.OnEntitlementsChanged += OnChanged;
+        }
         private void OnDisable()
         {
             FishingProgress.Changed -= OnChanged;
+            if (OurWorldIapManager.Instance != null) OurWorldIapManager.Instance.OnEntitlementsChanged -= OnChanged;
             PlayerModeController.Instance?.SetModalLock(this, false);
         }
 
@@ -171,7 +176,7 @@ namespace OurWorld.Fishing
             FishingSimulationEconomy.GetFishingLevelProgress(out int lv, out int into, out int need);
             int money = SaveManager.Instance != null ? SaveManager.Instance.Data.money : 0;
             _title.text = En ? "Fishing" : "Balıkçılık";
-            _info.text = $"{(En ? "Level" : "Seviye")} {lv}  ·  {into}/{need} XP  ·  {money:N0} ₺  ·  {(En ? "bag" : "çanta")} {FishingProgress.CarriedCount}/{FishingProgress.Rig.Bag.capacity}  ·  {(En ? "freezer" : "dondurucu")} {FishingProgress.StoredCount}/{FishingCatalog.Tuning.storageCapacity}";
+            _info.text = $"{(En ? "Level" : "Seviye")} {lv}  ·  {into}/{need} XP  ·  {money:N0} ₺  ·  {(En ? "bag" : "çanta")} {FishingProgress.CarriedCount}/{FishingProgress.BagCapacity}  ·  {(En ? "freezer" : "dondurucu")} {FishingProgress.StoredCount}/{FishingCatalog.Tuning.storageCapacity}";
             switch (_tab)
             {
                 case Tab.Tackle: Tackle(); break;
@@ -223,6 +228,7 @@ namespace OurWorld.Fishing
         private static OurWorldIconId IconFor(string row)
         {
             string id = row.Substring(row.IndexOf('_') + 1);
+            if (row.StartsWith("SimSpecial_")) return OurWorldIconId.UiCrown;
             if (row == "Respool") return OurWorldIconId.TackleLine;
             if (row.StartsWith("Species_")) return SpeciesIcon(id);
             if (row.StartsWith("Fish_")) { int uid; CaughtFish f = int.TryParse(id, out uid) ? FishingProgress.Find(uid) : null; return f != null ? SpeciesIcon(f.species) : OurWorldIconId.UiFish; }
@@ -324,6 +330,22 @@ namespace OurWorld.Fishing
 
         private void Tackle()
         {
+            OurWorldIapProductSpec sonarSpec = OurWorldIapCatalog.Find(OurWorldIapCatalog.SimFishingSonarId);
+            if (sonarSpec != null)
+            {
+                bool hasSonar = OurWorldIapManager.HasSimFishingSonar;
+                string price = OurWorldIapManager.Instance != null ? OurWorldIapManager.Instance.GetLocalizedPrice(OurWorldIapCatalog.SimFishingSonarId) : (En ? sonarSpec.FallbackPriceEn : sonarSpec.FallbackPriceTr);
+                string title = (hasSonar ? "✓ " : "★ ") + (En ? sonarSpec.TitleEn : sonarSpec.TitleTr) + (hasSonar ? (En ? " (Active)" : " (Aktif)") : (En ? " · Pro" : " · Özel"));
+                Row("SimSpecial_fishing_sonar", title, En ? sonarSpec.DetailEn : sonarSpec.DetailTr, true, hasSonar ? OurWorldUiKit.AccentTeal : OurWorldUiKit.AccentGold,
+                    new Act("BuySimFishingSonar", hasSonar ? (En ? "Active" : "Aktif") : price, hasSonar ? OurWorldUiKit.AccentTeal : OurWorldUiKit.AccentGold, () =>
+                    {
+                        OurWorldIapManager mgr = OurWorldIapManager.EnsureInstance();
+                        mgr.OnEntitlementsChanged -= OnChanged;
+                        mgr.OnEntitlementsChanged += OnChanged;
+                        mgr.Buy(OurWorldIapCatalog.SimFishingSonarId);
+                        if (!string.IsNullOrEmpty(mgr.LastStatusMessage)) Say(mgr.LastStatusMessage, false);
+                    }, !hasSonar));
+            }
             FishingRig rig = FishingProgress.Rig;
             GearDef line = rig.Line;
             bool worn = rig.LineWear >= .01f;

@@ -14,9 +14,9 @@ namespace OurWorld.Diving
     /// <summary>
     /// Physically believable underwater bathymetry, habitat zones and southward surface/mid-water
     /// current profile for the Istanbul Bosphorus Strait (X: -745..-575, Z: -440..+440).
-    /// Provides coastal shallows (-1.9..-3.5m), sloped drop-offs (-3.5..-9.5m), a deep central
-    /// shipping channel (-10.5..-14.2m), grounded islet/pylon shoals and two discovery pockets
-    /// (Kiz Kulesi Sunken Taka at -8.2m and Bridge Deep Channel at -13.8m).
+    /// Provides coastal shallows (-2.05..-4.20m), dramatic sloped basalt drop-offs (-4.20..-15.2m),
+    /// a deep central shipping channel (-15.2..-20.8m), grounded islet/pylon shoals and two discovery
+    /// pockets (Kiz Kulesi Sunken Taka at -11.2m and Bridge Deep Channel trench at -22.6m).
     /// </summary>
     public static class BosphorusBathymetry
     {
@@ -28,11 +28,11 @@ namespace OurWorld.Diving
 
         /// <summary>Kiz Kulesi Sunken Taka discovery pocket (30m west of Uskudar quay).</summary>
         public static readonly Vector2 TakaPocketCenter = new Vector2(-604f, -148f);
-        public const float TakaPocketFloorY = -8.2f;
+        public const float TakaPocketFloorY = -11.2f;
 
-        /// <summary>Deep central channel pocket south of the Bosphorus Bridge.</summary>
+        /// <summary>Deep central channel trench south of the Bosphorus Bridge.</summary>
         public static readonly Vector2 BridgeDeepPocketCenter = new Vector2(-660f, -45f);
-        public const float BridgeDeepPocketFloorY = -13.8f;
+        public const float BridgeDeepPocketFloorY = -22.6f;
 
         /// <summary>Kiz Kulesi rocky islet center — raised shoal keeps the islet grounded underwater.</summary>
         public static readonly Vector2 KizKulesiCenter = new Vector2(-625f, -170f);
@@ -61,16 +61,16 @@ namespace OurWorld.Diving
             float dShore = Mathf.Min(cx - XMin, XMax - cx); // 0m at quay .. 85m at center
 
             // 1. Cross-strait bathymetry profile:
-            //    0..11m: coastal shallow shelf (-1.85m -> -3.35m)
-            //    11..38m: sloped basalt drop-off (-3.35m -> -10.2m)
-            //    38..85m: deep central channel (-10.2m -> -12.7m)
-            float tShallow = Smooth01(0f, 11f, dShore);
-            float tSlope = Smooth01(11f, 38f, dShore);
-            float tDeep = Smooth01(38f, 82f, dShore);
+            //    0..10m: coastal shallow shelf (-2.05m -> -4.20m)
+            //    10..36m: dramatic sloped basalt drop-off (-4.20m -> -15.2m)
+            //    36..82m: deep central shipping channel (-15.2m -> -20.8m)
+            float tShallow = Smooth01(0f, 10f, dShore);
+            float tSlope = Smooth01(10f, 36f, dShore);
+            float tDeep = Smooth01(36f, 82f, dShore);
 
-            float y = Mathf.Lerp(-1.85f, -3.35f, tShallow);
-            y = Mathf.Lerp(y, -10.2f, tSlope);
-            y = Mathf.Lerp(y, -12.7f, tDeep);
+            float y = Mathf.Lerp(-2.05f, -4.20f, tShallow);
+            y = Mathf.Lerp(y, -15.2f, tSlope);
+            y = Mathf.Lerp(y, -20.8f, tDeep);
 
             // 2. Natural sandbars, current-carved undulations and rock outcrops
             float macro = (Mathf.PerlinNoise(cx * 0.032f + 17.3f, cz * 0.024f + 5.7f) - 0.5f) * 1.40f;
@@ -123,7 +123,7 @@ namespace OurWorld.Diving
                 y = Mathf.Lerp(y, IslandDesertedOceanBuilder.OceanFloorY, mouthBlend);
             }
 
-            return Mathf.Clamp(y, -14.6f, -1.45f);
+            return Mathf.Clamp(y, -24.2f, -1.55f);
         }
 
         /// <summary>Surface normal of the sculpted Bosphorus seabed via central finite differences.</summary>
@@ -145,7 +145,7 @@ namespace OurWorld.Diving
             float dShore = Mathf.Min(worldPos.x - XMin, XMax - worldPos.x);
             float channelFactor = Smooth01(4f, 34f, dShore);
             float depth = Mathf.Max(0f, SurfaceY - worldPos.y);
-            float depthFactor = Mathf.Lerp(1.0f, 0.58f, Mathf.InverseLerp(6f, 14f, depth));
+            float depthFactor = Mathf.Lerp(1.0f, 0.52f, Mathf.InverseLerp(8f, 22f, depth));
 
             float dTaka = Vector2.Distance(new Vector2(worldPos.x, worldPos.z), TakaPocketCenter);
             float shelter = Mathf.Lerp(0.32f, 1.0f, Smooth01(7f, 18f, dTaka));
@@ -161,8 +161,8 @@ namespace OurWorld.Diving
             if (Vector2.Distance(new Vector2(x, z), TakaPocketCenter) < 17f)
                 return BosphorusHabitat.WreckPocket;
             float floor = FloorAt(x, z);
-            if (floor > -4.2f) return BosphorusHabitat.ShallowShelf;
-            if (floor > -9.6f) return BosphorusHabitat.MidSlopeReef;
+            if (floor > -5.2f) return BosphorusHabitat.ShallowShelf;
+            if (floor > -13.8f) return BosphorusHabitat.MidSlopeReef;
             return BosphorusHabitat.DeepChannel;
         }
     }

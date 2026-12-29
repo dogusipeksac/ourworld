@@ -284,10 +284,12 @@ namespace OurWorld.Fishing
             return true;
         }
 
+        public static int BagCapacity => Rig.Bag.capacity * (OurWorldIapManager.HasSimFishingSonar ? 2 : 1);
+
         public static bool Keep(CaughtFish f, bool toStorage, out string message)
         {
             if (!CanKeep(f, out message)) return false;
-            if (toStorage ? StoredCount >= T.storageCapacity : CarriedCount >= Rig.Bag.capacity)
+            if (toStorage ? StoredCount >= T.storageCapacity : CarriedCount >= BagCapacity)
             {
                 message = toStorage ? (En ? "Freezer is full" : "Derin dondurucu dolu") : (En ? "Fishing bag is full" : "Balık çantası dolu");
                 return false;
@@ -340,7 +342,7 @@ namespace OurWorld.Fishing
             message = string.Empty;
             if (f == null || f.stored == store) return false;
             if (store && StoredCount >= T.storageCapacity) { message = En ? "Freezer is full" : "Derin dondurucu dolu"; return false; }
-            if (!store && CarriedCount >= Rig.Bag.capacity) { message = En ? "Fishing bag is full" : "Balık çantası dolu"; return false; }
+            if (!store && CarriedCount >= BagCapacity) { message = En ? "Fishing bag is full" : "Balık çantası dolu"; return false; }
             if (store) f.freshness = Freshness(f);
             else { f.day = Day; f.hour = Hour; f.freshness *= T.frozenPrice; }
             f.stored = store;

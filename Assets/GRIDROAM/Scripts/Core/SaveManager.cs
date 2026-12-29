@@ -409,6 +409,46 @@ namespace OurWorld.Core
             to.ownsIapAutoGoldChromeKit |= from.ownsIapAutoGoldChromeKit;
             to.ownsIapSportNeonCleats |= from.ownsIapSportNeonCleats;
             to.ownsIapValetVipTuxedo |= from.ownsIapValetVipTuxedo;
+            // Simulation Special Permanent Pro Packs (Non-Consumable)
+            to.ownsIapSimDivingScuba |= from.ownsIapSimDivingScuba || (from.diving != null && from.diving.specialTankOwned);
+            if (to.ownsIapSimDivingScuba)
+            {
+                if (to.diving == null) to.diving = new DivingSave();
+                to.diving.specialTankOwned = true;
+            }
+            to.ownsIapSimAgroMaster |= from.ownsIapSimAgroMaster;
+            to.ownsIapSimFishingSonar |= from.ownsIapSimFishingSonar;
+            to.ownsIapSimAutoProKit |= from.ownsIapSimAutoProKit;
+            if (to.ownsIapSimAutoProKit) to.hasProObdScanner = true;
+            to.ownsIapSimWashTurbo |= from.ownsIapSimWashTurbo;
+            to.ownsIapSimValetVip |= from.ownsIapSimValetVip;
+            if (to.ownsIapSimValetVip)
+            {
+                to.hasValetParkSensor = true;
+                to.hasValetVipRadio = true;
+                to.hasValetRedCarpet = true;
+            }
+            to.ownsIapSimParkingPilot |= from.ownsIapSimParkingPilot;
+            if (to.ownsIapSimParkingPilot)
+            {
+                if (to.parking == null) to.parking = new ParkingSave();
+                to.parking.frontSensors = to.parking.rearSensors = to.parking.rearCamera = to.parking.topCamera = to.parking.guides = true;
+            }
+            to.ownsIapSimSportsPro |= from.ownsIapSimSportsPro;
+            to.ownsIapSimCarRaceNitro |= from.ownsIapSimCarRaceNitro;
+            to.ownsIapSimMotoRaceGp |= from.ownsIapSimMotoRaceGp;
+            to.ownsIapOutfitGoldTuxedo |= from.ownsIapOutfitGoldTuxedo;
+            to.ownsIapOutfitCyberStreet |= from.ownsIapOutfitCyberStreet;
+            to.ownsIapOutfitBosphorusCaptain |= from.ownsIapOutfitBosphorusCaptain;
+            to.ownsIapOutfitGtRacer |= from.ownsIapOutfitGtRacer;
+            to.ownsIapOutfitStreetKing |= from.ownsIapOutfitStreetKing;
+            to.ownsIapOutfitObsidianBiker |= from.ownsIapOutfitObsidianBiker;
+            to.ownsIapOutfitRoyalOttoman |= from.ownsIapOutfitRoyalOttoman;
+            to.ownsIapOutfitRivieraBoss |= from.ownsIapOutfitRivieraBoss;
+            if (string.IsNullOrEmpty(to.equippedPremiumOutfitId) && !string.IsNullOrEmpty(from.equippedPremiumOutfitId))
+            {
+                to.equippedPremiumOutfitId = from.equippedPremiumOutfitId;
+            }
         }
 
         /// <summary>Tells the HUD about money that was already added to the save and written to disk (store purchases).</summary>

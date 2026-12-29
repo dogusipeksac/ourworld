@@ -1,5 +1,6 @@
-Bizim Dünyamız 1.6.1
-• Işınlanma 3 seçenekle geri döndü: Ödüllü reklam izleyerek ücretsiz ışınlan, 200 ₺ ile anında git veya ücretsiz GPS yol tarifi al
-• Ana kavşaklara kırmızı-sarı-yeşil trafik ışıkları, yaya geçitleri ve ışıklara uyan NPC araç/yaya sistemi eklendi
-• Fotogerçekçi mobil PBR materyalleri, gelişmiş gün batımı/gece aydınlatması ve yenilenen ATM, yakıt pompası ile sokak detayları
-• Gölet kenarındaki simitçi konumu düzeltildi, grafik profilleri ve bellek kullanımı optimize edildi
+Bizim Dünyamız 1.7.0
+• 10 kalıcı simülasyon paketi (1 saatlik Özel Dalış Tüpü, Süper Çiftlik, Pro Balıkçı, Usta Tamir, VIP Vale...) ve 8 3D lüks kıyafet eklendi
+• Boğaz 30 m derinleştirildi; 8 yeni büyük balık ve deniz canlısı eklendi
+• Detaylı araç iç mekânları, canlı trafik ışıkları, 3 seçenekli ışınlanma ve gerçekçi araç alma
+• Çiftlik inşaat ustaları + 2 saat hızlandırma ve telefona yeni canlı Hata & Bug Panosu
+• Balkon, zemin, menü katmanı, simitçi konumu ve mobil PBR görsel iyileştirmeleri

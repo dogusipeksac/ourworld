@@ -415,6 +415,22 @@ namespace OurWorld.Core
                 d.ownsIapVipPetAccessories = false;
                 changed = true;
             }
+            else if (productId == OurWorldIapCatalog.SimDivingScubaId && (d.ownsIapSimDivingScuba || (d.diving != null && d.diving.specialTankOwned)))
+            {
+                d.ownsIapSimDivingScuba = false;
+                if (d.diving != null) d.diving.specialTankOwned = false;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.SimAgroMasterId && d.ownsIapSimAgroMaster) { d.ownsIapSimAgroMaster = false; changed = true; }
+            else if (productId == OurWorldIapCatalog.SimFishingSonarId && d.ownsIapSimFishingSonar) { d.ownsIapSimFishingSonar = false; changed = true; }
+            else if (productId == OurWorldIapCatalog.SimAutoProKitId && d.ownsIapSimAutoProKit) { d.ownsIapSimAutoProKit = false; changed = true; }
+            else if (productId == OurWorldIapCatalog.SimWashTurboId && d.ownsIapSimWashTurbo) { d.ownsIapSimWashTurbo = false; changed = true; }
+            else if (productId == OurWorldIapCatalog.SimValetVipId && d.ownsIapSimValetVip) { d.ownsIapSimValetVip = false; changed = true; }
+            else if (productId == OurWorldIapCatalog.SimParkingPilotId && d.ownsIapSimParkingPilot) { d.ownsIapSimParkingPilot = false; changed = true; }
+            else if (productId == OurWorldIapCatalog.SimSportsProId && d.ownsIapSimSportsPro) { d.ownsIapSimSportsPro = false; changed = true; }
+            else if (productId == OurWorldIapCatalog.SimCarRaceNitroId && d.ownsIapSimCarRaceNitro) { d.ownsIapSimCarRaceNitro = false; changed = true; }
+            else if (productId == OurWorldIapCatalog.SimMotoRaceGpId && d.ownsIapSimMotoRaceGp) { d.ownsIapSimMotoRaceGp = false; changed = true; }
+            else if (RevokeOutfitEntitlement(d, productId)) { changed = true; }
             if (changed)
             {
                 SaveManager.Instance.TrySave();
@@ -451,10 +467,39 @@ namespace OurWorld.Core
             return LocalizationService.IsEnglish ? spec.FallbackPriceEn : spec.FallbackPriceTr;
         }
 
+        public static bool HasSimDivingScuba  => IsOwned(OurWorldIapCatalog.SimDivingScubaId);
+        public static bool HasSimAgroMaster   => IsOwned(OurWorldIapCatalog.SimAgroMasterId);
+        public static bool HasSimFishingSonar => IsOwned(OurWorldIapCatalog.SimFishingSonarId);
+        public static bool HasSimAutoProKit   => IsOwned(OurWorldIapCatalog.SimAutoProKitId);
+        public static bool HasSimWashTurbo    => IsOwned(OurWorldIapCatalog.SimWashTurboId);
+        public static bool HasSimValetVip     => IsOwned(OurWorldIapCatalog.SimValetVipId);
+        public static bool HasSimParkingPilot => IsOwned(OurWorldIapCatalog.SimParkingPilotId);
+        public static bool HasSimSportsPro    => IsOwned(OurWorldIapCatalog.SimSportsProId);
+        public static bool HasSimCarRaceNitro => IsOwned(OurWorldIapCatalog.SimCarRaceNitroId);
+        public static bool HasSimMotoRaceGp   => IsOwned(OurWorldIapCatalog.SimMotoRaceGpId);
+
         public static bool IsOwned(string productId)
         {
             SaveData d = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
             if (d == null) return false;
+            if (productId == OurWorldIapCatalog.SimDivingScubaId) return d.ownsIapSimDivingScuba || (d.diving != null && d.diving.specialTankOwned);
+            if (productId == OurWorldIapCatalog.SimAgroMasterId) return d.ownsIapSimAgroMaster;
+            if (productId == OurWorldIapCatalog.SimFishingSonarId) return d.ownsIapSimFishingSonar;
+            if (productId == OurWorldIapCatalog.SimAutoProKitId) return d.ownsIapSimAutoProKit;
+            if (productId == OurWorldIapCatalog.SimWashTurboId) return d.ownsIapSimWashTurbo;
+            if (productId == OurWorldIapCatalog.SimValetVipId) return d.ownsIapSimValetVip;
+            if (productId == OurWorldIapCatalog.SimParkingPilotId) return d.ownsIapSimParkingPilot;
+            if (productId == OurWorldIapCatalog.SimSportsProId) return d.ownsIapSimSportsPro;
+            if (productId == OurWorldIapCatalog.SimCarRaceNitroId) return d.ownsIapSimCarRaceNitro;
+            if (productId == OurWorldIapCatalog.SimMotoRaceGpId) return d.ownsIapSimMotoRaceGp;
+            if (productId == OurWorldIapCatalog.OutfitGoldTuxedoId) return d.ownsIapOutfitGoldTuxedo;
+            if (productId == OurWorldIapCatalog.OutfitCyberStreetId) return d.ownsIapOutfitCyberStreet;
+            if (productId == OurWorldIapCatalog.OutfitBosphorusCaptainId) return d.ownsIapOutfitBosphorusCaptain;
+            if (productId == OurWorldIapCatalog.OutfitGtRacerId) return d.ownsIapOutfitGtRacer;
+            if (productId == OurWorldIapCatalog.OutfitStreetKingId) return d.ownsIapOutfitStreetKing;
+            if (productId == OurWorldIapCatalog.OutfitObsidianBikerId) return d.ownsIapOutfitObsidianBiker;
+            if (productId == OurWorldIapCatalog.OutfitRoyalOttomanId) return d.ownsIapOutfitRoyalOttoman;
+            if (productId == OurWorldIapCatalog.OutfitRivieraBossId) return d.ownsIapOutfitRivieraBoss;
             if (productId == OurWorldIapCatalog.TacticalWeaponSkinsId) return d.ownsIapTacticalWeaponSkins;
             if (productId == OurWorldIapCatalog.LuxuryGarageBoatId) return d.ownsIapLuxuryGarageBoat;
             if (productId == OurWorldIapCatalog.VipPetAccessoriesId) return d.ownsIapVipPetAccessories;
@@ -470,6 +515,12 @@ namespace OurWorld.Core
         {
             bool en = LocalizationService.IsEnglish;
             if (!OurWorldIapCatalog.IsOnSale(productId) || IsBusy) return;
+            if (!OurWorldIapCatalog.IsConsumableProduct(productId) && IsOwned(productId))
+            {
+                LastStatusMessage = en ? "You already own this item." : "Bu ürüne zaten sahipsin.";
+                OnEntitlementsChanged?.Invoke();
+                return;
+            }
             if (_store == null || !IsInitialized)
             {
                 LastStatusMessage = en ? "Connecting to store, please retry..." : "Mağazaya bağlanılıyor, lütfen tekrar dene...";
@@ -612,6 +663,72 @@ namespace OurWorld.Core
                 d.ownsIapValetVipTuxedo = true;
                 changed = true;
             }
+            else if (productId == OurWorldIapCatalog.SimDivingScubaId && (!d.ownsIapSimDivingScuba || d.diving == null || !d.diving.specialTankOwned))
+            {
+                d.ownsIapSimDivingScuba = true;
+                if (d.diving == null) d.diving = new DivingSave();
+                d.diving.specialTankOwned = true;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.SimAgroMasterId && !d.ownsIapSimAgroMaster)
+            {
+                d.ownsIapSimAgroMaster = true;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.SimFishingSonarId && !d.ownsIapSimFishingSonar)
+            {
+                d.ownsIapSimFishingSonar = true;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.SimAutoProKitId && !d.ownsIapSimAutoProKit)
+            {
+                d.ownsIapSimAutoProKit = true;
+                d.hasProObdScanner = true;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.SimWashTurboId && !d.ownsIapSimWashTurbo)
+            {
+                d.ownsIapSimWashTurbo = true;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.SimValetVipId && !d.ownsIapSimValetVip)
+            {
+                d.ownsIapSimValetVip = true;
+                d.hasValetParkSensor = true;
+                d.hasValetVipRadio = true;
+                d.hasValetRedCarpet = true;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.SimParkingPilotId && !d.ownsIapSimParkingPilot)
+            {
+                d.ownsIapSimParkingPilot = true;
+                if (d.parking == null) d.parking = new ParkingSave();
+                d.parking.frontSensors = true;
+                d.parking.rearSensors = true;
+                d.parking.rearCamera = true;
+                d.parking.topCamera = true;
+                d.parking.guides = true;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.SimSportsProId && !d.ownsIapSimSportsPro)
+            {
+                d.ownsIapSimSportsPro = true;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.SimCarRaceNitroId && !d.ownsIapSimCarRaceNitro)
+            {
+                d.ownsIapSimCarRaceNitro = true;
+                changed = true;
+            }
+            else if (productId == OurWorldIapCatalog.SimMotoRaceGpId && !d.ownsIapSimMotoRaceGp)
+            {
+                d.ownsIapSimMotoRaceGp = true;
+                changed = true;
+            }
+            else if (GrantOutfitEntitlement(d, productId))
+            {
+                changed = true;
+            }
 
             if (!string.IsNullOrEmpty(transactionId))
             {
@@ -633,6 +750,43 @@ namespace OurWorld.Core
             LakeBoatingManager.Instance?.RefreshVipYachtVisuals();
             PetCompanionManager.Instance?.RefreshVipAccessories();
             TacticalArenaMatch.Instance?.RefreshPlayerWeaponSkinLive();
+            if (d.ownsIapSimDivingScuba || (d.diving != null && d.diving.specialTankOwned))
+            {
+                OurWorld.Diving.DiveSystem.Instance?.OnSpecialTankPurchased();
+            }
+            PlayerModeController.Instance?.FootController?.ApplySavedAppearance();
+            FishingSimulationEconomy.NotifyChanged();
+            SportsCareerSimulation.NotifyChanged();
+        }
+
+        private static bool GrantOutfitEntitlement(SaveData d, string productId)
+        {
+            bool granted = false;
+            if (productId == OurWorldIapCatalog.OutfitGoldTuxedoId && !d.ownsIapOutfitGoldTuxedo) { d.ownsIapOutfitGoldTuxedo = true; granted = true; }
+            else if (productId == OurWorldIapCatalog.OutfitCyberStreetId && !d.ownsIapOutfitCyberStreet) { d.ownsIapOutfitCyberStreet = true; granted = true; }
+            else if (productId == OurWorldIapCatalog.OutfitBosphorusCaptainId && !d.ownsIapOutfitBosphorusCaptain) { d.ownsIapOutfitBosphorusCaptain = true; granted = true; }
+            else if (productId == OurWorldIapCatalog.OutfitGtRacerId && !d.ownsIapOutfitGtRacer) { d.ownsIapOutfitGtRacer = true; granted = true; }
+            else if (productId == OurWorldIapCatalog.OutfitStreetKingId && !d.ownsIapOutfitStreetKing) { d.ownsIapOutfitStreetKing = true; granted = true; }
+            else if (productId == OurWorldIapCatalog.OutfitObsidianBikerId && !d.ownsIapOutfitObsidianBiker) { d.ownsIapOutfitObsidianBiker = true; granted = true; }
+            else if (productId == OurWorldIapCatalog.OutfitRoyalOttomanId && !d.ownsIapOutfitRoyalOttoman) { d.ownsIapOutfitRoyalOttoman = true; granted = true; }
+            else if (productId == OurWorldIapCatalog.OutfitRivieraBossId && !d.ownsIapOutfitRivieraBoss) { d.ownsIapOutfitRivieraBoss = true; granted = true; }
+            if (granted) d.equippedPremiumOutfitId = productId; // Immediately wear newly bought luxury outfit!
+            return granted;
+        }
+
+        private static bool RevokeOutfitEntitlement(SaveData d, string productId)
+        {
+            bool revoked = false;
+            if (productId == OurWorldIapCatalog.OutfitGoldTuxedoId && d.ownsIapOutfitGoldTuxedo) { d.ownsIapOutfitGoldTuxedo = false; revoked = true; }
+            else if (productId == OurWorldIapCatalog.OutfitCyberStreetId && d.ownsIapOutfitCyberStreet) { d.ownsIapOutfitCyberStreet = false; revoked = true; }
+            else if (productId == OurWorldIapCatalog.OutfitBosphorusCaptainId && d.ownsIapOutfitBosphorusCaptain) { d.ownsIapOutfitBosphorusCaptain = false; revoked = true; }
+            else if (productId == OurWorldIapCatalog.OutfitGtRacerId && d.ownsIapOutfitGtRacer) { d.ownsIapOutfitGtRacer = false; revoked = true; }
+            else if (productId == OurWorldIapCatalog.OutfitStreetKingId && d.ownsIapOutfitStreetKing) { d.ownsIapOutfitStreetKing = false; revoked = true; }
+            else if (productId == OurWorldIapCatalog.OutfitObsidianBikerId && d.ownsIapOutfitObsidianBiker) { d.ownsIapOutfitObsidianBiker = false; revoked = true; }
+            else if (productId == OurWorldIapCatalog.OutfitRoyalOttomanId && d.ownsIapOutfitRoyalOttoman) { d.ownsIapOutfitRoyalOttoman = false; revoked = true; }
+            else if (productId == OurWorldIapCatalog.OutfitRivieraBossId && d.ownsIapOutfitRivieraBoss) { d.ownsIapOutfitRivieraBoss = false; revoked = true; }
+            if (revoked && d.equippedPremiumOutfitId == productId) d.equippedPremiumOutfitId = string.Empty;
+            return revoked;
         }
 
         private static Product GetFirstProduct(Order order)

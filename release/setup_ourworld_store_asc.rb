@@ -2,7 +2,8 @@
 # encoding: utf-8
 # frozen_string_literal: true
 
-# Creates or completes the consumables of docs/IAP_PRODUCTS.md (game money and developer support) on App Store Connect:
+# Creates or completes all 26 active IAP products of docs/IAP_PRODUCTS.md (10 Non-Consumable simulation specials +
+# 8 Non-Consumable 3D luxury outfits + 3 Consumable game money packs + 5 Consumable developer support tiers) on App Store Connect:
 # texts (tr, en-US), worldwide availability, Turkish base price, review picture. Safe to run again. Submits nothing for review.
 
 require "jwt"
@@ -38,12 +39,15 @@ end
 
 HOST = "https://api.appstoreconnect.apple.com"
 SHOT = File.expand_path("store_screenshots/iap_review_store.png", __dir__)
-NOTE = "Open the phone in the game, choose the Stats tab, then tap Store. Money packs add in-game money. Support items are optional tips to the developer and give nothing in the game."
+SHOT_OUTFITS = File.expand_path("store_screenshots/iap_review_outfits.png", __dir__)
+NOTE = "Open the Main Menu and tap Store (or open Barber & Style Studio / Moda Kıyısı Boutique / any simulation panel). The Sim Specials tab sells 10 permanent Non-Consumable upgrades, the Outfits tab sells 8 permanent 3D cosmetic outfits (restorable via Restore Purchases), Game Money adds in-game currency, and Support items are optional thank-you tips."
 
-rows = File.readlines(File.expand_path("../docs/IAP_PRODUCTS.md", __dir__), encoding: "utf-8").select { |l| l.start_with?("|") }.map { |l| l.split("|").map(&:strip)[1..] }
-prices = rows.select { |r| r[0].start_with?("`com.") }.to_h { |r| [r[0].delete("`"), r[1][/\d+/].to_f] }
+rows = File.readlines(File.expand_path("../Docs/IAP_PRODUCTS.md", __dir__), encoding: "utf-8").select { |l| l.start_with?("|") }.map { |l| l.split("|").map(&:strip)[1..] }
+product_rows = rows.select { |r| r[0].start_with?("`com.") }
+prices = product_rows.to_h { |r| [r[0].delete("`"), r[1][/\d+/].to_f] }
+types = product_rows.to_h { |r| [r[0].delete("`"), r[2].to_s.downcase.include?("non") ? "NON_CONSUMABLE" : "CONSUMABLE"] }
 texts = rows.to_h { |r| [r[0], r] }
-abort("Expected 8 products, read #{prices.size}") unless prices.size == 8
+abort("Expected 26 products, read #{prices.size}") unless prices.size == 26
 
 def must(what, result)
   c, r = result
@@ -58,9 +62,10 @@ lands = must("territories", api("GET", "#{HOST}/v1/territories?limit=200"))["dat
 
 prices.each do |pid, price|
   t = texts.fetch(pid.split(".").last)
+  iap_type = types.fetch(pid, "CONSUMABLE")
   id = have[pid]
   id ||= must("create #{pid}", api("POST", "#{HOST}/v2/inAppPurchases", { data: { type: "inAppPurchases",
-    attributes: { name: t[3], productId: pid, inAppPurchaseType: "CONSUMABLE", reviewNote: NOTE }, relationships: { app: rel("apps", APP_ID) } } }))["data"]["id"]
+    attributes: { name: t[3], productId: pid, inAppPurchaseType: iap_type, reviewNote: NOTE }, relationships: { app: rel("apps", APP_ID) } } }))["data"]["id"]
 
   done = must("texts", api("GET", "#{HOST}/v2/inAppPurchases/#{id}/inAppPurchaseLocalizations"))["data"].map { |x| x["attributes"]["locale"] }
   { "tr" => t[1, 2], "en-US" => t[3, 2] }.each do |locale, (name, desc)|
@@ -88,9 +93,10 @@ prices.each do |pid, price|
 
   _, shot = api("GET", "#{HOST}/v2/inAppPurchases/#{id}/appStoreReviewScreenshot")
   if shot["data"].nil?
-    bytes = File.binread(SHOT)
+    shot_file = (pid.include?(".outfit_") && File.exist?(SHOT_OUTFITS)) ? SHOT_OUTFITS : SHOT
+    bytes = File.binread(shot_file)
     r = must("picture", api("POST", "#{HOST}/v1/inAppPurchaseAppStoreReviewScreenshots", { data: { type: "inAppPurchaseAppStoreReviewScreenshots",
-      attributes: { fileName: File.basename(SHOT), fileSize: bytes.bytesize }, relationships: { inAppPurchaseV2: rel("inAppPurchases", id) } } }))["data"]
+      attributes: { fileName: File.basename(shot_file), fileSize: bytes.bytesize }, relationships: { inAppPurchaseV2: rel("inAppPurchases", id) } } }))["data"]
     r["attributes"]["uploadOperations"].each do |op|
       u = URI(op["url"])
       req = Net::HTTP::Put.new(u)
@@ -102,5 +108,5 @@ prices.each do |pid, price|
     must("picture commit", api("PATCH", "#{HOST}/v1/inAppPurchaseAppStoreReviewScreenshots/#{r["id"]}", { data: { type: "inAppPurchaseAppStoreReviewScreenshots", id: r["id"],
       attributes: { uploaded: true, sourceFileChecksum: Digest::MD5.hexdigest(bytes) } } }))
   end
-  puts "[OK] #{pid} ₺#{price} id=#{id}"
+  puts "[OK] #{pid} (#{iap_type}) ₺#{price} id=#{id}"
 end

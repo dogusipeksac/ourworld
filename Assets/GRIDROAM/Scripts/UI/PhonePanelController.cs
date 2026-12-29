@@ -294,11 +294,14 @@ namespace OurWorld.UI
             Open();
         }
 
-        public void OpenFeedbackTab()
+        public void OpenFeedbackTab(int board = FeedbackTabView.BoardIdeas)
         {
             if (!IsOpen) Open();
             SelectTab(3);
+            _feedbackView?.SelectBoard(board);
         }
+
+        public void OpenBugBoardTab() => OpenFeedbackTab(FeedbackTabView.BoardBugs);
 
         public void Open()
         {

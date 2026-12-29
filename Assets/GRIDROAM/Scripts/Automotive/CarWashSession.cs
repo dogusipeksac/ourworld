@@ -96,7 +96,7 @@ namespace OurWorld.Automotive
         public void Select(WashTool t)
         {
             string need = t == WashTool.Foam ? "foam" : t == WashTool.Mitt ? "shampoo" : t == WashTool.Wax ? "wax" : t == WashTool.Upholstery ? "interior_kit" : null;
-            if (need != null && !_used.Contains(need))
+            if (need != null && !_used.Contains(need) && !OurWorldIapManager.HasSimWashTurbo)
             {
                 if (!PartsStore.TakeUse(VehicleGarage.Live, need)) { Hint((En ? "Out of stock: " : "Elinde yok: ") + AutomotiveCatalog.Get<PartDef>(need).Name + (En ? ". Order it at the parts tab." : ". Parça sekmesinden sipariş et."), false); return; }
                 _used.Add(need);
@@ -166,17 +166,19 @@ namespace OurWorld.Automotive
             LastDistance = nozzleDistance;
             DirtMask m = Surface.Mask;
             SaveData d = VehicleGarage.Live; VehicleRecord r = VehicleGarage.Active;
+            bool turbo = OurWorldIapManager.HasSimWashTurbo;
+            float speedMul = turbo ? 2.0f : 1f;
             switch (Tool)
             {
                 case WashTool.Washer:
                 {
-                    float angle = NozzleAngle[Nozzle], power = LastPower = JetPower(Pressure, nozzleDistance, angle, -Vector3.Dot(n, dir));
-                    float radius = Mathf.Max(.2f, nozzleDistance * Mathf.Tan(angle * .5f * Mathf.Deg2Rad) + .1f);
+                    float angle = NozzleAngle[Nozzle], power = LastPower = JetPower(Pressure, nozzleDistance, angle, -Vector3.Dot(n, dir)) * speedMul;
+                    float radius = Mathf.Max(.2f, nozzleDistance * Mathf.Tan(angle * .5f * Mathf.Deg2Rad) + .1f) * (turbo ? 1.25f : 1f);
                     Surface.Touch(p, n, radius, (i, w) => m.Rinse(i, power * w * dt * 1.15f));
                     // Water runs down: cells below get wet and a little cleaner.
                     Surface.Touch(p + Vector3.down * .3f, n, radius * .8f, (i, w) => m.Rinse(i, power * w * dt * .12f));
                     if (wheel >= 0) { m.Wheels[wheel] = Mathf.Max(.25f * m.Wheels[wheel], m.Wheels[wheel] - power * dt * .35f); m.Dirty = true; }
-                    float harm = JetHarm(Pressure, nozzleDistance, angle);
+                    float harm = turbo ? 0f : JetHarm(Pressure, nozzleDistance, angle);
                     if (harm > 0f)
                     {
                         VehicleHealth.Wear(d, r, VehicleComponent.Paint, harm * dt); _scratch += harm * dt;
@@ -184,26 +186,26 @@ namespace OurWorld.Automotive
                     }
                     break;
                 }
-                case WashTool.Foam: Surface.Touch(p, n, .42f, (i, w) => m.AddFoam(i, w * dt * 1.6f)); break;
+                case WashTool.Foam: Surface.Touch(p, n, .42f * (turbo ? 1.25f : 1f), (i, w) => m.AddFoam(i, w * dt * 1.6f * speedMul)); break;
                 case WashTool.Mitt:
                 {
                     float scratch = 0f;
-                    Surface.Touch(p, n, .3f, (i, w) => scratch += m.Scrub(i, w * dt * 1.5f));
-                    if (scratch > 0f)
+                    Surface.Touch(p, n, .3f * (turbo ? 1.25f : 1f), (i, w) => scratch += m.Scrub(i, w * dt * 1.5f * speedMul));
+                    if (scratch > 0f && !turbo)
                     {
                         VehicleHealth.Wear(d, r, VehicleComponent.Paint, scratch * .012f); _scratch += scratch * .012f;
                         if (_warn <= 0f && scratch > .002f) { _warn = 3f; Hint(En ? "Dry mud scratches the paint. Foam it first." : "Kuru çamur boyayı çiziyor. Önce köpükle.", false); }
                     }
                     break;
                 }
-                case WashTool.WheelBrush: if (wheel >= 0) { m.Wheels[wheel] = Mathf.Max(0f, m.Wheels[wheel] - dt * .6f); m.Dirty = true; } break;
-                case WashTool.Towel: Surface.Touch(p, n, .36f, (i, w) => m.Dry(i, w * dt * 1.8f)); break;
-                case WashTool.Glass: Surface.Touch(p, n, .3f, (i, w) => { if (m.Mud[i] < .25f) { m.Dust[i] = Mathf.Max(0f, m.Dust[i] - w * dt); m.Stain[i] = Mathf.Max(0f, m.Stain[i] - w * dt * 1.4f); m.Dry(i, w * dt); } }); break;
+                case WashTool.WheelBrush: if (wheel >= 0) { m.Wheels[wheel] = Mathf.Max(0f, m.Wheels[wheel] - dt * .6f * speedMul); m.Dirty = true; } break;
+                case WashTool.Towel: Surface.Touch(p, n, .36f * (turbo ? 1.25f : 1f), (i, w) => m.Dry(i, w * dt * 1.8f * speedMul)); break;
+                case WashTool.Glass: Surface.Touch(p, n, .3f * (turbo ? 1.25f : 1f), (i, w) => { if (m.Mud[i] < .25f || turbo) { m.Dust[i] = Mathf.Max(0f, m.Dust[i] - w * dt * speedMul); m.Stain[i] = Mathf.Max(0f, m.Stain[i] - w * dt * 1.4f * speedMul); m.Dry(i, w * dt * speedMul); } }); break;
                 case WashTool.Wax:
                 {
                     bool refused = false;
-                    Surface.Touch(p, n, .32f, (i, w) => { if (!m.Polish(i, w * dt * .7f)) refused = true; });
-                    if (!refused) VehicleHealth.Set(d, r, VehicleComponent.Paint, Mathf.Min(1f, r.condition[(int)VehicleComponent.Paint] + dt * .0035f));
+                    Surface.Touch(p, n, .32f * (turbo ? 1.25f : 1f), (i, w) => { if (!m.Polish(i, w * dt * .7f * speedMul)) refused = true; });
+                    if (!refused) VehicleHealth.Set(d, r, VehicleComponent.Paint, Mathf.Min(1f, r.condition[(int)VehicleComponent.Paint] + dt * .0035f * speedMul));
                     else if (_warn <= 0f) { _warn = 3f; Hint(En ? "Wash and dry this panel before waxing." : "Bu paneli önce yıka ve kurula.", false); }
                     break;
                 }
@@ -226,7 +228,7 @@ namespace OurWorld.Automotive
                 Vector3 w = _car.transform.TransformPoint(Spots[i]);
                 float t = Mathf.Max(0f, Vector3.Dot(w - ray.origin, ray.direction));
                 if (Vector3.Distance(ray.GetPoint(t), w) > .34f) continue;
-                Inside[i] = Mathf.Min(1f, Inside[i] + dt * .3f);
+                Inside[i] = Mathf.Min(1f, Inside[i] + dt * (OurWorldIapManager.HasSimWashTurbo ? .6f : .3f));
             }
             float sum = 0f; foreach (float v in Inside) sum += v;
             VehicleHealth.Set(VehicleGarage.Live, VehicleGarage.Active, VehicleComponent.Interior, sum / Inside.Length);

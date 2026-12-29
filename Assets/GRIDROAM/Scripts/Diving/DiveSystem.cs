@@ -38,10 +38,14 @@ namespace OurWorld.Diving
         public Vector3 Centre => _foot != null ? _foot.transform.position + Vector3.up * BodyCentre : Vector3.zero;
         public PlayerFootController Foot => _foot;
         public bool Salt { get; private set; }
-        public bool HasTank => FishingSimulationEconomy.ScubaLevel >= T.firstTankLevel;
+        public bool HasSpecialTank => FishingSimulationEconomy.HasSpecialTank;
+        public bool HasTank => HasSpecialTank || FishingSimulationEconomy.ScubaLevel >= T.firstTankLevel;
         public float AirMax => FishingSimulationEconomy.MaxOxygenSeconds;
         public float Air { get; private set; }
         public float Air01 => Mathf.Clamp01(Air / AirMax);
+
+        /// <summary>Immediately tops up underwater oxygen when the Special 1-Hour Scuba Tank is purchased.</summary>
+        public void OnSpecialTankPurchased() => Air = AirMax;
         public bool AscendingTooFast { get; private set; }
         public DiveReef.Item NearItem { get; private set; }
         public DiveHarpoon Harpoon { get; private set; }
@@ -125,7 +129,7 @@ namespace OurWorld.Diving
             if (BosphorusBathymetry.InStrait(p.x, p.z) && !dSave.bosphorusMissionDone && dSave.bosphorusMissionStep == 0)
             {
                 dSave.bosphorusMissionStep = 1;
-                Say("İlk Boğaz Keşfi: Kız Kulesi açıklarındaki batık takayı (-8 m) bul!", "First Bosphorus Dive: Find the sunken Taka (-8 m) off Maiden's Tower!");
+                Say("İlk Boğaz Keşfi: Kız Kulesi açıklarındaki batık takayı (-11 m) bul!", "First Bosphorus Dive: Find the sunken Taka (-11 m) off Maiden's Tower!");
                 return;
             }
             if (_tipShown) return;
@@ -206,18 +210,18 @@ namespace OurWorld.Diving
             if (!jump) _upLatch = false;
             bool up = canMove && (jump && !_upLatch || Hud.UpHeld), down = canMove && (Hud.DownHeld || kb != null && (kb.cKey.isPressed || kb.leftCtrlKey.isPressed));
             Vector2 move = canMove && input != null ? input.MoveInput : Vector2.zero;
-            int level = FishingSimulationEconomy.ScubaLevel;
+            int level = HasSpecialTank ? Mathf.Max(FishingSimulationEconomy.ScubaLevel, 3) : FishingSimulationEconomy.ScubaLevel;
             Quaternion view = Quaternion.Euler(pitch, yaw, 0f);
-            float top = DiveTuning.At(sprint ? T.sprintSpeed : T.swimSpeed, level);
+            float top = DiveTuning.At(sprint ? T.sprintSpeed : T.swimSpeed, level) * (HasSpecialTank ? 1.25f : 1f);
             Vector3 want = Vector3.ClampMagnitude(view * new Vector3(move.x * .8f, 0f, move.y < 0f ? move.y * .6f : move.y), 1f) * top;
             if (up) want.y += T.verticalSpeed;
             if (down) want.y -= T.verticalSpeed;
             if (_autoDown > 0f) { _autoDown -= dt; want.y = Mathf.Min(want.y, -1.5f); }
             // Graded depth buoyancy: buoyant near the surface, neutral mid-water, slight sink in deep water.
             if (!HasTank)
-                want.y += Mathf.Lerp(.32f, -.24f, Mathf.Clamp01(Depth / 16f));
+                want.y += Mathf.Lerp(.32f, -.24f, Mathf.Clamp01(Depth / 24f));
             else
-                want.y += Depth < 3f ? Mathf.Lerp(.14f, 0f, Depth / 3f) : Depth > 9.5f ? Mathf.Lerp(0f, -.14f, Mathf.Clamp01((Depth - 9.5f) / 6f)) : 0f;
+                want.y += Depth < 3f ? Mathf.Lerp(.14f, 0f, Depth / 3f) : Depth > 24f ? Mathf.Lerp(0f, -.12f, Mathf.Clamp01((Depth - 24f) / 12f)) : 0f;
 
             // Real Bosphorus southward current drift (sheltered inside discovery pockets)
             Vector3 current = BosphorusBathymetry.InStrait(foot.transform.position.x, foot.transform.position.z)
@@ -287,7 +291,10 @@ namespace OurWorld.Diving
 
         private void Breathe(bool sprinting, bool swimming, float dt)
         {
-            float use = (sprinting ? T.sprintAir : swimming ? T.swimAir : T.idleAir) * (HasTank ? 1f + Depth * T.airPerDepth : 1f);
+            // Special 1-Hour Pro Tank uses closed-circuit pressure regulation: steady 1.0 s/s -> full 60:00 underwater at any depth!
+            float use = HasSpecialTank
+                ? 1f
+                : (sprinting ? T.sprintAir : swimming ? T.swimAir : T.idleAir) * (HasTank ? 1f + Depth * T.airPerDepth : 1f);
             Air = Mathf.Max(0f, Air - use * dt);
             if (Air01 < T.lowAir && !_lowWarned)
             {
@@ -310,6 +317,7 @@ namespace OurWorld.Diving
 
         private void Ascent(float dt)
         {
+            if (HasSpecialTank) { AscendingTooFast = false; _ascentTime = 0f; return; }
             bool fast = HasTank && DeepestThisDive >= T.bendsFromDepth && AscentRate > T.safeAscent && Depth > 2f;
             _ascentTime = fast ? _ascentTime + dt : Mathf.Max(0f, _ascentTime - dt * .5f);
             AscendingTooFast = fast && _ascentTime > .5f;
@@ -396,6 +404,11 @@ namespace OurWorld.Diving
 
         private static void Reward(int money, int xp)
         {
+            if (FishingSimulationEconomy.HasSpecialTank)
+            {
+                money = Mathf.RoundToInt(money * 1.50f);
+                xp = Mathf.RoundToInt(xp * 1.50f);
+            }
             SaveManager.Instance.AddMoney(money);
             SaveManager.Instance.Data.fishingXp += xp;
             SaveManager.Instance.Save();
@@ -450,6 +463,7 @@ namespace OurWorld.Diving
             s.speared++;
             s.biggestKg = Mathf.Max(s.biggestKg, f.Kg);
             int bonus = _catches >= 2 ? Mathf.Max(15, Mathf.RoundToInt(value * Mathf.Min(.75f, (_catches - 1) * .25f))) : 0;
+            if (HasSpecialTank) bonus += Mathf.Max(20, Mathf.RoundToInt(value * 0.50f));
             if (bonus > 0) SaveManager.Instance.AddMoney(bonus);
             GameFeelAudio.PlayCoinChime();
             string tail = (bonus > 0 ? En ? $" · dive streak x{_catches} +{bonus} ₺" : $" · dalış serisi x{_catches} +{bonus} ₺" : "") + (record ? En ? " · new record" : " · yeni rekor" : "");

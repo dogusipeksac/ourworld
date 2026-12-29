@@ -2019,7 +2019,7 @@
     },
     {
       "key": "ui.tab.feedback",
-      "value": "Ideas"
+      "value": "Ideas & Bugs"
     },
     {
       "key": "feedback.title",
@@ -2030,8 +2030,32 @@
       "value": "What would you like to see in the game? Write your idea — every update adds the most requested ones."
     },
     {
+      "key": "feedback.dev_note_title",
+      "value": "BUILDING THIS GAME TOGETHER · NOTE FROM A SOLO DEV"
+    },
+    {
+      "key": "feedback.dev_note_body",
+      "value": "Hi! I'm building this game all by myself as a solo developer. Share your ideas or report bugs you spot in the two boards below — your help means a lot and I read every single message!"
+    },
+    {
+      "key": "feedback.support_btn",
+      "value": "Support Dev"
+    },
+    {
+      "key": "feedback.board_ideas",
+      "value": "What Should We Add?"
+    },
+    {
+      "key": "feedback.board_bugs",
+      "value": "Bug Report Board"
+    },
+    {
       "key": "feedback.placeholder",
-      "value": "e.g. Add a bus stop and a bus driver job…"
+      "value": "e.g. Add a new job, vehicle or neighborhood event…"
+    },
+    {
+      "key": "feedback.bug_placeholder",
+      "value": "Describe what happened and where (e.g. a car door got stuck on Selman St.)…"
     },
     {
       "key": "feedback.cat.idea",
@@ -2043,11 +2067,19 @@
     },
     {
       "key": "feedback.cat.other",
-      "value": "Other"
+      "value": "General Chat"
     },
     {
       "key": "feedback.send",
       "value": "Send"
+    },
+    {
+      "key": "feedback.send_idea",
+      "value": "Send Idea"
+    },
+    {
+      "key": "feedback.send_bug",
+      "value": "Report Bug"
     },
     {
       "key": "feedback.sending",
@@ -2055,7 +2087,11 @@
     },
     {
       "key": "feedback.sent",
-      "value": "Thank you! Your idea reached us."
+      "value": "Thank you! Your idea reached me."
+    },
+    {
+      "key": "feedback.bug_sent",
+      "value": "Bug report received! We'll fix it together — thank you."
     },
     {
       "key": "feedback.queued",
@@ -2067,7 +2103,7 @@
     },
     {
       "key": "feedback.too_soon",
-      "value": "Please wait a moment, you just sent one."
+      "value": "Please wait a moment, you just sent a message."
     },
     {
       "key": "feedback.error",
@@ -2075,7 +2111,11 @@
     },
     {
       "key": "feedback.privacy",
-      "value": "Your nickname, message and game version are saved anonymously to Firestore."
+      "value": "Your nickname and message are saved anonymously to the live board."
+    },
+    {
+      "key": "feedback.bug_privacy",
+      "value": "Game version & device platform are attached automatically so I can fix it faster."
     },
     {
       "key": "feedback.name_placeholder",
@@ -2083,7 +2123,11 @@
     },
     {
       "key": "feedback.feed_title",
-      "value": "Live Player Messages"
+      "value": "Player Ideas · Live Board"
+    },
+    {
+      "key": "feedback.bug_feed_title",
+      "value": "Reported Bugs · Live Board"
     },
     {
       "key": "feedback.refresh",

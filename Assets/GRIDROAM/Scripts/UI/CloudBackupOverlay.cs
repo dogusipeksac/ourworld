@@ -13,6 +13,7 @@ namespace OurWorld.UI
     /// </summary>
     public class CloudBackupOverlay : MonoBehaviour
     {
+        public const int CanvasSortingOrder = 350;
         public static CloudBackupOverlay Instance { get; private set; }
 
         private GameObject _root;
@@ -48,6 +49,7 @@ namespace OurWorld.UI
         private CloudSaveService _boundService;
 
         public bool IsOpen => _isOpen;
+        public bool CanClose => _closeBtn != null && _closeBtn.gameObject.activeSelf;
 
         public static CloudBackupOverlay EnsureInstance()
         {
@@ -389,7 +391,7 @@ namespace OurWorld.UI
 
             Canvas canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 260;
+            canvas.sortingOrder = CanvasSortingOrder; // Above MainMenu (300), Store (320), FastTravel (340), below WhatsNew (900)
             CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
             OurWorldUiKit.ApplyResponsiveScaler(scaler);
             gameObject.AddComponent<GraphicRaycaster>();

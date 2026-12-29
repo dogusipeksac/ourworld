@@ -168,7 +168,8 @@ namespace OurWorld.Diving
             if (!dive)
             {
                 Set(_startText, En ? "Dive" : "Dal");
-                Set(_gearText, En ? "Dive Gear" : "Dalış Ekipmanı");
+                string tankPrice = OurWorldIapManager.Instance != null ? OurWorldIapManager.Instance.GetLocalizedPrice(OurWorldIapCatalog.SimDivingScubaId) : "₺50";
+                Set(_gearText, s.HasSpecialTank ? (En ? "Dive Gear" : "Dalış Ekipmanı") : (En ? $"Pro Tank · {tankPrice}" : $"Özel Tüp · {tankPrice}"));
                 Set(_marketText, En ? "Fish Market" : "Balık Pazarı");
                 Set(_climbText, En ? "Climb Aboard" : "Tekneye Çık");
                 return;
@@ -176,7 +177,8 @@ namespace OurWorld.Diving
 
             float air = s.Air01;
             bool critical = air < DiveTuning.Get.criticalAir, lowAir = air < DiveTuning.Get.lowAir;
-            Color airColor = critical ? Color.Lerp(OurWorldUiKit.AccentRed, Color.white, Mathf.PingPong(Time.time * 3f, .5f)) : lowAir ? OurWorldUiKit.AccentGold : Aqua;
+            Color normalAirCol = s.HasSpecialTank ? Color.Lerp(OurWorldUiKit.AccentGold, Aqua, 0.35f) : Aqua;
+            Color airColor = critical ? Color.Lerp(OurWorldUiKit.AccentRed, Color.white, Mathf.PingPong(Time.time * 3f, .5f)) : lowAir ? OurWorldUiKit.AccentGold : normalAirCol;
             _airFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(9f, 222f * air), 9f);
             _airFill.color = airColor;
             Color ring = h.Now != DiveHarpoon.State.Loaded ? new Color(1, 1, 1, .2f) : h.Target == null ? new Color(1, 1, 1, .5f) : h.Target.Undersized ? OurWorldUiKit.AccentCoral : OurWorldUiKit.AccentTeal;
@@ -194,7 +196,8 @@ namespace OurWorld.Diving
             Set(_depth, $"{s.Depth:0.0} m");
             string curNote = s.CurrentSpeed > 0.05f ? $" · {(En ? "cur" : "akıntı")} {s.CurrentSpeed:0.0}" : "";
             Set(_info, $"{(En ? "max" : "en derin")} {s.DeepestThisDive:0.0} m · {s.WaterTemp:0}°C{curNote}");
-            Set(_air, (s.HasTank ? En ? "Air " : "Hava " : En ? "Breath " : "Nefes ") + DiveSystem.Clock(s.Air));
+            string airPrefix = s.HasSpecialTank ? (En ? "Pro Tank " : "Özel Tüp ") : s.HasTank ? (En ? "Air " : "Hava ") : (En ? "Breath " : "Nefes ");
+            Set(_air, airPrefix + DiveSystem.Clock(s.Air));
             Set(_records, s.EmergencyAscending ? En ? "Emergency ascent!" : "Acil güvenli çıkış!" : s.AscendingTooFast ? En ? "Too fast, slow down" : "Hızlı çıkıyorsun, yavaşla" : critical ? En ? "Surface now" : "Yüzeye çık" : $"{(En ? "dive" : "dalış")} {DiveSystem.Clock(s.Seconds)}");
             _records.color = s.EmergencyAscending || s.AscendingTooFast || critical ? OurWorldUiKit.AccentCoral : Soft;
 
@@ -208,7 +211,7 @@ namespace OurWorld.Diving
                     ? (En ? "Mission: Surface safely to complete!" : "Görev: Tamamlamak için güvenle yüzeye çık!")
                     : ds.bosphorusMissionStep >= 2
                         ? (En ? "Mission: Collect the Taka chest or amphora" : "Görev: Batık taka sandığını veya amforayı topla")
-                        : (En ? $"Mission: Find Sunken Taka (-8 m) · {distTaka:0} m" : $"Görev: Batık Takayı bul (-8 m) · {distTaka:0} m");
+                        : (En ? $"Mission: Find Sunken Taka (-11 m) · {distTaka:0} m" : $"Görev: Batık Takayı bul (-11 m) · {distTaka:0} m");
                 Set(_missionText, stepText);
             }
 

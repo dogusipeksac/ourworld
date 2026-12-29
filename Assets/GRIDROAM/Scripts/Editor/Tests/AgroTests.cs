@@ -115,5 +115,39 @@ namespace OurWorld.Editor.Tests
         {
             AgroSave s = Farm(50000f); s.xp = 5000; AgroFarm.BuyMachine(s, "tractor_s", 8f, Pay, out _); AgroMachine m = s.machines[0]; m.fuel = .1f; Assert.That(AgroFarm.Refuel(s, m, out _), Is.False, "no diesel in store"); AgroFarm.BuyItem(s, "fuel", 60f, 8f, Pay, out _); Assert.That(AgroFarm.Refuel(s, m, out string why), why); Assert.That(m.fuel, Is.EqualTo(1f).Within(.01f)); m.wear = .97f; Assert.That(AgroSim.Tractor(s), Is.Null, "a broken tractor does not work"); Assert.That(AgroFarm.Service(s, m, 8f, out _), Is.False); AgroFarm.BuyItem(s, "spares", 4f, 8f, Pay, out _); Assert.That(AgroFarm.Service(s, m, 8f, out why), why); Assert.That(m.wear, Is.LessThan(.3f)); Assert.That(AgroCatalog.Machine("plow_l").power, Is.GreaterThan(AgroCatalog.Machine("tractor_s").power));
         }
+
+        [Test]
+        public void Building_RewardedAdSpeedup_ReducesByTwoHoursAndCompletesCleanly()
+        {
+            AgroSave s = Farm(50000f, 10f); s.xp = 9000;
+            Assert.That(AgroFarm.ConstructionAdSpeedupHours, Is.EqualTo(2f));
+            Assert.That(AgroFarm.Build(s, "warehouse", 10f, Pay, out string why), why); // 6 hours -> ready at 16
+            Assert.That(AgroSim.Level(s, "warehouse", 10f), Is.EqualTo(0), "still building before speedup");
+
+            // 1st rewarded ad: 6h -> 4h left
+            Assert.That(AgroFarm.SpeedUpBuilding(s, "warehouse", 10f, AgroFarm.ConstructionAdSpeedupHours, out float rem, out bool done, out why), why);
+            Assert.That(done, Is.False);
+            Assert.That(rem, Is.EqualTo(4f).Within(0.01f));
+            Assert.That(AgroSim.Level(s, "warehouse", 10f), Is.EqualTo(0));
+
+            // 2nd & 3rd rewarded ads: 4h -> 2h -> 0h (completed!)
+            Assert.That(AgroFarm.SpeedUpBuilding(s, "warehouse", 10f, 2f, out rem, out done, out why), why);
+            Assert.That(done, Is.False);
+            Assert.That(rem, Is.EqualTo(2f).Within(0.01f));
+
+            Assert.That(AgroFarm.SpeedUpBuilding(s, "warehouse", 10f, 2f, out rem, out done, out why), why);
+            Assert.That(done, Is.True);
+            Assert.That(rem, Is.EqualTo(0f).Within(0.001f));
+            Assert.That(AgroSim.Level(s, "warehouse", 10f), Is.EqualTo(1), "warehouse must be operational immediately on completion");
+
+            // Refuses speedup when already complete
+            Assert.That(AgroFarm.SpeedUpBuilding(s, "warehouse", 10f, 2f, out _, out _, out _), Is.False);
+
+            // Verify Blender construction gear models exist in Resources/OurWorldLife
+            foreach (string gear in new[] { "OW_HardHat", "OW_SafetyVest", "OW_BuilderHammer", "OW_TimberPlank" })
+            {
+                Assert.IsNotNull(Resources.Load<GameObject>("OurWorldLife/" + gear), "Missing Blender construction gear model: " + gear);
+            }
+        }
     }
 }

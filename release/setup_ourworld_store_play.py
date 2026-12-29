@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Creates the one-time products of docs/IAP_PRODUCTS.md (game money and developer support) on Google Play as drafts.
+"""Creates all 26 one-time products of Docs/IAP_PRODUCTS.md (10 permanent simulation specials, 8 permanent 3D luxury outfits, 3 game money packs, 5 developer support tiers) on Google Play as drafts.
 
 Run with --activate to put them on sale: players of any live version that shows them can then buy.
 """
@@ -17,7 +17,7 @@ from pathlib import Path
 
 PACKAGE_NAME = "com.dogusipeksac.ourworld"
 ENV_FILE = Path.home() / ".config" / "mydiary" / "release.env"
-SHEET = Path(__file__).resolve().parent.parent / "docs" / "IAP_PRODUCTS.md"
+SHEET = Path(__file__).resolve().parent.parent / "Docs" / "IAP_PRODUCTS.md"
 BASE = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PACKAGE_NAME}"
 OPTION = "buy"
 
@@ -95,8 +95,8 @@ def main() -> None:
     rows = [[c.strip() for c in l.split("|")[1:-1]] for l in SHEET.read_text(encoding="utf-8").splitlines() if l.startswith("|")]
     prices = {r[0].strip("`"): r[1].split()[0] for r in rows if r[0].startswith("`com.")}
     texts = {r[0]: r for r in rows}
-    if len(prices) != 8:
-        raise SystemExit(f"Expected 8 products, read {len(prices)}")
+    if len(prices) != 26:
+        raise SystemExit(f"Expected 26 products, read {len(prices)}")
     token = mint_access_token(load_service_account())
     have = {p["productId"]: p for p in api_json("GET", f"{BASE}/oneTimeProducts", token)[1].get("oneTimeProducts", [])}
 

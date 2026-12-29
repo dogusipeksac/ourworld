@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OurWorld.Core;
 using OurWorld.World;
 using UnityEngine;
 
@@ -132,7 +133,8 @@ namespace OurWorld.Fishing
                 FishSpeciesDef s = FishingCatalog.Species(Location.species[i].id);
                 float depth = Mathf.Clamp((s.depthMin + s.depthMax) * .5f, 0f, Location.farDepth);
                 // Presence follows the season and temperature; feeding mood is decided per fish.
-                float w = Location.species[i].w * rarity[(int)s.Rarity] * Mathf.Sqrt(Mathf.Max(.02f, FishingEnvironment.Activity(s, Conditions, depth)));
+                float rarityBoost = OurWorldIapManager.HasSimFishingSonar && s.Rarity >= FishRarity.Rare ? 1.60f : 1f;
+                float w = Location.species[i].w * rarity[(int)s.Rarity] * rarityBoost * Mathf.Sqrt(Mathf.Max(.02f, FishingEnvironment.Activity(s, Conditions, depth)));
                 if (s.depthMin > Location.farDepth) w = 0f;
                 total += _weights[i] = w;
             }
@@ -207,11 +209,12 @@ namespace OurWorld.Fishing
         public float DetectionRange(FishAgent f)
         {
             FishingTuning t = FishingCatalog.Tuning;
+            float sonarMul = OurWorldIapManager.HasSimFishingSonar ? 2.0f : 1f;
             float sight = t.visionRadius * Conditions.Clarity * (.35f + .65f * Conditions.Light) * (1f + Bait.Bait.flash) * f.Species.curiosity * 1.4f;
-            if (Bait.Bait.IsLure) return sight + t.aiSensorRadius * .35f;   // lateral line picks up vibration even in the dark
+            if (Bait.Bait.IsLure) return (sight + t.aiSensorRadius * .35f) * sonarMul;   // lateral line picks up vibration even in the dark
             // Scent carries further with the current.
             float scent = t.scentRadius * Bait.Bait.scent * Mathf.Lerp(.3f, 1f, Bait.Freshness) * (1f + Conditions.Current * .5f) * (1f + Bait.Attract);
-            return Mathf.Max(sight, scent);
+            return Mathf.Max(sight, scent) * sonarMul;
         }
 
         public void SenseDanger(FishAgent f, float dt)

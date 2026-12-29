@@ -371,23 +371,78 @@ namespace OurWorld.UI
         }
 
         // =====================================================================
-        // 3. ATLAS WAIKIKI FASHION BOUTIQUE WARDROBE (8 STYLES)
+        // 3. ATLAS WAIKIKI FASHION BOUTIQUE WARDROBE (8 PREMIUM + 8 CLASSIC)
         // =====================================================================
+        private static readonly OurWorldIconId[] PremiumOutfitIcons =
+        {
+            OurWorldIconId.OutfitGoldTuxedo,
+            OurWorldIconId.OutfitCyberStreet,
+            OurWorldIconId.OutfitBosphorusCaptain,
+            OurWorldIconId.OutfitGtRacer,
+            OurWorldIconId.OutfitStreetKing,
+            OurWorldIconId.OutfitObsidianBiker,
+            OurWorldIconId.OutfitRoyalOttoman,
+            OurWorldIconId.OutfitRivieraBoss,
+        };
+
         public void ShowBoutiqueModal()
         {
             bool en = En;
-            Begin(en ? "Moda Kıyısı" : "Moda Kıyısı", en ? "Pick your jacket" : "Ceketini seç", 4, 290f, OurWorldIconId.StyleJacket);
+            Begin(en ? "Moda Kıyısı Boutique" : "Moda Kıyısı Butik",
+                en ? "3D Designer Outfits (20–30 TL) & Classic Jackets" : "3D Özel Tasarım Kıyafetler (20–30 ₺) & Klasik Ceketler",
+                4, 306f, OurWorldIconId.StyleJacket);
+
+            OurWorldIapManager iap = OurWorldIapManager.EnsureInstance();
+            iap.RetryStore();
+            string activePrem = PlayerPremiumOutfitSystem.GetEquippedProductId();
+
+            for (int i = 0; i < OurWorldIapCatalog.PremiumOutfits.Length; i++)
+            {
+                OurWorldIapProductSpec spec = OurWorldIapCatalog.PremiumOutfits[i];
+                bool owned = OurWorldIapManager.IsOwned(spec.ProductId);
+                bool wearing = owned && activePrem == spec.ProductId;
+                string price = iap.GetLocalizedPrice(spec.ProductId);
+                _shell.Add(new UiArt.Tile
+                {
+                    Name = "PremOutfit_" + spec.ProductId.Substring(spec.ProductId.LastIndexOf('.') + 1),
+                    Icon = PremiumOutfitIcons[i % PremiumOutfitIcons.Length],
+                    Accent = spec.AccentColor,
+                    PictureHeight = 160f,
+                    Title = en ? spec.TitleEn : spec.TitleTr,
+                    TitleSize = 18,
+                    Line = en ? spec.DescEn : spec.DescTr,
+                    Highlight = wearing,
+                    Done = wearing,
+                    Status = new UiArt.Chip(en ? "3D PREMIUM" : "3D ÖZEL", OurWorldIconId.UiCrown),
+                    Value = owned ? (UiArt.Chip?)null : new UiArt.Chip(price, OurWorldIconId.UiCoins),
+                    Button = wearing ? (en ? "Wearing" : "Üzerinde") : owned ? (en ? "Wear" : "Giy") : (en ? $"Buy · {price}" : $"Satın Al · {price}"),
+                    ButtonOn = true,
+                    ButtonColor = wearing ? OurWorldUiKit.AccentGold : owned ? OurWorldUiKit.AccentTeal : spec.AccentColor,
+                    OnButton = () =>
+                    {
+                        if (OurWorldIapManager.IsOwned(spec.ProductId))
+                        {
+                            PlayerPremiumOutfitSystem.Equip(wearing ? string.Empty : spec.ProductId, playFeedback: true);
+                            ShowBoutiqueModal();
+                            return;
+                        }
+                        iap.Buy(spec.ProductId);
+                    }
+                });
+            }
+
             int current = SaveManager.Instance != null && SaveManager.Instance.Data != null ? SaveManager.Instance.Data.playerJacketColorIndex : 0;
+            bool classicActive = string.IsNullOrEmpty(activePrem);
             string[] names = en ? OutfitNamesEn : OutfitNamesTr;
             for (int i = 0; i < PlayerFootController.JacketColorCount; i++)
             {
                 int idx = i;
-                bool on = idx == current;
+                bool on = classicActive && idx == current;
                 Color c = PlayerFootController.GetJacketColor(idx);
                 string title = idx < names.Length ? names[idx] : $"{idx + 1}";
                 _shell.Add(new UiArt.Tile
                 {
-                    Name = $"Outfit_{idx}", Icon = OurWorldIconId.StyleJacketPlain, IconTint = Color.Lerp(c, Color.white, .12f), Accent = Color.Lerp(c, Color.white, .25f), PictureHeight = 168f, Title = title, TitleSize = 19, Highlight = on, Done = on,
+                    Name = $"Outfit_{idx}", Icon = OurWorldIconId.StyleJacketPlain, IconTint = Color.Lerp(c, Color.white, .12f), Accent = Color.Lerp(c, Color.white, .25f), PictureHeight = 160f, Title = title, TitleSize = 18, Highlight = on, Done = on,
                     Value = on ? (UiArt.Chip?)null : new UiArt.Chip("35 ₺", OurWorldIconId.UiCoins), Button = on ? (en ? "Wearing" : "Üzerinde") : (en ? "Wear" : "Giy"), ButtonOn = !on, ButtonColor = OurWorldUiKit.AccentGold,
                     OnButton = () => SelectOutfit(idx, title, en)
                 });
@@ -400,8 +455,9 @@ namespace OurWorld.UI
             SaveManager sm = SaveManager.Instance;
             PlayerModeController mode = PlayerModeController.Instance;
             int currentIdx = sm != null && sm.Data != null ? sm.Data.playerJacketColorIndex : 0;
+            bool wasPremium = sm != null && sm.Data != null && !string.IsNullOrEmpty(sm.Data.equippedPremiumOutfitId);
 
-            if (idx == currentIdx)
+            if (!wasPremium && idx == currentIdx)
             {
                 Close();
                 return;
@@ -417,12 +473,14 @@ namespace OurWorld.UI
 
             if (sm != null && sm.Data != null)
             {
+                sm.Data.equippedPremiumOutfitId = string.Empty;
                 sm.Data.playerJacketColorIndex = idx;
                 sm.Save();
             }
             if (mode != null && mode.FootController != null)
             {
-                mode.FootController.ApplyJacketColor(idx);
+                if (wasPremium) mode.FootController.ApplySavedAppearance();
+                else mode.FootController.ApplyJacketColor(idx);
                 GameFeelAudio.SpawnBurst(mode.FootController.transform.position + Vector3.up * 1.2f,
                     PlayerFootController.GetJacketColor(idx), count: 10, spread: 0.55f);
             }

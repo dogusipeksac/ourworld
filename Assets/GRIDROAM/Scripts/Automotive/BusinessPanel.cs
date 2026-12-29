@@ -38,6 +38,7 @@ namespace OurWorld.Automotive
 
         private void ForSale()
         {
+            SimSpecialRow(_wash ? OurWorldIapCatalog.SimWashTurboId : OurWorldIapCatalog.SimAutoProKitId);
             BusinessConfig c = AutomotiveCatalog.Config.business; int price = _wash ? c.washPrice : c.repairPrice;
             Paragraph(_wash ? T("Müşterilerin aracını yıka ya da ekip kur. Fiyatı, malzemeyi ve büyümeyi sen yönetirsin.", "Wash customers' cars yourself or hire a crew. You run the prices, supplies and growth.") : T("Müşteri araçlarını tamir et ya da usta tut. Fiyatı, yedek parçayı ve büyümeyi sen yönetirsin.", "Repair customers' cars yourself or hire mechanics. You run the prices, spares and growth."), 60);
             Row("BuyBusiness", price > 0 ? T("İşletmeyi satın al", "Buy the business") : T("Tamirhaneyi ücretsiz devral", "Take over the workshop for free"), T($"Günlük gider: kira {c.rentPerHour * .25f * 24f:0} ₺ ve ekip maaşı", $"Daily costs: rent {c.rentPerHour * .25f * 24f:0} ₺ plus wages"), true, Gold, new Act("BuyBusinessBtn", price > 0 ? $"{price:N0} ₺" : T("Devral", "Take over"), Gold, () =>
@@ -49,6 +50,7 @@ namespace OurWorld.Automotive
 
         private void Jobs()
         {
+            SimSpecialRow(_wash ? OurWorldIapCatalog.SimWashTurboId : OurWorldIapCatalog.SimAutoProKitId);
             BusinessConfig c = AutomotiveCatalog.Config.business;
             Row("OpenSign", B.open ? T("Açık", "Open") : T("Kapalı", "Closed"), T($"Çalışma saati {c.openHour:0}:00-{c.closeHour:0}:00. Kapalıyken yeni müşteri gelmez.", $"Hours {c.openHour:0}:00-{c.closeHour:0}:00. No new customers while closed."), B.open, B.open ? Teal : OurWorldUiKit.AccentCoral, new Act("ToggleOpen", B.open ? T("Kapat", "Close") : T("Aç", "Open"), Blue, () => { B.open = !B.open; Store(); MarkDirty(); }));
             BusinessSite site = BusinessSite.Instance;

@@ -16,7 +16,7 @@
   "spearHoldKg": [6, 14, 45, 230],
   "aimAssistDegrees": 3.2,
   "reelSpeed": 2.6, "tearSeconds": 1.5,
-  "fishAround": 24, "sizeRerolls": 2, "fishNear": 7, "fishFar": 22, "fishForget": 40,
+  "fishAround": 28, "sizeRerolls": 2, "fishNear": 7, "fishFar": 25, "fishForget": 44,
   "scareRadius": 5.5,
   "pearlReward": [115, 265], "pearlXp": 24,
   "wreckReward": 250, "chestReward": 600, "discoveryXp": 60,

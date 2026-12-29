@@ -79,8 +79,9 @@ namespace OurWorld.Agro
             float dry = glass ? .010f * (1.2f - s.ghHumidity) + .006f * s.ghVent : .004f + .010f * Mathf.InverseLerp(5f, 34f, air) * (.4f + light) + .003f * w.Wind;
             Irrigate(s, f, c, w, ref rain);
             int n = f.Soil.Length; float wet = 0f, weeds = 0f; int planted = 0, ripe = 0; bool night = light < .05f;
+            bool agroPro = OurWorldIapManager.HasSimAgroMaster;
             // Growing happens mostly in light; the day length is part of the listed days.
-            float perHour = c == null ? 0f : C.growthSpeed / (c.days * 24f) * (night ? .55f : .9f + .5f * light) * TempFactor(c, glass ? air : w.Soil * .4f + air * .6f) * FoodFactor(c, f) * (1f - .55f * f.pests) * 1.18f;
+            float perHour = c == null ? 0f : C.growthSpeed * (agroPro ? 2f : 1f) / (c.days * 24f) * (night ? .55f : .9f + .5f * light) * TempFactor(c, glass ? air : w.Soil * .4f + air * .6f) * FoodFactor(c, f) * (1f - .55f * f.pests) * 1.18f;
             if (c != null && !glass && !c.GrowsIn(AgroWeather.SeasonOf(hour))) perHour *= c.perennial ? .1f : .35f;
             for (int i = 0; i < n; i++)
             {
@@ -101,7 +102,7 @@ namespace OurWorld.Agro
                 float stress = (1f - WaterFactor(c, wet)) * .010f + f.pests * .005f + (air < c.tempMin - 4f || air > c.tempMax + 3f ? .02f : 0f) + (1f - FoodFactor(c, f)) * .003f + (w.Sky == Sky.Stormy && !glass ? .004f : 0f);
                 f.health = Mathf.Clamp01(f.health - stress + (stress < .001f ? .004f : 0f));
                 bool ready = ripe > planted * .8f; f.ripeHours = ready ? f.ripeHours + 1f : 0f;
-                if (f.ripeHours > (c.perennial ? 72f : 96f)) f.health = Mathf.Max(.15f, f.health - .006f); // over-ripe crops fall and rot
+                if (!agroPro && f.ripeHours > (c.perennial ? 72f : 96f)) f.health = Mathf.Max(.15f, f.health - .006f); // over-ripe crops fall and rot
             }
             else f.pests = Mathf.Max(0f, f.pests - .003f);
             f.n = Mathf.Clamp01(f.n + f.organic * .0004f); f.organic = Mathf.Clamp01(f.organic - .0001f);
@@ -161,7 +162,9 @@ namespace OurWorld.Agro
 
         private static void Yield(AgroField f, CropDef c, int i, out string item, out float amount, out float quality)
         {
-            item = c.item; float weeds = f.Weed[i] / 255f; amount = c.yield / f.Soil.Length * Mathf.Lerp(.35f, 1.1f, f.health) * Mathf.Lerp(.75f, 1.15f, SoilQuality(f)) * (1f - .4f * weeds) * (1f - .4f * f.pests);
+            item = c.item; float weeds = f.Weed[i] / 255f;
+            float proMul = OurWorldIapManager.HasSimAgroMaster ? 1.50f : 1f;
+            amount = c.yield / f.Soil.Length * Mathf.Lerp(.35f, 1.1f, f.health) * Mathf.Lerp(.75f, 1.15f, SoilQuality(f)) * (1f - .4f * weeds) * (1f - .4f * f.pests) * proMul;
             quality = Mathf.Clamp01(.35f + .5f * f.health + .2f * SoilQuality(f) - .25f * f.pests - .1f * weeds);
         }
 
@@ -173,7 +176,7 @@ namespace OurWorld.Agro
         {
             CropDef c = AgroCatalog.Crop(f.crop); if (c == null) return -1f; float g = Growth(f); if (g >= .985f) return 0f; bool glass = AgroCatalog.Field(f.id).kind == "greenhouse"; float rate = 0f;
             for (int h = 0; h < 24; h += 3) { AgroWeather w = AgroWeather.At(hour + h); float air = glass ? GreenhouseAir(s, w) : w.Air * .6f + w.Soil * .4f, light = glass ? Mathf.Max(w.Light * .9f, s.ghLight ? .55f : 0f) : w.Light; rate += (light < .05f ? .55f : .9f + .5f * light) * TempFactor(c, air) / 8f; }
-            rate *= C.growthSpeed / (c.days * 24f) * FoodFactor(c, f) * (1f - .55f * f.pests) * 1.18f * WaterFactor(c, Mean(f.Moist)); if (!glass && !c.GrowsIn(AgroWeather.SeasonOf(hour))) rate *= .35f;
+            rate *= C.growthSpeed * (OurWorldIapManager.HasSimAgroMaster ? 2f : 1f) / (c.days * 24f) * FoodFactor(c, f) * (1f - .55f * f.pests) * 1.18f * WaterFactor(c, Mean(f.Moist)); if (!glass && !c.GrowsIn(AgroWeather.SeasonOf(hour))) rate *= .35f;
             return rate < .0004f ? -1f : (1f - g) / rate;
         }
 
@@ -297,7 +300,8 @@ namespace OurWorld.Agro
         private static void AnimalHour(AgroSave s, AgroAnimal a, AgroWeather w, float hour, System.Random rnd, List<AgroAnimal> born, List<AgroAnimal> lost)
         {
             AnimalDef d = AgroCatalog.Animal(a.kind); AgroBuilding home = Building(s, d.building); float h = Mathf.Repeat(hour, 24f), size = Mathf.Clamp(a.weight / d.weight, .15f, 1f); bool shelter = home != null && Level(s, d.building, hour) > 0, night = h < 6f || h > 21f, outside = a.pasture && !night;
-            a.ageDays += C.animalSpeed / 24f; a.hunger = Mathf.Clamp01(a.hunger + .045f * (night ? .5f : 1f)); a.thirst = Mathf.Clamp01(a.thirst + (.055f + Mathf.Max(0f, w.Air - 24f) * .004f) * (night ? .5f : 1f));
+            float careMul = OurWorldIapManager.HasSimAgroMaster ? 0.5f : 1f;
+            a.ageDays += C.animalSpeed / 24f; a.hunger = Mathf.Clamp01(a.hunger + .045f * careMul * (night ? .5f : 1f)); a.thirst = Mathf.Clamp01(a.thirst + (.055f + Mathf.Max(0f, w.Air - 24f) * .004f) * careMul * (night ? .5f : 1f));
             bool grazes = d.look != "chicken" && d.look != "pig" && d.look != "duck" && d.look != "turkey";
             if (outside && grazes && w.Air > 6f && w.Sky != Sky.Snowy) a.hunger = Mathf.Max(0f, a.hunger - .05f);
             if (home != null)
@@ -341,15 +345,16 @@ namespace OurWorld.Agro
         public static float Collect(AgroSave s, AgroAnimal a, float now, float skill, out string item)
         {
             AnimalDef d = AgroCatalog.Animal(a.kind); item = d.product; if (a.product < .5f || item == "" || a.sick) return 0f;
-            float want = d.amount * a.product, got = Add(s, item, want, Mathf.Clamp01(a.milkQuality * skill), now); if (got <= .001f) return 0f;
-            a.product -= got / d.amount; if (d.gives == "egg") s.eggs += got; else if (d.gives == "milk") s.milkings++; s.animalXp += 2; return got;
+            float proMul = OurWorldIapManager.HasSimAgroMaster ? 1.50f : 1f;
+            float want = d.amount * a.product * proMul, got = Add(s, item, want, Mathf.Clamp01(a.milkQuality * skill), now); if (got <= .001f) return 0f;
+            a.product = Mathf.Max(0f, a.product - got / (d.amount * proMul)); if (d.gives == "egg") s.eggs += got; else if (d.gives == "milk") s.milkings++; s.animalXp += 2; return got;
         }
 
         public static int SaleValue(AgroAnimal a) { AnimalDef d = AgroCatalog.Animal(a.kind); return Mathf.RoundToInt(a.weight * d.meatPrice * Mathf.Lerp(.4f, 1.1f, a.health) * a.line * a.line); }
 
         // --- Staff --------------------------------------------------------------------------------------------------------
 
-        private static float Rate(AgroWorker w) => (.7f + .25f * w.skill) * Mathf.Lerp(.6f, 1.1f, w.mood);
+        private static float Rate(AgroWorker w) => (.7f + .25f * w.skill) * Mathf.Lerp(.6f, 1.1f, w.mood) * (OurWorldIapManager.HasSimAgroMaster ? 1.5f : 1f);
         public static AgroMachine Tool(AgroSave s, string work, float maxPower) => s.machines.Where(m => { MachineDef d = AgroCatalog.Machine(m.def); return d.work == work && !d.Vehicle && d.power <= maxPower && m.wear < .95f; }).OrderByDescending(m => AgroCatalog.Machine(m.def).width).FirstOrDefault();
         public static AgroMachine Tractor(AgroSave s) => s.machines.Where(m => AgroCatalog.Machine(m.def).kind == "tractor" && m.wear < .95f && m.fuel > .02f).OrderByDescending(m => AgroCatalog.Machine(m.def).power).FirstOrDefault();
 
@@ -463,7 +468,7 @@ namespace OurWorld.Agro
             _hour = hour; int season = AgroWeather.SeasonOf(hour); if (s.season != season) { if (s.season >= 0 && s.seasonProfit > 0f && !s.achievements.Contains("_season")) s.achievements.Add("_season"); s.season = season; s.seasonProfit = 0f; }
             bool any = false; foreach (AgroField f in s.fields) { if (f.rentUntil > 0f && !f.owned && f.rentUntil <= hour && f.rentUntil > hour - 1f) Log(s, hour, AgroCatalog.Field(f.id).nameTr + " kirası bitti", "The lease of " + AgroCatalog.Field(f.id).nameEn + " ended"); if (!Usable(s, f, hour)) continue; FieldHour(s, f, w, hour); any = true; }
             if (any && Level(s, "greenhouse", hour) > 0) { float cost = (s.ghHeat ? Mathf.Max(0f, s.ghTemp - w.Air) * .05f : 0f) + (s.ghLight && w.Light < .3f ? .25f : 0f); if (cost > 0f) { if (pay(cost)) Today(s, hour).other += cost; else s.ghHeat = s.ghLight = false; } }
-            s.tank = Mathf.Min(TankSize(s, hour), s.tank + w.Rain * 30f + .25f);
+            s.tank = Mathf.Min(TankSize(s, hour), s.tank + w.Rain * 30f + (OurWorldIapManager.HasSimAgroMaster ? 6.25f : .25f));
             var born = new List<AgroAnimal>(); var lost = new List<AgroAnimal>(); foreach (AgroAnimal a in s.animals) AnimalHour(s, a, w, hour, rnd, born, lost); s.animals.AddRange(born); foreach (AgroAnimal a in lost) s.animals.Remove(a);
             foreach (AgroWorker x in s.workers) StaffHour(s, x, w, hour, pay);
             foreach (AgroStack x in s.store.ToArray()) { ItemDef d = AgroCatalog.Item(x.item); if (d == null || d.spoilDays <= 0f) continue; float cool = d.store == "milk" && Level(s, "milk_store", hour) > 0 ? .3f : d.store == "produce" && Level(s, "warehouse", hour) > 0 ? .5f : 1f; x.fresh -= cool / (d.spoilDays * 24f); if (x.fresh <= 0f) { s.store.Remove(x); Log(s, hour, $"{d.nameTr} bozuldu: {x.amount:0.#}", $"{d.nameEn} spoiled: {x.amount:0.#}"); if (d.store == "produce") Add(s, "compost", x.amount * .2f, 1f, hour); } }

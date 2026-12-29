@@ -76,6 +76,9 @@ namespace OurWorld.Player
                 case HumanBodyBones.Head: bone = _head; bind = _qHead; break;
                 case HumanBodyBones.LeftFoot: bone = _lFoot; bind = _qLFoot; break;
                 case HumanBodyBones.RightFoot: bone = _rFoot; bind = _qRFoot; break;
+                case HumanBodyBones.LeftHand when _lHand != null: bone = _lHand; bind = _qLHand; break;
+                case HumanBodyBones.RightHand when _rHand != null: bone = _rHand; bind = _qRHand; break;
+                case HumanBodyBones.UpperChest when _upperChest != null: bone = _upperChest; bind = _qUpperChest; break;
                 case HumanBodyBones.Chest when _chest != null: bone = _chest; bind = _qChest; break;
                 default: bone = _spine; bind = _qSpine; break;
             }

@@ -1,3 +1,4 @@
+using OurWorld.Core;
 using UnityEngine;
 
 namespace OurWorld.Fishing
@@ -60,7 +61,7 @@ namespace OurWorld.Fishing
         private float _phase, _overload, _accum, _jumpClock, _jumpVy, _depthAtJump;
         private Vector3 _dir = Vector3.forward;
 
-        public float StrengthN => Mathf.Min(Rig.Line.strengthKg, Rig.Swivel.ratedKg) * FishingRig.G * (1f - .75f * Mathf.Clamp01(LineWear));
+        public float StrengthN => Mathf.Min(Rig.Line.strengthKg, Rig.Swivel.ratedKg) * FishingRig.G * (1f - .75f * Mathf.Clamp01(LineWear)) * (OurWorldIapManager.HasSimFishingSonar ? 1.60f : 1f);
         public float HoldN => Rig.HookHoldN * Mathf.Lerp(.35f, 1f, HookQuality);
         public float DragN => Mathf.Lerp(.04f, 1f, Drag01) * Rig.MaxDragN;
         public float Tension01 => Tension / Mathf.Max(1f, Mathf.Min(StrengthN, Rig.RodRatedN * 1.3f));
@@ -170,7 +171,8 @@ namespace OurWorld.Fishing
 
             // Reel: winding shortens the line but stalls as load approaches the drag setting.
             float drag = DragN;
-            float wind = Rig.Reel.retrieve * t.reelPower * Reel01 * Mathf.Clamp01(1.05f - pull / Mathf.Max(1f, drag));
+            float proReel = OurWorldIapManager.HasSimFishingSonar ? 1.50f : 1f;
+            float wind = Rig.Reel.retrieve * t.reelPower * proReel * Reel01 * Mathf.Clamp01(1.05f - pull / Mathf.Max(1f, drag));
             LineOut = Mathf.Max(.8f, LineOut - wind * dt);
 
             // Drag: a rough reel sticks before it slips.
@@ -213,7 +215,7 @@ namespace OurWorld.Fishing
             float regen = Tension < BurstForceN * .08f ? t.staminaRegen / size : 0f;
             Stamina = Mathf.Clamp01(Stamina - (drain - regen) * dt);
 
-            Wear(dt, t, before);
+            if (!OurWorldIapManager.HasSimFishingSonar) Wear(dt, t, before);
             Check(dt, t);
         }
 

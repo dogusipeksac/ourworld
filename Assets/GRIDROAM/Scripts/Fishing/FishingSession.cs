@@ -293,6 +293,7 @@ namespace OurWorld.Fishing
                 float stretch = 1f - Rig.Line.stretch * Mathf.Clamp01(_bait.z / 60f);
                 float q = Rig.HookFit(f.Species) * timing * stretch;
                 if (FishingProgress.Save.relaxed) q = Mathf.Max(q, .75f);
+                if (OurWorldIapManager.HasSimFishingSonar) q = Mathf.Max(q, .90f);
                 if (Rand < Mathf.Clamp01(.3f + q)) { HookFish(f, Mathf.Clamp(q * Mathf.Lerp(.85f, 1.1f, Rand), .15f, 1f)); return; }
                 Water.Spit(f);
                 Water.Disturb(_bait, .5f);

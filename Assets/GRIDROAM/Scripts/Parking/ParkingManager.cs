@@ -152,8 +152,8 @@ namespace OurWorld.Parking
             return best;
         }
 
-        public static bool Rented(string lot) => Save.passes.Exists(p => p.lot == lot && p.kind == "rent" && p.untilHour > Now);
-        public static bool HasPass(string lot) => Save.passes.Exists(p => p.lot == lot && p.untilHour > Now);
+        public static bool Rented(string lot) => OurWorldIapManager.HasSimParkingPilot || Save.passes.Exists(p => p.lot == lot && p.kind == "rent" && p.untilHour > Now);
+        public static bool HasPass(string lot) => OurWorldIapManager.HasSimParkingPilot || Save.passes.Exists(p => p.lot == lot && p.untilHour > Now);
         public static bool Forbidden(ParkingBay b) => b.Disabled || (b.Reserved && !Rented(b.Lot.id));
 
         private void Follow(float dt)
@@ -309,11 +309,12 @@ namespace OurWorld.Parking
         {
             why = ""; PlayerModeController m = PlayerModeController.Instance; SedanVehicleController car = VehicleGarage.Car; ParkingLotDef lot = car != null ? LotAt(car.transform.position, 7f) : null;
             if (lot == null) { why = T("Aracını otoparkın girişine getir", "Bring your car to the car park first"); return false; }
-            if (!SaveManager.Instance.TrySpend(ParkingCatalog.Config.valetFee)) { why = T("Paran yetmiyor", "Not enough money"); return false; }
+            int valetFee = OurWorldIapManager.HasSimParkingPilot ? 0 : ParkingCatalog.Config.valetFee;
+            if (valetFee > 0 && !SaveManager.Instance.TrySpend(valetFee)) { why = T("Paran yetmiyor", "Not enough money"); return false; }
             if (m.IsDriving) m.TryExitVehicle();
             Take(car); Lot = lot; if (World.Live != lot) World.Populate(lot);
             Begin(); ParkingBay b = World.Bays.Where(x => x.Lot == lot && !x.Occupied && !Forbidden(x) && x.Slope <= 0f).OrderBy(x => (x.Centre - car.transform.position).sqrMagnitude).FirstOrDefault(x => (x.Centre - car.transform.position).magnitude < 16f);
-            if (b == null) { SaveManager.Instance.AddMoney(ParkingCatalog.Config.valetFee); why = T("Yakında boş yer yok", "No free space nearby"); return false; }
+            if (b == null) { if (valetFee > 0) SaveManager.Instance.AddMoney(valetFee); why = T("Yakında boş yer yok", "No free space nearby"); return false; }
             _valet = true; _usedAssist = true; Assist.Begin(b, ParkMode.Any); return true;
         }
 
@@ -389,6 +390,7 @@ namespace OurWorld.Parking
 
         private void Fine(int amount, string tr, string en)
         {
+            if (OurWorldIapManager.HasSimParkingPilot) return;
             Save.tickets.Add(new ParkingTicket { day = Day, amount = amount, reasonTr = tr, reasonEn = en }); SaveManager.Instance.Save();
             Say(T($"Park cezası {amount} ₺: {tr}", $"Parking ticket {amount} ₺: {en}")); GameFeelAudio.PlayUiClick();
         }
@@ -449,11 +451,13 @@ namespace OurWorld.Parking
             bool clean = r.Collisions == 0;
             if (r.Passed) { s.parked++; if (clean) { s.cleanStreak++; s.bestStreak = Mathf.Max(s.bestStreak, s.cleanStreak); } }
             if (!clean) s.cleanStreak = 0;
-            // The assistant parks for you: no skill is earned with it.
-            if (!assisted)
+            // Smart Park Pilot Pro allows full XP & exam credit even with Park Assist + 50% higher rewards & 2x XP.
+            bool pilotPro = d != null && d.ownsIapSimParkingPilot;
+            if (!assisted || pilotPro)
             {
                 if (r.Score >= 95) s.perfect++;
                 int xp = r.Passed ? Mathf.RoundToInt((c != null ? c.xp : 8) * (r.Score / 100f) * (r.Score >= 95 ? 1.5f : 1f)) : r.Score >= 50 ? 3 : 0;
+                if (pilotPro) xp *= 2;
                 bool ok = c == null || (r.Passed && (!c.noCollision || clean) && r.Seconds <= c.seconds * 1.5f);
                 if (c != null)
                 {
@@ -461,7 +465,8 @@ namespace OurWorld.Parking
                     if (c.id == "daily" && s.dailyDay != day) { s.dailyDay = day; s.dailyScore = 0; best.score = 0; }
                     best.tries++; bool first = best.score < 70;
                     if (ok && r.Score > best.score) { best.score = r.Score; best.seconds = r.Seconds; }
-                    if (ok && first) { pay(c.reward); lines.Add(en ? $"Passed: +{c.reward} ₺" : $"Geçtin: +{c.reward} ₺"); } else if (!first) xp /= 3;
+                    int reward = pilotPro ? Mathf.RoundToInt(c.reward * 1.50f) : c.reward;
+                    if (ok && first) { pay(reward); lines.Add(en ? $"Passed: +{reward} ₺" : $"Geçtin: +{reward} ₺"); } else if (!first) xp /= 3;
                     if (!ok) { xp = 0; lines.Add(c.noCollision && !clean ? en ? "This one must be done without touching anything" : "Bu sınav temassız bitmeli" : en ? "Not passed: 70 points needed" : "Geçemedin: 70 puan gerekiyor"); }
                     if (c.id == "daily") s.dailyScore = Mathf.Max(s.dailyScore, ok ? r.Score : 0);
                 }

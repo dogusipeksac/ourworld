@@ -48,6 +48,7 @@ namespace OurWorld.Automotive
 
         private void Status()
         {
+            SimSpecialRow(OurWorldIapCatalog.SimAutoProKitId);
             OwnCarBay bay = OwnCarBay.Instance;
             if (bay != null && bay.Op != null)
                 Row("Job", T("Liftteki iş: ", "On the lift: ") + bay.Op.Name, $"{bay.Step}/{bay.Op.steps.Length}", true, Gold, new Act("JobResume", T("Devam et", "Continue"), Teal, () => { Close(); bay.Resume(); }, !bay.Working), new Act("JobCancel", T("Bırak", "Abandon"), Red, () => { bay.Cancel(); Say(T("İş bırakıldı, parçalar kullanıldı", "Job abandoned, the parts are gone")); }));
@@ -73,6 +74,7 @@ namespace OurWorld.Automotive
 
         private void Diagnosis()
         {
+            SimSpecialRow(OurWorldIapCatalog.SimAutoProKitId);
             ServiceTools.GetMechanicLevel(out int lv, out _, out _);
             int skill = VehicleHealth.ScanSkill(lv, D.hasProObdScanner);
             Row("Scan", T("Arıza tespit cihazını bağla", "Connect the diagnostic scanner"), T($"Tespit gücü {skill}/4. Zor arızalar için tamirci seviyesi ya da profesyonel cihaz gerekir.", $"Reading power {skill}/4. Hard faults need a higher mechanic level or the pro scanner."), false, null,
@@ -116,7 +118,7 @@ namespace OurWorld.Automotive
                     string effect = o.restoreTo > 0f ? T($"{Pct(o.restoreTo)} duruma getirir", $"restores to {Pct(o.restoreTo)}") : T("arızayı giderir", "clears the fault");
                     string missing = o.parts.FirstOrDefault(p => PartsStore.Count(D.automotive.parts, p) <= 0);
                     bool needed = R.faults.Exists(a => a.known && AutomotiveCatalog.Get<FaultDef>(a.id).repair == o.id);
-                    Row("Op_" + o.id, o.Name, $"{T("işçilik", "labour")} {o.labour} ₺ · {o.steps.Length} {T("adım", "steps")} · {effect}{(parts == "" ? "" : " · " + parts)}", needed, needed ? OurWorldUiKit.AccentCoral : (Color?)null,
+                    Row("Op_" + o.id, o.Name, $"{T("işçilik", "labour")} {OwnCarBay.EffectiveLabour(o)} ₺ · {o.steps.Length} {T("adım", "steps")} · {effect}{(parts == "" ? "" : " · " + parts)}", needed, needed ? OurWorldUiKit.AccentCoral : (Color?)null,
                         missing != null ? new Act("OpPart_" + o.id, T("Parça al", "Get part"), Gold, () => Buy(missing, 1)) :
                         new Act("OpGo_" + o.id, T("Başla", "Start"), Teal, () => { if (OwnCarBay.Instance.Begin(o, out string why)) Close(); else Say(why, false); }));
                 }

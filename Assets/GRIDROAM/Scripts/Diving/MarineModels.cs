@@ -4,17 +4,19 @@ namespace OurWorld.Diving
 {
     internal enum MarineSpecies { Dolphin, Shark, Whale, Octopus, Lobster, Swordfish, Jellyfish,
         Garfish, RedBream, Barracuda, Mahi, Turbot, Scorpionfish, Moray, Lionfish,
-        Parrotfish, Clownfish, BlueTang, Butterflyfish, Pufferfish, Seahorse, Stingray, Manta, Sunfish }
+        Parrotfish, Clownfish, BlueTang, Butterflyfish, Pufferfish, Seahorse, Stingray, Manta, Sunfish,
+        GiantTuna, GiantGrouper, Amberjack, Dentex, Sailfish, SeaBream, EagleRay, Hammerhead }
 
     internal static class MarineModels
     {
-        /// <summary>Blender skin (scripts/blender/generate_marine_life.py): length 1, snout at +z, vertex colour, uv.x = distance from the snout.</summary>
+        /// <summary>Blender skin (scripts/blender/generate_marine_life.py &amp; generate_deep_marine_expansion.py): length 1, snout at +z, vertex colour, uv.x = distance from the snout.</summary>
         public static Mesh Build(MarineSpecies species)
         {
             MeshFilter source = Resources.Load<GameObject>("MarineLife/" + species).GetComponentInChildren<MeshFilter>(true);
             Mesh mesh = Object.Instantiate(source.sharedMesh);
             mesh.name = species.ToString();
-            mesh.bounds = new Bounds(Vector3.zero, species < MarineSpecies.Octopus || species > MarineSpecies.Jellyfish ? new Vector3(species == MarineSpecies.Manta ? 1.5f : .95f, 1.15f, 1.15f) : Vector3.one * 2.2f); // room for the swim wave
+            bool wideWings = species == MarineSpecies.Manta || species == MarineSpecies.EagleRay;
+            mesh.bounds = new Bounds(Vector3.zero, species < MarineSpecies.Octopus || species > MarineSpecies.Jellyfish ? new Vector3(wideWings ? 1.55f : .95f, 1.15f, 1.35f) : Vector3.one * 2.2f); // room for the swim wave
             return mesh;
         }
 

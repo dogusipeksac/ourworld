@@ -503,19 +503,21 @@ namespace OurWorld.World
         // ================================================================= customers
         private static (Tier tier, int fee, string tr, string en, Color paint, string chassis) RollCustomer()
         {
-            bool hasVipRadio = SaveManager.Instance != null && SaveManager.Instance.Data != null && SaveManager.Instance.Data.hasValetVipRadio;
+            SaveData sd = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            bool vipMaster = sd != null && sd.ownsIapSimValetVip;
+            bool hasVipRadio = vipMaster || (sd != null && sd.hasValetVipRadio);
             float r = Random.value;
-            if (r < (hasVipRadio ? 0.15f : 0.34f))
+            if (r < (vipMaster ? 0.06f : hasVipRadio ? 0.15f : 0.34f))
             {
                 Color[] c = { new Color(0.78f, 0.78f, 0.76f), new Color(0.62f, 0.12f, 0.12f), new Color(0.92f, 0.90f, 0.86f) };
                 return (Tier.Economy, Random.Range(10, 36), "Ekonomik Hatchback", "Economy Hatchback", c[Random.Range(0, c.Length)], null);
             }
-            if (r < (hasVipRadio ? 0.42f : 0.66f))
+            if (r < (vipMaster ? 0.24f : hasVipRadio ? 0.42f : 0.66f))
             {
                 Color[] c = { new Color(0.16f, 0.30f, 0.56f), new Color(0.28f, 0.30f, 0.32f), new Color(0.88f, 0.88f, 0.90f) };
                 return (Tier.Family, Random.Range(40, 81), "Aile Sedanı", "Family Sedan", c[Random.Range(0, c.Length)], null);
             }
-            if (r < (hasVipRadio ? 0.74f : 0.88f))
+            if (r < (vipMaster ? 0.56f : hasVipRadio ? 0.74f : 0.88f))
             {
                 Color[] c = { new Color(0.06f, 0.07f, 0.09f), new Color(0.20f, 0.34f, 0.24f), new Color(0.55f, 0.56f, 0.58f) };
                 return (Tier.Premium, Random.Range(85, 141), "Premium SUV", "Premium SUV", c[Random.Range(0, c.Length)], "car_aydos_suv");
@@ -1114,7 +1116,9 @@ namespace OurWorld.World
             PlayerModeController mode = PlayerModeController.Instance;
             float parkTime = v.ParkedAt - v.ArrivedAt;
             float returnTime = Time.time - v.RequestAt;
-            float damage = DamageAmount(v);
+            SaveData sd = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
+            bool vipMaster = sd != null && sd.ownsIapSimValetVip;
+            float damage = vipMaster ? 0f : DamageAmount(v);
 
             float parkSpeed = parkTime < 20f ? 1f : parkTime < 40f ? 0.6f : parkTime < 70f ? 0.3f : 0f;
             float returnSpeed = returnTime < 25f ? 1f : returnTime < 45f ? 0.6f : returnTime < 75f ? 0.25f : 0f;
@@ -1122,7 +1126,7 @@ namespace OurWorld.World
             float tierMult = v.Tier == Tier.Luxury ? 1.25f : v.Tier == Tier.Premium ? 1.1f : 1f;
 
             List<string> notes = new List<string>(3);
-            int penalty = DamageCharge(v, damage);
+            int penalty = vipMaster ? 0 : DamageCharge(v, damage);
             float strict = v.Tier == Tier.Luxury ? 0.6f : 1f; // luxury owners notice smaller scratches
             if (damage > 0.15f * strict)
             {
@@ -1141,11 +1145,11 @@ namespace OurWorld.World
                 notes.Add(En ? $"too fast ({v.MaxLotSpeed:0} km/h)" : $"çok hızlı sürdün ({v.MaxLotSpeed:0} km/s)");
             }
 
-            SaveData sd = SaveManager.Instance != null ? SaveManager.Instance.Data : null;
             GetValetCareerLevel(out int valetLv, out _, out _);
             float careerMul = 1f + (valetLv - 1) * 0.06f;
-            float redCarpetMul = (sd != null && sd.hasValetRedCarpet) ? 1.25f : 1f;
-            float sensorPrecision = (sd != null && sd.hasValetParkSensor) ? Mathf.Clamp01(v.ParkPrecision + 0.18f) : v.ParkPrecision;
+            float redCarpetMul = (vipMaster || (sd != null && sd.hasValetRedCarpet)) ? 1.25f : 1f;
+            float sensorPrecision = (vipMaster || (sd != null && sd.hasValetParkSensor)) ? Mathf.Clamp01(v.ParkPrecision + (vipMaster ? 0.25f : 0.18f)) : v.ParkPrecision;
+            float vipMasterTipMul = vipMaster ? 1.50f : 1f;
             tipRate = 0.05f + 0.15f * parkSpeed + 0.15f * sensorPrecision + 0.15f * returnSpeed;
             if (damage > 0.15f * strict) tipRate = 0f;
             else if (damage > 0.03f * strict) tipRate *= 0.4f;
@@ -1159,7 +1163,7 @@ namespace OurWorld.World
             if (vipRushBonus > 0) notes.Add(En ? $"⚡ VIP Rush +{vipRushBonus} ₺" : $"⚡ VIP Hızlı Teslim +{vipRushBonus} ₺");
             if (_flawlessStreak >= 2) notes.Add(En ? $"🔥 {_flawlessStreak}x Streak" : $"🔥 {_flawlessStreak}x Çiziksiz Seri");
 
-            int tip = Mathf.RoundToInt(v.Fee * tipRate * tierMult * careerMul * redCarpetMul * streakMul) + vipRushBonus;
+            int tip = Mathf.RoundToInt(v.Fee * tipRate * tierMult * careerMul * redCarpetMul * streakMul * vipMasterTipMul) + vipRushBonus;
             float stars = Mathf.Clamp(1f + 4f * (tipRate / 0.5f), 1f, 5f);
             if (penalty > 0) stars = damage > 0.15f * strict ? 1f : Mathf.Min(stars, 3f);
             RecordReview(stars);
@@ -1171,7 +1175,8 @@ namespace OurWorld.World
                 sd.valetTotalDelivered++;
                 if (stars >= 4.5f) sd.valetPerfectParks++;
                 sd.valetTotalEarnings += Mathf.Max(0, v.Fee + tip - penalty);
-                sd.valetCareerXp += stars >= 4.5f ? 55 : (penalty > 0 ? 10 : 35);
+                int baseXp = stars >= 4.5f ? 55 : (penalty > 0 ? 10 : 35);
+                sd.valetCareerXp += vipMaster ? baseXp * 2 : baseXp;
                 SaveManager.Instance.Save();
             }
             _shiftTips += tip;

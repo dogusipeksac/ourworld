@@ -109,7 +109,10 @@ namespace OurWorld.UI
         CropCorn, CropEggplant, CropGrape, CropOlive, CropWatermelon, CropWheat, FarmOil, FishBlue, FishBonito, FishCatfish, FishGold, FishGreen, FishLegend,
         FishLobster, FishOctopus, FishRed, FishSilver, FishSword, FishTrout, PartBattery, PartBrake, PartEngine, PartExhaust, PartGearbox, PartRadiator, UiPeople,
         TackleFloat, TackleHook, TackleLine, TackleLure, TackleNet, TackleReel, TackleRod, TackleWorm,
-        FishGarfish, FishPorgy, FishBarracuda, FishMahi, FishTurbot, FishScorpion, FishMoray, FishLion
+        FishGarfish, FishPorgy, FishBarracuda, FishMahi, FishTurbot, FishScorpion, FishMoray, FishLion,
+        FishAmberjack, FishDentex, FishSailfish, DiveSpecialTank,
+        OutfitGoldTuxedo, OutfitCyberStreet, OutfitBosphorusCaptain, OutfitGtRacer,
+        OutfitStreetKing, OutfitObsidianBiker, OutfitRoyalOttoman, OutfitRivieraBoss
     }
 
     /// <summary>
@@ -263,6 +266,7 @@ namespace OurWorld.UI
             if (s.Contains("futbol") || s.Contains("halı saha") || s.Contains("football") || s.Contains("gol")) return OurWorldIconId.SportFootball;
             if (s.Contains("basket") || s.Contains("streetball")) return OurWorldIconId.SportBasketball;
             if (s.Contains("voleybol") || s.Contains("volleyball")) return OurWorldIconId.SportVolleyball;
+            if (s.Contains("özel dalış tüpü") || s.Contains("1-hour scuba") || s.Contains("special scuba") || s.Contains("pro scuba")) return OurWorldIconId.DiveSpecialTank;
             if (s.Contains("dalış") || s.Contains("zıpkın") || s.Contains("scuba") || s.Contains("dalgıç") || s.Contains("diving") || s.Contains("oksijen")) return OurWorldIconId.UiDive;
             if (s.Contains("yüzme") || s.Contains("havuz") || s.Contains("swim") || s.Contains("dalış")) return OurWorldIconId.SportSwimming;
             if (s.Contains("taktik") || s.Contains("arena") || s.Contains("4v4") || s.Contains("çatışma")) return OurWorldIconId.WeaponAk;
