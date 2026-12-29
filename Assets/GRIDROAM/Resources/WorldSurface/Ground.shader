@@ -16,9 +16,15 @@ Shader "GRIDROAM/Ground"
         _Metres("Metres per tile", Float) = 3
         _Asphalt("Asphalt", Range(0,1)) = 0
     }
+
+    // =========================================================================
+    // SUBSHADER LOD 200 — MEDIUM / HIGH / ULTRA
+    // =========================================================================
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        LOD 200
+
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
@@ -28,6 +34,7 @@ Shader "GRIDROAM/Ground"
             float _Metres;
         CBUFFER_END
         ENDHLSL
+
         Pass
         {
             Name "ForwardLit"
@@ -43,10 +50,12 @@ Shader "GRIDROAM/Ground"
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #include "../GridroamLit.hlsl"
+
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_SecondMap);
             TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
             TEXTURE2D(_NoiseMap); SAMPLER(sampler_NoiseMap);
+
             struct Attributes { float3 p : POSITION; half3 n : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; half4 nFog : TEXCOORD1; };
 
@@ -67,70 +76,86 @@ Shader "GRIDROAM/Ground"
                 half3 view = toEye / max(dist, 1e-3);
                 half3 geo = normalize(i.nFog.xyz);
 
-                half slow = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, i.ws.xz * .0057).r;
-                half mid = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, i.ws.zx * .041 + .37).r;
+                half slow = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, i.ws.xz * 0.0057).r;
+                half mid = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, i.ws.zx * 0.041 + 0.37).r;
                 half3 a = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb;
                 half3 col; half smooth = _Smoothness; half bump = _BumpScale;
-                half rainWet = _WorldRich > .5h ? saturate(_GlobalWetness) : 0.0h;
-                if (_Asphalt < .5h)
+                half rainWet = _WorldRich > 0.5h ? saturate(_GlobalWetness) : 0.0h;
+
+                if (_Asphalt < 0.5h)
                 {
-                    // Turned second scale for the dry layer, so the two patterns never repeat together.
-                    float2 uv2 = float2(uv.x * .809 - uv.y * .588, uv.x * .588 + uv.y * .809) * .43;
+                    float2 uv2 = float2(uv.x * 0.809 - uv.y * 0.588, uv.x * 0.588 + uv.y * 0.809) * 0.43;
                     half3 b = SAMPLE_TEXTURE2D(_SecondMap, sampler_BaseMap, uv2).rgb;
-                    half dry = smoothstep(.40h, .72h, slow * .55h + mid * .45h);
-                    col = lerp(a * _BaseColor.rgb, b * _SecondColor.rgb, .22h + .56h * dry);
-                    col *= .80h + .42h * mid;
-                    // Blades seen from the side catch more light than soil seen from above.
+                    half dry = smoothstep(0.38h, 0.72h, slow * 0.55h + mid * 0.45h);
+                    col = lerp(a * _BaseColor.rgb, b * _SecondColor.rgb, 0.22h + 0.56h * dry);
+                    col *= 0.80h + 0.42h * mid;
                     half graze = 1.0h - saturate(dot(geo, view));
-                    col *= 1.0h + .22h * graze * graze;
-                    if (rainWet > .01h)
+                    col *= 1.0h + 0.22h * graze * graze;
+                    if (rainWet > 0.01h)
                     {
-                        col *= 1.0h - .16h * rainWet;
-                        smooth = max(smooth, .44h * rainWet);
+                        col *= 1.0h - 0.16h * rainWet;
+                        smooth = max(smooth, 0.44h * rainWet);
                     }
                 }
                 else
                 {
                     col = a * _BaseColor.rgb;
-                    col *= .84h + .20h * mid + .12h * slow;                 // sun-bleached and patched areas
-                    if (_WorldRich > .5h && dist < 60.0h)
+                    // Macro sun-bleaching, asphalt repair patches, and oil/tire-track tonal breakup
+                    half patchMask = smoothstep(0.66h, 0.74h, slow * 0.75h + mid * 0.25h);
+                    col *= 0.83h + 0.20h * mid + 0.12h * slow;
+                    col = lerp(col, col * half3(0.82h, 0.83h, 0.85h), patchMask * 0.35h);
+
+                    if (_WorldRich > 0.5h && dist < 60.0h)
                     {
-                        // Hairline cracks along the ridge of the noise, only in worn areas; tar-filled ones shine a little.
-                        half c1 = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, i.ws.xz * .083).r;
-                        half fade = saturate(1.6h - dist * .03h);
-                        half crack = (1.0h - smoothstep(.0h, .014h, abs(c1 - .5h))) * smoothstep(.50h, .66h, slow) * fade;
-                        col *= 1.0h - .45h * crack;
-                        smooth += .12h * crack;
+                        // Hairline tar-sealed cracks in worn sections
+                        half c1 = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, i.ws.xz * 0.083).r;
+                        half fade = saturate(1.6h - dist * 0.03h);
+                        half crack = (1.0h - smoothstep(0.0h, 0.014h, abs(c1 - 0.5h))) * smoothstep(0.48h, 0.66h, slow) * fade;
+                        col *= 1.0h - 0.42h * crack;
+                        smooth += 0.14h * crack;
+
+                        // Close-up fine mineral aggregate micro-relief & asphalt sparkle (High/Ultra within 22m)
+                        if (_WorldQualityTier >= 1.5h && dist < 22.0h)
+                        {
+                            half nearFade = saturate(1.0h - dist / 22.0h);
+                            half grit = SAMPLE_TEXTURE2D(_NoiseMap, sampler_NoiseMap, i.ws.xz * 0.85 + 0.17).r;
+                            col *= 1.0h + (grit - 0.5h) * 0.14h * nearFade;
+                            smooth = saturate(smooth + (grit - 0.45h) * 0.16h * nearFade);
+                            bump *= 1.0h + 0.32h * nearFade;
+                        }
                     }
-                    smooth += (.5h - mid) * .10h;
-                    if (rainWet > .01h)
+
+                    smooth = saturate(smooth + (0.5h - mid) * 0.12h + patchMask * 0.08h);
+                    if (rainWet > 0.01h)
                     {
-                        half puddle = smoothstep(.38h, .68h, slow * .62h + (1.0h - mid) * .38h) * rainWet;
-                        col *= 1.0h - (.30h * rainWet + .12h * puddle);
-                        smooth = lerp(smooth, .90h, .46h * rainWet + .44h * puddle);
-                        bump *= 1.0h - .58h * puddle;
+                        half puddle = smoothstep(0.38h, 0.68h, slow * 0.62h + (1.0h - mid) * 0.38h) * rainWet;
+                        col *= 1.0h - (0.30h * rainWet + 0.14h * puddle);
+                        smooth = lerp(smooth, 0.92h, 0.46h * rainWet + 0.46h * puddle);
+                        bump *= 1.0h - 0.60h * puddle;
                     }
                 }
 
                 half3 t = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv), bump);
-                half3 n = normalize(geo + half3(t.x, 0, t.y));
+                half3 n = normalize(geo + half3(t.x, 0.0h, t.y));
 
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
                 half ndl = saturate(dot(n, sun.direction));
                 half3 light = SampleSH(n) + sun.color * (ndl * sun.shadowAttenuation) + LampLight(i.ws, i.cs, n, view);
                 half3 o = col * light;
                 half gloss = exp2(smooth * 9.0h + 1.0h);
-                o += sun.color * (.04h * gloss * .08h * pow(saturate(dot(n, normalize(sun.direction + view))), gloss) * ndl * sun.shadowAttenuation);
+                o += sun.color * (0.04h * gloss * 0.08h * pow(saturate(dot(n, normalize(sun.direction + view))), gloss) * ndl * sun.shadowAttenuation);
+
                 half wet = saturate(smooth * 3.0h - 1.0h);
-                if (wet > .0h)
+                if (wet > 0.0h)
                 {
-                    half fres = .04h + .96h * pow(1.0h - saturate(dot(geo, view)), 5.0h);
+                    half fres = 0.04h + 0.96h * pow(1.0h - saturate(dot(geo, view)), 5.0h);
                     o += GlossyEnvironmentReflection(reflect(-view, n), 1.0h - smooth, 1.0h) * (fres * wet);
                 }
-                return half4(MixFog(o, i.nFog.w), 1);
+                return half4(MixFog(o, i.nFog.w), 1.0h);
             }
             ENDHLSL
         }
+
         Pass
         {
             Name "ShadowCaster"
@@ -146,6 +171,7 @@ Shader "GRIDROAM/Ground"
             half4 F() : SV_Target { return 0; }
             ENDHLSL
         }
+
         Pass
         {
             Name "DepthOnly"
@@ -158,5 +184,56 @@ Shader "GRIDROAM/Ground"
             half4 F(float4 p : SV_POSITION) : SV_Target { return p.z; }
             ENDHLSL
         }
+    }
+
+    // =========================================================================
+    // SUBSHADER LOD 100 — LOW (Single Albedo Sample, Fast Mobile Ground)
+    // =========================================================================
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        LOD 100
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode"="UniversalForward" }
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS
+            #pragma multi_compile_fog
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+
+            struct Attributes { float3 p : POSITION; half3 n : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; half4 nFog : TEXCOORD1; };
+
+            Varyings Vert(Attributes v)
+            {
+                Varyings o; UNITY_SETUP_INSTANCE_ID(v);
+                o.ws = TransformObjectToWorld(v.p);
+                o.cs = TransformWorldToHClip(o.ws);
+                o.nFog = half4(TransformObjectToWorldNormal(v.n), ComputeFogFactor(o.cs.z));
+                return o;
+            }
+
+            half4 Frag(Varyings i) : SV_Target
+            {
+                float2 uv = i.ws.xz / _Metres;
+                half3 col = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb * _BaseColor.rgb;
+                half3 n = normalize(i.nFog.xyz);
+                Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
+                half3 lit = SampleSH(n) + sun.color * (saturate(dot(n, sun.direction)) * sun.shadowAttenuation);
+                return half4(MixFog(col * lit, i.nFog.w), 1.0h);
+            }
+            ENDHLSL
+        }
+
+        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
+        UsePass "Universal Render Pipeline/Lit/DepthOnly"
     }
 }

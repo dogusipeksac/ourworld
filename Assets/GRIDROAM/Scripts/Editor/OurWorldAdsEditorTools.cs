@@ -62,11 +62,13 @@ namespace OurWorld.Editor
                     CheckProdId(cfg.HasProductionAppId(false), "Android App ID", ok, warn);
                     CheckProdId(cfg.HasProductionUnitId(AdFormat.Rewarded, false), "Android Rewarded Unit ID", ok, warn);
                     CheckProdId(cfg.HasProductionUnitId(AdFormat.Interstitial, false), "Android Interstitial Unit ID", ok, warn);
+                    CheckProdId(cfg.HasProductionUnitId(AdFormat.RewardedInterstitial, false), "Android Rewarded Interstitial Unit ID", ok, warn);
                     CheckProdId(cfg.HasProductionUnitId(AdFormat.Banner, false), "Android Banner Unit ID", ok, warn);
 
                     CheckProdId(cfg.HasProductionAppId(true), "iOS App ID", ok, warn);
                     CheckProdId(cfg.HasProductionUnitId(AdFormat.Rewarded, true), "iOS Rewarded Unit ID", ok, warn);
                     CheckProdId(cfg.HasProductionUnitId(AdFormat.Interstitial, true), "iOS Interstitial Unit ID", ok, warn);
+                    CheckProdId(cfg.HasProductionUnitId(AdFormat.RewardedInterstitial, true), "iOS Rewarded Interstitial Unit ID", ok, warn);
                     CheckProdId(cfg.HasProductionUnitId(AdFormat.Banner, true), "iOS Banner Unit ID", ok, warn);
                 }
 

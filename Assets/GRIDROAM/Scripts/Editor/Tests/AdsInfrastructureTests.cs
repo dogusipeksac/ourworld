@@ -10,19 +10,38 @@ namespace OurWorld.Tests
     public class AdsInfrastructureTests
     {
         [Test]
-        public void AdMobConfig_DefaultResource_IsDormantAndUsesOfficialTestIds()
+        public void AdMobConfig_DefaultResource_IsEnabledWithProductionIdsAndFastTravelCost()
         {
             AdMobConfig cfg = AdMobConfig.LoadFromResources();
             Assert.IsNotNull(cfg);
-            Assert.IsFalse(cfg.enabled, "AdMob must ship disabled until placements & production IDs are wired");
-            Assert.IsTrue(cfg.useTestIds, "AdMob should default to official Google test IDs");
-            Assert.IsFalse(cfg.autoInitializeOnBoot, "Ads should not auto-init on boot while dormant");
+            Assert.IsTrue(cfg.enabled, "AdMob must be enabled now that Fast Travel Rewarded Ad placement is wired");
+            Assert.IsFalse(cfg.useTestIds, "AdMobConfig.json stores production Android & iOS unit IDs");
+            Assert.IsTrue(cfg.autoInitializeOnBoot, "Ads should auto-init on boot to preload rewarded fast travel");
+            Assert.AreEqual(200, OurWorld.UI.FastTravelChoiceModal.CashTeleportCost, "Cash fast travel must cost 200 TL");
+            Assert.AreEqual("rewarded_fast_travel", AdPlacements.RewardedFastTravel);
 
+            // Android production IDs
+            Assert.IsTrue(cfg.HasProductionAppId(false));
+            Assert.AreEqual("ca-app-pub-1381327816086955~4388722869", cfg.ResolveAppId(RuntimePlatform.Android));
+            Assert.AreEqual("ca-app-pub-1381327816086955/2277564844", cfg.ResolveUnitId(AdFormat.Banner, AdPlacements.BannerDefault, RuntimePlatform.Android));
+            Assert.AreEqual("ca-app-pub-1381327816086955/9297792432", cfg.ResolveUnitId(AdFormat.Interstitial, AdPlacements.InterstitialDefault, RuntimePlatform.Android));
+            Assert.AreEqual("ca-app-pub-1381327816086955/6445086748", cfg.ResolveUnitId(AdFormat.RewardedInterstitial, AdPlacements.RewardedInterstitialDefault, RuntimePlatform.Android));
+            Assert.AreEqual("ca-app-pub-1381327816086955/5318661156", cfg.ResolveUnitId(AdFormat.Rewarded, AdPlacements.RewardedDefault, RuntimePlatform.Android));
+
+            // iOS production IDs
+            Assert.IsTrue(cfg.HasProductionAppId(true));
+            Assert.AreEqual("ca-app-pub-1381327816086955~5286871563", cfg.ResolveAppId(RuntimePlatform.IPhonePlayer));
+            Assert.AreEqual("ca-app-pub-1381327816086955/4656316172", cfg.ResolveUnitId(AdFormat.Banner, AdPlacements.BannerDefault, RuntimePlatform.IPhonePlayer));
+            Assert.AreEqual("ca-app-pub-1381327816086955/7566596728", cfg.ResolveUnitId(AdFormat.Interstitial, AdPlacements.InterstitialDefault, RuntimePlatform.IPhonePlayer));
+            Assert.AreEqual("ca-app-pub-1381327816086955/4445609365", cfg.ResolveUnitId(AdFormat.RewardedInterstitial, AdPlacements.RewardedInterstitialDefault, RuntimePlatform.IPhonePlayer));
+            Assert.AreEqual("ca-app-pub-1381327816086955/3220157608", cfg.ResolveUnitId(AdFormat.Rewarded, AdPlacements.RewardedDefault, RuntimePlatform.IPhonePlayer));
+
+            // Test-mode toggle still resolves official Google test IDs cleanly
+            cfg.useTestIds = true;
             Assert.AreEqual(AdMobConfig.TestAndroidAppId, cfg.ResolveAppId(RuntimePlatform.Android));
             Assert.AreEqual(AdMobConfig.TestIosAppId, cfg.ResolveAppId(RuntimePlatform.IPhonePlayer));
-            Assert.AreEqual(AdMobConfig.TestAndroidRewardedUnit, cfg.ResolveUnitId(AdFormat.Rewarded, AdPlacements.RewardedDefault, RuntimePlatform.Android));
-            Assert.AreEqual(AdMobConfig.TestIosInterstitialUnit, cfg.ResolveUnitId(AdFormat.Interstitial, AdPlacements.InterstitialDefault, RuntimePlatform.IPhonePlayer));
-            Assert.AreEqual(AdMobConfig.TestAndroidBannerUnit, cfg.ResolveUnitId(AdFormat.Banner, AdPlacements.BannerDefault, RuntimePlatform.Android));
+            Assert.AreEqual(AdMobConfig.TestAndroidRewardedInterstitial, cfg.ResolveUnitId(AdFormat.RewardedInterstitial, AdPlacements.RewardedInterstitialDefault, RuntimePlatform.Android));
+            Assert.AreEqual(AdMobConfig.TestIosRewardedInterstitial, cfg.ResolveUnitId(AdFormat.RewardedInterstitial, AdPlacements.RewardedInterstitialDefault, RuntimePlatform.IPhonePlayer));
         }
 
         [Test]
@@ -223,6 +242,34 @@ namespace OurWorld.Tests
                 Assert.AreEqual(AdShowResult.Completed, interResult);
                 Assert.IsFalse(AudioListener.pause);
                 Assert.AreEqual(1f, Time.timeScale, 0.001f);
+
+                // Rewarded Interstitial flow
+                Assert.IsTrue(mgr.IsRewardedInterstitialReady(AdPlacements.RewardedInterstitialBonus));
+                AdShowResult rwInterResult = AdShowResult.Failed;
+                mgr.ShowRewardedInterstitial(AdPlacements.RewardedInterstitialBonus, _ => rewardCount++, r => rwInterResult = r);
+                Assert.AreEqual(3, rewardCount);
+                Assert.AreEqual(AdShowResult.Rewarded, rwInterResult);
+                Assert.IsFalse(AudioListener.pause);
+                Assert.AreEqual(1f, Time.timeScale, 0.001f);
+
+                // Rewarded Fast Travel placement works cleanly in normal, reversed, and early-dismiss flows
+                int ftGrants = 0;
+                AdShowResult ftResult = AdShowResult.Failed;
+                mgr.ShowRewarded(AdPlacements.RewardedFastTravel, _ => ftGrants++, r => ftResult = r);
+                Assert.AreEqual(1, ftGrants, "RewardedFastTravel must grant once on normal ad completion");
+                Assert.AreEqual(AdShowResult.Rewarded, ftResult);
+
+                mock.SimulateReversedRewardOrder = true;
+                mgr.ShowRewarded(AdPlacements.RewardedFastTravel, _ => ftGrants++, _ => { });
+                Assert.AreEqual(2, ftGrants, "RewardedFastTravel must grant once even when Close arrives before Reward");
+                mock.SimulateReversedRewardOrder = false;
+
+                mock.SimulateRewardEarned = false;
+                AdShowResult dismissedResult = AdShowResult.Rewarded;
+                mgr.ShowRewarded(AdPlacements.RewardedFastTravel, _ => ftGrants++, r => dismissedResult = r);
+                Assert.AreEqual(2, ftGrants, "RewardedFastTravel must NOT grant when dismissed early");
+                Assert.AreEqual(AdShowResult.DismissedWithoutReward, dismissedResult);
+                mock.SimulateRewardEarned = true;
 
                 // Banner show / hide / Remove Ads destroys banner
                 mgr.ShowBanner(AdPlacements.BannerMenu, AdBannerPosition.Top);

@@ -42,9 +42,10 @@ Shader "GRIDROAM/WorldKit"
 
             TEXTURE2D(_DetailTex); SAMPLER(sampler_DetailTex);
             half _WorldKitNight;
-            half _WorldRich;   // 0 on the Low tier
-            half _WorldIndoor; // 1 while the player is in a room
-            half _GlobalWetness; // 0..1 dynamic rain surface wetness
+            half _WorldRich;        // 0 on the Low tier
+            half _WorldQualityTier; // 0=Low, 1=Medium, 2=High, 3=Ultra
+            half _WorldIndoor;      // 1 while the player is in a room
+            half _GlobalWetness;    // 0..1 dynamic rain surface wetness
 
             // x smoothness, y metallic, z detail strength, w detail repeats per metre
             static const half4 kSurface[16] =
@@ -161,30 +162,58 @@ Shader "GRIDROAM/WorldKit"
                     half pick = frac(seed * 7.31h);
                     half lit;
                     half cover = 0;
+
+                    // 2-Layer Parallax Fake Interior Room Depth on Medium/High/Ultra (0 extra textures!)
+                    float2 roomUV = i.uv;
+                    half roomDepthShade = 1.0h;
+                    if (_WorldRich > 0.5h)
+                    {
+                        // Project camera view ray into window plane to simulate ~1.8m recessed room interior
+                        half3 upAxis = abs(n.y) > 0.8h ? half3(0, 0, 1) : half3(0, 1, 0);
+                        half3 rightAxis = normalize(cross(upAxis, n));
+                        half3 bitAxis = cross(n, rightAxis);
+                        half2 viewTan = half2(dot(view, rightAxis), dot(view, bitAxis));
+                        half viewZ = max(0.28h, abs(dot(view, n)));
+                        roomUV = frac(i.uv - viewTan * (0.22h / viewZ));
+                        // Interior room box shading: ceiling brighter, floor darker, corner AO gradient
+                        half edgeDist = min(min(roomUV.x, 1.0h - roomUV.x), min(roomUV.y, 1.0h - roomUV.y));
+                        roomDepthShade = 0.42h + 0.58h * smoothstep(0.0h, 0.28h, edgeDist);
+                        half ceilingBand = smoothstep(0.68h, 0.94h, roomUV.y);
+                        half floorBand = 1.0h - smoothstep(0.05h, 0.26h, roomUV.y);
+                        half3 backWall = lerp(half3(0.22h, 0.20h, 0.18h), half3(0.36h, 0.34h, 0.30h), ceilingBand);
+                        backWall = lerp(backWall, half3(0.11h, 0.10h, 0.09h), floorBand);
+                        albedo = lerp(albedo, backWall * roomDepthShade, 0.58h);
+                    }
+
                     if (i.mode.x < 10.0h)
                     {
                         // Drawn curtains or a half-lowered blind behind the pane, different in every window.
-                        half side = abs(i.uv.x - .5h) * 2.0h;
-                        half folds = .86h + .14h * sin(i.uv.x * 58.0h);
-                        cover = pick < .62h ? smoothstep(.0h, .06h, side - (.42h + pick * .6h)) * folds
-                                            : step(.45h + pick * .35h, i.uv.y) * (.9h + .1h * sin(i.uv.y * 70.0h));
-                        albedo = lerp(albedo, half3(.46h, .42h, .35h), cover * .55h);
-                        lit = step(.52h, frac(seed * 13.7h));
-                        emission = half3(1.0h, .68h, .34h) * (1.0h - cover * .35h) * lit * _WorldKitNight * 1.15h;
+                        half side = abs(i.uv.x - 0.5h) * 2.0h;
+                        half folds = 0.86h + 0.14h * sin(i.uv.x * 58.0h);
+                        cover = pick < 0.62h ? smoothstep(0.0h, 0.06h, side - (0.42h + pick * 0.6h)) * folds
+                                             : step(0.45h + pick * 0.35h, i.uv.y) * (0.9h + 0.1h * sin(i.uv.y * 70.0h));
+                        albedo = lerp(albedo, half3(0.46h, 0.42h, 0.35h), cover * 0.55h);
+                        lit = step(0.50h, frac(seed * 13.7h));
+                        half warmTint = lerp(0.88h, 1.12h, frac(seed * 3.17h));
+                        half3 roomGlow = half3(1.0h, 0.68h * warmTint, 0.34h) * (0.65h + 0.35h * roomDepthShade);
+                        emission = roomGlow * (1.0h - cover * 0.38h) * lit * _WorldKitNight * 1.25h;
                     }
                     else
                     {
-                        // Shop windows: soft shelf bands and a lit ceiling strip.
-                        half shelf = step(.80h, frac(i.uv.y * 4.0h)) * step(i.uv.y, .78h);
-                        albedo += half3(.10h, .085h, .06h) * shelf + half3(.05h, .05h, .045h) * i.uv.y;
-                        emission = half3(1.0h, .82h, .58h) * (.35h + .65h * i.uv.y) * _WorldKitNight * .95h;
+                        // Shop windows: recessed display shelves, interior depth and a warm lit ceiling strip.
+                        half shelf = step(0.80h, frac(roomUV.y * 4.0h)) * step(roomUV.y, 0.78h);
+                        albedo += half3(0.11h, 0.09h, 0.065h) * shelf + half3(0.06h, 0.055h, 0.048h) * roomUV.y;
+                        emission = half3(1.0h, 0.84h, 0.60h) * (0.38h + 0.62h * roomUV.y) * roomDepthShade * _WorldKitNight * 1.05h;
                     }
                 }
                 else
                 {
                     half d = dot(SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, i.uv * i.surface.w), i.channel);
-                    albedo *= 1.0h + (d - .5h) * 2.0h * i.surface.z;
-                    if (_WorldRich > .5h && i.mode.x < 8.5h)
+                    albedo *= 1.0h + (d - 0.5h) * 2.0h * i.surface.z;
+                    // Micro-roughness variation + cavity AO darkening eliminates uniform plastic highlights
+                    smooth = saturate(smooth * lerp(0.58h, 1.04h, ao) + (0.5h - d) * (0.14h + 0.18h * i.surface.z));
+
+                    if (_WorldRich > 0.5h && i.mode.x < 8.5h)
                     {
                         // The detail texture doubles as a height map: its screen slope tilts the normal, no normal map or tangents needed.
                         float dist = distance(GetCameraPositionWS(), i.positionWS);
@@ -192,20 +221,22 @@ Shader "GRIDROAM/WorldKit"
                         float hx = ddx((float)d), hy = ddy((float)d);
                         float3 r1 = cross(py, n), r2 = cross(n, px);
                         float det = dot(px, r1);
-                        bool sheet = i.mode.x < .5h || i.mode.x > 6.5h; // paint and metal are smooth sheet, no plaster grain
-                        float depth = sheet ? .0008 : .006 + .03 * i.surface.z; // metres
-                        n = normalize(abs(det) * (float3)n - sign(det) * (hx * r1 + hy * r2) * depth * saturate(1.4 - dist * .035));
+                        bool sheet = i.mode.x < 0.5h || i.mode.x > 6.5h; // paint and metal are smooth sheet, no plaster grain
+                        float depth = sheet ? 0.0008 : 0.007 + 0.034 * i.surface.z; // metres
+                        n = normalize(abs(det) * (float3)n - sign(det) * (hx * r1 + hy * r2) * depth * saturate(1.4 - dist * 0.035));
 
-                        // Weather on walls: rain streaks below ledges, splashed dirt at the foot, faded patches.
-                        if (i.mode.x < 4.5h && abs(n.y) < .5h)
+                        // Weather on walls: rain streaks below ledges, splashed dirt at the foot, subtle sun-faded patches.
+                        if (i.mode.x < 4.5h && abs(n.y) < 0.5h)
                         {
-                            half streak = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, float2(i.uv.x * .61, i.uv.y * .045)).r;
-                            half patch = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, i.uv * .071 + .31).r;
+                            half streak = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, float2(i.uv.x * 0.61, i.uv.y * 0.045)).r;
+                            half patch = SAMPLE_TEXTURE2D(_DetailTex, sampler_DetailTex, i.uv * 0.071 + 0.31).r;
                             half rise = i.positionWS.y - GetObjectToWorldMatrix()._m13;
-                            half foot = saturate(1.0h - rise * .75h) * (.35h + patch);
-                            half wall = (i.mode.x < .5h ? .35h : 1.0h) * (1.0h - _WorldIndoor);
-                            albedo *= 1.0h - wall * (.15h * smoothstep(.55h, .85h, streak) + .12h * smoothstep(.45h, .85h, patch));
-                            albedo = lerp(albedo, albedo * half3(.62h, .55h, .46h), saturate(foot) * .55h * wall);
+                            half foot = saturate(1.0h - rise * 0.78h) * (0.38h + patch);
+                            half wall = (i.mode.x < 0.5h ? 0.38h : 1.0h) * (1.0h - _WorldIndoor);
+                            albedo *= 1.0h - wall * (0.16h * smoothstep(0.54h, 0.85h, streak) + 0.13h * smoothstep(0.45h, 0.85h, patch));
+                            albedo = lerp(albedo, albedo * half3(0.60h, 0.53h, 0.44h), saturate(foot) * 0.58h * wall);
+                            // Weathered plaster/concrete gets slightly rougher near damp ground plinths
+                            smooth *= 1.0h - saturate(foot) * 0.35h * wall;
                         }
                     }
                     if (i.mode.x > 9.5h && i.mode.x < 10.5h)
@@ -326,5 +357,109 @@ Shader "GRIDROAM/WorldKit"
             half4 DNFrag(V i) : SV_Target { return half4(normalize(i.n), 0); }
             ENDHLSL
         }
+    }
+
+    // =========================================================================
+    // SUBSHADER LOD 100 — LOW (Fast Mobile WorldKit: No Parallax/ddx Bump/Probes)
+    // =========================================================================
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        LOD 100
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode"="UniversalForward" }
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS
+            #pragma multi_compile_fog
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            TEXTURE2D(_DetailTex); SAMPLER(sampler_DetailTex);
+            half _WorldKitNight;
+
+            static const half3 kAccentLow[8] =
+            {
+                half3(.62,.12,.10), half3(.10,.24,.42), half3(.09,.30,.20), half3(.72,.45,.10),
+                half3(.30,.17,.09), half3(.08,.33,.36), half3(.36,.09,.17), half3(.12,.13,.15)
+            };
+
+            struct Attributes
+            {
+                float3 positionOS : POSITION;
+                half3 normalOS : NORMAL;
+                half4 color : COLOR;
+                float2 uv : TEXCOORD0;
+                float2 data : TEXCOORD1;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                half3 normalWS : TEXCOORD1;
+                half4 color : TEXCOORD2;
+                nointerpolation half2 mode : TEXCOORD3;
+                half fog : TEXCOORD4;
+            };
+
+            Varyings Vert(Attributes v)
+            {
+                Varyings o = (Varyings)0;
+                UNITY_SETUP_INSTANCE_ID(v);
+                int cls = clamp((int)(v.data.x + 0.5), 0, 15);
+                o.positionWS = TransformObjectToWorld(v.positionOS);
+                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+                o.color = v.color;
+                o.color.rgb = SRGBToLinear(v.color.rgb) * _BaseColor.rgb;
+                o.mode = half2(cls, v.data.y);
+                if (cls != 9 && cls != 14)
+                {
+                    uint user = unity_RendererUserValue;
+                    if (user != 0u && v.data.y > 0.5)
+                    {
+                        if (v.data.y < 1.5 && (user >> 24) < 16u)
+                            o.color.rgb = SRGBToLinear(half3(user & 255u, (user >> 8) & 255u, (user >> 16) & 255u) / 255.0h);
+                        else if (v.data.y >= 1.5 && (user >> 24) != 0u)
+                            o.color.rgb = kAccentLow[(user >> 24) & 7u];
+                    }
+                }
+                o.fog = ComputeFogFactor(o.positionCS.z);
+                return o;
+            }
+
+            half4 Frag(Varyings i) : SV_Target
+            {
+                half3 n = normalize(i.normalWS);
+                half ao = i.color.a;
+                half3 albedo = i.color.rgb;
+                half3 emission = 0;
+                bool glass = (i.mode.x > 8.5h && i.mode.x < 9.5h) || (i.mode.x > 13.5h && i.mode.x < 14.5h);
+                if (glass)
+                {
+                    half lit = i.mode.x > 13.5h ? 1.0h : step(0.50h, frac(i.mode.y * 13.7h));
+                    emission = half3(1.0h, 0.72h, 0.38h) * lit * _WorldKitNight * 0.95h;
+                }
+                else if (i.mode.x > 9.5h && i.mode.x < 10.5h)
+                {
+                    emission = albedo * (0.10h + 1.6h * _WorldKitNight);
+                }
+
+                Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                half ndl = saturate(dot(n, sun.direction));
+                half3 col = albedo * (SampleSH(n) * ao + sun.color * ndl * sun.shadowAttenuation) + emission;
+                return half4(MixFog(col, i.fog), 1.0h);
+            }
+            ENDHLSL
+        }
+
+        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
+        UsePass "Universal Render Pipeline/Lit/DepthOnly"
     }
 }

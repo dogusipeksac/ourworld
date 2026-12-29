@@ -128,11 +128,54 @@ namespace OurWorld.UI
         /// </summary>
         public static void ComputeRoute(Vector3 from, Vector3 to, List<Vector3> outPath)
         {
+            Route(from, to, outPath, false);
+        }
+
+        // Project both stops onto connected streets. Keep the approach on the same
+        // graph as the ride, including short trips where GPS normally draws a chord.
+        public static bool TaxiRoute(Vector3 from, Vector3 to, List<Vector3> approach, List<Vector3> ride)
+        {
+            EnsureGraph();
+            approach.Clear();
+            ride.Clear();
+            Vector3 Stop(Vector3 point)
+            {
+                Vector2 p = new Vector2(point.x, point.z), best = default;
+                float distance = float.MaxValue;
+                for (int i = 0; i < _nodes.Count; i++)
+                {
+                    if (!_nodes[i].Main) continue;
+                    foreach (int j in _nodes[i].Neighbors)
+                    {
+                        if (j <= i) continue;
+                        Vector2 a = _nodes[i].Pos, d = _nodes[j].Pos - a;
+                        Vector2 q = a + d * Mathf.Clamp01(Vector2.Dot(p - a, d) / d.sqrMagnitude);
+                        if ((p - q).sqrMagnitude >= distance) continue;
+                        distance = (p - q).sqrMagnitude;
+                        best = q;
+                    }
+                }
+                return new Vector3(best.x, .2f, best.y);
+            }
+
+            Vector3 pickup = Stop(from), drop = Stop(to);
+            if (Vector3.Distance(pickup, drop) < 8f) return false;
+            Route(pickup, drop, ride, true);
+            if (ride.Count < 2) return false;
+            Vector3 heading = (ride[1] - pickup).normalized;
+            Vector3 start = Stop(pickup - heading * 36f);
+            if (Vector3.Distance(start, pickup) < 12f) start = Stop(pickup + heading * 36f);
+            Route(start, pickup, approach, true);
+            return approach.Count >= 2;
+        }
+
+        private static void Route(Vector3 from, Vector3 to, List<Vector3> outPath, bool taxi)
+        {
             outPath.Clear();
             Vector2 a = new Vector2(from.x, from.z);
             Vector2 b = new Vector2(to.x, to.z);
             float directDist = Vector2.Distance(a, b);
-            if (directDist < 42f)
+            if (!taxi && directDist < 42f)
             {
                 outPath.Add(from);
                 outPath.Add(to);
@@ -143,6 +186,63 @@ namespace OurWorld.UI
             int startIdx = FindNearestNode(a);
             int goalIdx = FindNearestNode(b);
 
+            if (taxi)
+            {
+                // Split the two road edges temporarily, so A* chooses the correct
+                // direction even when a stop is midway down a long block.
+                int count = _nodes.Count;
+                try
+                {
+                    startIdx = InsertStop(a);
+                    goalIdx = InsertStop(b);
+                    if (_gScore.Length < _nodes.Count)
+                    {
+                        _gScore = new float[count + 2];
+                        _fScore = new float[count + 2];
+                        _cameFrom = new int[count + 2];
+                        _closed = new bool[count + 2];
+                    }
+                    Search(from, to, outPath, startIdx, goalIdx, true);
+                }
+                finally
+                {
+                    for (int i = _nodes.Count - 1; i >= count; i--)
+                    {
+                        foreach (int j in _nodes[i].Neighbors) _nodes[j].Neighbors.Remove(i);
+                        _nodes.RemoveAt(i);
+                    }
+                }
+                return;
+            }
+            Search(from, to, outPath, startIdx, goalIdx, false);
+        }
+
+        private static int InsertStop(Vector2 p)
+        {
+            int nearest = FindNearestNode(p);
+            if ((_nodes[nearest].Pos - p).sqrMagnitude < .0001f) return nearest;
+            int id = AddNode(p.x, p.y);
+            _nodes[id].Main = true;
+            for (int i = 0; i < id; i++)
+            {
+                if (!_nodes[i].Main) continue;
+                Vector2 a = _nodes[i].Pos;
+                for (int k = 0; k < _nodes[i].Neighbors.Count; k++)
+                {
+                    int j = _nodes[i].Neighbors[k];
+                    if (j <= i || j >= id) continue;
+                    Vector2 d = _nodes[j].Pos - a;
+                    Vector2 q = a + d * Mathf.Clamp01(Vector2.Dot(p - a, d) / d.sqrMagnitude);
+                    if ((q - p).sqrMagnitude > .0001f) continue;
+                    Connect(i, id);
+                    Connect(j, id);
+                }
+            }
+            return id;
+        }
+
+        private static void Search(Vector3 from, Vector3 to, List<Vector3> outPath, int startIdx, int goalIdx, bool taxi)
+        {
             if (startIdx < 0 || goalIdx < 0 || startIdx == goalIdx)
             {
                 outPath.Add(from);
@@ -209,6 +309,7 @@ namespace OurWorld.UI
 
             if (!found)
             {
+                if (taxi) return;
                 outPath.Add(from);
                 outPath.Add(to);
                 return;
@@ -223,7 +324,14 @@ namespace OurWorld.UI
                 cur = _cameFrom[cur];
             }
 
+            if (taxi)
+            {
+                for (int i = ReverseScratch.Count - 1; i >= 0; i--)
+                    outPath.Add(ReverseScratch[i]);
+                return;
+            }
             outPath.Add(from);
+            Vector2 a = new Vector2(from.x, from.z), b = new Vector2(to.x, to.z);
             // Skip first node if player is already right next to it or backtracking behind start->node1
             int firstIdx = ReverseScratch.Count - 1;
             if (firstIdx >= 1)

@@ -329,7 +329,7 @@ namespace OurWorld.UI
 
             if (_navDistrictsLabel != null)
             {
-                _navDistrictsLabel.text = isEn ? "EXPLORE & GPS" : "KEŞİF & GPS";
+                _navDistrictsLabel.text = isEn ? "TRAVEL & GPS" : "IŞINLAN & GPS";
             }
 
             if (_navSportsLabel != null)
@@ -369,14 +369,14 @@ namespace OurWorld.UI
             }
 
 
-            if (_districtsHeaderText != null) _districtsHeaderText.text = isEn ? "CITY EXPLORATION & GPS" : "ŞEHİR KEŞFİ & GPS HARİTASI";
+            if (_districtsHeaderText != null) _districtsHeaderText.text = isEn ? "CITY TRAVEL & GPS MAP" : "ŞEHİR SEYAHATİ & IŞINLANMA";
             if (_districtsHintText != null) _districtsHintText.text = isEn
-                ? "Mark a district on GPS and drive or walk there (+150 ₺ discovery bonus)"
-                : "Bölgeyi GPS'e işaretle, sürerek veya yürüyerek keşfet (+150 ₺ ödül)";
-            if (_sportsHeaderText != null) _sportsHeaderText.text = isEn ? "SPORTS & ARENAS (GPS)" : "SPOR SAHALARI (GPS)";
+                ? "Teleport via Rewarded Ad / 200 ₺, or get free GPS directions (+150 ₺ discovery)"
+                : "Ödüllü reklam veya 200 ₺ ile ışınlan, ya da ücretsiz yol tarifi al (+150 ₺ keşif ödülü)";
+            if (_sportsHeaderText != null) _sportsHeaderText.text = isEn ? "SPORTS & ARENAS" : "SPOR SAHALARI";
             if (_sportsHintText != null) _sportsHintText.text = isEn
-                ? "Mark any court or arena on your GPS radar and travel there in the city"
-                : "Sahayı GPS radarına işaretle ve şehirde oraya giderek maça başla";
+                ? "Teleport to any arena via Ad / 200 ₺ or follow free GPS directions"
+                : "Sahaya ödüllü reklam / 200 ₺ ile ışınlan veya ücretsiz yol tarifi al";
             if (_settingsHeaderText != null) _settingsHeaderText.text = Tr("ui.menu.settings_title", "AYARLAR & ATMOSFER");
             if (_setGfxCaption != null) _setGfxCaption.text = Tr("ui.menu.set_graphics", "Grafik Kalitesi");
             if (_gfxLowText != null) _gfxLowText.text = Tr("ui.menu.set_gfx_low", isEn ? "Low" : "Düşük");
@@ -572,7 +572,7 @@ namespace OurWorld.UI
             if (_spawnDistrictBtnLabel != null && _selectedDistrictIndex >= 0 && _selectedDistrictIndex < Districts.Length)
             {
                 DistrictOption sel = Districts[_selectedDistrictIndex];
-                string action = PhonePanelController.DebugTeleport ? (isEn ? "TELEPORT" : "IŞINLAN") : isEn ? "SET GPS ROUTE" : "GPS ROTASI ÇİZ";
+                string action = isEn ? "TRAVEL / GPS" : "IŞINLAN / TARİF";
                 string place = isEn ? sel.NameEn : sel.NameTr;
                 _spawnDistrictBtnLabel.text = $"▶   {action}   ·   {place}";
             }

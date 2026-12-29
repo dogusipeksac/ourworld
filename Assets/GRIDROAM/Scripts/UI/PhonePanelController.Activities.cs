@@ -251,10 +251,12 @@ namespace OurWorld.UI
                 Button go = OurWorldUiKit.CreatePillButton("Go", row.transform, en ? "Go" : "Git", 18, OurWorldUiKit.AccentTeal, OurWorldUiKit.InkDark, Color.clear, out _, () =>
                 {
                     GameFeelAudio.PlayUiClick();
-                    SetCustomWaypoint(s.Position, s.Name);
-                    AnalyticsService.LogEvent("activity_route_set", ("activity_id", s.Id), ("category", s.Category.ToString().ToLowerInvariant()), ("distance_m", Mathf.RoundToInt(dist)));
-                    _activitySheet.SetActive(false);
-                    Close();
+                    FastTravelChoiceModal.Show(s.Position, s.Name, null, teleported =>
+                    {
+                        AnalyticsService.LogEvent(teleported ? "activity_fast_travel" : "activity_route_set", ("activity_id", s.Id), ("category", s.Category.ToString().ToLowerInvariant()), ("distance_m", Mathf.RoundToInt(dist)));
+                        _activitySheet.SetActive(false);
+                        Close();
+                    });
                 });
                 Place((RectTransform)go.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-138f, -30f), new Vector2(-14f, 30f));
             }

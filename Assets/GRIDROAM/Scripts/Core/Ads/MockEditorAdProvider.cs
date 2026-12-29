@@ -12,6 +12,7 @@ namespace OurWorld.Core.Ads
         public bool IsInitialized { get; private set; }
         public bool IsRewardedReady { get; private set; }
         public bool IsInterstitialReady { get; private set; }
+        public bool IsRewardedInterstitialReady { get; private set; }
         public bool IsBannerVisible { get; private set; }
         public bool CanRequestAds { get; private set; } = true;
         public bool IsPrivacyOptionsRequired { get; set; }
@@ -21,12 +22,14 @@ namespace OurWorld.Core.Ads
         // Test knobs
         public bool SimulateRewardedFill { get; set; } = true;
         public bool SimulateInterstitialFill { get; set; } = true;
+        public bool SimulateRewardedInterstitialFill { get; set; } = true;
         public bool SimulateBannerFill { get; set; } = true;
         public bool SimulateRewardEarned { get; set; } = true;
         public bool SimulateReversedRewardOrder { get; set; }
         public bool SimulateShowFailure { get; set; }
         public string LastLoadedRewardedUnitId { get; private set; } = string.Empty;
         public string LastLoadedInterstitialUnitId { get; private set; } = string.Empty;
+        public string LastLoadedRewardedInterstitialUnitId { get; private set; } = string.Empty;
         public string LastBannerUnitId { get; private set; } = string.Empty;
         public AdBannerPosition LastBannerPosition { get; private set; } = AdBannerPosition.Bottom;
 
@@ -46,6 +49,13 @@ namespace OurWorld.Core.Ads
         public event Action OnInterstitialOpened;
         public event Action OnInterstitialClosed;
         public event Action<string> OnInterstitialFailedToShow;
+
+        public event Action OnRewardedInterstitialLoaded;
+        public event Action<string> OnRewardedInterstitialFailedToLoad;
+        public event Action OnRewardedInterstitialOpened;
+        public event Action<string, int> OnRewardedInterstitialEarned;
+        public event Action OnRewardedInterstitialClosed;
+        public event Action<string> OnRewardedInterstitialFailedToShow;
 
         public event Action OnBannerLoaded;
         public event Action<string> OnBannerFailedToLoad;
@@ -149,6 +159,46 @@ namespace OurWorld.Core.Ads
             return true;
         }
 
+        public void LoadRewardedInterstitial(string adUnitId)
+        {
+            LastLoadedRewardedInterstitialUnitId = adUnitId ?? string.Empty;
+            if (SimulateRewardedInterstitialFill)
+            {
+                IsRewardedInterstitialReady = true;
+                OnRewardedInterstitialLoaded?.Invoke();
+            }
+            else
+            {
+                IsRewardedInterstitialReady = false;
+                OnRewardedInterstitialFailedToLoad?.Invoke("MockNoFill");
+            }
+        }
+
+        public bool ShowRewardedInterstitial()
+        {
+            if (!IsRewardedInterstitialReady) return false;
+            IsRewardedInterstitialReady = false;
+
+            if (SimulateShowFailure)
+            {
+                OnRewardedInterstitialFailedToShow?.Invoke("MockShowFailure");
+                return true;
+            }
+
+            OnRewardedInterstitialOpened?.Invoke();
+            if (SimulateReversedRewardOrder)
+            {
+                OnRewardedInterstitialClosed?.Invoke();
+                if (SimulateRewardEarned) OnRewardedInterstitialEarned?.Invoke("coins", 1);
+            }
+            else
+            {
+                if (SimulateRewardEarned) OnRewardedInterstitialEarned?.Invoke("coins", 1);
+                OnRewardedInterstitialClosed?.Invoke();
+            }
+            return true;
+        }
+
         public void ShowBanner(string adUnitId, AdBannerPosition position)
         {
             LastBannerUnitId = adUnitId ?? string.Empty;
@@ -182,6 +232,7 @@ namespace OurWorld.Core.Ads
             IsBannerVisible = false;
             IsRewardedReady = false;
             IsInterstitialReady = false;
+            IsRewardedInterstitialReady = false;
         }
     }
 }

@@ -22,12 +22,14 @@ namespace OurWorld.Core.Ads
         // Official Google Mobile Ads SDK test IDs (safe for development & QA, never trigger invalid traffic).
         public const string TestAndroidAppId          = "ca-app-pub-3940256099942544~3347511713";
         public const string TestIosAppId              = "ca-app-pub-3940256099942544~1458002511";
-        public const string TestAndroidRewardedUnit   = "ca-app-pub-3940256099942544/5224354917";
-        public const string TestAndroidInterstitial   = "ca-app-pub-3940256099942544/1033173712";
-        public const string TestAndroidBannerUnit     = "ca-app-pub-3940256099942544/9214589741";
-        public const string TestIosRewardedUnit       = "ca-app-pub-3940256099942544/1712485313";
-        public const string TestIosInterstitialUnit   = "ca-app-pub-3940256099942544/4411468910";
-        public const string TestIosBannerUnit         = "ca-app-pub-3940256099942544/2435281174";
+        public const string TestAndroidRewardedUnit         = "ca-app-pub-3940256099942544/5224354917";
+        public const string TestAndroidInterstitial         = "ca-app-pub-3940256099942544/1033173712";
+        public const string TestAndroidRewardedInterstitial = "ca-app-pub-3940256099942544/5354046379";
+        public const string TestAndroidBannerUnit           = "ca-app-pub-3940256099942544/9214589741";
+        public const string TestIosRewardedUnit             = "ca-app-pub-3940256099942544/1712485313";
+        public const string TestIosInterstitialUnit         = "ca-app-pub-3940256099942544/4411468910";
+        public const string TestIosRewardedInterstitial     = "ca-app-pub-3940256099942544/6978759866";
+        public const string TestIosBannerUnit               = "ca-app-pub-3940256099942544/2435281174";
 
         public const string ResourceName = "AdMobConfig";
 
@@ -45,10 +47,12 @@ namespace OurWorld.Core.Ads
 
         public string androidRewardedUnitId = string.Empty;
         public string androidInterstitialUnitId = string.Empty;
+        public string androidRewardedInterstitialUnitId = string.Empty;
         public string androidBannerUnitId = string.Empty;
 
         public string iosRewardedUnitId = string.Empty;
         public string iosInterstitialUnitId = string.Empty;
+        public string iosRewardedInterstitialUnitId = string.Empty;
         public string iosBannerUnitId = string.Empty;
 
         public float monetizationFreeSeconds = 600f;
@@ -118,6 +122,7 @@ namespace OurWorld.Core.Ads
             {
                 AdFormat.Rewarded => isIos ? iosRewardedUnitId : androidRewardedUnitId,
                 AdFormat.Interstitial => isIos ? iosInterstitialUnitId : androidInterstitialUnitId,
+                AdFormat.RewardedInterstitial => isIos ? iosRewardedInterstitialUnitId : androidRewardedInterstitialUnitId,
                 AdFormat.Banner => isIos ? iosBannerUnitId : androidBannerUnitId,
                 _ => string.Empty
             };
@@ -131,6 +136,7 @@ namespace OurWorld.Core.Ads
             {
                 AdFormat.Rewarded => isIos ? TestIosRewardedUnit : TestAndroidRewardedUnit,
                 AdFormat.Interstitial => isIos ? TestIosInterstitialUnit : TestAndroidInterstitial,
+                AdFormat.RewardedInterstitial => isIos ? TestIosRewardedInterstitial : TestAndroidRewardedInterstitial,
                 AdFormat.Banner => isIos ? TestIosBannerUnit : TestAndroidBannerUnit,
                 _ => string.Empty
             };
@@ -148,6 +154,7 @@ namespace OurWorld.Core.Ads
             {
                 AdFormat.Rewarded => isIos ? iosRewardedUnitId : androidRewardedUnitId,
                 AdFormat.Interstitial => isIos ? iosInterstitialUnitId : androidInterstitialUnitId,
+                AdFormat.RewardedInterstitial => isIos ? iosRewardedInterstitialUnitId : androidRewardedInterstitialUnitId,
                 AdFormat.Banner => isIos ? iosBannerUnitId : androidBannerUnitId,
                 _ => string.Empty
             };

@@ -18,6 +18,7 @@ namespace OurWorld.Core.Ads
         public bool IsInitialized { get; private set; }
         public bool IsRewardedReady { get; private set; }
         public bool IsInterstitialReady { get; private set; }
+        public bool IsRewardedInterstitialReady { get; private set; }
         public bool IsBannerVisible { get; private set; }
         public bool CanRequestAds { get; private set; }
         public bool IsPrivacyOptionsRequired { get; private set; }
@@ -41,6 +42,13 @@ namespace OurWorld.Core.Ads
         public event Action OnInterstitialClosed;
         public event Action<string> OnInterstitialFailedToShow;
 
+        public event Action OnRewardedInterstitialLoaded;
+        public event Action<string> OnRewardedInterstitialFailedToLoad;
+        public event Action OnRewardedInterstitialOpened;
+        public event Action<string, int> OnRewardedInterstitialEarned;
+        public event Action OnRewardedInterstitialClosed;
+        public event Action<string> OnRewardedInterstitialFailedToShow;
+
         public event Action OnBannerLoaded;
         public event Action<string> OnBannerFailedToLoad;
         public event Action OnBannerClicked;
@@ -58,6 +66,8 @@ namespace OurWorld.Core.Ads
         [DllImport("__Internal")] private static extern bool OurWorld_AdMobShowRewarded();
         [DllImport("__Internal")] private static extern void OurWorld_AdMobLoadInterstitial(string adUnitId);
         [DllImport("__Internal")] private static extern bool OurWorld_AdMobShowInterstitial();
+        [DllImport("__Internal")] private static extern void OurWorld_AdMobLoadRewardedInterstitial(string adUnitId);
+        [DllImport("__Internal")] private static extern bool OurWorld_AdMobShowRewardedInterstitial();
         [DllImport("__Internal")] private static extern void OurWorld_AdMobShowBanner(string adUnitId, int position);
         [DllImport("__Internal")] private static extern void OurWorld_AdMobHideBanner();
         [DllImport("__Internal")] private static extern void OurWorld_AdMobDestroyBanner();
@@ -311,6 +321,57 @@ namespace OurWorld.Core.Ads
             }
         }
 
+        public void LoadRewardedInterstitial(string adUnitId)
+        {
+            if (string.IsNullOrWhiteSpace(adUnitId))
+            {
+                OnRewardedInterstitialFailedToLoad?.Invoke("EmptyAdUnitId");
+                return;
+            }
+            try
+            {
+#if UNITY_IOS && !UNITY_EDITOR
+                OurWorld_AdMobLoadRewardedInterstitial(adUnitId);
+#elif UNITY_ANDROID && !UNITY_EDITOR
+                if (_bridgeClass != null) _bridgeClass.CallStatic("loadRewardedInterstitial", adUnitId);
+                else OnRewardedInterstitialFailedToLoad?.Invoke("NativeBridgeUnavailable");
+#else
+                OnRewardedInterstitialFailedToLoad?.Invoke("UnsupportedPlatform");
+#endif
+            }
+            catch (Exception ex)
+            {
+                OnRewardedInterstitialFailedToLoad?.Invoke(ex.Message);
+            }
+        }
+
+        public bool ShowRewardedInterstitial()
+        {
+            if (!IsRewardedInterstitialReady) return false;
+            try
+            {
+#if UNITY_IOS && !UNITY_EDITOR
+                bool started = OurWorld_AdMobShowRewardedInterstitial();
+                if (started) IsRewardedInterstitialReady = false;
+                return started;
+#elif UNITY_ANDROID && !UNITY_EDITOR
+                if (_bridgeClass == null) return false;
+                bool started = _bridgeClass.CallStatic<bool>("showRewardedInterstitial");
+                if (started) IsRewardedInterstitialReady = false;
+                return started;
+#else
+                return false;
+#endif
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[OurWorldAds] ShowRewardedInterstitial failed: {ex.Message}");
+                IsRewardedInterstitialReady = false;
+                OnRewardedInterstitialFailedToShow?.Invoke(ex.Message);
+                return false;
+            }
+        }
+
         public void ShowBanner(string adUnitId, AdBannerPosition position)
         {
             if (string.IsNullOrWhiteSpace(adUnitId))
@@ -496,6 +557,40 @@ namespace OurWorld.Core.Ads
             OnInterstitialFailedToShow?.Invoke(err ?? string.Empty);
         }
 
+        private void HandleNativeRewardedInterstitialLoaded()
+        {
+            IsRewardedInterstitialReady = true;
+            OnRewardedInterstitialLoaded?.Invoke();
+        }
+
+        private void HandleNativeRewardedInterstitialFailedToLoad(string err)
+        {
+            IsRewardedInterstitialReady = false;
+            OnRewardedInterstitialFailedToLoad?.Invoke(err ?? string.Empty);
+        }
+
+        private void HandleNativeRewardedInterstitialOpened() => OnRewardedInterstitialOpened?.Invoke();
+
+        private void HandleNativeRewardedInterstitialEarned(string payload)
+        {
+            string[] parts = (payload ?? string.Empty).Split('|');
+            string type = parts.Length > 0 ? parts[0] : "reward";
+            int amount = parts.Length > 1 && int.TryParse(parts[1], out int a) ? a : 1;
+            OnRewardedInterstitialEarned?.Invoke(type, amount);
+        }
+
+        private void HandleNativeRewardedInterstitialClosed()
+        {
+            IsRewardedInterstitialReady = false;
+            OnRewardedInterstitialClosed?.Invoke();
+        }
+
+        private void HandleNativeRewardedInterstitialFailedToShow(string err)
+        {
+            IsRewardedInterstitialReady = false;
+            OnRewardedInterstitialFailedToShow?.Invoke(err ?? string.Empty);
+        }
+
         private void HandleNativeBannerLoaded()
         {
             IsBannerVisible = true;
@@ -536,6 +631,13 @@ namespace OurWorld.Core.Ads
             public void OnNativeInterstitialOpened(string _) => _owner?.HandleNativeInterstitialOpened();
             public void OnNativeInterstitialClosed(string _) => _owner?.HandleNativeInterstitialClosed();
             public void OnNativeInterstitialFailedToShow(string err) => _owner?.HandleNativeInterstitialFailedToShow(err);
+
+            public void OnNativeRewardedInterstitialLoaded(string _) => _owner?.HandleNativeRewardedInterstitialLoaded();
+            public void OnNativeRewardedInterstitialFailedToLoad(string err) => _owner?.HandleNativeRewardedInterstitialFailedToLoad(err);
+            public void OnNativeRewardedInterstitialOpened(string _) => _owner?.HandleNativeRewardedInterstitialOpened();
+            public void OnNativeRewardedInterstitialEarned(string payload) => _owner?.HandleNativeRewardedInterstitialEarned(payload);
+            public void OnNativeRewardedInterstitialClosed(string _) => _owner?.HandleNativeRewardedInterstitialClosed();
+            public void OnNativeRewardedInterstitialFailedToShow(string err) => _owner?.HandleNativeRewardedInterstitialFailedToShow(err);
 
             public void OnNativeBannerLoaded(string _) => _owner?.HandleNativeBannerLoaded();
             public void OnNativeBannerFailedToLoad(string err) => _owner?.HandleNativeBannerFailedToLoad(err);

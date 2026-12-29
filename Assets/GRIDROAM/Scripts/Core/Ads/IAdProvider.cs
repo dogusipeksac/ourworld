@@ -12,6 +12,7 @@ namespace OurWorld.Core.Ads
         bool IsInitialized { get; }
         bool IsRewardedReady { get; }
         bool IsInterstitialReady { get; }
+        bool IsRewardedInterstitialReady { get; }
         bool IsBannerVisible { get; }
         bool CanRequestAds { get; }
         bool IsPrivacyOptionsRequired { get; }
@@ -35,6 +36,13 @@ namespace OurWorld.Core.Ads
         event Action OnInterstitialClosed;
         event Action<string> OnInterstitialFailedToShow;
 
+        event Action OnRewardedInterstitialLoaded;
+        event Action<string> OnRewardedInterstitialFailedToLoad;
+        event Action OnRewardedInterstitialOpened;
+        event Action<string, int> OnRewardedInterstitialEarned;
+        event Action OnRewardedInterstitialClosed;
+        event Action<string> OnRewardedInterstitialFailedToShow;
+
         event Action OnBannerLoaded;
         event Action<string> OnBannerFailedToLoad;
         event Action OnBannerClicked;
@@ -49,6 +57,9 @@ namespace OurWorld.Core.Ads
 
         void LoadInterstitial(string adUnitId);
         bool ShowInterstitial();
+
+        void LoadRewardedInterstitial(string adUnitId);
+        bool ShowRewardedInterstitial();
 
         void ShowBanner(string adUnitId, AdBannerPosition position);
         void HideBanner();

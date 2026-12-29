@@ -12,6 +12,7 @@ extern "C" UIViewController* UnityGetGLViewController(void);
 static NSString* sCallbackObject = @"OurWorld_AdsCallbackBridge";
 static id sRewardedAd = nil;
 static id sInterstitialAd = nil;
+static id sRewardedInterstitialAd = nil;
 static UIView* sBannerView = nil;
 static BOOL sSdkInitialized = NO;
 
@@ -91,22 +92,28 @@ static void OWEmitUmpConsent(id consentInfo) {
 }
 
 @interface OurWorldAdMobDelegate : NSObject
-@property (nonatomic, assign) BOOL isRewarded;
+@property (nonatomic, assign) int adKind; // 0=Interstitial, 1=Rewarded, 2=RewardedInterstitial
 @end
 
 @implementation OurWorldAdMobDelegate
 
 - (void)adWillPresentFullScreenContent:(id)ad {
-    OWSendUnity(self.isRewarded ? @"OnNativeRewardedOpened" : @"OnNativeInterstitialOpened", @"");
+    NSString* m = self.adKind == 1 ? @"OnNativeRewardedOpened"
+                : (self.adKind == 2 ? @"OnNativeRewardedInterstitialOpened" : @"OnNativeInterstitialOpened");
+    OWSendUnity(m, @"");
 }
 
 - (void)adDidDismissFullScreenContent:(id)ad {
-    OWSendUnity(self.isRewarded ? @"OnNativeRewardedClosed" : @"OnNativeInterstitialClosed", @"");
+    NSString* m = self.adKind == 1 ? @"OnNativeRewardedClosed"
+                : (self.adKind == 2 ? @"OnNativeRewardedInterstitialClosed" : @"OnNativeInterstitialClosed");
+    OWSendUnity(m, @"");
 }
 
 - (void)ad:(id)ad didFailToPresentFullScreenContentWithError:(NSError*)error {
     NSString* msg = error != nil ? [NSString stringWithFormat:@"%ld:%@", (long)error.code, error.localizedDescription] : @"PresentFailed";
-    OWSendUnity(self.isRewarded ? @"OnNativeRewardedFailedToShow" : @"OnNativeInterstitialFailedToShow", msg);
+    NSString* m = self.adKind == 1 ? @"OnNativeRewardedFailedToShow"
+                : (self.adKind == 2 ? @"OnNativeRewardedInterstitialFailedToShow" : @"OnNativeInterstitialFailedToShow");
+    OWSendUnity(m, msg);
 }
 
 - (void)bannerViewDidReceiveAd:(id)bannerView {
@@ -127,20 +134,25 @@ static void OWEmitUmpConsent(id consentInfo) {
 
 static OurWorldAdMobDelegate* sRewardedDelegate = nil;
 static OurWorldAdMobDelegate* sInterstitialDelegate = nil;
+static OurWorldAdMobDelegate* sRewardedInterstitialDelegate = nil;
 static OurWorldAdMobDelegate* sBannerDelegate = nil;
 
 static void OWEnsureDelegates(void) {
     if (sRewardedDelegate == nil) {
         sRewardedDelegate = [OurWorldAdMobDelegate new];
-        sRewardedDelegate.isRewarded = YES;
+        sRewardedDelegate.adKind = 1;
     }
     if (sInterstitialDelegate == nil) {
         sInterstitialDelegate = [OurWorldAdMobDelegate new];
-        sInterstitialDelegate.isRewarded = NO;
+        sInterstitialDelegate.adKind = 0;
+    }
+    if (sRewardedInterstitialDelegate == nil) {
+        sRewardedInterstitialDelegate = [OurWorldAdMobDelegate new];
+        sRewardedInterstitialDelegate.adKind = 2;
     }
     if (sBannerDelegate == nil) {
         sBannerDelegate = [OurWorldAdMobDelegate new];
-        sBannerDelegate.isRewarded = NO;
+        sBannerDelegate.adKind = 0;
     }
 }
 
@@ -250,7 +262,7 @@ void OurWorld_AdMobShowPrivacyOptionsForm(void) {
     });
 }
 
-void OurWorld_AdMobRequestAtt(void) {
+static void OWRequestAttWhenActive(int attempt) {
     dispatch_async(dispatch_get_main_queue(), ^{
         @autoreleasepool {
             @try {
@@ -265,6 +277,13 @@ void OurWorld_AdMobRequestAtt(void) {
                     OWSendUnity(@"OnNativeAtt", [NSString stringWithFormat:@"%lu", (unsigned long)status]);
                     return;
                 }
+                // iOS 15+ silently ignores requestTrackingAuthorization if applicationState != Active.
+                if ([UIApplication sharedApplication].applicationState != UIApplicationStateActive && attempt < 12) {
+                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                        OWRequestAttWhenActive(attempt + 1);
+                    });
+                    return;
+                }
                 SEL reqSel = NSSelectorFromString(@"requestTrackingAuthorizationWithCompletionHandler:");
                 void (^done)(NSUInteger) = ^(NSUInteger newStatus) {
                     OWSendUnity(@"OnNativeAtt", [NSString stringWithFormat:@"%lu", (unsigned long)newStatus]);
@@ -275,6 +294,13 @@ void OurWorld_AdMobRequestAtt(void) {
                 OWSendUnity(@"OnNativeAtt", @"4");
             }
         }
+    });
+}
+
+void OurWorld_AdMobRequestAtt(void) {
+    // Brief settle delay after UMP / app launch so the iOS ATT system dialog is always presented cleanly.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        OWRequestAttWhenActive(0);
     });
 }
 
@@ -468,6 +494,86 @@ bool OurWorld_AdMobShowInterstitial(void) {
                 ((void (*)(id, SEL, UIViewController*))objc_msgSend)(ad, presSel, vc);
             } @catch (NSException* ex) {
                 OWSendUnity(@"OnNativeInterstitialFailedToShow", ex.reason ?: @"Exception");
+            }
+        }
+    });
+    return true;
+}
+
+void OurWorld_AdMobLoadRewardedInterstitial(const char* adUnitId) {
+    NSString* unit = OWAdStr(adUnitId);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        @autoreleasepool {
+            @try {
+                Class adCls = NSClassFromString(@"GADRewardedInterstitialAd");
+                Class reqCls = NSClassFromString(@"GADRequest");
+                if (adCls == Nil || reqCls == Nil) {
+                    OWSendUnity(@"OnNativeRewardedInterstitialFailedToLoad", @"GoogleMobileAdsNotLinked");
+                    return;
+                }
+                id req = ((id (*)(id, SEL))objc_msgSend)(reqCls, NSSelectorFromString(@"request"));
+                SEL loadSel = NSSelectorFromString(@"loadWithAdUnitID:request:completionHandler:");
+                void (^done)(id, NSError*) = ^(id ad, NSError* error) {
+                    if (error != nil || ad == nil) {
+                        sRewardedInterstitialAd = nil;
+                        NSString* msg = error != nil ? [NSString stringWithFormat:@"%ld:%@", (long)error.code, error.localizedDescription] : @"NullAd";
+                        OWSendUnity(@"OnNativeRewardedInterstitialFailedToLoad", msg);
+                        return;
+                    }
+                    sRewardedInterstitialAd = ad;
+                    OWSendUnity(@"OnNativeRewardedInterstitialLoaded", @"");
+                };
+                ((void (*)(id, SEL, NSString*, id, void (^)(id, NSError*)))objc_msgSend)(adCls, loadSel, unit, req, done);
+            } @catch (NSException* ex) {
+                sRewardedInterstitialAd = nil;
+                OWSendUnity(@"OnNativeRewardedInterstitialFailedToLoad", ex.reason ?: @"Exception");
+            }
+        }
+    });
+}
+
+bool OurWorld_AdMobShowRewardedInterstitial(void) {
+    if (sRewardedInterstitialAd == nil) return false;
+    id ad = sRewardedInterstitialAd;
+    sRewardedInterstitialAd = nil;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        @autoreleasepool {
+            @try {
+                OWEnsureDelegates();
+                UIViewController* vc = OWRootVC();
+                if (vc == nil) {
+                    OWSendUnity(@"OnNativeRewardedInterstitialFailedToShow", @"RootViewControllerUnavailable");
+                    return;
+                }
+                SEL delSel = NSSelectorFromString(@"setFullScreenContentDelegate:");
+                if ([ad respondsToSelector:delSel]) {
+                    ((void (*)(id, SEL, id))objc_msgSend)(ad, delSel, sRewardedInterstitialDelegate);
+                }
+                SEL presSel = NSSelectorFromString(@"presentFromRootViewController:userDidEarnRewardHandler:");
+                void (^onReward)(void) = ^{
+                    NSString* type = @"reward";
+                    int amount = 1;
+                    SEL rwSel = NSSelectorFromString(@"adReward");
+                    if ([ad respondsToSelector:rwSel]) {
+                        id rw = ((id (*)(id, SEL))objc_msgSend)(ad, rwSel);
+                        if (rw != nil) {
+                            SEL tSel = NSSelectorFromString(@"type");
+                            SEL aSel = NSSelectorFromString(@"amount");
+                            if ([rw respondsToSelector:tSel]) {
+                                NSString* t = ((id (*)(id, SEL))objc_msgSend)(rw, tSel);
+                                if (t.length > 0) type = t;
+                            }
+                            if ([rw respondsToSelector:aSel]) {
+                                NSDecimalNumber* a = ((id (*)(id, SEL))objc_msgSend)(rw, aSel);
+                                if (a != nil) amount = [a intValue];
+                            }
+                        }
+                    }
+                    OWSendUnity(@"OnNativeRewardedInterstitialEarned", [NSString stringWithFormat:@"%@|%d", type, amount]);
+                };
+                ((void (*)(id, SEL, UIViewController*, void (^)(void)))objc_msgSend)(ad, presSel, vc, onReward);
+            } @catch (NSException* ex) {
+                OWSendUnity(@"OnNativeRewardedInterstitialFailedToShow", ex.reason ?: @"Exception");
             }
         }
     });

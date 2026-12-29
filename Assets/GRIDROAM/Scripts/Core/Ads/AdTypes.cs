@@ -7,7 +7,8 @@ namespace OurWorld.Core.Ads
     {
         Rewarded = 0,
         Interstitial = 1,
-        Banner = 2
+        Banner = 2,
+        RewardedInterstitial = 3
     }
 
     public enum AdBannerPosition
@@ -72,6 +73,7 @@ namespace OurWorld.Core.Ads
     {
         // Rewarded (opt-in)
         public const string RewardedDefault = "rewarded_default";
+        public const string RewardedFastTravel = "rewarded_fast_travel";
         public const string RewardedDoubleJobPayout = "rewarded_double_job_payout";
         public const string RewardedFreeFuel = "rewarded_free_fuel";
         public const string RewardedFreeRepair = "rewarded_free_repair";
@@ -83,6 +85,10 @@ namespace OurWorld.Core.Ads
         public const string InterstitialMissionComplete = "interstitial_mission_complete";
         public const string InterstitialActivityEnd = "interstitial_activity_end";
         public const string InterstitialFastTravel = "interstitial_fast_travel";
+
+        // Rewarded Interstitial (opt-in/skippable transition with reward)
+        public const string RewardedInterstitialDefault = "rewarded_interstitial_default";
+        public const string RewardedInterstitialBonus = "rewarded_interstitial_bonus";
 
         // Banner (optional non-gameplay menus)
         public const string BannerDefault = "banner_default";

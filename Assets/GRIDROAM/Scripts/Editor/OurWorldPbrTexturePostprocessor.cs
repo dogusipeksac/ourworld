@@ -61,7 +61,8 @@ namespace OurWorld.Editor
 
             string fileName = Path.GetFileName(normalized);
             bool isNormal = fileName.IndexOf("_NormalGL", StringComparison.OrdinalIgnoreCase) >= 0;
-            bool isMetalSmooth = !isNormal && fileName.IndexOf("_MetalSmooth", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool isPackedMaes = !isNormal && fileName.IndexOf("_MAES", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool isMetalSmooth = !isNormal && (isPackedMaes || fileName.IndexOf("_MetalSmooth", StringComparison.OrdinalIgnoreCase) >= 0);
             bool isLinearMask = !isNormal && (
                 isMetalSmooth ||
                 fileName.IndexOf("_Roughness", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -89,7 +90,8 @@ namespace OurWorld.Editor
                 importer.sRGBTexture = true;
             }
 
-            importer.maxTextureSize = MaxTextureSize;
+            int targetMaxSize = isPackedMaes ? 512 : MaxTextureSize;
+            importer.maxTextureSize = targetMaxSize;
             importer.mipmapEnabled = true;
 
             if (IsHighAnisoFolder(subfolder))
@@ -101,8 +103,8 @@ namespace OurWorld.Editor
                 ? TextureImporterFormat.ASTC_5x5
                 : TextureImporterFormat.ASTC_6x6;
 
-            ApplyPlatformOverride(importer, "iPhone", astcFormat, MaxTextureSize);
-            ApplyPlatformOverride(importer, "Android", astcFormat, MaxTextureSize);
+            ApplyPlatformOverride(importer, "iPhone", astcFormat, targetMaxSize);
+            ApplyPlatformOverride(importer, "Android", astcFormat, targetMaxSize);
         }
 
         private static bool IsHighAnisoFolder(string subfolder)

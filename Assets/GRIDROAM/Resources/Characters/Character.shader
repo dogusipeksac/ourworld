@@ -284,5 +284,77 @@ Shader "GRIDROAM/Character"
             ENDHLSL
         }
     }
+
+    // =========================================================================
+    // SUBSHADER LOD 150 — LOW (Fast Mobile Character Shader, Skips Weave/Probes)
+    // =========================================================================
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        LOD 150
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode"="UniversalForward" }
+            Cull [_Cull]
+            AlphaToMask [_AlphaToMask]
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS
+            #pragma multi_compile_fog
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            struct Attributes { float3 positionOS : POSITION; half3 normalOS : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; half3 normalWS : TEXCOORD1; float2 uv : TEXCOORD2; nointerpolation half4 dye : TEXCOORD3; nointerpolation half2 part : TEXCOORD4; half fog : TEXCOORD5; };
+
+            Varyings Vert(Attributes v)
+            {
+                Varyings o = (Varyings)0;
+                UNITY_SETUP_INSTANCE_ID(v);
+                o.positionWS = TransformObjectToWorld(v.positionOS);
+                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+                o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
+                uint user = unity_RendererUserValue;
+                o.dye = half4(SRGBToLinear(half3(user & 255u, (user >> 8) & 255u, (user >> 16) & 255u) / 255.0h), ((user >> 27) & 15u) / 15.0h);
+                o.part = half2((user >> 24) & 7u, user >> 31);
+                o.fog = ComputeFogFactor(o.positionCS.z);
+                return o;
+            }
+
+            half4 Frag(Varyings i) : SV_Target
+            {
+                half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
+                #if defined(_ALPHATEST_ON)
+                clip(tex.a - _Cutoff);
+                #endif
+                half3 albedo = tex.rgb;
+                half lum = dot(albedo, half3(0.30h, 0.59h, 0.11h));
+                bool skin = i.part.x > 0.5h && i.part.x < 1.5h;
+                if (i.dye.w > 0.01h)
+                {
+                    if (skin) albedo = lerp(albedo, i.dye.rgb * (lum * 1.9h + 0.02h), i.dye.w * 0.7h);
+                    else albedo = lerp(albedo, i.dye.rgb * clamp(lum * 2.2h, 0.35h, 1.5h), i.dye.w);
+                }
+                albedo *= _BaseColor.rgb;
+                half3 n = normalize(i.normalWS);
+                Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                half wrap = skin ? 0.25h : 0.10h;
+                half ndl = saturate((dot(n, sun.direction) + wrap) / (1.0h + wrap));
+                half3 col = albedo * (SampleSH(n) + sun.color * ndl * sun.shadowAttenuation);
+                return half4(MixFog(col, i.fog), 1.0h);
+            }
+            ENDHLSL
+        }
+
+        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
+        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+    }
     FallBack "Universal Render Pipeline/Simple Lit"
 }

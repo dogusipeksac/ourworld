@@ -375,7 +375,7 @@ namespace OurWorld.UI
             UiArt.Chip Prize(int n) => new UiArt.Chip($"+{n} ₺", OurWorldIconId.UiCoins);
 
             Add("circuit", OurWorldIconId.CarSupercar, OurWorldUiKit.AccentGold, en ? "Car Circuit" : "Araba Pisti", en ? "Lap race against 3 rivals" : "3 rakiple tur yarışı",
-                en ? "Set GPS Route" : "GPS Rotası Çiz", OurWorldUiKit.AccentGold, () =>
+                en ? "Go / Teleport" : "Git / Işınlan", OurWorldUiKit.AccentGold, () =>
                 {
                     Close();
                     PlayerModeController pm = PlayerModeController.Instance;
@@ -386,12 +386,12 @@ namespace OurWorld.UI
                     }
                     else
                     {
-                        PhonePanelController.Instance?.SetCustomWaypoint(paddock, en ? "Car Racing Circuit" : "Araba Yarış Pisti");
+                        FastTravelChoiceModal.Show(paddock, en ? "Car Racing Circuit" : "Araba Yarış Pisti");
                     }
                 }, status: Wins(d != null ? d.gtCarRacesWon : 0), value: Prize(850));
 
             Add(null, OurWorldIconId.CarMotorbike, OurWorldUiKit.AccentTeal, en ? "Bike Circuit" : "Motor Pisti", en ? "1000cc bikes, 3 rivals" : "1000cc motorlar, 3 rakip",
-                en ? "Set GPS Route" : "GPS Rotası Çiz", OurWorldUiKit.AccentTeal, () =>
+                en ? "Go / Teleport" : "Git / Işınlan", OurWorldUiKit.AccentTeal, () =>
                 {
                     Close();
                     PlayerModeController pm = PlayerModeController.Instance;
@@ -402,7 +402,7 @@ namespace OurWorld.UI
                     }
                     else
                     {
-                        PhonePanelController.Instance?.SetCustomWaypoint(paddock, en ? "Motorcycle Racing Circuit" : "Motor Yarış Pisti");
+                        FastTravelChoiceModal.Show(paddock, en ? "Motorcycle Racing Circuit" : "Motor Yarış Pisti");
                     }
                 }, status: Wins(d != null ? d.motoGpRacesWon : 0));
 

@@ -120,10 +120,11 @@ namespace OurWorld.World
                 ? GraphicsProfileManager.Instance.CurrentTier
                 : OurWorld.Core.GraphicsTier.Medium;
             bool isLow = tier == OurWorld.Core.GraphicsTier.Low;
-            bool probesOff = isLow || (isAndroid && (int)tier <= 1);
+            bool isHighOrUltra = tier == OurWorld.Core.GraphicsTier.High || tier == OurWorld.Core.GraphicsTier.Ultra;
+            bool probesOff = isLow || (isAndroid && !isHighOrUltra);
 
-            ApplyUrpLightingAndSsao(isLow || isAndroid);
-            EnsureAcesFilmicAndBloomQuality(isLow || isAndroid);
+            ApplyUrpLightingAndSsao(tier);
+            EnsureAcesFilmicAndBloomQuality(tier);
             BuildDistrictReflectionProbes(probesOff, (int)tier >= 3 && !isAndroid ? 256 : 128);
             UpgradeAllVehiclesWithClearcoat();
             yield return UpgradeScenePlaneTreesToBotanicalAlphaLeavesRoutine();
@@ -158,11 +159,12 @@ namespace OurWorld.World
         {
             bool isAndroid = Application.platform == RuntimePlatform.Android;
             bool isLow = tier == OurWorld.Core.GraphicsTier.Low;
-            bool probesOff = isLow || (isAndroid && (int)tier <= 1);
+            bool isHighOrUltra = tier == OurWorld.Core.GraphicsTier.High || tier == OurWorld.Core.GraphicsTier.Ultra;
+            bool probesOff = isLow || (isAndroid && !isHighOrUltra);
             int res = (int)tier >= 3 && !isAndroid ? 256 : 128;
 
-            ApplyUrpLightingAndSsao(isLow || isAndroid);
-            EnsureAcesFilmicAndBloomQuality(isLow || isAndroid);
+            ApplyUrpLightingAndSsao(tier);
+            EnsureAcesFilmicAndBloomQuality(tier);
 
             for (int i = 0; i < _landmarkProbes.Count; i++)
             {
@@ -186,27 +188,27 @@ namespace OurWorld.World
         // =====================================================================
         // 1. URP SSAO CONTACT SHADING + SOFT DIRECTIONAL SHADOWS
         // =====================================================================
-        private static void ApplyUrpLightingAndSsao(bool isLow)
+        private static void ApplyUrpLightingAndSsao(OurWorld.Core.GraphicsTier tier)
         {
             bool isAndroid = Application.platform == RuntimePlatform.Android;
-            bool actualLowTier = GraphicsProfileManager.Instance != null &&
-                                 GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
+            bool actualLowTier = tier == OurWorld.Core.GraphicsTier.Low;
+            bool softShadows = tier == OurWorld.Core.GraphicsTier.High || tier == OurWorld.Core.GraphicsTier.Ultra || (!isAndroid && !actualLowTier);
             // Soft directional sunlight/moonlight shadows with clean bias (eliminates jagged stairstep shadows!)
             Light sun = RenderSettings.sun;
             if (sun != null)
             {
                 sun.shadows = (isAndroid && actualLowTier)
                     ? LightShadows.None
-                    : (isLow ? LightShadows.Hard : LightShadows.Soft);
-                sun.shadowStrength = isLow ? 0.68f : 0.88f;
-                sun.shadowBias = 0.038f;
-                sun.shadowNormalBias = 0.34f;
+                    : (softShadows ? LightShadows.Soft : LightShadows.Hard);
+                sun.shadowStrength = actualLowTier ? 0.68f : 0.88f;
+                sun.shadowBias = 0.036f;
+                sun.shadowNormalBias = 0.32f;
             }
 
             // Rich skybox/probe environment reflection bounce
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
-            RenderSettings.reflectionIntensity = isLow ? 0.92f : 1.24f;
-            RenderSettings.reflectionBounces = isLow ? 1 : 2;
+            RenderSettings.reflectionIntensity = actualLowTier ? 0.90f : (tier == OurWorld.Core.GraphicsTier.Ultra ? 1.28f : 1.18f);
+            RenderSettings.reflectionBounces = actualLowTier ? 1 : 2;
 
             // Safely enhance URP ScreenSpaceAmbientOcclusion (SSAO) feature on active renderer at runtime!
             // Grounds car wheels, building bases, benches, curbs & NPC shoes with soft contact occlusion.
@@ -215,11 +217,11 @@ namespace OurWorld.World
                 UniversalRenderPipelineAsset urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
                 if (urp == null) return;
 
-                // Enable silky soft PCF shadows on Medium tier so shadows never look pixelated!
+                // Enable silky soft PCF shadows on Medium (iOS/Desktop) and High/Ultra (all platforms)!
                 FieldInfo softField = typeof(UniversalRenderPipelineAsset).GetField("m_SoftShadowsSupported", BindingFlags.Instance | BindingFlags.NonPublic);
                 if (softField != null && softField.FieldType == typeof(bool))
                 {
-                    softField.SetValue(urp, !isLow);
+                    softField.SetValue(urp, softShadows);
                 }
 
                 FieldInfo listField = typeof(UniversalRenderPipelineAsset).GetField("m_RendererDataList", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -268,8 +270,13 @@ namespace OurWorld.World
         // =====================================================================
         // 2. ACES FILMIC TONEMAPPING & HIGH-QUALITY CONTROLLED BLOOM
         // =====================================================================
-        private static void EnsureAcesFilmicAndBloomQuality(bool isLow)
+        private static void EnsureAcesFilmicAndBloomQuality(OurWorld.Core.GraphicsTier tier)
         {
+            bool isAndroid = Application.platform == RuntimePlatform.Android;
+            bool isLow = tier == OurWorld.Core.GraphicsTier.Low;
+            bool isHighOrUltra = tier == OurWorld.Core.GraphicsTier.High || tier == OurWorld.Core.GraphicsTier.Ultra;
+            bool enablePost = !isLow && (!isAndroid || isHighOrUltra);
+
             Volume[] vols = FindObjectsByType<Volume>(FindObjectsInactive.Exclude);
             for (int i = 0; i < vols.Length; i++)
             {
@@ -284,15 +291,37 @@ namespace OurWorld.World
                 }
                 if (tone != null)
                 {
-                    tone.active = !isLow;
-                    tone.mode.Override(TonemappingMode.Neutral);
+                    tone.active = enablePost;
+                    // ACES on High/Ultra for realistic shadow rolloff & highlight protection; Neutral on Medium.
+                    tone.mode.Override(isHighOrUltra ? TonemappingMode.ACES : TonemappingMode.Neutral);
+                }
+
+                if (!prof.TryGet(out ColorAdjustments colorAdj))
+                {
+                    colorAdj = prof.Add<ColorAdjustments>(true);
+                }
+                if (colorAdj != null)
+                {
+                    colorAdj.active = enablePost;
+                    // Subtle, natural realistic grading: slight contrast lift without crushing blacks or oversaturating
+                    colorAdj.postExposure.Override(isHighOrUltra ? 0.14f : 0.05f);
+                    colorAdj.contrast.Override(isHighOrUltra ? 7f : 4f);
+                    colorAdj.saturation.Override(isHighOrUltra ? 4f : 2f);
                 }
 
                 if (prof.TryGet(out Bloom bloom) && bloom != null)
                 {
-                    bloom.highQualityFiltering.Override(!isLow);
-                    bloom.clamp.Override(6.5f);
+                    bloom.active = enablePost;
+                    bloom.highQualityFiltering.Override(isHighOrUltra && !isAndroid);
+                    bloom.threshold.Override(1.12f);
+                    bloom.intensity.Override(isHighOrUltra ? 0.24f : 0.16f);
+                    bloom.scatter.Override(0.58f);
+                    bloom.clamp.Override(5.5f);
                 }
+
+                // Keep motion blur and chromatic aberration disabled for crisp mobile realism
+                if (prof.TryGet(out MotionBlur mb) && mb != null) mb.active = false;
+                if (prof.TryGet(out ChromaticAberration ca) && ca != null) ca.active = false;
             }
         }
 

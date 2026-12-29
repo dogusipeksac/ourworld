@@ -55,6 +55,25 @@ namespace OurWorld.Core
         private float _dynamicScaleFactor = 1.0f;
         private readonly FrameTiming[] _frameTimings = new FrameTiming[1];
 
+        private static readonly string[] MultiLodShaders =
+        {
+            "GRIDROAM/MobilePBR",
+            "GRIDROAM/WorldKit",
+            "GRIDROAM/Coachwork",
+            "GRIDROAM/Ground",
+            "GRIDROAM/Foliage",
+            "GRIDROAM/Character"
+        };
+
+        private static void ApplyCustomShaderLod(int maxLod)
+        {
+            for (int i = 0; i < MultiLodShaders.Length; i++)
+            {
+                Shader s = Shader.Find(MultiLodShaders[i]);
+                if (s != null) s.maximumLOD = maxLod;
+            }
+        }
+
         public void ConfigureAssets(UniversalRenderPipelineAsset lowAsset, UniversalRenderPipelineAsset mediumAsset)
         {
             lowPipelineAsset = lowAsset;
@@ -346,6 +365,14 @@ namespace OurWorld.Core
 
             _baseTierRenderScale = effRenderScale;
             Shader.SetGlobalFloat("_WorldRich", isLow ? 0f : 1f); // surface relief, wall weathering and road cracks
+            Shader.SetGlobalFloat("_WorldQualityTier", (float)(int)tier); // 0=Low, 1=Med, 2=High, 3=Ultra
+            // Apply Shader LOD strictly per-custom-shader (NEVER set Shader.globalMaximumLOD < 300 globally,
+            // because Unity's built-in URP/Lit only defines LOD 300 and falls back to magenta error shader!).
+            Shader.globalMaximumLOD = int.MaxValue;
+            int customShaderLod = isLow ? 150 : (isHighOrUltra ? 350 : 250);
+            ApplyCustomShaderLod(customShaderLod);
+            // Low tier drops texture mipmap level by 1 (75% less texture VRAM & bandwidth on 3-4 GB phones)
+            QualitySettings.globalTextureMipmapLimit = isLow ? 1 : 0;
             _dynamicScaleFactor = 1.0f;
 
             UniversalRenderPipelineAsset targetAsset = isLow ? lowPipelineAsset : mediumPipelineAsset;

@@ -18,9 +18,31 @@ namespace OurWorld.Agro
         private static bool En => LocalizationService.IsEnglish;
         private static Material M(float r, float g, float b, float smooth = .15f, float metal = 0f) => SimKit.Mat(new Color(r, g, b), smooth, metal);
 
+        private static Material GroundMat(string albedoName, string normalName, Color primary, Color worn, float metres, float bumpScale, float smoothness)
+        {
+            Shader groundShader = Shader.Find("GRIDROAM/Ground");
+            if (groundShader == null) return SimKit.Mat(primary, smoothness, 0f);
+            Material m = new Material(groundShader) { enableInstancing = true };
+            Texture2D alb = Resources.Load<Texture2D>("OurWorldTheme/Textures/" + albedoName);
+            Texture2D nrm = Resources.Load<Texture2D>("OurWorldTheme/Textures/" + normalName);
+            Texture2D noise = Resources.Load<Texture2D>("WorldKit/WK_Detail");
+            if (alb != null) { m.SetTexture("_BaseMap", alb); m.SetTexture("_SecondMap", alb); }
+            if (nrm != null) m.SetTexture("_BumpMap", nrm);
+            if (noise != null) m.SetTexture("_NoiseMap", noise);
+            m.SetColor("_BaseColor", primary);
+            m.SetColor("_SecondColor", worn);
+            m.SetFloat("_Metres", metres);
+            m.SetFloat("_BumpScale", bumpScale);
+            m.SetFloat("_Smoothness", smoothness);
+            m.SetFloat("_Asphalt", 0f);
+            return m;
+        }
+
         private void Start()
         {
-            _base = SimKit.Group("Ground", transform); Material track = M(.34f, .27f, .19f, .05f), gravel = M(.42f, .4f, .36f, .05f);
+            _base = SimKit.Group("Ground", transform);
+            Material track = GroundMat("ph_sand_albedo", "ph_sand_normal", new Color(.78f, .66f, .51f), new Color(.62f, .51f, .38f), 2.8f, .75f, .09f);
+            Material gravel = GroundMat("ph_cobblestone_albedo", "ph_cobblestone_normal", new Color(.88f, .86f, .82f), new Color(.74f, .72f, .68f), 3.2f, .70f, .14f);
             SimKit.Box("Track", _base, new Vector3(182.5f, -.043f, 0f), new Vector3(53f, .05f, 4.6f), track); SimKit.Box("YardGround", _base, new Vector3(177f, -.045f, -.5f), new Vector3(40f, .05f, 23f), gravel);
             SimKit.Box("FieldLane", _base, new Vector3(FieldLane, -.045f, 31f), new Vector3(3.6f, .05f, 52f), track); SimKit.Box("BarnLane", _base, new Vector3(196.9f, -.044f, 29f), new Vector3(1.5f, .05f, 38f), track); SimKit.Box("CoopLane", _base, new Vector3(177.4f, -.045f, 47.4f), new Vector3(40.4f, .05f, 2.2f), track); SimKit.Box("ShelterLane", _base, new Vector3(177.4f, -.045f, 22f), new Vector3(40.4f, .05f, 1.8f), track); SimKit.Box("SouthLane", _base, new Vector3(169f, -.044f, -17.5f), new Vector3(2.4f, .05f, 12f), track); SimKit.Box("StableLane", _base, new Vector3(176f, -.045f, -23.4f), new Vector3(34f, .05f, 2.6f), track); SimKit.Box("GreenhouseLane", _base, new Vector3(178f, -.044f, -35f), new Vector3(2.4f, .05f, 22f), track);
             WorldKit.Place("Farm_Gate", _base, new Vector3(157.5f, 0f, 0f), 90f);

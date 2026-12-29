@@ -15,7 +15,7 @@ namespace OurWorld.World
     /// - If the player starts a Taxi job from the Job Board or Phone while driving their own car,
     ///   a magnetic illuminated "TAKSİ" roof sign + checkered taxi trim snaps onto their vehicle until the shift ends!
     /// </summary>
-    public sealed class IslandTaxiSystem : MonoBehaviour
+    public sealed partial class IslandTaxiSystem : MonoBehaviour
     {
         public static IslandTaxiSystem Instance { get; private set; }
 
@@ -247,6 +247,7 @@ namespace OurWorld.World
 
         private void Update()
         {
+            if (RideActive) { UpdateRide(); return; }
             PlayerModeController driver = PlayerModeController.Instance;
             if (Meter.Active && driver != null && driver.IsDriving && driver.CurrentVehicle == _meterVehicle && _meterVehicle != null)
             {
@@ -463,6 +464,7 @@ namespace OurWorld.World
 
         public void EnterLiveTaxiAndStartShift()
         {
+            if (RideActive) return;
             if (_liveTaxi == null) return;
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode == null) return;

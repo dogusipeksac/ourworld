@@ -1,9 +1,83 @@
 {
-  "version": "1.6.0",
-  "buildCode": 44,
-  "headerTr": "BÜYÜK GÖRSEL YENİLEME · v1.6.0",
-  "headerEn": "MAJOR VISUAL OVERHAUL · v1.6.0",
+  "version": "1.6.1",
+  "buildCode": 45,
+  "headerTr": "YENİ ÖZELLİKLER & FOTOGERÇEKÇİ GÖRÜNÜM · v1.6.1",
+  "headerEn": "FAST TRAVEL, TRAFFIC & REALISM · v1.6.1",
   "items": [
+    {
+      "id": "fast_travel_v161",
+      "category": "mechanic",
+      "requestedBy": "Topluluk",
+      "titleTr": "Işınlanma geri döndü — 3 özgür seçenek!",
+      "titleEn": "Fast Travel is back — 3 ways to go!",
+      "descriptionTr": "Menüden, telefon haritasından veya aktivite listesinden istediğin yere ödüllü reklam izleyerek ücretsiz ışınlan, 200 ₺ ile anında git ya da ücretsiz GPS yol tarifi al.",
+      "descriptionEn": "Pick any district, activity, or map pin and choose: watch a rewarded ad to teleport for free, pay 200 ₺ for instant travel, or follow a free GPS route.",
+      "tagsTr": [
+        "Ödüllü Işınlanma",
+        "200 ₺ Hızlı Git",
+        "Ücretsiz GPS"
+      ],
+      "tagsEn": [
+        "Rewarded Travel",
+        "200 ₺ Instant",
+        "Free GPS"
+      ]
+    },
+    {
+      "id": "traffic_signals_v161",
+      "category": "vehicle",
+      "requestedBy": "Topluluk",
+      "titleTr": "Gerçek trafik ışıkları ve yaya geçitleri!",
+      "titleEn": "Working traffic lights & crosswalks!",
+      "descriptionTr": "Ana kavşaklara kırmızı-sarı-yeşil trafik lambaları, zebra yaya geçitleri ve dur çizgileri eklendi. Şehirdeki NPC araçları ve yayalar artık ışıklara uyuyor.",
+      "descriptionEn": "Major intersections now feature glowing red-amber-green traffic signals, zebra crosswalks and stop lines — with NPC cars and pedestrians obeying the signals.",
+      "tagsTr": [
+        "Trafik Işıkları",
+        "Yaya Geçidi",
+        "Canlı Trafik"
+      ],
+      "tagsEn": [
+        "Traffic Lights",
+        "Crosswalks",
+        "Smart NPCs"
+      ]
+    },
+    {
+      "id": "photorealism_pbr_v161",
+      "category": "world",
+      "requestedBy": "Topluluk",
+      "titleTr": "Fotogerçekçi PBR dokular ve ışıklandırma!",
+      "titleEn": "Photorealistic PBR visuals & lighting!",
+      "descriptionTr": "Araç boyaları, asfalt, binalar, ağaçlar, ATM, yakıt pompası ve sokak objeleri yeni mobil PBR materyalleri, gerçekçi gölgeler ve gün batımı/gece atmosferiyle yenilendi.",
+      "descriptionEn": "Car paint, asphalt, buildings, foliage, ATMs, fuel pumps and street props received upgraded mobile PBR materials, sharper shadows and cinematic day-to-night lighting.",
+      "tagsTr": [
+        "Mobil PBR",
+        "Yeni Işık",
+        "Yüksek FPS"
+      ],
+      "tagsEn": [
+        "Mobile PBR",
+        "New Lighting",
+        "Smooth FPS"
+      ]
+    },
+    {
+      "id": "fixes_polish_v161",
+      "category": "community",
+      "requestedBy": "Topluluk",
+      "titleTr": "Harita ve performans iyileştirmeleri!",
+      "titleEn": "Map & performance polish!",
+      "descriptionTr": "Gölet ortasında kalan simitçi standı kıyıdaki yürüyüş yoluna taşındı. Tüm grafik profillerinde materyal tutarlılığı ve bellek optimizasyonu iyileştirildi.",
+      "descriptionEn": "Relocated the lakeside simit stand onto the waterfront promenade, and improved material consistency and memory efficiency across Low-to-Ultra graphics tiers.",
+      "tagsTr": [
+        "Kıyı Düzeltmesi",
+        "Optimizasyon"
+      ],
+      "tagsEn": [
+        "Lakeside Fix",
+        "Optimization"
+      ]
+    },
     {
       "id": "fleet_overhaul_v160",
       "category": "visual",

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 namespace OurWorld.Core.Ads
@@ -39,7 +40,14 @@ namespace OurWorld.Core.Ads
             // Do not even create a boot GameObject while ads are disabled & autoInitializeOnBoot is off.
             if (!cfg.enabled || !cfg.autoInitializeOnBoot) return;
             OurWorldAdsManager mgr = EnsureInstance();
-            mgr.RequestConsentAndInitialize();
+            mgr.StartCoroutine(mgr.DelayedBootConsentAndInitRoutine());
+        }
+
+        private IEnumerator DelayedBootConsentAndInitRoutine()
+        {
+            // Wait ~1.2s real time so iOS launch screen finishes and UIApplicationStateActive is active for UMP + ATT.
+            yield return new WaitForSecondsRealtime(1.2f);
+            RequestConsentAndInitialize();
         }
 
         public AdMobConfig Config { get; private set; }
@@ -78,6 +86,12 @@ namespace OurWorld.Core.Ads
         private int _interstitialRetryAttempt;
         private float _nextInterstitialRetryAt = -1f;
 
+        private string _activeRewardedInterstitialPlacement = string.Empty;
+        private Action<AdReward> _pendingRewardedInterstitialGrant;
+        private Action<AdShowResult> _pendingRewardedInterstitialComplete;
+        private int _rewardedInterstitialRetryAttempt;
+        private float _nextRewardedInterstitialRetryAt = -1f;
+
         private string _activeBannerPlacement = string.Empty;
         private AdBannerPosition _activeBannerPosition = AdBannerPosition.Bottom;
 
@@ -114,8 +128,10 @@ namespace OurWorld.Core.Ads
             _isShowingFullscreen = false;
             _rewardedRetryAttempt = 0;
             _interstitialRetryAttempt = 0;
+            _rewardedInterstitialRetryAttempt = 0;
             _nextRewardedRetryAt = -1f;
             _nextInterstitialRetryAt = -1f;
+            _nextRewardedInterstitialRetryAt = -1f;
             AttachProvider(customProvider ?? new MockEditorAdProvider());
         }
 
@@ -150,6 +166,13 @@ namespace OurWorld.Core.Ads
             Provider.OnInterstitialClosed += HandleInterstitialClosed;
             Provider.OnInterstitialFailedToShow += HandleInterstitialFailedToShow;
 
+            Provider.OnRewardedInterstitialLoaded += HandleRewardedInterstitialLoaded;
+            Provider.OnRewardedInterstitialFailedToLoad += HandleRewardedInterstitialFailedToLoad;
+            Provider.OnRewardedInterstitialOpened += HandleRewardedInterstitialOpened;
+            Provider.OnRewardedInterstitialEarned += HandleRewardedInterstitialEarned;
+            Provider.OnRewardedInterstitialClosed += HandleRewardedInterstitialClosed;
+            Provider.OnRewardedInterstitialFailedToShow += HandleRewardedInterstitialFailedToShow;
+
             Provider.OnBannerLoaded += HandleBannerLoaded;
             Provider.OnBannerFailedToLoad += HandleBannerFailedToLoad;
             Provider.OnBannerClicked += HandleBannerClicked;
@@ -175,6 +198,13 @@ namespace OurWorld.Core.Ads
             Provider.OnInterstitialOpened -= HandleInterstitialOpened;
             Provider.OnInterstitialClosed -= HandleInterstitialClosed;
             Provider.OnInterstitialFailedToShow -= HandleInterstitialFailedToShow;
+
+            Provider.OnRewardedInterstitialLoaded -= HandleRewardedInterstitialLoaded;
+            Provider.OnRewardedInterstitialFailedToLoad -= HandleRewardedInterstitialFailedToLoad;
+            Provider.OnRewardedInterstitialOpened -= HandleRewardedInterstitialOpened;
+            Provider.OnRewardedInterstitialEarned -= HandleRewardedInterstitialEarned;
+            Provider.OnRewardedInterstitialClosed -= HandleRewardedInterstitialClosed;
+            Provider.OnRewardedInterstitialFailedToShow -= HandleRewardedInterstitialFailedToShow;
 
             Provider.OnBannerLoaded -= HandleBannerLoaded;
             Provider.OnBannerFailedToLoad -= HandleBannerFailedToLoad;
@@ -352,6 +382,70 @@ namespace OurWorld.Core.Ads
             }
         }
 
+        // ==================== REWARDED INTERSTITIAL ADS ====================
+
+        public bool IsRewardedInterstitialReady(string placement = AdPlacements.RewardedInterstitialDefault)
+        {
+            if (!IsEnabled || Provider == null || !Provider.IsInitialized || _isShowingFullscreen) return false;
+            AdShowResult eval = Pacing.EvaluateRewarded(placement, NowSeconds(), Provider.IsRewardedInterstitialReady);
+            return eval == AdShowResult.Rewarded;
+        }
+
+        public void PreloadRewardedInterstitial(string placement = AdPlacements.RewardedInterstitialDefault)
+        {
+            if (!IsEnabled || Provider == null || !Provider.IsInitialized || Provider.IsRewardedInterstitialReady) return;
+            string unitId = Config.ResolveUnitId(AdFormat.RewardedInterstitial, placement, Application.platform);
+            Provider.LoadRewardedInterstitial(unitId);
+        }
+
+        public void ShowRewardedInterstitial(string placement, Action<AdReward> onRewarded, Action<AdShowResult> onCompleted = null)
+        {
+            string safePlacement = string.IsNullOrEmpty(placement) ? AdPlacements.RewardedInterstitialDefault : placement;
+            if (!IsEnabled || Provider == null)
+            {
+                FinishRewardedInterstitialImmediate(safePlacement, AdShowResult.Disabled, onCompleted);
+                return;
+            }
+            if (_isShowingFullscreen)
+            {
+                FinishRewardedInterstitialImmediate(safePlacement, AdShowResult.AlreadyShowing, onCompleted);
+                return;
+            }
+            if (!Provider.IsInitialized)
+            {
+                RequestConsentAndInitialize();
+                FinishRewardedInterstitialImmediate(safePlacement, AdShowResult.NotReady, onCompleted);
+                return;
+            }
+
+            AdShowResult eval = Pacing.EvaluateRewarded(safePlacement, NowSeconds(), Provider.IsRewardedInterstitialReady);
+            if (eval != AdShowResult.Rewarded)
+            {
+                if (eval == AdShowResult.NotReady) PreloadRewardedInterstitial(safePlacement);
+                FinishRewardedInterstitialImmediate(safePlacement, eval, onCompleted);
+                return;
+            }
+
+            _activeRewardedInterstitialPlacement = safePlacement;
+            _pendingRewardedInterstitialGrant = onRewarded;
+            _pendingRewardedInterstitialComplete = onCompleted;
+            RewardGate.BeginShow();
+
+            PauseAudioAndTimeScale();
+            _isShowingFullscreen = true;
+
+            if (!Provider.ShowRewardedInterstitial())
+            {
+                _isShowingFullscreen = false;
+                RestoreAudioAndTimeScale();
+                Action<AdShowResult> cb = _pendingRewardedInterstitialComplete;
+                _pendingRewardedInterstitialGrant = null;
+                _pendingRewardedInterstitialComplete = null;
+                PreloadRewardedInterstitial(safePlacement);
+                FinishRewardedInterstitialImmediate(safePlacement, AdShowResult.NotReady, cb);
+            }
+        }
+
         // ==================== BANNER ADS ====================
 
         public bool IsBannerVisible => Provider != null && Provider.IsBannerVisible;
@@ -399,6 +493,12 @@ namespace OurWorld.Core.Ads
                 _nextInterstitialRetryAt = -1f;
                 PreloadInterstitial(AdPlacements.InterstitialDefault);
             }
+
+            if (_nextRewardedInterstitialRetryAt > 0f && now >= _nextRewardedInterstitialRetryAt)
+            {
+                _nextRewardedInterstitialRetryAt = -1f;
+                PreloadRewardedInterstitial(AdPlacements.RewardedInterstitialDefault);
+            }
         }
 
         // ==================== PROVIDER CALLBACK HANDLERS ====================
@@ -436,6 +536,7 @@ namespace OurWorld.Core.Ads
 
             // Preload full-screen formats ready for future placement triggers (never auto-shown).
             PreloadRewarded(AdPlacements.RewardedDefault);
+            PreloadRewardedInterstitial(AdPlacements.RewardedInterstitialDefault);
             if (!Pacing.AdsRemoved)
             {
                 PreloadInterstitial(AdPlacements.InterstitialDefault);
@@ -573,6 +674,84 @@ namespace OurWorld.Core.Ads
             PreloadInterstitial(AdPlacements.InterstitialDefault);
         }
 
+        private void HandleRewardedInterstitialLoaded()
+        {
+            _rewardedInterstitialRetryAttempt = 0;
+            _nextRewardedInterstitialRetryAt = -1f;
+        }
+
+        private void HandleRewardedInterstitialFailedToLoad(string error)
+        {
+            _rewardedInterstitialRetryAttempt++;
+            float delay = AdInitGate.ComputeRetryDelaySeconds(_rewardedInterstitialRetryAttempt, Config != null ? Config.maxLoadRetryDelaySeconds : 64f);
+            _nextRewardedInterstitialRetryAt = Time.realtimeSinceStartup + delay;
+            LogAdAnalytics("ad_load_failed", AdFormat.RewardedInterstitial, AdPlacements.RewardedInterstitialDefault, error);
+        }
+
+        private void HandleRewardedInterstitialOpened()
+        {
+            LogAdAnalytics("ad_impression", AdFormat.RewardedInterstitial, _activeRewardedInterstitialPlacement, "opened");
+        }
+
+        private void HandleRewardedInterstitialEarned(string rewardType, int amount)
+        {
+            AdReward reward = new AdReward(rewardType, amount, _activeRewardedInterstitialPlacement, RewardGate.CurrentShowId);
+            bool granted = RewardGate.TryGrantReward(() =>
+            {
+                Pacing.RecordRewardedShown(_activeRewardedInterstitialPlacement, NowSeconds());
+                Action<AdReward> grantCb = _pendingRewardedInterstitialGrant;
+                _pendingRewardedInterstitialGrant = null;
+                grantCb?.Invoke(reward);
+                OnAnyRewardEarned?.Invoke(reward);
+            });
+
+            if (granted)
+            {
+                LogAdAnalytics("ad_rewarded", AdFormat.RewardedInterstitial, _activeRewardedInterstitialPlacement, rewardType);
+                if (RewardGate.ClosedThisShow && _pendingRewardedInterstitialComplete != null)
+                {
+                    Action<AdShowResult> doneCb = _pendingRewardedInterstitialComplete;
+                    _pendingRewardedInterstitialComplete = null;
+                    doneCb.Invoke(AdShowResult.Rewarded);
+                    OnAdFlowFinished?.Invoke(AdFormat.RewardedInterstitial, _activeRewardedInterstitialPlacement, AdShowResult.Rewarded);
+                }
+            }
+        }
+
+        private void HandleRewardedInterstitialClosed()
+        {
+            RewardGate.MarkClosed();
+            _isShowingFullscreen = false;
+            RestoreAudioAndTimeScale();
+
+            AdShowResult result = RewardGate.RewardGrantedThisShow
+                ? AdShowResult.Rewarded
+                : AdShowResult.DismissedWithoutReward;
+
+            Action<AdShowResult> doneCb = _pendingRewardedInterstitialComplete;
+            _pendingRewardedInterstitialComplete = null;
+            if (RewardGate.RewardGrantedThisShow)
+            {
+                _pendingRewardedInterstitialGrant = null;
+            }
+            doneCb?.Invoke(result);
+            OnAdFlowFinished?.Invoke(AdFormat.RewardedInterstitial, _activeRewardedInterstitialPlacement, result);
+            PreloadRewardedInterstitial(AdPlacements.RewardedInterstitialDefault);
+        }
+
+        private void HandleRewardedInterstitialFailedToShow(string error)
+        {
+            _isShowingFullscreen = false;
+            RestoreAudioAndTimeScale();
+            _pendingRewardedInterstitialGrant = null;
+            Action<AdShowResult> doneCb = _pendingRewardedInterstitialComplete;
+            _pendingRewardedInterstitialComplete = null;
+            LogAdAnalytics("ad_show_failed", AdFormat.RewardedInterstitial, _activeRewardedInterstitialPlacement, error);
+            doneCb?.Invoke(AdShowResult.Failed);
+            OnAdFlowFinished?.Invoke(AdFormat.RewardedInterstitial, _activeRewardedInterstitialPlacement, AdShowResult.Failed);
+            PreloadRewardedInterstitial(AdPlacements.RewardedInterstitialDefault);
+        }
+
         private void HandleBannerLoaded()
         {
             LogAdAnalytics("ad_impression", AdFormat.Banner, _activeBannerPlacement, _activeBannerPosition.ToString());
@@ -630,6 +809,12 @@ namespace OurWorld.Core.Ads
         {
             cb?.Invoke(result);
             OnAdFlowFinished?.Invoke(AdFormat.Interstitial, placement, result);
+        }
+
+        private void FinishRewardedInterstitialImmediate(string placement, AdShowResult result, Action<AdShowResult> cb)
+        {
+            cb?.Invoke(result);
+            OnAdFlowFinished?.Invoke(AdFormat.RewardedInterstitial, placement, result);
         }
 
         private static double NowSeconds() => Time.realtimeSinceStartupAsDouble;

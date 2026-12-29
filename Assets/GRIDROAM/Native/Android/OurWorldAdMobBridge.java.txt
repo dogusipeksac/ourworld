@@ -24,6 +24,8 @@ import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import com.google.android.gms.ads.rewarded.RewardedAd;
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
+import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAd;
+import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAdLoadCallback;
 import com.google.android.ump.ConsentDebugSettings;
 import com.google.android.ump.ConsentInformation;
 import com.google.android.ump.ConsentRequestParameters;
@@ -49,6 +51,7 @@ public final class OurWorldAdMobBridge {
 
     private static RewardedAd cachedRewarded;
     private static InterstitialAd cachedInterstitial;
+    private static RewardedInterstitialAd cachedRewardedInterstitial;
     private static AdView bannerView;
     private static FrameLayout bannerContainer;
 
@@ -352,6 +355,73 @@ public final class OurWorldAdMobBridge {
                 ad.show(activity);
             } catch (Throwable t) {
                 sendToUnity("OnNativeInterstitialFailedToShow", t.getMessage());
+            }
+        });
+        return true;
+    }
+
+    // ==================== REWARDED INTERSTITIAL ====================
+
+    public static void loadRewardedInterstitial(final String adUnitId) {
+        final Activity activity = getActivity();
+        if (activity == null) {
+            sendToUnity("OnNativeRewardedInterstitialFailedToLoad", "ActivityUnavailable");
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                AdRequest req = new AdRequest.Builder().build();
+                RewardedInterstitialAd.load(activity, adUnitId, req, new RewardedInterstitialAdLoadCallback() {
+                    @Override
+                    public void onAdLoaded(@NonNull RewardedInterstitialAd ad) {
+                        cachedRewardedInterstitial = ad;
+                        sendToUnity("OnNativeRewardedInterstitialLoaded", "");
+                    }
+
+                    @Override
+                    public void onAdFailedToLoad(@NonNull LoadAdError error) {
+                        cachedRewardedInterstitial = null;
+                        sendToUnity("OnNativeRewardedInterstitialFailedToLoad", error.getCode() + ":" + error.getMessage());
+                    }
+                });
+            } catch (Throwable t) {
+                cachedRewardedInterstitial = null;
+                sendToUnity("OnNativeRewardedInterstitialFailedToLoad", t.getMessage());
+            }
+        });
+    }
+
+    public static boolean showRewardedInterstitial() {
+        final Activity activity = getActivity();
+        final RewardedInterstitialAd ad = cachedRewardedInterstitial;
+        if (activity == null || ad == null) return false;
+        cachedRewardedInterstitial = null;
+
+        activity.runOnUiThread(() -> {
+            try {
+                ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                    @Override
+                    public void onAdShowedFullScreenContent() {
+                        sendToUnity("OnNativeRewardedInterstitialOpened", "");
+                    }
+
+                    @Override
+                    public void onAdDismissedFullScreenContent() {
+                        sendToUnity("OnNativeRewardedInterstitialClosed", "");
+                    }
+
+                    @Override
+                    public void onAdFailedToShowFullScreenContent(@NonNull AdError adError) {
+                        sendToUnity("OnNativeRewardedInterstitialFailedToShow", adError.getCode() + ":" + adError.getMessage());
+                    }
+                });
+                ad.show(activity, rewardItem -> {
+                    String type = rewardItem != null && rewardItem.getType() != null ? rewardItem.getType() : "reward";
+                    int amount = rewardItem != null ? rewardItem.getAmount() : 1;
+                    sendToUnity("OnNativeRewardedInterstitialEarned", type + "|" + amount);
+                });
+            } catch (Throwable t) {
+                sendToUnity("OnNativeRewardedInterstitialFailedToShow", t.getMessage());
             }
         });
         return true;

@@ -799,7 +799,7 @@ namespace OurWorld.UI
             hlg.childForceExpandHeight = true;
 
             _fastTravelBtn = OurWorldUiKit.CreatePillButton("Btn_FastTravelTaxi", actionBar.transform,
-                "Taksiyle Git (25 ₺)", 17, OurWorldUiKit.SurfaceActive, OurWorldUiKit.AccentGold, OurWorldUiKit.AccentTeal,
+                LocalizationService.IsEnglish ? "Taxi / Travel" : "Taksi / Ulaşım", 17, OurWorldUiKit.SurfaceActive, OurWorldUiKit.AccentGold, OurWorldUiKit.AccentTeal,
                 out _fastTravelLabel, HandleFastTravelToWaypoint);
 
             _callCarBtn = OurWorldUiKit.CreatePillButton("Btn_CallMyCar", actionBar.transform,
@@ -994,93 +994,116 @@ namespace OurWorld.UI
             }
         }
 
-        private void HandleFastTravelToWaypoint()
+        internal static bool TryValidateFastTravel(Vector3 wanted, out string errorMessage, out bool isDriving, out Vector3 safeDest)
         {
+            errorMessage = string.Empty;
+            isDriving = false;
+            safeDest = wanted;
+
             PlayerModeController mode = PlayerModeController.Instance;
-            bool isEn = LocalizationService.Instance != null && LocalizationService.Instance.CurrentLanguage == "en";
-            if (mode == null || mode.FootController == null) return;
-            // The pin the player put on the map, else the place the current mission leads to.
-            Vector3 wanted = CustomWaypointPosition;
-            if (!HasCustomWaypoint && !ObjectiveWaypointIndicator.TryGetActiveNavigationTarget(out wanted, out _))
+            bool isEn = LocalizationService.IsEnglish;
+            if (mode == null || mode.FootController == null)
             {
-                GameFeelAudio.PlayUiClick();
-                mode.RaiseStatusMessage(isEn ? "Tap the map first: where should the taxi go?" : "Önce haritada gitmek istediğin yere dokun, taksi seni oraya götürsün.");
-                return;
+                errorMessage = isEn ? "Player is not ready yet." : "Oyuncu henüz hazır değil.";
+                return false;
             }
 
             if (PrisonSystem.IsPlayerInPrison)
             {
-                GameFeelAudio.PlayUiClick();
-                mode.RaiseStatusMessage(isEn
-                    ? "🔒 You are in prison! Pay bail or finish community service to leave."
-                    : "🔒 Cezaevindesin! Çıkmak için kefalet öde veya toplum hizmetini tamamla.");
-                return;
+                errorMessage = isEn
+                    ? "You are in prison! Pay bail or finish community service first."
+                    : "Cezaevindesin! Önce kefalet öde veya toplum hizmetini tamamla.";
+                return false;
             }
 
             if (PoliceWantedSystem.Instance != null && PoliceWantedSystem.Instance.IsWanted)
             {
-                GameFeelAudio.PlayUiClick();
-                mode.RaiseStatusMessage(isEn
-                    ? "🚨 No taxi will pick you up while Police are chasing you! Shake the chase or respray at Garage!"
-                    : "🚨 Polis peşindeyken taksi durmaz! Önce izini kaybettir veya garajda arabanı boyat!");
-                return;
+                errorMessage = isEn
+                    ? "Cannot fast travel while Police are chasing you! Shake the chase first."
+                    : "Polis peşindeyken ışınlanamazsın! Önce izini kaybettir.";
+                return false;
             }
 
             if (PlayerShoppingCart.HasActiveItems)
             {
-                GameFeelAudio.PlayUiClick();
-                mode.RaiseStatusMessage(isEn
-                    ? "Pay at the register or return unpaid items before calling a taxi!"
-                    : "Taksi çağırmadan önce elindeki / denediğin ürünleri kasada öde veya stanta bırak!");
-                return;
+                errorMessage = isEn
+                    ? "Pay at the register or return unpaid items before fast travelling!"
+                    : "Işınlanmadan önce elindeki ürünleri kasada öde veya stanta bırak!";
+                return false;
             }
 
             if ((mode.CurrentMode != ControlMode.OnFoot && mode.CurrentMode != ControlMode.Driving) ||
                 MosquePrayerInteractable.IsPlayerPraying ||
                 PlayerActionAnimator.IsBusyOn(mode))
             {
-                GameFeelAudio.PlayUiClick();
-                mode.RaiseStatusMessage(isEn
-                    ? "Finish your current activity (stand up / exit sport or bike) before taking a taxi!"
-                    : "Taksi çağırmadan önce mevcut aktiviteyi bitir (kalk, bisikletten veya maçtan çık)!");
-                return;
+                errorMessage = isEn
+                    ? "Finish your current activity (stand up / exit sport or bike) before fast travelling!"
+                    : "Işınlanmadan önce mevcut aktiviteyi bitir (kalk, bisikletten veya maçtan çık)!";
+                return false;
             }
 
-            bool isDriving = mode.IsDriving && mode.CurrentVehicle != null;
-            if (!TryResolveSafeLandingPosition(wanted, isDriving, out Vector3 safeDest))
+            isDriving = mode.IsDriving && mode.CurrentVehicle != null;
+            if (!TryResolveSafeLandingPosition(wanted, isDriving, out safeDest))
             {
-                GameFeelAudio.PlayUiClick();
-                mode.RaiseStatusMessage(isEn
-                    ? "The taxi cannot get near that place. Tap a road close to it."
-                    : "Taksi oraya yaklaşamıyor. Yakınındaki bir yola dokun.");
-                return;
+                errorMessage = isEn
+                    ? "Cannot land safely there. Pick a road or open spot nearby."
+                    : "Oraya güvenli iniş yapılamıyor. Yakınındaki açık bir yola dokun.";
+                return false;
             }
 
-            SaveManager sm = SaveManager.Instance;
-            if (sm != null && !sm.TrySpend(25))
-            {
-                GameFeelAudio.PlayUiClick();
-                mode.RaiseStatusMessage(isEn ? "Fast Travel Taxi requires 25 ₺!" : "Taksiyle hızlı seyahat için 25 ₺ gerekli!");
-                return;
-            }
+            return true;
+        }
+
+        internal static void ExecuteFastTravelLanding(Vector3 safeDest, Vector3 rawWanted, float? yaw, bool isDriving)
+        {
+            PlayerModeController mode = PlayerModeController.Instance;
+            if (mode == null || mode.FootController == null) return;
 
             CarryableProp.DropHeldPropIfAny();
             StreetCatController.CancelActivePet();
 
-            if (isDriving)
+            if (isDriving && mode.CurrentVehicle != null)
             {
-                mode.CurrentVehicle.TeleportAndReset(safeDest + Vector3.up * 0.22f, mode.CurrentVehicle.transform.rotation);
+                Quaternion rot = yaw.HasValue ? Quaternion.Euler(0f, yaw.Value, 0f) : mode.CurrentVehicle.transform.rotation;
+                mode.CurrentVehicle.TeleportAndReset(safeDest + Vector3.up * 0.22f, rot);
             }
             else
             {
-                mode.FootController.TeleportTo(safeDest, mode.FootController.transform.rotation);
-                mode.StartCoroutine(StepOutOfWalls(mode, wanted));
+                if (mode.CurrentMode != ControlMode.OnFoot) mode.SetOnFootMode(snapCamera: false);
+                Quaternion rot = yaw.HasValue ? Quaternion.Euler(0f, yaw.Value, 0f) : mode.FootController.transform.rotation;
+                mode.FootController.TeleportTo(safeDest, rot);
+                mode.StartCoroutine(StepOutOfWalls(mode, rawWanted));
             }
 
-            ClearCustomWaypoint();
-            GameFeelAudio.PlayCoinChime();
-            mode.RaiseStatusMessage(isEn ? "Arrived via Fast Travel Taxi (-25 ₺)" : "Taksiyle hedefe ulaştın (-25 ₺)");
-            Close();
+            Instance?.ClearCustomWaypoint();
+        }
+
+        private void HandleFastTravelToWaypoint()
+        {
+            PlayerModeController mode = PlayerModeController.Instance;
+            bool isEn = LocalizationService.IsEnglish;
+            if (mode == null || mode.FootController == null) return;
+
+            Vector3 wanted = CustomWaypointPosition;
+            string destLabel = _customWaypointLabel;
+            if (!HasCustomWaypoint)
+            {
+                if (!ObjectiveWaypointIndicator.TryGetActiveNavigationTarget(out wanted, out _))
+                {
+                    GameFeelAudio.PlayUiClick();
+                    mode.RaiseStatusMessage(isEn ? "Tap the map first to choose your destination!" : "Önce haritada gitmek istediğin yere dokun!");
+                    return;
+                }
+                destLabel = isEn ? "Active Objective" : "Aktif Hedef";
+            }
+
+            if (string.IsNullOrWhiteSpace(destLabel))
+            {
+                destLabel = isEn ? "Map Pin" : "Harita İşareti";
+            }
+
+            GameFeelAudio.PlayUiClick();
+            FastTravelChoiceModal.Show(wanted, destLabel, null, _ => Close());
         }
 
         private static bool TryResolveSafeLandingPosition(Vector3 rawTarget, bool forVehicle, out Vector3 safePos)
@@ -1354,7 +1377,7 @@ namespace OurWorld.UI
                 var pin = _mapLandmarkPins[i];
                 if (pin.lbl != null) pin.lbl.text = isEnMap ? pin.en : pin.tr;
             }
-            if (_fastTravelLabel != null) _fastTravelLabel.text = isEnMap ? "Taxi Fast Travel (25 ₺)" : "Taksiyle Git (25 ₺)";
+            if (_fastTravelLabel != null) _fastTravelLabel.text = isEnMap ? "Taxi / Travel" : "Taksi / Ulaşım";
             if (_callCarLabel != null) _callCarLabel.text = isEnMap ? "Call My Car · Valet (15 ₺)" : "Arabamı Çağır · Vale (15 ₺)";
             if (mapLegendText != null)
             {

@@ -358,7 +358,7 @@ namespace OurWorld.UI
             goBg.raycastTarget = true;
             Button goBtn = goBtnObj.AddComponent<Button>();
             goBtn.targetGraphic = goBg;
-            goBtn.onClick.AddListener(() => EnterWorldAtSimulation(_selectedSimIndex));
+            goBtn.onClick.AddListener(() => PromptSimulationTravel(_selectedSimIndex));
             UiButtonFeedback goFb = goBtnObj.AddComponent<UiButtonFeedback>();
             goFb.Configure(goBtn, goBg);
 
@@ -398,8 +398,8 @@ namespace OurWorld.UI
             bool en = IsEnglish();
             if (_simHeaderText != null) _simHeaderText.text = en ? "CAREER & HUSTLE DIRECTORY" : "İŞLER & KARİYER REHBERİ";
             if (_simHintText != null) _simHintText.text = en
-                ? "Mark a career spot on GPS and drive or walk there"
-                : "Hedefini GPS'e işaretle, aracınla veya yürüyerek ulaş";
+                ? "Teleport via Rewarded Ad / 200 ₺ or get free GPS directions"
+                : "Ödüllü reklam / 200 ₺ ile ışınlan ya da ücretsiz yol tarifi al";
 
             Vector3 playerPos = PlayerModeController.Instance != null
                 ? PlayerModeController.Instance.ActiveWorldPosition
@@ -424,8 +424,8 @@ namespace OurWorld.UI
             {
                 SimulationTeleportOption selOpt = SimulationOptions[_selectedSimIndex];
                 _simGoBtnLabel.text = en
-                    ? $"SET GPS ROUTE · {(selOpt.NameEn).ToUpperInvariant()}"
-                    : $"{selOpt.NameTr.ToUpper(new System.Globalization.CultureInfo("tr-TR"))} · GPS ROTASI ÇİZ";
+                    ? $"FAST TRAVEL / GPS · {(selOpt.NameEn).ToUpperInvariant()}"
+                    : $"{selOpt.NameTr.ToUpper(new System.Globalization.CultureInfo("tr-TR"))} · IŞINLAN / TARİF";
             }
         }
 
