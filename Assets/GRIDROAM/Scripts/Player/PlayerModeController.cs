@@ -1273,6 +1273,7 @@ namespace OurWorld.Player
             if (footController != null)
             {
                 footController.SetCharacterActive(false);
+                Physics.SyncTransforms();
             }
 
             _currentVehicle.SetPlayerDriving(true);
@@ -1613,6 +1614,7 @@ namespace OurWorld.Player
             if (footController != null)
             {
                 footController.SetCharacterActive(false);
+                Physics.SyncTransforms();
             }
 
             _currentVehicle.SetPlayerDriving(true);

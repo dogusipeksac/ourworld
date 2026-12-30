@@ -361,35 +361,70 @@ namespace OurWorld.World
                 {
                     _pool.Release(found.Go);
                 }
+                else
+                {
+                    found.Go.SetActive(false);
+                }
+                // Sync PhysX immediately so the deactivated traffic car collider cannot collide with the spawned replacement!
+                Physics.SyncTransforms();
                 _activeAgents.RemoveAt(foundIdx);
             }
             else
             {
                 // Universal support: convert ANY moving or parked car on the entire map (Istanbul traffic,
                 // parked neighborhood cars, yellow taxis, etc.) into a real WheelCollider drivable car!
-                Transform rootTr = trafficCarObj.transform;
+                Transform rootTr = originalRig != null ? originalRig.transform : trafficCarObj.transform;
                 InteractableTrigger existingTrig = trafficCarObj.GetComponentInParent<InteractableTrigger>();
-                if (existingTrig != null) rootTr = existingTrig.transform;
+                if (existingTrig != null && (originalRig == null || !existingTrig.transform.IsChildOf(rootTr)))
+                {
+                    rootTr = existingTrig.transform;
+                }
 
                 VehicleOccupants.TryCaptureOccupants(rootTr.gameObject, out evictedOccupants);
                 pos = rootTr.position;
                 rot = rootTr.rotation;
                 preservedPaint = TrySampleCarBodyColor(rootTr.gameObject);
+                // Destroy() is deferred until end-of-frame: strip colliders & deactivate immediately so the new car
+                // does NOT spawn inside the old collider and catapult into the sky!
+                SedanVehicleController.DisableHierarchyCollidersImmediate(rootTr.gameObject, disableColliders: true);
                 Destroy(rootTr.gameObject);
             }
 
+            // Snap cleanly onto real road ground (never car roofs or floating elevations) and verify footprint clearance.
+            Quaternion uprightRot = Quaternion.Euler(0f, rot.eulerAngles.y, 0f);
+            bool onBridge = pos.x >= -769f && pos.x <= -551f && Mathf.Abs(pos.z) < 9f;
+            float spawnMinY = onBridge ? pos.y - 1.5f : Mathf.Min(-0.35f, pos.y - 1.2f);
+            float spawnMaxY = onBridge ? pos.y + 1.2f : Mathf.Max(1.15f, pos.y + 0.6f);
+            Vector3 groundedPos = pos;
+            if (SedanVehicleController.TrySampleDrivableGroundY(
+                    pos, pos.y + 4.5f, 10f, spawnMinY, spawnMaxY, null,
+                    out float roadGroundY, rejectWater: !onBridge, allowUnderRoof: pos.y < -1.5f))
+            {
+                groundedPos = new Vector3(pos.x, roadGroundY + SedanVehicleController.VehicleGroundClearanceY, pos.z);
+            }
+            else
+            {
+                groundedPos = new Vector3(pos.x, Mathf.Max(0.08f, pos.y), pos.z);
+            }
+            Vector3 spawnPos = SedanVehicleController.IsVehicleFootprintClear(
+                new Vector3(groundedPos.x, groundedPos.y - SedanVehicleController.VehicleGroundClearanceY, groundedPos.z), uprightRot)
+                ? groundedPos
+                : SedanVehicleController.FindClearSpot(null, groundedPos, uprightRot);
+
             _hijackedCounter++;
-            GameObject drivableGo = Instantiate(drivableReplacementPrefab, pos + Vector3.up * 0.14f, rot);
+            GameObject drivableGo = Instantiate(drivableReplacementPrefab, spawnPos, uprightRot);
             drivableGo.name = $"HijackedTrafficCar_{_hijackedCounter:00}";
             drivableGo.SetActive(true);
-            if (drivableGo.TryGetComponent<SedanVehicleController>(out var replacement))
-                replacement.ApplyTrafficModel(preservedModel);
+            SedanVehicleController controller = drivableGo.GetComponent<SedanVehicleController>();
+            if (controller != null)
+            {
+                controller.ApplyTrafficModel(preservedModel);
+                controller.TeleportAndReset(spawnPos, uprightRot);
+            }
             if (preservedPaint.HasValue)
             {
                 ApplyCarBodyColor(drivableGo, preservedPaint.Value);
             }
-
-            SedanVehicleController controller = drivableGo.GetComponent<SedanVehicleController>();
             InteractableTrigger trig = drivableGo.GetComponent<InteractableTrigger>();
             if (trig == null)
             {
@@ -1134,6 +1169,11 @@ namespace OurWorld.World
                 Vector3 dir = loopWaypoints[nextIdx].position - wp.position;
                 dir.y = 0f;
                 Quaternion rot = dir.sqrMagnitude > 0.01f ? Quaternion.LookRotation(dir.normalized, Vector3.up) : Quaternion.identity;
+
+                if (!SedanVehicleController.IsVehicleFootprintClear(wp.position, rot))
+                {
+                    continue;
+                }
 
                 GameObject go = _pool.Get(wp.position, rot);
                 Rigidbody trafficRb = WorldPhysicsSolidifier.EnsureKinematicRigidbody(go);

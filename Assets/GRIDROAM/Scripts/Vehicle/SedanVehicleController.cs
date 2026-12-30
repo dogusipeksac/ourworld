@@ -1394,30 +1394,320 @@ namespace OurWorld.Vehicle
         }
 
         /// <summary>
-        /// Nearest spot to <paramref name="preferred"/> where a car body fits. Fixed teleport spots can end up under
-        /// runtime props (the night-race start sat on a street lamp, impaling the car so the race could not be driven).
+        /// Standard minimal vertical clearance above verified drivable ground so WheelColliders settle smoothly
+        /// without dropping from the sky or clipping into asphalt.
+        /// </summary>
+        public const float VehicleGroundClearanceY = 0.08f;
+
+        private static readonly RaycastHit[] s_groundRayHits = new RaycastHit[32];
+        private static readonly Collider[] s_clearOverlapHits = new Collider[24];
+
+        /// <summary>
+        /// Returns true if <paramref name="col"/> belongs to a vehicle, character, animal, dynamic rigidbody,
+        /// or overhead canopy/awning that must NEVER be accepted as drivable ground beneath a spawned car.
+        /// </summary>
+        public static bool IsNonGroundSurfaceCollider(Collider col)
+        {
+            if (col == null || col.isTrigger) return true;
+            if (col.attachedRigidbody != null) return true;
+
+            Transform tr = col.transform;
+            if (tr.GetComponentInParent<SedanVehicleController>() != null ||
+                tr.GetComponentInParent<VehicleRig>() != null ||
+                tr.GetComponentInParent<BicycleController>() != null ||
+                tr.GetComponentInParent<PlayerFootController>() != null ||
+                tr.GetComponentInParent<TownPedestrian>() != null ||
+                tr.GetComponentInParent<LivingNpcColliderBridge>() != null ||
+                tr.GetComponentInParent<StreetCatController>() != null ||
+                tr.GetComponentInParent<OurWorld.Agro.AgroAnimalActor>() != null)
+            {
+                return true;
+            }
+
+            InteractableTrigger trig = tr.GetComponentInParent<InteractableTrigger>();
+            if (trig != null && (
+                trig.Kind == InteractableKind.TownVehicle ||
+                trig.Kind == InteractableKind.PlayerVehicle ||
+                trig.Kind == InteractableKind.Bicycle ||
+                trig.Kind == InteractableKind.Motorcycle ||
+                trig.Kind == InteractableKind.TownCitizen ||
+                trig.Kind == InteractableKind.StreetCat ||
+                trig.Kind == InteractableKind.CarryableProp))
+            {
+                return true;
+            }
+
+            return HasNonGroundName(col.name) || (tr.root != tr && HasNonGroundName(tr.root.name));
+        }
+
+        private static bool HasNonGroundName(string n)
+        {
+            if (string.IsNullOrEmpty(n)) return false;
+            return n.IndexOf("ParkedCar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("StaticCar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("MallCar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("ValetCar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("ShowroomCar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("TrafficCar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("PoliceCruiser", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("ChassisCollider", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Vehicle_", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("HijackedTrafficCar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Canopy", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Awning", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Umbrella", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Parasol", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Tente", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static bool IsDrivableGroundColliderAt(Collider col, float groundY)
+        {
+            if (col == null || col.isTrigger) return true;
+            if (IsNonGroundSurfaceCollider(col)) return false;
+            if (col is TerrainCollider) return true;
+
+            Bounds b = col.bounds;
+            if (b.max.y <= groundY + 0.24f) return true;
+            if ((b.size.x > 40f || b.size.z > 40f) && b.size.y < 1.8f && b.max.y <= groundY + 0.45f) return true;
+
+            string n = col.name;
+            if (!string.IsNullOrEmpty(n) && b.size.y < 1.8f && b.max.y <= groundY + 0.45f &&
+                (n.IndexOf("Road", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 n.IndexOf("Asphalt", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 n.IndexOf("Ground", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 n.IndexOf("BridgeDeck", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 n.IndexOf("BridgeRoad", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 n.IndexOf("Ramp", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 n.IndexOf("Sidewalk", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 n.IndexOf("Terrain", StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Immediately deactivates a GameObject and disables all colliders in its hierarchy, syncing PhysX transforms
+        /// right away so a newly spawned replacement vehicle in the same frame can never collide with it and launch skyward.
+        /// </summary>
+        public static void DisableHierarchyCollidersImmediate(GameObject go, bool disableColliders = true)
+        {
+            if (go == null) return;
+            if (disableColliders)
+            {
+                Collider[] cols = go.GetComponentsInChildren<Collider>(true);
+                for (int i = 0; i < cols.Length; i++)
+                {
+                    if (cols[i] != null) cols[i].enabled = false;
+                }
+            }
+            go.SetActive(false);
+            Physics.SyncTransforms();
+        }
+
+        private static bool IsNamedRoadSurface(Collider col)
+        {
+            if (col == null) return false;
+            return HasRoadSurfaceName(col.name) ||
+                   (col.transform.parent != null && HasRoadSurfaceName(col.transform.parent.name));
+        }
+
+        private static bool HasRoadSurfaceName(string n)
+        {
+            if (string.IsNullOrEmpty(n)) return false;
+            return n.IndexOf("Road", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Asphalt", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Street", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("BridgeDeck", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("BridgeRoad", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Driveway", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Parking", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Lane", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Boulevard", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Avenue", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Highway", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("Crosswalk", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   n.IndexOf("GarageFloor", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        /// <summary>
+        /// Raycasts downward through vehicles/characters/canopies to find the real drivable ground elevation
+        /// within [<paramref name="minAllowedY"/>, <paramref name="maxAllowedY"/>]. Rejects car roofs, steep slopes,
+        /// water interiors, and closed building roofs (unless <paramref name="allowUnderRoof"/> is true).
+        /// </summary>
+        public static bool TrySampleDrivableGroundY(
+            Vector3 xz,
+            float rayStartY,
+            float maxDistance,
+            float minAllowedY,
+            float maxAllowedY,
+            Transform ignoreRoot,
+            out float groundY,
+            bool rejectWater = true,
+            bool allowUnderRoof = false)
+        {
+            return TrySampleDrivableGroundY(
+                xz, rayStartY, maxDistance, minAllowedY, maxAllowedY, ignoreRoot,
+                out groundY, out _, rejectWater, allowUnderRoof);
+        }
+
+        public static bool TrySampleDrivableGroundY(
+            Vector3 xz,
+            float rayStartY,
+            float maxDistance,
+            float minAllowedY,
+            float maxAllowedY,
+            Transform ignoreRoot,
+            out float groundY,
+            out bool isRoadSurface,
+            bool rejectWater = true,
+            bool allowUnderRoof = false)
+        {
+            groundY = 0f;
+            isRoadSurface = false;
+            int hitCount = Physics.RaycastNonAlloc(
+                new Vector3(xz.x, rayStartY, xz.z),
+                Vector3.down,
+                s_groundRayHits,
+                maxDistance,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+
+            bool found = false;
+            float bestY = float.NegativeInfinity;
+            Collider bestCol = null;
+            for (int i = 0; i < hitCount; i++)
+            {
+                RaycastHit hit = s_groundRayHits[i];
+                Collider c = hit.collider;
+                if (c == null) continue;
+                if (ignoreRoot != null && (c.transform == ignoreRoot || c.transform.IsChildOf(ignoreRoot))) continue;
+                if (hit.point.y < minAllowedY || hit.point.y > maxAllowedY) continue;
+                if (hit.normal.y < 0.78f) continue;
+                if (IsNonGroundSurfaceCollider(c)) continue;
+
+                if (hit.point.y > bestY)
+                {
+                    bestY = hit.point.y;
+                    bestCol = c;
+                    found = true;
+                }
+            }
+
+            if (!found) return false;
+
+            if (!allowUnderRoof)
+            {
+                for (int i = 0; i < hitCount; i++)
+                {
+                    RaycastHit hit = s_groundRayHits[i];
+                    Collider c = hit.collider;
+                    if (c == null) continue;
+                    if (ignoreRoot != null && (c.transform == ignoreRoot || c.transform.IsChildOf(ignoreRoot))) continue;
+                    if (hit.point.y <= bestY + 2.1f || hit.point.y >= bestY + 16f) continue;
+                    if (IsNonGroundSurfaceCollider(c)) continue;
+                    Bounds b = c.bounds;
+                    if (b.size.x >= 3.0f && b.size.z >= 3.0f) return false;
+                }
+            }
+
+            if (rejectWater && WaterZone.TrySampleWater(new Vector3(xz.x, bestY, xz.z), out float waterY, out _) && bestY < waterY - 0.08f)
+            {
+                return false;
+            }
+
+            groundY = bestY;
+            isRoadSurface = IsNamedRoadSurface(bestCol);
+            return true;
+        }
+
+        /// <summary>
+        /// Checks whether an oriented full-height vehicle footprint (from 0.28 m to 2.04 m above <paramref name="groundPoint"/>)
+        /// is completely free of other vehicles, props, poles, pedestrians, and walls.
+        /// </summary>
+        public static bool IsVehicleFootprintClear(Vector3 groundPoint, Quaternion rot, Transform ignoreRoot = null, Vector3? customHalfExtents = null)
+        {
+            Vector3 half = customHalfExtents ?? new Vector3(1.12f, 0.88f, 2.35f);
+            Vector3 center = groundPoint + Vector3.up * (0.28f + half.y);
+            int count = Physics.OverlapBoxNonAlloc(center, half, s_clearOverlapHits, rot, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Collider c = s_clearOverlapHits[i];
+                if (c == null || c.isTrigger) continue;
+                if (ignoreRoot != null && (c.transform == ignoreRoot || c.transform.IsChildOf(ignoreRoot))) continue;
+                if (IsDrivableGroundColliderAt(c, groundPoint.y)) continue;
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Nearest spot to <paramref name="preferred"/> where a car body fits cleanly on real drivable ground.
+        /// Rejects vehicle roofs, water, walls, and overlapping traffic/parked cars.
         /// </summary>
         public static Vector3 FindClearSpot(SedanVehicleController car, Vector3 preferred, Quaternion rot)
         {
+            Transform ignoreRoot = car != null ? car.transform : null;
+            bool onBridge = preferred.x >= -769f && preferred.x <= -551f && Mathf.Abs(preferred.z) < 9f;
+            bool underground = preferred.y < -1.5f;
+
+            float deckY = onBridge ? WestShoreIslandExpansion.BridgeRoadY(preferred.x, out _) : 0f;
+            float minY = underground ? preferred.y - 1.2f : (onBridge ? deckY - 0.8f : -0.35f);
+            float maxY = underground ? preferred.y + 1.2f : (onBridge ? deckY + 0.8f : 1.15f);
+            float rayStartY = underground ? preferred.y + 2.2f : (onBridge ? deckY + 8f : Mathf.Max(preferred.y + 12f, 18f));
+            float rayDist = underground ? 6f : 32f;
+
             Vector3[] offsets =
             {
-                Vector3.zero, new Vector3(0f, 0f, 3.5f), new Vector3(0f, 0f, 6.5f), new Vector3(-6f, 0f, 3.5f), new Vector3(-6f, 0f, 0f),
-                new Vector3(6f, 0f, 3.5f), new Vector3(-10f, 0f, 3.5f), new Vector3(0f, 0f, -3f), new Vector3(10f, 0f, 3.5f),
+                Vector3.zero,
+                new Vector3(0f, 0f, 3.5f), new Vector3(0f, 0f, -3.5f),
+                new Vector3(3.5f, 0f, 0f), new Vector3(-3.5f, 0f, 0f),
+                new Vector3(0f, 0f, 6.5f), new Vector3(-6f, 0f, 3.5f), new Vector3(-6f, 0f, 0f),
+                new Vector3(6f, 0f, 3.5f), new Vector3(6f, 0f, 0f),
+                new Vector3(-10f, 0f, 3.5f), new Vector3(10f, 0f, 3.5f),
+                new Vector3(0f, 0f, -6.5f), new Vector3(-6f, 0f, -3.5f), new Vector3(6f, 0f, -3.5f),
             };
-            var half = new Vector3(1.15f, 0.65f, 2.5f);
+
             foreach (Vector3 off in offsets)
             {
                 Vector3 p = preferred + off;
-                Collider[] hits = Physics.OverlapBox(p + Vector3.up * 0.85f, half, rot, ~0, QueryTriggerInteraction.Ignore);
-                bool blocked = false;
-                foreach (Collider c in hits)
+                bool candOnBridge = p.x >= -769f && p.x <= -551f && Mathf.Abs(p.z) < 9f;
+                float cMinY = minY;
+                float cMaxY = maxY;
+                float cRayStart = rayStartY;
+                if (candOnBridge)
                 {
-                    if (c == null || (car != null && c.transform.IsChildOf(car.transform))) continue;
-                    if (c.bounds.size.x > 60f || c.bounds.size.z > 60f) continue; // ground / road slabs
-                    blocked = true;
-                    break;
+                    float cDeck = WestShoreIslandExpansion.BridgeRoadY(p.x, out _);
+                    cMinY = cDeck - 0.8f;
+                    cMaxY = cDeck + 0.8f;
+                    cRayStart = cDeck + 8f;
                 }
-                if (!blocked) return p;
+
+                float groundY;
+                bool hasGround = TrySampleDrivableGroundY(
+                    p, cRayStart, rayDist, cMinY, cMaxY, ignoreRoot,
+                    out groundY, rejectWater: !candOnBridge, allowUnderRoof: underground);
+
+                if (!hasGround)
+                {
+                    // In minimal unit-test scenes without a floor collider, fall back only if preferred.y is grounded.
+                    if (Physics.Raycast(new Vector3(p.x, cRayStart, p.z), Vector3.down, rayDist, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    {
+                        continue;
+                    }
+                    groundY = Mathf.Clamp(preferred.y - VehicleGroundClearanceY, cMinY, cMaxY);
+                }
+
+                Vector3 groundPos = new Vector3(p.x, groundY, p.z);
+                if (IsVehicleFootprintClear(groundPos, rot, ignoreRoot))
+                {
+                    return new Vector3(p.x, groundY + VehicleGroundClearanceY, p.z);
+                }
+            }
+
+            if (TrySampleDrivableGroundY(preferred, rayStartY, rayDist, minY, maxY, ignoreRoot, out float fallbackGroundY, rejectWater: !onBridge, allowUnderRoof: underground))
+            {
+                return new Vector3(preferred.x, fallbackGroundY + VehicleGroundClearanceY, preferred.z);
             }
             return preferred;
         }

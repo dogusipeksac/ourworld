@@ -353,7 +353,7 @@ namespace OurWorld.Missions
                         mode.SetOnFootMode(snapCamera: true);
                         mode.FootController.TeleportTo(safeSpot, faceRot);
                         if (missionUsesCar && mode.PlayerSedan != null &&
-                            TryFindSafeMissionSpotNear(safeSpot, 8.2f, forVehicle: true, out Vector3 carSpot))
+                            TryFindSafeMissionSpotNear(safeSpot, 8.2f, forVehicle: true, out Vector3 carSpot, faceRot, mode.PlayerSedan.transform))
                         {
                             PreparePlayerSedanForMission(mode.PlayerSedan, carSpot, faceRot);
                         }
@@ -520,7 +520,8 @@ namespace OurWorld.Missions
                 WorldAnchor vehicleAnchor = WorldAnchorRegistry.Get(missionToRetry.retryVehicleAnchorId);
                 if (vehicleAnchor != null && mode.PlayerSedan != null)
                 {
-                    mode.PlayerSedan.TeleportAndReset(vehicleAnchor.transform.position, vehicleAnchor.transform.rotation);
+                    Vector3 retryCarPos = SedanVehicleController.FindClearSpot(mode.PlayerSedan, vehicleAnchor.transform.position, vehicleAnchor.transform.rotation);
+                    mode.PlayerSedan.TeleportAndReset(retryCarPos, vehicleAnchor.transform.rotation);
                     if (mode.PlayerSedan.Fuel < 0.25f)
                     {
                         mode.PlayerSedan.SetFuel(0.6f);
@@ -560,7 +561,8 @@ namespace OurWorld.Missions
                 WorldAnchor vehicleAnchor = WorldAnchorRegistry.Get("spawn_garage_sedan");
                 if (vehicleAnchor != null && mode.PlayerSedan != null)
                 {
-                    mode.PlayerSedan.TeleportAndReset(vehicleAnchor.transform.position, vehicleAnchor.transform.rotation);
+                    Vector3 resetCarPos = SedanVehicleController.FindClearSpot(mode.PlayerSedan, vehicleAnchor.transform.position, vehicleAnchor.transform.rotation);
+                    mode.PlayerSedan.TeleportAndReset(resetCarPos, vehicleAnchor.transform.rotation);
                     mode.PlayerSedan.SetFuel(0.8f);
                 }
 
@@ -696,15 +698,23 @@ namespace OurWorld.Missions
                 return;
             }
 
-            if (TryFindSafeMissionSpotNear(playerPos, 7.8f, forVehicle: true, out Vector3 carSpot))
+            Vector3 dir = _currentTargetAnchor != null
+                ? (_currentTargetAnchor.transform.position - playerPos)
+                : mode.transform.forward;
+            dir.y = 0f;
+            Quaternion stageRot = dir.sqrMagnitude > 0.04f
+                ? Quaternion.LookRotation(dir.normalized, Vector3.up)
+                : Quaternion.identity;
+
+            if (TryFindSafeMissionSpotNear(playerPos, 7.8f, forVehicle: true, out Vector3 carSpot, stageRot, mode.PlayerSedan.transform))
             {
-                Vector3 dir = _currentTargetAnchor != null
+                Vector3 finalDir = _currentTargetAnchor != null
                     ? (_currentTargetAnchor.transform.position - carSpot)
                     : mode.transform.forward;
-                dir.y = 0f;
-                Quaternion rot = dir.sqrMagnitude > 0.04f
-                    ? Quaternion.LookRotation(dir.normalized, Vector3.up)
-                    : Quaternion.identity;
+                finalDir.y = 0f;
+                Quaternion rot = finalDir.sqrMagnitude > 0.04f
+                    ? Quaternion.LookRotation(finalDir.normalized, Vector3.up)
+                    : stageRot;
                 PreparePlayerSedanForMission(mode.PlayerSedan, carSpot, rot);
                 mode.RaiseStatusMessage(LocalizationService.IsEnglish
                     ? "🚗 Your car is fueled & staged right beside you!"
@@ -717,27 +727,41 @@ namespace OurWorld.Missions
             if (sedan == null) return;
             sedan.RepairVehicleCareVisuals();
             if (sedan.Fuel < 0.65f) sedan.SetFuel(0.85f);
-            sedan.TeleportAndReset(worldPos + Vector3.up * 0.22f, rot);
+            Vector3 groundedPos = SedanVehicleController.FindClearSpot(sedan, worldPos, rot);
+            sedan.TeleportAndReset(groundedPos, rot);
         }
 
-        private static bool TryFindSafeMissionSpotNear(Vector3 center, float preferredRadius, bool forVehicle, out Vector3 safePos)
+        public static bool TryFindSafeMissionSpotNear(
+            Vector3 center,
+            float preferredRadius,
+            bool forVehicle,
+            out Vector3 safePos,
+            Quaternion? vehicleRot = null,
+            Transform ignoreRoot = null)
         {
             float minX = OurWorld.UI.OurWorldCartographicMap.WorldMinX + 18f;
             float maxX = OurWorld.UI.OurWorldCartographicMap.WorldMaxX - 18f;
             float minZ = OurWorld.UI.OurWorldCartographicMap.WorldMinZ + 18f;
             float maxZ = OurWorld.UI.OurWorldCartographicMap.WorldMaxZ - 18f;
+            Quaternion checkRot = vehicleRot ?? Quaternion.identity;
 
-            float[] radii = { preferredRadius, preferredRadius + 3.5f, Mathf.Max(3.5f, preferredRadius - 2.6f), preferredRadius + 7.5f };
+            float[] radii = forVehicle
+                ? new[] { preferredRadius, preferredRadius + 3.5f, Mathf.Max(4.2f, preferredRadius - 2.6f), preferredRadius + 7.5f, preferredRadius + 12.0f, preferredRadius + 17.5f }
+                : new[] { preferredRadius, preferredRadius + 3.5f, Mathf.Max(3.5f, preferredRadius - 2.6f), preferredRadius + 7.5f };
+
+            bool hasFallbackSpot = false;
+            Vector3 fallbackSpot = center;
+
             for (int rIdx = 0; rIdx < radii.Length; rIdx++)
             {
                 float rad = radii[rIdx];
-                const int samples = 10;
+                int samples = forVehicle ? 16 : 10;
                 for (int s = 0; s < samples; s++)
                 {
                     float ang = (s / (float)samples) * Mathf.PI * 2f;
                     Vector3 cand = new Vector3(
                         Mathf.Clamp(center.x + Mathf.Cos(ang) * rad, minX, maxX),
-                        center.y + 0.25f,
+                        center.y,
                         Mathf.Clamp(center.z + Mathf.Sin(ang) * rad, minZ, maxZ));
 
                     // Avoid lake, marina water, and strait water footprints.
@@ -745,33 +769,77 @@ namespace OurWorld.Missions
                     if (cand.x >= -430f && cand.x <= -358f && cand.z >= -416f && cand.z <= -372f) continue;
                     if (cand.x >= -746f && cand.x <= -574f && cand.z >= -442f && cand.z <= 442f && Mathf.Abs(cand.z) >= 12f) continue;
 
-                    float groundY = 0.18f;
                     bool onBridge = cand.x >= -765f && cand.x <= -555f && Mathf.Abs(cand.z) < 12f;
-                    if (Physics.Raycast(new Vector3(cand.x, 34f, cand.z), Vector3.down, out RaycastHit hit, 38f,
-                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    float deckY = onBridge ? WestShoreIslandExpansion.BridgeRoadY(cand.x, out _) : 0f;
+                    float minAllowedY = onBridge ? deckY - 0.6f : -0.35f;
+                    float maxAllowedY = onBridge ? deckY + 0.6f : 1.15f;
+                    float rayStartY = onBridge ? deckY + 12f : 34f;
+
+                    // Raycast through any dynamic/static vehicle roofs, people, or canopies so cars NEVER spawn on top of another car!
+                    if (!SedanVehicleController.TrySampleDrivableGroundY(
+                            cand, rayStartY, 38f, minAllowedY, maxAllowedY, ignoreRoot,
+                            out float sampledGroundY, out bool isRoadSurface, rejectWater: !onBridge, allowUnderRoof: false))
                     {
-                        float maxAllowedY = onBridge ? 9.4f : 2.1f;
-                        if (hit.point.y > maxAllowedY || hit.point.y < -0.35f) continue;
-                        if (hit.normal.y < 0.85f) continue;
-                        groundY = Mathf.Max(0.12f, hit.point.y + 0.08f);
+                        continue;
                     }
 
-                    Vector3 testPos = new Vector3(cand.x, groundY, cand.z);
-                    bool blocked = forVehicle
-                        ? Physics.CheckBox(testPos + Vector3.up * 1.15f, new Vector3(1.15f, 0.75f, 2.25f), Quaternion.identity,
-                            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                        : Physics.CheckCapsule(testPos + Vector3.up * 0.48f, testPos + Vector3.up * 1.65f, 0.38f,
-                            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    Vector3 groundPoint = new Vector3(cand.x, sampledGroundY, cand.z);
+                    bool clear = forVehicle
+                        ? SedanVehicleController.IsVehicleFootprintClear(groundPoint, checkRot, ignoreRoot)
+                        : !Physics.CheckCapsule(
+                            groundPoint + Vector3.up * 0.48f,
+                            groundPoint + Vector3.up * 1.65f,
+                            0.38f,
+                            Physics.DefaultRaycastLayers,
+                            QueryTriggerInteraction.Ignore);
 
-                    if (!blocked)
+                    if (!clear) continue;
+
+                    if (forVehicle)
                     {
-                        safePos = testPos;
+                        // Do not stage a car on the other side of a solid wall/fence where the player cannot drive it out.
+                        Vector3 losFrom = new Vector3(center.x, sampledGroundY + 1.1f, center.z);
+                        Vector3 losTo = new Vector3(cand.x, sampledGroundY + 1.1f, cand.z);
+                        if (Physics.Linecast(losFrom, losTo, out RaycastHit wallHit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                            !SedanVehicleController.IsNonGroundSurfaceCollider(wallHit.collider) &&
+                            (ignoreRoot == null || !wallHit.collider.transform.IsChildOf(ignoreRoot)))
+                        {
+                            continue;
+                        }
+
+                        Vector3 carPos = new Vector3(cand.x, sampledGroundY + SedanVehicleController.VehicleGroundClearanceY, cand.z);
+                        if (isRoadSurface || onBridge)
+                        {
+                            safePos = carPos;
+                            return true;
+                        }
+                        if (!hasFallbackSpot)
+                        {
+                            hasFallbackSpot = true;
+                            fallbackSpot = carPos;
+                        }
+                    }
+                    else
+                    {
+                        safePos = new Vector3(cand.x, sampledGroundY + SedanVehicleController.VehicleGroundClearanceY, cand.z);
                         return true;
                     }
                 }
             }
 
-            safePos = new Vector3(Mathf.Clamp(center.x, minX, maxX), 0.22f, Mathf.Clamp(center.z, minZ, maxZ));
+            if (forVehicle)
+            {
+                if (hasFallbackSpot)
+                {
+                    safePos = fallbackSpot;
+                    return true;
+                }
+                // Never force-teleport a vehicle onto an occupied/unverified spot or directly onto the player!
+                safePos = center;
+                return false;
+            }
+
+            safePos = new Vector3(Mathf.Clamp(center.x, minX, maxX), 0.18f, Mathf.Clamp(center.z, minZ, maxZ));
             return true;
         }
 

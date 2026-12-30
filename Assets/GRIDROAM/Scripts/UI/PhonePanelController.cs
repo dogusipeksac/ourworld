@@ -1109,7 +1109,8 @@ namespace OurWorld.UI
             if (isDriving && mode.IsDriving && mode.CurrentVehicle != null)
             {
                 Quaternion rot = yaw.HasValue ? Quaternion.Euler(0f, yaw.Value, 0f) : mode.CurrentVehicle.transform.rotation;
-                mode.CurrentVehicle.TeleportAndReset(safeDest + Vector3.up * 0.22f, rot);
+                Vector3 clearDest = SedanVehicleController.FindClearSpot(mode.CurrentVehicle, safeDest, rot);
+                mode.CurrentVehicle.TeleportAndReset(clearDest, rot);
             }
             else
             {
@@ -1229,21 +1230,22 @@ namespace OurWorld.UI
 
                     if (!onBridge && WaterZone.TrySampleWater(new Vector3(cand.x, 0f, cand.z), out _, out _)) continue;
 
-                    // Raycast down from sky: reject rooftops (y > 1.55m unless landing on the elevated Bosphorus Bridge!)
+                    // Raycast down from sky skipping dynamic/static vehicles, people, and canopies so cars never land on rooftops or other cars!
                     float deckY = WestShoreIslandExpansion.BridgeRoadY(cand.x, out _);
-                    float groundY = onBridge ? deckY + .1f : 0.18f;
-                    if (Physics.Raycast(new Vector3(cand.x, 160f, cand.z), Vector3.down, out RaycastHit hit, 164f,
-                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    float minY = onBridge ? deckY - 0.5f : -0.4f;
+                    float maxY = onBridge ? deckY + 0.5f : 1.15f;
+                    if (!SedanVehicleController.TrySampleDrivableGroundY(
+                            cand, onBridge ? deckY + 12f : 160f, 164f, minY, maxY, null,
+                            out float sampledY, rejectWater: !onBridge, allowUnderRoof: false))
                     {
-                        if (onBridge ? Mathf.Abs(hit.point.y - deckY) > .4f : hit.point.y > 1.55f || hit.point.y < -0.4f) continue;
-                        groundY = Mathf.Max(0.12f, hit.point.y + 0.08f);
+                        continue;
                     }
 
-                    Vector3 testPos = new Vector3(cand.x, groundY, cand.z);
+                    Vector3 groundPt = new Vector3(cand.x, sampledY, cand.z);
+                    Vector3 testPos = new Vector3(cand.x, sampledY + SedanVehicleController.VehicleGroundClearanceY, cand.z);
                     bool blocked = forVehicle
-                        ? Physics.CheckBox(testPos + Vector3.up * 1.15f, new Vector3(1.1f, 0.75f, 2.2f), Quaternion.identity,
-                            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                        : Physics.CheckCapsule(testPos + Vector3.up * 0.45f, testPos + Vector3.up * 1.65f, 0.36f,
+                        ? !SedanVehicleController.IsVehicleFootprintClear(groundPt, Quaternion.identity)
+                        : Physics.CheckCapsule(groundPt + Vector3.up * 0.45f, groundPt + Vector3.up * 1.65f, 0.36f,
                             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
 
                     // Not into a closed yard or under a roof next to the place: somebody has to be able to walk on from here.
@@ -1300,9 +1302,9 @@ namespace OurWorld.UI
 
             if (drive)
             {
-                mode.CurrentVehicle.TeleportAndReset(
-                    at + Vector3.up * .22f,
-                    yaw.HasValue ? Quaternion.Euler(0f, yaw.Value, 0f) : mode.CurrentVehicle.transform.rotation);
+                Quaternion vRot = yaw.HasValue ? Quaternion.Euler(0f, yaw.Value, 0f) : mode.CurrentVehicle.transform.rotation;
+                Vector3 clearAt = SedanVehicleController.FindClearSpot(mode.CurrentVehicle, at, vRot);
+                mode.CurrentVehicle.TeleportAndReset(clearAt, vRot);
             }
             else
             {
@@ -1396,12 +1398,13 @@ namespace OurWorld.UI
                     Vector3 c = p + Quaternion.Euler(0f, turn, 0f) * ft.forward * reach;
                     if (c.x < OurWorldCartographicMap.WorldMinX || c.x > OurWorldCartographicMap.WorldMaxX || c.z < OurWorldCartographicMap.WorldMinZ || c.z > OurWorldCartographicMap.WorldMaxZ) continue;
                     if (onDeck) c.z = Mathf.Clamp(c.z, -4.6f, 4.6f);
-                    if (!Physics.Raycast(new Vector3(c.x, p.y + 4f, c.z), Vector3.down, out RaycastHit ground, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
-                    if (ground.normal.y < .72f || Mathf.Abs(ground.point.y - p.y) > 1.6f || ground.rigidbody != null) continue;
-                    if (WaterZone.TrySampleWater(ground.point, out float sea, out _) && ground.point.y < sea) continue;
-                    c.y = ground.point.y + .28f;
+                    if (!SedanVehicleController.TrySampleDrivableGroundY(
+                            c, p.y + 4f, 8f, p.y - 1.5f, onDeck ? p.y + 1.2f : Mathf.Min(p.y + 1.15f, 1.15f),
+                            targetCar.transform, out float groundY, rejectWater: !onDeck, allowUnderRoof: false)) continue;
+                    Vector3 groundPt = new Vector3(c.x, groundY, c.z);
+                    c.y = groundY + SedanVehicleController.VehicleGroundClearanceY;
                     Quaternion rot = onDeck ? Quaternion.LookRotation(c.z > 0f ? Vector3.left : Vector3.right) : spawnRot;
-                    if (Physics.CheckBox(c + Vector3.up * 1.1f, new Vector3(1.1f, .72f, 2.2f), rot, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                    if (!SedanVehicleController.IsVehicleFootprintClear(groundPt, rot, targetCar.transform)) continue;
                     // Not on the other side of a wall or a fence
                     if (Physics.Linecast(p + Vector3.up * 1.2f, c + Vector3.up * 1.2f, out RaycastHit wall, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && !wall.collider.transform.IsChildOf(ft) && wall.rigidbody == null) continue;
                     spawnPos = c; spawnRot = rot; foundSpot = true;

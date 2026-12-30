@@ -442,6 +442,7 @@ namespace OurWorld.World
                     }
                 }
 
+                SedanVehicleController.DisableHierarchyCollidersImmediate(found.Root, disableColliders: true);
                 Destroy(found.Root);
                 _cruisers.RemoveAt(foundIdx);
             }
@@ -452,11 +453,25 @@ namespace OurWorld.World
                 Transform rootTr = existingTrig != null ? existingTrig.transform : cruiserObj.transform;
                 pos = rootTr.position;
                 rot = rootTr.rotation;
+                SedanVehicleController.DisableHierarchyCollidersImmediate(rootTr.gameObject, disableColliders: true);
                 Destroy(rootTr.gameObject);
             }
 
+            Quaternion uprightRot = Quaternion.Euler(0f, rot.eulerAngles.y, 0f);
+            Vector3 groundedPos = pos;
+            if (SedanVehicleController.TrySampleDrivableGroundY(
+                    pos, pos.y + 4.5f, 10f, Mathf.Min(-0.35f, pos.y - 1.2f), Mathf.Max(1.15f, pos.y + 0.6f), null,
+                    out float roadGroundY, rejectWater: true, allowUnderRoof: pos.y < -1.5f))
+            {
+                groundedPos = new Vector3(pos.x, roadGroundY + SedanVehicleController.VehicleGroundClearanceY, pos.z);
+            }
+            Vector3 spawnPos = SedanVehicleController.IsVehicleFootprintClear(
+                new Vector3(groundedPos.x, groundedPos.y - SedanVehicleController.VehicleGroundClearanceY, groundedPos.z), uprightRot)
+                ? groundedPos
+                : SedanVehicleController.FindClearSpot(null, groundedPos, uprightRot);
+
             _stolenCruiserCount++;
-            GameObject drivableGo = Instantiate(drivablePrefab, pos + Vector3.up * 0.14f, rot);
+            GameObject drivableGo = Instantiate(drivablePrefab, spawnPos, uprightRot);
             drivableGo.name = $"StolenPoliceCruiser_{_stolenCruiserCount:00}";
             drivableGo.SetActive(true);
 
@@ -474,6 +489,10 @@ namespace OurWorld.World
                 startSirenOn: true);
 
             SedanVehicleController controller = drivableGo.GetComponent<SedanVehicleController>();
+            if (controller != null)
+            {
+                controller.TeleportAndReset(spawnPos, uprightRot);
+            }
             InteractableTrigger trig = drivableGo.GetComponent<InteractableTrigger>();
             if (trig == null) trig = drivableGo.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.TownVehicle, $"stolen_police_car_{_stolenCruiserCount:00}", "ui.btn.drive", 4.5f);

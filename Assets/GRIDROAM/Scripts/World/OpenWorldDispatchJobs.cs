@@ -932,13 +932,13 @@ namespace OurWorld.World
             _lastSpot = spot;
 
             Quaternion rot = Quaternion.Euler(0f, RoadsideSpots[spot].yaw, 0f);
-            GameObject go = Instantiate(prefab, RoadsideSpots[spot].pos + Vector3.up * 0.25f, rot);
+            Vector3 clear = SedanVehicleController.FindClearSpot(null, RoadsideSpots[spot].pos, rot);
+            GameObject go = Instantiate(prefab, clear, rot);
             go.name = "RoadsideBrokenCar";
             go.SetActive(true);
             SedanVehicleController car = go.GetComponent<SedanVehicleController>();
             if (car == null) { Destroy(go); return false; }
-            Vector3 clear = SedanVehicleController.FindClearSpot(car, RoadsideSpots[spot].pos, rot);
-            go.transform.position = clear + Vector3.up * 0.25f;
+            car.TeleportAndReset(clear, rot);
             car.SetFuel(0.25f);
             InteractableTrigger carTrig = go.GetComponent<InteractableTrigger>();
             if (carTrig != null) Destroy(carTrig);

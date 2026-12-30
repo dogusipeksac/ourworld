@@ -630,14 +630,9 @@ namespace OurWorld.World
                 fwd.Normalize();
 
                 if (_liveTaxiRb != null) _liveTaxiRb.isKinematic = false;
-                _liveTaxi.transform.SetPositionAndRotation(new Vector3(p.x, 0.25f, p.z) + fwd * 2.2f, Quaternion.LookRotation(fwd, Vector3.up));
-                if (_liveTaxiRb != null)
-                {
-                    _liveTaxiRb.position = _liveTaxi.transform.position;
-                    _liveTaxiRb.rotation = _liveTaxi.transform.rotation;
-                    _liveTaxiRb.linearVelocity = Vector3.zero;
-                    _liveTaxiRb.angularVelocity = Vector3.zero;
-                }
+                Quaternion taxiRot = Quaternion.LookRotation(fwd, Vector3.up);
+                Vector3 taxiSpot = SedanVehicleController.FindClearSpot(_liveTaxi, p + fwd * 3.5f, taxiRot);
+                _liveTaxi.TeleportAndReset(taxiSpot, taxiRot);
                 if (_aiDriverVisual != null) _aiDriverVisual.SetActive(false);
                 if (_boardTrigger != null) _boardTrigger.enabled = false;
                 mode.TryEnterVehicle(_liveTaxi, snapCamera: true);
