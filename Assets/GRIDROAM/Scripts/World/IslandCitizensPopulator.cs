@@ -478,9 +478,9 @@ namespace OurWorld.World
                 // Hasanpaşa · Millet Parkı Playground & Track (NW)
                 ("Mert",  new[] { new Vector3(-196f, 0.08f, 202f), new Vector3(-174f, 0.08f, 202f), new Vector3(-185f, 0.08f, 214f) }, true),
                 ("Azra",  new[] { new Vector3(-176f, 0.08f, 210f), new Vector3(-194f, 0.08f, 210f) },                                  false),
-                // Battalgazi · Semt Pazarı & Street Football Pitch (SW)
-                ("Berat", new[] { new Vector3(-174f, 0.08f, -195f),new Vector3(-156f, 0.08f, -195f),new Vector3(-164f, 0.08f, -206f) },true),
-                ("Mira",  new[] { new Vector3(-158f, 0.08f, -204f),new Vector3(-172f, 0.08f, -202f) },                                 false),
+                // Battalgazi · Semt Pazarı Plaza north of Street Football Pitch (pitch is Z=-213..-199, keep kids cleanly on plaza!)
+                ("Berat", new[] { new Vector3(-174f, 0.08f, -195f),new Vector3(-156f, 0.08f, -195f),new Vector3(-164f, 0.08f, -196.8f) },true),
+                ("Mira",  new[] { new Vector3(-158f, 0.08f, -196.5f),new Vector3(-172f, 0.08f, -194.2f) },                                 false),
                 // Mimar Sinan · Kültür Parkı Playground (S)
                 ("Çınar", new[] { new Vector3(-60f, 0.08f, -278f), new Vector3(-42f, 0.08f, -278f), new Vector3(-50f, 0.08f, -292f) }, true),
                 ("Zümra", new[] { new Vector3(-44f, 0.08f, -290f), new Vector3(-58f, 0.08f, -288f) },                                  false),

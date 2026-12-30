@@ -161,7 +161,9 @@ namespace OurWorld.World
         private bool HaveIdea(float now)
         {
             Vector3 pos = _self.position;
-            if (NpcSmartNavigation.IsOnVehicleRoadway(pos, out _, out _, .4f) || NpcPathPlanner.OverWater(pos)) return false;
+            if (NpcSmartNavigation.IsOnVehicleRoadway(pos, out _, out _, .4f) ||
+                NpcPathPlanner.OverWater(pos) ||
+                NpcSmartNavigation.IsInsideSportsCourt(pos, .45f)) return false;
             float chat = now > _chatAgain ? _social : 0f, bench = _tired * .8f, phone = _phoneLove * .45f, window = .8f;
             for (int tries = 0; tries < 3; tries++)
             {
@@ -181,7 +183,9 @@ namespace OurWorld.World
                 if (m == this || m._short || m._doing != Doing.Nothing || now < m._chatAgain || m._self == null || !m._self.gameObject.activeInHierarchy || !m._hum.isActiveAndEnabled) continue;
                 Vector3 to = m._self.position - pos;
                 if (Mathf.Abs(to.y) > .6f || to.sqrMagnitude > 81f || to.sqrMagnitude < .3f) continue;
-                if (NpcSmartNavigation.IsOnVehicleRoadway(m._self.position, out _, out _, .4f) || !NpcPathPlanner.LineFree(_self, pos, m._self.position, out _)) continue;
+                if (NpcSmartNavigation.IsOnVehicleRoadway(m._self.position, out _, out _, .4f) ||
+                    NpcSmartNavigation.IsInsideSportsCourt(m._self.position, .45f) ||
+                    !NpcPathPlanner.LineFree(_self, pos, m._self.position, out _)) continue;
                 _with = m; m._with = this; _leads = true; m._leads = false;
                 float seconds = Random.Range(11f, 24f);
                 Begin(Doing.GoingToChat, seconds); m.Begin(Doing.Listening, seconds);
@@ -294,6 +298,7 @@ namespace OurWorld.World
         private void Chat(float dt, Vector3 player, float playerSq)
         {
             if (_with == null || _with._with != this) { Cancel(); return; }
+            if (NpcSmartNavigation.IsInsideSportsCourt(_self.position, .25f) || NpcSmartNavigation.IsInsideSportsCourt(_with._self.position, .25f)) { Cancel(); return; }
             Stand(dt, _with._self.position);
             // Somebody standing right next to them gets a look now and then; otherwise eyes stay on each other.
             bool glance = playerSq < 2.6f * 2.6f && Mathf.Repeat(_clock + (_leads ? 0f : 2.3f), 5f) < 1.2f;

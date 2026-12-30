@@ -218,6 +218,44 @@ namespace OurWorld.Editor.Tests
             Assert.GreaterOrEqual(TacticalArenaInstaller.FootprintHalfExtents.x, TacticalArenaMap.HalfWidth);
             Assert.GreaterOrEqual(TacticalArenaInstaller.FootprintHalfExtents.z, TacticalArenaMap.HalfDepth + 2.5f, "north gatehouse at local z 26.5..28.5");
         }
+
+        [Test]
+        public void SportsCourtExclusion_CoversAllPitchesAndPushesNpcsOutside()
+        {
+            // Every football pitch & court interior must be flagged as excluded for roaming/chatting NPCs.
+            Vector3[] interiorPoints =
+            {
+                new Vector3(-14.0f, 0.06f, -44.0f),   // Hamidiye Halı Saha center
+                new Vector3(-19.0f, 0.06f, -38.0f),   // Previous crew_sports overlap spot inside Halı Saha
+                new Vector3(-21.95f, 0.06f, -35.0f),  // Previous nudged spectator spot inside Halı Saha
+                new Vector3(-41.0f, 0.06f, -12.6f),   // Gürsu Mahalle Street Football Pitch center
+                new Vector3(-164.0f, 0.06f, -206.0f), // Battalgazi Street Football Mini-Pitch center
+                new Vector3(-41.0f, 0.06f, -42.2f),   // Gürsu Tennis Court
+                new Vector3( 41.0f, 0.06f, -44.0f),   // Hamidiye Basketball Court
+                new Vector3( 59.0f, 0.06f, -44.0f)    // Hamidiye Beach Volleyball Court
+            };
+            foreach (Vector3 pt in interiorPoints)
+            {
+                Assert.IsTrue(NpcSmartNavigation.IsInsideSportsCourt(pt), $"Expected {pt} to be inside a sports court");
+                Vector3 outside = NpcSmartNavigation.PushOutOfSportsCourt(pt, 1.0f);
+                Assert.IsFalse(NpcSmartNavigation.IsInsideSportsCourt(outside), $"PushOutOfSportsCourt({pt}) -> {outside} must leave court");
+            }
+
+            // Sideline spectator & plaza crew anchors must remain cleanly outside all courts.
+            Vector3[] clearSidelines =
+            {
+                new Vector3(-24.6f, 0.06f, -35.0f),
+                new Vector3( -3.4f, 0.06f, -34.0f),
+                new Vector3(-27.0f, 0.06f, -27.5f),
+                new Vector3( 10.5f, 0.06f,  64.0f),
+                new Vector3( 51.8f, 0.06f, -36.5f),
+                new Vector3(-32.0f, 0.06f, -36.0f)
+            };
+            foreach (Vector3 pt in clearSidelines)
+            {
+                Assert.IsFalse(NpcSmartNavigation.IsInsideSportsCourt(pt), $"Expected sideline/plaza spot {pt} to stay outside sports courts");
+            }
+        }
     }
 
     /// <summary>A class of its own: the set-up above opens an empty scene, which is not possible in play mode.</summary>

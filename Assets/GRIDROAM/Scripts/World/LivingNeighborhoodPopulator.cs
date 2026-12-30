@@ -401,20 +401,20 @@ namespace OurWorld.World
             // B. 14 Cheering Sports Spectators around Football, Volleyball, Tennis, Basketball & Pool!
             (Vector3 pos, float yaw, string title)[] spectators =
             {
-                // Halı Saha Football sideline fans
-                (new Vector3(-23.2f, 0.06f, -35.0f), 90f, "Tribün Taraftarı"),
-                (new Vector3(-23.2f, 0.06f, -41.5f), 90f, "Mahalle Gençleri"),
-                (new Vector3(-4.8f,  0.06f, -36.5f), -90f, "Halı Saha İzleyicisi"),
-                (new Vector3(-4.8f,  0.06f, -43.0f), -90f, "Spor Tutkunu"),
-                // Plaj Voleybolu fans
-                (new Vector3(53.0f,  0.06f, -39.0f), 90f, "Voleybol Taraftarı"),
-                (new Vector3(65.0f,  0.06f, -41.5f), -90f, "Voleybol İzleyicisi"),
-                // Tennis Court spectators
-                (new Vector3(-49.0f, 0.06f, -36.0f), 90f, "Tenis İzleyicisi"),
-                (new Vector3(-34.5f, 0.06f, -36.8f), -90f, "Kort Hakemi"),
-                // Basketball fans
-                (new Vector3(33.5f,  0.06f, -38.5f), 90f, "Basketbol Taraftarı"),
-                (new Vector3(48.5f,  0.06f, -41.0f), -90f, "Sokak Basketbolcusu"),
+                // Halı Saha Football sideline fans (west fence X=-23.2, east fence X=-4.8, dugout/bleacher at X=-3.1..-2.9 Z=-49..-36)
+                (new Vector3(-24.6f, 0.06f, -35.0f),  90f, "Tribün Taraftarı"),
+                (new Vector3(-24.6f, 0.06f, -41.5f),  90f, "Mahalle Gençleri"),
+                (new Vector3( -3.4f, 0.06f, -34.0f), -90f, "Halı Saha İzleyicisi"),
+                (new Vector3( -3.4f, 0.06f, -51.5f), -90f, "Spor Tutkunu"),
+                // Plaj Voleybolu fans (sand curb X=53.6..64.4, west bleacher at X=53.0 Z=-41..-38)
+                (new Vector3(51.8f,  0.06f, -36.5f),  90f, "Voleybol Taraftarı"),
+                (new Vector3(65.8f,  0.06f, -41.5f), -90f, "Voleybol İzleyicisi"),
+                // Tennis Court spectators (cage X=-48.6..-33.4, east bleacher at X=-31.65 Z=-44..-40)
+                (new Vector3(-49.8f, 0.06f, -36.0f),  90f, "Tenis İzleyicisi"),
+                (new Vector3(-32.0f, 0.06f, -36.0f), -90f, "Kort Hakemi"),
+                // Basketball fans (cage X=33.8..48.2, west bleacher at X=32.5 Z=-47..-43)
+                (new Vector3(32.3f,  0.06f, -38.5f),  90f, "Basketbol Taraftarı"),
+                (new Vector3(49.6f,  0.06f, -41.0f), -90f, "Sokak Basketbolcusu"),
                 // Swimming Pool sun-deck fans & lifeguard!
                 (new Vector3(16.0f,  1.42f, -33.6f), 180f, "Havuz Hakemi"),
                 (new Vector3(11.5f,  1.42f, -33.6f), 170f, "Yüzme İzleyicisi"),
@@ -507,6 +507,10 @@ namespace OurWorld.World
 
         private static Vector3 NudgeClearOfSolidProps(Vector3 pos)
         {
+            if (NpcSmartNavigation.IsInsideSportsCourt(pos, 0.35f))
+            {
+                pos = NpcSmartNavigation.PushOutOfSportsCourt(pos, 1.0f);
+            }
             if (!Physics.CheckCapsule(pos + Vector3.up * 0.45f, pos + Vector3.up * 1.55f, 0.34f, ~0, QueryTriggerInteraction.Ignore))
                 return pos;
 
@@ -516,6 +520,7 @@ namespace OurWorld.World
                 {
                     float ang = k * (Mathf.PI * 0.25f);
                     Vector3 cand = pos + new Vector3(Mathf.Cos(ang) * r, 0f, Mathf.Sin(ang) * r);
+                    if (NpcSmartNavigation.IsInsideSportsCourt(cand, 0.35f)) continue;
                     if (!Physics.CheckCapsule(cand + Vector3.up * 0.45f, cand + Vector3.up * 1.55f, 0.34f, ~0, QueryTriggerInteraction.Ignore))
                         return cand;
                 }

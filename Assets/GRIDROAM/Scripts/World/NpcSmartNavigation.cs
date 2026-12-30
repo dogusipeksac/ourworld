@@ -50,6 +50,73 @@ namespace OurWorld.World
         private static bool _staticRoadsIndexed;
         private static bool _networkRoadsIndexed;
 
+        // Outdoor sports pitches & courts where non-match pedestrians, hangout crews and chatting NPCs must NEVER spawn or linger.
+        private readonly struct SportsArenaRect
+        {
+            public readonly float MinX, MaxX, MinZ, MaxZ;
+            public SportsArenaRect(float minX, float maxX, float minZ, float maxZ)
+            { MinX = minX; MaxX = maxX; MinZ = minZ; MaxZ = maxZ; }
+        }
+
+        private static readonly SportsArenaRect[] SportsArenaBounds =
+        {
+            new SportsArenaRect(-23.4f,  -4.6f,  -57.6f,  -30.4f), // Hamidiye Halı Saha (Football Pitch, center -14, -44)
+            new SportsArenaRect(-44.6f, -37.4f,  -22.5f,   -6.2f), // Gürsu Mahalle Street Football Pitch (center -41, -12.6)
+            new SportsArenaRect(-175.4f,-152.6f,-213.4f, -198.6f), // Battalgazi Street Football Mini-Pitch (center -164, -206)
+            new SportsArenaRect(-48.8f, -33.2f,  -57.4f,  -27.0f), // Gürsu Tennis Court (center -41, -42.2)
+            new SportsArenaRect( 33.6f,  48.4f,  -55.4f,  -32.6f), // Hamidiye Basketball Court (center 41, -44)
+            new SportsArenaRect( 53.3f,  64.7f,  -53.3f,  -34.7f)  // Hamidiye Beach Volleyball Court (center 59, -44)
+        };
+
+        /// <summary>True when <paramref name="worldPos"/> lies inside any outdoor sports pitch or court.</summary>
+        public static bool IsInsideSportsCourt(Vector3 worldPos, float extraMargin = 0f)
+        {
+            return IsInsideSportsCourt(worldPos, out _, out _, extraMargin);
+        }
+
+        /// <summary>
+        /// True when <paramref name="worldPos"/> lies inside any outdoor sports pitch or court (expanded by <paramref name="extraMargin"/>).
+        /// Outputs the shortest horizontal exit direction and push distance outside that arena.
+        /// </summary>
+        public static bool IsInsideSportsCourt(Vector3 worldPos, out Vector3 pushOutDir, out float pushMeters, float extraMargin = 0f)
+        {
+            pushOutDir = Vector3.forward;
+            pushMeters = 0f;
+            float x = worldPos.x;
+            float z = worldPos.z;
+            for (int i = 0; i < SportsArenaBounds.Length; i++)
+            {
+                SportsArenaRect r = SportsArenaBounds[i];
+                float minX = r.MinX - extraMargin;
+                float maxX = r.MaxX + extraMargin;
+                float minZ = r.MinZ - extraMargin;
+                float maxZ = r.MaxZ + extraMargin;
+                if (x >= minX && x <= maxX && z >= minZ && z <= maxZ)
+                {
+                    float dWest = x - minX;
+                    float dEast = maxX - x;
+                    float dSouth = z - minZ;
+                    float dNorth = maxZ - z;
+                    float best = dWest;
+                    pushOutDir = Vector3.left;
+                    if (dEast < best) { best = dEast; pushOutDir = Vector3.right; }
+                    if (dSouth < best) { best = dSouth; pushOutDir = Vector3.back; }
+                    if (dNorth < best) { best = dNorth; pushOutDir = Vector3.forward; }
+                    pushMeters = best;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>Projects a point inside any sports pitch/court cleanly outside its perimeter.</summary>
+        public static Vector3 PushOutOfSportsCourt(Vector3 worldPos, float clearance = 1.15f)
+        {
+            if (!IsInsideSportsCourt(worldPos, out Vector3 outDir, out float dist, extraMargin: 0.1f))
+                return worldPos;
+            return worldPos + outDir * (dist + clearance);
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
@@ -979,14 +1046,14 @@ namespace OurWorld.World
 
             float step = Mathf.Max(1.4f, pushMeters + (sidewalkExtra - 1.55f));
             Vector3 candA = worldPos + toCurb * step;
-            if (!IsSidewalkCandidateBlocked(candA) && !WallBetween(worldPos, candA) && !IsOnVehicleRoadway(candA, out _, out _, -0.15f))
+            if (!IsSidewalkCandidateBlocked(candA) && !WallBetween(worldPos, candA) && !IsOnVehicleRoadway(candA, out _, out _, -0.15f) && !IsInsideSportsCourt(candA, 0.35f))
             {
                 return candA;
             }
 
             // Try opposite sidewalk across the lane
             Vector3 candB = worldPos - toCurb * (step + 3.2f);
-            if (!IsSidewalkCandidateBlocked(candB) && !IsOnVehicleRoadway(candB, out _, out _, -0.15f))
+            if (!IsSidewalkCandidateBlocked(candB) && !IsOnVehicleRoadway(candB, out _, out _, -0.15f) && !IsInsideSportsCourt(candB, 0.35f))
             {
                 return candB;
             }

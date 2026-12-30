@@ -678,6 +678,22 @@ namespace OurWorld.World
                 {
                     // Out over the water by whatever accident: gone at once, back on a pavement in a moment.
                     if (NpcPathPlanner.OverWater(tr.position)) { c.Mind.Cancel(); NpcPathPlanner.ResetMotion(tr); c.TurnTimer = 0f; c.Root.SetActive(false); continue; }
+                    if (NpcSmartNavigation.IsInsideSportsCourt(tr.position, 0.1f))
+                    {
+                        c.Mind.Cancel();
+                        NpcPathPlanner.ResetMotion(tr);
+                        c.TurnTimer = 0f;
+                        if (InView(tr.position))
+                        {
+                            tr.position = NpcSmartNavigation.PushOutOfSportsCourt(tr.position, 1.1f);
+                            c.Goal = tr.position;
+                        }
+                        else
+                        {
+                            c.Root.SetActive(false);
+                        }
+                        continue;
+                    }
                     c.TurnTimer = 40f;
                     float turn = (c.Turns++ & 3) == 3 ? 180f : UnityEngine.Random.Range(-70f, 70f);
                     c.Dir = Quaternion.Euler(0f, turn, 0f) * tr.forward;
@@ -734,6 +750,7 @@ namespace OurWorld.World
                 if (!NpcPathPlanner.OpenSpot(c.Root.transform, playerPos, 18f, 46f, out Vector3 at, 4, street: attempt < 2)) continue;
                 if ((at - playerPos).sqrMagnitude < 34f * 34f && InView(at)) continue;
                 if ((at - PrisonSystem.CompoundCenter).sqrMagnitude < 22f * 22f) continue;
+                if (NpcSmartNavigation.IsInsideSportsCourt(at, 1.0f)) continue;
                 c.Root.transform.position = at;
                 c.Dir = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f) * Vector3.forward;
                 c.Root.transform.rotation = Quaternion.LookRotation(c.Dir);

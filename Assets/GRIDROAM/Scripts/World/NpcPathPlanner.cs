@@ -319,6 +319,7 @@ namespace OurWorld.World
                     if (NpcSmartNavigation.IsOnVehicleRoadway(at, out Vector3 fromRoad, out _, 9f)) toOpen = -fromRoad;
                 }
                 tries--;
+                if (NpcSmartNavigation.IsInsideSportsCourt(at, 0.65f)) continue;
                 Probe p = Look(at, around.y);
                 if (!p.Free || p.Road) continue;
                 at.x = Mathf.Round(at.x / Cell) * Cell; at.z = Mathf.Round(at.z / Cell) * Cell; at.y = p.Y;
@@ -376,6 +377,7 @@ namespace OurWorld.World
                 }
             }
             if (p.Free && OverWater(new Vector3(at.x, p.Y, at.z))) p.Free = false;
+            if (p.Free && NpcSmartNavigation.IsInsideSportsCourt(at, 0.25f)) p.Free = false;
             if (p.Free) p.Road = NpcSmartNavigation.IsOnVehicleRoadway(at, out _, out _, 0f);
             return Probes[key] = p;
         }

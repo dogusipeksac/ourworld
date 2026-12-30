@@ -2418,13 +2418,16 @@ namespace OurWorld.World
                 }
             }
 
-            // 3. Autonomous Neighbor-to-Neighbor Conversation!
-            if (_socialChatCooldown <= 0f && !IsRaining() && !IsNightTime() && playerDistSq <= 30f * 30f && Random.value < 0.22f)
+            // 3. Autonomous Neighbor-to-Neighbor Conversation (never stop to chat inside a sports pitch/court or roadway!)
+            if (_socialChatCooldown <= 0f && !IsRaining() && !IsNightTime() && playerDistSq <= 30f * 30f && Random.value < 0.22f &&
+                !NpcSmartNavigation.IsInsideSportsCourt(transform.position, 0.45f) &&
+                !NpcSmartNavigation.IsOnVehicleRoadway(transform.position, out _, out _, 0.4f))
             {
                 for (int i = 0; i < ActiveCitizens.Count; i++)
                 {
                     TownPedestrian other = ActiveCitizens[i];
                     if (other == null || other == this || other.IsBusyOrPanicking || other._socialChatCooldown > 0f) continue;
+                    if (NpcSmartNavigation.IsInsideSportsCourt(other.transform.position, 0.45f)) continue;
                     Vector3 d = other.transform.position - transform.position;
                     d.y = 0f;
                     if (d.sqrMagnitude >= 1.1f * 1.1f && d.sqrMagnitude <= 3.3f * 3.3f)

@@ -47,7 +47,7 @@ namespace OurWorld.World
                 Id = "crew_square",
                 NameTr = "Çınarlı Meydan Ekibi",
                 NameEn = "Çınarlı Square Crew",
-                Anchor = new Vector3(-48f, 0f, -8f),
+                Anchor = new Vector3(10.5f, 0f, 64.0f),
                 Size = 3,
                 JacketColor = new Color(0.68f, 0.22f, 0.22f),
                 ClearBonusTl = 85
@@ -57,7 +57,7 @@ namespace OurWorld.World
                 Id = "crew_sports",
                 NameTr = "Halı Saha Tayfası",
                 NameEn = "Pitch Side Crew",
-                Anchor = new Vector3(-26f, 0f, -38f),
+                Anchor = new Vector3(-27.0f, 0f, -27.5f),
                 Size = 3,
                 JacketColor = new Color(0.18f, 0.44f, 0.68f),
                 ClearBonusTl = 90
@@ -279,6 +279,10 @@ namespace OurWorld.World
                 float angle = (k / (float)def.Size) * Mathf.PI * 2f + 0.35f;
                 float radius = def.Size >= 4 ? 1.65f : 1.45f;
                 Vector3 candidate = center + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+                if (NpcSmartNavigation.IsInsideSportsCourt(candidate, 0.65f))
+                {
+                    candidate = NpcSmartNavigation.PushOutOfSportsCourt(candidate, 0.95f);
+                }
                 candidate = SnapToWalkableGround(candidate, center.y);
 
                 // Natural everyday varied street clothing (no color-coded arcade uniforms!)
@@ -368,8 +372,9 @@ namespace OurWorld.World
             if (float.IsNegativeInfinity(groundY)) return false;
             Vector3 candidate = new Vector3(pt.x, Mathf.Max(0.05f, groundY), pt.z);
             if (WaterZone.TrySampleWater(candidate + Vector3.up * 0.2f, out _, out _)) return false;
-            // Never place 3-4 person hangout circles inside vehicle lanes or road intersections!
+            // Never place 3-4 person hangout circles inside vehicle lanes, road intersections, or any sports pitch/court!
             if (NpcSmartNavigation.IsOnVehicleRoadway(candidate, out _, out _, extraMargin: 2.35f)) return false;
+            if (NpcSmartNavigation.IsInsideSportsCourt(candidate, extraMargin: 2.25f)) return false;
             Collider[] overlap = Physics.OverlapBox(candidate + Vector3.up * 1.1f, new Vector3(2.1f, 0.85f, 2.1f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < overlap.Length; i++)
             {
