@@ -32,6 +32,7 @@ namespace OurWorld.World
 
         public string HouseId => houseId;
         public string DisplayName => !string.IsNullOrEmpty(displayName) ? displayName : houseId;
+        public IReadOnlyList<Renderer> ExteriorWallRenderers => exteriorWallRenderers;
         public Color CurrentColor => _currentColor;
         public Vector3 FrontDoorWorldPosition => transform.TransformPoint(frontDoorLocalOffset);
 

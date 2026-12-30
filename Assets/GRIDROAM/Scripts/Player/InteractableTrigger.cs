@@ -54,6 +54,29 @@ namespace OurWorld.Player
     /// </summary>
     public class InteractableTrigger : MonoBehaviour
     {
+        /// <summary>Every active trigger in the scene, maintained without FindObjectsByType allocations.</summary>
+        public static readonly System.Collections.Generic.List<InteractableTrigger> AllActive =
+            new System.Collections.Generic.List<InteractableTrigger>(256);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetActiveRegistry()
+        {
+            AllActive.Clear();
+            TriggerActivated = null;
+            TriggerConfigured = null;
+        }
+
+        internal static event System.Action<InteractableTrigger> TriggerActivated;
+        internal static event System.Action<InteractableTrigger> TriggerConfigured;
+
+        private void OnEnable()
+        {
+            AllActive.Add(this);
+            TriggerActivated?.Invoke(this);
+        }
+
+        private void OnDisable() => AllActive.Remove(this);
+
         [SerializeField] private InteractableKind kind = InteractableKind.Npc;
         [SerializeField] private string interactableId = "npc_mechanic";
         [SerializeField] private string promptLocalizationKey = "ui.btn.talk";
@@ -72,12 +95,30 @@ namespace OurWorld.Player
         /// </summary>
         public bool IsPriorityTarget { get; set; }
 
+        private bool _movesAtRuntime;
+
+        /// <summary>
+        /// True when this trigger's transform (or a parent) is repositioned at runtime so the spatial index
+        /// keeps it in the dynamic list instead of freezing it in its initial static grid cell.
+        /// </summary>
+        public bool MovesAtRuntime
+        {
+            get => _movesAtRuntime;
+            set
+            {
+                if (_movesAtRuntime == value) return;
+                _movesAtRuntime = value;
+                if (value) TriggerConfigured?.Invoke(this);
+            }
+        }
+
         public void Configure(InteractableKind newKind, string id, string promptKey, float radius)
         {
             kind = newKind;
             interactableId = id;
             promptLocalizationKey = promptKey;
             interactionRadius = radius;
+            TriggerConfigured?.Invoke(this);
         }
 
         public void SetCustomPrompt(string text) => SetCustomPrompt(text, string.Empty);

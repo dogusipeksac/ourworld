@@ -385,10 +385,10 @@ namespace OurWorld.World
                 bool isUmbrellaFabric =
                     (n.IndexOf("Umbrella", StringComparison.OrdinalIgnoreCase) >= 0 ||
                      n.IndexOf("Awning", StringComparison.OrdinalIgnoreCase) >= 0) &&
-                    tr.GetComponent<Collider>() == null &&
+                    tr.GetComponentInChildren<Collider>(true) == null &&
                     tr.GetComponent<MeshRenderer>() != null;
 
-                if ((isTreeFoliage && tr.GetComponent<Collider>() == null && tr.GetComponent<MeshRenderer>() != null) || isUmbrellaFabric)
+                if ((isTreeFoliage && tr.GetComponentInChildren<Collider>(true) == null && tr.GetComponent<MeshRenderer>() != null) || isUmbrellaFabric)
                 {
                     if (addedSway.Add(tr) && _swayTargets.Count < 140)
                     {

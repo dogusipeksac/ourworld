@@ -340,7 +340,7 @@ namespace OurWorld.World
                 new[] { new Vector3(118f, 0.06f, 101.6f), new Vector3(-118f, 0.06f, 101.6f) },
                 // Mürşit Caddesi & Hamidiye Parkı Tea Garden Loop (wide -132..+132!)
                 new[] { new Vector3(-132f, 0.06f, 51.2f), new Vector3(132f, 0.06f, 51.2f) },
-                new[] { new Vector3(-30f, 0.06f, 62f), new Vector3(-8f, 0.06f, 62f), new Vector3(-8f, 0.06f, 76f), new Vector3(-30f, 0.06f, 76f) },
+                new[] { new Vector3(-33f, 0.06f, 60f), new Vector3(-7f, 0.06f, 60f), new Vector3(-7f, 0.06f, 79f), new Vector3(-33f, 0.06f, 79f) },
                 // Petrol Yolu Caddesi (full wide commercial strip -138..+138!)
                 new[] { new Vector3(-138f, 0.06f, -71.8f), new Vector3(138f, 0.06f, -71.8f) },
                 new[] { new Vector3(128f, 0.06f, -84.2f), new Vector3(-128f, 0.06f, -84.2f) },
@@ -1418,6 +1418,7 @@ namespace OurWorld.World
                 WorldPhysicsSolidifier.EnsureKinematicActorPhysics(cat, radius: 0.16f, height: 0.36f, centerY: 0.18f);
                 InteractableTrigger trig = cat.AddComponent<InteractableTrigger>();
                 trig.Configure(InteractableKind.InspectObject, id, "ui.btn.interact", 2.4f);
+                trig.MovesAtRuntime = true;
                 trig.SetCustomPrompt($"{c.name} Kedisini Sev (+12 Enerji)", $"Pet {c.name} the Cat (+12 Energy)");
 
                 _animals.Add(new LivingAnimal
@@ -1472,6 +1473,7 @@ namespace OurWorld.World
                 WorldPhysicsSolidifier.EnsureKinematicActorPhysics(dog, radius: 0.92f, height: 2.55f, centerY: 1.28f);
                 InteractableTrigger trig = dog.AddComponent<InteractableTrigger>();
                 trig.Configure(InteractableKind.InspectObject, id, "ui.btn.interact", 2.6f);
+                trig.MovesAtRuntime = true;
                 trig.SetCustomPrompt($"{d.name} Köpeğini Sev (+15 Enerji · Dost Ol)", $"Pet {d.name} the Dog (+15 Energy · Befriend)");
 
                 _animals.Add(new LivingAnimal
@@ -1544,6 +1546,7 @@ namespace OurWorld.World
                 WorldPhysicsSolidifier.EnsureKinematicActorPhysics(goat, radius: 0.34f, height: 0.88f, centerY: 0.44f);
                 InteractableTrigger trig = goat.AddComponent<InteractableTrigger>();
                 trig.Configure(InteractableKind.InspectObject, id, "ui.btn.interact", 2.8f);
+                trig.MovesAtRuntime = true;
                 trig.SetCustomPrompt($"{goatNames[i]} Keçisini Sev & Peynir Al (+45 ₺)", $"Pet {goatNames[i]} the Goat & Collect Cheese (+45 ₺)");
 
                 _animals.Add(new LivingAnimal
@@ -1897,7 +1900,9 @@ namespace OurWorld.World
                             Vector3 delta = target - pos;
                             delta.y = 0f;
                             float d = delta.magnitude;
-                            if (d < 0.55f)
+                            float moveSpd = isRaining ? Mathf.Max(npc.Speed * 1.55f, 2.55f) : npc.Speed * npc.Pace;
+                            float arriveDist = Mathf.Max(0.55f, moveSpd * stepDt * 1.15f);
+                            if (d < arriveDist)
                             {
                                 npc.WaypointIdx = (npc.WaypointIdx + 1) % npc.Route.Length;
                                 npc.PauseTimer = isRaining ? 0f : (npc.Role == NpcRole.Jogger ? 0.08f : UnityEngine.Random.Range(0.25f, 1.05f));
@@ -1955,7 +1960,6 @@ namespace OurWorld.World
                                     else dir = baseDir;
                                 }
 
-                                float moveSpd = isRaining ? Mathf.Max(npc.Speed * 1.55f, 2.55f) : npc.Speed * npc.Pace;
                                 Vector3 moveRef = dir;
                                 bool moved = NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, dir * (moveSpd * stepDt), ref moveRef, false, bodyRadius: 0.29f);
                                 if (moved)

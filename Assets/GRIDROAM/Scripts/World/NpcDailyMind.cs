@@ -161,7 +161,7 @@ namespace OurWorld.World
         private bool HaveIdea(float now)
         {
             Vector3 pos = _self.position;
-            if (NpcSmartNavigation.IsOnVehicleRoadway(pos, out _, out _, .4f)) return false;
+            if (NpcSmartNavigation.IsOnVehicleRoadway(pos, out _, out _, .4f) || NpcPathPlanner.OverWater(pos)) return false;
             float chat = now > _chatAgain ? _social : 0f, bench = _tired * .8f, phone = _phoneLove * .45f, window = .8f;
             for (int tries = 0; tries < 3; tries++)
             {
@@ -430,6 +430,7 @@ namespace OurWorld.World
         private void Stand(float dt, Vector3 face)
         {
             _speedNow = 0f;
+            NpcPathPlanner.SettleOnGround(_self, dt);
             Vector3 to = face - _self.position; to.y = 0f;
             bool turning = false;
             if (to.sqrMagnitude > .04f)

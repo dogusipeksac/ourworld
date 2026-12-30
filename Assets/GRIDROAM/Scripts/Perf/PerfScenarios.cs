@@ -65,48 +65,65 @@ namespace OurWorld.Perf
             new ViewPoint("61_bridge", new Vector3(-565f, 0.2f, -45f), new Vector3(-562f, 21.5f, -64f), new Vector3(-665f, 13.5f, 2f), 54f)
         };
 
+        private const float WarmupSeconds = 3.0f;
+
+        private static readonly Vector3 IdleFixedSpot = new Vector3(-6f, 0.2f, 4f);
+        private static readonly Quaternion IdleFixedRot = Quaternion.Euler(0f, 90f, 0f);
+        private static readonly Vector3 UiFixedSpot = new Vector3(-6f, 0.2f, 4f);
+        private static readonly Quaternion UiFixedRot = Quaternion.Euler(0f, 90f, 0f);
+        private static readonly Vector3 DriveStartPos = new Vector3(-86.5f, 0.35f, 8.0f);
+        private static readonly Quaternion DriveStartRot = Quaternion.LookRotation(Vector3.forward, Vector3.up);
+
+        // Open-road walking loop following Selman Sk -> Abdülkadir Udeh Cd -> Fatih Blv -> Seyyid Kutup Cd
+        // (verified clear of buildings, garden walls, and water bodies).
         private static readonly Vector3[] WalkRoute =
         {
-            new Vector3(-48f, 0.2f, 4.0f),
-            new Vector3(-20f, 0.2f, 4.0f),
-            new Vector3(4.0f, 0.2f, 4.0f),
-            new Vector3(4.0f, 0.2f, 52.0f),
-            new Vector3(0.0f, 0.2f, 126.0f),
-            new Vector3(-44.0f, 0.2f, 52.0f),
-            new Vector3(-88.0f, 0.2f, 50.0f),
-            new Vector3(-88.0f, 0.2f, -4.0f),
-            new Vector3(-114.0f, 0.2f, -62.0f),
-            new Vector3(-64.0f, 0.2f, -72.0f),
-            new Vector3(-14.0f, 0.2f, -26.0f),
-            new Vector3(-14.0f, 0.2f, 4.0f)
+            new Vector3(-48.0f, 0.2f,   1.2f), // 0: Selman Sk west
+            new Vector3( -6.0f, 0.2f,   1.2f), // 1: Selman Sk center
+            new Vector3( 46.0f, 0.2f,   1.2f), // 2: Selman Sk east
+            new Vector3( 97.5f, 0.2f,   1.2f), // 3: Selman / Abdülkadir Udeh junction
+            new Vector3( 97.5f, 0.2f,  46.0f), // 4: Abdülkadir Udeh north
+            new Vector3( 97.5f, 0.2f,  92.0f), // 5: Abdülkadir Udeh upper
+            new Vector3( 97.5f, 0.2f, 136.0f), // 6: Abdülkadir Udeh / Fatih Blvd
+            new Vector3( 42.0f, 0.2f, 136.0f), // 7: Fatih Blvd east
+            new Vector3(-16.0f, 0.2f, 136.0f), // 8: Fatih Blvd / Clock Square
+            new Vector3(-86.5f, 0.2f, 136.0f), // 9: Fatih Blvd / Seyyid Kutup
+            new Vector3(-86.5f, 0.2f,  56.0f), // 10: Seyyid Kutup mid-north
+            new Vector3(-86.5f, 0.2f,   1.2f)  // 11: Seyyid Kutup / Selman Sk -> loops to 0
         };
 
+        // Closed open-road loop for night_rain along the same clear avenues.
         private static readonly Vector3[] NightRainRoute =
         {
-            new Vector3(-48f, 0.2f, 4.0f),
-            new Vector3(-16f, 0.2f, 4.0f),
-            new Vector3(6.0f, 0.2f, 4.0f),
-            new Vector3(4.0f, 0.2f, 54.0f),
-            new Vector3(0.0f, 0.2f, 126.0f),
-            new Vector3(-44.0f, 0.2f, 52.0f)
+            new Vector3(-48.0f, 0.2f,   1.2f), // 0: Selman Sk west
+            new Vector3( 24.0f, 0.2f,   1.2f), // 1: Selman Sk east
+            new Vector3( 97.5f, 0.2f,   1.2f), // 2: Selman / Abdülkadir Udeh
+            new Vector3( 97.5f, 0.2f, 136.0f), // 3: Abdülkadir Udeh / Fatih Blvd
+            new Vector3(  0.0f, 0.2f, 136.0f), // 4: Fatih Blvd / Clock Square
+            new Vector3(-86.5f, 0.2f, 136.0f), // 5: Fatih Blvd / Seyyid Kutup
+            new Vector3(-86.5f, 0.2f,  56.0f), // 6: Seyyid Kutup mid-north
+            new Vector3(-86.5f, 0.2f,   1.2f)  // 7: Seyyid Kutup / Selman Sk -> loops to 0
         };
 
+        // Wide open-boulevard clockwise ring matching IslandBusSystem.RouteLoop
+        // (Seyyid Kutup Cd -> Fatih Blv -> Abdülkadir Udeh Cd -> Kadife Sk -> Seyyid Kutup Cd;
+        // 4 smooth 90-degree turns, zero U-turns, clear of Sultanbeyli Lake and buildings).
         private static readonly Vector3[] DriveRoute =
         {
-            new Vector3(-60f, 0.35f, 1.0f),
-            new Vector3(-120f, 0.35f, 3.4f),
-            new Vector3(-340f, 0.35f, 3.4f),
-            new Vector3(-545f, 0.40f, 3.4f),
-            new Vector3(-660f, 8.80f, 3.4f),
-            new Vector3(-780f, 0.40f, 3.4f),
-            new Vector3(-805f, 0.35f, 80.0f),
-            new Vector3(-835f, 0.35f, 170.0f),
-            new Vector3(-830f, 0.35f, -155.0f),
-            new Vector3(-780f, 0.40f, -3.4f),
-            new Vector3(-660f, 8.80f, -3.4f),
-            new Vector3(-545f, 0.40f, -3.4f),
-            new Vector3(-120f, 0.35f, -3.4f),
-            new Vector3(40f, 0.35f, -3.4f)
+            new Vector3(-86.5f, 0.35f,   56.0f), // 0: Seyyid Kutup N (Dealership)
+            new Vector3(-86.5f, 0.35f,  136.0f), // 1: NW corner -> Fatih Blv
+            new Vector3(  0.0f, 0.35f,  136.0f), // 2: Fatih Blv E (Clock Square)
+            new Vector3( 97.5f, 0.35f,  136.0f), // 3: NE corner -> Abdülkadir Udeh Cd
+            new Vector3( 97.5f, 0.35f,   56.0f), // 4: Abdülkadir Udeh S
+            new Vector3( 97.5f, 0.35f,   -1.2f), // 5: Abdülkadir Udeh / Selman junction
+            new Vector3( 97.5f, 0.35f,  -79.5f), // 6: Abdülkadir Udeh / Farm side
+            new Vector3( 97.5f, 0.35f, -186.5f), // 7: SE corner -> Kadife Sk
+            new Vector3( 52.0f, 0.35f, -186.5f), // 8: Kadife Sk W (4v4 Arena)
+            new Vector3( -8.0f, 0.35f, -186.5f), // 9: Kadife Sk W
+            new Vector3(-86.5f, 0.35f, -186.5f), // 10: SW corner -> Seyyid Kutup Cd
+            new Vector3(-86.5f, 0.35f, -110.0f), // 11: Seyyid Kutup N
+            new Vector3(-86.5f, 0.35f,  -54.0f), // 12: Seyyid Kutup N (Kuzey Plaza Mall)
+            new Vector3(-86.5f, 0.35f,    8.0f)  // 13: Seyyid Kutup N (Selman junction -> loops to 0)
         };
 
         private static readonly Vector3[] TeleportTargets =
@@ -132,8 +149,8 @@ namespace OurWorld.Perf
         };
         private static readonly string[] NightRainActions =
         {
-            "night_rain_wp_0", "night_rain_wp_1", "night_rain_wp_2",
-            "night_rain_wp_3", "night_rain_wp_4", "night_rain_wp_5",
+            "night_rain_wp_0", "night_rain_wp_1", "night_rain_wp_2", "night_rain_wp_3",
+            "night_rain_wp_4", "night_rain_wp_5", "night_rain_wp_6", "night_rain_wp_7",
             "night_rain_unstuck"
         };
         private static readonly string[] DriveActions =
@@ -197,6 +214,7 @@ namespace OurWorld.Perf
             }
 
             UnityEngine.Random.InitState(config.Seed);
+            bool policeWasEnabled = SuppressPoliceAndRestoreNeeds();
             PrepareCleanFreeRoam(mode, hub, camRig);
 
             bool isNightRain = scenarioName == "night_rain";
@@ -235,6 +253,7 @@ namespace OurWorld.Perf
                     yield return RunSoak(2700f * scale, mode, hub, gfx, camRig, recorder, result);
                     break;
                 default:
+                    RestorePoliceState(policeWasEnabled);
                     result.Valid = false;
                     result.InvalidReason = "unknown_scenario_" + scenarioName;
                     yield break;
@@ -242,6 +261,55 @@ namespace OurWorld.Perf
 
             PrepareCleanFreeRoam(mode, hub, camRig);
             PinAtmosphere(14f, NeighborhoodWeatherState.Clear, 0f);
+            RestorePoliceState(policeWasEnabled);
+        }
+
+        private static bool SuppressPoliceAndRestoreNeeds()
+        {
+            bool wasEnabled = false;
+            PoliceWantedSystem police = PoliceWantedSystem.Instance;
+            if (police != null)
+            {
+                wasEnabled = police.enabled;
+                police.ClearWantedQuietly();
+                police.enabled = false;
+            }
+            NeighborhoodConsequenceSystem.CoolDownHeatOnRecovery();
+            TopUpPlayerNeeds();
+            return wasEnabled;
+        }
+
+        private static void KeepPoliceSuppressed()
+        {
+            PoliceWantedSystem police = PoliceWantedSystem.Instance;
+            if (police != null)
+            {
+                police.ClearWantedQuietly();
+                if (police.enabled) police.enabled = false;
+            }
+            NeighborhoodConsequenceSystem.CoolDownHeatOnRecovery();
+            TopUpPlayerNeeds();
+        }
+
+        private static void RestorePoliceState(bool wasEnabled)
+        {
+            PoliceWantedSystem police = PoliceWantedSystem.Instance;
+            if (police != null)
+            {
+                police.ClearWantedQuietly();
+                police.enabled = wasEnabled;
+            }
+        }
+
+        private static void TopUpPlayerNeeds()
+        {
+            PlayerNeedsController needs = PlayerNeedsController.Instance;
+            if (needs != null)
+            {
+                needs.SetHealth(100f);
+                needs.SetEnergy(100f);
+                needs.SetHunger(100f);
+            }
         }
 
         public static void PrepareCleanFreeRoam(PlayerModeController mode, InputHub hub, ThirdPersonCameraRig camRig)
@@ -338,11 +406,12 @@ namespace OurWorld.Perf
             PerfFrameRecorder recorder,
             PerfScenarioResult result)
         {
-            Vector3 spot = SampleGround(new Vector3(-6f, 0.2f, 4f));
-            mode.FootController.TeleportTo(spot, Quaternion.Euler(0f, 90f, 0f));
+            Vector3 spot = SampleGround(IdleFixedSpot);
+            mode.FootController.TeleportTo(spot, IdleFixedRot);
             camRig?.SnapBehindTargetImmediate();
             hub.ClearAllTouchInputs();
-            yield return WaitUnscaled(1.5f);
+            yield return WaitUnscaled(WarmupSeconds);
+            camRig?.SnapBehindTargetImmediate();
 
             result.GraphicsStart = PerfFrameRecorder.CaptureGraphicsSnapshot(gfx);
             result.SceneCountsStart = PerfFrameRecorder.CaptureSceneCounts();
@@ -391,7 +460,8 @@ namespace OurWorld.Perf
             mode.FootController.TeleportTo(startPos, startRot);
             camRig?.SnapBehindTargetImmediate();
             hub.ClearAllTouchInputs();
-            yield return WaitUnscaled(1.5f);
+            yield return WaitUnscaled(WarmupSeconds);
+            camRig?.SnapBehindTargetImmediate();
 
             result.WaypointsTotal = waypoints.Length;
             result.GraphicsStart = PerfFrameRecorder.CaptureGraphicsSnapshot(gfx);
@@ -481,6 +551,7 @@ namespace OurWorld.Perf
                 if (elapsed >= nextPin)
                 {
                     nextPin += 15f;
+                    KeepPoliceSuppressed();
                     PinAtmosphere(pinHour, pinWeather, pinWetness);
                 }
             }
@@ -513,14 +584,17 @@ namespace OurWorld.Perf
             }
 
             car.SetFuel(1f);
-            Vector3 startPos = new Vector3(32f, 0.35f, 1.0f);
-            Quaternion startRot = Quaternion.LookRotation(Vector3.left, Vector3.up);
+            Vector3 startPos = DriveStartPos;
+            Quaternion startRot = DriveStartRot;
             car.TeleportAndReset(startPos, startRot);
-            mode.FootController.TeleportTo(startPos + Vector3.forward * 2.5f, startRot);
+            mode.FootController.TeleportTo(startPos + Vector3.right * 2.5f, startRot);
             yield return WaitUnscaled(0.3f);
 
             mode.TryEnterVehicle(car, snapCamera: true);
-            yield return WaitUnscaled(1.2f);
+            camRig?.SnapBehindTargetImmediate();
+            yield return WaitUnscaled(WarmupSeconds);
+            camRig?.SnapBehindTargetImmediate();
+            KeepPoliceSuppressed();
 
             if (!mode.IsDriving || mode.CurrentVehicle == null)
             {
@@ -625,6 +699,7 @@ namespace OurWorld.Perf
                 {
                     nextPin += 20f;
                     car.SetFuel(1f);
+                    KeepPoliceSuppressed();
                     PinAtmosphere(14f, NeighborhoodWeatherState.Clear, 0f);
                 }
             }
@@ -659,16 +734,31 @@ namespace OurWorld.Perf
                 yield break;
             }
 
+            Vector3 savedCamPos = cam.transform.position;
+            Quaternion savedCamRot = cam.transform.rotation;
+            float savedFov = cam.fieldOfView;
+            if (camRig != null) camRig.ExternalCameraControl = true;
+
+            // Fixed start pose & camera direction + 3s warmup before recording
+            ViewPoint firstView = ReferenceViews[0];
+            Vector3 firstLookFlat = firstView.Look - firstView.Stand;
+            firstLookFlat.y = 0f;
+            Quaternion firstStandRot = firstLookFlat.sqrMagnitude > 0.01f ? Quaternion.LookRotation(firstLookFlat.normalized, Vector3.up) : Quaternion.identity;
+            mode.FootController.TeleportTo(SampleGround(firstView.Stand), firstStandRot);
+            float initWarmupEnd = Time.realtimeSinceStartup + WarmupSeconds;
+            while (Time.realtimeSinceStartup < initWarmupEnd)
+            {
+                cam.transform.position = firstView.Eye;
+                cam.transform.LookAt(firstView.Look);
+                cam.fieldOfView = firstView.Fov;
+                yield return null;
+            }
+
             float totalMeasureSec = ReferenceViews.Length * secondsPerView;
             result.WaypointsTotal = ReferenceViews.Length;
             result.GraphicsStart = PerfFrameRecorder.CaptureGraphicsSnapshot(gfx);
             result.SceneCountsStart = PerfFrameRecorder.CaptureSceneCounts();
             recorder.BeginScenario(totalMeasureSec);
-
-            Vector3 savedCamPos = cam.transform.position;
-            Quaternion savedCamRot = cam.transform.rotation;
-            float savedFov = cam.fieldOfView;
-            if (camRig != null) camRig.ExternalCameraControl = true;
 
             float measuredElapsed = 0f;
             for (int i = 0; i < ReferenceViews.Length; i++)
@@ -738,6 +828,11 @@ namespace OurWorld.Perf
                 result.InvalidReason = "no_sport_arenas_found";
                 yield break;
             }
+
+            mode.FootController.TeleportTo(SampleGround(new Vector3(14f, 0.2f, -20f)), Quaternion.Euler(0f, 180f, 0f));
+            camRig?.SnapBehindTargetImmediate();
+            hub.ClearAllTouchInputs();
+            yield return WaitUnscaled(WarmupSeconds);
 
             float totalSec = (football != null ? secondsPerArena : 0f) + (tactical != null ? secondsPerArena : 0f);
             result.WaypointsTotal = (football != null ? 1 : 0) + (tactical != null ? 1 : 0);
@@ -858,9 +953,12 @@ namespace OurWorld.Perf
             PerfFrameRecorder recorder,
             PerfScenarioResult result)
         {
-            mode.FootController.TeleportTo(SampleGround(new Vector3(-6f, 0.2f, 4f)), Quaternion.Euler(0f, 90f, 0f));
+            CloseAllUiPanels();
+            mode.FootController.TeleportTo(SampleGround(UiFixedSpot), UiFixedRot);
             camRig?.SnapBehindTargetImmediate();
-            yield return WaitUnscaled(1.0f);
+            hub.ClearAllTouchInputs();
+            yield return WaitUnscaled(WarmupSeconds);
+            camRig?.SnapBehindTargetImmediate();
 
             result.GraphicsStart = PerfFrameRecorder.CaptureGraphicsSnapshot(gfx);
             result.SceneCountsStart = PerfFrameRecorder.CaptureSceneCounts();
@@ -971,6 +1069,11 @@ namespace OurWorld.Perf
             PerfFrameRecorder recorder,
             PerfScenarioResult result)
         {
+            mode.FootController.TeleportTo(SampleGround(IdleFixedSpot), IdleFixedRot);
+            camRig?.SnapBehindTargetImmediate();
+            hub.ClearAllTouchInputs();
+            yield return WaitUnscaled(WarmupSeconds);
+
             float expectedSec = totalTeleports * holdPerStopSec;
             result.WaypointsTotal = totalTeleports;
             result.GraphicsStart = PerfFrameRecorder.CaptureGraphicsSnapshot(gfx);
@@ -1031,9 +1134,13 @@ namespace OurWorld.Perf
             PerfFrameRecorder recorder,
             PerfScenarioResult result)
         {
-            mode.FootController.TeleportTo(SampleGround(WalkRoute[0]), Quaternion.identity);
+            Vector3 soakInitDir = WalkRoute.Length > 1 ? (WalkRoute[1] - WalkRoute[0]) : Vector3.forward;
+            soakInitDir.y = 0f;
+            Quaternion soakInitRot = soakInitDir.sqrMagnitude > 0.01f ? Quaternion.LookRotation(soakInitDir.normalized, Vector3.up) : Quaternion.identity;
+            mode.FootController.TeleportTo(SampleGround(WalkRoute[0]), soakInitRot);
             camRig?.SnapBehindTargetImmediate();
-            yield return WaitUnscaled(1.0f);
+            hub.ClearAllTouchInputs();
+            yield return WaitUnscaled(WarmupSeconds);
 
             result.GraphicsStart = PerfFrameRecorder.CaptureGraphicsSnapshot(gfx);
             result.SceneCountsStart = PerfFrameRecorder.CaptureSceneCounts();
@@ -1077,7 +1184,7 @@ namespace OurWorld.Perf
                         yield return null;
                         elapsed = Time.realtimeSinceStartup - startTime;
                         recorder.RecordFrame(elapsed, mode.ActiveWorldPosition, 0, gfx);
-                        if (elapsed >= nextPin) { nextPin += 30f; PinAtmosphere(14f, NeighborhoodWeatherState.Clear, 0f); }
+                        if (elapsed >= nextPin) { nextPin += 30f; KeepPoliceSuppressed(); PinAtmosphere(14f, NeighborhoodWeatherState.Clear, 0f); }
                     }
                     hub.ClearAllTouchInputs();
                 }
@@ -1088,9 +1195,11 @@ namespace OurWorld.Perf
                     if (car != null)
                     {
                         car.SetFuel(1f);
-                        car.TeleportAndReset(new Vector3(32f, 0.35f, 1.0f), Quaternion.LookRotation(Vector3.left, Vector3.up));
-                        mode.FootController.TeleportTo(new Vector3(32f, 0.35f, 3.5f), Quaternion.identity);
+                        car.TeleportAndReset(DriveStartPos, DriveStartRot);
+                        mode.FootController.TeleportTo(DriveStartPos + Vector3.right * 2.5f, DriveStartRot);
                         mode.TryEnterVehicle(car, snapCamera: true);
+                        camRig?.SnapBehindTargetImmediate();
+                        KeepPoliceSuppressed();
                         int wp = 0;
                         float segEnd = Mathf.Min(durationSec, elapsed + 120f);
                         while (elapsed < segEnd && mode.IsDriving && mode.CurrentVehicle != null)
@@ -1117,7 +1226,7 @@ namespace OurWorld.Perf
                             yield return null;
                             elapsed = Time.realtimeSinceStartup - startTime;
                             recorder.RecordFrame(elapsed, mode.CurrentVehicle.transform.position, 1, gfx);
-                            if (elapsed >= nextPin) { nextPin += 30f; PinAtmosphere(14f, NeighborhoodWeatherState.Clear, 0f); }
+                            if (elapsed >= nextPin) { nextPin += 30f; KeepPoliceSuppressed(); PinAtmosphere(14f, NeighborhoodWeatherState.Clear, 0f); }
                         }
                         hub.ClearDrivingTouchInputs();
                         if (mode.IsDriving) mode.TryExitVehicle();
@@ -1175,7 +1284,7 @@ namespace OurWorld.Perf
                         yield return null;
                         elapsed = Time.realtimeSinceStartup - startTime;
                         recorder.RecordFrame(elapsed, mode.ActiveWorldPosition, 4, gfx);
-                        if (elapsed >= nextPin) { nextPin += 30f; PinAtmosphere(14f, NeighborhoodWeatherState.Clear, 0f); }
+                        if (elapsed >= nextPin) { nextPin += 30f; KeepPoliceSuppressed(); PinAtmosphere(14f, NeighborhoodWeatherState.Clear, 0f); }
                     }
                 }
             }

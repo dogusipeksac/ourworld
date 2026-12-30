@@ -62,6 +62,9 @@ namespace OurWorld.UI
         private Vector3 _lastRouteTo;
         private bool _hasCachedRoute;
         private float _nextStreetPillRefresh;
+        private string _lastPillRawStreet;
+        private bool _lastPillHasTarget;
+        private int _lastPillDistKey = int.MinValue;
         private bool _radarOverlaysBuilt;
         private bool _mapTextureBound;
         private Image[] _activityBlips;
@@ -415,10 +418,28 @@ namespace OurWorld.UI
                 _streetTracker = FindFirstObjectByType<StreetNameTracker>();
             }
 
-            string label = _streetTracker != null && !string.IsNullOrWhiteSpace(_streetTracker.CurrentStreetName)
+            string raw = _streetTracker != null && !string.IsNullOrWhiteSpace(_streetTracker.CurrentStreetName)
                 ? _streetTracker.CurrentStreetName
                 : "Çınarlı";
 
+            int distKey = -1;
+            float distM = 0f;
+            if (hasTarget)
+            {
+                float dx = playerPos.x - targetPos.x;
+                float dz = playerPos.z - targetPos.z;
+                distM = Mathf.Sqrt(dx * dx + dz * dz);
+                distKey = distM >= 1000f ? 1000000 + Mathf.RoundToInt(distM * 0.01f) : Mathf.RoundToInt(distM);
+            }
+            if (hasTarget == _lastPillHasTarget && distKey == _lastPillDistKey && string.Equals(raw, _lastPillRawStreet, System.StringComparison.Ordinal))
+            {
+                return;
+            }
+            _lastPillRawStreet = raw;
+            _lastPillHasTarget = hasTarget;
+            _lastPillDistKey = distKey;
+
+            string label = raw;
             // Trim long subtitle after '·' so it always reads crisply inside the radar pill
             int dotIdx = label.IndexOf('·');
             if (dotIdx > 0 && label.Length > 15)
@@ -429,7 +450,6 @@ namespace OurWorld.UI
 
             if (hasTarget)
             {
-                float distM = Vector3.Distance(new Vector3(playerPos.x, 0f, playerPos.z), new Vector3(targetPos.x, 0f, targetPos.z));
                 string distStr = distM >= 1000f ? $"{distM / 1000f:0.0}km" : $"{Mathf.RoundToInt(distM)}m";
                 _streetPillText.text = $"{label} · {distStr}";
             }
@@ -480,8 +500,7 @@ namespace OurWorld.UI
             if (Time.unscaledTime >= _nextActivitySort)
             {
                 _nextActivitySort = Time.unscaledTime + 1.5f;
-                _activityScratch.Clear();
-                _activityScratch.AddRange(ActivityDirectory.SortedByDistance(playerPos));
+                ActivityDirectory.CopySortedByDistance(playerPos, _activityScratch, allowPeriodicRebuild: false);
             }
 
             float radiusM = _currentDynamicSpan * 0.5f * (rimClampRadiusPx / (rotatorPixelSize * 0.5f));

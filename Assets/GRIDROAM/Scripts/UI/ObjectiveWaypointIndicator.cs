@@ -23,6 +23,7 @@ namespace OurWorld.UI
         private static readonly Color AccentTealTint = new Color(0.31f, 0.70f, 0.66f, 1f);
 
         private Camera _cachedMainCam;
+        private bool _subCanvasChecked;
         private bool _hasArrowTint;
         private bool _lastArrowIsAccent;
         private int _lastDisplayedMeters = -1;
@@ -112,6 +113,15 @@ namespace OurWorld.UI
             if (container != null && !container.activeSelf)
             {
                 container.SetActive(true);
+            }
+            if (container != null && !_subCanvasChecked)
+            {
+                _subCanvasChecked = true;
+                if (container.GetComponent<Canvas>() == null && container.GetComponentInChildren<Selectable>(true) == null)
+                {
+                    Canvas sub = container.AddComponent<Canvas>();
+                    sub.overrideSorting = false;
+                }
             }
 
             if (arrowGraphic == null && arrowRect != null)

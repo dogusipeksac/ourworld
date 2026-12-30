@@ -311,8 +311,47 @@ namespace OurWorld.World
             plan.Solid.Add(new Bounds(s.center, s.size + new Vector3(.12f, 0f, .12f)));
             Vector3 ahead = turn * Vector3.forward;                                                         // room to stand before it
             plan.Solid.Add(new Bounds(new Vector3(s.center.x, s.min.y + .5f, s.center.z) + ahead * (b.size.z * .5f + .35f), new Vector3(Mathf.Abs(ahead.x) > .5f ? .6f : b.size.x * .8f, 1f, Mathf.Abs(ahead.x) > .5f ? b.size.x * .8f : .6f)));
-            if (lift < .2f && !WorldKit.AddShapeColliders(go, model)) WorldKit.Solid("Home_" + model, t, s.center, s.size);
+            if (lift < .2f)
+            {
+                if (WorldKit.AddShapeColliders(go, model)) PreventStepUp(go);
+                else WorldKit.Solid("Home_" + model, t, s.center, s.size);
+            }
             return go;
+        }
+
+        /// <summary>Raises low furniture boxes (<= stepOffset 0.35 m) so the player cannot step up on top of sofas, beds, or stools.</summary>
+        private static void PreventStepUp(GameObject go)
+        {
+            const float minTop = 0.55f;
+            foreach (BoxCollider bc in go.GetComponentsInChildren<BoxCollider>(true))
+            {
+                // WorldKit meshes sit in local space where up is +Z on -90X FBX roots or +Y on unrotated roots; check world bounds top vs base.
+                float sy = Mathf.Abs(bc.transform.lossyScale.y);
+                float sz = Mathf.Abs(bc.transform.lossyScale.z);
+                bool zUp = Mathf.Abs(Vector3.Dot(bc.transform.forward, Vector3.up)) > 0.7f;
+                if (zUp && sz > 0.001f)
+                {
+                    float top = (bc.center.z + bc.size.z * 0.5f) * sz;
+                    if (top > 0.05f && top < minTop)
+                    {
+                        float target = minTop / sz;
+                        float bottom = bc.center.z - bc.size.z * 0.5f;
+                        bc.size = new Vector3(bc.size.x, bc.size.y, target - bottom);
+                        bc.center = new Vector3(bc.center.x, bc.center.y, (bottom + target) * 0.5f);
+                    }
+                }
+                else if (!zUp && sy > 0.001f)
+                {
+                    float top = (bc.center.y + bc.size.y * 0.5f) * sy;
+                    if (top > 0.05f && top < minTop)
+                    {
+                        float target = minTop / sy;
+                        float bottom = bc.center.y - bc.size.y * 0.5f;
+                        bc.size = new Vector3(bc.size.x, target - bottom, bc.size.z);
+                        bc.center = new Vector3(bc.center.x, (bottom + target) * 0.5f, bc.center.z);
+                    }
+                }
+            }
         }
 
         /// <summary>The free place for a thing of this size that is nearest to a wished point.</summary>

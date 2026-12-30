@@ -81,6 +81,7 @@ namespace OurWorld.World
             go.transform.SetParent(parent, false);
             InteractableTrigger t = go.AddComponent<InteractableTrigger>();
             t.Configure(InteractableKind.Door, id, "ui.btn.open", radius);
+            t.MovesAtRuntime = true;
             return t;
         }
 
@@ -232,9 +233,11 @@ namespace OurWorld.World
 
             Unit u = Units[index];
             _street = mode.FootController.transform.position; _streetYaw = mode.FootController.transform.eulerAngles.y + 180f;
-            // The block is one solid box; it opens while somebody is in.
+            // The block is one solid box (and any low sill/step boxes on the same LOD0 object); open all of them while somebody is in.
             foreach (Collider c in Physics.OverlapBox(u.At((u.X0 + u.X1) * .5f, 1.7f, 0f), new Vector3((u.X1 - u.X0) * .5f - .3f, 1f, u.Depth * .5f - .7f), Quaternion.Euler(0f, u.Yaw, 0f), Physics.AllLayers, QueryTriggerInteraction.Ignore))
-                if (c.bounds.size.y > 4.5f && c.attachedRigidbody == null) { c.enabled = false; _opened.Add(c); }
+                if (c.bounds.size.y > 4.5f && c.attachedRigidbody == null)
+                    foreach (Collider part in c.gameObject.GetComponents<Collider>())
+                        if (part.enabled && !part.isTrigger) { part.enabled = false; _opened.Add(part); }
             _rooms = BuildRooms(u);
             _inside = index;
             Physics.SyncTransforms();

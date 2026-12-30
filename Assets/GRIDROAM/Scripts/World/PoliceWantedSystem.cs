@@ -105,6 +105,7 @@ namespace OurWorld.World
         private float _evadeDuration = 15f;
         private bool _inPoliceSight;
         private bool _hadUnitThisChase;
+        private bool _needsReplacementCruiser;
         private float _dispatchTimer;
         private float _pursuitElapsed;
         private float _bustProgress;
@@ -253,6 +254,7 @@ namespace OurWorld.World
                 _bustProgress = 0f;
                 _inPoliceSight = false;
                 _hadUnitThisChase = false;
+                _needsReplacementCruiser = false;
                 DespawnAllUnits();
                 RefreshHudVisibility();
                 return;
@@ -273,6 +275,7 @@ namespace OurWorld.World
                 _pursuitElapsed = 0f;
                 _spawnCheckTimer = _dispatchTimer;
                 _hadUnitThisChase = false;
+                _needsReplacementCruiser = false;
             }
             WasLastClearByBusted = false;
 
@@ -672,9 +675,11 @@ namespace OurWorld.World
                 bool lowTier = GraphicsProfileManager.Instance != null &&
                                GraphicsProfileManager.Instance.CurrentTier == OurWorld.Core.GraphicsTier.Low;
                 int desiredCruisers = lowTier ? 1 : (_wantedLevel >= 2 ? 2 : 1);
-                if (_cruisers.Count < desiredCruisers && (_inPoliceSight || !_hadUnitThisChase))
+                if (_cruisers.Count < desiredCruisers && (_inPoliceSight || !_hadUnitThisChase || _needsReplacementCruiser))
                 {
+                    int beforeCount = _cruisers.Count;
                     TrySpawnPoliceCruiser(_chasePos);
+                    if (_cruisers.Count > beforeCount) _needsReplacementCruiser = false;
                 }
                 // Only dispatch a backup foot officer from around a corner if player is actively spotted on foot
                 // and cruisers are blocked far away (>28m)
@@ -836,7 +841,11 @@ namespace OurWorld.World
                 {
                     Destroy(c.Root);
                     _cruisers.RemoveAt(i);
-                    if (_inPoliceSight) _spawnCheckTimer = 0.15f;
+                    if (_inPoliceSight)
+                    {
+                        _needsReplacementCruiser = true;
+                        _spawnCheckTimer = 0.15f;
+                    }
                     continue;
                 }
 
@@ -995,7 +1004,6 @@ namespace OurWorld.World
                         GameFeelAudio.SpawnBurst(hit.point, new Color(1.0f, 0.78f, 0.24f), count: 8, spread: 0.4f);
                     }
                     c.Speed = 0f;
-                    c.StuckTimer += dt * 2.2f;
                 }
                 else
                 {
@@ -1025,7 +1033,6 @@ namespace OurWorld.World
                     else
                     {
                         c.Speed = 0f;
-                        c.StuckTimer += dt * 2.2f;
                     }
                 }
 
@@ -1039,19 +1046,27 @@ namespace OurWorld.World
                     }
                 }
 
-                // Stuck check -> short reverse & steer out; if trapped behind blocks > 5.5s, recycle cleanly so pursuit always reaches player!
+                // Stuck check (measured in real seconds — never triple-counted!): reverse & steer out; only recycle after
+                // 7.0 real seconds genuinely trapped, and immediately request a replacement so pursuit never drops to 0 units.
                 c.StuckTimer += dt;
-                if (c.StuckTimer >= 2.0f)
+                if (c.StuckTimer >= 1.75f)
                 {
-                    if ((tr.position - c.LastPos).sqrMagnitude < 1.5f && dist > desiredStopDist + 2f)
+                    float window = c.StuckTimer;
+                    if ((tr.position - c.LastPos).sqrMagnitude < 1.5f && chaseDist > desiredStopDist + 2f)
                     {
                         c.ReverseTimer = 1.15f;
-                        c.TotalStuckSeconds += 2.0f;
-                        if (c.TotalStuckSeconds >= 5.5f && dist > 18f)
+                        c.TotalStuckSeconds += window;
+                        if (c.TotalStuckSeconds >= 7.0f && dist > 18f)
                         {
                             Destroy(c.Root);
                             _cruisers.RemoveAt(i);
-                            _spawnCheckTimer = 0.25f;
+                            _needsReplacementCruiser = true;
+                            _spawnCheckTimer = 0.15f;
+                            if (_cruisers.Count == 0)
+                            {
+                                TrySpawnPoliceCruiser(_chasePos);
+                                if (_cruisers.Count > 0) _needsReplacementCruiser = false;
+                            }
                             continue;
                         }
                     }
@@ -1152,16 +1167,26 @@ namespace OurWorld.World
         {
             if (hit.collider == null || hit.transform.IsChildOf(selfRoot)) return false;
             if (hit.normal.y > 0.55f) return false; // road/curb/ramp, not a wall
-            if (IsIgnoredPoliceObstacle(hit.collider)) return false;
+            if (IsIgnoredPoliceObstacle(hit.collider) || IsNonPlayerTrafficVehicle(hit.collider)) return false;
             return true;
+        }
+
+        private static bool IsDirectionBlockedForCruiser(Transform selfRoot, Vector3 origin, float radius, Vector3 dir, float maxDist)
+        {
+            int count = Physics.SphereCastNonAlloc(origin, radius, dir, SharedGroundHits, maxDist,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (IsSteeringHitBlocking(selfRoot, SharedGroundHits[i])) return true;
+            }
+            return false;
         }
 
         private static Vector3 ComputeCruiserSteering(Transform tr, Vector3 desiredDir)
         {
             // Raised origin (y+1.15, radius 0.62 -> clears curbs & road seams >= 0.53m!)
             Vector3 origin = tr.position + Vector3.up * 1.15f;
-            if (!Physics.SphereCast(origin, 0.62f, desiredDir, out RaycastHit hit, 8.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
-                !IsSteeringHitBlocking(tr, hit))
+            if (!IsDirectionBlockedForCruiser(tr, origin, 0.62f, desiredDir, 8.5f))
             {
                 return desiredDir;
             }
@@ -1169,8 +1194,7 @@ namespace OurWorld.World
             for (int i = 0; i < CruiserSteerAngles.Length; i++)
             {
                 Vector3 cand = Quaternion.Euler(0f, CruiserSteerAngles[i], 0f) * desiredDir;
-                if (!Physics.SphereCast(origin, 0.58f, cand, out RaycastHit h2, 7.0f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
-                    !IsSteeringHitBlocking(tr, h2))
+                if (!IsDirectionBlockedForCruiser(tr, origin, 0.58f, cand, 7.0f))
                 {
                     return cand;
                 }

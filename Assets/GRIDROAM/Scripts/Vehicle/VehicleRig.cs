@@ -11,6 +11,27 @@ namespace OurWorld.Vehicle
     {
         static readonly Dictionary<string, List<(F, Mesh)>> Cache = new();
         static readonly Dictionary<(F, bool), Material> Materials = new();
+        static readonly Color32[] TrafficPaints =
+        {
+            new Color32(230, 233, 236, 255), // Pearl White
+            new Color32( 50,  56,  64, 255), // Anthracite Grey
+            new Color32(174, 181, 188, 255), // Metallic Silver
+            new Color32( 34,  62, 108, 255), // Deep Navy
+            new Color32(146,  38,  42, 255), // Burgundy Red
+            new Color32( 40,  86,  62, 255), // Forest Green
+            new Color32(158, 130,  96, 255), // Warm Bronze
+            new Color32( 48, 102, 132, 255), // Slate Blue
+            new Color32( 30,  33,  38, 255), // Graphite Black
+            new Color32(162,  70,  40, 255)  // Deep Terracotta
+        };
+        static int _lastTrafficPaintIdx = -1;
+        static int _lastTrafficStyleIdx = -1;
+
+        public static int TrafficPaintCount => TrafficPaints.Length;
+        public static Color32 GetTrafficPaint(int index) => TrafficPaints[((index % TrafficPaints.Length) + TrafficPaints.Length) % TrafficPaints.Length];
+        public Color? PaintOverride { get; private set; }
+        public int PaintIndex { get; private set; } = -1;
+
         readonly List<Renderer>[] levels = { new(), new(), new() };
         readonly Dictionary<(Transform, int, F), MeshFilter> slots = new();
         // Town cars can be cloned after Awake. Unity remaps serialized pivots to the
@@ -37,7 +58,50 @@ namespace OurWorld.Vehicle
         (CoachStyle, int, int, int, int, int, int, int)? previous;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Clear() { Cache.Clear(); Materials.Clear(); FleetLibrary.Clear(); }
+        static void Clear()
+        {
+            Cache.Clear();
+            Materials.Clear();
+            FleetLibrary.Clear();
+            _lastTrafficPaintIdx = -1;
+            _lastTrafficStyleIdx = -1;
+        }
+
+        /// <summary>Packs an sRGB paint color into Coachwork.shader's per-renderer user value (0 material clones, SRP Batcher safe).</summary>
+        public void SetTrafficPaint(Color32 color, int index = -1)
+        {
+            PaintIndex = index;
+            PaintOverride = (Color)color;
+            uint packed = color.r | ((uint)color.g << 8) | ((uint)color.b << 16) | 0x01000000u;
+            RestoreSlots();
+            for (int l = 0; l < levels.Length; l++)
+            {
+                List<Renderer> list = levels[l];
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i] is MeshRenderer mr && mr.name == "Body")
+                        mr.SetShaderUserValue(packed);
+                }
+            }
+        }
+
+        /// <summary>Picks a traffic paint index that never repeats the immediately previous car or excluded nearby colors.</summary>
+        public static int PickTrafficPaintIndex(int seed, int avoidA = -1, int avoidB = -1)
+        {
+            int n = TrafficPaints.Length;
+            int idx = ((seed * 3) % n + n) % n;
+            for (int step = 0; step < n; step++)
+            {
+                int cand = (idx + step) % n;
+                if (cand != _lastTrafficPaintIdx && cand != avoidA && cand != avoidB)
+                {
+                    _lastTrafficPaintIdx = cand;
+                    return cand;
+                }
+            }
+            _lastTrafficPaintIdx = idx;
+            return idx;
+        }
 
         static Material MaterialFor(F f, bool cycle)
         {
@@ -204,7 +268,11 @@ namespace OurWorld.Vehicle
             int i = 0;
             foreach (string suffix in new[] { "FL", "FR", "RL", "RR" })
                 parts[i++] = World.OurWorldModelLibrary.FindPart(go.transform, "TrafficWheel_" + suffix);
-            var rig = Install(go.transform, body, parts, (CoachStyle)(Mathf.Abs(seed) % 8));
+            int styleIdx = Mathf.Abs(seed) % 8;
+            if (styleIdx == _lastTrafficStyleIdx) styleIdx = (styleIdx + 1) % 8;
+            _lastTrafficStyleIdx = styleIdx;
+            int paintIdx = PickTrafficPaintIndex(seed);
+            var rig = Install(go.transform, body, parts, (CoachStyle)styleIdx, perRendererPaint: TrafficPaints[paintIdx], paintIndex: paintIdx);
             if (withOccupants && rig != null) VehicleOccupants.AttachToRig(rig, seed);
             return rig;
         }
@@ -252,7 +320,7 @@ namespace OurWorld.Vehicle
             rig.Finish();
         }
 
-        public static VehicleRig Install(Transform root, Transform body, IEnumerable<Transform> rolling, CoachStyle style)
+        public static VehicleRig Install(Transform root, Transform body, IEnumerable<Transform> rolling, CoachStyle style, Color32? perRendererPaint = null, int paintIndex = -1)
         {
             if (root.TryGetComponent(out VehicleRig existing))
             {
@@ -282,7 +350,10 @@ namespace OurWorld.Vehicle
             }
             rig.shell = Node(body, "Shell");
             rig.Fit(style);
-            World.OurWorldModelLibrary.TintMaterialByKeyword(rig.shell.gameObject, "BodyPaint", paint);
+            if (perRendererPaint.HasValue)
+                rig.SetTrafficPaint(perRendererPaint.Value, paintIndex);
+            else
+                World.OurWorldModelLibrary.TintMaterialByKeyword(rig.shell.gameObject, "BodyPaint", paint);
             return rig;
         }
         void RestoreSlots()

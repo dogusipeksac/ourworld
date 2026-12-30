@@ -23,6 +23,15 @@ namespace OurWorld.World
         private const float UiRefreshInterval = 0.25f; // max 4 Hz
 
         private Canvas _canvas;
+        private GraphicRaycaster _raycaster;
+
+        private void SyncCanvasActive()
+        {
+            bool any = (_modalRoot != null && _modalRoot.activeSelf) ||
+                       (_liveHudRoot != null && _liveHudRoot.activeSelf);
+            if (_canvas != null) _canvas.enabled = any;
+            if (_raycaster != null) _raycaster.enabled = any;
+        }
         private GameObject _modalRoot;
         private GameObject _liveHudRoot;
         private Text _liveHudText;
@@ -88,7 +97,7 @@ namespace OurWorld.World
             if (_modalRoot == null) BuildUi();
             _activeTab = Mathf.Clamp(initialTab, 0, 2);
             _isOpen = true;
-            _modalRoot.SetActive(true);
+            UiCanvasOptimizer.SetPanelActive(_canvas, _raycaster, _modalRoot, true);
             _dirty = true;
             HookManagerEvents();
             RefreshModalNow();
@@ -98,7 +107,8 @@ namespace OurWorld.World
         public void Close()
         {
             _isOpen = false;
-            if (_modalRoot != null) _modalRoot.SetActive(false);
+            bool keepCanvas = _liveHudRoot != null && _liveHudRoot.activeSelf;
+            UiCanvasOptimizer.SetPanelActive(_canvas, _raycaster, _modalRoot, false, keepCanvas);
         }
 
         private void HookManagerEvents()
@@ -135,7 +145,7 @@ namespace OurWorld.World
 
             CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
             OurWorldUiKit.ApplyResponsiveScaler(scaler);
-            gameObject.AddComponent<GraphicRaycaster>();
+            _raycaster = gameObject.AddComponent<GraphicRaycaster>();
 
             RectTransform safeRoot = OurWorldUiKit.EnsureSafeAreaContainer(transform);
 
@@ -227,6 +237,7 @@ namespace OurWorld.World
             _statusFooterText = OurWorldUiKit.CreateText("FooterText", footer.transform, string.Empty, 13, FontStyle.Italic, OurWorldUiKit.TextSecondary, TextAnchor.MiddleLeft);
 
             _modalRoot.SetActive(false);
+            SyncCanvasActive();
             HookManagerEvents();
         }
 
@@ -298,7 +309,8 @@ namespace OurWorld.World
             bool active = mgr != null && (mgr.State == StreetMatchState.Playing || mgr.State == StreetMatchState.PenaltyKick);
             if (_liveHudRoot.activeSelf != active)
             {
-                _liveHudRoot.SetActive(active);
+                bool keepCanvas = _modalRoot != null && _modalRoot.activeSelf;
+                UiCanvasOptimizer.SetPanelActive(_canvas, _raycaster, _liveHudRoot, active, keepCanvas);
             }
             if (!active)
             {

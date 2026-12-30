@@ -414,6 +414,7 @@ namespace OurWorld.World
             string trigId = "naval_ship_" + uniqueId;
             float boardRadius = Mathf.Clamp(spec.halfBeam + spec.length * 0.22f + 4.2f, 5.4f, 16.8f);
             trig.Configure(InteractableKind.InspectObject, trigId, "ui.btn.inspect", boardRadius);
+            trig.MovesAtRuntime = true;
             trig.SetCustomPrompt(
                 $"⚓ {spec.titleTr} · Gemiye Bin & Dümeni Devral",
                 $"⚓ {spec.titleEn} · Board & Take the Helm");

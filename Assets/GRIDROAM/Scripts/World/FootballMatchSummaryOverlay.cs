@@ -81,11 +81,13 @@ namespace OurWorld.World
                 : (stats.PlayerRating >= 6.5f ? new Color(0.32f, 0.94f, 0.72f) : new Color(0.95f, 0.62f, 0.32f));
 
             _cardObj.SetActive(true);
+            if (_canvasObj != null) _canvasObj.SetActive(true);
         }
 
         public void Hide()
         {
             if (_cardObj != null) _cardObj.SetActive(false);
+            if (_canvasObj != null) _canvasObj.SetActive(false);
         }
 
         public void Destroy()
@@ -135,6 +137,7 @@ namespace OurWorld.World
             _rewardTxt = MakeText("Reward", _cardObj.transform, font, new Vector2(0f, -138f), new Vector2(900f, 34f), 20, FontStyle.Bold, new Color(0.32f, 0.92f, 0.72f), TextAnchor.MiddleCenter);
 
             _cardObj.SetActive(false);
+            _canvasObj.SetActive(false);
         }
 
         private static Text MakeText(string name, Transform parent, Font font, Vector2 pos, Vector2 size, int fontSize, FontStyle style, Color color, TextAnchor anchor)

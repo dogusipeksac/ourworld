@@ -483,6 +483,7 @@ namespace OurWorld.World
 
             InteractableTrigger trig = bus.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, "iett_bus_131s", "ADA HATTI K10 Otobüsü", 5.0f);
+            trig.MovesAtRuntime = true;
             trig.SetCustomPrompt("K10 Şehir Otobüsüne Bin / Sür", "Board / Drive K10 City Bus");
         }
 

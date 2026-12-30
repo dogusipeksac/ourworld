@@ -54,19 +54,9 @@ namespace OurWorld.Player
         private bool _isSeatTransitioning;
         private Coroutine _seatRoutine;
 
-        private const float InteractableCellSize = 16f;
-        private const float DynamicNearRadiusSq = 36f * 36f;
-        private const float DynamicScanInterval = 0.08f;
-
         private InteractableTrigger[] _cachedInteractables;
-        private readonly Dictionary<long, List<InteractableTrigger>> _staticInteractableGrid = new Dictionary<long, List<InteractableTrigger>>(256);
-        private readonly Stack<List<InteractableTrigger>> _gridBucketPool = new Stack<List<InteractableTrigger>>(128);
-        private readonly List<InteractableTrigger> _dynamicInteractables = new List<InteractableTrigger>(128);
-        private readonly List<InteractableTrigger> _nearDynamicInteractables = new List<InteractableTrigger>(32);
-        private readonly List<InteractableTrigger> _drivingInteractables = new List<InteractableTrigger>(48);
-        private float _maxStaticInteractRadius = 4f;
-        private float _nextDynScanTime = -1f;
-        private Vector3 _lastDynScanPos;
+        private readonly InteractableSpatialIndex _spatialIndex = new InteractableSpatialIndex();
+        private readonly List<InteractableTrigger> _candidateInteractables = new List<InteractableTrigger>(64);
         private Camera _cachedMainCam;
         private InteractableTrigger _nearestInteractable;
         private InteractableTrigger _closestWithin4m;
@@ -146,6 +136,8 @@ namespace OurWorld.Player
             }
 
             Instance = this;
+            InteractableTrigger.TriggerActivated += HandleInteractableTriggerActivated;
+            InteractableTrigger.TriggerConfigured += HandleInteractableTriggerConfigured;
         }
 
         private void Start()
@@ -183,6 +175,9 @@ namespace OurWorld.Player
 
         private void OnDestroy()
         {
+            InteractableTrigger.TriggerActivated -= HandleInteractableTriggerActivated;
+            InteractableTrigger.TriggerConfigured -= HandleInteractableTriggerConfigured;
+
             if (InputHub.Instance != null)
             {
                 InputHub.Instance.OnInteractPressed -= HandleInteractPressed;
@@ -220,80 +215,31 @@ namespace OurWorld.Player
             RebuildInteractableSpatialIndex();
         }
 
-        private static long StaticGridKey(int cx, int cz) => ((long)(cx + 32768) << 20) | (uint)(cz + 32768);
-
-        private static bool IsDynamicInteractable(InteractableTrigger trig)
-        {
-            switch (trig.Kind)
-            {
-                case InteractableKind.Npc:
-                case InteractableKind.PlayerVehicle:
-                case InteractableKind.TownVehicle:
-                case InteractableKind.PickupPackage:
-                case InteractableKind.TownCitizen:
-                case InteractableKind.StreetCat:
-                case InteractableKind.Football:
-                case InteractableKind.CarryableProp:
-                case InteractableKind.Bicycle:
-                case InteractableKind.Motorcycle:
-                case InteractableKind.FarmAnimal:
-                case InteractableKind.FarmMachine:
-                case InteractableKind.ServicePoint:
-                    return true;
-                default:
-                    return trig.GetComponentInParent<Rigidbody>() != null;
-            }
-        }
+        internal static bool IsDynamicInteractable(InteractableTrigger trig) =>
+            InteractableSpatialIndex.IsDynamicInteractable(trig);
 
         private void RebuildInteractableSpatialIndex()
         {
-            foreach (var kv in _staticInteractableGrid)
+            _spatialIndex.Rebuild(_cachedInteractables);
+        }
+
+        private void HandleInteractableTriggerActivated(InteractableTrigger trig)
+        {
+            if (_cachedInteractables == null || trig == null) return;
+            _spatialIndex.RegisterIfMissing(trig);
+            if (trig.Kind == InteractableKind.Bed)
             {
-                kv.Value.Clear();
-                _gridBucketPool.Push(kv.Value);
+                ApplySingleHomeBedPolicy(trig);
             }
-            _staticInteractableGrid.Clear();
-            _dynamicInteractables.Clear();
-            _nearDynamicInteractables.Clear();
-            _drivingInteractables.Clear();
-            _maxStaticInteractRadius = 4f;
-            _nextDynScanTime = -1f;
+        }
 
-            if (_cachedInteractables == null) return;
-            for (int i = 0; i < _cachedInteractables.Length; i++)
+        private void HandleInteractableTriggerConfigured(InteractableTrigger trig)
+        {
+            if (_cachedInteractables == null || trig == null) return;
+            _spatialIndex.NotifyConfigured(trig);
+            if (trig.Kind == InteractableKind.Bed)
             {
-                InteractableTrigger trig = _cachedInteractables[i];
-                if (trig == null) continue;
-
-                InteractableKind k = trig.Kind;
-                if (k == InteractableKind.FuelPump ||
-                    k == InteractableKind.JobBoard ||
-                    k == InteractableKind.CarWashStation ||
-                    k == InteractableKind.AtmTerminal)
-                {
-                    _drivingInteractables.Add(trig);
-                }
-
-                if (IsDynamicInteractable(trig))
-                {
-                    _dynamicInteractables.Add(trig);
-                    continue;
-                }
-
-                Vector3 p = trig.transform.position;
-                int cx = Mathf.FloorToInt(p.x / InteractableCellSize);
-                int cz = Mathf.FloorToInt(p.z / InteractableCellSize);
-                long key = StaticGridKey(cx, cz);
-                if (!_staticInteractableGrid.TryGetValue(key, out List<InteractableTrigger> bucket))
-                {
-                    bucket = _gridBucketPool.Count > 0 ? _gridBucketPool.Pop() : new List<InteractableTrigger>(8);
-                    _staticInteractableGrid[key] = bucket;
-                }
-                bucket.Add(trig);
-                if (trig.InteractionRadius > _maxStaticInteractRadius)
-                {
-                    _maxStaticInteractRadius = trig.InteractionRadius;
-                }
+                ApplySingleHomeBedPolicy(trig);
             }
         }
 
@@ -302,21 +248,25 @@ namespace OurWorld.Player
             if (_cachedInteractables == null) return;
             for (int i = 0; i < _cachedInteractables.Length; i++)
             {
-                InteractableTrigger trig = _cachedInteractables[i];
-                if (trig == null || trig.Kind != InteractableKind.Bed) continue;
+                ApplySingleHomeBedPolicy(_cachedInteractables[i]);
+            }
+        }
 
-                if (IsPlayerHomeBed(trig))
-                {
-                    trig.enabled = true;
-                    trig.SetCustomPrompt(
-                        "Kendi Yatağında Uyu (Evim · No:48)",
-                        "Sleep in Your Bed (Home · No:48)");
-                }
-                else
-                {
-                    // Only the player's own home (No:48 Selman Sokağı) has a sleepable bed!
-                    trig.enabled = false;
-                }
+        private void ApplySingleHomeBedPolicy(InteractableTrigger trig)
+        {
+            if (trig == null || trig.Kind != InteractableKind.Bed) return;
+
+            if (IsPlayerHomeBed(trig))
+            {
+                if (!trig.enabled) trig.enabled = true;
+                trig.SetCustomPrompt(
+                    "Kendi Yatağında Uyu (Evim · No:48)",
+                    "Sleep in Your Bed (Home · No:48)");
+            }
+            else if (trig.enabled)
+            {
+                // Only the player's own home (No:48 Selman Sokağı) has a sleepable bed!
+                trig.enabled = false;
             }
         }
 
@@ -666,9 +616,10 @@ namespace OurWorld.Player
                 InteractableTrigger bestDrivingTrig = null;
                 float bestDriveDistSq = float.MaxValue;
 
-                for (int i = 0; i < _drivingInteractables.Count; i++)
+                List<InteractableTrigger> drivingInteractables = _spatialIndex.DrivingInteractables;
+                for (int i = 0; i < drivingInteractables.Count; i++)
                 {
-                    InteractableTrigger trigger = _drivingInteractables[i];
+                    InteractableTrigger trigger = drivingInteractables[i];
                     if (trigger == null || !trigger.isActiveAndEnabled) continue;
 
                     float minDriveRadius = trigger.Kind == InteractableKind.CarWashStation ? 9.5f :
@@ -705,44 +656,11 @@ namespace OurWorld.Player
             InteractableTrigger bestLook4m = null;
             float bestLookDistSq = 16.0f; // 4.0 m squared
 
-            int pcx = Mathf.FloorToInt(playerPos.x / InteractableCellSize);
-            int pcz = Mathf.FloorToInt(playerPos.z / InteractableCellSize);
-            int cellSpan = Mathf.Max(1, Mathf.CeilToInt(_maxStaticInteractRadius / InteractableCellSize));
-            for (int dz = -cellSpan; dz <= cellSpan; dz++)
+            _spatialIndex.AuditStaticSlice();
+            _spatialIndex.CollectCandidates(playerPos, Time.time, _candidateInteractables);
+            for (int i = 0; i < _candidateInteractables.Count; i++)
             {
-                for (int dx = -cellSpan; dx <= cellSpan; dx++)
-                {
-                    if (!_staticInteractableGrid.TryGetValue(StaticGridKey(pcx + dx, pcz + dz), out List<InteractableTrigger> bucket)) continue;
-                    for (int i = 0; i < bucket.Count; i++)
-                    {
-                        EvaluateInteractableCandidate(bucket[i], playerPos, playerChest, playerFwd, missionMgr,
-                            ref best, ref bestScore, ref bestLook4m, ref bestLookDistSq);
-                    }
-                }
-            }
-
-            if (Time.time >= _nextDynScanTime || (playerPos - _lastDynScanPos).sqrMagnitude > 16f)
-            {
-                _nextDynScanTime = Time.time + DynamicScanInterval;
-                _lastDynScanPos = playerPos;
-                _nearDynamicInteractables.Clear();
-                for (int i = 0; i < _dynamicInteractables.Count; i++)
-                {
-                    InteractableTrigger trig = _dynamicInteractables[i];
-                    if (trig == null) continue;
-                    Vector3 tp = trig.transform.position;
-                    float dx = tp.x - playerPos.x;
-                    float dz = tp.z - playerPos.z;
-                    if (dx * dx + dz * dz <= DynamicNearRadiusSq)
-                    {
-                        _nearDynamicInteractables.Add(trig);
-                    }
-                }
-            }
-
-            for (int i = 0; i < _nearDynamicInteractables.Count; i++)
-            {
-                EvaluateInteractableCandidate(_nearDynamicInteractables[i], playerPos, playerChest, playerFwd, missionMgr,
+                EvaluateInteractableCandidate(_candidateInteractables[i], playerPos, playerChest, playerFwd, missionMgr,
                     ref best, ref bestScore, ref bestLook4m, ref bestLookDistSq);
             }
 

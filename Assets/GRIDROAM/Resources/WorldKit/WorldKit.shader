@@ -367,6 +367,7 @@ Shader "GRIDROAM/WorldKit"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         LOD 100
 
+
         Pass
         {
             Name "ForwardLit"
@@ -459,7 +460,49 @@ Shader "GRIDROAM/WorldKit"
             ENDHLSL
         }
 
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection;
+            float3 _LightPosition;
+            struct A { float3 p : POSITION; half3 n : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            float4 ShadowVert(A v) : SV_POSITION
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                float3 ws = TransformObjectToWorld(v.p);
+                float3 nws = TransformObjectToWorldNormal(v.n);
+                #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                float3 dir = normalize(_LightPosition - ws);
+                #else
+                float3 dir = _LightDirection;
+                #endif
+                return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(ws, nws, dir)));
+            }
+            half4 ShadowFrag() : SV_Target { return 0; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On ColorMask R
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #pragma multi_compile_instancing
+            struct A { float3 p : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            float4 DepthVert(A v) : SV_POSITION { UNITY_SETUP_INSTANCE_ID(v); return TransformObjectToHClip(v.p); }
+            half4 DepthFrag(float4 p : SV_POSITION) : SV_Target { return p.z; }
+            ENDHLSL
+        }
     }
 }

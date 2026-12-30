@@ -106,6 +106,7 @@ namespace OurWorld.EditorTools
                            MM.CurrentStepNumber == stepNo)
                     {
                         yield return DriveDialogue();
+                        if (MM.ActiveMission != mission || MM.IsFailed || MM.CurrentStepNumber != stepNo) break;
                         yield return KeepStepAlive(step);
                         yield return 0.5f;
                     }
@@ -172,20 +173,20 @@ namespace OurWorld.EditorTools
                 case MissionStepType.ReachLocation:
                 case MissionStepType.DeliverToZone:
                     if (anchor == null) { Note("BUG: target anchor missing — " + DescribeStep(step)); yield break; }
-                    if (step.requiresVehicle) yield return DriveInto(anchor.transform.position);
+                    if (step.requiresVehicle) yield return DriveInto(anchor.transform.position, step, anchor);
                     else
                     {
                         if (Mode.IsDriving && step.requiresOnFoot) { Mode.TryExitVehicle(); yield return 1.2f; }
-                        if (Mode.IsDriving) yield return DriveInto(anchor.transform.position);
-                        else yield return WalkInto(anchor.transform.position);
+                        if (Mode.IsDriving) yield return DriveInto(anchor.transform.position, step, anchor);
+                        else yield return WalkInto(anchor.transform.position, step, anchor);
                     }
                     break;
 
                 case MissionStepType.StealthReach:
                     if (anchor == null) { Note("BUG: target anchor missing — " + DescribeStep(step)); yield break; }
                     yield return EnsureOnFoot();
-                    yield return WalkInto(anchor.transform.position);
-                    if (!Mode.FootController.IsCrouching) Mode.FootController.ToggleCrouchOrSlide();
+                    yield return WalkInto(anchor.transform.position, step, anchor);
+                    if (MM.CurrentStep == step && !MM.IsDialoguePlaying && !Mode.FootController.IsCrouching) Mode.FootController.ToggleCrouchOrSlide();
                     yield return 1f;
                     break;
 
@@ -298,18 +299,200 @@ namespace OurWorld.EditorTools
             if (!Mode.IsDriving) Note($"BUG: could not enter player sedan for driving step (keys={Mode.HasVehicleKeys})");
         }
 
-        /// <summary>Stand a few metres outside the zone and walk in with the joystick (tests that the zone is reachable on foot).</summary>
-        private static IEnumerator WalkInto(Vector3 target)
+        private static float EffectiveStepTriggerRadius(MissionStepData step, WorldAnchor anchor, bool driving)
         {
+            if (step == null) return 0f;
+            float baseRadius = step.triggerRadius > 0f ? step.triggerRadius : (anchor != null ? anchor.DefaultRadius : 0f);
+            if (step.stepType == MissionStepType.ReachLocation || step.stepType == MissionStepType.DeliverToZone)
+                return Mathf.Max(baseRadius * 1.50f, (driving || step.requiresVehicle) ? 11.5f : 7.5f);
+            if (step.stepType == MissionStepType.StealthReach)
+                return Mathf.Max(Mathf.Max(3.5f, baseRadius) * 1.4f, 6.5f);
+            return 0f;
+        }
+
+        private static string ColliderPath(Collider c)
+        {
+            if (c == null) return "none";
+            var parts = new List<string>(4);
+            Transform t = c.transform;
+            for (int depth = 0; t != null && depth < 4; depth++, t = t.parent) parts.Add(t.name);
+            parts.Reverse();
+            return string.Join("/", parts);
+        }
+
+        private static bool IsGroundOrSelf(Collider c, Transform selfRoot, Transform targetRoot)
+        {
+            if (c == null || c.isTrigger) return true;
+            if (selfRoot != null && c.transform.IsChildOf(selfRoot)) return true;
+            if (targetRoot != null && c.transform.IsChildOf(targetRoot)) return true;
+            if (c.bounds.size.x > 60f || c.bounds.size.z > 60f) return true;
+            return false;
+        }
+
+        private static Vector3 PickClearWalkApproach(Vector3 target, Vector3 preferredDir, float dist, Transform targetRoot, out bool foundClear)
+        {
+            Transform selfRoot = Mode.FootController != null ? Mode.FootController.transform : null;
+            float[] angles = { 0f, 45f, -45f, 90f, -90f, 135f, -135f, 180f };
+            Vector3 fallback = Ground(target + preferredDir * dist);
+            for (int i = 0; i < angles.Length; i++)
+            {
+                Vector3 dir = Quaternion.Euler(0f, angles[i], 0f) * preferredDir;
+                Vector3 cand = Ground(target + dir * dist);
+                if (Mathf.Abs(cand.y - target.y) > 2.2f) continue;
+
+                bool blocked = false;
+                Collider[] atStart = Physics.OverlapCapsule(cand + Vector3.up * 0.45f, cand + Vector3.up * 1.55f, 0.38f, ~0, QueryTriggerInteraction.Ignore);
+                for (int k = 0; k < atStart.Length; k++)
+                {
+                    if (!IsGroundOrSelf(atStart[k], selfRoot, targetRoot)) { blocked = true; break; }
+                }
+                if (blocked) continue;
+
+                Vector3 seg = target - cand; seg.y = 0f;
+                float len = Mathf.Max(0.2f, seg.magnitude - 0.9f);
+                RaycastHit[] hits = Physics.CapsuleCastAll(cand + Vector3.up * 0.55f, cand + Vector3.up * 1.50f, 0.30f, seg.normalized, len, ~0, QueryTriggerInteraction.Ignore);
+                for (int k = 0; k < hits.Length; k++)
+                {
+                    if (!IsGroundOrSelf(hits[k].collider, selfRoot, targetRoot)) { blocked = true; break; }
+                }
+                if (!blocked)
+                {
+                    foundClear = true;
+                    return cand;
+                }
+            }
+            foundClear = false;
+            return fallback;
+        }
+
+        private static Vector3 PickClearDriveApproach(Vector3 target, Vector3 preferredDir, float dist, SedanVehicleController car, out bool foundClear)
+        {
+            Transform carRoot = car != null ? car.transform : null;
+            float[] angles = { 0f, 30f, -30f, 60f, -60f, 90f, -90f, 135f, -135f, 180f };
+            Vector3 fallback = Ground(target + preferredDir * dist);
+            var half = new Vector3(1.15f, 0.65f, 2.45f);
+            for (int i = 0; i < angles.Length; i++)
+            {
+                Vector3 dir = Quaternion.Euler(0f, angles[i], 0f) * preferredDir;
+                Vector3 cand = Ground(target + dir * dist);
+                if (Mathf.Abs(cand.y - target.y) > 2.5f) continue;
+                Quaternion rot = Quaternion.LookRotation(-dir, Vector3.up);
+
+                bool blocked = false;
+                Collider[] atStart = Physics.OverlapBox(cand + Vector3.up * 0.95f, half, rot, ~0, QueryTriggerInteraction.Ignore);
+                for (int k = 0; k < atStart.Length; k++)
+                {
+                    if (!IsGroundOrSelf(atStart[k], carRoot, null)) { blocked = true; break; }
+                }
+                if (blocked) continue;
+
+                Vector3 seg = target - cand; seg.y = 0f;
+                float len = Mathf.Max(0.5f, seg.magnitude - 3.0f);
+                RaycastHit[] hits = Physics.BoxCastAll(cand + Vector3.up * 0.95f, new Vector3(1.05f, 0.55f, 0.5f), seg.normalized, rot, len, ~0, QueryTriggerInteraction.Ignore);
+                for (int k = 0; k < hits.Length; k++)
+                {
+                    if (!IsGroundOrSelf(hits[k].collider, carRoot, null)) { blocked = true; break; }
+                }
+                if (!blocked)
+                {
+                    foundClear = true;
+                    return cand;
+                }
+            }
+            foundClear = false;
+            return fallback;
+        }
+
+        private static string DiagnoseWalkBlocker(Vector3 pos, Vector3 target, Transform targetRoot)
+        {
+            Transform selfRoot = Mode.FootController != null ? Mode.FootController.transform : null;
+            Vector3 seg = target - pos; seg.y = 0f;
+            if (seg.sqrMagnitude > 0.01f)
+            {
+                RaycastHit[] hits = Physics.CapsuleCastAll(pos + Vector3.up * 0.5f, pos + Vector3.up * 1.5f, 0.34f, seg.normalized, Mathf.Min(seg.magnitude, 4.5f), ~0, QueryTriggerInteraction.Ignore);
+                float bestD = float.MaxValue;
+                Collider best = null;
+                for (int i = 0; i < hits.Length; i++)
+                {
+                    if (IsGroundOrSelf(hits[i].collider, selfRoot, targetRoot)) continue;
+                    if (hits[i].distance < bestD) { bestD = hits[i].distance; best = hits[i].collider; }
+                }
+                if (best != null) return $"{ColliderPath(best)}@{bestD:F1}m";
+            }
+            Collider[] ov = Physics.OverlapCapsule(pos + Vector3.up * 0.45f, pos + Vector3.up * 1.55f, 0.50f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < ov.Length; i++)
+            {
+                if (!IsGroundOrSelf(ov[i], selfRoot, targetRoot)) return $"overlap:{ColliderPath(ov[i])}";
+            }
+            return "none";
+        }
+
+        private static string DiagnoseDriveState(SedanVehicleController car, Rigidbody crb, Vector3 startPos, Vector3 target)
+        {
+            if (car == null) return "car=null";
+            int grounded = 0, totalW = 0;
+            if (car.AxleInfos != null)
+            {
+                for (int i = 0; i < car.AxleInfos.Count; i++)
+                {
+                    var ax = car.AxleInfos[i];
+                    if (ax.leftWheel != null) { totalW++; if (ax.leftWheel.isGrounded) grounded++; }
+                    if (ax.rightWheel != null) { totalW++; if (ax.rightWheel.isGrounded) grounded++; }
+                }
+            }
+            string hitStr = "none";
+            Vector3 ahead = target - car.transform.position; ahead.y = 0f;
+            if (ahead.sqrMagnitude > 0.04f)
+            {
+                RaycastHit[] hits = Physics.BoxCastAll(car.transform.position + Vector3.up * 0.95f, new Vector3(1.05f, 0.55f, 0.5f), ahead.normalized, car.transform.rotation, Mathf.Min(ahead.magnitude, 6f), ~0, QueryTriggerInteraction.Ignore);
+                float bestD = float.MaxValue;
+                Collider best = null;
+                for (int i = 0; i < hits.Length; i++)
+                {
+                    if (IsGroundOrSelf(hits[i].collider, car.transform, null)) continue;
+                    if (hits[i].distance < bestD) { bestD = hits[i].distance; best = hits[i].collider; }
+                }
+                if (best != null) hitStr = $"{ColliderPath(best)}@{bestD:F1}m";
+            }
+            if (hitStr == "none")
+            {
+                Collider[] ov = Physics.OverlapBox(car.transform.position + Vector3.up * 0.95f, new Vector3(1.15f, 0.65f, 2.45f), car.transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < ov.Length; i++)
+                {
+                    if (!IsGroundOrSelf(ov[i], car.transform, null)) { hitStr = $"overlap:{ColliderPath(ov[i])}"; break; }
+                }
+            }
+            float moved = Vector3.Distance(new Vector3(startPos.x, 0f, startPos.z), new Vector3(car.transform.position.x, 0f, car.transform.position.z));
+            bool stalled = car.CachedDamageSystem != null && car.CachedDamageSystem.IsStalled;
+            return $"moved={moved:F1}m fuel={car.Fuel:F2} inLock={car.IsInputLocked} modal={Mode.IsModalLocked} dlg={MM.IsDialoguePlaying} " +
+                   $"drv={car.IsPlayerDriving} rbSleep={crb?.IsSleeping()} rbKin={crb?.isKinematic} flood={car.IsEngineFlooded} stall={stalled} " +
+                   $"hb={Hub.HandbrakeHeld} thr={Hub.DriveThrottle:F2} brk={Hub.DriveBrake:F2} spd={car.SpeedKmh:F1} gear={car.CurrentGear} " +
+                   $"wheels={grounded}/{totalW} hit={hitStr}";
+        }
+
+        /// <summary>Stand a few metres outside the zone and walk in with the joystick (tests that the zone is reachable on foot).</summary>
+        private static IEnumerator WalkInto(Vector3 target, MissionStepData step = null, WorldAnchor anchor = null, Transform targetRoot = null)
+        {
+            MissionData startMission = MM.ActiveMission;
+            int startStepNo = MM.CurrentStepNumber;
+            float triggerR = EffectiveStepTriggerRadius(step, anchor, driving: false);
+            float approachDist = triggerR > 0f ? Mathf.Max(4f, triggerR + 2.5f) : 4f;
+
             Vector3 p = Mode.ActiveWorldPosition;
             Vector3 dir = p - target; dir.y = 0f;
             if (dir.sqrMagnitude < 0.01f) dir = Vector3.back;
-            Vector3 start = Ground(target + dir.normalized * 4f);
-            Mode.FootController.TeleportTo(start, Quaternion.LookRotation(-dir.normalized));
+            dir.Normalize();
+
+            Vector3 start = PickClearWalkApproach(target, dir, approachDist, targetRoot, out bool clearApproach);
+            Vector3 face = target - start; face.y = 0f;
+            Mode.FootController.TeleportTo(start, face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face.normalized) : Quaternion.identity);
             yield return 0.4f;
+
             double end = EditorApplication.timeSinceStartup + 5.0;
             while (EditorApplication.timeSinceStartup < end)
             {
+                if (MM.ActiveMission != startMission || MM.CurrentStepNumber != startStepNo || MM.IsDialoguePlaying || MM.IsFailed)
+                    break;
                 Vector3 to = target - Mode.ActiveWorldPosition; to.y = 0f;
                 if (to.magnitude < 0.8f) break;
                 Camera cam = Camera.main;
@@ -320,25 +503,39 @@ namespace OurWorld.EditorTools
                 yield return 0.1f;
             }
             Hub.SetTouchMove(Vector2.zero);
+
+            if (MM.ActiveMission != startMission || MM.CurrentStepNumber != startStepNo || MM.IsDialoguePlaying || MM.IsFailed)
+                yield break;
+
             Vector3 left = target - Mode.ActiveWorldPosition; left.y = 0f;
             if (left.magnitude > 2.5f)
             {
-                Note($"info: could not walk the last 4m into zone at {target:F1} (blocked {left.magnitude:F1}m short) — teleporting in");
+                float moved = Vector3.Distance(new Vector3(start.x, 0f, start.z), new Vector3(Mode.ActiveWorldPosition.x, 0f, Mode.ActiveWorldPosition.z));
+                string blocker = DiagnoseWalkBlocker(Mode.ActiveWorldPosition, target, targetRoot);
+                Note($"info: could not walk the last {approachDist:F0}m into zone at {target:F1} (blocked {left.magnitude:F1}m short, moved={moved:F1}m, clearApproach={clearApproach}, modal={Mode.IsModalLocked}, dlg={MM.IsDialoguePlaying}, crouch={Mode.FootController?.IsCrouching}, blocker={blocker}) — teleporting in");
                 Mode.FootController.TeleportTo(Ground(target), Mode.FootController.transform.rotation);
                 yield return 0.5f;
             }
         }
 
-        private static IEnumerator DriveInto(Vector3 target)
+        private static IEnumerator DriveInto(Vector3 target, MissionStepData step = null, WorldAnchor anchor = null)
         {
             yield return EnsureDriving();
             if (!Mode.IsDriving) yield break;
+            MissionData startMission = MM.ActiveMission;
+            int startStepNo = MM.CurrentStepNumber;
+            float triggerR = EffectiveStepTriggerRadius(step, anchor, driving: true);
+            float approachDist = triggerR > 0f ? Mathf.Max(14f, triggerR + 6f) : 14f;
+
             Vector3 dir = Mode.ActiveWorldPosition - target; dir.y = 0f;
             if (dir.sqrMagnitude < 0.01f) dir = Vector3.back;
-            Vector3 start = Ground(target + dir.normalized * 14f);
+            dir.Normalize();
+
             SedanVehicleController car = Mode.CurrentVehicle;
             Rigidbody crb = car.GetComponent<Rigidbody>();
-            car.TeleportAndReset(start, Quaternion.LookRotation(-dir.normalized));
+            Vector3 start = PickClearDriveApproach(target, dir, approachDist, car, out bool clearApproach);
+            Vector3 face = target - start; face.y = 0f;
+            car.TeleportAndReset(start, face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face.normalized) : Quaternion.identity);
             var trace = new StringBuilder();
             trace.Append($"car={car.name} isPlayerSedan={car == Mode.PlayerSedan} kinematic={crb?.isKinematic} interp={crb?.interpolation} parent={car.transform.parent?.name} | ");
             for (int f = 0; f < 8; f++)
@@ -352,25 +549,33 @@ namespace OurWorld.EditorTools
             if (off > 5f)
                 Note($"BUG: SedanVehicleController.TeleportAndReset did not stick — car is {off:F1}m from where it was put " +
                      $"(put {start:F1}, now {Mode.CurrentVehicle.transform.position:F1}, rbPos {Mode.CurrentVehicle.GetComponent<Rigidbody>()?.position:F1})");
-            Hub.SetTouchGas(true);
+
             double end = EditorApplication.timeSinceStartup + 6.0;
             while (EditorApplication.timeSinceStartup < end)
             {
+                if (MM.ActiveMission != startMission || MM.CurrentStepNumber != startStepNo || MM.IsDialoguePlaying || MM.IsFailed)
+                    break;
                 Vector3 to = target - Mode.ActiveWorldPosition; to.y = 0f;
                 if (to.magnitude < 2.5f) break;
+                Hub.SetTouchGas(true);
                 float side = Vector3.SignedAngle(Mode.CurrentVehicle.transform.forward, to, Vector3.up);
                 Hub.SetTouchSteerLeft(side < -6f);
                 Hub.SetTouchSteerRight(side > 6f);
                 yield return 0.1f;
             }
+            string diagBeforeBrake = DiagnoseDriveState(car, crb, start, target);
             Hub.ClearDrivingTouchInputs();
             Hub.SetTouchBrake(true);
             yield return 1.2f;
             Hub.ClearDrivingTouchInputs();
+
+            if (MM.ActiveMission != startMission || MM.CurrentStepNumber != startStepNo || MM.IsDialoguePlaying || MM.IsFailed)
+                yield break;
+
             Vector3 left = target - Mode.ActiveWorldPosition; left.y = 0f;
             if (left.magnitude > 4f)
             {
-                Note($"info: could not drive the last 14m into zone at {target:F1} ({left.magnitude:F1}m short) — teleporting in");
+                Note($"info: could not drive the last {approachDist:F0}m into zone at {target:F1} ({left.magnitude:F1}m short, clearApproach={clearApproach}, {diagBeforeBrake}) — teleporting in");
                 Mode.CurrentVehicle.TeleportAndReset(Ground(target), Mode.CurrentVehicle.transform.rotation);
                 yield return 0.8f;
             }
@@ -398,7 +603,7 @@ namespace OurWorld.EditorTools
             }
             if (!trig.enabled) Note($"BUG: step target trigger '{trig.InteractableId}' is disabled");
 
-            yield return WalkInto(trig.transform.position);
+            yield return WalkInto(trig.transform.position, step, a, trig.transform);
             Mode.RefreshInteractablesCache();
             yield return 0.6f;
             for (int tries = 0; tries < 4; tries++)
@@ -459,7 +664,7 @@ namespace OurWorld.EditorTools
                 .Where(t => t.enabled && (t.Kind == InteractableKind.Bicycle || t.Kind == InteractableKind.Motorcycle))
                 .OrderBy(t => (t.transform.position - near).sqrMagnitude).FirstOrDefault();
             if (bike == null) { Note("BUG: no bicycle/motorcycle in the world for RideTwoWheeler"); yield break; }
-            yield return WalkInto(bike.transform.position);
+            yield return WalkInto(bike.transform.position, targetRoot: bike.transform);
             Mode.RefreshInteractablesCache();
             yield return 0.6f;
             if (Mode.NearestInteractable == bike) Hub.TriggerTouchInteract();

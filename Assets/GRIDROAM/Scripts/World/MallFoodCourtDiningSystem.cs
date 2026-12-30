@@ -63,6 +63,16 @@ namespace OurWorld.World
 
         // UI references
         private Canvas _canvas;
+        private GraphicRaycaster _raycaster;
+
+        private void SyncCanvasActive()
+        {
+            bool any = (_menuRoot != null && _menuRoot.activeSelf) ||
+                       (_trayBannerRoot != null && _trayBannerRoot.activeSelf) ||
+                       (_eatBarRoot != null && _eatBarRoot.activeSelf);
+            if (_canvas != null) _canvas.enabled = any;
+            if (_raycaster != null) _raycaster.enabled = any;
+        }
         private GameObject _menuRoot;
         private Text _menuTitle;
         private Text _walletText;
@@ -213,6 +223,9 @@ namespace OurWorld.World
             }
 
             EnsureUiBuilt();
+            // Enable Canvas & GraphicRaycaster before building/activating rows so every Button/Graphic
+            // registers with uGUI's GraphicRegistry immediately on first open.
+            UiCanvasOptimizer.SetPanelActive(_canvas, _raycaster, _menuRoot, true);
             bool en = LocalizationService.IsEnglish;
             _menuTitle.text = en ? menu.TitleEn : menu.TitleTr;
             int cash = SaveManager.Instance != null && SaveManager.Instance.Data != null ? SaveManager.Instance.Data.money : 0;
@@ -229,7 +242,6 @@ namespace OurWorld.World
                 BuildMenuRow(_menuListRoot, item, menu.Accent, en);
             }
 
-            _menuRoot.SetActive(true);
             GameFeelAudio.PlayUiClick();
         }
 
@@ -238,6 +250,7 @@ namespace OurWorld.World
             if (!_isMenuOpen) return;
             _isMenuOpen = false;
             if (_menuRoot != null) _menuRoot.SetActive(false);
+            SyncCanvasActive();
 
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null)
@@ -291,7 +304,7 @@ namespace OurWorld.World
             _trayBannerText.text = en
                 ? $"🍽️ Carrying: {item.NameEn}  ·  Sit at any dining table to eat!"
                 : $"🍽️ Elinde Tepsi: {item.NameTr}  ·  Yemek için bir masaya otur!";
-            _trayBannerRoot.SetActive(true);
+            UiCanvasOptimizer.SetPanelActive(_canvas, _raycaster, _trayBannerRoot, true);
         }
 
         private void ClearCarriedTray()
@@ -303,6 +316,7 @@ namespace OurWorld.World
                 _carriedTrayVisual = null;
             }
             if (_trayBannerRoot != null) _trayBannerRoot.SetActive(false);
+            SyncCanvasActive();
         }
 
         private IEnumerator SitAndEatRoutine(MallDiningTableAnchor anchor)
@@ -312,6 +326,7 @@ namespace OurWorld.World
 
             _isEatingAtTable = true;
             if (_trayBannerRoot != null) _trayBannerRoot.SetActive(false);
+            SyncCanvasActive();
 
             PlayerModeController mode = PlayerModeController.Instance;
             PlayerFootController foot = mode != null ? mode.FootController : null;
@@ -350,7 +365,7 @@ namespace OurWorld.World
             }
 
             EnsureUiBuilt();
-            _eatBarRoot.SetActive(true);
+            UiCanvasOptimizer.SetPanelActive(_canvas, _raycaster, _eatBarRoot, true);
             _eatBarText.text = en ? $"🍽️ Enjoying {meal.NameEn}..." : $"🍽️ Afiyet olsun: {meal.NameTr} yeniyor...";
             GameFeelAudio.PlayUiClick();
 
@@ -379,6 +394,7 @@ namespace OurWorld.World
             if (tableTray != null) Destroy(tableTray);
             _carriedMeal = null;
             if (_eatBarRoot != null) _eatBarRoot.SetActive(false);
+            SyncCanvasActive();
 
             // Stand back up cleanly beside the table
             if (foot.Humanoid != null) foot.Humanoid.SetSitting(false, driving: false);
@@ -420,7 +436,7 @@ namespace OurWorld.World
             cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             cs.referenceResolution = new Vector2(1920f, 1080f);
             cs.matchWidthOrHeight = 0.5f;
-            canvasGo.AddComponent<GraphicRaycaster>();
+            _raycaster = canvasGo.AddComponent<GraphicRaycaster>();
 
             // 1. Order Menu Modal
             _menuRoot = new GameObject("OrderMenuModal");
@@ -561,6 +577,7 @@ namespace OurWorld.World
             _eatBarText.alignment = TextAnchor.MiddleCenter;
 
             _eatBarRoot.SetActive(false);
+            SyncCanvasActive();
         }
 
         private void BuildMenuRow(Transform parent, MenuItem item, Color accent, bool en)

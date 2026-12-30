@@ -94,7 +94,23 @@ namespace OurWorld.EditorTools
                     yield return .1f;
                 }
                 Vector3 local = rooms.InverseTransformPoint(foot.position);
-                Expect(most > .7f && Mathf.Abs(local.y - .16f) < .15f && CityHomes.Instance.IsInside, $"\"{prompt}\" opens, {rooms.GetComponentsInChildren<ProceduralHumanoid>().Length} people, {rooms.GetComponentsInChildren<SeatInteractable>().Length} seats, walked {most:0.0} m, stands at {local:0.0}");
+                string under = "";
+                if (Mathf.Abs(local.y - .16f) >= .15f)
+                {
+                    int mask = Physics.DefaultRaycastLayers & ~(1 << foot.gameObject.layer);
+                    bool found = Physics.Raycast(foot.position + Vector3.up * .4f, Vector3.down, out RaycastHit hit, 1.5f, mask, QueryTriggerInteraction.Ignore);
+                    if (!found || hit.collider.name == "HomeFloor")
+                    {
+                        if (Physics.SphereCast(foot.position + Vector3.up * .55f, .36f, Vector3.down, out RaycastHit sh, 1.5f, mask, QueryTriggerInteraction.Ignore) && sh.collider.name != "HomeFloor")
+                        {
+                            hit = sh; found = true;
+                        }
+                    }
+                    under = found
+                        ? $" [under: {PathOf(hit.collider.transform)} hitY={hit.point.y:0.00} localY={rooms.InverseTransformPoint(hit.point).y:0.00} topY={hit.collider.bounds.max.y:0.00} sizeY={hit.collider.bounds.size.y:0.00}]"
+                        : " [under: none]";
+                }
+                Expect(most > .7f && Mathf.Abs(local.y - .16f) < .15f && CityHomes.Instance.IsInside, $"\"{prompt}\" opens, {rooms.GetComponentsInChildren<ProceduralHumanoid>().Length} people, {rooms.GetComponentsInChildren<SeatInteractable>().Length} seats, walked {most:0.0} m, stands at {local:0.0}{under}");
                 foreach (ProceduralHumanoid h in rooms.GetComponentsInChildren<ProceduralHumanoid>())
                     foreach (Collider c in Physics.OverlapSphere(h.transform.position + Vector3.up * .8f, .15f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                         if (!c.transform.IsChildOf(h.transform) && !(c is CharacterController)) Note($"BUG: {h.name} stands in {PathOf(c.transform)}");

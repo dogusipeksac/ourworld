@@ -1850,7 +1850,7 @@ namespace OurWorld.World
             {
                 Vector3 dMate = hitter.transform.localPosition - _flightEnd;
                 dMate.y = 0f;
-                float speedPen = Mathf.Clamp((_flightSpeedKmh - 74f) * 0.012f, 0f, 0.35f);
+                float speedPen = Mathf.Clamp((_flightSpeedKmh - 74f) * 0.010f, 0f, 0.22f);
                 float baseReach = _flightIsServe ? (_difficulty.LiberoDigReach + 0.75f) : (_difficulty.LiberoDigReach + 0.14f);
                 float mateReach = Mathf.Max(1.25f, baseReach - speedPen);
                 bool mateMissed = dMate.magnitude > mateReach;
@@ -1886,7 +1886,7 @@ namespace OurWorld.World
             {
                 Vector3 dHitter = hitter.transform.localPosition - _flightEnd;
                 dHitter.y = 0f;
-                float speedPenalty = Mathf.Clamp((_flightSpeedKmh - 74f) * 0.012f, 0f, 0.35f);
+                float speedPenalty = Mathf.Clamp((_flightSpeedKmh - 74f) * 0.010f, 0f, 0.22f);
                 float baseReach = _flightIsServe
                     ? (_difficulty.LiberoDigReach + 0.75f)
                     : (_targetIdx == 1 ? (_difficulty.LiberoDigReach + 0.10f) : 1.40f);

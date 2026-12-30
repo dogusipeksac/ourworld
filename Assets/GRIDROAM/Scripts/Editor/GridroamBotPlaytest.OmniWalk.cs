@@ -1119,7 +1119,7 @@ namespace OurWorld.EditorTools
                     {
                         Collider col = OmniFindBlockingCollider(pos, moveDir, out Vector3 hitPoint);
                         string colName = col != null ? col.name : "(none)";
-                        string colPath = col != null ? OmniGetHierarchyPath(col.transform) : "(open_ground)";
+                        string colPath = col != null ? OmniGetHierarchyPath(col.transform) : OmniDiagnoseOpenGroundBlocker(pos, moveDir);
                         blockerHit = colName;
 
                         OmniRecordFinding(
@@ -1242,6 +1242,36 @@ namespace OurWorld.EditorTools
                 }
             }
             return best;
+        }
+
+        private static string OmniDiagnoseOpenGroundBlocker(Vector3 feetPos, Vector3 dir)
+        {
+            // Secondary diagnostic when standard 0.45..1.45 m static capsulecast finds nothing:
+            // checks dynamic/person/vehicle colliders and the low 0.14..0.45 m band above stepOffset.
+            Vector3 pLow = feetPos + Vector3.up * 0.18f;
+            Vector3 pHigh = feetPos + Vector3.up * 1.45f;
+            int n = Physics.CapsuleCastNonAlloc(pLow, pHigh, 0.30f, dir, _omniRayBuf, 1.25f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            Collider best = null;
+            float bestDist = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                RaycastHit h = _omniRayBuf[i];
+                Collider c = h.collider;
+                if (c == null || c.isTrigger) continue;
+                if (Mode != null && Mode.FootController != null && c.transform.IsChildOf(Mode.FootController.transform)) continue;
+                if (h.normal.y > 0.72f) continue;
+                if (h.distance < bestDist)
+                {
+                    bestDist = h.distance;
+                    best = c;
+                }
+            }
+            if (best == null) return "(open_ground)";
+            string tag = PlayerModeController.IsPerson(best) ? "person"
+                : best.GetComponentInParent<OurWorld.Vehicle.SedanVehicleController>() != null ? "vehicle"
+                : (best.attachedRigidbody != null && !best.attachedRigidbody.isKinematic) ? "dynamic"
+                : "low_static";
+            return $"({tag}:{OmniGetHierarchyPath(best.transform)}@{bestDist:F2}m)";
         }
 
         private static bool OmniHasVisibleRenderer(Collider col, Vector3 hitPoint)

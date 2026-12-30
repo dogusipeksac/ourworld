@@ -38,8 +38,31 @@ namespace OurWorld.World
     public static class ActivityDirectory
     {
         private static readonly List<ActivitySpot> Spots = new List<ActivitySpot>();
+        private static readonly HashSet<string> SeenIds = new HashSet<string>();
+        private static readonly Dictionary<OpenWorldDispatchJobs.Kind, int> KioskCounts = new Dictionary<OpenWorldDispatchJobs.Kind, int>();
+        private static readonly DistanceComparer DistComparer = new DistanceComparer();
         private static float _builtAt = -999f;
         private const float RefreshSeconds = 12f;
+
+        private sealed class DistanceComparer : IComparer<ActivitySpot>
+        {
+            public Vector3 Origin;
+            public int Compare(ActivitySpot a, ActivitySpot b)
+            {
+                float da = (a.Position - Origin).sqrMagnitude;
+                float db = (b.Position - Origin).sqrMagnitude;
+                return da < db ? -1 : (da > db ? 1 : 0);
+            }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Spots.Clear();
+            SeenIds.Clear();
+            KioskCounts.Clear();
+            _builtAt = -999f;
+        }
 
         public static Color CategoryColor(ActivityCategory c)
         {
@@ -96,9 +119,21 @@ namespace OurWorld.World
         /// <summary>Spots sorted by distance to <paramref name="from"/> (new list).</summary>
         public static List<ActivitySpot> SortedByDistance(Vector3 from)
         {
-            List<ActivitySpot> list = new List<ActivitySpot>(All);
-            list.Sort((a, b) => (a.Position - from).sqrMagnitude.CompareTo((b.Position - from).sqrMagnitude));
+            List<ActivitySpot> list = new List<ActivitySpot>(All.Count);
+            CopySortedByDistance(from, list, allowPeriodicRebuild: true);
             return list;
+        }
+
+        /// <summary>Zero-allocation copy of spots sorted by distance to <paramref name="from"/>.</summary>
+        public static void CopySortedByDistance(Vector3 from, List<ActivitySpot> dst, bool allowPeriodicRebuild = true)
+        {
+            if (dst == null) return;
+            if (Spots.Count == 0 || (allowPeriodicRebuild && Time.unscaledTime - _builtAt > RefreshSeconds))
+                Rebuild();
+            dst.Clear();
+            for (int i = 0; i < Spots.Count; i++) dst.Add(Spots[i]);
+            DistComparer.Origin = from;
+            dst.Sort(DistComparer);
         }
 
         /// <summary>Career that a phone-list activity grows (null when it is not a job).</summary>
@@ -131,11 +166,11 @@ namespace OurWorld.World
         {
             _builtAt = Time.unscaledTime;
             Spots.Clear();
-            HashSet<string> seen = new HashSet<string>();
+            SeenIds.Clear();
 
             void Add(string id, string tr, string en, string payTr, string payEn, ActivityCategory cat, Vector3 pos)
             {
-                if (!seen.Add(id)) return;
+                if (!SeenIds.Add(id)) return;
                 string career = CareerIdForSpot(id);
                 if (career != null)
                 {
@@ -146,9 +181,10 @@ namespace OurWorld.World
             }
 
             // 1) Live interaction points in the scene
-            InteractableTrigger[] triggers = Object.FindObjectsByType<InteractableTrigger>(FindObjectsInactive.Exclude);
-            foreach (InteractableTrigger t in triggers)
+            List<InteractableTrigger> triggers = InteractableTrigger.AllActive;
+            for (int ti = 0; ti < triggers.Count; ti++)
             {
+                InteractableTrigger t = triggers[ti];
                 if (t == null) continue;
                 Vector3 p = t.transform.position;
                 string id = t.InteractableId ?? string.Empty;
@@ -214,11 +250,11 @@ namespace OurWorld.World
             foreach (BeachLife.Beach b in BeachLife.Beaches)
                 Add("beach_" + b.Id, "Plaj: " + b.NameTr, "Beach: " + b.NameEn, "Yüz, şezlongda dinlen, büfeden içecek al", "Swim, rest on a lounger, grab a drink", ActivityCategory.Sport, b.Centre);
             Add("sport_table_tennis", "Masa Tenisi (Ping-Pong)", "Table Tennis (Ping-Pong)", "Galibiyet 95+ ₺ · Smash +10 ₺", "Win 95+ ₺ · Smash +10 ₺", ActivityCategory.Sport, TableTennisMiniGame.TableCenter);
-            var kiosks = new Dictionary<OpenWorldDispatchJobs.Kind, int>();
+            KioskCounts.Clear();
             foreach ((OpenWorldDispatchJobs.Kind kind, Vector3 at) in OpenWorldDispatchJobs.Kiosks())
             {
-                kiosks.TryGetValue(kind, out int n);
-                kiosks[kind] = n + 1;
+                KioskCounts.TryGetValue(kind, out int n);
+                KioskCounts[kind] = n + 1;
                 string id = (kind == OpenWorldDispatchJobs.Kind.Courier ? "job_courier" : kind == OpenWorldDispatchJobs.Kind.Roadside ? "job_roadside" : "job_moving") + (n == 0 ? "" : "#" + n);
                 if (kind == OpenWorldDispatchJobs.Kind.Courier) Add(id, "📦 Moto Kurye (Sultan Kargo)", "📦 Moto Courier (Sultan Kargo)", "3 paket · 35–110 ₺/paket + zaman bonusu", "3 parcels · 35–110 ₺ each + on-time bonus", ActivityCategory.Job, at);
                 else if (kind == OpenWorldDispatchJobs.Kind.Roadside) Add(id, "🔧 Yol Yardım", "🔧 Roadside Assistance", "Arıza başı 100–200 ₺ + hız bonusu", "100–200 ₺ per fix + speed bonus", ActivityCategory.Job, at);

@@ -351,6 +351,7 @@ namespace OurWorld.World
             _markerLabel.gameObject.AddComponent<DispatchBillboard>();
             _stopTrigger = _marker.AddComponent<InteractableTrigger>();
             _stopTrigger.Configure(InteractableKind.InspectObject, "dispatch_stop", "ui.btn.talk", StopRadius);
+            _stopTrigger.MovesAtRuntime = true;
             _stopTrigger.IsPriorityTarget = true;
             _marker.SetActive(false);
         }

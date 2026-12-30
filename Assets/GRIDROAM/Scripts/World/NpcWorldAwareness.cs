@@ -116,13 +116,13 @@ namespace OurWorld.World
 
         private static void AttachSmartPresenceToStoryNpcs()
         {
-            InteractableTrigger[] triggers = FindObjectsByType<InteractableTrigger>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < triggers.Length; i++)
+            List<InteractableTrigger> triggers = InteractableTrigger.AllActive;
+            for (int i = 0; i < triggers.Count; i++)
             {
                 InteractableTrigger trig = triggers[i];
                 if (trig == null || trig.Kind != InteractableKind.Npc) continue;
-                if (trig.GetComponent<TownPedestrian>() != null) continue;
-                if (trig.GetComponent<SmartStoryNpcPresence>() != null) continue;
+                if (trig.TryGetComponent(out TownPedestrian _)) continue;
+                if (trig.TryGetComponent(out SmartStoryNpcPresence _)) continue;
                 trig.gameObject.AddComponent<SmartStoryNpcPresence>().Initialize(trig.InteractableId);
             }
         }

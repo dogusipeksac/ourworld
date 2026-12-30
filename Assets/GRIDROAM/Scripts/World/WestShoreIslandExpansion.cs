@@ -952,6 +952,7 @@ namespace OurWorld.World
             tram.transform.SetParent(t, false);
             tram.transform.position = c + new Vector3(-24f, 0.09f, 0f);
             WorldKit.Place("Vehicle_Tram", tram.transform, Vector3.zero);
+            WorldPhysicsSolidifier.EnsureKinematicRigidbody(tram);
             _istiklalTram = tram.transform;
 
             // Beyoğlu row: two narrow houses share each collider

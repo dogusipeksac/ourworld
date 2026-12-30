@@ -1,5 +1,7 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace OurWorld.UI
@@ -14,6 +16,22 @@ namespace OurWorld.UI
     {
         private const float SweepInterval = 1.0f;
         private static OurWorldFontUpgrader _instance;
+        private static readonly List<GameObject> RootBuf = new List<GameObject>(128);
+        private static readonly List<Canvas> CanvasBuf = new List<Canvas>(16);
+        private static readonly List<Text> TextBuf = new List<Text>(256);
+        private static readonly Dictionary<int, int> NonCanvasRootChildCount = new Dictionary<int, int>(128);
+        private static readonly HashSet<int> CanvasRootIds = new HashSet<int>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _instance = null;
+            RootBuf.Clear();
+            CanvasBuf.Clear();
+            TextBuf.Clear();
+            NonCanvasRootChildCount.Clear();
+            CanvasRootIds.Clear();
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -28,8 +46,10 @@ namespace OurWorld.UI
         public static void UpgradeHierarchy(Transform root)
         {
             if (root == null) return;
-            Text[] texts = root.GetComponentsInChildren<Text>(true);
-            for (int i = 0; i < texts.Length; i++) OurWorldUiKit.UpgradeFont(texts[i]);
+            TextBuf.Clear();
+            root.GetComponentsInChildren(true, TextBuf);
+            for (int i = 0; i < TextBuf.Count; i++) OurWorldUiKit.UpgradeFont(TextBuf[i]);
+            TextBuf.Clear();
         }
 
         private void Awake()
@@ -45,23 +65,55 @@ namespace OurWorld.UI
         private IEnumerator Start()
         {
             WaitForSecondsRealtime wait = new WaitForSecondsRealtime(SweepInterval);
-            // Steady-state sweeps are slower: FindObjectsByType<Text>(Include) allocates an array of every Text
-            // in the world, which was a visible per-second GC spike once the UI is built.
             WaitForSecondsRealtime slowWait = new WaitForSecondsRealtime(SweepInterval * 4f);
             // First sweep right after scene start so the HUD never shows Arial for long
             yield return null;
             int sweeps = 0;
             while (true)
             {
-                Sweep();
+                SweepScene(SceneManager.GetActiveScene());
+                if (gameObject.scene != SceneManager.GetActiveScene())
+                    SweepScene(gameObject.scene);
                 yield return ++sweeps < 5 ? wait : slowWait;
             }
         }
 
-        private static void Sweep()
+        private static void SweepScene(Scene scene)
         {
-            Text[] all = FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            for (int i = 0; i < all.Length; i++) OurWorldUiKit.UpgradeFont(all[i]);
+            if (!scene.IsValid() || !scene.isLoaded) return;
+            RootBuf.Clear();
+            scene.GetRootGameObjects(RootBuf);
+            for (int r = 0; r < RootBuf.Count; r++)
+            {
+                GameObject root = RootBuf[r];
+                if (root == null) continue;
+                int id = root.GetInstanceID();
+                bool isCanvasRoot = CanvasRootIds.Contains(id);
+                if (!isCanvasRoot)
+                {
+                    int children = root.transform.childCount;
+                    if (NonCanvasRootChildCount.TryGetValue(id, out int prev) && prev == children) continue;
+                    CanvasBuf.Clear();
+                    root.GetComponentsInChildren(true, CanvasBuf);
+                    if (CanvasBuf.Count > 0)
+                    {
+                        isCanvasRoot = true;
+                        CanvasRootIds.Add(id);
+                        NonCanvasRootChildCount.Remove(id);
+                    }
+                    else
+                    {
+                        NonCanvasRootChildCount[id] = children;
+                    }
+                    CanvasBuf.Clear();
+                }
+                if (!isCanvasRoot) continue;
+                TextBuf.Clear();
+                root.GetComponentsInChildren(true, TextBuf);
+                for (int i = 0; i < TextBuf.Count; i++) OurWorldUiKit.UpgradeFont(TextBuf[i]);
+                TextBuf.Clear();
+            }
+            RootBuf.Clear();
         }
 
         private void OnDestroy()

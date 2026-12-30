@@ -57,7 +57,7 @@ namespace OurWorld.World
         private static readonly Color HaloGreenOn   = new Color(0.12f, 1.00f, 0.38f, 0.54f);
         private static readonly Color HaloOff       = new Color(0f, 0f, 0f, 0f);
 
-        private MaterialPropertyBlock _mpb;
+        private readonly Dictionary<Renderer, Material> _originalMaterials = new Dictionary<Renderer, Material>(16);
         private int _lastState = -1;
         private bool _pedGreen;
         private bool _pedBlinkVisible = true;
@@ -117,7 +117,6 @@ namespace OurWorld.World
 
         private void Awake()
         {
-            _mpb = new MaterialPropertyBlock();
             if (_redRenderers.Count == 0 && redRenderer != null) RebuildPrimaryLists();
             ForceEvaluateAt(Time.time);
         }
@@ -192,8 +191,6 @@ namespace OurWorld.World
 
         private void ApplyVisuals(int state, bool pedGreen, bool pedBlinkVisible)
         {
-            if (_mpb == null) _mpb = new MaterialPropertyBlock();
-
             bool gOn = state == 0;
             bool aOn = state == 1;
             bool rOn = state == 2;
@@ -212,17 +209,26 @@ namespace OurWorld.World
             SetListHalo(_redHaloRenderers,   rOn ? HaloRedOn   : HaloOff, rOn);
         }
 
+        private Material GetOriginalMaterial(Renderer r)
+        {
+            if (_originalMaterials.TryGetValue(r, out Material orig) && orig != null) return orig;
+            orig = r.sharedMaterial;
+            if (orig != null) _originalMaterials[r] = orig;
+            return orig;
+        }
+
         private void SetListLens(List<Renderer> list, Color baseCol, Color emission)
         {
+            bool hasEmiss = emission != Color.black;
             for (int i = 0; i < list.Count; i++)
             {
                 Renderer r = list[i];
                 if (r == null) continue;
-                r.GetPropertyBlock(_mpb);
-                _mpb.SetColor(BaseColorId, baseCol);
-                _mpb.SetColor(ColorId, baseCol);
-                _mpb.SetColor(EmissionColorId, emission);
-                r.SetPropertyBlock(_mpb);
+                Material orig = GetOriginalMaterial(r);
+                if (orig == null) continue;
+                if (r.HasPropertyBlock()) r.SetPropertyBlock(null);
+                r.sharedMaterial = RuntimeMaterialCache.GetEmissiveVariant(
+                    orig, emission, overrideBaseColor: true, baseColor: baseCol, enableEmissionKeyword: hasEmiss);
             }
         }
 
@@ -234,11 +240,11 @@ namespace OurWorld.World
                 if (r == null) continue;
                 r.enabled = active;
                 if (!active) continue;
-                r.GetPropertyBlock(_mpb);
-                _mpb.SetColor(BaseColorId, haloCol);
-                _mpb.SetColor(ColorId, haloCol);
-                _mpb.SetColor(EmissionColorId, haloCol * 2.5f);
-                r.SetPropertyBlock(_mpb);
+                Material orig = GetOriginalMaterial(r);
+                if (orig == null) continue;
+                if (r.HasPropertyBlock()) r.SetPropertyBlock(null);
+                r.sharedMaterial = RuntimeMaterialCache.GetEmissiveVariant(
+                    orig, haloCol * 2.5f, overrideBaseColor: true, baseColor: haloCol, enableEmissionKeyword: true);
             }
         }
     }

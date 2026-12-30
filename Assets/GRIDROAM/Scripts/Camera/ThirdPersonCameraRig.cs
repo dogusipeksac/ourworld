@@ -42,6 +42,7 @@ namespace OurWorld.CameraSystem
         [SerializeField] private LayerMask collisionMask = ~0;
 
         private readonly RaycastHit[] _sphereHits = new RaycastHit[16];
+        private readonly Collider[] _camOverlapCols = new Collider[8];
         private readonly Dictionary<Object, float> _indoorZones = new Dictionary<Object, float>();
 
         private Camera _camera;
@@ -89,6 +90,10 @@ namespace OurWorld.CameraSystem
         private bool _nearClipSaved;
         private Transform _cachedSedanTarget;
         private SedanVehicleController _cachedSedan;
+        private Transform _cachedDriveBoundsTarget;
+        private float _driveRoofHeight = 1.65f;
+        private float _driveBodyHalfLength = 2.25f;
+        private float _driveRoofLift;
 
         public bool IsFirstPerson => _isFirstPerson;
         public bool IsAimOrSportOverride => _aimCameraActive || _sportCameraActive;
@@ -118,6 +123,7 @@ namespace OurWorld.CameraSystem
             {
                 _pitch = _isDrivingMode ? drivingDefaultPitch : 14f;
                 _collisionDistInit = false;
+                _driveRoofLift = 0f;
             }
             OnCameraModeChanged?.Invoke(_isFirstPerson);
         }
@@ -285,6 +291,7 @@ namespace OurWorld.CameraSystem
             _currentDistance = _isDrivingMode ? drivingDistance : GetEffectiveFootMaxDistance();
             _smoothedCollisionDist = _currentDistance;
             _collisionDistInit = true;
+            _driveRoofLift = 0f;
             _landingDipY = 0f;
             _landingDipVel = 0f;
         }
@@ -329,13 +336,28 @@ namespace OurWorld.CameraSystem
             Quaternion rot = Quaternion.Euler(pitch, yaw, 0f);
             Vector3 backDir = rot * Vector3.back;
             float safeDist = ComputeCollisionAdjustedDistance(pivot, backDir, dist);
-            position = pivot + backDir * safeDist;
+            Vector3 boomOrigin = pivot;
+            Vector3 lookPivot = pivot;
+            if (_isDrivingMode && !_sportCameraActive)
+            {
+                float lift = ComputeDrivingRoofLiftTarget(pivot, safeDist, out _);
+                if (lift > 0.001f)
+                {
+                    boomOrigin = pivot + Vector3.up * lift;
+                    safeDist = ComputeCollisionAdjustedDistance(boomOrigin, backDir, dist);
+                    lookPivot = pivot + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * (lift * 1.25f);
+                }
+            }
+            position = boomOrigin + backDir * safeDist;
             if (!_isDrivingMode)
             {
                 float minCamY = target.position.y + 0.55f;
                 if (position.y < minCamY) position.y = minCamY;
             }
-            rotation = Quaternion.LookRotation((pivot - position).normalized, Vector3.up);
+            Vector3 lookDir = lookPivot - position;
+            rotation = lookDir.sqrMagnitude > 0.0001f
+                ? Quaternion.LookRotation(lookDir.normalized, Vector3.up)
+                : Quaternion.Euler(pitch, yaw, 0f);
 
             if (_camera == null) _camera = GetComponent<Camera>();
             float aspect = (_camera != null && _camera.aspect > 0.1f) ? _camera.aspect : (16f / 9f);
@@ -375,6 +397,7 @@ namespace OurWorld.CameraSystem
                 _nitroBoostActive = false;
                 _driveCornerG = 0f;
                 _surfaceVibAmp = 0f;
+                _driveRoofLift = 0f;
             }
             _targetRb = target != null ? target.GetComponent<Rigidbody>() : null;
 
@@ -389,6 +412,7 @@ namespace OurWorld.CameraSystem
                     : (drivingMode ? drivingDistance : GetEffectiveFootMaxDistance());
                 _smoothedCollisionDist = _currentDistance;
                 _collisionDistInit = true;
+                _driveRoofLift = 0f;
                 _landingDipY = 0f;
                 _landingDipVel = 0f;
             }
@@ -816,8 +840,43 @@ namespace OurWorld.CameraSystem
             Quaternion rotation = Quaternion.Euler(_pitch, _yaw + _smoothedCornerLookAheadYaw, 0f);
             Vector3 backDir = rotation * Vector3.back;
 
-            // Smooth wall-collision distance: fast pull-in (no wall clipping), silky ease-out (no lamppost/tree pop!)
+            // Smooth wall-collision distance: instant pull-in (never clips into walls), silky ease-out (zero lamppost/corner jitter!)
+            Vector3 boomOrigin = _smoothedPivot;
+            Vector3 safeOrigin = desiredPivot;
+            Vector3 lookPivot = _smoothedPivot;
             float rawCollisionDist = ComputeCollisionAdjustedDistance(_smoothedPivot, backDir, _currentDistance);
+
+            // Driving-only tight-rear wall protection: when there is no room behind the vehicle,
+            // smoothly elevate the camera above the vehicle roof so it stays outside both the wall and the car body.
+            if (_isDrivingMode && !_sportCameraActive)
+            {
+                float rawBaseDist = rawCollisionDist;
+                float desiredLift = ComputeDrivingRoofLiftTarget(_smoothedPivot, rawBaseDist, out float maxSafeUp);
+                float liftSpeed = desiredLift > _driveRoofLift ? 12f : 5.5f;
+                _driveRoofLift = Mathf.Lerp(_driveRoofLift, desiredLift, 1f - Mathf.Exp(-liftSpeed * dtNorm));
+                if (rawBaseDist < _driveBodyHalfLength + 0.15f)
+                {
+                    float minImmediateRoofClear = Mathf.Max(0f, (target.position.y + _driveRoofHeight + 0.25f) - _smoothedPivot.y);
+                    float cappedMinLift = Mathf.Min(minImmediateRoofClear, maxSafeUp);
+                    if (_driveRoofLift < cappedMinLift) _driveRoofLift = cappedMinLift;
+                }
+                if (_driveRoofLift > maxSafeUp) _driveRoofLift = maxSafeUp;
+                if (_driveRoofLift < 0.002f && desiredLift <= 0f) _driveRoofLift = 0f;
+
+                if (_driveRoofLift > 0.001f)
+                {
+                    boomOrigin = _smoothedPivot + Vector3.up * _driveRoofLift;
+                    safeOrigin = desiredPivot + Vector3.up * _driveRoofLift;
+                    rawCollisionDist = ComputeCollisionAdjustedDistance(boomOrigin, backDir, _currentDistance);
+                    Vector3 flatLookFwd = Quaternion.Euler(0f, _yaw + _smoothedCornerLookAheadYaw, 0f) * Vector3.forward;
+                    lookPivot = _smoothedPivot + flatLookFwd * (_driveRoofLift * 1.25f);
+                }
+            }
+            else
+            {
+                _driveRoofLift = 0f;
+            }
+
             if (!_collisionDistInit)
             {
                 _smoothedCollisionDist = rawCollisionDist;
@@ -825,11 +884,7 @@ namespace OurWorld.CameraSystem
             }
             else if (rawCollisionDist < _smoothedCollisionDist)
             {
-                _smoothedCollisionDist = Mathf.Lerp(_smoothedCollisionDist, rawCollisionDist, 1f - Mathf.Exp(-28f * dtNorm));
-                if (rawCollisionDist < _smoothedCollisionDist - 0.18f)
-                {
-                    _smoothedCollisionDist = rawCollisionDist;
-                }
+                _smoothedCollisionDist = rawCollisionDist;
             }
             else
             {
@@ -876,7 +931,7 @@ namespace OurWorld.CameraSystem
             }
 
             Vector3 worldShake = rotation * shakeOffset;
-            Vector3 finalPos = _smoothedPivot + backDir * finalDistance + worldShake;
+            Vector3 finalPos = boomOrigin + backDir * finalDistance + worldShake;
 
             // Hard safety clamp below overhead ceiling & above floor so camera NEVER clips through roof slabs!
             if (hasOverheadCeiling)
@@ -897,24 +952,13 @@ namespace OurWorld.CameraSystem
                 }
             }
 
-            // Pinpoint secondary linecast guarantees camera stays cleanly inside walls even near tight doorway lintels
-            if (Physics.Linecast(_smoothedPivot, finalPos, out RaycastHit lineHit, collisionMask, QueryTriggerInteraction.Ignore))
-            {
-                if (lineHit.transform != null && lineHit.transform != target && !lineHit.transform.IsChildOf(target) && !OurWorld.Player.PlayerModeController.IsPerson(lineHit.collider))
-                {
-                    Vector3 toCam = finalPos - _smoothedPivot;
-                    float safeDist = Mathf.Max(0.32f, lineHit.distance - 0.16f);
-                    if (toCam.sqrMagnitude > 0.0001f)
-                    {
-                        finalPos = _smoothedPivot + toCam.normalized * safeDist;
-                        _smoothedCollisionDist = Mathf.Min(_smoothedCollisionDist, safeDist);
-                    }
-                }
-            }
+            // Multi-hit linecast from un-lagged pivot + solid-interior overlap guard:
+            // prevents the camera from ever sitting inside solid building geometry in tight alleys or corners.
+            finalPos = ResolveFinalCameraPos(safeOrigin, boomOrigin, finalPos);
 
             transform.position = finalPos;
             ShowBody(_isDrivingMode || (finalPos - _smoothedPivot).sqrMagnitude > (_bodyHidden ? 0.8f * 0.8f : 0.65f * 0.65f));
-            transform.LookAt(_smoothedPivot + worldShake * 0.45f);
+            transform.LookAt(lookPivot + worldShake * 0.45f);
             if (Mathf.Abs(_smoothedDriveRollDeg) > 0.01f)
             {
                 transform.Rotate(0f, 0f, _smoothedDriveRollDeg, Space.Self);
@@ -955,6 +999,162 @@ namespace OurWorld.CameraSystem
             _shakeDuration = Mathf.Max(_shakeTimer, clampedDur);
         }
 
+        private void EnsureDrivingVehicleBounds()
+        {
+            if (_cachedDriveBoundsTarget == target) return;
+            _cachedDriveBoundsTarget = target;
+            _driveRoofHeight = 1.65f;
+            _driveBodyHalfLength = 2.25f;
+            if (target == null) return;
+
+            VehicleRig rig = target.GetComponentInChildren<VehicleRig>(true);
+            if (rig != null)
+            {
+                Chassis ch = Chassis.Of(rig.Style);
+                _driveRoofHeight = ch.height + 0.14f;
+                _driveBodyHalfLength = Mathf.Max(1.6f, ch.length * 0.5f);
+                return;
+            }
+
+            Collider[] cols = target.GetComponentsInChildren<Collider>(false);
+            float maxTopLocal = 0f;
+            float maxHoriz = 0f;
+            bool found = false;
+            Vector3 origin = target.position;
+            for (int i = 0; i < cols.Length; i++)
+            {
+                Collider c = cols[i];
+                if (c == null || c.isTrigger) continue;
+                Bounds b = c.bounds;
+                float top = b.max.y - origin.y;
+                if (top > maxTopLocal) maxTopLocal = top;
+                float ext = Mathf.Max(
+                    Mathf.Abs(b.max.x - origin.x), Mathf.Abs(b.min.x - origin.x),
+                    Mathf.Abs(b.max.z - origin.z), Mathf.Abs(b.min.z - origin.z));
+                if (ext > maxHoriz) maxHoriz = ext;
+                found = true;
+            }
+            if (found)
+            {
+                _driveRoofHeight = Mathf.Clamp(maxTopLocal + 0.12f, 1.25f, 3.4f);
+                _driveBodyHalfLength = Mathf.Clamp(maxHoriz, 1.1f, 3.8f);
+            }
+        }
+
+        private float ComputeDrivingRoofLiftTarget(Vector3 pivot, float rawBaseDist, out float maxSafeUp)
+        {
+            EnsureDrivingVehicleBounds();
+
+            float clearDist = _driveBodyHalfLength + 1.05f;
+            float fullLiftDist = Mathf.Max(0.8f, _driveBodyHalfLength * 0.85f);
+            float squeeze01 = Mathf.Clamp01((clearDist - rawBaseDist) / Mathf.Max(0.4f, clearDist - fullLiftDist));
+
+            float roofClearY = target.position.y + _driveRoofHeight + 0.85f;
+            float minLiftAbovePivot = Mathf.Max(0.65f, roofClearY - pivot.y);
+            float maxDesiredLift = minLiftAbovePivot + 1.15f;
+
+            if (squeeze01 <= 0.0001f && _driveRoofLift <= 0.001f)
+            {
+                maxSafeUp = maxDesiredLift;
+                return 0f;
+            }
+
+            maxSafeUp = ComputeCollisionAdjustedDistance(pivot, Vector3.up, maxDesiredLift);
+            if (maxSafeUp <= 0.06f) maxSafeUp = 0f;
+
+            if (squeeze01 <= 0.0001f)
+            {
+                return 0f;
+            }
+
+            return Mathf.Min(maxDesiredLift * squeeze01, maxSafeUp);
+        }
+
+        private bool IsCameraBlockingCollider(Collider col)
+        {
+            if (col == null || col.isTrigger) return false;
+            Transform tr = col.transform;
+            if (tr == null || tr == target || tr.IsChildOf(target)) return false;
+            if (OurWorld.Player.PlayerModeController.IsPerson(col)) return false;
+            return true;
+        }
+
+        private bool IsPointInsideSolidGeometry(Vector3 point)
+        {
+            int n = Physics.OverlapSphereNonAlloc(point, 0.14f, _camOverlapCols, collisionMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                Collider c = _camOverlapCols[i];
+                if (!IsCameraBlockingCollider(c)) continue;
+                if (c.bounds.size.magnitude < 0.35f) continue;
+                if (!(c is MeshCollider mc) || mc.convex)
+                {
+                    Vector3 closest = c.ClosestPoint(point);
+                    if ((closest - point).sqrMagnitude < 0.14f * 0.14f) return true;
+                }
+                else
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private Vector3 ResolveFinalCameraPos(Vector3 safePivot, Vector3 smoothedPivot, Vector3 candidatePos)
+        {
+            Vector3 anchor = IsPointInsideSolidGeometry(smoothedPivot) ? safePivot : smoothedPivot;
+            Vector3 toCam = candidatePos - anchor;
+            float dist = toCam.magnitude;
+            if (dist > 0.001f)
+            {
+                Vector3 dir = toCam / dist;
+                int hitCount = Physics.RaycastNonAlloc(anchor, dir, _sphereHits, dist, collisionMask, QueryTriggerInteraction.Ignore);
+                float bestDist = dist;
+                for (int i = 0; i < hitCount; i++)
+                {
+                    if (!IsCameraBlockingCollider(_sphereHits[i].collider)) continue;
+                    if (_sphereHits[i].distance < bestDist) bestDist = _sphereHits[i].distance;
+                }
+                if (bestDist < dist)
+                {
+                    float safeDist = Mathf.Max(0.02f, bestDist - 0.16f);
+                    candidatePos = anchor + dir * safeDist;
+                    _smoothedCollisionDist = Mathf.Min(_smoothedCollisionDist, safeDist);
+                }
+            }
+
+            if (IsPointInsideSolidGeometry(candidatePos))
+            {
+                // Step back monotonically toward the safe player pivot so corners or micro-shake never leave the camera inside a building.
+                Vector3 pullOrigin = IsPointInsideSolidGeometry(anchor) ? safePivot : anchor;
+                Vector3 seg = candidatePos - pullOrigin;
+                float segLen = seg.magnitude;
+                bool resolved = false;
+                if (segLen > 0.02f)
+                {
+                    for (int step = 3; step >= 1; step--)
+                    {
+                        float t = step * 0.25f;
+                        Vector3 probe = pullOrigin + seg * t;
+                        if (!IsPointInsideSolidGeometry(probe))
+                        {
+                            candidatePos = probe;
+                            _smoothedCollisionDist = Mathf.Min(_smoothedCollisionDist, segLen * t);
+                            resolved = true;
+                            break;
+                        }
+                    }
+                }
+                if (!resolved)
+                {
+                    candidatePos = pullOrigin;
+                    _smoothedCollisionDist = Mathf.Min(_smoothedCollisionDist, 0.05f);
+                }
+            }
+
+            return candidatePos;
+        }
+
         private float ComputeCollisionAdjustedDistance(Vector3 origin, Vector3 direction, float maxDist)
         {
             int hitCount = Physics.SphereCastNonAlloc(
@@ -969,13 +1169,30 @@ namespace OurWorld.CameraSystem
             float closest = maxDist;
             for (int i = 0; i < hitCount; i++)
             {
-                Transform hitTr = _sphereHits[i].transform;
-                if (hitTr == null || hitTr == target || hitTr.IsChildOf(target) || OurWorld.Player.PlayerModeController.IsPerson(_sphereHits[i].collider))
+                Collider col = _sphereHits[i].collider;
+                if (!IsCameraBlockingCollider(col))
                 {
                     continue;
                 }
 
                 float d = _sphereHits[i].distance;
+                if (d <= 0.0001f)
+                {
+                    // Sphere started touching a nearby wall: measure true ray distance along backDir so side walls
+                    // do not falsely collapse the boom, while a wall directly behind pulls in cleanly.
+                    if (col.Raycast(new Ray(origin, direction), out RaycastHit rayHit, maxDist))
+                    {
+                        d = rayHit.distance;
+                    }
+                    else
+                    {
+                        // Check slightly inward against the wall normal if origin itself is inside/flush with the collider
+                        Vector3 cp = (!(col is MeshCollider mc) || mc.convex) ? col.ClosestPoint(origin) : origin;
+                        if ((cp - origin).sqrMagnitude < 0.0004f) d = 0f;
+                        else continue;
+                    }
+                }
+
                 if (d < closest)
                 {
                     closest = d;
@@ -984,8 +1201,8 @@ namespace OurWorld.CameraSystem
 
             if (closest < maxDist)
             {
-                float minClamp = _isDrivingMode ? 1.25f : minCollisionDistance;
-                return Mathf.Max(minClamp, closest - 0.12f);
+                // Never clamp outward past a wall: ShowBody hides the player mesh when pulled close against a wall.
+                return Mathf.Max(0.05f, closest - 0.14f);
             }
 
             return maxDist;

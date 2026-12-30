@@ -18,13 +18,26 @@ namespace OurWorld.World
 
         private static readonly HashSet<Renderer> Claimed = new HashSet<Renderer>();
         private static readonly HashSet<LODGroup> ClaimedGroups = new HashSet<LODGroup>();
+        private static readonly List<LODGroup> ScratchGroups = new List<LODGroup>(128);
+        private static readonly List<Renderer> ScratchRenderers = new List<Renderer>(256);
+        private static readonly Dictionary<Vector2Int, List<Renderer>> ScratchCells = new Dictionary<Vector2Int, List<Renderer>>(64);
+        private static readonly Stack<List<Renderer>> ListPool = new Stack<List<Renderer>>(64);
         private readonly List<Part> _parts = new List<Part>();
         private float _distance = -1f, _bias = -1f, _reach;
         private bool _wasShown;
         private float _nextCollect;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { Claimed.Clear(); ClaimedGroups.Clear(); LODGroup.crossFadeAnimationDuration = .7f; }
+        private static void ResetStatics()
+        {
+            Claimed.Clear();
+            ClaimedGroups.Clear();
+            ScratchGroups.Clear();
+            ScratchRenderers.Clear();
+            ScratchCells.Clear();
+            ListPool.Clear();
+            LODGroup.crossFadeAnimationDuration = .7f;
+        }
 
         /// <summary>True while the root has to be active for a viewer at this squared distance from its centre.</summary>
         public static bool Show(GameObject root, Vector3 center, float distanceSq, float viewDistance)
@@ -78,42 +91,66 @@ namespace OurWorld.World
         private bool Collect(Vector3 center)
         {
             int before = _parts.Count;
-            foreach (LODGroup g in GetComponentsInChildren<LODGroup>(true))
+            ScratchGroups.Clear();
+            GetComponentsInChildren(true, ScratchGroups);
+            for (int i = 0; i < ScratchGroups.Count; i++)
             {
+                LODGroup g = ScratchGroups[i];
                 if (!ClaimedGroups.Add(g)) continue;
                 LOD[] levels = g.GetLODs();
                 if (levels.Length == 0) continue;
-                foreach (LOD l in levels) foreach (Renderer r in l.renderers) if (r != null) Claimed.Add(r);
+                for (int li = 0; li < levels.Length; li++)
+                {
+                    Renderer[] rs = levels[li].renderers;
+                    for (int ri = 0; ri < rs.Length; ri++) if (rs[ri] != null) Claimed.Add(rs[ri]);
+                }
                 _parts.Add(new Part { Group = g, Levels = levels });
                 Reach(center, g.transform.TransformPoint(g.localReferencePoint), 0f);
             }
+            ScratchGroups.Clear();
 
-            var cells = new Dictionary<Vector2Int, List<Renderer>>();
+            ScratchCells.Clear();
+            ScratchRenderers.Clear();
+            GetComponentsInChildren(true, ScratchRenderers);
             int single = 0;
-            foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
+            for (int i = 0; i < ScratchRenderers.Count; i++)
             {
+                Renderer r = ScratchRenderers[i];
                 if (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer) || !Claimed.Add(r)) continue;
                 Bounds b = r.bounds;
                 Vector2Int key = Mathf.Max(b.extents.x, b.extents.z) > CellSize * .5f
                     ? new Vector2Int(int.MaxValue, single++) // large pieces fade on their own
                     : new Vector2Int(Mathf.FloorToInt(b.center.x / CellSize), Mathf.FloorToInt(b.center.z / CellSize));
-                if (!cells.TryGetValue(key, out List<Renderer> list)) cells[key] = list = new List<Renderer>();
+                if (!ScratchCells.TryGetValue(key, out List<Renderer> list))
+                {
+                    list = ListPool.Count > 0 ? ListPool.Pop() : new List<Renderer>(16);
+                    list.Clear();
+                    ScratchCells[key] = list;
+                }
                 list.Add(r);
             }
-            foreach (List<Renderer> list in cells.Values)
+            ScratchRenderers.Clear();
+
+            if (ScratchCells.Count > 0)
             {
-                Bounds b = list[0].bounds;
-                foreach (Renderer r in list) b.Encapsulate(r.bounds);
-                float extent = new Vector2(b.extents.x, b.extents.z).magnitude;
-                var holder = new GameObject("SoftCull");
-                holder.transform.SetParent(transform, false);
-                holder.transform.position = b.center;
-                LODGroup g = holder.AddComponent<LODGroup>();
-                ClaimedGroups.Add(g);
-                Renderer[] all = list.ToArray();
-                // Twice the same level: the Low tier skips the first one.
-                _parts.Add(new Part { Group = g, Extent = extent, Own = true, Levels = new[] { new LOD(.985f, all), new LOD(.2f, all) } });
-                Reach(center, b.center, extent);
+                foreach (List<Renderer> list in ScratchCells.Values)
+                {
+                    Bounds b = list[0].bounds;
+                    for (int i = 0; i < list.Count; i++) b.Encapsulate(list[i].bounds);
+                    float extent = new Vector2(b.extents.x, b.extents.z).magnitude;
+                    var holder = new GameObject("SoftCull");
+                    holder.transform.SetParent(transform, false);
+                    holder.transform.position = b.center;
+                    LODGroup g = holder.AddComponent<LODGroup>();
+                    ClaimedGroups.Add(g);
+                    Renderer[] all = list.ToArray();
+                    // Twice the same level: the Low tier skips the first one.
+                    _parts.Add(new Part { Group = g, Extent = extent, Own = true, Levels = new[] { new LOD(.985f, all), new LOD(.2f, all) } });
+                    Reach(center, b.center, extent);
+                    list.Clear();
+                    ListPool.Push(list);
+                }
+                ScratchCells.Clear();
             }
             return _parts.Count > before;
         }

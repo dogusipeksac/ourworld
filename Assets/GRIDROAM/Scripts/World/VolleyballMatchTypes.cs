@@ -124,7 +124,7 @@ namespace OurWorld.World
             bool isTip)
         {
             bool firstBall = rallyCount <= 2 && attackerIsReceivingTeam;
-            float baseKill = firstBall ? 0.23f : (attackerIsReceivingTeam ? 0.20f : 0.14f);
+            float baseKill = firstBall ? 0.21f : (attackerIsReceivingTeam ? 0.18f : 0.13f);
             if (isTip) baseKill -= 0.02f;
             float fatigue = Mathf.Max(0, rallyCount - 3) * 0.055f;
             float speedFactor = Mathf.Clamp01((speedKmh - 62f) / 50f) * 0.05f;
@@ -233,7 +233,7 @@ namespace OurWorld.World
                 case 0:
                     return new VolleyballDifficultyProfile(
                         0, "Sahil File", "Coast Net", "Acemi Lig", "Rookie League",
-                        aiBaseSpeed: 3.35f, liberoSpeed: 3.85f, liberoDigReach: 1.48f,
+                        aiBaseSpeed: 3.35f, liberoSpeed: 4.10f, liberoDigReach: 1.62f,
                         blockerSpeed: 2.55f, blockerReachX: 0.72f, blockerHeightMeters: 2.72f,
                         aiJumpServeRate: 0.25f, aiServeFaultRisk: 0.08f, aiAttackErrorRisk: 0.09f,
                         aiSpikeSpeedScale: 0.92f, rewardMultiplier: 1.00f, xpMultiplier: 1.00f);

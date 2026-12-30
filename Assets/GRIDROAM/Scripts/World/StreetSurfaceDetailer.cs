@@ -38,8 +38,8 @@ namespace OurWorld.World
         private const string AlbedoResourcePath = "OurWorldStreetDecals/SD_Atlas_Albedo";
         private const string NormalResourcePath = "OurWorldStreetDecals/SD_Atlas_Normal";
 
-        private const float CellSize = 64f;
-        private const int MaxCells = 30;
+        private const float CellSize = 32f;
+        private const int MaxCells = 96;
         private const int MaxDecalsMedium = 1400;
         private const int MaxDecalsLow = 600;
         private const float LowProbMultiplier = 0.45f;

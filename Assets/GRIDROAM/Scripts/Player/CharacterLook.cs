@@ -71,9 +71,16 @@ namespace OurWorld.Player
         }
 
         private static readonly Dictionary<Material, Material> PlayerMaterials = new Dictionary<Material, Material>();
+        private static int _lastTopIdx = -1, _lastJacketIdx = -1, _lastTrouserIdx = -1, _lastHairIdx = -1;
+        private static bool _lastUsedOwn;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ForgetMaterials() => PlayerMaterials.Clear();
+        private static void ForgetMaterials()
+        {
+            PlayerMaterials.Clear();
+            _lastTopIdx = _lastJacketIdx = _lastTrouserIdx = _lastHairIdx = -1;
+            _lastUsedOwn = false;
+        }
 
         /// <summary>The player's own model comes with plain Lit materials; the same textures get the skin, cloth and hair shading of everybody else.</summary>
         public static void WearPlayer(SkinnedMeshRenderer[] parts)
@@ -132,19 +139,34 @@ namespace OurWorld.Player
             unchecked { int h = 17; foreach (char ch in name) h = h * 31 + ch; return h & 0x7fffffff; }
         }
 
+        private static Color32 PickDistinct(Color32[] from, Random r, ref int lastIdx, bool deterministic)
+        {
+            int idx = r.Next(from.Length);
+            if (!deterministic && from.Length > 1 && idx == lastIdx)
+                idx = (idx + 1 + r.Next(from.Length - 1)) % from.Length;
+            if (!deterministic) lastIdx = idx;
+            return from[idx];
+        }
+
         /// <param name="uniform">Work clothes: colour of the top. Null for free choice.</param>
-        public static void Dress(Renderer[] parts, int seed, bool elder, Color? uniform, bool darkCoat = false, bool isChild = false)
+        /// <param name="deterministic">True when an exact snapshot must match 1:1 (e.g., seated/evicted car occupant).</param>
+        public static void Dress(Renderer[] parts, int seed, bool elder, Color? uniform, bool darkCoat = false, bool isChild = false, bool deterministic = false)
         {
             if (parts == null) return;
             var r = new Random(seed);
             Color32 Pick(Color32[] from) => from[r.Next(from.Length)];
             Color32 face = Pick(Complexions);
-            Color32 hair = Pick(elder && !isChild ? Greys : Hairs);
-            Color32 top = Pick(isChild ? ChildTops : Tops);
+            Color32 hair = PickDistinct(elder && !isChild ? Greys : Hairs, r, ref _lastHairIdx, deterministic);
+            Color32 top = PickDistinct(isChild ? ChildTops : Tops, r, ref _lastTopIdx, deterministic);
             Color32 accent = Pick(ChildAccents);
-            Color32 jacket = Pick(Jackets);
-            Color32 legs = Pick(isChild ? ChildTrousers : Trousers);
+            Color32 jacket = PickDistinct(Jackets, r, ref _lastJacketIdx, deterministic);
+            Color32 legs = PickDistinct(isChild ? ChildTrousers : Trousers, r, ref _lastTrouserIdx, deterministic);
             bool own = !isChild && r.NextDouble() < .16;         // some adults keep the outfit of the photograph
+            if (!deterministic)
+            {
+                if (own && _lastUsedOwn) own = false;            // never two un-dyed photo outfits back-to-back
+                _lastUsedOwn = own;
+            }
             bool jeans = !isChild && r.NextDouble() < .45;
             foreach (Renderer p in parts)
             {

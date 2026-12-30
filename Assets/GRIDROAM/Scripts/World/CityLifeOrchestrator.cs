@@ -621,6 +621,8 @@ namespace OurWorld.World
                     if (!RelocateCitizenNear(c, playerPos)) { c.TurnTimer = .5f; continue; }
                     c.TurnTimer = 0f;
                     c.Root.SetActive(true);
+                    NpcPathPlanner.ResetMotion(tr);
+                    c.Humanoid?.SetLocomotion(0f, true, 0f);
                     continue;
                 }
 
@@ -630,17 +632,37 @@ namespace OurWorld.World
                     c.Mind.Cancel();
                     if (evadeDir.sqrMagnitude > 0.01f)
                     {
-                        tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(evadeDir, Vector3.up), 1f - Mathf.Exp(-10f * dt));
+                        float evadeSpd = Mathf.Max(c.Speed, 1.45f);
                         Vector3 evRef = evadeDir;
-                        NpcSmartNavigation.MoveActorSafely(tr, c.Rb, evadeDir * (Mathf.Max(c.Speed, 1.45f) * dt), ref evRef, false, 0.28f);
-                        NpcPathPlanner.SettleOnGround(tr, dt);
-                        c.Humanoid?.SetLocomotion(NpcPathPlanner.ShownSpeed(tr, Mathf.Max(c.Speed, 1.45f), dt), true, 0f, evadeDir);
+                        bool moved = NpcSmartNavigation.MoveActorSafely(tr, c.Rb, evadeDir * (evadeSpd * dt), ref evRef, false, 0.28f);
+                        if (moved)
+                        {
+                            tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(evadeDir, Vector3.up), 1f - Mathf.Exp(-10f * dt));
+                            NpcPathPlanner.SettleOnGround(tr, dt);
+                            c.Humanoid?.SetLocomotion(NpcPathPlanner.ShownSpeed(tr, evadeSpd, dt), true, 0f, evadeDir);
+                        }
+                        else
+                        {
+                            NpcPathPlanner.ResetMotion(tr);
+                            NpcPathPlanner.SettleOnGround(tr, dt);
+                            c.Humanoid?.SetLocomotion(0f, true, 0f);
+                        }
                     }
                     else
                     {
                         NpcPathPlanner.NotifyWaiting(tr);
+                        NpcPathPlanner.SettleOnGround(tr, dt);
                         c.Humanoid?.SetLocomotion(0f, true, 0f);
                     }
+                    continue;
+                }
+
+                if (!c.Mind.Seated && NpcPathPlanner.OverWater(tr.position))
+                {
+                    c.Mind.Cancel();
+                    NpcPathPlanner.ResetMotion(tr);
+                    c.TurnTimer = 0f;
+                    c.Root.SetActive(false);
                     continue;
                 }
 
@@ -655,19 +677,34 @@ namespace OurWorld.World
                 if (way == NpcWay.Blocked)
                 {
                     // Out over the water by whatever accident: gone at once, back on a pavement in a moment.
-                    if (NpcPathPlanner.OverWater(tr.position)) { c.Mind.Cancel(); c.TurnTimer = 0f; c.Root.SetActive(false); continue; }
+                    if (NpcPathPlanner.OverWater(tr.position)) { c.Mind.Cancel(); NpcPathPlanner.ResetMotion(tr); c.TurnTimer = 0f; c.Root.SetActive(false); continue; }
                     c.TurnTimer = 40f;
                     float turn = (c.Turns++ & 3) == 3 ? 180f : UnityEngine.Random.Range(-70f, 70f);
                     c.Dir = Quaternion.Euler(0f, turn, 0f) * tr.forward;
                     c.Dir.y = 0f;
                     c.Goal = NpcSmartNavigation.SnapPointOffRoadwayToSidewalk(tr.position + c.Dir.normalized * UnityEngine.Random.Range(14f, 25f));
                 }
-                if (way != NpcWay.Go) { c.Humanoid?.SetLocomotion(0f, true, 0f); continue; }
-                tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(steer, Vector3.up), 1f - Mathf.Exp(-6f * dt));
+                if (way != NpcWay.Go)
+                {
+                    NpcPathPlanner.ResetMotion(tr);
+                    NpcPathPlanner.SettleOnGround(tr, dt);
+                    c.Humanoid?.SetLocomotion(0f, true, 0f);
+                    continue;
+                }
                 Vector3 pRef = steer;
-                NpcSmartNavigation.MoveActorSafely(tr, c.Rb, steer * (c.Speed * dt), ref pRef, false, 0.28f);
-                NpcPathPlanner.SettleOnGround(tr, dt);
-                c.Humanoid?.SetLocomotion(NpcPathPlanner.ShownSpeed(tr, c.Speed, dt), true, 0f, steer);
+                bool stepped = NpcSmartNavigation.MoveActorSafely(tr, c.Rb, steer * (c.Speed * dt), ref pRef, false, 0.28f);
+                if (stepped)
+                {
+                    tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(steer, Vector3.up), 1f - Mathf.Exp(-6f * dt));
+                    NpcPathPlanner.SettleOnGround(tr, dt);
+                    c.Humanoid?.SetLocomotion(NpcPathPlanner.ShownSpeed(tr, c.Speed, dt), true, 0f, steer);
+                }
+                else
+                {
+                    NpcPathPlanner.ResetMotion(tr);
+                    NpcPathPlanner.SettleOnGround(tr, dt);
+                    c.Humanoid?.SetLocomotion(0f, true, 0f);
+                }
 
                 c.ChatTimer -= dt;
                 if (c.ChatTimer <= 0f && sqDist <= 11f * 11f)

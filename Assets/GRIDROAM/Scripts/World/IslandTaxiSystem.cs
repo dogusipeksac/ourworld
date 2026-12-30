@@ -229,7 +229,7 @@ namespace OurWorld.World
                 "AiTaxiDriver",
                 taxiSeatPos,
                 scale: Mathf.Clamp(taxiHeadroom / 0.87f, 0.84f, 0.96f),
-                seed: 7,
+                seed: 2,
                 useTaxiShirt: true,
                 wheelCenterInParent: taxiWheelCenter,
                 wheelRadius: taxiWheelRadius,
@@ -248,6 +248,7 @@ namespace OurWorld.World
 
             _boardTrigger = taxiGo.AddComponent<InteractableTrigger>();
             _boardTrigger.Configure(InteractableKind.InspectObject, "istanbul_live_taxi_board", "ui.btn.interact", 4.2f);
+            _boardTrigger.MovesAtRuntime = true;
             _boardTrigger.SetCustomPrompt(
                 "🚖 Sarı Taksiye Bin & Taksicilik Yap (34 TKS 131)",
                 "🚖 Drive Yellow Taxi & Start Taxi Shift (34 TKS 131)");

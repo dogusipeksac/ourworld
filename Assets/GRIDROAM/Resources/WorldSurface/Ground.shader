@@ -208,6 +208,7 @@ Shader "GRIDROAM/Ground"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         LOD 100
 
+
         Pass
         {
             Name "ForwardLit"
@@ -247,7 +248,40 @@ Shader "GRIDROAM/Ground"
             ENDHLSL
         }
 
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex V
+            #pragma fragment F
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection;
+            struct A { float3 p : POSITION; half3 n : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            float4 V(A v) : SV_POSITION
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(v.p), TransformObjectToWorldNormal(v.n), _LightDirection)));
+            }
+            half4 F() : SV_Target { return 0; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex V
+            #pragma fragment F
+            #pragma multi_compile_instancing
+            struct A { float3 p : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            float4 V(A v) : SV_POSITION { UNITY_SETUP_INSTANCE_ID(v); return TransformObjectToHClip(v.p); }
+            half4 F(float4 p : SV_POSITION) : SV_Target { return p.z; }
+            ENDHLSL
+        }
     }
 }

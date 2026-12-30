@@ -72,7 +72,7 @@ namespace OurWorld.World
         }
 
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
-        private MaterialPropertyBlock _lightMpb;
+        private readonly Dictionary<Renderer, Material[]> _lightOrigMats = new Dictionary<Renderer, Material[]>(128);
         private Camera _cachedMainCam;
 
         private struct ColliderMeta
@@ -154,6 +154,8 @@ namespace OurWorld.World
         private float _spawnCheckTimer;
 
         private int _hijackedCounter;
+        private int _spawnPaintSeq;
+        private int _lastSpawnPaintIdx = -1;
 
         public void Configure(
             GameObject prefab,
@@ -444,6 +446,7 @@ namespace OurWorld.World
         private static Color? TrySampleCarBodyColor(GameObject car)
         {
             if (car == null) return null;
+            if (car.TryGetComponent(out VehicleRig rig) && rig.PaintOverride.HasValue) return rig.PaintOverride.Value;
             Renderer[] rends = car.GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < rends.Length; i++)
             {
@@ -795,15 +798,12 @@ namespace OurWorld.World
                                           n.IndexOf("BrakeLight", StringComparison.OrdinalIgnoreCase) >= 0);
                 if (!isHead && !isTail) continue;
 
-                // Enable _EMISSION keyword once at cache build so hot-path toggles never allocate sharedMaterials arrays
-                Material[] mats = rends[r].sharedMaterials;
-                for (int m = 0; m < mats.Length; m++)
-                {
-                    if (mats[m] != null && !mats[m].IsKeywordEnabled("_EMISSION"))
-                        mats[m].EnableKeyword("_EMISSION");
-                }
                 if (isHead) cached.HeadlightRenderers.Add(rends[r]);
                 else cached.TaillightRenderers.Add(rends[r]);
+                if (!_lightOrigMats.ContainsKey(rends[r]))
+                {
+                    _lightOrigMats[rends[r]] = rends[r].sharedMaterials;
+                }
             }
 
             Transform[] allT = go.GetComponentsInChildren<Transform>(true);
@@ -839,16 +839,8 @@ namespace OurWorld.World
 
             agent.LightsInit = true;
             agent.LastNightLightState = isNight;
-            if (_lightMpb == null) _lightMpb = new MaterialPropertyBlock();
             Color col = isNight ? new Color(1.0f, 0.94f, 0.76f) * 3.8f : Color.black;
-            for (int r = 0; r < agent.HeadlightRenderers.Count; r++)
-            {
-                Renderer rend = agent.HeadlightRenderers[r];
-                if (rend == null) continue;
-                rend.GetPropertyBlock(_lightMpb);
-                _lightMpb.SetColor(EmissionColorId, col);
-                rend.SetPropertyBlock(_lightMpb);
-            }
+            ApplyAgentLightEmission(agent.HeadlightRenderers, col, isNight);
             UpdateAgentBrakeLights(agent, agent.LastBrakingLightState, isNight, force: true);
         }
 
@@ -858,17 +850,48 @@ namespace OurWorld.World
             if (!force && agent.LastBrakingLightState == braking) return;
             agent.LastBrakingLightState = braking;
 
-            if (_lightMpb == null) _lightMpb = new MaterialPropertyBlock();
+            bool lit = braking || isNight;
             Color tailCol = braking
                 ? new Color(1.0f, 0.10f, 0.06f) * 4.6f
                 : (isNight ? new Color(0.95f, 0.12f, 0.08f) * 1.35f : Color.black);
-            for (int r = 0; r < agent.TaillightRenderers.Count; r++)
+            ApplyAgentLightEmission(agent.TaillightRenderers, tailCol, lit);
+        }
+
+        private void ApplyAgentLightEmission(List<Renderer> renderers, Color emission, bool enableEmission)
+        {
+            for (int r = 0; r < renderers.Count; r++)
             {
-                Renderer rend = agent.TaillightRenderers[r];
+                Renderer rend = renderers[r];
                 if (rend == null) continue;
-                rend.GetPropertyBlock(_lightMpb);
-                _lightMpb.SetColor(EmissionColorId, tailCol);
-                rend.SetPropertyBlock(_lightMpb);
+                if (!_lightOrigMats.TryGetValue(rend, out Material[] origMats) || origMats == null)
+                {
+                    origMats = rend.sharedMaterials;
+                    _lightOrigMats[rend] = origMats;
+                }
+                if (origMats == null || origMats.Length == 0) continue;
+                if (rend.HasPropertyBlock()) rend.SetPropertyBlock(null);
+
+                if (origMats.Length == 1)
+                {
+                    Material orig = origMats[0];
+                    if (orig != null)
+                    {
+                        rend.sharedMaterial = enableEmission
+                            ? RuntimeMaterialCache.GetEmissiveVariant(orig, emission, enableEmissionKeyword: true)
+                            : RuntimeMaterialCache.GetEmissiveVariant(orig, Color.black, enableEmissionKeyword: false);
+                    }
+                    continue;
+                }
+
+                Material[] swapped = new Material[origMats.Length];
+                for (int m = 0; m < origMats.Length; m++)
+                {
+                    Material orig = origMats[m];
+                    swapped[m] = orig != null
+                        ? RuntimeMaterialCache.GetEmissiveVariant(orig, enableEmission ? emission : Color.black, enableEmissionKeyword: enableEmission)
+                        : null;
+                }
+                rend.sharedMaterials = swapped;
             }
         }
 
@@ -1127,6 +1150,24 @@ namespace OurWorld.World
                 }
                 float cruise = cruiseSpeed * UnityEngine.Random.Range(0.85f, 1.12f);
                 CachedVehicleVisuals vis = GetOrBuildVisuals(go);
+                if (go.TryGetComponent(out VehicleRig spawnRig))
+                {
+                    int nearPaintA = -1, nearPaintB = -1;
+                    for (int a = 0; a < _activeAgents.Count; a++)
+                    {
+                        GameObject other = _activeAgents[a].Go;
+                        if (other == null) continue;
+                        if ((other.transform.position - wp.position).sqrMagnitude > 55f * 55f) continue;
+                        if (other.TryGetComponent(out VehicleRig otherRig) && otherRig.PaintIndex >= 0)
+                        {
+                            if (nearPaintA < 0) nearPaintA = otherRig.PaintIndex;
+                            else if (nearPaintB < 0 && otherRig.PaintIndex != nearPaintA) nearPaintB = otherRig.PaintIndex;
+                        }
+                    }
+                    int pIdx = VehicleRig.PickTrafficPaintIndex(++_spawnPaintSeq, nearPaintA >= 0 ? nearPaintA : _lastSpawnPaintIdx, nearPaintB);
+                    _lastSpawnPaintIdx = pIdx;
+                    spawnRig.SetTrafficPaint(VehicleRig.GetTrafficPaint(pIdx), pIdx);
+                }
                 if (vis.BodyVisual != null) vis.BodyVisual.localRotation = Quaternion.identity;
 
                 ActiveAgent recycled = _agentPool.Count > 0 ? _agentPool.Pop() : new ActiveAgent();

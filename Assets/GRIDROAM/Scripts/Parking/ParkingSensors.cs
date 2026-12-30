@@ -161,7 +161,13 @@ namespace OurWorld.Parking
         public void Outline(ParkingBay b, Color c)
         {
             _box.enabled = b != null; if (b == null) return;
-            _box.positionCount = 4; _box.material.color = c; if (_box.material.HasProperty("_BaseColor")) _box.material.SetColor("_BaseColor", c);
+            _box.positionCount = 4;
+            if (_sharedGuideMat != null)
+            {
+                _box.sharedMaterial = RuntimeMaterialCache.GetTintedVariant(_sharedGuideMat, c);
+            }
+            _box.startColor = c;
+            _box.endColor = c;
             for (int i = 0; i < 4; i++) _box.SetPosition(i, b.Centre + Vector3.up * .05f + b.Rotation * new Vector3((i == 0 || i == 3 ? -.5f : .5f) * b.Width, 0f, (i < 2 ? -.5f : .5f) * b.Length));
         }
     }

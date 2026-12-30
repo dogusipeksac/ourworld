@@ -21,7 +21,9 @@ Shader "GRIDROAM/LakeSurface"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "GridroamSea.hlsl"
-            float _Stream;
+            CBUFFER_START(UnityPerMaterial)
+                float _Stream;
+            CBUFFER_END
             TEXTURE2D(_Waves);
             SAMPLER(sampler_Waves);
             float4 _GridroamLakeBoat;
@@ -127,7 +129,9 @@ Shader "GRIDROAM/LakeSurface"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "GridroamSea.hlsl"
-            float _Stream;
+            CBUFFER_START(UnityPerMaterial)
+                float _Stream;
+            CBUFFER_END
             TEXTURE2D(_Waves);
             SAMPLER(sampler_Waves);
 

@@ -167,11 +167,11 @@ namespace OurWorld.World
             if (((Time.frameCount + self.GetInstanceID()) & 3) != 0) return;
             Vector3 p = self.position;
             float best = float.MaxValue, y = p.y;
-            int n = Physics.RaycastNonAlloc(p + Vector3.up * .6f, Vector3.down, Hits, .6f + MaxDrop, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int n = Physics.RaycastNonAlloc(p + Vector3.up * .72f, Vector3.down, Hits, .72f + MaxDrop, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
                 if (Hits[i].distance < best && Hits[i].normal.y > .6f && !Hits[i].collider.transform.IsChildOf(self) && !NpcSmartNavigation.IsPerson(Hits[i].collider)) { best = Hits[i].distance; y = Hits[i].point.y; }
             float gap = y - p.y;
-            if (best == float.MaxValue || gap > .32f || Mathf.Abs(gap) < .004f) return;
+            if (best == float.MaxValue || gap > .45f || Mathf.Abs(gap) < .004f) return;
             bool drop = gap < -.32f;
             if (drop && y < -.1f) return;                                   // the bed of the sea is no place to land on
             p.y = Mathf.MoveTowards(p.y, y, (drop ? 18f : 6.4f) * dt);      // every fourth frame, so a quarter of this per second

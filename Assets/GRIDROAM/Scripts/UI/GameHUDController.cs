@@ -755,6 +755,7 @@ namespace OurWorld.UI
             {
                 HandleObjectiveChanged(MissionManager.Instance.ActiveMission, MissionManager.Instance.CurrentStep);
             }
+            IsolateFrequentHudSubCanvases();
             HandleJobStateChanged();
         }
 
@@ -793,6 +794,7 @@ namespace OurWorld.UI
             {
                 HandleObjectiveChanged(MissionManager.Instance.ActiveMission, MissionManager.Instance.CurrentStep);
             }
+            IsolateFrequentHudSubCanvases();
 
             HandleJobStateChanged();
 
@@ -809,6 +811,31 @@ namespace OurWorld.UI
                 editorHintText.gameObject.SetActive(false);
 #endif
             }
+        }
+
+        private void IsolateFrequentHudSubCanvases()
+        {
+            TryAddNonInteractiveSubCanvas(clockText != null ? clockText.gameObject : null);
+            TryAddNonInteractiveSubCanvas(timerContainer);
+            TryAddNonInteractiveSubCanvas(telemetryPanel);
+            if (speedRingFillImage != null && speedRingFillImage.transform.parent != null)
+            {
+                TryAddNonInteractiveSubCanvas(speedRingFillImage.transform.parent.gameObject);
+            }
+            else if (speedText != null)
+            {
+                TryAddNonInteractiveSubCanvas(speedText.gameObject);
+            }
+        }
+
+        private static void TryAddNonInteractiveSubCanvas(GameObject target)
+        {
+            if (target == null) return;
+            if (target.GetComponent<Canvas>() != null) return;
+            // Never place a sub-Canvas without GraphicRaycaster over interactive Selectables (Buttons/Sliders).
+            if (target.GetComponentInChildren<Selectable>(true) != null) return;
+            Canvas sub = target.AddComponent<Canvas>();
+            sub.overrideSorting = false;
         }
 
         private void RefreshStaticLabels()
@@ -921,7 +948,8 @@ namespace OurWorld.UI
                         int secs = totalSec % 60;
                         timerText.text = $"{mins:00}:{secs:00}";
                     }
-                    timerText.color = rem <= 15f ? DangerRedColor : OffWhiteColor;
+                    Color targetTimerCol = rem <= 15f ? DangerRedColor : OffWhiteColor;
+                    if (timerText.color != targetTimerCol) timerText.color = targetTimerCol;
                 }
             }
 
@@ -937,7 +965,12 @@ namespace OurWorld.UI
                     _lastDisplayedSpeedKmh = kmhInt;
                     speedText.text = kmhInt.ToString();
                 }
-                if (speedRingFillImage != null) speedRingFillImage.fillAmount = Mathf.Clamp01(kmh / player.CurrentBicycle.MaxSpeedKmh) * 0.75f;
+                if (speedRingFillImage != null)
+                {
+                    float bikeFill = Mathf.Clamp01(kmh / player.CurrentBicycle.MaxSpeedKmh) * 0.75f;
+                    if (Mathf.Abs(speedRingFillImage.fillAmount - bikeFill) >= 0.002f)
+                        speedRingFillImage.fillAmount = bikeFill;
+                }
             }
             else if (player != null && player.IsDriving && player.CurrentVehicle != null)
             {
@@ -965,14 +998,19 @@ namespace OurWorld.UI
                 if (speedRingFillImage != null)
                 {
                     float targetFill = Mathf.Clamp01(kmhFloat / 150f) * 0.75f;
-                    speedRingFillImage.fillAmount = Mathf.Lerp(speedRingFillImage.fillAmount, targetFill, 1f - Mathf.Exp(-14f * Time.deltaTime));
+                    float nextFill = Mathf.Lerp(speedRingFillImage.fillAmount, targetFill, 1f - Mathf.Exp(-14f * Time.deltaTime));
+                    if (Mathf.Abs(speedRingFillImage.fillAmount - nextFill) >= 0.002f)
+                        speedRingFillImage.fillAmount = nextFill;
                 }
 
                 if (fuelFillImage != null)
                 {
                     float f = Mathf.Clamp01(veh.Fuel);
-                    fuelFillImage.fillAmount = f;
-                    fuelFillImage.color = f < 0.18f ? DangerRedColor : AccentTealColor;
+                    if (Mathf.Abs(fuelFillImage.fillAmount - f) >= 0.002f)
+                        fuelFillImage.fillAmount = f;
+                    Color targetFuelCol = f < 0.18f ? DangerRedColor : AccentTealColor;
+                    if (fuelFillImage.color != targetFuelCol)
+                        fuelFillImage.color = targetFuelCol;
                 }
             }
 

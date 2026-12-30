@@ -24,7 +24,9 @@ Shader "GRIDROAM/BosphorusSurface"
             TEXTURE2D(_Waves);
             SAMPLER(sampler_Waves);
             #include "GridroamSea.hlsl"
-            float4 _Basin;
+            CBUFFER_START(UnityPerMaterial)
+                float4 _Basin;
+            CBUFFER_END
 
             struct Varyings
             {
@@ -165,7 +167,9 @@ Shader "GRIDROAM/BosphorusSurface"
             TEXTURE2D(_Waves);
             SAMPLER(sampler_Waves);
             #include "GridroamSea.hlsl"
-            float4 _Basin;
+            CBUFFER_START(UnityPerMaterial)
+                float4 _Basin;
+            CBUFFER_END
 
             struct VaryingsLow
             {

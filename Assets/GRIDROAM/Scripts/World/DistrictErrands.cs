@@ -250,6 +250,7 @@ namespace OurWorld.World
                 : e.Look == CharacterArchetype.CasualFemale ? new Color(.88f, .60f, .28f) : new Color(.26f, .46f, .58f);
             MixamoNpcSkin.TryAttach(hum, e.Look, shirt, leatherCoat: false, tintStrength: .8f);
             var b = new Body { Who = e, Hum = hum, Root = hum.gameObject, Trigger = hum.gameObject.AddComponent<InteractableTrigger>() };
+            b.Trigger.MovesAtRuntime = true;
             b.Mark = new GameObject("ErrandMark");                                 // an exclamation mark over the head
             b.Mark.transform.SetParent(hum.transform, false);
             b.Mark.transform.localPosition = new Vector3(0f, 2.2f, 0f);

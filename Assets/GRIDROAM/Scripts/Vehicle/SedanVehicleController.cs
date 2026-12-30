@@ -146,6 +146,7 @@ namespace OurWorld.Vehicle
         private readonly List<Color> _taillightBaseEmissions = new List<Color>();
         private readonly List<Renderer> _reverseRenderers = new List<Renderer>();
         private MaterialPropertyBlock _mpb;
+        private readonly Dictionary<Renderer, Material[]> _lightOriginalMaterials = new Dictionary<Renderer, Material[]>(16);
         private bool _lastBrakingVisual;
         private bool _lastReversingVisual;
         private bool _lastHeadlightOnVisual;
@@ -267,6 +268,7 @@ namespace OurWorld.Vehicle
         };
 
         public bool IsPlayerDriving => _isPlayerDriving;
+        public bool IsInputLocked => _inputLocked;
         public bool AreHeadlightsOn => _lastHeadlightOnVisual;
         public bool IsEngineFlooded => _waterFloodTimer > 0f;
         public bool IsAlarmActive => _alarmTimer > 0f;
@@ -1331,27 +1333,11 @@ namespace OurWorld.Vehicle
             {
                 _headlightsInitialized = true;
                 _lastHeadlightOnVisual = headlightsOn;
-                if (_mpb == null) _mpb = new MaterialPropertyBlock();
 
                 Color headEmission = headlightsOn ? new Color(1.0f, 0.92f, 0.70f) * 4.5f : Color.black;
                 for (int i = 0; i < _headlightRenderers.Count; i++)
                 {
-                    Renderer r = _headlightRenderers[i];
-                    if (r == null) continue;
-                    if (headlightsOn)
-                    {
-                        Material[] mats = r.sharedMaterials;
-                        for (int m = 0; m < mats.Length; m++)
-                        {
-                            if (mats[m] != null && !mats[m].IsKeywordEnabled("_EMISSION"))
-                            {
-                                mats[m].EnableKeyword("_EMISSION");
-                            }
-                        }
-                    }
-                    r.GetPropertyBlock(_mpb);
-                    _mpb.SetColor(EmissionColorId, headEmission);
-                    r.SetPropertyBlock(_mpb);
+                    ApplyCachedLightEmission(_headlightRenderers[i], headEmission, headlightsOn);
                 }
             }
         }
@@ -1664,6 +1650,7 @@ namespace OurWorld.Vehicle
             _rb.rotation = rotation;
             transform.SetPositionAndRotation(position, rotation);
             Physics.SyncTransforms();
+            if (!_rb.isKinematic) _rb.WakeUp();
             _currentSteerAngle = 0f;
             _prevVelocity = Vector3.zero;
             _parkedSleepTimer = 0f;
@@ -1836,26 +1823,17 @@ namespace OurWorld.Vehicle
         private void ApplyAlarmStrobeVisuals(bool on)
         {
             if (!_lightsCached) CacheVisualReferences();
-            if (_mpb == null) _mpb = new MaterialPropertyBlock();
 
             Color headCol = on ? new Color(1.0f, 0.72f, 0.14f) * 4.2f : Color.black;
             for (int i = 0; i < _headlightRenderers.Count; i++)
             {
-                Renderer r = _headlightRenderers[i];
-                if (r == null) continue;
-                r.GetPropertyBlock(_mpb);
-                _mpb.SetColor(EmissionColorId, headCol);
-                r.SetPropertyBlock(_mpb);
+                ApplyCachedLightEmission(_headlightRenderers[i], headCol, on);
             }
 
             float tailMult = on ? 4.2f : 0.25f;
             for (int i = 0; i < _taillightRenderers.Count; i++)
             {
-                Renderer r = _taillightRenderers[i];
-                if (r == null) continue;
-                r.GetPropertyBlock(_mpb);
-                _mpb.SetColor(EmissionColorId, _taillightBaseEmissions[i] * tailMult);
-                r.SetPropertyBlock(_mpb);
+                ApplyCachedLightEmission(_taillightRenderers[i], _taillightBaseEmissions[i] * tailMult, enableEmission: true);
             }
         }
 
@@ -2306,6 +2284,7 @@ namespace OurWorld.Vehicle
             float damageTorqueMult = _damageSystem != null ? _damageSystem.EngineTorqueMultiplier : 1f;
             if (!parked && hasFuel && _waterFloodTimer <= 0f && damageTorqueMult > 0.01f && !handbrake && _shiftTimer <= 0f && effectiveThrottle > 0.001f && drivenWheelCount > 0 && activeGearRatio > 0f)
             {
+                if (_rb.IsSleeping() && !_rb.isKinematic) _rb.WakeUp();
                 float engineTorque = EvaluateEngineTorque(EngineRpm) * DynTorque(EngineRpm, speedKmh) * damageTorqueMult * VehicleCare.EngineMultiplier(OwnedCare) * liveFactor * _dealershipTorqueMult;
                 // Legacy Shop/Mall turbo kit is already folded into turboStage >= 1 in ApplyTuningFromSave;
                 // never double-count it on top of Stage 1-3 turbo!
@@ -2825,10 +2804,42 @@ namespace OurWorld.Vehicle
             }
         }
 
+        private void ApplyCachedLightEmission(Renderer r, Color emission, bool enableEmission)
+        {
+            if (r == null) return;
+            if (!_lightOriginalMaterials.TryGetValue(r, out Material[] origMats) || origMats == null)
+            {
+                origMats = r.sharedMaterials;
+                _lightOriginalMaterials[r] = origMats;
+            }
+            if (origMats == null || origMats.Length == 0) return;
+            if (r.HasPropertyBlock()) r.SetPropertyBlock(null);
+
+            if (origMats.Length == 1)
+            {
+                if (origMats[0] != null)
+                {
+                    r.sharedMaterial = RuntimeMaterialCache.GetEmissiveVariant(
+                        origMats[0],
+                        enableEmission ? emission : Color.black,
+                        enableEmissionKeyword: enableEmission);
+                }
+                return;
+            }
+
+            Material[] swapped = new Material[origMats.Length];
+            for (int m = 0; m < origMats.Length; m++)
+            {
+                swapped[m] = origMats[m] != null
+                    ? RuntimeMaterialCache.GetEmissiveVariant(origMats[m], enableEmission ? emission : Color.black, enableEmissionKeyword: enableEmission)
+                    : null;
+            }
+            r.sharedMaterials = swapped;
+        }
+
         private void UpdateLightVisuals()
         {
             if (!_lightsCached) CacheVisualReferences();
-            if (_mpb == null) _mpb = new MaterialPropertyBlock();
 
             if (_alarmTimer > 0f)
             {
@@ -2843,11 +2854,8 @@ namespace OurWorld.Vehicle
                 float mult = IsBraking ? 4f : 1f;
                 for (int i = 0; i < _taillightRenderers.Count; i++)
                 {
-                    Renderer r = _taillightRenderers[i];
-                    if (r == null) continue;
-                    r.GetPropertyBlock(_mpb);
-                    _mpb.SetColor(EmissionColorId, _taillightBaseEmissions[i] * mult);
-                    r.SetPropertyBlock(_mpb);
+                    Color em = _taillightBaseEmissions[i] * mult;
+                    ApplyCachedLightEmission(_taillightRenderers[i], em, enableEmission: em != Color.black);
                 }
             }
 
@@ -2857,11 +2865,7 @@ namespace OurWorld.Vehicle
                 Color revColor = IsReversing ? new Color(1.0f, 0.98f, 0.92f) * 3.5f : Color.black;
                 for (int i = 0; i < _reverseRenderers.Count; i++)
                 {
-                    Renderer r = _reverseRenderers[i];
-                    if (r == null) continue;
-                    r.GetPropertyBlock(_mpb);
-                    _mpb.SetColor(EmissionColorId, revColor);
-                    r.SetPropertyBlock(_mpb);
+                    ApplyCachedLightEmission(_reverseRenderers[i], revColor, IsReversing);
                 }
             }
 
@@ -2925,10 +2929,9 @@ namespace OurWorld.Vehicle
             {
                 Renderer r = group[i];
                 if (r == null) continue;
-                r.GetPropertyBlock(_mpb);
                 if (on)
                 {
-                    _mpb.SetColor(EmissionColorId, amberEmission);
+                    ApplyCachedLightEmission(r, amberEmission, enableEmission: true);
                 }
                 else
                 {
@@ -2936,18 +2939,19 @@ namespace OurWorld.Vehicle
                     int tailIdx = _taillightRenderers.IndexOf(r);
                     if (isHead)
                     {
-                        _mpb.SetColor(EmissionColorId, _lastHeadlightOnVisual ? new Color(1.0f, 0.92f, 0.70f) * 4.5f : Color.black);
+                        Color em = _lastHeadlightOnVisual ? new Color(1.0f, 0.92f, 0.70f) * 4.5f : Color.black;
+                        ApplyCachedLightEmission(r, em, _lastHeadlightOnVisual);
                     }
                     else if (tailIdx >= 0 && tailIdx < _taillightBaseEmissions.Count)
                     {
-                        _mpb.SetColor(EmissionColorId, _taillightBaseEmissions[tailIdx] * (IsBraking ? 4f : 1f));
+                        Color em = _taillightBaseEmissions[tailIdx] * (IsBraking ? 4f : 1f);
+                        ApplyCachedLightEmission(r, em, enableEmission: em != Color.black);
                     }
                     else
                     {
-                        _mpb.SetColor(EmissionColorId, Color.black);
+                        ApplyCachedLightEmission(r, Color.black, enableEmission: false);
                     }
                 }
-                r.SetPropertyBlock(_mpb);
             }
         }
 

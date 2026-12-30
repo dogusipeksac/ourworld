@@ -569,6 +569,7 @@ namespace OurWorld.World
             }
             EnsureUiBuilt();
             RefreshUi();
+            if (_canvas != null) _canvas.gameObject.SetActive(true);
             _modalRoot.SetActive(true);
             GameFeelAudio.PlayUiClick();
         }
@@ -578,6 +579,7 @@ namespace OurWorld.World
             if (!_isUiOpen) return;
             _isUiOpen = false;
             if (_modalRoot != null) _modalRoot.SetActive(false);
+            if (_canvas != null) _canvas.gameObject.SetActive(false);
             PlayerModeController mode = PlayerModeController.Instance;
             if (mode != null)
             {

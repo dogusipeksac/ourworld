@@ -72,11 +72,23 @@ namespace OurWorld.Vehicle
         }
 
         private static readonly Dictionary<string, BakedPose> PoseCache = new Dictionary<string, BakedPose>(48);
+        private static string _lastDriverKey;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             PoseCache.Clear();
+            _lastDriverKey = null;
+        }
+
+        private static string PickDriverKey(string[] pool, int seed)
+        {
+            int idx = Mathf.Abs(seed) % pool.Length;
+            string key = pool[idx];
+            if (pool.Length > 1 && key == _lastDriverKey)
+                key = pool[(idx + 1) % pool.Length];
+            _lastDriverKey = key;
+            return key;
         }
 
         /// <summary>
@@ -201,7 +213,7 @@ namespace OurWorld.Vehicle
             // 1. Seated Mixamo Driver with analytical 2-bone IK locking both palms onto this CoachStyle's exact wheel rim
             Vector3 driverPos = GetSeatLocalPosition(rig.Style, isPassenger: false, out float driverHeadroom);
             GetSteeringWheelSpec(rig.Style, out Vector3 swCenter, out float swRadius, out float swTilt);
-            string driverKey = AdultCharacterKeys[s % AdultCharacterKeys.Length];
+            string driverKey = PickDriverKey(AdultCharacterKeys, s);
             int driverLookSeed = s * 7919 + 137;
             Color? driverUniform = rig.Style == CoachStyle.Patrol ? new Color(0.14f, 0.22f, 0.38f) : (Color?)null;
 
@@ -237,6 +249,7 @@ namespace OurWorld.Vehicle
             {
                 Vector3 paxPos = GetSeatLocalPosition(rig.Style, isPassenger: true, out float paxHeadroom);
                 string paxKey = AdultCharacterKeys[(s + 3) % AdultCharacterKeys.Length];
+                if (paxKey == driverKey) paxKey = AdultCharacterKeys[(s + 4) % AdultCharacterKeys.Length];
                 int paxLookSeed = s * 6151 + 521;
                 SpawnBakedMixamoPerson(
                     root.transform,
@@ -296,7 +309,7 @@ namespace OurWorld.Vehicle
             holder.transform.SetParent(parent, false);
 
             string[] driverKeys = { "Baris", "Emre", "Selim", "Kaan" };
-            string key = driverKeys[s % driverKeys.Length];
+            string key = PickDriverKey(driverKeys, s);
             int lookSeed = s * 4999 + 73;
 
             Color? uniform = useUniform
@@ -449,7 +462,8 @@ namespace OurWorld.Vehicle
                 elder: pose.IsElder,
                 uniform: uniformColor,
                 darkCoat: false,
-                isChild: false);
+                isChild: false,
+                deterministic: true);
         }
 
         // ==================== ONE-TIME MIXAMO HUMANOID IK POSE BAKER ====================

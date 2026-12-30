@@ -213,14 +213,18 @@ namespace OurWorld.World
 
         public static GoalDef NextGoal()
         {
-            foreach (GoalDef g in Goals) if (!IsClaimed(g)) return g;
+            IReadOnlyList<GoalDef> goals = Goals;
+            for (int i = 0; i < goals.Count; i++)
+                if (!IsClaimed(goals[i])) return goals[i];
             return null;
         }
 
         public static int ClaimedCount()
         {
             int n = 0;
-            foreach (GoalDef g in Goals) if (IsClaimed(g)) n++;
+            IReadOnlyList<GoalDef> goals = Goals;
+            for (int i = 0; i < goals.Count; i++)
+                if (IsClaimed(goals[i])) n++;
             return n;
         }
 
@@ -237,8 +241,10 @@ namespace OurWorld.World
         {
             SaveManager sm = SaveManager.Instance;
             if (sm == null || sm.Data == null) return null;
-            foreach (GoalDef g in Goals)
+            IReadOnlyList<GoalDef> goals = Goals;
+            for (int i = 0; i < goals.Count; i++)
             {
+                GoalDef g = goals[i];
                 if (IsClaimed(g)) continue;
                 if (g.Current() < g.Target) continue;
                 if (sm.Data.claimedGoalIds == null) sm.Data.claimedGoalIds = new List<string>();
@@ -282,8 +288,12 @@ namespace OurWorld.World
         private float _nextLayout;
         private string _lastShownGoalId;
         private int _lastShownGoalCur = -1;
+        private string _lastTextGoalId;
+        private int _lastTextGoalCur = -1;
+        private bool _lastTextEn;
         private float _showCardUntil = -1f;
         private bool _wasAllowed;
+        private readonly Dictionary<int, bool> _scrimById = new Dictionary<int, bool>(32);
 
         private void Update()
         {
@@ -355,7 +365,13 @@ namespace OurWorld.World
             {
                 RectTransform sib = parent.GetChild(i) as RectTransform;
                 if (sib == null || sib == _card || !sib.gameObject.activeInHierarchy) continue;
-                if (sib.name.StartsWith("HudScrim")) continue;
+                int sibId = sib.GetInstanceID();
+                if (!_scrimById.TryGetValue(sibId, out bool isScrim))
+                {
+                    isScrim = sib.name.StartsWith("HudScrim", System.StringComparison.Ordinal);
+                    _scrimById[sibId] = isScrim;
+                }
+                if (isScrim) continue;
                 if (!sib.TryGetComponent(out Graphic g) || !g.enabled || g.color.a <= 0.01f || EffectiveAlpha(sib) <= 0.01f) continue;
                 sib.GetWorldCorners(Corners);
                 Vector3 bl = parent.InverseTransformPoint(Corners[0]);
@@ -470,11 +486,17 @@ namespace OurWorld.World
             if (!showNow || !_card.gameObject.activeSelf) return;
 
             bool en = LocalizationService.IsEnglish;
-            float p = ProgressionGoals.Progress01(g);
-            _title.text = (en ? "★ Goal: " : "★ Hedef: ") + g.Name;
-            _value.text = $"{ProgressionGoals.FormatValue(g, cur)} / {ProgressionGoals.FormatValue(g, g.Target)}" + (g.Reward > 0 ? $" · +{g.Reward}₺" : string.Empty);
-            RectTransform frt = _fill.rectTransform;
-            frt.anchorMax = new Vector2(Mathf.Max(0.04f, p), 1f);
+            if (_lastTextGoalId != g.Id || _lastTextGoalCur != cur || _lastTextEn != en)
+            {
+                _lastTextGoalId = g.Id;
+                _lastTextGoalCur = cur;
+                _lastTextEn = en;
+                float p = ProgressionGoals.Progress01(g);
+                _title.text = (en ? "★ Goal: " : "★ Hedef: ") + g.Name;
+                _value.text = $"{ProgressionGoals.FormatValue(g, cur)} / {ProgressionGoals.FormatValue(g, g.Target)}" + (g.Reward > 0 ? $" · +{g.Reward}₺" : string.Empty);
+                RectTransform frt = _fill.rectTransform;
+                frt.anchorMax = new Vector2(Mathf.Max(0.04f, p), 1f);
+            }
         }
 
         private void SetCardVisible(bool v)

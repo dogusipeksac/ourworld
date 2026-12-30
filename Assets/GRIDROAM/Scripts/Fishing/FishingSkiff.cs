@@ -47,6 +47,7 @@ namespace OurWorld.Fishing
             _post.position = PostAt;
             var trig = post.AddComponent<InteractableTrigger>();
             trig.Configure(InteractableKind.InspectObject, "fishing_skiff", "Balıkçı Teknesi", 2.6f);
+            trig.MovesAtRuntime = true;
             trig.SetCustomPrompt("Balıkçı Teknesiyle Açıl", "Take the Fishing Skiff Out");
             BuildHud();
         }

@@ -900,6 +900,13 @@ namespace OurWorld.World
 
         private void TintTrafficCarBody(GameObject car, Color paint)
         {
+            if (car == null) return;
+            // Zero material clones: Coachwork.shader reads per-renderer paint via SetShaderUserValue.
+            if (car.TryGetComponent(out Vehicle.VehicleRig rig))
+            {
+                rig.SetTrafficPaint((Color32)paint);
+                return;
+            }
             Color32 keyCol = paint;
             Renderer[] rends = car.GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < rends.Length; i++)

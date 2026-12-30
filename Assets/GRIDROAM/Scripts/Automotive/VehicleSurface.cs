@@ -160,6 +160,8 @@ namespace OurWorld.Automotive
     {
         public readonly DirtMask Mask = new DirtMask();
         private readonly List<Renderer> _skins = new List<Renderer>();
+        private readonly List<Material> _skinMats = new List<Material>();
+        private readonly List<Material> _bodySkinMats = new List<Material>();
         private Material _body, _glass;
         private Texture2D _dirt, _wash;
         private readonly Color32[] _a = new Color32[DirtMask.Cells], _b = new Color32[DirtMask.Cells];
@@ -210,12 +212,14 @@ namespace OurWorld.Automotive
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var skin = go.AddComponent<MeshRenderer>();
                 Material use = Has(r.gameObject.name, "Glass") || Has(r.gameObject.name, "Window") || Has(r.gameObject.name, "Windshield") ? _glass : _body;
-                var mats = new Material[mesh.subMeshCount]; for (int i = 0; i < mats.Length; i++) mats[i] = use;
+                Matrix4x4 toCar = _root.worldToLocalMatrix * r.localToWorldMatrix;
+                Material partMat = new Material(use) { name = use.name + "_Part" };
+                partMat.SetMatrix(ToCar, toCar);
+                _skinMats.Add(partMat);
+                if (use == _body) _bodySkinMats.Add(partMat);
+                var mats = new Material[mesh.subMeshCount]; for (int i = 0; i < mats.Length; i++) mats[i] = partMat;
                 skin.sharedMaterials = mats;
                 skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                var block = new MaterialPropertyBlock();
-                block.SetMatrix(ToCar, _root.worldToLocalMatrix * r.localToWorldMatrix);
-                skin.SetPropertyBlock(block);
                 _skins.Add(skin);
             }
             _car = car;
@@ -274,6 +278,14 @@ namespace OurWorld.Automotive
             _decal = l.decal;
             var c = new Color(l.decalR, l.decalG, l.decalB);
             _body.SetFloat("_Decal", l.decal); _body.SetColor("_DecalColor", c);
+            for (int m = 0; m < _bodySkinMats.Count; m++)
+            {
+                if (_bodySkinMats[m] != null)
+                {
+                    _bodySkinMats[m].SetFloat("_Decal", l.decal);
+                    _bodySkinMats[m].SetColor("_DecalColor", c);
+                }
+            }
             for (int i = 0; i < 3; i++)
             {
                 if (_numbers[i] == null)
@@ -329,6 +341,9 @@ namespace OurWorld.Automotive
         private void OnDestroy()
         {
             foreach (UnityEngine.Object o in new UnityEngine.Object[] { _body, _glass, _dirt, _wash }) if (o != null) Destroy(o);
+            for (int i = 0; i < _skinMats.Count; i++) if (_skinMats[i] != null) Destroy(_skinMats[i]);
+            _skinMats.Clear();
+            _bodySkinMats.Clear();
         }
     }
 

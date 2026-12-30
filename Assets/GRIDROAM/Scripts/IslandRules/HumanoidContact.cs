@@ -10,9 +10,23 @@ namespace OurWorld.IslandRules
         Animator anim;
         Transform owner;
         float leftWeight, rightWeight;
+        float pelvisOffset;
         float leftToeLen = 0.14f, rightToeLen = 0.14f;
         readonly RaycastHit[] hits = new RaycastHit[6];
         public bool Grounded { get; set; }
+
+        struct FootSample
+        {
+            public Vector3 pos;
+            public Quaternion rot;
+            public Vector3 footFwd;
+            public Vector3 flatFwd;
+            public Vector3 surfaceNormal;
+            public float dy;
+            public float plantTarget;
+            public bool hasHit;
+            public bool stepRiser;
+        }
 
         public void Bind(Animator animator, Transform root)
         {
@@ -60,14 +74,34 @@ namespace OurWorld.IslandRules
         {
             Grounded = false;
             leftWeight = rightWeight = 0f;
+            pelvisOffset = 0f;
         }
 
         void OnAnimatorIK(int layer)
         {
             if (layer != 0 || !anim || !anim.isHuman || !owner) return;
             bool probe = Grounded && anim.GetCurrentAnimatorStateInfo(0).fullPathHash == Idle;
-            Solve(AvatarIKGoal.LeftFoot, anim.leftFeetBottomHeight, leftToeLen, probe, ref leftWeight);
-            Solve(AvatarIKGoal.RightFoot, anim.rightFeetBottomHeight, rightToeLen, probe, ref rightWeight);
+            FootSample left = SampleFoot(AvatarIKGoal.LeftFoot, anim.leftFeetBottomHeight, leftToeLen, probe);
+            FootSample right = SampleFoot(AvatarIKGoal.RightFoot, anim.rightFeetBottomHeight, rightToeLen, probe);
+
+            // Lower the pelvis toward whichever planted foot sits on a lower step or slope so the leg can reach down
+            // instead of hovering above the tread.
+            float desiredPelvis = 0f;
+            if (probe)
+            {
+                if (left.hasHit && left.dy < 0f)
+                    desiredPelvis = Mathf.Min(desiredPelvis, left.dy * left.plantTarget);
+                if (right.hasHit && right.dy < 0f)
+                    desiredPelvis = Mathf.Min(desiredPelvis, right.dy * right.plantTarget);
+                desiredPelvis = Mathf.Clamp(desiredPelvis, -0.18f, 0f);
+            }
+            float pelvisRate = desiredPelvis < pelvisOffset ? 3.2f : 1.8f;
+            pelvisOffset = Mathf.MoveTowards(pelvisOffset, desiredPelvis, pelvisRate * Time.deltaTime);
+            if (pelvisOffset < -0.0005f)
+                anim.bodyPosition += Vector3.up * pelvisOffset;
+
+            ApplyFoot(AvatarIKGoal.LeftFoot, in left, pelvisOffset, ref leftWeight);
+            ApplyFoot(AvatarIKGoal.RightFoot, in right, pelvisOffset, ref rightWeight);
         }
 
         bool TrySampleSurface(Vector3 pos, float probeTopY, float maxDist, out RaycastHit bestHit)
@@ -89,7 +123,7 @@ namespace OurWorld.IslandRules
             return true;
         }
 
-        void Solve(AvatarIKGoal goal, float sole, float toeLen, bool probe, ref float weight)
+        FootSample SampleFoot(AvatarIKGoal goal, float sole, float toeLen, bool probe)
         {
             Vector3 p = anim.GetIKPosition(goal);
             Quaternion footRot = anim.GetIKRotation(goal);
@@ -132,7 +166,8 @@ namespace OurWorld.IslandRules
                 }
             }
 
-            float dy = hasHit ? surfaceY + soleClamped + stepPitchLift - p.y : 0f;
+            float soleVertical = soleClamped / Mathf.Max(0.76f, surfaceNormal.y);
+            float dy = hasHit ? surfaceY + soleVertical + stepPitchLift - p.y : 0f;
             if (hasHit && footFwd.y < -0.05f)
             {
                 // During stair walking swing/push-off, a nose-down toe hangs below the ankle; lift enough to keep
@@ -144,24 +179,55 @@ namespace OurWorld.IslandRules
                 else if (dy < 0f && footFwd.y < -0.15f)
                     dy = 0f;
             }
-            if (dy > 0.36f) dy = 0.36f;
+            dy = Mathf.Clamp(dy, -0.26f, 0.36f);
 
-            // Preserve the swing phase and release on drop-offs, while allowing full step-riser clearance.
-            float target = !hasHit ? 0f : 1f - Mathf.InverseLerp(0.025f, 0.105f, -dy);
+            // Judge plantedness from clip-space lift rather than -dy so a trailing planted foot on a lower step
+            // keeps full IK weight while drop-offs still release cleanly.
+            float clipLift = p.y - soleClamped - anim.transform.position.y;
+            float dropFade = 1f - Mathf.InverseLerp(0.22f, 0.30f, -dy);
+            float plantTarget = hasHit ? (1f - Mathf.InverseLerp(0.025f, 0.105f, clipLift)) * dropFade : 0f;
+
+            return new FootSample
+            {
+                pos = p,
+                rot = footRot,
+                footFwd = footFwd,
+                flatFwd = flatFwd,
+                surfaceNormal = surfaceNormal,
+                dy = dy,
+                plantTarget = plantTarget,
+                hasHit = hasHit,
+                stepRiser = stepRiser
+            };
+        }
+
+        void ApplyFoot(AvatarIKGoal goal, in FootSample s, float pelvisDrop, ref float weight)
+        {
+            // Account for pelvis lowering: an un-pinned swinging foot drops by pelvisDrop (<= 0),
+            // so effectiveDy detects when that drop would push the foot into a step riser or slope.
+            float effectiveDy = s.dy - pelvisDrop;
+            float clearTarget = s.hasHit ? Mathf.InverseLerp(-0.015f, 0.005f, effectiveDy) : 0f;
+            float target = s.hasHit ? Mathf.Max(s.plantTarget, clearTarget) : 0f;
+
             // Never lag behind when lifting a foot out of a step riser or slope surface.
-            if (dy > 0f && target > weight)
+            if (effectiveDy > 0f && target > weight)
                 weight = target;
             else
                 weight = Mathf.MoveTowards(weight, target, 14f * Time.deltaTime);
+
             float w = target > 0f ? weight : 0f;
             anim.SetIKPositionWeight(goal, w);
-            anim.SetIKRotationWeight(goal, w * 0.90f);
+            anim.SetIKRotationWeight(goal, w * 0.95f);
             if (w <= 0f) return;
-            anim.SetIKPosition(goal, p + Vector3.up * dy);
-            Quaternion targetRot = footRot;
-            if (stepRiser && footFwd.y < -0.05f)
-                targetRot = Quaternion.FromToRotation(footFwd, flatFwd) * targetRot;
-            anim.SetIKRotation(goal, Quaternion.FromToRotation(Vector3.up, surfaceNormal) * targetRot);
+
+            // Planted feet track s.dy (including down onto lower treads); swinging feet held up against pelvisDrop
+            // never get pulled below their clip height.
+            float appliedDy = Mathf.Lerp(Mathf.Max(s.dy, 0f), s.dy, s.plantTarget);
+            anim.SetIKPosition(goal, s.pos + Vector3.up * appliedDy);
+            Quaternion targetRot = s.rot;
+            if (s.stepRiser && s.footFwd.y < -0.05f)
+                targetRot = Quaternion.FromToRotation(s.footFwd, s.flatFwd) * targetRot;
+            anim.SetIKRotation(goal, Quaternion.FromToRotation(Vector3.up, s.surfaceNormal) * targetRot);
         }
     }
 }

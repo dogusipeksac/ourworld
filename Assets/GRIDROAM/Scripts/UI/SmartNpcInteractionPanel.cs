@@ -142,6 +142,7 @@ namespace OurWorld.UI
         private static NeighborFavorState _activeFavor;
 
         private Canvas _canvas;
+        private GraphicRaycaster _raycaster;
         private GameObject _panelRoot;
         private CanvasGroup _canvasGroup;
         private RectTransform _cardShellRect;
@@ -219,6 +220,13 @@ namespace OurWorld.UI
             Instance = this;
             BuildUi();
             _panelRoot.SetActive(false);
+            SetCanvasActive(false);
+        }
+
+        private void SetCanvasActive(bool active)
+        {
+            if (_canvas != null) _canvas.enabled = active;
+            if (_raycaster != null) _raycaster.enabled = active;
         }
 
         private void OnDestroy()
@@ -296,6 +304,7 @@ namespace OurWorld.UI
         {
             _openedFrame = Time.frameCount;
             _openAnimT = 0f;
+            SetCanvasActive(true);
             _panelRoot.SetActive(true);
             _canvasGroup.alpha = 0f;
             if (_cardShellRect != null) _cardShellRect.localScale = Vector3.one * 0.94f;
@@ -335,6 +344,7 @@ namespace OurWorld.UI
             }
 
             _panelRoot.SetActive(false);
+            SetCanvasActive(false);
             if (PlayerModeController.Instance != null)
             {
                 PlayerModeController.Instance.SetModalLock(this, false);
@@ -885,7 +895,7 @@ namespace OurWorld.UI
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            gameObject.AddComponent<GraphicRaycaster>();
+            _raycaster = gameObject.AddComponent<GraphicRaycaster>();
 
             Font uiFont = OurWorldUiKit.DefaultFont;
 

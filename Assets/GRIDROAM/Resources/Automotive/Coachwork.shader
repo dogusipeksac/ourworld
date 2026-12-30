@@ -25,6 +25,14 @@ Shader "GRIDROAM/Coachwork"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
         LOD 250
 
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+            half4 _BaseColor, _EmissionColor;
+            half _Metallic, _Smoothness, _Pearl, _Surface, _RoadDust;
+        CBUFFER_END
+        ENDHLSL
+
         Pass
         {
             Tags { "LightMode"="UniversalForwardOnly" }
@@ -33,7 +41,7 @@ Shader "GRIDROAM/Coachwork"
             Cull [_Cull]
 
             HLSLPROGRAM
-            #pragma target 3.0
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
@@ -43,11 +51,6 @@ Shader "GRIDROAM/Coachwork"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-
-            CBUFFER_START(UnityPerMaterial)
-                half4 _BaseColor, _EmissionColor;
-                half _Metallic, _Smoothness, _Pearl, _Surface, _RoadDust;
-            CBUFFER_END
 
             half _WorldKitNight;
             half _WorldQualityTier;
@@ -71,6 +74,7 @@ Shader "GRIDROAM/Coachwork"
                 half4 spec : TEXCOORD2;
                 float3 local : TEXCOORD3;
                 half fog : TEXCOORD4;
+                nointerpolation half4 paintTint : TEXCOORD5;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -86,6 +90,10 @@ Shader "GRIDROAM/Coachwork"
                 o.spec = a.spec;
                 o.local = a.p.xyz;
                 o.fog = ComputeFogFactor(o.p.z);
+                uint user = unity_RendererUserValue;
+                o.paintTint = (user & 0x01000000u) != 0u
+                    ? half4(SRGBToLinear(half3(user & 255u, (user >> 8) & 255u, (user >> 16) & 255u) / 255.0h), 1.0h)
+                    : half4(0.0h, 0.0h, 0.0h, 0.0h);
                 return o;
             }
 
@@ -106,7 +114,7 @@ Shader "GRIDROAM/Coachwork"
 
                 half ndv = saturate(dot(d.normalWS, d.viewDirectionWS));
                 half edge = 1.0h - ndv;
-                half3 paint = _BaseColor.rgb;
+                half3 paint = i.paintTint.a > 0.5h ? i.paintTint.rgb : _BaseColor.rgb;
                 paint = lerp(paint, paint.brg, edge * edge * _Pearl);
 
                 SurfaceData s = (SurfaceData)0;
@@ -171,8 +179,50 @@ Shader "GRIDROAM/Coachwork"
             ENDHLSL
         }
 
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0 Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection;
+            float3 _LightPosition;
+            struct A { float3 p : POSITION; half3 n : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            float4 ShadowVert(A v) : SV_POSITION
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                float3 ws = TransformObjectToWorld(v.p);
+                float3 nws = TransformObjectToWorldNormal(v.n);
+                #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                float3 dir = normalize(_LightPosition - ws);
+                #else
+                float3 dir = _LightDirection;
+                #endif
+                return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(ws, nws, dir)));
+            }
+            half4 ShadowFrag() : SV_Target { return 0; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On ColorMask R Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #pragma multi_compile_instancing
+            struct A { float3 p : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            float4 DepthVert(A v) : SV_POSITION { UNITY_SETUP_INSTANCE_ID(v); return TransformObjectToHClip(v.p); }
+            half4 DepthFrag(float4 p : SV_POSITION) : SV_Target { return p.z; }
+            ENDHLSL
+        }
     }
 
     // =========================================================================
@@ -183,6 +233,7 @@ Shader "GRIDROAM/Coachwork"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
         LOD 100
 
+
         Pass
         {
             Tags { "LightMode"="UniversalForwardOnly" }
@@ -191,7 +242,7 @@ Shader "GRIDROAM/Coachwork"
             Cull [_Cull]
 
             HLSLPROGRAM
-            #pragma target 3.0
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
@@ -199,13 +250,8 @@ Shader "GRIDROAM/Coachwork"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-            CBUFFER_START(UnityPerMaterial)
-                half4 _BaseColor, _EmissionColor;
-                half _Metallic, _Smoothness, _Pearl, _Surface, _RoadDust;
-            CBUFFER_END
-
             struct A { float4 p : POSITION; float3 n : NORMAL; half4 c : COLOR; float4 spec : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct V { float4 p : SV_POSITION; float3 w : TEXCOORD0; half3 n : TEXCOORD1; half4 c : COLOR; half4 spec : TEXCOORD2; half fog : TEXCOORD3; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 p : SV_POSITION; float3 w : TEXCOORD0; half3 n : TEXCOORD1; half4 c : COLOR; half4 spec : TEXCOORD2; half fog : TEXCOORD3; nointerpolation half4 paintTint : TEXCOORD4; UNITY_VERTEX_INPUT_INSTANCE_ID };
 
             V Vert(A a)
             {
@@ -218,6 +264,10 @@ Shader "GRIDROAM/Coachwork"
                 o.c = a.c;
                 o.spec = a.spec;
                 o.fog = ComputeFogFactor(o.p.z);
+                uint user = unity_RendererUserValue;
+                o.paintTint = (user & 0x01000000u) != 0u
+                    ? half4(SRGBToLinear(half3(user & 255u, (user >> 8) & 255u, (user >> 16) & 255u) / 255.0h), 1.0h)
+                    : half4(0.0h, 0.0h, 0.0h, 0.0h);
                 return o;
             }
 
@@ -229,7 +279,8 @@ Shader "GRIDROAM/Coachwork"
                 if (_Surface > 0.5h && dot(n, v) < 0.0h) n = -n;
                 half edge = 1.0h - saturate(dot(n, v));
 
-                half3 albedo = i.c.rgb * _BaseColor.rgb;
+                half3 paint = i.paintTint.a > 0.5h ? i.paintTint.rgb : _BaseColor.rgb;
+                half3 albedo = i.c.rgb * paint;
                 half met = i.spec.x * _Metallic;
                 half sm = i.spec.y * lerp(_Smoothness, 0.30h, _RoadDust);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.w));
@@ -249,7 +300,49 @@ Shader "GRIDROAM/Coachwork"
             ENDHLSL
         }
 
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0 Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection;
+            float3 _LightPosition;
+            struct A { float3 p : POSITION; half3 n : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            float4 ShadowVert(A v) : SV_POSITION
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                float3 ws = TransformObjectToWorld(v.p);
+                float3 nws = TransformObjectToWorldNormal(v.n);
+                #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                float3 dir = normalize(_LightPosition - ws);
+                #else
+                float3 dir = _LightDirection;
+                #endif
+                return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(ws, nws, dir)));
+            }
+            half4 ShadowFrag() : SV_Target { return 0; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On ColorMask R Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #pragma multi_compile_instancing
+            struct A { float3 p : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            float4 DepthVert(A v) : SV_POSITION { UNITY_SETUP_INSTANCE_ID(v); return TransformObjectToHClip(v.p); }
+            half4 DepthFrag(float4 p : SV_POSITION) : SV_Target { return p.z; }
+            ENDHLSL
+        }
     }
 }

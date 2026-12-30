@@ -226,6 +226,7 @@ namespace OurWorld.World
                 mode.SetModalLock(this, true);
             }
 
+            if (_hudCanvas != null) _hudCanvas.SetActive(true);
             if (_hudPill != null) _hudPill.SetActive(true);
             if (_hudLabel != null) _hudLabel.text = labelText;
             if (_hudFill != null) { _hudFill.rectTransform.anchorMax = new Vector2(0.02f, 1f); _hudFill.color = fxColor; }
@@ -616,6 +617,7 @@ namespace OurWorld.World
             if (_spray) _spray.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
             if (_lockButton) _lockButton.enabled = false;
             if (_hudPill) _hudPill.SetActive(false);
+            if (_hudCanvas) _hudCanvas.SetActive(false);
             if (PlayerModeController.Instance) PlayerModeController.Instance.SetModalLock(this,false);
             _activeRoutine = null;
         }
@@ -684,6 +686,7 @@ namespace OurWorld.World
             _lockButton.onClick.AddListener(()=>_pressed=true);
             _lockButton.enabled = false;
             _hudPill.SetActive(false);
+            _hudCanvas.SetActive(false);
         }
     }
 }

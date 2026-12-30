@@ -154,6 +154,15 @@ namespace OurWorld.World
 
         private readonly List<Transform> _turntables = new List<Transform>(4);
         private Canvas _canvas;
+        private GraphicRaycaster _raycaster;
+
+        private void SyncCanvasActive()
+        {
+            bool any = (_inspectorRoot != null && _inspectorRoot.activeSelf) ||
+                       (_testDriveHud != null && _testDriveHud.activeSelf);
+            if (_canvas != null) _canvas.enabled = any;
+            if (_raycaster != null) _raycaster.enabled = any;
+        }
         private GameObject _inspectorRoot;
         private Text _inspTitleText;
         private Text _inspSpecText;
@@ -601,7 +610,7 @@ namespace OurWorld.World
             _inspOrbitYaw = 26f;
             _inspOrbitSpinDir = 0f;
             _isOpen = true;
-            _inspectorRoot.SetActive(true);
+            UiCanvasOptimizer.SetPanelActive(_canvas, _raycaster, _inspectorRoot, true);
             PlayerModeController.Instance?.SetModalLock(this, true);
             _showroomCamera = Camera.main;
             SetShowroomCameraActive(true);
@@ -614,7 +623,8 @@ namespace OurWorld.World
             if (!_isOpen) return;
             _isOpen = false;
             _inspOrbitSpinDir = 0f;
-            if (_inspectorRoot != null) _inspectorRoot.SetActive(false);
+            bool keepCanvas = _testDriveHud != null && _testDriveHud.activeSelf;
+            UiCanvasOptimizer.SetPanelActive(_canvas, _raycaster, _inspectorRoot, false, keepCanvas);
             SetShowroomCameraActive(false);
             PlayerModeController.Instance?.SetModalLock(this, false);
         }
@@ -642,7 +652,7 @@ namespace OurWorld.World
 
             CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
             OurWorldUiKit.ApplyResponsiveScaler(scaler);
-            gameObject.AddComponent<GraphicRaycaster>();
+            _raycaster = gameObject.AddComponent<GraphicRaycaster>();
             RectTransform safe = OurWorldUiKit.EnsureSafeAreaContainer(transform);
 
             // 1. Live 3D Showroom Inspector Bottom Dock (upper 75% stays 100% open to inspect the real 3D car!)
@@ -752,6 +762,7 @@ namespace OurWorld.World
             rrt.anchoredPosition = new Vector2(-14f, 0f); rrt.sizeDelta = new Vector2(130f, 48f);
 
             _testDriveHud.SetActive(false);
+            SyncCanvasActive();
         }
 
         private static void PlaceBottomBtn(Button b, float x, float w)
@@ -833,7 +844,7 @@ namespace OurWorld.World
             _testBody = carCtrl.GetComponent<Rigidbody>();
             _nextTestHud = 0f;
 
-            if (_testDriveHud != null) _testDriveHud.SetActive(true);
+            UiCanvasOptimizer.SetPanelActive(_canvas, _raycaster, _testDriveHud, true);
             RefreshTestDriveHud();
 
             bool en = LocalizationService.IsEnglish;
@@ -960,7 +971,8 @@ namespace OurWorld.World
         {
             if (!_inTestDrive) return;
             _inTestDrive = false;
-            if (_testDriveHud != null) _testDriveHud.SetActive(false);
+            bool keepCanvas = _inspectorRoot != null && _inspectorRoot.activeSelf;
+            UiCanvasOptimizer.SetPanelActive(_canvas, _raycaster, _testDriveHud, false, keepCanvas);
 
             SaveManager sm = SaveManager.Instance;
             SaveData d = sm != null ? sm.Data : null;

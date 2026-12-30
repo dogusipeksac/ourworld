@@ -23,7 +23,9 @@ Shader "GRIDROAM/StreetSignText"
 
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
-            half4 _Color;
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Color;
+            CBUFFER_END
 
             struct Attributes
             {

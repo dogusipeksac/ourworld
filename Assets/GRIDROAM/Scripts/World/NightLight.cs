@@ -21,13 +21,15 @@ namespace OurWorld.World
         [SerializeField] private Color dayBaseColor = new Color(0.09f, 0.13f, 0.18f, 1f);
         [SerializeField] private Color nightBaseColor = new Color(1.0f, 0.83f, 0.54f, 1f);
 
-        private MaterialPropertyBlock _mpb;
+        private readonly System.Collections.Generic.Dictionary<Renderer, Material[]> _originalMaterials =
+            new System.Collections.Generic.Dictionary<Renderer, Material[]>();
         private bool _appliedOnce;
         private bool _currentNightState;
         private bool _distanceCulled;
         private bool _calibrated;
 
         public Light TargetLight => targetLight;
+        public Renderer[] EmissiveRenderers => emissiveRenderers;
         public bool IsNightActive => _currentNightState;
         public bool IsManagedOutdoorLight { get; private set; }
 
@@ -138,59 +140,64 @@ namespace OurWorld.World
 
             if (emissiveRenderers != null && emissiveRenderers.Length > 0)
             {
-                if (_mpb == null)
-                {
-                    _mpb = new MaterialPropertyBlock();
-                }
-
                 Color targetEmission = isNight ? nightEmissionColor : Color.black;
                 for (int i = 0; i < emissiveRenderers.Length; i++)
                 {
                     Renderer r = emissiveRenderers[i];
                     if (r == null) continue;
 
-                    // URP Lit only renders the MPB _EmissionColor when _EMISSION is on. Never flip it on the shared
-                    // material: that is the .mat asset itself and the editor would save the change. Swap in a cached
-                    // runtime copy with the keyword enabled instead (one copy per source material).
-                    if (isNight)
+                    if (!_originalMaterials.TryGetValue(r, out Material[] origMats) || origMats == null)
                     {
-                        Material[] mats = r.sharedMaterials;
-                        bool swapped = false;
-                        for (int m = 0; m < mats.Length; m++)
+                        origMats = r.sharedMaterials;
+                        _originalMaterials[r] = origMats;
+                    }
+                    if (origMats == null || origMats.Length == 0) continue;
+
+                    if (r.HasPropertyBlock()) r.SetPropertyBlock(null);
+
+                    Material[] targetMats = new Material[origMats.Length];
+                    for (int m = 0; m < origMats.Length; m++)
+                    {
+                        Material orig = origMats[m];
+                        if (orig == null) continue;
+
+                        if (isNight)
                         {
-                            if (mats[m] != null && !mats[m].IsKeywordEnabled("_EMISSION"))
-                            {
-                                mats[m] = GetEmissiveVariant(mats[m]);
-                                swapped = true;
-                            }
+                            targetMats[m] = RuntimeMaterialCache.GetEmissiveVariant(
+                                orig,
+                                targetEmission,
+                                overrideBaseColor,
+                                nightBaseColor,
+                                enableEmissionKeyword: true);
                         }
-                        if (swapped) r.sharedMaterials = mats;
+                        else if (overrideBaseColor)
+                        {
+                            targetMats[m] = RuntimeMaterialCache.GetEmissiveVariant(
+                                orig,
+                                Color.black,
+                                overrideBaseColor: true,
+                                baseColor: dayBaseColor,
+                                enableEmissionKeyword: false);
+                        }
+                        else if (orig.IsKeywordEnabled("_EMISSION") &&
+                                 orig.HasProperty(EmissionColorId) &&
+                                 orig.GetColor(EmissionColorId) != Color.black)
+                        {
+                            targetMats[m] = RuntimeMaterialCache.GetEmissiveVariant(
+                                orig,
+                                Color.black,
+                                overrideBaseColor: false,
+                                enableEmissionKeyword: false);
+                        }
+                        else
+                        {
+                            targetMats[m] = orig;
+                        }
                     }
 
-                    r.GetPropertyBlock(_mpb);
-                    _mpb.SetColor(EmissionColorId, targetEmission);
-                    if (overrideBaseColor)
-                    {
-                        _mpb.SetColor(BaseColorId, isNight ? nightBaseColor : dayBaseColor);
-                    }
-                    r.SetPropertyBlock(_mpb);
+                    r.sharedMaterials = targetMats;
                 }
             }
-        }
-
-        private static readonly System.Collections.Generic.Dictionary<Material, Material> EmissiveVariants =
-            new System.Collections.Generic.Dictionary<Material, Material>();
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetEmissiveVariants() => EmissiveVariants.Clear();
-
-        private static Material GetEmissiveVariant(Material source)
-        {
-            if (EmissiveVariants.TryGetValue(source, out Material v) && v != null) return v;
-            v = new Material(source) { name = source.name + "_NightEmissive" };
-            v.EnableKeyword("_EMISSION");
-            EmissiveVariants[source] = v;
-            return v;
         }
     }
 }

@@ -36,8 +36,8 @@ namespace OurWorld.World
         }
 
         private const string KitResourceFolder = "OurWorldFacadeKit/";
-        private const float CellSize = 64f;
-        private const int MaxCells = 40;
+        private const float CellSize = 32f;
+        private const int MaxCells = 120;
         private const int MaxPartsMedium = 900;
         private const int MaxPartsLow = 450;
         private const int MaxRaycastsPerFrame = 60;

@@ -274,6 +274,7 @@ namespace OurWorld.World
             GameFeelAudio.PlayUiClick();
             EnsureUiBuilt();
             RefreshUiState();
+            if (_canvas != null) _canvas.gameObject.SetActive(true);
             _panelRoot.SetActive(true);
         }
 
@@ -285,6 +286,7 @@ namespace OurWorld.World
             _rotatingRight = false;
 
             if (_panelRoot != null) _panelRoot.SetActive(false);
+            if (_canvas != null) _canvas.gameObject.SetActive(false);
 
             PlayerModeController mode = PlayerModeController.Instance;
             PlayerFootController foot = mode != null ? mode.FootController : null;

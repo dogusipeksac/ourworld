@@ -32,8 +32,8 @@ Shader "OurWorld/VehicleSurface"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Half, _Center, _DecalColor;
                 float _Decal, _Glass;
+                float4x4 _ToCar;
             CBUFFER_END
-            float4x4 _ToCar;
 
             struct A { float4 v : POSITION; float3 n : NORMAL; };
             struct V { float4 p : SV_POSITION; float3 car : TEXCOORD0; float3 cn : TEXCOORD1; float3 wn : TEXCOORD2; float3 wp : TEXCOORD3; float fog : TEXCOORD4; };

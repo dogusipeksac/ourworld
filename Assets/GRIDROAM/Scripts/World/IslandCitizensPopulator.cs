@@ -466,8 +466,8 @@ namespace OurWorld.World
                 // Hamidiye Mahallesi (Schools, Park, Sports & Selman Street)
                 ("Efe",   new[] { new Vector3(-22f, 0.06f, -112f), new Vector3(-11f, 0.06f, -112f), new Vector3(-16f, 0.06f, -106f) }, true),
                 ("Ada",   new[] { new Vector3(-12f, 0.06f, -109f), new Vector3(-21f, 0.06f, -108f), new Vector3(-16f, 0.06f, -114f) }, false),
-                ("Kerem", new[] { new Vector3(-26f, 0.06f, 64f),   new Vector3(-14f, 0.06f, 64f),   new Vector3(-20f, 0.06f, 72f) },   true),
-                ("Defne", new[] { new Vector3(-16f, 0.06f, 70f),   new Vector3(-25f, 0.06f, 68f) },                                    false),
+                ("Kerem", new[] { new Vector3(-22.4f, 0.06f, 67.2f), new Vector3(-17.0f, 0.06f, 67.2f), new Vector3(-17.0f, 0.06f, 72.8f), new Vector3(-22.4f, 0.06f, 72.8f) }, true),
+                ("Defne", new[] { new Vector3(-17.0f, 0.06f, 72.6f), new Vector3(-22.4f, 0.06f, 72.6f), new Vector3(-22.4f, 0.06f, 67.4f), new Vector3(-17.0f, 0.06f, 67.4f) }, false),
                 ("Arda",  new[] { new Vector3(-22f, 0.06f, -26f),  new Vector3(-8f, 0.06f, -26f),   new Vector3(-14f, 0.06f, -20f) },  true),
                 // Abdurrahmangazi · Sultanbeyli Kent Meydanı (NE)
                 ("Emir",  new[] { new Vector3(172f, 0.08f, 189f),  new Vector3(188f, 0.08f, 189f),  new Vector3(186f, 0.08f, 202f), new Vector3(174f, 0.08f, 202f) }, true),
@@ -973,6 +973,10 @@ namespace OurWorld.World
             hum.name = $"DiverseCitizen_{serial:00}_{arch}_{displayName}";
 
             NpcSmartNavigation.SanitizePedestrianRouteToSidewalks(route);
+            if (arch == CitizenArchetype.ChildPlay)
+            {
+                SnapPlayRouteToWalkableGround(route);
+            }
             Vector3 startPos = route[0];
             if (route.Length > 1)
             {
@@ -1605,6 +1609,14 @@ namespace OurWorld.World
                 c.Humanoid?.SetLocomotion(0f, true, 0f);
                 if (way == NpcWay.Blocked && c.Archetype != CitizenArchetype.ChildWithParent && !c.RainShieldActive && c.Route != null && c.Route.Length > 1)
                 {
+                    if (c.Archetype == CitizenArchetype.ChildPlay)
+                    {
+                        int cur = c.WaypointIdx % c.Route.Length;
+                        if (NpcPathPlanner.NearestFree(c.Route[cur], 3.6f, out Vector3 clearSpot))
+                        {
+                            c.Route[cur] = clearSpot;
+                        }
+                    }
                     c.WaypointIdx = (c.WaypointIdx + 1) % c.Route.Length;
                     c.PauseTimer = 0.6f;
                 }
@@ -1861,6 +1873,36 @@ namespace OurWorld.World
         }
 
         private static readonly RaycastHit[] GroundHits = new RaycastHit[12];
+        private static readonly Collider[] PlayGoalOverlaps = new Collider[12];
+
+        /// <summary>Ensures every playground waypoint stands on clear walkable ground away from benches, fountains, and posts.</summary>
+        private static void SnapPlayRouteToWalkableGround(Vector3[] route)
+        {
+            if (route == null) return;
+            for (int i = 0; i < route.Length; i++)
+            {
+                Vector3 wp = route[i];
+                float gy = SampleGroundY(wp, null);
+                wp.y = gy;
+                int hits = Physics.OverlapSphereNonAlloc(
+                    wp + Vector3.up * 0.56f, 0.52f, PlayGoalOverlaps,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                bool blocked = false;
+                for (int h = 0; h < hits; h++)
+                {
+                    Collider col = PlayGoalOverlaps[h];
+                    if (col == null || NpcSmartNavigation.IsPerson(col)) continue;
+                    if (col.bounds.max.y <= wp.y + 0.12f) continue; // walkable ground slab
+                    blocked = true;
+                    break;
+                }
+                if (blocked && NpcPathPlanner.NearestFree(wp, 3.6f, out Vector3 clear))
+                {
+                    wp = clear;
+                }
+                route[i] = wp;
+            }
+        }
 
         private static float SampleGroundY(Vector3 pos, Transform actor)
         {
@@ -1872,7 +1914,7 @@ namespace OurWorld.World
             for (int i = 0; i < count; i++)
             {
                 var hit = GroundHits[i];
-                if (hit.distance >= nearest || hit.normal.y <= .65f || hit.transform.IsChildOf(actor)) continue;
+                if (hit.distance >= nearest || hit.normal.y <= .65f || (actor != null && hit.transform.IsChildOf(actor))) continue;
                 if (hit.rigidbody && hit.rigidbody.TryGetComponent<ProceduralHumanoid>(out _)) continue;
                 if (hit.collider is CharacterController) continue;
                 nearest = hit.distance;

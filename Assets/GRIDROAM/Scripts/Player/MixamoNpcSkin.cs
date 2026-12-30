@@ -25,6 +25,8 @@ namespace OurWorld.Player
 
         private static readonly Dictionary<CharacterArchetype, int> RoundRobin = new Dictionary<CharacterArchetype, int>();
         private static readonly Dictionary<string, GameObject> PrefabCache = new Dictionary<string, GameObject>();
+        private static string _lastAdultKey;
+        private static string _prevAdultKey;
 
         private static readonly int SpeedId = Animator.StringToHash("Speed");
         private static readonly int TalkingId = Animator.StringToHash("Talking");
@@ -52,12 +54,53 @@ namespace OurWorld.Player
         private float _spawnTime;
         private bool _wasWaving, _wasHit, _wasPunch;
         private float _smoothedSpeed;
+        private float _runNativeBase = GaitMatch.RunNative;
+
+        /// <summary>Per-avatar measured run clip ground speed (m/s at leg=1) from animloco calibration.</summary>
+        private static float RunNativeFor(string key)
+        {
+            switch (key)
+            {
+                case "Emre":  return 4.28f;
+                case "Baris": return 4.28f;
+                case "Kaan":  return 4.33f;
+                case "Selim": return 4.21f;
+                case "Elif":  return 4.17f;
+                case "Defne": return 3.99f;
+                case "Ayla":  return 4.25f;
+                default:      return GaitMatch.RunNative;
+            }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             RoundRobin.Clear();
             PrefabCache.Clear();
+            _lastAdultKey = null;
+            _prevAdultKey = null;
+        }
+
+        private static string PickDistinctAdultKey(string[] keys, int rr)
+        {
+            if (keys.Length <= 1) return keys[0];
+            int start = rr % keys.Length;
+            // First try avoiding both of the last two spawned adult models across all archetypes.
+            if (keys.Length >= 3)
+            {
+                for (int i = 0; i < keys.Length; i++)
+                {
+                    string cand = keys[(start + i) % keys.Length];
+                    if (cand != _lastAdultKey && cand != _prevAdultKey) return cand;
+                }
+            }
+            // Otherwise at least avoid the immediately previous adult model.
+            for (int i = 0; i < keys.Length; i++)
+            {
+                string cand = keys[(start + i) % keys.Length];
+                if (cand != _lastAdultKey) return cand;
+            }
+            return keys[start];
         }
 
         private static string[] KeysFor(CharacterArchetype a)
@@ -191,7 +234,12 @@ namespace OurWorld.Player
                 : (hum.name + " " + (hum.transform.parent != null ? hum.transform.parent.name : string.Empty));
             string key = archetype == CharacterArchetype.Child
                 ? PickChildKey(whoHint, rr)
-                : keys[rr % keys.Length];
+                : PickDistinctAdultKey(keys, rr);
+            if (archetype != CharacterArchetype.Child)
+            {
+                _prevAdultKey = _lastAdultKey;
+                _lastAdultKey = key;
+            }
 
             if (!PrefabCache.TryGetValue(key, out GameObject prefab))
             {
@@ -226,6 +274,7 @@ namespace OurWorld.Player
             s.IsChildModel = archetype == CharacterArchetype.Child || key.StartsWith("Child_", System.StringComparison.Ordinal);
             s.IsFemaleModel = key == "Elif" || key == "Defne" || key == "Ayla" || key == "Child_Ela" || key == "Child_Nil";
             s.IsElderModel = archetype == CharacterArchetype.ElderMale || archetype == CharacterArchetype.ElderFemale || key == "Selim" || key == "Ayla";
+            s._runNativeBase = RunNativeFor(key);
 
             Color effectiveTintCol = leatherCoat && tintStrength < 0f ? new Color(0.15f, 0.16f, 0.19f) : shirtColor;
             float autoTint = tintStrength >= 0f
@@ -290,8 +339,9 @@ namespace OurWorld.Player
             s.IsChildModel = exactModelKey.StartsWith("Child_", System.StringComparison.Ordinal);
             s.IsFemaleModel = exactModelKey == "Elif" || exactModelKey == "Defne" || exactModelKey == "Ayla";
             s.IsElderModel = isElder || exactModelKey == "Selim" || exactModelKey == "Ayla";
+            s._runNativeBase = RunNativeFor(exactModelKey);
 
-            CharacterLook.Dress(s._skinRenderers, exactLookSeed, s.IsElderModel, uniformColor, darkCoat: false, isChild: s.IsChildModel);
+            CharacterLook.Dress(s._skinRenderers, exactLookSeed, s.IsElderModel, uniformColor, darkCoat: false, isChild: s.IsChildModel, deterministic: true);
             s.ApplyVisibility(false, force: true);
             return s;
         }
@@ -540,7 +590,7 @@ namespace OurWorld.Player
                 float leg = _anim.humanScale * _anim.transform.lossyScale.y / scale;
                 // Children have shorter strides and brisker cadence so feet plant cleanly without sliding.
                 float walkNative = GaitMatch.WalkNative * leg * (IsChildModel ? 0.88f : 1f);
-                float runNative = GaitMatch.RunNative * leg * (IsChildModel ? 0.86f : 1f);
+                float runNative = _runNativeBase * leg * (IsChildModel ? 0.86f : 1f);
                 GaitMatch.Solve(_smoothedSpeed, walkNative, runNative, IsChildModel ? 1.18f : 1.35f, IsChildModel ? 3.25f : 3.8f, out float gait, out float rate);
                 _anim.SetFloat(SpeedId, gait);
                 _anim.speed = rate;

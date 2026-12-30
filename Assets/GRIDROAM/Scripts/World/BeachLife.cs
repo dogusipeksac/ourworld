@@ -80,6 +80,7 @@ namespace OurWorld.World
             go.transform.SetParent(transform, false);
             var t = go.AddComponent<InteractableTrigger>();
             t.Configure(InteractableKind.InspectObject, id, "ui.btn.talk", 2.6f);
+            t.MovesAtRuntime = true;
             t.SetCustomPrompt(tr, en);
             go.SetActive(false);
             return t;

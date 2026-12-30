@@ -293,6 +293,7 @@ Shader "GRIDROAM/Character"
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         LOD 150
 
+
         Pass
         {
             Name "ForwardLit"
@@ -301,7 +302,7 @@ Shader "GRIDROAM/Character"
             AlphaToMask [_AlphaToMask]
 
             HLSLPROGRAM
-            #pragma target 3.0
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma shader_feature_local _ALPHATEST_ON
@@ -335,16 +336,25 @@ Shader "GRIDROAM/Character"
                 clip(tex.a - _Cutoff);
                 #endif
                 half3 albedo = tex.rgb;
+                half hi = max(albedo.r, max(albedo.g, albedo.b)), lo = min(albedo.r, min(albedo.g, albedo.b));
+                half chroma = (hi - lo) / max(hi, 0.004h);
                 half lum = dot(albedo, half3(0.30h, 0.59h, 0.11h));
+                bool hair = i.part.x > 3.5h;
+                #if defined(_ALPHATEST_ON)
+                hair = true;
+                #endif
                 bool skin = i.part.x > 0.5h && i.part.x < 1.5h;
+                half flesh = skin ? smoothstep(0.12h, 0.30h, chroma) * step(albedo.b, albedo.r) : 0.0h;
+                if (!skin && !hair && dot(abs(_BaseColor.rgb - 1.0h), half3(1, 1, 1)) > 0.03h) i.dye.w = 0.0h;
                 if (i.dye.w > 0.01h)
                 {
-                    if (skin) albedo = lerp(albedo, i.dye.rgb * (lum * 1.9h + 0.02h), i.dye.w * 0.7h);
+                    if (skin) albedo = lerp(albedo, i.dye.rgb * (lum * 1.9h + 0.02h), flesh * i.dye.w);
                     else
                     {
-                        half mean = dot(SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, 4).rgb, half3(0.30h, 0.59h, 0.11h));
-                        half detail = clamp((lum + 0.012h) / (mean + 0.012h), 0.45h, 1.55h);
-                        albedo = lerp(albedo, i.dye.rgb * detail, i.dye.w);
+                        half mean = dot(SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, hair ? 5 : 4).rgb, half3(0.30h, 0.59h, 0.11h));
+                        half detail = clamp((lum + 0.012h) / (mean + 0.012h), 0.35h, 1.75h);
+                        half warm = i.part.y > 0.5h ? smoothstep(0.10h, 0.30h, (albedo.r - albedo.b) / max(hi, 0.004h)) : 1.0h;
+                        albedo = lerp(albedo, i.dye.rgb * detail, warm * i.dye.w);
                     }
                 }
                 albedo *= _BaseColor.rgb;
@@ -358,8 +368,52 @@ Shader "GRIDROAM/Character"
             ENDHLSL
         }
 
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0 Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma multi_compile_instancing
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection, _LightPosition;
+            struct A { float3 p : POSITION; half3 n : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 p : SV_POSITION; float2 uv : TEXCOORD0; };
+            V ShadowVert(A v)
+            {
+                V o; UNITY_SETUP_INSTANCE_ID(v);
+                float3 ws = TransformObjectToWorld(v.p), nws = TransformObjectToWorldNormal(v.n);
+                #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                float3 dir = normalize(_LightPosition - ws);
+                #else
+                float3 dir = _LightDirection;
+                #endif
+                o.p = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(ws, nws, dir))); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); return o;
+            }
+            half4 ShadowFrag(V i) : SV_Target { Clip(i.uv); return 0; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On ColorMask R Cull [_Cull]
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma multi_compile_instancing
+            struct A { float3 p : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 p : SV_POSITION; float2 uv : TEXCOORD0; };
+            V DepthVert(A v) { V o; UNITY_SETUP_INSTANCE_ID(v); o.p = TransformObjectToHClip(v.p); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); return o; }
+            half4 DepthFrag(V i) : SV_Target { Clip(i.uv); return i.p.z; }
+            ENDHLSL
+        }
     }
     FallBack "Universal Render Pipeline/Simple Lit"
 }

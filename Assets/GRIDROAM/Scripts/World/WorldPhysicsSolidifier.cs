@@ -546,9 +546,10 @@ namespace OurWorld.World
             if (rb == null) rb = go.AddComponent<Rigidbody>();
             rb.isKinematic = true;
             rb.useGravity = false;
-            // Kinematic actors driven in Update() stay frame-exact with Interpolation.None (prevents 50Hz/120Hz double-step stutter)
+            // Kinematic actors driven in Update() stay frame-exact with Interpolation.None (prevents 50Hz/120Hz double-step stutter).
+            // Player drivable vehicles already use ContinuousDynamic CCD, so kinematic actors can stay Discrete without speculative sweeps.
             rb.interpolation = RigidbodyInterpolation.None;
-            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
             return rb;
         }
 

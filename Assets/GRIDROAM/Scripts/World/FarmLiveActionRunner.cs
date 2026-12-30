@@ -161,6 +161,7 @@ namespace OurWorld.World
                 }
 
                 _actor = hum;
+                if (_hudCanvas != null) _hudCanvas.SetActive(true);
                 if (_hudPill != null) _hudPill.SetActive(true);
                 if (_hudLabel != null) _hudLabel.text = labelText;
                 if (_hudFill != null)
@@ -441,6 +442,7 @@ namespace OurWorld.World
             if (_activeTool != null) _activeTool.gameObject.SetActive(false);
             if (_pourParticles != null) _pourParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (_hudPill != null) _hudPill.SetActive(false);
+            if (_hudCanvas != null) _hudCanvas.SetActive(false);
             if (PlayerModeController.Instance != null) PlayerModeController.Instance.SetModalLock(this, false);
             _activeRoutine = null;
         }
@@ -668,6 +670,7 @@ namespace OurWorld.World
             _hudFill.color = new Color(0.22f, 0.80f, 0.46f, 1f);
 
             _hudPill.SetActive(false);
+            _hudCanvas.SetActive(false);
         }
     }
 }
