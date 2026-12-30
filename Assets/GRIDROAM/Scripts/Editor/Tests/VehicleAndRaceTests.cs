@@ -9,6 +9,30 @@ namespace OurWorld.Editor.Tests
     {
         private static readonly Vector2 Half = new Vector2(.95f, 2.2f);
 
+        /// <summary>A person or a car whose name has "Road" or "Ground" in it is still in the way of the traffic.</summary>
+        [Test]
+        public void TrafficSeesPeopleAndCarsWhateverTheirName()
+        {
+            GameObject road = new GameObject("Main_Road_Asphalt", typeof(BoxCollider));
+            GameObject person = new GameObject("GroundKeeper_Roadside", typeof(BoxCollider));
+            GameObject car = new GameObject("Roadster", typeof(BoxCollider));
+            try
+            {
+                person.AddComponent<OurWorld.World.LivingNpcColliderBridge>();
+                car.AddComponent<OurWorld.Vehicle.VehicleRig>();
+                var r = OurWorld.World.AmbientTrafficManager.GetColliderMeta(road.GetComponent<Collider>());
+                var p = OurWorld.World.AmbientTrafficManager.GetColliderMeta(person.GetComponent<Collider>());
+                var c = OurWorld.World.AmbientTrafficManager.GetColliderMeta(car.GetComponent<Collider>());
+                Assert.IsTrue(r.IsGroundOrRoadName, "a road is ground");
+                Assert.IsTrue(p.IsPedestrian && !p.IsGroundOrRoadName, "a person is a person");
+                Assert.IsTrue(c.IsVehicle && !c.IsGroundOrRoadName, "a car is a car");
+            }
+            finally
+            {
+                Object.DestroyImmediate(road); Object.DestroyImmediate(person); Object.DestroyImmediate(car);
+            }
+        }
+
         [Test]
         public void PersonInsideACar_GetsOutOnTheNearestSide()
         {

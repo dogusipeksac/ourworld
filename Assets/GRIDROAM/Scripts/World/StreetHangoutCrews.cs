@@ -636,7 +636,7 @@ namespace OurWorld.World
                     if (m.StumbleVel.sqrMagnitude > 0.02f)
                     {
                         Vector3 dRef = tr.forward;
-                        NpcSmartNavigation.MoveActorSafely(tr, m.Rb, m.StumbleVel * dt, ref dRef, false, 0.30f);
+                        NpcSmartNavigation.MoveActorSafely(tr, m.Rb, m.StumbleVel * dt, ref dRef, false, 0.30f, urgent: true);
                         m.StumbleVel = Vector3.MoveTowards(m.StumbleVel, Vector3.zero, 11f * dt);
                     }
 
@@ -724,7 +724,7 @@ namespace OurWorld.World
                             float chaseSpd = 3.85f + (i == attackerA ? 0.2f : 0f);
                             Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, dirToP, 1.8f, 0.30f, avoidPlayer: false);
                             Vector3 pRef = steer;
-                            NpcSmartNavigation.MoveActorSafely(tr, m.Rb, steer * (chaseSpd * dt), ref pRef, false, 0.30f);
+                            NpcSmartNavigation.MoveActorSafely(tr, m.Rb, steer * (chaseSpd * dt), ref pRef, false, 0.30f, urgent: true);
                             m.Humanoid?.SetLocomotion(chaseSpd, true, 0f, steer);
                         }
                         else
@@ -751,7 +751,7 @@ namespace OurWorld.World
                             float fSpd = 2.65f;
                             Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, fDir, 1.6f, 0.30f, avoidPlayer: true);
                             Vector3 pRef = steer;
-                            NpcSmartNavigation.MoveActorSafely(tr, m.Rb, steer * (fSpd * dt), ref pRef, false, 0.30f);
+                            NpcSmartNavigation.MoveActorSafely(tr, m.Rb, steer * (fSpd * dt), ref pRef, false, 0.30f, urgent: true);
                             m.Humanoid?.SetLocomotion(fSpd, true, 0f, steer);
                         }
                         else

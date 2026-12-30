@@ -476,7 +476,7 @@ namespace OurWorld.World
                 {
                     Vector3 sRef = s.StumbleVel.normalized;
                     float floorY = s.Root.position.y;
-                    NpcSmartNavigation.MoveActorSafely(s.Root, s.Rb, s.StumbleVel * dt, ref sRef, false, bodyRadius: 0.28f, clampWorldBounds: false);
+                    NpcSmartNavigation.MoveActorSafely(s.Root, s.Rb, s.StumbleVel * dt, ref sRef, false, bodyRadius: 0.28f, clampWorldBounds: false, urgent: true);
                     Vector3 fixY = s.Root.position;
                     fixY.y = floorY;
                     s.Root.position = fixY;

@@ -71,6 +71,7 @@ namespace OurWorld.World
             public float Turn;
             public float CurrentSpeed;
             public float JammedSeconds;
+            public float CreepSeconds;
             public float HornCooldown;
         }
 
@@ -235,7 +236,7 @@ namespace OurWorld.World
                     SampleBridgeRoadY(car.Root.position.x + heading.x * 2.5f, out float climb);
                     look = (heading + Vector3.up * (climb * heading.x)).normalized;
                 }
-                bool blockedAhead = HasDistrictCarObstacle(car.Root, look, car.FollowsBridge, car.Turn > 0f ? 0.65f : 7.4f, out bool immediateBlock, out bool blockedByPlayer);
+                bool blockedAhead = HasDistrictCarObstacle(car.Root, look, car.FollowsBridge, car.Turn > 0f ? 0.65f : 7.4f, out bool immediateBlock, out bool blockedByPlayer, out bool blockedByLiving);
                 bool signalHold = false;
                 if (!blockedAhead && car.Turn <= 0f && !car.FollowsBridge)
                 {
@@ -257,16 +258,27 @@ namespace OurWorld.World
                         NpcWorldAwareness.NotifyHorn(car.Root.position, heading);
                     }
                     // Break persistent non-player road deadlocks cleanly (e.g. U-turns or narrow outer side streets)
-                    if (car.JammedSeconds > 7.5f)
+                    // by rolling past slowly. Never into a person or an animal, and through something it touches only far from the player.
+                    if (car.JammedSeconds > 7.5f && !blockedByLiving)
                     {
-                        blockedAhead = false;
-                        immediateBlock = false;
+                        car.CreepSeconds = 1.6f;
                         car.JammedSeconds = 0f;
                     }
                 }
                 else
                 {
                     car.JammedSeconds = 0f;
+                }
+
+                if (car.CreepSeconds > 0f)
+                {
+                    car.CreepSeconds -= dt;
+                    bool touching = immediateBlock && (playerPos - car.Root.position).sqrMagnitude < 60f * 60f;
+                    if (!signalHold && !blockedByPlayer && !blockedByLiving && !touching)
+                    {
+                        blockedAhead = immediateBlock = false;
+                        targetSpeed = Mathf.Min(targetSpeed, 2.6f);
+                    }
                 }
 
                 if (immediateBlock || blockedAhead)
@@ -340,10 +352,11 @@ namespace OurWorld.World
         private static readonly Collider[] DistrictCarOverlapHits = new Collider[8];
         private static readonly RaycastHit[] DistrictCarCastHits = new RaycastHit[8];
 
-        private static bool HasDistrictCarObstacle(Transform carTr, Vector3 fwd, bool onBridgeRoad, float ahead, out bool immediateBlock, out bool blockedByPlayer)
+        private static bool HasDistrictCarObstacle(Transform carTr, Vector3 fwd, bool onBridgeRoad, float ahead, out bool immediateBlock, out bool blockedByPlayer, out bool blockedByLiving)
         {
             immediateBlock = false;
             blockedByPlayer = false;
+            blockedByLiving = false;
             if (carTr == null || fwd.sqrMagnitude < 0.001f) return false;
             Quaternion lookRot = Quaternion.LookRotation(fwd, Vector3.up);
             Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
@@ -360,13 +373,13 @@ namespace OurWorld.World
             for (int i = 0; i < nearHits; i++)
             {
                 Collider c = DistrictCarOverlapHits[i];
-                if (ShouldIgnoreDistrictObstacle(carTr, fwd, right, c, c != null ? c.bounds.center : Vector3.zero, isBumper: true, ref blockedByPlayer))
+                if (ShouldIgnoreDistrictObstacle(carTr, fwd, right, c, c != null ? c.bounds.center : Vector3.zero, isBumper: true, ref blockedByPlayer, ref blockedByLiving))
                 {
                     continue;
                 }
                 immediateBlock = true;
-                return true;
             }
+            if (immediateBlock) return true;
 
             // 2. Forward BoxCast look-ahead (7.4m ahead of front bumper; in a U-turn only what is right ahead)
             int castCount = Physics.BoxCastNonAlloc(
@@ -378,62 +391,52 @@ namespace OurWorld.World
                 ahead,
                 Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Ignore);
+            bool any = false;
             for (int i = 0; i < castCount; i++)
             {
                 RaycastHit h = DistrictCarCastHits[i];
                 if (h.collider == null || h.normal.y > 0.76f) continue;
                 // Going down a ramp the look ends in the road itself; only what stands on the road is in the way.
                 if (onBridgeRoad && h.distance > 0f && h.point.y < SampleBridgeRoadY(h.point.x, out _) + 0.25f) continue;
-                if (ShouldIgnoreDistrictObstacle(carTr, fwd, right, h.collider, h.point, isBumper: false, ref blockedByPlayer))
+                if (ShouldIgnoreDistrictObstacle(carTr, fwd, right, h.collider, h.point, isBumper: false, ref blockedByPlayer, ref blockedByLiving))
                 {
                     continue;
                 }
                 if (h.distance < 1.25f) immediateBlock = true;
-                return true;
+                any = true;
             }
 
-            return false;
+            return any;
         }
 
-        private static bool ShouldIgnoreDistrictObstacle(Transform carTr, Vector3 fwd, Vector3 right, Collider c, Vector3 hitPoint, bool isBumper, ref bool blockedByPlayer)
+        private static bool ShouldIgnoreDistrictObstacle(Transform carTr, Vector3 fwd, Vector3 right, Collider c, Vector3 hitPoint, bool isBumper, ref bool blockedByPlayer, ref bool blockedByLiving)
         {
             if (c == null || c.transform.IsChildOf(carTr)) return true;
-            string cn = c.name;
-            if (cn.IndexOf("Road", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Ground", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Asphalt", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Terrain", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Sidewalk", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Curb", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Bridge", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return true;
-            }
+            AmbientTrafficManager.ColliderMeta meta = AmbientTrafficManager.GetColliderMeta(c);
+            if (meta.IsGroundOrRoadName) return true;
+            bool living = meta.IsPedestrian || meta.IsAnimalOrPed;
+            if (!living && !meta.IsVehicle && !meta.IsPlayerOrCyclist && c.name.IndexOf("Bridge", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
 
             Vector3 relCenter = c.bounds.center - carTr.position;
             relCenter.y = 0f;
             float lat = Mathf.Abs(Vector3.Dot(relCenter, right));
 
             // Player on foot, bike, or driving player car always stops traffic safely
-            if (c.GetComponentInParent<PlayerFootController>() != null ||
-                c.GetComponentInParent<BicycleController>() != null)
+            if (meta.IsPlayerOrCyclist)
             {
                 blockedByPlayer = true;
                 return false;
             }
-            var sedan = c.GetComponentInParent<Vehicle.SedanVehicleController>();
-            if (sedan != null && sedan.IsPlayerDriving)
+            if (meta.Sedan != null && meta.Sedan.IsPlayerDriving)
             {
                 blockedByPlayer = true;
                 return false;
             }
 
             // Opposing-lane moving traffic passing in the other direction must not deadlock
-            if (c.GetComponentInParent<Vehicle.VehicleRig>() != null ||
-                sedan != null ||
-                c.GetComponentInParent<IslandBusSystem>() != null)
+            if (meta.IsVehicle)
             {
-                Transform otherTr = c.attachedRigidbody != null ? c.attachedRigidbody.transform : c.transform.root;
+                Transform otherTr = meta.VehicleTransform != null ? meta.VehicleTransform : c.transform.root;
                 Vector3 otherFwd = otherTr.forward;
                 otherFwd.y = 0f;
                 if (otherFwd.sqrMagnitude > 0.01f)
@@ -446,14 +449,13 @@ namespace OurWorld.World
             }
 
             // Pedestrians walking on the sidewalk (off roadway) do not stop vehicles
-            if (c.GetComponentInParent<TownPedestrian>() != null ||
-                c.GetComponentInParent<LivingNpcColliderBridge>() != null ||
-                c.GetComponentInParent<CrosswalkCitizenActor>() != null)
+            if (living)
             {
                 if (!isBumper && lat > 1.25f && !NpcSmartNavigation.IsOnVehicleRoadway(c.bounds.center, out _, out _))
                 {
                     return true;
                 }
+                blockedByLiving = true;
                 return false;
             }
 

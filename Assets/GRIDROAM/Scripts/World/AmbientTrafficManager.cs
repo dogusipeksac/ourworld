@@ -75,7 +75,7 @@ namespace OurWorld.World
         private readonly Dictionary<Renderer, Material[]> _lightOrigMats = new Dictionary<Renderer, Material[]>(128);
         private Camera _cachedMainCam;
 
-        private struct ColliderMeta
+        public struct ColliderMeta
         {
             public bool IsGroundOrRoadName;
             public bool IsVehicle;
@@ -619,13 +619,13 @@ namespace OurWorld.World
                 }
 
                 // Even while in view, break persistent non-player mid-road deadlocks after 7.5s by creeping cleanly past
-                // non-bumper blockers, or recycling after 14s if completely boxed in by static geometry.
+                // non-bumper blockers; one that is boxed in goes back to the pool as soon as nobody looks (never in plain view).
                 if (stalledByTrafficOrProp && !blockedByPedOrAnimal && agent.JammedSeconds > 7.5f && !immediateBumperBlock)
                 {
                     agent.YieldCreepSeconds = 1.6f;
                     agent.JammedSeconds = 0f;
                 }
-                else if (stalledByTrafficOrProp && agent.JammedSeconds > 14.0f)
+                else if (stalledByTrafficOrProp && agent.JammedSeconds > 14.0f && !IsInView(agent.Go.transform.position))
                 {
                     if (agent.BodyVisual != null) agent.BodyVisual.localRotation = Quaternion.identity;
                     _pool.Release(agent.Go);
@@ -963,7 +963,20 @@ namespace OurWorld.World
             return anyBlocked;
         }
 
-        private static ColliderMeta GetColliderMeta(Collider c)
+        private static readonly string[] GroundNames =
+        {
+            "Road", "Ground", "Asphalt", "Terrain", "Sidewalk", "Curb", "Boulevard", "Promenade", "Plaza", "Walkway", "Apron", "Ring_", "Connector_"
+        };
+
+        private static bool IsGroundName(string n)
+        {
+            for (int i = 0; i < GroundNames.Length; i++)
+                if (n.IndexOf(GroundNames[i], StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
+        }
+
+        /// <summary>What a collider is to a driver. Kept per collider, so asking every frame is cheap.</summary>
+        public static ColliderMeta GetColliderMeta(Collider c)
         {
             int id = c.GetInstanceID();
             if (_colliderMetaCache.TryGetValue(id, out ColliderMeta cached))
@@ -971,46 +984,30 @@ namespace OurWorld.World
                 return cached;
             }
 
-            string cn = c.name;
-            bool isGroundName =
-                cn.IndexOf("Road", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Ground", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Asphalt", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Terrain", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Sidewalk", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Curb", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Boulevard", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Promenade", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Plaza", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Walkway", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Apron", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Ring_", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                cn.IndexOf("Connector_", StringComparison.OrdinalIgnoreCase) >= 0;
-
-            ColliderMeta meta = new ColliderMeta { IsGroundOrRoadName = isGroundName };
-            if (!isGroundName)
+            // People, animals and vehicles first: "Ground" in the name of a person must not make them part of the road.
+            ColliderMeta meta = new ColliderMeta();
+            Transform rootTr = c.transform;
+            SedanVehicleController sedan = rootTr.GetComponentInParent<SedanVehicleController>();
+            meta.Sedan = sedan;
+            meta.IsVehicle = sedan != null ||
+                             rootTr.GetComponentInParent<VehicleRig>() != null ||
+                             rootTr.GetComponentInParent<IslandBusSystem>() != null;
+            if (meta.IsVehicle)
             {
-                Transform rootTr = c.transform;
-                SedanVehicleController sedan = rootTr.GetComponentInParent<SedanVehicleController>();
-                meta.Sedan = sedan;
-                meta.IsVehicle = sedan != null ||
-                                 rootTr.GetComponentInParent<VehicleRig>() != null ||
-                                 rootTr.GetComponentInParent<IslandBusSystem>() != null;
-                if (meta.IsVehicle)
-                {
-                    Rigidbody rb = rootTr.GetComponentInParent<Rigidbody>();
-                    meta.VehicleTransform = rb != null ? rb.transform : rootTr.root;
-                }
-
-                bool hasPedComp = rootTr.GetComponentInParent<TownPedestrian>() != null ||
-                                  rootTr.GetComponentInParent<LivingNpcColliderBridge>() != null;
-                meta.IsPedestrian = hasPedComp || rootTr.GetComponentInParent<CrosswalkCitizenActor>() != null;
-                meta.IsPlayerOrCyclist = rootTr.GetComponentInParent<PlayerFootController>() != null ||
-                                         rootTr.GetComponentInParent<BicycleController>() != null;
-                meta.IsAnimalOrPed = hasPedComp ||
-                                     rootTr.GetComponentInParent<StreetCatController>() != null ||
-                                     rootTr.GetComponentInParent<OurWorld.Agro.AgroAnimalActor>() != null;
+                Rigidbody rb = rootTr.GetComponentInParent<Rigidbody>();
+                meta.VehicleTransform = rb != null ? rb.transform : rootTr.root;
             }
+
+            bool hasPedComp = rootTr.GetComponentInParent<TownPedestrian>() != null ||
+                              rootTr.GetComponentInParent<LivingNpcColliderBridge>() != null;
+            meta.IsPedestrian = hasPedComp || rootTr.GetComponentInParent<CrosswalkCitizenActor>() != null;
+            meta.IsPlayerOrCyclist = rootTr.GetComponentInParent<PlayerFootController>() != null ||
+                                     rootTr.GetComponentInParent<BicycleController>() != null;
+            meta.IsAnimalOrPed = hasPedComp ||
+                                 rootTr.GetComponentInParent<StreetCatController>() != null ||
+                                 rootTr.GetComponentInParent<OurWorld.Agro.AgroAnimalActor>() != null;
+            meta.IsGroundOrRoadName = !meta.IsVehicle && !meta.IsPedestrian && !meta.IsPlayerOrCyclist && !meta.IsAnimalOrPed &&
+                                      IsGroundName(c.name);
 
             if (_colliderMetaCache.Count > 4096)
             {

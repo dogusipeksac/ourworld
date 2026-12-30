@@ -1838,7 +1838,7 @@ namespace OurWorld.World
                     if (o.StumbleVel.sqrMagnitude > 0.02f)
                     {
                         Vector3 dRef = tr.forward;
-                        NpcSmartNavigation.MoveActorSafely(tr, o.Rb, o.StumbleVel * dt, ref dRef, false, 0.30f);
+                        NpcSmartNavigation.MoveActorSafely(tr, o.Rb, o.StumbleVel * dt, ref dRef, false, 0.30f, urgent: true);
                         o.StumbleVel = Vector3.MoveTowards(o.StumbleVel, Vector3.zero, 11f * dt);
                     }
                     o.Humanoid?.SetLocomotion(0f, true, 0f);
@@ -1851,7 +1851,7 @@ namespace OurWorld.World
                 if (o.StumbleVel.sqrMagnitude > 0.02f)
                 {
                     Vector3 dRef = tr.forward;
-                    NpcSmartNavigation.MoveActorSafely(tr, o.Rb, o.StumbleVel * dt, ref dRef, false, 0.30f);
+                    NpcSmartNavigation.MoveActorSafely(tr, o.Rb, o.StumbleVel * dt, ref dRef, false, 0.30f, urgent: true);
                     o.StumbleVel = Vector3.MoveTowards(o.StumbleVel, Vector3.zero, 11f * dt);
                 }
 
@@ -1931,7 +1931,7 @@ namespace OurWorld.World
                     Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, moveDir, 2.2f, 0.34f, avoidPlayer: false);
                     tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(steer, Vector3.up), 1f - Mathf.Exp(-6.8f * dt));
                     Vector3 pRef = steer;
-                    NpcSmartNavigation.MoveActorSafely(tr, o.Rb, steer * (o.CurSpeed * dt), ref pRef, false, 0.34f);
+                    NpcSmartNavigation.MoveActorSafely(tr, o.Rb, steer * (o.CurSpeed * dt), ref pRef, false, 0.34f, urgent: true);
 
                     Vector3 curP = tr.position;
                     if (TrySampleRoadGroundY(curP, out float oGroundY))

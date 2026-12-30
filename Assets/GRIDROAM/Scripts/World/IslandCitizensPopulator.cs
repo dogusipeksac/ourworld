@@ -1452,7 +1452,7 @@ namespace OurWorld.World
                 if (c.StumbleVel.sqrMagnitude > 0.02f)
                 {
                     Vector3 dummy = tr.forward;
-                    NpcSmartNavigation.MoveActorSafely(tr, c.Rb, c.StumbleVel * dt, ref dummy, false, 0.28f);
+                    NpcSmartNavigation.MoveActorSafely(tr, c.Rb, c.StumbleVel * dt, ref dummy, false, 0.28f, urgent: true);
                     c.StumbleVel = Vector3.MoveTowards(c.StumbleVel, Vector3.zero, 12f * dt);
                 }
                 c.Humanoid?.SetLocomotion(0f, true, 0f);
@@ -1471,7 +1471,7 @@ namespace OurWorld.World
             if (c.StumbleVel.sqrMagnitude > 0.04f)
             {
                 Vector3 dummy = tr.forward;
-                NpcSmartNavigation.MoveActorSafely(tr, c.Rb, c.StumbleVel * dt, ref dummy, false, 0.28f);
+                NpcSmartNavigation.MoveActorSafely(tr, c.Rb, c.StumbleVel * dt, ref dummy, false, 0.28f, urgent: true);
                 c.StumbleVel = Vector3.MoveTowards(c.StumbleVel, Vector3.zero, 11f * dt);
             }
 
@@ -1514,7 +1514,7 @@ namespace OurWorld.World
                 float frac = Mathf.Clamp01(c.SidestepTimer / Mathf.Max(0.1f, c.SidestepDuration));
                 float spd = c.SidestepPeakSpeed * Mathf.Sin(frac * Mathf.PI);
                 Vector3 stepDir = c.SidestepDir;
-                bool moved = NpcSmartNavigation.MoveActorSafely(tr, c.Rb, stepDir * (spd * dt), ref stepDir, false, c.IsChild ? 0.24f : 0.30f);
+                bool moved = NpcSmartNavigation.MoveActorSafely(tr, c.Rb, stepDir * (spd * dt), ref stepDir, false, c.IsChild ? 0.24f : 0.30f, urgent: true);
                 if (moved && stepDir.sqrMagnitude > 0.01f)
                 {
                     tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(stepDir, Vector3.up), 1f - Mathf.Exp(-10f * dt));
@@ -1530,7 +1530,7 @@ namespace OurWorld.World
                 c.FleeTimer -= dt;
                 float fleeSpeed = c.IsChild ? 3.55f : 3.95f;
                 Vector3 dir = NpcSmartNavigation.ComputeSmartSteering(tr, c.FleeDir, 2.0f, c.IsChild ? 0.24f : 0.30f, avoidPlayer: false);
-                bool moved = NpcSmartNavigation.MoveActorSafely(tr, c.Rb, dir * (fleeSpeed * dt), ref c.FleeDir, true, c.IsChild ? 0.24f : 0.30f);
+                bool moved = NpcSmartNavigation.MoveActorSafely(tr, c.Rb, dir * (fleeSpeed * dt), ref c.FleeDir, true, c.IsChild ? 0.24f : 0.30f, urgent: true);
                 if (moved)
                 {
                     tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(dir, Vector3.up), 1f - Mathf.Exp(-11f * dt));
@@ -1856,7 +1856,7 @@ namespace OurWorld.World
                 float chaseSpd = c.IsAuthority ? 4.25f : 3.75f;
                 Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(c.Root.transform, dir, 1.8f, 0.30f, avoidPlayer: false);
                 Vector3 persistent = steer;
-                bool chaseMoved = NpcSmartNavigation.MoveActorSafely(c.Root.transform, c.Rb, steer * (chaseSpd * dt), ref persistent, false, 0.30f);
+                bool chaseMoved = NpcSmartNavigation.MoveActorSafely(c.Root.transform, c.Rb, steer * (chaseSpd * dt), ref persistent, false, 0.30f, urgent: true);
                 if (!chaseMoved) NpcPathPlanner.ResetMotion(c.Root.transform);
                 c.Humanoid?.SetLocomotion(chaseMoved ? NpcPathPlanner.ShownSpeed(c.Root.transform, chaseSpd, dt) : 0f, true, 0f, steer);
             }

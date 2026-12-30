@@ -43,7 +43,7 @@ namespace OurWorld.World
         private int _routeIdx = 1;
         private float _aiSpeed;
         private float _resumeAiTimer;
-        private float _aiJammedSeconds;
+        private float _aiJammedSeconds, _aiCreepSeconds;
         private float _aiHornCooldown;
         private bool _playerDrivingLiveTaxi;
 
@@ -387,7 +387,9 @@ namespace OurWorld.World
             bool signalStop = (sigRed || sigOcc) && sigGap < 14f;
 
             // Brake cleanly if another vehicle, barrier, or obstacle is directly ahead (zero-GC BoxCastNonAlloc)
-            bool blockedAhead = !yieldForPlayer && IsBlockedAhead(tr, pos);
+            bool livingAhead = false;
+            float nearestAhead = float.MaxValue;
+            bool blockedAhead = !yieldForPlayer && IsBlockedAhead(tr, pos, out livingAhead, out nearestAhead);
             if (_aiHornCooldown > 0f) _aiHornCooldown -= dt;
             if (blockedAhead && !signalStop)
             {
@@ -397,10 +399,10 @@ namespace OurWorld.World
                     _aiHornCooldown = 5.5f;
                     NpcWorldAwareness.NotifyHorn(pos, tr.forward);
                 }
-                if (_aiJammedSeconds > 7.0f)
+                if (_aiJammedSeconds > 7.0f && !livingAhead)
                 {
-                    // Break any long mid-road deadlock cleanly so the city taxi keeps circulating!
-                    blockedAhead = false;
+                    // Roll slowly out of a long deadlock, but never into a person, an animal or the player.
+                    _aiCreepSeconds = 1.6f;
                     _aiJammedSeconds = 0f;
                 }
             }
@@ -409,8 +411,18 @@ namespace OurWorld.World
                 _aiJammedSeconds = 0f;
             }
 
+            bool creeping = false;
+            if (_aiCreepSeconds > 0f)
+            {
+                _aiCreepSeconds -= dt;
+                // Within a metre of the bumper it only rolls on where nobody can see it go through something.
+                bool touching = nearestAhead < 2.1f && mode != null && (mode.ActiveWorldPosition - pos).sqrMagnitude < 60f * 60f;
+                creeping = blockedAhead && !livingAhead && !signalStop && !touching;
+                if (creeping) blockedAhead = false;
+            }
+
             bool shouldStop = yieldForPlayer || blockedAhead;
-            float targetSpeed = shouldStop ? 0f : 8.4f; // ~30 km/h relaxed city taxi cruise
+            float targetSpeed = shouldStop ? 0f : creeping ? 2.6f : 8.4f; // ~30 km/h relaxed city taxi cruise
             if (!shouldStop && signalStop)
             {
                 targetSpeed = OurWorld.IslandRules.StreetRules.ApproachSpeed(targetSpeed, sigGap, sigRed, sigOcc, false);
@@ -448,8 +460,11 @@ namespace OurWorld.World
             }
         }
 
-        private static bool IsBlockedAhead(Transform taxiTransform, Vector3 pos)
+        private static bool IsBlockedAhead(Transform taxiTransform, Vector3 pos, out bool living, out float nearest)
         {
+            living = false;
+            nearest = float.MaxValue;
+            bool any = false;
             Vector3 fwd = taxiTransform.forward;
             Vector3 right = taxiTransform.right;
             Vector3 origin = pos + Vector3.up * 0.82f + fwd * 0.85f;
@@ -472,49 +487,39 @@ namespace OurWorld.World
                 if (ObstacleHits[i].normal.y > 0.68f) continue; // Ignore road/ground surface
                 if (col.bounds.max.y <= pos.y + 0.16f) continue;
 
-                string cn = col.name;
-                if (cn.IndexOf("Road", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cn.IndexOf("Ground", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cn.IndexOf("Asphalt", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cn.IndexOf("Sidewalk", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cn.IndexOf("Curb", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cn.IndexOf("Boulevard", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cn.IndexOf("Promenade", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cn.IndexOf("Plaza", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cn.IndexOf("Walkway", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cn.IndexOf("Apron", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cn.IndexOf("Ring_", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cn.IndexOf("Connector_", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                AmbientTrafficManager.ColliderMeta meta = AmbientTrafficManager.GetColliderMeta(col);
+                if (meta.IsGroundOrRoadName) continue;
 
                 Vector3 rel = col.bounds.center - pos;
                 rel.y = 0f;
                 float lat = Mathf.Abs(Vector3.Dot(rel, right));
 
                 // Ignore oncoming traffic in opposite lane
-                if (col.GetComponentInParent<VehicleRig>() != null ||
-                    col.GetComponentInParent<SedanVehicleController>() != null ||
-                    col.GetComponentInParent<IslandBusSystem>() != null)
+                if (meta.IsVehicle)
                 {
-                    Transform otherRoot = col.attachedRigidbody != null ? col.attachedRigidbody.transform : col.transform.root;
+                    Transform otherRoot = meta.VehicleTransform != null ? meta.VehicleTransform : col.transform.root;
                     if (Vector3.Dot(otherRoot.forward, fwd) < -0.45f && lat > 1.50f) continue;
                     if (lat > 1.85f) continue;
-                    return true;
+                    any = true;
+                    nearest = Mathf.Min(nearest, ObstacleHits[i].distance);
+                    if (meta.Sedan != null && meta.Sedan.IsPlayerDriving) living = true;
+                    continue;
                 }
 
                 // Ignore pedestrians standing safely on the sidewalk
-                if (col.GetComponentInParent<TownPedestrian>() != null ||
-                    col.GetComponentInParent<LivingNpcColliderBridge>() != null ||
-                    col.GetComponentInParent<CrosswalkCitizenActor>() != null)
+                if (meta.IsPedestrian || meta.IsAnimalOrPed || meta.IsPlayerOrCyclist)
                 {
                     if (lat > 1.25f && !NpcSmartNavigation.IsOnVehicleRoadway(col.bounds.center, out _, out _)) continue;
-                    return true;
+                    any = living = true;
+                    continue;
                 }
 
                 // Ignore static sidewalk poles/props outside lane center
                 if (col.attachedRigidbody == null && lat > 1.15f) continue;
-                return true;
+                any = true;
+                nearest = Mathf.Min(nearest, ObstacleHits[i].distance);
             }
-            return false;
+            return any;
         }
 
         private static bool IsInsideMallParkingZone(Vector3 p)

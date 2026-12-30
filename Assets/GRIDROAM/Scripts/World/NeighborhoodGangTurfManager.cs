@@ -821,7 +821,7 @@ namespace OurWorld.World
                 if (m.StumbleVel.sqrMagnitude > 0.02f)
                 {
                     Vector3 dRef = tr.forward;
-                    NpcSmartNavigation.MoveActorSafely(tr, m.Rb, m.StumbleVel * dt, ref dRef, false, 0.30f);
+                    NpcSmartNavigation.MoveActorSafely(tr, m.Rb, m.StumbleVel * dt, ref dRef, false, 0.30f, urgent: true);
                     m.StumbleVel = Vector3.MoveTowards(m.StumbleVel, Vector3.zero, 11f * dt);
                 }
 
@@ -924,7 +924,7 @@ namespace OurWorld.World
                     float chaseSpd = m.IsBoss ? 4.3f : 3.9f;
                     Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, dir, 1.8f, 0.30f, avoidPlayer: false);
                     Vector3 pRef = steer;
-                    NpcSmartNavigation.MoveActorSafely(tr, m.Rb, steer * (chaseSpd * dt), ref pRef, false, 0.30f);
+                    NpcSmartNavigation.MoveActorSafely(tr, m.Rb, steer * (chaseSpd * dt), ref pRef, false, 0.30f, urgent: true);
                     m.Humanoid?.SetLocomotion(chaseSpd, true, 0f, steer);
                 }
                 else

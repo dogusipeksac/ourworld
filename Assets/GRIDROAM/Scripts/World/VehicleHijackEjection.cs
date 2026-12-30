@@ -633,6 +633,14 @@ namespace OurWorld.World
             return true;
         }
 
+        private bool SeenByCamera()
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return false;
+            Vector3 v = cam.WorldToViewportPoint(transform.position + Vector3.up);
+            return v.z > -1f && v.x > -0.15f && v.x < 1.15f && v.y > -0.25f && v.y < 1.25f;
+        }
+
         private void Update()
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
@@ -649,7 +657,9 @@ namespace OurWorld.World
             Vector3 playerPos = PlayerModeController.Instance != null
                 ? PlayerModeController.Instance.ActiveWorldPosition
                 : Vector3.zero;
-            if (_lifeTimer <= 0f || (transform.position - playerPos).sqrMagnitude > 64f * 64f)
+            // Nobody dissolves before the player's eyes: after their time they go once out of sight, after a minute more in any case.
+            float awaySq = (transform.position - playerPos).sqrMagnitude;
+            if (awaySq > 64f * 64f || (_lifeTimer <= 0f && (awaySq > 34f * 34f || _lifeTimer < -60f || !SeenByCamera())))
             {
                 Destroy(gameObject);
                 return;
@@ -866,9 +876,9 @@ namespace OurWorld.World
                     Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(transform, desired, 1.8f, 0.28f, avoidPlayer: false);
                     Vector3 keep = steer;
                     float spd = 4.15f;
-                    NpcSmartNavigation.MoveActorSafely(transform, _rb, steer * (spd * dt), ref keep, false, bodyRadius: 0.28f);
+                    NpcSmartNavigation.MoveActorSafely(transform, _rb, steer * (spd * dt), ref keep, false, bodyRadius: 0.28f, urgent: true);
                     transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(steer, Vector3.up), 1f - Mathf.Exp(-10f * dt));
-                    _hum?.SetLocomotion(spd, true, 0f, steer);
+                    _hum?.SetLocomotion(NpcPathPlanner.ShownSpeed(transform, spd, dt), true, 0f, steer);
                 }
                 else
                 {
@@ -898,9 +908,9 @@ namespace OurWorld.World
                 Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(transform, dir, 1.8f, 0.28f, avoidPlayer: false);
                 Vector3 keep = steer;
                 float fleeSpd = _isDriver ? 3.85f : 4.20f;
-                NpcSmartNavigation.MoveActorSafely(transform, _rb, steer * (fleeSpd * dt), ref keep, true, bodyRadius: 0.28f);
+                NpcSmartNavigation.MoveActorSafely(transform, _rb, steer * (fleeSpd * dt), ref keep, true, bodyRadius: 0.28f, urgent: true);
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(steer, Vector3.up), 1f - Mathf.Exp(-10f * dt));
-                _hum?.SetLocomotion(fleeSpd, true, 0f, steer);
+                _hum?.SetLocomotion(NpcPathPlanner.ShownSpeed(transform, fleeSpd, dt), true, 0f, steer);
             }
             else
             {

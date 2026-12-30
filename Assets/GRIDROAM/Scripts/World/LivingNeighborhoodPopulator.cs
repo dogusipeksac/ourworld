@@ -1702,7 +1702,7 @@ namespace OurWorld.World
                     if (npc.StumbleVel.sqrMagnitude > 0.01f)
                     {
                         Vector3 dRef = npc.StumbleVel.normalized;
-                        NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, npc.StumbleVel * stepDt, ref dRef, false, bodyRadius: 0.29f);
+                        NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, npc.StumbleVel * stepDt, ref dRef, false, bodyRadius: 0.29f, urgent: true);
                         pos = npc.Root.transform.position;
                         npc.StumbleVel = Vector3.MoveTowards(npc.StumbleVel, Vector3.zero, 10.5f * stepDt);
                     }
@@ -1728,7 +1728,7 @@ namespace OurWorld.World
                     {
                         npc.FleeTimer -= stepDt;
                         Vector3 fDir = npc.FleeDir.sqrMagnitude > 0.01f ? npc.FleeDir : npc.Root.transform.forward;
-                        bool moved = NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, fDir * (4.4f * stepDt), ref fDir, true, bodyRadius: 0.29f);
+                        bool moved = NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, fDir * (4.4f * stepDt), ref fDir, true, bodyRadius: 0.29f, urgent: true);
                         npc.FleeDir = fDir;
                         if (moved)
                         {
@@ -1781,7 +1781,7 @@ namespace OurWorld.World
                             {
                                 Vector3 chaseDir = NpcSmartNavigation.ComputeSmartSteering(npc.Root.transform, toPlayer / pDist, probeDistance: 1.6f, bodyRadius: 0.29f, avoidPlayer: false, avoidNeighbors: false);
                                 Vector3 moveRef = chaseDir;
-                                bool moved = NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, chaseDir * (3.65f * stepDt), ref moveRef, false, bodyRadius: 0.29f);
+                                bool moved = NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, chaseDir * (3.65f * stepDt), ref moveRef, false, bodyRadius: 0.29f, urgent: true);
                                 if (!moved) NpcPathPlanner.ResetMotion(npc.Root.transform);
                                 npc.Humanoid.SetLocomotion(moved ? NpcPathPlanner.ShownSpeed(npc.Root.transform, 3.65f, stepDt) : 0f, true, 0f, chaseDir, sampleGround: false);
                             }
@@ -1824,7 +1824,7 @@ namespace OurWorld.World
                     if (stepSpd > 0.02f)
                     {
                         Vector3 dRef = sDir;
-                        moved = NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, sDir * (stepSpd * stepDt), ref dRef, false, bodyRadius: 0.29f);
+                        moved = NpcSmartNavigation.MoveActorSafely(npc.Root.transform, npc.Rb, sDir * (stepSpd * stepDt), ref dRef, false, bodyRadius: 0.29f, urgent: true);
                     }
                     if (!moved) NpcPathPlanner.ResetMotion(npc.Root.transform);
                     npc.Humanoid.SetLocomotion(moved ? NpcPathPlanner.ShownSpeed(npc.Root.transform, stepSpd, stepDt) : 0f, true, 0f, sDir, sampleGround: false);

@@ -1003,7 +1003,7 @@ namespace OurWorld.Missions
                 if (h.StumbleVel.sqrMagnitude > 0.02f)
                 {
                     Vector3 dRef = tr.forward;
-                    NpcSmartNavigation.MoveActorSafely(tr, h.Rb, h.StumbleVel * dt, ref dRef, false, 0.30f);
+                    NpcSmartNavigation.MoveActorSafely(tr, h.Rb, h.StumbleVel * dt, ref dRef, false, 0.30f, urgent: true);
                     h.StumbleVel = Vector3.MoveTowards(h.StumbleVel, Vector3.zero, 11f * dt);
                 }
 
@@ -1065,7 +1065,7 @@ namespace OurWorld.Missions
                     {
                         Vector3 steerW = NpcSmartNavigation.ComputeSmartSteering(tr, want.normalized, 1.8f, 0.30f, avoidPlayer: true);
                         Vector3 wRef = steerW;
-                        NpcSmartNavigation.MoveActorSafely(tr, h.Rb, steerW * (spd * dt), ref wRef, false, 0.30f);
+                        NpcSmartNavigation.MoveActorSafely(tr, h.Rb, steerW * (spd * dt), ref wRef, false, 0.30f, urgent: true);
                     }
                     h.Humanoid?.SetLocomotion(spd, true, 0f, want.sqrMagnitude > 0.01f ? want.normalized : dir);
                     continue;
@@ -1076,7 +1076,7 @@ namespace OurWorld.Missions
                     float chaseSpd = h.IsBoss ? 4.35f : 3.95f;
                     Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(tr, dir, 1.8f, 0.30f, avoidPlayer: false);
                     Vector3 pRef = steer;
-                    NpcSmartNavigation.MoveActorSafely(tr, h.Rb, steer * (chaseSpd * dt), ref pRef, false, 0.30f);
+                    NpcSmartNavigation.MoveActorSafely(tr, h.Rb, steer * (chaseSpd * dt), ref pRef, false, 0.30f, urgent: true);
                     h.Humanoid?.SetLocomotion(chaseSpd, true, 0f, steer);
                 }
                 else

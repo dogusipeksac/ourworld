@@ -634,7 +634,7 @@ namespace OurWorld.World
                     {
                         float evadeSpd = Mathf.Max(c.Speed, 1.45f);
                         Vector3 evRef = evadeDir;
-                        bool moved = NpcSmartNavigation.MoveActorSafely(tr, c.Rb, evadeDir * (evadeSpd * dt), ref evRef, false, 0.28f);
+                        bool moved = NpcSmartNavigation.MoveActorSafely(tr, c.Rb, evadeDir * (evadeSpd * dt), ref evRef, false, 0.28f, urgent: true);
                         if (moved)
                         {
                             tr.rotation = Quaternion.Slerp(tr.rotation, Quaternion.LookRotation(evadeDir, Vector3.up), 1f - Mathf.Exp(-10f * dt));

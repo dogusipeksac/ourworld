@@ -1249,7 +1249,7 @@ namespace OurWorld.World
             if (stepSpd > 0.01f)
             {
                 Vector3 moveRef = dir;
-                moved = MoveSafely(dir * (stepSpd * dt), ref moveRef, false);
+                moved = MoveSafely(dir * (stepSpd * dt), ref moveRef, false, urgent: true);
             }
             if (!moved) NpcPathPlanner.ResetMotion(transform);
             _currentSpeed = moved ? stepSpd : 0f;
@@ -1429,7 +1429,7 @@ namespace OurWorld.World
             if (_stumbleVelocity.sqrMagnitude > 0.01f)
             {
                 Vector3 dummyDir = _stumbleVelocity.normalized;
-                MoveSafely(_stumbleVelocity * dt, ref dummyDir, false);
+                MoveSafely(_stumbleVelocity * dt, ref dummyDir, false, urgent: true);
                 _stumbleVelocity = Vector3.MoveTowards(_stumbleVelocity, Vector3.zero, (_knockdownTimer > 0f ? 9.5f : 11f) * dt);
             }
 
@@ -1464,7 +1464,7 @@ namespace OurWorld.World
                 {
                     Quaternion fleeRot = Quaternion.LookRotation(_fleeDirection, Vector3.up);
                     transform.rotation = Quaternion.Slerp(transform.rotation, fleeRot, 1f - Mathf.Exp(-10f * dt));
-                    fleeMoved = MoveSafely(transform.forward * (4.6f * dt), ref _fleeDirection, true);
+                    fleeMoved = MoveSafely(transform.forward * (4.6f * dt), ref _fleeDirection, true, urgent: true);
                 }
                 if (!fleeMoved) NpcPathPlanner.ResetMotion(transform);
                 if (humanoid != null) humanoid.SetLocomotion(fleeMoved ? NpcPathPlanner.ShownSpeed(transform, 4.6f, dt) : 0f, grounded: true, verticalVelocity: 0f);
@@ -1881,7 +1881,7 @@ namespace OurWorld.World
             }
         }
 
-        private bool MoveSafely(Vector3 displacement, ref Vector3 persistentDir, bool steerPersistentDir)
+        private bool MoveSafely(Vector3 displacement, ref Vector3 persistentDir, bool steerPersistentDir, bool urgent = false)
         {
             return NpcSmartNavigation.MoveActorSafely(
                 transform,
@@ -1892,7 +1892,8 @@ namespace OurWorld.World
                 bodyRadius: 0.32f,
                 lowHeight: 0.44f,
                 highHeight: 1.08f,
-                clampWorldBounds: true);
+                clampWorldBounds: true,
+                urgent: urgent);
         }
 
         private void UpdateRainShelterBehavior(float dt, bool yieldingToCar)
@@ -2743,7 +2744,7 @@ namespace OurWorld.World
             if (dist > 1.72f)
             {
                 Vector3 chaseDir = transform.forward;
-                bool chaseMoved = MoveSafely(chaseDir * (3.75f * dt), ref chaseDir, false);
+                bool chaseMoved = MoveSafely(chaseDir * (3.75f * dt), ref chaseDir, false, urgent: true);
                 if (chaseMoved)
                     spd = NpcPathPlanner.ShownSpeed(transform, 3.75f, dt);
                 else

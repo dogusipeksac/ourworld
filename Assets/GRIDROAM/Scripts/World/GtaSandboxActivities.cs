@@ -586,7 +586,7 @@ namespace OurWorld.World
             }
 
             Vector3 steer = NpcSmartNavigation.ComputeSmartSteering(_thiefRoot.transform, _thiefRunDir, 2.2f, 0.30f, avoidPlayer: false);
-            NpcSmartNavigation.MoveActorSafely(_thiefRoot.transform, _thiefRb, steer * (4.15f * dt), ref _thiefRunDir, true, 0.30f);
+            NpcSmartNavigation.MoveActorSafely(_thiefRoot.transform, _thiefRb, steer * (4.15f * dt), ref _thiefRunDir, true, 0.30f, urgent: true);
             _thiefRoot.transform.rotation = Quaternion.Slerp(_thiefRoot.transform.rotation, Quaternion.LookRotation(steer, Vector3.up), 1f - Mathf.Exp(-10f * dt));
             _thiefHum?.SetLocomotion(4.15f, true, 0f, steer);
         }

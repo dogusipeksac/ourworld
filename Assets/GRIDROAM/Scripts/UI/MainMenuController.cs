@@ -107,8 +107,8 @@ namespace OurWorld.UI
             {
                 NameTr = "Hz. Osman Camii Avlusu",
                 NameEn = "Hz. Osman Mosque Courtyard",
-                BasePos = new Vector3(64.0f, 5.4f, -18.5f),
-                LookAt = new Vector3(82.0f, 6.0f, -43.5f),
+                BasePos = new Vector3(112.0f, 11.5f, -28.5f),
+                LookAt = new Vector3(83.0f, 7.5f, -46.0f),
                 Fov = 54f,
                 SwayRadius = 1.10f,
                 SwaySpeed = 0.16f
@@ -157,8 +157,8 @@ namespace OurWorld.UI
             {
                 NameTr = "Büyük Meydan · Kent Meydanı",
                 NameEn = "Büyük Meydan · Kent Square",
-                BasePos = new Vector3(158.0f, 9.2f, 172.0f),
-                LookAt = new Vector3(186.0f, 4.5f, 204.0f),
+                BasePos = new Vector3(156.0f, 10.0f, 190.0f),
+                LookAt = new Vector3(190.0f, 5.0f, 210.0f),
                 Fov = 55f,
                 SwayRadius = 1.30f,
                 SwaySpeed = 0.15f
@@ -210,8 +210,8 @@ namespace OurWorld.UI
                 TagEn = "Courtyard & Landmark",
                 SpawnPos = new Vector3(82.0f, 0.12f, -24.0f),
                 SpawnYaw = 180f,
-                PreviewCamPos = new Vector3(64.0f, 5.4f, -18.5f),
-                PreviewLookAt = new Vector3(82.0f, 6.0f, -43.5f)
+                PreviewCamPos = new Vector3(112.0f, 11.5f, -28.5f),
+                PreviewLookAt = new Vector3(83.0f, 7.5f, -46.0f)
             },
             new DistrictOption
             {
@@ -330,8 +330,8 @@ namespace OurWorld.UI
                 TagEn = "Kent Square · City Hall · Grand Mosque",
                 SpawnPos = new Vector3(172.0f, 0.14f, 184.0f),
                 SpawnYaw = 20f,
-                PreviewCamPos = new Vector3(158.0f, 9.2f, 172.0f),
-                PreviewLookAt = new Vector3(186.0f, 4.5f, 204.0f)
+                PreviewCamPos = new Vector3(156.0f, 10.0f, 190.0f),
+                PreviewLookAt = new Vector3(190.0f, 5.0f, 210.0f)
             },
             new DistrictOption
             {

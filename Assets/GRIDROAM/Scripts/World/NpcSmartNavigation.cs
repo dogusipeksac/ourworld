@@ -352,7 +352,8 @@ namespace OurWorld.World
             float bodyRadius = 0.30f,
             float lowHeight = 0.44f,
             float highHeight = 1.05f,
-            bool clampWorldBounds = true)
+            bool clampWorldBounds = true,
+            bool urgent = false)
         {
             displacement.y = 0f;
             float dist = displacement.magnitude;
@@ -361,11 +362,12 @@ namespace OurWorld.World
             Vector3 dir = displacement / dist;
 
             // Obey signalized pedestrian crosswalks: wait calmly at the curb on RED, cross cleanly on GREEN.
-            if (TrafficSignalNetwork.ShouldPedestrianWait(self.position, dir, out Vector3 faceAcross))
+            // Whoever chases, flees or is thrown (urgent) does not stop for a light.
+            if (!urgent && TrafficSignalNetwork.ShouldPedestrianWait(self.position, dir, out Vector3 faceAcross))
             {
                 if (faceAcross.sqrMagnitude > 0.001f)
                 {
-                    self.rotation = Quaternion.Slerp(self.rotation, Quaternion.LookRotation(faceAcross, Vector3.up), 0.16f);
+                    self.rotation = Quaternion.Slerp(self.rotation, Quaternion.LookRotation(faceAcross, Vector3.up), 1f - Mathf.Exp(-9f * Time.deltaTime));
                 }
                 NpcPathPlanner.NotifyWaiting(self);
                 return false;

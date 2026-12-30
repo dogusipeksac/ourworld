@@ -1054,6 +1054,18 @@ namespace OurWorld.UI
             return true;
         }
 
+        /// <summary>The menu must not be a way out of a chase or out of a shop with unpaid goods; the phone map refuses the same.</summary>
+        public static bool MenuTeleportRefused(out string why)
+        {
+            bool en = LocalizationService.IsEnglish;
+            why = PoliceWantedSystem.Instance != null && PoliceWantedSystem.Instance.IsWanted
+                ? (en ? "Cannot fast travel while Police are chasing you! Shake the chase first." : "Polis peşindeyken ışınlanamazsın! Önce izini kaybettir.")
+                : PlayerShoppingCart.HasActiveItems
+                    ? (en ? "Pay at the register or return unpaid items before fast travelling!" : "Işınlanmadan önce elindeki ürünleri kasada öde veya stanta bırak!")
+                    : null;
+            return why != null;
+        }
+
         private static void CleanupActivitiesBeforeFastTravel(PlayerModeController mode)
         {
             CarryableProp.DropHeldPropIfAny();

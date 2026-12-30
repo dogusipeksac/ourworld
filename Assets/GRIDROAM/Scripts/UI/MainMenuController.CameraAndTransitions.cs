@@ -254,6 +254,10 @@ namespace OurWorld.UI
                         ? "You are in prison! Pay bail or finish community service first."
                         : "Cezaevindesin! Önce kefalet öde veya toplum hizmetini tamamla.";
                 }
+                else if (PhonePanelController.MenuTeleportRefused(out string refused))
+                {
+                    arrivalToast = refused;
+                }
                 else if (launchSportIndex >= 0 && launchSportIndex < QuickSports.Length)
                 {
                     SportQuickOption s = QuickSports[launchSportIndex];
